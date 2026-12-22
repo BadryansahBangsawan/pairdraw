@@ -29,7 +29,7 @@ use ui_commands::MenuInputState;
 
 use super::{Shell, ToastTone};
 use crate::export::{ExportRequestOptions, ExportTarget, export_base_name, export_file_name};
-use crate::{App, MainWindow, MenuModel, Panels};
+use crate::{App, MainWindow, MenuModel, Panels, UI5};
 
 /// State the commands keep outside a document (`toggle-ui`, multiplayer cursors, path backend).
 #[derive(Default)]
@@ -193,6 +193,8 @@ pub const SUPPORTED_EXTRA: &[&str] = &[
     "text.bold",
     "text.italic",
     "text.underline",
+    "text-add-link",
+    "find-layers",
     "export-png",
     "export-svg",
     "export-fig",
@@ -228,16 +230,8 @@ pub const UNSUPPORTED_KEPT: &[(&str, &str)] = &[
         "needs the bundled tour document asset and openTour flow (src/app/demo/document.ts)",
     ),
     (
-        "find-layers",
-        "needs the Find Layers dialog UI surface (src/app/editor/layers/find.ts, FindLayersDialog.vue)",
-    ),
-    (
         "insert-icon",
         "needs the icon picker UI surface (src/app/editor/icons/provider.ts)",
-    ),
-    (
-        "text-add-link",
-        "needs the text link editor UI surface (src/app/editor/links.ts, TextLinkEditor.vue)",
     ),
     (
         "view-split-right",
@@ -456,7 +450,11 @@ pub fn shell_enabled(shell: &Shell, id: &str) -> Option<bool> {
         | "view-properties-panel"
         | "toggle-ui"
         | "view-zoom-tool"
+        | "find-layers"
         | "export-pdf" => has_app,
+        "text-add-link" => shell
+            .app()
+            .is_some_and(|app| !super::ui5::link_targets(&app.borrow()).is_empty()),
         "export-png" | "export-svg" | "export-selection-png" | "export-fig" => {
             has_app
                 && shell
@@ -514,6 +512,7 @@ pub fn fill_menu_state(shell: &Shell, app: Option<&App>, state: &mut MenuInputSt
     state.has_writable_source = true;
     state.selected_count = app.map_or(0, |a| a.editor.state.selected_ids.len());
     state.text_selected_count = app.map_or(0, text_selected_count);
+    state.text_link_targets = app.map_or(0, |app| super::ui5::link_targets(app).len());
     state.selected_has_auto_layout = app.is_some_and(has_auto_layout_selected);
     state.replaceable_instance_layers = app.map_or(0, replaceable_instance_layers);
     state.can_auto_arrange_nodes = app.is_some_and(|a| {
@@ -1055,6 +1054,8 @@ pub fn dispatch(shell: &mut Shell, id: &str) -> Option<bool> {
             }
             Some(export_frames_pdf(shell))
         }
+        "find-layers" => Some(shell.open_find_layers()),
+        "text-add-link" => Some(shell.open_link_editor()),
         "selection.rename" => Some(rename_selection(shell)),
         "replace-in-instance" => Some(replace_in_instance(shell)),
         _ if is_app_dispatch_id(id) => {
@@ -1188,6 +1189,7 @@ fn toggle_ui(shell: &mut Shell) -> bool {
     let mut state = shell.commands.borrow_mut();
     if state.chrome_hidden {
         state.chrome_hidden = false;
+        window.global::<UI5>().set_ui_hidden(false);
         let restore = state.panels_before_hide;
         drop(state);
         panels.set_open(restore);
@@ -1197,6 +1199,7 @@ fn toggle_ui(shell: &mut Shell) -> bool {
         }
     } else {
         state.chrome_hidden = true;
+        window.global::<UI5>().set_ui_hidden(true);
         state.panels_before_hide = current;
         drop(state);
         panels.set_open(false);
@@ -1302,7 +1305,7 @@ fn rename_selection(shell: &mut Shell) -> bool {
     };
     let ids = app.borrow().editor.state.selected_ids.clone();
     let [single] = ids.as_slice() else {
-        return false;
+        return shell.open_rename_dialog();
     };
     if let Some(window) = shell.window() {
         let panels = window.global::<Panels>();

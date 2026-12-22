@@ -505,7 +505,7 @@ component U4Button inherits Rectangle {
             vertical-alignment: center;
             horizontal-alignment: center;
             font-size: 12px;
-            font-weight: 500;
+            font-weight: Theme.weight-medium;
             color: root.primary ? Theme.on-accent : (root.danger ? Theme.error : Theme.surface);
             accessible-role: none;
         }
@@ -614,7 +614,7 @@ export component VariablesDialog inherits Rectangle {
                         Text {
                             text: "Collections";
                             font-size: 11px;
-                            font-weight: 600;
+                            font-weight: Theme.weight-semibold;
                             color: Theme.muted;
                             vertical-alignment: center;
                             accessible-role: none;
@@ -647,7 +647,7 @@ export component VariablesDialog inherits Rectangle {
                                         horizontal-stretch: 1;
                                         text: col.name;
                                         font-size: 12px;
-                                        font-weight: col.active ? 500 : 400;
+                                        font-weight: col.active ? Theme.weight-medium : Theme.weight-regular;
                                         color: col.active ? Theme.surface : Theme.muted;
                                         vertical-alignment: center;
                                         overflow: elide;
@@ -751,7 +751,7 @@ export component VariablesDialog inherits Rectangle {
                             cv-lbl := Text {
                                 text: "Create variable";
                                 font-size: 11px;
-                                font-weight: 500;
+                                font-weight: Theme.weight-medium;
                                 color: Theme.surface;
                                 vertical-alignment: center;
                                 accessible-role: none;
@@ -799,7 +799,7 @@ export component VariablesDialog inherits Rectangle {
                         Text {
                             text: "No variable collections yet";
                             font-size: 13px;
-                            font-weight: 500;
+                            font-weight: Theme.weight-medium;
                             color: Theme.surface;
                             horizontal-alignment: center;
                             accessible-role: text;
@@ -843,7 +843,7 @@ export component VariablesDialog inherits Rectangle {
                                     width: table-col.name-col-w;
                                     text: "Name";
                                     font-size: 11px;
-                                    font-weight: 500;
+                                    font-weight: Theme.weight-medium;
                                     color: Theme.muted;
                                     vertical-alignment: center;
                                     accessible-role: none;
@@ -859,7 +859,7 @@ export component VariablesDialog inherits Rectangle {
                                         Text {
                                             text: mode.name;
                                             font-size: 11px;
-                                            font-weight: 500;
+                                            font-weight: Theme.weight-medium;
                                             color: Theme.surface;
                                             overflow: elide;
                                             accessible-role: none;
@@ -1004,11 +1004,11 @@ export component VariablesDialog inherits Rectangle {
                                     alignment: start;
                                     VerticalLayout {
                                         spacing: 4px;
-                                        Text { text: "Collection"; font-size: 10.5px; font-weight: 500; color: Theme.muted; accessible-role: none; }
+                                        Text { text: "Collection"; font-size: 10.5px; font-weight: Theme.weight-medium; color: Theme.muted; accessible-role: none; }
                                         Text {
                                             text: U4.var-active-collection-name;
                                             font-size: 12px;
-                                            font-weight: 600;
+                                            font-weight: Theme.weight-semibold;
                                             color: Theme.surface;
                                             accessible-role: text;
                                         }
@@ -1020,7 +1020,7 @@ export component VariablesDialog inherits Rectangle {
                                         Text {
                                             text: "Modes";
                                             font-size: 10.5px;
-                                            font-weight: 600;
+                                            font-weight: Theme.weight-semibold;
                                             color: Theme.muted;
                                             vertical-alignment: center;
                                             accessible-role: none;
@@ -1040,7 +1040,7 @@ export component VariablesDialog inherits Rectangle {
                                             Text {
                                                 text: m.name;
                                                 font-size: 11px;
-                                                font-weight: 500;
+                                                font-weight: Theme.weight-medium;
                                                 color: Theme.surface;
                                                 accessible-role: none;
                                             }
@@ -1071,7 +1071,7 @@ export component VariablesDialog inherits Rectangle {
                                     // Name
                                     VerticalLayout {
                                         spacing: 4px;
-                                        Text { text: "Name"; font-size: 10.5px; font-weight: 500; color: Theme.muted; accessible-role: none; }
+                                        Text { text: "Name"; font-size: 10.5px; font-weight: Theme.weight-medium; color: Theme.muted; accessible-role: none; }
                                         Rectangle {
                                             height: 26px;
                                             border-radius: 5px;
@@ -1096,7 +1096,7 @@ export component VariablesDialog inherits Rectangle {
                                     // CSS name
                                     VerticalLayout {
                                         spacing: 4px;
-                                        Text { text: "CSS name"; font-size: 10.5px; font-weight: 500; color: Theme.muted; accessible-role: none; }
+                                        Text { text: "CSS name"; font-size: 10.5px; font-weight: Theme.weight-medium; color: Theme.muted; accessible-role: none; }
                                         Rectangle {
                                             height: 26px;
                                             border-radius: 5px;
@@ -1132,7 +1132,7 @@ export component VariablesDialog inherits Rectangle {
                                     // Values (`TokenValueEditor.vue`: mode name + fx/alias icons per mode)
                                     VerticalLayout {
                                         spacing: 6px;
-                                        Text { text: "Values"; font-size: 10.5px; font-weight: 600; color: Theme.muted; accessible-role: none; }
+                                        Text { text: "Values"; font-size: 10.5px; font-weight: Theme.weight-semibold; color: Theme.muted; accessible-role: none; }
                                         for scell in U4.var-sel-cells: VerticalLayout {
                                             spacing: 3px;
                                             HorizontalLayout {
@@ -1218,7 +1218,7 @@ export component VariablesDialog inherits Rectangle {
                                     if U4.var-sel-scopes.length > 0: Rectangle { height: 1px; background: Theme.divider; }
                                     if U4.var-sel-scopes.length > 0: VerticalLayout {
                                         spacing: 4px;
-                                        Text { text: "Scopes"; font-size: 10.5px; font-weight: 600; color: Theme.muted; accessible-role: none; }
+                                        Text { text: "Scopes"; font-size: 10.5px; font-weight: Theme.weight-semibold; color: Theme.muted; accessible-role: none; }
                                         for sc in U4.var-sel-scopes: Rectangle {
                                             height: 19px;
                                             accessible-role: checkbox;
@@ -1261,7 +1261,7 @@ export component VariablesDialog inherits Rectangle {
                                     // Description
                                     VerticalLayout {
                                         spacing: 4px;
-                                        Text { text: "Description"; font-size: 10.5px; font-weight: 500; color: Theme.muted; accessible-role: none; }
+                                        Text { text: "Description"; font-size: 10.5px; font-weight: Theme.weight-medium; color: Theme.muted; accessible-role: none; }
                                         Rectangle {
                                             height: 36px;
                                             border-radius: 5px;
@@ -1324,7 +1324,7 @@ export component VariablesDialog inherits Rectangle {
                                         Text {
                                             text: "Stylesheet";
                                             font-size: 11px;
-                                            font-weight: 600;
+                                            font-weight: Theme.weight-semibold;
                                             color: Theme.surface;
                                             vertical-alignment: center;
                                             accessible-role: none;
@@ -1390,7 +1390,7 @@ export component VariablesDialog inherits Rectangle {
                         x: 8px;
                         text: f.label;
                         font-size: 11px;
-                        font-weight: U4.var-type-filter == f.id ? 600 : 400;
+                        font-weight: U4.var-type-filter == f.id ? Theme.weight-semibold : Theme.weight-regular;
                         color: Theme.surface;
                         vertical-alignment: center;
                         accessible-role: none;
@@ -1492,7 +1492,7 @@ export component VariablesDialog inherits Rectangle {
                         Text {
                             text: item.label;
                             font-size: 12px;
-                            font-weight: 500;
+                            font-weight: Theme.weight-medium;
                             color: Theme.surface;
                             accessible-role: none;
                         }
@@ -1544,7 +1544,7 @@ export component VariableBindingPopover inherits Rectangle {
             Text {
                 text: "Variables";
                 font-size: 11px;
-                font-weight: 600;
+                font-weight: Theme.weight-semibold;
                 color: Theme.surface;
                 vertical-alignment: center;
                 accessible-role: none;
@@ -1686,7 +1686,7 @@ export component VariableModeMenuPopover inherits Rectangle {
                     height: 22px;
                     text: "  In this file";
                     font-size: 10px;
-                    font-weight: 600;
+                    font-weight: Theme.weight-semibold;
                     color: Theme.muted;
                     vertical-alignment: center;
                     accessible-role: none;
@@ -1807,7 +1807,7 @@ export component CommentsPanel inherits Rectangle {
                 horizontal-stretch: 1;
                 text: "Comments";
                 font-size: 12px;
-                font-weight: 600;
+                font-weight: Theme.weight-semibold;
                 color: Theme.surface;
                 vertical-alignment: center;
                 accessible-role: text;
@@ -1928,7 +1928,7 @@ export component CommentsPanel inherits Rectangle {
                                 Text {
                                     text: thread.initials;
                                     font-size: 8.5px;
-                                    font-weight: 600;
+                                    font-weight: Theme.weight-semibold;
                                     color: (thread.avatar-color.red * 299 + thread.avatar-color.green * 587 + thread.avatar-color.blue * 114) / 1000 > 160 ? #111827 : Theme.white;
                                     horizontal-alignment: center;
                                     vertical-alignment: center;
@@ -1951,7 +1951,7 @@ export component CommentsPanel inherits Rectangle {
                             Text {
                                 text: thread.author;
                                 font-size: 11px;
-                                font-weight: 600;
+                                font-weight: Theme.weight-semibold;
                                 color: Theme.surface;
                                 vertical-alignment: center;
                                 accessible-role: none;
@@ -1987,7 +1987,7 @@ export component CommentsPanel inherits Rectangle {
                         Text {
                             text: U4.comments-query != "" ? "No matching comments" : "No comments yet";
                             font-size: 12px;
-                            font-weight: 500;
+                            font-weight: Theme.weight-medium;
                             color: Theme.surface;
                             horizontal-alignment: center;
                             accessible-role: text;
@@ -2038,7 +2038,7 @@ export component CommentPinsOverlay inherits Rectangle {
             Text {
                 text: pin.initials;
                 font-size: 9.5px;
-                font-weight: 600;
+                font-weight: Theme.weight-semibold;
                 color: Theme.white;
                 horizontal-alignment: center;
                 vertical-alignment: center;
@@ -2183,7 +2183,7 @@ export component CommentPinsOverlay inherits Rectangle {
                     horizontal-stretch: 1;
                     text: "Comment";
                     font-size: 12px;
-                    font-weight: 600;
+                    font-weight: Theme.weight-semibold;
                     color: Theme.surface;
                     vertical-alignment: center;
                     accessible-role: text;
@@ -2234,7 +2234,7 @@ export component CommentPinsOverlay inherits Rectangle {
                         Text {
                             text: U4.comment-card-initials;
                             font-size: 9px;
-                            font-weight: 600;
+                            font-weight: Theme.weight-semibold;
                             color: (U4.comment-card-color.red * 299 + U4.comment-card-color.green * 587 + U4.comment-card-color.blue * 114) / 1000 > 160 ? #111827 : Theme.white;
                             horizontal-alignment: center;
                             vertical-alignment: center;
@@ -2250,7 +2250,7 @@ export component CommentPinsOverlay inherits Rectangle {
                             Text {
                                 text: U4.comment-card-author;
                                 font-size: 12px;
-                                font-weight: 600;
+                                font-weight: Theme.weight-semibold;
                                 color: Theme.surface;
                                 vertical-alignment: center;
                                 accessible-role: none;
@@ -2285,7 +2285,7 @@ export component CommentPinsOverlay inherits Rectangle {
                             Text {
                                 text: reply.initials;
                                 font-size: 9px;
-                                font-weight: 600;
+                                font-weight: Theme.weight-semibold;
                                 color: (reply.avatar-color.red * 299 + reply.avatar-color.green * 587 + reply.avatar-color.blue * 114) / 1000 > 160 ? #111827 : Theme.white;
                                 horizontal-alignment: center;
                                 vertical-alignment: center;
@@ -2300,7 +2300,7 @@ export component CommentPinsOverlay inherits Rectangle {
                                 Text {
                                     text: reply.author;
                                     font-size: 12px;
-                                    font-weight: 600;
+                                    font-weight: Theme.weight-semibold;
                                     color: Theme.surface;
                                     accessible-role: none;
                                 }
@@ -2511,7 +2511,7 @@ export component CommentDeleteDialog inherits Rectangle {
             Text {
                 text: "Delete comment?";
                 font-size: 14px;
-                font-weight: 600;
+                font-weight: Theme.weight-semibold;
                 color: Theme.surface;
                 accessible-role: text;
             }
@@ -2574,7 +2574,7 @@ export component DesignMemoryDialog inherits Rectangle {
                 Text {
                     text: "Design memory";
                     font-size: 14px;
-                    font-weight: 600;
+                    font-weight: Theme.weight-semibold;
                     color: Theme.surface;
                     vertical-alignment: center;
                     accessible-role: text;
@@ -2637,7 +2637,7 @@ export component DesignMemoryDialog inherits Rectangle {
                         Text {
                             text: item.label;
                             font-size: 12px;
-                            font-weight: 500;
+                            font-weight: Theme.weight-medium;
                             color: U4.dm-tab == item.id ? Theme.surface : Theme.muted;
                             horizontal-alignment: center;
                             vertical-alignment: center;
@@ -2841,7 +2841,7 @@ export component DesignCheckPanel inherits Rectangle {
                         Text {
                             text: sc.label;
                             font-size: 11px;
-                            font-weight: 500;
+                            font-weight: Theme.weight-medium;
                             color: U4.lint-scope == sc.id ? Theme.surface : Theme.muted;
                             horizontal-alignment: center;
                             vertical-alignment: center;
@@ -2886,7 +2886,7 @@ export component DesignCheckPanel inherits Rectangle {
                         Text {
                             text: sev.count;
                             font-size: 11px;
-                            font-weight: 500;
+                            font-weight: Theme.weight-medium;
                             color: Theme.surface;
                             vertical-alignment: center;
                             accessible-role: none;
@@ -2918,7 +2918,7 @@ export component DesignCheckPanel inherits Rectangle {
                     Text {
                         text: "Show severities";
                         font-size: 10px;
-                        font-weight: 600;
+                        font-weight: Theme.weight-semibold;
                         color: Theme.muted;
                         accessible-role: none;
                     }
@@ -3029,7 +3029,7 @@ export component DesignCheckPanel inherits Rectangle {
                                 horizontal-stretch: 1;
                                 text: grp.title;
                                 font-size: 11.5px;
-                                font-weight: 600;
+                                font-weight: Theme.weight-semibold;
                                 color: Theme.surface;
                                 vertical-alignment: center;
                                 overflow: elide;
@@ -3079,7 +3079,7 @@ export component DesignCheckPanel inherits Rectangle {
                                         horizontal-stretch: 1;
                                         text: issue.node-name;
                                         font-size: 11.5px;
-                                        font-weight: 500;
+                                        font-weight: Theme.weight-medium;
                                         color: Theme.surface;
                                         overflow: elide;
                                         accessible-role: none;
@@ -3174,7 +3174,7 @@ export component PrototypePreviewOverlay inherits Rectangle {
                     horizontal-stretch: 1;
                     text: U4.preview-frame-name != "" ? U4.preview-frame-name : "Preview";
                     font-size: 12px;
-                    font-weight: 600;
+                    font-weight: Theme.weight-semibold;
                     color: Theme.surface;
                     vertical-alignment: center;
                     overflow: elide;

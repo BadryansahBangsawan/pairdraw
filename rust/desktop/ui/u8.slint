@@ -220,7 +220,7 @@ component MediaBtn inherits Rectangle {
             text: root.label;
             font-family: Theme.font-ui;
             font-size: 12px;
-            font-weight: Tokens.font-weight-medium;
+            font-weight: Theme.weight-medium;
             color: root.primary
                 ? Theme.panel
                 : root.ghost
@@ -357,7 +357,7 @@ component MediaActionRow inherits Rectangle {
                 text: root.name;
                 font-family: Theme.font-ui;
                 font-size: 12px;
-                font-weight: Tokens.font-weight-medium;
+                font-weight: Theme.weight-medium;
                 color: Theme.surface;
                 accessible-role: none;
             }
@@ -413,7 +413,7 @@ export component MediaSettingsContent inherits VerticalLayout {
                 text: "Media";
                 font-family: Theme.font-ui;
                 font-size: 13px;
-                font-weight: Tokens.font-weight-semibold;
+                font-weight: Theme.weight-semibold;
                 color: Theme.surface;
                 accessible-role: text;
             }
@@ -443,7 +443,7 @@ export component MediaSettingsContent inherits VerticalLayout {
                     text: "Image vectorization";
                     font-family: Theme.font-ui;
                     font-size: 13px;
-                    font-weight: Tokens.font-weight-semibold;
+                    font-weight: Theme.weight-semibold;
                     color: Theme.surface;
                     accessible-role: text;
                 }
@@ -471,7 +471,7 @@ export component MediaSettingsContent inherits VerticalLayout {
                     text: "AI images";
                     font-family: Theme.font-ui;
                     font-size: 13px;
-                    font-weight: Tokens.font-weight-semibold;
+                    font-weight: Theme.weight-semibold;
                     color: Theme.surface;
                     accessible-role: text;
                 }
@@ -499,7 +499,7 @@ export component MediaSettingsContent inherits VerticalLayout {
                     text: "Background removal";
                     font-family: Theme.font-ui;
                     font-size: 13px;
-                    font-weight: Tokens.font-weight-semibold;
+                    font-weight: Theme.weight-semibold;
                     color: Theme.surface;
                     accessible-role: text;
                 }
@@ -530,7 +530,7 @@ export component MediaSettingsContent inherits VerticalLayout {
                 text: U8.editor-provider-label;
                 font-family: Theme.font-ui;
                 font-size: 12px;
-                font-weight: Tokens.font-weight-medium;
+                font-weight: Theme.weight-medium;
                 color: Theme.surface;
             }
             Rectangle {
@@ -632,7 +632,7 @@ export component MediaSettingsContent inherits VerticalLayout {
                 text: "Base URL";
                 font-family: Theme.font-ui;
                 font-size: 12px;
-                font-weight: Tokens.font-weight-medium;
+                font-weight: Theme.weight-medium;
                 color: Theme.surface;
             }
             MediaInput {
@@ -666,7 +666,7 @@ export component MediaSettingsContent inherits VerticalLayout {
                 text: "Model";
                 font-family: Theme.font-ui;
                 font-size: 12px;
-                font-weight: Tokens.font-weight-medium;
+                font-weight: Theme.weight-medium;
                 color: Theme.surface;
             }
             MediaInput {
@@ -694,7 +694,7 @@ export component MediaSettingsContent inherits VerticalLayout {
                     text: U8.editor-key-label;
                     font-family: Theme.font-ui;
                     font-size: 12px;
-                    font-weight: Tokens.font-weight-medium;
+                    font-weight: Theme.weight-medium;
                     color: Theme.surface;
                 }
                 if U8.editor-key-saved: Text {
@@ -834,7 +834,7 @@ export component ImageAIPromptDialog inherits Rectangle {
                     text: U8.prompt-title;
                     font-family: Theme.font-ui;
                     font-size: 14px;
-                    font-weight: Tokens.font-weight-semibold;
+                    font-weight: Theme.weight-semibold;
                     color: Theme.surface;
                     vertical-alignment: center;
                     accessible-role: text;
@@ -858,7 +858,7 @@ export component ImageAIPromptDialog inherits Rectangle {
                     text: "Prompt";
                     font-family: Theme.font-ui;
                     font-size: 12px;
-                    font-weight: Tokens.font-weight-medium;
+                    font-weight: Theme.weight-medium;
                     color: Theme.surface;
                     accessible-role: text;
                 }
@@ -929,7 +929,7 @@ export component ImageAIPromptDialog inherits Rectangle {
                                     text: opt;
                                     font-family: Theme.font-ui;
                                     font-size: 11px;
-                                    font-weight: Tokens.font-weight-medium;
+                                    font-weight: Theme.weight-medium;
                                     color: U8.prompt-orientation == i ? Theme.surface : Theme.muted;
                                     horizontal-alignment: center;
                                     vertical-alignment: center;
@@ -1339,7 +1339,7 @@ export component PhotoPickerPopover inherits Rectangle {
                     text: "Stock photo";
                     font-family: Theme.font-ui;
                     font-size: 12px;
-                    font-weight: Tokens.font-weight-semibold;
+                    font-weight: Theme.weight-semibold;
                     color: Theme.surface;
                     vertical-alignment: center;
                 }
@@ -1555,7 +1555,7 @@ export component PhotoPickerPopover inherits Rectangle {
                     horizontal-alignment: center;
                     font-family: Theme.font-ui;
                     font-size: 13px;
-                    font-weight: Tokens.font-weight-semibold;
+                    font-weight: Theme.weight-semibold;
                     color: Theme.surface;
                 }
                 Text {

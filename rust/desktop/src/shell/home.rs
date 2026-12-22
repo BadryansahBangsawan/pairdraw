@@ -108,9 +108,26 @@ impl Shell {
         let matching = app_documents::matching_recent_files(&documents, &query, &locale);
         let sorted = app_documents::sort_recent_documents(&matching, &sort, &locale);
         let actions = text_or("files", "documentActions", "Actions for {name}");
+        if grid {
+            let files: Vec<(String, String)> = sorted
+                .iter()
+                .filter_map(|document| {
+                    Some((
+                        document.path()?.to_owned(),
+                        document.updated_at().to_owned(),
+                    ))
+                })
+                .collect();
+            self.load_recent_thumbnails(&files);
+        }
+        let preview = |document: &app_documents::RecentDocument| {
+            self.recent_thumbnail(document.path()?, document.updated_at())
+        };
         let entries: Vec<RecentEntry> = sorted
             .iter()
             .map(|document| RecentEntry {
+                has_preview: preview(document).is_some(),
+                preview: preview(document).unwrap_or_default(),
                 id: document.id().into(),
                 name: document.name().into(),
                 date: format_date_time(if sort == "created" {
@@ -224,10 +241,12 @@ impl Shell {
         let opened = self.workspace.borrow_mut().open_path(path);
         match opened {
             Ok(_) => {
+                crate::diagnostics_events::document_open_completed(self);
                 self.after_tab_change();
                 Ok(())
             }
             Err(error) => {
+                crate::diagnostics_events::document_open_failed(self, path, &error);
                 self.refresh_workspace();
                 Err(error)
             }
@@ -362,6 +381,7 @@ impl Shell {
             }
             Err(error) => {
                 // `reportSaveFailure`: the write error's own message, plus the persistent banner.
+                crate::diagnostics_events::document_failed(self, "save", "fig", &error);
                 self.refresh_save_failure_banner();
                 self.toast(&error, ToastTone::Error);
                 false

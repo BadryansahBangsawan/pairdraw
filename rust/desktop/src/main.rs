@@ -5,6 +5,8 @@
 //! snapshot, prints the frame times and quits. `--headless-raster <out.png>` runs the same app
 //! on Slint's testing backend and writes the canvas's CPU raster.
 
+mod ui5_shots;
+
 use std::cell::RefCell;
 use std::rc::Rc;
 use std::time::Instant;
@@ -574,8 +576,18 @@ fn run_shot(options: &Options, out: &str, state: &str) -> Result<(), String> {
             | "settings-mcp"
             | "settings-mcp-running"
             | "settings-mcp-tools"
+            | "ui5-home"
+            | "ui5-credentials"
     );
-    let storage = shot_storage(state == "home-recent" || state == "settings");
+    let mut storage = shot_storage(matches!(
+        state,
+        "home-recent" | "settings" | "ui5-home" | "ui5-credentials"
+    ));
+    if state == "ui5-home"
+        && let Some(file) = &options.file
+    {
+        ui5_shots::use_as_recent(&mut storage, file);
+    }
     let file = if home_state {
         None
     } else {
@@ -830,6 +842,17 @@ fn run_shot(options: &Options, out: &str, state: &str) -> Result<(), String> {
             pairdraw_desktop::snapshot_headless_with_overlays(2.0)?;
             pairdraw_desktop::install_system_fonts();
             dp_shot_state(&shell, &dp[3..])?;
+            let png = pairdraw_desktop::snapshot_headless_with_overlays(2.0)?;
+            std::fs::write(out, &png).map_err(|error| format!("write {out}: {error}"))?;
+            println!("shot {state} -> {out}");
+            return Ok(());
+        }
+        "ui5-home" | "ui5-credentials" => ui5_shots::show(&shell, &state[4..])?,
+        ui5 if ui5.starts_with("ui5-") => {
+            shell.borrow_mut().dispatch("new");
+            pairdraw_desktop::snapshot_headless_with_overlays(2.0)?;
+            pairdraw_desktop::install_system_fonts();
+            ui5_shots::show(&shell, &ui5[4..])?;
             let png = pairdraw_desktop::snapshot_headless_with_overlays(2.0)?;
             std::fs::write(out, &png).map_err(|error| format!("write {out}: {error}"))?;
             println!("shot {state} -> {out}");

@@ -1,0 +1,504 @@
+// Milestone 4 slice UI5: the rename dialog for several layers (`RenameSelectionDialog.vue`), the
+// text link editor on the canvas (`TextLinkEditor.vue`) and the way back when Toggle UI hides the
+// editor's chrome (`WorkspacePill.vue`).
+
+import { Theme } from "shell-theme.slint";
+import { UiThemeDark as Tokens } from "../../shared/ui-theme/ui/theme.slint";
+import { U9Button } from "u9.slint";
+import { UI5 } from "ui5-state.slint";
+export { UI5 }
+
+/// A text field in the look of its caller: an inset ring, or a border in the state's colour.
+component Field inherits Rectangle {
+    in property <string> label;
+    in property <string> placeholder;
+    in property <length> text-size: 12px;
+    in property <length> inset: 8px;
+    in property <bool> invalid;
+    in property <bool> select-on-open;
+    in property <InputType> kind: InputType.text;
+    in property <bool> ringed: false;
+    in-out property <string> value <=> input.text;
+    out property <int> cursor: input.cursor-position-byte-offset;
+    out property <int> anchor: input.anchor-position-byte-offset;
+    callback edited();
+    callback accepted();
+    callback cancelled();
+    public function take-focus() { input.focus(); }
+    public function place-caret(at: int) { input.focus(); input.set-selection-offsets(at, at); }
+    border-width: 1px;
+    border-color: root.invalid ? Theme.error : input.has-focus ? Theme.panel-focus : Theme.border;
+    // The app field's `ring-3 ring-inset`.
+    if root.ringed && (root.invalid || input.has-focus): Rectangle {
+        x: 1px;
+        y: 1px;
+        width: parent.width - 2px;
+        height: parent.height - 2px;
+        border-radius: root.border-radius - 1px;
+        border-width: 2px;
+        border-color: root.invalid ? Theme.error : Theme.panel-focus.with-alpha(0.3);
+    }
+    FocusScope {
+        key-pressed(event) => {
+            if (event.text == Key.Escape) { root.cancelled(); return accept; }
+            reject
+        }
+        input := TextInput {
+            x: root.inset;
+            width: max(0px, parent.width - 2 * root.inset);
+            height: parent.height;
+            vertical-alignment: center;
+            single-line: true;
+            input-type: root.kind;
+            font-family: Theme.font-ui;
+            font-size: root.text-size;
+            letter-spacing: Theme.tracking;
+            color: Theme.surface;
+            selection-background-color: Theme.accent.with-alpha(0.35);
+            selection-foreground-color: Theme.surface;
+            accessible-role: text-input;
+            accessible-label: root.label;
+            accessible-placeholder-text: root.placeholder;
+            init => {
+                if (root.select-on-open) { self.focus(); self.select-all(); }
+            }
+            edited => { root.edited(); }
+            accepted => { root.accepted(); }
+        }
+    }
+    if input.text == "" && root.placeholder != "": Text {
+        x: root.inset;
+        width: max(0px, parent.width - 2 * root.inset);
+        height: parent.height;
+        text: root.placeholder;
+        vertical-alignment: center;
+        overflow: elide;
+        font-family: Theme.font-ui;
+        font-size: root.text-size;
+        letter-spacing: Theme.tracking;
+        color: root.ringed ? Theme.surface.with-alpha(0.5) : Theme.muted;
+        accessible-role: none;
+    }
+}
+
+/// `IconButton`: size `sm` is `size-7 rounded-lg`, size `xs` is `size-6 rounded-md`.
+component GlyphButton inherits Rectangle {
+    in property <image> icon;
+    in property <string> label;
+    in property <bool> enabled: true;
+    in property <length> size: 28px;
+    in property <length> icon-size: 14px;
+    callback clicked();
+    width: root.size;
+    height: root.size;
+    border-radius: root.size <= 24px ? Tokens.radius-md : Tokens.radius-lg;
+    background: touch.has-hover && root.enabled ? Theme.hover : transparent;
+    opacity: root.enabled ? 1 : 0.5;
+    accessible-role: button;
+    accessible-label: root.label;
+    accessible-enabled: root.enabled;
+    accessible-action-default => { if (root.enabled) { root.clicked(); } }
+    Image {
+        width: root.icon-size;
+        height: root.icon-size;
+        source: root.icon;
+        colorize: touch.has-hover && root.enabled ? Theme.surface : Theme.muted;
+        accessible-role: none;
+    }
+    touch := TouchArea {
+        enabled: root.enabled;
+        mouse-cursor: pointer;
+        clicked => { root.clicked(); }
+    }
+}
+
+/// `absolute start-2.5 top-2.5 rounded-xl border bg-panel py-1 ps-1.5 pe-1 gap-2 elevation-card`:
+/// the app icon, the document's name and the button that brings the editor's chrome back.
+export component ShowUiPill inherits Rectangle {
+    width: row.preferred-width;
+    height: 34px;
+    border-radius: Tokens.radius-xl;
+    border-width: 1px;
+    border-color: Theme.border;
+    background: Theme.panel;
+    drop-shadow-color: Theme.card-shadow-color;
+    drop-shadow-blur: Theme.card-shadow-blur;
+    drop-shadow-offset-y: Theme.card-shadow-y;
+    TouchArea {}
+    row := HorizontalLayout {
+        padding-left: 7px;
+        padding-right: 5px;
+        spacing: 8px;
+        VerticalLayout {
+            alignment: center;
+            Image {
+                width: 24px;
+                height: 24px;
+                source: @image-url("icons/app-icon.svg");
+                accessible-role: none;
+            }
+        }
+        Text {
+            max-width: 320px;
+            text: UI5.document-name;
+            vertical-alignment: center;
+            overflow: elide;
+            font-size: 12px;
+            letter-spacing: Theme.tracking;
+            color: Theme.surface;
+            accessible-role: text;
+        }
+        VerticalLayout {
+            alignment: center;
+            padding-left: 4px;
+            GlyphButton {
+                size: 24px;
+                icon: @image-url("icons/panel-left.svg");
+                label: UI5.show-ui-label;
+                clicked => { UI5.show-ui(); }
+            }
+        }
+    }
+}
+
+/// `AppDialogRoot size="sm"`: the names the pattern gives on the left, the pattern on the right.
+export component RenameSelectionDialog inherits Rectangle {
+    background: Theme.black.with-alpha(0.4);
+    TouchArea { clicked => { UI5.rename-cancel(); } }
+    card := Rectangle {
+        width: min(384px, parent.width * 0.92);
+        height: min(column.preferred-height, parent.height * 0.9);
+        x: (parent.width - self.width) / 2;
+        y: (parent.height - self.height) / 2;
+        border-radius: Tokens.radius-dialog;
+        background: Theme.panel;
+        drop-shadow-color: Theme.floating-shadow-color;
+        drop-shadow-blur: Theme.floating-shadow-blur;
+        drop-shadow-offset-y: Theme.floating-shadow-y;
+        clip: true;
+        accessible-role: groupbox;
+        accessible-label: UI5.rename-heading;
+        TouchArea {}
+        column := VerticalLayout {
+            HorizontalLayout {
+                padding: 12px;
+                padding-left: 16px;
+                padding-right: 16px;
+                spacing: 12px;
+                VerticalLayout {
+                    alignment: start;
+                    horizontal-stretch: 1;
+                    Text {
+                        height: 20px;
+                        text: UI5.rename-heading;
+                        vertical-alignment: center;
+                        overflow: elide;
+                        font-size: 14px;
+                        letter-spacing: Theme.tracking;
+                        font-weight: Theme.weight-semibold;
+                        color: Theme.surface;
+                        accessible-role: text;
+                    }
+                }
+                GlyphButton {
+                    icon: @image-url("icons/x.svg");
+                    icon-size: 16px;
+                    label: "Close";
+                    clicked => { UI5.rename-cancel(); }
+                }
+            }
+            Rectangle { height: 1px; background: Theme.border; }
+            HorizontalLayout {
+                padding: 16px;
+                spacing: 16px;
+                VerticalLayout {
+                    alignment: start;
+                    width: (card.width - 48px) / 2;
+                    spacing: 6px;
+                    Text { height: 16px; text: "Preview"; vertical-alignment: center; font-size: 12px; letter-spacing: Theme.tracking; color: Theme.muted; accessible-role: text; }
+                    names := Flickable {
+                        height: min(144px, UI5.rename-names.length * 20px - 4px);
+                        content-height: UI5.rename-names.length * 20px - 4px;
+                        content-width: self.width;
+                        accessible-role: list;
+                        accessible-label: "Preview";
+                        for name[i] in UI5.rename-names: Text {
+                            y: i * 20px;
+                            width: names.width;
+                            height: 16px;
+                            text: name;
+                            vertical-alignment: center;
+                            overflow: elide;
+                            font-size: 12px;
+                            letter-spacing: Theme.tracking;
+                            color: Theme.surface;
+                            accessible-role: list-item;
+                            accessible-label: name;
+                        }
+                    }
+                }
+                VerticalLayout {
+                    alignment: start;
+                    width: (card.width - 48px) / 2;
+                    spacing: 8px;
+                    VerticalLayout {
+                        spacing: 4px;
+                        Text { height: 16px; text: "Match"; vertical-alignment: center; font-size: 12px; letter-spacing: Theme.tracking; color: Theme.muted; accessible-role: none; }
+                        Field {
+                            height: 32px;
+                            border-radius: 4px;
+                            background: Theme.input;
+                            text-size: 14px;
+                            inset: 9px;
+                            label: "Match";
+                            select-on-open: true;
+                            value <=> UI5.rename-match;
+                            edited => { UI5.rename-edited(); }
+                            accepted => { UI5.rename-submit(); }
+                            cancelled => { UI5.rename-cancel(); }
+                        }
+                    }
+                    VerticalLayout {
+                        spacing: 4px;
+                        Text { height: 16px; text: "Rename to"; vertical-alignment: center; font-size: 12px; letter-spacing: Theme.tracking; color: Theme.muted; accessible-role: none; }
+                        replacement := Field {
+                            height: 32px;
+                            border-radius: 4px;
+                            background: Theme.input;
+                            text-size: 14px;
+                            inset: 9px;
+                            label: "Rename to";
+                            value <=> UI5.rename-replacement;
+                            edited => { UI5.rename-edited(); }
+                            accepted => { UI5.rename-submit(); }
+                            cancelled => { UI5.rename-cancel(); }
+                            public function insert(token: string) {
+                                self.place-caret(UI5.rename-insert(token, self.cursor, self.anchor));
+                            }
+                        }
+                    }
+                    VerticalLayout {
+                        spacing: 4px;
+                        HorizontalLayout {
+                            alignment: start;
+                            spacing: 4px;
+                            U9Button { outline: true; btn-height: 24px; text: "Current name"; clicked => { replacement.insert("$&"); } }
+                            U9Button { outline: true; btn-height: 24px; text: "Number ↑"; clicked => { replacement.insert("$n"); } }
+                        }
+                        HorizontalLayout {
+                            alignment: start;
+                            U9Button { outline: true; btn-height: 24px; text: "Number ↓"; clicked => { replacement.insert("$N"); } }
+                        }
+                    }
+                    if UI5.rename-numbered: HorizontalLayout {
+                        spacing: 8px;
+                        Text {
+                            horizontal-stretch: 1;
+                            text: UI5.rename-descending ? "Stop descending at" : "Start ascending from";
+                            vertical-alignment: center;
+                            wrap: word-wrap;
+                            font-size: 12px;
+                            letter-spacing: Theme.tracking;
+                            color: Theme.muted;
+                            accessible-role: none;
+                        }
+                        Field {
+                            width: 64px;
+                            height: 32px;
+                            border-radius: 4px;
+                            background: Theme.input;
+                            text-size: 14px;
+                            inset: 9px;
+                            kind: InputType.decimal;
+                            label: UI5.rename-descending ? "Stop descending at" : "Start ascending from";
+                            value <=> UI5.rename-start;
+                            edited => { UI5.rename-edited(); }
+                            accepted => { UI5.rename-submit(); }
+                            cancelled => { UI5.rename-cancel(); }
+                        }
+                    }
+                    if UI5.rename-invalid: Text {
+                        text: "Invalid regular expression";
+                        wrap: word-wrap;
+                        font-size: 12px;
+                        letter-spacing: Theme.tracking;
+                        color: Theme.error;
+                        accessible-role: text;
+                    }
+                }
+            }
+            Rectangle { height: 1px; background: Theme.border; }
+            HorizontalLayout {
+                padding: 12px;
+                padding-left: 16px;
+                padding-right: 16px;
+                spacing: 8px;
+                alignment: end;
+                U9Button {
+                    btn-height: 32px;
+                    text: "Cancel";
+                    muted: true;
+                    clicked => { UI5.rename-cancel(); }
+                }
+                U9Button {
+                    btn-height: 32px;
+                    text: "Rename";
+                    primary: true;
+                    enabled: UI5.rename-can-submit;
+                    clicked => { UI5.rename-submit(); }
+                }
+            }
+        }
+    }
+}
+
+/// `CredentialSettingsSection.vue` on the desktop: shown only while access is paused, with the
+/// warning alert (`rounded-lg border p-3 gap-2.5 text-xs`) and its `xs` outline button.
+export component CredentialAccessSection inherits VerticalLayout {
+    spacing: 12px;
+    Text {
+        text: UI5.credential-title;
+        font-size: 13px;
+        letter-spacing: Theme.tracking;
+        font-weight: Theme.weight-semibold;
+        color: Theme.surface;
+        accessible-role: text;
+    }
+    Rectangle {
+        border-radius: Tokens.radius-lg;
+        border-width: 1px;
+        border-color: Theme.warning-border;
+        background: Theme.warning-bg;
+        accessible-role: groupbox;
+        accessible-label: UI5.credential-heading;
+        HorizontalLayout {
+            padding: 13px;
+            spacing: 10px;
+            VerticalLayout {
+                alignment: start;
+                padding-top: 2px;
+                Image {
+                    width: 16px;
+                    height: 16px;
+                    source: @image-url("icons/triangle-alert.svg");
+                    colorize: Theme.warning;
+                    accessible-role: none;
+                }
+            }
+            VerticalLayout {
+                horizontal-stretch: 1;
+                spacing: 8px;
+                Text {
+                    min-height: 19.5px;
+                    text: UI5.credential-heading;
+                    wrap: word-wrap;
+                    vertical-alignment: center;
+                    font-size: 12px;
+                    letter-spacing: Theme.tracking;
+                    font-weight: Theme.weight-medium;
+                    color: Theme.warning;
+                    accessible-role: text;
+                }
+                HorizontalLayout {
+                    alignment: start;
+                    U9Button {
+                        outline: true;
+                        btn-height: 24px;
+                        text: UI5.credential-action;
+                        clicked => { UI5.credential-retry(); }
+                    }
+                }
+            }
+        }
+    }
+}
+
+/// The link editor: a popover under the text (`side="bottom" align="start" side-offset 6
+/// collision-padding 8`) around the form (`w-72 gap-1.5 p-2`).
+export component TextLinkPopover inherits Rectangle {
+    width: 100%;
+    height: 100%;
+    TouchArea { clicked => { UI5.link-close(); } }
+    card := Rectangle {
+        property <length> below: UI5.link-bottom + 6px;
+        width: 288px;
+        height: UI5.link-invalid ? 66.5px : 44px;
+        x: max(8px, min(UI5.link-x, root.width - self.width - 8px));
+        y: max(8px, min(self.below + self.height + 8px <= root.height ? self.below : UI5.link-top - 6px - self.height, root.height - self.height - 8px));
+        border-radius: Tokens.radius-xl;
+        background: Theme.panel;
+        drop-shadow-color: Theme.floating-shadow-color;
+        drop-shadow-blur: Theme.floating-shadow-blur;
+        drop-shadow-offset-y: Theme.floating-shadow-y;
+        accessible-role: groupbox;
+        accessible-label: "Link";
+        TouchArea {}
+        // `ring-1 ring-border`, outside the box.
+        Rectangle {
+            x: -1px;
+            y: -1px;
+            width: parent.width + 2px;
+            height: parent.height + 2px;
+            border-radius: parent.border-radius + 1px;
+            border-width: 1px;
+            border-color: Theme.border;
+        }
+        HorizontalLayout {
+            x: 8px;
+            y: 8px;
+            width: parent.width - 16px;
+            height: 28px;
+            spacing: 4px;
+            Field {
+                horizontal-stretch: 1;
+                border-radius: 8px;
+                background: Theme.panel-field-hover;
+                ringed: true;
+                label: "Link address";
+                placeholder: UI5.link-placeholder;
+                invalid: UI5.link-invalid;
+                select-on-open: true;
+                value <=> UI5.link-draft;
+                edited => { UI5.link-edited(); }
+                accepted => { UI5.link-apply(); }
+                cancelled => { UI5.link-close(); }
+            }
+            GlyphButton {
+                y: 2px;
+                size: 24px;
+                icon: @image-url("icons/external-link.svg");
+                label: "Open link";
+                enabled: UI5.link-followable;
+                clicked => { UI5.link-follow(); }
+            }
+            if UI5.link-linked: GlyphButton {
+                y: 2px;
+                size: 24px;
+                icon: @image-url("icons/unlink.svg");
+                label: "Remove link";
+                clicked => { UI5.link-remove(); }
+            }
+            VerticalLayout {
+                alignment: center;
+                U9Button {
+                    btn-height: 24px;
+                    text: "Apply";
+                    primary: true;
+                    clicked => { UI5.link-apply(); }
+                }
+            }
+        }
+        if UI5.link-invalid: Text {
+            x: 8px;
+            y: 42px;
+            width: parent.width - 16px;
+            height: 16.5px;
+            text: "Use a web address or an email address.";
+            vertical-alignment: center;
+            font-size: 11px;
+            letter-spacing: Theme.tracking;
+            color: Theme.error;
+            accessible-role: text;
+        }
+    }
+}

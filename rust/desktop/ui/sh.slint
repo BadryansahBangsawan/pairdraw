@@ -281,7 +281,7 @@ export component ZoomDropdownPill inherits Rectangle {
                 vertical-alignment: center;
                 font-family: Theme.font-ui;
                 font-size: 12px;
-                font-weight: Tokens.font-weight-medium;
+                font-weight: Theme.weight-medium;
                 color: Theme.surface;
                 accessible-role: none;
             }
@@ -313,7 +313,7 @@ component ShortcutColumn inherits VerticalLayout {
             text: group.label;
             font-family: Theme.font-ui;
             font-size: 12px;
-            font-weight: Tokens.font-weight-semibold;
+            font-weight: Theme.weight-semibold;
             color: Theme.surface;
             accessible-role: text;
         }
@@ -411,7 +411,7 @@ export component ShortcutSheetDialog inherits Rectangle {
                         text: "Keyboard shortcuts";
                         font-family: Theme.font-ui;
                         font-size: 14px;
-                        font-weight: Tokens.font-weight-semibold;
+                        font-weight: Theme.weight-semibold;
                         color: Theme.surface;
                         accessible-role: text;
                     }
@@ -599,7 +599,7 @@ component ShButton inherits Rectangle {
         vertical-alignment: center;
         font-family: Theme.font-ui;
         font-size: 12px;
-        font-weight: Tokens.font-weight-medium;
+        font-weight: Theme.weight-medium;
         color: root.danger ? Theme.error : Theme.surface;
         accessible-role: none;
     }
@@ -622,7 +622,7 @@ export component FontsSettingsContent inherits VerticalLayout {
                 text: "Fonts";
                 font-family: Theme.font-ui;
                 font-size: 13px;
-                font-weight: Tokens.font-weight-semibold;
+                font-weight: Theme.weight-semibold;
                 color: Theme.surface;
                 accessible-role: text;
             }
@@ -654,7 +654,7 @@ export component FontsSettingsContent inherits VerticalLayout {
                         text: "System font access";
                         font-family: Theme.font-ui;
                         font-size: 12px;
-                        font-weight: Tokens.font-weight-medium;
+                        font-weight: Theme.weight-medium;
                         color: Theme.surface;
                     }
                     Text {
@@ -686,7 +686,7 @@ export component FontsSettingsContent inherits VerticalLayout {
                 text: "Online font providers";
                 font-family: Theme.font-ui;
                 font-size: 13px;
-                font-weight: Tokens.font-weight-semibold;
+                font-weight: Theme.weight-semibold;
                 color: Theme.surface;
                 accessible-role: text;
             }
@@ -717,7 +717,7 @@ export component FontsSettingsContent inherits VerticalLayout {
                         vertical-alignment: center;
                         font-family: Theme.font-ui;
                         font-size: 12px;
-                        font-weight: Tokens.font-weight-medium;
+                        font-weight: Theme.weight-medium;
                         color: Theme.surface;
                     }
                     VerticalLayout {
@@ -743,7 +743,7 @@ export component FontsSettingsContent inherits VerticalLayout {
                         vertical-alignment: center;
                         font-family: Theme.font-ui;
                         font-size: 12px;
-                        font-weight: Tokens.font-weight-medium;
+                        font-weight: Theme.weight-medium;
                         color: Theme.surface;
                     }
                     VerticalLayout {
@@ -770,7 +770,7 @@ export component FontsSettingsContent inherits VerticalLayout {
                         vertical-alignment: center;
                         font-family: Theme.font-ui;
                         font-size: 12px;
-                        font-weight: Tokens.font-weight-medium;
+                        font-weight: Theme.weight-medium;
                         color: Theme.surface;
                     }
                     VerticalLayout {
@@ -797,7 +797,7 @@ export component FontsSettingsContent inherits VerticalLayout {
                         vertical-alignment: center;
                         font-family: Theme.font-ui;
                         font-size: 12px;
-                        font-weight: Tokens.font-weight-medium;
+                        font-weight: Theme.weight-medium;
                         color: Theme.surface;
                     }
                     VerticalLayout {
@@ -824,7 +824,7 @@ export component FontsSettingsContent inherits VerticalLayout {
                         vertical-alignment: center;
                         font-family: Theme.font-ui;
                         font-size: 12px;
-                        font-weight: Tokens.font-weight-medium;
+                        font-weight: Theme.weight-medium;
                         color: Theme.surface;
                     }
                     VerticalLayout {
@@ -847,7 +847,7 @@ export component FontsSettingsContent inherits VerticalLayout {
             text: "Downloaded cache";
             font-family: Theme.font-ui;
             font-size: 13px;
-            font-weight: Tokens.font-weight-semibold;
+            font-weight: Theme.weight-semibold;
             color: Theme.surface;
             accessible-role: text;
         }
@@ -871,7 +871,7 @@ export component FontsSettingsContent inherits VerticalLayout {
                         text: SH.fonts-cache-label;
                         font-family: Theme.font-ui;
                         font-size: 12px;
-                        font-weight: Tokens.font-weight-medium;
+                        font-weight: Theme.weight-medium;
                         color: Theme.surface;
                     }
                     Text {
@@ -1047,7 +1047,7 @@ export component DiagnosticsSettingsContent inherits VerticalLayout {
             text: "Diagnostics";
             font-family: Theme.font-ui;
             font-size: 13px;
-            font-weight: Tokens.font-weight-semibold;
+            font-weight: Theme.weight-semibold;
             color: Theme.surface;
             accessible-role: text;
         }
@@ -1080,7 +1080,7 @@ export component DiagnosticsSettingsContent inherits VerticalLayout {
                         text: "Local diagnostics";
                         font-family: Theme.font-ui;
                         font-size: 12px;
-                        font-weight: Tokens.font-weight-medium;
+                        font-weight: Theme.weight-medium;
                         color: Theme.surface;
                     }
                     Text {
@@ -1116,7 +1116,7 @@ export component DiagnosticsSettingsContent inherits VerticalLayout {
                         text: "Retention";
                         font-family: Theme.font-ui;
                         font-size: 12px;
-                        font-weight: Tokens.font-weight-medium;
+                        font-weight: Theme.weight-medium;
                         color: Theme.surface;
                     }
                     Text {
@@ -1211,7 +1211,7 @@ export component DiagnosticsSettingsContent inherits VerticalLayout {
                                 text: ev.category;
                                 font-family: Theme.font-ui;
                                 font-size: 11px;
-                                font-weight: Tokens.font-weight-medium;
+                                font-weight: Theme.weight-medium;
                                 color: Theme.surface;
                             }
                             Rectangle { horizontal-stretch: 1; }

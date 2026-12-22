@@ -35,12 +35,15 @@ mod panels;
 pub mod services;
 mod settings;
 mod sh;
+mod thumbnails;
 mod u4;
 mod u6;
 mod u7;
 mod u8;
 mod u9;
 mod u9p2;
+mod ui5;
+pub(crate) use ui5::follow_link_editor;
 
 pub use sh::ShUiState;
 pub use u4::comments_for_dump;
@@ -302,6 +305,30 @@ pub fn apply_theme(window: &MainWindow, theme: ResolvedTheme, accent: &AccentPre
         global.set_floating_shadow_color(color);
         global.set_floating_shadow_y(y);
         global.set_floating_shadow_blur(blur);
+    }
+    if let Some((color, y, blur)) =
+        ui_theme::tokens::token(theme, "--elevation-card").and_then(dominant_shadow)
+    {
+        global.set_card_shadow_color(color);
+        global.set_card_shadow_y(y);
+        global.set_card_shadow_blur(blur);
+    }
+    let extra = glyph_weight_extra(theme);
+    global.set_weight_regular(400 + extra);
+    global.set_weight_medium(500 + extra);
+    global.set_weight_semibold(600 + extra);
+}
+
+/// What the macOS web view's font smoothing adds to a glyph's weight, measured as ink on the
+/// panel labels of the Vue app (dark text gains less than light text). The native renderer draws
+/// the outlines as they are, and so does the web view elsewhere.
+fn glyph_weight_extra(theme: ResolvedTheme) -> i32 {
+    if !cfg!(target_os = "macos") {
+        return 0;
+    }
+    match theme {
+        ResolvedTheme::Light => 75,
+        ResolvedTheme::Dark => 100,
     }
 }
 
@@ -1066,6 +1093,8 @@ pub struct Shell {
     pub u9: RefCell<u9::U9UiState>,
     /// U9 part 3: the layer type menu and the component-to-frame question.
     u9p2: RefCell<u9p2::U9P2State>,
+    ui5: RefCell<ui5::Ui5State>,
+    thumbnails: RefCell<thumbnails::Thumbnails>,
 }
 
 /// The native open and save dialogs (`openFileDialog`, Save As).
@@ -1392,7 +1421,7 @@ impl Shell {
                 self.run_clipboard(app_clipboard::ClipboardCommand::Paste, None);
             }
             "paste-to-replace" => {
-                self.run_clipboard(app_clipboard::ClipboardCommand::Paste, None);
+                self.paste_to_replace();
             }
             "copy-properties" => {
                 if let Some(app_rc) = self.app() {
@@ -1809,8 +1838,18 @@ impl Shell {
 
     pub fn open_palette(&mut self) {
         self.rebuild_palette_groups();
+        let groups = std::mem::take(&mut self.palette_groups);
+        self.open_palette_with(groups, false);
+    }
+
+    /// Opens the palette's list over `groups`: the commands, or the page's layers.
+    fn open_palette_with(&mut self, groups: Vec<PaletteGroup>, layers: bool) {
+        self.palette_groups = groups;
         self.palette_nav.clear();
         self.palette_open = true;
+        if let Some(window) = self.window() {
+            ui5::apply_palette_labels(&window, layers);
+        }
         if let Some(window) = self.window() {
             window.set_palette_query(SharedString::new());
             window.set_palette_open(true);
@@ -1857,7 +1896,10 @@ impl Shell {
                 y += PALETTE_LABEL_HEIGHT;
             }
             for item in group.items {
-                let icon = item.icon.as_deref().and_then(icon_image);
+                let icon = item
+                    .icon
+                    .as_deref()
+                    .and_then(|name| icon_image(name).or_else(|| panels::layer_icon(name)));
                 rows.push(PaletteRow {
                     header: false,
                     id: item.id.as_str().into(),
@@ -1968,6 +2010,10 @@ impl Shell {
         self.close_palette();
         if let Some(page) = item.id.strip_prefix("page:") {
             self.page_click(page);
+            return;
+        }
+        if let Some(layer) = item.id.strip_prefix("layer:") {
+            self.go_to_layer(layer);
             return;
         }
         if self.run_image_ai_palette_item(&item.id) {
@@ -2117,19 +2163,7 @@ fn apply_labels(window: &MainWindow) {
             .into(),
     );
     window.set_settings_label(text_or("settings", "title", "Settings").into());
-    window.set_palette_placeholder(
-        text_or(
-            "commands",
-            "paletteSearchPlaceholder",
-            "Type a command or search…",
-        )
-        .into(),
-    );
-    window.set_palette_search_label(
-        text_or("commands", "paletteSearchAriaLabel", "Search commands").into(),
-    );
-    window.set_palette_label(text_or("commands", "paletteAriaLabel", "Command palette").into());
-    window.set_palette_empty(text_or("commands", "paletteNoCommands", "No commands found").into());
+    ui5::apply_palette_labels(window, false);
     window.set_palette_back_label(text_or("commands", "paletteBack", "Back").into());
     window.set_close_label(text_or("common", "close", "Close").into());
     window.set_copy_label(text_or("common", "copyMessage", "Copy message").into());
@@ -2248,6 +2282,8 @@ pub fn install(
             sh: RefCell::default(),
             u9: RefCell::new(u9::U9UiState::new(ws_for_u9)),
             u9p2: RefCell::default(),
+            ui5: RefCell::default(),
+            thumbnails: RefCell::default(),
         })
     });
     apply_labels(window);
@@ -2276,6 +2312,7 @@ pub fn install(
     sh::install(window, &shell);
     u9::install(window, &shell);
     u9p2::install(window, &shell);
+    ui5::install(window, &shell);
     let weak = Rc::downgrade(&shell);
     let with = move |f: &dyn Fn(&mut Shell)| {
         if let Some(shell) = weak.upgrade() {

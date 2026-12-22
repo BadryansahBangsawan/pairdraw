@@ -458,6 +458,7 @@ impl Shell {
         window.set_settings_nav(ModelRc::new(VecModel::from(nav)));
         window.set_settings_section(self.settings_section.as_str().into());
         window.set_settings_sections(ModelRc::new(VecModel::from(sections)));
+        self.refresh_credential_access();
         self.push_storage_settings_to_window();
         self.push_mcp_settings_to_window();
         if self.settings_section == "services" {

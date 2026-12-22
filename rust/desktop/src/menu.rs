@@ -77,10 +77,13 @@ fn native_items(
     entries: &[MenuEntry],
     platform: ShortcutPlatform,
     features: &[&str],
+    followed: &[&str],
 ) -> Vec<MenuEntry> {
     let mut items: Vec<MenuEntry> = Vec::new();
     for entry in entries {
-        if entry.target.as_deref() == Some("browser") {
+        if entry.target.as_deref() == Some("browser")
+            && !entry.id.as_deref().is_some_and(|id| followed.contains(&id))
+        {
             continue;
         }
         if platform == ShortcutPlatform::Mac
@@ -105,7 +108,7 @@ fn native_items(
             continue;
         }
         let mut entry = entry.clone();
-        entry.sub = native_items(&entry.sub, platform, features);
+        entry.sub = native_items(&entry.sub, platform, features, followed);
         items.push(entry);
     }
     while items.last().is_some_and(is_separator) {
@@ -119,11 +122,23 @@ pub fn native_groups(
     platform: ShortcutPlatform,
     features: &[&str],
 ) -> Vec<(MenuGroup, Vec<MenuEntry>)> {
+    groups_with(platform, features, &[])
+}
+
+/// Browser-menu entries this app's menu shows too: the Tauri menu left them out because it could
+/// not follow the selection that enables them, which this one does.
+const FOLLOWED_ENTRIES: [&str; 1] = ["text-add-link"];
+
+fn groups_with(
+    platform: ShortcutPlatform,
+    features: &[&str],
+    followed: &[&str],
+) -> Vec<(MenuGroup, Vec<MenuEntry>)> {
     app_menu_schema()
         .into_iter()
         .filter(|group| group.target.as_deref() != Some("browser"))
         .map(|group| {
-            let items = native_items(&group.items, platform, features);
+            let items = native_items(&group.items, platform, features, followed);
             (group, items)
         })
         .filter(|(_, items)| items.iter().any(|entry| !is_separator(entry)))
@@ -170,7 +185,7 @@ pub fn native_entries(platform: ShortcutPlatform, features: &[&str]) -> Vec<Nati
         index
     }
     let mut out = Vec::new();
-    for (group, items) in native_groups(platform, features) {
+    for (group, items) in groups_with(platform, features, &FOLLOWED_ENTRIES) {
         let index = out.len();
         out.push(NativeEntry {
             index,
@@ -550,6 +565,27 @@ mod tests {
             );
             same(items, &expected["items"], platform);
         }
+    }
+
+    /// Text > Add link is in this app's menu, although the Tauri menu left it to the browser one.
+    #[test]
+    fn the_app_menu_has_the_text_link_entry() {
+        let platform = ShortcutPlatform::Mac;
+        let entries = native_entries(platform, &NATIVE_FEATURES);
+        assert_eq!(
+            entries
+                .iter()
+                .filter(|entry| entry.id == "text-add-link")
+                .count(),
+            1
+        );
+        let tauri = native_groups(platform, &NATIVE_FEATURES);
+        assert!(
+            tauri
+                .iter()
+                .flat_map(|(_, items)| items)
+                .all(|entry| entry.id.as_deref() != Some("text-add-link"))
+        );
     }
 
     /// Every accelerator of the macOS menu becomes a Slint shortcut.

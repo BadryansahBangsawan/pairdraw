@@ -3,6 +3,13 @@
 /// The resolved colours of the theme in effect (`ui-theme` tokens plus the accent palette),
 /// written by `rust/desktop/src/shell.rs`.
 export global Theme {
+    /// The three weights of the type scale (`font-normal`, `font-medium`, `font-semibold`), written
+    /// by `shell.rs`: on macOS the web view thickens its glyphs, so the same look takes more weight.
+    /// `letter-spacing: -0.003em` of the page body, inherited as 12px text has it.
+    out property <length> tracking: -0.036px;
+    in-out property <int> weight-regular: 400;
+    in-out property <int> weight-medium: 500;
+    in-out property <int> weight-semibold: 600;
     in-out property <color> canvas;
     in-out property <color> panel;
     in-out property <color> panel-field;
@@ -41,6 +48,10 @@ export global Theme {
     in-out property <color> floating-shadow-color;
     in-out property <length> floating-shadow-blur;
     in-out property <length> floating-shadow-y;
+    /// The strongest layer of `--elevation-card`.
+    in-out property <color> card-shadow-color;
+    in-out property <length> card-shadow-blur;
+    in-out property <length> card-shadow-y;
     /// `font-ui` (`src/app.css`), the bundled Instrument Sans.
     out property <string> font-ui: "Instrument Sans";
     /// Monospace font for config file paths and install commands.

@@ -874,10 +874,19 @@ impl Shell {
         let reloaded = app.borrow_mut().reload_from_disk();
         match reloaded {
             Ok(()) => {
+                crate::diagnostics_events::preparation_outcome(
+                    self,
+                    "document-reload",
+                    "completed",
+                    None,
+                    None,
+                    0.0,
+                );
                 self.refresh_workspace();
                 (self.redraw)();
             }
             Err(error) => {
+                crate::diagnostics_events::document_reload_failed(self, &error);
                 self.toast(&error, ToastTone::Error);
             }
         }
@@ -1010,6 +1019,14 @@ impl Shell {
                         if self.services_ui.recovery_snapshots.is_empty() {
                             self.services_ui.recovery_open = false;
                         }
+                        crate::diagnostics_events::preparation_outcome(
+                            self,
+                            "recovery-restore",
+                            "completed",
+                            None,
+                            None,
+                            0.0,
+                        );
                         self.refresh_recovery_dialog();
                         self.after_tab_change();
                     }
@@ -1024,6 +1041,7 @@ impl Shell {
                             &error,
                         );
                         self.toast(&msg, ToastTone::Error);
+                        crate::diagnostics_events::recovery_restore_failed(self, &error);
                     }
                 }
             }
@@ -1954,6 +1972,12 @@ impl Shell {
                 Ok(())
             }
             Err(err) => {
+                crate::diagnostics_events::mcp_connection_failed(
+                    self,
+                    "connect",
+                    "Error",
+                    Some(&err),
+                );
                 self.services_ui.mcp.version.clear();
                 self.services_ui.mcp.status = McpRuntimeStatus::Error;
                 self.services_ui.mcp.failure = Some((
@@ -1982,6 +2006,7 @@ impl Shell {
         });
         if let Some(mut server) = self.services_ui.mcp.server.take() {
             server.stop();
+            crate::diagnostics_events::mcp_server_exited(self, None, None, true);
         }
         self.services_ui.mcp.version.clear();
         self.services_ui.mcp.status = McpRuntimeStatus::Stopped;

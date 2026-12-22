@@ -8,6 +8,7 @@
 // `rust/desktop/src/shell/panels.rs` fills and answers.
 
 import { Theme } from "shell-theme.slint";
+import { UI5 } from "ui5-state.slint";
 import { U4, CommentsPanel, DesignCheckPanel } from "u4.slint";
 import { BrowserNodeSection } from "u7.slint";
 import { U8, ImageFillPickerBody } from "u8.slint";
@@ -708,6 +709,7 @@ export component NumberField inherits Rectangle {
             text: root.prefix;
             vertical-alignment: center;
             font-size: 11px;
+            letter-spacing: Theme.tracking;
             color: Theme.muted;
             accessible-role: none;
         }
@@ -720,6 +722,7 @@ export component NumberField inherits Rectangle {
                 vertical-alignment: center;
                 overflow: elide;
                 font-size: 12px;
+                letter-spacing: Theme.tracking;
                 font-family: root.value-font;
                 color: root.value == "Mixed" ? Theme.muted : Theme.surface;
                 accessible-role: none;
@@ -742,6 +745,7 @@ export component NumberField inherits Rectangle {
                     vertical-alignment: center;
                     single-line: true;
                     font-size: 12px;
+                    letter-spacing: Theme.tracking;
                     font-family: root.value-font;
                     color: Theme.surface;
                     selection-background-color: Theme.accent.with-alpha(0.4);
@@ -763,6 +767,7 @@ export component NumberField inherits Rectangle {
             text: root.suffix;
             vertical-alignment: center;
             font-size: 12px;
+            letter-spacing: Theme.tracking;
             color: Theme.muted;
             accessible-role: none;
         }
@@ -809,6 +814,7 @@ export component NumberField inherits Rectangle {
             text: root.menu-label;
             vertical-alignment: center;
             font-size: 11px;
+            letter-spacing: Theme.tracking;
             color: Theme.muted;
             accessible-role: none;
         }
@@ -849,6 +855,7 @@ component PanelTextArea inherits Rectangle {
         height: max(0px, parent.height - 18px);
         text: root.value;
         font-size: 12px;
+        letter-spacing: Theme.tracking;
         color: Theme.surface;
         wrap: word-wrap;
         accessible-role: text-input;
@@ -860,6 +867,7 @@ component PanelTextArea inherits Rectangle {
         y: 9px;
         text: root.placeholder;
         font-size: 12px;
+        letter-spacing: Theme.tracking;
         color: Theme.muted;
         accessible-role: none;
     }
@@ -897,7 +905,8 @@ component SectionHeading inherits Rectangle {
             vertical-alignment: center;
             horizontal-stretch: 1;
             font-size: 10.5px;
-            font-weight: 500;
+            font-weight: Theme.weight-medium;
+            letter-spacing: 0.105px;
             color: Theme.muted;
             accessible-role: none;
         }
@@ -908,7 +917,8 @@ component SectionHeading inherits Rectangle {
 component FieldLabel inherits Text {
     vertical-alignment: center;
     font-size: 10.5px;
-    font-weight: 500;
+    font-weight: Theme.weight-medium;
+    letter-spacing: 0.105px;
     color: Theme.muted;
     accessible-role: none;
 }
@@ -935,6 +945,7 @@ component SelectBox inherits Rectangle {
         vertical-alignment: center;
         overflow: elide;
         font-size: 12px;
+        letter-spacing: Theme.tracking;
         color: Theme.surface;
         accessible-role: none;
     }
@@ -975,14 +986,21 @@ component Segment inherits Rectangle {
     // `flex-1` over the label's width (`px-2.5`), as the Vue switcher sizes its segments.
     preferred-width: label.preferred-width + 20px;
     horizontal-stretch: 1;
-    // The ring of the active segment sits outside its box, over the well's padding.
+    // The ring of the active segment sits outside its box, over the well's padding: drawn over
+    // the raised fill it would all but vanish in the light theme.
+    if root.active: Rectangle {
+        border-radius: 6px;
+        background: Theme.raised;
+        drop-shadow-color: Theme.black.with-alpha(0.05);
+        drop-shadow-blur: 2px;
+        drop-shadow-offset-y: 1px;
+    }
     if root.active: Rectangle {
         x: -1px;
         y: -1px;
         width: root.width + 2px;
         height: root.height + 2px;
         border-radius: 7px;
-        background: Theme.raised;
         border-width: 1px;
         border-color: Theme.border;
     }
@@ -991,6 +1009,7 @@ component Segment inherits Rectangle {
         horizontal-alignment: center;
         vertical-alignment: center;
         font-size: 12px;
+        letter-spacing: Theme.tracking;
         color: root.active || (touch.has-hover && root.enabled) ? Theme.surface : Theme.muted;
         accessible-role: none;
     }
@@ -1060,7 +1079,8 @@ component PagesList inherits Rectangle {
                 vertical-alignment: center;
                 horizontal-stretch: 1;
                 font-size: 12px;
-                font-weight: 500;
+                letter-spacing: Theme.tracking;
+                font-weight: Theme.weight-medium;
                 color: Theme.surface;
                 accessible-role: none;
             }
@@ -1099,6 +1119,7 @@ component PagesList inherits Rectangle {
                     vertical-alignment: center;
                     overflow: elide;
                     font-size: 12px;
+                    letter-spacing: Theme.tracking;
                     color: Theme.surface;
                     accessible-role: none;
                 }
@@ -1146,6 +1167,7 @@ component PagesList inherits Rectangle {
                             vertical-alignment: center;
                             single-line: true;
                             font-size: 12px;
+                            letter-spacing: Theme.tracking;
                             color: Theme.surface;
                             accessible-role: text-input;
                             accessible-label: Panels.page-name-label;
@@ -1188,6 +1210,7 @@ component PagesList inherits Rectangle {
                                     text: item;
                                     vertical-alignment: center;
                                     font-size: 12px;
+                                    letter-spacing: Theme.tracking;
                                     color: Theme.surface;
                                     accessible-role: none;
                                 }
@@ -1303,6 +1326,7 @@ component LayerTree inherits Rectangle {
                 vertical-alignment: center;
                 overflow: elide;
                 font-size: 12px;
+                letter-spacing: Theme.tracking;
                 color: Theme.surface;
                 opacity: parent.ink-opacity;
                 accessible-role: none;
@@ -1332,6 +1356,7 @@ component LayerTree inherits Rectangle {
                         vertical-alignment: center;
                         single-line: true;
                         font-size: 12px;
+                        letter-spacing: Theme.tracking;
                         color: Theme.surface;
                         accessible-role: text-input;
                         accessible-label: Panels.layer-name-label;
@@ -1465,6 +1490,7 @@ component PaintRow inherits HorizontalLayout {
             text: root.paint.hex;
             vertical-alignment: center;
             font-size: 12px;
+            letter-spacing: Theme.tracking;
             color: Theme.surface;
             accessible-role: none;
         }
@@ -1566,7 +1592,8 @@ component DesignPanel inherits Rectangle {
                             Text {
                                 text: cat.label;
                                 font-size: 12px;
-                                font-weight: 500;
+                                letter-spacing: Theme.tracking;
+                                font-weight: Theme.weight-medium;
                                 color: Theme.surface;
                                 vertical-alignment: center;
                                 horizontal-stretch: 1;
@@ -1594,6 +1621,7 @@ component DesignPanel inherits Rectangle {
                                 Text {
                                     text: preset.name;
                                     font-size: 11px;
+                                    letter-spacing: Theme.tracking;
                                     color: Theme.surface;
                                     vertical-alignment: center;
                                     overflow: elide;
@@ -1603,6 +1631,7 @@ component DesignPanel inherits Rectangle {
                                 Text {
                                     text: preset.size;
                                     font-size: 11px;
+                                    letter-spacing: Theme.tracking;
                                     color: Theme.muted;
                                     vertical-alignment: center;
                                     accessible-role: none;
@@ -1698,7 +1727,8 @@ component DesignPanel inherits Rectangle {
                     vertical-alignment: center;
                     overflow: elide;
                     font-size: 12px;
-                    font-weight: 600;
+                    letter-spacing: Theme.tracking;
+                    font-weight: Theme.weight-semibold;
                     color: is-component-header ? Theme.component : Theme.surface;
                     accessible-role: text;
                     accessible-label: Panels.header-name;
@@ -1802,6 +1832,7 @@ component DesignPanel inherits Rectangle {
                         horizontal-stretch: 1;
                         text: vm.col-name;
                         font-size: 11px;
+                        letter-spacing: Theme.tracking;
                         color: Theme.muted;
                         vertical-alignment: center;
                         overflow: elide;
@@ -1810,6 +1841,7 @@ component DesignPanel inherits Rectangle {
                     Text {
                         text: vm.mode-name;
                         font-size: 11px;
+                        letter-spacing: Theme.tracking;
                         color: Theme.surface;
                         vertical-alignment: center;
                         accessible-role: text;
@@ -1836,12 +1868,14 @@ component DesignPanel inherits Rectangle {
                 if !U4.has-variable-collections: Text {
                     text: "No local variables";
                     font-size: 11px;
+                    letter-spacing: Theme.tracking;
                     color: Theme.muted;
                     accessible-role: text;
                 }
                 if U4.has-variable-collections: Text {
                     text: U4.var-collection-count + (U4.var-collection-count == 1 ? " collection · " : " collections · ") + U4.var-count + (U4.var-count == 1 ? " variable" : " variables");
                     font-size: 11px;
+                    letter-spacing: Theme.tracking;
                     color: Theme.muted;
                     accessible-role: text;
                 }
@@ -1861,6 +1895,7 @@ component DesignPanel inherits Rectangle {
                     Text {
                         text: U4.dm-summary-colors + " · " + U4.dm-summary-fonts + " · " + U4.dm-summary-sizes;
                         font-size: 11px;
+                        letter-spacing: Theme.tracking;
                         color: Theme.muted;
                         wrap: word-wrap;
                         accessible-role: text;
@@ -1868,6 +1903,7 @@ component DesignPanel inherits Rectangle {
                     Text {
                         text: U4.dm-summary-decisions + " · " + U4.dm-summary-examples;
                         font-size: 11px;
+                        letter-spacing: Theme.tracking;
                         color: Theme.muted;
                         accessible-role: text;
                     }
@@ -1877,6 +1913,7 @@ component DesignPanel inherits Rectangle {
                     Text {
                         text: "Colors, fonts, and spacing that agents must follow in this document.";
                         font-size: 11px;
+                        letter-spacing: Theme.tracking;
                         color: Theme.muted;
                         wrap: word-wrap;
                         accessible-role: text;
@@ -1896,7 +1933,8 @@ component DesignPanel inherits Rectangle {
                             dm-create-txt := Text {
                                 text: "Create from this document";
                                 font-size: 11px;
-                                font-weight: 500;
+                                letter-spacing: Theme.tracking;
+                                font-weight: Theme.weight-medium;
                                 color: Theme.surface;
                                 horizontal-alignment: center;
                                 vertical-alignment: center;
@@ -1931,7 +1969,7 @@ component DesignPanel inherits Rectangle {
                             alignment: center;
                             Image { width: 12px; height: 12px; source: @image-url("icons/square-dashed.svg"); colorize: #9747ff; accessible-role: none; }
                         }
-                        Text { text: "Create slot"; font-size: 11px; font-weight: 500; color: Theme.surface; vertical-alignment: center; accessible-role: none; }
+                        Text { text: "Create slot"; font-size: 11px; letter-spacing: Theme.tracking; font-weight: Theme.weight-medium; color: Theme.surface; vertical-alignment: center; accessible-role: none; }
                     }
                     slc-t := TouchArea { mouse-cursor: pointer; clicked => { Panels.action("slot-create"); } }
                 }
@@ -2001,19 +2039,19 @@ component DesignPanel inherits Rectangle {
                             FieldLabel { text: "Preferred instances"; }
                             for pref in slot.preferred: HorizontalLayout {
                                 height: 22px; spacing: 4px;
-                                Text { text: pref.name; font-size: 11px; color: Theme.surface; vertical-alignment: center; horizontal-stretch: 1; overflow: elide; }
+                                Text { text: pref.name; font-size: 11px; letter-spacing: Theme.tracking; color: Theme.surface; vertical-alignment: center; horizontal-stretch: 1; overflow: elide; }
                                 PanelIconButton { size: 20px; icon-size: 12px; icon: @image-url("icons/minus.svg"); label: "Remove preferred instance"; clicked => { Panels.action("slot-remove-preferred:" + slot.id + ":" + pref.id); } }
                             }
                             Rectangle {
                                 height: 24px; border-radius: 6px; background: spadd-t.has-hover ? Theme.hover : Theme.panel-field; border-width: 1px; border-color: Theme.border;
                                 accessible-role: button; accessible-label: "Add preferred instances";
                                 accessible-action-default => { Panels.open-menu("slot-add-preferred:" + slot.id, self.absolute-position.x, self.absolute-position.y, 180px); }
-                                Text { text: "+ Add preferred instance"; font-size: 11px; color: Theme.surface; horizontal-alignment: center; vertical-alignment: center; accessible-role: none; }
+                                Text { text: "+ Add preferred instance"; font-size: 11px; letter-spacing: Theme.tracking; color: Theme.surface; horizontal-alignment: center; vertical-alignment: center; accessible-role: none; }
                                 spadd-t := TouchArea { mouse-cursor: pointer; clicked => { Panels.open-menu("slot-add-preferred:" + slot.id, self.absolute-position.x, self.absolute-position.y, 180px); } }
                             }
                             HorizontalLayout {
                                 height: 22px; spacing: 6px;
-                                Text { text: "Preferred only"; font-size: 11px; color: Theme.surface; vertical-alignment: center; horizontal-stretch: 1; }
+                                Text { text: "Preferred only"; font-size: 11px; letter-spacing: Theme.tracking; color: Theme.surface; vertical-alignment: center; horizontal-stretch: 1; }
                                 Rectangle {
                                     y: 4px; width: 14px; height: 14px; border-radius: 3px;
                                     border-width: 1px; border-color: slot.preferred-only ? Theme.accent : Theme.border;
@@ -2036,6 +2074,7 @@ component DesignPanel inherits Rectangle {
                 Text {
                     text: "Description";
                     font-size: 12px;
+                    letter-spacing: Theme.tracking;
                     color: Theme.muted;
                     accessible-role: none;
                 }
@@ -2048,6 +2087,7 @@ component DesignPanel inherits Rectangle {
                 if U4.comp-docs-readonly: Text {
                     text: U4.comp-description != "" ? U4.comp-description : "No description yet.";
                     font-size: 11px;
+                    letter-spacing: Theme.tracking;
                     color: Theme.surface;
                     wrap: word-wrap;
                     accessible-role: text;
@@ -2056,6 +2096,7 @@ component DesignPanel inherits Rectangle {
                 Text {
                     text: "Documentation link";
                     font-size: 12px;
+                    letter-spacing: Theme.tracking;
                     color: Theme.muted;
                     accessible-role: none;
                 }
@@ -2075,6 +2116,7 @@ component DesignPanel inherits Rectangle {
                         height: parent.height;
                         text: U4.comp-doc-link;
                         font-size: 12px;
+                        letter-spacing: Theme.tracking;
                         color: Theme.surface;
                         vertical-alignment: center;
                         single-line: true;
@@ -2087,6 +2129,7 @@ component DesignPanel inherits Rectangle {
                         height: parent.height;
                         text: "https://example.com/docs";
                         font-size: 12px;
+                        letter-spacing: Theme.tracking;
                         color: Theme.muted;
                         vertical-alignment: center;
                         accessible-role: none;
@@ -2095,6 +2138,7 @@ component DesignPanel inherits Rectangle {
                 if U4.comp-doc-link-invalid: Text {
                     text: "Enter a URL that starts with http:// or https://.";
                     font-size: 10px;
+                    letter-spacing: Theme.tracking;
                     color: Theme.error;
                     wrap: word-wrap;
                     accessible-role: text;
@@ -2102,6 +2146,7 @@ component DesignPanel inherits Rectangle {
                 if U4.comp-docs-readonly && U4.comp-doc-link != "": Text {
                     text: U4.comp-doc-link;
                     font-size: 11px;
+                    letter-spacing: Theme.tracking;
                     color: Theme.accent;
                     overflow: elide;
                     accessible-role: text;
@@ -2157,6 +2202,7 @@ component DesignPanel inherits Rectangle {
                             height: parent.height;
                             text: prop.value;
                             font-size: 11.5px;
+                            letter-spacing: Theme.tracking;
                             color: Theme.surface;
                             vertical-alignment: center;
                             single-line: true;
@@ -2170,6 +2216,7 @@ component DesignPanel inherits Rectangle {
                     text: "Duplicate variant values. Each variant in a set needs a unique combination.";
                     wrap: word-wrap;
                     font-size: 10.5px;
+                    letter-spacing: Theme.tracking;
                     color: Theme.error;
                     accessible-role: text;
                 }
@@ -2186,6 +2233,7 @@ component DesignPanel inherits Rectangle {
                         width: 84px;
                         text: prop.name;
                         font-size: 11px;
+                        letter-spacing: Theme.tracking;
                         color: Theme.muted;
                         vertical-alignment: center;
                         overflow: elide;
@@ -2229,6 +2277,7 @@ component DesignPanel inherits Rectangle {
                                 x: 8px;
                                 text: pt.label;
                                 font-size: 11px;
+                                letter-spacing: Theme.tracking;
                                 color: Theme.surface;
                                 vertical-alignment: center;
                                 accessible-role: none;
@@ -2258,6 +2307,7 @@ component DesignPanel inherits Rectangle {
                         horizontal-stretch: 1;
                         text: vp.name + " · " + vp.value;
                         font-size: 11px;
+                        letter-spacing: Theme.tracking;
                         color: Theme.surface;
                         vertical-alignment: center;
                         overflow: elide;
@@ -2277,6 +2327,7 @@ component DesignPanel inherits Rectangle {
                             height: parent.height;
                             text: cp.name;
                             font-size: 11px;
+                            letter-spacing: Theme.tracking;
                             color: Theme.surface;
                             vertical-alignment: center;
                             single-line: true;
@@ -2314,6 +2365,7 @@ component DesignPanel inherits Rectangle {
                             height: parent.height;
                             text: cp.value;
                             font-size: 10.5px;
+                            letter-spacing: Theme.tracking;
                             color: Theme.muted;
                             vertical-alignment: center;
                             single-line: true;
@@ -2358,7 +2410,8 @@ component DesignPanel inherits Rectangle {
                     Text {
                         text: U4.comp-behaviour-label;
                         font-size: 11px;
-                        font-weight: 500;
+                        letter-spacing: Theme.tracking;
+                        font-weight: Theme.weight-medium;
                         color: Theme.surface;
                         vertical-alignment: center;
                         accessible-role: text;
@@ -2388,6 +2441,7 @@ component DesignPanel inherits Rectangle {
                                 x: 8px;
                                 text: bh.label;
                                 font-size: 11px;
+                                letter-spacing: Theme.tracking;
                                 color: Theme.surface;
                                 vertical-alignment: center;
                                 accessible-role: none;
@@ -2419,6 +2473,7 @@ component DesignPanel inherits Rectangle {
                         height: max(0px, parent.height - 12px);
                         text: Panels.text-content;
                         font-size: 11px;
+                        letter-spacing: Theme.tracking;
                         color: Theme.surface;
                         wrap: word-wrap;
                         accessible-role: text-input;
@@ -2654,6 +2709,7 @@ component DesignPanel inherits Rectangle {
                 if Panels.show-flow || Panels.sel-show-flow: Text {
                     text: "Flow";
                     font-size: 11px;
+                    letter-spacing: Theme.tracking;
                     color: Theme.muted;
                     accessible-role: none;
                 }
@@ -2705,7 +2761,8 @@ component DesignPanel inherits Rectangle {
                 if Panels.show-text-resize && Panels.multi-layout: Text {
                     text: "Resizing";
                     font-size: 10.5px;
-                    font-weight: 500;
+                    letter-spacing: Theme.tracking;
+                    font-weight: Theme.weight-medium;
                     color: Theme.muted;
                     accessible-role: none;
                 }
@@ -2713,13 +2770,15 @@ component DesignPanel inherits Rectangle {
                 if !Panels.show-text-resize || Panels.multi-layout: Text {
                     text: "Dimensions";
                     font-size: 11px;
+                    letter-spacing: Theme.tracking;
                     color: Theme.muted;
                     accessible-role: none;
                 }
                 if Panels.show-text-resize && !Panels.multi-layout: Text {
                     text: "Resizing";
                     font-size: 10.5px;
-                    font-weight: 500;
+                    letter-spacing: Theme.tracking;
+                    font-weight: Theme.weight-medium;
                     color: Theme.muted;
                     accessible-role: none;
                 }
@@ -2845,6 +2904,7 @@ component DesignPanel inherits Rectangle {
                             asl-lbl := Text {
                                 text: "Add size limit";
                                 font-size: 11px;
+                                letter-spacing: Theme.tracking;
                                 color: Theme.muted;
                                 vertical-alignment: center;
                                 accessible-role: none;
@@ -2884,6 +2944,7 @@ component DesignPanel inherits Rectangle {
                         text: "Absolute position";
                         vertical-alignment: center;
                         font-size: 12px;
+                        letter-spacing: Theme.tracking;
                         color: Theme.surface;
                         accessible-role: none;
                     }
@@ -3007,11 +3068,11 @@ component DesignPanel inherits Rectangle {
                             if Panels.first-on-top: Image { width: 12px; height: 12px; source: @image-url("icons/check.svg"); colorize: Theme.white; accessible-role: none; }
                             TouchArea { clicked => { Panels.action("first-on-top"); } }
                         }
-                        Text { text: "First on top"; vertical-alignment: center; font-size: 12px; color: Theme.surface; accessible-role: none; }
+                        Text { text: "First on top"; vertical-alignment: center; font-size: 12px; letter-spacing: Theme.tracking; color: Theme.surface; accessible-role: none; }
                     }
                     if Panels.layout-wrap: HorizontalLayout {
                         spacing: 8px;
-                        Text { width: 78px; text: "Wrap alignment"; font-size: 11px; color: Theme.muted; vertical-alignment: center; accessible-role: none; }
+                        Text { width: 78px; text: "Wrap alignment"; font-size: 11px; letter-spacing: Theme.tracking; color: Theme.muted; vertical-alignment: center; accessible-role: none; }
                         SelectBox { horizontal-stretch: 1; label: "Wrap alignment"; value: Panels.wrap-align-label; menu: "wrap-align"; }
                     }
                 }
@@ -3037,6 +3098,7 @@ component DesignPanel inherits Rectangle {
                             horizontal-stretch: 1;
                             text: tr.prefix + " Auto";
                             font-size: 11px;
+                            letter-spacing: Theme.tracking;
                             color: Theme.muted;
                             vertical-alignment: center;
                             accessible-role: none;
@@ -3064,6 +3126,7 @@ component DesignPanel inherits Rectangle {
                             horizontal-stretch: 1;
                             text: tr.prefix + " Auto";
                             font-size: 11px;
+                            letter-spacing: Theme.tracking;
                             color: Theme.muted;
                             vertical-alignment: center;
                             accessible-role: none;
@@ -3160,6 +3223,7 @@ component DesignPanel inherits Rectangle {
                         text: "Clip content";
                         vertical-alignment: center;
                         font-size: 12px;
+                        letter-spacing: Theme.tracking;
                         color: Theme.surface;
                         accessible-role: none;
                     }
@@ -3180,7 +3244,7 @@ component DesignPanel inherits Rectangle {
                         if Panels.strokes-in-layout: Image { width: 12px; height: 12px; source: @image-url("icons/check.svg"); colorize: Theme.white; accessible-role: none; }
                         TouchArea { clicked => { Panels.action("strokes-in-layout"); } }
                     }
-                    Text { text: "Include strokes in layout"; vertical-alignment: center; font-size: 12px; color: Theme.surface; accessible-role: none; }
+                    Text { text: "Include strokes in layout"; vertical-alignment: center; font-size: 12px; letter-spacing: Theme.tracking; color: Theme.surface; accessible-role: none; }
                 }
             }
             if Panels.show-appearance: Section {
@@ -3385,6 +3449,7 @@ component DesignPanel inherits Rectangle {
                         horizontal-stretch: 1;
                         text: vm.col-name;
                         font-size: 11px;
+                        letter-spacing: Theme.tracking;
                         color: Theme.muted;
                         vertical-alignment: center;
                         overflow: elide;
@@ -3393,6 +3458,7 @@ component DesignPanel inherits Rectangle {
                     Text {
                         text: vm.mode-name;
                         font-size: 11px;
+                        letter-spacing: Theme.tracking;
                         color: Theme.surface;
                         vertical-alignment: center;
                         accessible-role: text;
@@ -3646,7 +3712,7 @@ component DesignPanel inherits Rectangle {
                 }
                 Rectangle {
                     height: 28px;
-                    width: 108px;
+                    width: 134px;
                     border-radius: 8px;
                     background: Theme.well;
                     accessible-role: groupbox;
@@ -3658,6 +3724,7 @@ component DesignPanel inherits Rectangle {
                         PanelIconButton { size: 24px; icon: @image-url("icons/italic.svg"); label: "Italic"; active: Panels.text-italic; clicked => { Panels.action("text-italic"); } }
                         PanelIconButton { size: 24px; icon: @image-url("icons/underline.svg"); label: "Underline"; active: Panels.text-underline; clicked => { Panels.action("text-underline"); } }
                         PanelIconButton { size: 24px; icon: @image-url("icons/strikethrough.svg"); label: "Strikethrough"; active: Panels.text-strikethrough; clicked => { Panels.action("text-strikethrough"); } }
+                        PanelIconButton { size: 24px; icon: @image-url("icons/link.svg"); label: UI5.link-present ? "Edit link" : "Add link"; clicked => { UI5.link-open-editor(); } }
                     }
                 }
                 HorizontalLayout {
@@ -3766,6 +3833,7 @@ component DesignPanel inherits Rectangle {
                         fsn-ti := TextInput {
                             x: 6px; width: max(0px, parent.width - 12px); height: parent.height;
                             font-size: 11px; color: Theme.surface; vertical-alignment: center; single-line: true;
+                            letter-spacing: Theme.tracking;
                             accessible-role: text-input; accessible-label: "Style name";
                             init => { self.focus(); }
                             accepted => { Panels.field("style-create-name", self.text); }
@@ -3800,6 +3868,7 @@ component DesignPanel inherits Rectangle {
                 if Panels.fills-mixed: Text {
                     text: "Click + to replace mixed fills";
                     font-size: 11px;
+                    letter-spacing: Theme.tracking;
                     color: Theme.muted;
                     accessible-role: text;
                 }
@@ -3837,6 +3906,7 @@ component DesignPanel inherits Rectangle {
                         ssn-ti := TextInput {
                             x: 6px; width: max(0px, parent.width - 12px); height: parent.height;
                             font-size: 11px; color: Theme.surface; vertical-alignment: center; single-line: true;
+                            letter-spacing: Theme.tracking;
                             accessible-role: text-input; accessible-label: "Style name";
                             init => { self.focus(); }
                             accepted => { Panels.field("style-create-name", self.text); }
@@ -3859,6 +3929,7 @@ component DesignPanel inherits Rectangle {
                 if Panels.strokes-mixed: Text {
                     text: "Click + to replace mixed strokes";
                     font-size: 11px;
+                    letter-spacing: Theme.tracking;
                     color: Theme.muted;
                     accessible-role: text;
                 }
@@ -3978,6 +4049,7 @@ component DesignPanel inherits Rectangle {
                         esn-ti := TextInput {
                             x: 6px; width: max(0px, parent.width - 12px); height: parent.height;
                             font-size: 11px; color: Theme.surface; vertical-alignment: center; single-line: true;
+                            letter-spacing: Theme.tracking;
                             accessible-role: text-input; accessible-label: "Style name";
                             init => { self.focus(); }
                             accepted => { Panels.field("style-create-name", self.text); }
@@ -4098,6 +4170,7 @@ component DesignPanel inherits Rectangle {
                 if Panels.effects-mixed: Text {
                     text: "Click + to replace mixed effects";
                     font-size: 11px;
+                    letter-spacing: Theme.tracking;
                     color: Theme.muted;
                     accessible-role: text;
                 }
@@ -4160,6 +4233,7 @@ component DesignPanel inherits Rectangle {
                         gsn-ti := TextInput {
                             x: 6px; width: max(0px, parent.width - 12px); height: parent.height;
                             font-size: 11px; color: Theme.surface; vertical-alignment: center; single-line: true;
+                            letter-spacing: Theme.tracking;
                             accessible-role: text-input; accessible-label: "Style name";
                             init => { self.focus(); }
                             accepted => { Panels.field("style-create-name", self.text); }
@@ -4329,6 +4403,7 @@ component DesignPanel inherits Rectangle {
                                             vertical-alignment: center;
                                             font-family: Theme.font-mono;
                                             font-size: 11px;
+                                            letter-spacing: Theme.tracking;
                                             color: Theme.surface;
                                         }
                                     }
@@ -4347,6 +4422,7 @@ component DesignPanel inherits Rectangle {
                 if Panels.layout-grids-mixed: Text {
                     text: "Click + to replace mixed guides";
                     font-size: 11px;
+                    letter-spacing: Theme.tracking;
                     color: Theme.muted;
                     accessible-role: text;
                 }
@@ -4373,6 +4449,7 @@ component DesignPanel inherits Rectangle {
                         width: 96px;
                         text: "Overflow scrolling";
                         font-size: 11px;
+                        letter-spacing: Theme.tracking;
                         color: Theme.muted;
                         vertical-alignment: center;
                         accessible-role: none;
@@ -4392,6 +4469,7 @@ component DesignPanel inherits Rectangle {
                         width: 96px;
                         text: "Scroll behavior";
                         font-size: 11px;
+                        letter-spacing: Theme.tracking;
                         color: Theme.muted;
                         vertical-alignment: center;
                         accessible-role: none;
@@ -4407,6 +4485,7 @@ component DesignPanel inherits Rectangle {
                 if U4.prototype-inherited-count > 0: Text {
                     text: U4.prototype-inherited-count + " inherited from main component";
                     font-size: 11px;
+                    letter-spacing: Theme.tracking;
                     color: Theme.muted;
                     accessible-role: text;
                 }
@@ -4574,6 +4653,7 @@ component DesignPanel inherits Rectangle {
                     text: "Exported in sRGB: a Display P3 document's colors are mapped into it.";
                     wrap: word-wrap;
                     font-size: 11px;
+                    letter-spacing: Theme.tracking;
                     color: Theme.muted;
                     accessible-role: text;
                 }
@@ -4581,6 +4661,7 @@ component DesignPanel inherits Rectangle {
                     text: "One PDF, a page per layer in selection order";
                     wrap: word-wrap;
                     font-size: 11px;
+                    letter-spacing: Theme.tracking;
                     color: Theme.muted;
                     accessible-role: text;
                 }
@@ -4597,7 +4678,8 @@ component DesignPanel inherits Rectangle {
                         vertical-alignment: center;
                         overflow: elide;
                         font-size: 12px;
-                        font-weight: 500;
+                        letter-spacing: Theme.tracking;
+                        font-weight: Theme.weight-medium;
                         color: Theme.on-accent;
                         accessible-role: none;
                     }
@@ -4626,6 +4708,7 @@ component DesignPanel inherits Rectangle {
                             text: "Preview";
                             vertical-alignment: center;
                             font-size: 11px;
+                            letter-spacing: Theme.tracking;
                             color: preview-touch.has-hover ? Theme.surface : Theme.muted;
                             accessible-role: none;
                         }
@@ -4668,6 +4751,7 @@ component DesignPanel inherits Rectangle {
                         text: "Rendering preview…";
                         vertical-alignment: center;
                         font-size: 11px;
+                        letter-spacing: Theme.tracking;
                         color: Theme.muted;
                         accessible-role: text;
                     }
@@ -4749,7 +4833,8 @@ component CodePanel inherits Rectangle {
                     text: "No selection";
                     horizontal-alignment: center;
                     font-size: 12px;
-                    font-weight: 500;
+                    letter-spacing: Theme.tracking;
+                    font-weight: Theme.weight-medium;
                     color: Theme.surface;
                     accessible-role: text;
                 }
@@ -4758,6 +4843,7 @@ component CodePanel inherits Rectangle {
                     horizontal-alignment: center;
                     wrap: word-wrap;
                     font-size: 11px;
+                    letter-spacing: Theme.tracking;
                     color: Theme.muted;
                     accessible-role: text;
                 }
@@ -4777,6 +4863,7 @@ component CodePanel inherits Rectangle {
                 wrap: word-wrap;
                 font-family: "Menlo";
                 font-size: 11px;
+                letter-spacing: Theme.tracking;
                 color: Theme.surface;
                 text: Panels.code-text;
                 accessible-role: text-input;
@@ -4796,6 +4883,7 @@ component CodePanel inherits Rectangle {
                 text: Panels.code-error;
                 wrap: word-wrap;
                 font-size: 11px;
+                letter-spacing: Theme.tracking;
                 color: Theme.error;
                 accessible-role: text;
             }
@@ -4816,6 +4904,7 @@ component CodePanel inherits Rectangle {
                 vertical-alignment: center;
                 overflow: elide;
                 font-size: 11px;
+                letter-spacing: Theme.tracking;
                 color: Theme.muted;
                 accessible-role: text;
             }
@@ -4855,6 +4944,7 @@ component CodePanel inherits Rectangle {
                         text: Panels.code-copied ? "Copied" : "Copy";
                         vertical-alignment: center;
                         font-size: 11px;
+                        letter-spacing: Theme.tracking;
                         color: Theme.surface;
                         accessible-role: none;
                     }
@@ -4891,7 +4981,8 @@ export component HtmlExportPopover inherits Rectangle {
                 text: "HTML export options";
                 vertical-alignment: center;
                 font-size: 12px;
-                font-weight: 500;
+                letter-spacing: Theme.tracking;
+                font-weight: Theme.weight-medium;
                 color: Theme.surface;
                 accessible-role: text;
             }
@@ -4911,6 +5002,7 @@ export component HtmlExportPopover inherits Rectangle {
                     text: "Include HTML scaffold";
                     vertical-alignment: center;
                     font-size: 12px;
+                    letter-spacing: Theme.tracking;
                     color: Theme.surface;
                     accessible-role: none;
                 }
@@ -4946,6 +5038,7 @@ export component HtmlExportPopover inherits Rectangle {
                     text: "Styling";
                     vertical-alignment: center;
                     font-size: 12px;
+                    letter-spacing: Theme.tracking;
                     color: Theme.surface;
                     accessible-role: none;
                 }
@@ -4980,6 +5073,7 @@ export component HtmlExportPopover inherits Rectangle {
                     text: "Images";
                     vertical-alignment: center;
                     font-size: 12px;
+                    letter-spacing: Theme.tracking;
                     color: Theme.surface;
                     accessible-role: none;
                 }
@@ -5013,6 +5107,7 @@ export component HtmlExportPopover inherits Rectangle {
                     text: "Layer names as attributes";
                     vertical-alignment: center;
                     font-size: 12px;
+                    letter-spacing: Theme.tracking;
                     color: Theme.surface;
                     accessible-role: none;
                 }
@@ -5047,6 +5142,7 @@ export component HtmlExportPopover inherits Rectangle {
                     text: "Layer IDs as attributes";
                     vertical-alignment: center;
                     font-size: 12px;
+                    letter-spacing: Theme.tracking;
                     color: Theme.surface;
                     accessible-role: none;
                 }
@@ -5146,7 +5242,8 @@ export component LeftPanel inherits Rectangle {
                 text: Panels.layers-label;
                 vertical-alignment: center;
                 font-size: 11px;
-                font-weight: 500;
+                letter-spacing: Theme.tracking;
+                font-weight: Theme.weight-medium;
                 color: Theme.muted;
                 accessible-role: none;
             }
@@ -5191,11 +5288,11 @@ export component LeftPanel inherits Rectangle {
                             clicked => { Panels.choose-properties-tab("code"); }
                             HorizontalLayout {
                                 alignment: center;
-                                spacing: 4px;
+                                spacing: 6px;
                                 Image {
-                                    y: (parent.height - 12px) / 2;
-                                    width: 12px;
-                                    height: 12px;
+                                    y: (parent.height - 14px) / 2;
+                                    width: 14px;
+                                    height: 14px;
                                     source: @image-url("icons/code.svg");
                                     colorize: Panels.properties-tab == "code" ? Theme.surface : Theme.muted;
                                     accessible-role: none;
@@ -5203,8 +5300,8 @@ export component LeftPanel inherits Rectangle {
                                 Text {
                                     text: Panels.code-label;
                                     vertical-alignment: center;
-                                    font-size: 11px;
-                                    font-weight: 500;
+                                    font-size: 12px;
+                                    letter-spacing: Theme.tracking;
                                     color: Panels.properties-tab == "code" ? Theme.surface : Theme.muted;
                                     accessible-role: none;
                                 }
@@ -5262,6 +5359,7 @@ component PickerNumber inherits Rectangle {
         vertical-alignment: center;
         single-line: true;
         font-size: 12px;
+        letter-spacing: Theme.tracking;
         color: Theme.surface;
         text: root.value;
         accessible-role: none;
@@ -5272,6 +5370,7 @@ component PickerNumber inherits Rectangle {
         text: root.suffix;
         vertical-alignment: center;
         font-size: 12px;
+        letter-spacing: Theme.tracking;
         color: Theme.muted;
         accessible-role: none;
     }
@@ -5363,7 +5462,8 @@ export component ColorPickerPopover inherits Rectangle {
             height: 16.5px;
             text: "Document colors";
             font-size: 11px;
-            font-weight: 500;
+            letter-spacing: Theme.tracking;
+            font-weight: Theme.weight-medium;
             color: Theme.muted;
             accessible-role: none;
         }
@@ -5437,7 +5537,8 @@ export component ColorPickerPopover inherits Rectangle {
                 text: "Hue";
                 vertical-alignment: center;
                 font-size: 10px;
-                font-weight: 500;
+                letter-spacing: Theme.tracking;
+                font-weight: Theme.weight-medium;
                 color: Theme.muted;
                 accessible-role: none;
             }
@@ -5486,7 +5587,8 @@ export component ColorPickerPopover inherits Rectangle {
                 text: "Alpha";
                 vertical-alignment: center;
                 font-size: 10px;
-                font-weight: 500;
+                letter-spacing: Theme.tracking;
+                font-weight: Theme.weight-medium;
                 color: Theme.muted;
                 accessible-role: none;
             }
@@ -5587,6 +5689,7 @@ export component ColorPickerPopover inherits Rectangle {
                     text: Panels.picker-model-label;
                     vertical-alignment: center;
                     font-size: 12px;
+                    letter-spacing: Theme.tracking;
                     color: Theme.surface;
                     accessible-role: none;
                 }
@@ -5642,6 +5745,7 @@ export component ColorPickerPopover inherits Rectangle {
                         vertical-alignment: center;
                         single-line: true;
                         font-size: 12px;
+                        letter-spacing: Theme.tracking;
                         color: Theme.surface;
                         text: channel.value;
                         accessible-role: text-input;
@@ -5656,7 +5760,7 @@ export component ColorPickerPopover inherits Rectangle {
             HorizontalLayout {
                 height: 24px;
                 spacing: 8px;
-                Text { width: 52px; text: "Hue"; vertical-alignment: center; font-size: 10px; font-weight: 500; color: Theme.muted; accessible-role: none; }
+                Text { width: 52px; text: "Hue"; vertical-alignment: center; font-size: 10px; letter-spacing: Theme.tracking; font-weight: Theme.weight-medium; color: Theme.muted; accessible-role: none; }
                 Rectangle {
                     horizontal-stretch: 1;
                     Rectangle {
@@ -5688,7 +5792,7 @@ export component ColorPickerPopover inherits Rectangle {
             HorizontalLayout {
                 height: 24px;
                 spacing: 8px;
-                Text { width: 52px; text: "Chroma"; vertical-alignment: center; font-size: 10px; font-weight: 500; color: Theme.muted; accessible-role: none; }
+                Text { width: 52px; text: "Chroma"; vertical-alignment: center; font-size: 10px; letter-spacing: Theme.tracking; font-weight: Theme.weight-medium; color: Theme.muted; accessible-role: none; }
                 Rectangle {
                     horizontal-stretch: 1;
                     Rectangle {
@@ -5720,7 +5824,7 @@ export component ColorPickerPopover inherits Rectangle {
             HorizontalLayout {
                 height: 24px;
                 spacing: 8px;
-                Text { width: 52px; text: "Lightness"; vertical-alignment: center; font-size: 10px; font-weight: 500; color: Theme.muted; accessible-role: none; }
+                Text { width: 52px; text: "Lightness"; vertical-alignment: center; font-size: 10px; letter-spacing: Theme.tracking; font-weight: Theme.weight-medium; color: Theme.muted; accessible-role: none; }
                 Rectangle {
                     horizontal-stretch: 1;
                     Rectangle {
@@ -5752,7 +5856,7 @@ export component ColorPickerPopover inherits Rectangle {
             HorizontalLayout {
                 height: 24px;
                 spacing: 8px;
-                Text { width: 52px; text: "Alpha"; vertical-alignment: center; font-size: 10px; font-weight: 500; color: Theme.muted; accessible-role: none; }
+                Text { width: 52px; text: "Alpha"; vertical-alignment: center; font-size: 10px; letter-spacing: Theme.tracking; font-weight: Theme.weight-medium; color: Theme.muted; accessible-role: none; }
                 Rectangle {
                     horizontal-stretch: 1;
                     Rectangle {
@@ -5793,6 +5897,7 @@ export component ColorPickerPopover inherits Rectangle {
         if Panels.picker-hint != "": Text {
             text: Panels.picker-hint;
             font-size: 10px;
+            letter-spacing: Theme.tracking;
             color: Theme.muted;
             wrap: word-wrap;
             accessible-role: text;
@@ -5826,6 +5931,7 @@ export component FontPickerPopover inherits Rectangle {
         vertical-alignment: center;
         single-line: true;
         font-size: 14px;
+        letter-spacing: Theme.tracking;
         color: Theme.surface;
         text: Panels.fonts-query;
         accessible-role: text-input;
@@ -5840,6 +5946,7 @@ export component FontPickerPopover inherits Rectangle {
         text: "Search fonts...";
         vertical-alignment: center;
         font-size: 14px;
+        letter-spacing: Theme.tracking;
         color: Theme.muted;
         accessible-role: none;
     }
@@ -5886,6 +5993,7 @@ export component FontPickerPopover inherits Rectangle {
                 overflow: elide;
                 font-family: font.family;
                 font-size: 14px;
+                letter-spacing: Theme.tracking;
                 color: Theme.surface;
                 accessible-role: none;
             }
@@ -5957,6 +6065,7 @@ export component SelectMenuPopover inherits Rectangle {
                 vertical-alignment: center;
                 overflow: elide;
                 font-size: 13px;
+                letter-spacing: Theme.tracking;
                 color: Theme.surface;
                 accessible-role: none;
             }

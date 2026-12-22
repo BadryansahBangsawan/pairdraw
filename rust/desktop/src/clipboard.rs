@@ -344,6 +344,8 @@ pub struct InAppSnapshot {
     pub properties_only: bool,
     pub plain_text: String,
     pub core_snapshot: Option<core_editor::e3::ClipboardSnapshot>,
+    /// Every copied layer as the editor pastes it back into its own document.
+    pub layers: Option<core_editor::e3::ClipboardSnapshot>,
 }
 
 /// Holds built code graphs referenced by opaque handle IDs inside `CodeBuilder` / `ClipboardHost`.
@@ -510,11 +512,8 @@ impl DesktopClipboard {
             .iter()
             .filter_map(|id| graph.node(id).cloned())
             .collect();
-        let core_snapshot = if selected_nodes.len() == 1 {
-            core_editor::e3::clipboard::capture_snapshot(graph, &selected_nodes).ok()
-        } else {
-            None
-        };
+        let layers = core_editor::e3::clipboard::capture_snapshot(graph, &selected_nodes).ok();
+        let core_snapshot = layers.clone().filter(|_| selected_nodes.len() == 1);
         self.last_snapshot = Some(InAppSnapshot {
             source_root_id: graph.root_id().clone(),
             graph: target,
@@ -522,6 +521,7 @@ impl DesktopClipboard {
             properties_only,
             plain_text: plain_text.clone(),
             core_snapshot,
+            layers,
         });
         Ok(json!({
             "html": marker_html,
@@ -819,10 +819,53 @@ fn fit_inside(
     translate_nodes(g, ids, dx, dy)
 }
 
+/// `PasteOptions` as `app_clipboard` passes them on.
+fn paste_options(options: &Json) -> core_editor::e3::PasteOptions {
+    let set = |key: &str| options.get(key).and_then(Value::as_bool) == Some(true);
+    core_editor::e3::PasteOptions {
+        replace_selection: set("replaceSelection"),
+        replace_in_instance: set("replaceInInstance"),
+    }
+}
+
 /// Concrete `ClipboardHost` over `App` and [`DesktopClipboard`].
 pub struct DesktopClipboardHost<'a> {
     pub app: &'a mut App,
     pub clipboard: &'a mut DesktopClipboard,
+}
+
+impl DesktopClipboardHost<'_> {
+    /// `pasteSnapshot` of layers copied from this document, or that replace the selection.
+    /// `false` leaves layers from another document to the graph transfer.
+    fn paste_own_layers(&mut self, cursor: Option<Vector>, options: &Json) -> Result<bool, Thrown> {
+        let options = paste_options(options);
+        let Some(copied) = self.clipboard.last_snapshot.as_ref() else {
+            return Ok(false);
+        };
+        let own = copied.source_root_id == *self.app.document.graph().root_id();
+        if !own && !options.replace_selection && !options.replace_in_instance {
+            return Ok(false);
+        }
+        let Some(layers) = copied.layers.as_ref() else {
+            return Ok(false);
+        };
+        let App {
+            document,
+            render,
+            editor,
+            dirty,
+            ..
+        } = &mut *self.app;
+        let graph = document.graph_mut();
+        let page = editor.state.current_page_id.clone();
+        let _ = render.prepare(graph, &page);
+        let _measurer = render.font_host().map(|host| host.install());
+        editor
+            .paste_snapshot(graph, layers, cursor.map(|at| (at.x, at.y)), options)
+            .map_err(Thrown::error)?;
+        *dirty = true;
+        Ok(true)
+    }
 }
 
 impl ClipboardHost for DesktopClipboardHost<'_> {
@@ -869,9 +912,12 @@ impl ClipboardHost for DesktopClipboardHost<'_> {
         &mut self,
         html: &str,
         cursor: Option<Vector>,
-        _options: &Json,
+        options: &Json,
     ) -> Result<(), Thrown> {
         if html.contains("<!--(pairdraw)in-app:") {
+            if self.paste_own_layers(cursor, options)? {
+                return Ok(());
+            }
             let namespace = self.clipboard.next_namespace();
             if let Some(in_app) = self.clipboard.last_snapshot.take() {
                 let res = transfer_into_app(
@@ -890,7 +936,7 @@ impl ClipboardHost for DesktopClipboardHost<'_> {
         }
         let units: Vec<u16> = html.encode_utf16().collect();
         let pos = cursor.map(|v| (v.x, v.y));
-        let options = core_editor::e3::PasteOptions::default();
+        let options = paste_options(options);
         let graph = self.app.document.graph_mut();
         let handled = self
             .app
@@ -913,12 +959,9 @@ impl ClipboardHost for DesktopClipboardHost<'_> {
         cursor: Option<Vector>,
         options: &Json,
     ) -> Result<(), Thrown> {
-        let mode = options
-            .get("dependencies")
-            .and_then(|deps| deps.get("mode"))
-            .and_then(Value::as_str)
-            .unwrap_or("import");
-        let _ = mode;
+        if self.paste_own_layers(cursor, options)? {
+            return Ok(());
+        }
         let namespace = self.clipboard.next_namespace();
         let Some(in_app) = self.clipboard.last_snapshot.take() else {
             return Err(Thrown::error("No clipboard snapshot available."));
@@ -1243,6 +1286,27 @@ pub fn run_clipboard_command(
         Flow::NeedsImport { prompt, pending } => {
             clipboard.pending_paste = Some(*pending);
             Ok((Some(prompt), notices.notices))
+        }
+    }
+}
+
+/// `pasteClipboardToReplace(store)`: the clipboard's layers take the selection's place.
+pub fn run_paste_to_replace(
+    app: &mut App,
+    clipboard: &mut DesktopClipboard,
+    os: &mut dyn OsClipboard,
+) -> ClipboardCommandOutcome {
+    let mut web = WebCaptureSupport;
+    let mut notices = CollectingNoticeSink::default();
+    let mut runner = clipboard.app.clone();
+    let mut host = DesktopClipboardHost { app, clipboard };
+    let flow = runner.paste_to_replace(&mut host, &mut web, &mut notices, os);
+    clipboard.app = runner;
+    match flow {
+        Flow::Done(()) => (None, notices.notices),
+        Flow::NeedsImport { prompt, pending } => {
+            clipboard.pending_paste = Some(*pending);
+            (Some(prompt), notices.notices)
         }
     }
 }

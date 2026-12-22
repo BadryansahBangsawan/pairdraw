@@ -6,6 +6,7 @@
 pub mod browser;
 pub mod clipboard;
 mod command_labels;
+pub mod diagnostics_events;
 pub mod document;
 pub mod export;
 pub mod fuzzy;
@@ -1204,11 +1205,13 @@ pub fn connect_canvas(
     {
         let front = front.clone();
         let redraw = Rc::clone(&redraw);
+        let weak = window.as_weak();
         window.on_scroll(move |x, y, dx, dy, control, meta, shift| {
             if let Some(app) = front() {
                 app.borrow_mut().scroll_event(
                     x as f64, y as f64, dx as f64, dy as f64, control, meta, shift,
                 );
+                shell::follow_link_editor(&weak, &app.borrow());
                 redraw();
             }
         });
@@ -1233,10 +1236,12 @@ pub fn connect_canvas(
     }
     {
         let front = front.clone();
+        let weak = window.as_weak();
         window.on_gesture_updated(move |scale, x, y| {
             if let Some(app) = front() {
                 app.borrow_mut()
                     .gesture_updated(scale as f64, x as f64, y as f64);
+                shell::follow_link_editor(&weak, &app.borrow());
                 redraw();
             }
         });

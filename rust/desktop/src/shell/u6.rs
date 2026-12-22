@@ -400,6 +400,7 @@ impl Shell {
                 true
             }
             Err(error) => {
+                crate::diagnostics_events::document_failed(self, "export", &fmt, &error);
                 self.u6.export_error = error.clone();
                 self.refresh_export_dialog();
                 self.toast(&format!("Export failed: {error}"), ToastTone::Error);
@@ -459,6 +460,7 @@ impl Shell {
             match self.export_to_path(&target, &format, &options, Path::new(&path)) {
                 Ok(()) => exported += 1,
                 Err(error) => {
+                    crate::diagnostics_events::document_failed(self, "export", &format, &error);
                     self.toast(&format!("Export failed: {error}"), ToastTone::Error);
                     return;
                 }
@@ -557,6 +559,26 @@ impl Shell {
                 cursor,
             )
         };
+        self.finish_clipboard(outcome)
+    }
+
+    /// Edit > Paste to replace.
+    pub fn paste_to_replace(&mut self) -> bool {
+        let Some(app_rc) = self.app() else {
+            return false;
+        };
+        let outcome = crate::clipboard::run_paste_to_replace(
+            &mut app_rc.borrow_mut(),
+            &mut self.u6.clipboard,
+            self.u6.os_clipboard.as_mut(),
+        );
+        self.finish_clipboard(Ok(outcome))
+    }
+
+    fn finish_clipboard(
+        &mut self,
+        outcome: Result<crate::clipboard::ClipboardCommandOutcome, String>,
+    ) -> bool {
         match outcome {
             Ok((prompt, notices)) => {
                 for (level, message) in notices {

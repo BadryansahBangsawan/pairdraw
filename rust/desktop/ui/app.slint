@@ -15,8 +15,9 @@ import { U7, BrowserToolbarPopover } from "u7.slint";
 import { U8, StockPhotoRowData, MediaSettingsContent, ImageAIPromptDialog, PhotoPickerPopover, CanvasContextMenu } from "u8.slint";
 import { SH, ShortcutRowData, ShortcutGroupData, DiagnosticRowData, ZoomDropdownPill, ShortcutSheetDialog, FontsSettingsContent, DiagnosticsSettingsContent } from "sh.slint";
 import { U9, AssetVariantRowData, AssetItemData, AssetGridRowData, AssetGroupData, LibrarySummaryRowData, MissingLibraryRowData, LibraryUpdateGroupRowData, PublishChangeRowData, AssetDetailsDialog, LibraryManagerDialog, PublishLibraryDialog, LibraryUpdateReviewDialog, InstanceUpdateMenuPopover, AssetContextMenuPopover, AssetDragGhost } from "u9.slint";
+import { UI5, CredentialAccessSection, ShowUiPill, RenameSelectionDialog, TextLinkPopover } from "ui5.slint";
 import { U9P2, LayerTypeItemData, LayerTypeMenuPopover, ComponentToFrameDialog } from "u9p2.slint";
-export { U9P2, LayerTypeItemData, MenuModel, Theme, Panels, PageRowData, LayerRowData, PaintRowData, EffectRowData, LayoutGridRowData, GridTrackRowData, SelectionColorRowData, VarModeAppliedRowData, FramePresetItemData, FramePresetCategoryData, SlotPreferredRowData, SlotRowData, FontAxisRowData, ExportRowData, FontRowData, U4, U7, U8, SH, U9, AssetVariantRowData, AssetItemData, AssetGridRowData, AssetGroupData, LibrarySummaryRowData, MissingLibraryRowData, LibraryUpdateGroupRowData, PublishChangeRowData, StockPhotoRowData, ShortcutRowData, ShortcutGroupData, DiagnosticRowData, VariantPropRowData, InstanceVariantRowData, VarCollectionRowData, VarModeColData, VarValueCellData, VarRowData, VarScopeRowData, ComponentPropRowData, VarBindOptionData, VarModeMenuColData, VarModeMenuModeData, PrototypeReactionRowData, CommentThreadRowData, CommentPinData, CommentReplyData, DesignMemoryRuleData, DesignMemoryDecisionData, DesignMemoryExampleData, LintIssueRowData, LintGroupRowData }
+export { UI5, U9P2, LayerTypeItemData, MenuModel, Theme, Panels, PageRowData, LayerRowData, PaintRowData, EffectRowData, LayoutGridRowData, GridTrackRowData, SelectionColorRowData, VarModeAppliedRowData, FramePresetItemData, FramePresetCategoryData, SlotPreferredRowData, SlotRowData, FontAxisRowData, ExportRowData, FontRowData, U4, U7, U8, SH, U9, AssetVariantRowData, AssetItemData, AssetGridRowData, AssetGroupData, LibrarySummaryRowData, MissingLibraryRowData, LibraryUpdateGroupRowData, PublishChangeRowData, StockPhotoRowData, ShortcutRowData, ShortcutGroupData, DiagnosticRowData, VariantPropRowData, InstanceVariantRowData, VarCollectionRowData, VarModeColData, VarValueCellData, VarRowData, VarScopeRowData, ComponentPropRowData, VarBindOptionData, VarModeMenuColData, VarModeMenuModeData, PrototypeReactionRowData, CommentThreadRowData, CommentPinData, CommentReplyData, DesignMemoryRuleData, DesignMemoryDecisionData, DesignMemoryExampleData, LintIssueRowData, LintGroupRowData }
 
 /// A conflicting variable collection or shared style row shown in `ClipboardImportDialog`.
 export struct ClipboardConflictRowData {
@@ -90,6 +91,8 @@ export struct RecentEntry {
     date: string,
     path: string,
     actions-label: string,
+    preview: image,
+    has-preview: bool,
 }
 
 /// A section button of the settings sidebar, or a group heading.
@@ -338,7 +341,7 @@ component ShellTopBar inherits Rectangle {
                     vertical-alignment: center;
                     font-family: Theme.font-ui;
                     font-size: 13px;
-                    font-weight: Tokens.font-weight-semibold;
+                    font-weight: Theme.weight-semibold;
                     letter-spacing: UiMotion.body-letter-spacing * 13px;
                     color: Theme.surface;
                     // `aria-hidden="true"`: the mark's alt text names the app.
@@ -589,7 +592,7 @@ component CommandPalette inherits Rectangle {
                         text: row.label;
                         font-family: Theme.font-ui;
                         font-size: 11px;
-                        font-weight: Tokens.font-weight-medium;
+                        font-weight: Theme.weight-medium;
                         color: Theme.muted;
                         accessible-role: text;
                         accessible-label: row.label;
@@ -632,12 +635,13 @@ component CommandPalette inherits Rectangle {
                             if row.description != "": Text {
                                 text: row.description;
                                 vertical-alignment: center;
+                                overflow: elide;
                                 font-family: Theme.font-ui;
                                 font-size: 13px;
                                 color: row.disabled ? Theme.muted.with-alpha(0.55) : Theme.surface;
                                 accessible-role: none;
                             }
-                            HorizontalLayout {
+                            if row.keys.length > 0: HorizontalLayout {
                                 alignment: end;
                                 spacing: Tokens.spacing * 1;
                                 opacity: row.disabled ? 0.55 : 1;
@@ -812,7 +816,7 @@ component AppButton inherits Rectangle {
             vertical-alignment: center;
             font-family: Theme.font-ui;
             font-size: 12px;
-            font-weight: Tokens.font-weight-medium;
+            font-weight: Theme.weight-medium;
             color: root.ink;
             accessible-role: none;
         }
@@ -1014,7 +1018,18 @@ component DocumentEntry inherits Rectangle {
         height: self.width * 3 / 4;
         border-radius: Tokens.radius-field;
         background: Theme.well;
-        Image {
+        clip: true;
+        // `image: size-full object-cover`, a touch larger under the pointer.
+        if entry.has-preview: Image {
+            property <float> zoom: root.hovered ? 1.015 : 1;
+            animate zoom { duration: 200ms; easing: cubic-bezier(0.4, 0, 0.2, 1); }
+            width: parent.width * self.zoom;
+            height: parent.height * self.zoom;
+            source: entry.preview;
+            image-fit: cover;
+            accessible-role: none;
+        }
+        if !entry.has-preview: Image {
             width: Tokens.spacing * 10;
             height: Tokens.spacing * 10;
             source: @image-url("icons/file-image.svg");
@@ -1053,7 +1068,7 @@ component DocumentEntry inherits Rectangle {
                 overflow: elide;
                 font-family: Theme.font-ui;
                 font-size: 12px;
-                font-weight: Tokens.font-weight-medium;
+                font-weight: Theme.weight-medium;
                 color: Theme.surface;
                 accessible-role: none;
             }
@@ -1088,7 +1103,7 @@ component DocumentEntry inherits Rectangle {
             overflow: elide;
             font-family: Theme.font-ui;
             font-size: 12px;
-            font-weight: Tokens.font-weight-medium;
+            font-weight: Theme.weight-medium;
             color: Theme.surface;
             accessible-role: none;
         }
@@ -1281,7 +1296,7 @@ component HomeView inherits Rectangle {
                                 text: root.recent-label;
                                 font-family: Theme.font-ui;
                                 font-size: 11.5px;
-                                font-weight: Tokens.font-weight-medium;
+                                font-weight: Theme.weight-medium;
                                 color: Theme.surface;
                                 accessible-role: none;
                             }
@@ -1327,7 +1342,7 @@ component HomeView inherits Rectangle {
                         text: root.title;
                         font-family: Theme.font-ui;
                         font-size: 14px;
-                        font-weight: Tokens.font-weight-semibold;
+                        font-weight: Theme.weight-semibold;
                         color: Theme.surface;
                         accessible-role: text;
                     }
@@ -1516,7 +1531,7 @@ component HomeView inherits Rectangle {
                         horizontal-alignment: center;
                         font-family: Theme.font-ui;
                         font-size: 12px;
-                        font-weight: Tokens.font-weight-medium;
+                        font-weight: Theme.weight-medium;
                         color: Theme.surface;
                     }
                     Text {
@@ -1630,7 +1645,7 @@ component UnsavedDialog inherits DialogFrame {
                 wrap: word-wrap;
                 font-family: Theme.font-ui;
                 font-size: 14px;
-                font-weight: Tokens.font-weight-semibold;
+                font-weight: Theme.weight-semibold;
                 color: Theme.surface;
                 accessible-role: text;
             }
@@ -1700,7 +1715,7 @@ component DiskChangeDialog inherits DialogFrame {
                 wrap: word-wrap;
                 font-family: Theme.font-ui;
                 font-size: 14px;
-                font-weight: Tokens.font-weight-semibold;
+                font-weight: Theme.weight-semibold;
                 color: Theme.surface;
                 accessible-role: text;
             }
@@ -1778,7 +1793,7 @@ component ExportDialog inherits DialogFrame {
                     overflow: elide;
                     font-family: Theme.font-ui;
                     font-size: 14px;
-                    font-weight: Tokens.font-weight-semibold;
+                    font-weight: Theme.weight-semibold;
                     color: Theme.surface;
                     accessible-role: text;
                 }
@@ -1821,7 +1836,7 @@ component ExportDialog inherits DialogFrame {
                     Text {
                         text: "Export format";
                         font-size: 12px;
-                        font-weight: 500;
+                        font-weight: Theme.weight-medium;
                         color: Theme.muted;
                         accessible-role: none;
                     }
@@ -1851,7 +1866,7 @@ component ExportDialog inherits DialogFrame {
                                 horizontal-alignment: center;
                                 vertical-alignment: center;
                                 font-size: 11px;
-                                font-weight: root.format == fmt.id ? 600 : 500;
+                                font-weight: root.format == fmt.id ? Theme.weight-semibold : Theme.weight-medium;
                                 color: root.format == fmt.id ? Theme.surface : Theme.muted;
                                 accessible-role: none;
                             }
@@ -1870,7 +1885,7 @@ component ExportDialog inherits DialogFrame {
                         Text {
                             text: "Export scale";
                             font-size: 12px;
-                            font-weight: 500;
+                            font-weight: Theme.weight-medium;
                             color: Theme.muted;
                             accessible-role: none;
                         }
@@ -1900,7 +1915,7 @@ component ExportDialog inherits DialogFrame {
                         Text {
                             text: "Quality";
                             font-size: 12px;
-                            font-weight: 500;
+                            font-weight: Theme.weight-medium;
                             color: Theme.muted;
                             accessible-role: none;
                         }
@@ -1930,7 +1945,7 @@ component ExportDialog inherits DialogFrame {
                     Text {
                         text: "HTML export options";
                         font-size: 12px;
-                        font-weight: 500;
+                        font-weight: Theme.weight-medium;
                         color: Theme.muted;
                         accessible-role: none;
                     }
@@ -2290,7 +2305,7 @@ component ClipboardImportDialog inherits DialogFrame {
                         text: "Import variables and styles?";
                         font-family: Theme.font-ui;
                         font-size: 14px;
-                        font-weight: Tokens.font-weight-semibold;
+                        font-weight: Theme.weight-semibold;
                         color: Theme.surface;
                         accessible-role: text;
                     }
@@ -2339,7 +2354,7 @@ component ClipboardImportDialog inherits DialogFrame {
                 Text {
                     text: "Already in this document";
                     font-size: 12px;
-                    font-weight: Tokens.font-weight-semibold;
+                    font-weight: Theme.weight-semibold;
                     color: Theme.surface;
                     accessible-role: text;
                 }
@@ -2382,7 +2397,7 @@ component ClipboardImportDialog inherits DialogFrame {
                                         text: conflict.name;
                                         overflow: elide;
                                         font-size: 12px;
-                                        font-weight: 500;
+                                        font-weight: Theme.weight-medium;
                                         color: Theme.surface;
                                         accessible-role: text;
                                     }
@@ -2532,7 +2547,7 @@ component RecoveryDialog inherits DialogFrame {
                     text: root.heading;
                     font-family: Theme.font-ui;
                     font-size: 14px;
-                    font-weight: Tokens.font-weight-semibold;
+                    font-weight: Theme.weight-semibold;
                     color: Theme.surface;
                     accessible-role: text;
                 }
@@ -2577,7 +2592,7 @@ component RecoveryDialog inherits DialogFrame {
                                         overflow: elide;
                                         font-family: Theme.font-ui;
                                         font-size: 12px;
-                                        font-weight: Tokens.font-weight-medium;
+                                        font-weight: Theme.weight-medium;
                                         color: Theme.surface;
                                     }
                                     Text {
@@ -2667,7 +2682,7 @@ component SaveFailureBanner inherits Rectangle {
                 wrap: word-wrap;
                 font-family: Theme.font-ui;
                 font-size: 12px;
-                font-weight: Tokens.font-weight-medium;
+                font-weight: Theme.weight-medium;
                 color: Theme.error;
             }
             if root.detail != "": Text {
@@ -2929,7 +2944,7 @@ component SettingsDialog inherits DialogFrame {
                             vertical-alignment: center;
                             font-family: Theme.font-ui;
                             font-size: 14px;
-                            font-weight: Tokens.font-weight-semibold;
+                            font-weight: Theme.weight-semibold;
                             color: Theme.muted;
                         }
                         VerticalLayout {
@@ -2962,7 +2977,7 @@ component SettingsDialog inherits DialogFrame {
                             vertical-alignment: center;
                             font-family: Theme.font-ui;
                             font-size: 14px;
-                            font-weight: Tokens.font-weight-semibold;
+                            font-weight: Theme.weight-semibold;
                             color: Theme.surface;
                             accessible-role: text;
                         }
@@ -2975,7 +2990,7 @@ component SettingsDialog inherits DialogFrame {
                             vertical-alignment: center;
                             font-family: Theme.font-ui;
                             font-size: 14px;
-                            font-weight: Tokens.font-weight-semibold;
+                            font-weight: Theme.weight-semibold;
                             color: Theme.muted;
                         }
                         VerticalLayout {
@@ -3008,7 +3023,7 @@ component SettingsDialog inherits DialogFrame {
                             vertical-alignment: center;
                             font-family: Theme.font-ui;
                             font-size: 14px;
-                            font-weight: Tokens.font-weight-semibold;
+                            font-weight: Theme.weight-semibold;
                             color: Theme.surface;
                             accessible-role: text;
                         }
@@ -3021,7 +3036,7 @@ component SettingsDialog inherits DialogFrame {
                             vertical-alignment: center;
                             font-family: Theme.font-ui;
                             font-size: 14px;
-                            font-weight: Tokens.font-weight-semibold;
+                            font-weight: Theme.weight-semibold;
                             color: Theme.muted;
                         }
                         VerticalLayout {
@@ -3054,7 +3069,7 @@ component SettingsDialog inherits DialogFrame {
                             vertical-alignment: center;
                             font-family: Theme.font-ui;
                             font-size: 14px;
-                            font-weight: Tokens.font-weight-semibold;
+                            font-weight: Theme.weight-semibold;
                             color: Theme.surface;
                             accessible-role: text;
                         }
@@ -3063,7 +3078,7 @@ component SettingsDialog inherits DialogFrame {
                         text: root.heading;
                         font-family: Theme.font-ui;
                         font-size: 14px;
-                        font-weight: Tokens.font-weight-semibold;
+                        font-weight: Theme.weight-semibold;
                         color: Theme.surface;
                         accessible-role: text;
                     }
@@ -3105,7 +3120,7 @@ component SettingsDialog inherits DialogFrame {
                                 text: item.label;
                                 font-family: Theme.font-ui;
                                 font-size: 11px;
-                                font-weight: Tokens.font-weight-medium;
+                                font-weight: Theme.weight-medium;
                                 color: Theme.muted;
                                 accessible-role: text;
                             }
@@ -3349,7 +3364,7 @@ component SettingsDialog inherits DialogFrame {
                                                             text: root.mcp-read-tools-label;
                                                             vertical-alignment: center;
                                                             font-size: 12px;
-                                                            font-weight: Tokens.font-weight-semibold;
+                                                            font-weight: Theme.weight-semibold;
                                                             color: Theme.surface;
                                                         }
                                                     }
@@ -3390,7 +3405,7 @@ component SettingsDialog inherits DialogFrame {
                                                         vertical-alignment: center;
                                                         font-family: Theme.font-mono;
                                                         font-size: 11px;
-                                                        font-weight: Tokens.font-weight-medium;
+                                                        font-weight: Theme.weight-medium;
                                                         color: Theme.surface;
                                                         overflow: elide;
                                                     }
@@ -3445,7 +3460,7 @@ component SettingsDialog inherits DialogFrame {
                                                             text: root.mcp-write-tools-label;
                                                             vertical-alignment: center;
                                                             font-size: 12px;
-                                                            font-weight: Tokens.font-weight-semibold;
+                                                            font-weight: Theme.weight-semibold;
                                                             color: Theme.surface;
                                                         }
                                                     }
@@ -3486,7 +3501,7 @@ component SettingsDialog inherits DialogFrame {
                                                         vertical-alignment: center;
                                                         font-family: Theme.font-mono;
                                                         font-size: 11px;
-                                                        font-weight: Tokens.font-weight-medium;
+                                                        font-weight: Theme.weight-medium;
                                                         color: Theme.surface;
                                                         overflow: elide;
                                                     }
@@ -3548,7 +3563,7 @@ component SettingsDialog inherits DialogFrame {
                                     text: root.storage-title;
                                     font-family: Theme.font-ui;
                                     font-size: 13px;
-                                    font-weight: Tokens.font-weight-semibold;
+                                    font-weight: Theme.weight-semibold;
                                     color: Theme.surface;
                                     accessible-role: text;
                                 }
@@ -3575,7 +3590,7 @@ component SettingsDialog inherits DialogFrame {
                                             text: root.storage-provider-label;
                                             font-family: Theme.font-ui;
                                             font-size: 12px;
-                                            font-weight: Tokens.font-weight-medium;
+                                            font-weight: Theme.weight-medium;
                                             color: Theme.surface;
                                         }
                                         Text {
@@ -3634,7 +3649,7 @@ component SettingsDialog inherits DialogFrame {
                             spacing: Tokens.spacing * 4;
                             VerticalLayout {
                                 spacing: Tokens.spacing * 1.5;
-                                Text { text: root.storage-endpoint-label; font-size: 12px; font-weight: Tokens.font-weight-medium; color: Theme.surface; }
+                                Text { text: root.storage-endpoint-label; font-size: 12px; font-weight: Theme.weight-medium; color: Theme.surface; }
                                 SettingsInput {
                                     text <=> root.storage-endpoint;
                                     placeholder: "https://s3.amazonaws.com";
@@ -3651,7 +3666,7 @@ component SettingsDialog inherits DialogFrame {
                             }
                             VerticalLayout {
                                 spacing: Tokens.spacing * 1.5;
-                                Text { text: root.storage-bucket-label; font-size: 12px; font-weight: Tokens.font-weight-medium; color: Theme.surface; }
+                                Text { text: root.storage-bucket-label; font-size: 12px; font-weight: Theme.weight-medium; color: Theme.surface; }
                                 SettingsInput {
                                     text <=> root.storage-bucket;
                                     placeholder: "my-bucket";
@@ -3664,7 +3679,7 @@ component SettingsDialog inherits DialogFrame {
                             }
                             VerticalLayout {
                                 spacing: Tokens.spacing * 1.5;
-                                Text { text: root.storage-region-label; font-size: 12px; font-weight: Tokens.font-weight-medium; color: Theme.surface; }
+                                Text { text: root.storage-region-label; font-size: 12px; font-weight: Theme.weight-medium; color: Theme.surface; }
                                 SettingsInput {
                                     text <=> root.storage-region;
                                     placeholder: "us-east-1";
@@ -3676,7 +3691,7 @@ component SettingsDialog inherits DialogFrame {
                             VerticalLayout {
                                 spacing: Tokens.spacing * 1.5;
                                 HorizontalLayout {
-                                    Text { horizontal-stretch: 1; text: root.storage-access-key-label; font-size: 12px; font-weight: Tokens.font-weight-medium; color: Theme.surface; }
+                                    Text { horizontal-stretch: 1; text: root.storage-access-key-label; font-size: 12px; font-weight: Theme.weight-medium; color: Theme.surface; }
                                     if root.storage-access-key-configured: AppButton {
                                         medium: false;
                                         text: root.storage-clear-label;
@@ -3698,7 +3713,7 @@ component SettingsDialog inherits DialogFrame {
                             VerticalLayout {
                                 spacing: Tokens.spacing * 1.5;
                                 HorizontalLayout {
-                                    Text { horizontal-stretch: 1; text: root.storage-secret-key-label; font-size: 12px; font-weight: Tokens.font-weight-medium; color: Theme.surface; }
+                                    Text { horizontal-stretch: 1; text: root.storage-secret-key-label; font-size: 12px; font-weight: Theme.weight-medium; color: Theme.surface; }
                                     if root.storage-secret-key-configured: AppButton {
                                         medium: false;
                                         text: root.storage-clear-label;
@@ -3780,7 +3795,7 @@ component SettingsDialog inherits DialogFrame {
                                             text: root.mcp-local-title;
                                             font-family: Theme.font-ui;
                                             font-size: 13px;
-                                            font-weight: Tokens.font-weight-semibold;
+                                            font-weight: Theme.weight-semibold;
                                             color: Theme.surface;
                                             accessible-role: text;
                                         }
@@ -3828,7 +3843,7 @@ component SettingsDialog inherits DialogFrame {
                                                 Text {
                                                     text: root.mcp-status-label;
                                                     font-size: 12px;
-                                                    font-weight: Tokens.font-weight-medium;
+                                                    font-weight: Theme.weight-medium;
                                                     color: root.mcp-status == 4 ? Theme.error : Theme.surface;
                                                     accessible-role: text;
                                                 }
@@ -3891,7 +3906,7 @@ component SettingsDialog inherits DialogFrame {
                                             VerticalLayout {
                                                 horizontal-stretch: 1;
                                                 spacing: Tokens.spacing * 0.5;
-                                                Text { text: root.mcp-auth-label; font-size: 12px; font-weight: Tokens.font-weight-medium; color: Theme.surface; }
+                                                Text { text: root.mcp-auth-label; font-size: 12px; font-weight: Theme.weight-medium; color: Theme.surface; }
                                                 Text { text: root.mcp-auth-description; wrap: word-wrap; font-size: 11px; color: Theme.muted; }
                                             }
                                             VerticalLayout {
@@ -3910,7 +3925,7 @@ component SettingsDialog inherits DialogFrame {
                                             VerticalLayout {
                                                 horizontal-stretch: 1;
                                                 spacing: Tokens.spacing * 0.5;
-                                                Text { text: root.mcp-selection-label; font-size: 12px; font-weight: Tokens.font-weight-medium; color: Theme.surface; }
+                                                Text { text: root.mcp-selection-label; font-size: 12px; font-weight: Theme.weight-medium; color: Theme.surface; }
                                                 Text { text: root.mcp-selection-description; wrap: word-wrap; font-size: 11px; color: Theme.muted; }
                                             }
                                             VerticalLayout {
@@ -3929,7 +3944,7 @@ component SettingsDialog inherits DialogFrame {
                                             VerticalLayout {
                                                 horizontal-stretch: 1;
                                                 spacing: Tokens.spacing * 1;
-                                                Text { text: root.mcp-root-label; font-size: 12px; font-weight: Tokens.font-weight-medium; color: Theme.surface; }
+                                                Text { text: root.mcp-root-label; font-size: 12px; font-weight: Theme.weight-medium; color: Theme.surface; }
                                                 Text { text: root.mcp-root-display; wrap: word-wrap; font-family: Theme.font-mono; font-size: 11px; color: Theme.surface; }
                                                 Text { text: root.mcp-root-description; wrap: word-wrap; font-size: 11px; color: Theme.muted; }
                                             }
@@ -3959,7 +3974,7 @@ component SettingsDialog inherits DialogFrame {
                                             VerticalLayout {
                                                 horizontal-stretch: 1;
                                                 spacing: Tokens.spacing * 0.5;
-                                                Text { text: root.mcp-tool-access-label; font-size: 12px; font-weight: Tokens.font-weight-medium; color: Theme.surface; }
+                                                Text { text: root.mcp-tool-access-label; font-size: 12px; font-weight: Theme.weight-medium; color: Theme.surface; }
                                                 Text { text: root.mcp-tools-summary; wrap: word-wrap; font-size: 11px; color: Theme.muted; }
                                             }
                                             VerticalLayout {
@@ -3988,7 +4003,7 @@ component SettingsDialog inherits DialogFrame {
                                                 text: root.mcp-failure-heading;
                                                 wrap: word-wrap;
                                                 font-size: 12px;
-                                                font-weight: Tokens.font-weight-medium;
+                                                font-weight: Theme.weight-medium;
                                                 color: Theme.error;
                                             }
                                             Text {
@@ -4077,7 +4092,7 @@ component SettingsDialog inherits DialogFrame {
                                             text: root.mcp-clients-title;
                                             font-family: Theme.font-ui;
                                             font-size: 13px;
-                                            font-weight: Tokens.font-weight-semibold;
+                                            font-weight: Theme.weight-semibold;
                                             color: Theme.surface;
                                             accessible-role: text;
                                         }
@@ -4124,7 +4139,7 @@ component SettingsDialog inherits DialogFrame {
                                                     Text {
                                                         text: client.name;
                                                         font-size: 12px;
-                                                        font-weight: Tokens.font-weight-medium;
+                                                        font-weight: Theme.weight-medium;
                                                         color: Theme.surface;
                                                     }
                                                     if client.loaded && client.path != "": Text {
@@ -4178,7 +4193,7 @@ component SettingsDialog inherits DialogFrame {
                                             text: root.mcp-alert-heading;
                                             wrap: word-wrap;
                                             font-size: 12px;
-                                            font-weight: Tokens.font-weight-medium;
+                                            font-weight: Theme.weight-medium;
                                             color: root.mcp-alert-error ? Theme.error : Theme.surface;
                                         }
                                         if root.mcp-alert-description != "": Text {
@@ -4199,7 +4214,7 @@ component SettingsDialog inherits DialogFrame {
                                     text: section.title;
                                     font-family: Theme.font-ui;
                                     font-size: 13px;
-                                    font-weight: Tokens.font-weight-semibold;
+                                    font-weight: Theme.weight-semibold;
                                     color: Theme.surface;
                                     accessible-role: text;
                                 }
@@ -4237,7 +4252,7 @@ component SettingsDialog inherits DialogFrame {
                                                     wrap: word-wrap;
                                                     font-family: Theme.font-ui;
                                                     font-size: 12px;
-                                                    font-weight: Tokens.font-weight-medium;
+                                                    font-weight: Theme.weight-medium;
                                                     color: Theme.surface;
                                                     accessible-role: none;
                                                 }
@@ -4321,6 +4336,7 @@ component SettingsDialog inherits DialogFrame {
                                 }
                             }
                         }
+                        if root.active-section == "general" && UI5.credential-title != "": CredentialAccessSection {}
                     }
                 }
             }
@@ -4624,6 +4640,7 @@ export component MainWindow inherits MenuWindow {
     background: Theme.canvas;
     default-font-family: Theme.font-ui;
     default-font-size: UiMotion.body-font-size;
+    default-font-weight: Theme.weight-regular;
     forward-focus: keys;
 
     in property <image> canvas;
@@ -4947,6 +4964,7 @@ export component MainWindow inherits MenuWindow {
     /// it and rasters only it).
     out property <length> canvas-x: canvas-area.absolute-position.x;
     out property <length> canvas-y: canvas-area.absolute-position.y;
+    out property <length> canvas-left: canvas-area.absolute-position.x;
     out property <length> canvas-width: canvas-area.width;
     out property <length> canvas-height: canvas-area.height;
 
@@ -5017,6 +5035,28 @@ export component MainWindow inherits MenuWindow {
             left-area := Rectangle {
                 width: !root.show-home && Panels.open ? 266px : 0px;
                 visible: !root.show-home && Panels.open;
+                // The card's ring and shadow fall on the canvas (`ring-1 ring-border elevation-card`).
+                z: 1;
+                Rectangle {
+                    x: left-panel.x;
+                    y: left-panel.y;
+                    width: left-panel.width;
+                    height: left-panel.height;
+                    border-radius: left-panel.border-radius;
+                    background: Theme.panel;
+                    drop-shadow-color: Theme.card-shadow-color;
+                    drop-shadow-blur: Theme.card-shadow-blur;
+                    drop-shadow-offset-y: Theme.card-shadow-y;
+                }
+                Rectangle {
+                    x: left-panel.x - 1px;
+                    y: left-panel.y - 1px;
+                    width: left-panel.width + 2px;
+                    height: left-panel.height + 2px;
+                    border-radius: left-panel.border-radius + 1px;
+                    border-width: 1px;
+                    border-color: Theme.border;
+                }
                 left-panel := LeftPanel {
                     x: 10px;
                     y: 0px;
@@ -5084,7 +5124,7 @@ export component MainWindow inherits MenuWindow {
                 toolbar := EditorToolbar {
                     x: SH.show-rulers ? Tokens.spacing * 8 : Tokens.spacing * 3;
                     y: SH.show-rulers ? Tokens.spacing * 8 : Tokens.spacing * 3;
-                    visible: !root.show-home;
+                    visible: !root.show-home && !UI5.ui-hidden;
                     tools: root.tools;
                     label: root.toolbar-label;
                     choose(id) => { root.tool-chosen(id); keys.focus(); }
@@ -5095,7 +5135,11 @@ export component MainWindow inherits MenuWindow {
                 if !root.show-home && SH.zoom-open: TouchArea {
                     clicked => { SH.zoom-close(); }
                 }
-                if !root.show-home: ZoomDropdownPill {
+                if !root.show-home && UI5.ui-hidden: ShowUiPill {
+                    x: SH.show-rulers ? 34px : 10px;
+                    y: self.x;
+                }
+                if !root.show-home && !UI5.ui-hidden: ZoomDropdownPill {
                     x: parent.width - self.width - Tokens.spacing * 3;
                     y: parent.height - self.height - Tokens.spacing * 3;
                 }
@@ -5529,6 +5573,8 @@ export component MainWindow inherits MenuWindow {
     if U9.asset-menu-open: AssetContextMenuPopover {}
     if U9P2.layer-type-open: LayerTypeMenuPopover {}
     if U9P2.to-frame-open: ComponentToFrameDialog {}
+    if UI5.rename-open: RenameSelectionDialog {}
+    if UI5.link-open: TextLinkPopover {}
 
     if U9.instance-update-menu-open: InstanceUpdateMenuPopover {}
 

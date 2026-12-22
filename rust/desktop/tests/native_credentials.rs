@@ -1,13 +1,13 @@
 //! Native acceptance: `tests/e2e/native/credentials.spec.ts`.
 //!
 //! The credential store itself (write/status/remove and the paused-until-retry behaviour) is
-//! driven through the desktop app's workspace store. The Settings › General credential-access
-//! section from the TS spec is missing in Rust, so its two cases stay ignored.
+//! driven through the desktop app's workspace store, then the Settings › General section over it.
 
 use desktop_services::credentials::{CredentialErrorCode, CredentialRef, CredentialStatus};
+use i_slint_backend_testing::{AccessibleRole, ElementHandle};
 use pairdraw_desktop::services::failing_credential_store;
 use pairdraw_desktop::storage::LocalStorage;
-use pairdraw_desktop::{headless_shell, open_headless_session};
+use pairdraw_desktop::{headless_shell, headless_window, open_headless_session};
 use ui_theme::theme::AppTheme;
 
 fn reference() -> CredentialRef {
@@ -20,7 +20,7 @@ fn reference() -> CredentialRef {
 
 #[test]
 fn credential_store_write_status_remove_and_paused_retry() {
-    open_headless_session(None, 1280.0, 800.0, AppTheme::Dark, LocalStorage::memory())
+    open_headless_session(None, 1280.0, 2000.0, AppTheme::Dark, LocalStorage::memory())
         .expect("headless session");
     let shell = headless_shell().expect("shell");
     let reference = reference();
@@ -57,13 +57,42 @@ fn credential_store_write_status_remove_and_paused_retry() {
     assert!(guard.access_paused());
     guard.retry_access();
     assert!(!guard.access_paused());
+    drop(guard);
+
+    settings_hides_credential_controls_while_healthy_and_retries_after_denial();
 }
 
-#[test]
-#[ignore = "missing: Settings credential access section (paused notice and Retry access button)"]
+/// TS `credentials.spec.ts`: Settings > General shows no credential notice while the store is
+/// healthy, shows the paused section with "Retry access" after a denial, and hides it once retried.
+/// Part of the test above: a process holds one headless session.
 fn settings_hides_credential_controls_while_healthy_and_retries_after_denial() {
-    // TS `credentials.spec.ts`: Settings › General shows no credential notice while the store is
-    // healthy, shows the paused section with a "Retry access" button after a denial, and hides it
-    // once retried. `rust/desktop/src/shell/settings.rs` has no credential-access rows.
-    panic!("Settings credential access section is not implemented");
+    let window = headless_window().expect("window");
+    let shell = headless_shell().expect("shell");
+    let find = |label: &str, role: AccessibleRole| {
+        ElementHandle::find_by_accessible_label(&*window, label)
+            .find(|el| el.accessible_role() == Some(role))
+    };
+    let retry = || find("Retry access", AccessibleRole::Button);
+    let heading = "Access to saved credentials is paused.";
+    shell.borrow_mut().open_settings();
+    assert!(shell.borrow().settings_is_open());
+    assert!(retry().is_none());
+    assert!(find(heading, AccessibleRole::Groupbox).is_none());
+
+    let store = shell.borrow().workspace.borrow().credential_store.clone();
+    store
+        .lock()
+        .expect("lock")
+        .write(&reference(), "blocked-value")
+        .expect_err("denied");
+    shell.borrow_mut().settings_section_chosen("editor");
+    assert!(retry().is_none());
+    shell.borrow_mut().settings_section_chosen("general");
+    assert!(find(heading, AccessibleRole::Groupbox).is_some());
+    retry()
+        .expect("Retry access")
+        .invoke_accessible_default_action();
+    assert!(!store.lock().expect("lock").access_paused());
+    assert!(retry().is_none());
+    assert!(find(heading, AccessibleRole::Groupbox).is_none());
 }

@@ -33,6 +33,9 @@ core-editor = { path = "../shared/core-editor" }
 core-font-host = { path = "../shared/core-font-host" }
 core-skia-paths = { path = "../shared/core-skia-paths" }
 core-export = { path = "../shared/core-export" }
+core-text = { path = "../shared/core-text" }
+flate2 = "1.1.11"
+regress = { version = "=0.10.4", features = ["utf16"] }
 core-svg-export = { path = "../shared/core-svg-export" }
 core-svg-layout = { path = "../shared/core-svg-layout" }
 core-pdf-export = { path = "../shared/core-pdf-export" }

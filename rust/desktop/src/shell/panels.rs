@@ -138,13 +138,47 @@ pub(super) fn icon(name: &'static str) -> slint::Image {
             "spline",
             "code",
             "square-dashed",
-            "layers-3"
+            "layers-3",
+            "smile"
         );
         let image = slint::Image::load_from_svg_data(bytes).unwrap_or_default();
         cache.borrow_mut().push((name, image.clone()));
         image
     })
 }
+
+/// The glyph `layer_icon_name` named, for a list that keeps the name.
+pub(super) fn layer_icon(name: &str) -> Option<slint::Image> {
+    LAYER_ICONS
+        .iter()
+        .find(|known| **known == name)
+        .map(|known| icon(known))
+}
+
+const LAYER_ICONS: [&str; 22] = [
+    "scan",
+    "layout-grid",
+    "circle",
+    "frame",
+    "group",
+    "diamond",
+    "component",
+    "minus",
+    "type",
+    "pen-tool",
+    "star",
+    "triangle",
+    "sticky-note",
+    "spline",
+    "code",
+    "square",
+    "rows-3",
+    "columns-3",
+    "grid-3x3",
+    "squares-intersect",
+    "square-dashed",
+    "smile",
+];
 
 fn kind(node: &SceneNode) -> &'static str {
     node.type_.value().map_or("", |t| t.as_str())
@@ -156,8 +190,26 @@ fn layout_mode(node: &SceneNode) -> &'static str {
 
 /// `nodeIcon(node)` (`src/components/icons/index.ts:100`) without the drawn outlines.
 fn node_icon(node: &SceneNode) -> slint::Image {
+    icon(node_icon_name(node))
+}
+
+/// The glyph `sceneNodeIcon` gives a layer: a slot's and an icon frame's, else its kind's.
+pub(super) fn layer_icon_name(node: &SceneNode) -> &'static str {
+    if scene_graph::scene::slots::slot_property_id(node).is_some() {
+        return "square-dashed";
+    }
+    if node.is_mask.value() != Some(&true)
+        && kind(node) == "FRAME"
+        && scene_graph::scene::icons::read_icon(node).is_some()
+    {
+        return "smile";
+    }
+    node_icon_name(node)
+}
+
+fn node_icon_name(node: &SceneNode) -> &'static str {
     if node.is_mask.value() == Some(&true) {
-        return icon("squares-intersect");
+        return "squares-intersect";
     }
     let auto = match layout_mode(node) {
         "VERTICAL" => Some("rows-3"),
@@ -169,9 +221,9 @@ fn node_icon(node: &SceneNode) -> slint::Image {
         && matches!(kind(node), "FRAME" | "COMPONENT" | "INSTANCE")
         && kind(node) == "FRAME"
     {
-        return icon(name);
+        return name;
     }
-    icon(match kind(node) {
+    match kind(node) {
         "SLICE" => "scan",
         "SECTION" => "layout-grid",
         "ELLIPSE" => "circle",
@@ -188,7 +240,7 @@ fn node_icon(node: &SceneNode) -> slint::Image {
         "CONNECTOR" => "spline",
         "SCRIPT" => "code",
         _ => "square",
-    })
+    }
 }
 
 fn name_of(node: &SceneNode) -> String {
@@ -901,6 +953,7 @@ impl Shell {
         self.refresh_u7();
         self.refresh_u9();
         self.refresh_u9p2();
+        self.refresh_ui5();
     }
 
     /// After an edit from the sidebar: the canvas follows the editor's page, then everything that
@@ -942,6 +995,14 @@ impl Shell {
             .with_app(|app| app.switch_page(&page).unwrap_or(false))
             .unwrap_or(false)
         {
+            crate::diagnostics_events::preparation_outcome(
+                self,
+                "page-switch",
+                "completed",
+                None,
+                None,
+                0.0,
+            );
             self.after_panel_edit();
         }
     }

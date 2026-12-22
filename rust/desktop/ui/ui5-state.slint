@@ -1,0 +1,56 @@
+// The state of slice UI5 (`ui5.slint`), apart from its components so the panels can read it.
+
+export global UI5 {
+    // `WorkspacePill.vue`, collapsed.
+    /// Toggle UI hid the tool rail, the zoom pill and the sidebar.
+    in-out property <bool> ui-hidden: false;
+    in-out property <string> show-ui-label;
+    in-out property <string> document-name;
+    callback show-ui();
+
+    // `RenameSelectionDialog.vue`.
+    in-out property <bool> rename-open: false;
+    in-out property <string> rename-heading;
+    in-out property <[string]> rename-names;
+    in-out property <string> rename-match;
+    in-out property <string> rename-replacement;
+    in-out property <string> rename-start: "1";
+    in-out property <bool> rename-numbered: false;
+    in-out property <bool> rename-descending: false;
+    in-out property <bool> rename-invalid: false;
+    in-out property <bool> rename-can-submit: false;
+    callback rename-edited();
+    /// Puts a token over the selection of the replacement; returns the caret after it (bytes).
+    callback rename-insert(string, int, int) -> int;
+    callback rename-submit();
+    callback rename-cancel();
+
+    // `TextLinkEditor.vue` and `TextLinkForm.vue`.
+    in-out property <bool> link-open: false;
+    in-out property <length> link-x;
+    /// The bottom and top edge of the text the editor sits under, or above when it has no room.
+    in-out property <length> link-bottom;
+    in-out property <length> link-top;
+    in-out property <string> link-draft;
+    in-out property <string> link-placeholder;
+    in-out property <bool> link-linked: false;
+    in-out property <bool> link-followable: false;
+    in-out property <bool> link-invalid: false;
+    /// A preview of a recent file was read off the UI thread.
+    callback thumbnails-read();
+
+    // Settings > General: access to saved credentials is paused, or could not be checked.
+    in-out property <string> credential-title;
+    in-out property <string> credential-heading;
+    in-out property <string> credential-action;
+    callback credential-retry();
+
+    /// Whether the texts the controls act on link somewhere ("Edit link", not "Add link").
+    in-out property <bool> link-present: false;
+    callback link-open-editor();
+    callback link-edited();
+    callback link-apply();
+    callback link-remove();
+    callback link-follow();
+    callback link-close();
+}

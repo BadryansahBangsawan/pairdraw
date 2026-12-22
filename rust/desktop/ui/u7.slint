@@ -122,7 +122,7 @@ component BrowserActionBtn inherits Rectangle {
         text: root.label;
         font-family: Theme.font-ui;
         font-size: 12px;
-        font-weight: 500;
+        font-weight: Theme.weight-medium;
         color: root.primary
             ? Theme.on-accent
             : root.ghost
@@ -328,7 +328,7 @@ export component BrowserToolbarPopover inherits Rectangle {
                     text: "Browser";
                     font-family: Theme.font-ui;
                     font-size: 13px;
-                    font-weight: 600;
+                    font-weight: Theme.weight-semibold;
                     color: Theme.surface;
                     vertical-alignment: center;
                     accessible-role: none;
@@ -383,7 +383,7 @@ export component BrowserToolbarPopover inherits Rectangle {
                             text: "Browser";
                             font-family: Theme.font-ui;
                             font-size: 11px;
-                            font-weight: 600;
+                            font-weight: Theme.weight-semibold;
                             color: U7.notice-tone == 2 ? Theme.error : Theme.surface;
                             accessible-role: none;
                         }
@@ -406,7 +406,7 @@ export component BrowserToolbarPopover inherits Rectangle {
                     text: "Address";
                     font-family: Theme.font-ui;
                     font-size: 11px;
-                    font-weight: 500;
+                    font-weight: Theme.weight-medium;
                     color: Theme.muted;
                     accessible-role: none;
                 }
@@ -474,7 +474,7 @@ export component BrowserToolbarPopover inherits Rectangle {
                         text: "Zoom";
                         font-family: Theme.font-ui;
                         font-size: 11px;
-                        font-weight: 500;
+                        font-weight: Theme.weight-medium;
                         color: Theme.muted;
                         accessible-role: none;
                     }
@@ -547,7 +547,7 @@ export component BrowserToolbarPopover inherits Rectangle {
                     text: "Device";
                     font-family: Theme.font-ui;
                     font-size: 11px;
-                    font-weight: 500;
+                    font-weight: Theme.weight-medium;
                     color: Theme.muted;
                     accessible-role: none;
                 }
@@ -592,7 +592,7 @@ export component BrowserNodeSection inherits Rectangle {
             text: "Page snapshot";
             font-family: Theme.font-ui;
             font-size: 11px;
-            font-weight: 600;
+            font-weight: Theme.weight-semibold;
             color: Theme.surface;
             accessible-role: none;
         }
@@ -603,7 +603,7 @@ export component BrowserNodeSection inherits Rectangle {
                 text: "Address";
                 font-family: Theme.font-ui;
                 font-size: 11px;
-                font-weight: 500;
+                font-weight: Theme.weight-medium;
                 color: Theme.muted;
                 accessible-role: none;
             }
@@ -622,7 +622,7 @@ export component BrowserNodeSection inherits Rectangle {
                 text: "Device";
                 font-family: Theme.font-ui;
                 font-size: 11px;
-                font-weight: 500;
+                font-weight: Theme.weight-medium;
                 color: Theme.muted;
                 accessible-role: none;
             }

@@ -269,10 +269,11 @@ export component U9Button inherits Rectangle {
     border-width: root.outline ? 1px : 0px;
     border-color: Theme.border;
     // `primary solid` is ink (`src/theme/button/button.ts`); the accent stays for selection.
-    background: root.primary ? (touch.has-hover && root.enabled ? Theme.surface.with-alpha(0.85) : Theme.surface)
+    background: root.primary ? (touch.has-hover && root.enabled ? Theme.surface.with-alpha(0.85) : root.enabled ? Theme.surface : Theme.surface.with-alpha(0.5))
         : root.link ? transparent
         : (touch.has-hover && root.enabled ? Theme.hover : transparent);
-    opacity: root.enabled ? 1.0 : 0.5;
+    // Half of the whole button: the label of a primary one stays the panel's colour behind it.
+    opacity: root.enabled || root.primary ? 1.0 : 0.5;
     accessible-role: button;
     accessible-label: root.label;
     accessible-enabled: root.enabled;
@@ -286,8 +287,9 @@ export component U9Button inherits Rectangle {
             text: root.text;
             vertical-alignment: center;
             horizontal-alignment: center;
-            font-size: 12px;
-            font-weight: 500;
+            // `text-[10px]` at the `xs` size.
+            font-size: root.btn-height <= 24px ? 10px : 12px;
+            font-weight: Theme.weight-medium;
             color: root.primary ? Theme.panel : (root.link ? Theme.primary : root.muted && !touch.has-hover ? Theme.muted : Theme.surface);
             accessible-role: none;
         }
@@ -366,7 +368,7 @@ component U9DialogHeader inherits Rectangle {
                     height: 20px;
                     text: root.heading;
                     font-size: 14px;
-                    font-weight: 600;
+                    font-weight: Theme.weight-semibold;
                     color: Theme.surface;
                     vertical-alignment: center;
                     overflow: elide;
@@ -563,7 +565,7 @@ component AssetGridCard inherits Rectangle {
                     Text {
                         text: "LIBRARY";
                         font-size: 9px;
-                        font-weight: 500;
+                        font-weight: Theme.weight-medium;
                         color: Theme.component;
                         vertical-alignment: center;
                         accessible-role: none;
@@ -763,7 +765,7 @@ component AssetListRow inherits Rectangle {
                         Text {
                             text: "LIBRARY";
                             font-size: 9px;
-                            font-weight: 500;
+                            font-weight: Theme.weight-medium;
                             color: Theme.component;
                             vertical-alignment: center;
                             accessible-role: none;
@@ -897,7 +899,7 @@ export component AssetsPanel inherits Rectangle {
                     Text {
                         text: U9.update-count;
                         font-size: 8px;
-                        font-weight: 600;
+                        font-weight: Theme.weight-semibold;
                         color: Theme.on-accent;
                         horizontal-alignment: center;
                         vertical-alignment: center;
@@ -1030,7 +1032,7 @@ export component AssetsPanel inherits Rectangle {
                             vertical-alignment: center;
                             text: group.page-name;
                             font-size: 12px;
-                            font-weight: 500;
+                            font-weight: Theme.weight-medium;
                             color: Theme.surface;
                             accessible-role: text;
                         }
@@ -1307,7 +1309,7 @@ export component AssetDetailsDialog inherits Rectangle {
                     Text {
                         text: U9.details-name;
                         font-size: 14px;
-                        font-weight: 600;
+                        font-weight: Theme.weight-semibold;
                         color: Theme.surface;
                         overflow: elide;
                         accessible-role: text;
@@ -1371,7 +1373,7 @@ export component AssetDetailsDialog inherits Rectangle {
                                 Text {
                                     text: U9.details-name;
                                     font-size: 12px;
-                                    font-weight: 500;
+                                    font-weight: Theme.weight-medium;
                                     color: Theme.surface;
                                     horizontal-alignment: center;
                                     overflow: elide;
@@ -1405,7 +1407,7 @@ export component AssetDetailsDialog inherits Rectangle {
                             Text {
                                 text: "Description";
                                 font-size: 11px;
-                                font-weight: 600;
+                                font-weight: Theme.weight-semibold;
                                 color: Theme.muted;
                                 accessible-role: none;
                             }
@@ -1422,7 +1424,7 @@ export component AssetDetailsDialog inherits Rectangle {
                             Text {
                                 text: "Library";
                                 font-size: 11px;
-                                font-weight: 600;
+                                font-weight: Theme.weight-semibold;
                                 color: Theme.muted;
                                 accessible-role: none;
                             }
@@ -1439,7 +1441,7 @@ export component AssetDetailsDialog inherits Rectangle {
                             Text {
                                 text: "Documentation";
                                 font-size: 11px;
-                                font-weight: 600;
+                                font-weight: Theme.weight-semibold;
                                 color: Theme.muted;
                                 accessible-role: none;
                             }
@@ -1458,7 +1460,7 @@ export component AssetDetailsDialog inherits Rectangle {
                             Text {
                                 text: "Properties";
                                 font-size: 11px;
-                                font-weight: 600;
+                                font-weight: Theme.weight-semibold;
                                 color: Theme.muted;
                                 accessible-role: none;
                             }
@@ -1473,7 +1475,7 @@ export component AssetDetailsDialog inherits Rectangle {
                                     Text {
                                         text: v.name;
                                         font-size: 12px;
-                                        font-weight: 500;
+                                        font-weight: Theme.weight-medium;
                                         color: Theme.surface;
                                         accessible-role: text;
                                     }
@@ -1616,7 +1618,7 @@ export component LibraryManagerDialog inherits Rectangle {
                                             Text {
                                                 text: U9.visible-update-count;
                                                 font-size: 10px;
-                                                font-weight: 600;
+                                                font-weight: Theme.weight-semibold;
                                                 color: Theme.on-accent;
                                                 vertical-alignment: center;
                                                 accessible-role: none;
@@ -1677,7 +1679,7 @@ export component LibraryManagerDialog inherits Rectangle {
                                 Text {
                                     text: "Missing libraries";
                                     font-size: 12px;
-                                    font-weight: 600;
+                                    font-weight: Theme.weight-semibold;
                                     color: Theme.warning;
                                     accessible-role: text;
                                 }
@@ -1784,7 +1786,7 @@ export component LibraryManagerDialog inherits Rectangle {
                                                         Text {
                                                             text: "Built-in";
                                                             font-size: 9px;
-                                                            font-weight: 500;
+                                                            font-weight: Theme.weight-medium;
                                                             color: Theme.component;
                                                             vertical-alignment: center;
                                                             accessible-role: none;
@@ -1854,7 +1856,7 @@ export component LibraryManagerDialog inherits Rectangle {
                                 vertical-alignment: center;
                                 text: "Updates";
                                 font-size: 14px;
-                                font-weight: 600;
+                                font-weight: Theme.weight-semibold;
                                 color: Theme.surface;
                                 accessible-role: text;
                             }
@@ -2177,7 +2179,7 @@ export component PublishLibraryDialog inherits Rectangle {
                                 horizontal-stretch: 1;
                                 text: "Changes";
                                 font-size: 12px;
-                                font-weight: 500;
+                                font-weight: Theme.weight-medium;
                                 color: Theme.surface;
                                 vertical-alignment: center;
                                 accessible-role: none;
@@ -2368,7 +2370,7 @@ export component LibraryUpdateReviewDialog inherits Rectangle {
                 Text {
                     text: U9.review-name != "" ? U9.review-name : "Review library update";
                     font-size: 14px;
-                    font-weight: 500;
+                    font-weight: Theme.weight-medium;
                     color: Theme.surface;
                     horizontal-alignment: center;
                     vertical-alignment: center;
@@ -2424,7 +2426,7 @@ export component LibraryUpdateReviewDialog inherits Rectangle {
                             Text {
                                 text: "Current";
                                 font-size: 12px;
-                                font-weight: 600;
+                                font-weight: Theme.weight-semibold;
                                 color: Theme.surface;
                                 accessible-role: text;
                             }
@@ -2450,7 +2452,7 @@ export component LibraryUpdateReviewDialog inherits Rectangle {
                             Text {
                                 text: "Updated";
                                 font-size: 12px;
-                                font-weight: 600;
+                                font-weight: Theme.weight-semibold;
                                 color: Theme.surface;
                                 accessible-role: text;
                             }
@@ -2475,7 +2477,7 @@ export component LibraryUpdateReviewDialog inherits Rectangle {
                         Text {
                             text: "Current / Updated";
                             font-size: 12px;
-                            font-weight: 600;
+                            font-weight: Theme.weight-semibold;
                             color: Theme.surface;
                             accessible-role: text;
                         }
@@ -2706,7 +2708,7 @@ export component AssetDragGhost inherits Rectangle {
         Text {
             text: U9.drag-asset-name;
             font-size: 11px;
-            font-weight: 500;
+            font-weight: Theme.weight-medium;
             color: Theme.surface;
             vertical-alignment: center;
             accessible-role: none;

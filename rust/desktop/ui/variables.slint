@@ -2855,12 +2855,18 @@ component ImportDialog inherits SubDialog {
             }
             VBar { x: parent.width - 8px; view: rows.height; content: rows.content-height; offset: rows.content-y; }
         }
-        if !Vars.import-empty: HorizontalLayout {
+        if !Vars.import-empty: VerticalLayout {
             alignment: start;
+            spacing: 8px;
             VCheck {
                 text: Vars.t("importAddMissing");
                 checked: Vars.import-add-missing;
                 toggled => { Vars.action("import-add-missing", ""); }
+            }
+            if Vars.import-style-count > 0: VCheck {
+                text: Vars.import-styles-label;
+                checked: Vars.import-styles;
+                toggled => { Vars.action("import-styles", ""); }
             }
         }
         if Vars.import-skipped.length > 0: Fold {

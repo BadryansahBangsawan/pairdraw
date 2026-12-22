@@ -162,17 +162,14 @@ fn edit_width(doc: &mut Doc, sample: usize) -> Result<Stages, String> {
         })
         .unwrap_or_default();
     stages.constrained = t.elapsed().as_secs_f64() * 1000.0;
+    let mut updates = vec![(id.clone(), patch)];
+    updates.extend(placed);
     doc.editor
         .begin_node_preview(&mut doc.g, JsString::from("Change width"))?;
     let t = Instant::now();
-    doc.editor.preview_update(&mut doc.g, &id, patch)?;
+    doc.editor.preview_update_many(&mut doc.g, updates)?;
     stages.target = t.elapsed().as_secs_f64() * 1000.0;
-    let t = Instant::now();
-    for (child, changes) in &placed {
-        doc.editor
-            .preview_update(&mut doc.g, child, changes.clone())?;
-    }
-    stages.children = t.elapsed().as_secs_f64() * 1000.0;
+    stages.children = 0.0;
     let t = Instant::now();
     doc.editor.commit_preview(&mut doc.g)?;
     stages.commit = t.elapsed().as_secs_f64() * 1000.0;

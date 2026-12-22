@@ -29,6 +29,19 @@ const PATCHES: readonly (readonly [string, string])[] = [
       " const restarts = (globalThis[Symbol.for('pairdraw.ids.restarts')] ??= []);" +
       ' restarts.push(() => { propertyCount = 0 });' +
       " createComponentPropertyId = () => `prop:${(++propertyCount).toString(16).padStart(16, '0')}` };\n"
+  ],
+  // `randomHex` draws random bytes (style source ids); under the hook it counts instead:
+  // `000000000001`, `000000000002`, ... big-endian, from each reset.
+  [
+    '/packages/scene-graph/src/random.ts',
+    '\n;{ let randomCount = 0;' +
+      " const restarts = (globalThis[Symbol.for('pairdraw.ids.restarts')] ??= []);" +
+      ' restarts.push(() => { randomCount = 0 });' +
+      ' randomHex = (bytes = 16) => {' +
+      " if (!Number.isInteger(bytes) || bytes < 0) throw new RangeError('bytes must be a non-negative integer');" +
+      ' randomCount += 1;' +
+      ' return randomCount.toString(16).padStart(bytes * 2, "0").slice(-bytes * 2)' +
+      ' } };\n'
   ]
 ]
 

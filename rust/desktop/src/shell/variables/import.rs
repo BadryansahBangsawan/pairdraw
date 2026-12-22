@@ -185,6 +185,13 @@ impl Shell {
                 }
                 self.refresh_import();
             }
+            "import-styles" => {
+                if let Some(import) = &mut self.vars.borrow_mut().import {
+                    let on = import.options["styles"].as_bool().unwrap_or(true);
+                    import.options["styles"] = json!(!on);
+                }
+                self.refresh_import();
+            }
             "import-skipped" => {
                 if let Some(import) = &mut self.vars.borrow_mut().import {
                     import.skipped_open = !import.skipped_open;
@@ -406,16 +413,8 @@ impl Shell {
                 );
             }
         }
-        // TS makes styles of typography and shadow tokens. The engine's plan has no styles, so
-        // every composite token is told as one that does not come in.
-        let composites: Vec<Value> = list(&state.read, "composites")
-            .iter()
-            .map(|token| json!({ "name": token["name"], "reason": "unsupported-type" }))
-            .collect();
-        let left_out = composites.len() as f64;
         let skipped = list(&planned, "skipped")
             .iter()
-            .chain(&composites)
             .map(|entry| VarsPair {
                 name: str_of(entry, "name").into(),
                 text: reason_text(str_of(entry, "reason")).into(),
@@ -424,6 +423,25 @@ impl Shell {
         vars.set_import_skipped(super::sync(vars.get_import_skipped(), skipped));
         vars.set_import_skipped_open(state.skipped_open);
         vars.set_import_add_missing(state.options["addMissing"].as_bool().unwrap_or(true));
+        // TS makes styles of typography and shadow tokens; the checkbox carries their count.
+        let style_count = list(&state.read, "composites")
+            .iter()
+            .filter(|token| matches!(str_of(token, "type"), "typography" | "shadow"))
+            .count();
+        vars.set_import_style_count(i32::try_from(style_count).unwrap_or(i32::MAX));
+        vars.set_import_styles(state.options["styles"].as_bool().unwrap_or(true));
+        vars.set_import_styles_label(
+            if style_count == 0 {
+                String::new()
+            } else {
+                t_with(
+                    "variables",
+                    "importStyles",
+                    &[("count", style_count.to_string())],
+                )
+            }
+            .into(),
+        );
         let count = |key: &str| planned["counts"][key].as_f64().unwrap_or(0.0).to_string();
         vars.set_import_summary(
             if empty || planned.is_null() {
@@ -437,7 +455,9 @@ impl Shell {
                         ("updated", count("updated")),
                         (
                             "skipped",
-                            (planned["counts"]["skipped"].as_f64().unwrap_or(0.0) + left_out)
+                            planned["counts"]["skipped"]
+                                .as_f64()
+                                .unwrap_or(0.0)
                                 .to_string(),
                         ),
                     ],

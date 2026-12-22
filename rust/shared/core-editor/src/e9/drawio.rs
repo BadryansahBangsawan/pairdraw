@@ -1772,7 +1772,8 @@ fn parse_draw_io_op(op: Op<'_>) -> R<Value> {
             let Some(bytes) = drawio_read::to_uint8_array(&encoded) else {
                 return Err(invalid("\"bytes\" must be a string"));
             };
-            drawio_read::embedded::read_draw_io_bytes(&bytes)?
+            drawio_read::embedded::read_draw_io_bytes(&bytes)
+                .map_err(|error| format!("Error: {error}"))?
         }
         Some(_) => return Err(invalid("\"bytes\" must be a string")),
     };

@@ -232,6 +232,7 @@ pub fn read_html_document_with_ids(
 
 /// Forgets the files `figFile` stored and the documents opened: each script starts with none.
 pub fn reset_files() {
+    tokens::reset_style_ids();
     fig_io::reset_files();
     fig_open::reset_opened();
     fig_patch::reset_patchable();
@@ -534,11 +535,23 @@ fn token_args(op: Op<'_>, options: bool) -> R<(JsValue, JsValue)> {
     };
     let bundle = read("bundle", tokens::is_bundle, "bundle")?;
     let options = if options {
-        read(
+        let mut value = read(
             "options",
             tokens::is_import_options,
             "import options object",
-        )?
+        )?;
+        if let JsValue::Object(object) = &mut value {
+            let options_style = field(op, "options")
+                .and_then(|value| value.get("styles"))
+                .and_then(|value| match value {
+                    Json::Bool(value) => Some(*value),
+                    _ => None,
+                });
+            let styles = matches!(field(op, "styles"), Some(Json::Bool(true)))
+                && options_style != Some(false);
+            object.insert("styles", JsValue::Bool(styles));
+        }
+        value
     } else {
         JsValue::Undefined
     };

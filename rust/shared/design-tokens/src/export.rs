@@ -542,7 +542,11 @@ fn variable_token(
         }
         value => literal_token_value(variable, value, &text(&graph.document_color_space))?,
     };
-    if variable.type_ == VarType::Boolean {
+    let unknown_type = variable
+        .rest
+        .iter()
+        .any(|(key, _)| String::from_utf16_lossy(&key.0) == "__pairdraw_unknown_type");
+    if variable.type_ == VarType::Boolean && !unknown_type {
         figma.insert("com.figma.type".into(), Value::String("boolean".into()));
     }
     if let Some(fields) = pairdraw_fields(variable, mode_id, formula_text.as_deref()) {

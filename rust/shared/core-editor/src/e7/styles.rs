@@ -103,7 +103,7 @@ impl Editor {
 
     /// `createStyleNode(ctx, type, fields)` (styles.ts:21): the source id comes from the editor's
     /// counted `crypto.randomUUID`.
-    pub(crate) fn create_style_node(
+    pub fn create_style_node(
         &mut self,
         g: &mut Graph,
         ty: SharedStyleType,

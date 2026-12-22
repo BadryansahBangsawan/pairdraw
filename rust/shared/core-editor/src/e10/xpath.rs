@@ -99,6 +99,58 @@ pub(crate) fn push_trace(message: &str) {
 /// The expectation list fontoxpath prints where an expression starts (a statement position).
 const EXPECTED_INPUT: &str = r#"module,for,let,some,every,switch,typeswitch,if,insert,delete,rename,replace,copy,-,+,validate,(#,.,[0-9]+,",',$,(,Q,[A-Z_a-z\xC0-\xD6\xD8-\xF6\xF8-\u02FF\u0370-\u037D\u037F-\u1FFF\u200C\u200D\u2070-\u218F\u2C00-\u2FEF\u3001-\uD7FF\uF900-\uFDCF\uFDF0-\uFFFD],[\uD800-\uDB7F],<,<!--,<?,document,element,attribute,namespace,text,comment,processing-instruction,function,map,[,array,``[,?,parent::,ancestor::,preceding-sibling::,preceding::,ancestor-or-self::,..,child::,descendant::,attribute::,self::,descendant-or-self::,following-sibling::,following::,document-node(,schema-element,schema-attribute(,processing-instruction(,processing-instruction(),comment(),text(),namespace-node(),node(),*:,*,/,//"#;
 
+/// fontoxpath's fresh node-test list for `@` at the start of an expression.
+const EXPECTED_NODE_TEST: &str = r#"document-node(,element,attribute,schema-element,schema-attribute(,processing-instruction(,processing-instruction(),comment(),text(),namespace-node(),node(),*:,*,Q,[A-Z_a-z\xC0-\xD6\xD8-\xF6\xF8-\u02FF\u0370-\u037D\u037F-\u1FFF\u200C\u200D\u2070-\u218F\u2C00-\u2FEF\u3001-\uD7FF\uF900-\uFDCF\uFDF0-\uFFFD],[\uD800-\uDB7F]"#;
+
+/// fontoxpath's `prsc` `or` combinators each cache their first failure's expected list for the
+/// rest of the process. Two caches are observable: the expression-start `or` and the operand/path
+/// `or`; other errors (`in`, end of input) have their own fixed lists.
+static START_EXPECTED: std::sync::OnceLock<std::sync::Mutex<Option<String>>> =
+    std::sync::OnceLock::new();
+static PATH_EXPECTED: std::sync::OnceLock<std::sync::Mutex<Option<String>>> =
+    std::sync::OnceLock::new();
+
+fn cached(slot: &std::sync::OnceLock<std::sync::Mutex<Option<String>>>) -> Option<String> {
+    slot.get_or_init(|| std::sync::Mutex::new(None))
+        .lock()
+        .unwrap_or_else(|poisoned| poisoned.into_inner())
+        .clone()
+}
+
+fn remember(
+    slot: &std::sync::OnceLock<std::sync::Mutex<Option<String>>>,
+    expected: &str,
+) -> String {
+    let mutex = slot.get_or_init(|| std::sync::Mutex::new(None));
+    let mut value = mutex
+        .lock()
+        .unwrap_or_else(|poisoned| poisoned.into_inner());
+    value.get_or_insert_with(|| expected.to_owned()).clone()
+}
+
+/// An expression-start failure that stops before entering a path (whitespace, a stray `)`).
+fn start_expected(natural: &str) -> String {
+    recall(&START_EXPECTED, natural)
+}
+
+/// An expression-start failure that reaches the operand/path branch; that branch's cache can win.
+fn start_or_path_expected(natural: &str) -> String {
+    if let Some(start) = cached(&START_EXPECTED) {
+        return start;
+    }
+    let path = recall(&PATH_EXPECTED, natural);
+    remember(&START_EXPECTED, &path)
+}
+
+fn recall(slot: &std::sync::OnceLock<std::sync::Mutex<Option<String>>>, natural: &str) -> String {
+    cached(slot).unwrap_or_else(|| remember(slot, natural))
+}
+
+/// A failure inside the operand/path alternative (`//F*`, `1 +`).
+fn path_expected(natural: &str) -> String {
+    recall(&PATH_EXPECTED, natural)
+}
+
 /// The expectation list where an expression is expected after an operator or `in`: the statement
 /// list without `module` (that keyword only starts a whole query).
 const EXPECTED_EXPRESSION: &str = r#"for,let,some,every,switch,typeswitch,if,insert,delete,rename,replace,copy,-,+,validate,(#,.,[0-9]+,",',$,(,Q,[A-Z_a-z\xC0-\xD6\xD8-\xF6\xF8-\u02FF\u0370-\u037D\u037F-\u1FFF\u200C\u200D\u2070-\u218F\u2C00-\u2FEF\u3001-\uD7FF\uF900-\uFDCF\uFDF0-\uFFFD],[\uD800-\uDB7F],<,<!--,<?,document,element,attribute,namespace,text,comment,processing-instruction,function,map,[,array,``[,?,parent::,ancestor::,preceding-sibling::,preceding::,ancestor-or-self::,..,child::,descendant::,attribute::,self::,descendant-or-self::,following-sibling::,following::,document-node(,schema-element,schema-attribute(,processing-instruction(,processing-instruction(),comment(),text(),namespace-node(),node(),*:,*,/,//"#;
@@ -260,11 +312,11 @@ fn stalled_failure(selector: &str, expression: bool) -> Option<Failure> {
         .all(|character| matches!(character, ' ' | '\t' | '\n' | '\r'))
     {
         let expected = if expression {
-            EXPECTED_OPERAND
+            EXPECTED_OPERAND.to_owned()
         } else {
-            EXPECTED_INPUT
+            start_expected(EXPECTED_INPUT)
         };
-        return Some(message_at(selector, chars.len(), expected));
+        return Some(message_at(selector, chars.len(), &expected));
     }
     let best = longest_complete(&chars);
     if best == 0 {
@@ -284,14 +336,19 @@ fn stalled_failure(selector: &str, expression: bool) -> Option<Failure> {
         }
         if depth > 0 {
             let expected = if expression {
-                EXPECTED_OPERAND
+                EXPECTED_OPERAND.to_owned()
             } else {
-                EXPECTED_INPUT
+                start_or_path_expected(EXPECTED_OPERAND)
             };
-            return Some(message_at(selector, chars.len(), expected));
+            return Some(message_at(selector, chars.len(), &expected));
         }
         if let Some(index) = first_close {
-            return Some(message_at(selector, index, EXPECTED_INPUT));
+            let expected = if expression {
+                EXPECTED_OPERAND.to_owned()
+            } else {
+                start_expected(EXPECTED_INPUT)
+            };
+            return Some(message_at(selector, index, &expected));
         }
     }
     if lex(selector).is_err() {
@@ -308,7 +365,8 @@ fn stalled_failure(selector: &str, expression: bool) -> Option<Failure> {
     };
     if matches!(rest_tokens.first()?, Tok::Sym("*")) {
         // A name test followed by `*` (`//F*`) stalls at the end where an operand is expected.
-        return Some(message_at(selector, chars.len(), EXPECTED_OPERAND));
+        let expected = path_expected(EXPECTED_OPERAND);
+        return Some(message_at(selector, chars.len(), &expected));
     }
     if expression && parser::is_operator(rest_tokens.first()?) {
         // A complete expression followed by an operator (`1 +`) wants an operand: at the token
@@ -324,11 +382,13 @@ fn stalled_failure(selector: &str, expression: bool) -> Option<Failure> {
                 continue;
             }
             if matches!(token, Tok::Sym(")") | Tok::Sym("]") | Tok::Sym(",")) {
-                return Some(message_at(selector, best + start, EXPECTED_OPERAND));
+                let expected = path_expected(EXPECTED_OPERAND);
+                return Some(message_at(selector, best + start, &expected));
             }
             seen_operator = false;
         }
-        return Some(message_at(selector, chars.len(), EXPECTED_OPERAND));
+        let expected = path_expected(EXPECTED_OPERAND);
+        return Some(message_at(selector, chars.len(), &expected));
     }
     if !matches!(rest_tokens.first()?, Tok::Sym("[")) {
         return None;
@@ -432,7 +492,8 @@ fn lex_failure(selector: &str) -> Option<Failure> {
     }
     let trimmed = selector.trim();
     if trimmed == "'" || trimmed == "\"" {
-        return Some(message_at(selector, chars.len(), EXPECTED_INPUT));
+        let expected = start_or_path_expected(trimmed);
+        return Some(message_at(selector, chars.len(), &expected));
     }
     let start = chars
         .iter()
@@ -453,7 +514,8 @@ fn lex_failure(selector: &str) -> Option<Failure> {
             .get(number_end)
             .is_some_and(|c| c.is_alphabetic() || *c == '_')
     {
-        return Some(message_at(selector, number_end, EXPECTED_INPUT));
+        let expected = start_or_path_expected("no alphabetical characters after numeric literal");
+        return Some(message_at(selector, number_end, &expected));
     }
     None
 }
@@ -475,16 +537,14 @@ fn syntax_failure_with(selector: &str, expression: bool) -> Failure {
     if let Some(failure) = lex_failure(selector) {
         return failure;
     }
-    let operand = if expression {
-        EXPECTED_OPERAND
-    } else {
-        EXPECTED_INPUT
-    };
-    if selector.trim() == "@" {
-        return message_at(selector, selector.chars().count(), operand);
-    }
-    if selector.trim() == "@@" {
-        return message_at(selector, 1, operand);
+    if selector.trim() == "@" || selector.trim() == "@@" {
+        let expected = start_or_path_expected(EXPECTED_NODE_TEST);
+        let position = if selector.trim() == "@" {
+            selector.chars().count()
+        } else {
+            1
+        };
+        return message_at(selector, position, &expected);
     }
     if let Some(failure) = stalled_failure(selector, expression) {
         return failure;

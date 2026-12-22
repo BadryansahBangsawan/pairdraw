@@ -984,5 +984,212 @@ add(
 
 lines.push(...vectorizeLines)
 
+// Text and effect styles from token composites (`planStyles`, `applyStyles`, style count).
+const styleBundle = {
+  collections: [
+    {
+      name: 'style',
+      modes: [
+        {
+          name: 'base',
+          isDefault: true,
+          tokens: [
+            { path: ['font', 'body'], name: 'font/body', type: 'string', value: 'Inter', extensions: {} },
+            { path: ['weight', 'bold'], name: 'weight/bold', type: 'string', value: 'bold', extensions: {} },
+            { path: ['size', 'body'], name: 'size/body', type: 'dimension', value: { value: 16, unit: 'px' }, extensions: {} },
+            { path: ['lh', 'body'], name: 'lh/body', type: 'number', value: 1.5, extensions: {} },
+            { path: ['ls', 'body'], name: 'ls/body', type: 'dimension', value: { value: 0.5, unit: 'px' }, extensions: {} },
+            {
+              path: ['shadow', 'base'],
+              name: 'shadow/base',
+              type: 'shadow',
+              value: { color: '#00000033', offsetX: '0px', offsetY: '2px', blur: '4px', spread: '0px' },
+              extensions: {}
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  composites: [
+    {
+      path: ['type', 'body'],
+      name: 'type/body',
+      type: 'typography',
+      value: {
+        fontFamily: '{font.body}',
+        fontSize: '{size.body}',
+        fontWeight: '{weight.bold}',
+        lineHeight: '{lh.body}',
+        letterSpacing: '{ls.body}'
+      },
+      extensions: {}
+    },
+    {
+      path: ['type', 'own'],
+      name: 'type/own',
+      type: 'typography',
+      value: { fontFamily: 'Inter', fontSize: { value: 16, unit: 'px' }, fontWeight: 700, lineHeight: 1.5, letterSpacing: { value: 0, unit: 'px' } },
+      extensions: {
+        'dev.pairdraw': {
+          text: {
+            fontFamily: 'Inter',
+            fontWeight: 700,
+            italic: true,
+            fontSize: 16,
+            lineHeight: { value: 150, unit: 'PERCENT' },
+            letterSpacing: { value: 0, unit: 'PIXELS' },
+            textDecoration: 'UNDERLINE',
+            textCase: 'UPPER'
+          },
+          bindings: { fontFamily: '{font.body}' },
+          aliasData: { fontFamily: { targetVariableSetName: 'style', targetVariableName: 'font.body' } }
+        }
+      }
+    },
+    {
+      path: ['type', 'stale'],
+      name: 'type/stale',
+      type: 'typography',
+      value: { fontFamily: 'Roboto', fontSize: 14, fontWeight: 'medium', lineHeight: 24, letterSpacing: 1 },
+      extensions: {
+        'dev.pairdraw': {
+          text: {
+            fontFamily: 'Inter',
+            fontWeight: 700,
+            italic: true,
+            fontSize: 16,
+            lineHeight: null,
+            letterSpacing: { value: 0, unit: 'PIXELS' },
+            textDecoration: 'NONE',
+            textCase: 'ORIGINAL'
+          }
+        }
+      }
+    },
+    {
+      path: ['shadow', 'own'],
+      name: 'shadow/own',
+      type: 'shadow',
+      value: { color: '#11223344', offsetX: 0, offsetY: 4, blur: 8, spread: 1 },
+      extensions: {
+        'dev.pairdraw': {
+          effects: [
+            { type: 'DROP_SHADOW', color: { r: 0.1, g: 0.2, b: 0.3, a: 0.4 }, offset: { x: 0, y: 4 }, radius: 8, spread: 1, visible: true, blendMode: 'NORMAL' }
+          ]
+        }
+      }
+    },
+    {
+      path: ['shadow', 'array'],
+      name: 'shadow/array',
+      type: 'shadow',
+      value: [
+        { color: '#000000', offsetX: 0, offsetY: 1, blur: 2, spread: 0, inset: true },
+        { color: '#ffffff80', offsetX: 1, offsetY: 2, blur: 3, spread: 4 }
+      ],
+      extensions: {}
+    },
+    { path: ['shadow', 'ref'], name: 'shadow/ref', type: 'shadow', value: '{shadow.base}', extensions: {} },
+    {
+      path: ['shadow', 'stale'],
+      name: 'shadow/stale',
+      type: 'shadow',
+      value: { color: '#ff0000', offsetX: 0, offsetY: 1, blur: 2, spread: 0 },
+      extensions: {
+        'dev.pairdraw': {
+          effects: [
+            { type: 'LAYER_BLUR', radius: 5, visible: true },
+            { type: 'DROP_SHADOW', color: { r: 0, g: 0, b: 0, a: 1 }, offset: { x: 0, y: 9 }, radius: 2, spread: 0, visible: true, blendMode: 'NORMAL' }
+          ]
+        }
+      }
+    },
+    { path: ['type', 'bad'], name: 'type/bad', type: 'typography', value: 5, extensions: {} },
+    {
+      path: ['type', 'badExt'],
+      name: 'type/badExt',
+      type: 'typography',
+      value: { fontFamily: 'Inter', fontSize: 12 },
+      extensions: { 'dev.pairdraw': { text: { fontFamily: 'Inter' } } }
+    }
+  ]
+}
+const styleOptions = {
+  collections: [{ target: { kind: 'new', name: 'style' }, modes: [{ kind: 'new', name: 'base' }] }],
+  addMissing: true,
+  styles: true
+}
+const styleSource = (id: string) => ({ format: null, id, orderKey: null, editedFields: [], fig: FIG })
+const styleSetup = [
+  {
+    op: 'createNodeWithId',
+    id: 'st-existing',
+    type: 'TEXT',
+    parent: '0:2',
+    overrides: {
+      name: 'type/body',
+      sharedStyleType: 'TEXT',
+      internalOnly: true,
+      source: styleSource('S1'),
+      fontFamily: 'Old',
+      fontWeight: 400,
+      fontSize: 12,
+      lineHeight: null,
+      letterSpacing: { unit: 'PIXELS', value: 0 },
+      textDecoration: 'NONE',
+      textCase: 'ORIGINAL'
+    }
+  },
+  {
+    op: 'createNodeWithId',
+    id: 'tx-user',
+    type: 'TEXT',
+    parent: '0:2',
+    overrides: {
+      text: 'hi',
+      fontFamily: 'Old',
+      fontWeight: 400,
+      fontSize: 12,
+      lineHeight: null,
+      letterSpacing: { unit: 'PIXELS', value: 0 },
+      textDecoration: 'NONE',
+      textCase: 'ORIGINAL',
+      textStyleId: 'S1'
+    }
+  },
+  {
+    op: 'createNodeWithId',
+    id: 'ef-existing',
+    type: 'RECTANGLE',
+    parent: '0:2',
+    overrides: { name: 'shadow/own', sharedStyleType: 'EFFECT', internalOnly: true, source: styleSource('S2'), effects: [] }
+  },
+  {
+    op: 'createNodeWithId',
+    id: 'ef-user',
+    type: 'RECTANGLE',
+    parent: '0:2',
+    overrides: { effects: [], effectStyleId: 'S2' }
+  }
+]
+add({ op: 'ioPlanTokenImport', bundle: styleBundle, options: styleOptions, styles: true })
+add({ op: 'ioCountTokenImportChanges', bundle: styleBundle, options: styleOptions, styles: true })
+add(...styleSetup, { op: 'ioApplyTokenImport', bundle: styleBundle, options: styleOptions, styles: true })
+add({ op: 'ioImportTokensIntoGraph', bundle: styleBundle, options: styleOptions, styles: true })
+add(
+  { op: 'ioSetDocumentFields', documentColorSpace: 'display-p3' },
+  ...styleSetup,
+  { op: 'ioApplyTokenImport', bundle: styleBundle, options: styleOptions, styles: true }
+)
+add(
+  { op: 'createNodeWithId', id: 'web-user', type: 'TEXT', parent: '0:2', overrides: { text: 'x', textStyleId: null } },
+  { op: 'ioApplyTokenImport', bundle: styleBundle, options: { ...styleOptions, styles: false }, styles: true }
+)
+
+
+// Malformed PNG with a draw.io tEXt chunk: `readDrawIOBytes` throws the generic Error.
+add({ op: 'drawioRead', bytes: "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAAAAAAAAAA12lUWHRteGZpbGUAAQAAAHjajVHLDoIwEPyavQNVE44K6MmPqOkKTVpKalX4ewu7CDEh8dCkM7OzTxCF7e/aIIgKRKG0rL20kCVagSghy/r4ImylRSIqe0OlUEUSqgzyA Ixxkx+21+87JqrU2iI8c6FWSvQmFXqZEp93lBTKtxJj234xyDJ8AiD4Va9e7Zjp6JMQZxIfknzZPnIDPqA/WbRdD0cOovBDzGEDTsyDIT2hN5ahYbdCTWdNKjrhlMemJMPwvU37TJe/PCEM1w2OWm/i47kfL0liC/7AQAAAAAAAAAASUVORAAAAAA=" })
+
 writeFileSync(join(import.meta.dirname, '../../../core-editor-e9-rs/inputs.jsonl'), lines.map((script) => JSON.stringify({ fn: 'runEditorE9Script', args: [script] })).join('\n') + '\n')
 console.log(`wrote ${lines.length} inputs`)

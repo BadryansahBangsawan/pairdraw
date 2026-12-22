@@ -502,7 +502,7 @@ fn is_live_variable(graph: &Graph, id: &JsString) -> bool {
     tables
         .collections()
         .get(&variable.collection_id)
-        .is_some_and(|collection| !collection.is_deleted())
+        .is_none_or(|collection| !collection.is_deleted())
 }
 
 fn snapshot_text(base: Option<&JsValue>, variable: &str, mode: &str) -> Option<String> {
@@ -943,6 +943,7 @@ fn without_variables(plan: Plan, dropped: &[String]) -> Plan {
     let Plan {
         collections,
         skipped,
+        ..
     } = plan;
     for (c, collection) in collections.into_iter().enumerate() {
         let PlannedCollection {
@@ -978,6 +979,7 @@ fn without_variables(plan: Plan, dropped: &[String]) -> Plan {
     }
     let mut next = Plan {
         collections: kept_collections,
+        styles: Vec::new(),
         skipped,
     };
     for collection in &mut next.collections {
@@ -1408,6 +1410,7 @@ mod tests {
                     description: JsValue::Null,
                 }],
             }],
+            styles: Vec::new(),
             skipped: Vec::new(),
         }
     }

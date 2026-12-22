@@ -336,7 +336,19 @@ impl Editor {
         id: &JsString,
         changes: &NodePatch,
     ) -> bool {
-        if !g.layout_dirty_is_empty() || !g.layout_is_settled() {
+        self.preview_geometry_noop_with_clean(g, id, changes, g.layout_dirty_is_empty())
+    }
+
+    /// The same check with the layout-clean state supplied: a batched preview treats layout as
+    /// clean at each update, as sequential previews leave it after their layout pass.
+    pub(crate) fn preview_geometry_noop_with_clean(
+        &self,
+        g: &scene_graph::scene::Graph,
+        id: &JsString,
+        changes: &NodePatch,
+        layout_clean: bool,
+    ) -> bool {
+        if !layout_clean || !g.layout_is_settled() {
             return false;
         }
         let Some(node) = g.node(id) else {
@@ -354,6 +366,56 @@ impl Editor {
                 "x" | "y" | "width" | "height" | "rotation" | "flipX" | "flipY"
             ) && field_matches_node(node, field)
         }) && !grid_in_layout_scope(g, id)
+    }
+
+    /// `updateNode` as a batched preview applies it: the write and its non-layout consequences,
+    /// leaving the layout pass the batch runs once after every update. Returns whether this
+    /// update asks for layout. Precondition: layout was clean and settled when the batch began,
+    /// so each update sees what a sequential `preview_update` would have left it.
+    pub(crate) fn preview_update_deferred(
+        &mut self,
+        g: &mut scene_graph::scene::Graph,
+        id: &JsString,
+        changes: &NodePatch,
+    ) -> R<bool> {
+        let Some(node) = g.node(id) else {
+            return Ok(false);
+        };
+        let next = self.update_changes(node, changes)?;
+        let overridden = changed_override_fields(node, &next);
+        if overridden.is_empty()
+            && next.0.iter().all(|field| field_matches_node(node, field))
+            && !grid_in_layout_scope(g, id)
+        {
+            return Ok(false);
+        }
+        g.update_node(id, next.clone())?;
+        if !overridden.is_empty() {
+            g.record_instance_override(id, &overridden)?;
+        }
+        self.carry_moved_connector(g, id, &next)?;
+        if matches!(
+            next.field("variableModes"),
+            Some(NodeField::Variablemodes(Slot::Value(_)))
+        ) {
+            let changed =
+                self.reconcile_variable_layouts(g, &crate::e7::Scope::Subtrees(vec![id.clone()]))?;
+            super::fonts::load_bound_fonts(g, &changed)?;
+        }
+        if matches!(
+            next.field("visible"),
+            Some(NodeField::Visible(Slot::Value(_)))
+        ) {
+            let parents: Vec<JsString> = g
+                .node(id)
+                .and_then(truthy_parent)
+                .into_iter()
+                .cloned()
+                .collect();
+            let mut fits = 0.0;
+            g.fit_enclosing_groups(&parents, &mut fits)?;
+        }
+        Ok(change_affects_layout(g, id, &next))
     }
 
     fn update_node_with(

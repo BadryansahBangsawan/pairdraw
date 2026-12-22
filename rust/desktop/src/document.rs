@@ -32,16 +32,13 @@ fn realpath(path: &str) -> Option<String> {
 /// edit recorded that way (`record_edit`: a component turned into a frame, a swap, variations)
 /// leaves no undo step on a graph that does not feed them.
 fn recorded_graph(ids: scene_graph::scene::IdGen) -> Result<Graph, String> {
-    let journal: Rc<RefCell<Vec<(Delivery, Flags)>>> = Rc::new(RefCell::new(Vec::new()));
-    let log = Rc::clone(&journal);
-    let sink: scene_graph::scene::Sink = Box::new(move |delivery: &Delivery, flags: Flags| {
-        log.borrow_mut().push((delivery.clone(), flags));
+    let sink: scene_graph::scene::Sink = Box::new(|delivery: &Delivery, _flags: Flags| {
         if let Delivery::Node(event) = delivery {
             core_editor::e4::note_event(event)?;
         }
         Ok(())
     });
-    Graph::with_sink(ids, sink, journal)
+    Graph::with_events_sink(ids, sink)
 }
 
 /// `e9::fresh_pen_graph` (`createDocumentGraph`), recorded.
@@ -104,9 +101,6 @@ impl Document {
             }));
             let mut rebuilt = recorded_graph(ids)?;
             checkpoint.restore(&mut rebuilt)?;
-            // The restore announces every layer into the fresh journal; those are setup, not
-            // edits, so the journal starts empty.
-            let _ = rebuilt.drain();
             session.graph = rebuilt;
         }
         let mut doc = Document {

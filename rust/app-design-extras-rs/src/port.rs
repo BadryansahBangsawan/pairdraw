@@ -483,6 +483,44 @@ fn check_candidate_resolution_values(script: &Value, op: &str) -> R<()> {
     Ok(())
 }
 
+/// `for (const mode of collection.modes)` on a collection whose `modes` is missing or not a list.
+fn check_collection_modes(script: &Value) -> R<()> {
+    for collection in raw_graph_items(script, "collections") {
+        if collection.get("deleted").and_then(Value::as_bool) == Some(true) {
+            continue;
+        }
+        if !matches!(collection.get("modes"), Some(Value::Array(_))) {
+            return Err("collection.modes is not iterable".to_owned());
+        }
+    }
+    Ok(())
+}
+
+/// `trackTokenDrift`'s `variable.valuesByMode[modeId]`: a graph variable whose raw fixture
+/// dropped `valuesByMode` throws on the first mode.
+fn check_drift_values(script: &Value) -> R<()> {
+    for raw in raw_collection_variables(script) {
+        if raw.get("valuesByMode").is_some() {
+            continue;
+        }
+        let collection_id = raw
+            .get("collectionId")
+            .and_then(Value::as_str)
+            .unwrap_or("");
+        let mode = raw_collection_by_id(script, collection_id)
+            .and_then(|collection| collection.get("modes"))
+            .and_then(Value::as_array)
+            .and_then(|modes| modes.first())
+            .and_then(|mode| mode.get("modeId"))
+            .map(|mode| js_string_of(Some(mode)))
+            .unwrap_or_default();
+        return Err(format!(
+            "Cannot read properties of undefined (reading '{mode}')"
+        ));
+    }
+    Ok(())
+}
+
 fn check_token_stylesheet_values(script: &Value) -> R<()> {
     let collections = raw_graph_items(script, "collections");
     for raw in raw_collection_variables(script) {
@@ -902,6 +940,9 @@ impl Notices for ArchiveDriver {
 struct CssDriver {
     document_path: Option<String>,
     handles: HashMap<String, String>,
+    /// The handle objects the script gave at the start; a handle id not in this set is
+    /// `undefined` in the TS driver's `handleObjects`, so it never becomes a link's handle.
+    handle_objects: HashSet<String>,
     write_errors: HashMap<String, String>,
     read_errors: HashMap<String, String>,
     locations: SessionLocations,
@@ -1065,9 +1106,13 @@ fn run_page_checks(script: &Value) -> R<Value> {
         )),
         _ => None,
     };
+    let current = match script.get("currentPageId") {
+        None | Some(Value::Null) => page_ref(&graph, Some(&Value::String("$page0".into()))),
+        _ => page_ref(&graph, script.get("currentPageId")),
+    };
     let mut host = PagesDriverHost {
         graph: &graph,
-        current: page_ref(&graph, script.get("currentPageId")),
+        current,
         pending,
         busy: false,
         checks,
@@ -1379,9 +1424,11 @@ fn run_css_sync(script: &Value) -> R<Value> {
         .filter(|value| !value.is_null())
         .map(|value| value.as_str().unwrap_or("").to_owned());
     let has_tab = bool_field(script.get("hasTab"), true);
+    let handle_objects: HashSet<String> = handles.keys().cloned().collect();
     let mut host = CssDriver {
         document_path,
         handles: handles.clone(),
+        handle_objects,
         write_errors: parse_string_map(script, "writeErrors"),
         read_errors: parse_string_map(script, "readErrors"),
         locations: SessionLocations::default(),
@@ -1397,17 +1444,21 @@ fn run_css_sync(script: &Value) -> R<Value> {
         let action = record_field(Some(raw_action));
         match text_field(action.get("action"), "").as_str() {
             "setLink" => {
-                let handle = action
+                let handle_id = action
                     .get("handle")
                     .filter(|value| !value.is_null())
                     .map(|value| value.as_str().unwrap_or("").to_owned());
+                let handle = handle_id
+                    .as_ref()
+                    .filter(|id| host.handle_objects.contains(*id))
+                    .cloned();
                 let path = action
                     .get("path")
                     .filter(|value| !value.is_null())
                     .map(|value| value.as_str().unwrap_or("").to_owned());
                 let text = match action.get("text") {
                     Some(value) if !value.is_null() => value.as_str().unwrap_or("").to_owned(),
-                    _ => handle
+                    _ => handle_id
                         .as_ref()
                         .and_then(|id| handles.get(id).cloned())
                         .unwrap_or_default(),
@@ -1431,6 +1482,9 @@ fn run_css_sync(script: &Value) -> R<Value> {
                 }
             }
             "drift" => {
+                if state.link.is_some() {
+                    check_drift_values(script)?;
+                }
                 let drift = token_css_drift(
                     &graph,
                     &mut state,
@@ -1454,7 +1508,8 @@ fn run_css_sync(script: &Value) -> R<Value> {
                 let handle = action
                     .get("handle")
                     .filter(|value| !value.is_null())
-                    .map(|value| value.as_str().unwrap_or("").to_owned());
+                    .map(|value| value.as_str().unwrap_or("").to_owned())
+                    .filter(|id| host.handle_objects.contains(id));
                 host.write_location(TokenSourceLocation {
                     key,
                     path,
@@ -1540,11 +1595,59 @@ fn run_css_sync(script: &Value) -> R<Value> {
                 encoded.get("valuesByMode").cloned().unwrap_or(Value::Null),
             );
         }
+        overlay_raw_color_extras(script, &mut variables);
         if let Some(object) = out.as_object_mut() {
             object.insert("variables".into(), Value::Object(variables));
         }
     }
     Ok(out)
+}
+
+/// The TS graph keeps extra keys of a color object (`{r, G, b, a}`); the Rust graph stores the
+/// four channels. Restore the raw object when its channels still match the graph's color.
+fn overlay_raw_color_extras(script: &Value, variables: &mut Map<String, Value>) {
+    let raw_variables = raw_graph_items(script, "variables");
+    for (id, modes) in variables.iter_mut() {
+        let Some(raw) = raw_variable_by_id(raw_variables, id) else {
+            continue;
+        };
+        let Some(raw_modes) = raw.get("valuesByMode").and_then(Value::as_object) else {
+            continue;
+        };
+        let Some(modes) = modes.as_object_mut() else {
+            continue;
+        };
+        for (mode, value) in modes.iter_mut() {
+            let Some(raw_value) = raw_modes.get(mode).and_then(Value::as_object) else {
+                continue;
+            };
+            let Some(out) = value.as_object() else {
+                continue;
+            };
+            if !out.contains_key("r") {
+                continue;
+            }
+            let has_extra = raw_value
+                .keys()
+                .any(|key| !matches!(key.as_str(), "r" | "g" | "b" | "a"));
+            if !has_extra {
+                continue;
+            }
+            let channel = |key: &str, default: f64| -> Option<f64> {
+                match raw_value.get(key) {
+                    None => Some(default),
+                    Some(value) => value.as_f64(),
+                }
+            };
+            let same = channel("r", 0.0) == out.get("r").and_then(Value::as_f64)
+                && channel("g", 0.0) == out.get("g").and_then(Value::as_f64)
+                && channel("b", 0.0) == out.get("b").and_then(Value::as_f64)
+                && channel("a", 0.0) == out.get("a").and_then(Value::as_f64);
+            if same {
+                *value = Value::Object(raw_value.clone());
+            }
+        }
+    }
 }
 
 fn resync_json(result: Option<app_design_extras::tokens::css_sync::TokenCssResync>) -> Value {
@@ -1576,9 +1679,11 @@ fn run_follow(script: &Value) -> R<Value> {
         .get("documentPath")
         .filter(|value| !value.is_null())
         .map(|value| value.as_str().unwrap_or("").to_owned());
+    let handle_objects: HashSet<String> = handles.keys().cloned().collect();
     let mut host = CssDriver {
         document_path,
         handles,
+        handle_objects,
         write_errors: HashMap::new(),
         read_errors: HashMap::new(),
         locations: SessionLocations::default(),
@@ -1613,7 +1718,8 @@ fn run_follow(script: &Value) -> R<Value> {
                 let handle = action
                     .get("handle")
                     .filter(|value| !value.is_null())
-                    .map(|value| value.as_str().unwrap_or("").to_owned());
+                    .map(|value| value.as_str().unwrap_or("").to_owned())
+                    .filter(|id| host.handle_objects.contains(id));
                 host.write_location(TokenSourceLocation {
                     key,
                     path,
@@ -1706,6 +1812,132 @@ fn value_of_var(value: Option<VarValue>) -> Value {
         Some(VarValue::Str(text)) => Value::String(text_of(&text)),
         Some(VarValue::Bool(flag)) => Value::Bool(flag),
         _ => Value::Null,
+    }
+}
+
+/// `modeValue` walks `collection.modes`; a `null` value in `valuesByMode` reaches `'expression' in
+/// value` and throws before any row is produced.
+fn check_null_token_group_values(script: &Value, variables: &[Variable]) -> R<()> {
+    let collection_id = text_field(script.get("collectionId"), "");
+    let Some(collection) = raw_collection_by_id(script, &collection_id) else {
+        return Ok(());
+    };
+    let raw_variables = raw_graph_items(script, "variables");
+    let mode_keys: Vec<String> = list_field(collection.get("modes"))
+        .iter()
+        .map(|mode| match mode.get("modeId") {
+            Some(Value::String(id)) => id.clone(),
+            Some(Value::Null) => "null".to_owned(),
+            None => "undefined".to_owned(),
+            Some(other) => other.to_string(),
+        })
+        .collect();
+    for variable in variables {
+        let id = text_of(&variable.id);
+        let Some(raw) = raw_variable_by_id(raw_variables, &id) else {
+            continue;
+        };
+        let Some(values) = raw.get("valuesByMode").and_then(Value::as_object) else {
+            continue;
+        };
+        for key in &mode_keys {
+            if values.get(key).is_some_and(Value::is_null) {
+                return Err(
+                    "Cannot use 'in' operator to search for 'expression' in null".to_owned(),
+                );
+            }
+        }
+    }
+    Ok(())
+}
+
+/// A stored object that is neither an expression, alias nor color takes `modeValue`'s generic
+/// object branch: `css` is black and `color` keeps the object as written (`{AliasId:...}`).
+fn restore_unknown_object_values(script: &Value, collection: &Collection, groups: &mut [Value]) {
+    let raw_variables = raw_graph_items(script, "variables");
+    let raw_modes = raw_collection_by_id(script, &text_of(&collection.id))
+        .map(|raw| list_field(raw.get("modes")).to_vec())
+        .unwrap_or_default();
+    for group in groups {
+        let Some(rows) = group.get_mut("rows").and_then(Value::as_array_mut) else {
+            continue;
+        };
+        for row in rows {
+            let Some(id) = row
+                .get("variable")
+                .and_then(|variable| variable.get("id"))
+                .and_then(Value::as_str)
+                .map(str::to_owned)
+            else {
+                continue;
+            };
+            let Some(raw_variable) = raw_variable_by_id(raw_variables, &id) else {
+                continue;
+            };
+            let Some(raw_values) = raw_variable.get("valuesByMode").and_then(Value::as_object)
+            else {
+                continue;
+            };
+            let Some(values) = row.get_mut("values").and_then(Value::as_array_mut) else {
+                continue;
+            };
+            for (index, value) in values.iter_mut().enumerate() {
+                let Some(mode) = raw_modes.get(index) else {
+                    continue;
+                };
+                let key = match mode.get("modeId") {
+                    Some(Value::String(id)) => id.clone(),
+                    Some(Value::Null) | None => "null".to_owned(),
+                    Some(other) => other.to_string(),
+                };
+                let Some(raw_value @ Value::Object(object)) = raw_values.get(&key) else {
+                    continue;
+                };
+                if object.contains_key("expression")
+                    || object.contains_key("aliasId")
+                    || object.contains_key("r")
+                {
+                    continue;
+                }
+                let Some(out) = value.as_object_mut() else {
+                    continue;
+                };
+                out.insert("css".into(), Value::String("#000000".into()));
+                out.insert("color".into(), raw_value.clone());
+            }
+        }
+    }
+}
+
+/// The `modeId` each row's value carries is the raw collection mode's `modeId` (`null` stays
+/// `null`, a missing one is omitted by `JSON.stringify`), not the graph's text-normalized copy.
+fn normalize_group_mode_ids(script: &Value, collection_id: &str, groups: &mut [Value]) {
+    let Some(collection) = raw_collection_by_id(script, collection_id) else {
+        return;
+    };
+    let raw_modes = list_field(collection.get("modes"));
+    for group in groups {
+        let Some(rows) = group.get_mut("rows").and_then(Value::as_array_mut) else {
+            continue;
+        };
+        for row in rows {
+            let Some(values) = row.get_mut("values").and_then(Value::as_array_mut) else {
+                continue;
+            };
+            for (index, value) in values.iter_mut().enumerate() {
+                let Some(object) = value.as_object_mut() else {
+                    continue;
+                };
+                match raw_modes.get(index).and_then(|mode| mode.get("modeId")) {
+                    Some(mode_id) => {
+                        object.insert("modeId".into(), mode_id.clone());
+                    }
+                    None => {
+                        object.remove("modeId");
+                    }
+                }
+            }
+        }
     }
 }
 
@@ -2062,6 +2294,7 @@ fn run_script(script: &Map<String, Value>) -> R<Value> {
             let collection =
                 collection_of(&graph, script.get("collectionId").unwrap_or(&Value::Null))?;
             let variables = variable_list(&graph, &script_value)?;
+            check_null_token_group_values(&script_value, &variables)?;
             let raw_variables: HashMap<String, Value> =
                 list_field(script.get("graph").and_then(|graph| graph.get("variables")))
                     .iter()
@@ -2071,6 +2304,8 @@ fn run_script(script: &Map<String, Value>) -> R<Value> {
                     })
                     .collect();
             let mut groups = token_groups(&graph, &collection, &variables)?;
+            normalize_group_mode_ids(&script_value, &text_of(&collection.id), &mut groups);
+            restore_unknown_object_values(&script_value, &collection, &mut groups);
             for group in &mut groups {
                 if let Some(rows) = group.get_mut("rows").and_then(Value::as_array_mut) {
                     for row in rows {
@@ -2134,7 +2369,9 @@ fn run_script(script: &Map<String, Value>) -> R<Value> {
             let collection =
                 collection_of(&graph, script.get("collectionId").unwrap_or(&Value::Null))?;
             let variables = variable_list(&graph, &script_value)?;
-            let groups = token_groups(&graph, &collection, &variables)?;
+            check_null_token_group_values(&script_value, &variables)?;
+            let mut groups = token_groups(&graph, &collection, &variables)?;
+            normalize_group_mode_ids(&script_value, &text_of(&collection.id), &mut groups);
             let rows: Vec<Value> = groups
                 .iter()
                 .flat_map(|group| {
@@ -2149,17 +2386,19 @@ fn run_script(script: &Map<String, Value>) -> R<Value> {
             Ok(search_token_ids(&rows, &query).map_or(Value::Null, |ids| json!(ids)))
         }
         "groupTree" => {
-            let groups: Vec<Value> = list_field(script.get("groups"))
-                .iter()
-                .map(|raw_group| {
-                    let group = record_field(Some(raw_group));
-                    let count = num_field(group.get("count"), 0.0).max(0.0) as usize;
-                    json!({
-                        "path": text_field(group.get("path"), ""),
-                        "rows": vec![Value::Null; count],
-                    })
-                })
-                .collect();
+            let mut groups: Vec<Value> = Vec::new();
+            for raw_group in list_field(script.get("groups")) {
+                let group = record_field(Some(raw_group));
+                let raw_count = num_field(group.get("count"), 0.0);
+                if !raw_count.is_finite() || raw_count > 4_294_967_295.0 {
+                    return Err("Invalid array length".to_owned());
+                }
+                let count = raw_count.max(0.0) as usize;
+                groups.push(json!({
+                    "path": text_field(group.get("path"), ""),
+                    "rows": vec![Value::Null; count],
+                }));
+            }
             Ok(Value::Array(group_tree(&groups)))
         }
         "inGroup" => Ok(Value::Bool(in_group(
@@ -2281,7 +2520,7 @@ fn run_script(script: &Map<String, Value>) -> R<Value> {
         "patchTokenStylesheet" => {
             let graph = build_graph(script.get("graph").unwrap_or(&Value::Null))?;
             check_variable_css_names(&script_value)?;
-            check_token_stylesheet_values(&script_value)?;
+            check_collection_modes(&script_value)?;
             let (css, updated, added) = patch_token_stylesheet(
                 &graph,
                 &text_field(script.get("source"), ""),
@@ -2292,7 +2531,7 @@ fn run_script(script: &Map<String, Value>) -> R<Value> {
         "syncTokenStylesheet" => {
             let graph = build_graph(script.get("graph").unwrap_or(&Value::Null))?;
             check_variable_css_names(&script_value)?;
-            check_token_stylesheet_values(&script_value)?;
+            check_collection_modes(&script_value)?;
             let sync = sync_token_stylesheet(&graph, &text_field(script.get("source"), ""))?;
             Ok(json!({
                 "css": sync.css,

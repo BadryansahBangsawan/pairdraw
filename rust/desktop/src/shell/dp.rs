@@ -1698,10 +1698,10 @@ pub(super) fn resize_frame_to_preset(app: &mut App, preset_id: &str) -> Result<(
         })
         .unwrap_or_default();
     editor.begin_node_preview(g, JsString::from("Resize frame to preset"))?;
-    editor.preview_update(g, &nid, patch)?;
-    for (child, changes) in placed {
-        editor.preview_update(g, &child, changes)?;
-    }
+    let mut updates = Vec::with_capacity(placed.len() + 1);
+    updates.push((nid, patch));
+    updates.extend(placed);
+    editor.preview_update_many(g, updates)?;
     editor.commit_preview(g)
 }
 

@@ -60,6 +60,7 @@ import { encodeNode } from '../scene-graph/core.ts'
 import { variableOps } from '../scene-graph/variables.ts'
 import { writeDesignMemory } from '../../../packages/scene-graph/src/design-memory/index.ts'
 import { SceneGraph } from '../../../packages/scene-graph/src/graph.ts'
+import { randomHex } from '../../../packages/scene-graph/src/random.ts'
 import { writeStatusWorkflow } from '../../../packages/scene-graph/src/statuses/index.ts'
 import {
   rekeyTokenSources,
@@ -812,10 +813,11 @@ function bundleArg(op: Op): DesignTokenBundle {
   return isBundle(op.bundle) ? (op.bundle as unknown as DesignTokenBundle) : invalidTokenArg('bundle')
 }
 
-/** The options of a token import, planned without styles: `planStyles` is not ported yet. */
+/** The options of a token import; styles are planned only when the step asks (`styles: true`) and the options do not disable them. */
 function importOptions(op: Op): TokenImportOptions {
   if (!isImportOptions(op.options)) return invalidTokenArg('options')
-  return { ...(op.options as TokenImportOptions), styles: false }
+  const options = op.options as TokenImportOptions
+  return { ...options, styles: op.styles === true && options.styles !== false }
 }
 
 /** `graphTokenImportTarget` (apply.ts), the target a graph without history uses. */
@@ -851,8 +853,14 @@ function tokenImportTarget(graph: SceneGraph): TokenImportTarget {
           else Object.assign(variable, { [key]: structuredClone(value) })
       })
     },
-    addStyle: () => {
-      throw new Error('styles are not planned (styles: false)')
+    addStyle: (style, fields) => {
+      const node = graph.createNode(
+        style.kind === 'TEXT' ? 'TEXT' : 'RECTANGLE',
+        graph.getPages()[0]?.id ?? graph.rootId,
+        { ...fields, sharedStyleType: style.kind, internalOnly: true }
+      )
+      node.source.id = `style:${randomHex(12)}`
+      return node
     },
     updateNode: (nodeId, changes) => graph.updateNode(nodeId, changes),
     bindVariable: (nodeId, field, variableId) => graph.bindVariable(nodeId, field, variableId)

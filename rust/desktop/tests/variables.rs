@@ -835,10 +835,35 @@ fn import_and_export() {
         vars.get_import_skipped().row_count() >= 2,
         "what cannot come in is listed"
     );
+    assert_eq!(
+        vars.get_import_style_count(),
+        1,
+        "the shadow token is one style"
+    );
+    assert_eq!(
+        vars.get_import_styles_label(),
+        "Make text and effect styles (1)"
+    );
+    assert!(vars.get_import_styles());
+    vars.invoke_action("import-styles".into(), "".into());
+    assert!(!vars.get_import_styles());
+    vars.invoke_action("import-styles".into(), "".into());
+    assert!(vars.get_import_styles());
     assert!(vars.get_import_summary().contains("to add"));
     desk.one_step("importing", || desk.do_button("Import"));
     assert!(!vars.get_import_open());
     assert!(desk.find_variable("color/brand").is_some());
+    let effect_styles = || {
+        let app = desk.app.borrow();
+        let graph = app.document.graph();
+        let styles = graph.get_shared_styles("effect", &mut |_, _| std::cmp::Ordering::Equal);
+        styles.len()
+    };
+    assert_eq!(effect_styles(), 1, "the shadow token became a style");
+    desk.undo();
+    assert_eq!(effect_styles(), 0, "and goes with the import");
+    desk.with(Key::Shift, || desk.command("z"));
+    assert_eq!(effect_styles(), 1, "redo brings both back");
 
     // The same file again adds nothing: it goes to the collection it made.
     import_tokens(&desk).expect("import again");

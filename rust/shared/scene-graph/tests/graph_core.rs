@@ -252,6 +252,22 @@ fn buffered_events_go_out_after_the_action() {
 }
 
 #[test]
+fn events_sink_journals_nothing() {
+    let seen = Rc::new(RefCell::new(0usize));
+    let counted = Rc::clone(&seen);
+    let sink: scene_graph::scene::Sink = Box::new(move |_: &Delivery, _| {
+        *counted.borrow_mut() += 1;
+        Ok(())
+    });
+    let mut g = Graph::with_events_sink(counter(), sink).unwrap_or_else(|e| panic!("{e}"));
+    let start = *seen.borrow();
+    let layer = ok(g.create_node("RECTANGLE", &id("0:2"), &NodePatch::default()));
+    ok(g.update_node(&layer, patch(r#"{"x":4}"#)));
+    assert!(*seen.borrow() > start);
+    assert!(g.drain().is_empty());
+}
+
+#[test]
 fn outside_edits_pause_change_observers() {
     let mut g = graph();
     g.observe_node_changes();

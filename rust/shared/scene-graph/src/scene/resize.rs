@@ -1,6 +1,8 @@
 //! Resizing: the graph- and node-taking exports of `resize.ts` (slice S5) — where constraints
 //! place a container's children when it resizes, and the geometry a size change scales.
 
+use std::collections::HashMap;
+
 use super::layout::enforced_aspect_ratio;
 use super::polygon::js_round;
 use super::{Graph, GraphResult, fields, kind_of};
@@ -617,6 +619,38 @@ fn flip_changes(
     out
 }
 
+struct ResizeContext<'a> {
+    originals: &'a [(JsString, SceneNode)],
+    original_index: HashMap<JsString, usize>,
+}
+
+impl ResizeContext<'_> {
+    fn original(&self, id: &JsString) -> Option<&SceneNode> {
+        self.original_index
+            .get(id)
+            .and_then(|&at| self.originals.get(at))
+            .map(|(_, node)| node)
+    }
+}
+
+struct ResizeOutput {
+    changes: Vec<(JsString, NodePatch)>,
+    change_index: HashMap<JsString, usize>,
+}
+
+impl ResizeOutput {
+    fn set(&mut self, child_id: &JsString, fields: Vec<NodeField>) {
+        match self.change_index.get(child_id) {
+            Some(&at) => self.changes[at].1 = NodePatch(fields),
+            None => {
+                self.change_index
+                    .insert(child_id.clone(), self.changes.len());
+                self.changes.push((child_id.clone(), NodePatch(fields)));
+            }
+        }
+    }
+}
+
 impl Graph {
     /// `collectResizeDescendants(graph, rootId)` (resize.ts:434): `None` for a root that is not
     /// a container or has no layers below it.
@@ -634,6 +668,7 @@ impl Graph {
             graph: &Graph,
             parent: &JsString,
             out: &mut Vec<(JsString, SceneNode)>,
+            index: &mut HashMap<JsString, usize>,
         ) -> GraphResult<()> {
             let Some(parent) = graph.nodes.get(parent) else {
                 return Ok(());
@@ -643,16 +678,20 @@ impl Graph {
                     continue;
                 };
                 let snapshot = create_resize_snapshot(child)?;
-                match out.iter_mut().find(|(id, _)| id == child_id) {
-                    Some(entry) => entry.1 = snapshot,
-                    None => out.push((child_id.clone(), snapshot)),
+                match index.get(child_id) {
+                    Some(&at) => out[at].1 = snapshot,
+                    None => {
+                        index.insert(child_id.clone(), out.len());
+                        out.push((child_id.clone(), snapshot));
+                    }
                 }
-                collect(graph, child_id, out)?;
+                collect(graph, child_id, out, index)?;
             }
             Ok(())
         }
         let mut out = Vec::new();
-        collect(self, root_id, &mut out)?;
+        let mut index = HashMap::new();
+        collect(self, root_id, &mut out, &mut index)?;
         Ok((!out.is_empty()).then_some(out))
     }
 
@@ -665,19 +704,30 @@ impl Graph {
         after: (f64, f64),
         originals: &[(JsString, SceneNode)],
     ) -> GraphResult<Vec<(JsString, NodePatch)>> {
-        let mut changes: Vec<(JsString, NodePatch)> = Vec::new();
-        self.constrain(root_id, before, after, originals, &mut changes)?;
-        Ok(changes)
+        let mut original_index: HashMap<JsString, usize> = HashMap::new();
+        for (at, (id, _)) in originals.iter().enumerate() {
+            original_index.entry(id.clone()).or_insert(at);
+        }
+        let context = ResizeContext {
+            originals,
+            original_index,
+        };
+        let mut out = ResizeOutput {
+            changes: Vec::new(),
+            change_index: HashMap::new(),
+        };
+        self.constrain(root_id, (before, after), &context, &mut out)?;
+        Ok(out.changes)
     }
 
     fn constrain(
         &self,
         parent_id: &JsString,
-        before: (f64, f64),
-        after: (f64, f64),
-        originals: &[(JsString, SceneNode)],
-        changes: &mut Vec<(JsString, NodePatch)>,
+        sizes: ((f64, f64), (f64, f64)),
+        context: &ResizeContext<'_>,
+        out: &mut ResizeOutput,
     ) -> GraphResult<()> {
+        let (before, after) = sizes;
         let Some(parent) = self.nodes.get(parent_id) else {
             return Ok(());
         };
@@ -685,10 +735,7 @@ impl Graph {
         let scales_children = kind == "GROUP" || kind == "BOOLEAN_OPERATION";
         let parent_flow = parent.layout_mode.value().map(|m| m.as_str()) != Some("NONE");
         for child_id in list(&parent.child_ids)? {
-            let original = originals
-                .iter()
-                .find(|(id, _)| id == child_id)
-                .map(|(_, s)| s);
+            let original = context.original(child_id);
             let child = self.nodes.get(child_id);
             let (Some(original), Some(child)) = (original, child) else {
                 continue;
@@ -696,7 +743,7 @@ impl Graph {
             let size = |node: &SceneNode| (n(&node.width), n(&node.height));
             let absolute = child.layout_positioning.value().map(|p| p.as_str()) == Some("ABSOLUTE");
             if parent_flow && !absolute {
-                self.constrain(child_id, size(original), size(child), originals, changes)?;
+                self.constrain(child_id, (size(original), size(child)), context, out)?;
                 continue;
             }
             let rect = (
@@ -740,16 +787,13 @@ impl Graph {
             )? {
                 push(&mut fields, field);
             }
-            match changes.iter_mut().find(|(id, _)| id == child_id) {
-                Some(entry) => entry.1 = NodePatch(fields),
-                None => changes.push((child_id.clone(), NodePatch(fields))),
-            }
+            out.set(child_id, fields);
             let next = if parent_layout_none(child) {
                 (placed.width, placed.height)
             } else {
                 size(child)
             };
-            self.constrain(child_id, size(original), next, originals, changes)?;
+            self.constrain(child_id, (size(original), next), context, out)?;
         }
         Ok(())
     }

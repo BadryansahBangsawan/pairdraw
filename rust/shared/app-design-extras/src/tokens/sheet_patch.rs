@@ -110,14 +110,28 @@ struct Edit {
     order: usize,
 }
 
+/// The byte index of a UTF-16 offset in `css`, as the parser reports spans.
+fn byte_at(css: &str, unit: usize) -> usize {
+    let mut seen = 0usize;
+    for (byte, character) in css.char_indices() {
+        if seen >= unit {
+            return byte;
+        }
+        seen += character.len_utf16();
+    }
+    css.len()
+}
+
 fn append_to_block(css: &str, scope: &Scope, values: &[(&String, &String)], edits: &mut Vec<Edit>) {
     let order = edits.len();
+    let insert_at = byte_at(css, scope.insert_at);
     if let Some(last) = scope.declarations.last() {
-        let between = css.get(last.end..scope.insert_at).unwrap_or("");
+        let last_end = byte_at(css, last.end);
+        let between = css.get(last_end..insert_at).unwrap_or("");
         if !between.contains(';') {
             edits.push(Edit {
-                start: last.end,
-                end: last.end,
+                start: last_end,
+                end: last_end,
                 text: ";".into(),
                 order,
             });
@@ -125,10 +139,10 @@ fn append_to_block(css: &str, scope: &Scope, values: &[(&String, &String)], edit
     }
     let order = edits.len();
     let line_start = css
-        .get(..scope.insert_at)
+        .get(..insert_at)
         .and_then(|before| before.rfind('\n'))
         .map_or(0, |at| at + 1);
-    let line = css.get(line_start..scope.insert_at).unwrap_or("");
+    let line = css.get(line_start..insert_at).unwrap_or("");
     if line.trim().is_empty() {
         edits.push(Edit {
             start: line_start,
@@ -142,8 +156,8 @@ fn append_to_block(css: &str, scope: &Scope, values: &[(&String, &String)], edit
             .map(|(name, value)| format!(" --{name}: {value};"))
             .collect();
         edits.push(Edit {
-            start: scope.insert_at,
-            end: scope.insert_at,
+            start: insert_at,
+            end: insert_at,
             text: format!("{} ", inline.join("")),
             order,
         });
@@ -236,8 +250,8 @@ pub fn patch_token_stylesheet(
                 continue;
             }
             edits.push(Edit {
-                start: declaration.start,
-                end: declaration.end,
+                start: byte_at(source, declaration.start),
+                end: byte_at(source, declaration.end),
                 text: rewrite_css_token_value(&previous, &next, &want, &profile)?,
                 order: edits.len(),
             });

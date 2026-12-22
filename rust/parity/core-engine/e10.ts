@@ -13,23 +13,30 @@ import { registerHooks } from 'node:module'
 registerHooks({
   load(url, context, nextLoad) {
     const result = nextLoad(url, context)
-    if (
-      !url.endsWith('/packages/scene-graph/src/ids.ts') ||
-      result.source === null ||
-      result.source === undefined
-    )
-      return result
+    if (result.source === null || result.source === undefined) return result
     const source =
       typeof result.source === 'string'
         ? result.source
         : new TextDecoder().decode(result.source)
-    return {
-      ...result,
-      source:
-        source +
-        "\n;globalThis[Symbol.for('pairdraw.ids.reset')] = (session) => {" +
-        ' idSession = session; nextLocalID = 1 };\n'
+    if (url.endsWith('/packages/scene-graph/src/ids.ts')) {
+      return {
+        ...result,
+        source:
+          source +
+          "\n;globalThis[Symbol.for('pairdraw.ids.reset')] = (session) => {" +
+          ' idSession = session; nextLocalID = 1 };\n'
+      }
     }
+    // A cooperative render yields once a layer takes longer than a 48 ms frame budget, measured
+    // with the wall clock; the headless driver never yields, so recording and gate stay
+    // deterministic whatever the machine load.
+    if (url.endsWith('/packages/design-jsx/src/cooperative.ts')) {
+      return {
+        ...result,
+        source: source.replace('let lastYieldAt = scheduler.now()', 'let lastYieldAt = Infinity')
+      }
+    }
+    return result
   }
 })
 

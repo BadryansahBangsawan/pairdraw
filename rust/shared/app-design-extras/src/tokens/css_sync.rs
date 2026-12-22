@@ -782,6 +782,7 @@ pub fn apply_plan_with_editor(
             )?;
         }
     }
+    core_editor::e9::tokens::apply_styles_with_undo(editor, graph, plan, created)?;
     Ok(())
 }
 
@@ -795,9 +796,8 @@ fn apply_sync_with_undo(
 ) -> Result<(), String> {
     let label = JsString::from("Sync design tokens");
     editor.run_batch(graph, &label, |editor, graph| {
-        let mut created: Vec<Vec<JsString>> = Vec::new();
         for plan in &resolution.plans {
-            apply_plan_with_editor(editor, graph, plan, &mut created)?;
+            apply_plan_with_editor(editor, graph, plan, &mut Vec::new())?;
         }
         let sources = synced_token_sources(graph, linked, bundles, resolution)?;
         let data = token_sources_plugin_data(graph, &sources)?;

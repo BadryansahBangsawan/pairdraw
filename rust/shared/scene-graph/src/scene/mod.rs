@@ -365,6 +365,12 @@ impl Graph {
         Self::with_sink(id_generator, sink, journal)
     }
 
+    /// `new SceneGraph(idGenerator)` delivering each event to `sink` only, holding no journal:
+    /// `drain` returns nothing, as TS's graph keeps no record of deliveries after listeners run.
+    pub fn with_events_sink(id_generator: IdGen, sink: Sink) -> GraphResult<Self> {
+        Self::with_sink(id_generator, sink, Rc::new(RefCell::new(Vec::new())))
+    }
+
     /// `new SceneGraph(idGenerator)` delivering to `sink` (graph.ts:109).
     pub fn with_sink(
         id_generator: IdGen,

@@ -2421,10 +2421,10 @@ fn commit_field(app: &mut App, id: &str, text: &str) -> Result<(), String> {
                             .ok()
                     })
                     .unwrap_or_default();
-                editor.preview_update(g, &node_id, patch)?;
-                for (child, changes) in placed {
-                    editor.preview_update(g, &child, changes)?;
-                }
+                let mut updates = Vec::with_capacity(placed.len() + 1);
+                updates.push((node_id, patch));
+                updates.extend(placed);
+                editor.preview_update_many(g, updates)?;
             }
             editor.commit_preview(g)
         }

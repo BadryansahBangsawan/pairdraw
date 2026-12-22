@@ -5,7 +5,9 @@
 //! - Comments generated guest author identity, card order, and reply count.
 //! - Design check (Lint) tab switching and severity filtering.
 
-use pairdraw_desktop::{Panels, PointerKind, U4, headless_app, headless_shell, headless_window};
+use pairdraw_desktop::{
+    Panels, PointerKind, U4, Vars, headless_app, headless_shell, headless_window,
+};
 use slint::{ComponentHandle as _, Model as _};
 
 #[test]
@@ -34,72 +36,69 @@ fn u4_pass2_behaviors_end_to_end() {
     // 1. Variables: collection, modes (via CollectionInspector), variable, CSS name (--color-...), scope, description, filter, stylesheet.
     drag("RECTANGLE", 200.0, 200.0, 320.0, 280.0);
     shell.borrow_mut().dispatch("variables");
-    assert!(u4.get_variables_open());
-    u4.invoke_variables_create_collection();
+    let vars = window.global::<Vars>();
+    assert!(vars.get_open());
+    vars.invoke_action("add-collection".into(), "".into());
     assert_eq!(
-        u4.get_var_selected_id().as_str(),
-        "",
+        vars.get_inspector().as_str(),
+        "collection",
         "collection inspector shows when no variable selected"
     );
-    u4.invoke_variables_add_mode();
+    vars.invoke_action("add-mode".into(), "".into());
     assert_eq!(
-        u4.get_var_modes()
+        vars.get_modes()
             .row_data(1)
             .expect("mode 2")
             .condition
             .as_str(),
         "[data-new-collection=\"mode-2\"]"
     );
-    u4.invoke_variables_create_variable("COLOR".into());
-    let vid = u4.get_var_selected_id();
-    assert!(
-        !vid.is_empty(),
+    vars.invoke_action("create".into(), "COLOR".into());
+    assert_eq!(
+        vars.get_inspector().as_str(),
+        "token",
         "created variable auto-selected for Inspector"
     );
-    u4.invoke_variables_rename_variable(vid.clone(), "brand-primary".into());
+    let vid = vars.get_selected_id();
+    assert!(!vid.is_empty());
+    vars.invoke_field_edited("token-name".into(), "brand-primary".into());
+    vars.invoke_field_accept("token-name".into(), "brand-primary".into());
     // Regression guard: TS derives `--color-brand-primary` for COLOR variables (not `--brand-primary`).
-    assert_eq!(
-        u4.get_var_rows()
-            .row_data(0)
+    let row = || {
+        vars.get_rows()
+            .iter()
+            .find(|row| !row.heading)
             .expect("row")
-            .css_name
-            .as_str(),
+    };
+    assert_eq!(row().css_name.as_str(), "color-brand-primary");
+    assert_eq!(
+        vars.get_token_css_placeholder().as_str(),
         "color-brand-primary"
     );
-    assert_eq!(u4.get_var_sel_css_name().as_str(), "color-brand-primary");
-    assert_eq!(
-        u4.get_var_sel_cells()
-            .row_data(0)
-            .expect("mode 1")
-            .mode_name
-            .as_str(),
-        "Mode 1"
-    );
-    assert_eq!(
-        u4.get_var_sel_cells()
-            .row_data(1)
-            .expect("mode 2")
-            .mode_name
-            .as_str(),
-        "Mode 2"
-    );
-    u4.invoke_variables_set_css_name(vid.clone(), "--brand-accent".into());
-    assert_eq!(u4.get_var_sel_css_name().as_str(), "brand-accent");
-    u4.invoke_variables_toggle_scope(vid.clone(), "ALL_FILLS".into());
+    let labels: Vec<_> = vars.get_values().iter().map(|value| value.label).collect();
+    assert_eq!(labels, ["Mode 1", "Mode 2"]);
+    vars.invoke_field_edited("css-name".into(), "--brand-accent".into());
+    vars.invoke_field_accept("css-name".into(), "--brand-accent".into());
+    assert_eq!(row().css_name.as_str(), "brand-accent");
+    vars.invoke_action("scope".into(), "ALL_FILLS".into());
     assert!(
-        u4.get_var_sel_scopes()
+        vars.get_scopes()
             .iter()
             .any(|s| s.id == "ALL_FILLS" && s.checked)
     );
-    u4.invoke_variables_set_description(vid.clone(), "Main CTA color".into());
-    assert_eq!(u4.get_var_sel_description().as_str(), "Main CTA color");
-    let css = u4.get_var_stylesheet_css();
+    vars.invoke_field_edited("description".into(), "Main CTA color".into());
+    vars.invoke_field_accept("description".into(), "Main CTA color".into());
+    assert_eq!(vars.get_token_description().as_str(), "Main CTA color");
+    let css = vars.get_stylesheet();
     assert!(css.contains("--"), "stylesheet CSS emitted: {css}");
-    u4.invoke_variables_set_type_filter("FLOAT".into());
-    assert_eq!(u4.get_var_rows().row_count(), 0);
-    u4.invoke_variables_set_type_filter("ALL".into());
-    assert_eq!(u4.get_var_rows().row_count(), 1);
-    u4.invoke_variables_close();
+    let rows = || vars.get_rows().iter().filter(|row| !row.heading).count();
+    vars.invoke_open_menu("types".into(), "".into(), 0.0, 0.0, 0.0, true);
+    vars.invoke_menu_pick("FLOAT".into());
+    assert_eq!(rows(), 0);
+    vars.invoke_menu_pick("FLOAT".into());
+    assert_eq!(rows(), 1);
+    vars.invoke_menu_close();
+    vars.invoke_action("close".into(), "".into());
 
     // 2. Component panel: Description, Documentation link validation, Annotations, Properties, Behaviour.
     shell.borrow_mut().dispatch("selection.createComponent");

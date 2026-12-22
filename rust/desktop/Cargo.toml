@@ -51,6 +51,8 @@ core-html-import = { path = "../shared/core-html-import" }
 core-mermaid-layers = { path = "../shared/core-mermaid-layers" }
 pairdraw-design-jsx = { path = "../shared/design-jsx" }
 mermaid = { path = "../shared/mermaid" }
+design-tokens = { path = "../shared/design-tokens" }
+dom-css-tokens = { path = "../shared/dom-css-tokens" }
 dom-css-project = { path = "../shared/dom-css-project" }
 dom-css-bundle = { path = "../shared/dom-css-bundle" }
 dom-css-import = { path = "../shared/dom-css-import" }

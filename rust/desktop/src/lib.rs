@@ -112,6 +112,8 @@ pub struct App {
     pub recent_pages: Vec<JsString>,
     /// Per-document desktop services: autosave, recovery, outside-change watch, and save failures.
     pub services: services::DocumentServices,
+    /// The stylesheet the document's variables follow.
+    pub token_css: shell::variables::TokenCssSession,
     /// Whether canvas rulers are shown (`store.state.showRulers`).
     pub show_rulers: bool,
     /// Whether the pixel grid overlay is shown when zoomed in (`store.state.showPixelGrid`).
@@ -253,8 +255,8 @@ impl Modifiers {
 impl App {
     /// Opens `path` and fits its first page into a `width`×`height` logical canvas, as the TS
     /// app's `zoomToFit` does on open. `theme` is the app's resolved interface theme, which the
-    /// editor gets as the TS session does (`state.theme`): a first page with no stored background
-    /// takes that theme's default page background.
+    /// editor gets as the TS session does (`state.theme`). A page with no stored background stays
+    /// light: the graph replaces that of a new tab (`replaceGraph`), which gives it no default.
     pub fn open(
         path: &str,
         width: f64,
@@ -311,7 +313,10 @@ impl App {
         height: f64,
         theme: Option<core_editor::e3::InterfaceTheme>,
     ) -> Result<App, String> {
-        App::with_document(Document::blank()?, width, height, theme)
+        let mut document = Document::blank()?;
+        // Only a new document's first page takes the theme's background (create.ts:234-240).
+        core_editor::Editor::new_with_theme(document.graph_mut(), theme)?;
+        App::with_document(document, width, height, theme)
     }
 
     fn with_document(
@@ -338,7 +343,8 @@ impl App {
             );
             drop(measurer);
         }
-        let mut editor = core_editor::Editor::new_with_theme(document.graph_mut(), theme)?;
+        let mut editor = core_editor::Editor::new(document.graph_mut())?;
+        editor.state.theme = theme;
         editor.set_viewport_motion(true);
         let mut viewport = Viewport::new(width, height);
         viewport.zoom_to_fit(document.graph(), &page_id);
@@ -360,6 +366,7 @@ impl App {
             ime: None,
             recent_pages: Vec::new(),
             services: services::DocumentServices::new_blank(0, true, true),
+            token_css: shell::variables::TokenCssSession::default(),
             show_rulers: false,
             show_pixel_grid: true,
             show_annotations: false,

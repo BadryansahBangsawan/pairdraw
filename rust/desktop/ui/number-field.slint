@@ -4,6 +4,7 @@
 
 import { Theme } from "shell-theme.slint";
 import { Tip } from "tooltip.slint";
+import { Vars, VarsBound } from "variables-state.slint";
 
 export global Num {
     /// The value on show while a drag scrubs a field; empty outside a drag.
@@ -44,6 +45,60 @@ export component FieldRing inherits Rectangle {
     border-color: root.strong ? root.strong-color : Theme.border;
 }
 
+/// `BindingPill`: the variable a field follows, by name.
+export component BoundPill inherits Rectangle {
+    in property <string> text;
+    in property <bool> unresolved;
+    in property <string> tip;
+    /// The pointer, where the control under the pill reports it.
+    in property <bool> hovered;
+    in property <bool> pressed;
+    height: 20px;
+    border-radius: 4px;
+    background: root.unresolved ? Theme.error-bg : Theme.surface.with-alpha(0.1);
+    HorizontalLayout {
+        padding-left: 6px;
+        padding-right: 6px;
+        Text {
+            text: root.text;
+            vertical-alignment: center;
+            overflow: elide;
+            font-size: 12px;
+            font-weight: Theme.weight-medium;
+            letter-spacing: Theme.tracking;
+            color: root.unresolved ? Theme.error : Theme.surface;
+            accessible-role: AccessibleRole.text;
+        }
+    }
+    Tip { label: root.tip; hovered: root.hovered; pressed: root.pressed; }
+}
+
+/// `DeletedVariableMark`: the variable was deleted in its library.
+export component DeletedMark inherits VerticalLayout {
+    in property <string> label;
+    /// The pointer, where the control under the mark reports it.
+    in property <bool> hovered;
+    in property <bool> pressed;
+    alignment: center;
+    Rectangle {
+        width: 14px;
+        height: 14px;
+        border-radius: 7px;
+        border-width: 1px;
+        border-color: Theme.muted;
+        accessible-role: image;
+        accessible-label: root.label;
+        Text {
+            text: "?";
+            font-size: 9px;
+            font-weight: Theme.weight-medium;
+            color: Theme.muted;
+            accessible-role: none;
+        }
+        Tip { label: root.label; hovered: root.hovered; pressed: root.pressed; }
+    }
+}
+
 /// `NumberField`: a `h-7 rounded-lg bg-panel-field` box with a prefix letter or icon, the value
 /// and a suffix; a click turns it into an input (`role=spinbutton` until then).
 export component NumberBox inherits Rectangle {
@@ -61,13 +116,21 @@ export component NumberBox inherits Rectangle {
     /// Variable binding target (e.g. "num:opacity"); empty hides the bind diamond.
     in property <string> bind-target;
     in property <bool> is-bound;
+    /// What the field follows. A bound number reads like any other; one without a value here
+    /// names its variable instead.
+    in property <VarsBound> bound;
     in property <bool> show-border: true;
     in property <string> value-font: Theme.font-ui;
     /// Off for a field that holds text (a hex colour): no scrubbing, no steps, committed as typed.
     in property <bool> numeric: true;
     in property <string> tip: root.numeric ? root.label : "";
     callback open-menu(string, length, length, length);
-    callback open-binding(string, length);
+    /// The pointer is on the variable button, which keeps the field tinted.
+    property <bool> on-button;
+    /// The pointer is on the deleted mark, whose tip takes the place of the field's.
+    property <bool> on-mark;
+    /// The variable button was pressed: the target, and where the picker goes.
+    callback open-binding(string, length, length);
     property <bool> editing;
     property <bool> committed;
     /// The drag: 0 none, 1 pressed, 2 scrubbing.
@@ -76,7 +139,7 @@ export component NumberBox inherits Rectangle {
     property <bool> live: root.drag == 2 && Num.scrubbing;
     height: 28px;
     border-radius: 8px;
-    background: root.is-bound ? Theme.accent.with-alpha(0.1) : root.editing || touch.has-hover ? Theme.panel-field-hover : Theme.panel-field;
+    background: root.editing || touch.has-hover || root.on-button ? Theme.panel-field-hover : Theme.panel-field;
     accessible-role: spinbox;
     accessible-label: root.label;
     accessible-value: root.value;
@@ -143,8 +206,8 @@ export component NumberBox inherits Rectangle {
     if root.show-border: FieldRing {
         width: root.width - 2 * self.inset;
         height: root.height - 2 * self.inset;
-        strong: root.editing || root.is-bound;
-        strong-color: root.editing ? Theme.panel-focus : Theme.accent.with-alpha(0.45);
+        strong: root.editing;
+        strong-color: Theme.panel-focus;
     }
     // `ring-2 ring-inset ring-accent/35` inside the focused field's border.
     if root.show-border && root.editing: Rectangle {
@@ -179,9 +242,21 @@ export component NumberBox inherits Rectangle {
             color: Theme.muted;
             accessible-role: none;
         }
-        Rectangle {
+        value-box := Rectangle {
             horizontal-stretch: 1;
-            if !root.editing: Text {
+            property <bool> unresolved: !root.editing && !root.live && root.bound.state == 2;
+            if value-box.unresolved: BoundPill {
+                x: -4px;
+                y: 4px;
+                width: parent.width + 4px;
+                text: root.bound.name;
+                unresolved: true;
+                tip: Vars.t("panels.unresolvedVariable");
+                property <length> pointer: touch.has-hover ? touch.absolute-position.x + touch.mouse-x - value-box.absolute-position.x : -1px;
+                hovered: self.pointer >= 0px && self.pointer < value-box.width;
+                pressed: touch.pressed;
+            }
+            if !root.editing && !value-box.unresolved: Text {
                 width: 100%;
                 height: 100%;
                 text: root.live ? Num.scrub-text : root.value;
@@ -244,31 +319,42 @@ export component NumberBox inherits Rectangle {
             color: Theme.muted;
             accessible-role: none;
         }
+        if root.bound.deleted != "": DeletedMark {
+            property <length> pointer: touch.has-hover ? touch.absolute-position.x + touch.mouse-x - self.absolute-position.x : -1px;
+            label: root.bound.deleted;
+            hovered: self.pointer >= 0px && self.pointer < self.width;
+            changed hovered => { root.on-mark = self.hovered; }
+            pressed: touch.pressed;
+        }
         if root.menu != "": Rectangle {
             width: menu-button.width - 4px;
         }
         if root.bind-target != "": VerticalLayout {
             alignment: center;
-            Rectangle {
+            bind-button := Rectangle {
                 width: 16px;
                 height: 16px;
                 border-radius: 4px;
+                function open() {
+                    root.open-binding(root.bind-target, self.absolute-position.x + self.width / 2 + 18px, self.absolute-position.y + self.height / 2 - 10px);
+                }
                 background: bind-touch.has-hover ? Theme.hover : transparent;
                 accessible-role: button;
                 accessible-label: "Apply variable";
-                accessible-action-default => { root.open-binding(root.bind-target, self.absolute-position.y + 14px); }
+                accessible-action-default => { self.open(); }
                 Image {
                     width: 12px;
                     height: 12px;
-                    source: @image-url("icons/diamond-plus.svg");
-                    colorize: root.is-bound ? Theme.accent : bind-touch.has-hover ? Theme.surface : Theme.muted;
+                    source: root.bound.state == 1 || (root.is-bound && root.bound.state != 2) ? @image-url("icons/diamond.svg") : @image-url("icons/diamond-plus.svg");
+                    colorize: root.bound.state == 2 ? Theme.error : root.is-bound || root.bound.state != 0 || bind-touch.has-hover ? Theme.surface : Theme.muted;
                     accessible-role: none;
                 }
                 bind-touch := TouchArea {
                     mouse-cursor: pointer;
-                    clicked => { root.open-binding(root.bind-target, self.absolute-position.y + 14px); }
+                    changed has-hover => { root.on-button = self.has-hover; }
+                    clicked => { bind-button.open(); }
                 }
-                Tip { label: "Apply variable"; hovered: bind-touch.has-hover; pressed: bind-touch.pressed; }
+                Tip { label: root.bound.state == 1 ? root.bound.name : "Apply variable"; hovered: bind-touch.has-hover; pressed: bind-touch.pressed; }
             }
         }
     }
@@ -305,5 +391,5 @@ export component NumberBox inherits Rectangle {
             clicked => { root.open-menu(root.menu, root.absolute-position.x, root.absolute-position.y, root.width); }
         }
     }
-    Tip { label: root.tip; hovered: touch.has-hover; pressed: touch.pressed; focused: false; }
+    Tip { label: root.bound.state == 2 || (root.on-mark && root.bound.deleted != "") ? "" : root.tip; hovered: touch.has-hover; pressed: touch.pressed; focused: false; }
 }

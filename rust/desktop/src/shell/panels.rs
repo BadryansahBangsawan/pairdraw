@@ -18,7 +18,7 @@ use scene_graph::types::{
 };
 use slint::{ComponentHandle as _, ModelRc, SharedString, VecModel};
 
-use super::{Shell, layer_icons};
+use super::{Shell, layer_icons, variables};
 use crate::{
     App, EffectRowData, ExportRowData, FontRowData, LayerRowData, LayoutGridRowData, PageRowData,
     PaintRowData, Panels,
@@ -139,7 +139,23 @@ pub(super) fn icon(name: &'static str) -> slint::Image {
             "code",
             "square-dashed",
             "layers-3",
-            "smile"
+            "smile",
+            "folder-plus",
+            "folder-input",
+            "arrow-up-from-line",
+            "arrow-down-to-line",
+            "trash-2",
+            "toggle-left",
+            "palette",
+            "hash",
+            "copy",
+            "pin",
+            "pencil",
+            "braces",
+            "wind",
+            "file-archive",
+            "file-input",
+            "unlink"
         );
         let image = slint::Image::load_from_svg_data(bytes).unwrap_or_default();
         cache.borrow_mut().push((name, image.clone()));
@@ -1530,6 +1546,9 @@ impl Shell {
         if let Some(app) = self.app() {
             app.borrow_mut().dirty = true;
         }
+        if variables::color::is_variable_target(&target) {
+            self.refresh_u4();
+        }
         (self.redraw)();
     }
 
@@ -1766,10 +1785,21 @@ impl Shell {
         self.after_panel_edit();
     }
 
+    pub(super) fn panels_picker_target(&self) -> Option<String> {
+        self.panels_state().picker.clone()
+    }
+
     fn close_picker_preview(&mut self) {
-        let was = std::mem::take(&mut self.panels_state().picker_preview);
+        let (was, target) = {
+            let mut state = self.panels_state();
+            (
+                std::mem::take(&mut state.picker_preview),
+                state.picker.clone().unwrap_or_default(),
+            )
+        };
         self.flush_icon_color();
-        if was && self.panels_state().picker.as_deref() != Some("icon") {
+        // A variable's colour and an icon's are saved as they are picked.
+        if was && target != "icon" && !variables::color::is_variable_target(&target) {
             self.with_app(|app| {
                 let App {
                     document, editor, ..
@@ -3425,6 +3455,9 @@ fn edit_paints(
 
 /// The colour of the paint `target` names on the first selected layer, or the page's.
 fn paint_color(app: &App, target: &str) -> Option<Color> {
+    if variables::color::is_variable_target(target) {
+        return variables::color::variable_color(app, target);
+    }
     if target == "page" {
         return Some(app.page_color());
     }
@@ -3496,6 +3529,9 @@ fn parse_target(target: &str) -> Option<(bool, usize)> {
 
 /// A picker colour on the paint: the first pick opens a node preview the close commits.
 fn set_paint_color(app: &mut App, target: &str, color: &Color, begin: bool) -> Result<(), String> {
+    if variables::color::is_variable_target(target) {
+        return variables::color::set_variable_color(app, target, color);
+    }
     if target == "page" {
         let App {
             document, editor, ..

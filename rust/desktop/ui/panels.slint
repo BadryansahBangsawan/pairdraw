@@ -7,9 +7,10 @@
 // accessible name (ADR-061). The data and the callbacks live in the `Panels` global, which
 // `rust/desktop/src/shell/panels.rs` fills and answers.
 
+import { Vars, VarsBound } from "variables-state.slint";
 import { Theme } from "shell-theme.slint";
 import { Tip } from "tooltip.slint";
-import { FieldRing, Num, NumberBox } from "number-field.slint";
+import { BoundPill, DeletedMark, FieldRing, Num, NumberBox } from "number-field.slint";
 import { AlignGrid } from "align-grid.slint";
 import { ReorderRow } from "reorder.slint";
 import { SideLayout, SplitHandle } from "splitter.slint";
@@ -582,6 +583,7 @@ export component PanelIconButton inherits Rectangle {
     in property <bool> enabled: true;
     in property <length> icon-size: 14px;
     in property <length> size: 24px;
+    in property <string> tip: root.label;
     in property <string> tip-side: "top";
     callback clicked();
     width: root.size;
@@ -604,7 +606,7 @@ export component PanelIconButton inherits Rectangle {
         enabled: root.enabled;
         clicked => { root.clicked(); }
     }
-    Tip { label: root.label; side: root.tip-side; hovered: touch.has-hover; pressed: touch.pressed; enabled: root.enabled; }
+    Tip { label: root.tip; side: root.tip-side; hovered: touch.has-hover; pressed: touch.pressed; enabled: root.enabled; }
 }
 
 /// `BooleanOperationsControl.vue`'s trigger: `h-7 gap-1 px-1.5`, the combine icon and a chevron.
@@ -639,11 +641,12 @@ component BooleanOperationsButton inherits Rectangle {
     Tip { label: "Boolean operations"; hovered: touch.has-hover; pressed: touch.pressed; }
 }
 
-/// `NumberField` in the panels: its trailing select and its variable diamond open the panels' own
-/// menus.
+/// `NumberField` in the panels: its trailing select opens the panels' own menus, its variable
+/// button the variable picker, and what it is bound to comes from the selection.
 export component NumberField inherits NumberBox {
+    bound: root.bind-target != "" ? Vars.bound-of(root.bind-target, Vars.bound-seq) : { state: 0 };
     open-menu(menu, x, y, width) => { Panels.open-menu(menu, x, y, width); }
-    open-binding(target, y) => { U4.var-bind-open-for(target, y); }
+    open-binding(target, x, y) => { Vars.pick-beside = x; Vars.pick-open-for(target, y); }
 }
 
 /// `AppTextarea`: `px-3 py-2 text-xs leading-relaxed`, three rows, committed when it loses focus.
@@ -1236,6 +1239,7 @@ component PaintRow inherits HorizontalLayout {
     in property <string> section-label;
     callback open(length);
     property <bool> bindable: (root.kind == "fill" || root.kind == "stroke") && root.paint.kind == 0;
+    property <VarsBound> bound: root.kind == "fill" || root.kind == "stroke" ? Vars.bound-of(root.kind + ":" + root.paint.index, Vars.bound-seq) : { state: 0 };
     spacing: 4px;
     height: 28px;
     field := Rectangle {
@@ -1269,7 +1273,31 @@ component PaintRow inherits HorizontalLayout {
                 clicked => { root.open(0px); }
             }
         }
-        if root.paint.kind == 0: NumberField {
+        if root.paint.kind == 0 && root.bound.state != 0: BoundPill {
+            x: 28px;
+            y: 4px;
+            width: min(self.preferred-width, root.bound.deleted != "" ? 44px : 61px);
+            text: root.bound.name;
+            unresolved: root.bound.state == 2;
+            accessible-role: text;
+            accessible-label: root.bound.name + " · " + root.bound.text;
+            tip: root.bound.state == 2 ? Vars.t("panels.unresolvedVariable") : root.bound.name + " · " + root.bound.text;
+            hovered: pill-hover.has-hover;
+            pressed: pill-hover.pressed;
+            pill-hover := TouchArea { }
+        }
+        if root.bound.deleted != "": Rectangle {
+            x: 75px;
+            width: 14px;
+            DeletedMark {
+                height: 100%;
+                label: root.bound.deleted;
+                hovered: mark-hover.has-hover;
+                pressed: mark-hover.pressed;
+            }
+            mark-hover := TouchArea { }
+        }
+        if root.paint.kind == 0 && root.bound.state == 0: NumberField {
             x: 26px;
             width: max(0px, field.split - 26px);
             height: parent.height;
@@ -1320,19 +1348,19 @@ component PaintRow inherits HorizontalLayout {
             background: pr-bind-t.has-hover ? Theme.hover : transparent;
             accessible-role: button;
             accessible-label: "Apply variable";
-            accessible-action-default => { U4.var-bind-open-for(root.kind + ":" + root.paint.index, self.absolute-position.y + 14px); }
+            accessible-action-default => { Vars.pick-beside = self.absolute-position.x + self.width / 2 + 18px; Vars.pick-open-for(root.kind + ":" + root.paint.index, self.absolute-position.y + self.height / 2 - 10px); }
             Image {
                 width: 12px;
                 height: 12px;
-                source: @image-url("icons/diamond-plus.svg");
-                colorize: pr-bind-t.has-hover ? Theme.surface : Theme.muted;
+                source: root.bound.state == 1 ? @image-url("icons/diamond.svg") : @image-url("icons/diamond-plus.svg");
+                colorize: root.bound.state == 2 ? Theme.error : root.bound.state != 0 || pr-bind-t.has-hover ? Theme.surface : Theme.muted;
                 accessible-role: none;
             }
             pr-bind-t := TouchArea {
                 mouse-cursor: pointer;
-                clicked => { U4.var-bind-open-for(root.kind + ":" + root.paint.index, self.absolute-position.y + 14px); }
+                clicked => { Vars.pick-beside = self.absolute-position.x + self.width / 2 + 18px; Vars.pick-open-for(root.kind + ":" + root.paint.index, self.absolute-position.y + self.height / 2 - 10px); }
             }
-            Tip { label: "Apply variable"; hovered: pr-bind-t.has-hover; pressed: pr-bind-t.pressed; }
+            Tip { label: root.bound.state == 1 ? root.bound.name : "Apply variable"; hovered: pr-bind-t.has-hover; pressed: pr-bind-t.pressed; }
         }
     }
     if root.kind != "page": PanelIconButton {
@@ -1700,7 +1728,7 @@ component DesignPanel inherits Rectangle {
                     if U4.has-variable-collections: PanelIconButton {
                         icon: @image-url("icons/swatch-book.svg");
                         label: "Apply variable mode";
-                        clicked => { U4.var-mode-menu-toggle(self.absolute-position.y + 14px); }
+                        clicked => { Vars.mode-menu-toggle(self.absolute-position.y + 14px); }
                     }
                 }
                 HorizontalLayout {
@@ -3135,7 +3163,7 @@ component DesignPanel inherits Rectangle {
                     if U4.has-variable-collections: PanelIconButton {
                         icon: @image-url("icons/swatch-book.svg");
                         label: "Apply variable mode";
-                        clicked => { U4.var-mode-menu-toggle(self.absolute-position.y + 14px); }
+                        clicked => { Vars.mode-menu-toggle(self.absolute-position.y + 14px); }
                     }
                     PanelIconButton {
                         icon: Panels.layer-visible ? @image-url("icons/eye.svg") : @image-url("icons/eye-off.svg");
@@ -3385,7 +3413,7 @@ component DesignPanel inherits Rectangle {
                         value: Panels.font-family;
                         clicked => { root.open-fonts(self.absolute-position.y); }
                     }
-                    Rectangle {
+                    ff-bind := Rectangle {
                         y: 4px;
                         width: 20px;
                         height: 20px;
@@ -3393,19 +3421,20 @@ component DesignPanel inherits Rectangle {
                         background: ff-bind-t.has-hover ? Theme.hover : transparent;
                         accessible-role: button;
                         accessible-label: "Apply variable";
-                        accessible-action-default => { U4.var-bind-open-for("str:fontFamily", self.absolute-position.y + 14px); }
+                        accessible-action-default => { Vars.pick-beside = self.absolute-position.x + self.width / 2 + 18px; Vars.pick-open-for("str:fontFamily", self.absolute-position.y + self.height / 2 - 10px); }
                         Image {
                             width: 12px;
                             height: 12px;
-                            source: @image-url("icons/diamond-plus.svg");
-                            colorize: Panels.bound-font-family ? Theme.accent : ff-bind-t.has-hover ? Theme.surface : Theme.muted;
+                            source: Panels.bound-font-family ? @image-url("icons/diamond.svg") : @image-url("icons/diamond-plus.svg");
+                            colorize: Panels.bound-font-family || ff-bind-t.has-hover ? Theme.surface : Theme.muted;
                             accessible-role: none;
                         }
                         ff-bind-t := TouchArea {
                             mouse-cursor: pointer;
-                            clicked => { U4.var-bind-open-for("str:fontFamily", self.absolute-position.y + 14px); }
+                            clicked => { Vars.pick-beside = self.absolute-position.x + self.width / 2 + 18px; Vars.pick-open-for("str:fontFamily", self.absolute-position.y + self.height / 2 - 10px); }
                         }
-                        Tip { label: "Apply variable"; hovered: ff-bind-t.has-hover; pressed: ff-bind-t.pressed; }
+                        property <VarsBound> bound: Vars.bound-of("str:fontFamily", Vars.bound-seq);
+                        Tip { label: ff-bind.bound.state == 1 ? ff-bind.bound.name : "Apply variable"; hovered: ff-bind-t.has-hover; pressed: ff-bind-t.pressed; }
                     }
                     PanelIconButton {
                         y: 2px;
@@ -4047,9 +4076,11 @@ component DesignPanel inherits Rectangle {
                                             PanelIconButton {
                                                 y: 2px;
                                                 size: 20px; icon-size: 12px;
-                                                icon: @image-url("icons/diamond-plus.svg");
+                                                property <VarsBound> bound: Vars.bound-of("effect-color:" + effect.index, Vars.bound-seq);
+                                                icon: self.bound.state == 1 ? @image-url("icons/diamond.svg") : @image-url("icons/diamond-plus.svg");
                                                 label: "Apply variable";
-                                                clicked => { U4.var-bind-open-for("effect-color:" + effect.index, self.absolute-position.y + 14px); }
+                                                tip: self.bound.state == 1 ? self.bound.name : self.label;
+                                                clicked => { Vars.pick-beside = self.absolute-position.x + self.width / 2 + 18px; Vars.pick-open-for("effect-color:" + effect.index, self.absolute-position.y + self.height / 2 - 10px); }
                                             }
                                         }
                                     }
@@ -4192,7 +4223,7 @@ component DesignPanel inherits Rectangle {
                                     has-icon: true;
                                     icon: @image-url("icons/layout-grid.svg");
                                     value: grid.section-size;
-                                    field-id: "grid-size:" + grid.index;
+                                    field-id: "grid-size:" + grid.index; bind-target: "num:layoutGrids/" + grid.index + "/sectionSize";
                                 }
                             }
                         }
@@ -4209,7 +4240,7 @@ component DesignPanel inherits Rectangle {
                                         has-icon: true;
                                         icon: @image-url("icons/hash.svg");
                                         value: grid.count;
-                                        field-id: "grid-count:" + grid.index;
+                                        field-id: "grid-count:" + grid.index; bind-target: "num:layoutGrids/" + grid.index + "/count";
                                     }
                                 }
                                 VerticalLayout {
@@ -4235,7 +4266,7 @@ component DesignPanel inherits Rectangle {
                                         icon: grid.pattern == 2 ? @image-url("icons/move-vertical.svg") : @image-url("icons/move-horizontal.svg");
                                         value: grid.is-stretch ? "Auto" : grid.section-size;
                                         enabled: !grid.is-stretch;
-                                        field-id: "grid-size:" + grid.index;
+                                        field-id: "grid-size:" + grid.index; bind-target: "num:layoutGrids/" + grid.index + "/sectionSize";
                                     }
                                 }
                                 VerticalLayout {
@@ -4247,7 +4278,7 @@ component DesignPanel inherits Rectangle {
                                         has-icon: true;
                                         icon: grid.pattern == 2 ? @image-url("icons/arrow-down-to-line.svg") : @image-url("icons/arrow-right-to-line.svg");
                                         value: grid.offset;
-                                        field-id: "grid-offset:" + grid.index;
+                                        field-id: "grid-offset:" + grid.index; bind-target: "num:layoutGrids/" + grid.index + "/offset";
                                     }
                                 }
                             }
@@ -4262,7 +4293,7 @@ component DesignPanel inherits Rectangle {
                                         has-icon: true;
                                         icon: grid.pattern == 2 ? @image-url("icons/separator-horizontal.svg") : @image-url("icons/separator-vertical.svg");
                                         value: grid.gutter;
-                                        field-id: "grid-gutter:" + grid.index;
+                                        field-id: "grid-gutter:" + grid.index; bind-target: "num:layoutGrids/" + grid.index + "/gutterSize";
                                     }
                                 }
                             }
@@ -5263,8 +5294,10 @@ component PickerNumber inherits NumberBox {
 /// the hue and alpha sliders, the hex and alpha fields; a linear gradient shows its stops.
 export component ColorPickerPopover inherits Rectangle {
     // `FillPicker.vue`: `w-60 p-2` beside the swatch.
-    width: 242px;
-    height: Panels.picker-kind == 3 ? (body.preferred-height + 20px) : Panels.picker-model == "okhcl" ? 500px : Panels.picker-kind == 1 ? 416px : 384px;
+    /// A colour alone, as a variable holds: no paint kinds and no document colours.
+    in property <bool> plain;
+    width: root.plain ? 226px : 242px;
+    height: root.plain ? (Panels.picker-model == "okhcl" ? 414px : 299px) : Panels.picker-kind == 3 ? (body.preferred-height + 20px) : Panels.picker-model == "okhcl" ? 500px : Panels.picker-kind == 1 ? 416px : 384px;
     background: Theme.panel;
     border-radius: 12px;
     border-width: 1px;
@@ -5277,10 +5310,10 @@ export component ColorPickerPopover inherits Rectangle {
     TouchArea {}
     body := VerticalLayout {
         padding: 9px;
-        padding-top: 9.5px;
+        padding-top: root.plain ? 9px : 9.5px;
         spacing: 0px;
         // The paint kinds (`mb-2 flex gap-0.5`): solid, linear gradient, and image.
-        HorizontalLayout {
+        if !root.plain: HorizontalLayout {
             height: 24px;
             spacing: 2px;
             alignment: start;
@@ -5313,7 +5346,7 @@ export component ColorPickerPopover inherits Rectangle {
                 Tip { label: kind.label; hovered: kind-touch.has-hover; pressed: kind-touch.pressed; enabled: kind.enabled; }
             }
         }
-        Rectangle { height: 8px; }
+        if !root.plain: Rectangle { height: 8px; }
         if Panels.picker-kind == 3: ImageFillPickerBody {}
         if Panels.picker-kind != 3: VerticalLayout {
             spacing: 0px;
@@ -5342,7 +5375,7 @@ export component ColorPickerPopover inherits Rectangle {
         }
         if Panels.picker-kind == 1: Rectangle { height: 8px; }
         // `DocumentColors`: the page's solid colours, most used first.
-        Text {
+        if !root.plain: Text {
             height: 16.5px;
             text: "Document colors";
             font-size: 11px;
@@ -5351,8 +5384,8 @@ export component ColorPickerPopover inherits Rectangle {
             color: Theme.muted;
             accessible-role: none;
         }
-        Rectangle { height: 4px; }
-        HorizontalLayout {
+        if !root.plain: Rectangle { height: 4px; }
+        if !root.plain: HorizontalLayout {
             height: 16px;
             spacing: 4px;
             alignment: start;
@@ -5370,7 +5403,7 @@ export component ColorPickerPopover inherits Rectangle {
                 }
             }
         }
-        Rectangle { height: 8px; }
+        if !root.plain: Rectangle { height: 8px; }
         // Outer wrapper is unclipped so the SV circle handle renders cleanly at sat=0 / val=1.
         sv := Rectangle {
             height: 140px;

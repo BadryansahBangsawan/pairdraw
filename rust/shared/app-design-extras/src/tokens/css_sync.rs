@@ -228,7 +228,7 @@ fn read_link(link: &TokenCssLink, host: &mut impl TokenCssHost) -> Result<String
 }
 
 /// Marker JSON (`{"$undefined": true}`, ...) decoded to the shared JavaScript value.
-fn marker_to_js(value: &Value) -> JsValue {
+pub fn marker_to_js(value: &Value) -> JsValue {
     serde_json::to_string(value)
         .ok()
         .and_then(|text| js_value::from_marker_json(&text).ok())
@@ -315,7 +315,7 @@ fn resolve_table(
 }
 
 /// The stylesheet's custom properties as a token import the document can preview.
-fn read_token_css(
+pub fn read_token_css(
     graph: &Graph,
     link: &TokenCssLink,
     host: &mut impl TokenCssHost,
@@ -522,7 +522,7 @@ fn planned_value(value: &Value, created: &[Vec<JsString>]) -> Result<Option<VarV
 
 /// Applies one import plan through the editor's variable/collection actions so undo is one
 /// targeted step, as TS's `createDesignTokenActions` target does.
-fn apply_plan_with_editor(
+pub fn apply_plan_with_editor(
     editor: &mut Editor,
     graph: &mut Graph,
     plan: &core_editor::e9::tokens::Plan,

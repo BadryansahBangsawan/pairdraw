@@ -6,8 +6,8 @@ use std::time::Duration;
 use i_slint_backend_testing::{ElementHandle, mock_elapsed_time};
 use pairdraw_desktop::storage::LocalStorage;
 use pairdraw_desktop::{
-    MainWindow, Modifiers, Num, Panels, PointerKind, Reorder, SideLayout, Tips, U4, headless_app,
-    headless_shell, headless_window, open_headless_session, shell,
+    MainWindow, Modifiers, Num, Panels, PointerKind, Reorder, SideLayout, Tips, U4, Vars,
+    headless_app, headless_shell, headless_window, open_headless_session, shell,
 };
 use scene_graph::types::{JsString, SceneNode};
 use slint::platform::{Key, PointerEventButton, WindowEvent};
@@ -514,25 +514,39 @@ fn rows_reorder_by_drag() {
     assert_eq!(names(&component), ["TEXT", "BOOLEAN"]);
 
     // Variables.
-    u4.invoke_variables_open_dialog();
-    u4.invoke_variables_create_collection();
+    let vars = window.global::<Vars>();
+    window.global::<U4>().invoke_variables_open_dialog();
+    vars.invoke_action("add-collection".into(), "".into());
     for _ in 0..3 {
-        u4.invoke_variables_create_variable("FLOAT".into());
+        vars.invoke_action("create".into(), "FLOAT".into());
+        vars.invoke_field_cancel("cell".into());
     }
     wait(20);
     let ids = || -> Vec<String> {
-        window
-            .global::<U4>()
-            .get_var_rows()
+        vars.get_rows()
             .iter()
+            .filter(|row| !row.heading)
             .map(|row| row.id.to_string())
             .collect()
     };
     let order = ids();
     assert_eq!(order.len(), 3);
-    let names = boxes("Variable name");
-    assert!(names.len() >= 3, "{names:?}");
-    let (from, to) = (middle(&names[2]), middle(&names[0]));
+    let mut rows: Vec<(f32, f32)> = vars
+        .get_rows()
+        .iter()
+        .filter(|row| !row.heading)
+        .flat_map(|row| {
+            ElementHandle::find_by_accessible_label(&*window, &row.description).collect::<Vec<_>>()
+        })
+        .map(|row| {
+            let (at, size) = (row.absolute_position(), row.size());
+            middle(&(at.x, at.y, size.width, size.height))
+        })
+        .collect();
+    rows.sort_by(|a, b| a.1.total_cmp(&b.1));
+    rows.dedup();
+    assert_eq!(rows.len(), 3, "{rows:?}");
+    let (from, to) = (rows[2], rows[0]);
     press(from.0, from.1);
     move_to(from.0, from.1 - 6.0);
     move_to(from.0, from.1 - 10.0);

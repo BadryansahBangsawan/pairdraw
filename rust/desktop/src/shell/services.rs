@@ -778,6 +778,7 @@ impl Shell {
             if recovery_effect != RecoveryEffect::None {
                 self.apply_recovery_effect(&app, recovery_effect);
             }
+            self.poll_token_css(&app);
             // Drain OS file-watcher events from `notify` (no fingerprint polling).
             let outcomes = app.borrow_mut().services.drain_watch_events();
             for outcome in outcomes {

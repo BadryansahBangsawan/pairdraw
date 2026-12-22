@@ -296,3 +296,28 @@ fn tabs_home_recent_files_settings_and_close_prompt() {
 
     let _ = std::fs::remove_dir_all(&dir);
 }
+
+/// `createEditor` gives the theme's page background to a new document only (create.ts:234-240);
+/// an opened file that stores none stays light (`replaceGraph`).
+#[test]
+fn only_a_new_document_takes_the_theme_background() {
+    use core_editor::e3::{InterfaceTheme, PAGE_DEFAULT_BACKGROUNDS};
+
+    let dir = std::env::temp_dir().join(format!("pairdraw-page-colour-{}", std::process::id()));
+    std::fs::create_dir_all(&dir).expect("dir");
+    let path = dir.join("plain.pen");
+    std::fs::write(&path, r#"{"version":"2.8","children":[]}"#).expect("write");
+
+    let dark = Some(InterfaceTheme::Dark);
+    let opened = pairdraw_desktop::App::open(&path.to_string_lossy(), 800.0, 600.0, dark);
+    let new = pairdraw_desktop::App::blank(800.0, 600.0, dark);
+    assert_eq!(
+        opened.expect("open").page_color().r,
+        PAGE_DEFAULT_BACKGROUNDS.light.r
+    );
+    assert_eq!(
+        new.expect("new").page_color().r,
+        PAGE_DEFAULT_BACKGROUNDS.dark.r
+    );
+    let _ = std::fs::remove_dir_all(&dir);
+}

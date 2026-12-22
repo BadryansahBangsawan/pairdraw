@@ -10,6 +10,7 @@ mod icon_shots;
 mod icon_stub;
 mod u12_shots;
 mod ui5_shots;
+mod variables_shots;
 mod win_shots;
 
 use std::cell::RefCell;
@@ -884,11 +885,14 @@ fn run_shot(options: &Options, out: &str, state: &str) -> Result<(), String> {
             println!("shot {state} -> {out}");
             return Ok(());
         }
-        ui5 if ui5.starts_with("ui5-") => {
+        ui5 if ui5.starts_with("ui5-") || ui5.starts_with("u15-") => {
             shell.borrow_mut().dispatch("new");
             pairdraw_desktop::snapshot_headless_with_overlays(2.0)?;
             pairdraw_desktop::install_system_fonts();
-            ui5_shots::show(&shell, &ui5[4..])?;
+            match ui5.strip_prefix("u15-") {
+                Some(name) => variables_shots::show(&shell, name)?,
+                None => ui5_shots::show(&shell, &ui5[4..])?,
+            }
             let png = pairdraw_desktop::snapshot_headless_with_overlays(2.0)?;
             std::fs::write(out, &png).map_err(|error| format!("write {out}: {error}"))?;
             println!("shot {state} -> {out}");
@@ -1643,18 +1647,12 @@ fn u4_shot_state(
             drag("RECTANGLE", 240.0, 200.0, 400.0, 320.0);
             panels.invoke_choose_view("design".into());
             shell.borrow_mut().dispatch("variables");
-            u4.invoke_variables_create_collection();
-            u4.invoke_variables_add_mode();
-            u4.invoke_variables_create_variable("COLOR".into());
-            let vid = u4
-                .get_var_rows()
-                .iter()
-                .next()
-                .map(|r| r.id)
-                .unwrap_or_default();
-            u4.invoke_variables_rename_variable(vid.clone(), "brand-primary".into());
-            u4.invoke_variables_select_variable(vid);
-            u4.set_var_create_menu_open(false);
+            let vars = window.global::<pairdraw_desktop::Vars>();
+            vars.invoke_action("add-collection".into(), "".into());
+            vars.invoke_action("add-mode".into(), "".into());
+            vars.invoke_action("create".into(), "COLOR".into());
+            vars.invoke_field_edited("cell".into(), "brand-primary".into());
+            vars.invoke_field_accept("cell".into(), "brand-primary".into());
         }
         "prototype" => {
             drag("FRAME", 160.0, 180.0, 380.0, 380.0);

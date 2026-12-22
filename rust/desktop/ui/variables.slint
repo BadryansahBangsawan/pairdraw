@@ -1,0 +1,3256 @@
+// The variables dialog (`src/components/variables/**`) and the variable pickers of the properties
+// panel (`src/components/ui/binding/**`). Its state is `Vars` in `variables-state.slint`; the logic
+// is `rust/desktop/src/shell/variables/`.
+
+import { Theme } from "shell-theme.slint";
+import { UiThemeDark as Tokens } from "../../shared/ui-theme/ui/theme.slint";
+import { Panels, ColorPickerPopover } from "panels.slint";
+import { Reorder, ReorderRow } from "reorder.slint";
+import { SideLayout } from "splitter.slint";
+import { Tip } from "tooltip.slint";
+import { Vars, VarsValue, VarsPiece, VarsLine, VarsRow, VarsMenuItem, VarsPair, VarsPickItem } from "variables-state.slint";
+
+component Label inherits Text {
+    min-height: 16.5px;
+    font-family: Theme.font-ui;
+    font-size: 11px;
+    letter-spacing: Theme.tracking;
+    color: Theme.muted;
+    vertical-alignment: center;
+    accessible-role: none;
+}
+
+/// The label of a form field (`AppField`), 4px above it.
+component FieldLabel inherits Text {
+    height: 10.5px;
+    font-family: Theme.font-ui;
+    font-size: 10.5px;
+    font-weight: Theme.weight-medium;
+    letter-spacing: Theme.tracking;
+    color: Theme.muted;
+    vertical-alignment: center;
+    accessible-role: none;
+}
+
+/// `ui.title()`: the heading of a section.
+component Title inherits Label {
+    font-weight: Theme.weight-semibold;
+}
+
+/// `ui.hint()` and `ui.error()`: 10px lines under a field.
+component Hint inherits VerticalLayout {
+    in property <bool> error;
+    in property <string> text;
+    // A line of 10px text is 15px high.
+    padding-top: line.preferred-height > 20px ? 2.8px : 1.4px;
+    padding-bottom: self.padding-top;
+    line := Text {
+        text: root.text;
+        font-family: Theme.font-ui;
+        font-size: 10px;
+        letter-spacing: -0.1px;
+        color: root.error ? Theme.error : Theme.muted;
+        wrap: word-wrap;
+        accessible-role: AccessibleRole.text;
+        accessible-label: self.text;
+    }
+}
+
+/// The icon of a variable's type (`type-icons.ts`).
+component TypeIcon inherits Image {
+    in property <string> kind;
+    width: 12px;
+    height: 12px;
+    source: root.kind == "COLOR" ? @image-url("icons/palette.svg")
+        : root.kind == "FLOAT" ? @image-url("icons/hash.svg")
+        : root.kind == "STRING" ? @image-url("icons/type.svg")
+        : @image-url("icons/toggle-left.svg");
+    colorize: Theme.muted;
+    accessible-role: none;
+}
+
+/// `IconButton`: `size-7 rounded-lg`, or `size-6 rounded-md` when small. Says its name on hover.
+component VIcon inherits Rectangle {
+    in property <image> icon;
+    in property <string> label;
+    in property <bool> active;
+    in property <bool> toggle;
+    in property <length> size: 24px;
+    in property <length> icon-size: 14px;
+    callback clicked();
+    width: root.size;
+    height: root.size;
+    border-radius: root.size >= 28px ? 8px : 6px;
+    background: root.active ? (root.toggle ? Theme.raised : Theme.hover) : touch.has-hover ? Theme.hover : transparent;
+    accessible-role: button;
+    accessible-label: root.label;
+    accessible-checkable: root.toggle;
+    accessible-checked: root.active;
+    accessible-action-default => { root.clicked(); }
+    Image {
+        width: root.icon-size;
+        height: root.icon-size;
+        source: root.icon;
+        colorize: root.active || touch.has-hover ? Theme.surface : Theme.muted;
+        accessible-role: none;
+    }
+    touch := TouchArea {
+        mouse-cursor: pointer;
+        clicked => { root.clicked(); }
+    }
+    Tip { label: root.label; hovered: touch.has-hover; pressed: touch.pressed; }
+}
+
+/// A tip for a part of a row whose clicks belong to the row: `over` is the row's own touch area.
+component SpotTip inherits Tip {
+    in property <bool> over;
+    /// The pointer, in window coordinates.
+    in property <length> pointer-x;
+    in property <length> pointer-y;
+    hovered: root.over
+        && root.pointer-x >= root.absolute-position.x && root.pointer-x < root.absolute-position.x + root.width
+        && root.pointer-y >= root.absolute-position.y && root.pointer-y < root.absolute-position.y + root.height;
+}
+
+/// `AppButton`: `soft`, `solid` (primary) and `ghost`, with an optional leading icon.
+component VButton inherits Rectangle {
+    in property <string> text;
+    /// `soft`, `solid`, `neutral` (solid neutral), `ghost` or `error` (ghost, red).
+    in property <string> variant: "soft";
+    in property <image> icon;
+    in property <bool> has-icon;
+    in property <bool> enabled: true;
+    /// `size="xs"` with its label at the start.
+    in property <bool> small;
+    in property <length> button-height: root.small ? 24px : 28px;
+    callback clicked();
+    property <color> ink: root.variant == "error" ? Theme.error : root.variant == "solid" ? Theme.panel
+        : root.variant == "ghost" && !(touch.has-hover && root.enabled) ? Theme.muted : Theme.surface;
+    height: root.button-height;
+    horizontal-stretch: 0;
+    border-radius: 8px;
+    background: root.variant == "solid" ? (touch.has-hover && root.enabled ? Theme.surface.with-alpha(0.85) : Theme.surface)
+        : root.variant == "soft" || root.variant == "neutral" ? (touch.has-hover && root.enabled ? Theme.panel-field-hover : Theme.hover)
+        : touch.has-hover && root.enabled ? Theme.hover : transparent;
+    opacity: root.enabled ? 1 : 0.5;
+    accessible-role: button;
+    accessible-label: root.text;
+    accessible-enabled: root.enabled;
+    accessible-action-default => { if (root.enabled) { root.clicked(); } }
+    HorizontalLayout {
+        padding-left: 8px;
+        padding-right: 8px;
+        spacing: root.small ? 4px : 6px;
+        alignment: root.small ? start : center;
+        if root.has-icon: VerticalLayout {
+            alignment: center;
+            Image {
+                width: root.small ? 12px : 14px;
+                height: self.width;
+                source: root.icon;
+                colorize: root.ink;
+                accessible-role: none;
+            }
+        }
+        Text {
+            text: root.text;
+            vertical-alignment: center;
+            overflow: elide;
+            font-family: Theme.font-ui;
+            font-size: root.small ? 10px : 12px;
+            font-weight: Theme.weight-medium;
+            letter-spacing: Theme.tracking;
+            color: root.ink;
+            accessible-role: none;
+        }
+    }
+    touch := TouchArea {
+        enabled: root.enabled;
+        mouse-cursor: root.enabled ? pointer : default;
+        clicked => { root.clicked(); }
+    }
+}
+
+/// `AppBadge`: a small bordered word.
+component VBadge inherits Rectangle {
+    in property <string> text;
+    height: 15.5px;
+    horizontal-stretch: 0;
+    border-radius: 4px;
+    background: Theme.accent.with-alpha(0.1);
+    HorizontalLayout {
+        padding-left: 5px;
+        padding-right: 5px;
+        Text {
+            text: root.text;
+            vertical-alignment: center;
+            font-family: Theme.font-ui;
+            font-size: 9px;
+            color: Theme.surface;
+            accessible-role: AccessibleRole.text;
+        }
+    }
+}
+
+component VCheck inherits Rectangle {
+    in property <bool> checked;
+    in property <string> text;
+    callback toggled();
+    height: 16px;
+    horizontal-stretch: 0;
+    accessible-role: checkbox;
+    accessible-label: root.text;
+    accessible-checkable: true;
+    accessible-checked: root.checked;
+    accessible-action-default => { root.toggled(); }
+    HorizontalLayout {
+        spacing: 8px;
+        Rectangle {
+            width: 16px;
+            border-radius: 4px;
+            border-width: 1px;
+            border-color: root.checked ? Theme.accent : Theme.border;
+            background: root.checked ? Theme.accent : Theme.panel-field;
+            if root.checked: Image {
+                width: 11px;
+                height: 11px;
+                source: @image-url("icons/check.svg");
+                colorize: Theme.on-accent;
+                accessible-role: none;
+            }
+        }
+        Text {
+            text: root.text;
+            vertical-alignment: center;
+            font-family: Theme.font-ui;
+            font-size: 12px;
+            letter-spacing: Theme.tracking;
+            color: Theme.surface;
+            accessible-role: none;
+        }
+    }
+    TouchArea {
+        mouse-cursor: pointer;
+        clicked => { root.toggled(); }
+    }
+}
+
+component VSwitch inherits Rectangle {
+    in property <bool> checked;
+    in property <string> label;
+    callback toggled();
+    width: 28px;
+    height: 16px;
+    border-radius: 8px;
+    background: root.checked ? Theme.accent : Theme.panel-field;
+    border-width: 1px;
+    border-color: root.checked ? Theme.accent : Theme.border;
+    accessible-role: switch;
+    accessible-label: root.label;
+    accessible-checkable: true;
+    accessible-checked: root.checked;
+    accessible-action-default => { root.toggled(); }
+    Rectangle {
+        x: root.checked ? 14px : 2px;
+        y: 2px;
+        width: 12px;
+        height: 12px;
+        border-radius: 6px;
+        background: root.checked ? Theme.white : Theme.muted;
+    }
+    TouchArea {
+        mouse-cursor: pointer;
+        clicked => { root.toggled(); }
+    }
+}
+
+/// `AppInput` size `sm`: `h-7 px-2.5 text-xs`. What is typed goes through `Vars.field-*`, so an
+/// open edit is committed whatever the user does next; it shows its saved value again after.
+component VField inherits Rectangle {
+    in property <string> key;
+    in property <string> value;
+    in property <string> label;
+    in property <string> placeholder;
+    in property <bool> mono;
+    in property <bool> invalid;
+    /// Fixed text in front of the value, such as `--`.
+    in property <string> lead;
+    in property <string> trail;
+    in property <string> tip;
+    in property <bool> multiline;
+    in property <bool> search;
+    /// Typing applies at once instead of on Enter or on leaving.
+    in property <bool> live;
+    out property <bool> has-focus: input.has-focus;
+    property <int> focus-seq: Vars.focus-seq;
+    property <int> fields-seq: Vars.fields-seq;
+    height: root.multiline ? 52px : 28px;
+    border-radius: 8px;
+    border-width: 1px;
+    border-color: root.invalid ? Theme.error : input.has-focus ? Theme.panel-focus : Theme.border;
+    background: input.has-focus || hover.has-hover ? Theme.panel-field-hover : Theme.panel-field;
+    clip: true;
+    function take-focus() {
+        if (Vars.focus-key != "" && Vars.focus-key == root.key) {
+            Vars.focus-key = "";
+            input.focus();
+            input.select-all();
+        }
+    }
+    changed focus-seq => { root.take-focus(); }
+    changed fields-seq => { if (input.text != root.value) { input.text = root.value; } }
+    changed value => { if (input.text != root.value) { input.text = root.value; } }
+    init => { root.take-focus(); }
+    // Around the input, which keeps the pointer to itself: the field stays hovered over its text.
+    hover := TouchArea {
+        mouse-cursor: text;
+        clicked => { input.focus(); }
+        keys := FocusScope {
+            focus-on-click: false;
+            focus-on-tab-navigation: false;
+            capture-key-pressed(event) => {
+                if (event.text == Key.Escape) {
+                    if (!root.live) {
+                        input.text = root.value;
+                        Vars.field-cancel(root.key);
+                        return accept;
+                    }
+                    if (input.text != "") {
+                        input.text = "";
+                        Vars.field-edited(root.key, "");
+                        return accept;
+                    }
+                }
+                reject
+            }
+            lead-text := Text {
+                x: 10px;
+                height: parent.height;
+                visible: root.lead != "";
+                text: root.lead;
+                vertical-alignment: center;
+                font-family: Theme.font-mono;
+                font-size: 12px;
+                color: Theme.muted;
+                accessible-role: none;
+            }
+            input := TextInput {
+                x: root.lead != "" ? 28px : 10px;
+                y: root.multiline ? 7px : 0px;
+                width: max(0px, parent.width - self.x - (root.trail != "" ? trail-text.preferred-width + 14px : 10px));
+                height: root.multiline ? parent.height - 14px : parent.height;
+                text: root.value;
+                vertical-alignment: root.multiline ? top : center;
+                single-line: !root.multiline;
+                wrap: root.multiline ? word-wrap : no-wrap;
+                font-family: root.mono ? Theme.font-mono : Theme.font-ui;
+                font-size: 12px;
+                letter-spacing: root.mono ? 0px : Theme.tracking;
+                color: Theme.surface;
+                selection-background-color: Theme.accent.with-alpha(0.4);
+                selection-foreground-color: Theme.surface;
+                accessible-role: text-input;
+                accessible-label: root.label;
+                accessible-placeholder-text: root.placeholder;
+                edited => { Vars.field-edited(root.key, self.text); }
+                accepted => { if (!root.live) { Vars.field-accept(root.key, self.text); } }
+                changed has-focus => { if (!self.has-focus && !root.live) { Vars.field-blur(root.key); } }
+            }
+            if input.text == "" && root.placeholder != "": Text {
+                x: input.x;
+                y: input.y;
+                width: input.width;
+                height: input.height;
+                text: root.placeholder;
+                vertical-alignment: root.multiline ? top : center;
+                overflow: elide;
+                font-family: input.font-family;
+                font-size: 12px;
+                color: Theme.muted;
+                accessible-role: none;
+            }
+            trail-text := Text {
+                x: parent.width - self.width - 8px;
+                height: parent.height;
+                visible: root.trail != "";
+                text: root.trail;
+                vertical-alignment: center;
+                font-family: Theme.font-ui;
+                font-size: 10px;
+                color: Theme.muted;
+                accessible-role: none;
+            }
+        }
+    }
+    // A press in the text goes to the input, which takes the focus.
+    Tip { label: root.tip; hovered: hover.has-hover; pressed: hover.pressed || input.has-focus; }
+}
+
+/// `AppSelect`'s trigger; the options open in the dialog's menu.
+component VSelect inherits Rectangle {
+    in property <string> menu;
+    in property <string> arg;
+    in property <string> label;
+    in property <string> text;
+    height: 28px;
+    border-radius: 8px;
+    border-width: 1px;
+    border-color: Vars.menu == root.menu + ":" + root.arg ? Theme.panel-focus : Theme.border;
+    background: touch.has-hover ? Theme.panel-field-hover : Theme.panel-field;
+    accessible-role: combobox;
+    accessible-label: root.label;
+    accessible-value: root.text;
+    accessible-action-default => { root.open(); }
+    function open() {
+        Vars.open-menu(root.menu, root.arg, root.absolute-position.x, root.absolute-position.y + root.height + 4px, root.width, false);
+    }
+    HorizontalLayout {
+        padding-left: 9px;
+        padding-right: 8px;
+        spacing: 6px;
+        Text {
+            horizontal-stretch: 1;
+            min-width: 0px;
+            text: root.text;
+            vertical-alignment: center;
+            overflow: elide;
+            font-family: Theme.font-ui;
+            font-size: 12px;
+            letter-spacing: Theme.tracking;
+            color: Theme.surface;
+            accessible-role: none;
+        }
+        VerticalLayout {
+            alignment: center;
+            Image {
+                width: 12px;
+                height: 12px;
+                source: @image-url("icons/chevron-down.svg");
+                colorize: Theme.muted;
+                accessible-role: none;
+            }
+        }
+    }
+    touch := TouchArea {
+        mouse-cursor: pointer;
+        clicked => { root.open(); }
+    }
+}
+
+/// `BindingPill`: the variable a value follows, as a chip.
+component VPill inherits Rectangle {
+    in property <string> text;
+    in property <bool> mono;
+    height: 20px;
+    border-radius: 4px;
+    background: Theme.surface.with-alpha(0.1);
+    accessible-role: AccessibleRole.text;
+    accessible-label: root.text;
+    HorizontalLayout {
+        padding-left: 6px;
+        padding-right: 6px;
+        Text {
+            text: root.text;
+            vertical-alignment: center;
+            overflow: elide;
+            font-family: root.mono ? Theme.font-mono : Theme.font-ui;
+            font-size: 12px;
+            font-weight: root.mono ? Theme.weight-regular : Theme.weight-medium;
+            letter-spacing: root.mono ? 0px : Theme.tracking;
+            color: Theme.surface;
+            accessible-role: none;
+        }
+    }
+}
+
+component VSwatch inherits Rectangle {
+    in property <color> fill;
+    width: 14px;
+    height: 14px;
+    border-radius: 4px;
+    background: @linear-gradient(135deg, Theme.checkerboard 0%, Theme.checkerboard-muted 100%);
+    border-width: 1px;
+    border-color: Theme.border;
+    Rectangle {
+        x: 1px;
+        y: 1px;
+        width: parent.width - 2px;
+        height: parent.height - 2px;
+        border-radius: 3px;
+        background: root.fill;
+    }
+}
+
+/// The colours of code (`--color-code-*` in `src/theme/tokens.css`).
+global Code {
+    pure public function color(tone: string) -> color {
+        if (tone == "muted" || tone == "comment") { return Theme.muted; }
+        if (tone == "keyword") { return Theme.code-keyword; }
+        if (tone == "tag") { return Theme.code-tag; }
+        if (tone == "string") { return Theme.code-string; }
+        if (tone == "number") { return Theme.code-number; }
+        Theme.surface
+    }
+}
+
+/// `BindingTrigger`: the diamond that opens the variable picker.
+component VBind inherits Rectangle {
+    in property <string> target;
+    in property <string> label;
+    in property <bool> bound;
+    /// The variable it follows, which the button names on hover.
+    in property <string> bound-name;
+    callback opening();
+    width: 20px;
+    height: 20px;
+    border-radius: 4px;
+    background: touch.has-hover || (Vars.pick-open && Vars.pick-target == root.target) ? Theme.hover : transparent;
+    accessible-role: button;
+    accessible-label: root.label;
+    accessible-action-default => { root.open(); }
+    function open() {
+        root.opening();
+        Vars.pick-title = root.label;
+        Vars.pick-open-value(root.target, root.absolute-position.x, root.absolute-position.y);
+    }
+    Image {
+        width: 12px;
+        height: 12px;
+        source: root.bound ? @image-url("icons/diamond.svg") : @image-url("icons/diamond-plus.svg");
+        colorize: root.bound || touch.has-hover ? Theme.surface : Theme.muted;
+        accessible-role: none;
+    }
+    touch := TouchArea {
+        mouse-cursor: pointer;
+        clicked => { root.open(); }
+    }
+    Tip { label: root.bound && root.bound-name != "" ? root.bound-name : root.label; hovered: touch.has-hover; pressed: touch.pressed; }
+}
+
+/// `TokenFormulaField.vue`: source text while it is edited; with its variables as pills otherwise.
+component VFormula inherits Rectangle {
+    in property <string> key;
+    in property <string> value;
+    in property <string> label;
+    in property <string> placeholder;
+    in property <[VarsLine]> pieces;
+    in property <string> suffix;
+    in property <string> prefix;
+    in property <bool> invalid;
+    in property <string> pick-target;
+    in property <string> pick-label;
+    in property <bool> bound;
+    in property <string> bound-name;
+    property <int> focus-seq: Vars.focus-seq;
+    property <int> fields-seq: Vars.fields-seq;
+    property <int> caret-seq: Vars.caret-seq;
+    height: max(28px, input.preferred-height + 12px);
+    border-radius: 8px;
+    border-width: 1px;
+    border-color: root.invalid ? Theme.error : input.has-focus ? Theme.panel-focus : Theme.border;
+    background: input.has-focus || hover.has-hover ? Theme.panel-field-hover : Theme.panel-field;
+    clip: true;
+    function take-focus() {
+        if (Vars.focus-key != "" && Vars.focus-key == root.key) {
+            Vars.focus-key = "";
+            input.focus();
+            input.select-all();
+        }
+    }
+    function report() {
+        Vars.complete-x = root.absolute-position.x;
+        Vars.complete-y = root.absolute-position.y + root.height + 4px;
+        Vars.complete-width = root.width;
+        Vars.formula-edited(root.key, input.text, input.cursor-position-byte-offset);
+    }
+    changed focus-seq => { root.take-focus(); }
+    changed fields-seq => { if (input.text != root.value) { input.text = root.value; } }
+    changed value => { if (input.text != root.value) { input.text = root.value; } }
+    // A completion or a picked variable went in: show the text with the caret after it.
+    changed caret-seq => {
+        if (Vars.caret-key == root.key) {
+            input.text = Vars.formula-text;
+            input.focus();
+            input.set-selection-offsets(Vars.caret, Vars.caret);
+        }
+    }
+    init => { root.take-focus(); }
+    hover := TouchArea {
+        mouse-cursor: text;
+        clicked => { input.focus(); }
+    }
+    lead := Text {
+        x: 10px;
+        height: 28px;
+        visible: root.prefix != "";
+        text: root.prefix;
+        vertical-alignment: center;
+        font-family: Theme.font-ui;
+        font-size: 12px;
+        color: Theme.muted;
+        accessible-role: none;
+    }
+    property <length> text-x: root.prefix != "" ? lead.preferred-width + 16px : 10px;
+    property <length> text-end: 30px + (root.suffix != "" ? min(result.preferred-width, root.width * 0.45) + 6px : 0px);
+    FocusScope {
+        focus-on-click: false;
+        focus-on-tab-navigation: false;
+        capture-key-pressed(event) => {
+            if (event.text == Key.UpArrow && Vars.complete-key-pressed(root.key, "up")) { return accept; }
+            if (event.text == Key.DownArrow && Vars.complete-key-pressed(root.key, "down")) { return accept; }
+            if (event.text == Key.Tab && Vars.complete-key-pressed(root.key, "accept")) { return accept; }
+            if (event.text == Key.Return && !event.modifiers.shift) {
+                if (!Vars.complete-key-pressed(root.key, "accept")) { Vars.field-accept(root.key, input.text); }
+                return accept;
+            }
+            if (event.text == Key.Escape) {
+                if (!Vars.complete-key-pressed(root.key, "close")) {
+                    input.text = root.value;
+                    Vars.field-cancel(root.key);
+                }
+                return accept;
+            }
+            reject
+        }
+        input := TextInput {
+            x: root.text-x;
+            y: 6px;
+            width: max(0px, parent.width - self.x - root.text-end);
+            height: max(16px, parent.height - 12px);
+            text: root.value;
+            vertical-alignment: center;
+            single-line: false;
+            wrap: word-wrap;
+            font-family: Theme.font-ui;
+            font-size: 12px;
+            color: self.has-focus || root.pieces.length == 0 ? Theme.surface : transparent;
+            selection-background-color: Theme.accent.with-alpha(0.4);
+            selection-foreground-color: Theme.surface;
+            accessible-role: text-input;
+            accessible-label: root.label;
+            accessible-placeholder-text: root.placeholder;
+            edited => { root.report(); }
+            changed has-focus => {
+                if (!self.has-focus) { Vars.field-blur(root.key); }
+            }
+        }
+    }
+    if !input.has-focus && root.pieces.length > 0: Rectangle {
+        x: root.text-x;
+        width: input.width;
+        height: parent.height;
+        clip: true;
+        VerticalLayout {
+            alignment: center;
+            for line in root.pieces: HorizontalLayout {
+                alignment: start;
+                for piece in line.pieces: VerticalLayout {
+                    alignment: center;
+                    if piece.pill: VPill {
+                        text: piece.text;
+                        accessible-description: piece.tooltip;
+                    }
+                    if !piece.pill: Text {
+                        text: piece.text;
+                        font-family: Theme.font-ui;
+                        font-size: 12px;
+                        color: Code.color(piece.tone);
+                        accessible-role: none;
+                    }
+                }
+            }
+        }
+    }
+    if input.text == "" && root.placeholder != "": Text {
+        x: root.text-x;
+        width: input.width;
+        height: parent.height;
+        text: root.placeholder;
+        vertical-alignment: center;
+        overflow: elide;
+        font-family: Theme.font-ui;
+        font-size: 12px;
+        color: Theme.muted;
+        accessible-role: none;
+    }
+    result := Text {
+        x: parent.width - self.width - 30px;
+        y: 0px;
+        width: min(self.preferred-width, root.width * 0.45);
+        height: 28px;
+        text: root.suffix;
+        vertical-alignment: center;
+        overflow: elide;
+        font-family: Theme.font-ui;
+        font-size: 12px;
+        color: Theme.muted;
+        accessible-role: AccessibleRole.text;
+    }
+    VBind {
+        x: parent.width - self.width - 6px;
+        y: 4px;
+        target: root.pick-target;
+        label: root.pick-label;
+        bound: root.bound;
+        bound-name: root.bound-name;
+        opening => { Vars.caret-moved(root.key, input.text, input.has-focus ? input.cursor-position-byte-offset : -1); }
+    }
+}
+
+component VScroll inherits Flickable {
+    mouse-drag-pan-enabled: false;
+}
+
+/// The thin bar of a scrolling list.
+component VBar inherits Rectangle {
+    in property <length> view;
+    in property <length> content;
+    in property <length> offset;
+    /// Shown while the list moves, as the web view's overlay bar.
+    property <bool> lit;
+    changed offset => { root.lit = true; fade.restart(); }
+    fade := Timer {
+        interval: 900ms;
+        running: false;
+        triggered => { self.running = false; root.lit = false; }
+    }
+    visible: root.content > root.view;
+    opacity: root.lit ? 1 : 0;
+    animate opacity { duration: 200ms; }
+    width: 6px;
+    y: 2px + (root.content > 0px ? -root.offset / root.content * (root.view - 4px) : 0px);
+    height: root.content > 0px ? max(24px, root.view / root.content * (root.view - 4px)) : 0px;
+    border-radius: 3px;
+    background: Theme.surface.with-alpha(0.18);
+    accessible-role: none;
+}
+
+component SidebarItem inherits Rectangle {
+    in property <string> text;
+    in property <string> count;
+    in property <bool> active;
+    in property <int> depth;
+    in property <string> badge;
+    callback clicked();
+    height: 24px;
+    border-radius: 4px;
+    background: root.active || touch.has-hover ? Theme.hover : transparent;
+    accessible-role: button;
+    accessible-label: root.text;
+    accessible-checkable: true;
+    accessible-checked: root.active;
+    accessible-action-default => { root.clicked(); }
+    HorizontalLayout {
+        padding-left: 8px + root.depth * 12px;
+        padding-right: 8px;
+        spacing: 8px;
+        Text {
+            horizontal-stretch: 1;
+            min-width: 0px;
+            text: root.text;
+            vertical-alignment: center;
+            overflow: elide;
+            font-family: Theme.font-ui;
+            font-size: 12px;
+            letter-spacing: Theme.tracking;
+            font-weight: root.active ? Theme.weight-medium : Theme.weight-regular;
+            color: Theme.surface;
+            accessible-role: none;
+        }
+        if root.badge != "": VerticalLayout {
+            alignment: center;
+            VBadge {
+                text: root.badge;
+                SpotTip { label: Vars.t("libraryCollectionHint"); over: touch.has-hover; pointer-x: touch.absolute-position.x + touch.mouse-x; pointer-y: touch.absolute-position.y + touch.mouse-y; pressed: touch.pressed; }
+            }
+        }
+        Label { text: root.count; }
+    }
+    touch := TouchArea {
+        mouse-cursor: pointer;
+        clicked => { root.clicked(); }
+    }
+}
+
+/// `TokenSidebar.vue`.
+component Sidebar inherits Rectangle {
+    width: 208px;
+    accessible-role: navigation;
+    accessible-label: Vars.t("collections");
+    VScroll {
+        content-width: parent.width;
+        content-height: column.preferred-height;
+        column := VerticalLayout {
+            padding: 8px;
+            spacing: 16px;
+            alignment: start;
+            VerticalLayout {
+                spacing: 2px;
+                HorizontalLayout {
+                    height: 28px;
+                    padding-left: 8px;
+                    padding-right: 8px;
+                    padding-bottom: 4px;
+                    Title {
+                        horizontal-stretch: 1;
+                        text: Vars.t("collections");
+                    }
+                    VIcon {
+                        icon: @image-url("icons/plus.svg");
+                        label: Vars.t("createCollection");
+                        clicked => { Vars.action("add-collection", ""); }
+                    }
+                }
+                for item in Vars.collections: SidebarItem {
+                    text: item.name;
+                    count: item.count;
+                    active: item.active;
+                    badge: item.library ? Vars.t("libraryCollection") : "";
+                    clicked => { Vars.action("collection", item.id); }
+                }
+            }
+            if Vars.groups.length > 0: VerticalLayout {
+                spacing: 2px;
+                HorizontalLayout {
+                    height: 20.5px;
+                    padding-left: 8px;
+                    padding-bottom: 4px;
+                    Title { text: Vars.t("groups"); }
+                }
+                SidebarItem {
+                    text: Vars.t("allVariables");
+                    count: Vars.all-count;
+                    active: Vars.all-active;
+                    clicked => { Vars.action("group-all", ""); }
+                }
+                for item in Vars.groups: SidebarItem {
+                    text: item.label;
+                    count: item.count;
+                    depth: item.depth;
+                    active: item.active;
+                    clicked => { Vars.action("group", item.path); }
+                }
+            }
+        }
+    }
+    Rectangle { x: parent.width - 1px; width: 1px; background: Theme.border; }
+}
+
+/// `TokenCellInput.vue`: a list cell being edited in place.
+component CellInput inherits Rectangle {
+    in property <string> label;
+    in property <string> value;
+    height: 22px;
+    border-radius: 4px;
+    border-width: 1px;
+    border-color: Theme.accent;
+    background: Theme.input;
+    clip: true;
+    TouchArea { mouse-cursor: text; clicked => { input.focus(); } }
+    FocusScope {
+        focus-on-click: false;
+        focus-on-tab-navigation: false;
+        capture-key-pressed(event) => {
+            if (event.text == Key.Escape) { Vars.field-cancel("cell"); return accept; }
+            reject
+        }
+        input := TextInput {
+            x: 6px;
+            width: max(0px, parent.width - 12px);
+            height: parent.height;
+            vertical-alignment: center;
+            single-line: true;
+            font-family: Theme.font-ui;
+            font-size: 12px;
+            color: Theme.surface;
+            selection-background-color: Theme.accent.with-alpha(0.4);
+            selection-foreground-color: Theme.surface;
+            accessible-role: text-input;
+            accessible-label: root.label;
+            init => {
+                self.text = root.value;
+                self.focus();
+                self.select-all();
+            }
+            edited => { Vars.field-edited("cell", self.text); }
+            accepted => { Vars.field-accept("cell", self.text); }
+            changed has-focus => { if (!self.has-focus) { Vars.field-blur("cell"); } }
+        }
+    }
+}
+
+/// `TokenTable.vue`: the tokens under their groups, one value column per mode.
+component TokenList inherits Rectangle {
+    property <bool> css-column: Vars.css-column;
+    public function take-focus() { keys.focus(); }
+    property <int> list-seq: Vars.list-seq;
+    property <int> columns: Vars.modes.length;
+    /// `minmax(8rem, 1.1fr) minmax(8rem, 1fr) repeat(modes, minmax(7rem, 1fr))`, the CSS name
+    /// under the token's from less than 42rem.
+    property <length> free: root.width - 32px - 12px * (root.columns + (root.css-column ? 1 : 0));
+    property <length> unit: root.free / (root.css-column ? 2.1 + root.columns : 1.4 + root.columns);
+    property <length> name-width: max(128px, root.unit * (root.css-column ? 1.1 : 1.4));
+    property <length> css-width: root.css-column ? max(128px, root.unit) : 0px;
+    property <length> mode-width: max(root.css-column ? 112px : 96px,
+        root.columns > 0 ? (root.free - root.name-width - root.css-width) / root.columns : 0px);
+    property <length> table-width: max(root.width, 32px + root.name-width + (root.css-column ? root.css-width + 12px : 0px) + root.columns * (root.mode-width + 12px));
+    property <length> head-height: Vars.modes-described ? 50.5px : 33.5px;
+    /// `changed` runs on the next turn; the list takes the keyboard back after a field commits.
+    changed list-seq => { keys.focus(); }
+    clip: true;
+    keys := FocusScope {
+        accessible-role: list;
+        accessible-label: Vars.collection-name;
+        key-pressed(event) => {
+            if (Vars.list-key(event.text, event.modifiers.shift, event.modifiers.control || event.modifiers.meta)) {
+                return accept;
+            }
+            reject
+        }
+        head := Rectangle {
+            y: 0px;
+            height: root.head-height;
+            background: Theme.panel;
+            HorizontalLayout {
+                x: flick.content-x + 16px;
+                width: root.table-width - 32px;
+                spacing: 12px;
+                Text {
+                    width: root.name-width;
+                    text: Vars.t("name");
+                    vertical-alignment: center;
+                    font-family: Theme.font-ui;
+                    font-size: 11px;
+                    font-weight: Theme.weight-medium;
+                    color: Theme.muted;
+                    accessible-role: none;
+                }
+                if root.css-column: Text {
+                    width: root.css-width;
+                    text: Vars.t("cssName");
+                    vertical-alignment: center;
+                    font-family: Theme.font-ui;
+                    font-size: 11px;
+                    font-weight: Theme.weight-medium;
+                    color: Theme.muted;
+                    accessible-role: none;
+                }
+                for mode in Vars.modes: VerticalLayout {
+                    width: root.mode-width;
+                    alignment: center;
+                    spacing: 2px;
+                    Text {
+                        text: mode.name;
+                        overflow: elide;
+                        font-family: Theme.font-ui;
+                        font-size: 11px;
+                        font-weight: Theme.weight-medium;
+                        color: Theme.surface;
+                        accessible-role: AccessibleRole.text;
+                    }
+                    if mode.condition != "": Text {
+                        text: mode.condition;
+                        overflow: elide;
+                        font-family: mode.condition-code ? Theme.font-mono : Theme.font-ui;
+                        font-size: mode.condition-code ? 10px : 11px;
+                        color: Theme.muted;
+                        accessible-role: AccessibleRole.text;
+                    }
+                }
+            }
+            Rectangle { y: parent.height - 1px; height: 1px; background: Theme.border; }
+        }
+        flick := VScroll {
+            y: root.head-height;
+            height: parent.height - root.head-height;
+            content-width: root.table-width;
+            content-height: Vars.rows-height;
+            content-y <=> Vars.scroll-y;
+            changed height => { Vars.list-height = self.height; }
+            init => { Vars.list-height = self.height; }
+            for row in Vars.rows: ReorderRow {
+                list: "variable";
+                item: row.id;
+                movable: !row.heading && Vars.edit-id != row.id;
+                line: 2;
+                y: row.y;
+                width: root.table-width;
+                height: row.height;
+                background: !row.heading && (row.selected || row-touch.has-hover) ? Theme.hover : transparent;
+                Rectangle {
+                if !row.heading: Rectangle {
+                    accessible-role: AccessibleRole.list-item;
+                    accessible-label: row.description;
+                    accessible-item-selectable: true;
+                    accessible-item-selected: row.selected;
+                    accessible-action-default => { Vars.row-press(row.id, false, false); }
+                }
+                if row.heading: Title {
+                    x: 16px;
+                    y: 12px;
+                    height: 14px;
+                    text: row.label;
+                }
+                if !row.heading && row.selected: Rectangle {
+                    border-width: 1px;
+                    border-color: Theme.accent.with-alpha(0.4);
+                }
+                if !row.heading && row.current && !row.selected: Rectangle { background: Theme.hover; }
+                row-touch := TouchArea {
+                    enabled: !row.heading;
+                    mouse-cursor: pointer;
+                    pointer-event(event) => {
+                        if (event.kind == PointerEventKind.down) {
+                            if (event.button == PointerEventButton.left) {
+                                keys.focus();
+                                Vars.row-press(row.id, event.modifiers.shift, event.modifiers.control || event.modifiers.meta);
+                            } else if (event.button == PointerEventButton.right) {
+                                keys.focus();
+                                Vars.row-context(row.id, self.absolute-position.x + self.mouse-x, self.absolute-position.y + self.mouse-y);
+                            }
+                        }
+                    }
+                    double-clicked => {
+                        Vars.row-edit(row.id, "");
+                    }
+                }
+                if !row.heading: HorizontalLayout {
+                    x: 16px;
+                    width: root.table-width - 32px;
+                    spacing: 12px;
+                    VerticalLayout {
+                        width: root.name-width;
+                        alignment: center;
+                        HorizontalLayout {
+                            height: root.css-column || (Vars.edit-id == row.id && Vars.edit-mode == "") ? 22px : 16px;
+                            spacing: 6px;
+                            VerticalLayout {
+                                alignment: center;
+                                TypeIcon { kind: row.kind; }
+                            }
+                            if Vars.edit-id == row.id && Vars.edit-mode == "": CellInput {
+                                horizontal-stretch: 1;
+                                label: Vars.t("name");
+                                value: Vars.edit-text;
+                            }
+                            if Vars.edit-id != row.id || Vars.edit-mode != "": Text {
+                                horizontal-stretch: row.drift != "" || row.not-in-library ? 0 : 1;
+                                min-width: 0px;
+                                text: row.label;
+                                vertical-alignment: center;
+                                overflow: elide;
+                                font-family: Theme.font-ui;
+                                font-size: 12px;
+                                letter-spacing: Theme.tracking;
+                                color: Theme.surface;
+                                accessible-role: none;
+                            }
+                            if row.drift != "": VerticalLayout {
+                                alignment: center;
+                                Image {
+                                    width: 12px;
+                                    height: 12px;
+                                    source: row.drift-kind == "missing" ? @image-url("icons/unlink.svg") : @image-url("icons/git-compare-arrows.svg");
+                                    colorize: row.drift-kind == "conflict" ? Theme.warning : Theme.muted;
+                                    accessible-role: image;
+                                    accessible-label: row.drift;
+                                    SpotTip { label: row.drift; over: row-touch.has-hover; pointer-x: row-touch.absolute-position.x + row-touch.mouse-x; pointer-y: row-touch.absolute-position.y + row-touch.mouse-y; pressed: row-touch.pressed; }
+                                }
+                            }
+                            if row.not-in-library: VerticalLayout {
+                                alignment: center;
+                                Image {
+                                    width: 12px;
+                                    height: 12px;
+                                    source: @image-url("icons/triangle-alert.svg");
+                                    colorize: Theme.warning;
+                                    accessible-role: image;
+                                    accessible-label: Vars.t("addedToLibraryCollection");
+                                    SpotTip { label: Vars.t("addedToLibraryCollection"); over: row-touch.has-hover; pointer-x: row-touch.absolute-position.x + row-touch.mouse-x; pointer-y: row-touch.absolute-position.y + row-touch.mouse-y; pressed: row-touch.pressed; }
+                                }
+                            }
+                            if row.drift != "" || row.not-in-library: Rectangle { horizontal-stretch: 1; }
+                        }
+                        if !root.css-column: Text {
+                            height: 14.65px;
+                            text: "--" + row.css-name;
+                            overflow: elide;
+                            font-family: Theme.font-mono;
+                            font-size: 11px;
+                            color: Theme.muted;
+                            accessible-role: none;
+                        }
+                    }
+                    if root.css-column: Text {
+                        width: root.css-width;
+                        text: "--" + row.css-name;
+                        vertical-alignment: center;
+                        overflow: elide;
+                        font-family: Theme.font-mono;
+                        font-size: 11px;
+                        color: Theme.muted;
+                        accessible-role: none;
+                    }
+                    for cell in row.cells: Rectangle {
+                        width: root.mode-width;
+                        // A press on a value selects the row, as on the rest of it.
+                        cell-touch := TouchArea {
+                            mouse-cursor: pointer;
+                            pointer-event(event) => {
+                                if (event.kind == PointerEventKind.down) {
+                                    if (event.button == PointerEventButton.left) {
+                                        keys.focus();
+                                        Vars.row-press(row.id, event.modifiers.shift, event.modifiers.control || event.modifiers.meta);
+                                    } else if (event.button == PointerEventButton.right) {
+                                        keys.focus();
+                                        Vars.row-context(row.id, self.absolute-position.x + self.mouse-x, self.absolute-position.y + self.mouse-y);
+                                    }
+                                }
+                            }
+                            double-clicked => { Vars.row-edit(row.id, cell.mode-id); }
+                        }
+                        if Vars.edit-id == row.id && Vars.edit-mode == cell.mode-id: CellInput {
+                            y: (parent.height - self.height) / 2;
+                            label: Vars.t("value");
+                            value: Vars.edit-text;
+                        }
+                        if Vars.edit-id != row.id || Vars.edit-mode != cell.mode-id: HorizontalLayout {
+                            spacing: 6px;
+                            alignment: start;
+                            if cell.has-swatch: VerticalLayout {
+                                alignment: center;
+                                VSwatch { fill: cell.swatch; }
+                            }
+                            if cell.formula != "": VerticalLayout {
+                                alignment: center;
+                                Image {
+                                    width: 12px;
+                                    height: 12px;
+                                    source: @image-url("icons/square-function.svg");
+                                    colorize: Theme.muted;
+                                    accessible-role: image;
+                                    accessible-label: Vars.t("formula") + ": " + cell.formula;
+                                    SpotTip { label: cell.formula; over: cell-touch.has-hover; pointer-x: cell-touch.absolute-position.x + cell-touch.mouse-x; pointer-y: cell-touch.absolute-position.y + cell-touch.mouse-y; pressed: cell-touch.pressed; }
+                                }
+                            }
+                            if cell.alias != "": VerticalLayout {
+                                alignment: center;
+                                VPill {
+                                    max-width: root.mode-width * 0.65;
+                                    mono: true;
+                                    text: cell.alias;
+                                }
+                            }
+                            Text {
+                                max-width: root.mode-width - (cell.has-swatch ? 20px : 0px) - (cell.formula != "" ? 18px : 0px) - (cell.expression != "" ? 34px : 0px);
+                                text: cell.text;
+                                vertical-alignment: center;
+                                overflow: elide;
+                                font-family: Theme.font-mono;
+                                font-size: 11px;
+                                color: cell.alias != "" || cell.unsupported != "" ? Theme.muted : Theme.surface;
+                                accessible-role: AccessibleRole.text;
+                                SpotTip { label: cell.unsupported; over: cell-touch.has-hover; pointer-x: cell-touch.absolute-position.x + cell-touch.mouse-x; pointer-y: cell-touch.absolute-position.y + cell-touch.mouse-y; pressed: cell-touch.pressed; }
+                            }
+                            if cell.expression != "": VerticalLayout {
+                                alignment: center;
+                                Rectangle {
+                                    width: 26px;
+                                    height: 16px;
+                                    border-radius: 2px;
+                                    border-width: 1px;
+                                    border-color: Theme.border;
+                                    accessible-role: image;
+                                    accessible-label: Vars.t("expression") + ": " + cell.expression;
+                                    SpotTip { label: cell.expression; over: cell-touch.has-hover; pointer-x: cell-touch.absolute-position.x + cell-touch.mouse-x; pointer-y: cell-touch.absolute-position.y + cell-touch.mouse-y; pressed: cell-touch.pressed; }
+                                    Text {
+                                        text: "CSS";
+                                        font-family: Theme.font-ui;
+                                        font-size: 9px;
+                                        font-weight: Theme.weight-medium;
+                                        color: Theme.muted;
+                                        accessible-role: none;
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+                }
+            }
+        }
+        if Vars.rows.length == 0: Text {
+            y: root.head-height;
+            height: 80px;
+            text: Vars.t("noVariables");
+            horizontal-alignment: center;
+            vertical-alignment: center;
+            font-family: Theme.font-ui;
+            font-size: 12px;
+            color: Theme.muted;
+            accessible-role: AccessibleRole.text;
+        }
+        VBar { x: parent.width - 8px;
+            y: root.head-height + 2px + (self.content > 0px ? -self.offset / self.content * (self.view - 4px) : 0px);
+            view: flick.height;
+            content: flick.content-height;
+            offset: flick.content-y;
+        }
+    }
+}
+
+component Divider inherits Rectangle {
+    height: 1px;
+    background: Theme.border;
+}
+
+/// `CollectionInspector.vue`.
+component CollectionInspector inherits VerticalLayout {
+    padding: 16px;
+    spacing: 16px;
+    alignment: start;
+    VerticalLayout {
+        spacing: 8px;
+        HorizontalLayout {
+            height: 16.5px;
+            spacing: 6px;
+            alignment: start;
+            Label { text: Vars.t("collection"); }
+            if Vars.collection-library: VBadge {
+                text: Vars.t("libraryCollection");
+                badge-touch := TouchArea { }
+                Tip { label: Vars.t("libraryCollectionHint"); hovered: badge-touch.has-hover; pressed: badge-touch.pressed; }
+            }
+        }
+        HorizontalLayout {
+            spacing: 4px;
+            VField {
+                horizontal-stretch: 1;
+                key: "collection-name";
+                label: Vars.t("collection");
+                value: Vars.collection-name;
+            }
+            VerticalLayout {
+                alignment: center;
+                VIcon {
+                    icon: @image-url("icons/ellipsis.svg");
+                    label: Vars.t("collectionActions");
+                    clicked => { Vars.open-menu("collection", "", self.absolute-position.x + self.width, self.absolute-position.y + self.height + 4px, 176px, true); }
+                }
+            }
+        }
+        if Vars.several-modes: VerticalLayout {
+            spacing: 4px;
+            FieldLabel { text: Vars.t("modeAttribute"); }
+            VField {
+                key: "attribute";
+                label: Vars.t("modeAttribute");
+                mono: true;
+                value: Vars.attribute;
+                placeholder: Vars.attribute-placeholder;
+                invalid: Vars.attribute-invalid;
+            }
+            if Vars.attribute-invalid: Hint { error: true; text: Vars.t("modeAttributeInvalid"); }
+            if !Vars.attribute-invalid && Vars.attribute-hint != "": Hint { text: Vars.attribute-hint; }
+        }
+    }
+    VerticalLayout {
+        spacing: 8px;
+        HorizontalLayout {
+            Title { horizontal-stretch: 1; text: Vars.t("modes"); }
+            VIcon {
+                icon: @image-url("icons/plus.svg");
+                label: Vars.t("addMode");
+                clicked => { Vars.action("add-mode", ""); }
+            }
+        }
+        for mode[index] in Vars.mode-edits: VerticalLayout {
+            spacing: 6px;
+            HorizontalLayout {
+                spacing: 4px;
+                VField {
+                    horizontal-stretch: 1;
+                    key: "mode-name:" + mode.id;
+                    label: Vars.t("renameMode");
+                    value: mode.name;
+                }
+                if mode.is-default: VerticalLayout {
+                    alignment: center;
+                    VBadge { text: Vars.t("defaultMode"); }
+                }
+                VerticalLayout {
+                    alignment: center;
+                    VIcon {
+                        icon: @image-url("icons/ellipsis.svg");
+                        label: mode.actions-label;
+                        clicked => { Vars.open-menu("mode", mode.id, self.absolute-position.x + self.width, self.absolute-position.y + self.height + 4px, 176px, true); }
+                    }
+                }
+            }
+            Label { text: mode.is-default ? Vars.t("alwaysOn") : Vars.t("appliesWhen"); }
+            if !mode.is-default: VSelect {
+                menu: "condition";
+                arg: mode.id;
+                label: mode.name + ": " + Vars.t("appliesWhen");
+                text: mode.kind-label;
+            }
+            if !mode.is-default && mode.has-width: VField {
+                key: "mode-width:" + mode.id;
+                label: mode.name + ": " + Vars.t("conditionWidth");
+                value: mode.width;
+                trail: "px";
+            }
+            if !mode.is-default && mode.kind == "custom": VField {
+                key: "mode-css:" + mode.id;
+                label: mode.name + ": " + Vars.t("condition");
+                mono: true;
+                value: mode.custom;
+                placeholder: mode.custom-placeholder;
+            }
+            if mode.is-default || mode.kind != "custom": Text {
+                min-height: 16.5px;
+                vertical-alignment: center;
+                text: mode.is-default ? ":root" : mode.written-as;
+                wrap: char-wrap;
+                font-family: Theme.font-mono;
+                font-size: 11px;
+                color: Theme.muted;
+                accessible-role: AccessibleRole.text;
+            }
+            if !mode.is-default && mode.hint != "": Hint { text: mode.hint; }
+            if index < Vars.mode-edits.length - 1: Rectangle { height: 7px; Divider { y: 6px; } }
+        }
+    }
+}
+
+/// `TokenValueEditor.vue` with its control, formula field and CSS expression, and the read-only
+/// rows of the values it does not edit.
+component ValueEdit inherits VerticalLayout {
+    in property <VarsValue> value;
+    in property <bool> single;
+    spacing: 4px;
+    alignment: start;
+    if root.value.headed: HorizontalLayout {
+        height: root.value.can-formula || root.value.can-expression ? 24px : 16.5px;
+        spacing: 2px;
+        Label {
+            horizontal-stretch: 1;
+            text: root.value.label;
+            font-weight: root.single ? Theme.weight-semibold : Theme.weight-regular;
+        }
+        if root.value.can-formula: VerticalLayout {
+            alignment: center;
+            VIcon {
+                icon: @image-url("icons/square-function.svg");
+                label: Vars.t("useFormula");
+                clicked => { Vars.action("use-formula", root.value.mode-id); }
+            }
+        }
+        if root.value.can-expression: VerticalLayout {
+            alignment: center;
+            VIcon {
+                icon: @image-url("icons/code.svg");
+                label: root.value.shows-expression ? Vars.t("removeExpression") : Vars.t("addExpression");
+                toggle: true;
+                active: root.value.shows-expression;
+                clicked => { Vars.action("toggle-expression", root.value.mode-id); }
+            }
+        }
+    }
+    if root.value.kind == "unsupported": Hint {
+        text: root.value.text;
+        Rectangle {
+            height: 0px;
+            hint-touch := TouchArea { y: -15px; height: 15px; }
+            Tip { y: -15px; height: 15px; label: root.value.unsupported; hovered: hint-touch.has-hover; pressed: hint-touch.pressed; }
+        }
+    }
+    if root.value.kind == "text" || root.value.kind == "color" || root.value.kind == "bool" || root.value.kind == "alias": HorizontalLayout {
+        height: 28px;
+        spacing: 6px;
+        if root.value.kind == "bool": VerticalLayout {
+            alignment: center;
+            horizontal-stretch: 1;
+            HorizontalLayout {
+                alignment: start;
+                VSwitch {
+                    label: root.value.label;
+                    checked: root.value.checked;
+                    toggled => { Vars.action("toggle-value", root.value.mode-id); }
+                }
+            }
+        }
+        if root.value.kind == "text": VField {
+            horizontal-stretch: 1;
+            key: "value:" + root.value.mode-id;
+            label: root.value.label;
+            value: root.value.text;
+        }
+        if root.value.kind == "color": Rectangle {
+            width: 175px;
+            height: 28px;
+            VSwatch {
+                x: 0px;
+                y: 4px;
+                width: 20px;
+                height: 20px;
+                fill: root.value.swatch;
+                accessible-role: button;
+                accessible-label: root.value.label + ": " + Vars.t("panels.editColor");
+                accessible-action-default => { Vars.color-y = self.absolute-position.y + self.height / 2; Vars.action("pick-color", root.value.mode-id); }
+                TouchArea {
+                    mouse-cursor: pointer;
+                    clicked => { Vars.color-y = self.absolute-position.y + self.height / 2; Vars.action("pick-color", root.value.mode-id); }
+                }
+            }
+            VField {
+                x: 16px;
+                y: 0px;
+                width: parent.width - 16px;
+                border-width: 0px;
+                background: transparent;
+                key: "value:" + root.value.mode-id;
+                label: root.value.label + " hex";
+                mono: true;
+                value: root.value.text;
+            }
+        }
+        if root.value.kind == "alias" && root.value.has-swatch: VerticalLayout {
+            alignment: center;
+            VSwatch { width: 20px; height: 20px; fill: root.value.swatch; }
+        }
+        if root.value.kind == "alias": VerticalLayout {
+            horizontal-stretch: 1;
+            alignment: center;
+            VPill { text: root.value.text; }
+        }
+        VerticalLayout {
+            alignment: center;
+            VBind {
+                target: "value:" + root.value.mode-id;
+                label: root.single ? Vars.t("useVariable") : root.value.label + ": " + Vars.t("useVariable");
+                bound: root.value.kind == "alias" && root.value.checked;
+                bound-name: root.value.alias;
+            }
+        }
+    }
+    if root.value.kind == "formula": VFormula {
+        key: "formula:" + root.value.mode-id;
+        label: root.value.label;
+        placeholder: Vars.t("formulaPlaceholder");
+        value: root.value.text;
+        pieces: root.value.pieces;
+        suffix: root.value.suffix;
+        invalid: root.value.error != "";
+        pick-target: "value:" + root.value.mode-id;
+        pick-label: root.single ? Vars.t("useVariable") : root.value.label + ": " + Vars.t("useVariable");
+        bound: root.value.checked;
+        bound-name: root.value.alias;
+    }
+    if root.value.error != "": Hint { error: true; text: root.value.error; }
+    if root.value.shows-expression: VFormula {
+        key: "expression:" + root.value.mode-id;
+        prefix: "CSS";
+        label: root.single ? Vars.t("expression") : root.value.label + ": " + Vars.t("expression");
+        placeholder: "clamp(1rem, 4vw, 1.5rem)";
+        value: root.value.expression;
+        pieces: root.value.expression-pieces;
+        suffix: root.value.expression-preview;
+        invalid: root.value.expression-error != "";
+        pick-target: "expression:" + root.value.mode-id;
+        pick-label: Vars.t("useVariable");
+    }
+    if root.value.shows-expression && root.value.expression-error != "": Hint { error: true; text: root.value.expression-error; }
+}
+
+/// `TokenInspector.vue`.
+component TokenInspector inherits VerticalLayout {
+    padding: 16px;
+    spacing: 16px;
+    alignment: start;
+    VerticalLayout {
+        spacing: 8px;
+        VerticalLayout {
+            spacing: 4px;
+            FieldLabel { text: Vars.t("name"); }
+            VField { key: "token-name"; label: Vars.t("name"); value: Vars.token-name; }
+        }
+        VerticalLayout {
+            spacing: 4px;
+            FieldLabel { text: Vars.t("cssName"); }
+            VField {
+                key: "css-name";
+                label: Vars.t("cssName");
+                mono: true;
+                lead: "--";
+                value: Vars.token-css-name;
+                placeholder: Vars.token-css-placeholder;
+                invalid: Vars.token-css-invalid;
+                tip: Vars.t("cssNameHint");
+            }
+            if Vars.token-css-invalid: Hint { error: true; text: Vars.t("cssNameInvalid"); }
+        }
+        if Vars.token-type == "FLOAT": VerticalLayout {
+            spacing: 4px;
+            FieldLabel { text: Vars.t("unit"); }
+            VSelect { menu: "unit"; label: Vars.t("unit"); text: Vars.token-unit; }
+        }
+    }
+    VerticalLayout {
+        spacing: 8px;
+        if Vars.values-title != "": Title { text: Vars.values-title; }
+        for value in Vars.values: ValueEdit {
+            value: value;
+            single: !Vars.several-modes;
+        }
+    }
+    if Vars.scopes.length > 0: VerticalLayout {
+        spacing: 8px;
+        Title { text: Vars.t("scopes"); }
+        for scope in Vars.scopes: HorizontalLayout {
+            alignment: start;
+            VCheck {
+                text: scope.label;
+                checked: scope.checked;
+                toggled => { Vars.action("scope", scope.id); }
+            }
+        }
+    }
+    VerticalLayout {
+        spacing: 8px;
+        Title { text: Vars.t("description"); }
+        VField {
+            key: "description";
+            label: Vars.t("description");
+            multiline: true;
+            value: Vars.token-description;
+        }
+    }
+    VerticalLayout {
+        spacing: 8px;
+        HorizontalLayout {
+            alignment: start;
+            VCheck {
+                text: Vars.t("hiddenFromPublishing");
+                checked: Vars.token-hidden;
+                toggled => { Vars.action("hidden", ""); }
+            }
+        }
+        Hint { text: Vars.t("hiddenFromPublishingHint"); }
+    }
+    HorizontalLayout {
+        alignment: start;
+        VButton {
+            variant: "error";
+            has-icon: true;
+            icon: @image-url("icons/trash-2.svg");
+            text: Vars.t("deleteVariable");
+            clicked => { Vars.action("delete-selected", ""); }
+        }
+    }
+}
+
+/// `TokenBulkInspector.vue`.
+component BulkInspector inherits VerticalLayout {
+    padding: 16px;
+    spacing: 16px;
+    alignment: start;
+    Title { text: Vars.selected-count; }
+    VerticalLayout {
+        spacing: 4px;
+        FieldLabel { text: Vars.t("moveToGroup"); }
+        HorizontalLayout {
+            spacing: 4px;
+            VField {
+                horizontal-stretch: 1;
+                key: "group";
+                label: Vars.t("moveToGroup");
+                placeholder: Vars.t("groupName");
+                value: Vars.bulk-group;
+            }
+            VButton {
+                text: Vars.t("move");
+                enabled: Vars.bulk-group != "";
+                clicked => { Vars.action("move-group", ""); }
+            }
+        }
+    }
+    VerticalLayout {
+        spacing: 8px;
+        HorizontalLayout {
+            alignment: start;
+            VButton {
+                variant: "ghost";
+                has-icon: true;
+                icon: @image-url("icons/copy.svg");
+                text: Vars.t("duplicate");
+                clicked => { Vars.action("duplicate-selected", ""); }
+            }
+        }
+        HorizontalLayout {
+            alignment: start;
+            VButton {
+                variant: "error";
+                has-icon: true;
+                icon: @image-url("icons/trash-2.svg");
+                text: Vars.t("deleteVariables");
+                clicked => { Vars.action("delete-selected", ""); }
+            }
+        }
+    }
+}
+
+component Inspector inherits Rectangle {
+    clip: true;
+    scroll := VScroll {
+        property <string> shown: Vars.inspector + Vars.selected-id + Vars.collection-id;
+        changed shown => { self.content-y = 0px; }
+        content-width: self.width;
+        content-height: max(self.height, column.preferred-height);
+        column := VerticalLayout {
+            alignment: start;
+            if Vars.inspector == "bulk": BulkInspector { }
+            if Vars.inspector == "token": TokenInspector { }
+            if Vars.inspector == "collection": CollectionInspector { }
+        }
+    }
+    VBar { x: parent.width - 8px; view: scroll.height; content: scroll.content-height; offset: scroll.content-y; }
+}
+
+/// The stylesheet, read only: coloured, and selected with the pointer to copy a part.
+component CodeView inherits Rectangle {
+    property <length> line: 19.8px;
+    property <length> column: 7.1875px;
+    property <int> from-line;
+    property <int> from-column;
+    property <int> to-line;
+    property <int> to-column;
+    property <bool> forward: root.from-line < root.to-line || (root.from-line == root.to-line && root.from-column <= root.to-column);
+    property <int> first-line: root.forward ? root.from-line : root.to-line;
+    property <int> first-column: root.forward ? root.from-column : root.to-column;
+    property <int> last-line: root.forward ? root.to-line : root.from-line;
+    property <int> last-column: root.forward ? root.to-column : root.from-column;
+    property <string> source: Vars.stylesheet;
+    changed source => { root.from-line = 0; root.from-column = 0; root.to-line = 0; root.to-column = 0; }
+    clip: true;
+    accessible-role: AccessibleRole.text;
+    accessible-label: Vars.t("stylesheet");
+    accessible-value: Vars.stylesheet;
+    keys := FocusScope {
+        key-pressed(event) => {
+            if (event.modifiers.control || event.modifiers.meta) {
+                if (event.text == "a") {
+                    root.from-line = 0;
+                    root.from-column = 0;
+                    root.to-line = Vars.stylesheet-lines.length;
+                    root.to-column = 0;
+                    return accept;
+                }
+                if (event.text == "c") {
+                    Vars.copy-stylesheet-part(root.first-line, root.first-column, root.last-line, root.last-column);
+                    return accept;
+                }
+            }
+            reject
+        }
+        code := VScroll {
+            content-width: max(self.width, 22px + Vars.stylesheet-columns * root.column + 16px);
+            content-height: max(self.height, Vars.stylesheet-lines.length * root.line + 18px);
+            touch := TouchArea {
+                mouse-cursor: text;
+                function put(start: bool) {
+                    root.to-line = clamp(floor((self.mouse-y - 9px) / root.line), 0, Vars.stylesheet-lines.length);
+                    root.to-column = max(0, round((self.mouse-x - 22px) / root.column));
+                    if (start) {
+                        root.from-line = root.to-line;
+                        root.from-column = root.to-column;
+                    }
+                }
+                pointer-event(event) => {
+                    if (event.kind == PointerEventKind.down && event.button == PointerEventButton.left) {
+                        keys.focus();
+                        self.put(!event.modifiers.shift);
+                    }
+                }
+                moved => { if (self.pressed) { self.put(false); } }
+            }
+            for line[index] in Vars.stylesheet-lines: Rectangle {
+                x: 22px;
+                y: 9px + index * root.line;
+                width: code.content-width - 22px;
+                height: root.line;
+                if index >= root.first-line && index <= root.last-line && !(root.first-line == root.last-line && root.first-column == root.last-column): Rectangle {
+                    x: index == root.first-line ? root.first-column * root.column : 0px;
+                    width: max(0px, (index == root.last-line ? root.last-column * root.column : parent.width) - self.x);
+                    background: Theme.accent.with-alpha(0.3);
+                }
+                HorizontalLayout {
+                    x: 0px;
+                    width: self.preferred-width;
+                    alignment: start;
+                    for piece in line.pieces: Text {
+                        text: piece.text;
+                        vertical-alignment: center;
+                        font-family: Theme.font-mono;
+                        font-size: 12px;
+                        font-italic: piece.tone == "comment";
+                        color: Code.color(piece.tone);
+                        accessible-role: none;
+                    }
+                }
+            }
+        }
+    }
+    VBar { x: parent.width - 8px; view: code.height; content: code.content-height; offset: code.content-y; }
+}
+
+/// `TokenOutput.vue`: the collection's stylesheet, with copying and exporting for the document.
+component Output inherits Rectangle {
+    in property <bool> full;
+    if !root.full: Divider { y: 0px; }
+    VerticalLayout {
+        HorizontalLayout {
+            height: 38px;
+            padding-left: 16px;
+            padding-right: 16px;
+            padding-top: 7px;
+            padding-bottom: 7px;
+            Title {
+                horizontal-stretch: 1;
+                text: root.full ? "" : Vars.t("stylesheet");
+            }
+            VIcon {
+                icon: @image-url("icons/copy.svg");
+                label: Vars.t("copyStylesheet");
+                clicked => { Vars.open-menu("copy", "", self.absolute-position.x + self.width, self.absolute-position.y + self.height + 4px, 240px, true); }
+            }
+        }
+        Divider { }
+        CodeView { vertical-stretch: 1; }
+    }
+}
+
+/// The buttons of `VariablesDialog.vue` at the end of the toolbar.
+component DialogActions inherits HorizontalLayout {
+    spacing: 4px;
+    VerticalLayout {
+        alignment: center;
+        VIcon {
+            icon: @image-url("icons/file-input.svg");
+            label: Vars.t("importDesignTokens");
+            clicked => { Vars.action("import", ""); }
+        }
+    }
+    if Vars.sync-linked: Rectangle {
+        height: 28px;
+        border-radius: 6px;
+        background: status.has-hover ? Theme.hover : transparent;
+        accessible-role: AccessibleRole.button;
+        accessible-enabled: Vars.sync-count > 0;
+        accessible-label: Vars.sync-count > 0 ? Vars.sync-file + ": " + Vars.sync-text : Vars.sync-text;
+        accessible-action-default => { if (Vars.sync-count > 0) { Vars.action("review", ""); } }
+        HorizontalLayout {
+            padding-left: 6px;
+            padding-right: 6px;
+            spacing: 4px;
+            VerticalLayout {
+                alignment: center;
+                Image {
+                    width: 14px;
+                    height: 14px;
+                    source: Vars.sync-count > 0 ? @image-url("icons/git-compare-arrows.svg") : @image-url("icons/check.svg");
+                    colorize: Vars.sync-count > 0 ? Theme.warning : Theme.muted;
+                    accessible-role: none;
+                }
+            }
+            Text {
+                text: Vars.sync-text;
+                vertical-alignment: center;
+                font-family: Theme.font-ui;
+                font-size: 12px;
+                color: Vars.sync-count > 0 ? Theme.warning : Theme.muted;
+                accessible-role: none;
+            }
+        }
+        status := TouchArea {
+            enabled: Vars.sync-count > 0;
+            mouse-cursor: pointer;
+            clicked => { Vars.action("review", ""); }
+        }
+        status-hover := TouchArea { enabled: Vars.sync-count == 0; }
+        Tip { label: Vars.sync-file; hovered: status.has-hover || status-hover.has-hover; pressed: status.pressed || status-hover.pressed; }
+    }
+    VerticalLayout {
+        alignment: center;
+        VIcon {
+            icon: @image-url("icons/file-code.svg");
+            active: Vars.menu == "css-sync";
+            label: Vars.t("cssSync");
+            clicked => { Vars.open-menu("css-sync", "", self.absolute-position.x + self.width, self.absolute-position.y + self.height + 4px, 240px, true); }
+        }
+    }
+    VerticalLayout {
+        alignment: center;
+        VIcon {
+            icon: Vars.expanded ? @image-url("icons/minimize-2.svg") : @image-url("icons/maximize-2.svg");
+            label: Vars.expanded ? Vars.t("collapse") : Vars.t("expand");
+            clicked => { Vars.action("expand", ""); }
+        }
+    }
+    VIcon {
+        icon: @image-url("icons/x.svg");
+        size: 28px;
+        icon-size: 16px;
+        label: Vars.t("common.close");
+        clicked => { Vars.action("close", ""); }
+    }
+}
+
+component SearchField inherits VField {
+    key: "search";
+    live: true;
+    label: Vars.t("searchVariables");
+    placeholder: Vars.t("common.search");
+    value: Vars.search;
+}
+
+component TypeFilter inherits VIcon {
+    icon: @image-url("icons/list-filter.svg");
+    icon-size: 16px;
+    size: 28px;
+    label: Vars.t("filterByType");
+    active: Vars.filtering;
+    clicked => { Vars.open-menu("types", "", self.absolute-position.x + self.width, self.absolute-position.y + self.height + 4px, 176px, true); }
+}
+
+component AddVariable inherits HorizontalLayout {
+    in property <bool> labelled;
+    height: 28px;
+    function open() {
+        Vars.open-menu("create", "", root.absolute-position.x + root.width, root.absolute-position.y + root.height + 4px, 192px, true);
+    }
+    if root.labelled: VButton {
+        has-icon: true;
+        icon: @image-url("icons/plus.svg");
+        text: Vars.t("panels.createVariable");
+        clicked => { root.open(); }
+    }
+    if !root.labelled: VIcon {
+        icon: @image-url("icons/plus.svg");
+        label: Vars.t("panels.createVariable");
+        clicked => { root.open(); }
+    }
+}
+
+/// `TokensPanel.vue`: the list beside its sidebar and inspector, or one over the other when narrow.
+component TokensPanel inherits Rectangle {
+    property <bool> compact: root.width < 640px;
+    property <bool> wide: root.width >= 896px;
+    changed compact => { Vars.layout-changed(); }
+    changed wide => { Vars.layout-changed(); }
+    property <length> bar-height: 41px;
+    if !Vars.has-collection: VerticalLayout {
+        HorizontalLayout {
+            height: root.bar-height;
+            padding: 6px;
+            padding-right: 12px;
+            Rectangle { horizontal-stretch: 1; }
+            DialogActions { }
+        }
+        Divider { }
+        VerticalLayout {
+            vertical-stretch: 1;
+            alignment: center;
+            HorizontalLayout {
+                alignment: center;
+                Rectangle {
+                    width: 40px;
+                    height: 40px;
+                    border-radius: 20px;
+                    background: Theme.panel-field;
+                    Image {
+                        width: 20px;
+                        height: 20px;
+                        source: @image-url("icons/folder.svg");
+                        colorize: Theme.muted;
+                        accessible-role: none;
+                    }
+                }
+            }
+            Rectangle { height: 12px; }
+            Text {
+                text: Vars.t("noVariableCollections");
+                horizontal-alignment: center;
+                font-family: Theme.font-ui;
+                height: 16px;
+                vertical-alignment: center;
+                font-size: 12px;
+                font-weight: Theme.weight-medium;
+                color: Theme.surface;
+                accessible-role: AccessibleRole.text;
+            }
+            Rectangle { height: 16px; }
+            HorizontalLayout {
+                alignment: center;
+                VButton {
+                    text: Vars.t("createCollection");
+                    clicked => { Vars.action("add-collection", ""); }
+                }
+            }
+        }
+    }
+    if Vars.has-collection && !root.compact: VerticalLayout {
+        HorizontalLayout {
+            height: root.bar-height - 1px;
+            padding: 6px;
+            padding-left: 12px;
+            padding-right: 12px;
+            spacing: 4px;
+            if root.wide: Rectangle { horizontal-stretch: 1; }
+            if !root.wide: Rectangle {
+                horizontal-stretch: 1;
+                min-width: 0px;
+                clip: true;
+                VScroll {
+                    content-width: max(self.width, tabs.preferred-width);
+                    content-height: self.height;
+                    tabs := HorizontalLayout {
+                        alignment: start;
+                        spacing: 2px;
+                        for item in Vars.collections: Rectangle {
+                            border-radius: 6px;
+                            background: item.active || tab.has-hover ? Theme.hover : transparent;
+                            accessible-role: AccessibleRole.tab;
+                            accessible-label: item.name;
+                            accessible-item-selectable: true;
+                            accessible-item-selected: item.active;
+                            accessible-action-default => { Vars.action("collection", item.id); }
+                            HorizontalLayout {
+                                padding-left: 10px;
+                                padding-right: 10px;
+                                Text {
+                                    text: item.name;
+                                    vertical-alignment: center;
+                                    font-family: Theme.font-ui;
+                                    font-size: 12px;
+                                    font-weight: item.active ? Theme.weight-medium : Theme.weight-regular;
+                                    color: item.active ? Theme.surface : Theme.muted;
+                                    accessible-role: none;
+                                }
+                            }
+                            tab := TouchArea {
+                                mouse-cursor: pointer;
+                                clicked => { Vars.action("collection", item.id); }
+                            }
+                        }
+                    }
+                }
+            }
+            SearchField { width: 160px; }
+            TypeFilter { }
+            if !root.wide: VIcon {
+                icon: @image-url("icons/folder-plus.svg");
+                icon-size: 16px;
+            size: 28px;
+                label: Vars.t("createCollection");
+                clicked => { Vars.action("add-collection", ""); }
+            }
+            AddVariable { labelled: root.wide; }
+            DialogActions { }
+        }
+        Divider { }
+        HorizontalLayout {
+            vertical-stretch: 1;
+            min-height: 0px;
+            if root.wide: Sidebar { }
+            TokenList { horizontal-stretch: 1; min-width: 0px; }
+            Rectangle {
+                width: root.width >= 1152px ? 320px : 288px;
+                Inspector { }
+                Rectangle { x: 0px; width: 1px; background: Theme.border; }
+            }
+        }
+        Output { height: 224px; }
+    }
+    if Vars.has-collection && root.compact && !Vars.detail-open: VerticalLayout {
+        VerticalLayout {
+            padding: 12px;
+            spacing: 8px;
+            HorizontalLayout {
+                spacing: 4px;
+                VSelect {
+                    horizontal-stretch: 1;
+                    menu: "collections";
+                    label: Vars.t("collection");
+                    text: Vars.collection-name;
+                }
+                AddVariable { }
+                VIcon {
+                    icon: @image-url("icons/folder-plus.svg");
+                    icon-size: 16px;
+            size: 28px;
+                    label: Vars.t("createCollection");
+                    clicked => { Vars.action("add-collection", ""); }
+                }
+                DialogActions { }
+            }
+            HorizontalLayout {
+                spacing: 8px;
+                SearchField { horizontal-stretch: 1; min-width: 0px; }
+                if Vars.several-modes: VSelect {
+                    width: 112px;
+                    menu: "shown-mode";
+                    label: Vars.t("mode");
+                    text: Vars.shown-mode-name;
+                }
+                TypeFilter { }
+                VIcon {
+                    icon: @image-url("icons/settings-2.svg");
+                    icon-size: 16px;
+            size: 28px;
+                    label: Vars.t("collectionSettings");
+                    clicked => { Vars.action("detail", "collection"); }
+                }
+                VIcon {
+                    icon: @image-url("icons/braces.svg");
+                    icon-size: 16px;
+            size: 28px;
+                    label: Vars.t("stylesheet");
+                    clicked => { Vars.action("detail", "stylesheet"); }
+                }
+            }
+        }
+        Divider { }
+        TokenList { vertical-stretch: 1; min-height: 0px; }
+    }
+    if Vars.has-collection && root.compact && Vars.detail-open: VerticalLayout {
+        HorizontalLayout {
+            height: root.bar-height - 1px;
+            padding: 6px;
+            spacing: 4px;
+            VIcon {
+                icon: @image-url("icons/chevron-left.svg");
+                label: Vars.t("common.back");
+                clicked => { Vars.action("back", ""); }
+            }
+            Label { horizontal-stretch: 1; text: Vars.collection-name; overflow: elide; }
+            DialogActions { }
+        }
+        Divider { }
+        if Vars.inspector != "stylesheet": Inspector { vertical-stretch: 1; min-height: 0px; }
+        if Vars.inspector == "stylesheet": Output { vertical-stretch: 1; min-height: 0px; full: true; }
+    }
+}
+
+component MenuCard inherits Rectangle {
+    background: Theme.panel;
+    border-radius: 12px;
+    border-width: 1px;
+    border-color: Theme.border;
+    drop-shadow-color: Theme.floating-shadow-color;
+    drop-shadow-offset-y: Theme.floating-shadow-y;
+    drop-shadow-blur: Theme.floating-shadow-blur;
+}
+
+component MenuRow inherits Rectangle {
+    in property <VarsMenuItem> item;
+    in property <bool> current;
+    callback chosen(length);
+    callback hovered();
+    height: root.item.separator ? 9px : root.item.hint != "" ? 37.3px : max(24px, measure.preferred-height + 8px);
+    /// The label at the width it gets, which says how many lines it takes.
+    measure := Text {
+        visible: false;
+        width: root.width - 16px - (root.item.has-icon || root.item.checkable ? 22px : 0px) - (root.item.submenu ? 20px : 0px);
+        text: root.item.label;
+        wrap: word-wrap;
+        font-family: Theme.font-ui;
+        font-size: 12px;
+        letter-spacing: Theme.tracking;
+        accessible-role: none;
+    }
+    border-radius: 6px;
+    background: !root.item.separator && !root.item.disabled && root.current ? Theme.hover : transparent;
+    if !root.item.separator: Rectangle {
+        accessible-role: AccessibleRole.list-item;
+        accessible-label: root.item.hint != "" ? root.item.label + " " + root.item.hint : root.item.label;
+        accessible-enabled: !root.item.disabled;
+        accessible-checkable: root.item.checkable;
+        accessible-checked: root.item.checked;
+        accessible-action-default => { if (!root.item.disabled) { root.chosen(root.absolute-position.y); } }
+    }
+    if root.item.separator: Divider { x: 4px; y: 4px; width: parent.width - 8px; }
+    if !root.item.separator: HorizontalLayout {
+        padding-left: 8px;
+        padding-right: 8px;
+        spacing: 8px;
+        if root.item.checkable && !root.item.has-icon: VerticalLayout {
+            alignment: center;
+            Rectangle {
+                width: 14px;
+                height: 14px;
+                if root.item.checked: Image {
+                    source: @image-url("icons/check.svg");
+                    colorize: Theme.surface;
+                    accessible-role: none;
+                }
+            }
+        }
+        if root.item.has-icon: VerticalLayout {
+            alignment: center;
+            Image {
+                width: 14px;
+                height: 14px;
+                source: root.item.icon;
+                colorize: Theme.muted;
+                accessible-role: none;
+            }
+        }
+        VerticalLayout {
+            horizontal-stretch: 1;
+            min-width: 0px;
+            alignment: center;
+            padding-top: 4px;
+            padding-bottom: 4px;
+            Text {
+                text: root.item.label;
+                wrap: word-wrap;
+                font-family: Theme.font-ui;
+                font-size: 12px;
+                letter-spacing: Theme.tracking;
+                color: root.item.danger ? Theme.error : root.item.heading ? Theme.muted : Theme.surface;
+                opacity: root.item.disabled && !root.item.heading ? 0.5 : 1;
+                accessible-role: none;
+            }
+            if root.item.hint != "": Text {
+                text: root.item.hint;
+                font-family: Theme.font-ui;
+                font-size: 10px;
+                color: Theme.muted;
+                accessible-role: none;
+            }
+        }
+        if root.item.checkable && root.item.has-icon: VerticalLayout {
+            alignment: center;
+            Rectangle {
+                width: 14px;
+                height: 14px;
+                if root.item.checked: Image {
+                    source: @image-url("icons/check.svg");
+                    colorize: Theme.surface;
+                    accessible-role: none;
+                }
+            }
+        }
+        if root.item.submenu: VerticalLayout {
+            alignment: center;
+            Image {
+                width: 12px;
+                height: 12px;
+                source: @image-url("icons/chevron-right.svg");
+                colorize: Theme.muted;
+                accessible-role: none;
+            }
+        }
+    }
+    TouchArea {
+        enabled: !root.item.separator && !root.item.disabled;
+        mouse-cursor: pointer;
+        changed has-hover => { if (self.has-hover) { root.hovered(); } }
+        clicked => { root.chosen(root.absolute-position.y); }
+    }
+}
+
+/// The open menu or select of the dialog, with the submenu beside it.
+component MenuLayer inherits Rectangle {
+    TouchArea {
+        clicked => { Vars.menu-close(); }
+        pointer-event(event) => {
+            if (event.kind == PointerEventKind.down && event.button == PointerEventButton.right) { Vars.menu-close(); }
+        }
+    }
+    keys := FocusScope {
+        init => { self.focus(); }
+        key-pressed(event) => {
+            if (Vars.menu-key(event.text)) { return accept; }
+            reject
+        }
+        card := MenuCard {
+            width: Vars.menu-width;
+            height: min(menu-column.preferred-height, root.height - 16px);
+            x: clamp(Vars.menu-end ? Vars.menu-x - self.width : Vars.menu-x, 8px, max(8px, root.width - self.width - 8px));
+            y: clamp(Vars.menu-y, 8px, max(8px, root.height - self.height - 8px));
+            accessible-role: list;
+            TouchArea { }
+            VScroll {
+                content-height: menu-column.preferred-height;
+                content-width: self.width;
+                menu-column := VerticalLayout {
+                    padding: 6px;
+                    for item[index] in Vars.menu-items: MenuRow {
+                        item: item;
+                        current: Vars.menu-current == index;
+                        hovered => { Vars.menu-hover(index); }
+                        chosen(y) => {
+                            Vars.submenu-y = y;
+                            Vars.menu-pick(item.id);
+                        }
+                    }
+                }
+            }
+        }
+        if Vars.submenu != "": MenuCard {
+            width: 208px;
+            height: min(sub-column.preferred-height, root.height - 16px);
+            x: card.x + card.width + self.width <= root.width ? card.x + card.width - 6px : card.x - self.width + 6px;
+            y: clamp(card.y + 6px + 24px * 2, 8px, max(8px, root.height - self.height - 8px));
+            accessible-role: list;
+            TouchArea { }
+            VScroll {
+                content-height: sub-column.preferred-height;
+                content-width: self.width;
+                sub-column := VerticalLayout {
+                    padding: 6px;
+                    for item[index] in Vars.submenu-items: MenuRow {
+                        item: item;
+                        current: Vars.submenu-current == index;
+                        hovered => { Vars.submenu-current = index; }
+                        chosen(y) => { Vars.menu-pick(item.id); }
+                    }
+                }
+            }
+        }
+    }
+}
+
+/// `AppPicker` as `VariablePicker.vue` uses it: the variables under their collections, a search
+/// field, and buttons to detach the field and to make a variable from its value.
+export component VariablePicker inherits Rectangle {
+    width: 256px;
+    height: min(384px, column.preferred-height);
+    background: Theme.panel;
+    border-radius: 12px;
+    border-width: 1px;
+    border-color: Theme.border;
+    drop-shadow-color: Theme.floating-shadow-color;
+    drop-shadow-offset-y: Theme.floating-shadow-y;
+    drop-shadow-blur: Theme.floating-shadow-blur;
+    clip: true;
+    accessible-role: AccessibleRole.list;
+    property <string> heading: Vars.pick-in-dialog && Vars.pick-title != "" ? Vars.pick-title : Vars.pick-heading;
+    accessible-label: root.heading;
+    TouchArea { }
+    FocusScope {
+        focus-on-click: false;
+        focus-on-tab-navigation: false;
+        capture-key-pressed(event) => {
+            if (Vars.pick-key(event.text)) { return accept; }
+            reject
+        }
+        column := VerticalLayout {
+            HorizontalLayout {
+                height: 36px;
+                padding-left: 12px;
+                padding-right: 8px;
+                spacing: 6px;
+                Text {
+                    horizontal-stretch: 1;
+                    min-width: 0px;
+                    text: root.heading;
+                    vertical-alignment: center;
+                    overflow: elide;
+                    font-family: Theme.font-ui;
+                    font-size: 12px;
+                    font-weight: Theme.weight-medium;
+                    letter-spacing: Theme.tracking;
+                    color: Theme.surface;
+                    accessible-role: none;
+                }
+                VerticalLayout {
+                    alignment: center;
+                    VIcon {
+                        icon: @image-url("icons/x.svg");
+                        label: Vars.t("common.close");
+                        clicked => { Vars.pick-close(); }
+                    }
+                }
+            }
+            Divider { }
+            Rectangle {
+                height: 44px;
+                Rectangle {
+                    x: 8px;
+                    y: 8px;
+                    width: parent.width - 16px;
+                    height: 28px;
+                    border-radius: 8px;
+                    border-width: 1px;
+                    border-color: search.has-focus ? Theme.panel-focus : Theme.border;
+                    background: Theme.panel-field;
+                    Image {
+                        x: 8px;
+                        width: 14px;
+                        height: 14px;
+                        source: @image-url("icons/search.svg");
+                        colorize: Theme.muted;
+                        accessible-role: none;
+                    }
+                    search := TextInput {
+                        x: 28px;
+                        width: parent.width - 36px;
+                        height: parent.height;
+                        vertical-alignment: center;
+                        single-line: true;
+                        font-family: Theme.font-ui;
+                        font-size: 12px;
+                        color: Theme.surface;
+                        accessible-role: text-input;
+                        accessible-label: Vars.t("searchVariables");
+                        init => { self.text = Vars.pick-search; self.focus(); }
+                        edited => { Vars.pick-search-changed(self.text); }
+                    }
+                    if search.text == "": Text {
+                        x: 28px;
+                        width: parent.width - 36px;
+                        height: parent.height;
+                        text: Vars.pick-placeholder;
+                        vertical-alignment: center;
+                        overflow: elide;
+                        font-family: Theme.font-ui;
+                        font-size: 12px;
+                        color: Theme.muted;
+                        accessible-role: none;
+                    }
+                }
+            }
+            Rectangle {
+                height: min(384px - 81px - footer.preferred-height, list.preferred-height);
+                clip: true;
+                scroll := VScroll {
+                    content-width: self.width;
+                    content-height: list.preferred-height;
+                    list := VerticalLayout {
+                        padding-left: 8px;
+                        padding-right: 8px;
+                        padding-bottom: 8px;
+                        if Vars.pick-items.length == 0: Text {
+                            height: 30px;
+                            text: "  " + Vars.pick-empty;
+                            vertical-alignment: center;
+                            font-family: Theme.font-ui;
+                            font-size: 11px;
+                            color: Theme.muted;
+                            accessible-role: AccessibleRole.text;
+                        }
+                        for item[index] in Vars.pick-items: VerticalLayout {
+                            if item.section != "": Text {
+                                height: index == 0 ? 20px : 27px;
+                                text: " " + item.section.to-uppercase();
+                                vertical-alignment: center;
+                                font-family: Theme.font-ui;
+                                font-size: 10px;
+                                font-weight: Theme.weight-medium;
+                                color: Theme.muted;
+                                accessible-role: AccessibleRole.text;
+                            }
+                            Rectangle {
+                                height: 28px;
+                                border-radius: 4px;
+                                background: touch.has-hover || Vars.pick-highlighted == index ? Theme.hover : transparent;
+                                accessible-role: list-item;
+                                accessible-label: item.label;
+                                accessible-item-selectable: true;
+                                accessible-item-selected: item.current;
+                                accessible-action-default => { Vars.pick-select(item.id); }
+                                HorizontalLayout {
+                                    padding-left: 7px;
+                                    padding-right: 4px;
+                                    spacing: 8px;
+                                    VerticalLayout {
+                                        alignment: center;
+                                        if item.has-swatch: VSwatch { fill: item.swatch; }
+                                        if !item.has-swatch: Image {
+                                            width: 14px;
+                                            height: 14px;
+                                            source: @image-url("icons/diamond.svg");
+                                            colorize: Theme.muted;
+                                            accessible-role: none;
+                                        }
+                                    }
+                                    Text {
+                                        horizontal-stretch: 1;
+                                        min-width: 0px;
+                                        text: item.name;
+                                        vertical-alignment: center;
+                                        overflow: elide;
+                                        font-family: Theme.font-ui;
+                                        font-size: 12px;
+                                        letter-spacing: Theme.tracking;
+                                        color: Theme.surface;
+                                        accessible-role: none;
+                                    }
+                                    if item.text != "": Text {
+                                        max-width: 96px;
+                                        text: item.text;
+                                        vertical-alignment: center;
+                                        overflow: elide;
+                                        font-family: Theme.font-ui;
+                                        font-size: 12px;
+                                        color: Theme.muted;
+                                        accessible-role: none;
+                                    }
+                                    if item.current: VerticalLayout {
+                                        alignment: center;
+                                        Image {
+                                            width: 12px;
+                                            height: 12px;
+                                            source: @image-url("icons/check.svg");
+                                            colorize: Theme.primary;
+                                            accessible-role: none;
+                                        }
+                                    }
+                                }
+                                touch := TouchArea {
+                                    mouse-cursor: pointer;
+                                    clicked => { Vars.pick-select(item.id); }
+                                }
+                            }
+                        }
+                    }
+                }
+                VBar { x: parent.width - 8px; view: scroll.height; content: scroll.content-height; offset: scroll.content-y; }
+            }
+            footer := VerticalLayout {
+                if Vars.pick-current != "" || Vars.pick-create-label != "": Divider { }
+                if Vars.pick-current != "": HorizontalLayout {
+                    padding: 4px;
+                    padding-bottom: Vars.pick-create-label != "" ? 0px : 4px;
+                    VButton {
+                        small: true;
+                        horizontal-stretch: 1;
+                        variant: "ghost";
+                        has-icon: true;
+                        icon: @image-url("icons/unlink.svg");
+                        text: Vars.t("detachVariable");
+                        clicked => { Vars.pick-detach(); }
+                    }
+                }
+                if Vars.pick-create-label != "" && !Vars.pick-creating: HorizontalLayout {
+                    padding: 4px;
+                    padding-top: Vars.pick-current != "" ? 0px : 4px;
+                    VButton {
+                        small: true;
+                        horizontal-stretch: 1;
+                        variant: "ghost";
+                        has-icon: true;
+                        icon: @image-url("icons/plus.svg");
+                        text: Vars.pick-create-label;
+                        clicked => { Vars.pick-create-start(); }
+                    }
+                }
+                if Vars.pick-create-label != "" && Vars.pick-creating: HorizontalLayout {
+                    padding: 8px;
+                    spacing: 6px;
+                    Rectangle {
+                        horizontal-stretch: 1;
+                        height: 28px;
+                        border-radius: 8px;
+                        border-width: 1px;
+                        border-color: Theme.panel-focus;
+                        background: Theme.panel-field;
+                        create-name := TextInput {
+                            x: 8px;
+                            width: parent.width - 16px;
+                            height: parent.height;
+                            vertical-alignment: center;
+                            single-line: true;
+                            font-family: Theme.font-ui;
+                            font-size: 12px;
+                            color: Theme.surface;
+                            accessible-role: text-input;
+                            accessible-label: Vars.t("panels.variableName");
+                            init => { self.focus(); }
+                            edited => { Vars.pick-create-name = self.text; }
+                            accepted => { Vars.pick-create(); }
+                        }
+                        if create-name.text == "": Text {
+                            x: 8px;
+                            height: parent.height;
+                            text: Vars.t("panels.variableName");
+                            vertical-alignment: center;
+                            font-family: Theme.font-ui;
+                            font-size: 12px;
+                            color: Theme.muted;
+                            accessible-role: none;
+                        }
+                    }
+                    VButton {
+                        text: Vars.t("panels.create");
+                        enabled: Vars.pick-create-name != "";
+                        clicked => { Vars.pick-create(); }
+                    }
+                }
+            }
+        }
+    }
+}
+
+/// The completions of the formula field being typed in.
+component Completions inherits MenuCard {
+    in property <length> frame-height;
+    x: Vars.complete-x;
+    width: max(240px, Vars.complete-width);
+    height: min(220px, list.preferred-height);
+    y: Vars.complete-y + self.height <= root.frame-height - 8px ? Vars.complete-y : Vars.complete-y - 36px - self.height;
+    clip: true;
+    accessible-role: AccessibleRole.list;
+    TouchArea { }
+    VScroll {
+        content-width: self.width;
+        content-height: list.preferred-height;
+        content-y: min(0px, max(self.height - self.content-height, 120px - Vars.complete-current * 26px));
+        list := VerticalLayout {
+            padding: 6px;
+            for item[index] in Vars.completions: VerticalLayout {
+                if item.section != "": Text {
+                    height: 20px;
+                    text: "  " + item.section;
+                    vertical-alignment: center;
+                    font-family: Theme.font-ui;
+                    font-size: 10px;
+                    font-weight: Theme.weight-medium;
+                    color: Theme.muted;
+                    accessible-role: none;
+                }
+                Rectangle {
+                    height: 26px;
+                    border-radius: 6px;
+                    background: Vars.complete-current == index || touch.has-hover ? Theme.hover : transparent;
+                    accessible-role: list-item;
+                    accessible-label: item.name;
+                    accessible-action-default => { Vars.complete-pick(index); }
+                    HorizontalLayout {
+                        padding-left: 8px;
+                        padding-right: 8px;
+                        spacing: 8px;
+                        Text {
+                            horizontal-stretch: 1;
+                            min-width: 0px;
+                            text: item.name;
+                            vertical-alignment: center;
+                            overflow: elide;
+                            font-family: Theme.font-ui;
+                            font-size: 12px;
+                            color: Theme.surface;
+                            accessible-role: none;
+                        }
+                        Text {
+                            max-width: 130px;
+                            text: item.text;
+                            vertical-alignment: center;
+                            overflow: elide;
+                            font-family: Theme.font-ui;
+                            font-size: 11px;
+                            color: Theme.muted;
+                            accessible-role: none;
+                        }
+                    }
+                    touch := TouchArea {
+                        mouse-cursor: pointer;
+                        clicked => { Vars.complete-pick(index); }
+                    }
+                }
+            }
+        }
+    }
+}
+
+component SubDialog inherits Rectangle {
+    in property <length> box-width;
+    in property <string> heading;
+    in property <string> description;
+    callback dismiss();
+    // The dialog under it dims the page already.
+    TouchArea { clicked => { root.dismiss(); } }
+    keys := FocusScope {
+        init => { self.focus(); }
+        key-pressed(event) => {
+            if (event.text == Key.Escape) { root.dismiss(); }
+            accept
+        }
+        box := Rectangle {
+            width: min(root.box-width, root.width * 0.94);
+            height: min(column.preferred-height, min(root.height * 0.9, 768px));
+            background: Theme.panel;
+            border-radius: Tokens.radius-dialog;
+            drop-shadow-color: Theme.floating-shadow-color;
+            drop-shadow-blur: Theme.floating-shadow-blur;
+            drop-shadow-offset-y: Theme.floating-shadow-y;
+            clip: true;
+            accessible-role: groupbox;
+            accessible-label: root.heading;
+            TouchArea { }
+            column := VerticalLayout {
+                HorizontalLayout {
+                    padding-left: 16px;
+                    padding-right: 16px;
+                    padding-top: 12px;
+                    padding-bottom: 12px;
+                    spacing: 12px;
+                    VerticalLayout {
+                        horizontal-stretch: 1;
+                        alignment: start;
+                        spacing: 3px;
+                        Text {
+                            text: root.heading;
+                            overflow: elide;
+                            font-family: Theme.font-ui;
+                            font-size: 14px;
+                            font-weight: Theme.weight-semibold;
+                            color: Theme.surface;
+                            accessible-role: AccessibleRole.text;
+                        }
+                        Text {
+                            text: root.description;
+                            wrap: word-wrap;
+                            font-family: Theme.font-ui;
+                            font-size: 12px;
+                            letter-spacing: -0.1px;
+                            color: Theme.muted;
+                            accessible-role: AccessibleRole.text;
+                        }
+                    }
+                    VerticalLayout {
+                        alignment: start;
+                        VIcon {
+                            icon: @image-url("icons/x.svg");
+                            size: 28px;
+                            icon-size: 16px;
+                            label: Vars.t("common.close");
+                            clicked => { root.dismiss(); }
+                        }
+                    }
+                }
+                Divider { }
+                @children
+            }
+        }
+    }
+}
+
+component Fold inherits VerticalLayout {
+    in property <string> heading;
+    in property <string> note;
+    in property <bool> open;
+    in property <bool> mono;
+    in property <[VarsPair]> rows;
+    callback toggled();
+    spacing: 8px;
+    Rectangle {
+        height: 16px;
+        accessible-role: button;
+        accessible-label: root.heading;
+        accessible-expandable: true;
+        accessible-expanded: root.open;
+        accessible-action-default => { root.toggled(); }
+        HorizontalLayout {
+            spacing: 4px;
+            alignment: start;
+            VerticalLayout {
+                alignment: center;
+                padding-right: 4px;
+                Image {
+                    width: 14px;
+                    height: 14px;
+                    source: root.open ? @image-url("icons/chevron-down.svg") : @image-url("icons/chevron-right.svg");
+                    colorize: Theme.muted;
+                    accessible-role: none;
+                }
+            }
+            Text { text: root.heading; vertical-alignment: center; font-size: 12px; color: Theme.surface; accessible-role: none; }
+            Text { text: root.rows.length; vertical-alignment: center; font-size: 12px; color: Theme.muted; accessible-role: none; }
+        }
+        TouchArea {
+            mouse-cursor: pointer;
+            clicked => { root.toggled(); }
+        }
+    }
+    if root.open && root.note != "": Text {
+        text: root.note;
+        wrap: word-wrap;
+        font-size: 12px;
+        color: Theme.muted;
+        accessible-role: AccessibleRole.text;
+    }
+    if root.open: Rectangle {
+        height: min(128px, root.rows.length * 30px);
+        border-radius: 8px;
+        border-width: 1px;
+        border-color: Theme.border;
+        clip: true;
+        VScroll {
+            content-width: self.width;
+            content-height: root.rows.length * 30px;
+            VerticalLayout {
+                for row[index] in root.rows: Rectangle {
+                    height: 30px;
+                    HorizontalLayout {
+                        padding-left: 12px;
+                        padding-right: 12px;
+                        spacing: 12px;
+                        Text {
+                            horizontal-stretch: 1;
+                            min-width: 0px;
+                            text: row.name;
+                            vertical-alignment: center;
+                            overflow: elide;
+                            font-size: 12px;
+                            color: Theme.surface;
+                            accessible-role: AccessibleRole.text;
+                        }
+                        Text {
+                            text: row.text;
+                            vertical-alignment: center;
+                            font-family: root.mono ? Theme.font-mono : Theme.font-ui;
+                            font-size: 12px;
+                            color: Theme.muted;
+                            accessible-role: AccessibleRole.text;
+                        }
+                    }
+                    if index < root.rows.length - 1: Divider { y: 29px; }
+                }
+            }
+        }
+    }
+}
+
+component DialogFooter inherits VerticalLayout {
+    Divider { }
+    HorizontalLayout {
+        padding-left: 16px;
+        padding-right: 16px;
+        padding-top: 12px;
+        padding-bottom: 12px;
+        spacing: 8px;
+        @children
+    }
+}
+
+/// `TokenImportDialog.vue`.
+component ImportDialog inherits SubDialog {
+    box-width: 512px;
+    heading: Vars.t("importDesignTokens");
+    description: Vars.t("importTokensDescription");
+    dismiss => { Vars.action("import-cancel", ""); }
+    VerticalLayout {
+        padding: 16px;
+        spacing: 12px;
+        if Vars.import-empty: Text { text: Vars.t("importNothing"); font-size: 12px; color: Theme.muted; accessible-role: AccessibleRole.text; }
+        for issue in Vars.import-issues: Rectangle {
+            border-radius: 8px;
+            border-width: 1px;
+            border-color: Theme.warning-border;
+            background: Theme.warning-bg;
+            HorizontalLayout {
+                padding: 10px;
+                spacing: 8px;
+                VerticalLayout {
+                    alignment: start;
+                    Image {
+                        width: 14px;
+                        height: 14px;
+                        source: @image-url("icons/triangle-alert.svg");
+                        colorize: Theme.warning;
+                        accessible-role: none;
+                    }
+                }
+                Text {
+                    horizontal-stretch: 1;
+                    text: issue;
+                    wrap: word-wrap;
+                    font-size: 12px;
+                    color: Theme.surface;
+                    accessible-role: AccessibleRole.text;
+                }
+            }
+        }
+        if Vars.import-missing-files: Rectangle {
+            border-radius: 8px;
+            border-width: 1px;
+            border-color: Theme.border;
+            HorizontalLayout {
+                padding: 8px;
+                spacing: 12px;
+                Text {
+                    horizontal-stretch: 1;
+                    text: Vars.t("importMissingFilesHint");
+                    wrap: word-wrap;
+                    vertical-alignment: center;
+                    font-size: 12px;
+                    color: Theme.muted;
+                    accessible-role: AccessibleRole.text;
+                }
+                VerticalLayout {
+                    alignment: center;
+                    VButton {
+                        variant: "neutral";
+                        text: Vars.t("importChooseFolder");
+                        clicked => { Vars.action("import-folder", ""); }
+                    }
+                }
+            }
+        }
+        if Vars.import-rows.length > 0: Rectangle {
+            height: min(288px, Vars.import-rows.length * 36px + 10px);
+            border-radius: 8px;
+            border-width: 1px;
+            border-color: Theme.border;
+            clip: true;
+            rows := VScroll {
+                content-width: self.width;
+                content-height: Vars.import-rows.length * 36px + 10px;
+                VerticalLayout {
+                    padding-top: 5px;
+                    for row[index] in Vars.import-rows: Rectangle {
+                        height: 36px;
+                        if !row.is-mode && index > 0: Divider { y: 0px; }
+                        HorizontalLayout {
+                            padding-left: row.is-mode ? 24px : 12px;
+                            padding-right: 12px;
+                            padding-top: 4px;
+                            padding-bottom: 4px;
+                            spacing: 8px;
+                            Text {
+                                horizontal-stretch: 1;
+                                min-width: 0px;
+                                text: row.name;
+                                vertical-alignment: center;
+                                overflow: elide;
+                                font-size: 12px;
+                                font-weight: row.is-mode ? Theme.weight-regular : Theme.weight-medium;
+                                color: row.is-mode ? Theme.muted : Theme.surface;
+                                accessible-role: AccessibleRole.text;
+                            }
+                            VerticalLayout {
+                                alignment: center;
+                                Image {
+                                    width: 12px;
+                                    height: 12px;
+                                    source: @image-url("icons/arrow-right.svg");
+                                    colorize: Theme.muted;
+                                    accessible-role: none;
+                                }
+                            }
+                            VSelect {
+                                width: 160px;
+                                menu: "import";
+                                arg: row.id;
+                                label: row.label;
+                                text: row.choice;
+                            }
+                        }
+                    }
+                }
+            }
+            VBar { x: parent.width - 8px; view: rows.height; content: rows.content-height; offset: rows.content-y; }
+        }
+        if !Vars.import-empty: HorizontalLayout {
+            alignment: start;
+            VCheck {
+                text: Vars.t("importAddMissing");
+                checked: Vars.import-add-missing;
+                toggled => { Vars.action("import-add-missing", ""); }
+            }
+        }
+        if Vars.import-skipped.length > 0: Fold {
+            heading: Vars.t("importSkippedTitle");
+            rows: Vars.import-skipped;
+            open: Vars.import-skipped-open;
+            toggled => { Vars.import-skipped-open = !Vars.import-skipped-open; }
+        }
+    }
+    DialogFooter {
+        Text {
+            horizontal-stretch: 1;
+            text: Vars.import-summary;
+            vertical-alignment: center;
+            overflow: elide;
+            font-size: 12px;
+            color: Theme.muted;
+            accessible-role: AccessibleRole.text;
+        }
+        VButton {
+            variant: "ghost";
+            text: Vars.t("common.cancel");
+            clicked => { Vars.action("import-cancel", ""); }
+        }
+        VButton {
+            variant: "solid";
+            text: Vars.t("importAction");
+            enabled: Vars.import-ready;
+            clicked => { Vars.action("import-apply", ""); }
+        }
+    }
+}
+
+/// `valueCell`: a value of the review, a colour beside its text.
+component ReviewValue inherits Rectangle {
+    in property <string> text;
+    in property <bool> has-swatch;
+    in property <color> fill;
+    width: 112px;
+    HorizontalLayout {
+        spacing: 6px;
+        if root.has-swatch: VerticalLayout {
+            alignment: center;
+            Rectangle {
+                width: 12px;
+                height: 12px;
+                border-radius: 4px;
+                border-width: 1px;
+                border-color: Theme.border;
+                background: root.fill;
+            }
+        }
+        Text {
+            horizontal-stretch: 1;
+            min-width: 0px;
+            text: root.text;
+            vertical-alignment: center;
+            overflow: elide;
+            font-family: Theme.font-mono;
+            font-size: 12px;
+            color: Theme.surface;
+            accessible-role: AccessibleRole.text;
+        }
+    }
+}
+
+/// `TokenSyncReviewDialog.vue`.
+component ReviewDialog inherits SubDialog {
+    box-width: 736px;
+    heading: Vars.review-title;
+    description: Vars.t("syncReviewDescription");
+    dismiss => { Vars.action("review-cancel", ""); }
+    VerticalLayout {
+        padding: 16px;
+        spacing: 12px;
+        if Vars.review-rows.length > 0: Rectangle {
+            border-radius: 8px;
+            border-width: 1px;
+            border-color: Theme.border;
+            clip: true;
+            VerticalLayout {
+            HorizontalLayout {
+                height: 32px;
+                padding-left: 16px;
+                padding-right: 16px;
+                Label { horizontal-stretch: 1; preferred-width: 0px; height: 32px; text: Vars.t("name"); }
+                Label { width: 112px; height: 32px; text: Vars.t("syncCodeValue"); }
+                Label { width: 112px; height: 32px; text: Vars.t("syncCanvasValue"); }
+                Rectangle { width: 176px; }
+            }
+            Rectangle {
+                height: min(287px, Vars.review-rows.length * 50px);
+                clip: true;
+                reviews := VScroll {
+                    content-width: self.width;
+                    content-height: Vars.review-rows.length * 50px;
+                    VerticalLayout {
+                        for row in Vars.review-rows: Rectangle {
+                            height: 50px;
+                            Divider { y: 0px; }
+                            HorizontalLayout {
+                                padding-left: 16px;
+                                padding-right: 16px;
+                                VerticalLayout {
+                                    horizontal-stretch: 1;
+                                    preferred-width: 0px;
+                                    alignment: center;
+                                    HorizontalLayout {
+                                        alignment: start;
+                                        spacing: 4px;
+                                        Text { text: row.name; overflow: elide; font-size: 12px; color: Theme.surface; accessible-role: AccessibleRole.text; }
+                                        if row.mode != "": Text { text: row.mode; overflow: elide; font-size: 12px; color: Theme.muted; accessible-role: AccessibleRole.text; }
+                                    }
+                                    Text { text: row.kind-label; overflow: elide; font-size: 12px; color: row.kind == "conflict" ? Theme.warning : Theme.muted; accessible-role: AccessibleRole.text; }
+                                }
+                                ReviewValue { text: row.code; has-swatch: row.code-is-color; fill: row.code-color; }
+                                ReviewValue { text: row.canvas; has-swatch: row.canvas-is-color; fill: row.canvas-color; }
+                                VerticalLayout {
+                                    alignment: center;
+                                    Rectangle {
+                                        width: 176px;
+                                        height: 28px;
+                                        border-radius: 8px;
+                                        background: Theme.well;
+                                        HorizontalLayout {
+                                            padding: 2px;
+                                            for option in [
+                                                { id: "code", label: Vars.t("syncKeepCode") },
+                                                { id: "canvas", label: Vars.t("syncKeepCanvas") },
+                                                { id: "skip", label: Vars.t("syncSkip") },
+                                            ]: Rectangle {
+                                                horizontal-stretch: 1;
+                                                preferred-width: 0px;
+                                                border-radius: 6px;
+                                                background: row.choice == option.id ? Theme.raised : transparent;
+                                                accessible-role: radio-button;
+                                                accessible-label: row.name + ": " + option.label;
+                                                accessible-checkable: true;
+                                                accessible-checked: row.choice == option.id;
+                                                accessible-action-default => { Vars.action("review-" + option.id, row.key); }
+                                                Text {
+                                                    text: option.label;
+                                                    font-size: 12px;
+                                                    color: row.choice == option.id ? Theme.surface : Theme.muted;
+                                                    accessible-role: none;
+                                                }
+                                                TouchArea {
+                                                    mouse-cursor: pointer;
+                                                    clicked => { Vars.action("review-" + option.id, row.key); }
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+                VBar { x: parent.width - 8px; view: reviews.height; content: reviews.content-height; offset: reviews.content-y; }
+            }
+        }
+        }
+        if Vars.review-incoming.length > 0: Fold {
+            heading: Vars.t("syncChangedInCode");
+            rows: Vars.review-incoming;
+            mono: true;
+            open: Vars.review-incoming-open;
+            toggled => { Vars.review-incoming-open = !Vars.review-incoming-open; }
+        }
+        if Vars.review-missing.length > 0: Fold {
+            heading: Vars.t("syncNoLongerInCode");
+            note: Vars.t("syncNoLongerInCodeHint");
+            rows: Vars.review-missing;
+            open: Vars.review-missing-open;
+            toggled => { Vars.review-missing-open = !Vars.review-missing-open; }
+        }
+    }
+    DialogFooter {
+        if Vars.review-rows.length > 1: VButton {
+            variant: "ghost";
+            text: Vars.t("syncAllCode");
+            clicked => { Vars.action("review-all", "code"); }
+        }
+        if Vars.review-rows.length > 1: VButton {
+            variant: "ghost";
+            text: Vars.t("syncAllCanvas");
+            clicked => { Vars.action("review-all", "canvas"); }
+        }
+        Rectangle { horizontal-stretch: 1; }
+        VButton {
+            variant: "ghost";
+            text: Vars.t("common.cancel");
+            clicked => { Vars.action("review-cancel", ""); }
+        }
+        VButton {
+            variant: "solid";
+            text: Vars.t("syncApply");
+            clicked => { Vars.action("review-apply", ""); }
+        }
+    }
+}
+
+/// `VariablesDialog.vue`.
+export component VariablesDialog inherits Rectangle {
+    if Vars.open: Rectangle {
+        accessible-role: groupbox;
+        accessible-label: Vars.t("localVariables");
+        Rectangle {
+            background: Theme.black.with-alpha(0.4);
+            TouchArea { clicked => { Vars.action("close", ""); } }
+        }
+        // Keys no field or list took. The rest of the shell gets none while the dialog is open.
+        dialog-keys := FocusScope {
+            property <int> keys-seq: Vars.keys-seq;
+            changed keys-seq => { self.focus(); }
+            init => { self.focus(); }
+            capture-key-pressed(event) => {
+                // Escape ends a drag and nothing else.
+                if (event.text == Key.Escape && Reorder.list != "") {
+                    Reorder.cancel();
+                    return accept;
+                }
+                reject
+            }
+            key-pressed(event) => {
+                Vars.dialog-key(event.text, event.modifiers.shift, event.modifiers.control || event.modifiers.meta);
+                accept
+            }
+        box := Rectangle {
+            width: Vars.expanded ? root.width * 0.98 : min(1024px, root.width * 0.96);
+            height: Vars.expanded ? root.height * 0.96 : min(768px, root.height * 0.9);
+            background: Theme.panel;
+            border-radius: Tokens.radius-dialog;
+            drop-shadow-color: Theme.floating-shadow-color;
+            drop-shadow-offset-y: Theme.floating-shadow-y;
+            drop-shadow-blur: Theme.floating-shadow-blur;
+            clip: true;
+            TouchArea { }
+            TokensPanel { }
+        }
+        }
+        if Vars.complete-key != "" && Vars.completions.length > 0: Completions { frame-height: root.height; }
+        if Vars.pick-open && Vars.pick-in-dialog: Rectangle {
+            TouchArea { clicked => { Vars.pick-close(); } }
+            VariablePicker {
+                x: max(8px, Vars.pick-x - self.width - 8px);
+                y: clamp(Vars.pick-y, 8px, max(8px, root.height - self.height - 8px));
+            }
+        }
+        if Panels.picker-open: Rectangle {
+            TouchArea { clicked => { Panels.picker-close(); } }
+            ColorPickerPopover {
+                plain: true;
+                x: max(8px, box.x + box.width - (box.width >= 1152px ? 320px : 288px) - self.width + 13px);
+                y: clamp(Panels.picker-y - self.height / 2, 8px, max(8px, root.height - self.height - 8px));
+            }
+        }
+        if Vars.review-open: ReviewDialog { }
+        if Vars.import-open: ImportDialog { }
+        if Vars.menu != "": MenuLayer { }
+    }
+}
+
+/// The picker of a field in the properties panel, beside it.
+export component VariableBindingPopover inherits VariablePicker {
+    // `side="left" align="start"`, which has no room left of the panel and flips to its right.
+    x: Vars.pick-beside;
+    y: max(8px, min(Vars.pick-y, root.space - self.height - 8px));
+    in property <length> space;
+}
+
+/// Floating variable mode menu (`VariableModeMenu.vue`).
+export component VariableModeMenuPopover inherits Rectangle {
+    visible: Vars.mode-menu-open;
+    x: SideLayout.sidebar-width + 8px;
+    y: max(56px, min(Vars.mode-menu-y, 480px));
+    width: Vars.mode-menu-col != "" ? 340px : 180px;
+    height: 180px;
+    background: transparent;
+
+    HorizontalLayout {
+        spacing: 4px;
+        alignment: start;
+        Rectangle {
+            width: 176px;
+            background: Theme.panel;
+            border-radius: 8px;
+            border-width: 1px;
+            border-color: Theme.border;
+            drop-shadow-color: Theme.floating-shadow-color;
+            drop-shadow-offset-y: 4px;
+            drop-shadow-blur: 12px;
+            VerticalLayout {
+                padding: 4px;
+                spacing: 2px;
+                Text {
+                    height: 22px;
+                    text: "  In this file";
+                    font-size: 10px;
+                    font-weight: Theme.weight-semibold;
+                    color: Theme.muted;
+                    vertical-alignment: center;
+                    accessible-role: none;
+                }
+                for col in Vars.mode-menu-cols: Rectangle {
+                    height: 28px;
+                    border-radius: 6px;
+                    background: col.id == Vars.mode-menu-col ? Theme.hover : (ct.has-hover ? Theme.panel-field : transparent);
+                    accessible-role: list-item;
+                    accessible-label: col.name;
+                    accessible-action-default => { Vars.mode-menu-pick-col(col.id); }
+                    HorizontalLayout {
+                        padding-left: 8px;
+                        padding-right: 6px;
+                        spacing: 4px;
+                        Text {
+                            horizontal-stretch: 1;
+                            text: col.name;
+                            font-size: 12px;
+                            color: Theme.surface;
+                            vertical-alignment: center;
+                            overflow: elide;
+                            accessible-role: none;
+                        }
+                        Image {
+                            y: 8px;
+                            width: 12px;
+                            height: 12px;
+                            source: @image-url("icons/chevron-right.svg");
+                            colorize: Theme.muted;
+                            accessible-role: none;
+                        }
+                    }
+                    ct := TouchArea {
+                        mouse-cursor: pointer;
+                        clicked => { Vars.mode-menu-pick-col(col.id); }
+                    }
+                }
+            }
+        }
+        if Vars.mode-menu-col != "": Rectangle {
+            width: 156px;
+            background: Theme.panel;
+            border-radius: 8px;
+            border-width: 1px;
+            border-color: Theme.border;
+            drop-shadow-color: Theme.floating-shadow-color;
+            drop-shadow-offset-y: 4px;
+            drop-shadow-blur: 12px;
+            VerticalLayout {
+                padding: 4px;
+                spacing: 2px;
+                for m in Vars.mode-menu-modes: Rectangle {
+                    height: 28px;
+                    border-radius: 6px;
+                    background: mt2.has-hover ? Theme.hover : transparent;
+                    accessible-role: list-item;
+                    accessible-label: m.name;
+                    accessible-checked: m.active;
+                    accessible-action-default => { Vars.mode-menu-pick-mode(m.id); }
+                    HorizontalLayout {
+                        padding-left: 8px;
+                        padding-right: 8px;
+                        spacing: 6px;
+                        Rectangle {
+                            width: 12px;
+                            if m.active: Image {
+                                y: 8px;
+                                width: 12px;
+                                height: 12px;
+                                source: @image-url("icons/check.svg");
+                                colorize: Theme.accent;
+                                accessible-role: none;
+                            }
+                        }
+                        Text {
+                            horizontal-stretch: 1;
+                            text: m.name;
+                            font-size: 12px;
+                            color: Theme.surface;
+                            vertical-alignment: center;
+                            overflow: elide;
+                            accessible-role: none;
+                        }
+                    }
+                    mt2 := TouchArea {
+                        mouse-cursor: pointer;
+                        clicked => { Vars.mode-menu-pick-mode(m.id); }
+                    }
+                }
+            }
+        }
+    }
+}

@@ -1,0 +1,423 @@
+// The state of the variables dialog and the variable bindings (`variables.slint`), apart from its
+// components so the panels can read it. Written by `rust/desktop/src/shell/variables/`.
+
+/// One entry of the dialog's menus: menus and selects share one list drawn over the dialog.
+export struct VarsMenuItem {
+    id: string,
+    label: string,
+    hint: string,
+    icon: image,
+    has-icon: bool,
+    separator: bool,
+    danger: bool,
+    disabled: bool,
+    /// A checkbox or the chosen option: draws its check mark, and keeps the column for it.
+    checkable: bool,
+    checked: bool,
+    submenu: bool,
+    /// A line that names what follows; it is not chosen.
+    heading: bool,
+}
+
+export struct VarsCollectionRow {
+    id: string,
+    name: string,
+    count: string,
+    active: bool,
+    library: bool,
+}
+
+export struct VarsGroupRow {
+    path: string,
+    label: string,
+    count: string,
+    depth: int,
+    active: bool,
+}
+
+/// A mode's column: its name and when it applies, in words or as the CSS it is written under.
+export struct VarsModeColumn {
+    id: string,
+    name: string,
+    condition: string,
+    condition-code: bool,
+}
+
+export struct VarsCell {
+    mode-id: string,
+    text: string,
+    has-swatch: bool,
+    swatch: color,
+    formula: string,
+    /// Says that the app cannot work the expression out; empty when it can.
+    unsupported: string,
+    alias: string,
+    expression: string,
+}
+
+/// One row of the list: a group's heading, or a token with one cell per mode.
+export struct VarsRow {
+    /// What assistive tech reads of the row: its name, CSS name and values.
+    description: string,
+    heading: bool,
+    id: string,
+    label: string,
+    css-name: string,
+    kind: string,
+    selected: bool,
+    /// Where the keyboard is.
+    current: bool,
+    /// What differs from the linked CSS file, in words; empty when nothing does.
+    drift: string,
+    /// `conflict`, `missing` or another kind.
+    drift-kind: string,
+    /// Added to a library's collection, which Figma does not show.
+    not-in-library: bool,
+    y: length,
+    height: length,
+    cells: [VarsCell],
+}
+
+export struct VarsModeEdit {
+    id: string,
+    name: string,
+    actions-label: string,
+    is-default: bool,
+    kind: string,
+    kind-label: string,
+    has-width: bool,
+    width: string,
+    custom: string,
+    custom-placeholder: string,
+    written-as: string,
+    hint: string,
+}
+
+/// A run of a formula or CSS expression: plain source, or a variable shown as a pill.
+export struct VarsPiece {
+    text: string,
+    pill: bool,
+    tooltip: string,
+    /// How code colours it: `keyword`, `tag`, `string`, `number`, `muted`, or nothing.
+    tone: string,
+}
+
+/// One line of a formula or of the stylesheet.
+export struct VarsLine {
+    pieces: [VarsPiece],
+}
+
+/// One mode's value in the token inspector.
+export struct VarsValue {
+    mode-id: string,
+    label: string,
+    /// The label stands above the value; with one mode the section's title does.
+    headed: bool,
+    /// `text`, `color`, `bool`, `formula`, `alias` or `unsupported`.
+    kind: string,
+    text: string,
+    placeholder: string,
+    swatch: color,
+    has-swatch: bool,
+    checked: bool,
+    /// The variable the value is an alias of.
+    alias: string,
+    /// Says that the app cannot work the expression out.
+    unsupported: string,
+    suffix: string,
+    error: string,
+    pieces: [VarsLine],
+    can-formula: bool,
+    can-expression: bool,
+    shows-expression: bool,
+    expression: string,
+    expression-pieces: [VarsLine],
+    expression-preview: string,
+    expression-error: string,
+}
+
+export struct VarsScope {
+    id: string,
+    label: string,
+    checked: bool,
+}
+
+export struct VarsPickItem {
+    id: string,
+    name: string,
+    /// What assistive tech reads, such as `solid fill brand-red`.
+    label: string,
+    /// The collection's name on the first item of its group, else empty.
+    section: string,
+    text: string,
+    has-swatch: bool,
+    swatch: color,
+    current: bool,
+}
+
+export struct VarsImportRow {
+    /// `collection:<i>` or `mode:<i>:<j>`.
+    id: string,
+    name: string,
+    label: string,
+    choice: string,
+    is-mode: bool,
+}
+
+export struct VarsPair {
+    name: string,
+    text: string,
+}
+
+export struct VarsReviewRow {
+    key: string,
+    name: string,
+    mode: string,
+    kind: string,
+    /// `kind` in words.
+    kind-label: string,
+    code: string,
+    code-is-color: bool,
+    code-color: color,
+    canvas: string,
+    canvas-is-color: bool,
+    canvas-color: color,
+    /// `code`, `canvas` or `skip`.
+    choice: string,
+}
+
+export struct VarModeMenuColData {
+    id: string,
+    name: string,
+    mode-name: string,
+}
+
+export struct VarModeMenuModeData {
+    id: string,
+    name: string,
+    active: bool,
+}
+
+/// What a field of the properties panel is bound to.
+export struct VarsBound {
+    /// 0 unbound, 1 bound, 2 bound to a variable with no value here.
+    state: int,
+    name: string,
+    /// Says the variable is gone from its library; empty while it is not.
+    deleted: string,
+    /// The variable's value beside its name.
+    text: string,
+}
+
+export global Vars {
+    /// Counts language changes, so every label reads its string again.
+    in-out property <int> language;
+    /// A string of the `variables` namespace, or of another as `namespace.key`.
+    pure callback string-for(string, int) -> string;
+    public pure function t(key: string) -> string { return root.string-for(key, root.language); }
+
+    in-out property <bool> open;
+    in-out property <bool> expanded;
+    /// CSS names have their own column; under the tokens' names otherwise.
+    in-out property <bool> css-column;
+    /// The panel changed between its layouts.
+    callback layout-changed();
+    /// Keys no field or list of the dialog took: the text, and whether Shift and Command are held.
+    callback dialog-key(string, bool, bool);
+
+    in-out property <[VarsCollectionRow]> collections;
+    in-out property <bool> has-collection;
+    in-out property <string> collection-id;
+    in-out property <string> collection-name;
+    in-out property <[VarsGroupRow]> groups;
+    in-out property <string> all-count;
+    in-out property <bool> all-active: true;
+    in-out property <string> search;
+    in-out property <bool> filtering;
+
+    in-out property <[VarsModeColumn]> modes;
+    in-out property <[VarsRow]> rows;
+    in-out property <length> rows-height;
+    /// A mode's value column hides in the compact layout, which shows one mode.
+    in-out property <string> shown-mode-name;
+    in-out property <bool> several-modes;
+    in-out property <string> selected-id;
+    in-out property <string> edit-id;
+    /// The mode whose value is edited in the list; empty while the name is.
+    in-out property <string> edit-mode;
+    in-out property <string> edit-text;
+    in-out property <length> scroll-y;
+    in-out property <length> list-height;
+
+    /// `none`, `collection`, `token`, `bulk` or `stylesheet`; the compact layout opens it over the list.
+    in-out property <string> inspector: "none";
+    in-out property <bool> detail-open;
+
+    in-out property <bool> collection-library;
+    in-out property <string> attribute;
+    in-out property <string> attribute-placeholder;
+    in-out property <string> attribute-hint;
+    in-out property <bool> attribute-invalid;
+    in-out property <[VarsModeEdit]> mode-edits;
+
+    in-out property <string> token-name;
+    in-out property <string> token-type;
+    in-out property <string> token-css-name;
+    in-out property <string> token-css-placeholder;
+    in-out property <bool> token-css-invalid;
+    in-out property <string> token-unit;
+    in-out property <string> values-title;
+    in-out property <[VarsValue]> values;
+    in-out property <[VarsScope]> scopes;
+    in-out property <string> token-description;
+    in-out property <bool> token-hidden;
+
+    in-out property <string> selected-count;
+    in-out property <string> bulk-group;
+
+    in-out property <string> stylesheet;
+    in-out property <[VarsLine]> stylesheet-lines;
+    /// Characters in its longest line.
+    in-out property <int> stylesheet-columns;
+    /// Copies from one line and column to another.
+    callback copy-stylesheet-part(int, int, int, int);
+    /// Goes up when the dialog takes the keyboard back.
+    in-out property <int> keys-seq;
+    /// Whether a mode says under its name when it applies.
+    in-out property <bool> modes-described;
+    /// The name of the button that opened the picker.
+    in-out property <string> pick-title;
+
+    // The CSS file link.
+    in-out property <bool> sync-linked;
+    in-out property <int> sync-count;
+    in-out property <string> sync-text;
+    in-out property <string> sync-file;
+
+    // Text fields commit through one path, so an edit that is still open is never lost: the field
+    // reports what is typed, and whatever happens next commits it.
+    in-out property <string> focus-key;
+    in-out property <int> focus-seq;
+    /// Counts the times every field shows its saved value again.
+    in-out property <int> fields-seq;
+    /// Moves the keyboard to the list.
+    in-out property <int> list-seq;
+    callback field-edited(string, string);
+    callback field-accept(string, string);
+    callback field-cancel(string);
+    callback field-blur(string);
+
+    /// A button: its action id and argument.
+    callback action(string, string);
+
+    // Menus and selects.
+    in-out property <string> menu;
+    in-out property <length> menu-x;
+    in-out property <length> menu-y;
+    in-out property <length> menu-width;
+    /// The menu ends at `menu-x` instead of starting there.
+    in-out property <bool> menu-end;
+    in-out property <[VarsMenuItem]> menu-items;
+    in-out property <int> menu-current: -1;
+    in-out property <string> submenu;
+    in-out property <length> submenu-y;
+    in-out property <[VarsMenuItem]> submenu-items;
+    in-out property <int> submenu-current: -1;
+    callback open-menu(string, string, length, length, length, bool);
+    callback menu-pick(string);
+    callback menu-close();
+    callback menu-hover(int);
+    callback menu-key(string) -> bool;
+
+    // The list.
+    callback row-press(string, bool, bool);
+    callback row-context(string, length, length);
+    callback row-edit(string, string);
+    callback list-key(string, bool, bool) -> bool;
+
+    // Formula fields.
+    in-out property <string> complete-key;
+    /// Under the field, in the window.
+    in-out property <length> complete-x;
+    in-out property <length> complete-y;
+    in-out property <length> complete-width;
+    in-out property <[VarsPickItem]> completions;
+    in-out property <int> complete-current;
+    /// Where the swatch that opens the colour picker is.
+    in-out property <length> color-y;
+    in-out property <string> caret-key;
+    in-out property <int> caret-seq;
+    in-out property <int> caret;
+    in-out property <string> formula-text;
+    /// The field, its text and the caret (bytes).
+    callback formula-edited(string, string, int);
+    /// The caret of a field whose picker opens, which is where the variable goes.
+    callback caret-moved(string, string, int);
+    /// `up`, `down`, `accept` or `close`; whether the list took it.
+    callback complete-key-pressed(string, string) -> bool;
+    callback complete-pick(int);
+
+    // The variable picker, of a value in the dialog or of a field in the properties panel.
+    in-out property <bool> pick-open;
+    /// Opened in the dialog.
+    in-out property <bool> pick-in-dialog;
+    in-out property <string> pick-target;
+    in-out property <string> pick-heading;
+    in-out property <string> pick-current;
+    in-out property <string> pick-search;
+    in-out property <length> pick-x;
+    in-out property <length> pick-y: 160px;
+    /// Where the picker of a properties field starts: 8px after its button.
+    in-out property <length> pick-beside: 225px;
+    in-out property <[VarsPickItem]> pick-items;
+    in-out property <int> pick-highlighted;
+    in-out property <string> pick-placeholder;
+    in-out property <string> pick-empty;
+    in-out property <string> pick-create-label;
+    in-out property <bool> pick-creating;
+    in-out property <string> pick-create-name;
+    /// The binding of a field's target, read again when `bound-seq` counts.
+    in-out property <int> bound-seq;
+    pure callback bound-of(string, int) -> VarsBound;
+    callback pick-open-for(string, length);
+    callback pick-open-value(string, length, length);
+    callback pick-close();
+    callback pick-search-changed(string);
+    callback pick-select(string);
+    callback pick-detach();
+    callback pick-create();
+    callback pick-create-start();
+    callback pick-key(string) -> bool;
+
+    // The variable mode menu of the properties panel.
+    in-out property <bool> mode-menu-open;
+    in-out property <string> mode-menu-col;
+    in-out property <length> mode-menu-y: 160px;
+    in-out property <[VarModeMenuColData]> mode-menu-cols;
+    in-out property <[VarModeMenuModeData]> mode-menu-modes;
+    callback mode-menu-toggle(length);
+    callback mode-menu-close();
+    callback mode-menu-pick-col(string);
+    callback mode-menu-pick-mode(string);
+
+    // The import dialog.
+    in-out property <bool> import-open;
+    in-out property <bool> import-empty;
+    in-out property <[string]> import-issues;
+    in-out property <bool> import-missing-files;
+    in-out property <[VarsImportRow]> import-rows;
+    in-out property <bool> import-add-missing;
+    in-out property <[VarsPair]> import-skipped;
+    in-out property <bool> import-skipped-open;
+    in-out property <string> import-summary;
+    in-out property <bool> import-ready;
+
+    // The review of what differs from the CSS file.
+    in-out property <bool> review-open;
+    in-out property <string> review-title;
+    in-out property <[VarsReviewRow]> review-rows;
+    in-out property <[VarsPair]> review-incoming;
+    in-out property <bool> review-incoming-open;
+    in-out property <[VarsPair]> review-missing;
+    in-out property <bool> review-missing-open;
+}

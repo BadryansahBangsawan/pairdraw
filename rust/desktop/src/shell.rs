@@ -52,6 +52,7 @@ mod u8;
 mod u9;
 mod u9p2;
 mod ui5;
+pub mod variables;
 pub mod windows;
 
 pub use num::tooltip_window_event;
@@ -303,6 +304,10 @@ pub fn apply_theme(window: &MainWindow, theme: ResolvedTheme, accent: &AccentPre
     global.set_panel_secondary(token("--color-panel-secondary"));
     global.set_component(token("--color-component"));
     global.set_slot(token("--color-slot"));
+    global.set_code_keyword(token("--color-code-keyword"));
+    global.set_code_tag(token("--color-code-tag"));
+    global.set_code_string(token("--color-code-string"));
+    global.set_code_number(token("--color-code-number"));
     global.set_checkerboard(token("--color-checkerboard"));
     global.set_checkerboard_muted(token("--color-checkerboard-muted"));
     global.set_warning(token("--color-warning"));
@@ -1084,6 +1089,9 @@ pub struct Shell {
     pub services_ui: services::DesktopServicesUi,
     /// U4 components, variables, prototype, comments, design memory, and design check state.
     pub u4: RefCell<u4::U4UiState>,
+    /// The Variables dialog, the variable picker and the mode menu.
+    pub vars: RefCell<variables::VarsState>,
+    pub bound: variables::BoundFields,
     /// U6 export, clipboard, import prompt, and static Code panel UI state.
     pub u6: u6::U6UiState,
     /// U7 built-in browser window hub and UI state.
@@ -1117,6 +1125,18 @@ pub trait FilePicker {
     fn pick_folder(&mut self) -> Option<String> {
         None
     }
+    /// Design token files to import; empty when cancelled.
+    fn pick_token_files(&mut self) -> Vec<String> {
+        Vec::new()
+    }
+    /// A stylesheet to link, or `None` when cancelled.
+    fn pick_css(&mut self) -> Option<String> {
+        None
+    }
+    /// Where to export `name`, a `label` file, or `None` when cancelled.
+    fn pick_export(&mut self, _name: &str, _label: &str, _extension: &str) -> Option<String> {
+        None
+    }
 }
 
 /// No dialogs: the headless window (tests, flows, shots) answers every pick with Cancel.
@@ -1138,6 +1158,9 @@ pub struct QueuedFilePicker {
     pub open_queue: std::collections::VecDeque<String>,
     pub save_queue: std::collections::VecDeque<String>,
     pub folder_queue: std::collections::VecDeque<String>,
+    pub token_files_queue: std::collections::VecDeque<Vec<String>>,
+    pub css_queue: std::collections::VecDeque<String>,
+    pub export_queue: std::collections::VecDeque<String>,
 }
 
 impl FilePicker for QueuedFilePicker {
@@ -1151,6 +1174,18 @@ impl FilePicker for QueuedFilePicker {
 
     fn pick_folder(&mut self) -> Option<String> {
         self.folder_queue.pop_front()
+    }
+
+    fn pick_token_files(&mut self) -> Vec<String> {
+        self.token_files_queue.pop_front().unwrap_or_default()
+    }
+
+    fn pick_css(&mut self) -> Option<String> {
+        self.css_queue.pop_front()
+    }
+
+    fn pick_export(&mut self, _name: &str, _label: &str, _extension: &str) -> Option<String> {
+        self.export_queue.pop_front()
     }
 }
 
@@ -1176,6 +1211,31 @@ impl FilePicker for SystemFilePicker {
     fn pick_folder(&mut self) -> Option<String> {
         rfd::FileDialog::new()
             .pick_folder()
+            .map(|path| path.to_string_lossy().into_owned())
+    }
+
+    fn pick_token_files(&mut self) -> Vec<String> {
+        rfd::FileDialog::new()
+            .add_filter("Design tokens", &["json", "tokens", "zip"])
+            .pick_files()
+            .unwrap_or_default()
+            .iter()
+            .map(|path| path.to_string_lossy().into_owned())
+            .collect()
+    }
+
+    fn pick_css(&mut self) -> Option<String> {
+        rfd::FileDialog::new()
+            .add_filter("CSS", &["css"])
+            .pick_file()
+            .map(|path| path.to_string_lossy().into_owned())
+    }
+
+    fn pick_export(&mut self, name: &str, label: &str, extension: &str) -> Option<String> {
+        rfd::FileDialog::new()
+            .add_filter(label, &[extension])
+            .set_file_name(name)
+            .save_file()
             .map(|path| path.to_string_lossy().into_owned())
     }
 }
@@ -2254,6 +2314,8 @@ pub fn install(
             commands: RefCell::default(),
             services_ui: services::DesktopServicesUi::default(),
             u4: RefCell::default(),
+            vars: RefCell::default(),
+            bound: Rc::default(),
             u6: u6::U6UiState::new(cfg!(not(test))),
             browser: Rc::new(crate::browser::BrowserHub::new()),
             u7: RefCell::default(),
@@ -2293,6 +2355,7 @@ pub fn install(
     reorder::install(window, &shell);
     side_layout::install(window, &shell);
     u4::install(window, &shell);
+    variables::install(window, &shell);
     u7::install(window, &shell);
     u8::install(window, &shell);
     sh::install(window, &shell);

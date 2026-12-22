@@ -403,11 +403,12 @@ fn lane_dp_design_panel_sections_end_to_end() {
         a.editor.set_selected_ids(vec![star_id.clone()]);
     }
     shell.borrow_mut().refresh_panels(true);
-    u4.invoke_var_bind_open_for("num:opacity".into(), 200.0);
-    assert!(u4.get_var_bind_open());
-    assert_eq!(u4.get_var_bind_options().row_count(), 1);
-    let vid = u4.get_var_bind_options().row_data(0).expect("opt").id;
-    u4.invoke_var_bind_select(vid);
+    let vars = window.global::<pairdraw_desktop::Vars>();
+    vars.invoke_pick_open_for("num:opacity".into(), 200.0);
+    assert!(vars.get_pick_open());
+    assert_eq!(vars.get_pick_items().row_count(), 1);
+    let vid = vars.get_pick_items().row_data(0).expect("opt").id;
+    vars.invoke_pick_select(vid);
     assert!(panels.get_bound_opacity());
 
     // 16. Multi-selection spacing + boolean ops button.

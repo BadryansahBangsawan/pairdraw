@@ -14,7 +14,9 @@ import { Num } from "number-field.slint";
 import { Reorder } from "reorder.slint";
 import { SideLayout, SplitHandle } from "splitter.slint";
 import { Panels, LeftPanel, ColorPickerPopover, FontPickerPopover, SelectMenuPopover, HtmlExportPopover, PageRowData, LayerRowData, PaintRowData, EffectRowData, LayoutGridRowData, GridTrackRowData, SelectionColorRowData, VarModeAppliedRowData, FramePresetItemData, FramePresetCategoryData, SlotPreferredRowData, SlotRowData, FontAxisRowData, ExportRowData, FontRowData } from "panels.slint";
-import { U4, VariablesDialog, VariableBindingPopover, VariableModeMenuPopover, CommentPinsOverlay, CommentDeleteDialog, DesignMemoryDialog, PrototypePreviewOverlay, VariantPropRowData, InstanceVariantRowData, VarCollectionRowData, VarModeColData, VarValueCellData, VarRowData, VarScopeRowData, ComponentPropRowData, VarBindOptionData, VarModeMenuColData, VarModeMenuModeData, PrototypeReactionRowData, CommentThreadRowData, CommentPinData, CommentReplyData, DesignMemoryRuleData, DesignMemoryDecisionData, DesignMemoryExampleData, LintIssueRowData, LintGroupRowData } from "u4.slint";
+import { Vars, VarsMenuItem, VarsCollectionRow, VarsGroupRow, VarsModeColumn, VarsCell, VarsRow, VarsModeEdit, VarsPiece, VarsLine, VarsValue, VarsScope, VarsPickItem, VarsImportRow, VarsPair, VarsReviewRow, VarsBound, VarModeMenuColData, VarModeMenuModeData } from "variables-state.slint";
+import { VariablesDialog, VariableBindingPopover, VariableModeMenuPopover } from "variables.slint";
+import { U4, CommentPinsOverlay, CommentDeleteDialog, DesignMemoryDialog, PrototypePreviewOverlay, VariantPropRowData, InstanceVariantRowData, ComponentPropRowData, PrototypeReactionRowData, CommentThreadRowData, CommentPinData, CommentReplyData, DesignMemoryRuleData, DesignMemoryDecisionData, DesignMemoryExampleData, LintIssueRowData, LintGroupRowData } from "u4.slint";
 import { U7, BrowserToolbarPopover } from "u7.slint";
 import { U8, StockPhotoRowData, MediaSettingsContent, ImageAIPromptDialog, PhotoPickerPopover } from "u8.slint";
 import { ContextMenuLayer, ContextMenuUi, ContextRowData } from "context-menu.slint";
@@ -24,7 +26,7 @@ import { Icons, InsertIconButton, IconPickerPopover, IconEditsDialog, IconCellDa
 import { UI5, CredentialAccessSection, ShowUiPill, RenameSelectionDialog, TextLinkPopover, CardSurface } from "ui5.slint";
 import { U9P2, LayerTypeItemData, LayerTypeMenuPopover, ComponentToFrameDialog } from "u9p2.slint";
 import { Panes, PaneHeaderData, PaneSeamData, PaneChrome, PaneMenuLayer } from "panes.slint";
-export { Icons, IconCellData, IconGroupData, IconSetRowData, IconRangeData, IconToggleData, ContextMenuUi, ContextRowData, Num, Reorder, SideLayout, Tips, UI5, Panes, PaneHeaderData, PaneSeamData, U9P2, LayerTypeItemData, MenuModel, Theme, Panels, PageRowData, LayerRowData, PaintRowData, EffectRowData, LayoutGridRowData, GridTrackRowData, SelectionColorRowData, VarModeAppliedRowData, FramePresetItemData, FramePresetCategoryData, SlotPreferredRowData, SlotRowData, FontAxisRowData, ExportRowData, FontRowData, U4, U7, U8, SH, U9, AssetVariantRowData, AssetItemData, AssetGridRowData, AssetGroupData, LibrarySummaryRowData, MissingLibraryRowData, LibraryUpdateGroupRowData, PublishChangeRowData, StockPhotoRowData, ShortcutRowData, ShortcutGroupData, DiagnosticRowData, VariantPropRowData, InstanceVariantRowData, VarCollectionRowData, VarModeColData, VarValueCellData, VarRowData, VarScopeRowData, ComponentPropRowData, VarBindOptionData, VarModeMenuColData, VarModeMenuModeData, PrototypeReactionRowData, CommentThreadRowData, CommentPinData, CommentReplyData, DesignMemoryRuleData, DesignMemoryDecisionData, DesignMemoryExampleData, LintIssueRowData, LintGroupRowData }
+export { Icons, IconCellData, IconGroupData, IconSetRowData, IconRangeData, IconToggleData, Vars, VarsMenuItem, VarsCollectionRow, VarsGroupRow, VarsModeColumn, VarsCell, VarsRow, VarsModeEdit, VarsPiece, VarsLine, VarsValue, VarsScope, VarsPickItem, VarsImportRow, VarsPair, VarsReviewRow, VarsBound, VarModeMenuColData, VarModeMenuModeData, UI5, U9P2, LayerTypeItemData, MenuModel, Theme, Panels, PageRowData, LayerRowData, PaintRowData, EffectRowData, LayoutGridRowData, GridTrackRowData, SelectionColorRowData, VarModeAppliedRowData, FramePresetItemData, FramePresetCategoryData, SlotPreferredRowData, SlotRowData, FontAxisRowData, ExportRowData, FontRowData, U4, U7, U8, SH, U9, AssetVariantRowData, AssetItemData, AssetGridRowData, AssetGroupData, LibrarySummaryRowData, MissingLibraryRowData, LibraryUpdateGroupRowData, PublishChangeRowData, StockPhotoRowData, ShortcutRowData, ShortcutGroupData, DiagnosticRowData, VariantPropRowData, InstanceVariantRowData, ComponentPropRowData, PrototypeReactionRowData, CommentThreadRowData, CommentPinData, CommentReplyData, DesignMemoryRuleData, DesignMemoryDecisionData, DesignMemoryExampleData, LintIssueRowData, LintGroupRowData, ContextMenuUi, ContextRowData, Num, Reorder, SideLayout, Tips, Panes, PaneHeaderData, PaneSeamData }
 
 /// A conflicting variable collection or shared style row shown in `ClipboardImportDialog`.
 export struct ClipboardConflictRowData {
@@ -5319,24 +5321,24 @@ export component MainWindow inherits MenuWindow {
     }
 
     // The colour and font pickers float beside the sidebar; a click outside closes them.
-    if Panels.picker-open || Panels.fonts-open || Panels.menu-open || Panels.html-popover-open || U4.var-bind-open || U4.var-mode-menu-open: TouchArea {
+    if (Panels.picker-open && !Vars.open) || Panels.fonts-open || Panels.menu-open || Panels.html-popover-open || (Vars.pick-open && !Vars.pick-in-dialog) || Vars.mode-menu-open: TouchArea {
         clicked => {
             if (Panels.picker-open) { Panels.picker-close(); }
             if (Panels.fonts-open) { Panels.fonts-close(); }
             if (Panels.menu-open) { Panels.menu-close(); }
             if (Panels.html-popover-open) { Panels.close-html-popover(); }
-            if (U4.var-bind-open) { U4.var-bind-close(); }
-            if (U4.var-mode-menu-open) { U4.var-mode-menu-close(); }
+            if (Vars.pick-open) { Vars.pick-close(); }
+            if (Vars.mode-menu-open) { Vars.mode-menu-close(); }
         }
     }
     if Panels.html-popover-open: HtmlExportPopover {
         x: SideLayout.sidebar-width + 24px;
         y: min(max(root.height - self.height - 16px, 52px), root.height - self.height - 8px);
     }
-    if U4.var-bind-open: VariableBindingPopover {}
-    if U4.var-mode-menu-open: VariableModeMenuPopover {}
+    if Vars.pick-open && !Vars.pick-in-dialog: VariableBindingPopover { space: root.height; }
+    if Vars.mode-menu-open: VariableModeMenuPopover {}
     // `side="right" align="center"` beside the swatch, kept inside the window.
-    if Panels.picker-open: ColorPickerPopover {
+    if Panels.picker-open && !Vars.open: ColorPickerPopover {
         x: 48px;
         y: min(max(Panels.picker-y - self.height / 2, 52px), root.height - self.height - 8px);
     }
@@ -5362,6 +5364,12 @@ export component MainWindow inherits MenuWindow {
         y: max(min(Icons.swapping ? Icons.swap-y : toolbar.insert-icon-anchor.y - 8px - self.height, root.height - self.height - 8px), 8px);
     }
     if Icons.asking: IconEditsDialog {
+        width: root.width;
+        height: root.height;
+    }
+    VariablesDialog {
+        x: 0;
+        y: 0;
         width: root.width;
         height: root.height;
     }
@@ -5620,13 +5628,6 @@ export component MainWindow inherits MenuWindow {
         conflicts: root.import-conflicts;
         answer(choice) => { root.import-answer(choice); }
         set-resolution(id, res) => { root.import-set-resolution(id, res); }
-    }
-
-    VariablesDialog {
-        x: 0;
-        y: 0;
-        width: root.width;
-        height: root.height;
     }
 
     DesignMemoryDialog {

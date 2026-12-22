@@ -21,7 +21,7 @@ use crate::number_to_string;
 use crate::values::variable_to_json;
 
 /// `String(Number(value.toFixed(6)))`.
-pub(crate) fn trim_number(value: f64) -> String {
+pub fn trim_number(value: f64) -> String {
     if !value.is_finite() || value.abs() >= 1e21 {
         return number_to_string(value);
     }
@@ -30,7 +30,7 @@ pub(crate) fn trim_number(value: f64) -> String {
 }
 
 /// `tokenNumberToCSS(value, unit)`: a stored number written in its unit.
-pub(crate) fn token_number_to_css(value: f64, unit: &str) -> String {
+pub fn token_number_to_css(value: f64, unit: &str) -> String {
     let number = trim_number(token_number_in_unit(value, unit));
     if unit == "none" || number == "0" {
         number

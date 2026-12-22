@@ -5,10 +5,10 @@ use std::cell::RefCell;
 use std::rc::Rc;
 
 use scene_graph::types::JsString;
-use slint::{ComponentHandle as _, Model as _};
+use slint::ComponentHandle as _;
 
 use super::Shell;
-use crate::{App, MainWindow, Reorder, U4};
+use crate::{App, MainWindow, Reorder};
 
 /// `getReorderDestinationIndex` (`@atlaskit/pragmatic-drag-and-drop-hitbox`): the index the row at
 /// `start` ends at when it is dropped before or after the row at `target`.
@@ -22,29 +22,6 @@ pub fn destination_index(start: usize, target: usize, before: bool) -> usize {
     } else {
         target + 1
     }
-}
-
-/// `reorderedVariableIds(order, visible, source, targetIndex)` (`app/editor/tokens/model.ts`): the
-/// rows on screen take their new order in the places they held, so hidden ones stay put.
-pub fn reordered_ids<T: Clone + PartialEq>(
-    order: &[T],
-    visible: &[T],
-    source: &T,
-    target: usize,
-) -> Vec<T> {
-    let mut moved: Vec<T> = visible.iter().filter(|id| *id != source).cloned().collect();
-    moved.insert(target.min(moved.len()), source.clone());
-    let mut next = moved.into_iter();
-    order
-        .iter()
-        .map(|id| {
-            if visible.contains(id) {
-                next.next().unwrap_or_else(|| id.clone())
-            } else {
-                id.clone()
-            }
-        })
-        .collect()
 }
 
 impl Shell {
@@ -103,48 +80,6 @@ impl Shell {
         }
         self.after_panel_edit();
     }
-
-    fn reorder_variable(&mut self, source: &str, target: &str, before: bool) {
-        let Some(window) = self.window() else { return };
-        let u4 = window.global::<U4>();
-        let visible: Vec<JsString> = u4
-            .get_var_rows()
-            .iter()
-            .map(|row| JsString::from(row.id.as_str()))
-            .collect();
-        let source = JsString::from(source);
-        let target = JsString::from(target);
-        let (Some(from), Some(over)) = (
-            visible.iter().position(|id| *id == source),
-            visible.iter().position(|id| *id == target),
-        ) else {
-            return;
-        };
-        let to = destination_index(from, over, before);
-        if to == from {
-            return;
-        }
-        if let Some(app) = self.app() {
-            let mut app = app.borrow_mut();
-            let App {
-                document, editor, ..
-            } = &mut *app;
-            let collection = JsString::from(u4.get_var_active_collection_id().as_str());
-            let Some(order) = document
-                .graph()
-                .vars()
-                .collections()
-                .get(&collection)
-                .map(|held| held.variable_ids.clone())
-            else {
-                return;
-            };
-            let next = reordered_ids(&order, &visible, &source, to);
-            let _ = editor.set_variable_order(document.graph_mut(), &collection, &next);
-            app.dirty = true;
-        }
-        self.after_panel_edit();
-    }
 }
 
 pub(super) fn install(window: &MainWindow, shell: &Rc<RefCell<Shell>>) {
@@ -162,7 +97,9 @@ pub(super) fn install(window: &MainWindow, shell: &Rc<RefCell<Shell>>) {
 
 #[cfg(test)]
 mod tests {
-    use super::{destination_index, reordered_ids};
+    use app_design_extras::tokens::model::reordered_variable_ids;
+
+    use super::destination_index;
 
     /// Every start, target and edge of a list of four, from the package's own function.
     #[test]
@@ -178,14 +115,16 @@ mod tests {
 
     #[test]
     fn hidden_rows_keep_their_places() {
-        let order = ["a", "b", "c", "d", "e"];
+        let ids = |text: &str| -> Vec<String> { text.split(' ').map(str::to_owned).collect() };
+        let order = ids("a b c d e");
+        let visible = ids("a c e");
         assert_eq!(
-            reordered_ids(&order, &["a", "c", "e"], &"a", 2),
-            ["c", "b", "e", "d", "a"]
+            reordered_variable_ids(&order, &visible, "a", 2),
+            ids("c b e d a")
         );
         assert_eq!(
-            reordered_ids(&order, &["a", "c", "e"], &"e", 0),
-            ["e", "b", "a", "d", "c"]
+            reordered_variable_ids(&order, &visible, "e", 0),
+            ids("e b a d c")
         );
     }
 

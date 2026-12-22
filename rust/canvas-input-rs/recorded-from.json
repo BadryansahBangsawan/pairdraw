@@ -1,0 +1,27 @@
+{
+  "unit": "driver.ts",
+  "files": 929,
+  "fingerprint": "2aaa935b05d0b177",
+  "loosened": {
+    "float_tolerance": null,
+    "ignore_key_order": false,
+    "messages": false
+  },
+  "cases": 412,
+  "cases_hash": "e0ee41d0c870cc16",
+  "coverage": {
+    "lines": 120,
+    "reached": 114,
+    "files": [
+      {
+        "file": "gesture-globals.mjs",
+        "lines": 120,
+        "reached": 114,
+        "missed": "83-85, 96-97, 100"
+      }
+    ]
+  },
+  "generated": 412,
+  "dropped": 0,
+  "inapplicable": 0
+}

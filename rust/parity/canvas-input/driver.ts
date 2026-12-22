@@ -1,0 +1,1546 @@
+/**
+ * Parity driver for the canvas input logic of `packages/vue/src/shared/input/**` and
+ * `packages/vue/src/canvas/**` (lane U10, milestone 4).
+ *
+ * One sync entry `runCanvasInputScript(script)` takes a JSON script and returns a JSON result.
+ * Each op calls the TS function at `003ed1ce49` with fake editor/text-editor objects that record
+ * the calls it makes, in the same fields and order the Rust port reads. The Rust counterpart is
+ * `rust/canvas-input-rs` over `rust/shared/canvas-input`.
+ */
+// @ts-nocheck
+import { makeCanvas, setNow, useVirtualTimers, windowTarget } from './gesture-globals.mjs'
+import { effectScope, nextTick, ref } from 'vue'
+import { createEditor } from '../../../packages/core/src/editor/create.ts'
+import { opacityFromBuffer } from '../../../packages/core/src/editor/nodes.ts'
+import { generatedFrameText } from '../../../packages/scene-graph/src/generated/index.ts'
+import { useCanvasInput } from '../../../packages/vue/src/canvas/useCanvasInput.ts'
+import { canonicalNode } from '../scene-graph/types/check.ts'
+import { createClickCounter } from '../../../packages/vue/src/shared/input/click-count.ts'
+import { isPastPointerDragThreshold } from '../../../packages/vue/src/shared/input/drag-threshold.ts'
+import { createTextKeyDownHandler } from '../../../packages/vue/src/canvas/text-edit/keyboard.ts'
+import {
+  extendSelectionForDeletion,
+  handleNavigationKey
+} from '../../../packages/vue/src/canvas/text-edit/navigation.ts'
+import {
+  createTextListActions,
+  listTypeOf,
+  paragraphSpacingChanges,
+  paragraphSpacingOf
+} from '../../../packages/vue/src/canvas/text-edit/paragraphs.ts'
+import {
+  autoLayoutInsertIndex,
+  computeAutoLayoutIndicatorForFrame
+} from '../../../packages/vue/src/shared/input/auto-layout/index.ts'
+import {
+  autoLayoutValueAnchor,
+  autoLayoutValueField,
+  resolveAutoLayoutHover
+} from '../../../packages/vue/src/shared/input/auto-layout/hover.ts'
+import {
+  autoLayoutDragChanges,
+  hitAutoLayoutHandle,
+  measureAutoLayoutHandles
+} from '../../../packages/core/src/layout/auto-layout-handles.ts'
+import { SceneGraph } from '../../../packages/scene-graph/src/graph.ts'
+import {
+  collectFlowDrags,
+  flowBlockBounds,
+  flowOrder,
+  flowSlot
+} from '../../../packages/vue/src/shared/input/flow-reorder.ts'
+import {
+  cycleSafeTarget,
+  findMoveDropTarget,
+  reparentDroppedNodes
+} from '../../../packages/vue/src/shared/input/drop-target.ts'
+import { resolveShapeHandleHover } from '../../../packages/vue/src/shared/input/shape-handles.ts'
+import {
+  buildResizeCursor,
+  buildRotationCursor,
+  MOVE_CURSOR
+} from '../../../packages/vue/src/shared/input/geometry.ts'
+import {
+  pressesTinyLayer,
+  transformZoneAt
+} from '../../../packages/core/src/geometry/transform-zones.ts'
+import {
+  cornerRadiusAtPoint,
+  cornerRadiusChanges,
+  dragsSingleCorner,
+  pointCountAtPoint,
+  starRatioAtPoint
+} from '../../../packages/core/src/geometry/handles/shape.ts'
+import {
+  arcChanges,
+  arcHandles
+} from '../../../packages/core/src/geometry/handles/arc.ts'
+import {
+  computePixelGridSnap,
+  resolveVertexSnap
+} from '../../../packages/vue/src/shared/input/snap.ts'
+import { selectedTopLevelGuideFrameId } from '../../../packages/vue/src/canvas/guides/input.ts'
+import { hitTestGuides } from '../../../packages/core/src/canvas/guides/hit-test.ts'
+import { computeGuideRedline } from '../../../packages/core/src/canvas/guides/redlines.ts'
+import {
+  editVerticesInRect,
+  hitTestEditHandle,
+  hitTestEditRegion,
+  hitTestEditSegment,
+  hitTestEditVertex,
+  isEndpoint
+} from '../../../packages/vue/src/shared/input/vector/hit-test.ts'
+import { handleNodeEditDoubleClick } from '../../../packages/vue/src/canvas/vector-input/double-click.ts'
+import { updateNodeEditHover } from '../../../packages/vue/src/canvas/vector-input/input.ts'
+import { handleBendHandleMove } from '../../../packages/vue/src/canvas/vector-input/bend.ts'
+
+const asObject = (value) =>
+  typeof value === 'object' && value !== null && !Array.isArray(value) ? value : null
+const text = (value) => (typeof value === 'string' ? value : '')
+const num = (value) => (typeof value === 'number' ? value : 0)
+const flag = (value, fallback) => (typeof value === 'boolean' ? value : fallback)
+
+function keyEvent(op) {
+  return {
+    code: text(op.code),
+    shiftKey: flag(op.shift, false),
+    altKey: flag(op.alt, false),
+    metaKey: flag(op.meta, false),
+    ctrlKey: flag(op.ctrl, false)
+  }
+}
+
+function fakeTextEditor(actions) {
+  const rec = (name) => (...args) => {
+    if (args.length === 0) actions.push(name)
+    else actions.push(`${name}(${args.map((a) => String(a)).join(',')})`)
+  }
+  return {
+    selectAll: rec('selectAll'),
+    moveLeft: rec('moveLeft'),
+    moveRight: rec('moveRight'),
+    moveWordLeft: rec('moveWordLeft'),
+    moveWordRight: rec('moveWordRight'),
+    moveToLineStart: rec('moveToLineStart'),
+    moveToLineEnd: rec('moveToLineEnd'),
+    moveUp: rec('moveUp'),
+    moveDown: rec('moveDown')
+  }
+}
+
+const LIST_TYPES = new Set(['NONE', 'UNORDERED', 'ORDERED'])
+
+function readStyle(raw) {
+  const src = asObject(raw) ?? {}
+  const style = {
+    listType: LIST_TYPES.has(text(src.listType)) ? text(src.listType) : 'NONE',
+    indentation: num(src.indentation)
+  }
+  for (const field of ['listSpacing', 'paragraphSpacing', 'paragraphIndent']) {
+    if (typeof src[field] === 'number') style[field] = src[field]
+  }
+  return style
+}
+
+function serializeStyle(style) {
+  const out = { listType: text(style.listType) || 'NONE', indentation: num(style.indentation) }
+  for (const field of ['listSpacing', 'paragraphSpacing', 'paragraphIndent']) {
+    if (typeof style[field] === 'number') out[field] = style[field]
+  }
+  return out
+}
+
+function serializeStyles(styles) {
+  return (Array.isArray(styles) ? styles : []).map(serializeStyle)
+}
+
+function readNode(raw) {
+  const src = asObject(raw) ?? {}
+  return {
+    id: text(src.id),
+    text: text(src.text),
+    textParagraphs: Array.isArray(src.textParagraphs) ? src.textParagraphs.map(readStyle) : [],
+    listSpacing: num(src.listSpacing),
+    paragraphSpacing: num(src.paragraphSpacing),
+    paragraphIndent: num(src.paragraphIndent)
+  }
+}
+
+function readEditing(op, node) {
+  const editing = flag(op.editing, true)
+  const selection =
+    Array.isArray(op.selection) && op.selection.length >= 2 &&
+    typeof op.selection[0] === 'number' && typeof op.selection[1] === 'number'
+      ? [op.selection[0], op.selection[1]]
+      : null
+  const cursor = num(op.cursor)
+  const store = {
+    state: { editingTextId: editing ? node.id : null },
+    textEditor: editing
+      ? {
+          state: { cursor },
+          getSelectionRange: () => selection,
+          rebuildParagraph: () => {}
+        }
+      : null
+  }
+  return { store, editing, selection, cursor }
+}
+
+const NODE_TYPE_SET = new Set([
+  'RECTANGLE',
+  'POLYGON',
+  'STAR',
+  'ELLIPSE',
+  'FRAME',
+  'GROUP',
+  'COMPONENT',
+  'INSTANCE',
+  'TEXT',
+  'VECTOR',
+  'LINE',
+  'SLICE',
+  'SECTION',
+  'BOOLEAN_OPERATION',
+  'COMPONENT_SET',
+  'STICKY',
+  'SHAPE_WITH_TEXT',
+  'CONNECTOR',
+  'ROUNDED_RECTANGLE',
+  'SCRIPT',
+  'CANVAS'
+])
+const NUMBER_PROPS = [
+  'x', 'y', 'width', 'height', 'rotation', 'cornerRadius', 'topLeftRadius',
+  'topRightRadius', 'bottomRightRadius', 'bottomLeftRadius', 'pointCount',
+  'starInnerRadius', 'itemSpacing', 'counterAxisSpacing', 'paddingTop', 'paddingRight',
+  'paddingBottom', 'paddingLeft', 'cornerSmoothing', 'minWidth', 'minHeight', 'maxWidth',
+  'maxHeight'
+]
+const BOOL_PROPS = [
+  'independentCorners', 'visible', 'locked', 'flipX', 'flipY', 'clipsContent',
+  'autoRename', 'hangingList'
+]
+const ENUM_PROPS = {
+  layoutMode: ['HORIZONTAL', 'VERTICAL', 'NONE'],
+  layoutWrap: ['NO_WRAP', 'WRAP'],
+  primaryAxisAlign: ['MIN', 'CENTER', 'MAX', 'SPACE_BETWEEN'],
+  counterAxisAlign: ['MIN', 'CENTER', 'MAX', 'BASELINE'],
+  layoutPositioning: ['AUTO', 'ABSOLUTE'],
+  layoutDirection: ['AUTO', 'LTR', 'RTL']
+}
+
+function sanitizeProps(raw) {
+  const src = asObject(raw) ?? {}
+  const out = {}
+  for (const key of NUMBER_PROPS) {
+    if (typeof src[key] === 'number' && Number.isFinite(src[key])) out[key] = src[key]
+  }
+  for (const key of BOOL_PROPS) {
+    if (typeof src[key] === 'boolean') out[key] = src[key]
+  }
+  for (const [key, allowed] of Object.entries(ENUM_PROPS)) {
+    if (typeof src[key] === 'string' && allowed.includes(src[key])) out[key] = src[key]
+  }
+  if (typeof src.name === 'string') out.name = src.name
+  if (typeof src.text === 'string') out.text = src.text
+  if (Array.isArray(src.guides)) {
+    const guides = []
+    for (const item of src.guides) {
+      const guide = asObject(item)
+      if (!guide) continue
+      const axis = text(guide.axis)
+      if (axis !== 'x' && axis !== 'y') continue
+      if (typeof guide.position !== 'number' || !Number.isFinite(guide.position)) continue
+      guides.push({
+        axis,
+        id: typeof guide.id === 'string' ? guide.id : '',
+        position: guide.position
+      })
+    }
+    out.guides = guides
+  }
+  const arc = asObject(src.arcData)
+  if (
+    arc &&
+    typeof arc.startingAngle === 'number' && Number.isFinite(arc.startingAngle) &&
+    typeof arc.endingAngle === 'number' && Number.isFinite(arc.endingAngle) &&
+    typeof arc.innerRadius === 'number' && Number.isFinite(arc.innerRadius)
+  ) {
+    out.arcData = {
+      startingAngle: arc.startingAngle,
+      endingAngle: arc.endingAngle,
+      innerRadius: arc.innerRadius
+    }
+  }
+  return out
+}
+
+function buildGraph(rawNodes) {
+  const graph = new SceneGraph()
+  const page = graph.getPages()[0].id
+  for (const raw of Array.isArray(rawNodes) ? rawNodes : []) {
+    const spec = asObject(raw) ?? {}
+    const id = text(spec.id)
+    const rawType = text(spec.type)
+    const type = NODE_TYPE_SET.has(rawType) ? rawType : 'RECTANGLE'
+    const parentRaw = spec.parentId
+    const parentId =
+      typeof parentRaw === 'string'
+        ? parentRaw === '$page'
+          ? page
+          : parentRaw
+        : page
+    graph.createNodeWithId(id, type, parentId, sanitizeProps(spec.props))
+  }
+  return { graph, page }
+}
+
+function stringList(value) {
+  return Array.isArray(value) ? value.filter((item) => typeof item === 'string') : []
+}
+
+function indicatorJson(value) {
+  if (!value) return null
+  return {
+    parentId: text(value.parentId),
+    index: num(value.index),
+    x: num(value.x),
+    y: num(value.y),
+    length: num(value.length),
+    direction: text(value.direction)
+  }
+}
+
+function hitJson(hit) {
+  if (!hit) return null
+  if (text(hit.kind) === 'padding') return { kind: 'padding', side: text(hit.side) }
+  if (text(hit.kind) === 'gap') {
+    return { kind: 'gap', axis: text(hit.axis), index: num(hit.index) }
+  }
+  return null
+}
+
+function hoverJson(hover) {
+  if (!hover) return null
+  const kind = text(hover.kind)
+  if (kind === 'padding' || kind === 'padding-value') {
+    return { nodeId: text(hover.nodeId), kind, side: text(hover.side) }
+  }
+  if (kind === 'spacing' || kind === 'spacing-value') {
+    return {
+      nodeId: text(hover.nodeId),
+      kind,
+      axis: text(hover.axis),
+      index: num(hover.index)
+    }
+  }
+  if (kind === 'children') return { nodeId: text(hover.nodeId), kind, index: num(hover.index) }
+  return { nodeId: text(hover.nodeId), kind }
+}
+
+const NODE_KINDS = new Set([
+  'RECTANGLE',
+  'POLYGON',
+  'STAR',
+  'ELLIPSE',
+  'FRAME',
+  'GROUP',
+  'COMPONENT',
+  'INSTANCE',
+  'TEXT',
+  'VECTOR',
+  'LINE',
+  'SLICE',
+  'SECTION',
+  'BOOLEAN_OPERATION',
+  'COMPONENT_SET',
+  'STICKY',
+  'SHAPE_WITH_TEXT',
+  'CONNECTOR'
+])
+
+function readHandleNode(raw, fallbackId) {
+  const src = asObject(raw) ?? {}
+  const rawType = text(src.type)
+  const rawMode = text(src.layoutMode)
+  const rawWrap = text(src.layoutWrap)
+  const rawAlign = text(src.primaryAxisAlign)
+  const rawPositioning = text(src.layoutPositioning)
+  const node = {
+    id: typeof src.id === 'string' ? src.id : fallbackId,
+    type: NODE_KINDS.has(rawType) ? rawType : 'RECTANGLE',
+    x: num(src.x),
+    y: num(src.y),
+    width: num(src.width),
+    height: num(src.height),
+    layoutMode: rawMode === 'HORIZONTAL' || rawMode === 'VERTICAL' ? rawMode : 'NONE',
+    layoutWrap: rawWrap === 'WRAP' ? 'WRAP' : 'NO_WRAP',
+    primaryAxisAlign:
+      rawAlign === 'CENTER' || rawAlign === 'MAX' || rawAlign === 'SPACE_BETWEEN'
+        ? rawAlign
+        : 'MIN',
+    layoutPositioning: rawPositioning === 'ABSOLUTE' ? 'ABSOLUTE' : 'AUTO',
+    visible: typeof src.visible === 'boolean' ? src.visible : true,
+    itemSpacing: num(src.itemSpacing),
+    counterAxisSpacing: num(src.counterAxisSpacing),
+    paddingTop: num(src.paddingTop),
+    paddingRight: num(src.paddingRight),
+    paddingBottom: num(src.paddingBottom),
+    paddingLeft: num(src.paddingLeft)
+  }
+  return node
+}
+
+function readFlow(raw) {
+  const src = asObject(raw) ?? {}
+  return {
+    parentId: text(src.parentId),
+    ids: stringList(src.ids),
+    others: stringList(src.others),
+    start: Math.trunc(num(src.start))
+  }
+}
+
+function fakeDropEditor(graph, page, exclude) {
+  return {
+    graph,
+    state: { currentPageId: page, selectedIds: new Set(exclude) },
+    acceptingParent(id) {
+      let current = id
+      for (;;) {
+        const node = graph.getNode(current)
+        if (node?.type === 'SLICE' && node.parentId) {
+          current = node.parentId
+          continue
+        }
+        return current
+      }
+    },
+    acceptsChildren(id) {
+      return graph.getNode(id)?.type !== 'SLICE'
+    }
+  }
+}
+
+function flowJson(flow) {
+  if (!flow) return null
+  return {
+    parentId: text(flow.parentId),
+    ids: stringList(flow.ids),
+    others: stringList(flow.others),
+    start: num(flow.start)
+  }
+}
+
+function shapeState(op, nodeId) {
+  const selectedRaw = op.selectedIds
+  const selected = Array.isArray(selectedRaw) ? stringList(selectedRaw) : nodeId ? [nodeId] : []
+  return {
+    activeTool: text(op.activeTool) || 'SELECT',
+    selectedIds: new Set(selected),
+    editingTextId: flag(op.editingText, false) ? 'editing' : null,
+    nodeEditState: flag(op.nodeEdit, false) ? {} : null,
+    penState: flag(op.pen, false) ? {} : null,
+    gradientEdit: flag(op.gradient, false) ? {} : null,
+    zoom: num(op.zoom),
+    panX: num(op.panX),
+    panY: num(op.panY),
+    rotationPreview: null
+  }
+}
+
+function nodeWorld(op) {
+  const spec = asObject(op.node) ?? {}
+  const id = text(spec.id) || 'n'
+  const type = text(spec.type) || 'RECTANGLE'
+  const props = asObject(spec.props) ?? {}
+  const { graph, page } = buildGraph([
+    { id, type, parentId: '$page', props },
+    ...(Array.isArray(op.extraNodes) ? op.extraNodes : [])
+  ])
+  return { graph, page, node: graph.getNode(id), id }
+}
+
+function changesJson(changes) {
+  const out = {}
+  for (const [key, value] of Object.entries(changes)) {
+    if (typeof value === 'boolean') out[key] = value
+    else if (typeof value === 'number') out[key] = value
+  }
+  return out
+}
+
+function arcJson(arc) {
+  return {
+    startingAngle: num(arc?.startingAngle),
+    endingAngle: num(arc?.endingAngle),
+    innerRadius: num(arc?.innerRadius)
+  }
+}
+
+function guideJson(guide) {
+  if (!guide) return null
+  return {
+    axis: text(guide.axis),
+    position: num(guide.position),
+    from: num(guide.from),
+    to: num(guide.to),
+    marks: Array.isArray(guide.marks) ? guide.marks.map(num) : undefined
+  }
+}
+
+function redlineJson(redline) {
+  if (!redline) return null
+  const segment = asObject(redline.segment) ?? {}
+  return {
+    segment: {
+      axis: text(segment.axis),
+      from: num(segment.from),
+      to: num(segment.to),
+      value: num(segment.value),
+      cross: num(segment.cross)
+    },
+    targetId: text(redline.targetId)
+  }
+}
+
+const EDIT_NUMBER_LISTS = ['selectedVertexIndices', 'selectedSegmentIndices', 'selectedHandles', 'selectedRegions']
+
+function readEditState(raw) {
+  const src = asObject(raw)
+  if (!src) return null
+  const vec = (value) => {
+    const entry = asObject(value) ?? {}
+    return { x: num(entry.x), y: num(entry.y) }
+  }
+  const vertices = (Array.isArray(src.vertices) ? src.vertices : []).map(vec)
+  const segments = (Array.isArray(src.segments) ? src.segments : []).map((rawSegment) => {
+    const segment = asObject(rawSegment) ?? {}
+    return {
+      start: num(segment.start),
+      end: num(segment.end),
+      tangentStart: vec(segment.tangentStart),
+      tangentEnd: vec(segment.tangentEnd)
+    }
+  })
+  const regions = Array.isArray(src.regions) ? src.regions : []
+  const numbers = (value) =>
+    Array.isArray(value) ? value.filter((item) => typeof item === 'number' && Number.isFinite(item)) : []
+  const infoRaw = asObject(src.hoveredHandleInfo)
+  const hoveredHandleInfo = infoRaw
+    ? { segmentIndex: num(infoRaw.segmentIndex), tangentField: text(infoRaw.tangentField) }
+    : null
+  const hoveredRegion =
+    typeof src.hoveredRegion === 'number' && Number.isFinite(src.hoveredRegion)
+      ? src.hoveredRegion
+      : null
+  const state = {
+    nodeId: text(src.nodeId),
+    vertices,
+    segments,
+    regions,
+    selectedVertexIndices: new Set(numbers(src.selectedVertexIndices)),
+    selectedSegmentIndices: new Set(numbers(src.selectedSegmentIndices)),
+    selectedHandles: new Set(numbers(src.selectedHandles)),
+    selectedRegions: new Set(numbers(src.selectedRegions)),
+    cutTool: flag(src.cutTool, false),
+    hoveredHandleInfo,
+    hoveredRegion
+  }
+  return state
+}
+
+function editEditor(state, zoom, extra = {}) {
+  return {
+    graph: null,
+    state: { nodeEditState: state, zoom, activeTool: text(extra.activeTool) || 'SELECT' },
+    requestRepaint: extra.requestRepaint ?? (() => {}),
+    ...(extra.methods ?? {})
+  }
+}
+
+function hitHandleJson(hit) {
+  if (!hit) return null
+  return {
+    segmentIndex: num(hit.segmentIndex),
+    tangentField: text(hit.tangentField),
+    vertexIndex: num(hit.vertexIndex)
+  }
+}
+
+function gestureNode(node) {
+  return { id: node.id, canonical: canonicalNode(node) }
+}
+
+function gestureDrag(drag) {
+  if (!drag) return null
+  if (drag.type === 'move') {
+    return {
+      type: 'move',
+      startX: drag.startX,
+      startY: drag.startY,
+      currentX: drag.currentX,
+      currentY: drag.currentY,
+      appliedDx: drag.appliedDx,
+      appliedDy: drag.appliedDy,
+      dragStarted: !!drag.dragStarted,
+      duplicated: !!drag.duplicated,
+      keepParents: !!drag.keepParents,
+      originals: [...drag.originals].map(([id, o]) => [id, o.x, o.y, o.parentId]),
+      clickDeselectsId: drag.clickDeselectsId ?? null,
+      selectOnClick: drag.selectOnClick ?? null,
+      autoLayoutParentId: drag.autoLayoutParentId ?? null,
+      brokeFromAutoLayout: !!drag.brokeFromAutoLayout,
+      flowSlots: Array.isArray(drag.flowSlots) ? [...drag.flowSlots] : null
+    }
+  }
+  return { type: drag.type }
+}
+
+const TEXT_CHAR_WIDTH = 10
+const TEXT_LINE_HEIGHT = 20
+
+function fakeParagraph(text) {
+  const lines = []
+  let start = 0
+  for (let i = 0; i <= text.length; i++) {
+    if (i === text.length || text.charCodeAt(i) === 10) {
+      lines.push({ start, end: i })
+      start = i + 1
+    }
+  }
+  const metrics = (line) => {
+    let end = line.end
+    while (end > line.start && /\s/.test(text[end - 1])) end--
+    return { startIndex: line.start, endExcludingWhitespaces: end, height: TEXT_LINE_HEIGHT }
+  }
+  return {
+    delete() {},
+    getHeight() {
+      return lines.length * TEXT_LINE_HEIGHT
+    },
+    getGlyphPositionAtCoordinate(x, y) {
+      const index = Math.max(
+        0,
+        Math.min(lines.length - 1, Math.floor(y / TEXT_LINE_HEIGHT))
+      )
+      const line = lines[index]
+      let relative = Math.floor(x / TEXT_CHAR_WIDTH + 0.5)
+      if (!(relative >= 0)) relative = 0
+      relative = Math.min(relative, line.end - line.start)
+      return { pos: line.start + relative }
+    },
+    getLineNumberAt(pos) {
+      let current = 0
+      for (let i = 0; i < lines.length; i++) if (pos >= lines[i].start) current = i
+      return current
+    },
+    getLineMetricsAt(index) {
+      const line = lines[index]
+      return line ? metrics(line) : null
+    },
+    getLineMetrics() {
+      return lines.map(metrics)
+    }
+  }
+}
+
+function gestureSnapshot(editor, graph, input) {
+  let depth = 0
+  while (editor.undo.peekUndo(depth) !== undefined) depth++
+  const state = editor.state
+  const indicator = state.layoutInsertIndicator
+  const rotation = state.rotationPreview
+  const hover = state.autoLayoutHover
+  const shapeHover = state.shapeHandleHover
+  const guides = Array.isArray(state.snapGuides) ? state.snapGuides : []
+  return {
+    nodes: [...graph.getAllNodes()]
+      .map((node) => gestureNode(node))
+      .sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0)),
+    selectedIds: [...state.selectedIds],
+    enteredContainerId: state.enteredContainerId ?? null,
+    editingTextId: state.editingTextId ?? null,
+    textEdit: editor.textEditor?.state
+      ? {
+          nodeId: editor.textEditor.state.nodeId,
+          text: editor.textEditor.state.text,
+          cursor: editor.textEditor.state.cursor,
+          selectionAnchor: editor.textEditor.state.selectionAnchor ?? null
+        }
+      : null,
+    autoLayoutValueEdit: input.autoLayoutValueEdit?.value
+      ? {
+          nodeId: input.autoLayoutValueEdit.value.nodeId,
+          field: input.autoLayoutValueEdit.value.field,
+          gap: input.autoLayoutValueEdit.value.gap,
+          value: input.autoLayoutValueEdit.value.value
+        }
+      : null,
+    cursor: input.cursorOverride.value ?? null,
+    drag: gestureDrag(input.drag.value),
+    snapGuides: guides.map((guide) => ({
+      axis: text(guide.axis),
+      position: guide.position,
+      from: guide.from,
+      to: guide.to,
+      marks: Array.isArray(guide.marks) ? [...guide.marks] : null,
+      spacing: guide.spacing === true
+    })),
+    guides: {
+      preview: state.guides.preview
+        ? {
+            ownerId: state.guides.preview.ownerId,
+            axis: text(state.guides.preview.axis),
+            position: state.guides.preview.position,
+            ...(state.guides.preview.source
+              ? {
+                  source: {
+                    ownerId: state.guides.preview.source.ownerId,
+                    guideId: state.guides.preview.source.guideId
+                  }
+                }
+              : {})
+          }
+        : null,
+      hovered: state.guides.hovered
+        ? { ownerId: state.guides.hovered.ownerId, guideId: state.guides.hovered.guideId }
+        : null,
+      selected: state.guides.selected
+        ? { ownerId: state.guides.selected.ownerId, guideId: state.guides.selected.guideId }
+        : null,
+      redline: redlineJson(state.guides.redline ?? null)
+    },
+    dropTargetId: state.dropTargetId ?? null,
+    layoutInsertIndicator: indicator
+      ? {
+          parentId: indicator.parentId,
+          index: indicator.index,
+          x: indicator.x,
+          y: indicator.y,
+          length: indicator.length,
+          direction: indicator.direction
+        }
+      : null,
+    rotationPreview: rotation ? { nodeId: rotation.nodeId, angle: rotation.angle } : null,
+    hoveredNodeId: state.hoveredNodeId ?? null,
+    autoLayoutHover: hover
+      ? {
+          nodeId: hover.nodeId,
+          kind: hover.kind,
+          axis: hover.axis ?? null,
+          index: hover.index ?? null,
+          side: hover.side ?? null
+        }
+      : null,
+    shapeHandleHover: shapeHover
+      ? {
+          nodeId: shapeHover.nodeId,
+          single: !!shapeHover.single,
+          handle: shapeHover.handle ?? null,
+          label: text(shapeHover.label),
+          pointer: { x: shapeHover.pointer.x, y: shapeHover.pointer.y }
+        }
+      : null,
+    transforming: state.transforming === true,
+    measurementMode: text(state.measurementMode) || 'off',
+    marquee: state.marquee
+      ? { x: state.marquee.x, y: state.marquee.y, width: state.marquee.width, height: state.marquee.height }
+      : null,
+    undo: {
+      depth,
+      canUndo: editor.undo.canUndo,
+      canRedo: editor.undo.canRedo,
+      undoLabel: editor.undo.undoLabel ?? null,
+      redoLabel: editor.undo.redoLabel ?? null
+    }
+  }
+}
+
+function buildGestureGraph(rawNodes) {
+  let seq = 0
+  const graph = new SceneGraph(() => `__gen_${++seq}`)
+  const page = graph.getPages()[0].id
+  for (const raw of Array.isArray(rawNodes) ? rawNodes : []) {
+    const spec = asObject(raw) ?? {}
+    const id = text(spec.id)
+    if (!id) continue
+    const rawType = text(spec.type)
+    const type = NODE_TYPE_SET.has(rawType) ? rawType : 'RECTANGLE'
+    const parentRaw = spec.parentId
+    const parentId =
+      typeof parentRaw === 'string'
+        ? parentRaw === '$page'
+          ? page
+          : parentRaw
+        : page
+    graph.createNodeWithId(id, type, parentId, sanitizeProps(spec.props))
+  }
+  return { graph, page }
+}
+
+function gestureEvent(raw) {
+  const spec = asObject(raw) ?? {}
+  const event = {
+    clientX: num(spec.sx),
+    clientY: num(spec.sy),
+    button: typeof spec.button === 'number' ? spec.button : 0,
+    buttons: typeof spec.button === 'number' ? spec.button : 0,
+    shiftKey: flag(spec.shift, false),
+    altKey: flag(spec.alt, false),
+    metaKey: flag(spec.meta, false),
+    ctrlKey: flag(spec.ctrl, false),
+    code: text(spec.code),
+    key: text(spec.key),
+    pointerId: num(spec.pointerId),
+    pointerType: text(spec.pointerType) || 'mouse',
+    isComposing: flag(spec.isComposing, false),
+    deltaY: num(spec.deltaY),
+    deltaX: num(spec.deltaX),
+    preventDefault() {},
+    stopPropagation() {}
+  }
+  return event
+}
+
+async function runGesture(op) {
+  const { graph } = buildGestureGraph(op.nodes)
+  const editor = createEditor({ graph })
+  editor.setCanvasKit(
+    {},
+    {
+      get zoom() {
+        return editor.state.zoom
+      },
+      fontGeneration: 0,
+      invalidateVectorPath() {},
+      invalidateNodePicture() {},
+      tiledScene: { invalidateStructure() {}, invalidateNode() {} },
+      buildParagraph(node) {
+        return fakeParagraph(typeof node.text === 'string' ? node.text : '')
+      }
+    }
+  )
+  const viewport = asObject(op.viewport)
+  if (viewport) {
+    if (typeof viewport.zoom === 'number') editor.state.zoom = viewport.zoom
+    if (typeof viewport.panX === 'number') editor.state.panX = viewport.panX
+    if (typeof viewport.panY === 'number') editor.state.panY = viewport.panY
+  }
+  if (flag(op.rulers, false)) editor.state.showRulers = true
+  if (typeof op.tool === 'string') editor.state.activeTool = op.tool
+  if (Array.isArray(op.selection) && op.selection.length > 0) {
+    editor.select(stringList(op.selection))
+  }
+  const canvas = makeCanvas()
+  const scope = effectScope()
+  let input
+  scope.run(() => {
+    input = useCanvasInput(ref(canvas), editor, () => null, () => null, () => null)
+  })
+  useVirtualTimers(true)
+  const opacity = { buffer: '', selectionKey: '', coalesceKey: '', timer: null }
+  function resetOpacity() {
+    opacity.buffer = ''
+    opacity.selectionKey = ''
+    opacity.coalesceKey = ''
+    clearTimeout(opacity.timer)
+    opacity.timer = null
+  }
+  function opacityDigit(digit) {
+    if (editor.state.selectedIds.size === 0) return
+    const selectionKey = [...editor.state.selectedIds].sort().join('\0')
+    if (selectionKey !== opacity.selectionKey) resetOpacity()
+    if (!opacity.buffer) {
+      opacity.selectionKey = selectionKey
+      opacity.coalesceKey = crypto.randomUUID()
+    }
+    opacity.buffer += digit
+    if (opacity.buffer.length > 3) opacity.buffer = opacity.buffer.slice(-3)
+    editor.setOpacity(opacityFromBuffer(opacity.buffer), opacity.coalesceKey)
+    clearTimeout(opacity.timer)
+    opacity.timer = setTimeout(resetOpacity, 800)
+  }
+  function confirmOrEditSelection() {
+    if (editor.state.imageEdit) {
+      editor.endImageEdit()
+      return
+    }
+    if (editor.state.nodeEditState) {
+      editor.exitNodeEditMode?.(true)
+      return
+    }
+    if (editor.state.penState) {
+      editor.penCommit?.(false)
+      return
+    }
+    const ids = [...editor.state.selectedIds]
+    const node = ids.length === 1 ? graph.getNode(ids[0]) : undefined
+    if (node?.type === 'VECTOR') {
+      editor.enterNodeEditMode?.(node.id)
+      return
+    }
+    if (node && node.childIds.length === 0 && editor.canEditImage?.(node.id)) {
+      editor.startImageEdit(node.id)
+      return
+    }
+    const textLayer = (node && generatedFrameText(graph, node)) ?? node
+    if (textLayer?.type === 'TEXT') {
+      editor.startTextEditing(textLayer.id)
+      editor.textEditor?.selectAll()
+      editor.requestRender()
+      return
+    }
+    editor.selectChildren()
+  }
+  const NUDGE_DELTAS = {
+    ArrowUp: [0, -1],
+    ArrowDown: [0, 1],
+    ArrowLeft: [-1, 0],
+    ArrowRight: [1, 0]
+  }
+  function selectionKeyDown(event) {
+    const noMods = !event.metaKey && !event.ctrlKey && !event.altKey
+    if (event.code === 'Enter' && event.shiftKey) {
+      editor.selectParent()
+      return
+    }
+    if (event.code === 'Backslash' && noMods && !event.shiftKey) {
+      editor.selectParent()
+      return
+    }
+    if (event.code === 'Tab' && noMods) {
+      if (event.shiftKey) editor.selectPreviousSibling()
+      else editor.selectNextSibling()
+      return
+    }
+    if (event.code === 'Enter' && noMods && !event.shiftKey) {
+      confirmOrEditSelection()
+      return
+    }
+    if (/^[0-9]$/.test(event.key) && noMods && !event.shiftKey) {
+      opacityDigit(event.key)
+      return
+    }
+    if (event.code in NUDGE_DELTAS && noMods && !editor.state.editingTextId) {
+      if (editor.state.selectedIds.size === 0) return
+      const step = event.shiftKey ? 10 : 1
+      const [dx, dy] = NUDGE_DELTAS[event.code]
+      editor.nudgeSelected(dx * step, dy * step)
+    }
+  }
+  const steps = [gestureSnapshot(editor, graph, input)]
+  const baseNow = typeof op.startAt === 'number' ? op.startAt : 1_000_000
+  const events = Array.isArray(op.events) ? op.events : []
+  try {
+    for (const [index, raw] of events.entries()) {
+      const spec = asObject(raw) ?? {}
+      setNow(typeof spec.at === 'number' ? spec.at : baseNow + index * 1000)
+      const type = text(spec.type)
+      if (type === 'viewport') {
+        if (typeof spec.zoom === 'number') editor.state.zoom = spec.zoom
+        if (typeof spec.panX === 'number') editor.state.panX = spec.panX
+        if (typeof spec.panY === 'number') editor.state.panY = spec.panY
+      } else if (type === 'tool') {
+        editor.state.activeTool = text(spec.tool) || 'SELECT'
+      } else if (type === 'select') {
+        editor.select(stringList(spec.ids), flag(spec.additive, false))
+      } else if (type === 'valueEditUpdate') {
+        input.updateAutoLayoutValueEdit(num(spec.value))
+      } else if (type === 'valueEditCommit') {
+        input.commitAutoLayoutValueEdit(num(spec.value))
+      } else if (type === 'valueEditCancel') {
+        input.cancelAutoLayoutValueEdit()
+      } else {
+        const event = gestureEvent(raw)
+        if (type === 'down' || type === 'mousedown') canvas.dispatch('mousedown', event)
+        else if (type === 'move' || type === 'mousemove') canvas.dispatch('mousemove', event)
+        else if (type === 'up' || type === 'mouseup') windowTarget.dispatch('mouseup', event)
+        else if (type === 'pointerdown') canvas.dispatch('pointerdown', event)
+        else if (type === 'pointerup') canvas.dispatch('pointerup', event)
+        else if (type === 'pointercancel') canvas.dispatch('pointercancel', event)
+        else if (type === 'dblclick') canvas.dispatch('dblclick', event)
+        else if (type === 'leave') canvas.dispatch('mouseleave', event)
+        else if (type === 'blur') windowTarget.dispatch('blur', event)
+        else if (type === 'keydown') {
+          windowTarget.dispatch('keydown', event)
+          selectionKeyDown(event)
+        }
+        else if (type === 'keyup') windowTarget.dispatch('keyup', event)
+        else if (type === 'wheel') canvas.dispatch('wheel', event)
+      }
+      await nextTick()
+      steps.push(gestureSnapshot(editor, graph, input))
+    }
+  } finally {
+    scope.stop()
+    useVirtualTimers(false)
+  }
+  return { steps }
+}
+
+async function runOp(op) {
+  const kind = text(op.op)
+  if (kind === 'gesture') return runGesture(op)
+  if (kind === 'editHitVertex') {
+    const state = readEditState(op.state)
+    const editor = editEditor(state, num(op.zoom))
+    return hitTestEditVertex(editor, num(op.cx), num(op.cy)) ?? null
+  }
+  if (kind === 'editHitSegment') {
+    const state = readEditState(op.state)
+    const editor = editEditor(state, num(op.zoom))
+    return hitTestEditSegment(editor, num(op.cx), num(op.cy)) ?? null
+  }
+  if (kind === 'editHitRegion') {
+    const state = readEditState(op.state)
+    const editor = editEditor(state, num(op.zoom))
+    return hitTestEditRegion(editor, num(op.cx), num(op.cy)) ?? null
+  }
+  if (kind === 'editHitHandle') {
+    const state = readEditState(op.state)
+    const editor = editEditor(state, num(op.zoom))
+    return hitHandleJson(hitTestEditHandle(editor, num(op.cx), num(op.cy)))
+  }
+  if (kind === 'editIsEndpoint') {
+    const state = readEditState(op.state)
+    if (!state) return false
+    return isEndpoint(num(op.vertexIndex), state.segments)
+  }
+  if (kind === 'editVerticesInRect') {
+    const state = readEditState(op.state)
+    const editor = editEditor(state, num(op.zoom))
+    return editVerticesInRect(editor, {
+      x: num(op.rx),
+      y: num(op.ry),
+      width: num(op.rw),
+      height: num(op.rh)
+    })
+  }
+  if (kind === 'nodeEditDoubleClick') {
+    const state = readEditState(op.state)
+    const calls = []
+    const editor = editEditor(state, num(op.zoom), {
+      activeTool: text(op.activeTool) || 'SELECT',
+      methods: {
+        nodeEditToggleVertexSmooth: (vertexIndex) =>
+          calls.push(['nodeEditToggleVertexSmooth', vertexIndex]),
+        nodeEditStraightenSegment: (segmentIndex) =>
+          calls.push(['nodeEditStraightenSegment', segmentIndex])
+      }
+    })
+    const result = handleNodeEditDoubleClick(
+      { metaKey: flag(op.meta, false), ctrlKey: flag(op.ctrl, false) },
+      num(op.cx),
+      num(op.cy),
+      editor
+    )
+    return { result: Boolean(result), calls }
+  }
+  if (kind === 'nodeEditHover') {
+    const state = readEditState(op.state)
+    let repaints = 0
+    const editor = editEditor(state, num(op.zoom), {
+      requestRepaint: () => {
+        repaints += 1
+      }
+    })
+    const result = updateNodeEditHover(editor, num(op.cx), num(op.cy))
+    return {
+      result: Boolean(result),
+      hoveredHandleInfo: state?.hoveredHandleInfo
+        ? {
+            segmentIndex: num(state.hoveredHandleInfo.segmentIndex),
+            tangentField: text(state.hoveredHandleInfo.tangentField)
+          }
+        : null,
+      hoveredRegion:
+        typeof state?.hoveredRegion === 'number' && Number.isFinite(state.hoveredRegion)
+          ? state.hoveredRegion
+          : null,
+      repaints
+    }
+  }
+  if (kind === 'bendHandleMove') {
+    const state = readEditState(op.state)
+    const calls = []
+    const editor = editEditor(state, num(op.zoom), {
+      methods: {
+        nodeEditBendHandle: (...args) => calls.push(['nodeEditBendHandle', ...args])
+      }
+    })
+    const rawDrag = asObject(op.drag) ?? {}
+    const drag = {
+      type: 'bend-handle',
+      vertexIndex: num(rawDrag.vertexIndex),
+      startX: num(rawDrag.startX),
+      startY: num(rawDrag.startY),
+      lockedMode: typeof rawDrag.lockedMode === 'string' ? rawDrag.lockedMode : null,
+      dragSamples: (Array.isArray(rawDrag.dragSamples) ? rawDrag.dragSamples : []).map((sample) => {
+        const entry = asObject(sample) ?? {}
+        return { x: num(entry.x), y: num(entry.y) }
+      }),
+      targetSegmentIndex:
+        typeof rawDrag.targetSegmentIndex === 'number' ? rawDrag.targetSegmentIndex : null,
+      targetTangentField:
+        typeof rawDrag.targetTangentField === 'string' ? rawDrag.targetTangentField : null
+    }
+    handleBendHandleMove(
+      drag,
+      num(op.cx),
+      num(op.cy),
+      { altKey: flag(op.alt, false) },
+      editor
+    )
+    return {
+      lockedMode: drag.lockedMode,
+      dragSamples: drag.dragSamples.map((sample) => ({ x: sample.x, y: sample.y })),
+      targetSegmentIndex: drag.targetSegmentIndex,
+      targetTangentField: drag.targetTangentField,
+      calls
+    }
+  }
+  if (kind === 'pixelGridSnap') {
+    const step = typeof op.step === 'number' ? op.step : 1
+    const result = computePixelGridSnap(
+      { x: num(op.x), y: num(op.y), width: num(op.width), height: num(op.height) },
+      step
+    )
+    return { delta: { x: num(result.delta.x), y: num(result.delta.y) }, guides: [] }
+  }
+  if (kind === 'vertexSnap') {
+    const point = { x: num(op.pointX), y: num(op.pointY) }
+    const vertices = (Array.isArray(op.vertices) ? op.vertices : []).map((raw) => {
+      const entry = asObject(raw) ?? {}
+      return { x: num(entry.x), y: num(entry.y) }
+    })
+    const editor = {
+      state: {
+        snappingPreferences: { geometry: flag(op.geometry, true) },
+        zoom: num(op.zoom)
+      }
+    }
+    const result = resolveVertexSnap(point, vertices, editor)
+    const guides = result.guides.map((guide) => {
+      const out = {
+        axis: text(guide.axis),
+        position: num(guide.position),
+        from: num(guide.from),
+        to: num(guide.to),
+        marks: Array.isArray(guide.marks) ? guide.marks.map(num) : undefined
+      }
+      if (out.marks === undefined) delete out.marks
+      return out
+    })
+    return { point: { x: num(result.point.x), y: num(result.point.y) }, guides }
+  }
+  if (kind === 'guideHitTest') {
+    const { graph, page } = buildGraph(op.nodes)
+    const viewport = {
+      panX: num(op.panX),
+      panY: num(op.panY),
+      zoom: num(op.zoom),
+      width: num(op.width),
+      height: num(op.height)
+    }
+    const hit = hitTestGuides(graph, page, viewport, num(op.sx), num(op.sy))
+    if (!hit) return null
+    return {
+      ownerId: text(hit.ownerId),
+      guideId: text(hit.guideId),
+      axis: text(hit.axis),
+      position: num(hit.position),
+      distance: num(hit.distance)
+    }
+  }
+  if (kind === 'guideRedline') {
+    const { graph, page } = buildGraph(op.nodes)
+    const axis = op.axis === 'x' ? 'x' : 'y'
+    const redline = computeGuideRedline(
+      graph,
+      page,
+      text(op.frameId),
+      axis,
+      num(op.position),
+      flag(op.deep, false)
+    )
+    return redlineJson(redline)
+  }
+  if (kind === 'selectedGuideFrame') {
+    const { graph, page } = buildGraph(op.nodes)
+    const editor = {
+      graph,
+      state: {
+        selectedIds: new Set(stringList(op.selectedIds)),
+        currentPageId: page
+      }
+    }
+    return selectedTopLevelGuideFrameId(editor) ?? null
+  }
+  if (kind === 'transformZone') {
+    const zone = transformZoneAt(
+      { x: num(op.x), y: num(op.y) },
+      { x: num(op.rx), y: num(op.ry), width: num(op.rw), height: num(op.rh) },
+      num(op.zoom)
+    )
+    if (!zone) return null
+    if (zone.kind === 'resize') return { kind: 'resize', handle: zone.handle }
+    return { kind: 'rotate', corner: zone.corner }
+  }
+  if (kind === 'pressesTinyLayer') {
+    return pressesTinyLayer(
+      { x: num(op.x), y: num(op.y) },
+      { x: num(op.rx), y: num(op.ry), width: num(op.rw), height: num(op.rh) },
+      num(op.zoom)
+    )
+  }
+  if (kind === 'cursors') {
+    return {
+      move: MOVE_CURSOR,
+      resize: buildResizeCursor(num(op.angle)),
+      rotate: buildRotationCursor(num(op.rotateAngle))
+    }
+  }
+  if (kind === 'shapeHandleHover') {
+    const { graph, node, id } = nodeWorld(op)
+    const state = shapeState(op, id)
+    const editor = { graph, state }
+    const hover = resolveShapeHandleHover(editor, num(op.sx), num(op.sy), flag(op.alt, false))
+    if (!hover) return null
+    return {
+      nodeId: text(hover.nodeId),
+      single: Boolean(hover.single),
+      handle: hover.handle ?? null,
+      label: text(hover.label),
+      pointer: { x: num(hover.pointer?.x), y: num(hover.pointer?.y) }
+    }
+  }
+  if (kind === 'arcHandles') {
+    const { node } = nodeWorld(op)
+    return arcHandles(node, num(op.zoom)).map((entry) => ({
+      handle: text(entry.handle),
+      local: { x: num(entry.local?.x), y: num(entry.local?.y) }
+    }))
+  }
+  if (kind === 'shapeHandleChanges') {
+    const { node } = nodeWorld(op)
+    const handle = text(op.handle)
+    const local = { x: num(op.localX), y: num(op.localY) }
+    const snap = flag(op.snap, false)
+    const alt = flag(op.alt, false)
+    const single = dragsSingleCorner(node, alt)
+    if (handle === 'arcStart' || handle === 'arcEnd' || handle === 'arcRatio') {
+      const changes = arcChanges(node, handle, local, snap)
+      return {
+        kind: 'arc',
+        arc: arcJson(changes.arcData),
+        fillGeometry: [],
+        strokeGeometry: []
+      }
+    }
+    if (handle === 'count') {
+      return { kind: 'count', value: pointCountAtPoint(node, local) }
+    }
+    if (handle === 'ratio') {
+      return { kind: 'ratio', value: starRatioAtPoint(node, local) }
+    }
+    const corners = ['topLeft', 'topRight', 'bottomRight', 'bottomLeft', 'point']
+    if (!corners.includes(handle)) throw new Error('bad handle')
+    const radius = cornerRadiusAtPoint(node, handle, local, snap)
+    const changes = cornerRadiusChanges(node, handle, radius, single)
+    return { kind: 'radius', value: radius, single, changes: changesJson(changes) }
+  }
+  if (kind === 'flowCollect') {
+    const { graph, page } = buildGraph(op.nodes)
+    const originals = new Map()
+    for (const raw of Array.isArray(op.originals) ? op.originals : []) {
+      const entry = asObject(raw) ?? {}
+      originals.set(text(entry.id), { x: 0, y: 0, parentId: text(entry.parentId) })
+    }
+    const editor = { graph, state: { currentPageId: page } }
+    const flows = collectFlowDrags(originals, editor)
+    return flows ? flows.map(flowJson) : null
+  }
+  if (kind === 'flowSlot') {
+    const { graph, page } = buildGraph(op.nodes)
+    const editor = { graph, state: { currentPageId: page } }
+    return flowSlot(readFlow(op.flow), num(op.dx), num(op.dy), editor)
+  }
+  if (kind === 'flowOrder') {
+    const { graph, page } = buildGraph(op.nodes)
+    const editor = { graph, state: { currentPageId: page } }
+    return flowOrder(readFlow(op.flow), Math.trunc(num(op.slot)), editor)
+  }
+  if (kind === 'flowBlockBounds') {
+    const { graph, page } = buildGraph(op.nodes)
+    const editor = { graph, state: { currentPageId: page } }
+    const bounds = flowBlockBounds(readFlow(op.flow), num(op.dx), num(op.dy), editor)
+    return { left: bounds.left, top: bounds.top, right: bounds.right, bottom: bounds.bottom }
+  }
+  if (kind === 'cycleSafeTarget') {
+    const { graph, page } = buildGraph(op.nodes)
+    const targetId = typeof op.targetId === 'string' ? op.targetId : null
+    const ids = stringList(op.ids)
+    const editor = fakeDropEditor(graph, page, ids)
+    const target = targetId ? (graph.getNode(targetId) ?? null) : null
+    return cycleSafeTarget(target, ids, editor)?.id ?? null
+  }
+  if (kind === 'findMoveDropTarget') {
+    const { graph, page } = buildGraph(op.nodes)
+    const exclude = stringList(op.excludeIds)
+    const editor = fakeDropEditor(graph, page, exclude)
+    const target = findMoveDropTarget(num(op.cx), num(op.cy), editor, new Set(exclude))
+    return target?.id ?? null
+  }
+  if (kind === 'reparentDroppedNodes') {
+    const { graph, page } = buildGraph(op.nodes)
+    let moved = null
+    const editor = {
+      graph,
+      state: { currentPageId: page },
+      reparentNodes(ids) {
+        moved = ids
+      }
+    }
+    const targetId = typeof op.targetId === 'string' ? op.targetId : null
+    reparentDroppedNodes(editor, stringList(op.ids), targetId)
+    return moved
+  }
+  if (kind === 'autoLayoutInsertIndex') {
+    const { graph, page } = buildGraph(op.nodes)
+    const parentId = text(op.parentId)
+    const parent = graph.getNode(parentId)
+    if (!parent) throw new Error('no parent')
+    const moving = stringList(op.movingIds)
+    const editor = { graph, state: { selectedIds: new Set(moving), currentPageId: page } }
+    return autoLayoutInsertIndex(parent, num(op.cx), num(op.cy), editor, new Set(moving))
+  }
+  if (kind === 'autoLayoutIndicator') {
+    const { graph, page } = buildGraph(op.nodes)
+    const parentId = text(op.parentId)
+    const parent = graph.getNode(parentId)
+    if (!parent) throw new Error('no parent')
+    const moving = stringList(op.movingIds)
+    let captured = null
+    const editor = {
+      graph,
+      state: { selectedIds: new Set(moving), currentPageId: page },
+      setLayoutInsertIndicator: (value) => {
+        captured = value
+      }
+    }
+    computeAutoLayoutIndicatorForFrame(parent, num(op.cx), num(op.cy), editor, new Set(moving))
+    return indicatorJson(captured)
+  }
+  if (kind === 'autoLayoutHover') {
+    const { graph, page } = buildGraph(op.nodes)
+    const selectedRaw = op.selectedId
+    const selected = typeof selectedRaw === 'string' && selectedRaw ? [selectedRaw] : []
+    const editor = { graph, state: { selectedIds: new Set(selected), currentPageId: page } }
+    return hoverJson(resolveAutoLayoutHover(num(op.cx), num(op.cy), editor))
+  }
+  if (kind === 'autoLayoutValueField') {
+    const src = asObject(op.hover) ?? {}
+    const hover = {
+      nodeId: text(src.nodeId),
+      kind: text(src.kind),
+      side: typeof src.side === 'string' ? src.side : undefined,
+      axis: typeof src.axis === 'string' ? src.axis : undefined,
+      index: typeof src.index === 'number' ? src.index : undefined
+    }
+    return autoLayoutValueField(hover) ?? null
+  }
+  if (kind === 'autoLayoutValueAnchor') {
+    const { graph, page } = buildGraph(op.nodes)
+    const editor = { graph, state: { currentPageId: page } }
+    const point = autoLayoutValueAnchor(editor, text(op.nodeId), text(op.field), num(op.gap))
+    return point ? { x: point.x, y: point.y } : null
+  }
+  if (kind === 'autoLayoutDrag') {
+    const node = readHandleNode(op.node, 'node')
+    const children = (Array.isArray(op.children) ? op.children : []).map((child, i) =>
+      readHandleNode(child, `child${i}`)
+    )
+    const layout = measureAutoLayoutHandles(node, children)
+    const hit = hitAutoLayoutHandle(layout, num(op.x), num(op.y))
+    if (!layout || !hit) return { hit: null, value: 0, changes: {} }
+    const input = asObject(op.input) ?? {}
+    const changes = autoLayoutDragChanges(layout, hit, {
+      dx: num(input.dx),
+      dy: num(input.dy),
+      zoom: num(input.zoom),
+      alt: flag(input.alt, false),
+      shift: flag(input.shift, false),
+      bigNudge: typeof input.bigNudge === 'number' ? input.bigNudge : undefined
+    })
+    const fields = {}
+    for (const [key, value] of Object.entries(changes.changes)) fields[key] = value
+    return { hit: hitJson(hit), value: changes.value, changes: fields }
+  }
+  if (kind === 'listTypeOf') {
+    const node = readNode(op.node)
+    const { store } = readEditing(op, node)
+    return listTypeOf(store, node) ?? null
+  }
+  if (kind === 'paragraphSpacingOf') {
+    const node = readNode(op.node)
+    const { store } = readEditing(op, node)
+    return paragraphSpacingOf(store, node, text(op.field)) ?? null
+  }
+  if (kind === 'paragraphSpacingChanges') {
+    const node = readNode(op.node)
+    const { store } = readEditing(op, node)
+    const field = text(op.field)
+    const value = num(op.value)
+    const changes = paragraphSpacingChanges(store, node, field, value)
+    return {
+      field: typeof changes[field] === 'number' ? changes[field] : null,
+      paragraphs: serializeStyles(changes.textParagraphs)
+    }
+  }
+  if (kind === 'textListAction') {
+    const node = readNode(op.node)
+    const { store } = readEditing(op, node)
+    let recorded = null
+    store.graph = { getNode: () => node }
+    store.runTextEditStep = (fn) => fn()
+    store.updateNodeWithUndo = (_id, patch, label) => {
+      Object.assign(node, patch)
+      recorded = label
+    }
+    store.requestRender = () => {}
+    const actions = createTextListActions(store)
+    if (text(op.action) === 'indent') {
+      const delta = op.delta === -1 ? -1 : 1
+      const ok = actions.changeIndentation(node, delta)
+      return { ok, label: recorded, paragraphs: serializeStyles(node.textParagraphs) }
+    }
+    if (text(op.action) === 'toggle') {
+      const listType = op.listType === 'UNORDERED' ? 'UNORDERED' : 'ORDERED'
+      actions.toggleListType(node, listType)
+      return { ok: true, label: recorded, paragraphs: serializeStyles(node.textParagraphs) }
+    }
+    return { ok: false, label: null, paragraphs: serializeStyles(node.textParagraphs) }
+  }
+  if (kind === 'clickCounter') {
+    const counter = createClickCounter()
+    const originalNow = performance.now
+    const counts = []
+    try {
+      for (const raw of Array.isArray(op.clicks) ? op.clicks : []) {
+        const click = asObject(raw) ?? {}
+        const now = num(click.now)
+        performance.now = () => now
+        counts.push(counter.recordClick(num(click.sx), num(click.sy)))
+      }
+    } finally {
+      performance.now = originalNow
+    }
+    return { counts, last: counter.getClickCount() }
+  }
+  if (kind === 'isPastDragThreshold') {
+    const threshold = typeof op.threshold === 'number' ? op.threshold : 3
+    return isPastPointerDragThreshold(
+      num(op.startX),
+      num(op.startY),
+      num(op.x),
+      num(op.y),
+      threshold
+    )
+  }
+  if (kind === 'textKey') {
+    const actions = []
+    const event = keyEvent(op)
+    event.isComposing = flag(op.isComposing, false)
+    event.preventDefault = () => actions.push('preventDefault')
+    const editingNode = flag(op.hasNode, true) ? { id: text(op.nodeId) } : null
+    const store = {
+      textEditor: flag(op.hasEditor, true) ? fakeTextEditor(actions) : null,
+      commitTextEdit: () => actions.push('commitTextEdit'),
+      undoInEdit: () => actions.push('undoInEdit'),
+      redoInEdit: () => actions.push('redoInEdit'),
+      textSelectionChanged: () => actions.push('textSelectionChanged')
+    }
+    const nodeId = text(op.nodeId)
+    const handler = createTextKeyDownHandler({
+      store,
+      canvasRef: { value: flag(op.hasCanvas, true) ? { focus: () => actions.push('canvasFocus') } : null },
+      getEditingNode: () => editingNode,
+      isComposing: () => flag(op.isComposing, false),
+      insertText: (value) => actions.push(`insertText:${JSON.stringify(value)}`),
+      deleteText: (_node, forward) => actions.push(`deleteText(${forward})`),
+      resetBlink: () => actions.push('resetBlink'),
+      handleCopy: () => actions.push('handleCopy'),
+      handleCut: () => actions.push(`handleCut:${String(nodeId)}`),
+      handlePaste: () => actions.push(`handlePaste:${String(nodeId)}`),
+      toggleBold: () => actions.push(`toggleBold:${String(nodeId)}`),
+      toggleItalic: () => actions.push(`toggleItalic:${String(nodeId)}`),
+      toggleUnderline: () => actions.push(`toggleUnderline:${String(nodeId)}`),
+      toggleListType: (_node, listType) => actions.push(`toggleListType:${listType}:${String(nodeId)}`),
+      changeIndentation: (_node, delta) => {
+        const result = flag(op.indentationResult, true)
+        actions.push(`changeIndentation(${delta},${result})`)
+        return result
+      }
+    })
+    handler(event)
+    return actions
+  }
+  if (kind === 'navigationKey') {
+    const actions = []
+    const event = keyEvent(op)
+    const handled = handleNavigationKey(event, fakeTextEditor(actions))
+    return { handled, actions }
+  }
+  if (kind === 'extendDelete') {
+    const actions = []
+    extendSelectionForDeletion(keyEvent(op), fakeTextEditor(actions))
+    return actions
+  }
+  return { error: `unknown op ${kind}` }
+}
+
+export async function runCanvasInputScript(script) {
+  const originalUuid = Object.getOwnPropertyDescriptor(globalThis.crypto, 'randomUUID')
+  let uuidCount = 0
+  Object.defineProperty(globalThis.crypto, 'randomUUID', {
+    value: () => {
+      uuidCount += 1
+      return `00000000-0000-4000-8000-${String(uuidCount).padStart(12, '0')}`
+    },
+    configurable: true,
+    writable: true
+  })
+  try {
+    return await runCanvasInputScriptInner(script)
+  } finally {
+    if (originalUuid) Object.defineProperty(globalThis.crypto, 'randomUUID', originalUuid)
+    else Reflect.deleteProperty(globalThis.crypto, 'randomUUID')
+  }
+}
+
+async function runCanvasInputScriptInner(script) {
+  let parsed
+  try {
+    parsed = JSON.parse(script)
+  } catch {
+    return JSON.stringify({ error: 'invalid script' })
+  }
+  const root = asObject(parsed)
+  const results = []
+  const ops = root && Array.isArray(root.ops) ? root.ops : []
+  for (const step of ops) {
+    const op = asObject(step)
+    if (!op) {
+      results.push({ error: 'unknown op ' })
+      continue
+    }
+    try {
+      results.push(await runOp(op))
+    } catch {
+      results.push({ error: 'op failed' })
+    }
+  }
+  return JSON.stringify({ results })
+}

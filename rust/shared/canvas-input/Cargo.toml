@@ -1,0 +1,28 @@
+[package]
+name = "canvas-input"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.97"
+publish = false
+description = "Canvas pointer and keyboard input logic of the native Pairdraw app (milestone 4, slice U10)"
+
+[lib]
+crate-type = ["rlib"]
+
+[dependencies]
+canvas-pure = { path = "../canvas-pure" }
+core-editor = { path = "../core-editor" }
+core-vector = { path = "../core-vector" }
+ferrigura-jsmath = "0.11"
+indexmap = "2"
+scene-graph = { package = "pairdraw-scene-graph", path = "../scene-graph" }
+serde = { version = "1", features = ["derive"] }
+serde_json = { version = "1", features = ["preserve_order", "float_roundtrip", "unbounded_depth"] }
+
+[lints.clippy]
+all = { level = "warn", priority = -1 }
+
+[lints.rust]
+unsafe_code = "forbid"
+unused_lifetimes = "warn"
+trivial_numeric_casts = "warn"

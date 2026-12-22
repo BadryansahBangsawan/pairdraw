@@ -514,7 +514,7 @@ fn fill_text_extras(panels: &Panels<'_>, nodes: &[&SceneNode]) {
 }
 
 /// Fills all Pass 2 DP properties on `Panels`.
-pub(super) fn fill_dp2(panels: &Panels<'_>, app: &App, state: &mut PanelState, skip_heavy: bool) {
+pub(super) fn fill_dp2(panels: &Panels<'_>, app: &App, state: &mut PanelState) {
     let tool = app.editor.view.active_tool;
     panels.set_active_tool(tool.into());
 
@@ -558,10 +558,6 @@ pub(super) fn fill_dp2(panels: &Panels<'_>, app: &App, state: &mut PanelState, s
         }
     } else {
         panels.set_show_scale_section(false);
-    }
-
-    if skip_heavy {
-        return;
     }
 
     let graph = app.document.graph();

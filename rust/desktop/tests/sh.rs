@@ -185,10 +185,50 @@ fn lane_sh_shell_parity_end_to_end() {
     shell.borrow_mut().settings_section_chosen("diagnostics");
     assert_eq!(window.get_settings_section().as_str(), "diagnostics");
     assert_eq!(sh.get_diag_events().row_count(), 1);
+    // 9b. The event filters (`recent.ts`): level, category, pages of 20.
+    {
+        let mut shell = shell.borrow_mut();
+        for i in 0..25 {
+            shell.record_diagnostic("info", "document", &format!("saved {i}"));
+        }
+        shell.record_diagnostic("warning", "sync", "slow");
+        shell.refresh_sh_diagnostics();
+    }
+    let labels = |sh: &SH| -> Vec<String> {
+        sh.get_diag_category_options()
+            .iter()
+            .map(Into::into)
+            .collect()
+    };
+    assert_eq!(labels(&sh), ["All categories", "Sync", "Document", "test"]);
+    assert_eq!(sh.get_diag_events().row_count(), 20);
+    assert!(sh.get_diag_has_more());
+    assert_eq!(sh.get_diag_showing_label(), "20 of 27");
+    sh.invoke_diag_show_more();
+    assert_eq!(sh.get_diag_events().row_count(), 27);
+    assert!(!sh.get_diag_has_more());
+    // A new filter starts from the first page.
+    sh.invoke_diag_category_chosen(2);
+    assert_eq!(sh.get_diag_category_index(), 2);
+    assert_eq!(sh.get_diag_showing_label(), "20 of 25");
+    sh.invoke_diag_level_chosen(true);
+    assert_eq!(sh.get_diag_events().row_count(), 0);
+    assert!(sh.get_diag_has_events());
+    sh.invoke_diag_category_chosen(0);
+    let shown: Vec<String> = sh
+        .get_diag_events()
+        .iter()
+        .map(|e| format!("{}:{}", e.level, e.message))
+        .collect();
+    assert_eq!(shown, ["warning:slow", "error:boom"]);
+    // A cleared log drops the chosen category, so later events stay visible.
+    sh.invoke_diag_category_chosen(1);
     sh.invoke_diag_clear_request();
     assert!(sh.get_diag_clear_confirm_open());
     sh.invoke_diag_clear_confirm();
     assert_eq!(sh.get_diag_events().row_count(), 0);
+    assert_eq!(sh.get_diag_category_index(), 0);
+    assert_eq!(labels(&sh), ["All categories"]);
 
     let _ = std::fs::remove_dir_all(&dir);
 }

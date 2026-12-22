@@ -1289,6 +1289,9 @@ pub fn open_headless_session(
     storage: storage::LocalStorage,
 ) -> Result<(), String> {
     init_testing_backend()?;
+    // The left panel's view belongs to the session, not to a document (`side-panels.ts`), so a
+    // document opened after another starts on the view that was showing.
+    let view = headless_shell().map(|shell| shell.borrow().left_panel_view());
     let window = Rc::new(MainWindow::new().map_err(|error| format!("window: {error}"))?);
     // The testing backend has no native menu bar; the shortcuts reach the canvas instead.
     window.global::<MenuModel>().set_native_menu(false);
@@ -1312,6 +1315,9 @@ pub fn open_headless_session(
         ui_theme::accent::DEFAULT_ACCENT,
         Box::new(shell::NoFilePicker),
     );
+    if let Some(view) = view {
+        shell.borrow().keep_left_panel_view(&view);
+    }
     // Headless sessions never touch the user's real OS pasteboard.
     shell.borrow_mut().u6.os_clipboard = Box::new(clipboard::MemoryOsClipboard::new());
     // The canvas region is what the top bar and the left sidebar leave of the window.

@@ -622,4 +622,151 @@ fn u9_assets_panel_and_libraries_end_to_end() {
 
     // Clean up temp folder.
     let _ = std::fs::remove_dir_all(&dir);
+
+    library_button_counts_updates_when_the_panel_refreshes();
+}
+
+/// `useLibraryEntry.ts`: a document opened while the Assets view shows mounts its panel before the
+/// file is read, so the button keeps "Manage libraries" until the manager has refreshed. Coming
+/// back to the Assets view mounts the panel again, on the read document. Runs at the end of the test
+/// above, since Slint keeps one platform thread for the binary.
+fn library_button_counts_updates_when_the_panel_refreshes() {
+    use app_libraries::service::PublishParams;
+    let dir = std::env::temp_dir().join(format!("pairdraw-u9-entry-{}", std::process::id()));
+    std::fs::create_dir_all(&dir).expect("dir");
+    let source = dir.join("source.pen");
+    std::fs::write(&source, r#"{"version":"2.8","children":[]}"#).expect("write");
+    let storage = || {
+        let mut out = pairdraw_desktop::storage::LocalStorage::memory();
+        if let Some(shell) = headless_shell() {
+            let shell = shell.borrow();
+            let workspace = shell.workspace.borrow();
+            for key in workspace.storage.keys() {
+                if let Some(value) = workspace.storage.get(&key) {
+                    out.set(&key, &value);
+                }
+            }
+        }
+        out
+    };
+    let open = |path: &std::path::Path| {
+        pairdraw_desktop::open_headless_session(
+            Some(&path.to_string_lossy()),
+            1280.0,
+            800.0,
+            ui_theme::theme::AppTheme::Dark,
+            storage(),
+        )
+        .expect("open");
+    };
+    let button = |label: &str| {
+        let window = headless_window().expect("window");
+        find_role(&window, label) == Some(AccessibleRole::Button)
+    };
+    let publish = |name: &str, previous: Option<String>| {
+        let shell = headless_shell().expect("shell");
+        let app = headless_app().expect("app");
+        let mut app = app.borrow_mut();
+        let App {
+            document, editor, ..
+        } = &mut *app;
+        let id = editor.state.selected_ids[0].clone();
+        let shell = shell.borrow();
+        let mut u9 = shell.u9.borrow_mut();
+        u9.service
+            .publish(
+                document.graph_mut(),
+                &PublishParams {
+                    library_id: "entry-ui".to_owned(),
+                    name: "Entry UI".to_owned(),
+                    description: Some(name.to_owned()),
+                    previous_revision_id: previous,
+                    asset_node_ids: Some(vec![String::from_utf16_lossy(&id.0)]),
+                    published_at: Some("2026-06-01T00:00:00.000Z".to_owned()),
+                },
+            )
+            .expect("publish")
+            .revision_id()
+    };
+
+    // A document that uses revision 1 of a library, which then gets a revision 2.
+    open(&source);
+    let shell = headless_shell().expect("shell");
+    {
+        let mut shell = shell.borrow_mut();
+        let none = Modifiers::default();
+        shell.choose_tool("RECTANGLE");
+        shell.canvas_pointer(PointerKind::Down, 500.0, 200.0, 0, none);
+        shell.canvas_pointer(PointerKind::Move, 600.0, 260.0, 0, none);
+        shell.canvas_pointer(PointerKind::Up, 600.0, 260.0, 0, none);
+        shell.choose_tool("SELECT");
+        assert!(shell.dispatch("selection.createComponent"));
+    }
+    let first = publish("one", None);
+    let consumer = dir.join("consumer.pen");
+    {
+        let app = headless_app().expect("app");
+        let mut app = app.borrow_mut();
+        let App {
+            document, editor, ..
+        } = &mut *app;
+        let shell = shell.borrow();
+        let mut u9 = shell.u9.borrow_mut();
+        u9.service
+            .refresh(editor, document.graph_mut())
+            .expect("refresh");
+        u9.service
+            .enable(editor, document.graph_mut(), "entry-ui", None)
+            .expect("enable");
+        let (bytes, _) =
+            core_editor::e9::write_document_bytes(document.graph_mut(), "pen", None).expect("pen");
+        std::fs::write(&consumer, bytes).expect("consumer");
+        let id = editor.state.selected_ids[0].clone();
+        editor
+            .update_node_with_undo(
+                document.graph_mut(),
+                &id,
+                &scene_graph::types::NodePatch(vec![scene_graph::types::NodeField::Width(
+                    scene_graph::types::Slot::Value(222.0),
+                )]),
+                "Resize".into(),
+            )
+            .expect("resize");
+    }
+    let second = publish("two", Some(first.clone()));
+    assert_ne!(first, second);
+
+    // The next document opens under the Assets view.
+    let choose = |view: &str| {
+        headless_window()
+            .expect("window")
+            .global::<Panels>()
+            .invoke_choose_view(view.into());
+    };
+    choose("assets");
+    open(&consumer);
+    choose("assets");
+    assert!(button("Manage libraries"));
+    assert!(!button("Review library updates"));
+    let window = headless_window().expect("window");
+    let u9 = window.global::<U9>();
+    u9.invoke_open_libraries();
+    assert_eq!(u9.get_manager_section(), "browse");
+    assert!(
+        headless_shell()
+            .expect("shell")
+            .borrow_mut()
+            .escape_or_deselect()
+    );
+    assert!(!u9.get_manager_open());
+    assert!(button("Review library updates"));
+    assert!(!button("Manage libraries"));
+
+    // Opened under another view, the panel mounts on the read document and counts at once.
+    choose("layers");
+    open(&consumer);
+    choose("assets");
+    assert!(button("Review library updates"));
+
+    let _ = std::fs::remove_dir_all(&dir);
 }

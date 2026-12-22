@@ -987,12 +987,6 @@ pub(super) fn u4_run_on_app(app: &mut App, id: &str) -> bool {
                 .reset_instance_overrides(document.graph_mut(), &inst_id)
                 .map(|()| true)
         }
-        "selection.convertToFrame" => {
-            let Some(comp_id) = editor.state.selected_ids.first().cloned() else {
-                return false;
-            };
-            editor.convert_component_to_frame(document.graph_mut(), &comp_id)
-        }
         _ => return false,
     };
     matches!(res, Ok(true))
@@ -1131,8 +1125,7 @@ impl Shell {
                 let cat_label = ann
                     .and_then(|a| a.category_id.as_ref())
                     .map(s_of)
-                    .filter(|s| !s.is_empty())
-                    .unwrap_or_else(|| "Default".to_owned());
+                    .unwrap_or_default();
                 u4.set_comp_annotation_text(text.into());
                 u4.set_comp_annotation_category_label(cat_label.into());
             }

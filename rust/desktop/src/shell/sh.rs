@@ -16,6 +16,8 @@ use crate::{DiagnosticRowData, MainWindow, SH, ShortcutGroupData, ShortcutRowDat
 const ONLINE_FONTS_KEY: &str = "pairdraw:online-fonts-enabled";
 const FONT_PROVIDERS_KEY: &str = "pairdraw:font-providers";
 const DIAG_ENABLED_KEY: &str = "pairdraw:diagnostics-enabled";
+/// Rows shown at first and added by each "Show more" (`DIAGNOSTICS_PAGE_SIZE`).
+const DIAG_PAGE_SIZE: usize = 20;
 const DIAG_RETENTION_KEY: &str = "pairdraw:diagnostics-retention";
 const DIAG_RETENTION_OPTIONS: [usize; 4] = [100, 500, 1000, 5000];
 
@@ -39,6 +41,12 @@ pub struct ShUiState {
     pub diag_copied: bool,
     pub diag_clear_confirm_open: bool,
     pub diag_events: Vec<DiagnosticEvent>,
+    /// `level === 'problems'`: only warnings and errors.
+    diag_problems_only: bool,
+    /// The chosen category, `None` for all.
+    diag_category: Option<String>,
+    /// Rows shown before "Show more".
+    diag_limit: usize,
     pub next_diag_id: u64,
 }
 
@@ -54,6 +62,9 @@ impl Default for ShUiState {
             diag_copied: false,
             diag_clear_confirm_open: false,
             diag_events: Vec::new(),
+            diag_problems_only: false,
+            diag_category: None,
+            diag_limit: DIAG_PAGE_SIZE,
             next_diag_id: 1,
         }
     }
@@ -126,6 +137,18 @@ pub(super) fn install(window: &MainWindow, shell: &Rc<RefCell<Shell>>) {
     {
         let with = with.clone();
         sh.on_diag_retention_chosen(move |idx| with(&|s| s.sh_diag_retention_chosen(idx)));
+    }
+    {
+        let with = with.clone();
+        sh.on_diag_level_chosen(move |problems| with(&|s| s.sh_diag_level_chosen(problems)));
+    }
+    {
+        let with = with.clone();
+        sh.on_diag_category_chosen(move |idx| with(&|s| s.sh_diag_category_chosen(idx)));
+    }
+    {
+        let with = with.clone();
+        sh.on_diag_show_more(move || with(&|s| s.sh_diag_show_more()));
     }
     {
         let with = with.clone();
@@ -309,6 +332,33 @@ fn read_font_providers(shell: &Shell) -> (bool, bool, bool, bool) {
     )
 }
 
+/// The categories of the recorded events, newest first (`uniq(events.map(category))`).
+fn diag_categories(events: &[DiagnosticEvent]) -> Vec<String> {
+    let mut out: Vec<String> = Vec::new();
+    for event in events.iter().rev() {
+        if !out.contains(&event.category) {
+            out.push(event.category.clone());
+        }
+    }
+    out
+}
+
+/// The category's name in the filter and the rows (`messages/diagnostics.ts`).
+fn diag_category_label(category: &str) -> &str {
+    match category {
+        "ai" => "AI",
+        "document" => "Document",
+        "renderer" => "Renderer",
+        "storage" => "Storage",
+        "sync" => "Sync",
+        "mcp" => "MCP",
+        "recovery" => "Recovery",
+        "performance" => "Performance",
+        "runtime" => "Runtime",
+        other => other,
+    }
+}
+
 fn read_diag_retention(shell: &Shell) -> usize {
     shell
         .workspace
@@ -457,20 +507,40 @@ impl Shell {
             .iter()
             .position(|&v| v == retention)
             .unwrap_or(1) as i32;
-        let st = self.sh.borrow();
-        let rows: Vec<DiagnosticRowData> = st
+        let mut st = self.sh.borrow_mut();
+        let categories = diag_categories(&st.diag_events);
+        // Clearing or pruning can remove the chosen category; fall back to all.
+        if st
+            .diag_category
+            .as_ref()
+            .is_some_and(|chosen| !categories.contains(chosen))
+        {
+            st.diag_category = None;
+            st.diag_limit = DIAG_PAGE_SIZE;
+        }
+        let matching: Vec<&DiagnosticEvent> = st
             .diag_events
             .iter()
             .rev()
+            .filter(|e| {
+                (!st.diag_problems_only || matches!(e.level.as_str(), "warning" | "error"))
+                    && st.diag_category.as_ref().is_none_or(|c| *c == e.category)
+            })
+            .collect();
+        let total = matching.len();
+        let rows: Vec<DiagnosticRowData> = matching
+            .into_iter()
+            .take(st.diag_limit)
             .map(|e| DiagnosticRowData {
                 id: e.id.as_str().into(),
                 timestamp: e.timestamp.as_str().into(),
                 level: e.level.as_str().into(),
-                category: e.category.as_str().into(),
+                category: diag_category_label(&e.category).into(),
                 message: e.message.as_str().into(),
             })
             .collect();
-        let count = rows.len();
+        let shown = rows.len();
+        let count = st.diag_events.len();
         let bytes = serde_json::to_string(
             &st.diag_events
                 .iter()
@@ -493,6 +563,20 @@ impl Shell {
         let event_word = if count == 1 { "event" } else { "events" };
         sh.set_diag_count_label(format!("{count} {event_word} · {kb} KB").into());
         sh.set_diag_events(ModelRc::new(VecModel::from(rows)));
+        sh.set_diag_has_events(count > 0);
+        sh.set_diag_problems_only(st.diag_problems_only);
+        let chosen = st
+            .diag_category
+            .as_ref()
+            .and_then(|chosen| categories.iter().position(|c| c == chosen))
+            .map_or(0, |i| i as i32 + 1);
+        let labels: Vec<SharedString> = std::iter::once("All categories".into())
+            .chain(categories.iter().map(|c| diag_category_label(c).into()))
+            .collect();
+        sh.set_diag_category_index(chosen);
+        sh.set_diag_category_options(ModelRc::new(VecModel::from(labels)));
+        sh.set_diag_has_more(total > shown);
+        sh.set_diag_showing_label(format!("{shown} of {total}").into());
         sh.set_diag_copied(st.diag_copied);
         sh.set_diag_clear_confirm_open(st.diag_clear_confirm_open);
     }
@@ -707,6 +791,33 @@ impl Shell {
             .borrow_mut()
             .storage
             .set(DIAG_ENABLED_KEY, if next { "true" } else { "false" });
+        self.refresh_sh_diagnostics();
+    }
+
+    /// A new filter starts from the first page.
+    fn sh_diag_level_chosen(&mut self, problems: bool) {
+        {
+            let mut st = self.sh.borrow_mut();
+            st.diag_problems_only = problems;
+            st.diag_limit = DIAG_PAGE_SIZE;
+        }
+        self.refresh_sh_diagnostics();
+    }
+
+    /// `index` into the options: 0 is all, then the recorded categories.
+    fn sh_diag_category_chosen(&mut self, index: i32) {
+        {
+            let mut st = self.sh.borrow_mut();
+            st.diag_category = usize::try_from(index - 1)
+                .ok()
+                .and_then(|i| diag_categories(&st.diag_events).into_iter().nth(i));
+            st.diag_limit = DIAG_PAGE_SIZE;
+        }
+        self.refresh_sh_diagnostics();
+    }
+
+    fn sh_diag_show_more(&mut self) {
+        self.sh.borrow_mut().diag_limit += DIAG_PAGE_SIZE;
         self.refresh_sh_diagnostics();
     }
 

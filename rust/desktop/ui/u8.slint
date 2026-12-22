@@ -582,7 +582,7 @@ export component MediaSettingsContent inherits VerticalLayout {
                     for opt[i] in U8.editor-provider-options: Rectangle {
                         height: 28px;
                         border-radius: Tokens.radius-md;
-                        background: i == U8.editor-provider-index ? Theme.hover : opt-touch.has-hover ? Theme.hover.with-alpha(0.6) : transparent;
+                        background: i == U8.editor-provider-index ? Theme.hover : opt-touch.has-hover ? Theme.hover : transparent;
                         accessible-role: list-item;
                         accessible-label: opt;
                         accessible-item-selected: i == U8.editor-provider-index;
@@ -1268,7 +1268,7 @@ export component ImageFillPickerBody inherits VerticalLayout {
             for mode[i] in ["Fill", "Fit", "Stretch", "Crop", "Tile"]: Rectangle {
                 height: 24px;
                 border-radius: Tokens.radius-sm;
-                background: i == U8.fill-scale-index ? Theme.hover : m-touch.has-hover ? Theme.hover.with-alpha(0.6) : transparent;
+                background: i == U8.fill-scale-index ? Theme.hover : m-touch.has-hover ? Theme.hover : transparent;
                 accessible-role: list-item;
                 accessible-label: mode;
                 accessible-action-default => {
@@ -1653,7 +1653,7 @@ export component PhotoPickerPopover inherits Rectangle {
                 ]: Rectangle {
                     height: 26px;
                     border-radius: Tokens.radius-md;
-                    background: U8.photo-service == svc.id ? Theme.hover : s-touch.has-hover ? Theme.hover.with-alpha(0.6) : transparent;
+                    background: U8.photo-service == svc.id ? Theme.hover : s-touch.has-hover ? Theme.hover : transparent;
                     accessible-role: list-item;
                     accessible-label: svc.label;
                     accessible-item-selected: U8.photo-service == svc.id;

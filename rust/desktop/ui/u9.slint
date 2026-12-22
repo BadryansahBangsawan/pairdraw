@@ -229,33 +229,58 @@ export global U9 {
     callback instance-review-selected();
 }
 
-component U9Button inherits Rectangle {
+/// `AppInput` (`src/theme/input/input.ts`): a panel-field fill with the ring drawn inside its
+/// transparent 1px border.
+component U9Field inherits Rectangle {
+    in property <bool> focused: false;
+    in property <bool> enabled: true;
+    border-radius: Tokens.radius-field;
+    background: root.focused ? Theme.panel-field-hover : Theme.panel-field;
+    opacity: root.enabled ? 1.0 : 0.6;
+    border-width: root.focused ? 1px : 0px;
+    border-color: Theme.panel-focus;
+    Rectangle {
+        x: 1px;
+        y: 1px;
+        width: parent.width - 2px;
+        height: parent.height - 2px;
+        border-radius: Tokens.radius-field - 1px;
+        border-width: root.focused ? 2px : 1px;
+        border-color: root.focused ? Theme.accent.with-alpha(0.25) : Theme.border;
+    }
+    @children
+}
+
+export component U9Button inherits Rectangle {
     in property <string> text;
     in property <string> label: root.text;
     in property <bool> primary: false;
     in property <bool> outline: false;
     in property <bool> link: false;
+    /// `neutral ghost`: muted text until hovered.
+    in property <bool> muted: false;
     in property <bool> enabled: true;
     in property <length> btn-height: 28px;
     callback clicked();
 
     height: root.btn-height;
     horizontal-stretch: 0;
-    border-radius: 7px;
+    border-radius: Tokens.radius-lg;
     border-width: root.outline ? 1px : 0px;
     border-color: Theme.border;
-    background: root.primary ? (touch.has-hover && root.enabled ? Theme.accent.darker(0.08) : Theme.accent)
+    // `primary solid` is ink (`src/theme/button/button.ts`); the accent stays for selection.
+    background: root.primary ? (touch.has-hover && root.enabled ? Theme.surface.with-alpha(0.85) : Theme.surface)
         : root.link ? transparent
         : (touch.has-hover && root.enabled ? Theme.hover : transparent);
-    opacity: root.enabled ? 1.0 : 0.45;
+    opacity: root.enabled ? 1.0 : 0.5;
     accessible-role: button;
     accessible-label: root.label;
     accessible-enabled: root.enabled;
     accessible-action-default => { if (root.enabled) { root.clicked(); } }
 
     HorizontalLayout {
-        padding-left: root.link ? 4px : 10px;
-        padding-right: root.link ? 4px : 10px;
+        padding-left: root.btn-height >= 32px ? 12px : root.btn-height <= 24px ? 6px : 8px;
+        padding-right: self.padding-left;
         alignment: center;
         Text {
             text: root.text;
@@ -263,7 +288,7 @@ component U9Button inherits Rectangle {
             horizontal-alignment: center;
             font-size: 12px;
             font-weight: 500;
-            color: root.primary ? Theme.on-accent : (root.link ? Theme.accent : Theme.surface);
+            color: root.primary ? Theme.panel : (root.link ? Theme.primary : root.muted && !touch.has-hover ? Theme.muted : Theme.surface);
             accessible-role: none;
         }
     }
@@ -286,9 +311,9 @@ component U9IconButton inherits Rectangle {
 
     width: root.size;
     height: root.size;
-    border-radius: 7px;
+    border-radius: Tokens.radius-lg;
     background: root.active ? Theme.accent.with-alpha(0.14) : (touch.has-hover && root.enabled ? Theme.hover : transparent);
-    opacity: root.enabled ? 1.0 : 0.45;
+    opacity: root.enabled ? 1.0 : 0.5;
     accessible-role: button;
     accessible-label: root.label;
     accessible-enabled: root.enabled;
@@ -304,6 +329,74 @@ component U9IconButton inherits Rectangle {
         enabled: root.enabled;
         mouse-cursor: root.enabled ? pointer : default;
         clicked => { root.clicked(); }
+    }
+}
+
+/// `AppDialogHeader` (`src/theme/dialog/index.ts`): `items-start gap-3 px-4 py-3`, a 20px title
+/// line, a 16px description line and a `size-7` close button with a 16px icon.
+/// The active segment of a well: `bg-raised` with its ring drawn outside the segment's own box.
+component U9RaisedPill inherits Rectangle {
+    x: -1px;
+    y: -1px;
+    border-radius: Tokens.radius-chip + 1px;
+    background: Theme.raised;
+    border-width: 1px;
+    border-color: Theme.border;
+}
+
+component U9DialogHeader inherits Rectangle {
+    in property <string> heading;
+    in property <string> description;
+    callback close();
+    // `py-3` around a 20px title, 2px gap and a 16px description, over a 1px border. Fixed, so a
+    // dialog's column never stretches it.
+    height: 63px;
+    VerticalLayout {
+        HorizontalLayout {
+            padding-left: 16px;
+            padding-right: 16px;
+            padding-top: 12px;
+            padding-bottom: 12px;
+            spacing: 12px;
+            VerticalLayout {
+                horizontal-stretch: 1;
+                spacing: 2px;
+                alignment: start;
+                Text {
+                    height: 20px;
+                    text: root.heading;
+                    font-size: 14px;
+                    font-weight: 600;
+                    color: Theme.surface;
+                    vertical-alignment: center;
+                    overflow: elide;
+                    accessible-role: text;
+                }
+                Text {
+                    height: 16px;
+                    text: root.description;
+                    font-size: 12px;
+                    color: Theme.muted;
+                    vertical-alignment: center;
+                    overflow: elide;
+                    accessible-role: text;
+                }
+            }
+            VerticalLayout {
+                alignment: start;
+                @children
+            }
+            VerticalLayout {
+                alignment: start;
+                U9IconButton {
+                    icon: @image-url("icons/x.svg");
+                    icon-size: 16px;
+                    label: "Close";
+                    clicked => { root.close(); }
+                }
+            }
+        }
+        Rectangle { height: 1px; background: Theme.border; }
     }
 }
 
@@ -352,19 +445,19 @@ component U9Switch inherits Rectangle {
         VerticalLayout {
             alignment: center;
             Rectangle {
-                width: 30px;
+                width: 28px;
                 height: 16px;
                 border-radius: 8px;
-                background: root.checked ? Theme.accent : Theme.well;
+                background: root.checked ? Theme.accent : Theme.panel-field;
                 border-width: 1px;
                 border-color: root.checked ? Theme.accent : Theme.border;
                 Rectangle {
-                    x: root.checked ? 15px : 2px;
+                    x: root.checked ? 14px : 2px;
                     y: 2px;
                     width: 12px;
                     height: 12px;
                     border-radius: 6px;
-                    background: root.checked ? Theme.on-accent : Theme.surface;
+                    background: root.checked ? Theme.white : Theme.muted;
                 }
             }
         }
@@ -393,8 +486,11 @@ component AssetGridCard inherits Rectangle {
     property <length> press-x: 0px;
     property <length> press-y: 0px;
 
-    height: 124px;
-    border-radius: 6px;
+    // `p-1.5 gap-1`: a `size-24` thumbnail centred over a 16px label line.
+    height: 128px;
+    min-width: 0px;
+    preferred-width: 0px;
+    border-radius: Tokens.radius-sm;
     background: touch.has-hover ? Theme.hover : transparent;
     border-width: focus-scope.has-focus ? 1px : 0px;
     border-color: Theme.panel-focus;
@@ -420,29 +516,29 @@ component AssetGridCard inherits Rectangle {
         padding: 6px;
         spacing: 4px;
         alignment: start;
-        Rectangle {
-            height: 92px;
-            border-radius: 6px;
+        HorizontalLayout {
+          alignment: center;
+          Rectangle {
+            width: 96px;
+            height: 96px;
+            border-radius: Tokens.radius-sm;
             background: Theme.canvas.with-alpha(0.6);
             clip: true;
             if root.asset.has-thumb: Image {
-                x: 4px;
-                y: 4px;
-                width: parent.width - 8px;
-                height: parent.height - 8px;
+                width: 100%;
+                height: 100%;
                 source: root.asset.thumb;
                 image-fit: contain;
                 accessible-role: none;
             }
             if !root.asset.has-thumb: Image {
-                x: (parent.width - 18px) / 2;
-                y: (parent.height - 18px) / 2;
-                width: 18px;
-                height: 18px;
+                width: 16px;
+                height: 16px;
                 source: root.asset.is-set ? @image-url("icons/layout-template.svg") : @image-url("icons/component.svg");
                 colorize: Theme.component;
                 accessible-role: none;
             }
+          }
         }
         HorizontalLayout {
             spacing: 4px;
@@ -466,8 +562,8 @@ component AssetGridCard inherits Rectangle {
                     padding-right: 4px;
                     Text {
                         text: "LIBRARY";
-                        font-size: 8px;
-                        font-weight: 600;
+                        font-size: 9px;
+                        font-weight: 500;
                         color: Theme.component;
                         vertical-alignment: center;
                         accessible-role: none;
@@ -612,24 +708,21 @@ component AssetListRow inherits Rectangle {
 
     HorizontalLayout {
         padding-left: 6px;
-        padding-right: 4px;
+        padding-right: 6px;
         padding-top: 4px;
         padding-bottom: 4px;
         spacing: 8px;
-        alignment: start;
         VerticalLayout {
             alignment: center;
             Rectangle {
                 width: 40px;
                 height: 40px;
-                border-radius: 5px;
+                border-radius: Tokens.radius-sm;
                 background: Theme.canvas.with-alpha(0.6);
                 clip: true;
                 if root.asset.has-thumb: Image {
-                    x: 2px;
-                    y: 2px;
-                    width: 36px;
-                    height: 36px;
+                    width: 40px;
+                    height: 40px;
                     source: root.asset.thumb;
                     image-fit: contain;
                     accessible-role: none;
@@ -669,8 +762,8 @@ component AssetListRow inherits Rectangle {
                         padding-right: 4px;
                         Text {
                             text: "LIBRARY";
-                            font-size: 8px;
-                            font-weight: 600;
+                            font-size: 9px;
+                            font-weight: 500;
                             color: Theme.component;
                             vertical-alignment: center;
                             accessible-role: none;
@@ -704,16 +797,14 @@ component AssetListRow inherits Rectangle {
             horizontal-stretch: 0;
             alignment: center;
             HorizontalLayout {
-                spacing: 2px;
+                spacing: 0px;
                 if root.asset.docs-url != "": U9IconButton {
-                    size: 24px;
                     icon-size: 12px;
                     icon: @image-url("icons/book-open.svg");
                     label: "Open documentation";
                     clicked => { U9.open-docs(root.asset.docs-url); }
                 }
                 U9IconButton {
-                    size: 24px;
                     icon-size: 12px;
                     icon: @image-url("icons/plus.svg");
                     label: "Create instance";
@@ -740,16 +831,13 @@ export component AssetsPanel inherits Rectangle {
             padding-top: 10px;
             padding-bottom: 10px;
             spacing: 8px;
-            Rectangle {
+            U9Field {
                 horizontal-stretch: 1;
                 height: 28px;
-                border-radius: 7px;
-                background: Theme.input;
-                border-width: 1px;
-                border-color: search-input.has-focus ? Theme.panel-focus : Theme.border.with-alpha(0.35);
+                focused: search-input.has-focus;
                 // `AppInput type="search" size="sm"` (`AssetsPanel.vue:348`): no leading icon.
                 HorizontalLayout {
-                    padding-left: 9px;
+                    padding-left: 11px;
                     padding-right: 6px;
                     spacing: 5px;
                     search-input := TextInput {
@@ -777,9 +865,9 @@ export component AssetsPanel inherits Rectangle {
                     }
                 }
                 if U9.query == "": Text {
-                    x: 9px;
+                    x: 11px;
                     y: 0px;
-                    width: parent.width - 15px;
+                    width: parent.width - 22px;
                     height: parent.height;
                     text: "Search local components";
                     font-size: 12px;
@@ -818,10 +906,12 @@ export component AssetsPanel inherits Rectangle {
                 }
             }
             Rectangle {
-                width: 56px;
+                width: 64px;
                 height: 28px;
-                border-radius: 7px;
+                border-radius: Tokens.radius-field;
                 background: Theme.well;
+                border-width: 1px;
+                border-color: Theme.divider;
                 accessible-role: groupbox;
                 accessible-label: "Asset view";
                 HorizontalLayout {
@@ -829,15 +919,15 @@ export component AssetsPanel inherits Rectangle {
                     spacing: 2px;
                     Rectangle {
                         horizontal-stretch: 1;
-                        border-radius: 5px;
-                        background: U9.asset-view == "grid" ? Theme.raised : transparent;
+                        border-radius: Tokens.radius-chip;
                         accessible-role: button;
                         accessible-label: "Grid view";
                         accessible-item-selected: U9.asset-view == "grid";
                         accessible-action-default => { U9.set-view("grid"); }
+                        if U9.asset-view == "grid": U9RaisedPill { width: parent.width + 2px; height: parent.height + 2px; }
                         Image {
-                            width: 13px;
-                            height: 13px;
+                            width: 12px;
+                            height: 12px;
                             source: @image-url("icons/layout-grid.svg");
                             colorize: U9.asset-view == "grid" ? Theme.surface : Theme.muted;
                             accessible-role: none;
@@ -849,15 +939,15 @@ export component AssetsPanel inherits Rectangle {
                     }
                     Rectangle {
                         horizontal-stretch: 1;
-                        border-radius: 5px;
-                        background: U9.asset-view == "list" ? Theme.raised : transparent;
+                        border-radius: Tokens.radius-chip;
                         accessible-role: button;
                         accessible-label: "List view";
                         accessible-item-selected: U9.asset-view == "list";
                         accessible-action-default => { U9.set-view("list"); }
+                        if U9.asset-view == "list": U9RaisedPill { width: parent.width + 2px; height: parent.height + 2px; }
                         Image {
-                            width: 13px;
-                            height: 13px;
+                            width: 12px;
+                            height: 12px;
                             source: @image-url("icons/list.svg");
                             colorize: U9.asset-view == "list" ? Theme.surface : Theme.muted;
                             accessible-role: none;
@@ -936,6 +1026,8 @@ export component AssetsPanel inherits Rectangle {
                     HorizontalLayout {
                         padding-left: 4px;
                         Text {
+                            height: 16px;
+                            vertical-alignment: center;
                             text: group.page-name;
                             font-size: 12px;
                             font-weight: 500;
@@ -1177,17 +1269,15 @@ export component AssetContextMenuPopover inherits Rectangle {
 
 export component AssetDetailsDialog inherits Rectangle {
     visible: U9.details-open;
-    background: Theme.black.with-alpha(0.35);
+    background: Theme.black.with-alpha(0.4);
     TouchArea { clicked => { U9.close-details(); } }
     Rectangle {
-        width: min(620px, parent.width * 0.92);
-        height: min(420px, parent.height * 0.85);
+        width: min(736px, parent.width * 0.94);
+        height: min(64px + max(220px, details-meta.preferred-height), parent.height * 0.9);
         x: (parent.width - self.width) / 2;
         y: (parent.height - self.height) / 2;
-        border-radius: Tokens.radius-xl;
+        border-radius: Tokens.radius-dialog;
         background: Theme.panel;
-        border-width: 1px;
-        border-color: Theme.border;
         drop-shadow-color: Theme.floating-shadow-color;
         drop-shadow-blur: Theme.floating-shadow-blur;
         drop-shadow-offset-y: Theme.floating-shadow-y;
@@ -1406,96 +1496,61 @@ export component AssetDetailsDialog inherits Rectangle {
 
 export component LibraryManagerDialog inherits Rectangle {
     visible: U9.manager-open;
-    background: Theme.black.with-alpha(0.35);
+    background: Theme.black.with-alpha(0.4);
     TouchArea { clicked => { U9.close-manager(); } }
     Rectangle {
         // `AppDialogRoot size="lg" height="tall"`: 736 x 600 at 1280 x 800, centred.
-        width: min(736px, parent.width * 0.92);
-        height: min(600px, parent.height * 0.85);
+        width: min(736px, parent.width * 0.94);
+        height: min(parent.height * 0.75, 768px);
         x: (parent.width - self.width) / 2;
         y: (parent.height - self.height) / 2;
-        border-radius: Tokens.radius-xl;
+        border-radius: Tokens.radius-dialog;
         background: Theme.panel;
-        border-width: 1px;
-        border-color: Theme.border;
         drop-shadow-color: Theme.floating-shadow-color;
         drop-shadow-blur: Theme.floating-shadow-blur;
         drop-shadow-offset-y: Theme.floating-shadow-y;
         clip: true;
         TouchArea {}
         VerticalLayout {
-            // Header.
-            HorizontalLayout {
-                padding-left: 16px;
-                padding-right: 12px;
-                padding-top: 12px;
-                padding-bottom: 12px;
-                spacing: 12px;
-                VerticalLayout {
-                    horizontal-stretch: 1;
-                    spacing: 2px;
-                    Text {
-                        text: "Manage libraries";
-                        font-size: 14px;
-                        font-weight: 600;
-                        color: Theme.surface;
-                        accessible-role: text;
-                    }
-                    Text {
-                        text: "Browse libraries and review updates available in this file.";
-                        font-size: 12px;
-                        color: Theme.muted;
-                        accessible-role: text;
-                    }
-                }
-                VerticalLayout {
-                    alignment: center;
-                    U9Button {
-                        text: "Publish library";
-                        link: true;
-                        clicked => { U9.open-publish(); }
-                    }
-                }
-                VerticalLayout {
-                    alignment: center;
-                    U9IconButton {
-                        icon: @image-url("icons/x.svg");
-                        label: "Close";
-                        clicked => { U9.close-manager(); }
-                    }
+            U9DialogHeader {
+                heading: "Manage libraries";
+                description: "Browse libraries and review updates available in this file.";
+                close => { U9.close-manager(); }
+                U9Button {
+                    text: "Publish library";
+                    link: true;
+                    clicked => { U9.open-publish(); }
                 }
             }
-            Rectangle { height: 1px; background: Theme.divider; }
             // Sidebar + tab content.
             HorizontalLayout {
                 vertical-stretch: 1;
                 Rectangle {
-                    width: 160px;
+                    width: 159px;
                     background: Theme.panel-secondary;
                     VerticalLayout {
                         padding: 8px;
                         spacing: 2px;
                         alignment: start;
                         Rectangle {
-                            height: 30px;
-                            border-radius: 7px;
+                            height: 28px;
+                            border-radius: Tokens.radius-field;
                             // `AppTabsTrigger` active state: a raised, bordered pill (not the accent).
-                            background: U9.manager-section == "browse" ? Theme.raised : (br-touch.has-hover ? Theme.hover : transparent);
-                            border-width: U9.manager-section == "browse" ? 1px : 0px;
-                            border-color: Theme.border;
+                            background: br-touch.has-hover ? Theme.hover : transparent;
                             accessible-role: tab;
                             accessible-label: "Browse libraries";
                             accessible-item-selected: U9.manager-section == "browse";
                             accessible-action-default => { U9.set-manager-section("browse"); }
+                            if U9.manager-section == "browse": U9RaisedPill { width: parent.width + 2px; height: parent.height + 2px; border-radius: Tokens.radius-field + 1px; }
                             HorizontalLayout {
                                 padding-left: 8px;
                                 padding-right: 8px;
-                                spacing: 6px;
+                                spacing: 8px;
                                 VerticalLayout {
                                     alignment: center;
                                     Image {
-                                        width: 13px;
-                                        height: 13px;
+                                        width: 14px;
+                                        height: 14px;
                                         source: @image-url("icons/library.svg");
                                         colorize: U9.manager-section == "browse" ? Theme.surface : Theme.muted;
                                         accessible-role: none;
@@ -1517,25 +1572,24 @@ export component LibraryManagerDialog inherits Rectangle {
                             }
                         }
                         Rectangle {
-                            height: 30px;
-                            border-radius: 7px;
+                            height: 28px;
+                            border-radius: Tokens.radius-field;
                             // `AppTabsTrigger` active state: a raised, bordered pill (not the accent).
-                            background: U9.manager-section == "updates" ? Theme.raised : (up-touch.has-hover ? Theme.hover : transparent);
-                            border-width: U9.manager-section == "updates" ? 1px : 0px;
-                            border-color: Theme.border;
+                            background: up-touch.has-hover ? Theme.hover : transparent;
                             accessible-role: tab;
                             accessible-label: "Updates";
                             accessible-item-selected: U9.manager-section == "updates";
                             accessible-action-default => { U9.set-manager-section("updates"); }
+                            if U9.manager-section == "updates": U9RaisedPill { width: parent.width + 2px; height: parent.height + 2px; border-radius: Tokens.radius-field + 1px; }
                             HorizontalLayout {
                                 padding-left: 8px;
                                 padding-right: 8px;
-                                spacing: 6px;
+                                spacing: 8px;
                                 VerticalLayout {
                                     alignment: center;
                                     Image {
-                                        width: 13px;
-                                        height: 13px;
+                                        width: 14px;
+                                        height: 14px;
                                         source: @image-url("icons/refresh-cw.svg");
                                         colorize: U9.manager-section == "updates" ? Theme.surface : Theme.muted;
                                         accessible-role: none;
@@ -1578,7 +1632,7 @@ export component LibraryManagerDialog inherits Rectangle {
                         }
                     }
                 }
-                Rectangle { width: 1px; background: Theme.divider; }
+                Rectangle { width: 1px; background: Theme.border; }
                 // Browse tab.
                 if U9.manager-section == "browse": Flickable {
                     horizontal-stretch: 1;
@@ -1691,7 +1745,7 @@ export component LibraryManagerDialog inherits Rectangle {
                                 HorizontalLayout {
                                     padding-top: 12px;
                                     padding-bottom: 12px;
-                                    spacing: 10px;
+                                    spacing: 12px;
                                     VerticalLayout {
                                         alignment: center;
                                         Image {
@@ -1704,14 +1758,15 @@ export component LibraryManagerDialog inherits Rectangle {
                                     }
                                     VerticalLayout {
                                         horizontal-stretch: 1;
-                                        spacing: 2px;
+                                        alignment: center;
+                                        spacing: 0px;
                                         HorizontalLayout {
                                             alignment: start;
-                                            spacing: 6px;
+                                            spacing: 4px;
                                             Text {
+                                                height: 16px;
                                                 text: lib.name;
                                                 font-size: 12px;
-                                                font-weight: 500;
                                                 color: Theme.surface;
                                                 vertical-alignment: center;
                                                 overflow: elide;
@@ -1720,12 +1775,12 @@ export component LibraryManagerDialog inherits Rectangle {
                                             if lib.is-builtin: VerticalLayout {
                                                 alignment: center;
                                                 Rectangle {
-                                                    height: 16px;
+                                                    height: 14px;
                                                     border-radius: 4px;
                                                     background: Theme.component.with-alpha(0.15);
                                                     HorizontalLayout {
-                                                        padding-left: 5px;
-                                                        padding-right: 5px;
+                                                        padding-left: 4px;
+                                                        padding-right: 4px;
                                                         Text {
                                                             text: "Built-in";
                                                             font-size: 9px;
@@ -1739,6 +1794,8 @@ export component LibraryManagerDialog inherits Rectangle {
                                             }
                                         }
                                         Text {
+                                            height: 15px;
+                                            vertical-alignment: center;
                                             text: lib.asset-count-label;
                                             font-size: 10px;
                                             color: Theme.muted;
@@ -1749,6 +1806,7 @@ export component LibraryManagerDialog inherits Rectangle {
                                         alignment: center;
                                         U9IconButton {
                                             icon: @image-url("icons/star.svg");
+                                            icon-size: 16px;
                                             label: "Prefer this library";
                                             active: lib.priority > 0;
                                             clicked => { U9.prefer-library(lib.library-id); }
@@ -1764,7 +1822,7 @@ export component LibraryManagerDialog inherits Rectangle {
                                         }
                                     }
                                 }
-                                Rectangle { height: 1px; background: Theme.divider; }
+                                Rectangle { height: 1px; background: Theme.border; }
                             }
                         }
                         if !U9.manager-loading && U9.libraries.length == 0: VerticalLayout {
@@ -1792,18 +1850,20 @@ export component LibraryManagerDialog inherits Rectangle {
                             spacing: 0px;
                             alignment: start;
                             Text {
+                                height: 20px;
+                                vertical-alignment: center;
                                 text: "Updates";
-                                font-size: 13px;
+                                font-size: 14px;
                                 font-weight: 600;
                                 color: Theme.surface;
                                 accessible-role: text;
                             }
-                            Rectangle { height: 8px; }
+                            Rectangle { height: 12px; }
                             for group in U9.update-groups: VerticalLayout {
                                 HorizontalLayout {
-                                    padding-top: 10px;
-                                    padding-bottom: 10px;
-                                    spacing: 10px;
+                                    padding-top: 12px;
+                                    padding-bottom: 12px;
+                                    spacing: 12px;
                                     VerticalLayout {
                                         alignment: center;
                                         Image {
@@ -1856,7 +1916,7 @@ export component LibraryManagerDialog inherits Rectangle {
                                         }
                                     }
                                 }
-                                Rectangle { height: 1px; background: Theme.divider; }
+                                Rectangle { height: 1px; background: Theme.border; }
                             }
                             if U9.update-groups.length == 0: VerticalLayout {
                                 padding-top: 32px;
@@ -1871,12 +1931,12 @@ export component LibraryManagerDialog inherits Rectangle {
                             }
                         }
                     }
-                    Rectangle { height: 1px; background: Theme.divider; }
+                    Rectangle { height: 1px; background: Theme.border; }
                     HorizontalLayout {
                         padding-left: 16px;
                         padding-right: 16px;
-                        padding-top: 10px;
-                        padding-bottom: 10px;
+                        padding-top: 12px;
+                        padding-bottom: 12px;
                         U9Switch {
                             checked: U9.show-all-pages;
                             label: "Show updates for all pages";
@@ -1944,81 +2004,48 @@ export component LibraryManagerDialog inherits Rectangle {
 
 export component PublishLibraryDialog inherits Rectangle {
     visible: U9.publish-open;
-    background: Theme.black.with-alpha(0.35);
+    background: Theme.black.with-alpha(0.4);
     TouchArea { clicked => { U9.close-publish(); } }
     Rectangle {
-        width: min(540px, parent.width * 0.92);
-        height: min(560px, parent.height * 0.88);
+        width: min(512px, parent.width * 0.94);
+        height: min(parent.height * 0.75, 768px);
         x: (parent.width - self.width) / 2;
         y: (parent.height - self.height) / 2;
-        border-radius: Tokens.radius-xl;
+        border-radius: Tokens.radius-dialog;
         background: Theme.panel;
-        border-width: 1px;
-        border-color: Theme.border;
         drop-shadow-color: Theme.floating-shadow-color;
         drop-shadow-blur: Theme.floating-shadow-blur;
         drop-shadow-offset-y: Theme.floating-shadow-y;
         clip: true;
         TouchArea {}
         VerticalLayout {
-            // Header.
-            HorizontalLayout {
-                padding-left: 16px;
-                padding-right: 12px;
-                padding-top: 12px;
-                padding-bottom: 12px;
-                spacing: 8px;
-                VerticalLayout {
-                    horizontal-stretch: 1;
-                    spacing: 2px;
-                    Text {
-                        text: "Publish library";
-                        font-size: 14px;
-                        font-weight: 600;
-                        color: Theme.surface;
-                        accessible-role: text;
-                    }
-                    Text {
-                        text: "Publish this file’s components as an immutable revision.";
-                        font-size: 12px;
-                        color: Theme.muted;
-                        accessible-role: text;
-                    }
-                }
-                VerticalLayout {
-                    alignment: center;
-                    U9IconButton {
-                        icon: @image-url("icons/x.svg");
-                        label: "Close";
-                        clicked => { U9.close-publish(); }
-                    }
-                }
+            U9DialogHeader {
+                heading: "Publish library";
+                description: "Publish this file’s components as an immutable revision.";
+                close => { U9.close-publish(); }
             }
-            Rectangle { height: 1px; background: Theme.divider; }
             // Form.
             VerticalLayout {
                 vertical-stretch: 1;
                 padding: 16px;
-                spacing: 10px;
+                spacing: 12px;
                 HorizontalLayout {
-                    spacing: 10px;
+                    spacing: 12px;
                     VerticalLayout {
                         horizontal-stretch: 1;
-                        spacing: 4px;
-                        Text { text: "Library ID"; font-size: 11px; color: Theme.muted; accessible-role: none; }
-                        Rectangle {
-                            height: 30px;
-                            border-radius: 7px;
-                            background: U9.publish-existing ? Theme.well : Theme.input;
-                            border-width: 1px;
-                            border-color: pub-id.has-focus ? Theme.panel-focus : Theme.border;
+                        spacing: 6px;
+                        Text { text: "Library ID"; height: 16px; font-size: 12px; color: Theme.muted; accessible-role: none; }
+                        U9Field {
+                            height: 32px;
+                            focused: pub-id.has-focus;
+                            enabled: !U9.publish-existing;
                             pub-id := TextInput {
-                                x: 8px;
-                                width: parent.width - 16px;
+                                x: 13px;
+                                width: parent.width - 26px;
                                 height: parent.height;
                                 vertical-alignment: center;
                                 font-size: 12px;
-                                color: U9.publish-existing ? Theme.muted : Theme.surface;
+                                color: Theme.surface;
                                 single-line: true;
                                 enabled: !U9.publish-existing;
                                 text <=> U9.publish-library-id;
@@ -2030,17 +2057,14 @@ export component PublishLibraryDialog inherits Rectangle {
                     }
                     VerticalLayout {
                         horizontal-stretch: 1;
-                        spacing: 4px;
-                        Text { text: "Library name"; font-size: 11px; color: Theme.muted; accessible-role: none; }
-                        Rectangle {
-                            height: 30px;
-                            border-radius: 7px;
-                            background: Theme.input;
-                            border-width: 1px;
-                            border-color: pub-name.has-focus ? Theme.panel-focus : Theme.border;
+                        spacing: 6px;
+                        Text { text: "Library name"; height: 16px; font-size: 12px; color: Theme.muted; accessible-role: none; }
+                        U9Field {
+                            height: 32px;
+                            focused: pub-name.has-focus;
                             pub-name := TextInput {
-                                x: 8px;
-                                width: parent.width - 16px;
+                                x: 13px;
+                                width: parent.width - 26px;
                                 height: parent.height;
                                 vertical-alignment: center;
                                 font-size: 12px;
@@ -2054,15 +2078,12 @@ export component PublishLibraryDialog inherits Rectangle {
                         }
                     }
                 }
-                Rectangle {
-                    height: 30px;
-                    border-radius: 7px;
-                    background: Theme.input;
-                    border-width: 1px;
-                    border-color: pub-search.has-focus ? Theme.panel-focus : Theme.border;
+                U9Field {
+                    height: 32px;
+                    focused: pub-search.has-focus;
                     pub-search := TextInput {
-                        x: 8px;
-                        width: parent.width - 16px;
+                        x: 13px;
+                        width: parent.width - 26px;
                         height: parent.height;
                         vertical-alignment: center;
                         font-size: 12px;
@@ -2074,7 +2095,7 @@ export component PublishLibraryDialog inherits Rectangle {
                         edited => { U9.publish-query-edited(self.text); }
                     }
                     if U9.publish-query == "": Text {
-                        x: 8px;
+                        x: 13px;
                         height: parent.height;
                         text: "Search changes";
                         font-size: 12px;
@@ -2084,18 +2105,15 @@ export component PublishLibraryDialog inherits Rectangle {
                     }
                 }
                 VerticalLayout {
-                    spacing: 4px;
-                    Text { text: "Revision description"; font-size: 11px; color: Theme.muted; accessible-role: none; }
-                    Rectangle {
+                    spacing: 6px;
+                    Text { text: "Revision description"; height: 16px; font-size: 12px; color: Theme.muted; accessible-role: none; }
+                    U9Field {
                         height: 52px;
-                        border-radius: 7px;
-                        background: Theme.input;
-                        border-width: 1px;
-                        border-color: pub-desc.has-focus ? Theme.panel-focus : Theme.border;
+                        focused: pub-desc.has-focus;
                         pub-desc := TextInput {
-                            x: 8px;
+                            x: 13px;
                             y: 6px;
-                            width: parent.width - 16px;
+                            width: parent.width - 26px;
                             height: parent.height - 12px;
                             font-size: 12px;
                             color: Theme.surface;
@@ -2109,14 +2127,14 @@ export component PublishLibraryDialog inherits Rectangle {
                     }
                 }
                 Rectangle {
-                    height: 30px;
-                    border-radius: 7px;
+                    height: 34px;
+                    border-radius: Tokens.radius-lg;
                     border-width: 1px;
                     border-color: Theme.border;
                     background: Theme.input;
                     HorizontalLayout {
-                        padding-left: 10px;
-                        padding-right: 10px;
+                        padding-left: 12px;
+                        padding-right: 12px;
                         Text {
                             horizontal-stretch: 1;
                             text: "Destination";
@@ -2143,8 +2161,8 @@ export component PublishLibraryDialog inherits Rectangle {
                     clip: true;
                     VerticalLayout {
                         HorizontalLayout {
-                            padding-left: 10px;
-                            padding-right: 10px;
+                            padding-left: 12px;
+                            padding-right: 12px;
                             height: 32px;
                             spacing: 8px;
                             VerticalLayout {
@@ -2172,7 +2190,7 @@ export component PublishLibraryDialog inherits Rectangle {
                                 accessible-role: text;
                             }
                         }
-                        Rectangle { height: 1px; background: Theme.divider; }
+                        Rectangle { height: 1px; background: Theme.border; }
                         if U9.publish-loading: VerticalLayout {
                             vertical-stretch: 1;
                             alignment: center;
@@ -2235,10 +2253,10 @@ export component PublishLibraryDialog inherits Rectangle {
                             pub-rows := VerticalLayout {
                                 for c in U9.publish-changes: VerticalLayout {
                                     HorizontalLayout {
-                                        padding-left: 10px;
-                                        padding-right: 10px;
-                                        height: 44px;
-                                        spacing: 8px;
+                                        padding-left: 12px;
+                                        padding-right: 12px;
+                                        height: 60px;
+                                        spacing: 12px;
                                         VerticalLayout {
                                             alignment: center;
                                             U9Checkbox {
@@ -2250,15 +2268,15 @@ export component PublishLibraryDialog inherits Rectangle {
                                         VerticalLayout {
                                             alignment: center;
                                             Rectangle {
-                                                width: 30px;
-                                                height: 30px;
-                                                border-radius: 5px;
+                                                width: 40px;
+                                                height: 40px;
+                                                border-radius: Tokens.radius-md;
                                                 border-width: 1px;
                                                 border-color: Theme.border;
                                                 background: Theme.canvas;
                                                 Image {
-                                                    width: 14px;
-                                                    height: 14px;
+                                                    width: 16px;
+                                                    height: 16px;
                                                     source: c.is-set ? @image-url("icons/layout-template.svg") : @image-url("icons/component.svg");
                                                     colorize: Theme.muted;
                                                     accessible-role: none;
@@ -2282,7 +2300,7 @@ export component PublishLibraryDialog inherits Rectangle {
                                             accessible-role: none;
                                         }
                                     }
-                                    Rectangle { height: 1px; background: Theme.divider; }
+                                    Rectangle { height: 1px; background: Theme.border; }
                                 }
                             }
                         }
@@ -2290,28 +2308,30 @@ export component PublishLibraryDialog inherits Rectangle {
                 }
                 if U9.publish-error != "": Text {
                     text: U9.publish-error;
-                    font-size: 11px;
+                    font-size: 12px;
                     color: Theme.error;
                     wrap: word-wrap;
                     accessible-role: text;
                 }
             }
-            Rectangle { height: 1px; background: Theme.divider; }
+            Rectangle { height: 1px; background: Theme.border; }
             HorizontalLayout {
                 padding-left: 16px;
                 padding-right: 16px;
-                padding-top: 10px;
-                padding-bottom: 10px;
+                padding-top: 12px;
+                padding-bottom: 12px;
                 alignment: end;
                 spacing: 8px;
                 U9Button {
                     text: "Cancel";
-                    outline: true;
+                    muted: true;
+                    btn-height: 32px;
                     clicked => { U9.close-publish(); }
                 }
                 U9Button {
                     text: U9.publish-busy ? "Publishing…" : "Publish library";
                     primary: true;
+                    btn-height: 32px;
                     enabled: !U9.publish-busy && !U9.publish-loading && U9.publish-selected-count > 0 && U9.publish-library-id != "" && U9.publish-library-name != "";
                     clicked => { U9.publish-submit(); }
                 }
@@ -2322,63 +2342,32 @@ export component PublishLibraryDialog inherits Rectangle {
 
 export component LibraryUpdateReviewDialog inherits Rectangle {
     visible: U9.review-open;
-    background: Theme.black.with-alpha(0.35);
+    background: Theme.black.with-alpha(0.4);
     TouchArea { clicked => { U9.close-review(); } }
     Rectangle {
-        width: min(760px, parent.width * 0.94);
-        height: min(560px, parent.height * 0.88);
+        width: min(1024px, parent.width * 0.96);
+        height: min(parent.height * 0.9, 768px);
         x: (parent.width - self.width) / 2;
         y: (parent.height - self.height) / 2;
-        border-radius: Tokens.radius-xl;
+        border-radius: Tokens.radius-dialog;
         background: Theme.panel;
-        border-width: 1px;
-        border-color: Theme.border;
         drop-shadow-color: Theme.floating-shadow-color;
         drop-shadow-blur: Theme.floating-shadow-blur;
         drop-shadow-offset-y: Theme.floating-shadow-y;
         clip: true;
         TouchArea {}
         VerticalLayout {
-            // Header.
-            HorizontalLayout {
-                padding-left: 16px;
-                padding-right: 12px;
-                padding-top: 12px;
-                padding-bottom: 12px;
-                spacing: 8px;
-                VerticalLayout {
-                    horizontal-stretch: 1;
-                    spacing: 2px;
-                    Text {
-                        text: "Review library update";
-                        font-size: 14px;
-                        font-weight: 600;
-                        color: Theme.surface;
-                        accessible-role: text;
-                    }
-                    Text {
-                        text: "Compare current and updated instances before accepting changes.";
-                        font-size: 12px;
-                        color: Theme.muted;
-                        accessible-role: text;
-                    }
-                }
-                VerticalLayout {
-                    alignment: center;
-                    U9IconButton {
-                        icon: @image-url("icons/x.svg");
-                        label: "Close";
-                        clicked => { U9.close-review(); }
-                    }
-                }
+            U9DialogHeader {
+                heading: "Review library update";
+                description: "Compare current and updated instances before accepting changes.";
+                close => { U9.close-review(); }
             }
-            Rectangle { height: 1px; background: Theme.divider; }
             // Subheader component name.
             Rectangle {
-                height: 36px;
+                height: 44px;
                 Text {
                     text: U9.review-name != "" ? U9.review-name : "Review library update";
-                    font-size: 13px;
+                    font-size: 14px;
                     font-weight: 500;
                     color: Theme.surface;
                     horizontal-alignment: center;
@@ -2404,7 +2393,7 @@ export component LibraryUpdateReviewDialog inherits Rectangle {
                     }
                 }
             }
-            Rectangle { height: 1px; background: Theme.divider; }
+            Rectangle { height: 1px; background: Theme.border; }
             // Comparison area.
             Rectangle {
                 vertical-stretch: 1;
@@ -2642,21 +2631,23 @@ export component LibraryUpdateReviewDialog inherits Rectangle {
                     }
                 }
             }
-            Rectangle { height: 1px; background: Theme.divider; }
+            Rectangle { height: 1px; background: Theme.border; }
             HorizontalLayout {
                 padding-left: 16px;
                 padding-right: 16px;
-                padding-top: 10px;
-                padding-bottom: 10px;
+                padding-top: 12px;
+                padding-bottom: 12px;
                 spacing: 8px;
                 U9IconButton {
                     icon: @image-url("icons/chevron-left.svg");
+                    icon-size: 16px;
                     label: "Previous instance";
                     enabled: !U9.review-applying && U9.review-index > 0;
                     clicked => { U9.review-prev(); }
                 }
                 U9IconButton {
                     icon: @image-url("icons/chevron-right.svg");
+                    icon-size: 16px;
                     label: "Next instance";
                     enabled: !U9.review-applying && U9.review-index + 1 < U9.review-total;
                     clicked => { U9.review-next(); }

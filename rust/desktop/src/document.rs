@@ -28,6 +28,29 @@ fn realpath(path: &str) -> Option<String> {
         .map(|resolved| resolved.to_string_lossy().into_owned())
 }
 
+/// A graph whose events also reach the edits the editor has open (`recordSceneMutations`). An
+/// edit recorded that way (`record_edit`: a component turned into a frame, a swap, variations)
+/// leaves no undo step on a graph that does not feed them.
+fn recorded_graph(ids: scene_graph::scene::IdGen) -> Result<Graph, String> {
+    let journal: Rc<RefCell<Vec<(Delivery, Flags)>>> = Rc::new(RefCell::new(Vec::new()));
+    let log = Rc::clone(&journal);
+    let sink: scene_graph::scene::Sink = Box::new(move |delivery: &Delivery, flags: Flags| {
+        log.borrow_mut().push((delivery.clone(), flags));
+        if let Delivery::Node(event) = delivery {
+            core_editor::e4::note_event(event)?;
+        }
+        Ok(())
+    });
+    Graph::with_sink(ids, sink, journal)
+}
+
+/// `e9::fresh_pen_graph` (`createDocumentGraph`), recorded.
+fn recorded_pen_graph() -> Result<Graph, String> {
+    recorded_graph(Rc::new(RefCell::new(|_: &Graph| {
+        pen::read::ids::generate_id()
+    })))
+}
+
 impl Document {
     /// Opens `path`: `.fig` archives and `.pen` text, as the CLI's `open_document` does.
     pub fn open(path: &str) -> Result<Document, String> {
@@ -48,7 +71,7 @@ impl Document {
     /// `createDocumentGraph`: an empty design with its first page, as a new tab starts.
     pub fn blank() -> Result<Document, String> {
         seed_pen_session();
-        let graph = core_editor::e9::fresh_pen_graph()?;
+        let graph = recorded_pen_graph()?;
         Ok(Document {
             session: None,
             read: Some(graph),
@@ -66,8 +89,6 @@ impl Document {
         {
             let checkpoint =
                 scene_graph::scene::checkpoint::capture_graph_checkpoint(&session.graph);
-            let journal: Rc<RefCell<Vec<(Delivery, Flags)>>> = Rc::new(RefCell::new(Vec::new()));
-            let sink_journal = Rc::clone(&journal);
             // The placeholder root and page `with_sink` creates must not consume the process's
             // id counter (TS's `.fig` open mints none), while every later layer takes the
             // process allocator as `generateId()` does.
@@ -81,15 +102,7 @@ impl Document {
                     pen::read::ids::generate_id()
                 }
             }));
-            let sink: scene_graph::scene::Sink =
-                Box::new(move |delivery: &Delivery, flags: Flags| {
-                    sink_journal.borrow_mut().push((delivery.clone(), flags));
-                    if let Delivery::Node(event) = delivery {
-                        core_editor::e4::note_event(event)?;
-                    }
-                    Ok(())
-                });
-            let mut rebuilt = Graph::with_sink(ids, sink, journal)?;
+            let mut rebuilt = recorded_graph(ids)?;
             checkpoint.restore(&mut rebuilt)?;
             // The restore announces every layer into the fresh journal; those are setup, not
             // edits, so the journal starts empty.
@@ -112,7 +125,7 @@ impl Document {
         core_font_host::install_shared()?;
         seed_pen_session();
         let _pen_read = core_font_host::begin_pen_read_demands();
-        let mut graph = core_editor::e9::fresh_pen_graph()?;
+        let mut graph = recorded_pen_graph()?;
         let folder = realpath(
             &std::path::Path::new(name)
                 .parent()

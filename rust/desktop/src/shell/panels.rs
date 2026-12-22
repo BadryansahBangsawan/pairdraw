@@ -31,7 +31,7 @@ const ROW_HEIGHT: f64 = 26.0;
 #[derive(Default)]
 pub struct PanelState {
     /// `leftPanelView`: `file` or `design`.
-    view: String,
+    pub(super) view: String,
     /// The layers whose children show (`expanded`).
     expanded: HashSet<String>,
     rename_page: Option<String>,
@@ -72,8 +72,6 @@ pub struct PanelState {
     pub(super) creating_style: Option<String>,
     /// Cached selection colors for row-indexed edits.
     pub(super) selection_colors: Vec<super::dp::SelColor>,
-    /// Set by `commit_field("x" | "y")` fast path so the next `fill_dp` skips subtree color/style scans.
-    pub(super) dp_skip_heavy: Option<(u64, Vec<String>)>,
     /// Open categories in `FramePresetsSection`.
     pub(super) preset_open_cats: HashSet<String>,
     /// Active 3x3 anchor index in `ScaleSection` (0..=8).
@@ -104,7 +102,7 @@ thread_local! {
 }
 
 /// A lucide glyph from `ui/icons`, decoded once.
-fn icon(name: &'static str) -> slint::Image {
+pub(super) fn icon(name: &'static str) -> slint::Image {
     ICONS.with(|cache| {
         if let Some((_, image)) = cache.borrow().iter().find(|(n, _)| *n == name) {
             return image.clone();
@@ -895,17 +893,14 @@ impl Shell {
         state.rows = ids;
         sync_rows(panels.get_layers(), rows, |m| panels.set_layers(m));
 
-        let skip_heavy = !force
-            && state.dp_skip_heavy.take().is_some_and(|(ch, sel)| {
-                ch == app.editor.undo.changes() && sel == state.seen_selection
-            });
         if state.view == "design" {
-            fill_design(&panels, &app, &mut state, skip_heavy);
+            fill_design(&panels, &app, &mut state);
         }
         drop(app);
         self.refresh_u4();
         self.refresh_u7();
         self.refresh_u9();
+        self.refresh_u9p2();
     }
 
     /// After an edit from the sidebar: the canvas follows the editor's page, then everything that
@@ -1229,24 +1224,7 @@ impl Shell {
                 handled = done;
             }
             if !handled {
-                let mut xy_fast = false;
-                if matches!(id.as_str(), "x" | "y")
-                    && let Ok(true) = commit_xy_fast(app, &id, &text)
-                {
-                    xy_fast = true;
-                } else {
-                    let _ = commit_field(app, &id, &text);
-                }
-                if xy_fast {
-                    let sel = app
-                        .editor
-                        .state
-                        .selected_ids
-                        .iter()
-                        .map(JsString::spelled)
-                        .collect();
-                    state.dp_skip_heavy = Some((app.editor.undo.changes(), sel));
-                }
+                let _ = commit_field(app, &id, &text);
             }
         });
         self.after_panel_edit();
@@ -2343,7 +2321,7 @@ fn layer_drop_on(
 }
 
 /// Fills the Design panel from the selection (`DesignPanel.vue`).
-fn fill_design(panels: &Panels<'_>, app: &App, state: &mut PanelState, skip_dp_heavy: bool) {
+fn fill_design(panels: &Panels<'_>, app: &App, state: &mut PanelState) {
     let graph = app.document.graph();
     let nodes: Vec<&SceneNode> = app
         .editor
@@ -2391,8 +2369,8 @@ fn fill_design(panels: &Panels<'_>, app: &App, state: &mut PanelState, skip_dp_h
         panels.set_export_target_name(SharedString::new());
         panels.set_export_srgb_note(false);
         panels.set_export_pdf_pages_note(false);
-        super::dp::fill_dp(panels, app, state, false);
-        super::dp2::fill_dp2(panels, app, state, false);
+        super::dp::fill_dp(panels, app, state);
+        super::dp2::fill_dp2(panels, app, state);
         return;
     }
     if let [node] = nodes.as_slice() {
@@ -2814,8 +2792,8 @@ fn fill_design(panels: &Panels<'_>, app: &App, state: &mut PanelState, skip_dp_h
     panels.set_export_srgb_note(is_p3 && maps_srgb);
     panels.set_export_pdf_pages_note(pdf_pages);
     sync_rows(panels.get_exports(), exports, |m| panels.set_exports(m));
-    super::dp::fill_dp(panels, app, state, skip_dp_heavy);
-    super::dp2::fill_dp2(panels, app, state, skip_dp_heavy);
+    super::dp::fill_dp(panels, app, state);
+    super::dp2::fill_dp2(panels, app, state);
 }
 
 fn paint_row(
@@ -2903,78 +2881,6 @@ pub(super) fn typed(text: &str, current: &str) -> Option<f64> {
 
 fn single(field: NodeField) -> NodePatch {
     NodePatch(vec![field])
-}
-
-/// Moves nodes on `x`/`y` via `commit_move` without triggering `compute_all_layouts` when no
-/// node is locked, a connector, inside an instance, or inside an auto-layout container.
-fn commit_xy_fast(app: &mut App, id: &str, text: &str) -> Result<bool, String> {
-    let nodes = selected_nodes(app);
-    if nodes.is_empty() {
-        return Ok(false);
-    }
-    let graph = app.document.graph();
-    for node in &nodes {
-        let nid = JsString::from(id_of(node).as_str());
-        if node.locked.value() == Some(&true) || kind(node) == "CONNECTOR" {
-            return Ok(false);
-        }
-        if graph.find_instance_ancestor(&nid).is_some() {
-            return Ok(false);
-        }
-        if let Some(pid) = node.parent_id.value().and_then(|o| o.as_ref())
-            && let Some(parent) = graph.node(pid)
-            && parent
-                .layout_mode
-                .value()
-                .is_some_and(|m| m.as_str() != "NONE")
-        {
-            return Ok(false);
-        }
-    }
-    let current = shared(nodes.iter().map(|n| {
-        let pos = if id == "x" {
-            panel_position(n, graph).0
-        } else {
-            panel_position(n, graph).1
-        };
-        number_text(panel_number(pos))
-    }));
-    let Some(value) = typed(text, &current) else {
-        return Ok(true);
-    };
-    let App {
-        document, editor, ..
-    } = app;
-    let g = document.graph_mut();
-    let mut originals = Vec::with_capacity(nodes.len());
-    let mut updates = Vec::with_capacity(nodes.len());
-    let mut changed = false;
-    for node in &nodes {
-        let nid = JsString::from(id_of(node).as_str());
-        let Some(fresh) = g.node(&nid).cloned() else {
-            continue;
-        };
-        let (ox, oy) = (num(&fresh.x), num(&fresh.y));
-        let (nx, ny) = panel_position_change(&fresh, g, id == "x", value);
-        if ox != nx || oy != ny {
-            changed = true;
-        }
-        originals.push((nid.clone(), ox, oy));
-        updates.push((nid, nx, ny));
-    }
-    if !changed {
-        return Ok(true);
-    }
-    for (nid, nx, ny) in updates {
-        let patch = NodePatch(vec![
-            NodeField::X(Slot::Value(nx)),
-            NodeField::Y(Slot::Value(ny)),
-        ]);
-        g.update_node(&nid, patch)?;
-    }
-    let label = JsString::from(format!("Change {id}").as_str());
-    editor.run_batch(g, &label, |e, g| e.commit_move(g, originals))?;
-    Ok(true)
 }
 
 /// A field committed in the Design panel: its preview and commit as the TS control does.
@@ -5031,78 +4937,52 @@ mod xy_equiv_tests {
         (app, targets)
     }
 
+    /// Typing X, then Y, then the same X again: the layer moves to what the panel shows, nothing
+    /// else changes, the repeat is no edit, and two undos put the document and history back.
     #[test]
-    fn commit_xy_fast_matches_general_commit_field() {
-        for (case, _) in build_fixture().1 {
-            let (mut fast_app, fast_targets) = build_fixture();
-            let (mut gen_app, gen_targets) = build_fixture();
-            let target_fast = fast_targets
+    fn typed_position_edits_move_only_the_layer_and_undo() {
+        let (mut app, targets) = build_fixture();
+        for (case, target) in targets {
+            app.editor.set_selected_ids(vec![target.clone()]);
+            let before = dump_graph(&app);
+            let labels = undo_labels(&app);
+            let shown = |app: &App| {
+                let graph = app.document.graph();
+                let (x, y) = panel_position(graph.node(&target).unwrap(), graph);
+                (panel_number(x), panel_number(y))
+            };
+            let start = shown(&app);
+
+            commit_field(&mut app, "x", "137").unwrap();
+            assert_eq!(shown(&app), (137.0, start.1), "{case}: after x");
+            commit_field(&mut app, "y", "249").unwrap();
+            assert_eq!(shown(&app), (137.0, 249.0), "{case}: after y");
+            let moved = dump_graph(&app);
+            let changed: Vec<&str> = before
                 .iter()
-                .find(|(k, _)| *k == case)
-                .unwrap()
-                .1
-                .clone();
-            let target_gen = gen_targets
-                .iter()
-                .find(|(k, _)| *k == case)
-                .unwrap()
-                .1
-                .clone();
-            fast_app.editor.set_selected_ids(vec![target_fast]);
-            gen_app.editor.set_selected_ids(vec![target_gen]);
+                .zip(&moved)
+                .filter(|(a, b)| a != b)
+                .map(|(a, _)| a.0.as_str())
+                .collect();
+            assert_eq!(before.len(), moved.len(), "{case}: layers");
+            assert_eq!(changed.len(), 1, "{case}: changed layers {changed:?}");
 
-            let before_dump = dump_graph(&fast_app);
-            assert_dumps_eq(
-                &before_dump,
-                &dump_graph(&gen_app),
-                &format!("{case}: initial"),
-            );
-            let before_undo = undo_labels(&fast_app);
+            // Newest first.
+            let mut expected = vec!["Change y".to_owned(), "Change x".to_owned()];
+            expected.extend(labels.iter().cloned());
+            assert_eq!(undo_labels(&app), expected, "{case}: undo labels");
+            commit_field(&mut app, "x", "137").unwrap();
+            assert_eq!(undo_labels(&app), expected, "{case}: repeated x");
+            assert_dumps_eq(&dump_graph(&app), &moved, &format!("{case}: repeated x"));
 
-            // Edit X then Y, then no-op X.
-            for (field, val) in [("x", "137"), ("y", "249"), ("x", "137")] {
-                let used_fast = commit_xy_fast(&mut fast_app, field, val).unwrap();
-                assert!(used_fast, "{case}: expected fast path for {field}");
-                commit_field(&mut gen_app, field, val).unwrap();
-                assert_dumps_eq(
-                    &dump_graph(&fast_app),
-                    &dump_graph(&gen_app),
-                    &format!("{case}: after {field}={val}"),
-                );
-                assert_eq!(
-                    undo_labels(&fast_app),
-                    undo_labels(&gen_app),
-                    "{case}: undo labels mismatch after {field}={val}"
-                );
-            }
-
-            // Undo both X/Y steps and verify exact restoration to `before_dump` / `before_undo`.
             for _ in 0..2 {
                 let App {
                     document, editor, ..
-                } = &mut fast_app;
-                let _ = editor.undo_or_redo(document.graph_mut(), false);
-                let App {
-                    document, editor, ..
-                } = &mut gen_app;
-                let _ = editor.undo_or_redo(document.graph_mut(), false);
-                assert_dumps_eq(
-                    &dump_graph(&fast_app),
-                    &dump_graph(&gen_app),
-                    &format!("{case}: after undo"),
-                );
-                assert_eq!(
-                    undo_labels(&fast_app),
-                    undo_labels(&gen_app),
-                    "{case}: undo labels mismatch after undo"
-                );
+                } = &mut app;
+                editor.undo_or_redo(document.graph_mut(), false).unwrap();
             }
-            assert_dumps_eq(
-                &dump_graph(&fast_app),
-                &before_dump,
-                &format!("{case}: restored dump"),
-            );
-            assert_eq!(undo_labels(&fast_app), before_undo, "{case}: restored undo");
+            assert_dumps_eq(&dump_graph(&app), &before, &format!("{case}: undone"));
+            assert_eq!(undo_labels(&app), labels, "{case}: undone labels");
         }
     }
 }

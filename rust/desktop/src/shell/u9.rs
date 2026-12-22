@@ -159,7 +159,13 @@ pub struct U9UiState {
     thumb_cache: HashMap<(String, u64, u32), slint::Image>,
     dragging_asset_id: Option<String>,
     dragging_asset_name: String,
-    initialized: bool,
+    /// The tab and document the Assets panel is mounted on, `None` while another view shows.
+    mounted: Option<(String, usize)>,
+    /// The documents that were in front before, whichever view showed.
+    seen: HashSet<(String, usize)>,
+    /// The panel was mounted before its document was read, so it knows of no update until the
+    /// next refresh (`refresh_u9`).
+    mounted_unread: bool,
     last_summary_sig: Vec<(String, String)>,
     instance_update_menu_open: bool,
     asset_menu_open: bool,
@@ -208,7 +214,9 @@ impl U9UiState {
             thumb_cache: HashMap::new(),
             dragging_asset_id: None,
             dragging_asset_name: String::new(),
-            initialized: false,
+            mounted: None,
+            seen: HashSet::new(),
+            mounted_unread: false,
             last_summary_sig: Vec::new(),
             instance_update_menu_open: false,
             asset_menu_open: false,
@@ -220,7 +228,7 @@ impl U9UiState {
     /// Replaces the backing clock (used by deterministic tests / shots).
     pub fn set_service_with_clock(&mut self, clock: Clock) {
         self.service = app_libraries::service::LibraryService::new(Rc::clone(&self.store), clock);
-        self.initialized = false;
+        self.mounted = None;
     }
 
     /// True if any U9 modal or popup menu is currently open.
@@ -1006,7 +1014,7 @@ impl Shell {
         st.assets_loading = false;
         match refresh_res {
             Ok(()) => {
-                st.initialized = true;
+                st.mounted_unread = false;
                 st.summaries = st.service.summaries();
                 st.missing_libraries = st.service.missing();
                 st.last_summary_sig = st
@@ -1050,6 +1058,95 @@ impl Shell {
         }
     }
 
+    /// `AssetsPanel.vue` refreshes the libraries when it mounts: each time the Assets view comes
+    /// in front, and with each tab, whose workspace mounts its own panel. A tab opened while the
+    /// Assets view shows mounts before its file is read, so that refresh finds an empty document:
+    /// no library assets, and no updates until something refreshes again (the library manager
+    /// does when it opens).
+    fn mount_assets_panel(&self, active_assets: bool) {
+        let Some(app_rc) = self.app() else { return };
+        let tab = {
+            let workspace = self.workspace.borrow();
+            workspace.registry.active_tab_id().to_owned()
+        };
+        let front = (tab, Rc::as_ptr(&app_rc) as usize);
+        let mut st = self.u9.borrow_mut();
+        let new_document = st.seen.insert(front.clone());
+        let before = std::mem::replace(&mut st.mounted, active_assets.then(|| front.clone()));
+        if !active_assets || before.as_ref() == Some(&front) {
+            return;
+        }
+        let unread = before.is_some() && new_document;
+        let same_tab = before.is_some_and(|(tab, _)| tab == front.0);
+        st.mounted_unread = unread;
+        if unread && same_tab {
+            // The panel stays mounted while its blank tab takes the file in.
+            return;
+        }
+        let Ok(mut app) = app_rc.try_borrow_mut() else {
+            st.mounted = None;
+            return;
+        };
+        let App {
+            document, editor, ..
+        } = &mut *app;
+        st.service.bind_editor(editor);
+        let refreshed = if unread {
+            let mut next = 0u32;
+            let ids: scene_graph::scene::IdGen = Rc::new(RefCell::new(move |_: &Graph| {
+                next += 1;
+                format!("unread:{next}")
+            }));
+            match Graph::new(ids) {
+                Ok(mut empty) => st.service.refresh(editor, &mut empty),
+                Err(error) => {
+                    st.assets_error = error;
+                    return;
+                }
+            }
+        } else {
+            st.service.refresh(editor, document.graph_mut())
+        };
+        match refreshed {
+            Ok(()) => {
+                st.assets_error.clear();
+                st.summaries = st.service.summaries();
+                st.missing_libraries = st.service.missing();
+                let groups = if unread {
+                    Ok(Vec::new())
+                } else {
+                    st.service.get_update_groups(editor, document.graph_mut())
+                };
+                if let Ok(groups) = groups {
+                    st.visible_update_groups = st.service.scope_update_groups(
+                        editor,
+                        document.graph(),
+                        &groups,
+                        st.show_all_pages,
+                    );
+                    st.update_groups = groups;
+                }
+            }
+            Err(err) => st.assets_error = err.to_wire(),
+        }
+    }
+
+    /// The left panel's view, which every tab of a session shares (`leftPanelView`).
+    pub fn left_panel_view(&self) -> String {
+        self.panels_state().view.clone()
+    }
+
+    /// Opens on the view the session already showed. With Assets, its panel is mounted before
+    /// the document is read.
+    pub fn keep_left_panel_view(&self, view: &str) {
+        view.clone_into(&mut self.panels_state().view);
+        if view == "assets" {
+            let mut st = self.u9.borrow_mut();
+            st.seen.clear();
+            st.mounted = Some((String::new(), 0));
+        }
+    }
+
     /// Lightweight refresh invoked from `refresh_panels`: updates `InstanceUpdateAction` in
     /// `PanelHeader` (O(1)) and refreshes full Assets lists only when the Assets tab or a U9
     /// dialog is visible.
@@ -1062,39 +1159,7 @@ impl Shell {
             let st = self.u9.borrow();
             st.details_open || st.manager_open || st.publish_open || st.review.is_some()
         };
-        if active_assets && !self.u9.borrow().initialized {
-            // Lazy first load when switching to the Assets tab.
-            if let Some(app_rc) = self.app()
-                && let Ok(mut app) = app_rc.try_borrow_mut()
-            {
-                let mut st = self.u9.borrow_mut();
-                let App {
-                    document, editor, ..
-                } = &mut *app;
-                st.service.bind_editor(editor);
-                match st.service.refresh(editor, document.graph_mut()) {
-                    Ok(()) => {
-                        st.initialized = true;
-                        st.summaries = st.service.summaries();
-                        st.missing_libraries = st.service.missing();
-                        if let Ok(groups) =
-                            st.service.get_update_groups(editor, document.graph_mut())
-                        {
-                            st.visible_update_groups = st.service.scope_update_groups(
-                                editor,
-                                document.graph(),
-                                &groups,
-                                st.show_all_pages,
-                            );
-                            st.update_groups = groups;
-                        }
-                    }
-                    Err(err) => {
-                        st.assets_error = err.to_wire();
-                    }
-                }
-            }
-        }
+        self.mount_assets_panel(active_assets);
 
         // O(1) InstanceUpdateAction availability check for PanelHeader.
         let inst_available = self
@@ -1169,7 +1234,11 @@ impl Shell {
                     .is_some_and(|b| b.enabled && s_of(&b.revision_id) != s.latest_revision_id)
             })
             .count();
-        let update_count = outdated_bindings.max(st.service.updates().len());
+        let update_count = if st.mounted_unread {
+            0
+        } else {
+            outdated_bindings.max(st.service.updates().len())
+        };
         u9.set_update_count(i32::try_from(update_count).unwrap_or(0));
 
         // Filter and group assets by page/library.
@@ -1484,18 +1553,18 @@ impl Shell {
     }
 
     pub fn open_library_manager(&mut self, section: Option<&str>) {
-        let _ = self.refresh_u9_libraries();
+        // `openManager` picks the section from the count the button shows, then the dialog
+        // refreshes as it opens.
         let initial = match section {
             Some(s) => s.to_owned(),
             None => {
-                let st = self.u9.borrow();
-                if st.visible_update_groups.is_empty() && st.service.updates().is_empty() {
-                    "browse".to_owned()
-                } else {
-                    "updates".to_owned()
-                }
+                let updates = self
+                    .window()
+                    .is_some_and(|window| window.global::<U9>().get_update_count() > 0);
+                if updates { "updates" } else { "browse" }.to_owned()
             }
         };
+        let _ = self.refresh_u9_libraries();
         {
             let mut st = self.u9.borrow_mut();
             st.manager_section = initial;

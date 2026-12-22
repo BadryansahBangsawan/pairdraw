@@ -635,9 +635,10 @@ impl Shell {
             .map(|window| window.global::<Panels>().get_open())
             .unwrap_or(false);
         let (left, right, bottom) = if chrome_open {
-            // `DesktopToolbar`: `left-3` (12) + `bar` (`p-1.5` + `w-8` + `p-1.5` = 44) = 56.
-            // `ZoomDropdown`: `right-3` (12) + pill (~60) = 72; `bottom-3` (12) + `h-7.5` (30) = 42.
-            (56.0, 72.0, 42.0)
+            // The insets `chrome-insets.ts` measures, read off the TS canvas recordings: the
+            // toolbar's 12 + 42 on the left, the zoom pill's 12 + 59 on the right and its
+            // 12 + 30 at the bottom.
+            (54.0, 71.0, 42.0)
         } else {
             (0.0, 0.0, 0.0)
         };

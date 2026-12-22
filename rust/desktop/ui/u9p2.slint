@@ -1,0 +1,217 @@
+// Milestone 4 slice U9, part 3: the layer type menu on the Design panel header
+// (`LayerTypeMenu.vue`) and the question before a main component turns back into a frame
+// (`ComponentToFrameDialog.vue`).
+
+import { Theme } from "shell-theme.slint";
+import { UiThemeDark as Tokens } from "../../shared/ui-theme/ui/theme.slint";
+import { U9Button } from "u9.slint";
+
+export struct LayerTypeItemData {
+    value: string,
+    label: string,
+    icon: image,
+    enabled: bool,
+    current: bool,
+}
+
+export global U9P2 {
+    // `LayerTypeMenu.vue`.
+    /// Whether the selected layer's header icon opens the menu.
+    in-out property <bool> layer-type-shown: false;
+    in-out property <bool> layer-type-open: false;
+    in-out property <[LayerTypeItemData]> layer-type-items;
+    in-out property <length> layer-type-x: 0px;
+    in-out property <length> layer-type-y: 0px;
+    callback layer-type-toggle(length, length);
+    callback layer-type-close();
+    callback layer-type-pick(string);
+
+    // `ComponentToFrameDialog.vue`.
+    in-out property <bool> to-frame-open: false;
+    in-out property <string> to-frame-description: "";
+    callback to-frame-cancel();
+    callback to-frame-confirm();
+}
+
+/// The menu's trigger in the panel header: `-mx-1 h-6 gap-0.5 rounded-md px-1`, the layer's icon
+/// and a `size-3` chevron.
+export component LayerTypeButton inherits Rectangle {
+    in property <image> icon;
+    in property <color> tint: Theme.muted;
+    property <color> ink: touch.has-hover || U9P2.layer-type-open ? Theme.surface : root.tint;
+    width: 36px;
+    height: 24px;
+    border-radius: Tokens.radius-md;
+    background: touch.has-hover || U9P2.layer-type-open ? Theme.hover : transparent;
+    accessible-role: button;
+    accessible-label: "Layer type";
+    accessible-expandable: true;
+    accessible-expanded: U9P2.layer-type-open;
+    accessible-action-default => { root.toggle(); }
+    function toggle() {
+        U9P2.layer-type-toggle(root.absolute-position.x, root.absolute-position.y + root.height + 4px);
+    }
+    Image {
+        x: 4px;
+        width: 14px;
+        height: 14px;
+        source: root.icon;
+        colorize: root.ink;
+        accessible-role: none;
+    }
+    Image {
+        x: 20px;
+        width: 12px;
+        height: 12px;
+        source: @image-url("icons/chevron-down.svg");
+        colorize: root.ink;
+        accessible-role: none;
+    }
+    touch := TouchArea {
+        mouse-cursor: pointer;
+        clicked => { root.toggle(); }
+    }
+}
+
+/// The menu itself: `min-w-36 p-1.5`, one `px-2 py-1 text-xs` row per type, the current one
+/// checked.
+export component LayerTypeMenuPopover inherits Rectangle {
+    x: 0;
+    y: 0;
+    width: 100%;
+    height: 100%;
+    TouchArea { clicked => { U9P2.layer-type-close(); } }
+    Rectangle {
+        x: max(8px, min(U9P2.layer-type-x, parent.width - self.width - 8px));
+        y: min(U9P2.layer-type-y, parent.height - self.height - 8px);
+        width: 144px;
+        height: U9P2.layer-type-items.length * 24px + 12px;
+        border-radius: Tokens.radius-xl;
+        background: Theme.panel;
+        border-width: 1px;
+        border-color: Theme.border;
+        drop-shadow-color: Theme.floating-shadow-color;
+        drop-shadow-blur: Theme.floating-shadow-blur;
+        drop-shadow-offset-y: Theme.floating-shadow-y;
+        accessible-role: list;
+        accessible-label: "Layer type";
+        TouchArea {}
+        for item[i] in U9P2.layer-type-items: Rectangle {
+            x: 6px;
+            y: 6px + i * 24px;
+            width: parent.width - 12px;
+            height: 24px;
+            border-radius: Tokens.radius-md;
+            background: item.enabled && item-touch.has-hover ? Theme.hover : transparent;
+            opacity: item.enabled ? 1 : 0.5;
+            accessible-role: list-item;
+            accessible-label: item.label;
+            accessible-enabled: item.enabled;
+            accessible-item-selected: item.current;
+            accessible-action-default => { if (item.enabled) { U9P2.layer-type-pick(item.value); } }
+            Image {
+                x: 8px;
+                width: 14px;
+                height: 14px;
+                source: item.icon;
+                colorize: Theme.muted;
+                accessible-role: none;
+            }
+            Text {
+                x: 30px;
+                height: 100%;
+                text: item.label;
+                font-size: 12px;
+                color: item.enabled ? Theme.surface : Theme.muted;
+                vertical-alignment: center;
+                accessible-role: none;
+            }
+            if item.current: Image {
+                x: parent.width - 22px;
+                width: 14px;
+                height: 14px;
+                source: @image-url("icons/check.svg");
+                colorize: Theme.surface;
+                accessible-role: none;
+            }
+            item-touch := TouchArea {
+                enabled: item.enabled;
+                mouse-cursor: pointer;
+                clicked => { U9P2.layer-type-pick(item.value); }
+            }
+        }
+    }
+}
+
+/// `AppConfirmationDialog` for the component: `size="sm"`, title, description, Cancel and the
+/// action. Enter confirms and Escape cancels, as the focused buttons of the Vue dialog do.
+export component ComponentToFrameDialog inherits Rectangle {
+    background: Theme.black.with-alpha(0.4);
+    accessible-role: groupbox;
+    accessible-label: "Convert component to frame?";
+    TouchArea {}
+    keys := FocusScope {
+        init => { self.focus(); }
+        key-pressed(event) => {
+            if (event.text == Key.Return) { U9P2.to-frame-confirm(); return accept; }
+            if (event.text == Key.Escape) { U9P2.to-frame-cancel(); return accept; }
+            reject
+        }
+    }
+    Rectangle {
+        width: min(384px, parent.width * 0.92);
+        height: card.preferred-height;
+        x: (parent.width - self.width) / 2;
+        y: (parent.height - self.height) / 2;
+        border-radius: Tokens.radius-dialog;
+        background: Theme.panel;
+        drop-shadow-color: Theme.floating-shadow-color;
+        drop-shadow-blur: Theme.floating-shadow-blur;
+        drop-shadow-offset-y: Theme.floating-shadow-y;
+        card := VerticalLayout {
+            HorizontalLayout {
+                padding: 12px;
+                padding-left: 16px;
+                padding-right: 16px;
+                Text {
+                    height: 20px;
+                    text: "Convert component to frame?";
+                    font-size: 14px;
+                    font-weight: 600;
+                    color: Theme.surface;
+                    vertical-alignment: center;
+                    accessible-role: text;
+                }
+            }
+            Rectangle { height: 1px; background: Theme.border; }
+            VerticalLayout {
+                padding: 16px;
+                Text {
+                    text: U9P2.to-frame-description;
+                    font-size: 12px;
+                    color: Theme.muted;
+                    wrap: word-wrap;
+                    accessible-role: text;
+                }
+            }
+            Rectangle { height: 1px; background: Theme.border; }
+            HorizontalLayout {
+                padding: 12px;
+                padding-left: 16px;
+                padding-right: 16px;
+                spacing: 8px;
+                alignment: end;
+                U9Button {
+                    text: "Cancel";
+                    muted: true;
+                    clicked => { U9P2.to-frame-cancel(); }
+                }
+                U9Button {
+                    text: "Convert to frame";
+                    primary: true;
+                    clicked => { U9P2.to-frame-confirm(); }
+                }
+            }
+        }
+    }
+}

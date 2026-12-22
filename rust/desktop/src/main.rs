@@ -887,6 +887,21 @@ fn dp_shot_state(
             panels.invoke_choose_view("design".into());
             panels.set_design_scroll(0.0);
         }
+        "layer-type" => {
+            drag("FRAME", 220.0, 140.0, 520.0, 380.0);
+            panels.invoke_choose_view("design".into());
+            window
+                .global::<pairdraw_desktop::U9P2>()
+                .invoke_layer_type_toggle(20.0, 158.0);
+        }
+        "to-frame" => {
+            drag("FRAME", 220.0, 140.0, 520.0, 380.0);
+            shell.borrow_mut().dispatch("selection.createComponent");
+            panels.invoke_choose_view("design".into());
+            window
+                .global::<pairdraw_desktop::U9P2>()
+                .invoke_layer_type_pick("FRAME".into());
+        }
         "autolayout" => {
             drag("FRAME", 220.0, 140.0, 520.0, 380.0);
             drag("RECTANGLE", 250.0, 170.0, 350.0, 230.0);
@@ -1281,11 +1296,15 @@ fn sh_shot_state(
             shell.borrow_mut().settings_section_chosen("fonts");
         }
         "diagnostics" => {
-            shell.borrow_mut().record_diagnostic(
-                "info",
-                "app",
-                "Loaded local document preferences.",
-            );
+            for (level, category, message) in [
+                ("info", "document", "Loaded local document preferences."),
+                ("warning", "storage", "The font cache is almost full."),
+                ("error", "renderer", "A frame could not be drawn."),
+            ] {
+                shell
+                    .borrow_mut()
+                    .record_diagnostic(level, category, message);
+            }
             shell.borrow_mut().dispatch("settings");
             shell.borrow_mut().settings_section_chosen("diagnostics");
         }

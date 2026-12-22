@@ -39,6 +39,7 @@ mod u6;
 mod u7;
 mod u8;
 mod u9;
+mod u9p2;
 
 pub use sh::ShUiState;
 pub use u4::comments_for_dump;
@@ -1084,6 +1085,8 @@ pub struct Shell {
     pub sh: RefCell<sh::ShUiState>,
     /// U9 Assets panel and component libraries state.
     pub u9: RefCell<u9::U9UiState>,
+    /// U9 part 3: the layer type menu and the component-to-frame question.
+    u9p2: RefCell<u9p2::U9P2State>,
 }
 
 /// The native open and save dialogs (`openFileDialog`, Save As).
@@ -1344,6 +1347,7 @@ impl Shell {
             }
             _ if WORKSPACE_COMMANDS.contains(&id) => self.run_workspace_command(id),
             _ if self.run_image_ai_palette_item(id) => true,
+            "selection.convertToFrame" => self.request_component_to_frame(),
             _ => {
                 let ran = self
                     .app()
@@ -2252,6 +2256,7 @@ pub fn install(
             media_http: crate::media::live_http_source(),
             sh: RefCell::default(),
             u9: RefCell::new(u9::U9UiState::new(ws_for_u9)),
+            u9p2: RefCell::default(),
         })
     });
     apply_labels(window);
@@ -2278,6 +2283,7 @@ pub fn install(
     u8::install(window, &shell);
     sh::install(window, &shell);
     u9::install(window, &shell);
+    u9p2::install(window, &shell);
     let weak = Rc::downgrade(&shell);
     let with = move |f: &dyn Fn(&mut Shell)| {
         if let Some(shell) = weak.upgrade() {

@@ -866,31 +866,264 @@ fn reveal_scroll(
     current + (view_center - elem_center)
 }
 
+/// The Design tab panel element.
+fn design_panel_handle() -> Option<ElementHandle> {
+    let window = headless_window()?;
+    ElementHandle::find_by_accessible_label(&*window, "Design")
+        .find(|element| element.accessible_role() == Some(AccessibleRole::TabPanel))
+}
+
 /// The Design tab panel's visible box `(x, y, width, height)` inside the window.
 fn design_viewport() -> Option<(f32, f32, f32, f32)> {
-    let window = headless_window()?;
-    let element = ElementHandle::find_by_accessible_label(&*window, "Design")
-        .find(|element| element.accessible_role() == Some(AccessibleRole::TabPanel))?;
+    let element = design_panel_handle()?;
     let origin = element.absolute_position();
     let size = element.size();
     Some((origin.x, origin.y, size.width, size.height))
 }
 
-fn scroll_design_to_reveal(element: ElementHandle) -> Result<ElementHandle, String> {
-    let Some((_x, y, _width, height)) = design_viewport() else {
-        return Ok(element);
+/// Whether two handles refer to the same rendered control (no public identity on the handle).
+fn same_element(a: &ElementHandle, b: &ElementHandle) -> bool {
+    let (a_origin, a_size) = (a.absolute_position(), a.size());
+    let (b_origin, b_size) = (b.absolute_position(), b.size());
+    a.accessible_role() == b.accessible_role()
+        && a.accessible_label() == b.accessible_label()
+        && a.accessible_value() == b.accessible_value()
+        && a.accessible_description() == b.accessible_description()
+        && a.id() == b.id()
+        && a.type_name() == b.type_name()
+        && (a_origin.x - b_origin.x).abs() < 0.01
+        && (a_origin.y - b_origin.y).abs() < 0.01
+        && (a_size.width - b_size.width).abs() < 0.01
+        && (a_size.height - b_size.height).abs() < 0.01
+}
+
+/// Whether `element` is inside the Design tab panel (not an overlay such as the colour picker).
+fn in_design_panel(element: &ElementHandle) -> bool {
+    let Some(panel) = design_panel_handle() else {
+        return false;
     };
+    panel
+        .visit_descendants::<()>(|child| {
+            if same_element(&child, element) {
+                std::ops::ControlFlow::Break(())
+            } else {
+                std::ops::ControlFlow::Continue(())
+            }
+        })
+        .is_some()
+}
+
+/// Identity of a control in panel-content coordinates, stable across scroll offsets.
+fn panel_match_key(element: &ElementHandle, scroll: f32) -> String {
     let origin = element.absolute_position();
     let size = element.size();
+    format!(
+        "{:?}|{:?}|{:?}|{:?}|{:?}|{:?}|{:.2}|{:.2}|{:.2}|{:.2}",
+        element.accessible_role(),
+        element.accessible_label(),
+        element.accessible_value(),
+        element.accessible_description(),
+        element.id(),
+        element.type_name(),
+        origin.x,
+        origin.y - scroll,
+        size.width,
+        size.height
+    )
+}
+
+/// The named section region when a step names one (only while it is visible), else the Design
+/// panel. A region scrolled out of view is gone from Slint's query until the panel is scrolled back.
+fn target_scope(region: Option<&str>) -> Option<ElementHandle> {
+    match region {
+        Some(region) => {
+            let window = headless_window()?;
+            ElementHandle::find_by_accessible_label(&*window, region)
+                .find(|element| element.accessible_role() == Some(AccessibleRole::Region))
+        }
+        None => design_panel_handle(),
+    }
+}
+
+/// Matches inside `scope` at the current scroll, with their panel-content centre and height.
+fn scope_matches_at(
+    scope: &ElementHandle,
+    role: &str,
+    label: Option<&str>,
+    text: Option<&str>,
+    scroll: f32,
+) -> Result<Vec<(String, f32, f32)>, String> {
+    let wanted_role = accessible_role(role)?;
+    let mut matches = Vec::new();
+    for element in scope
+        .query_descendants()
+        .match_accessible_role(wanted_role)
+        .find_all()
+    {
+        let size = element.size();
+        if size.width <= 0.0 || size.height <= 0.0 {
+            continue;
+        }
+        if let Some(label) = label
+            && element.accessible_label().map(|s| s.to_string()).as_deref() != Some(label)
+        {
+            continue;
+        }
+        if let Some(text) = text
+            && !has_whole_text(&element, text)
+        {
+            continue;
+        }
+        let origin = element.absolute_position();
+        let centre = origin.y - scroll + size.height / 2.0;
+        matches.push((panel_match_key(&element, scroll), centre, size.height));
+    }
+    Ok(matches)
+}
+
+/// The Design panel Flickable's real minimum scroll (`viewport - content`, negative), or none.
+fn design_scroll_end() -> Option<f32> {
+    let window = headless_window()?;
+    let flick = ElementHandle::find_by_element_id(&*window, "DesignPanel::flick").next()?;
+    let body = ElementHandle::find_by_element_id(&*window, "DesignPanel::body").next()?;
+    // `content-height: body.preferred-height + 16px` in panels.slint.
+    Some(flick.size().height - body.size().height - 16.0)
+}
+
+/// Scroll offsets from the top to the Flickable's content end, at most 3/4 viewport apart.
+fn design_scan_offsets(content_end: f32, view_height: f32) -> Vec<f32> {
+    let step = (view_height * 0.75).max(1.0);
+    let end = if content_end.is_finite() {
+        content_end.min(0.0)
+    } else {
+        0.0
+    };
+    let mut offsets = Vec::new();
+    let mut offset = 0.0_f32;
+    loop {
+        offsets.push(offset);
+        if offset <= end + 0.5 {
+            break;
+        }
+        offset = (offset - step).max(end);
+    }
+    offsets
+}
+
+/// Collects every match in `scope` across the whole Design panel scroll, in document order.
+fn collect_scope_matches(
+    region: Option<&str>,
+    role: &str,
+    label: Option<&str>,
+    text: Option<&str>,
+) -> Result<Vec<(String, f32, f32)>, String> {
+    let Some((_, _view_y, _, view_height)) = design_viewport() else {
+        return Ok(Vec::new());
+    };
     let window = window()?;
     let panels = window.global::<pairdraw_desktop::Panels>();
-    let current = panels.get_design_scroll();
-    let next = reveal_scroll(current, y, y + height, origin.y, origin.y + size.height);
-    if (next - current).abs() <= 0.5 {
-        return Ok(element);
+    panels.set_design_scroll(0.0);
+    let Some(content_end) = design_scroll_end() else {
+        return Ok(Vec::new());
+    };
+    let mut collected: Vec<(String, f32, f32)> = Vec::new();
+    for offset in design_scan_offsets(content_end, view_height) {
+        panels.set_design_scroll(offset);
+        if let Some(scope) = target_scope(region) {
+            for (key, centre, height) in scope_matches_at(&scope, role, label, text, offset)? {
+                if !collected.iter().any(|(seen, _, _)| seen == &key) {
+                    collected.push((key, centre, height));
+                }
+            }
+        }
     }
+    Ok(collected)
+}
+
+/// Find a click/scrub target the way Playwright's actionability does: the current scroll first,
+/// then the Design panel scrolled from 0 to its content end; a target in the Design panel is
+/// scrolled centred when its box is not fully inside the panel, and found again after scrolling.
+fn locate_target(
+    role: &str,
+    label: Option<&str>,
+    text: Option<&str>,
+    nth: Option<u32>,
+    region: Option<&str>,
+) -> Result<ElementHandle, String> {
+    let first_err = match find_click_target(role, label, text, nth, region) {
+        Ok(element) if !in_design_panel(&element) => return Ok(element),
+        Ok(element) if nth.is_none() => {
+            let Some((_x, view_y, _width, view_height)) = design_viewport() else {
+                return Ok(element);
+            };
+            let origin = element.absolute_position();
+            let size = element.size();
+            let window = window()?;
+            let panels = window.global::<pairdraw_desktop::Panels>();
+            let current = panels.get_design_scroll();
+            let next = reveal_scroll(
+                current,
+                view_y,
+                view_y + view_height,
+                origin.y,
+                origin.y + size.height,
+            );
+            if (next - current).abs() <= 0.5 {
+                return Ok(element);
+            }
+            panels.set_design_scroll(next);
+            return Ok(find_click_target(role, label, text, nth, region).unwrap_or(element));
+        }
+        Ok(_) => String::new(),
+        Err(error) => error,
+    };
+    let window = window()?;
+    let panels = window.global::<pairdraw_desktop::Panels>();
+    let original_scroll = panels.get_design_scroll();
+    let matches = collect_scope_matches(region, role, label, text)?;
+    let index = nth.unwrap_or(0) as usize;
+    let Some((key, content_centre, content_height)) = matches.get(index).cloned() else {
+        panels.set_design_scroll(original_scroll);
+        return Err(if first_err.is_empty() {
+            format!("no element with role \"{role}\" at index {index}")
+        } else {
+            first_err
+        });
+    };
+    let Some((_x, view_y, _width, view_height)) = design_viewport() else {
+        panels.set_design_scroll(original_scroll);
+        return Err(first_err);
+    };
+    let next = reveal_scroll(
+        0.0,
+        view_y,
+        view_y + view_height,
+        content_centre - content_height / 2.0,
+        content_centre + content_height / 2.0,
+    );
     panels.set_design_scroll(next);
-    Ok(element)
+    let element = target_scope(region).and_then(|scope| {
+        scope
+            .query_descendants()
+            .match_accessible_role(accessible_role(role).ok()?)
+            .find_all()
+            .into_iter()
+            .find(|el| {
+                let size = el.size();
+                size.width > 0.0 && size.height > 0.0 && panel_match_key(el, next) == key
+            })
+    });
+    match element {
+        Some(element) => Ok(element),
+        None => {
+            panels.set_design_scroll(original_scroll);
+            Err(if first_err.is_empty() {
+                format!("no element with role \"{role}\" at index {index}")
+            } else {
+                first_err
+            })
+        }
+    }
 }
 
 fn find_click_target(
@@ -928,7 +1161,7 @@ fn scrub_with(
 }
 
 fn run_scrub(role: &str, label: &str, nth: Option<u32>, dx: i64) -> Result<(), String> {
-    let element = find_target(role, label, nth, None)
+    let element = locate_target(role, Some(label), None, nth, None)
         .map_err(|_| format!("scrub: {role} \"{label}\" is not visible"))?;
     let center = center_of(&element);
     let start = LogicalPosition::new(center.x.round(), center.y.round());
@@ -943,31 +1176,8 @@ fn run_click(
     region: Option<&str>,
     double: bool,
 ) -> Result<(), String> {
-    let element = match find_click_target(role, label, text, nth, region) {
-        Ok(element) => element,
-        Err(first_err) if region.is_some() => {
-            // Match Playwright's scroll-into-view inside the scrollable Design panel.
-            let mut found = None;
-            if let Some(win) = headless_window() {
-                let panels = win.global::<pairdraw_desktop::Panels>();
-                for offset in [-160.0_f32, -320.0, -480.0, -640.0] {
-                    panels.set_design_scroll(offset);
-                    if let Ok(el) = find_click_target(role, label, text, nth, region) {
-                        found = Some(el);
-                        break;
-                    }
-                }
-            }
-            found.ok_or_else(|| format!("click: {first_err}"))?
-        }
-        Err(error) => return Err(format!("click: {error}")),
-    };
-    let element = if region.is_some() {
-        let scrolled = scroll_design_to_reveal(element)?;
-        find_click_target(role, label, text, nth, region).unwrap_or(scrolled)
-    } else {
-        element
-    };
+    let element =
+        locate_target(role, label, text, nth, region).map_err(|e| format!("click: {e}"))?;
     click_at(center_of(&element), double)
 }
 
@@ -1544,6 +1754,27 @@ mod tests {
         // Clipped at the top: content moves back down.
         let offset = reveal_scroll(-200.0, 150.0, 760.0, 100.0, 180.0);
         assert!((offset - 115.0).abs() < 1e-3, "{offset}");
+    }
+
+    #[test]
+    fn scroll_offsets_reach_the_content_end_past_128_steps() {
+        let long = design_scan_offsets(-13_000.0, 100.0);
+        assert!(long.len() > 128, "{}", long.len());
+        assert_eq!(long.first().copied(), Some(0.0));
+        assert_eq!(long.last().copied(), Some(-13_000.0));
+        assert!(
+            long.windows(2)
+                .all(|pair| pair[0] > pair[1] && pair[0] - pair[1] <= 75.0 + 1e-3)
+        );
+        // Controls across a viewport-tall empty gap are still reached.
+        let controls = [0.0_f32, -3_000.0, -6_000.0, -13_000.0];
+        let reached: Vec<f32> = controls
+            .into_iter()
+            .filter(|control| long.iter().any(|offset| (control - offset).abs() < 0.5))
+            .collect();
+        assert_eq!(reached, controls);
+        // A page shorter than the viewport only has the top offset.
+        assert_eq!(design_scan_offsets(20.0, 100.0), vec![0.0]);
     }
 
     #[test]

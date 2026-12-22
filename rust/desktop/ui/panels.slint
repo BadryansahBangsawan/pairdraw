@@ -8,6 +8,11 @@
 // `rust/desktop/src/shell/panels.rs` fills and answers.
 
 import { Theme } from "shell-theme.slint";
+import { Tip } from "tooltip.slint";
+import { FieldRing, Num, NumberBox } from "number-field.slint";
+import { AlignGrid } from "align-grid.slint";
+import { ReorderRow } from "reorder.slint";
+import { SideLayout, SplitHandle } from "splitter.slint";
 import { UI5 } from "ui5-state.slint";
 import { U4, CommentsPanel, DesignCheckPanel } from "u4.slint";
 import { BrowserNodeSection } from "u7.slint";
@@ -576,6 +581,7 @@ export component PanelIconButton inherits Rectangle {
     in property <bool> enabled: true;
     in property <length> icon-size: 14px;
     in property <length> size: 24px;
+    in property <string> tip-side: "top";
     callback clicked();
     width: root.size;
     height: root.size;
@@ -597,19 +603,7 @@ export component PanelIconButton inherits Rectangle {
         enabled: root.enabled;
         clicked => { root.clicked(); }
     }
-}
-
-/// The ring of a panel field (`border border-transparent ring-1 ring-inset ring-border`): one
-/// pixel inside the field's edge, or on the edge in the state's own colour.
-component FieldRing inherits Rectangle {
-    in property <bool> strong;
-    in property <color> strong-color;
-    in property <length> inset: root.strong ? 0px : 1px;
-    x: root.inset;
-    y: root.inset;
-    border-radius: 8px - root.inset;
-    border-width: 1px;
-    border-color: root.strong ? root.strong-color : Theme.border;
+    Tip { label: root.label; side: root.tip-side; hovered: touch.has-hover; pressed: touch.pressed; enabled: root.enabled; }
 }
 
 /// `BooleanOperationsControl.vue`'s trigger: `h-7 gap-1 px-1.5`, the combine icon and a chevron.
@@ -641,199 +635,14 @@ component BooleanOperationsButton inherits Rectangle {
         accessible-role: none;
     }
     touch := TouchArea { clicked => { root.open(); } }
+    Tip { label: "Boolean operations"; hovered: touch.has-hover; pressed: touch.pressed; }
 }
 
-/// `NumberField`: a `h-7 rounded-lg bg-panel-field` box with a prefix letter or icon, the value
-/// and a suffix; a click turns it into an input (`role=spinbutton` until then).
-export component NumberField inherits Rectangle {
-    in property <string> label;
-    in property <string> value;
-    in property <string> prefix;
-    in property <image> icon;
-    in property <bool> has-icon;
-    in property <string> suffix;
-    in property <string> field-id;
-    in property <bool> enabled: true;
-    /// A trailing select (`SizeAxisField`'s sizing): the menu it opens and its short label.
-    in property <string> menu;
-    in property <string> menu-label;
-    /// Variable binding target (e.g. "num:opacity"); empty hides the bind diamond.
-    in property <string> bind-target;
-    in property <bool> is-bound;
-    in property <bool> show-border: true;
-    in property <string> value-font: Theme.font-ui;
-    property <bool> editing;
-    property <bool> committed;
-    height: 28px;
-    border-radius: 8px;
-    background: root.is-bound ? Theme.accent.with-alpha(0.1) : root.editing || touch.has-hover ? Theme.panel-field-hover : Theme.panel-field;
-    accessible-role: spinbox;
-    accessible-label: root.label;
-    accessible-value: root.value;
-    accessible-action-set-value(text) => { Panels.field(root.field-id, text); }
-    function finish(text: string) {
-        if (!root.committed) {
-            root.committed = true;
-            root.editing = false;
-            Panels.field(root.field-id, text);
-            Panels.focus-canvas();
-        }
-    }
-    touch := TouchArea {
-        enabled: root.enabled && !root.editing;
-        mouse-cursor: text;
-        clicked => {
-            root.committed = false;
-            root.editing = true;
-        }
-    }
-    if root.show-border: FieldRing {
-        width: root.width - 2 * self.inset;
-        height: root.height - 2 * self.inset;
-        strong: root.editing || root.is-bound;
-        strong-color: root.editing ? Theme.panel-focus : Theme.accent.with-alpha(0.45);
-    }
-    HorizontalLayout {
-        padding-left: 6px;
-        // The value and the unit each end in `pr-1.5`; a trailing control brings its own spacing.
-        padding-right: root.suffix != "" && root.bind-target == "" && root.menu == "" ? 12px : 6px;
-        spacing: 5px;
-        if root.has-icon: VerticalLayout {
-            alignment: center;
-            Image {
-                width: 12px;
-                height: 12px;
-                source: root.icon;
-                colorize: Theme.muted;
-                accessible-role: none;
-            }
-        }
-        if root.prefix != "": Text {
-            text: root.prefix;
-            vertical-alignment: center;
-            font-size: 11px;
-            letter-spacing: Theme.tracking;
-            color: Theme.muted;
-            accessible-role: none;
-        }
-        Rectangle {
-            horizontal-stretch: 1;
-            if !root.editing: Text {
-                width: 100%;
-                height: 100%;
-                text: root.value;
-                vertical-alignment: center;
-                overflow: elide;
-                font-size: 12px;
-                letter-spacing: Theme.tracking;
-                font-family: root.value-font;
-                color: root.value == "Mixed" ? Theme.muted : Theme.surface;
-                accessible-role: none;
-            }
-            if root.editing: FocusScope {
-                width: 100%;
-                height: 100%;
-                key-pressed(event) => {
-                    if (event.text == Key.Escape) {
-                        root.committed = true;
-                        root.editing = false;
-                        Panels.focus-canvas();
-                        return accept;
-                    }
-                    reject
-                }
-                input := TextInput {
-                    width: 100%;
-                    height: 100%;
-                    vertical-alignment: center;
-                    single-line: true;
-                    font-size: 12px;
-                    letter-spacing: Theme.tracking;
-                    font-family: root.value-font;
-                    color: Theme.surface;
-                    selection-background-color: Theme.accent.with-alpha(0.4);
-                    // The field itself carries the role, label and value.
-                    accessible-role: none;
-                    init => {
-                        self.text = root.value == "Mixed" ? "" : root.value;
-                        self.focus();
-                        self.select-all();
-                    }
-                    accepted => { root.finish(self.text); }
-                    changed has-focus => {
-                        if (!self.has-focus) { root.finish(self.text); }
-                    }
-                }
-            }
-        }
-        if root.suffix != "": Text {
-            text: root.suffix;
-            vertical-alignment: center;
-            font-size: 12px;
-            letter-spacing: Theme.tracking;
-            color: Theme.muted;
-            accessible-role: none;
-        }
-        if root.menu != "": Rectangle {
-            width: menu-button.width - 4px;
-        }
-        if root.bind-target != "": VerticalLayout {
-            alignment: center;
-            Rectangle {
-                width: 16px;
-                height: 16px;
-                border-radius: 4px;
-                background: bind-touch.has-hover ? Theme.hover : transparent;
-                accessible-role: button;
-                accessible-label: "Apply variable";
-                accessible-action-default => { U4.var-bind-open-for(root.bind-target, self.absolute-position.y + 14px); }
-                Image {
-                    width: 12px;
-                    height: 12px;
-                    source: @image-url("icons/diamond-plus.svg");
-                    colorize: root.is-bound ? Theme.accent : bind-touch.has-hover ? Theme.surface : Theme.muted;
-                    accessible-role: none;
-                }
-                bind-touch := TouchArea {
-                    mouse-cursor: pointer;
-                    clicked => { U4.var-bind-open-for(root.bind-target, self.absolute-position.y + 14px); }
-                }
-            }
-        }
-    }
-    menu-button := Rectangle {
-        visible: root.menu != "";
-        x: parent.width - self.width - (root.bind-target != "" ? 22px : 1px);
-        y: 1px;
-        width: root.menu-label != "" ? menu-text.preferred-width + 30px : 24px;
-        height: parent.height - 2px;
-        accessible-role: combobox;
-        accessible-label: root.label;
-        accessible-value: root.menu-label;
-        accessible-action-default => { Panels.open-menu(root.menu, root.absolute-position.x, root.absolute-position.y, root.width); }
-        menu-text := Text {
-            x: 6px;
-            visible: root.menu-label != "";
-            text: root.menu-label;
-            vertical-alignment: center;
-            font-size: 11px;
-            letter-spacing: Theme.tracking;
-            color: Theme.muted;
-            accessible-role: none;
-        }
-        Image {
-            x: parent.width - 18px;
-            width: 12px;
-            height: 12px;
-            source: @image-url("icons/chevron-down.svg");
-            colorize: Theme.muted;
-            accessible-role: none;
-        }
-        TouchArea {
-            enabled: root.menu != "";
-            clicked => { Panels.open-menu(root.menu, root.absolute-position.x, root.absolute-position.y, root.width); }
-        }
-    }
+/// `NumberField` in the panels: its trailing select and its variable diamond open the panels' own
+/// menus.
+export component NumberField inherits NumberBox {
+    open-menu(menu, x, y, width) => { Panels.open-menu(menu, x, y, width); }
+    open-binding(target, y) => { U4.var-bind-open-for(target, y); }
 }
 
 /// `AppTextarea`: `px-3 py-2 text-xs leading-relaxed`, three rows, committed when it loses focus.
@@ -975,6 +784,8 @@ component SelectBox inherits Rectangle {
 /// active segment `bg-raised rounded-md`.
 component Segment inherits Rectangle {
     in property <string> text;
+    /// The tooltip of a segment that shows only an icon.
+    in property <string> tip;
     in property <bool> active;
     in property <bool> enabled: true;
     callback clicked();
@@ -1020,6 +831,7 @@ component Segment inherits Rectangle {
         enabled: root.enabled;
         clicked => { root.clicked(); }
     }
+    Tip { label: root.tip; hovered: touch.has-hover; pressed: touch.pressed; }
 }
 
 /// `TextResizingControl.vue`: auto width, auto height and fixed size, as icons.
@@ -1050,9 +862,10 @@ component TextResizeControl inherits Rectangle {
                 colorize: Panels.text-resize == i ? Theme.surface : Theme.muted;
                 accessible-role: none;
             }
-            TouchArea {
+            mode-touch := TouchArea {
                 clicked => { Panels.action("text-resize:" + i); }
             }
+            Tip { label: mode.label; hovered: mode-touch.has-hover; pressed: mode-touch.pressed; }
         }
     }
 }
@@ -1376,6 +1189,7 @@ component LayerTree inherits Rectangle {
                     lock-touch := TouchArea {
                         clicked => { Panels.layer-toggle-lock(layer.id); }
                     }
+                    Tip { label: layer.lock-label; hovered: lock-touch.has-hover; pressed: lock-touch.pressed; }
                 }
                 Rectangle {
                     width: 16px;
@@ -1398,6 +1212,7 @@ component LayerTree inherits Rectangle {
                     hide-touch := TouchArea {
                         clicked => { Panels.layer-toggle-visible(layer.id); }
                     }
+                    Tip { label: layer.hide-label; hovered: hide-touch.has-hover; pressed: hide-touch.pressed; }
                 }
             }
         }
@@ -1419,9 +1234,12 @@ component PaintRow inherits HorizontalLayout {
     in property <string> remove-label;
     in property <string> section-label;
     callback open(length);
+    property <bool> bindable: (root.kind == "fill" || root.kind == "stroke") && root.paint.kind == 0;
     spacing: 4px;
     height: 28px;
-    Rectangle {
+    field := Rectangle {
+        // `PaintField.vue`: the opacity keeps its width, the value takes what is left.
+        property <length> split: self.width - (root.bindable ? 82px : 60px);
         horizontal-stretch: 1;
         border-radius: 8px;
         background: Theme.panel-field;
@@ -1452,19 +1270,20 @@ component PaintRow inherits HorizontalLayout {
         }
         if root.paint.kind == 0: NumberField {
             x: 26px;
-            width: 66px;
+            width: max(0px, field.split - 26px);
             height: parent.height;
             background: transparent;
             show-border: false;
             label: root.section-label;
             value-font: Theme.font-mono;
             value: root.paint.hex;
-            field-id: root.kind + "-hex:" + root.paint.index;
+            numeric: false; field-id: root.kind + "-hex:" + root.paint.index;
             accessible-role: text-input;
         }
         if root.paint.kind != 0: Text {
             x: 29px;
-            width: 66px;
+            width: max(0px, field.split - 26px);
+            overflow: elide;
             height: parent.height;
             text: root.paint.hex;
             vertical-alignment: center;
@@ -1474,15 +1293,15 @@ component PaintRow inherits HorizontalLayout {
             accessible-role: none;
         }
         Rectangle {
-            x: 92px;
+            x: field.split;
             y: 6px;
             width: 1px;
             height: 16px;
             background: Theme.divider;
         }
         NumberField {
-            x: 93px;
-            width: parent.width - 93px - ((root.kind == "fill" || root.kind == "stroke") && root.paint.kind == 0 ? 22px : 0px);
+            x: field.split + 1px;
+            width: parent.width - self.x - (root.bindable ? 22px : 0px);
             height: parent.height;
             background: transparent;
             show-border: false;
@@ -1491,7 +1310,7 @@ component PaintRow inherits HorizontalLayout {
             suffix: "%";
             field-id: root.kind + "-opacity:" + root.paint.index;
         }
-        if (root.kind == "fill" || root.kind == "stroke") && root.paint.kind == 0: Rectangle {
+        if root.bindable: Rectangle {
             x: parent.width - 21px;
             y: 6px;
             width: 16px;
@@ -1512,6 +1331,7 @@ component PaintRow inherits HorizontalLayout {
                 mouse-cursor: pointer;
                 clicked => { U4.var-bind-open-for(root.kind + ":" + root.paint.index, self.absolute-position.y + 14px); }
             }
+            Tip { label: "Apply variable"; hovered: pr-bind-t.has-hover; pressed: pr-bind-t.pressed; }
         }
     }
     if root.kind != "page": PanelIconButton {
@@ -1530,13 +1350,26 @@ component PaintRow inherits HorizontalLayout {
 
 /// `DesignPanel.vue` with the sections this build edits.
 component DesignPanel inherits Rectangle {
+    // The panel follows the sidebar's width; no row may hold it wider.
+    min-width: 0px;
+    /// One column of two in a section (12px at each side, 6px between).
+    property <length> half: (root.width - 30px) / 2;
     callback open-color(string, length);
     callback open-fonts(length);
+    pure function scale-anchor-label(index: int) -> string {
+        // `ScaleAnchorGrid.vue`'s labels.
+        return index == 0 ? "Top left" : index == 1 ? "Top" : index == 2 ? "Top right"
+            : index == 3 ? "Left" : index == 4 ? "Center" : index == 5 ? "Right"
+            : index == 6 ? "Bottom left" : index == 7 ? "Bottom" : "Bottom right";
+    }
     flick := Flickable {
         width: parent.width;
         height: parent.height;
+        content-width: self.width;
         content-height: body.preferred-height + 16px;
         content-y <=> Panels.design-scroll;
+        // A mouse drag scrubs a field or moves a row; only the wheel scrolls, as in a browser.
+        mouse-drag-pan-enabled: false;
         body := VerticalLayout {
             width: parent.width;
             alignment: start;
@@ -1657,7 +1490,7 @@ component DesignPanel inherits Rectangle {
                                 border-radius: 3px;
                                 background: Panels.scale-anchor == i ? Theme.accent.with-alpha(0.2) : transparent;
                                 accessible-role: button;
-                                accessible-label: "Scale anchor " + i;
+                                accessible-label: root.scale-anchor-label(i);
                                 accessible-action-default => { Panels.action("scale-anchor:" + i); }
                                 Rectangle {
                                     width: 6px;
@@ -1665,10 +1498,11 @@ component DesignPanel inherits Rectangle {
                                     border-radius: 3px;
                                     background: Panels.scale-anchor == i ? Theme.accent : Theme.muted;
                                 }
-                                TouchArea {
+                                anchor-touch := TouchArea {
                                     mouse-cursor: pointer;
                                     clicked => { Panels.action("scale-anchor:" + i); }
                                 }
+                                Tip { label: root.scale-anchor-label(i); hovered: anchor-touch.has-hover; pressed: anchor-touch.pressed; }
                             }
                         }
                     }
@@ -2007,12 +1841,12 @@ component DesignPanel inherits Rectangle {
                                 VerticalLayout {
                                     horizontal-stretch: 1; spacing: 2px;
                                     FieldLabel { text: "Minimum"; }
-                                    NumberField { label: "Minimum"; value: slot.min-children; field-id: "slot-min:" + slot.id; }
+                                    NumberField { label: "Minimum"; value: slot.min-children; numeric: false; field-id: "slot-min:" + slot.id; }
                                 }
                                 VerticalLayout {
                                     horizontal-stretch: 1; spacing: 2px;
                                     FieldLabel { text: "Maximum"; }
-                                    NumberField { label: "Maximum"; value: slot.max-children; field-id: "slot-max:" + slot.id; }
+                                    NumberField { label: "Maximum"; value: slot.max-children; numeric: false; field-id: "slot-max:" + slot.id; }
                                 }
                             }
                             FieldLabel { text: "Preferred instances"; }
@@ -2293,70 +2127,75 @@ component DesignPanel inherits Rectangle {
                         accessible-role: text;
                     }
                 }
-                for cp in U4.comp-props: HorizontalLayout {
-                    height: 26px;
-                    spacing: 4px;
-                    Rectangle {
-                        horizontal-stretch: 1;
-                        border-radius: 5px;
-                        background: Theme.panel-field;
-                        cpn-ti := TextInput {
-                            x: 6px;
-                            width: max(0px, parent.width - 12px);
-                            height: parent.height;
-                            text: cp.name;
-                            font-size: 11px;
-                            letter-spacing: Theme.tracking;
-                            color: Theme.surface;
-                            vertical-alignment: center;
-                            single-line: true;
-                            accessible-role: text-input;
-                            accessible-label: "Property name";
-                            accepted => { U4.comp-rename-property(cp.id, self.text); }
-                        }
-                    }
-                    if cp.is-bool: Rectangle {
-                        y: 4px;
-                        width: 30px;
-                        height: 18px;
-                        border-radius: 9px;
-                        background: cp.bool-val ? Theme.accent : Theme.well;
+                for cp in U4.comp-props: ReorderRow {
+                    list: "property";
+                    item: cp.id;
+                    line: 1;
+                    HorizontalLayout {
+                        height: 26px;
+                        spacing: 4px;
                         Rectangle {
-                            x: cp.bool-val ? 14px : 2px;
-                            y: 2px;
-                            width: 14px;
-                            height: 14px;
-                            border-radius: 7px;
-                            background: Theme.white;
+                            horizontal-stretch: 1;
+                            border-radius: 5px;
+                            background: Theme.panel-field;
+                            cpn-ti := TextInput {
+                                x: 6px;
+                                width: max(0px, parent.width - 12px);
+                                height: parent.height;
+                                text: cp.name;
+                                font-size: 11px;
+                                letter-spacing: Theme.tracking;
+                                color: Theme.surface;
+                                vertical-alignment: center;
+                                single-line: true;
+                                accessible-role: text-input;
+                                accessible-label: "Property name";
+                                accepted => { U4.comp-rename-property(cp.id, self.text); }
+                            }
                         }
-                        TouchArea {
-                            mouse-cursor: pointer;
-                            clicked => { U4.comp-set-property-default(cp.id, cp.bool-val ? "false" : "true"); }
+                        if cp.is-bool: Rectangle {
+                            y: 4px;
+                            width: 30px;
+                            height: 18px;
+                            border-radius: 9px;
+                            background: cp.bool-val ? Theme.accent : Theme.well;
+                            Rectangle {
+                                x: cp.bool-val ? 14px : 2px;
+                                y: 2px;
+                                width: 14px;
+                                height: 14px;
+                                border-radius: 7px;
+                                background: Theme.white;
+                            }
+                            TouchArea {
+                                mouse-cursor: pointer;
+                                clicked => { U4.comp-set-property-default(cp.id, cp.bool-val ? "false" : "true"); }
+                            }
                         }
-                    }
-                    if !cp.is-bool: Rectangle {
-                        width: 72px;
-                        border-radius: 5px;
-                        background: Theme.panel-field;
-                        cpv-ti := TextInput {
-                            x: 6px;
-                            width: max(0px, parent.width - 12px);
-                            height: parent.height;
-                            text: cp.value;
-                            font-size: 10.5px;
-                            letter-spacing: Theme.tracking;
-                            color: Theme.muted;
-                            vertical-alignment: center;
-                            single-line: true;
-                            accessible-role: text-input;
-                            accessible-label: "Default value";
-                            accepted => { U4.comp-set-property-default(cp.id, self.text); }
+                        if !cp.is-bool: Rectangle {
+                            width: 72px;
+                            border-radius: 5px;
+                            background: Theme.panel-field;
+                            cpv-ti := TextInput {
+                                x: 6px;
+                                width: max(0px, parent.width - 12px);
+                                height: parent.height;
+                                text: cp.value;
+                                font-size: 10.5px;
+                                letter-spacing: Theme.tracking;
+                                color: Theme.muted;
+                                vertical-alignment: center;
+                                single-line: true;
+                                accessible-role: text-input;
+                                accessible-label: "Default value";
+                                accepted => { U4.comp-set-property-default(cp.id, self.text); }
+                            }
                         }
-                    }
-                    PanelIconButton {
-                        icon: @image-url("icons/minus.svg");
-                        label: "Delete property";
-                        clicked => { U4.comp-delete-property(cp.id); }
+                        PanelIconButton {
+                            icon: @image-url("icons/minus.svg");
+                            label: "Delete property";
+                            clicked => { U4.comp-delete-property(cp.id); }
+                        }
                     }
                 }
             }
@@ -2550,7 +2389,7 @@ component DesignPanel inherits Rectangle {
                 HorizontalLayout {
                     spacing: 6px;
                     NumberField {
-                        width: 113px;
+                        width: root.half;
                         label: "Rotation";
                         has-icon: true;
                         icon: @image-url("icons/rotate-cw.svg");
@@ -2723,9 +2562,10 @@ component DesignPanel inherits Rectangle {
                                     colorize: Panels.layout-flow == i ? Theme.surface : Theme.muted;
                                     accessible-role: none;
                                 }
-                                TouchArea {
+                                flow-touch := TouchArea {
                                     clicked => { Panels.action("flow:" + i); }
                                 }
+                                Tip { label: flow.label; hovered: flow-touch.has-hover; pressed: flow-touch.pressed; }
                             }
                         }
                     }
@@ -2778,7 +2618,7 @@ component DesignPanel inherits Rectangle {
                     }
                 }
                 if !Panels.multi-layout: NumberField {
-                    width: 200px;
+                    width: root.width - 56px;
                     label: "Width";
                     prefix: "W";
                     value: Panels.width;
@@ -2791,7 +2631,7 @@ component DesignPanel inherits Rectangle {
                 if !Panels.multi-layout: HorizontalLayout {
                     spacing: 8px;
                     NumberField {
-                        width: 200px;
+                        width: root.width - 56px;
                         label: "Height";
                         prefix: "H";
                         value: Panels.height;
@@ -2961,7 +2801,7 @@ component DesignPanel inherits Rectangle {
                     spacing: 4px;
                     FieldLabel { text: "Spacing"; }
                     NumberField {
-                        width: 113px;
+                        width: root.half;
                         label: "Spacing";
                         has-icon: true;
                         icon: Panels.sel-spacing-h ? @image-url("icons/move-horizontal.svg") : @image-url("icons/move-vertical.svg");
@@ -2978,34 +2818,10 @@ component DesignPanel inherits Rectangle {
                     }
                     HorizontalLayout {
                         spacing: 10px;
-                        // 3x3 alignment grid (`LayoutAlignmentControl.vue`).
-                        Rectangle {
-                            width: 78px;
-                            height: 62px;
-                            border-radius: 8px;
-                            background: Theme.well;
-                            accessible-role: groupbox;
-                            accessible-label: "Alignment";
-                            for cell in [0, 1, 2, 3, 4, 5, 6, 7, 8]: Rectangle {
-                                property <int> cell-col: mod(cell, 3);
-                                property <int> cell-row: Math.floor(cell / 3);
-                                x: 6px + cell-col * 24px;
-                                y: 5px + cell-row * 19px;
-                                width: 18px;
-                                height: 14px;
-                                border-radius: 3px;
-                                background: Panels.layout-align-cell == cell ? Theme.accent.with-alpha(0.22) : alct.has-hover ? Theme.hover : transparent;
-                                Rectangle {
-                                    width: Panels.layout-align-cell == cell ? 6px : 4px;
-                                    height: Panels.layout-align-cell == cell ? 6px : 4px;
-                                    border-radius: 3px;
-                                    background: Panels.layout-align-cell == cell ? Theme.accent : Theme.muted.with-alpha(0.5);
-                                }
-                                alct := TouchArea {
-                                    mouse-cursor: pointer;
-                                    clicked => { Panels.action("al-align:" + cell); }
-                                }
-                            }
+                        AlignGrid {
+                            label: "Alignment";
+                            active: Panels.layout-align-cell;
+                            select(cell) => { Panels.action("al-align:" + cell); }
                         }
                         VerticalLayout {
                             horizontal-stretch: 1;
@@ -3015,6 +2831,7 @@ component DesignPanel inherits Rectangle {
                                 has-icon: true;
                                 icon: Panels.layout-flow == 2 ? @image-url("icons/align-horizontal-space-between.svg") : @image-url("icons/align-vertical-space-between.svg");
                                 value: Panels.gap-mode == 1 ? "Auto" : Panels.gap;
+                                enabled: Panels.gap-mode != 1;
                                 field-id: "gap";
                                 menu: "gap-mode";
                                 bind-target: "num:itemSpacing";
@@ -3249,7 +3066,8 @@ component DesignPanel inherits Rectangle {
                             text: "Blend mode";
                         }
                         SelectBox {
-                            width: 132px;
+                            // `grid-cols-[7fr_5fr]`.
+                            width: round((root.width - 30px) * 7 / 12 / 1px) * 1px;
                             label: "Blend mode";
                             value: Panels.blend;
                             menu: "blend";
@@ -3282,7 +3100,7 @@ component DesignPanel inherits Rectangle {
                         HorizontalLayout {
                             spacing: 6px;
                             NumberField {
-                                width: 113px;
+                                width: root.half;
                                 label: "Radius";
                                 has-icon: true;
                                 icon: @image-url("icons/square-round-corner.svg");
@@ -3390,7 +3208,7 @@ component DesignPanel inherits Rectangle {
                     HorizontalLayout {
                         spacing: 6px;
                         NumberField {
-                            width: 113px;
+                            width: root.half;
                             label: "Corner smoothing";
                             has-icon: true;
                             icon: @image-url("icons/squircle.svg");
@@ -3502,6 +3320,7 @@ component DesignPanel inherits Rectangle {
                             mouse-cursor: pointer;
                             clicked => { U4.var-bind-open-for("str:fontFamily", self.absolute-position.y + 14px); }
                         }
+                        Tip { label: "Apply variable"; hovered: ff-bind-t.has-hover; pressed: ff-bind-t.pressed; }
                     }
                     PanelIconButton {
                         y: 2px;
@@ -3550,6 +3369,7 @@ component DesignPanel inherits Rectangle {
                                 : (axis.tag == "slnt" || axis.tag == "ital") ? @image-url("icons/italic.svg")
                                 : @image-url("icons/type.svg");
                             value: axis.optical-auto ? "Auto" : axis.value-text;
+                            numeric: !axis.optical-auto;
                             field-id: "font-axis:" + axis.tag;
                             menu: axis.is-opsz ? "optical-size-mode" : "";
                         }
@@ -3623,7 +3443,7 @@ component DesignPanel inherits Rectangle {
                     spacing: 6px;
                     Rectangle {
                         height: 28px;
-                        width: 104px;
+                        width: min(104px, (root.width - 30px) * 0.57);
                         border-radius: 8px;
                         background: Theme.well;
                         accessible-role: groupbox;
@@ -3650,15 +3470,16 @@ component DesignPanel inherits Rectangle {
                                     colorize: Panels.text-align == i ? Theme.surface : Theme.muted;
                                     accessible-role: none;
                                 }
-                                TouchArea {
+                                align-touch := TouchArea {
                                     clicked => { Panels.action("text-align:" + i); }
                                 }
+                                Tip { label: align.label; hovered: align-touch.has-hover; pressed: align-touch.pressed; }
                             }
                         }
                     }
                     Rectangle {
                         height: 28px;
-                        width: 78px;
+                        width: min(78px, (root.width - 30px) * 0.42);
                         border-radius: 8px;
                         background: Theme.well;
                         accessible-role: groupbox;
@@ -3684,7 +3505,8 @@ component DesignPanel inherits Rectangle {
                                     colorize: Panels.text-valign == i ? Theme.surface : Theme.muted;
                                     accessible-role: none;
                                 }
-                                TouchArea { clicked => { Panels.action("text-valign:" + i); } }
+                                valign-touch := TouchArea { clicked => { Panels.action("text-valign:" + i); } }
+                                Tip { label: va.label; hovered: valign-touch.has-hover; pressed: valign-touch.pressed; }
                             }
                         }
                     }
@@ -3724,7 +3546,7 @@ component DesignPanel inherits Rectangle {
                 if Panels.text-trunc-ending: VerticalLayout {
                     spacing: 4px;
                     FieldLabel { text: "Maximum lines"; }
-                    NumberField { width: 113px; label: "Maximum lines"; value: Panels.text-max-lines; field-id: "text-max-lines"; }
+                    NumberField { width: root.half; label: "Maximum lines"; value: Panels.text-max-lines; field-id: "text-max-lines"; }
                 }
                 VerticalLayout {
                     spacing: 4px;
@@ -3759,7 +3581,8 @@ component DesignPanel inherits Rectangle {
                                         colorize: Panels.text-list-type == i ? Theme.surface : Theme.muted;
                                         accessible-role: none;
                                     }
-                                    TouchArea { mouse-cursor: pointer; clicked => { Panels.action("text-list-type:" + i); } }
+                                    list-touch := TouchArea { mouse-cursor: pointer; clicked => { Panels.action("text-list-type:" + i); } }
+                                    Tip { label: ls.label; hovered: list-touch.has-hover; pressed: list-touch.pressed; }
                                 }
                             }
                         }
@@ -3825,22 +3648,26 @@ component DesignPanel inherits Rectangle {
                     value: Panels.fill-style-label;
                     menu: "style:fill";
                 }
-                for paint in Panels.fills: VerticalLayout {
-                    spacing: 4px;
-                    PaintRow {
-                        paint: paint;
-                        kind: "fill";
-                        section-label: "Fill";
-                        remove-label: "Remove fill";
-                        open(y) => { root.open-color("fill:" + paint.index, self.absolute-position.y + 14px); }
-                    }
+                for paint in Panels.fills: ReorderRow {
+                    list: "fill";
+                    item: paint.index;
                     VerticalLayout {
                         spacing: 4px;
-                        FieldLabel { text: "Blend mode"; }
-                        SelectBox {
-                            label: "Blend mode";
-                            value: paint.blend-label;
-                            menu: "fill-blend:" + paint.index;
+                        PaintRow {
+                            paint: paint;
+                            kind: "fill";
+                            section-label: "Fill";
+                            remove-label: "Remove fill";
+                            open(y) => { root.open-color("fill:" + paint.index, self.absolute-position.y + 14px); }
+                        }
+                        VerticalLayout {
+                            spacing: 4px;
+                            FieldLabel { text: "Blend mode"; }
+                            SelectBox {
+                                label: "Blend mode";
+                                value: paint.blend-label;
+                                menu: "fill-blend:" + paint.index;
+                            }
                         }
                     }
                 }
@@ -3898,12 +3725,16 @@ component DesignPanel inherits Rectangle {
                     value: Panels.stroke-style-label;
                     menu: "style:stroke";
                 }
-                for paint in Panels.strokes: PaintRow {
-                    paint: paint;
-                    kind: "stroke";
-                    section-label: "Stroke";
-                    remove-label: "Remove stroke";
-                    open(y) => { root.open-color("stroke:" + paint.index, self.absolute-position.y + 14px); }
+                for paint in Panels.strokes: ReorderRow {
+                    list: "stroke";
+                    item: paint.index;
+                    PaintRow {
+                        paint: paint;
+                        kind: "stroke";
+                        section-label: "Stroke";
+                        remove-label: "Remove stroke";
+                        open(y) => { root.open-color("stroke:" + paint.index, self.absolute-position.y + 14px); }
+                    }
                 }
                 if Panels.strokes-mixed: Text {
                     text: "Click + to replace mixed strokes";
@@ -3991,7 +3822,7 @@ component DesignPanel inherits Rectangle {
                     VerticalLayout {
                         spacing: 2px;
                         FieldLabel { text: "Miter limit"; }
-                        NumberField { width: 113px; label: "Miter limit"; value: Panels.stroke-miter-limit; field-id: "stroke-miter"; }
+                        NumberField { width: root.half; label: "Miter limit"; value: Panels.stroke-miter-limit; field-id: "stroke-miter"; }
                     }
                 }
             }
@@ -4041,108 +3872,113 @@ component DesignPanel inherits Rectangle {
                     value: Panels.effect-style-label;
                     menu: "style:effect";
                 }
-                for effect in Panels.effects: VerticalLayout {
-                    spacing: 6px;
-                    HorizontalLayout {
-                        height: 28px;
-                        spacing: 4px;
-                        Rectangle {
-                            y: 4px;
-                            width: 20px;
-                            height: 20px;
-                            border-radius: 4px;
-                            background: effect.is-shadow ? effect.swatch : Theme.panel-field;
-                            border-width: 1px;
-                            border-color: Theme.border;
-                            accessible-role: button;
-                            accessible-label: effect.expanded ? "Collapse effect settings" : "Expand effect settings";
-                            accessible-action-default => { Panels.action("effect-expand:" + effect.index); }
-                            if !effect.is-shadow: Image {
-                                width: 12px; height: 12px;
-                                source: @image-url("icons/blend.svg");
-                                colorize: Theme.muted;
-                                accessible-role: none;
-                            }
-                            TouchArea {
-                                mouse-cursor: pointer;
-                                clicked => { Panels.action("effect-expand:" + effect.index); }
-                            }
-                        }
-                        SelectBox {
-                            horizontal-stretch: 1;
-                            label: "Effect type";
-                            value: effect.label;
-                            menu: "effect-type:" + effect.index;
-                        }
-                        PanelIconButton {
-                            y: 2px;
-                            icon: effect.visible ? @image-url("icons/eye.svg") : @image-url("icons/eye-off.svg");
-                            label: "Toggle visibility";
-                            clicked => { Panels.action("effect-visible:" + effect.index); }
-                        }
-                        PanelIconButton {
-                            y: 2px;
-                            icon: @image-url("icons/minus.svg");
-                            label: "Remove effect";
-                            clicked => { Panels.action("effect-remove:" + effect.index); }
-                        }
-                    }
-                    if effect.expanded: VerticalLayout {
+                for effect in Panels.effects: ReorderRow {
+                    list: "effect";
+                    item: effect.index;
+                    VerticalLayout {
                         spacing: 6px;
-                        padding-bottom: 4px;
-                        VerticalLayout {
-                            spacing: 2px;
-                            FieldLabel { text: "Blend mode"; }
-                            SelectBox { label: "Blend mode"; value: effect.blend-label; menu: "effect-blend:" + effect.index; }
+                        HorizontalLayout {
+                            height: 28px;
+                            spacing: 4px;
+                            Rectangle {
+                                y: 4px;
+                                width: 20px;
+                                height: 20px;
+                                border-radius: 4px;
+                                background: effect.is-shadow ? effect.swatch : Theme.panel-field;
+                                border-width: 1px;
+                                border-color: Theme.border;
+                                accessible-role: button;
+                                accessible-label: effect.expanded ? "Collapse effect settings" : "Expand effect settings";
+                                accessible-action-default => { Panels.action("effect-expand:" + effect.index); }
+                                if !effect.is-shadow: Image {
+                                    width: 12px; height: 12px;
+                                    source: @image-url("icons/blend.svg");
+                                    colorize: Theme.muted;
+                                    accessible-role: none;
+                                }
+                                effect-touch := TouchArea {
+                                    mouse-cursor: pointer;
+                                    clicked => { Panels.action("effect-expand:" + effect.index); }
+                                }
+                                Tip { label: effect.expanded ? "Collapse effect settings" : "Expand effect settings"; hovered: effect-touch.has-hover; pressed: effect-touch.pressed; }
+                            }
+                            SelectBox {
+                                horizontal-stretch: 1;
+                                label: "Effect type";
+                                value: effect.label;
+                                menu: "effect-type:" + effect.index;
+                            }
+                            PanelIconButton {
+                                y: 2px;
+                                icon: effect.visible ? @image-url("icons/eye.svg") : @image-url("icons/eye-off.svg");
+                                label: "Toggle visibility";
+                                clicked => { Panels.action("effect-visible:" + effect.index); }
+                            }
+                            PanelIconButton {
+                                y: 2px;
+                                icon: @image-url("icons/minus.svg");
+                                label: "Remove effect";
+                                clicked => { Panels.action("effect-remove:" + effect.index); }
+                            }
                         }
-                        if effect.is-shadow: VerticalLayout {
+                        if effect.expanded: VerticalLayout {
                             spacing: 6px;
-                            HorizontalLayout {
-                                spacing: 6px;
-                                NumberField { horizontal-stretch: 1; label: "X Axis"; prefix: "X"; value: effect.offset-x; field-id: "eff-x:" + effect.index; bind-target: "num:effects/" + effect.index + "/offsetX"; }
-                                NumberField { horizontal-stretch: 1; label: "Y Axis"; prefix: "Y"; value: effect.offset-y; field-id: "eff-y:" + effect.index; bind-target: "num:effects/" + effect.index + "/offsetY"; }
+                            padding-bottom: 4px;
+                            VerticalLayout {
+                                spacing: 2px;
+                                FieldLabel { text: "Blend mode"; }
+                                SelectBox { label: "Blend mode"; value: effect.blend-label; menu: "effect-blend:" + effect.index; }
                             }
-                            HorizontalLayout {
+                            if effect.is-shadow: VerticalLayout {
                                 spacing: 6px;
-                                NumberField { horizontal-stretch: 1; label: "Radius"; prefix: "B"; value: effect.radius; field-id: "eff-radius:" + effect.index; bind-target: "num:effects/" + effect.index + "/radius"; }
-                                NumberField { horizontal-stretch: 1; label: "Spread"; prefix: "S"; value: effect.spread; field-id: "eff-spread:" + effect.index; bind-target: "num:effects/" + effect.index + "/spread"; }
-                            }
-                            HorizontalLayout {
-                                spacing: 6px;
-                                Rectangle {
-                                    horizontal-stretch: 1;
-                                    height: 28px;
-                                    border-radius: 8px;
-                                    background: Theme.panel-field;
-                                    HorizontalLayout {
-                                        padding-left: 6px;
-                                        padding-right: 4px;
-                                        spacing: 4px;
-                                        Rectangle {
-                                            y: 6px; width: 16px; height: 16px; border-radius: 4px;
-                                            border-width: 1px; border-color: Theme.border;
-                                            background: effect.swatch;
-                                        }
-                                        NumberField { horizontal-stretch: 1; background: transparent; label: "Shadow color"; value: effect.hex; field-id: "eff-hex:" + effect.index; accessible-role: text-input; }
-                                        PanelIconButton {
-                                            y: 2px;
-                                            size: 20px; icon-size: 12px;
-                                            icon: @image-url("icons/diamond-plus.svg");
-                                            label: "Apply variable";
-                                            clicked => { U4.var-bind-open-for("effect-color:" + effect.index, self.absolute-position.y + 14px); }
+                                HorizontalLayout {
+                                    spacing: 6px;
+                                    NumberField { horizontal-stretch: 1; label: "X Axis"; prefix: "X"; value: effect.offset-x; field-id: "eff-x:" + effect.index; bind-target: "num:effects/" + effect.index + "/offsetX"; }
+                                    NumberField { horizontal-stretch: 1; label: "Y Axis"; prefix: "Y"; value: effect.offset-y; field-id: "eff-y:" + effect.index; bind-target: "num:effects/" + effect.index + "/offsetY"; }
+                                }
+                                HorizontalLayout {
+                                    spacing: 6px;
+                                    NumberField { horizontal-stretch: 1; label: "Radius"; prefix: "B"; value: effect.radius; field-id: "eff-radius:" + effect.index; bind-target: "num:effects/" + effect.index + "/radius"; }
+                                    NumberField { horizontal-stretch: 1; label: "Spread"; prefix: "S"; value: effect.spread; field-id: "eff-spread:" + effect.index; bind-target: "num:effects/" + effect.index + "/spread"; }
+                                }
+                                HorizontalLayout {
+                                    spacing: 6px;
+                                    Rectangle {
+                                        horizontal-stretch: 1;
+                                        height: 28px;
+                                        border-radius: 8px;
+                                        background: Theme.panel-field;
+                                        HorizontalLayout {
+                                            padding-left: 6px;
+                                            padding-right: 4px;
+                                            spacing: 4px;
+                                            Rectangle {
+                                                y: 6px; width: 16px; height: 16px; border-radius: 4px;
+                                                border-width: 1px; border-color: Theme.border;
+                                                background: effect.swatch;
+                                            }
+                                            NumberField { horizontal-stretch: 1; background: transparent; label: "Shadow color"; value: effect.hex; numeric: false; field-id: "eff-hex:" + effect.index; accessible-role: text-input; }
+                                            PanelIconButton {
+                                                y: 2px;
+                                                size: 20px; icon-size: 12px;
+                                                icon: @image-url("icons/diamond-plus.svg");
+                                                label: "Apply variable";
+                                                clicked => { U4.var-bind-open-for("effect-color:" + effect.index, self.absolute-position.y + 14px); }
+                                            }
                                         }
                                     }
+                                    NumberField { width: 62px; label: "Opacity"; value: effect.opacity; suffix: "%"; field-id: "eff-opacity:" + effect.index; }
                                 }
-                                NumberField { width: 62px; label: "Opacity"; value: effect.opacity; suffix: "%"; field-id: "eff-opacity:" + effect.index; }
                             }
-                        }
-                        if !effect.is-shadow && !effect.is-shader: NumberField {
-                            width: 113px;
-                            label: "Radius";
-                            prefix: "B";
-                            value: effect.radius;
-                            field-id: "eff-radius:" + effect.index;
-                            bind-target: "num:effects/" + effect.index + "/radius";
+                            if !effect.is-shadow && !effect.is-shader: NumberField {
+                                width: root.half;
+                                label: "Radius";
+                                prefix: "B";
+                                value: effect.radius;
+                                field-id: "eff-radius:" + effect.index;
+                                bind-target: "num:effects/" + effect.index + "/radius";
+                            }
                         }
                     }
                 }
@@ -4173,7 +4009,7 @@ component DesignPanel inherits Rectangle {
                                 border-width: 1px; border-color: Theme.surface.with-alpha(0.24);
                                 background: sc.swatch;
                             }
-                            NumberField { horizontal-stretch: 1; background: transparent; label: "Selection colors"; value: sc.hex; field-id: "sel-color-hex:" + sc.index; accessible-role: text-input; }
+                            NumberField { horizontal-stretch: 1; background: transparent; label: "Selection colors"; value: sc.hex; numeric: false; field-id: "sel-color-hex:" + sc.index; accessible-role: text-input; }
                             Rectangle { y: 6px; width: 1px; height: 16px; background: Theme.divider; }
                             NumberField { width: 56px; background: transparent; label: "Opacity"; value: sc.opacity; suffix: "%"; field-id: "sel-color-opacity:" + sc.index; }
                         }
@@ -4266,7 +4102,7 @@ component DesignPanel inherits Rectangle {
                                 spacing: 4px;
                                 FieldLabel { text: "Size"; }
                                 NumberField {
-                                    width: 113px;
+                                    width: root.half;
                                     label: "Size";
                                     has-icon: true;
                                     icon: @image-url("icons/layout-grid.svg");
@@ -4313,6 +4149,7 @@ component DesignPanel inherits Rectangle {
                                         has-icon: true;
                                         icon: grid.pattern == 2 ? @image-url("icons/move-vertical.svg") : @image-url("icons/move-horizontal.svg");
                                         value: grid.is-stretch ? "Auto" : grid.section-size;
+                                        enabled: !grid.is-stretch;
                                         field-id: "grid-size:" + grid.index;
                                     }
                                 }
@@ -4335,7 +4172,7 @@ component DesignPanel inherits Rectangle {
                                     spacing: 4px;
                                     FieldLabel { text: "Gutter"; }
                                     NumberField {
-                                        width: 113px;
+                                        width: root.half;
                                         label: "Gutter";
                                         has-icon: true;
                                         icon: grid.pattern == 2 ? @image-url("icons/separator-horizontal.svg") : @image-url("icons/separator-vertical.svg");
@@ -4600,7 +4437,7 @@ component DesignPanel inherits Rectangle {
                         width: 72px;
                         label: "Export scale";
                         value: export.scale;
-                        field-id: "export-scale:" + export.index;
+                        numeric: false; field-id: "export-scale:" + export.index;
                     }
                     SelectBox {
                         horizontal-stretch: 1;
@@ -5199,7 +5036,7 @@ export component LeftPanel inherits Rectangle {
         }
         if !U4.comment-mode && Panels.view == "file": file-view := Rectangle {
             vertical-stretch: 1;
-            property <length> pages-height: max(56px, self.height * 0.3);
+            property <length> pages-height: self.height * SideLayout.pages-share / 100;
             PagesList {
                 x: 0;
                 y: 0;
@@ -5224,6 +5061,23 @@ export component LeftPanel inherits Rectangle {
                 y: file-view.pages-height + 32px;
                 width: parent.width;
                 height: max(0px, parent.height - self.y);
+            }
+            SplitHandle {
+                x: 0;
+                y: file-view.pages-height - 4px;
+                width: parent.width;
+                height: 8px;
+                label: "Resize pages and layers";
+                at-min: SideLayout.pages-share <= 10;
+                at-max: SideLayout.pages-share >= 60;
+                property <float> from;
+                drag-started => { self.from = SideLayout.pages-share; }
+                dragged(offset) => { SideLayout.pages-drag(self.from + offset / file-view.height * 100); }
+                drag-ended => { SideLayout.done(); }
+                step(percent) => {
+                    SideLayout.pages-drag(SideLayout.pages-share + percent);
+                    SideLayout.done();
+                }
             }
         }
         if !U4.comment-mode && Panels.view == "assets": AssetsPanel {
@@ -5282,6 +5136,7 @@ export component LeftPanel inherits Rectangle {
                         TabSegment {
                             width: 30px;
                             text: "";
+                            tip: Panels.lint-label;
                             accessible-label: U4.lint-count > 0 ? Panels.lint-label + " (" + U4.lint-count + ")" : Panels.lint-label;
                             active: Panels.properties-tab == "lint";
                             clicked => { Panels.choose-properties-tab("lint"); }
@@ -5313,39 +5168,10 @@ export component LeftPanel inherits Rectangle {
     }
 }
 
-/// A `w-14` number field of the colour picker that commits on Enter.
-component PickerNumber inherits Rectangle {
-    in property <string> label;
-    in property <string> value;
-    in property <string> suffix;
-    callback edited(string);
+/// A `w-14` number field of the colour picker.
+component PickerNumber inherits NumberBox {
     width: 56px;
-    border-radius: 8px;
-    background: Theme.panel-field;
-    accessible-role: spinbox;
-    accessible-label: root.label;
-    accessible-value: root.value;
-    input := TextInput {
-        x: 7px;
-        width: parent.width - 14px - (root.suffix != "" ? 14px : 0px);
-        vertical-alignment: center;
-        single-line: true;
-        font-size: 12px;
-        letter-spacing: Theme.tracking;
-        color: Theme.surface;
-        text: root.value;
-        accessible-role: none;
-        accepted => { root.edited(self.text); }
-    }
-    if root.suffix != "": Text {
-        x: parent.width - 21px;
-        text: root.suffix;
-        vertical-alignment: center;
-        font-size: 12px;
-        letter-spacing: Theme.tracking;
-        color: Theme.muted;
-        accessible-role: none;
-    }
+    tip: "";
 }
 
 /// The colour picker popover (`FillPicker` / `ColorPicker`): the saturation and value square,
@@ -5399,6 +5225,7 @@ export component ColorPickerPopover inherits Rectangle {
                     enabled: kind.enabled;
                     clicked => { Panels.picker-set-kind(i); }
                 }
+                Tip { label: kind.label; hovered: kind-touch.has-hover; pressed: kind-touch.pressed; enabled: kind.enabled; }
             }
         }
         Rectangle { height: 8px; }
@@ -5547,7 +5374,7 @@ export component ColorPickerPopover inherits Rectangle {
             PickerNumber {
                 label: "Hue";
                 value: Panels.picker-hue-text;
-                edited(text) => { Panels.picker-set-hue-text(text); }
+                field-id: "picker-hue";
             }
         }
         Rectangle { height: 8px; }
@@ -5630,7 +5457,7 @@ export component ColorPickerPopover inherits Rectangle {
                 label: "Alpha";
                 value: Panels.picker-alpha-text;
                 suffix: "%";
-                edited(text) => { Panels.picker-set-alpha-text(text); }
+                field-id: "picker-alpha";
             }
         }
         Rectangle { height: 8px; }
@@ -5759,7 +5586,7 @@ export component ColorPickerPopover inherits Rectangle {
                         }
                     }
                 }
-                PickerNumber { label: "Hue"; value: Panels.picker-okhcl-h-text; edited(text) => { Panels.picker-set-channel(0, text); } }
+                PickerNumber { label: "Hue"; height: 24px; value: Panels.picker-okhcl-h-text; field-id: "picker-channel:0"; }
             }
             HorizontalLayout {
                 height: 24px;
@@ -5791,7 +5618,7 @@ export component ColorPickerPopover inherits Rectangle {
                         }
                     }
                 }
-                PickerNumber { label: "Chroma"; value: Panels.picker-okhcl-c-text; suffix: "%"; edited(text) => { Panels.picker-set-channel(1, text); } }
+                PickerNumber { label: "Chroma"; height: 24px; value: Panels.picker-okhcl-c-text; suffix: "%"; field-id: "picker-channel:1"; }
             }
             HorizontalLayout {
                 height: 24px;
@@ -5823,7 +5650,7 @@ export component ColorPickerPopover inherits Rectangle {
                         }
                     }
                 }
-                PickerNumber { label: "Lightness"; value: Panels.picker-okhcl-l-text; suffix: "%"; edited(text) => { Panels.picker-set-channel(2, text); } }
+                PickerNumber { label: "Lightness"; height: 24px; value: Panels.picker-okhcl-l-text; suffix: "%"; field-id: "picker-channel:2"; }
             }
             HorizontalLayout {
                 height: 24px;
@@ -5863,7 +5690,7 @@ export component ColorPickerPopover inherits Rectangle {
                         }
                     }
                 }
-                PickerNumber { label: "Alpha"; value: Panels.picker-okhcl-a-text; suffix: "%"; edited(text) => { Panels.picker-set-channel(3, text); } }
+                PickerNumber { label: "Alpha"; height: 24px; value: Panels.picker-okhcl-a-text; suffix: "%"; field-id: "picker-channel:3"; }
             }
         }
         if Panels.picker-hint != "": Text {

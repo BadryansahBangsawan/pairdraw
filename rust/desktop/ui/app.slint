@@ -9,6 +9,10 @@ import "fonts/InstrumentSans-Variable.ttf";
 import { MenuModel, MenuWindow } from "pairdraw-menu.slint";
 import { Palette } from "std-widgets.slint";
 import { Theme } from "shell-theme.slint";
+import { Tip, Tips, TooltipLayer } from "tooltip.slint";
+import { Num } from "number-field.slint";
+import { Reorder } from "reorder.slint";
+import { SideLayout, SplitHandle } from "splitter.slint";
 import { Panels, LeftPanel, ColorPickerPopover, FontPickerPopover, SelectMenuPopover, HtmlExportPopover, PageRowData, LayerRowData, PaintRowData, EffectRowData, LayoutGridRowData, GridTrackRowData, SelectionColorRowData, VarModeAppliedRowData, FramePresetItemData, FramePresetCategoryData, SlotPreferredRowData, SlotRowData, FontAxisRowData, ExportRowData, FontRowData } from "panels.slint";
 import { U4, VariablesDialog, VariableBindingPopover, VariableModeMenuPopover, CommentPinsOverlay, CommentDeleteDialog, DesignMemoryDialog, PrototypePreviewOverlay, VariantPropRowData, InstanceVariantRowData, VarCollectionRowData, VarModeColData, VarValueCellData, VarRowData, VarScopeRowData, ComponentPropRowData, VarBindOptionData, VarModeMenuColData, VarModeMenuModeData, PrototypeReactionRowData, CommentThreadRowData, CommentPinData, CommentReplyData, DesignMemoryRuleData, DesignMemoryDecisionData, DesignMemoryExampleData, LintIssueRowData, LintGroupRowData } from "u4.slint";
 import { U7, BrowserToolbarPopover } from "u7.slint";
@@ -19,7 +23,7 @@ import { U9, AssetVariantRowData, AssetItemData, AssetGridRowData, AssetGroupDat
 import { UI5, CredentialAccessSection, ShowUiPill, RenameSelectionDialog, TextLinkPopover, CardSurface } from "ui5.slint";
 import { U9P2, LayerTypeItemData, LayerTypeMenuPopover, ComponentToFrameDialog } from "u9p2.slint";
 import { Panes, PaneHeaderData, PaneSeamData, PaneChrome, PaneMenuLayer } from "panes.slint";
-export { ContextMenuUi, ContextRowData, UI5, Panes, PaneHeaderData, PaneSeamData, U9P2, LayerTypeItemData, MenuModel, Theme, Panels, PageRowData, LayerRowData, PaintRowData, EffectRowData, LayoutGridRowData, GridTrackRowData, SelectionColorRowData, VarModeAppliedRowData, FramePresetItemData, FramePresetCategoryData, SlotPreferredRowData, SlotRowData, FontAxisRowData, ExportRowData, FontRowData, U4, U7, U8, SH, U9, AssetVariantRowData, AssetItemData, AssetGridRowData, AssetGroupData, LibrarySummaryRowData, MissingLibraryRowData, LibraryUpdateGroupRowData, PublishChangeRowData, StockPhotoRowData, ShortcutRowData, ShortcutGroupData, DiagnosticRowData, VariantPropRowData, InstanceVariantRowData, VarCollectionRowData, VarModeColData, VarValueCellData, VarRowData, VarScopeRowData, ComponentPropRowData, VarBindOptionData, VarModeMenuColData, VarModeMenuModeData, PrototypeReactionRowData, CommentThreadRowData, CommentPinData, CommentReplyData, DesignMemoryRuleData, DesignMemoryDecisionData, DesignMemoryExampleData, LintIssueRowData, LintGroupRowData }
+export { ContextMenuUi, ContextRowData, Num, Reorder, SideLayout, Tips, UI5, Panes, PaneHeaderData, PaneSeamData, U9P2, LayerTypeItemData, MenuModel, Theme, Panels, PageRowData, LayerRowData, PaintRowData, EffectRowData, LayoutGridRowData, GridTrackRowData, SelectionColorRowData, VarModeAppliedRowData, FramePresetItemData, FramePresetCategoryData, SlotPreferredRowData, SlotRowData, FontAxisRowData, ExportRowData, FontRowData, U4, U7, U8, SH, U9, AssetVariantRowData, AssetItemData, AssetGridRowData, AssetGroupData, LibrarySummaryRowData, MissingLibraryRowData, LibraryUpdateGroupRowData, PublishChangeRowData, StockPhotoRowData, ShortcutRowData, ShortcutGroupData, DiagnosticRowData, VariantPropRowData, InstanceVariantRowData, VarCollectionRowData, VarModeColData, VarValueCellData, VarRowData, VarScopeRowData, ComponentPropRowData, VarBindOptionData, VarModeMenuColData, VarModeMenuModeData, PrototypeReactionRowData, CommentThreadRowData, CommentPinData, CommentReplyData, DesignMemoryRuleData, DesignMemoryDecisionData, DesignMemoryExampleData, LintIssueRowData, LintGroupRowData }
 
 /// A conflicting variable collection or shared style row shown in `ClipboardImportDialog`.
 export struct ClipboardConflictRowData {
@@ -162,6 +166,7 @@ component IconButton inherits Rectangle {
         mouse-cursor: pointer;
         clicked => { root.clicked(); }
     }
+    Tip { label: root.label; side: "bottom"; hovered: touch.has-hover; pressed: touch.pressed; }
 }
 
 /// One tab of `TabBar.vue` (`src/theme/tab-bar.ts`): `item: h-7 max-w-48 min-w-24 rounded-chip
@@ -177,7 +182,8 @@ component TabItem inherits Rectangle {
     callback select();
     callback close();
     property <bool> close-hovered;
-    property <bool> hovered: touch.has-hover || root.close-hovered;
+    property <bool> dot-hovered;
+    property <bool> hovered: touch.has-hover || root.close-hovered || root.dot-hovered;
     property <color> ink: data.active || root.hovered ? Theme.surface : Theme.muted;
     height: Tokens.spacing * 7;
     width: data.home ? Tokens.spacing * 2 * 2 + Tokens.spacing * 3.5
@@ -253,6 +259,12 @@ component TabItem inherits Rectangle {
                     background: Theme.accent;
                     accessible-role: image;
                     accessible-label: root.unsaved-label;
+                    dot-touch := TouchArea {
+                        mouse-cursor: pointer;
+                        changed has-hover => { root.dot-hovered = self.has-hover; }
+                        clicked => { root.select(); }
+                    }
+                    Tip { label: root.unsaved-label; side: "bottom"; hovered: dot-touch.has-hover; pressed: dot-touch.pressed; }
                 }
             }
         }
@@ -279,6 +291,7 @@ component TabItem inherits Rectangle {
                     changed has-hover => { root.close-hovered = self.has-hover; }
                     clicked => { root.close(); }
                 }
+                Tip { label: root.close-label; side: "bottom"; hovered: close-touch.has-hover; pressed: close-touch.pressed; }
             }
         }
     }
@@ -395,6 +408,7 @@ component ShellTopBar inherits Rectangle {
                         mouse-cursor: pointer;
                         clicked => { root.new-tab(); }
                     }
+                    Tip { label: root.new-file-label; side: "bottom"; hovered: new-touch.has-hover; pressed: new-touch.pressed; }
                 }
             }
           }
@@ -741,6 +755,7 @@ component Toast inherits Rectangle {
                     colorize: root.ink;
                 }
                 copy-touch := TouchArea { clicked => { root.copy(); } }
+                Tip { label: data.copied ? root.copied-label : root.copy-label; hovered: copy-touch.has-hover; pressed: copy-touch.pressed; }
             }
         }
         if data.tone != 0: VerticalLayout {
@@ -761,6 +776,7 @@ component Toast inherits Rectangle {
                     colorize: root.ink;
                 }
                 close-touch := TouchArea { clicked => { root.dismiss(); } }
+                Tip { label: root.close-label; hovered: close-touch.has-hover; pressed: close-touch.pressed; }
             }
         }
     }
@@ -1141,6 +1157,7 @@ component DocumentEntry inherits Rectangle {
             mouse-cursor: pointer;
             clicked => { menu.show(); }
         }
+        Tip { label: root.actions-label; hovered: menu-touch.has-hover; pressed: menu-touch.pressed; }
         menu := PopupWindow {
             x: parent.width - Tokens.spacing * 42;
             y: parent.height + Tokens.spacing * 1;
@@ -1465,10 +1482,11 @@ component HomeView inherits Rectangle {
                                         colorize: (index == 0) == root.grid ? Theme.surface : Theme.muted;
                                         accessible-role: none;
                                     }
-                                    TouchArea {
+                                    view-touch := TouchArea {
                                         mouse-cursor: pointer;
                                         clicked => { root.view-chosen(index == 0); }
                                     }
+                                    Tip { label: option; hovered: view-touch.has-hover; pressed: view-touch.pressed; }
                                 }
                             }
                         }
@@ -1822,6 +1840,7 @@ component ExportDialog inherits DialogFrame {
                         mouse-cursor: pointer;
                         clicked => { root.cancel(); }
                     }
+                    Tip { label: "Close"; hovered: close-touch.has-hover; pressed: close-touch.pressed; }
                 }
                 Rectangle {
                     y: parent.height - 1px;
@@ -2343,6 +2362,7 @@ component ClipboardImportDialog inherits DialogFrame {
                         mouse-cursor: pointer;
                         clicked => { root.answer(0); }
                     }
+                    Tip { label: "Close"; hovered: imp-close-touch.has-hover; pressed: imp-close-touch.pressed; }
                 }
                 if root.conflicts.length > 0: Rectangle {
                     y: parent.height - 1px;
@@ -4460,6 +4480,7 @@ component EditorToolbar inherits VerticalLayout {
                 mouse-cursor: pointer;
                 clicked => { root.toggle-layers(); }
             }
+            Tip { label: root.layers-label; side: "right"; hovered: layers-touch.has-hover; pressed: layers-touch.pressed; }
         }
     }
     // `p-1.5` around the chevrons' 32px; the 30px buttons stand centred in it.
@@ -4474,6 +4495,8 @@ component EditorToolbar inherits VerticalLayout {
             spacing: Tokens.spacing * 0.5;
             for tool in root.tools: VerticalLayout {
                 spacing: 0;
+                property <bool> chevron-hovered;
+                property <bool> chevron-pressed;
                 Rectangle {
                     width: 30px;
                     height: 30px;
@@ -4495,6 +4518,16 @@ component EditorToolbar inherits VerticalLayout {
                         mouse-cursor: pointer;
                         clicked => { root.choose(tool.id); }
                     }
+                    // One tip for the tool and its chevron, beside the pair.
+                    Tip {
+                        x: 0;
+                        y: 0;
+                        height: tool.flyout ? parent.height + Tokens.spacing * 3 : parent.height;
+                        label: tool.tip;
+                        side: "right";
+                        hovered: tool-touch.has-hover || chevron-hovered;
+                        pressed: tool-touch.pressed || chevron-pressed;
+                    }
                 }
                 if tool.flyout: Rectangle {
                     width: 30px;
@@ -4513,6 +4546,8 @@ component EditorToolbar inherits VerticalLayout {
                     }
                     chevron-touch := TouchArea {
                         mouse-cursor: pointer;
+                        changed has-hover => { chevron-hovered = self.has-hover; }
+                        changed pressed => { chevron-pressed = self.pressed; }
                         clicked => { root.open-flyout(tool.id, self.absolute-position.y); }
                     }
                 }
@@ -4537,6 +4572,7 @@ component EditorToolbar inherits VerticalLayout {
                     mouse-cursor: pointer;
                     clicked => { root.place-image(); }
                 }
+                Tip { label: "Place image (⇧⌘K)"; side: "right"; hovered: place-touch.has-hover; pressed: place-touch.pressed; }
             }
             // End slot: Keyboard shortcuts (`ShortcutSheetButton.vue`).
             Rectangle {
@@ -4558,6 +4594,7 @@ component EditorToolbar inherits VerticalLayout {
                     mouse-cursor: pointer;
                     clicked => { SH.shortcuts-toggle(); }
                 }
+                Tip { label: "Keyboard shortcuts (?)"; side: "right"; hovered: kb-touch.has-hover; pressed: kb-touch.pressed; }
             }
         }
     }
@@ -5006,6 +5043,24 @@ export component MainWindow inherits MenuWindow {
     changed canvas-height => { root.resized(canvas-area.width, canvas-area.height); }
 
     keys := FocusScope {
+        changed has-focus => {
+            // No field holds the caret now, also when the one that did went away.
+            if (self.has-focus) { Num.editing = false; }
+        }
+        capture-key-pressed(event) => {
+            if (event.text == Key.Escape) {
+                Tips.hide-all();
+                if (Num.scrubbing) {
+                    Num.scrub-cancel();
+                    return accept;
+                }
+                if (Reorder.list != "") {
+                    Reorder.cancel();
+                    return accept;
+                }
+            }
+            reject
+        }
         key-pressed(event) => {
             // `isCanvasFocus`: Tab steps through layers only while no control holds the focus;
             // from a control it goes on to the next one.
@@ -5047,10 +5102,10 @@ export component MainWindow inherits MenuWindow {
             }
             HorizontalLayout {
             vertical-stretch: 1;
-            // The left sidebar (`EditorWorkspace.vue`: a `px` splitter panel holding the card,
-            // 266px wide with its 10px inset).
+            // The left sidebar (`EditorWorkspace.vue`: a `px` splitter panel holding the card
+            // and its 10px inset).
             left-area := Rectangle {
-                width: !root.show-home && Panels.open ? 266px : 0px;
+                width: !root.show-home && Panels.open ? SideLayout.sidebar-width : 0px;
                 visible: !root.show-home && Panels.open;
                 PanelCard {
                     x: left-panel.x;
@@ -5062,7 +5117,7 @@ export component MainWindow inherits MenuWindow {
                 left-panel := LeftPanel {
                     x: 10px;
                     y: 0px;
-                    width: 256px;
+                    width: parent.width - 10px;
                     height: parent.height - 10px;
                     open-color(target, y) => { Panels.open-color(target, y); }
                     open-fonts(y) => { Panels.open-fonts(y); }
@@ -5082,6 +5137,7 @@ export component MainWindow inherits MenuWindow {
                     mouse-cursor: root.canvas-cursor == 1 ? MouseCursor.crosshair : root.canvas-cursor == 2 ? MouseCursor.text : root.canvas-cursor == 3 ? MouseCursor.grab : root.canvas-cursor == 4 ? MouseCursor.grabbing : MouseCursor.default;
                     pointer-event(event) => {
                         if (event.kind == PointerEventKind.down) {
+                            Num.flush();
                             keys.focus();
                             root.canvas-pointer(0, self.mouse-x, self.mouse-y, event.button == PointerEventButton.middle ? 1 : (event.button == PointerEventButton.right ? 2 : 0), event.modifiers.control, event.modifiers.alt, event.modifiers.shift, event.modifiers.meta);
                         } else if (event.kind == PointerEventKind.up) {
@@ -5240,6 +5296,24 @@ export component MainWindow inherits MenuWindow {
         }
     }
 
+    // The sidebar's edge (`SplitterResizeHandle`): it stays at the window's edge while the sidebar
+    // is closed, to pull it open again.
+    if !root.show-home && !UI5.ui-hidden: SplitHandle {
+        property <length> from;
+        x: (Panels.open ? SideLayout.sidebar-width : 0px) - 4px;
+        y: canvas-area.absolute-position.y - root.absolute-position.y;
+        width: 8px;
+        height: canvas-area.height;
+        side-by-side: true;
+        label: "Resize sidebar";
+        at-min: !Panels.open || SideLayout.sidebar-width <= 210px;
+        at-max: Panels.open && SideLayout.sidebar-width >= 490px;
+        drag-started => { self.from = Panels.open ? SideLayout.sidebar-width : 0px; }
+        dragged(offset) => { SideLayout.sidebar-drag((self.from + offset) / 1px); }
+        drag-ended => { SideLayout.done(); }
+        step(percent) => { SideLayout.sidebar-step(percent); }
+    }
+
     // The colour and font pickers float beside the sidebar; a click outside closes them.
     if Panels.picker-open || Panels.fonts-open || Panels.menu-open || Panels.html-popover-open || U4.var-bind-open || U4.var-mode-menu-open: TouchArea {
         clicked => {
@@ -5252,7 +5326,7 @@ export component MainWindow inherits MenuWindow {
         }
     }
     if Panels.html-popover-open: HtmlExportPopover {
-        x: 290px;
+        x: SideLayout.sidebar-width + 24px;
         y: min(max(root.height - self.height - 16px, 52px), root.height - self.height - 8px);
     }
     if U4.var-bind-open: VariableBindingPopover {}
@@ -5656,5 +5730,12 @@ export component MainWindow inherits MenuWindow {
         hover-row(index) => { root.palette-hover-row(index); }
         back => { return root.palette-back(); }
         close => { root.palette-close(); }
+    }
+
+    TooltipLayer {
+        x: 0;
+        y: 0;
+        width: root.width;
+        height: root.height;
     }
 }

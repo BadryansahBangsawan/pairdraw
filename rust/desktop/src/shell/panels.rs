@@ -4110,8 +4110,11 @@ fn run_action(app: &mut App, action: &str) -> Result<(), String> {
             })
         }
         "fill-add" | "stroke-add" | "effect-add" | "fill-remove" | "stroke-remove"
-        | "effect-remove" | "fill-visible" | "stroke-visible" | "effect-visible" => {
+        | "effect-remove" | "fill-visible" | "stroke-visible" | "effect-visible" | "fill-move"
+        | "stroke-move" | "effect-move" => {
             let (list, op) = kind_name.split_once('-').unwrap_or((kind_name, ""));
+            // `fill-move:<from>:<to>`.
+            let to = rest.split_once(':').and_then(|(_, to)| to.parse().ok());
             match list {
                 "fill" => {
                     let kind = ListKind {
@@ -4126,7 +4129,7 @@ fn run_action(app: &mut App, action: &str) -> Result<(), String> {
                         Some(NodeField::Fills(Slot::Value(mut l))) => l.pop(),
                         _ => None,
                     };
-                    let Some(op) = list_op(op, index, item) else {
+                    let Some(op) = list_op(op, index, to, item) else {
                         return Ok(());
                     };
                     edit_property_list(editor, g, &nodes, &kind, op)
@@ -4145,7 +4148,7 @@ fn run_action(app: &mut App, action: &str) -> Result<(), String> {
                             Some(NodeField::Strokes(Slot::Value(mut l))) => l.pop(),
                             _ => None,
                         };
-                    let Some(op) = list_op(op, index, item) else {
+                    let Some(op) = list_op(op, index, to, item) else {
                         return Ok(());
                     };
                     edit_property_list(editor, g, &nodes, &kind, op)
@@ -4169,7 +4172,7 @@ fn run_action(app: &mut App, action: &str) -> Result<(), String> {
                             Some(NodeField::Effects(Slot::Value(mut l))) => l.pop(),
                             _ => None,
                         };
-                    let Some(op) = list_op(op, index, item) else {
+                    let Some(op) = list_op(op, index, to, item) else {
                         return Ok(());
                     };
                     edit_property_list(editor, g, &nodes, &kind, op)
@@ -4232,12 +4235,14 @@ enum ListOp<T> {
     Add(T),
     Remove(usize),
     Toggle(usize),
+    Move(usize, usize),
 }
 
-fn list_op<T>(op: &str, index: usize, item: Option<T>) -> Option<ListOp<T>> {
+fn list_op<T>(op: &str, index: usize, to: Option<usize>, item: Option<T>) -> Option<ListOp<T>> {
     match op {
         "add" => item.map(ListOp::Add),
         "remove" => Some(ListOp::Remove(index)),
+        "move" => to.map(|to| ListOp::Move(index, to)),
         _ => Some(ListOp::Toggle(index)),
     }
 }
@@ -4303,6 +4308,7 @@ fn edit_property_list<T: Clone + PartialEq>(
             ListOp::Add(_) => format!("Add {key}"),
             ListOp::Remove(_) => format!("Remove {key}"),
             ListOp::Toggle(_) => format!("Toggle {key} visibility"),
+            ListOp::Move(..) => format!("Reorder {key}"),
         }
         .as_str(),
     );
@@ -4323,6 +4329,17 @@ fn edit_property_list<T: Clone + PartialEq>(
                     let kept: Vec<usize> = (0..current.len()).filter(|i| i != index).collect();
                     let list = kept.iter().map(|&i| current[i].clone()).collect();
                     (list, Some(kept.into_iter().map(Some).collect()))
+                }
+                // `moveItem` over the list's positions.
+                ListOp::Move(from, to) => {
+                    let current = prop_array(node);
+                    let mut order: Vec<usize> = (0..current.len()).collect();
+                    if *from < order.len() {
+                        let moved = order.remove(*from);
+                        order.insert((*to).min(order.len()), moved);
+                    }
+                    let list = order.iter().map(|&i| current[i].clone()).collect();
+                    (list, Some(order.into_iter().map(Some).collect()))
                 }
                 ListOp::Toggle(index) => {
                     let Some(live) = g.node(&id) else { continue };

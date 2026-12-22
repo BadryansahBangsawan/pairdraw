@@ -3,6 +3,7 @@
 // (`ComponentToFrameDialog.vue`).
 
 import { Theme } from "shell-theme.slint";
+import { Tip } from "tooltip.slint";
 import { UiThemeDark as Tokens } from "../../shared/ui-theme/ui/theme.slint";
 import { U9Button } from "u9.slint";
 
@@ -71,6 +72,7 @@ export component LayerTypeButton inherits Rectangle {
         mouse-cursor: pointer;
         clicked => { root.toggle(); }
     }
+    Tip { label: "Layer type"; hovered: touch.has-hover; pressed: touch.pressed; }
 }
 
 /// The menu itself: `min-w-36 p-1.5`, one `px-2 py-1 text-xs` row per type, the current one

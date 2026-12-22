@@ -1,0 +1,217 @@
+// The window's one tooltip (`components/ui/overlay/Tip.vue`, `src/app/shell/tooltip.ts`,
+// `src/theme/overlay/tooltip.ts`). A control places a `Tip` inside itself and feeds it its hover,
+// press and focus; the `Tips` global holds the claim of the control in front, and `TooltipLayer`,
+// drawn last in the window, shows it.
+
+import { Theme } from "shell-theme.slint";
+
+export global Tips {
+    /// The claim in front, 0 for none. Every claim gets a number of its own.
+    out property <int> owner;
+    property <int> serial;
+    out property <string> label;
+    out property <string> side: "top";
+    /// The control the tip points at, in window coordinates.
+    out property <length> anchor-x;
+    out property <length> anchor-y;
+    out property <length> anchor-width;
+    out property <length> anchor-height;
+    /// Claimed, and waiting for the open delay.
+    out property <bool> pending;
+    out property <bool> open;
+    /// A tip closed because the pointer left it a moment ago: the next opens at once.
+    in-out property <bool> warm;
+    /// Counts the owner's signs of life; they stop when its control goes away.
+    out property <int> beats;
+
+    public function claim(label: string, side: string, x: length, y: length, width: length, height: length) -> int {
+        root.serial += 1;
+        root.owner = root.serial;
+        root.label = label;
+        root.side = side;
+        root.anchor-x = x;
+        root.anchor-y = y;
+        root.anchor-width = width;
+        root.anchor-height = height;
+        root.open = root.open || root.warm;
+        root.pending = !root.open;
+        root.warm = false;
+        return root.serial;
+    }
+    /// The owner's text changed while it holds the claim (`Copy` becomes `Copied`).
+    public function rename(owner: int, label: string) {
+        if (owner == root.owner) { root.label = label; }
+    }
+    public function reveal() {
+        root.open = root.pending || root.open;
+        root.pending = false;
+    }
+    /// The pointer or the focus left the control: an open tip leaves the next one warm.
+    public function leave(owner: int) {
+        if (owner == root.owner && owner != 0) {
+            root.warm = root.warm || root.open;
+            root.hide-all();
+        }
+    }
+    /// A press, a scroll, or the control going away: closed, and the next one waits again.
+    public function hide(owner: int) {
+        if (owner == root.owner) { root.hide-all(); }
+    }
+    public function hide-all() {
+        root.open = false;
+        root.pending = false;
+        root.owner = 0;
+    }
+    public function beat() { root.beats += 1; }
+}
+
+/// `Tip`: placed inside a control, it covers the control and shows `label` beside it.
+export component Tip inherits Rectangle {
+    in property <string> label;
+    in property <string> side: "top";
+    in property <bool> hovered;
+    in property <bool> pressed;
+    /// Keyboard focus on the control (`:focus-visible`).
+    in property <bool> focused;
+    /// Off for a disabled control, which reports no hover of its own; its tip still shows.
+    in property <bool> enabled: true;
+    property <int> claim;
+    property <bool> off-hover;
+    property <bool> wanted: (root.hovered || root.focused || (root.off-hover && !root.enabled)) && root.label != "";
+    // Followed only while the tip is claimed, so the other tips cost nothing on a scroll.
+    property <Point> spot: root.claim != 0 ? root.absolute-position : { x: 0px, y: 0px };
+    function show() {
+        root.claim = Tips.claim(root.label, root.side, root.absolute-position.x, root.absolute-position.y, root.width, root.height);
+    }
+    width: 100%;
+    height: 100%;
+    accessible-role: none;
+    changed wanted => {
+        if (root.wanted) {
+            root.show();
+        } else {
+            Tips.leave(root.claim);
+            root.claim = 0;
+        }
+    }
+    changed pressed => {
+        if (root.pressed) {
+            Tips.hide(root.claim);
+            root.claim = 0;
+        }
+    }
+    changed label => { Tips.rename(root.claim, root.label); }
+    changed spot => {
+        if (root.claim != 0 && root.claim == Tips.owner
+            && (abs(root.spot.x - Tips.anchor-x) > 0.5px || abs(root.spot.y - Tips.anchor-y) > 0.5px)) {
+            Tips.hide(root.claim);
+            root.claim = 0;
+        }
+    }
+    Timer {
+        interval: 100ms;
+        running: root.claim != 0 && root.claim == Tips.owner;
+        triggered => { Tips.beat(); }
+    }
+    if !root.enabled: TouchArea {
+        changed has-hover => { root.off-hover = self.has-hover; }
+    }
+}
+
+/// The tip on screen: `max-w-80 px-2 py-1 text-[11px] rounded-md bg-surface text-panel
+/// elevation-floating`, 4px from its control, on the other side where the window has no room, and
+/// kept 8px inside the window.
+export component TooltipLayer inherits Rectangle {
+    property <length> offset: 4px;
+    property <length> margin: 8px;
+    property <int> beats-seen;
+    property <int> owner: Tips.owner;
+    property <bool> vertical: Tips.side == "top" || Tips.side == "bottom";
+    property <length> tip-width: min(single.preferred-width + 16px, 320px);
+    // One line is `leading-[1.5]` of 11px; a wrapped label adds a line's worth each.
+    property <int> lines: max(1, round(wrapped.preferred-height / single.preferred-height));
+    property <length> tip-height: root.lines * 16.5px + 8px;
+    // How far each side runs out of the window (`flip` and its best fit).
+    property <length> over-before: root.margin - (root.vertical
+        ? Tips.anchor-y - root.offset - root.tip-height
+        : Tips.anchor-x - root.offset - root.tip-width);
+    property <length> over-after: root.vertical
+        ? Tips.anchor-y + Tips.anchor-height + root.offset + root.tip-height + root.margin - root.height
+        : Tips.anchor-x + Tips.anchor-width + root.offset + root.tip-width + root.margin - root.width;
+    property <bool> wants-before: Tips.side == "top" || Tips.side == "left";
+    out property <bool> before: root.wants-before
+        ? root.over-before <= 0px || max(root.over-after, 0px) >= root.over-before
+        : root.over-after > 0px && max(root.over-before, 0px) < root.over-after;
+    property <length> main: root.before
+        ? (root.vertical ? Tips.anchor-y - root.tip-height : Tips.anchor-x - root.tip-width) - root.offset
+        : (root.vertical ? Tips.anchor-y + Tips.anchor-height : Tips.anchor-x + Tips.anchor-width) + root.offset;
+    property <length> cross: root.vertical
+        ? max(root.margin, min(Tips.anchor-x + (Tips.anchor-width - root.tip-width) / 2, root.width - root.margin - root.tip-width))
+        : max(root.margin, min(Tips.anchor-y + (Tips.anchor-height - root.tip-height) / 2, root.height - root.margin - root.tip-height));
+    function snapped(at: length) -> length { return round(at / 0.5px) * 0.5px; }
+    accessible-role: none;
+
+    changed owner => {
+        if (Tips.pending) { opening.restart(); }
+    }
+    opening := Timer {
+        interval: 400ms;
+        running: Tips.pending;
+        triggered => { Tips.reveal(); }
+    }
+    Timer {
+        interval: 300ms;
+        running: Tips.warm;
+        triggered => { Tips.warm = false; }
+    }
+    // The control went away under the pointer (a closed menu, a removed row).
+    Timer {
+        interval: 250ms;
+        running: Tips.owner != 0;
+        triggered => {
+            if (root.beats-seen == Tips.beats) { Tips.hide-all(); }
+            root.beats-seen = Tips.beats;
+        }
+    }
+    single := Text {
+        visible: false;
+        text: Tips.label;
+        font-size: 11px;
+        letter-spacing: Theme.tracking;
+        accessible-role: none;
+    }
+    wrapped := Text {
+        visible: false;
+        width: root.tip-width - 16px;
+        text: Tips.label;
+        wrap: word-wrap;
+        font-size: 11px;
+        letter-spacing: Theme.tracking;
+        accessible-role: none;
+    }
+    if Tips.open: Rectangle {
+        x: root.snapped(root.vertical ? root.cross : root.main);
+        y: root.snapped(root.vertical ? root.main : root.cross);
+        width: root.tip-width;
+        height: root.tip-height;
+        border-radius: 6px;
+        background: Theme.surface;
+        drop-shadow-color: Theme.floating-shadow-color;
+        drop-shadow-blur: Theme.floating-shadow-blur;
+        drop-shadow-offset-y: Theme.floating-shadow-y;
+        accessible-role: none;
+        Text {
+            x: 8px;
+            y: 4px;
+            width: parent.width - 16px;
+            height: parent.height - 8px;
+            text: Tips.label;
+            wrap: root.lines > 1 ? word-wrap : no-wrap;
+            vertical-alignment: center;
+            font-size: 11px;
+            letter-spacing: Theme.tracking;
+            color: Theme.panel;
+            accessible-role: none;
+        }
+    }
+}

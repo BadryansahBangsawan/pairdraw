@@ -1,0 +1,90 @@
+// Lists reordered by dragging their rows (`shared/drag/useFlatReorderDrag.ts`,
+// `PropertyItemRow.vue`): the row under the pointer shows the drop line on the edge the row would
+// land at, and keeps it while the pointer is between rows. The list edit is Rust's
+// (`src/shell/reorder.rs`).
+
+import { Theme } from "shell-theme.slint";
+import { Num } from "number-field.slint";
+
+export global Reorder {
+    /// The list a row is being dragged in; empty when none is.
+    in-out property <string> list;
+    in-out property <string> source;
+    in-out property <string> target;
+    in-out property <bool> before;
+    /// The pointer, in window coordinates.
+    in-out property <length> pointer-y;
+    callback dropped(list: string, source: string, target: string, before: bool);
+    public function cancel() {
+        root.list = "";
+        root.source = "";
+        root.target = "";
+    }
+}
+
+/// One row of a reorderable list. The controls in it keep their clicks; a drag up or down moves it.
+export component ReorderRow inherits Rectangle {
+    in property <string> list;
+    in property <string> item;
+    in property <bool> movable: true;
+    /// How the drop line lies on the edge: 0 in the gap outside it (paints, effects), 1 inside it
+    /// (component properties), 2 inside it over the whole width (variables).
+    in property <int> line;
+    property <bool> dragged: Reorder.list == root.list && Reorder.source == root.item;
+    property <length> top: self.absolute-position.y;
+    /// 1 when a drop here lands before this row, 2 after it, 0 when the pointer is elsewhere.
+    property <int> probe: !root.movable || Reorder.list != root.list || Reorder.source == root.item
+        || Reorder.pointer-y < root.top || Reorder.pointer-y >= root.top + self.height ? 0
+        : Reorder.pointer-y < root.top + self.height / 2 ? 1 : 2;
+    property <bool> targeted: Reorder.list == root.list && root.list != "" && Reorder.target == root.item;
+    changed probe => {
+        if (root.probe != 0) {
+            Reorder.target = root.item;
+            Reorder.before = root.probe == 1;
+        }
+    }
+    swipe := SwipeGestureHandler {
+        enabled: root.movable && !Num.scrubbing && !Num.editing;
+        handle-swipe-up: true;
+        handle-swipe-down: true;
+        moved => {
+            if (self.swiping && Reorder.list == "" && !root.stopped) {
+                Reorder.target = "";
+                Reorder.source = root.item;
+                Reorder.list = root.list;
+                root.stopped = true;
+            }
+            if (root.dragged) {
+                Reorder.pointer-y = root.top + self.current-position.y;
+            }
+        }
+        swiped => {
+            root.stopped = false;
+            if (root.dragged) {
+                if (Reorder.target != "") {
+                    Reorder.dropped(root.list, root.item, Reorder.target, Reorder.before);
+                }
+                Reorder.cancel();
+            }
+        }
+        cancelled => {
+            root.stopped = false;
+            if (root.dragged) { Reorder.cancel(); }
+        }
+        VerticalLayout {
+            // Paint and effect rows are not restyled while they are dragged.
+            opacity: root.dragged && root.line != 0 ? 0.5 : 1;
+            @children
+        }
+    }
+    /// Set for the rest of a drag, so one Escape ended does not start again.
+    property <bool> stopped;
+    if root.targeted: Rectangle {
+        x: root.line == 2 ? 0px : 4px;
+        y: Reorder.before ? (root.line == 0 ? -2px : 0px) : parent.height - (root.line == 0 ? 0px : 2px);
+        width: parent.width - 2 * self.x;
+        height: 2px;
+        border-radius: root.line == 2 ? 0px : 1px;
+        background: Theme.accent;
+    }
+}

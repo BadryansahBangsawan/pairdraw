@@ -34,11 +34,14 @@ mod dp;
 mod dp2;
 mod home;
 mod layer_icons;
+mod num;
 mod panels;
 mod panes;
+mod reorder;
 pub mod services;
 mod settings;
 mod sh;
+mod side_layout;
 mod thumbnails;
 mod u4;
 mod u6;
@@ -49,6 +52,7 @@ mod u9p2;
 mod ui5;
 pub mod windows;
 
+pub use num::tooltip_window_event;
 pub use services::stop_mcp_server;
 pub use sh::ShUiState;
 pub use u4::comments_for_dump;
@@ -1070,6 +1074,8 @@ pub struct Shell {
     alt_held: bool,
     /// The left sidebar's own state (`panels.rs`).
     panels: RefCell<panels::PanelState>,
+    /// The number field being edited or scrubbed (`shell/num.rs`).
+    num: Option<num::Active>,
     /// Command state outside a document (`shell/commands.rs`).
     pub commands: RefCell<commands::CommandsState>,
     /// U5 desktop services UI state (disk change, recovery, quit review, Storage, MCP).
@@ -2232,6 +2238,7 @@ pub fn install(
             panes_ui: panes::PanesUi::default(),
             alt_held: false,
             panels: RefCell::default(),
+            num: None,
             commands: RefCell::default(),
             services_ui: services::DesktopServicesUi::default(),
             u4: RefCell::default(),
@@ -2268,6 +2275,9 @@ pub fn install(
     }
     commands::install(window, &shell);
     panels::install(window, &shell);
+    num::install(window, &shell);
+    reorder::install(window, &shell);
+    side_layout::install(window, &shell);
     u4::install(window, &shell);
     u7::install(window, &shell);
     u8::install(window, &shell);

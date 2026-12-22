@@ -1221,7 +1221,7 @@ pub fn dispatch(shell: &mut Shell, id: &str) -> Option<bool> {
     }
 }
 
-fn sync_canvas_size(shell: &mut Shell) {
+pub(super) fn sync_canvas_size(shell: &mut Shell) {
     if let Some(window) = shell.window() {
         let (width, height) = (
             f64::from(window.get_canvas_width()),
@@ -1240,7 +1240,7 @@ fn sync_canvas_size(shell: &mut Shell) {
 
 /// `onViewportMove`: when the canvas element moves by `delta_x` on screen (the sidebar opens or
 /// closes), pan the view the other way so the drawing stays where it was.
-fn shift_active_canvas_origin(shell: &Shell, delta_x: f64) {
+pub(super) fn shift_active_canvas_origin(shell: &Shell, delta_x: f64) {
     if delta_x == 0.0 {
         return;
     }
@@ -1260,8 +1260,9 @@ pub(super) fn follow_layers_open(shell: &mut Shell, open: Option<bool>) {
     if panels.get_open() == open || shell.commands.borrow().chrome_hidden {
         return;
     }
+    let width = shell.sidebar_width();
     panels.set_open(open);
-    shift_active_canvas_origin(shell, if open { 266.0 } else { -266.0 });
+    shift_active_canvas_origin(shell, if open { width } else { -width });
     sync_canvas_size(shell);
 }
 
@@ -1271,7 +1272,8 @@ fn toggle_layers_panel(shell: &mut Shell) -> bool {
     };
     let current = window.global::<Panels>().get_open();
     let next = !current;
-    let delta_x = if next { 266.0 } else { -266.0 };
+    let width = shell.sidebar_width();
+    let delta_x = if next { width } else { -width };
     window.global::<Panels>().set_open(next);
     shell
         .workspace
@@ -1297,7 +1299,7 @@ fn toggle_properties_panel(shell: &mut Shell) -> bool {
             .workspace
             .borrow_mut()
             .set_preference(&["workspace", "layersOpen"], Value::Bool(false));
-        shift_active_canvas_origin(shell, -266.0);
+        shift_active_canvas_origin(shell, -shell.sidebar_width());
         sync_canvas_size(shell);
     } else {
         panels.set_open(true);
@@ -1306,7 +1308,7 @@ fn toggle_properties_panel(shell: &mut Shell) -> bool {
             .borrow_mut()
             .set_preference(&["workspace", "layersOpen"], Value::Bool(true));
         if !open {
-            shift_active_canvas_origin(shell, 266.0);
+            shift_active_canvas_origin(shell, shell.sidebar_width());
         }
         shell.choose_panel_view("design");
         sync_canvas_size(shell);
@@ -1330,7 +1332,7 @@ fn toggle_ui(shell: &mut Shell) -> bool {
         panels.set_open(restore);
         // `EditorCanvas.vue` `onViewportMove`: the canvas moves right when the sidebar returns.
         if restore {
-            shift_active_canvas_origin(shell, 266.0);
+            shift_active_canvas_origin(shell, shell.sidebar_width());
         }
     } else {
         state.chrome_hidden = true;
@@ -1340,7 +1342,7 @@ fn toggle_ui(shell: &mut Shell) -> bool {
         panels.set_open(false);
         // Closing the sidebar moves the canvas left; pan the other way so the drawing stays put.
         if current {
-            shift_active_canvas_origin(shell, -266.0);
+            shift_active_canvas_origin(shell, -shell.sidebar_width());
         }
     }
     sync_canvas_size(shell);

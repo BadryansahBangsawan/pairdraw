@@ -7,6 +7,7 @@
 // the Local + Built-in library catalog without a dead Storage catalog switcher.
 
 import { Theme } from "shell-theme.slint";
+import { Tip } from "tooltip.slint";
 import { UiThemeDark as Tokens } from "../../shared/ui-theme/ui/theme.slint";
 
 export struct AssetVariantRowData {
@@ -332,6 +333,7 @@ component U9IconButton inherits Rectangle {
         mouse-cursor: root.enabled ? pointer : default;
         clicked => { root.clicked(); }
     }
+    Tip { label: root.label; hovered: touch.has-hover; pressed: touch.pressed; enabled: root.enabled; }
 }
 
 /// `AppDialogHeader` (`src/theme/dialog/index.ts`): `items-start gap-3 px-4 py-3`, a 20px title
@@ -934,10 +936,11 @@ export component AssetsPanel inherits Rectangle {
                             colorize: U9.asset-view == "grid" ? Theme.surface : Theme.muted;
                             accessible-role: none;
                         }
-                        TouchArea {
+                        grid-touch := TouchArea {
                             mouse-cursor: pointer;
                             clicked => { U9.set-view("grid"); }
                         }
+                        Tip { label: "Grid view"; hovered: grid-touch.has-hover; pressed: grid-touch.pressed; }
                     }
                     Rectangle {
                         horizontal-stretch: 1;
@@ -954,10 +957,11 @@ export component AssetsPanel inherits Rectangle {
                             colorize: U9.asset-view == "list" ? Theme.surface : Theme.muted;
                             accessible-role: none;
                         }
-                        TouchArea {
+                        list-touch := TouchArea {
                             mouse-cursor: pointer;
                             clicked => { U9.set-view("list"); }
                         }
+                        Tip { label: "List view"; hovered: list-touch.has-hover; pressed: list-touch.pressed; }
                     }
                 }
             }
@@ -1131,6 +1135,7 @@ export component InstanceUpdateAction inherits Rectangle {
             );
         }
     }
+    Tip { label: "Update selected instance"; hovered: touch.has-hover; pressed: touch.pressed; enabled: !U9.instance-update-busy; }
 }
 
 export component InstanceUpdateMenuPopover inherits Rectangle {

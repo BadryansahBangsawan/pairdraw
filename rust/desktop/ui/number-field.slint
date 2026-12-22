@@ -1,0 +1,309 @@
+// The number field (`components/inputs/NumberField.vue` over `primitives/NumberField`): a click
+// edits it, a drag sideways scrubs it, the arrow keys step it. It reports to the `Num` global,
+// which `rust/desktop/src/shell/num.rs` answers; the arithmetic is `src/number_field.rs`.
+
+import { Theme } from "shell-theme.slint";
+import { Tip } from "tooltip.slint";
+
+export global Num {
+    /// The value on show while a drag scrubs a field; empty outside a drag.
+    in-out property <string> scrub-text;
+    in-out property <bool> scrubbing;
+    /// A field holds the caret, so a drag in it selects text.
+    in-out property <bool> editing;
+    /// A press on a field: an edit open elsewhere commits first.
+    callback press();
+    /// Opens an edit and returns the draft it starts with.
+    callback begin(id: string, value: string, suffix: string) -> string;
+    callback typed(id: string, draft: string);
+    /// An arrow key: returns the next draft.
+    callback step(id: string, draft: string, up: bool, shift: bool, alt: bool) -> string;
+    callback commit(id: string, draft: string);
+    callback cancel(id: string);
+    /// A value set from outside the field (assistive technology).
+    callback set-value(id: string, text: string);
+    callback scrub-start(id: string, value: string, suffix: string);
+    callback scrub(dx: float);
+    callback scrub-end();
+    callback scrub-cancel();
+    /// Commits the edit in progress, before a press on the canvas changes the selection.
+    callback flush();
+    callback focus-canvas();
+}
+
+/// The ring of a panel field (`border border-transparent ring-1 ring-inset ring-border`): one
+/// pixel inside the field's edge, or on the edge in the state's own colour.
+export component FieldRing inherits Rectangle {
+    in property <bool> strong;
+    in property <color> strong-color;
+    in property <length> inset: root.strong ? 0px : 1px;
+    x: root.inset;
+    y: root.inset;
+    border-radius: 8px - root.inset;
+    border-width: 1px;
+    border-color: root.strong ? root.strong-color : Theme.border;
+}
+
+/// `NumberField`: a `h-7 rounded-lg bg-panel-field` box with a prefix letter or icon, the value
+/// and a suffix; a click turns it into an input (`role=spinbutton` until then).
+export component NumberBox inherits Rectangle {
+    in property <string> label;
+    in property <string> value;
+    in property <string> prefix;
+    in property <image> icon;
+    in property <bool> has-icon;
+    in property <string> suffix;
+    in property <string> field-id;
+    in property <bool> enabled: true;
+    /// A trailing select (`SizeAxisField`'s sizing): the menu it opens and its short label.
+    in property <string> menu;
+    in property <string> menu-label;
+    /// Variable binding target (e.g. "num:opacity"); empty hides the bind diamond.
+    in property <string> bind-target;
+    in property <bool> is-bound;
+    in property <bool> show-border: true;
+    in property <string> value-font: Theme.font-ui;
+    /// Off for a field that holds text (a hex colour): no scrubbing, no steps, committed as typed.
+    in property <bool> numeric: true;
+    in property <string> tip: root.numeric ? root.label : "";
+    callback open-menu(string, length, length, length);
+    callback open-binding(string, length);
+    property <bool> editing;
+    property <bool> committed;
+    /// The drag: 0 none, 1 pressed, 2 scrubbing.
+    property <int> drag;
+    property <length> last-x;
+    property <bool> live: root.drag == 2 && Num.scrubbing;
+    height: 28px;
+    border-radius: 8px;
+    background: root.is-bound ? Theme.accent.with-alpha(0.1) : root.editing || touch.has-hover ? Theme.panel-field-hover : Theme.panel-field;
+    accessible-role: spinbox;
+    accessible-label: root.label;
+    accessible-value: root.value;
+    accessible-action-set-value(text) => { Num.set-value(root.field-id, text); }
+    function edit() {
+        if (root.enabled && !root.editing) {
+            root.committed = false;
+            root.editing = true;
+            Num.editing = true;
+        }
+    }
+    function finish(text: string, refocus: bool) {
+        if (!root.committed) {
+            root.committed = true;
+            root.editing = false;
+            Num.editing = false;
+            if (root.numeric) {
+                Num.commit(root.field-id, text);
+            } else {
+                Num.set-value(root.field-id, text);
+            }
+            if (refocus) { Num.focus-canvas(); }
+        }
+    }
+    // `tabindex=0`: reached with Tab, the field opens at once.
+    FocusScope {
+        enabled: root.enabled && !root.editing;
+        focus-on-click: false;
+        changed has-focus => {
+            if (self.has-focus) { root.edit(); }
+        }
+    }
+    touch := TouchArea {
+        enabled: root.enabled && !root.editing;
+        mouse-cursor: root.numeric ? ew-resize : text;
+        pointer-event(event) => {
+            if (event.kind == PointerEventKind.down && event.button == PointerEventButton.left) {
+                Num.press();
+                root.drag = 1;
+                root.last-x = self.mouse-x;
+            } else if (event.kind == PointerEventKind.up && event.button == PointerEventButton.left) {
+                if (root.drag == 1) {
+                    root.edit();
+                } else if (root.drag == 2) {
+                    Num.scrub-end();
+                }
+                root.drag = 0;
+            } else if (event.kind == PointerEventKind.cancel) {
+                if (root.drag == 2) { Num.scrub-cancel(); }
+                root.drag = 0;
+            }
+        }
+        moved => {
+            if (root.drag == 1 && root.numeric && abs(self.mouse-x - self.pressed-x) > 2px) {
+                root.drag = 2;
+                Num.scrub-start(root.field-id, root.value, root.suffix);
+            }
+            if (root.drag == 2) {
+                Num.scrub((self.mouse-x - root.last-x) / 1px);
+            }
+            root.last-x = self.mouse-x;
+        }
+    }
+    if root.show-border: FieldRing {
+        width: root.width - 2 * self.inset;
+        height: root.height - 2 * self.inset;
+        strong: root.editing || root.is-bound;
+        strong-color: root.editing ? Theme.panel-focus : Theme.accent.with-alpha(0.45);
+    }
+    // `ring-2 ring-inset ring-accent/35` inside the focused field's border.
+    if root.show-border && root.editing: Rectangle {
+        x: 1px;
+        y: 1px;
+        width: root.width - 2px;
+        height: root.height - 2px;
+        border-radius: 7px;
+        border-width: 2px;
+        border-color: Theme.accent.with-alpha(0.35);
+    }
+    HorizontalLayout {
+        padding-left: 6px;
+        // The value and the unit each end in `pr-1.5`; a trailing control brings its own spacing.
+        padding-right: root.suffix != "" && root.bind-target == "" && root.menu == "" ? 12px : 6px;
+        spacing: 5px;
+        if root.has-icon: VerticalLayout {
+            alignment: center;
+            Image {
+                width: 12px;
+                height: 12px;
+                source: root.icon;
+                colorize: Theme.muted;
+                accessible-role: none;
+            }
+        }
+        if root.prefix != "": Text {
+            text: root.prefix;
+            vertical-alignment: center;
+            font-size: 11px;
+            letter-spacing: Theme.tracking;
+            color: Theme.muted;
+            accessible-role: none;
+        }
+        Rectangle {
+            horizontal-stretch: 1;
+            if !root.editing: Text {
+                width: 100%;
+                height: 100%;
+                text: root.live ? Num.scrub-text : root.value;
+                vertical-alignment: center;
+                overflow: elide;
+                font-size: 12px;
+                letter-spacing: Theme.tracking;
+                font-family: root.value-font;
+                color: root.value == "Mixed" && !root.live ? Theme.muted : Theme.surface;
+                accessible-role: none;
+            }
+            if root.editing: input := TextInput {
+                width: 100%;
+                height: 100%;
+                vertical-alignment: center;
+                single-line: true;
+                font-size: 12px;
+                letter-spacing: Theme.tracking;
+                font-family: root.value-font;
+                color: Theme.surface;
+                selection-background-color: Theme.accent.with-alpha(0.4);
+                selection-foreground-color: Theme.surface;
+                // The field itself carries the role, label and value.
+                accessible-role: none;
+                init => {
+                    self.text = root.numeric ? Num.begin(root.field-id, root.value, root.suffix)
+                        : root.value == "Mixed" ? "" : root.value;
+                    self.focus();
+                    self.select-all();
+                }
+                edited => {
+                    if (root.numeric) { Num.typed(root.field-id, self.text); }
+                }
+                key-pressed(event) => {
+                    if (event.text == Key.Escape) {
+                        root.committed = true;
+                        root.editing = false;
+                        Num.editing = false;
+                        if (root.numeric) { Num.cancel(root.field-id); }
+                        Num.focus-canvas();
+                        return accept;
+                    }
+                    if (root.numeric && (event.text == Key.UpArrow || event.text == Key.DownArrow)) {
+                        self.text = Num.step(root.field-id, self.text, event.text == Key.UpArrow, event.modifiers.shift, event.modifiers.alt);
+                        return accept;
+                    }
+                    reject
+                }
+                accepted => { root.finish(self.text, true); }
+                changed has-focus => {
+                    if (!self.has-focus) { root.finish(self.text, false); }
+                }
+            }
+        }
+        if root.suffix != "": Text {
+            text: root.suffix;
+            vertical-alignment: center;
+            font-size: 12px;
+            letter-spacing: Theme.tracking;
+            color: Theme.muted;
+            accessible-role: none;
+        }
+        if root.menu != "": Rectangle {
+            width: menu-button.width - 4px;
+        }
+        if root.bind-target != "": VerticalLayout {
+            alignment: center;
+            Rectangle {
+                width: 16px;
+                height: 16px;
+                border-radius: 4px;
+                background: bind-touch.has-hover ? Theme.hover : transparent;
+                accessible-role: button;
+                accessible-label: "Apply variable";
+                accessible-action-default => { root.open-binding(root.bind-target, self.absolute-position.y + 14px); }
+                Image {
+                    width: 12px;
+                    height: 12px;
+                    source: @image-url("icons/diamond-plus.svg");
+                    colorize: root.is-bound ? Theme.accent : bind-touch.has-hover ? Theme.surface : Theme.muted;
+                    accessible-role: none;
+                }
+                bind-touch := TouchArea {
+                    mouse-cursor: pointer;
+                    clicked => { root.open-binding(root.bind-target, self.absolute-position.y + 14px); }
+                }
+                Tip { label: "Apply variable"; hovered: bind-touch.has-hover; pressed: bind-touch.pressed; }
+            }
+        }
+    }
+    menu-button := Rectangle {
+        visible: root.menu != "";
+        x: parent.width - self.width - (root.bind-target != "" ? 22px : 1px);
+        y: 1px;
+        width: root.menu-label != "" ? menu-text.preferred-width + 30px : 24px;
+        height: parent.height - 2px;
+        accessible-role: combobox;
+        accessible-label: root.label;
+        accessible-value: root.menu-label;
+        accessible-action-default => { root.open-menu(root.menu, root.absolute-position.x, root.absolute-position.y, root.width); }
+        menu-text := Text {
+            x: 6px;
+            visible: root.menu-label != "";
+            text: root.menu-label;
+            vertical-alignment: center;
+            font-size: 11px;
+            letter-spacing: Theme.tracking;
+            color: Theme.muted;
+            accessible-role: none;
+        }
+        Image {
+            x: parent.width - 18px;
+            width: 12px;
+            height: 12px;
+            source: @image-url("icons/chevron-down.svg");
+            colorize: Theme.muted;
+            accessible-role: none;
+        }
+        TouchArea {
+            enabled: root.menu != "";
+            clicked => { root.open-menu(root.menu, root.absolute-position.x, root.absolute-position.y, root.width); }
+        }
+    }
+    Tip { label: root.tip; hovered: touch.has-hover; pressed: touch.pressed; focused: false; }
+}

@@ -550,7 +550,7 @@ impl Shell {
     }
 
     /// Another window changed the shared settings: preferences, theme, language, recent files.
-    fn reload_shared_settings(&mut self) {
+    pub fn reload_shared_settings(&mut self) {
         let (next, changed) = {
             let workspace = self.workspace.borrow();
             let next = crate::workspace::read_preferences(&workspace.storage);

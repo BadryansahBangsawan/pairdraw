@@ -1150,7 +1150,7 @@ impl Shell {
                             .collect()
                     })
                     .unwrap_or_default();
-                u4.set_comp_props(ModelRc::new(VecModel::from(props)));
+                super::panels::sync_rows(u4.get_comp_props(), props, |m| u4.set_comp_props(m));
 
                 let bkind = scene_graph::scene::behaviours::read_behaviour(node)
                     .and_then(|v| match v {
@@ -1311,12 +1311,20 @@ impl Shell {
             u4.set_var_type_filter(tf.into());
             let active_vars: Vec<&Variable> = active_col
                 .map(|c| {
-                    all_vars
+                    let mut held: Vec<&Variable> = all_vars
                         .iter()
                         .filter(|v| v.collection_id == c.id)
                         .filter(|v| tf == "ALL" || v.type_.as_str() == tf)
                         .filter(|v| q.is_empty() || s_of(&v.name).to_lowercase().contains(&q))
-                        .collect()
+                        .collect();
+                    // `getVariablesForCollection`: the collection's own order.
+                    held.sort_by_key(|v| {
+                        c.variable_ids
+                            .iter()
+                            .position(|id| *id == v.id)
+                            .unwrap_or(usize::MAX)
+                    });
+                    held
                 })
                 .unwrap_or_default();
             let var_rows: Vec<VarRowData> = active_col
@@ -1408,7 +1416,7 @@ impl Shell {
                         .collect()
                 })
                 .unwrap_or_default();
-            u4.set_var_rows(ModelRc::new(VecModel::from(var_rows)));
+            super::panels::sync_rows(u4.get_var_rows(), var_rows, |m| u4.set_var_rows(m));
 
             // Keep selection empty when inspecting a collection (`CollectionInspector` holds `Add mode`).
             if !u4_state.var_selected_id.is_empty()
@@ -1690,7 +1698,10 @@ impl Shell {
                     }
                 })
                 .collect();
-            u4.set_prototype_reactions(ModelRc::new(VecModel::from(rx_rows)));
+            // In place, so a scrubbed field keeps its row.
+            super::panels::sync_rows(u4.get_prototype_reactions(), rx_rows, |m| {
+                u4.set_prototype_reactions(m);
+            });
         } else {
             u4.set_proto_has_targets(false);
             u4.set_prototype_reactions(ModelRc::default());

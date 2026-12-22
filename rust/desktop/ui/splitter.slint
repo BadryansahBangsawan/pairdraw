@@ -1,0 +1,89 @@
+// The sidebar's resizable edge and the split between its pages and layers (`EditorWorkspace.vue`,
+// `LayersPanel.vue`, reka-ui's `SplitterResizeHandle`, `src/theme/splitter.ts`). The limits and
+// what is remembered are Rust's (`src/shell/side_layout.rs`).
+
+import { Theme } from "shell-theme.slint";
+
+export global SideLayout {
+    /// The sidebar with the 10px that keep its card off the window's edge.
+    in-out property <length> sidebar-width: 266px;
+    /// The pages list's share of the file view, in percent.
+    in-out property <float> pages-share: 30;
+    /// A drag of the sidebar's edge: the width it asks for, in pixels.
+    callback sidebar-drag(width: float);
+    /// A key on the edge: the change as a share of the window, in percent.
+    callback sidebar-step(percent: float);
+    /// The share the pages list asks for, in percent.
+    callback pages-drag(percent: float);
+    callback done();
+}
+
+/// The 8px handle over a seam: `side-by-side` moves left and right.
+export component SplitHandle inherits Rectangle {
+    in property <bool> side-by-side;
+    in property <string> label;
+    /// The seam is at its smallest or largest place: a drag shows the one way left to go.
+    in property <bool> at-min;
+    in property <bool> at-max;
+    /// How far the pointer is from where it took the handle.
+    callback drag-started();
+    callback dragged(offset: length);
+    callback drag-ended();
+    /// An arrow key (10, with Shift 100), Home (-100) or End (100), in percent.
+    callback step(percent: float);
+    out property <bool> dragging: touch.pressed;
+    property <bool> lit: touch.has-hover || touch.pressed || scope.has-focus;
+    property <length> start;
+    accessible-role: slider;
+    accessible-label: root.label;
+    accessible-orientation: root.side-by-side ? Orientation.vertical : Orientation.horizontal;
+    // `focus-visible:ring-1 ring-panel-focus`.
+    border-width: scope.has-focus && !touch.pressed ? 1px : 0px;
+    border-color: Theme.accent;
+    Rectangle {
+        x: root.side-by-side ? (parent.width - self.width) / 2 : 0px;
+        y: root.side-by-side ? 10px : (parent.height - self.height) / 2;
+        width: root.side-by-side ? 1px : parent.width;
+        height: root.side-by-side ? parent.height - 20px : 1px;
+        background: root.lit ? Theme.accent : transparent;
+        animate background { duration: 150ms; }
+    }
+    scope := FocusScope {
+        focus-on-click: false;
+        key-pressed(event) => {
+            let size = event.modifiers.shift ? 100 : 10;
+            if (event.text == (root.side-by-side ? Key.LeftArrow : Key.UpArrow)) {
+                root.step(-size);
+            } else if (event.text == (root.side-by-side ? Key.RightArrow : Key.DownArrow)) {
+                root.step(size);
+            } else if (event.text == Key.Home) {
+                root.step(-100);
+            } else if (event.text == Key.End) {
+                root.step(100);
+            } else {
+                return reject;
+            }
+            accept
+        }
+    }
+    touch := TouchArea {
+        mouse-cursor: !self.pressed || !(root.at-min || root.at-max) ? (root.side-by-side ? col-resize : row-resize)
+            : root.at-min ? (root.side-by-side ? e-resize : s-resize)
+            : root.side-by-side ? w-resize : n-resize;
+        // The handle moves with the seam, so the offset is measured in the window.
+        property <length> at: root.side-by-side ? root.absolute-position.x + self.mouse-x : root.absolute-position.y + self.mouse-y;
+        pointer-event(event) => {
+            if (event.button == PointerEventButton.left) {
+                if (event.kind == PointerEventKind.down) {
+                    root.start = self.at;
+                    root.drag-started();
+                } else if (event.kind == PointerEventKind.up || event.kind == PointerEventKind.cancel) {
+                    root.drag-ended();
+                }
+            }
+        }
+        moved => {
+            root.dragged(self.at - root.start);
+        }
+    }
+}

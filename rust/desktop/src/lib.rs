@@ -13,6 +13,7 @@ pub mod fuzzy;
 pub mod mcp;
 pub mod media;
 pub mod menu;
+pub mod number_field;
 pub mod panes;
 pub mod render;
 #[cfg(target_os = "macos")]

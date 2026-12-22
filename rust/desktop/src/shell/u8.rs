@@ -535,10 +535,6 @@ pub(super) fn install(window: &MainWindow, shell: &std::rc::Rc<std::cell::RefCel
     }
     {
         let with = with.clone();
-        u8_g.on_fill_set_tile_scale(move |text| with(&|s| s.fill_picker_set_tile_scale(&text)));
-    }
-    {
-        let with = with.clone();
         u8_g.on_fill_set_filter(move |key, value| {
             with(&|s| s.fill_picker_set_filter(&key, f64::from(value)));
         });

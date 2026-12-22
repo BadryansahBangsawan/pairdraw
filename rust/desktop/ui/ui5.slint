@@ -3,6 +3,7 @@
 // editor's chrome (`WorkspacePill.vue`).
 
 import { Theme } from "shell-theme.slint";
+import { Tip } from "tooltip.slint";
 import { UiThemeDark as Tokens } from "../../shared/ui-theme/ui/theme.slint";
 import { U9Button } from "u9.slint";
 import { UI5 } from "ui5-state.slint";
@@ -110,6 +111,7 @@ component GlyphButton inherits Rectangle {
         mouse-cursor: pointer;
         clicked => { root.clicked(); }
     }
+    Tip { label: root.label; hovered: touch.has-hover; pressed: touch.pressed; enabled: root.enabled; }
 }
 
 /// `absolute start-2.5 top-2.5 rounded-xl border bg-panel py-1 ps-1.5 pe-1 gap-2 elevation-card`:

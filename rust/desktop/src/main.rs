@@ -6,6 +6,7 @@
 //! on Slint's testing backend and writes the canvas's CPU raster.
 
 mod ctx_shots;
+mod u12_shots;
 mod ui5_shots;
 mod win_shots;
 
@@ -876,6 +877,16 @@ fn run_shot(options: &Options, out: &str, state: &str) -> Result<(), String> {
             pairdraw_desktop::snapshot_headless_with_overlays(2.0)?;
             pairdraw_desktop::install_system_fonts();
             ui5_shots::show(&shell, &ui5[4..])?;
+            let png = pairdraw_desktop::snapshot_headless_with_overlays(2.0)?;
+            std::fs::write(out, &png).map_err(|error| format!("write {out}: {error}"))?;
+            println!("shot {state} -> {out}");
+            return Ok(());
+        }
+        u12 if u12.starts_with("u12-") => {
+            shell.borrow_mut().dispatch("new");
+            pairdraw_desktop::snapshot_headless_with_overlays(2.0)?;
+            pairdraw_desktop::install_system_fonts();
+            u12_shots::show(&shell, &u12[4..])?;
             let png = pairdraw_desktop::snapshot_headless_with_overlays(2.0)?;
             std::fs::write(out, &png).map_err(|error| format!("write {out}: {error}"))?;
             println!("shot {state} -> {out}");
@@ -2508,6 +2519,9 @@ fn build_gui_window(
             }
             if let winit::event::WindowEvent::Focused(true) = event {
                 windows::focused(&label);
+            }
+            if let Some(ui) = ui_weak.upgrade() {
+                shell::tooltip_window_event(&ui, event);
             }
             if let winit::event::WindowEvent::Focused(false) = event
                 && let Some(shell) = shell.upgrade()

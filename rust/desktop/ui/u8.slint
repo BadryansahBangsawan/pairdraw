@@ -8,6 +8,8 @@
 // Every label matches `packages/vue/src/i18n/messages/{media,panels,settings,credentials}.ts` (ADR-061).
 
 import { Theme } from "shell-theme.slint";
+import { Tip } from "tooltip.slint";
+import { NumberBox } from "number-field.slint";
 import { UiThemeDark as Tokens } from "../../shared/ui-theme/ui/theme.slint";
 
 export struct StockPhotoRowData {
@@ -136,7 +138,6 @@ export global U8 {
     callback fill-open-stock-photo(length, length);
     callback fill-set-scale-mode(int);
     callback fill-rotate-90();
-    callback fill-set-tile-scale(string);
     callback fill-set-filter(string, float);
     callback fill-remove-bg();
     callback fill-replace-bg();
@@ -265,6 +266,7 @@ component MediaIconBtn inherits Rectangle {
         mouse-cursor: root.enabled ? pointer : default;
         clicked => { root.clicked(); }
     }
+    Tip { label: root.label; hovered: touch.has-hover; pressed: touch.pressed; enabled: root.enabled; }
 }
 
 component MediaInput inherits Rectangle {
@@ -1144,33 +1146,12 @@ export component ImageFillPickerBody inherits VerticalLayout {
             vertical-alignment: center;
             horizontal-stretch: 1;
         }
-        Rectangle {
+        NumberBox {
             width: 68px;
-            border-radius: Tokens.radius-md;
-            border-width: 1px;
-            border-color: Theme.border;
-            background: Theme.input;
-            TextInput {
-                x: 6px;
-                width: max(0px, parent.width - 20px);
-                height: parent.height;
-                text: U8.fill-tile-scale;
-                font-size: 11px;
-                color: Theme.surface;
-                vertical-alignment: center;
-                single-line: true;
-                accessible-role: text-input;
-                accessible-label: "Tile scale";
-                accepted => { U8.fill-set-tile-scale(self.text); }
-            }
-            Text {
-                x: parent.width - 14px;
-                text: "%";
-                font-size: 10px;
-                color: Theme.muted;
-                vertical-alignment: center;
-                accessible-role: none;
-            }
+            label: "Tile scale";
+            value: U8.fill-tile-scale;
+            suffix: "%";
+            field-id: "tile-scale";
         }
     }
 

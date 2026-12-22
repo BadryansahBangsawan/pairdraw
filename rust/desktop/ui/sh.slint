@@ -5,6 +5,7 @@
 // - DiagnosticsSettingsContent (`src/components/settings/diagnostics/DiagnosticsSettingsPanel.vue`)
 
 import { Theme } from "shell-theme.slint";
+import { Tip } from "tooltip.slint";
 import { UiThemeDark as Tokens } from "../../shared/ui-theme/ui/theme.slint";
 
 export struct ShortcutRowData {
@@ -443,6 +444,7 @@ export component ShortcutSheetDialog inherits Rectangle {
                             mouse-cursor: pointer;
                             clicked => { SH.shortcuts-close(); }
                         }
+                        Tip { label: "Close"; hovered: close-touch.has-hover; pressed: close-touch.pressed; }
                     }
                 }
             }

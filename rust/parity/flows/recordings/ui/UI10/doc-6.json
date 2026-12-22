@@ -1,0 +1,1087 @@
+{
+  "page": {
+    "id": "n1",
+    "name": "Page 1"
+  },
+  "tree": [
+    {
+      "children": [
+        {
+          "height": 24,
+          "id": "n5",
+          "name": "Shape",
+          "type": "ELLIPSE",
+          "width": 24,
+          "x": 0,
+          "y": 0
+        }
+      ],
+      "height": 24,
+      "id": "n3",
+      "name": "Icon Star",
+      "type": "COMPONENT",
+      "width": 24,
+      "x": 40,
+      "y": 40
+    },
+    {
+      "children": [
+        {
+          "height": 24,
+          "id": "n10",
+          "name": "Shape",
+          "type": "ELLIPSE",
+          "width": 24,
+          "x": 0,
+          "y": 0
+        }
+      ],
+      "height": 24,
+      "id": "n7",
+      "name": "Icon Heart",
+      "type": "COMPONENT",
+      "width": 24,
+      "x": 80,
+      "y": 40
+    },
+    {
+      "children": [
+        {
+          "children": [
+            {
+              "height": 24,
+              "id": "n2",
+              "name": "Shape",
+              "type": "ELLIPSE",
+              "width": 24,
+              "x": 0,
+              "y": 0
+            }
+          ],
+          "height": 24,
+          "id": "n14",
+          "name": "Icon",
+          "type": "INSTANCE",
+          "width": 24,
+          "x": 12,
+          "y": 12
+        },
+        {
+          "height": 20,
+          "id": "n16",
+          "name": "Label",
+          "type": "TEXT",
+          "width": 100,
+          "x": 48,
+          "y": 14
+        },
+        {
+          "height": 16,
+          "id": "n18",
+          "name": "Badge",
+          "type": "RECTANGLE",
+          "width": 16,
+          "x": 168,
+          "y": 16
+        }
+      ],
+      "height": 48,
+      "id": "n12",
+      "name": "Button",
+      "type": "COMPONENT",
+      "width": 200,
+      "x": 40,
+      "y": 100
+    },
+    {
+      "children": [
+        {
+          "children": [
+            {
+              "children": [
+                {
+                  "height": 24,
+                  "id": "n6",
+                  "name": "Shape",
+                  "type": "ELLIPSE",
+                  "width": 24,
+                  "x": 0,
+                  "y": 0
+                }
+              ],
+              "height": 24,
+              "id": "n4",
+              "name": "Icon",
+              "type": "INSTANCE",
+              "width": 24,
+              "x": 12,
+              "y": 12
+            },
+            {
+              "height": 20,
+              "id": "n8",
+              "name": "Label",
+              "type": "TEXT",
+              "width": 100,
+              "x": 48,
+              "y": 14
+            },
+            {
+              "height": 16,
+              "id": "n11",
+              "name": "Badge",
+              "type": "RECTANGLE",
+              "width": 16,
+              "x": 168,
+              "y": 16
+            }
+          ],
+          "height": 48,
+          "id": "n21",
+          "name": "Action",
+          "type": "INSTANCE",
+          "width": 200,
+          "x": 20,
+          "y": 20
+        }
+      ],
+      "height": 120,
+      "id": "n20",
+      "name": "Card",
+      "type": "COMPONENT",
+      "width": 240,
+      "x": 40,
+      "y": 200
+    },
+    {
+      "children": [
+        {
+          "children": [
+            {
+              "children": [
+                {
+                  "height": 24,
+                  "id": "n9",
+                  "name": "Shape",
+                  "type": "ELLIPSE",
+                  "width": 24,
+                  "x": 0,
+                  "y": 0
+                }
+              ],
+              "height": 24,
+              "id": "n15",
+              "name": "Icon",
+              "type": "INSTANCE",
+              "width": 24,
+              "x": 12,
+              "y": 12
+            },
+            {
+              "height": 20,
+              "id": "n17",
+              "name": "Label",
+              "type": "TEXT",
+              "width": 100,
+              "x": 48,
+              "y": 14
+            },
+            {
+              "height": 16,
+              "id": "n19",
+              "name": "Badge",
+              "type": "RECTANGLE",
+              "width": 16,
+              "x": 168,
+              "y": 16
+            }
+          ],
+          "height": 48,
+          "id": "n13",
+          "name": "Action",
+          "type": "INSTANCE",
+          "width": 200,
+          "x": 20,
+          "y": 20
+        }
+      ],
+      "height": 120,
+      "id": "n22",
+      "name": "Card copy",
+      "type": "INSTANCE",
+      "width": 240,
+      "x": 400,
+      "y": 200
+    }
+  ],
+  "nodes": [
+    {
+      "blendMode": "PASS_THROUGH",
+      "boundVariables": {},
+      "children": 0,
+      "effects": [],
+      "fills": [
+        {
+          "blendMode": "NORMAL",
+          "color": {
+            "a": 1,
+            "b": 0.1,
+            "g": 0.75,
+            "r": 1
+          },
+          "opacity": 1,
+          "type": "SOLID",
+          "visible": true
+        }
+      ],
+      "fontFamily": "Inter",
+      "fontSize": 14,
+      "fontWeight": 400,
+      "height": 24,
+      "id": "n2",
+      "layoutDirection": "AUTO",
+      "layoutMode": "NONE",
+      "locked": false,
+      "name": "Shape",
+      "opacity": 1,
+      "parent": {
+        "id": "n14",
+        "name": "Icon",
+        "type": "INSTANCE"
+      },
+      "rotation": 0,
+      "strokes": [],
+      "text": null,
+      "textDirection": "AUTO",
+      "type": "ELLIPSE",
+      "visible": true,
+      "width": 24,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "blendMode": "PASS_THROUGH",
+      "boundVariables": {},
+      "children": 1,
+      "effects": [],
+      "fills": [],
+      "fontFamily": "Inter",
+      "fontSize": 14,
+      "fontWeight": 400,
+      "height": 24,
+      "id": "n3",
+      "layoutDirection": "AUTO",
+      "layoutMode": "NONE",
+      "locked": false,
+      "name": "Icon Star",
+      "opacity": 1,
+      "parent": {
+        "id": "n1",
+        "name": "Page 1",
+        "type": "CANVAS"
+      },
+      "rotation": 0,
+      "strokes": [],
+      "text": null,
+      "textDirection": "AUTO",
+      "type": "COMPONENT",
+      "visible": true,
+      "width": 24,
+      "x": 40,
+      "y": 40
+    },
+    {
+      "blendMode": "PASS_THROUGH",
+      "boundVariables": {},
+      "children": 1,
+      "effects": [],
+      "fills": [],
+      "fontFamily": "Inter",
+      "fontSize": 14,
+      "fontWeight": 400,
+      "height": 24,
+      "id": "n4",
+      "layoutDirection": "AUTO",
+      "layoutMode": "NONE",
+      "locked": false,
+      "name": "Icon",
+      "opacity": 1,
+      "parent": {
+        "id": "n21",
+        "name": "Action",
+        "type": "INSTANCE"
+      },
+      "rotation": 0,
+      "strokes": [],
+      "text": null,
+      "textDirection": "AUTO",
+      "type": "INSTANCE",
+      "visible": true,
+      "width": 24,
+      "x": 12,
+      "y": 12
+    },
+    {
+      "blendMode": "PASS_THROUGH",
+      "boundVariables": {},
+      "children": 0,
+      "effects": [],
+      "fills": [
+        {
+          "blendMode": "NORMAL",
+          "color": {
+            "a": 1,
+            "b": 0.1,
+            "g": 0.75,
+            "r": 1
+          },
+          "opacity": 1,
+          "type": "SOLID",
+          "visible": true
+        }
+      ],
+      "fontFamily": "Inter",
+      "fontSize": 14,
+      "fontWeight": 400,
+      "height": 24,
+      "id": "n5",
+      "layoutDirection": "AUTO",
+      "layoutMode": "NONE",
+      "locked": false,
+      "name": "Shape",
+      "opacity": 1,
+      "parent": {
+        "id": "n3",
+        "name": "Icon Star",
+        "type": "COMPONENT"
+      },
+      "rotation": 0,
+      "strokes": [],
+      "text": null,
+      "textDirection": "AUTO",
+      "type": "ELLIPSE",
+      "visible": true,
+      "width": 24,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "blendMode": "PASS_THROUGH",
+      "boundVariables": {},
+      "children": 0,
+      "effects": [],
+      "fills": [
+        {
+          "blendMode": "NORMAL",
+          "color": {
+            "a": 1,
+            "b": 0.1,
+            "g": 0.75,
+            "r": 1
+          },
+          "opacity": 1,
+          "type": "SOLID",
+          "visible": true
+        }
+      ],
+      "fontFamily": "Inter",
+      "fontSize": 14,
+      "fontWeight": 400,
+      "height": 24,
+      "id": "n6",
+      "layoutDirection": "AUTO",
+      "layoutMode": "NONE",
+      "locked": false,
+      "name": "Shape",
+      "opacity": 1,
+      "parent": {
+        "id": "n4",
+        "name": "Icon",
+        "type": "INSTANCE"
+      },
+      "rotation": 0,
+      "strokes": [],
+      "text": null,
+      "textDirection": "AUTO",
+      "type": "ELLIPSE",
+      "visible": true,
+      "width": 24,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "blendMode": "PASS_THROUGH",
+      "boundVariables": {},
+      "children": 1,
+      "effects": [],
+      "fills": [],
+      "fontFamily": "Inter",
+      "fontSize": 14,
+      "fontWeight": 400,
+      "height": 24,
+      "id": "n7",
+      "layoutDirection": "AUTO",
+      "layoutMode": "NONE",
+      "locked": false,
+      "name": "Icon Heart",
+      "opacity": 1,
+      "parent": {
+        "id": "n1",
+        "name": "Page 1",
+        "type": "CANVAS"
+      },
+      "rotation": 0,
+      "strokes": [],
+      "text": null,
+      "textDirection": "AUTO",
+      "type": "COMPONENT",
+      "visible": true,
+      "width": 24,
+      "x": 80,
+      "y": 40
+    },
+    {
+      "blendMode": "PASS_THROUGH",
+      "boundVariables": {},
+      "children": 0,
+      "effects": [],
+      "fills": [
+        {
+          "blendMode": "NORMAL",
+          "color": {
+            "a": 1,
+            "b": 1,
+            "g": 1,
+            "r": 1
+          },
+          "opacity": 1,
+          "type": "SOLID",
+          "visible": true
+        }
+      ],
+      "fontFamily": "Inter",
+      "fontSize": 14,
+      "fontWeight": 400,
+      "height": 20,
+      "id": "n8",
+      "layoutDirection": "AUTO",
+      "layoutMode": "NONE",
+      "locked": false,
+      "name": "Label",
+      "opacity": 1,
+      "parent": {
+        "id": "n21",
+        "name": "Action",
+        "type": "INSTANCE"
+      },
+      "rotation": 0,
+      "strokes": [],
+      "text": "Button",
+      "textDirection": "AUTO",
+      "type": "TEXT",
+      "visible": true,
+      "width": 100,
+      "x": 48,
+      "y": 14
+    },
+    {
+      "blendMode": "PASS_THROUGH",
+      "boundVariables": {},
+      "children": 0,
+      "effects": [],
+      "fills": [
+        {
+          "blendMode": "NORMAL",
+          "color": {
+            "a": 1,
+            "b": 0.3,
+            "g": 0.2,
+            "r": 0.9
+          },
+          "opacity": 1,
+          "type": "SOLID",
+          "visible": true
+        }
+      ],
+      "fontFamily": "Inter",
+      "fontSize": 14,
+      "fontWeight": 400,
+      "height": 24,
+      "id": "n9",
+      "layoutDirection": "AUTO",
+      "layoutMode": "NONE",
+      "locked": false,
+      "name": "Shape",
+      "opacity": 1,
+      "parent": {
+        "id": "n15",
+        "name": "Icon",
+        "type": "INSTANCE"
+      },
+      "rotation": 0,
+      "strokes": [],
+      "text": null,
+      "textDirection": "AUTO",
+      "type": "ELLIPSE",
+      "visible": true,
+      "width": 24,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "blendMode": "PASS_THROUGH",
+      "boundVariables": {},
+      "children": 0,
+      "effects": [],
+      "fills": [
+        {
+          "blendMode": "NORMAL",
+          "color": {
+            "a": 1,
+            "b": 0.3,
+            "g": 0.2,
+            "r": 0.9
+          },
+          "opacity": 1,
+          "type": "SOLID",
+          "visible": true
+        }
+      ],
+      "fontFamily": "Inter",
+      "fontSize": 14,
+      "fontWeight": 400,
+      "height": 24,
+      "id": "n10",
+      "layoutDirection": "AUTO",
+      "layoutMode": "NONE",
+      "locked": false,
+      "name": "Shape",
+      "opacity": 1,
+      "parent": {
+        "id": "n7",
+        "name": "Icon Heart",
+        "type": "COMPONENT"
+      },
+      "rotation": 0,
+      "strokes": [],
+      "text": null,
+      "textDirection": "AUTO",
+      "type": "ELLIPSE",
+      "visible": true,
+      "width": 24,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "blendMode": "PASS_THROUGH",
+      "boundVariables": {},
+      "children": 0,
+      "cornerRadius": 8,
+      "effects": [],
+      "fills": [
+        {
+          "blendMode": "NORMAL",
+          "color": {
+            "a": 1,
+            "b": 0.2,
+            "g": 0.4,
+            "r": 1
+          },
+          "opacity": 1,
+          "type": "SOLID",
+          "visible": true
+        }
+      ],
+      "fontFamily": "Inter",
+      "fontSize": 14,
+      "fontWeight": 400,
+      "height": 16,
+      "id": "n11",
+      "layoutDirection": "AUTO",
+      "layoutMode": "NONE",
+      "locked": false,
+      "name": "Badge",
+      "opacity": 1,
+      "parent": {
+        "id": "n21",
+        "name": "Action",
+        "type": "INSTANCE"
+      },
+      "rotation": 0,
+      "strokes": [],
+      "text": null,
+      "textDirection": "AUTO",
+      "type": "RECTANGLE",
+      "visible": true,
+      "width": 16,
+      "x": 168,
+      "y": 16
+    },
+    {
+      "blendMode": "PASS_THROUGH",
+      "boundVariables": {},
+      "children": 3,
+      "cornerRadius": 8,
+      "effects": [],
+      "fills": [
+        {
+          "blendMode": "NORMAL",
+          "color": {
+            "a": 1,
+            "b": 0.95,
+            "g": 0.4,
+            "r": 0.15
+          },
+          "opacity": 1,
+          "type": "SOLID",
+          "visible": true
+        }
+      ],
+      "fontFamily": "Inter",
+      "fontSize": 14,
+      "fontWeight": 400,
+      "height": 48,
+      "id": "n12",
+      "layoutDirection": "AUTO",
+      "layoutMode": "NONE",
+      "locked": false,
+      "name": "Button",
+      "opacity": 1,
+      "parent": {
+        "id": "n1",
+        "name": "Page 1",
+        "type": "CANVAS"
+      },
+      "rotation": 0,
+      "strokes": [],
+      "text": null,
+      "textDirection": "AUTO",
+      "type": "COMPONENT",
+      "visible": true,
+      "width": 200,
+      "x": 40,
+      "y": 100
+    },
+    {
+      "blendMode": "PASS_THROUGH",
+      "boundVariables": {},
+      "children": 3,
+      "cornerRadius": 8,
+      "effects": [],
+      "fills": [
+        {
+          "blendMode": "NORMAL",
+          "color": {
+            "a": 1,
+            "b": 0.95,
+            "g": 0.4,
+            "r": 0.15
+          },
+          "opacity": 1,
+          "type": "SOLID",
+          "visible": true
+        }
+      ],
+      "fontFamily": "Inter",
+      "fontSize": 14,
+      "fontWeight": 400,
+      "height": 48,
+      "id": "n13",
+      "layoutDirection": "AUTO",
+      "layoutMode": "NONE",
+      "locked": false,
+      "name": "Action",
+      "opacity": 1,
+      "parent": {
+        "id": "n22",
+        "name": "Card copy",
+        "type": "INSTANCE"
+      },
+      "rotation": 0,
+      "strokes": [],
+      "text": null,
+      "textDirection": "AUTO",
+      "type": "INSTANCE",
+      "visible": true,
+      "width": 200,
+      "x": 20,
+      "y": 20
+    },
+    {
+      "blendMode": "PASS_THROUGH",
+      "boundVariables": {},
+      "children": 1,
+      "effects": [],
+      "fills": [],
+      "fontFamily": "Inter",
+      "fontSize": 14,
+      "fontWeight": 400,
+      "height": 24,
+      "id": "n14",
+      "layoutDirection": "AUTO",
+      "layoutMode": "NONE",
+      "locked": false,
+      "name": "Icon",
+      "opacity": 1,
+      "parent": {
+        "id": "n12",
+        "name": "Button",
+        "type": "COMPONENT"
+      },
+      "rotation": 0,
+      "strokes": [],
+      "text": null,
+      "textDirection": "AUTO",
+      "type": "INSTANCE",
+      "visible": true,
+      "width": 24,
+      "x": 12,
+      "y": 12
+    },
+    {
+      "blendMode": "PASS_THROUGH",
+      "boundVariables": {},
+      "children": 1,
+      "effects": [],
+      "fills": [],
+      "fontFamily": "Inter",
+      "fontSize": 14,
+      "fontWeight": 400,
+      "height": 24,
+      "id": "n15",
+      "layoutDirection": "AUTO",
+      "layoutMode": "NONE",
+      "locked": false,
+      "name": "Icon",
+      "opacity": 1,
+      "parent": {
+        "id": "n13",
+        "name": "Action",
+        "type": "INSTANCE"
+      },
+      "rotation": 0,
+      "strokes": [],
+      "text": null,
+      "textDirection": "AUTO",
+      "type": "INSTANCE",
+      "visible": true,
+      "width": 24,
+      "x": 12,
+      "y": 12
+    },
+    {
+      "blendMode": "PASS_THROUGH",
+      "boundVariables": {},
+      "children": 0,
+      "effects": [],
+      "fills": [
+        {
+          "blendMode": "NORMAL",
+          "color": {
+            "a": 1,
+            "b": 1,
+            "g": 1,
+            "r": 1
+          },
+          "opacity": 1,
+          "type": "SOLID",
+          "visible": true
+        }
+      ],
+      "fontFamily": "Inter",
+      "fontSize": 14,
+      "fontWeight": 400,
+      "height": 20,
+      "id": "n16",
+      "layoutDirection": "AUTO",
+      "layoutMode": "NONE",
+      "locked": false,
+      "name": "Label",
+      "opacity": 1,
+      "parent": {
+        "id": "n12",
+        "name": "Button",
+        "type": "COMPONENT"
+      },
+      "rotation": 0,
+      "strokes": [],
+      "text": "Button",
+      "textDirection": "AUTO",
+      "type": "TEXT",
+      "visible": true,
+      "width": 100,
+      "x": 48,
+      "y": 14
+    },
+    {
+      "blendMode": "PASS_THROUGH",
+      "boundVariables": {},
+      "children": 0,
+      "effects": [],
+      "fills": [
+        {
+          "blendMode": "NORMAL",
+          "color": {
+            "a": 1,
+            "b": 1,
+            "g": 1,
+            "r": 1
+          },
+          "opacity": 1,
+          "type": "SOLID",
+          "visible": true
+        }
+      ],
+      "fontFamily": "Inter",
+      "fontSize": 14,
+      "fontWeight": 400,
+      "height": 20,
+      "id": "n17",
+      "layoutDirection": "AUTO",
+      "layoutMode": "NONE",
+      "locked": false,
+      "name": "Label",
+      "opacity": 1,
+      "parent": {
+        "id": "n13",
+        "name": "Action",
+        "type": "INSTANCE"
+      },
+      "rotation": 0,
+      "strokes": [],
+      "text": "Save",
+      "textDirection": "AUTO",
+      "type": "TEXT",
+      "visible": true,
+      "width": 100,
+      "x": 48,
+      "y": 14
+    },
+    {
+      "blendMode": "PASS_THROUGH",
+      "boundVariables": {},
+      "children": 0,
+      "cornerRadius": 8,
+      "effects": [],
+      "fills": [
+        {
+          "blendMode": "NORMAL",
+          "color": {
+            "a": 1,
+            "b": 0.2,
+            "g": 0.4,
+            "r": 1
+          },
+          "opacity": 1,
+          "type": "SOLID",
+          "visible": true
+        }
+      ],
+      "fontFamily": "Inter",
+      "fontSize": 14,
+      "fontWeight": 400,
+      "height": 16,
+      "id": "n18",
+      "layoutDirection": "AUTO",
+      "layoutMode": "NONE",
+      "locked": false,
+      "name": "Badge",
+      "opacity": 1,
+      "parent": {
+        "id": "n12",
+        "name": "Button",
+        "type": "COMPONENT"
+      },
+      "rotation": 0,
+      "strokes": [],
+      "text": null,
+      "textDirection": "AUTO",
+      "type": "RECTANGLE",
+      "visible": true,
+      "width": 16,
+      "x": 168,
+      "y": 16
+    },
+    {
+      "blendMode": "PASS_THROUGH",
+      "boundVariables": {},
+      "children": 0,
+      "cornerRadius": 8,
+      "effects": [],
+      "fills": [
+        {
+          "blendMode": "NORMAL",
+          "color": {
+            "a": 1,
+            "b": 0.2,
+            "g": 0.4,
+            "r": 1
+          },
+          "opacity": 1,
+          "type": "SOLID",
+          "visible": true
+        }
+      ],
+      "fontFamily": "Inter",
+      "fontSize": 14,
+      "fontWeight": 400,
+      "height": 16,
+      "id": "n19",
+      "layoutDirection": "AUTO",
+      "layoutMode": "NONE",
+      "locked": false,
+      "name": "Badge",
+      "opacity": 1,
+      "parent": {
+        "id": "n13",
+        "name": "Action",
+        "type": "INSTANCE"
+      },
+      "rotation": 0,
+      "strokes": [],
+      "text": null,
+      "textDirection": "AUTO",
+      "type": "RECTANGLE",
+      "visible": false,
+      "width": 16,
+      "x": 168,
+      "y": 16
+    },
+    {
+      "blendMode": "PASS_THROUGH",
+      "boundVariables": {},
+      "children": 1,
+      "effects": [],
+      "fills": [
+        {
+          "blendMode": "NORMAL",
+          "color": {
+            "a": 1,
+            "b": 0.96,
+            "g": 0.95,
+            "r": 0.95
+          },
+          "opacity": 1,
+          "type": "SOLID",
+          "visible": true
+        }
+      ],
+      "fontFamily": "Inter",
+      "fontSize": 14,
+      "fontWeight": 400,
+      "height": 120,
+      "id": "n20",
+      "layoutDirection": "AUTO",
+      "layoutMode": "NONE",
+      "locked": false,
+      "name": "Card",
+      "opacity": 1,
+      "parent": {
+        "id": "n1",
+        "name": "Page 1",
+        "type": "CANVAS"
+      },
+      "rotation": 0,
+      "strokes": [],
+      "text": null,
+      "textDirection": "AUTO",
+      "type": "COMPONENT",
+      "visible": true,
+      "width": 240,
+      "x": 40,
+      "y": 200
+    },
+    {
+      "blendMode": "PASS_THROUGH",
+      "boundVariables": {},
+      "children": 3,
+      "cornerRadius": 8,
+      "effects": [],
+      "fills": [
+        {
+          "blendMode": "NORMAL",
+          "color": {
+            "a": 1,
+            "b": 0.95,
+            "g": 0.4,
+            "r": 0.15
+          },
+          "opacity": 1,
+          "type": "SOLID",
+          "visible": true
+        }
+      ],
+      "fontFamily": "Inter",
+      "fontSize": 14,
+      "fontWeight": 400,
+      "height": 48,
+      "id": "n21",
+      "layoutDirection": "AUTO",
+      "layoutMode": "NONE",
+      "locked": false,
+      "name": "Action",
+      "opacity": 1,
+      "parent": {
+        "id": "n20",
+        "name": "Card",
+        "type": "COMPONENT"
+      },
+      "rotation": 0,
+      "strokes": [],
+      "text": null,
+      "textDirection": "AUTO",
+      "type": "INSTANCE",
+      "visible": true,
+      "width": 200,
+      "x": 20,
+      "y": 20
+    },
+    {
+      "blendMode": "PASS_THROUGH",
+      "boundVariables": {},
+      "children": 1,
+      "effects": [],
+      "fills": [
+        {
+          "blendMode": "NORMAL",
+          "color": {
+            "a": 1,
+            "b": 0.96,
+            "g": 0.95,
+            "r": 0.95
+          },
+          "opacity": 1,
+          "type": "SOLID",
+          "visible": true
+        }
+      ],
+      "fontFamily": "Inter",
+      "fontSize": 14,
+      "fontWeight": 400,
+      "height": 120,
+      "id": "n22",
+      "layoutDirection": "AUTO",
+      "layoutMode": "NONE",
+      "locked": false,
+      "name": "Card copy",
+      "opacity": 0.5,
+      "parent": {
+        "id": "n1",
+        "name": "Page 1",
+        "type": "CANVAS"
+      },
+      "rotation": 0,
+      "strokes": [],
+      "text": null,
+      "textDirection": "AUTO",
+      "type": "INSTANCE",
+      "visible": true,
+      "width": 240,
+      "x": 400,
+      "y": 200
+    }
+  ],
+  "selection": [
+    "n22"
+  ]
+}

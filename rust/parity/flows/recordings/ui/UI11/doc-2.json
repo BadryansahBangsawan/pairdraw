@@ -1,0 +1,163 @@
+{
+  "page": {
+    "id": "n1",
+    "name": "Page 1"
+  },
+  "tree": [
+    {
+      "children": [
+        {
+          "height": 28,
+          "id": "n3",
+          "name": "Type=Main, Property 1=Default",
+          "type": "COMPONENT",
+          "width": 80,
+          "x": 20,
+          "y": 24
+        },
+        {
+          "height": 28,
+          "id": "n4",
+          "name": "Type=Secondary, Property 1=Default",
+          "type": "COMPONENT",
+          "width": 80,
+          "x": 140,
+          "y": 24
+        }
+      ],
+      "height": 80,
+      "id": "n2",
+      "name": "Chip",
+      "type": "COMPONENT_SET",
+      "width": 320,
+      "x": 200,
+      "y": 160
+    }
+  ],
+  "nodes": [
+    {
+      "blendMode": "PASS_THROUGH",
+      "boundVariables": {},
+      "children": 2,
+      "effects": [],
+      "fills": [],
+      "fontFamily": "Inter",
+      "fontSize": 14,
+      "fontWeight": 400,
+      "height": 80,
+      "id": "n2",
+      "layoutDirection": "AUTO",
+      "layoutMode": "NONE",
+      "locked": false,
+      "name": "Chip",
+      "opacity": 1,
+      "parent": {
+        "id": "n1",
+        "name": "Page 1",
+        "type": "CANVAS"
+      },
+      "rotation": 0,
+      "strokes": [],
+      "text": null,
+      "textDirection": "AUTO",
+      "type": "COMPONENT_SET",
+      "visible": true,
+      "width": 320,
+      "x": 200,
+      "y": 160
+    },
+    {
+      "blendMode": "PASS_THROUGH",
+      "boundVariables": {},
+      "children": 0,
+      "cornerRadius": 14,
+      "effects": [],
+      "fills": [
+        {
+          "blendMode": "NORMAL",
+          "color": {
+            "a": 1,
+            "b": 0.45,
+            "g": 0.7,
+            "r": 0.2
+          },
+          "opacity": 1,
+          "type": "SOLID",
+          "visible": true
+        }
+      ],
+      "fontFamily": "Inter",
+      "fontSize": 14,
+      "fontWeight": 400,
+      "height": 28,
+      "id": "n3",
+      "layoutDirection": "AUTO",
+      "layoutMode": "NONE",
+      "locked": false,
+      "name": "Type=Main, Property 1=Default",
+      "opacity": 1,
+      "parent": {
+        "id": "n2",
+        "name": "Chip",
+        "type": "COMPONENT_SET"
+      },
+      "rotation": 0,
+      "strokes": [],
+      "text": null,
+      "textDirection": "AUTO",
+      "type": "COMPONENT",
+      "visible": true,
+      "width": 80,
+      "x": 20,
+      "y": 24
+    },
+    {
+      "blendMode": "PASS_THROUGH",
+      "boundVariables": {},
+      "children": 0,
+      "cornerRadius": 14,
+      "effects": [],
+      "fills": [
+        {
+          "blendMode": "NORMAL",
+          "color": {
+            "a": 1,
+            "b": 0.65,
+            "g": 0.6,
+            "r": 0.6
+          },
+          "opacity": 1,
+          "type": "SOLID",
+          "visible": true
+        }
+      ],
+      "fontFamily": "Inter",
+      "fontSize": 14,
+      "fontWeight": 400,
+      "height": 28,
+      "id": "n4",
+      "layoutDirection": "AUTO",
+      "layoutMode": "NONE",
+      "locked": false,
+      "name": "Type=Secondary, Property 1=Default",
+      "opacity": 1,
+      "parent": {
+        "id": "n2",
+        "name": "Chip",
+        "type": "COMPONENT_SET"
+      },
+      "rotation": 0,
+      "strokes": [],
+      "text": null,
+      "textDirection": "AUTO",
+      "type": "COMPONENT",
+      "visible": true,
+      "width": 80,
+      "x": 140,
+      "y": 24
+    }
+  ],
+  "selection": [
+    "n2"
+  ]
+}

@@ -1,0 +1,36 @@
+id: ui/UI10
+description: "Instance properties: toggle a boolean, edit a text property, swap the nested instance's icon, reset all changes, undo."
+fixture: ref4-component.fig
+id_session: 7
+chrome: true
+viewport: { width: 1280, height: 800, scale: 2, pan: [0, 0], zoom: 1 }
+steps:
+  - click: { role: button, label: "Design" }
+  - wait: 500
+  # The empty part of the Card instance; its exposed nested Button shows its properties.
+  - pointer: { click: [410, 300] }
+  - wait: 500
+  - click: { role: switch, label: "Show badge" }
+  - wait: 400
+  - expect: [doc, canvas]
+  - click: { role: textbox, label: "Caption" }
+  - key: secondary-a
+  - type: "Save"
+  - key: enter
+  - wait: 400
+  - expect: [doc, canvas]
+  - click: { role: combobox, label: "Icon" }
+  - wait: 300
+  - click: { role: option, label: "Icon Heart" }
+  - wait: 400
+  - expect: [doc, canvas]
+  # A layer override as well: component property values alone leave "Reset all changes" disabled.
+  - field: { region: Appearance, label: Opacity, value: 50 }
+  - wait: 400
+  - expect: [doc, canvas]
+  - click: { role: button, label: "Reset all changes" }
+  - wait: 500
+  - expect: [doc, canvas]
+  - key: secondary-z
+  - wait: 500
+  - expect: [doc, canvas]

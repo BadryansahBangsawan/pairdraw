@@ -1,0 +1,63 @@
+{
+  "children": [
+    {
+      "children": [
+        {
+          "cornerRadius": 10,
+          "fill": {
+            "color": "#2666F2",
+            "type": "color"
+          },
+          "height": 44,
+          "id": "399499299:5",
+          "name": "Button",
+          "type": "rectangle",
+          "width": 160,
+          "x": 30,
+          "y": 300
+        }
+      ],
+      "clip": true,
+      "fill": {
+        "color": "#FFFFFF",
+        "type": "color"
+      },
+      "height": 380,
+      "id": "399499299:3",
+      "layout": "none",
+      "name": "Home",
+      "type": "frame",
+      "width": 220,
+      "x": 120,
+      "y": 80
+    },
+    {
+      "clip": true,
+      "fill": {
+        "color": "#FFFFFF",
+        "type": "color"
+      },
+      "height": 380,
+      "id": "399499299:4",
+      "layout": "none",
+      "name": "Detail",
+      "type": "frame",
+      "width": 220,
+      "x": 440,
+      "y": 80
+    }
+  ],
+  "name": "Page 1",
+  "themes": {
+    "State": [
+      "Light"
+    ]
+  },
+  "variables": {
+    "count": {
+      "type": "number",
+      "value": 0
+    }
+  },
+  "version": "2.21"
+}

@@ -1,0 +1,38 @@
+id: ui/UI13
+description: "Board nodes: a sticky note's colour, text size and author; a connector's line, weight, dashes and colour."
+fixture: ref4-board.fig
+id_session: 7
+chrome: true
+# The Typeface select is left out: the other faces need a download, which recordings block, so it changes nothing.
+viewport: { width: 1280, height: 800, scale: 2, pan: [0, 0], zoom: 1 }
+steps:
+  - click: { role: button, label: "Design" }
+  - wait: 500
+  - pointer: { click: [200, 350] }
+  - wait: 500
+  - click: { role: radio, label: "Pink" }
+  - wait: 400
+  - expect: [doc, canvas]
+  - click: { role: combobox, label: "Text size" }
+  - click: { role: option, label: "Large", nth: 0 }
+  - wait: 400
+  - expect: [doc, canvas]
+  - click: { role: switch, label: "Show author" }
+  - wait: 400
+  - expect: [doc, canvas]
+  # The connector's middle segment.
+  - pointer: { click: [580, 300] }
+  - wait: 500
+  - click: { role: combobox, label: "Line" }
+  - click: { role: option, label: "Straight" }
+  - wait: 400
+  - expect: [doc, canvas]
+  - click: { role: button, label: "Thick" }
+  - wait: 400
+  - expect: [doc, canvas]
+  - click: { role: button, label: "Dashed" }
+  - wait: 400
+  - expect: [doc, canvas]
+  - click: { role: radio, label: "Blue", nth: 0 }
+  - wait: 400
+  - expect: [doc, canvas]

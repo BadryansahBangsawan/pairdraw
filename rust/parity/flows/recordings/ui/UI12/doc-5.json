@@ -1,0 +1,211 @@
+{
+  "page": {
+    "id": "n1",
+    "name": "Page 1"
+  },
+  "tree": [
+    {
+      "children": [
+        {
+          "height": 44,
+          "id": "n4",
+          "name": "Button",
+          "type": "RECTANGLE",
+          "width": 160,
+          "x": 30,
+          "y": 300
+        }
+      ],
+      "height": 380,
+      "id": "n2",
+      "name": "Home",
+      "type": "FRAME",
+      "width": 220,
+      "x": 120,
+      "y": 80
+    },
+    {
+      "height": 380,
+      "id": "n3",
+      "name": "Detail",
+      "type": "FRAME",
+      "width": 220,
+      "x": 440,
+      "y": 80
+    }
+  ],
+  "nodes": [
+    {
+      "blendMode": "PASS_THROUGH",
+      "boundVariables": {},
+      "children": 1,
+      "effects": [],
+      "fills": [
+        {
+          "blendMode": "NORMAL",
+          "color": {
+            "a": 1,
+            "b": 1,
+            "g": 1,
+            "r": 1
+          },
+          "opacity": 1,
+          "type": "SOLID",
+          "visible": true
+        }
+      ],
+      "fontFamily": "Inter",
+      "fontSize": 14,
+      "fontWeight": 400,
+      "height": 380,
+      "id": "n2",
+      "layoutDirection": "AUTO",
+      "layoutMode": "NONE",
+      "locked": false,
+      "name": "Home",
+      "opacity": 1,
+      "parent": {
+        "id": "n1",
+        "name": "Page 1",
+        "type": "CANVAS"
+      },
+      "rotation": 0,
+      "strokes": [],
+      "text": null,
+      "textDirection": "AUTO",
+      "type": "FRAME",
+      "visible": true,
+      "width": 220,
+      "x": 120,
+      "y": 80
+    },
+    {
+      "blendMode": "PASS_THROUGH",
+      "boundVariables": {},
+      "children": 0,
+      "effects": [],
+      "fills": [
+        {
+          "blendMode": "NORMAL",
+          "color": {
+            "a": 1,
+            "b": 1,
+            "g": 1,
+            "r": 1
+          },
+          "opacity": 1,
+          "type": "SOLID",
+          "visible": true
+        }
+      ],
+      "fontFamily": "Inter",
+      "fontSize": 14,
+      "fontWeight": 400,
+      "height": 380,
+      "id": "n3",
+      "layoutDirection": "AUTO",
+      "layoutMode": "NONE",
+      "locked": false,
+      "name": "Detail",
+      "opacity": 1,
+      "parent": {
+        "id": "n1",
+        "name": "Page 1",
+        "type": "CANVAS"
+      },
+      "rotation": 0,
+      "strokes": [],
+      "text": null,
+      "textDirection": "AUTO",
+      "type": "FRAME",
+      "visible": true,
+      "width": 220,
+      "x": 440,
+      "y": 80
+    },
+    {
+      "blendMode": "PASS_THROUGH",
+      "boundVariables": {},
+      "children": 0,
+      "cornerRadius": 10,
+      "effects": [],
+      "fills": [
+        {
+          "blendMode": "NORMAL",
+          "color": {
+            "a": 1,
+            "b": 0.95,
+            "g": 0.4,
+            "r": 0.15
+          },
+          "opacity": 1,
+          "type": "SOLID",
+          "visible": true
+        }
+      ],
+      "fontFamily": "Inter",
+      "fontSize": 14,
+      "fontWeight": 400,
+      "height": 44,
+      "id": "n4",
+      "layoutDirection": "AUTO",
+      "layoutMode": "NONE",
+      "locked": false,
+      "name": "Button",
+      "opacity": 1,
+      "parent": {
+        "id": "n2",
+        "name": "Home",
+        "type": "FRAME"
+      },
+      "prototypeReactions": [
+        {
+          "actions": [
+            {
+              "blocks": [
+                {
+                  "actions": [
+                    {
+                      "navigation": "NAVIGATE",
+                      "nodeId": "n3",
+                      "overlayPosition": "CENTER",
+                      "transition": {
+                        "duration": 0.3,
+                        "type": "INSTANT"
+                      },
+                      "type": "NODE"
+                    }
+                  ],
+                  "condition": {
+                    "kind": "boolean",
+                    "value": true
+                  }
+                },
+                {
+                  "actions": []
+                }
+              ],
+              "type": "CONDITIONAL"
+            }
+          ],
+          "trigger": {
+            "delay": 0,
+            "type": "ON_CLICK"
+          }
+        }
+      ],
+      "rotation": 0,
+      "strokes": [],
+      "text": null,
+      "textDirection": "AUTO",
+      "type": "RECTANGLE",
+      "visible": true,
+      "width": 160,
+      "x": 30,
+      "y": 300
+    }
+  ],
+  "selection": [
+    "n4"
+  ]
+}

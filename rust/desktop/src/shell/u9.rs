@@ -354,7 +354,7 @@ fn default_variant_id(graph: &Graph, set_id: &JsString) -> Option<String> {
     candidates.first().map(|n| id_of(n))
 }
 
-fn render_node_thumbnail(
+pub(super) fn render_node_thumbnail(
     graph: &Graph,
     node_id: &JsString,
     target_px: f64,
@@ -374,10 +374,23 @@ fn render_node_thumbnail(
     let mut surface = skia_safe::surfaces::raster_n32_premul((out_w, out_h))?;
     surface.canvas().clear(skia_safe::Color::TRANSPARENT);
     surface.canvas().scale((scale as f32, scale as f32));
+    // The layer draws from its parent's origin, and what lies outside the viewport is skipped.
+    let (parent_x, parent_y) = node
+        .parent_id
+        .value()
+        .and_then(Option::as_ref)
+        .and_then(|parent| graph.node(parent))
+        .map_or((0.0, 0.0), |parent| graph.absolute_position_of(parent));
     surface
         .canvas()
-        .translate((-bounds.x as f32, -bounds.y as f32));
+        .translate(((parent_x - bounds.x) as f32, (parent_y - bounds.y) as f32));
     let mut state = SkiaState::new();
+    state.world_viewport = pairdraw_renderer::Viewport {
+        x: bounds.x,
+        y: bounds.y,
+        w: bounds.width,
+        h: bounds.height,
+    };
     let overlays = RenderOverlays::default();
     let _ = render_node(
         &mut state,
@@ -385,8 +398,8 @@ fn render_node_thumbnail(
         graph,
         node_id,
         &overlays,
-        0.0,
-        0.0,
+        parent_x,
+        parent_y,
         false,
     );
     let pixmap = surface.canvas().peek_pixels()?;

@@ -1,0 +1,1674 @@
+// The component controls of the Design panel (slice U14), ported from
+// `src/components/properties/component-properties/**` and `OverriddenMarker.vue` of the Vue app at
+// `003ed1ce49`: instance properties, slots, variants, property authoring, behaviours, annotations,
+// links to properties and override marks, with the popover, the picker and the menu they open.
+// Sizes are the Vue classes in px; every control carries the Vue control's role and name.
+
+import { Theme } from "shell-theme.slint";
+import { Tip } from "tooltip.slint";
+import { FieldRing, NumberBox } from "number-field.slint";
+import { ReorderRow } from "reorder.slint";
+import { Comp, CompRow, CompItem, CompMenuItem } from "components-state.slint";
+
+global CompTone {
+    public pure function of(tone: int) -> color {
+        return tone == 1 ? Theme.component : tone == 2 ? Theme.slot : tone == 3 ? Theme.surface : Theme.muted;
+    }
+}
+
+component CompText inherits Text {
+    font-size: 12px;
+    letter-spacing: Theme.tracking;
+    color: Theme.surface;
+    vertical-alignment: center;
+    accessible-role: none;
+}
+
+/// `PanelFieldGroup`'s label: `mb-1 text-[10.5px] leading-none font-medium`.
+component CompLabel inherits Rectangle {
+    in property <string> text;
+    in property <color> ink: Theme.muted;
+    height: 14.5px;
+    Text {
+        y: -0.5px;
+        width: parent.width;
+        height: 10.5px;
+        text: root.text;
+        vertical-alignment: center;
+        overflow: elide;
+        font-size: 10.5px;
+        font-weight: Theme.weight-medium;
+        letter-spacing: 0.105px;
+        color: root.ink;
+        accessible-role: none;
+    }
+}
+
+component CompIconButton inherits Rectangle {
+    in property <image> icon;
+    in property <string> label;
+    in property <bool> enabled: true;
+    in property <bool> active;
+    in property <length> icon-size: 14px;
+    out property <bool> hovered: touch.has-hover;
+    callback clicked();
+    width: 24px;
+    height: 24px;
+    border-radius: 6px;
+    background: root.enabled && (root.active || touch.has-hover) ? Theme.hover : transparent;
+    opacity: root.enabled ? 1 : 0.5;
+    accessible-role: button;
+    accessible-label: root.label;
+    accessible-enabled: root.enabled;
+    accessible-action-default => { if (root.enabled) { root.clicked(); } }
+    Image {
+        source: root.icon;
+        width: root.icon-size;
+        height: root.icon-size;
+        colorize: root.enabled && (root.active || touch.has-hover) ? Theme.surface : Theme.muted;
+        accessible-role: none;
+    }
+    touch := TouchArea {
+        enabled: root.enabled;
+        clicked => { root.clicked(); }
+    }
+    Tip { label: root.label; hovered: touch.has-hover; pressed: touch.pressed; enabled: root.enabled; }
+}
+
+/// `AppButton`: `rounded-lg`, a glyph and a label in the medium weight.
+component CompButton inherits Rectangle {
+    in property <string> text;
+    in property <image> icon;
+    in property <bool> has-icon;
+    in property <color> icon-color: root.ink;
+    in property <color> ink: touch.has-hover ? Theme.surface : Theme.muted;
+    in property <bool> soft;
+    in property <bool> small;
+    in property <bool> enabled: true;
+    in property <length> icon-size: 14px;
+    callback clicked();
+    height: root.small ? 24px : 28px;
+    width: row.preferred-width;
+    border-radius: 8px;
+    background: root.soft ? (touch.has-hover ? Theme.hover.with-alpha(0.8) : Theme.hover) : touch.has-hover && root.enabled ? Theme.hover : transparent;
+    opacity: root.enabled ? 1 : 0.5;
+    accessible-role: button;
+    accessible-label: root.text;
+    accessible-enabled: root.enabled;
+    accessible-action-default => { if (root.enabled) { root.clicked(); } }
+    row := HorizontalLayout {
+        padding-left: root.small ? 6px : 8px;
+        padding-right: self.padding-left;
+        spacing: 6px;
+        if root.has-icon: VerticalLayout {
+            alignment: center;
+            Image {
+                width: root.icon-size;
+                height: root.icon-size;
+                source: root.icon;
+                colorize: root.icon-color;
+                accessible-role: none;
+            }
+        }
+        CompText {
+            text: root.text;
+            font-size: root.small ? 10px : 12px;
+            font-weight: Theme.weight-medium;
+            color: root.ink;
+        }
+    }
+    touch := TouchArea {
+        enabled: root.enabled;
+        mouse-cursor: pointer;
+        clicked => { root.clicked(); }
+    }
+}
+
+/// The ring a focused field draws inside its border (`ring-2 ring-accent/35`).
+component CompFocusRing inherits Rectangle {
+    border-radius: 7px;
+    border-width: 2px;
+    border-color: Theme.accent.with-alpha(0.35);
+}
+
+/// `AppInput` in the panel tone: it commits on Enter and when it loses the focus.
+component CompInput inherits Rectangle {
+    in property <string> id;
+    in property <string> label;
+    in property <string> value;
+    in property <string> placeholder;
+    in property <bool> invalid;
+    in property <bool> enabled: true;
+    height: 28px;
+    border-radius: 8px;
+    opacity: root.enabled ? 1 : 0.6;
+    background: ti.has-focus || touch.has-hover ? Theme.panel-field-hover : Theme.panel-field;
+    changed value => {
+        if (ti.text != root.value) { ti.text = root.value; }
+    }
+    function finish() {
+        if (ti.text != root.value) {
+            Comp.commit(root.id, ti.text);
+            // A refused value leaves the field, a taken one is already in the row.
+            ti.text = root.value;
+        }
+    }
+    touch := TouchArea {
+        mouse-cursor: text;
+        clicked => { if (root.enabled) { ti.focus(); } }
+    }
+    FieldRing {
+        width: root.width - 2 * self.inset;
+        height: root.height - 2 * self.inset;
+        strong: root.invalid || ti.has-focus;
+        strong-color: root.invalid ? Theme.error : Theme.panel-focus;
+    }
+    if ti.has-focus: CompFocusRing { x: 1px; y: 1px; width: parent.width - 2px; height: parent.height - 2px; border-color: root.invalid ? Theme.error.with-alpha(0.35) : Theme.accent.with-alpha(0.35); }
+    Rectangle {
+        x: 11px;
+        width: max(0px, parent.width - 22px);
+        clip: true;
+        if ti.text == "" && root.placeholder != "": CompText {
+            x: 0px;
+            width: parent.width;
+            height: parent.height;
+            text: root.placeholder;
+            overflow: elide;
+            color: Theme.muted;
+        }
+        ti := TextInput {
+            width: 100%;
+            height: 100%;
+            enabled: root.enabled;
+            single-line: true;
+            vertical-alignment: center;
+            font-size: 12px;
+            letter-spacing: Theme.tracking;
+            color: Theme.surface;
+            selection-background-color: Theme.accent.with-alpha(0.4);
+            selection-foreground-color: Theme.surface;
+            accessible-role: text-input;
+            accessible-label: root.label;
+            accessible-enabled: root.enabled;
+            init => { self.text = root.value; }
+            edited => { Comp.typed(root.id, self.text); }
+            accepted => { root.finish(); }
+            key-pressed(event) => {
+                if (event.text == Key.Escape) {
+                    root.finish();
+                    Comp.close();
+                    return accept;
+                }
+                reject
+            }
+            changed has-focus => {
+                if (!self.has-focus) { root.finish(); }
+            }
+        }
+    }
+}
+
+/// `AppTextarea`: `px-3 py-2 leading-relaxed`, committed when it loses the focus.
+export component CompArea inherits Rectangle {
+    in property <string> id;
+    in property <string> label;
+    in property <string> value;
+    in property <string> placeholder;
+    border-radius: 8px;
+    background: ti.has-focus || touch.has-hover ? Theme.panel-field-hover : Theme.panel-field;
+    clip: true;
+    changed value => {
+        if (ti.text != root.value) { ti.text = root.value; }
+    }
+    function finish() {
+        if (ti.text != root.value) {
+            Comp.commit(root.id, ti.text);
+            ti.text = root.value;
+        }
+    }
+    touch := TouchArea {
+        mouse-cursor: text;
+        clicked => { ti.focus(); }
+    }
+    FieldRing {
+        width: root.width - 2 * self.inset;
+        height: root.height - 2 * self.inset;
+        strong: ti.has-focus;
+        strong-color: Theme.panel-focus;
+    }
+    if ti.has-focus: CompFocusRing { x: 1px; y: 1px; width: parent.width - 2px; height: parent.height - 2px; }
+    if ti.text == "" && root.placeholder != "": CompText { x: 13px; y: 11px; text: root.placeholder; color: Theme.muted; }
+    flick := Flickable {
+        x: 13px;
+        y: 11px;
+        width: max(0px, parent.width - 26px);
+        height: max(0px, parent.height - 20px);
+        mouse-drag-pan-enabled: false;
+        content-width: self.width;
+        content-height: max(self.height, ti.preferred-height);
+        ti := TextInput {
+            width: flick.width;
+            height: max(flick.height, self.preferred-height);
+            single-line: false;
+            wrap: word-wrap;
+            font-size: 12px;
+            letter-spacing: Theme.tracking;
+            color: Theme.surface;
+            selection-background-color: Theme.accent.with-alpha(0.4);
+            selection-foreground-color: Theme.surface;
+            accessible-role: text-input;
+            accessible-label: root.label;
+            init => { self.text = root.value; }
+            edited => { Comp.typed(root.id, self.text); }
+            key-pressed(event) => {
+                if (event.text == Key.Escape) {
+                    root.finish();
+                    Comp.close();
+                    return accept;
+                }
+                reject
+            }
+            changed has-focus => {
+                if (!self.has-focus) { root.finish(); }
+            }
+        }
+    }
+}
+
+/// `AppSelect` and `AppPickerField` in a panel: the value and a chevron.
+component CompSelect inherits Rectangle {
+    in property <string> id;
+    in property <string> label;
+    in property <string> value;
+    in property <string> placeholder;
+    in property <bool> enabled: true;
+    /// A picker opens beside the field; a select's list lies over it.
+    in property <bool> picker;
+    height: 28px;
+    border-radius: 8px;
+    opacity: root.enabled ? 1 : 0.6;
+    background: touch.has-hover || Comp.opened == root.id ? Theme.panel-field-hover : Theme.panel-field;
+    accessible-role: combobox;
+    accessible-label: root.label;
+    accessible-value: root.value;
+    accessible-enabled: root.enabled;
+    accessible-action-default => { root.choose(); }
+    function choose() {
+        if (root.enabled) {
+            if (root.picker) {
+                Comp.open(root.id, root.absolute-position.x, root.absolute-position.y, root.width, root.height);
+            } else {
+                Comp.select(root.id, root.absolute-position.x, root.absolute-position.y, root.width);
+            }
+        }
+    }
+    FieldRing {
+        width: root.width - 2 * self.inset;
+        height: root.height - 2 * self.inset;
+    }
+    CompText {
+        x: 9px;
+        width: max(0px, parent.width - 34px);
+        height: parent.height;
+        text: root.value != "" ? root.value : root.placeholder;
+        overflow: elide;
+    }
+    Image {
+        x: parent.width - 21px;
+        width: 12px;
+        height: 12px;
+        source: @image-url("icons/chevron-down.svg");
+        colorize: Theme.muted;
+        accessible-role: none;
+    }
+    touch := TouchArea {
+        enabled: root.enabled;
+        clicked => { root.choose(); }
+    }
+}
+
+/// `AppSwitch` size `sm`: `h-4 w-7 p-0.5`.
+component CompSwitch inherits Rectangle {
+    in property <string> id;
+    in property <string> label;
+    in property <bool> on;
+    in property <bool> mixed;
+    in property <bool> enabled: true;
+    width: 28px;
+    height: 16px;
+    border-radius: 8px;
+    opacity: root.enabled ? 1 : 0.5;
+    background: root.mixed ? Theme.accent.with-alpha(0.2) : root.on ? Theme.accent : Theme.panel-field;
+    border-width: 1px;
+    border-color: root.mixed ? Theme.accent.with-alpha(0.6) : root.on ? Theme.accent : touch.has-hover ? Theme.muted : Theme.border;
+    accessible-role: switch;
+    accessible-label: root.label;
+    accessible-checkable: true;
+    accessible-checked: root.on;
+    accessible-enabled: root.enabled;
+    accessible-action-default => { if (root.enabled) { Comp.act(root.id); } }
+    Rectangle {
+        x: root.mixed ? 8px : root.on ? 14px : 2px;
+        y: 2px;
+        width: 12px;
+        height: 12px;
+        border-radius: 6px;
+        background: root.mixed ? Theme.accent : root.on ? Theme.white : Theme.muted;
+        animate x { duration: 150ms; easing: ease-in-out; }
+    }
+    touch := TouchArea {
+        enabled: root.enabled;
+        mouse-cursor: pointer;
+        clicked => { Comp.act(root.id); }
+    }
+}
+
+component CompCheck inherits Rectangle {
+    in property <bool> on;
+    width: 16px;
+    height: 16px;
+    border-radius: 4px;
+    background: root.on ? Theme.accent : Theme.panel-field;
+    border-width: 1px;
+    border-color: root.on ? Theme.accent : Theme.border;
+    if root.on: Image {
+        width: 12px;
+        height: 12px;
+        source: @image-url("icons/check.svg");
+        colorize: Theme.on-accent;
+        accessible-role: none;
+    }
+}
+
+/// A `rounded border border-dashed` button: a plus and what it creates.
+component CompDashedButton inherits Rectangle {
+    in property <string> text;
+    in property <bool> missing;
+    callback clicked();
+    property <color> line: touch.has-hover ? Theme.accent : root.missing ? Theme.warning.with-alpha(0.6) : Theme.border;
+    property <length> run: root.width - 16px;
+    property <int> dashes: floor(root.run / 5px);
+    property <length> step: root.dashes > 0 ? root.run / root.dashes : 5px;
+    height: 28px;
+    accessible-role: button;
+    accessible-label: root.text;
+    accessible-action-default => { root.clicked(); }
+    for dash in root.dashes: Rectangle {
+        x: 8px + dash * root.step + 1px;
+        y: 0px;
+        width: 3px;
+        height: 1px;
+        background: root.line;
+    }
+    for dash in root.dashes: Rectangle {
+        x: 8px + dash * root.step + 1px;
+        y: root.height - 1px;
+        width: 3px;
+        height: 1px;
+        background: root.line;
+    }
+    for dash in 2: Rectangle {
+        x: 0px;
+        y: 9px + dash * 6px;
+        width: 1px;
+        height: 3px;
+        background: root.line;
+    }
+    for dash in 2: Rectangle {
+        x: root.width - 1px;
+        y: 9px + dash * 6px;
+        width: 1px;
+        height: 3px;
+        background: root.line;
+    }
+    // The corners, each an arc of the 8px radius.
+    for corner in 4: Rectangle {
+        x: mod(corner, 2) == 0 ? 0px : root.width - 8px;
+        y: corner < 2 ? 0px : root.height - 8px;
+        width: 8px;
+        height: 8px;
+        clip: true;
+        Rectangle {
+            x: mod(corner, 2) == 0 ? 0px : -8px;
+            y: corner < 2 ? 0px : -8px;
+            width: 16px;
+            height: 16px;
+            border-radius: 8px;
+            border-width: 1px;
+            border-color: root.line;
+        }
+    }
+    Image {
+        x: 9px;
+        width: 12px;
+        height: 12px;
+        source: @image-url("icons/plus.svg");
+        colorize: touch.has-hover ? Theme.surface : Theme.muted;
+        accessible-role: none;
+    }
+    CompText {
+        x: 27px;
+        width: max(0px, parent.width - 36px);
+        height: parent.height;
+        text: root.text;
+        overflow: elide;
+        color: touch.has-hover ? Theme.surface : Theme.muted;
+    }
+    touch := TouchArea {
+        mouse-cursor: pointer;
+        clicked => { root.clicked(); }
+    }
+}
+
+/// `OverriddenMarker.vue`: a dot and Reset override, in room the row keeps either way.
+export component OverrideMark inherits Rectangle {
+    in property <string> group;
+    in property <bool> on;
+    visible: Comp.marks.room;
+    width: Comp.marks.room ? 24px : 0px;
+    height: 24px;
+    if root.on: Rectangle {
+        x: -8px;
+        width: 6px;
+        height: 6px;
+        border-radius: 3px;
+        background: Theme.accent;
+    }
+    if root.on: CompIconButton {
+        x: 0px;
+        icon: @image-url("icons/rotate-ccw.svg");
+        label: "Reset override";
+        clicked => { Comp.act("reset\u{1f}" + root.group); }
+    }
+}
+
+/// The button of a field a component property or a variable can decide.
+export component CompLinkButton inherits CompIconButton {
+    in property <string> field;
+    icon: @image-url("icons/diamond-plus.svg");
+    active: Comp.opened == "link\u{1f}" + root.field;
+    clicked => {
+        Comp.open("link\u{1f}" + root.field, self.absolute-position.x, self.absolute-position.y, self.width, self.height);
+    }
+}
+
+/// `PropertyBindButton`: links the instance's swap to a property.
+export component CompSwapLinkButton inherits CompIconButton {
+    icon: @image-url("icons/link.svg");
+    active: Comp.opened == "swap-link";
+    label: "Apply component property to Instance";
+    enabled: Comp.link-editable;
+    clicked => {
+        Comp.open("swap-link", self.absolute-position.x, self.absolute-position.y, self.width, self.height);
+    }
+}
+
+/// `InstanceSwapPicker`'s button.
+export component CompSwapButton inherits CompIconButton {
+    icon: @image-url("icons/replace.svg");
+    active: Comp.opened == "swap";
+    label: "Swap instance";
+    enabled: Comp.can-swap;
+    clicked => {
+        Comp.open("swap", self.absolute-position.x, self.absolute-position.y, self.width, self.height);
+    }
+}
+
+/// `PropertyBoundField` in its compact form: the property in place of the layer's name.
+export component CompSwapChip inherits Rectangle {
+    height: 28px;
+    width: min(160px, chip.preferred-width);
+    border-radius: 4px;
+    background: Theme.component.with-alpha(0.15);
+    accessible-role: button;
+    accessible-label: "Instance: " + Comp.swap-property;
+    accessible-action-default => { root.show(); }
+    function show() {
+        Comp.open("swap-chip", root.absolute-position.x, root.absolute-position.y, root.width, root.height);
+    }
+    chip := HorizontalLayout {
+        padding-left: 8px;
+        padding-right: 8px;
+        spacing: 6px;
+        VerticalLayout {
+            alignment: center;
+            Image { width: 14px; height: 14px; source: @image-url("icons/component.svg"); colorize: Theme.component; accessible-role: none; }
+        }
+        CompText { text: Comp.swap-property; color: Theme.component; overflow: elide; }
+    }
+    TouchArea { mouse-cursor: pointer; clicked => { root.show(); } }
+}
+
+/// One row of a component section or of a popover; `row.kind` says which.
+component CompRowView inherits VerticalLayout {
+    in property <CompRow> data;
+    padding-top: root.data.gap;
+    padding-left: root.data.inset;
+    alignment: start;
+
+    // -- Instance properties (`ComponentPropertyRow.vue`): the name in 88px, then the control --
+    if root.data.kind == "switch" || root.data.kind == "text" || root.data.kind == "select" || root.data.kind == "swap": HorizontalLayout {
+        height: 28px;
+        spacing: 8px;
+        CompText { width: 88px; text: root.data.label; overflow: elide; color: Theme.muted; }
+        if root.data.kind == "switch": Rectangle {
+            horizontal-stretch: 1;
+            CompSwitch {
+                x: 0px;
+                id: root.data.id;
+                label: root.data.label;
+                on: root.data.on;
+                mixed: root.data.mixed;
+                enabled: root.data.enabled;
+            }
+        }
+        if root.data.kind == "text": CompInput {
+            horizontal-stretch: 1;
+            id: root.data.id;
+            label: root.data.label;
+            value: root.data.value;
+            placeholder: root.data.placeholder;
+            enabled: root.data.enabled;
+        }
+        if root.data.kind == "select" || root.data.kind == "swap": CompSelect {
+            horizontal-stretch: 1;
+            id: root.data.id;
+            label: root.data.label;
+            value: root.data.value;
+            placeholder: root.data.placeholder;
+            picker: root.data.kind == "swap";
+            enabled: root.data.enabled;
+        }
+    }
+
+    // -- A folding group: an exposed instance, or More options --
+    if root.data.kind == "group": Rectangle {
+        height: 28px;
+        accessible-role: button;
+        accessible-label: root.data.label;
+        accessible-expandable: true;
+        accessible-expanded: root.data.on;
+        accessible-action-default => { Comp.act(root.data.id); }
+        Image {
+            x: 0px;
+            width: 12px;
+            height: 12px;
+            source: root.data.on ? @image-url("icons/chevron-down.svg") : @image-url("icons/chevron-right.svg");
+            colorize: Theme.muted;
+            accessible-role: none;
+        }
+        Image {
+            x: 16px;
+            width: 14px;
+            height: 14px;
+            source: @image-url("icons/component.svg");
+            colorize: Theme.component;
+            accessible-role: none;
+        }
+        CompText { x: 34px; width: max(0px, parent.width - 34px); height: parent.height; text: root.data.label; overflow: elide; }
+        TouchArea { clicked => { Comp.act(root.data.id); } }
+    }
+    if root.data.kind == "more": Rectangle {
+        height: 16.5px;
+        accessible-role: button;
+        accessible-label: root.data.label;
+        accessible-expandable: true;
+        accessible-expanded: root.data.on;
+        accessible-action-default => { Comp.act(root.data.id); }
+        Image {
+            x: 0px;
+            width: 12px;
+            height: 12px;
+            source: root.data.on ? @image-url("icons/chevron-down.svg") : @image-url("icons/chevron-right.svg");
+            colorize: more-touch.has-hover ? Theme.surface : Theme.muted;
+            accessible-role: none;
+        }
+        CompText { x: 20px; height: parent.height; text: root.data.label; font-size: 11px; color: more-touch.has-hover ? Theme.surface : Theme.muted; }
+        more-touch := TouchArea { clicked => { Comp.act(root.data.id); } }
+    }
+
+    // -- Slots of an instance (`SlotPropertyRow.vue`) --
+    if root.data.kind == "slot": HorizontalLayout {
+        height: 28px;
+        spacing: 4px;
+        Rectangle {
+            horizontal-stretch: 1;
+            border-radius: 8px;
+            background: slot-touch.has-hover ? Theme.panel-field-hover : Theme.panel-field;
+            slot-touch := TouchArea {}
+            FieldRing { width: parent.width - 2 * self.inset; height: parent.height - 2 * self.inset; }
+            HorizontalLayout {
+                padding-left: 9px;
+                padding-right: 9px;
+                spacing: 6px;
+                VerticalLayout {
+                    alignment: center;
+                    Image { width: 14px; height: 14px; source: @image-url("icons/square-dashed.svg"); colorize: Theme.slot; accessible-role: none; }
+                }
+                CompText { horizontal-stretch: 1; text: root.data.value; overflow: elide; color: root.data.on ? Theme.surface : Theme.muted; accessible-role: text; accessible-label: root.data.value; }
+                CompText { text: root.data.detail; font-size: 11px; color: Theme.muted; accessible-role: text; accessible-label: root.data.detail; }
+            }
+        }
+        VerticalLayout {
+            alignment: center;
+            slot-add := CompIconButton {
+                icon: @image-url("icons/plus.svg");
+                label: "Add instances";
+                active: Comp.opened == "slot-add\u{1f}" + root.data.id;
+                clicked => { Comp.open("slot-add\u{1f}" + root.data.id, self.absolute-position.x, self.absolute-position.y, self.width, self.height); }
+            }
+        }
+        VerticalLayout {
+            alignment: center;
+            CompIconButton {
+                icon: @image-url("icons/ellipsis.svg");
+                label: root.data.label + " actions";
+                clicked => { Comp.open("slot-menu\u{1f}" + root.data.id, self.absolute-position.x, self.absolute-position.y, self.width, self.height); }
+            }
+        }
+    }
+    if root.data.kind == "slot-limits": HorizontalLayout {
+        height: 20px;
+        alignment: start;
+        limits := Rectangle {
+            width: limits-row.preferred-width;
+            border-radius: 4px;
+            background: root.data.invalid ? Theme.warning.with-alpha(0.15) : limits-touch.has-hover ? Theme.hover : Theme.panel-field;
+            accessible-role: button;
+            accessible-label: root.data.label;
+            accessible-action-default => { limits.show(); }
+            function show() {
+                Comp.open(root.data.id, limits.absolute-position.x, limits.absolute-position.y, limits.width, limits.height);
+            }
+            limits-row := HorizontalLayout {
+                padding-left: 6px;
+                padding-right: 6px;
+                spacing: 4px;
+                VerticalLayout {
+                    alignment: center;
+                    Image {
+                        width: 12px;
+                        height: 12px;
+                        source: root.data.invalid ? @image-url("icons/triangle-alert.svg") : @image-url("icons/check.svg");
+                        colorize: root.data.invalid ? Theme.warning : Theme.success;
+                        accessible-role: none;
+                    }
+                }
+                CompText { text: root.data.label; font-size: 10px; color: root.data.invalid ? Theme.warning : limits-touch.has-hover ? Theme.surface : Theme.muted; }
+            }
+            limits-touch := TouchArea { mouse-cursor: pointer; clicked => { limits.show(); } }
+        }
+    }
+    if root.data.kind == "limit": HorizontalLayout {
+        height: 16px;
+        spacing: 8px;
+        VerticalLayout {
+            padding-top: 1px;
+            Image {
+                width: 14px;
+                height: 14px;
+                source: root.data.on ? @image-url("icons/check.svg") : @image-url("icons/triangle-alert.svg");
+                colorize: root.data.on ? Theme.success : Theme.warning;
+                accessible-role: none;
+            }
+        }
+        CompText { horizontal-stretch: 1; text: root.data.label; overflow: elide; accessible-role: text; accessible-label: root.data.label; }
+    }
+
+    // -- Slots of a component (`SlotAuthoringSection.vue`) --
+    if root.data.kind == "slot-definition": HorizontalLayout {
+        height: 28px;
+        spacing: 4px;
+        CompInput {
+            horizontal-stretch: 1;
+            id: "slot-name\u{1f}" + root.data.id;
+            label: "Slot name";
+            value: root.data.value;
+            enabled: root.data.enabled;
+        }
+        VerticalLayout {
+            alignment: center;
+            CompIconButton {
+                icon: @image-url("icons/sliders-horizontal.svg");
+                label: "Slot settings";
+                active: root.data.open;
+                clicked => { Comp.open("slot-settings\u{1f}" + root.data.id, self.absolute-position.x, self.absolute-position.y, self.width, self.height); }
+            }
+        }
+        VerticalLayout {
+            alignment: center;
+            CompIconButton {
+                icon: @image-url("icons/minus.svg");
+                label: "Remove slot";
+                enabled: root.data.enabled;
+                clicked => { Comp.act("slot-remove\u{1f}" + root.data.id); }
+            }
+        }
+    }
+    if root.data.kind == "pair": HorizontalLayout {
+        spacing: 8px;
+        VerticalLayout {
+            preferred-width: 0px;
+            min-width: 0px;
+            horizontal-stretch: 1;
+            CompLabel { text: root.data.label; }
+            CompInput { id: root.data.id; label: root.data.label; value: root.data.value; placeholder: "No limit"; enabled: root.data.enabled; }
+        }
+        VerticalLayout {
+            preferred-width: 0px;
+            min-width: 0px;
+            horizontal-stretch: 1;
+            CompLabel { text: root.data.second.label; }
+            CompInput { id: root.data.second.id; label: root.data.second.label; value: root.data.second.value; placeholder: "No limit"; enabled: root.data.enabled; }
+        }
+    }
+    if root.data.kind == "preferred": Rectangle {
+        height: 28px;
+        border-radius: 4px;
+        background: preferred-touch.has-hover || preferred-remove.hovered ? Theme.hover : transparent;
+        preferred-touch := TouchArea {}
+        Image { x: 4px; width: 14px; height: 14px; source: @image-url("icons/diamond.svg"); colorize: Theme.component; accessible-role: none; }
+        CompText { x: 24px; width: max(0px, parent.width - 58px); height: parent.height; text: root.data.label; overflow: elide; accessible-role: text; accessible-label: root.data.label; }
+        preferred-remove := CompIconButton {
+            x: parent.width - 28px;
+            icon: @image-url("icons/minus.svg");
+            label: "Remove from preferred";
+            enabled: root.data.enabled;
+            clicked => { Comp.act(root.data.id); }
+        }
+    }
+
+    // -- Buttons and lines of text --
+    if root.data.kind == "button": HorizontalLayout {
+        alignment: start;
+        height: 28px;
+        CompButton {
+            text: root.data.label;
+            has-icon: root.data.tone >= 0;
+            icon: root.data.icon;
+            icon-color: root.data.tone == 0 ? self.ink : CompTone.of(root.data.tone);
+            ink: Theme.surface;
+            soft: root.data.on;
+            enabled: root.data.enabled;
+            clicked => {
+                if (root.data.open) {
+                    Comp.open(root.data.id, self.absolute-position.x, self.absolute-position.y, self.width, self.height);
+                } else {
+                    Comp.act(root.data.id);
+                }
+            }
+        }
+    }
+    if root.data.kind == "plain-button": HorizontalLayout {
+        alignment: start;
+        height: 28px;
+        CompButton { text: root.data.label; enabled: root.data.enabled; clicked => { Comp.act(root.data.id); } }
+    }
+    if root.data.kind == "label": CompLabel { text: root.data.label; ink: root.data.invalid ? Theme.warning : Theme.muted; }
+    if root.data.kind == "note": CompText {
+        text: root.data.label;
+        font-size: 11px;
+        line-height-factor: 1.23;
+        wrap: word-wrap;
+        color: root.data.invalid ? Theme.warning : Theme.muted;
+        accessible-role: text;
+        accessible-label: root.data.label;
+    }
+    if root.data.kind == "read-only": CompText {
+        text: root.data.label;
+        wrap: word-wrap;
+        color: root.data.on ? Theme.surface : Theme.muted;
+        accessible-role: text;
+        accessible-label: root.data.label;
+    }
+    if root.data.kind == "warning": Rectangle {
+        border-radius: 4px;
+        background: Theme.warning.with-alpha(0.1);
+        HorizontalLayout {
+            padding-left: 8px;
+            padding-right: 8px;
+            padding-top: 6px;
+            padding-bottom: 6px;
+            spacing: 6px;
+            VerticalLayout {
+                padding-top: 2px;
+                alignment: start;
+                Image { width: 12px; height: 12px; source: @image-url("icons/triangle-alert.svg"); colorize: Theme.warning; accessible-role: none; }
+            }
+            CompText {
+                horizontal-stretch: 1;
+                min-width: 0px;
+                text: root.data.label;
+                font-size: 11px;
+                line-height-factor: 1.192;
+                wrap: word-wrap;
+                vertical-alignment: top;
+                color: Theme.warning;
+                accessible-role: text;
+                accessible-label: root.data.label;
+            }
+            if root.data.detail != "": VerticalLayout {
+                alignment: start;
+                CompText {
+                    height: 16px;
+                    text: root.data.detail;
+                    font-size: 11px;
+                    color: Theme.warning;
+                    accessible-role: button;
+                    accessible-label: root.data.detail;
+                    accessible-action-default => { Comp.act(root.data.id); }
+                    if warning-touch.has-hover: Rectangle { y: 14px; height: 1px; background: Theme.warning; }
+                    warning-touch := TouchArea { mouse-cursor: pointer; clicked => { Comp.act(root.data.id); } }
+                }
+            }
+        }
+    }
+    if root.data.kind == "error": Rectangle {
+        border-radius: 4px;
+        background: Theme.error.with-alpha(0.1);
+        VerticalLayout {
+            padding-left: 8px;
+            padding-right: 8px;
+            padding-top: 6px;
+            padding-bottom: 6px;
+            CompText { text: root.data.label; font-size: 10px; line-height-factor: 1.311; wrap: word-wrap; color: Theme.error; accessible-role: text; accessible-label: root.data.label; }
+        }
+    }
+
+    // -- Fields over the whole width --
+    if root.data.kind == "field": CompInput {
+        id: root.data.id;
+        label: root.data.label;
+        value: root.data.value;
+        placeholder: root.data.placeholder;
+        invalid: root.data.invalid;
+        enabled: root.data.enabled;
+    }
+    if root.data.kind == "area" || root.data.kind == "area-small": CompArea {
+        height: root.data.kind == "area" ? 76.5px : 57px;
+        id: root.data.id;
+        label: root.data.label;
+        value: root.data.value;
+    }
+    if root.data.kind == "wide-select" || root.data.kind == "wide-picker": CompSelect {
+        id: root.data.id;
+        label: root.data.label;
+        value: root.data.value;
+        placeholder: root.data.placeholder;
+        picker: root.data.kind == "wide-picker";
+        enabled: root.data.enabled;
+    }
+    if root.data.kind == "wide-switch": HorizontalLayout {
+        height: 16px;
+        spacing: 8px;
+        if root.data.detail != "": CompText { horizontal-stretch: 1; text: root.data.detail; overflow: elide; }
+        CompSwitch { id: root.data.id; label: root.data.label; on: root.data.on; enabled: root.data.enabled; }
+        if root.data.detail == "": Rectangle { horizontal-stretch: 1; }
+    }
+    if root.data.kind == "dashed": CompDashedButton { text: root.data.label; missing: root.data.invalid; clicked => { Comp.act(root.data.id); } }
+
+    // -- A component's properties (`PropertyRow.vue`) --
+    if root.data.kind == "property": Rectangle {
+        height: 28px;
+        ReorderRow {
+            x: -6px;
+            width: parent.width + 12px;
+            height: 28px;
+            list: "property";
+            item: root.data.id;
+            line: 1;
+            movable: root.data.on && root.data.enabled;
+            property-row := Rectangle {
+                height: 28px;
+                border-radius: 4px;
+                background: root.data.open || property-touch.has-hover ? Theme.hover : transparent;
+                accessible-role: button;
+                accessible-label: root.data.label + "· " + root.data.value;
+                accessible-action-default => { property-row.show(); }
+                function show() {
+                    Comp.open("property\u{1f}" + root.data.id, property-row.absolute-position.x, property-row.absolute-position.y, property-row.width, property-row.height);
+                }
+                HorizontalLayout {
+                    padding-left: 6px;
+                    padding-right: 6px;
+                    spacing: 6px;
+                    VerticalLayout {
+                        alignment: center;
+                        Image { width: 14px; height: 14px; source: root.data.icon; colorize: Theme.muted; accessible-role: none; }
+                    }
+                    CompText { text: root.data.label; max-width: property-row.width - 60px; overflow: elide; }
+                    CompText { horizontal-stretch: 1; min-width: 0px; text: "· " + root.data.value; overflow: elide; color: Theme.muted; }
+                }
+                property-touch := TouchArea { clicked => { property-row.show(); } }
+            }
+        }
+    }
+    if root.data.kind == "nested": Rectangle {
+        height: 28px;
+        nested-row := Rectangle {
+            x: -6px;
+            width: parent.width + 12px;
+            height: 28px;
+            border-radius: 4px;
+            property <bool> hovered: nested-touch.has-hover || nested-hide.hovered;
+            background: nested-row.hovered ? Theme.hover : transparent;
+            accessible-role: button;
+            accessible-label: root.data.label;
+            accessible-action-default => { Comp.act("select\u{1f}" + root.data.id); }
+            nested-touch := TouchArea { clicked => { Comp.act("select\u{1f}" + root.data.id); } }
+            Image { x: 6px; width: 14px; height: 14px; source: @image-url("icons/component.svg"); colorize: Theme.component; accessible-role: none; }
+            CompText { x: 26px; width: max(0px, parent.width - 60px); height: parent.height; text: root.data.label; overflow: elide; }
+            nested-hide := CompIconButton {
+                x: parent.width - 30px;
+                opacity: nested-row.hovered ? 1 : 0;
+                icon: @image-url("icons/minus.svg");
+                label: "Stop exposing " + root.data.label;
+                enabled: root.data.enabled;
+                clicked => { Comp.act("hide\u{1f}" + root.data.id); }
+            }
+        }
+    }
+    if root.data.kind == "expose": Rectangle {
+        height: 28px;
+        border-radius: 4px;
+        background: root.data.enabled && expose-touch.has-hover ? Theme.hover : transparent;
+        accessible-role: checkbox;
+        accessible-label: root.data.label;
+        accessible-checkable: true;
+        accessible-checked: root.data.on;
+        accessible-enabled: root.data.enabled;
+        accessible-action-default => { if (root.data.enabled) { Comp.act(root.data.id); } }
+        CompCheck { x: 6px; on: root.data.on; opacity: root.data.enabled ? 1 : 0.5; }
+        Image { x: 30px; width: 14px; height: 14px; source: @image-url("icons/component.svg"); colorize: Theme.component; accessible-role: none; }
+        CompText { x: 52px; width: max(0px, parent.width - 58px); height: parent.height; text: root.data.label; overflow: elide; color: root.data.enabled ? Theme.surface : Theme.muted; }
+        expose-touch := TouchArea { clicked => { if (root.data.enabled) { Comp.act(root.data.id); } } }
+        Tip { label: root.data.detail; hovered: expose-touch.has-hover; pressed: expose-touch.pressed; enabled: root.data.enabled; }
+    }
+
+    // -- A variant property's values (`VariantValueList.vue`) --
+    if root.data.kind == "value": ReorderRow {
+        height: 28px;
+        list: "variant-value";
+        item: root.data.value;
+        movable: root.data.enabled;
+        value-row := HorizontalLayout {
+            height: 28px;
+            spacing: 4px;
+            Rectangle {
+                width: 14px;
+                grip := TouchArea { mouse-cursor: grab; }
+                Image {
+                    width: 14px;
+                    height: 14px;
+                    visible: grip.has-hover || value-remove.hovered;
+                    source: @image-url("icons/grip-vertical.svg");
+                    colorize: Theme.muted;
+                    accessible-role: none;
+                }
+            }
+            CompInput { horizontal-stretch: 1; id: root.data.id; label: root.data.label; value: root.data.value; enabled: root.data.enabled; }
+            VerticalLayout {
+                alignment: center;
+                value-remove := CompIconButton {
+                    width: 19.6px;
+                    icon: @image-url("icons/minus.svg");
+                    label: root.data.detail;
+                    enabled: root.data.on;
+                    clicked => { Comp.act("value-remove\u{1f}" + root.data.value); }
+                }
+            }
+        }
+    }
+    if root.data.kind == "value-add": HorizontalLayout {
+        height: 28px;
+        padding-left: 18px;
+        padding-right: 23.6px;
+        CompInput { id: root.data.id; label: root.data.label; value: ""; placeholder: root.data.label; enabled: root.data.enabled; }
+    }
+
+    // -- Layers a property decides (`PropertyBindings.vue`) --
+    if root.data.kind == "layers": Rectangle {
+        height: 24px;
+        border-radius: 8px;
+        background: layers-touch.has-hover ? Theme.hover : transparent;
+        accessible-role: button;
+        accessible-label: root.data.label;
+        accessible-expandable: true;
+        accessible-expanded: root.data.on;
+        accessible-action-default => { Comp.act(root.data.id); }
+        HorizontalLayout {
+            padding-left: 6px;
+            padding-right: 6px;
+            spacing: 4px;
+            VerticalLayout {
+                alignment: center;
+                Image {
+                    width: 14px;
+                    height: 14px;
+                    source: root.data.on ? @image-url("icons/chevron-down.svg") : @image-url("icons/chevron-right.svg");
+                    colorize: Theme.muted;
+                    accessible-role: none;
+                }
+            }
+            VerticalLayout {
+                alignment: center;
+                Image { width: 14px; height: 14px; source: root.data.icon; colorize: Theme.muted; accessible-role: none; }
+            }
+            CompText { horizontal-stretch: 1; min-width: 0px; text: root.data.label; font-size: 10px; font-weight: Theme.weight-medium; color: Theme.muted; overflow: elide; }
+            CompText { text: root.data.detail; font-size: 10px; font-weight: Theme.weight-medium; color: Theme.muted; }
+        }
+        layers-touch := TouchArea { clicked => { Comp.act(root.data.id); } }
+    }
+    if root.data.kind == "layer": HorizontalLayout {
+        height: 24px;
+        spacing: 4px;
+        Rectangle {
+            horizontal-stretch: 1;
+            border-radius: 8px;
+            background: layer-touch.has-hover ? Theme.hover : transparent;
+            accessible-role: button;
+            accessible-label: root.data.label;
+            accessible-action-default => { Comp.act("select\u{1f}" + root.data.id); }
+            Image { x: 6px; width: 14px; height: 14px; source: root.data.icon; colorize: layer-touch.has-hover ? Theme.surface : Theme.muted; accessible-role: none; }
+            CompText {
+                x: 26px;
+                width: max(0px, parent.width - 32px);
+                height: parent.height;
+                text: root.data.value;
+                font-size: 10px;
+                font-weight: Theme.weight-medium;
+                overflow: elide;
+                color: layer-touch.has-hover ? Theme.surface : Theme.muted;
+            }
+            layer-touch := TouchArea { mouse-cursor: pointer; clicked => { Comp.act("select\u{1f}" + root.data.id); } }
+        }
+        CompIconButton {
+            icon: @image-url("icons/unlink.svg");
+            label: "Detach property: " + root.data.label;
+            enabled: root.data.enabled;
+            clicked => { Comp.act(root.data.detail); }
+        }
+    }
+
+    // -- A field that follows a property (`BoundFieldRow.vue`) --
+    if root.data.kind == "bound": HorizontalLayout {
+        height: 28px;
+        spacing: 4px;
+        accessible-role: groupbox;
+        accessible-label: root.data.detail;
+        chip := Rectangle {
+            horizontal-stretch: 1;
+            border-radius: 4px;
+            background: root.data.tone == 1 ? Theme.component.with-alpha(0.15) : root.data.tone == 5 ? Theme.error-bg : Theme.input;
+            property <color> ink: root.data.tone == 1 ? Theme.component : root.data.tone == 5 ? Theme.error : Theme.surface;
+            HorizontalLayout {
+                padding-left: 8px;
+                padding-right: 8px;
+                spacing: 6px;
+                VerticalLayout {
+                    alignment: center;
+                    Image { width: 14px; height: 14px; source: root.data.icon; colorize: root.data.tone == 1 ? Theme.component : Theme.muted; accessible-role: none; }
+                }
+                CompText { horizontal-stretch: 1; min-width: 0px; text: root.data.label; overflow: elide; color: chip.ink; accessible-role: text; accessible-label: root.data.label; }
+                if root.data.value != "": CompText { max-width: 96px; text: root.data.value; overflow: elide; color: Theme.muted; accessible-role: text; accessible-label: root.data.value; }
+            }
+        }
+        if root.data.tone == 1: VerticalLayout {
+            alignment: center;
+            CompIconButton { icon: @image-url("icons/crosshair.svg"); label: "Go to property"; clicked => { Comp.act("go-to-property"); } }
+        }
+        VerticalLayout {
+            alignment: center;
+            CompIconButton { icon: @image-url("icons/unlink.svg"); label: root.data.tone == 1 ? "Detach property" : "Detach variable"; enabled: root.data.enabled; clicked => { Comp.act(root.data.id); } }
+        }
+    }
+
+    // -- Behaviours (`BehaviourSection.vue`) --
+    if root.data.kind == "behaviour": HorizontalLayout {
+        height: root.data.on ? 20px : 16px;
+        spacing: 6px;
+        VerticalLayout {
+            alignment: center;
+            Image { width: 14px; height: 14px; source: @image-url("icons/mouse-pointer-click.svg"); colorize: Theme.component; accessible-role: none; }
+        }
+        CompText { horizontal-stretch: 1; text: root.data.label; font-weight: Theme.weight-medium; overflow: elide; accessible-role: text; accessible-label: root.data.label; }
+        if root.data.on: Rectangle {
+            border-radius: 4px;
+            background: Theme.panel-field;
+            HorizontalLayout {
+                padding-left: 6px;
+                padding-right: 6px;
+                spacing: 4px;
+                VerticalLayout {
+                    alignment: center;
+                    Image { width: 12px; height: 12px; source: @image-url("icons/check.svg"); colorize: Theme.success; accessible-role: none; }
+                }
+                CompText { text: "Ready"; font-size: 10px; color: Theme.muted; accessible-role: text; accessible-label: "Ready"; }
+            }
+        }
+    }
+    if root.data.kind == "needed": Rectangle {
+        border-radius: 4px;
+        background: Theme.warning.with-alpha(0.1);
+        HorizontalLayout {
+            padding-left: 6px;
+            padding-right: 6px;
+            padding-top: 4px;
+            padding-bottom: 4px;
+            spacing: 6px;
+            VerticalLayout {
+                padding-top: 2px;
+                alignment: start;
+                Image { width: 12px; height: 12px; source: @image-url("icons/triangle-alert.svg"); colorize: Theme.warning; accessible-role: none; }
+            }
+            CompText {
+                horizontal-stretch: 1;
+                min-width: 0px;
+                text: root.data.label;
+                font-size: 11px;
+                line-height-factor: 1.192;
+                wrap: word-wrap;
+                color: Theme.warning;
+                accessible-role: text;
+                accessible-label: root.data.label;
+            }
+        }
+    }
+    // Two selects side by side, each under its label; the second may be missing.
+    if root.data.kind == "selects": HorizontalLayout {
+        spacing: 4px;
+        VerticalLayout {
+            preferred-width: 0px;
+            min-width: 0px;
+            horizontal-stretch: 1;
+            CompLabel { text: root.data.label; }
+            CompSelect { id: root.data.id; label: root.data.detail; value: root.data.value; }
+        }
+        VerticalLayout {
+            preferred-width: 0px;
+            min-width: 0px;
+            horizontal-stretch: 1;
+            if root.data.second.id != "": CompLabel { text: root.data.second.label; }
+            if root.data.second.id != "": CompSelect { id: root.data.second.id; label: root.data.second.name; value: root.data.second.value; }
+        }
+    }
+    if root.data.kind == "numbers": HorizontalLayout {
+        height: 28px;
+        spacing: 4px;
+        NumberBox {
+            preferred-width: 0px;
+            min-width: 0px;
+            horizontal-stretch: 1;
+            label: root.data.label;
+            prefix: root.data.label;
+            value: root.data.value;
+            field-id: root.data.id;
+        }
+        NumberBox {
+            preferred-width: 0px;
+            min-width: 0px;
+            horizontal-stretch: 1;
+            label: root.data.second.label;
+            prefix: root.data.second.label;
+            value: root.data.second.value;
+            field-id: root.data.second.id;
+        }
+    }
+}
+
+/// `PanelSection`: its title, its actions, then the rows.
+component CompSection inherits Rectangle {
+    in property <string> title;
+    in property <color> title-color: Theme.muted;
+    in property <[CompRow]> rows;
+    accessible-role: region;
+    accessible-label: root.title;
+    VerticalLayout {
+        padding-left: 12px;
+        padding-right: 12px;
+        padding-top: 6px;
+        padding-bottom: 12px;
+        HorizontalLayout {
+            height: 28px;
+            padding-top: 2px;
+            padding-bottom: 2px;
+            spacing: 2px;
+            Text {
+                horizontal-stretch: 1;
+                text: root.title;
+                vertical-alignment: center;
+                font-size: 10.5px;
+                font-weight: Theme.weight-medium;
+                letter-spacing: 0.105px;
+                color: root.title-color;
+                accessible-role: none;
+            }
+            @children
+        }
+        for row in root.rows: CompRowView { data: row; }
+    }
+}
+
+/// `ComponentPropertiesSection.vue`: the values of the selected instances.
+export component InstancePropertiesSection inherits CompSection {
+    title: Comp.instance-title;
+    title-color: Theme.component;
+    rows: Comp.instance-rows;
+}
+
+/// What a text layer's content follows (`TextContentSection.vue`).
+export component BoundContentBand inherits VerticalLayout {
+    padding-left: 14px;
+    padding-right: 14px;
+    padding-top: 10px;
+    padding-bottom: 14px;
+    for row in Comp.content-rows: CompRowView { data: row; }
+}
+
+/// The property that decides a layer's visibility, in the Appearance section.
+export component BoundVisibleRows inherits VerticalLayout {
+    for row in Comp.visible-rows: CompRowView { data: row; }
+}
+
+/// The sections a layer's component adds under its description: Annotations, Variants,
+/// Properties, Slots and Behaviour, in the order of `DesignPanel.vue`.
+export component ComponentSections inherits VerticalLayout {
+    if Comp.show-annotations: CompSection {
+        title: "Annotations";
+        rows: Comp.annotation-rows;
+    }
+    if Comp.show-variant: CompSection {
+        title: "Variants";
+        rows: Comp.variant-rows;
+    }
+    if Comp.show-properties: CompSection {
+        title: "Properties";
+        rows: Comp.property-rows;
+        create := CompIconButton {
+            icon: @image-url("icons/plus.svg");
+            label: "Create property…";
+            enabled: Comp.properties-editable;
+            clicked => {
+                Comp.open("create-property", self.absolute-position.x, self.absolute-position.y, self.width, self.height);
+            }
+        }
+    }
+    if Comp.show-slots: CompSection {
+        title: "Slots";
+        rows: Comp.slot-rows;
+    }
+    if Comp.show-behaviour: CompSection {
+        title: "Behaviour";
+        rows: Comp.behaviour-rows;
+        CompIconButton {
+            icon: Comp.has-behaviour ? @image-url("icons/minus.svg") : @image-url("icons/plus.svg");
+            label: Comp.has-behaviour ? "Remove behaviour" : "Add behaviour";
+            active: Comp.opened == "behaviour-add";
+            clicked => {
+                if (Comp.has-behaviour) {
+                    Comp.act("behaviour-remove");
+                } else {
+                    Comp.open("behaviour-add", self.absolute-position.x, self.absolute-position.y, self.width, self.height);
+                }
+            }
+        }
+    }
+}
+
+/// `rounded-xl` on the panel colour under the floating shadow.
+component CompSurface inherits Rectangle {
+    background: Theme.panel;
+    border-radius: 12px;
+    border-width: 1px;
+    border-color: Theme.border;
+    drop-shadow-color: Theme.floating-shadow-color;
+    drop-shadow-blur: Theme.floating-shadow-blur;
+    drop-shadow-offset-y: Theme.floating-shadow-y;
+}
+
+/// A popover of rows: a property's settings, a slot's, its limits, or the nested instances.
+component CompForm inherits CompSurface {
+    in property <length> room;
+    width: Comp.form-width;
+    height: min(body.preferred-height, root.room);
+    clip: true;
+    accessible-role: groupbox;
+    accessible-label: Comp.form-title;
+    TouchArea { clicked => { Comp.focus-canvas(); } }
+    flick := Flickable {
+        mouse-drag-pan-enabled: false;
+        content-width: self.width;
+        content-height: body.preferred-height;
+        body := VerticalLayout {
+            width: flick.width;
+            alignment: start;
+            HorizontalLayout {
+                height: 44px;
+                padding: 8px;
+                padding-left: 12px;
+                padding-right: 12px;
+                spacing: 6px;
+                if Comp.form-tone >= 0: VerticalLayout {
+                    alignment: center;
+                    Image { width: 14px; height: 14px; source: Comp.form-icon; colorize: CompTone.of(Comp.form-tone); accessible-role: none; }
+                }
+                CompText {
+                    horizontal-stretch: Comp.form-note == "" ? 1 : 0;
+                    text: Comp.form-title;
+                    font-weight: Theme.weight-semibold;
+                    overflow: elide;
+                    accessible-role: text;
+                    accessible-label: Comp.form-title;
+                }
+                if Comp.form-note != "": CompText { horizontal-stretch: 1; text: Comp.form-note; font-size: 11px; color: Theme.muted; accessible-role: text; accessible-label: Comp.form-note; }
+                form-close := Rectangle {
+                    width: 30px;
+                    border-radius: 8px;
+                    background: close-touch.has-hover ? Theme.hover : transparent;
+                    accessible-role: button;
+                    accessible-label: "Close";
+                    accessible-action-default => { Comp.close-form(); }
+                    Image { width: 14px; height: 14px; source: @image-url("icons/x.svg"); colorize: close-touch.has-hover ? Theme.surface : Theme.muted; accessible-role: none; }
+                    close-touch := TouchArea { clicked => { Comp.focus-canvas(); Comp.close-form(); } }
+                }
+            }
+            Rectangle { height: 1px; background: Theme.border; }
+            VerticalLayout {
+                padding: Comp.form-padding;
+                for row in Comp.form-rows: CompRowView { data: row; }
+            }
+            if Comp.form-delete: Rectangle { height: 1px; background: Theme.border; }
+            if Comp.form-delete: HorizontalLayout {
+                height: 40px;
+                padding: 8px;
+                padding-left: 12px;
+                alignment: start;
+                CompButton {
+                    small: true;
+                    text: "Delete property";
+                    has-icon: true;
+                    icon: @image-url("icons/trash.svg");
+                    ink: Theme.error;
+                    enabled: Comp.form-editable;
+                    clicked => { Comp.act("property-delete"); }
+                }
+            }
+        }
+    }
+}
+
+/// `AppPicker.vue`: a title, a search field, the choices, and what else the list offers.
+component CompPicker inherits CompSurface {
+    in property <length> room;
+    property <length> footer: Comp.picker-footer.length == 0 ? 0px : 9px + 24px * Comp.picker-footer.length;
+    property <length> content: Comp.picker-items.length == 0 ? 40.5px : Comp.picker-height + 8px;
+    property <length> row-height: Comp.picker-compact ? 28px : 40px;
+    width: 256px;
+    height: min(80px + root.content + root.footer, 384px, root.room);
+    clip: true;
+    accessible-role: list;
+    accessible-label: Comp.picker-title;
+    TouchArea { clicked => { search.focus(); } }
+    CompText {
+        x: 12px;
+        y: 0px;
+        width: parent.width - 48px;
+        height: 35px;
+        text: Comp.picker-title;
+        font-weight: Theme.weight-medium;
+        overflow: elide;
+        accessible-role: text;
+        accessible-label: Comp.picker-title;
+    }
+    CompIconButton {
+        x: parent.width - 32px;
+        y: 5.5px;
+        icon: @image-url("icons/x.svg");
+        label: "Close";
+        clicked => { Comp.close(); }
+    }
+    Rectangle { y: 35px; height: 1px; background: Theme.border; }
+    Rectangle {
+        x: 8px;
+        y: 44px;
+        width: parent.width - 16px;
+        height: 28px;
+        border-radius: 8px;
+        background: search.has-focus ? Theme.panel-field-hover : Theme.panel-field;
+        FieldRing {
+            width: parent.width - 2 * self.inset;
+            height: parent.height - 2 * self.inset;
+            strong: search.has-focus;
+            strong-color: Theme.panel-focus;
+        }
+        if search.has-focus: CompFocusRing { x: 1px; y: 1px; width: parent.width - 2px; height: parent.height - 2px; }
+        Image { x: 9px; width: 14px; height: 14px; source: @image-url("icons/search.svg"); colorize: Theme.muted; accessible-role: none; }
+        if search.text == "": CompText { x: 29px; height: parent.height; text: Comp.picker-search; color: Theme.muted; }
+        search := TextInput {
+            x: 29px;
+            width: parent.width - 38px;
+            height: parent.height;
+            single-line: true;
+            vertical-alignment: center;
+            font-size: 12px;
+            letter-spacing: Theme.tracking;
+            color: Theme.surface;
+            selection-background-color: Theme.accent.with-alpha(0.4);
+            selection-foreground-color: Theme.surface;
+            accessible-role: text-input;
+            accessible-label: Comp.picker-search;
+            init => { self.focus(); }
+            edited => { Comp.picker-typed(self.text); }
+            accepted => { Comp.picker-accept(); }
+            key-pressed(event) => {
+                if (event.text == Key.Escape) { Comp.close(); return accept; }
+                if (event.text == Key.DownArrow) { Comp.picker-step(true); return accept; }
+                if (event.text == Key.UpArrow) { Comp.picker-step(false); return accept; }
+                reject
+            }
+        }
+    }
+    if Comp.picker-items.length == 0: CompText {
+        x: 12px;
+        y: 88px;
+        text: Comp.picker-empty;
+        font-size: 11px;
+        color: Theme.muted;
+        accessible-role: text;
+        accessible-label: Comp.picker-empty;
+    }
+    lines := Flickable {
+        x: 8px;
+        y: 80px;
+        width: parent.width - 16px;
+        height: max(0px, root.height - 80px - root.footer);
+        mouse-drag-pan-enabled: false;
+        content-width: self.width;
+        content-height: Comp.picker-height + 8px;
+        content-y <=> Comp.picker-scroll;
+        VerticalLayout {
+            width: lines.width;
+            alignment: start;
+            for item[index] in Comp.picker-items: Rectangle {
+                height: item.group ? (index == 0 ? 19px : 27px) : root.row-height;
+                if item.group: CompText {
+                    x: 4px;
+                    y: index == 0 ? 0px : 8px;
+                    width: parent.width - 8px;
+                    height: 15px;
+                    text: item.label;
+                    font-size: 10px;
+                    font-weight: Theme.weight-medium;
+                    letter-spacing: 0.25px;
+                    overflow: elide;
+                    color: Theme.muted;
+                }
+                if !item.group: Rectangle {
+                    border-radius: 4px;
+                    background: index == Comp.picker-current ? Theme.hover : transparent;
+                    opacity: item.enabled ? 1 : 0.5;
+                    accessible-role: list-item;
+                    accessible-label: item.label;
+                    accessible-description: item.description;
+                    accessible-item-selected: item.selected;
+                    accessible-enabled: item.enabled;
+                    accessible-action-default => { if (item.enabled) { Comp.picker-pick(index); } }
+                    property <length> lead: !item.has-icon ? 0px : Comp.picker-compact ? 28px : 40px;
+                    if item.has-icon && Comp.picker-compact: Rectangle {
+                        x: 4px;
+                        width: 20px;
+                        height: 20px;
+                        Image { width: 14px; height: 14px; source: item.icon; colorize: CompTone.of(item.tone); accessible-role: none; }
+                    }
+                    if item.has-icon && !Comp.picker-compact: Rectangle {
+                        x: 4px;
+                        width: 32px;
+                        height: 32px;
+                        border-radius: 4px;
+                        background: Theme.panel-secondary;
+                        // The picture is a 40 px preview behind the 30 px the tile's edge leaves, as
+                        // `AssetThumbnail` draws it.
+                        if item.thumbnail.width > 0: Rectangle {
+                            width: 30px;
+                            height: 30px;
+                            border-radius: 3px;
+                            clip: true;
+                            Image { width: 40px; height: 40px; source: item.thumbnail; image-fit: contain; accessible-role: none; }
+                        }
+                        if item.thumbnail.width == 0: Image { width: 14px; height: 14px; source: item.icon; colorize: CompTone.of(item.tone); accessible-role: none; }
+                        Rectangle { border-radius: 4px; border-width: 1px; border-color: Theme.border; }
+                    }
+                    CompText {
+                        x: 4px + parent.lead;
+                        y: item.description == "" ? (parent.height - 16px) / 2 : (parent.height - 31px) / 2;
+                        width: max(0px, parent.width - 8px - parent.lead - (item.trailing != "" ? min(80px, trail.preferred-width) + 8px : 0px) - (item.selected ? 20px : 0px));
+                        height: 16px;
+                        text: item.label;
+                        overflow: elide;
+                    }
+                    if item.description != "": CompText {
+                        x: 4px + parent.lead;
+                        y: (parent.height - 31px) / 2 + 16px;
+                        width: parent.width - 8px - parent.lead - (item.selected ? 20px : 0px);
+                        height: 15px;
+                        text: item.description;
+                        font-size: 10px;
+                        overflow: elide;
+                        color: Theme.muted;
+                    }
+                    trail := CompText {
+                        visible: item.trailing != "";
+                        x: parent.width - 4px - self.width - (item.selected ? 20px : 0px);
+                        width: min(80px, self.preferred-width);
+                        height: parent.height;
+                        text: item.trailing;
+                        overflow: elide;
+                        color: Theme.muted;
+                    }
+                    if item.selected: Image {
+                        x: parent.width - 16px;
+                        width: 12px;
+                        height: 12px;
+                        source: @image-url("icons/check.svg");
+                        colorize: Theme.primary;
+                        accessible-role: none;
+                    }
+                    item-touch := TouchArea {
+                        enabled: item.enabled;
+                        mouse-cursor: pointer;
+                        clicked => { Comp.picker-pick(index); }
+                        changed has-hover => {
+                            if (self.has-hover) { Comp.picker-current = index; }
+                        }
+                    }
+                }
+            }
+        }
+    }
+    if Comp.picker-footer.length > 0: Rectangle {
+        y: root.height - root.footer;
+        height: root.footer;
+        Rectangle { y: 0px; height: 1px; background: Theme.border; }
+        for action[index] in Comp.picker-footer: Rectangle {
+            x: 4px;
+            y: 5px + index * 24px;
+            width: parent.width - 8px;
+            height: 24px;
+            border-radius: 8px;
+            opacity: action.enabled ? 1 : 0.5;
+            background: action.enabled && action-touch.has-hover ? Theme.hover : transparent;
+            accessible-role: button;
+            accessible-label: action.label;
+            accessible-enabled: action.enabled;
+            accessible-action-default => { if (action.enabled) { Comp.picker-action(action.id); } }
+            Image { x: 6px; width: 12px; height: 12px; source: action.icon; colorize: action-touch.has-hover ? Theme.surface : Theme.muted; accessible-role: none; }
+            CompText {
+                x: 24px;
+                height: parent.height;
+                text: action.label;
+                font-size: 10px;
+                font-weight: Theme.weight-medium;
+                color: action-touch.has-hover ? Theme.surface : Theme.muted;
+            }
+            action-touch := TouchArea { enabled: action.enabled; mouse-cursor: pointer; clicked => { Comp.picker-action(action.id); } }
+        }
+    }
+}
+
+/// A dropdown menu (`useMenuUI`): `p-1.5`, items `h-6 rounded-md px-2 gap-2`.
+component CompMenu inherits CompSurface {
+    width: Comp.menu-width;
+    height: items.preferred-height;
+    accessible-role: list;
+    accessible-label: "Menu";
+    TouchArea {}
+    items := VerticalLayout {
+        padding: 6px;
+        for item[index] in Comp.menu-items: Rectangle {
+            height: item.label == "" ? 9px : 24px;
+            if item.label == "": Rectangle { x: 4px; width: parent.width - 8px; height: 1px; background: Theme.border; }
+            if item.heading: CompText {
+                x: 8px;
+                height: parent.height;
+                text: item.label;
+                font-size: 11px;
+                color: Theme.muted;
+            }
+            if item.label != "" && !item.heading: Rectangle {
+                border-radius: 6px;
+                background: item.enabled && menu-touch.has-hover ? Theme.hover : transparent;
+                accessible-role: list-item;
+                accessible-label: item.label;
+                accessible-enabled: item.enabled;
+                accessible-action-default => { if (item.enabled) { Comp.menu-pick(index); } }
+                Image { x: 8px; width: 14px; height: 14px; source: item.icon; colorize: Theme.muted; accessible-role: none; }
+                CompText { x: 30px; width: parent.width - 38px; height: parent.height; text: item.label; overflow: elide; color: item.enabled ? Theme.surface : Theme.muted.with-alpha(0.5); }
+                menu-touch := TouchArea { enabled: item.enabled; clicked => { Comp.menu-pick(index); } }
+            }
+        }
+    }
+}
+
+/// What the component controls open, over the whole window: a press outside closes it.
+export component ComponentsLayer inherits Rectangle {
+    if Comp.form-open: TouchArea {
+        // The field that holds the caret commits before its row goes away.
+        pointer-event(event) => { if (event.kind == PointerEventKind.down) { Comp.focus-canvas(); } }
+        clicked => { Comp.close-form(); }
+    }
+    if Comp.form-open: CompForm {
+        room: root.height - 16px;
+        x: max(8px, min(Comp.form-x, root.width - self.width - 8px));
+        y: max(8px, min(Comp.form-y, root.height - self.height - 8px));
+    }
+    if Comp.picker-open || Comp.menu-open: TouchArea { clicked => { Comp.close(); } }
+    if Comp.picker-open: CompPicker {
+        room: root.height - 16px;
+        x: max(8px, min(Comp.picker-x, root.width - self.width - 8px));
+        y: max(8px, min(Comp.picker-y, root.height - self.height - 8px));
+    }
+    if Comp.menu-open: CompMenu {
+        x: max(8px, Comp.menu-right - self.width);
+        y: max(8px, min(Comp.menu-y, root.height - self.height - 8px));
+    }
+}

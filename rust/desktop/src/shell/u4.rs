@@ -27,10 +27,9 @@ use slint::{ComponentHandle as _, ModelRc, SharedString, VecModel};
 
 use super::{Shell, ToastTone};
 use crate::{
-    App, CommentPinData, CommentReplyData, CommentThreadRowData, ComponentPropRowData,
-    DesignMemoryDecisionData, DesignMemoryExampleData, DesignMemoryRuleData,
-    InstanceVariantRowData, LintGroupRowData, LintIssueRowData, MainWindow, Panels, U4,
-    VariantPropRowData,
+    App, CommentPinData, CommentReplyData, CommentThreadRowData, DesignMemoryDecisionData,
+    DesignMemoryExampleData, DesignMemoryRuleData, LintGroupRowData, LintIssueRowData, MainWindow,
+    Panels, U4,
 };
 
 // `src/app/collab/guest-name.ts`
@@ -105,19 +104,6 @@ fn generate_guest_identity() -> (String, Color) {
     );
     let color = PEER_COLORS[(h1.wrapping_add(h2)) % PEER_COLORS.len()].clone();
     (name, color)
-}
-
-fn behaviour_label(kind: &str) -> &'static str {
-    match kind {
-        "switch" => "Switch",
-        "checkbox" => "Checkbox",
-        "slider" => "Slider",
-        "tabs" => "Tabs",
-        "text-field" => "Text field",
-        "textarea" => "Textarea",
-        "number-field" => "Number field",
-        _ => "Behaviour",
-    }
 }
 
 fn owner_for_component_docs<'g>(g: &'g Graph, node: &'g SceneNode) -> Option<&'g SceneNode> {
@@ -506,13 +492,13 @@ impl Shell {
             st.refresh_gen = st.refresh_gen.wrapping_add(1);
         }
         self.refresh_variables();
+        self.refresh_components();
         let Some(window) = self.window() else { return };
         let u4 = window.global::<U4>();
         let Some(app_rc) = self.app() else {
             u4.set_show_combine_variants(false);
             u4.set_show_add_variant(false);
             u4.set_is_instance(false);
-            u4.set_show_variants_section(false);
             self.prototype.refresh(&window, None);
             u4.set_comment_mode(false);
             u4.set_dm_show_selection(false);
@@ -552,46 +538,7 @@ impl Shell {
                     .is_some_and(|id| app.editor.layer_has_overrides(g, id)),
         );
 
-        // Variant authoring section for a variant inside a COMPONENT_SET.
-        let mut variant_props = Vec::new();
-        let mut show_variants = false;
-        if sel.len() == 1
-            && first_type == "COMPONENT"
-            && let Some(node) = first
-            && let Some(parent_id) = node.parent_id.value().and_then(Option::as_ref)
-            && let Some(parent) = g.node(parent_id)
-            && parent.type_.value().map(|t| t.as_str()) == Some("COMPONENT_SET")
-            && let Some(defs) = parent.component_property_definitions.value()
-        {
-            for def in defs {
-                if def.type_.as_str() != "VARIANT" {
-                    continue;
-                }
-                let val = node
-                    .component_property_values
-                    .value()
-                    .and_then(|v| v.0.iter().find(|(k, _)| *k == def.id || *k == def.name))
-                    .map(|(_, v)| s_of(v))
-                    .or_else(|| {
-                        def.variant_options
-                            .value()
-                            .and_then(|o| o.first())
-                            .map(s_of)
-                    })
-                    .unwrap_or_default();
-                let label = s_of(&def.name);
-                variant_props.push(VariantPropRowData {
-                    id: s_of(&def.id).into(),
-                    name: label.into(),
-                    value: val.into(),
-                });
-            }
-            show_variants = !variant_props.is_empty();
-        }
-        u4.set_show_variants_section(show_variants);
-        u4.set_variant_props(ModelRc::new(VecModel::from(variant_props)));
-
-        // Component Description & Documentation link, Annotations, Properties, Behaviour.
+        // Component Description & Documentation link.
         if sel.len() == 1
             && let Some(node) = first
         {
@@ -618,99 +565,9 @@ impl Shell {
                 u4.set_comp_show_docs(false);
                 u4.set_comp_doc_link_invalid(false);
             }
-
-            let show_ann = true;
-            u4.set_comp_show_annotations(show_ann);
-            if show_ann {
-                let ann = node.annotations.value().and_then(|a| a.first());
-                let text = ann.map(|a| s_of(&a.label_markdown)).unwrap_or_default();
-                let cat_label = ann
-                    .and_then(|a| a.category_id.as_ref())
-                    .map(s_of)
-                    .unwrap_or_default();
-                u4.set_comp_annotation_text(text.into());
-                u4.set_comp_annotation_category_label(cat_label.into());
-            }
-
-            let is_comp_owner = matches!(first_type, "COMPONENT" | "COMPONENT_SET");
-            u4.set_comp_show_props(is_comp_owner);
-            u4.set_comp_show_behaviour(is_comp_owner);
-            if is_comp_owner {
-                let props: Vec<ComponentPropRowData> = node
-                    .component_property_definitions
-                    .value()
-                    .map(|defs| {
-                        defs.iter()
-                            .filter(|d| {
-                                matches!(d.type_.as_str(), "TEXT" | "BOOLEAN" | "INSTANCE_SWAP")
-                            })
-                            .map(|d| {
-                                let is_bool = d.type_.as_str() == "BOOLEAN";
-                                let val = s_of(&d.default_value);
-                                ComponentPropRowData {
-                                    id: s_of(&d.id).into(),
-                                    name: s_of(&d.name).into(),
-                                    prop_type: d.type_.as_str().into(),
-                                    bool_val: is_bool && val == "true",
-                                    is_bool,
-                                    value: val.into(),
-                                }
-                            })
-                            .collect()
-                    })
-                    .unwrap_or_default();
-                super::panels::sync_rows(u4.get_comp_props(), props, |m| u4.set_comp_props(m));
-
-                let bkind = scene_graph::scene::behaviours::read_behaviour(node)
-                    .and_then(|v| match v {
-                        JsValue::Object(o) => read_str(&o, "kind"),
-                        _ => None,
-                    })
-                    .unwrap_or_default();
-                u4.set_comp_behaviour_label(behaviour_label(&bkind).into());
-                u4.set_comp_behaviour_kind(bkind.into());
-            } else {
-                u4.set_comp_props(ModelRc::default());
-                u4.set_comp_behaviour_kind(SharedString::new());
-                u4.set_comp_prop_menu_open(false);
-                u4.set_comp_behaviour_menu_open(false);
-            }
         } else {
             u4.set_comp_show_docs(false);
-            u4.set_comp_show_annotations(false);
-            u4.set_comp_show_props(false);
-            u4.set_comp_show_behaviour(false);
         }
-
-        // Instance variant property switchers.
-        let mut inst_variants = Vec::new();
-        if is_instance
-            && let Some(inst_id) = sel.first()
-            && let Some(main_id) = g.instance_main_component(inst_id)
-            && let Some(main) = g.node(&main_id)
-            && let Some(parent_id) = main.parent_id.value().and_then(Option::as_ref)
-            && let Some(set) = g.node(parent_id)
-            && set.type_.value().map(|t| t.as_str()) == Some("COMPONENT_SET")
-            && let Some(defs) = set.component_property_definitions.value()
-        {
-            for def in defs {
-                if def.type_.as_str() != "VARIANT" {
-                    continue;
-                }
-                let prop_name = s_of(&def.name);
-                let cur = main
-                    .component_property_values
-                    .value()
-                    .and_then(|v| v.0.iter().find(|(k, _)| *k == def.id || *k == def.name))
-                    .map(|(_, v)| s_of(v))
-                    .unwrap_or_default();
-                inst_variants.push(InstanceVariantRowData {
-                    name: prop_name.into(),
-                    value: cur.into(),
-                });
-            }
-        }
-        u4.set_instance_variants(ModelRc::new(VecModel::from(inst_variants)));
 
         // -- Variables counts & dialog --
         let col_count = g
@@ -1231,69 +1088,16 @@ impl Shell {
 
     pub(super) fn open_u4_menu(&mut self, field: &str) -> Option<U4MenuSpec> {
         let app_rc = self.app()?;
-        let app = app_rc.borrow();
-        let g = app.document.graph();
         let (kind, rest) = field.split_once(':')?;
-        match kind {
-            "instance-variant" => {
-                let inst_id = app.editor.state.selected_ids.first()?;
-                let main_id = g.instance_main_component(inst_id)?;
-                let main = g.node(&main_id)?;
-                let parent_id = main.parent_id.value().and_then(Option::as_ref)?;
-                let set = g.node(parent_id)?;
-                let defs = set.component_property_definitions.value()?;
-                let def = defs.iter().find(|d| s_of(&d.name) == rest)?;
-                let opts: Vec<(String, String)> = def
-                    .variant_options
-                    .value()
-                    .map(|list| list.iter().map(|v| (s_of(v), s_of(v))).collect())
-                    .unwrap_or_default();
-                let cur = main
-                    .component_property_values
-                    .value()
-                    .and_then(|v| v.0.iter().find(|(k, _)| *k == def.id || *k == def.name))
-                    .map(|(_, v)| s_of(v));
-                Some(("Variant", opts, cur))
-            }
-            "comp-annotation-cat" => {
-                let opts = vec![("".into(), "Default".into())];
-                Some(("Category", opts, Some(String::new())))
-            }
-            _ => super::prototype::menu(&app, kind, rest),
-        }
+        super::prototype::menu(&app_rc.borrow(), kind, rest)
     }
 
     pub(super) fn pick_u4_menu(&mut self, kind: &str, rest: &str, value: &str) -> bool {
-        let Some(app_rc) = self.app() else {
+        if !kind.starts_with("proto-") {
             return false;
-        };
-        if kind.starts_with("proto-") {
-            self.prototype_change(|app| super::prototype::pick(app, kind, rest, value));
-            return true;
         }
-        if kind == "comp-annotation-cat" {
-            return true;
-        }
-        if kind == "instance-variant" {
-            let mut app = app_rc.borrow_mut();
-            let App {
-                document, editor, ..
-            } = &mut *app;
-            let Some(inst_id) = editor.state.selected_ids.first().cloned() else {
-                return false;
-            };
-            let _ = editor.switch_instance_variant(
-                document.graph_mut(),
-                &inst_id,
-                &js_str(rest),
-                &js_str(value),
-            );
-            app.dirty = true;
-            drop(app);
-            self.after_panel_edit();
-            return true;
-        }
-        false
+        self.prototype_change(|app| super::prototype::pick(app, kind, rest, value));
+        true
     }
 
     pub(super) fn commit_u4_field(&mut self, id: &str, text: &str) -> bool {
@@ -1309,6 +1113,9 @@ impl Shell {
 
     pub(super) fn escape_u4_overlay(&mut self) -> bool {
         if self.escape_variables() {
+            return true;
+        }
+        if self.comp_close() {
             return true;
         }
         let mut st = self.u4.borrow_mut();
@@ -1395,35 +1202,6 @@ pub fn install(window: &MainWindow, shell: &Rc<RefCell<Shell>>) {
                     _ => return,
                 };
                 s.dispatch(cmd);
-            });
-        });
-    }
-    {
-        let with = with.clone();
-        u4.on_set_variant_value(move |prop_id, val| {
-            with(&|s| {
-                let mut conflict = false;
-                if let Some(app_rc) = s.app() {
-                    let mut app = app_rc.borrow_mut();
-                    let App {
-                        document, editor, ..
-                    } = &mut *app;
-                    if let Some(vid) = editor.state.selected_ids.first().cloned() {
-                        if let Ok(res) = editor.set_variant_property_value(
-                            document.graph_mut(),
-                            &vid,
-                            &js_str(&prop_id),
-                            &js_str(val.trim()),
-                        ) {
-                            conflict = res.contains("\"conflict\"");
-                        }
-                        app.dirty = true;
-                    }
-                }
-                s.after_panel_edit();
-                if let Some(w) = s.window() {
-                    w.global::<U4>().set_variant_conflict(conflict);
-                }
             });
         });
     }
@@ -2177,29 +1955,12 @@ pub fn install(window: &MainWindow, shell: &Rc<RefCell<Shell>>) {
             });
         });
     }
+    // Component description and documentation link
     {
         let with = with.clone();
         u4.on_comp_set_description(move |text| {
             with(&|s| {
-                if let Some(app_rc) = s.app() {
-                    let mut app = app_rc.borrow_mut();
-                    let App {
-                        document, editor, ..
-                    } = &mut *app;
-                    let Some(nid) = editor.state.selected_ids.first().cloned() else {
-                        return;
-                    };
-                    let patch = NodePatch(vec![NodeField::Symboldescription(Slot::Value(js_str(
-                        &text,
-                    )))]);
-                    let _ = editor.update_node_with_undo(
-                        document.graph_mut(),
-                        &nid,
-                        &patch,
-                        js_str("Edit component description"),
-                    );
-                    app.dirty = true;
-                }
+                s.comp_describe(&text);
                 s.after_panel_edit();
             });
         });
@@ -2241,227 +2002,6 @@ pub fn install(window: &MainWindow, shell: &Rc<RefCell<Shell>>) {
                         &patch,
                         js_str("Edit component documentation link"),
                     );
-                    app.dirty = true;
-                }
-                s.after_panel_edit();
-            });
-        });
-    }
-    {
-        let with = with.clone();
-        u4.on_comp_set_annotation(move |text| {
-            with(&|s| {
-                if let Some(app_rc) = s.app() {
-                    let mut app = app_rc.borrow_mut();
-                    let App {
-                        document, editor, ..
-                    } = &mut *app;
-                    let Some(nid) = editor.state.selected_ids.first().cloned() else {
-                        return;
-                    };
-                    let annotations = if text.is_empty() {
-                        Vec::new()
-                    } else {
-                        vec![scene_graph::types::Annotation {
-                            category_id: None,
-                            label: js_str(&text),
-                            label_markdown: js_str(&text),
-                            properties: Vec::new(),
-                        }]
-                    };
-                    let patch = NodePatch(vec![NodeField::Annotations(Slot::Value(annotations))]);
-                    let _ = editor.update_node_with_undo(
-                        document.graph_mut(),
-                        &nid,
-                        &patch,
-                        js_str("Edit annotation"),
-                    );
-                    app.dirty = true;
-                }
-                s.after_panel_edit();
-            });
-        });
-    }
-    {
-        let with = with.clone();
-        u4.on_comp_remove_annotation(move || {
-            with(&|s| {
-                if let Some(app_rc) = s.app() {
-                    let mut app = app_rc.borrow_mut();
-                    let App {
-                        document, editor, ..
-                    } = &mut *app;
-                    let Some(nid) = editor.state.selected_ids.first().cloned() else {
-                        return;
-                    };
-                    let patch = NodePatch(vec![NodeField::Annotations(Slot::Value(Vec::new()))]);
-                    let _ = editor.update_node_with_undo(
-                        document.graph_mut(),
-                        &nid,
-                        &patch,
-                        js_str("Remove annotation"),
-                    );
-                    app.dirty = true;
-                }
-                s.after_panel_edit();
-            });
-        });
-    }
-    {
-        let with = with.clone();
-        u4.on_comp_add_property(move |ptype| {
-            with(&|s| {
-                if let Some(app_rc) = s.app() {
-                    let mut app = app_rc.borrow_mut();
-                    let App {
-                        document, editor, ..
-                    } = &mut *app;
-                    let Some(nid) = editor.state.selected_ids.first().cloned() else {
-                        return;
-                    };
-                    let (kind, base, def_val) = match ptype.as_str() {
-                        "BOOLEAN" => (
-                            scene_graph::types::ComponentPropertyType::Boolean,
-                            "Boolean",
-                            "true",
-                        ),
-                        "INSTANCE_SWAP" => (
-                            scene_graph::types::ComponentPropertyType::InstanceSwap,
-                            "Instance",
-                            "",
-                        ),
-                        _ => (
-                            scene_graph::types::ComponentPropertyType::Text,
-                            "Text",
-                            "Text",
-                        ),
-                    };
-                    let taken: BTreeSet<String> = document
-                        .graph()
-                        .node(&nid)
-                        .and_then(|n| n.component_property_definitions.value())
-                        .map(|defs| defs.iter().map(|d| s_of(&d.name)).collect())
-                        .unwrap_or_default();
-                    let mut name = base.to_owned();
-                    let mut n = 2usize;
-                    while taken.contains(&name) {
-                        name = format!("{base} {n}");
-                        n += 1;
-                    }
-                    let _ = editor.create_component_property(
-                        document.graph_mut(),
-                        &nid,
-                        &js_str(&name),
-                        kind,
-                        &js_str(def_val),
-                    );
-                    app.dirty = true;
-                }
-                s.after_panel_edit();
-            });
-        });
-    }
-    {
-        let with = with.clone();
-        u4.on_comp_rename_property(move |pid, name| {
-            with(&|s| {
-                if let Some(app_rc) = s.app() {
-                    let mut app = app_rc.borrow_mut();
-                    let App {
-                        document, editor, ..
-                    } = &mut *app;
-                    let Some(nid) = editor.state.selected_ids.first().cloned() else {
-                        return;
-                    };
-                    let _ = editor.rename_component_property(
-                        document.graph_mut(),
-                        &nid,
-                        &js_str(&pid),
-                        &js_str(&name),
-                    );
-                    app.dirty = true;
-                }
-                s.after_panel_edit();
-            });
-        });
-    }
-    {
-        let with = with.clone();
-        u4.on_comp_set_property_default(move |pid, val| {
-            with(&|s| {
-                if let Some(app_rc) = s.app() {
-                    let mut app = app_rc.borrow_mut();
-                    let App {
-                        document, editor, ..
-                    } = &mut *app;
-                    let Some(nid) = editor.state.selected_ids.first().cloned() else {
-                        return;
-                    };
-                    let _ = editor.set_component_property_default(
-                        document.graph_mut(),
-                        &nid,
-                        &js_str(&pid),
-                        &js_str(&val),
-                    );
-                    app.dirty = true;
-                }
-                s.after_panel_edit();
-            });
-        });
-    }
-    {
-        let with = with.clone();
-        u4.on_comp_delete_property(move |pid| {
-            with(&|s| {
-                if let Some(app_rc) = s.app() {
-                    let mut app = app_rc.borrow_mut();
-                    let App {
-                        document, editor, ..
-                    } = &mut *app;
-                    let Some(nid) = editor.state.selected_ids.first().cloned() else {
-                        return;
-                    };
-                    let _ =
-                        editor.delete_component_property(document.graph_mut(), &nid, &js_str(&pid));
-                    app.dirty = true;
-                }
-                s.after_panel_edit();
-            });
-        });
-    }
-    {
-        let with = with.clone();
-        u4.on_comp_set_behaviour(move |kind| {
-            with(&|s| {
-                if let Some(app_rc) = s.app() {
-                    let mut app = app_rc.borrow_mut();
-                    let App {
-                        document, editor, ..
-                    } = &mut *app;
-                    let Some(nid) = editor.state.selected_ids.first().cloned() else {
-                        return;
-                    };
-                    let val = scene_graph::scene::behaviours::empty_behaviour(&kind);
-                    let _ = editor.set_behaviour(document.graph_mut(), &nid, Some(val));
-                    app.dirty = true;
-                }
-                s.after_panel_edit();
-            });
-        });
-    }
-    {
-        let with = with.clone();
-        u4.on_comp_remove_behaviour(move || {
-            with(&|s| {
-                if let Some(app_rc) = s.app() {
-                    let mut app = app_rc.borrow_mut();
-                    let App {
-                        document, editor, ..
-                    } = &mut *app;
-                    let Some(nid) = editor.state.selected_ids.first().cloned() else {
-                        return;
-                    };
-                    let _ = editor.set_behaviour(document.graph_mut(), &nid, None);
                     app.dirty = true;
                 }
                 s.after_panel_edit();

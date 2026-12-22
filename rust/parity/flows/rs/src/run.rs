@@ -69,6 +69,14 @@ pub fn run_flow(flow: &Flow, flows_root: &Path, out_dir: &Path) -> Result<RunSum
     // Pin the id generator to the flow's session BEFORE creating the initial graph so the root,
     // page and every created node match TS (`id_session: 7` -> root `7:1`, page `7:2`, rect `7:3`).
     pairdraw_desktop::document::set_pen_id_session(u64::from(flow.id_session));
+    if flow.fixture.ends_with(".fig") {
+        // The TS app boots on a blank tab and opens the file in a new one, whose store starts
+        // blank as well: each blank graph mints its root and its page. Reading a `.fig` mints
+        // nothing, so the first layer a flow makes is `7:5`.
+        for _ in 0..4 {
+            pairdraw_desktop::document::mint_id();
+        }
+    }
     let open_result = if flow.fixture == "empty" {
         // An empty flow starts from a blank graph (`Document::blank`), matching how TS boots
         // without importing a `.pen` (reading `.empty.pen` consumes an extra id for the page).

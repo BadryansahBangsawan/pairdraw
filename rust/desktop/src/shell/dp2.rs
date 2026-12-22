@@ -1,27 +1,21 @@
 //! Design panel Pass 2 extensions (lane DP-2):
 //! - `FramePresetsSection` (`activeTool === "FRAME"`)
 //! - `ScaleSection` (`activeTool === "SCALE"`)
-//! - `SlotAuthoringSection` (main component / frame inside component / slot frame)
 //! - Fill per-row blend mode menu
 //! - Typography secondary controls (variable font axes + optical size Auto/Fixed,
 //!   line-height Auto/Fixed menu, list style segmented control)
 
 use core_editor::e5::scale::Anchor;
-use scene_graph::scene::Graph;
-use scene_graph::scene::slots::{SlotPropertyPatch, SlotSettingsPatch, slot_property_id};
 use scene_graph::types::{
-    BlendMode, ComponentPropertyType, Field, FontVariation, JsString, NodeField, NodePatch,
-    SceneNode, Slot, TextLength, TextLengthUnit, TextListType, TextParagraphStyle,
+    BlendMode, Field, FontVariation, JsString, NodeField, NodePatch, SceneNode, Slot, TextLength,
+    TextLengthUnit, TextListType, TextParagraphStyle,
 };
 use slint::{ModelRc, VecModel};
 
 use super::panels::{
     BLEND_MODES, PanelState, blend_label, num, number_text, shared, sync_rows, typed,
 };
-use crate::{
-    App, FontAxisRowData, FramePresetCategoryData, FramePresetItemData, Panels,
-    SlotPreferredRowData, SlotRowData,
-};
+use crate::{App, FontAxisRowData, FramePresetCategoryData, FramePresetItemData, Panels};
 
 pub(super) struct PresetCategory {
     pub id: &'static str,
@@ -282,106 +276,6 @@ fn apply_scale(app: &mut App, state: &PanelState, factor: f64) -> Result<(), Str
     Ok(())
 }
 
-/// Finds the owning main component id and whether `Create slot` is offered for the current selection.
-fn slot_context(graph: &Graph, nodes: &[&SceneNode]) -> (Option<JsString>, bool, Vec<SlotRowData>) {
-    let Some(first) = nodes.first() else {
-        return (None, false, Vec::new());
-    };
-    let owner_id = if nodes.len() == 1 {
-        let first_type = first.type_.value().map(|t| t.as_str()).unwrap_or("");
-        if matches!(first_type, "COMPONENT" | "COMPONENT_SET") {
-            first.id.value().cloned()
-        } else {
-            graph.slot_owner(first)
-        }
-    } else {
-        graph.slot_owner(first)
-    };
-    let can_create = (nodes.len() == 1 && graph.can_create_slot(first))
-        || (nodes.len() > 1 && owner_id.is_some());
-    let Some(ref oid) = owner_id else {
-        return (None, false, Vec::new());
-    };
-    let Some(owner) = graph.node(oid) else {
-        return (None, false, Vec::new());
-    };
-    let all_components: Vec<(String, String)> = graph
-        .nodes()
-        .filter(|n| n.type_.value().is_some_and(|t| t.as_str() == "COMPONENT"))
-        .filter_map(|n| {
-            let cid = n.id.value()?.spelled();
-            if cid == oid.spelled() {
-                return None;
-            }
-            let cname = n.name.value().map(JsString::spelled).unwrap_or_default();
-            Some((cid, cname))
-        })
-        .collect();
-    let single_slot_prop = (nodes.len() == 1)
-        .then(|| slot_property_id(first))
-        .flatten();
-    let mut rows = Vec::new();
-    for def in owner
-        .component_property_definitions
-        .value()
-        .into_iter()
-        .flatten()
-    {
-        if def.type_ != ComponentPropertyType::Slot {
-            continue;
-        }
-        if let Some(ref only_prop) = single_slot_prop
-            && *only_prop != def.id
-        {
-            continue;
-        }
-        let settings = def.slot_settings.value();
-        let preferred_ids: Vec<String> = def
-            .preferred_values
-            .value()
-            .into_iter()
-            .flatten()
-            .map(JsString::spelled)
-            .collect();
-        let preferred_rows: Vec<SlotPreferredRowData> = preferred_ids
-            .iter()
-            .map(|pid| {
-                let pname = all_components
-                    .iter()
-                    .find(|(id, _)| id == pid)
-                    .map_or_else(|| pid.clone(), |(_, name)| name.clone());
-                SlotPreferredRowData {
-                    id: pid.as_str().into(),
-                    name: pname.into(),
-                }
-            })
-            .collect();
-        let min_str = settings
-            .and_then(|s| s.min_children.value().copied())
-            .map(number_text)
-            .unwrap_or_default();
-        let max_str = settings
-            .and_then(|s| s.max_children.value().copied())
-            .map(number_text)
-            .unwrap_or_default();
-        rows.push(SlotRowData {
-            id: def.id.spelled().into(),
-            name: def.name.spelled().into(),
-            description: def
-                .description
-                .value()
-                .map(JsString::spelled)
-                .unwrap_or_default()
-                .into(),
-            min_children: min_str.into(),
-            max_children: max_str.into(),
-            preferred_only: settings.is_some_and(|s| s.allow_preferred_values_only),
-            preferred: ModelRc::new(VecModel::from(preferred_rows)),
-        });
-    }
-    (Some(oid.clone()), can_create, rows)
-}
-
 fn fill_font_axes(panels: &Panels<'_>, app: &App, nodes: &[&SceneNode]) {
     let text_nodes: Vec<&&SceneNode> = nodes
         .iter()
@@ -569,19 +463,6 @@ pub(super) fn fill_dp2(panels: &Panels<'_>, app: &App, state: &mut PanelState) {
         .filter_map(|id| graph.node(id))
         .collect();
 
-    // Slot authoring section (`SlotAuthoringSection.vue`).
-    let (owner_id, can_create, slot_rows) = slot_context(graph, &nodes);
-    let show_slots = owner_id.is_some() && (can_create || !slot_rows.is_empty());
-    panels.set_show_slots(show_slots);
-    panels.set_slots_can_create(can_create);
-    state.slot_owner_id = owner_id.map(|id| id.spelled());
-    if show_slots {
-        panels.set_slots(ModelRc::new(VecModel::from(slot_rows)));
-    } else {
-        panels.set_slots(ModelRc::new(VecModel::from(Vec::<SlotRowData>::new())));
-    }
-    panels.set_slot_settings_id(state.slot_settings_id.as_deref().unwrap_or("").into());
-
     // Typography extras & variable font axes.
     fill_text_extras(panels, &nodes);
     fill_font_axes(panels, app, &nodes);
@@ -589,12 +470,7 @@ pub(super) fn fill_dp2(panels: &Panels<'_>, app: &App, state: &mut PanelState) {
 
 pub(super) type MenuSpec = (&'static str, Vec<(String, String)>, Option<String>);
 
-pub(super) fn open_dp2_menu(
-    menu: &str,
-    index: usize,
-    app: &App,
-    nodes: &[SceneNode],
-) -> Option<MenuSpec> {
+pub(super) fn open_dp2_menu(menu: &str, index: usize, nodes: &[SceneNode]) -> Option<MenuSpec> {
     match menu {
         "fill-blend" => {
             let cur = nodes
@@ -635,40 +511,12 @@ pub(super) fn open_dp2_menu(
                 Some(if is_auto { "AUTO" } else { "FIXED" }.to_owned()),
             ))
         }
-        "slot-add-preferred" => {
-            let graph = app.document.graph();
-            let owner = nodes.first().and_then(|n| {
-                if n.type_
-                    .value()
-                    .is_some_and(|t| matches!(t.as_str(), "COMPONENT" | "COMPONENT_SET"))
-                {
-                    n.id.value().cloned()
-                } else {
-                    graph.slot_owner(n)
-                }
-            })?;
-            let owner_spelled = owner.spelled();
-            let opts = graph
-                .nodes()
-                .filter(|n| n.type_.value().is_some_and(|t| t.as_str() == "COMPONENT"))
-                .filter_map(|n| {
-                    let cid = n.id.value()?.spelled();
-                    if cid == owner_spelled {
-                        return None;
-                    }
-                    let cname = n.name.value().map(JsString::spelled).unwrap_or_default();
-                    Some((cid, cname))
-                })
-                .collect();
-            Some(("Add preferred component", opts, None))
-        }
         _ => None,
     }
 }
 
 pub(super) fn pick_dp2_menu(
     app: &mut App,
-    state: &mut PanelState,
     menu: &str,
     rest: &str,
     value: &str,
@@ -778,37 +626,6 @@ pub(super) fn pick_dp2_menu(
             })?;
             Ok(true)
         }
-        "slot-add-preferred" => {
-            let Some(ref owner_s) = state.slot_owner_id else {
-                return Ok(true);
-            };
-            let owner_id = JsString::from(owner_s.as_str());
-            let prop_id = JsString::from(rest);
-            let comp_id = JsString::from(value);
-            let App {
-                document, editor, ..
-            } = app;
-            let g = document.graph_mut();
-            let mut prefs = g
-                .node(&owner_id)
-                .and_then(|o| o.component_property_definitions.value())
-                .and_then(|defs| defs.iter().find(|d| d.id == prop_id))
-                .and_then(|d| d.preferred_values.value().cloned())
-                .unwrap_or_default();
-            if !prefs.contains(&comp_id) {
-                prefs.push(comp_id);
-                editor.update_slot(
-                    g,
-                    &owner_id,
-                    &prop_id,
-                    &SlotPropertyPatch {
-                        preferred_values: Some(prefs),
-                        ..SlotPropertyPatch::default()
-                    },
-                )?;
-            }
-            Ok(true)
-        }
         _ => Ok(false),
     }
 }
@@ -834,98 +651,6 @@ pub(super) fn run_dp2_action(
             if let Ok(idx) = rest.parse::<i32>() {
                 state.scale_anchor = idx.clamp(0, 8);
             }
-            Ok(true)
-        }
-        "slot-create" => {
-            let App {
-                document, editor, ..
-            } = app;
-            let _ = editor.create_slot(document.graph_mut())?;
-            Ok(true)
-        }
-        "slot-remove" => {
-            let Some(ref owner_s) = state.slot_owner_id else {
-                return Ok(true);
-            };
-            let owner_id = JsString::from(owner_s.as_str());
-            let prop_id = JsString::from(rest);
-            if state.slot_settings_id.as_deref() == Some(rest) {
-                state.slot_settings_id = None;
-            }
-            let App {
-                document, editor, ..
-            } = app;
-            editor.remove_slot(document.graph_mut(), &owner_id, &prop_id)?;
-            Ok(true)
-        }
-        "slot-settings-toggle" => {
-            if state.slot_settings_id.as_deref() == Some(rest) {
-                state.slot_settings_id = None;
-            } else {
-                state.slot_settings_id = Some(rest.to_owned());
-            }
-            Ok(true)
-        }
-        "slot-preferred-only" => {
-            let Some(ref owner_s) = state.slot_owner_id else {
-                return Ok(true);
-            };
-            let owner_id = JsString::from(owner_s.as_str());
-            let prop_id = JsString::from(rest);
-            let App {
-                document, editor, ..
-            } = app;
-            let g = document.graph_mut();
-            let cur = g
-                .node(&owner_id)
-                .and_then(|o| o.component_property_definitions.value())
-                .and_then(|defs| defs.iter().find(|d| d.id == prop_id))
-                .and_then(|d| d.slot_settings.value())
-                .is_some_and(|s| s.allow_preferred_values_only);
-            editor.update_slot(
-                g,
-                &owner_id,
-                &prop_id,
-                &SlotPropertyPatch {
-                    slot_settings: Some(SlotSettingsPatch {
-                        allow_preferred_values_only: Some(!cur),
-                        ..SlotSettingsPatch::default()
-                    }),
-                    ..SlotPropertyPatch::default()
-                },
-            )?;
-            Ok(true)
-        }
-        "slot-remove-preferred" => {
-            let Some((prop_s, comp_s)) = rest.split_once(':') else {
-                return Ok(true);
-            };
-            let Some(ref owner_s) = state.slot_owner_id else {
-                return Ok(true);
-            };
-            let owner_id = JsString::from(owner_s.as_str());
-            let prop_id = JsString::from(prop_s);
-            let comp_id = JsString::from(comp_s);
-            let App {
-                document, editor, ..
-            } = app;
-            let g = document.graph_mut();
-            let mut prefs = g
-                .node(&owner_id)
-                .and_then(|o| o.component_property_definitions.value())
-                .and_then(|defs| defs.iter().find(|d| d.id == prop_id))
-                .and_then(|d| d.preferred_values.value().cloned())
-                .unwrap_or_default();
-            prefs.retain(|p| *p != comp_id);
-            editor.update_slot(
-                g,
-                &owner_id,
-                &prop_id,
-                &SlotPropertyPatch {
-                    preferred_values: Some(prefs),
-                    ..SlotPropertyPatch::default()
-                },
-            )?;
             Ok(true)
         }
         "text-list-type" => {
@@ -1059,66 +784,6 @@ pub(super) fn commit_dp2_field(
             return Ok(true);
         }
         _ => {}
-    }
-    if let Some((prefix, prop_s)) = id.split_once(':')
-        && matches!(prefix, "slot-name" | "slot-desc" | "slot-min" | "slot-max")
-    {
-        let Some(ref owner_s) = state.slot_owner_id else {
-            return Ok(true);
-        };
-        let owner_id = JsString::from(owner_s.as_str());
-        let prop_id = JsString::from(prop_s);
-        let patch = match prefix {
-            "slot-name" => {
-                let trimmed = text.trim();
-                if trimmed.is_empty() {
-                    return Ok(true);
-                }
-                SlotPropertyPatch {
-                    name: Some(JsString::from(trimmed)),
-                    ..SlotPropertyPatch::default()
-                }
-            }
-            "slot-desc" => SlotPropertyPatch {
-                description: Some(JsString::from(text.trim())),
-                ..SlotPropertyPatch::default()
-            },
-            "slot-min" => {
-                let v = text
-                    .trim()
-                    .parse::<f64>()
-                    .ok()
-                    .filter(|n| *n >= 0.0)
-                    .map(f64::floor);
-                SlotPropertyPatch {
-                    slot_settings: Some(SlotSettingsPatch {
-                        min_children: v,
-                        ..SlotSettingsPatch::default()
-                    }),
-                    ..SlotPropertyPatch::default()
-                }
-            }
-            _ => {
-                let v = text
-                    .trim()
-                    .parse::<f64>()
-                    .ok()
-                    .filter(|n| *n >= 0.0)
-                    .map(f64::floor);
-                SlotPropertyPatch {
-                    slot_settings: Some(SlotSettingsPatch {
-                        max_children: v,
-                        ..SlotSettingsPatch::default()
-                    }),
-                    ..SlotPropertyPatch::default()
-                }
-            }
-        };
-        let App {
-            document, editor, ..
-        } = app;
-        editor.update_slot(document.graph_mut(), &owner_id, &prop_id, &patch)?;
-        return Ok(true);
     }
     Ok(false)
 }

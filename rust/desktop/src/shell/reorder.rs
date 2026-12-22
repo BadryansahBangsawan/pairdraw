@@ -4,11 +4,10 @@
 use std::cell::RefCell;
 use std::rc::Rc;
 
-use scene_graph::types::JsString;
 use slint::ComponentHandle as _;
 
 use super::Shell;
-use crate::{App, MainWindow, Reorder};
+use crate::{MainWindow, Reorder};
 
 /// `getReorderDestinationIndex` (`@atlaskit/pragmatic-drag-and-drop-hitbox`): the index the row at
 /// `start` ends at when it is dropped before or after the row at `target`.
@@ -27,7 +26,8 @@ pub fn destination_index(start: usize, target: usize, before: bool) -> usize {
 impl Shell {
     fn reorder_dropped(&mut self, list: &str, source: &str, target: &str, before: bool) {
         match list {
-            "property" => self.reorder_property(source, target, before),
+            "property" => self.comp_move_property(source, target, before),
+            "variant-value" => self.comp_move_value(source, target, before),
             "variable" => self.reorder_variable(source, target, before),
             _ => {
                 if let (Ok(from), Ok(over)) = (source.parse(), target.parse()) {
@@ -38,47 +38,6 @@ impl Shell {
                 }
             }
         }
-    }
-
-    fn reorder_property(&mut self, source: &str, target: &str, before: bool) {
-        if let Some(app) = self.app() {
-            let mut app = app.borrow_mut();
-            let App {
-                document, editor, ..
-            } = &mut *app;
-            let Some(owner) = editor.state.selected_ids.first().cloned() else {
-                return;
-            };
-            // The rows `move` counts: every property but slots.
-            let ids: Vec<JsString> = document
-                .graph()
-                .node(&owner)
-                .and_then(|node| node.component_property_definitions.value())
-                .map(|definitions| {
-                    definitions
-                        .iter()
-                        .filter(|definition| definition.type_.as_str() != "SLOT")
-                        .map(|definition| definition.id.clone())
-                        .collect()
-                })
-                .unwrap_or_default();
-            let source = JsString::from(source);
-            let target = JsString::from(target);
-            let (Some(from), Some(over)) = (
-                ids.iter().position(|id| *id == source),
-                ids.iter().position(|id| *id == target),
-            ) else {
-                return;
-            };
-            let to = destination_index(from, over, before);
-            if to == from {
-                return;
-            }
-            let _ =
-                editor.move_component_property(document.graph_mut(), &owner, &source, to as f64);
-            app.dirty = true;
-        }
-        self.after_panel_edit();
     }
 }
 

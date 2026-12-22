@@ -16,6 +16,11 @@ import { ReorderRow } from "reorder.slint";
 import { SideLayout, SplitHandle } from "splitter.slint";
 import { UI5 } from "ui5-state.slint";
 import { Proto, ProtoRowData } from "prototype.slint";
+import { Comp } from "components-state.slint";
+import {
+    BoundContentBand, BoundVisibleRows, CompArea, ComponentSections, CompLinkButton, CompSwapButton, CompSwapChip, CompSwapLinkButton,
+    InstancePropertiesSection, OverrideMark,
+} from "components.slint";
 import { U4, CommentsPanel, DesignCheckPanel } from "u4.slint";
 import { BrowserNodeSection } from "u7.slint";
 import { Paint } from "paint-state.slint";
@@ -135,21 +140,6 @@ export struct FramePresetCategoryData {
     label: string,
     open: bool,
     presets: [FramePresetItemData],
-}
-
-export struct SlotPreferredRowData {
-    id: string,
-    name: string,
-}
-
-export struct SlotRowData {
-    id: string,
-    name: string,
-    description: string,
-    min-children: string,
-    max-children: string,
-    preferred-only: bool,
-    preferred: [SlotPreferredRowData],
 }
 
 export struct FontAxisRowData {
@@ -378,8 +368,6 @@ export global Panels {
     in-out property <string> stroke-join-label: "Miter join";
     in-out property <string> stroke-miter-limit: "4";
     in-out property <bool> stroke-settings-open;
-    in-out property <bool> show-text-content;
-    in-out property <string> text-content;
     in-out property <string> text-dir-label: "Auto";
     in-out property <int> text-valign;
     in-out property <bool> text-bold;
@@ -401,10 +389,6 @@ export global Panels {
     in-out property <string> scale-height: "0";
     in-out property <string> scale-factor: "1";
     in-out property <int> scale-anchor: 0;
-    in-out property <bool> show-slots;
-    in-out property <bool> slots-can-create;
-    in-out property <[SlotRowData]> slots;
-    in-out property <string> slot-settings-id;
     in-out property <bool> radius-disabled;
     in-out property <[FontAxisRowData]> font-axes;
     in-out property <bool> line-height-auto;
@@ -543,6 +527,8 @@ export global Panels {
     in-out property <length> menu-width;
     in-out property <string> menu-label;
     in-out property <[string]> menu-items;
+    /// The items that cannot be chosen; empty when all can.
+    in-out property <[bool]> menu-off;
     in-out property <int> menu-current: -1;
     callback open-menu(string, length, length, length);
     callback menu-pick(int);
@@ -562,6 +548,8 @@ export component PanelIconButton inherits Rectangle {
     in property <string> tip: root.label;
     in property <string> tip-side: "top";
     callback clicked();
+    /// A right click, also on a disabled button.
+    callback context();
     width: root.size;
     height: root.size;
     border-radius: 6px;
@@ -579,8 +567,10 @@ export component PanelIconButton inherits Rectangle {
         accessible-role: none;
     }
     touch := TouchArea {
-        enabled: root.enabled;
-        clicked => { root.clicked(); }
+        clicked => { if (root.enabled) { root.clicked(); } }
+        pointer-event(event) => {
+            if (event.kind == PointerEventKind.down && event.button == PointerEventButton.right) { root.context(); }
+        }
     }
     Tip { label: root.tip; side: root.tip-side; hovered: touch.has-hover; pressed: touch.pressed; enabled: root.enabled; }
 }
@@ -626,38 +616,17 @@ export component NumberField inherits NumberBox {
 }
 
 /// `AppTextarea`: `px-3 py-2 text-xs leading-relaxed`, three rows, committed when it loses focus.
-component PanelTextArea inherits Rectangle {
-    in property <string> label;
-    in property <string> value;
-    in property <string> placeholder;
-    callback commit(string);
-    height: 76px;
-    border-radius: 8px;
-    background: ti.has-focus ? Theme.panel-field-hover : Theme.panel-field;
-    FieldRing {
-        width: root.width - 2 * self.inset;
-        height: root.height - 2 * self.inset;
-        strong: ti.has-focus;
-        strong-color: Theme.panel-focus;
-    }
-    ti := TextInput {
-        x: 13px;
-        y: 9px;
-        width: max(0px, parent.width - 26px);
-        height: max(0px, parent.height - 18px);
-        text: root.value;
-        font-size: 12px;
-        letter-spacing: Theme.tracking;
-        color: Theme.surface;
-        wrap: word-wrap;
-        accessible-role: text-input;
-        accessible-label: root.label;
-        accepted => { root.commit(self.text); }
-    }
-    if ti.text == "": Text {
-        x: 13px;
-        y: 9px;
-        text: root.placeholder;
+/// A label of `ComponentDocumentationFields.vue`: 16 px high and 4 px above its field, of which the
+/// section's own 6 px spacing gives the rest.
+component DocumentationLabel inherits Rectangle {
+    in property <string> text;
+    height: 14px;
+    Text {
+        x: 0px;
+        y: 0px;
+        height: 16px;
+        text: root.text;
+        vertical-alignment: center;
         font-size: 12px;
         letter-spacing: Theme.tracking;
         color: Theme.muted;
@@ -2194,7 +2163,12 @@ component DesignPanel inherits Rectangle {
                         accessible-label: Panels.header-type;
                     }
                 }
-                Text {
+                if Comp.swap-property != "": HorizontalLayout {
+                    horizontal-stretch: 1;
+                    alignment: start;
+                    CompSwapChip { y: (parent.height - self.height) / 2; }
+                }
+                if Comp.swap-property == "": Text {
                     horizontal-stretch: 1;
                     text: Panels.header-name;
                     vertical-alignment: center;
@@ -2214,6 +2188,14 @@ component DesignPanel inherits Rectangle {
                         icon: @image-url("icons/diamond-plus.svg");
                         label: "Add variant";
                         clicked => { U4.component-action("add-variant"); }
+                    }
+                    if Comp.can-link-swap: CompSwapLinkButton { y: (parent.height - self.height) / 2; }
+                    if U4.is-instance && Comp.swap-property == "": CompSwapButton { y: (parent.height - self.height) / 2; }
+                    if Comp.can-link-content: CompLinkButton {
+                        y: (parent.height - self.height) / 2;
+                        field: "TEXT";
+                        label: Comp.link-content-label;
+                        enabled: Comp.link-editable;
                     }
                     // `DesignPanel.vue:286`: InstanceUpdateAction comes before SelectionActionsControl.
                     if U4.is-instance && U9.instance-update-available: InstanceUpdateAction { y: (parent.height - self.height) / 2; }
@@ -2246,7 +2228,7 @@ component DesignPanel inherits Rectangle {
                     if U4.is-instance: PanelIconButton {
                         y: (parent.height - self.height) / 2;
                         icon: @image-url("icons/rotate-ccw.svg");
-                        label: "Reset all instance overrides";
+                        label: "Reset all changes";
                         enabled: U4.can-reset-overrides;
                         clicked => { U4.component-action("reset-overrides"); }
                     }
@@ -2264,11 +2246,17 @@ component DesignPanel inherits Rectangle {
                     }
                 }
             }
-            if Panels.design-mode != 0: HorizontalLayout {
-                padding-left: 12px;
-                padding-right: 12px;
+            // The header's seam lies on its own last pixel (`after:bottom-0`).
+            if Panels.design-mode != 0: Rectangle {
+                height: 0px;
+                Rectangle { x: 12px; y: -1px; width: parent.width - 24px; height: 1px; background: Theme.divider; }
+            }
+            if Comp.content-rows.length > 0: VerticalLayout {
+                BoundContentBand {}
                 Rectangle { height: 1px; background: Theme.divider; }
             }
+            // The first section starts lower (`first-of-type:pt-2.5`).
+            if Panels.design-mode != 0: Rectangle { height: 4px; }
             if Panels.design-mode == 0: Section {
                 title: "Page";
                 SectionHeading {
@@ -2421,141 +2409,19 @@ component DesignPanel inherits Rectangle {
                     }
                 }
             }
-            if Panels.show-slots: Section {
-                title: "Slots";
-                SectionHeading { title: "Slots"; }
-                if Panels.slots-can-create: Rectangle {
-                    height: 26px;
-                    border-radius: 6px;
-                    background: slc-t.has-hover ? Theme.hover : Theme.panel-field;
-                    border-width: 1px;
-                    border-color: Theme.border;
-                    accessible-role: button;
-                    accessible-label: "Create slot";
-                    accessible-action-default => { Panels.action("slot-create"); }
-                    HorizontalLayout {
-                        padding-left: 8px;
-                        padding-right: 8px;
-                        spacing: 6px;
-                        alignment: start;
-                        VerticalLayout {
-                            alignment: center;
-                            Image { width: 12px; height: 12px; source: @image-url("icons/square-dashed.svg"); colorize: #9747ff; accessible-role: none; }
-                        }
-                        Text { text: "Create slot"; font-size: 11px; letter-spacing: Theme.tracking; font-weight: Theme.weight-medium; color: Theme.surface; vertical-alignment: center; accessible-role: none; }
-                    }
-                    slc-t := TouchArea { mouse-cursor: pointer; clicked => { Panels.action("slot-create"); } }
-                }
-                for slot in Panels.slots: VerticalLayout {
-                    spacing: 4px;
-                    HorizontalLayout {
-                        height: 28px;
-                        spacing: 4px;
-                        Rectangle {
-                            horizontal-stretch: 1;
-                            border-radius: 6px;
-                            background: Theme.panel-field;
-                            border-width: 1px;
-                            border-color: Theme.border;
-                            TextInput {
-                                x: 6px; width: max(0px, parent.width - 12px); height: parent.height;
-                                text: slot.name; font-size: 11px; color: Theme.surface; vertical-alignment: center; single-line: true;
-                                accessible-role: text-input; accessible-label: "Slot name";
-                                accepted => { Panels.field("slot-name:" + slot.id, self.text); }
-                            }
-                        }
-                        PanelIconButton {
-                            y: 2px;
-                            icon: @image-url("icons/sliders-horizontal.svg");
-                            label: "Slot settings";
-                            active: Panels.slot-settings-id == slot.id;
-                            clicked => { Panels.action("slot-settings-toggle:" + slot.id); }
-                        }
-                        PanelIconButton {
-                            y: 2px;
-                            icon: @image-url("icons/minus.svg");
-                            label: "Remove slot";
-                            clicked => { Panels.action("slot-remove:" + slot.id); }
-                        }
-                    }
-                    if Panels.slot-settings-id == slot.id: Rectangle {
-                        border-radius: 8px;
-                        background: Theme.well;
-                        border-width: 1px;
-                        border-color: Theme.border;
-                        VerticalLayout {
-                            padding: 8px;
-                            spacing: 6px;
-                            FieldLabel { text: "Description"; }
-                            Rectangle {
-                                height: 26px; border-radius: 6px; background: Theme.panel-field; border-width: 1px; border-color: Theme.border;
-                                TextInput {
-                                    x: 6px; width: max(0px, parent.width - 12px); height: parent.height;
-                                    text: slot.description; font-size: 11px; color: Theme.surface; vertical-alignment: center; single-line: true;
-                                    accessible-role: text-input; accessible-label: "Slot description";
-                                    accepted => { Panels.field("slot-desc:" + slot.id, self.text); }
-                                }
-                            }
-                            HorizontalLayout {
-                                spacing: 6px;
-                                VerticalLayout {
-                                    horizontal-stretch: 1; spacing: 2px;
-                                    FieldLabel { text: "Minimum"; }
-                                    NumberField { label: "Minimum"; value: slot.min-children; numeric: false; field-id: "slot-min:" + slot.id; }
-                                }
-                                VerticalLayout {
-                                    horizontal-stretch: 1; spacing: 2px;
-                                    FieldLabel { text: "Maximum"; }
-                                    NumberField { label: "Maximum"; value: slot.max-children; numeric: false; field-id: "slot-max:" + slot.id; }
-                                }
-                            }
-                            FieldLabel { text: "Preferred instances"; }
-                            for pref in slot.preferred: HorizontalLayout {
-                                height: 22px; spacing: 4px;
-                                Text { text: pref.name; font-size: 11px; letter-spacing: Theme.tracking; color: Theme.surface; vertical-alignment: center; horizontal-stretch: 1; overflow: elide; }
-                                PanelIconButton { size: 20px; icon-size: 12px; icon: @image-url("icons/minus.svg"); label: "Remove preferred instance"; clicked => { Panels.action("slot-remove-preferred:" + slot.id + ":" + pref.id); } }
-                            }
-                            Rectangle {
-                                height: 24px; border-radius: 6px; background: spadd-t.has-hover ? Theme.hover : Theme.panel-field; border-width: 1px; border-color: Theme.border;
-                                accessible-role: button; accessible-label: "Add preferred instances";
-                                accessible-action-default => { Panels.open-menu("slot-add-preferred:" + slot.id, self.absolute-position.x, self.absolute-position.y, 180px); }
-                                Text { text: "+ Add preferred instance"; font-size: 11px; letter-spacing: Theme.tracking; color: Theme.surface; horizontal-alignment: center; vertical-alignment: center; accessible-role: none; }
-                                spadd-t := TouchArea { mouse-cursor: pointer; clicked => { Panels.open-menu("slot-add-preferred:" + slot.id, self.absolute-position.x, self.absolute-position.y, 180px); } }
-                            }
-                            HorizontalLayout {
-                                height: 22px; spacing: 6px;
-                                Text { text: "Preferred only"; font-size: 11px; letter-spacing: Theme.tracking; color: Theme.surface; vertical-alignment: center; horizontal-stretch: 1; }
-                                Rectangle {
-                                    y: 4px; width: 14px; height: 14px; border-radius: 3px;
-                                    border-width: 1px; border-color: slot.preferred-only ? Theme.accent : Theme.border;
-                                    background: slot.preferred-only ? Theme.accent : transparent;
-                                    accessible-role: checkbox; accessible-label: "Preferred only"; accessible-checked: slot.preferred-only;
-                                    accessible-action-default => { Panels.action("slot-preferred-only:" + slot.id); }
-                                    if slot.preferred-only: Image { width: 10px; height: 10px; source: @image-url("icons/check.svg"); colorize: Theme.on-accent; accessible-role: none; }
-                                    TouchArea { mouse-cursor: pointer; clicked => { Panels.action("slot-preferred-only:" + slot.id); } }
-                                }
-                            }
-                        }
-                    }
-                }
-            }
+            if Comp.show-instance: InstancePropertiesSection {}
             if U4.comp-show-docs: Section {
                 title: "Description";
                 SectionHeading {
                     title: "Description";
                 }
-                Text {
-                    text: "Description";
-                    font-size: 12px;
-                    letter-spacing: Theme.tracking;
-                    color: Theme.muted;
-                    accessible-role: none;
-                }
-                if !U4.comp-docs-readonly: PanelTextArea {
+                DocumentationLabel { text: "Description"; }
+                if !U4.comp-docs-readonly: CompArea {
+                    height: 76.5px;
+                    id: "description";
                     label: "Description";
                     value: U4.comp-description;
                     placeholder: "Describe this component";
-                    commit(text) => { U4.comp-set-description(text); }
                 }
                 if U4.comp-docs-readonly: Text {
                     text: U4.comp-description != "" ? U4.comp-description : "No description yet.";
@@ -2565,14 +2431,8 @@ component DesignPanel inherits Rectangle {
                     wrap: word-wrap;
                     accessible-role: text;
                 }
-                Rectangle { height: 2px; }
-                Text {
-                    text: "Documentation link";
-                    font-size: 12px;
-                    letter-spacing: Theme.tracking;
-                    color: Theme.muted;
-                    accessible-role: none;
-                }
+                Rectangle { height: 0px; }
+                DocumentationLabel { text: "Documentation link"; }
                 if !U4.comp-docs-readonly: Rectangle {
                     height: 28px;
                     border-radius: 8px;
@@ -2625,346 +2485,7 @@ component DesignPanel inherits Rectangle {
                     accessible-role: text;
                 }
             }
-            if U4.comp-show-annotations: Section {
-                title: "Annotations";
-                SectionHeading {
-                    title: "Annotations";
-                }
-                VerticalLayout {
-                    spacing: 8px;
-                    PanelTextArea {
-                        label: "Annotation text";
-                        value: U4.comp-annotation-text;
-                        commit(text) => { U4.comp-set-annotation(text); }
-                    }
-                    SelectBox {
-                        label: "Category";
-                        value: U4.comp-annotation-category-label;
-                        menu: "comp-annotation-cat:0";
-                    }
-                    HorizontalLayout {
-                        alignment: start;
-                        U9Button {
-                            text: "Remove annotation";
-                            muted: true;
-                            clicked => { U4.comp-remove-annotation(); }
-                        }
-                    }
-                }
-            }
-            if U4.show-variants-section: Section {
-                title: "Variants";
-                SectionHeading {
-                    title: "Variants";
-                }
-                for prop in U4.variant-props: VerticalLayout {
-                    spacing: 3px;
-                    FieldLabel {
-                        text: prop.name;
-                    }
-                    Rectangle {
-                        height: 24px;
-                        border-radius: 6px;
-                        background: Theme.panel-field;
-                        border-width: 1px;
-                        border-color: U4.variant-conflict ? Theme.error : (vp-ti.has-focus ? Theme.accent : transparent);
-                        vp-ti := TextInput {
-                            x: 8px;
-                            y: 0px;
-                            width: max(0px, parent.width - 16px);
-                            height: parent.height;
-                            text: prop.value;
-                            font-size: 11.5px;
-                            letter-spacing: Theme.tracking;
-                            color: Theme.surface;
-                            vertical-alignment: center;
-                            single-line: true;
-                            accessible-role: text-input;
-                            accessible-label: prop.name;
-                            accepted => { U4.set-variant-value(prop.id, self.text); }
-                        }
-                    }
-                }
-                if U4.variant-conflict: Text {
-                    text: "Duplicate variant values. Each variant in a set needs a unique combination.";
-                    wrap: word-wrap;
-                    font-size: 10.5px;
-                    letter-spacing: Theme.tracking;
-                    color: Theme.error;
-                    accessible-role: text;
-                }
-            }
-            if U4.is-instance && U4.instance-variants.length > 0: Section {
-                title: "Properties";
-                SectionHeading {
-                    title: "Properties";
-                }
-                for prop in U4.instance-variants: HorizontalLayout {
-                    height: 26px;
-                    spacing: 8px;
-                    Text {
-                        width: 84px;
-                        text: prop.name;
-                        font-size: 11px;
-                        letter-spacing: Theme.tracking;
-                        color: Theme.muted;
-                        vertical-alignment: center;
-                        overflow: elide;
-                        accessible-role: none;
-                    }
-                    SelectBox {
-                        horizontal-stretch: 1;
-                        label: prop.name;
-                        value: prop.value;
-                        menu: "instance-variant:" + prop.name;
-                    }
-                }
-            }
-            if U4.comp-show-props: Section {
-                title: "Properties";
-                SectionHeading {
-                    title: "Properties";
-                    PanelIconButton {
-                        icon: @image-url("icons/plus.svg");
-                        label: "Create component property";
-                        clicked => { U4.comp-prop-menu-open = !U4.comp-prop-menu-open; }
-                    }
-                }
-                if U4.comp-prop-menu-open: Rectangle {
-                    border-radius: 6px;
-                    background: Theme.well;
-                    border-width: 1px;
-                    border-color: Theme.border;
-                    VerticalLayout {
-                        padding: 4px;
-                        spacing: 2px;
-                        for pt in [
-                            { kind: "TEXT", label: "Text" },
-                            { kind: "BOOLEAN", label: "Boolean" },
-                            { kind: "INSTANCE_SWAP", label: "Instance swap" },
-                        ]: Rectangle {
-                            height: 24px;
-                            border-radius: 4px;
-                            background: pmt.has-hover ? Theme.hover : transparent;
-                            Text {
-                                x: 8px;
-                                text: pt.label;
-                                font-size: 11px;
-                                letter-spacing: Theme.tracking;
-                                color: Theme.surface;
-                                vertical-alignment: center;
-                                accessible-role: none;
-                            }
-                            pmt := TouchArea {
-                                mouse-cursor: pointer;
-                                clicked => {
-                                    U4.comp-prop-menu-open = false;
-                                    U4.comp-add-property(pt.kind);
-                                }
-                            }
-                        }
-                    }
-                }
-                for vp in U4.variant-props: HorizontalLayout {
-                    height: 24px;
-                    spacing: 6px;
-                    Image {
-                        y: 5px;
-                        width: 13px;
-                        height: 13px;
-                        source: @image-url("icons/diamond.svg");
-                        colorize: Theme.component;
-                        accessible-role: none;
-                    }
-                    Text {
-                        horizontal-stretch: 1;
-                        text: vp.name + " · " + vp.value;
-                        font-size: 11px;
-                        letter-spacing: Theme.tracking;
-                        color: Theme.surface;
-                        vertical-alignment: center;
-                        overflow: elide;
-                        accessible-role: text;
-                    }
-                }
-                for cp in U4.comp-props: ReorderRow {
-                    list: "property";
-                    item: cp.id;
-                    line: 1;
-                    HorizontalLayout {
-                        height: 26px;
-                        spacing: 4px;
-                        Rectangle {
-                            horizontal-stretch: 1;
-                            border-radius: 5px;
-                            background: Theme.panel-field;
-                            cpn-ti := TextInput {
-                                x: 6px;
-                                width: max(0px, parent.width - 12px);
-                                height: parent.height;
-                                text: cp.name;
-                                font-size: 11px;
-                                letter-spacing: Theme.tracking;
-                                color: Theme.surface;
-                                vertical-alignment: center;
-                                single-line: true;
-                                accessible-role: text-input;
-                                accessible-label: "Property name";
-                                accepted => { U4.comp-rename-property(cp.id, self.text); }
-                            }
-                        }
-                        if cp.is-bool: Rectangle {
-                            y: 4px;
-                            width: 30px;
-                            height: 18px;
-                            border-radius: 9px;
-                            background: cp.bool-val ? Theme.accent : Theme.well;
-                            Rectangle {
-                                x: cp.bool-val ? 14px : 2px;
-                                y: 2px;
-                                width: 14px;
-                                height: 14px;
-                                border-radius: 7px;
-                                background: Theme.white;
-                            }
-                            TouchArea {
-                                mouse-cursor: pointer;
-                                clicked => { U4.comp-set-property-default(cp.id, cp.bool-val ? "false" : "true"); }
-                            }
-                        }
-                        if !cp.is-bool: Rectangle {
-                            width: 72px;
-                            border-radius: 5px;
-                            background: Theme.panel-field;
-                            cpv-ti := TextInput {
-                                x: 6px;
-                                width: max(0px, parent.width - 12px);
-                                height: parent.height;
-                                text: cp.value;
-                                font-size: 10.5px;
-                                letter-spacing: Theme.tracking;
-                                color: Theme.muted;
-                                vertical-alignment: center;
-                                single-line: true;
-                                accessible-role: text-input;
-                                accessible-label: "Default value";
-                                accepted => { U4.comp-set-property-default(cp.id, self.text); }
-                            }
-                        }
-                        PanelIconButton {
-                            icon: @image-url("icons/minus.svg");
-                            label: "Delete property";
-                            clicked => { U4.comp-delete-property(cp.id); }
-                        }
-                    }
-                }
-            }
-            if U4.comp-show-behaviour: Section {
-                title: "Behaviour";
-                SectionHeading {
-                    title: "Behaviour";
-                    if U4.comp-behaviour-kind == "": PanelIconButton {
-                        icon: @image-url("icons/plus.svg");
-                        label: "Add behaviour";
-                        clicked => { U4.comp-behaviour-menu-open = !U4.comp-behaviour-menu-open; }
-                    }
-                    if U4.comp-behaviour-kind != "": PanelIconButton {
-                        icon: @image-url("icons/minus.svg");
-                        label: "Remove behaviour";
-                        clicked => { U4.comp-remove-behaviour(); }
-                    }
-                }
-                if U4.comp-behaviour-kind != "": HorizontalLayout {
-                    height: 24px;
-                    spacing: 6px;
-                    Image {
-                        y: 5px;
-                        width: 14px;
-                        height: 14px;
-                        source: @image-url("icons/mouse-pointer-click.svg");
-                        colorize: Theme.component;
-                        accessible-role: none;
-                    }
-                    Text {
-                        text: U4.comp-behaviour-label;
-                        font-size: 11px;
-                        letter-spacing: Theme.tracking;
-                        font-weight: Theme.weight-medium;
-                        color: Theme.surface;
-                        vertical-alignment: center;
-                        accessible-role: text;
-                    }
-                }
-                if U4.comp-behaviour-menu-open && U4.comp-behaviour-kind == "": Rectangle {
-                    border-radius: 6px;
-                    background: Theme.well;
-                    border-width: 1px;
-                    border-color: Theme.border;
-                    VerticalLayout {
-                        padding: 4px;
-                        spacing: 2px;
-                        for bh in [
-                            { id: "switch", label: "Switch" },
-                            { id: "checkbox", label: "Checkbox" },
-                            { id: "slider", label: "Slider" },
-                            { id: "tabs", label: "Tabs" },
-                            { id: "text-field", label: "Text field" },
-                            { id: "textarea", label: "Textarea" },
-                            { id: "number-field", label: "Number field" },
-                        ]: Rectangle {
-                            height: 24px;
-                            border-radius: 4px;
-                            background: bht.has-hover ? Theme.hover : transparent;
-                            Text {
-                                x: 8px;
-                                text: bh.label;
-                                font-size: 11px;
-                                letter-spacing: Theme.tracking;
-                                color: Theme.surface;
-                                vertical-alignment: center;
-                                accessible-role: none;
-                            }
-                            bht := TouchArea {
-                                mouse-cursor: pointer;
-                                clicked => {
-                                    U4.comp-behaviour-menu-open = false;
-                                    U4.comp-set-behaviour(bh.id);
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-            if Panels.show-text-content: Section {
-                title: "Content";
-                SectionHeading { title: "Content"; }
-                Rectangle {
-                    height: 56px;
-                    border-radius: 8px;
-                    background: Theme.panel-field;
-                    border-width: 1px;
-                    border-color: tcnt-ti.has-focus ? Theme.panel-focus : transparent;
-                    tcnt-ti := TextInput {
-                        x: 8px;
-                        y: 6px;
-                        width: max(0px, parent.width - 16px);
-                        height: max(0px, parent.height - 12px);
-                        text: Panels.text-content;
-                        font-size: 11px;
-                        letter-spacing: Theme.tracking;
-                        color: Theme.surface;
-                        wrap: word-wrap;
-                        accessible-role: text-input;
-                        accessible-label: "Text content";
-                        accepted => { Panels.field("text-content", self.text); }
-                        changed has-focus => {
-                            if (!self.has-focus && self.text != Panels.text-content) {
-                                Panels.field("text-content", self.text);
-                            }
-                        }
-                    }
-                }
-            }
+            ComponentSections {}
             if Panels.show-frame-preset: Section {
                 title: "Frame";
                 SectionHeading {
@@ -3178,6 +2699,8 @@ component DesignPanel inherits Rectangle {
                 title: Panels.auto-layout ? "Auto layout" : "Layout";
                 SectionHeading {
                     title: Panels.auto-layout ? "Auto layout" : "Layout";
+                    OverrideMark { group: "size"; on: Comp.marks.size; }
+                    if Comp.marks.has-auto-layout: OverrideMark { group: "autoLayout"; on: Comp.marks.auto-layout; }
                     PanelIconButton {
                         icon: @image-url("icons/layout-panel-top.svg");
                         label: Panels.auto-layout ? "Remove auto layout" : "Add auto layout";
@@ -3684,6 +3207,7 @@ component DesignPanel inherits Rectangle {
                         color: Theme.surface;
                         accessible-role: none;
                     }
+                    OverrideMark { y: -4px; group: "clip"; on: Comp.marks.clip; }
                 }
                 if Panels.is-flex-layout || Panels.is-grid-layout: HorizontalLayout {
                     height: 18px;
@@ -3708,17 +3232,32 @@ component DesignPanel inherits Rectangle {
                 title: "Appearance";
                 SectionHeading {
                     title: "Appearance";
+                    OverrideMark { group: "appearance"; on: Comp.marks.appearance; }
+                    OverrideMark { group: "opacity"; on: Comp.marks.opacity; }
                     if U4.has-variable-collections: PanelIconButton {
                         icon: @image-url("icons/swatch-book.svg");
                         label: "Apply variable mode";
                         clicked => { Vars.mode-menu-toggle(self.absolute-position.y + 14px); }
                     }
+                    if Comp.can-link-visible: CompLinkButton {
+                        field: "VISIBLE";
+                        label: Comp.link-content-label;
+                        enabled: Comp.link-editable;
+                    }
                     PanelIconButton {
                         icon: Panels.layer-visible ? @image-url("icons/eye.svg") : @image-url("icons/eye-off.svg");
                         label: "Toggle visibility";
+                        enabled: !Comp.visible-followed;
+                        // Outside a component the eye itself opens the list of variables.
+                        context => {
+                            if (!Comp.can-link-visible && !Panels.multi-layout) {
+                                Comp.open("link\u{1f}VISIBLE", self.absolute-position.x, self.absolute-position.y, self.width, self.height);
+                            }
+                        }
                         clicked => { Panels.action("toggle-visible"); }
                     }
                 }
+                if Comp.visible-rows.length > 0: BoundVisibleRows {}
                 HorizontalLayout {
                     spacing: 6px;
                     VerticalLayout {
@@ -3772,6 +3311,7 @@ component DesignPanel inherits Rectangle {
                                 is-bound: Panels.bound-radius;
                             }
                             Rectangle { horizontal-stretch: 1; }
+                            OverrideMark { y: 2px; group: "corners"; on: Comp.marks.corners; }
                             if !Panels.show-point-count: PanelIconButton {
                                 y: 2px;
                                 icon: @image-url("icons/square-round-corner.svg");
@@ -3801,6 +3341,7 @@ component DesignPanel inherits Rectangle {
                                 bind-target: "num:topRightRadius";
                                 is-bound: Panels.bound-radius-tr;
                             }
+                            OverrideMark { y: 2px; group: "corners"; on: Comp.marks.corners; }
                             PanelIconButton {
                                 y: 2px;
                                 icon: @image-url("icons/square-round-corner.svg");
@@ -3947,6 +3488,7 @@ component DesignPanel inherits Rectangle {
                 title: "Typography";
                 SectionHeading {
                     title: "Typography";
+                    OverrideMark { group: "text"; on: Comp.marks.text; }
                 }
                 if Panels.text-style-visible: SharedStyleField {
                     kind: "text";
@@ -4270,6 +3812,7 @@ component DesignPanel inherits Rectangle {
                 title: "Fill";
                 SectionHeading {
                     title: "Fill";
+                    OverrideMark { group: "fills"; on: Comp.marks.fills; }
                     if Panels.fill-style-visible && !Panels.fill-style-has: PanelIconButton {
                         icon: @image-url("icons/layout-grid.svg");
                         label: "Fill style";
@@ -4328,6 +3871,7 @@ component DesignPanel inherits Rectangle {
                 title: "Stroke";
                 SectionHeading {
                     title: "Stroke";
+                    OverrideMark { group: "strokes"; on: Comp.marks.strokes; }
                     if Panels.stroke-style-visible && !Panels.stroke-style-has: PanelIconButton {
                         icon: @image-url("icons/layout-grid.svg");
                         label: "Stroke style";
@@ -4473,6 +4017,7 @@ component DesignPanel inherits Rectangle {
                 title: "Effects";
                 SectionHeading {
                     title: "Effects";
+                    OverrideMark { group: "effects"; on: Comp.marks.effects; }
                     if Panels.effect-style-visible && !Panels.effect-style-has: PanelIconButton {
                         icon: @image-url("icons/layout-grid.svg");
                         label: "Effect style";
@@ -4661,6 +4206,7 @@ component DesignPanel inherits Rectangle {
                 title: "Layout guide";
                 SectionHeading {
                     title: "Layout guide";
+                    OverrideMark { group: "layoutGrids"; on: Comp.marks.layout-grids; }
                     PanelIconButton {
                         icon: @image-url("icons/bookmark-plus.svg");
                         label: "Create style";
@@ -5812,7 +5358,10 @@ export component SelectMenuPopover inherits Rectangle {
             accessible-role: list-item;
             accessible-label: item;
             accessible-item-selected: i == Panels.menu-current;
-            accessible-action-default => { Panels.menu-pick(i); }
+            property <bool> off: Panels.menu-off.length > i && Panels.menu-off[i];
+            opacity: self.off ? 0.5 : 1;
+            accessible-enabled: !self.off;
+            accessible-action-default => { if (!self.off) { Panels.menu-pick(i); } }
             if i == Panels.menu-current: Image {
                 x: 8px;
                 y: 8px;
@@ -5834,6 +5383,7 @@ export component SelectMenuPopover inherits Rectangle {
                 accessible-role: none;
             }
             item-touch := TouchArea {
+                enabled: !parent.off;
                 clicked => { Panels.menu-pick(i); }
             }
         }

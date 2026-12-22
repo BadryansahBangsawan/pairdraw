@@ -236,6 +236,12 @@ pub fn set_pen_id_session(session: u64) {
     pen::read::ids::reset(session);
 }
 
+/// Takes the next id of the process (`generateId()`), for a parity flow that must start where TS
+/// starts after it made its blank tabs.
+pub fn mint_id() -> String {
+    pen::read::ids::generate_id()
+}
+
 /// `ids.ts` seeds each process with a random session from 2 up, so the layers a process adds
 /// never share an ID with a copy another process wrote; the parity hooks pin it.
 pub fn seed_pen_session() {

@@ -6,7 +6,7 @@ use std::time::Duration;
 use i_slint_backend_testing::{ElementHandle, mock_elapsed_time};
 use pairdraw_desktop::storage::LocalStorage;
 use pairdraw_desktop::{
-    MainWindow, Modifiers, Num, Panels, PointerKind, Reorder, SideLayout, Tips, U4, Vars,
+    Comp, MainWindow, Modifiers, Num, Panels, PointerKind, Reorder, SideLayout, Tips, U4, Vars,
     headless_app, headless_shell, headless_window, open_headless_session, shell,
 };
 use scene_graph::types::{JsString, SceneNode};
@@ -486,9 +486,12 @@ fn rows_reorder_by_drag() {
         .borrow_mut()
         .dispatch("selection.createComponent");
     wait(20);
-    let u4 = window.global::<U4>();
-    u4.invoke_comp_add_property("TEXT".into());
-    u4.invoke_comp_add_property("BOOLEAN".into());
+    let comp = window.global::<Comp>();
+    for index in [0, 1] {
+        comp.invoke_open("create-property".into(), 200.0, 200.0, 24.0, 24.0);
+        comp.invoke_menu_pick(index);
+        comp.invoke_close_form();
+    }
     wait(20);
     let names = |id: &JsString| -> Vec<String> {
         node(id)
@@ -505,7 +508,16 @@ fn rows_reorder_by_drag() {
         selected()
     };
     assert_eq!(names(&component), ["TEXT", "BOOLEAN"]);
-    let rows: Vec<(f32, f32)> = scroll_to("Property name", 2).iter().map(middle).collect();
+    let labels: Vec<String> = comp
+        .get_property_rows()
+        .iter()
+        .map(|row| format!("{}· {}", row.label, row.value))
+        .collect();
+    scroll_to(&labels[1], 1);
+    let rows: Vec<(f32, f32)> = labels
+        .iter()
+        .map(|label| middle(&boxes(label)[0]))
+        .collect();
     drag_row(rows[0], (rows[1].0, rows[1].1 + 6.0));
     release(rows[1].0, rows[1].1 + 6.0);
     wait(20);

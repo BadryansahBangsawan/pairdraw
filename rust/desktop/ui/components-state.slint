@@ -1,0 +1,179 @@
+// The component controls' state (slice U14): the rows of the component sections of the Design
+// panel, and the popover, picker and menu they open. `src/shell/components/` fills it and answers;
+// `components.slint` draws it. A row or an item says what it is with `kind` or `group`, and carries
+// an `id` only Rust reads.
+
+/// The second column of a row that has two: its field, its label, the name it goes by, its value.
+export struct CompCell {
+    id: string,
+    label: string,
+    name: string,
+    value: string,
+}
+
+/// One row of a component section or of a popover's form.
+export struct CompRow {
+    kind: string,
+    id: string,
+    label: string,
+    value: string,
+    placeholder: string,
+    /// A second name: a remove button's, a trailing count's.
+    detail: string,
+    icon: image,
+    /// The icon's colour: 0 muted, 1 component, 2 slot, 3 surface, -1 for no icon. A field that
+    /// follows something is 1 for a property, 4 for a variable, 5 for one that is gone.
+    tone: int,
+    /// The space above the row, and its inset from the left.
+    gap: length,
+    inset: length,
+    on: bool,
+    mixed: bool,
+    enabled: bool,
+    invalid: bool,
+    /// The row's settings are open.
+    open: bool,
+    second: CompCell,
+}
+
+/// One choice of a picker (`AppPickerItem`), or the label of a group of them.
+export struct CompItem {
+    group: bool,
+    label: string,
+    description: string,
+    trailing: string,
+    icon: image,
+    has-icon: bool,
+    tone: int,
+    thumbnail: image,
+    selected: bool,
+    enabled: bool,
+}
+
+/// One item of a menu; an empty label is a separator.
+export struct CompMenuItem {
+    id: string,
+    label: string,
+    icon: image,
+    enabled: bool,
+    /// The name of the items under it, which cannot be chosen.
+    heading: bool,
+}
+
+/// Which override markers show (`OverriddenMarker.vue`).
+export struct CompMarks {
+    /// The selection is one layer of an instance, so every marked row keeps the marker's room.
+    room: bool,
+    fills: bool,
+    strokes: bool,
+    effects: bool,
+    text: bool,
+    size: bool,
+    corners: bool,
+    /// Only a layout container has the second marker of the Layout section.
+    has-auto-layout: bool,
+    auto-layout: bool,
+    layout-grids: bool,
+    clip: bool,
+    appearance: bool,
+    opacity: bool,
+}
+
+export global Comp {
+    // -- Sections of the Design panel --
+    in-out property <bool> show-instance;
+    in-out property <string> instance-title;
+    in-out property <[CompRow]> instance-rows;
+    in-out property <bool> show-variant;
+    in-out property <[CompRow]> variant-rows;
+    in-out property <bool> show-properties;
+    in-out property <bool> properties-editable;
+    in-out property <[CompRow]> property-rows;
+    in-out property <bool> show-slots;
+    in-out property <[CompRow]> slot-rows;
+    in-out property <bool> show-behaviour;
+    in-out property <bool> has-behaviour;
+    in-out property <[CompRow]> behaviour-rows;
+    in-out property <bool> show-annotations;
+    in-out property <[CompRow]> annotation-rows;
+
+    // -- Links to properties --
+    /// What a text layer's content follows, under the header.
+    in-out property <[CompRow]> content-rows;
+    in-out property <[CompRow]> visible-rows;
+    in-out property <bool> can-link-content;
+    in-out property <bool> can-link-visible;
+    in-out property <string> link-content-label;
+    /// A variable decides the layer's visibility, so the eye waits for it to let go.
+    in-out property <bool> visible-followed;
+    in-out property <bool> link-editable;
+    /// The instance's swap: linkable, or linked to the property named here.
+    in-out property <bool> can-link-swap;
+    in-out property <string> swap-property;
+    in-out property <bool> can-swap;
+
+    in-out property <CompMarks> marks;
+
+    // -- The popover --
+    in-out property <bool> form-open;
+    in-out property <string> form-title;
+    in-out property <string> form-note;
+    in-out property <image> form-icon;
+    /// The icon's colour, or -1 for none.
+    in-out property <int> form-tone: -1;
+    in-out property <[CompRow]> form-rows;
+    in-out property <length> form-x;
+    in-out property <length> form-y;
+    in-out property <length> form-width: 256px;
+    /// The body's padding: 12px, or 6px for a list.
+    in-out property <length> form-padding: 12px;
+    in-out property <bool> form-delete;
+    in-out property <bool> form-editable;
+
+    // -- The picker --
+    /// What a button opened a popover, picker or menu for; the button stays lit meanwhile.
+    in-out property <string> opened;
+    in-out property <bool> picker-open;
+    in-out property <string> picker-title;
+    in-out property <string> picker-search;
+    in-out property <string> picker-empty;
+    in-out property <bool> picker-compact;
+    in-out property <[CompItem]> picker-items;
+    in-out property <[CompMenuItem]> picker-footer;
+    in-out property <string> picker-query;
+    in-out property <int> picker-current: -1;
+    in-out property <length> picker-x;
+    in-out property <length> picker-y;
+    /// Below the control, in line with its right edge, instead of beside it.
+    in-out property <bool> picker-below;
+    /// The height of the items and labels, which the list scrolls over.
+    in-out property <length> picker-height;
+    in-out property <length> picker-scroll;
+
+    // -- The menu --
+    in-out property <bool> menu-open;
+    in-out property <[CompMenuItem]> menu-items;
+    in-out property <length> menu-right;
+    in-out property <length> menu-y;
+    in-out property <length> menu-width;
+
+    /// A button, a switch or a check.
+    callback act(id: string);
+    /// A control that opens a popover, a picker or a menu; its box in window coordinates.
+    callback open(id: string, x: length, y: length, width: length, height: length);
+    /// A select's list, over the select.
+    callback select(id: string, x: length, y: length, width: length);
+    /// A text field: each change, then the value it ends with.
+    callback typed(id: string, text: string);
+    callback commit(id: string, text: string);
+    callback menu-pick(index: int);
+    callback picker-pick(index: int);
+    callback picker-action(id: string);
+    callback picker-typed(text: string);
+    callback picker-step(down: bool);
+    callback picker-accept();
+    /// Closes what is on top: the menu, the picker, then the popover.
+    callback close();
+    callback close-form();
+    callback focus-canvas();
+}

@@ -29,6 +29,7 @@ include!(concat!(env!("OUT_DIR"), "/menu-ui/menu_checked.rs"));
 
 mod canvas;
 pub mod commands;
+mod components;
 pub mod context_menu;
 mod dp;
 mod dp2;
@@ -1119,6 +1120,8 @@ pub struct Shell {
     tours: Vec<tour::Tour>,
     /// The design panel's Prototype section and play on the canvas (`shell/prototype.rs`).
     prototype: prototype::PrototypeUi,
+    /// The Design panel's component controls (slice U14).
+    components: RefCell<components::CompState>,
     thumbnails: RefCell<thumbnails::Thumbnails>,
 }
 
@@ -1445,6 +1448,7 @@ impl Shell {
             // The colours picked so far are one step, which undo then takes back whole.
             self.flush_icon_color();
         }
+        self.comp_settle();
         let ran = if let Some(ran) = commands::dispatch(self, id) {
             ran
         } else {
@@ -2340,6 +2344,7 @@ pub fn install(
             icons: RefCell::default(),
             tours: Vec::new(),
             prototype: prototype::PrototypeUi::default(),
+            components: RefCell::default(),
             thumbnails: RefCell::default(),
         })
     });
@@ -2379,6 +2384,7 @@ pub fn install(
     context_menu::install(window, &shell);
     icons::install(window, &shell);
     prototype::install(window, &shell);
+    components::install(window, &shell);
     let weak = Rc::downgrade(&shell);
     let with = move |f: &dyn Fn(&mut Shell)| {
         if let Some(shell) = weak.upgrade() {

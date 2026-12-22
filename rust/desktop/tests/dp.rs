@@ -3,12 +3,12 @@
 
 use i_slint_backend_testing::AccessibleRole;
 use pairdraw_desktop::{
-    Modifiers, Panels, PointerKind, Proto, headless_app, headless_shell, headless_window,
+    Comp, Modifiers, Panels, PointerKind, Proto, headless_app, headless_shell, headless_window,
 };
 use scene_graph::types::{
-    ConstraintType, Effect, JsString, LayoutDirection, LayoutWrap, MaskType,
-    SceneNodeStrokeAlign as StrokeAlign, SceneNodeTextTruncation as TextTruncation, StrokeCap,
-    StrokeJoin, TextAlignVertical, TextCase, TextDecoration, TextDirection,
+    ConstraintType, Effect, JsString, LayoutDirection, LayoutWrap, MaskType, NodeField, NodePatch,
+    SceneNodeStrokeAlign as StrokeAlign, SceneNodeTextTruncation as TextTruncation, Slot,
+    StrokeCap, StrokeJoin, TextAlignVertical, TextCase, TextDecoration, TextDirection,
 };
 use slint::{ComponentHandle as _, Model as _};
 
@@ -33,6 +33,13 @@ fn find_role(window: &pairdraw_desktop::MainWindow, label: &str) -> Option<Acces
     i_slint_backend_testing::ElementHandle::find_by_accessible_label(window, label)
         .filter_map(|el| el.accessible_role())
         .find(|r| *r != AccessibleRole::None)
+}
+
+fn write_text(app: &mut pairdraw_desktop::App, id: &JsString, text: &str) {
+    let patch = NodePatch(vec![NodeField::Text(Slot::Value(JsString::from(text)))]);
+    app.editor
+        .update_node_with_undo(app.document.graph_mut(), id, &patch, "Edit text".into())
+        .expect("text");
 }
 
 #[test]
@@ -338,8 +345,7 @@ fn lane_dp_design_panel_sections_end_to_end() {
         s.choose_tool("SELECT");
     }
     let text_id = app.borrow().editor.state.selected_ids[0].clone();
-    assert!(panels.get_show_text_content());
-    panels.invoke_field("text-content".into(), "Hello DP".into());
+    write_text(&mut app.borrow_mut(), &text_id, "Hello DP");
     panels.invoke_open_menu("text-direction".into(), 0.0, 0.0, 120.0);
     panels.invoke_menu_pick(2); // RTL
     panels.invoke_action("text-valign:1".into());
@@ -547,18 +553,25 @@ fn lane_dp_design_panel_sections_end_to_end() {
     };
     let _ = slot_frame_id;
     shell.borrow_mut().refresh_panels(true);
-    assert!(panels.get_show_slots());
-    assert!(panels.get_slots_can_create());
-    panels.invoke_action("slot-create".into());
-    assert_eq!(panels.get_slots().row_count(), 1);
-    let slot_id = panels.get_slots().row_data(0).expect("slot").id;
-    panels.invoke_field(format!("slot-name:{slot_id}").into(), "Body".into());
+    let comp = window.global::<Comp>();
+    assert!(comp.get_show_slots());
     assert_eq!(
-        panels.get_slots().row_data(0).expect("slot").name.as_str(),
-        "Body"
+        comp.get_slot_rows().row_data(0).expect("row").id,
+        "slot-create"
     );
-    panels.invoke_action(format!("slot-remove:{slot_id}").into());
-    assert_eq!(panels.get_slots().row_count(), 0);
+    comp.invoke_act("slot-create".into());
+    let slot = || {
+        comp.get_slot_rows()
+            .iter()
+            .find(|row| row.kind == "slot-definition")
+    };
+    let slot_id = slot().expect("slot").id;
+    // A field says what was typed before it commits it.
+    comp.invoke_typed(format!("slot-name\u{1f}{slot_id}").into(), "Body".into());
+    comp.invoke_commit(format!("slot-name\u{1f}{slot_id}").into(), "Body".into());
+    assert_eq!(slot().expect("slot").value, "Body");
+    comp.invoke_act(format!("slot-remove\u{1f}{slot_id}").into());
+    assert!(slot().is_none());
 
     // 22. Pass 2: Prototype play button gating (`proto-has-targets`).
     assert!(window.global::<Proto>().get_has_targets());

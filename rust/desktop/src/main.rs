@@ -12,6 +12,8 @@ mod icon_stub;
 mod paint_shots;
 mod proto_shots;
 mod u12_shots;
+mod u14_scene;
+mod u14_shots;
 mod ui5_shots;
 mod variables_shots;
 mod win_shots;
@@ -936,6 +938,16 @@ fn run_shot(options: &Options, out: &str, state: &str) -> Result<(), String> {
             println!("shot {state} -> {out}");
             return Ok(());
         }
+        u14 if u14.starts_with("u14-") => {
+            shell.borrow_mut().dispatch("new");
+            pairdraw_desktop::snapshot_headless_with_overlays(2.0)?;
+            pairdraw_desktop::install_system_fonts();
+            u14_shots::show(&shell, &u14[4..])?;
+            let png = pairdraw_desktop::snapshot_headless_with_overlays(2.0)?;
+            std::fs::write(out, &png).map_err(|error| format!("write {out}: {error}"))?;
+            println!("shot {state} -> {out}");
+            return Ok(());
+        }
         // Lane U9U: Assets panel and libraries.
         u9 if u9.starts_with("u9-") => {
             shell.borrow_mut().dispatch("new");
@@ -1147,7 +1159,17 @@ fn dp_shot_state(
             );
             shell.borrow_mut().choose_tool("SELECT");
             panels.invoke_choose_view("design".into());
-            panels.invoke_field("text-content".into(), "Heading".into());
+            {
+                let mut app = app.borrow_mut();
+                let pairdraw_desktop::App {
+                    document, editor, ..
+                } = &mut *app;
+                let patch = scene_graph::types::decode_node_patch(r#"{"text":"Heading"}"#)?;
+                for id in editor.state.selected_ids.clone() {
+                    document.graph_mut().update_node(&id, patch.clone())?;
+                }
+            }
+            shell.borrow_mut().refresh_panels(true);
             panels.set_design_scroll(-320.0);
         }
         "group" => {

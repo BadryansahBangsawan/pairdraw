@@ -1418,20 +1418,10 @@ pub(super) fn fill_dp(panels: &Panels<'_>, app: &App, state: &mut PanelState) {
         );
     }
 
-    // Extended Typography (`TypographySection.vue` + `TextContentSection.vue`).
+    // Extended Typography (`TypographySection.vue`).
     let texts: Vec<&&SceneNode> = nodes.iter().filter(|n| kind_of(n) == "TEXT").collect();
     if !texts.is_empty() {
         let t = texts[0];
-        panels.set_show_text_content(single.is_some_and(|n| kind_of(n) == "TEXT"));
-        if single.is_some_and(|n| kind_of(n) == "TEXT") {
-            panels.set_text_content(
-                t.text
-                    .value()
-                    .map(JsString::spelled)
-                    .unwrap_or_default()
-                    .into(),
-            );
-        }
         let dir = t
             .text_direction
             .value()
@@ -1473,8 +1463,6 @@ pub(super) fn fill_dp(panels: &Panels<'_>, app: &App, state: &mut PanelState) {
         panels.set_text_list_spacing(number_text(num(&t.list_spacing)).into());
         panels.set_text_paragraph_spacing(number_text(num(&t.paragraph_spacing)).into());
         panels.set_text_paragraph_indent(number_text(num(&t.paragraph_indent)).into());
-    } else {
-        panels.set_show_text_content(false);
     }
 
     // Shared styles visibility/labels for fill, stroke, effect, text, grid.
@@ -3242,20 +3230,6 @@ pub(super) fn commit_dp_field(
                 )?;
             }
         }
-        return Ok(true);
-    }
-    if id == "text-content" {
-        let App {
-            document, editor, ..
-        } = app;
-        let g = document.graph_mut();
-        editor.update_node_with_undo(
-            g,
-            &first_id,
-            &NodePatch(vec![NodeField::Text(Slot::Value(JsString::from(text)))]),
-            JsString::from("Edit text"),
-        )?;
-        let _ = core_editor::e6::size_auto_resizing_text(g, &first_id, false);
         return Ok(true);
     }
     if let Some(idx_s) = id.strip_prefix("sel-color-hex:") {

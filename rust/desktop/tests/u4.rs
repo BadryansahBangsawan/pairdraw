@@ -6,7 +6,7 @@
 //! - Design check (Lint) tab switching and severity filtering.
 
 use pairdraw_desktop::{
-    Panels, PointerKind, Proto, U4, Vars, headless_app, headless_shell, headless_window,
+    Comp, Panels, PointerKind, Proto, U4, Vars, headless_app, headless_shell, headless_window,
 };
 use slint::{ComponentHandle as _, Model as _};
 
@@ -110,29 +110,51 @@ fn u4_pass2_behaviors_end_to_end() {
     u4.invoke_comp_set_doc_link("https://example.com/docs".into());
     assert!(!u4.get_comp_doc_link_invalid());
     assert_eq!(u4.get_comp_doc_link().as_str(), "https://example.com/docs");
-    assert!(u4.get_comp_show_annotations());
-    u4.invoke_comp_set_annotation("Check spacing".into());
-    assert_eq!(u4.get_comp_annotation_text().as_str(), "Check spacing");
-    u4.invoke_comp_remove_annotation();
-    assert_eq!(u4.get_comp_annotation_text().as_str(), "");
-    assert!(u4.get_comp_show_props());
-    u4.invoke_comp_add_property("TEXT".into());
-    u4.invoke_comp_add_property("BOOLEAN".into());
-    assert_eq!(u4.get_comp_props().row_count(), 2);
-    let pid = u4.get_comp_props().row_data(0).expect("prop").id;
-    u4.invoke_comp_rename_property(pid.clone(), "Label".into());
-    u4.invoke_comp_set_property_default(pid.clone(), "Submit".into());
-    let updated = u4.get_comp_props().row_data(0).expect("prop");
-    assert_eq!(updated.name.as_str(), "Label");
-    assert_eq!(updated.value.as_str(), "Submit");
-    u4.invoke_comp_delete_property(pid);
-    assert_eq!(u4.get_comp_props().row_count(), 1);
-    assert!(u4.get_comp_show_behaviour());
-    u4.invoke_comp_set_behaviour("switch".into());
-    assert_eq!(u4.get_comp_behaviour_kind().as_str(), "switch");
-    assert_eq!(u4.get_comp_behaviour_label().as_str(), "Switch");
-    u4.invoke_comp_remove_behaviour();
-    assert_eq!(u4.get_comp_behaviour_kind().as_str(), "");
+    let comp = window.global::<Comp>();
+    assert!(comp.get_show_annotations());
+    let note = || comp.get_annotation_rows().row_data(0).expect("note").value;
+    comp.invoke_typed("annotation".into(), "Check spacing".into());
+    comp.invoke_commit("annotation".into(), "Check spacing".into());
+    assert_eq!(note(), "Check spacing");
+    comp.invoke_act("annotation-remove".into());
+    assert_eq!(note(), "");
+    assert!(comp.get_show_properties());
+    let at = slint::LogicalPosition::new(20.0, 200.0);
+    for index in [0, 1] {
+        comp.invoke_open("create-property".into(), at.x, at.y, 24.0, 24.0);
+        comp.invoke_menu_pick(index);
+    }
+    assert_eq!(comp.get_property_rows().row_count(), 2);
+    let row = || comp.get_property_rows().row_data(0).expect("prop");
+    let pid = row().id;
+    comp.invoke_open(
+        format!("property\u{1f}{pid}").into(),
+        at.x,
+        at.y,
+        200.0,
+        28.0,
+    );
+    comp.invoke_typed(format!("property-name\u{1f}{pid}").into(), "Label".into());
+    comp.invoke_commit(format!("property-name\u{1f}{pid}").into(), "Label".into());
+    comp.invoke_typed(format!("default\u{1f}{pid}").into(), "Submit".into());
+    comp.invoke_commit(format!("default\u{1f}{pid}").into(), "Submit".into());
+    assert_eq!(row().label, "Label");
+    assert_eq!(row().value, "Submit");
+    comp.invoke_act("property-delete".into());
+    assert_eq!(comp.get_property_rows().row_count(), 1);
+    assert!(comp.get_show_behaviour());
+    comp.invoke_open("behaviour-add".into(), at.x, at.y, 24.0, 24.0);
+    let switch = comp
+        .get_picker_items()
+        .iter()
+        .position(|item| item.label == "Switch")
+        .expect("switch");
+    comp.invoke_picker_pick(i32::try_from(switch).expect("index"));
+    assert!(comp.get_has_behaviour());
+    let kind = comp.get_behaviour_rows().row_data(0).expect("kind");
+    assert_eq!(kind.label, "Switch");
+    comp.invoke_act("behaviour-remove".into());
+    assert!(!comp.get_has_behaviour());
 
     // 3. Prototype: overflow scrolling, and Escape leaves play with the selection as it was.
     drag("FRAME", 420.0, 200.0, 620.0, 360.0);

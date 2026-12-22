@@ -6,27 +6,6 @@ import { Theme } from "shell-theme.slint";
 import { Tip } from "tooltip.slint";
 import { UiThemeDark as Tokens } from "../../shared/ui-theme/ui/theme.slint";
 
-export struct VariantPropRowData {
-    id: string,
-    name: string,
-    value: string,
-}
-
-export struct InstanceVariantRowData {
-    name: string,
-    value: string,
-}
-
-export struct ComponentPropRowData {
-    id: string,
-    name: string,
-    prop-type: string,
-    value: string,
-    is-bool: bool,
-    bool-val: bool,
-}
-
-
 export struct CommentThreadRowData {
     id: string,
     number: int,
@@ -117,10 +96,6 @@ export global U4 {
     in-out property <bool> can-push-overrides: false;
     in-out property <bool> can-reset-overrides: false;
     in-out property <bool> can-reset-layer-overrides: false;
-    in-out property <bool> show-variants-section: false;
-    in-out property <bool> variant-conflict: false;
-    in-out property <[VariantPropRowData]> variant-props;
-    in-out property <[InstanceVariantRowData]> instance-variants;
 
     // Component Documentation, Annotations, Properties & Behaviour
     in-out property <bool> comp-show-docs: false;
@@ -128,29 +103,10 @@ export global U4 {
     in-out property <string> comp-description: "";
     in-out property <string> comp-doc-link: "";
     in-out property <bool> comp-doc-link-invalid: false;
-    in-out property <bool> comp-show-annotations: false;
-    in-out property <string> comp-annotation-text: "";
-    in-out property <string> comp-annotation-category-label: "";
-    in-out property <bool> comp-show-props: false;
-    in-out property <bool> comp-prop-menu-open: false;
-    in-out property <[ComponentPropRowData]> comp-props;
-    in-out property <bool> comp-show-behaviour: false;
-    in-out property <string> comp-behaviour-kind: "";
-    in-out property <string> comp-behaviour-label: "";
-    in-out property <bool> comp-behaviour-menu-open: false;
 
     callback component-action(id: string);
-    callback set-variant-value(property-id: string, value: string);
     callback comp-set-description(text: string);
     callback comp-set-doc-link(text: string);
-    callback comp-set-annotation(text: string);
-    callback comp-remove-annotation();
-    callback comp-add-property(prop-type: string);
-    callback comp-rename-property(prop-id: string, name: string);
-    callback comp-set-property-default(prop-id: string, value: string);
-    callback comp-delete-property(prop-id: string);
-    callback comp-set-behaviour(kind: string);
-    callback comp-remove-behaviour();
 
     // The variable summary of the properties panel (`VariablesSection.vue`); the dialog is `Vars`.
     in-out property <bool> has-variables: false;

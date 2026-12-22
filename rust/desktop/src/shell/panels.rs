@@ -49,7 +49,7 @@ pub struct PanelState {
     fonts_open: bool,
     font_query: String,
     /// The open select menu: its field and the value of each option.
-    menu: Option<(String, Vec<String>)>,
+    pub(super) menu: Option<(String, Vec<String>)>,
     /// Which layout guide row is expanded in `LayoutGridSection`.
     grid_expanded: Option<usize>,
     /// Which effect row is expanded in `EffectsSection`.
@@ -70,10 +70,6 @@ pub struct PanelState {
     pub(super) preset_open_cats: HashSet<String>,
     /// Active 3x3 anchor index in `ScaleSection` (0..=8).
     pub(super) scale_anchor: i32,
-    /// Owning main component id for `SlotAuthoringSection`.
-    pub(super) slot_owner_id: Option<String>,
-    /// Slot property id whose settings popover is open.
-    pub(super) slot_settings_id: Option<String>,
 }
 
 /// What the panels show depends on; a refresh with the same one changes nothing.
@@ -149,7 +145,13 @@ pub(super) fn icon(name: &'static str) -> slint::Image {
             "wind",
             "file-archive",
             "file-input",
-            "unlink"
+            "unlink",
+            "eye",
+            "plus",
+            "trash",
+            "crosshair",
+            "rotate-ccw",
+            "mouse-pointer-click"
         );
         let image = slint::Image::load_from_svg_data(bytes).unwrap_or_default();
         cache.borrow_mut().push((name, image.clone()));
@@ -1114,7 +1116,8 @@ impl Shell {
 
     /// A design field committed with `text` (`NumberField`'s `commitEdit`).
     pub(super) fn design_field(&mut self, id: &str, text: &str) {
-        if self.paint_field(id, text)
+        if self.comp_commit_number(id, text)
+            || self.paint_field(id, text)
             || self.commit_u4_field(id, text)
             || self.commit_icon_field(id, text)
         {
@@ -1172,7 +1175,6 @@ impl Shell {
             || action == "style-create-cancel"
             || action.starts_with("preset-cat-toggle:")
             || action.starts_with("scale-anchor:")
-            || action.starts_with("slot-settings-toggle:")
         {
             let action = action.to_owned();
             self.with_app(|app| {
@@ -1564,7 +1566,7 @@ impl Shell {
             }
             _ => {
                 if let Some((label, options, current)) =
-                    super::dp2::open_dp2_menu(menu, index, &app, &nodes)
+                    super::dp2::open_dp2_menu(menu, index, &nodes)
                         .or_else(|| super::dp::open_dp_menu(menu, rest, index, &app, &nodes))
                 {
                     (label, options, current)
@@ -1581,6 +1583,7 @@ impl Shell {
                     let values = options.into_iter().map(|(v, _)| v).collect();
                     self.panels_state().menu = Some((field.to_owned(), values));
                     panels.set_menu_label(label.into());
+                    panels.set_menu_off(ModelRc::default());
                     panels.set_menu_items(ModelRc::new(VecModel::from(labels)));
                     panels.set_menu_current(current_index);
                     panels.set_menu_x(x);
@@ -1599,6 +1602,7 @@ impl Shell {
         drop(app);
         self.panels_state().menu = Some((field.to_owned(), values));
         panels.set_menu_label(label.into());
+        panels.set_menu_off(ModelRc::default());
         panels.set_menu_items(ModelRc::new(VecModel::from(labels)));
         panels.set_menu_current(current_index);
         panels.set_menu_x(x);
@@ -1615,6 +1619,10 @@ impl Shell {
         });
         self.menu_close();
         let Some((field, value)) = picked else { return };
+        if let Some(id) = field.strip_prefix("comp:") {
+            self.comp_select_pick(id, &value);
+            return;
+        }
         if value.is_empty() {
             return;
         }
@@ -1678,9 +1686,7 @@ impl Shell {
             _ => {
                 let mut handled = false;
                 self.with_app(|app| {
-                    let mut state = self.panels_state();
-                    handled = super::dp2::pick_dp2_menu(app, &mut state, kind, rest, &value)
-                        .unwrap_or(false);
+                    handled = super::dp2::pick_dp2_menu(app, kind, rest, &value).unwrap_or(false);
                     if !handled {
                         handled = super::dp::pick_dp_menu(app, kind, rest, &value).unwrap_or(false);
                     }

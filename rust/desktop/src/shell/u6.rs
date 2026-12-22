@@ -5,7 +5,6 @@ use std::collections::HashMap;
 use std::path::Path;
 
 use app_clipboard::{ClipboardCommand, NoticeLevel, OsClipboard, Vector};
-use scene_graph::types::JsString;
 use serde_json::{Value, json};
 use slint::{
     ComponentHandle as _, Image, ModelRc, Rgba8Pixel, SharedPixelBuffer, SharedString, VecModel,
@@ -13,8 +12,8 @@ use slint::{
 
 use super::{Shell, ToastTone};
 use crate::clipboard::{
-    DesktopClipboard, MemoryOsClipboard, SystemOsClipboard, answer_import_prompt,
-    run_clipboard_command,
+    ClipboardAction, DesktopClipboard, MemoryOsClipboard, SystemOsClipboard, answer_import_prompt,
+    run_clipboard_action, run_clipboard_command,
 };
 use crate::export::{
     ExportRequestOptions, ExportTarget, HTML_EXPORT_PREF_KEY, HtmlExportSettings,
@@ -605,47 +604,23 @@ impl Shell {
         }
     }
 
-    pub fn copy_as_png(&mut self) -> bool {
+    /// Runs a menu's clipboard action beside copy, cut and paste, with its notices.
+    pub(super) fn run_clipboard_action(&mut self, action: ClipboardAction) -> bool {
         let Some(app_rc) = self.app() else {
             return false;
         };
-        let ids: Vec<JsString> = app_rc.borrow().editor.state.selected_ids.clone();
-        if ids.is_empty() {
-            self.toast("Nothing selected to copy", ToastTone::Default);
-            return false;
-        }
-        let png = {
+        let snapping = self.snapping();
+        let outcome = {
             let mut app = app_rc.borrow_mut();
-            let page_id = app.editor.state.current_page_id.clone();
-            let single = if ids.len() == 1 { Some(&ids[0]) } else { None };
-            let options = pairdraw_renderer::export::RenderOptions {
-                scale: 2.0,
-                format: core_export::RasterFormat::Png,
-                quality: None,
-                trim_transparent: single.is_none(),
-            };
-            core_export::render_nodes(app.document.graph_mut(), &page_id, single, &ids, &options)
+            app.input.snapping = snapping;
+            run_clipboard_action(
+                &mut app,
+                &mut self.u6.clipboard,
+                self.u6.os_clipboard.as_mut(),
+                action,
+            )
         };
-        match png {
-            Ok(Some(bytes)) => match self.u6.os_clipboard.write_image(&bytes) {
-                Ok(()) => {
-                    self.toast("Copied as PNG", ToastTone::Default);
-                    true
-                }
-                Err(error) => {
-                    self.toast(&format!("Copy failed: {}", error.message), ToastTone::Error);
-                    false
-                }
-            },
-            Ok(None) => {
-                self.toast("Nothing selected to copy", ToastTone::Default);
-                false
-            }
-            Err(error) => {
-                self.toast(&format!("Copy failed: {error}"), ToastTone::Error);
-                false
-            }
-        }
+        self.finish_clipboard(outcome)
     }
 
     /// Matches `viewportCanvasCenter` (`packages/core/src/editor/viewport.ts:208-211`) with the

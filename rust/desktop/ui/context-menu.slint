@@ -1,0 +1,369 @@
+// The context menu of the canvas, the layers and the pages (`canvas/CanvasMenu.vue`,
+// `PagesPanel.vue`, `ui/menu/menu.ts`, `ui/menu/MenuScrollArea.vue`). `src/shell/context_menu.rs`
+// builds the entries and holds the highlight and the open submenu; this file draws and places them
+// as Reka's popper does.
+
+import { UiThemeDark as Tokens } from "../../shared/ui-theme/ui/theme.slint";
+import { Theme } from "shell-theme.slint";
+
+export struct ContextRowData {
+    separator: bool,
+    label: string,
+    shortcut: string,
+    /// 0 none, 1 pencil, 2 trash.
+    icon: int,
+    /// Opens a submenu.
+    sub: bool,
+    enabled: bool,
+    /// Component purple.
+    component: bool,
+    /// The distance from the first row.
+    top: length,
+}
+
+export global ContextMenuUi {
+    in-out property <bool> open: false;
+    /// The pointer, in the window.
+    in-out property <length> at-x;
+    in-out property <length> at-y;
+    in-out property <length> min-width: 224px;
+    in-out property <string> label;
+    in-out property <[ContextRowData]> rows;
+    in-out property <int> highlighted: -1;
+    /// The row whose submenu shows, or -1.
+    in-out property <int> sub-row: -1;
+    in-out property <string> sub-label;
+    in-out property <[ContextRowData]> sub-rows;
+    in-out property <int> sub-highlighted: -1;
+    /// The highlight moved by key, so its row scrolls into view.
+    in-out property <bool> by-key: false;
+    /// A press outside closed the menu and still holds the button.
+    in-out property <bool> held: false;
+
+    /// Where the menu and its submenu show, in the window.
+    in-out property <length> menu-x;
+    in-out property <length> menu-y;
+    in-out property <length> menu-width;
+    in-out property <length> menu-height;
+    in-out property <length> sub-x;
+    in-out property <length> sub-y;
+    in-out property <length> sub-width;
+    in-out property <length> sub-height;
+
+    /// The pointer moved over a row (`level` 0, or 1 in the submenu) at a place in the window.
+    callback moved(level: int, row: int, x: length, y: length);
+    callback left(level: int, row: int);
+    callback pick(level: int, row: int);
+    /// The pointer outside the menu. kind: 0 down, 1 move, 2 up; button: 0 left, 1 middle, 2 right.
+    callback outside(kind: int, x: length, y: length, button: int);
+}
+
+component MenuRow inherits Rectangle {
+    in property <ContextRowData> data;
+    in property <bool> highlighted;
+    in property <int> level;
+    in property <int> index;
+    callback wheel(length);
+    height: root.data.separator ? 9px : 24px;
+    // An elided text asks for no more than its ellipsis, so these measure what the row needs. Slint
+    // rounds a text's width up to a whole pixel: ten times the size keeps the tenths. The widths are
+    // those of the page's weight; the thicker one macOS draws (`Theme.weight-regular`) runs a little
+    // into the space after it.
+    property <length> shortcut-width: shortcut-size.preferred-width / 10;
+    property <length> needed: 16px + label-size.preferred-width / 10
+        + (root.data.icon != 0 ? 22px : 0px)
+        + (root.data.shortcut != "" ? 24px + root.shortcut-width : 0px)
+        + (root.data.sub ? 38px : 0px);
+    min-width: root.data.separator ? 0px : min(308px, root.needed);
+    preferred-width: self.min-width;
+    label-size := Text {
+        x: 0;
+        y: 0;
+        visible: false;
+        text: root.data.label;
+        font-family: Theme.font-ui;
+        font-size: 120px;
+        font-weight: 400;
+        letter-spacing: Theme.tracking * 10;
+        accessible-role: none;
+    }
+    shortcut-size := Text {
+        x: 0;
+        y: 0;
+        visible: false;
+        text: root.data.shortcut;
+        font-family: Theme.font-ui;
+        font-size: 110px;
+        font-weight: 400;
+        letter-spacing: Theme.tracking * 10;
+        accessible-role: none;
+    }
+    if root.data.separator: Rectangle {
+        x: 4px;
+        y: 4px;
+        width: parent.width - 8px;
+        height: 1px;
+        background: Theme.border;
+    }
+    HorizontalLayout {
+        if !root.data.separator: Rectangle {
+            border-radius: Tokens.radius-md;
+            background: !root.highlighted ? transparent
+                : root.data.component ? Theme.component.with-alpha(0.12) : Theme.hover;
+            // Slint has no menu item role that takes a default action on every platform.
+            accessible-role: list-item;
+            // The name a screen reader reads from the row's text, as in the browser.
+            accessible-label: root.data.shortcut == "" ? root.data.label : root.data.label + " " + root.data.shortcut;
+            accessible-enabled: root.data.enabled;
+            accessible-item-selected: root.highlighted;
+            accessible-expandable: root.data.sub;
+            accessible-expanded: root.data.sub && root.level == 0 && ContextMenuUi.sub-row == root.index;
+            accessible-action-default => {
+                if (root.data.enabled) { ContextMenuUi.pick(root.level, root.index); }
+            }
+            HorizontalLayout {
+                padding-left: 8px;
+                padding-right: root.data.shortcut == "" && !root.data.sub ? 4px : 8px;
+                spacing: 8px;
+                if root.data.icon != 0: VerticalLayout {
+                    alignment: center;
+                    Image {
+                        width: 14px;
+                        height: 14px;
+                        source: root.data.icon == 1 ? @image-url("icons/pencil.svg") : @image-url("icons/trash.svg");
+                        colorize: Theme.muted;
+                        accessible-role: none;
+                    }
+                }
+                Text {
+                    horizontal-stretch: 1;
+                    text: root.data.label;
+                    vertical-alignment: center;
+                    overflow: root.needed > 308px ? elide : clip;
+                    font-family: Theme.font-ui;
+                    font-size: 12px;
+                    letter-spacing: Theme.tracking;
+                    color: root.data.component ? (root.data.enabled ? Theme.component : Theme.component.with-alpha(0.4))
+                        : root.data.enabled ? Theme.surface : Theme.muted.with-alpha(0.5);
+                    accessible-role: none;
+                }
+                if root.data.shortcut != "" || root.data.sub: Rectangle {
+                    // `gap-6` with the row's own 8px spacing, less what the texts may run into.
+                    width: root.data.shortcut != "" ? 2px : 4px;
+                }
+                if root.data.shortcut != "": Text {
+                    width: root.shortcut-width + 2px;
+                    horizontal-alignment: right;
+                    text: root.data.shortcut;
+                    vertical-alignment: center;
+                    font-family: Theme.font-ui;
+                    font-size: 11px;
+                    letter-spacing: Theme.tracking;
+                    color: root.data.component ? Theme.component.with-alpha(0.6) : Theme.muted;
+                    accessible-role: none;
+                }
+                if root.data.sub: VerticalLayout {
+                    horizontal-stretch: 0;
+                    alignment: center;
+                    Image {
+                        width: 14px;
+                        height: 14px;
+                        source: @image-url("icons/chevron-right.svg");
+                        colorize: Theme.muted;
+                        accessible-role: none;
+                    }
+                }
+            }
+        }
+    }
+    touch := TouchArea {
+        mouse-cursor: root.data.enabled && !root.data.separator ? pointer : default;
+        pointer-event(event) => {
+            if (event.kind == PointerEventKind.move) {
+                ContextMenuUi.moved(root.level, root.index, self.absolute-position.x + self.mouse-x, self.absolute-position.y + self.mouse-y);
+            } else if (event.kind == PointerEventKind.up && self.has-hover && root.data.enabled && !root.data.separator) {
+                ContextMenuUi.pick(root.level, root.index);
+            }
+        }
+        changed has-hover => {
+            if (!self.has-hover) { ContextMenuUi.left(root.level, root.index); }
+        }
+        scroll-event(event) => {
+            root.wheel(-event.delta-y);
+            accept
+        }
+    }
+}
+
+component ScrollStrip inherits Rectangle {
+    in property <image> icon;
+    callback step();
+    height: 20px;
+    background: Theme.panel;
+    Image {
+        width: 12px;
+        height: 12px;
+        source: root.icon;
+        colorize: Theme.muted;
+        accessible-role: none;
+    }
+    touch := TouchArea {
+        scroll-event(event) => { accept }
+    }
+    // `SCROLL_SPEED`: half a pixel per millisecond while the pointer rests on the chevron.
+    Timer {
+        interval: 16ms;
+        running: touch.has-hover;
+        triggered => { root.step(); }
+    }
+}
+
+component MenuPanel inherits Rectangle {
+    in property <[ContextRowData]> rows;
+    in property <string> label;
+    in property <int> level;
+    in property <int> highlighted;
+    in property <length> narrowest;
+    in property <length> tallest;
+    out property <length> scroll: 0px;
+    property <length> max-scroll: max(0px, body.preferred-height - view.height);
+    function scroll-to(to: length) { root.scroll = min(max(to, 0px), root.max-scroll); }
+
+    width: min(max(body.preferred-width + 12px, root.narrowest), 320px);
+    height: min(body.preferred-height + 12px, root.tallest);
+    background: Theme.panel;
+    border-radius: Tokens.radius-xl;
+    drop-shadow-color: Theme.floating-shadow-color;
+    drop-shadow-blur: Theme.floating-shadow-blur;
+    drop-shadow-offset-y: Theme.floating-shadow-y;
+    accessible-role: groupbox;
+    accessible-label: root.label;
+
+    changed rows => { root.scroll = 0px; }
+    function publish() {
+        if (root.level == 0) {
+            ContextMenuUi.menu-x = root.x;
+            ContextMenuUi.menu-y = root.y;
+            ContextMenuUi.menu-width = root.width;
+            ContextMenuUi.menu-height = root.height;
+        } else {
+            ContextMenuUi.sub-x = root.x;
+            ContextMenuUi.sub-y = root.y;
+            ContextMenuUi.sub-width = root.width;
+            ContextMenuUi.sub-height = root.height;
+        }
+    }
+    init => { root.publish(); }
+    changed x => { root.publish(); }
+    changed y => { root.publish(); }
+    changed width => { root.publish(); }
+    changed height => { root.publish(); }
+    changed highlighted => {
+        if (ContextMenuUi.by-key && root.highlighted >= 0) {
+            // `scroll-py-5`: a row scrolls clear of the chevron strips.
+            if (root.rows[root.highlighted].top - 20px < root.scroll) {
+                root.scroll-to(root.rows[root.highlighted].top - 20px);
+            } else if (root.rows[root.highlighted].top + 44px > root.scroll + view.height) {
+                root.scroll-to(root.rows[root.highlighted].top + 44px - view.height);
+            }
+        }
+    }
+
+    // The ring (`ring-1 ring-border`) lies outside the surface.
+    Rectangle {
+        x: -1px;
+        y: -1px;
+        width: root.width + 2px;
+        height: root.height + 2px;
+        border-radius: root.border-radius + 1px;
+        border-width: 1px;
+        border-color: Theme.border;
+    }
+    // The padding takes presses, so they do not reach the outside.
+    TouchArea {
+        scroll-event(event) => { accept }
+    }
+    view := Rectangle {
+        x: 6px;
+        y: 6px;
+        width: root.width - 12px;
+        height: root.height - 12px;
+        clip: true;
+        body := VerticalLayout {
+            y: -root.scroll;
+            width: parent.width;
+            height: self.preferred-height;
+            for row[index] in root.rows: MenuRow {
+                data: row;
+                level: root.level;
+                index: index;
+                highlighted: root.highlighted == index
+                    || (root.level == 0 && ContextMenuUi.sub-row == index);
+                wheel(by) => { root.scroll-to(root.scroll + by); }
+            }
+        }
+        if root.scroll > 1px: ScrollStrip {
+            y: 0px;
+            icon: @image-url("icons/chevron-up.svg");
+            step => { root.scroll-to(root.scroll - 8px); }
+        }
+        if root.scroll < root.max-scroll - 1px: ScrollStrip {
+            y: parent.height - self.height;
+            icon: @image-url("icons/chevron-down.svg");
+            step => { root.scroll-to(root.scroll + 8px); }
+        }
+    }
+}
+
+export component ContextMenuLayer inherits Rectangle {
+    visible: ContextMenuUi.open || ContextMenuUi.held;
+    background: transparent;
+
+    TouchArea {
+        pointer-event(event) => {
+            if (event.kind == PointerEventKind.down) {
+                ContextMenuUi.outside(0, self.mouse-x, self.mouse-y, event.button == PointerEventButton.right ? 2 : event.button == PointerEventButton.middle ? 1 : 0);
+            } else if (event.kind == PointerEventKind.move) {
+                ContextMenuUi.outside(1, self.mouse-x, self.mouse-y, 0);
+            } else {
+                ContextMenuUi.outside(2, self.mouse-x, self.mouse-y, event.button == PointerEventButton.right ? 2 : event.button == PointerEventButton.middle ? 1 : 0);
+            }
+        }
+        scroll-event(event) => { accept }
+    }
+
+    if ContextMenuUi.open: Rectangle {
+        // `side="right" align="start"` with `side-offset` 2: at the pointer, shifted up to fit, on
+        // the left when the right has no room.
+        menu := MenuPanel {
+            x: ContextMenuUi.at-x + 2px + self.width <= root.width ? ContextMenuUi.at-x + 2px
+                : ContextMenuUi.at-x - 2px - self.width >= 0px ? ContextMenuUi.at-x - 2px - self.width
+                : max(0px, root.width - self.width);
+            y: max(0px, min(ContextMenuUi.at-y, root.height - self.height));
+            level: 0;
+            rows: ContextMenuUi.rows;
+            label: ContextMenuUi.label;
+            highlighted: ContextMenuUi.highlighted;
+            narrowest: ContextMenuUi.min-width;
+            tallest: root.height - 8px;
+        }
+        // Beside its row, on the other side or from the row's bottom up when it has no room.
+        property <length> row-top: ContextMenuUi.sub-row < 0 ? 0px
+            : menu.y + 6px + ContextMenuUi.rows[ContextMenuUi.sub-row].top - menu.scroll;
+        property <length> right-x: menu.x + menu.width - 6px;
+        property <length> left-x: menu.x + 6px - sub.width;
+        sub := MenuPanel {
+            visible: ContextMenuUi.sub-row >= 0;
+            x: parent.right-x + self.width <= root.width || parent.left-x < 0px
+                ? min(parent.right-x, root.width - self.width) : parent.left-x;
+            y: max(0px, min(root.height - self.height,
+                parent.row-top + self.height <= root.height || parent.row-top + 24px - self.height < 0px
+                    ? parent.row-top : parent.row-top + 24px - self.height));
+            level: 1;
+            rows: ContextMenuUi.sub-rows;
+            label: ContextMenuUi.sub-label;
+            highlighted: ContextMenuUi.sub-highlighted;
+            tallest: root.height - 8px;
+        }
+    }
+}

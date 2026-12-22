@@ -155,11 +155,6 @@ pub struct U8UiState {
     pub fill_preview_image: Option<Image>,
 
     /// Canvas context menu
-    pub ctx_open: bool,
-    pub ctx_x: f32,
-    pub ctx_y: f32,
-    pub ctx_ai_submenu_open: bool,
-
     events: MediaEventQueue,
 }
 
@@ -196,10 +191,6 @@ impl Default for U8UiState {
             photo_anchor_y: 120.0,
             fill_preview_hash: String::new(),
             fill_preview_image: None,
-            ctx_open: false,
-            ctx_x: 0.0,
-            ctx_y: 0.0,
-            ctx_ai_submenu_open: false,
             events: Arc::new(Mutex::new(VecDeque::new())),
         }
     }
@@ -260,6 +251,14 @@ fn parse_picker_fill_index(target: Option<&str>) -> Option<usize> {
     } else {
         None
     }
+}
+
+/// The image entries of the context menu.
+#[derive(Default)]
+pub(super) struct ImageActions {
+    pub vectorize: bool,
+    pub edit_background: bool,
+    pub generate_fill: bool,
 }
 
 fn single_selected_id(app: &crate::App) -> Option<JsString> {
@@ -602,15 +601,6 @@ pub(super) fn install(window: &MainWindow, shell: &std::rc::Rc<std::cell::RefCel
         });
     }
 
-    // Canvas context menu
-    {
-        let with = with.clone();
-        u8_g.on_ctx_close(move || with(&|s| s.close_canvas_context_menu()));
-    }
-    {
-        let with = with.clone();
-        u8_g.on_ctx_action(move |act| with(&|s| s.run_canvas_context_action(&act)));
-    }
     {
         let with = with.clone();
         u8_g.on_drain_events(move || with(&|s| s.drain_media_events()));
@@ -632,10 +622,6 @@ impl Shell {
         }
         if self.u8.borrow().photo_open {
             self.close_photo_picker();
-            return true;
-        }
-        if self.u8.borrow().ctx_open {
-            self.close_canvas_context_menu();
             return true;
         }
         false
@@ -2083,7 +2069,6 @@ impl Shell {
             let running = self.u8.borrow().running;
             let u8_g = window.global::<U8>();
             u8_g.set_fill_running(running);
-            u8_g.set_ctx_running(running);
         }
     }
 
@@ -2674,73 +2659,20 @@ impl Shell {
         u8_g.set_photo_footer_label(service_name.into());
     }
 
-    // -- Canvas context menu (`AI image` + `Convert to vector`) -----------------------------
+    // -- Context menu -----------------------------------------------------------------------
 
-    pub(super) fn open_canvas_context_menu(&mut self, x: f64, y: f64) {
-        let Some(app_rc) = self.app() else { return };
-        let has_links = self.fill_link_menu();
-        let (can_edit_bg, can_gen_fill, can_vec) = {
-            let app = app_rc.borrow();
-            let single = single_selected_id(&app);
-            single.and_then(|id| app.document.graph().node(&id)).map_or(
-                (false, false, false),
-                |node| {
-                    let has_img = vectorizable_image_fill(node).is_some();
-                    let kind = node.type_.value().map(|t| t.as_str()).unwrap_or_default();
-                    (
-                        has_img,
-                        can_hold_image_fill(kind),
-                        has_img && !self.u8.borrow().running,
-                    )
-                },
-            )
+    /// What the context menu offers for the one selected layer (`canVectorizeImageNode`,
+    /// `canEditImageBackground`, `canGenerateImageFill`).
+    pub(super) fn image_actions(&self, app: &crate::App) -> ImageActions {
+        let Some(node) = single_selected_id(app).and_then(|id| app.document.graph().node(&id))
+        else {
+            return ImageActions::default();
         };
-        if !has_links && !can_edit_bg && !can_gen_fill && !can_vec {
-            return;
-        }
-        let mut st = self.u8.borrow_mut();
-        st.ctx_open = true;
-        st.ctx_x = x as f32;
-        st.ctx_y = (y + crate::TOP_BAR_HEIGHT) as f32;
-        st.ctx_ai_submenu_open = false;
-        drop(st);
-        if let Some(window) = self.window() {
-            let u8_g = window.global::<U8>();
-            u8_g.set_ctx_open(true);
-            u8_g.set_ctx_x(x as f32 + window.get_canvas_x());
-            u8_g.set_ctx_y((y + crate::TOP_BAR_HEIGHT) as f32);
-            u8_g.set_ctx_can_edit_bg(can_edit_bg);
-            u8_g.set_ctx_can_generate_fill(can_gen_fill);
-            u8_g.set_ctx_show_ai_image(can_edit_bg || can_gen_fill);
-            u8_g.set_ctx_can_vectorize(can_vec);
-            u8_g.set_ctx_ai_submenu_open(false);
-            u8_g.set_ctx_running(self.u8.borrow().running);
-        }
-    }
-
-    pub(super) fn close_canvas_context_menu(&mut self) {
-        let mut st = self.u8.borrow_mut();
-        st.ctx_open = false;
-        st.ctx_ai_submenu_open = false;
-        drop(st);
-        if let Some(window) = self.window() {
-            let u8_g = window.global::<U8>();
-            u8_g.set_ctx_open(false);
-            u8_g.set_ctx_ai_submenu_open(false);
-        }
-    }
-
-    pub(super) fn run_canvas_context_action(&mut self, action: &str) {
-        self.close_canvas_context_menu();
-        let Some(node_id) = self.single_selected_id() else {
-            return;
-        };
-        match action {
-            "vectorize" => self.run_vectorize_node(&node_id),
-            "remove-background" => self.run_remove_background(&node_id),
-            "replace-background" => self.open_image_ai_prompt("replace-background", None),
-            "generate-fill" => self.open_image_ai_prompt("generate-fill", None),
-            _ => {}
+        let has_image = vectorizable_image_fill(node).is_some();
+        ImageActions {
+            vectorize: has_image && !self.u8.borrow().running,
+            edit_background: has_image,
+            generate_fill: can_hold_image_fill(node.type_.value().map_or("", |t| t.as_str())),
         }
     }
 

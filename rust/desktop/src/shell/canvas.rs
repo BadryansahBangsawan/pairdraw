@@ -381,6 +381,8 @@ impl Shell {
             return;
         }
         self.alt_held = mods.alt;
+        let cursor = app.borrow().viewport.screen_to_canvas(x, y);
+        app.borrow_mut().canvas_cursor = Some(cursor);
         if kind == PointerKind::Down && button == 0 {
             self.zoom_spring.pointer_down();
             let (sx, sy) = app.borrow().viewport.screen_to_canvas(x, y);
@@ -390,7 +392,7 @@ impl Shell {
         }
         let is_sticky = app.borrow().editor.view.active_tool == "STICKY";
         if kind == PointerKind::Down && button == 2 && !is_sticky {
-            self.select_at_context_point(x, y, mods);
+            self.select_at_context_point(x, y);
             self.refresh_canvas_ui();
             self.refresh_menu();
             (self.redraw)();
@@ -401,8 +403,9 @@ impl Shell {
             return;
         }
         if kind == PointerKind::Down {
-            self.close_canvas_context_menu();
-            app.borrow_mut().input.snapping = self.snapping();
+            let mut app = app.borrow_mut();
+            app.input.snapping = self.snapping();
+            app.selected_guide = None;
         }
         let was_text = app.borrow().input.text.is_some();
         let result = app.borrow_mut().pointer(kind, x, y, button, mods);

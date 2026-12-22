@@ -114,6 +114,10 @@ pub struct App {
     pub show_pixel_grid: bool,
     /// Whether canvas annotations are shown (`store.state.showAnnotations`).
     pub show_annotations: bool,
+    /// `state.guides.selected`.
+    pub selected_guide: Option<pairdraw_renderer::overlays::state::GuideSelection>,
+    /// The pointer's last place on the canvas (`cursorCanvasX`, `cursorCanvasY`).
+    pub canvas_cursor: Option<(f64, f64)>,
     /// Whether layout grids are shown (`store.state.showLayoutGrids !== false`).
     pub show_layout_grids: bool,
 }
@@ -343,6 +347,8 @@ impl App {
             show_rulers: false,
             show_pixel_grid: true,
             show_annotations: false,
+            selected_guide: None,
+            canvas_cursor: None,
             show_layout_grids: true,
         };
         app.recent_pages.push(app.page_id.clone());
@@ -630,6 +636,12 @@ impl App {
             hovered_node_id: self.input.hovered.clone(),
             show_pixel_grid: Some(self.show_pixel_grid),
             show_annotations: self.show_annotations,
+            guides: self.selected_guide.as_ref().map(|selected| {
+                pairdraw_renderer::overlays::state::GuideOverlayState {
+                    selected: Some(selected.clone()),
+                    ..Default::default()
+                }
+            }),
             show_layout_grids: Some(self.show_layout_grids),
             ..ScreenOverlays::default()
         };

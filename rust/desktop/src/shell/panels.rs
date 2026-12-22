@@ -4576,6 +4576,18 @@ pub(super) fn install(window: &crate::MainWindow, shell: &std::rc::Rc<RefCell<Sh
     }
     {
         let with = with.clone();
+        panels.on_page_context(move |id, x, y| {
+            with(&|s| s.open_page_context_menu(&id, f64::from(x), f64::from(y)));
+        });
+    }
+    {
+        let with = with.clone();
+        panels.on_layer_context(move |id, x, y| {
+            with(&|s| s.open_layer_context_menu(&id, f64::from(x), f64::from(y)));
+        });
+    }
+    {
+        let with = with.clone();
         panels.on_layer_click(move |id, range, additive| {
             with(&|s| s.layer_click(&id, range, additive))
         });

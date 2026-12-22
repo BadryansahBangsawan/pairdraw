@@ -16,6 +16,7 @@ use ui_theme::accent::{AccentPreference, AccentTheme, resolve_accent_palette};
 use ui_theme::messages::{MessageValue, message};
 use ui_theme::theme::{AppTheme, ResolvedTheme};
 
+use crate::clipboard::ClipboardAction;
 use crate::command_labels::COMMAND_LABEL_KEYS;
 use crate::fuzzy::{Record, fuzzy_search};
 use crate::menu::{
@@ -28,6 +29,7 @@ include!(concat!(env!("OUT_DIR"), "/menu-ui/menu_checked.rs"));
 
 mod canvas;
 pub mod commands;
+pub mod context_menu;
 mod dp;
 mod dp2;
 mod home;
@@ -454,21 +456,8 @@ fn command_enabled(app: Option<&App>, id: &str) -> bool {
         "view.zoomSelection" => !app.editor.state.selected_ids.is_empty(),
         "edit.undo" => app.editor.undo.can_undo(),
         "edit.redo" => app.editor.undo.can_redo(),
-        // `useSelectionCapabilities()` (`selection-capabilities/use.ts:67`).
-        "selection.group" => app.editor.state.selected_ids.len() >= 2,
-        "selection.ungroup" => {
-            let graph = app.document.graph();
-            matches!(app.editor.state.selected_ids.as_slice(), [id]
-                if graph.node(id).and_then(|n| n.type_.value()).map(|t| t.as_str()) == Some("GROUP"))
-        }
-        "selection.frameSelection"
-        | "selection.toggleVisibility"
-        | "selection.toggleLock"
-        | "selection.wrapInAutoLayout"
-        | "toggle-auto-layout"
-        | "remove-auto-layout" => !app.editor.state.selected_ids.is_empty(),
-        other if u4::u4_command_enabled(Some(app), other) => true,
-        _ => true,
+        "toggle-auto-layout" | "remove-auto-layout" => !app.editor.state.selected_ids.is_empty(),
+        other => u4::u4_command_enabled(app, other).unwrap_or(true),
     }
 }
 
@@ -1096,6 +1085,7 @@ pub struct Shell {
     /// U9 part 3: the layer type menu and the component-to-frame question.
     u9p2: RefCell<u9p2::U9P2State>,
     ui5: RefCell<ui5::Ui5State>,
+    context_menu: RefCell<context_menu::ContextMenuState>,
     thumbnails: RefCell<thumbnails::Thumbnails>,
 }
 
@@ -1426,67 +1416,10 @@ impl Shell {
                 self.paste_to_replace();
             }
             "copy-properties" => {
-                if let Some(app_rc) = self.app() {
-                    let app = app_rc.borrow();
-                    match self.u6.clipboard.capture_selection(&app, true) {
-                        Ok(res) => {
-                            if let (Some(html), Some(plain)) = (
-                                res.get("html").and_then(serde_json::Value::as_str),
-                                res.get("plainText").and_then(serde_json::Value::as_str),
-                            ) && !html.is_empty()
-                            {
-                                let _ = self.u6.os_clipboard.write_html(html, plain);
-                            }
-                        }
-                        Err(err) => self.toast(&err, ToastTone::Error),
-                    }
-                }
+                self.run_clipboard_action(ClipboardAction::CopyProperties);
             }
             "paste-properties" => {
-                let mut pasted = false;
-                if let Some(app_rc) = self.app() {
-                    let mut app = app_rc.borrow_mut();
-                    let crate::App {
-                        document, editor, ..
-                    } = &mut *app;
-                    if let Some(core_snap) = self
-                        .u6
-                        .clipboard
-                        .last_snapshot
-                        .as_ref()
-                        .and_then(|s| s.core_snapshot.clone())
-                    {
-                        match editor
-                            .paste_properties_from_snapshot(document.graph_mut(), &core_snap)
-                        {
-                            Ok(n) => {
-                                pasted = n > 0;
-                                app.dirty = true;
-                            }
-                            Err(err) => {
-                                drop(app);
-                                self.toast(&err, ToastTone::Error);
-                                return true;
-                            }
-                        }
-                    } else if let Ok(Some(html)) = self.u6.os_clipboard.read_text() {
-                        let units: Vec<u16> = html.encode_utf16().collect();
-                        match editor.paste_properties_from_html(document.graph_mut(), &units) {
-                            Ok(n) => {
-                                pasted = n > 0;
-                                app.dirty = true;
-                            }
-                            Err(err) => {
-                                drop(app);
-                                self.toast(&err, ToastTone::Error);
-                                return true;
-                            }
-                        }
-                    }
-                }
-                if pasted {
-                    self.after_panel_edit();
-                }
+                self.run_clipboard_action(ClipboardAction::PasteProperties);
             }
             "variables" => {
                 self.open_variables_dialog();
@@ -1501,7 +1434,7 @@ impl Shell {
                 self.toggle_prototype_preview();
             }
             "copy-as-png" => {
-                self.copy_as_png();
+                self.run_clipboard_action(ClipboardAction::CopyAsPng);
             }
             "place-image" => {
                 if let Some(path) = self.file_picker.pick_open()
@@ -1614,6 +1547,9 @@ impl Shell {
     /// A key reached the canvas: the palette key, then every shortcut the registry fires.
     /// Returns whether the key was consumed.
     pub fn key_pressed(&mut self, event: &KeyEvent) -> bool {
+        if self.context_menu_open() {
+            return self.context_menu_key(event);
+        }
         let mac = cfg!(target_os = "macos");
         let platform_modifier = if mac {
             event.meta_key && !event.ctrl_key
@@ -2285,6 +2221,7 @@ pub fn install(
             u9: RefCell::new(u9::U9UiState::new(ws_for_u9)),
             u9p2: RefCell::default(),
             ui5: RefCell::default(),
+            context_menu: RefCell::default(),
             thumbnails: RefCell::default(),
         })
     });
@@ -2315,6 +2252,7 @@ pub fn install(
     u9::install(window, &shell);
     u9p2::install(window, &shell);
     ui5::install(window, &shell);
+    context_menu::install(window, &shell);
     let weak = Rc::downgrade(&shell);
     let with = move |f: &dyn Fn(&mut Shell)| {
         if let Some(shell) = weak.upgrade() {

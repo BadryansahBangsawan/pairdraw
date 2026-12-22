@@ -895,11 +895,11 @@ fn run_lint_check(app: &App, scope: &str) -> Vec<Value> {
     }
 }
 
-fn component_command_enabled(app: &App, id: &str) -> bool {
+/// The component commands of `useSelectionCapabilities()`; `None` for other ids.
+pub(super) fn u4_command_enabled(app: &App, id: &str) -> Option<bool> {
     let g = app.document.graph();
     let sel = &app.editor.state.selected_ids;
-    match id {
-        "selection.createComponent" => !sel.is_empty(),
+    Some(match id {
         "selection.createInstance" => {
             matches!(sel.as_slice(), [one] if g.node(one).and_then(|n| n.type_.value()).map(|t| t.as_str()) == Some("COMPONENT"))
         }
@@ -922,15 +922,8 @@ fn component_command_enabled(app: &App, id: &str) -> bool {
         "selection.convertToFrame" => {
             matches!(sel.as_slice(), [one] if app.editor.can_convert_to_frame(g, one))
         }
-        _ => false,
-    }
-}
-
-pub(super) fn u4_command_enabled(app: Option<&App>, id: &str) -> bool {
-    match id {
-        "variables" | "view-comments" | "toggle-comments" => app.is_some(),
-        _ => app.is_some_and(|a| component_command_enabled(a, id)),
-    }
+        _ => return None,
+    })
 }
 
 pub(super) fn u4_run_on_app(app: &mut App, id: &str) -> bool {

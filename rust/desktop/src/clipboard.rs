@@ -985,44 +985,68 @@ impl ClipboardHost for DesktopClipboardHost<'_> {
         cx: Option<f64>,
         cy: Option<f64>,
     ) -> Result<bool, Thrown> {
-        let normalized = text.replace("\r\n", "\n").replace('\r', "\n");
-        let trimmed = normalized.trim();
-        if trimmed.is_empty() {
+        let content = text.replace("\r\n", "\n").replace('\r', "\n");
+        let name = text_layer_name(&content);
+        if name.is_empty() {
             return Ok(false);
         }
-        let parent = self.app.editor.state.current_page_id.clone();
-        let x = cx.unwrap_or(self.app.viewport.width / 2.0);
-        let y = cy.unwrap_or(self.app.viewport.height / 2.0);
-        let name: String = trimmed
-            .lines()
-            .next()
-            .unwrap_or("Text")
-            .chars()
-            .take(40)
-            .collect();
-        let id = self
-            .app
-            .document
-            .graph_mut()
-            .create_node(
+        let page = self.app.editor.state.current_page_id.clone();
+        let parent = resolve_paste_target(self.app);
+        let middle = app_clipboard::paste_point(self, None);
+        let snap_to_grid = self.app.input.snapping.pixel_grid;
+        let App {
+            document,
+            render,
+            editor,
+            dirty,
+            ..
+        } = &mut *self.app;
+        let graph = document.graph_mut();
+        let id = editor
+            .create_shape(
+                graph,
                 "TEXT",
-                &parent,
-                &NodePatch(vec![
-                    NodeField::Name(Slot::Value(JsString::from(name.as_str()))),
-                    NodeField::Text(Slot::Value(JsString::from(normalized.as_str()))),
-                    NodeField::X(Slot::Value(x)),
-                    NodeField::Y(Slot::Value(y)),
-                    NodeField::Fontsize(Slot::Value(14.0)),
+                0.0,
+                0.0,
+                100.0,
+                100.0,
+                Some(&parent),
+                Some(JsString::from(name.as_str())),
+            )
+            .map_err(Thrown::error)?;
+        graph
+            .update_node(
+                &id,
+                NodePatch(vec![
+                    NodeField::Text(Slot::Value(JsString::from(content.as_str()))),
+                    NodeField::Textautoresize(Slot::Value(
+                        scene_graph::types::TextAutoResize::WidthAndHeight,
+                    )),
                 ]),
             )
             .map_err(Thrown::error)?;
-        let _ = core_editor::layout::compute_all_layouts(
-            &mut self.app.editor.layout,
-            self.app.document.graph_mut(),
-            Some(&parent),
-        );
-        self.app.editor.set_selected_ids(vec![id]);
-        self.app.dirty = true;
+        // Measured with its font loaded, so it takes its content's size and centres on that.
+        let _ = render.prepare(graph, &page);
+        let _measurer = render.font_host().map(|host| host.install());
+        let created = [id.clone()];
+        core_editor::e9::layout_authored_nodes(graph, &created).map_err(Thrown::error)?;
+        let (origin_x, origin_y) = parent_canvas_origin(graph, &parent, &page);
+        let at = match (cx, cy) {
+            (Some(x), Some(y)) => Vector { x, y },
+            _ => middle,
+        };
+        center_nodes_at(graph, &created, at.x - origin_x, at.y - origin_y)
+            .map_err(Thrown::error)?;
+        if cx.is_none() || cy.is_none() {
+            fit_inside(graph, &created, &parent, &page).map_err(Thrown::error)?;
+        }
+        if let Some((x, y, ..)) = node_group_bounds(graph, &created).filter(|_| snap_to_grid) {
+            translate_nodes(graph, &created, x.round() - x, y.round() - y)
+                .map_err(Thrown::error)?;
+        }
+        let _ = core_editor::layout::compute_all_layouts(&mut editor.layout, graph, Some(&page));
+        editor.set_selected_ids(vec![id]);
+        *dirty = true;
         Ok(true)
     }
 
@@ -1185,7 +1209,7 @@ impl ClipboardHost for DesktopClipboardHost<'_> {
 
     fn prepare_copy(&mut self, options: Option<&Json>) -> Result<Json, Thrown> {
         let properties_only = options
-            .and_then(|opts| opts.get("propertiesOnly"))
+            .and_then(|opts| opts.get("properties"))
             .and_then(Value::as_bool)
             .unwrap_or(false);
         self.clipboard
@@ -1236,17 +1260,25 @@ impl ClipboardHost for DesktopClipboardHost<'_> {
     }
 
     fn replaceable_instance_layers(&self, ids: &[String]) -> Vec<String> {
-        let graph = self.app.document.graph();
-        ids.iter()
-            .filter(|id| {
-                let js_id = JsString::from(id.as_str());
-                graph
-                    .node(&js_id)
-                    .and_then(|n| n.type_.value().copied())
-                    .is_some_and(|t| t == NodeType::Instance)
-            })
-            .cloned()
+        let ids: Vec<JsString> = ids.iter().map(|id| JsString::from(id.as_str())).collect();
+        self.app
+            .editor
+            .replaceable_instance_layers(self.app.document.graph(), &ids)
+            .iter()
+            .map(JsString::spelled)
             .collect()
+    }
+}
+
+/// The name Figma gives pasted text: its first line, at most 64 characters
+/// (`editor/clipboard.ts:313`).
+fn text_layer_name(text: &str) -> String {
+    let first = text.split('\n').next().unwrap_or("").trim();
+    let units: Vec<u16> = first.encode_utf16().collect();
+    if units.len() > 64 {
+        format!("{}…", String::from_utf16_lossy(&units[..63]))
+    } else {
+        first.to_owned()
     }
 }
 
@@ -1309,6 +1341,119 @@ pub fn run_paste_to_replace(
             (Some(prompt), notices.notices)
         }
     }
+}
+
+/// What a menu does with the clipboard beside copy, cut and paste
+/// (`src/app/editor/canvas/menu/actions.ts`).
+pub enum ClipboardAction {
+    /// Paste the clipboard's code as layers, even when detection would keep it text.
+    PasteAsCode(Option<Vector>),
+    /// Keep the clipboard's text as one text layer, even when it looks like code.
+    PasteAsText(Option<Vector>),
+    ReplaceInInstance,
+    CopyProperties,
+    PasteProperties,
+    CopyAsPng,
+    /// The text and what the notice calls it; `None` has nothing to copy.
+    CopyText(Option<String>, String),
+}
+
+/// Runs `action` through `app-clipboard`, as [`run_clipboard_command`] runs a command.
+pub fn run_clipboard_action(
+    app: &mut App,
+    clipboard: &mut DesktopClipboard,
+    os: &mut dyn OsClipboard,
+    action: ClipboardAction,
+) -> Result<ClipboardCommandOutcome, String> {
+    let mut notices = CollectingNoticeSink::default();
+    let mut runner = clipboard.app.clone();
+    let mut builder = DesktopCodeBuilder {
+        store: Rc::clone(&clipboard.built_code),
+    };
+    let mut host = DesktopClipboardHost { app, clipboard };
+    let mut flow = Flow::Done(());
+    let done = match action {
+        ClipboardAction::PasteAsCode(cursor) => match pasted_text(&runner, os, &mut notices) {
+            None => Ok(()),
+            Some(text) => app_clipboard::paste_code_text(
+                &mut host,
+                &mut builder,
+                &mut notices,
+                &text,
+                cursor,
+                true,
+            )
+            .map(|pasted| {
+                if !pasted && let Some(message) = crate::shell::text("files", "codePasteUnreadable")
+                {
+                    notices.notices.push((NoticeLevel::Error, message));
+                }
+            }),
+        },
+        ClipboardAction::PasteAsText(cursor) => match pasted_text(&runner, os, &mut notices) {
+            None => Ok(()),
+            Some(text) => host
+                .paste_plain_text(&text, cursor.map(|at| at.x), cursor.map(|at| at.y))
+                .map(|_| ()),
+        },
+        ClipboardAction::ReplaceInInstance => {
+            let mut web = WebCaptureSupport;
+            flow = runner.paste_to_replace_in_instance(&mut host, &mut web, &mut notices, os);
+            Ok(())
+        }
+        ClipboardAction::CopyProperties => {
+            runner.copy_properties(&mut host, &mut notices, os);
+            Ok(())
+        }
+        ClipboardAction::PasteProperties => {
+            runner.paste_properties(&mut host, &mut notices, os);
+            host.app.dirty = true;
+            Ok(())
+        }
+        ClipboardAction::CopyAsPng => runner.copy_selection_as_png(&mut host, &mut notices, os),
+        ClipboardAction::CopyText(text, label) => match text.filter(|text| !text.is_empty()) {
+            None => {
+                app_clipboard::report_nothing_to_copy(&mut notices);
+                Ok(())
+            }
+            Some(text) => {
+                if runner.copy_text(os, &mut notices, &text, &label).is_err() {
+                    notices.notice(Notice::new(
+                        NoticeLevel::Error,
+                        app_clipboard::NoticeKind::ClipboardAccessBlocked,
+                    ));
+                }
+                Ok(())
+            }
+        },
+    };
+    clipboard.app = runner;
+    done.map_err(|error| error.message)?;
+    match flow {
+        Flow::Done(()) => Ok((None, notices.notices)),
+        Flow::NeedsImport { prompt, pending } => {
+            clipboard.pending_paste = Some(*pending);
+            Ok((Some(prompt), notices.notices))
+        }
+    }
+}
+
+/// The clipboard's text, or `None` with the notice that it holds nothing to paste.
+fn pasted_text(
+    runner: &ClipboardApp,
+    os: &mut dyn OsClipboard,
+    notices: &mut CollectingNoticeSink,
+) -> Option<String> {
+    let text = runner
+        .read_clipboard_text(os)
+        .filter(|text| !text.trim().is_empty());
+    if text.is_none() {
+        notices.notice(Notice::new(
+            NoticeLevel::Error,
+            app_clipboard::NoticeKind::ClipboardMissingDesignData,
+        ));
+    }
+    text
 }
 
 /// Pastes clipboard HTML directly through `app_clipboard::paste_clipboard_html`, matching the

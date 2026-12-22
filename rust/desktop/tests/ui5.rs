@@ -4,8 +4,8 @@
 
 use i_slint_backend_testing::{AccessibleRole, ElementHandle};
 use pairdraw_desktop::{
-    App, MainWindow, Modifiers, Panels, PointerKind, SH, U8, UI5, headless_app, headless_shell,
-    headless_window,
+    App, ContextMenuUi, MainWindow, Modifiers, Panels, PointerKind, SH, UI5, headless_app,
+    headless_shell, headless_window,
 };
 use scene_graph::types::{Field, JsString, NodeField, NodePatch, Slot, TextDecoration};
 use slint::{ComponentHandle as _, Model as _};
@@ -282,9 +282,14 @@ fn find_layers_links_rename_and_show_ui() {
     // -- The canvas menu's link entries, for the texts that were selected before the right click.
     let right_click = |id: &JsString| {
         let (x, y) = {
-            let app = app.borrow();
+            let mut app = app.borrow_mut();
             let node = app.document.graph().node(id).expect("layer");
             let bounds = app.document.graph().axis_aligned_world_bounds(node);
+            // Find layers scrolled the canvas away; a pointer reaches only what the window shows.
+            let zoom = app.viewport.zoom;
+            app.viewport.pan_x = 100.0 - bounds.x * zoom;
+            app.viewport.pan_y = 100.0 - bounds.y * zoom;
+            app.sync_view();
             app.viewport
                 .canvas_to_screen(bounds.x + 20.0, bounds.y + 5.0)
         };
@@ -292,28 +297,31 @@ fn find_layers_links_rename_and_show_ui() {
         let mut shell = shell.borrow_mut();
         shell.canvas_pointer(PointerKind::Down, x, y, 2, mods);
         shell.canvas_pointer(PointerKind::Up, x, y, 2, mods);
+        drop(shell);
+        // A frame, in which Slint makes the rows.
+        i_slint_backend_testing::mock_elapsed_time(std::time::Duration::from_millis(20));
         // The menu opens at the pointer, also when the sidebar pushes the canvas aside.
-        let shown = f64::from(window.global::<U8>().get_ctx_x());
+        let shown = f64::from(window.global::<ContextMenuUi>().get_at_x());
         assert!((shown - x - f64::from(window.get_canvas_x())).abs() < 0.01);
     };
     let entry = |label: &str| find(&window, label, AccessibleRole::ListItem);
-    let u8 = window.global::<U8>();
+    let menu = window.global::<ContextMenuUi>();
     select(vec![text.clone()]);
     right_click(&card);
     assert_eq!(
         app.borrow().editor.state.selected_ids,
         std::slice::from_ref(&card)
     );
-    assert!(u8.get_ctx_open() && entry("AI image").is_some());
+    assert!(menu.get_open() && entry("AI image").is_some());
     assert!(entry("Add link").is_none() && entry("Edit link").is_none());
 
     assert!(run("edit.undo"));
     assert!(links(&app.borrow(), &text).is_empty());
     right_click(&text);
-    assert!(u8.get_ctx_open());
+    assert!(menu.get_open());
     assert!(entry("Open link").is_none() && entry("Remove link").is_none());
     press(&window, "Add link", AccessibleRole::ListItem);
-    assert!(!u8.get_ctx_open() && ui.get_link_open());
+    assert!(!menu.get_open() && ui.get_link_open());
     address("https://menu.example");
 
     // Only one of the two has a link: the menu keeps both selected, and cannot open "several".
@@ -324,19 +332,21 @@ fn find_layers_links_rename_and_show_ui() {
         [text.clone(), nested.clone()]
     );
     assert!(entry("Edit link").is_some());
-    assert!(!ui.get_menu_followable());
     assert_eq!(
         entry("Open link").and_then(|el| el.accessible_enabled()),
         Some(false)
     );
     press(&window, "Remove link", AccessibleRole::ListItem);
-    assert!(!u8.get_ctx_open());
+    assert!(!menu.get_open());
     assert!(links(&app.borrow(), &text).is_empty());
     assert!(run("edit.undo"));
     assert_eq!(links(&app.borrow(), &text).len(), 1);
     select(vec![text.clone()]);
     right_click(&text);
-    assert!(ui.get_menu_followable());
+    assert_eq!(
+        entry("Open link").and_then(|el| el.accessible_enabled()),
+        Some(true)
+    );
     press(&window, "Edit link", AccessibleRole::ListItem);
     assert!(ui.get_link_open());
     assert_eq!(ui.get_link_draft(), "https://menu.example");
@@ -355,7 +365,13 @@ fn find_layers_links_rename_and_show_ui() {
         let session = input.text.as_mut().expect("session");
         (session.anchor, session.cursor) = (0, 4);
     }
+    // The field that takes the keys holds the text and its selection too, as typing leaves it.
+    window.set_edit_text("Read the docs".into());
+    window.set_text_editing(true);
+    window.invoke_set_text_cursor(4, 0);
     right_click(&text);
+    let session = app.borrow().input.text.clone().expect("still editing");
+    assert_eq!((session.anchor, session.cursor), (0, 4));
     press(&window, "Remove link", AccessibleRole::ListItem);
     assert_eq!(
         links(&app.borrow(), &text),

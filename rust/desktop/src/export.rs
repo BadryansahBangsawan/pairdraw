@@ -257,6 +257,51 @@ fn document_color_space(graph: &Graph) -> core_svg_export::RenderColorSpace {
     }
 }
 
+/// Copy as SVG: the target's markup, in sRGB whatever the document's colour space.
+pub(crate) fn copy_svg(
+    graph: &mut Graph,
+    current_page_id: &JsString,
+    target: &ExportTarget,
+) -> Result<ExportOutput, String> {
+    let (page_id, node_ids, _) = resolve_target_nodes(graph, current_page_id, target)?;
+    export_svg(
+        graph,
+        &page_id,
+        &node_ids,
+        core_svg_export::RenderColorSpace::Srgb,
+    )
+}
+
+fn export_svg(
+    graph: &mut Graph,
+    page_id: &JsString,
+    node_ids: &[JsString],
+    color_space: core_svg_export::RenderColorSpace,
+) -> Result<ExportOutput, String> {
+    let svg_options = core_svg_export::SvgExportOptions {
+        color_space,
+        ..Default::default()
+    };
+    let host = core_font_host::install_shared()?;
+    core_export::resolve_svg_fonts(&mut host.borrow_mut(), graph, page_id, node_ids)?;
+    let svg = {
+        let shared = host.borrow();
+        core_svg_layout::render_nodes_to_laid_out_svg(
+            graph,
+            page_id,
+            node_ids,
+            &svg_options,
+            &shared,
+        )?
+    }
+    .ok_or_else(|| "Nothing to export.".to_owned())?;
+    Ok(ExportOutput {
+        main_bytes: svg.into_bytes(),
+        extension: "svg",
+        assets: Vec::new(),
+    })
+}
+
 /// Exports `target` from `graph` into `format` (`png`, `jpg`, `webp`, `svg`, `pdf`, `jsx`, `html`).
 pub fn export_target(
     graph: &mut Graph,
@@ -305,28 +350,7 @@ pub fn export_target(
         }
         "svg" => {
             let color_space = document_color_space(graph);
-            let svg_options = core_svg_export::SvgExportOptions {
-                color_space,
-                ..Default::default()
-            };
-            let host = core_font_host::install_shared()?;
-            core_export::resolve_svg_fonts(&mut host.borrow_mut(), graph, &page_id, &node_ids)?;
-            let svg = {
-                let shared = host.borrow();
-                core_svg_layout::render_nodes_to_laid_out_svg(
-                    graph,
-                    &page_id,
-                    &node_ids,
-                    &svg_options,
-                    &shared,
-                )?
-            }
-            .ok_or_else(|| "Nothing to export.".to_owned())?;
-            Ok(ExportOutput {
-                main_bytes: svg.into_bytes(),
-                extension: "svg",
-                assets: Vec::new(),
-            })
+            export_svg(graph, &page_id, &node_ids, color_space)
         }
         "pdf" => {
             let mode = if is_selection && node_ids.len() > 1 {

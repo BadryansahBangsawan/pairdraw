@@ -28,6 +28,7 @@ use slint::{ComponentHandle as _, ModelRc, SharedString, VecModel};
 use ui_commands::MenuInputState;
 
 use super::{Shell, ToastTone};
+use crate::clipboard::ClipboardAction;
 use crate::export::{ExportRequestOptions, ExportTarget, export_base_name, export_file_name};
 use crate::{App, MainWindow, MenuModel, Panels, UI5};
 
@@ -293,19 +294,143 @@ fn selected_ids(app: &App) -> Vec<JsString> {
     app.editor.state.selected_ids.clone()
 }
 
-fn replaceable_instance_layers(app: &App) -> usize {
-    let graph = app.document.graph();
+pub(super) fn replaceable_instance_layers(app: &App) -> usize {
     app.editor
+        .replaceable_instance_layers(app.document.graph(), &app.editor.state.selected_ids)
+        .len()
+}
+
+/// `canEditStructure` (`selection-capabilities/use.ts`): the instance guard lets the selected
+/// layers move, as a command that wraps, copies or replaces them needs.
+fn can_edit_structure(app: &App) -> bool {
+    let graph = app.document.graph();
+    let nodes: Vec<&SceneNode> = app
+        .editor
         .state
         .selected_ids
+        .iter()
+        .filter_map(|id| graph.node(id))
+        .collect();
+    let parent_of = |node: &SceneNode| node.parent_id.value().cloned().flatten();
+    let Some(parent) = nodes.first().and_then(|node| parent_of(node)) else {
+        return true;
+    };
+    let ids: Vec<JsString> = nodes
+        .iter()
+        .filter_map(|node| node.id.value().cloned())
+        .collect();
+    if nodes
+        .iter()
+        .all(|node| parent_of(node).as_ref() == Some(&parent))
+    {
+        graph
+            .group_placement_refusal(&parent, &ids, "command")
+            .is_none()
+    } else {
+        ids.iter()
+            .all(|id| graph.node_movement_refusal(id, "command").is_none())
+    }
+}
+
+/// `selectedNodesCanFlatten`: the path operations read every selected layer.
+fn can_flatten(app: &App) -> bool {
+    let Some(paths) = core_editor::paths::current() else {
+        return false;
+    };
+    let graph = app.document.graph();
+    let nodes = app.editor.selected_nodes(graph);
+    !nodes.is_empty()
+        && nodes.iter().all(|node| {
+            paths
+                .can_make_boolean_source_node(graph, node)
+                .unwrap_or(false)
+        })
+}
+
+/// `canAutoArrangeNodes(selectedIds)`: layers that can move and share a parent, but for those inside
+/// another chosen layer (`arrangeProblem`, `core/layout/arrange/layers.ts`).
+pub(super) fn can_auto_arrange(app: &App) -> bool {
+    let graph = app.document.graph();
+    let ids = &app.editor.state.selected_ids;
+    if !app.editor.can_arrange_nodes(graph, ids) {
+        return false;
+    }
+    let chosen: Vec<&JsString> = ids
         .iter()
         .filter(|id| {
             graph
                 .node(id)
-                .is_some_and(|node| node.locked.value() != Some(&true))
-                && graph.find_instance_ancestor(id).is_some()
+                .is_some_and(|node| !matches!(kind(node), "CONNECTOR" | "CANVAS"))
         })
-        .count()
+        .collect();
+    let parent_of = |id: &JsString| graph.node(id)?.parent_id.value().cloned().flatten();
+    let mut parents = chosen
+        .iter()
+        .filter(|id| {
+            std::iter::successors(parent_of(id), &parent_of).all(|up| !chosen.contains(&&up))
+        })
+        .map(|id| parent_of(id));
+    let first = parents.next();
+    parents.all(|parent| Some(parent) == first)
+}
+
+fn selection_is(app: &App, wanted: &str) -> bool {
+    let graph = app.document.graph();
+    matches!(app.editor.state.selected_ids.as_slice(), [id]
+        if graph.node(id).is_some_and(|node| kind(node) == wanted))
+}
+
+/// `useSelectionCapabilities()` (`selection-capabilities/use.ts:55`) for the selection commands
+/// the menus share; `None` for other ids.
+pub(super) fn selection_enabled(app: &App, id: &str) -> Option<bool> {
+    let graph = app.document.graph();
+    let count = app.editor.state.selected_ids.len();
+    Some(match id {
+        "selection.delete"
+        | "selection.toggleVisibility"
+        | "selection.toggleLock"
+        | "selection.flipHorizontal"
+        | "selection.flipVertical"
+        | "selection.bringForward"
+        | "selection.bringToFront"
+        | "selection.sendBackward"
+        | "selection.sendToBack" => count > 0,
+        "selection.duplicate"
+        | "selection.frameSelection"
+        | "selection.wrapInAutoLayout"
+        | "selection.toggleMask"
+        | "selection.createComponent" => count > 0 && can_edit_structure(app),
+        "selection.group" => count >= 2 && can_edit_structure(app),
+        "selection.ungroup" => selection_is(app, "GROUP") && can_edit_structure(app),
+        "selection.booleanUnion"
+        | "selection.booleanSubtract"
+        | "selection.booleanIntersect"
+        | "selection.booleanExclude" => {
+            (selection_is(app, "BOOLEAN_OPERATION") || (count >= 2 && can_flatten(app)))
+                && can_edit_structure(app)
+        }
+        "selection.flatten" => can_flatten(app) && can_edit_structure(app),
+        "selection.outlineText" => {
+            let nodes = app.editor.selected_nodes(graph);
+            nodes.iter().all(|node| kind(node) == "TEXT")
+                && can_flatten(app)
+                && can_edit_structure(app)
+        }
+        "selection.outlineStroke" => {
+            core_editor::paths::current().is_some_and(|paths| {
+                !paths
+                    .layers_to_outline(graph, &app.editor.selected_nodes(graph))
+                    .is_empty()
+            }) && can_edit_structure(app)
+        }
+        "selection.createSlot" => slot_can_create(app),
+        "selection.detachIcon" => app
+            .editor
+            .selected_nodes(graph)
+            .iter()
+            .any(|node| read_icon(node).is_some()),
+        _ => return None,
+    })
 }
 
 fn slot_can_create(app: &App) -> bool {
@@ -320,10 +445,13 @@ fn slot_can_create(app: &App) -> bool {
     let Some(first) = nodes.first() else {
         return false;
     };
-    if nodes.len() == 1 {
-        return graph.can_create_slot(first);
+    if nodes.iter().any(|node| {
+        node.parent_id.value() != first.parent_id.value()
+            || scene_graph::scene::slots::slot_property_id(node).is_some()
+    }) {
+        return false;
     }
-    graph.slot_owner(first).is_some()
+    (nodes.len() == 1 && graph.can_create_slot(first)) || graph.slot_owner(first).is_some()
 }
 
 fn text_selected_count(app: &App) -> usize {
@@ -345,7 +473,7 @@ fn has_auto_layout_selected(app: &App) -> bool {
     })
 }
 
-fn other_pages(app: &App) -> Vec<JsString> {
+pub(super) fn other_pages(app: &App) -> Vec<JsString> {
     let graph = app.document.graph();
     let current = app.editor.state.current_page_id.clone();
     graph
@@ -362,6 +490,9 @@ pub fn app_enabled(app: Option<&App>, id: &str) -> Option<bool> {
     };
     let graph = app.document.graph();
     let ids = &app.editor.state.selected_ids;
+    if let Some(enabled) = selection_enabled(app, id) {
+        return Some(enabled);
+    }
     let enabled = match id {
         "arrange.align-left"
         | "arrange.align-center"
@@ -370,25 +501,15 @@ pub fn app_enabled(app: Option<&App>, id: &str) -> Option<bool> {
         | "arrange.align-middle"
         | "arrange.align-bottom"
         | "selection.rename"
-        | "selection.delete"
-        | "selection.duplicate"
-        | "selection.toggleMask"
-        | "selection.flipHorizontal"
-        | "selection.flipVertical"
-        | "selection.flatten"
-        | "selection.bringForward"
-        | "selection.bringToFront"
-        | "selection.sendBackward"
-        | "selection.sendToBack"
         | "selection.moveToPage" => !ids.is_empty(),
         "text.bold" | "text.italic" | "text.underline" => text_selected_count(app) > 0,
         "selection.distributeHorizontal" | "selection.distributeVertical" => {
             app.editor.can_distribute_nodes(graph, ids)
         }
-        "selection.tidyUp"
-        | "selection.packHorizontal"
-        | "selection.packVertical"
-        | "selection.arrangeSpread"
+        "selection.tidyUp" | "selection.packHorizontal" | "selection.packVertical" => {
+            app.editor.can_arrange_nodes(graph, ids)
+        }
+        "selection.arrangeSpread"
         | "selection.arrangeCompact"
         | "selection.arrangePack"
         | "selection.arrangeFlowDown"
@@ -396,32 +517,7 @@ pub fn app_enabled(app: Option<&App>, id: &str) -> Option<bool> {
         | "selection.arrangeTreeDown"
         | "selection.arrangeTreeRight"
         | "selection.arrangeRadial"
-        | "selection.arrangeNetwork" => app.editor.can_arrange_nodes(graph, ids),
-        "selection.booleanUnion"
-        | "selection.booleanSubtract"
-        | "selection.booleanIntersect"
-        | "selection.booleanExclude" => {
-            ids.len() >= 2
-                || (ids.len() == 1
-                    && graph
-                        .node(&ids[0])
-                        .is_some_and(|node| kind(node) == "BOOLEAN_OPERATION"))
-        }
-        "selection.outlineText" => {
-            let nodes = app.editor.selected_nodes(graph);
-            !nodes.is_empty() && nodes.iter().all(|node| kind(node) == "TEXT")
-        }
-        "selection.outlineStroke" => app
-            .editor
-            .selected_nodes(graph)
-            .iter()
-            .any(|node| node.strokes.value().is_some_and(|list| !list.is_empty())),
-        "selection.createSlot" => slot_can_create(app),
-        "selection.detachIcon" => app
-            .editor
-            .selected_nodes(graph)
-            .iter()
-            .any(|node| read_icon(node).is_some()),
+        | "selection.arrangeNetwork" => can_auto_arrange(app),
         _ => return None,
     };
     Some(enabled)
@@ -515,10 +611,7 @@ pub fn fill_menu_state(shell: &Shell, app: Option<&App>, state: &mut MenuInputSt
     state.text_link_targets = app.map_or(0, |app| super::ui5::link_targets(app).len());
     state.selected_has_auto_layout = app.is_some_and(has_auto_layout_selected);
     state.replaceable_instance_layers = app.map_or(0, replaceable_instance_layers);
-    state.can_auto_arrange_nodes = app.is_some_and(|a| {
-        a.editor
-            .can_arrange_nodes(a.document.graph(), &a.editor.state.selected_ids)
-    });
+    state.can_auto_arrange_nodes = app.is_some_and(can_auto_arrange);
     state.show_rulers = app.is_some_and(|a| a.show_rulers);
     state.show_annotations = Some(app.is_some_and(|a| a.show_annotations));
     state.show_pixel_grid = Some(app.map_or(pixel_grid_default, |a| a.show_pixel_grid));
@@ -781,11 +874,11 @@ fn arrange_options(id: &str) -> Option<ArrangeOptions> {
     })
 }
 
-fn run_editor(app: &mut App, id: &str) -> bool {
+fn run_editor(app: &mut App, id: &str) -> Result<bool, String> {
     match id {
-        "text.bold" => return update_text_nodes(app, true, false, false),
-        "text.italic" => return update_text_nodes(app, false, true, false),
-        "text.underline" => return update_text_nodes(app, false, false, true),
+        "text.bold" => return Ok(update_text_nodes(app, true, false, false)),
+        "text.italic" => return Ok(update_text_nodes(app, false, true, false)),
+        "text.underline" => return Ok(update_text_nodes(app, false, false, true)),
         _ => {}
     }
     if let Some(options) = arrange_options(id) {
@@ -795,7 +888,7 @@ fn run_editor(app: &mut App, id: &str) -> bool {
         let ids = editor.state.selected_ids.clone();
         return editor
             .arrange_layers(document.graph_mut(), &ids, &options)
-            .is_ok();
+            .map(|_| true);
     }
     let ids = selected_ids(app);
     let selected = app.editor.selected_nodes(app.document.graph());
@@ -857,13 +950,13 @@ fn run_editor(app: &mut App, id: &str) -> bool {
             let pages = g.get_pages(false);
             let current = editor.state.current_page_id.clone();
             let Some(target) = pages.into_iter().find(|p| *p != current) else {
-                return false;
+                return Ok(false);
             };
             editor.move_to_page(g, &target)
         }
-        _ => return false,
+        _ => return Ok(false),
     };
-    result.is_ok()
+    result.map(|()| true)
 }
 
 fn is_app_dispatch_id(id: &str) -> bool {
@@ -1080,17 +1173,25 @@ pub fn dispatch(shell: &mut Shell, id: &str) -> Option<bool> {
             let ran = {
                 let mut app = app_rc.borrow_mut();
                 let ran = if is_view {
-                    run_view(&mut app, shell, id)
+                    Ok(run_view(&mut app, shell, id))
                 } else {
                     run_editor(&mut app, id)
                 };
-                if ran {
+                if ran == Ok(true) {
                     app.follow_page();
                     app.sync_view();
                     app.dirty = true;
                 }
                 ran
             };
+            // `useCommandRefusalToast`: the instance guard can still refuse at run time.
+            if let Err(error) = &ran
+                && error.starts_with("InstanceGuardError")
+                && let Some(message) = super::text("commands", "lockedInsideInstance")
+            {
+                shell.toast(&message, ToastTone::Default);
+            }
+            let ran = ran.unwrap_or(false);
             if ran {
                 (shell.redraw)();
             }
@@ -1326,67 +1427,7 @@ fn replace_in_instance(shell: &mut Shell) -> bool {
     if !shell_enabled(shell, "replace-in-instance").unwrap_or(false) {
         return false;
     }
-    let snapshot = shell
-        .u6
-        .clipboard
-        .last_snapshot
-        .as_ref()
-        .and_then(|snapshot| snapshot.core_snapshot.clone());
-    let html = shell.u6.os_clipboard.read_text().ok().flatten();
-    let Some(app_rc) = shell.app() else {
-        return false;
-    };
-    let inside_instance = {
-        let app = app_rc.borrow();
-        let graph = app.document.graph();
-        app.editor
-            .state
-            .selected_ids
-            .iter()
-            .any(|id| graph.find_instance_ancestor(id).is_some())
-    };
-    let options = core_editor::e3::PasteOptions {
-        replace_selection: !inside_instance,
-        replace_in_instance: inside_instance,
-    };
-    let result: Result<bool, String> = {
-        let mut app = app_rc.borrow_mut();
-        let App {
-            document, editor, ..
-        } = &mut *app;
-        let graph = document.graph_mut();
-        if let Some(snapshot) = snapshot.as_ref() {
-            editor
-                .paste_snapshot(graph, snapshot, None, options)
-                .map(|()| true)
-        } else if let Some(html) = html.as_ref() {
-            let units: Vec<u16> = html.encode_utf16().collect();
-            match editor.paste_pairdraw_html(graph, &units, None, options) {
-                Ok(Some(_)) => Ok(true),
-                Ok(None) => editor
-                    .paste_figma_html(graph, &units, None, options)
-                    .map(|_| true),
-                Err(error) => Err(error),
-            }
-        } else {
-            Ok(false)
-        }
-    };
-    match result {
-        Ok(true) => {
-            if let Some(app) = shell.app() {
-                app.borrow_mut().dirty = true;
-            }
-            shell.refresh_panels(true);
-            (shell.redraw)();
-            true
-        }
-        Ok(false) => false,
-        Err(error) => {
-            shell.toast(&error, ToastTone::Error);
-            false
-        }
-    }
+    shell.run_clipboard_action(ClipboardAction::ReplaceInInstance)
 }
 
 /// `exportSelection` as `.fig`: the extracted scope written with its page thumbnail and the
@@ -1485,37 +1526,41 @@ pub fn menu_path_special(shell: &mut Shell, path: &[String]) -> Option<Result<()
         let Some(app) = shell.app() else {
             return Some(Err("Move to Page: no document is open".to_owned()));
         };
-        let moved = {
-            let mut app = app.borrow_mut();
-            let App {
-                document, editor, ..
-            } = &mut *app;
-            let graph = document.graph();
-            let target = graph.get_pages(false).into_iter().find(|id| {
+        let target = {
+            let app = app.borrow();
+            let graph = app.document.graph();
+            graph.get_pages(false).into_iter().find(|id| {
                 graph
                     .node(id)
                     .and_then(|page| page.name.value())
                     .is_some_and(|name| name.spelled() == *page_name)
-            });
-            let Some(target) = target else {
-                return Some(Err(format!("Move to Page: no page {page_name:?}")));
-            };
-            match editor.move_to_page(document.graph_mut(), &target) {
-                Ok(()) => {
-                    app.follow_page();
-                    app.dirty = true;
-                    true
-                }
-                Err(error) => return Some(Err(error)),
-            }
+            })
         };
-        if moved {
-            (shell.redraw)();
-            shell.refresh_workspace();
-        }
-        return Some(Ok(()));
+        let Some(target) = target else {
+            return Some(Err(format!("Move to Page: no page {page_name:?}")));
+        };
+        return Some(move_selection_to_page(shell, &target));
     }
     None
+}
+
+/// `moveSelectionToPage(pageId)`: the selected layers go to another page, and this one stays in front.
+pub(super) fn move_selection_to_page(shell: &mut Shell, page: &JsString) -> Result<(), String> {
+    let Some(app) = shell.app() else {
+        return Err("Move to Page: no document is open".to_owned());
+    };
+    {
+        let mut app = app.borrow_mut();
+        let App {
+            document, editor, ..
+        } = &mut *app;
+        editor.move_to_page(document.graph_mut(), page)?;
+        app.follow_page();
+        app.dirty = true;
+    }
+    (shell.redraw)();
+    shell.refresh_workspace();
+    Ok(())
 }
 
 /// Writes the recent-files submenu of `MenuModel` (`Open Recent`).

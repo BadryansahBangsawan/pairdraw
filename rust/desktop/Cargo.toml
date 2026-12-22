@@ -20,6 +20,11 @@ path = "tests/u6.rs"
 harness = false
 
 [[test]]
+name = "context_menu"
+path = "tests/context_menu.rs"
+harness = false
+
+[[test]]
 name = "browser_wry"
 path = "tests/browser_wry.rs"
 harness = false

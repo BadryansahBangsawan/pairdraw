@@ -487,6 +487,9 @@ export global Panels {
     callback delete-page(string);
     /// A page row dropped at `y` in the list's content (px from the first row's top).
     callback page-drop(string, float);
+    /// A right click on a page or layer row, at a place in the window.
+    callback page-context(string, length, length);
+    callback layer-context(string, length, length);
     callback layer-click(string, bool, bool);
     callback layer-rename-start(string);
     callback layer-rename(string, string);
@@ -1138,7 +1141,7 @@ component PagesList inherits Rectangle {
                             Panels.page-drop(page.id, (parent.y + self.mouse-y) / 1px);
                             root.dragging = "";
                         } else if (event.kind == PointerEventKind.down && event.button == PointerEventButton.right) {
-                            menu.show();
+                            Panels.page-context(page.id, self.absolute-position.x + self.mouse-x, self.absolute-position.y + self.mouse-y);
                         }
                     }
                 }
@@ -1183,50 +1186,6 @@ component PagesList inherits Rectangle {
                         }
                     }
                 }
-                menu := PopupWindow {
-                    x: row-touch.mouse-x;
-                    y: row-touch.mouse-y;
-                    Rectangle {
-                        width: 144px;
-                        height: 64px;
-                        background: Theme.panel;
-                        border-radius: 12px;
-                        border-width: 1px;
-                        border-color: Theme.border;
-                        drop-shadow-color: Theme.floating-shadow-color;
-                        drop-shadow-blur: Theme.floating-shadow-blur;
-                        drop-shadow-offset-y: Theme.floating-shadow-y;
-                        VerticalLayout {
-                            padding: 4px;
-                            for item[i] in [Panels.rename-label, Panels.delete-label]: Rectangle {
-                                height: 28px;
-                                border-radius: 8px;
-                                background: item-touch.has-hover && (i == 0 || Panels.pages.length > 1) ? Theme.hover : transparent;
-                                opacity: i == 1 && Panels.pages.length <= 1 ? 0.5 : 1;
-                                accessible-role: list-item;
-                                accessible-label: item;
-                                Text {
-                                    x: 8px;
-                                    text: item;
-                                    vertical-alignment: center;
-                                    font-size: 12px;
-                                    letter-spacing: Theme.tracking;
-                                    color: Theme.surface;
-                                    accessible-role: none;
-                                }
-                                item-touch := TouchArea {
-                                    clicked => {
-                                        if (i == 0) {
-                                            Panels.page-rename-start(page.id);
-                                        } else if (Panels.pages.length > 1) {
-                                            Panels.delete-page(page.id);
-                                        }
-                                    }
-                                }
-                            }
-                        }
-                    }
-                }
             }
             if root.dragging != "": Rectangle {
                 x: 8px;
@@ -1253,6 +1212,18 @@ component LayerTree inherits Rectangle {
         height: parent.height;
         content-height: Panels.layers.length * root.row-height + 8px;
         content-y <=> Panels.layers-scroll;
+        // The menu's trigger covers the list, not only its rows.
+        TouchArea {
+            x: 0;
+            y: 0;
+            width: tree.width;
+            height: max(tree.height, tree.content-height);
+            pointer-event(event) => {
+                if (event.kind == PointerEventKind.down && event.button == PointerEventButton.right) {
+                    Panels.layer-context("", self.absolute-position.x + self.mouse-x, self.absolute-position.y + self.mouse-y);
+                }
+            }
+        }
         for layer[index] in Panels.layers: layer-row := Rectangle {
             x: 8px;
             y: index * root.row-height;
@@ -1284,6 +1255,9 @@ component LayerTree inherits Rectangle {
                 pointer-event(event) => {
                     if (event.kind == PointerEventKind.down && event.button == PointerEventButton.left) {
                         Panels.layer-click(layer.id, event.modifiers.shift, event.modifiers.control || event.modifiers.meta);
+                    }
+                    if (event.kind == PointerEventKind.down && event.button == PointerEventButton.right) {
+                        Panels.layer-context(layer.id, self.absolute-position.x + self.mouse-x, self.absolute-position.y + self.mouse-y);
                     }
                     if (event.kind == PointerEventKind.up && root.dragging == layer.id) {
                         Panels.layer-drop(layer.id, (parent.y + self.mouse-y) / 1px);

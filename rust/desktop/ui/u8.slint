@@ -9,7 +9,6 @@
 
 import { Theme } from "shell-theme.slint";
 import { UiThemeDark as Tokens } from "../../shared/ui-theme/ui/theme.slint";
-import { UI5, LinkMenuEntries } from "ui5.slint";
 
 export struct StockPhotoRowData {
     id: string,
@@ -114,17 +113,6 @@ export global U8 {
     in-out property <length> photo-anchor-x: 292px;
     in-out property <length> photo-anchor-y: 120px;
 
-    // -- Canvas context menu (`CanvasMenu.vue`: AI image + Convert to vector) ---------------
-    in-out property <bool> ctx-open: false;
-    in-out property <length> ctx-x: 0px;
-    in-out property <length> ctx-y: 0px;
-    in-out property <bool> ctx-show-ai-image: false;
-    in-out property <bool> ctx-can-edit-bg: false;
-    in-out property <bool> ctx-can-generate-fill: false;
-    in-out property <bool> ctx-can-vectorize: false;
-    in-out property <bool> ctx-ai-submenu-open: false;
-    in-out property <bool> ctx-running: false;
-
     // Callbacks: Settings > Image services
     callback settings-edit(string);
     callback settings-cancel();
@@ -162,9 +150,6 @@ export global U8 {
     callback photo-load-more();
     callback photo-open-settings();
 
-    // Callbacks: Canvas context menu
-    callback ctx-close();
-    callback ctx-action(string);
     // Internal: drains completed background media worker events on the UI thread.
     callback drain-events();
 }
@@ -1692,205 +1677,6 @@ export component PhotoPickerPopover inherits Rectangle {
                             U8.photo-service-chosen(svc.id);
                         }
                     }
-                }
-            }
-        }
-    }
-}
-
-/// Canvas right-click context menu for U8 (`AI image` submenu + `Convert to vector`).
-export component CanvasContextMenu inherits Rectangle {
-    visible: U8.ctx-open;
-    background: transparent;
-
-    TouchArea {
-        clicked => { U8.ctx-close(); }
-    }
-
-    menu := Rectangle {
-        x: min(max(U8.ctx-x, 8px), root.width - self.width - 8px);
-        y: min(max(U8.ctx-y, 52px), root.height - self.height - 8px);
-        width: 210px;
-        height: menu-body.preferred-height;
-        background: Theme.panel;
-        border-radius: Tokens.radius-xl;
-        border-width: 1px;
-        border-color: Theme.border;
-        drop-shadow-color: Theme.floating-shadow-color;
-        drop-shadow-blur: Theme.floating-shadow-blur;
-        drop-shadow-offset-y: Theme.floating-shadow-y;
-        accessible-role: groupbox;
-        accessible-label: "Canvas menu";
-
-        TouchArea {}
-
-        menu-body := VerticalLayout {
-            padding: 4px;
-            spacing: 2px;
-
-            if UI5.menu-link-label != "": LinkMenuEntries {}
-            if UI5.menu-link-label != "" && (U8.ctx-can-vectorize || U8.ctx-show-ai-image): Rectangle {
-                height: 7px;
-                Rectangle {
-                    height: 1px;
-                    background: Theme.border;
-                }
-            }
-
-            if U8.ctx-can-vectorize: Rectangle {
-                height: 28px;
-                border-radius: Tokens.radius-md;
-                background: vec-touch.has-hover ? Theme.hover : transparent;
-                accessible-role: list-item;
-                accessible-label: "Convert to vector";
-                accessible-action-default => { U8.ctx-action("vectorize"); }
-                HorizontalLayout {
-                    padding-left: 8px;
-                    padding-right: 8px;
-                    spacing: 8px;
-                    Text {
-                        horizontal-stretch: 1;
-                        text: "Convert to vector";
-                        font-family: Theme.font-ui;
-                        font-size: 12px;
-                        color: Theme.surface;
-                        vertical-alignment: center;
-                        accessible-role: none;
-                    }
-                }
-                vec-touch := TouchArea {
-                    mouse-cursor: pointer;
-                    clicked => { U8.ctx-action("vectorize"); }
-                }
-            }
-
-            if U8.ctx-show-ai-image: Rectangle {
-                height: 28px;
-                border-radius: Tokens.radius-md;
-                background: ai-touch.has-hover || U8.ctx-ai-submenu-open ? Theme.hover : transparent;
-                accessible-role: list-item;
-                accessible-label: "AI image";
-                accessible-action-default => { U8.ctx-ai-submenu-open = true; }
-                HorizontalLayout {
-                    padding-left: 8px;
-                    padding-right: 8px;
-                    spacing: 8px;
-                    Text {
-                        horizontal-stretch: 1;
-                        text: "AI image";
-                        font-family: Theme.font-ui;
-                        font-size: 12px;
-                        color: Theme.surface;
-                        vertical-alignment: center;
-                        accessible-role: none;
-                    }
-                    VerticalLayout {
-                        alignment: center;
-                        Image {
-                            width: 13px;
-                            height: 13px;
-                            source: @image-url("icons/chevron-right.svg");
-                            colorize: Theme.muted;
-                            accessible-role: none;
-                        }
-                    }
-                }
-                ai-touch := TouchArea {
-                    mouse-cursor: pointer;
-                    clicked => { U8.ctx-ai-submenu-open = !U8.ctx-ai-submenu-open; }
-                }
-            }
-        }
-    }
-
-    if U8.ctx-ai-submenu-open && U8.ctx-show-ai-image: Rectangle {
-        x: (menu.x + menu.width + 4px + 196px <= root.width - 8px)
-            ? menu.x + menu.width + 4px
-            : max(menu.x - 200px, 8px);
-        y: min(menu.y + (U8.ctx-can-vectorize ? 30px : 0px) + (UI5.menu-link-label != "" ? UI5.menu-links-height + 9px : 0px), root.height - self.height - 8px);
-        width: 196px;
-        height: sub-body.preferred-height;
-        background: Theme.panel;
-        border-radius: Tokens.radius-xl;
-        border-width: 1px;
-        border-color: Theme.border;
-        drop-shadow-color: Theme.floating-shadow-color;
-        drop-shadow-blur: Theme.floating-shadow-blur;
-        drop-shadow-offset-y: Theme.floating-shadow-y;
-        TouchArea {}
-        sub-body := VerticalLayout {
-            padding: 4px;
-            spacing: 2px;
-            if U8.ctx-can-edit-bg: Rectangle {
-                height: 28px;
-                border-radius: Tokens.radius-md;
-                background: rm-touch.has-hover ? Theme.hover : transparent;
-                accessible-role: list-item;
-                accessible-label: "Remove background";
-                accessible-action-default => { U8.ctx-action("remove-background"); }
-                HorizontalLayout {
-                    padding-left: 8px;
-                    padding-right: 8px;
-                    Text {
-                        text: "Remove background";
-                        font-family: Theme.font-ui;
-                        font-size: 12px;
-                        color: Theme.surface;
-                        vertical-alignment: center;
-                        accessible-role: none;
-                    }
-                }
-                rm-touch := TouchArea {
-                    mouse-cursor: pointer;
-                    clicked => { U8.ctx-action("remove-background"); }
-                }
-            }
-            if U8.ctx-can-edit-bg: Rectangle {
-                height: 28px;
-                border-radius: Tokens.radius-md;
-                background: rp-touch.has-hover ? Theme.hover : transparent;
-                accessible-role: list-item;
-                accessible-label: "Replace background…";
-                accessible-action-default => { U8.ctx-action("replace-background"); }
-                HorizontalLayout {
-                    padding-left: 8px;
-                    padding-right: 8px;
-                    Text {
-                        text: "Replace background…";
-                        font-family: Theme.font-ui;
-                        font-size: 12px;
-                        color: Theme.surface;
-                        vertical-alignment: center;
-                        accessible-role: none;
-                    }
-                }
-                rp-touch := TouchArea {
-                    mouse-cursor: pointer;
-                    clicked => { U8.ctx-action("replace-background"); }
-                }
-            }
-            if U8.ctx-can-generate-fill: Rectangle {
-                height: 28px;
-                border-radius: Tokens.radius-md;
-                background: gf-touch.has-hover ? Theme.hover : transparent;
-                accessible-role: list-item;
-                accessible-label: "Generate image fill…";
-                accessible-action-default => { U8.ctx-action("generate-fill"); }
-                HorizontalLayout {
-                    padding-left: 8px;
-                    padding-right: 8px;
-                    Text {
-                        text: "Generate image fill…";
-                        font-family: Theme.font-ui;
-                        font-size: 12px;
-                        color: Theme.surface;
-                        vertical-alignment: center;
-                        accessible-role: none;
-                    }
-                }
-                gf-touch := TouchArea {
-                    mouse-cursor: pointer;
-                    clicked => { U8.ctx-action("generate-fill"); }
                 }
             }
         }

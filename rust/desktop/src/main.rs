@@ -5,6 +5,7 @@
 //! snapshot, prints the frame times and quits. `--headless-raster <out.png>` runs the same app
 //! on Slint's testing backend and writes the canvas's CPU raster.
 
+mod ctx_shots;
 mod ui5_shots;
 
 use std::cell::RefCell;
@@ -848,6 +849,16 @@ fn run_shot(options: &Options, out: &str, state: &str) -> Result<(), String> {
             return Ok(());
         }
         "ui5-home" | "ui5-credentials" => ui5_shots::show(&shell, &state[4..])?,
+        ctx if ctx.starts_with("ctx-") => {
+            shell.borrow_mut().dispatch("new");
+            pairdraw_desktop::snapshot_headless_with_overlays(2.0)?;
+            pairdraw_desktop::install_system_fonts();
+            ctx_shots::show(&shell, &ctx[4..])?;
+            let png = pairdraw_desktop::snapshot_headless_with_overlays(2.0)?;
+            std::fs::write(out, &png).map_err(|error| format!("write {out}: {error}"))?;
+            println!("shot {state} -> {out}");
+            return Ok(());
+        }
         ui5 if ui5.starts_with("ui5-") => {
             shell.borrow_mut().dispatch("new");
             pairdraw_desktop::snapshot_headless_with_overlays(2.0)?;

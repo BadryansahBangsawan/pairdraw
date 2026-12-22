@@ -69,6 +69,17 @@ of its rows is present, has a test, and looks like the TS shot in light and dark
 | U17 | text, fonts and boards: OpenType features, missing fonts, replace fonts, sticky, shape and connector sections, code highlighting, design check, design memory, export section | flows; shots | open |
 | U18 | home, tabs, layers and pages panels, comments, settings, dialogs, recovery offer, loading and failure screens | flows; shots | open |
 | U19 | context menus of the canvas, layers and pages; icon picker and icon section; several windows and split view; guided tour | menu/M01, ui/UI01-UI06; shots | open |
+| U20 | last, when U10 to U19 are done: clean-up of the whole app, asked for by the owner on 2026-12-22 (below) | the checklist below | open |
+
+U20, in this order:
+
+1. List every screen, menu entry, panel and setting: what it is for, where else the same thing is offered, and what is
+   unclear. Mark what nobody needs and what is offered in more than two places.
+2. The owner decides from that list what goes, what merges and what stays. Nothing is removed before that.
+3. Settings: group them by what a user wants to do, name each one plainly and say what it changes. Show the design for
+   approval before it is built; from here on the app may differ from the TypeScript version.
+4. Keyboard shortcuts: press every key that a menu, a tooltip or the shortcut sheet names, in the built app on a real
+   keyboard. A key that does nothing is fixed or no longer shown. Shortcuts are easy to find from the settings.
 
 U10 runs beside U12; U11 needs U10; U13 to U18 use U12's controls. Each slice works in new modules with small hooks in the
 shared files, so they can run at the same time.

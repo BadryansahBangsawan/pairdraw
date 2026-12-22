@@ -5,6 +5,7 @@
 
 use std::cell::RefCell;
 use std::collections::HashMap;
+use std::rc::Rc;
 use std::time::Instant;
 
 use crate::shell::Shell;
@@ -12,6 +13,45 @@ use crate::shell::Shell;
 const DOCUMENT_FAILED: &str = "Document operation failed";
 const MCP_FAILED: &str = "MCP connection failed";
 const MCP_SERVER_EXITED: &str = "MCP server exited";
+
+/// One recorded event, as the Settings list shows it.
+pub struct DiagnosticEvent {
+    pub id: String,
+    pub timestamp: String,
+    pub level: String,
+    pub category: String,
+    pub message: String,
+}
+
+/// The events of the app, oldest first. Its windows record into and list the same ones, as the
+/// Vue app's windows share one database (`idb.ts`).
+#[derive(Default)]
+pub struct DiagnosticsLog {
+    pub events: Vec<DiagnosticEvent>,
+    recorded: u64,
+}
+
+pub type SharedDiagnostics = Rc<RefCell<DiagnosticsLog>>;
+
+impl DiagnosticsLog {
+    pub fn record(&mut self, level: &str, category: &str, message: &str, retention: usize) {
+        self.recorded += 1;
+        self.events.push(DiagnosticEvent {
+            id: format!("diag-{}", self.recorded),
+            timestamp: chrono::Local::now().format("%H:%M:%S").to_string(),
+            level: level.to_owned(),
+            category: category.to_owned(),
+            message: message.to_owned(),
+        });
+        self.prune(retention);
+    }
+
+    /// Keeps the newest `retention` events.
+    pub fn prune(&mut self, retention: usize) {
+        let excess = self.events.len().saturating_sub(retention);
+        self.events.drain(..excess);
+    }
+}
 
 thread_local! {
     /// `performance.now()` at the start of each in-flight preparation, by kind.

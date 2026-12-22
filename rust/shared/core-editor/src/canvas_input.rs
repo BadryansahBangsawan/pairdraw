@@ -2353,22 +2353,29 @@ impl CanvasInput {
         (snapped, guides)
     }
 
-    /// `startPenInput` (`pen/input.ts:47`) without node editing.
-    fn start_pen(&mut self, editor: &mut Editor, p: Pointer) {
-        let (point, guides) = self.vertex_snap(editor, (p.cx, p.cy));
-        // `penAnchor`: on the pixel grid, except on an axis a vertex already holds.
-        let anchor = (
-            if guides.iter().any(|g| g.axis == 'x') {
+    /// `penAnchor(point, guides, editor)`: on the pixel grid, except on an axis a vertex already
+    /// holds.
+    fn pen_anchor(&self, point: (f64, f64), guides: &[SnapGuide]) -> (f64, f64) {
+        let held = |axis: char| guides.iter().any(|guide| guide.axis == axis);
+        (
+            if held('x') {
                 point.0
             } else {
                 self.round(point.0)
             },
-            if guides.iter().any(|g| g.axis == 'y') {
+            if held('y') {
                 point.1
             } else {
                 self.round(point.1)
             },
-        );
+        )
+    }
+
+    /// `startPenInput` (`pen/input.ts:47`) without node editing.
+    fn start_pen(&mut self, editor: &mut Editor, p: Pointer) {
+        editor.pen_set_cursor(None);
+        let (point, guides) = self.vertex_snap(editor, (p.cx, p.cy));
+        let anchor = self.pen_anchor(point, &guides);
         self.snap_guides.clear();
         if let Some((count, first, _)) = editor.pen_shape()
             && count > 2
@@ -2464,13 +2471,14 @@ impl CanvasInput {
         editor.pen_set_drag_tangent(tx, ty, options);
     }
 
-    /// `updatePenHover(cx, cy, editor)` (`pen/input.ts:84`): the guides and the closing state
-    /// under a pointer that is not dragging.
+    /// `updatePenHover(cx, cy, editor)` (`pen/input.ts:84`): the guides, the next point and
+    /// the closing state under a pointer that is not dragging.
     pub fn pen_hover(&mut self, editor: &mut Editor, p: &Pointer) -> bool {
         if editor.view.active_tool != "PEN" || !editor.pen_active() {
             return false;
         }
-        let (_, guides) = self.vertex_snap(editor, (p.cx, p.cy));
+        let (point, guides) = self.vertex_snap(editor, (p.cx, p.cy));
+        editor.pen_set_cursor(Some(self.pen_anchor(point, &guides)));
         self.snap_guides = guides;
         if let Some((count, first, _)) = editor.pen_shape()
             && count > 2

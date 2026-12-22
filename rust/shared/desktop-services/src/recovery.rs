@@ -220,6 +220,7 @@ struct RecoveryFileMeta {
 }
 
 /// The recovery store rooted at `$APPDATA/engineer.badry.pairdraw/recovery/` (or a given folder).
+#[derive(Clone)]
 pub struct FileRecoveryStore {
     dir: PathBuf,
     roots: WriteRoots,

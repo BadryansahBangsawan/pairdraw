@@ -2337,7 +2337,7 @@ pub fn install(window: &MainWindow, shell: &Rc<RefCell<Shell>>) {
                     && local_x <= f64::from(w.get_canvas_width())
                     && local_y <= f64::from(w.get_canvas_height());
                 if inside {
-                    let (canvas_x, canvas_y) = (local_x, local_y);
+                    let (canvas_x, canvas_y) = s.activate_pane_at(local_x, local_y);
                     if let Err(err) = s.insert_asset_by_id(&id, Some((canvas_x, canvas_y))) {
                         s.toast(&err, ToastTone::Error);
                     }

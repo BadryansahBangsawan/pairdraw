@@ -310,8 +310,10 @@ impl Shell {
         self.set_tool(name);
     }
 
-    /// `editor.setTool(tool)`; a drag in progress is dropped (`tool:changed`).
+    /// `setTool(tool)` (`pen/create.ts`); a drag in progress is dropped (`tool:changed`). The path
+    /// the pen is drawing is finished first, unless the tool only pans or zooms, as Space and Z do.
     pub fn set_tool(&mut self, tool: &'static str) {
+        let mut finished = None;
         if let Some(app) = self.app() {
             let mut app = app.borrow_mut();
             let app = &mut *app;
@@ -325,8 +327,18 @@ impl Shell {
             if input.dragging() {
                 let _ = input.cancel(editor, document.graph_mut());
             }
+            if editor.pen_active() && !matches!(tool, "PEN" | "HAND" | "ZOOM") {
+                finished = Some(input.finish_pen(editor, document.graph_mut(), false));
+            }
             editor.set_active_tool(tool);
             app.dirty = true;
+        }
+        if let Some(result) = finished {
+            if let Err(error) = result {
+                self.toast(&error, super::ToastTone::Error);
+            }
+            // The path is a new layer now.
+            self.after_panel_edit();
         }
         self.refresh_canvas_ui();
         self.refresh_u4();
@@ -471,8 +483,9 @@ impl Shell {
         let world = app.document.graph().world_matrix_of(node);
         let (x, y) = scene_graph::matrix::map_point(&world, 0.0, 0.0);
         let (sx, sy) = app.viewport.canvas_to_screen(x, y);
-        window.set_caret_x(sx as f32);
-        window.set_caret_y(sy as f32);
+        let canvas = app.active_canvas();
+        window.set_caret_x((canvas.x + sx) as f32);
+        window.set_caret_y((canvas.y + sy) as f32);
     }
 
     /// An input method event while typing (winit's `WindowEvent::Ime`): the composition shows
@@ -516,7 +529,8 @@ impl Shell {
                 window.invoke_set_text_cursor(cursor as i32, anchor as i32);
             }
             if let Some((x, y, height)) = caret {
-                set_ime_cursor_area(&window, x, y, height);
+                let canvas = self.active_canvas();
+                set_ime_cursor_area(&window, canvas.x + x, canvas.y + y, height);
             }
         }
         self.refresh_canvas_ui();

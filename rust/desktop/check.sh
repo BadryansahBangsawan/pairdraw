@@ -23,7 +23,9 @@ for name in figp2-decoration.pen fixr-features.fig gold-preview.fig; do
   "$BIN" --compare "$OUT/parity/$slug-canvas.png" "$OUT/parity/$slug-export.png"
 done
 
+# The check edits the document and the app saves a document that loses the focus: use a copy.
+cp "$FIX/gold-preview.fig" "$OUT/window/gold-preview.fig"
 PAIRDRAW_DESKTOP_CHECK="$OUT/window" \
 PAIRDRAW_DESKTOP_FRAMES="${PAIRDRAW_DESKTOP_FRAMES:-120}" \
-  "$BIN" --size 1100x700 "$FIX/gold-preview.fig" 2>&1 | grep -v 'pairdraw-desktop\['
+  "$BIN" --size 1100x700 "$OUT/window/gold-preview.fig" 2>&1 | grep -v 'pairdraw-desktop\['
 ls -l "$OUT/window/window.png"

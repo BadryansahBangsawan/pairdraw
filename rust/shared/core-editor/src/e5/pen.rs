@@ -221,19 +221,21 @@ pub struct PenDragOptions {
     pub opposite_tangent: Option<Option<Point>>,
 }
 
+/// A point of the path the pen is drawing.
 #[derive(Clone, Debug)]
-struct Vertex {
-    x: f64,
-    y: f64,
+pub struct Vertex {
+    pub x: f64,
+    pub y: f64,
     handle_mirroring: Option<&'static str>,
 }
 
+/// A line or curve of the path the pen is drawing, between two of its points.
 #[derive(Clone, Debug)]
-struct Segment {
-    start: usize,
-    end: usize,
-    tangent_start: Point,
-    tangent_end: Point,
+pub struct Segment {
+    pub start: usize,
+    pub end: usize,
+    pub tangent_start: Point,
+    pub tangent_end: Point,
 }
 
 /// The path a continued pen draws on (`ResumedPath` in `packages/core/src/editor/types.ts`).
@@ -258,13 +260,15 @@ struct ResumedPen {
 /// The path the pen is drawing (`penState`).
 #[derive(Clone, Debug)]
 pub struct PenState {
-    vertices: Vec<Vertex>,
-    segments: Vec<Segment>,
-    drag_tangent: Option<Point>,
-    opposite_drag_tangent: Option<Point>,
-    closing_start_tangent: Option<Point>,
-    pending_close: bool,
-    closing_to_first: bool,
+    pub vertices: Vec<Vertex>,
+    pub segments: Vec<Segment>,
+    pub drag_tangent: Option<Point>,
+    pub opposite_drag_tangent: Option<Point>,
+    pub closing_start_tangent: Option<Point>,
+    pub pending_close: bool,
+    pub closing_to_first: bool,
+    /// Where the next click puts a point (`penCursorX`, `penCursorY`), while the pointer hovers.
+    pub cursor: Option<Point>,
     resumed: Option<ResumedPen>,
 }
 
@@ -397,6 +401,24 @@ impl Editor {
         self.e5.pen.is_some()
     }
 
+    /// The path the pen is drawing (`state.penState`), for the overlay that shows it.
+    pub fn pen_state(&self) -> Option<&PenState> {
+        self.e5.pen.as_ref()
+    }
+
+    /// `state.penCursorX` and `state.penCursorY`.
+    pub fn pen_set_cursor(&mut self, cursor: Option<(f64, f64)>) {
+        if let Some(ps) = self.e5.pen.as_mut() {
+            ps.cursor = cursor;
+        }
+    }
+
+    /// Exchanges the path the pen is drawing with `other`: every view keeps its own
+    /// (`EditorViewState.penState`).
+    pub fn swap_pen(&mut self, other: &mut Option<PenState>) {
+        std::mem::swap(&mut self.e5.pen, other);
+    }
+
     /// The vertices the pen's next point lines up with (`penSnapVertices`): the resumed path's
     /// and the path's own, or none while the pen is idle.
     pub fn pen_snap_vertices(&self) -> Vec<(f64, f64)> {
@@ -488,6 +510,7 @@ impl Editor {
                 closing_start_tangent: None,
                 pending_close: false,
                 closing_to_first: false,
+                cursor: None,
                 resumed: None,
             });
             self.request_render();
@@ -679,6 +702,7 @@ impl Editor {
             closing_start_tangent: None,
             pending_close: false,
             closing_to_first: false,
+            cursor: None,
             resumed: Some(ResumedPen {
                 path: ResumedPath {
                     network: path.get("network").cloned().unwrap_or(json!({})),

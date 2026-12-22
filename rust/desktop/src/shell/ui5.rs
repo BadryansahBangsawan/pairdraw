@@ -421,16 +421,14 @@ fn open_document_link(url: &JsString) {
         .spawn();
 }
 
-/// Puts the open link editor under its first text again, as a pan or a zoom moved the text.
-pub(crate) fn follow_link_editor(window: &slint::Weak<MainWindow>, app: &App) {
-    let Some(window) = window.upgrade() else {
-        return;
-    };
+/// Puts the open link editor under its first text again, as a pan, a zoom or a resized view moved
+/// the text.
+pub(super) fn follow_link_editor(window: &MainWindow, app: &App) {
     let ui = window.global::<UI5>();
     if ui.get_link_open()
         && let Some(id) = link_targets(app).first()
     {
-        place_link_editor(&window, app, id);
+        place_link_editor(window, app, id);
     }
 }
 
@@ -443,11 +441,14 @@ fn place_link_editor(window: &MainWindow, app: &App, id: &JsString) {
     let (_, bottom) = app
         .viewport
         .canvas_to_screen(bounds.x, bounds.y + bounds.height);
-    let canvas_x = f64::from(window.get_canvas_left());
+    // The text is on the canvas of the view in front.
+    let canvas = app.active_canvas();
+    let canvas_x = f64::from(window.get_canvas_x()) + canvas.x;
+    let canvas_y = f64::from(window.get_canvas_y()) + canvas.y;
     let ui = window.global::<UI5>();
     ui.set_link_x((canvas_x + left) as f32);
-    ui.set_link_top((crate::TOP_BAR_HEIGHT + top) as f32);
-    ui.set_link_bottom((crate::TOP_BAR_HEIGHT + bottom) as f32);
+    ui.set_link_top((canvas_y + top) as f32);
+    ui.set_link_bottom((canvas_y + bottom) as f32);
 }
 
 impl Shell {

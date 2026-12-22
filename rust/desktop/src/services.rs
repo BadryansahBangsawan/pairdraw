@@ -113,7 +113,9 @@ pub fn open_recovery_store() -> Option<FileRecoveryStore> {
 }
 
 /// Persistent recovery store wrapper that silently handles missing/unavailable roots in tests.
-#[derive(Default)]
+///
+/// The files are the store, so a clone is another handle on it.
+#[derive(Clone, Default)]
 pub struct RecoveryStoreHandle {
     store: Option<FileRecoveryStore>,
     /// Synthetic snapshots for `--shot recovery` without touching disk.
@@ -632,6 +634,28 @@ pub fn system_mcp_client_store()
 -> Result<SharedMcpClientStore, pairdraw_mcp_install::MCPClientFileError> {
     let store = FsClientConfigStore::system()?;
     Ok(Arc::new(Mutex::new(Box::new(store))))
+}
+
+/// The stores the windows of the app have in common: a pause of the keychain in one window, and the
+/// retry that ends it, hold for all.
+#[derive(Clone)]
+pub struct AppStores {
+    pub recovery: RecoveryStoreHandle,
+    pub credentials: SharedCredentialStore,
+    /// `None` when the agents' config files cannot be found on this computer.
+    pub mcp_clients: Option<SharedMcpClientStore>,
+    pub diagnostics: crate::diagnostics_events::SharedDiagnostics,
+}
+
+impl AppStores {
+    pub fn system() -> Self {
+        AppStores {
+            recovery: RecoveryStoreHandle::system(),
+            credentials: system_credential_store(),
+            mcp_clients: system_mcp_client_store().ok(),
+            diagnostics: Default::default(),
+        }
+    }
 }
 
 /// In-memory MCP client config store for headless tests and screenshots.

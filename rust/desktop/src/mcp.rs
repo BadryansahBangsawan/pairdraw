@@ -228,6 +228,9 @@ pub struct DesktopMcpBridge {
     /// Automation-visible `doc-N` -> registry tab id.
     display_reverse: HashMap<String, String>,
     next_display: usize,
+    /// `editor-2:` before the ids of a window beside `main` (`windowDocumentId`), so an id names
+    /// one document across windows.
+    id_prefix: String,
     /// Per-tab `HostCallSession` (reuses `pairdraw-mcp-host`'s `run_actor_request` -> `handle_request`).
     sessions: HashMap<String, HostCallSession>,
     /// Shared clipboard state for browser element capture imports over MCP.
@@ -240,6 +243,7 @@ impl Default for DesktopMcpBridge {
             display_ids: HashMap::new(),
             display_reverse: HashMap::new(),
             next_display: 1,
+            id_prefix: String::new(),
             sessions: HashMap::new(),
             browser_clipboard: std::rc::Rc::new(std::cell::RefCell::new(
                 crate::clipboard::DesktopClipboard::new(),
@@ -249,11 +253,19 @@ impl Default for DesktopMcpBridge {
 }
 
 impl DesktopMcpBridge {
+    pub fn set_window_label(&mut self, label: &str) {
+        self.id_prefix = if label == crate::shell::windows::MAIN_WINDOW_LABEL {
+            String::new()
+        } else {
+            format!("{label}:")
+        };
+    }
+
     pub fn display_of(&mut self, tab_id: &str) -> String {
         if let Some(existing) = self.display_ids.get(tab_id) {
             return existing.clone();
         }
-        let display = format!("doc-{}", self.next_display);
+        let display = format!("{}doc-{}", self.id_prefix, self.next_display);
         self.next_display += 1;
         self.display_ids.insert(tab_id.to_owned(), display.clone());
         self.display_reverse

@@ -551,15 +551,17 @@ impl Shell {
         self.context_menu.borrow().kind.is_some()
     }
 
-    /// Opens the canvas menu at a point of the canvas region, for what is selected now.
+    /// Opens the canvas menu at a point of the front pane's canvas, for what is selected now.
     pub(super) fn open_canvas_context_menu(&mut self, x: f64, y: f64) {
         let Some(window) = self.window() else { return };
         let cursor = self.app().map(|app| {
             let (x, y) = app.borrow().viewport.screen_to_canvas(x, y);
             Vector { x, y }
         });
-        let at_x = x + f64::from(window.get_canvas_x());
-        self.open_context_menu(MenuKind::Canvas, at_x, y + crate::TOP_BAR_HEIGHT, cursor);
+        let pane = self.active_canvas();
+        let at_x = pane.x + x + f64::from(window.get_canvas_x());
+        let at_y = pane.y + y + crate::TOP_BAR_HEIGHT;
+        self.open_context_menu(MenuKind::Canvas, at_x, at_y, cursor);
     }
 
     /// `onLayerRightClick`: the row is selected unless it already is, then the canvas menu opens.
@@ -962,7 +964,7 @@ impl Shell {
                 if let Some(press) = &mut self.context_menu.borrow_mut().press {
                     press.dragging = true;
                 }
-                self.canvas_pointer(
+                self.canvas_area_pointer(
                     PointerKind::Down,
                     left,
                     top,
@@ -978,7 +980,7 @@ impl Shell {
                 .is_some_and(|press| press.dragging)
             {
                 let (x, y) = on_canvas(x, y);
-                self.canvas_pointer(PointerKind::Move, x, y, 0, Modifiers::default());
+                self.canvas_area_pointer(PointerKind::Move, x, y, 0, Modifiers::default());
             }
             return;
         }
@@ -986,7 +988,7 @@ impl Shell {
         self.context_menu.borrow_mut().press = None;
         if dragging {
             let (x, y) = on_canvas(x, y);
-            self.canvas_pointer(PointerKind::Up, x, y, held as u8, Modifiers::default());
+            self.canvas_area_pointer(PointerKind::Up, x, y, held as u8, Modifiers::default());
             return;
         }
         // Once this event is done, the press goes to what the menu covered.

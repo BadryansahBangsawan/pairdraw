@@ -1,0 +1,342 @@
+// Milestone 4 lane WIN: split canvas views
+// - PaneChrome (`src/components/canvas/CanvasSplitNode.vue`, `CanvasPaneHeader.vue`,
+//   `src/theme/canvas/pane-header.ts`, `src/theme/splitter.ts`)
+// The canvas image under it already holds every pane's drawing; this adds the headers, the seams
+// that resize the panes and the split menu. With one pane there is nothing to show.
+
+import "fonts/InstrumentSansTabular-Variable.ttf";
+import { Theme } from "shell-theme.slint";
+import { UiMotion, UiThemeDark as Tokens } from "../../shared/ui-theme/ui/theme.slint";
+
+export struct PaneHeaderData {
+    id: string,
+    title: string,
+    /// Its first letter, all that is left of it in a very narrow header.
+    initial: string,
+    zoom: string,
+    active: bool,
+    x: length,
+    y: length,
+    width: length,
+}
+
+export struct PaneSeamData {
+    /// Side by side panes: the seam is upright and moves sideways.
+    horizontal: bool,
+    /// The seam's middle line, and where it starts and how long it runs.
+    x: length,
+    y: length,
+    run: length,
+    /// Percent of the split before the seam.
+    before: float,
+}
+
+export global Panes {
+    in property <[PaneHeaderData]> headers;
+    in property <[PaneSeamData]> seams;
+    in property <bool> can-split: true;
+    in property <string> split-label: "Split right / Split down";
+    in property <string> split-right-label: "Split right";
+    in property <string> split-down-label: "Split down";
+    in property <string> split-menu-label: "Split menu";
+    in property <string> close-label: "Close view";
+    /// The pane whose split menu is open; empty when none is.
+    in-out property <string> menu-pane;
+    callback activate(id: string);
+    callback split(id: string, down: bool);
+    callback close(id: string);
+    /// A seam drag: the seam, and the pointer in the canvas area along the way it moves.
+    callback seam-pressed(index: int, at: length);
+    callback seam-moved(at: length);
+    callback seam-released();
+    /// One step of the seam by assistive technology, in percent.
+    callback seam-stepped(index: int, step: float);
+    /// A key on the focused seam. Returns whether the seam took it.
+    callback seam-key(index: int, key: string, shift: bool) -> bool;
+}
+
+/// `IconButton.vue` size `xs`: `size-6 rounded-md` with a `size-3.5` icon.
+component PaneButton inherits Rectangle {
+    in property <image> icon;
+    in property <string> label;
+    in property <bool> expanded;
+    callback pressed();
+    callback clicked();
+    width: Tokens.spacing * 6;
+    height: Tokens.spacing * 6;
+    border-radius: Tokens.radius-md;
+    background: touch.has-hover ? Theme.hover : transparent;
+    accessible-role: button;
+    accessible-label: root.label;
+    accessible-action-default => { root.clicked(); }
+    Image {
+        width: Tokens.spacing * 3.5;
+        height: Tokens.spacing * 3.5;
+        source: root.icon;
+        colorize: touch.has-hover ? Theme.surface : Theme.muted;
+        accessible-role: none;
+    }
+    touch := TouchArea {
+        mouse-cursor: pointer;
+        pointer-event(event) => {
+            if (event.kind == PointerEventKind.down) { root.pressed(); }
+        }
+        clicked => { root.clicked(); }
+    }
+}
+
+/// `text-xs` in the header's middle.
+component HeaderText inherits Text {
+    vertical-alignment: center;
+    font-size: 12px;
+    letter-spacing: UiMotion.body-letter-spacing * 12px;
+}
+
+/// `CanvasPaneHeader.vue`: `h-8 gap-1 border-b bg-panel px-2`, the page's name, the zoom, the
+/// split menu and the close button; the active pane's ink and accent line.
+component PaneHeader inherits Rectangle {
+    in property <PaneHeaderData> data;
+    height: Tokens.spacing * 8;
+    background: Theme.panel;
+    clip: true;
+    accessible-role: groupbox;
+    accessible-label: data.title;
+    accessible-item-selected: data.active;
+    TouchArea {
+        pointer-event(event) => {
+            if (event.kind == PointerEventKind.down) { Panes.activate(data.id); }
+        }
+    }
+    Rectangle {
+        y: parent.height - 1px;
+        height: 1px;
+        background: Theme.border;
+    }
+    // `after:bottom-0`: the accent line sits on the border.
+    if data.active: Rectangle {
+        y: parent.height - 2px;
+        height: 1px;
+        background: Theme.accent;
+    }
+    HorizontalLayout {
+        height: parent.height - 1px;
+        y: 0px;
+        padding-left: Tokens.spacing * 2;
+        padding-right: Tokens.spacing * 2;
+        spacing: Tokens.spacing * 1;
+        Rectangle {
+            horizontal-stretch: 1;
+            min-width: 0px;
+            property <length> room: self.width - Tokens.spacing * 2;
+            // `truncate` keeps the first letter in however little room, and cuts the ellipsis off
+            // at the padding's edge; Slint's `elide` would drop the letter.
+            property <bool> cramped: self.room < whole.preferred-width && self.room < initial.preferred-width + dots.preferred-width;
+            whole := HeaderText {
+                visible: !parent.cramped;
+                x: Tokens.spacing * 1;
+                width: parent.room;
+                height: parent.height;
+                text: data.title;
+                overflow: elide;
+                color: data.active ? Theme.surface : Theme.muted;
+            }
+            Rectangle {
+                // Slint gives the zoom beside it a whole pixel's width, up to 1px more than CSS.
+                x: 0px;
+                width: parent.width + 1px;
+                clip: true;
+                visible: parent.cramped;
+                initial := HeaderText {
+                    x: Tokens.spacing * 1;
+                    height: parent.height;
+                    text: data.initial;
+                    color: whole.color;
+                }
+                dots := HeaderText {
+                    x: initial.x + initial.preferred-width;
+                    height: parent.height;
+                    text: "…";
+                    color: whole.color;
+                }
+            }
+        }
+        HorizontalLayout {
+            padding-left: Tokens.spacing * 1;
+            padding-right: Tokens.spacing * 1;
+            HeaderText {
+                text: data.zoom;
+                // `tabular-nums`: Slint has no font features, so the font's own tabular figures
+                // (`tnum`) come as a face of their own that holds the digits and `%`.
+                font-family: "Instrument Sans Tabular";
+                color: Theme.muted;
+            }
+        }
+        VerticalLayout {
+            alignment: center;
+            HorizontalLayout {
+                spacing: Tokens.spacing * 0.5;
+                PaneButton {
+                    icon: @image-url("icons/panels-top-left.svg");
+                    label: Panes.split-label;
+                    pressed => { Panes.activate(data.id); }
+                    clicked => { Panes.menu-pane = Panes.menu-pane == data.id ? "" : data.id; }
+                }
+                PaneButton {
+                    icon: @image-url("icons/x.svg");
+                    label: Panes.close-label;
+                    pressed => { Panes.activate(data.id); }
+                    clicked => { Panes.close(data.id); }
+                }
+            }
+        }
+    }
+}
+
+component SplitMenuRow inherits Rectangle {
+    in property <image> icon;
+    in property <string> label;
+    in property <bool> enabled: true;
+    callback chosen();
+    // `text-xs` (16px line) with `py-1`.
+    height: Tokens.spacing * 6;
+    border-radius: Tokens.radius-md;
+    background: root.enabled && touch.has-hover ? Theme.hover : transparent;
+    accessible-role: list-item;
+    accessible-label: root.label;
+    accessible-enabled: root.enabled;
+    accessible-action-default => { if (root.enabled) { root.chosen(); } }
+    Image {
+        x: Tokens.spacing * 2;
+        width: Tokens.spacing * 3.5;
+        height: Tokens.spacing * 3.5;
+        source: root.icon;
+        colorize: Theme.muted;
+        accessible-role: none;
+    }
+    Text {
+        x: Tokens.spacing * 2 + Tokens.spacing * 3.5 + Tokens.spacing * 2;
+        text: root.label;
+        vertical-alignment: center;
+        font-size: 12px;
+        letter-spacing: UiMotion.body-letter-spacing * 12px;
+        color: root.enabled ? Theme.surface : Theme.muted.with-alpha(0.5);
+        accessible-role: none;
+    }
+    touch := TouchArea {
+        enabled: root.enabled;
+        mouse-cursor: pointer;
+        clicked => { root.chosen(); }
+    }
+}
+
+/// `DropdownMenuContent` with `min-w-40 p-1.5` on the floating surface.
+component SplitMenu inherits Rectangle {
+    in property <string> pane;
+    width: Tokens.spacing * 40;
+    height: Tokens.spacing * 6 * 2 + Tokens.spacing * 1.5 * 2;
+    background: Theme.panel;
+    border-radius: Tokens.radius-xl;
+    border-width: 1px;
+    border-color: Theme.border;
+    drop-shadow-color: Theme.floating-shadow-color;
+    drop-shadow-blur: Theme.floating-shadow-blur;
+    drop-shadow-offset-y: Theme.floating-shadow-y;
+    accessible-role: list;
+    accessible-label: Panes.split-menu-label;
+    // The menu's own face takes the clicks between its rows.
+    TouchArea { }
+    SplitMenuRow {
+        x: Tokens.spacing * 1.5;
+        y: Tokens.spacing * 1.5;
+        width: parent.width - Tokens.spacing * 3;
+        icon: @image-url("icons/columns-2.svg");
+        label: Panes.split-right-label;
+        enabled: Panes.can-split;
+        chosen => { Panes.menu-pane = ""; Panes.split(root.pane, false); }
+    }
+    SplitMenuRow {
+        x: Tokens.spacing * 1.5;
+        y: Tokens.spacing * 1.5 + Tokens.spacing * 6;
+        width: parent.width - Tokens.spacing * 3;
+        icon: @image-url("icons/rows-2.svg");
+        label: Panes.split-down-label;
+        enabled: Panes.can-split;
+        chosen => { Panes.menu-pane = ""; Panes.split(root.pane, true); }
+    }
+}
+
+/// The headers and seams over the canvas image.
+export component PaneChrome inherits Rectangle {
+    for header in Panes.headers: PaneHeader {
+        x: header.x;
+        y: header.y;
+        width: header.width;
+        data: header;
+    }
+    for seam[index] in Panes.seams: Rectangle {
+        // `-mx-1 w-2`: 4px of either pane start a resize.
+        x: seam.horizontal ? seam.x - Tokens.spacing * 1 : seam.x;
+        y: seam.horizontal ? seam.y : seam.y - Tokens.spacing * 1;
+        width: seam.horizontal ? Tokens.spacing * 2 : seam.run;
+        height: seam.horizontal ? seam.run : Tokens.spacing * 2;
+        accessible-role: slider;
+        accessible-label: Panes.split-label;
+        accessible-value: seam.before;
+        accessible-value-minimum: 12;
+        accessible-value-maximum: 88;
+        accessible-action-increment => { Panes.seam-stepped(index, 10); }
+        accessible-action-decrement => { Panes.seam-stepped(index, -10); }
+        Rectangle {
+            width: seam.horizontal ? 1px : parent.width;
+            height: seam.horizontal ? parent.height : 1px;
+            background: touch.has-hover || touch.pressed || keys.has-focus ? Theme.accent : transparent;
+            animate background { duration: 150ms; easing: ease-in-out; }
+        }
+        // `focus-visible:ring-1 ring-panel-focus`, just outside the handle.
+        if keys.has-focus: Rectangle {
+            x: -1px;
+            y: -1px;
+            width: parent.width + 2px;
+            height: parent.height + 2px;
+            border-width: 1px;
+            border-color: Theme.panel-focus;
+        }
+        // Reached with Tab. A press on the seam does not focus it, as in the browser, so the
+        // arrow keys stay with the canvas after a drag.
+        keys := FocusScope {
+            focus-on-click: false;
+            key-pressed(event) => {
+                Panes.seam-key(index, event.text, event.modifiers.shift) ? accept : reject
+            }
+        }
+        touch := TouchArea {
+            mouse-cursor: seam.horizontal ? MouseCursor.col-resize : MouseCursor.row-resize;
+            property <length> at: seam.horizontal ? parent.x + self.mouse-x : parent.y + self.mouse-y;
+            pointer-event(event) => {
+                if (event.kind == PointerEventKind.down && event.button == PointerEventButton.left) {
+                    Panes.seam-pressed(index, self.at);
+                } else if (event.kind == PointerEventKind.up || event.kind == PointerEventKind.cancel) {
+                    Panes.seam-released();
+                }
+            }
+            moved => { Panes.seam-moved(self.at); }
+        }
+    }
+}
+
+/// The open split menu and what closes it, above the floating chrome.
+export component PaneMenuLayer inherits Rectangle {
+    if Panes.menu-pane != "": TouchArea {
+        clicked => { Panes.menu-pane = ""; }
+    }
+    for header in Panes.headers: Rectangle {
+        // `side="bottom" align="end"` under the split button, which the close button follows.
+        x: max(0px, header.x + header.width - Tokens.spacing * 2 - Tokens.spacing * 6 - Tokens.spacing * 0.5 - self.width);
+        y: header.y + (Tokens.spacing * 8 - 1px + Tokens.spacing * 6) / 2 + 3px;
+        width: Tokens.spacing * 40;
+        height: Tokens.spacing * 15;
+        if Panes.menu-pane == header.id: SplitMenu {
+            pane: header.id;
+        }
+    }
+}

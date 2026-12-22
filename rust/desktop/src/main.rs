@@ -7,12 +7,15 @@
 
 mod ctx_shots;
 mod ui5_shots;
+mod win_shots;
 
 use std::cell::RefCell;
 use std::rc::Rc;
 use std::time::Instant;
 
 use pairdraw_desktop::render::GpuCanvas;
+use pairdraw_desktop::services::AppStores;
+use pairdraw_desktop::shell::windows::{self, EditorWindow};
 use pairdraw_desktop::storage::LocalStorage;
 use pairdraw_desktop::workspace::Workspace;
 use pairdraw_desktop::{App, MainWindow, shell};
@@ -69,7 +72,10 @@ impl Shared {
             return;
         }
         let start = Instant::now();
-        let result = {
+        let result = if app.visible_pane_count() > 1 {
+            self.screen_ms = 0.0;
+            gpu.render_panes(&mut app, dpr)
+        } else {
             let (width, height) = gpu.size();
             let screen = app.screen_state(dpr, width, height);
             self.screen_ms = start.elapsed().as_secs_f64() * 1000.0;
@@ -579,7 +585,7 @@ fn run_shot(options: &Options, out: &str, state: &str) -> Result<(), String> {
             | "settings-mcp-tools"
             | "ui5-home"
             | "ui5-credentials"
-    );
+    ) || state.starts_with("win-");
     let mut storage = shot_storage(matches!(
         state,
         "home-recent" | "settings" | "ui5-home" | "ui5-credentials"
@@ -801,6 +807,12 @@ fn run_shot(options: &Options, out: &str, state: &str) -> Result<(), String> {
             u6_shot_state(&shell, &u6[3..])?;
             let png = pairdraw_desktop::snapshot_headless_with_overlays(2.0)?;
             std::fs::write(out, &png).map_err(|error| format!("write {out}: {error}"))?;
+            println!("shot {state} -> {out}");
+            return Ok(());
+        }
+        // Lane WIN: split views, two windows, the close question.
+        win if win.starts_with("win-") => {
+            win_shots::run(&shell, &win[4..], out)?;
             println!("shot {state} -> {out}");
             return Ok(());
         }
@@ -1882,6 +1894,9 @@ fn panel_check_step(
     Some((field_name, ms, shared.borrow().times.len()))
 }
 
+/// How long the window check may take; it needs about 10 s.
+const CHECK_LIMIT: std::time::Duration = std::time::Duration::from_secs(60);
+
 fn run_gui(options: &Options) -> Result<(), String> {
     let check_dir = std::env::var_os("PAIRDRAW_DESKTOP_CHECK").map(std::path::PathBuf::from);
     let check_frames: usize = std::env::var("PAIRDRAW_DESKTOP_FRAMES")
@@ -1898,89 +1913,28 @@ fn run_gui(options: &Options) -> Result<(), String> {
         .with_winit_window_attributes_hook(window_attributes)
         .select()
         .map_err(|error| format!("winit backend: {error}"))?;
-    let ui = MainWindow::new().map_err(|error| format!("window: {error}"))?;
     pairdraw_desktop::install_system_fonts();
     core_font_host::set_platform_emoji_enabled(true);
-    // macOS draws the window's buttons over the top bar (`titleBarStyle: Overlay`), so the bar
-    // keeps their room free (`ps-[84px]`).
-    ui.set_controls_over_bar(cfg!(target_os = "macos"));
-    ui.set_show_actions(true);
-    ui.window().set_size(slint::LogicalSize::new(
-        options.size.0 as f32,
-        options.size.1 as f32,
-    ));
     // The window check runs on a clean store; the app keeps its own (`local-storage.json`).
     let storage = if check_dir.is_some() {
         LocalStorage::memory()
     } else {
         LocalStorage::system()
     };
-    let theme = options.theme.unwrap_or_else(|| {
-        storage
-            .get(app_documents::preferences::THEME_STORAGE_KEY)
-            .and_then(|name| AppTheme::from_name(&name))
-            .unwrap_or(AppTheme::Dark)
-    });
-    let interface_theme = shell::interface_theme(shell::resolve_theme(theme, &ui));
-    let workspace = Rc::new(RefCell::new(pairdraw_desktop::open_workspace(
+    // Before the first window: its menu asks whether windows can be opened.
+    windows::reset(Some(Rc::new(GuiHost { size: options.size })));
+    let (main, shared) = build_gui_window(
+        windows::MAIN_WINDOW_LABEL,
+        options.size,
+        options.theme,
         storage,
+        check_dir.is_none().then(AppStores::system),
         options.file.as_deref(),
-        (
-            options.size.0,
-            (options.size.1 - pairdraw_desktop::TOP_BAR_HEIGHT).max(1.0),
-        ),
-        interface_theme,
-    )?));
-    if check_dir.is_none() {
-        let mut ws = workspace.borrow_mut();
-        ws.recovery_store = pairdraw_desktop::services::RecoveryStoreHandle::system();
-        ws.credential_store = pairdraw_desktop::services::system_credential_store();
-        if let Ok(mcp) = pairdraw_desktop::services::system_mcp_client_store() {
-            ws.mcp_client_store = mcp;
-        }
-    }
-    let shared = Rc::new(RefCell::new(Shared {
-        workspace: Rc::clone(&workspace),
-        gpu: None,
-        device: None,
-        queue: None,
-        dpr: 1.0,
-        frames: 0,
-        times: Vec::new(),
-        passed: false,
-        failed: None,
-        check_dir: check_dir.clone(),
-        resize_from: None,
-        idle_ticks: 0,
-        idle_draws: None,
-        drag_draws: None,
-        spans: Vec::new(),
-        input_ms: 0.0,
-        screen_ms: 0.0,
-        scale_checked: false,
-        scale_ok: false,
-        typing_times: Vec::new(),
-        slider_times: Vec::new(),
-    }));
-
-    let redraw: Rc<dyn Fn()> = {
-        let shared = Rc::clone(&shared);
-        let ui_weak = ui.as_weak();
-        Rc::new(move || {
-            if let Some(ui) = ui_weak.upgrade() {
-                shared.borrow_mut().redraw(&ui);
-            }
-        })
-    };
-    pairdraw_desktop::connect_canvas(&ui, &workspace, Rc::clone(&redraw));
-    let shell = shell::install(
-        &ui,
-        Rc::clone(&workspace),
-        Rc::clone(&redraw),
-        theme,
-        DEFAULT_ACCENT,
-        Box::new(shell::SystemFilePicker),
-    );
+        check_dir.as_deref(),
+    )?;
+    let ui = main.window.as_weak();
+    let shell = Rc::clone(&main.shell);
+    windows::register(main);
     if check_dir.is_none() && options.file.is_none() {
         shell.borrow_mut().check_startup_recovery();
     }
@@ -2008,72 +1962,10 @@ fn run_gui(options: &Options) -> Result<(), String> {
     {
         eprintln!("[MCP] local server failed to start: {err}");
     }
-    {
-        // The canvas region changed size: the texture follows (after `connect_canvas` resized
-        // the editor in front).
-        let shared = Rc::clone(&shared);
-        let workspace = Rc::clone(&workspace);
-        let ui_weak = ui.as_weak();
-        ui.on_resized(move |width, height| {
-            workspace
-                .borrow_mut()
-                .set_canvas_size(width as f64, height as f64);
-            if let Some(ui) = ui_weak.upgrade() {
-                let mut state = shared.borrow_mut();
-                state.resize_gpu(&ui);
-                state.redraw(&ui);
-            }
-        });
-    }
-
-    {
-        let shared = Rc::clone(&shared);
-        let ui_weak = ui.as_weak();
-        ui.window()
-            .set_rendering_notifier(move |rendering, api| {
-                let (
-                    slint::RenderingState::RenderingSetup,
-                    slint::GraphicsAPI::WGPU30 { device, queue, .. },
-                ) = (rendering, api)
-                else {
-                    return;
-                };
-                let Some(ui) = ui_weak.upgrade() else { return };
-                let mut state = shared.borrow_mut();
-                state.device = Some(device.clone());
-                state.queue = Some(queue.clone());
-                state.dpr = f64::from(ui.window().scale_factor());
-                let physical = state.canvas_physical(&ui);
-                let logical_width = f64::from(ui.get_canvas_width());
-                let logical_height = f64::from(ui.get_canvas_height());
-                if logical_width > 0.0 && logical_height > 0.0 {
-                    state
-                        .workspace
-                        .borrow_mut()
-                        .set_canvas_size(logical_width, logical_height);
-                }
-                match GpuCanvas::new(device.clone(), queue.clone(), physical.0, physical.1) {
-                    Ok(gpu) => match gpu.image() {
-                        Ok(image) => {
-                            state.gpu = Some(gpu);
-                            if let Some(app) = state.front() {
-                                app.borrow_mut().dirty = true;
-                            }
-                            ui.set_canvas(image);
-                            state.redraw(&ui);
-                        }
-                        Err(error) => state.failed = Some(error),
-                    },
-                    Err(error) => state.failed = Some(error),
-                }
-            })
-            .map_err(|error| format!("rendering notifier: {error}"))?;
-    }
-
     let timer = slint::Timer::default();
     if let Some(dir) = check_dir.as_ref() {
         let shared = Rc::clone(&shared);
-        let ui_weak = ui.as_weak();
+        let ui_weak = ui.clone();
         let dir = dir.clone();
         timer.start(
             slint::TimerMode::Repeated,
@@ -2226,6 +2118,16 @@ fn run_gui(options: &Options) -> Result<(), String> {
                             percentile(&dragged, 0.95),
                             dragged.last().copied().unwrap_or_default()
                         );
+                        for (index, spans) in state.spans.iter().take(drag).enumerate() {
+                            let [input, screen, draw, overlays, flush] = spans;
+                            let total = state.times[index];
+                            if input + total > 100.0 {
+                                println!(
+                                    "slow drag frame {index}: graph input {input:.1} ms, overlay state {screen:.1} ms, draw {draw:.1} ms, overlays {overlays:.1} ms, flush {flush:.1} ms, rest {:.1} ms",
+                                    total - screen - draw - overlays - flush
+                                );
+                            }
+                        }
                     }
                     let typing_pairs: Vec<(f64, f64)> = state
                         .typing_times
@@ -2396,26 +2298,25 @@ fn run_gui(options: &Options) -> Result<(), String> {
     }
 
     if check_dir.is_some() {
-        let watchdog = slint::Timer::default();
-        watchdog.start(
-            slint::TimerMode::SingleShot,
-            std::time::Duration::from_secs(60),
-            || {
-                println!("CHECK FAILED: no frame within 60 s");
-                let _ = slint::quit_event_loop();
-            },
-        );
+        // A thread of its own: it also ends a check whose event loop is stuck.
+        std::thread::spawn(|| {
+            std::thread::sleep(CHECK_LIMIT);
+            println!(
+                "CHECK FAILED: not finished within {} s",
+                CHECK_LIMIT.as_secs()
+            );
+            std::process::exit(1);
+        });
     }
 
     let services_timer = slint::Timer::default();
     if check_dir.is_none() {
-        let shell = Rc::downgrade(&shell);
         services_timer.start(
             slint::TimerMode::Repeated,
             std::time::Duration::from_millis(500),
             move || {
-                if let Some(shell) = shell.upgrade() {
-                    let mut shell = shell.borrow_mut();
+                for window in windows::all() {
+                    let mut shell = window.shell.borrow_mut();
                     shell.tick_services(Some(pairdraw_desktop::services::now_epoch_ms()));
                     if shell.browser_hub().state.borrow().open {
                         shell.browser_pump();
@@ -2425,6 +2326,172 @@ fn run_gui(options: &Options) -> Result<(), String> {
         );
     }
 
+    #[cfg(target_os = "macos")]
+    slint::Timer::single_shot(std::time::Duration::ZERO, || {
+        if !pairdraw_desktop::reopen::install() {
+            eprintln!("The Dock icon cannot open a window again.");
+        }
+    });
+    if let Some(ui) = ui.upgrade() {
+        ui.show().map_err(|error| format!("window: {error}"))?;
+    }
+    // A closed window does not end the app: the last answer to a quit does (`windows.rs`).
+    slint::run_event_loop_until_quit().map_err(|error| format!("event loop: {error}"))?;
+    pairdraw_desktop::shell::stop_mcp_server();
+    let passed = shared.borrow().passed;
+    if check_dir.is_some() && !passed {
+        return Err("the desktop check failed".to_owned());
+    }
+    if check_dir.is_none()
+        && let Some(error) = shared.borrow_mut().failed.take()
+    {
+        return Err(error);
+    }
+    Ok(())
+}
+
+/// Builds one editor window with its own tabs, canvas and shell; it shows Home, or `file` in
+/// front of it. The caller registers and shows it.
+fn build_gui_window(
+    label: &str,
+    size: (f64, f64),
+    theme: Option<AppTheme>,
+    storage: LocalStorage,
+    stores: Option<AppStores>,
+    file: Option<&str>,
+    check_dir: Option<&std::path::Path>,
+) -> Result<(EditorWindow, Rc<RefCell<Shared>>), String> {
+    let ui = Rc::new(MainWindow::new().map_err(|error| format!("window: {error}"))?);
+    // macOS draws the window's buttons over the top bar (`titleBarStyle: Overlay`), so the bar
+    // keeps their room free (`ps-[84px]`).
+    ui.set_controls_over_bar(cfg!(target_os = "macos"));
+    ui.set_show_actions(true);
+    ui.window()
+        .set_size(slint::LogicalSize::new(size.0 as f32, size.1 as f32));
+    let theme = theme.unwrap_or_else(|| {
+        storage
+            .get(app_documents::preferences::THEME_STORAGE_KEY)
+            .and_then(|name| AppTheme::from_name(&name))
+            .unwrap_or(AppTheme::Dark)
+    });
+    let interface_theme = shell::interface_theme(shell::resolve_theme(theme, &ui));
+    let workspace = Rc::new(RefCell::new(pairdraw_desktop::open_workspace(
+        storage,
+        file,
+        (size.0, (size.1 - pairdraw_desktop::TOP_BAR_HEIGHT).max(1.0)),
+        interface_theme,
+    )?));
+    if let Some(stores) = stores {
+        workspace.borrow_mut().use_stores(stores);
+    }
+    let shared = Rc::new(RefCell::new(Shared {
+        workspace: Rc::clone(&workspace),
+        gpu: None,
+        device: None,
+        queue: None,
+        dpr: 1.0,
+        frames: 0,
+        times: Vec::new(),
+        passed: false,
+        failed: None,
+        check_dir: check_dir.map(std::path::Path::to_owned),
+        resize_from: None,
+        idle_ticks: 0,
+        idle_draws: None,
+        drag_draws: None,
+        spans: Vec::new(),
+        input_ms: 0.0,
+        screen_ms: 0.0,
+        scale_checked: false,
+        scale_ok: false,
+        typing_times: Vec::new(),
+        slider_times: Vec::new(),
+    }));
+
+    let redraw: Rc<dyn Fn()> = {
+        let shared = Rc::clone(&shared);
+        let ui_weak = ui.as_weak();
+        Rc::new(move || {
+            if let Some(ui) = ui_weak.upgrade() {
+                shared.borrow_mut().redraw(&ui);
+            }
+        })
+    };
+    let shell = shell::install(
+        &ui,
+        Rc::clone(&workspace),
+        Rc::clone(&redraw),
+        theme,
+        DEFAULT_ACCENT,
+        Box::new(shell::SystemFilePicker),
+    );
+    {
+        // The canvas region changed size: the editor in front and the texture follow.
+        let shared = Rc::clone(&shared);
+        let workspace = Rc::clone(&workspace);
+        let ui_weak = ui.as_weak();
+        let shell = Rc::downgrade(&shell);
+        ui.on_resized(move |width, height| {
+            workspace
+                .borrow_mut()
+                .set_canvas_size(width as f64, height as f64);
+            if let Some(ui) = ui_weak.upgrade() {
+                let mut state = shared.borrow_mut();
+                state.resize_gpu(&ui);
+                state.redraw(&ui);
+            }
+            if let Some(shell) = shell.upgrade()
+                && let Ok(shell) = shell.try_borrow()
+            {
+                shell.refresh_panes();
+            }
+        });
+    }
+
+    {
+        let shared = Rc::clone(&shared);
+        let ui_weak = ui.as_weak();
+        ui.window()
+            .set_rendering_notifier(move |rendering, api| {
+                let (
+                    slint::RenderingState::RenderingSetup,
+                    slint::GraphicsAPI::WGPU30 { device, queue, .. },
+                ) = (rendering, api)
+                else {
+                    return;
+                };
+                let Some(ui) = ui_weak.upgrade() else { return };
+                let mut state = shared.borrow_mut();
+                state.device = Some(device.clone());
+                state.queue = Some(queue.clone());
+                state.dpr = f64::from(ui.window().scale_factor());
+                let physical = state.canvas_physical(&ui);
+                let logical_width = f64::from(ui.get_canvas_width());
+                let logical_height = f64::from(ui.get_canvas_height());
+                if logical_width > 0.0 && logical_height > 0.0 {
+                    state
+                        .workspace
+                        .borrow_mut()
+                        .set_canvas_size(logical_width, logical_height);
+                }
+                match GpuCanvas::new(device.clone(), queue.clone(), physical.0, physical.1) {
+                    Ok(gpu) => match gpu.image() {
+                        Ok(image) => {
+                            state.gpu = Some(gpu);
+                            if let Some(app) = state.front() {
+                                app.borrow_mut().dirty = true;
+                            }
+                            ui.set_canvas(image);
+                            state.redraw(&ui);
+                        }
+                        Err(error) => state.failed = Some(error),
+                    },
+                    Err(error) => state.failed = Some(error),
+                }
+            })
+            .map_err(|error| format!("rendering notifier: {error}"))?;
+    }
+
     // A display's backing scale can change without a logical resize (moving between monitors):
     // Slint's winit adapter exposes the winit event before it handles it, so the texture is
     // reallocated on that event instead of polling.
@@ -2432,11 +2499,15 @@ fn run_gui(options: &Options) -> Result<(), String> {
         let shared = Rc::clone(&shared);
         let ui_weak = ui.as_weak();
         let shell = Rc::downgrade(&shell);
+        let label = label.to_owned();
         ui.window().on_winit_window_event(move |_, event| {
             if let winit::event::WindowEvent::ScaleFactorChanged { scale_factor, .. } = event
                 && let Some(ui) = ui_weak.upgrade()
             {
                 shared.borrow_mut().apply_scale(&ui, *scale_factor);
+            }
+            if let winit::event::WindowEvent::Focused(true) = event {
+                windows::focused(&label);
             }
             if let winit::event::WindowEvent::Focused(false) = event
                 && let Some(shell) = shell.upgrade()
@@ -2460,18 +2531,72 @@ fn run_gui(options: &Options) -> Result<(), String> {
         });
     }
 
-    ui.run().map_err(|error| format!("event loop: {error}"))?;
-    shell.borrow_mut().stop_local_mcp_server();
-    let passed = shared.borrow().passed;
-    if check_dir.is_some() && !passed {
-        return Err("the desktop check failed".to_owned());
+    let window = EditorWindow {
+        label: label.to_owned(),
+        window: ui,
+        workspace,
+        shell,
+    };
+    Ok((window, shared))
+}
+
+/// The app's windows on winit (`WindowHost`).
+struct GuiHost {
+    size: (f64, f64),
+}
+
+impl windows::WindowHost for GuiHost {
+    fn build(&self, label: &str) -> Result<EditorWindow, String> {
+        // Every window shares the app's stores; the first one opened them.
+        let (storage, stores) = windows::front().or_else(windows::parked).map_or_else(
+            || (LocalStorage::system(), AppStores::system()),
+            |window| {
+                let workspace = window.workspace.borrow();
+                (workspace.storage.clone(), workspace.stores())
+            },
+        );
+        let (window, _) =
+            build_gui_window(label, self.size, None, storage, Some(stores), None, None)?;
+        window
+            .window
+            .show()
+            .map_err(|error| format!("window: {error}"))?;
+        Ok(window)
     }
-    if check_dir.is_none()
-        && let Some(error) = shared.borrow_mut().failed.take()
-    {
-        return Err(error);
+
+    fn focus(&self, window: &EditorWindow) {
+        window.window.window().set_minimized(false);
+        window.window.window().with_winit_window(|winit| {
+            winit.set_visible(true);
+            winit.focus_window();
+        });
     }
-    Ok(())
+
+    fn destroy(&self, window: EditorWindow) {
+        // Its menu or close button may have called: Slint still reads the window until that
+        // event is handled.
+        slint::Timer::single_shot(std::time::Duration::ZERO, move || {
+            let _ = window.window.hide();
+        });
+    }
+
+    fn park(&self, window: &EditorWindow) {
+        let window = window.clone();
+        slint::Timer::single_shot(std::time::Duration::ZERO, move || {
+            window
+                .window
+                .window()
+                .with_winit_window(|winit| winit.set_visible(false));
+        });
+    }
+
+    fn keeps_running(&self) -> bool {
+        windows::keeps_running_after_last_window(cfg!(target_os = "macos"), None)
+    }
+
+    fn exit(&self) {
+        let _ = slint::quit_event_loop();
+    }
 }
 
 /// macOS: the content runs under a transparent, title-less title bar, as the Tauri window's

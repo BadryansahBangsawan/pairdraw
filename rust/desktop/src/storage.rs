@@ -3,23 +3,29 @@
 //! `pairdraw:home-files-sort`, `pairdraw:home-files-view`), kept in one JSON object file in the
 //! app data folder (`desktop_services::app_data_dir`).
 
+use std::cell::RefCell;
 use std::path::PathBuf;
+use std::rc::Rc;
 
 use serde_json::{Map, Value};
 
-/// A string key-value store, backed by a file or held in memory (headless runs and tests).
-pub struct LocalStorage {
+/// A string key-value store, backed by a file or held in memory (headless runs and tests). A
+/// clone is another handle on the same store, as every window of the app shares one
+/// `localStorage`.
+#[derive(Clone)]
+pub struct LocalStorage(Rc<RefCell<Store>>);
+
+struct Store {
     path: Option<PathBuf>,
     values: Map<String, Value>,
+    /// Told after a value changed: the app's `storage` event for its other windows.
+    changed: Option<Rc<dyn Fn()>>,
 }
 
 impl LocalStorage {
     /// An empty store that is never written to disk.
     pub fn memory() -> Self {
-        Self {
-            path: None,
-            values: Map::new(),
-        }
+        Self::over(None, Map::new())
     }
 
     /// The store in `path`; a missing or unreadable file starts empty, as a new profile does.
@@ -32,10 +38,21 @@ impl LocalStorage {
                 _ => None,
             })
             .unwrap_or_default();
-        Self {
-            path: Some(path),
+        Self::over(Some(path), values)
+    }
+
+    fn over(path: Option<PathBuf>, values: Map<String, Value>) -> Self {
+        Self(Rc::new(RefCell::new(Store {
+            path,
             values,
-        }
+            changed: None,
+        })))
+    }
+
+    /// Calls `changed` after every change, from whichever window made it. It runs inside the
+    /// write, so it may only schedule work.
+    pub fn on_change(&self, changed: Rc<dyn Fn()>) {
+        self.0.borrow_mut().changed = Some(changed);
     }
 
     /// The app's store: `PAIRDRAW_DESKTOP_STORAGE` when set, else `local-storage.json` in the app
@@ -54,7 +71,9 @@ impl LocalStorage {
 
     /// `localStorage.getItem(key)`.
     pub fn get(&self, key: &str) -> Option<String> {
-        self.values
+        self.0
+            .borrow()
+            .values
             .get(key)
             .and_then(Value::as_str)
             .map(str::to_owned)
@@ -62,23 +81,40 @@ impl LocalStorage {
 
     /// `localStorage.setItem(key, value)`; the file is rewritten at once.
     pub fn set(&mut self, key: &str, value: &str) {
-        self.values
+        let previous = self
+            .0
+            .borrow_mut()
+            .values
             .insert(key.to_owned(), Value::String(value.to_owned()));
-        self.flush();
+        self.0.borrow().flush();
+        if previous.as_ref().and_then(Value::as_str) != Some(value) {
+            self.notify();
+        }
     }
 
     /// `localStorage.removeItem(key)`.
     pub fn remove(&mut self, key: &str) {
-        if self.values.remove(key).is_some() {
-            self.flush();
+        let removed = self.0.borrow_mut().values.remove(key).is_some();
+        if removed {
+            self.0.borrow().flush();
+            self.notify();
         }
     }
 
     /// All stored keys in iteration order.
     pub fn keys(&self) -> Vec<String> {
-        self.values.keys().cloned().collect()
+        self.0.borrow().values.keys().cloned().collect()
     }
 
+    fn notify(&self) {
+        let changed = self.0.borrow().changed.clone();
+        if let Some(changed) = changed {
+            changed();
+        }
+    }
+}
+
+impl Store {
     fn flush(&self) {
         let Some(path) = self.path.as_ref() else {
             return;
@@ -102,6 +138,19 @@ impl LocalStorage {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_clone_shares_the_store_and_a_change_is_told_once() {
+        let mut store = LocalStorage::memory();
+        let other = store.clone();
+        let told = Rc::new(std::cell::Cell::new(0));
+        let count = Rc::clone(&told);
+        store.on_change(Rc::new(move || count.set(count.get() + 1)));
+        store.set("pairdraw:theme", "light");
+        store.set("pairdraw:theme", "light");
+        assert_eq!(other.get("pairdraw:theme").as_deref(), Some("light"));
+        assert_eq!(told.get(), 1);
+    }
 
     #[test]
     fn a_file_store_keeps_values_between_opens() {

@@ -35,6 +35,7 @@ mod dp2;
 mod home;
 mod layer_icons;
 mod panels;
+mod panes;
 pub mod services;
 mod settings;
 mod sh;
@@ -46,8 +47,9 @@ mod u8;
 mod u9;
 mod u9p2;
 mod ui5;
-pub(crate) use ui5::follow_link_editor;
+pub mod windows;
 
+pub use services::stop_mcp_server;
 pub use sh::ShUiState;
 pub use u4::comments_for_dump;
 pub use u6::{ImportConflict, U6UiState};
@@ -1037,6 +1039,10 @@ pub struct Shell {
     toasts: Vec<Toast>,
     next_toast: i32,
     self_ref: Weak<RefCell<Shell>>,
+    /// This window's name in the app (`windows.rs`).
+    window_label: String,
+    /// The split views' headers and seams (`panes.rs`).
+    panes_ui: panes::PanesUi,
     /// Home's search text (`query`).
     home_query: String,
     /// The recent entries Home shows, in order (their ids for the click callbacks).
@@ -1199,6 +1205,23 @@ impl Shell {
         }
     }
 
+    /// The theme another window chose.
+    fn follow_theme(&mut self, setting: &str) {
+        let Some(setting) = AppTheme::from_name(setting) else {
+            return;
+        };
+        self.theme_setting = setting;
+        let resolved = self.resolved_theme();
+        {
+            let mut workspace = self.workspace.borrow_mut();
+            workspace.preferences.theme = setting.as_str().to_owned();
+            workspace.theme = Some(interface_theme(resolved));
+        }
+        if let Some(window) = self.window() {
+            apply_theme(&window, resolved, &self.accent);
+        }
+    }
+
     fn menu_state(&self) -> MenuInputState {
         let app = self.app();
         let app = app.as_ref().map(|app| app.borrow());
@@ -1220,7 +1243,8 @@ impl Shell {
         let front = workspace.registry.active_tab();
         match id {
             "new" | "new-tab" | "open" | "settings" => true,
-            "close" => front.is_some_and(|tab| !tab.is_home()),
+            // A window holding Home alone closes; where windows cannot close, Home stays.
+            "close" => windows::available() || front.is_some_and(|tab| !tab.is_home()),
             "save" | "save-as" => front.is_some_and(|tab| tab.is_document()),
             "export-selection-png"
             | "copy"
@@ -1334,6 +1358,9 @@ impl Shell {
 
     /// Runs the command `id` (a menu item, a registry command or a palette item).
     pub fn dispatch(&mut self, id: &str) -> bool {
+        if windows::is_parked(&self.window_label) {
+            return self.run_without_window(id);
+        }
         let ran = if let Some(ran) = commands::dispatch(self, id) {
             ran
         } else {
@@ -1351,10 +1378,7 @@ impl Shell {
                     true
                 }
                 "quit" => {
-                    if self.request_quit() {
-                        crate::styler::shutdown_styler();
-                        let _ = slint::quit_event_loop();
-                    }
+                    self.quit_app();
                     true
                 }
                 _ if WORKSPACE_COMMANDS.contains(&id) => self.run_workspace_command(id),
@@ -1385,10 +1409,7 @@ impl Shell {
         match id {
             "new" => self.new_design(),
             "open" => self.open_file_dialog(),
-            "close" => {
-                let id = self.workspace.borrow().registry.active_tab_id().to_owned();
-                self.close_tab(&id);
-            }
+            "close" => self.close_active_tab_or_window(),
             "next-tab" | "previous-tab" => {
                 let step = if id == "next-tab" { 1 } else { -1 };
                 self.workspace.borrow_mut().switch_adjacent(step);
@@ -2195,6 +2216,7 @@ pub fn install(
             toasts: Vec::new(),
             next_toast: 0,
             self_ref: self_ref.clone(),
+            window_label: windows::MAIN_WINDOW_LABEL.to_owned(),
             home_query: String::new(),
             home_ids: Vec::new(),
             home_open_error: String::new(),
@@ -2207,6 +2229,7 @@ pub fn install(
             nudge_generation: 0,
             zoom_spring: canvas::ZoomKeySpring::default(),
             tween_scheduled: false,
+            panes_ui: panes::PanesUi::default(),
             alt_held: false,
             panels: RefCell::default(),
             commands: RefCell::default(),
@@ -2250,6 +2273,7 @@ pub fn install(
     u8::install(window, &shell);
     sh::install(window, &shell);
     u9::install(window, &shell);
+    panes::install(window, &shell);
     u9p2::install(window, &shell);
     ui5::install(window, &shell);
     context_menu::install(window, &shell);
@@ -2521,14 +2545,12 @@ pub fn install(
     {
         let weak = Rc::downgrade(&shell);
         window.window().on_close_requested(move || {
-            let can_close = weak
-                .upgrade()
-                .is_none_or(|shell| shell.borrow_mut().request_quit());
-            if can_close {
-                slint::CloseRequestResponse::HideWindow
-            } else {
-                slint::CloseRequestResponse::KeepWindowShown
-            }
+            let Some(shell) = weak.upgrade() else {
+                return slint::CloseRequestResponse::HideWindow;
+            };
+            shell.borrow_mut().request_close_window();
+            // The registry takes the window down once its documents agree.
+            slint::CloseRequestResponse::KeepWindowShown
         });
     }
     {
@@ -2575,7 +2597,7 @@ pub fn install(
                 meta,
             };
             with(&|shell| {
-                shell.canvas_pointer(kind, f64::from(x), f64::from(y), button as u8, mods)
+                shell.canvas_area_pointer(kind, f64::from(x), f64::from(y), button as u8, mods)
             });
         });
     }

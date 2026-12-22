@@ -1701,7 +1701,10 @@ impl Shell {
         let comment_mode = app.editor.view.active_tool == "COMMENT";
         u4.set_comment_mode(comment_mode);
         let current_page = s_of(&app.editor.state.current_page_id);
-        let viewport = app.viewport;
+        // Pins and cards sit in the canvas area, over the active pane's canvas.
+        let canvas = app.active_canvas();
+        let mut viewport = app.viewport;
+        viewport.pan(canvas.x, canvas.y);
         let raw_comments = app.document.graph().read_comments();
         let mut thread_rows = Vec::new();
         let mut pins = Vec::new();
@@ -1770,7 +1773,10 @@ impl Shell {
                         resolved,
                         active,
                     });
-                    if page_id == current_page && (comment_mode || !resolved) {
+                    if page_id == current_page
+                        && (comment_mode || !resolved)
+                        && (app.visible_pane_count() == 1 || canvas.contains(sx, sy))
+                    {
                         pins.push(CommentPinData {
                             id: tid.as_str().into(),
                             author: author.as_str().into(),

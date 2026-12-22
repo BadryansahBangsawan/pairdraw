@@ -18,7 +18,8 @@ import { SH, ShortcutRowData, ShortcutGroupData, DiagnosticRowData, ZoomDropdown
 import { U9, AssetVariantRowData, AssetItemData, AssetGridRowData, AssetGroupData, LibrarySummaryRowData, MissingLibraryRowData, LibraryUpdateGroupRowData, PublishChangeRowData, AssetDetailsDialog, LibraryManagerDialog, PublishLibraryDialog, LibraryUpdateReviewDialog, InstanceUpdateMenuPopover, AssetContextMenuPopover, AssetDragGhost } from "u9.slint";
 import { UI5, CredentialAccessSection, ShowUiPill, RenameSelectionDialog, TextLinkPopover, CardSurface } from "ui5.slint";
 import { U9P2, LayerTypeItemData, LayerTypeMenuPopover, ComponentToFrameDialog } from "u9p2.slint";
-export { ContextMenuUi, ContextRowData, UI5, U9P2, LayerTypeItemData, MenuModel, Theme, Panels, PageRowData, LayerRowData, PaintRowData, EffectRowData, LayoutGridRowData, GridTrackRowData, SelectionColorRowData, VarModeAppliedRowData, FramePresetItemData, FramePresetCategoryData, SlotPreferredRowData, SlotRowData, FontAxisRowData, ExportRowData, FontRowData, U4, U7, U8, SH, U9, AssetVariantRowData, AssetItemData, AssetGridRowData, AssetGroupData, LibrarySummaryRowData, MissingLibraryRowData, LibraryUpdateGroupRowData, PublishChangeRowData, StockPhotoRowData, ShortcutRowData, ShortcutGroupData, DiagnosticRowData, VariantPropRowData, InstanceVariantRowData, VarCollectionRowData, VarModeColData, VarValueCellData, VarRowData, VarScopeRowData, ComponentPropRowData, VarBindOptionData, VarModeMenuColData, VarModeMenuModeData, PrototypeReactionRowData, CommentThreadRowData, CommentPinData, CommentReplyData, DesignMemoryRuleData, DesignMemoryDecisionData, DesignMemoryExampleData, LintIssueRowData, LintGroupRowData }
+import { Panes, PaneHeaderData, PaneSeamData, PaneChrome, PaneMenuLayer } from "panes.slint";
+export { ContextMenuUi, ContextRowData, UI5, Panes, PaneHeaderData, PaneSeamData, U9P2, LayerTypeItemData, MenuModel, Theme, Panels, PageRowData, LayerRowData, PaintRowData, EffectRowData, LayoutGridRowData, GridTrackRowData, SelectionColorRowData, VarModeAppliedRowData, FramePresetItemData, FramePresetCategoryData, SlotPreferredRowData, SlotRowData, FontAxisRowData, ExportRowData, FontRowData, U4, U7, U8, SH, U9, AssetVariantRowData, AssetItemData, AssetGridRowData, AssetGroupData, LibrarySummaryRowData, MissingLibraryRowData, LibraryUpdateGroupRowData, PublishChangeRowData, StockPhotoRowData, ShortcutRowData, ShortcutGroupData, DiagnosticRowData, VariantPropRowData, InstanceVariantRowData, VarCollectionRowData, VarModeColData, VarValueCellData, VarRowData, VarScopeRowData, ComponentPropRowData, VarBindOptionData, VarModeMenuColData, VarModeMenuModeData, PrototypeReactionRowData, CommentThreadRowData, CommentPinData, CommentReplyData, DesignMemoryRuleData, DesignMemoryDecisionData, DesignMemoryExampleData, LintIssueRowData, LintGroupRowData }
 
 /// A conflicting variable collection or shared style row shown in `ClipboardImportDialog`.
 export struct ClipboardConflictRowData {
@@ -4625,6 +4626,24 @@ component ToolFlyoutMenu inherits Rectangle {
     }
 }
 
+/// The sidebar's card (`ring-1 ring-border elevation-card`): its fill, the ring outside its box and
+/// its shadow.
+component PanelCard inherits Rectangle {
+    background: Theme.panel;
+    drop-shadow-color: Theme.card-shadow-color;
+    drop-shadow-blur: Theme.card-shadow-blur;
+    drop-shadow-offset-y: Theme.card-shadow-y;
+    Rectangle {
+        x: -1px;
+        y: -1px;
+        width: parent.width + 2px;
+        height: parent.height + 2px;
+        border-radius: parent.border-radius + 1px;
+        border-width: 1px;
+        border-color: Theme.border;
+    }
+}
+
 export component MainWindow inherits MenuWindow {
     in property <string> window-title: "Pairdraw";
     title: root.window-title;
@@ -4957,7 +4976,6 @@ export component MainWindow inherits MenuWindow {
     /// it and rasters only it).
     out property <length> canvas-x: canvas-area.absolute-position.x;
     out property <length> canvas-y: canvas-area.absolute-position.y;
-    out property <length> canvas-left: canvas-area.absolute-position.x;
     out property <length> canvas-width: canvas-area.width;
     out property <length> canvas-height: canvas-area.height;
 
@@ -4989,6 +5007,12 @@ export component MainWindow inherits MenuWindow {
 
     keys := FocusScope {
         key-pressed(event) => {
+            // `isCanvasFocus`: Tab steps through layers only while no control holds the focus;
+            // from a control it goes on to the next one.
+            if (!self.has-focus && !root.text-editing && !event.modifiers.control && !event.modifiers.alt && !event.modifiers.meta
+                && (event.text == Key.Tab || event.text == Key.Backtab)) {
+                return reject;
+            }
             if (root.key-pressed(event.text, event.modifiers.control, event.modifiers.alt, event.modifiers.shift, event.modifiers.meta, event.repeat)) {
                 return accept;
             }
@@ -5028,27 +5052,12 @@ export component MainWindow inherits MenuWindow {
             left-area := Rectangle {
                 width: !root.show-home && Panels.open ? 266px : 0px;
                 visible: !root.show-home && Panels.open;
-                // The card's ring and shadow fall on the canvas (`ring-1 ring-border elevation-card`).
-                z: 1;
-                Rectangle {
+                PanelCard {
                     x: left-panel.x;
                     y: left-panel.y;
                     width: left-panel.width;
                     height: left-panel.height;
                     border-radius: left-panel.border-radius;
-                    background: Theme.panel;
-                    drop-shadow-color: Theme.card-shadow-color;
-                    drop-shadow-blur: Theme.card-shadow-blur;
-                    drop-shadow-offset-y: Theme.card-shadow-y;
-                }
-                Rectangle {
-                    x: left-panel.x - 1px;
-                    y: left-panel.y - 1px;
-                    width: left-panel.width + 2px;
-                    height: left-panel.height + 2px;
-                    border-radius: left-panel.border-radius + 1px;
-                    border-width: 1px;
-                    border-color: Theme.border;
                 }
                 left-panel := LeftPanel {
                     x: 10px;
@@ -5114,6 +5123,22 @@ export component MainWindow inherits MenuWindow {
                     edited => { root.text-edited(self.text, self.cursor-position-byte-offset, self.anchor-position-byte-offset); }
                     cursor-position-changed(position) => { root.text-edited(self.text, self.cursor-position-byte-offset, self.anchor-position-byte-offset); }
                 }
+                PaneChrome {
+                    x: 0;
+                    y: 0;
+                    width: parent.width;
+                    height: parent.height;
+                    visible: !root.show-home;
+                }
+                // The sidebar card's ring and shadow go on over the canvas. Drawn here and not by
+                // raising the sidebar with `z`, which would move it behind the canvas for Tab too.
+                if left-area.visible: PanelCard {
+                    x: left-panel.x - left-area.width;
+                    y: left-panel.y;
+                    width: left-panel.width;
+                    height: left-panel.height;
+                    border-radius: left-panel.border-radius;
+                }
                 toolbar := EditorToolbar {
                     x: SH.show-rulers ? Tokens.spacing * 8 : Tokens.spacing * 3;
                     y: SH.show-rulers ? Tokens.spacing * 8 : Tokens.spacing * 3;
@@ -5160,6 +5185,12 @@ export component MainWindow inherits MenuWindow {
                     y: root.flyout-y;
                     rows: root.flyout-rows;
                     chosen(id) => { root.tool-chosen(id); root.flyout-closed(); keys.focus(); }
+                }
+                PaneMenuLayer {
+                    x: 0;
+                    y: 0;
+                    width: parent.width;
+                    height: parent.height;
                 }
                 // Home and a New file tab show Home over the canvas region.
                 home := HomeView {

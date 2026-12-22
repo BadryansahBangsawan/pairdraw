@@ -554,14 +554,21 @@ fn run_key(spelling: &str) -> Result<(), String> {
 
 /// Maps a scene point through the app's own viewport to the window's logical pixels, rounded
 /// to whole pixels as the TS interpreter's `sceneToScreen` does, offset by the canvas region's
-/// origin under the top bar.
+/// origin under the top bar. In a split view it is the active view's scene point on the first
+/// view's canvas, which is the one the TS interpreter measures.
 fn scene_to_screen(point: [f64; 2]) -> Result<LogicalPosition, String> {
     let app = headless_app().ok_or_else(|| "no headless document is open".to_owned())?;
-    let (x, y) = app.borrow().viewport.canvas_to_screen(point[0], point[1]);
+    let app = app.borrow();
+    let (x, y) = app.viewport.canvas_to_screen(point[0], point[1]);
+    let first = app
+        .pane_frames()
+        .first()
+        .map(|pane| pane.canvas)
+        .unwrap_or_default();
     let (origin_x, origin_y, _, _) = headless_canvas_region().unwrap_or_default();
     Ok(LogicalPosition::new(
-        (x + origin_x).round() as f32,
-        (y + origin_y).round() as f32,
+        (x + origin_x + first.x).round() as f32,
+        (y + origin_y + first.y).round() as f32,
     ))
 }
 

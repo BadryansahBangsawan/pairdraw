@@ -74,6 +74,12 @@ pub struct DesktopServicesUi {
     pub quit_review_queue: VecDeque<String>,
     /// Dirty tab ids the user chose to discard during quit.
     pub quit_discarded: Vec<String>,
+    /// The documents that were open when this window was asked (`confirmAllDocuments`).
+    quit_documents: Vec<String>,
+    /// The answer closes this window.
+    pub(super) closing_window: bool,
+    /// The answer goes to the app's pending quit.
+    pub(super) quitting: bool,
     /// Settings › Storage panel state.
     pub storage: StorageSettingsState,
     /// Settings › MCP panel state.
@@ -472,15 +478,38 @@ thread_local! {
         const { std::cell::RefCell::new(None) };
 }
 
+fn mcp_owner() -> Option<std::rc::Rc<std::cell::RefCell<Shell>>> {
+    MCP_UI_SHELL.with(|cell| cell.borrow().as_ref().and_then(std::rc::Weak::upgrade))
+}
+
+/// Stops the app's MCP server, whichever window runs it: the app is ending.
+pub fn stop_mcp_server() {
+    if let Some(owner) = mcp_owner() {
+        owner.borrow_mut().stop_local_mcp_server();
+    }
+}
+
+/// The app's one MCP server as it moves from the window that ran it to another.
+pub(super) struct McpServerState {
+    server: Option<LocalMcpServer>,
+    queue: Option<McpIncomingQueue>,
+    status: McpRuntimeStatus,
+    version: String,
+    endpoint: String,
+    failure: Option<(String, String, String)>,
+    port_override: Option<u16>,
+    socket_override: Option<std::path::PathBuf>,
+    discovery_override: Option<std::path::PathBuf>,
+    with_tcp: bool,
+}
+
 fn drain_mcp_ui_requests() {
-    let Some(shell_rc) =
-        MCP_UI_SHELL.with(|cell| cell.borrow().as_ref().and_then(std::rc::Weak::upgrade))
-    else {
+    let Some(owner) = mcp_owner() else {
         return;
     };
     loop {
         let next = {
-            let shell = shell_rc.borrow();
+            let shell = owner.borrow();
             let Some(queue) = shell.services_ui.mcp.incoming_queue.as_ref() else {
                 return;
             };
@@ -488,6 +517,17 @@ fn drain_mcp_ui_requests() {
         };
         let Some((req, reply_tx)) = next else {
             return;
+        };
+        // The window in front answers for its own documents; without windows nobody does.
+        let shell_rc = match super::windows::automation_target() {
+            Some(window) => window.shell,
+            None if !super::windows::available() => std::rc::Rc::clone(&owner),
+            None => {
+                let _ = reply_tx.send(pairdraw_mcp_server::ToolCallReply::err(
+                    pairdraw_mcp_server::DISCONNECTED_MESSAGE,
+                ));
+                continue;
+            }
         };
         let reply = {
             let mut shell = shell_rc.borrow_mut();
@@ -1099,6 +1139,8 @@ impl Shell {
                 (i as i64, tab_id, name, dirty)
             })
             .collect();
+        self.services_ui.quit_documents = docs.iter().map(|d| d.1.clone()).collect();
+        self.services_ui.quit_discarded.clear();
         let dirty: Vec<(i64, String, String, bool)> =
             docs.iter().filter(|d| d.3).cloned().collect();
         if dirty.is_empty() {
@@ -1129,7 +1171,6 @@ impl Shell {
             return decision.agreed;
         }
         self.services_ui.quit_pending = true;
-        self.services_ui.quit_discarded.clear();
         if dirty.len() >= 2 {
             self.services_ui.unsaved_multiple = true;
             self.services_ui.quit_review_queue = dirty.into_iter().map(|d| d.1).collect();
@@ -1218,32 +1259,20 @@ impl Shell {
             self.services_ui.unsaved_multiple = false;
             match choice {
                 // Review Changes…
-                0 => {
-                    self.advance_quit_review();
-                }
+                0 => self.advance_quit_review(),
                 // Discard Changes
                 1 => {
                     let ids: Vec<String> = self.services_ui.quit_review_queue.drain(..).collect();
-                    for id in ids {
-                        if let Some(app) = self.workspace.borrow().app_of(&id) {
-                            let copy_id = app.borrow().services.recovery.id().to_owned();
-                            let _ = self.workspace.borrow_mut().recovery_store.remove(&copy_id);
-                        }
-                    }
-                    self.services_ui.quit_pending = false;
-                    crate::styler::shutdown_styler();
-                    let _ = slint::quit_event_loop();
+                    self.services_ui.quit_discarded.extend(ids);
+                    self.finish_quit_review();
                 }
                 // Cancel
-                _ => {
-                    self.services_ui.quit_review_queue.clear();
-                    self.services_ui.quit_pending = false;
-                }
+                _ => self.finish_leaving(false),
             }
             return true;
         }
         let Some(tab_id) = self.pending_close.take() else {
-            self.services_ui.quit_pending = false;
+            self.finish_leaving(false);
             return true;
         };
         let choice = match choice {
@@ -1260,24 +1289,14 @@ impl Shell {
             || choice,
             || self.save_tab(&tab_id, false),
         );
+        // Nothing closes yet: a later answer, here or in another window, may still cancel.
         match result {
-            CloseResult::Cancel => {
-                self.services_ui.quit_review_queue.clear();
-                self.services_ui.quit_pending = false;
-            }
+            CloseResult::Cancel => self.finish_leaving(false),
             CloseResult::Discard => {
-                if let Some(app) = app {
-                    let copy_id = app.borrow().services.recovery.id().to_owned();
-                    let _ = self.workspace.borrow_mut().recovery_store.remove(&copy_id);
-                }
-                self.services_ui.quit_discarded.push(tab_id.clone());
-                self.workspace.borrow_mut().remove_tab(&tab_id);
+                self.services_ui.quit_discarded.push(tab_id);
                 self.advance_quit_review();
             }
-            CloseResult::Saved => {
-                self.workspace.borrow_mut().remove_tab(&tab_id);
-                self.advance_quit_review();
-            }
+            CloseResult::Saved => self.advance_quit_review(),
         }
         self.after_tab_change();
         true
@@ -1297,10 +1316,30 @@ impl Shell {
             self.after_tab_change();
             self.show_unsaved_single(&name);
         } else {
-            self.services_ui.quit_pending = false;
-            crate::styler::shutdown_styler();
-            let _ = slint::quit_event_loop();
+            self.finish_quit_review();
         }
+    }
+
+    /// Every document was answered for (`canClose`): the same documents are open and each is
+    /// saved or given up, whose recovery copies then go.
+    fn finish_quit_review(&mut self) {
+        let documents = self.workspace.borrow().document_tabs();
+        let discarded = std::mem::take(&mut self.services_ui.quit_discarded);
+        let asked = &self.services_ui.quit_documents;
+        let can_close = documents.len() == asked.len()
+            && documents.iter().all(|(id, _, app)| {
+                asked.contains(id)
+                    && (discarded.contains(id) || !app.borrow().has_unsaved_changes())
+            });
+        if can_close {
+            for (id, _, app) in &documents {
+                if discarded.contains(id) {
+                    let copy_id = app.borrow().services.recovery.id().to_owned();
+                    let _ = self.workspace.borrow_mut().recovery_store.remove(&copy_id);
+                }
+            }
+        }
+        self.finish_leaving(can_close);
     }
 
     // -- Settings › Storage (credentials via keychain/CredentialStore) ----------------------
@@ -1673,6 +1712,16 @@ impl Shell {
     // -- Settings › MCP (U5M `pairdraw-mcp-install` + U5S `pairdraw-mcp-server`) ------------
 
     pub(super) fn load_mcp_settings(&mut self) {
+        // Another window runs the server: its state shows here too.
+        if let Some(owner) = self.other_mcp_owner()
+            && let Ok(owner) = owner.try_borrow()
+        {
+            let (from, to) = (&owner.services_ui.mcp, &mut self.services_ui.mcp);
+            to.status = from.status;
+            to.version.clone_from(&from.version);
+            to.endpoint.clone_from(&from.endpoint);
+            to.failure.clone_from(&from.failure);
+        }
         let storage = &self.workspace.borrow().storage;
         self.services_ui.mcp.auth_enabled = storage
             .get(MCP_AUTH_KEY)
@@ -1910,6 +1959,14 @@ impl Shell {
     /// Starts the in-app `pairdraw-mcp-server` using the current MCP preferences and routes
     /// incoming calls back onto the Slint UI thread.
     pub fn start_local_mcp_server(&mut self) -> Result<(), String> {
+        // One server for the app: a restart from another window takes it over from the one
+        // that ran it.
+        if let Some(owner) = self.other_mcp_owner()
+            && let Ok(mut owner) = owner.try_borrow_mut()
+        {
+            let state = owner.release_mcp_server();
+            self.adopt_mcp_server(state);
+        }
         self.load_mcp_settings();
         if let Some(mut old) = self.services_ui.mcp.server.take() {
             old.stop();
@@ -1980,6 +2037,47 @@ impl Shell {
                 Err(err)
             }
         }
+    }
+
+    /// The window that runs the server, when it is not this one.
+    fn other_mcp_owner(&self) -> Option<std::rc::Rc<std::cell::RefCell<Shell>>> {
+        mcp_owner()
+            .filter(|owner| !std::rc::Weak::ptr_eq(&std::rc::Rc::downgrade(owner), &self.self_ref))
+    }
+
+    /// Hands the server over, when this window runs it.
+    pub(super) fn release_mcp_server(&mut self) -> Option<McpServerState> {
+        let mcp = &mut self.services_ui.mcp;
+        mcp.incoming_queue.as_ref()?;
+        Some(McpServerState {
+            server: mcp.server.take(),
+            queue: mcp.incoming_queue.take(),
+            status: mcp.status,
+            version: mcp.version.clone(),
+            endpoint: mcp.endpoint.clone(),
+            failure: mcp.failure.clone(),
+            port_override: mcp.port_override,
+            socket_override: mcp.socket_override.clone(),
+            discovery_override: mcp.discovery_override.clone(),
+            with_tcp: mcp.with_tcp,
+        })
+    }
+
+    pub(super) fn adopt_mcp_server(&mut self, state: Option<McpServerState>) {
+        let Some(state) = state else { return };
+        let mcp = &mut self.services_ui.mcp;
+        mcp.server = state.server;
+        mcp.incoming_queue = state.queue;
+        mcp.status = state.status;
+        mcp.version = state.version;
+        mcp.endpoint = state.endpoint;
+        mcp.failure = state.failure;
+        mcp.port_override = state.port_override;
+        mcp.socket_override = state.socket_override;
+        mcp.discovery_override = state.discovery_override;
+        mcp.with_tcp = state.with_tcp;
+        MCP_UI_SHELL.with(|cell| *cell.borrow_mut() = Some(self.self_ref.clone()));
+        self.push_mcp_settings_to_window();
     }
 
     pub fn stop_local_mcp_server(&mut self) {

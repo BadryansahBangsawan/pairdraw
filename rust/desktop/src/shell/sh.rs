@@ -11,6 +11,7 @@ use serde_json::{Value, json};
 use slint::{ComponentHandle as _, ModelRc, SharedString, VecModel};
 
 use super::{Shell, ToastTone};
+use crate::diagnostics_events::{DiagnosticEvent, SharedDiagnostics};
 use crate::{DiagnosticRowData, MainWindow, SH, ShortcutGroupData, ShortcutRowData};
 
 const ONLINE_FONTS_KEY: &str = "pairdraw:online-fonts-enabled";
@@ -20,15 +21,6 @@ const DIAG_ENABLED_KEY: &str = "pairdraw:diagnostics-enabled";
 const DIAG_PAGE_SIZE: usize = 20;
 const DIAG_RETENTION_KEY: &str = "pairdraw:diagnostics-retention";
 const DIAG_RETENTION_OPTIONS: [usize; 4] = [100, 500, 1000, 5000];
-
-#[derive(Clone, Debug)]
-pub struct DiagnosticEvent {
-    pub id: String,
-    pub timestamp: String,
-    pub level: String,
-    pub category: String,
-    pub message: String,
-}
 
 /// Shell-owned state for lane SH controls.
 pub struct ShUiState {
@@ -40,14 +32,12 @@ pub struct ShUiState {
     pub fonts_status: String,
     pub diag_copied: bool,
     pub diag_clear_confirm_open: bool,
-    pub diag_events: Vec<DiagnosticEvent>,
     /// `level === 'problems'`: only warnings and errors.
     diag_problems_only: bool,
     /// The chosen category, `None` for all.
     diag_category: Option<String>,
     /// Rows shown before "Show more".
     diag_limit: usize,
-    pub next_diag_id: u64,
 }
 
 impl Default for ShUiState {
@@ -61,11 +51,9 @@ impl Default for ShUiState {
             fonts_status: String::new(),
             diag_copied: false,
             diag_clear_confirm_open: false,
-            diag_events: Vec::new(),
             diag_problems_only: false,
             diag_category: None,
             diag_limit: DIAG_PAGE_SIZE,
-            next_diag_id: 1,
         }
     }
 }
@@ -401,29 +389,22 @@ impl Shell {
         false
     }
 
+    fn diagnostics_log(&self) -> SharedDiagnostics {
+        Rc::clone(&self.workspace.borrow().diagnostics)
+    }
+
     pub fn record_diagnostic(&mut self, level: &str, category: &str, message: &str) {
         if !read_storage_bool(self, DIAG_ENABLED_KEY, true) {
             return;
         }
         let max_keep = read_diag_retention(self);
-        let ts = chrono::Local::now().format("%H:%M:%S").to_string();
-        let mut st = self.sh.borrow_mut();
-        let id = format!("diag-{}", st.next_diag_id);
-        st.next_diag_id += 1;
-        st.diag_events.push(DiagnosticEvent {
-            id,
-            timestamp: ts,
-            level: level.to_owned(),
-            category: category.to_owned(),
-            message: message.to_owned(),
-        });
-        if st.diag_events.len() > max_keep {
-            let excess = st.diag_events.len() - max_keep;
-            st.diag_events.drain(0..excess);
-        }
+        self.diagnostics_log()
+            .borrow_mut()
+            .record(level, category, message, max_keep);
     }
 
     pub fn refresh_sh_zoom(&self) {
+        self.refresh_panes();
         let Some(window) = self.window() else { return };
         let sh = window.global::<SH>();
         let st = self.sh.borrow();
@@ -507,8 +488,10 @@ impl Shell {
             .iter()
             .position(|&v| v == retention)
             .unwrap_or(1) as i32;
+        let log = self.diagnostics_log();
+        let log = log.borrow();
         let mut st = self.sh.borrow_mut();
-        let categories = diag_categories(&st.diag_events);
+        let categories = diag_categories(&log.events);
         // Clearing or pruning can remove the chosen category; fall back to all.
         if st
             .diag_category
@@ -518,8 +501,8 @@ impl Shell {
             st.diag_category = None;
             st.diag_limit = DIAG_PAGE_SIZE;
         }
-        let matching: Vec<&DiagnosticEvent> = st
-            .diag_events
+        let matching: Vec<&DiagnosticEvent> = log
+            .events
             .iter()
             .rev()
             .filter(|e| {
@@ -540,9 +523,9 @@ impl Shell {
             })
             .collect();
         let shown = rows.len();
-        let count = st.diag_events.len();
+        let count = log.events.len();
         let bytes = serde_json::to_string(
-            &st.diag_events
+            &log.events
                 .iter()
                 .map(|e| {
                     json!({
@@ -791,10 +774,11 @@ impl Shell {
     /// `index` into the options: 0 is all, then the recorded categories.
     fn sh_diag_category_chosen(&mut self, index: i32) {
         {
+            let log = self.diagnostics_log();
             let mut st = self.sh.borrow_mut();
             st.diag_category = usize::try_from(index - 1)
                 .ok()
-                .and_then(|i| diag_categories(&st.diag_events).into_iter().nth(i));
+                .and_then(|i| diag_categories(&log.borrow().events).into_iter().nth(i));
             st.diag_limit = DIAG_PAGE_SIZE;
         }
         self.refresh_sh_diagnostics();
@@ -813,19 +797,15 @@ impl Shell {
             .borrow_mut()
             .storage
             .set(DIAG_RETENTION_KEY, &value.to_string());
-        let mut st = self.sh.borrow_mut();
-        if st.diag_events.len() > value {
-            let excess = st.diag_events.len() - value;
-            st.diag_events.drain(0..excess);
-        }
-        drop(st);
+        self.diagnostics_log().borrow_mut().prune(value);
         self.refresh_sh_diagnostics();
     }
 
     fn diag_report_json(&self) -> String {
-        let st = self.sh.borrow();
-        let events: Vec<Value> = st
-            .diag_events
+        let log = self.diagnostics_log();
+        let events: Vec<Value> = log
+            .borrow()
+            .events
             .iter()
             .map(|e| {
                 json!({
@@ -888,8 +868,8 @@ impl Shell {
     }
 
     fn sh_diag_clear_confirm(&mut self) {
+        self.diagnostics_log().borrow_mut().events.clear();
         let mut st = self.sh.borrow_mut();
-        st.diag_events.clear();
         st.diag_clear_confirm_open = false;
         st.diag_copied = false;
         drop(st);

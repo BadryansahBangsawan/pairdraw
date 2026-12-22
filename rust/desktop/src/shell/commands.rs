@@ -200,6 +200,9 @@ pub const SUPPORTED_EXTRA: &[&str] = &[
     "export-svg",
     "export-fig",
     "export-pdf",
+    "new-window",
+    "view-split-right",
+    "view-split-down",
     "open-recent",
     "save-to",
     "diagnostics",
@@ -223,24 +226,12 @@ pub const SUPPORTED_EXTRA: &[&str] = &[
 /// Kept schema ids deliberately not wired in this lane, with the missing piece's reason.
 pub const UNSUPPORTED_KEPT: &[(&str, &str)] = &[
     (
-        "new-window",
-        "needs multi-window shell (one Slint MainWindow; rust/desktop/tests/native_windows.rs)",
-    ),
-    (
         "open-tour",
         "needs the bundled tour document asset and openTour flow (src/app/demo/document.ts)",
     ),
     (
         "insert-icon",
         "needs the icon picker UI surface (src/app/editor/icons/provider.ts)",
-    ),
-    (
-        "view-split-right",
-        "needs the split-pane UI surface (no native split view: src/app/editor/panes/registry.ts)",
-    ),
-    (
-        "view-split-down",
-        "needs the split-pane UI surface (no native split view: src/app/editor/panes/registry.ts)",
     ),
     (
         "dev-tools",
@@ -527,6 +518,10 @@ pub fn app_enabled(app: Option<&App>, id: &str) -> Option<bool> {
 pub fn shell_enabled(shell: &Shell, id: &str) -> Option<bool> {
     let has_app = shell.app().is_some();
     let enabled = match id {
+        "new-window" => super::windows::available(),
+        "view-split-right" | "view-split-down" => shell.app().is_some_and(|a| {
+            a.borrow().visible_pane_count() < crate::panes::MAX_VISIBLE_CANVAS_PANES
+        }),
         "new-tab" | "about" | "keyboard-shortcuts" | "diagnostics" | "autosave"
         | "snap-geometry" | "snap-objects" | "snap-pixel-grid" => true,
         "save-to" => shell
@@ -619,8 +614,8 @@ pub fn fill_menu_state(shell: &Shell, app: Option<&App>, state: &mut MenuInputSt
     state.show_remote_cursors = shell.commands.borrow().show_remote_cursors;
     state.layers_panel_open = open;
     state.design_panel_open = open && view == "design";
-    state.visible_pane_count = 1;
-    state.max_visible_panes = 2;
+    state.visible_pane_count = app.map_or(1, App::visible_pane_count);
+    state.max_visible_panes = crate::panes::MAX_VISIBLE_CANVAS_PANES;
 }
 
 /// Whether the floating chrome over the canvas (tool rail and zoom pill) is shown. TS reads
@@ -637,17 +632,28 @@ pub fn set_chrome_shown(shell: &Shell, shown: bool) {
 
 /// The visible canvas insets shared by zoom/fit and `u6::viewport_canvas_center`:
 /// `DesktopToolbar` left-3 + 42px dock = 54; `ZoomDropdown` right-3 + 59px pill = 71;
-/// bottom-3 + 30px trigger = 42 (`chrome-insets.ts`, measured on the TS canvas).
-pub fn visible_insets(shell: &Shell) -> (f64, f64, f64) {
-    if chrome_shown(shell) {
-        (54.0, 71.0, 42.0)
-    } else {
-        (0.0, 0.0, 0.0)
+/// bottom-3 + 30px trigger = 42 (`chrome-insets.ts`, measured on the TS canvas). The chrome floats
+/// over the whole canvas area; a split view keeps clear only of what reaches into its canvas.
+pub fn visible_insets(shell: &Shell, app: &App) -> (f64, f64, f64) {
+    if !chrome_shown(shell) {
+        return (0.0, 0.0, 0.0);
     }
+    let (left, right, bottom) = (54.0, 71.0, 42.0);
+    if app.visible_pane_count() == 1 {
+        return (left, right, bottom);
+    }
+    let canvas = app.active_canvas();
+    let (width, height) = app.canvas_area();
+    let reach = |chrome: f64, gap: f64| (chrome - gap).ceil().max(0.0);
+    (
+        reach(left, canvas.x),
+        reach(right, width - canvas.x - canvas.width),
+        reach(bottom, height - canvas.y - canvas.height),
+    )
 }
 
 fn visible_area(shell: &Shell, app: &App) -> (f64, f64, f64, f64) {
-    let (left, right, bottom) = visible_insets(shell);
+    let (left, right, bottom) = visible_insets(shell, app);
     let width = (app.viewport.width - left - right).max(1.0);
     let height = (app.viewport.height - bottom).max(1.0);
     (left, 0.0, width, height)
@@ -1030,6 +1036,20 @@ pub fn dispatch(shell: &mut Shell, id: &str) -> Option<bool> {
                 }
             }
         }
+        "view-split-right" => {
+            Some(shell.split_pane(None, crate::panes::SplitDirection::Horizontal))
+        }
+        "view-split-down" => Some(shell.split_pane(None, crate::panes::SplitDirection::Vertical)),
+        "new-window" => {
+            if !super::windows::available() {
+                return Some(false);
+            }
+            if let Err(error) = super::windows::open_window() {
+                shell.toast(&error, ToastTone::Error);
+                return Some(false);
+            }
+            Some(true)
+        }
         "open-recent" => {
             let path = shell
                 .workspace
@@ -1213,6 +1233,7 @@ fn sync_canvas_size(shell: &mut Shell) {
         if let Some(app) = shell.app() {
             app.borrow_mut().dirty = true;
         }
+        shell.refresh_panes();
         (shell.redraw)();
     }
 }
@@ -1225,10 +1246,23 @@ fn shift_active_canvas_origin(shell: &Shell, delta_x: f64) {
     }
     if let Some(app) = shell.app() {
         let mut app = app.borrow_mut();
-        app.viewport.pan_x -= delta_x;
-        app.sync_view();
-        app.dirty = true;
+        app.shift_panes(-delta_x, 0.0);
     }
+}
+
+/// The sidebar follows `workspace.layersOpen` when another window changed it, as
+/// `layersPanelOpen` reads the stored preference.
+pub(super) fn follow_layers_open(shell: &mut Shell, open: Option<bool>) {
+    let (Some(window), Some(open)) = (shell.window(), open) else {
+        return;
+    };
+    let panels = window.global::<Panels>();
+    if panels.get_open() == open || shell.commands.borrow().chrome_hidden {
+        return;
+    }
+    panels.set_open(open);
+    shift_active_canvas_origin(shell, if open { 266.0 } else { -266.0 });
+    sync_canvas_size(shell);
 }
 
 fn toggle_layers_panel(shell: &mut Shell) -> bool {

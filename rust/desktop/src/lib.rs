@@ -13,7 +13,10 @@ pub mod fuzzy;
 pub mod mcp;
 pub mod media;
 pub mod menu;
+pub mod panes;
 pub mod render;
+#[cfg(target_os = "macos")]
+pub mod reopen;
 pub mod services;
 pub mod shell;
 pub mod storage;
@@ -120,6 +123,8 @@ pub struct App {
     pub canvas_cursor: Option<(f64, f64)>,
     /// Whether layout grids are shown (`store.state.showLayoutGrids !== false`).
     pub show_layout_grids: bool,
+    /// The split views of the canvas area.
+    panes: panes::Panes,
 }
 
 /// The text a composition replaces: the text, range and caret when it started.
@@ -350,6 +355,7 @@ impl App {
             selected_guide: None,
             canvas_cursor: None,
             show_layout_grids: true,
+            panes: panes::Panes::new(width, height),
         };
         app.recent_pages.push(app.page_id.clone());
         app.saved_changes = app.editor.undo.changes();
@@ -439,7 +445,7 @@ impl App {
             return Err("Document has no file path to reload.".to_owned());
         };
         let document = Document::open(&path)?;
-        let (width, height) = (self.viewport.width, self.viewport.height);
+        let (width, height) = self.canvas_area();
         let theme = self.editor.state.theme;
         let recovery_enabled = true;
         let autosave_enabled = self.services.autosave.autosave_enabled();
@@ -451,6 +457,8 @@ impl App {
             recovery_enabled,
             autosave_enabled,
         );
+        let panes = std::mem::replace(&mut self.panes, panes::Panes::new(width, height));
+        reloaded.adopt_panes(panes);
         *self = reloaded;
         Ok(())
     }
@@ -566,7 +574,8 @@ impl App {
         height: u32,
     ) -> pairdraw_renderer::overlays::state::ScreenState {
         use pairdraw_renderer::overlays::state::{
-            MeasurementMode, RectF, ScreenOverlays, ScreenState, SnapGuide, TextEditorSnapshot,
+            MeasurementMode, PenSegment, PenState, RectF, ScreenOverlays, ScreenState, SnapGuide,
+            TextEditorSnapshot, Vec2,
         };
         let graph = self.document.graph();
         let text_editor = self.input.text.as_ref().and_then(|session| {
@@ -608,7 +617,29 @@ impl App {
                 path_caret: None,
             })
         });
+        let vec2 = |(x, y): (f64, f64)| Vec2 { x, y };
+        let pen_state = self.editor.pen_state().map(|pen| PenState {
+            vertices: pen.vertices.iter().map(|v| vec2((v.x, v.y))).collect(),
+            segments: pen
+                .segments
+                .iter()
+                .map(|segment| PenSegment {
+                    start: segment.start,
+                    end: segment.end,
+                    tangent_start: vec2(segment.tangent_start),
+                    tangent_end: vec2(segment.tangent_end),
+                })
+                .collect(),
+            drag_tangent: pen.drag_tangent.map(vec2),
+            opposite_drag_tangent: pen.opposite_drag_tangent.map(vec2),
+            closing_start_tangent: pen.closing_start_tangent.map(vec2),
+            closing_to_first: pen.closing_to_first,
+            pending_close: pen.pending_close,
+            cursor_x: pen.cursor.map(|cursor| cursor.0),
+            cursor_y: pen.cursor.map(|cursor| cursor.1),
+        });
         let overlays = ScreenOverlays {
+            pen_state,
             transforming: self.input.dragging(),
             measurement_mode: MeasurementMode::Off,
             editing_text_id: self.input.text.as_ref().map(|s| s.node_id.clone()),
@@ -946,10 +977,9 @@ impl App {
         place.zoom = self.viewport.zoom;
     }
 
-    /// A window resize: the logical canvas size changes, the view stays where it is.
+    /// A window resize: the logical size of the canvas area changes, the view stays where it is.
     pub fn set_size(&mut self, width: f64, height: f64) {
-        self.viewport.set_size(width, height);
-        self.dirty = true;
+        self.set_canvas_area(width, height);
     }
 
     /// A DOM wheel event at canvas point `(x, y)` in logical pixels, with DOM `deltaX`/`deltaY`
@@ -1144,14 +1174,11 @@ impl App {
     }
 }
 
-struct Headless {
-    workspace: Rc<RefCell<workspace::Workspace>>,
-    window: Rc<MainWindow>,
-    shell: Rc<RefCell<shell::Shell>>,
-}
-
 thread_local! {
-    static HEADLESS: RefCell<Option<Headless>> = const { RefCell::new(None) };
+    /// Headless windows that closed: kept until the next session, as the call that closed one
+    /// may still be running in it.
+    static CLOSED_HEADLESS: RefCell<Vec<shell::windows::EditorWindow>> = const { RefCell::new(Vec::new()) };
+    static HEADLESS_EXITED: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
 }
 
 /// Installs Slint's testing backend with the software renderer (once per process).
@@ -1179,90 +1206,32 @@ fn raster_image(rgba: &[u8], width: u32, height: u32) -> slint::Image {
 }
 
 /// Draws the front document into the window's canvas image; Home leaves it empty.
-fn refresh_headless_window(headless: &Headless) -> Result<(Vec<u8>, u32, u32), String> {
+fn refresh_headless_window(
+    headless: &shell::windows::EditorWindow,
+) -> Result<(Vec<u8>, u32, u32), String> {
     let Some(app) = headless.workspace.borrow().active_app() else {
         headless.window.set_canvas(slint::Image::default());
         return Err("no document is in front".to_owned());
     };
-    let (rgba, width, height) = app.borrow_mut().render_viewport_rgba()?;
+    let (rgba, width, height) = {
+        let mut app = app.borrow_mut();
+        if app.visible_pane_count() == 1 {
+            app.render_viewport_rgba()?
+        } else {
+            app.render_panes_rgba(1.0, false)?
+        }
+    };
     headless
         .window
         .set_canvas(raster_image(&rgba, width, height));
     Ok((rgba, width, height))
 }
 
-/// Redraws the headless window's canvas image from the CPU raster.
+/// Redraws the front headless window's canvas image from the CPU raster.
 fn refresh_headless() {
-    HEADLESS.with(|slot| {
-        if let Some(current) = slot.borrow().as_ref() {
-            let _ = refresh_headless_window(current);
-        }
-    });
-}
-
-/// Wires the canvas events of `window` (scroll, resize, pinch) to the document in front.
-pub fn connect_canvas(
-    window: &MainWindow,
-    workspace: &Rc<RefCell<workspace::Workspace>>,
-    redraw: Rc<dyn Fn()>,
-) {
-    let front = {
-        let workspace = Rc::downgrade(workspace);
-        move || {
-            workspace
-                .upgrade()
-                .and_then(|workspace| workspace.borrow().active_app())
-        }
-    };
-    {
-        let front = front.clone();
-        let redraw = Rc::clone(&redraw);
-        let weak = window.as_weak();
-        window.on_scroll(move |x, y, dx, dy, control, meta, shift| {
-            if let Some(app) = front() {
-                app.borrow_mut().scroll_event(
-                    x as f64, y as f64, dx as f64, dy as f64, control, meta, shift,
-                );
-                shell::follow_link_editor(&weak, &app.borrow());
-                redraw();
-            }
-        });
+    if let Some(current) = shell::windows::front() {
+        let _ = refresh_headless_window(&current);
     }
-    {
-        let workspace = Rc::downgrade(workspace);
-        window.on_resized(move |width, height| {
-            if let Some(workspace) = workspace.upgrade() {
-                workspace
-                    .borrow_mut()
-                    .set_canvas_size(width as f64, height as f64);
-            }
-        });
-    }
-    {
-        let front = front.clone();
-        window.on_gesture_started(move || {
-            if let Some(app) = front() {
-                app.borrow_mut().gesture_started();
-            }
-        });
-    }
-    {
-        let front = front.clone();
-        let weak = window.as_weak();
-        window.on_gesture_updated(move |scale, x, y| {
-            if let Some(app) = front() {
-                app.borrow_mut()
-                    .gesture_updated(scale as f64, x as f64, y as f64);
-                shell::follow_link_editor(&weak, &app.borrow());
-                redraw();
-            }
-        });
-    }
-    window.on_gesture_ended(move || {
-        if let Some(app) = front() {
-            app.borrow_mut().gesture_ended();
-        }
-    });
 }
 
 /// A window's workspace: Home pinned first, then `path` in front when one is given.
@@ -1317,6 +1286,32 @@ pub fn open_headless_session(
     // The left panel's view belongs to the session, not to a document (`side-panels.ts`), so a
     // document opened after another starts on the view that was showing.
     let view = headless_shell().map(|shell| shell.borrow().left_panel_view());
+    let window = build_headless_window(
+        shell::windows::MAIN_WINDOW_LABEL,
+        path,
+        (width, height),
+        theme,
+        storage,
+    )?;
+    if let Some(view) = view {
+        window.shell.borrow().keep_left_panel_view(&view);
+    }
+    shell::windows::reset(None);
+    CLOSED_HEADLESS.with(|closed| closed.borrow_mut().clear());
+    HEADLESS_EXITED.set(false);
+    shell::windows::register(window);
+    refresh_headless();
+    Ok(())
+}
+
+/// One headless editor window named `label`, with `path` open in front of Home, or Home alone.
+fn build_headless_window(
+    label: &str,
+    path: Option<&str>,
+    (width, height): (f64, f64),
+    theme: ui_theme::theme::AppTheme,
+    storage: storage::LocalStorage,
+) -> Result<shell::windows::EditorWindow, String> {
     let window = Rc::new(MainWindow::new().map_err(|error| format!("window: {error}"))?);
     // The testing backend has no native menu bar; the shortcuts reach the canvas instead.
     window.global::<MenuModel>().set_native_menu(false);
@@ -1331,18 +1326,22 @@ pub fn open_headless_session(
         (width, canvas_height),
         interface_theme,
     )?));
-    connect_canvas(&window, &workspace, Rc::new(refresh_headless));
+    let redraw: Rc<dyn Fn()> = {
+        let label = label.to_owned();
+        Rc::new(move || {
+            if let Some(window) = shell::windows::get(&label) {
+                let _ = refresh_headless_window(&window);
+            }
+        })
+    };
     let shell = shell::install(
         &window,
         Rc::clone(&workspace),
-        Rc::new(refresh_headless),
+        redraw,
         theme,
         ui_theme::accent::DEFAULT_ACCENT,
         Box::new(shell::NoFilePicker),
     );
-    if let Some(view) = view {
-        shell.borrow().keep_left_panel_view(&view);
-    }
     // Headless sessions never touch the user's real OS pasteboard.
     shell.borrow_mut().u6.os_clipboard = Box::new(clipboard::MemoryOsClipboard::new());
     // The canvas region is what the top bar and the left sidebar leave of the window.
@@ -1353,24 +1352,75 @@ pub fn open_headless_session(
         );
     }
     window.invoke_focus_canvas();
-    HEADLESS.with(|slot| {
-        *slot.borrow_mut() = Some(Headless {
-            workspace: Rc::clone(&workspace),
-            window: Rc::clone(&window),
-            shell,
+    Ok(shell::windows::EditorWindow {
+        label: label.to_owned(),
+        window,
+        workspace,
+        shell,
+    })
+}
+
+/// The testing backend's windows (`WindowHost`).
+struct HeadlessHost {
+    keeps_running: bool,
+}
+
+impl shell::windows::WindowHost for HeadlessHost {
+    fn build(&self, label: &str) -> Result<shell::windows::EditorWindow, String> {
+        let front = shell::windows::front();
+        let size = front.as_ref().map_or((1280.0, 800.0), |front| {
+            let window = front.window.window();
+            let size = window.size().to_logical(window.scale_factor());
+            (f64::from(size.width), f64::from(size.height))
         });
-    });
-    refresh_headless();
-    Ok(())
+        let storage = front
+            .as_ref()
+            .map_or_else(storage::LocalStorage::memory, |front| {
+                front.workspace.borrow().storage.clone()
+            });
+        let theme =
+            ui_theme::theme::AppTheme::from_name(&workspace::read_preferences(&storage).theme)
+                .unwrap_or(ui_theme::theme::AppTheme::Dark);
+        let window = build_headless_window(label, None, size, theme, storage)?;
+        if let Some(front) = front {
+            let stores = front.workspace.borrow().stores();
+            window.workspace.borrow_mut().use_stores(stores);
+        }
+        Ok(window)
+    }
+
+    fn focus(&self, _window: &shell::windows::EditorWindow) {}
+
+    fn destroy(&self, window: shell::windows::EditorWindow) {
+        CLOSED_HEADLESS.with(|closed| closed.borrow_mut().push(window));
+    }
+
+    fn park(&self, _window: &shell::windows::EditorWindow) {}
+
+    fn keeps_running(&self) -> bool {
+        self.keeps_running
+    }
+
+    fn exit(&self) {
+        HEADLESS_EXITED.set(true);
+    }
+}
+
+/// Lets the headless session open and close windows as the app does (a plain session has one
+/// window that stays, as the browser build). `keeps_running`: the app stays when its last window
+/// closes, as on macOS.
+pub fn allow_headless_windows(keeps_running: bool) {
+    shell::windows::set_host(Rc::new(HeadlessHost { keeps_running }));
+}
+
+/// Whether the headless app quit.
+pub fn headless_exited() -> bool {
+    HEADLESS_EXITED.get()
 }
 
 /// The headless window's shell (palette, toasts, menu state, command dispatch).
 pub fn headless_shell() -> Option<Rc<RefCell<shell::Shell>>> {
-    HEADLESS.with(|slot| {
-        slot.borrow()
-            .as_ref()
-            .map(|headless| Rc::clone(&headless.shell))
-    })
+    shell::windows::front().map(|front| front.shell)
 }
 
 /// The canvas region of the headless window in logical pixels: `(x, y, width, height)`.
@@ -1433,17 +1483,21 @@ pub fn snapshot_headless_with_overlays(scale: f32) -> Result<Vec<u8>, String> {
     let (rgba, width, height) = {
         let mut app = app.borrow_mut();
         let dpr = f64::from(scale);
-        let width = (app.viewport.width * dpr).round() as u32;
-        let height = (app.viewport.height * dpr).round() as u32;
-        let screen = app.screen_state(dpr, width, height);
-        let App {
-            document,
-            render,
-            page_id,
-            viewport,
-            ..
-        } = &mut *app;
-        render.raster_rgba(document.graph(), page_id, viewport, dpr, Some(&screen))?
+        if app.visible_pane_count() > 1 {
+            app.render_panes_rgba(dpr, true)?
+        } else {
+            let width = (app.viewport.width * dpr).round() as u32;
+            let height = (app.viewport.height * dpr).round() as u32;
+            let screen = app.screen_state(dpr, width, height);
+            let App {
+                document,
+                render,
+                page_id,
+                viewport,
+                ..
+            } = &mut *app;
+            render.raster_rgba(document.graph(), page_id, viewport, dpr, Some(&screen))?
+        }
     };
     window.set_canvas(raster_image(&rgba, width, height));
     let shot = window
@@ -1457,14 +1511,8 @@ pub fn snapshot_headless_with_overlays(scale: f32) -> Result<Vec<u8>, String> {
 /// The window's image is refreshed from the same CPU raster.
 pub fn render_viewport_png() -> Result<Vec<u8>, String> {
     init_testing_backend()?;
-    let rendered = HEADLESS.with(|slot| {
-        let borrow = slot.borrow();
-        let headless = borrow
-            .as_ref()
-            .ok_or_else(|| "no headless document is open".to_owned())?;
-        refresh_headless_window(headless)
-    })?;
-    let (rgba, width, height) = rendered;
+    let front = shell::windows::front().ok_or_else(|| "no headless document is open".to_owned())?;
+    let (rgba, width, height) = refresh_headless_window(&front)?;
     encode_rgba_png(&rgba, width, height)
 }
 
@@ -1483,31 +1531,26 @@ pub fn scroll_headless(
     let Some(app) = headless_app() else {
         return Err("no headless document is open".to_owned());
     };
-    app.borrow_mut()
-        .scroll_event(x, y, delta_x, delta_y, control, meta, shift);
-    HEADLESS.with(|slot| {
-        let borrow = slot.borrow();
-        let headless = borrow
-            .as_ref()
-            .ok_or_else(|| "no headless document is open".to_owned())?;
-        refresh_headless_window(headless).map(|_| ())
-    })
+    let canvas = app.borrow().active_canvas();
+    app.borrow_mut().scroll_event(
+        x - canvas.x,
+        y - canvas.y,
+        delta_x,
+        delta_y,
+        control,
+        meta,
+        shift,
+    );
+    let front = shell::windows::front().ok_or_else(|| "no headless document is open".to_owned())?;
+    refresh_headless_window(&front).map(|_| ())
 }
 
 /// The headless window's document in front, for the flow interpreter and the fixture check.
 pub fn headless_app() -> Option<Rc<RefCell<App>>> {
-    HEADLESS.with(|slot| {
-        slot.borrow()
-            .as_ref()
-            .and_then(|headless| headless.workspace.borrow().active_app())
-    })
+    shell::windows::front().and_then(|front| front.workspace.borrow().active_app())
 }
 
 /// The headless window, for `take_snapshot` of the shell around the canvas.
 pub fn headless_window() -> Option<Rc<MainWindow>> {
-    HEADLESS.with(|slot| {
-        slot.borrow()
-            .as_ref()
-            .map(|headless| Rc::clone(&headless.window))
-    })
+    shell::windows::front().map(|front| front.window)
 }

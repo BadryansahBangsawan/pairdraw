@@ -627,7 +627,7 @@ impl Shell {
     /// same visible-canvas insets as zoom/fit (`commands::visible_insets`, keyed on floating
     /// chrome being shown rather than the sidebar).
     pub(super) fn viewport_canvas_center(&self, app: &crate::App) -> (f64, f64) {
-        let (left, right, bottom) = super::commands::visible_insets(self);
+        let (left, right, bottom) = super::commands::visible_insets(self, app);
         let area_w = (app.viewport.width - left - right).max(1.0);
         let area_h = (app.viewport.height - bottom).max(1.0);
         let screen_x = left + area_w / 2.0;

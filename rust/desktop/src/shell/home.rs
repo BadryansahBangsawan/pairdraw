@@ -42,6 +42,7 @@ impl Shell {
         self.refresh_home();
         self.refresh_menu();
         self.refresh_canvas_ui();
+        self.refresh_panes();
         self.refresh_window_title();
         self.refresh_save_failure_banner();
         if self.u6.properties_tab == "code" {
@@ -54,6 +55,7 @@ impl Shell {
 
     /// A tab came to the front: the canvas shows its editor, or Home shows.
     pub(super) fn after_tab_change(&mut self) {
+        self.workspace.borrow_mut().carry_pane_origins();
         self.refresh_workspace();
         (self.redraw)();
         if let Some(window) = self.window() {
@@ -238,6 +240,16 @@ impl Shell {
     }
 
     fn try_open_path(&mut self, path: &str) -> Result<(), String> {
+        // `focusDocumentWindow`: a file another window shows is brought forward there.
+        if let Some((window, tab)) =
+            super::windows::other_document_window(self.window_label(), path)
+        {
+            if let Ok(mut shell) = window.shell.try_borrow_mut() {
+                shell.select_tab(&tab);
+            }
+            super::windows::bring_forward(&window);
+            return Ok(());
+        }
         crate::diagnostics_events::begin_preparation("document-open");
         let opened = self.workspace.borrow_mut().open_path(path);
         match opened {

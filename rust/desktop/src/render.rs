@@ -73,9 +73,22 @@ impl CanvasRender {
     /// text caret drawn on their own transparent layer, then laid over the scene the canvas
     /// holds (the TS canvas stacks the overlay canvas above the scene canvas).
     pub fn draw_overlays(&mut self, canvas: &Canvas, graph: &Graph, screen: &ScreenState) {
+        let size = canvas.image_info().dimensions();
+        self.draw_overlays_in(canvas, graph, screen, (0, 0), (size.width, size.height));
+    }
+
+    /// [`Self::draw_overlays`] over one pane: `size` device pixels from `origin` on.
+    pub fn draw_overlays_in(
+        &mut self,
+        canvas: &Canvas,
+        graph: &Graph,
+        screen: &ScreenState,
+        origin: (i32, i32),
+        size: (i32, i32),
+    ) {
         let info = canvas.image_info();
         let info = ImageInfo::new(
-            info.dimensions(),
+            size,
             info.color_type(),
             AlphaType::Premul,
             info.color_space(),
@@ -96,7 +109,7 @@ impl CanvasRender {
         let image = layer.image_snapshot();
         canvas.save();
         canvas.reset_matrix();
-        canvas.draw_image(&image, (0, 0), None);
+        canvas.draw_image(&image, origin, None);
         canvas.restore();
     }
 
@@ -117,37 +130,12 @@ impl CanvasRender {
             u32::try_from(width as u64).map_err(|_| "canvas width out of range".to_owned())?;
         let height =
             u32::try_from(height as u64).map_err(|_| "canvas height out of range".to_owned())?;
-        let columns = i32::try_from(width).map_err(|_| "canvas width out of range".to_owned())?;
-        let rows = i32::try_from(height).map_err(|_| "canvas height out of range".to_owned())?;
-        let info = ImageInfo::new(
-            (columns, rows),
-            ColorType::RGBA8888,
-            AlphaType::Premul,
-            None,
-        );
-        let mut surface = surfaces::raster(&info, None, None)
-            .ok_or_else(|| format!("could not allocate a {width}×{height} raster surface"))?;
-        {
-            let canvas = surface.canvas();
+        raster(width, height, |canvas| {
             self.draw(canvas, graph, page_id, viewport, pixel_scale);
             if let Some(screen) = overlays {
                 self.draw_overlays(canvas, graph, screen);
             }
-        }
-        let pixmap = surface
-            .canvas()
-            .peek_pixels()
-            .ok_or_else(|| "the raster surface has no readable pixels".to_owned())?;
-        let row_bytes = pixmap.row_bytes();
-        let bytes = pixmap
-            .bytes()
-            .ok_or_else(|| "the raster surface has no readable pixels".to_owned())?;
-        let row_len = usize::try_from(width).unwrap_or(0) * 4;
-        let mut out = Vec::with_capacity(row_len * usize::try_from(height).unwrap_or(0));
-        for row in 0..usize::try_from(height).unwrap_or(0) {
-            out.extend_from_slice(&bytes[row * row_bytes..row * row_bytes + row_len]);
-        }
-        Ok((out, width, height))
+        })
     }
 
     /// The renderer's raster path for the viewport: `render_to_surface`'s 2× supersampled
@@ -190,6 +178,39 @@ impl CanvasRender {
             false,
         )
     }
+}
+
+/// Draws into a CPU surface and returns its pixels (RGBA8888 premultiplied) and its size.
+pub fn raster(
+    width: u32,
+    height: u32,
+    draw: impl FnOnce(&Canvas),
+) -> Result<(Vec<u8>, u32, u32), String> {
+    let columns = i32::try_from(width).map_err(|_| "canvas width out of range".to_owned())?;
+    let rows = i32::try_from(height).map_err(|_| "canvas height out of range".to_owned())?;
+    let info = ImageInfo::new(
+        (columns, rows),
+        ColorType::RGBA8888,
+        AlphaType::Premul,
+        None,
+    );
+    let mut surface = surfaces::raster(&info, None, None)
+        .ok_or_else(|| format!("could not allocate a {width}×{height} raster surface"))?;
+    draw(surface.canvas());
+    let pixmap = surface
+        .canvas()
+        .peek_pixels()
+        .ok_or_else(|| "the raster surface has no readable pixels".to_owned())?;
+    let row_bytes = pixmap.row_bytes();
+    let bytes = pixmap
+        .bytes()
+        .ok_or_else(|| "the raster surface has no readable pixels".to_owned())?;
+    let row_len = usize::try_from(width).unwrap_or(0) * 4;
+    let mut out = Vec::with_capacity(row_len * usize::try_from(height).unwrap_or(0));
+    for row in 0..usize::try_from(height).unwrap_or(0) {
+        out.extend_from_slice(&bytes[row * row_bytes..row * row_bytes + row_len]);
+    }
+    Ok((out, width, height))
 }
 
 /// The page background the canvas clears to (`state.pageColor` in `renderFromEditorState`).
@@ -365,23 +386,34 @@ impl GpuCanvas {
         overlays: Option<&ScreenState>,
     ) -> Result<(), String> {
         let start = std::time::Instant::now();
-        {
-            let canvas = self.surface.canvas();
-            render.draw(canvas, graph, page_id, viewport, dpr);
-            let drawn = start.elapsed();
-            if let Some(screen) = overlays {
-                render.draw_overlays(canvas, graph, screen);
-            }
-            self.spans[0] = drawn.as_secs_f64() * 1000.0;
-            self.spans[1] = (start.elapsed() - drawn).as_secs_f64() * 1000.0;
+        let canvas = self.surface.canvas();
+        render.draw(canvas, graph, page_id, viewport, dpr);
+        let drawn = start.elapsed();
+        if let Some(screen) = overlays {
+            render.draw_overlays(canvas, graph, screen);
         }
-        let before_flush = start.elapsed();
+        self.spans[0] = drawn.as_secs_f64() * 1000.0;
+        self.spans[1] = (start.elapsed() - drawn).as_secs_f64() * 1000.0;
+        self.submit()
+    }
+
+    /// Draws a document's split views into the texture, one after another.
+    pub fn render_panes(&mut self, app: &mut crate::App, dpr: f64) -> Result<(), String> {
+        let start = std::time::Instant::now();
+        app.draw_panes(self.surface.canvas(), dpr, true);
+        self.spans[0] = start.elapsed().as_secs_f64() * 1000.0;
+        self.spans[1] = 0.0;
+        self.submit()
+    }
+
+    fn submit(&mut self) -> Result<(), String> {
+        let start = std::time::Instant::now();
         let result = self
             .skia
             .flush_and_submit()
             .map(|_| ())
             .map_err(|error| format!("Skia flush failed: {error:?}"));
-        self.spans[2] = (start.elapsed() - before_flush).as_secs_f64() * 1000.0;
+        self.spans[2] = start.elapsed().as_secs_f64() * 1000.0;
         result
     }
 

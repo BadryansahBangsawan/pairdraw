@@ -35,12 +35,15 @@ pub struct Workspace {
     pub preferences: PreferencesState,
     /// The logical canvas size every editor draws into.
     pub canvas_size: (f64, f64),
+    /// Where each split view's canvas last sat (`canvasOrigins`), shared by the window's tabs.
+    pane_origins: crate::panes::PaneOrigins,
     /// The resolved interface theme new documents start with (`createDocumentGraph(kind, theme)`).
     pub theme: Option<core_editor::e3::InterfaceTheme>,
     /// Persistent recovery snapshots store (files under app data dir or override).
     pub recovery_store: crate::services::RecoveryStoreHandle,
     /// Keychain / memory credential store.
     pub credential_store: crate::services::SharedCredentialStore,
+    pub diagnostics: crate::diagnostics_events::SharedDiagnostics,
     /// MCP client config installer store.
     pub mcp_client_store: crate::services::SharedMcpClientStore,
 }
@@ -54,37 +57,63 @@ pub fn now_iso() -> String {
     app_documents::recent::iso_from_ms(ms)
 }
 
+/// The stored app preferences, theme and locale, each at its default when unset or unknown.
+pub fn read_preferences(storage: &LocalStorage) -> PreferencesState {
+    PreferencesState {
+        preferences: storage
+            .get(STORAGE_KEY)
+            .map(|raw| app_documents::read_stored_app_preferences(&raw))
+            .unwrap_or_else(app_documents::default_app_preferences),
+        theme: storage
+            .get(THEME_STORAGE_KEY)
+            .filter(|theme| app_documents::preferences::APP_THEMES.contains(&theme.as_str()))
+            .unwrap_or_else(|| app_documents::preferences::DEFAULT_THEME.to_owned()),
+        locale: storage
+            .get(LOCALE_STORAGE_KEY)
+            .filter(|locale| {
+                app_documents::preferences::AVAILABLE_LOCALES.contains(&locale.as_str())
+            })
+            .unwrap_or_else(|| app_documents::preferences::DEFAULT_LOCALE.to_owned()),
+    }
+}
+
 impl Workspace {
     /// A window with no tabs yet, reading its preferences from `storage`.
     pub fn new(storage: LocalStorage, canvas_size: (f64, f64)) -> Self {
-        let preferences = PreferencesState {
-            preferences: storage
-                .get(STORAGE_KEY)
-                .map(|raw| app_documents::read_stored_app_preferences(&raw))
-                .unwrap_or_else(app_documents::default_app_preferences),
-            theme: storage
-                .get(THEME_STORAGE_KEY)
-                .filter(|theme| app_documents::preferences::APP_THEMES.contains(&theme.as_str()))
-                .unwrap_or_else(|| app_documents::preferences::DEFAULT_THEME.to_owned()),
-            locale: storage
-                .get(LOCALE_STORAGE_KEY)
-                .filter(|locale| {
-                    app_documents::preferences::AVAILABLE_LOCALES.contains(&locale.as_str())
-                })
-                .unwrap_or_else(|| app_documents::preferences::DEFAULT_LOCALE.to_owned()),
-        };
+        let preferences = read_preferences(&storage);
         Self {
             registry: DocumentRegistry::new(),
             apps: HashMap::new(),
             storage,
             preferences,
             canvas_size,
+            pane_origins: crate::panes::PaneOrigins::new(),
             theme: None,
             recovery_store: crate::services::RecoveryStoreHandle::memory_only(),
             credential_store: crate::services::memory_credential_store(),
+            diagnostics: Default::default(),
             mcp_client_store: crate::services::memory_mcp_client_store(
                 crate::services::MemoryMcpClientStore::empty(),
             ),
+        }
+    }
+
+    /// The stores this window shares with the app's other windows.
+    pub fn stores(&self) -> crate::services::AppStores {
+        crate::services::AppStores {
+            recovery: self.recovery_store.clone(),
+            credentials: std::sync::Arc::clone(&self.credential_store),
+            mcp_clients: Some(std::sync::Arc::clone(&self.mcp_client_store)),
+            diagnostics: Rc::clone(&self.diagnostics),
+        }
+    }
+
+    pub fn use_stores(&mut self, stores: crate::services::AppStores) {
+        self.recovery_store = stores.recovery;
+        self.credential_store = stores.credentials;
+        self.diagnostics = stores.diagnostics;
+        if let Some(mcp_clients) = stores.mcp_clients {
+            self.mcp_client_store = mcp_clients;
         }
     }
 
@@ -204,7 +233,7 @@ impl Workspace {
         if let Some(app) = self.active_app() {
             let mut app = app.borrow_mut();
             let (width, height) = self.canvas_size;
-            if app.viewport.width != width || app.viewport.height != height {
+            if app.canvas_area() != (width, height) {
                 app.set_size(width, height);
             }
             app.dirty = true;
@@ -215,6 +244,17 @@ impl Workspace {
     pub fn set_canvas_size(&mut self, width: f64, height: f64) {
         self.canvas_size = (width, height);
         self.show_active();
+        self.carry_pane_origins();
+    }
+
+    /// `carryCanvasOrigin`: the panes in front pan by how far their canvases moved since a pane
+    /// of the same id last drew in this window.
+    pub fn carry_pane_origins(&mut self) {
+        if let Some(app) = self.active_app()
+            && let Ok(mut app) = app.try_borrow_mut()
+        {
+            app.carry_pane_origins(&mut self.pane_origins);
+        }
     }
 
     /// Copies each editor's name, dirty state and pages into its tab.

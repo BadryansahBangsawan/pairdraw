@@ -80,7 +80,16 @@ impl PreviewCapture {
     /// The cancel's `node.source = structuredClone(source)` for each marked layer: the marks go
     /// back without a node update, so no event is published.
     pub fn restore_sources_silently(&self, g: &mut Graph) {
+        self.restore_sources_silently_except(g, &IndexSet::new());
+    }
+
+    /// `restoreSources` silently, leaving the layers in `skip` alone (a deleted layer's
+    /// replacement keeps its own source).
+    pub fn restore_sources_silently_except(&self, g: &mut Graph, skip: &IndexSet<JsString>) {
         for (id, source) in &self.sources_before {
+            if skip.contains(id) {
+                continue;
+            }
             if let Some(node) = g.nodes.get_mut(id) {
                 node.source = source.clone();
             }

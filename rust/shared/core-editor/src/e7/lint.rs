@@ -2221,11 +2221,7 @@ pub(crate) fn to_fixed2(x: f64) -> String {
     }
     let split = digits.len() - 2;
     let text = String::from_utf8_lossy(&digits).into_owned();
-    let sign = if x < 0.0 && digits.iter().any(|d| *d != b'0') {
-        "-"
-    } else {
-        ""
-    };
+    let sign = if x < 0.0 { "-" } else { "" };
     format!("{sign}{}.{}", &text[..split], &text[split..])
 }
 

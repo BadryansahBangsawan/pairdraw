@@ -28,6 +28,7 @@ pub mod canvas_input;
 mod color_space;
 pub mod driver;
 pub mod e10;
+pub use e10::icons;
 pub mod e11;
 pub mod e3;
 pub mod e4;
@@ -176,6 +177,8 @@ pub struct Editor {
     custom_actions: HashMap<u64, CustomAction>,
     /// The next custom callback id.
     next_custom_action: u64,
+    /// `getViewportSize()`: the editor's canvas size in CSS pixels (800x600 headless default).
+    pub viewport_size: (f64, f64),
 }
 
 /// What reading `member` of `undefined` throws.
@@ -271,6 +274,10 @@ pub(crate) fn generated_frame_owner(g: &Graph, node: &SceneNode) -> R<Option<JsS
 impl Editor {
     /// `createEditor({ graph })`: the first page is current, nothing is selected, and the undo
     /// manager takes the graph's edited-field marks.
+    pub fn set_viewport_size(&mut self, width: f64, height: f64) {
+        self.viewport_size = (width, height);
+    }
+
     pub fn new(g: &Graph) -> R<Self> {
         let page = g
             .get_pages(false)
@@ -296,6 +303,7 @@ impl Editor {
             live_wraps: Vec::new(),
             custom_actions: HashMap::new(),
             next_custom_action: 0,
+            viewport_size: (800.0, 600.0),
         };
         Ok(editor)
     }

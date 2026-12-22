@@ -594,12 +594,13 @@ function e1bOps(name: string, op: Op, graph: SceneGraph): string | undefined {
 }
 
 /** Why the driver's icon table does not match the typed model, as the Rust port reads it. */
-function iconTableProblem(icons: Record<string, unknown>): string | null {
+export function iconTableProblem(icons: Record<string, unknown>): string | null {
   for (const value of Object.values(icons)) {
     if (!isRecord(value)) return 'an icon must be an object'
     for (const key of ['prefix', 'name'])
       if (typeof value[key] !== 'string') return `an icon's "${key}" is invalid`
     if (typeof value.width !== 'number') return `an icon's "width" is invalid`
+    if (typeof value.height !== 'number') return `an icon's "height" is invalid`
     const paths = value.paths
     if (!Array.isArray(paths)) return `an icon's "paths" is invalid`
     for (const path of paths) {
@@ -612,6 +613,9 @@ function iconTableProblem(icons: Record<string, unknown>): string | null {
         if (paint !== null && paint !== undefined && typeof paint !== 'string')
           return `an icon's "${key}" is invalid`
       }
+      if (path.fillOpacity !== undefined && typeof path.fillOpacity !== 'number')
+        return `an icon's "fillOpacity" is invalid`
+      if (typeof path.strokeWidth !== 'number') return `an icon's "strokeWidth" is invalid`
       for (const key of ['strokeCap', 'strokeJoin'])
         if (typeof path[key] !== 'string') return `an icon's "${key}" is invalid`
     }

@@ -2,15 +2,18 @@
 //! the process fetch (`packages/core/src/icons/{index,provider,api,material-symbols}.ts`,
 //! `svg.ts`), inline `<svg>` artwork, and `placeIcon` reused from E7.
 
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
+use std::rc::Rc;
 use std::sync::Mutex;
 
 use core_svg_paint::normalize_svg_paint;
-use core_web_font::{FetchInit, FetchResponse, WebFontFetch, process_web_font_fetch, sfnt_font};
+pub use core_web_font::{FetchError, FetchInit, FetchResponse, WebFontFetch};
+use core_web_font::{process_web_font_fetch, sfnt_font};
 use design_jsx::renderer::{
     Artwork, ArtworkPath, ArtworkPlacement, RenderHost, SvgSource, TreeChild, TreeNode,
 };
 use ferrigura_jsmath::node::hypot;
+use indexmap::IndexMap;
 use js_value::{JsObject, JsValue, ops};
 use scene_graph::scene::Graph;
 use scene_graph::types::{JsString, VectorNetwork};
@@ -71,17 +74,23 @@ fn fetch_get(url: &str) -> Result<FetchResponse, String> {
     fetch(url, FetchInit::none())
 }
 
-/// `fetch(url, { headers: { 'user-agent': ... } })`.
-fn fetch_with_u(req: &str) -> Result<FetchResponse, String> {
-    fetch(
-        req,
-        FetchInit {
-            headers: vec![(
-                "user-agent".to_owned(),
-                "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/121.0.0.0 Safari/537.36".to_owned(),
-            )],
-        },
-    )
+/// The process's configured fetch as a [`WebFontFetch`], for providers the app builds.
+pub struct ProcessFetch;
+
+impl WebFontFetch for ProcessFetch {
+    fn fetch(&mut self, url: &str, init: &FetchInit) -> Result<FetchResponse, FetchError> {
+        let mut inner = process_web_font_fetch()
+            .ok_or_else(|| FetchError("web font fetch is offline for this process".to_owned()))?;
+        inner.fetch(url, init)
+    }
+}
+
+fn fetch_via(
+    fetcher: &mut dyn WebFontFetch,
+    url: &str,
+    init: FetchInit,
+) -> Result<FetchResponse, String> {
+    fetcher.fetch(url, &init).map_err(|error| error.to_string())
 }
 
 /// `encodeURIComponent` as ofetch's query value encoder writes it (space `+`, comma kept).
@@ -133,7 +142,7 @@ fn json_field(raw: &serde_json::Value, key: &str) -> serde_json::Value {
 }
 
 /// `parseIconName(name)`: `prefix:name`, or `None` when the name has no set.
-fn parse_icon_name(name: &str) -> Option<(&str, &str)> {
+pub fn parse_icon_name(name: &str) -> Option<(&str, &str)> {
     let colon = name.find(':')?;
     if colon == 0 || colon == name.len() - 1 {
         return None;
@@ -207,7 +216,7 @@ fn icon_props(value: &serde_json::Value, alias: bool) -> Result<IconProps, Strin
 }
 
 /// A validated Iconify set (`iconSetSchema`).
-struct IconSet {
+pub struct IconSet {
     data: serde_json::Value,
     icons: HashMap<String, IconProps>,
     aliases: HashMap<String, (String, IconProps)>,
@@ -429,8 +438,12 @@ fn material_options() -> Vec<(&'static str, f64)> {
 }
 
 /// `fetchMaterialSymbolsFont(fetcher, prefix, names)`: Google's variable font, as WOFF2 decoded
-/// to sfnt bytes.
-fn fetch_material_symbols_font(prefix: &str, names: &[String]) -> Result<Vec<u8>, String> {
+/// to sfnt bytes, over the given fetch.
+fn fetch_material_symbols_font_via(
+    fetcher: &mut dyn WebFontFetch,
+    prefix: &str,
+    names: &[String],
+) -> Result<Vec<u8>, String> {
     let mut sorted: Vec<String> = names.to_vec();
     sorted.sort();
     let family = format!(
@@ -443,7 +456,16 @@ fn fetch_material_symbols_font(prefix: &str, names: &[String]) -> Result<Vec<u8>
         encode_form(&sorted.join(","))
     );
     let url = format!("https://fonts.googleapis.com/css2?{query}");
-    let css = fetch_with_u(&url)?;
+    let css = fetch_via(
+        fetcher,
+        &url,
+        FetchInit {
+            headers: vec![(
+                "user-agent".to_owned(),
+                "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/121.0.0.0 Safari/537.36".to_owned(),
+            )],
+        },
+    )?;
     if !css.ok() {
         return Err(format!("Google Fonts answered {} for {prefix}", css.status));
     }
@@ -454,20 +476,26 @@ fn fetch_material_symbols_font(prefix: &str, names: &[String]) -> Result<Vec<u8>
         .and_then(|captures| captures.get(1))
         .map(|matched| matched.as_str().to_owned())
         .ok_or_else(|| format!("Google Fonts served no font for {prefix}"))?;
-    let file = fetch_get(&font_url)?;
+    let file = fetch_via(fetcher, &font_url, FetchInit::none())?;
     if !file.ok() {
         return Err(format!(
             "Google Fonts answered {} for {font_url}",
             file.status
         ));
     }
-    let bytes = sfnt_font(file.body)?;
+    let bytes =
+        sfnt_font(file.body).map_err(|_| "Failed to decompress the font data.".to_owned())?;
     if !has_glyphs(&bytes) {
         return Err(format!(
             "Google Fonts served a font for {prefix} that cannot be read"
         ));
     }
     Ok(bytes)
+}
+
+/// `fetchMaterialSymbolsFont(fetcher, prefix, names)` over the process fetch.
+fn fetch_material_symbols_font(prefix: &str, names: &[String]) -> Result<Vec<u8>, String> {
+    fetch_material_symbols_font_via(&mut ProcessFetch, prefix, names)
 }
 
 /// `harfBuzzFont(bytes) !== null`: the font maps at least one glyph (`maxp.numGlyphs`).
@@ -515,9 +543,18 @@ fn material_glyph(data: &[u8], name: &str) -> Result<Option<u16>, String> {
 
 /// `pathData(glyphCommands(font, fontInstance(font, variations), glyph, size, size))`.
 fn material_path_data(data: &[u8], glyph: u16, size: f64) -> Result<String, String> {
-    let axes: Vec<(String, f64)> = material_options()
-        .into_iter()
-        .map(|(axis, value)| (axis.to_owned(), value))
+    material_path_data_axes(data, glyph, size, &material_options())
+}
+
+fn material_path_data_axes(
+    data: &[u8],
+    glyph: u16,
+    size: f64,
+    axes: &[(&str, f64)],
+) -> Result<String, String> {
+    let axes: Vec<(String, f64)> = axes
+        .iter()
+        .map(|(axis, value)| ((*axis).to_owned(), *value))
         .collect();
     let (_, outline) = material_hooks()?;
     let Some(outline) = outline(data, &axes, glyph) else {
@@ -950,6 +987,1365 @@ impl RenderHost for RenderArtworkHost {
     ) -> Result<JsString, String> {
         create_artwork(graph, artwork, placement)
     }
+}
+
+// ---------------------------------------------------------------------------------------------
+// The public icon provider (`icons/{api,provider,sets,schema}.ts`, `material-symbols/*`)
+
+/// A control for how a set's icons are drawn (`IconOption`, `icons/types.ts:31`).
+#[derive(Clone, Debug, PartialEq)]
+pub enum IconOption {
+    Range {
+        key: String,
+        name: String,
+        min: f64,
+        max: f64,
+        default: f64,
+        step: f64,
+    },
+    Choice {
+        key: String,
+        name: String,
+        values: Vec<String>,
+        default: String,
+    },
+}
+
+impl IconOption {
+    pub fn key(&self) -> &str {
+        match self {
+            IconOption::Range { key, .. } | IconOption::Choice { key, .. } => key,
+        }
+    }
+
+    pub fn name(&self) -> &str {
+        match self {
+            IconOption::Range { name, .. } | IconOption::Choice { name, .. } => name,
+        }
+    }
+
+    pub fn default_value(&self) -> JsValue {
+        match self {
+            IconOption::Range { default, .. } => JsValue::Number(*default),
+            IconOption::Choice { default, .. } => JsValue::string(default),
+        }
+    }
+}
+
+/// An icon set in the catalogue (`IconCollection`, `icons/types.ts:43`).
+#[derive(Clone, Debug, PartialEq)]
+pub struct IconCollection {
+    pub prefix: String,
+    pub name: String,
+    pub total: f64,
+    pub category: Option<String>,
+    pub license: Option<String>,
+    pub multicolor: bool,
+    pub options: Option<Vec<IconOption>>,
+}
+
+/// A search answer (`IconSearchResult`, `icons/types.ts:39`): the raw collections object as the
+/// API sent it, and the number of icons returned.
+#[derive(Clone, Debug, PartialEq)]
+pub struct IconSearchResult {
+    pub icons: Vec<String>,
+    pub total: f64,
+    pub collections: serde_json::Value,
+}
+
+#[derive(Clone, Debug, Default)]
+pub struct IconSearchOptions {
+    pub limit: Option<f64>,
+    pub prefix: Option<String>,
+}
+
+/// Where icons come from: search, paths and previews. Fetching is blocking; run it off the UI
+/// thread.
+pub trait IconProvider {
+    fn search(
+        &mut self,
+        query: &str,
+        options: &IconSearchOptions,
+    ) -> Result<IconSearchResult, String>;
+    /// Each named icon at `size`; names the source lacks are left out.
+    fn icons(
+        &mut self,
+        names: &[String],
+        size: f64,
+        options: Option<&JsValue>,
+    ) -> Result<IndexMap<String, crate::e7::IconData>, String>;
+    fn previews(&mut self, names: &[String]) -> Result<IndexMap<String, String>, String>;
+    fn collections(&mut self) -> Result<Vec<IconCollection>, String>;
+    fn browse(&mut self, prefix: &str) -> Result<Vec<String>, String>;
+}
+
+/// `ICONIFY_API` (`icons/api.ts:8`).
+pub const ICONIFY_API: &str = "https://api.iconify.design";
+
+/// A request failure and whether `fetch` itself threw before a `Response` existed.
+///
+/// The batches in `createIconifyProvider` run together under `Promise.all`, which rejects with the
+/// first promise to reject: a throwing `fetch` settles before an HTTP or parse failure, and equal
+/// failures follow request order.
+#[derive(Clone, Debug)]
+struct RequestFailure {
+    message: String,
+    immediate: bool,
+}
+
+fn invalid_icon_name(name: &str) -> String {
+    format!("Invalid icon name \"{name}\". Use prefix:name format (e.g. lucide:heart, mdi:home)")
+}
+
+fn js_number_text(value: f64) -> String {
+    String::from_utf16_lossy(&ops::to_js_string(&JsValue::Number(value)).unwrap_or_default())
+}
+
+/// `Array.prototype.slice` end bound with a numeric argument; `None` is no bound.
+fn slice_bound(limit: Option<f64>, len: usize) -> usize {
+    let Some(limit) = limit else {
+        return len;
+    };
+    if limit.is_nan() {
+        return 0;
+    }
+    let len_f = len as f64;
+    let mut bound = if limit.is_infinite() {
+        if limit > 0.0 { len_f } else { 0.0 }
+    } else {
+        limit.trunc()
+    };
+    if bound < 0.0 {
+        bound = (len_f + bound).max(0.0);
+    }
+    bound.min(len_f) as usize
+}
+
+fn parse_collections(text: &str) -> Result<Vec<IconCollection>, String> {
+    let bad = || "Iconify API returned an unexpected set list".to_owned();
+    let value: serde_json::Value = serde_json::from_str(text).map_err(|_| bad())?;
+    let object = value.as_object().ok_or_else(bad)?;
+    let mut out = Vec::new();
+    for (prefix, info) in object {
+        let info = info.as_object().ok_or_else(bad)?;
+        let name = info
+            .get("name")
+            .and_then(serde_json::Value::as_str)
+            .ok_or_else(bad)?;
+        let total = info
+            .get("total")
+            .and_then(serde_json::Value::as_f64)
+            .ok_or_else(bad)?;
+        let category = match info.get("category") {
+            None => None,
+            Some(serde_json::Value::String(value)) => Some(value.clone()),
+            Some(_) => return Err(bad()),
+        };
+        let license = match info.get("license") {
+            None => None,
+            Some(serde_json::Value::Object(license)) => match license.get("title") {
+                Some(serde_json::Value::String(title)) => Some(title.clone()),
+                _ => return Err(bad()),
+            },
+            Some(_) => return Err(bad()),
+        };
+        let palette = match info.get("palette") {
+            None => false,
+            Some(serde_json::Value::Bool(flag)) => *flag,
+            Some(_) => return Err(bad()),
+        };
+        let hidden = match info.get("hidden") {
+            None => false,
+            Some(serde_json::Value::Bool(flag)) => *flag,
+            Some(_) => return Err(bad()),
+        };
+        if hidden {
+            continue;
+        }
+        out.push(IconCollection {
+            prefix: prefix.clone(),
+            name: name.to_owned(),
+            total,
+            category,
+            license,
+            multicolor: palette,
+            options: None,
+        });
+    }
+    Ok(out)
+}
+
+fn parse_collection_icons(prefix: &str, text: &str) -> Result<Vec<String>, String> {
+    let bad = || format!("Iconify API returned an unexpected list for \"{prefix}\"");
+    let value: serde_json::Value = serde_json::from_str(text).map_err(|_| bad())?;
+    let object = value.as_object().ok_or_else(bad)?;
+    let strings = |key: &str| -> Result<Vec<String>, String> {
+        match object.get(key) {
+            None => Ok(Vec::new()),
+            Some(serde_json::Value::Array(items)) => items
+                .iter()
+                .map(|item| item.as_str().map(str::to_owned).ok_or_else(bad))
+                .collect(),
+            Some(_) => Err(bad()),
+        }
+    };
+    let mut names = strings("uncategorized")?;
+    match object.get("categories") {
+        None => {}
+        Some(serde_json::Value::Object(categories)) => {
+            for list in categories.values() {
+                let list = list.as_array().ok_or_else(bad)?;
+                for item in list {
+                    names.push(item.as_str().map(str::to_owned).ok_or_else(bad)?);
+                }
+            }
+        }
+        Some(_) => return Err(bad()),
+    }
+    match object.get("hidden") {
+        None => {}
+        Some(serde_json::Value::Array(items)) => {
+            for item in items {
+                item.as_str().ok_or_else(bad)?;
+            }
+        }
+        Some(_) => return Err(bad()),
+    }
+    let mut unique: Vec<String> = Vec::new();
+    for name in names {
+        if !unique.contains(&name) {
+            unique.push(name);
+        }
+    }
+    Ok(unique
+        .into_iter()
+        .map(|name| format!("{prefix}:{name}"))
+        .collect())
+}
+
+/// The Iconify API client (`createIconifyAPIClient`, `icons/api.ts:11`).
+pub struct IconifyApiClient {
+    fetcher: Box<dyn WebFontFetch>,
+    base_url: String,
+}
+
+impl Default for IconifyApiClient {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
+impl IconifyApiClient {
+    pub fn new() -> Self {
+        Self::with_base_url(Box::new(ProcessFetch), ICONIFY_API)
+    }
+
+    pub fn with_fetcher(fetcher: Box<dyn WebFontFetch>) -> Self {
+        Self::with_base_url(fetcher, ICONIFY_API)
+    }
+
+    pub fn with_base_url(fetcher: Box<dyn WebFontFetch>, base_url: &str) -> Self {
+        Self {
+            fetcher,
+            base_url: base_url.trim_end_matches('/').to_owned(),
+        }
+    }
+
+    fn url(&self, path: &str, query: &[(&str, String)]) -> String {
+        let mut url = format!("{}{}", self.base_url, path);
+        if !query.is_empty() {
+            url.push('?');
+            let parts: Vec<String> = query
+                .iter()
+                .map(|(key, value)| format!("{key}={}", encode_ofetch_query(value)))
+                .collect();
+            url.push_str(&parts.join("&"));
+        }
+        url
+    }
+
+    fn response(&mut self, path: &str, query: &[(&str, String)]) -> Result<FetchResponse, String> {
+        let url = self.url(path, query);
+        fetch_via(&mut *self.fetcher, &url, FetchInit::none())
+            .map_err(|error| format!("[GET] \"{url}\": <no response> {error}"))
+    }
+
+    fn text_outcome(
+        &mut self,
+        path: &str,
+        query: &[(&str, String)],
+        what: &str,
+    ) -> Result<String, RequestFailure> {
+        let response = self
+            .response(path, query)
+            .map_err(|message| RequestFailure {
+                message,
+                immediate: true,
+            })?;
+        if !response.ok() {
+            return Err(RequestFailure {
+                message: format!("Iconify API error: {} for {what}", response.status),
+                immediate: false,
+            });
+        }
+        Ok(response.text())
+    }
+
+    fn text(&mut self, path: &str, query: &[(&str, String)], what: &str) -> Result<String, String> {
+        self.text_outcome(path, query, what)
+            .map_err(|error| error.message)
+    }
+
+    fn fetch_collection_outcome(
+        &mut self,
+        prefix: &str,
+        icon_names: &[String],
+    ) -> Result<IconSet, RequestFailure> {
+        let body = self.text_outcome(
+            &format!("/{prefix}.json"),
+            &[("icons", icon_names.join(","))],
+            &format!("prefix \"{prefix}\""),
+        )?;
+        parse_icon_set(&body, prefix).map_err(|message| RequestFailure {
+            message,
+            immediate: false,
+        })
+    }
+
+    pub fn fetch_collection(
+        &mut self,
+        prefix: &str,
+        icon_names: &[String],
+    ) -> Result<IconSet, String> {
+        self.fetch_collection_outcome(prefix, icon_names)
+            .map_err(|error| error.message)
+    }
+
+    pub fn collections(&mut self) -> Result<Vec<IconCollection>, String> {
+        let body = self.text("/collections", &[], "the icon set list")?;
+        parse_collections(&body)
+    }
+
+    pub fn collection_icons(&mut self, prefix: &str) -> Result<Vec<String>, String> {
+        let body = self.text(
+            "/collection",
+            &[("prefix", prefix.to_owned())],
+            &format!("prefix \"{prefix}\""),
+        )?;
+        parse_collection_icons(prefix, &body)
+    }
+
+    pub fn search(
+        &mut self,
+        query: &str,
+        options: &IconSearchOptions,
+    ) -> Result<IconSearchResult, String> {
+        let mut params: Vec<(&str, String)> = vec![("query", query.to_owned())];
+        if let Some(limit) = options.limit {
+            params.push(("limit", js_number_text(limit)));
+        }
+        if let Some(prefix) = &options.prefix {
+            params.push(("prefix", prefix.clone()));
+        }
+        let response = self.response("/search", &params)?;
+        if !response.ok() {
+            return Err(format!("Iconify search error: {}", response.status));
+        }
+        let body = response.text();
+        let data: serde_json::Value =
+            serde_json::from_str(&body).unwrap_or(serde_json::Value::String(body));
+        let limit = options.limit.unwrap_or(5.0);
+        let (icons, total, collections) = match &data {
+            serde_json::Value::Null => (
+                Vec::new(),
+                0.0,
+                serde_json::Value::Object(serde_json::Map::new()),
+            ),
+            serde_json::Value::Object(object) => {
+                let icons = match object.get("icons") {
+                    Some(serde_json::Value::Array(items)) => {
+                        let bound = slice_bound(Some(limit), items.len());
+                        let mut out = Vec::with_capacity(bound);
+                        for item in &items[..bound] {
+                            if let serde_json::Value::String(name) = item {
+                                out.push(name.clone());
+                            }
+                        }
+                        out
+                    }
+                    Some(serde_json::Value::Null) => {
+                        return Err(
+                            "TypeError: Cannot read properties of null (reading 'slice')"
+                                .to_owned(),
+                        );
+                    }
+                    Some(_) => {
+                        return Err("TypeError: data.icons.slice is not a function".to_owned());
+                    }
+                    None => {
+                        return Err(
+                            "TypeError: Cannot read properties of undefined (reading 'slice')"
+                                .to_owned(),
+                        );
+                    }
+                };
+                let total = object
+                    .get("total")
+                    .and_then(serde_json::Value::as_f64)
+                    .unwrap_or(0.0);
+                let collections = match object.get("collections") {
+                    None | Some(serde_json::Value::Null) => {
+                        serde_json::Value::Object(serde_json::Map::new())
+                    }
+                    Some(value) => value.clone(),
+                };
+                (icons, total, collections)
+            }
+            _ => {
+                return Err(
+                    "TypeError: Cannot read properties of undefined (reading 'slice')".to_owned(),
+                );
+            }
+        };
+        Ok(IconSearchResult {
+            icons,
+            total,
+            collections,
+        })
+    }
+}
+
+/// `createIconifyProvider` (`icons/provider.ts:57`).
+pub struct IconifyProvider {
+    client: IconifyApiClient,
+    entries: HashMap<String, IconProps>,
+    built: HashMap<String, crate::e7::IconData>,
+    catalogue: Option<Vec<IconCollection>>,
+    sets: HashMap<String, Vec<String>>,
+    absent: HashSet<String>,
+}
+
+impl Default for IconifyProvider {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
+impl IconifyProvider {
+    pub fn new() -> Self {
+        Self::with_client(IconifyApiClient::new())
+    }
+
+    pub fn with_fetcher(fetcher: Box<dyn WebFontFetch>) -> Self {
+        Self::with_client(IconifyApiClient::with_fetcher(fetcher))
+    }
+
+    pub fn with_client(client: IconifyApiClient) -> Self {
+        Self {
+            client,
+            entries: HashMap::new(),
+            built: HashMap::new(),
+            catalogue: None,
+            sets: HashMap::new(),
+            absent: HashSet::new(),
+        }
+    }
+
+    fn load(&mut self, names: &[String]) -> Result<(), String> {
+        let mut needed: IndexMap<String, Vec<String>> = IndexMap::new();
+        for name in names {
+            if self.entries.contains_key(name) || self.absent.contains(name) {
+                continue;
+            }
+            let Some((prefix, icon_name)) = parse_icon_name(name) else {
+                return Err(invalid_icon_name(name));
+            };
+            needed
+                .entry(prefix.to_owned())
+                .or_default()
+                .push(icon_name.to_owned());
+        }
+        let mut winner: Option<(u8, usize, String)> = None;
+        let mut request_index = 0usize;
+        for (prefix, icon_names) in needed {
+            let mut start = 0;
+            while start < icon_names.len() {
+                let end = (start + 100).min(icon_names.len());
+                let part = &icon_names[start..end];
+                match self.client.fetch_collection_outcome(&prefix, part) {
+                    Ok(collection) => {
+                        for icon_name in part {
+                            let icon = get_icon_data(&collection, icon_name);
+                            let name = format!("{prefix}:{icon_name}");
+                            if let Some(icon) = icon {
+                                self.entries.insert(name, icon);
+                            } else {
+                                self.absent.insert(name);
+                            }
+                        }
+                    }
+                    Err(error) => {
+                        let immediate = if error.immediate { 0 } else { 1 };
+                        let candidate = (immediate, request_index, error.message);
+                        if winner.as_ref().is_none_or(|current| {
+                            (candidate.0, candidate.1) < (current.0, current.1)
+                        }) {
+                            winner = Some(candidate);
+                        }
+                    }
+                }
+                request_index += 1;
+                start = end;
+            }
+        }
+        if let Some((_, _, error)) = winner {
+            return Err(error);
+        }
+        Ok(())
+    }
+
+    fn preview_html(props: &IconProps) -> Result<String, String> {
+        let rendered = core_svg_element::icon_data::iconify_svg(&icon_props_js(props))?;
+        let [left, top, width, height] = rendered.view_box;
+        let ratio = width / height;
+        let width_attr = if ratio == 1.0 {
+            "1em".to_owned()
+        } else {
+            format!("{}em", js_number_text((ratio * 100.0).ceil() / 100.0))
+        };
+        let mut attributes = format!(
+            " width=\"{width_attr}\" height=\"1em\" viewBox=\"{} {} {} {}\"",
+            js_number_text(left),
+            js_number_text(top),
+            js_number_text(width),
+            js_number_text(height)
+        );
+        if rendered.body.contains("xlink:") {
+            attributes.push_str(" xmlns:xlink=\"http://www.w3.org/1999/xlink\"");
+        }
+        Ok(format!(
+            "<svg xmlns=\"http://www.w3.org/2000/svg\"{attributes}>{}</svg>",
+            rendered.body
+        ))
+    }
+}
+
+impl IconProvider for IconifyProvider {
+    fn search(
+        &mut self,
+        query: &str,
+        options: &IconSearchOptions,
+    ) -> Result<IconSearchResult, String> {
+        self.client.search(query, options)
+    }
+
+    fn icons(
+        &mut self,
+        names: &[String],
+        size: f64,
+        _options: Option<&JsValue>,
+    ) -> Result<IndexMap<String, crate::e7::IconData>, String> {
+        self.load(names)?;
+        let mut found = IndexMap::new();
+        for name in names {
+            let Some(entry) = self.entries.get(name) else {
+                continue;
+            };
+            let Some((prefix, icon_name)) = parse_icon_name(name) else {
+                continue;
+            };
+            let key = format!("{name}@{}", js_number_text(size));
+            let icon = if let Some(built) = self.built.get(&key) {
+                built.clone()
+            } else {
+                let artwork = build_icon_data(entry, prefix, icon_name, size)?;
+                let data = icon_data_from_artwork(artwork);
+                self.built.insert(key, data.clone());
+                data
+            };
+            found.insert(name.clone(), icon);
+        }
+        Ok(found)
+    }
+
+    fn previews(&mut self, names: &[String]) -> Result<IndexMap<String, String>, String> {
+        self.load(names)?;
+        let mut found = IndexMap::new();
+        for name in names {
+            let Some(entry) = self.entries.get(name) else {
+                continue;
+            };
+            found.insert(name.clone(), Self::preview_html(entry)?);
+        }
+        Ok(found)
+    }
+
+    fn collections(&mut self) -> Result<Vec<IconCollection>, String> {
+        if let Some(catalogue) = &self.catalogue {
+            return Ok(catalogue.clone());
+        }
+        let catalogue = self.client.collections()?;
+        self.catalogue = Some(catalogue.clone());
+        Ok(catalogue)
+    }
+
+    fn browse(&mut self, prefix: &str) -> Result<Vec<String>, String> {
+        if let Some(listed) = self.sets.get(prefix) {
+            return Ok(listed.clone());
+        }
+        let listed = self.client.collection_icons(prefix)?;
+        self.sets.insert(prefix.to_owned(), listed.clone());
+        Ok(listed)
+    }
+}
+
+fn icon_data_from_artwork(artwork: Artwork) -> crate::e7::IconData {
+    crate::e7::IconData {
+        prefix: artwork.prefix,
+        name: artwork.name,
+        width: artwork.width,
+        paths: artwork
+            .paths
+            .into_iter()
+            .map(|path| crate::e7::IconPath {
+                vector_network: path.vector_network,
+                fill: path.fill,
+                fill_opacity: path.fill_opacity,
+                stroke: path.stroke,
+                stroke_width: path.stroke_width,
+                stroke_cap: path.stroke_cap,
+                stroke_join: path.stroke_join,
+            })
+            .collect(),
+        options: artwork.options,
+    }
+}
+
+/// `MATERIAL_SYMBOLS_PREFIXES` (`material-symbols/font.ts:12`).
+pub const MATERIAL_SYMBOLS_PREFIXES: [&str; 3] = MATERIAL_PREFIXES;
+
+/// `MATERIAL_SYMBOLS_OPTIONS` as the picker shows them (`material-symbols/font.ts:27`).
+pub fn material_symbols_option_controls() -> Vec<IconOption> {
+    vec![
+        IconOption::Range {
+            key: "opsz".to_owned(),
+            name: "Optical size".to_owned(),
+            min: 20.0,
+            max: 48.0,
+            default: 24.0,
+            step: 1.0,
+        },
+        IconOption::Range {
+            key: "wght".to_owned(),
+            name: "Weight".to_owned(),
+            min: 100.0,
+            max: 700.0,
+            default: 400.0,
+            step: 1.0,
+        },
+        IconOption::Range {
+            key: "FILL".to_owned(),
+            name: "Fill".to_owned(),
+            min: 0.0,
+            max: 1.0,
+            default: 0.0,
+            step: 1.0,
+        },
+        IconOption::Range {
+            key: "GRAD".to_owned(),
+            name: "Grade".to_owned(),
+            min: -50.0,
+            max: 200.0,
+            default: 0.0,
+            step: 1.0,
+        },
+    ]
+}
+
+fn js_max(a: f64, b: f64) -> f64 {
+    if a.is_nan() || b.is_nan() {
+        f64::NAN
+    } else if a > b || (a == 0.0 && b == 0.0 && a.is_sign_positive()) {
+        a
+    } else {
+        b
+    }
+}
+
+/// `materialSymbolsOptions(options)`: each axis clamped and defaulted.
+fn material_axes(options: Option<&JsValue>) -> Vec<(&'static str, f64)> {
+    let defaults = [
+        ("opsz", 24.0, 20.0, 48.0),
+        ("wght", 400.0, 100.0, 700.0),
+        ("FILL", 0.0, 0.0, 1.0),
+        ("GRAD", 0.0, -50.0, 200.0),
+    ];
+    let object = match options {
+        Some(JsValue::Object(object)) => Some(object),
+        _ => None,
+    };
+    defaults
+        .iter()
+        .map(|(key, fallback, min, max)| {
+            let value = match object.and_then(|object| object.get(*key)) {
+                Some(JsValue::Number(value)) => js_min(*max, js_max(*min, *value)),
+                _ => *fallback,
+            };
+            (*key, value)
+        })
+        .collect()
+}
+
+fn axes_object(axes: &[(&'static str, f64)]) -> JsValue {
+    let mut object = JsObject::new();
+    for (key, value) in axes {
+        object.insert(*key, JsValue::Number(*value));
+    }
+    JsValue::Object(object)
+}
+
+fn encode_uri_component(value: &str) -> String {
+    let mut out = String::with_capacity(value.len());
+    for byte in value.as_bytes() {
+        match byte {
+            b'A'..=b'Z'
+            | b'a'..=b'z'
+            | b'0'..=b'9'
+            | b'-'
+            | b'_'
+            | b'.'
+            | b'!'
+            | b'~'
+            | b'*'
+            | b'\''
+            | b'('
+            | b')' => out.push(char::from(*byte)),
+            other => out.push_str(&format!("%{other:02X}")),
+        }
+    }
+    out
+}
+
+const MATERIAL_REPOSITORY: &str = "https://cdn.jsdelivr.net/gh/google/material-design-icons@10ecc14790612ca8fd164e3f4ffe9c16fc50d5b7/variablefont";
+const MATERIAL_CSS_API: &str = "https://fonts.googleapis.com/css2";
+const WOFF2_USER_AGENT: &str = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/121.0.0.0 Safari/537.36";
+
+#[derive(Clone, Debug)]
+struct MaterialEntry {
+    name: String,
+    sets: Vec<&'static str>,
+}
+
+#[derive(Clone, Debug)]
+struct MaterialGlyph {
+    font: Rc<Vec<u8>>,
+    glyph: Option<u16>,
+}
+
+/// `fetchMaterialSymbolsCatalogue` (`material-symbols/catalogue.ts:21`) over `fetcher`.
+fn fetch_material_catalogue(fetcher: &mut dyn WebFontFetch) -> Result<Vec<MaterialEntry>, String> {
+    let fetch_set_names =
+        |fetcher: &mut dyn WebFontFetch, prefix: &'static str| -> Result<Vec<String>, String> {
+            let file = format!(
+                "{}[FILL,GRAD,opsz,wght].codepoints",
+                material_set(prefix).replace(' ', "")
+            );
+            let url = format!("{MATERIAL_REPOSITORY}/{}", encode_uri_component(&file));
+            let response = fetch_via(fetcher, &url, FetchInit::none())?;
+            if !response.ok() {
+                return Err(format!(
+                    "Material Symbols answered {} for {prefix}",
+                    response.status
+                ));
+            }
+            let text = response.text();
+            let names: Vec<String> = text
+                .split('\n')
+                .map(|line| line.split(' ').next().unwrap_or_default().to_owned())
+                .filter(|name| !name.is_empty())
+                .collect();
+            Ok(names)
+        };
+    let mut lists = Vec::with_capacity(3);
+    for prefix in MATERIAL_PREFIXES {
+        lists.push(fetch_set_names(fetcher, prefix)?);
+    }
+    let mut sets: IndexMap<String, Vec<&'static str>> = IndexMap::new();
+    for (index, prefix) in MATERIAL_PREFIXES.iter().enumerate() {
+        for name in &lists[index] {
+            let entry = sets.entry(name.clone()).or_default();
+            if !entry.contains(prefix) {
+                entry.push(prefix);
+            }
+        }
+    }
+    let mut entries: Vec<MaterialEntry> = sets
+        .into_iter()
+        .map(|(name, sets)| MaterialEntry { name, sets })
+        .collect();
+    entries.sort_by(|a, b| a.name.cmp(&b.name));
+    Ok(entries)
+}
+
+/// `createMaterialSymbolsProvider` (`material-symbols/provider.ts:37`).
+pub struct MaterialSymbolsProvider {
+    fetcher: Box<dyn WebFontFetch>,
+    catalogue: Option<Vec<MaterialEntry>>,
+    loaded: HashMap<String, Option<MaterialGlyph>>,
+}
+
+impl Default for MaterialSymbolsProvider {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
+impl MaterialSymbolsProvider {
+    pub fn new() -> Self {
+        Self::with_fetcher(Box::new(ProcessFetch))
+    }
+
+    pub fn with_fetcher(fetcher: Box<dyn WebFontFetch>) -> Self {
+        Self {
+            fetcher,
+            catalogue: None,
+            loaded: HashMap::new(),
+        }
+    }
+
+    fn entries(&mut self) -> Result<Vec<MaterialEntry>, String> {
+        if let Some(catalogue) = &self.catalogue {
+            return Ok(catalogue.clone());
+        }
+        let catalogue = fetch_material_catalogue(&mut *self.fetcher)?;
+        self.catalogue = Some(catalogue.clone());
+        Ok(catalogue)
+    }
+
+    fn fetch_font(&mut self, prefix: &str, names: &[String]) -> Result<Vec<u8>, String> {
+        let mut sorted = names.to_vec();
+        sorted.sort();
+        let family = format!(
+            "{}:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200",
+            material_set(prefix)
+        );
+        let query = format!(
+            "family={}&icon_names={}",
+            encode_form(&family),
+            encode_form(&sorted.join(","))
+        );
+        let url = format!("{MATERIAL_CSS_API}?{query}");
+        let css = fetch_via(
+            &mut *self.fetcher,
+            &url,
+            FetchInit::user_agent(WOFF2_USER_AGENT),
+        )?;
+        if !css.ok() {
+            return Err(format!("Google Fonts answered {} for {prefix}", css.status));
+        }
+        let text = css.text();
+        let font_url = regex::Regex::new(r"src:\s*url\((https:[^)]+)\)")
+            .ok()
+            .and_then(|pattern| pattern.captures(&text))
+            .and_then(|captures| captures.get(1))
+            .map(|matched| matched.as_str().to_owned())
+            .ok_or_else(|| format!("Google Fonts served no font for {prefix}"))?;
+        let file = fetch_via(&mut *self.fetcher, &font_url, FetchInit::none())?;
+        if !file.ok() {
+            return Err(format!(
+                "Google Fonts answered {} for {font_url}",
+                file.status
+            ));
+        }
+        let bytes =
+            sfnt_font(file.body).map_err(|_| "Failed to decompress the font data.".to_owned())?;
+        if !has_glyphs(&bytes) {
+            return Err(format!(
+                "Google Fonts served a font for {prefix} that cannot be read"
+            ));
+        }
+        Ok(bytes)
+    }
+
+    fn load(&mut self, names: &[String]) -> Result<(), String> {
+        let mut wanted: IndexMap<&'static str, Vec<String>> = IndexMap::new();
+        for name in names {
+            let Some((prefix, icon_name)) = parse_icon_name(name) else {
+                continue;
+            };
+            if !is_material_prefix(prefix) || self.loaded.contains_key(name) {
+                continue;
+            }
+            let known = MATERIAL_PREFIXES.into_iter().find(|known| *known == prefix);
+            if let Some(prefix) = known {
+                let entry = wanted.entry(prefix).or_default();
+                if !entry.contains(&icon_name.to_owned()) {
+                    entry.push(icon_name.to_owned());
+                }
+            }
+        }
+        let mut successes = 0usize;
+        let mut failures = 0usize;
+        let mut first_error: Option<String> = None;
+        for (prefix, icon_names) in wanted {
+            let mut start = 0;
+            while start < icon_names.len() {
+                let end = (start + 150).min(icon_names.len());
+                let part: Vec<String> = icon_names[start..end].to_vec();
+                match self.fetch_font(prefix, &part) {
+                    Ok(bytes) => {
+                        let bytes = Rc::new(bytes);
+                        let mut failed = false;
+                        for icon_name in part {
+                            let key = format!("{prefix}:{icon_name}");
+                            match material_glyph(&bytes, &icon_name) {
+                                Ok(Some(glyph)) => {
+                                    self.loaded.insert(
+                                        key,
+                                        Some(MaterialGlyph {
+                                            font: Rc::clone(&bytes),
+                                            glyph: Some(glyph),
+                                        }),
+                                    );
+                                }
+                                Ok(None) => {
+                                    self.loaded.insert(key, None);
+                                }
+                                Err(error) => {
+                                    failed = true;
+                                    if first_error.is_none() {
+                                        first_error = Some(error);
+                                    }
+                                }
+                            }
+                        }
+                        if failed {
+                            failures += 1;
+                        } else {
+                            successes += 1;
+                        }
+                    }
+                    Err(error) => {
+                        failures += 1;
+                        if first_error.is_none() {
+                            first_error = Some(error);
+                        }
+                    }
+                }
+                start = end;
+            }
+        }
+        if failures > 0 && successes == 0 {
+            return Err(first_error.unwrap_or_default());
+        }
+        Ok(())
+    }
+
+    fn icon_data(
+        &self,
+        name: &str,
+        size: f64,
+        options: Option<&JsValue>,
+    ) -> Result<Option<crate::e7::IconData>, String> {
+        let Some(Some(glyph)) = self.loaded.get(name) else {
+            return Ok(None);
+        };
+        let Some((prefix, icon_name)) = parse_icon_name(name) else {
+            return Ok(None);
+        };
+        let Some(glyph_id) = glyph.glyph else {
+            return Ok(None);
+        };
+        let axes = material_axes(options);
+        let data = material_path_data_axes(&glyph.font, glyph_id, size, &axes)?;
+        let network = parse_svg_path(data, serde_json::json!("NONZERO"), serde_json::json!({}))?;
+        Ok(Some(crate::e7::IconData {
+            prefix: prefix.to_owned(),
+            name: icon_name.to_owned(),
+            width: size,
+            paths: vec![crate::e7::IconPath {
+                vector_network: decode_network(&network)?,
+                fill: Some("currentColor".to_owned()),
+                fill_opacity: 1.0,
+                stroke: None,
+                stroke_width: 0.0,
+                stroke_cap: "butt".to_owned(),
+                stroke_join: "miter".to_owned(),
+            }],
+            options: Some(axes_object(&axes)),
+        }))
+    }
+}
+
+impl IconProvider for MaterialSymbolsProvider {
+    fn search(
+        &mut self,
+        query: &str,
+        options: &IconSearchOptions,
+    ) -> Result<IconSearchResult, String> {
+        let trimmed = query.trim().to_lowercase();
+        let term = regex::Regex::new(r"\s+")
+            .ok()
+            .map_or(trimmed.clone(), |pattern| {
+                pattern.replace_all(&trimmed, "_").into_owned()
+            });
+        let prefixes: Vec<&'static str> = match &options.prefix {
+            None => MATERIAL_PREFIXES.to_vec(),
+            Some(prefix) => MATERIAL_PREFIXES
+                .into_iter()
+                .filter(|known| known == prefix)
+                .collect(),
+        };
+        let entries = self.entries()?;
+        let mut found: Vec<String> = Vec::new();
+        for entry in &entries {
+            if !entry.name.contains(&term) {
+                continue;
+            }
+            for prefix in &prefixes {
+                if entry.sets.contains(prefix) {
+                    found.push(format!("{prefix}:{}", entry.name));
+                }
+            }
+        }
+        let bound = slice_bound(options.limit, found.len());
+        let icons = found[..bound].to_vec();
+        let mut collections = serde_json::Map::new();
+        for prefix in &prefixes {
+            let mut map = serde_json::Map::new();
+            map.insert(
+                "name".to_owned(),
+                serde_json::Value::String(material_set(prefix).to_owned()),
+            );
+            let count = icons
+                .iter()
+                .filter(|name| name.starts_with(&format!("{prefix}:")))
+                .count();
+            map.insert("total".to_owned(), serde_json::json!(count));
+            collections.insert((*prefix).to_owned(), serde_json::Value::Object(map));
+        }
+        Ok(IconSearchResult {
+            total: icons.len() as f64,
+            icons,
+            collections: serde_json::Value::Object(collections),
+        })
+    }
+
+    fn icons(
+        &mut self,
+        names: &[String],
+        size: f64,
+        options: Option<&JsValue>,
+    ) -> Result<IndexMap<String, crate::e7::IconData>, String> {
+        self.load(names)?;
+        let mut found = IndexMap::new();
+        for name in names {
+            if let Some(icon) = self.icon_data(name, size, options)? {
+                found.insert(name.clone(), icon);
+            }
+        }
+        Ok(found)
+    }
+
+    fn previews(&mut self, names: &[String]) -> Result<IndexMap<String, String>, String> {
+        self.load(names)?;
+        let mut found = IndexMap::new();
+        for name in names {
+            let Some(Some(glyph)) = self.loaded.get(name) else {
+                continue;
+            };
+            let Some(glyph_id) = glyph.glyph else {
+                continue;
+            };
+            let axes = material_options();
+            let data = material_path_data_axes(&glyph.font, glyph_id, 24.0, &axes)?;
+            found.insert(
+                name.clone(),
+                format!(
+                    "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"1em\" height=\"1em\" viewBox=\"0 0 24 24\"><path fill=\"currentColor\" d=\"{data}\"/></svg>"
+                ),
+            );
+        }
+        Ok(found)
+    }
+
+    fn collections(&mut self) -> Result<Vec<IconCollection>, String> {
+        let listed = self.entries()?;
+        let options = material_symbols_option_controls();
+        Ok(MATERIAL_PREFIXES
+            .into_iter()
+            .map(|prefix| IconCollection {
+                prefix: prefix.to_owned(),
+                name: material_set(prefix).to_owned(),
+                total: listed
+                    .iter()
+                    .filter(|entry| entry.sets.contains(&prefix))
+                    .count() as f64,
+                category: Some("Material".to_owned()),
+                license: Some("Apache 2.0".to_owned()),
+                multicolor: false,
+                options: Some(options.clone()),
+            })
+            .collect())
+    }
+
+    fn browse(&mut self, prefix: &str) -> Result<Vec<String>, String> {
+        let Some(known) = MATERIAL_PREFIXES.into_iter().find(|known| *known == prefix) else {
+            return Ok(Vec::new());
+        };
+        let listed = self.entries()?;
+        Ok(listed
+            .iter()
+            .filter(|entry| entry.sets.contains(&known))
+            .map(|entry| format!("{prefix}:{}", entry.name))
+            .collect())
+    }
+}
+
+/// A provider of its own for some sets (`IconSetSource`, `icons/sets.ts:6`).
+pub struct IconSetSource {
+    pub prefixes: Vec<String>,
+    pub provider: Box<dyn IconProvider>,
+}
+
+/// `createIconSetsProvider` (`icons/sets.ts:28`): one provider over several.
+pub struct IconSetsProvider {
+    sources: Vec<IconSetSource>,
+    fallback: Box<dyn IconProvider>,
+    replaced: Vec<String>,
+}
+
+impl IconSetsProvider {
+    pub fn new(
+        sources: Vec<IconSetSource>,
+        fallback: Box<dyn IconProvider>,
+        replaced: Vec<String>,
+    ) -> Self {
+        Self {
+            sources,
+            fallback,
+            replaced,
+        }
+    }
+
+    fn shows(&self, name: &str) -> bool {
+        let prefix = parse_icon_name(name).map_or("", |(prefix, _)| prefix);
+        !self.replaced.iter().any(|replaced| replaced == prefix)
+    }
+
+    fn owner_index(&self, prefix: &str) -> usize {
+        self.sources
+            .iter()
+            .position(|source| source.prefixes.iter().any(|p| p == prefix))
+            .unwrap_or(self.sources.len())
+    }
+
+    fn by_provider(&self, names: &[String]) -> IndexMap<usize, Vec<String>> {
+        let mut parts: IndexMap<usize, Vec<String>> = IndexMap::new();
+        for name in names {
+            let prefix = parse_icon_name(name).map_or("", |(prefix, _)| prefix);
+            let owner = self.owner_index(prefix);
+            parts.entry(owner).or_default().push(name.clone());
+        }
+        parts
+    }
+
+    fn ask<T>(
+        &mut self,
+        owner: usize,
+        names: &[String],
+        ask: &mut impl FnMut(&mut dyn IconProvider, &[String]) -> Result<IndexMap<String, T>, String>,
+    ) -> Result<IndexMap<String, T>, String> {
+        if owner < self.sources.len() {
+            ask(self.sources[owner].provider.as_mut(), names)
+        } else {
+            ask(self.fallback.as_mut(), names)
+        }
+    }
+
+    fn answered<T>(
+        &mut self,
+        names: &[String],
+        mut ask: impl FnMut(&mut dyn IconProvider, &[String]) -> Result<IndexMap<String, T>, String>,
+    ) -> Result<IndexMap<String, T>, String> {
+        let parts: Vec<(usize, Vec<String>)> = self.by_provider(names).into_iter().collect();
+        let mut results: Vec<Result<IndexMap<String, T>, String>> = Vec::new();
+        for (owner, names) in parts {
+            results.push(self.ask(owner, &names, &mut ask));
+        }
+        if !results.is_empty() && results.iter().all(Result::is_err) {
+            let first = results
+                .iter()
+                .find_map(|result| result.as_ref().err().cloned())
+                .unwrap_or_default();
+            return Err(first);
+        }
+        let mut merged = IndexMap::new();
+        for map in results.into_iter().flatten() {
+            for (key, value) in map {
+                merged.insert(key, value);
+            }
+        }
+        Ok(merged)
+    }
+}
+
+impl IconProvider for IconSetsProvider {
+    fn search(
+        &mut self,
+        query: &str,
+        options: &IconSearchOptions,
+    ) -> Result<IconSearchResult, String> {
+        if let Some(prefix) = &options.prefix
+            && self.replaced.iter().any(|replaced| replaced == prefix)
+        {
+            return Ok(IconSearchResult {
+                icons: Vec::new(),
+                total: 0.0,
+                collections: serde_json::Value::Object(serde_json::Map::new()),
+            });
+        }
+        if let Some(prefix) = &options.prefix {
+            let owner = self.owner_index(prefix);
+            return if owner < self.sources.len() {
+                self.sources[owner].provider.search(query, options)
+            } else {
+                self.fallback.search(query, options)
+            };
+        }
+        let mut results: Vec<Result<IconSearchResult, String>> = Vec::new();
+        results.push(self.fallback.search(query, options));
+        for source in &mut self.sources {
+            results.push(source.provider.search(query, options));
+        }
+        let found: Vec<&IconSearchResult> =
+            results.iter().filter_map(|r| r.as_ref().ok()).collect();
+        if found.is_empty()
+            && let Some(Err(error)) = results.first()
+        {
+            return Err(error.clone());
+        }
+        let lists: Vec<Vec<String>> = found
+            .iter()
+            .map(|result| {
+                result
+                    .icons
+                    .iter()
+                    .filter(|name| self.shows(name))
+                    .cloned()
+                    .collect()
+            })
+            .collect();
+        let longest = lists.iter().map(Vec::len).max().unwrap_or(0);
+        let mut icons: Vec<String> = Vec::new();
+        for index in 0..longest {
+            for list in &lists {
+                if let Some(name) = list.get(index) {
+                    icons.push(name.clone());
+                }
+            }
+        }
+        let bound = slice_bound(options.limit, icons.len());
+        icons.truncate(bound);
+        let total = icons.len() as f64;
+        let mut collections = serde_json::Map::new();
+        for result in &found {
+            if let serde_json::Value::Object(entries) = &result.collections {
+                for (prefix, info) in entries {
+                    if !self.replaced.contains(prefix) {
+                        collections.insert(prefix.clone(), info.clone());
+                    }
+                }
+            }
+        }
+        Ok(IconSearchResult {
+            icons,
+            total,
+            collections: serde_json::Value::Object(collections),
+        })
+    }
+
+    fn icons(
+        &mut self,
+        names: &[String],
+        size: f64,
+        options: Option<&JsValue>,
+    ) -> Result<IndexMap<String, crate::e7::IconData>, String> {
+        self.answered(names, |provider, part| provider.icons(part, size, options))
+    }
+
+    fn previews(&mut self, names: &[String]) -> Result<IndexMap<String, String>, String> {
+        self.answered(names, |provider, part| provider.previews(part))
+    }
+
+    fn collections(&mut self) -> Result<Vec<IconCollection>, String> {
+        let mut lists: Vec<Result<Vec<IconCollection>, String>> = Vec::new();
+        lists.push(self.fallback.collections());
+        let mut source_lists = Vec::new();
+        for source in &mut self.sources {
+            source_lists.push(source.provider.collections());
+        }
+        if lists[0].is_err()
+            && source_lists.iter().all(Result::is_err)
+            && let Err(error) = &lists[0]
+        {
+            return Err(error.clone());
+        }
+        let mut listed: Vec<IconCollection> = Vec::new();
+        if let Ok(list) = lists.remove(0) {
+            listed.extend(list);
+        }
+        for list in source_lists.into_iter().flatten() {
+            listed.extend(list);
+        }
+        Ok(listed
+            .into_iter()
+            .filter(|info| {
+                !self
+                    .replaced
+                    .iter()
+                    .any(|replaced| replaced == &info.prefix)
+            })
+            .collect())
+    }
+
+    fn browse(&mut self, prefix: &str) -> Result<Vec<String>, String> {
+        if self.replaced.iter().any(|replaced| replaced == prefix) {
+            return Ok(Vec::new());
+        }
+        let owner = self.owner_index(prefix);
+        if owner < self.sources.len() {
+            self.sources[owner].provider.browse(prefix)
+        } else {
+            self.fallback.browse(prefix)
+        }
+    }
+}
+
+/// `createIconifyProvider()` over the process fetch.
+pub fn create_iconify_provider() -> IconifyProvider {
+    IconifyProvider::new()
+}
+
+/// `createMaterialSymbolsProvider()` over the process fetch.
+pub fn create_material_symbols_provider() -> MaterialSymbolsProvider {
+    MaterialSymbolsProvider::new()
+}
+
+/// `defaultIcons` (`icons/index.ts`): Iconify with Material Symbols from Google's variable fonts,
+/// replacing Iconify's copies of Material Symbols.
+pub fn default_icon_provider() -> IconSetsProvider {
+    IconSetsProvider::new(
+        vec![IconSetSource {
+            prefixes: MATERIAL_PREFIXES.iter().map(|p| (*p).to_owned()).collect(),
+            provider: Box::new(MaterialSymbolsProvider::new()),
+        }],
+        Box::new(IconifyProvider::new()),
+        vec![
+            "material-symbols".to_owned(),
+            "material-symbols-light".to_owned(),
+        ],
+    )
 }
 
 #[cfg(test)]

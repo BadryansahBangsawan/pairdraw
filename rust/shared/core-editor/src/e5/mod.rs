@@ -236,7 +236,7 @@ fn opt_id(id: Option<&JsString>) -> String {
 
 /// The ops that go through `editorOf(graph).editor` in the TS driver, which refuses before it reads
 /// any argument.
-const EDITOR_OPS: [&str; 80] = [
+const EDITOR_OPS: [&str; 79] = [
     "editorSetGradientEdit",
     "editorGradientEdit",
     "editorEditedGradient",
@@ -252,7 +252,6 @@ const EDITOR_OPS: [&str; 80] = [
     "editorPenSetClosingToFirst",
     "editorPenSetPendingClose",
     "editorPenSetKnotPosition",
-    "editorPenResume",
     "editorPenCommit",
     "editorPenCancel",
     "editorPencilBegin",
@@ -358,13 +357,17 @@ pub fn e5_ops(script: &mut Script, g: &mut Graph, name: &str, op: Op<'_>) -> Opt
             })
         })(),
         "editorArrangeNodes" => {
-            let mut run = || -> R<String> {
-                // The guard runs before the action, then `arrangeLayers` reads `options.layout`
-                // before its first check (`layout/arrange/layers.ts`), so absent `options` is the
-                // driver's TypeError rather than defaults.
-                with_editor(script, |e| {
-                    e.guard("arrangeNodes")?;
-                    let options =
+            let ids = id_list(op, "ids");
+            match ids {
+                Err(error) => Err(error),
+                Ok(ids) => {
+                    let mut run = || -> R<String> {
+                        // The guard runs before the action, then `arrangeLayers` reads `options.layout`
+                        // before its first check (`layout/arrange/layers.ts`), so absent `options` is the
+                        // driver's TypeError rather than defaults.
+                        with_editor(script, |e| {
+                            e.guard("arrangeNodes")?;
+                            let options =
                         match field(op, "options") {
                             Some(Json::Null) => {
                                 return Err(
@@ -378,69 +381,71 @@ pub fn e5_ops(script: &mut Script, g: &mut Graph, name: &str, op: Op<'_>) -> Opt
                                     .to_owned(),
                             ),
                         };
-                    let ids = id_list(op, "ids")?;
-                    let text_option = |key: &str| match options.get(key) {
-                        Some(Json::Str(value)) => Some(String::from_utf16_lossy(value)),
-                        _ => None,
+                            let text_option = |key: &str| match options.get(key) {
+                                Some(Json::Str(value)) => Some(String::from_utf16_lossy(value)),
+                                _ => None,
+                            };
+                            let number_option = |key: &str| match options.get(key) {
+                                Some(Json::Num(value)) => Some(*value),
+                                _ => None,
+                            };
+                            // `ALGORITHMS[input.layout]`: a name ELK does not know is `undefined`, and
+                            // ELK runs its default algorithm.
+                            let layout = text_option("layout")
+                                .and_then(|text| arrange::Layout::parse(&text))
+                                .unwrap_or(arrange::Layout::Unknown);
+                            // `ELK_DIRECTION[input.direction ?? 'TB']`: an unknown direction is
+                            // `undefined`, which a flow layout then destructures and throws on
+                            // (`boxes.ts`); other layouts drop the option and let ELK default.
+                            let direction_field = options.get("direction");
+                            let direction = text_option("direction")
+                                .and_then(|text| arrange::Direction::parse(&text));
+                            let unknown_direction = match direction_field {
+                                None | Some(Json::Null) => false,
+                                Some(_) => direction.is_none(),
+                            };
+                            let options = arrange::Options {
+                                layout,
+                                direction,
+                                spacing: number_option("spacing"),
+                                columns: number_option("columns"),
+                                invalid_direction: unknown_direction,
+                            };
+                            let moved = e.arrange_layers(g, &ids, &options)?;
+                            Ok(format!(
+                                r#"{{"layers":{},"groups":{},"connectors":{}}}"#,
+                                moved.layers, moved.groups, moved.connectors
+                            ))
+                        })
                     };
-                    let number_option = |key: &str| match options.get(key) {
-                        Some(Json::Num(value)) => Some(*value),
-                        _ => None,
-                    };
-                    // `ALGORITHMS[input.layout]`: a name ELK does not know is `undefined`, and
-                    // ELK runs its default algorithm.
-                    let layout = text_option("layout")
-                        .and_then(|text| arrange::Layout::parse(&text))
-                        .unwrap_or(arrange::Layout::Unknown);
-                    // `ELK_DIRECTION[input.direction ?? 'TB']`: an unknown direction is
-                    // `undefined`, which a flow layout then destructures and throws on
-                    // (`boxes.ts`); other layouts drop the option and let ELK default.
-                    let direction_field = options.get("direction");
-                    let direction =
-                        text_option("direction").and_then(|text| arrange::Direction::parse(&text));
-                    let unknown_direction = match direction_field {
-                        None | Some(Json::Null) => false,
-                        Some(_) => direction.is_none(),
-                    };
-                    let options = arrange::Options {
-                        layout,
-                        direction,
-                        spacing: number_option("spacing"),
-                        columns: number_option("columns"),
-                        invalid_direction: unknown_direction,
-                    };
-                    let moved = e.arrange_layers(g, &ids, &options)?;
-                    Ok(format!(
-                        r#"{{"layers":{},"groups":{},"connectors":{}}}"#,
-                        moved.layers, moved.groups, moved.connectors
-                    ))
-                })
-            };
-            let result = run();
-            // `arrangeNodes` requests a render in its `finally` (`alignment/arrange.ts`), so
-            // every call that reaches the action renders — malformed options included. The
-            // read-only guard throws before it starts, and no editor means the driver's
-            // `editorOf` throws.
-            let _ = with_editor(script, |e| {
-                if e.guard("arrangeNodes").is_ok() {
-                    e.request_render();
+                    let result = run();
+                    // `arrangeNodes` requests a render in its `finally` (`alignment/arrange.ts`), so
+                    // every call that reaches the action renders — malformed options included. The
+                    // read-only guard throws before it starts, and no editor means the driver's
+                    // `editorOf` throws.
+                    let _ = with_editor(script, |e| {
+                        if e.guard("arrangeNodes").is_ok() {
+                            e.request_render();
+                        }
+                        Ok(())
+                    });
+                    result
                 }
-                Ok(())
-            });
-            result
+            }
         }
-        "editorAddVectorFrameBeside" => with_editor(script, |e| {
-            let node = text(op, "nodeId")?;
-            // `createVectorFrameBeside` looks the layer up before it touches the result.
-            if g.node(&node).is_none() {
-                return Ok("null".to_owned());
-            }
+        "editorAddVectorFrameBeside" => (|| {
             let v = vectorize::parse_vectorized(field(op, "vectorized"))?;
-            match vectorize::add_vector_frame_beside(e, g, &node, &v)? {
-                Some(id) => Ok(enc_js(&id)),
-                None => Ok("null".to_owned()),
-            }
-        }),
+            let node = text(op, "nodeId")?;
+            with_editor(script, |e| {
+                if g.node(&node).is_none() {
+                    return Ok("null".to_owned());
+                }
+                match vectorize::add_vector_frame_beside(e, g, &node, &v)? {
+                    Some(id) => Ok(enc_js(&id)),
+                    None => Ok("null".to_owned()),
+                }
+            })
+        })(),
         "editorCanArrangeNodes" => (|| {
             let ids = id_list(op, "ids")?;
             with_editor(script, |e| {
@@ -873,6 +878,21 @@ pub fn e5_ops(script: &mut Script, g: &mut Graph, name: &str, op: Op<'_>) -> Opt
         })(),
         "editorPenResume" => (|| {
             let state = String::from_utf16_lossy(&text(op, "state")?.0);
+            let parsed = pen::parse_pen_state(&state)?;
+            if !pen::valid_pen_state(&parsed) {
+                return Err(invalid("\"state\" is malformed"));
+            }
+            let node_id = scene_graph::types::JsString(
+                parsed
+                    .get("nodeId")
+                    .and_then(serde_json::Value::as_str)
+                    .unwrap_or_default()
+                    .encode_utf16()
+                    .collect(),
+            );
+            if g.node(&node_id).is_none() {
+                return Err(invalid("\"nodeId\" names no layer"));
+            }
             with_editor(script, |e| {
                 e.guard("penResume")?;
                 e.pen_resume(g, &state)?;

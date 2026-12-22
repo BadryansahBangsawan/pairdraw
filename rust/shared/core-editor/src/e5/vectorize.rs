@@ -16,6 +16,7 @@ use js_value::JsValue;
 use scene_graph::scene::Graph;
 use scene_graph::scene::undo::Program;
 use scene_graph::types::{JsString, NodePatch, SceneNode};
+use sg_script::read::invalid;
 
 use super::Act;
 use crate::e4::{Subtree, restore_subtree, snapshot_subtree};
@@ -60,21 +61,337 @@ fn field_of<'a>(value: Option<&'a Json>, key: &str) -> Option<&'a Json> {
     value?.get(key)
 }
 
-/// One entry of `vectorized` as the driver wrote it, or the TypeError the TS action would throw.
+fn is_number(value: Option<&Json>) -> bool {
+    matches!(value, Some(Json::Num(_)))
+}
+
+fn is_integer(value: Option<&Json>) -> Option<f64> {
+    match value {
+        Some(Json::Num(number)) if number.is_finite() && number.fract() == 0.0 => Some(*number),
+        _ => None,
+    }
+}
+
+fn is_string(value: Option<&Json>) -> bool {
+    matches!(value, Some(Json::Str(_)))
+}
+
+fn is_string_or_null(value: Option<&Json>) -> bool {
+    matches!(value, Some(Json::Str(_) | Json::Null))
+}
+
+fn is_bool(value: Option<&Json>) -> bool {
+    matches!(value, Some(Json::Bool(_)))
+}
+
+fn is_text(value: Option<&Json>, expected: &str) -> bool {
+    matches!(
+        value,
+        Some(Json::Str(units)) if units.iter().copied().eq(expected.encode_utf16())
+    )
+}
+
+fn has_keys(value: &Json, required: &[&str], optional: &[&str]) -> bool {
+    let Json::Obj(entries) = value else {
+        return false;
+    };
+    for (name, _) in entries {
+        let name = String::from_utf16_lossy(name);
+        if !required.contains(&name.as_str()) && !optional.contains(&name.as_str()) {
+            return false;
+        }
+    }
+    required.iter().all(|key| value.get(key).is_some())
+}
+
+fn valid_rect(value: &Json) -> bool {
+    has_keys(value, &["x", "y", "width", "height"], &[])
+        && ["x", "y", "width", "height"]
+            .iter()
+            .all(|key| is_number(value.get(key)))
+}
+
+fn valid_vector(value: &Json) -> bool {
+    has_keys(value, &["x", "y"], &[]) && is_number(value.get("x")) && is_number(value.get("y"))
+}
+
+fn table_field_valid(key: &str, value: &Json) -> bool {
+    let mut object = JsObject::new();
+    object.insert(key, crate::e10::json_to_js(value));
+    scene_graph::types::decode_node_patch(&js_value::to_marker_json(&JsValue::Object(object)))
+        .is_ok()
+}
+
+fn valid_paints(fills: &Json, strokes: &Json) -> bool {
+    if !matches!(fills, Json::Arr(_)) || !matches!(strokes, Json::Arr(_)) {
+        return false;
+    }
+    let mut object = JsObject::new();
+    object.insert("fills", crate::e10::json_to_js(fills));
+    object.insert("strokes", crate::e10::json_to_js(strokes));
+    scene_graph::types::decode_node_patch(&js_value::to_marker_json(&JsValue::Object(object)))
+        .is_ok()
+}
+
+fn valid_fills(fills: &Json) -> bool {
+    if !matches!(fills, Json::Arr(_)) {
+        return false;
+    }
+    let mut object = JsObject::new();
+    object.insert("fills", crate::e10::json_to_js(fills));
+    scene_graph::types::decode_node_patch(&js_value::to_marker_json(&JsValue::Object(object)))
+        .is_ok()
+}
+
+fn valid_network(value: &Json) -> bool {
+    if !table_field_valid("vectorNetwork", value) {
+        return false;
+    }
+    let Some(Json::Arr(vertices)) = value.get("vertices") else {
+        return false;
+    };
+    let Some(Json::Arr(segments)) = value.get("segments") else {
+        return false;
+    };
+    let Some(Json::Arr(regions)) = value.get("regions") else {
+        return false;
+    };
+    for segment in segments {
+        if !matches!(segment, Json::Obj(_)) {
+            return false;
+        }
+        let Some(start) = is_integer(segment.get("start")) else {
+            return false;
+        };
+        let Some(end) = is_integer(segment.get("end")) else {
+            return false;
+        };
+        if start < 0.0
+            || end < 0.0
+            || start >= vertices.len() as f64
+            || end >= vertices.len() as f64
+        {
+            return false;
+        }
+        let (Some(tangent_start), Some(tangent_end)) =
+            (segment.get("tangentStart"), segment.get("tangentEnd"))
+        else {
+            return false;
+        };
+        if !valid_vector(tangent_start) || !valid_vector(tangent_end) {
+            return false;
+        }
+    }
+    for region in regions {
+        let Some(Json::Arr(loops)) = region.get("loops") else {
+            return false;
+        };
+        for loop_ in loops {
+            let Json::Arr(indices) = loop_ else {
+                return false;
+            };
+            for index in indices {
+                let Some(index) = is_integer(Some(index)) else {
+                    return false;
+                };
+                if index < 0.0 || index >= segments.len() as f64 {
+                    return false;
+                }
+            }
+        }
+    }
+    true
+}
+
+fn valid_element(value: &Json) -> bool {
+    if !has_keys(
+        value,
+        &[],
+        &["key", "kind", "name", "opacity", "visible", "clip"],
+    ) {
+        return false;
+    }
+    if value.get("key").is_some() && !is_number(value.get("key")) {
+        return false;
+    }
+    if value.get("kind").is_some()
+        && !is_text(value.get("kind"), "group")
+        && !is_text(value.get("kind"), "shape")
+    {
+        return false;
+    }
+    if value.get("name").is_some() && !is_string_or_null(value.get("name")) {
+        return false;
+    }
+    if value.get("opacity").is_some() && !is_number(value.get("opacity")) {
+        return false;
+    }
+    if value.get("visible").is_some() && !is_bool(value.get("visible")) {
+        return false;
+    }
+    if value.get("clip").is_some()
+        && value.get("clip") != Some(&Json::Null)
+        && !is_number(value.get("clip"))
+    {
+        return false;
+    }
+    true
+}
+
+fn valid_elements(value: Option<&Json>) -> bool {
+    matches!(value, Some(Json::Arr(items)) if items.iter().all(valid_element))
+}
+
+fn valid_clips(value: &Json) -> bool {
+    let Json::Arr(clips) = value else {
+        return false;
+    };
+    clips.iter().all(|clip| {
+        has_keys(clip, &["id", "visible", "shapes"], &[])
+            && is_string(clip.get("id"))
+            && is_bool(clip.get("visible"))
+            && matches!(
+                clip.get("shapes"),
+                Some(Json::Arr(shapes)) if shapes.iter().all(|shape| {
+                    has_keys(shape, &["network", "visible"], &[])
+                        && is_bool(shape.get("visible"))
+                        && shape.get("network").is_some_and(valid_network)
+                })
+            )
+    })
+}
+
+fn valid_path(value: &Json) -> bool {
+    if !has_keys(
+        value,
+        &["vectorNetwork", "fills", "strokes", "elements"],
+        &["clips"],
+    ) {
+        return false;
+    }
+    let Some(network) = value.get("vectorNetwork") else {
+        return false;
+    };
+    let (Some(fills), Some(strokes)) = (value.get("fills"), value.get("strokes")) else {
+        return false;
+    };
+    if !valid_network(network) || !valid_paints(fills, strokes) {
+        return false;
+    }
+    if !valid_elements(value.get("elements")) {
+        return false;
+    }
+    if let Some(clips) = value.get("clips")
+        && !valid_clips(clips)
+    {
+        return false;
+    }
+    true
+}
+
+fn valid_text_run(value: &Json) -> bool {
+    has_keys(
+        value,
+        &[
+            "text",
+            "fill",
+            "fillOpacity",
+            "fontFamily",
+            "fontSize",
+            "fontWeight",
+            "italic",
+            "letterSpacing",
+            "textDecoration",
+            "fills",
+        ],
+        &[],
+    ) && is_string(value.get("text"))
+        && is_string_or_null(value.get("fill"))
+        && is_number(value.get("fillOpacity"))
+        && is_string_or_null(value.get("fontFamily"))
+        && is_number(value.get("fontSize"))
+        && is_number(value.get("fontWeight"))
+        && is_bool(value.get("italic"))
+        && is_number(value.get("letterSpacing"))
+        && (is_text(value.get("textDecoration"), "NONE")
+            || is_text(value.get("textDecoration"), "UNDERLINE")
+            || is_text(value.get("textDecoration"), "STRIKETHROUGH"))
+        && value.get("fills").is_some_and(valid_fills)
+}
+
+fn valid_text(value: &Json) -> bool {
+    if !has_keys(
+        value,
+        &["pieces", "matrix", "elements", "pathIndex"],
+        &["clips"],
+    ) {
+        return false;
+    }
+    let Some(Json::Arr(pieces)) = value.get("pieces") else {
+        return false;
+    };
+    if !pieces.iter().all(|piece| {
+        has_keys(piece, &["x", "y", "anchor", "runs"], &[])
+            && is_number(piece.get("x"))
+            && is_number(piece.get("y"))
+            && (is_text(piece.get("anchor"), "start")
+                || is_text(piece.get("anchor"), "middle")
+                || is_text(piece.get("anchor"), "end"))
+            && matches!(
+                piece.get("runs"),
+                Some(Json::Arr(runs)) if runs.iter().all(valid_text_run)
+            )
+    }) {
+        return false;
+    }
+    if !matches!(
+        value.get("matrix"),
+        Some(Json::Arr(items)) if items.iter().all(|item| is_number(Some(item)))
+    ) {
+        return false;
+    }
+    if !valid_elements(value.get("elements")) || !is_number(value.get("pathIndex")) {
+        return false;
+    }
+    if let Some(clips) = value.get("clips")
+        && !valid_clips(clips)
+    {
+        return false;
+    }
+    true
+}
+
+fn valid_vectorized(value: &Json) -> bool {
+    has_keys(value, &["paths", "texts", "contentBounds"], &[])
+        && matches!(
+            value.get("paths"),
+            Some(Json::Arr(paths)) if paths.iter().all(valid_path)
+        )
+        && matches!(
+            value.get("texts"),
+            Some(Json::Arr(texts)) if texts.iter().all(valid_text)
+        )
+        && value.get("contentBounds").is_some_and(valid_rect)
+}
+
+/// One entry of `vectorized` after the strict schema check; malformed input is refused before
+/// the action runs, with no change to the graph.
 pub fn parse_vectorized(value: Option<&Json>) -> R<Vectorized> {
-    let Some(Json::Obj(_)) = value else {
-        return Err(crate::undefined_read("contentBounds"));
+    let Some(value) = value else {
+        return Err(invalid("\"vectorized\" is malformed"));
     };
-    let content = value.and_then(|v| v.get("contentBounds"));
-    let Some(Json::Obj(_)) = content else {
-        return Err(crate::undefined_read("contentBounds"));
-    };
-    let rect = |key: &str| number(content.and_then(|c| c.get(key))).unwrap_or(f64::NAN);
-    let paths = match value.and_then(|v| v.get("paths")) {
+    if !valid_vectorized(value) {
+        return Err(invalid("\"vectorized\" is malformed"));
+    }
+    let paths = match value.get("paths") {
         Some(Json::Arr(items)) => items.clone(),
-        Some(_) => return Err("TypeError: vectorized.paths.filter is not a function".to_owned()),
-        None => Vec::new(),
+        _ => Vec::new(),
     };
+    let content = match value.get("contentBounds") {
+        Some(content) => content,
+        _ => return Err(invalid("\"vectorized\" is malformed")),
+    };
+    let rect = |key: &str| number(content.get(key)).unwrap_or(f64::NAN);
     Ok(Vectorized {
         paths,
         content: Rect {
@@ -187,12 +504,24 @@ fn key(id: &str) -> JsString {
     JsString(id.encode_utf16().collect())
 }
 
+fn serde_number(number: f64) -> serde_json::Value {
+    if number.is_nan() {
+        serde_json::json!({ "$num": "NaN" })
+    } else if number == f64::INFINITY {
+        serde_json::json!({ "$num": "Infinity" })
+    } else if number == f64::NEG_INFINITY {
+        serde_json::json!({ "$num": "-Infinity" })
+    } else {
+        serde_json::Number::from_f64(number)
+            .map_or(serde_json::Value::Null, serde_json::Value::Number)
+    }
+}
+
 fn serde(value: &Json) -> serde_json::Value {
     match value {
         Json::Null => serde_json::Value::Null,
         Json::Bool(flag) => serde_json::Value::Bool(*flag),
-        Json::Num(number) => serde_json::Number::from_f64(*number)
-            .map_or(serde_json::Value::Null, serde_json::Value::Number),
+        Json::Num(number) => serde_number(*number),
         Json::Str(units) => serde_json::Value::String(String::from_utf16_lossy(units)),
         Json::Arr(items) => serde_json::Value::Array(items.iter().map(serde).collect()),
         Json::Obj(entries) => serde_json::Value::Object(
@@ -204,11 +533,19 @@ fn serde(value: &Json) -> serde_json::Value {
     }
 }
 
+fn decode_number(value: &serde_json::Value) -> Option<f64> {
+    value.as_f64().or_else(|| {
+        Some(match value.get("$num")?.as_str()? {
+            "NaN" => f64::NAN,
+            "Infinity" => f64::INFINITY,
+            "-Infinity" => f64::NEG_INFINITY,
+            _ => return None,
+        })
+    })
+}
+
 fn bounds_of(value: &serde_json::Value, key: &str) -> f64 {
-    value
-        .get(key)
-        .and_then(serde_json::Value::as_f64)
-        .unwrap_or(f64::NAN)
+    value.get(key).and_then(decode_number).unwrap_or(f64::NAN)
 }
 
 /// `resolveVectorFramePlacement(node, content)`.

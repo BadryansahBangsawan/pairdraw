@@ -709,7 +709,7 @@ fn e1b_op(e: &mut Editor, g: &mut Graph, name: &str, op: Op<'_>) -> Option<R<Str
 /// Before each script operation: the graph events delivered since the last one ask for their
 /// renders, under the scope flags the last operation began with, and the wraps' containers follow
 /// their layers.
-pub(crate) fn settle(script: &mut Script, g: &Graph) {
+pub(crate) fn settle(script: &mut Script, g: &mut Graph) {
     let Some(handle) = script.with_slice_state(|_, s: &mut Slot| s.recorder) else {
         return;
     };
@@ -720,6 +720,7 @@ pub(crate) fn settle(script: &mut Script, g: &Graph) {
             editor.schedule_component_syncs(&recorded);
             editor.observe_pencil_style(&recorded);
             editor.observe_image_edit(g, &recorded);
+            let _ = editor.observe_preview_events(g, &recorded);
             for event in &recorded {
                 editor.request_render_for(event.flags);
             }

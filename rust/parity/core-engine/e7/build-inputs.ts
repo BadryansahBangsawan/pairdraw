@@ -2334,6 +2334,19 @@ const ICONS: Op = {
   'test:two': icon('test', 'two', 24, 24, [path(24, 'currentColor', null), path(24, '#00ff00', null)]),
   'test:big': icon('test', 'big', 48, 24, [path(48, 'currentColor', null)])
 }
+/** The icons the async icon-action scripts insert: the same glyphs plus options and an empty one. */
+const ACTION_ICONS: Op = {
+  ...ICONS,
+  'test:empty': icon('test', 'empty', 24, 24, []),
+  'mat:home': {
+    ...icon('mat', 'home', 24, 24, [path(24, 'currentColor', null)]),
+    options: { opsz: 24, wght: 400, FILL: 0, GRAD: 0 }
+  },
+  'mat:star': {
+    ...icon('mat', 'star', 24, 24, [path(24, '#ff0000', null)]),
+    options: { opsz: 24, wght: 400, FILL: 0, GRAD: 0 }
+  }
+}
 const createWithIcons = (): Op => ({ op: 'editorCreate', icons: ICONS })
 /** The first segment spells `tangentStart` wrong, a key the typed graph drops. */
 const typoNet = (size: number): Op => {
@@ -2530,7 +2543,169 @@ function memoryToolHand(): Op[][] {
   ]
 }
 
-const lines = [...HAND, ...lintHand(), ...iconHand(), ...generated(SEED), ...generatedLint(SEED + 1), ...contrastHand(), ...tokenHand(), ...fixHand(), ...memoryHand(), ...memoryToolHand()].map((ops) =>
-  JSON.stringify({ fn: 'runEditorE7Script', args: [JSON.stringify(ops)] })
-)
+/** Icon action scripts (`createIconActions`, editor/icons.ts): insert, swap, reset and options. */
+function iconActionHand(): Op[][] {
+  const createWithIcons = (): Op => ({ op: 'editorCreate', icons: ACTION_ICONS })
+  const state: Op = { op: 'editorState' }
+  const events: Op = { op: 'editorEvents' }
+  const get = (id: string): Op => ({ op: 'getNode', id })
+  const children = (id: string): Op => ({ op: 'getChildren', id })
+  return [
+    // Insert at the middle of the view, in the page; undo deletes it, redo puts it back.
+    [
+      createWithIcons(),
+      { op: 'editorInsertIcon', name: 'test:box' },
+      get('0:3'),
+      state,
+      events,
+      { op: 'undoAction' },
+      state,
+      children(P),
+      { op: 'redoAction' },
+      get('0:3'),
+      state,
+      events
+    ],
+    // A color and a panned, zoomed view put the icon where the view's middle is.
+    [
+      createWithIcons(),
+      { op: 'setViewport', panX: 100, panY: -50, zoom: 2 },
+      { op: 'editorInsertIcon', name: 'test:box', ...rgb(0.2, 0.4, 0.6, 0.5) },
+      get('0:3'),
+      children('0:3'),
+      state
+    ],
+    // Inside the entered container, the icon is placed relative to the container's origin.
+    [
+      createWithIcons(),
+      { op: 'createNode', type: 'FRAME', parent: P, overrides: { x: 10, y: 20, width: 100, height: 100 } },
+      { op: 'enterContainer', id: '0:3' },
+      { op: 'editorInsertIcon', name: 'test:outline' },
+      get('0:3'),
+      get('0:4'),
+      children('0:4'),
+      state
+    ],
+    // Undo puts the previous selection back; redo selects the icon again.
+    [
+      createWithIcons(),
+      { op: 'createNode', type: 'RECTANGLE', parent: P, overrides: { x: 1, y: 2, width: 5, height: 5 } },
+      { op: 'select', ids: ['0:3'] },
+      { op: 'editorInsertIcon', name: 'test:box' },
+      state,
+      events,
+      { op: 'undoAction' },
+      state,
+      events,
+      { op: 'redoAction' },
+      get('0:4'),
+      state,
+      events
+    ],
+    // Unknown and empty icons fail as fetchIcon does.
+    [createWithIcons(), { op: 'editorInsertIcon', name: 'test:nope' }, state],
+    [createWithIcons(), { op: 'editorInsertIcon', name: 'test:empty' }, state],
+    // Swapping in the same set keeps the icon's options; another set drops them.
+    [
+      createWithIcons(),
+      { op: 'editorInsertIcon', name: 'mat:home' },
+      { op: 'editorSetIconOptions', frameId: '0:3', options: { wght: 600 } },
+      get('0:3'),
+      state,
+      { op: 'editorSwapIconGlyph', frameId: '0:3', name: 'mat:star' },
+      get('0:3'),
+      state,
+      { op: 'undoAction' },
+      get('0:3'),
+      state,
+      { op: 'redoAction' },
+      get('0:3')
+    ],
+    [
+      createWithIcons(),
+      { op: 'editorInsertIcon', name: 'mat:home' },
+      { op: 'editorSwapIconGlyph', frameId: '0:3', name: 'test:box' },
+      get('0:3'),
+      { op: 'editorSwapIconGlyph', frameId: '0:3', name: 'mat:star' },
+      get('0:3')
+    ],
+    // Reset redraws the icon as placed, discarding path edits, as one undo step.
+    [
+      createWithIcons(),
+      { op: 'editorInsertIcon', name: 'test:box' },
+      { op: 'updateNode', id: '0:4', changes: { name: 'edited', fills: [] } },
+      get('0:3'),
+      { op: 'editorResetIcon', frameId: '0:3' },
+      get('0:3'),
+      state,
+      { op: 'undoAction' },
+      get('0:3'),
+      { op: 'redoAction' },
+      get('0:3')
+    ],
+    // Options are set over the icon's own, as one undo step.
+    [
+      createWithIcons(),
+      { op: 'editorInsertIcon', name: 'mat:home' },
+      { op: 'editorSetIconOptions', frameId: '0:3', options: { FILL: 1, GRAD: 50 } },
+      get('0:3'),
+      state,
+      { op: 'undoAction' },
+      get('0:3'),
+      state,
+      { op: 'redoAction' },
+      get('0:3')
+    ],
+    // A frame that is not an icon leaves swap, reset and options alone.
+    [
+      createWithIcons(),
+      { op: 'editorSwapIconGlyph', frameId: '9:9', name: 'mat:star' },
+      { op: 'editorResetIcon', frameId: '9:9' },
+      { op: 'editorSetIconOptions', frameId: '9:9', options: { wght: 100 } },
+      { op: 'createNode', type: 'RECTANGLE', parent: P, overrides: { x: 0, y: 0, width: 10, height: 10 } },
+      { op: 'editorSwapIconGlyph', frameId: '0:3', name: 'test:nope' },
+      { op: 'editorResetIcon', frameId: '0:3' },
+      state
+    ],
+    // Swapping an icon frame to a name the provider lacks fails without changing it.
+    [
+      createWithIcons(),
+      { op: 'editorInsertIcon', name: 'test:box' },
+      { op: 'editorSwapIconGlyph', frameId: '0:3', name: 'test:nope' },
+      get('0:3'),
+      state
+    ],
+    // Argument errors.
+    [
+      createWithIcons(),
+      { op: 'editorInsertIcon' },
+      { op: 'editorInsertIcon', name: 'test:box', g: 1 },
+      { op: 'editorInsertIcon', name: 'test:box', r: 1 },
+      { op: 'editorSwapIconGlyph' },
+      { op: 'editorResetIcon' },
+      { op: 'editorSetIconOptions', frameId: '0:3', options: 3 },
+      state
+    ],
+    [{ op: 'editorInsertIcon', name: 'test:box' }],
+    [{ op: 'editorInsertIcon', name: 'test:box', ...rgb(1, 0, 0) }]
+  ]
+}
+
+const lines = [
+  ...[
+    ...HAND,
+    ...lintHand(),
+    ...iconHand(),
+    ...generated(SEED),
+    ...generatedLint(SEED + 1),
+    ...contrastHand(),
+    ...tokenHand(),
+    ...fixHand(),
+    ...memoryHand(),
+    ...memoryToolHand()
+  ].map((ops) => JSON.stringify({ fn: 'runEditorE7Script', args: [JSON.stringify(ops)] })),
+  ...iconActionHand().map((ops) =>
+    JSON.stringify({ fn: 'runEditorIconScript', args: [JSON.stringify(ops)] })
+  )
+]
 writeFileSync(join(import.meta.dirname, 'inputs.jsonl'), `${lines.join('\n')}\n`)

@@ -38,22 +38,18 @@
  *
  * Read the result with `variablesState` (slice S3), `editorState` and `editorView`.
  */
-import type { SceneGraph } from '../../../packages/scene-graph/src/graph.ts'
-import type { SceneNode } from '../../../packages/scene-graph/src/types.ts'
+import { SceneGraph } from '../../../packages/scene-graph/src/graph.ts'
+import type { NodeType, SceneNode } from '../../../packages/scene-graph/src/types.ts'
+import * as v from 'valibot'
+import { createEditor, type Editor } from '../../../packages/core/src/editor/create.ts'
+import type { IconProvider } from '../../../packages/core/src/icons/provider.ts'
 import { placeIcon, swapIcon } from '../../../packages/core/src/icons/render.ts'
 import type { IconData } from '../../../packages/core/src/icons/types.ts'
+import type { IconOptions } from '../../../packages/scene-graph/src/icons/schema.ts'
 import { decode, encode } from '../scene-graph/core/codec.ts'
-import {
-  encodeNode,
-  InvalidOpError,
-  nodeFields,
-  num,
-  type Op,
-  optionalBool,
-  optionalText,
-  text,
-  textList
-} from '../scene-graph/core.ts'
+import { encodeNode, InvalidOpError, nodeFields, num, type Op, optionalBool, optionalText, text, textList } from '../scene-graph/core.ts'
+import { canonicalNodeFields } from '../scene-graph/types/check.ts'
+import { iconTableProblem } from './editor/ops.ts'
 import { checkCollection, checkValue, checkVariable } from '../scene-graph/variables/check.ts'
 import type { LintFixRequest } from '../../../packages/core/src/lint/fixes.ts'
 import { createLinter } from '../../../packages/core/src/lint/linter.ts'
@@ -511,4 +507,254 @@ function withCountedUuids<T>(run: () => T): T {
 /** Runs `script` with the E1 and E7 editor operations on a fresh graph. */
 export function runEditorE7Script(script: string): string {
   return withCountedUuids(() => runEditorScriptWith(script, e7Ops))
+}
+
+/** One async icon-action script: the same op set as `Run`'s, with the icon actions awaited. */
+async function runIconScript(script: unknown[]): Promise<string> {
+  const queue: Editor[] = []
+  const results: string[] = []
+  const events: string[] = []
+  let counter = 0
+  const g = new SceneGraph(() => `0:${++counter}`)
+  const flags = (): string =>
+    [
+      g.isApplyingLayout ? 'L' : '',
+      g.isApplyingDerivedLayout ? 'D' : '',
+      g.isApplyingImportedState ? 'I' : '',
+      g.isApplyingComponentDerived ? 'C' : '',
+      g.isPreservingSourceMetadata ? 'S' : ''
+    ].join('')
+  const deliver = (listener: string, event: string, args: string[]): void => {
+    events.push(`[${[encode(listener), encode(event), encode(flags()), ...args].join(',')}]`)
+  }
+  g.onNodeEvents({
+    created: (node) => deliver('main', 'created', [encodeNode(node)]),
+    updated: (id, changes) => deliver('main', 'updated', [encode(id), canonicalNodeFields(changes)]),
+    previewUpdated: (id, changes) =>
+      deliver('main', 'previewUpdated', [encode(id), canonicalNodeFields(changes)]),
+    deleted: (id, parentId) => deliver('main', 'deleted', [encode(id), encode(parentId)]),
+    reparented: (id, oldParent, newParent) =>
+      deliver('main', 'reparented', [encode(id), encode(oldParent), encode(newParent)]),
+    reordered: (id, parentId, index, previousParent) =>
+      deliver('main', 'reordered', [encode(id), encode(parentId), encode(index), encode(previousParent)])
+  })
+  g.observeNodeChanges({
+    before: (node) => deliver('recorder', 'before', [encodeNode(node)]),
+    created: (node) => deliver('recorder', 'created', [encode(node.id)])
+  })
+
+  interface EditorRun {
+    editor: Editor
+    selections: string[]
+    historyChanges: number
+  }
+  let run: EditorRun | null = null
+
+  const providerOf = (table: Record<string, unknown>): IconProvider => ({
+    async icons(names, _size, options) {
+      const found = new Map<string, IconData>()
+      for (const name of names) {
+        const icon = table[name]
+        if (icon === undefined || typeof icon !== 'object' || icon === null) continue
+        const data = icon as IconData
+        if (data.options !== undefined && data.options !== null && options !== undefined) {
+          found.set(name, { ...data, options: { ...data.options, ...options } })
+        } else {
+          found.set(name, data)
+        }
+      }
+      return found
+    },
+    async previews() {
+      return new Map<string, string>()
+    },
+    async search() {
+      return { icons: [], total: 0, collections: {} }
+    },
+    async collections() {
+      return []
+    },
+    async browse() {
+      return []
+    }
+  })
+
+  const nodeTypes: Record<string, true> = {
+    CANVAS: true,
+    FRAME: true,
+    RECTANGLE: true,
+    ROUNDED_RECTANGLE: true,
+    ELLIPSE: true,
+    TEXT: true,
+    LINE: true,
+    STAR: true,
+    POLYGON: true,
+    VECTOR: true,
+    BOOLEAN_OPERATION: true,
+    GROUP: true,
+    SECTION: true,
+    COMPONENT: true,
+    COMPONENT_SET: true,
+    INSTANCE: true,
+    CONNECTOR: true,
+    SHAPE_WITH_TEXT: true,
+    STICKY: true,
+    SLICE: true,
+    SCRIPT: true
+  }
+
+  const optionalColor = (op: Op): { r: number; g: number; b: number; a: number } | undefined => {
+    if (op.r === undefined) {
+      for (const key of ['g', 'b', 'a']) {
+        if (op[key] !== undefined) throw new InvalidOpError(`"${key}" given without "r"`)
+      }
+      return undefined
+    }
+    return { r: num(op, 'r'), g: num(op, 'g'), b: num(op, 'b'), a: num(op, 'a') }
+  }
+  const editorOfRun = (): EditorRun => {
+    if (run === null) throw new InvalidOpError('no editor')
+    return run
+  }
+
+  const apply = async (raw: unknown): Promise<string> => {
+    if (typeof raw !== 'object' || raw === null || Array.isArray(raw))
+      throw new InvalidOpError('an operation must be an object')
+    const op = raw as Op
+    const name = op.op
+    if (typeof name !== 'string') throw new InvalidOpError('unknown operation')
+    switch (name) {
+      case 'editorCreate': {
+        if (run !== null) throw new InvalidOpError('editor already exists')
+        if (op.icons !== undefined && (typeof op.icons !== 'object' || op.icons === null || Array.isArray(op.icons)))
+          throw new InvalidOpError('"icons" must be an object')
+        const table = (op.icons as Record<string, unknown> | undefined) ?? {}
+        const problem = iconTableProblem(table)
+        if (problem?.startsWith('InvalidField: ')) {
+          const error = new Error(problem.slice('InvalidField: '.length))
+          error.name = 'InvalidField'
+          throw error
+        }
+        if (problem !== null) throw new InvalidOpError(problem)
+        const editor = createEditor({ graph: g, icons: providerOf(table) })
+        const created: EditorRun = { editor, selections: [], historyChanges: 0 }
+        editor.onEditorEvent('selection:changed', (selected, previous) => {
+          created.selections.push(encode([selected, previous]))
+        })
+        editor.onEditorEvent('history:changed', () => {
+          created.historyChanges++
+        })
+        run = created
+        queue.push(editor)
+        return encode(undefined)
+      }
+      case 'createNode': {
+        const type = text(op, 'type')
+        if (nodeTypes[type] !== true) throw new InvalidOpError('unsupported node type')
+        return encode(
+          g.createNode(type as NodeType, text(op, 'parent'), nodeFields(op, 'overrides')).id
+        )
+      }
+      case 'getNode': {
+        const node = g.getNode(text(op, 'id'))
+        return node ? encodeNode(node) : encode(undefined)
+      }
+      case 'updateNode':
+        g.updateNode(text(op, 'id'), nodeFields(op, 'changes'))
+        return encode(undefined)
+      case 'getChildren':
+        return encode(g.getChildren(text(op, 'id')).map((node) => node.id))
+      case 'select':
+        editorOfRun().editor.select(textList(op, 'ids'), optionalBool(op, 'additive') ?? false)
+        return encode(undefined)
+      case 'clearSelection':
+        editorOfRun().editor.clearSelection()
+        return encode(undefined)
+      case 'enterContainer':
+        editorOfRun().editor.enterContainer(text(op, 'id'))
+        return encode(undefined)
+      case 'exitContainer':
+        editorOfRun().editor.exitContainer()
+        return encode(undefined)
+      case 'setViewport': {
+        const e = editorOfRun().editor
+        e.state.panX = num(op, 'panX')
+        e.state.panY = num(op, 'panY')
+        e.state.zoom = num(op, 'zoom')
+        return encode(undefined)
+      }
+      case 'undoAction':
+        editorOfRun().editor.undoAction()
+        return encode(undefined)
+      case 'redoAction':
+        editorOfRun().editor.redoAction()
+        return encode(undefined)
+      case 'editorState': {
+        const e = editorOfRun().editor
+        const current = editorOfRun()
+        return `{"canRedo":${encode(e.undo.canRedo)},"canUndo":${encode(e.undo.canUndo)},"currentPageId":${encode(e.state.currentPageId)},"enteredContainerId":${encode(e.state.enteredContainerId)},"historyChanges":${current.historyChanges},"redoLabel":${encode(e.undo.redoLabel)},"selectedIds":${encode([...e.state.selectedIds])},"undoLabel":${encode(e.undo.undoLabel)}}`
+      }
+      case 'editorEvents': {
+        const drained = editorOfRun().selections.splice(0)
+        return `[${drained.join(',')}]`
+      }
+      case 'editorInsertIcon': {
+        const e = editorOfRun().editor
+        const name = text(op, 'name')
+        const color = optionalColor(op)
+        return encode(await e.insertIcon(name, color))
+      }
+      case 'editorSwapIconGlyph': {
+        const e = editorOfRun().editor
+        await e.swapIconGlyph(text(op, 'frameId'), text(op, 'name'))
+        return encode(undefined)
+      }
+      case 'editorResetIcon': {
+        const e = editorOfRun().editor
+        await e.resetIcon(text(op, 'frameId'))
+        return encode(undefined)
+      }
+      case 'editorSetIconOptions': {
+        const e = editorOfRun().editor
+        const frameId = text(op, 'frameId')
+        const rawOptions = op.options
+        if (typeof rawOptions !== 'object' || rawOptions === null || Array.isArray(rawOptions))
+          throw new InvalidOpError('"options" must be an object')
+        await e.setIconOptions(frameId, rawOptions as IconOptions)
+        return encode(undefined)
+      }
+      default:
+        throw new InvalidOpError('unknown operation')
+    }
+  }
+
+  for (const op of script) {
+    try {
+      results.push(`{"ok":${await apply(op)}}`)
+    } catch (error) {
+      const message =
+        error instanceof Error ? `${error.name}: ${error.message}` : String(error)
+      results.push(`{"error":${JSON.stringify(message)}}`)
+    }
+  }
+  for (const editor of queue.splice(0)) editor.dispose()
+  const state = encode({
+    positionPreviewVersion: g.positionPreviewVersion,
+    instanceIndex: g.instanceIndex,
+    connectorIds: g.connectorIds
+  })
+  const nodes = [...g.nodes.values()].map(encodeNode)
+  return `{"results":[${results.join(',')}],"events":[${events.join(',')}],"rootId":${encode(g.rootId)},"state":${state},"nodes":[${nodes.join(',')}]}`
+}
+
+const scriptSchema = v.pipe(v.string(), v.parseJson(), v.array(v.unknown()))
+
+/**
+ * Runs an icon-action script (`editorInsertIcon`, `editorSwapIconGlyph`, `editorResetIcon`,
+ * `editorSetIconOptions`, and E1 ops) on a fresh graph, awaiting the real `createIconActions`.
+ */
+export async function runEditorIconScript(script: string): Promise<string> {
+  const parsed = v.safeParse(scriptSchema, script)
+  if (!parsed.success) return '{"error":"script is not a JSON list"}'
+  return runIconScript(parsed.output)
 }

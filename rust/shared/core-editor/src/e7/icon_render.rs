@@ -22,23 +22,23 @@ use crate::patch;
 /// `IconPath` (`icons/types.ts:4`): one path of an icon.
 #[derive(Clone, Debug)]
 pub struct IconPath {
-    pub(crate) vector_network: VectorNetwork,
-    pub(crate) fill: Option<String>,
-    pub(crate) fill_opacity: f64,
-    pub(crate) stroke: Option<String>,
-    pub(crate) stroke_width: f64,
-    pub(crate) stroke_cap: String,
-    pub(crate) stroke_join: String,
+    pub vector_network: VectorNetwork,
+    pub fill: Option<String>,
+    pub fill_opacity: f64,
+    pub stroke: Option<String>,
+    pub stroke_width: f64,
+    pub stroke_cap: String,
+    pub stroke_join: String,
 }
 
 /// `IconData` (`icons/types.ts:18`): the paths an icon set serves for one name.
 #[derive(Clone, Debug)]
 pub struct IconData {
-    pub(crate) prefix: String,
-    pub(crate) name: String,
-    pub(crate) width: f64,
-    pub(crate) paths: Vec<IconPath>,
-    pub(crate) options: Option<JsValue>,
+    pub prefix: String,
+    pub name: String,
+    pub width: f64,
+    pub paths: Vec<IconPath>,
+    pub options: Option<JsValue>,
 }
 
 impl IconData {
@@ -93,6 +93,12 @@ pub fn parse_icon_data(value: &Json) -> R<IconData> {
     };
     let bad = |what: &str| format!("InvalidOp: an icon's \"{what}\" is invalid");
     let text = |key: &str| json_text(json_field(entries, key)).ok_or_else(|| bad(key));
+    let prefix = text("prefix")?;
+    let name = text("name")?;
+    let width = json_num(json_field(entries, "width")).ok_or_else(|| bad("width"))?;
+    if json_num(json_field(entries, "height")).is_none() {
+        return Err(bad("height"));
+    }
     let paths = match json_field(entries, "paths") {
         Some(Json::Arr(items)) => items,
         _ => return Err(bad("paths")),
@@ -103,31 +109,38 @@ pub fn parse_icon_data(value: &Json) -> R<IconData> {
             return Err(bad("paths"));
         };
         let path_text = |key: &str| json_text(json_field(path, key)).ok_or_else(|| bad(key));
+        let vector_network =
+            decode_network(json_field(path, "vectorNetwork").ok_or_else(|| bad("vectorNetwork"))?)?;
+        let fill = match json_field(path, "fill") {
+            Some(Json::Str(units)) => Some(String::from_utf16_lossy(units)),
+            Some(Json::Null) | None => None,
+            Some(_) => return Err(bad("fill")),
+        };
+        let stroke = match json_field(path, "stroke") {
+            Some(Json::Str(units)) => Some(String::from_utf16_lossy(units)),
+            Some(Json::Null) | None => None,
+            Some(_) => return Err(bad("stroke")),
+        };
+        let fill_opacity = match json_field(path, "fillOpacity") {
+            None => 1.0,
+            Some(value) => json_num(Some(value)).ok_or_else(|| bad("fillOpacity"))?,
+        };
         parsed.push(IconPath {
-            vector_network: decode_network(
-                json_field(path, "vectorNetwork").ok_or_else(|| bad("vectorNetwork"))?,
-            )?,
-            fill: match json_field(path, "fill") {
-                Some(Json::Str(units)) => Some(String::from_utf16_lossy(units)),
-                Some(Json::Null) | None => None,
-                Some(_) => return Err(bad("fill")),
-            },
-            fill_opacity: json_num(json_field(path, "fillOpacity")).unwrap_or(1.0),
-            stroke: match json_field(path, "stroke") {
-                Some(Json::Str(units)) => Some(String::from_utf16_lossy(units)),
-                Some(Json::Null) | None => None,
-                Some(_) => return Err(bad("stroke")),
-            },
-            stroke_width: json_num(json_field(path, "strokeWidth")).unwrap_or(0.0),
+            vector_network,
+            fill,
+            fill_opacity,
+            stroke,
+            stroke_width: json_num(json_field(path, "strokeWidth"))
+                .ok_or_else(|| bad("strokeWidth"))?,
             stroke_cap: path_text("strokeCap")?,
             stroke_join: path_text("strokeJoin")?,
         });
     }
     let options = json_field(entries, "options").and_then(|value| js_value::from_json(value).ok());
     Ok(IconData {
-        prefix: text("prefix")?,
-        name: text("name")?,
-        width: json_num(json_field(entries, "width")).ok_or_else(|| bad("width"))?,
+        prefix,
+        name,
+        width,
         paths: parsed,
         options,
     })
@@ -231,14 +244,14 @@ fn add_path(
 ) -> R<()> {
     let mut tint = Vec::new();
     let fills = match &path.fill {
-        None => Vec::new(),
-        Some(value) => {
+        Some(value) if !value.is_empty() => {
             let value = value.clone();
             vec![solid(
                 &paint(&value, "fill", &mut tint, color)?,
                 path.fill_opacity,
             )]
         }
+        None | Some(_) => Vec::new(),
     };
     let vector = g.create_node(
         "VECTOR",
@@ -255,7 +268,9 @@ fn add_path(
             NodeField::Fills(Slot::Value(fills)),
         ]),
     )?;
-    if let Some(value) = &path.stroke {
+    if let Some(value) = &path.stroke
+        && !value.is_empty()
+    {
         let value = value.clone();
         let stroke = path_stroke(path, &paint(&value, "stroke", &mut tint, color)?);
         let cap = cap(&path.stroke_cap);
@@ -301,7 +316,7 @@ fn record_icon(g: &mut Graph, frame_id: &JsString, name: &str, options: Option<&
     let mut icon = js_value::JsObject::new();
     icon.insert("name", JsValue::String(string(name).0));
     icon.insert("glyph", JsValue::String(string(&glyph).0));
-    if let Some(options) = options {
+    if let Some(options) = options.filter(|options| js_value::ops::truthy(options)) {
         icon.insert("options", options.clone());
     }
     let value = JsValue::Object(icon);
@@ -349,7 +364,7 @@ pub fn place_icon(
 }
 
 /// `iconColor`: the color an icon's tinted paths have, or null when none takes it.
-fn icon_color(g: &Graph, frame: &scene_graph::types::SceneNode) -> Option<Color> {
+pub(super) fn icon_color(g: &Graph, frame: &scene_graph::types::SceneNode) -> Option<Color> {
     let frame_id = frame.id.value().cloned().unwrap_or_default();
     for id in g.get_children(&frame_id) {
         let Some(path) = g.node(&id) else { continue };

@@ -28,6 +28,190 @@ const PAGE_COLOR: [f64; 3] = [0.96, 0.96, 0.96];
 
 type Point = (f64, f64);
 
+/// `JSON.parse(state)` of `editorPenResume`'s state argument, with the JS SyntaxError text.
+pub fn parse_pen_state(state: &str) -> R<Value> {
+    serde_json::from_str(state).map_err(|_| {
+        let units: Vec<u16> = state.encode_utf16().collect();
+        js_json::parse_error(&units).map_or_else(
+            || bad("pen state"),
+            |message| format!("SyntaxError: {message}"),
+        )
+    })
+}
+
+fn state_object<'a>(
+    value: &'a Value,
+    required: &[&str],
+    optional: &[&str],
+) -> Option<&'a serde_json::Map<String, Value>> {
+    let object = value.as_object()?;
+    for key in object.keys() {
+        if !required.contains(&key.as_str()) && !optional.contains(&key.as_str()) {
+            return None;
+        }
+    }
+    for key in required {
+        if !object.contains_key(*key) {
+            return None;
+        }
+    }
+    Some(object)
+}
+
+fn state_vector(value: &Value) -> bool {
+    state_object(value, &["x", "y"], &[]).is_some_and(|object| {
+        object.get("x").and_then(Value::as_f64).is_some()
+            && object.get("y").and_then(Value::as_f64).is_some()
+    })
+}
+
+fn state_vertex(value: &Value) -> bool {
+    let Some(object) = state_object(
+        value,
+        &["x", "y"],
+        &["strokeCap", "strokeJoin", "cornerRadius", "handleMirroring"],
+    ) else {
+        return false;
+    };
+    if object.get("x").and_then(Value::as_f64).is_none()
+        || object.get("y").and_then(Value::as_f64).is_none()
+    {
+        return false;
+    }
+    if let Some(value) = object.get("strokeCap")
+        && !value.is_string()
+    {
+        return false;
+    }
+    if let Some(value) = object.get("strokeJoin")
+        && !value.is_string()
+    {
+        return false;
+    }
+    if let Some(value) = object.get("cornerRadius")
+        && value.as_f64().is_none()
+    {
+        return false;
+    }
+    if let Some(value) = object.get("handleMirroring")
+        && !matches!(value.as_str(), Some("NONE" | "ANGLE" | "ANGLE_AND_LENGTH"))
+    {
+        return false;
+    }
+    true
+}
+
+fn state_int(value: &Value) -> Option<f64> {
+    let value = value.as_f64()?;
+    (value.is_finite() && value.fract() == 0.0).then_some(value)
+}
+
+fn state_index(value: &Value, len: usize) -> bool {
+    state_int(value).is_some_and(|index| index >= 0.0 && index < len as f64)
+}
+
+fn state_segment(value: &Value, vertex_len: usize) -> bool {
+    let Some(object) = state_object(value, &["start", "end", "tangentStart", "tangentEnd"], &[])
+    else {
+        return false;
+    };
+    state_index(object.get("start").unwrap_or(&Value::Null), vertex_len)
+        && state_index(object.get("end").unwrap_or(&Value::Null), vertex_len)
+        && state_vector(object.get("tangentStart").unwrap_or(&Value::Null))
+        && state_vector(object.get("tangentEnd").unwrap_or(&Value::Null))
+}
+
+fn state_network(value: &Value) -> Option<(usize, usize)> {
+    let object = state_object(value, &["vertices", "segments", "regions"], &[])?;
+    let vertices = object.get("vertices")?.as_array()?;
+    let segments = object.get("segments")?.as_array()?;
+    let regions = object.get("regions")?.as_array()?;
+    if !vertices.iter().all(state_vertex) {
+        return None;
+    }
+    if !segments
+        .iter()
+        .all(|segment| state_segment(segment, vertices.len()))
+    {
+        return None;
+    }
+    for region in regions {
+        let object = state_object(region, &["windingRule", "loops"], &[])?;
+        if !matches!(
+            object.get("windingRule").and_then(Value::as_str),
+            Some("NONZERO" | "EVENODD")
+        ) {
+            return None;
+        }
+        let loops = object.get("loops")?.as_array()?;
+        for segment_loop in loops {
+            let segment_loop = segment_loop.as_array()?;
+            if !segment_loop
+                .iter()
+                .all(|index| state_index(index, segments.len()))
+            {
+                return None;
+            }
+        }
+    }
+    Some((vertices.len(), segments.len()))
+}
+
+/// The `ResumedPath` + pen chain shape `editorPenResume` accepts; malformed state is an invalid
+/// operation, never started editor work (`InvalidOp: "state" is malformed`).
+pub fn valid_pen_state(state: &Value) -> bool {
+    let Some(object) = state_object(state, &["nodeId", "vertices", "segments", "path"], &[]) else {
+        return false;
+    };
+    if object.get("nodeId").and_then(Value::as_str).is_none() {
+        return false;
+    }
+    let Some(vertices) = object.get("vertices").and_then(Value::as_array) else {
+        return false;
+    };
+    let Some(segments) = object.get("segments").and_then(Value::as_array) else {
+        return false;
+    };
+    if !vertices.iter().all(state_vertex)
+        || !segments
+            .iter()
+            .all(|segment| state_segment(segment, vertices.len()))
+    {
+        return false;
+    }
+    let Some(path) = object.get("path") else {
+        return false;
+    };
+    let Some(path_object) = state_object(path, &["network", "vertices", "segments"], &[]) else {
+        return false;
+    };
+    let Some(network) = path_object.get("network") else {
+        return false;
+    };
+    let Some((vertex_count, segment_count)) = state_network(network) else {
+        return false;
+    };
+    let Some(path_vertices) = path_object.get("vertices").and_then(Value::as_array) else {
+        return false;
+    };
+    if !path_vertices
+        .iter()
+        .all(|index| state_index(index, vertex_count))
+    {
+        return false;
+    }
+    let Some(path_segments) = path_object.get("segments").and_then(Value::as_array) else {
+        return false;
+    };
+    path_segments.iter().all(|segment| {
+        let Some(object) = state_object(segment, &["index", "reversed"], &[]) else {
+            return false;
+        };
+        state_index(object.get("index").unwrap_or(&Value::Null), segment_count)
+            && object.get("reversed").is_some_and(Value::is_boolean)
+    })
+}
+
 /// What `penSetDragTangent` reads of its options (`PenDragOptions`).
 #[derive(Clone, Copy, Debug, Default)]
 pub struct PenDragOptions {
@@ -410,7 +594,7 @@ impl Editor {
     /// The pen a resumed path starts from (`createResumedPenState` in
     /// `src/app/editor/pen/resume.ts`): the chain, the path it continues and the layer's style.
     pub fn pen_resume(&mut self, g: &Graph, state: &str) -> R<()> {
-        let state: Value = serde_json::from_str(state).map_err(|_| bad("pen state"))?;
+        let state = parse_pen_state(state)?;
         let node_id = JsString(
             state
                 .get("nodeId")
@@ -420,7 +604,7 @@ impl Editor {
                 .collect(),
         );
         let Some(node) = g.node(&node_id) else {
-            return Ok(());
+            return Err("InvalidOp: \"nodeId\" names no layer".to_owned());
         };
         let vertices = state
             .get("vertices")

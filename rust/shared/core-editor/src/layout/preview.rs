@@ -3,20 +3,21 @@
 //!
 //! The graph fills a [`PreviewCapture`] right before each preview write
 //! ([`Graph::run_preview_updates_capturing`]), as the TS `capture` observer does. The editor's
-//! subscriptions that cancel an open preview on `selection:changed`, `page:changed`,
-//! `graph:replaced` and `node:deleted`, and the cancel `setReadOnly` makes, are not ported: no
-//! recorded script runs those while a preview is open.
+//! `node:deleted` subscription is observed after each operation ([`Self::observe_preview_events`]);
+//! the `selection:changed`, `page:changed` and `graph:replaced` subscriptions, and the cancel
+//! `setReadOnly` makes, are not ported.
 
 use std::rc::Rc;
 
 use indexmap::IndexSet;
-use scene_graph::scene::Graph;
 use scene_graph::scene::fields::{PatchExt, get};
 use scene_graph::scene::group_bounds::GroupFit;
 use scene_graph::scene::preview_capture::PreviewCapture;
 use scene_graph::scene::undo::Program;
 use scene_graph::scene::values::deep_eq;
+use scene_graph::scene::{Graph, NodeEvent};
 use scene_graph::types::{JsString, NodePatch};
+use sg_script::RecordedEvent;
 
 use super::mode;
 use crate::{Act, Editor, R, assert_node_editable};
@@ -245,6 +246,52 @@ impl Editor {
             Program::Run(Act::Preview(step.clone(), true)),
             Program::Run(Act::Preview(step, false)),
         );
+        Ok(())
+    }
+
+    /// The `node:deleted` subscription: a deleted layer clears or restores an open preview.
+    /// The subscription runs inside the operation at the first matching delete, so layers that
+    /// delete in the same batch (and any node since recreated with their id) are left alone.
+    pub(crate) fn observe_preview_events(
+        &mut self,
+        g: &mut Graph,
+        events: &[RecordedEvent],
+    ) -> R<()> {
+        let Some(trigger) = self.open_preview().and_then(|preview| {
+            events.iter().position(|recorded| {
+                matches!(
+                    &recorded.event,
+                    NodeEvent::Deleted(id, _)
+                        if preview.targets.contains(id)
+                            || preview.capture.originals.contains_key(id)
+                )
+            })
+        }) else {
+            return Ok(());
+        };
+        let skipped: IndexSet<JsString> = events[..=trigger]
+            .iter()
+            .filter_map(|recorded| match &recorded.event {
+                NodeEvent::Deleted(id, _) => Some(id.clone()),
+                _ => None,
+            })
+            .collect();
+        let capture = self
+            .open_preview()
+            .map(|preview| preview.capture.clone())
+            .unwrap_or_default();
+        self.close_preview();
+        for (id, previous) in &capture.originals {
+            if skipped.contains(id) {
+                continue;
+            }
+            g.update_node_preview(id, previous.clone())?;
+            g.layout_clear_dirty_node(id);
+        }
+        capture.restore_sources_silently_except(g, &skipped);
+        if !capture.originals.is_empty() {
+            self.request_render();
+        }
         Ok(())
     }
 

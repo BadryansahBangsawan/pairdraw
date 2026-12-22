@@ -20,7 +20,7 @@ pub(crate) mod font_tools;
 pub mod fonts;
 pub mod guard;
 mod host;
-mod icons;
+pub mod icons;
 mod json;
 mod jsx;
 mod lint;

@@ -69,7 +69,7 @@
  *
  * Read the result with the E1 readouts and `editorGetNode`.
  */
-import type { SceneNode } from '../../../packages/scene-graph/src/types.ts'
+import type { SceneNode, VectorNetwork } from '../../../packages/scene-graph/src/types.ts'
 import type { SceneGraph } from '../../../packages/scene-graph/src/graph.ts'
 import type { ArrangeLayersOptions } from '../../../packages/core/src/layout/arrange/layers.ts'
 import { applySampledColor } from '../../../packages/core/src/editor/eyedropper.ts'
@@ -84,12 +84,279 @@ import {
 import type { NodeType } from '../../../packages/scene-graph/src/types.ts'
 import { decode, encode } from '../scene-graph/core/codec.ts'
 import { InvalidOpError, num, type Op, optionalBool, optionalNum, optionalText, text, textList } from '../scene-graph/core.ts'
-import { canonicalNodeFields } from '../scene-graph/types/check.ts'
+import { canonicalNodeFields, checkNodeFields } from '../scene-graph/types/check.ts'
 import { FIGJAM_COLOR_NAMES } from '../../../packages/scene-graph/src/figjam/palette.ts'
 import { SHAPE_WITH_TEXT_TYPES } from '../../../packages/scene-graph/src/shape-with-text/kinds.ts'
 import { bendConnectorThrough } from '../../../packages/core/src/layout/arrange/routes.ts'
 import type { SVGVectorizeResult } from '../../../packages/core/src/vector/vectorize/index.ts'
 import { editorOf, runEditorScriptWith, type SliceOps } from './editor/ops.ts'
+
+function isPlainObject(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value)
+}
+
+function hasExactKeys(
+  value: Record<string, unknown>,
+  required: readonly string[],
+  optional: readonly string[] = []
+): boolean {
+  for (const key of Object.keys(value))
+    if (!required.includes(key) && !optional.includes(key)) return false
+  for (const key of required) if (!Object.hasOwn(value, key)) return false
+  return true
+}
+
+const isNumberValue = (value: unknown): value is number => typeof value === 'number'
+const isIntegerValue = (value: unknown): value is number =>
+  typeof value === 'number' && Number.isInteger(value)
+
+function isRectValue(value: unknown): boolean {
+  return (
+    isPlainObject(value) &&
+    hasExactKeys(value, ['x', 'y', 'width', 'height']) &&
+    isNumberValue(value.x) &&
+    isNumberValue(value.y) &&
+    isNumberValue(value.width) &&
+    isNumberValue(value.height)
+  )
+}
+
+function isVectorValue(value: unknown): boolean {
+  return (
+    isPlainObject(value) &&
+    hasExactKeys(value, ['x', 'y']) &&
+    isNumberValue(value.x) &&
+    isNumberValue(value.y)
+  )
+}
+
+function isVectorNetworkValue(value: unknown): value is VectorNetwork {
+  if (!isPlainObject(value)) return false
+  if (checkNodeFields({ vectorNetwork: value }) !== null) return false
+  const vertices = value.vertices
+  const segments = value.segments
+  const regions = value.regions
+  if (!Array.isArray(vertices) || !Array.isArray(segments) || !Array.isArray(regions)) return false
+  for (const segment of segments) {
+    if (!isPlainObject(segment)) return false
+    const { start, end } = segment
+    if (
+      !isIntegerValue(start) ||
+      !isIntegerValue(end) ||
+      start < 0 ||
+      end < 0 ||
+      start >= vertices.length ||
+      end >= vertices.length
+    )
+      return false
+    if (!isVectorValue(segment.tangentStart) || !isVectorValue(segment.tangentEnd)) return false
+  }
+  for (const region of regions) {
+    if (!isPlainObject(region) || !Array.isArray(region.loops)) return false
+    for (const loop of region.loops) {
+      if (!Array.isArray(loop)) return false
+      for (const index of loop)
+        if (!isIntegerValue(index) || index < 0 || index >= segments.length) return false
+    }
+  }
+  return true
+}
+
+function isPaints(fills: unknown, strokes: unknown): boolean {
+  if (!Array.isArray(fills) || !Array.isArray(strokes)) return false
+  return checkNodeFields({ fills, strokes }) === null
+}
+
+function isElementValue(value: unknown): boolean {
+  if (!isPlainObject(value)) return false
+  const allowed = ['key', 'kind', 'name', 'opacity', 'visible', 'clip']
+  if (!hasExactKeys(value, [], allowed)) return false
+  if (Object.hasOwn(value, 'key') && !isNumberValue(value.key)) return false
+  if (Object.hasOwn(value, 'kind') && value.kind !== 'group' && value.kind !== 'shape')
+    return false
+  if (
+    Object.hasOwn(value, 'name') &&
+    value.name !== null &&
+    typeof value.name !== 'string'
+  )
+    return false
+  if (Object.hasOwn(value, 'opacity') && !isNumberValue(value.opacity)) return false
+  if (Object.hasOwn(value, 'visible') && typeof value.visible !== 'boolean') return false
+  if (
+    Object.hasOwn(value, 'clip') &&
+    value.clip !== null &&
+    !isNumberValue(value.clip)
+  )
+    return false
+  return true
+}
+
+function isElementsValue(value: unknown): boolean {
+  return Array.isArray(value) && value.every(isElementValue)
+}
+
+function isClipsValue(value: unknown): boolean {
+  if (!Array.isArray(value)) return false
+  return value.every(
+    (clip) =>
+      isPlainObject(clip) &&
+      hasExactKeys(clip, ['id', 'visible', 'shapes']) &&
+      typeof clip.id === 'string' &&
+      typeof clip.visible === 'boolean' &&
+      Array.isArray(clip.shapes) &&
+      clip.shapes.every(
+        (shape) =>
+          isPlainObject(shape) &&
+          hasExactKeys(shape, ['network', 'visible']) &&
+          typeof shape.visible === 'boolean' &&
+          isVectorNetworkValue(shape.network)
+      )
+  )
+}
+
+function isVectorizedPathValue(value: unknown): boolean {
+  if (!isPlainObject(value)) return false
+  if (
+    !hasExactKeys(
+      value,
+      ['vectorNetwork', 'fills', 'strokes', 'elements'],
+      ['clips']
+    )
+  )
+    return false
+  if (!isVectorNetworkValue(value.vectorNetwork)) return false
+  if (!isPaints(value.fills, value.strokes)) return false
+  if (!isElementsValue(value.elements)) return false
+  if (Object.hasOwn(value, 'clips') && !isClipsValue(value.clips)) return false
+  return true
+}
+
+function isTextRunValue(value: unknown): boolean {
+  if (!isPlainObject(value)) return false
+  if (
+    !hasExactKeys(value, [
+      'text',
+      'fill',
+      'fillOpacity',
+      'fontFamily',
+      'fontSize',
+      'fontWeight',
+      'italic',
+      'letterSpacing',
+      'textDecoration',
+      'fills'
+    ])
+  )
+    return false
+  return (
+    typeof value.text === 'string' &&
+    (value.fill === null || typeof value.fill === 'string') &&
+    isNumberValue(value.fillOpacity) &&
+    (value.fontFamily === null || typeof value.fontFamily === 'string') &&
+    isNumberValue(value.fontSize) &&
+    isNumberValue(value.fontWeight) &&
+    typeof value.italic === 'boolean' &&
+    isNumberValue(value.letterSpacing) &&
+    (value.textDecoration === 'NONE' ||
+      value.textDecoration === 'UNDERLINE' ||
+      value.textDecoration === 'STRIKETHROUGH') &&
+    isPaints(value.fills, [])
+  )
+}
+
+function isVectorizedTextValue(value: unknown): boolean {
+  if (!isPlainObject(value)) return false
+  if (
+    !hasExactKeys(
+      value,
+      ['pieces', 'matrix', 'elements', 'pathIndex'],
+      ['clips']
+    )
+  )
+    return false
+  if (
+    !Array.isArray(value.pieces) ||
+    !value.pieces.every(
+      (piece) =>
+        isPlainObject(piece) &&
+        hasExactKeys(piece, ['x', 'y', 'anchor', 'runs']) &&
+        isNumberValue(piece.x) &&
+        isNumberValue(piece.y) &&
+        (piece.anchor === 'start' || piece.anchor === 'middle' || piece.anchor === 'end') &&
+        Array.isArray(piece.runs) &&
+        piece.runs.every(isTextRunValue)
+    )
+  )
+    return false
+  if (!Array.isArray(value.matrix) || !value.matrix.every(isNumberValue)) return false
+  if (!isElementsValue(value.elements)) return false
+  if (Object.hasOwn(value, 'clips') && !isClipsValue(value.clips)) return false
+  return isNumberValue(value.pathIndex)
+}
+
+interface ResumedPenState {
+  nodeId: string
+  vertices: VectorNetwork['vertices']
+  segments: VectorNetwork['segments']
+  path: {
+    network: VectorNetwork
+    vertices: number[]
+    segments: Array<{ index: number; reversed: boolean }>
+  }
+}
+
+function isPenStateValue(value: unknown): value is ResumedPenState {
+  if (!isPlainObject(value)) return false
+  if (!hasExactKeys(value, ['nodeId', 'vertices', 'segments', 'path'])) return false
+  if (typeof value.nodeId !== 'string') return false
+  if (!Array.isArray(value.vertices) || !Array.isArray(value.segments)) return false
+  if (
+    !isVectorNetworkValue({
+      vertices: value.vertices,
+      segments: value.segments,
+      regions: []
+    })
+  )
+    return false
+  const path = value.path
+  if (!isPlainObject(path) || !hasExactKeys(path, ['network', 'vertices', 'segments']))
+    return false
+  if (!isVectorNetworkValue(path.network)) return false
+  const network = path.network
+  if (
+    !Array.isArray(path.vertices) ||
+    !path.vertices.every(
+      (index) => isIntegerValue(index) && index >= 0 && index < network.vertices.length
+    )
+  )
+    return false
+  if (
+    !Array.isArray(path.segments) ||
+    !path.segments.every(
+      (segment) =>
+        isPlainObject(segment) &&
+        hasExactKeys(segment, ['index', 'reversed']) &&
+        isIntegerValue(segment.index) &&
+        segment.index >= 0 &&
+        segment.index < network.segments.length &&
+        typeof segment.reversed === 'boolean'
+    )
+  )
+    return false
+  return true
+}
+
+function isVectorizedValue(value: unknown): value is SVGVectorizeResult {
+  return (
+    isPlainObject(value) &&
+    hasExactKeys(value, ['paths', 'texts', 'contentBounds']) &&
+    Array.isArray(value.paths) &&
+    value.paths.every(isVectorizedPathValue) &&
+    Array.isArray(value.texts) &&
+    value.texts.every(isVectorizedTextValue) &&
+    isRectValue(value.contentBounds)
+  )
+}
 
 // The node types the editor knows (the E1 driver's list, `scene-graph/core.ts` NODE_TYPES).
 const NODE_TYPES: ReadonlySet<string> = new Set<NodeType>([
@@ -238,9 +505,12 @@ const e5Ops: SliceOps = (name, op, run) => {
     case 'editorCanArrangeNodes':
       return encode(editorOf(run.graph).editor.canArrangeNodes(textList(op, 'ids')))
     case 'editorAddVectorFrameBeside': {
-      const vectorized = op.vectorized as SVGVectorizeResult
+      const vectorized = op.vectorized
+      if (!isVectorizedValue(vectorized))
+        throw new InvalidOpError('"vectorized" is malformed')
+      const nodeId = text(op, 'nodeId')
       return encode(
-        editorOf(run.graph).editor.addVectorFrameBeside(text(op, 'nodeId'), vectorized) ?? null
+        editorOf(run.graph).editor.addVectorFrameBeside(nodeId, vectorized) ?? null
       )
     }
     case 'editorSelectionSpacing':
@@ -466,21 +736,9 @@ const e5Ops: SliceOps = (name, op, run) => {
       editorOf(run.graph).editor.penSetKnotPosition(num(op, 'x'), num(op, 'y'))
       return encode(undefined)
     case 'editorPenResume': {
-      const state = JSON.parse(text(op, 'state')) as {
-        nodeId: string
-        vertices: Array<{ x: number; y: number }>
-        segments: Array<{
-          start: number
-          end: number
-          tangentStart: { x: number; y: number }
-          tangentEnd: { x: number; y: number }
-        }>
-        path: {
-          network: unknown
-          vertices: number[]
-          segments: Array<{ index: number; reversed: boolean }>
-        }
-      }
+      const parsed: unknown = JSON.parse(text(op, 'state'))
+      if (!isPenStateValue(parsed)) throw new InvalidOpError('"state" is malformed')
+      const state = parsed
       const node = run.graph.getNode(state.nodeId)
       if (!node) throw new InvalidOpError('"nodeId" names no layer')
       const editor = editorOf(run.graph).editor
@@ -759,7 +1017,9 @@ export async function runEditorE5Script(script: string): Promise<string> {
         try {
           // `arrangeNodes` awaits ELK before it records its step; the port's sandbox runs it
           // synchronously, so the results line up op by op.
-          const moved = await editorOf(run.graph).editor.arrangeNodes(op.ids, op.options)
+          const editor = editorOf(run.graph).editor
+          const ids = textList(op, 'ids')
+          const moved = await editor.arrangeNodes(ids, op.options)
           run.results.push(`{"ok":${encode(moved)}}`)
         } catch (error) {
           run.results.push(`{"error":${JSON.stringify(errorText(error))}}`)

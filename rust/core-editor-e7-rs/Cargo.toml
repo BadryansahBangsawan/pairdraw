@@ -13,8 +13,9 @@ crate-type = ["cdylib", "rlib"]
 core-editor = { path = "../shared/core-editor" }
 pairdraw-scene-graph = { path = "../shared/scene-graph" }
 sg-script = { path = "../shared/sg-script" }
-napi = "3"
+napi = { version = "3", features = ["async"] }
 napi-derive = "3"
+futures = "0.3"
 serde_json = { version = "1", features = ["preserve_order", "float_roundtrip", "unbounded_depth"] }
 
 [build-dependencies]

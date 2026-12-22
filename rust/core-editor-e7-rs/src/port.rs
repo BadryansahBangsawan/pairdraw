@@ -30,6 +30,12 @@ pub fn run_editor_e7_script(script: String) -> Result<String, String> {
     })
 }
 
+/// Port of async `runEditorIconScript`: the icon-action scripts recorded against the real
+/// `createIconActions`; the Rust icon actions take the icon data from the table synchronously.
+pub async fn run_editor_icon_script(script: String) -> Result<String, String> {
+    run_editor_e7_script(script)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

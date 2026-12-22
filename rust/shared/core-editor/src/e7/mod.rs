@@ -9,7 +9,7 @@ mod bindings;
 mod design;
 pub mod fixes;
 mod icon_render;
-mod icons;
+pub mod icons;
 
 pub use icon_render::{IconData, IconPath, parse_icons};
 pub(crate) use icon_render::{decode_network as decode_icon_network, place_icon};
@@ -179,7 +179,7 @@ fn opt_id(id: Option<&JsString>) -> String {
 }
 
 /// The operations of this slice (`e7Ops` of `e7.ts`).
-const OPS: [&str; 34] = [
+const OPS: [&str; 38] = [
     "editorAddCollection",
     "editorRenameCollection",
     "editorRemoveCollection",
@@ -206,6 +206,10 @@ const OPS: [&str; 34] = [
     "editorSetIconColor",
     "editorPlaceIcon",
     "editorSwapIcon",
+    "editorInsertIcon",
+    "editorSwapIconGlyph",
+    "editorResetIcon",
+    "editorSetIconOptions",
     "lint",
     "editorCreateStyleFromSelection",
     "editorCanCreateStyle",
@@ -307,6 +311,43 @@ fn style_kind_arg(op: Op<'_>) -> R<String> {
             "\"kind\" must be one of fill, stroke, text, effect, grid".to_owned(),
         )),
     }
+}
+
+/// An icon from `editorCreate`'s `icons` table, or `Icon "<name>" not found`. The driver's stub
+/// provider applies the asked-for `options` over a set's own defaults, as Material Symbols does.
+fn table_icon(e: &Editor, name: &str, options: Option<&JsValue>) -> R<icon_render::IconData> {
+    let key = JsString(name.encode_utf16().collect());
+    let Some(icon) = e.e7.icons.get(&key) else {
+        return Err(format!("Error: Icon \"{name}\" not found"));
+    };
+    if icon.paths.is_empty() {
+        return Err(format!("Error: Icon \"{name}\" not found"));
+    }
+    let mut icon = icon.clone();
+    if icon.options.is_some()
+        && let Some(options) = options
+    {
+        icon.options = Some(icons::merge_icon_options(icon.options.as_ref(), options));
+    }
+    Ok(icon)
+}
+
+/// The optional `r, g, b, a` color of a driver op; absent is `None` (the editor's default).
+fn optional_color(op: Op<'_>) -> R<Option<Color>> {
+    if field(op, "r").is_none() {
+        for key in ["g", "b", "a"] {
+            if field(op, key).is_some() {
+                return Err(invalid(format!("\"{key}\" given without \"r\"")));
+            }
+        }
+        return Ok(None);
+    }
+    Ok(Some(Color {
+        r: num(op, "r")?,
+        g: num(op, "g")?,
+        b: num(op, "b")?,
+        a: num(op, "a")?,
+    }))
 }
 
 /// The parity driver's E7 operations, as a slice's `ExtraOps` (`recipe`: `core_editor::e7::ops`).
@@ -586,6 +627,53 @@ fn call(script: &mut Script, g: &mut Graph, name: &str, op: Op<'_>) -> R<String>
                 })?;
                 Ok(scene_graph::types::encode_node(&node))
             }
+        }),
+        "editorInsertIcon" => with_editor(script, |e| {
+            let name_value = text(op, "name")?;
+            let name = String::from_utf16_lossy(&name_value.0);
+            let color = optional_color(op)?;
+            let icon = table_icon(e, &name, None)?;
+            let color = color.unwrap_or(core_html_import::style::BLACK);
+            Ok(match e.insert_icon(g, &icon, &color)? {
+                Some(id) => enc_js(&id),
+                None => "null".to_owned(),
+            })
+        }),
+        "editorSwapIconGlyph" => with_editor(script, |e| {
+            let frame_id = text(op, "frameId")?;
+            let name_value = text(op, "name")?;
+            let name = String::from_utf16_lossy(&name_value.0);
+            if icons::frame_icon(g, &frame_id).is_none() {
+                return undefined();
+            }
+            let options = e.swap_icon_options(g, &frame_id, &name);
+            let icon = table_icon(e, &name, options.as_ref())?;
+            e.swap_icon_glyph(g, &frame_id, &icon)?;
+            undefined()
+        }),
+        "editorResetIcon" => with_editor(script, |e| {
+            let frame_id = text(op, "frameId")?;
+            let Some((name, _)) = icons::frame_icon(g, &frame_id) else {
+                return undefined();
+            };
+            let options = e.icon_options(g, &frame_id);
+            let icon = table_icon(e, &name, options.as_ref())?;
+            e.reset_icon(g, &frame_id, &icon)?;
+            undefined()
+        }),
+        "editorSetIconOptions" => with_editor(script, |e| {
+            let frame_id = text(op, "frameId")?;
+            let options = match decoded(op, "options") {
+                Val::Obj(entries) => unknown_of(Val::Obj(entries)),
+                _ => return Err(invalid("\"options\" must be an object".to_owned())),
+            };
+            let Some((name, _)) = icons::frame_icon(g, &frame_id) else {
+                return undefined();
+            };
+            let merged = e.merged_icon_options(g, &frame_id, &options);
+            let icon = table_icon(e, &name, merged.as_ref())?;
+            e.set_icon_options(g, &frame_id, &icon)?;
+            undefined()
         }),
         "editorDetachIcon" => with_editor(script, |e| {
             e.guard("detachIcon")?;

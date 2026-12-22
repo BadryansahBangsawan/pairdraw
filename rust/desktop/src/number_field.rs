@@ -43,10 +43,20 @@ pub fn limits(id: &str, multi: bool) -> Limits {
     match kind {
         "rotation" => between(-360.0, 360.0),
         "width" | "height" => from(if multi { 1.0 } else { 0.0 }),
-        "opacity" | "corner-smoothing" | "fill-opacity" | "stroke-opacity" | "page-opacity"
-        | "eff-opacity" | "sel-color-opacity" | "grid-opacity" | "picker-alpha" => {
-            between(0.0, 100.0)
-        }
+        "opacity"
+        | "corner-smoothing"
+        | "fill-opacity"
+        | "stroke-opacity"
+        | "page-opacity"
+        | "eff-opacity"
+        | "eff-opacity2"
+        | "eff-size"
+        | "eff-density"
+        | "eff-noise-opacity"
+        | "sel-color-opacity"
+        | "grid-opacity"
+        | "paint-stop-position"
+        | "paint-stop-opacity" => between(0.0, 100.0),
         "min-w"
         | "max-w"
         | "min-h"
@@ -79,7 +89,7 @@ pub fn limits(id: &str, multi: bool) -> Limits {
         | "grid-col-start"
         | "grid-row-start" => from(0.0),
         "grid-col-span" | "grid-row-span" | "text-max-lines" | "stroke-dash" | "stroke-gap"
-        | "stroke-miter" | "grid-size" | "grid-count" | "tile-scale" => from(1.0),
+        | "stroke-miter" | "grid-size" | "grid-count" | "paint-tile-scale" => from(1.0),
         "point-count" => between(3.0, 60.0),
         "star-ratio" => Limits {
             step: 0.1,
@@ -119,11 +129,11 @@ pub fn limits(id: &str, multi: bool) -> Limits {
             ..from(0.0)
         },
         "export-quality" => between(1.0, 100.0),
-        "picker-hue" => between(0.0, 360.0),
-        // The OkHCL channels: hue, chroma, lightness, alpha.
-        "picker-channel" => match rest {
-            "0" => between(0.0, 360.0),
-            "1" => between(0.0, 40.0),
+        "paint-mesh-columns" | "paint-mesh-rows" => between(1.0, 4.0),
+        // The colour panel's sliders; OkHCL's chroma shows as a percentage of one.
+        "paint-slider" => match rest {
+            "hue" | "okhcl-h" => between(0.0, 360.0),
+            "okhcl-c" => between(0.0, 40.0),
             _ => between(0.0, 100.0),
         },
         _ => FREE,

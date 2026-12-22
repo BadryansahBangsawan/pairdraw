@@ -138,13 +138,19 @@ pub(super) struct ZoomKeySpring {
     pressed_while_held: bool,
     button_down: bool,
     pending: Option<&'static str>,
+    /// The time a test gives instead of the clock's (`now`).
+    pub(super) at: Option<std::time::Instant>,
 }
 
 impl ZoomKeySpring {
+    fn now(&self) -> std::time::Instant {
+        self.at.unwrap_or_else(std::time::Instant::now)
+    }
+
     pub(super) fn press(&mut self, tool: &'static str, view: (f64, f64, f64)) {
         self.pending = None;
         self.tool_before = Some(tool);
-        self.pressed_at = Some(std::time::Instant::now());
+        self.pressed_at = Some(self.now());
         self.view_at_press = Some(view);
         self.pressed_while_held = self.button_down;
     }
@@ -158,7 +164,7 @@ impl ZoomKeySpring {
         let held_ms = self
             .pressed_at
             .take()
-            .map_or(0, |t| t.elapsed().as_millis());
+            .map_or(0, |t| self.now().duration_since(t).as_millis());
         let zoomed = self.pressed_while_held || self.view_at_press.is_some_and(|v| v != view);
         self.view_at_press = None;
         if before == "ZOOM" || active_tool != "ZOOM" {
@@ -646,8 +652,7 @@ impl Shell {
             return true;
         }
         if event.code == "Escape" {
-            if self.picker_eyedropper_active() {
-                self.picker_cancel_eyedropper();
+            if self.paint_escape() {
                 return true;
             }
             let handled;
@@ -841,6 +846,11 @@ impl Shell {
                 shell.schedule_viewport_tween();
             }
         });
+    }
+
+    /// The time the held `Z` is measured with, for a test; `None` is the clock.
+    pub fn set_key_time(&mut self, at: Option<std::time::Instant>) {
+        self.zoom_spring.at = at;
     }
 
     /// A key went up: Space lets the hand go, Alt restores ZOOM cursor, Z ends spring-loaded zoom.

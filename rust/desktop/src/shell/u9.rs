@@ -797,7 +797,7 @@ fn component_drop_placement(
     ))
 }
 
-fn open_external_url(url: &str) {
+pub(super) fn open_external_url(url: &str) {
     let trimmed = url.trim();
     if !(trimmed.starts_with("https://") || trimmed.starts_with("http://")) {
         return;

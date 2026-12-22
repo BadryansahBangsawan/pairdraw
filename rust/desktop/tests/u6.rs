@@ -11,7 +11,7 @@ use pairdraw_desktop::export::{
     format_supports_quality, format_supports_scale,
 };
 use pairdraw_desktop::{
-    Modifiers, Panels, PointerKind, headless_app, headless_shell, headless_window,
+    Modifiers, Paint, Panels, PointerKind, headless_app, headless_shell, headless_window,
     open_headless_session, storage::LocalStorage,
 };
 use slint::{ComponentHandle as _, Model as _};
@@ -226,6 +226,7 @@ fn import_prompt_code_tab_and_color_models() {
     let shell = headless_shell().expect("shell");
     let window = headless_window().expect("window");
     let panels = window.global::<Panels>();
+    let paint = window.global::<Paint>();
     shell.borrow_mut().dispatch("new");
     draw_rect(80.0, 80.0, 200.0, 160.0);
 
@@ -243,7 +244,7 @@ fn import_prompt_code_tab_and_color_models() {
     panels.invoke_choose_view("design".into());
     shell.borrow_mut().set_properties_tab("design");
     panels.invoke_open_color("fill:0".into(), 300.0);
-    assert_eq!(panels.get_picker_model().as_str(), "rgb");
+    assert_eq!(paint.get_format().as_str(), "rgb");
     panels.invoke_open_menu("color-model".into(), 50.0, 400.0, 160.0);
     assert!(panels.get_menu_open());
     let fill_menu: Vec<String> = (0..panels.get_menu_items().row_count())
@@ -251,23 +252,37 @@ fn import_prompt_code_tab_and_color_models() {
         .collect();
     assert_eq!(fill_menu, vec!["RGB", "HSL", "HSB", "OkHCL"]);
     panels.invoke_menu_pick(1); // HSL
-    assert_eq!(panels.get_picker_model().as_str(), "hsl");
-    assert_eq!(panels.get_picker_ch1_label().as_str(), "Saturation");
+    assert_eq!(paint.get_format().as_str(), "hsl");
+    assert_eq!(
+        paint.get_channels().row_data(1).unwrap().label.as_str(),
+        "Saturation"
+    );
     panels.invoke_open_menu("color-model".into(), 50.0, 400.0, 160.0);
     panels.invoke_menu_pick(2); // HSB
-    assert_eq!(panels.get_picker_model().as_str(), "hsb");
-    assert_eq!(panels.get_picker_ch2_label().as_str(), "Brightness");
+    assert_eq!(paint.get_format().as_str(), "hsb");
+    assert_eq!(
+        paint.get_channels().row_data(2).unwrap().label.as_str(),
+        "Brightness"
+    );
     panels.invoke_open_menu("color-model".into(), 50.0, 400.0, 160.0);
     panels.invoke_menu_pick(3); // OkHCL
-    assert_eq!(panels.get_picker_model().as_str(), "okhcl");
-    assert_eq!(panels.get_picker_ch1_label().as_str(), "Chroma");
-    assert!(panels.get_picker_hint().contains("chroma"));
-    panels.invoke_picker_set_okhcl_slider(2, 0.5);
-    assert!((panels.get_picker_okhcl_l() - 0.5).abs() < 0.05);
+    assert_eq!(paint.get_format().as_str(), "okhcl");
+    assert_eq!(
+        paint
+            .get_format_sliders()
+            .row_data(1)
+            .unwrap()
+            .label
+            .as_str(),
+        "Chroma"
+    );
+    assert!(paint.get_hint().contains("chroma"));
+    panels.invoke_field("paint-slider:okhcl-l".into(), "50".into());
+    assert!((paint.get_format_sliders().row_data(2).unwrap().at - 0.5).abs() < 0.05);
 
     // Page picker has no OkHCL controls: falls back to RGB and lists only RGB / HSL / HSB.
     panels.invoke_open_color("page".into(), 300.0);
-    assert_eq!(panels.get_picker_model().as_str(), "rgb");
+    assert_eq!(paint.get_format().as_str(), "rgb");
     panels.invoke_open_menu("color-model".into(), 50.0, 400.0, 160.0);
     let page_menu: Vec<String> = (0..panels.get_menu_items().row_count())
         .map(|i| panels.get_menu_items().row_data(i).unwrap().to_string())
@@ -277,8 +292,8 @@ fn import_prompt_code_tab_and_color_models() {
     panels.invoke_open_color("fill:0".into(), 300.0);
 
     // Eyedropper toggles on and Escape cancels.
-    panels.invoke_picker_toggle_eyedropper();
-    assert!(panels.get_picker_eyedropper_active());
+    paint.invoke_sample();
+    assert!(paint.get_sampling());
     shell.borrow_mut().canvas_key(&ui_commands::KeyEvent {
         key: "Escape".to_owned(),
         code: "Escape".to_owned(),
@@ -288,7 +303,7 @@ fn import_prompt_code_tab_and_color_models() {
         meta_key: false,
         ..Default::default()
     });
-    assert!(!panels.get_picker_eyedropper_active());
+    assert!(!paint.get_sampling());
 
     // Import prompt opens with conflict rows and toggles resolution.
     let plan = serde_json::json!({

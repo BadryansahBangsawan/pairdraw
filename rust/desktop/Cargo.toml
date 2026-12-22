@@ -76,6 +76,7 @@ js-json = { path = "../shared/js-json" }
 js-value = { path = "../shared/js-value" }
 ui-commands = { path = "../shared/ui-commands" }
 ui-theme = { path = "../shared/ui-theme" }
+app-editor-extras = { path = "../shared/app-editor-extras" }
 app-documents = { path = "../shared/app-documents" }
 app-libraries = { path = "../shared/app-libraries" }
 core-library = { path = "../shared/core-library" }
@@ -102,7 +103,7 @@ raw-window-handle = "0.6"
 [target.'cfg(target_os = "macos")'.dependencies]
 objc2 = "0.6.4"
 block2 = "0.6"
-objc2-app-kit = { version = "0.3.2", default-features = false, features = ["std", "NSBitmapImageRep", "NSGraphics", "NSImage", "NSImageRep", "NSResponder", "NSView", "NSWindow", "objc2-core-foundation"] }
+objc2-app-kit = { version = "0.3.2", default-features = false, features = ["std", "NSBitmapImageRep", "NSEvent", "NSGraphics", "NSImage", "NSImageRep", "NSResponder", "NSView", "NSWindow", "objc2-core-foundation"] }
 objc2-core-foundation = { version = "0.3.2", default-features = false, features = ["std", "CFCGTypes", "CFDate", "CFRunLoop", "CFString"] }
 objc2-foundation = { version = "0.3.2", default-features = false, features = ["std", "NSData", "NSDictionary", "NSError", "NSObjCRuntime", "NSString", "objc2-core-foundation"] }
 objc2-web-kit = { version = "0.3.2", default-features = false, features = ["std", "WKSnapshotConfiguration", "WKWebView", "block2", "objc2-app-kit", "objc2-core-foundation"] }

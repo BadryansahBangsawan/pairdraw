@@ -36,6 +36,7 @@ mod home;
 mod icons;
 mod layer_icons;
 mod num;
+mod paint;
 mod panels;
 mod panes;
 pub mod prototype;
@@ -57,6 +58,7 @@ pub mod variables;
 pub mod windows;
 
 pub use num::tooltip_window_event;
+pub use paint::GradientEdit;
 pub use services::stop_mcp_server;
 pub use sh::ShUiState;
 pub use u4::comments_for_dump;
@@ -1101,6 +1103,8 @@ pub struct Shell {
     /// U8 image AI, stock photo, vectorize, and context menu state + HTTP source seam.
     pub u8: RefCell<u8::U8UiState>,
     pub media_http: std::sync::Arc<dyn pairdraw_mcp_host::HttpClientSource>,
+    /// The open paint picker and the shared style editors (`shell/paint`).
+    paint: RefCell<paint::PaintState>,
     /// Lane SH cross-screen parity state (zoom pill, shortcut sheet, fonts/diagnostics settings).
     pub sh: RefCell<sh::ShUiState>,
     /// U9 Assets panel and component libraries state.
@@ -2327,6 +2331,7 @@ pub fn install(
             u7: RefCell::default(),
             u8: RefCell::default(),
             media_http: crate::media::live_http_source(),
+            paint: RefCell::default(),
             sh: RefCell::default(),
             u9: RefCell::new(u9::U9UiState::new(ws_for_u9)),
             u9p2: RefCell::default(),
@@ -2365,6 +2370,7 @@ pub fn install(
     variables::install(window, &shell);
     u7::install(window, &shell);
     u8::install(window, &shell);
+    paint::install(window, &shell);
     sh::install(window, &shell);
     u9::install(window, &shell);
     panes::install(window, &shell);

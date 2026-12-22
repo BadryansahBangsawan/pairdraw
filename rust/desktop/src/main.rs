@@ -6,8 +6,10 @@
 //! on Slint's testing backend and writes the canvas's CPU raster.
 
 mod ctx_shots;
+mod file_drag;
 mod icon_shots;
 mod icon_stub;
+mod paint_shots;
 mod proto_shots;
 mod u12_shots;
 mod ui5_shots;
@@ -923,6 +925,17 @@ fn run_shot(options: &Options, out: &str, state: &str) -> Result<(), String> {
             println!("shot {state} -> {out}");
             return Ok(());
         }
+        // The paint pickers and shared styles.
+        u13 if u13.starts_with("u13-") => {
+            shell.borrow_mut().dispatch("new");
+            pairdraw_desktop::snapshot_headless_with_overlays(2.0)?;
+            pairdraw_desktop::install_system_fonts();
+            paint_shots::show(&shell, &u13[4..])?;
+            let png = pairdraw_desktop::snapshot_headless_with_overlays(2.0)?;
+            std::fs::write(out, &png).map_err(|error| format!("write {out}: {error}"))?;
+            println!("shot {state} -> {out}");
+            return Ok(());
+        }
         // Lane U9U: Assets panel and libraries.
         u9 if u9.starts_with("u9-") => {
             shell.borrow_mut().dispatch("new");
@@ -1520,7 +1533,7 @@ fn u8_shot_state(
             }
             panels.invoke_choose_view("design".into());
             panels.invoke_open_color("fill:0".into(), 220.0);
-            panels.invoke_picker_set_kind(3);
+            window.global::<pairdraw_desktop::Paint>().invoke_set_tab(3);
             shell.borrow_mut().open_photo_picker(292.0, 120.0);
         }
         other => return Err(format!("unknown u8 shot state {other:?}")),
@@ -1917,7 +1930,18 @@ fn panel_check_step(
         };
         panels.invoke_field(field.into(), value.into());
     } else {
-        panels.invoke_picker_set_hue(step as f32 * 20.0);
+        let paint = ui.global::<pairdraw_desktop::Paint>();
+        if step == 0 {
+            paint.invoke_press();
+        }
+        paint.invoke_slide(
+            "hue".into(),
+            7.0 + step as f32 * 20.0 / 360.0 * 130.0,
+            144.0,
+        );
+        if step == 15 {
+            paint.invoke_release();
+        }
     }
     let ms = start.elapsed().as_secs_f64() * 1000.0;
     if (is_slider && step == 15) || (!is_slider && step + 1 == TOTAL_TYPING) {
@@ -2537,7 +2561,9 @@ fn build_gui_window(
         let ui_weak = ui.as_weak();
         let shell = Rc::downgrade(&shell);
         let label = label.to_owned();
+        let drag = file_drag::FileDrag::new(ui.as_weak(), std::rc::Weak::clone(&shell));
         ui.window().on_winit_window_event(move |_, event| {
+            drag.event(event);
             if let winit::event::WindowEvent::ScaleFactorChanged { scale_factor, .. } = event
                 && let Some(ui) = ui_weak.upgrade()
             {

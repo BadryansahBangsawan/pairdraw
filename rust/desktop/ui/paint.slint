@@ -1,0 +1,1196 @@
+// The floating paint pickers: `FillPicker.vue` with its gradient, mesh and image panels over the
+// colour panel (`color-picker-panel`), the shared style picker (`SharedStyleField.vue`) and the
+// wide gamut notice (`ColorSpaceBanner.vue`).
+
+import { UiThemeDark as Tokens } from "../../shared/ui-theme/ui/theme.slint";
+import { Theme } from "shell-theme.slint";
+import { Panels, PanelIconButton, NumberField, SelectBox, HelpText } from "panels.slint";
+import { FieldRing } from "number-field.slint";
+import { Tip } from "tooltip.slint";
+import { U8, MediaBtn, MediaIconBtn } from "u8.slint";
+import { Checkerboard } from "paint-swatch.slint";
+import { Paint, PaintSliderRow, PaintAdjustRow, PaintStyleRow } from "paint-state.slint";
+
+component Label inherits Text {
+    vertical-alignment: center;
+    font-size: 11px;
+    letter-spacing: Theme.tracking;
+    color: Theme.muted;
+    accessible-role: none;
+}
+
+/// `size-3.5 rounded-full border-2 border-white shadow-sm`.
+/// The 14px thumb with the 1px white ring around it (`ring-offset-1`).
+component Thumb inherits Rectangle {
+    width: 16px;
+    height: 16px;
+    border-radius: 8px;
+    border-width: 3px;
+    border-color: Theme.white;
+    drop-shadow-blur: 2px;
+    drop-shadow-offset-y: 1px;
+    drop-shadow-color: Theme.black.with-alpha(0.15);
+}
+
+/// The ring of a control the keyboard is on (`focus-visible:ring`).
+component FocusRing inherits Rectangle {
+    in property <length> radius;
+    border-radius: root.radius;
+    border-width: 1px;
+    border-color: Theme.panel-focus;
+}
+
+/// A slider of the colour panel (`StandardColorSlider.vue`, `OkhclChannelSlider.vue`).
+component ColorSlider inherits HorizontalLayout {
+    in property <PaintSliderRow> slider;
+    height: 28px;
+    spacing: 8px;
+    Text {
+        width: 28px;
+        text: root.slider.label;
+        vertical-alignment: center;
+        overflow: clip;
+        font-size: 10px;
+        letter-spacing: Theme.tracking;
+        font-weight: Theme.weight-medium;
+        color: Theme.muted;
+        accessible-role: none;
+    }
+    track := Rectangle {
+        horizontal-stretch: 1;
+        accessible-role: AccessibleRole.slider;
+        accessible-label: root.slider.label;
+        accessible-value: root.slider.text;
+        if root.slider.track == 0: Rectangle {
+            y: 8px;
+            height: 12px;
+            border-radius: 6px;
+            background: @linear-gradient(90deg, #ff0000 0%, #ffff00 16.667%, #00ff00 33.333%, #00ffff 50%, #0000ff 66.667%, #ff00ff 83.333%, #ff0000 100%);
+        }
+        if root.slider.track == 1: Rectangle {
+            y: 8px;
+            height: 12px;
+            border-radius: 6px;
+            clip: true;
+            // reka-ui's own squares lie over the theme's, except on the OkHCL slider.
+            Checkerboard { squares: root.slider.id == "okhcl-a" ? Theme.checkerboard-muted : #cccccc; }
+            Rectangle {
+                background: @linear-gradient(90deg, root.slider.c0 0%, root.slider.c2 100%);
+            }
+        }
+        if root.slider.track == 2: Rectangle {
+            y: 8px;
+            height: 12px;
+            border-radius: 6px;
+            background: @linear-gradient(90deg, root.slider.c0 0%, root.slider.c1 50%, root.slider.c2 100%);
+        }
+        Thumb {
+            x: root.slider.at * (parent.width - 14px) - 1px;
+            y: 6px;
+            background: root.slider.thumb;
+        }
+        if keys.has-focus: FocusRing {
+            x: root.slider.at * (parent.width - 14px) - 2px;
+            y: 5px;
+            width: 18px;
+            height: 18px;
+            radius: 9px;
+        }
+        keys := FocusScope {
+            key-pressed(event) => {
+                if (event.text == Key.RightArrow || event.text == Key.UpArrow) {
+                    Paint.slide-nudge(root.slider.id, event.modifiers.shift ? 10 : 1);
+                    return accept;
+                }
+                if (event.text == Key.LeftArrow || event.text == Key.DownArrow) {
+                    Paint.slide-nudge(root.slider.id, event.modifiers.shift ? -10 : -1);
+                    return accept;
+                }
+                if (event.text == Key.PageUp || event.text == Key.PageDown) {
+                    Paint.slide-nudge(root.slider.id, event.text == Key.PageUp ? 10 : -10);
+                    return accept;
+                }
+                if (event.text == Key.Home || event.text == Key.End) {
+                    Paint.slide-nudge(root.slider.id, event.text == Key.Home ? -100000 : 100000);
+                    return accept;
+                }
+                reject
+            }
+            touch := TouchArea {
+                y: 7px;
+                height: 14px;
+                pointer-event(event) => {
+                    if (event.button == PointerEventButton.left && event.kind == PointerEventKind.down) {
+                        keys.focus();
+                        Paint.press();
+                        Paint.slide(root.slider.id, self.mouse-x, self.width);
+                    }
+                    if (event.kind == PointerEventKind.up || event.kind == PointerEventKind.cancel) { Paint.release(); }
+                }
+                moved => { if (self.pressed) { Paint.slide(root.slider.id, self.mouse-x, self.width); } }
+            }
+        }
+    }
+    NumberField {
+        tip: "";
+        width: 56px;
+        label: root.slider.label;
+        value: root.slider.text;
+        suffix: root.slider.percent ? "%" : "";
+        field-id: "paint-slider:" + root.slider.id;
+    }
+}
+
+/// One of the three number inputs of a format (`RGBFields.vue`).
+component ChannelInput inherits Rectangle {
+    in property <string> label;
+    in property <string> value;
+    callback commit(string);
+    background: Theme.input;
+    changed value => { input.text = root.value; }
+    FocusScope {
+        capture-key-pressed(event) => {
+            // A number field steps by one.
+            if ((event.text == Key.UpArrow || event.text == Key.DownArrow) && input.text.is-float()) {
+                input.text = round(input.text.to-float()) + (event.text == Key.UpArrow ? 1 : -1);
+                root.commit(input.text);
+                return accept;
+            }
+            reject
+        }
+        input := TextInput {
+            x: 8px;
+            width: parent.width - 16px;
+            height: parent.height;
+            vertical-alignment: center;
+            single-line: true;
+            font-size: 12px;
+            letter-spacing: Theme.tracking;
+            color: Theme.surface;
+            selection-background-color: Theme.accent.with-alpha(0.4);
+            accessible-role: spinbox;
+            accessible-label: root.label;
+            accessible-value: self.text;
+            init => { self.text = root.value; }
+            accepted => { if (self.text != root.value) { root.commit(self.text); } }
+            changed has-focus => {
+                if (!self.has-focus && self.text != root.value) { root.commit(self.text); }
+            }
+        }
+    }
+}
+
+/// The saturation and brightness square (`ColorAreaControl.vue`).
+component ColorArea inherits Rectangle {
+    height: 140px;
+    accessible-role: slider;
+    accessible-label: "Saturation, Brightness";
+    accessible-value: "Saturation " + round(Paint.area-x * 100) + ", Brightness " + round(Paint.area-y * 100);
+    Rectangle {
+        border-radius: 4px;
+        clip: true;
+        background: Paint.area-hue;
+        Rectangle { background: @linear-gradient(90deg, #ffffff 0%, #ffffff00 100%); }
+        Rectangle { background: @linear-gradient(0deg, #000000 0%, #00000000 100%); }
+        Rectangle {
+            // The thumb is moved by half its size twice (its class and reka-ui's style).
+            x: Paint.area-x * parent.width - 10px;
+            y: (1 - Paint.area-y) * parent.height - 10px;
+            width: 10px;
+            height: 10px;
+            border-radius: 5px;
+            border-width: 2px;
+            border-color: Theme.white;
+            drop-shadow-blur: 2px;
+            drop-shadow-offset-y: 1px;
+            drop-shadow-color: Theme.black.with-alpha(0.2);
+        }
+    }
+    if keys.has-focus: FocusRing { radius: 4px; }
+    keys := FocusScope {
+        key-pressed(event) => {
+            if (event.text == Key.LeftArrow || event.text == Key.RightArrow) {
+                Paint.area-nudge((event.text == Key.RightArrow ? 1 : -1) * (event.modifiers.shift ? 10 : 1), 0);
+                return accept;
+            }
+            if (event.text == Key.UpArrow || event.text == Key.DownArrow) {
+                Paint.area-nudge(0, (event.text == Key.UpArrow ? 1 : -1) * (event.modifiers.shift ? 10 : 1));
+                return accept;
+            }
+            reject
+        }
+        TouchArea {
+            mouse-cursor: crosshair;
+            pointer-event(event) => {
+                if (event.button == PointerEventButton.left && event.kind == PointerEventKind.down) {
+                    keys.focus();
+                    Paint.press();
+                    Paint.area(self.mouse-x, self.mouse-y, self.width, self.height);
+                }
+                if (event.kind == PointerEventKind.up || event.kind == PointerEventKind.cancel) { Paint.release(); }
+            }
+            moved => { if (self.pressed) { Paint.area(self.mouse-x, self.mouse-y, self.width, self.height); } }
+        }
+    }
+}
+
+/// `ColorPickerPanel.vue`: document colours, the area, the sliders and the format's fields.
+component ColorPanel inherits VerticalLayout {
+    spacing: 8px;
+    if Paint.doc-colors.length > 0: VerticalLayout {
+        spacing: 4px;
+        Text {
+            height: 16.5px;
+            text: "Document colors";
+            vertical-alignment: center;
+            font-size: 11px;
+            letter-spacing: Theme.tracking;
+            font-weight: Theme.weight-medium;
+            color: Theme.muted;
+            accessible-role: none;
+        }
+        for row in ceil(Paint.doc-colors.length / 8): HorizontalLayout {
+            height: 16px;
+            alignment: space-between;
+            for column in 8: Rectangle {
+                width: 16px;
+                if row * 8 + column < Paint.doc-colors.length: Rectangle {
+                    border-radius: 4px;
+                    border-width: 1px;
+                    border-color: Theme.border;
+                    background: Paint.doc-colors[row * 8 + column];
+                    accessible-role: button;
+                    accessible-label: "Document color " + (row * 8 + column + 1);
+                    accessible-action-default => { Paint.pick-doc(row * 8 + column); }
+                    TouchArea {
+                        mouse-cursor: pointer;
+                        clicked => { Paint.pick-doc(row * 8 + column); }
+                    }
+                }
+            }
+        }
+    }
+    ColorArea {}
+    for slider in Paint.sliders: ColorSlider { slider: slider; }
+    HorizontalLayout {
+        height: 28px;
+        spacing: 8px;
+        SelectBox {
+            horizontal-stretch: 1;
+            label: "Color model";
+            value: Paint.format-label;
+            menu: "color-model";
+        }
+        if Paint.eyedropper: PanelIconButton {
+            y: 2px;
+            icon: @image-url("icons/pipette.svg");
+            label: "Pick a color from the canvas";
+            active: Paint.sampling;
+            clicked => { Paint.sample(); }
+        }
+    }
+    if Paint.channels.length > 0: Rectangle {
+        height: 26px;
+        border-radius: 4px;
+        border-width: 1px;
+        border-color: Theme.border;
+        background: Theme.border;
+        clip: true;
+        HorizontalLayout {
+            padding: 1px;
+            spacing: 1px;
+            for channel[i] in Paint.channels: ChannelInput {
+                label: channel.label;
+                value: channel.value;
+                commit(text) => { Paint.channel(i, text); }
+            }
+        }
+    }
+    for slider in Paint.format-sliders: ColorSlider { slider: slider; }
+    if Paint.hint != "": HorizontalLayout {
+        spacing: 8px;
+        Text {
+            horizontal-stretch: 1;
+            text: Paint.hint;
+            wrap: word-wrap;
+            font-size: 10px;
+            letter-spacing: Theme.tracking;
+            color: Theme.muted;
+            accessible-role: text;
+        }
+        if Paint.space != "": VerticalLayout {
+            alignment: start;
+            Rectangle {
+                width: badge.preferred-width + 10px;
+                height: 20px;
+                border-radius: 4px;
+                border-width: 1px;
+                border-color: Theme.border;
+                badge := Text {
+                    text: Paint.space.to-uppercase();
+                    vertical-alignment: center;
+                    font-size: 10px;
+                    letter-spacing: Theme.tracking;
+                    color: Theme.muted;
+                    accessible-role: text;
+                }
+            }
+        }
+    }
+    if Paint.clipped != "": Text {
+        text: Paint.clipped;
+        wrap: word-wrap;
+        font-size: 10px;
+        letter-spacing: Theme.tracking;
+        color: Theme.warning;
+        accessible-role: text;
+    }
+}
+
+/// The gradient kind, the bar with its stops and the stop list (`GradientEditor.vue`).
+component GradientPanel inherits VerticalLayout {
+    spacing: 8px;
+    HorizontalLayout {
+        alignment: start;
+        SelectBox {
+            width: 112px;
+            label: "Gradient type";
+            value: Paint.gradient-label;
+            menu: "gradient-type";
+        }
+    }
+    bar := Rectangle {
+        height: 24px;
+        accessible-role: groupbox;
+        accessible-label: "Gradient stops";
+        Rectangle {
+            border-radius: 4px;
+            clip: true;
+            Image {
+                width: 100%;
+                height: 100%;
+                source: Paint.bar;
+                image-fit: fill;
+                accessible-role: none;
+            }
+        }
+        for stop in Paint.stops: Rectangle {
+            property <bool> chosen: stop.index == Paint.stop;
+            x: stop.at * bar.width - 7px;
+            y: 5px;
+            width: 14px;
+            height: 14px;
+            z: self.chosen ? 1 : 0;
+            border-radius: 2px;
+            border-width: 2px;
+            border-color: self.chosen ? Theme.white : Theme.white.with-alpha(0.6);
+            background: stop.css;
+            drop-shadow-blur: 2px;
+            drop-shadow-offset-y: 1px;
+            drop-shadow-color: Theme.black.with-alpha(0.15);
+            accessible-role: slider;
+            accessible-label: "Gradient stop " + (stop.index + 1);
+            accessible-value: stop.position;
+            accessible-item-selected: self.chosen;
+            accessible-action-default => { Paint.stop-choose(stop.index); }
+            if keys.has-focus: FocusRing {
+                x: -2px;
+                y: -2px;
+                width: 18px;
+                height: 18px;
+                radius: 4px;
+            }
+            keys := FocusScope {
+                key-pressed(event) => {
+                    if (event.text == Key.LeftArrow || event.text == Key.DownArrow) {
+                        Paint.stop-nudge(stop.index, event.modifiers.shift ? -10 : -1);
+                        return accept;
+                    }
+                    if (event.text == Key.RightArrow || event.text == Key.UpArrow) {
+                        Paint.stop-nudge(stop.index, event.modifiers.shift ? 10 : 1);
+                        return accept;
+                    }
+                    if (event.text == Key.Home || event.text == Key.End) {
+                        Paint.stop-nudge(stop.index, event.text == Key.Home ? -100000 : 100000);
+                        return accept;
+                    }
+                    if (event.text == Key.Delete || event.text == Key.Backspace) {
+                        Paint.stop-remove(stop.index);
+                        return accept;
+                    }
+                    reject
+                }
+                TouchArea {
+                    mouse-cursor: self.pressed ? grabbing : grab;
+                    pointer-event(event) => {
+                        if (event.button == PointerEventButton.left && event.kind == PointerEventKind.down) {
+                            keys.focus();
+                            Paint.press();
+                            Paint.stop-choose(stop.index);
+                        }
+                        if (event.kind == PointerEventKind.up || event.kind == PointerEventKind.cancel) { Paint.release(); }
+                    }
+                    moved => {
+                        if (self.pressed) {
+                            Paint.stop-drag(stop.index, self.absolute-position.x + self.mouse-x - bar.absolute-position.x, bar.width);
+                        }
+                    }
+                }
+            }
+        }
+    }
+    VerticalLayout {
+        spacing: 4px;
+        HorizontalLayout {
+            height: 24px;
+            Label { text: "Stops"; horizontal-stretch: 1; }
+            PanelIconButton {
+                icon: @image-url("icons/plus.svg");
+                icon-size: 12px;
+                label: "Add stop";
+                clicked => { Paint.stop-add(); }
+            }
+        }
+        VerticalLayout {
+            for stop in Paint.stops: Rectangle {
+                height: 32px;
+                border-radius: 4px;
+                background: stop.index == Paint.stop ? Theme.hover.with-alpha(0.5 * Theme.hover.to-hsv().alpha) : transparent;
+                accessible-role: list-item;
+                accessible-label: "Stop " + (stop.index + 1);
+                accessible-item-selected: stop.index == Paint.stop;
+                TouchArea { clicked => { Paint.stop-choose(stop.index); } }
+                HorizontalLayout {
+                    padding-top: 2px;
+                    padding-bottom: 2px;
+                    spacing: 4px;
+                    NumberField {
+                        tip: "";
+                        width: 56px;
+                        label: "Position";
+                        value: stop.position;
+                        suffix: "%";
+                        field-id: "paint-stop-position:" + stop.index;
+                    }
+                    Rectangle {
+                        horizontal-stretch: 1;
+                        border-radius: 8px;
+                        property <bool> focused: swatch.has-focus || hex.editing || alpha.editing;
+                        background: self.focused ? Theme.panel-field-hover : Theme.panel-field;
+                        FieldRing {
+                            width: parent.width - 2 * self.inset;
+                            height: parent.height - 2 * self.inset;
+                            strong: parent.focused;
+                            strong-color: Theme.panel-focus;
+                        }
+                        if self.focused: Rectangle {
+                            x: 1px;
+                            y: 1px;
+                            width: parent.width - 2px;
+                            height: parent.height - 2px;
+                            border-radius: 7px;
+                            border-width: 2px;
+                            border-color: Theme.accent.with-alpha(0.35);
+                        }
+                        Rectangle {
+                            x: 7px;
+                            width: 16px;
+                            height: 16px;
+                            border-radius: 4px;
+                            border-width: 1px;
+                            border-color: Theme.border;
+                            background: stop.css;
+                            accessible-role: button;
+                            accessible-label: "Select gradient stop";
+                            accessible-action-default => { swatch.pick(); }
+                            swatch := FocusScope {
+                                function pick() {
+                                    self.focus();
+                                    Paint.stop-choose(stop.index);
+                                }
+                                key-pressed(event) => {
+                                    if (event.text == Key.Return || event.text == Key.Space) {
+                                        self.pick();
+                                        return accept;
+                                    }
+                                    reject
+                                }
+                                TouchArea {
+                                    mouse-cursor: pointer;
+                                    clicked => { swatch.pick(); }
+                                }
+                            }
+                        }
+                        hex := NumberField {
+                            x: 23px;
+                            // The value ends in `pr-1`, 2px less than the field's own.
+                            width: parent.width - 23px - 59px;
+                            value-size: 11px;
+                            height: parent.height;
+                            background: transparent;
+                            show-border: false;
+                            label: "Stop color";
+                            numeric: false;
+                            value-font: Theme.font-mono;
+                            value: stop.hex;
+                            field-id: "paint-stop-hex:" + stop.index;
+                            accessible-role: text-input;
+                        }
+                        Rectangle {
+                            x: parent.width - 61px;
+                            y: 6px;
+                            width: 1px;
+                            height: 16px;
+                            background: Theme.muted.with-alpha(0.4);
+                        }
+                        alpha := NumberField {
+                            x: parent.width - 60px;
+                            tip: "";
+                            width: 60px;
+                            height: parent.height;
+                            background: transparent;
+                            show-border: false;
+                            label: "Opacity";
+                            value: stop.opacity;
+                            suffix: "%";
+                            field-id: "paint-stop-opacity:" + stop.index;
+                        }
+                    }
+                    if Paint.stops.length > 2: PanelIconButton {
+                        y: 4px;
+                        icon: @image-url("icons/minus.svg");
+                        icon-size: 12px;
+                        label: "Remove gradient stop";
+                        clicked => { Paint.stop-remove(stop.index); }
+                    }
+                }
+            }
+        }
+    }
+    ColorPanel {}
+}
+
+/// The grid size and its points (`MeshEditor.vue`).
+component MeshPanel inherits VerticalLayout {
+    spacing: 8px;
+    HorizontalLayout {
+        height: 28px;
+        spacing: 8px;
+        alignment: start;
+        Label { text: "Columns"; }
+        NumberField { tip: ""; width: 56px; label: "Columns"; value: Paint.mesh-columns; field-id: "paint-mesh-columns"; }
+        Label { text: "Rows"; }
+        NumberField { tip: ""; width: 56px; label: "Rows"; value: Paint.mesh-rows; field-id: "paint-mesh-rows"; }
+    }
+    grid := Rectangle {
+        property <int> rows: ceil(Paint.points.length / max(1, Paint.mesh-across));
+        property <length> pitch: (self.width - 8px + 4px) / max(1, Paint.mesh-across);
+        height: 8px + self.rows * 24px - 4px;
+        for point in Paint.points: Rectangle {
+            property <bool> chosen: point.index == Paint.point;
+            x: 4px + mod(point.index, Paint.mesh-across) * grid.pitch;
+            y: 4px + floor(point.index / Paint.mesh-across) * 24px;
+            width: 20px;
+            height: 20px;
+            border-radius: 10px;
+            border-width: 2px;
+            border-color: self.chosen ? Theme.white : Theme.white.with-alpha(0.6);
+            background: point.css;
+            drop-shadow-blur: 2px;
+            drop-shadow-offset-y: 1px;
+            drop-shadow-color: Theme.black.with-alpha(0.15);
+            accessible-role: button;
+            accessible-label: "Mesh point " + (point.index + 1);
+            accessible-item-selected: self.chosen;
+            accessible-action-default => { Paint.point-choose(point.index); }
+            TouchArea {
+                mouse-cursor: pointer;
+                clicked => { Paint.point-choose(point.index); }
+            }
+        }
+    }
+    ColorPanel {}
+}
+
+/// An adjustment of an image (`ImageAdjustments.vue`).
+component AdjustSlider inherits HorizontalLayout {
+    in property <PaintAdjustRow> data;
+    height: 28px;
+    spacing: 8px;
+    Text {
+        width: 80px;
+        text: root.data.label;
+        vertical-alignment: center;
+        overflow: elide;
+        font-size: 12px;
+        letter-spacing: Theme.tracking;
+        color: Theme.surface;
+        accessible-role: none;
+    }
+    track := Rectangle {
+        horizontal-stretch: 1;
+        property <length> thumb: 7px + (self.width - 14px) * (root.data.value + 1) / 2;
+        accessible-role: slider;
+        accessible-label: root.data.label;
+        accessible-value: round(root.data.value * 100) / 100;
+        Rectangle {
+            y: 7px;
+            height: 14px;
+            border-radius: 7px;
+            border-width: 1px;
+            border-color: Theme.border;
+            background: Theme.panel-secondary;
+        }
+        if root.data.value != 0: Rectangle {
+            x: min(track.thumb, track.width / 2) - (root.data.value < 0 ? 7px : 0px);
+            y: 7px;
+            width: abs((track.thumb - track.width / 2) / 1px) * 1px + 7px;
+            height: 14px;
+            border-radius: 7px;
+            background: Theme.accent;
+        }
+        if root.data.value != 0: Rectangle {
+            x: track.width / 2 - 2px;
+            y: 12px;
+            width: 4px;
+            height: 4px;
+            border-radius: 2px;
+            background: Theme.white;
+        }
+        Rectangle {
+            x: track.thumb - 7px;
+            y: 7px;
+            width: 14px;
+            height: 14px;
+            border-radius: 7px;
+            background: Theme.white;
+            drop-shadow-blur: 2px;
+            drop-shadow-offset-y: 1px;
+            drop-shadow-color: Theme.black.with-alpha(0.2);
+            if root.data.value != 0: Rectangle {
+                width: 6px;
+                height: 6px;
+                border-radius: 3px;
+                background: Theme.accent;
+            }
+        }
+        if keys.has-focus: FocusRing {
+            x: track.thumb - 9px;
+            y: 5px;
+            width: 18px;
+            height: 18px;
+            radius: 9px;
+        }
+        keys := FocusScope {
+            key-pressed(event) => {
+                if (event.text == Key.RightArrow || event.text == Key.UpArrow) {
+                    Paint.adjust-nudge(root.data.key, event.modifiers.shift ? 10 : 1);
+                    return accept;
+                }
+                if (event.text == Key.LeftArrow || event.text == Key.DownArrow) {
+                    Paint.adjust-nudge(root.data.key, event.modifiers.shift ? -10 : -1);
+                    return accept;
+                }
+                if (event.text == Key.Home || event.text == Key.End) {
+                    Paint.adjust-nudge(root.data.key, event.text == Key.Home ? -100000 : 100000);
+                    return accept;
+                }
+                reject
+            }
+            TouchArea {
+                x: 7px;
+                y: 7px;
+                width: parent.width - 14px;
+                height: 14px;
+                pointer-event(event) => {
+                    if (event.button == PointerEventButton.left && event.kind == PointerEventKind.down) {
+                        keys.focus();
+                        Paint.press();
+                        Paint.adjust(root.data.key, self.mouse-x, self.width);
+                    }
+                    if (event.kind == PointerEventKind.up || event.kind == PointerEventKind.cancel) { Paint.release(); }
+                }
+                moved => { if (self.pressed) { Paint.adjust(root.data.key, self.mouse-x, self.width); } }
+            }
+        }
+    }
+}
+
+/// `ImageFillPicker.vue`: the image, where it comes from, how it fills and its adjustments.
+component ImagePanel inherits VerticalLayout {
+    spacing: 8px;
+    well := Rectangle {
+        property <Point> at: self.absolute-position;
+        function place() {
+            Paint.well-x = self.at.x;
+            Paint.well-y = self.at.y;
+            Paint.well-width = self.width;
+            Paint.well-height = self.height;
+        }
+        init => { self.place(); }
+        changed at => { self.place(); }
+        changed width => { self.place(); }
+        height: 112px;
+        border-radius: 4px;
+        border-width: 1px;
+        border-color: Paint.well-dragging ? Theme.accent : Theme.border;
+        background: Theme.panel-secondary;
+        clip: true;
+        accessible-role: groupbox;
+        accessible-label: "Image";
+        if Paint.has-image: Image {
+            width: 100%;
+            height: 100%;
+            source: Paint.image;
+            image-fit: contain;
+            accessible-role: none;
+        }
+        hover := TouchArea {}
+        Rectangle {
+            background: Paint.has-image ? #00000073 : transparent;
+            // The buttons are always in reach of the keyboard and assistive technology.
+            opacity: !Paint.has-image || hover.has-hover || choose.hovered || photo.hovered || U8.photo-open ? 1 : 0;
+            VerticalLayout {
+                alignment: center;
+                spacing: 6px;
+                HorizontalLayout {
+                    alignment: center;
+                    choose := MediaBtn {
+                        width: 128px;
+                        label: Paint.names-image ? "Replace" : "Choose image";
+                        icon: @image-url("icons/upload.svg");
+                        has-icon: true;
+                        btn-height: 28px;
+                        rest: Theme.panel;
+                        clicked => { Paint.image-choose(); }
+                    }
+                }
+                HorizontalLayout {
+                    alignment: center;
+                    photo := MediaBtn {
+                        width: 128px;
+                        label: "Stock photo";
+                        icon: @image-url("icons/image-plus.svg");
+                        has-icon: true;
+                        btn-height: 28px;
+                        rest: Theme.panel;
+                        clicked => {
+                            Paint.image-photo(self.absolute-position.x + self.width, self.absolute-position.y);
+                        }
+                    }
+                }
+            }
+        }
+    }
+    VerticalLayout {
+        spacing: 4px;
+        HorizontalLayout {
+            height: 28px;
+            spacing: 6px;
+            Rectangle {
+                horizontal-stretch: 1;
+                border-radius: 8px;
+                background: url.has-focus ? Theme.panel-field-hover : Theme.panel-field;
+                border-width: 1px;
+                border-color: Paint.url-error != "" ? Theme.error : url.has-focus ? Theme.panel-focus : Theme.border;
+                opacity: Paint.url-pending ? 0.5 : 1;
+                clip: true;
+                url := TextInput {
+                    x: 9px;
+                    width: parent.width - 18px;
+                    height: parent.height;
+                    vertical-alignment: center;
+                    single-line: true;
+                    enabled: !Paint.url-pending;
+                    font-size: 12px;
+                    letter-spacing: Theme.tracking;
+                    color: Theme.surface;
+                    selection-background-color: Theme.accent.with-alpha(0.4);
+                    accessible-role: text-input;
+                    accessible-label: "Image URL";
+                    accessible-description: Paint.url-error;
+                    edited => { Paint.image-url-edited(); }
+                    accepted => { Paint.image-load(self.text); }
+                }
+                if url.text == "": Text {
+                    x: 9px;
+                    width: parent.width - 18px;
+                    height: parent.height;
+                    text: "Paste an image URL";
+                    vertical-alignment: center;
+                    overflow: elide;
+                    font-size: 12px;
+                    letter-spacing: Theme.tracking;
+                    color: Theme.muted;
+                    accessible-role: none;
+                }
+            }
+            MediaBtn {
+                max-width: self.min-width;
+                label: "Load";
+                btn-height: 28px;
+                rest: transparent;
+                enabled: url.text != "" && !Paint.url-pending;
+                clicked => { Paint.image-load(url.text); }
+            }
+        }
+        if Paint.url-error != "": HelpText {
+            text: Paint.url-error;
+            ink: Theme.error;
+        }
+    }
+    HorizontalLayout {
+        height: 28px;
+        spacing: 6px;
+        SelectBox {
+            horizontal-stretch: 1;
+            label: "Image scale mode";
+            value: Paint.image-mode;
+            menu: "image-mode";
+        }
+        if Paint.image-tiles: NumberField {
+            tip: "";
+            width: 68px;
+            label: "Tile scale";
+            value: Paint.tile-scale;
+            suffix: "%";
+            field-id: "paint-tile-scale";
+        }
+        if Paint.can-crop && Paint.crop-handles: MediaIconBtn {
+            icon: @image-url("icons/crop.svg");
+            label: "Crop image";
+            clicked => { Paint.image-crop(); }
+        }
+        if U8.fill-can-edit-bg: MediaIconBtn {
+            icon: @image-url("icons/eraser.svg");
+            label: "Remove background";
+            enabled: !U8.fill-running;
+            clicked => { U8.fill-remove-bg(); }
+        }
+        if U8.fill-can-edit-bg: MediaIconBtn {
+            icon: @image-url("icons/wand-sparkles.svg");
+            label: "Replace background";
+            enabled: !U8.fill-running;
+            clicked => { U8.fill-replace-bg(); }
+        }
+        if U8.fill-can-generate: MediaIconBtn {
+            icon: @image-url("icons/sparkles.svg");
+            label: "Generate image fill";
+            enabled: !U8.fill-running;
+            clicked => { U8.fill-generate(); }
+        }
+        if Paint.image-turns: MediaIconBtn {
+            icon: @image-url("icons/rotate-cw.svg");
+            label: "Rotate 90°";
+            clicked => { Paint.image-turn(); }
+        }
+    }
+    VerticalLayout {
+        for row in Paint.adjustments: AdjustSlider { data: row; }
+    }
+}
+
+/// The picker popover (`FillPicker.vue`, `ColorPicker.vue`): `w-60 p-2` beside the swatch, at most
+/// as high as the window leaves room for.
+export component PaintPicker inherits Rectangle {
+    in property <length> room;
+    /// A shortcut the picker does not use, for the window.
+    callback shortcut(KeyEvent) -> bool;
+    width: Paint.tabs ? 240px : 224px;
+    height: min(body.preferred-height, root.room);
+    background: Theme.panel;
+    border-radius: 12px;
+    border-width: 1px;
+    border-color: Theme.border;
+    drop-shadow-color: Theme.floating-shadow-color;
+    drop-shadow-blur: Theme.floating-shadow-blur;
+    drop-shadow-offset-y: Theme.floating-shadow-y;
+    accessible-role: groupbox;
+    accessible-label: "Color picker";
+    TouchArea {}
+    keys := FocusScope {
+        init => { self.focus(); }
+        key-pressed(event) => {
+            if (event.text == Key.Escape) {
+                Paint.escape();
+                return accept;
+            }
+            if ((event.modifiers.control || event.modifiers.meta) && root.shortcut(event)) { return accept; }
+            reject
+        }
+        Flickable {
+            interactive: false;
+            content-width: self.width;
+            content-height: body.preferred-height;
+            body := VerticalLayout {
+                width: parent.width;
+                alignment: start;
+                padding: 8px;
+                spacing: 8px;
+                if Paint.tabs: HorizontalLayout {
+                    height: 24px;
+                    spacing: 2px;
+                    alignment: start;
+                    for tab[i] in [
+                        { label: "Solid", icon: @image-url("icons/square.svg"), enabled: true },
+                        { label: "Linear", icon: @image-url("icons/blend.svg"), enabled: true },
+                        { label: "Mesh", icon: @image-url("icons/grid-2x2.svg"), enabled: true },
+                        { label: "Image", icon: @image-url("icons/image.svg"), enabled: true },
+                        // Shader paints are left out (ADR-007).
+                        { label: "Shader", icon: @image-url("icons/sparkles.svg"), enabled: false },
+                    ]: Rectangle {
+                        width: 24px;
+                        border-radius: 4px;
+                        background: Paint.tab == i || (tab-touch.has-hover && tab.enabled) ? Theme.hover : transparent;
+                        opacity: tab.enabled ? 1 : 0.5;
+                        accessible-role: button;
+                        accessible-label: tab.label;
+                        accessible-enabled: tab.enabled;
+                        accessible-item-selected: Paint.tab == i;
+                        accessible-action-default => { if (tab.enabled) { Paint.set-tab(i); } }
+                        Image {
+                            width: 14px;
+                            height: 14px;
+                            source: tab.icon;
+                            colorize: Paint.tab == i || (tab-touch.has-hover && tab.enabled) ? Theme.surface : Theme.muted;
+                            accessible-role: none;
+                        }
+                        tab-touch := TouchArea {
+                            enabled: tab.enabled;
+                            mouse-cursor: pointer;
+                            clicked => { Paint.set-tab(i); }
+                        }
+                        Tip { label: tab.label; hovered: tab-touch.has-hover; pressed: tab-touch.pressed; enabled: tab.enabled; }
+                    }
+                }
+                if Paint.tab == 0: ColorPanel {}
+                if Paint.tab == 1: GradientPanel {}
+                if Paint.tab == 2: MeshPanel {}
+                if Paint.tab == 3: ImagePanel {}
+            }
+        }
+    }
+}
+
+component StyleRow inherits Rectangle {
+    in property <PaintStyleRow> style;
+    in property <bool> current;
+    callback entered();
+    height: 28px;
+    border-radius: 6px;
+    background: root.current ? Theme.hover : transparent;
+    accessible-role: list-item;
+    accessible-label: root.style.name;
+    accessible-item-selected: root.style.chosen;
+    accessible-action-default => { Paint.style-choose(root.style.id); }
+    HorizontalLayout {
+        padding-left: 8px;
+        padding-right: 8px;
+        spacing: 8px;
+        Text {
+            horizontal-stretch: 1;
+            text: root.style.name;
+            vertical-alignment: center;
+            overflow: elide;
+            font-size: 12px;
+            letter-spacing: Theme.tracking;
+            color: Theme.surface;
+            accessible-role: none;
+        }
+        if root.style.chosen: Image {
+            y: 8px;
+            width: 12px;
+            height: 12px;
+            source: @image-url("icons/check.svg");
+            colorize: Theme.accent;
+            accessible-role: none;
+        }
+    }
+    touch := TouchArea {
+        mouse-cursor: pointer;
+        changed has-hover => { if (self.has-hover) { root.entered(); } }
+        clicked => { Paint.style-choose(root.style.id); }
+    }
+}
+
+/// The searchable list of shared styles (`SharedStyleField.vue`'s popover, `w-64`).
+export component StylePicker inherits Rectangle {
+    width: 258px;
+    height: layout.preferred-height;
+    background: Theme.panel;
+    border-radius: 12px;
+    border-width: 1px;
+    border-color: Theme.border;
+    drop-shadow-color: Theme.floating-shadow-color;
+    drop-shadow-blur: Theme.floating-shadow-blur;
+    drop-shadow-offset-y: Theme.floating-shadow-y;
+    accessible-role: groupbox;
+    accessible-label: Paint.styles-title;
+    /// The row the arrows are on; Enter takes it.
+    property <int> at;
+    TouchArea {}
+    FocusScope {
+        capture-key-pressed(event) => {
+            if (event.text == Key.DownArrow || event.text == Key.UpArrow) {
+                root.at = clamp(root.at + (event.text == Key.DownArrow ? 1 : -1), 0, max(0, Paint.styles.length - 1));
+                return accept;
+            }
+            if (event.text == Key.Return && root.at < Paint.styles.length) {
+                Paint.style-choose(Paint.styles[root.at].id);
+                return accept;
+            }
+            reject
+        }
+        key-pressed(event) => {
+            if (event.text == Key.Escape) {
+                Paint.styles-close();
+                return accept;
+            }
+            reject
+        }
+        layout := VerticalLayout {
+            padding: 9px;
+            spacing: 8px;
+            HorizontalLayout {
+                height: 24px;
+                Text {
+                    horizontal-stretch: 1;
+                    text: Paint.styles-title;
+                    vertical-alignment: center;
+                    font-size: 12px;
+                    font-weight: Theme.weight-medium;
+                    letter-spacing: Theme.tracking;
+                    color: Theme.surface;
+                    accessible-role: text;
+                }
+                PanelIconButton {
+                    icon: @image-url("icons/x.svg");
+                    label: "Close";
+                    clicked => { Paint.styles-close(); }
+                }
+            }
+            Rectangle {
+                height: 28px;
+                border-radius: 8px;
+                background: search.has-focus ? Theme.panel-field-hover : Theme.panel-field;
+                border-width: 1px;
+                border-color: search.has-focus ? Theme.panel-focus : Theme.border;
+                Image {
+                    x: 9px;
+                    y: 7px;
+                    width: 14px;
+                    height: 14px;
+                    source: @image-url("icons/search.svg");
+                    colorize: Theme.muted;
+                    accessible-role: none;
+                }
+                search := TextInput {
+                    x: 28px;
+                    width: parent.width - 37px;
+                    height: parent.height;
+                    vertical-alignment: center;
+                    single-line: true;
+                    font-size: 12px;
+                    letter-spacing: Theme.tracking;
+                    color: Theme.surface;
+                    accessible-role: text-input;
+                    accessible-label: "Search styles";
+                    init => { self.focus(); }
+                    edited => {
+                        root.at = 0;
+                        Paint.styles-query(self.text);
+                    }
+                }
+                if search.text == "": Text {
+                    x: 28px;
+                    height: parent.height;
+                    text: "Search styles";
+                    vertical-alignment: center;
+                    font-size: 12px;
+                    letter-spacing: Theme.tracking;
+                    color: Theme.muted;
+                    accessible-role: none;
+                }
+            }
+            Flickable {
+                height: min(self.content-height, 224px);
+                content-height: rows.preferred-height;
+                rows := VerticalLayout {
+                    alignment: start;
+                    for style[i] in Paint.styles: StyleRow {
+                        style: style;
+                        current: i == root.at;
+                        entered => { root.at = i; }
+                    }
+                    if Paint.styles.length == 0: Text {
+                        height: 36px;
+                        text: "No styles found";
+                        horizontal-alignment: center;
+                        vertical-alignment: center;
+                        font-size: 12px;
+                        letter-spacing: Theme.tracking;
+                        color: Theme.muted;
+                        accessible-role: text;
+                    }
+                }
+            }
+        }
+    }
+}
+
+/// `ColorSpaceBanner.vue`: a Display P3 document is being shown in sRGB.
+export component GamutBanner inherits VerticalLayout {
+    padding-left: 10px;
+    padding-right: 10px;
+    padding-top: 10px;
+    Rectangle {
+        background: Theme.warning-bg;
+        border-radius: Tokens.radius-field;
+        border-width: 1px;
+        border-color: Theme.warning-border;
+        accessible-role: groupbox;
+        accessible-label: message.text;
+        HorizontalLayout {
+            padding-left: 13px;
+            padding-right: 13px;
+            padding-top: 7px;
+            padding-bottom: 7px;
+            spacing: 8px;
+            message := Text {
+                horizontal-stretch: 1;
+                text: "This display or browser cannot show Display-P3 colors, so the canvas previews them in sRGB. The document keeps its color space.";
+                wrap: word-wrap;
+                vertical-alignment: center;
+                font-size: 12px;
+                letter-spacing: Theme.tracking;
+                color: Theme.warning;
+                accessible-role: text;
+            }
+            for link[i] in ["Check browser support", "Dismiss"]: VerticalLayout {
+                alignment: center;
+                Rectangle {
+                    width: text.preferred-width + 12px;
+                    height: 20px;
+                    border-radius: 6px;
+                    background: touch.has-hover ? Theme.warning.with-alpha(0.2) : transparent;
+                    accessible-role: button;
+                    accessible-label: link;
+                    accessible-action-default => { if (i == 0) { Paint.gamut-help(); } else { Paint.gamut-dismiss(); } }
+                    text := Text {
+                        text: link;
+                        vertical-alignment: center;
+                        font-size: 12px;
+                        font-weight: Theme.weight-medium;
+                        letter-spacing: Theme.tracking;
+                        color: Theme.warning;
+                        accessible-role: none;
+                    }
+                    touch := TouchArea {
+                        mouse-cursor: pointer;
+                        clicked => { if (i == 0) { Paint.gamut-help(); } else { Paint.gamut-dismiss(); } }
+                    }
+                }
+            }
+        }
+    }
+}

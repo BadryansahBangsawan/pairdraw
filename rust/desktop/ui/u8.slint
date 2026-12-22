@@ -77,24 +77,9 @@ export global U8 {
     in-out property <bool> prompt-can-submit: false;
 
     // -- Image fill picker (`ImageFillPicker.vue`) ------------------------------------------
-    in-out property <bool> fill-has-image: false;
-    in-out property <image> fill-preview;
-    in-out property <string> fill-scale-mode: "Fill";
-    in-out property <int> fill-scale-index: 0;
-    in-out property <bool> fill-scale-menu-open: false;
     in-out property <bool> fill-can-edit-bg: false;
     in-out property <bool> fill-can-generate: false;
     in-out property <bool> fill-running: false;
-    in-out property <bool> fill-show-rotate: true;
-    in-out property <bool> fill-show-tile-scale: false;
-    in-out property <string> fill-tile-scale: "100";
-    in-out property <float> fill-exposure: 0;
-    in-out property <float> fill-contrast: 0;
-    in-out property <float> fill-saturation: 0;
-    in-out property <float> fill-temperature: 0;
-    in-out property <float> fill-tint: 0;
-    in-out property <float> fill-highlights: 0;
-    in-out property <float> fill-shadows: 0;
 
     // -- Stock photo picker (`PhotoPicker.vue`) ---------------------------------------------
     in-out property <bool> photo-open: false;
@@ -134,11 +119,6 @@ export global U8 {
     callback prompt-close();
 
     // Callbacks: Image fill picker
-    callback fill-choose-image();
-    callback fill-open-stock-photo(length, length);
-    callback fill-set-scale-mode(int);
-    callback fill-rotate-90();
-    callback fill-set-filter(string, float);
     callback fill-remove-bg();
     callback fill-replace-bg();
     callback fill-generate();
@@ -155,7 +135,7 @@ export global U8 {
     callback drain-events();
 }
 
-component MediaBtn inherits Rectangle {
+export component MediaBtn inherits Rectangle {
     in property <string> label;
     in property <bool> enabled: true;
     in property <bool> primary: false;
@@ -165,6 +145,8 @@ component MediaBtn inherits Rectangle {
     in property <image> icon;
     in property <bool> has-icon: false;
     in property <bool> icon-trailing: false;
+    in property <brush> rest: Theme.panel-field;
+    out property <bool> hovered: touch.has-hover;
     callback clicked();
 
     height: root.btn-height;
@@ -177,7 +159,7 @@ component MediaBtn inherits Rectangle {
         ? (root.enabled && touch.has-hover ? Theme.surface.with-alpha(0.88) : Theme.surface)
         : root.ghost
             ? (root.enabled && touch.has-hover ? Theme.hover : transparent)
-            : (root.enabled && touch.has-hover ? Theme.hover : Theme.panel-field);
+            : (root.enabled && touch.has-hover ? Theme.hover : root.rest);
     opacity: root.enabled ? 1 : 0.45;
     accessible-role: button;
     accessible-label: root.label;
@@ -234,7 +216,7 @@ component MediaBtn inherits Rectangle {
     }
 }
 
-component MediaIconBtn inherits Rectangle {
+export component MediaIconBtn inherits Rectangle {
     in property <image> icon;
     in property <string> label;
     in property <bool> enabled: true;
@@ -1005,261 +987,6 @@ export component ImageAIPromptDialog inherits Rectangle {
                     pad-x: 12px;
                     enabled: U8.prompt-can-submit;
                     clicked => { U8.prompt-submit(); }
-                }
-            }
-        }
-    }
-}
-
-/// Image fill picker body (`ImageFillPicker.vue`) mounted inside `ColorPickerPopover`.
-export component ImageFillPickerBody inherits VerticalLayout {
-    spacing: 8px;
-
-    // Preview well with Choose/Replace + Stock photo actions
-    well := Rectangle {
-        height: 112px;
-        border-radius: 6px;
-        border-width: 1px;
-        border-color: Theme.surface.with-alpha(0.22);
-        background: Theme.well;
-        clip: true;
-
-        if U8.fill-has-image: Image {
-            width: parent.width;
-            height: parent.height;
-            source: U8.fill-preview;
-            image-fit: contain;
-            accessible-role: none;
-        }
-
-        // Actions overlay: always shown when empty, on hover when image is present.
-        Rectangle {
-            background: U8.fill-has-image ? #00000073 : transparent;
-            opacity: (!U8.fill-has-image || well-touch.has-hover || U8.photo-open) ? 1.0 : 0.0;
-            VerticalLayout {
-                alignment: center;
-                spacing: 6px;
-                HorizontalLayout {
-                    alignment: center;
-                    MediaBtn {
-                        label: U8.fill-has-image ? "Replace image" : "Choose image";
-                        icon: @image-url("icons/upload.svg");
-                        has-icon: true;
-                        btn-height: 26px;
-                        clicked => { U8.fill-choose-image(); }
-                    }
-                }
-                HorizontalLayout {
-                    alignment: center;
-                    stock-btn := MediaBtn {
-                        label: "Stock photo";
-                        icon: @image-url("icons/image-plus.svg");
-                        has-icon: true;
-                        btn-height: 26px;
-                        clicked => {
-                            U8.fill-open-stock-photo(self.absolute-position.x + self.width, self.absolute-position.y);
-                        }
-                    }
-                }
-            }
-        }
-        well-touch := TouchArea {
-            visible: false;
-        }
-    }
-
-    // Scale mode + AI actions + Rotate
-    HorizontalLayout {
-        spacing: 4px;
-        height: 26px;
-
-        Rectangle {
-            horizontal-stretch: 1;
-            border-radius: Tokens.radius-md;
-            border-width: 1px;
-            border-color: U8.fill-scale-menu-open ? Theme.accent : Theme.border;
-            background: Theme.input;
-            accessible-role: combobox;
-            accessible-label: "Scale mode";
-            accessible-value: U8.fill-scale-mode;
-            accessible-action-default => { U8.fill-scale-menu-open = !U8.fill-scale-menu-open; }
-            HorizontalLayout {
-                padding-left: 8px;
-                padding-right: 6px;
-                Text {
-                    horizontal-stretch: 1;
-                    text: U8.fill-scale-mode;
-                    font-family: Theme.font-ui;
-                    font-size: 11px;
-                    color: Theme.surface;
-                    vertical-alignment: center;
-                    accessible-role: none;
-                }
-                VerticalLayout {
-                    alignment: center;
-                    Image {
-                        width: 12px;
-                        height: 12px;
-                        source: @image-url("icons/chevron-down.svg");
-                        colorize: Theme.muted;
-                        accessible-role: none;
-                    }
-                }
-            }
-            TouchArea {
-                mouse-cursor: pointer;
-                clicked => { U8.fill-scale-menu-open = !U8.fill-scale-menu-open; }
-            }
-        }
-        if U8.fill-can-edit-bg: MediaIconBtn {
-            icon: @image-url("icons/eraser.svg");
-            label: "Remove background";
-            enabled: !U8.fill-running;
-            clicked => { U8.fill-remove-bg(); }
-        }
-        if U8.fill-can-edit-bg: MediaIconBtn {
-            icon: @image-url("icons/wand-sparkles.svg");
-            label: "Replace background";
-            enabled: !U8.fill-running;
-            clicked => { U8.fill-replace-bg(); }
-        }
-        if U8.fill-can-generate: MediaIconBtn {
-            icon: @image-url("icons/sparkles.svg");
-            label: "Generate image fill";
-            enabled: !U8.fill-running;
-            clicked => { U8.fill-generate(); }
-        }
-        if U8.fill-show-rotate: MediaIconBtn {
-            icon: @image-url("icons/rotate-cw.svg");
-            label: "Rotate 90°";
-            clicked => { U8.fill-rotate-90(); }
-        }
-    }
-
-    if U8.fill-show-tile-scale: HorizontalLayout {
-        height: 26px;
-        spacing: 6px;
-        Text {
-            text: "Tile scale";
-            font-size: 11px;
-            color: Theme.muted;
-            vertical-alignment: center;
-            horizontal-stretch: 1;
-        }
-        NumberBox {
-            width: 68px;
-            label: "Tile scale";
-            value: U8.fill-tile-scale;
-            suffix: "%";
-            field-id: "tile-scale";
-        }
-    }
-
-    // Image adjustments (`ImageAdjustments.vue`): Exposure, Contrast, Saturation, Temperature, Tint, Highlights, Shadows.
-    VerticalLayout {
-        spacing: 4px;
-        for adj in [
-            { key: "exposure", label: "Exposure", val: U8.fill-exposure },
-            { key: "contrast", label: "Contrast", val: U8.fill-contrast },
-            { key: "saturation", label: "Saturation", val: U8.fill-saturation },
-            { key: "temperature", label: "Temperature", val: U8.fill-temperature },
-            { key: "tint", label: "Tint", val: U8.fill-tint },
-            { key: "highlights", label: "Highlights", val: U8.fill-highlights },
-            { key: "shadows", label: "Shadows", val: U8.fill-shadows },
-        ]: HorizontalLayout {
-            height: 20px;
-            spacing: 6px;
-            Text {
-                width: 74px;
-                text: adj.label;
-                font-size: 11px;
-                color: Theme.muted;
-                vertical-alignment: center;
-                accessible-role: none;
-            }
-            track := Rectangle {
-                horizontal-stretch: 1;
-                height: 20px;
-                Rectangle {
-                    y: 8px;
-                    width: parent.width;
-                    height: 4px;
-                    border-radius: 2px;
-                    background: Theme.panel-field;
-                }
-                Rectangle {
-                    x: parent.width * 0.5 - 0.5px;
-                    y: 6px;
-                    width: 1px;
-                    height: 8px;
-                    background: Theme.border;
-                }
-                if adj.val != 0: Rectangle {
-                    x: adj.val < 0 ? parent.width * ((adj.val + 1) * 0.5) : parent.width * 0.5;
-                    y: 8px;
-                    width: max(1px, parent.width * abs(adj.val) * 0.5);
-                    height: 4px;
-                    border-radius: 2px;
-                    background: Theme.accent;
-                }
-                Rectangle {
-                    x: clamp(parent.width * ((adj.val + 1) * 0.5) - 5px, 0px, max(0px, parent.width - 10px));
-                    y: 5px;
-                    width: 10px;
-                    height: 10px;
-                    border-radius: 5px;
-                    background: adj.val != 0 ? Theme.panel : Theme.surface;
-                    border-width: 1.5px;
-                    border-color: adj.val != 0 ? Theme.accent : Theme.border;
-                }
-                ta := TouchArea {
-                    mouse-cursor: pointer;
-                    pointer-event(event) => {
-                        if (event.kind == PointerEventKind.down || (event.kind == PointerEventKind.move && self.pressed)) {
-                            U8.fill-set-filter(adj.key, clamp((self.mouse-x / max(1px, track.width)) * 2.0 - 1.0, -1.0, 1.0));
-                        }
-                    }
-                }
-            }
-        }
-    }
-
-    if U8.fill-scale-menu-open: Rectangle {
-        border-radius: Tokens.radius-md;
-        border-width: 1px;
-        border-color: Theme.border;
-        background: Theme.panel;
-        VerticalLayout {
-            padding: 3px;
-            spacing: 1px;
-            for mode[i] in ["Fill", "Fit", "Stretch", "Crop", "Tile"]: Rectangle {
-                height: 24px;
-                border-radius: Tokens.radius-sm;
-                background: i == U8.fill-scale-index ? Theme.hover : m-touch.has-hover ? Theme.hover : transparent;
-                accessible-role: list-item;
-                accessible-label: mode;
-                accessible-action-default => {
-                    U8.fill-scale-menu-open = false;
-                    U8.fill-set-scale-mode(i);
-                }
-                HorizontalLayout {
-                    padding-left: 8px;
-                    padding-right: 8px;
-                    Text {
-                        text: mode;
-                        font-family: Theme.font-ui;
-                        font-size: 11px;
-                        color: Theme.surface;
-                        vertical-alignment: center;
-                        accessible-role: none;
-                    }
-                }
-                m-touch := TouchArea {
-                    mouse-cursor: pointer;
-                    clicked => {
-                        U8.fill-scale-menu-open = false;
-                        U8.fill-set-scale-mode(i);
-                    }
                 }
             }
         }

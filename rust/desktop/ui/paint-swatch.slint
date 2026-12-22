@@ -1,0 +1,64 @@
+// A paint's swatch (`FillSwatch.vue`): its colour, or a picture of it, over a checkerboard.
+
+import { Theme } from "shell-theme.slint";
+
+/// The checkerboard behind a colour that shows through (`CHECKERBOARD_BACKGROUND`): 4px squares.
+export component Checkerboard inherits Rectangle {
+    in property <int> rows: 3;
+    in property <int> columns: 26;
+    in property <color> squares: Theme.checkerboard-muted;
+    background: Theme.checkerboard;
+    clip: true;
+    for row in root.rows: Rectangle {
+        y: row * 4px;
+        height: 4px;
+        for column in root.columns: Rectangle {
+            x: column * 8px + (mod(row, 2) == 0 ? 0px : 4px);
+            width: 4px;
+            background: root.squares;
+        }
+    }
+}
+
+export component PaintSwatch inherits Rectangle {
+    in property <string> label;
+    /// What the swatch shows, for assistive technology; empty when the button's name says it.
+    in property <string> kind-label;
+    in property <color> css;
+    in property <image> preview;
+    /// Without the checkerboard: a plain button in the colour.
+    in property <bool> plain;
+    callback open();
+    width: 16px;
+    height: 16px;
+    border-radius: 4px;
+    accessible-role: button;
+    accessible-label: root.label;
+    accessible-action-default => { root.open(); }
+    Rectangle {
+        border-radius: 4px;
+        clip: true;
+        if !root.plain: Checkerboard { rows: 5; columns: 3; }
+        Rectangle { background: root.css; }
+        if root.preview.width > 0: Image {
+            width: 100%;
+            height: 100%;
+            source: root.preview;
+            image-fit: cover;
+            accessible-role: none;
+        }
+    }
+    Rectangle {
+        border-radius: 4px;
+        border-width: 1px;
+        border-color: Theme.border;
+        if root.kind-label != "": Rectangle {
+            accessible-role: image;
+            accessible-label: root.kind-label;
+        }
+    }
+    TouchArea {
+        mouse-cursor: pointer;
+        clicked => { root.open(); }
+    }
+}

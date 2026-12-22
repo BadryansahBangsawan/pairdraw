@@ -254,7 +254,10 @@ fn lane_dp_design_panel_sections_end_to_end() {
         assert_eq!(f.stroke_align.value().copied(), Some(StrokeAlign::Inside));
         assert_eq!(f.border_top_weight.value().copied(), Some(3.0));
         assert_eq!(
-            f.dash_pattern.value().map(Vec::as_slice),
+            f.strokes.value().expect("strokes")[0]
+                .dash_pattern
+                .value()
+                .map(Vec::as_slice),
             Some(&[6.0, 4.0][..])
         );
         assert_eq!(f.stroke_cap.value().copied(), Some(StrokeCap::Round));
@@ -623,7 +626,7 @@ fn lane_dp_design_panel_sections_end_to_end() {
     );
     assert_eq!(window.get_canvas_cursor(), 6);
     shell.borrow_mut().set_tool("SELECT");
-    // Quick Z tap keeps ZOOM.
+    // A quick Z tap keeps ZOOM, a held Z gives the tool back.
     let key_z = ui_commands::KeyEvent {
         code: "KeyZ".to_owned(),
         key: "z".to_owned(),
@@ -633,10 +636,18 @@ fn lane_dp_design_panel_sections_end_to_end() {
         shift_key: false,
         repeat: false,
     };
-    shell.borrow_mut().key_pressed(&key_z);
-    assert_eq!(app.borrow().editor.view.active_tool, "ZOOM");
-    shell.borrow_mut().key_released(&key_z);
-    assert_eq!(app.borrow().editor.view.active_tool, "ZOOM");
+    let start = std::time::Instant::now();
+    for (held_ms, tool) in [(249, "ZOOM"), (250, "SELECT")] {
+        shell.borrow_mut().set_tool("SELECT");
+        shell.borrow_mut().set_key_time(Some(start));
+        shell.borrow_mut().key_pressed(&key_z);
+        assert_eq!(app.borrow().editor.view.active_tool, "ZOOM");
+        let released = start + std::time::Duration::from_millis(held_ms);
+        shell.borrow_mut().set_key_time(Some(released));
+        shell.borrow_mut().key_released(&key_z);
+        assert_eq!(app.borrow().editor.view.active_tool, tool, "{held_ms} ms");
+    }
+    shell.borrow_mut().set_key_time(None);
     // Z held while clicking zooms with active viewport tween and restores previous tool.
     shell.borrow_mut().set_tool("SELECT");
     let zoom_before = app.borrow().editor.view.place.zoom;

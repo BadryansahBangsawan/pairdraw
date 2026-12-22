@@ -12,13 +12,14 @@ use core_editor::panel::{
     panel_rotation, panel_rotation_change,
 };
 use scene_graph::types::{
-    CharacterStyleOverride, Color, Effect, ExportFormatId, ExportSetting, Field, JsString,
+    CharacterStyleOverride, Color, Effect, ExportFormatId, ExportSetting, Field, Fill, JsString,
     LayoutGrid, LayoutGridAlignment, LayoutGridAxis, LayoutGridPattern, NodeField, NodePatch,
     PluginDataEntry, Record, SceneNode, Slot,
 };
 use slint::{ComponentHandle as _, ModelRc, SharedString, VecModel};
 
-use super::{Shell, layer_icons, variables};
+use super::paint::{Category, paint_of_stroke};
+use super::{Shell, layer_icons};
 use crate::{
     App, EffectRowData, ExportRowData, FontRowData, LayerRowData, LayoutGridRowData, PageRowData,
     PaintRowData, Panels,
@@ -43,19 +44,10 @@ pub struct PanelState {
     /// The selection the tree last saw, so a new one opens its ancestors once.
     seen_selection: Vec<String>,
     signature: Option<Signature>,
-    /// The paint the colour picker edits: `fill:<i>`, `stroke:<i>` or `page`.
+    /// What the colour picker edits (`paint::Target`): `fill:<i>`, `stroke:<i>`, `page`, …
     pub(super) picker: Option<String>,
-    /// A picker drag in progress previews until the picker closes.
-    picker_preview: bool,
-    picker_hsv: (f64, f64, f64, f64),
     fonts_open: bool,
     font_query: String,
-    /// The document colours the open picker lists.
-    picker_doc_colors: Vec<Color>,
-    /// Active colour model in the picker: `"rgb"`, `"hsl"`, `"hsb"`, or `"okhcl"`.
-    picker_model: String,
-    /// Whether the canvas eyedropper sampling mode is active.
-    picker_eyedropper_active: bool,
     /// The open select menu: its field and the value of each option.
     menu: Option<(String, Vec<String>)>,
     /// Which layout guide row is expanded in `LayoutGridSection`.
@@ -72,6 +64,8 @@ pub struct PanelState {
     pub(super) creating_style: Option<String>,
     /// Cached selection colors for row-indexed edits.
     pub(super) selection_colors: Vec<super::dp::SelColor>,
+    /// While a selection colour's picker is open the list keeps its order.
+    pub(super) selection_frozen: bool,
     /// Open categories in `FramePresetsSection`.
     pub(super) preset_open_cats: HashSet<String>,
     /// Active 3x3 anchor index in `ScaleSection` (0..=8).
@@ -458,7 +452,7 @@ fn json_color(c: &Color) -> String {
 
 /// Whether the layers' lists differ (`isNodeArrayMixed` over the shown layers), and the layer
 /// whose list shows: a mixed list shows an empty one.
-fn shown_list<'a, T: PartialEq>(
+pub(super) fn shown_list<'a, T: PartialEq>(
     nodes: &[&'a SceneNode],
     get: impl Fn(&SceneNode) -> Option<Vec<T>>,
     strokes: bool,
@@ -593,171 +587,6 @@ fn effect_label(effect: &Effect) -> (&'static str, bool) {
         Effect::NoiseEffect(noise) => ("Noise", noise.visible),
         Effect::ShaderEffect(shader) => ("Shader", shader.visible),
         Effect::TextureEffect(texture) => ("Texture", texture.visible),
-    }
-}
-
-/// Matches `context.ts`: `FillSection.vue` and `StrokeSection.vue` pass `okhcl` controls;
-/// other pickers (such as page background) do not.
-fn picker_supports_okhcl(target: &str) -> bool {
-    target.starts_with("fill:") || target.starts_with("stroke:")
-}
-
-/// Label for the active colour model in the picker (`RGB`, `HSL`, `HSB`, or `OkHCL`).
-fn color_model_label(model: &str) -> &'static str {
-    match model {
-        "hsl" => "HSL",
-        "hsb" => "HSB",
-        "okhcl" => "OkHCL",
-        _ => "RGB",
-    }
-}
-
-fn color_to_okhcl(c: &Color) -> (f64, f64, f64, f64) {
-    let input = serde_json::json!({ "r": c.r, "g": c.g, "b": c.b, "a": c.a });
-    if let Ok(value) = sg_color::rgba_to_ok_hcl(input, None) {
-        let h = value
-            .get("h")
-            .and_then(serde_json::Value::as_f64)
-            .unwrap_or(0.0);
-        let ch = value
-            .get("c")
-            .and_then(serde_json::Value::as_f64)
-            .unwrap_or(0.0);
-        let l = value
-            .get("l")
-            .and_then(serde_json::Value::as_f64)
-            .unwrap_or(0.0);
-        let a = value
-            .get("a")
-            .and_then(serde_json::Value::as_f64)
-            .unwrap_or(c.a);
-        (h, ch, l, a)
-    } else {
-        (0.0, 0.0, 0.0, c.a)
-    }
-}
-
-fn okhcl_to_color(h: f64, c: f64, l: f64, a: f64) -> Color {
-    let input = serde_json::json!({
-        "h": h.rem_euclid(360.0),
-        "c": c.max(0.0),
-        "l": l.clamp(0.0, 1.0),
-        "a": a.clamp(0.0, 1.0),
-    });
-    if let Ok(value) = sg_color::okhcl_to_rgba(input, None) {
-        Color {
-            r: value
-                .get("r")
-                .and_then(serde_json::Value::as_f64)
-                .unwrap_or(0.0),
-            g: value
-                .get("g")
-                .and_then(serde_json::Value::as_f64)
-                .unwrap_or(0.0),
-            b: value
-                .get("b")
-                .and_then(serde_json::Value::as_f64)
-                .unwrap_or(0.0),
-            a: value
-                .get("a")
-                .and_then(serde_json::Value::as_f64)
-                .unwrap_or(a),
-        }
-    } else {
-        Color {
-            r: 0.0,
-            g: 0.0,
-            b: 0.0,
-            a: a.clamp(0.0, 1.0),
-        }
-    }
-}
-
-fn to_hsl(c: &Color) -> (f64, f64, f64) {
-    let max = c.r.max(c.g).max(c.b);
-    let min = c.r.min(c.g).min(c.b);
-    let l = (max + min) / 2.0;
-    let d = max - min;
-    if d <= 1e-9 {
-        return (0.0, 0.0, l);
-    }
-    let s = if l > 0.5 {
-        d / (2.0 - max - min)
-    } else {
-        d / (max + min)
-    };
-    let h = if (max - c.r).abs() <= 1e-9 {
-        ((c.g - c.b) / d).rem_euclid(6.0)
-    } else if (max - c.g).abs() <= 1e-9 {
-        (c.b - c.r) / d + 2.0
-    } else {
-        (c.r - c.g) / d + 4.0
-    } * 60.0;
-    (h, s, l)
-}
-
-fn from_hsl(h: f64, s: f64, l: f64, a: f64) -> Color {
-    let h = h.rem_euclid(360.0) / 60.0;
-    let s = s.clamp(0.0, 1.0);
-    let l = l.clamp(0.0, 1.0);
-    let c = (1.0 - (2.0 * l - 1.0).abs()) * s;
-    let x = c * (1.0 - (h.rem_euclid(2.0) - 1.0).abs());
-    let m = l - c / 2.0;
-    let (r, g, b) = if h < 1.0 {
-        (c, x, 0.0)
-    } else if h < 2.0 {
-        (x, c, 0.0)
-    } else if h < 3.0 {
-        (0.0, c, x)
-    } else if h < 4.0 {
-        (0.0, x, c)
-    } else if h < 5.0 {
-        (x, 0.0, c)
-    } else {
-        (c, 0.0, x)
-    };
-    Color {
-        r: (r + m).clamp(0.0, 1.0),
-        g: (g + m).clamp(0.0, 1.0),
-        b: (b + m).clamp(0.0, 1.0),
-        a: a.clamp(0.0, 1.0),
-    }
-}
-
-fn to_hsv(c: &Color) -> (f64, f64, f64) {
-    let max = c.r.max(c.g).max(c.b);
-    let min = c.r.min(c.g).min(c.b);
-    let delta = max - min;
-    let hue = if delta == 0.0 {
-        0.0
-    } else if max == c.r {
-        60.0 * (((c.g - c.b) / delta).rem_euclid(6.0))
-    } else if max == c.g {
-        60.0 * ((c.b - c.r) / delta + 2.0)
-    } else {
-        60.0 * ((c.r - c.g) / delta + 4.0)
-    };
-    let sat = if max == 0.0 { 0.0 } else { delta / max };
-    (hue, sat, max)
-}
-
-fn from_hsv(h: f64, s: f64, v: f64, a: f64) -> Color {
-    let c = v * s;
-    let x = c * (1.0 - ((h / 60.0).rem_euclid(2.0) - 1.0).abs());
-    let m = v - c;
-    let (r, g, b) = match (h.rem_euclid(360.0) / 60.0) as u32 {
-        0 => (c, x, 0.0),
-        1 => (x, c, 0.0),
-        2 => (0.0, c, x),
-        3 => (0.0, x, c),
-        4 => (x, 0.0, c),
-        _ => (c, 0.0, x),
-    };
-    Color {
-        r: r + m,
-        g: g + m,
-        b: b + m,
-        a,
     }
 }
 
@@ -958,6 +787,9 @@ impl Shell {
             fill_design(&panels, &app, &mut state);
         }
         drop(app);
+        drop(state);
+        self.refresh_styles();
+        self.refresh_paint();
         self.refresh_u4();
         self.refresh_u7();
         self.refresh_u9();
@@ -966,8 +798,17 @@ impl Shell {
         self.refresh_icons();
     }
 
-    /// After an edit from the sidebar: the canvas follows the editor's page, then everything that
-    /// shows the document refreshes.
+    /// Refreshes the design panel alone, as a picker's drag previews its changes.
+    pub(super) fn refresh_design(&self) {
+        let Some(window) = self.window() else { return };
+        let Some(app) = self.app() else { return };
+        let Ok(app) = app.try_borrow() else { return };
+        let mut state = self.panels_state();
+        if state.view == "design" {
+            fill_design(&window.global::<Panels>(), &app, &mut state);
+        }
+    }
+
     /// After an edit from the sidebar: the canvas follows the editor's page, then everything that
     /// shows the document refreshes.
     pub(super) fn after_panel_edit(&mut self) {
@@ -1273,7 +1114,10 @@ impl Shell {
 
     /// A design field committed with `text` (`NumberField`'s `commitEdit`).
     pub(super) fn design_field(&mut self, id: &str, text: &str) {
-        if self.commit_u4_field(id, text) || self.commit_icon_field(id, text) {
+        if self.paint_field(id, text)
+            || self.commit_u4_field(id, text)
+            || self.commit_icon_field(id, text)
+        {
             return;
         }
         let id = id.to_owned();
@@ -1316,6 +1160,10 @@ impl Shell {
                 return;
             }
             _ => {}
+        }
+        if let Some(kind) = action.strip_prefix("style-edit:") {
+            self.toggle_style_definition(kind);
+            return;
         }
         if action.starts_with("effect-expand:")
             || action == "individual-padding"
@@ -1365,6 +1213,12 @@ impl Shell {
 
     pub(super) fn focus_canvas(&self) {
         let Some(window) = self.window() else { return };
+        let vars = window.global::<crate::Vars>();
+        if vars.get_open() {
+            // The dialog over the canvas has the keyboard.
+            vars.set_keys_seq(vars.get_keys_seq() + 1);
+            return;
+        }
         let editing = self
             .app()
             .and_then(|app| app.try_borrow().ok().map(|app| app.input.text.is_some()))
@@ -1376,446 +1230,8 @@ impl Shell {
         }
     }
 
-    // -- colour picker --------------------------------------------------------------------------
-
-    pub(super) fn open_color(&mut self, target: &str, y: f32) {
-        let Some(window) = self.window() else { return };
-        let color = self
-            .with_app(|app| paint_color(app, target))
-            .flatten()
-            .unwrap_or(Color {
-                r: 0.0,
-                g: 0.0,
-                b: 0.0,
-                a: 1.0,
-            });
-        let (h, s, v) = to_hsv(&color);
-        {
-            let mut state = self.panels_state();
-            state.picker = Some(target.to_owned());
-            state.picker_preview = false;
-            state.picker_hsv = (h, s, v, color.a);
-        }
-        let panels = window.global::<Panels>();
-        panels.set_picker_y(y);
-        panels.set_picker_open(true);
-        self.show_picker();
-    }
-
-    fn show_picker(&self) {
-        let Some(window) = self.window() else { return };
-        let panels = window.global::<Panels>();
-        let (target, (h, s, v, a), model, eyedropper) = {
-            let state = self.panels_state();
-            let supports_okhcl = state.picker.as_deref().is_some_and(picker_supports_okhcl);
-            let raw_model = state.picker_model.as_str();
-            let model = if raw_model.is_empty() || (raw_model == "okhcl" && !supports_okhcl) {
-                "rgb".to_owned()
-            } else {
-                raw_model.to_owned()
-            };
-            (
-                state.picker.clone(),
-                state.picker_hsv,
-                model,
-                state.picker_eyedropper_active,
-            )
-        };
-        let color = from_hsv(h, s, v, a);
-        panels.set_picker_hue(h as f32);
-        panels.set_picker_sat(s as f32);
-        panels.set_picker_val(v as f32);
-        panels.set_picker_alpha(a as f32);
-        panels.set_picker_alpha_text(number_text((a * 100.0).round()).into());
-        panels.set_picker_hue_text(number_text(h.round()).into());
-        panels.set_picker_red(number_text((color.r * 255.0).round()).into());
-        panels.set_picker_green(number_text((color.g * 255.0).round()).into());
-        panels.set_picker_blue(number_text((color.b * 255.0).round()).into());
-        panels.set_picker_model(model.as_str().into());
-        panels.set_picker_model_label(color_model_label(&model).into());
-        panels.set_picker_eyedropper_active(eyedropper);
-        match model.as_str() {
-            "hsl" => {
-                let (hl, sl, l) = to_hsl(&color);
-                panels.set_picker_ch0_label("Hue".into());
-                panels.set_picker_ch1_label("Saturation".into());
-                panels.set_picker_ch2_label("Lightness".into());
-                panels.set_picker_ch0(number_text(hl.round()).into());
-                panels.set_picker_ch1(number_text((sl * 100.0).round()).into());
-                panels.set_picker_ch2(number_text((l * 100.0).round()).into());
-                panels.set_picker_hint("H hue · S saturation · L lightness".into());
-            }
-            "hsb" => {
-                panels.set_picker_ch0_label("Hue".into());
-                panels.set_picker_ch1_label("Saturation".into());
-                panels.set_picker_ch2_label("Brightness".into());
-                panels.set_picker_ch0(number_text(h.round()).into());
-                panels.set_picker_ch1(number_text((s * 100.0).round()).into());
-                panels.set_picker_ch2(number_text((v * 100.0).round()).into());
-                panels.set_picker_hint("H hue · S saturation · B brightness".into());
-            }
-            "okhcl" => {
-                let (oh, oc, ol, oa) = color_to_okhcl(&color);
-                panels.set_picker_okhcl_h(oh as f32);
-                panels.set_picker_okhcl_c(oc as f32);
-                panels.set_picker_okhcl_l(ol as f32);
-                panels.set_picker_okhcl_a(oa as f32);
-                panels.set_picker_okhcl_h_text(number_text(oh.round()).into());
-                panels.set_picker_okhcl_c_text(number_text((oc * 100.0).round()).into());
-                panels.set_picker_okhcl_l_text(number_text((ol * 100.0).round()).into());
-                panels.set_picker_okhcl_a_text(number_text((oa * 100.0).round()).into());
-                panels.set_picker_ch0_label("Hue".into());
-                panels.set_picker_ch1_label("Chroma".into());
-                panels.set_picker_ch2_label("Lightness".into());
-                panels.set_picker_ch0(number_text(oh.round()).into());
-                panels.set_picker_ch1(number_text((oc * 100.0).round()).into());
-                panels.set_picker_ch2(number_text((ol * 100.0).round()).into());
-                panels.set_picker_hint("H hue · C chroma · L lightness · A alpha".into());
-            }
-            _ => {
-                panels.set_picker_ch0_label("Red".into());
-                panels.set_picker_ch1_label("Green".into());
-                panels.set_picker_ch2_label("Blue".into());
-                panels.set_picker_ch0(number_text((color.r * 255.0).round()).into());
-                panels.set_picker_ch1(number_text((color.g * 255.0).round()).into());
-                panels.set_picker_ch2(number_text((color.b * 255.0).round()).into());
-                panels.set_picker_hint(SharedString::new());
-            }
-        }
-        panels.set_picker_color(slint_color(&color, 1.0));
-        let doc_colors: Vec<Color> = self
-            .app()
-            .map(|app| {
-                let app = app.borrow();
-                core_editor::e5::colors::document_colors(
-                    app.document.graph(),
-                    &app.editor.state.current_page_id,
-                )
-                .into_iter()
-                .map(|(c, _)| c)
-                .collect()
-            })
-            .unwrap_or_default();
-        let swatches: Vec<slint::Color> = doc_colors.iter().map(|c| slint_color(c, 1.0)).collect();
-        panels.set_picker_doc_colors(ModelRc::new(VecModel::from(swatches)));
-        self.panels_state().picker_doc_colors = doc_colors;
-        let is_image = target
-            .as_deref()
-            .and_then(|target| self.with_app(|app| is_image_fill(app, target)))
-            .unwrap_or(false);
-        if is_image {
-            panels.set_picker_kind(3);
-            self.refresh_image_fill_picker();
-            return;
-        }
-        let gradient = target
-            .as_deref()
-            .and_then(|target| self.with_app(|app| gradient_of(app, target)).flatten());
-        match gradient {
-            Some(stops) => {
-                panels.set_picker_kind(1);
-                let colors: Vec<slint::Color> =
-                    stops.iter().map(|(c, _)| slint_color(c, 1.0)).collect();
-                let positions: Vec<f32> = stops.iter().map(|(_, p)| *p as f32).collect();
-                panels.set_picker_stops(ModelRc::new(VecModel::from(colors)));
-                panels.set_picker_stop_positions(ModelRc::new(VecModel::from(positions)));
-            }
-            None => panels.set_picker_kind(0),
-        }
-    }
-
-    /// A pick in the picker: the paint previews the colour until the picker closes.
-    fn picker_set(&mut self, h: f64, s: f64, v: f64, a: f64) {
-        let (target, started) = {
-            let mut state = self.panels_state();
-            state.picker_hsv = (h, s, v, a);
-            let started = state.picker_preview;
-            state.picker_preview = true;
-            (state.picker.clone(), started)
-        };
-        let Some(target) = target else { return };
-        let color = from_hsv(h, s, v, a);
-        if target == "icon" {
-            self.pick_icon_color(&color);
-        } else {
-            self.with_app(|app| {
-                let _ = set_paint_color(app, &target, &color, !started);
-            });
-        }
-        self.show_picker();
-        if let Some(app) = self.app() {
-            app.borrow_mut().dirty = true;
-        }
-        if variables::color::is_variable_target(&target) {
-            self.refresh_u4();
-        }
-        (self.redraw)();
-    }
-
-    pub(super) fn picker_pick(&mut self, s: f32, v: f32) {
-        let (h, _, _, a) = self.panels_state().picker_hsv;
-        self.picker_set(h, f64::from(s), f64::from(v), a);
-    }
-
-    pub(super) fn picker_set_hue(&mut self, hue: f32) {
-        let (_, s, v, a) = self.panels_state().picker_hsv;
-        self.picker_set(f64::from(hue), s, v, a);
-    }
-
-    pub(super) fn picker_set_alpha(&mut self, alpha: f32) {
-        let (h, s, v, _) = self.panels_state().picker_hsv;
-        self.picker_set(h, s, v, f64::from(alpha));
-    }
-
-    pub(super) fn picker_set_hue_text(&mut self, text: &str) {
-        let (h, s, v, a) = self.panels_state().picker_hsv;
-        match text.trim().parse::<f64>() {
-            Ok(hue) if hue.is_finite() => self.picker_set(hue.clamp(0.0, 360.0), s, v, a),
-            _ => {
-                let _ = h;
-                self.show_picker();
-            }
-        }
-    }
-
-    pub(super) fn picker_set_alpha_text(&mut self, text: &str) {
-        let (h, s, v, _) = self.panels_state().picker_hsv;
-        match text.trim().trim_end_matches('%').trim().parse::<f64>() {
-            Ok(alpha) if alpha.is_finite() => {
-                self.picker_set(h, s, v, alpha.clamp(0.0, 100.0) / 100.0);
-            }
-            _ => self.show_picker(),
-        }
-    }
-
-    /// A channel field of the active colour model (`RGB`, `HSL`, or `HSB`).
-    pub(super) fn picker_set_channel(&mut self, channel: i32, text: &str) {
-        let ((h, s, v, a), model) = {
-            let state = self.panels_state();
-            (
-                state.picker_hsv,
-                if state.picker_model.is_empty() {
-                    "rgb".to_owned()
-                } else {
-                    state.picker_model.clone()
-                },
-            )
-        };
-        let Ok(value) = text.trim().trim_end_matches('%').trim().parse::<f64>() else {
-            self.show_picker();
-            return;
-        };
-        if !value.is_finite() {
-            self.show_picker();
-            return;
-        }
-        let color = from_hsv(h, s, v, a);
-        let (nh, ns, nv) = match model.as_str() {
-            "hsl" => {
-                let (mut hl, mut sl, mut l) = to_hsl(&color);
-                let prev_s = sl;
-                match channel {
-                    0 => hl = value.clamp(0.0, 360.0),
-                    1 => {
-                        sl = value.clamp(0.0, 100.0) / 100.0;
-                        // Match `withHSLChannel`: raising saturation from 0 on black/white lifts L to 50%.
-                        if prev_s <= 1e-6 && sl > 0.0 && (l >= 1.0 - 1e-6 || l <= 1e-6) {
-                            l = 0.5;
-                        }
-                    }
-                    _ => l = value.clamp(0.0, 100.0) / 100.0,
-                }
-                let updated = from_hsl(hl, sl, l, a);
-                to_hsv(&updated)
-            }
-            "hsb" => match channel {
-                0 => (value.clamp(0.0, 360.0), s, v),
-                1 => (h, value.clamp(0.0, 100.0) / 100.0, v),
-                _ => (h, s, value.clamp(0.0, 100.0) / 100.0),
-            },
-            "okhcl" => {
-                let (mut oh, mut oc, mut ol, mut oa) = color_to_okhcl(&color);
-                match channel {
-                    0 => oh = value.clamp(0.0, 360.0),
-                    1 => oc = (value.max(0.0) / 100.0).min(0.4),
-                    2 => ol = value.clamp(0.0, 100.0) / 100.0,
-                    _ => oa = value.clamp(0.0, 100.0) / 100.0,
-                }
-                let updated = okhcl_to_color(oh, oc, ol, oa);
-                let (nh, ns, nv) = to_hsv(&updated);
-                self.picker_set(nh, ns, nv, updated.a);
-                return;
-            }
-            _ => {
-                let mut rgb = color;
-                let normalized = value.clamp(0.0, 255.0) / 255.0;
-                match channel {
-                    0 => rgb.r = normalized,
-                    1 => rgb.g = normalized,
-                    _ => rgb.b = normalized,
-                }
-                to_hsv(&rgb)
-            }
-        };
-        self.picker_set(nh, ns, nv, a);
-    }
-
-    pub(super) fn picker_set_okhcl_slider(&mut self, channel: i32, raw: f32) {
-        let (h, s, v, a) = self.panels_state().picker_hsv;
-        let color = from_hsv(h, s, v, a);
-        let (mut oh, mut oc, mut ol, mut oa) = color_to_okhcl(&color);
-        let value = f64::from(raw);
-        match channel {
-            0 => oh = value.clamp(0.0, 360.0),
-            1 => oc = value.clamp(0.0, 0.4),
-            2 => ol = value.clamp(0.0, 1.0),
-            _ => oa = value.clamp(0.0, 1.0),
-        }
-        let updated = okhcl_to_color(oh, oc, ol, oa);
-        let (nh, ns, nv) = to_hsv(&updated);
-        self.picker_set(nh, ns, nv, updated.a);
-    }
-
-    pub(super) fn picker_set_model(&mut self, model: &str) {
-        let supports_okhcl = self
-            .panels_state()
-            .picker
-            .as_deref()
-            .is_some_and(picker_supports_okhcl);
-        let normalized = match model {
-            "hsl" | "hsb" => model,
-            "okhcl" if supports_okhcl => "okhcl",
-            _ => "rgb",
-        };
-        self.panels_state().picker_model = normalized.to_owned();
-        self.show_picker();
-    }
-
-    pub(super) fn picker_toggle_eyedropper(&mut self) {
-        let active = {
-            let mut state = self.panels_state();
-            state.picker_eyedropper_active = !state.picker_eyedropper_active;
-            state.picker_eyedropper_active
-        };
-        if let Some(window) = self.window() {
-            window
-                .global::<Panels>()
-                .set_picker_eyedropper_active(active);
-        }
-        if active {
-            self.toast(
-                "Click the canvas to pick a color (Esc cancels)",
-                super::ToastTone::Default,
-            );
-        }
-    }
-
-    pub(super) fn picker_eyedropper_active(&self) -> bool {
-        self.panels_state().picker_eyedropper_active
-    }
-
-    pub(super) fn picker_cancel_eyedropper(&mut self) {
-        self.panels_state().picker_eyedropper_active = false;
-        if let Some(window) = self.window() {
-            window
-                .global::<Panels>()
-                .set_picker_eyedropper_active(false);
-        }
-    }
-
-    /// Samples the canvas pixel at logical coordinates `(x, y)` (preserving picker alpha, as TS `EyedropperButton.vue` does).
-    pub(super) fn sample_eyedropper_at(&mut self, x: f64, y: f64) {
-        self.picker_cancel_eyedropper();
-        let Some(app_rc) = self.app() else { return };
-        let sampled = {
-            let mut app = app_rc.borrow_mut();
-            let App {
-                document,
-                render,
-                page_id,
-                viewport,
-                ..
-            } = &mut *app;
-            let Ok((rgba, w, h)) =
-                render.raster_rgba(document.graph(), page_id, viewport, 1.0, None)
-            else {
-                return;
-            };
-            let px = (x.round() as i64).clamp(0, i64::from(w.saturating_sub(1))) as usize;
-            let py = (y.round() as i64).clamp(0, i64::from(h.saturating_sub(1))) as usize;
-            let idx = (py * w as usize + px) * 4;
-            if idx + 3 < rgba.len() {
-                Some(Color {
-                    r: f64::from(rgba[idx]) / 255.0,
-                    g: f64::from(rgba[idx + 1]) / 255.0,
-                    b: f64::from(rgba[idx + 2]) / 255.0,
-                    a: 1.0,
-                })
-            } else {
-                None
-            }
-        };
-        if let Some(color) = sampled {
-            let (_, _, _, a) = self.panels_state().picker_hsv;
-            let (h, s, v) = to_hsv(&color);
-            self.picker_set(h, s, v, a);
-        }
-    }
-
-    /// A document colour: the paint takes it, alpha included.
-    pub(super) fn picker_pick_doc(&mut self, index: i32) {
-        let color = usize::try_from(index)
-            .ok()
-            .and_then(|i| self.panels_state().picker_doc_colors.get(i).cloned());
-        let Some(color) = color else { return };
-        let (h, s, v) = to_hsv(&color);
-        self.picker_set(h, s, v, color.a);
-    }
-
-    /// The picker's Solid, Gradient and Image tabs (`useFill().toSolid`, `toGradient`, `toImage`).
-    pub(super) fn picker_set_kind(&mut self, kind: i32) {
-        let Some(target) = self.panels_state().picker.clone() else {
-            return;
-        };
-        self.close_picker_preview();
-        self.with_app(|app| {
-            let _ = set_paint_kind(app, &target, kind);
-        });
-        self.show_picker();
-        self.after_panel_edit();
-    }
-
     pub(super) fn panels_picker_target(&self) -> Option<String> {
         self.panels_state().picker.clone()
-    }
-
-    fn close_picker_preview(&mut self) {
-        let (was, target) = {
-            let mut state = self.panels_state();
-            (
-                std::mem::take(&mut state.picker_preview),
-                state.picker.clone().unwrap_or_default(),
-            )
-        };
-        self.flush_icon_color();
-        // A variable's colour and an icon's are saved as they are picked.
-        if was && target != "icon" && !variables::color::is_variable_target(&target) {
-            self.with_app(|app| {
-                let App {
-                    document, editor, ..
-                } = app;
-                let _ = editor.commit_preview(document.graph_mut());
-            });
-        }
-    }
-
-    pub(super) fn picker_close(&mut self) {
-        self.close_picker_preview();
-        self.panels_state().picker = None;
-        if let Some(window) = self.window() {
-            window.global::<Panels>().set_picker_open(false);
-        }
-        self.after_panel_edit();
     }
 
     // -- font picker ----------------------------------------------------------------------------
@@ -1891,34 +1307,19 @@ impl Shell {
     pub(super) fn open_menu(&mut self, field: &str, x: f32, y: f32, width: f32) {
         let Some(window) = self.window() else { return };
         let panels = window.global::<Panels>();
+        // Read before the document is borrowed below.
+        let paint_menu = self.paint_menu(field);
         let Some(app) = self.app() else { return };
         let app = app.borrow();
         let nodes = selected_nodes(&app);
         let (menu, rest) = field.split_once(':').unwrap_or((field, ""));
         let index: usize = rest.parse().unwrap_or(0);
         let (label, options, current): (&str, Vec<(String, String)>, Option<String>) = match menu {
-            "color-model" => {
-                let (current, supports_okhcl) = {
-                    let state = self.panels_state();
-                    let supports = state.picker.as_deref().is_some_and(picker_supports_okhcl);
-                    let cur = if state.picker_model.is_empty()
-                        || (state.picker_model == "okhcl" && !supports)
-                    {
-                        "rgb".to_owned()
-                    } else {
-                        state.picker_model.clone()
-                    };
-                    (cur, supports)
+            "color-model" | "gradient-type" | "image-mode" => {
+                let Some((label, options, current)) = paint_menu else {
+                    return;
                 };
-                let mut options = vec![
-                    ("rgb".to_owned(), "RGB".to_owned()),
-                    ("hsl".to_owned(), "HSL".to_owned()),
-                    ("hsb".to_owned(), "HSB".to_owned()),
-                ];
-                if supports_okhcl {
-                    options.push(("okhcl".to_owned(), "OkHCL".to_owned()));
-                }
-                ("Color model", options, Some(current))
+                (label, options, Some(current))
             }
             "code-source" => (
                 "Source",
@@ -2220,7 +1621,15 @@ impl Shell {
         let (kind, rest) = field.split_once(':').unwrap_or((field.as_str(), ""));
         let action = match kind {
             "color-model" => {
-                self.picker_set_model(&value);
+                self.set_color_format(&value);
+                return;
+            }
+            "gradient-type" => {
+                self.set_gradient_type(&value);
+                return;
+            }
+            "image-mode" => {
+                self.set_image_mode(&value);
                 return;
             }
             "code-source" => {
@@ -2747,15 +2156,8 @@ fn fill_design(panels: &Panels<'_>, app: &App, state: &mut PanelState) {
                 .iter()
                 .enumerate()
                 .map(|(index, fill)| {
-                    paint_row(
-                        index,
-                        fill.type_.as_str(),
-                        &fill.color,
-                        fill.opacity,
-                        fill.visible,
-                        fill.gradient_stops.value(),
-                        super::dp2::fill_blend_label(fill.blend_mode.value()),
-                    )
+                    let label = super::dp2::fill_blend_label(fill.blend_mode.value());
+                    paint_row(graph, index, fill, label)
                 })
                 .collect()
         })
@@ -2769,17 +2171,7 @@ fn fill_design(panels: &Panels<'_>, app: &App, state: &mut PanelState) {
             strokes
                 .iter()
                 .enumerate()
-                .map(|(index, stroke)| {
-                    paint_row(
-                        index,
-                        stroke.type_.as_str(),
-                        &stroke.color,
-                        stroke.opacity,
-                        stroke.visible,
-                        stroke.gradient_stops.value(),
-                        "Normal",
-                    )
-                })
+                .map(|(index, stroke)| paint_row(graph, index, &paint_of_stroke(stroke), "Normal"))
                 .collect()
         })
         .unwrap_or_default();
@@ -2795,33 +2187,12 @@ fn fill_design(panels: &Panels<'_>, app: &App, state: &mut PanelState) {
                 .enumerate()
                 .map(|(index, effect)| {
                     let (label, visible) = effect_label(effect);
-                    let (
-                        is_shadow,
-                        is_shader,
-                        blend_label,
-                        offset_x,
-                        offset_y,
-                        radius,
-                        spread,
-                        swatch,
-                        hex,
-                        opacity,
-                    ) = super::dp::effect_detail_fields(effect);
                     EffectRowData {
                         index: index as i32,
                         label: label.into(),
                         visible,
                         expanded: state.effect_expanded == Some(index),
-                        is_shadow,
-                        is_shader,
-                        blend_label: blend_label.into(),
-                        offset_x: offset_x.into(),
-                        offset_y: offset_y.into(),
-                        radius: radius.into(),
-                        spread: spread.into(),
-                        swatch,
-                        hex: hex.into(),
-                        opacity: opacity.into(),
+                        ..super::dp::effect_row(effect)
                     }
                 })
                 .collect()
@@ -2880,63 +2251,40 @@ fn fill_design(panels: &Panels<'_>, app: &App, state: &mut PanelState) {
     super::dp2::fill_dp2(panels, app, state);
 }
 
+/// A paint's row: its swatch (`fillSwatchBackground`), its name or hex code and its opacity.
 fn paint_row(
+    graph: &scene_graph::scene::Graph,
     index: usize,
-    kind: &str,
-    color: &Color,
-    opacity: f64,
-    visible: bool,
-    stops: Option<&Vec<scene_graph::types::GradientStop>>,
+    paint: &Fill,
     blend_label: &str,
 ) -> PaintRowData {
-    let stops = stops.cloned().unwrap_or_default();
-    let (paint_kind, swatch, swatch_end, text, label) = match kind {
-        "SOLID" => (
-            0,
-            slint_color(color, 1.0),
-            slint_color(color, 1.0),
-            hex(color),
-            "solid fill",
-        ),
-        k if k.starts_with("GRADIENT") => (
-            1,
-            stops
-                .first()
-                .map_or_else(slint::Color::default, |s| slint_color(&s.color, 1.0)),
-            stops
-                .last()
-                .map_or_else(slint::Color::default, |s| slint_color(&s.color, 1.0)),
-            match k {
-                "GRADIENT_RADIAL" => "Radial",
-                "GRADIENT_ANGULAR" => "Angular",
-                "GRADIENT_DIAMOND" => "Diamond",
-                _ => "Linear",
-            }
-            .to_owned(),
-            "gradient fill",
-        ),
-        _ => (
-            2,
-            slint::Color::default(),
-            slint::Color::default(),
-            "Image".to_owned(),
-            "image fill",
-        ),
+    let category = Category::of(paint.type_);
+    let text = match category {
+        Category::Solid => hex(&paint.color),
+        Category::Gradient => match paint.type_.as_str() {
+            "GRADIENT_RADIAL" => "Radial",
+            "GRADIENT_ANGULAR" => "Angular",
+            "GRADIENT_DIAMOND" => "Diamond",
+            _ => "Linear",
+        }
+        .to_owned(),
+        Category::Mesh => "Mesh".to_owned(),
+        Category::Image => "Image".to_owned(),
     };
     PaintRowData {
         index: index as i32,
-        kind: paint_kind,
-        swatch,
-        swatch_end,
+        kind: category.tab(),
+        swatch: slint_color(&paint.color, paint.opacity),
+        preview: super::paint::swatch(graph, paint),
         hex: text.into(),
-        opacity: number_text((opacity * 100.0).round()).into(),
-        visible,
-        kind_label: label.into(),
+        opacity: number_text((paint.opacity * 100.0).round()).into(),
+        visible: paint.visible,
+        kind_label: category.swatch_label().into(),
         blend_label: blend_label.into(),
     }
 }
 
-fn selected_nodes(app: &App) -> Vec<SceneNode> {
+pub(super) fn selected_nodes(app: &App) -> Vec<SceneNode> {
     let graph = app.document.graph();
     app.editor
         .state
@@ -3448,285 +2796,6 @@ fn edit_paints(
                 NodeField::Strokes(Slot::Value(list))
             };
             editor.update_node_with_undo(g, &id, &single(field), label.clone())?;
-        }
-        Ok(())
-    })
-}
-
-/// The colour of the paint `target` names on the first selected layer, or the page's.
-fn paint_color(app: &App, target: &str) -> Option<Color> {
-    if variables::color::is_variable_target(target) {
-        return variables::color::variable_color(app, target);
-    }
-    if target == "page" {
-        return Some(app.page_color());
-    }
-    if target == "icon" {
-        return super::icons::icon_color(app);
-    }
-    let node = selected_nodes(app).into_iter().next()?;
-    if let Some(idx_s) = target.strip_prefix("grid:") {
-        let index: usize = idx_s.parse().ok()?;
-        let grid = node.layout_grids.value()?.get(index)?;
-        return Some(grid.color.value().cloned().unwrap_or(Color {
-            r: 1.0,
-            g: 0.0,
-            b: 0.0,
-            a: 0.1,
-        }));
-    }
-    let (fills, index) = parse_target(target)?;
-    if fills {
-        let fill = node.fills.value()?.get(index)?.clone();
-        Some(
-            fill.gradient_stops
-                .value()
-                .and_then(|s| s.first().map(|s| s.color.clone()))
-                .unwrap_or(fill.color),
-        )
-    } else {
-        let stroke = node.strokes.value()?.get(index)?.clone();
-        Some(stroke.color)
-    }
-}
-
-fn is_image_fill(app: &App, target: &str) -> bool {
-    let Some(node) = selected_nodes(app).into_iter().next() else {
-        return false;
-    };
-    let Some((fills, index)) = parse_target(target) else {
-        return false;
-    };
-    if fills {
-        node.fills
-            .value()
-            .and_then(|list| list.get(index))
-            .is_some_and(|fill| fill.type_.as_str() == "IMAGE")
-    } else {
-        false
-    }
-}
-
-fn gradient_of(app: &App, target: &str) -> Option<Vec<(Color, f64)>> {
-    let node = selected_nodes(app).into_iter().next()?;
-    let (fills, index) = parse_target(target)?;
-    let stops = if fills {
-        let fill = node.fills.value()?.get(index)?.clone();
-        if !fill.type_.as_str().starts_with("GRADIENT") {
-            return None;
-        }
-        fill.gradient_stops.value()?.clone()
-    } else {
-        return None;
-    };
-    Some(stops.into_iter().map(|s| (s.color, s.position)).collect())
-}
-
-fn parse_target(target: &str) -> Option<(bool, usize)> {
-    let (kind, index) = target.split_once(':')?;
-    Some((kind == "fill", index.parse().ok()?))
-}
-
-/// A picker colour on the paint: the first pick opens a node preview the close commits.
-fn set_paint_color(app: &mut App, target: &str, color: &Color, begin: bool) -> Result<(), String> {
-    if variables::color::is_variable_target(target) {
-        return variables::color::set_variable_color(app, target, color);
-    }
-    if target == "page" {
-        let App {
-            document, editor, ..
-        } = app;
-        editor.set_page_color(document.graph_mut(), color)?;
-        let page = app.page_id.clone();
-        let _ = app.render.prepare(app.document.graph(), &page);
-        return Ok(());
-    }
-    if let Some(idx_s) = target.strip_prefix("grid:") {
-        let Ok(index) = idx_s.parse::<usize>() else {
-            return Ok(());
-        };
-        let nodes = selected_nodes(app);
-        let App {
-            document, editor, ..
-        } = app;
-        let g = document.graph_mut();
-        if begin {
-            editor.begin_node_preview(g, JsString::from("Change grid color"))?;
-        }
-        for node in &nodes {
-            let id = JsString::from(id_of(node).as_str());
-            let Some(fresh) = g.node(&id).cloned() else {
-                continue;
-            };
-            let Some(mut grids) = fresh.layout_grids.value().cloned() else {
-                continue;
-            };
-            let Some(grid) = grids.get_mut(index) else {
-                continue;
-            };
-            let a = grid.color.value().map_or(0.1, |c| c.a);
-            grid.color = Field::Value(Color {
-                r: color.r,
-                g: color.g,
-                b: color.b,
-                a,
-            });
-            editor.preview_update(g, &id, single(NodeField::Layoutgrids(Slot::Value(grids))))?;
-        }
-        return Ok(());
-    }
-    let Some((fills, index)) = parse_target(target) else {
-        return Ok(());
-    };
-    let nodes = selected_nodes(app);
-    let App {
-        document, editor, ..
-    } = app;
-    let g = document.graph_mut();
-    if begin {
-        let label = if fills {
-            "Change fills"
-        } else {
-            "Change strokes"
-        };
-        editor.begin_node_preview(g, JsString::from(label))?;
-    }
-    for node in &nodes {
-        let id = JsString::from(id_of(node).as_str());
-        let Some(fresh) = g.node(&id).cloned() else {
-            continue;
-        };
-        let field = if fills {
-            let Some(mut list) = fresh.fills.value().cloned() else {
-                continue;
-            };
-            let Some(paint) = list.get_mut(index) else {
-                continue;
-            };
-            if paint.type_.as_str().starts_with("GRADIENT") {
-                if let Field::Value(stops) = &mut paint.gradient_stops
-                    && let Some(stop) = stops.first_mut()
-                {
-                    stop.color = color.clone();
-                }
-            } else {
-                paint.color = Color { a: 1.0, ..*color };
-                paint.opacity = color.a;
-            }
-            NodeField::Fills(Slot::Value(list))
-        } else {
-            let Some(mut list) = fresh.strokes.value().cloned() else {
-                continue;
-            };
-            let Some(paint) = list.get_mut(index) else {
-                continue;
-            };
-            paint.color = Color { a: 1.0, ..*color };
-            paint.opacity = color.a;
-            NodeField::Strokes(Slot::Value(list))
-        };
-        editor.preview_update(g, &id, single(field))?;
-    }
-    Ok(())
-}
-
-/// `useFill().toSolid()` / `toGradient()` / `toImage()` on fill `target`.
-fn set_paint_kind(app: &mut App, target: &str, kind: i32) -> Result<(), String> {
-    let Some((true, index)) = parse_target(target) else {
-        return Ok(());
-    };
-    let nodes = selected_nodes(app);
-    let App {
-        document, editor, ..
-    } = app;
-    let g = document.graph_mut();
-    let label = JsString::from("Change fills");
-    editor.run_batch(g, &label, |editor, g| {
-        for node in &nodes {
-            let id = JsString::from(id_of(node).as_str());
-            let Some(mut list) = node.fills.value().cloned() else {
-                continue;
-            };
-            let Some(fill) = list.get_mut(index) else {
-                continue;
-            };
-            let cur_type = fill.type_.as_str();
-            if kind == 3 {
-                if cur_type == "IMAGE" {
-                    continue;
-                }
-                let c = &fill.color;
-                let json = format!(
-                    r#"{{"fills":[{{"type":"IMAGE","imageHash":"","imageScaleMode":"FILL","color":{{"r":{r},"g":{g},"b":{b},"a":{a}}},"opacity":{o},"visible":{v}}}]}}"#,
-                    r = c.r,
-                    g = c.g,
-                    b = c.b,
-                    a = c.a,
-                    o = fill.opacity,
-                    v = fill.visible
-                );
-                let Some(NodeField::Fills(Slot::Value(mut made))) =
-                    patch_from_json(&json).and_then(|p| p.0.into_iter().next())
-                else {
-                    continue;
-                };
-                if !made.is_empty() {
-                    *fill = made.remove(0);
-                }
-            } else if kind == 1 {
-                if cur_type.starts_with("GRADIENT") {
-                    continue;
-                }
-                let c = &fill.color;
-                let json = format!(
-                    r#"{{"fills":[{{"type":"GRADIENT_LINEAR","color":{{"r":{r},"g":{g},"b":{b},"a":{a}}},"opacity":{o},"visible":{v},"gradientStops":[{{"color":{{"r":{r},"g":{g},"b":{b},"a":{a}}},"position":0}},{{"color":{{"r":{r6},"g":{g6},"b":{b6},"a":{a}}},"position":1}}],"gradientTransform":{{"m00":0,"m01":1,"m02":0,"m10":-1,"m11":0,"m12":1}}}}]}}"#,
-                    r = c.r,
-                    g = c.g,
-                    b = c.b,
-                    a = c.a,
-                    r6 = c.r * 0.6,
-                    g6 = c.g * 0.6,
-                    b6 = c.b * 0.6,
-                    o = fill.opacity,
-                    v = fill.visible
-                );
-                let Some(NodeField::Fills(Slot::Value(mut made))) =
-                    patch_from_json(&json).and_then(|p| p.0.into_iter().next())
-                else {
-                    continue;
-                };
-                if !made.is_empty() {
-                    *fill = made.remove(0);
-                }
-            } else {
-                if cur_type == "SOLID" {
-                    continue;
-                }
-                let color = fill
-                    .gradient_stops
-                    .value()
-                    .and_then(|s| s.first().map(|s| s.color.clone()))
-                    .unwrap_or_else(|| fill.color.clone());
-                let c = &color;
-                let json = format!(
-                    r#"{{"fills":[{{"type":"SOLID","color":{{"r":{},"g":{},"b":{},"a":{}}},"opacity":{},"visible":{}}}]}}"#,
-                    c.r, c.g, c.b, c.a, fill.opacity, fill.visible
-                );
-                let Some(NodeField::Fills(Slot::Value(mut made))) =
-                    patch_from_json(&json).and_then(|p| p.0.into_iter().next())
-                else {
-                    continue;
-                };
-                if !made.is_empty() {
-                    *fill = made.remove(0);
-                }
-            }
-            editor.update_node_with_undo(
-                g,
-                &id,
-                &single(NodeField::Fills(Slot::Value(list))),
-                label.clone(),
-            )?;
         }
         Ok(())
     })
@@ -4689,56 +3758,6 @@ pub(super) fn install(window: &crate::MainWindow, shell: &std::rc::Rc<RefCell<Sh
     {
         let with = with.clone();
         panels.on_open_color(move |target, y| with(&|s| s.open_color(&target, y)));
-    }
-    {
-        let with = with.clone();
-        panels.on_picker_pick(move |sat, val| with(&|s| s.picker_pick(sat, val)));
-    }
-    {
-        let with = with.clone();
-        panels.on_picker_set_hue(move |hue| with(&|s| s.picker_set_hue(hue)));
-    }
-    {
-        let with = with.clone();
-        panels.on_picker_set_alpha(move |alpha| with(&|s| s.picker_set_alpha(alpha)));
-    }
-    {
-        let with = with.clone();
-        panels.on_picker_set_hue_text(move |text| with(&|s| s.picker_set_hue_text(&text)));
-    }
-    {
-        let with = with.clone();
-        panels.on_picker_set_alpha_text(move |text| with(&|s| s.picker_set_alpha_text(&text)));
-    }
-    {
-        let with = with.clone();
-        panels.on_picker_set_channel(move |channel, text| {
-            with(&|s| s.picker_set_channel(channel, &text));
-        });
-    }
-    {
-        let with = with.clone();
-        panels.on_picker_set_okhcl_slider(move |channel, value| {
-            with(&|s| s.picker_set_okhcl_slider(channel, value));
-        });
-    }
-    {
-        let with = with.clone();
-        panels.on_picker_toggle_eyedropper(move || {
-            with(&|s| s.picker_toggle_eyedropper());
-        });
-    }
-    {
-        let with = with.clone();
-        panels.on_picker_pick_doc(move |index| with(&|s| s.picker_pick_doc(index)));
-    }
-    {
-        let with = with.clone();
-        panels.on_picker_set_kind(move |kind| with(&|s| s.picker_set_kind(kind)));
-    }
-    {
-        let with = with.clone();
-        panels.on_picker_choose_stop(move |_| with(&|_| {}));
     }
     {
         let with = with.clone();

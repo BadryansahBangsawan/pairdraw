@@ -13,7 +13,9 @@ import { Tip, Tips, TooltipLayer } from "tooltip.slint";
 import { Num } from "number-field.slint";
 import { Reorder } from "reorder.slint";
 import { SideLayout, SplitHandle } from "splitter.slint";
-import { Panels, LeftPanel, ColorPickerPopover, FontPickerPopover, SelectMenuPopover, HtmlExportPopover, PageRowData, LayerRowData, PaintRowData, EffectRowData, LayoutGridRowData, GridTrackRowData, SelectionColorRowData, VarModeAppliedRowData, FramePresetItemData, FramePresetCategoryData, SlotPreferredRowData, SlotRowData, FontAxisRowData, ExportRowData, FontRowData } from "panels.slint";
+import { Panels, LeftPanel, FontPickerPopover, SelectMenuPopover, HtmlExportPopover, PageRowData, LayerRowData, PaintRowData, EffectRowData, LayoutGridRowData, GridTrackRowData, SelectionColorRowData, VarModeAppliedRowData, FramePresetItemData, FramePresetCategoryData, SlotPreferredRowData, SlotRowData, FontAxisRowData, ExportRowData, FontRowData } from "panels.slint";
+import { Paint, PaintStopRow, PaintPointRow, PaintSliderRow, PaintChannelRow, PaintAdjustRow, PaintStyleRow } from "paint-state.slint";
+import { PaintPicker, StylePicker, GamutBanner } from "paint.slint";
 import { Vars, VarsMenuItem, VarsCollectionRow, VarsGroupRow, VarsModeColumn, VarsCell, VarsRow, VarsModeEdit, VarsPiece, VarsLine, VarsValue, VarsScope, VarsPickItem, VarsImportRow, VarsPair, VarsReviewRow, VarsBound, VarModeMenuColData, VarModeMenuModeData } from "variables-state.slint";
 import { VariablesDialog, VariableBindingPopover, VariableModeMenuPopover } from "variables.slint";
 import { U4, CommentPinsOverlay, CommentDeleteDialog, DesignMemoryDialog, VariantPropRowData, InstanceVariantRowData, ComponentPropRowData, CommentThreadRowData, CommentPinData, CommentReplyData, DesignMemoryRuleData, DesignMemoryDecisionData, DesignMemoryExampleData, LintIssueRowData, LintGroupRowData } from "u4.slint";
@@ -28,7 +30,7 @@ import { Icons, InsertIconButton, IconPickerPopover, IconEditsDialog, IconCellDa
 import { UI5, CredentialAccessSection, ShowUiPill, RenameSelectionDialog, TextLinkPopover, CardSurface } from "ui5.slint";
 import { U9P2, LayerTypeItemData, LayerTypeMenuPopover, ComponentToFrameDialog } from "u9p2.slint";
 import { Panes, PaneHeaderData, PaneSeamData, PaneChrome, PaneMenuLayer } from "panes.slint";
-export { Proto, ProtoRowData, Icons, IconCellData, IconGroupData, IconSetRowData, IconRangeData, IconToggleData, Vars, VarsMenuItem, VarsCollectionRow, VarsGroupRow, VarsModeColumn, VarsCell, VarsRow, VarsModeEdit, VarsPiece, VarsLine, VarsValue, VarsScope, VarsPickItem, VarsImportRow, VarsPair, VarsReviewRow, VarsBound, VarModeMenuColData, VarModeMenuModeData, UI5, U9P2, LayerTypeItemData, MenuModel, Theme, Panels, PageRowData, LayerRowData, PaintRowData, EffectRowData, LayoutGridRowData, GridTrackRowData, SelectionColorRowData, VarModeAppliedRowData, FramePresetItemData, FramePresetCategoryData, SlotPreferredRowData, SlotRowData, FontAxisRowData, ExportRowData, FontRowData, U4, U7, U8, SH, U9, AssetVariantRowData, AssetItemData, AssetGridRowData, AssetGroupData, LibrarySummaryRowData, MissingLibraryRowData, LibraryUpdateGroupRowData, PublishChangeRowData, StockPhotoRowData, ShortcutRowData, ShortcutGroupData, DiagnosticRowData, VariantPropRowData, InstanceVariantRowData, ComponentPropRowData, CommentThreadRowData, CommentPinData, CommentReplyData, DesignMemoryRuleData, DesignMemoryDecisionData, DesignMemoryExampleData, LintIssueRowData, LintGroupRowData, ContextMenuUi, ContextRowData, Num, Reorder, SideLayout, Tips, Panes, PaneHeaderData, PaneSeamData }
+export { Paint, PaintStopRow, PaintPointRow, PaintSliderRow, PaintChannelRow, PaintAdjustRow, PaintStyleRow, Proto, ProtoRowData, Icons, IconCellData, IconGroupData, IconSetRowData, IconRangeData, IconToggleData, Vars, VarsMenuItem, VarsCollectionRow, VarsGroupRow, VarsModeColumn, VarsCell, VarsRow, VarsModeEdit, VarsPiece, VarsLine, VarsValue, VarsScope, VarsPickItem, VarsImportRow, VarsPair, VarsReviewRow, VarsBound, VarModeMenuColData, VarModeMenuModeData, UI5, U9P2, LayerTypeItemData, MenuModel, Theme, Panels, PageRowData, LayerRowData, PaintRowData, EffectRowData, LayoutGridRowData, GridTrackRowData, SelectionColorRowData, VarModeAppliedRowData, FramePresetItemData, FramePresetCategoryData, SlotPreferredRowData, SlotRowData, FontAxisRowData, ExportRowData, FontRowData, U4, U7, U8, SH, U9, AssetVariantRowData, AssetItemData, AssetGridRowData, AssetGroupData, LibrarySummaryRowData, MissingLibraryRowData, LibraryUpdateGroupRowData, PublishChangeRowData, StockPhotoRowData, ShortcutRowData, ShortcutGroupData, DiagnosticRowData, VariantPropRowData, InstanceVariantRowData, ComponentPropRowData, CommentThreadRowData, CommentPinData, CommentReplyData, DesignMemoryRuleData, DesignMemoryDecisionData, DesignMemoryExampleData, LintIssueRowData, LintGroupRowData, ContextMenuUi, ContextRowData, Num, Reorder, SideLayout, Tips, Panes, PaneHeaderData, PaneSeamData }
 
 /// A conflicting variable collection or shared style row shown in `ClipboardImportDialog`.
 export struct ClipboardConflictRowData {
@@ -5089,6 +5091,7 @@ export component MainWindow inherits MenuWindow {
         }
         VerticalLayout {
             spacing: 0;
+            if Paint.gamut-banner: GamutBanner {}
             top-bar := ShellTopBar {
                 controls-over-bar: root.controls-over-bar;
                 show-actions: root.show-actions && !Proto.alone;
@@ -5338,9 +5341,15 @@ export component MainWindow inherits MenuWindow {
     }
 
     // The colour and font pickers float beside the sidebar; a click outside closes them.
-    if (Panels.picker-open && !Vars.open) || Panels.fonts-open || Panels.menu-open || Panels.html-popover-open || (Vars.pick-open && !Vars.pick-in-dialog) || Vars.mode-menu-open: TouchArea {
+    // While the eyedropper samples, the canvas takes the click.
+    if (Panels.picker-open && !Vars.open && !Paint.sampling) || Paint.styles-open || Panels.fonts-open || (Panels.menu-open && !Vars.open) || Panels.html-popover-open || (Vars.pick-open && !Vars.pick-in-dialog) || Vars.mode-menu-open: TouchArea {
+        // A field being typed in commits as it loses the focus, before its picker is gone.
+        pointer-event(event) => {
+            if (event.kind == PointerEventKind.down && (Panels.picker-open || Paint.styles-open)) { keys.focus(); }
+        }
         clicked => {
             if (Panels.picker-open) { Panels.picker-close(); }
+            if (Paint.styles-open) { Paint.styles-close(); }
             if (Panels.fonts-open) { Panels.fonts-close(); }
             if (Panels.menu-open) { Panels.menu-close(); }
             if (Panels.html-popover-open) { Panels.close-html-popover(); }
@@ -5355,9 +5364,19 @@ export component MainWindow inherits MenuWindow {
     if Vars.pick-open && !Vars.pick-in-dialog: VariableBindingPopover { space: root.height; }
     if Vars.mode-menu-open: VariableModeMenuPopover {}
     // `side="right" align="center"` beside the swatch, kept inside the window.
-    if Panels.picker-open && !Vars.open: ColorPickerPopover {
+    if Panels.picker-open && !Vars.open: PaintPicker {
         x: 48px;
-        y: min(max(Panels.picker-y - self.height / 2, 52px), root.height - self.height - 8px);
+        y: max(min(Panels.picker-y - self.height / 2, root.height - self.height - 8px), 52px);
+        room: root.height - 60px;
+        shortcut(event) => {
+            Paint.flush();
+            return root.key-pressed(event.text, event.modifiers.control, event.modifiers.alt, event.modifiers.shift, event.modifiers.meta, event.repeat);
+        }
+    }
+    // Beside its field, level with it, kept inside the window.
+    if Paint.styles-open: StylePicker {
+        x: Paint.styles-x + 7px;
+        y: max(min(Paint.styles-y - 1px, root.height - self.height - 8px), 52px);
     }
     // Above the family field (`side="top"`), or below it when the window has no room above.
     if Panels.fonts-open: FontPickerPopover {
@@ -5366,7 +5385,8 @@ export component MainWindow inherits MenuWindow {
     }
     // The chosen option sits over the field (`item-aligned`), kept inside the window.
     // Rendered AFTER ColorPickerPopover/FontPickerPopover so dropdown menus always float above them.
-    if Panels.menu-open: SelectMenuPopover {
+    // The variables dialog shows its own.
+    if Panels.menu-open && !Vars.open: SelectMenuPopover {
         x: max(Panels.menu-x - 12px, 4px);
         width: Panels.menu-width + 18px;
         y: max(min(Panels.menu-y - max(Panels.menu-current, 0) * 28px - 4px, root.height - self.height - 8px), 52px);

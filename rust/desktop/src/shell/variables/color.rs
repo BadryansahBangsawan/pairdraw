@@ -10,7 +10,7 @@ use crate::{App, Vars};
 
 /// A picker target that names a variable's value: `variable:<mode>|<variable>|<session>`. The
 /// steps of one choice share the session, so they undo together.
-const TARGET: &str = "variable:";
+pub(in crate::shell) const TARGET: &str = "variable:";
 
 fn parts(target: &str) -> Option<(&str, &str, &str)> {
     let (mode, rest) = target.strip_prefix(TARGET)?.split_once('|')?;

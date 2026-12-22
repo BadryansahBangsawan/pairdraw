@@ -13,12 +13,15 @@ use std::cell::RefCell;
 use std::rc::Rc;
 
 use hands::{Hands, bind_card, change_both, import_tokens, link_css, scratch, seed};
-use i_slint_backend_testing::AccessibleRole::{Button, ListItem, Spinbox, TextInput};
+use i_slint_backend_testing::AccessibleRole::{
+    Button, Combobox, ListItem, Slider, Spinbox, TextInput,
+};
 use js_value::JsValue;
 use pairdraw_desktop::panes::SplitDirection;
 use pairdraw_desktop::shell::{QueuedFilePicker, windows};
 use pairdraw_desktop::{
-    App, Panels, Reorder, SideLayout, Tips, allow_headless_windows, headless_shell, headless_window,
+    App, Paint, Panels, Reorder, SideLayout, Tips, allow_headless_windows, headless_shell,
+    headless_window,
 };
 use scene_graph::scene::variables::{VarValue, Variable};
 use scene_graph::types::{Color, Field, JsString, NodeField, NodePatch, Slot};
@@ -638,24 +641,71 @@ fn inspector_values() {
     desk.do_button("Light: Edit color");
     let panels = desk.window.global::<Panels>();
     assert!(panels.get_picker_open());
-    panels.invoke_picker_pick(0.5, 0.5);
-    panels.invoke_picker_pick(0.6, 0.4);
-    panels.invoke_picker_pick(0.9, 0.2);
-    assert_ne!(
-        desk.value("color/surface", 0),
-        VarValue::Color(Color {
-            r: 1.0,
-            g: 1.0,
-            b: 1.0,
-            a: 1.0
-        })
+    let paint = desk.window.global::<Paint>();
+    assert!(!paint.get_tabs(), "a colour alone has no paint kinds");
+    let shown = || {
+        let light = desk.vars().get_values().row_data(0).expect("Light");
+        light.text.to_string()
+    };
+    let area = desk.at(Slider, "Saturation, Brightness").expect("area");
+    let on = |dx: f32, dy: f32| LogicalPosition::new(area.x + dx, area.y + dy);
+    let left = PointerEventButton::Left;
+    desk.press_at(on(-60.0, -20.0), left);
+    let first = shown();
+    assert_ne!(first, "FFFFFF", "the value follows the press");
+    desk.move_to(on(-20.0, -40.0));
+    desk.move_to(on(60.0, -50.0));
+    let dragged = shown();
+    assert_ne!(dragged, first, "and the drag");
+    desk.release_at(on(60.0, -50.0), left);
+    // Escape in a drag puts back the colour from before it; picker and dialog stay open.
+    desk.press_at(on(-60.0, 20.0), left);
+    desk.move_to(on(-50.0, 30.0));
+    assert_ne!(shown(), dragged);
+    desk.key(Key::Escape);
+    assert_eq!(shown(), dragged);
+    desk.release_at(on(-50.0, 30.0), left);
+    assert_eq!(
+        (shown(), panels.get_picker_open(), desk.vars().get_open()),
+        (dragged.clone(), true, true)
     );
-    panels.invoke_picker_close();
+    // The formats open over the dialog. A number typed changes the colour with each digit.
+    desk.click(Combobox, "Color model").expect("formats");
+    let formats: Vec<String> = panels.get_menu_items().iter().map(Into::into).collect();
+    assert_eq!(formats, ["RGB", "HSL", "HSB"]);
+    desk.do_item("HSL");
+    assert_eq!(paint.get_format(), "hsl");
+    desk.click(Spinbox, "Hue").expect("hue");
+    desk.type_text("120");
+    let typed = shown();
+    assert_ne!(typed, dragged);
+    desk.key(Key::Return);
+    assert_eq!(shown(), typed);
+    // With no press held, Escape closes the picker alone. The whole session is one step.
+    desk.key(Key::Escape);
+    assert_eq!(
+        (shown(), panels.get_picker_open(), desk.vars().get_open()),
+        (typed.clone(), false, true)
+    );
+    // The keyboard is the dialog's again: a tool's letter does not reach the canvas behind it.
+    let tool = || desk.app.borrow().editor.view.active_tool.to_string();
+    let before = tool();
+    desk.key("r");
+    assert_eq!(tool(), before);
+    desk.undo();
+    assert_eq!(shown(), "FFFFFF");
+    // Undo while the picker is open, and a click beside it.
+    desk.do_button("Light: Edit color");
+    let area = desk.at(Slider, "Saturation, Brightness").expect("area");
+    desk.click_at(LogicalPosition::new(area.x + 30.0, area.y));
+    assert_ne!(shown(), "FFFFFF");
     desk.undo();
     assert_eq!(
-        desk.vars().get_values().row_data(0).expect("Light").text,
-        "FFFFFF"
+        (shown().as_str(), panels.get_picker_open()),
+        ("FFFFFF", true)
     );
+    desk.click_at(LogicalPosition::new(area.x - 200.0, area.y));
+    assert!(!panels.get_picker_open() && desk.vars().get_open());
 
     // Use a variable, then detach it: the value stays what it came to.
     desk.do_button("Light: Use a variable");

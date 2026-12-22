@@ -10,18 +10,21 @@ use std::collections::BTreeMap;
 use scene_graph::scene::Graph;
 use scene_graph::scene::shared_styles::{shared_style_ref_key, shared_style_type_for_kind};
 use scene_graph::types::{
-    ArcData, BlendMode, Color, ConstraintType, Effect, Field, GridChildAlign, GridPosition,
-    GridTrack, GridTrackSizing, JsString, LayoutAlign, LayoutCounterAlign, LayoutDirection,
-    LayoutWrap, MaskType, NodeField, NodePatch, SceneNode,
+    ArcData, BlendMode, Color, ConstraintType, Effect, Field, FillType, GridChildAlign,
+    GridPosition, GridTrack, GridTrackSizing, JsString, LayoutAlign, LayoutCounterAlign,
+    LayoutDirection, LayoutWrap, MaskType, NodeField, NodePatch, NoiseType, SceneNode,
     SceneNodeCounterAxisAlignContent as WrapAlignContent,
     SceneNodeLayoutPositioning as LayoutPositioning, SceneNodeStrokeAlign as StrokeAlign,
-    SceneNodeTextTruncation as TextTruncation, Slot, StrokeCap, StrokeJoin, TextAlignVertical,
-    TextCase, TextDecoration, TextDirection,
+    SceneNodeTextTruncation as TextTruncation, ShadowEffectType, Slot, Stroke, StrokeCap,
+    StrokeJoin, TextAlignVertical, TextCase, TextDecoration, TextDirection, Vector,
+    decode_node_patch,
 };
 use slint::{ModelRc, SharedString, VecModel};
 
 use super::panels::{PanelState, blend_label, hex, num, number_text, shared, slint_color, typed};
-use crate::{App, GridTrackRowData, Panels, SelectionColorRowData, VarModeAppliedRowData};
+use crate::{
+    App, EffectRowData, GridTrackRowData, Panels, SelectionColorRowData, VarModeAppliedRowData,
+};
 
 /// All unique-by-size frame presets from `src/app/editor/frame-presets.ts` (categories flattened
 /// in order, preserving exact names and dimensions).
@@ -674,6 +677,40 @@ fn style_id_of(node: &SceneNode, kind: &str) -> Option<String> {
     opt.as_ref().map(|s| s.spelled()).filter(|s| !s.is_empty())
 }
 
+/// The options of a shared style picker and the chosen one (`useSharedStylePicker`).
+pub(super) fn style_options(app: &App, kind: &str) -> (Vec<(String, String)>, String) {
+    let graph = app.document.graph();
+    let bound: Vec<Option<String>> = app
+        .editor
+        .state
+        .selected_ids
+        .iter()
+        .filter_map(|id| graph.node(id))
+        .map(|node| style_id_of(node, kind))
+        .collect();
+    let mixed = bound.windows(2).any(|pair| pair[0] != pair[1]);
+    let mut options = vec![("__none__".to_owned(), "None".to_owned())];
+    if mixed {
+        options.insert(0, ("__mixed__".to_owned(), "Mixed".to_owned()));
+    }
+    for (id, name, _) in shared_styles_sorted(graph, kind) {
+        options.push((id, name));
+    }
+    let chosen = if mixed {
+        "__mixed__".to_owned()
+    } else {
+        bound
+            .into_iter()
+            .next()
+            .flatten()
+            .unwrap_or_else(|| "__none__".to_owned())
+    };
+    if !options.iter().any(|(id, _)| *id == chosen) {
+        options.push((chosen.clone(), format!("Missing style ({chosen})")));
+    }
+    (options, chosen)
+}
+
 fn style_display_name(graph: &Graph, nodes: &[&SceneNode], kind: &str) -> (bool, bool, String) {
     let styles = shared_styles_sorted(graph, kind);
     let ids: Vec<Option<String>> = nodes.iter().map(|n| style_id_of(n, kind)).collect();
@@ -708,6 +745,16 @@ pub(super) struct SelColor {
     pub color: Color,
     pub opacity: f64,
     pub key: i64,
+}
+
+impl SelColor {
+    pub(super) fn new(color: Color, opacity: f64) -> Self {
+        SelColor {
+            key: sel_color_key(&color, opacity),
+            color,
+            opacity,
+        }
+    }
 }
 
 fn sel_color_key(color: &Color, opacity: f64) -> i64 {
@@ -1348,6 +1395,7 @@ pub(super) fn fill_dp(panels: &Panels<'_>, app: &App, state: &mut PanelState) {
         panels.set_stroke_bottom(number_text(num(&first.border_bottom_weight)).into());
         panels.set_stroke_left(number_text(num(&first.border_left_weight)).into());
         let dash = st.dash_pattern.value().map_or(&[][..], Vec::as_slice);
+        panels.set_stroke_dashed(!dash.is_empty());
         panels.set_stroke_dash(number_text(dash.first().copied().unwrap_or(0.0)).into());
         panels.set_stroke_gap(
             number_text(
@@ -1450,16 +1498,24 @@ pub(super) fn fill_dp(panels: &Panels<'_>, app: &App, state: &mut PanelState) {
 
     let (tv, th, tl) = style_display_name(graph, &nodes, "text");
     panels.set_text_style_visible(tv);
-    panels.set_text_style_has(th);
     panels.set_text_style_label(tl.into());
+    panels.set_text_style_can_edit(th);
+    panels.set_text_style_can_create(app.editor.can_create_style(graph, "text"));
 
     let (gv, gh, gl) = style_display_name(graph, &nodes, "grid");
     panels.set_grid_style_visible(gv);
-    panels.set_grid_style_has(gh);
     panels.set_grid_style_label(gl.into());
+    panels.set_grid_style_can_edit(gh);
+    panels.set_grid_style_can_create(app.editor.can_create_style(graph, "grid"));
+    panels.set_grid_style_single(nodes.len() == 1);
 
     // Selection colors (`SelectionColorsSection.vue`).
-    let (sc_show, sc_list) = compute_selection_colors(graph, ids);
+    // While a row's picker is open the list keeps its order, so the row under it stays put.
+    let (sc_show, sc_list) = if state.selection_frozen {
+        (true, state.selection_colors.clone())
+    } else {
+        compute_selection_colors(graph, ids)
+    };
     panels.set_show_selection_colors(sc_show);
     if sc_show {
         let rows: Vec<SelectionColorRowData> = sc_list
@@ -1547,70 +1603,72 @@ pub(super) fn shared_styles_sorted(graph: &Graph, kind: &str) -> Vec<(String, St
         .collect()
 }
 
-/// Builds an expanded effect's detail fields for `EffectRowData`.
-pub(super) fn effect_detail_fields(
-    effect: &Effect,
-) -> (
-    bool,
-    bool,
-    String,
-    String,
-    String,
-    String,
-    String,
-    slint::Color,
-    String,
-    String,
-) {
+/// An effect's settings as its row shows them (`EffectsSection.vue`, `NoiseSettings.vue`,
+/// `TextureSettings.vue`); the caller adds its place, label and state.
+pub(super) fn effect_row(effect: &Effect) -> EffectRowData {
+    let blend = |mode: &Field<BlendMode>| {
+        SharedString::from(blend_label(mode.value().map_or("NORMAL", |b| b.as_str())))
+    };
+    let percent = |value: f64| SharedString::from(number_text((value * 100.0).round()));
+    let text = |value: f64| SharedString::from(number_text(value));
     match effect {
-        Effect::ShadowEffect(s) => (
-            true,
-            false,
-            blend_label(s.blend_mode.value().map_or("NORMAL", |b| b.as_str())).to_owned(),
-            number_text(s.offset.x),
-            number_text(s.offset.y),
-            number_text(s.radius),
-            number_text(s.spread),
-            slint_color(&s.color, 1.0),
-            hex(&s.color),
-            number_text((s.color.a * 100.0).round()),
-        ),
-        Effect::NoiseEffect(n) => (
-            false,
-            false,
-            blend_label(n.blend_mode.value().map_or("NORMAL", |b| b.as_str())).to_owned(),
-            "0".to_owned(),
-            "0".to_owned(),
-            number_text(n.noise.noise_size.x),
-            "0".to_owned(),
-            slint_color(&n.color, 1.0),
-            hex(&n.color),
-            number_text((n.noise.density * 100.0).round()),
-        ),
-        Effect::TextureEffect(t) => (
-            false,
-            false,
-            blend_label(t.blend_mode.value().map_or("NORMAL", |b| b.as_str())).to_owned(),
-            "0".to_owned(),
-            "0".to_owned(),
-            number_text(t.radius),
-            "0".to_owned(),
-            slint::Color::from_argb_u8(255, 128, 128, 128),
-            "808080".to_owned(),
-            "100".to_owned(),
-        ),
-        Effect::ShaderEffect(sh) => (
-            false,
-            true,
-            blend_label(sh.blend_mode.value().map_or("NORMAL", |b| b.as_str())).to_owned(),
-            "0".to_owned(),
-            "0".to_owned(),
-            "0".to_owned(),
-            "0".to_owned(),
-            slint::Color::from_argb_u8(255, 128, 128, 128),
-            "808080".to_owned(),
-            "100".to_owned(),
-        ),
+        Effect::ShadowEffect(s) => EffectRowData {
+            is_shadow: matches!(
+                s.type_,
+                ShadowEffectType::DropShadow | ShadowEffectType::InnerShadow
+            ),
+            blend_label: blend(&s.blend_mode),
+            offset_x: text(s.offset.x),
+            offset_y: text(s.offset.y),
+            radius: text(s.radius),
+            spread: text(s.spread),
+            swatch: slint_color(&s.color, 1.0),
+            hex: hex(&s.color).into(),
+            opacity: percent(s.color.a),
+            ..EffectRowData::default()
+        },
+        Effect::NoiseEffect(n) => {
+            let second = n
+                .noise
+                .secondary_color
+                .value()
+                .filter(|_| n.noise.noise_type == NoiseType::Duotone);
+            EffectRowData {
+                is_noise: true,
+                blend_label: blend(&n.blend_mode),
+                noise_type: match n.noise.noise_type {
+                    NoiseType::Monotone => 0,
+                    NoiseType::Duotone => 1,
+                    NoiseType::Multitone => 2,
+                },
+                size: text(n.noise.noise_size.x),
+                size_y: text(n.noise.noise_size.y),
+                density: percent(n.noise.density),
+                noise_opacity: percent(n.noise.opacity.value().copied().unwrap_or(1.0)),
+                swatch: slint_color(&n.color, 1.0),
+                hex: hex(&n.color).into(),
+                opacity: percent(n.color.a),
+                has_second: second.is_some(),
+                second_swatch: second.map(|c| slint_color(c, 1.0)).unwrap_or_default(),
+                second_hex: second.map(hex).unwrap_or_default().into(),
+                second_opacity: second.map(|c| percent(c.a)).unwrap_or_default(),
+                ..EffectRowData::default()
+            }
+        }
+        Effect::TextureEffect(t) => EffectRowData {
+            is_texture: true,
+            blend_label: blend(&t.blend_mode),
+            size: text(t.texture.noise_size.x),
+            size_y: text(t.texture.noise_size.y),
+            radius: text(t.radius),
+            clips: t.texture.clip_to_shape,
+            ..EffectRowData::default()
+        },
+        Effect::ShaderEffect(sh) => EffectRowData {
+            is_shader: true,
+            blend_label: blend(&sh.blend_mode),
+            ..EffectRowData::default()
+        },
     }
 }
 
@@ -2030,17 +2088,8 @@ pub(super) fn open_dp_menu(
             Some(("Compression", options, Some(cur)))
         }
         "style" => {
-            let kind = rest;
-            let cur = nodes.first().and_then(|n| style_id_of(n, kind));
-            let mut options = vec![("__none__".to_owned(), "None".to_owned())];
-            for (sid, name, _) in shared_styles_sorted(graph, kind) {
-                options.push((sid, name));
-            }
-            Some((
-                "Style",
-                options,
-                cur.or_else(|| Some("__none__".to_owned())),
-            ))
+            let (options, chosen) = style_options(app, rest);
+            Some(("Style", options, Some(chosen)))
         }
         _ => None,
     }
@@ -2544,7 +2593,51 @@ fn apply_size_limit(app: &mut App, prop: &str, set_current: bool) -> Result<(), 
     })
 }
 
-fn apply_or_detach_style(app: &mut App, kind: &str, style_id: &str) -> Result<(), String> {
+/// `strokePaintsFromStyle(target, style)`: a stroke style holds fills, whose solid colours go on
+/// the layer's own strokes.
+fn strokes_from_style(target: &SceneNode, style: &SceneNode) -> Option<NodeField> {
+    let current = target.strokes.value().map_or(&[][..], Vec::as_slice);
+    let made: Vec<Stroke> = style
+        .fills
+        .value()?
+        .iter()
+        .filter(|fill| fill.type_ == FillType::Solid)
+        .enumerate()
+        .filter_map(|(index, fill)| {
+            let mut stroke = current
+                .get(index)
+                .or_else(|| current.first())
+                .cloned()
+                .or_else(plain_stroke)?;
+            stroke.color = fill.color.clone();
+            stroke.opacity = fill.opacity;
+            stroke.visible = fill.visible;
+            Some(stroke)
+        })
+        .collect();
+    (!made.is_empty()).then_some(NodeField::Strokes(Slot::Value(made)))
+}
+
+/// The stroke a style starts from on a layer without one.
+fn plain_stroke() -> Option<Stroke> {
+    let patch = decode_node_patch(
+        r#"{"strokes":[{"type":"SOLID","color":{"r":0,"g":0,"b":0,"a":1},"weight":1,"opacity":1,"visible":true,"align":"CENTER"}]}"#,
+    )
+    .ok()?;
+    match patch.0.into_iter().next() {
+        Some(NodeField::Strokes(Slot::Value(strokes))) => strokes.into_iter().next(),
+        _ => None,
+    }
+}
+
+pub(super) fn apply_or_detach_style(
+    app: &mut App,
+    kind: &str,
+    style_id: &str,
+) -> Result<(), String> {
+    if style_id == "__mixed__" {
+        return Ok(());
+    }
     let Some(ref_key) = shared_style_ref_key(kind) else {
         return Ok(());
     };
@@ -2605,9 +2698,7 @@ fn apply_or_detach_style(app: &mut App, kind: &str, style_id: &str) -> Result<()
                         }
                     }
                     "stroke" => {
-                        if let Some(s) = sn.strokes.value().cloned() {
-                            fields.push(NodeField::Strokes(Slot::Value(s)));
-                        }
+                        fields.extend(g.node(id).and_then(|node| strokes_from_style(node, sn)));
                     }
                     "effect" => {
                         if let Some(e) = sn.effects.value().cloned() {
@@ -2620,17 +2711,17 @@ fn apply_or_detach_style(app: &mut App, kind: &str, style_id: &str) -> Result<()
                         }
                     }
                     "text" => {
-                        if let Some(v) = sn.font_family.value().cloned() {
-                            fields.push(NodeField::Fontfamily(Slot::Value(v)));
-                        }
-                        if let Some(v) = sn.font_weight.value().copied() {
-                            fields.push(NodeField::Fontweight(Slot::Value(v)));
-                        }
-                        if let Some(v) = sn.italic.value().copied() {
-                            fields.push(NodeField::Italic(Slot::Value(v)));
-                        }
-                        if let Some(v) = sn.font_size.value().copied() {
-                            fields.push(NodeField::Fontsize(Slot::Value(v)));
+                        for name in [
+                            "fontFamily",
+                            "fontWeight",
+                            "italic",
+                            "fontSize",
+                            "lineHeight",
+                            "letterSpacing",
+                            "textDecoration",
+                            "textCase",
+                        ] {
+                            fields.extend(scene_graph::scene::fields::get(sn, name));
                         }
                     }
                     _ => {}
@@ -3088,7 +3179,40 @@ pub(super) fn run_dp_action(
             let _ = editor.refresh_variables(g, &core_editor::e7::Scope::Subtrees(targets));
             Ok(true)
         }
-        "sel-color-open" => Ok(true),
+        // `emit('commit', noiseTypeChange(type))` and `textureChange({ clipToShape })`.
+        "noise-type" | "texture-clip" => {
+            let (index, value) = rest.split_once(':').unwrap_or((rest, ""));
+            let Ok(index) = index.parse::<usize>() else {
+                return Ok(true);
+            };
+            let App {
+                document, editor, ..
+            } = app;
+            editor.begin_node_preview(document.graph_mut(), JsString::from("Change effect"))?;
+            super::paint::write_effect(app, index, &mut |effect| match effect {
+                Effect::NoiseEffect(noise) => {
+                    noise.noise.noise_type = match value {
+                        "1" => NoiseType::Duotone,
+                        "2" => NoiseType::Multitone,
+                        _ => NoiseType::Monotone,
+                    };
+                }
+                Effect::TextureEffect(texture) => texture.texture.clip_to_shape = value == "true",
+                _ => {}
+            })?;
+            let App {
+                document, editor, ..
+            } = app;
+            editor.commit_preview(document.graph_mut())?;
+            Ok(true)
+        }
+        "stroke-dash-toggle" => {
+            edit_dash(app, |dash| match *dash {
+                Some(_) => Vec::new(),
+                None => vec![6.0, 6.0],
+            })?;
+            Ok(true)
+        }
         _ => Ok(false),
     }
 }
@@ -3475,44 +3599,14 @@ pub(super) fn commit_dp_field(
             let Some(v) = typed(text, "") else {
                 return Ok(true);
             };
-            let v = v.max(0.0);
-            let App {
-                document, editor, ..
-            } = app;
-            let g = document.graph_mut();
-            let label = JsString::from("Change stroke dash");
-            editor.run_batch(g, &label, |editor, g| {
-                for nid in &ids {
-                    let Some(mut strokes) = g.node(nid).and_then(|n| n.strokes.value().cloned())
-                    else {
-                        continue;
-                    };
-                    if let Some(first) = strokes.first_mut() {
-                        let mut pat = first.dash_pattern.value().cloned().unwrap_or_default();
-                        if id == "stroke-dash" {
-                            let gap = pat.get(1).copied().unwrap_or(v);
-                            pat = if v > 0.0 { vec![v, gap] } else { Vec::new() };
-                        } else {
-                            let dash = pat.first().copied().unwrap_or(0.0);
-                            pat = if dash > 0.0 {
-                                vec![dash, v]
-                            } else {
-                                Vec::new()
-                            };
-                        }
-                        first.dash_pattern = Field::Value(pat.clone());
-                        editor.update_node_with_undo(
-                            g,
-                            nid,
-                            &NodePatch(vec![
-                                NodeField::Dashpattern(Slot::Value(pat)),
-                                NodeField::Strokes(Slot::Value(strokes)),
-                            ]),
-                            label.clone(),
-                        )?;
-                    }
+            let v = v.max(1.0);
+            edit_dash(app, |dash| {
+                let (length, gap) = dash.unwrap_or((6.0, 6.0));
+                if id == "stroke-dash" {
+                    vec![v, gap]
+                } else {
+                    vec![length, v]
                 }
-                Ok(())
             })?;
             Ok(true)
         }
@@ -3598,6 +3692,39 @@ pub(super) fn commit_dp_field(
     }
 }
 
+/// Changes the first stroke's dash pattern on every selected layer; `next` reads its dash and gap,
+/// or `None` for a solid line (`dashState`).
+fn edit_dash(app: &mut App, next: impl Fn(&Option<(f64, f64)>) -> Vec<f64>) -> Result<(), String> {
+    let ids = app.editor.state.selected_ids.clone();
+    let App {
+        document, editor, ..
+    } = app;
+    let g = document.graph_mut();
+    let label = JsString::from("Change strokes");
+    editor.run_batch(g, &label, |editor, g| {
+        for id in &ids {
+            let Some(mut strokes) = g.node(id).and_then(|n| n.strokes.value().cloned()) else {
+                continue;
+            };
+            let Some(stroke) = strokes.first_mut() else {
+                continue;
+            };
+            let dash = stroke.dash_pattern.value().and_then(|pattern| {
+                let dash = *pattern.first()?;
+                Some((dash, pattern.get(1).copied().unwrap_or(dash)))
+            });
+            stroke.dash_pattern = Field::Value(next(&dash));
+            editor.update_node_with_undo(
+                g,
+                id,
+                &NodePatch(vec![NodeField::Strokes(Slot::Value(strokes))]),
+                label.clone(),
+            )?;
+        }
+        Ok(())
+    })
+}
+
 fn commit_effect_detail(
     app: &mut App,
     ids: &[JsString],
@@ -3605,7 +3732,7 @@ fn commit_effect_detail(
     idx: usize,
     text: &str,
 ) -> Result<(), String> {
-    let label = JsString::from("Change effects");
+    let label = JsString::from("Change effect");
     let App {
         document, editor, ..
     } = app;
@@ -3651,16 +3778,59 @@ fn commit_effect_detail(
                         s.color.a = core_editor::panel::clamp_number_value(v, 0.0, 100.0) / 100.0;
                     }
                 }
-                ("eff-radius", Effect::NoiseEffect(n)) => {
-                    if let Some(v) = typed(text, "") {
-                        let s = v.max(0.0);
-                        n.noise.noise_size.x = s;
-                        n.noise.noise_size.y = s;
+                (_, Effect::NoiseEffect(n)) => {
+                    let color = super::panels::parse_hex(text);
+                    let value = typed(text, "");
+                    let unit = value.map(|v| v.clamp(0.0, 100.0) / 100.0);
+                    match prefix {
+                        "eff-size" => {
+                            let Some(v) = value else { continue };
+                            let side = v.clamp(0.0, 100.0);
+                            n.noise.noise_size = Vector { x: side, y: side };
+                        }
+                        "eff-density" => {
+                            let Some(v) = unit else { continue };
+                            n.noise.density = v;
+                        }
+                        "eff-noise-opacity" => {
+                            let Some(v) = unit else { continue };
+                            n.noise.opacity = Field::Value(v);
+                            n.noise.key_order.saw("opacity");
+                        }
+                        "eff-hex" => {
+                            let Some(c) = color else { continue };
+                            n.color = Color { a: n.color.a, ..c };
+                        }
+                        "eff-opacity" => {
+                            let Some(v) = unit else { continue };
+                            n.color.a = v;
+                        }
+                        "eff-hex2" | "eff-opacity2" => {
+                            let own = n
+                                .noise
+                                .secondary_color
+                                .value()
+                                .cloned()
+                                .unwrap_or_else(|| n.color.clone());
+                            let next = match (prefix, color, unit) {
+                                ("eff-hex2", Some(c), _) => Color { a: own.a, ..c },
+                                ("eff-opacity2", _, Some(v)) => Color { a: v, ..own },
+                                _ => continue,
+                            };
+                            n.noise.secondary_color = Field::Value(next);
+                            n.noise.key_order.saw("secondaryColor");
+                        }
+                        _ => continue,
                     }
                 }
-                ("eff-radius", Effect::TextureEffect(t)) => {
-                    if let Some(v) = typed(text, "") {
-                        t.radius = v.max(0.0);
+                (_, Effect::TextureEffect(t)) => {
+                    let Some(v) = typed(text, "").map(|v| v.clamp(0.0, 100.0)) else {
+                        continue;
+                    };
+                    match prefix {
+                        "eff-size" => t.texture.noise_size = Vector { x: v, y: v },
+                        "eff-radius" => t.radius = v,
+                        _ => continue,
                     }
                 }
                 _ => continue,
@@ -3676,15 +3846,15 @@ fn commit_effect_detail(
     })
 }
 
-pub(super) fn replace_selection_color(
-    app: &mut App,
+/// `replaceSelectionColor(graph, ids, from, to)`: the change of each layer whose paints use a colour.
+pub(super) fn selection_color_updates(
+    graph: &Graph,
     ids: &[JsString],
     from: &SelColor,
     to_color: &Color,
     to_opacity: f64,
-) -> Result<(), String> {
+) -> Vec<(JsString, NodePatch)> {
     let mut updates: Vec<(JsString, NodePatch)> = Vec::new();
-    let graph = app.document.graph();
     each_sel_node(graph, ids, &mut |node| {
         let mut fields = Vec::new();
         if let Some(fills) = node.fills.value() {
@@ -3737,6 +3907,17 @@ pub(super) fn replace_selection_color(
             updates.push((node_id(node), NodePatch(fields)));
         }
     });
+    updates
+}
+
+pub(super) fn replace_selection_color(
+    app: &mut App,
+    ids: &[JsString],
+    from: &SelColor,
+    to_color: &Color,
+    to_opacity: f64,
+) -> Result<(), String> {
+    let updates = selection_color_updates(app.document.graph(), ids, from, to_color, to_opacity);
     if updates.is_empty() {
         return Ok(());
     }

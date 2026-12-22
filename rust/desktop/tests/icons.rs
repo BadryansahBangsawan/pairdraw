@@ -9,9 +9,12 @@ use std::time::Duration;
 
 use i_slint_backend_testing::{AccessibleRole, ElementHandle, mock_elapsed_time};
 use icon_stub::{IconStub, Mode};
-use pairdraw_desktop::{Icons, MainWindow, Panels, headless_app, headless_shell, headless_window};
+use pairdraw_desktop::{
+    Icons, MainWindow, Paint, Panels, headless_app, headless_shell, headless_window,
+};
 use scene_graph::types::JsString;
-use slint::{ComponentHandle as _, Model as _};
+use slint::platform::{Key, PointerEventButton, WindowEvent};
+use slint::{ComponentHandle as _, LogicalPosition, Model as _};
 
 fn find(window: &MainWindow, label: &str, role: AccessibleRole) -> Option<ElementHandle> {
     ElementHandle::find_by_accessible_label(window, label)
@@ -23,6 +26,39 @@ fn press(window: &MainWindow, label: &str, role: AccessibleRole) {
         .unwrap_or_else(|| panic!("no {role:?} named {label}"))
         .invoke_accessible_default_action();
     settle();
+}
+
+fn send(window: &MainWindow, event: WindowEvent) {
+    window.window().dispatch_event(event);
+}
+
+fn key(window: &MainWindow, text: impl Into<slint::SharedString>) {
+    let text = text.into();
+    send(window, WindowEvent::KeyPressed { text: text.clone() });
+    send(window, WindowEvent::KeyReleased { text });
+}
+
+/// The pointer on the picker's saturation and brightness square, `x` and `y` from 0 to 1.
+fn on_area(window: &MainWindow, x: f32, y: f32) -> LogicalPosition {
+    let area = find(window, "Saturation, Brightness", AccessibleRole::Slider).expect("area");
+    let (at, size) = (area.absolute_position(), area.size());
+    LogicalPosition::new(at.x + size.width * x, at.y + size.height * y)
+}
+
+fn hold(window: &MainWindow, points: &[(f32, f32)]) {
+    let button = PointerEventButton::Left;
+    for (index, (x, y)) in points.iter().enumerate() {
+        let position = on_area(window, *x, *y);
+        send(window, WindowEvent::PointerMoved { position });
+        if index == 0 {
+            send(window, WindowEvent::PointerPressed { position, button });
+        }
+    }
+}
+
+fn let_go(window: &MainWindow, x: f32, y: f32) {
+    let (position, button) = (on_area(window, x, y), PointerEventButton::Left);
+    send(window, WindowEvent::PointerReleased { position, button });
 }
 
 /// The search delay and the answers after it.
@@ -198,11 +234,53 @@ fn insert_swap_draw_colour_reset_and_detach() {
     assert_eq!(ui.get_color_hex(), "000000");
     press(&window, "Edit color", AccessibleRole::Button);
     assert!(fields.get_picker_open());
-    fields.invoke_picker_pick(1.0, 1.0);
-    fields.invoke_picker_pick(0.5, 1.0);
-    fields.invoke_picker_close();
+    let paint = window.global::<Paint>();
+    assert!(!paint.get_tabs(), "a colour alone has no paint kinds");
+    hold(&window, &[(0.9, 0.0), (0.5, 0.0)]);
+    assert_eq!(ui.get_color_hex(), "FF8080", "the icon follows the drag");
+    let_go(&window, 0.5, 0.0);
+    // Escape in a drag puts back the colour from before it, and leaves the picker open.
+    hold(&window, &[(0.2, 0.5), (0.3, 0.6)]);
+    assert_ne!(ui.get_color_hex(), "FF8080");
+    key(&window, Key::Escape);
     assert_eq!(ui.get_color_hex(), "FF8080");
+    hold(&window, &[(0.4, 0.6)]);
+    assert_eq!(ui.get_color_hex(), "FF8080", "until the press ends");
+    let_go(&window, 0.4, 0.6);
+    assert!(fields.get_picker_open());
+    // The formats of a colour alone, and a number typed beside a slider.
+    press(&window, "Color model", AccessibleRole::Combobox);
+    let formats: Vec<String> = fields.get_menu_items().iter().map(Into::into).collect();
+    assert_eq!(formats, ["RGB", "HSL", "HSB"]);
+    fields.invoke_menu_pick(1);
+    assert_eq!(paint.get_format(), "hsl");
+    fields.invoke_field("paint-slider:hue".into(), "120".into());
+    assert_eq!(ui.get_color_hex(), "80FF80");
+    // With no press held, Escape closes; all that was picked meanwhile is one step.
+    key(&window, Key::Escape);
+    assert!(!fields.get_picker_open());
+    assert_eq!(ui.get_color_hex(), "80FF80");
+    let newest = |app: &pairdraw_desktop::App| {
+        let step = app.editor.undo.peek_undo(0.0);
+        step.map(|step| step.label.spelled())
+    };
+    assert_eq!(newest(&app.borrow()).as_deref(), Some("Change icon color"));
     undo();
+    assert_eq!(ui.get_color_hex(), "000000");
+    // Undo with the picker open takes back what it picked, and the picker shows it.
+    press(&window, "Edit color", AccessibleRole::Button);
+    hold(&window, &[(0.9, 0.0), (1.0, 0.0)]);
+    let_go(&window, 1.0, 0.0);
+    assert_eq!(ui.get_color_hex(), "FF0000");
+    undo();
+    assert_eq!(ui.get_color_hex(), "000000");
+    assert!(fields.get_picker_open() && paint.get_area_y() == 0.0);
+    // A press still held as the picker closes is put back.
+    hold(&window, &[(0.9, 0.0), (1.0, 0.0)]);
+    fields.invoke_picker_close();
+    let button = PointerEventButton::Left;
+    let position = LogicalPosition::new(900.0, 900.0);
+    send(&window, WindowEvent::PointerReleased { position, button });
     assert_eq!(ui.get_color_hex(), "000000");
 
     // -- An edited icon asks first; Reset draws it as it was placed.

@@ -40,9 +40,15 @@ fn top_step(app: &App) -> StepId {
     app.editor.undo.peek_undo(0.0).map(|entry| entry.id)
 }
 
+/// Whether the field is in an open paint picker, whose gesture makes the undo steps: a drag is one,
+/// and any other change is its own (`usePickerGesture`).
+fn in_picker(id: &str) -> bool {
+    id.starts_with("paint-")
+}
+
 /// The text a field's commit reads as this exact value: a leading minus would subtract.
 fn literal(id: &str, value: f64, unit: Option<&str>) -> String {
-    let plain = id.starts_with("picker-") || id.starts_with("proto-") || id == "tile-scale";
+    let plain = in_picker(id) || id.starts_with("proto-");
     let number = if value < 0.0 && !plain {
         format!("({})", text_of(value))
     } else {
@@ -152,8 +158,18 @@ impl Shell {
         if active.shown.as_deref() == Some(text.as_str()) {
             return;
         }
+        let first = active.shown.is_none();
         active.shown = Some(text.clone());
         let id = active.id.clone();
+        if in_picker(&id) {
+            // `modelValue !== normalized`: the value already there is not sent.
+            if first && !active.field.mixed && change.value == active.field.start {
+                active.shown = None;
+                return;
+            }
+            self.design_field(&id, &text);
+            return;
+        }
         if active.history.is_none()
             && let Some(app) = active.app.upgrade()
             && let Ok(mut app) = app.try_borrow_mut()
@@ -164,28 +180,12 @@ impl Shell {
             active.history = Some(history);
         }
         self.num_rollback();
-        self.num_commit_text(&id, &text);
+        self.design_field(&id, &text);
         if let Some(active) = self.num.as_mut()
             && let Some(app) = active.app.upgrade()
             && let Ok(app) = app.try_borrow()
         {
             active.applied = Some(top_step(&app));
-        }
-    }
-
-    /// The field's own commit.
-    fn num_commit_text(&mut self, id: &str, text: &str) {
-        match id {
-            "picker-hue" => self.picker_set_hue_text(text),
-            "picker-alpha" => self.picker_set_alpha_text(text),
-            "tile-scale" => self.fill_picker_set_tile_scale(text),
-            _ => match id
-                .strip_prefix("picker-channel:")
-                .and_then(|channel| channel.parse().ok())
-            {
-                Some(channel) => self.picker_set_channel(channel, text),
-                None => self.design_field(id, text),
-            },
         }
     }
 
@@ -195,13 +195,15 @@ impl Shell {
             self.after_panel_edit();
         } else if let Some(active) = &self.num
             && active.shown.is_some()
-            && active.id.starts_with("picker-")
+            && in_picker(&active.id)
         {
             let (id, text) = (
                 active.id.clone(),
                 literal(&active.id, active.field.start, None),
             );
-            self.num_commit_text(&id, &text);
+            if active.shown.as_deref() != Some(text.as_str()) {
+                self.design_field(&id, &text);
+            }
         }
         self.num = None;
     }
@@ -293,6 +295,9 @@ impl Shell {
 
     fn num_scrub_start(&mut self, id: &str, value: &str, suffix: &str) {
         self.num_open(id, value, suffix);
+        if in_picker(id) {
+            self.paint_press();
+        }
         self.num_show_scrub(true);
     }
 
@@ -317,11 +322,13 @@ impl Shell {
             self.num_restore();
         }
         self.num = None;
+        self.paint_release();
     }
 
     fn num_scrub_cancel(&mut self) {
         self.num_show_scrub(false);
         self.num_restore();
+        self.paint_release();
     }
 
     fn num_press(&mut self) {
@@ -388,7 +395,7 @@ pub(super) fn install(window: &MainWindow, shell: &Rc<RefCell<Shell>>) {
     }
     {
         let with = with.clone();
-        num.on_set_value(move |id, text| with(&|s| s.num_commit_text(&id, &text)));
+        num.on_set_value(move |id, text| with(&|s| s.design_field(&id, &text)));
     }
     {
         let with = with.clone();

@@ -121,6 +121,8 @@ export component NumberBox inherits Rectangle {
     in property <VarsBound> bound;
     in property <bool> show-border: true;
     in property <string> value-font: Theme.font-ui;
+    in property <length> value-size: 12px;
+    in property <length> pad: 6px;
     /// Off for a field that holds text (a hex colour): no scrubbing, no steps, committed as typed.
     in property <bool> numeric: true;
     in property <string> tip: root.numeric ? root.label : "";
@@ -131,7 +133,7 @@ export component NumberBox inherits Rectangle {
     property <bool> on-mark;
     /// The variable button was pressed: the target, and where the picker goes.
     callback open-binding(string, length, length);
-    property <bool> editing;
+    out property <bool> editing;
     property <bool> committed;
     /// The drag: 0 none, 1 pressed, 2 scrubbing.
     property <int> drag;
@@ -220,7 +222,7 @@ export component NumberBox inherits Rectangle {
         border-color: Theme.accent.with-alpha(0.35);
     }
     HorizontalLayout {
-        padding-left: 6px;
+        padding-left: root.pad;
         // The value and the unit each end in `pr-1.5`; a trailing control brings its own spacing.
         padding-right: root.suffix != "" && root.bind-target == "" && root.menu == "" ? 12px : 6px;
         spacing: 5px;
@@ -262,7 +264,7 @@ export component NumberBox inherits Rectangle {
                 text: root.live ? Num.scrub-text : root.value;
                 vertical-alignment: center;
                 overflow: elide;
-                font-size: 12px;
+                font-size: root.value-size;
                 letter-spacing: Theme.tracking;
                 font-family: root.value-font;
                 color: root.value == "Mixed" && !root.live ? Theme.muted : Theme.surface;
@@ -273,7 +275,7 @@ export component NumberBox inherits Rectangle {
                 height: 100%;
                 vertical-alignment: center;
                 single-line: true;
-                font-size: 12px;
+                font-size: root.value-size;
                 letter-spacing: Theme.tracking;
                 font-family: root.value-font;
                 color: Theme.surface;

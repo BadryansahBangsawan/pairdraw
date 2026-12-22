@@ -306,6 +306,24 @@ dependencies = [
 ]
 
 [[package]]
+name = "app-editor-extras"
+version = "0.1.0"
+dependencies = [
+ "core-editor",
+ "core-font-host",
+ "core-text",
+ "core-web-font",
+ "js-json",
+ "js-value",
+ "pairdraw-scene-graph",
+ "serde",
+ "serde_json",
+ "sg-images",
+ "sha2 0.10.9",
+ "url",
+]
+
+[[package]]
 name = "app-icons"
 version = "0.1.0"
 dependencies = [
@@ -5610,6 +5628,7 @@ dependencies = [
  "app-collab-extras",
  "app-design-extras",
  "app-documents",
+ "app-editor-extras",
  "app-icons",
  "app-libraries",
  "base64 0.23.1",

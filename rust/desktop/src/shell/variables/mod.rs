@@ -323,7 +323,7 @@ impl Shell {
             self.vars.borrow_mut().mode_menu = None;
             self.refresh_u4();
         } else if open && self.panels_picker_is_open() {
-            self.picker_close();
+            self.paint_escape();
         } else if cell {
             let mut st = self.vars.borrow_mut();
             st.cell = None;

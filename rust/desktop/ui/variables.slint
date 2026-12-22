@@ -4,7 +4,8 @@
 
 import { Theme } from "shell-theme.slint";
 import { UiThemeDark as Tokens } from "../../shared/ui-theme/ui/theme.slint";
-import { Panels, ColorPickerPopover } from "panels.slint";
+import { Panels, SelectMenuPopover } from "panels.slint";
+import { PaintPicker } from "paint.slint";
 import { Reorder, ReorderRow } from "reorder.slint";
 import { SideLayout } from "splitter.slint";
 import { Tip } from "tooltip.slint";
@@ -3111,10 +3112,23 @@ export component VariablesDialog inherits Rectangle {
         }
         if Panels.picker-open: Rectangle {
             TouchArea { clicked => { Panels.picker-close(); } }
-            ColorPickerPopover {
-                plain: true;
+            PaintPicker {
+                room: root.height - 16px;
+                shortcut(event) => {
+                    Vars.dialog-key(event.text, event.modifiers.shift, true);
+                    return true;
+                }
                 x: max(8px, box.x + box.width - (box.width >= 1152px ? 320px : 288px) - self.width + 13px);
                 y: clamp(Panels.picker-y - self.height / 2, 8px, max(8px, root.height - self.height - 8px));
+            }
+        }
+        // The picker's colour format.
+        if Panels.menu-open: Rectangle {
+            TouchArea { clicked => { Panels.menu-close(); } }
+            SelectMenuPopover {
+                x: max(Panels.menu-x - 12px, 4px);
+                width: Panels.menu-width + 18px;
+                y: max(min(Panels.menu-y - max(Panels.menu-current, 0) * 28px - 4px, root.height - self.height - 8px), 8px);
             }
         }
         if Vars.review-open: ReviewDialog { }

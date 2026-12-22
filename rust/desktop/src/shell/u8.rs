@@ -6,6 +6,7 @@
 use std::collections::{HashMap, VecDeque};
 use std::sync::{Arc, Mutex};
 
+use app_editor_extras::images::url::ImageUrlResult;
 use desktop_media::credentials::CredentialStatus;
 use desktop_media::image_ai::apply::{can_hold_image_fill, orientation_for};
 use desktop_media::image_ai::failure::image_failure_reason;
@@ -80,10 +81,14 @@ enum MediaWorkerEvent {
         page: i64,
         result: PhotoLoadResult,
     },
+    /// A stock photo or an address's image for the paint picker opened as `opening`.
     PhotoDownload {
-        node_id: String,
-        fill_index: Option<usize>,
+        opening: u64,
         result: Result<Vec<u8>, ()>,
+    },
+    PaintImage {
+        opening: u64,
+        result: ImageUrlResult,
     },
 }
 
@@ -105,8 +110,6 @@ fn send_media_event(
     });
 }
 
-const IMAGE_SCALE_MODES: [&str; 5] = ["FILL", "FIT", "STRETCH", "CROP", "TILE"];
-const IMAGE_SCALE_LABELS: [&str; 5] = ["Fill", "Fit", "Stretch", "Crop", "Tile"];
 const LAYER_NAME_MAX_LENGTH: usize = 40;
 const GENERATED_IMAGE_NAME: &str = "Generated image";
 
@@ -149,12 +152,6 @@ pub struct U8UiState {
     pub photo_generation: u64,
     pub photo_anchor_x: f32,
     pub photo_anchor_y: f32,
-
-    // Image fill picker cached preview
-    pub fill_preview_hash: String,
-    pub fill_preview_image: Option<Image>,
-
-    /// Canvas context menu
     events: MediaEventQueue,
 }
 
@@ -189,8 +186,6 @@ impl Default for U8UiState {
             photo_generation: 0,
             photo_anchor_x: 292.0,
             photo_anchor_y: 120.0,
-            fill_preview_hash: String::new(),
-            fill_preview_image: None,
             events: Arc::new(Mutex::new(VecDeque::new())),
         }
     }
@@ -204,7 +199,7 @@ fn status_label(status: CredentialStatus) -> &'static str {
     }
 }
 
-fn decode_image_to_slint(bytes: &[u8]) -> Option<Image> {
+pub(super) fn decode_image_to_slint(bytes: &[u8]) -> Option<Image> {
     let img = skia_safe::Image::from_encoded(skia_safe::Data::new_copy(bytes))?;
     let w = img.width();
     let h = img.height();
@@ -515,30 +510,6 @@ pub(super) fn install(window: &MainWindow, shell: &std::rc::Rc<std::cell::RefCel
     }
 
     // Image fill picker
-    {
-        let with = with.clone();
-        u8_g.on_fill_choose_image(move || with(&|s| s.fill_picker_choose_image()));
-    }
-    {
-        let with = with.clone();
-        u8_g.on_fill_open_stock_photo(move |x, y| {
-            with(&|s| s.open_photo_picker(x, y));
-        });
-    }
-    {
-        let with = with.clone();
-        u8_g.on_fill_set_scale_mode(move |idx| with(&|s| s.fill_picker_set_scale_mode(idx)));
-    }
-    {
-        let with = with.clone();
-        u8_g.on_fill_rotate_90(move || with(&|s| s.fill_picker_rotate_90()));
-    }
-    {
-        let with = with.clone();
-        u8_g.on_fill_set_filter(move |key, value| {
-            with(&|s| s.fill_picker_set_filter(&key, f64::from(value)));
-        });
-    }
     {
         let with = with.clone();
         u8_g.on_fill_remove_bg(move || {
@@ -1246,13 +1217,13 @@ impl Shell {
         }
         self.u8.borrow_mut().running = true;
         self.toast(progress_msg, ToastTone::Default);
-        self.refresh_fill_picker_ai_flags();
+        self.refresh_fill_ai();
         true
     }
 
     fn end_media_run(&mut self) {
         self.u8.borrow_mut().running = false;
-        self.refresh_fill_picker_ai_flags();
+        self.refresh_fill_ai();
     }
 
     fn handle_media_error(&mut self, service: &str, err: &desktop_media::MediaError) {
@@ -1948,289 +1919,52 @@ impl Shell {
 
     // -- Image fill picker ------------------------------------------------------------------
 
-    pub(super) fn refresh_image_fill_picker(&self) {
+    /// What image AI the open picker offers (`ImageFillPickerAIActions.vue`).
+    pub(super) fn refresh_fill_ai(&self) {
         let Some(window) = self.window() else { return };
-        let u8_g = window.global::<U8>();
-        let target = self.panels_state().picker.clone();
-        let fill_index = parse_picker_fill_index(target.as_deref());
-        let info = self.app().and_then(|app_rc| {
-            let app = app_rc.borrow();
-            let node_id = single_selected_id(&app)?;
-            let node = app.document.graph().node(&node_id)?;
-            let kind = node.type_.value().map(|t| t.as_str()).unwrap_or_default();
-            let can_gen = can_hold_image_fill(kind);
-            let val: Value = serde_json::from_str(&encode_node(node)).ok()?;
-            let fills = val.get("fills")?.as_array()?;
-            let fill = fills.get(fill_index?)?;
-            let hash = fill
-                .get("imageHash")
-                .and_then(Value::as_str)
-                .unwrap_or("")
-                .to_owned();
-            let scale_mode = fill
-                .get("imageScaleMode")
-                .and_then(Value::as_str)
-                .unwrap_or("FILL")
-                .to_owned();
-            let tile_scale = fill
-                .get("scale")
-                .and_then(Value::as_f64)
-                .filter(|s| *s > 0.0)
-                .unwrap_or(1.0);
-            let filters = fill.get("filters");
-            let fval = |k: &str| {
-                filters
-                    .and_then(|f| f.get(k))
-                    .and_then(Value::as_f64)
-                    .unwrap_or(0.0) as f32
-            };
-            let filter_vals = [
-                fval("exposure"),
-                fval("contrast"),
-                fval("saturation"),
-                fval("temperature"),
-                fval("tint"),
-                fval("highlights"),
-                fval("shadows"),
-            ];
-            let top_hash = vectorizable_image_fill(node);
-            let can_edit_bg = !hash.is_empty() && top_hash.as_deref() == Some(hash.as_str());
-            let bytes = if hash.is_empty() {
-                None
-            } else {
-                app.document
-                    .graph()
-                    .images
-                    .get(&JsString::from(hash.as_str()))
-                    .cloned()
-            };
-            Some((
-                hash,
-                scale_mode,
-                tile_scale,
-                filter_vals,
-                can_gen,
-                can_edit_bg,
-                bytes,
-            ))
-        });
-
-        let running = self.u8.borrow().running;
-        u8_g.set_fill_running(running);
-
-        if let Some((hash, scale_mode, tile_scale, filter_vals, can_gen, can_edit_bg, bytes)) = info
-        {
-            u8_g.set_fill_can_generate(can_gen);
-            u8_g.set_fill_can_edit_bg(can_edit_bg);
-            let scale_idx = IMAGE_SCALE_MODES
-                .iter()
-                .position(|m| *m == scale_mode)
-                .unwrap_or(0);
-            u8_g.set_fill_scale_index(scale_idx as i32);
-            u8_g.set_fill_scale_mode(IMAGE_SCALE_LABELS[scale_idx].into());
-            u8_g.set_fill_show_rotate(!matches!(scale_mode.as_str(), "CROP" | "STRETCH"));
-            u8_g.set_fill_show_tile_scale(scale_mode == "TILE");
-            u8_g.set_fill_tile_scale(format!("{}", (tile_scale * 100.0).round() as i64).into());
-            u8_g.set_fill_exposure(filter_vals[0]);
-            u8_g.set_fill_contrast(filter_vals[1]);
-            u8_g.set_fill_saturation(filter_vals[2]);
-            u8_g.set_fill_temperature(filter_vals[3]);
-            u8_g.set_fill_tint(filter_vals[4]);
-            u8_g.set_fill_highlights(filter_vals[5]);
-            u8_g.set_fill_shadows(filter_vals[6]);
-
-            if hash.is_empty() {
-                u8_g.set_fill_has_image(false);
-            } else {
-                let mut st = self.u8.borrow_mut();
-                if st.fill_preview_hash != hash {
-                    st.fill_preview_hash = hash;
-                    st.fill_preview_image = bytes.as_deref().and_then(decode_image_to_slint);
-                }
-                if let Some(img) = &st.fill_preview_image {
-                    u8_g.set_fill_preview(img.clone());
-                    u8_g.set_fill_has_image(true);
-                } else {
-                    u8_g.set_fill_has_image(false);
-                }
-            }
-        } else {
-            u8_g.set_fill_has_image(false);
-            u8_g.set_fill_can_edit_bg(false);
-            u8_g.set_fill_can_generate(false);
-        }
-    }
-
-    pub(super) fn refresh_fill_picker_ai_flags(&self) {
-        if let Some(window) = self.window() {
-            let running = self.u8.borrow().running;
-            let u8_g = window.global::<U8>();
-            u8_g.set_fill_running(running);
-        }
-    }
-
-    pub(super) fn fill_picker_choose_image(&mut self) {
-        let Some(path) = self.file_picker.pick_open() else {
-            return;
-        };
-        let Ok(bytes) = std::fs::read(&path) else {
-            self.toast("Could not read that image file.", ToastTone::Error);
-            return;
-        };
-        let Some(node_id) = self.single_selected_id() else {
-            return;
-        };
         let fill_index = parse_picker_fill_index(self.panels_state().picker.as_deref());
-        let Some(app_rc) = self.app() else { return };
-        let res = apply_image_fill_to_node(
-            &mut app_rc.borrow_mut(),
-            &node_id,
-            &bytes,
-            fill_index,
-            None,
-            "Change fills",
-        );
-        match res {
-            Ok(()) => {
-                self.refresh_image_fill_picker();
-                self.after_panel_edit();
-            }
-            Err(msg) => self.toast(&msg, ToastTone::Error),
-        }
+        let (generates, edits) = self
+            .app()
+            .and_then(|app_rc| {
+                let app = app_rc.try_borrow().ok()?;
+                let node_id = single_selected_id(&app)?;
+                let node = app.document.graph().node(&node_id)?;
+                let kind = node.type_.value().map(|t| t.as_str()).unwrap_or_default();
+                let fill = node.fills.value()?.get(fill_index?)?;
+                let hash = fill.image_hash.value().map(JsString::spelled);
+                let edits =
+                    hash.is_some_and(|h| !h.is_empty() && vectorizable_image_fill(node) == Some(h));
+                Some((can_hold_image_fill(kind), edits))
+            })
+            .unwrap_or_default();
+        let u8_g = window.global::<U8>();
+        u8_g.set_fill_running(self.u8.borrow().running);
+        u8_g.set_fill_can_generate(generates);
+        u8_g.set_fill_can_edit_bg(edits);
     }
 
-    pub(super) fn fill_picker_set_scale_mode(&mut self, index: i32) {
-        let Some(mode) = IMAGE_SCALE_MODES.get(index.max(0) as usize) else {
-            return;
-        };
-        let Some(fill_index) = parse_picker_fill_index(self.panels_state().picker.as_deref())
-        else {
-            return;
-        };
-        let Some(app_rc) = self.app() else { return };
-        let Some(node_id) = single_selected_id(&app_rc.borrow()) else {
-            return;
-        };
-        let res: Result<(), String> = (|| {
-            let mut app = app_rc.borrow_mut();
-            let node = app
-                .document
-                .graph()
-                .node(&node_id)
-                .cloned()
-                .ok_or_else(|| "No layer".to_owned())?;
-            let val: Value =
-                serde_json::from_str(&encode_node(&node)).map_err(|e| e.to_string())?;
-            let mut fills = val
-                .get("fills")
-                .and_then(Value::as_array)
-                .cloned()
-                .unwrap_or_default();
-            if let Some(obj) = fills.get_mut(fill_index).and_then(Value::as_object_mut) {
-                obj.insert("imageScaleMode".to_owned(), json!(mode));
-            }
-            let patch: NodePatch = decode_node_patch(&json!({ "fills": fills }).to_string())?;
-            let crate::App {
-                document, editor, ..
-            } = &mut *app;
-            editor.update_node_with_undo(
-                document.graph_mut(),
-                &node_id,
-                &patch,
-                JsString::from("Change fills"),
-            )?;
-            app.dirty = true;
-            Ok(())
-        })();
-        if res.is_ok() {
-            self.refresh_image_fill_picker();
-            self.after_panel_edit();
-        }
-    }
-
-    pub(super) fn fill_picker_rotate_90(&mut self) {
-        self.mutate_picker_image_fill("Change fills", |obj| {
-            let cur = obj
-                .get("imageRotation")
-                .and_then(Value::as_f64)
-                .unwrap_or(0.0);
-            obj.insert("imageRotation".to_owned(), json!((cur + 90.0) % 360.0));
-        });
-    }
-
-    pub(super) fn fill_picker_set_tile_scale(&mut self, text: &str) {
-        let trimmed = text.trim().trim_end_matches('%').trim();
-        let Ok(pct) = trimmed.parse::<f64>() else {
-            return;
-        };
-        if pct.is_finite() && pct > 0.0 {
-            self.mutate_picker_image_fill("Change fills", |obj| {
-                obj.insert("scale".to_owned(), json!(pct / 100.0));
-            });
-        }
-    }
-
-    pub(super) fn fill_picker_set_filter(&mut self, key: &str, value: f64) {
-        let clamped = value.clamp(-1.0, 1.0);
-        let snapped = if clamped.abs() < 0.05 { 0.0 } else { clamped };
-        let key_owned = key.to_owned();
-        self.mutate_picker_image_fill("Adjust image", |obj| {
-            let filters = obj
-                .entry("filters")
-                .or_insert_with(|| Value::Object(serde_json::Map::new()));
-            if let Some(map) = filters.as_object_mut() {
-                map.insert(key_owned.clone(), json!(snapped));
-            }
-        });
-    }
-
-    fn mutate_picker_image_fill(
+    /// Reads an image off the main thread for the paint picker opened as `opening`.
+    pub(super) fn fetch_paint_image(
         &mut self,
-        label: &str,
-        edit: impl FnOnce(&mut serde_json::Map<String, Value>),
+        opening: u64,
+        read: impl FnOnce() -> ImageUrlResult + Send + 'static,
     ) {
-        let Some(fill_index) = parse_picker_fill_index(self.panels_state().picker.as_deref())
-        else {
+        if self.u8.borrow().sync_io {
+            self.image_url_arrived(opening, read());
             return;
-        };
-        let Some(app_rc) = self.app() else { return };
-        let Some(node_id) = single_selected_id(&app_rc.borrow()) else {
-            return;
-        };
-        let res: Result<(), String> = (|| {
-            let mut app = app_rc.borrow_mut();
-            let node = app
-                .document
-                .graph()
-                .node(&node_id)
-                .cloned()
-                .ok_or_else(|| "No layer".to_owned())?;
-            let val: Value =
-                serde_json::from_str(&encode_node(&node)).map_err(|e| e.to_string())?;
-            let mut fills = val
-                .get("fills")
-                .and_then(Value::as_array)
-                .cloned()
-                .unwrap_or_default();
-            if let Some(obj) = fills.get_mut(fill_index).and_then(Value::as_object_mut) {
-                edit(obj);
-            }
-            let patch: NodePatch = decode_node_patch(&json!({ "fills": fills }).to_string())?;
-            let crate::App {
-                document, editor, ..
-            } = &mut *app;
-            editor.update_node_with_undo(
-                document.graph_mut(),
-                &node_id,
-                &patch,
-                JsString::from(label),
-            )?;
-            app.dirty = true;
-            Ok(())
-        })();
-        if res.is_ok() {
-            self.after_panel_edit();
         }
+        let queue = Arc::clone(&self.u8.borrow().events);
+        let Some(window_weak) = self.window().map(|w| w.as_weak()) else {
+            return;
+        };
+        std::thread::spawn(move || {
+            let result = read();
+            send_media_event(
+                &queue,
+                &window_weak,
+                MediaWorkerEvent::PaintImage { opening, result },
+            );
+        });
     }
 
     // -- Stock photo picker (`PhotoPicker.vue`) ---------------------------------------------
@@ -2449,8 +2183,7 @@ impl Shell {
         };
         let creds = Arc::clone(&self.workspace.borrow().credential_store);
         let http = Arc::clone(&self.media_http);
-        let fill_index = parse_picker_fill_index(self.panels_state().picker.as_deref());
-        let Some(node_id) = self.single_selected_id() else {
+        let Some(opening) = self.paint_opening() else {
             return;
         };
         self.close_photo_picker();
@@ -2465,31 +2198,9 @@ impl Shell {
         };
 
         if sync_io {
-            match do_download() {
-                Ok(bytes) => {
-                    if let Some(app_rc) = self.app() {
-                        let applied = apply_image_fill_to_node(
-                            &mut app_rc.borrow_mut(),
-                            &node_id,
-                            &bytes,
-                            fill_index,
-                            None,
-                            "Change fills",
-                        );
-                        match applied {
-                            Ok(()) => {
-                                self.refresh_image_fill_picker();
-                                self.after_panel_edit();
-                            }
-                            Err(msg) => self.toast(&msg, ToastTone::Error),
-                        }
-                    }
-                }
-                Err(()) => self.toast("Could not insert that photo.", ToastTone::Error),
-            }
+            self.photo_arrived(opening, do_download());
             return;
         }
-        let node_id_str = node_id.spelled();
         let queue = Arc::clone(&self.u8.borrow().events);
         let Some(window_weak) = self.window().map(|w| w.as_weak()) else {
             return;
@@ -2499,11 +2210,7 @@ impl Shell {
             send_media_event(
                 &queue,
                 &window_weak,
-                MediaWorkerEvent::PhotoDownload {
-                    node_id: node_id_str,
-                    fill_index,
-                    result,
-                },
+                MediaWorkerEvent::PhotoDownload { opening, result },
             );
         });
     }
@@ -2569,33 +2276,12 @@ impl Shell {
                 } => {
                     self.finish_photo_load(generation, page, result);
                 }
-                MediaWorkerEvent::PhotoDownload {
-                    node_id,
-                    fill_index,
-                    result,
-                } => match result {
-                    Ok(bytes) => {
-                        let id = JsString::from(node_id.as_str());
-                        if let Some(app_rc) = self.app() {
-                            let applied = apply_image_fill_to_node(
-                                &mut app_rc.borrow_mut(),
-                                &id,
-                                &bytes,
-                                fill_index,
-                                None,
-                                "Change fills",
-                            );
-                            match applied {
-                                Ok(()) => {
-                                    self.refresh_image_fill_picker();
-                                    self.after_panel_edit();
-                                }
-                                Err(msg) => self.toast(&msg, ToastTone::Error),
-                            }
-                        }
-                    }
-                    Err(()) => self.toast("Could not insert that photo.", ToastTone::Error),
-                },
+                MediaWorkerEvent::PhotoDownload { opening, result } => {
+                    self.photo_arrived(opening, result);
+                }
+                MediaWorkerEvent::PaintImage { opening, result } => {
+                    self.image_url_arrived(opening, result);
+                }
             }
         }
     }

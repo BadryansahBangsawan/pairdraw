@@ -71,6 +71,16 @@ pub fn show(shell: &Rc<RefCell<shell::Shell>>, name: &str) -> Result<(), String>
         settle();
         Ok(())
     };
+    let press = |label: &str| -> Result<(), String> {
+        i_slint_backend_testing::ElementHandle::find_by_accessible_label(&*window, label)
+            .find(|el| {
+                el.accessible_role() == Some(i_slint_backend_testing::AccessibleRole::Button)
+            })
+            .ok_or_else(|| format!("no {label} button"))?
+            .invoke_accessible_default_action();
+        settle();
+        Ok(())
+    };
     match name {
         "picker-hint" => open(""),
         "picker-results" => open("a"),
@@ -99,13 +109,11 @@ pub fn show(shell: &Rc<RefCell<shell::Shell>>, name: &str) -> Result<(), String>
         }
         "swap" => {
             insert(HOME, "home")?;
-            i_slint_backend_testing::ElementHandle::find_by_accessible_label(&*window, "Swap icon")
-                .find(|el| {
-                    el.accessible_role() == Some(i_slint_backend_testing::AccessibleRole::Button)
-                })
-                .ok_or_else(|| "no Swap icon button".to_owned())?
-                .invoke_accessible_default_action();
-            settle();
+            press("Swap icon")?;
+        }
+        "section-colour" => {
+            insert("lucide:home", "home")?;
+            press("Edit color")?;
         }
         "tour" => {
             shell.borrow_mut().dispatch("open-tour");

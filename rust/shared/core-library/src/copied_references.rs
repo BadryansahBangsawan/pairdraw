@@ -96,7 +96,10 @@ fn remapped_references(
         changes.push(NodeField::Componentpropertyassignments(Slot::Value(next)));
     }
 
-    if follow_text_links && let Field::Value(runs) = &node.style_runs {
+    if follow_text_links {
+        let Field::Value(runs) = &node.style_runs else {
+            return Err("TypeError: Cannot read properties of undefined (reading 'map')".into());
+        };
         let next = remap_style_run_references(
             runs,
             |id| Ok(id.clone()),
@@ -134,9 +137,15 @@ pub fn remap_copied_references(
         };
         let changes = remapped_references(&node, mapped_ids, &swap_properties, follow_text_links)?;
         if !changes.0.is_empty() {
-            crate::revision::assert_raw_source_editable(graph, &id)?;
-            crate::revision::clear_raw_overlays(graph, &id, &changes);
-            graph.update_node(&id, changes)?;
+            let Some(target_id) = crate::revision::node_id(graph, &id) else {
+                continue;
+            };
+            if graph.node(&target_id).is_none() {
+                continue;
+            }
+            crate::revision::assert_raw_source_editable(graph, &target_id)?;
+            crate::revision::clear_raw_overlays(graph, &target_id, &changes);
+            graph.update_node(&target_id, changes)?;
         }
     }
     Ok(())

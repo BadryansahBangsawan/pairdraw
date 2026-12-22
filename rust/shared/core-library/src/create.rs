@@ -5,14 +5,15 @@ use std::collections::{HashMap, HashSet};
 use js_value::{JsValue, ops};
 use scene_graph::scene::Graph;
 use scene_graph::scene::extra::content_plugin_data;
+use scene_graph::scene::fields::PatchExt;
 use scene_graph::scene::transfer::clone_node_props_for_transfer;
-use scene_graph::scene::transfer::remap_copied_references;
 use scene_graph::types::{
     Field, JsString, NodeField, NodeType, SceneNode, Slot, decode_node_patch, encode_node,
     encode_node_patch,
 };
 use serde_json::{Map, Value, json};
 
+use crate::copied_references::remap_copied_references;
 use crate::hash::content_hash;
 use crate::revision::deserialize_revision;
 
@@ -144,10 +145,46 @@ fn add_snapshot_node(
     let Some(node) = source.node(source_id) else {
         return Ok(());
     };
-    if let Some(value) = source_values.get(&String::from_utf16_lossy(&source_id.0)) {
+    let raw_value = source_values.get(&String::from_utf16_lossy(&source_id.0));
+    if let Some(value) = raw_value {
         check_clone_fields(value)?;
+        match field_state(value, "type") {
+            FieldState::Missing | FieldState::Undefined => {
+                return Err(
+                    "TypeError: Cannot read properties of undefined (reading 'charAt')".to_owned(),
+                );
+            }
+            FieldState::Null => {
+                return Err(
+                    "TypeError: Cannot read properties of null (reading 'charAt')".to_owned(),
+                );
+            }
+            FieldState::Value if !matches!(value.get("type"), Some(Value::String(_))) => {
+                return Err("TypeError: type.charAt is not a function".to_owned());
+            }
+            FieldState::Value => {}
+        }
     }
-    let patch = clone_node_props_for_transfer(node)?;
+    let mut patch = clone_node_props_for_transfer(node)?;
+    // `cloneNodeProps`'s `copyOpt(undefined)` leaves a missing list undefined on the copy; the
+    // typed node's default list would otherwise hide it from `strokeLineChanges` (`strokes.length`)
+    // and the text-link remap (`runs.map`).
+    if raw_value.is_some_and(|value| {
+        matches!(
+            field_state(value, "strokes"),
+            FieldState::Missing | FieldState::Undefined
+        )
+    }) {
+        return Err("TypeError: Cannot read properties of undefined (reading 'length')".to_owned());
+    }
+    if raw_value.is_some_and(|value| {
+        matches!(
+            field_state(value, "styleRuns"),
+            FieldState::Missing | FieldState::Undefined
+        )
+    }) {
+        patch.put(NodeField::Styleruns(Slot::Undefined));
+    }
     let created = target.create_node(kind_name(node), parent, &patch)?;
     if let Some(made) = target.node_mut(&created) {
         made.plugin_data = Field::Value(content_plugin_data(
@@ -390,7 +427,14 @@ fn create_revision_inner(
     // every node when the list is absent.
     let candidates: Vec<JsString> = match &asset_ids {
         Some(ids) => ids.iter().map(|id| JsString::from(id.as_str())).collect(),
-        None => source.nodes().map(node_id).collect(),
+        // TS reads each node's `id` property (`node.id`) and looks it up with `getNode`, so a
+        // node whose object id differs from its map key is not found.
+        None => {
+            let keys: Vec<JsString> = source.nodes().map(node_id).collect();
+            keys.into_iter()
+                .map(|key| crate::revision::node_id(&source, &key).unwrap_or(key))
+                .collect()
+        }
     };
     for id in candidates {
         let Some(node) = source.node(&id) else {
@@ -509,7 +553,22 @@ fn create_revision_inner(
             return Err("Snapshot IDs must be remapped".to_owned());
         }
     }
-    remap_copied_references(&mut snapshot, &mapped)?;
+    remap_copied_references(&mut snapshot, &mapped, true)?;
+    for id in &closure {
+        if source_values
+            .get(&String::from_utf16_lossy(&id.0))
+            .is_some_and(|value| {
+                matches!(
+                    field_state(value, "fills"),
+                    FieldState::Missing | FieldState::Undefined
+                )
+            })
+        {
+            return Err(
+                "TypeError: Cannot read properties of undefined (reading 'flatMap')".to_owned(),
+            );
+        }
+    }
     let mut images: HashSet<JsString> = HashSet::new();
     for id in &closure {
         if let Some(node) = source.node(id)

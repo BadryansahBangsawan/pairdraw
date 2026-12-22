@@ -106,7 +106,14 @@ pub fn describe_step(step: &Step) -> String {
         Step::Command(command) => format!("command {command}"),
         Step::Menu(path) => format!("menu {}", path.join(" > ")),
         Step::Field { region, label, .. } => format!("field {region}.{label}"),
-        Step::Click { role, label, .. } => format!("click {role} {label}"),
+        Step::Click {
+            role, label, text, ..
+        } => match (label, text) {
+            (Some(label), _) => format!("click {role} {label}"),
+            (_, Some(text)) => format!("click {role} text {text}"),
+            _ => format!("click {role}"),
+        },
+        Step::Scrub { role, label, .. } => format!("scrub {role} {label}"),
         Step::Drag { from, to, .. } => format!("drag {} -> {}", from.label, to.label),
         Step::Type(text) => format!("type {}", text.escape_debug()),
         Step::Save { as_name } => format!("save {as_name}"),

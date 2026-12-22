@@ -100,7 +100,11 @@ pub enum Step {
     },
     Click {
         role: String,
-        label: String,
+        #[serde(default)]
+        label: Option<String>,
+        /// The control's visible text when it has no accessible name.
+        #[serde(default)]
+        text: Option<String>,
         #[serde(default)]
         nth: Option<u32>,
         /// Only controls inside the `role=region` with this accessible name.
@@ -112,6 +116,14 @@ pub enum Step {
         /// The click saves a file under this name (a download in the TS app).
         #[serde(rename = "saveAs", default)]
         save_as: Option<String>,
+    },
+    /// Press the middle of a control, move `dx` px sideways in one move, release.
+    Scrub {
+        role: String,
+        label: String,
+        #[serde(default)]
+        nth: Option<u32>,
+        dx: i64,
     },
     /// Drags one control onto another (`locator.dragTo`), dropped `at` px from the target's
     /// top-left corner, or at its centre.
@@ -471,12 +483,21 @@ fn validate_step(step: &Step, path: &str) -> Result<(), String> {
         Step::Click {
             role,
             label,
+            text,
             region,
             save_as,
             ..
         } => {
             validate_non_empty(role, &format!("{path}.click.role"))?;
-            validate_non_empty(label, &format!("{path}.click.label"))?;
+            if label.is_some() == text.is_some() {
+                return Err(format!("{path}.click: click needs label or text, not both"));
+            }
+            if let Some(label) = label {
+                validate_non_empty(label, &format!("{path}.click.label"))?;
+            }
+            if let Some(text) = text {
+                validate_non_empty(text, &format!("{path}.click.text"))?;
+            }
             if let Some(region) = region {
                 validate_non_empty(region, &format!("{path}.click.region"))?;
             }
@@ -484,6 +505,10 @@ fn validate_step(step: &Step, path: &str) -> Result<(), String> {
                 validate_non_empty(name, &format!("{path}.click.saveAs"))?;
             }
             Ok(())
+        }
+        Step::Scrub { role, label, .. } => {
+            validate_non_empty(role, &format!("{path}.scrub.role"))?;
+            validate_non_empty(label, &format!("{path}.scrub.label"))
         }
         Step::Drag { from, to, at } => {
             for (name, target) in [("from", from), ("to", to)] {
@@ -770,7 +795,8 @@ steps:
         ));
         assert!(matches!(
             &flow.steps[10],
-            Step::Click { role, label, nth: Some(2), .. } if role == "button" && label == "Add fill"
+            Step::Click { role, label, nth: Some(2), .. }
+                if role == "button" && label.as_deref() == Some("Add fill")
         ));
         assert!(matches!(
             flow.steps.iter().find(|step| matches!(step, Step::Export { .. })),
@@ -790,6 +816,54 @@ steps:
                 Checkpoint::File
             ]))
         );
+    }
+
+    #[test]
+    fn parses_click_text_and_scrub_steps() {
+        let flow = Flow::parse_yaml_text(
+            "id: core/x\nsteps:\n  - click: { role: combobox, text: \"Linear\" }\n  - scrub: { role: slider, label: \"Gradient stop 2\", nth: 1, dx: -48 }\n",
+            "<test>",
+        )
+        .expect("valid");
+        assert_eq!(
+            flow.steps[0],
+            Step::Click {
+                role: "combobox".to_owned(),
+                label: None,
+                text: Some("Linear".to_owned()),
+                nth: None,
+                region: None,
+                double: false,
+                save_as: None,
+            }
+        );
+        assert_eq!(
+            flow.steps[1],
+            Step::Scrub {
+                role: "slider".to_owned(),
+                label: "Gradient stop 2".to_owned(),
+                nth: Some(1),
+                dx: -48,
+            }
+        );
+    }
+
+    #[test]
+    fn rejects_click_with_neither_or_both_label_and_text() {
+        for step in [
+            "click: { role: button }",
+            "click: { role: button, label: Add, text: Add }",
+            "click: { role: button, text: '' }",
+        ] {
+            let error = parse_invalid(&format!("id: core/x\nsteps:\n  - {step}\n"));
+            assert!(
+                error.contains("click needs label or text") || error.contains("must not be empty"),
+                "{error}"
+            );
+        }
+        let error =
+            parse_invalid("id: core/x\nsteps:\n  - scrub: { role: slider, label: S, dx: 1.5 }\n");
+        assert!(!error.is_empty());
     }
 
     #[test]

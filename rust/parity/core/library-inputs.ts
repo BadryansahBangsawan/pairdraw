@@ -1225,6 +1225,31 @@ script([
   ])
 }
 
+// An old-format revision whose node is missing textUnderlineOffset: copying it into a target
+// graph must give the node the TS default (null), not drop the field.
+{
+  const oldSource = sourceWithComponents([{ key: 'Legacy' }], (graph, _page, nodes) => {
+    graph.createNode('TEXT', nodes.Legacy, { name: 'Label', text: 'hi', width: 10, height: 10 })
+  })
+  const revision = graphRevision(oldSource)
+  revision.graph.nodes = revision.graph.nodes.map(([id, value]) => {
+    const node = { ...(value as Record<string, unknown>) }
+    delete node.textUnderlineOffset
+    return [id, node]
+  })
+  const target = new SceneGraph()
+  script([
+    {
+      op: 'copyLibraryTree',
+      source: revision,
+      target: graphRevision(target),
+      sourceId: oldSource.getPages()[0]!.childIds[0],
+      parentId: target.getPages()[0]!.id,
+      mapped: []
+    }
+  ])
+}
+
 // libraryDependencyRoots and materializeLibraryAsset
 const richSource = sourceWithComponents(
   [
@@ -1654,6 +1679,96 @@ script([{ op: 'publishBasicsLibrary', publishedAt: '2026-03-03T00:00:00.000Z' }]
   const brokenManifest = brokenRevision.manifest as ComponentLibraryManifest
   brokenManifest.revisionId = 'bad'
   script([{ op: 'errorPredicates', revision: brokenRevision }])
+}
+
+// Snapshot copy fields that leave a property undefined and an unknown extra key.
+script([{ op: 'createRevision', input: brokenPublish((node) => { delete node.styleRuns }) }])
+script([{ op: 'createRevision', input: brokenPublish((node) => { delete node.strokes }) }])
+script([{ op: 'createRevision', input: brokenPublish((node) => { delete node.fills }) }])
+const extraKeyBase = await realRevisionFor(
+  sourceWithComponents([{ key: 'A', width: 40 }, { key: 'B', width: 40 }])
+)
+const extraKeySource = graphRevision(
+  sourceWithComponents([{ key: 'A', width: 60 }, { key: 'B', width: 40 }])
+)
+const extraKeyNodes = extraKeySource.graph.nodes as [string, Record<string, unknown>][]
+const extraKeyTarget = extraKeyNodes.find(([, value]) => value.type === 'COMPONENT')
+if (extraKeyTarget) {
+  const target = extraKeyTarget[1]
+  const rebuilt: Record<string, unknown> = {}
+  for (const [key, value] of Object.entries(target)) {
+    rebuilt[key] = value
+    if (key === 'bottomLeftRadius') rebuilt['independentCorner-'] = false
+  }
+  for (const key of Object.keys(target)) delete target[key]
+  Object.assign(target, rebuilt)
+}
+script([
+  {
+    op: 'createSelectiveLibraryRevision',
+    previous: extraKeyBase,
+    sourceGraph: extraKeySource,
+    selectedAssetKeys: ['A'],
+    name: 'Extra Key'
+  }
+])
+{
+  // A raw source field the typed decoder cannot hold survives an update that edits another
+  // nested source field (`editedFields`).
+  const graph = graphRevision(new SceneGraph())
+  const root = graph.graph.nodes[0][1] as Record<string, unknown>
+  ;(root.source as Record<string, unknown>).orderKey = 0
+  script([
+    {
+      op: 'writeSourceLibraryPublication',
+      graph,
+      publication: { libraryId: 'lib.one', revisionId: 'rev-1', name: 'Library One' }
+    }
+  ])
+}
+{
+  // Missing copied optional field and an unknown non-identifier key nested in node metadata.
+  const source = sourceWithComponents([{ key: 'Copy' }])
+  const revision = graphRevision(source)
+  revision.graph.nodes = revision.graph.nodes.map(([id, value]) => {
+    const node = { ...(value as Record<string, unknown>) }
+    if (node.type === 'COMPONENT') {
+      delete node.connectorControlPoints
+      node.connectorCantrolPoints = []
+      const fig = (node.source as Record<string, unknown>).fig as Record<string, unknown>
+      delete fig.derivedSymbolDataLayoutVersion
+      fig['deriveéSymbolDataLayoutVersion'] = null
+    }
+    return [id, node]
+  })
+  const target = new SceneGraph()
+  script([
+    {
+      op: 'copyLibraryTree',
+      source: revision,
+      target: graphRevision(target),
+      sourceId: source.getPages()[0]!.childIds[0],
+      parentId: target.getPages()[0]!.id,
+      mapped: []
+    }
+  ])
+}
+{
+  // An activeMode key that names no collection: TS keeps the input map as given, without the
+  // collection's default mode.
+  const revision = structuredClone(deserializeCase(['Var'], true).revision) as {
+    graph: { activeMode: unknown }
+  }
+  revision.graph.activeMode = [['ghost', 'mode']]
+  script([{ op: 'roundTripRevision', revision: sortedKeys(revision) }])
+}
+{
+  // A copied child without `type`: createDefaultNode throws before the copy exists.
+  const input = publishInput(publishGraph([{ key: 'Broken', children: 1 }]))
+  const nodes = input.graph.nodes as [string, Record<string, unknown>][]
+  const target = nodes.find(([, node]) => node.type === 'RECTANGLE')
+  if (target) delete target[1].type
+  script([{ op: 'createRevision', input }])
 }
 
 process.stdout.write(`${rows.join('\n')}\n`)

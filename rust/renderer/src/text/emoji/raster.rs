@@ -2,9 +2,11 @@
 //! Noto Color Emoji, or by the platform's own emoji font through the browser's 2D canvas.
 
 use core_font_host::{Faces, NOTO_COLOR_EMOJI_FAMILY};
+use skia_safe::font::Edging;
 use skia_safe::textlayout::{FontCollection, ParagraphBuilder, ParagraphStyle, TextStyle};
 use skia_safe::{
-    AlphaType, Color, ColorSpace, ColorType, Data, FontMgr, FontStyle, Image, ImageInfo, Point,
+    AlphaType, Color, ColorSpace, ColorType, Data, Font, FontHinting, FontMgr, FontStyle, Image,
+    ImageInfo, Paint, Point,
 };
 
 /// Emoji are drawn from square images this many pixels wide, as Figma draws its own.
@@ -35,6 +37,10 @@ pub fn image_from_pixels(pixels: &[u8]) -> Option<Image> {
 const PLATFORM_EMOJI_FAMILIES: [&str; 3] =
     ["Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji"];
 
+/// Chromium's text faces for an emoji shown as text (U+FE0E), on macOS.
+const TEXT_PRESENTATION_FAMILIES: [&str; 4] =
+    ["Times", "Zapf Dingbats", "Apple Symbols", "STIX Two Math"];
+
 /// The first emoji family the platform's font manager has, as CSS picks the first of the stack.
 fn platform_emoji_family() -> Option<&'static str> {
     let manager = FontMgr::new();
@@ -52,43 +58,95 @@ fn platform_emoji_family() -> Option<&'static str> {
 pub fn rasterize_platform_emoji(text: &str) -> Result<Image, String> {
     let family =
         platform_emoji_family().ok_or_else(|| "no platform emoji font is installed".to_owned())?;
+    let text_presentation = text.contains('\u{FE0E}');
+    let stripped: String = text
+        .chars()
+        .filter(|character| *character != '\u{FE0E}')
+        .collect();
+    // Chromium falls back to its default text faces for U+FE0E and after the CSS emoji stack;
+    // these are the faces it picks on macOS.
+    let emoji_with_times: Vec<&str> = PLATFORM_EMOJI_FAMILIES
+        .iter()
+        .copied()
+        .chain(std::iter::once("Times"))
+        .collect();
+    let families: &[&str] = if text_presentation {
+        &TEXT_PRESENTATION_FAMILIES
+    } else {
+        &emoji_with_times
+    };
     let mut collection = FontCollection::new();
     collection.set_default_font_manager(FontMgr::new(), None);
     let mut text_style = TextStyle::new();
-    text_style.set_font_families(&[family]);
+    text_style.set_font_families(families);
     text_style.set_font_size(EMOJI_IMAGE_SIZE as f32);
     text_style.set_color(Color::BLACK);
     let mut style = ParagraphStyle::new();
     style.set_text_style(&text_style);
     let mut builder = ParagraphBuilder::new(&style, &collection);
-    builder.add_text(text);
+    builder.add_text(if text_presentation { &stripped } else { text });
     let mut paragraph = builder.build();
     paragraph.layout((EMOJI_IMAGE_SIZE * 4) as f32);
     if paragraph.max_intrinsic_width() <= 0.0 {
         return Err("the platform emoji font draws nothing".to_owned());
     }
-    let info = ImageInfo::new(
+    // Chromium composites in premultiplied pixels and `getImageData` unpremultiplies, so draw
+    // premultiplied and read back unpremultiplied.
+    let surface_info = ImageInfo::new(
+        (EMOJI_IMAGE_SIZE, EMOJI_IMAGE_SIZE),
+        ColorType::RGBA8888,
+        AlphaType::Premul,
+        Some(ColorSpace::new_srgb()),
+    );
+    let read_info = ImageInfo::new(
         (EMOJI_IMAGE_SIZE, EMOJI_IMAGE_SIZE),
         ColorType::RGBA8888,
         AlphaType::Unpremul,
         Some(ColorSpace::new_srgb()),
     );
-    let mut surface = skia_safe::surfaces::raster(&info, None, None)
+    let mut surface = skia_safe::surfaces::raster(&surface_info, None, None)
         .ok_or_else(|| "could not allocate the platform emoji surface".to_owned())?;
+    let mut painted = None;
+    let mut last_resort = false;
+    paragraph.visit(|_, run| {
+        if let Some(run) = run {
+            let positions = run.positions();
+            if let Some(first) = positions.first() {
+                painted.get_or_insert(run.origin().y + first.y);
+            }
+            last_resort |= run.font().typeface().family_name().ends_with("LastResort");
+        }
+    });
+    let baseline = f64::from(EMOJI_IMAGE_SIZE) * PLATFORM_BASELINE;
     let canvas = surface.canvas();
     canvas.clear(Color::TRANSPARENT);
-    // `fillText(text, 0, 160 * 0.8775)` puts the alphabetic baseline there; a paragraph paints
-    // from the top of its line, so move it up by its own alphabetic baseline.
-    let baseline = f64::from(EMOJI_IMAGE_SIZE) * PLATFORM_BASELINE;
-    canvas.translate((
-        0.0,
-        (baseline - f64::from(paragraph.alphabetic_baseline())) as f32,
-    ));
-    paragraph.paint(canvas, Point::new(0.0, 0.0));
+    if last_resort || paragraph.unresolved_glyphs().unwrap_or(0) > 0 {
+        // No face has the character: Chromium draws the emoji font's missing glyph (0).
+        if let Some(face) = FontMgr::new().match_family_style(family, FontStyle::normal()) {
+            let mut font = Font::from_typeface(face, EMOJI_IMAGE_SIZE as f32);
+            font.set_edging(Edging::AntiAlias);
+            font.set_hinting(FontHinting::None);
+            let mut paint = Paint::default();
+            paint.set_anti_alias(true);
+            canvas.draw_glyphs_at(
+                &[0u16],
+                &[Point::new(0.0, 0.0)][..],
+                Point::new(0.0, baseline as f32),
+                &font,
+                &paint,
+            );
+        }
+    } else {
+        // `fillText(text, 0, 160 * 0.8775)` paints at a rounded baseline; the paragraph reports
+        // the unrounded one, so move it by the origin the run actually paints at.
+        let painted = painted.unwrap_or_else(|| paragraph.alphabetic_baseline());
+        canvas.translate((0.0, (baseline - f64::from(painted)) as f32));
+        paragraph.paint(canvas, Point::new(0.0, 0.0));
+    }
     let snapshot = surface.image_snapshot();
     let mut pixels = vec![0u8; (EMOJI_IMAGE_SIZE * EMOJI_IMAGE_SIZE * 4) as usize];
     if !snapshot.read_pixels(
-        &info,
+        &read_info,
         &mut pixels,
         (EMOJI_IMAGE_SIZE * 4) as usize,
         (0, 0),

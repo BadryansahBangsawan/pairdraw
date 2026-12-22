@@ -287,6 +287,13 @@ fn field(op: &JsValue, key: &str) -> R<JsValue> {
 
 /// `runLibraryScript(script)`: a JSON list of ops, their results as encoded strings.
 pub fn run_library_script(script: String) -> R<String> {
+    run_library_script_inner(script).map_err(|message| match message.strip_prefix("Error: ") {
+        Some(rest) => rest.to_owned(),
+        None => message,
+    })
+}
+
+fn run_library_script_inner(script: String) -> R<String> {
     let parsed: Value =
         serde_json::from_str(&script).map_err(|_| "invalid script JSON".to_owned())?;
     let Value::Array(ops) = parsed else {
@@ -445,7 +452,7 @@ pub fn run_library_script(script: String) -> R<String> {
                 }
                 let graph = core_library::revision::deserialize_revision(&revision)?;
                 let manifest = stored::own(&revision, "manifest").unwrap_or(JsValue::Undefined);
-                stored::serialize_typed_revision(&manifest, &graph)?
+                stored::serialize_typed_revision_with_raw(&manifest, &graph)?
             }
             "serializeRevision" => stored::serialize_revision(&field(&op, "revision")?)?,
             "encodeStoredRevision" => stored::encode_stored_revision(&field(&op, "revision")?)?,

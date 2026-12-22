@@ -9,7 +9,7 @@ use std::rc::Rc;
 use std::time::Duration;
 
 use core_editor::e11::rpc::{self, Args};
-use i_slint_backend_testing::{AccessibleRole, ElementHandle, mock_elapsed_time};
+use i_slint_backend_testing::{AccessibleRole, ElementHandle, ElementQuery, mock_elapsed_time};
 use pairdraw_desktop::viewport::Viewport;
 use pairdraw_desktop::{
     App, headless_app, headless_canvas_region, headless_shell, headless_window, open_headless,
@@ -269,6 +269,7 @@ fn execute_step(
         Step::Click {
             role,
             label,
+            text,
             nth,
             region,
             double,
@@ -286,15 +287,35 @@ fn execute_step(
                     .save_queue
                     .push_back(target.to_string_lossy().into_owned());
                 shell.borrow_mut().file_picker = Box::new(picker);
-                run_click(role, label, *nth, region.as_deref(), *double)?;
+                run_click(
+                    role,
+                    label.as_deref(),
+                    text.as_deref(),
+                    *nth,
+                    region.as_deref(),
+                    *double,
+                )?;
                 if target.exists() && !written.iter().any(|existing| existing == name) {
                     written.push(name.clone());
                 }
                 Ok(())
             } else {
-                run_click(role, label, *nth, region.as_deref(), *double)
+                run_click(
+                    role,
+                    label.as_deref(),
+                    text.as_deref(),
+                    *nth,
+                    region.as_deref(),
+                    *double,
+                )
             }
         }
+        Step::Scrub {
+            role,
+            label,
+            nth,
+            dx,
+        } => run_scrub(role, label, *nth, *dx),
         Step::Drag { from, to, at } => run_drag(from, to, *at),
         Step::Type(text) => match page_url {
             Some(url) => run_type(&text.replace("$PAGE_URL", url)),
@@ -744,6 +765,68 @@ fn center_of(element: &ElementHandle) -> LogicalPosition {
     LogicalPosition::new(origin.x + size.width / 2.0, origin.y + size.height / 2.0)
 }
 
+fn collect_accessible_text(element: &ElementHandle, parts: &mut Vec<String>) {
+    for value in [
+        element.accessible_label(),
+        element.accessible_value(),
+        element.accessible_description(),
+    ]
+    .into_iter()
+    .flatten()
+    {
+        let text = value.to_string();
+        if !text.trim().is_empty() {
+            parts.push(text);
+        }
+    }
+}
+
+/// Whether the control's whole visible/accessible text is `text` (Playwright's `hasText` with
+/// `^\s*text\s*$`).
+fn has_whole_text(element: &ElementHandle, text: &str) -> bool {
+    let target = text.trim();
+    let mut parts = Vec::new();
+    collect_accessible_text(element, &mut parts);
+    let _ = element.visit_descendants::<()>(|child| {
+        collect_accessible_text(&child, &mut parts);
+        std::ops::ControlFlow::Continue(())
+    });
+    parts.iter().any(|part| part.trim() == target) || parts.join(" ").trim() == target
+}
+
+fn find_target_by_text(
+    role: &str,
+    text: &str,
+    nth: Option<u32>,
+    region: Option<&str>,
+) -> Result<ElementHandle, String> {
+    let window = window()?;
+    let wanted_role = accessible_role(role)?;
+    let shown = |element: &ElementHandle| {
+        let size = element.size();
+        size.width > 0.0 && size.height > 0.0
+    };
+    let mut candidates = match region {
+        Some(region) => {
+            let scope = ElementHandle::find_by_accessible_label(&*window, region)
+                .find(|element| element.accessible_role() == Some(AccessibleRole::Region))
+                .ok_or_else(|| format!("no region with accessible label \"{region}\""))?;
+            scope
+                .query_descendants()
+                .match_accessible_role(wanted_role)
+                .find_all()
+        }
+        None => ElementQuery::from_root(&*window)
+            .match_accessible_role(wanted_role)
+            .find_all(),
+    };
+    candidates.retain(|element| shown(element) && has_whole_text(element, text));
+    let index = nth.unwrap_or(0) as usize;
+    candidates.into_iter().nth(index).ok_or_else(|| {
+        format!("no element with role \"{role}\" and text \"{text}\" at index {index}")
+    })
+}
+
 /// A left click at `position`, or a double click: two press and release pairs at one point.
 fn click_at(position: LogicalPosition, double: bool) -> Result<(), String> {
     let button = PointerEventButton::Left;
@@ -758,14 +841,102 @@ fn click_at(position: LogicalPosition, double: bool) -> Result<(), String> {
     Ok(())
 }
 
+/// Playwright's scroll-into-view inside the Design panel: a fully visible element keeps the
+/// scroll offset; otherwise the panel scrolls so the element is centred in its viewport.
+/// `current` is `design-scroll` (negative scrolls down), positions are window logical pixels.
+fn reveal_scroll(
+    current: f32,
+    view_top: f32,
+    view_bottom: f32,
+    elem_top: f32,
+    elem_bottom: f32,
+) -> f32 {
+    if elem_top >= view_top && elem_bottom <= view_bottom {
+        return current;
+    }
+    let view_center = (view_top + view_bottom) / 2.0;
+    let elem_center = (elem_top + elem_bottom) / 2.0;
+    current + (view_center - elem_center)
+}
+
+/// The Design tab panel's visible box `(x, y, width, height)` inside the window.
+fn design_viewport() -> Option<(f32, f32, f32, f32)> {
+    let window = headless_window()?;
+    let element = ElementHandle::find_by_accessible_label(&*window, "Design")
+        .find(|element| element.accessible_role() == Some(AccessibleRole::TabPanel))?;
+    let origin = element.absolute_position();
+    let size = element.size();
+    Some((origin.x, origin.y, size.width, size.height))
+}
+
+fn scroll_design_to_reveal(element: ElementHandle) -> Result<ElementHandle, String> {
+    let Some((_x, y, _width, height)) = design_viewport() else {
+        return Ok(element);
+    };
+    let origin = element.absolute_position();
+    let size = element.size();
+    let window = window()?;
+    let panels = window.global::<pairdraw_desktop::Panels>();
+    let current = panels.get_design_scroll();
+    let next = reveal_scroll(current, y, y + height, origin.y, origin.y + size.height);
+    if (next - current).abs() <= 0.5 {
+        return Ok(element);
+    }
+    panels.set_design_scroll(next);
+    Ok(element)
+}
+
+fn find_click_target(
+    role: &str,
+    label: Option<&str>,
+    text: Option<&str>,
+    nth: Option<u32>,
+    region: Option<&str>,
+) -> Result<ElementHandle, String> {
+    match (label, text) {
+        (Some(label), None) => find_target(role, label, nth, region),
+        (None, Some(text)) => find_target_by_text(role, text, nth, region),
+        _ => Err("click needs label or text, not both".to_owned()),
+    }
+}
+
+/// Press the middle of a control, move `dx` px in one move, release (Playwright mouse scrub).
+fn scrub_with(
+    start: LogicalPosition,
+    dx: i64,
+    mut send: impl FnMut(WindowEvent) -> Result<(), String>,
+) -> Result<(), String> {
+    let button = PointerEventButton::Left;
+    let end = LogicalPosition::new(start.x + dx as f32, start.y);
+    send(WindowEvent::PointerMoved { position: start })?;
+    send(WindowEvent::PointerPressed {
+        position: start,
+        button,
+    })?;
+    send(WindowEvent::PointerMoved { position: end })?;
+    send(WindowEvent::PointerReleased {
+        position: end,
+        button,
+    })
+}
+
+fn run_scrub(role: &str, label: &str, nth: Option<u32>, dx: i64) -> Result<(), String> {
+    let element = find_target(role, label, nth, None)
+        .map_err(|_| format!("scrub: {role} \"{label}\" is not visible"))?;
+    let center = center_of(&element);
+    let start = LogicalPosition::new(center.x.round(), center.y.round());
+    scrub_with(start, dx, dispatch)
+}
+
 fn run_click(
     role: &str,
-    label: &str,
+    label: Option<&str>,
+    text: Option<&str>,
     nth: Option<u32>,
     region: Option<&str>,
     double: bool,
 ) -> Result<(), String> {
-    let element = match find_target(role, label, nth, region) {
+    let element = match find_click_target(role, label, text, nth, region) {
         Ok(element) => element,
         Err(first_err) if region.is_some() => {
             // Match Playwright's scroll-into-view inside the scrollable Design panel.
@@ -774,7 +945,7 @@ fn run_click(
                 let panels = win.global::<pairdraw_desktop::Panels>();
                 for offset in [-160.0_f32, -320.0, -480.0, -640.0] {
                     panels.set_design_scroll(offset);
-                    if let Ok(el) = find_target(role, label, nth, region) {
+                    if let Ok(el) = find_click_target(role, label, text, nth, region) {
                         found = Some(el);
                         break;
                     }
@@ -783,6 +954,12 @@ fn run_click(
             found.ok_or_else(|| format!("click: {first_err}"))?
         }
         Err(error) => return Err(format!("click: {error}")),
+    };
+    let element = if region.is_some() {
+        let scrolled = scroll_design_to_reveal(element)?;
+        find_click_target(role, label, text, nth, region).unwrap_or(scrolled)
+    } else {
+        element
     };
     click_at(center_of(&element), double)
 }
@@ -1227,6 +1404,36 @@ mod tests {
 
     use crate::flow::Flow;
 
+    /// Slint's testing platform is installed per process on one thread; run every headless test
+    /// body on that one worker thread so cargo's parallel test threads never race it.
+    fn on_slint_thread(job: impl FnOnce() + Send + 'static) {
+        use std::sync::{LazyLock, mpsc};
+
+        type Payload = Box<dyn std::any::Any + Send>;
+
+        static WORKER: LazyLock<mpsc::Sender<Box<dyn FnOnce() + Send>>> = LazyLock::new(|| {
+            let (tx, rx) = mpsc::channel::<Box<dyn FnOnce() + Send>>();
+            std::thread::Builder::new()
+                .name("slint-headless-tests".into())
+                .spawn(move || {
+                    while let Ok(job) = rx.recv() {
+                        job();
+                    }
+                })
+                .expect("spawn the Slint headless test thread");
+            tx
+        });
+        let (done_tx, done_rx) = mpsc::channel::<Result<(), Payload>>();
+        let queued = Box::new(move || {
+            let result = std::panic::catch_unwind(std::panic::AssertUnwindSafe(job));
+            let _ = done_tx.send(result);
+        });
+        WORKER.send(queued).expect("queue headless job");
+        if let Err(payload) = done_rx.recv().expect("headless job finished") {
+            std::panic::resume_unwind(payload);
+        }
+    }
+
     fn fixture_flow(fixture: &str) -> Flow {
         Flow::parse_yaml_text(
             &format!("id: core/x\nfixture: {fixture}\nsteps:\n  - expect: doc\n"),
@@ -1285,19 +1492,69 @@ mod tests {
         assert_eq!(parse_key_spelling("secondary-z").expect("chord").key(), 'z');
     }
 
+    #[test]
+    fn scrub_sends_press_move_release_at_the_right_points() {
+        let mut events = Vec::new();
+        let start = LogicalPosition::new(100.0, 50.0);
+        scrub_with(start, 24, |event| {
+            events.push(event);
+            Ok(())
+        })
+        .expect("scrub events");
+        assert_eq!(events.len(), 4);
+        let position = |event: &WindowEvent| match event {
+            WindowEvent::PointerMoved { position }
+            | WindowEvent::PointerPressed { position, .. }
+            | WindowEvent::PointerReleased { position, .. } => (position.x, position.y),
+            other => panic!("unexpected scrub event: {other:?}"),
+        };
+        assert_eq!(position(&events[0]), (100.0, 50.0));
+        assert!(matches!(
+            &events[1],
+            WindowEvent::PointerPressed {
+                position,
+                button: PointerEventButton::Left,
+            } if position.x == 100.0 && position.y == 50.0
+        ));
+        assert_eq!(position(&events[2]), (124.0, 50.0));
+        assert!(matches!(
+            &events[3],
+            WindowEvent::PointerReleased {
+                position,
+                button: PointerEventButton::Left,
+            } if position.x == 124.0 && position.y == 50.0
+        ));
+    }
+
+    #[test]
+    fn reveal_scroll_centres_a_partly_visible_element() {
+        // Fully visible: no scroll.
+        assert_eq!(reveal_scroll(-100.0, 150.0, 760.0, 300.0, 340.0), -100.0);
+        // Clipped by 9 px at the bottom: centred in the viewport (455 - 739.5 = -284.5).
+        let offset = reveal_scroll(0.0, 150.0, 760.0, 710.0, 769.0);
+        assert!((offset - (-284.5)).abs() < 1e-3, "{offset}");
+        assert!(710.0 + offset >= 150.0 && 769.0 + offset <= 760.0);
+        // Clipped at the top: content moves back down.
+        let offset = reveal_scroll(-200.0, 150.0, 760.0, 100.0, 180.0);
+        assert!((offset - 115.0).abs() < 1e-3, "{offset}");
+    }
+
+    #[test]
     fn unsupported_ui_steps_fail_with_their_reason() {
-        let flows_root = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("..");
-        let out_dir =
-            std::env::temp_dir().join(format!("pairdraw-flows-rs-steps-{}", std::process::id()));
-        let flow = Flow::parse_yaml_text(
-            "id: core/x\nsteps:\n  - key: a\n  - command: align-left\n",
-            "<test>",
-        )
-        .expect("flow");
-        let error = run_flow(&flow, &flows_root, &out_dir).expect_err("command is unsupported");
-        assert_eq!(error.step_index, 2);
-        assert!(error.message.contains("slice U2"), "{}", error.message);
-        let _ = fs::remove_dir_all(&out_dir);
+        on_slint_thread(|| {
+            let flows_root = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("..");
+            let out_dir = std::env::temp_dir()
+                .join(format!("pairdraw-flows-rs-steps-{}", std::process::id()));
+            let flow = Flow::parse_yaml_text(
+                "id: core/x\nsteps:\n  - key: a\n  - command: align-left\n",
+                "<test>",
+            )
+            .expect("flow");
+            let error = run_flow(&flow, &flows_root, &out_dir).expect_err("command is unsupported");
+            assert_eq!(error.step_index, 2);
+            assert!(error.message.contains("slice U2"), "{}", error.message);
+            let _ = fs::remove_dir_all(&out_dir);
+        });
     }
 
     fn opens_a_fixture_and_dumps_its_nodes() {
@@ -1317,9 +1574,10 @@ mod tests {
     /// this single test.
     #[test]
     fn headless_flows() {
-        opens_an_empty_document_and_writes_a_canonical_dump();
-        renders_the_viewport_at_the_flow_scale();
-        unsupported_ui_steps_fail_with_their_reason();
-        opens_a_fixture_and_dumps_its_nodes();
+        on_slint_thread(|| {
+            opens_an_empty_document_and_writes_a_canonical_dump();
+            renders_the_viewport_at_the_flow_scale();
+            opens_a_fixture_and_dumps_its_nodes();
+        });
     }
 }

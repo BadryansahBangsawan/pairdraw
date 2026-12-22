@@ -59,14 +59,23 @@ pub fn write_source_library_publication(graph: &mut Graph, publication: &JsValue
     let Some(root) = graph.node(&root_id) else {
         return Ok(());
     };
-    let entries = match &root.plugin_data {
-        Field::Value(entries) => Some(entries.as_slice()),
-        Field::Absent | Field::Undefined => None,
+    let next = {
+        let entries = match &root.plugin_data {
+            Field::Value(entries) => Some(entries.as_slice()),
+            Field::Absent | Field::Undefined => None,
+        };
+        with_plugin_data(entries, &SOURCE_LIBRARY_PUBLICATION, Some(publication))?
     };
-    let next = with_plugin_data(entries, &SOURCE_LIBRARY_PUBLICATION, Some(publication))?;
+    // TS updates `root.id` (the raw node's id), which is a no-op when it is not a graph key.
+    let Some(target_id) = crate::revision::node_id(graph, &root_id) else {
+        return Ok(());
+    };
+    if graph.node(&target_id).is_none() {
+        return Ok(());
+    }
     let patch = NodePatch(vec![NodeField::Plugindata(Slot::Value(next))]);
-    crate::revision::assert_raw_source_editable(graph, &root_id)?;
-    crate::revision::clear_raw_overlays(graph, &root_id, &patch);
-    graph.update_node(&root_id, patch)?;
+    crate::revision::assert_raw_source_editable(graph, &target_id)?;
+    crate::revision::clear_raw_overlays(graph, &target_id, &patch);
+    graph.update_node(&target_id, patch)?;
     Ok(())
 }

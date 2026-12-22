@@ -672,8 +672,79 @@ pub fn serialize_typed_revision_with_raw(
                 parts[1] = crate::revision::merge_node_with_raw(&JsString(id), &typed_node, &raw);
             }
         }
+        if let Some(raw_active) = raw.active_mode.as_ref()
+            && let Some(active) = filtered_active_mode(graph, raw_active, &raw.collection_ids)
+        {
+            graph_object.insert("activeMode", active);
+        }
     }
     Ok(JsValue::Object(revision))
+}
+
+/// Rebuilds `activeMode` as TS's direct map kept it: the input pairs in their order with current
+/// values, then entries an operation added, without the typed `add_collection` defaults for the
+/// input collections that the input map did not hold.
+fn filtered_active_mode(
+    graph: &Graph,
+    raw_active: &JsValue,
+    raw_collections: &std::collections::HashSet<JsString>,
+) -> Option<JsValue> {
+    let raw_pairs: Vec<(JsValue, JsValue)> = match raw_active {
+        JsValue::Array(items) => items
+            .iter()
+            .filter_map(|item| match item {
+                JsValue::Array(pair) => {
+                    let mut pair = pair.iter().cloned();
+                    Some((pair.next()?, pair.next()?))
+                }
+                _ => None,
+            })
+            .collect(),
+        JsValue::Map(entries) => entries.clone(),
+        _ => return None,
+    };
+    let current = graph.vars().active_mode();
+    let collections = graph.vars().collections();
+    let key_text = |value: &JsValue| -> JsString {
+        match value {
+            JsValue::String(units) => JsString(units.clone()),
+            other => JsString(
+                crate::revision::text(other)
+                    .encode_utf16()
+                    .collect::<Vec<u16>>(),
+            ),
+        }
+    };
+    let mut out: Vec<JsValue> = Vec::new();
+    let mut seen: std::collections::HashSet<JsString> = std::collections::HashSet::new();
+    for (raw_key, _) in raw_pairs {
+        let key = key_text(&raw_key);
+        if let Some(mode) = current.get(&key)
+            && seen.insert(key.clone())
+        {
+            out.push(JsValue::Array(vec![
+                JsValue::String(key.0.clone()),
+                JsValue::String(mode.0.clone()),
+            ]));
+        }
+    }
+    for (collection, mode) in current {
+        if seen.contains(collection) {
+            continue;
+        }
+        if raw_collections.contains(collection)
+            && collections
+                .get(collection)
+                .is_some_and(|entry| entry.default_mode_id == *mode)
+        {
+            continue;
+        }
+        out.push(JsValue::Array(vec![
+            JsValue::String(collection.0.clone()),
+            JsValue::String(mode.0.clone()),
+        ]));
+    }
+    Some(JsValue::Array(out))
 }
 
 /// `serializeLibraryRevision({manifest, graph})` from the typed graph: the portable revision a

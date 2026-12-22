@@ -49,6 +49,30 @@ tool math).
 | U8 | image AI, stock photos, vectorize (row 4.5): HTTP clients behind a stub seam, their UI | F23 | open |
 | U9 | libraries (`src/app/libraries`), platform emoji (ADR-049), F25 sweep of every kept menu item, native acceptance set (the 15 `tests/e2e/native` specs) | F25; MCP replay 1027/1029 (the 2 lossy) | open |
 
+### Slices added on 2026-12-22
+
+The flows proved behaviour, not completeness: they never touched many controls. Two read-only inventories compared every
+Vue surface of the kept features with the native app: 279 rows, 118 present, 26 partial, 135 missing. The rows, with their
+TS and Rust places, are in `rust/parity/surfaces-editor.md` and `rust/parity/surfaces-panels.md`; a slice is done when each
+of its rows is present, has a test, and looks like the TS shot in light and dark. Most of the engine logic exists in
+`rust/shared`; what lacks is the canvas input logic of `packages/vue/src/shared/input` and the UI.
+
+| Slice | Scope | Proof | State |
+|---|---|---|---|
+| U10 | canvas input logic as a plain crate: double-click targets, caret and selection by mouse, reparent and auto layout drop while moving, Alt duplicate, Alt distances, ruler guides, resize with constraints, handles for corner radius, shapes, line ends, padding, gap, gradient and crop, vector edit | `diff` N/N against `packages/vue/src/shared/input` | open |
+| U11 | U10 in the app: pointer wiring, overlays, cursors, labels, Enter, Tab, digits, select parent, children and siblings, zoom preferences, files dropped on the canvas or window, pasted images, open with | flows for each group; pixels per ADR-040 | open |
+| U12 | shared controls: tooltips on every icon button and field, scrub and arrow keys in number fields, reorder by drag in lists, resizable panels | desktop tests; shots | open |
+| U13 | paint: gradient editor (types, stops, strokes), image URL and crop, mesh, effect settings, selection colours, shared styles, wide gamut notices | flows; shots | open |
+| U14 | components: instance properties, swap, exposed instances, slots, variant management, property links, override marks and reset, behaviours | flows; shots | open |
+| U15 | variables: collections and modes, groups, row menu, cell editing, aliases, formulas, binding pills, token import, export and CSS sync | flows; shots | open |
+| U16 | prototype: easing, set variable, set variable mode, conditional; preview triggers, transitions, scrolling frames | flows; shots | open |
+| U17 | text, fonts and boards: OpenType features, missing fonts, replace fonts, sticky, shape and connector sections, code highlighting, design check, design memory, export section | flows; shots | open |
+| U18 | home, tabs, layers and pages panels, comments, settings, dialogs, recovery offer, loading and failure screens | flows; shots | open |
+| U19 | context menus of the canvas, layers and pages; icon picker and icon section; several windows and split view; guided tour | menu/M01, ui/UI01-UI06; shots | open |
+
+U10 runs beside U12; U11 needs U10; U13 to U18 use U12's controls. Each slice works in new modules with small hooks in the
+shared files, so they can run at the same time.
+
 Order: U0, U0F, U0I, U1a, U1b run first and in parallel; U1 needs U0, U1a, U1b; U2 and U5 need U1;
 U3 needs U2; U4 and U6 need U3; U7, U8 need U1; U9 last. Milestone 4 closes when every slice is
 done, every crate changed since milestone 3 passes `rust-anything gate`, and joint verify shows no

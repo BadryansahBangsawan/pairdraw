@@ -1,4 +1,4 @@
-//! Components/variants, variables dialog and panel bindings, prototype editing, comments mode,
+//! Components/variants, variables dialog and panel bindings, comments mode,
 //! design memory, and design check (Lint) UI for `Shell` (milestone 4, slice U4).
 
 use std::cell::RefCell;
@@ -11,14 +11,6 @@ use app_collab_extras::design_memory::{
     describe_design_memory_json, learn_design_memory, open_design_memory_dialog,
     show_design_example, toggle_design_examples,
 };
-use app_collab_extras::prototype::destinations::{
-    inherited_reaction_count, scroll_destinations, variant_destinations,
-};
-use app_collab_extras::prototype::reactions::{
-    action_choice, create_reaction, set_action_choice, set_delay, set_target, set_transition,
-    set_transition_duration, set_trigger_type, trigger_has_delay, with_reaction,
-    with_reaction_change, without_reaction,
-};
 use app_design_extras::design_check::format::DesignCheckMessages;
 use app_design_extras::design_check::issues::{
     group_issues_by_rule, issues_within, to_design_issues,
@@ -26,19 +18,10 @@ use app_design_extras::design_check::issues::{
 use app_design_extras::design_check::session::parse_lint_fix_requests;
 use core_editor::e7::fixes::apply_lint_fixes;
 use core_editor::e7::lint::{LintOptions, lint};
-use core_prototype::play::{Vector as ProtoVector, top_frame_of};
-use core_prototype::snapshot::{SnapshotRenderer, SnapshotSurface, WorldArea};
-use core_prototype::subgraph::{ExtractOptions, extract_page_context};
-use core_prototype::window::{PlayWindow, WindowKey};
 use js_value::{JsObject, JsValue};
-use pairdraw_renderer::SkiaState;
-use pairdraw_renderer::scene::{RenderOverlays, render_node};
 use scene_graph::scene::Graph;
 use scene_graph::scene::extra::edit_comment_thread;
-use scene_graph::types::{
-    Color, Field, JsString, NodeField, NodePatch, PrototypeReaction, PrototypeTriggerType,
-    SceneNode, Slot, decode_node_patch, encode_node_patch,
-};
+use scene_graph::types::{Color, Field, JsString, NodeField, NodePatch, SceneNode, Slot};
 use serde_json::{Value, json};
 use slint::{ComponentHandle as _, ModelRc, SharedString, VecModel};
 
@@ -46,8 +29,8 @@ use super::{Shell, ToastTone};
 use crate::{
     App, CommentPinData, CommentReplyData, CommentThreadRowData, ComponentPropRowData,
     DesignMemoryDecisionData, DesignMemoryExampleData, DesignMemoryRuleData,
-    InstanceVariantRowData, LintGroupRowData, LintIssueRowData, MainWindow, Panels,
-    PrototypeReactionRowData, U4, VariantPropRowData,
+    InstanceVariantRowData, LintGroupRowData, LintIssueRowData, MainWindow, Panels, U4,
+    VariantPropRowData,
 };
 
 // `src/app/collab/guest-name.ts`
@@ -122,25 +105,6 @@ fn generate_guest_identity() -> (String, Color) {
     );
     let color = PEER_COLORS[(h1.wrapping_add(h2)) % PEER_COLORS.len()].clone();
     (name, color)
-}
-
-fn overflow_label(dir: &scene_graph::types::OverflowDirection) -> &'static str {
-    use scene_graph::types::OverflowDirection;
-    match dir {
-        OverflowDirection::Vertical => "Vertical",
-        OverflowDirection::Horizontal => "Horizontal",
-        OverflowDirection::Both => "Both",
-        OverflowDirection::None => "No scrolling",
-    }
-}
-
-fn scroll_behavior_label(sb: &scene_graph::types::ScrollBehavior) -> &'static str {
-    use scene_graph::types::ScrollBehavior;
-    match sb {
-        ScrollBehavior::Fixed => "Fixed (stay in place)",
-        ScrollBehavior::StickyScrolls => "Sticky (stop at top edge)",
-        ScrollBehavior::Scrolls => "Scrolls with parent",
-    }
 }
 
 fn behaviour_label(kind: &str) -> &'static str {
@@ -283,224 +247,9 @@ fn thread_id_of(v: &JsValue) -> Option<String> {
     }
 }
 
-fn proto_trigger_label(trigger: &str) -> &'static str {
-    match trigger {
-        "ON_CLICK" => "On click",
-        "ON_HOVER" => "While hovering",
-        "ON_PRESS" => "While pressing",
-        "MOUSE_ENTER" => "Mouse enter",
-        "MOUSE_LEAVE" => "Mouse leave",
-        "AFTER_TIMEOUT" => "After delay",
-        _ => "On click",
-    }
-}
-
-fn proto_action_label(action: &str) -> &'static str {
-    match action {
-        "NAVIGATE" => "Navigate to",
-        "OVERLAY" => "Open overlay",
-        "CHANGE_TO" => "Change to",
-        "SCROLL_TO" => "Scroll to",
-        "BACK" => "Back",
-        "CLOSE" => "Close overlay",
-        "SET_VARIABLE" => "Set variable",
-        "SET_VARIABLE_MODE" => "Set variable mode",
-        "CONDITIONAL" => "Conditional",
-        _ => "Navigate to",
-    }
-}
-
-fn proto_transition_label(kind: &str) -> &'static str {
-    match kind {
-        "INSTANT" => "Instant",
-        "DISSOLVE" => "Dissolve",
-        "SMART_ANIMATE" => "Smart animate",
-        _ => "Instant",
-    }
-}
-
-fn reactions_to_json(list: &[PrototypeReaction]) -> Vec<Value> {
-    if list.is_empty() {
-        return Vec::new();
-    }
-    let encoded = encode_node_patch(&NodePatch(vec![NodeField::Prototypereactions(
-        Slot::Value(list.to_vec()),
-    )]));
-    serde_json::from_str::<Value>(&encoded)
-        .ok()
-        .and_then(|v| {
-            v.get("prototypeReactions")
-                .and_then(Value::as_array)
-                .cloned()
-        })
-        .unwrap_or_default()
-}
-
-fn node_reactions_json(node: &SceneNode) -> Vec<Value> {
-    node.prototype_reactions
-        .value()
-        .map(|list| reactions_to_json(list))
-        .unwrap_or_default()
-}
-
-fn write_node_reactions(
-    app: &mut App,
-    node_id: &JsString,
-    reactions: &[Value],
-) -> Result<(), String> {
-    let payload = json!({ "prototypeReactions": reactions }).to_string();
-    let patch = decode_node_patch(&payload).map_err(|e| e.to_string())?;
-    let App {
-        document, editor, ..
-    } = app;
-    editor
-        .update_node_with_undo(
-            document.graph_mut(),
-            node_id,
-            &patch,
-            js_str("Edit interaction"),
-        )
-        .map_err(|e| e.to_string())?;
-    app.dirty = true;
-    Ok(())
-}
-
-/// Shell-owned state for slice U4.
 type U4MenuSpec = (&'static str, Vec<(String, String)>, Option<String>);
 
-#[derive(Clone, Debug)]
-pub enum PreviewEvent {
-    Pointer {
-        x: f64,
-        y: f64,
-        trigger: PrototypeTriggerType,
-    },
-    Key(WindowKey),
-}
-
-struct CapturedRgba {
-    pixels: Vec<u8>,
-    width: u32,
-    height: u32,
-}
-
-struct DesktopSnapshotSurface {
-    surface: skia_safe::Surface,
-    state: Rc<RefCell<SkiaState>>,
-    capture: Rc<RefCell<Option<CapturedRgba>>>,
-    width: u32,
-    height: u32,
-}
-
-impl SnapshotSurface for DesktopSnapshotSurface {
-    fn clear_transparent(&mut self) {
-        self.surface.canvas().clear(skia_safe::Color::TRANSPARENT);
-    }
-
-    fn scale(&mut self, sx: f64, sy: f64) {
-        self.surface.canvas().scale((sx as f32, sy as f32));
-    }
-
-    fn translate(&mut self, tx: f64, ty: f64) {
-        self.surface.canvas().translate((tx as f32, ty as f32));
-    }
-
-    fn render_frame(
-        &mut self,
-        graph: &Graph,
-        frame_id: &JsString,
-        _scroll: Option<&std::collections::HashMap<JsString, ProtoVector>>,
-        _area: &WorldArea,
-    ) {
-        let overlays = RenderOverlays {
-            playing: true,
-            ..RenderOverlays::default()
-        };
-        let mut state = self.state.borrow_mut();
-        let _ = render_node(
-            &mut state,
-            self.surface.canvas(),
-            graph,
-            frame_id,
-            &overlays,
-            0.0,
-            0.0,
-            false,
-        );
-    }
-
-    fn flush(&mut self) {}
-
-    fn encode_png(&mut self) -> Option<Vec<u8>> {
-        let pixmap = self.surface.canvas().peek_pixels()?;
-        let row_bytes = pixmap.row_bytes();
-        let bytes = pixmap.bytes()?;
-        let row_len = usize::try_from(self.width).ok()? * 4;
-        let rows = usize::try_from(self.height).ok()?;
-        let mut out = Vec::with_capacity(row_len * rows);
-        for row in 0..rows {
-            out.extend_from_slice(&bytes[row * row_bytes..row * row_bytes + row_len]);
-        }
-        *self.capture.borrow_mut() = Some(CapturedRgba {
-            pixels: out,
-            width: self.width,
-            height: self.height,
-        });
-        Some(Vec::new())
-    }
-}
-
-struct DesktopSnapshotRenderer {
-    state: Rc<RefCell<SkiaState>>,
-    capture: Rc<RefCell<Option<CapturedRgba>>>,
-}
-
-impl SnapshotRenderer for DesktopSnapshotRenderer {
-    fn invalidate_node_picture(&mut self, _id: &JsString) {}
-
-    fn make_surface(&mut self, width: f64, height: f64) -> Option<Box<dyn SnapshotSurface>> {
-        let w = i32::try_from(width.ceil().max(1.0) as u64).ok()?.min(2048);
-        let h = i32::try_from(height.ceil().max(1.0) as u64).ok()?.min(2048);
-        let info = skia_safe::ImageInfo::new(
-            (w, h),
-            skia_safe::ColorType::RGBA8888,
-            skia_safe::AlphaType::Premul,
-            None,
-        );
-        let surface = skia_safe::surfaces::raster(&info, None, None)?;
-        Some(Box::new(DesktopSnapshotSurface {
-            surface,
-            state: Rc::clone(&self.state),
-            capture: Rc::clone(&self.capture),
-            width: u32::try_from(w).ok()?,
-            height: u32::try_from(h).ok()?,
-        }))
-    }
-}
-
-fn replay_play_window<'g>(
-    graph: &'g Graph,
-    start_frame: &str,
-    events: &[PreviewEvent],
-    now_ms: f64,
-) -> Result<PlayWindow<'g>, String> {
-    let mut win = PlayWindow::open(graph, &js_str(start_frame))?;
-    for event in events {
-        match event {
-            PreviewEvent::Pointer { x, y, trigger } => {
-                let _ = win.pointer_event(*x, *y, *trigger)?;
-            }
-            PreviewEvent::Key(key) => {
-                let _ = win.key_event(*key)?;
-            }
-        }
-    }
-    if now_ms > 0.0 {
-        win.step_time(now_ms);
-    }
-    Ok(win)
-}
-
+/// Shell-owned state for slice U4.
 pub struct U4UiState {
     // Comments
     pub comments_show_resolved: bool,
@@ -527,15 +276,6 @@ pub struct U4UiState {
     pub lint_show_info: bool,
     pub lint_group_open: BTreeMap<String, bool>,
     pub lint_issues_cache: Vec<Value>,
-
-    // Prototype preview (`core-prototype::window::PlayWindow`)
-    pub preview_open: bool,
-    pub preview_graph: Option<Graph>,
-    pub preview_start_frame: String,
-    pub preview_events: Vec<PreviewEvent>,
-    pub preview_now_ms: f64,
-    pub preview_width: f64,
-    pub preview_height: f64,
 
     // Misc
     pub next_seq: u64,
@@ -564,13 +304,6 @@ impl Default for U4UiState {
             lint_show_info: true,
             lint_group_open: BTreeMap::new(),
             lint_issues_cache: Vec::new(),
-            preview_open: false,
-            preview_graph: None,
-            preview_start_frame: String::new(),
-            preview_events: Vec::new(),
-            preview_now_ms: 0.0,
-            preview_width: 320.0,
-            preview_height: 240.0,
             next_seq: 1,
             refresh_gen: 0,
         }
@@ -780,7 +513,7 @@ impl Shell {
             u4.set_show_add_variant(false);
             u4.set_is_instance(false);
             u4.set_show_variants_section(false);
-            u4.set_show_prototype(false);
+            self.prototype.refresh(&window, None);
             u4.set_comment_mode(false);
             u4.set_dm_show_selection(false);
             return;
@@ -999,150 +732,7 @@ impl Shell {
 
         let mut u4_state = self.u4.borrow_mut();
 
-        // -- Prototype section --
-        let show_proto = sel.len() == 1 && first_type != "CONNECTOR" && !first_type.is_empty();
-        u4.set_show_prototype(show_proto);
-        if show_proto
-            && let Some(node) = first
-            && let Some(node_id) = sel.first()
-        {
-            u4.set_prototype_inherited_count(inherited_reaction_count(g, node_id) as i32);
-            let show_overflow = matches!(first_type, "FRAME" | "COMPONENT" | "COMPONENT_SET");
-            u4.set_proto_show_overflow(show_overflow);
-            if show_overflow {
-                let dir = node
-                    .overflow_direction
-                    .value()
-                    .unwrap_or(&scene_graph::types::OverflowDirection::None);
-                u4.set_proto_overflow_label(overflow_label(dir).into());
-            }
-            let parent_scrolls = node
-                .parent_id
-                .value()
-                .and_then(Option::as_ref)
-                .and_then(|pid| g.node(pid))
-                .and_then(|p| p.overflow_direction.value())
-                .is_some_and(|d| *d != scene_graph::types::OverflowDirection::None);
-            u4.set_proto_show_scroll_behavior(parent_scrolls);
-            if parent_scrolls {
-                let sb = node
-                    .scroll_behavior
-                    .value()
-                    .unwrap_or(&scene_graph::types::ScrollBehavior::Scrolls);
-                u4.set_proto_scroll_behavior_label(scroll_behavior_label(sb).into());
-            }
-            let page_frames: BTreeMap<String, String> = g
-                .node(&app.editor.state.current_page_id)
-                .and_then(|p| p.child_ids.value())
-                .map(|children| {
-                    children
-                        .iter()
-                        .filter_map(|cid| {
-                            let cn = g.node(cid)?;
-                            let t = cn.type_.value()?.as_str();
-                            if matches!(t, "FRAME" | "COMPONENT" | "COMPONENT_SET" | "SECTION") {
-                                Some((s_of(cid), cn.name.value().map(s_of).unwrap_or_default()))
-                            } else {
-                                None
-                            }
-                        })
-                        .collect()
-                })
-                .unwrap_or_default();
-            let v_dests: BTreeMap<String, String> = variant_destinations(g, node_id)
-                .into_iter()
-                .map(|d| (d.value, d.label))
-                .collect();
-            let s_dests: BTreeMap<String, String> = scroll_destinations(g, node_id)
-                .into_iter()
-                .map(|d| (d.value, d.label))
-                .collect();
-            u4.set_proto_has_targets(!page_frames.is_empty());
-            let rx_json = node_reactions_json(node);
-            let rx_rows: Vec<PrototypeReactionRowData> = rx_json
-                .iter()
-                .enumerate()
-                .map(|(idx, rx)| {
-                    let id = rx
-                        .get("id")
-                        .and_then(Value::as_str)
-                        .map(str::to_owned)
-                        .unwrap_or_else(|| format!("rx-{idx}"));
-                    let trigger = rx
-                        .get("trigger")
-                        .and_then(|t| t.get("type"))
-                        .and_then(Value::as_str)
-                        .unwrap_or("ON_CLICK");
-                    let delay = rx
-                        .get("trigger")
-                        .and_then(|t| t.get("delay"))
-                        .and_then(Value::as_f64)
-                        .unwrap_or(0.0);
-                    let action = action_choice(rx)
-                        .ok()
-                        .flatten()
-                        .unwrap_or_else(|| "NAVIGATE".to_owned());
-                    let first_action = rx
-                        .get("actions")
-                        .and_then(Value::as_array)
-                        .and_then(|a| a.first());
-                    let dest_id = first_action
-                        .and_then(|a| a.get("nodeId"))
-                        .and_then(Value::as_str)
-                        .unwrap_or("")
-                        .to_owned();
-                    let dest_label = if dest_id.is_empty() {
-                        "None".to_owned()
-                    } else {
-                        page_frames
-                            .get(&dest_id)
-                            .or_else(|| v_dests.get(&dest_id))
-                            .or_else(|| s_dests.get(&dest_id))
-                            .cloned()
-                            .unwrap_or_else(|| dest_id.clone())
-                    };
-                    let show_dest = matches!(
-                        action.as_str(),
-                        "NAVIGATE" | "OVERLAY" | "CHANGE_TO" | "SCROLL_TO"
-                    );
-                    let transition = first_action
-                        .and_then(|a| a.get("transition"))
-                        .and_then(|t| t.get("type"))
-                        .and_then(Value::as_str)
-                        .unwrap_or("INSTANT");
-                    let duration = first_action
-                        .and_then(|a| a.get("transition"))
-                        .and_then(|t| t.get("duration"))
-                        .and_then(Value::as_f64)
-                        .unwrap_or(0.3);
-                    let animates = transition != "INSTANT";
-                    PrototypeReactionRowData {
-                        id: id.into(),
-                        trigger: trigger.into(),
-                        trigger_label: proto_trigger_label(trigger).into(),
-                        has_delay: trigger_has_delay(trigger),
-                        delay_ms: format!("{}", (delay * 1000.0).round() as i64).into(),
-                        action: action.as_str().into(),
-                        action_label: proto_action_label(&action).into(),
-                        dest_id: dest_id.into(),
-                        dest_label: dest_label.into(),
-                        show_dest,
-                        transition: transition.into(),
-                        transition_label: proto_transition_label(transition).into(),
-                        animates,
-                        duration_ms: format!("{}", (duration * 1000.0).round() as i64).into(),
-                    }
-                })
-                .collect();
-            // In place, so a scrubbed field keeps its row.
-            super::panels::sync_rows(u4.get_prototype_reactions(), rx_rows, |m| {
-                u4.set_prototype_reactions(m);
-            });
-        } else {
-            u4.set_proto_has_targets(false);
-            u4.set_prototype_reactions(ModelRc::default());
-            u4.set_prototype_inherited_count(0);
-        }
+        self.prototype.refresh(&window, Some(&app));
 
         // -- Comments --
         let comment_mode = app.editor.view.active_tool == "COMMENT";
@@ -1645,138 +1235,6 @@ impl Shell {
         let g = app.document.graph();
         let (kind, rest) = field.split_once(':')?;
         match kind {
-            "proto-trigger" => {
-                let opts = vec![
-                    ("ON_CLICK".into(), "On click".into()),
-                    ("ON_HOVER".into(), "While hovering".into()),
-                    ("ON_PRESS".into(), "While pressing".into()),
-                    ("MOUSE_ENTER".into(), "Mouse enter".into()),
-                    ("MOUSE_LEAVE".into(), "Mouse leave".into()),
-                    ("AFTER_TIMEOUT".into(), "After delay".into()),
-                ];
-                let cur = app
-                    .editor
-                    .state
-                    .selected_ids
-                    .first()
-                    .and_then(|id| g.node(id))
-                    .and_then(|n| {
-                        node_reactions_json(n)
-                            .into_iter()
-                            .find(|r| r.get("id").and_then(Value::as_str) == Some(rest))
-                    })
-                    .and_then(|r| {
-                        r.get("trigger")
-                            .and_then(|t| t.get("type"))
-                            .and_then(Value::as_str)
-                            .map(str::to_owned)
-                    });
-                Some(("Trigger", opts, cur))
-            }
-            "proto-action" => {
-                let opts = vec![
-                    ("NAVIGATE".into(), "Navigate to".into()),
-                    ("OVERLAY".into(), "Open overlay".into()),
-                    ("CHANGE_TO".into(), "Change to".into()),
-                    ("SCROLL_TO".into(), "Scroll to".into()),
-                    ("BACK".into(), "Back".into()),
-                    ("CLOSE".into(), "Close overlay".into()),
-                    ("SET_VARIABLE".into(), "Set variable".into()),
-                    ("SET_VARIABLE_MODE".into(), "Set variable mode".into()),
-                    ("CONDITIONAL".into(), "Conditional".into()),
-                ];
-                let cur = app
-                    .editor
-                    .state
-                    .selected_ids
-                    .first()
-                    .and_then(|id| g.node(id))
-                    .and_then(|n| {
-                        node_reactions_json(n)
-                            .into_iter()
-                            .find(|r| r.get("id").and_then(Value::as_str) == Some(rest))
-                    })
-                    .and_then(|r| action_choice(&r).ok().flatten());
-                Some(("Action", opts, cur))
-            }
-            "proto-dest" => {
-                let node_id = app.editor.state.selected_ids.first()?;
-                let node = g.node(node_id)?;
-                let rx = node_reactions_json(node)
-                    .into_iter()
-                    .find(|r| r.get("id").and_then(Value::as_str) == Some(rest))?;
-                let nav = rx
-                    .get("actions")
-                    .and_then(Value::as_array)
-                    .and_then(|a| a.first())
-                    .and_then(|a| a.get("navigation"))
-                    .and_then(Value::as_str)
-                    .unwrap_or("NAVIGATE");
-                let mut opts: Vec<(String, String)> = Vec::new();
-                if nav == "CHANGE_TO" {
-                    for d in variant_destinations(g, node_id) {
-                        opts.push((d.value, d.label));
-                    }
-                } else if nav == "SCROLL_TO" {
-                    for d in scroll_destinations(g, node_id) {
-                        opts.push((d.value, d.label));
-                    }
-                } else if let Some(children) = g
-                    .node(&app.editor.state.current_page_id)
-                    .and_then(|p| p.child_ids.value())
-                {
-                    for cid in children {
-                        if cid == node_id {
-                            continue;
-                        }
-                        if let Some(cn) = g.node(cid) {
-                            let t = cn.type_.value().map(|ty| ty.as_str()).unwrap_or("");
-                            if matches!(t, "FRAME" | "COMPONENT" | "COMPONENT_SET" | "SECTION") {
-                                opts.push((
-                                    s_of(cid),
-                                    cn.name.value().map(s_of).unwrap_or_default(),
-                                ));
-                            }
-                        }
-                    }
-                }
-                let cur = rx
-                    .get("actions")
-                    .and_then(Value::as_array)
-                    .and_then(|a| a.first())
-                    .and_then(|a| a.get("nodeId"))
-                    .and_then(Value::as_str)
-                    .map(str::to_owned);
-                Some(("Destination", opts, cur))
-            }
-            "proto-transition" => {
-                let opts = vec![
-                    ("INSTANT".into(), "Instant".into()),
-                    ("DISSOLVE".into(), "Dissolve".into()),
-                    ("SMART_ANIMATE".into(), "Smart animate".into()),
-                ];
-                let cur = app
-                    .editor
-                    .state
-                    .selected_ids
-                    .first()
-                    .and_then(|id| g.node(id))
-                    .and_then(|n| {
-                        node_reactions_json(n)
-                            .into_iter()
-                            .find(|r| r.get("id").and_then(Value::as_str) == Some(rest))
-                    })
-                    .and_then(|r| {
-                        r.get("actions")
-                            .and_then(Value::as_array)
-                            .and_then(|a| a.first())
-                            .and_then(|a| a.get("transition"))
-                            .and_then(|t| t.get("type"))
-                            .and_then(Value::as_str)
-                            .map(str::to_owned)
-                    });
-                Some(("Animation", opts, cur))
-            }
             "instance-variant" => {
                 let inst_id = app.editor.state.selected_ids.first()?;
                 let main_id = g.instance_main_component(inst_id)?;
@@ -1797,44 +1255,11 @@ impl Shell {
                     .map(|(_, v)| s_of(v));
                 Some(("Variant", opts, cur))
             }
-            "proto-overflow" => {
-                let opts = vec![
-                    ("NONE".into(), "No scrolling".into()),
-                    ("VERTICAL".into(), "Vertical".into()),
-                    ("HORIZONTAL".into(), "Horizontal".into()),
-                    ("BOTH".into(), "Both".into()),
-                ];
-                let cur = app
-                    .editor
-                    .state
-                    .selected_ids
-                    .first()
-                    .and_then(|id| g.node(id))
-                    .and_then(|n| n.overflow_direction.value())
-                    .map(|d| d.as_str().to_owned());
-                Some(("Overflow scrolling", opts, cur))
-            }
-            "proto-scroll-behavior" => {
-                let opts = vec![
-                    ("SCROLLS".into(), "Scrolls with parent".into()),
-                    ("FIXED".into(), "Fixed (stay in place)".into()),
-                    ("STICKY_SCROLLS".into(), "Sticky (stop at top edge)".into()),
-                ];
-                let cur = app
-                    .editor
-                    .state
-                    .selected_ids
-                    .first()
-                    .and_then(|id| g.node(id))
-                    .and_then(|n| n.scroll_behavior.value())
-                    .map(|d| d.as_str().to_owned());
-                Some(("Scroll behavior", opts, cur))
-            }
             "comp-annotation-cat" => {
                 let opts = vec![("".into(), "Default".into())];
                 Some(("Category", opts, Some(String::new())))
             }
-            _ => None,
+            _ => super::prototype::menu(&app, kind, rest),
         }
     }
 
@@ -1842,57 +1267,8 @@ impl Shell {
         let Some(app_rc) = self.app() else {
             return false;
         };
-        if kind == "proto-overflow" {
-            use scene_graph::types::OverflowDirection;
-            let dir = match value {
-                "VERTICAL" => OverflowDirection::Vertical,
-                "HORIZONTAL" => OverflowDirection::Horizontal,
-                "BOTH" => OverflowDirection::Both,
-                _ => OverflowDirection::None,
-            };
-            let mut app = app_rc.borrow_mut();
-            let App {
-                document, editor, ..
-            } = &mut *app;
-            let Some(nid) = editor.state.selected_ids.first().cloned() else {
-                return false;
-            };
-            let patch = NodePatch(vec![NodeField::Overflowdirection(Slot::Value(dir))]);
-            let _ = editor.update_node_with_undo(
-                document.graph_mut(),
-                &nid,
-                &patch,
-                js_str("Change overflow scrolling"),
-            );
-            app.dirty = true;
-            drop(app);
-            self.after_panel_edit();
-            return true;
-        }
-        if kind == "proto-scroll-behavior" {
-            use scene_graph::types::ScrollBehavior;
-            let sb = match value {
-                "FIXED" => ScrollBehavior::Fixed,
-                "STICKY_SCROLLS" => ScrollBehavior::StickyScrolls,
-                _ => ScrollBehavior::Scrolls,
-            };
-            let mut app = app_rc.borrow_mut();
-            let App {
-                document, editor, ..
-            } = &mut *app;
-            let Some(nid) = editor.state.selected_ids.first().cloned() else {
-                return false;
-            };
-            let patch = NodePatch(vec![NodeField::Scrollbehavior(Slot::Value(sb))]);
-            let _ = editor.update_node_with_undo(
-                document.graph_mut(),
-                &nid,
-                &patch,
-                js_str("Change scroll behavior"),
-            );
-            app.dirty = true;
-            drop(app);
-            self.after_panel_edit();
+        if kind.starts_with("proto-") {
+            self.prototype_change(|app| super::prototype::pick(app, kind, rest, value));
             return true;
         }
         if kind == "comp-annotation-cat" {
@@ -1917,296 +1293,21 @@ impl Shell {
             self.after_panel_edit();
             return true;
         }
-        let updated = {
-            let mut app = app_rc.borrow_mut();
-            let Some(node_id) = app.editor.state.selected_ids.first().cloned() else {
-                return false;
-            };
-            let Some(node) = app.document.graph().node(&node_id).cloned() else {
-                return false;
-            };
-            let list = node_reactions_json(&node);
-            let next_list = with_reaction_change(&list, rest, |rx| match kind {
-                "proto-trigger" => set_trigger_type(rx, value),
-                "proto-action" => set_action_choice(rx, value),
-                "proto-dest" => set_target(rx, if value.is_empty() { None } else { Some(value) }),
-                "proto-transition" => set_transition(rx, value),
-                _ => Ok(rx.clone()),
-            });
-            let Ok(next_list) = next_list else {
-                return false;
-            };
-            write_node_reactions(&mut app, &node_id, &next_list).is_ok()
-        };
-        if updated {
-            self.after_panel_edit();
-        }
-        updated
+        false
     }
 
     pub(super) fn commit_u4_field(&mut self, id: &str, text: &str) -> bool {
-        let Some((kind, rest)) = id.split_once(':') else {
+        let Some((kind, rest)) = id
+            .split_once(':')
+            .filter(|(kind, _)| kind.starts_with("proto-"))
+        else {
             return false;
         };
-        if !matches!(kind, "proto-delay" | "proto-duration") {
-            return false;
-        }
-        let Ok(ms) = text.trim().trim_end_matches("ms").trim().parse::<f64>() else {
-            return true;
-        };
-        let secs = (ms / 1000.0).max(0.0);
-        let Some(app_rc) = self.app() else {
-            return true;
-        };
-        let mut app = app_rc.borrow_mut();
-        let Some(node_id) = app.editor.state.selected_ids.first().cloned() else {
-            return true;
-        };
-        let Some(node) = app.document.graph().node(&node_id).cloned() else {
-            return true;
-        };
-        let list = node_reactions_json(&node);
-        let next_list = with_reaction_change(&list, rest, |rx| {
-            if kind == "proto-delay" {
-                set_delay(rx, secs)
-            } else {
-                set_transition_duration(rx, secs)
-            }
-        });
-        if let Ok(next_list) = next_list {
-            let _ = write_node_reactions(&mut app, &node_id, &next_list);
-        }
-        drop(app);
-        self.after_panel_edit();
+        self.prototype_change(|app| super::prototype::commit(app, kind, rest, text));
         true
     }
 
-    pub(super) fn toggle_prototype_preview(&mut self) {
-        if self.u4.borrow().preview_open {
-            self.close_prototype_preview();
-        } else {
-            self.open_prototype_preview();
-        }
-    }
-
-    pub(super) fn open_prototype_preview(&mut self) {
-        let Some(app_rc) = self.app() else { return };
-        let (snapshot_graph, start_id) = {
-            let app = app_rc.borrow();
-            let g = app.document.graph();
-            let selected = app
-                .editor
-                .state
-                .selected_ids
-                .first()
-                .and_then(|id| g.node(id));
-            let start = top_frame_of(g, selected).or_else(|| {
-                g.node(&app.page_id)
-                    .and_then(|p| p.child_ids.value())
-                    .and_then(|kids| {
-                        kids.iter().find_map(|kid| {
-                            let n = g.node(kid)?;
-                            top_frame_of(g, Some(n))
-                        })
-                    })
-            });
-            let Some(start) = start else {
-                drop(app);
-                self.toast("Select a frame to preview", ToastTone::Default);
-                return;
-            };
-            if let Err(err) = PlayWindow::open(g, &start) {
-                drop(app);
-                self.toast(&err, ToastTone::Error);
-                return;
-            }
-            let page_ids = g.get_pages(false);
-            let mut root_ids = Vec::new();
-            for pid in &page_ids {
-                if let Some(kids) = g.node(pid).and_then(|p| p.child_ids.value()) {
-                    root_ids.extend(kids.iter().cloned());
-                }
-            }
-            let copy = extract_page_context(
-                g,
-                &page_ids,
-                &root_ids,
-                ExtractOptions {
-                    component_sets: true,
-                    share_tables: true,
-                },
-            );
-            let copy = match copy {
-                Ok(c) => c,
-                Err(err) => {
-                    drop(app);
-                    self.toast(&err, ToastTone::Error);
-                    return;
-                }
-            };
-            (copy, s_of(&start))
-        };
-        {
-            let mut st = self.u4.borrow_mut();
-            st.preview_open = true;
-            st.preview_graph = Some(snapshot_graph);
-            st.preview_start_frame = start_id;
-            st.preview_events.clear();
-            st.preview_now_ms = 0.0;
-        }
-        self.sync_preview_ui();
-    }
-
-    pub(super) fn close_prototype_preview(&mut self) {
-        {
-            let mut st = self.u4.borrow_mut();
-            st.preview_open = false;
-            st.preview_graph = None;
-            st.preview_start_frame.clear();
-            st.preview_events.clear();
-            st.preview_now_ms = 0.0;
-        }
-        if let Some(window) = self.window() {
-            window.global::<U4>().set_preview_open(false);
-        }
-    }
-
-    pub(super) fn preview_send_key(&mut self, key: WindowKey) {
-        let should_close = {
-            let mut st = self.u4.borrow_mut();
-            if !st.preview_open {
-                return;
-            }
-            if key == WindowKey::Restart {
-                st.preview_events.clear();
-                st.preview_now_ms = 0.0;
-                false
-            } else {
-                st.preview_events.push(PreviewEvent::Key(key));
-                match st.preview_graph.as_ref() {
-                    Some(g) => replay_play_window(
-                        g,
-                        &st.preview_start_frame,
-                        &st.preview_events,
-                        st.preview_now_ms,
-                    )
-                    .map(|w| w.is_closed())
-                    .unwrap_or(true),
-                    None => true,
-                }
-            }
-        };
-        if should_close {
-            self.close_prototype_preview();
-        } else {
-            self.sync_preview_ui();
-        }
-    }
-
-    pub(super) fn preview_click(&mut self, norm_x: f32, norm_y: f32) {
-        let should_close = {
-            let mut st = self.u4.borrow_mut();
-            if !st.preview_open {
-                return;
-            }
-            let x = f64::from(norm_x.clamp(0.0, 1.0)) * st.preview_width.max(1.0);
-            let y = f64::from(norm_y.clamp(0.0, 1.0)) * st.preview_height.max(1.0);
-            st.preview_events.push(PreviewEvent::Pointer {
-                x,
-                y,
-                trigger: PrototypeTriggerType::OnClick,
-            });
-            match st.preview_graph.as_ref() {
-                Some(g) => replay_play_window(
-                    g,
-                    &st.preview_start_frame,
-                    &st.preview_events,
-                    st.preview_now_ms,
-                )
-                .map(|w| w.is_closed())
-                .unwrap_or(true),
-                None => true,
-            }
-        };
-        if should_close {
-            self.close_prototype_preview();
-        } else {
-            self.sync_preview_ui();
-        }
-    }
-
-    fn sync_preview_ui(&mut self) {
-        let Some(window) = self.window() else { return };
-        let u4 = window.global::<U4>();
-        let mut st = self.u4.borrow_mut();
-        if !st.preview_open {
-            u4.set_preview_open(false);
-            return;
-        }
-        let Some(graph) = st.preview_graph.as_ref() else {
-            u4.set_preview_open(false);
-            return;
-        };
-        let Ok(mut play_win) = replay_play_window(
-            graph,
-            &st.preview_start_frame,
-            &st.preview_events,
-            st.preview_now_ms,
-        ) else {
-            st.preview_open = false;
-            u4.set_preview_open(false);
-            return;
-        };
-        let shown = play_win.shown_frame();
-        let name = graph
-            .node(&shown)
-            .and_then(|n| n.name.value())
-            .map(s_of)
-            .unwrap_or_else(|| "Preview".to_owned());
-        let (w, h) = graph
-            .node(&shown)
-            .map(|n| {
-                let b = graph.axis_aligned_world_bounds(n);
-                (b.width.max(1.0), b.height.max(1.0))
-            })
-            .unwrap_or((320.0, 240.0));
-        let overlay_count = i32::try_from(play_win.overlays().len()).unwrap_or(0);
-        let can_back = play_win.session().history.len() > 1 || overlay_count > 0;
-        let max_side = w.max(h);
-        let scale = if max_side > 1024.0 {
-            1024.0 / max_side
-        } else {
-            1.0
-        };
-        let capture = Rc::new(RefCell::new(None));
-        let mut renderer = DesktopSnapshotRenderer {
-            state: Rc::new(RefCell::new(SkiaState::new())),
-            capture: Rc::clone(&capture),
-        };
-        let _ = play_win.snapshot(&mut renderer, scale);
-        st.preview_width = w;
-        st.preview_height = h;
-        if let Some(captured) = capture.borrow_mut().take() {
-            let buf = slint::SharedPixelBuffer::<slint::Rgba8Pixel>::clone_from_slice(
-                &captured.pixels,
-                captured.width,
-                captured.height,
-            );
-            u4.set_preview_image(slint::Image::from_rgba8_premultiplied(buf));
-        }
-        u4.set_preview_open(true);
-        u4.set_preview_frame_name(name.into());
-        u4.set_preview_width(w as f32);
-        u4.set_preview_height(h as f32);
-        u4.set_preview_overlay_count(overlay_count);
-        u4.set_preview_can_go_back(can_back);
-    }
-
     pub(super) fn escape_u4_overlay(&mut self) -> bool {
-        if self.u4.borrow().preview_open {
-            self.preview_send_key(WindowKey::Escape);
-            return true;
-        }
         if self.escape_variables() {
             return true;
         }
@@ -2323,66 +1424,6 @@ pub fn install(window: &MainWindow, shell: &Rc<RefCell<Shell>>) {
                 if let Some(w) = s.window() {
                     w.global::<U4>().set_variant_conflict(conflict);
                 }
-            });
-        });
-    }
-
-    // Prototype editing
-    {
-        let with = with.clone();
-        u4.on_prototype_add(move || {
-            with(&|s| {
-                let id = s.u4.borrow_mut().next_id("rx");
-                if let Some(app_rc) = s.app() {
-                    let mut app = app_rc.borrow_mut();
-                    let Some(nid) = app.editor.state.selected_ids.first().cloned() else {
-                        return;
-                    };
-                    let Some(node) = app.document.graph().node(&nid).cloned() else {
-                        return;
-                    };
-                    let list = node_reactions_json(&node);
-                    let rx = create_reaction(&id);
-                    let next_list = with_reaction(&list, rx);
-                    let _ = write_node_reactions(&mut app, &nid, &next_list);
-                }
-                s.after_panel_edit();
-            });
-        });
-    }
-    {
-        let with = with.clone();
-        u4.on_prototype_remove(move |rx_id| {
-            with(&|s| {
-                if let Some(app_rc) = s.app() {
-                    let mut app = app_rc.borrow_mut();
-                    let Some(nid) = app.editor.state.selected_ids.first().cloned() else {
-                        return;
-                    };
-                    let Some(node) = app.document.graph().node(&nid).cloned() else {
-                        return;
-                    };
-                    let list = node_reactions_json(&node);
-                    let next_list = without_reaction(&list, &rx_id);
-                    let _ = write_node_reactions(&mut app, &nid, &next_list);
-                }
-                s.after_panel_edit();
-            });
-        });
-    }
-    {
-        let with = with.clone();
-        u4.on_prototype_set_delay(move |rx_id, ms| {
-            with(&|s| {
-                s.commit_u4_field(&format!("proto-delay:{rx_id}"), &ms);
-            });
-        });
-    }
-    {
-        let with = with.clone();
-        u4.on_prototype_set_duration(move |rx_id, ms| {
-            with(&|s| {
-                s.commit_u4_field(&format!("proto-duration:{rx_id}"), &ms);
             });
         });
     }
@@ -3134,37 +2175,6 @@ pub fn install(window: &MainWindow, shell: &Rc<RefCell<Shell>>) {
             with(&|s| {
                 s.refresh_u4();
             });
-        });
-    }
-    // Prototype preview (`core-prototype::window::PlayWindow`)
-    {
-        let with = with.clone();
-        u4.on_preview_open_requested(move || {
-            with(&|s| s.open_prototype_preview());
-        });
-    }
-    {
-        let with = with.clone();
-        u4.on_preview_close(move || {
-            with(&|s| s.close_prototype_preview());
-        });
-    }
-    {
-        let with = with.clone();
-        u4.on_preview_restart(move || {
-            with(&|s| s.preview_send_key(WindowKey::Restart));
-        });
-    }
-    {
-        let with = with.clone();
-        u4.on_preview_back(move || {
-            with(&|s| s.preview_send_key(WindowKey::Back));
-        });
-    }
-    {
-        let with = with.clone();
-        u4.on_preview_pointer_click(move |nx, ny| {
-            with(&|s| s.preview_click(nx, ny));
         });
     }
     {

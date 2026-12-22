@@ -16,7 +16,9 @@ import { SideLayout, SplitHandle } from "splitter.slint";
 import { Panels, LeftPanel, ColorPickerPopover, FontPickerPopover, SelectMenuPopover, HtmlExportPopover, PageRowData, LayerRowData, PaintRowData, EffectRowData, LayoutGridRowData, GridTrackRowData, SelectionColorRowData, VarModeAppliedRowData, FramePresetItemData, FramePresetCategoryData, SlotPreferredRowData, SlotRowData, FontAxisRowData, ExportRowData, FontRowData } from "panels.slint";
 import { Vars, VarsMenuItem, VarsCollectionRow, VarsGroupRow, VarsModeColumn, VarsCell, VarsRow, VarsModeEdit, VarsPiece, VarsLine, VarsValue, VarsScope, VarsPickItem, VarsImportRow, VarsPair, VarsReviewRow, VarsBound, VarModeMenuColData, VarModeMenuModeData } from "variables-state.slint";
 import { VariablesDialog, VariableBindingPopover, VariableModeMenuPopover } from "variables.slint";
-import { U4, CommentPinsOverlay, CommentDeleteDialog, DesignMemoryDialog, PrototypePreviewOverlay, VariantPropRowData, InstanceVariantRowData, ComponentPropRowData, PrototypeReactionRowData, CommentThreadRowData, CommentPinData, CommentReplyData, DesignMemoryRuleData, DesignMemoryDecisionData, DesignMemoryExampleData, LintIssueRowData, LintGroupRowData } from "u4.slint";
+import { U4, CommentPinsOverlay, CommentDeleteDialog, DesignMemoryDialog, VariantPropRowData, InstanceVariantRowData, ComponentPropRowData, CommentThreadRowData, CommentPinData, CommentReplyData, DesignMemoryRuleData, DesignMemoryDecisionData, DesignMemoryExampleData, LintIssueRowData, LintGroupRowData } from "u4.slint";
+import { Proto, ProtoRowData } from "prototype.slint";
+import { PreviewPill, PreviewRefusal } from "preview.slint";
 import { U7, BrowserToolbarPopover } from "u7.slint";
 import { U8, StockPhotoRowData, MediaSettingsContent, ImageAIPromptDialog, PhotoPickerPopover } from "u8.slint";
 import { ContextMenuLayer, ContextMenuUi, ContextRowData } from "context-menu.slint";
@@ -26,7 +28,7 @@ import { Icons, InsertIconButton, IconPickerPopover, IconEditsDialog, IconCellDa
 import { UI5, CredentialAccessSection, ShowUiPill, RenameSelectionDialog, TextLinkPopover, CardSurface } from "ui5.slint";
 import { U9P2, LayerTypeItemData, LayerTypeMenuPopover, ComponentToFrameDialog } from "u9p2.slint";
 import { Panes, PaneHeaderData, PaneSeamData, PaneChrome, PaneMenuLayer } from "panes.slint";
-export { Icons, IconCellData, IconGroupData, IconSetRowData, IconRangeData, IconToggleData, Vars, VarsMenuItem, VarsCollectionRow, VarsGroupRow, VarsModeColumn, VarsCell, VarsRow, VarsModeEdit, VarsPiece, VarsLine, VarsValue, VarsScope, VarsPickItem, VarsImportRow, VarsPair, VarsReviewRow, VarsBound, VarModeMenuColData, VarModeMenuModeData, UI5, U9P2, LayerTypeItemData, MenuModel, Theme, Panels, PageRowData, LayerRowData, PaintRowData, EffectRowData, LayoutGridRowData, GridTrackRowData, SelectionColorRowData, VarModeAppliedRowData, FramePresetItemData, FramePresetCategoryData, SlotPreferredRowData, SlotRowData, FontAxisRowData, ExportRowData, FontRowData, U4, U7, U8, SH, U9, AssetVariantRowData, AssetItemData, AssetGridRowData, AssetGroupData, LibrarySummaryRowData, MissingLibraryRowData, LibraryUpdateGroupRowData, PublishChangeRowData, StockPhotoRowData, ShortcutRowData, ShortcutGroupData, DiagnosticRowData, VariantPropRowData, InstanceVariantRowData, ComponentPropRowData, PrototypeReactionRowData, CommentThreadRowData, CommentPinData, CommentReplyData, DesignMemoryRuleData, DesignMemoryDecisionData, DesignMemoryExampleData, LintIssueRowData, LintGroupRowData, ContextMenuUi, ContextRowData, Num, Reorder, SideLayout, Tips, Panes, PaneHeaderData, PaneSeamData }
+export { Proto, ProtoRowData, Icons, IconCellData, IconGroupData, IconSetRowData, IconRangeData, IconToggleData, Vars, VarsMenuItem, VarsCollectionRow, VarsGroupRow, VarsModeColumn, VarsCell, VarsRow, VarsModeEdit, VarsPiece, VarsLine, VarsValue, VarsScope, VarsPickItem, VarsImportRow, VarsPair, VarsReviewRow, VarsBound, VarModeMenuColData, VarModeMenuModeData, UI5, U9P2, LayerTypeItemData, MenuModel, Theme, Panels, PageRowData, LayerRowData, PaintRowData, EffectRowData, LayoutGridRowData, GridTrackRowData, SelectionColorRowData, VarModeAppliedRowData, FramePresetItemData, FramePresetCategoryData, SlotPreferredRowData, SlotRowData, FontAxisRowData, ExportRowData, FontRowData, U4, U7, U8, SH, U9, AssetVariantRowData, AssetItemData, AssetGridRowData, AssetGroupData, LibrarySummaryRowData, MissingLibraryRowData, LibraryUpdateGroupRowData, PublishChangeRowData, StockPhotoRowData, ShortcutRowData, ShortcutGroupData, DiagnosticRowData, VariantPropRowData, InstanceVariantRowData, ComponentPropRowData, CommentThreadRowData, CommentPinData, CommentReplyData, DesignMemoryRuleData, DesignMemoryDecisionData, DesignMemoryExampleData, LintIssueRowData, LintGroupRowData, ContextMenuUi, ContextRowData, Num, Reorder, SideLayout, Tips, Panes, PaneHeaderData, PaneSeamData }
 
 /// A conflicting variable collection or shared style row shown in `ClipboardImportDialog`.
 export struct ClipboardConflictRowData {
@@ -5089,7 +5091,7 @@ export component MainWindow inherits MenuWindow {
             spacing: 0;
             top-bar := ShellTopBar {
                 controls-over-bar: root.controls-over-bar;
-                show-actions: root.show-actions;
+                show-actions: root.show-actions && !Proto.alone;
                 preview-label: root.preview-label;
                 settings-label: root.settings-label;
                 tabs: root.tabs;
@@ -5111,8 +5113,8 @@ export component MainWindow inherits MenuWindow {
             // The left sidebar (`EditorWorkspace.vue`: a `px` splitter panel holding the card
             // and its 10px inset).
             left-area := Rectangle {
-                width: !root.show-home && Panels.open ? SideLayout.sidebar-width : 0px;
-                visible: !root.show-home && Panels.open;
+                width: !root.show-home && Panels.open && !Proto.alone ? SideLayout.sidebar-width : 0px;
+                visible: !root.show-home && Panels.open && !Proto.alone;
                 PanelCard {
                     x: left-panel.x;
                     y: left-panel.y;
@@ -5154,7 +5156,13 @@ export component MainWindow inherits MenuWindow {
                             root.canvas-pointer(1, self.mouse-x, self.mouse-y, 0, event.modifiers.control, event.modifiers.alt, event.modifiers.shift, event.modifiers.meta);
                         }
                     }
+                    changed has-hover => {
+                        if (Proto.previewing && !self.has-hover) { Proto.left(); }
+                    }
                     scroll-event(event) => {
+                        if (Proto.previewing && Proto.wheel(self.mouse-x, self.mouse-y, event.delta-x / 1px, event.delta-y / 1px, event.modifiers.control, event.modifiers.meta, event.modifiers.shift)) {
+                            return accept;
+                        }
                         root.scroll(self.mouse-x, self.mouse-y, event.delta-x / 1px, event.delta-y / 1px, event.modifiers.control, event.modifiers.meta, event.modifiers.shift);
                         return accept;
                     }
@@ -5204,7 +5212,7 @@ export component MainWindow inherits MenuWindow {
                 toolbar := EditorToolbar {
                     x: SH.show-rulers ? Tokens.spacing * 8 : Tokens.spacing * 3;
                     y: SH.show-rulers ? Tokens.spacing * 8 : Tokens.spacing * 3;
-                    visible: !root.show-home && !UI5.ui-hidden;
+                    visible: !root.show-home && !UI5.ui-hidden && !Proto.alone;
                     tools: root.tools;
                     label: root.toolbar-label;
                     choose(id) => { root.tool-chosen(id); keys.focus(); }
@@ -5215,15 +5223,24 @@ export component MainWindow inherits MenuWindow {
                 if !root.show-home && SH.zoom-open: TouchArea {
                     clicked => { SH.zoom-close(); }
                 }
-                if !root.show-home && UI5.ui-hidden: ShowUiPill {
+                if !root.show-home && UI5.ui-hidden && !Proto.alone: ShowUiPill {
                     x: SH.show-rulers ? 34px : 10px;
                     y: self.x;
                 }
-                if !root.show-home && !UI5.ui-hidden: ZoomDropdownPill {
+                if !root.show-home && Proto.alone: PreviewPill {
+                    x: 10px;
+                    y: 10px;
+                }
+                if !root.show-home && Proto.previewing && Proto.refusal != "": PreviewRefusal {
+                    x: 16px;
+                    y: 16px;
+                    width: parent.width - 32px;
+                }
+                if !root.show-home && !UI5.ui-hidden && !Proto.alone: ZoomDropdownPill {
                     x: parent.width - self.width - Tokens.spacing * 3;
                     y: parent.height - self.height - Tokens.spacing * 3;
                 }
-                if !root.show-home && (U4.comment-mode || U4.comment-pins.length > 0): CommentPinsOverlay {
+                if !root.show-home && !Proto.previewing && (U4.comment-mode || U4.comment-pins.length > 0): CommentPinsOverlay {
                     x: 0;
                     y: 0;
                     width: parent.width;
@@ -5304,7 +5321,7 @@ export component MainWindow inherits MenuWindow {
 
     // The sidebar's edge (`SplitterResizeHandle`): it stays at the window's edge while the sidebar
     // is closed, to pull it open again.
-    if !root.show-home && !UI5.ui-hidden: SplitHandle {
+    if !root.show-home && !UI5.ui-hidden && !Proto.alone: SplitHandle {
         property <length> from;
         x: (Panels.open ? SideLayout.sidebar-width : 0px) - 4px;
         y: canvas-area.absolute-position.y - root.absolute-position.y;
@@ -5638,13 +5655,6 @@ export component MainWindow inherits MenuWindow {
     }
 
     CommentDeleteDialog {
-        x: 0;
-        y: 0;
-        width: root.width;
-        height: root.height;
-    }
-
-    PrototypePreviewOverlay {
         x: 0;
         y: 0;
         width: root.width;

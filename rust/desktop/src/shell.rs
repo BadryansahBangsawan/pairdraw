@@ -38,6 +38,7 @@ mod layer_icons;
 mod num;
 mod panels;
 mod panes;
+pub mod prototype;
 mod reorder;
 pub mod services;
 mod settings;
@@ -1112,6 +1113,8 @@ pub struct Shell {
     pub(crate) icons: RefCell<icons::IconUiState>,
     /// The open tours, which follow the app's theme.
     tours: Vec<tour::Tour>,
+    /// The design panel's Prototype section and play on the canvas (`shell/prototype.rs`).
+    prototype: prototype::PrototypeUi,
     thumbnails: RefCell<thumbnails::Thumbnails>,
 }
 
@@ -1529,7 +1532,7 @@ impl Shell {
                 self.set_tool(if is_comment { "SELECT" } else { "COMMENT" });
             }
             "toggle-preview" | "present" => {
-                self.toggle_prototype_preview();
+                self.toggle_play();
             }
             "copy-as-png" => {
                 self.run_clipboard_action(ClipboardAction::CopyAsPng);
@@ -1629,7 +1632,8 @@ impl Shell {
 
     /// The registry's input state for a key on the canvas.
     fn shortcut_state(&self) -> ShortcutState {
-        let facts = profile_facts("design", "design");
+        let view = if self.playing() { "play" } else { "design" };
+        let facts = profile_facts("design", view);
         ShortcutState {
             shortcuts_mode: facts.shortcuts,
             tool_keys: facts
@@ -1658,7 +1662,8 @@ impl Shell {
             self.open_palette();
             return true;
         }
-        if platform_modifier && !event.alt_key && !event.shift_key {
+        let playing = self.playing();
+        if !playing && platform_modifier && !event.alt_key && !event.shift_key {
             match event.code.as_str() {
                 "KeyC" => return self.dispatch("copy"),
                 "KeyX" => return self.dispatch("cut"),
@@ -1668,8 +1673,8 @@ impl Shell {
         }
         if platform_modifier && event.alt_key && !event.shift_key {
             match event.code.as_str() {
-                "KeyC" => return self.dispatch("copy-properties"),
-                "KeyV" => return self.dispatch("paste-properties"),
+                "KeyC" if !playing => return self.dispatch("copy-properties"),
+                "KeyV" if !playing => return self.dispatch("paste-properties"),
                 "Enter" => return self.dispatch("toggle-preview"),
                 _ => {}
             }
@@ -1682,7 +1687,7 @@ impl Shell {
             self.sh_shortcuts_toggle();
             return true;
         }
-        if self.canvas_key(event) {
+        if !playing && self.canvas_key(event) {
             return true;
         }
         let resolution = resolve_shortcuts(event, key_platform(), &self.shortcut_state());
@@ -1691,6 +1696,7 @@ impl Shell {
         // records the tool Z replaces.
         if event.code == "KeyZ"
             && !event.repeat
+            && !playing
             && !platform_modifier
             && !event.alt_key
             && !event.shift_key
@@ -2328,6 +2334,7 @@ pub fn install(
             context_menu: RefCell::default(),
             icons: RefCell::default(),
             tours: Vec::new(),
+            prototype: prototype::PrototypeUi::default(),
             thumbnails: RefCell::default(),
         })
     });
@@ -2365,6 +2372,7 @@ pub fn install(
     ui5::install(window, &shell);
     context_menu::install(window, &shell);
     icons::install(window, &shell);
+    prototype::install(window, &shell);
     let weak = Rc::downgrade(&shell);
     let with = move |f: &dyn Fn(&mut Shell)| {
         if let Some(shell) = weak.upgrade() {

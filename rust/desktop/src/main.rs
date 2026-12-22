@@ -8,6 +8,7 @@
 mod ctx_shots;
 mod icon_shots;
 mod icon_stub;
+mod proto_shots;
 mod u12_shots;
 mod ui5_shots;
 mod variables_shots;
@@ -88,6 +89,7 @@ impl Shared {
                 render,
                 page_id,
                 viewport,
+                play,
                 ..
             } = &mut *app;
             gpu.render(
@@ -96,7 +98,10 @@ impl Shared {
                 page_id,
                 viewport,
                 dpr,
-                Some(&screen),
+                pairdraw_desktop::render::Over {
+                    overlays: Some(&screen),
+                    play: play.as_deref(),
+                },
             )
         };
         match result {
@@ -885,6 +890,16 @@ fn run_shot(options: &Options, out: &str, state: &str) -> Result<(), String> {
             println!("shot {state} -> {out}");
             return Ok(());
         }
+        proto if proto.starts_with("u16-") => {
+            shell.borrow_mut().dispatch("new");
+            pairdraw_desktop::snapshot_headless_with_overlays(2.0)?;
+            pairdraw_desktop::install_system_fonts();
+            proto_shots::show(&shell, &proto[4..])?;
+            let png = pairdraw_desktop::snapshot_headless_with_overlays(2.0)?;
+            std::fs::write(out, &png).map_err(|error| format!("write {out}: {error}"))?;
+            println!("shot {state} -> {out}");
+            return Ok(());
+        }
         ui5 if ui5.starts_with("ui5-") || ui5.starts_with("u15-") => {
             shell.borrow_mut().dispatch("new");
             pairdraw_desktop::snapshot_headless_with_overlays(2.0)?;
@@ -1659,14 +1674,15 @@ fn u4_shot_state(
             drag("FRAME", 480.0, 180.0, 700.0, 380.0);
             click(270.0, 280.0, false);
             panels.invoke_choose_view("design".into());
-            u4.invoke_prototype_add();
-            let rx_id = u4
-                .get_prototype_reactions()
+            let proto = window.global::<pairdraw_desktop::Proto>();
+            proto.invoke_add();
+            let field = proto
+                .get_rows()
                 .iter()
-                .next()
-                .map(|r| r.id)
+                .find(|row| row.id.starts_with("proto-dest:"))
+                .map(|row| row.id)
                 .unwrap_or_default();
-            panels.invoke_open_menu(format!("proto-dest:{rx_id}").into(), 100.0, 600.0, 160.0);
+            panels.invoke_open_menu(field, 100.0, 600.0, 160.0);
             panels.invoke_menu_pick(0);
             panels.set_design_scroll(-420.0);
         }

@@ -1,12 +1,12 @@
 //! Integration tests covering slice U4 pass 2 behaviors:
 //! - Variables Inspector (CSS name, scopes, description), type filter, and live Stylesheet CSS.
 //! - Component panel Documentation (link validation), Annotations, Properties, and Behaviour.
-//! - Prototype Overflow scrolling, Scroll behavior, and PlayWindow preview Escape handling.
+//! - Prototype Overflow scrolling, scroll behavior, and leaving play with Escape.
 //! - Comments generated guest author identity, card order, and reply count.
 //! - Design check (Lint) tab switching and severity filtering.
 
 use pairdraw_desktop::{
-    Panels, PointerKind, U4, Vars, headless_app, headless_shell, headless_window,
+    Panels, PointerKind, Proto, U4, Vars, headless_app, headless_shell, headless_window,
 };
 use slint::{ComponentHandle as _, Model as _};
 
@@ -134,14 +134,22 @@ fn u4_pass2_behaviors_end_to_end() {
     u4.invoke_comp_remove_behaviour();
     assert_eq!(u4.get_comp_behaviour_kind().as_str(), "");
 
-    // 3. Prototype: Overflow scrolling + PlayWindow live preview open/Escape preserves selection.
+    // 3. Prototype: overflow scrolling, and Escape leaves play with the selection as it was.
     drag("FRAME", 420.0, 200.0, 620.0, 360.0);
-    assert!(u4.get_proto_show_overflow());
+    let overflow = || {
+        window
+            .global::<Proto>()
+            .get_rows()
+            .iter()
+            .find(|row| row.id == "proto-overflow:0")
+            .map(|row| row.value.to_string())
+    };
+    assert_eq!(overflow().as_deref(), Some("No scrolling"));
     panels.invoke_open_menu("proto-overflow:0".into(), 100.0, 400.0, 140.0);
     panels.invoke_menu_pick(1); // Vertical
-    assert_eq!(u4.get_proto_overflow_label().as_str(), "Vertical");
-    u4.invoke_preview_open_requested();
-    assert!(u4.get_preview_open());
+    assert_eq!(overflow().as_deref(), Some("Vertical"));
+    window.global::<Proto>().invoke_play();
+    assert!(window.global::<Proto>().get_previewing());
     let sel_before = headless_app()
         .expect("app")
         .borrow()
@@ -150,7 +158,7 @@ fn u4_pass2_behaviors_end_to_end() {
         .selected_ids
         .clone();
     shell.borrow_mut().escape_or_deselect();
-    assert!(!u4.get_preview_open());
+    assert!(!window.global::<Proto>().get_previewing());
     let sel_after = headless_app()
         .expect("app")
         .borrow()
@@ -160,7 +168,7 @@ fn u4_pass2_behaviors_end_to_end() {
         .clone();
     assert_eq!(
         sel_before, sel_after,
-        "Escape closes preview without deselecting"
+        "Escape leaves the preview without deselecting"
     );
 
     // 4. Comments: generated guest author identity (two words, not "You") and reply count.

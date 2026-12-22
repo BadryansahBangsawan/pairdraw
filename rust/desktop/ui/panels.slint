@@ -15,6 +15,7 @@ import { AlignGrid } from "align-grid.slint";
 import { ReorderRow } from "reorder.slint";
 import { SideLayout, SplitHandle } from "splitter.slint";
 import { UI5 } from "ui5-state.slint";
+import { Proto, ProtoRowData } from "prototype.slint";
 import { U4, CommentsPanel, DesignCheckPanel } from "u4.slint";
 import { BrowserNodeSection } from "u7.slint";
 import { U8, ImageFillPickerBody } from "u8.slint";
@@ -693,12 +694,13 @@ component PanelTextArea inherits Rectangle {
 /// `text-[10.5px] font-medium text-muted`) with trailing actions, then the body.
 export component Section inherits Rectangle {
     in property <string> title;
+    in property <length> top: 6px;
     accessible-role: region;
     accessible-label: root.title;
     VerticalLayout {
         padding-left: 12px;
         padding-right: 12px;
-        padding-top: 6px;
+        padding-top: root.top;
         padding-bottom: 12px;
         spacing: 6px;
         @children
@@ -779,6 +781,153 @@ component SelectBox inherits Rectangle {
                 Panels.open-menu(root.menu, root.absolute-position.x, root.absolute-position.y, root.width);
             } else {
                 root.clicked();
+            }
+        }
+    }
+}
+
+/// `AppInput` in the section: every keystroke is an edit, as its `v-model` emits.
+component PrototypeTextField inherits Rectangle {
+    in property <ProtoRowData> data;
+    property <string> value: root.data.value;
+    height: 28px;
+    border-radius: 8px;
+    background: input.has-focus || hover.has-hover ? Theme.panel-field-hover : Theme.panel-field;
+    hover := TouchArea {
+        mouse-cursor: text;
+        clicked => { input.focus(); }
+    }
+    FieldRing {
+        width: root.width - 2 * self.inset;
+        height: root.height - 2 * self.inset;
+        strong: input.has-focus;
+        strong-color: Theme.panel-focus;
+    }
+    changed value => {
+        if (input.text != root.value) { input.text = root.value; }
+    }
+    if input.text == "": Text {
+        x: 11px;
+        height: 100%;
+        text: root.data.label;
+        vertical-alignment: center;
+        font-size: 12px;
+        letter-spacing: Theme.tracking;
+        color: Theme.muted;
+        accessible-role: none;
+    }
+    input := TextInput {
+        x: 11px;
+        width: max(0px, parent.width - 22px);
+        height: 100%;
+        vertical-alignment: center;
+        single-line: true;
+        font-size: 12px;
+        letter-spacing: Theme.tracking;
+        color: Theme.surface;
+        selection-background-color: Theme.accent.with-alpha(0.4);
+        accessible-role: text-input;
+        accessible-label: root.data.label;
+        accessible-value: self.text;
+        init => { self.text = root.data.value; }
+        edited => { Proto.text-edited(root.data.id, self.text); }
+        accepted => { Panels.focus-canvas(); }
+        key-pressed(event) => {
+            if (event.text == Key.Escape) {
+                Panels.focus-canvas();
+                return accept;
+            }
+            reject
+        }
+    }
+}
+
+/// The rows of the Prototype section, where `shell/prototype/section.rs` places them.
+component PrototypeBody inherits Rectangle {
+    height: Proto.body-height;
+    for row in Proto.rows: Rectangle {
+        x: row.x;
+        y: row.y;
+        width: row.width > 0px ? row.width : parent.width - row.x;
+        height: row.height;
+        if row.kind == "box": Rectangle {
+            border-radius: 4px;
+            border-width: 1px;
+            border-color: Theme.border;
+        }
+        if row.kind == "line": Rectangle { background: Theme.border; }
+        if row.kind == "select": SelectBox {
+            width: 100%;
+            label: row.label;
+            value: row.value;
+            menu: row.id;
+        }
+        if row.kind == "number": NumberField {
+            width: 100%;
+            label: row.label;
+            prefix: row.label;
+            value: row.value;
+            suffix: row.suffix;
+            field-id: row.id;
+        }
+        if row.kind == "text": PrototypeTextField { width: 100%; data: row; }
+        if row.kind == "minus": PanelIconButton {
+            icon: @image-url("icons/minus.svg");
+            label: row.label;
+            clicked => { Proto.action(row.id); }
+        }
+        if row.kind == "caption-row" || row.kind == "caption": Text {
+            x: row.kind == "caption" ? 4px : 0px;
+            height: 100%;
+            text: row.label;
+            vertical-alignment: center;
+            font-size: 11px;
+            letter-spacing: Theme.tracking;
+            color: Theme.muted;
+            accessible-role: text;
+        }
+        if row.kind == "hint": Text {
+            width: 100%;
+            height: 100%;
+            text: row.label;
+            vertical-alignment: center;
+            font-size: 11px;
+            letter-spacing: Theme.tracking;
+            color: Theme.muted;
+            accessible-role: text;
+            accessible-label: row.value;
+        }
+        if row.kind == "link": link := Rectangle {
+            x: 0px;
+            width: row.width > 0px ? row.width : min(parent.width, words.preferred-width + 36px);
+            border-radius: 4px;
+            background: link-touch.has-hover ? Theme.hover : transparent;
+            accessible-role: button;
+            accessible-label: row.label;
+            accessible-action-default => { Proto.action(row.id); }
+            Image {
+                x: 8px;
+                width: 14px;
+                height: 14px;
+                source: row.value == "component" ? @image-url("icons/component.svg") : @image-url("icons/plus.svg");
+                colorize: words.color;
+                accessible-role: none;
+            }
+            words := Text {
+                x: 28px;
+                // The longest row fills the section to its edge.
+                width: parent.width - 28px;
+                height: 100%;
+                text: row.label;
+                vertical-alignment: center;
+                overflow: elide;
+                font-size: 11px;
+                letter-spacing: Theme.tracking;
+                color: link-touch.has-hover ? Theme.surface : Theme.muted;
+                accessible-role: none;
+            }
+            link-touch := TouchArea {
+                clicked => { Proto.action(row.id); }
             }
         }
     }
@@ -4359,150 +4508,32 @@ component DesignPanel inherits Rectangle {
                     accessible-role: text;
                 }
             }
-            if U4.show-prototype: Section {
+            if Proto.show: Section {
                 title: "Prototype";
+                top: 4px;
                 SectionHeading {
                     title: "Prototype";
-                    if U4.proto-has-targets: PanelIconButton {
+                    if Proto.has-targets: PanelIconButton {
+                        width: 16px;
                         icon: @image-url("icons/play.svg");
-                        label: "Preview";
-                        clicked => { U4.preview-open-requested(); }
+                        label: "Play";
+                        clicked => { Proto.play(); }
+                    }
+                    // Exporting a prototype as a video waits until after v1 (ADR-007).
+                    if Proto.has-targets: PanelIconButton {
+                        width: 16px;
+                        icon: @image-url("icons/clapperboard.svg");
+                        label: "Export as video";
+                        enabled: false;
                     }
                     PanelIconButton {
+                        width: 16px;
                         icon: @image-url("icons/plus.svg");
                         label: "Add interaction";
-                        clicked => { U4.prototype-add(); }
+                        clicked => { Proto.add(); }
                     }
                 }
-                if U4.proto-show-overflow: HorizontalLayout {
-                    height: 28px;
-                    spacing: 6px;
-                    Text {
-                        width: 96px;
-                        text: "Overflow scrolling";
-                        font-size: 11px;
-                        letter-spacing: Theme.tracking;
-                        color: Theme.muted;
-                        vertical-alignment: center;
-                        accessible-role: none;
-                    }
-                    SelectBox {
-                        horizontal-stretch: 1;
-                        height: 28px;
-                        label: "Overflow scrolling";
-                        value: U4.proto-overflow-label;
-                        menu: "proto-overflow:0";
-                    }
-                }
-                if U4.proto-show-scroll-behavior: HorizontalLayout {
-                    height: 28px;
-                    spacing: 6px;
-                    Text {
-                        width: 96px;
-                        text: "Scroll behavior";
-                        font-size: 11px;
-                        letter-spacing: Theme.tracking;
-                        color: Theme.muted;
-                        vertical-alignment: center;
-                        accessible-role: none;
-                    }
-                    SelectBox {
-                        horizontal-stretch: 1;
-                        height: 28px;
-                        label: "Scroll behavior";
-                        value: U4.proto-scroll-behavior-label;
-                        menu: "proto-scroll-behavior:0";
-                    }
-                }
-                if U4.prototype-inherited-count > 0: Text {
-                    text: U4.prototype-inherited-count + " inherited from main component";
-                    font-size: 11px;
-                    letter-spacing: Theme.tracking;
-                    color: Theme.muted;
-                    accessible-role: text;
-                }
-                for rx in U4.prototype-reactions: Rectangle {
-                    property <length> y-delay: 34px;
-                    property <length> y-action: rx.has-delay ? 68px : 34px;
-                    property <length> y-dest: y-action + 34px;
-                    property <length> y-anim: y-dest + 34px;
-                    height: (rx.show-dest ? y-anim + 34px : y-action + 34px) + 7px;
-
-                    SelectBox {
-                        x: 0px;
-                        y: 0px;
-                        width: parent.width - 28px;
-                        height: 28px;
-                        label: "Trigger";
-                        value: rx.trigger-label;
-                        menu: "proto-trigger:" + rx.id;
-                    }
-                    PanelIconButton {
-                        x: parent.width - 24px;
-                        y: 2px;
-                        icon: @image-url("icons/minus.svg");
-                        label: "Remove interaction";
-                        clicked => { U4.prototype-remove(rx.id); }
-                    }
-                    NumberField {
-                        x: 0px;
-                        y: parent.y-delay;
-                        width: parent.width;
-                        height: 28px;
-                        visible: rx.has-delay;
-                        label: "Delay";
-                        value: rx.delay-ms;
-                        suffix: "ms";
-                        field-id: "proto-delay:" + rx.id;
-                    }
-                    SelectBox {
-                        x: 0px;
-                        y: parent.y-action;
-                        width: parent.width;
-                        height: 28px;
-                        label: "Action";
-                        value: rx.action-label;
-                        menu: "proto-action:" + rx.id;
-                    }
-                    SelectBox {
-                        x: 0px;
-                        y: parent.y-dest;
-                        width: parent.width;
-                        height: 28px;
-                        visible: rx.show-dest;
-                        label: "Destination";
-                        value: rx.dest-label;
-                        menu: "proto-dest:" + rx.id;
-                    }
-                    SelectBox {
-                        x: 0px;
-                        y: parent.y-anim;
-                        width: rx.animates ? max(60px, parent.width - 78px) : parent.width;
-                        height: 28px;
-                        visible: rx.show-dest;
-                        label: "Animation";
-                        value: rx.transition-label;
-                        menu: "proto-transition:" + rx.id;
-                    }
-                    NumberField {
-                        x: parent.width - 72px;
-                        y: parent.y-anim;
-                        width: 72px;
-                        height: 28px;
-                        visible: rx.show-dest && rx.animates;
-                        label: "Duration";
-                        value: rx.duration-ms;
-                        suffix: "ms";
-                        field-id: "proto-duration:" + rx.id;
-                    }
-                    Rectangle {
-                        x: 0px;
-                        y: parent.height - 1px;
-                        width: parent.width;
-                        height: 1px;
-                        background: Theme.divider;
-                    }
-                }
+                PrototypeBody {}
             }
             if U4.dm-show-selection: Section {
                 title: "Design memory";

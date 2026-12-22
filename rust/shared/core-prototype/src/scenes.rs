@@ -121,6 +121,49 @@ pub struct PlayScenes<'d> {
     modes: IndexMap<JsString, JsString>,
 }
 
+/// What play keeps between two runs, without the document it reads: a caller that edits its document
+/// while a prototype plays lends the document for one run at a time (`PlayScenes::resume`) and takes
+/// this back after it (`PlayScenes::suspend`).
+#[derive(Default)]
+pub struct PlayMemory {
+    limit: Option<usize>,
+    scenes: IndexMap<JsString, PlayScene>,
+    scroll: HashMap<JsString, Vector>,
+    values: IndexMap<JsString, ResolvedValue>,
+    modes: IndexMap<JsString, JsString>,
+}
+
+impl PlayMemory {
+    /// The changed frames play keeps, in use order, by frame id.
+    pub fn views(&self) -> &IndexMap<JsString, PlayScene> {
+        &self.scenes
+    }
+
+    /// How far play scrolled each frame that scrolls, by frame id.
+    pub fn scroll(&self) -> &HashMap<JsString, Vector> {
+        &self.scroll
+    }
+
+    /// Whether nothing is kept: no changed frame, scroll offset, variable value or mode.
+    pub fn is_empty(&self) -> bool {
+        self.scenes.is_empty()
+            && self.scroll.is_empty()
+            && self.values.is_empty()
+            && self.modes.is_empty()
+    }
+
+    /// The copy play keeps of `root_id`, to hit-test on, and the scroll offsets beside it.
+    pub fn scene_and_scroll(
+        &mut self,
+        root_id: &JsString,
+    ) -> (Option<&mut Graph>, &HashMap<JsString, Vector>) {
+        (
+            self.scenes.get_mut(root_id).map(|scene| &mut scene.graph),
+            &self.scroll,
+        )
+    }
+}
+
 fn color_js(color: &Color) -> V {
     let mut o = js_value::JsObject::new();
     o.insert("r", V::Number(color.r));
@@ -300,6 +343,29 @@ impl<'d> PlayScenes<'d> {
             scroll: HashMap::new(),
             values: IndexMap::new(),
             modes: IndexMap::new(),
+        }
+    }
+
+    /// Play over `document` with what an earlier run kept.
+    pub fn resume(document: &'d Graph, memory: PlayMemory) -> Self {
+        PlayScenes {
+            document,
+            limit: memory.limit.unwrap_or(PLAY_SCENE_LIMIT),
+            scenes: memory.scenes,
+            scroll: memory.scroll,
+            values: memory.values,
+            modes: memory.modes,
+        }
+    }
+
+    /// Gives the document back and keeps the rest for the next run.
+    pub fn suspend(self) -> PlayMemory {
+        PlayMemory {
+            limit: Some(self.limit),
+            scenes: self.scenes,
+            scroll: self.scroll,
+            values: self.values,
+            modes: self.modes,
         }
     }
 
@@ -1072,6 +1138,49 @@ impl<'d> PlayScenes<'d> {
             return Ok(Vector { x: dx, y: dy });
         };
         Ok(scroll_along(&scene.graph, &mut self.scroll, path, dx, dy))
+    }
+}
+
+/// `revertFor(before, done, click, shown)` (`pointer.ts:141`): how to undo what a While hovering or
+/// While pressing reaction did; `None` when it changed nothing. `shown` is the graph play shows the
+/// frame from after it ran.
+pub fn revert_for(
+    before: &PlaySession,
+    done: &PlayStep,
+    click: &PlayClick,
+    shown: &Graph,
+) -> Option<PlayRevert> {
+    use scene_graph::types::PrototypeNavigationType;
+    if let Some(changed) = &done.changed {
+        // A layer inside the instance went with the switch; leaving the instance undoes it then.
+        let watch_id = if shown.node(&click.source_id).is_some() {
+            click.source_id.clone()
+        } else {
+            changed.instance_id.clone()
+        };
+        return Some(PlayRevert::Change {
+            watch_id,
+            root_id: changed.root_id.clone(),
+            instance_id: changed.instance_id.clone(),
+            from: changed.from.clone(),
+            to: changed.to.clone(),
+            transition: click.transition.clone(),
+        });
+    }
+    let PrototypeAction::PrototypeNodeAction(action) = &click.action else {
+        return None;
+    };
+    let frame_id = action.node_id.clone().filter(|id| !id.0.is_empty())?;
+    let after = &done.session;
+    let watch_id = click.source_id.clone();
+    match action.navigation {
+        PrototypeNavigationType::Overlay if after.overlays.len() > before.overlays.len() => {
+            Some(PlayRevert::Overlay { watch_id, frame_id })
+        }
+        PrototypeNavigationType::Navigate if after.frame_id != before.frame_id => {
+            Some(PlayRevert::Back { watch_id, frame_id })
+        }
+        _ => None,
     }
 }
 

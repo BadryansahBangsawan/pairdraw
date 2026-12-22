@@ -181,6 +181,13 @@ impl Shell {
 
     /// `setActivePane`.
     pub fn activate_pane(&mut self, pane: &str) {
+        self.bring_pane(pane);
+        self.follow_play();
+    }
+
+    /// [`Self::activate_pane`] before the window follows it: a pane that plays hides the panels,
+    /// which moves the canvas under a pointer event still being handled.
+    fn bring_pane(&mut self, pane: &str) {
         if self
             .app()
             .is_some_and(|app| app.borrow().active_pane_id() == pane)
@@ -204,11 +211,17 @@ impl Shell {
                 None => app.active_pane_id().to_owned(),
             };
             app.split_pane(&pane, direction)
-        })
+        }) && {
+            self.follow_play();
+            true
+        }
     }
 
     pub fn close_pane(&mut self, pane: &str) -> bool {
-        self.change_panes(|app| app.close_pane(pane))
+        self.change_panes(|app| app.close_pane(pane)) && {
+            self.follow_play();
+            true
+        }
     }
 
     fn seam(&self, index: i32) -> Option<SplitHandle> {
@@ -277,15 +290,19 @@ impl Shell {
         }
         let over = app.borrow().pane_at(x, y);
         match (kind, over) {
-            (PointerKind::Down, Some(pane)) if !pane.active => self.activate_pane(&pane.id),
+            (PointerKind::Down, Some(pane)) if !pane.active => self.bring_pane(&pane.id),
             // Another pane's canvas does not follow the pointer until it is in front.
             (PointerKind::Move, Some(pane)) if !pane.active && !app.borrow().input.dragging() => {
+                self.play_pointer_left();
                 return;
             }
             _ => {}
         }
         let canvas = self.active_canvas();
         self.canvas_pointer(kind, x - canvas.x, y - canvas.y, button, mods);
+        if kind == PointerKind::Down {
+            self.follow_play();
+        }
     }
 
     /// The pane under a wheel or a drop at a point of the canvas area comes to the front.
@@ -356,7 +373,13 @@ pub(super) fn install(window: &MainWindow, shell: &std::rc::Rc<std::cell::RefCel
         let with = with.clone();
         window.on_scroll(move |x, y, dx, dy, control, meta, shift| {
             with(&|shell| {
-                let (x, y) = shell.activate_pane_at(f64::from(x), f64::from(y));
+                let area = (f64::from(x), f64::from(y));
+                let (x, y) = shell.activate_pane_at(area.0, area.1);
+                let delta = (-f64::from(dx), -f64::from(dy));
+                // A stage behind another pane scrolls its own frames once it is in front.
+                if !control && !meta && shell.play_wheel(area.0, area.1, delta, shift) {
+                    return;
+                }
                 if let Some(app) = shell.app() {
                     app.borrow_mut().scroll_event(
                         x,

@@ -128,6 +128,8 @@ pub struct App {
     pub show_layout_grids: bool,
     /// The split views of the canvas area.
     panes: panes::Panes,
+    /// The playing prototype, while this document shows it instead of the editor.
+    pub play: Option<Box<shell::prototype::play::Play>>,
 }
 
 /// The text a composition replaces: the text, range and caret when it started.
@@ -374,6 +376,7 @@ impl App {
             canvas_cursor: None,
             show_layout_grids: true,
             panes: panes::Panes::new(width, height),
+            play: None,
         };
         app.recent_pages.push(app.page_id.clone());
         app.saved_changes = app.editor.undo.changes();
@@ -710,7 +713,7 @@ impl App {
             page_color: pairdraw_renderer::export::page_color(graph, &self.page_id),
             ruler_theme: self.show_rulers.then(render::ruler_theme).flatten(),
             selection_theme: render::selection_theme(),
-            playing: false,
+            playing: self.playing(),
             selected_ids: self.editor.state.selected_ids.iter().cloned().collect(),
             scene_version: self.frame.get(),
             overlays,
@@ -1120,9 +1123,17 @@ impl App {
             render,
             page_id,
             viewport,
+            play,
             ..
         } = self;
-        render.raster_rgba(document.graph(), page_id, viewport, pixel_scale, None)
+        render.raster_stage(
+            document.graph(),
+            page_id,
+            viewport,
+            pixel_scale,
+            None,
+            play.as_deref(),
+        )
     }
 
     /// The renderer's raster path for the viewport (the headless canvas raster): the canvas's
@@ -1142,8 +1153,15 @@ impl App {
             render,
             page_id,
             viewport,
+            play,
             ..
         } = self;
+        if play.as_ref().is_some_and(|play| play.session.is_some()) {
+            let (graph, play) = (document.graph(), play.as_deref());
+            let (rgba, width, height) =
+                render.raster_stage(graph, page_id, viewport, 1.0, None, play)?;
+            return render::encode_rgba_png(&rgba, width, height);
+        }
         render.raster_viewport_png(document.graph_mut(), page_id, viewport)
     }
 
@@ -1514,9 +1532,17 @@ pub fn snapshot_headless_with_overlays(scale: f32) -> Result<Vec<u8>, String> {
                 render,
                 page_id,
                 viewport,
+                play,
                 ..
             } = &mut *app;
-            render.raster_rgba(document.graph(), page_id, viewport, dpr, Some(&screen))?
+            render.raster_stage(
+                document.graph(),
+                page_id,
+                viewport,
+                dpr,
+                Some(&screen),
+                play.as_deref(),
+            )?
         }
     };
     window.set_canvas(raster_image(&rgba, width, height));

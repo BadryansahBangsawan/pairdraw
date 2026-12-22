@@ -39,6 +39,24 @@ pub struct RotationPreview<'a> {
     pub angle: f64,
 }
 
+/// What the scene traversal asks of a playing prototype about the frames it scrolled. The rules live
+/// in `prototype/scroll.ts` (`core-prototype`), which sits above this crate, so play lends them.
+pub trait PlayScroll {
+    /// The frame's offset, when play scrolled it.
+    fn offset(&self, frame_id: &JsString) -> Option<(f64, f64)>;
+    /// `liftedChildIds(graph, childIds, scroll)`: the children in drawing order, the fixed and
+    /// sticky ones above the scrolling content.
+    fn lifted(&self, graph: &Graph, child_ids: &[JsString], offset: (f64, f64)) -> Vec<JsString>;
+    /// `scrollShiftX` and `scrollShiftY`: how far a child moves against the content's offset.
+    fn shift(&self, child: &SceneNode, offset: (f64, f64)) -> (f64, f64);
+}
+
+impl std::fmt::Debug for dyn PlayScroll + '_ {
+    fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        formatter.write_str("PlayScroll")
+    }
+}
+
 /// What a draw is told about the editing UI (`RenderOverlays`): R1 reads the three entries that
 /// change which nodes draw and how.
 #[derive(Clone, Copy, Debug, Default)]
@@ -48,8 +66,10 @@ pub struct RenderOverlays<'a> {
     pub rotation_preview: Option<RotationPreview<'a>>,
     /// The node a node-edit tool draws live, which the scene leaves to it.
     pub node_edit_node_id: Option<&'a JsString>,
-    /// Frames a playing prototype draws from its play scenes (milestone 4).
+    /// Layers a previewing canvas leaves to its live islands.
     pub play_islands: Option<&'a BTreeSet<JsString>>,
+    /// How far a playing prototype scrolled each frame, by frame id (`overlays.playScroll`).
+    pub play_scroll: Option<&'a dyn PlayScroll>,
     /// `showLayoutGrids`: the View › Layout grids switch; `None` and `Some(true)` both show
     /// them, as `showLayoutGrids !== false` does in TS.
     pub show_layout_grids: Option<bool>,
@@ -701,16 +721,25 @@ pub(crate) fn render_children(
         canvas.save();
         clip_node_shape(state, canvas, node)?;
         // A frame a playing prototype scrolled draws its content moved by the offset, inside the
-        // clip (`overlays.playScroll`, milestone 4).
-        render_child_ids(
+        // clip.
+        let scrolled = overlays
+            .play_scroll
+            .zip(node.id.value())
+            .and_then(|(play, id)| play.offset(id));
+        if let Some((x, y)) = scrolled {
+            canvas.translate((-x as f32, -y as f32));
+        }
+        let (scroll_x, scroll_y) = scrolled.unwrap_or_default();
+        render_scrolled_child_ids(
             state,
             canvas,
             graph,
             &child_ids,
             overlays,
-            abs_x,
-            abs_y,
+            abs_x - scroll_x,
+            abs_y - scroll_y,
             has_transformed_ancestor,
+            scrolled,
         );
         canvas.restore();
     } else {
@@ -728,8 +757,7 @@ pub(crate) fn render_children(
     Ok(())
 }
 
-/// `renderChildIds(r, canvas, graph, childIds, overlays, absX, absY, hasTransformedAncestor,
-/// scroll)` (`scene.ts:224`).
+/// `renderChildIds` for content no prototype scrolled.
 #[expect(
     clippy::too_many_arguments,
     reason = "the signature is canvas/scene.ts's renderChildIds, so the port stays a line-by-line match"
@@ -744,8 +772,45 @@ pub fn render_child_ids(
     abs_y: f64,
     has_transformed_ancestor: bool,
 ) {
-    // `liftedChildIds`, the order a scrolled prototype frame draws its fixed children above the
-    // content, and the scroll offsets wait for milestone 4's play overlays.
+    render_scrolled_child_ids(
+        state,
+        canvas,
+        graph,
+        child_ids,
+        overlays,
+        abs_x,
+        abs_y,
+        has_transformed_ancestor,
+        None,
+    );
+}
+
+/// `renderChildIds(r, canvas, graph, childIds, overlays, absX, absY, hasTransformedAncestor,
+/// scroll)` (`scene.ts:224`).
+#[expect(
+    clippy::too_many_arguments,
+    reason = "the signature is canvas/scene.ts's renderChildIds, so the port stays a line-by-line match"
+)]
+fn render_scrolled_child_ids(
+    state: &mut SkiaState,
+    canvas: &Canvas,
+    graph: &Graph,
+    child_ids: &[JsString],
+    overlays: &RenderOverlays,
+    abs_x: f64,
+    abs_y: f64,
+    has_transformed_ancestor: bool,
+    scroll: Option<(f64, f64)>,
+) {
+    let play = overlays.play_scroll.zip(scroll);
+    let lifted = play.map(|(play, offset)| play.lifted(graph, child_ids, offset));
+    let child_ids = lifted.as_deref().unwrap_or(child_ids);
+    let shift_of = |child: Option<&SceneNode>| -> (f64, f64) {
+        play.zip(child)
+            .map_or((0.0, 0.0), |((play, offset), child)| {
+                play.shift(child, offset)
+            })
+    };
     let get_mask_type =
         |graph: &Graph, child_id: &JsString| -> Option<scene_graph::types::MaskType> {
             let child = graph.node(child_id)?;
@@ -761,31 +826,57 @@ pub fn render_child_ids(
         };
     let mut draw_child =
         |state: &mut SkiaState, canvas: &Canvas, graph: &Graph, child_id: &JsString| {
+            let (shift_x, shift_y) = shift_of(graph.node(child_id));
+            let shifted = shift_x != 0.0 || shift_y != 0.0;
+            if shifted {
+                canvas.save();
+                canvas.translate((shift_x as f32, shift_y as f32));
+            }
             if let Err(message) = render_node(
                 state,
                 canvas,
                 graph,
                 child_id,
                 overlays,
-                abs_x,
-                abs_y,
+                abs_x + shift_x,
+                abs_y + shift_y,
                 has_transformed_ancestor,
             ) {
                 state.report_draw_failure(child_id, &message);
             }
+            if shifted {
+                canvas.restore();
+            }
         };
     let mut draw_mask =
         |state: &mut SkiaState, canvas: &Canvas, graph: &Graph, child_id: &JsString| {
-            if let Some(child) = graph.node(child_id)
-                && let Err(message) = crate::masks::render_mask_node_content(
-                    state, canvas, graph, child, overlays, abs_x, abs_y,
-                )
-            {
+            let Some(child) = graph.node(child_id) else {
+                return;
+            };
+            let (shift_x, shift_y) = shift_of(Some(child));
+            let shifted = shift_x != 0.0 || shift_y != 0.0;
+            if shifted {
+                canvas.save();
+                canvas.translate((shift_x as f32, shift_y as f32));
+            }
+            if let Err(message) = crate::masks::render_mask_node_content(
+                state,
+                canvas,
+                graph,
+                child,
+                overlays,
+                abs_x + shift_x,
+                abs_y + shift_y,
+            ) {
                 state.report_draw_failure(child_id, &message);
+            }
+            if shifted {
+                canvas.restore();
             }
         };
     let get_child_bounds = |graph: &Graph, child_id: &JsString| -> Option<crate::masks::RectBox> {
         let child = graph.node(child_id)?;
+        let (shift_x, shift_y) = shift_of(Some(child));
         // A mask covers what its silhouette does: a text's lines run past a fixed-size box.
         let silhouette = crate::shadows::silhouette::silhouette_bounds(graph, child, false)
             .unwrap_or(crate::masks::RectBox {
@@ -795,8 +886,8 @@ pub fn render_child_ids(
                 height: num(&child.height),
             });
         Some(crate::masks::RectBox {
-            x: num(&child.x) + silhouette.x,
-            y: num(&child.y) + silhouette.y,
+            x: num(&child.x) + silhouette.x + shift_x,
+            y: num(&child.y) + silhouette.y + shift_y,
             width: silhouette.width,
             height: silhouette.height,
         })
@@ -835,8 +926,8 @@ pub fn render_node(
     if !draws_node(found, overlays) {
         return Ok(());
     }
-    // `playSceneGraph` draws a frame a playing prototype changed from its play scene (milestone 4);
-    // an editing canvas swaps an empty sticky's body for its placeholder (`scene.ts:451`).
+    // For `playSceneGraph` the caller draws with the graph of the play scene itself; an editing
+    // canvas swaps an empty sticky's body for its placeholder (`scene.ts:451`).
     let placeholder;
     let node = match crate::placeholder::sticky_placeholder_node(
         graph,

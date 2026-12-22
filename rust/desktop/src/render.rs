@@ -11,10 +11,23 @@ use pairdraw_renderer::overlays::render_overlays_layer;
 use pairdraw_renderer::overlays::state::ScreenState;
 use pairdraw_renderer::scene::render_scene_to_canvas;
 use scene_graph::scene::Graph;
+use scene_graph::scene::coordinate::Bounds;
 use scene_graph::types::JsString;
 use skia_safe::{AlphaType, Canvas, Color4f, ColorType, EncodedImageFormat, ImageInfo, surfaces};
 
 use core_editor::e3::viewport::Viewport;
+use core_prototype::play::Vector;
+
+use crate::shell::prototype::draw::PlayCanvas;
+use crate::shell::prototype::play::Play;
+
+/// What a canvas shows with the page: the editor's overlays, or in place of both the prototype that
+/// plays.
+#[derive(Clone, Copy)]
+pub struct Over<'a> {
+    pub overlays: Option<&'a ScreenState>,
+    pub play: Option<&'a Play>,
+}
 
 /// The Skia state one document's canvas draws with.
 pub struct CanvasRender {
@@ -22,6 +35,8 @@ pub struct CanvasRender {
     /// The overlay pass's own Skia state (`r` of the overlays layer) and frame label cache.
     overlay_state: SkiaState,
     labels: LabelCache,
+    /// What draws a playing prototype, apart from the document's own drawings.
+    play: PlayCanvas,
 }
 
 impl CanvasRender {
@@ -30,7 +45,42 @@ impl CanvasRender {
             state: SkiaState::new(),
             overlay_state: SkiaState::new(),
             labels: LabelCache::new(),
+            play: PlayCanvas::new(),
         }
+    }
+
+    /// Draws the stage of a playing prototype in place of the page, and returns whether it did: a page
+    /// without frames has no stage, and shows as it is.
+    pub(crate) fn draw_stage(
+        &mut self,
+        canvas: &Canvas,
+        graph: &Graph,
+        page_id: &JsString,
+        viewport: &Viewport,
+        dpr: f64,
+        play: Option<&Play>,
+    ) -> bool {
+        let Some(play) = play.filter(|play| play.session.is_some()) else {
+            return false;
+        };
+        clear_page(canvas, graph, page_id);
+        let host = self.state.font_host.clone();
+        self.play.draw(canvas, graph, viewport, dpr, play, host);
+        true
+    }
+
+    /// The frame `root_id` as play shows it, for a dissolve (`snapshotPlayFrame`).
+    pub(crate) fn play_snapshot(
+        &mut self,
+        graph: &Graph,
+        root_id: &JsString,
+        bounds: Bounds,
+        scale: f64,
+        scroll: &std::collections::HashMap<JsString, Vector>,
+    ) -> Option<skia_safe::Image> {
+        let host = self.state.font_host.clone();
+        self.play
+            .snapshot(graph, root_id, bounds, scale, scroll, host)
     }
 
     /// The resolved font host the canvas draws and measures with.
@@ -124,6 +174,19 @@ impl CanvasRender {
         pixel_scale: f64,
         overlays: Option<&ScreenState>,
     ) -> Result<(Vec<u8>, u32, u32), String> {
+        self.raster_stage(graph, page_id, viewport, pixel_scale, overlays, None)
+    }
+
+    /// [`Self::raster_rgba`], or the stage of the prototype that plays in its place.
+    pub(crate) fn raster_stage(
+        &mut self,
+        graph: &Graph,
+        page_id: &JsString,
+        viewport: &Viewport,
+        pixel_scale: f64,
+        overlays: Option<&ScreenState>,
+        play: Option<&Play>,
+    ) -> Result<(Vec<u8>, u32, u32), String> {
         let width = (viewport.width * pixel_scale).round().max(1.0);
         let height = (viewport.height * pixel_scale).round().max(1.0);
         let width =
@@ -131,6 +194,9 @@ impl CanvasRender {
         let height =
             u32::try_from(height as u64).map_err(|_| "canvas height out of range".to_owned())?;
         raster(width, height, |canvas| {
+            if self.draw_stage(canvas, graph, page_id, viewport, pixel_scale, play) {
+                return;
+            }
             self.draw(canvas, graph, page_id, viewport, pixel_scale);
             if let Some(screen) = overlays {
                 self.draw_overlays(canvas, graph, screen);
@@ -383,13 +449,16 @@ impl GpuCanvas {
         page_id: &JsString,
         viewport: &Viewport,
         dpr: f64,
-        overlays: Option<&ScreenState>,
+        Over { overlays, play }: Over<'_>,
     ) -> Result<(), String> {
         let start = std::time::Instant::now();
         let canvas = self.surface.canvas();
-        render.draw(canvas, graph, page_id, viewport, dpr);
+        let staged = render.draw_stage(canvas, graph, page_id, viewport, dpr, play);
+        if !staged {
+            render.draw(canvas, graph, page_id, viewport, dpr);
+        }
         let drawn = start.elapsed();
-        if let Some(screen) = overlays {
+        if let Some(screen) = overlays.filter(|_| !staged) {
             render.draw_overlays(canvas, graph, screen);
         }
         self.spans[0] = drawn.as_secs_f64() * 1000.0;

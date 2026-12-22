@@ -1,0 +1,48 @@
+// The state of prototyping: the preview pill's (`preview.slint`), and the design panel's Prototype section (`PrototypeSection.vue`, `PrototypeValueEditor.vue`): the rows
+// `rust/desktop/src/shell/prototype/section.rs` lays out and answers. The controls that draw a row are the
+// panel's own (`panels.slint`).
+
+/// One control of the section, placed in the 232 px wide section body.
+export struct ProtoRowData {
+    /// `select`, `number`, `text`, `minus`, `caption`, `hint`, `link`, `box` or `line`.
+    kind: string,
+    /// The menu, field or action the control answers to.
+    id: string,
+    x: length,
+    y: length,
+    width: length,
+    height: length,
+    /// The accessible name, or the words of a caption, hint or link.
+    label: string,
+    value: string,
+    suffix: string,
+}
+
+export global Proto {
+    in property <bool> show;
+    in property <bool> has-targets;
+    in property <[ProtoRowData]> rows;
+    in property <length> body-height;
+
+    /// The document in front plays its prototype: its stage has the canvas to itself.
+    in property <bool> previewing;
+    // Whether the playing stage is the only view, which takes the place of the panels (`canvasAlone`).
+    in property <bool> alone;
+    /// Why the last variable action could not run.
+    in property <string> refusal;
+    in property <string> previewing-label;
+    in property <string> reset-label;
+    in property <string> leave-label;
+
+    callback play();
+    callback reset();
+    callback leave();
+    /// The pointer left the stage.
+    callback left();
+    /// A wheel over the stage; `true` when a frame scrolled by it.
+    callback wheel(x: length, y: length, dx: float, dy: float, control: bool, meta: bool, shift: bool) -> bool;
+
+    callback add();
+    callback action(id: string);
+    callback text-edited(id: string, text: string);
+}

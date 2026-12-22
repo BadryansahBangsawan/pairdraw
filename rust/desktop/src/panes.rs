@@ -8,10 +8,12 @@
 use std::collections::HashMap;
 
 use core_editor::e5::pen::PenState;
+use core_editor::view::CanvasView;
 use scene_graph::types::JsString;
 use skia_safe::{Canvas, Rect};
 
 use crate::App;
+use crate::shell::prototype::play::Play;
 use crate::viewport::Viewport;
 
 /// `MAX_VISIBLE_CANVAS_PANES`.
@@ -318,6 +320,9 @@ struct PaneView {
     entered_container_id: Option<JsString>,
     /// The path being drawn with the pen (`penState`).
     pen: Option<PenState>,
+    canvas_view: CanvasView,
+    /// The prototype this pane plays.
+    play: Option<Box<Play>>,
 }
 
 /// The panes of one document.
@@ -444,6 +449,8 @@ impl App {
             &mut view.entered_container_id,
         );
         self.editor.swap_pen(&mut view.pen);
+        std::mem::swap(&mut self.editor.view.canvas_view, &mut view.canvas_view);
+        std::mem::swap(&mut self.play, &mut view.play);
     }
 
     /// `cleanupInteractions`: what the hand was doing in the active pane ends before another one
@@ -513,6 +520,9 @@ impl App {
                 selected_ids: Vec::new(),
                 entered_container_id: None,
                 pen: None,
+                // A new canvas edits; a preview belongs to the canvas that started it.
+                canvas_view: CanvasView::Edit,
+                play: None,
             },
         );
         let tree = std::mem::replace(&mut self.panes.tree, SplitNode::Pane(String::new()));
@@ -597,6 +607,43 @@ impl App {
             viewport.set_size(pane.canvas.width, pane.canvas.height);
         }
         self.dirty = true;
+        // Every stage fits its frame to the new size.
+        let _ = self.each_play(App::resize_play);
+    }
+
+    /// Runs `run` with each pane that plays a prototype in front for a moment.
+    pub(crate) fn each_play(
+        &mut self,
+        run: impl Fn(&mut App) -> Result<(), String>,
+    ) -> Result<(), String> {
+        let mut result = if self.play.is_some() {
+            run(self)
+        } else {
+            Ok(())
+        };
+        let playing: Vec<String> = (self.panes.others.iter())
+            .filter(|(_, view)| view.play.is_some())
+            .map(|(id, _)| id.clone())
+            .collect();
+        for id in &playing {
+            let Some(mut view) = self.panes.others.remove(id) else {
+                continue;
+            };
+            self.swap_view(&mut view);
+            result = result.and(run(self));
+            self.swap_view(&mut view);
+            self.panes.others.insert(id.clone(), view);
+        }
+        if !playing.is_empty() {
+            self.sync_editor_view();
+        }
+        result
+    }
+
+    /// The prototypes that play, the active pane's and the others'.
+    pub(crate) fn plays(&self) -> impl Iterator<Item = &Play> {
+        let others = self.panes.others.values();
+        (self.play.as_deref().into_iter()).chain(others.filter_map(|view| view.play.as_deref()))
     }
 
     /// Takes over the panes of the document this one replaces (a reload from disk): each shows
@@ -606,6 +653,8 @@ impl App {
             view.selected_ids.clear();
             view.entered_container_id = None;
             view.pen = None;
+            view.canvas_view = CanvasView::Edit;
+            view.play = None;
             if self.document.graph().node(&view.page_id).is_none() {
                 view.page_id = self.page_id.clone();
                 view.viewport = self.viewport;
@@ -672,9 +721,15 @@ impl App {
             render,
             page_id,
             viewport,
+            play,
             ..
         } = self;
-        render.draw(canvas, document.graph(), page_id, viewport, dpr);
+        let (graph, play) = (document.graph(), play.as_deref());
+        if render.draw_stage(canvas, graph, page_id, viewport, dpr, play) {
+            canvas.restore();
+            return;
+        }
+        render.draw(canvas, graph, page_id, viewport, dpr);
         if let Some(screen) = screen {
             render.draw_overlays_in(
                 canvas,

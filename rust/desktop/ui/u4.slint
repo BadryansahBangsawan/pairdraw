@@ -1,5 +1,5 @@
 // Milestone 4 slice U4 UI components: Variables dialog, variable binding & mode menus,
-// Prototype editing section, Components/Variants authoring, Comments panel & canvas overlay,
+// Components/Variants authoring, Comments panel & canvas overlay,
 // Design memory dialog/sections, and Design check (Lint) panel.
 
 import { Theme } from "shell-theme.slint";
@@ -26,22 +26,6 @@ export struct ComponentPropRowData {
     bool-val: bool,
 }
 
-export struct PrototypeReactionRowData {
-    id: string,
-    trigger: string,
-    trigger-label: string,
-    has-delay: bool,
-    delay-ms: string,
-    action: string,
-    action-label: string,
-    dest-id: string,
-    dest-label: string,
-    show-dest: bool,
-    transition: string,
-    transition-label: string,
-    animates: bool,
-    duration-ms: string,
-}
 
 export struct CommentThreadRowData {
     id: string,
@@ -175,35 +159,6 @@ export global U4 {
     in-out property <bool> has-variable-collections: false;
     callback variables-open-dialog();
 
-    // -- Prototype Section --
-    in-out property <bool> show-prototype: false;
-    in-out property <bool> proto-has-targets: false;
-    in-out property <bool> proto-show-overflow: false;
-    in-out property <string> proto-overflow-label: "No scrolling";
-    in-out property <bool> proto-show-scroll-behavior: false;
-    in-out property <string> proto-scroll-behavior-label: "Scrolls with parent";
-    in-out property <[PrototypeReactionRowData]> prototype-reactions;
-    in-out property <int> prototype-inherited-count: 0;
-
-    callback prototype-add();
-    callback prototype-remove(id: string);
-    callback prototype-set-delay(id: string, ms: string);
-    callback prototype-set-duration(id: string, ms: string);
-
-    // -- Prototype preview (`core-prototype::window::PlayWindow`) --
-    in-out property <bool> preview-open: false;
-    in-out property <string> preview-frame-name: "";
-    in-out property <image> preview-image;
-    in-out property <float> preview-width: 320.0;
-    in-out property <float> preview-height: 240.0;
-    in-out property <bool> preview-can-go-back: false;
-    in-out property <int> preview-overlay-count: 0;
-
-    callback preview-open-requested();
-    callback preview-close();
-    callback preview-restart();
-    callback preview-back();
-    callback preview-pointer-click(norm-x: float, norm-y: float);
 
     // -- Comments Mode --
     in-out property <bool> comment-mode: false;
@@ -1732,125 +1687,3 @@ export component DesignCheckPanel inherits Rectangle {
     }
 }
 
-/// Interactive prototype preview window backed by `core-prototype::window::PlayWindow`.
-export component PrototypePreviewOverlay inherits Rectangle {
-    visible: U4.preview-open;
-    accessible-role: groupbox;
-    accessible-label: "Preview";
-
-    Rectangle {
-        width: 100%;
-        height: 100%;
-        background: #00000088;
-        TouchArea {
-            clicked => { U4.preview-close(); }
-        }
-    }
-
-    card := Rectangle {
-        property <length> max-w: max(200px, root.width - 80px);
-        property <length> max-h: max(160px, root.height - 104px);
-        property <float> fit-scale: min(1.0, min(self.max-w / max(1px, U4.preview-width * 1px), self.max-h / max(1px, U4.preview-height * 1px)));
-        property <length> img-w: max(1px, U4.preview-width * 1px * self.fit-scale);
-        property <length> img-h: max(1px, U4.preview-height * 1px * self.fit-scale);
-        property <length> box-w: max(280px, self.img-w + 24px);
-        property <length> box-h: self.img-h + 56px;
-
-        x: (root.width - self.box-w) / 2;
-        y: (root.height - self.box-h) / 2;
-        width: self.box-w;
-        height: self.box-h;
-        background: Theme.panel;
-        border-radius: 12px;
-        border-width: 1px;
-        border-color: Theme.border;
-        drop-shadow-color: Theme.floating-shadow-color;
-        drop-shadow-offset-y: Theme.floating-shadow-y;
-        drop-shadow-blur: Theme.floating-shadow-blur;
-        clip: true;
-
-        TouchArea {}
-        VerticalLayout {
-            HorizontalLayout {
-                height: 40px;
-                padding-left: 12px;
-                padding-right: 8px;
-                spacing: 6px;
-                VerticalLayout {
-                    alignment: center;
-                    Image {
-                        width: 14px;
-                        height: 14px;
-                        source: @image-url("icons/play.svg");
-                        colorize: Theme.accent;
-                        accessible-role: none;
-                    }
-                }
-                Text {
-                    horizontal-stretch: 1;
-                    text: U4.preview-frame-name != "" ? U4.preview-frame-name : "Preview";
-                    font-size: 12px;
-                    font-weight: Theme.weight-semibold;
-                    color: Theme.surface;
-                    vertical-alignment: center;
-                    overflow: elide;
-                    accessible-role: text;
-                }
-                if U4.preview-overlay-count > 0: Text {
-                    text: U4.preview-overlay-count + (U4.preview-overlay-count == 1 ? " overlay" : " overlays");
-                    font-size: 10px;
-                    color: Theme.muted;
-                    vertical-alignment: center;
-                    accessible-role: none;
-                }
-                if U4.preview-can-go-back: U4Button {
-                    y: 8px;
-                    btn-height: 24px;
-                    text: "Back";
-                    clicked => { U4.preview-back(); }
-                }
-                U4IconButton {
-                    y: 8px;
-                    icon: @image-url("icons/rotate-ccw.svg");
-                    label: "Restart";
-                    clicked => { U4.preview-restart(); }
-                }
-                U4IconButton {
-                    y: 8px;
-                    icon: @image-url("icons/x.svg");
-                    label: "Close";
-                    clicked => { U4.preview-close(); }
-                }
-            }
-            Rectangle { height: 1px; background: Theme.divider; }
-            Rectangle {
-                vertical-stretch: 1;
-                background: Theme.well;
-                stage := Rectangle {
-                    x: (parent.width - card.img-w) / 2;
-                    y: (parent.height - card.img-h) / 2;
-                    width: card.img-w;
-                    height: card.img-h;
-                    background: transparent;
-                    Image {
-                        width: parent.width;
-                        height: parent.height;
-                        source: U4.preview-image;
-                        image-fit: contain;
-                        accessible-role: image;
-                        accessible-label: U4.preview-frame-name;
-                    }
-                    preview-ta := TouchArea {
-                        mouse-cursor: pointer;
-                        clicked => {
-                            U4.preview-pointer-click(
-                                self.mouse-x / max(1px, stage.width),
-                                self.mouse-y / max(1px, stage.height)
-                            );
-                        }
-                    }
-                }
-            }
-        }
-    }
-}

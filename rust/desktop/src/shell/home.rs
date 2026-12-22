@@ -51,6 +51,7 @@ impl Shell {
         if self.u6.export_preview_open {
             self.refresh_export_preview();
         }
+        self.follow_play();
     }
 
     /// A tab came to the front: the canvas shows its editor, or Home shows.

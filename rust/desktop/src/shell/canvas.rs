@@ -392,6 +392,9 @@ impl Shell {
             self.sample_eyedropper_at(x, y);
             return;
         }
+        if self.play_pointer(kind, x, y, button) {
+            return;
+        }
         self.alt_held = mods.alt;
         let cursor = app.borrow().viewport.screen_to_canvas(x, y);
         app.borrow_mut().canvas_cursor = Some(cursor);
@@ -733,6 +736,9 @@ impl Shell {
             return true;
         }
         if self.escape_u4_overlay() {
+            return true;
+        }
+        if self.leave_play() {
             return true;
         }
         let Some(app) = self.app() else { return false };

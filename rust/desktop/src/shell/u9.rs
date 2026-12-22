@@ -2341,6 +2341,7 @@ pub fn install(window: &MainWindow, shell: &Rc<RefCell<Shell>>) {
                     if let Err(err) = s.insert_asset_by_id(&id, Some((canvas_x, canvas_y))) {
                         s.toast(&err, ToastTone::Error);
                     }
+                    s.follow_play();
                 }
             });
         });

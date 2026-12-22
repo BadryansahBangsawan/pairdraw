@@ -3,7 +3,7 @@
 
 use i_slint_backend_testing::AccessibleRole;
 use pairdraw_desktop::{
-    Modifiers, Panels, PointerKind, U4, headless_app, headless_shell, headless_window,
+    Modifiers, Panels, PointerKind, Proto, headless_app, headless_shell, headless_window,
 };
 use scene_graph::types::{
     ConstraintType, Effect, JsString, LayoutDirection, LayoutWrap, MaskType,
@@ -47,7 +47,6 @@ fn lane_dp_design_panel_sections_end_to_end() {
     let shell = headless_shell().expect("shell");
     let app = headless_app().expect("app");
     let panels = window.global::<Panels>();
-    let u4 = window.global::<U4>();
 
     panels.invoke_choose_view("design".into());
 
@@ -559,7 +558,7 @@ fn lane_dp_design_panel_sections_end_to_end() {
     assert_eq!(panels.get_slots().row_count(), 0);
 
     // 22. Pass 2: Prototype play button gating (`proto-has-targets`).
-    assert!(u4.get_proto_has_targets());
+    assert!(window.global::<Proto>().get_has_targets());
 
     // 23. CE4 integration: STICKY top-level, ZOOM in HAND flyout, Z spring-loaded, zoom glide.
     let tool_ids: Vec<String> = (0..window.get_tools().row_count())

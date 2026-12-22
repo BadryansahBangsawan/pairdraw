@@ -3,11 +3,33 @@
 //! summary's label plus optional detail). Dropped features record nothing (ADR-002 AI/ACP chat,
 //! ADR-003 cloud storage sync, ADR-006 demo/Goodies).
 
+use std::cell::RefCell;
+use std::collections::HashMap;
+use std::time::Instant;
+
 use crate::shell::Shell;
 
 const DOCUMENT_FAILED: &str = "Document operation failed";
 const MCP_FAILED: &str = "MCP connection failed";
 const MCP_SERVER_EXITED: &str = "MCP server exited";
+
+thread_local! {
+    /// `performance.now()` at the start of each in-flight preparation, by kind.
+    static STARTED: RefCell<HashMap<&'static str, Instant>> = RefCell::new(HashMap::new());
+}
+
+/// Marks the start of a TS `preparationController.begin` as the row's duration baseline.
+pub fn begin_preparation(kind: &'static str) {
+    STARTED.with(|started| {
+        started.borrow_mut().insert(kind, Instant::now());
+    });
+}
+
+fn elapsed_ms(kind: &'static str) -> f64 {
+    STARTED
+        .with(|started| started.borrow_mut().remove(kind))
+        .map_or(0.0, |start| start.elapsed().as_secs_f64() * 1000.0)
+}
 
 /// The Settings row text: the TS summary label, and its detail after `: ` when present.
 fn row(label: &str, detail: Option<&str>) -> String {
@@ -29,7 +51,7 @@ pub fn document_failure_message(error: &str) -> String {
     row(DOCUMENT_FAILED, Some(&error_detail("Error", Some(error))))
 }
 
-/// `preparationDurationBucket` (`outcomes.ts`) as the summary's display label.
+/// TS `preparationDurationBucket` (`outcomes.ts`) as the summary's display label.
 fn duration_label(duration_ms: f64) -> &'static str {
     if duration_ms < 100.0 {
         "< 100 ms"
@@ -75,6 +97,16 @@ pub fn preparation_message(
     row(preparation_label(kind), Some(&detail))
 }
 
+/// TS `openFileInNewTab`/`read.ts` failure code: reading the file is `read-failed`; anything
+/// that reached the decoder is `decode-failed`.
+pub fn open_failure_code(error: &str) -> &'static str {
+    if error.starts_with("failed to read ") {
+        "read-failed"
+    } else {
+        "decode-failed"
+    }
+}
+
 pub fn runtime_error_message(error_name: &str, message: Option<&str>) -> String {
     let label = format!("Error: {error_name}");
     row(&label, message)
@@ -105,8 +137,7 @@ pub fn mcp_server_exit_message(
 }
 
 /// `recordDocumentFailure`: error, `document`, `document.operation.failed`.
-pub fn document_failed(shell: &mut Shell, operation: &str, format: &str, error: &str) {
-    let _ = (operation, format);
+pub fn document_failed(shell: &mut Shell, error: &str) {
     let message = document_failure_message(error);
     shell.record_diagnostic("error", "document", &message);
 }
@@ -132,25 +163,13 @@ pub fn preparation_outcome(
 }
 
 /// `recordRuntimeError`: error, `runtime`, `runtime.error`.
-pub fn runtime_error(
-    shell: &mut Shell,
-    error_name: &str,
-    message: Option<&str>,
-    info: Option<&str>,
-) {
-    let _ = info;
+pub fn runtime_error(shell: &mut Shell, error_name: &str, message: Option<&str>) {
     let text = runtime_error_message(error_name, message);
     shell.record_diagnostic("error", "runtime", &text);
 }
 
 /// `recordMCPConnectionFailure`: error, `mcp`, `mcp.connection.failed`.
-pub fn mcp_connection_failed(
-    shell: &mut Shell,
-    operation: &str,
-    error_name: &str,
-    message: Option<&str>,
-) {
-    let _ = operation;
+pub fn mcp_connection_failed(shell: &mut Shell, error_name: &str, message: Option<&str>) {
     let text = mcp_connection_failure_message(error_name, message);
     shell.record_diagnostic("error", "mcp", &text);
 }
@@ -167,65 +186,86 @@ pub fn mcp_server_exited(
     shell.record_diagnostic(level, "mcp", &text);
 }
 
+/// The two rows an open failure records: the failed preparation, then the document failure.
+pub fn open_failure_events(
+    error: &str,
+    duration_ms: f64,
+) -> Vec<(&'static str, &'static str, String)> {
+    vec![
+        (
+            "error",
+            "document",
+            preparation_message(
+                "document-open",
+                "failed",
+                None,
+                Some(open_failure_code(error)),
+                duration_ms,
+            ),
+        ),
+        ("error", "document", document_failure_message(error)),
+    ]
+}
+
 /// One-line hook for an open failure: the preparation failed event TS emits before the
 /// document failure event.
-pub fn document_open_failed(shell: &mut Shell, path: &str, error: &str) {
-    let format = document_format(path);
-    preparation_outcome(
-        shell,
-        "document-open",
-        "failed",
-        None,
-        Some("decode-failed"),
-        0.0,
-    );
-    document_failed(shell, "open", format, error);
+pub fn document_open_failed(shell: &mut Shell, error: &str) {
+    let duration = elapsed_ms("document-open");
+    for (level, category, message) in open_failure_events(error, duration) {
+        shell.record_diagnostic(level, category, &message);
+    }
 }
 
 /// One-line hook for a successful open: the completed preparation event.
 pub fn document_open_completed(shell: &mut Shell) {
-    preparation_outcome(shell, "document-open", "completed", None, None, 0.0);
+    let duration = elapsed_ms("document-open");
+    preparation_outcome(shell, "document-open", "completed", None, None, duration);
+}
+
+/// One-line hook for a successful reload.
+pub fn document_reload_completed(shell: &mut Shell) {
+    let duration = elapsed_ms("document-reload");
+    preparation_outcome(shell, "document-reload", "completed", None, None, duration);
 }
 
 /// One-line hook for a reload failure: TS records the open failure and a failed reload.
 pub fn document_reload_failed(shell: &mut Shell, error: &str) {
+    let duration = elapsed_ms("document-reload");
     preparation_outcome(
         shell,
         "document-reload",
         "failed",
         None,
         Some("decode-failed"),
-        0.0,
+        duration,
     );
-    document_failed(shell, "open", "fig", error);
+    document_failed(shell, error);
+}
+
+/// One-line hook for a successful recovery restore.
+pub fn recovery_restore_completed(shell: &mut Shell) {
+    let duration = elapsed_ms("recovery-restore");
+    preparation_outcome(shell, "recovery-restore", "completed", None, None, duration);
 }
 
 /// One-line hook for a failed recovery restore.
 pub fn recovery_restore_failed(shell: &mut Shell, error: &str) {
+    let duration = elapsed_ms("recovery-restore");
     preparation_outcome(
         shell,
         "recovery-restore",
         "failed",
         None,
         Some("decode-failed"),
-        0.0,
+        duration,
     );
-    document_failed(shell, "open", "fig", error);
+    document_failed(shell, error);
 }
 
-fn document_format(path: &str) -> &'static str {
-    let lower = path.to_ascii_lowercase();
-    if lower.ends_with(".fig") || lower.ends_with(".jam") {
-        "fig"
-    } else if lower.ends_with(".pen") {
-        "pen"
-    } else if lower.ends_with(".svg") {
-        "svg"
-    } else if lower.ends_with(".html") || lower.ends_with(".htm") {
-        "dom-css"
-    } else {
-        "unknown"
-    }
+/// One-line hook for a completed page switch.
+pub fn page_switch_completed(shell: &mut Shell) {
+    let duration = elapsed_ms("page-switch");
+    preparation_outcome(shell, "page-switch", "completed", None, None, duration);
 }
 
 #[cfg(test)]
@@ -275,10 +315,47 @@ mod tests {
     }
 
     #[test]
-    fn formats_are_named_like_the_ts_recorder() {
-        assert_eq!(document_format("/a/b.fig"), "fig");
-        assert_eq!(document_format("/a/b.PEN"), "pen");
-        assert_eq!(document_format("/a/b.html"), "dom-css");
-        assert_eq!(document_format("/a/b.txt"), "unknown");
+    fn measured_duration_over_100ms_is_not_under_100ms() {
+        begin_preparation("document-open");
+        std::thread::sleep(std::time::Duration::from_millis(110));
+        let duration = elapsed_ms("document-open");
+        assert!(duration >= 100.0, "{duration}");
+        let message = preparation_message("document-open", "completed", None, None, duration);
+        assert!(message.contains("0.1–1 s"), "{message}");
+        assert!(!message.contains("< 100 ms"), "{message}");
+    }
+
+    #[test]
+    fn open_failure_codes_match_the_failing_step() {
+        assert_eq!(
+            open_failure_code("failed to read /tmp/missing.fig: No such file or directory"),
+            "read-failed"
+        );
+        assert_eq!(
+            open_failure_code("fig read: unexpected end of input"),
+            "decode-failed"
+        );
+        begin_preparation("document-open");
+        std::thread::sleep(std::time::Duration::from_millis(110));
+        let events = open_failure_events(
+            "failed to read missing.fig: No such file or directory",
+            elapsed_ms("document-open"),
+        );
+        assert_eq!(events[0].0, "error");
+        assert_eq!(events[0].1, "document");
+        assert!(
+            events[0].2.contains("Failed: read-failed"),
+            "{}",
+            events[0].2
+        );
+        assert!(events[0].2.contains("0.1–1 s"), "{}", events[0].2);
+        assert!(!events[0].2.contains("< 100 ms"), "{}", events[0].2);
+        let broken = open_failure_events("fig read: bad", 5.0);
+        assert!(
+            broken[0].2.contains("Failed: decode-failed"),
+            "{}",
+            broken[0].2
+        );
+        assert!(broken[0].2.contains("< 100 ms"), "{}", broken[0].2);
     }
 }

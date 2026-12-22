@@ -502,3 +502,71 @@ export component TextLinkPopover inherits Rectangle {
         }
     }
 }
+
+/// `rounded-card bg-panel ring-1 ring-border elevation-card`: the ring falls outside the surface,
+/// over the canvas and the shadow, so it also shows in the light theme.
+export component CardSurface inherits Rectangle {
+    background: Theme.panel;
+    border-radius: Tokens.radius-card;
+    drop-shadow-color: Theme.card-shadow-color;
+    drop-shadow-blur: Theme.card-shadow-blur;
+    drop-shadow-offset-y: Theme.card-shadow-y;
+    Rectangle {
+        x: -1px;
+        y: -1px;
+        width: root.width + 2px;
+        height: root.height + 2px;
+        border-radius: root.border-radius + 1px;
+        border-width: 1px;
+        border-color: Theme.border;
+    }
+}
+
+component LinkMenuItem inherits Rectangle {
+    in property <string> text;
+    in property <bool> enabled: true;
+    callback clicked();
+    height: 28px;
+    border-radius: Tokens.radius-md;
+    background: root.enabled && touch.has-hover ? Theme.hover : transparent;
+    accessible-role: list-item;
+    accessible-label: root.text;
+    accessible-enabled: root.enabled;
+    accessible-action-default => { if (root.enabled) { root.clicked(); } }
+    Text {
+        x: 8px;
+        width: parent.width - 16px;
+        height: 100%;
+        text: root.text;
+        vertical-alignment: center;
+        overflow: elide;
+        font-family: Theme.font-ui;
+        font-size: 12px;
+        color: Theme.surface;
+        opacity: root.enabled ? 1 : 0.5;
+        accessible-role: none;
+    }
+    touch := TouchArea {
+        enabled: root.enabled;
+        mouse-cursor: pointer;
+        clicked => { root.clicked(); }
+    }
+}
+
+/// `textLinkMenuEntries(editor, labels)`: add or edit the selected texts' link, open and remove it.
+export component LinkMenuEntries inherits VerticalLayout {
+    spacing: 2px;
+    LinkMenuItem {
+        text: UI5.menu-link-label;
+        clicked => { UI5.menu-link("edit"); }
+    }
+    if UI5.menu-linked: LinkMenuItem {
+        text: UI5.menu-open-label;
+        enabled: UI5.menu-followable;
+        clicked => { UI5.menu-link("open"); }
+    }
+    if UI5.menu-linked: LinkMenuItem {
+        text: UI5.menu-remove-label;
+        clicked => { UI5.menu-link("remove"); }
+    }
+}

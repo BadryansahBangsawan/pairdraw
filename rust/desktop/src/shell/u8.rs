@@ -2678,23 +2678,24 @@ impl Shell {
 
     pub(super) fn open_canvas_context_menu(&mut self, x: f64, y: f64) {
         let Some(app_rc) = self.app() else { return };
+        let has_links = self.fill_link_menu();
         let (can_edit_bg, can_gen_fill, can_vec) = {
             let app = app_rc.borrow();
-            let Some(node_id) = single_selected_id(&app) else {
-                return;
-            };
-            let Some(node) = app.document.graph().node(&node_id) else {
-                return;
-            };
-            let has_img = vectorizable_image_fill(node).is_some();
-            let kind = node.type_.value().map(|t| t.as_str()).unwrap_or_default();
-            (
-                has_img,
-                can_hold_image_fill(kind),
-                has_img && !self.u8.borrow().running,
+            let single = single_selected_id(&app);
+            single.and_then(|id| app.document.graph().node(&id)).map_or(
+                (false, false, false),
+                |node| {
+                    let has_img = vectorizable_image_fill(node).is_some();
+                    let kind = node.type_.value().map(|t| t.as_str()).unwrap_or_default();
+                    (
+                        has_img,
+                        can_hold_image_fill(kind),
+                        has_img && !self.u8.borrow().running,
+                    )
+                },
             )
         };
-        if !can_edit_bg && !can_gen_fill && !can_vec {
+        if !has_links && !can_edit_bg && !can_gen_fill && !can_vec {
             return;
         }
         let mut st = self.u8.borrow_mut();
@@ -2706,7 +2707,7 @@ impl Shell {
         if let Some(window) = self.window() {
             let u8_g = window.global::<U8>();
             u8_g.set_ctx_open(true);
-            u8_g.set_ctx_x(x as f32);
+            u8_g.set_ctx_x(x as f32 + window.get_canvas_x());
             u8_g.set_ctx_y((y + crate::TOP_BAR_HEIGHT) as f32);
             u8_g.set_ctx_can_edit_bg(can_edit_bg);
             u8_g.set_ctx_can_generate_fill(can_gen_fill);

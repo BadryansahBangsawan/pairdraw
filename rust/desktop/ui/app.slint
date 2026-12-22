@@ -15,7 +15,7 @@ import { U7, BrowserToolbarPopover } from "u7.slint";
 import { U8, StockPhotoRowData, MediaSettingsContent, ImageAIPromptDialog, PhotoPickerPopover, CanvasContextMenu } from "u8.slint";
 import { SH, ShortcutRowData, ShortcutGroupData, DiagnosticRowData, ZoomDropdownPill, ShortcutSheetDialog, FontsSettingsContent, DiagnosticsSettingsContent } from "sh.slint";
 import { U9, AssetVariantRowData, AssetItemData, AssetGridRowData, AssetGroupData, LibrarySummaryRowData, MissingLibraryRowData, LibraryUpdateGroupRowData, PublishChangeRowData, AssetDetailsDialog, LibraryManagerDialog, PublishLibraryDialog, LibraryUpdateReviewDialog, InstanceUpdateMenuPopover, AssetContextMenuPopover, AssetDragGhost } from "u9.slint";
-import { UI5, CredentialAccessSection, ShowUiPill, RenameSelectionDialog, TextLinkPopover } from "ui5.slint";
+import { UI5, CredentialAccessSection, ShowUiPill, RenameSelectionDialog, TextLinkPopover, CardSurface } from "ui5.slint";
 import { U9P2, LayerTypeItemData, LayerTypeMenuPopover, ComponentToFrameDialog } from "u9p2.slint";
 export { UI5, U9P2, LayerTypeItemData, MenuModel, Theme, Panels, PageRowData, LayerRowData, PaintRowData, EffectRowData, LayoutGridRowData, GridTrackRowData, SelectionColorRowData, VarModeAppliedRowData, FramePresetItemData, FramePresetCategoryData, SlotPreferredRowData, SlotRowData, FontAxisRowData, ExportRowData, FontRowData, U4, U7, U8, SH, U9, AssetVariantRowData, AssetItemData, AssetGridRowData, AssetGroupData, LibrarySummaryRowData, MissingLibraryRowData, LibraryUpdateGroupRowData, PublishChangeRowData, StockPhotoRowData, ShortcutRowData, ShortcutGroupData, DiagnosticRowData, VariantPropRowData, InstanceVariantRowData, VarCollectionRowData, VarModeColData, VarValueCellData, VarRowData, VarScopeRowData, ComponentPropRowData, VarBindOptionData, VarModeMenuColData, VarModeMenuModeData, PrototypeReactionRowData, CommentThreadRowData, CommentPinData, CommentReplyData, DesignMemoryRuleData, DesignMemoryDecisionData, DesignMemoryExampleData, LintIssueRowData, LintGroupRowData }
 
@@ -4427,16 +4427,9 @@ component EditorToolbar inherits VerticalLayout {
     HorizontalLayout {
         alignment: center;
         // `IconButton` `xs` (`size-6 rounded-md`) in `start: p-1` with `ring-1`.
-        Rectangle {
+        CardSurface {
             width: Tokens.spacing * 8;
             height: Tokens.spacing * 8;
-            background: Theme.panel;
-            border-radius: Tokens.radius-card;
-            border-width: 1px;
-            border-color: Theme.border;
-            drop-shadow-color: Theme.floating-shadow-color;
-            drop-shadow-blur: Theme.floating-shadow-blur;
-            drop-shadow-offset-y: Theme.floating-shadow-y;
             accessible-role: button;
             accessible-label: root.layers-label;
             accessible-checkable: true;
@@ -4448,7 +4441,11 @@ component EditorToolbar inherits VerticalLayout {
                 width: Tokens.spacing * 6;
                 height: Tokens.spacing * 6;
                 border-radius: Tokens.radius-chip;
-                background: Panels.open ? Theme.hover : (layers-touch.has-hover ? Theme.hover : transparent);
+                // `IconButton` active: the raised pill (`bg-raised shadow-xs`).
+                background: Panels.open ? Theme.raised : layers-touch.has-hover ? Theme.hover : transparent;
+                drop-shadow-color: Panels.open ? Theme.black.with-alpha(0.05) : transparent;
+                drop-shadow-blur: 2px;
+                drop-shadow-offset-y: 1px;
                 Image {
                     source: @image-url("icons/panel-left.svg");
                     width: Tokens.spacing * 4;
@@ -4463,20 +4460,15 @@ component EditorToolbar inherits VerticalLayout {
             }
         }
     }
-    // 30px buttons in `p-1.5`, with the `ring-1` outside the padding.
-    bar := Rectangle {
+    // `p-1.5` around the chevrons' 32px; the 30px buttons stand centred in it.
+    bar := CardSurface {
         width: 30px + Tokens.spacing * 3 + 2px;
-        background: Theme.panel;
-        border-radius: Tokens.radius-card;
-        border-width: 1px;
-        border-color: Theme.border;
-        drop-shadow-color: Theme.floating-shadow-color;
-        drop-shadow-blur: Theme.floating-shadow-blur;
-        drop-shadow-offset-y: Theme.floating-shadow-y;
         accessible-role: groupbox;
         accessible-label: root.label;
         VerticalLayout {
-            padding: Tokens.spacing * 1.5 + 1px;
+            padding: Tokens.spacing * 1.5;
+            padding-left: Tokens.spacing * 1.5 + 1px;
+            padding-right: Tokens.spacing * 1.5 + 1px;
             spacing: Tokens.spacing * 0.5;
             for tool in root.tools: VerticalLayout {
                 spacing: 0;

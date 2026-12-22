@@ -4,7 +4,8 @@
 
 use i_slint_backend_testing::{AccessibleRole, ElementHandle};
 use pairdraw_desktop::{
-    App, MainWindow, Panels, SH, UI5, headless_app, headless_shell, headless_window,
+    App, MainWindow, Modifiers, Panels, PointerKind, SH, U8, UI5, headless_app, headless_shell,
+    headless_window,
 };
 use scene_graph::types::{Field, JsString, NodeField, NodePatch, Slot, TextDecoration};
 use slint::{ComponentHandle as _, Model as _};
@@ -277,6 +278,90 @@ fn find_layers_links_rename_and_show_ui() {
         links(&app.borrow(), &text),
         [link(0.0, 4.0, "https://part.example")]
     );
+
+    // -- The canvas menu's link entries, for the texts that were selected before the right click.
+    let right_click = |id: &JsString| {
+        let (x, y) = {
+            let app = app.borrow();
+            let node = app.document.graph().node(id).expect("layer");
+            let bounds = app.document.graph().axis_aligned_world_bounds(node);
+            app.viewport
+                .canvas_to_screen(bounds.x + 20.0, bounds.y + 5.0)
+        };
+        let mods = Modifiers::default();
+        let mut shell = shell.borrow_mut();
+        shell.canvas_pointer(PointerKind::Down, x, y, 2, mods);
+        shell.canvas_pointer(PointerKind::Up, x, y, 2, mods);
+        // The menu opens at the pointer, also when the sidebar pushes the canvas aside.
+        let shown = f64::from(window.global::<U8>().get_ctx_x());
+        assert!((shown - x - f64::from(window.get_canvas_x())).abs() < 0.01);
+    };
+    let entry = |label: &str| find(&window, label, AccessibleRole::ListItem);
+    let u8 = window.global::<U8>();
+    select(vec![text.clone()]);
+    right_click(&card);
+    assert_eq!(
+        app.borrow().editor.state.selected_ids,
+        std::slice::from_ref(&card)
+    );
+    assert!(u8.get_ctx_open() && entry("AI image").is_some());
+    assert!(entry("Add link").is_none() && entry("Edit link").is_none());
+
+    assert!(run("edit.undo"));
+    assert!(links(&app.borrow(), &text).is_empty());
+    right_click(&text);
+    assert!(u8.get_ctx_open());
+    assert!(entry("Open link").is_none() && entry("Remove link").is_none());
+    press(&window, "Add link", AccessibleRole::ListItem);
+    assert!(!u8.get_ctx_open() && ui.get_link_open());
+    address("https://menu.example");
+
+    // Only one of the two has a link: the menu keeps both selected, and cannot open "several".
+    select(vec![text.clone(), nested.clone()]);
+    right_click(&text);
+    assert_eq!(
+        app.borrow().editor.state.selected_ids,
+        [text.clone(), nested.clone()]
+    );
+    assert!(entry("Edit link").is_some());
+    assert!(!ui.get_menu_followable());
+    assert_eq!(
+        entry("Open link").and_then(|el| el.accessible_enabled()),
+        Some(false)
+    );
+    press(&window, "Remove link", AccessibleRole::ListItem);
+    assert!(!u8.get_ctx_open());
+    assert!(links(&app.borrow(), &text).is_empty());
+    assert!(run("edit.undo"));
+    assert_eq!(links(&app.borrow(), &text).len(), 1);
+    select(vec![text.clone()]);
+    right_click(&text);
+    assert!(ui.get_menu_followable());
+    press(&window, "Edit link", AccessibleRole::ListItem);
+    assert!(ui.get_link_open());
+    assert_eq!(ui.get_link_draft(), "https://menu.example");
+    assert!(shell.borrow_mut().escape_or_deselect());
+
+    // While the text is edited, a right click in it keeps the selected characters.
+    {
+        let mut app = app.borrow_mut();
+        let App {
+            document,
+            editor,
+            input,
+            ..
+        } = &mut *app;
+        input.start_text_editing(editor, document.graph(), &text);
+        let session = input.text.as_mut().expect("session");
+        (session.anchor, session.cursor) = (0, 4);
+    }
+    right_click(&text);
+    press(&window, "Remove link", AccessibleRole::ListItem);
+    assert_eq!(
+        links(&app.borrow(), &text),
+        [link(4.0, 9.0, "https://menu.example")]
+    );
+    let _ = app.borrow_mut().commit_text();
 
     // -- Rename several layers.
     select(vec![card.clone(), text.clone()]);

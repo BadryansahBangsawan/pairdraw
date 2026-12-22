@@ -41,8 +41,8 @@ export struct LayerRowData {
     label: string,
     lock-label: string,
     hide-label: string,
-    /// A layer inside a hidden parent is drawn faded.
-    dimmed: bool,
+    /// The glyph's colour: 0 the text's, 1 a component's, 2 a slot's.
+    icon-tone: int,
 }
 
 /// A fill or stroke paint row (`PaintRow`).
@@ -1069,11 +1069,11 @@ component PagesList inherits Rectangle {
     property <length> drag-y;
     VerticalLayout {
         HorizontalLayout {
-            height: 40px;
+            height: 36px;
             padding-left: 14px;
             padding-right: 8px;
-            padding-top: 8px;
-            padding-bottom: 8px;
+            padding-top: 6px;
+            padding-bottom: 6px;
             Text {
                 text: Panels.pages-label;
                 vertical-alignment: center;
@@ -1268,7 +1268,10 @@ component LayerTree inherits Rectangle {
             accessible-action-default => { Panels.layer-click(layer.id, false, false); }
             accessible-action-expand => { Panels.layer-toggle-expand(layer.id); }
             property <length> indent: (layer.level - 1) * 16px;
-            property <float> ink-opacity: !layer.visible || layer.dimmed ? 0.5 : 1;
+            // A hidden row fades; a selected one keeps its name and tint and fades its glyph only.
+            property <float> ink-opacity: !layer.visible && !layer.selected ? 0.65 : 1;
+            property <float> icon-opacity: !layer.visible && layer.selected ? 0.5
+                : layer.selected || layer.icon-tone != 0 ? 1 : 0.7;
             row-touch := TouchArea {
                 enabled: !layer.editing;
                 double-clicked => { Panels.layer-rename-start(layer.id); }
@@ -1314,8 +1317,8 @@ component LayerTree inherits Rectangle {
                 width: 12px;
                 height: 12px;
                 source: layer.icon;
-                colorize: Theme.surface;
-                opacity: parent.ink-opacity;
+                colorize: layer.icon-tone == 1 ? Theme.component : layer.icon-tone == 2 ? Theme.slot : Theme.surface;
+                opacity: parent.icon-opacity * parent.ink-opacity;
                 accessible-role: none;
             }
             if !layer.editing: Text {
@@ -1327,7 +1330,7 @@ component LayerTree inherits Rectangle {
                 overflow: elide;
                 font-size: 12px;
                 letter-spacing: Theme.tracking;
-                color: Theme.surface;
+                color: layer.icon-tone == 2 ? Theme.slot : Theme.surface;
                 opacity: parent.ink-opacity;
                 accessible-role: none;
             }
@@ -1393,6 +1396,7 @@ component LayerTree inherits Rectangle {
                         source: layer.locked ? @image-url("icons/lock.svg") : @image-url("icons/lock-open.svg");
                         colorize: Theme.surface;
                         visible: layer.locked || row-touch.has-hover || lock-touch.has-hover;
+                        opacity: layer-row.ink-opacity;
                         accessible-role: none;
                     }
                     lock-touch := TouchArea {
@@ -1414,6 +1418,7 @@ component LayerTree inherits Rectangle {
                         source: layer.visible ? @image-url("icons/eye.svg") : @image-url("icons/eye-off.svg");
                         colorize: Theme.surface;
                         visible: !layer.visible || row-touch.has-hover || hide-touch.has-hover;
+                        opacity: layer-row.ink-opacity;
                         accessible-role: none;
                     }
                     hide-touch := TouchArea {
@@ -5220,36 +5225,29 @@ export component LeftPanel inherits Rectangle {
         }
         if !U4.comment-mode && Panels.view == "file": file-view := Rectangle {
             vertical-stretch: 1;
-            property <length> pages-height: max(56px, (self.height - 8px) * 0.3);
+            property <length> pages-height: max(56px, self.height * 0.3);
             PagesList {
                 x: 0;
                 y: 0;
                 width: parent.width;
                 height: file-view.pages-height;
             }
-            Rectangle {
-                x: 0;
-                y: file-view.pages-height + 4px;
-                width: parent.width;
-                height: 1px;
-                background: Theme.divider;
-            }
             Text {
                 x: 12px;
-                y: file-view.pages-height + 8px;
+                y: file-view.pages-height;
                 width: parent.width - 24px;
                 height: 32px;
                 text: Panels.layers-label;
                 vertical-alignment: center;
                 font-size: 11px;
-                letter-spacing: Theme.tracking;
+                letter-spacing: 0.11px;
                 font-weight: Theme.weight-medium;
                 color: Theme.muted;
                 accessible-role: none;
             }
             LayerTree {
                 x: 0;
-                y: file-view.pages-height + 40px;
+                y: file-view.pages-height + 32px;
                 width: parent.width;
                 height: max(0px, parent.height - self.y);
             }

@@ -390,13 +390,10 @@ impl Shell {
         }
         let is_sticky = app.borrow().editor.view.active_tool == "STICKY";
         if kind == PointerKind::Down && button == 2 && !is_sticky {
-            let (sx, sy) = app.borrow().viewport.screen_to_canvas(x, y);
-            let _ = app.borrow_mut().pointer(PointerKind::Down, x, y, 0, mods);
-            let _ = app.borrow_mut().pointer(PointerKind::Up, x, y, 0, mods);
+            self.select_at_context_point(x, y, mods);
             self.refresh_canvas_ui();
             self.refresh_menu();
             (self.redraw)();
-            let _ = (sx, sy);
             self.open_canvas_context_menu(x, y);
             return;
         }

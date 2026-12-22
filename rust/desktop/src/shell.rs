@@ -31,6 +31,7 @@ pub mod commands;
 mod dp;
 mod dp2;
 mod home;
+mod layer_icons;
 mod panels;
 pub mod services;
 mod settings;
@@ -291,6 +292,7 @@ pub fn apply_theme(window: &MainWindow, theme: ResolvedTheme, accent: &AccentPre
     global.set_on_primary(token("--color-on-primary"));
     global.set_panel_secondary(token("--color-panel-secondary"));
     global.set_component(token("--color-component"));
+    global.set_slot(token("--color-slot"));
     global.set_checkerboard(token("--color-checkerboard"));
     global.set_checkerboard_muted(token("--color-checkerboard-muted"));
     global.set_warning(token("--color-warning"));

@@ -400,7 +400,7 @@ impl Shell {
                 true
             }
             Err(error) => {
-                crate::diagnostics_events::document_failed(self, "export", &fmt, &error);
+                crate::diagnostics_events::document_failed(self, &error);
                 self.u6.export_error = error.clone();
                 self.refresh_export_dialog();
                 self.toast(&format!("Export failed: {error}"), ToastTone::Error);
@@ -460,7 +460,7 @@ impl Shell {
             match self.export_to_path(&target, &format, &options, Path::new(&path)) {
                 Ok(()) => exported += 1,
                 Err(error) => {
-                    crate::diagnostics_events::document_failed(self, "export", &format, &error);
+                    crate::diagnostics_events::document_failed(self, &error);
                     self.toast(&format!("Export failed: {error}"), ToastTone::Error);
                     return;
                 }

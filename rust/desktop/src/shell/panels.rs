@@ -18,7 +18,7 @@ use scene_graph::types::{
 };
 use slint::{ComponentHandle as _, ModelRc, SharedString, VecModel};
 
-use super::Shell;
+use super::{Shell, layer_icons};
 use crate::{
     App, EffectRowData, ExportRowData, FontRowData, LayerRowData, LayoutGridRowData, PageRowData,
     PaintRowData, Panels,
@@ -180,7 +180,7 @@ const LAYER_ICONS: [&str; 22] = [
     "smile",
 ];
 
-fn kind(node: &SceneNode) -> &'static str {
+pub(super) fn kind(node: &SceneNode) -> &'static str {
     node.type_.value().map_or("", |t| t.as_str())
 }
 
@@ -882,7 +882,6 @@ impl Shell {
             graph: &scene_graph::scene::Graph,
             parent: &SceneNode,
             level: i32,
-            hidden: bool,
             state: &PanelState,
             selected: &HashSet<String>,
             out: &mut Rows,
@@ -912,7 +911,8 @@ impl Shell {
                     id: id.as_str().into(),
                     name: name.as_str().into(),
                     level,
-                    icon: node_icon(node),
+                    icon: layer_icons::row_icon(node),
+                    icon_tone: layer_icons::tone(node),
                     has_children,
                     expanded,
                     selected: selected.contains(&id),
@@ -922,26 +922,19 @@ impl Shell {
                     label: format!("{name} {lock_label} {hide_label}").into(),
                     lock_label: lock_label.into(),
                     hide_label: hide_label.into(),
-                    dimmed: hidden,
                 });
                 out.1.push(id);
                 if expanded {
-                    visit(
-                        graph,
-                        node,
-                        level + 1,
-                        hidden || !visible,
-                        state,
-                        selected,
-                        out,
-                    );
+                    visit(graph, node, level + 1, state, selected, out);
                 }
             }
         }
         if let Some(page) = graph.node(&app.page_id) {
-            visit(graph, page, 1, false, &state, &selected, &mut out);
+            visit(graph, page, 1, &state, &selected, &mut out);
         }
         let (rows, ids) = out;
+        let listed: Vec<JsString> = ids.iter().map(|id| JsString::from(id.as_str())).collect();
+        layer_icons::keep_outlines(&listed.iter().collect());
         state.rows = ids;
         sync_rows(panels.get_layers(), rows, |m| panels.set_layers(m));
 
@@ -990,19 +983,13 @@ impl Shell {
     // -- pages ----------------------------------------------------------------------------------
 
     pub(super) fn page_click(&mut self, id: &str) {
+        crate::diagnostics_events::begin_preparation("page-switch");
         let page = JsString::from(id);
         if self
             .with_app(|app| app.switch_page(&page).unwrap_or(false))
             .unwrap_or(false)
         {
-            crate::diagnostics_events::preparation_outcome(
-                self,
-                "page-switch",
-                "completed",
-                None,
-                None,
-                0.0,
-            );
+            crate::diagnostics_events::page_switch_completed(self);
             self.after_panel_edit();
         }
     }

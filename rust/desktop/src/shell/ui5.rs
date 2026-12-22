@@ -17,7 +17,7 @@ use slint::{ComponentHandle as _, ModelRc, SharedString, VecModel};
 
 use super::panels::layer_icon_name;
 use super::{PaletteGroup, PaletteItem, Shell, ToastTone, text_or};
-use crate::{App, MainWindow, UI5};
+use crate::{App, MainWindow, Modifiers, PointerKind, UI5};
 
 /// `FIND_LAYERS_LIMIT` (`src/app/editor/layers/find.ts`).
 const FIND_LAYERS_LIMIT: usize = 2000;
@@ -703,16 +703,19 @@ impl Shell {
 
     /// `apply(url)` and `remove()` of the form: the change, then the editor closes.
     fn link_set(&mut self, address: Option<JsString>) {
-        let ids = self
-            .ui5
-            .borrow()
-            .link
-            .as_ref()
-            .map(|edit| edit.node_ids.clone());
-        let (Some(ids), Some(app)) = (ids, self.app()) else {
-            return;
-        };
-        let result = set_links(&mut app.borrow_mut(), &ids, address.as_ref());
+        if let Some(ids) = self.edited_link_texts() {
+            self.set_links_of(&ids, address);
+        }
+    }
+
+    fn edited_link_texts(&self) -> Option<Vec<JsString>> {
+        let state = self.ui5.borrow();
+        state.link.as_ref().map(|edit| edit.node_ids.clone())
+    }
+
+    fn set_links_of(&mut self, ids: &[JsString], address: Option<JsString>) {
+        let Some(app) = self.app() else { return };
+        let result = set_links(&mut app.borrow_mut(), ids, address.as_ref());
         self.link_close();
         if let Err(error) = result {
             self.toast(&error, ToastTone::Error);
@@ -731,13 +734,11 @@ impl Shell {
     }
 
     /// `followHyperlink(link)`: an address opens outside the editor, a layer or page is shown.
-    fn link_follow(&mut self) {
+    fn link_follow(&mut self, ids: &[JsString]) {
         let Some(app) = self.app() else { return };
         let target = {
             let app = app.borrow();
-            let state = self.ui5.borrow();
-            let Some(edit) = &state.link else { return };
-            match link_value(&app, &edit.node_ids) {
+            match link_value(&app, ids) {
                 LinkValue::Link(link) => link,
                 _ => return,
             }
@@ -763,6 +764,72 @@ impl Shell {
         }
         if !is_page {
             self.go_to_layer(&target.value.spelled());
+        }
+    }
+
+    // -- The canvas menu's link entries --------------------------------------------------------
+
+    /// `textLinkMenuEntries(editor, labels)`: which entries the selected texts get. `false` when
+    /// no text is selected.
+    pub(super) fn fill_link_menu(&self) -> bool {
+        let (Some(app), Some(window)) = (self.app(), self.window()) else {
+            return false;
+        };
+        let app = app.borrow();
+        let ids = link_targets(&app);
+        let link = link_value(&app, &ids);
+        let ui = window.global::<UI5>();
+        let label = match link {
+            _ if ids.is_empty() => String::new(),
+            LinkValue::None => text_or("editor", "addTextLink", "Add link"),
+            _ => text_or("editor", "editTextLink", "Edit link"),
+        };
+        ui.set_menu_link_label(label.into());
+        ui.set_menu_linked(link != LinkValue::None);
+        ui.set_menu_followable(matches!(link, LinkValue::Link(_)));
+        !ids.is_empty()
+    }
+
+    fn run_link_menu(&mut self, action: &str) {
+        self.close_canvas_context_menu();
+        let Some(app) = self.app() else { return };
+        let ids = link_targets(&app.borrow());
+        match action {
+            "edit" => {
+                self.open_link_editor();
+            }
+            "open" => self.link_follow(&ids),
+            "remove" => self.set_links_of(&ids, None),
+            _ => {}
+        }
+    }
+
+    /// `selectAtContextPoint(event)`: a right click selects the layer under it, and leaves the
+    /// selection alone when that layer is in it or its text is being edited.
+    pub(super) fn select_at_context_point(&self, x: f64, y: f64, mods: Modifiers) {
+        let Some(app) = self.app() else { return };
+        let mut app = app.borrow_mut();
+        let (at_x, at_y) = app.viewport.screen_to_canvas(x, y);
+        let in_edited_text = app
+            .input
+            .text
+            .as_ref()
+            .and_then(|text| app.document.graph().node(&text.node_id))
+            .is_some_and(|node| {
+                let bounds = app.document.graph().axis_aligned_world_bounds(node);
+                (bounds.x..=bounds.x + bounds.width).contains(&at_x)
+                    && (bounds.y..=bounds.y + bounds.height).contains(&at_y)
+            });
+        if in_edited_text {
+            return;
+        }
+        let before = app.editor.state.selected_ids.clone();
+        let _ = app.pointer(PointerKind::Down, x, y, 0, mods);
+        let _ = app.pointer(PointerKind::Up, x, y, 0, mods);
+        if let [hit] = app.editor.state.selected_ids.as_slice()
+            && before.contains(hit)
+        {
+            app.editor.set_selected_ids(before);
         }
     }
 
@@ -901,7 +968,13 @@ pub(super) fn install(window: &MainWindow, shell: &Rc<RefCell<Shell>>) {
     });
     ui.on_link_follow({
         let with = with.clone();
-        move || with(&|s| s.link_follow())
+        move || {
+            with(&|s| {
+                if let Some(ids) = s.edited_link_texts() {
+                    s.link_follow(&ids);
+                }
+            });
+        }
     });
     ui.on_credential_retry({
         let with = with.clone();
@@ -911,6 +984,12 @@ pub(super) fn install(window: &MainWindow, shell: &Rc<RefCell<Shell>>) {
         let with = with.clone();
         move || with(&|s| s.refresh_home())
     });
+    ui.on_menu_link({
+        let with = with.clone();
+        move |action| with(&|s| s.run_link_menu(&action))
+    });
+    ui.set_menu_open_label(text_or("editor", "openTextLink", "Open link").into());
+    ui.set_menu_remove_label(text_or("editor", "removeTextLink", "Remove link").into());
     ui.on_link_close(move || with(&|s| s.link_close()));
 }
 

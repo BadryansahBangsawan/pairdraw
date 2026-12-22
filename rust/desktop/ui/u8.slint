@@ -9,6 +9,7 @@
 
 import { Theme } from "shell-theme.slint";
 import { UiThemeDark as Tokens } from "../../shared/ui-theme/ui/theme.slint";
+import { UI5, LinkMenuEntries } from "ui5.slint";
 
 export struct StockPhotoRowData {
     id: string,
@@ -1727,6 +1728,15 @@ export component CanvasContextMenu inherits Rectangle {
             padding: 4px;
             spacing: 2px;
 
+            if UI5.menu-link-label != "": LinkMenuEntries {}
+            if UI5.menu-link-label != "" && (U8.ctx-can-vectorize || U8.ctx-show-ai-image): Rectangle {
+                height: 7px;
+                Rectangle {
+                    height: 1px;
+                    background: Theme.border;
+                }
+            }
+
             if U8.ctx-can-vectorize: Rectangle {
                 height: 28px;
                 border-radius: Tokens.radius-md;
@@ -1797,7 +1807,7 @@ export component CanvasContextMenu inherits Rectangle {
         x: (menu.x + menu.width + 4px + 196px <= root.width - 8px)
             ? menu.x + menu.width + 4px
             : max(menu.x - 200px, 8px);
-        y: min(menu.y + (U8.ctx-can-vectorize ? 30px : 0px), root.height - self.height - 8px);
+        y: min(menu.y + (U8.ctx-can-vectorize ? 30px : 0px) + (UI5.menu-link-label != "" ? UI5.menu-links-height + 9px : 0px), root.height - self.height - 8px);
         width: 196px;
         height: sub-body.preferred-height;
         background: Theme.panel;

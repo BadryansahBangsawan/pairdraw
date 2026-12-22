@@ -871,17 +871,11 @@ impl Shell {
         let Some(app) = self.workspace.borrow().app_of(tab_id) else {
             return;
         };
+        crate::diagnostics_events::begin_preparation("document-reload");
         let reloaded = app.borrow_mut().reload_from_disk();
         match reloaded {
             Ok(()) => {
-                crate::diagnostics_events::preparation_outcome(
-                    self,
-                    "document-reload",
-                    "completed",
-                    None,
-                    None,
-                    0.0,
-                );
+                crate::diagnostics_events::document_reload_completed(self);
                 self.refresh_workspace();
                 (self.redraw)();
             }
@@ -1005,6 +999,7 @@ impl Shell {
         let read = self.workspace.borrow_mut().recovery_store.read(id);
         match read {
             Ok(Some(snapshot)) => {
+                crate::diagnostics_events::begin_preparation("recovery-restore");
                 let restored = self.workspace.borrow_mut().restore_recovery(
                     &snapshot.meta.id,
                     &snapshot.meta.document_name,
@@ -1019,14 +1014,7 @@ impl Shell {
                         if self.services_ui.recovery_snapshots.is_empty() {
                             self.services_ui.recovery_open = false;
                         }
-                        crate::diagnostics_events::preparation_outcome(
-                            self,
-                            "recovery-restore",
-                            "completed",
-                            None,
-                            None,
-                            0.0,
-                        );
+                        crate::diagnostics_events::recovery_restore_completed(self);
                         self.refresh_recovery_dialog();
                         self.after_tab_change();
                     }
@@ -1972,12 +1960,7 @@ impl Shell {
                 Ok(())
             }
             Err(err) => {
-                crate::diagnostics_events::mcp_connection_failed(
-                    self,
-                    "connect",
-                    "Error",
-                    Some(&err),
-                );
+                crate::diagnostics_events::mcp_connection_failed(self, "Error", Some(&err));
                 self.services_ui.mcp.version.clear();
                 self.services_ui.mcp.status = McpRuntimeStatus::Error;
                 self.services_ui.mcp.failure = Some((

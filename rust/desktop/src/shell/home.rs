@@ -238,6 +238,7 @@ impl Shell {
     }
 
     fn try_open_path(&mut self, path: &str) -> Result<(), String> {
+        crate::diagnostics_events::begin_preparation("document-open");
         let opened = self.workspace.borrow_mut().open_path(path);
         match opened {
             Ok(_) => {
@@ -246,7 +247,7 @@ impl Shell {
                 Ok(())
             }
             Err(error) => {
-                crate::diagnostics_events::document_open_failed(self, path, &error);
+                crate::diagnostics_events::document_open_failed(self, &error);
                 self.refresh_workspace();
                 Err(error)
             }
@@ -381,7 +382,7 @@ impl Shell {
             }
             Err(error) => {
                 // `reportSaveFailure`: the write error's own message, plus the persistent banner.
-                crate::diagnostics_events::document_failed(self, "save", "fig", &error);
+                crate::diagnostics_events::document_failed(self, &error);
                 self.refresh_save_failure_banner();
                 self.toast(&error, ToastTone::Error);
                 false

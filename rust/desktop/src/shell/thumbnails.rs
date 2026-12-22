@@ -89,6 +89,9 @@ impl Shell {
 }
 
 fn decode(png: &[u8]) -> Option<Pixels> {
+    if !is_usable_png(png) {
+        return None;
+    }
     let image = skia_safe::Image::from_encoded(skia_safe::Data::new_copy(png))?;
     let (width, height) = (image.width(), image.height());
     let info = skia_safe::ImageInfo::new(
@@ -126,7 +129,9 @@ fn read_range(reader: &mut (impl Read + Seek), start: u64, length: u64) -> Optio
     Some(bytes)
 }
 
-/// `hasUsablePNGDimensions(bytes)`: a PNG larger than one pixel.
+/// `hasUsablePNGDimensions(bytes)`: a PNG larger than one pixel. One whose header claims more
+/// pixels than `MAX_OUTPUT` holds decoded (2048 x 2048, some five times what a card on Home shows
+/// at scale 2) is refused here, before anything is allocated for them.
 fn is_usable_png(bytes: &[u8]) -> bool {
     let side = |at: usize| {
         bytes
@@ -134,7 +139,11 @@ fn is_usable_png(bytes: &[u8]) -> bool {
             .and_then(|side| side.try_into().ok())
             .map_or(0, u32::from_be_bytes)
     };
-    bytes.starts_with(b"\x89PNG\r\n\x1a\n") && side(16) > 1 && side(20) > 1
+    let (width, height) = (side(16), side(20));
+    bytes.starts_with(b"\x89PNG\r\n\x1a\n")
+        && width > 1
+        && height > 1
+        && u64::from(width) * u64::from(height) <= MAX_OUTPUT / 4
 }
 
 /// `extractFigThumbnailFromReader(reader)`: the archive's `thumbnail.png`, without reading the
@@ -270,5 +279,23 @@ mod tests {
         assert_eq!(read(archive("thumbnail.png", 0, b"text", 4)), None);
         let dot = self::png(1, 1);
         assert_eq!(read(archive("thumbnail.png", 0, &dot, dot.len())), None);
+    }
+
+    #[test]
+    fn refuses_a_header_that_claims_too_many_pixels() {
+        let claiming = |width: u32, height: u32| {
+            let mut png = png(40, 30);
+            png[16..20].copy_from_slice(&width.to_be_bytes());
+            png[20..24].copy_from_slice(&height.to_be_bytes());
+            png
+        };
+        for (width, height) in [(60_000, 60_000), (u32::MAX, u32::MAX), (2, 60_000_000)] {
+            let png = claiming(width, height);
+            let mut zip = archive("thumbnail.png", 0, &png, png.len());
+            assert_eq!(extract_fig_thumbnail(&mut zip), None);
+            assert!(decode(&png).is_none());
+        }
+        assert!(is_usable_png(&claiming(2048, 2048)));
+        assert!(!is_usable_png(&claiming(2048, 2049)));
     }
 }

@@ -53,4 +53,18 @@ export global UI5 {
     callback link-remove();
     callback link-follow();
     callback link-close();
+
+    // The link entries of the canvas menu (`canvas/menu/links.ts`).
+    /// "Add link" or "Edit link"; empty when no text is selected.
+    in-out property <string> menu-link-label;
+    in-out property <string> menu-open-label;
+    in-out property <string> menu-remove-label;
+    /// The selected texts link somewhere, so the link can be opened and removed.
+    in-out property <bool> menu-linked: false;
+    /// They share one link; several cannot be opened.
+    in-out property <bool> menu-followable: false;
+    /// The entries' height, with the spacing after them.
+    out property <length> menu-links-height: root.menu-link-label == "" ? 0px : root.menu-linked ? 90px : 30px;
+    /// Runs "edit", "open" or "remove".
+    callback menu-link(string);
 }

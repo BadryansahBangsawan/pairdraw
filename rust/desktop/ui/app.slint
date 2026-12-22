@@ -20,10 +20,11 @@ import { U8, StockPhotoRowData, MediaSettingsContent, ImageAIPromptDialog, Photo
 import { ContextMenuLayer, ContextMenuUi, ContextRowData } from "context-menu.slint";
 import { SH, ShortcutRowData, ShortcutGroupData, DiagnosticRowData, ZoomDropdownPill, ShortcutSheetDialog, FontsSettingsContent, DiagnosticsSettingsContent } from "sh.slint";
 import { U9, AssetVariantRowData, AssetItemData, AssetGridRowData, AssetGroupData, LibrarySummaryRowData, MissingLibraryRowData, LibraryUpdateGroupRowData, PublishChangeRowData, AssetDetailsDialog, LibraryManagerDialog, PublishLibraryDialog, LibraryUpdateReviewDialog, InstanceUpdateMenuPopover, AssetContextMenuPopover, AssetDragGhost } from "u9.slint";
+import { Icons, InsertIconButton, IconPickerPopover, IconEditsDialog, IconCellData, IconGroupData, IconSetRowData, IconRangeData, IconToggleData } from "icons.slint";
 import { UI5, CredentialAccessSection, ShowUiPill, RenameSelectionDialog, TextLinkPopover, CardSurface } from "ui5.slint";
 import { U9P2, LayerTypeItemData, LayerTypeMenuPopover, ComponentToFrameDialog } from "u9p2.slint";
 import { Panes, PaneHeaderData, PaneSeamData, PaneChrome, PaneMenuLayer } from "panes.slint";
-export { ContextMenuUi, ContextRowData, Num, Reorder, SideLayout, Tips, UI5, Panes, PaneHeaderData, PaneSeamData, U9P2, LayerTypeItemData, MenuModel, Theme, Panels, PageRowData, LayerRowData, PaintRowData, EffectRowData, LayoutGridRowData, GridTrackRowData, SelectionColorRowData, VarModeAppliedRowData, FramePresetItemData, FramePresetCategoryData, SlotPreferredRowData, SlotRowData, FontAxisRowData, ExportRowData, FontRowData, U4, U7, U8, SH, U9, AssetVariantRowData, AssetItemData, AssetGridRowData, AssetGroupData, LibrarySummaryRowData, MissingLibraryRowData, LibraryUpdateGroupRowData, PublishChangeRowData, StockPhotoRowData, ShortcutRowData, ShortcutGroupData, DiagnosticRowData, VariantPropRowData, InstanceVariantRowData, VarCollectionRowData, VarModeColData, VarValueCellData, VarRowData, VarScopeRowData, ComponentPropRowData, VarBindOptionData, VarModeMenuColData, VarModeMenuModeData, PrototypeReactionRowData, CommentThreadRowData, CommentPinData, CommentReplyData, DesignMemoryRuleData, DesignMemoryDecisionData, DesignMemoryExampleData, LintIssueRowData, LintGroupRowData }
+export { Icons, IconCellData, IconGroupData, IconSetRowData, IconRangeData, IconToggleData, ContextMenuUi, ContextRowData, Num, Reorder, SideLayout, Tips, UI5, Panes, PaneHeaderData, PaneSeamData, U9P2, LayerTypeItemData, MenuModel, Theme, Panels, PageRowData, LayerRowData, PaintRowData, EffectRowData, LayoutGridRowData, GridTrackRowData, SelectionColorRowData, VarModeAppliedRowData, FramePresetItemData, FramePresetCategoryData, SlotPreferredRowData, SlotRowData, FontAxisRowData, ExportRowData, FontRowData, U4, U7, U8, SH, U9, AssetVariantRowData, AssetItemData, AssetGridRowData, AssetGroupData, LibrarySummaryRowData, MissingLibraryRowData, LibraryUpdateGroupRowData, PublishChangeRowData, StockPhotoRowData, ShortcutRowData, ShortcutGroupData, DiagnosticRowData, VariantPropRowData, InstanceVariantRowData, VarCollectionRowData, VarModeColData, VarValueCellData, VarRowData, VarScopeRowData, ComponentPropRowData, VarBindOptionData, VarModeMenuColData, VarModeMenuModeData, PrototypeReactionRowData, CommentThreadRowData, CommentPinData, CommentReplyData, DesignMemoryRuleData, DesignMemoryDecisionData, DesignMemoryExampleData, LintIssueRowData, LintGroupRowData }
 
 /// A conflicting variable collection or shared style row shown in `ClipboardImportDialog`.
 export struct ClipboardConflictRowData {
@@ -4443,6 +4444,8 @@ component EditorToolbar inherits VerticalLayout {
     callback open-flyout(string, length);
     callback toggle-layers();
     callback place-image();
+    /// Where the icon picker opens: the middle of its button's top edge.
+    out property <Point> insert-icon-anchor: { x: insert-icon.absolute-position.x + 15px, y: insert-icon.absolute-position.y };
     width: 30px + Tokens.spacing * 3 + 2px;
     spacing: Tokens.spacing * 2;
     alignment: start;
@@ -4574,6 +4577,7 @@ component EditorToolbar inherits VerticalLayout {
                 }
                 Tip { label: "Place image (⇧⌘K)"; side: "right"; hovered: place-touch.has-hover; pressed: place-touch.pressed; }
             }
+            insert-icon := InsertIconButton {}
             // End slot: Keyboard shortcuts (`ShortcutSheetButton.vue`).
             Rectangle {
                 width: 30px;
@@ -5347,6 +5351,19 @@ export component MainWindow inherits MenuWindow {
         x: max(Panels.menu-x - 12px, 4px);
         width: Panels.menu-width + 18px;
         y: max(min(Panels.menu-y - max(Panels.menu-current, 0) * 28px - 4px, root.height - self.height - 8px), 52px);
+    }
+
+    // The icon picker: above the rail's button, or beside the sidebar for the selected icon.
+    if Icons.open: TouchArea {
+        clicked => { Icons.close(); }
+    }
+    if Icons.open: IconPickerPopover {
+        x: Icons.swapping ? 262px : max(toolbar.insert-icon-anchor.x - self.width / 2, 8px);
+        y: max(min(Icons.swapping ? Icons.swap-y : toolbar.insert-icon-anchor.y - 8px - self.height, root.height - self.height - 8px), 8px);
+    }
+    if Icons.asking: IconEditsDialog {
+        width: root.width;
+        height: root.height;
     }
 
     // `AppToaster.vue`: the viewport sits below the top bar (`fixed top-13 left-1/2 flex-col

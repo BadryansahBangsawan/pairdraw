@@ -6,6 +6,8 @@
 //! on Slint's testing backend and writes the canvas's CPU raster.
 
 mod ctx_shots;
+mod icon_shots;
+mod icon_stub;
 mod u12_shots;
 mod ui5_shots;
 mod win_shots;
@@ -856,6 +858,16 @@ fn run_shot(options: &Options, out: &str, state: &str) -> Result<(), String> {
             pairdraw_desktop::snapshot_headless_with_overlays(2.0)?;
             pairdraw_desktop::install_system_fonts();
             dp_shot_state(&shell, &dp[3..])?;
+            let png = pairdraw_desktop::snapshot_headless_with_overlays(2.0)?;
+            std::fs::write(out, &png).map_err(|error| format!("write {out}: {error}"))?;
+            println!("shot {state} -> {out}");
+            return Ok(());
+        }
+        icon if icon.starts_with("icon-") => {
+            shell.borrow_mut().dispatch("new");
+            pairdraw_desktop::snapshot_headless_with_overlays(2.0)?;
+            pairdraw_desktop::install_system_fonts();
+            icon_shots::show(&shell, &icon[5..])?;
             let png = pairdraw_desktop::snapshot_headless_with_overlays(2.0)?;
             std::fs::write(out, &png).map_err(|error| format!("write {out}: {error}"))?;
             println!("shot {state} -> {out}");

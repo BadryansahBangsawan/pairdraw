@@ -346,6 +346,26 @@ impl Workspace {
         Ok(id)
     }
 
+    /// Opens a document the app carries, from its `.fig` bytes, in a new tab: it has a name but no
+    /// file, and nothing to save.
+    pub fn open_bytes(&mut self, name: &str, bytes: &[u8]) -> Result<String, String> {
+        let (width, height) = self.canvas_size;
+        let mut app = App::open_bytes(bytes, width, height, self.theme)?;
+        self.seed_view_preferences(&mut app);
+        let _ = app.services.recovery.set_enabled(self.recovery_enabled());
+        app.services
+            .autosave
+            .set_autosave_enabled(self.autosave_enabled());
+        let id = self.registry.create_tab(true);
+        if let Some(tab) = self.registry.get_tab_mut(&id) {
+            tab.name = name.to_owned();
+        }
+        self.apps.insert(id.clone(), Rc::new(RefCell::new(app)));
+        self.sync_tabs();
+        self.show_active();
+        Ok(id)
+    }
+
     pub fn switch_tab(&mut self, tab_id: &str) -> bool {
         let switched = self.registry.switch_tab(tab_id);
         if switched {

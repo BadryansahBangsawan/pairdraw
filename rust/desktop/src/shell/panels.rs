@@ -188,9 +188,9 @@ fn layout_mode(node: &SceneNode) -> &'static str {
     node.layout_mode.value().map_or("NONE", |m| m.as_str())
 }
 
-/// `nodeIcon(node)` (`src/components/icons/index.ts:100`) without the drawn outlines.
+/// `sceneNodeIcon(node)` (`src/components/icons/index.ts:127`) without the drawn outlines.
 fn node_icon(node: &SceneNode) -> slint::Image {
-    icon(node_icon_name(node))
+    icon(layer_icon_name(node))
 }
 
 /// The glyph `sceneNodeIcon` gives a layer: a slot's and an icon frame's, else its kind's.
@@ -947,6 +947,7 @@ impl Shell {
         self.refresh_u9();
         self.refresh_u9p2();
         self.refresh_ui5();
+        self.refresh_icons();
     }
 
     /// After an edit from the sidebar: the canvas follows the editor's page, then everything that
@@ -967,7 +968,7 @@ impl Shell {
         (self.redraw)();
     }
 
-    fn with_app<T>(&self, f: impl FnOnce(&mut App) -> T) -> Option<T> {
+    pub(super) fn with_app<T>(&self, f: impl FnOnce(&mut App) -> T) -> Option<T> {
         let app = self.app()?;
         let mut app = app.try_borrow_mut().ok()?;
         // Text layers re-measure as their style changes (`App::format_text`).
@@ -1256,7 +1257,7 @@ impl Shell {
 
     /// A design field committed with `text` (`NumberField`'s `commitEdit`).
     pub(super) fn design_field(&mut self, id: &str, text: &str) {
-        if self.commit_u4_field(id, text) {
+        if self.commit_u4_field(id, text) || self.commit_icon_field(id, text) {
             return;
         }
         let id = id.to_owned();
@@ -1518,9 +1519,13 @@ impl Shell {
         };
         let Some(target) = target else { return };
         let color = from_hsv(h, s, v, a);
-        self.with_app(|app| {
-            let _ = set_paint_color(app, &target, &color, !started);
-        });
+        if target == "icon" {
+            self.pick_icon_color(&color);
+        } else {
+            self.with_app(|app| {
+                let _ = set_paint_color(app, &target, &color, !started);
+            });
+        }
         self.show_picker();
         if let Some(app) = self.app() {
             app.borrow_mut().dirty = true;
@@ -1763,7 +1768,8 @@ impl Shell {
 
     fn close_picker_preview(&mut self) {
         let was = std::mem::take(&mut self.panels_state().picker_preview);
-        if was {
+        self.flush_icon_color();
+        if was && self.panels_state().picker.as_deref() != Some("icon") {
             self.with_app(|app| {
                 let App {
                     document, editor, ..
@@ -3421,6 +3427,9 @@ fn edit_paints(
 fn paint_color(app: &App, target: &str) -> Option<Color> {
     if target == "page" {
         return Some(app.page_color());
+    }
+    if target == "icon" {
+        return super::icons::icon_color(app);
     }
     let node = selected_nodes(app).into_iter().next()?;
     if let Some(idx_s) = target.strip_prefix("grid:") {

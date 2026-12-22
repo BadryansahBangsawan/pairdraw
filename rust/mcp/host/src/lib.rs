@@ -60,7 +60,7 @@ pub fn install_process_font_source() {
 }
 
 /// Installs the HarfBuzz shaper the Material Symbols icon provider uses.
-pub(crate) fn install_material_symbols_hooks() {
+pub fn install_material_symbols_hooks() {
     core_editor::e10::set_material_symbols_hooks(shape_text, glyph_outline);
 }
 

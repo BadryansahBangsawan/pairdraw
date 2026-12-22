@@ -269,6 +269,16 @@ impl App {
         Ok(app)
     }
 
+    /// A document from its `.fig` bytes, with no file of its own.
+    pub fn open_bytes(
+        bytes: &[u8],
+        width: f64,
+        height: f64,
+        theme: Option<core_editor::e3::InterfaceTheme>,
+    ) -> Result<App, String> {
+        App::with_document(Document::open_fig(bytes)?, width, height, theme)
+    }
+
     /// Restores a recovery copy from its `.fig` bytes as an unsaved document.
     pub fn open_recovery_bytes(
         snapshot_id: &str,
@@ -1345,6 +1355,8 @@ fn build_headless_window(
     );
     // Headless sessions never touch the user's real OS pasteboard.
     shell.borrow_mut().u6.os_clipboard = Box::new(clipboard::MemoryOsClipboard::new());
+    // Nor the icon services: they answer through the HTTP source a session was given.
+    shell.borrow().icons.borrow_mut().offline = true;
     // The canvas region is what the top bar and the left sidebar leave of the window.
     if let Some(app) = workspace.borrow().active_app() {
         app.borrow_mut().set_size(

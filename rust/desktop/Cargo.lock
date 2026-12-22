@@ -306,6 +306,17 @@ dependencies = [
 ]
 
 [[package]]
+name = "app-icons"
+version = "0.1.0"
+dependencies = [
+ "core-editor",
+ "indexmap",
+ "js-value",
+ "pairdraw-scene-graph",
+ "serde_json",
+]
+
+[[package]]
 name = "app-libraries"
 version = "0.1.0"
 dependencies = [
@@ -5549,6 +5560,7 @@ dependencies = [
  "app-collab-extras",
  "app-design-extras",
  "app-documents",
+ "app-icons",
  "app-libraries",
  "base64 0.23.1",
  "block2 0.6.2",

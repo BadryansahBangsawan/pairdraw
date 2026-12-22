@@ -631,6 +631,7 @@ impl Shell {
     /// Replaces the HTTP source used by Settings key tests, Image AI UI, Photo picker, and MCP.
     pub fn set_media_http(&mut self, http: Arc<dyn HttpClientSource>) {
         self.media_http = http;
+        self.icons.borrow_mut().reset_sources();
     }
 
     // -- Settings › Image services ----------------------------------------------------------

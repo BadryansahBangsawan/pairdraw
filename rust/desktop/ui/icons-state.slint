@@ -1,0 +1,136 @@
+// The state of the icon picker and the Icon section (`icons.slint`), apart from its components so
+// the panels can read it. `src/shell/icons.rs` writes it.
+
+/// One icon of the picker's grid, placed by the shell so a long list keeps its rows.
+export struct IconCellData {
+    name: string,
+    label: string,
+    set: string,
+    glyph: image,
+    drawn: bool,
+    selected: bool,
+    x: length,
+    y: length,
+}
+
+export struct IconGroupData {
+    label: string,
+    y: length,
+}
+
+/// A row of the set list: a category's name, or a set.
+export struct IconSetRowData {
+    heading: bool,
+    value: string,
+    label: string,
+    total: string,
+    chosen: bool,
+    y: length,
+}
+
+export struct IconRangeData {
+    key: string,
+    label: string,
+    value: string,
+}
+
+export struct IconToggleData {
+    key: string,
+    label: string,
+    on: bool,
+}
+
+export global Icons {
+    // `IconPicker.vue` in `AppPicker.vue`.
+    /// Open beside the tool rail's button (Insert icon).
+    in-out property <bool> inserting: false;
+    /// Open beside the section's Swap icon field.
+    in-out property <bool> swapping: false;
+    out property <bool> open: root.inserting || root.swapping;
+    in-out property <length> swap-y;
+    in-out property <string> heading;
+    in-out property <string> heading-insert;
+    in-out property <string> query;
+    in-out property <string> search-label;
+    in-out property <string> close-label;
+    in-out property <[IconCellData]> cells;
+    in-out property <[IconGroupData]> groups;
+    in-out property <length> grid-height;
+    in-out property <bool> loading: false;
+    in-out property <string> empty-label;
+    /// The label in two lines, for when it does not fit in one.
+    in-out property <string> empty-first;
+    in-out property <string> empty-rest;
+    /// The icon under the pointer or the keys, by its place in `cells`; the footer names it even
+    /// after the pointer left the list.
+    in-out property <int> highlighted: -1;
+    in-out property <bool> highlight-shown: false;
+    in-out property <string> footer-label;
+    in-out property <string> footer-details;
+    in-out property <string> footer-summary;
+    in-out property <length> scroll;
+
+    in-out property <string> set-label;
+    in-out property <string> set-name;
+    in-out property <bool> sets-open: false;
+    in-out property <string> sets-search-label;
+    in-out property <string> sets-empty;
+    in-out property <[IconSetRowData]> set-rows;
+    in-out property <length> sets-height;
+    in-out property <int> set-highlighted: -1;
+    in-out property <length> sets-scroll;
+
+    callback toggle-insert();
+    callback toggle-swap(length);
+    callback close();
+    callback query-edited(string);
+    callback hover(int);
+    callback leave();
+    /// Up and Down move a row (`-8`, `8`), Home and End go to the ends (`-9999`, `9999`).
+    callback move(int);
+    callback pick(int);
+    callback pick-highlighted();
+    callback load-more();
+    callback toggle-sets();
+    callback close-sets();
+    callback sets-query-edited(string);
+    callback sets-move(int);
+    callback set-hover(int);
+    callback set-pick(int);
+    callback set-pick-highlighted();
+    /// An answer of the icon services is ready to read on the UI thread.
+    callback answers-ready();
+
+    // `IconSection.vue`.
+    in-out property <bool> show-section: false;
+    in-out property <string> title;
+    in-out property <bool> modified: false;
+    in-out property <string> modified-label;
+    in-out property <string> reset-label;
+    in-out property <string> detach-label;
+    in-out property <string> swap-label;
+    in-out property <string> name;
+    in-out property <string> set;
+    in-out property <image> preview;
+    in-out property <bool> preview-drawn: false;
+    /// The number options, two to a row.
+    in-out property <[[IconRangeData]]> ranges;
+    in-out property <[IconToggleData]> toggles;
+    in-out property <bool> has-color: false;
+    in-out property <string> color-label;
+    in-out property <string> edit-color-label;
+    in-out property <color> color;
+    in-out property <string> color-hex;
+    callback reset();
+    callback detach();
+    callback toggle-option(string, bool);
+
+    // The question before an edited icon is drawn again (`AppConfirmationDialog`).
+    in-out property <bool> asking: false;
+    in-out property <string> ask-heading;
+    in-out property <string> ask-description;
+    in-out property <string> ask-confirm;
+    in-out property <string> ask-cancel;
+    callback confirm();
+    callback cancel();
+}

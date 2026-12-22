@@ -19,6 +19,7 @@ import { BrowserNodeSection } from "u7.slint";
 import { U8, ImageFillPickerBody } from "u8.slint";
 import { U9, U9Button, AssetsPanel, InstanceUpdateAction } from "u9.slint";
 import { U9P2, LayerTypeButton } from "u9p2.slint";
+import { Icons, IconSwapField, IconToggleRow, IconColorSwatch } from "icons.slint";
 
 /// A page row (`PagesPanel.vue`).
 export struct PageRowData {
@@ -1348,6 +1349,89 @@ component PaintRow inherits HorizontalLayout {
     }
 }
 
+/// A label in a line as high as its letters (`leading-none`), which still shows what hangs below.
+component IconFieldLabel inherits Rectangle {
+    in property <string> text;
+    height: 10.5px;
+    FieldLabel {
+        y: -3px;
+        width: 100%;
+        height: 16.5px;
+        text: root.text;
+        overflow: elide;
+    }
+}
+
+/// `IconSection.vue`: the selected icon's name, how it is drawn and its colour.
+component IconSection inherits Section {
+    title: Icons.title;
+    SectionHeading {
+        title: Icons.title;
+        if Icons.modified: Text {
+            text: Icons.modified-label;
+            vertical-alignment: center;
+            font-size: 11px;
+            letter-spacing: Theme.tracking;
+            color: Theme.muted;
+            accessible-role: text;
+        }
+        if Icons.modified: PanelIconButton {
+            icon: @image-url("icons/rotate-ccw.svg");
+            label: Icons.reset-label;
+            clicked => { Icons.reset(); }
+        }
+        PanelIconButton {
+            icon: @image-url("icons/unlink.svg");
+            label: Icons.detach-label;
+            clicked => { Icons.detach(); }
+        }
+    }
+    VerticalLayout {
+        spacing: 4px;
+        IconFieldLabel { text: Icons.swap-label; }
+        IconSwapField {}
+    }
+    for row in Icons.ranges: HorizontalLayout {
+        spacing: 6px;
+        for range in row: VerticalLayout {
+            // Two equal columns, also for a row with one field.
+            width: (root.width - 24px - 6px) / 2;
+            spacing: 4px;
+            IconFieldLabel { text: range.label; }
+            NumberField {
+                label: range.label;
+                value: range.value;
+                field-id: "icon-option:" + range.key;
+            }
+        }
+    }
+    if Icons.toggles.length > 0: VerticalLayout {
+        padding-top: Icons.ranges.length > 0 ? 2px : 0px;
+        spacing: 8px;
+        for toggle in Icons.toggles: IconToggleRow { option: toggle; }
+    }
+    if Icons.has-color: VerticalLayout {
+        spacing: 4px;
+        IconFieldLabel { text: Icons.color-label; }
+        HorizontalLayout {
+            height: 20px;
+            IconColorSwatch {
+                open(y) => { Panels.open-color("icon", y); }
+            }
+            NumberField {
+                height: 20px;
+                background: transparent;
+                show-border: false;
+                label: Icons.color-label;
+                value: Icons.color-hex;
+                value-font: Theme.font-mono;
+                field-id: "icon-color";
+                accessible-role: text-input;
+            }
+        }
+    }
+}
+
 /// `DesignPanel.vue` with the sections this build edits.
 component DesignPanel inherits Rectangle {
     // The panel follows the sidebar's width; no row may hold it wider.
@@ -2316,6 +2400,7 @@ component DesignPanel inherits Rectangle {
                     menu: "frame-preset";
                 }
             }
+            if Icons.show-section: IconSection {}
             if Panels.show-position: Section {
                 title: "Position";
                 SectionHeading {

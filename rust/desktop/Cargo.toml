@@ -56,6 +56,7 @@ dom-css-bundle = { path = "../shared/dom-css-bundle" }
 dom-css-import = { path = "../shared/dom-css-import" }
 dom-css-code-import = { path = "../shared/dom-css-code-import" }
 app-browser = { path = "../shared/app-browser" }
+app-icons = { path = "../shared/app-icons" }
 app-clipboard = { path = "../shared/app-clipboard" }
 app-collab-extras = { path = "../shared/app-collab-extras" }
 app-design-extras = { path = "../shared/app-design-extras" }

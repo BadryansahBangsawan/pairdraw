@@ -196,6 +196,8 @@ pub const SUPPORTED_EXTRA: &[&str] = &[
     "text.underline",
     "text-add-link",
     "find-layers",
+    "insert-icon",
+    "open-tour",
     "export-png",
     "export-svg",
     "export-fig",
@@ -225,14 +227,6 @@ pub const SUPPORTED_EXTRA: &[&str] = &[
 
 /// Kept schema ids deliberately not wired in this lane, with the missing piece's reason.
 pub const UNSUPPORTED_KEPT: &[(&str, &str)] = &[
-    (
-        "open-tour",
-        "needs the bundled tour document asset and openTour flow (src/app/demo/document.ts)",
-    ),
-    (
-        "insert-icon",
-        "needs the icon picker UI surface (src/app/editor/icons/provider.ts)",
-    ),
     (
         "dev-tools",
         "needs a native developer tools surface (no in-app webview/devtools API)",
@@ -522,7 +516,7 @@ pub fn shell_enabled(shell: &Shell, id: &str) -> Option<bool> {
         "view-split-right" | "view-split-down" => shell.app().is_some_and(|a| {
             a.borrow().visible_pane_count() < crate::panes::MAX_VISIBLE_CANVAS_PANES
         }),
-        "new-tab" | "about" | "keyboard-shortcuts" | "diagnostics" | "autosave"
+        "new-tab" | "open-tour" | "about" | "keyboard-shortcuts" | "diagnostics" | "autosave"
         | "snap-geometry" | "snap-objects" | "snap-pixel-grid" => true,
         "save-to" => shell
             .workspace
@@ -542,6 +536,7 @@ pub fn shell_enabled(shell: &Shell, id: &str) -> Option<bool> {
         | "toggle-ui"
         | "view-zoom-tool"
         | "find-layers"
+        | "insert-icon"
         | "export-pdf" => has_app,
         "text-add-link" => shell
             .app()
@@ -670,7 +665,14 @@ fn apply_zoom(app: &mut App, delta: f64, center_x: f64, center_y: f64) {
     app.dirty = true;
 }
 
-fn zoom_to_bounds(shell: &Shell, app: &mut App, min_x: f64, min_y: f64, max_x: f64, max_y: f64) {
+pub(super) fn zoom_to_bounds(
+    shell: &Shell,
+    app: &mut App,
+    min_x: f64,
+    min_y: f64,
+    max_x: f64,
+    max_y: f64,
+) {
     let padding = 80.0;
     let w = max_x - min_x + padding * 2.0;
     let h = max_y - min_y + padding * 2.0;
@@ -1168,6 +1170,8 @@ pub fn dispatch(shell: &mut Shell, id: &str) -> Option<bool> {
             Some(export_frames_pdf(shell))
         }
         "find-layers" => Some(shell.open_find_layers()),
+        "insert-icon" => Some(shell.open_icon_picker()),
+        "open-tour" => Some(shell.open_tour()),
         "text-add-link" => Some(shell.open_link_editor()),
         "selection.rename" => Some(rename_selection(shell)),
         "replace-in-instance" => Some(replace_in_instance(shell)),

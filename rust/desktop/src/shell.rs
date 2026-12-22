@@ -33,6 +33,7 @@ pub mod context_menu;
 mod dp;
 mod dp2;
 mod home;
+mod icons;
 mod layer_icons;
 mod num;
 mod panels;
@@ -43,6 +44,7 @@ mod settings;
 mod sh;
 mod side_layout;
 mod thumbnails;
+mod tour;
 mod u4;
 mod u6;
 mod u7;
@@ -1098,6 +1100,10 @@ pub struct Shell {
     u9p2: RefCell<u9p2::U9P2State>,
     ui5: RefCell<ui5::Ui5State>,
     context_menu: RefCell<context_menu::ContextMenuState>,
+    /// The icon picker and the Icon section.
+    pub(crate) icons: RefCell<icons::IconUiState>,
+    /// The open tours, which follow the app's theme.
+    tours: Vec<tour::Tour>,
     thumbnails: RefCell<thumbnails::Thumbnails>,
 }
 
@@ -1205,6 +1211,7 @@ impl Shell {
         if let Some(window) = self.window() {
             apply_theme(&window, resolved, &self.accent);
         }
+        self.follow_tour_theme(resolved);
         self.refresh_menu();
         if self.settings_open {
             self.refresh_settings();
@@ -1366,6 +1373,10 @@ impl Shell {
     pub fn dispatch(&mut self, id: &str) -> bool {
         if windows::is_parked(&self.window_label) {
             return self.run_without_window(id);
+        }
+        if matches!(id, "edit.undo" | "edit.redo") {
+            // The colours picked so far are one step, which undo then takes back whole.
+            self.flush_icon_color();
         }
         let ran = if let Some(ran) = commands::dispatch(self, id) {
             ran
@@ -2117,6 +2128,7 @@ pub(super) fn copy_to_clipboard(text: &str) -> bool {
 
 /// Sets the window's labels from the string catalog.
 fn apply_labels(window: &MainWindow) {
+    icons::apply_labels(window);
     let preview_shortcut = if cfg!(target_os = "macos") {
         "⌘⌥↩"
     } else {
@@ -2252,6 +2264,8 @@ pub fn install(
             u9p2: RefCell::default(),
             ui5: RefCell::default(),
             context_menu: RefCell::default(),
+            icons: RefCell::default(),
+            tours: Vec::new(),
             thumbnails: RefCell::default(),
         })
     });
@@ -2287,6 +2301,7 @@ pub fn install(
     u9p2::install(window, &shell);
     ui5::install(window, &shell);
     context_menu::install(window, &shell);
+    icons::install(window, &shell);
     let weak = Rc::downgrade(&shell);
     let with = move |f: &dyn Fn(&mut Shell)| {
         if let Some(shell) = weak.upgrade() {

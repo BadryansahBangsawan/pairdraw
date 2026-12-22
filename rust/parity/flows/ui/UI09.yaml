@@ -1,0 +1,40 @@
+id: ui/UI09
+description: "Variables dialog: add a mode, rename the collection, delete the mode, alias a variable, undo."
+fixture: pen-variables.pen
+id_session: 7
+chrome: true
+viewport: { width: 1280, height: 800, scale: 2, pan: [0, 0], zoom: 1 }
+# The document dump holds no variables, so every state is saved as .pen and compared as a file.
+steps:
+  - click: { role: button, label: "Design" }
+  - wait: 500
+  - click: { role: button, label: "Open variables" }
+  - wait: 800
+  - save: { as: s0.pen }
+  - click: { role: button, label: "Add mode" }
+  - wait: 300
+  - save: { as: s1-mode-added.pen }
+  - click: { role: textbox, label: "Collection" }
+  - key: secondary-a
+  - type: "Brand"
+  - key: enter
+  - wait: 300
+  - save: { as: s2-renamed.pen }
+  - click: { role: button, label: "Mode 2 actions" }
+  - wait: 200
+  - click: { role: menuitem, label: "Delete mode" }
+  - wait: 300
+  - save: { as: s3-mode-deleted.pen }
+  - click: { role: option, label: "--merk-blauw --color-merk-blauw-2 solid fill #4094D0" }
+  - wait: 300
+  - click: { role: button, label: "Use a variable" }
+  - wait: 300
+  - click: { role: option, label: "solid fill merk-blauw #4094D0" }
+  - wait: 300
+  - save: { as: s4-aliased.pen }
+  - key: escape
+  - wait: 300
+  - key: secondary-z
+  - wait: 300
+  - save: { as: s5-undone.pen }
+  - expect: [doc, canvas, file]

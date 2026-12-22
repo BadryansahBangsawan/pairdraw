@@ -1,0 +1,119 @@
+{
+  "children": [
+    {
+      "children": [
+        {
+          "content": "مرحبا بالعالم",
+          "fill": {
+            "color": "#FFFFFF",
+            "type": "color"
+          },
+          "fontFamily": "Noto Naskh Arabic",
+          "fontSize": 22,
+          "height": "fit_content",
+          "id": "literal-text",
+          "name": "text",
+          "type": "text",
+          "width": "fit_content"
+        }
+      ],
+      "fill": {
+        "color": "#4094D0",
+        "type": "color"
+      },
+      "height": 160,
+      "id": "literal",
+      "layout": "horizontal",
+      "name": "Literal values",
+      "type": "frame",
+      "width": 220,
+      "x": 60,
+      "y": 80
+    },
+    {
+      "children": [
+        {
+          "content": "مرحبا بالعالم",
+          "fill": {
+            "color": "#FFFFFF",
+            "type": "color"
+          },
+          "fontFamily": "$font-tekst",
+          "fontSize": 22,
+          "height": "fit_content",
+          "id": "plain-text",
+          "name": "text",
+          "type": "text",
+          "width": "fit_content"
+        }
+      ],
+      "fill": {
+        "color": "$merk-blauw",
+        "type": "color"
+      },
+      "height": 160,
+      "id": "plain",
+      "layout": "horizontal",
+      "name": "$name references",
+      "type": "frame",
+      "width": 220,
+      "x": 320,
+      "y": 80
+    },
+    {
+      "children": [
+        {
+          "content": "مرحبا بالعالم",
+          "fill": {
+            "color": "#FFFFFF",
+            "type": "color"
+          },
+          "fontFamily": "$--font-tekst",
+          "fontSize": 22,
+          "height": "fit_content",
+          "id": "dashed-text",
+          "name": "text",
+          "type": "text",
+          "width": "fit_content"
+        }
+      ],
+      "fill": {
+        "color": "$--merk-blauw",
+        "type": "color"
+      },
+      "height": 160,
+      "id": "dashed",
+      "layout": "horizontal",
+      "name": "$--name references",
+      "type": "frame",
+      "width": 220,
+      "x": 580,
+      "y": 80
+    }
+  ],
+  "name": "Literal values",
+  "themes": {
+    "Variables": [
+      "Default"
+    ]
+  },
+  "variables": {
+    "--font-tekst": {
+      "type": "string",
+      "value": "Noto Naskh Arabic"
+    },
+    "--merk-blauw": {
+      "type": "color",
+      "value": "#4094D0"
+    },
+    "font-tekst": {
+      "type": "string",
+      "value": "Noto Naskh Arabic"
+    },
+    "merk-blauw": {
+      "type": "color",
+      "value": "#4094D0"
+    }
+  },
+  "version": "2.21"
+}

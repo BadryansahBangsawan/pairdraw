@@ -72,14 +72,24 @@ export const stepSchema = z.union([
   z.strictObject({ command: z.string().min(1) }),
   z.strictObject({ menu: z.array(z.string().min(1)).min(1) }),
   z.strictObject({
-    click: z.strictObject({
-      role: z.string().min(1),
-      label: z.string().min(1),
-      nth: z.number().int().nonnegative().optional(),
-      region: z.string().min(1).optional(),
-      double: z.boolean().optional(),
-      saveAs: z.string().min(1).optional()
-    })
+    click: z
+      .strictObject({
+        role: z.string().min(1),
+        label: z.string().min(1).optional(),
+        /** The control's visible text, for one without an accessible name, such as a select trigger. */
+        text: z.string().min(1).optional(),
+        nth: z.number().int().nonnegative().optional(),
+        region: z.string().min(1).optional(),
+        double: z.boolean().optional(),
+        saveAs: z.string().min(1).optional()
+      })
+      .refine((value) => (value.label === undefined) !== (value.text === undefined), {
+        message: 'click needs label or text, not both'
+      })
+  }),
+  z.strictObject({
+    /** Press the middle of a control, move dx px sideways in one move, release. */
+    scrub: clickTargetSchema.extend({ dx: z.number().int() })
   }),
   z.strictObject({
     drag: z.strictObject({

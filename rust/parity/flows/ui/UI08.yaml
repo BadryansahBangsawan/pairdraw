@@ -1,0 +1,45 @@
+id: ui/UI08
+description: "Fill picker gradient: change the type, add, move, recolour and remove a stop, undo."
+fixture: empty
+id_session: 7
+chrome: true
+viewport: { width: 1280, height: 800, scale: 2, pan: [0, 0], zoom: 1 }
+steps:
+  - key: r
+  - pointer: { drag: [[400, 160], [640, 320]] }
+  - key: v
+  - click: { role: button, label: "Design" }
+  - wait: 500
+  - click: { role: button, label: "Fill" }
+  - wait: 300
+  - click: { role: button, label: "Linear" }
+  - wait: 300
+  - expect: [doc, canvas]
+  # The type select has no accessible name: it is found by the text it shows.
+  - click: { role: combobox, text: "Linear" }
+  - wait: 200
+  - click: { role: option, label: "Radial" }
+  - wait: 300
+  - expect: [doc, canvas]
+  - click: { role: button, label: "Add stop" }
+  - wait: 300
+  - expect: [doc, canvas]
+  # The added stop is the second of three; move it on the bar.
+  - scrub: { role: slider, label: "Gradient stop 2", dx: -48 }
+  - wait: 300
+  - expect: [doc, canvas]
+  # It stays selected: the colour panel below edits it.
+  - click: { role: spinbutton, label: "Green" }
+  - key: secondary-a
+  - type: "40"
+  - key: enter
+  - wait: 300
+  - expect: [doc, canvas]
+  - click: { role: button, label: "Remove gradient stop", nth: 1 }
+  - wait: 300
+  - expect: [doc, canvas]
+  - key: escape
+  - wait: 300
+  - key: secondary-z
+  - wait: 300
+  - expect: [doc, canvas]

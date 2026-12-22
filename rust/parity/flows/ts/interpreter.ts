@@ -816,14 +816,24 @@ async function executeStep(context: StepContext, step: Step): Promise<void> {
         ? step.field.value.replaceAll('$PAGE_URL', context.pageUrl)
         : step.field.value
     await runField(page, { ...step.field, value: val })
+  } else if ('scrub' in step) {
+    const box = await elementLocator(page, step.scrub).boundingBox()
+    if (!box) throw new Error(`scrub: ${step.scrub.role} "${step.scrub.label}" is not visible`)
+    const x = Math.round(box.x + box.width / 2)
+    const y = Math.round(box.y + box.height / 2)
+    await page.mouse.move(x, y)
+    await page.mouse.down()
+    await page.mouse.move(x + step.scrub.dx, y)
+    await page.mouse.up()
   } else if ('click' in step) {
     const scope = step.click.region
       ? page.getByRole('region', { name: step.click.region, exact: true })
       : page
-    const control = scope.getByRole(step.click.role as AriaRole, {
-      name: step.click.label,
-      exact: true
-    })
+    const role = step.click.role as AriaRole
+    const control =
+      step.click.text === undefined
+        ? scope.getByRole(role, { name: step.click.label, exact: true })
+        : scope.getByRole(role).filter({ hasText: new RegExp(`^\\s*${step.click.text}\\s*$`) })
     const target = step.click.nth === undefined ? control.first() : control.nth(step.click.nth)
     if (step.click.saveAs) {
       const fileName = step.click.saveAs

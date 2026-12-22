@@ -1,0 +1,29 @@
+id: ui/UI07
+description: "Design panel number field: scrub the width, step it with the arrow keys, undo."
+fixture: empty
+id_session: 7
+chrome: true
+viewport: { width: 1280, height: 800, scale: 2, pan: [0, 0], zoom: 1 }
+steps:
+  - key: r
+  - pointer: { drag: [[300, 120], [460, 220]] }
+  - key: v
+  - click: { role: button, label: "Design" }
+  - wait: 500
+  - expect: [doc, canvas]
+  # Scrub: press the field's middle, move 50 px to the right, release. One undo step.
+  - scrub: { role: spinbutton, label: "Width", dx: 50 }
+  - wait: 300
+  - expect: [doc, canvas]
+  # A press without movement starts the text edit; the arrows step by 1, with shift by 10.
+  - click: { role: spinbutton, label: "Width" }
+  - wait: 200
+  - key: up
+  - key: up
+  - key: shift-up
+  - key: enter
+  - wait: 300
+  - expect: [doc, canvas]
+  - key: secondary-z
+  - wait: 300
+  - expect: [doc, canvas]

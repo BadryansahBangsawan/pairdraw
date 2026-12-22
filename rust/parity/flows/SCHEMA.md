@@ -34,7 +34,8 @@ Each list item is an object with exactly one step key:
 | `command` | `command: align-left` | Run an `EditorCommandId` directly, as the menu does |
 | `menu` | `menu: [Edit, Duplicate]` | Click the app menu by label path, as `openAppMenu` does (needs `chrome: true`) |
 | `field` | `field: { region: Design, label: W, value: 120 }` | Set a panel field found by role/label in the named region |
-| `click` | `click: { role: button, label: "Add fill" }` | Click a control by ARIA role and accessible label (optional `nth`, 0-based) |
+| `click` | `click: { role: button, label: "Add fill" }` | Click a control by ARIA role and accessible label (optional `nth`, 0-based). A control without an accessible name is found by its whole visible text: `text` in place of `label` |
+| `scrub` | `scrub: { role: spinbutton, label: "Width", dx: 50 }` | Press the middle of a control, move `dx` px sideways in one move, release |
 | `type` | `type: "Hello"` | Type text into whatever has keyboard focus |
 | `save` | `save: { as: out.pen }` | Save the document under `files/<as>` |
 | `reopen` | `reopen: out.pen` | Open a file written earlier by `save`/`export` |

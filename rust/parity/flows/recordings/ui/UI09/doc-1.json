@@ -1,0 +1,337 @@
+{
+  "page": {
+    "id": "n1",
+    "name": "Literal values"
+  },
+  "tree": [
+    {
+      "children": [
+        {
+          "height": 37,
+          "id": "n3",
+          "name": "text",
+          "type": "TEXT",
+          "width": 97,
+          "x": 0,
+          "y": 0
+        }
+      ],
+      "height": 160,
+      "id": "n2",
+      "name": "Literal values",
+      "type": "FRAME",
+      "width": 220,
+      "x": 60,
+      "y": 80
+    },
+    {
+      "children": [
+        {
+          "height": 37,
+          "id": "n5",
+          "name": "text",
+          "type": "TEXT",
+          "width": 97,
+          "x": 0,
+          "y": 0
+        }
+      ],
+      "height": 160,
+      "id": "n4",
+      "name": "$name references",
+      "type": "FRAME",
+      "width": 220,
+      "x": 320,
+      "y": 80
+    },
+    {
+      "children": [
+        {
+          "height": 37,
+          "id": "n7",
+          "name": "text",
+          "type": "TEXT",
+          "width": 97,
+          "x": 0,
+          "y": 0
+        }
+      ],
+      "height": 160,
+      "id": "n6",
+      "name": "$--name references",
+      "type": "FRAME",
+      "width": 220,
+      "x": 580,
+      "y": 80
+    }
+  ],
+  "nodes": [
+    {
+      "blendMode": "PASS_THROUGH",
+      "boundVariables": {},
+      "children": 1,
+      "effects": [],
+      "fills": [
+        {
+          "color": {
+            "a": 1,
+            "b": 0.8157,
+            "g": 0.5804,
+            "r": 0.251
+          },
+          "opacity": 1,
+          "type": "SOLID",
+          "visible": true
+        }
+      ],
+      "fontFamily": "Inter",
+      "fontSize": 14,
+      "fontWeight": 400,
+      "height": 160,
+      "id": "n2",
+      "layoutDirection": "AUTO",
+      "layoutMode": "HORIZONTAL",
+      "locked": false,
+      "name": "Literal values",
+      "opacity": 1,
+      "parent": {
+        "id": "n1",
+        "name": "Literal values",
+        "type": "CANVAS"
+      },
+      "rotation": 0,
+      "strokes": [],
+      "text": null,
+      "textDirection": "AUTO",
+      "type": "FRAME",
+      "visible": true,
+      "width": 220,
+      "x": 60,
+      "y": 80
+    },
+    {
+      "blendMode": "PASS_THROUGH",
+      "boundVariables": {},
+      "children": 0,
+      "effects": [],
+      "fills": [
+        {
+          "color": {
+            "a": 1,
+            "b": 1,
+            "g": 1,
+            "r": 1
+          },
+          "opacity": 1,
+          "type": "SOLID",
+          "visible": true
+        }
+      ],
+      "fontFamily": "Noto Naskh Arabic",
+      "fontSize": 22,
+      "fontWeight": 400,
+      "height": 37,
+      "id": "n3",
+      "layoutDirection": "AUTO",
+      "layoutMode": "NONE",
+      "locked": false,
+      "name": "text",
+      "opacity": 1,
+      "parent": {
+        "id": "n2",
+        "name": "Literal values",
+        "type": "FRAME"
+      },
+      "rotation": 0,
+      "strokes": [],
+      "text": "مرحبا بالعالم",
+      "textDirection": "AUTO",
+      "type": "TEXT",
+      "visible": true,
+      "width": 97,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "blendMode": "PASS_THROUGH",
+      "boundVariables": {
+        "fills/0/color": "merk-blauw"
+      },
+      "children": 1,
+      "effects": [],
+      "fills": [
+        {
+          "color": {
+            "a": 1,
+            "b": 0.8157,
+            "g": 0.5804,
+            "r": 0.251
+          },
+          "opacity": 1,
+          "type": "SOLID",
+          "visible": true
+        }
+      ],
+      "fontFamily": "Inter",
+      "fontSize": 14,
+      "fontWeight": 400,
+      "height": 160,
+      "id": "n4",
+      "layoutDirection": "AUTO",
+      "layoutMode": "HORIZONTAL",
+      "locked": false,
+      "name": "$name references",
+      "opacity": 1,
+      "parent": {
+        "id": "n1",
+        "name": "Literal values",
+        "type": "CANVAS"
+      },
+      "rotation": 0,
+      "strokes": [],
+      "text": null,
+      "textDirection": "AUTO",
+      "type": "FRAME",
+      "visible": true,
+      "width": 220,
+      "x": 320,
+      "y": 80
+    },
+    {
+      "blendMode": "PASS_THROUGH",
+      "boundVariables": {
+        "fontFamily": "font-tekst"
+      },
+      "children": 0,
+      "effects": [],
+      "fills": [
+        {
+          "color": {
+            "a": 1,
+            "b": 1,
+            "g": 1,
+            "r": 1
+          },
+          "opacity": 1,
+          "type": "SOLID",
+          "visible": true
+        }
+      ],
+      "fontFamily": "Noto Naskh Arabic",
+      "fontSize": 22,
+      "fontWeight": 400,
+      "height": 37,
+      "id": "n5",
+      "layoutDirection": "AUTO",
+      "layoutMode": "NONE",
+      "locked": false,
+      "name": "text",
+      "opacity": 1,
+      "parent": {
+        "id": "n4",
+        "name": "$name references",
+        "type": "FRAME"
+      },
+      "rotation": 0,
+      "strokes": [],
+      "text": "مرحبا بالعالم",
+      "textDirection": "AUTO",
+      "type": "TEXT",
+      "visible": true,
+      "width": 97,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "blendMode": "PASS_THROUGH",
+      "boundVariables": {
+        "fills/0/color": "--merk-blauw"
+      },
+      "children": 1,
+      "effects": [],
+      "fills": [
+        {
+          "color": {
+            "a": 1,
+            "b": 0.8157,
+            "g": 0.5804,
+            "r": 0.251
+          },
+          "opacity": 1,
+          "type": "SOLID",
+          "visible": true
+        }
+      ],
+      "fontFamily": "Inter",
+      "fontSize": 14,
+      "fontWeight": 400,
+      "height": 160,
+      "id": "n6",
+      "layoutDirection": "AUTO",
+      "layoutMode": "HORIZONTAL",
+      "locked": false,
+      "name": "$--name references",
+      "opacity": 1,
+      "parent": {
+        "id": "n1",
+        "name": "Literal values",
+        "type": "CANVAS"
+      },
+      "rotation": 0,
+      "strokes": [],
+      "text": null,
+      "textDirection": "AUTO",
+      "type": "FRAME",
+      "visible": true,
+      "width": 220,
+      "x": 580,
+      "y": 80
+    },
+    {
+      "blendMode": "PASS_THROUGH",
+      "boundVariables": {
+        "fontFamily": "--font-tekst"
+      },
+      "children": 0,
+      "effects": [],
+      "fills": [
+        {
+          "color": {
+            "a": 1,
+            "b": 1,
+            "g": 1,
+            "r": 1
+          },
+          "opacity": 1,
+          "type": "SOLID",
+          "visible": true
+        }
+      ],
+      "fontFamily": "Noto Naskh Arabic",
+      "fontSize": 22,
+      "fontWeight": 400,
+      "height": 37,
+      "id": "n7",
+      "layoutDirection": "AUTO",
+      "layoutMode": "NONE",
+      "locked": false,
+      "name": "text",
+      "opacity": 1,
+      "parent": {
+        "id": "n6",
+        "name": "$--name references",
+        "type": "FRAME"
+      },
+      "rotation": 0,
+      "strokes": [],
+      "text": "مرحبا بالعالم",
+      "textDirection": "AUTO",
+      "type": "TEXT",
+      "visible": true,
+      "width": 97,
+      "x": 0,
+      "y": 0
+    }
+  ],
+  "selection": []
+}

@@ -1,0 +1,93 @@
+{
+  "page": {
+    "id": "n1",
+    "name": "Page 1"
+  },
+  "tree": [
+    {
+      "height": 160,
+      "id": "n2",
+      "name": "Rectangle 1",
+      "type": "RECTANGLE",
+      "width": 240,
+      "x": 400,
+      "y": 160
+    }
+  ],
+  "nodes": [
+    {
+      "blendMode": "PASS_THROUGH",
+      "boundVariables": {},
+      "children": 0,
+      "effects": [],
+      "fills": [
+        {
+          "color": {
+            "a": 1,
+            "b": 0.851,
+            "g": 0.851,
+            "r": 0.851
+          },
+          "gradientStops": [
+            {
+              "color": {
+                "a": 1,
+                "b": 0.851,
+                "g": 0.851,
+                "r": 0.851
+              },
+              "position": 0
+            },
+            {
+              "color": {
+                "a": 1,
+                "b": 0.5106,
+                "g": 0.5106,
+                "r": 0.5106
+              },
+              "position": 1
+            }
+          ],
+          "gradientTransform": {
+            "m00": 0,
+            "m01": 1,
+            "m02": 0,
+            "m10": -1,
+            "m11": 0,
+            "m12": 1
+          },
+          "opacity": 1,
+          "type": "GRADIENT_LINEAR",
+          "visible": true
+        }
+      ],
+      "fontFamily": "Inter",
+      "fontSize": 14,
+      "fontWeight": 400,
+      "height": 160,
+      "id": "n2",
+      "layoutDirection": "AUTO",
+      "layoutMode": "NONE",
+      "locked": false,
+      "name": "Rectangle 1",
+      "opacity": 1,
+      "parent": {
+        "id": "n1",
+        "name": "Page 1",
+        "type": "CANVAS"
+      },
+      "rotation": 0,
+      "strokes": [],
+      "text": null,
+      "textDirection": "AUTO",
+      "type": "RECTANGLE",
+      "visible": true,
+      "width": 240,
+      "x": 400,
+      "y": 160
+    }
+  ],
+  "selection": [
+    "n2"
+  ]
+}

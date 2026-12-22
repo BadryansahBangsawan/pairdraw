@@ -16,17 +16,19 @@ fn set_items(value: &V) -> R<Vec<V>> {
 
 fn selected(network: &V, vertex_indices: &V, segment_indices: &V) -> R<V> {
     let mut points = VSet::from_items(set_items(vertex_indices)?);
-    for index in iterate(segment_indices, "segmentIndices")? {
-        let segment = at_method(&get(network, "segments")?, &index, "network.segments")?;
+    for index in items_ref(segment_indices, "segmentIndices")?.iter() {
+        let segments = get_ref(network, "segments")?;
+        let segment = at_method_ref(&segments, index, "network.segments")?;
         if !truthy(&segment) {
             continue;
         }
-        points.add(get(&segment, "start")?);
-        points.add(get(&segment, "end")?);
+        points.add(get_ref(&segment, "start")?.cloned());
+        points.add(get_ref(&segment, "end")?.cloned());
     }
     let mut out = Vec::new();
     for index in points.items() {
-        if le(&num(0.0), &index)? && lt(&index, &get(&get(network, "vertices")?, "length")?)? {
+        let vertices = get_ref(network, "vertices")?;
+        if le(&num(0.0), &index)? && lt(&index, get_ref(&vertices, "length")?.as_v())? {
             out.push(index);
         }
     }
@@ -207,36 +209,46 @@ pub fn transform_vector_points(a: &[V]) -> R<V> {
     let (network, points, matrix) = (arg(a, 0), arg(a, 1), arg(a, 2));
     let moved = set_of(&points)?;
     let mut next = super::edit::clone_network(&network)?;
+    let mut vertices = get(&next, "vertices")?;
     for index in moved.items() {
-        let vertices = get(&next, "vertices")?;
         let vertex = at_method(&vertices, &index, "next.vertices")?;
         if !truthy(&vertex) {
             continue;
         }
         let mapped = map_points(&matrix, &[get(&vertex, "x")?, get(&vertex, "y")?])?;
-        let mut vertices = vertices;
         set(
             &mut vertices,
             &index,
             spread_with(&vertex, vec![("x", num(mapped[0])), ("y", num(mapped[1]))]),
         )?;
-        super::rt::set_key(&mut next, "vertices", vertices)?;
     }
+    super::rt::set_key(&mut next, "vertices", vertices)?;
     let mut segments = get(&next, "segments")?;
-    for (position, segment) in array(&segments, "entries", "next.segments")?
-        .into_iter()
-        .enumerate()
-    {
-        let mut updated = segment.clone();
-        if moved.has(&get(&segment, "start")?) {
-            let tangent = linear(&matrix, &get(&segment, "tangentStart")?)?;
-            super::rt::set_key(&mut updated, "tangentStart", tangent)?;
+    if let V::Array(items) = &mut segments {
+        for segment in items.iter_mut() {
+            if moved.has(get_ref(segment, "start")?.as_v()) {
+                let tangent = linear(&matrix, get_ref(segment, "tangentStart")?.as_v())?;
+                super::rt::set_key(segment, "tangentStart", tangent)?;
+            }
+            if moved.has(get_ref(segment, "end")?.as_v()) {
+                let tangent = linear(&matrix, get_ref(segment, "tangentEnd")?.as_v())?;
+                super::rt::set_key(segment, "tangentEnd", tangent)?;
+            }
         }
-        if moved.has(&get(&segment, "end")?) {
-            let tangent = linear(&matrix, &get(&segment, "tangentEnd")?)?;
-            super::rt::set_key(&mut updated, "tangentEnd", tangent)?;
+    } else {
+        let entries = array(&segments, "entries", "next.segments")?;
+        for (position, segment) in entries.into_iter().enumerate() {
+            let mut updated = segment;
+            if moved.has(get_ref(&updated, "start")?.as_v()) {
+                let tangent = linear(&matrix, get_ref(&updated, "tangentStart")?.as_v())?;
+                super::rt::set_key(&mut updated, "tangentStart", tangent)?;
+            }
+            if moved.has(get_ref(&updated, "end")?.as_v()) {
+                let tangent = linear(&matrix, get_ref(&updated, "tangentEnd")?.as_v())?;
+                super::rt::set_key(&mut updated, "tangentEnd", tangent)?;
+            }
+            set(&mut segments, &num(position as f64), updated)?;
         }
-        set(&mut segments, &num(position as f64), updated)?;
     }
     super::rt::set_key(&mut next, "segments", segments)?;
     Ok(next)

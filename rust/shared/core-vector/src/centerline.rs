@@ -60,24 +60,26 @@ pub fn fit_circle_arc(a: &[V]) -> R<V> {
 
 pub fn is_closed_thin_crescent(a: &[V]) -> R<V> {
     let network = arg(a, 0);
-    let vertices = super::curve::destructure(&network, "vertices", "network")?;
-    let segments = get(&network, "segments")?;
-    let count = get(&vertices, "length")?;
+    let vertices = super::curve::destructure_ref(&network, "vertices", "network")?;
+    let segments = get_ref(&network, "segments")?;
+    let count = get_ref(&vertices, "length")?.cloned();
     let cn = n(&count)?;
-    if lt(&count, &num(6.0))? || cn % 2.0 != 0.0 || !eq(&get(&segments, "length")?, &count) {
+    if lt(&count, &num(6.0))?
+        || cn % 2.0 != 0.0
+        || !eq(get_ref(&segments, "length")?.as_v(), &count)
+    {
         return Ok(V::Null);
     }
     let mut adj: Table<Vec<f64>> = Table::new();
     let mut i = 0.0;
-    while i < len(&segments)? {
-        let s = at(&segments, &num(i))?;
+    let count_segments = len(&segments)?;
+    while i < count_segments {
+        let s = at_ref(&segments, &num(i))?;
         for k in ["start", "end"] {
-            let key = get(&s, k)?;
-            if adj.get(&key).is_none() {
-                adj.set(key.clone(), vec![]);
-            }
-            if let Some(list) = adj.get_mut(&key) {
-                list.push(i);
+            let key = get_ref(&s, k)?.cloned();
+            match adj.get_mut(&key) {
+                Some(list) => list.push(i),
+                None => adj.set(key, vec![i]),
             }
         }
         i += 1.0;
@@ -89,21 +91,21 @@ pub fn is_closed_thin_crescent(a: &[V]) -> R<V> {
         return Ok(V::Null);
     }
     let mut ordered = vec![num(0.0)];
-    let mut visited: Vec<f64> = Vec::new();
+    let mut visited = VSet::new();
     let mut current = num(0.0);
     while (ordered.len() as f64) < cn {
         let Some(segs) = adj.get(&current) else {
             return Ok(V::Null);
         };
-        let Some(next_seg) = segs.iter().copied().find(|s| !visited.contains(s)) else {
+        let Some(next_seg) = segs.iter().copied().find(|s| !visited.has(&num(*s))) else {
             return Ok(V::Null);
         };
-        visited.push(next_seg);
-        let seg = at(&segments, &num(next_seg))?;
-        let next = if eq(&get(&seg, "start")?, &current) {
-            get(&seg, "end")?
+        visited.add(num(next_seg));
+        let seg = at_ref(&segments, &num(next_seg))?;
+        let next = if eq(get_ref(&seg, "start")?.as_v(), &current) {
+            get_ref(&seg, "end")?.cloned()
         } else {
-            get(&seg, "start")?
+            get_ref(&seg, "start")?.cloned()
         };
         ordered.push(next.clone());
         current = next;
@@ -111,10 +113,13 @@ pub fn is_closed_thin_crescent(a: &[V]) -> R<V> {
     let half = cn / 2.0;
     let total = cn as usize;
     let dist = |p: &V, q: &V| -> R<f64> {
-        let a = at(&vertices, p)?;
-        let b = at(&vertices, q)?;
-        let dx = arith(&get(&a, "x")?)? - arith(&get(&b, "x")?)?;
-        Ok(hypot(dx, arith(&get(&a, "y")?)? - arith(&get(&b, "y")?)?))
+        let a = at_ref(&vertices, p)?;
+        let b = at_ref(&vertices, q)?;
+        let dx = arith(get_ref(&a, "x")?.as_v())? - arith(get_ref(&b, "x")?.as_v())?;
+        Ok(hypot(
+            dx,
+            arith(get_ref(&a, "y")?.as_v())? - arith(get_ref(&b, "y")?.as_v())?,
+        ))
     };
     let mut paired = Vec::new();
     for i in 0..half as usize {

@@ -3,8 +3,8 @@
 use super::rt::*;
 
 fn bend(p0: &V, p1: &V, p2: &V, k: &str) -> R<f64> {
-    let base = arith(&get(p0, k)?)? - 2.0 * arith(&get(p1, k)?)?;
-    n(&add(&num(base), &get(p2, k)?)?)
+    let base = arith(get_ref(p0, k)?.as_v())? - 2.0 * arith(get_ref(p1, k)?.as_v())?;
+    n(&add(&num(base), get_ref(p2, k)?.as_v())?)
 }
 
 fn curve_steps(p: [&V; 4], tolerance: &V) -> R<f64> {
@@ -18,47 +18,41 @@ fn curve_steps(p: [&V; 4], tolerance: &V) -> R<f64> {
     Ok(min(1024.0, max(1.0, steps)))
 }
 
-fn segment_points(network: &V, index: &V, tolerance: &V) -> R<Option<Vec<V>>> {
-    let segment = at_method(&get(network, "segments")?, index, "network.segments")?;
+fn segment_points(segments: &V, vertices: &V, index: &V, tolerance: &V) -> R<Option<Vec<V>>> {
+    let segment = at_method_ref(segments, index, "network.segments")?;
     if !truthy(&segment)
-        || lt(&get(&segment, "start")?, &num(0.0))?
-        || lt(&get(&segment, "end")?, &num(0.0))?
+        || lt(get_ref(&segment, "start")?.as_v(), &num(0.0))?
+        || lt(get_ref(&segment, "end")?.as_v(), &num(0.0))?
     {
         return Ok(None);
     }
-    let p0 = at_method(
-        &get(network, "vertices")?,
-        &get(&segment, "start")?,
-        "network.vertices",
-    )?;
-    let p3 = at_method(
-        &get(network, "vertices")?,
-        &get(&segment, "end")?,
-        "network.vertices",
-    )?;
+    let start = get_ref(&segment, "start")?;
+    let end = get_ref(&segment, "end")?;
+    let p0 = at_method_ref(vertices, &start, "network.vertices")?;
+    let p3 = at_method_ref(vertices, &end, "network.vertices")?;
     if !truthy(&p0) || !truthy(&p3) {
         return Ok(None);
     }
-    let a = get(&segment, "tangentStart")?;
-    let b = get(&segment, "tangentEnd")?;
+    let a = get_ref(&segment, "tangentStart")?;
+    let b = get_ref(&segment, "tangentEnd")?;
     let zero = num(0.0);
-    if eq(&get(&a, "x")?, &zero)
-        && eq(&get(&a, "y")?, &zero)
-        && eq(&get(&b, "x")?, &zero)
-        && eq(&get(&b, "y")?, &zero)
+    if eq(get_ref(&a, "x")?.as_v(), &zero)
+        && eq(get_ref(&a, "y")?.as_v(), &zero)
+        && eq(get_ref(&b, "x")?.as_v(), &zero)
+        && eq(get_ref(&b, "y")?.as_v(), &zero)
     {
-        return Ok(Some(vec![p0, p3]));
+        return Ok(Some(vec![p0.cloned(), p3.cloned()]));
     }
     let p1 = {
-        let x = add(&get(&p0, "x")?, &get(&a, "x")?)?;
-        pt(x, add(&get(&p0, "y")?, &get(&a, "y")?)?)
+        let x = add(get_ref(&p0, "x")?.as_v(), get_ref(&a, "x")?.as_v())?;
+        pt(x, add(get_ref(&p0, "y")?.as_v(), get_ref(&a, "y")?.as_v())?)
     };
     let p2 = {
-        let x = add(&get(&p3, "x")?, &get(&b, "x")?)?;
-        pt(x, add(&get(&p3, "y")?, &get(&b, "y")?)?)
+        let x = add(get_ref(&p3, "x")?.as_v(), get_ref(&b, "x")?.as_v())?;
+        pt(x, add(get_ref(&p3, "y")?.as_v(), get_ref(&b, "y")?.as_v())?)
     };
-    let steps = curve_steps([&p0, &p1, &p2, &p3], tolerance)?;
-    let c = super::curve::coords([&p0, &p1, &p2, &p3])?;
+    let steps = curve_steps([p0.as_v(), &p1, &p2, p3.as_v()], tolerance)?;
+    let c = super::curve::coords([p0.as_v(), &p1, &p2, p3.as_v()])?;
     let mut points = Vec::new();
     let mut step = 0.0;
     while step <= steps {
@@ -80,65 +74,77 @@ fn or_minus_one(v: V) -> V {
     if nullish(&v) { num(-1.0) } else { v }
 }
 
-fn loop_points(network: &V, lp: &V, tolerance: &V) -> R<Vec<V>> {
-    let segments = super::curve::destructure(network, "segments", "network")?;
-    let first = at_method(&segments, &or_minus_one(get(lp, "0")?), "segments")?;
-    let second = at_method(&segments, &or_minus_one(get(lp, "1")?), "segments")?;
+fn loop_points(segments: &V, vertices: &V, lp: &V, tolerance: &V) -> R<Vec<V>> {
+    let first = at_method_ref(segments, &or_minus_one(get(lp, "0")?), "segments")?;
+    let second = at_method_ref(segments, &or_minus_one(get(lp, "1")?), "segments")?;
     if !truthy(&first) {
         return Ok(vec![]);
     }
     let forward = !truthy(&second)
-        || eq(&get(&first, "end")?, &get(&second, "start")?)
-        || eq(&get(&first, "end")?, &get(&second, "end")?);
+        || eq(
+            get_ref(&first, "end")?.as_v(),
+            get_ref(&second, "start")?.as_v(),
+        )
+        || eq(
+            get_ref(&first, "end")?.as_v(),
+            get_ref(&second, "end")?.as_v(),
+        );
     let mut current = if forward {
-        get(&first, "start")?
+        get_ref(&first, "start")?.cloned()
     } else {
-        get(&first, "end")?
+        get_ref(&first, "end")?.cloned()
     };
     let mut points = Vec::new();
-    for index in iterate(lp, "loop")? {
-        let segment = at_method(&segments, &index, "segments")?;
-        let along = segment_points(network, &index, tolerance)?;
+    for index in items_ref(lp, "loop")?.iter() {
+        let segment = at_method_ref(segments, index, "segments")?;
+        let along = segment_points(segments, vertices, index, tolerance)?;
         let Some(mut along) = along.filter(|_| truthy(&segment)) else {
             continue;
         };
-        let forward = eq(&get(&segment, "start")?, &current);
+        let forward = eq(get_ref(&segment, "start")?.as_v(), &current);
         if !forward {
             along.reverse();
         }
         points.extend(along);
         current = if forward {
-            get(&segment, "end")?
+            get_ref(&segment, "end")?.cloned()
         } else {
-            get(&segment, "start")?
+            get_ref(&segment, "start")?.cloned()
         };
     }
     Ok(points)
 }
 
-fn winding(network: &V, index: f64, point: &V, tolerance: &V) -> R<f64> {
+fn winding(
+    regions: &V,
+    segments: &V,
+    vertices: &V,
+    index: f64,
+    point: &V,
+    tolerance: &V,
+) -> R<f64> {
     let mut w = 0.0;
-    let region = at(&get(network, "regions")?, &num(index))?;
+    let region = at_ref(regions, &num(index))?;
     let loops = if nullish(&region) {
         V::Undefined
     } else {
-        get(&region, "loops")?
+        get_ref(&region, "loops")?.cloned()
     };
     let loops = if nullish(&loops) { arr(vec![]) } else { loops };
-    for lp in iterate(&loops, "(network.regions[regionIndex]?.loops ?? [])")? {
-        let points = loop_points(network, &lp, tolerance)?;
+    for lp in items_ref(&loops, "(network.regions[regionIndex]?.loops ?? [])")?.iter() {
+        let points = loop_points(segments, vertices, lp, tolerance)?;
         for i in 0..points.len().saturating_sub(1) {
             let (a, b) = (&points[i], &points[i + 1]);
-            let g = |p: &V, k: &str| -> R<f64> { arith(&get(p, k)?) };
+            let g = |p: &V, k: &str| -> R<f64> { arith(get_ref(p, k)?.as_v()) };
             let dx = g(b, "x")? - g(a, "x")?;
             let left = dx * (g(point, "y")? - g(a, "y")?);
             let px = g(point, "x")? - g(a, "x")?;
             let side = left - px * (g(b, "y")? - g(a, "y")?);
-            if le(&get(a, "y")?, &get(point, "y")?)? {
-                if lt(&get(point, "y")?, &get(b, "y")?)? && side > 0.0 {
+            if le(get_ref(a, "y")?.as_v(), get_ref(point, "y")?.as_v())? {
+                if lt(get_ref(point, "y")?.as_v(), get_ref(b, "y")?.as_v())? && side > 0.0 {
                     w += 1.0;
                 }
-            } else if le(&get(b, "y")?, &get(point, "y")?)? && side < 0.0 {
+            } else if le(get_ref(b, "y")?.as_v(), get_ref(point, "y")?.as_v())? && side < 0.0 {
                 w -= 1.0;
             }
         }
@@ -149,11 +155,14 @@ fn winding(network: &V, index: f64, point: &V, tolerance: &V) -> R<f64> {
 pub fn region_at_point(a: &[V]) -> R<V> {
     let (network, point) = (arg(a, 0), arg(a, 1));
     let tolerance = arg_or(a, 2, num(0.25));
-    let mut index = len(&get(&network, "regions")?)? - 1.0;
+    let regions = get_ref(&network, "regions")?;
+    let segments = get_ref(&network, "segments")?;
+    let vertices = get_ref(&network, "vertices")?;
+    let mut index = len(&regions)? - 1.0;
     while index >= 0.0 {
-        let w = winding(&network, index, &point, &tolerance)?;
-        let region = at(&get(&network, "regions")?, &num(index))?;
-        let inside = if eq(&get(&region, "windingRule")?, &s("EVENODD")) {
+        let w = winding(&regions, &segments, &vertices, index, &point, &tolerance)?;
+        let region = at_ref(&regions, &num(index))?;
+        let inside = if eq(get_ref(&region, "windingRule")?.as_v(), &s("EVENODD")) {
             w % 2.0 != 0.0
         } else {
             w != 0.0
@@ -169,21 +178,23 @@ pub fn region_at_point(a: &[V]) -> R<V> {
 pub fn region_vertex_indices(a: &[V]) -> R<V> {
     let (network, ri) = (arg(a, 0), arg(a, 1));
     let mut indices = VSet::new();
-    let region = at_method(&get(&network, "regions")?, &ri, "network.regions")?;
+    let regions = get_ref(&network, "regions")?;
+    let region = at_method_ref(&regions, &ri, "network.regions")?;
     let loops = if nullish(&region) {
         V::Undefined
     } else {
-        get(&region, "loops")?
+        get_ref(&region, "loops")?.cloned()
     };
     let loops = if nullish(&loops) { arr(vec![]) } else { loops };
-    for lp in iterate(&loops, "(network.regions.at(regionIndex)?.loops ?? [])")? {
-        for index in iterate(&lp, "loop")? {
-            let segment = at_method(&get(&network, "segments")?, &index, "network.segments")?;
+    let segments = get_ref(&network, "segments")?;
+    for lp in items_ref(&loops, "(network.regions.at(regionIndex)?.loops ?? [])")?.iter() {
+        for index in items_ref(lp, "loop")?.iter() {
+            let segment = at_method_ref(&segments, index, "network.segments")?;
             if !truthy(&segment) {
                 continue;
             }
-            indices.add(get(&segment, "start")?);
-            indices.add(get(&segment, "end")?);
+            indices.add(get_ref(&segment, "start")?.cloned());
+            indices.add(get_ref(&segment, "end")?.cloned());
         }
     }
     Ok(arr(indices.items()))

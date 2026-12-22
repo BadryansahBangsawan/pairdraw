@@ -4,6 +4,9 @@
 
 pub use js_value::{JsObject, JsValue as V};
 use js_value::{ops, units};
+use std::collections::HashMap;
+use std::hash::{Hash, Hasher};
+use std::ops::Deref;
 
 pub type R<T> = Result<T, String>;
 
@@ -54,6 +57,64 @@ pub fn key_of(key: &V) -> R<String> {
 /// `value.key`.
 pub fn get(value: &V, key: &str) -> R<V> {
     ops::get(value, key)
+}
+
+/// A property read that borrows from the input when it can.
+pub enum Ref<'a> {
+    Borrowed(&'a V),
+    Owned(V),
+}
+
+impl Ref<'_> {
+    pub fn as_v(&self) -> &V {
+        match self {
+            Ref::Borrowed(value) => value,
+            Ref::Owned(value) => value,
+        }
+    }
+
+    pub fn cloned(&self) -> V {
+        self.as_v().clone()
+    }
+}
+
+impl Deref for Ref<'_> {
+    type Target = V;
+
+    fn deref(&self) -> &V {
+        self.as_v()
+    }
+}
+
+/// `value[key]`, borrowing an object property or an array element instead of cloning it.
+pub fn get_ref<'a>(value: &'a V, key: &str) -> R<Ref<'a>> {
+    match value {
+        V::Object(object) => Ok(match object.get(key) {
+            Some(found) => Ref::Borrowed(found),
+            None => Ref::Owned(V::Undefined),
+        }),
+        V::Array(items) => {
+            if key == "length" {
+                return Ok(Ref::Owned(num(items.len() as f64)));
+            }
+            Ok(
+                match js_json::array_index(&units(key))
+                    .and_then(|i| usize::try_from(i).ok())
+                    .and_then(|i| items.get(i))
+                {
+                    Some(found) => Ref::Borrowed(found),
+                    None => Ref::Owned(V::Undefined),
+                },
+            )
+        }
+        V::Undefined | V::Null => Err(ops::check_readable(value, key).err().unwrap_or_default()),
+        _ => Ok(Ref::Owned(get(value, key)?)),
+    }
+}
+
+/// `value[key]` for a value key, borrowing when possible.
+pub fn at_ref<'a>(value: &'a V, key: &V) -> R<Ref<'a>> {
+    get_ref(value, &key_of(key)?)
 }
 
 /// `value[key]`.
@@ -175,6 +236,76 @@ pub fn at_method(value: &V, i: &V, label: &str) -> R<V> {
     })
 }
 
+/// `value.at(i)`, borrowing an array element instead of cloning it.
+pub fn at_method_ref<'a>(value: &'a V, i: &V, label: &str) -> R<Ref<'a>> {
+    match value {
+        V::Array(items) => {
+            let k = relative(n(i)?, items.len() as f64);
+            Ok(if k < 0.0 || k >= items.len() as f64 {
+                Ref::Owned(V::Undefined)
+            } else {
+                Ref::Borrowed(&items[k as usize])
+            })
+        }
+        V::String(_) => at_method(value, i, label).map(Ref::Owned),
+        _ => array(value, "at", label).map(|_| Ref::Owned(V::Undefined)),
+    }
+}
+
+/// An array's items borrowed when the value is an array, else the snapshot `array()` reads.
+pub enum ArrItems<'a> {
+    Borrowed(&'a [V]),
+    Owned(Vec<V>),
+}
+
+impl<'a> ArrItems<'a> {
+    pub fn as_slice(&self) -> &[V] {
+        match self {
+            ArrItems::Borrowed(items) => items,
+            ArrItems::Owned(items) => items,
+        }
+    }
+
+    pub fn iter(&self) -> std::slice::Iter<'_, V> {
+        self.as_slice().iter()
+    }
+}
+
+/// `value.<method>` items: borrowed for a JS array, else the error or snapshot `array()` gives.
+pub fn array_items<'a>(value: &'a V, method: &str, label: &str) -> R<ArrItems<'a>> {
+    match value {
+        V::Array(items) => Ok(ArrItems::Borrowed(items)),
+        _ => array(value, method, label).map(ArrItems::Owned),
+    }
+}
+
+/// The values a `for...of` or spread visits, borrowed when the value is an array.
+pub enum Items<'a> {
+    Borrowed(&'a [V]),
+    Owned(Vec<V>),
+}
+
+impl<'a> Items<'a> {
+    pub fn as_slice(&self) -> &[V] {
+        match self {
+            Items::Borrowed(items) => items,
+            Items::Owned(items) => items,
+        }
+    }
+
+    pub fn iter(&self) -> std::slice::Iter<'_, V> {
+        self.as_slice().iter()
+    }
+}
+
+/// The values `iterate` visits, borrowed when the value is an array.
+pub fn items_ref<'a>(value: &'a V, label: &str) -> R<Items<'a>> {
+    match value {
+        V::Array(items) => Ok(Items::Borrowed(items)),
+        _ => iterate(value, label).map(Items::Owned),
+    }
+}
+
 fn relative(i: f64, len: f64) -> f64 {
     let i = if i.is_nan() { 0.0 } else { i.trunc() };
     if i < 0.0 { len + i } else { i }
@@ -291,20 +422,62 @@ pub fn lt(a: &V, b: &V) -> R<bool> {
     Ok(n(&pa)? < n(&pb)?)
 }
 
+/// The hash bucket of a scalar SameValueZero key; objects and other kinds hash by scan.
+fn scalar_hash(value: &V) -> Option<u64> {
+    let mut hasher = std::collections::hash_map::DefaultHasher::new();
+    match value {
+        V::Number(n) => {
+            let bits = if n.is_nan() {
+                f64::NAN.to_bits()
+            } else if *n == 0.0 {
+                0.0f64.to_bits()
+            } else {
+                n.to_bits()
+            };
+            0u8.hash(&mut hasher);
+            bits.hash(&mut hasher);
+        }
+        V::String(units) => {
+            1u8.hash(&mut hasher);
+            units.hash(&mut hasher);
+        }
+        V::Bool(b) => {
+            2u8.hash(&mut hasher);
+            b.hash(&mut hasher);
+        }
+        V::BigInt(digits) => {
+            3u8.hash(&mut hasher);
+            digits.hash(&mut hasher);
+        }
+        V::Null => 4u8.hash(&mut hasher),
+        V::Undefined => 5u8.hash(&mut hasher),
+        _ => return None,
+    }
+    Some(hasher.finish())
+}
+
 /// A `Set` or `Map` keyed by SameValueZero, in insertion order.
 #[derive(Clone, Default)]
 pub struct Table<T> {
     pub entries: Vec<(V, T)>,
+    buckets: HashMap<u64, Vec<usize>>,
 }
 
 impl<T: Clone> Table<T> {
     pub fn new() -> Self {
         Table {
             entries: Vec::new(),
+            buckets: HashMap::new(),
         }
     }
     fn pos(&self, k: &V) -> Option<usize> {
-        self.entries.iter().position(|(key, _)| same(key, k))
+        let hash = scalar_hash(k)?;
+        self.buckets.get(&hash).and_then(|candidates| {
+            candidates
+                .iter()
+                .copied()
+                .find(|&i| same(&self.entries[i].0, k))
+        })
     }
     pub fn has(&self, k: &V) -> bool {
         self.pos(k).is_some()
@@ -322,7 +495,15 @@ impl<T: Clone> Table<T> {
         };
         match self.pos(&k) {
             Some(i) => self.entries[i].1 = v,
-            None => self.entries.push((k, v)),
+            None => {
+                if let Some(hash) = scalar_hash(&k) {
+                    self.buckets
+                        .entry(hash)
+                        .or_default()
+                        .push(self.entries.len());
+                }
+                self.entries.push((k, v));
+            }
         }
     }
     pub fn len(&self) -> usize {
@@ -413,18 +594,6 @@ pub fn pt(x: V, y: V) -> V {
 /// A point object from numbers.
 pub fn ptn(x: f64, y: f64) -> V {
     pt(num(x), num(y))
-}
-
-/// `map.get(key)` on a `Map` argument named `label`.
-pub fn map_get(map: &V, key: &V, label: &str) -> R<V> {
-    match map {
-        V::Map(entries) => Ok(entries
-            .iter()
-            .find(|(k, _)| same(k, key))
-            .map_or(V::Undefined, |(_, v)| v.clone())),
-        V::Undefined | V::Null => Err(ops_readable(map, "get")),
-        _ => Err(format!("TypeError: {label}.get is not a function")),
-    }
 }
 
 pub fn ops_readable(value: &V, key: &str) -> String {

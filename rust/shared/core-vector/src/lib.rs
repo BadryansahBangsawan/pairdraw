@@ -11,6 +11,7 @@ mod centerline;
 mod connectivity;
 mod curve;
 mod edit;
+mod fast;
 mod fill;
 mod freehand;
 mod handles;
@@ -212,10 +213,24 @@ pub fn nearest_point_on_network(
     network: serde_json::Value,
     threshold: serde_json::Value,
 ) -> Result<serde_json::Value, String> {
-    call(
-        &[&px, &py, &network, &threshold],
-        curve::nearest_point_on_network,
-    )
+    nearest_point_on_network_ref(&px, &py, &network, &threshold)
+}
+
+/// `nearestPointOnNetwork` over borrowed arguments: a typed fast path for a well-formed network
+/// parsed as JSON, the general JavaScript-values path for anything else.
+pub fn nearest_point_on_network_ref(
+    px: &serde_json::Value,
+    py: &serde_json::Value,
+    network: &serde_json::Value,
+    threshold: &serde_json::Value,
+) -> Result<serde_json::Value, String> {
+    match fast::nearest_point_on_network(px, py, network, threshold) {
+        Some(result) => result,
+        None => call(
+            &[px, py, network, threshold],
+            curve::nearest_point_on_network,
+        ),
+    }
 }
 
 /// Port of `cutAtVertex` (`packages/core/src/vector/edit.ts:54`).
@@ -457,7 +472,20 @@ pub fn region_at_point(
     point: serde_json::Value,
     tolerance: serde_json::Value,
 ) -> Result<serde_json::Value, String> {
-    call(&[&network, &point, &tolerance], region_hit::region_at_point)
+    region_at_point_ref(&network, &point, &tolerance)
+}
+
+/// `regionAtPoint` over borrowed arguments: a typed fast path for a well-formed network parsed as
+/// JSON, the general JavaScript-values path for anything else.
+pub fn region_at_point_ref(
+    network: &serde_json::Value,
+    point: &serde_json::Value,
+    tolerance: &serde_json::Value,
+) -> Result<serde_json::Value, String> {
+    match fast::region_at_point(network, point, tolerance) {
+        Some(result) => result,
+        None => call(&[network, point, tolerance], region_hit::region_at_point),
+    }
 }
 
 /// Port of `regionVertexIndices` (`packages/core/src/vector/region-hit.ts:118`).
@@ -535,5 +563,417 @@ mod tests {
     fn reading_a_missing_network_throws_a_type_error() {
         let err = find_all_handles(json!(null), json!(0));
         assert!(err.is_err_and(|e| e.starts_with("TypeError: Cannot read properties of null")));
+    }
+
+    fn next_random(state: &mut u64) -> u64 {
+        let mut x = *state;
+        x ^= x << 13;
+        x ^= x >> 7;
+        x ^= x << 17;
+        *state = x;
+        x
+    }
+
+    fn nan_marker() -> serde_json::Value {
+        json!({ "$num": "NaN" })
+    }
+
+    fn undefined_marker() -> serde_json::Value {
+        json!({ "$undefined": true })
+    }
+
+    fn pick_random(state: &mut u64, items: &[serde_json::Value]) -> serde_json::Value {
+        items[(next_random(state) % items.len() as u64) as usize].clone()
+    }
+
+    fn bad_index(state: &mut u64) -> serde_json::Value {
+        pick_random(
+            state,
+            &[
+                json!(-1),
+                json!(999),
+                json!(0.5),
+                json!(3.25),
+                json!("0"),
+                json!(null),
+                nan_marker(),
+                json!(-100),
+            ],
+        )
+    }
+
+    fn set_segment_field(
+        state: &mut u64,
+        network: &mut serde_json::Value,
+        field: &str,
+        value: serde_json::Value,
+    ) {
+        let Some(serde_json::Value::Array(segments)) = network
+            .as_object_mut()
+            .and_then(|object| object.get_mut("segments"))
+        else {
+            return;
+        };
+        if segments.is_empty() {
+            return;
+        }
+        let i = (next_random(state) % segments.len() as u64) as usize;
+        if let Some(segment) = segments[i].as_object_mut() {
+            segment.insert(field.to_owned(), value);
+        } else {
+            segments[i] = json!(null);
+        }
+    }
+
+    fn damage(state: &mut u64, network: &mut serde_json::Value) {
+        match next_random(state) % 18 {
+            0 => {
+                if let Some(object) = network.as_object_mut() {
+                    object.remove("vertices");
+                }
+            }
+            1 => {
+                if let Some(object) = network.as_object_mut() {
+                    object.remove("segments");
+                }
+            }
+            2 => {
+                if let Some(object) = network.as_object_mut() {
+                    object.remove("regions");
+                }
+            }
+            3 => {
+                if let Some(object) = network.as_object_mut() {
+                    object.insert(
+                        "vertices".into(),
+                        pick_random(state, &[json!(null), json!("no"), json!(7), json!({})]),
+                    );
+                }
+            }
+            4 => {
+                if let Some(object) = network.as_object_mut() {
+                    object.insert(
+                        "segments".into(),
+                        pick_random(
+                            state,
+                            &[
+                                json!(null),
+                                json!("s"),
+                                json!(3),
+                                json!({}),
+                                json!([null, 4]),
+                            ],
+                        ),
+                    );
+                }
+            }
+            5 => {
+                if let Some(object) = network.as_object_mut() {
+                    object.insert(
+                        "regions".into(),
+                        pick_random(state, &[json!(null), json!("r"), json!(0), json!({})]),
+                    );
+                }
+            }
+            6 => {
+                let index = bad_index(state);
+                set_segment_field(state, network, "start", index);
+            }
+            7 => {
+                let index = bad_index(state);
+                set_segment_field(state, network, "end", index);
+            }
+            8 => {
+                let field = if next_random(state).is_multiple_of(2) {
+                    "tangentStart"
+                } else {
+                    "tangentEnd"
+                };
+                let tangent = pick_random(
+                    state,
+                    &[
+                        json!(null),
+                        json!({}),
+                        json!({ "x": "a", "y": 1 }),
+                        json!({ "x": nan_marker(), "y": 0 }),
+                        json!({ "x": 0, "y": 0 }),
+                    ],
+                );
+                set_segment_field(state, network, field, tangent);
+            }
+            9 => {
+                let Some(serde_json::Value::Array(vertices)) = network
+                    .as_object_mut()
+                    .and_then(|object| object.get_mut("vertices"))
+                else {
+                    return;
+                };
+                if vertices.is_empty() {
+                    return;
+                }
+                let i = (next_random(state) % vertices.len() as u64) as usize;
+                if let Some(vertex) = vertices[i].as_object_mut() {
+                    if next_random(state).is_multiple_of(3) {
+                        vertex.remove("x");
+                    } else {
+                        vertex.insert(
+                            "x".into(),
+                            pick_random(
+                                state,
+                                &[nan_marker(), json!("0"), json!(null), undefined_marker()],
+                            ),
+                        );
+                    }
+                } else {
+                    vertices[i] = json!(null);
+                }
+            }
+            10 => {
+                if let Some(serde_json::Value::Array(segments)) = network
+                    .as_object_mut()
+                    .and_then(|object| object.get_mut("segments"))
+                {
+                    segments.push(pick_random(
+                        state,
+                        &[
+                            json!(null),
+                            json!(3),
+                            json!({}),
+                            json!({ "start": 0, "end": 0 }),
+                        ],
+                    ));
+                }
+            }
+            11 => {
+                if let Some(serde_json::Value::Array(vertices)) = network
+                    .as_object_mut()
+                    .and_then(|object| object.get_mut("vertices"))
+                {
+                    vertices.push(pick_random(
+                        state,
+                        &[json!(null), json!(3), json!([]), json!({ "x": 1 })],
+                    ));
+                }
+            }
+            12 => {
+                let Some(serde_json::Value::Array(regions)) = network
+                    .as_object_mut()
+                    .and_then(|object| object.get_mut("regions"))
+                else {
+                    return;
+                };
+                if regions.is_empty() {
+                    return;
+                }
+                let i = (next_random(state) % regions.len() as u64) as usize;
+                if let Some(region) = regions[i].as_object_mut() {
+                    match next_random(state) % 4 {
+                        0 => {
+                            region.insert("loops".into(), json!(null));
+                        }
+                        1 => {
+                            region.insert("loops".into(), json!("no"));
+                        }
+                        2 => {
+                            region.insert("windingRule".into(), json!(null));
+                        }
+                        _ => {
+                            region.insert(
+                                "loops".into(),
+                                json!([[0, 999, "1"], [-1, 0.5, nan_marker()]]),
+                            );
+                        }
+                    }
+                } else {
+                    regions[i] = json!({});
+                }
+            }
+            13 => {
+                if let Some(serde_json::Value::Array(regions)) = network
+                    .as_object_mut()
+                    .and_then(|object| object.get_mut("regions"))
+                {
+                    regions.push(pick_random(
+                        state,
+                        &[json!(null), json!({}), json!({ "loops": null })],
+                    ));
+                }
+            }
+            14 => {
+                if let Some(object) = network.as_object_mut() {
+                    object.insert("vertices".into(), json!([]));
+                    object.insert("segments".into(), json!([]));
+                    object.insert("regions".into(), json!([]));
+                }
+            }
+            15 => set_segment_field(state, network, "start", json!(0.5)),
+            16 => set_segment_field(state, network, "end", json!("0")),
+            _ => {
+                if let Some(object) = network.as_object_mut() {
+                    object.insert(
+                        "regions".into(),
+                        json!([{ "windingRule": "EVENODD", "loops": [[0]] }]),
+                    );
+                }
+            }
+        }
+    }
+
+    fn random_network(state: &mut u64, damaged: bool) -> serde_json::Value {
+        let n = (next_random(state) % 12) as usize;
+        let closed = next_random(state).is_multiple_of(2);
+        let curved = next_random(state).is_multiple_of(2);
+        let mut vertices = Vec::new();
+        for i in 0..n {
+            let angle = i as f64 * 0.7 + (next_random(state) % 7) as f64 * 0.05;
+            let radius = 30.0 + (next_random(state) % 50) as f64;
+            vertices.push(json!({
+                "x": angle.cos() * radius,
+                "y": angle.sin() * radius,
+            }));
+        }
+        let segment_count = if closed { n } else { n.saturating_sub(1) };
+        let mut segments = Vec::new();
+        for i in 0..segment_count {
+            let end = if closed && i + 1 == n { 0 } else { i + 1 };
+            let (tangent_start, tangent_end) = if curved {
+                (
+                    json!({ "x": 1.5, "y": -2.5 }),
+                    json!({ "x": -0.5, "y": 3.0 }),
+                )
+            } else {
+                (json!({ "x": 0, "y": 0 }), json!({ "x": 0, "y": 0 }))
+            };
+            segments.push(json!({
+                "start": i,
+                "end": end,
+                "tangentStart": tangent_start,
+                "tangentEnd": tangent_end,
+            }));
+        }
+        let mut regions = Vec::new();
+        if segment_count > 0 && !next_random(state).is_multiple_of(3) {
+            let all: Vec<serde_json::Value> = (0..segment_count).map(|i| json!(i)).collect();
+            let rule = if next_random(state).is_multiple_of(2) {
+                "NONZERO"
+            } else {
+                "EVENODD"
+            };
+            let loop_indices = if next_random(state).is_multiple_of(5) {
+                vec![json!(next_random(state) % segment_count as u64)]
+            } else {
+                all
+            };
+            regions.push(json!({ "windingRule": rule, "loops": [loop_indices] }));
+        }
+        let mut network = json!({
+            "vertices": vertices,
+            "segments": segments,
+            "regions": regions,
+        });
+        if damaged {
+            let mutations = 1 + next_random(state) % 3;
+            for _ in 0..mutations {
+                damage(state, &mut network);
+            }
+        }
+        network
+    }
+
+    fn random_scalar(state: &mut u64) -> serde_json::Value {
+        match next_random(state) % 10 {
+            0 => nan_marker(),
+            1 => json!("12.5"),
+            2 => json!(null),
+            3 => undefined_marker(),
+            _ => json!((next_random(state) % 400) as f64 / 2.0 - 100.0),
+        }
+    }
+
+    fn random_point(state: &mut u64) -> serde_json::Value {
+        if next_random(state).is_multiple_of(12) {
+            return pick_random(
+                state,
+                &[
+                    json!(null),
+                    json!(3),
+                    json!({}),
+                    json!({ "x": "1", "y": 2 }),
+                    json!({ "x": nan_marker(), "y": 0 }),
+                ],
+            );
+        }
+        json!({
+            "x": (next_random(state) % 400) as f64 / 2.0 - 100.0,
+            "y": (next_random(state) % 400) as f64 / 2.0 - 100.0,
+        })
+    }
+
+    #[test]
+    fn fast_paths_match_the_general_path_on_generated_networks() {
+        let mut state = 0x9e37_79b9_7f4a_7c15u64;
+        let mut fast_nearest = 0usize;
+        let mut fast_region = 0usize;
+        for case in 0..2_000 {
+            let damaged = case % 2 == 1;
+            let network = random_network(&mut state, damaged);
+            let px = random_scalar(&mut state);
+            let py = random_scalar(&mut state);
+            let threshold = if next_random(&mut state).is_multiple_of(4) {
+                pick_random(
+                    &mut state,
+                    &[
+                        json!(1e9),
+                        json!(5.0),
+                        json!(0.0),
+                        nan_marker(),
+                        undefined_marker(),
+                        json!("10"),
+                    ],
+                )
+            } else {
+                json!(1e9)
+            };
+            let nearest = nearest_point_on_network_ref(&px, &py, &network, &threshold);
+            let general = call(
+                &[&px, &py, &network, &threshold],
+                curve::nearest_point_on_network,
+            );
+            assert_eq!(
+                nearest, general,
+                "nearest case {case} on {network} at ({px}, {py}) threshold {threshold}"
+            );
+            if !damaged && fast::nearest_point_on_network(&px, &py, &network, &threshold).is_some()
+            {
+                fast_nearest += 1;
+            }
+            let point = random_point(&mut state);
+            let tolerance = if next_random(&mut state).is_multiple_of(5) {
+                pick_random(
+                    &mut state,
+                    &[
+                        json!(0.25),
+                        json!(0.0),
+                        json!(-0.5),
+                        json!("0.25"),
+                        nan_marker(),
+                        undefined_marker(),
+                    ],
+                )
+            } else {
+                json!(0.25)
+            };
+            let region = region_at_point_ref(&network, &point, &tolerance);
+            let general_region = call(&[&network, &point, &tolerance], region_hit::region_at_point);
+            assert_eq!(
+                region, general_region,
+                "region case {case} on {network} at {point} tolerance {tolerance}"
+            );
+            if !damaged && fast::region_at_point(&network, &point, &tolerance).is_some() {
+                fast_region += 1;
+            }
+        }
+        assert!(fast_nearest > 200, "fast nearest hit only {fast_nearest}");
+        assert!(fast_region > 200, "fast region hit only {fast_region}");
     }
 }

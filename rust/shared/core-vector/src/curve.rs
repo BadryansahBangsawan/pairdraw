@@ -82,17 +82,19 @@ pub fn split(p0: &V, cp1: &V, cp2: &V, p3: &V, t: f64) -> R<V> {
 
 /// `segmentToAbsolute` as its four points.
 pub fn absolute(network: &V, index: &V) -> R<[V; 4]> {
-    let seg = at(&get(network, "segments")?, index)?;
-    let v0 = at(&get(network, "vertices")?, &get(&seg, "start")?)?;
-    let v1 = at(&get(network, "vertices")?, &get(&seg, "end")?)?;
-    let p0 = pt(get(&v0, "x")?, get(&v0, "y")?);
-    let ts = |k: &str| -> R<V> { get(&get(&seg, "tangentStart")?, k) };
-    let te = |k: &str| -> R<V> { get(&get(&seg, "tangentEnd")?, k) };
-    let cp1x = add(&get(&v0, "x")?, &ts("x")?)?;
-    let cp1y = add(&get(&v0, "y")?, &ts("y")?)?;
-    let cp2x = add(&get(&v1, "x")?, &te("x")?)?;
-    let cp2y = add(&get(&v1, "y")?, &te("y")?)?;
-    let p3 = pt(get(&v1, "x")?, get(&v1, "y")?);
+    let segments = get_ref(network, "segments")?;
+    let seg = at_ref(&segments, index)?;
+    let vertices = get_ref(network, "vertices")?;
+    let v0 = at_ref(&vertices, get_ref(&seg, "start")?.as_v())?;
+    let v1 = at_ref(&vertices, get_ref(&seg, "end")?.as_v())?;
+    let p0 = pt(get_ref(&v0, "x")?.cloned(), get_ref(&v0, "y")?.cloned());
+    let ts = get_ref(&seg, "tangentStart")?;
+    let cp1x = add(get_ref(&v0, "x")?.as_v(), get_ref(&ts, "x")?.as_v())?;
+    let cp1y = add(get_ref(&v0, "y")?.as_v(), get_ref(&ts, "y")?.as_v())?;
+    let te = get_ref(&seg, "tangentEnd")?;
+    let cp2x = add(get_ref(&v1, "x")?.as_v(), get_ref(&te, "x")?.as_v())?;
+    let cp2y = add(get_ref(&v1, "y")?.as_v(), get_ref(&te, "y")?.as_v())?;
+    let p3 = pt(get_ref(&v1, "x")?.cloned(), get_ref(&v1, "y")?.cloned());
     Ok([p0, pt(cp1x, cp1y), pt(cp2x, cp2y), p3])
 }
 
@@ -107,18 +109,18 @@ pub fn segment_to_absolute(a: &[V]) -> R<V> {
 
 /// `isLineSegment(seg)`.
 pub fn is_line(seg: &V) -> R<bool> {
-    let ts = get(seg, "tangentStart")?;
-    if !eq(&get(&ts, "x")?, &num(0.0)) {
+    let ts = get_ref(seg, "tangentStart")?;
+    if !eq(get_ref(&ts, "x")?.as_v(), &num(0.0)) {
         return Ok(false);
     }
-    if !eq(&get(&get(seg, "tangentStart")?, "y")?, &num(0.0)) {
+    if !eq(get_ref(&ts, "y")?.as_v(), &num(0.0)) {
         return Ok(false);
     }
-    let te = get(seg, "tangentEnd")?;
-    if !eq(&get(&te, "x")?, &num(0.0)) {
+    let te = get_ref(seg, "tangentEnd")?;
+    if !eq(get_ref(&te, "x")?.as_v(), &num(0.0)) {
         return Ok(false);
     }
-    Ok(eq(&get(&get(seg, "tangentEnd")?, "y")?, &num(0.0)))
+    Ok(eq(get_ref(&te, "y")?.as_v(), &num(0.0)))
 }
 
 pub fn is_line_segment(a: &[V]) -> R<V> {
@@ -165,6 +167,14 @@ pub fn cubic_extrema(a: &[V]) -> R<V> {
     Ok(nums(&extrema(p[0], p[1], p[2], p[3])))
 }
 
+/// `const { name } = value`, reading the property by reference when possible.
+pub fn destructure_ref<'a>(value: &'a V, name: &str, label: &str) -> R<Ref<'a>> {
+    match value {
+        V::Undefined | V::Null => destructure(value, name, label).map(Ref::Owned),
+        _ => get_ref(value, name),
+    }
+}
+
 /// `const { a, b } = value` for the first property, named `label`.
 pub fn destructure(value: &V, name: &str, label: &str) -> R<V> {
     match value {
@@ -184,8 +194,8 @@ pub fn destructure(value: &V, name: &str, label: &str) -> R<V> {
 
 /// `computeAccurateBounds(network)` as `[x, y, width, height]` values.
 pub fn bounds(network: &V) -> R<[V; 4]> {
-    let vertices = destructure(network, "vertices", "network")?;
-    let segments = get(network, "segments")?;
+    let vertices = destructure_ref(network, "vertices", "network")?;
+    let segments = get_ref(network, "segments")?;
     if len(&vertices)? == 0.0 {
         return Ok([num(0.0), num(0.0), num(0.0), num(0.0)]);
     }
@@ -208,12 +218,13 @@ pub fn bounds(network: &V) -> R<[V; 4]> {
         }
         Ok(())
     };
-    for v in iterate(&vertices, "vertices")? {
-        let (x, y) = xy(&v)?;
+    for v in items_ref(&vertices, "vertices")?.iter() {
+        let (x, y) = xy(v)?;
         update(&x, &y)?;
     }
+    let count = len(&segments)?;
     let mut i = 0.0;
-    while i < len(&segments)? {
+    while i < count {
         let [p0, cp1, cp2, p3] = absolute(network, &num(i))?;
         let c = coords([&p0, &cp1, &cp2, &p3])?;
         for t in extrema(c[0], c[2], c[4], c[6]) {
@@ -244,12 +255,13 @@ pub fn compute_accurate_bounds(a: &[V]) -> R<V> {
 type Nearest = (f64, V, V, f64);
 
 fn nearest_cubic(px: f64, py: f64, points: [&V; 4], samples: f64) -> R<Nearest> {
+    let c = coords(points)?;
     let mut best_t = 0.0;
     let mut best = f64::INFINITY;
     let mut i = 0.0;
     while i <= samples {
         let t = i / samples;
-        let (x, y) = eval(coords(points)?, t);
+        let (x, y) = eval(c, t);
         let (dx, dy) = (x - px, y - py);
         let d = dx * dx + dy * dy;
         if d < best {
@@ -266,7 +278,7 @@ fn nearest_cubic(px: f64, py: f64, points: [&V; 4], samples: f64) -> R<Nearest> 
         let mut local = f64::INFINITY;
         for i in 0..=4 {
             let t = lo + step * f64::from(i);
-            let (x, y) = eval(coords(points)?, t);
+            let (x, y) = eval(c, t);
             let (dx, dy) = (x - px, y - py);
             let d = dx * dx + dy * dy;
             if d < local {
@@ -279,7 +291,7 @@ fn nearest_cubic(px: f64, py: f64, points: [&V; 4], samples: f64) -> R<Nearest> 
         lo = max(0.0, best_t - step);
         hi = min(1.0, best_t + step);
     }
-    let (x, y) = eval(coords(points)?, best_t);
+    let (x, y) = eval(c, best_t);
     Ok((best_t, num(x), num(y), best.sqrt()))
 }
 
@@ -305,17 +317,19 @@ pub fn nearest_point_on_cubic(a: &[V]) -> R<V> {
 }
 
 fn nearest_line(px: f64, py: f64, p0: &V, p1: &V) -> R<Nearest> {
-    let dx = n(&get(p1, "x")?)? - n(&get(p0, "x")?)?;
-    let dy = n(&get(p1, "y")?)? - n(&get(p0, "y")?)?;
+    let dx = n(get_ref(p1, "x")?.as_v())? - n(get_ref(p0, "x")?.as_v())?;
+    let dy = n(get_ref(p1, "y")?.as_v())? - n(get_ref(p0, "y")?.as_v())?;
     let len_sq = dx * dx + dy * dy;
     let t = if len_sq < 1e-12 {
         0.0
     } else {
-        let along = ((px - n(&get(p0, "x")?)?) * dx + (py - n(&get(p0, "y")?)?) * dy) / len_sq;
+        let along = ((px - n(get_ref(p0, "x")?.as_v())?) * dx
+            + (py - n(get_ref(p0, "y")?.as_v())?) * dy)
+            / len_sq;
         max(0.0, min(1.0, along))
     };
-    let x_v = add(&get(p0, "x")?, &num(t * dx))?;
-    let y_v = add(&get(p0, "y")?, &num(t * dy))?;
+    let x_v = add(get_ref(p0, "x")?.as_v(), &num(t * dx))?;
+    let y_v = add(get_ref(p0, "y")?.as_v(), &num(t * dy))?;
     let ddx = arith(&x_v)? - px;
     let ddy = arith(&y_v)? - py;
     Ok((t, x_v, y_v, hypot(ddx, ddy)))
@@ -325,13 +339,16 @@ pub fn nearest_point_on_network(a: &[V]) -> R<V> {
     let (px, py) = (n(&arg(a, 0))?, n(&arg(a, 1))?);
     let network = arg(a, 2);
     let threshold = n(&arg(a, 3))?;
+    let segments = get_ref(&network, "segments")?;
+    let vertices = get_ref(&network, "vertices")?;
+    let count = len(&segments)?;
     let mut best: Option<(Nearest, f64)> = None;
     let mut i = 0.0;
-    while i < len(&get(&network, "segments")?)? {
-        let seg = at(&get(&network, "segments")?, &num(i))?;
+    while i < count {
+        let seg = at_ref(&segments, &num(i))?;
         let r = if is_line(&seg)? {
-            let v0 = at(&get(&network, "vertices")?, &get(&seg, "start")?)?;
-            let v1 = at(&get(&network, "vertices")?, &get(&seg, "end")?)?;
+            let v0 = at_ref(&vertices, get_ref(&seg, "start")?.as_v())?;
+            let v1 = at_ref(&vertices, get_ref(&seg, "end")?.as_v())?;
             nearest_line(px, py, &v0, &v1)?
         } else {
             let [p0, cp1, cp2, p3] = absolute(&network, &num(i))?;

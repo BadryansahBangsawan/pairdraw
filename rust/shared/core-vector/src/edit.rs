@@ -44,13 +44,13 @@ pub fn is_zero(v: &V) -> R<bool> {
 }
 
 pub fn incident(network: &V, vi: &V) -> R<Vec<f64>> {
-    let segments = get(network, "segments")?;
+    let segments = get_ref(network, "segments")?;
     let mut out = Vec::new();
-    for (index, segment) in array(&segments, "flatMap", "network.segments")?
+    for (index, segment) in array_items(&segments, "flatMap", "network.segments")?
         .iter()
         .enumerate()
     {
-        if eq(&get(segment, "start")?, vi) || eq(&get(segment, "end")?, vi) {
+        if eq(get_ref(segment, "start")?.as_v(), vi) || eq(get_ref(segment, "end")?.as_v(), vi) {
             out.push(index as f64);
         }
     }
@@ -176,7 +176,9 @@ fn chain_between(network: &V, from: &V, to: &V) -> R<Option<Vec<V>>> {
     let mut vertex = from.clone();
     let mut previous = num(-1.0);
     let mut step = 0.0;
-    while step <= len(&get(network, "segments")?)? {
+    let segments = get_ref(network, "segments")?;
+    let count = len(&segments)?;
+    while step <= count {
         if eq(&vertex, to) && !walked.is_empty() {
             return Ok(Some(walked));
         }
@@ -193,7 +195,7 @@ fn chain_between(network: &V, from: &V, to: &V) -> R<Option<Vec<V>>> {
         };
         walked.push(index.clone());
         previous = index.clone();
-        vertex = other_end(&at(&get(network, "segments")?, &index)?, &vertex)?;
+        vertex = other_end(at_ref(&segments, &index)?.as_v(), &vertex)?;
         step += 1.0;
     }
     Ok(None)
@@ -311,11 +313,12 @@ pub fn straighten_segment(a: &[V]) -> R<V> {
 }
 
 fn is_smooth(network: &V, vi: &V) -> R<bool> {
+    let segments = get_ref(network, "segments")?;
     for index in incident(network, vi)? {
-        let segment = at(&get(network, "segments")?, &num(index))?;
+        let segment = at_ref(&segments, &num(index))?;
         let field = field_at(&segment, vi)?;
-        let segment = at(&get(network, "segments")?, &num(index))?;
-        if !is_zero(&get(&segment, field)?)? {
+        let segment = at_ref(&segments, &num(index))?;
+        if !is_zero(get_ref(&segment, field)?.as_v())? {
             return Ok(true);
         }
     }
@@ -341,7 +344,8 @@ fn set_handle(next: &mut V, index: f64, vi: &V, value: V) -> R<()> {
 
 pub fn toggle_vertex_smooth(a: &[V]) -> R<V> {
     let (network, vi) = (arg(a, 0), arg(a, 1));
-    let vertex = at_method(&get(&network, "vertices")?, &vi, "network.vertices")?;
+    let vertices = get_ref(&network, "vertices")?;
+    let vertex = at_method_ref(&vertices, &vi, "network.vertices")?;
     if !truthy(&vertex) {
         return Ok(network);
     }
@@ -355,13 +359,14 @@ pub fn toggle_vertex_smooth(a: &[V]) -> R<V> {
         set(field_mut(&mut next, "vertices")?, &vi, updated)?;
         return Ok(next);
     }
+    let segments = get_ref(&network, "segments")?;
     let mut neighbours = Vec::new();
     for index in &inc {
-        let segment = at(&get(&network, "segments")?, &num(*index))?;
-        let neighbour = at(&get(&network, "vertices")?, &other_end(&segment, &vi)?)?;
-        let dx = arith(&get(&neighbour, "x")?)? - arith(&get(&vertex, "x")?)?;
-        let dy = arith(&get(&neighbour, "y")?)? - arith(&get(&vertex, "y")?)?;
-        neighbours.push((*index, neighbour, hypot(dx, dy)));
+        let segment = at_ref(&segments, &num(*index))?;
+        let neighbour = at_ref(&vertices, &other_end(&segment, &vi)?)?;
+        let dx = arith(get_ref(&neighbour, "x")?.as_v())? - arith(get_ref(&vertex, "x")?.as_v())?;
+        let dy = arith(get_ref(&neighbour, "y")?.as_v())? - arith(get_ref(&vertex, "y")?.as_v())?;
+        neighbours.push((*index, neighbour.cloned(), hypot(dx, dy)));
     }
     if neighbours.len() == 1 {
         let (index, neighbour, _) = &neighbours[0];
@@ -400,12 +405,13 @@ pub fn duplicate_vector_parts(a: &[V]) -> R<V> {
     let picked_segments = super::transform::set_of(&segment_indices)?;
     let mut points = super::transform::set_of(&vertex_indices)?;
     for index in picked_segments.items() {
-        let segment = at_method(&get(&network, "segments")?, &index, "network.segments")?;
+        let source_segments = get_ref(&network, "segments")?;
+        let segment = at_method_ref(&source_segments, &index, "network.segments")?;
         if !truthy(&segment) {
             continue;
         }
-        points.add(get(&segment, "start")?);
-        points.add(get(&segment, "end")?);
+        points.add(get_ref(&segment, "start")?.cloned());
+        points.add(get_ref(&segment, "end")?.cloned());
     }
     let mut sorted = points.items();
     sorted.sort_by(|a, b| {
@@ -414,81 +420,79 @@ pub fn duplicate_vector_parts(a: &[V]) -> R<V> {
             .unwrap_or(std::cmp::Ordering::Equal)
     });
     let mut vertices = Table::<f64>::new();
+    let mut next_vertices = get(&next, "vertices")?;
     for index in sorted {
-        let vertex = at_method(&get(&network, "vertices")?, &index, "network.vertices")?;
+        let source_vertices = get_ref(&network, "vertices")?;
+        let vertex = at_method_ref(&source_vertices, &index, "network.vertices")?;
         if !truthy(&vertex) {
             continue;
         }
-        let list = get(&next, "vertices")?;
-        let items = array(&list, "push", "next.vertices")?;
-        vertices.set(index, items.len() as f64);
-        let list = arr(items
-            .into_iter()
-            .chain([V::Object(spread(&vertex))])
-            .collect());
-        super::rt::set_key(&mut next, "vertices", list)?;
+        vertices.set(
+            index,
+            push(&mut next_vertices, V::Object(spread(&vertex))) - 1.0,
+        );
     }
+    super::rt::set_key(&mut next, "vertices", next_vertices)?;
+    let source_segments = get_ref(&network, "segments")?;
     let mut segments = Table::<f64>::new();
-    for (index, segment) in array(&get(&network, "segments")?, "entries", "network.segments")?
-        .into_iter()
+    let mut next_segments = get(&next, "segments")?;
+    for (index, segment) in array_items(&source_segments, "entries", "network.segments")?
+        .iter()
         .enumerate()
     {
-        let start = vertices.get(&get(&segment, "start")?);
-        let end = vertices.get(&get(&segment, "end")?);
+        let start = vertices.get(get_ref(segment, "start")?.as_v());
+        let end = vertices.get(get_ref(segment, "end")?.as_v());
         let (Some(start), Some(end)) = (start, end) else {
             continue;
         };
-        let list = get(&next, "segments")?;
-        let items = array(&list, "push", "next.segments")?;
-        segments.set(num(index as f64), items.len() as f64);
         let copied = spread_with(
-            &segment,
+            segment,
             vec![
                 ("start", num(*start)),
                 ("end", num(*end)),
                 (
                     "tangentStart",
-                    V::Object(spread(&get(&segment, "tangentStart")?)),
+                    V::Object(spread(get_ref(segment, "tangentStart")?.as_v())),
                 ),
                 (
                     "tangentEnd",
-                    V::Object(spread(&get(&segment, "tangentEnd")?)),
+                    V::Object(spread(get_ref(segment, "tangentEnd")?.as_v())),
                 ),
             ],
         );
-        let list = arr(items.into_iter().chain([copied]).collect());
-        super::rt::set_key(&mut next, "segments", list)?;
+        segments.set(num(index as f64), push(&mut next_segments, copied) - 1.0);
     }
     let mut copied_points = VSet::new();
     for (index, _) in &segments.entries {
-        let segment = at_method(&get(&network, "segments")?, index, "network.segments")?;
-        copied_points.add(get(&segment, "start")?);
-        copied_points.add(get(&segment, "end")?);
+        let segment = at_method_ref(&source_segments, index, "network.segments")?;
+        copied_points.add(get_ref(&segment, "start")?.cloned());
+        copied_points.add(get_ref(&segment, "end")?.cloned());
     }
     for (original, copy) in &vertices.entries {
         if copied_points.has(original) {
             continue;
         }
-        let list = get(&next, "segments")?;
-        let items = array(&list, "push", "next.segments")?;
         let joined = obj(vec![
             ("start", original.clone()),
             ("end", num(*copy)),
             ("tangentStart", zero()),
             ("tangentEnd", zero()),
         ]);
-        let list = arr(items.into_iter().chain([joined]).collect());
-        super::rt::set_key(&mut next, "segments", list)?;
+        push(&mut next_segments, joined);
     }
+    super::rt::set_key(&mut next, "segments", next_segments)?;
     let mut regions = Table::<f64>::new();
-    for (index, region) in array(&get(&network, "regions")?, "entries", "network.regions")?
-        .into_iter()
+    let source_regions = get_ref(&network, "regions")?;
+    let mut next_regions = get(&next, "regions")?;
+    for (index, region) in array_items(&source_regions, "entries", "network.regions")?
+        .iter()
         .enumerate()
     {
         let mut loops = Vec::new();
         let mut kept = true;
-        for lp in array(&get(&region, "loops")?, "map", "region.loops")? {
-            let mapped: Vec<Option<f64>> = array(&lp, "map", "loop")?
+        let region_loops = get_ref(region, "loops")?;
+        for lp in array_items(&region_loops, "map", "region.loops")?.iter() {
+            let mapped: Vec<Option<f64>> = array_items(lp, "map", "loop")?
                 .iter()
                 .map(|segment| segments.get(segment).copied())
                 .collect();
@@ -501,15 +505,10 @@ pub fn duplicate_vector_parts(a: &[V]) -> R<V> {
         if !kept {
             continue;
         }
-        let list = get(&next, "regions")?;
-        let items = array(&list, "push", "next.regions")?;
-        regions.set(num(index as f64), items.len() as f64);
-        let list = arr(items
-            .into_iter()
-            .chain([spread_with(&region, vec![("loops", arr(loops))])])
-            .collect());
-        super::rt::set_key(&mut next, "regions", list)?;
+        let copied = spread_with(region, vec![("loops", arr(loops))]);
+        regions.set(num(index as f64), push(&mut next_regions, copied) - 1.0);
     }
+    super::rt::set_key(&mut next, "regions", next_regions)?;
     let map_of = |table: Table<f64>| {
         V::Map(
             table

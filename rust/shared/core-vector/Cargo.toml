@@ -9,6 +9,10 @@ description = "Rust port of packages/core/src/vector/ over JavaScript values as 
 [lib]
 crate-type = ["rlib"]
 
+[[bench]]
+name = "vector"
+harness = false
+
 [dependencies]
 ferrigura-jsmath = "0.11"
 js-json = { path = "../js-json" }

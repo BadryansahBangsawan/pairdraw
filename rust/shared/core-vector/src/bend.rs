@@ -9,12 +9,14 @@ fn smooth_cosine() -> f64 {
 }
 
 fn hyp(v: &V) -> R<f64> {
-    let x = n(&get(v, "x")?)?;
-    Ok(hypot(x, n(&get(v, "y")?)?))
+    let x = n(get_ref(v, "x")?.as_v())?;
+    Ok(hypot(x, n(get_ref(v, "y")?.as_v())?))
 }
 
 fn bend_mirroring(network: &V, vi: &V, si: &V, own: &V) -> R<V> {
-    let mode = get(&at(&get(network, "vertices")?, vi)?, "handleMirroring")?;
+    let vertices = get_ref(network, "vertices")?;
+    let vertex = at_ref(&vertices, vi)?;
+    let mode = get_ref(&vertex, "handleMirroring")?.cloned();
     let mode = if nullish(&mode) { s("NONE") } else { mode };
     if !eq(&mode, &s("NONE")) {
         return Ok(mode);
@@ -22,13 +24,15 @@ fn bend_mirroring(network: &V, vi: &V, si: &V, own: &V) -> R<V> {
     let Some((oi, field)) = opposite(network, vi, si)? else {
         return Ok(s("NONE"));
     };
-    let other = get(&at(&get(network, "segments")?, &num(oi))?, field)?;
+    let segments = get_ref(network, "segments")?;
+    let segment = at_ref(&segments, &num(oi))?;
+    let other = get_ref(&segment, field)?.cloned();
     let lengths = hyp(own)? * hyp(&other)?;
     if lengths < 1e-9 {
         return Ok(s("NONE"));
     }
-    let ox = arith(&get(own, "x")?)? * arith(&get(&other, "x")?)?;
-    let oy = arith(&get(own, "y")?)? * arith(&get(&other, "y")?)?;
+    let ox = arith(get_ref(own, "x")?.as_v())? * arith(get_ref(&other, "x")?.as_v())?;
+    let oy = arith(get_ref(own, "y")?.as_v())? * arith(get_ref(&other, "y")?.as_v())?;
     Ok(s(if (ox + oy) / lengths <= smooth_cosine() {
         "ANGLE"
     } else {

@@ -297,17 +297,19 @@ fn add_chain(path: &mut Sink, chain: &[f64], segments: &V, vertices: &V, radius:
 }
 
 fn add_open(path: &mut Sink, segments: &V, vertices: &V, radius: &V) -> R<()> {
-    let mut visited: Vec<f64> = Vec::new();
+    let mut visited = VSet::new();
     for chain in chains(segments)? {
         if chain.is_empty() {
             continue;
         }
-        visited.extend(&chain);
+        for index in &chain {
+            visited.add(num(*index));
+        }
         add_chain(path, &chain, segments, vertices, radius)?;
     }
     let mut i = 0.0;
     while i < len(segments)? {
-        if !visited.contains(&i) {
+        if !visited.has(&num(i)) {
             let seg = at(segments, &num(i))?;
             let x = get(&at(vertices, &get(&seg, "start")?)?, "x")?;
             let y = get(&at(vertices, &get(&seg, "start")?)?, "y")?;

@@ -228,9 +228,10 @@ fn segments_after(segments: &V, vi: &V, removed: &[f64], merged: Option<V>) -> R
     let mut out = Vec::new();
     let mut map = Vec::new();
     let mut merged_idx = -1.0;
+    let removed_set = VSet::from_items(removed.iter().map(|index| num(*index)).collect());
     let mut i = 0.0;
     while i < len(segments)? {
-        if !removed.contains(&i) {
+        if !removed_set.has(&num(i)) {
             let s = at(segments, &num(i))?;
             map.push((num(i), num(out.len() as f64)));
             let start = reindex_after(&get(&s, "start")?, vi)?;
@@ -255,9 +256,11 @@ fn segments_after(segments: &V, vi: &V, removed: &[f64], merged: Option<V>) -> R
 fn incident(segments: &V, vi: &V) -> R<Vec<f64>> {
     let mut out = Vec::new();
     let mut i = 0.0;
-    while i < len(segments)? {
-        let hit = eq(&get(&at(segments, &num(i))?, "start")?, vi)
-            || eq(&get(&at(segments, &num(i))?, "end")?, vi);
+    let count = len(segments)?;
+    while i < count {
+        let segment = at_ref(segments, &num(i))?;
+        let hit =
+            eq(get_ref(&segment, "start")?.as_v(), vi) || eq(get_ref(&segment, "end")?.as_v(), vi);
         if hit {
             out.push(i);
         }
@@ -307,11 +310,12 @@ pub fn delete_vertex(a: &[V]) -> R<V> {
         return Ok(V::Null);
     }
     let connected = incident(&segments, &vi)?;
+    let connected_set = VSet::from_items(connected.iter().map(|index| num(*index)).collect());
     let new_vertices = without(&vertices, &vi)?;
     let mut new_segments = Vec::new();
     let mut i = 0.0;
     while i < len(&segments)? {
-        if !connected.contains(&i) {
+        if !connected_set.has(&num(i)) {
             let s = at(&segments, &num(i))?;
             let start = reindex_after(&get(&s, "start")?, &vi)?;
             let end = reindex_after(&get(&s, "end")?, &vi)?;
@@ -362,14 +366,16 @@ pub fn mirror_handle(a: &[V]) -> R<V> {
 
 /// `findOppositeHandle` as `(segmentIndex, tangentField)`.
 pub fn opposite(network: &V, vi: &V, si: &V) -> R<Option<(f64, &'static str)>> {
+    let segments = get_ref(network, "segments")?;
+    let count = len(&segments)?;
     let mut i = 0.0;
-    while i < len(&get(network, "segments")?)? {
+    while i < count {
         if !eq(&num(i), si) {
-            let s = at(&get(network, "segments")?, &num(i))?;
-            if eq(&get(&s, "start")?, vi) {
+            let s = at_ref(&segments, &num(i))?;
+            if eq(get_ref(&s, "start")?.as_v(), vi) {
                 return Ok(Some((i, "tangentStart")));
             }
-            if eq(&get(&s, "end")?, vi) {
+            if eq(get_ref(&s, "end")?.as_v(), vi) {
                 return Ok(Some((i, "tangentEnd")));
             }
         }
@@ -388,21 +394,23 @@ pub fn find_opposite_handle(a: &[V]) -> R<V> {
 pub fn find_all_handles(a: &[V]) -> R<V> {
     let (network, vi) = (arg(a, 0), arg(a, 1));
     let mut out = Vec::new();
+    let segments = get_ref(&network, "segments")?;
+    let count = len(&segments)?;
     let mut i = 0.0;
-    while i < len(&get(&network, "segments")?)? {
-        let seg = at(&get(&network, "segments")?, &num(i))?;
-        if eq(&get(&seg, "start")?, &vi) {
+    while i < count {
+        let seg = at_ref(&segments, &num(i))?;
+        if eq(get_ref(&seg, "start")?.as_v(), &vi) {
             out.push(obj(vec![
                 ("segmentIndex", num(i)),
                 ("tangentField", s("tangentStart")),
-                ("neighborIndex", get(&seg, "end")?),
+                ("neighborIndex", get_ref(&seg, "end")?.cloned()),
             ]));
         }
-        if eq(&get(&seg, "end")?, &vi) {
+        if eq(get_ref(&seg, "end")?.as_v(), &vi) {
             out.push(obj(vec![
                 ("segmentIndex", num(i)),
                 ("tangentField", s("tangentEnd")),
-                ("neighborIndex", get(&seg, "start")?),
+                ("neighborIndex", get_ref(&seg, "start")?.cloned()),
             ]));
         }
         i += 1.0;

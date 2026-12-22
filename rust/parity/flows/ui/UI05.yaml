@@ -1,0 +1,33 @@
+id: ui/UI05
+description: "Canvas context menu: duplicate one layer, bring it to front, group two, undo."
+fixture: empty
+id_session: 7
+chrome: true
+viewport: { width: 1280, height: 800, scale: 2, pan: [0, 0], zoom: 1 }
+steps:
+  - key: r
+  - pointer: { drag: [[100, 100], [220, 180]] }
+  - key: r
+  - pointer: { drag: [[180, 140], [300, 220]] }
+  - key: v
+  - pointer: { click: [101, 101], button: right }
+  - wait: 300
+  # The accessible name of a menu item is its label plus its shortcut in macOS glyphs.
+  - click: { role: menuitem, label: "Duplicate ⌘D" }
+  - wait: 300
+  - expect: [doc, canvas]
+  - pointer: { click: [101, 101], button: right }
+  - wait: 300
+  - click: { role: menuitem, label: "Bring to front ]" }
+  - wait: 300
+  - expect: [doc, canvas]
+  - key: secondary-a
+  # A right click on a layer that is already selected keeps the selection.
+  - pointer: { click: [280, 210], button: right }
+  - wait: 300
+  - click: { role: menuitem, label: "Group selection ⌘G" }
+  - wait: 300
+  - expect: [doc, canvas]
+  - key: secondary-z
+  - wait: 300
+  - expect: [doc, canvas]

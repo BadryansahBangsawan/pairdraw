@@ -1,0 +1,30 @@
+id: ui/UI06
+description: "Canvas context menu: create a component, create an instance, detach it, undo."
+fixture: empty
+id_session: 7
+chrome: true
+viewport: { width: 1280, height: 800, scale: 2, pan: [0, 0], zoom: 1 }
+steps:
+  # A frame becomes the component itself; a rectangle would be wrapped, and a right click inside
+  # would then select the layer in it instead of the component or instance.
+  - key: f
+  - pointer: { drag: [[100, 100], [220, 180]] }
+  - key: v
+  - pointer: { click: [160, 140], button: right }
+  - wait: 300
+  - click: { role: menuitem, label: "Create component ⌥⌘K" }
+  - wait: 300
+  - expect: [doc, canvas]
+  - pointer: { click: [160, 140], button: right }
+  - wait: 300
+  - click: { role: menuitem, label: "Create instance" }
+  - wait: 300
+  - expect: [doc, canvas]
+  - pointer: { click: [320, 140], button: right }
+  - wait: 300
+  - click: { role: menuitem, label: "Detach instance ⌥⌘B" }
+  - wait: 300
+  - expect: [doc, canvas]
+  - key: secondary-z
+  - wait: 300
+  - expect: [doc, canvas]

@@ -1,0 +1,107 @@
+{
+  "page": {
+    "id": "n1",
+    "name": "Page 1"
+  },
+  "tree": [
+    {
+      "children": [
+        {
+          "height": 18,
+          "id": "n3",
+          "name": "path",
+          "type": "VECTOR",
+          "width": 18,
+          "x": 3,
+          "y": 3
+        }
+      ],
+      "height": 24,
+      "id": "n2",
+      "name": "dark_mode",
+      "type": "FRAME",
+      "width": 24,
+      "x": 495,
+      "y": 366
+    }
+  ],
+  "nodes": [
+    {
+      "blendMode": "PASS_THROUGH",
+      "boundVariables": {},
+      "children": 1,
+      "effects": [],
+      "fills": [],
+      "fontFamily": "Inter",
+      "fontSize": 14,
+      "fontWeight": 400,
+      "height": 24,
+      "id": "n2",
+      "layoutDirection": "AUTO",
+      "layoutMode": "NONE",
+      "locked": false,
+      "name": "dark_mode",
+      "opacity": 1,
+      "parent": {
+        "id": "n1",
+        "name": "Page 1",
+        "type": "CANVAS"
+      },
+      "rotation": 0,
+      "strokes": [],
+      "text": null,
+      "textDirection": "AUTO",
+      "type": "FRAME",
+      "visible": true,
+      "width": 24,
+      "x": 495,
+      "y": 366
+    },
+    {
+      "blendMode": "PASS_THROUGH",
+      "boundVariables": {},
+      "children": 0,
+      "effects": [],
+      "fills": [
+        {
+          "color": {
+            "a": 1,
+            "b": 0,
+            "g": 0,
+            "r": 0
+          },
+          "opacity": 1,
+          "type": "SOLID",
+          "visible": true
+        }
+      ],
+      "fontFamily": "Inter",
+      "fontSize": 14,
+      "fontWeight": 400,
+      "height": 18,
+      "id": "n3",
+      "layoutDirection": "AUTO",
+      "layoutMode": "NONE",
+      "locked": false,
+      "name": "path",
+      "opacity": 1,
+      "parent": {
+        "id": "n2",
+        "name": "dark_mode",
+        "type": "FRAME"
+      },
+      "rotation": 0,
+      "strokes": [],
+      "text": null,
+      "textDirection": "AUTO",
+      "type": "VECTOR",
+      "visible": true,
+      "width": 18,
+      "x": 3,
+      "y": 3
+    }
+  ],
+  "selection": [
+    "n3"
+  ]
+}

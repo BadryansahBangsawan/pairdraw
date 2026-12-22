@@ -1,0 +1,25 @@
+id: ui/UI01
+description: "Rename two layers at once: match and replacement with ascending numbers, then undo."
+fixture: empty
+id_session: 7
+chrome: true
+viewport: { width: 1280, height: 800, scale: 2, pan: [0, 0], zoom: 1 }
+steps:
+  - key: r
+  - pointer: { drag: [[100, 100], [220, 180]] }
+  - key: r
+  - pointer: { drag: [[260, 100], [380, 180]] }
+  - key: v
+  - key: secondary-a
+  # Two selected layers open the rename dialog (one layer renames in place).
+  - key: secondary-r
+  - click: { role: textbox, label: Match }
+  - type: "Rectangle"
+  - click: { role: textbox, label: Rename to }
+  - type: "Box $n"
+  - click: { role: button, label: Rename }
+  - wait: 300
+  - expect: doc
+  - key: secondary-z
+  - wait: 300
+  - expect: doc

@@ -1,0 +1,30 @@
+id: ui/UI02
+description: "Text link: add to a text layer, change its address, remove it."
+fixture: empty
+id_session: 7
+chrome: true
+viewport: { width: 1280, height: 800, scale: 2, pan: [0, 0], zoom: 1 }
+steps:
+  - key: t
+  - pointer: { click: [220, 200] }
+  - wait: 200
+  - type: "Read the docs"
+  - key: escape
+  - menu: [Text, Add link]
+  - click: { role: textbox, label: Link address }
+  - type: "https://example.com/docs"
+  - key: enter
+  - wait: 300
+  - expect: doc
+  # The same command opens the editor on the link the text has.
+  - menu: [Text, Add link]
+  - click: { role: textbox, label: Link address }
+  - key: secondary-a
+  - type: "https://example.com/changelog"
+  - click: { role: button, label: Apply }
+  - wait: 300
+  - expect: doc
+  - menu: [Text, Add link]
+  - click: { role: button, label: Remove link }
+  - wait: 300
+  - expect: doc

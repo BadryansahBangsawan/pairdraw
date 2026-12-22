@@ -1,0 +1,28 @@
+id: ui/UI04
+description: "Split the view right, edit in the second pane, close it."
+fixture: empty
+id_session: 7
+chrome: true
+viewport: { width: 1280, height: 800, scale: 2, pan: [0, 0], zoom: 1 }
+steps:
+  - key: r
+  - pointer: { drag: [[100, 100], [220, 180]] }
+  - key: v
+  - menu: [View, Split right]
+  - wait: 800
+  - expect: doc
+  # Pointer points are mapped through the FIRST pane's canvas; x >= 600 lands in the second pane,
+  # so the layer's recorded x is relative to the second pane's own canvas.
+  - key: r
+  - pointer: { drag: [[650, 240], [750, 320]] }
+  - key: v
+  - wait: 300
+  - expect: doc
+  - click: { role: button, label: Close view, nth: 1 }
+  - wait: 800
+  # The first pane is left, and it edits the same document.
+  - key: o
+  - pointer: { drag: [[300, 300], [380, 380]] }
+  - key: v
+  - wait: 300
+  - expect: doc

@@ -76,7 +76,14 @@ Read `MAP.md` first. This file says where the last session stopped; the next ses
   - `tools/recordings.sh unpack` unpacks every recording (5.5 GB).
   - Inputs that once failed a gate are kept in `parity/core-engine/e10/found-inputs.jsonl`.
   - The `core-editor-*` and `fig-clipboard-encode` gates need `--import` of `parity/raw/load.mjs`
-    and `--conditions=bun`.
+    and `--conditions=bun`; every gate runs with both. After them come the unit's own loaders in
+    `parity/<unit>/` (`app-browser`: `preload.mjs`, then `webview-loader.mjs`; `app-clipboard`,
+    `app-libraries`: `loader.mjs`; `app-collab-extras`, `app-documents`: `vue-loader.mjs`;
+    `app-design-extras`: `design-loader.mjs`; `desktop-media`: `mocks/hook.mjs`) and
+    `parity/ids/load.mjs` for `pen-graph-rs` and `pen-ops-rs`. Without them held-out inputs differ
+    although the port is right.
+  - `root` in a crate's `rust-anything.json` is relative. An absolute one makes a gate in a worktree
+    load half of the original from another tree, and texts measure differently.
 - **Known limits of the engine**, each drawn only by some gate seeds: coordinates near 1.8e308
   overflow (a `canvas-input` pointer; E9 writes `null` where TS writes `Infinity` in a draw.io file,
   seed 551210); E3 seed 61507329 (paste of a corrupted clipboard); E10: a connector attached to its
@@ -84,14 +91,16 @@ Read `MAP.md` first. This file says where the last session stopped; the next ses
   for an icon render; the token reader accepts some ill-typed documents (a null id, a missing name)
   at which TS throws a TypeError; `fig-clipboard-encode` with a paste id of
   NaN (`shared/kiwi/src/encode.rs` refuses it, TS writes 0); `desktop-services-rs` with a malformed
-  recovery source; E4 `createVariations` with a count of 1e-7.
+  recovery source; E4 `createVariations` with a count of 1e-7; a script with a misspelled or
+  ill-typed field in `app-collab-extras-rs`, `app-design-extras-rs` and `dom-css-vue-session-rs`; a
+  grid line of 2^31 in `yoga-rs`, at which Yoga aborts and the port answers.
 - **Different from the web app.** New split views copy the pane's zoom and place only. Notes for AI,
   statuses, variations, Slides and the AI chat are dropped (ADR-002, ADR-007). Prototype live
   controls take no typing, Tab or focus look. A paragraph with Markdown in a comment keeps the
   font's line height. A press on a comment pin or the zoom pill beside an open picker does not close
-  it. The mode menu has no "In this file" and "From libraries" headings. Pasted layers
-  bring their images along. The path hatch of a region shows only after the
-  pointer moves. Variables lack the formula pills, the percentage preview and type-ahead.
+  it. Pasted layers bring their images along. The path hatch of a region shows only after the
+  pointer moves. A formula shows its references as pills only while it is not edited; while edited
+  it is plain text in which the keys treat a reference as one piece.
 - **By the owner's choice not the web app's (ADR-066).** The entries in `menu::REMOVED`, Settings,
   and shortcuts people can change.
 - **Open.** The owner's: an update service with its signing key (Check for Updates), an SF Symbols

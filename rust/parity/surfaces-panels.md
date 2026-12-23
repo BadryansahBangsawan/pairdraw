@@ -183,7 +183,7 @@ Assigned elsewhere, not inventoried: canvas context menu, icon picker and icon s
 | Deleted-variable "?" mark and unresolved-variable label | `src/components/ui/binding/DeletedVariableMark.vue:12` | ui/number-field.slint:124,315,390; test: tests/variables.rs: bindings | - | - |
 | Bound state shown as a named pill (variable name and value) | `src/components/ui/binding/BindingPill.vue:8` | ui/number-field.slint:96,313; test: tests/variables.rs: bindings | - | - |
 | Bind layout-guide count/size/offset/gutter to variables | `src/components/properties/layout/guides/LayoutGridSection.vue:8` | ui/panels.slint:4457-4527; test: tests/variables.rs: bindings | - | - |
-| Appearance/page variable mode menu and mode rows | `src/components/properties/variable-modes/VariableModeMenu.vue:56` | `rust/desktop/ui/u4.slint:1662` | - | - |
+| Appearance/page variable mode menu and mode rows | `src/components/properties/variable-modes/VariableModeMenu.vue:56` | `rust/desktop/ui/u4.slint:1662`; `rust/desktop/ui/variables.slint:3316`; test: tests/variables.rs: mode_menu_headings | - | - |
 
 ## 14. Components, variants, instances
 
@@ -271,7 +271,7 @@ Assigned elsewhere, not inventoried: canvas context menu, icon picker and icon s
 | Edit a value by double-clicking the table cell | `src/components/variables/TokenTable.vue:181` | ui/variables.slint:1112; test: tests/variables.rs: table_rows | - | - |
 | Colour variable picker (values are hex text only) | `src/components/variables/TokenInspector.vue:407` | src/shell/variables/color.rs:22; test: tests/variables.rs: inspector_values | - | - |
 | Alias a value to another variable (use variable, detach) | `src/components/variables/TokenInspector.vue:481` | ui/variables.slint:1433; src/shell/variables/color.rs:38; test: tests/variables.rs: inspector_values | - | - |
-| Formulas, CSS expressions, number unit | `src/components/variables/TokenCSSExpression.vue:21` | src/shell/variables/formula.rs:82; src/shell/variables/menus.rs:177; test: tests/variables.rs: formulas_and_expressions, inspector_values | - | - |
+| Formulas, CSS expressions, number unit | `src/components/variables/TokenCSSExpression.vue:21` | src/shell/variables/formula.rs:82; src/shell/variables/complete.rs:1; src/shell/variables/menus.rs:177; test: tests/variables.rs: formulas_and_expressions, inspector_values, references_as_one_piece, completion_list, percentages | - | - |
 | Hidden-from-publishing checkbox, library-collection badge | `src/components/variables/TokenInspector.vue:516` | ui/variables.slint:1538; src/shell/variables/actions.rs:258; test: tests/variables.rs: inspector_values, library_badge | - | - |
 | Import design tokens (file/folder, mapping dialog, skipped list) | `src/components/variables/TokenImportDialog.vue:320` | ui/variables.slint:2761-2918; src/shell/variables/import.rs:168-212; test: tests/variables.rs: import_and_export; tests/canvas_input.rs: token_files_start_the_import | - | - |
 | Export design tokens (DTCG archive) / copy as CSS or Tailwind | `src/components/variables/TokenOutput.vue:94` | src/shell/variables/menus.rs:204-206,473; test: tests/variables.rs: import_and_export | - | - |

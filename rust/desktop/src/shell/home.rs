@@ -308,7 +308,13 @@ impl Shell {
     }
 
     /// `recent` is the entry on Home the file was opened from.
-    fn try_open_path(&mut self, path: &str, recent: Option<&str>) -> Result<(), String> {
+    pub(super) fn try_open_path(&mut self, path: &str, recent: Option<&str>) -> Result<(), String> {
+        // `openFileInNewTab`: a file a tab of this window shows is not read again.
+        let shown = super::windows::document_tab(&self.workspace.borrow(), path);
+        if let Some(tab) = shown {
+            self.select_tab(&tab);
+            return Ok(());
+        }
         // `focusDocumentWindow`: a file another window shows is brought forward there.
         if let Some((window, tab)) =
             super::windows::other_document_window(self.window_label(), path)
@@ -375,6 +381,8 @@ impl Shell {
 
     /// `closeTab(id)`: asks first when the document has unsaved changes.
     pub fn close_tab(&mut self, tab_id: &str) {
+        // A drag in progress is not saved half done.
+        self.canvas_blur();
         let app = self.workspace.borrow().app_of(tab_id);
         if let Some(app) = app {
             self.persist_draft(&app);

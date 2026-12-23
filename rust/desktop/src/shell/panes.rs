@@ -381,6 +381,7 @@ pub(super) fn install(window: &MainWindow, shell: &std::rc::Rc<std::cell::RefCel
                 if !control && !meta && shell.play_wheel(area.0, area.1, delta, shift) {
                     return;
                 }
+                shell.apply_wheel_preferences();
                 if let Some(app) = shell.app() {
                     app.borrow_mut().scroll_event(
                         x,
@@ -392,6 +393,7 @@ pub(super) fn install(window: &MainWindow, shell: &std::rc::Rc<std::cell::RefCel
                         shift,
                     );
                     shell.refresh_panes();
+                    shell.refresh_canvas_editors();
                     (shell.redraw)();
                 }
             });
@@ -401,6 +403,7 @@ pub(super) fn install(window: &MainWindow, shell: &std::rc::Rc<std::cell::RefCel
         let with = with.clone();
         window.on_gesture_started(move || {
             with(&|shell| {
+                shell.apply_wheel_preferences();
                 if let Some(app) = shell.app() {
                     app.borrow_mut().gesture_started();
                 }
@@ -419,6 +422,7 @@ pub(super) fn install(window: &MainWindow, shell: &std::rc::Rc<std::cell::RefCel
                         f64::from(y) - canvas.y,
                     );
                     shell.refresh_panes();
+                    shell.refresh_canvas_editors();
                     (shell.redraw)();
                 }
             });

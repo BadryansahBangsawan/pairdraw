@@ -1756,6 +1756,7 @@ component ColorField inherits Rectangle {
         show-border: false;
         label: root.label;
         numeric: false;
+        keeps-caret: true;
         value-font: Theme.font-mono;
         value-size: 11px;
         value: root.hex;
@@ -1968,6 +1969,7 @@ component PaintRow inherits HorizontalLayout {
             value-font: Theme.font-mono;
             value: root.paint.hex;
             numeric: false;
+            keeps-caret: true;
             field-id: root.kind + "-hex:" + root.paint.index;
             accessible-role: text-input;
         }
@@ -4313,6 +4315,7 @@ component DesignPanel inherits Rectangle {
                                             show-border: false;
                                             label: "Shadow color";
                                             numeric: false;
+                                            keeps-caret: true;
                                             value-font: Theme.font-mono;
                                             value: effect.hex;
                                             field-id: "eff-hex:" + effect.index;

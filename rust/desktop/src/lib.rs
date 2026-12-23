@@ -14,6 +14,8 @@ pub mod mcp;
 pub mod media;
 pub mod menu;
 pub mod number_field;
+#[cfg(target_os = "macos")]
+pub mod open_files;
 pub mod panes;
 pub mod render;
 #[cfg(target_os = "macos")]
@@ -89,6 +91,8 @@ pub struct App {
     pub page_id: JsString,
     pub viewport: Viewport,
     stepper: WheelStepper,
+    /// Settings › Editor › Zoom speed.
+    zoom_speed: f64,
     pub render: CanvasRender,
     pub dirty: bool,
     /// The viewport at the start of a pinch gesture (`ScaleRotateGestureHandler`).
@@ -104,8 +108,8 @@ pub struct App {
     /// Automation edits applied through the in-app MCP server (separate from `editor.undo`).
     pub mcp_edits: u64,
     saved_mcp_edits: u64,
-    /// The canvas pointer input (tools, drags, text typing): `core_editor::canvas_input`.
-    pub input: core_editor::canvas_input::CanvasInput,
+    /// The canvas pointer input (tools, drags, text typing).
+    pub input: shell::canvas_input::Input,
     /// Counts overlay frames: the frame label cache rebuilds each frame (`sceneVersion`).
     frame: std::cell::Cell<i64>,
     /// An input method's composition in progress (`CompositionDraft`,
@@ -128,6 +132,8 @@ pub struct App {
     /// The layer of the design issue being pointed at.
     pub issue_highlight: Option<pairdraw_renderer::overlays::state::DesignIssueHighlight>,
     pub selected_guide: Option<pairdraw_renderer::overlays::state::GuideSelection>,
+    /// The font files dropped on the document.
+    pub document_fonts: app_editor_extras::fonts::document::DocumentFonts,
     /// The pointer's last place on the canvas (`cursorCanvasX`, `cursorCanvasY`).
     pub canvas_cursor: Option<(f64, f64)>,
     /// Whether layout grids are shown (`store.state.showLayoutGrids !== false`).
@@ -404,6 +410,7 @@ impl App {
             page_id,
             viewport,
             stepper: WheelStepper::new(viewport::WheelPlatform::current()),
+            zoom_speed: 1.0,
             render,
             dirty: true,
             pinch_base: None,
@@ -412,7 +419,7 @@ impl App {
             mcp_edits: 0,
             name: None,
             saved_mcp_edits: 0,
-            input: core_editor::canvas_input::CanvasInput::default(),
+            input: shell::canvas_input::Input::default(),
             frame: std::cell::Cell::new(0),
             ime: None,
             recent_pages: Vec::new(),
@@ -423,6 +430,7 @@ impl App {
             show_annotations: false,
             issue_highlight: None,
             selected_guide: None,
+            document_fonts: app_editor_extras::fonts::document::DocumentFonts::new(),
             canvas_cursor: None,
             show_layout_grids: true,
             panes: panes::Panes::new(width, height),
@@ -606,40 +614,7 @@ impl App {
         // Text drawn or typed is measured with the canvas's faces, as TS's installed measurer
         // measures every edit.
         let measurer = self.render.font_host().map(|host| host.install());
-        let App {
-            document,
-            editor,
-            input,
-            ..
-        } = self;
-        let graph = document.graph_mut();
-        let result = match kind {
-            // A press starts a new gesture: a nudge run still waiting for its 300 ms timer is
-            // committed first, as the timer would have by the time a hand reaches the mouse.
-            PointerKind::Down => editor
-                .flush_nudge(graph)
-                .and_then(|()| input.press(editor, graph, pointer))
-                .map(|_| true),
-            PointerKind::Move => {
-                if input.dragging() {
-                    input.move_to(editor, graph, pointer).map(|()| true)
-                } else if input.pen_hover(editor, &pointer) {
-                    Ok(true)
-                } else {
-                    input.hover(editor, graph, &pointer)
-                }
-            }
-            // After the release the pointer hovers what is under it, as the next mousemove
-            // would show it.
-            PointerKind::Up => {
-                let dragging = input.dragging();
-                input
-                    .release(editor, graph)
-                    .and_then(|()| input.hover(editor, graph, &pointer))
-                    .map(|hovered| dragging || hovered)
-            }
-            PointerKind::Cancel => input.cancel(editor, graph).map(|()| true),
-        };
+        let result = self.drive_pointer(kind, pointer);
         drop(measurer);
         // A pan drag moves the editor's view; the canvas follows it.
         let place = self.editor.view.place;
@@ -664,8 +639,7 @@ impl App {
         height: u32,
     ) -> pairdraw_renderer::overlays::state::ScreenState {
         use pairdraw_renderer::overlays::state::{
-            MeasurementMode, PenSegment, PenState, RectF, ScreenOverlays, ScreenState, SnapGuide,
-            TextEditorSnapshot, Vec2,
+            PenSegment, PenState, RectF, ScreenOverlays, ScreenState, TextEditorSnapshot, Vec2,
         };
         let graph = self.document.graph();
         let text_editor = self.input.text.as_ref().and_then(|session| {
@@ -728,10 +702,8 @@ impl App {
             cursor_x: pen.cursor.map(|cursor| cursor.0),
             cursor_y: pen.cursor.map(|cursor| cursor.1),
         });
-        let overlays = ScreenOverlays {
+        let mut overlays = ScreenOverlays {
             pen_state,
-            transforming: self.input.dragging(),
-            measurement_mode: MeasurementMode::Off,
             editing_text_id: self.input.text.as_ref().map(|s| s.node_id.clone()),
             text_editor,
             marquee: self.editor.view.marquee.map(|[x, y, width, height]| RectF {
@@ -740,33 +712,14 @@ impl App {
                 width,
                 height,
             }),
-            snap_guides: self
-                .input
-                .snap_guides
-                .iter()
-                .map(|guide| SnapGuide {
-                    axis: guide.axis.to_string(),
-                    position: guide.position,
-                    from: guide.from,
-                    to: guide.to,
-                    marks: Vec::new(),
-                    spacing: false,
-                })
-                .collect(),
             rotation_preview: self.input.rotation_preview.clone(),
-            hovered_node_id: self.input.hovered.clone(),
             show_pixel_grid: Some(self.show_pixel_grid),
             show_annotations: self.show_annotations,
             design_issue_highlight: self.issue_highlight.clone(),
-            guides: self.selected_guide.as_ref().map(|selected| {
-                pairdraw_renderer::overlays::state::GuideOverlayState {
-                    selected: Some(selected.clone()),
-                    ..Default::default()
-                }
-            }),
             show_layout_grids: Some(self.show_layout_grids),
             ..ScreenOverlays::default()
         };
+        self.input_overlays(&mut overlays);
         self.frame.set(self.frame.get() + 1);
         ScreenState {
             page_id: self.page_id.clone(),
@@ -1105,7 +1058,7 @@ impl App {
             shift_key: shift,
             wheel_delta_x: None,
             wheel_delta_y: None,
-            time_stamp: 0.0,
+            time_stamp: self.input.now(),
         };
         viewport::apply_wheel(&mut self.viewport, &mut self.stepper, &event, x, y);
         self.sync_editor_view();
@@ -1144,7 +1097,7 @@ impl App {
     pub fn gesture_updated(&mut self, scale: f64, center_x: f64, center_y: f64) {
         let Some(base) = self.pinch_base else { return };
         let mut next = base;
-        next.gesture_zoom(base.zoom, scale, 1.0, center_x, center_y);
+        next.gesture_zoom(base.zoom, scale, self.zoom_speed, center_x, center_y);
         if next == self.viewport {
             return;
         }

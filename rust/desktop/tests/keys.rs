@@ -816,14 +816,6 @@ thread_local! {
     static COPIED: Cell<u32> = const { Cell::new(0) };
 }
 
-const RUN_BY_THE_CANVAS_INPUT: &[&str] = &[
-    "selection.selectChildren",
-    "selection.selectParent",
-    "selection.selectNextSibling",
-    "selection.selectPreviousSibling",
-    "selection.setOpacity",
-];
-
 /// Counts the file dialogs, and cancels them.
 struct Dialogs;
 
@@ -860,6 +852,12 @@ impl OsClipboard for Copies {
 
     fn read_text(&mut self) -> Result<Option<String>, Thrown> {
         self.0.read_text()
+    }
+}
+
+impl pairdraw_desktop::clipboard::DesktopOsClipboard for Copies {
+    fn read_images(&mut self) -> Vec<app_editor_extras::place::files::PlacedFile> {
+        self.0.read_images()
     }
 }
 
@@ -1108,7 +1106,6 @@ fn every_key_of_the_sheet_works() {
     let rows: Vec<_> = sections
         .iter()
         .flat_map(|section| &section.entries)
-        .filter(|row| !RUN_BY_THE_CANVAS_INPUT.contains(&row.id.as_str()))
         .collect();
     assert!(rows.len() > 70, "the sheet lists {} shortcuts", rows.len());
     // A key without a shortcut leaves the state equal, so a change is the shortcut's.
@@ -1148,15 +1145,21 @@ fn every_key_of_the_sheet_works() {
 
 fn held_space_pans() -> bool {
     let window = window();
+    let tool = || {
+        let app = headless_app().expect("app");
+        let app = app.borrow();
+        app.editor.view.active_tool
+    };
+    let before = tool();
     let text = SharedString::from(" ");
     window
         .window()
         .dispatch_event(WindowEvent::KeyPressed { text: text.clone() });
-    let held = headless_app().expect("app").borrow().input.space_held;
+    let held = tool();
     window
         .window()
         .dispatch_event(WindowEvent::KeyReleased { text });
-    held && !headless_app().expect("app").borrow().input.space_held
+    before != "HAND" && held == "HAND" && tool() == before
 }
 
 /// The dialog shows the list, and its search narrows it.

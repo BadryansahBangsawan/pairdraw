@@ -15,9 +15,8 @@ use serde_json::Value;
 use slint::platform::{Key, PointerEventButton, WindowEvent};
 use slint::{ComponentHandle as _, Model as _, ModelRc, SharedString};
 
-/// Entries this app leaves out: ADR-007 and ADR-002 drop the first two, and the third has no
-/// editing mode here yet.
-const LEFT_OUT: [&str; 3] = ["Duplicate as variation", "Variations…", "Crop image"];
+/// Entries this app leaves out (ADR-007 and ADR-002).
+const LEFT_OUT: [&str; 2] = ["Duplicate as variation", "Variations…"];
 
 fn window() -> std::rc::Rc<MainWindow> {
     headless_window().expect("window")

@@ -466,7 +466,7 @@ impl App {
             self.pull_editor_view();
         }
         self.gesture_ended();
-        self.input.hovered = None;
+        self.input.leave(&mut self.editor);
         Ok(())
     }
 
@@ -869,7 +869,8 @@ mod tests {
             .unwrap_or_default();
         assert_eq!(selected.len(), 1);
         app.editor.state.selected_ids = selected.clone();
-        app.input.hovered = Some(selected[0].clone());
+        app.editor
+            .set_overlay_id("setHoveredNode", Some(selected[0].clone()));
 
         assert_eq!(
             app.split_pane("pane-1", SplitDirection::Horizontal),
@@ -878,7 +879,7 @@ mod tests {
         assert_eq!(app.active_pane_id(), "pane-2");
         assert_eq!(app.page_id, page);
         assert!(app.editor.state.selected_ids.is_empty());
-        assert_eq!(app.input.hovered, None);
+        assert_eq!(app.editor.view.hovered_node_id, None);
         assert_eq!(app.visible_pane_count(), 2);
 
         app.pan(120.0, 0.0);

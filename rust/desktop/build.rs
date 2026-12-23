@@ -6,6 +6,9 @@
 mod menu;
 
 fn main() {
+    // `MouseCursor.custom`: the canvas shows Pairdraw's own cursors, turned with the layer.
+    // SAFETY: the build script has one thread, and nothing has read the environment yet.
+    unsafe { std::env::set_var("SLINT_ENABLE_EXPERIMENTAL_FEATURES", "custom-mouse-cursor") };
     let out = std::path::PathBuf::from(std::env::var_os("OUT_DIR").expect("OUT_DIR"));
     let generated = out.join("menu-ui");
     std::fs::create_dir_all(&generated).expect("create menu-ui");

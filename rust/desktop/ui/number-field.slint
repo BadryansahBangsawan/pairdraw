@@ -125,6 +125,9 @@ export component NumberBox inherits Rectangle {
     in property <length> pad: 6px;
     /// Off for a field that holds text (a hex colour): no scrubbing, no steps, committed as typed.
     in property <bool> numeric: true;
+    /// A plain `<input>` (a hex colour): Enter commits and the caret stays, so Tab goes on to the next
+    /// control and not to the next layer.
+    in property <bool> keeps-caret;
     in property <string> tip: root.numeric ? root.label : "";
     callback open-menu(string, length, length, length);
     /// The pointer is on the variable button, which keeps the field tinted.
@@ -135,6 +138,8 @@ export component NumberBox inherits Rectangle {
     callback open-binding(string, length, length);
     out property <bool> editing;
     property <bool> committed;
+    /// What a text field last committed, or opened with: like `change`, the same text does nothing.
+    property <string> settled;
     /// The drag: 0 none, 1 pressed, 2 scrubbing.
     property <int> drag;
     property <length> last-x;
@@ -153,6 +158,12 @@ export component NumberBox inherits Rectangle {
             Num.editing = true;
         }
     }
+    function settle(text: string) {
+        if (text != root.settled) {
+            root.settled = text;
+            Num.set-value(root.field-id, text);
+        }
+    }
     function finish(text: string, refocus: bool) {
         if (!root.committed) {
             root.committed = true;
@@ -161,7 +172,7 @@ export component NumberBox inherits Rectangle {
             if (root.numeric) {
                 Num.commit(root.field-id, text);
             } else {
-                Num.set-value(root.field-id, text);
+                root.settle(text);
             }
             if (refocus) { Num.focus-canvas(); }
         }
@@ -286,6 +297,7 @@ export component NumberBox inherits Rectangle {
                 init => {
                     self.text = root.numeric ? Num.begin(root.field-id, root.value, root.suffix)
                         : root.value == "Mixed" ? "" : root.value;
+                    root.settled = self.text;
                     self.focus();
                     self.select-all();
                 }
@@ -307,7 +319,13 @@ export component NumberBox inherits Rectangle {
                     }
                     reject
                 }
-                accepted => { root.finish(self.text, true); }
+                accepted => {
+                    if (root.keeps-caret) {
+                        root.settle(self.text);
+                    } else {
+                        root.finish(self.text, true);
+                    }
+                }
                 changed has-focus => {
                     if (!self.has-focus) { root.finish(self.text, false); }
                 }

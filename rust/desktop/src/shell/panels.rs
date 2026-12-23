@@ -806,6 +806,7 @@ impl Shell {
         if let Some(app) = self.app() {
             let mut app = app.borrow_mut();
             app.follow_page();
+            app.follow_edit();
             app.dirty = true;
         }
         let gen_before = self.u4.borrow().refresh_gen;
@@ -2757,6 +2758,18 @@ fn edit_paints(
 
 /// A Design panel button's action on the selection.
 fn run_action(app: &mut App, action: &str) -> Result<(), String> {
+    let points = match action {
+        "align-left" => Some(("horizontal", "min")),
+        "align-center-h" => Some(("horizontal", "center")),
+        "align-right" => Some(("horizontal", "max")),
+        "align-top" => Some(("vertical", "min")),
+        "align-center-v" => Some(("vertical", "center")),
+        "align-bottom" => Some(("vertical", "max")),
+        _ => None,
+    };
+    if points.is_some_and(|(axis, edge)| app.align_path(axis, edge)) {
+        return Ok(());
+    }
     let nodes = selected_nodes(app);
     let texts = selected_texts(app);
     let ids: Vec<JsString> = nodes

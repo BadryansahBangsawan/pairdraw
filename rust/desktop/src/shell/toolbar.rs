@@ -584,8 +584,8 @@ mod tests {
     #[test]
     fn the_default_layout_leaves_out_what_the_app_cannot_run() {
         let at = Layout::read(None);
-        assert_eq!(at.groups.len(), 11);
-        assert!(at.hidden.is_empty());
+        assert_eq!(at.shown().len(), 11);
+        assert_eq!(at.hidden, ["CONNECTOR"]);
         assert_eq!(at.groups[0], ["SELECT", "SCALE"]);
     }
 }

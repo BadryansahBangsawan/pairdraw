@@ -11,6 +11,7 @@ mod icon_shots;
 mod icon_stub;
 mod paint_shots;
 mod proto_shots;
+mod u11_shots;
 mod u12_shots;
 mod u14_scene;
 mod u14_shots;
@@ -973,6 +974,16 @@ fn run_shot(options: &Options, out: &str, state: &str) -> Result<(), String> {
             pairdraw_desktop::install_system_fonts();
             u18a_shots::show(&shell, &u18[4..])?;
             let png = snapshot(2.0)?;
+            std::fs::write(out, &png).map_err(|error| format!("write {out}: {error}"))?;
+            println!("shot {state} -> {out}");
+            return Ok(());
+        }
+        u11 if u11.starts_with("u11-") => {
+            shell.borrow_mut().dispatch("new");
+            pairdraw_desktop::snapshot_headless_with_overlays(2.0)?;
+            pairdraw_desktop::install_system_fonts();
+            u11_shots::show(&shell, &u11[4..])?;
+            let png = pairdraw_desktop::snapshot_headless_with_overlays(2.0)?;
             std::fs::write(out, &png).map_err(|error| format!("write {out}: {error}"))?;
             println!("shot {state} -> {out}");
             return Ok(());
@@ -2426,7 +2437,8 @@ fn run_gui(options: &Options) -> Result<(), String> {
                         // The readback compares the page alone: no selection or hover is left; the moved
                         // layer stays where the drag put it, in both rasters.
                         app.editor.clear_selection();
-                        app.input.hovered = None;
+                        let App { editor, input, .. } = &mut *app;
+                        input.leave(editor);
                         app.dirty = true;
                     }
                 } else if let Some((_, ms, _)) = panel {
@@ -2481,6 +2493,10 @@ fn run_gui(options: &Options) -> Result<(), String> {
         );
     }
 
+    #[cfg(target_os = "macos")]
+    if !pairdraw_desktop::open_files::install() {
+        eprintln!("Files opened from other apps do not reach this one.");
+    }
     #[cfg(target_os = "macos")]
     slint::Timer::single_shot(std::time::Duration::ZERO, || {
         if !pairdraw_desktop::reopen::install() {

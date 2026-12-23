@@ -287,7 +287,7 @@ impl Shell {
     }
 
     /// `buildCanvasContextMenu` without the entries the menu lists above it. Duplicate as
-    /// variation is not in this app (ADR-007), and Crop image has no editing mode here yet.
+    /// variation is not in this app (ADR-007).
     fn canvas_groups(&self, app: &App) -> Vec<Vec<MenuEntry>> {
         let graph = app.document.graph();
         let selected = &app.editor.state.selected_ids;
@@ -351,12 +351,15 @@ impl Shell {
         }
         component.extend(when_enabled("selection.detachIcon"));
 
+        let mut flips = commands(&["selection.flipHorizontal", "selection.flipVertical"]);
+        flips.extend(when_enabled("selection.cropImage"));
+
         let mut groups = vec![
             order,
             structure,
             component,
             commands(&["selection.toggleVisibility", "selection.toggleLock"]),
-            commands(&["selection.flipHorizontal", "selection.flipVertical"]),
+            flips,
         ];
         if commands::can_auto_arrange(app) {
             let mut sub = commands(&[
@@ -1429,6 +1432,13 @@ impl Shell {
             return;
         }
         let (at_x, at_y) = app.viewport.screen_to_canvas(x, y);
+        // The title of a layer stands for it, of a locked one too.
+        if let Some(title) = app.title_under(at_x, at_y) {
+            if !app.editor.state.selected_ids.contains(&title) {
+                app.editor.set_selected_ids(vec![title]);
+            }
+            return;
+        }
         let in_edited_text = app
             .input
             .text

@@ -182,7 +182,7 @@ fn start_number(typed: &str) -> f64 {
 // -- Text links -----------------------------------------------------------------------------------
 
 /// `hyperlinkSpans(node)`: the linked stretches of a text.
-fn link_spans(node: &SceneNode) -> Vec<(f64, f64, HyperlinkTarget)> {
+pub(super) fn link_spans(node: &SceneNode) -> Vec<(f64, f64, HyperlinkTarget)> {
     let length = text_length(node);
     let mut spans: Vec<(f64, f64, HyperlinkTarget)> = Vec::new();
     for run in node.style_runs.value().into_iter().flatten() {
@@ -754,7 +754,6 @@ impl Shell {
         }
     }
 
-    /// `followHyperlink(link)`: an address opens outside the editor, a layer or page is shown.
     fn link_follow(&mut self, ids: &[JsString]) {
         let Some(app) = self.app() else { return };
         let target = {
@@ -764,6 +763,12 @@ impl Shell {
                 _ => return,
             }
         };
+        self.follow_hyperlink(&target);
+    }
+
+    /// `followHyperlink(link)`: an address opens outside the editor, a layer or page is shown.
+    pub(super) fn follow_hyperlink(&mut self, target: &HyperlinkTarget) {
+        let Some(app) = self.app() else { return };
         if target.type_ == HyperlinkTargetType::Url {
             open_document_link(&target.value);
             return;

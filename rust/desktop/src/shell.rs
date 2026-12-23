@@ -29,6 +29,7 @@ include!(concat!(env!("OUT_DIR"), "/menu-ui/menu_checked.rs"));
 mod alert;
 mod boards;
 mod canvas;
+pub mod canvas_input;
 mod code;
 pub mod commands;
 mod comments;
@@ -393,6 +394,10 @@ pub const SUPPORTED_COMMANDS: &[&str] = &[
     "edit.redo",
     "selection.selectAll",
     "selection.selectInverse",
+    "selection.selectParent",
+    "selection.selectChildren",
+    "selection.selectNextSibling",
+    "selection.selectPreviousSibling",
     "selection.group",
     "selection.ungroup",
     "selection.frameSelection",
@@ -493,9 +498,13 @@ fn command_enabled(app: Option<&App>, id: &str) -> bool {
         return enabled;
     }
     match id {
-        "view.zoomSelection" => !app.editor.state.selected_ids.is_empty(),
-        "edit.undo" => app.editor.undo.can_undo(),
-        "edit.redo" => app.editor.undo.can_redo(),
+        "view.zoomSelection"
+        | "selection.selectParent"
+        | "selection.selectChildren"
+        | "selection.selectNextSibling"
+        | "selection.selectPreviousSibling" => !app.editor.state.selected_ids.is_empty(),
+        "edit.undo" => app.path_open() || app.editor.undo.can_undo(),
+        "edit.redo" => app.path_open() || app.editor.undo.can_redo(),
         "toggle-auto-layout" | "remove-auto-layout" => !app.editor.state.selected_ids.is_empty(),
         other => u4::u4_command_enabled(app, other).unwrap_or(true),
     }
@@ -507,6 +516,7 @@ fn run_on_app(app: &mut App, id: &str) -> bool {
         return false;
     }
     match id {
+        "edit.undo" | "edit.redo" if app.undo_path(id == "edit.redo") => {}
         "edit.undo" | "edit.redo" => {
             let App {
                 document, editor, ..
@@ -517,6 +527,7 @@ fn run_on_app(app: &mut App, id: &str) -> bool {
             {
                 return false;
             }
+            app.follow_edit();
         }
         "selection.selectAll" => {
             let App {
@@ -529,6 +540,24 @@ fn run_on_app(app: &mut App, id: &str) -> bool {
                 document, editor, ..
             } = app;
             editor.select_inverse(document.graph());
+        }
+        "selection.selectParent"
+        | "selection.selectChildren"
+        | "selection.selectNextSibling"
+        | "selection.selectPreviousSibling" => {
+            let App {
+                document, editor, ..
+            } = app;
+            let g = document.graph_mut();
+            let done = match id {
+                "selection.selectParent" => editor.select_parent(g),
+                "selection.selectChildren" => editor.select_children(g),
+                "selection.selectNextSibling" => editor.select_sibling(g, 1),
+                _ => editor.select_sibling(g, -1),
+            };
+            if done.is_err() {
+                return false;
+            }
         }
         "selection.group" | "selection.frameSelection" | "selection.ungroup" => {
             let App {
@@ -622,7 +651,8 @@ fn dom_key(text: &str) -> String {
     };
     let named = match ch {
         '\u{8}' => "Backspace",
-        '\t' => "Tab",
+        // Slint names Shift+Tab apart.
+        '\t' | '\u{19}' => "Tab",
         '\n' | '\r' => "Enter",
         '\u{1b}' => "Escape",
         '\u{7f}' => "Delete",
@@ -1766,8 +1796,9 @@ impl Shell {
                 FiredShortcut::Tool { tool, .. } => {
                     let facts = profile_facts("design", "design");
                     if let Some((_, name)) = facts.tool_keys.iter().find(|(_, name)| *name == tool)
-                        && self.app().is_some()
+                        && let Some(app) = self.app()
                     {
+                        app.borrow_mut().drop_cut_tool();
                         if *name == "EYEDROPPER" {
                             self.eyedropper_key();
                         } else {
@@ -1784,7 +1815,19 @@ impl Shell {
                 FiredShortcut::Shortcut { def, .. }
                     if matches!(def.action, ShortcutAction::SmartDelete(_)) =>
                 {
-                    consumed |= self.delete_selection();
+                    let break_open = matches!(def.action, ShortcutAction::SmartDelete(true));
+                    consumed |= self.delete_path_part(break_open) || self.delete_selection();
+                }
+                FiredShortcut::Shortcut { def, .. }
+                    if matches!(
+                        def.action,
+                        ShortcutAction::Action("confirmOrEditSelection")
+                            | ShortcutAction::SelectNextSibling
+                            | ShortcutAction::SelectPreviousSibling
+                            | ShortcutAction::OpacityDigit(_)
+                    ) =>
+                {
+                    consumed |= self.selection_key(event);
                 }
                 FiredShortcut::Shortcut { def, .. } => {
                     if let Some(id) = shortcut_command(&def.action) {
@@ -2369,6 +2412,7 @@ pub fn install(
     panes::install(window, &shell);
     u9p2::install(window, &shell);
     ui5::install(window, &shell);
+    canvas_input::popovers::install(window, &shell);
     context_menu::install(window, &shell);
     home::install(window, &shell);
     home_lists::install(window, &shell);
@@ -2683,8 +2727,23 @@ pub fn install(
         window.on_flyout_closed(move || with(&|shell| shell.close_flyout()));
     }
     {
+        let weak = Rc::downgrade(&shell);
+        window.on_picker_press(move |x, y| {
+            weak.upgrade()
+                .and_then(|shell| {
+                    let shell = shell.try_borrow().ok()?;
+                    Some(shell.picker_press(f64::from(x), f64::from(y)) as i32)
+                })
+                .unwrap_or(0)
+        });
+    }
+    {
         let with = with.clone();
         window.on_canvas_pointer(move |kind, x, y, button, control, alt, shift, meta| {
+            if kind == 4 {
+                with(&|shell| shell.canvas_left());
+                return;
+            }
             let kind = match kind {
                 0 => crate::PointerKind::Down,
                 1 => crate::PointerKind::Move,

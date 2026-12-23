@@ -386,6 +386,7 @@ impl Shell {
             window.global::<Panels>().set_picker_open(false);
             window.global::<Paint>().set_sampling(false);
         }
+        self.share_gradient_edit();
     }
 
     /// `gesture.abort()` and the commit after it.
@@ -1276,6 +1277,7 @@ impl Shell {
         let Some(shown) = self.shown() else {
             return false;
         };
+        self.share_gradient_edit();
         let profile = self.profile();
         let format = self.format();
         let ui = window.global::<Paint>();

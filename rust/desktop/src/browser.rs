@@ -21,6 +21,7 @@ use app_browser::node::session::BrowserNodeOutcome;
 use app_browser::shot::{BrowserCanvas, BrowserImageFile};
 use app_browser::state::{BrowserSessionState, mark_closed, mark_page_loaded};
 use app_browser::webview::{Webview, WebviewChannel};
+use app_editor_extras::place::files::PlacedFile;
 use pairdraw_mcp_host::{BrowserApp, BrowserReply, run_window_command};
 use scene_graph::types::{
     Fill, JsString, NodeField, NodePatch, PluginDataEntry, SceneNode, Slot, decode_node_patch,
@@ -28,6 +29,8 @@ use scene_graph::types::{
 };
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value, json};
+
+use crate::shell::canvas_input::drops::place_files;
 use url::Url;
 
 use crate::App;
@@ -556,7 +559,7 @@ fn fills_to_json(fills: &[Fill]) -> Vec<Value> {
         .unwrap_or_default()
 }
 
-fn image_fills_patch(hash: &str) -> Result<Vec<NodeField>, String> {
+pub(crate) fn image_fills_patch(hash: &str) -> Result<Vec<NodeField>, String> {
     let payload = json!({
         "fills": [{
             "type": "IMAGE",
@@ -580,33 +583,6 @@ fn is_importable_raster(mime: &str) -> bool {
     )
 }
 
-fn resolve_paste_parent(app: &App) -> JsString {
-    let graph = app.document.graph();
-    let page = app.editor.state.current_page_id.clone();
-    if let Some(entered) = &app.editor.state.entered_container_id
-        && graph.node(entered).is_some()
-    {
-        return entered.clone();
-    }
-    if app.editor.state.selected_ids.len() == 1
-        && let Some(node) = graph.node(&app.editor.state.selected_ids[0])
-    {
-        let kind = node.type_.value().map(|t| t.as_str()).unwrap_or_default();
-        if matches!(
-            kind,
-            "FRAME" | "GROUP" | "SECTION" | "COMPONENT" | "COMPONENT_SET"
-        ) {
-            return app.editor.state.selected_ids[0].clone();
-        }
-        if let Some(Some(parent)) = node.parent_id.value()
-            && graph.node(parent).is_some()
-        {
-            return parent.clone();
-        }
-    }
-    page
-}
-
 /// `BrowserCanvas` over the real desktop `App` (image placement & web capture paste).
 pub struct AppBrowserCanvas<'a> {
     pub app: &'a mut App,
@@ -620,92 +596,16 @@ impl BrowserCanvas for AppBrowserCanvas<'_> {
         cx: f64,
         cy: f64,
     ) -> Result<(), String> {
-        let mut prepared: Vec<(String, Vec<u8>, f64, f64)> = Vec::new();
-        for file in files {
-            if !is_importable_raster(&file.mime_type) {
-                continue;
-            }
-            if let Some((w, h)) = crate::media::decode_raster_dimensions(&file.bytes) {
-                prepared.push((
-                    crate::media::node_stem(&file.name),
-                    file.bytes.clone(),
-                    w,
-                    h,
-                ));
-            }
-        }
-        if prepared.is_empty() {
-            return Ok(());
-        }
-        let parent = resolve_paste_parent(self.app);
-        let center = if let Some(parent_node) = self.app.document.graph().node(&parent) {
-            let world = self.app.document.graph().world_matrix_of(parent_node);
-            if let Some(inv) = scene_graph::matrix::invert(&world) {
-                scene_graph::matrix::map_point(&inv, cx, cy)
-            } else {
-                (cx, cy)
-            }
-        } else {
-            (cx, cy)
-        };
-        let gap = 20.0;
-        let total_w: f64 = prepared.iter().map(|(_, _, w, _)| *w).sum::<f64>()
-            + gap * (prepared.len().saturating_sub(1) as f64);
-        let max_h: f64 = prepared.iter().map(|(_, _, _, h)| *h).fold(0.0, f64::max);
-        let mut x = center.0 - total_w / 2.0;
-        let y = center.1 - max_h / 2.0;
-        let prev_selection = self.app.editor.state.selected_ids.clone();
-        let mut created: Vec<JsString> = Vec::new();
-
-        for (name, bytes, w, h) in &prepared {
-            let hash = sg_images::compute_image_hash(bytes);
-            self.app
-                .document
-                .graph_mut()
-                .set_image(JsString::from(hash.as_str()), bytes.clone());
-            let mut fields = vec![
-                NodeField::Name(Slot::Value(JsString::from(name.as_str()))),
-                NodeField::X(Slot::Value(x)),
-                NodeField::Y(Slot::Value(y)),
-                NodeField::Width(Slot::Value(*w)),
-                NodeField::Height(Slot::Value(*h)),
-            ];
-            fields.extend(image_fills_patch(&hash)?);
-            let patch = NodePatch(fields);
-            let id = self
-                .app
-                .document
-                .graph_mut()
-                .create_node("RECTANGLE", &parent, &patch)?;
-            created.push(id);
-            x += w + gap;
-        }
-        let crate::App {
-            document, editor, ..
-        } = self.app;
-        let _ = core_editor::layout::compute_all_layouts(
-            &mut editor.layout,
-            document.graph_mut(),
-            Some(&parent),
-        );
-        editor.set_selected_ids(created.clone());
-        let created_for_undo = created.clone();
-        let prev_for_undo = prev_selection.clone();
-        let undo_label = JsString::from("Place files");
-        editor.push_undo_entry(
-            document.graph_mut(),
-            &undo_label,
-            move |_ed, _g| Ok(()),
-            move |ed, g| {
-                for id in created_for_undo.iter().rev() {
-                    let _ = g.delete_node(id);
-                }
-                ed.set_selected_ids(prev_for_undo.clone());
-                Ok(())
-            },
-        );
-        self.app.dirty = true;
-        Ok(())
+        let files: Vec<PlacedFile> = files
+            .iter()
+            .filter(|file| is_importable_raster(&file.mime_type))
+            .map(|file| PlacedFile {
+                name: file.name.clone(),
+                type_: file.mime_type.clone(),
+                bytes: file.bytes.clone(),
+            })
+            .collect();
+        place_files(self.app, &files, cx, cy).map(|_| ())
     }
 
     fn paste_web_clipboard_html(&mut self, html: &str) -> Result<bool, String> {

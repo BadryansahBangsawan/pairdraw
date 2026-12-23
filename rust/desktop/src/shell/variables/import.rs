@@ -118,6 +118,17 @@ fn changes(planned: &Value) -> u64 {
 }
 
 impl Shell {
+    /// Files dropped on the window, as the picker's.
+    pub(in crate::shell) fn preview_token_paths(&mut self, paths: &[std::path::PathBuf]) {
+        let files: Vec<TokenFile> = paths
+            .iter()
+            .filter_map(|path| token_file(&path.to_string_lossy(), None))
+            .collect();
+        if !files.is_empty() {
+            self.preview_token_files(&files);
+        }
+    }
+
     /// Reads design token files and shows what importing them would change.
     fn preview_token_files(&mut self, files: &[TokenFile]) {
         let bundle = read_design_token_files(files).and_then(|sources| {

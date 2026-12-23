@@ -181,6 +181,7 @@ pub const SUPPORTED_EXTRA: &[&str] = &[
     "selection.flipVertical",
     "selection.toggleMask",
     "selection.createSlot",
+    "selection.cropImage",
     "selection.detachIcon",
     "selection.bringForward",
     "selection.bringToFront",
@@ -409,6 +410,10 @@ pub(super) fn selection_enabled(app: &App, id: &str) -> Option<bool> {
             }) && can_edit_structure(app)
         }
         "selection.createSlot" => slot_can_create(app),
+        "selection.cropImage" => match app.editor.state.selected_ids.as_slice() {
+            [id] => app.editor.can_edit_image(graph, id, None),
+            _ => false,
+        },
         "selection.detachIcon" => app
             .editor
             .selected_nodes(graph)
@@ -941,6 +946,7 @@ fn run_editor(app: &mut App, id: &str) -> Result<bool, String> {
         "selection.duplicate" => editor.duplicate_selected(g),
         "selection.delete" => editor.delete_nodes(g, &ids, None),
         "selection.createSlot" => editor.create_slot(g).map(|_| ()),
+        "selection.cropImage" => editor.start_image_edit(g, None, None).map(|_| ()),
         "selection.detachIcon" => {
             let icons: Vec<JsString> = selected
                 .iter()
@@ -1008,6 +1014,7 @@ fn is_app_dispatch_id(id: &str) -> bool {
             | "selection.flipVertical"
             | "selection.toggleMask"
             | "selection.createSlot"
+            | "selection.cropImage"
             | "selection.detachIcon"
             | "selection.bringForward"
             | "selection.bringToFront"
@@ -1200,6 +1207,7 @@ pub fn dispatch(shell: &mut Shell, id: &str) -> Option<bool> {
                 };
                 if ran == Ok(true) {
                     app.follow_page();
+                    app.follow_edit();
                     app.sync_view();
                     app.dirty = true;
                 }

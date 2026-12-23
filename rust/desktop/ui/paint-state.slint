@@ -121,10 +121,8 @@ export global Paint {
     in-out property <bool> image-tiles;
     in-out property <string> tile-scale: "100";
     in-out property <bool> image-turns;
-    /// `canEditImage`: the crop button shows once the canvas draws crop handles
-    /// (`crop-handles`, set by the canvas).
+    /// `canEditImage`: the canvas can crop this fill's image.
     in-out property <bool> can-crop;
-    in-out property <bool> crop-handles;
     in-out property <bool> url-pending;
     in-out property <string> url-error;
     in-out property <[PaintAdjustRow]> adjustments;

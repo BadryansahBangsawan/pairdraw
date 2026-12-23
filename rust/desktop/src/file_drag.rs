@@ -49,7 +49,9 @@ impl FileDrag {
                 self.looking.stop();
                 *self.files.borrow_mut() = Files::default();
                 if let Some(shell) = self.shell.upgrade() {
-                    shell.borrow_mut().files_drag_ended();
+                    let mut shell = shell.borrow_mut();
+                    shell.files_drag_ended();
+                    shell.canvas_files_drag_ended();
                 }
             }
             winit::event::WindowEvent::DroppedFile(path) => {
@@ -72,9 +74,9 @@ impl FileDrag {
             .start(TimerMode::Repeated, LOOK_EVERY, move || {
                 if let (Some(window), Some(shell)) = (window.upgrade(), shell.upgrade()) {
                     let at = pointer(&window);
-                    shell
-                        .borrow_mut()
-                        .files_dragged(&files.borrow().hovered, at);
+                    let mut shell = shell.borrow_mut();
+                    shell.files_dragged(&files.borrow().hovered, at);
+                    shell.canvas_files_dragged(at);
                 }
             });
     }
@@ -88,8 +90,10 @@ impl FileDrag {
             let dropped = std::mem::take(&mut *files.borrow_mut()).dropped;
             if let (Some(window), Some(shell)) = (window.upgrade(), shell.upgrade()) {
                 let at = pointer(&window);
-                // What the image well leaves has no other taker yet.
-                let _ = shell.borrow_mut().files_dropped(&dropped, at);
+                let mut shell = shell.borrow_mut();
+                // What the image well leaves goes to the canvas.
+                let left = shell.files_dropped(&dropped, at);
+                shell.canvas_files_dropped(&left, at);
             }
         });
     }

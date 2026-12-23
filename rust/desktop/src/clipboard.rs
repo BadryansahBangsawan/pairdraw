@@ -25,6 +25,7 @@ use app_clipboard::{
     ImportPrompt, Json, Notice, NoticeLevel, NoticeSink, OsClipboard, PendingPaste, Thrown, Vector,
     WebCaptureInfo, WebCaptureRead, WebClipboardSupport,
 };
+use app_editor_extras::place::files::{IMPORTABLE_RASTER_TYPES, PlacedFile, place_image_file};
 use dom_css_import::{DesignDocument, DesignElement, DesignNode, StyleMap};
 use scene_graph::scene::Graph;
 use scene_graph::scene::transfer::{
@@ -37,6 +38,13 @@ use scene_graph::types::{
 use serde_json::{Map, Value, json};
 
 use crate::App;
+
+/// The pasteboard with the images a paste event's `clipboardData.files` carries, which the shared
+/// clipboard flow does not read.
+pub trait DesktopOsClipboard: OsClipboard {
+    /// `extractImageFilesFromClipboard`: raster images, the files copied in a file manager first.
+    fn read_images(&mut self) -> Vec<PlacedFile>;
+}
 
 /// Concrete `OsClipboard` backed by `clipboard-rs` on the OS pasteboard.
 pub struct SystemOsClipboard {
@@ -115,6 +123,36 @@ impl OsClipboard for SystemOsClipboard {
     }
 }
 
+impl DesktopOsClipboard for SystemOsClipboard {
+    fn read_images(&mut self) -> Vec<PlacedFile> {
+        use clipboard_rs::common::RustImage;
+        use clipboard_rs::{Clipboard, ContentFormat};
+        let Ok(ctx) = self.context() else {
+            return Vec::new();
+        };
+        // Files copied in Finder also carry their icon as an image.
+        if ctx.has(ContentFormat::Files) {
+            return ctx
+                .get_files()
+                .unwrap_or_default()
+                .iter()
+                .filter_map(|path| {
+                    let bytes = std::fs::read(path).ok()?;
+                    Some(place_image_file(path, bytes))
+                })
+                .filter(|file| IMPORTABLE_RASTER_TYPES.contains(&file.type_.as_str()))
+                .collect();
+        }
+        if !ctx.has(ContentFormat::Image) {
+            return Vec::new();
+        }
+        ctx.get_image()
+            .and_then(|image| image.to_png())
+            .map(|png| vec![place_image_file("image.png", png.get_bytes().to_vec())])
+            .unwrap_or_default()
+    }
+}
+
 /// In-memory `OsClipboard` used by headless sessions and parity flow runs.
 #[derive(Clone, Debug, Default)]
 pub struct MemoryOsClipboard {
@@ -167,6 +205,15 @@ impl OsClipboard for MemoryOsClipboard {
             return Ok(Some(html.to_owned()));
         }
         Ok(self.text.clone())
+    }
+}
+
+impl DesktopOsClipboard for MemoryOsClipboard {
+    fn read_images(&mut self) -> Vec<PlacedFile> {
+        self.image
+            .iter()
+            .map(|png| place_image_file("image.png", png.clone()))
+            .collect()
     }
 }
 
@@ -618,7 +665,7 @@ pub fn plan_in_app_import(target: &Graph, snapshot: &InAppSnapshot) -> Json {
 
 /// Matches `resolvePasteTarget` (`packages/core/src/editor/clipboard/paste/target.ts:11-23`):
 /// when a single container accepting content is selected (or entered), paste inside it.
-fn resolve_paste_target(app: &App) -> JsString {
+pub(crate) fn resolve_paste_target(app: &App) -> JsString {
     let page_id = &app.editor.state.current_page_id;
     let g = app.document.graph();
     if let Some(entered) = app.editor.state.entered_container_id.as_ref()

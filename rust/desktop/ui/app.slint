@@ -31,6 +31,7 @@ import { U9, AssetVariantRowData, AssetItemData, AssetGridRowData, AssetGroupDat
 import { Memory, MemoryValueData, MemoryGroupData, MemoryDecisionData, MemoryExampleData, MemoryLearnData, MemoryLabels, MemoryDialog } from "memory.slint";
 import { DesignCheck, CheckIssueData, CheckGroupData, CheckFilterData, CheckMenuItemData, CheckLabels, DesignCheckMenu } from "design-check.slint";
 import { Icons, InsertIconButton, IconPickerPopover, IconEditsDialog, IconCellData, IconGroupData, IconSetRowData, IconRangeData, IconToggleData } from "icons.slint";
+import { CanvasUi, CanvasEditors, CanvasDropOverlay } from "canvas-overlays.slint";
 import { UI5, CredentialAccessSection, ShowUiPill, RenameSelectionDialog, TextLinkPopover, CardSurface } from "ui5.slint";
 import { U9P2, LayerTypeItemData, LayerTypeMenuPopover, ComponentToFrameDialog } from "u9p2.slint";
 import { Comp, CompCell, CompRow, CompItem, CompMarks, CompMenuItem } from "components-state.slint";
@@ -46,7 +47,7 @@ import { TabData, TabStrip, TabsUi } from "tabs.slint";
 import { AlertUi, AlertLayer } from "alert.slint";
 import { HomeUi, HomeView, RecentEntry } from "home.slint";
 import { Panes, PaneHeaderData, PaneSeamData, PaneChrome, PaneMenuLayer } from "panes.slint";
-export { Comp, CompCell, CompRow, CompItem, CompMarks, CompMenuItem, Paint, PaintStopRow, PaintPointRow, PaintSliderRow, PaintChannelRow, PaintAdjustRow, PaintStyleRow, Proto, ProtoRowData, Icons, IconCellData, IconGroupData, IconSetRowData, IconRangeData, IconToggleData, Vars, VarsMenuItem, VarsCollectionRow, VarsGroupRow, VarsModeColumn, VarsCell, VarsRow, VarsModeEdit, VarsPiece, VarsLine, VarsValue, VarsScope, VarsPickItem, VarsImportRow, VarsPair, VarsReviewRow, VarsBound, VarModeMenuColData, VarModeMenuModeData, UI5, U9P2, LayerTypeItemData, MenuModel, Theme, Panels, PageRowData, LayerRowData, PaintRowData, EffectRowData, LayoutGridRowData, GridTrackRowData, SelectionColorRowData, VarModeAppliedRowData, FramePresetItemData, FramePresetCategoryData, FontAxisRowData, ExportRowData, FontRowData, U4, U7, U8, SH, U9, AssetVariantRowData, AssetItemData, AssetGridRowData, AssetGroupData, LibrarySummaryRowData, MissingLibraryRowData, LibraryUpdateGroupRowData, PublishChangeRowData, StockPhotoRowData, ShortcutRowData, ShortcutGroupData, DiagnosticRowData, CommentThreadRowData, CommentPinData, CommentReplyData, CommentPersonData, CommentStrokeData, CommentEditData, CommentLabels, ContextMenuUi, ContextRowData, Num, Reorder, SideLayout, Tips, Panes, PaneHeaderData, PaneSeamData, Memory, MemoryValueData, MemoryGroupData, MemoryDecisionData, MemoryExampleData, MemoryLearnData, MemoryLabels, DesignCheck, CheckIssueData, CheckGroupData, CheckFilterData, CheckMenuItemData, CheckLabels, Code, CodeRunData, CodeNumberData, CodeBandData, Boards, BoardSwatchData, BoardSelectData, BoardShapeData, Fonts, FontFeatureData, FontIssueData, FontReplaceRowData, HomeUi, RecentEntry, AlertUi, ToolbarUi, ToolbarRowData, ToolButtonData, StickyRow, StatesUi, ToastData, TabData, TabsUi }
+export { CanvasUi, Comp, CompCell, CompRow, CompItem, CompMarks, CompMenuItem, Paint, PaintStopRow, PaintPointRow, PaintSliderRow, PaintChannelRow, PaintAdjustRow, PaintStyleRow, Proto, ProtoRowData, Icons, IconCellData, IconGroupData, IconSetRowData, IconRangeData, IconToggleData, Vars, VarsMenuItem, VarsCollectionRow, VarsGroupRow, VarsModeColumn, VarsCell, VarsRow, VarsModeEdit, VarsPiece, VarsLine, VarsValue, VarsScope, VarsPickItem, VarsImportRow, VarsPair, VarsReviewRow, VarsBound, VarModeMenuColData, VarModeMenuModeData, UI5, U9P2, LayerTypeItemData, MenuModel, Theme, Panels, PageRowData, LayerRowData, PaintRowData, EffectRowData, LayoutGridRowData, GridTrackRowData, SelectionColorRowData, VarModeAppliedRowData, FramePresetItemData, FramePresetCategoryData, FontAxisRowData, ExportRowData, FontRowData, U4, U7, U8, SH, U9, AssetVariantRowData, AssetItemData, AssetGridRowData, AssetGroupData, LibrarySummaryRowData, MissingLibraryRowData, LibraryUpdateGroupRowData, PublishChangeRowData, StockPhotoRowData, ShortcutRowData, ShortcutGroupData, DiagnosticRowData, CommentThreadRowData, CommentPinData, CommentReplyData, CommentPersonData, CommentStrokeData, CommentEditData, CommentLabels, ContextMenuUi, ContextRowData, Num, Reorder, SideLayout, Tips, Panes, PaneHeaderData, PaneSeamData, Memory, MemoryValueData, MemoryGroupData, MemoryDecisionData, MemoryExampleData, MemoryLearnData, MemoryLabels, DesignCheck, CheckIssueData, CheckGroupData, CheckFilterData, CheckMenuItemData, CheckLabels, Code, CodeRunData, CodeNumberData, CodeBandData, Boards, BoardSwatchData, BoardSelectData, BoardShapeData, Fonts, FontFeatureData, FontIssueData, FontReplaceRowData, HomeUi, RecentEntry, AlertUi, ToolbarUi, ToolbarRowData, ToolButtonData, StickyRow, StatesUi, ToastData, TabData, TabsUi }
 
 /// A conflicting variable collection or shared style row shown in `ClipboardImportDialog`.
 export struct ClipboardConflictRowData {
@@ -3783,8 +3784,14 @@ export component MainWindow inherits MenuWindow {
     in property <[FlyoutRow]> flyout-rows;
     in property <bool> flyout-open;
     in property <length> flyout-y;
-    /// 0 default, 1 crosshair, 2 text, 3 grab, 4 grabbing.
+    /// 0 default, 1 crosshair, 2 text, 3 grab, 4 grabbing, 5 and 6 zoom, 7 ew-resize,
+    /// 8 ns-resize, 9 pointer, 10 move.
     in property <int> canvas-cursor;
+    /// A cursor drawn from a picture, shown instead of the named one.
+    in property <bool> canvas-cursor-drawn;
+    in property <image> canvas-cursor-image;
+    in property <int> canvas-cursor-hot-x;
+    in property <int> canvas-cursor-hot-y;
     in property <bool> text-editing;
     in-out property <string> edit-text;
     in property <length> caret-x;
@@ -3793,7 +3800,10 @@ export component MainWindow inherits MenuWindow {
     callback flyout-requested(string);
     callback flyout-closed();
     callback place-image();
-    /// kind: 0 down, 1 move, 2 up, 3 cancel; button: 0 left, 1 middle, 2 right.
+    /// kind: 0 down, 1 move, 2 up, 3 cancel, 4 left the canvas; button: 0 left, 1 middle, 2 right.
+    // Where a press beside the open colour picker goes: 0 closes the picker, 1 is one of its
+    // gradient's handles, 2 the image being cropped, which closes it after the press.
+    pure callback picker-press(x: length, y: length) -> int;
     callback canvas-pointer(kind: int, x: length, y: length, button: int, control: bool, alt: bool, shift: bool, meta: bool);
     callback text-edited(text: string, cursor: int, anchor: int);
     public function focus-text() { text-field.focus(); }
@@ -3934,7 +3944,12 @@ export component MainWindow inherits MenuWindow {
                     accessible-role: none;
                 }
                 canvas-touch := TouchArea {
-                    mouse-cursor: root.canvas-cursor == 1 ? MouseCursor.crosshair : root.canvas-cursor == 2 ? MouseCursor.text : root.canvas-cursor == 3 ? MouseCursor.grab : root.canvas-cursor == 4 ? MouseCursor.grabbing : MouseCursor.default;
+                    mouse-cursor: root.canvas-cursor-drawn ? MouseCursor.custom(root.canvas-cursor-image, root.canvas-cursor-hot-x, root.canvas-cursor-hot-y) : root.canvas-cursor == 1 ? MouseCursor.crosshair : root.canvas-cursor == 2 ? MouseCursor.text : root.canvas-cursor == 3 ? MouseCursor.grab : root.canvas-cursor == 4 ? MouseCursor.grabbing : root.canvas-cursor == 7 ? MouseCursor.ew-resize : root.canvas-cursor == 8 ? MouseCursor.ns-resize : root.canvas-cursor == 9 ? MouseCursor.pointer : root.canvas-cursor == 10 ? MouseCursor.move : MouseCursor.default;
+                    changed has-hover => {
+                        if (self.has-hover) { return; }
+                        if (Proto.previewing) { Proto.left(); }
+                        root.canvas-pointer(4, 0px, 0px, 0, false, false, false, false);
+                    }
                     pointer-event(event) => {
                         if (event.kind == PointerEventKind.down) {
                             Num.flush();
@@ -3947,9 +3962,6 @@ export component MainWindow inherits MenuWindow {
                         } else if (event.kind == PointerEventKind.move) {
                             root.canvas-pointer(1, self.mouse-x, self.mouse-y, 0, event.modifiers.control, event.modifiers.alt, event.modifiers.shift, event.modifiers.meta);
                         }
-                    }
-                    changed has-hover => {
-                        if (Proto.previewing && !self.has-hover) { Proto.left(); }
                     }
                     scroll-event(event) => {
                         if (Proto.previewing && Proto.wheel(self.mouse-x, self.mouse-y, event.delta-x / 1px, event.delta-y / 1px, event.modifiers.control, event.modifiers.meta, event.modifiers.shift)) {
@@ -4038,6 +4050,7 @@ export component MainWindow inherits MenuWindow {
                     x: parent.width - self.width - Tokens.spacing * 3;
                     y: parent.height - self.height - Tokens.spacing * 3;
                 }
+                CanvasDropOverlay {}
                 if root.save-failure-visible && !root.show-home: SaveFailureBanner {
                     x: (parent.width - self.width) / 2;
                     y: Tokens.spacing * 3;
@@ -4163,11 +4176,29 @@ export component MainWindow inherits MenuWindow {
     // The colour and font pickers float beside the sidebar; a click outside closes them.
     // While the eyedropper samples, the canvas takes the click.
     if (Panels.picker-open && !Vars.open && !root.settings-open && !Paint.sampling) || Paint.styles-open || Fonts.open || Boards.picking || DesignCheck.menu != "" || (Panels.menu-open && !Vars.open && !root.settings-open) || Panels.html-popover-open || (Vars.pick-open && !Vars.pick-in-dialog) || Vars.mode-menu-open: TouchArea {
+        // A press the canvas gets through this layer (`picker-press`).
+        property <int> passes;
+        property <length> canvas-x: self.absolute-position.x + self.mouse-x - canvas-area.absolute-position.x;
+        property <length> canvas-y: self.absolute-position.y + self.mouse-y - canvas-area.absolute-position.y;
         // A field being typed in commits as it loses the focus, before its picker is gone.
         pointer-event(event) => {
             if (event.kind == PointerEventKind.down && (Panels.picker-open || Paint.styles-open)) { keys.focus(); }
+            if (event.kind == PointerEventKind.down) {
+                self.passes = Panels.picker-open && event.button == PointerEventButton.left ? root.picker-press(self.canvas-x, self.canvas-y) : 0;
+            }
+            if (self.passes == 0) { return; }
+            if (event.kind == PointerEventKind.down) {
+                root.canvas-pointer(0, self.canvas-x, self.canvas-y, 0, event.modifiers.control, event.modifiers.alt, event.modifiers.shift, event.modifiers.meta);
+            } else if (event.kind == PointerEventKind.move && self.pressed) {
+                root.canvas-pointer(1, self.canvas-x, self.canvas-y, 0, event.modifiers.control, event.modifiers.alt, event.modifiers.shift, event.modifiers.meta);
+            } else if (event.kind == PointerEventKind.up) {
+                root.canvas-pointer(2, self.canvas-x, self.canvas-y, 0, event.modifiers.control, event.modifiers.alt, event.modifiers.shift, event.modifiers.meta);
+            } else if (event.kind == PointerEventKind.cancel) {
+                root.canvas-pointer(3, self.canvas-x, self.canvas-y, 0, false, false, false, false);
+            }
         }
         clicked => {
+            if (self.passes == 1) { return; }
             if (Panels.picker-open) { Panels.picker-close(); }
             if (Paint.styles-open) { Paint.styles-close(); }
             if (Fonts.open) { Fonts.close(); }
@@ -4574,6 +4605,7 @@ export component MainWindow inherits MenuWindow {
     if U9P2.to-frame-open: ComponentToFrameDialog {}
     if UI5.rename-open: RenameSelectionDialog {}
     if UI5.link-open: TextLinkPopover {}
+    if CanvasUi.title-open || CanvasUi.value-open: CanvasEditors {}
 
     if U9.instance-update-menu-open: InstanceUpdateMenuPopover {}
 

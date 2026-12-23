@@ -987,6 +987,24 @@ dependencies = [
 ]
 
 [[package]]
+name = "canvas-input"
+version = "0.1.0"
+dependencies = [
+ "canvas-pure",
+ "core-editor",
+ "core-vector",
+ "ferrigura-jsmath",
+ "indexmap",
+ "pairdraw-scene-graph",
+ "serde",
+ "serde_json",
+ "sg-color",
+ "sg-gradient",
+ "sg-images",
+ "sg-vector-network",
+]
+
+[[package]]
 name = "canvas-pure"
 version = "0.1.0"
 dependencies = [
@@ -5667,6 +5685,7 @@ dependencies = [
  "app-libraries",
  "base64 0.23.1",
  "block2 0.6.2",
+ "canvas-input",
  "chrono",
  "clipboard-rs",
  "core-design-tokens-css",

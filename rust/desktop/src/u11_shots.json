@@ -1,0 +1,2494 @@
+{
+ "move-snap": {
+  "nodes": [
+   {
+    "type": "RECTANGLE",
+    "name": "One",
+    "x": 200,
+    "y": 160,
+    "width": 120,
+    "height": 90,
+    "fills": [
+     {
+      "type": "SOLID",
+      "color": {
+       "r": 0.85,
+       "g": 0.85,
+       "b": 0.85,
+       "a": 1
+      },
+      "opacity": 1,
+      "visible": true
+     }
+    ]
+   },
+   {
+    "type": "RECTANGLE",
+    "name": "Two",
+    "x": 460,
+    "y": 300,
+    "width": 120,
+    "height": 90,
+    "fills": [
+     {
+      "type": "SOLID",
+      "color": {
+       "r": 0.85,
+       "g": 0.85,
+       "b": 0.85,
+       "a": 1
+      },
+      "opacity": 1,
+      "visible": true
+     }
+    ]
+   }
+  ],
+  "steps": [
+   [
+    "move",
+    520,
+    345
+   ],
+   [
+    "down"
+   ],
+   [
+    "move",
+    520.2,
+    317.2
+   ],
+   [
+    "move",
+    520.4,
+    289.4
+   ],
+   [
+    "move",
+    520.6,
+    261.6
+   ],
+   [
+    "move",
+    520.8,
+    233.8
+   ],
+   [
+    "move",
+    521.0,
+    206.0
+   ]
+  ]
+ },
+ "reparent": {
+  "nodes": [
+   {
+    "type": "FRAME",
+    "name": "Card",
+    "x": 200,
+    "y": 160,
+    "width": 300,
+    "height": 200,
+    "fills": [
+     {
+      "type": "SOLID",
+      "color": {
+       "r": 1,
+       "g": 1,
+       "b": 1,
+       "a": 1
+      },
+      "opacity": 1,
+      "visible": true
+     }
+    ]
+   },
+   {
+    "type": "RECTANGLE",
+    "name": "Box",
+    "x": 600,
+    "y": 200,
+    "width": 100,
+    "height": 80,
+    "fills": [
+     {
+      "type": "SOLID",
+      "color": {
+       "r": 0.85,
+       "g": 0.85,
+       "b": 0.85,
+       "a": 1
+      },
+      "opacity": 1,
+      "visible": true
+     }
+    ]
+   }
+  ],
+  "steps": [
+   [
+    "move",
+    650,
+    240
+   ],
+   [
+    "down"
+   ],
+   [
+    "move",
+    596.0,
+    244.0
+   ],
+   [
+    "move",
+    542.0,
+    248.0
+   ],
+   [
+    "move",
+    488.0,
+    252.0
+   ],
+   [
+    "move",
+    434.0,
+    256.0
+   ],
+   [
+    "move",
+    380.0,
+    260.0
+   ]
+  ]
+ },
+ "auto-drop": {
+  "nodes": [
+   {
+    "type": "FRAME",
+    "name": "List",
+    "x": 200,
+    "y": 160,
+    "width": 300,
+    "height": 120,
+    "fills": [
+     {
+      "type": "SOLID",
+      "color": {
+       "r": 1,
+       "g": 1,
+       "b": 1,
+       "a": 1
+      },
+      "opacity": 1,
+      "visible": true
+     }
+    ],
+    "layoutMode": "HORIZONTAL",
+    "itemSpacing": 20,
+    "paddingLeft": 30,
+    "paddingRight": 30,
+    "paddingTop": 24,
+    "paddingBottom": 24,
+    "primaryAxisSizing": "FIXED",
+    "counterAxisSizing": "FIXED"
+   },
+   {
+    "type": "RECTANGLE",
+    "name": "A",
+    "x": 30,
+    "y": 24,
+    "width": 70,
+    "height": 60,
+    "fills": [
+     {
+      "type": "SOLID",
+      "color": {
+       "r": 0.35,
+       "g": 0.55,
+       "b": 0.95,
+       "a": 1
+      },
+      "opacity": 1,
+      "visible": true
+     }
+    ],
+    "parent": "List"
+   },
+   {
+    "type": "RECTANGLE",
+    "name": "B",
+    "x": 120,
+    "y": 24,
+    "width": 70,
+    "height": 60,
+    "fills": [
+     {
+      "type": "SOLID",
+      "color": {
+       "r": 0.35,
+       "g": 0.55,
+       "b": 0.95,
+       "a": 1
+      },
+      "opacity": 1,
+      "visible": true
+     }
+    ],
+    "parent": "List"
+   },
+   {
+    "type": "RECTANGLE",
+    "name": "New",
+    "x": 620,
+    "y": 190,
+    "width": 60,
+    "height": 60,
+    "fills": [
+     {
+      "type": "SOLID",
+      "color": {
+       "r": 0.85,
+       "g": 0.85,
+       "b": 0.85,
+       "a": 1
+      },
+      "opacity": 1,
+      "visible": true
+     }
+    ]
+   }
+  ],
+  "steps": [
+   [
+    "move",
+    650,
+    220
+   ],
+   [
+    "down"
+   ],
+   [
+    "move",
+    562.0,
+    220.0
+   ],
+   [
+    "move",
+    474.0,
+    220.0
+   ],
+   [
+    "move",
+    386.0,
+    220.0
+   ],
+   [
+    "move",
+    298.0,
+    220.0
+   ],
+   [
+    "move",
+    210.0,
+    220.0
+   ]
+  ]
+ },
+ "radius": {
+  "nodes": [
+   {
+    "type": "RECTANGLE",
+    "name": "Shape",
+    "x": 300,
+    "y": 200,
+    "width": 200,
+    "height": 160,
+    "fills": [
+     {
+      "type": "SOLID",
+      "color": {
+       "r": 0.85,
+       "g": 0.85,
+       "b": 0.85,
+       "a": 1
+      },
+      "opacity": 1,
+      "visible": true
+     }
+    ]
+   }
+  ],
+  "select": [
+   "Shape"
+  ],
+  "steps": [
+   [
+    "move",
+    330,
+    230
+   ]
+  ]
+ },
+ "polygon": {
+  "nodes": [
+   {
+    "type": "POLYGON",
+    "name": "Shape",
+    "x": 300,
+    "y": 200,
+    "width": 200,
+    "height": 160,
+    "fills": [
+     {
+      "type": "SOLID",
+      "color": {
+       "r": 0.85,
+       "g": 0.85,
+       "b": 0.85,
+       "a": 1
+      },
+      "opacity": 1,
+      "visible": true
+     }
+    ],
+    "pointCount": 5
+   }
+  ],
+  "select": [
+   "Shape"
+  ],
+  "steps": [
+   [
+    "move",
+    400,
+    280
+   ]
+  ]
+ },
+ "star": {
+  "nodes": [
+   {
+    "type": "STAR",
+    "name": "Shape",
+    "x": 300,
+    "y": 200,
+    "width": 200,
+    "height": 160,
+    "fills": [
+     {
+      "type": "SOLID",
+      "color": {
+       "r": 0.85,
+       "g": 0.85,
+       "b": 0.85,
+       "a": 1
+      },
+      "opacity": 1,
+      "visible": true
+     }
+    ],
+    "pointCount": 5,
+    "starInnerRadius": 0.4
+   }
+  ],
+  "select": [
+   "Shape"
+  ],
+  "steps": [
+   [
+    "move",
+    400,
+    280
+   ]
+  ]
+ },
+ "ellipse": {
+  "nodes": [
+   {
+    "type": "ELLIPSE",
+    "name": "Shape",
+    "x": 300,
+    "y": 200,
+    "width": 200,
+    "height": 160,
+    "fills": [
+     {
+      "type": "SOLID",
+      "color": {
+       "r": 0.85,
+       "g": 0.85,
+       "b": 0.85,
+       "a": 1
+      },
+      "opacity": 1,
+      "visible": true
+     }
+    ]
+   }
+  ],
+  "select": [
+   "Shape"
+  ],
+  "steps": [
+   [
+    "move",
+    460,
+    280
+   ]
+  ]
+ },
+ "line": {
+  "nodes": [
+   {
+    "type": "LINE",
+    "name": "Line",
+    "x": 300,
+    "y": 260,
+    "width": 200,
+    "height": 0,
+    "fills": [],
+    "strokes": [
+     {
+      "color": {
+       "r": 0,
+       "g": 0,
+       "b": 0,
+       "a": 1
+      },
+      "weight": 2,
+      "opacity": 1,
+      "visible": true,
+      "align": "CENTER",
+      "type": "SOLID"
+     }
+    ]
+   }
+  ],
+  "select": [
+   "Line"
+  ],
+  "steps": [
+   [
+    "move",
+    400,
+    300
+   ]
+  ]
+ },
+ "pad-hover": {
+  "nodes": [
+   {
+    "type": "FRAME",
+    "name": "List",
+    "x": 200,
+    "y": 160,
+    "width": 300,
+    "height": 120,
+    "fills": [
+     {
+      "type": "SOLID",
+      "color": {
+       "r": 1,
+       "g": 1,
+       "b": 1,
+       "a": 1
+      },
+      "opacity": 1,
+      "visible": true
+     }
+    ],
+    "layoutMode": "HORIZONTAL",
+    "itemSpacing": 20,
+    "paddingLeft": 30,
+    "paddingRight": 30,
+    "paddingTop": 24,
+    "paddingBottom": 24,
+    "primaryAxisSizing": "FIXED",
+    "counterAxisSizing": "FIXED"
+   },
+   {
+    "type": "RECTANGLE",
+    "name": "A",
+    "x": 30,
+    "y": 24,
+    "width": 70,
+    "height": 60,
+    "fills": [
+     {
+      "type": "SOLID",
+      "color": {
+       "r": 0.35,
+       "g": 0.55,
+       "b": 0.95,
+       "a": 1
+      },
+      "opacity": 1,
+      "visible": true
+     }
+    ],
+    "parent": "List"
+   },
+   {
+    "type": "RECTANGLE",
+    "name": "B",
+    "x": 120,
+    "y": 24,
+    "width": 70,
+    "height": 60,
+    "fills": [
+     {
+      "type": "SOLID",
+      "color": {
+       "r": 0.35,
+       "g": 0.55,
+       "b": 0.95,
+       "a": 1
+      },
+      "opacity": 1,
+      "visible": true
+     }
+    ],
+    "parent": "List"
+   }
+  ],
+  "select": [
+   "List"
+  ],
+  "steps": [
+   [
+    "move",
+    215,
+    220
+   ]
+  ]
+ },
+ "gap-hover": {
+  "nodes": [
+   {
+    "type": "FRAME",
+    "name": "List",
+    "x": 200,
+    "y": 160,
+    "width": 300,
+    "height": 120,
+    "fills": [
+     {
+      "type": "SOLID",
+      "color": {
+       "r": 1,
+       "g": 1,
+       "b": 1,
+       "a": 1
+      },
+      "opacity": 1,
+      "visible": true
+     }
+    ],
+    "layoutMode": "HORIZONTAL",
+    "itemSpacing": 20,
+    "paddingLeft": 30,
+    "paddingRight": 30,
+    "paddingTop": 24,
+    "paddingBottom": 24,
+    "primaryAxisSizing": "FIXED",
+    "counterAxisSizing": "FIXED"
+   },
+   {
+    "type": "RECTANGLE",
+    "name": "A",
+    "x": 30,
+    "y": 24,
+    "width": 70,
+    "height": 60,
+    "fills": [
+     {
+      "type": "SOLID",
+      "color": {
+       "r": 0.35,
+       "g": 0.55,
+       "b": 0.95,
+       "a": 1
+      },
+      "opacity": 1,
+      "visible": true
+     }
+    ],
+    "parent": "List"
+   },
+   {
+    "type": "RECTANGLE",
+    "name": "B",
+    "x": 120,
+    "y": 24,
+    "width": 70,
+    "height": 60,
+    "fills": [
+     {
+      "type": "SOLID",
+      "color": {
+       "r": 0.35,
+       "g": 0.55,
+       "b": 0.95,
+       "a": 1
+      },
+      "opacity": 1,
+      "visible": true
+     }
+    ],
+    "parent": "List"
+   }
+  ],
+  "select": [
+   "List"
+  ],
+  "steps": [
+   [
+    "move",
+    310,
+    204
+   ]
+  ]
+ },
+ "pad-drag": {
+  "nodes": [
+   {
+    "type": "FRAME",
+    "name": "List",
+    "x": 200,
+    "y": 160,
+    "width": 300,
+    "height": 120,
+    "fills": [
+     {
+      "type": "SOLID",
+      "color": {
+       "r": 1,
+       "g": 1,
+       "b": 1,
+       "a": 1
+      },
+      "opacity": 1,
+      "visible": true
+     }
+    ],
+    "layoutMode": "HORIZONTAL",
+    "itemSpacing": 20,
+    "paddingLeft": 30,
+    "paddingRight": 30,
+    "paddingTop": 24,
+    "paddingBottom": 24,
+    "primaryAxisSizing": "FIXED",
+    "counterAxisSizing": "FIXED"
+   },
+   {
+    "type": "RECTANGLE",
+    "name": "A",
+    "x": 30,
+    "y": 24,
+    "width": 70,
+    "height": 60,
+    "fills": [
+     {
+      "type": "SOLID",
+      "color": {
+       "r": 0.35,
+       "g": 0.55,
+       "b": 0.95,
+       "a": 1
+      },
+      "opacity": 1,
+      "visible": true
+     }
+    ],
+    "parent": "List"
+   },
+   {
+    "type": "RECTANGLE",
+    "name": "B",
+    "x": 120,
+    "y": 24,
+    "width": 70,
+    "height": 60,
+    "fills": [
+     {
+      "type": "SOLID",
+      "color": {
+       "r": 0.35,
+       "g": 0.55,
+       "b": 0.95,
+       "a": 1
+      },
+      "opacity": 1,
+      "visible": true
+     }
+    ],
+    "parent": "List"
+   }
+  ],
+  "select": [
+   "List"
+  ],
+  "steps": [
+   [
+    "move",
+    215,
+    220
+   ],
+   [
+    "down"
+   ],
+   [
+    "move",
+    225,
+    220
+   ],
+   [
+    "move",
+    235,
+    220
+   ]
+  ]
+ },
+ "pad-value": {
+  "nodes": [
+   {
+    "type": "FRAME",
+    "name": "List",
+    "x": 200,
+    "y": 160,
+    "width": 300,
+    "height": 120,
+    "fills": [
+     {
+      "type": "SOLID",
+      "color": {
+       "r": 1,
+       "g": 1,
+       "b": 1,
+       "a": 1
+      },
+      "opacity": 1,
+      "visible": true
+     }
+    ],
+    "layoutMode": "HORIZONTAL",
+    "itemSpacing": 20,
+    "paddingLeft": 30,
+    "paddingRight": 30,
+    "paddingTop": 24,
+    "paddingBottom": 24,
+    "primaryAxisSizing": "FIXED",
+    "counterAxisSizing": "FIXED"
+   },
+   {
+    "type": "RECTANGLE",
+    "name": "A",
+    "x": 30,
+    "y": 24,
+    "width": 70,
+    "height": 60,
+    "fills": [
+     {
+      "type": "SOLID",
+      "color": {
+       "r": 0.35,
+       "g": 0.55,
+       "b": 0.95,
+       "a": 1
+      },
+      "opacity": 1,
+      "visible": true
+     }
+    ],
+    "parent": "List"
+   },
+   {
+    "type": "RECTANGLE",
+    "name": "B",
+    "x": 120,
+    "y": 24,
+    "width": 70,
+    "height": 60,
+    "fills": [
+     {
+      "type": "SOLID",
+      "color": {
+       "r": 0.35,
+       "g": 0.55,
+       "b": 0.95,
+       "a": 1
+      },
+      "opacity": 1,
+      "visible": true
+     }
+    ],
+    "parent": "List"
+   }
+  ],
+  "select": [
+   "List"
+  ],
+  "steps": [
+   [
+    "dbl",
+    215,
+    220
+   ]
+  ]
+ },
+ "alt": {
+  "nodes": [
+   {
+    "type": "FRAME",
+    "name": "Card",
+    "x": 200,
+    "y": 160,
+    "width": 300,
+    "height": 200,
+    "fills": [
+     {
+      "type": "SOLID",
+      "color": {
+       "r": 1,
+       "g": 1,
+       "b": 1,
+       "a": 1
+      },
+      "opacity": 1,
+      "visible": true
+     }
+    ]
+   },
+   {
+    "type": "RECTANGLE",
+    "name": "Box",
+    "x": 600,
+    "y": 200,
+    "width": 100,
+    "height": 80,
+    "fills": [
+     {
+      "type": "SOLID",
+      "color": {
+       "r": 0.85,
+       "g": 0.85,
+       "b": 0.85,
+       "a": 1
+      },
+      "opacity": 1,
+      "visible": true
+     }
+    ]
+   }
+  ],
+  "select": [
+   "Box"
+  ],
+  "steps": [
+   [
+    "move",
+    340,
+    330
+   ],
+   [
+    "keydown",
+    "Alt"
+   ],
+   [
+    "move",
+    350,
+    340
+   ]
+  ]
+ },
+ "title-hover": {
+  "nodes": [
+   {
+    "type": "FRAME",
+    "name": "Card",
+    "x": 200,
+    "y": 160,
+    "width": 300,
+    "height": 200,
+    "fills": [
+     {
+      "type": "SOLID",
+      "color": {
+       "r": 1,
+       "g": 1,
+       "b": 1,
+       "a": 1
+      },
+      "opacity": 1,
+      "visible": true
+     }
+    ]
+   }
+  ],
+  "steps": [
+   [
+    "move",
+    212,
+    150
+   ]
+  ]
+ },
+ "title-frame": {
+  "nodes": [
+   {
+    "type": "FRAME",
+    "name": "Card",
+    "x": 200,
+    "y": 160,
+    "width": 300,
+    "height": 200,
+    "fills": [
+     {
+      "type": "SOLID",
+      "color": {
+       "r": 1,
+       "g": 1,
+       "b": 1,
+       "a": 1
+      },
+      "opacity": 1,
+      "visible": true
+     }
+    ]
+   }
+  ],
+  "steps": [
+   [
+    "move",
+    212,
+    150
+   ],
+   [
+    "wait"
+   ],
+   [
+    "dbl",
+    212,
+    150
+   ]
+  ]
+ },
+ "title-section": {
+  "nodes": [
+   {
+    "type": "SECTION",
+    "name": "Section 1",
+    "x": 200,
+    "y": 160,
+    "width": 300,
+    "height": 200,
+    "fills": [
+     {
+      "type": "SOLID",
+      "color": {
+       "r": 0.85,
+       "g": 0.85,
+       "b": 0.85,
+       "a": 1
+      },
+      "opacity": 1,
+      "visible": true
+     }
+    ]
+   }
+  ],
+  "steps": [
+   [
+    "move",
+    225,
+    142
+   ],
+   [
+    "wait"
+   ],
+   [
+    "dbl",
+    225,
+    142
+   ]
+  ]
+ },
+ "title-component": {
+  "nodes": [
+   {
+    "type": "COMPONENT",
+    "name": "Button",
+    "x": 200,
+    "y": 160,
+    "width": 300,
+    "height": 200,
+    "fills": [
+     {
+      "type": "SOLID",
+      "color": {
+       "r": 1,
+       "g": 1,
+       "b": 1,
+       "a": 1
+      },
+      "opacity": 1,
+      "visible": true
+     }
+    ]
+   }
+  ],
+  "steps": [
+   [
+    "move",
+    230,
+    147
+   ],
+   [
+    "dbl",
+    230,
+    147
+   ]
+  ]
+ },
+ "text": {
+  "nodes": [
+   {
+    "type": "TEXT",
+    "name": "Text",
+    "x": 300,
+    "y": 200,
+    "width": 240,
+    "height": 24,
+    "fills": [
+     {
+      "type": "SOLID",
+      "color": {
+       "r": 0,
+       "g": 0,
+       "b": 0,
+       "a": 1
+      },
+      "opacity": 1,
+      "visible": true
+     }
+    ],
+    "text": "Read the docs",
+    "fontSize": 16
+   }
+  ],
+  "steps": [
+   [
+    "dbl",
+    310,
+    210
+   ]
+  ]
+ },
+ "guide-drag": {
+  "nodes": [
+   {
+    "type": "FRAME",
+    "name": "Card",
+    "x": 200,
+    "y": 160,
+    "width": 300,
+    "height": 200,
+    "fills": [
+     {
+      "type": "SOLID",
+      "color": {
+       "r": 1,
+       "g": 1,
+       "b": 1,
+       "a": 1
+      },
+      "opacity": 1,
+      "visible": true
+     }
+    ]
+   },
+   {
+    "type": "RECTANGLE",
+    "name": "Box",
+    "x": 600,
+    "y": 200,
+    "width": 100,
+    "height": 80,
+    "fills": [
+     {
+      "type": "SOLID",
+      "color": {
+       "r": 0.85,
+       "g": 0.85,
+       "b": 0.85,
+       "a": 1
+      },
+      "opacity": 1,
+      "visible": true
+     }
+    ]
+   }
+  ],
+  "rulers": true,
+  "steps": [
+   [
+    "move",
+    400,
+    8
+   ],
+   [
+    "down"
+   ],
+   [
+    "move",
+    400,
+    60
+   ],
+   [
+    "move",
+    400,
+    200
+   ],
+   [
+    "move",
+    400,
+    300
+   ]
+  ]
+ },
+ "drop": {
+  "nodes": [
+   {
+    "type": "FRAME",
+    "name": "Card",
+    "x": 200,
+    "y": 160,
+    "width": 300,
+    "height": 200,
+    "fills": [
+     {
+      "type": "SOLID",
+      "color": {
+       "r": 1,
+       "g": 1,
+       "b": 1,
+       "a": 1
+      },
+      "opacity": 1,
+      "visible": true
+     }
+    ]
+   }
+  ],
+  "drop": true,
+  "steps": []
+ },
+ "path": {
+  "nodes": [
+   {
+    "type": "VECTOR",
+    "name": "Path",
+    "x": 300,
+    "y": 200,
+    "width": 240,
+    "height": 160,
+    "fills": [
+     {
+      "type": "SOLID",
+      "color": {
+       "r": 0.85,
+       "g": 0.85,
+       "b": 0.85,
+       "a": 1
+      },
+      "opacity": 1,
+      "visible": true
+     }
+    ],
+    "vectorNetwork": {
+     "vertices": [
+      {
+       "x": 0,
+       "y": 0
+      },
+      {
+       "x": 240,
+       "y": 0
+      },
+      {
+       "x": 240,
+       "y": 160
+      },
+      {
+       "x": 0,
+       "y": 160
+      }
+     ],
+     "segments": [
+      {
+       "start": 0,
+       "end": 1,
+       "tangentStart": {
+        "x": 60,
+        "y": 40
+       },
+       "tangentEnd": {
+        "x": -60,
+        "y": 40
+       }
+      },
+      {
+       "start": 1,
+       "end": 2,
+       "tangentStart": {
+        "x": 0,
+        "y": 0
+       },
+       "tangentEnd": {
+        "x": 0,
+        "y": 0
+       }
+      },
+      {
+       "start": 2,
+       "end": 3,
+       "tangentStart": {
+        "x": 0,
+        "y": 0
+       },
+       "tangentEnd": {
+        "x": 0,
+        "y": 0
+       }
+      },
+      {
+       "start": 3,
+       "end": 0,
+       "tangentStart": {
+        "x": 0,
+        "y": 0
+       },
+       "tangentEnd": {
+        "x": 0,
+        "y": 0
+       }
+      }
+     ],
+     "regions": [
+      {
+       "windingRule": "NONZERO",
+       "loops": [
+        [
+         0,
+         1,
+         2,
+         3
+        ]
+       ]
+      }
+     ]
+    }
+   }
+  ],
+  "steps": [
+   [
+    "dbl",
+    420,
+    300
+   ]
+  ]
+ },
+ "path-point": {
+  "nodes": [
+   {
+    "type": "VECTOR",
+    "name": "Path",
+    "x": 300,
+    "y": 200,
+    "width": 240,
+    "height": 160,
+    "fills": [
+     {
+      "type": "SOLID",
+      "color": {
+       "r": 0.85,
+       "g": 0.85,
+       "b": 0.85,
+       "a": 1
+      },
+      "opacity": 1,
+      "visible": true
+     }
+    ],
+    "vectorNetwork": {
+     "vertices": [
+      {
+       "x": 0,
+       "y": 0
+      },
+      {
+       "x": 240,
+       "y": 0
+      },
+      {
+       "x": 240,
+       "y": 160
+      },
+      {
+       "x": 0,
+       "y": 160
+      }
+     ],
+     "segments": [
+      {
+       "start": 0,
+       "end": 1,
+       "tangentStart": {
+        "x": 60,
+        "y": 40
+       },
+       "tangentEnd": {
+        "x": -60,
+        "y": 40
+       }
+      },
+      {
+       "start": 1,
+       "end": 2,
+       "tangentStart": {
+        "x": 0,
+        "y": 0
+       },
+       "tangentEnd": {
+        "x": 0,
+        "y": 0
+       }
+      },
+      {
+       "start": 2,
+       "end": 3,
+       "tangentStart": {
+        "x": 0,
+        "y": 0
+       },
+       "tangentEnd": {
+        "x": 0,
+        "y": 0
+       }
+      },
+      {
+       "start": 3,
+       "end": 0,
+       "tangentStart": {
+        "x": 0,
+        "y": 0
+       },
+       "tangentEnd": {
+        "x": 0,
+        "y": 0
+       }
+      }
+     ],
+     "regions": [
+      {
+       "windingRule": "NONZERO",
+       "loops": [
+        [
+         0,
+         1,
+         2,
+         3
+        ]
+       ]
+      }
+     ]
+    }
+   }
+  ],
+  "steps": [
+   [
+    "dbl",
+    420,
+    300
+   ],
+   [
+    "wait"
+   ],
+   [
+    "move",
+    300,
+    200
+   ],
+   [
+    "down"
+   ],
+   [
+    "up"
+   ],
+   [
+    "move",
+    600,
+    480
+   ]
+  ]
+ },
+ "path-marquee": {
+  "nodes": [
+   {
+    "type": "VECTOR",
+    "name": "Path",
+    "x": 300,
+    "y": 200,
+    "width": 240,
+    "height": 160,
+    "fills": [
+     {
+      "type": "SOLID",
+      "color": {
+       "r": 0.85,
+       "g": 0.85,
+       "b": 0.85,
+       "a": 1
+      },
+      "opacity": 1,
+      "visible": true
+     }
+    ],
+    "vectorNetwork": {
+     "vertices": [
+      {
+       "x": 0,
+       "y": 0
+      },
+      {
+       "x": 240,
+       "y": 0
+      },
+      {
+       "x": 240,
+       "y": 160
+      },
+      {
+       "x": 0,
+       "y": 160
+      }
+     ],
+     "segments": [
+      {
+       "start": 0,
+       "end": 1,
+       "tangentStart": {
+        "x": 60,
+        "y": 40
+       },
+       "tangentEnd": {
+        "x": -60,
+        "y": 40
+       }
+      },
+      {
+       "start": 1,
+       "end": 2,
+       "tangentStart": {
+        "x": 0,
+        "y": 0
+       },
+       "tangentEnd": {
+        "x": 0,
+        "y": 0
+       }
+      },
+      {
+       "start": 2,
+       "end": 3,
+       "tangentStart": {
+        "x": 0,
+        "y": 0
+       },
+       "tangentEnd": {
+        "x": 0,
+        "y": 0
+       }
+      },
+      {
+       "start": 3,
+       "end": 0,
+       "tangentStart": {
+        "x": 0,
+        "y": 0
+       },
+       "tangentEnd": {
+        "x": 0,
+        "y": 0
+       }
+      }
+     ],
+     "regions": [
+      {
+       "windingRule": "NONZERO",
+       "loops": [
+        [
+         0,
+         1,
+         2,
+         3
+        ]
+       ]
+      }
+     ]
+    }
+   }
+  ],
+  "steps": [
+   [
+    "dbl",
+    420,
+    300
+   ],
+   [
+    "wait"
+   ],
+   [
+    "move",
+    500,
+    170
+   ],
+   [
+    "down"
+   ],
+   [
+    "move",
+    540,
+    300
+   ],
+   [
+    "move",
+    580,
+    400
+   ],
+   [
+    "up"
+   ],
+   [
+    "move",
+    600,
+    480
+   ]
+  ]
+ },
+ "path-cut": {
+  "nodes": [
+   {
+    "type": "VECTOR",
+    "name": "Path",
+    "x": 300,
+    "y": 200,
+    "width": 240,
+    "height": 160,
+    "fills": [
+     {
+      "type": "SOLID",
+      "color": {
+       "r": 0.85,
+       "g": 0.85,
+       "b": 0.85,
+       "a": 1
+      },
+      "opacity": 1,
+      "visible": true
+     }
+    ],
+    "vectorNetwork": {
+     "vertices": [
+      {
+       "x": 0,
+       "y": 0
+      },
+      {
+       "x": 240,
+       "y": 0
+      },
+      {
+       "x": 240,
+       "y": 160
+      },
+      {
+       "x": 0,
+       "y": 160
+      }
+     ],
+     "segments": [
+      {
+       "start": 0,
+       "end": 1,
+       "tangentStart": {
+        "x": 60,
+        "y": 40
+       },
+       "tangentEnd": {
+        "x": -60,
+        "y": 40
+       }
+      },
+      {
+       "start": 1,
+       "end": 2,
+       "tangentStart": {
+        "x": 0,
+        "y": 0
+       },
+       "tangentEnd": {
+        "x": 0,
+        "y": 0
+       }
+      },
+      {
+       "start": 2,
+       "end": 3,
+       "tangentStart": {
+        "x": 0,
+        "y": 0
+       },
+       "tangentEnd": {
+        "x": 0,
+        "y": 0
+       }
+      },
+      {
+       "start": 3,
+       "end": 0,
+       "tangentStart": {
+        "x": 0,
+        "y": 0
+       },
+       "tangentEnd": {
+        "x": 0,
+        "y": 0
+       }
+      }
+     ],
+     "regions": [
+      {
+       "windingRule": "NONZERO",
+       "loops": [
+        [
+         0,
+         1,
+         2,
+         3
+        ]
+       ]
+      }
+     ]
+    }
+   }
+  ],
+  "steps": [
+   [
+    "dbl",
+    420,
+    300
+   ],
+   [
+    "wait"
+   ],
+   [
+    "key",
+    "x"
+   ],
+   [
+    "move",
+    420,
+    360
+   ]
+  ]
+ },
+ "pencil": {
+  "nodes": [],
+  "steps": [
+   [
+    "key",
+    "P",
+    "Shift"
+   ],
+   [
+    "move",
+    300,
+    300
+   ],
+   [
+    "down"
+   ],
+   [
+    "move",
+    360,
+    220
+   ],
+   [
+    "move",
+    430,
+    280
+   ],
+   [
+    "move",
+    520,
+    240
+   ],
+   [
+    "move",
+    600,
+    360
+   ]
+  ]
+ },
+ "gradient": {
+  "nodes": [
+   {
+    "type": "RECTANGLE",
+    "name": "Gradient",
+    "x": 250,
+    "y": 200,
+    "width": 300,
+    "height": 200,
+    "fills": [
+     {
+      "type": "GRADIENT_LINEAR",
+      "visible": true,
+      "opacity": 1,
+      "color": {
+       "r": 0,
+       "g": 0,
+       "b": 0,
+       "a": 1
+      },
+      "gradientTransform": {
+       "m00": 1,
+       "m01": 0,
+       "m02": 0,
+       "m10": 0,
+       "m11": 1,
+       "m12": 0
+      },
+      "gradientStops": [
+       {
+        "position": 0,
+        "color": {
+         "r": 1,
+         "g": 0.3,
+         "b": 0.2,
+         "a": 1
+        }
+       },
+       {
+        "position": 0.5,
+        "color": {
+         "r": 1,
+         "g": 0.85,
+         "b": 0.2,
+         "a": 1
+        }
+       },
+       {
+        "position": 1,
+        "color": {
+         "r": 0.2,
+         "g": 0.4,
+         "b": 1,
+         "a": 1
+        }
+       }
+      ]
+     }
+    ]
+   }
+  ],
+  "select": [
+   "Gradient"
+  ],
+  "steps": [
+   [
+    "gradient",
+    "Gradient",
+    1
+   ],
+   [
+    "move",
+    700,
+    520
+   ]
+  ]
+ },
+ "gradient-radial": {
+  "nodes": [
+   {
+    "type": "RECTANGLE",
+    "name": "Gradient",
+    "x": 250,
+    "y": 200,
+    "width": 300,
+    "height": 200,
+    "fills": [
+     {
+      "type": "GRADIENT_RADIAL",
+      "visible": true,
+      "opacity": 1,
+      "color": {
+       "r": 0,
+       "g": 0,
+       "b": 0,
+       "a": 1
+      },
+      "gradientTransform": {
+       "m00": 1,
+       "m01": 0,
+       "m02": 0,
+       "m10": 0,
+       "m11": 1,
+       "m12": 0
+      },
+      "gradientStops": [
+       {
+        "position": 0,
+        "color": {
+         "r": 1,
+         "g": 0.3,
+         "b": 0.2,
+         "a": 1
+        }
+       },
+       {
+        "position": 0.5,
+        "color": {
+         "r": 1,
+         "g": 0.85,
+         "b": 0.2,
+         "a": 1
+        }
+       },
+       {
+        "position": 1,
+        "color": {
+         "r": 0.2,
+         "g": 0.4,
+         "b": 1,
+         "a": 1
+        }
+       }
+      ]
+     }
+    ]
+   }
+  ],
+  "select": [
+   "Gradient"
+  ],
+  "steps": [
+   [
+    "gradient",
+    "Gradient",
+    0
+   ],
+   [
+    "move",
+    700,
+    520
+   ]
+  ]
+ },
+ "gradient-drag": {
+  "nodes": [
+   {
+    "type": "RECTANGLE",
+    "name": "Gradient",
+    "x": 250,
+    "y": 200,
+    "width": 300,
+    "height": 200,
+    "fills": [
+     {
+      "type": "GRADIENT_LINEAR",
+      "visible": true,
+      "opacity": 1,
+      "color": {
+       "r": 0,
+       "g": 0,
+       "b": 0,
+       "a": 1
+      },
+      "gradientTransform": {
+       "m00": 1,
+       "m01": 0,
+       "m02": 0,
+       "m10": 0,
+       "m11": 1,
+       "m12": 0
+      },
+      "gradientStops": [
+       {
+        "position": 0,
+        "color": {
+         "r": 1,
+         "g": 0.3,
+         "b": 0.2,
+         "a": 1
+        }
+       },
+       {
+        "position": 0.5,
+        "color": {
+         "r": 1,
+         "g": 0.85,
+         "b": 0.2,
+         "a": 1
+        }
+       },
+       {
+        "position": 1,
+        "color": {
+         "r": 0.2,
+         "g": 0.4,
+         "b": 1,
+         "a": 1
+        }
+       }
+      ]
+     }
+    ]
+   }
+  ],
+  "select": [
+   "Gradient"
+  ],
+  "steps": [
+   [
+    "gradient",
+    "Gradient",
+    0
+   ],
+   [
+    "move",
+    550,
+    300
+   ],
+   [
+    "down"
+   ],
+   [
+    "move",
+    530,
+    260
+   ],
+   [
+    "move",
+    500,
+    210
+   ]
+  ]
+ },
+ "crop": {
+  "image": "iVBORw0KGgoAAAANSUhEUgAAACgAAAAeCAIAAADRv8uKAAAAP0lEQVR42mN47+JCNrJu+kY2Yhi1eNTiUYtHLR61eNTiwWexyI5lZKNfZ0TJRqMWj1o8avGoxaMWj1o8+CwGANWnk96sjoqqAAAAAElFTkSuQmCC",
+  "nodes": [
+   {
+    "type": "RECTANGLE",
+    "name": "Photo",
+    "x": 250,
+    "y": 200,
+    "width": 300,
+    "height": 150,
+    "fills": [
+     {
+      "type": "IMAGE",
+      "imageHash": "$image",
+      "imageScaleMode": "FILL",
+      "color": {
+       "r": 0,
+       "g": 0,
+       "b": 0,
+       "a": 1
+      },
+      "visible": true,
+      "opacity": 1
+     }
+    ]
+   }
+  ],
+  "select": [
+   "Photo"
+  ],
+  "steps": [
+   [
+    "wait"
+   ],
+   [
+    "dbl",
+    400,
+    275
+   ],
+   [
+    "move",
+    700,
+    520
+   ]
+  ]
+ },
+ "crop-drag": {
+  "image": "iVBORw0KGgoAAAANSUhEUgAAACgAAAAeCAIAAADRv8uKAAAAP0lEQVR42mN47+JCNrJu+kY2Yhi1eNTiUYtHLR61eNTiwWexyI5lZKNfZ0TJRqMWj1o8avGoxaMWj1o8+CwGANWnk96sjoqqAAAAAElFTkSuQmCC",
+  "nodes": [
+   {
+    "type": "RECTANGLE",
+    "name": "Photo",
+    "x": 250,
+    "y": 200,
+    "width": 300,
+    "height": 150,
+    "fills": [
+     {
+      "type": "IMAGE",
+      "imageHash": "$image",
+      "imageScaleMode": "FILL",
+      "color": {
+       "r": 0,
+       "g": 0,
+       "b": 0,
+       "a": 1
+      },
+      "visible": true,
+      "opacity": 1
+     }
+    ]
+   }
+  ],
+  "select": [
+   "Photo"
+  ],
+  "steps": [
+   [
+    "wait"
+   ],
+   [
+    "dbl",
+    400,
+    275
+   ],
+   [
+    "wait"
+   ],
+   [
+    "move",
+    550,
+    275
+   ],
+   [
+    "down"
+   ],
+   [
+    "move",
+    520,
+    275
+   ],
+   [
+    "move",
+    480,
+    275
+   ]
+  ]
+ },
+ "connector-hover": {
+  "nodes": [
+   {
+    "type": "RECTANGLE",
+    "name": "One",
+    "x": 200,
+    "y": 200,
+    "width": 120,
+    "height": 90,
+    "fills": [
+     {
+      "type": "SOLID",
+      "color": {
+       "r": 0.85,
+       "g": 0.85,
+       "b": 0.85,
+       "a": 1
+      },
+      "opacity": 1,
+      "visible": true
+     }
+    ]
+   },
+   {
+    "type": "RECTANGLE",
+    "name": "Two",
+    "x": 520,
+    "y": 340,
+    "width": 120,
+    "height": 90,
+    "fills": [
+     {
+      "type": "SOLID",
+      "color": {
+       "r": 0.85,
+       "g": 0.85,
+       "b": 0.85,
+       "a": 1
+      },
+      "opacity": 1,
+      "visible": true
+     }
+    ]
+   }
+  ],
+  "steps": [
+   [
+    "tool",
+    "CONNECTOR"
+   ],
+   [
+    "move",
+    300,
+    245
+   ]
+  ]
+ },
+ "connector-draw": {
+  "nodes": [
+   {
+    "type": "RECTANGLE",
+    "name": "One",
+    "x": 200,
+    "y": 200,
+    "width": 120,
+    "height": 90,
+    "fills": [
+     {
+      "type": "SOLID",
+      "color": {
+       "r": 0.85,
+       "g": 0.85,
+       "b": 0.85,
+       "a": 1
+      },
+      "opacity": 1,
+      "visible": true
+     }
+    ]
+   },
+   {
+    "type": "RECTANGLE",
+    "name": "Two",
+    "x": 520,
+    "y": 340,
+    "width": 120,
+    "height": 90,
+    "fills": [
+     {
+      "type": "SOLID",
+      "color": {
+       "r": 0.85,
+       "g": 0.85,
+       "b": 0.85,
+       "a": 1
+      },
+      "opacity": 1,
+      "visible": true
+     }
+    ]
+   }
+  ],
+  "steps": [
+   [
+    "tool",
+    "CONNECTOR"
+   ],
+   [
+    "move",
+    318,
+    245
+   ],
+   [
+    "down"
+   ],
+   [
+    "move",
+    400,
+    300
+   ],
+   [
+    "move",
+    522,
+    385
+   ]
+  ]
+ },
+ "connector-ends": {
+  "nodes": [
+   {
+    "type": "RECTANGLE",
+    "name": "One",
+    "x": 200,
+    "y": 200,
+    "width": 120,
+    "height": 90,
+    "fills": [
+     {
+      "type": "SOLID",
+      "color": {
+       "r": 0.85,
+       "g": 0.85,
+       "b": 0.85,
+       "a": 1
+      },
+      "opacity": 1,
+      "visible": true
+     }
+    ]
+   },
+   {
+    "type": "RECTANGLE",
+    "name": "Two",
+    "x": 520,
+    "y": 340,
+    "width": 120,
+    "height": 90,
+    "fills": [
+     {
+      "type": "SOLID",
+      "color": {
+       "r": 0.85,
+       "g": 0.85,
+       "b": 0.85,
+       "a": 1
+      },
+      "opacity": 1,
+      "visible": true
+     }
+    ]
+   }
+  ],
+  "steps": [
+   [
+    "tool",
+    "CONNECTOR"
+   ],
+   [
+    "move",
+    318,
+    245
+   ],
+   [
+    "down"
+   ],
+   [
+    "move",
+    400,
+    300
+   ],
+   [
+    "move",
+    522,
+    385
+   ],
+   [
+    "up"
+   ],
+   [
+    "tool",
+    "SELECT"
+   ],
+   [
+    "wait"
+   ],
+   [
+    "move",
+    340,
+    245
+   ],
+   [
+    "down"
+   ],
+   [
+    "up"
+   ],
+   [
+    "move",
+    700,
+    560
+   ]
+  ]
+ },
+ "connector-end-drag": {
+  "nodes": [
+   {
+    "type": "RECTANGLE",
+    "name": "One",
+    "x": 200,
+    "y": 200,
+    "width": 120,
+    "height": 90,
+    "fills": [
+     {
+      "type": "SOLID",
+      "color": {
+       "r": 0.85,
+       "g": 0.85,
+       "b": 0.85,
+       "a": 1
+      },
+      "opacity": 1,
+      "visible": true
+     }
+    ]
+   },
+   {
+    "type": "RECTANGLE",
+    "name": "Two",
+    "x": 520,
+    "y": 340,
+    "width": 120,
+    "height": 90,
+    "fills": [
+     {
+      "type": "SOLID",
+      "color": {
+       "r": 0.85,
+       "g": 0.85,
+       "b": 0.85,
+       "a": 1
+      },
+      "opacity": 1,
+      "visible": true
+     }
+    ]
+   }
+  ],
+  "steps": [
+   [
+    "tool",
+    "CONNECTOR"
+   ],
+   [
+    "move",
+    318,
+    245
+   ],
+   [
+    "down"
+   ],
+   [
+    "move",
+    400,
+    300
+   ],
+   [
+    "move",
+    522,
+    385
+   ],
+   [
+    "up"
+   ],
+   [
+    "tool",
+    "SELECT"
+   ],
+   [
+    "wait"
+   ],
+   [
+    "move",
+    340,
+    245
+   ],
+   [
+    "down"
+   ],
+   [
+    "up"
+   ],
+   [
+    "wait"
+   ],
+   [
+    "move",
+    520,
+    385
+   ],
+   [
+    "down"
+   ],
+   [
+    "move",
+    560,
+    360
+   ],
+   [
+    "move",
+    580,
+    342
+   ]
+  ]
+ },
+ "pencil-dark": {
+  "page": [
+   0.07,
+   0.08,
+   0.1
+  ],
+  "nodes": [],
+  "steps": [
+   [
+    "key",
+    "P",
+    "Shift"
+   ],
+   [
+    "move",
+    300,
+    300
+   ],
+   [
+    "down"
+   ],
+   [
+    "move",
+    360,
+    220
+   ],
+   [
+    "move",
+    430,
+    280
+   ],
+   [
+    "move",
+    520,
+    240
+   ],
+   [
+    "move",
+    600,
+    360
+   ]
+  ]
+ },
+ "sticky": {
+  "nodes": [],
+  "steps": [
+   [
+    "tool",
+    "STICKY"
+   ],
+   [
+    "move",
+    400,
+    300
+   ],
+   [
+    "down"
+   ],
+   [
+    "up"
+   ]
+  ]
+ }
+}

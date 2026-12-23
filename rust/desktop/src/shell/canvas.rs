@@ -1,11 +1,13 @@
 //! Canvas interaction in the shell (slice U2): the toolbar (`DesktopToolbar.vue`), the canvas
-//! pointer events into `core_editor::canvas_input`, the cursor per tool, the keys the canvas
+//! pointer events into [`super::canvas_input`], the cursor per tool, the keys the canvas
 //! takes itself (Escape, arrows, Delete, Space) and the text field that types into a text layer.
 
 use slint::{ComponentHandle as _, ModelRc, SharedString, VecModel};
 use ui_commands::{NudgeEvent, NudgePreferences, NudgeState, nudge_for_key};
 
 use super::Shell;
+use super::canvas_input::cursor;
+use super::canvas_input::keys::list_step;
 use crate::{FlyoutRow, Modifiers, PointerKind, ToolButtonData};
 
 /// The tools the canvas input runs.
@@ -24,6 +26,7 @@ pub const RUNNABLE_TOOLS: &[&str] = &[
     "PENCIL",
     "TEXT",
     "STICKY",
+    "CONNECTOR",
     "HAND",
     "ZOOM",
     "COMMENT",
@@ -46,6 +49,7 @@ pub(super) fn tool_label(tool: &str) -> &'static str {
         "PENCIL" => "Pencil",
         "TEXT" => "Text",
         "STICKY" => "Sticky note",
+        "CONNECTOR" => "Connector",
         "HAND" => "Hand",
         "ZOOM" => "Zoom",
         "COMMENT" => "Comment",
@@ -182,12 +186,9 @@ impl ZoomKeySpring {
 
 /// The cursor a tool shows over the canvas, as `canvas-cursor` codes it (crosshair to draw, text beam,
 /// open hand, closed hand, zoom-in, zoom-out).
-pub fn tool_cursor(tool: &str, panning: bool, space: bool, alt: bool) -> i32 {
+pub fn tool_cursor(tool: &str, panning: bool, alt: bool) -> i32 {
     if panning {
         return 4;
-    }
-    if space {
-        return 3;
     }
     match tool {
         "HAND" => 3,
@@ -200,7 +201,7 @@ pub fn tool_cursor(tool: &str, panning: bool, space: bool, alt: bool) -> i32 {
             }
         }
         "FRAME" | "SECTION" | "SLICE" | "RECTANGLE" | "LINE" | "ELLIPSE" | "POLYGON" | "STAR"
-        | "PEN" | "PENCIL" | "STICKY" => 1,
+        | "PEN" | "PENCIL" | "STICKY" | "CONNECTOR" => 1,
         _ => 0,
     }
 }
@@ -210,20 +211,12 @@ impl Shell {
     pub fn refresh_canvas_ui(&mut self) {
         let Some(window) = self.window() else { return };
         let app = self.app();
-        let (tool, panning, space, text) = match &app {
+        let (tool, text) = match &app {
             Some(app) => {
                 let app = app.borrow();
-                (
-                    app.editor.view.active_tool,
-                    matches!(
-                        app.input.drag,
-                        Some(core_editor::canvas_input::Drag::Pan(_))
-                    ),
-                    app.input.space_held,
-                    app.input.text.clone(),
-                )
+                (app.editor.view.active_tool, app.input.text.clone())
             }
-            None => ("SELECT", false, false, None),
+            None => ("SELECT", None),
         };
         let selection = |group: &[&'static str]| -> &'static str {
             if group.contains(&tool) {
@@ -269,7 +262,8 @@ impl Shell {
             .set_insert_icon_top(6.0 + above("insert-icon"));
         window.set_tools(ModelRc::new(VecModel::from(tools)));
         window.set_toolbar_label("Toolbar".into());
-        window.set_canvas_cursor(tool_cursor(tool, panning, space, self.alt_held));
+        self.refresh_canvas_cursor(&window);
+        self.refresh_canvas_editors();
         match text {
             Some(session) => {
                 let typed = session.string();
@@ -307,6 +301,41 @@ impl Shell {
         self.refresh_sh_zoom();
     }
 
+    /// The cursor of the tool, or of what is under the pointer (`cursor` in `EditorCanvas.vue`).
+    fn refresh_canvas_cursor(&self, window: &crate::MainWindow) {
+        let shown = match self.app() {
+            Some(app) if self.picker_eyedropper_active() => {
+                cursor::of_tool("EYEDROPPER", app.borrow().canvas_tool_cursor(self.alt_held))
+            }
+            Some(app) => {
+                let app = app.borrow();
+                let panning = matches!(
+                    app.input.drag,
+                    Some(core_editor::canvas_input::Drag::Pan(_))
+                );
+                if app.input.link.is_some() {
+                    cursor::of_gesture("pointer")
+                } else if let Some(over) = app.input.gesture.cursor.as_deref().filter(|_| !panning)
+                {
+                    cursor::of_gesture(over)
+                } else {
+                    cursor::of_tool(
+                        app.editor.view.active_tool,
+                        app.canvas_tool_cursor(self.alt_held),
+                    )
+                }
+            }
+            None => cursor::of_tool("SELECT", 0),
+        };
+        window.set_canvas_cursor(shown.named);
+        if let Some(drawn) = &shown.drawn {
+            window.set_canvas_cursor_image(drawn.image.clone());
+            window.set_canvas_cursor_hot_x(drawn.hot_x);
+            window.set_canvas_cursor_hot_y(drawn.hot_y);
+        }
+        window.set_canvas_cursor_drawn(shown.drawn.is_some());
+    }
+
     /// A toolbar button or flyout row picked `tool`.
     pub fn choose_tool(&mut self, tool: &str) {
         let Some(name) = RUNNABLE_TOOLS.iter().find(|t| **t == tool) else {
@@ -317,6 +346,10 @@ impl Shell {
         if let Some(group) = groups.iter().find(|g| g.contains(name)) {
             self.flyout_selected.retain(|(first, _)| *first != group[0]);
             self.flyout_selected.push((group[0], name));
+        }
+        // Space held down gives the picked tool back, not the one before it.
+        if let Some(app) = self.app() {
+            app.borrow_mut().input.tool_before_space = None;
         }
         self.set_tool(name);
     }
@@ -335,11 +368,12 @@ impl Shell {
                 input,
                 ..
             } = app;
-            if input.dragging() {
-                let _ = input.cancel(editor, document.graph_mut());
-            }
+            let _ = input.cancel(editor, document.graph_mut());
             if editor.pen_active() && !matches!(tool, "PEN" | "HAND" | "ZOOM") {
                 finished = Some(input.finish_pen(editor, document.graph_mut(), false));
+            }
+            if editor.view.active_tool == "CONNECTOR" && tool != "CONNECTOR" {
+                let _ = input.leave_connector(editor, document.graph_mut());
             }
             editor.set_active_tool(tool);
             app.dirty = true;
@@ -419,6 +453,16 @@ impl Shell {
         if kind == PointerKind::Down && button == 0 {
             self.zoom_spring.pointer_down();
         }
+        self.end_title_edit_on(kind);
+        // `useCanvasLinks`: ⌘ and a click on a link follow it, whatever else is there.
+        let held = mods.control || mods.meta;
+        if kind == PointerKind::Down && button == 0 {
+            let link = app.borrow_mut().followable_link(x, y, held);
+            if let Some(link) = link {
+                self.follow_hyperlink(&link);
+                return;
+            }
+        }
         let is_sticky = app.borrow().editor.view.active_tool == "STICKY";
         if kind == PointerKind::Down && button == 2 && !is_sticky {
             self.select_at_context_point(x, y);
@@ -433,8 +477,13 @@ impl Shell {
         }
         if kind == PointerKind::Down {
             let mut app = app.borrow_mut();
-            app.input.snapping = self.snapping();
-            app.selected_guide = None;
+            let snapping = self.snapping();
+            app.input.snapping = snapping;
+            app.input.gesture.snapping = canvas_input::move_snap::SnapPrefs {
+                objects: snapping.objects,
+                pixel_grid: snapping.pixel_grid,
+                half_pixel: snapping.half_pixel,
+            };
         }
         let was_text = app.borrow().input.text.is_some();
         let result = app.borrow_mut().pointer(kind, x, y, button, mods);
@@ -445,28 +494,33 @@ impl Shell {
                 true
             }
         };
-        let (now_text, cursor) = {
-            let app = app.borrow();
-            (
-                app.input.text.clone(),
-                app.input.text.as_ref().map(|s| (s.cursor, s.anchor)),
-            )
-        };
-        self.refresh_canvas_ui();
-        if let (Some(session), Some(window)) = (&now_text, self.window())
-            && (!was_text || kind == PointerKind::Up)
-        {
-            self.place_text_field(&window);
-            window.invoke_focus_text();
-            if let Some((cursor, anchor)) = cursor {
-                let bytes = |units: usize| {
-                    String::from_utf16_lossy(&session.text[..units.min(session.text.len())]).len()
-                };
-                window.invoke_set_text_cursor(bytes(cursor) as i32, bytes(anchor) as i32);
+        self.follow_gradient_edit();
+        if kind == PointerKind::Move {
+            let mut app = app.borrow_mut();
+            let link = app.followable_link(x, y, held);
+            app.input.link = link;
+            drop(app);
+            if let Some(window) = self.window() {
+                self.refresh_canvas_cursor(&window);
             }
+            if redraw {
+                self.refresh_menu();
+                (self.redraw)();
+            }
+            if self.viewport_tweening() {
+                self.schedule_viewport_tween();
+            }
+            return;
         }
-        let now_tweening = app.borrow().editor.is_viewport_tweening();
-        if now_tweening {
+        self.refresh_canvas_ui();
+        let typing = app.borrow().input.text.is_some();
+        if typing
+            && (!was_text || kind == PointerKind::Up)
+            && let Some(window) = self.window()
+        {
+            self.focus_text_field(&window);
+        }
+        if self.viewport_tweening() {
             self.schedule_viewport_tween();
         }
         if (kind == PointerKind::Up || kind == PointerKind::Cancel)
@@ -480,10 +534,103 @@ impl Shell {
             self.workspace.borrow_mut().sync_tabs();
             self.refresh_tabs();
         }
-        if redraw || kind != PointerKind::Move {
-            self.refresh_menu();
-            (self.redraw)();
+        self.refresh_menu();
+        (self.redraw)();
+    }
+
+    fn viewport_tweening(&self) -> bool {
+        self.app()
+            .is_some_and(|app| app.borrow().editor.is_viewport_tweening())
+    }
+
+    /// The pointer left the canvas: nothing is hovered or measured any more.
+    pub fn canvas_left(&mut self) {
+        let Some(app) = self.app() else { return };
+        {
+            let mut app = app.borrow_mut();
+            let app = &mut *app;
+            app.input.leave(&mut app.editor);
+            app.dirty = true;
         }
+        self.refresh_canvas_ui();
+        (self.redraw)();
+    }
+
+    /// The window lost the keyboard: the drag in progress, the held keys and Space's hand go.
+    pub(super) fn canvas_blur(&mut self) {
+        let Some(app) = self.app() else { return };
+        self.alt_held = false;
+        let result = {
+            let mut app = app.borrow_mut();
+            let crate::App {
+                document,
+                editor,
+                input,
+                dirty,
+                ..
+            } = &mut *app;
+            *dirty = true;
+            input.cancel(editor, document.graph_mut())
+        };
+        if let Err(error) = result {
+            self.toast(&error, super::ToastTone::Error);
+        }
+        self.release_space();
+        self.refresh_canvas_ui();
+        (self.redraw)();
+    }
+
+    /// Gives back the tool Space put aside for the hand.
+    fn release_space(&mut self) {
+        let before = self
+            .app()
+            .and_then(|app| app.borrow_mut().input.tool_before_space.take());
+        if let Some(tool) = before {
+            self.set_tool(tool);
+        }
+    }
+
+    /// A press on the canvas keeps the title being renamed.
+    fn end_title_edit_on(&mut self, kind: PointerKind) {
+        if kind == PointerKind::Down {
+            self.end_title_edit(true);
+        }
+    }
+
+    /// Enter, Tab and the opacity digits on the selection (`confirmOrEditSelection`,
+    /// `opacityDigit`, the sibling keys).
+    pub(super) fn selection_key(&mut self, event: &ui_commands::KeyEvent) -> bool {
+        let Some(app) = self.app() else { return false };
+        let result = app.borrow_mut().selection_key(event);
+        let typing = app.borrow().input.text.is_some();
+        self.refresh_canvas_ui();
+        if typing && let Some(window) = self.window() {
+            self.focus_text_field(&window);
+        }
+        self.after_panel_edit();
+        match result {
+            Ok(taken) => taken,
+            Err(error) => {
+                self.toast(&error, super::ToastTone::Error);
+                true
+            }
+        }
+    }
+
+    /// Hands the keys to the invisible text field, its caret where the canvas shows it.
+    fn focus_text_field(&self, window: &crate::MainWindow) {
+        let Some(app) = self.app() else { return };
+        let Some((cursor, anchor)) = app.borrow().input.text.as_ref().map(|session| {
+            let bytes = |units: usize| {
+                String::from_utf16_lossy(&session.text[..units.min(session.text.len())]).len()
+            };
+            (bytes(session.cursor), bytes(session.anchor))
+        }) else {
+            return;
+        };
+        self.place_text_field(window);
+        window.invoke_focus_text();
+        window.invoke_set_text_cursor(cursor as i32, anchor as i32);
     }
 
     /// Moves the invisible text field under the caret, so an input method opens its candidates
@@ -574,14 +721,51 @@ impl Shell {
             self.alt_held = true;
             self.refresh_canvas_ui();
         }
-        if event.key == " " && !app.borrow().input.text.is_some() {
-            let mut app = app.borrow_mut();
-            if !app.input.space_held {
-                app.input.space_held = true;
-                drop(app);
-                self.refresh_canvas_ui();
+        self.canvas_modifier(&event.code, true);
+        if event.key == " " && app.borrow().input.text.is_none() {
+            let held = app.borrow_mut().hold_parents(true);
+            match held {
+                Ok(false) => {}
+                Ok(true) => {
+                    (self.redraw)();
+                    return true;
+                }
+                Err(error) => self.toast(&error, super::ToastTone::Error),
+            }
+            // `bindSpaceHandTool`: the hand while Space is held, then the tool before it.
+            if event.meta_key || event.ctrl_key || event.alt_key {
+                return false;
+            }
+            let (tool, before) = {
+                let app = app.borrow();
+                (app.editor.view.active_tool, app.input.tool_before_space)
+            };
+            if before.is_none() && tool != "HAND" {
+                self.set_tool("HAND");
+                app.borrow_mut().input.tool_before_space = Some(tool);
             }
             return true;
+        }
+        let distances = self.nudge_preferences();
+        let path = app.borrow_mut().path_key(event, distances);
+        if self.path_changed(path) {
+            return true;
+        }
+        if matches!(event.code.as_str(), "Delete" | "Backspace")
+            && app.borrow().input.text.is_none()
+        {
+            let taken = app.borrow_mut().delete_guide(&event.code);
+            match taken {
+                Ok(false) => {}
+                Ok(true) => {
+                    self.after_panel_edit();
+                    return true;
+                }
+                Err(error) => {
+                    self.toast(&error, super::ToastTone::Error);
+                    return true;
+                }
+            }
         }
         if (event.code == "Enter" || event.code == "Escape") && app.borrow().editor.pen_active() {
             let result = {
@@ -659,8 +843,30 @@ impl Shell {
             (self.redraw)();
             return true;
         }
+        if app.borrow().input.text.is_some()
+            && let Some(step) = list_step(event)
+        {
+            let result = app.borrow_mut().list_key(step);
+            let taken = match result {
+                Ok(taken) => taken,
+                Err(error) => {
+                    self.toast(&error, super::ToastTone::Error);
+                    true
+                }
+            };
+            if taken {
+                self.refresh_canvas_ui();
+                if let Some(window) = self.window() {
+                    self.focus_text_field(&window);
+                }
+                self.after_panel_edit();
+            }
+            // Outside a list Tab still belongs to the typing, not to the layers.
+            return true;
+        }
         if event.code == "Escape" {
-            if self.paint_escape() {
+            // A drag on the canvas, such as of a gradient's handle, goes before the open picker.
+            if !app.borrow().input.dragging() && self.paint_escape() {
                 return true;
             }
             let handled;
@@ -670,19 +876,14 @@ impl Shell {
                 if app.input.text.is_some() {
                     handled = app.commit_text().unwrap_or(true);
                 } else {
-                    let crate::App {
-                        document,
-                        editor,
-                        input,
-                        ..
-                    } = app;
-                    handled = input.escape(editor, document.graph_mut()).unwrap_or(false);
+                    handled = app.escape_drag().unwrap_or(false);
                 }
                 if handled {
                     app.dirty = true;
                 }
             }
             if handled {
+                self.follow_gradient_edit();
                 if let Some(window) = self.window() {
                     window.invoke_focus_canvas();
                 }
@@ -758,15 +959,49 @@ impl Shell {
         if self.leave_play() {
             return true;
         }
+        if self.escape_image_edit() {
+            return true;
+        }
         let Some(app) = self.app() else { return false };
+        let mut failed = None;
         {
             let mut app = app.borrow_mut();
-            if app.input.rotation_preview.take().is_none() {
+            let path = match app.finish_path() {
+                Ok(open) => open,
+                Err(error) => {
+                    failed = Some(error);
+                    true
+                }
+            };
+            if !path && app.input.rotation_preview.take().is_none() {
                 app.editor.exit_containers();
                 app.editor.clear_selection();
                 app.editor.set_active_tool("SELECT");
             }
             app.dirty = true;
+        }
+        if let Some(error) = failed {
+            self.toast(&error, super::ToastTone::Error);
+        }
+        self.refresh_canvas_ui();
+        self.refresh_menu();
+        (self.redraw)();
+        true
+    }
+
+    /// `smartDelete`: the selected parts of the path being edited. Returns whether there were any.
+    pub fn delete_path_part(&mut self, break_open: bool) -> bool {
+        let Some(app) = self.app() else { return false };
+        let result = app.borrow_mut().delete_path_part(break_open);
+        self.path_changed(result)
+    }
+
+    /// Shows what a key did to the path being edited, or why it failed.
+    fn path_changed(&mut self, result: Result<bool, String>) -> bool {
+        match result {
+            Ok(false) => return false,
+            Ok(true) => {}
+            Err(error) => self.toast(&error, super::ToastTone::Error),
         }
         self.refresh_canvas_ui();
         self.refresh_menu();
@@ -870,9 +1105,13 @@ impl Shell {
         if event.key == " "
             && let Some(app) = self.app()
         {
-            app.borrow_mut().input.space_held = false;
-            self.refresh_canvas_ui();
+            let let_go = app.borrow_mut().hold_parents(false);
+            if let Err(error) = let_go {
+                self.toast(&error, super::ToastTone::Error);
+            }
+            self.release_space();
         }
+        self.canvas_modifier(&event.code, false);
         if event.code == "AltLeft" || event.code == "AltRight" || event.key == "Alt" {
             self.alt_held = false;
             self.refresh_canvas_ui();
@@ -891,6 +1130,17 @@ impl Shell {
             }
         }
         false
+    }
+
+    /// A modifier key changed what the canvas measures, hovers or marks.
+    fn canvas_modifier(&mut self, code: &str, held: bool) {
+        let Some(app) = self.app() else { return };
+        let changed = app.borrow_mut().modifier_key(code, held);
+        match changed {
+            Ok(false) => {}
+            Ok(true) => (self.redraw)(),
+            Err(error) => self.toast(&error, super::ToastTone::Error),
+        }
     }
 
     /// Settings › Editor › Nudge (`editing.nudge.small`, `editing.nudge.large`).

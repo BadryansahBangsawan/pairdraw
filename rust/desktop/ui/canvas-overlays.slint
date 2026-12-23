@@ -1,0 +1,241 @@
+// The editors that open on the canvas: a layer's title (`CanvasLabelEditor.vue`) and an auto
+// layout padding or gap (`EditorCanvas.vue`). The shell places them in the window's pixels.
+
+import { UiThemeDark as Tokens } from "../../shared/ui-theme/ui/theme.slint";
+import { Theme } from "shell-theme.slint";
+
+export global CanvasUi {
+    in property <bool> title-open;
+    in property <length> title-x;
+    in property <length> title-bottom;
+    /// A frame's or component's name; off for a section's pill.
+    in property <bool> title-compact;
+    in property <color> title-background;
+    in property <bool> title-dark-text;
+    in-out property <string> title-text;
+    callback title-typed(string);
+    /// `by-key`: Enter or Escape, after which the canvas has the keys again.
+    callback title-done(keep: bool, by-key: bool);
+
+    in property <bool> value-open;
+    in property <length> value-x;
+    in property <length> value-y;
+    /// 0 top, 1 right, 2 bottom, 3 left, 4 between rows, 5 between columns.
+    in property <int> value-icon;
+    in-out property <string> value-text;
+    callback value-typed(string);
+    callback value-stepped(text: string, up: bool, large: bool) -> string;
+    callback value-done(text: string, keep: bool, by-key: bool);
+
+    /// The canvas dragged files would land on, inside the canvas area.
+    in property <bool> drop-shown;
+    in property <length> drop-x;
+    in property <length> drop-y;
+    in property <length> drop-width;
+    in property <length> drop-height;
+    in property <string> drop-outline;
+}
+
+/// `AppDropOverlay` without a label: a dashed outline over the canvas that takes the files.
+export component CanvasDropOverlay inherits Rectangle {
+    x: CanvasUi.drop-x;
+    y: CanvasUi.drop-y;
+    width: CanvasUi.drop-width;
+    height: CanvasUi.drop-height;
+    opacity: CanvasUi.drop-shown ? 1 : 0;
+    visible: self.opacity > 0;
+    background: Theme.accent.with-alpha(0.05);
+    animate opacity { duration: 150ms; easing: cubic-bezier(0.4, 0, 0.2, 1); }
+    Path {
+        width: 100%;
+        height: 100%;
+        // A path keeps half its stroke inside its box; this undoes that shift.
+        viewbox-x: 1;
+        viewbox-y: 1;
+        viewbox-width: self.width / 1px - 2;
+        viewbox-height: self.height / 1px - 2;
+        stroke: Theme.accent.with-alpha(0.6);
+        stroke-width: 2px;
+        commands: CanvasUi.drop-outline;
+    }
+}
+
+component TitleEditor inherits Rectangle {
+    property <bool> done;
+    property <length> pad: CanvasUi.title-compact ? 2px : 6px;
+    property <color> ink: CanvasUi.title-dark-text ? #000000 : #ffffff;
+    width: max(4px, field.preferred-width) + 2 * root.pad;
+    height: CanvasUi.title-compact ? 18px : 24px;
+    border-radius: CanvasUi.title-compact ? 2px : 5px;
+    background: CanvasUi.title-background;
+    // `ring-1 ring-accent`, outside the box.
+    Rectangle {
+        x: -1px;
+        y: -1px;
+        width: parent.width + 2px;
+        height: parent.height + 2px;
+        border-radius: parent.border-radius + 1px;
+        border-width: 1px;
+        border-color: Theme.accent;
+    }
+    TouchArea {}
+    field := TextInput {
+        x: root.pad;
+        width: parent.width - 2 * root.pad;
+        height: 100%;
+        vertical-alignment: center;
+        single-line: true;
+        text <=> CanvasUi.title-text;
+        font-family: Theme.font-ui;
+        font-size: 11px;
+        font-weight: CanvasUi.title-compact ? 400 : 600;
+        color: root.ink;
+        selection-background-color: Theme.accent.with-alpha(0.4);
+        selection-foreground-color: root.ink;
+        accessible-role: text-input;
+        accessible-label: "Layer name";
+        init => {
+            self.focus();
+            self.select-all();
+        }
+        edited => { CanvasUi.title-typed(self.text); }
+        accepted => {
+            root.done = true;
+            CanvasUi.title-done(true, true);
+        }
+        key-pressed(event) => {
+            if (event.text == Key.Escape) {
+                root.done = true;
+                CanvasUi.title-done(false, true);
+                return accept;
+            }
+            reject
+        }
+        changed has-focus => {
+            if (!self.has-focus && !root.done) {
+                root.done = true;
+                CanvasUi.title-done(true, false);
+            }
+        }
+    }
+}
+
+component ValueEditor inherits Rectangle {
+    property <bool> done;
+    width: 80px;
+    height: 36px;
+    border-radius: Tokens.radius-xl;
+    background: Theme.panel;
+    drop-shadow-color: Theme.floating-shadow-color;
+    drop-shadow-blur: Theme.floating-shadow-blur;
+    drop-shadow-offset-y: Theme.floating-shadow-y;
+    accessible-role: groupbox;
+    accessible-label: "Auto layout value";
+    TouchArea {}
+    Rectangle {
+        x: -1px;
+        y: -1px;
+        width: parent.width + 2px;
+        height: parent.height + 2px;
+        border-radius: parent.border-radius + 1px;
+        border-width: 1px;
+        border-color: Theme.border;
+    }
+    Rectangle {
+        x: 4px;
+        y: 4px;
+        width: parent.width - 8px;
+        height: 28px;
+        border-radius: 8px;
+        background: value.has-focus ? Theme.panel-field-hover : Theme.panel-field;
+        border-width: 1px;
+        border-color: value.has-focus ? Theme.panel-focus : Theme.border;
+        if value.has-focus: Rectangle {
+            x: 1px;
+            y: 1px;
+            width: parent.width - 2px;
+            height: parent.height - 2px;
+            border-radius: 7px;
+            border-width: 2px;
+            border-color: Theme.accent.with-alpha(0.35);
+        }
+        Image {
+            x: 6px;
+            width: 14px;
+            height: 14px;
+            source: CanvasUi.value-icon == 0 ? @image-url("icons/panel-top.svg")
+                : CanvasUi.value-icon == 1 ? @image-url("icons/panel-right.svg")
+                : CanvasUi.value-icon == 2 ? @image-url("icons/panel-bottom.svg")
+                : CanvasUi.value-icon == 3 ? @image-url("icons/panel-left.svg")
+                : CanvasUi.value-icon == 4 ? @image-url("icons/align-vertical-space-between.svg")
+                : @image-url("icons/align-horizontal-space-between.svg");
+            colorize: Theme.muted;
+            accessible-role: none;
+        }
+        value := TextInput {
+            x: 25px;
+            width: parent.width - 31px;
+            height: 100%;
+            vertical-alignment: center;
+            single-line: true;
+            input-type: decimal;
+            text <=> CanvasUi.value-text;
+            font-family: Theme.font-ui;
+            font-size: 12px;
+            letter-spacing: Theme.tracking;
+            color: Theme.surface;
+            selection-background-color: Theme.accent.with-alpha(0.4);
+            selection-foreground-color: Theme.surface;
+            accessible-role: spinbox;
+            accessible-label: "Auto layout value";
+            accessible-value: self.text;
+            edited => { CanvasUi.value-typed(self.text); }
+            accepted => {
+                root.done = true;
+                CanvasUi.value-done(self.text, true, true);
+            }
+            key-pressed(event) => {
+                if (event.text == Key.Escape) {
+                    root.done = true;
+                    CanvasUi.value-done(self.text, false, true);
+                    return accept;
+                }
+                if (event.text == Key.UpArrow || event.text == Key.DownArrow) {
+                    self.text = CanvasUi.value-stepped(self.text, event.text == Key.UpArrow, event.modifiers.shift);
+                    return accept;
+                }
+                reject
+            }
+            changed has-focus => {
+                if (!self.has-focus && !root.done) {
+                    root.done = true;
+                    CanvasUi.value-done(self.text, true, false);
+                }
+            }
+        }
+        // The click that starts the typing takes all of the value.
+        TouchArea {
+            enabled: !value.has-focus;
+            mouse-cursor: text;
+            clicked => {
+                value.focus();
+                value.select-all();
+            }
+        }
+    }
+}
+
+export component CanvasEditors inherits Rectangle {
+    width: 100%;
+    height: 100%;
+    if CanvasUi.title-open: title := TitleEditor {
+        x: max(8px, min(CanvasUi.title-x, root.width - self.width - 8px));
+        y: max(8px, CanvasUi.title-bottom - self.height);
+    }
+    if CanvasUi.value-open: value := ValueEditor {
+        // `side="top" align="center" side-offset=36`; a centred popover ignores its align-offset.
+        x: max(8px, min(CanvasUi.value-x - 40px, root.width - self.width - 8px));
+        y: CanvasUi.value-y - 36px - self.height >= 8px ? CanvasUi.value-y - 36px - self.height
+            : min(CanvasUi.value-y + 36px, root.height - self.height - 8px);
+    }
+}

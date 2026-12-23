@@ -149,7 +149,7 @@ fn s(key: &str, fallback: &str) -> String {
 }
 
 impl Shell {
-    fn preference(&self, id: &str) -> Option<Value> {
+    pub(super) fn preference(&self, id: &str) -> Option<Value> {
         self.workspace.borrow().preference(&path_of(id)).cloned()
     }
 
@@ -370,6 +370,11 @@ impl Shell {
                         s("snapToHalfPixel", "Snap to half pixels"),
                         s("snapToHalfPixelDescription", ""),
                     ),
+                    self.bool_row(
+                        "view.pixelGrid",
+                        s("showPixelGrid", "Show pixel grid"),
+                        s("showPixelGridDescription", ""),
+                    ),
                 ],
             ),
             section(
@@ -577,6 +582,9 @@ impl Shell {
         self.workspace
             .borrow_mut()
             .set_preference(&path_of(id), Value::Bool(!checked));
+        if id == "view.pixelGrid" {
+            self.apply_pixel_grid();
+        }
         if id == "recovery.enabled" {
             self.workspace.borrow_mut().sync_recovery_preference();
         } else if id == "files.autosave" {
@@ -672,6 +680,9 @@ impl Shell {
             }
             if id == "files.recentLimit" {
                 self.refresh_home();
+            }
+            if id == "view.pixelGrid" {
+                self.apply_pixel_grid();
             }
         }
         self.refresh_settings();

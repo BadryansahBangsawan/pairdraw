@@ -855,7 +855,7 @@ component ImagePanel inherits VerticalLayout {
             suffix: "%";
             field-id: "paint-tile-scale";
         }
-        if Paint.can-crop && Paint.crop-handles: MediaIconBtn {
+        if Paint.can-crop: MediaIconBtn {
             icon: @image-url("icons/crop.svg");
             label: "Crop image";
             clicked => { Paint.image-crop(); }

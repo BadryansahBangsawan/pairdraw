@@ -344,25 +344,45 @@ pub(super) fn close(shell: &mut Shell) {
     host.destroy(window);
 }
 
+/// The tab of `workspace` that shows the file at `path` (`findTabByFileIdentity`).
+pub(super) fn document_tab(workspace: &Workspace, path: &str) -> Option<String> {
+    let key = document_key(path);
+    workspace
+        .document_tabs()
+        .into_iter()
+        .find(|(_, _, app)| {
+            app.try_borrow().is_ok_and(|app| {
+                app.path
+                    .as_deref()
+                    .is_some_and(|open| document_key(open) == key)
+            })
+        })
+        .map(|(id, _, _)| id)
+}
+
+/// Files the system hands over ("Open With", a double-click in the file manager): the window in
+/// front opens each, or shows the tab that already has it.
+pub fn open_files(files: &[PathBuf]) {
+    if front().is_none()
+        && let Err(error) = show_main_window()
+    {
+        eprintln!("Could not open a window: {error}");
+    }
+    let Some(window) = front() else { return };
+    bring_forward(&window);
+    let mut shell = window.shell.borrow_mut();
+    for file in files {
+        shell.open_file(file);
+    }
+}
+
 /// The window other than `label` that shows the file at `path`, and its tab.
 pub(super) fn other_document_window(label: &str, path: &str) -> Option<(EditorWindow, String)> {
-    let key = document_key(path);
     all()
         .into_iter()
         .filter(|window| window.label != label)
         .find_map(|window| {
-            let tab = window
-                .workspace
-                .borrow()
-                .document_tabs()
-                .into_iter()
-                .find(|(_, _, app)| {
-                    app.borrow()
-                        .path
-                        .as_deref()
-                        .is_some_and(|open| document_key(open) == key)
-                })
-                .map(|(id, _, _)| id)?;
+            let tab = document_tab(&window.workspace.borrow(), path)?;
             Some((window, tab))
         })
 }

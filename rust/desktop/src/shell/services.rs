@@ -839,6 +839,7 @@ impl Shell {
 
     /// Flushes autosave for every open document (`window: blur`).
     pub fn window_blur(&mut self) {
+        self.canvas_blur();
         self.flush_all_autosaves();
     }
 
@@ -1129,6 +1130,8 @@ impl Shell {
     /// Attempts to quit the app. Returns `true` when safe to exit immediately; `false` when a
     /// prompt was opened and the exit will run once the user finishes answering.
     pub fn request_quit(&mut self) -> bool {
+        // A drag in progress is not saved half done.
+        self.canvas_blur();
         self.flush_all_autosaves();
         let open = self.workspace.borrow().document_tabs();
         for (_, _, app) in &open {

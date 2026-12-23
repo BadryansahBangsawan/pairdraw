@@ -574,8 +574,7 @@ fn image_picker() {
     undo();
     undo();
     assert_eq!(fill(&id), before);
-    // The canvas draws no crop handles yet, so the picker does not offer them.
-    assert!(paint.get_can_crop() && find("Crop image", Role::Button, 0).is_none());
+    assert!(paint.get_can_crop() && find("Crop image", Role::Button, 0).is_some());
     key(Key::Escape);
     assert!(!window.global::<U8>().get_photo_open());
 }

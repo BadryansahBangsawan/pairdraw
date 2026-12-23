@@ -4,16 +4,18 @@
 use std::collections::HashMap;
 use std::path::Path;
 
-use app_clipboard::{ClipboardCommand, NoticeLevel, OsClipboard, Vector};
+use app_clipboard::{ClipboardCommand, NoticeLevel, Vector};
+use app_editor_extras::place::files::{PlacedFile, place_image_file};
 use serde_json::{Value, json};
 use slint::{
     ComponentHandle as _, Image, ModelRc, Rgba8Pixel, SharedPixelBuffer, SharedString, VecModel,
 };
 
+use super::canvas_input::drops::place_files;
 use super::{Shell, ToastTone};
 use crate::clipboard::{
-    ClipboardAction, DesktopClipboard, MemoryOsClipboard, SystemOsClipboard, answer_import_prompt,
-    run_clipboard_action, run_clipboard_command,
+    ClipboardAction, DesktopClipboard, DesktopOsClipboard, MemoryOsClipboard, SystemOsClipboard,
+    answer_import_prompt, run_clipboard_action, run_clipboard_command,
 };
 use crate::export::{
     ExportRequestOptions, ExportTarget, HTML_EXPORT_PREF_KEY, HtmlExportSettings,
@@ -47,7 +49,7 @@ pub struct U6UiState {
 
     // Clipboard
     pub clipboard: DesktopClipboard,
-    pub os_clipboard: Box<dyn OsClipboard>,
+    pub os_clipboard: Box<dyn DesktopOsClipboard>,
 
     // Clipboard import prompt (`ClipboardImportDialog.vue`)
     pub import_open: bool,
@@ -66,7 +68,7 @@ pub struct U6UiState {
 impl U6UiState {
     #[must_use]
     pub fn new(system_clipboard: bool) -> Self {
-        let os_clipboard: Box<dyn OsClipboard> = if system_clipboard {
+        let os_clipboard: Box<dyn DesktopOsClipboard> = if system_clipboard {
             Box::new(SystemOsClipboard::new())
         } else {
             Box::new(MemoryOsClipboard::new())
@@ -545,6 +547,10 @@ impl Shell {
     // -- Clipboard commands ------------------------------------------------------------------
 
     pub fn run_clipboard(&mut self, command: ClipboardCommand, cursor: Option<Vector>) -> bool {
+        // Paste here (at `cursor`) reads text alone, as the system clipboard of the TS menu does.
+        if command == ClipboardCommand::Paste && cursor.is_none() && self.paste_images() {
+            return true;
+        }
         let Some(app_rc) = self.app() else {
             return false;
         };
@@ -708,98 +714,23 @@ impl Shell {
 
     /// Places a file (SVG markup, PNG/image bytes) into the active document.
     pub fn place_file(&mut self, name: &str, mime: &str, bytes: &[u8]) -> Result<(), String> {
-        let lower_name = name.to_ascii_lowercase();
-        if mime == "image/svg+xml" || lower_name.ends_with(".svg") {
-            let markup = std::str::from_utf8(bytes)
-                .map_err(|error| format!("Invalid SVG UTF-8: {error}"))?;
-            let stem = std::path::Path::new(name)
-                .file_stem()
-                .and_then(|s| s.to_str())
-                .filter(|s| !s.is_empty())
-                .map(str::to_owned);
-            let Some(app_rc) = self.app() else {
-                return Err("no active document".to_owned());
-            };
-            {
-                let mut app = app_rc.borrow_mut();
-                let (center_x, center_y) = self.viewport_canvas_center(&app);
-                let parent = app.editor.state.current_page_id.clone();
-                let options = core_editor::e9::svg::Options {
-                    name: stem,
-                    ..Default::default()
-                };
-                let created = core_editor::e9::svg::create_svg_nodes(
-                    app.document.graph_mut(),
-                    &parent,
-                    markup,
-                    &options,
-                )?;
-                let Some(id) = created else {
-                    return Err("SVG file did not contain any importable layers.".to_owned());
-                };
-                if let Some(node) = app.document.graph().node(&id) {
-                    let w = node.width.value().copied().unwrap_or(0.0);
-                    let h = node.height.value().copied().unwrap_or(0.0);
-                    let _ = app.document.graph_mut().update_node(
-                        &id,
-                        scene_graph::types::NodePatch(vec![
-                            scene_graph::types::NodeField::X(scene_graph::types::Slot::Value(
-                                (center_x - w / 2.0).round(),
-                            )),
-                            scene_graph::types::NodeField::Y(scene_graph::types::Slot::Value(
-                                (center_y - h / 2.0).round(),
-                            )),
-                        ]),
-                    );
-                }
-                let crate::App {
-                    editor, document, ..
-                } = &mut *app;
-                let _ = core_editor::layout::compute_all_layouts(
-                    &mut editor.layout,
-                    document.graph_mut(),
-                    Some(&parent),
-                );
-                editor.set_selected_ids(vec![id]);
-                app.dirty = true;
-            }
-            self.after_panel_edit();
-            return Ok(());
+        let Some(app) = self.app() else {
+            return Err("no active document".to_owned());
+        };
+        let file = PlacedFile {
+            type_: match mime {
+                "" | "application/octet-stream" => place_image_file(name, bytes.to_vec()).type_,
+                _ => mime.to_owned(),
+            },
+            name: name.to_owned(),
+            bytes: bytes.to_vec(),
+        };
+        let (cx, cy) = self.viewport_canvas_center(&app.borrow());
+        if !place_files(&mut app.borrow_mut(), &[file], cx, cy)? {
+            return Err(format!("Could not place {name}: it holds no image."));
         }
-        if matches!(
-            mime,
-            "image/png" | "image/jpeg" | "image/webp" | "image/gif"
-        ) || lower_name.ends_with(".png")
-            || lower_name.ends_with(".jpg")
-            || lower_name.ends_with(".jpeg")
-            || lower_name.ends_with(".webp")
-            || lower_name.ends_with(".gif")
-        {
-            let Some(app_rc) = self.app() else {
-                return Err("no active document".to_owned());
-            };
-            {
-                let mut app = app_rc.borrow_mut();
-                let (cx, cy) = self.viewport_canvas_center(&app);
-                let mut canvas = crate::browser::AppBrowserCanvas {
-                    app: &mut app,
-                    clipboard: &mut self.u6.clipboard,
-                };
-                app_browser::shot::BrowserCanvas::place_image_files(
-                    &mut canvas,
-                    &[app_browser::shot::BrowserImageFile {
-                        name: name.to_owned(),
-                        mime_type: mime.to_owned(),
-                        bytes: bytes.to_vec(),
-                    }],
-                    cx,
-                    cy,
-                )?;
-            }
-            self.after_panel_edit();
-            return Ok(());
-        }
-        Err(format!("Unsupported placed file type: {mime} ({name})"))
+        self.after_panel_edit();
+        Ok(())
     }
 
     /// Opens the Clipboard Import prompt dialog with a conflict plan (`Flow::NeedsImport`).

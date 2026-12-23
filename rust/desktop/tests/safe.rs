@@ -1,0 +1,1073 @@
+//! Nothing the user or an agent made gets lost: closing, quitting, autosave, recovery copies,
+//! drafts, the shared undo history and files that move while they are open.
+
+use std::cell::RefCell;
+use std::path::{Path, PathBuf};
+use std::rc::Rc;
+use std::sync::Arc;
+use std::sync::atomic::AtomicBool;
+use std::time::{Duration, Instant};
+
+use app_browser::editor::{BrowserEditor as _, ImageNodeProps};
+use desktop_services::drafts::{DraftStore, DraftWriteInput, FileDraftStore, MemoryDraftStore};
+use desktop_services::recovery::RecoverySnapshotInput;
+use desktop_services::watch::RECENT_WRITE_MS;
+use pairdraw_desktop::browser::AppBrowserEditor;
+use pairdraw_desktop::mcp::DesktopMcpBridge;
+use pairdraw_desktop::services::{RecoveryStoreHandle, SharedDraftStore, source_identity_for_path};
+use pairdraw_desktop::shell::{QueuedFilePicker, Shell, key_event, windows};
+use pairdraw_desktop::storage::LocalStorage;
+use pairdraw_desktop::{
+    App, Modifiers, PointerKind, allow_headless_windows, headless_app, headless_shell,
+    open_headless_session,
+};
+use pairdraw_mcp_server::{ToolCallReply, ToolCallRequest};
+use scene_graph::types::{JsString, NodeField, NodePatch, Slot};
+use serde_json::{Value, json};
+use ui_theme::theme::AppTheme;
+
+const SAVE: i32 = 0;
+const DISCARD: i32 = 1;
+
+/// Long enough for autosave, a draft and a recovery copy.
+const LATER: u64 = 11_000;
+
+const POSTER: &str = r##"{"version":"2.8","children":[
+    {"type":"rectangle","id":"r1","name":"Box","x":0,"y":0,"width":100,"height":80,"fill":"#ff0000"},
+    {"type":"text","id":"t1","name":"Words","x":0,"y":300,"content":"Hello","fontSize":24,"fill":"#111111"}
+]}"##;
+
+// -- a session of its own for every scene ---------------------------------------------------------
+
+fn temp_dir() -> PathBuf {
+    std::env::temp_dir().join(format!("pairdraw-safe-{}", std::process::id()))
+}
+
+/// A window with its own folder, recovery folder and settings.
+fn start(name: &str) -> PathBuf {
+    let dir = temp_dir().join(name);
+    std::fs::create_dir_all(&dir).expect("dir");
+    open_headless_session(None, 1280.0, 900.0, AppTheme::Dark, LocalStorage::memory())
+        .expect("session");
+    let shell = shell();
+    let shell = shell.borrow();
+    shell.workspace.borrow_mut().recovery_store =
+        RecoveryStoreHandle::with_dir(dir.join("recovery"));
+    dir
+}
+
+fn shell() -> Rc<RefCell<Shell>> {
+    headless_shell().expect("shell")
+}
+
+fn with<T>(run: impl FnOnce(&mut App) -> T) -> T {
+    let app = headless_app().expect("app");
+    let mut app = app.borrow_mut();
+    run(&mut app)
+}
+
+fn write_poster(path: &Path) -> String {
+    std::fs::write(path, POSTER).expect("write");
+    path.to_string_lossy().into_owned()
+}
+
+fn open_poster(dir: &Path) -> String {
+    let path = write_poster(&dir.join("Poster.pen"));
+    shell().borrow_mut().open_path(&path);
+    assert_eq!(with(|app| app.path.clone()).as_ref(), Some(&path));
+    path
+}
+
+/// The same document kept as `.fig`, the one format an agent saves in place.
+fn open_poster_fig(dir: &Path) -> String {
+    open_poster(dir);
+    let path = dir.join("Poster.fig").to_string_lossy().into_owned();
+    with(|app| app.save_to(&path)).expect("save");
+    path
+}
+
+fn autosave_off() {
+    with(|app| app.services.autosave.set_autosave_enabled(false));
+}
+
+fn use_drafts() -> SharedDraftStore {
+    let store: Box<dyn DraftStore> = Box::new(MemoryDraftStore::new());
+    let store = Rc::new(RefCell::new(store));
+    shell().borrow().workspace.borrow_mut().drafts = Some(Rc::clone(&store));
+    store
+}
+
+fn draft_count(store: &SharedDraftStore) -> usize {
+    store.borrow_mut().list().expect("drafts").len()
+}
+
+fn answers_save_with(path: &Path) {
+    let mut picker = QueuedFilePicker::default();
+    picker
+        .save_queue
+        .push_back(path.to_string_lossy().into_owned());
+    shell().borrow_mut().file_picker = Box::new(picker);
+}
+
+fn later(ms: u64) {
+    shell().borrow_mut().advance_services_clock(ms);
+}
+
+fn copies() -> Vec<String> {
+    let shell = shell();
+    let shell = shell.borrow();
+    let copies = shell.workspace.borrow_mut().recovery_store.list_all();
+    copies.into_iter().map(|copy| copy.id).collect()
+}
+
+fn active_tab() -> String {
+    let shell = shell();
+    let shell = shell.borrow();
+    let workspace = shell.workspace.borrow();
+    workspace.registry.active_tab_id().to_owned()
+}
+
+fn document_count() -> usize {
+    let shell = shell();
+    let shell = shell.borrow();
+    shell.workspace.borrow().document_tabs().len()
+}
+
+/// Presses the X of the tab in front.
+fn close() {
+    let tab = active_tab();
+    shell().borrow_mut().close_tab(&tab);
+}
+
+fn asked() -> bool {
+    shell().borrow().unsaved_prompt_open()
+}
+
+fn answer(choice: i32) {
+    shell().borrow_mut().unsaved_answer(choice);
+}
+
+fn on_disk(path: &str) -> String {
+    std::fs::read_to_string(path).expect("read")
+}
+
+/// The names of the layers of the document in front.
+fn layers() -> Vec<String> {
+    with(|app| {
+        app.document
+            .graph()
+            .nodes()
+            .filter_map(|node| node.name.value().map(|name| name.spelled()))
+            .collect()
+    })
+}
+
+fn has_layer(name: &str) -> bool {
+    layers().iter().any(|layer| layer == name)
+}
+
+fn layer(name: &str) -> JsString {
+    with(|app| {
+        app.document
+            .graph()
+            .nodes()
+            .find(|node| node.name.value().is_some_and(|own| own.spelled() == name))
+            .and_then(|node| node.id.value().cloned())
+            .unwrap_or_else(|| panic!("no layer {name:?}"))
+    })
+}
+
+fn rename(name: &str, next: &str) {
+    let id = layer(name);
+    with(|app| {
+        app.document
+            .graph_mut()
+            .update_node(
+                &id,
+                NodePatch(vec![NodeField::Name(Slot::Value(JsString::from(next)))]),
+            )
+            .expect("rename");
+    });
+}
+
+/// Types into the text layer and leaves the caret in it.
+fn type_into_words(text: &str) {
+    let id = layer("Words");
+    with(|app| {
+        let App {
+            document,
+            editor,
+            input,
+            ..
+        } = app;
+        input.start_text_editing(editor, document.graph(), &id);
+        app.text_edited(text, text.len(), text.len()).expect("type");
+        assert!(app.input.text.is_some());
+    });
+}
+
+// -- an agent -------------------------------------------------------------------------------------
+
+#[derive(Default)]
+struct Agent {
+    bridge: DesktopMcpBridge,
+}
+
+impl Agent {
+    fn ask(&mut self, command: &str, args: Value) -> ToolCallReply {
+        let shell = shell();
+        let mut shell = shell.borrow_mut();
+        self.bridge.handle_request(
+            &mut shell,
+            ToolCallRequest {
+                command: command.to_owned(),
+                args,
+                cancelled: Arc::new(AtomicBool::new(false)),
+            },
+        )
+    }
+
+    fn done(&mut self, command: &str, args: Value) -> Value {
+        let reply = self.ask(command, args);
+        assert!(reply.ok, "{command}: {:?}", reply.error);
+        reply.result.unwrap_or(Value::Null)
+    }
+
+    fn document(&mut self) -> String {
+        let listed = self.done("list_documents", json!({}));
+        let documents = listed["documents"].as_array().expect("documents");
+        let front = documents
+            .iter()
+            .find(|document| document["active"] == json!(true))
+            .expect("a document in front");
+        front["id"].as_str().expect("id").to_owned()
+    }
+
+    fn tool(&mut self, name: &str, args: Value) -> Value {
+        let document = self.document();
+        self.done(
+            "tool",
+            json!({ "name": name, "args": args, "document_id": document }),
+        )
+    }
+
+    fn draws(&mut self, name: &str) {
+        self.tool(
+            "create_shape",
+            json!({ "type": "RECTANGLE", "x": 300, "y": 20, "width": 40, "height": 40, "name": name }),
+        );
+        assert!(has_layer(name), "{:?}", layers());
+    }
+
+    fn step(&mut self, direction: &str) -> ToolCallReply {
+        let document = self.document();
+        self.ask(direction, json!({ "document_id": document }))
+    }
+}
+
+// -- 1: work in the middle of being done ----------------------------------------------------------
+
+fn typing_is_saved_when_the_tab_closes() {
+    let dir = start("typing-tab");
+    let path = open_poster(&dir);
+    type_into_words("A long paragraph");
+    close();
+    assert!(on_disk(&path).contains("A long paragraph"));
+}
+
+fn typing_is_asked_about_when_the_tab_closes() {
+    let dir = start("typing-ask");
+    let path = open_poster(&dir);
+    autosave_off();
+    type_into_words("A long paragraph");
+    close();
+    assert!(asked(), "a document with typed text closed without a word");
+    answer(SAVE);
+    assert!(on_disk(&path).contains("A long paragraph"));
+}
+
+fn typing_is_asked_about_on_quit() {
+    let dir = start("typing-quit");
+    open_poster(&dir);
+    autosave_off();
+    type_into_words("A long paragraph");
+    assert!(!shell().borrow_mut().request_quit());
+}
+
+fn typing_shows_as_unsaved_and_gets_a_copy() {
+    let dir = start("typing-copy");
+    open_poster(&dir);
+    autosave_off();
+    type_into_words("A long paragraph");
+    assert!(with(|app| app.has_unsaved_changes()));
+    later(LATER);
+    assert_eq!(copies().len(), 1);
+    assert!(with(|app| app.input.text.is_some()), "typing goes on");
+    // The next letter is one more change.
+    let before = with(|app| app.services.recovery.persisted_version());
+    with(|app| app.text_edited("A long paragraph!", 17, 17)).expect("type");
+    later(LATER);
+    assert_ne!(
+        with(|app| app.services.recovery.persisted_version()),
+        before
+    );
+}
+
+fn typing_is_autosaved() {
+    let dir = start("typing-autosave");
+    let path = open_poster(&dir);
+    type_into_words("A long paragraph");
+    later(LATER);
+    assert!(on_disk(&path).contains("A long paragraph"));
+    assert!(!with(|app| app.has_unsaved_changes()));
+}
+
+fn a_path_being_drawn_is_asked_about() {
+    let dir = start("pen");
+    open_poster(&dir);
+    autosave_off();
+    shell().borrow_mut().set_tool("PEN");
+    with(|app| {
+        for (x, y) in [(300.0, 300.0), (420.0, 360.0)] {
+            for kind in [PointerKind::Down, PointerKind::Up] {
+                app.pointer(kind, x, y, 0, Modifiers::default())
+                    .expect("pointer");
+            }
+        }
+        assert!(app.editor.pen_active());
+    });
+    close();
+    assert!(asked());
+}
+
+fn a_nudge_is_asked_about() {
+    let dir = start("nudge");
+    open_poster(&dir);
+    autosave_off();
+    let id = layer("Box");
+    with(|app| {
+        app.editor.set_selected_ids(vec![id]);
+        app.editor
+            .nudge_selected(app.document.graph_mut(), 1.0, 0.0)
+            .expect("nudge");
+    });
+    close();
+    assert!(asked());
+}
+
+// -- 2 and 13: one count of changes ---------------------------------------------------------------
+
+fn an_agents_edit_is_autosaved() {
+    let dir = start("agent-autosave");
+    let path = open_poster(&dir);
+    Agent::default().draws("Drawn");
+    later(LATER);
+    assert!(on_disk(&path).contains("Drawn"));
+    assert!(!with(|app| app.has_unsaved_changes()));
+}
+
+fn an_agents_edit_gets_a_copy() {
+    let dir = start("agent-copy");
+    open_poster(&dir);
+    autosave_off();
+    Agent::default().draws("Drawn");
+    later(LATER);
+    assert_eq!(copies().len(), 1);
+}
+
+fn a_change_outside_the_history_is_autosaved_with_the_others() {
+    let dir = start("marked");
+    let path = open_poster(&dir);
+    rename("Box", "Renamed");
+    with(App::mark_changed);
+    later(LATER);
+    assert!(on_disk(&path).contains("Renamed"));
+    with(App::mark_changed);
+    with(|app| app.add_rectangle(5.0, 5.0, 10.0, 10.0)).expect("rectangle");
+    later(LATER);
+    assert!(
+        !with(|app| app.has_unsaved_changes()),
+        "autosave wrote every change"
+    );
+}
+
+// -- 3: an agent discards -------------------------------------------------------------------------
+
+fn an_agent_that_discards_leaves_a_copy() {
+    let dir = start("agent-discard");
+    open_poster(&dir);
+    autosave_off();
+    with(|app| app.add_rectangle(5.0, 5.0, 10.0, 10.0)).expect("rectangle");
+    let mut agent = Agent::default();
+    let document = agent.document();
+    agent.done(
+        "close_file",
+        json!({ "document_id": document, "unsaved": "discard" }),
+    );
+    assert_eq!(document_count(), 0);
+    assert_eq!(copies().len(), 1);
+}
+
+fn an_agent_that_discards_a_new_design_leaves_its_draft() {
+    start("agent-discard-draft");
+    let drafts = use_drafts();
+    shell().borrow_mut().dispatch("new");
+    with(|app| app.add_rectangle(5.0, 5.0, 10.0, 10.0)).expect("rectangle");
+    let mut agent = Agent::default();
+    let document = agent.document();
+    agent.done(
+        "close_file",
+        json!({ "document_id": document, "unsaved": "discard" }),
+    );
+    assert_eq!(document_count(), 0);
+    assert_eq!(draft_count(&drafts), 1);
+}
+
+// -- 4 and 5: one history -------------------------------------------------------------------------
+
+fn an_agent_cannot_undo_past_a_reload() {
+    let dir = start("agent-reload");
+    let path = open_poster(&dir);
+    let mut agent = Agent::default();
+    agent.draws("Drawn");
+    std::fs::write(&path, POSTER.replace("Box", "From disk")).expect("write");
+    let tab = active_tab();
+    shell().borrow_mut().check_outside_change(&tab, true);
+    assert!(shell().borrow().disk_change_open());
+    shell().borrow_mut().disk_change_answer(0);
+    assert!(has_layer("From disk"));
+    let reply = agent.step("undo");
+    assert!(
+        has_layer("From disk"),
+        "the old document came back: {:?}",
+        layers()
+    );
+    assert_eq!(
+        reply.result.expect("a reply")["applied"],
+        json!(false),
+        "nothing to undo"
+    );
+}
+
+fn undo_takes_back_what_an_agent_did() {
+    let dir = start("shared-undo");
+    open_poster(&dir);
+    with(|app| app.add_rectangle(5.0, 5.0, 10.0, 10.0)).expect("rectangle");
+    let own = layers().len();
+    let mut agent = Agent::default();
+    agent.draws("Drawn");
+    let shell = shell();
+    assert!(shell.borrow_mut().dispatch("edit.undo"));
+    assert!(!has_layer("Drawn"));
+    assert_eq!(layers().len(), own, "the user's own layer stays");
+    assert!(shell.borrow_mut().dispatch("edit.redo"));
+    assert!(has_layer("Drawn"));
+
+    // A deleted layer comes back with everything it held.
+    let id = layer("Box").spelled();
+    agent.tool("delete_node", json!({ "id": id }));
+    assert!(!has_layer("Box"));
+    assert!(shell.borrow_mut().dispatch("edit.undo"));
+    assert!(has_layer("Box"));
+}
+
+fn undo_takes_back_an_agents_variables() {
+    let dir = start("shared-undo-variables");
+    open_poster(&dir);
+    let count = || with(|app| app.document.graph().vars().collections().len());
+    let before = count();
+    let mut agent = Agent::default();
+    agent.tool("create_collection", json!({ "name": "Brand" }));
+    assert_eq!(count(), before + 1);
+    let shell = shell();
+    assert!(shell.borrow_mut().dispatch("edit.undo"));
+    assert_eq!(count(), before);
+    assert!(shell.borrow_mut().dispatch("edit.redo"));
+    assert_eq!(count(), before + 1);
+}
+
+fn an_agent_steps_through_the_same_history() {
+    let dir = start("agent-undo");
+    open_poster(&dir);
+    let mut agent = Agent::default();
+    let nothing = agent.step("undo").result.expect("a reply");
+    assert_eq!(
+        (&nothing["applied"], &nothing["label"]),
+        (&json!(false), &Value::Null)
+    );
+    agent.draws("Drawn");
+    let undone = agent.step("undo").result.expect("a reply");
+    assert_eq!(
+        (&undone["applied"], &undone["label"]),
+        (&json!(true), &json!("Agent: create_shape"))
+    );
+    assert!(!has_layer("Drawn"));
+    let redone = agent.step("redo").result.expect("a reply");
+    assert_eq!(redone["applied"], json!(true));
+    assert!(has_layer("Drawn"));
+
+    // The user's undo of it is the agent's to redo, and the user's own step is not its to undo.
+    let shell = shell();
+    assert!(shell.borrow_mut().dispatch("edit.undo"));
+    assert_eq!(
+        agent.step("redo").result.expect("a reply")["applied"],
+        json!(true)
+    );
+    assert!(has_layer("Drawn"));
+    with(|app| app.add_rectangle(5.0, 5.0, 10.0, 10.0)).expect("rectangle");
+    let refused = agent.step("undo");
+    assert!(!refused.ok);
+    let error = refused.error.expect("why");
+    assert!(
+        error.contains("was made in the editor, not through automation; undo it there"),
+        "{error}"
+    );
+}
+
+// -- 6 to 10: copies, drafts and failures ---------------------------------------------------------
+
+fn dont_save_drops_the_copy_too() {
+    let dir = start("dont-save");
+    let path = open_poster(&dir);
+    autosave_off();
+    with(|app| app.add_rectangle(5.0, 5.0, 10.0, 10.0)).expect("rectangle");
+    later(LATER);
+    assert_eq!(copies().len(), 1);
+    close();
+    assert!(asked());
+    answer(DISCARD);
+    assert_eq!(copies(), Vec::<String>::new());
+    assert_eq!(on_disk(&path), POSTER);
+}
+
+fn an_agents_save_ends_the_draft() {
+    let dir = start("agent-save");
+    let drafts = use_drafts();
+    shell().borrow_mut().dispatch("new");
+    with(|app| app.add_rectangle(5.0, 5.0, 10.0, 10.0)).expect("rectangle");
+    later(LATER);
+    assert_eq!(draft_count(&drafts), 1);
+    let mut agent = Agent::default();
+    let document = agent.document();
+    agent.done(
+        "save_file",
+        json!({ "document_id": document, "path": dir.join("a.fig") }),
+    );
+    assert_eq!(draft_count(&drafts), 0);
+}
+
+fn an_agents_save_ends_older_backups() {
+    let dir = start("agent-save-backup");
+    let path = open_poster_fig(&dir);
+    {
+        let shell = shell();
+        let shell = shell.borrow();
+        let mut workspace = shell.workspace.borrow_mut();
+        workspace
+            .recovery_store
+            .write(RecoverySnapshotInput {
+                id: "older".to_owned(),
+                document_name: "Poster".to_owned(),
+                fig_bytes: vec![1, 2, 3],
+                source: Some(
+                    desktop_services::recovery::copy_target_source(
+                        false,
+                        Some(&source_identity_for_path(&path)),
+                        true,
+                    )
+                    .flatten()
+                    .expect("a file"),
+                ),
+            })
+            .expect("write");
+    }
+    assert_eq!(copies(), ["older"]);
+    let mut agent = Agent::default();
+    agent.draws("Drawn");
+    let document = agent.document();
+    agent.done("save_file", json!({ "document_id": document }));
+    assert_eq!(copies(), Vec::<String>::new());
+}
+
+/// Waits for what the system reports about the file, and lets the app act on it.
+fn until(what: &str, done: impl Fn() -> bool) {
+    let deadline = Instant::now() + Duration::from_secs(8);
+    while !done() {
+        assert!(Instant::now() < deadline, "never: {what}");
+        std::thread::sleep(Duration::from_millis(50));
+        shell().borrow_mut().tick_services(None);
+    }
+}
+
+fn recent_paths() -> Vec<String> {
+    let shell = shell();
+    let shell = shell.borrow();
+    let documents = shell.workspace.borrow().recent_documents();
+    documents
+        .iter()
+        .filter_map(|document| document.path().map(str::to_owned))
+        .collect()
+}
+
+fn a_file_moved_away_is_not_written_again() {
+    let dir = start("gone");
+    let path = open_poster(&dir);
+    std::thread::sleep(Duration::from_millis(300));
+    later(RECENT_WRITE_MS as u64 + 200);
+    let elsewhere = dir.join("elsewhere");
+    std::fs::create_dir_all(&elsewhere).expect("dir");
+    let toasts = || {
+        let shell = shell();
+        let shell = shell.borrow();
+        let workspace = shell.workspace.borrow();
+        let app = workspace.active_app().expect("app");
+        let app = app.borrow();
+        app.services.file_watcher.is_none()
+    };
+    std::fs::rename(&path, elsewhere.join("Poster.pen")).expect("move");
+    until("the file is gone", toasts);
+    with(|app| app.add_rectangle(5.0, 5.0, 10.0, 10.0)).expect("rectangle");
+    later(LATER);
+    shell().borrow_mut().dispatch("save");
+    assert!(!Path::new(&path).exists(), "the old file came back");
+    assert_eq!(with(|app| app.document_name()), "Poster");
+    assert_eq!(recent_paths(), Vec::<String>::new());
+    let next = dir.join("Next.pen");
+    answers_save_with(&next);
+    shell().borrow_mut().dispatch("save");
+    assert!(next.exists(), "Save asks where");
+}
+
+fn a_restored_copy_stays_until_it_is_kept_elsewhere() {
+    let dir = start("restore");
+    let path = open_poster(&dir);
+    autosave_off();
+    with(|app| app.add_rectangle(5.0, 5.0, 10.0, 10.0)).expect("rectangle");
+    let bytes = with(|app| app.export_recovery_fig_bytes()).expect("bytes");
+    answer_close_without_saving();
+    {
+        let shell = shell();
+        let shell = shell.borrow();
+        let mut workspace = shell.workspace.borrow_mut();
+        workspace
+            .recovery_store
+            .write(RecoverySnapshotInput {
+                id: "crashed".to_owned(),
+                document_name: "Untitled".to_owned(),
+                fig_bytes: bytes,
+                source: None,
+            })
+            .expect("write");
+    }
+    shell().borrow_mut().recovery_restore("crashed");
+    assert_eq!(document_count(), 1);
+    assert_eq!(copies(), ["crashed"], "its only copy");
+    let next = Path::new(&path).with_file_name("Restored.fig");
+    answers_save_with(&next);
+    shell().borrow_mut().dispatch("save");
+    assert!(next.exists());
+    assert_eq!(copies(), Vec::<String>::new(), "the file keeps it now");
+}
+
+fn answer_close_without_saving() {
+    close();
+    if asked() {
+        answer(DISCARD);
+    }
+}
+
+fn a_document_that_cannot_be_written_says_so() {
+    let dir = start("encode");
+    let path = open_poster_fig(&dir);
+    // The `.fig` writer refuses a text that holds the null character.
+    rename("Box", "Bo\0x");
+    with(|app| {
+        app.add_rectangle(5.0, 5.0, 10.0, 10.0).expect("rectangle");
+        assert!(pairdraw_desktop::encode_document_for_path(&mut app.document, &path).is_err());
+    });
+    later(LATER);
+    assert!(
+        with(|app| app.services.save_failure.is_some()),
+        "autosave stopped without a word"
+    );
+    with(|app| app.services.save_failure = None);
+    assert!(with(|app| app.save_to(&path)).is_err());
+    assert!(with(|app| app.services.save_failure.is_some()));
+}
+
+// -- 12: a browser snapshot -----------------------------------------------------------------------
+
+fn redo_brings_a_browser_snapshot_back() {
+    let dir = start("snapshot");
+    open_poster(&dir);
+    with(|app| {
+        let page = app.page_id.spelled();
+        AppBrowserEditor::new(app).create_image_node(
+            "RECTANGLE",
+            &page,
+            ImageNodeProps {
+                name: "Snapshot".to_owned(),
+                x: 10.0,
+                y: 10.0,
+                width: 50.0,
+                height: 40.0,
+                fills: Vec::new(),
+                plugin_data: Vec::new(),
+            },
+        );
+    });
+    let id = layer("Snapshot");
+    let shell = shell();
+    assert!(shell.borrow_mut().dispatch("edit.undo"));
+    assert!(!has_layer("Snapshot"));
+    assert!(shell.borrow_mut().dispatch("edit.redo"));
+    assert!(has_layer("Snapshot"));
+    assert_eq!(layer("Snapshot"), id);
+    assert!(shell.borrow_mut().dispatch("edit.undo"));
+    assert!(!has_layer("Snapshot"));
+}
+
+// -- 11: the file dialogs -------------------------------------------------------------------------
+
+fn picks_images(paths: &[&Path]) {
+    let mut picker = QueuedFilePicker::default();
+    picker.images_queue.push_back(
+        paths
+            .iter()
+            .map(|path| path.to_string_lossy().into_owned())
+            .collect(),
+    );
+    shell().borrow_mut().file_picker = Box::new(picker);
+}
+
+fn place_image_takes_several_images() {
+    let dir = start("place-image");
+    open_poster(&dir);
+    let png = pairdraw_desktop::render::encode_rgba_png(&[200; 4 * 4 * 4], 4, 4).expect("png");
+    let (one, two, svg) = (
+        dir.join("One.png"),
+        dir.join("Two.png"),
+        dir.join("Three.svg"),
+    );
+    std::fs::write(&one, &png).expect("write");
+    std::fs::write(&two, &png).expect("write");
+    let markup = r#"<svg xmlns="http://www.w3.org/2000/svg" width="9" height="9"><rect width="9" height="9"/></svg>"#;
+    std::fs::write(&svg, markup).expect("write");
+    let before = layers().len();
+    picks_images(&[&one, &two, &svg]);
+    shell().borrow_mut().dispatch("place-image");
+    assert!(layers().len() >= before + 3, "{:?}", layers());
+
+    // A file that is no picture is named, not dropped without a word.
+    let count = layers().len();
+    let words = dir.join("Words.txt");
+    std::fs::write(&words, "words").expect("write");
+    picks_images(&[&words]);
+    shell().borrow_mut().dispatch("place-image");
+    picks_images(&[&dir.join("Missing.png")]);
+    shell().borrow_mut().dispatch("place-image");
+    assert_eq!(layers().len(), count);
+}
+
+fn the_save_dialog_keeps_the_kind_of_file() {
+    use pairdraw_desktop::shell::save_filter;
+    assert_eq!(save_filter("pairdraw-diagnostics.json").1, "json");
+    assert_eq!(save_filter("Hero.png").1, "png");
+    assert_eq!(save_filter("Poster.fig").1, "fig");
+    assert_eq!(save_filter("Poster").1, "fig");
+}
+
+// -- quitting from outside ------------------------------------------------------------------------
+
+fn the_system_asks_before_it_ends_the_app() {
+    let dir = start("terminate");
+    let path = open_poster(&dir);
+    assert!(windows::may_terminate(), "nothing to ask");
+    type_into_words("A long paragraph");
+    assert!(windows::may_terminate(), "autosave wrote it");
+    assert!(on_disk(&path).contains("A long paragraph"));
+    autosave_off();
+    with(|app| app.add_rectangle(5.0, 5.0, 10.0, 10.0)).expect("rectangle");
+    assert!(
+        !windows::may_terminate(),
+        "the unsaved question comes first"
+    );
+    assert_eq!(document_count(), 1);
+}
+
+fn an_open_path_is_asked_about() {
+    let dir = start("path");
+    open_poster(&dir);
+    shell().borrow_mut().set_tool("PEN");
+    let press = |x: f64, y: f64| {
+        with(|app| {
+            for kind in [PointerKind::Down, PointerKind::Up] {
+                app.pointer(kind, x, y, 0, Modifiers::default())
+                    .expect("pointer");
+            }
+        });
+    };
+    for (x, y) in [(300.0, 300.0), (420.0, 360.0), (500.0, 300.0)] {
+        press(x, y);
+    }
+    let id = with(|app| {
+        let App {
+            document,
+            editor,
+            input,
+            ..
+        } = app;
+        input
+            .finish_pen(editor, document.graph_mut(), false)
+            .expect("path");
+        app.editor.state.selected_ids[0].clone()
+    });
+    let saved = with(|app| {
+        app.mark_saved();
+        app.services.autosave.set_autosave_enabled(false);
+        app.document
+            .graph()
+            .node(&id)
+            .expect("layer")
+            .x
+            .value()
+            .copied()
+    });
+    let press = |key: &str| {
+        let event = key_event(key, false, false, false, false, false);
+        let shell = shell();
+        let mut shell = shell.borrow_mut();
+        assert!(
+            shell.canvas_key(&event) || shell.key_pressed(&event),
+            "{key:?}"
+        );
+    };
+    press("\n");
+    with(|app| {
+        assert!(app.path_open());
+        let path = app.input.gesture.node_edit.as_mut().expect("path");
+        path.selected_vertices.insert(0);
+    });
+    press("\u{F702}");
+    assert_eq!(
+        with(|app| app
+            .document
+            .graph()
+            .node(&id)
+            .expect("layer")
+            .x
+            .value()
+            .copied()),
+        saved,
+        "still being edited"
+    );
+    close();
+    assert!(asked());
+}
+
+// -- 14: autosave before the question -------------------------------------------------------------
+
+fn closing_at_once_saves_without_asking() {
+    let dir = start("close-at-once");
+    let path = open_poster(&dir);
+    with(|app| app.add_rectangle(5.0, 5.0, 10.0, 10.0)).expect("rectangle");
+    close();
+    assert!(!asked());
+    assert_eq!(document_count(), 0);
+    assert_ne!(on_disk(&path), POSTER);
+}
+
+// -- 15: damaged copies ---------------------------------------------------------------------------
+
+fn a_damaged_copy_does_not_hide_the_others() {
+    let dir = start("damaged");
+    let mut store = RecoveryStoreHandle::with_dir(dir.join("recovery"));
+    store
+        .write(RecoverySnapshotInput {
+            id: "good".to_owned(),
+            document_name: "Good".to_owned(),
+            fig_bytes: vec![1, 2, 3],
+            source: None,
+        })
+        .expect("write");
+    std::fs::write(dir.join("recovery/bad.0.json"), "{ cut off").expect("write");
+    let ids: Vec<String> = store.list_all().into_iter().map(|copy| copy.id).collect();
+    assert_eq!(ids, ["good"]);
+
+    let mut drafts = FileDraftStore::new(desktop_services::WriteRoots::for_home(&dir));
+    drafts
+        .write(DraftWriteInput {
+            id: "good".to_owned(),
+            name: "Good".to_owned(),
+            fig_bytes: vec![1, 2, 3],
+        })
+        .expect("write");
+    std::fs::write(drafts.dir().join("bad.0.json"), "{ cut off").expect("write");
+    let ids: Vec<String> = drafts
+        .list()
+        .expect("list")
+        .into_iter()
+        .map(|draft| draft.id)
+        .collect();
+    assert_eq!(ids, ["good"]);
+}
+
+// -- 16: a renamed file ---------------------------------------------------------------------------
+
+fn a_renamed_file_keeps_its_backup() {
+    let dir = start("renamed");
+    let path = open_poster(&dir);
+    autosave_off();
+    std::thread::sleep(Duration::from_millis(300));
+    later(RECENT_WRITE_MS as u64 + 200);
+    let next = dir.join("Banner.pen");
+    std::fs::rename(&path, &next).expect("rename");
+    until("the file moved", || {
+        with(|app| {
+            app.path
+                .as_deref()
+                .is_some_and(|path| path.ends_with("Banner.pen"))
+        })
+    });
+    assert_eq!(with(|app| app.document_name()), "Banner");
+    with(|app| app.add_rectangle(5.0, 5.0, 10.0, 10.0)).expect("rectangle");
+    later(LATER);
+    let now = with(|app| app.path.clone()).expect("path");
+    let shell = shell();
+    let shell = shell.borrow();
+    let backup = shell
+        .workspace
+        .borrow_mut()
+        .recovery_store
+        .take_file_backup(&source_identity_for_path(&now));
+    assert!(backup.is_some(), "the backup belongs to the new name");
+    let recent = shell.workspace.borrow().recent_documents();
+    let recent: Vec<&str> = recent.iter().filter_map(|entry| entry.path()).collect();
+    assert_eq!(recent, [now.as_str()]);
+}
+
+// -- 17: one tab for one file ---------------------------------------------------------------------
+
+fn an_agent_does_not_open_a_file_twice() {
+    let dir = start("agent-open");
+    allow_headless_windows(true);
+    open_poster(&dir);
+    let link = temp_dir().join("agent-open-link");
+    std::os::unix::fs::symlink(&dir, &link).expect("link");
+    let other_spelling = link.join("Poster.pen");
+    let mut agent = Agent::default();
+    agent.done("open_file", json!({ "path": other_spelling }));
+    assert_eq!(document_count(), 1);
+
+    // A file another window shows is not opened here.
+    let second = windows::open_window().expect("a window");
+    let second = windows::get(&second).expect("the new window");
+    let reply = agent.bridge.handle_request(
+        &mut second.shell.borrow_mut(),
+        ToolCallRequest {
+            command: "open_file".to_owned(),
+            args: json!({ "path": dir.join("Poster.pen") }),
+            cancelled: Arc::new(AtomicBool::new(false)),
+        },
+    );
+    assert_eq!(second.workspace.borrow().document_tabs().len(), 0);
+    assert!(reply.ok, "{:?}", reply.error);
+}
+
+// -- 18: Reload -----------------------------------------------------------------------------------
+
+fn reload_drops_the_rejected_copy_and_keeps_the_preference() {
+    let dir = start("reload");
+    let path = open_poster(&dir);
+    autosave_off();
+    with(|app| app.add_rectangle(5.0, 5.0, 10.0, 10.0)).expect("rectangle");
+    later(LATER);
+    assert_eq!(copies().len(), 1);
+    let reload = |name: &str| {
+        std::fs::write(&path, POSTER.replace("Box", name)).expect("write");
+        let tab = active_tab();
+        shell().borrow_mut().check_outside_change(&tab, true);
+        if shell().borrow().disk_change_open() {
+            shell().borrow_mut().disk_change_answer(0);
+        }
+        assert!(has_layer(name));
+    };
+    reload("From disk");
+    assert_eq!(copies(), Vec::<String>::new());
+
+    {
+        let shell = shell();
+        let shell = shell.borrow();
+        let mut workspace = shell.workspace.borrow_mut();
+        workspace.preferences.preferences["recovery"]["enabled"] = json!(false);
+        workspace.sync_recovery_preference();
+    }
+    reload("Again from disk");
+    with(|app| app.add_rectangle(5.0, 5.0, 10.0, 10.0)).expect("rectangle");
+    later(LATER);
+    assert_eq!(copies(), Vec::<String>::new());
+}
+
+// -- all of it ------------------------------------------------------------------------------------
+
+/// Slint's testing platform belongs to one thread, so the scenes run one after another in a single
+/// test; every failing one is named.
+#[test]
+fn nothing_made_is_lost() {
+    std::fs::create_dir_all(temp_dir()).expect("dir");
+    let scenes: &[(&str, fn())] = &[
+        ("01 typing, tab", typing_is_saved_when_the_tab_closes),
+        ("01 typing, ask", typing_is_asked_about_when_the_tab_closes),
+        ("01 typing, quit", typing_is_asked_about_on_quit),
+        ("01 typing, copy", typing_shows_as_unsaved_and_gets_a_copy),
+        ("01 typing, autosave", typing_is_autosaved),
+        ("01 pen", a_path_being_drawn_is_asked_about),
+        ("01 nudge", a_nudge_is_asked_about),
+        ("02 agent, autosave", an_agents_edit_is_autosaved),
+        ("02 agent, copy", an_agents_edit_gets_a_copy),
+        (
+            "13 one count",
+            a_change_outside_the_history_is_autosaved_with_the_others,
+        ),
+        ("03 discard", an_agent_that_discards_leaves_a_copy),
+        (
+            "03 discard, draft",
+            an_agent_that_discards_a_new_design_leaves_its_draft,
+        ),
+        ("04 reload", an_agent_cannot_undo_past_a_reload),
+        ("05 user undo", undo_takes_back_what_an_agent_did),
+        ("05 variables", undo_takes_back_an_agents_variables),
+        ("05 agent undo", an_agent_steps_through_the_same_history),
+        ("06 don't save", dont_save_drops_the_copy_too),
+        ("07 save, draft", an_agents_save_ends_the_draft),
+        ("07 save, backups", an_agents_save_ends_older_backups),
+        ("08 gone", a_file_moved_away_is_not_written_again),
+        (
+            "09 restore",
+            a_restored_copy_stays_until_it_is_kept_elsewhere,
+        ),
+        ("10 encode", a_document_that_cannot_be_written_says_so),
+        ("12 snapshot", redo_brings_a_browser_snapshot_back),
+        ("01 open path", an_open_path_is_asked_about),
+        ("11 place", place_image_takes_several_images),
+        ("11 dialogs", the_save_dialog_keeps_the_kind_of_file),
+        ("19 system quit", the_system_asks_before_it_ends_the_app),
+        ("14 close at once", closing_at_once_saves_without_asking),
+        ("15 damaged", a_damaged_copy_does_not_hide_the_others),
+        ("16 renamed", a_renamed_file_keeps_its_backup),
+        ("17 twice", an_agent_does_not_open_a_file_twice),
+        (
+            "18 reload",
+            reload_drops_the_rejected_copy_and_keeps_the_preference,
+        ),
+    ];
+    let only = std::env::var("SAFE_ONLY").unwrap_or_default();
+    let failed: Vec<&str> = scenes
+        .iter()
+        .filter(|(name, _)| name.contains(&only))
+        .filter(|(_, scene)| std::panic::catch_unwind(scene).is_err())
+        .map(|(name, _)| *name)
+        .collect();
+    std::fs::remove_dir_all(temp_dir()).expect("clean");
+    assert!(failed.is_empty(), "failed: {failed:#?}");
+}

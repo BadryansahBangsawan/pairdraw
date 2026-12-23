@@ -133,6 +133,8 @@ struct Windows {
     pending_quit: Option<HashSet<String>>,
     /// The windows that were busy when the shared settings changed, and hear it once they are free.
     behind: HashSet<String>,
+    /// Set while macOS asks whether the app may end; true once every window agreed.
+    system_quit: Option<bool>,
     /// The last window after it closed on macOS: off screen and empty, its menu bar still in use.
     parked: Option<EditorWindow>,
 }
@@ -446,10 +448,48 @@ pub(super) fn answer_quit(label: &str, approved: bool) {
 /// Ends the app: nothing is left to ask.
 pub(super) fn exit() {
     crate::styler::shutdown_styler();
+    let system_ends_it = with(|windows| {
+        windows
+            .system_quit
+            .as_mut()
+            .map(|agreed| *agreed = true)
+            .is_some()
+    });
+    if system_ends_it {
+        return;
+    }
     match host() {
         Some(host) => host.exit(),
         None => _ = slint::quit_event_loop(),
     }
+}
+
+/// The system asks whether the app may end: Quit in the Dock menu, logging out, shutting down.
+/// True when nothing is left to ask. Otherwise every window asks for its documents as it does for
+/// Quit in the menu, and the app ends itself once they agree.
+pub fn may_terminate() -> bool {
+    let Some(window) = front() else {
+        crate::styler::shutdown_styler();
+        return true;
+    };
+    let Ok(mut shell) = window.shell.try_borrow_mut() else {
+        // In the middle of something: asked as soon as it is free.
+        slint::Timer::single_shot(ASK_AGAIN, || {
+            if may_terminate() {
+                exit();
+            }
+        });
+        return false;
+    };
+    with(|windows| windows.system_quit = Some(false));
+    shell.quit_app();
+    let agreed = with(|windows| windows.system_quit.take()) == Some(true);
+    drop(shell);
+    if !agreed {
+        // Outside the system's own call, which a change of focus would come back into.
+        slint::Timer::single_shot(std::time::Duration::ZERO, move || bring_forward(&window));
+    }
+    agreed
 }
 
 // -- one window's half --------------------------------------------------------------------------

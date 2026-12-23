@@ -500,6 +500,12 @@ fn closing_drops_the_drag(stage: &Stage) {
     }
     stage.up(600.0, 400.0);
 
+    // Closing saves what autosave still owes and asks only when that is not enough.
+    let autosave = |enabled: bool| {
+        let mut app = stage.app.borrow_mut();
+        app.services.autosave.set_autosave_enabled(enabled);
+    };
+    autosave(false);
     let shape = drag();
     let tab = {
         let shell = stage.shell.borrow();
@@ -512,6 +518,7 @@ fn closing_drops_the_drag(stage: &Stage) {
     assert!(stage.window.get_unsaved_open());
     stage.shell.borrow_mut().unsaved_answer(2);
     stage.up(600.0, 400.0);
+    autosave(true);
 }
 
 fn escape_ends_a_rotation(stage: &Stage) {

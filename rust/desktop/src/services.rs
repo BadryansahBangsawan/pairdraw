@@ -518,6 +518,42 @@ impl DocumentServices {
         self.autosave.set_save_failure(Some(failure));
     }
 
+    /// The document could not be turned into a file: it stops autosave and shows as a failed write
+    /// does.
+    pub fn note_encode_failed(&mut self, error: &str) {
+        let failure = SaveFailure {
+            code: None,
+            error: error.to_owned(),
+        };
+        self.save_failure = Some(failure.clone());
+        self.autosave.set_save_failure(Some(failure));
+    }
+
+    /// `followMovedFile`: what is kept of the file goes by its new name from here on.
+    fn follow_moved(&mut self, path: &str) {
+        let next = PathBuf::from(path);
+        let writable = can_save_in_place(path);
+        self.watch = Some(OutsideWatch::new(next.clone(), self.watch_clock_ms));
+        self.last_fingerprint = read_file_fingerprint(&next);
+        self.file_watcher = FileWatcher::start(&next).ok();
+        self.disk_change.follow(Some(path.to_owned()));
+        self.autosave.set_has_writable_source(writable);
+        self.recovery.set_has_writable_source(writable);
+        self.recovery
+            .set_file_source(Some(source_identity_for_path(path)));
+    }
+
+    /// `leaveMissingFile`: the document has no file any more.
+    fn leave_missing(&mut self) {
+        self.watch = None;
+        self.last_fingerprint = None;
+        self.file_watcher = None;
+        self.disk_change.follow(None);
+        self.autosave.set_has_writable_source(false);
+        self.recovery.set_has_writable_source(false);
+        self.recovery.set_file_source(None);
+    }
+
     /// Checks whether autosave should run or defer due to a disk fingerprint mismatch (R14).
     pub fn check_disk_before_autosave(&self, path: &str) -> AutosaveDiskCheck {
         let current = read_file_fingerprint(Path::new(path));
@@ -550,15 +586,11 @@ impl DocumentServices {
                     outcomes.push(outcome);
                 }
                 WatchOutcome::Moved(new_path) => {
-                    let next = PathBuf::from(new_path);
-                    self.watch = Some(OutsideWatch::new(next.clone(), self.watch_clock_ms));
-                    self.last_fingerprint = read_file_fingerprint(&next);
-                    self.file_watcher = FileWatcher::start(&next).ok();
-                    self.disk_change.follow(Some(new_path.clone()));
+                    self.follow_moved(new_path);
                     outcomes.push(outcome);
                 }
                 WatchOutcome::Gone => {
-                    self.file_watcher = None;
+                    self.leave_missing();
                     outcomes.push(outcome);
                 }
             }

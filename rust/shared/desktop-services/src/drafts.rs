@@ -260,9 +260,8 @@ impl FileDraftStore {
             Err(error) if error.kind() == io::ErrorKind::NotFound => return Ok(None),
             Err(error) => return Err(error),
         };
-        serde_json::from_str(&text)
-            .map(Some)
-            .map_err(|error| io::Error::new(io::ErrorKind::InvalidData, error.to_string()))
+        // A meta cut off or damaged is an interrupted write: the other drafts still count.
+        Ok(serde_json::from_str(&text).ok())
     }
 
     fn newest_valid(&self, id: &str) -> io::Result<Option<(DraftFileMeta, Vec<u8>)>> {
@@ -750,6 +749,22 @@ mod tests {
         fn drop(&mut self) {
             let _ = fs::remove_dir_all(&self.0);
         }
+    }
+
+    #[test]
+    fn a_damaged_meta_hides_no_other_draft() {
+        let scratch = Scratch::new();
+        let mut store = FileDraftStore::with_clock(scratch.1.clone(), || 0);
+        store
+            .write(DraftWriteInput {
+                id: "d1".into(),
+                name: "Design".into(),
+                fig_bytes: b"FIG".to_vec(),
+            })
+            .unwrap();
+        fs::write(store.dir().join("bad.0.json"), b"{ cut off").unwrap();
+        assert_eq!(store.list().unwrap().len(), 1);
+        assert!(store.read("bad").unwrap().is_none());
     }
 
     #[test]

@@ -30,7 +30,7 @@ use scene_graph::types::{
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value, json};
 
-use crate::shell::canvas_input::drops::place_files;
+use crate::shell::canvas_input::drops::{bring_back, place_files};
 use url::Url;
 
 use crate::App;
@@ -703,10 +703,20 @@ impl BrowserEditor for AppBrowserEditor<'_> {
                 let crate::App {
                     document, editor, ..
                 } = self.app;
+                let created = document.graph().node(&id).cloned();
                 editor.push_undo_entry(
                     document.graph_mut(),
                     &undo_label,
-                    move |_ed, _g| Ok(()),
+                    move |ed, g| {
+                        bring_back(g, created.as_slice())?;
+                        ed.set_selected_ids(
+                            created
+                                .iter()
+                                .filter_map(|node| node.id.value().cloned())
+                                .collect(),
+                        );
+                        Ok(())
+                    },
                     move |ed, g| {
                         let _ = g.delete_node(&created_id);
                         ed.set_selected_ids(prev_selection.clone());

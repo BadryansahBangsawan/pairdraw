@@ -16,6 +16,8 @@ use ui_theme::accent::{AccentPreference, AccentTheme, resolve_accent_palette};
 use ui_theme::messages::{MessageValue, message};
 use ui_theme::theme::{AppTheme, ResolvedTheme};
 
+use app_editor_extras::place::files::PLACE_IMAGE_EXTENSIONS;
+
 use crate::clipboard::ClipboardAction;
 use crate::command_labels::COMMAND_LABEL_KEYS;
 use crate::fuzzy::{Record, fuzzy_search};
@@ -1194,8 +1196,20 @@ pub struct Shell {
 pub trait FilePicker {
     /// A `.fig`, `.jam` or `.pen` to open, or `None` when cancelled.
     fn pick_open(&mut self) -> Option<String>;
+    /// An image to fill a layer with, or `None` when cancelled.
+    fn pick_image(&mut self) -> Option<String> {
+        self.pick_open()
+    }
+    /// Images and SVG to place; empty when cancelled.
+    fn pick_images(&mut self) -> Vec<String> {
+        self.pick_open().into_iter().collect()
+    }
     /// Where to save `name`, or `None` when cancelled.
     fn pick_save(&mut self, name: &str) -> Option<String>;
+    /// Where to save a document called `name`, in one of the formats the app writes.
+    fn pick_save_document(&mut self, name: &str) -> Option<String> {
+        self.pick_save(name)
+    }
     /// A directory to select (e.g. MCP root directory), or `None` when cancelled.
     fn pick_folder(&mut self) -> Option<String> {
         None
@@ -1231,6 +1245,7 @@ impl FilePicker for NoFilePicker {
 #[derive(Default)]
 pub struct QueuedFilePicker {
     pub open_queue: std::collections::VecDeque<String>,
+    pub images_queue: std::collections::VecDeque<Vec<String>>,
     pub save_queue: std::collections::VecDeque<String>,
     pub folder_queue: std::collections::VecDeque<String>,
     pub token_files_queue: std::collections::VecDeque<Vec<String>>,
@@ -1241,6 +1256,12 @@ pub struct QueuedFilePicker {
 impl FilePicker for QueuedFilePicker {
     fn pick_open(&mut self) -> Option<String> {
         self.open_queue.pop_front()
+    }
+
+    fn pick_images(&mut self) -> Vec<String> {
+        self.images_queue
+            .pop_front()
+            .unwrap_or_else(|| self.open_queue.pop_front().into_iter().collect())
     }
 
     fn pick_save(&mut self, _name: &str) -> Option<String> {
@@ -1264,6 +1285,19 @@ impl FilePicker for QueuedFilePicker {
     }
 }
 
+/// The kind of file the save dialog offers for `name`: the panel replaces any other extension.
+pub fn save_filter(name: &str) -> (String, String) {
+    match std::path::Path::new(name)
+        .extension()
+        .and_then(|extension| extension.to_str())
+    {
+        Some(extension) if !extension.eq_ignore_ascii_case("fig") => {
+            (extension.to_uppercase(), extension.to_owned())
+        }
+        _ => ("Figma design".to_owned(), "fig".to_owned()),
+    }
+}
+
 /// The system dialogs (`rfd`, the macOS `NSOpenPanel`/`NSSavePanel`).
 pub struct SystemFilePicker;
 
@@ -1275,9 +1309,42 @@ impl FilePicker for SystemFilePicker {
             .map(|path| path.to_string_lossy().into_owned())
     }
 
+    fn pick_image(&mut self) -> Option<String> {
+        rfd::FileDialog::new()
+            .add_filter(
+                text_or("menu", "imageFiles", "Images"),
+                &["png", "jpg", "jpeg", "webp"],
+            )
+            .pick_file()
+            .map(|path| path.to_string_lossy().into_owned())
+    }
+
+    fn pick_images(&mut self) -> Vec<String> {
+        rfd::FileDialog::new()
+            .add_filter(
+                text_or("menu", "imageFiles", "Images"),
+                &PLACE_IMAGE_EXTENSIONS,
+            )
+            .pick_files()
+            .unwrap_or_default()
+            .iter()
+            .map(|path| path.to_string_lossy().into_owned())
+            .collect()
+    }
+
     fn pick_save(&mut self, name: &str) -> Option<String> {
+        let (label, extension) = save_filter(name);
+        rfd::FileDialog::new()
+            .add_filter(label, &[extension])
+            .set_file_name(name)
+            .save_file()
+            .map(|path| path.to_string_lossy().into_owned())
+    }
+
+    fn pick_save_document(&mut self, name: &str) -> Option<String> {
         rfd::FileDialog::new()
             .add_filter("Figma design", &["fig"])
+            .add_filter("Pencil.dev file", &["pen"])
             .set_file_name(name)
             .save_file()
             .map(|path| path.to_string_lossy().into_owned())
@@ -1611,24 +1678,8 @@ impl Shell {
                 self.run_clipboard_action(ClipboardAction::CopyAsPng);
             }
             "place-image" => {
-                if let Some(path) = self.file_picker.pick_open()
-                    && let Ok(bytes) = std::fs::read(&path)
-                {
-                    let name = std::path::Path::new(&path)
-                        .file_name()
-                        .and_then(|n| n.to_str())
-                        .unwrap_or("file");
-                    let mime = if name.to_ascii_lowercase().ends_with(".svg") {
-                        "image/svg+xml"
-                    } else if name.to_ascii_lowercase().ends_with(".png") {
-                        "image/png"
-                    } else {
-                        "application/octet-stream"
-                    };
-                    if let Err(error) = self.place_file(name, mime, &bytes) {
-                        self.toast(&error, ToastTone::Error);
-                    }
-                }
+                let picked = self.file_picker.pick_images();
+                self.place_images(&picked);
             }
             _ => return false,
         }

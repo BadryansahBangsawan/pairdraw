@@ -15,8 +15,9 @@ use app_documents::files::{
 };
 use app_documents::recent::RecentDocument;
 use app_documents::registry::{DocumentCommand, ResolveOptions, SessionDocumentState};
+use core_editor::e4::Recording;
 use pairdraw_mcp_host::{
-    HostCallSession, call_names_node, host_app_command_name, request_edits_document,
+    HostCallSession, LiveCallResult, call_names_node, host_app_command_name, request_edits_document,
 };
 use pairdraw_mcp_manifest::MCP_VERSION;
 use pairdraw_mcp_manifest::policy::{ToolPolicy, ToolScope};
@@ -231,8 +232,6 @@ pub struct DesktopMcpBridge {
     /// `editor-2:` before the ids of a window beside `main` (`windowDocumentId`), so an id names
     /// one document across windows.
     id_prefix: String,
-    /// Per-tab `HostCallSession` (reuses `pairdraw-mcp-host`'s `run_actor_request` -> `handle_request`).
-    sessions: HashMap<String, HostCallSession>,
     /// Shared clipboard state for browser element capture imports over MCP.
     browser_clipboard: std::rc::Rc<std::cell::RefCell<crate::clipboard::DesktopClipboard>>,
 }
@@ -244,12 +243,78 @@ impl Default for DesktopMcpBridge {
             display_reverse: HashMap::new(),
             next_display: 1,
             id_prefix: String::new(),
-            sessions: HashMap::new(),
             browser_clipboard: std::rc::Rc::new(std::cell::RefCell::new(
                 crate::clipboard::DesktopClipboard::new(),
             )),
         }
     }
+}
+
+/// `stepHistory(target, direction)` (`bridge/app-handlers.ts`): the history is shared with the
+/// person in the editor, so an agent steps only through its own changes, and only while they are
+/// on top.
+fn step_history(app: &mut crate::App, redo: bool) -> LiveCallResult {
+    let page = app.page_id.clone();
+    let reply = stepped(app, redo);
+    let edited = reply
+        .result
+        .as_ref()
+        .is_some_and(|result| result["applied"] == json!(true));
+    LiveCallResult {
+        reply,
+        edited,
+        undo_label: None,
+        page_changed: app.page_id != page,
+        current_page_id: Some(app.page_id.spelled()),
+    }
+}
+
+fn stepped(app: &mut crate::App, redo: bool) -> ToolCallReply {
+    if app.path_open() {
+        return ToolCallReply::err(
+            "The document is in vector edit mode; finish editing in the app first",
+        );
+    }
+    let crate::App {
+        document, editor, ..
+    } = app;
+    if let Err(error) = editor.flush_nudge(document.graph_mut()) {
+        return ToolCallReply::err(error);
+    }
+    let undo = &editor.undo;
+    let (available, label) = if redo {
+        (undo.can_redo(), undo.redo_label())
+    } else {
+        (undo.can_undo(), undo.undo_label())
+    };
+    if !available {
+        return ToolCallReply::ok(json!({ "applied": false, "label": null }));
+    }
+    let label = label.map(|label| label.spelled()).unwrap_or_default();
+    if !label.starts_with("Agent: ") {
+        let (change, direction) = if redo {
+            ("last undone change", "redo")
+        } else {
+            ("last change", "undo")
+        };
+        let named = if label.is_empty() {
+            String::new()
+        } else {
+            format!(" (\"{label}\")")
+        };
+        return ToolCallReply::err(format!(
+            "The {change}{named} was made in the editor, not through automation; {direction} it there"
+        ));
+    }
+    if let Err(error) = editor.undo_or_redo(document.graph_mut(), redo) {
+        return ToolCallReply::err(error);
+    }
+    app.follow_edit();
+    app.follow_page();
+    app.sync_view();
+    app.dirty = true;
+    let _ = app.render.prepare(app.document.graph(), &app.page_id);
+    ToolCallReply::ok(json!({ "applied": true, "label": label }))
 }
 
 impl DesktopMcpBridge {
@@ -306,7 +371,6 @@ impl DesktopMcpBridge {
             .into_iter()
             .map(|(id, _, _)| id)
             .collect();
-        self.sessions.retain(|id, _| open.contains(id));
         self.display_ids.retain(|id, display| {
             if open.contains(id) {
                 true
@@ -315,6 +379,17 @@ impl DesktopMcpBridge {
                 false
             }
         });
+    }
+
+    /// The target of a file an agent of another window asked for, which `tab_id` of this one shows.
+    pub(crate) fn shown_here(
+        &mut self,
+        shell: &Shell,
+        tab_id: &str,
+        session_id: Option<&str>,
+    ) -> Value {
+        Self::remember_opened(shell, tab_id, session_id, false);
+        self.target_json(shell, tab_id)
     }
 
     fn target_json(&mut self, shell: &Shell, tab_id: &str) -> Value {
@@ -447,26 +522,14 @@ impl DesktopMcpBridge {
         shell: &mut Shell,
         path: &str,
         session_id: Option<&str>,
-    ) -> Result<String, String> {
-        let existing = shell
-            .workspace
-            .borrow()
-            .registry
-            .tabs()
-            .iter()
-            .find(|tab| tab.is_document() && tab.path.as_deref() == Some(path))
-            .map(|tab| tab.id.clone());
-        if let Some(tab_id) = existing {
-            shell.workspace.borrow_mut().switch_tab(&tab_id);
-            Self::remember_opened(shell, &tab_id, session_id, false);
-            shell.refresh_after_mcp_change();
-            return Ok(tab_id);
-        }
-        let tab_id = shell.workspace.borrow_mut().open_path(path)?;
-        self.display_of(&tab_id);
-        Self::remember_opened(shell, &tab_id, session_id, false);
+    ) -> Result<Value, String> {
+        let tab_id = match shell.open_for_agent(path, session_id)? {
+            Ok(tab_id) => tab_id,
+            Err(target) => return Ok(target),
+        };
+        let target = self.shown_here(shell, &tab_id, session_id);
         shell.refresh_after_mcp_change();
-        Ok(tab_id)
+        Ok(target)
     }
 
     fn new_document(
@@ -483,7 +546,7 @@ impl DesktopMcpBridge {
                 .app_of(&tab_id)
                 .ok_or_else(|| "New document missing".to_owned())?;
             app.borrow_mut().save_to(path)?;
-            shell.workspace.borrow_mut().remember_recent(path);
+            shell.after_save(&app, path);
             shell.workspace.borrow_mut().sync_tabs();
         }
         self.display_of(&tab_id);
@@ -553,7 +616,7 @@ impl DesktopMcpBridge {
             .app_of(&target.tab_id)
             .ok_or_else(|| format!("Document \"{}\" not found", target.tab_id))?;
         app.borrow_mut().save_to(&path)?;
-        shell.workspace.borrow_mut().remember_recent(&path);
+        shell.after_save(&app, &path);
         shell.workspace.borrow_mut().sync_tabs();
         if let Some(tab) = shell
             .workspace
@@ -595,11 +658,14 @@ impl DesktopMcpBridge {
             .borrow_mut()
             .registry
             .resolve_automation_target(document_id.as_deref(), page_id, &options)?;
+        let app = shell
+            .workspace
+            .borrow()
+            .app_of(&target.tab_id)
+            .ok_or_else(|| format!("Document \"{}\" not found", target.tab_id))?;
+        shell.settle(&app);
         let (dirty, name) = {
             let ws = shell.workspace.borrow();
-            let app = ws
-                .app_of(&target.tab_id)
-                .ok_or_else(|| format!("Document \"{}\" not found", target.tab_id))?;
             let tab = ws
                 .registry
                 .get_tab(&target.tab_id)
@@ -616,6 +682,8 @@ impl DesktopMcpBridge {
             }
             if unsaved == "save" {
                 self.save_document(shell, args, session_id, cli_facing)?;
+            } else {
+                shell.keep_copies(&app);
             }
         }
         let known = session_id.map(|s| shell.workspace.borrow_mut().registry.session_document(s));
@@ -709,9 +777,9 @@ impl DesktopMcpBridge {
                             );
                         };
                         match self.open_document(shell, path, session_ref) {
-                            Ok(tab_id) => ToolCallReply::ok(json!({
+                            Ok(target) => ToolCallReply::ok(json!({
                                 "opened": true,
-                                "target": self.target_json(shell, &tab_id),
+                                "target": target,
                                 "diagnostics": [],
                             })),
                             Err(message) => ToolCallReply::err(message),
@@ -781,9 +849,9 @@ impl DesktopMcpBridge {
                     return ToolCallReply::err("Missing \"path\" in args");
                 };
                 match self.open_document(shell, path, session_ref) {
-                    Ok(tab_id) => ToolCallReply::ok(json!({
+                    Ok(target) => ToolCallReply::ok(json!({
                         "opened": true,
-                        "target": self.target_json(shell, &tab_id),
+                        "target": target,
                         "diagnostics": [],
                     })),
                     Err(message) => ToolCallReply::err(message),
@@ -1022,7 +1090,7 @@ impl DesktopMcpBridge {
                 target_json["pageId"] = Value::String(target_page_id.clone());
                 target_json["pageName"] = Value::String(target_page_name.clone());
             }
-            let session = self.sessions.entry(target_tab_id.clone()).or_default();
+            let mut session = HostCallSession::new();
             session.set_browser_app(Some(Box::new(crate::browser::DesktopBrowserApp)));
             let _guard = crate::browser::BrowserDispatchGuard::enter(
                 crate::browser::ActiveBrowserDispatch {
@@ -1038,7 +1106,7 @@ impl DesktopMcpBridge {
             if edited_flag.load(Ordering::Acquire) {
                 res.edited = true;
                 let mut app = app_rc.borrow_mut();
-                app.mcp_edits = app.mcp_edits.saturating_add(1);
+                app.mark_changed();
                 app.dirty = true;
                 let crate::App {
                     render,
@@ -1049,11 +1117,13 @@ impl DesktopMcpBridge {
                 let _ = render.prepare(document.graph(), page_id);
             }
             res
+        } else if matches!(req.command.as_str(), "undo" | "redo") {
+            step_history(&mut app_rc.borrow_mut(), req.command == "redo")
         } else {
             let mut app = app_rc.borrow_mut();
             let real_graph = app.document.swap_graph(placeholder_graph);
             let real_editor = std::mem::replace(&mut app.editor, placeholder_editor);
-            let session = self.sessions.entry(target_tab_id.clone()).or_default();
+            let mut session = HostCallSession::new();
             let runtime = {
                 let ws = shell.workspace.borrow();
                 crate::media::build_image_ai_runtime(
@@ -1070,8 +1140,18 @@ impl DesktopMcpBridge {
             } else {
                 Some(target_page_id.as_str())
             };
-            let (real_editor, real_graph, res) =
+            // `recordEdit`: what the tool changed is one step of the history the agent shares with
+            // the person.
+            let step = pairdraw_mcp_host::write_call_label(&req).map(|label| {
+                let variables = real_graph.vars().clone();
+                (label, variables, Recording::start(&real_graph))
+            });
+            let (mut real_editor, mut real_graph, res) =
                 session.execute_owned(real_editor, real_graph, &req, page_opt);
+            if let Some((label, variables, recording)) = step {
+                let change = recording.finish(&real_graph);
+                real_editor.push_recorded_edit(&mut real_graph, &label, change, variables);
+            }
             app.editor = real_editor;
             let _ = app.document.swap_graph(real_graph);
             if let Some(after_page) = res.current_page_id.as_deref()
@@ -1080,7 +1160,7 @@ impl DesktopMcpBridge {
                 app.page_id = scene_graph::types::JsString::from(after_page);
             }
             if res.edited {
-                app.mcp_edits = app.mcp_edits.saturating_add(1);
+                app.mark_changed();
                 app.dirty = true;
                 let crate::App {
                     render,
@@ -1096,7 +1176,6 @@ impl DesktopMcpBridge {
         let failed = pairdraw_mcp_host::reply_call_failed(&call_result.reply);
         if opened_for_call && failed {
             shell.workspace.borrow_mut().remove_tab(&target_tab_id);
-            self.sessions.remove(&target_tab_id);
             shell.refresh_after_mcp_change();
             return call_result.reply;
         }

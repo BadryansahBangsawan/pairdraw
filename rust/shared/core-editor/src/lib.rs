@@ -478,17 +478,21 @@ impl Editor {
         forward: impl FnMut(&mut Editor, &mut Graph) -> R<()> + 'static,
         inverse: impl FnMut(&mut Editor, &mut Graph) -> R<()> + 'static,
     ) {
-        self.next_custom_action += 1;
-        let forward_id = self.next_custom_action;
-        self.custom_actions
-            .insert(forward_id, CustomAction(Box::new(forward)));
-        self.next_custom_action += 1;
-        let inverse_id = self.next_custom_action;
-        self.custom_actions
-            .insert(inverse_id, CustomAction(Box::new(inverse)));
-        let forward = Program::Run(Act::Callback(forward_id));
-        let inverse = Program::Run(Act::Callback(inverse_id));
+        let forward = self.custom_action(forward);
+        let inverse = self.custom_action(inverse);
         self.push(g, label, forward, inverse);
+    }
+
+    /// Keeps `action` for the undo steps that run it.
+    pub(crate) fn custom_action(
+        &mut self,
+        action: impl FnMut(&mut Editor, &mut Graph) -> R<()> + 'static,
+    ) -> Program<Act> {
+        self.next_custom_action += 1;
+        let id = self.next_custom_action;
+        self.custom_actions
+            .insert(id, CustomAction(Box::new(action)));
+        Program::Run(Act::Callback(id))
     }
 
     /// `ctx.undo.pushStep(entry)`: a step of its own, outside the batches being built and

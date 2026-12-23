@@ -424,7 +424,7 @@ impl Shell {
     }
 
     pub(super) fn choose_image(&mut self) {
-        let Some(path) = self.file_picker.pick_open() else {
+        let Some(path) = self.file_picker.pick_image() else {
             return;
         };
         self.fill_with_file(Path::new(&path));

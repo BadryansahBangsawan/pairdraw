@@ -15,7 +15,8 @@ use scene_graph::scene::fields::{PatchExt, to_patch};
 use scene_graph::types::{Field, JsString, NodeField, NodePatch, SceneNode, Slot};
 use slint::ComponentHandle;
 
-use super::super::{Shell, ToastTone};
+use super::super::home::fill;
+use super::super::{Shell, ToastTone, text_or};
 use crate::browser::image_fills_patch;
 use crate::clipboard::resolve_paste_target;
 use crate::media::{decode_raster_dimensions, node_stem};
@@ -72,7 +73,7 @@ fn copies(graph: &Graph, id: &JsString, into: &mut Vec<SceneNode>) {
     }
 }
 
-fn bring_back(graph: &mut Graph, layers: &[SceneNode]) -> Done<()> {
+pub(crate) fn bring_back(graph: &mut Graph, layers: &[SceneNode]) -> Done<()> {
     for layer in layers {
         let (Some(kind), Some(Some(parent))) = (layer.type_.value(), layer.parent_id.value())
         else {
@@ -353,6 +354,48 @@ impl Shell {
             Ok(true) => self.after_panel_edit(),
             Ok(false) => {}
             Err(error) => eprintln!("Failed to place dropped files: {error}"),
+        }
+    }
+
+    /// `placeFilesInView`: the images and SVG files chosen go to the middle of the view.
+    pub(in crate::shell) fn place_images(&mut self, paths: &[String]) {
+        if paths.is_empty() {
+            return;
+        }
+        let read: Result<Vec<PlacedFile>, std::io::Error> = paths
+            .iter()
+            .filter(|path| is_canvas_file(Path::new(path)))
+            .map(|path| Ok(place_image_file(path, std::fs::read(path)?)))
+            .collect();
+        let placed = read.map_err(|error| error.to_string()).and_then(|files| {
+            let Some(app) = self.app() else {
+                return Ok(true);
+            };
+            let (x, y) = self.viewport_canvas_center(&app.borrow());
+            place_files(&mut app.borrow_mut(), &files, x, y)
+        });
+        match placed {
+            Ok(true) => self.after_panel_edit(),
+            Ok(false) => self.toast(
+                &text_or(
+                    "notifications",
+                    "placeImageUnsupported",
+                    "Choose a PNG, JPEG, WebP, GIF, AVIF, or SVG file to place.",
+                ),
+                ToastTone::Error,
+            ),
+            Err(error) => self.toast(
+                &fill(
+                    &text_or(
+                        "notifications",
+                        "placeImageFailed",
+                        "Could not place the files: {error}",
+                    ),
+                    "error",
+                    &error,
+                ),
+                ToastTone::Error,
+            ),
         }
     }
 

@@ -237,6 +237,25 @@ impl App {
         true
     }
 
+    /// Text being typed, a path being drawn or edited and a run of arrow keys become the undo
+    /// steps they would once done.
+    pub(crate) fn settle(&mut self) -> Done<()> {
+        self.commit_text()?;
+        self.finish_path()?;
+        let _measurer = self.render.font_host().map(|host| host.install());
+        let App {
+            document,
+            editor,
+            input,
+            ..
+        } = self;
+        let graph = document.graph_mut();
+        if editor.pen_active() {
+            input.finish_pen(editor, graph, false)?;
+        }
+        editor.flush_nudge(graph)
+    }
+
     /// Escape: the path is done, its changes one undo step. Returns whether one was open.
     pub fn finish_path(&mut self) -> Done<bool> {
         let measurer = self.render.font_host().map(|host| host.install());

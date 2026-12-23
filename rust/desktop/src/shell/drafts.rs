@@ -59,6 +59,14 @@ impl Shell {
         }
     }
 
+    /// `closeTab` with `keepCopies`: an agent closes the document without its changes and nobody
+    /// is there to answer for them, so its draft or recovery copy is written now and stays.
+    pub(crate) fn keep_copies(&mut self, app: &Rc<RefCell<App>>) {
+        self.persist_draft(app);
+        let effect = app.borrow_mut().services.recovery.persist_now();
+        self.apply_recovery_effect(app, effect);
+    }
+
     fn write_draft(&mut self, app: &Rc<RefCell<App>>, request: DraftRequest) {
         let Some(store) = self.workspace.borrow().drafts.clone() else {
             return;
@@ -99,7 +107,7 @@ impl Shell {
                 let finish = app.services.drafts.finish_write(outcome);
                 let effect = finish.mark_saved.map(|_| {
                     app.mark_saved();
-                    let revision = app.editor.undo.changes();
+                    let revision = app.revision();
                     app.services.recovery.set_has_changes(false);
                     app.services.recovery.mark_protected(revision as i64)
                 });

@@ -56,7 +56,7 @@ fn run_child_relauncher(recovery_dir: PathBuf) {
         .expect("open headless session");
     let shell = headless_shell().expect("shell");
     shell.borrow().workspace.borrow_mut().recovery_store =
-        RecoveryStoreHandle::with_dir(recovery_dir.clone());
+        RecoveryStoreHandle::with_dir(recovery_dir);
     shell.borrow_mut().check_startup_recovery();
     assert!(
         shell.borrow().recovery_dialog_open(),
@@ -89,15 +89,17 @@ fn run_child_relauncher(recovery_dir: PathBuf) {
         "restored document must contain the drawn rectangle"
     );
     assert!(unsaved, "restored document must be marked unsaved");
-    // Snapshot files must be removed after restore.
-    let remaining = std::fs::read_dir(&recovery_dir)
-        .expect("read recovery dir")
-        .filter_map(Result::ok)
-        .count();
-    assert_eq!(
-        remaining, 0,
-        "snapshot files should be removed after restore"
-    );
+    // The document has no file yet, so the copy stays until a draft or a file holds it.
+    let kept: Vec<String> = shell
+        .borrow()
+        .workspace
+        .borrow_mut()
+        .recovery_store
+        .list_all()
+        .into_iter()
+        .map(|copy| copy.id)
+        .collect();
+    assert_eq!(kept, [snapshot_id], "the restored document's only copy");
     println!("RECOVERY_RESTORED_OK");
 }
 

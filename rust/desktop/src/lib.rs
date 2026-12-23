@@ -26,6 +26,8 @@ pub mod shot_labels;
 mod stale;
 pub mod storage;
 pub mod styler;
+#[cfg(target_os = "macos")]
+pub mod terminate;
 pub mod workspace;
 pub use core_editor::e3::viewport;
 
@@ -99,12 +101,12 @@ pub struct App {
     /// The name the document has when its file does not give it: a draft's, a copy's, or the one
     /// typed in its tab.
     pub name: Option<String>,
-    /// `undo.changes()` when the document was opened or last saved: `hasUnsavedChanges()` is a
-    /// history change since then.
-    saved_changes: u64,
-    /// Automation edits applied through the in-app MCP server (separate from `editor.undo`).
+    /// `savedRevision`: [`App::revision`] when the document was opened or last saved.
+    saved_revision: u64,
+    /// The changes the history does not hold: an agent's, typing, a new name.
     pub mcp_edits: u64,
-    saved_mcp_edits: u64,
+    /// The layer being typed into and its text when that was last counted as a change.
+    typed: Option<(JsString, Vec<u16>)>,
     /// The canvas pointer input (tools, drags, text typing).
     pub input: shell::canvas_input::Input,
     /// Counts overlay frames: the frame label cache rebuilds each frame (`sceneVersion`).
@@ -318,7 +320,7 @@ impl App {
         let mut app = App::with_document(document, width, height, theme)?;
         app.path = Some(path.to_owned());
         app.services =
-            services::DocumentServices::new_for_path(path, app.saved_changes, true, true);
+            services::DocumentServices::new_for_path(path, app.saved_revision, true, true);
         Ok(app)
     }
 
@@ -345,7 +347,7 @@ impl App {
         let document = Document::open_fig(bytes)?;
         let mut app = App::with_document(document, width, height, theme)?;
         app.services = services::DocumentServices::new_blank(
-            app.saved_changes,
+            app.revision(),
             recovery_enabled,
             autosave_enabled,
         );
@@ -410,10 +412,10 @@ impl App {
             dirty: true,
             pinch_base: None,
             path: None,
-            saved_changes: 0,
+            saved_revision: 0,
             mcp_edits: 0,
             name: None,
-            saved_mcp_edits: 0,
+            typed: None,
             input: shell::canvas_input::Input::default(),
             frame: std::cell::Cell::new(0),
             ime: None,
@@ -431,15 +433,44 @@ impl App {
             play: None,
         };
         app.recent_pages.push(app.page_id.clone());
-        app.saved_changes = app.editor.undo.changes();
-        app.services = services::DocumentServices::new_blank(app.saved_changes, true, true);
+        app.saved_revision = app.revision();
+        app.services = services::DocumentServices::new_blank(app.saved_revision, true, true);
         app.sync_editor_view();
         Ok(app)
     }
 
-    /// `hasUnsavedChanges()`: the history changed since the document was opened or saved.
+    /// `changes.revision()`: one count of everything that changed the document, whoever did it.
+    /// Autosave, recovery, the draft and the unsaved mark all go by it.
+    pub fn revision(&self) -> u64 {
+        self.editor.undo.changes().saturating_add(self.mcp_edits)
+    }
+
+    /// `hasUnsavedChanges()`: the document changed since it was opened or saved.
     pub fn has_unsaved_changes(&self) -> bool {
-        self.editor.undo.changes() != self.saved_changes || self.mcp_edits != self.saved_mcp_edits
+        self.revision() != self.saved_revision || self.typed_since()
+    }
+
+    /// Whether the text being typed is not counted yet: typing writes the layer as it goes, and
+    /// its undo step comes when the edit ends.
+    fn typed_since(&self) -> bool {
+        self.input
+            .text
+            .as_ref()
+            .is_some_and(|session| match &self.typed {
+                Some((id, text)) if *id == session.node_id => *text != session.text,
+                _ => session.text != session.before_text,
+            })
+    }
+
+    fn count_typing(&mut self) {
+        if self.typed_since() {
+            self.mark_changed();
+            self.typed = self
+                .input
+                .text
+                .as_ref()
+                .map(|session| (session.node_id.clone(), session.text.clone()));
+        }
     }
 
     /// `isBlankDocument()`: a new design nobody has edited or saved.
@@ -497,30 +528,31 @@ impl App {
             .unwrap_or_else(|| "Untitled".to_owned())
     }
 
-    /// `changes.markChanged()`: a change the history does not hold, such as a new name.
+    /// `changes.markChanged()`: a change the history does not hold, such as a new name. It counts
+    /// everywhere an edit does.
     pub fn mark_changed(&mut self) {
         self.mcp_edits = self.mcp_edits.saturating_add(1);
     }
 
     /// `changes.markSaved()`: everything up to now is kept somewhere.
     pub fn mark_saved(&mut self) {
-        self.saved_changes = self.editor.undo.changes();
-        self.saved_mcp_edits = self.mcp_edits;
+        self.count_typing();
+        self.saved_revision = self.revision();
     }
 
-    /// Exports `.fig` bytes without modifying `path` or `saved_changes` (for recovery snapshots).
+    /// Exports `.fig` bytes without modifying `path` or the saved revision (for recovery snapshots).
     pub fn export_recovery_fig_bytes(&mut self) -> Result<Vec<u8>, String> {
         let name = self.document_name();
         self.document.fig_bytes(&format!("{name}.fig"), None)
     }
 
-    /// Feeds the current undo revision into autosave and recovery state machines.
+    /// Feeds the current revision into the autosave, recovery and draft state machines.
     pub fn sync_services(&mut self) {
-        let revision = self.editor.undo.changes();
+        self.count_typing();
+        let revision = self.revision();
         let unsaved = self.has_unsaved_changes();
         self.services.sync_revision(revision, unsaved);
-        self.services
-            .sync_draft(revision.saturating_add(self.mcp_edits));
+        self.services.sync_draft(revision);
     }
 
     /// Reloads the document from `self.path`, replacing its graph and editor state while
@@ -538,7 +570,7 @@ impl App {
         reloaded.path = Some(path.clone());
         reloaded.services = services::DocumentServices::new_for_path(
             &path,
-            reloaded.saved_changes,
+            reloaded.saved_revision,
             recovery_enabled,
             autosave_enabled,
         );
@@ -551,7 +583,13 @@ impl App {
     /// Writes the document to `path` as a `.fig` (or `.pen` for a `.pen` path) through
     /// `desktop-services`' atomic writer, and marks it saved.
     pub fn save_to(&mut self, path: &str) -> Result<(), String> {
-        let bytes = encode_document_for_path(&mut self.document, path)?;
+        let bytes = match encode_document_for_path(&mut self.document, path) {
+            Ok(bytes) => bytes,
+            Err(error) => {
+                self.services.note_encode_failed(&error);
+                return Err(error);
+            }
+        };
         self.services.note_write_started();
         match self.services.write_atomic(path, &bytes) {
             Ok(()) => {
@@ -560,7 +598,7 @@ impl App {
                 }
                 self.path = Some(path.to_owned());
                 self.mark_saved();
-                let _ = self.services.note_saved(path, self.saved_changes);
+                let _ = self.services.note_saved(path, self.saved_revision);
                 Ok(())
             }
             Err(error) => {
@@ -955,6 +993,7 @@ impl App {
             ..
         } = self;
         input.commit_text(editor, document.graph_mut())?;
+        self.typed = None;
         self.dirty = true;
         Ok(true)
     }

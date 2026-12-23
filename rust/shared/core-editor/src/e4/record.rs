@@ -18,6 +18,7 @@ use scene_graph::scene::comments::COMMENTS;
 use scene_graph::scene::fields::{FIELD_NAMES, PatchExt, get, to_patch, undefined_field};
 use scene_graph::scene::plugin_data::{is_plugin_data_entry, without_plugin_data};
 use scene_graph::scene::undo::Program;
+use scene_graph::scene::variables::Tables;
 use scene_graph::types::{Field, JsString, NodeField, NodePatch, PluginDataEntry, SceneNode, Slot};
 
 use crate::{Act, Editor, R, child_ids, kind, node_id, truthy_parent};
@@ -593,6 +594,62 @@ impl Editor {
             }
         }
         result
+    }
+
+    /// `recordEdit(ctx, { label, ownStep: true }, run)` for an edit that ran outside the editor's
+    /// own actions, such as an agent's tool: `change` is what its [`Recording`] saw and
+    /// `variables` are the tables it started from. Returns whether there was anything to record.
+    pub fn push_recorded_edit(
+        &mut self,
+        g: &mut Graph,
+        label: &str,
+        change: Change,
+        variables: Tables,
+    ) -> bool {
+        let changed_variables = variables.variables() != g.vars().variables()
+            || variables.collections() != g.vars().collections();
+        if change.is_empty() && !changed_variables {
+            return false;
+        }
+        let tables = changed_variables.then(|| (variables, g.vars().clone()));
+        let (before, after) = tables.unzip();
+        let change = Rc::new(change);
+        let mut step = |tables: Option<Tables>, side| {
+            let layers = Program::Run(Act::E4(super::Act::Change(change.clone(), side)));
+            match tables {
+                Some(tables) => Program::Seq(vec![
+                    self.custom_action(move |editor, g| editor.put_back_variables(g, &tables)),
+                    layers,
+                ]),
+                None => layers,
+            }
+        };
+        let (forward, inverse) = (step(after, Side::After), step(before, Side::Before));
+        self.push_own_step(g, &JsString::from(label), forward, inverse);
+        true
+    }
+
+    /// `restoreRecords` of the variables and collections; the modes chosen since stay, and the
+    /// page on screen is laid out again, as bound values follow their variables.
+    fn put_back_variables(&mut self, g: &mut Graph, tables: &Tables) -> R<()> {
+        g.will_change_variables()?;
+        let active = g.vars().active_mode().clone();
+        g.restore_variables(tables.clone());
+        for (collection, mode) in active {
+            let known = g
+                .vars()
+                .collections()
+                .get(&collection)
+                .is_some_and(|found| found.modes.iter().any(|one| one.mode_id == mode));
+            if known {
+                g.set_active_mode(collection, mode);
+            }
+        }
+        let page = self.state.current_page_id.clone();
+        if g.node(&page).is_some() {
+            crate::layout::compute_all_layouts(&mut self.layout, g, Some(&page))?;
+        }
+        Ok(())
     }
 
     /// `replaceSubtree(ctx, rootId, snapshot)` (slots/history.ts:9).

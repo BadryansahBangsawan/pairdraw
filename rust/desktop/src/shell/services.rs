@@ -641,8 +641,8 @@ impl Shell {
                     app.services.note_write_started();
                     match app.services.write_atomic(&path, &bytes) {
                         Ok(()) => {
-                            let revision = app.editor.undo.changes();
-                            app.saved_changes = revision;
+                            app.mark_saved();
+                            let revision = app.revision();
                             let effect = app.services.note_saved(&path, revision);
                             Ok((revision, effect))
                         }
@@ -659,10 +659,13 @@ impl Shell {
                         }
                     }
                 }
-                Err(message) => Err(SaveOutcome::Failed(SaveFailure {
-                    code: None,
-                    error: message,
-                })),
+                Err(message) => {
+                    app.services.note_encode_failed(&message);
+                    Err(SaveOutcome::Failed(SaveFailure {
+                        code: None,
+                        error: message,
+                    }))
+                }
             }
         };
         match result {
@@ -799,10 +802,28 @@ impl Shell {
                         }
                     }
                     desktop_services::watch::WatchOutcome::Moved(new_path) => {
-                        app.borrow_mut().path = Some(new_path);
+                        let previous = {
+                            let mut app = app.borrow_mut();
+                            app.name = None;
+                            app.path.replace(new_path.clone())
+                        };
+                        let mut workspace = self.workspace.borrow_mut();
+                        if let Some(previous) = previous {
+                            workspace.forget_recent_file(&previous);
+                        }
+                        workspace.remember_recent(&new_path);
                         any_changed = true;
                     }
                     desktop_services::watch::WatchOutcome::Gone => {
+                        // Save asks where from here on instead of making the old file again.
+                        let previous = {
+                            let mut app = app.borrow_mut();
+                            app.name = Some(app.document_name());
+                            app.path.take()
+                        };
+                        if let Some(previous) = previous {
+                            self.workspace.borrow_mut().forget_recent_file(&previous);
+                        }
                         let message = fill(
                             &text_or(
                                 "notifications",
@@ -853,18 +874,27 @@ impl Shell {
     pub fn flush_all_autosaves(&mut self) {
         let tabs = self.workspace.borrow().document_tabs();
         for (tab_id, _, app) in tabs {
-            app.borrow_mut().sync_services();
-            let req = {
-                let mut a = app.borrow_mut();
-                if a.services.disk_change.is_pending() {
-                    None
-                } else {
-                    a.services.autosave.flush()
-                }
-            };
-            if let Some(req) = req {
-                self.run_autosave_for(&tab_id, req.version);
+            self.flush_autosave(&tab_id, &app);
+        }
+    }
+
+    /// `flushAutosave`: writes an edit autosave still owes, such as one made just before a close.
+    pub(super) fn flush_autosave(
+        &mut self,
+        tab_id: &str,
+        app: &std::rc::Rc<std::cell::RefCell<crate::App>>,
+    ) {
+        app.borrow_mut().sync_services();
+        let req = {
+            let mut a = app.borrow_mut();
+            if a.services.disk_change.is_pending() {
+                None
+            } else {
+                a.services.autosave.flush()
             }
+        };
+        if let Some(req) = req {
+            self.run_autosave_for(tab_id, req.version);
         }
     }
 
@@ -916,9 +946,20 @@ impl Shell {
             return;
         };
         crate::diagnostics_events::begin_preparation("document-reload");
+        // The copy of the changes given up here goes with them.
+        let copy_id = app.borrow().services.recovery.id().to_owned();
         let reloaded = app.borrow_mut().reload_from_disk();
         match reloaded {
             Ok(()) => {
+                {
+                    let mut workspace = self.workspace.borrow_mut();
+                    let _ = workspace.recovery_store.remove(&copy_id);
+                    let _ = app
+                        .borrow_mut()
+                        .services
+                        .recovery
+                        .set_enabled(workspace.recovery_enabled());
+                }
                 crate::diagnostics_events::document_reload_completed(self);
                 self.refresh_workspace();
                 (self.redraw)();
@@ -1051,8 +1092,8 @@ impl Shell {
                     &snapshot.fig_bytes,
                 );
                 match restored {
+                    // The document took the copy over: it stays until a draft or a file holds it.
                     Ok(_) => {
-                        let _ = self.workspace.borrow_mut().recovery_store.remove(id);
                         self.services_ui
                             .recovery_snapshots
                             .retain(|item| item.id != id);
@@ -1134,8 +1175,11 @@ impl Shell {
     pub fn request_quit(&mut self) -> bool {
         // A drag in progress is not saved half done.
         self.canvas_blur();
-        self.flush_all_autosaves();
         let open = self.workspace.borrow().document_tabs();
+        for (_, _, app) in &open {
+            self.settle(app);
+        }
+        self.flush_all_autosaves();
         for (_, _, app) in &open {
             self.persist_draft(app);
         }

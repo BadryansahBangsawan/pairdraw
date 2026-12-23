@@ -226,7 +226,7 @@ impl Workspace {
         app.path = Some(path.to_owned());
         app.services = crate::services::DocumentServices::new_for_path(
             path,
-            app.editor.undo.changes(),
+            app.revision(),
             self.recovery_enabled(),
             self.autosave_enabled(),
         );
@@ -313,9 +313,7 @@ impl Workspace {
                 if let Some(name) = name {
                     tab.name = name;
                 }
-                if path.is_some() {
-                    tab.path = path;
-                }
+                tab.path = path;
             }
         }
     }
@@ -554,6 +552,17 @@ impl Workspace {
             ids,
         );
         self.store_recent(&next);
+    }
+
+    /// `forgetRecentFile(path)`.
+    pub fn forget_recent_file(&mut self, path: &str) {
+        let ids: Vec<String> = self
+            .recent_documents()
+            .iter()
+            .filter(|document| document.path() == Some(path))
+            .map(|document| document.id().to_owned())
+            .collect();
+        self.forget_recent(&ids);
     }
 
     /// `pairdraw:home-files-sort`.

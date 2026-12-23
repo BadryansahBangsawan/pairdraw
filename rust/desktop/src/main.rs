@@ -2543,6 +2543,9 @@ fn run_gui(options: &Options) -> Result<(), String> {
         if !pairdraw_desktop::reopen::install() {
             eprintln!("The Dock icon cannot open a window again.");
         }
+        if !pairdraw_desktop::terminate::install() {
+            eprintln!("Quitting from the Dock does not ask for unsaved documents.");
+        }
     });
     if let Some(ui) = ui.upgrade() {
         ui.show().map_err(|error| format!("window: {error}"))?;

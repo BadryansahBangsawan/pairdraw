@@ -2,6 +2,9 @@
 //! recent files, `openFileDialog`, Save / Save As and the unsaved-changes prompt
 //! (`UnsavedChangesDialog.vue`, `requestDocumentClose`).
 
+use std::cell::RefCell;
+use std::rc::Rc;
+
 use slint::{ComponentHandle as _, ModelRc, SharedString, VecModel};
 
 use super::{Shell, ToastTone, home_lists, text, text_or};
@@ -386,6 +389,8 @@ impl Shell {
         self.canvas_blur();
         let app = self.workspace.borrow().app_of(tab_id);
         if let Some(app) = app {
+            self.settle(&app);
+            self.flush_autosave(tab_id, &app);
             self.persist_draft(&app);
         }
         let request = self.workspace.borrow_mut().request_close(tab_id);
@@ -447,12 +452,62 @@ impl Shell {
         if result == desktop_services::close::CloseResult::Discard
             && let Some(app) = &app
         {
+            let copy = app.borrow().services.recovery.id().to_owned();
+            let _ = self.workspace.borrow_mut().recovery_store.remove(&copy);
             self.discard_draft(app);
         }
         if result != desktop_services::close::CloseResult::Cancel {
             self.workspace.borrow_mut().remove_tab(&tab_id);
         }
         self.after_tab_change();
+    }
+
+    /// `afterSave`: the draft, the document's own copy and any older backup of the file hold
+    /// nothing the file lacks now.
+    pub(crate) fn after_save(&mut self, app: &Rc<RefCell<crate::App>>, path: &str) {
+        self.release_draft(app);
+        let own = app.borrow().services.recovery.id().to_owned();
+        let mut workspace = self.workspace.borrow_mut();
+        let _ = workspace.recovery_store.remove(&own);
+        workspace
+            .recovery_store
+            .remove_file_backups(&crate::services::source_identity_for_path(path));
+        workspace.remember_recent(path);
+    }
+
+    /// An agent opens `path`: the tab that shows the file comes forward, in this window or in
+    /// another, and only a file nobody has open is read. Returns the tab, or the target in the
+    /// other window.
+    pub(crate) fn open_for_agent(
+        &mut self,
+        path: &str,
+        session: Option<&str>,
+    ) -> Result<Result<String, serde_json::Value>, String> {
+        let shown = super::windows::document_tab(&self.workspace.borrow(), path);
+        if let Some(tab) = shown {
+            self.workspace.borrow_mut().switch_tab(&tab);
+            return Ok(Ok(tab));
+        }
+        if let Some((window, tab)) =
+            super::windows::other_document_window(self.window_label(), path)
+        {
+            let target = {
+                let mut shell = window
+                    .shell
+                    .try_borrow_mut()
+                    .map_err(|error| error.to_string())?;
+                shell.select_tab(&tab);
+                let mut bridge = std::mem::take(&mut shell.services_ui.mcp.bridge);
+                let target = bridge.shown_here(&shell, &tab, session);
+                shell.services_ui.mcp.bridge = bridge;
+                target
+            };
+            super::windows::bring_forward(&window);
+            return Ok(Err(target));
+        }
+        let tab = self.workspace.borrow_mut().open_path(path)?;
+        self.offer_recovered(&tab, path);
+        Ok(Ok(tab))
     }
 
     /// Save (`MOD+S`) or Save As: a `.fig` file in place, otherwise the save dialog; the file
@@ -476,7 +531,7 @@ impl Shell {
                     .map_or_else(|| "Untitled".to_owned(), |tab| tab.name.clone());
                 let Some(path) = self
                     .file_picker
-                    .pick_save(&app_documents::files::document_file_name(&name, "design"))
+                    .pick_save_document(&app_documents::files::document_file_name(&name, "design"))
                 else {
                     return false;
                 };
@@ -486,18 +541,7 @@ impl Shell {
         let saved = app.borrow_mut().save_to(&path);
         match saved {
             Ok(()) => {
-                self.release_draft(&app);
-                {
-                    let mut workspace = self.workspace.borrow_mut();
-                    // The document's own copy and any older backup of the file hold nothing the
-                    // file lacks now.
-                    let own = app.borrow().services.recovery.id().to_owned();
-                    let _ = workspace.recovery_store.remove(&own);
-                    workspace
-                        .recovery_store
-                        .remove_file_backups(&crate::services::source_identity_for_path(&path));
-                    workspace.remember_recent(&path);
-                }
+                self.after_save(&app, &path);
                 self.refresh_workspace();
                 true
             }

@@ -294,13 +294,8 @@ impl FileRecoveryStore {
             Err(error) if error.kind() == io::ErrorKind::NotFound => return Ok(None),
             Err(error) => return Err(error),
         };
-        let meta: RecoveryFileMeta = serde_json::from_str(&text).map_err(|error| {
-            io::Error::new(
-                io::ErrorKind::InvalidData,
-                format!("Bad recovery meta: {error}"),
-            )
-        })?;
-        Ok(Some(meta))
+        // A meta cut off or damaged is an interrupted write: the other copies still count.
+        Ok(serde_json::from_str(&text).ok())
     }
 
     /// The newest generation whose `.fig` bytes exist and match the meta's hash and length.
@@ -1122,6 +1117,21 @@ mod tests {
         );
         let leftover = dir.join("c1.1.fig");
         assert!(!leftover.exists());
+    }
+
+    #[test]
+    fn a_damaged_meta_hides_no_other_copy() {
+        let scratch = Scratch::new();
+        let mut store = scratch.store();
+        store.write(input("c1", b"FIG-ONE", None)).unwrap();
+        store.write(input("c2", b"FIG-TWO", None)).unwrap();
+        let dir = store.dir().to_path_buf();
+        fs::write(dir.join("c1.1.json"), b"{ cut off").unwrap();
+        fs::write(dir.join("bad.0.json"), b"{ cut off").unwrap();
+        let mut ids: Vec<String> = store.list().unwrap().into_iter().map(|c| c.id).collect();
+        ids.sort();
+        assert_eq!(ids, ["c1", "c2"]);
+        assert_eq!(store.read("c1").unwrap().unwrap().fig_bytes, b"FIG-ONE");
     }
 
     #[test]

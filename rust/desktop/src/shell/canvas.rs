@@ -614,6 +614,22 @@ impl Shell {
         (self.redraw)();
     }
 
+    /// Ends what is still being done in a document that is about to close, so that it counts as a
+    /// change and is kept with the rest.
+    pub(crate) fn settle(&mut self, app: &std::rc::Rc<std::cell::RefCell<crate::App>>) {
+        if self
+            .app()
+            .is_some_and(|front| std::rc::Rc::ptr_eq(&front, app))
+        {
+            self.flush_icon_color();
+            self.comp_settle();
+        }
+        let settled = app.borrow_mut().settle();
+        if let Err(error) = settled {
+            self.toast(&error, super::ToastTone::Error);
+        }
+    }
+
     /// Gives back the tool Space put aside for the hand.
     fn release_space(&mut self) {
         let before = self

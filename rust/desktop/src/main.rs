@@ -17,6 +17,7 @@ mod u14_shots;
 mod u17_scene;
 mod u17_shots;
 mod u18a_shots;
+mod u18b_shots;
 mod ui5_shots;
 mod variables_shots;
 mod win_shots;
@@ -981,6 +982,17 @@ fn run_shot(options: &Options, out: &str, state: &str) -> Result<(), String> {
             pairdraw_desktop::snapshot_headless_with_overlays(2.0)?;
             pairdraw_desktop::install_system_fonts();
             u12_shots::show(&shell, &u12[4..])?;
+            let png = pairdraw_desktop::snapshot_headless_with_overlays(2.0)?;
+            std::fs::write(out, &png).map_err(|error| format!("write {out}: {error}"))?;
+            println!("shot {state} -> {out}");
+            return Ok(());
+        }
+        // Comments and the accent picker.
+        u18b if u18b.starts_with("u18b-") => {
+            shell.borrow_mut().dispatch("new");
+            pairdraw_desktop::snapshot_headless_with_overlays(2.0)?;
+            pairdraw_desktop::install_system_fonts();
+            u18b_shots::show(&shell, &u18b[5..])?;
             let png = pairdraw_desktop::snapshot_headless_with_overlays(2.0)?;
             std::fs::write(out, &png).map_err(|error| format!("write {out}: {error}"))?;
             println!("shot {state} -> {out}");

@@ -1363,6 +1363,7 @@ fn toggle_comments(shell: &mut Shell) -> bool {
         .workspace
         .borrow_mut()
         .set_preference(&["comments", "showOnCanvas"], Value::Bool(!current));
+    shell.refresh_comments();
     shell.refresh_menu();
     if shell.settings_open {
         shell.refresh_settings();

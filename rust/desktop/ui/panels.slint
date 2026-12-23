@@ -21,7 +21,8 @@ import {
     BoundContentBand, BoundVisibleRows, CompArea, ComponentSections, CompLinkButton, CompSwapButton, CompSwapChip, CompSwapLinkButton,
     InstancePropertiesSection, OverrideMark,
 } from "components.slint";
-import { U4, CommentsPanel } from "u4.slint";
+import { U4 } from "u4.slint";
+import { CommentsPanel } from "comments.slint";
 import { DesignCheck, DesignCheckPanel } from "design-check.slint";
 import { Memory } from "memory-state.slint";
 import { BrowserNodeSection } from "u7.slint";
@@ -476,6 +477,9 @@ export global Panels {
     // Colour picker (`FillPicker`).
     in-out property <bool> picker-open;
     in-out property <length> picker-y;
+    /// The swatch a picker over Settings opened from.
+    in-out property <length> picker-x;
+    in-out property <length> picker-size;
 
     // Font picker (`FontPicker`).
     /// How far the list starts scrolled, so the chosen family shows first.

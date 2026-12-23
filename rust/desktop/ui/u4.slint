@@ -1,46 +1,87 @@
-// Milestone 4 slice U4 UI components: Variables dialog, variable binding & mode menus,
-// Comments panel & canvas overlay,
-// Design memory sections.
+// The state of components, variables, comments (drawn in comments.slint) and design memory.
 
-import { Theme } from "shell-theme.slint";
-import { Tip } from "tooltip.slint";
-import { UiThemeDark as Tokens } from "../../shared/ui-theme/ui/theme.slint";
+/// Who wrote a comment, as an avatar shows them.
+export struct CommentPersonData {
+    name: string,
+    initials: string,
+    color: color,
+    /// The initials' colour, which reads on `color`.
+    ink: color,
+}
 
 export struct CommentThreadRowData {
     id: string,
-    number: int,
-    author: string,
-    initials: string,
-    avatar-color: color,
-    text: string,
+    author: CommentPersonData,
+    /// Everyone in the thread, up to three, and how many more there are.
+    people: [CommentPersonData],
+    more-people: int,
+    /// `#2 · Page 1`.
+    place: string,
     preview: string,
-    page-name: string,
     time-label: string,
     reply-count: int,
+    replies: string,
     resolved: bool,
     active: bool,
 }
 
+/// A pin; `x` and `y` are the commented spot in the canvas area.
 export struct CommentPinData {
     id: string,
-    author: string,
-    initials: string,
-    avatar-color: color,
-    text: string,
+    label: string,
+    author: CommentPersonData,
     preview: string,
+    time-label: string,
     x: length,
     y: length,
     resolved: bool,
     active: bool,
+    dragging: bool,
+}
+
+/// A line drawn around what a comment is about, in the canvas area.
+export struct CommentStrokeData {
+    x: length,
+    y: length,
+    width: length,
+    height: length,
+    commands: string,
+    stroke: length,
 }
 
 export struct CommentReplyData {
     id: string,
-    author: string,
-    initials: string,
-    avatar-color: color,
+    author: CommentPersonData,
     text: string,
+    styled: styled-text,
     time-label: string,
+}
+
+/// What a key of the composer makes of its text, with the selection in bytes.
+export struct CommentEditData {
+    handled: bool,
+    value: string,
+    anchor: int,
+    cursor: int,
+}
+
+export struct CommentLabels {
+    comment: string,
+    comments: string,
+    add: string,
+    reply: string,
+    send: string,
+    resolve: string,
+    reopen: string,
+    delete: string,
+    delete-heading: string,
+    delete-description: string,
+    delete-reply: string,
+    more: string,
+    search: string,
+    filter: string,
+    close: string,
+    cancel: string,
 }
 
 export global U4 {
@@ -71,14 +112,16 @@ export global U4 {
     callback variables-open-dialog();
 
 
-    // -- Comments Mode --
+    // -- Comments (`comments.slint`) --
+    in-out property <CommentLabels> comment-labels;
     in-out property <bool> comment-mode: false;
-    in-out property <bool> comments-show-resolved: true;
-    in-out property <bool> comments-filter-open: false;
     in-out property <string> comments-query: "";
-    in-out property <string> comments-sort: "newest";
+    /// The search or a filter other than resolved threads narrows the list.
+    in-out property <bool> comments-filtered: false;
+    in-out property <string> comments-empty-label: "";
     in-out property <[CommentThreadRowData]> comment-threads;
     in-out property <[CommentPinData]> comment-pins;
+    in-out property <[CommentStrokeData]> comment-strokes;
     in-out property <bool> comment-draft-open: false;
     in-out property <length> comment-draft-x: 0px;
     in-out property <length> comment-draft-y: 0px;
@@ -87,9 +130,9 @@ export global U4 {
     in-out property <bool> comment-card-open: false;
     in-out property <string> comment-card-id: "";
     in-out property <string> comment-card-author: "";
-    in-out property <string> comment-card-initials: "";
-    in-out property <color> comment-card-color: #6366f1;
+    in-out property <CommentPersonData> comment-card-person;
     in-out property <string> comment-card-text: "";
+    in-out property <styled-text> comment-card-styled;
     in-out property <string> comment-card-time: "";
     in-out property <bool> comment-card-resolved: false;
     in-out property <length> comment-card-x: 0px;
@@ -98,23 +141,33 @@ export global U4 {
     in-out property <string> comment-reply-text: "";
     in-out property <int> comment-focus-reply-seq: 0;
     in-out property <bool> comment-delete-open: false;
-    in-out property <string> comment-delete-id: "";
-    in-out property <bool> comment-card-menu-open: false;
+    /// The thread whose menu opened last.
+    in-out property <string> comment-menu-id: "";
 
     callback comment-query-changed(text: string);
-    callback comment-toggle-show-resolved();
-    callback comment-set-sort(sort: string);
+    /// Goes to a thread of the list.
     callback comment-select-thread(id: string);
+    /// Opens or closes a pin's card.
+    callback comment-toggle-thread(id: string);
     callback comment-close-card();
-    callback comment-copy-text(thread-id: string);
     callback comment-submit-draft(text: string);
-    callback comment-cancel-draft();
     callback comment-submit-reply(thread-id: string, text: string);
-    callback comment-toggle-resolve(thread-id: string);
-    callback comment-request-delete(thread-id: string);
+    callback comment-set-resolved(thread-id: string, resolved: bool);
     callback comment-confirm-delete();
     callback comment-cancel-delete();
     callback comment-delete-reply(thread-id: string, reply-id: string);
+    /// kind: 0 down, 1 move, 2 up, 3 cancel; the place is in the window.
+    callback comment-pin-pointer(id: string, kind: int, x: length, y: length);
+    callback comment-pin-menu(id: string, x: length, y: length);
+    callback comment-row-menu(id: string, x: length, y: length);
+    /// A menu under its button, whose place in the window and size come with it.
+    callback comment-button-menu(id: string, in-card: bool, x: length, y: length, size: length);
+    callback comment-filter-menu(x: length, y: length, size: length);
+    callback comment-link(url: string);
+    /// A key of the composer: what it makes of the text and the selection.
+    callback comment-key(text: string, cursor: int, anchor: int, key: string, control: bool, alt: bool, shift: bool, meta: bool) -> CommentEditData;
+    /// Whether a text has nothing to send.
+    pure callback comment-blank(text: string) -> bool;
 
     // -- Design Memory --
     in-out property <bool> dm-exists: false;
@@ -131,847 +184,3 @@ export global U4 {
     callback dm-pin-toggle();
     callback dm-learn-selection();
 }
-
-component U4IconButton inherits Rectangle {
-    in property <image> icon;
-    in property <string> label;
-    in property <bool> active: false;
-    in property <bool> enabled: true;
-    in property <bool> danger: false;
-    in property <length> size: 24px;
-    in property <length> icon-size: 14px;
-    callback clicked();
-
-    width: root.size;
-    height: root.size;
-    border-radius: 6px;
-    background: root.active ? Theme.hover : (touch.has-hover && root.enabled ? Theme.hover : transparent);
-    opacity: root.enabled ? 1.0 : 0.4;
-    accessible-role: button;
-    accessible-label: root.label;
-    accessible-enabled: root.enabled;
-    accessible-action-default => { if (root.enabled) { root.clicked(); } }
-
-    Image {
-        x: (parent.width - self.width) / 2;
-        y: (parent.height - self.height) / 2;
-        width: root.icon-size;
-        height: root.icon-size;
-        source: root.icon;
-        colorize: root.danger ? Theme.error : (root.active ? Theme.accent : Theme.muted);
-        accessible-role: none;
-    }
-
-    touch := TouchArea {
-        enabled: root.enabled;
-        mouse-cursor: root.enabled ? pointer : default;
-        clicked => { root.clicked(); }
-    }
-    Tip { label: root.label; hovered: touch.has-hover; pressed: touch.pressed; enabled: root.enabled; }
-}
-
-component U4Button inherits Rectangle {
-    in property <string> text;
-    in property <string> label: root.text;
-    in property <bool> primary: false;
-    in property <bool> soft: false;
-    in property <bool> danger: false;
-    in property <bool> enabled: true;
-    in property <length> btn-height: 28px;
-    callback clicked();
-
-    height: root.btn-height;
-    horizontal-stretch: 0;
-    border-radius: 7px;
-    border-width: (root.primary || root.soft || root.danger) ? 0px : 1px;
-    border-color: Theme.border;
-    background: root.primary ? (touch.has-hover ? Theme.accent.darker(0.08) : Theme.accent)
-        : root.danger ? (touch.has-hover ? Theme.error-bg : transparent)
-        : root.soft ? (touch.has-hover ? Theme.hover : Theme.panel-field)
-        : (touch.has-hover ? Theme.hover : transparent);
-    opacity: root.enabled ? 1.0 : 0.45;
-    accessible-role: button;
-    accessible-label: root.label;
-    accessible-enabled: root.enabled;
-    accessible-action-default => { if (root.enabled) { root.clicked(); } }
-
-    HorizontalLayout {
-        padding-left: 10px;
-        padding-right: 10px;
-        alignment: center;
-        Text {
-            text: root.text;
-            vertical-alignment: center;
-            horizontal-alignment: center;
-            font-size: 12px;
-            font-weight: Theme.weight-medium;
-            color: root.primary ? Theme.on-accent : (root.danger ? Theme.error : Theme.surface);
-            accessible-role: none;
-        }
-    }
-
-    touch := TouchArea {
-        enabled: root.enabled;
-        mouse-cursor: root.enabled ? pointer : default;
-        clicked => { root.clicked(); }
-    }
-}
-
-/// Comments panel replacing PropertiesPanel when Comment tool is active (`CommentsPanel.vue`).
-export component CommentsPanel inherits Rectangle {
-    accessible-role: region;
-    accessible-label: "Comments";
-    VerticalLayout {
-        // Header
-        HorizontalLayout {
-            height: 40px;
-            padding-left: 12px;
-            padding-right: 8px;
-            spacing: 6px;
-            VerticalLayout {
-                alignment: center;
-                Image {
-                    width: 14px;
-                    height: 14px;
-                    source: @image-url("icons/messages-square.svg");
-                    colorize: Theme.surface;
-                    accessible-role: none;
-                }
-            }
-            Text {
-                horizontal-stretch: 1;
-                text: "Comments";
-                font-size: 12px;
-                font-weight: Theme.weight-semibold;
-                color: Theme.surface;
-                vertical-alignment: center;
-                accessible-role: text;
-            }
-            U4IconButton {
-                y: 8px;
-                icon: @image-url("icons/list-filter.svg");
-                label: "Filter and sort";
-                active: U4.comments-filter-open || !U4.comments-show-resolved;
-                clicked => { U4.comments-filter-open = !U4.comments-filter-open; }
-            }
-        }
-        Rectangle { height: 1px; background: Theme.divider; }
-
-        if U4.comments-filter-open: VerticalLayout {
-            padding: 8px;
-            spacing: 4px;
-            HorizontalLayout {
-                spacing: 4px;
-                U4Button {
-                    horizontal-stretch: 1;
-                    btn-height: 24px;
-                    soft: U4.comments-sort == "newest";
-                    text: "Newest";
-                    clicked => { U4.comment-set-sort("newest"); }
-                }
-                U4Button {
-                    horizontal-stretch: 1;
-                    btn-height: 24px;
-                    soft: U4.comments-sort == "oldest";
-                    text: "Oldest";
-                    clicked => { U4.comment-set-sort("oldest"); }
-                }
-            }
-            U4Button {
-                btn-height: 24px;
-                soft: U4.comments-show-resolved;
-                text: U4.comments-show-resolved ? "Showing resolved" : "Show resolved";
-                clicked => { U4.comment-toggle-show-resolved(); }
-            }
-            Rectangle { height: 1px; background: Theme.divider; }
-        }
-
-        // Search
-        HorizontalLayout {
-            padding: 8px;
-            Rectangle {
-                height: 28px;
-                border-radius: 6px;
-                background: Theme.panel-field;
-                border-width: 1px;
-                border-color: q-ti.has-focus ? Theme.accent : Theme.border;
-                Image {
-                    x: 8px;
-                    y: 7px;
-                    width: 14px;
-                    height: 14px;
-                    source: @image-url("icons/search.svg");
-                    colorize: Theme.muted;
-                    accessible-role: none;
-                }
-                q-ti := TextInput {
-                    x: 28px;
-                    y: 0px;
-                    width: max(0px, parent.width - 36px);
-                    height: parent.height;
-                    text: U4.comments-query;
-                    font-size: 12px;
-                    color: Theme.surface;
-                    vertical-alignment: center;
-                    single-line: true;
-                    accessible-role: text-input;
-                    accessible-label: "Search comments";
-                    edited => { U4.comment-query-changed(self.text); }
-                }
-                if U4.comments-query == "": Text {
-                    x: 28px;
-                    y: 0px;
-                    height: parent.height;
-                    text: "Search comments";
-                    font-size: 12px;
-                    color: Theme.muted;
-                    vertical-alignment: center;
-                    accessible-role: none;
-                }
-            }
-        }
-
-        // Threads list
-        Flickable {
-            vertical-stretch: 1;
-            VerticalLayout {
-                alignment: start;
-                spacing: 0px;
-                for thread in U4.comment-threads: Rectangle {
-                    border-radius: 0px;
-                    background: thread.active ? Theme.accent.with-alpha(0.14) : (th-touch.has-hover ? Theme.panel-field : transparent);
-                    accessible-role: button;
-                    accessible-label: thread.preview;
-                    accessible-action-default => { U4.comment-select-thread(thread.id); }
-                    th-touch := TouchArea {
-                        mouse-cursor: pointer;
-                        clicked => { U4.comment-select-thread(thread.id); }
-                    }
-                    VerticalLayout {
-                        padding-left: 14px;
-                        padding-right: 14px;
-                        padding-top: 8px;
-                        padding-bottom: 8px;
-                        spacing: 3px;
-                        HorizontalLayout {
-                            spacing: 6px;
-                            Rectangle {
-                                width: 18px;
-                                height: 18px;
-                                border-radius: 9px;
-                                background: thread.avatar-color;
-                                Text {
-                                    text: thread.initials;
-                                    font-size: 8.5px;
-                                    font-weight: Theme.weight-semibold;
-                                    color: (thread.avatar-color.red * 299 + thread.avatar-color.green * 587 + thread.avatar-color.blue * 114) / 1000 > 160 ? #111827 : Theme.white;
-                                    horizontal-alignment: center;
-                                    vertical-alignment: center;
-                                    accessible-role: none;
-                                }
-                            }
-                            Text {
-                                horizontal-stretch: 1;
-                                text: "#" + thread.number + " · " + thread.page-name;
-                                font-size: 10.5px;
-                                color: Theme.muted;
-                                vertical-alignment: center;
-                                overflow: elide;
-                                accessible-role: none;
-                            }
-                        }
-                        HorizontalLayout {
-                            spacing: 6px;
-                            alignment: start;
-                            Text {
-                                text: thread.author;
-                                font-size: 11px;
-                                font-weight: Theme.weight-semibold;
-                                color: Theme.surface;
-                                vertical-alignment: center;
-                                accessible-role: none;
-                            }
-                            Text {
-                                text: thread.time-label;
-                                font-size: 10px;
-                                color: Theme.muted;
-                                vertical-alignment: center;
-                                accessible-role: none;
-                            }
-                        }
-                        Text {
-                            text: thread.text;
-                            wrap: word-wrap;
-                            font-size: 12px;
-                            color: thread.resolved ? Theme.muted : Theme.surface;
-                            accessible-role: none;
-                        }
-                        if thread.reply-count > 0: Text {
-                            text: "Replies: " + thread.reply-count;
-                            font-size: 10.5px;
-                            color: Theme.muted;
-                            accessible-role: none;
-                        }
-                    }
-                }
-                if U4.comment-threads.length == 0: Rectangle {
-                    height: 120px;
-                    VerticalLayout {
-                        alignment: center;
-                        spacing: 4px;
-                        Text {
-                            text: U4.comments-query != "" ? "No matching comments" : "No comments yet";
-                            font-size: 12px;
-                            font-weight: Theme.weight-medium;
-                            color: Theme.surface;
-                            horizontal-alignment: center;
-                            accessible-role: text;
-                        }
-                        Text {
-                            text: "Click on the canvas to add a comment.";
-                            font-size: 11px;
-                            color: Theme.muted;
-                            horizontal-alignment: center;
-                            accessible-role: text;
-                        }
-                    }
-                }
-            }
-        }
-    }
-}
-
-/// Comment pins, draft composer, and open thread card overlaid on the canvas region.
-export component CommentPinsOverlay inherits Rectangle {
-    background: transparent;
-    // Pins
-    for pin in U4.comment-pins: Rectangle {
-        x: pin.x - 15px;
-        y: pin.y - 30px;
-        width: 30px;
-        height: 30px;
-        border-top-left-radius: 15px;
-        border-top-right-radius: 15px;
-        border-bottom-right-radius: 15px;
-        border-bottom-left-radius: 3px;
-        background: Theme.panel;
-        border-width: 2px;
-        border-color: pin.active ? Theme.accent : Theme.white;
-        drop-shadow-color: #00000033;
-        drop-shadow-offset-y: 2px;
-        drop-shadow-blur: 6px;
-        accessible-role: button;
-        accessible-label: pin.preview;
-        accessible-action-default => { U4.comment-select-thread(pin.id); }
-        Rectangle {
-            x: 3px;
-            y: 3px;
-            width: 24px;
-            height: 24px;
-            border-radius: 12px;
-            background: pin.resolved ? Theme.muted : pin.avatar-color;
-            Text {
-                text: pin.initials;
-                font-size: 9.5px;
-                font-weight: Theme.weight-semibold;
-                color: Theme.white;
-                horizontal-alignment: center;
-                vertical-alignment: center;
-                accessible-role: none;
-            }
-        }
-        TouchArea {
-            mouse-cursor: pointer;
-            clicked => { U4.comment-select-thread(pin.id); }
-        }
-    }
-
-    // Draft composer bubble + popover
-    if U4.comment-draft-open: Rectangle {
-        x: U4.comment-draft-x - 14px;
-        y: U4.comment-draft-y - 28px;
-        width: 28px;
-        height: 28px;
-        border-top-left-radius: 14px;
-        border-top-right-radius: 14px;
-        border-bottom-right-radius: 14px;
-        border-bottom-left-radius: 3px;
-        background: Theme.accent;
-        border-width: 2px;
-        border-color: Theme.white;
-        accessible-role: none;
-    }
-    if U4.comment-draft-open: draft-card := Rectangle {
-        x: min(max(8px, U4.comment-draft-x + 18px), max(8px, root.width - 268px));
-        y: min(max(8px, U4.comment-draft-y - 28px), max(8px, root.height - 84px));
-        width: 260px;
-        height: 76px;
-        background: Theme.panel;
-        border-radius: 10px;
-        border-width: 1px;
-        border-color: Theme.border;
-        drop-shadow-color: Theme.floating-shadow-color;
-        drop-shadow-offset-y: 4px;
-        drop-shadow-blur: 14px;
-        accessible-role: region;
-        accessible-label: "Comment";
-
-        TouchArea {}
-        VerticalLayout {
-            padding: 8px;
-            spacing: 6px;
-            HorizontalLayout {
-                spacing: 6px;
-                Rectangle {
-                    horizontal-stretch: 1;
-                    height: 30px;
-                    border-radius: 6px;
-                    background: Theme.panel-field;
-                    border-width: 1px;
-                    border-color: draft-ti.has-focus ? Theme.accent : Theme.border;
-                    draft-ti := TextInput {
-                        x: 8px;
-                        y: 0px;
-                        width: max(0px, parent.width - 16px);
-                        height: parent.height;
-                        text <=> U4.comment-draft-text;
-                        font-size: 12px;
-                        color: Theme.surface;
-                        vertical-alignment: center;
-                        single-line: true;
-                        accessible-role: text-input;
-                        accessible-label: "Add a comment";
-                        accepted => {
-                            U4.comment-submit-draft(self.text);
-                        }
-                    }
-                    if U4.comment-draft-text == "": Text {
-                        x: 8px;
-                        y: 0px;
-                        height: parent.height;
-                        text: "Add a comment…";
-                        font-size: 12px;
-                        color: Theme.muted;
-                        vertical-alignment: center;
-                        accessible-role: none;
-                    }
-                }
-                U4IconButton {
-                    y: 3px;
-                    icon: @image-url("icons/send-horizontal.svg");
-                    label: "Send";
-                    active: U4.comment-draft-text != "";
-                    clicked => { U4.comment-submit-draft(draft-ti.text); }
-                }
-            }
-            HorizontalLayout {
-                alignment: end;
-                spacing: 4px;
-                Text {
-                    text: "Enter to send · Esc to cancel";
-                    font-size: 10px;
-                    color: Theme.muted;
-                    vertical-alignment: center;
-                    accessible-role: none;
-                }
-            }
-        }
-        property <int> seq: U4.comment-focus-draft-seq;
-        changed seq => { draft-ti.focus(); }
-        init => { draft-ti.focus(); }
-    }
-
-    // Open thread card
-    if U4.comment-card-open: thread-card := Rectangle {
-        x: min(max(8px, U4.comment-card-x + 26px), max(8px, root.width - 328px));
-        y: min(max(8px, U4.comment-card-y - 28px), max(8px, root.height - 260px));
-        // `w-80 max-h-[min(28rem,70vh)]`.
-        width: 320px;
-        height: min(min(448px, root.height * 0.7), max(150px, card-col.preferred-height));
-        background: Theme.panel;
-        border-radius: Tokens.radius-xl;
-        border-width: 1px;
-        border-color: Theme.border;
-        drop-shadow-color: Theme.floating-shadow-color;
-        drop-shadow-offset-y: 4px;
-        drop-shadow-blur: 14px;
-        clip: true;
-        accessible-role: region;
-        accessible-label: "Comment";
-
-        TouchArea {}
-        card-col := VerticalLayout {
-            HorizontalLayout {
-                height: 40px;
-                padding-left: 12px;
-                padding-right: 12px;
-                spacing: 8px;
-                Image {
-                    y: 13px;
-                    width: 14px;
-                    height: 14px;
-                    source: @image-url("icons/message-circle.svg");
-                    colorize: Theme.muted;
-                    accessible-role: none;
-                }
-                Text {
-                    horizontal-stretch: 1;
-                    text: "Comment";
-                    font-size: 12px;
-                    font-weight: Theme.weight-semibold;
-                    color: Theme.surface;
-                    vertical-alignment: center;
-                    accessible-role: text;
-                }
-                U4IconButton {
-                    y: 8px;
-                    icon: @image-url("icons/ellipsis.svg");
-                    label: "More actions";
-                    active: U4.comment-card-menu-open;
-                    clicked => { U4.comment-card-menu-open = !U4.comment-card-menu-open; }
-                }
-                U4IconButton {
-                    y: 8px;
-                    icon: U4.comment-card-resolved ? @image-url("icons/circle-check-big.svg") : @image-url("icons/circle-check.svg");
-                    label: U4.comment-card-resolved ? "Reopen" : "Resolve";
-                    active: U4.comment-card-resolved;
-                    clicked => { U4.comment-toggle-resolve(U4.comment-card-id); }
-                }
-                U4IconButton {
-                    y: 8px;
-                    icon: @image-url("icons/x.svg");
-                    label: "Close";
-                    clicked => {
-                        U4.comment-card-menu-open = false;
-                        U4.comment-close-card();
-                    }
-                }
-            }
-            HorizontalLayout {
-                padding-left: 12px;
-                padding-right: 12px;
-                Rectangle { height: 1px; background: Theme.divider; }
-            }
-            VerticalLayout {
-                padding: 10px;
-                padding-left: 14px;
-                padding-right: 14px;
-                spacing: 12px;
-                // Root message
-                HorizontalLayout {
-                    spacing: 8px;
-                    alignment: start;
-                    Rectangle {
-                        width: 20px;
-                        height: 20px;
-                        border-radius: 10px;
-                        background: U4.comment-card-color;
-                        Text {
-                            text: U4.comment-card-initials;
-                            font-size: 9px;
-                            font-weight: Theme.weight-semibold;
-                            color: (U4.comment-card-color.red * 299 + U4.comment-card-color.green * 587 + U4.comment-card-color.blue * 114) / 1000 > 160 ? #111827 : Theme.white;
-                            horizontal-alignment: center;
-                            vertical-alignment: center;
-                            accessible-role: none;
-                        }
-                    }
-                    VerticalLayout {
-                        horizontal-stretch: 1;
-                        spacing: 6px;
-                        HorizontalLayout {
-                            spacing: 6px;
-                            alignment: start;
-                            Text {
-                                text: U4.comment-card-author;
-                                font-size: 12px;
-                                font-weight: Theme.weight-semibold;
-                                color: Theme.surface;
-                                vertical-alignment: center;
-                                accessible-role: none;
-                            }
-                            Text {
-                                text: U4.comment-card-time;
-                                font-size: 11px;
-                                color: Theme.muted;
-                                vertical-alignment: center;
-                                accessible-role: none;
-                            }
-                        }
-                        Text {
-                            text: U4.comment-card-text;
-                            wrap: word-wrap;
-                            font-size: 11px;
-                            color: Theme.surface;
-                            accessible-role: text;
-                        }
-                    }
-                }
-                // Replies
-                for reply in U4.comment-card-replies: rep-row := Rectangle {
-                    rep-h := TouchArea {}
-                    HorizontalLayout {
-                        spacing: 8px;
-                        Rectangle {
-                            width: 20px;
-                            height: 20px;
-                            border-radius: 10px;
-                            background: reply.avatar-color;
-                            Text {
-                                text: reply.initials;
-                                font-size: 9px;
-                                font-weight: Theme.weight-semibold;
-                                color: (reply.avatar-color.red * 299 + reply.avatar-color.green * 587 + reply.avatar-color.blue * 114) / 1000 > 160 ? #111827 : Theme.white;
-                                horizontal-alignment: center;
-                                vertical-alignment: center;
-                                accessible-role: none;
-                            }
-                        }
-                        VerticalLayout {
-                            horizontal-stretch: 1;
-                            spacing: 6px;
-                            HorizontalLayout {
-                                spacing: 6px;
-                                Text {
-                                    text: reply.author;
-                                    font-size: 12px;
-                                    font-weight: Theme.weight-semibold;
-                                    color: Theme.surface;
-                                    accessible-role: none;
-                                }
-                                Text {
-                                    text: reply.time-label;
-                                    font-size: 11px;
-                                    color: Theme.muted;
-                                    vertical-alignment: center;
-                                    accessible-role: none;
-                                }
-                                Rectangle {
-                                    horizontal-stretch: 1;
-                                }
-                                if rep-h.has-hover: U4IconButton {
-                                    icon: @image-url("icons/trash.svg");
-                                    label: "Delete reply";
-                                    size: 18px;
-                                    icon-size: 11px;
-                                    danger: false;
-                                    clicked => { U4.comment-delete-reply(U4.comment-card-id, reply.id); }
-                                }
-                            }
-                            Text {
-                                text: reply.text;
-                                wrap: word-wrap;
-                                font-size: 11px;
-                                color: Theme.surface;
-                                accessible-role: text;
-                            }
-                        }
-                    }
-                }
-            }
-            Rectangle { height: 1px; background: Theme.divider; }
-            HorizontalLayout {
-                padding: 8px;
-                Rectangle {
-                    horizontal-stretch: 1;
-                    height: 34px;
-                    border-radius: Tokens.radius-lg;
-                    background: Theme.input;
-                    border-width: 1px;
-                    border-color: reply-ti.has-focus ? Theme.panel-focus : Theme.border;
-                    reply-ti := TextInput {
-                        x: 12px;
-                        y: 0px;
-                        width: max(0px, parent.width - 44px);
-                        height: parent.height;
-                        text <=> U4.comment-reply-text;
-                        font-size: 12px;
-                        color: Theme.surface;
-                        vertical-alignment: center;
-                        single-line: true;
-                        accessible-role: text-input;
-                        accessible-label: "Reply";
-                        accepted => {
-                            U4.comment-submit-reply(U4.comment-card-id, self.text);
-                        }
-                    }
-                    if U4.comment-reply-text == "": Text {
-                        x: 12px;
-                        y: 0px;
-                        height: parent.height;
-                        text: "Reply";
-                        font-size: 12px;
-                        color: Theme.muted;
-                        vertical-alignment: center;
-                        accessible-role: none;
-                    }
-                    send-pill := Rectangle {
-                        x: parent.width - 29px;
-                        y: 5px;
-                        width: 24px;
-                        height: 24px;
-                        border-radius: 12px;
-                        background: U4.comment-reply-text != "" ? Theme.accent : Theme.muted.with-alpha(0.7);
-                        accessible-role: button;
-                        accessible-label: "Send";
-                        accessible-action-default => { U4.comment-submit-reply(U4.comment-card-id, reply-ti.text); }
-                        Image {
-                            width: 12px;
-                            height: 12px;
-                            source: @image-url("icons/arrow-up.svg");
-                            colorize: U4.comment-reply-text != "" ? Theme.on-accent : Theme.panel;
-                            accessible-role: none;
-                        }
-                        send-touch := TouchArea {
-                            mouse-cursor: pointer;
-                            clicked => { U4.comment-submit-reply(U4.comment-card-id, reply-ti.text); }
-                        }
-                        Tip { label: "Send"; hovered: send-touch.has-hover; pressed: send-touch.pressed; }
-                    }
-                }
-            }
-        }
-        property <int> seq: U4.comment-focus-reply-seq;
-        changed seq => { reply-ti.focus(); }
-        init => { reply-ti.focus(); }
-    }
-
-    // Comment actions menu (`...` dropdown in CommentThreadCard.vue)
-    if U4.comment-card-open && U4.comment-card-menu-open: Rectangle {
-        x: min(max(8px, U4.comment-card-x + 26px + 320px - 176px), max(8px, root.width - 184px));
-        y: min(max(8px, U4.comment-card-y - 28px + 38px), max(8px, root.height - 120px));
-        width: 172px;
-        height: 98px;
-        background: Theme.panel;
-        border-radius: 8px;
-        border-width: 1px;
-        border-color: Theme.border;
-        drop-shadow-color: Theme.floating-shadow-color;
-        drop-shadow-offset-y: 4px;
-        drop-shadow-blur: 12px;
-        VerticalLayout {
-            padding: 4px;
-            spacing: 2px;
-            Rectangle {
-                height: 26px;
-                border-radius: 5px;
-                background: cm-res.has-hover ? Theme.hover : transparent;
-                Text {
-                    x: 8px;
-                    text: U4.comment-card-resolved ? "Reopen" : "Resolve";
-                    font-size: 11px;
-                    color: Theme.surface;
-                    vertical-alignment: center;
-                    accessible-role: none;
-                }
-                cm-res := TouchArea {
-                    mouse-cursor: pointer;
-                    clicked => {
-                        U4.comment-card-menu-open = false;
-                        U4.comment-toggle-resolve(U4.comment-card-id);
-                    }
-                }
-            }
-            Rectangle {
-                height: 26px;
-                border-radius: 5px;
-                background: cm-cpy.has-hover ? Theme.hover : transparent;
-                Text {
-                    x: 8px;
-                    text: "Copy text";
-                    font-size: 11px;
-                    color: Theme.surface;
-                    vertical-alignment: center;
-                    accessible-role: none;
-                }
-                cm-cpy := TouchArea {
-                    mouse-cursor: pointer;
-                    clicked => {
-                        U4.comment-card-menu-open = false;
-                        U4.comment-copy-text(U4.comment-card-id);
-                    }
-                }
-            }
-            Rectangle { height: 1px; background: Theme.divider; }
-            Rectangle {
-                height: 26px;
-                border-radius: 5px;
-                background: cm-del.has-hover ? Theme.hover : transparent;
-                Text {
-                    x: 8px;
-                    text: "Delete";
-                    font-size: 11px;
-                    color: Theme.error;
-                    vertical-alignment: center;
-                    accessible-role: none;
-                }
-                cm-del := TouchArea {
-                    mouse-cursor: pointer;
-                    clicked => {
-                        U4.comment-card-menu-open = false;
-                        U4.comment-request-delete(U4.comment-card-id);
-                    }
-                }
-            }
-        }
-    }
-}
-
-/// Delete comment confirmation dialog (`CommentDeleteDialog.vue`).
-export component CommentDeleteDialog inherits Rectangle {
-    visible: U4.comment-delete-open;
-    accessible-role: groupbox;
-    accessible-label: "Delete comment?";
-    Rectangle {
-        width: 100%;
-        height: 100%;
-        background: #00000066;
-        TouchArea { clicked => { U4.comment-cancel-delete(); } }
-    }
-    Rectangle {
-        x: (root.width - 340px) / 2;
-        y: (root.height - 140px) / 2;
-        width: 340px;
-        height: 136px;
-        background: Theme.panel;
-        border-radius: 12px;
-        border-width: 1px;
-        border-color: Theme.border;
-        drop-shadow-color: Theme.floating-shadow-color;
-        drop-shadow-offset-y: 4px;
-        drop-shadow-blur: 14px;
-        TouchArea {}
-        VerticalLayout {
-            padding: 18px;
-            spacing: 10px;
-            Text {
-                text: "Delete comment?";
-                font-size: 14px;
-                font-weight: Theme.weight-semibold;
-                color: Theme.surface;
-                accessible-role: text;
-            }
-            Text {
-                text: "This removes the comment thread and its replies.";
-                wrap: word-wrap;
-                font-size: 12px;
-                color: Theme.muted;
-                accessible-role: text;
-            }
-            HorizontalLayout {
-                alignment: end;
-                spacing: 8px;
-                U4Button {
-                    text: "Cancel";
-                    clicked => { U4.comment-cancel-delete(); }
-                }
-                U4Button {
-                    primary: true;
-                    text: "Delete";
-                    clicked => { U4.comment-confirm-delete(); }
-                }
-            }
-        }
-    }
-}
-

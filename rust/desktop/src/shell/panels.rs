@@ -1220,6 +1220,10 @@ impl Shell {
             vars.set_keys_seq(vars.get_keys_seq() + 1);
             return;
         }
+        if self.settings_is_open() {
+            window.invoke_focus_settings();
+            return;
+        }
         let editing = self
             .app()
             .and_then(|app| app.try_borrow().ok().map(|app| app.input.text.is_some()))

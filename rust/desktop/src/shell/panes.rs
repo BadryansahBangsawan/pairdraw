@@ -46,6 +46,7 @@ fn update_rows<T: Clone + PartialEq + 'static>(
 impl Shell {
     /// The pane headers and seams of the document in front.
     pub fn refresh_panes(&self) {
+        self.follow_comments();
         let Some(window) = self.window() else { return };
         let ui = window.global::<Panes>();
         let app = self.app();

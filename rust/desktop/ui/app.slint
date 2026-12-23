@@ -18,7 +18,8 @@ import { Paint, PaintStopRow, PaintPointRow, PaintSliderRow, PaintChannelRow, Pa
 import { PaintPicker, StylePicker } from "paint.slint";
 import { Vars, VarsMenuItem, VarsCollectionRow, VarsGroupRow, VarsModeColumn, VarsCell, VarsRow, VarsModeEdit, VarsPiece, VarsLine, VarsValue, VarsScope, VarsPickItem, VarsImportRow, VarsPair, VarsReviewRow, VarsBound, VarModeMenuColData, VarModeMenuModeData } from "variables-state.slint";
 import { VariablesDialog, VariableBindingPopover, VariableModeMenuPopover } from "variables.slint";
-import { U4, CommentPinsOverlay, CommentDeleteDialog, CommentThreadRowData, CommentPinData, CommentReplyData } from "u4.slint";
+import { CommentPinsLayer, CommentCards, CommentDeleteDialog } from "comments.slint";
+import { U4, CommentThreadRowData, CommentPinData, CommentReplyData, CommentPersonData, CommentStrokeData, CommentEditData, CommentLabels } from "u4.slint";
 import { Proto, ProtoRowData } from "prototype.slint";
 import { PreviewPill, PreviewRefusal } from "preview.slint";
 import { U7, BrowserToolbarPopover } from "u7.slint";
@@ -44,7 +45,7 @@ import { TabData, TabStrip, TabsUi } from "tabs.slint";
 import { AlertUi, AlertLayer } from "alert.slint";
 import { HomeUi, HomeView, RecentEntry } from "home.slint";
 import { Panes, PaneHeaderData, PaneSeamData, PaneChrome, PaneMenuLayer } from "panes.slint";
-export { Comp, CompCell, CompRow, CompItem, CompMarks, CompMenuItem, Paint, PaintStopRow, PaintPointRow, PaintSliderRow, PaintChannelRow, PaintAdjustRow, PaintStyleRow, Proto, ProtoRowData, Icons, IconCellData, IconGroupData, IconSetRowData, IconRangeData, IconToggleData, Vars, VarsMenuItem, VarsCollectionRow, VarsGroupRow, VarsModeColumn, VarsCell, VarsRow, VarsModeEdit, VarsPiece, VarsLine, VarsValue, VarsScope, VarsPickItem, VarsImportRow, VarsPair, VarsReviewRow, VarsBound, VarModeMenuColData, VarModeMenuModeData, UI5, U9P2, LayerTypeItemData, MenuModel, Theme, Panels, PageRowData, LayerRowData, PaintRowData, EffectRowData, LayoutGridRowData, GridTrackRowData, SelectionColorRowData, VarModeAppliedRowData, FramePresetItemData, FramePresetCategoryData, FontAxisRowData, ExportRowData, FontRowData, U4, U7, U8, SH, U9, AssetVariantRowData, AssetItemData, AssetGridRowData, AssetGroupData, LibrarySummaryRowData, MissingLibraryRowData, LibraryUpdateGroupRowData, PublishChangeRowData, StockPhotoRowData, ShortcutRowData, ShortcutGroupData, DiagnosticRowData, CommentThreadRowData, CommentPinData, CommentReplyData, ContextMenuUi, ContextRowData, Num, Reorder, SideLayout, Tips, Panes, PaneHeaderData, PaneSeamData, Memory, MemoryValueData, MemoryGroupData, MemoryDecisionData, MemoryExampleData, MemoryLearnData, MemoryLabels, DesignCheck, CheckIssueData, CheckGroupData, CheckFilterData, CheckMenuItemData, CheckLabels, Code, CodeRunData, CodeNumberData, CodeBandData, Boards, BoardSwatchData, BoardSelectData, BoardShapeData, Fonts, FontFeatureData, FontIssueData, FontReplaceRowData, HomeUi, RecentEntry, AlertUi, ToolbarUi, ToolbarRowData, ToolButtonData, StickyRow, StatesUi, ToastData, TabData, TabsUi }
+export { Comp, CompCell, CompRow, CompItem, CompMarks, CompMenuItem, Paint, PaintStopRow, PaintPointRow, PaintSliderRow, PaintChannelRow, PaintAdjustRow, PaintStyleRow, Proto, ProtoRowData, Icons, IconCellData, IconGroupData, IconSetRowData, IconRangeData, IconToggleData, Vars, VarsMenuItem, VarsCollectionRow, VarsGroupRow, VarsModeColumn, VarsCell, VarsRow, VarsModeEdit, VarsPiece, VarsLine, VarsValue, VarsScope, VarsPickItem, VarsImportRow, VarsPair, VarsReviewRow, VarsBound, VarModeMenuColData, VarModeMenuModeData, UI5, U9P2, LayerTypeItemData, MenuModel, Theme, Panels, PageRowData, LayerRowData, PaintRowData, EffectRowData, LayoutGridRowData, GridTrackRowData, SelectionColorRowData, VarModeAppliedRowData, FramePresetItemData, FramePresetCategoryData, FontAxisRowData, ExportRowData, FontRowData, U4, U7, U8, SH, U9, AssetVariantRowData, AssetItemData, AssetGridRowData, AssetGroupData, LibrarySummaryRowData, MissingLibraryRowData, LibraryUpdateGroupRowData, PublishChangeRowData, StockPhotoRowData, ShortcutRowData, ShortcutGroupData, DiagnosticRowData, CommentThreadRowData, CommentPinData, CommentReplyData, CommentPersonData, CommentStrokeData, CommentEditData, CommentLabels, ContextMenuUi, ContextRowData, Num, Reorder, SideLayout, Tips, Panes, PaneHeaderData, PaneSeamData, Memory, MemoryValueData, MemoryGroupData, MemoryDecisionData, MemoryExampleData, MemoryLearnData, MemoryLabels, DesignCheck, CheckIssueData, CheckGroupData, CheckFilterData, CheckMenuItemData, CheckLabels, Code, CodeRunData, CodeNumberData, CodeBandData, Boards, BoardSwatchData, BoardSelectData, BoardShapeData, Fonts, FontFeatureData, FontIssueData, FontReplaceRowData, HomeUi, RecentEntry, AlertUi, ToolbarUi, ToolbarRowData, ToolButtonData, StickyRow, StatesUi, ToastData, TabData, TabsUi }
 
 /// A conflicting variable collection or shared style row shown in `ClipboardImportDialog`.
 export struct ClipboardConflictRowData {
@@ -118,6 +119,9 @@ export struct SettingsRowData {
     value: string,
     options: [string],
     swatches: [color],
+    /// The accent when it is none of the swatches, and the name of the button that picks one.
+    custom: color,
+    custom-label: string,
     selected: int,
     modified: bool,
 }
@@ -1687,6 +1691,40 @@ component SettingsInput inherits Rectangle {
         accessible-label: root.label;
         edited => { root.edited(self.text); }
     }
+}
+
+/// The last swatch of `AccentColorPicker.vue`: any colour, a wheel until one is picked.
+component AccentCustomButton inherits Rectangle {
+    in property <string> label;
+    in property <bool> active;
+    in property <color> custom;
+    function open() {
+        Panels.picker-x = dot.absolute-position.x;
+        Panels.picker-size = dot.width;
+        Panels.open-color("accent", dot.absolute-position.y + dot.height / 2);
+    }
+    width: Tokens.spacing * 6;
+    height: Tokens.spacing * 6;
+    border-radius: self.width / 2;
+    border-width: root.active ? 2px : 0px;
+    border-color: Theme.surface;
+    accessible-role: button;
+    accessible-label: root.label;
+    accessible-checked: root.active;
+    accessible-action-default => { root.open(); }
+    dot := Rectangle {
+        width: Tokens.spacing * 5;
+        height: Tokens.spacing * 5;
+        border-radius: self.width / 2;
+        background: root.active ? root.custom : @conic-gradient(from 180deg, #ef4444 0deg, #eab308 60deg, #22c55e 120deg, #06b6d4 180deg, #3b82f6 240deg, #a855f7 300deg, #ef4444 360deg);
+        border-width: root.active ? 2px : 1px;
+        border-color: root.active ? Theme.panel : Theme.black.with-alpha(0.15);
+    }
+    touch := TouchArea {
+        mouse-cursor: pointer;
+        clicked => { root.open(); }
+    }
+    Tip { label: root.label; hovered: touch.has-hover; pressed: touch.pressed; }
 }
 
 /// `SettingsDialog.vue`: `w-[min(52.5rem,96vw)] h-[min(90vh,56rem)]`, the header (title,
@@ -3259,6 +3297,14 @@ component SettingsDialog inherits DialogFrame {
                                                             }
                                                         }
                                                     }
+                                                    VerticalLayout {
+                                                        alignment: center;
+                                                        AccentCustomButton {
+                                                            label: row.custom-label;
+                                                            active: row.selected < 0;
+                                                            custom: row.custom;
+                                                        }
+                                                    }
                                                 }
                                             }
                                         }
@@ -3922,6 +3968,12 @@ export component MainWindow inherits MenuWindow {
                     height: parent.height;
                     visible: !root.show-home;
                 }
+                if !root.show-home && !Proto.previewing: CommentPinsLayer {
+                    x: 0;
+                    y: 0;
+                    width: parent.width;
+                    height: parent.height;
+                }
                 // The sidebar card's ring and shadow go on over the canvas. Drawn here and not by
                 // raising the sidebar with `z`, which would move it behind the canvas for Tab too.
                 if left-area.visible: PanelCard {
@@ -3961,12 +4013,6 @@ export component MainWindow inherits MenuWindow {
                 if !root.show-home && !UI5.ui-hidden && !Proto.alone: ZoomDropdownPill {
                     x: parent.width - self.width - Tokens.spacing * 3;
                     y: parent.height - self.height - Tokens.spacing * 3;
-                }
-                if !root.show-home && !Proto.previewing && (U4.comment-mode || U4.comment-pins.length > 0): CommentPinsOverlay {
-                    x: 0;
-                    y: 0;
-                    width: parent.width;
-                    height: parent.height;
                 }
                 if root.save-failure-visible && !root.show-home: SaveFailureBanner {
                     x: (parent.width - self.width) / 2;
@@ -4064,6 +4110,16 @@ export component MainWindow inherits MenuWindow {
         step(percent) => { SideLayout.sidebar-step(percent); }
     }
 
+    if !root.show-home && !Proto.previewing: CommentCards {
+        width: root.width;
+        height: root.height;
+        origin-x: root.canvas-x;
+        origin-y: root.canvas-y;
+        shortcut(event) => {
+            return root.key-pressed(event.text, event.modifiers.control, event.modifiers.alt, event.modifiers.shift, event.modifiers.meta, event.repeat);
+        }
+    }
+
     // Under the pickers, which its rows open.
     if Fonts.replacing: ReplaceFontsDialog {
         width: root.width;
@@ -4082,7 +4138,7 @@ export component MainWindow inherits MenuWindow {
 
     // The colour and font pickers float beside the sidebar; a click outside closes them.
     // While the eyedropper samples, the canvas takes the click.
-    if (Panels.picker-open && !Vars.open && !Paint.sampling) || Paint.styles-open || Fonts.open || Boards.picking || DesignCheck.menu != "" || (Panels.menu-open && !Vars.open) || Panels.html-popover-open || (Vars.pick-open && !Vars.pick-in-dialog) || Vars.mode-menu-open: TouchArea {
+    if (Panels.picker-open && !Vars.open && !root.settings-open && !Paint.sampling) || Paint.styles-open || Fonts.open || Boards.picking || DesignCheck.menu != "" || (Panels.menu-open && !Vars.open && !root.settings-open) || Panels.html-popover-open || (Vars.pick-open && !Vars.pick-in-dialog) || Vars.mode-menu-open: TouchArea {
         // A field being typed in commits as it loses the focus, before its picker is gone.
         pointer-event(event) => {
             if (event.kind == PointerEventKind.down && (Panels.picker-open || Paint.styles-open)) { keys.focus(); }
@@ -4106,7 +4162,7 @@ export component MainWindow inherits MenuWindow {
     if Vars.pick-open && !Vars.pick-in-dialog: VariableBindingPopover { space: root.height; }
     if Vars.mode-menu-open: VariableModeMenuPopover {}
     // `side="right" align="center"` beside the swatch, kept inside the window.
-    if Panels.picker-open && !Vars.open: PaintPicker {
+    if Panels.picker-open && !Vars.open && !root.settings-open: PaintPicker {
         x: Memory.open ? Memory.pick-x + 32px : 48px;
         y: max(min(Panels.picker-y - self.height / 2, root.height - self.height - 8px), 52px);
         room: root.height - 60px;
@@ -4126,7 +4182,7 @@ export component MainWindow inherits MenuWindow {
     // The chosen option sits over the field (`item-aligned`), kept inside the window.
     // Rendered AFTER ColorPickerPopover/FontPickerPopover so dropdown menus always float above them.
     // The variables dialog shows its own.
-    if Panels.menu-open && !Vars.open: SelectMenuPopover {
+    if Panels.menu-open && !Vars.open && !root.settings-open: SelectMenuPopover {
         x: max(Panels.menu-x - 12px, 4px);
         width: Panels.menu-width + 18px;
         y: max(min(Panels.menu-y - max(Panels.menu-current, 0) * 28px - 4px, root.height - self.height - 8px), 52px);
@@ -4326,6 +4382,33 @@ export component MainWindow inherits MenuWindow {
         reset(id) => { root.settings-reset(id); }
         done => { root.settings-done(); }
     }
+    // The picker of the accent, over the dialog it opened from.
+    if root.settings-open && Panels.picker-open: Rectangle {
+        width: root.width;
+        height: root.height;
+        TouchArea {
+            clicked => { Panels.picker-close(); }
+            scroll-event(event) => { accept }
+        }
+        PaintPicker {
+            // `side="left" align="center"`, the other side without room there.
+            x: Panels.picker-x - self.width - 4px >= 8px ? Panels.picker-x - self.width - 4px
+                : min(Panels.picker-x + Panels.picker-size + 4px, root.width - self.width - 8px);
+            y: clamp(Panels.picker-y - self.height / 2, 8px, max(8px, root.height - self.height - 8px));
+            room: root.height - 16px;
+            shortcut(event) => { return true; }
+        }
+    }
+    if root.settings-open && Panels.menu-open: Rectangle {
+        width: root.width;
+        height: root.height;
+        TouchArea { clicked => { Panels.menu-close(); } }
+        SelectMenuPopover {
+            x: max(Panels.menu-x - 12px, 4px);
+            width: Panels.menu-width + 18px;
+            y: max(min(Panels.menu-y - max(Panels.menu-current, 0) * 28px - 4px, root.height - self.height - 8px), 8px);
+        }
+    }
 
     unsaved := UnsavedDialog {
         x: 0;
@@ -4408,7 +4491,7 @@ export component MainWindow inherits MenuWindow {
         set-resolution(id, res) => { root.import-set-resolution(id, res); }
     }
 
-    CommentDeleteDialog {
+    if U4.comment-delete-open: CommentDeleteDialog {
         x: 0;
         y: 0;
         width: root.width;

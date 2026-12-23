@@ -13,6 +13,7 @@ use slint::platform::{PointerEventButton, WindowEvent};
 use slint::{ComponentHandle as _, ModelRc, Timer, TimerMode, VecModel};
 use ui_commands::{KeyEvent, MenuLabels as _};
 
+use super::comments::CommentAction;
 use super::home_lists::EntryAction;
 use super::toolbar::ToolbarAction;
 use super::{Labels, Shell, ToastTone, commands, shortcut_platform, text_or};
@@ -66,6 +67,7 @@ pub enum MenuAction {
     Entry(super::home_lists::EntryAction),
     /// The toolbar's own menu, and the options of a row of its page.
     Toolbar(super::toolbar::ToolbarAction),
+    Comment(CommentAction),
 }
 
 /// One row of a menu: a separator, an action, or a submenu.
@@ -76,6 +78,8 @@ pub struct MenuEntry {
     pub disabled: bool,
     /// Drawn in the component colour.
     pub component: bool,
+    /// Whether a choice of the menu is on; its rows keep room for the check.
+    pub checked: Option<bool>,
     pub action: Option<MenuAction>,
     pub sub: Vec<MenuEntry>,
 }
@@ -105,8 +109,13 @@ impl MenuEntry {
         }
     }
 
-    fn shortcut(mut self, shortcut: Option<String>) -> Self {
+    pub(super) fn shortcut(mut self, shortcut: Option<String>) -> Self {
         self.shortcut = shortcut.unwrap_or_default();
+        self
+    }
+
+    pub(super) fn checked(mut self, checked: bool) -> Self {
+        self.checked = Some(checked);
         self
     }
 
@@ -129,12 +138,48 @@ enum MenuKind {
     Toolbar,
     /// A row of the toolbar page of Settings.
     ToolbarRow(String),
+    /// Entries of another part of the window, such as a comment's.
+    List,
 }
 
 impl MenuKind {
     /// Reka's modal menus: a press outside only closes them.
     fn modal(&self) -> bool {
-        *self != Self::Canvas
+        !matches!(self, Self::Canvas | Self::List)
+    }
+}
+
+/// Where a list menu opens: at the pointer, or under the end of the button that opened it.
+#[derive(Clone, Copy)]
+pub(super) struct ListPlace {
+    x: f32,
+    y: f32,
+    min_width: f32,
+    /// The size of the square button above the menu.
+    button: Option<f32>,
+}
+
+/// `side-offset` of a dropdown.
+const DROPDOWN_GAP: f32 = 4.0;
+
+impl ListPlace {
+    pub(super) fn pointer(x: f32, y: f32, min_width: f32) -> Self {
+        Self {
+            x,
+            y,
+            min_width,
+            button: None,
+        }
+    }
+
+    /// Under a button at `(x, y)`, `size` wide and high, the ends level.
+    pub(super) fn under((x, y, size): (f32, f32, f32), min_width: f32) -> Self {
+        Self {
+            x: x + size,
+            y: y + size + DROPDOWN_GAP,
+            min_width,
+            button: Some(size),
+        }
     }
 }
 
@@ -163,6 +208,8 @@ pub struct ContextMenuState {
     in_sub: bool,
     /// Where the menu opened on the canvas, for "Paste here".
     cursor: Option<Vector>,
+    /// The button the menu hangs under: left, top, size. A press on it only closes the menu.
+    button: Option<(f64, f64, f64)>,
     pointer_x: f64,
     to_right: bool,
     /// The pointer's last place on the open submenu's row.
@@ -194,7 +241,7 @@ fn metadata_shortcut(id: &str) -> Option<String> {
 }
 
 /// `appMenuShortcutLabel(id)`.
-fn app_shortcut(id: &str) -> Option<String> {
+pub(super) fn app_shortcut(id: &str) -> Option<String> {
     let platform = shortcut_platform();
     let shortcut = ui_commands::app_menu_shortcut(id, platform).ok().flatten();
     ui_commands::format_shortcut(shortcut.as_deref(), platform)
@@ -492,7 +539,7 @@ fn rows(entries: &[MenuEntry]) -> ModelRc<ContextRowData> {
                 separator,
                 label: entry.label.as_str().into(),
                 shortcut: entry.shortcut.as_str().into(),
-                icon: match entry.action {
+                icon: match &entry.action {
                     Some(MenuAction::RenamePage) => 1,
                     Some(MenuAction::DeletePage) => 2,
                     Some(MenuAction::Entry(action)) => match action {
@@ -509,7 +556,21 @@ fn rows(entries: &[MenuEntry]) -> ModelRc<ContextRowData> {
                         ToolbarAction::Group => 11,
                         ToolbarAction::Ungroup => 12,
                     },
+                    Some(MenuAction::Comment(action)) => match action {
+                        CommentAction::GoTo(_) => 13,
+                        CommentAction::Resolve(_, true) => 14,
+                        CommentAction::Resolve(_, false) => 15,
+                        CommentAction::CopyText(_) => 5,
+                        CommentAction::Delete(_) => 7,
+                        CommentAction::Hide => 16,
+                        CommentAction::Sort(_) | CommentAction::Toggle(_) => 0,
+                    },
                     _ => 0,
+                },
+                check: match entry.checked {
+                    None => 0,
+                    Some(false) => 1,
+                    Some(true) => 2,
                 },
                 sub: !entry.sub.is_empty(),
                 enabled: entry.selectable(),
@@ -641,34 +702,63 @@ impl Shell {
     }
 
     fn open_context_menu(&mut self, kind: MenuKind, x: f64, y: f64, cursor: Option<Vector>) {
-        let Some(window) = self.window() else { return };
-        let (entries, width) = match &kind {
+        let (entries, min_width) = match &kind {
             MenuKind::Page(_) => (self.page_menu_entries(), 144.0),
             MenuKind::Entry(id) => (self.home_menu_entries(id), ENTRY_MENU_WIDTH as f32),
             MenuKind::Toolbar => (self.toolbar_menu_entries(), 192.0),
             MenuKind::ToolbarRow(id) => (self.toolbar_row_entries(id), ENTRY_MENU_WIDTH as f32),
             MenuKind::Canvas => (self.canvas_menu_entries(), 224.0),
+            // `open_list_menu` brings its own entries.
+            MenuKind::List => return,
         };
-        if entries.is_empty() {
-            return;
-        }
-        let ui = window.global::<ContextMenuUi>();
-        ui.set_rows(rows(&entries));
-        ui.set_label(if kind == MenuKind::Canvas {
-            label("viewContextMenu").into()
+        let label = if kind == MenuKind::Canvas {
+            label("viewContextMenu")
         } else {
-            Default::default()
-        });
-        ui.set_min_width(width);
-        ui.set_at_x(x as f32);
-        ui.set_at_y(y as f32);
-        ui.set_held(false);
-        *self.context_menu.borrow_mut() = ContextMenuState {
+            String::new()
+        };
+        let place = ListPlace::pointer(x as f32, y as f32, min_width);
+        let state = ContextMenuState {
             kind: Some(kind),
             entries,
             cursor,
-            pointer_x: x,
             ..ContextMenuState::default()
+        };
+        self.open_context_rows(state, &label, place);
+    }
+
+    /// Opens a menu of entries another part of the window built.
+    pub(super) fn open_list_menu(&mut self, entries: Vec<MenuEntry>, place: ListPlace) {
+        let state = ContextMenuState {
+            kind: Some(MenuKind::List),
+            entries,
+            button: place.button.map(|size| {
+                (
+                    f64::from(place.x - size),
+                    f64::from(place.y - DROPDOWN_GAP - size),
+                    f64::from(size),
+                )
+            }),
+            ..ContextMenuState::default()
+        };
+        self.open_context_rows(state, "", place);
+    }
+
+    fn open_context_rows(&mut self, state: ContextMenuState, label: &str, place: ListPlace) {
+        let Some(window) = self.window() else { return };
+        if state.entries.is_empty() {
+            return;
+        }
+        let ui = window.global::<ContextMenuUi>();
+        ui.set_rows(rows(&state.entries));
+        ui.set_label(label.into());
+        ui.set_min_width(place.min_width);
+        ui.set_at_x(place.x);
+        ui.set_at_y(place.y);
+        ui.set_align_end(place.button.is_some());
+        ui.set_held(false);
+        *self.context_menu.borrow_mut() = ContextMenuState {
+            pointer_x: f64::from(place.x),
+            ..state
         };
         self.show_context_menu(false);
         ui.set_open(true);
@@ -991,12 +1081,13 @@ impl Shell {
         let Some(window) = self.window() else { return };
         let ui = window.global::<ContextMenuUi>();
         if kind == 0 {
-            let modal = self
-                .context_menu
-                .borrow()
-                .kind
-                .as_ref()
-                .is_some_and(MenuKind::modal);
+            let modal = {
+                let state = self.context_menu.borrow();
+                state.kind.as_ref().is_some_and(MenuKind::modal)
+                    || state.button.is_some_and(|(left, top, size)| {
+                        (left..left + size).contains(&x) && (top..top + size).contains(&y)
+                    })
+            };
             self.close_context_menu();
             if !modal {
                 ui.set_held(true);
@@ -1146,6 +1237,7 @@ impl Shell {
     ) {
         match action {
             MenuAction::RemoveGuide => self.remove_selected_guide(),
+            MenuAction::Comment(action) => self.run_comment_action(action),
             MenuAction::Command(id) => {
                 self.dispatch(id);
             }

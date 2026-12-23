@@ -31,6 +31,7 @@ mod boards;
 mod canvas;
 mod code;
 pub mod commands;
+mod comments;
 mod components;
 pub mod context_menu;
 mod design_check;
@@ -1110,6 +1111,7 @@ pub struct Shell {
     pub services_ui: services::DesktopServicesUi,
     /// U4 components, variables, prototype, comments, design memory, and design check state.
     pub u4: RefCell<u4::U4UiState>,
+    comments: RefCell<comments::CommentsState>,
     /// The Variables dialog, the variable picker and the mode menu.
     pub vars: RefCell<variables::VarsState>,
     pub bound: variables::BoundFields,
@@ -2151,6 +2153,7 @@ fn apply_labels(window: &MainWindow) {
     memory::apply_labels(window);
     design_check::apply_labels(window);
     code::apply_labels(window);
+    comments::apply_labels(window);
     let preview_shortcut = if cfg!(target_os = "macos") {
         "⌘⌥↩"
     } else {
@@ -2282,6 +2285,7 @@ pub fn install(
             commands: RefCell::default(),
             services_ui: services::DesktopServicesUi::default(),
             u4: RefCell::default(),
+            comments: RefCell::default(),
             vars: RefCell::default(),
             bound: Rc::default(),
             u6: u6::U6UiState::new(cfg!(not(test))),
@@ -2332,6 +2336,7 @@ pub fn install(
     reorder::install(window, &shell);
     side_layout::install(window, &shell);
     u4::install(window, &shell);
+    comments::install(window, &shell);
     variables::install(window, &shell);
     u7::install(window, &shell);
     u8::install(window, &shell);

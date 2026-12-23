@@ -298,6 +298,12 @@ fn sticky_shape_and_connector_controls() {
     settle();
     let fill = |id: &JsString| format!("{:?}", node(&scene, id).fills);
     let before = fill(&sticky);
+    // A note has a shadow, so the canvas keeps its picture until the note changes.
+    let shown = || {
+        let mut app = scene.app.borrow_mut();
+        app.render_viewport_rgba().expect("canvas").0
+    };
+    let first = shown();
     let other = ui
         .get_colors()
         .iter()
@@ -305,8 +311,10 @@ fn sticky_shape_and_connector_controls() {
         .expect("another colour");
     click(window, &other.label, RadioButton);
     assert_ne!(fill(&sticky), before);
+    assert!(shown() != first, "the canvas shows the new colour");
     undo(&scene);
     assert_eq!(fill(&sticky), before, "one undo step");
+    assert!(shown() == first, "the canvas shows the first colour again");
     let author = ui.get_author();
     click(window, &ui.get_author_label(), Switch);
     assert_eq!(ui.get_author(), !author);

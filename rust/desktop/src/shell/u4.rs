@@ -1,97 +1,21 @@
-//! Comments mode and the design memory sections for `Shell` (milestone 4, slice U4).
+//! Components, variables counts and the design memory sections for `Shell` (milestone 4, slice U4).
 
 use std::cell::RefCell;
 use std::collections::BTreeSet;
 use std::rc::Rc;
 
-use app_collab_extras::comments::format::comment_preview;
 use app_collab_extras::design_memory::{
     DesignMemoryUiState, create_design_memory_from_document, describe_design_memory_json,
     learn_design_memory, open_design_memory_dialog, toggle_design_examples,
 };
 use js_value::{JsObject, JsValue};
 use scene_graph::scene::Graph;
-use scene_graph::scene::extra::edit_comment_thread;
 use scene_graph::types::{Color, Field, JsString, NodeField, NodePatch, SceneNode, Slot};
 use serde_json::{Value, json};
-use slint::{ComponentHandle as _, ModelRc, SharedString, VecModel};
+use slint::ComponentHandle as _;
 
 use super::{Shell, ToastTone, memory};
-use crate::{App, CommentPinData, CommentReplyData, CommentThreadRowData, MainWindow, U4};
-
-// `src/app/collab/guest-name.ts`
-const GUEST_COLORS: &[&str] = &[
-    "Amber", "Azure", "Coral", "Cobalt", "Copper", "Crimson", "Indigo", "Ivory", "Jade", "Lilac",
-    "Olive", "Ruby", "Saffron", "Scarlet", "Teal", "Violet",
-];
-
-const GUEST_ANIMALS: &[&str] = &[
-    "Badger", "Crane", "Dolphin", "Falcon", "Fox", "Gecko", "Heron", "Ibis", "Koala", "Lynx",
-    "Marten", "Otter", "Panda", "Puffin", "Raven", "Wombat",
-];
-
-// `src/constants.ts` `PEER_COLORS`
-const PEER_COLORS: &[Color] = &[
-    Color {
-        r: 0.96,
-        g: 0.26,
-        b: 0.21,
-        a: 1.0,
-    },
-    Color {
-        r: 0.13,
-        g: 0.59,
-        b: 0.95,
-        a: 1.0,
-    },
-    Color {
-        r: 0.30,
-        g: 0.69,
-        b: 0.31,
-        a: 1.0,
-    },
-    Color {
-        r: 1.00,
-        g: 0.76,
-        b: 0.03,
-        a: 1.0,
-    },
-    Color {
-        r: 0.61,
-        g: 0.15,
-        b: 0.69,
-        a: 1.0,
-    },
-    Color {
-        r: 1.00,
-        g: 0.34,
-        b: 0.13,
-        a: 1.0,
-    },
-    Color {
-        r: 0.00,
-        g: 0.74,
-        b: 0.83,
-        a: 1.0,
-    },
-];
-
-fn generate_guest_identity() -> (String, Color) {
-    use std::hash::{BuildHasher as _, Hasher as _};
-    let h1 = std::collections::hash_map::RandomState::new()
-        .build_hasher()
-        .finish() as usize;
-    let h2 = std::collections::hash_map::RandomState::new()
-        .build_hasher()
-        .finish() as usize;
-    let name = format!(
-        "{} {}",
-        GUEST_COLORS[h1 % GUEST_COLORS.len()],
-        GUEST_ANIMALS[h2 % GUEST_ANIMALS.len()]
-    );
-    let color = PEER_COLORS[(h1.wrapping_add(h2)) % PEER_COLORS.len()].clone();
-    (name, color)
-}
+use crate::{App, MainWindow, U4};
 
 fn owner_for_component_docs<'g>(g: &'g Graph, node: &'g SceneNode) -> Option<&'g SceneNode> {
     let t = node.type_.value()?.as_str();
@@ -105,15 +29,15 @@ fn owner_for_component_docs<'g>(g: &'g Graph, node: &'g SceneNode) -> Option<&'g
     }
 }
 
-fn js_str(s: &str) -> JsString {
+pub(super) fn js_str(s: &str) -> JsString {
     JsString::from(s)
 }
 
-fn s_of(v: &JsString) -> String {
+pub(super) fn s_of(v: &JsString) -> String {
     String::from_utf16_lossy(&v.0)
 }
 
-fn now_iso() -> String {
+pub(super) fn now_iso() -> String {
     chrono::Utc::now().to_rfc3339_opts(chrono::SecondsFormat::Millis, true)
 }
 
@@ -148,7 +72,7 @@ pub(super) fn parse_hex_color(text: &str) -> Option<Color> {
     })
 }
 
-fn slint_color(c: &Color) -> slint::Color {
+pub(super) fn slint_color(c: &Color) -> slint::Color {
     slint::Color::from_argb_u8(
         (c.a.clamp(0.0, 1.0) * 255.0).round() as u8,
         (c.r.clamp(0.0, 1.0) * 255.0).round() as u8,
@@ -157,85 +81,29 @@ fn slint_color(c: &Color) -> slint::Color {
     )
 }
 
-fn initials_of(name: &str) -> String {
-    let parts: Vec<&str> = name.split_whitespace().collect();
-    if parts.is_empty() {
-        return "Y".to_owned();
-    }
-    if parts.len() == 1 {
-        return parts[0]
-            .chars()
-            .next()
-            .map(|c| c.to_uppercase().to_string())
-            .unwrap_or_else(|| "Y".to_owned());
-    }
-    let a = parts[0].chars().next().unwrap_or('Y');
-    let b = parts[parts.len() - 1].chars().next().unwrap_or(' ');
-    format!("{a}{b}").to_uppercase()
-}
-
-fn author_color_for(name: &str) -> Color {
-    let hash = name.bytes().fold(0usize, |acc, b| {
-        acc.wrapping_mul(31).wrapping_add(usize::from(b))
-    });
-    PEER_COLORS[hash % PEER_COLORS.len()].clone()
-}
-
-fn short_time_label(iso: &str) -> String {
-    if let Ok(dt) = chrono::DateTime::parse_from_rfc3339(iso) {
-        let secs = (chrono::Utc::now() - dt.with_timezone(&chrono::Utc)).num_seconds();
-        if (-60..120).contains(&secs) {
-            return "now".to_owned();
-        }
-    }
-    if iso.len() >= 16 {
-        iso[11..16].to_owned()
-    } else {
-        "now".to_owned()
-    }
-}
-
-fn read_str(obj: &JsObject, key: &str) -> Option<String> {
+pub(super) fn read_str(obj: &JsObject, key: &str) -> Option<String> {
     match obj.get(key) {
         Some(JsValue::String(u)) => Some(String::from_utf16_lossy(u)),
         _ => None,
     }
 }
 
-fn read_f64(obj: &JsObject, key: &str) -> Option<f64> {
+pub(super) fn read_f64(obj: &JsObject, key: &str) -> Option<f64> {
     match obj.get(key) {
         Some(JsValue::Number(n)) if n.is_finite() => Some(*n),
         _ => None,
     }
 }
 
-fn read_bool(obj: &JsObject, key: &str) -> bool {
+pub(super) fn read_bool(obj: &JsObject, key: &str) -> bool {
     matches!(obj.get(key), Some(JsValue::Bool(true)))
-}
-
-fn thread_id_of(v: &JsValue) -> Option<String> {
-    match v {
-        JsValue::Object(o) => read_str(o, "id"),
-        _ => None,
-    }
 }
 
 type U4MenuSpec = (&'static str, Vec<(String, String)>, Option<String>);
 
 /// Shell-owned state for slice U4.
+#[derive(Default)]
 pub struct U4UiState {
-    // Comments
-    pub comments_show_resolved: bool,
-    pub comments_query: String,
-    pub comments_sort: String,
-    pub active_thread_id: Option<String>,
-    pub draft_pos: Option<(String, f64, f64)>,
-    pub draft_focus_seq: i32,
-    pub reply_focus_seq: i32,
-    pub delete_thread_id: Option<String>,
-    pub comment_author: String,
-    pub comment_author_color: Color,
-
     // Component docs link validation state
     pub comp_doc_link_invalid: bool,
 
@@ -243,38 +111,7 @@ pub struct U4UiState {
     pub dm_state: DesignMemoryUiState,
 
     // Misc
-    pub next_seq: u64,
     pub refresh_gen: u64,
-}
-
-impl Default for U4UiState {
-    fn default() -> Self {
-        let (comment_author, comment_author_color) = generate_guest_identity();
-        Self {
-            comments_show_resolved: true,
-            comments_query: String::new(),
-            comments_sort: "newest".to_owned(),
-            active_thread_id: None,
-            draft_pos: None,
-            draft_focus_seq: 0,
-            reply_focus_seq: 0,
-            delete_thread_id: None,
-            comment_author,
-            comment_author_color,
-            comp_doc_link_invalid: false,
-            dm_state: DesignMemoryUiState::default(),
-            next_seq: 1,
-            refresh_gen: 0,
-        }
-    }
-}
-
-impl U4UiState {
-    pub fn next_id(&mut self, prefix: &str) -> String {
-        let id = format!("{prefix}-{}", self.next_seq);
-        self.next_seq += 1;
-        id
-    }
 }
 
 /// Canonical comment summary list for flow dumps (matches `ts/interpreter.ts:698-714`).
@@ -416,10 +253,12 @@ pub(super) fn u4_run_on_app(app: &mut App, id: &str) -> bool {
 }
 
 impl Shell {
-    pub fn set_comment_author_for_shot(&self, name: &str) {
-        let mut st = self.u4.borrow_mut();
-        st.comment_author = name.to_owned();
-        st.comment_author_color = author_color_for(name);
+    pub(super) fn copy_comment_text(&mut self, text: &str) {
+        let _ = self.u6.os_clipboard.write_text(text);
+        self.toast(
+            &super::text_or("common", "copied", "Copied"),
+            ToastTone::Default,
+        );
     }
 
     pub fn refresh_u4(&self) {
@@ -429,6 +268,7 @@ impl Shell {
         }
         self.refresh_variables();
         self.refresh_components();
+        self.refresh_comments();
         let Some(window) = self.window() else { return };
         let u4 = window.global::<U4>();
         let Some(app_rc) = self.app() else {
@@ -440,7 +280,7 @@ impl Shell {
             u4.set_dm_show_selection(false);
             return;
         };
-        let mut app = app_rc.borrow_mut();
+        let app = app_rc.borrow();
         let g = app.document.graph();
         let sel = app.editor.state.selected_ids.clone();
         let sel_nodes: Vec<SceneNode> = sel.iter().filter_map(|id| g.node(id).cloned()).collect();
@@ -523,162 +363,7 @@ impl Shell {
         u4.set_var_count(var_count as i32);
         u4.set_var_collection_count(col_count as i32);
 
-        let u4_state = self.u4.borrow();
-
         self.prototype.refresh(&window, Some(&app));
-
-        // -- Comments --
-        let comment_mode = app.editor.view.active_tool == "COMMENT";
-        u4.set_comment_mode(comment_mode);
-        let current_page = s_of(&app.editor.state.current_page_id);
-        // Pins and cards sit in the canvas area, over the active pane's canvas.
-        let canvas = app.active_canvas();
-        let mut viewport = app.viewport;
-        viewport.pan(canvas.x, canvas.y);
-        let raw_comments = app.document.graph().read_comments();
-        let mut thread_rows = Vec::new();
-        let mut pins = Vec::new();
-        let mut open_card = None;
-        if let JsValue::Array(threads) = raw_comments {
-            let mut entries: Vec<(usize, JsObject)> = threads
-                .into_iter()
-                .filter_map(|t| match t {
-                    JsValue::Object(o) if !read_bool(&o, "deleted") => Some(o),
-                    _ => None,
-                })
-                .enumerate()
-                .map(|(i, o)| (i + 1, o))
-                .collect();
-            if u4_state.comments_sort == "newest" {
-                entries.reverse();
-            }
-            let cq = u4_state.comments_query.trim().to_lowercase();
-            for (number, obj) in entries {
-                let tid = read_str(&obj, "id").unwrap_or_default();
-                let resolved = read_bool(&obj, "resolved");
-                let text = read_str(&obj, "text").unwrap_or_default();
-                let author = read_str(&obj, "author").unwrap_or_else(|| "You".to_owned());
-                let page_id = read_str(&obj, "pageId").unwrap_or_default();
-                let page_name = read_str(&obj, "pageName").unwrap_or_else(|| "Page 1".to_owned());
-                let created = read_str(&obj, "createdAt").unwrap_or_default();
-                let reply_objs: Vec<JsObject> = match obj.get("replies") {
-                    Some(JsValue::Array(items)) => items
-                        .iter()
-                        .filter_map(|r| match r {
-                            JsValue::Object(ro) if !read_bool(ro, "deleted") => Some(ro.clone()),
-                            _ => None,
-                        })
-                        .collect(),
-                    _ => Vec::new(),
-                };
-                let active = u4_state.active_thread_id.as_deref() == Some(tid.as_str());
-                let node_id = read_str(&obj, "nodeId").map(|s| js_str(&s));
-                let pos = app.document.graph_mut().comment_position(
-                    node_id.as_ref(),
-                    (
-                        read_f64(&obj, "x").unwrap_or(0.0),
-                        read_f64(&obj, "y").unwrap_or(0.0),
-                    ),
-                    (read_f64(&obj, "offsetX"), read_f64(&obj, "offsetY")),
-                );
-                let (sx, sy) = viewport.canvas_to_screen(pos.0, pos.1);
-                let color = author_color_for(&author);
-                let preview = comment_preview(&text);
-                if (u4_state.comments_show_resolved || !resolved)
-                    && (cq.is_empty()
-                        || text.to_lowercase().contains(&cq)
-                        || author.to_lowercase().contains(&cq))
-                {
-                    thread_rows.push(CommentThreadRowData {
-                        id: tid.as_str().into(),
-                        number: number as i32,
-                        author: author.as_str().into(),
-                        initials: initials_of(&author).into(),
-                        avatar_color: slint_color(&color),
-                        text: text.as_str().into(),
-                        preview: preview.as_str().into(),
-                        page_name: page_name.into(),
-                        time_label: short_time_label(&created).into(),
-                        reply_count: reply_objs.len() as i32,
-                        resolved,
-                        active,
-                    });
-                    if page_id == current_page
-                        && (comment_mode || !resolved)
-                        && (app.visible_pane_count() == 1 || canvas.contains(sx, sy))
-                    {
-                        pins.push(CommentPinData {
-                            id: tid.as_str().into(),
-                            author: author.as_str().into(),
-                            initials: initials_of(&author).into(),
-                            avatar_color: slint_color(&color),
-                            text: text.as_str().into(),
-                            preview: preview.as_str().into(),
-                            x: sx as f32,
-                            y: sy as f32,
-                            resolved,
-                            active,
-                        });
-                    }
-                }
-                if active {
-                    let replies: Vec<CommentReplyData> = reply_objs
-                        .iter()
-                        .map(|ro| {
-                            let ra = read_str(ro, "author").unwrap_or_else(|| "You".to_owned());
-                            let rc = author_color_for(&ra);
-                            CommentReplyData {
-                                id: read_str(ro, "id").unwrap_or_default().into(),
-                                author: ra.as_str().into(),
-                                initials: initials_of(&ra).into(),
-                                avatar_color: slint_color(&rc),
-                                text: read_str(ro, "text").unwrap_or_default().into(),
-                                time_label: short_time_label(
-                                    &read_str(ro, "createdAt").unwrap_or_default(),
-                                )
-                                .into(),
-                            }
-                        })
-                        .collect();
-                    open_card =
-                        Some((tid, author, color, text, created, resolved, sx, sy, replies));
-                }
-            }
-        }
-        u4.set_comments_show_resolved(u4_state.comments_show_resolved);
-        u4.set_comments_query(u4_state.comments_query.as_str().into());
-        u4.set_comments_sort(u4_state.comments_sort.as_str().into());
-        u4.set_comment_threads(ModelRc::new(VecModel::from(thread_rows)));
-        u4.set_comment_pins(ModelRc::new(VecModel::from(pins)));
-        if let Some((page_id, dx, dy)) = &u4_state.draft_pos
-            && *page_id == current_page
-        {
-            let (sx, sy) = viewport.canvas_to_screen(*dx, *dy);
-            u4.set_comment_draft_open(true);
-            u4.set_comment_draft_x(sx as f32);
-            u4.set_comment_draft_y(sy as f32);
-            u4.set_comment_focus_draft_seq(u4_state.draft_focus_seq);
-        } else {
-            u4.set_comment_draft_open(false);
-        }
-        if let Some((tid, author, color, text, created, resolved, sx, sy, replies)) = open_card {
-            u4.set_comment_card_open(true);
-            u4.set_comment_card_id(tid.into());
-            u4.set_comment_card_author(author.as_str().into());
-            u4.set_comment_card_initials(initials_of(&author).into());
-            u4.set_comment_card_color(slint_color(&color));
-            u4.set_comment_card_text(text.into());
-            u4.set_comment_card_time(short_time_label(&created).into());
-            u4.set_comment_card_resolved(resolved);
-            u4.set_comment_card_x(sx as f32);
-            u4.set_comment_card_y(sy as f32);
-            u4.set_comment_card_replies(ModelRc::new(VecModel::from(replies)));
-            u4.set_comment_focus_reply_seq(u4_state.reply_focus_seq);
-        } else {
-            u4.set_comment_card_open(false);
-        }
-        u4.set_comment_delete_open(u4_state.delete_thread_id.is_some());
-        u4.set_comment_delete_id(u4_state.delete_thread_id.as_deref().unwrap_or("").into());
 
         // -- Design memory --
         let g = app.document.graph();
@@ -731,34 +416,9 @@ impl Shell {
         } else {
             u4.set_dm_selection_pinned(false);
         }
-        drop(u4_state);
         drop(app);
         self.refresh_memory();
         self.refresh_design_check();
-    }
-
-    pub(super) fn handle_comment_canvas_click(&mut self, scene_x: f64, scene_y: f64) -> bool {
-        let Some(app_rc) = self.app() else {
-            return false;
-        };
-        let is_comment = app_rc.borrow().editor.view.active_tool == "COMMENT";
-        if !is_comment {
-            return false;
-        }
-        let page_id = s_of(&app_rc.borrow().editor.state.current_page_id);
-        {
-            let mut u4 = self.u4.borrow_mut();
-            u4.active_thread_id = None;
-            u4.draft_pos = Some((page_id, scene_x, scene_y));
-            u4.draft_focus_seq += 1;
-        }
-        if let Some(window) = self.window() {
-            window
-                .global::<U4>()
-                .set_comment_draft_text(SharedString::new());
-        }
-        self.refresh_u4();
-        true
     }
 
     pub(super) fn open_u4_menu(&mut self, field: &str) -> Option<U4MenuSpec> {
@@ -793,26 +453,7 @@ impl Shell {
         if self.comp_close() {
             return true;
         }
-        let mut st = self.u4.borrow_mut();
-        if st.delete_thread_id.is_some() {
-            st.delete_thread_id = None;
-            drop(st);
-            self.refresh_u4();
-            return true;
-        }
-        if st.draft_pos.is_some() {
-            st.draft_pos = None;
-            drop(st);
-            self.refresh_u4();
-            return true;
-        }
-        if st.active_thread_id.is_some() {
-            st.active_thread_id = None;
-            drop(st);
-            self.refresh_u4();
-            return true;
-        }
-        false
+        self.escape_comments()
     }
 }
 
@@ -870,304 +511,6 @@ pub fn install(window: &MainWindow, shell: &Rc<RefCell<Shell>>) {
                     _ => return,
                 };
                 s.dispatch(cmd);
-            });
-        });
-    }
-
-    // Comments
-    {
-        let with = with.clone();
-        u4.on_comment_query_changed(move |text| {
-            with(&|s| {
-                s.u4.borrow_mut().comments_query = text.to_string();
-                s.refresh_u4();
-            });
-        });
-    }
-    {
-        let with = with.clone();
-        u4.on_comment_toggle_show_resolved(move || {
-            with(&|s| {
-                let mut st = s.u4.borrow_mut();
-                st.comments_show_resolved = !st.comments_show_resolved;
-                drop(st);
-                s.refresh_u4();
-            });
-        });
-    }
-    {
-        let with = with.clone();
-        u4.on_comment_set_sort(move |sort| {
-            with(&|s| {
-                s.u4.borrow_mut().comments_sort = sort.to_string();
-                s.refresh_u4();
-            });
-        });
-    }
-    {
-        let with = with.clone();
-        u4.on_comment_select_thread(move |id| {
-            with(&|s| {
-                let mut st = s.u4.borrow_mut();
-                st.draft_pos = None;
-                st.active_thread_id = Some(id.to_string());
-                st.reply_focus_seq += 1;
-                drop(st);
-                s.refresh_u4();
-            });
-        });
-    }
-    {
-        let with = with.clone();
-        u4.on_comment_close_card(move || {
-            with(&|s| {
-                s.u4.borrow_mut().active_thread_id = None;
-                s.refresh_u4();
-            });
-        });
-    }
-    {
-        let with = with.clone();
-        u4.on_comment_cancel_draft(move || {
-            with(&|s| {
-                s.u4.borrow_mut().draft_pos = None;
-                s.refresh_u4();
-            });
-        });
-    }
-    {
-        let with = with.clone();
-        u4.on_comment_submit_draft(move |text| {
-            with(&|s| {
-                let trimmed = text.trim().to_owned();
-                if trimmed.is_empty() {
-                    return;
-                }
-                let draft = s.u4.borrow_mut().draft_pos.take();
-                let Some((page_id, x, y)) = draft else {
-                    return;
-                };
-                let (tid, author, color) = {
-                    let mut st = s.u4.borrow_mut();
-                    (
-                        st.next_id("c"),
-                        st.comment_author.clone(),
-                        st.comment_author_color.clone(),
-                    )
-                };
-                let now = now_iso();
-                let mut color_obj = JsObject::new();
-                color_obj.insert("r", JsValue::Number(color.r));
-                color_obj.insert("g", JsValue::Number(color.g));
-                color_obj.insert("b", JsValue::Number(color.b));
-                color_obj.insert("a", JsValue::Number(color.a));
-                if let Some(app_rc) = s.app() {
-                    let mut app = app_rc.borrow_mut();
-                    let g = app.document.graph_mut();
-                    let existing = match g.read_comments() {
-                        JsValue::Array(arr) => arr,
-                        _ => Vec::new(),
-                    };
-                    if let Ok(thread) = g.create_comment_thread(
-                        js_str(&tid),
-                        scene_graph::scene::comments::NewCommentThread {
-                            page_id: js_str(&page_id),
-                            at: (x, y),
-                            node: None,
-                            region: None,
-                            author: js_str(&author),
-                            author_color: Some(JsValue::Object(color_obj)),
-                            text: js_str(&trimmed),
-                            now: js_str(&now),
-                        },
-                    ) {
-                        let mut next = existing;
-                        next.push(thread);
-                        let _ = g.write_comments(&next);
-                        app.dirty = true;
-                    }
-                }
-                {
-                    let mut st = s.u4.borrow_mut();
-                    st.active_thread_id = Some(tid);
-                    st.reply_focus_seq += 1;
-                }
-                if let Some(w) = s.window() {
-                    let u4g = w.global::<U4>();
-                    u4g.set_comment_draft_text(SharedString::new());
-                    u4g.set_comment_reply_text(SharedString::new());
-                }
-                s.after_panel_edit();
-            });
-        });
-    }
-    {
-        let with = with.clone();
-        u4.on_comment_submit_reply(move |tid, text| {
-            with(&|s| {
-                let trimmed = text.trim().to_owned();
-                if trimmed.is_empty() {
-                    return;
-                }
-                let (rid, author, color) = {
-                    let mut st = s.u4.borrow_mut();
-                    (
-                        st.next_id("r"),
-                        st.comment_author.clone(),
-                        st.comment_author_color.clone(),
-                    )
-                };
-                let now = now_iso();
-                if let Some(app_rc) = s.app() {
-                    let mut app = app_rc.borrow_mut();
-                    let g = app.document.graph_mut();
-                    let existing = match g.read_comments() {
-                        JsValue::Array(arr) => arr,
-                        _ => Vec::new(),
-                    };
-                    let next = edit_comment_thread(&existing, &tid, &now, |thread| {
-                        let JsValue::Object(mut obj) = thread.clone() else {
-                            return thread.clone();
-                        };
-                        let mut replies = match obj.get("replies") {
-                            Some(JsValue::Array(arr)) => arr.clone(),
-                            _ => Vec::new(),
-                        };
-                        let mut r = JsObject::new();
-                        r.insert("id", JsValue::String(rid.encode_utf16().collect()));
-                        r.insert("author", JsValue::String(author.encode_utf16().collect()));
-                        let mut cobj = JsObject::new();
-                        cobj.insert("r", JsValue::Number(color.r));
-                        cobj.insert("g", JsValue::Number(color.g));
-                        cobj.insert("b", JsValue::Number(color.b));
-                        cobj.insert("a", JsValue::Number(color.a));
-                        r.insert("authorColor", JsValue::Object(cobj));
-                        r.insert("text", JsValue::String(trimmed.encode_utf16().collect()));
-                        r.insert("createdAt", JsValue::String(now.encode_utf16().collect()));
-                        replies.push(JsValue::Object(r));
-                        obj.insert("replies", JsValue::Array(replies));
-                        JsValue::Object(obj)
-                    });
-                    let _ = g.write_comments(&next);
-                    app.dirty = true;
-                }
-                if let Some(w) = s.window() {
-                    w.global::<U4>().set_comment_reply_text(SharedString::new());
-                }
-                s.after_panel_edit();
-            });
-        });
-    }
-    {
-        let with = with.clone();
-        u4.on_comment_toggle_resolve(move |tid| {
-            with(&|s| {
-                let now = now_iso();
-                if let Some(app_rc) = s.app() {
-                    let mut app = app_rc.borrow_mut();
-                    let g = app.document.graph_mut();
-                    let existing = match g.read_comments() {
-                        JsValue::Array(arr) => arr,
-                        _ => Vec::new(),
-                    };
-                    let next = edit_comment_thread(&existing, &tid, &now, |thread| {
-                        let JsValue::Object(mut obj) = thread.clone() else {
-                            return thread.clone();
-                        };
-                        let was = read_bool(&obj, "resolved");
-                        obj.insert("resolved", JsValue::Bool(!was));
-                        if !was {
-                            obj.insert("resolvedAt", JsValue::String(now.encode_utf16().collect()));
-                        } else {
-                            obj.insert("resolvedAt", JsValue::Null);
-                        }
-                        JsValue::Object(obj)
-                    });
-                    let _ = g.write_comments(&next);
-                    app.dirty = true;
-                }
-                s.after_panel_edit();
-            });
-        });
-    }
-    {
-        let with = with.clone();
-        u4.on_comment_request_delete(move |tid| {
-            with(&|s| {
-                s.u4.borrow_mut().delete_thread_id = Some(tid.to_string());
-                s.refresh_u4();
-            });
-        });
-    }
-    {
-        let with = with.clone();
-        u4.on_comment_cancel_delete(move || {
-            with(&|s| {
-                s.u4.borrow_mut().delete_thread_id = None;
-                s.refresh_u4();
-            });
-        });
-    }
-    {
-        let with = with.clone();
-        u4.on_comment_confirm_delete(move || {
-            with(&|s| {
-                let Some(tid) = s.u4.borrow_mut().delete_thread_id.take() else {
-                    return;
-                };
-                if let Some(app_rc) = s.app() {
-                    let mut app = app_rc.borrow_mut();
-                    let g = app.document.graph_mut();
-                    let existing = match g.read_comments() {
-                        JsValue::Array(arr) => arr,
-                        _ => Vec::new(),
-                    };
-                    let next: Vec<JsValue> = existing
-                        .into_iter()
-                        .filter(|t| thread_id_of(t).as_deref() != Some(tid.as_str()))
-                        .collect();
-                    let _ = g.write_comments(&next);
-                    app.dirty = true;
-                }
-                let mut st = s.u4.borrow_mut();
-                if st.active_thread_id.as_deref() == Some(tid.as_str()) {
-                    st.active_thread_id = None;
-                }
-                drop(st);
-                s.after_panel_edit();
-            });
-        });
-    }
-    {
-        let with = with.clone();
-        u4.on_comment_delete_reply(move |tid, rid| {
-            with(&|s| {
-                let now = now_iso();
-                if let Some(app_rc) = s.app() {
-                    let mut app = app_rc.borrow_mut();
-                    let g = app.document.graph_mut();
-                    let existing = match g.read_comments() {
-                        JsValue::Array(arr) => arr,
-                        _ => Vec::new(),
-                    };
-                    let next = edit_comment_thread(&existing, &tid, &now, |thread| {
-                        let JsValue::Object(mut obj) = thread.clone() else {
-                            return thread.clone();
-                        };
-                        if let Some(JsValue::Array(replies)) = obj.get("replies") {
-                            let kept: Vec<JsValue> = replies
-                                .iter()
-                                .filter(|r| thread_id_of(r).as_deref() != Some(rid.as_str()))
-                                .cloned()
-                                .collect();
-                            obj.insert("replies", JsValue::Array(kept));
-                        }
-                        JsValue::Object(obj)
-                    });
-                    let _ = g.write_comments(&next);
-                    app.dirty = true;
-                }
-                s.after_panel_edit();
             });
         });
     }
@@ -1286,33 +629,6 @@ pub fn install(window: &MainWindow, shell: &Rc<RefCell<Shell>>) {
                     app.dirty = true;
                 }
                 s.after_panel_edit();
-            });
-        });
-    }
-    // Pass 2 callback: Comment copy text
-    {
-        let with = with.clone();
-        u4.on_comment_copy_text(move |tid| {
-            with(&|s| {
-                let text = s.app().and_then(|app_rc| {
-                    let app = app_rc.borrow();
-                    let JsValue::Array(threads) = app.document.graph().read_comments() else {
-                        return None;
-                    };
-                    threads.into_iter().find_map(|t| match t {
-                        JsValue::Object(o)
-                            if thread_id_of(&JsValue::Object(o.clone())).as_deref()
-                                == Some(tid.as_str()) =>
-                        {
-                            read_str(&o, "text")
-                        }
-                        _ => None,
-                    })
-                });
-                if let Some(text) = text {
-                    let _ = s.u6.os_clipboard.write_text(&text);
-                    s.toast("Copied", ToastTone::Default);
-                }
             });
         });
     }

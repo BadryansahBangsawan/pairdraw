@@ -11,8 +11,11 @@ export struct ContextRowData {
     label: string,
     shortcut: string,
     /// 0 none, 1 pencil, 2 trash, 3 square-check, 4 square-dashed, 5 copy, 6 clock-fading,
-    /// 7 trash-2, 8 sliders, 9 arrow-up, 10 arrow-down, 11 link-2, 12 unlink-2.
+    /// 7 trash-2, 8 sliders, 9 arrow-up, 10 arrow-down, 11 link-2, 12 unlink-2,
+    /// 13 locate-fixed, 14 circle-check, 15 rotate-ccw, 16 eye-off.
     icon: int,
+    /// 0 no choice, 1 off, 2 on.
+    check: int,
     /// Opens a submenu.
     sub: bool,
     enabled: bool,
@@ -30,6 +33,8 @@ export global ContextMenuUi {
     in-out property <length> at-x;
     in-out property <length> at-y;
     in-out property <length> min-width: 224px;
+    /// The menu ends at `at-x` and starts at `at-y`, under its button.
+    in-out property <bool> align-end: false;
     in-out property <string> label;
     in-out property <[ContextRowData]> rows;
     in-out property <int> highlighted: -1;
@@ -75,6 +80,7 @@ component MenuRow inherits Rectangle {
     property <length> shortcut-width: shortcut-size.preferred-width / 10;
     property <length> needed: 16px + label-size.preferred-width / 10
         + (root.data.icon != 0 ? 22px : 0px)
+        + (root.data.check != 0 ? 20px : 0px)
         + (root.data.shortcut != "" ? 24px + root.shortcut-width : 0px)
         + (root.data.sub ? 38px : 0px);
     min-width: root.data.separator ? 0px : min(308px, root.needed);
@@ -124,8 +130,20 @@ component MenuRow inherits Rectangle {
             accessible-action-default => {
                 if (root.data.enabled) { ContextMenuUi.pick(root.level, root.index); }
             }
+            accessible-checkable: root.data.check != 0;
+            accessible-checked: root.data.check == 2;
+            // `pl-7` with the check in it.
+            if root.data.check == 2: Image {
+                x: 8px;
+                y: 5px;
+                width: 14px;
+                height: 14px;
+                source: @image-url("icons/check.svg");
+                colorize: Theme.surface;
+                accessible-role: none;
+            }
             HorizontalLayout {
-                padding-left: 8px;
+                padding-left: root.data.check != 0 ? 28px : 8px;
                 padding-right: root.data.shortcut == "" && !root.data.sub ? 4px : 8px;
                 spacing: 8px;
                 if root.data.icon != 0: VerticalLayout {
@@ -144,6 +162,10 @@ component MenuRow inherits Rectangle {
                             : root.data.icon == 10 ? @image-url("icons/arrow-down.svg")
                             : root.data.icon == 11 ? @image-url("icons/link-2.svg")
                             : root.data.icon == 12 ? @image-url("icons/unlink-2.svg")
+                            : root.data.icon == 13 ? @image-url("icons/locate-fixed.svg")
+                            : root.data.icon == 14 ? @image-url("icons/circle-check.svg")
+                            : root.data.icon == 15 ? @image-url("icons/rotate-ccw.svg")
+                            : root.data.icon == 16 ? @image-url("icons/eye-off.svg")
                             : @image-url("icons/trash.svg");
                         colorize: root.data.danger ? Theme.error : Theme.muted;
                         accessible-role: none;
@@ -350,7 +372,8 @@ export component ContextMenuLayer inherits Rectangle {
         // `side="right" align="start"` with `side-offset` 2: at the pointer, shifted up to fit, on
         // the left when the right has no room.
         menu := MenuPanel {
-            x: ContextMenuUi.at-x + 2px + self.width <= root.width ? ContextMenuUi.at-x + 2px
+            x: ContextMenuUi.align-end ? max(0px, min(ContextMenuUi.at-x, root.width) - self.width)
+                : ContextMenuUi.at-x + 2px + self.width <= root.width ? ContextMenuUi.at-x + 2px
                 : ContextMenuUi.at-x - 2px - self.width >= 0px ? ContextMenuUi.at-x - 2px - self.width
                 : max(0px, root.width - self.width);
             y: max(0px, min(ContextMenuUi.at-y, root.height - self.height));

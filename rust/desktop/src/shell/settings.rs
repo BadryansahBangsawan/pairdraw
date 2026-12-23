@@ -5,7 +5,9 @@
 
 use serde_json::{Value, json};
 use slint::{ModelRc, SharedString, VecModel};
-use ui_theme::accent::{AccentPreset, accent_preset_color, preference_from_value};
+use ui_theme::accent::{
+    AccentPreference, AccentPreset, accent_base_color, accent_preset_color, preference_from_value,
+};
 use ui_theme::theme::AppTheme;
 
 use super::{Shell, apply_labels, apply_theme, parse_css_color, set_locale, text_or};
@@ -240,7 +242,7 @@ impl Shell {
         let presets = AccentPreset::ALL;
         let selected = presets
             .iter()
-            .position(|preset| accent == Some(ui_theme::accent::AccentPreference::Preset(*preset)))
+            .position(|preset| accent == Some(AccentPreference::Preset(*preset)))
             .map_or(-1, |at| at as i32);
         let accent_row = SettingsRowData {
             id: "appearance.accent".into(),
@@ -259,6 +261,15 @@ impl Shell {
                     .collect::<Vec<_>>(),
             )),
             selected,
+            custom: accent
+                .as_ref()
+                .filter(|accent| matches!(accent, AccentPreference::Custom(_)))
+                .and_then(|accent| accent_base_color(accent).ok())
+                .map(|color| {
+                    slint::Color::from_rgb_f32(color.r as f32, color.g as f32, color.b as f32)
+                })
+                .unwrap_or_default(),
+            custom_label: s("accentCustom", "Custom color").into(),
             modified: accent_value != Self::default_preference("appearance.accent"),
             ..SettingsRowData::default()
         };
@@ -595,11 +606,7 @@ impl Shell {
                 let Some(preset) = AccentPreset::ALL.get(index) else {
                     return;
                 };
-                self.workspace.borrow_mut().set_preference(
-                    &["appearance", "accent"],
-                    json!({"kind": "preset", "preset": preset.as_str()}),
-                );
-                self.apply_accent();
+                self.store_accent(&AccentPreference::Preset(*preset));
             }
             "appearance.animations" => {
                 let value = if index == 1 { "off" } else { "system" };
@@ -667,6 +674,21 @@ impl Shell {
                 self.refresh_home();
             }
         }
+        self.refresh_settings();
+    }
+
+    /// Stores an accent and shows it at once.
+    pub(super) fn store_accent(&mut self, accent: &AccentPreference) {
+        let value = match accent {
+            AccentPreference::Preset(preset) => {
+                json!({"kind": "preset", "preset": preset.as_str()})
+            }
+            AccentPreference::Custom(color) => json!({"kind": "custom", "color": color}),
+        };
+        self.workspace
+            .borrow_mut()
+            .set_preference(&["appearance", "accent"], value);
+        self.apply_accent();
         self.refresh_settings();
     }
 

@@ -350,6 +350,7 @@ impl Shell {
             // The path is a new layer now.
             self.after_panel_edit();
         }
+        self.comments_tool_changed();
         self.refresh_canvas_ui();
         self.refresh_u4();
         (self.redraw)();
@@ -409,12 +410,11 @@ impl Shell {
         self.alt_held = mods.alt;
         let cursor = app.borrow().viewport.screen_to_canvas(x, y);
         app.borrow_mut().canvas_cursor = Some(cursor);
+        if self.comment_pointer(kind, x, y, button) {
+            return;
+        }
         if kind == PointerKind::Down && button == 0 {
             self.zoom_spring.pointer_down();
-            let (sx, sy) = app.borrow().viewport.screen_to_canvas(x, y);
-            if self.handle_comment_canvas_click(sx, sy) {
-                return;
-            }
         }
         let is_sticky = app.borrow().editor.view.active_tool == "STICKY";
         if kind == PointerKind::Down && button == 2 && !is_sticky {

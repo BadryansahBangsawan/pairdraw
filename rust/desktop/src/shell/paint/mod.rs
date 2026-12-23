@@ -16,6 +16,7 @@ use std::rc::Rc;
 use scene_graph::scene::color::OkHcl;
 use scene_graph::types::{Color, Fill, JsString};
 use slint::ComponentHandle as _;
+use ui_theme::accent::{AccentPreference, accent_base_color};
 
 use super::Shell;
 use super::icons::icon_color;
@@ -30,6 +31,8 @@ pub(super) use swatch::swatch;
 /// The thumb of a slider: it stays inside the track.
 const THUMB: f64 = 14.0;
 const OKHCL_CHROMA_MAX: f64 = 0.4;
+/// How the accent's picker is named across the panels.
+pub(super) const ACCENT: &str = "accent";
 
 /// What an open picker edits. Its spelling (`fill:0`, `page`, …) names it across the panels.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -50,6 +53,8 @@ pub(super) enum Target {
     Variable,
     /// A colour being picked for the design memory, which takes it as the picker closes.
     Memory,
+    /// The app's accent colour in Settings, which needs no document.
+    Accent,
 }
 
 impl Target {
@@ -62,6 +67,9 @@ impl Target {
         }
         if text == super::memory::PICKER_TARGET {
             return Some(Target::Memory);
+        }
+        if text == ACCENT {
+            return Some(Target::Accent);
         }
         if text.starts_with(VARIABLE) {
             return Some(Target::Variable);
@@ -92,7 +100,7 @@ impl Target {
     fn is_saved(self) -> bool {
         matches!(
             self,
-            Target::Page | Target::Icon | Target::Variable | Target::Memory
+            Target::Page | Target::Icon | Target::Variable | Target::Memory | Target::Accent
         )
     }
 }
@@ -161,6 +169,8 @@ pub(super) struct PaintState {
     image: image::ImageState,
     styles: styles::StylesState,
     doc_colors: Vec<Color>,
+    /// The accent the picker opened with, which Escape puts back.
+    accent: Option<AccentPreference>,
 }
 
 /// The format's name (`OKHCL_FIELD_OPTIONS`).
@@ -279,11 +289,26 @@ fn format_of(app: &App, state: &PaintState, target: Target, category: Category) 
         let stored = edit::stored_okhcl(app, fills, index).is_some();
         return if stored { "okhcl" } else { "rgb" }.to_owned();
     }
+    plain_format(state)
+}
+
+/// The format of a colour that is no paint.
+fn plain_format(state: &PaintState) -> String {
     if state.format.is_empty() {
         "rgb".to_owned()
     } else {
         state.format.clone()
     }
+}
+
+fn accent_color(accent: &AccentPreference) -> Option<Color> {
+    let color = accent_base_color(accent).ok()?;
+    Some(Color {
+        r: color.r,
+        g: color.g,
+        b: color.b,
+        a: 1.0,
+    })
 }
 
 impl Shell {
@@ -307,6 +332,7 @@ impl Shell {
                 opening,
                 formats,
                 styles,
+                accent: (parsed == Target::Accent).then(|| self.accent.clone()),
                 ..PaintState::default()
             };
         }
@@ -335,7 +361,11 @@ impl Shell {
         if let Some(color) = picked.filter(|color| *color != black()) {
             self.add_picked_memory_color(&color);
         }
-        self.after_panel_edit();
+        if self.settings_is_open() {
+            self.refresh_settings();
+        } else {
+            self.after_panel_edit();
+        }
         self.focus_canvas();
     }
 
@@ -447,6 +477,10 @@ impl Shell {
         } else if self.picker_eyedropper_active() {
             self.picker_cancel_eyedropper();
         } else {
+            let opened_with = self.paint.borrow_mut().accent.take();
+            if let Some(accent) = opened_with {
+                self.store_accent(&accent);
+            }
             self.picker_close();
         }
         true
@@ -455,6 +489,7 @@ impl Shell {
     /// Undoes the changes of the held press.
     fn put_back(&mut self, before: Option<Color>) {
         match (self.target(), before) {
+            (Some(Target::Accent), Some(color)) => self.write_accent(&color),
             (Some(target), Some(color)) => self.write_plain(target, &color),
             _ => {
                 self.with_app(|app| {
@@ -497,6 +532,9 @@ impl Shell {
         }
         if target == Target::Memory {
             self.paint.borrow_mut().loose = Some(color.clone());
+            return;
+        }
+        if target == Target::Accent {
             return;
         }
         let name = self.paint.borrow().name.clone();
@@ -573,6 +611,31 @@ impl Shell {
         self.show_paint();
     }
 
+    /// `onCustomColor`: every change is the accent at once.
+    fn change_accent(&mut self, color: &Color) {
+        let before = accent_color(&self.accent);
+        if let Some(press) = self.paint.borrow_mut().press.as_mut() {
+            if press.cancelled {
+                return;
+            }
+            if !std::mem::replace(&mut press.changed, true) {
+                press.before = before;
+            }
+        }
+        self.write_accent(color);
+        self.show_change(false);
+    }
+
+    fn write_accent(&mut self, color: &Color) {
+        let byte = |channel: f64| (channel.clamp(0.0, 1.0) * 255.0).round() as u8;
+        self.store_accent(&AccentPreference::Custom(format!(
+            "#{:02X}{:02X}{:02X}",
+            byte(color.r),
+            byte(color.g),
+            byte(color.b)
+        )));
+    }
+
     fn change_paint(&mut self, edit: &dyn Fn(&mut Fill)) {
         let Some(Target::Paint { fills, index }) = self.target() else {
             return;
@@ -596,6 +659,10 @@ impl Shell {
     /// The colour panel's colour on what the picker edits: the paint, its selected stop or point.
     fn change_color(&mut self, color: &Color) {
         let Some(target) = self.target() else { return };
+        if target == Target::Accent {
+            self.change_accent(color);
+            return;
+        }
         let Target::Paint { .. } = target else {
             self.change(&|shell| shell.write_plain(target, color));
             return;
@@ -655,6 +722,13 @@ impl Shell {
 
     fn shown(&self) -> Option<Shown> {
         let target = self.target()?;
+        if target == Target::Accent {
+            return Some(Shown {
+                category: Category::Solid,
+                fill: None,
+                color: accent_color(&self.accent)?,
+            });
+        }
         self.with_app(|app| {
             let panels = self.panels_state();
             read(app, &self.paint.borrow(), &panels.selection_colors, target)
@@ -735,6 +809,9 @@ impl Shell {
         let Some(target) = self.target() else {
             return "rgb".to_owned();
         };
+        if target == Target::Accent {
+            return plain_format(&self.paint.borrow());
+        }
         let category = self.shown().map_or(Category::Solid, |shown| shown.category);
         self.with_app(|app| format_of(app, &self.paint.borrow(), target, category))
             .unwrap_or_else(|| "rgb".to_owned())
@@ -1125,6 +1202,10 @@ impl Shell {
     }
 
     fn profile(&self) -> String {
+        // A preference keeps its own colour, in sRGB, whatever the document's profile is.
+        if self.target() == Some(Target::Accent) {
+            return "srgb".to_owned();
+        }
         self.with_app(|app| app.document.graph().document_color_space.spelled())
             .unwrap_or_else(|| "srgb".to_owned())
     }
@@ -1216,7 +1297,7 @@ impl Shell {
             .map(|c| color::shown(c, &profile))
             .collect();
         sync_rows(ui.get_doc_colors(), swatches, |m| ui.set_doc_colors(m));
-        ui.set_eyedropper(shown.category != Category::Mesh);
+        ui.set_eyedropper(shown.category != Category::Mesh && target != Target::Accent);
         self.show_color(&ui, &shown.color, &format, &profile);
         true
     }

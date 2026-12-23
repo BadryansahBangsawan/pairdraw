@@ -867,15 +867,8 @@ impl Shell {
     }
 }
 
-pub(super) fn install(window: &MainWindow, shell: &Rc<RefCell<Shell>>) {
-    let weak = Rc::downgrade(shell);
-    let with = move |f: &dyn Fn(&mut Shell)| {
-        if let Some(shell) = weak.upgrade()
-            && let Ok(mut shell) = shell.try_borrow_mut()
-        {
-            f(&mut shell);
-        }
-    };
+/// The words of the Show UI pill.
+pub(super) fn apply_labels(window: &MainWindow) {
     let ui = window.global::<UI5>();
     let shortcut = ui_commands::app_menu_shortcut("toggle-ui", super::shortcut_platform())
         .ok()
@@ -888,6 +881,18 @@ pub(super) fn install(window: &MainWindow, shell: &Rc<RefCell<Shell>>) {
             .replace("{shortcut}", &shortcut)
             .into(),
     );
+}
+
+pub(super) fn install(window: &MainWindow, shell: &Rc<RefCell<Shell>>) {
+    let weak = Rc::downgrade(shell);
+    let with = move |f: &dyn Fn(&mut Shell)| {
+        if let Some(shell) = weak.upgrade()
+            && let Ok(mut shell) = shell.try_borrow_mut()
+        {
+            f(&mut shell);
+        }
+    };
+    let ui = window.global::<UI5>();
     ui.on_show_ui({
         let with = with.clone();
         move || {

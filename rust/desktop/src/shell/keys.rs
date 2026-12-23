@@ -2,6 +2,7 @@
 //! focus comes home, ⌘K and `?` run anywhere, a letter held with Option gets its key back), the
 //! eyedropper key, and the shortcut sheet's list, built from the menu and the registry.
 
+use crate::shell::language::tr;
 use std::cell::RefCell;
 
 use core_editor::e5::eyedropper::Target;
@@ -441,7 +442,12 @@ fn canvas_entries(platform: ShortcutPlatform) -> Vec<ShortcutSheetEntry> {
         command("selection.selectParent"),
         command("selection.selectNextSibling"),
         command("selection.selectPreviousSibling"),
-        entry("escape", "Clear selection".to_owned(), "Esc", platform),
+        entry(
+            "escape",
+            tr("files", "clearDocumentSelection", "Clear selection").to_owned(),
+            "Esc",
+            platform,
+        ),
         command("selection.setOpacity"),
         said(
             "nudge",

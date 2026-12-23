@@ -5,6 +5,7 @@
 //! selection colors, shared style pickers, stroke alignment/sides/settings, expanded effects,
 //! extended typography, text content, applied variable mode rows, and document compression.
 
+use crate::shell::language::{fill as fill_slots, tr};
 use std::collections::BTreeMap;
 
 use scene_graph::scene::Graph;
@@ -484,14 +485,16 @@ pub(super) fn is_constraint_eligible(graph: &Graph, node: &SceneNode) -> bool {
 
 fn constraint_label(axis_h: bool, c: ConstraintType) -> &'static str {
     match (axis_h, c) {
-        (true, ConstraintType::Min) => "Left",
-        (false, ConstraintType::Min) => "Top",
-        (_, ConstraintType::Center) => "Center",
-        (true, ConstraintType::Max) => "Right",
-        (false, ConstraintType::Max) => "Bottom",
-        (true, ConstraintType::Stretch) => "Left and right",
-        (false, ConstraintType::Stretch) => "Top and bottom",
-        (_, ConstraintType::Scale) => "Scale",
+        (true, ConstraintType::Min) => tr("panels", "constraintLeft", "Left"),
+        (false, ConstraintType::Min) => tr("panels", "constraintTop", "Top"),
+        (_, ConstraintType::Center) => tr("panels", "constraintCenter", "Center"),
+        (true, ConstraintType::Max) => tr("panels", "constraintRight", "Right"),
+        (false, ConstraintType::Max) => tr("panels", "constraintBottom", "Bottom"),
+        (true, ConstraintType::Stretch) => tr("panels", "constraintLeftAndRight", "Left and right"),
+        (false, ConstraintType::Stretch) => {
+            tr("panels", "constraintTopAndBottom", "Top and bottom")
+        }
+        (_, ConstraintType::Scale) => tr("panels", "constraintScale", "Scale"),
     }
 }
 
@@ -584,41 +587,41 @@ fn align_grid_cell(mode: &str, cell: usize) -> (LayoutAlign, LayoutCounterAlign)
 
 fn mask_type_label(m: MaskType) -> &'static str {
     match m {
-        MaskType::Alpha => "Alpha",
-        MaskType::Vector => "Vector",
-        MaskType::Luminance => "Luminance",
+        MaskType::Alpha => tr("panels", "maskTypeAlpha", "Alpha"),
+        MaskType::Vector => tr("panels", "maskTypeVector", "Vector"),
+        MaskType::Luminance => tr("panels", "maskTypeLuminance", "Luminance"),
     }
 }
 
 fn stroke_align_label(a: StrokeAlign) -> &'static str {
     match a {
-        StrokeAlign::Inside => "Inside",
-        StrokeAlign::Center => "Center",
-        StrokeAlign::Outside => "Outside",
+        StrokeAlign::Inside => tr("panels", "strokeAlignInside", "Inside"),
+        StrokeAlign::Center => tr("panels", "strokeAlignCenter", "Center"),
+        StrokeAlign::Outside => tr("panels", "strokeAlignOutside", "Outside"),
     }
 }
 
 fn stroke_cap_label(c: StrokeCap) -> &'static str {
     match c {
-        StrokeCap::Round => "Round cap",
-        StrokeCap::Square => "Square cap",
-        StrokeCap::ArrowLines => "Line arrow",
-        StrokeCap::ArrowEquilateral => "Triangle arrow",
-        _ => "Butt cap",
+        StrokeCap::Round => tr("panels", "strokeCapRound", "Round cap"),
+        StrokeCap::Square => tr("panels", "strokeCapSquare", "Square cap"),
+        StrokeCap::ArrowLines => tr("panels", "strokeCapArrowLines", "Line arrow"),
+        StrokeCap::ArrowEquilateral => tr("panels", "strokeCapArrowEquilateral", "Triangle arrow"),
+        _ => tr("panels", "strokeCapButt", "Butt cap"),
     }
 }
 
 fn stroke_join_label(j: StrokeJoin) -> &'static str {
     match j {
-        StrokeJoin::Bevel => "Bevel join",
-        StrokeJoin::Round => "Round join",
-        StrokeJoin::Miter => "Miter join",
+        StrokeJoin::Bevel => tr("panels", "strokeJoinBevel", "Bevel join"),
+        StrokeJoin::Round => tr("panels", "strokeJoinRound", "Round join"),
+        StrokeJoin::Miter => tr("panels", "strokeJoinMiter", "Miter join"),
     }
 }
 
 fn text_direction_label(d: TextDirection) -> &'static str {
     match d {
-        TextDirection::Auto => "Auto",
+        TextDirection::Auto => tr("panels", "variableModeAutoMixed", "Auto"),
         TextDirection::Ltr => "LTR",
         TextDirection::Rtl => "RTL",
     }
@@ -626,32 +629,32 @@ fn text_direction_label(d: TextDirection) -> &'static str {
 
 fn text_case_label(c: TextCase) -> &'static str {
     match c {
-        TextCase::Original => "Original",
-        TextCase::Upper => "Uppercase",
-        TextCase::Lower => "Lowercase",
-        TextCase::Title => "Title case",
+        TextCase::Original => tr("panels", "textCaseOriginal", "Original"),
+        TextCase::Upper => tr("panels", "textCaseUpper", "Uppercase"),
+        TextCase::Lower => tr("panels", "textCaseLower", "Lowercase"),
+        TextCase::Title => tr("panels", "textCaseTitle", "Title case"),
     }
 }
 
 fn text_trunc_label(t: TextTruncation) -> &'static str {
     match t {
-        TextTruncation::Disabled => "Disabled",
-        TextTruncation::Ending => "Ending ellipsis",
+        TextTruncation::Disabled => tr("panels", "truncationDisabled", "Disabled"),
+        TextTruncation::Ending => tr("panels", "truncationEnding", "Ending ellipsis"),
     }
 }
 
 fn grid_child_align_label(a: GridChildAlign) -> &'static str {
     match a {
-        GridChildAlign::Auto => "Auto",
-        GridChildAlign::Min => "Start",
-        GridChildAlign::Center => "Center",
-        GridChildAlign::Max => "End",
+        GridChildAlign::Auto => tr("panels", "variableModeAutoMixed", "Auto"),
+        GridChildAlign::Min => tr("panels", "alignStart", "Start"),
+        GridChildAlign::Center => tr("panels", "alignCenter", "Center"),
+        GridChildAlign::Max => tr("panels", "alignEnd", "End"),
     }
 }
 
 fn layout_dir_label(d: LayoutDirection) -> &'static str {
     match d {
-        LayoutDirection::Auto => "Auto",
+        LayoutDirection::Auto => tr("panels", "variableModeAutoMixed", "Auto"),
         LayoutDirection::Ltr => "LTR",
         LayoutDirection::Rtl => "RTL",
     }
@@ -659,9 +662,9 @@ fn layout_dir_label(d: LayoutDirection) -> &'static str {
 
 fn compression_label(c: &str) -> &'static str {
     match c {
-        "smaller" => "Smaller",
-        "smallest" => "Smallest",
-        _ => "Fast",
+        "smaller" => tr("panels", "compressionSmaller", "Smaller"),
+        "smallest" => tr("panels", "compressionSmallest", "Smallest"),
+        _ => tr("panels", "compressionFast", "Fast"),
     }
 }
 
@@ -689,9 +692,18 @@ pub(super) fn style_options(app: &App, kind: &str) -> (Vec<(String, String)>, St
         .map(|node| style_id_of(node, kind))
         .collect();
     let mixed = bound.windows(2).any(|pair| pair[0] != pair[1]);
-    let mut options = vec![("__none__".to_owned(), "None".to_owned())];
+    let mut options = vec![(
+        "__none__".to_owned(),
+        tr("panels", "behaviourStateUnset", "None").to_owned(),
+    )];
     if mixed {
-        options.insert(0, ("__mixed__".to_owned(), "Mixed".to_owned()));
+        options.insert(
+            0,
+            (
+                "__mixed__".to_owned(),
+                tr("panels", "mixed", "Mixed").to_owned(),
+            ),
+        );
     }
     for (id, name, _) in shared_styles_sorted(graph, kind) {
         options.push((id, name));
@@ -706,7 +718,13 @@ pub(super) fn style_options(app: &App, kind: &str) -> (Vec<(String, String)>, St
             .unwrap_or_else(|| "__none__".to_owned())
     };
     if !options.iter().any(|(id, _)| *id == chosen) {
-        options.push((chosen.clone(), format!("Missing style ({chosen})")));
+        options.push((
+            chosen.clone(),
+            fill_slots(
+                tr("panels", "missingStyle", "Missing style ({id})"),
+                &[("id", &chosen)],
+            ),
+        ));
     }
     (options, chosen)
 }
@@ -723,12 +741,17 @@ fn style_display_name(graph: &Graph, nodes: &[&SceneNode], kind: &str) -> (bool,
                 .iter()
                 .find(|(sid, _, _)| *sid == id)
                 .map(|(_, name, _)| name.clone())
-                .unwrap_or_else(|| format!("Missing style ({id})"))
+                .unwrap_or_else(|| {
+                    fill_slots(
+                        tr("panels", "missingStyle", "Missing style ({id})"),
+                        &[("id", &id)],
+                    )
+                })
         } else {
-            "Mixed".to_owned()
+            tr("panels", "mixed", "Mixed").to_owned()
         }
     } else {
-        "None".to_owned()
+        tr("panels", "behaviourStateUnset", "None").to_owned()
     };
     (visible, has_style, label)
 }
@@ -918,7 +941,7 @@ fn applied_var_mode_rows(graph: &Graph, node: &SceneNode) -> Vec<VarModeAppliedR
                 .iter()
                 .find(|m| m.mode_id == *mid)
                 .map(|m| m.name.spelled())
-                .unwrap_or_else(|| "Auto".to_owned());
+                .unwrap_or_else(|| tr("panels", "variableModeAutoMixed", "Auto").to_owned());
             Some(VarModeAppliedRowData {
                 col_id: cid.spelled().into(),
                 col_name: col.name.spelled().into(),
@@ -935,9 +958,9 @@ fn track_row(axis: &str, index: usize, track: &GridTrack) -> GridTrackRowData {
         GridTrackSizing::Auto => (2, ""),
     };
     let sizing_label = match track.sizing {
-        GridTrackSizing::Fr => "Fill (fr)",
-        GridTrackSizing::Fixed => "Fixed (px)",
-        GridTrackSizing::Auto => "Auto",
+        GridTrackSizing::Fr => tr("panels", "sizingFillFr", "Fill (fr)"),
+        GridTrackSizing::Fixed => tr("panels", "sizingFixedPx", "Fixed (px)"),
+        GridTrackSizing::Auto => tr("panels", "variableModeAutoMixed", "Auto"),
     };
     GridTrackRowData {
         axis: axis.into(),
@@ -1001,7 +1024,7 @@ pub(super) fn fill_dp(panels: &Panels<'_>, app: &App, state: &mut PanelState) {
                 .map(JsString::spelled)
                 .unwrap_or_default(),
         )
-        .map_or("Custom", |p| p.name);
+        .map_or(tr("panels", "framePresetCustom", "Custom"), |p| p.name);
         panels.set_frame_preset(preset_name.into());
     }
 
@@ -1046,7 +1069,7 @@ pub(super) fn fill_dp(panels: &Panels<'_>, app: &App, state: &mut PanelState) {
             if h_same {
                 constraint_label(true, hs[0])
             } else {
-                "Mixed"
+                tr("panels", "mixed", "Mixed")
             }
             .into(),
         );
@@ -1054,7 +1077,7 @@ pub(super) fn fill_dp(panels: &Panels<'_>, app: &App, state: &mut PanelState) {
             if v_same {
                 constraint_label(false, vs[0])
             } else {
-                "Mixed"
+                tr("panels", "mixed", "Mixed")
             }
             .into(),
         );
@@ -1119,9 +1142,9 @@ pub(super) fn fill_dp(panels: &Panels<'_>, app: &App, state: &mut PanelState) {
             .unwrap_or(WrapAlignContent::Auto);
         panels.set_wrap_align_label(
             if walign == WrapAlignContent::SpaceBetween {
-                "Space between"
+                tr("panels", "wrapAlignSpaceBetween", "Space between")
             } else {
-                "Auto"
+                tr("panels", "wrapAlignAuto", "Auto")
             }
             .into(),
         );
@@ -1361,7 +1384,7 @@ pub(super) fn fill_dp(panels: &Panels<'_>, app: &App, state: &mut PanelState) {
             if same {
                 mask_type_label(masks[0])
             } else {
-                "Mixed"
+                tr("panels", "mixed", "Mixed")
             }
             .into(),
         );
@@ -1379,7 +1402,7 @@ pub(super) fn fill_dp(panels: &Panels<'_>, app: &App, state: &mut PanelState) {
             if same_align {
                 stroke_align_label(aligns[0])
             } else {
-                "Mixed"
+                tr("panels", "mixed", "Mixed")
             }
             .into(),
         );
@@ -1745,17 +1768,40 @@ pub(super) fn open_dp_menu(
                     )
                 })
                 .collect();
-            Some(("Frame preset", options, current))
+            Some((
+                tr("panels", "framePreset", "Frame preset"),
+                options,
+                current,
+            ))
         }
         "bool-ops" => {
             let options = vec![
-                ("UNION".to_owned(), "Union selection".to_owned()),
-                ("SUBTRACT".to_owned(), "Subtract selection".to_owned()),
-                ("INTERSECT".to_owned(), "Intersect selection".to_owned()),
-                ("EXCLUDE".to_owned(), "Exclude selection".to_owned()),
-                ("FLATTEN".to_owned(), "Flatten".to_owned()),
+                (
+                    "UNION".to_owned(),
+                    tr("commands", "unionSelection", "Union selection").to_owned(),
+                ),
+                (
+                    "SUBTRACT".to_owned(),
+                    tr("commands", "subtractSelection", "Subtract selection").to_owned(),
+                ),
+                (
+                    "INTERSECT".to_owned(),
+                    tr("commands", "intersectSelection", "Intersect selection").to_owned(),
+                ),
+                (
+                    "EXCLUDE".to_owned(),
+                    tr("commands", "excludeSelection", "Exclude selection").to_owned(),
+                ),
+                (
+                    "FLATTEN".to_owned(),
+                    tr("commands", "flattenSelection", "Flatten").to_owned(),
+                ),
             ];
-            Some(("Boolean operations", options, None))
+            Some((
+                tr("commands", "booleanOperations", "Boolean operations"),
+                options,
+                None,
+            ))
         }
         "constraint-h" | "constraint-v" => {
             let is_h = menu == "constraint-h";
@@ -1778,7 +1824,7 @@ pub(super) fn open_dp_menu(
             let mixed = vals.windows(2).any(|w| w[0] != w[1]);
             let mut options = Vec::new();
             if mixed {
-                options.push((String::new(), "Mixed".to_owned()));
+                options.push((String::new(), tr("panels", "mixed", "Mixed").to_owned()));
             }
             for c in [
                 ConstraintType::Min,
@@ -1796,9 +1842,9 @@ pub(super) fn open_dp_menu(
             };
             Some((
                 if is_h {
-                    "Horizontal constraint"
+                    tr("panels", "horizontalConstraint", "Horizontal constraint")
                 } else {
-                    "Vertical constraint"
+                    tr("panels", "verticalConstraint", "Vertical constraint")
                 },
                 options,
                 current,
@@ -1811,11 +1857,14 @@ pub(super) fn open_dp_menu(
                 .map_or("AUTO", |d| d.as_str())
                 .to_owned();
             let options = vec![
-                ("AUTO".to_owned(), "Auto".to_owned()),
+                (
+                    "AUTO".to_owned(),
+                    tr("panels", "variableModeAutoMixed", "Auto").to_owned(),
+                ),
                 ("LTR".to_owned(), "LTR".to_owned()),
                 ("RTL".to_owned(), "RTL".to_owned()),
             ];
-            Some(("Direction", options, Some(cur)))
+            Some((tr("panels", "direction", "Direction"), options, Some(cur)))
         }
         "gap-mode" => {
             let first = nodes.first()?;
@@ -1831,10 +1880,16 @@ pub(super) fn open_dp_menu(
                 number_text(core_editor::panel::panel_number(num(&first.item_spacing))),
             )];
             if !wrapped {
-                options.push(("AUTO".to_owned(), "Auto".to_owned()));
+                options.push((
+                    "AUTO".to_owned(),
+                    tr("panels", "variableModeAutoMixed", "Auto").to_owned(),
+                ));
             }
-            options.push(("AROUND".to_owned(), "Space around".to_owned()));
-            Some(("Gap", options, Some(cur)))
+            options.push((
+                "AROUND".to_owned(),
+                tr("panels", "spaceAround", "Space around").to_owned(),
+            ));
+            Some((tr("panels", "gap", "Gap"), options, Some(cur)))
         }
         "wrap-align" => {
             let cur = nodes
@@ -1843,10 +1898,20 @@ pub(super) fn open_dp_menu(
                 .map_or("AUTO", |a| a.as_str())
                 .to_owned();
             let options = vec![
-                ("AUTO".to_owned(), "Auto".to_owned()),
-                ("SPACE_BETWEEN".to_owned(), "Space between".to_owned()),
+                (
+                    "AUTO".to_owned(),
+                    tr("panels", "wrapAlignAuto", "Auto").to_owned(),
+                ),
+                (
+                    "SPACE_BETWEEN".to_owned(),
+                    tr("panels", "wrapAlignSpaceBetween", "Space between").to_owned(),
+                ),
             ];
-            Some(("Wrap alignment", options, Some(cur)))
+            Some((
+                tr("panels", "wrapAlignment", "Wrap alignment"),
+                options,
+                Some(cur),
+            ))
         }
         "grid-track-sizing" => {
             let (axis, idx_s) = rest.split_once(':')?;
@@ -1859,9 +1924,18 @@ pub(super) fn open_dp_menu(
             };
             let cur = list.get(idx)?.sizing.as_str().to_owned();
             let options = vec![
-                ("FR".to_owned(), "Fill (fr)".to_owned()),
-                ("FIXED".to_owned(), "Fixed (px)".to_owned()),
-                ("AUTO".to_owned(), "Auto".to_owned()),
+                (
+                    "FR".to_owned(),
+                    tr("panels", "sizingFillFr", "Fill (fr)").to_owned(),
+                ),
+                (
+                    "FIXED".to_owned(),
+                    tr("panels", "sizingFixedPx", "Fixed (px)").to_owned(),
+                ),
+                (
+                    "AUTO".to_owned(),
+                    tr("panels", "variableModeAutoMixed", "Auto").to_owned(),
+                ),
             ];
             Some(("Track sizing", options, Some(cur)))
         }
@@ -1879,16 +1953,25 @@ pub(super) fn open_dp_menu(
                 .map_or("AUTO", |a| a.as_str())
                 .to_owned();
             let options = vec![
-                ("AUTO".to_owned(), "Auto".to_owned()),
-                ("MIN".to_owned(), "Start".to_owned()),
-                ("CENTER".to_owned(), "Center".to_owned()),
-                ("MAX".to_owned(), "End".to_owned()),
+                (
+                    "AUTO".to_owned(),
+                    tr("panels", "variableModeAutoMixed", "Auto").to_owned(),
+                ),
+                (
+                    "MIN".to_owned(),
+                    tr("panels", "alignStart", "Start").to_owned(),
+                ),
+                (
+                    "CENTER".to_owned(),
+                    tr("panels", "alignCenter", "Center").to_owned(),
+                ),
+                ("MAX".to_owned(), tr("panels", "alignEnd", "End").to_owned()),
             ];
             Some((
                 if is_h {
-                    "Horizontal alignment"
+                    tr("panels", "gridHorizontalAlign", "Horizontal alignment")
                 } else {
-                    "Vertical alignment"
+                    tr("panels", "gridVerticalAlign", "Vertical alignment")
                 },
                 options,
                 Some(cur),
@@ -1898,25 +1981,53 @@ pub(super) fn open_dp_menu(
             let first = nodes.first()?;
             let mut options = Vec::new();
             if first.min_width.value().and_then(|o| *o).is_none() {
-                options.push(("minWidth".to_owned(), "Min W".to_owned()));
+                options.push((
+                    "minWidth".to_owned(),
+                    tr("panels", "minWidthShort", "Min W").to_owned(),
+                ));
             }
             if first.max_width.value().and_then(|o| *o).is_none() {
-                options.push(("maxWidth".to_owned(), "Max W".to_owned()));
+                options.push((
+                    "maxWidth".to_owned(),
+                    tr("panels", "maxWidthShort", "Max W").to_owned(),
+                ));
             }
             if first.min_height.value().and_then(|o| *o).is_none() {
-                options.push(("minHeight".to_owned(), "Min H".to_owned()));
+                options.push((
+                    "minHeight".to_owned(),
+                    tr("panels", "minHeightShort", "Min H").to_owned(),
+                ));
             }
             if first.max_height.value().and_then(|o| *o).is_none() {
-                options.push(("maxHeight".to_owned(), "Max H".to_owned()));
+                options.push((
+                    "maxHeight".to_owned(),
+                    tr("panels", "maxHeightShort", "Max H").to_owned(),
+                ));
             }
-            Some(("Add size limit", options, None))
+            Some((
+                tr("panels", "addSizeLimit", "Add size limit"),
+                options,
+                None,
+            ))
         }
         "size-limit-menu" => {
             let (set_label, rem_label) = match rest {
-                "minWidth" => ("Set to current width", "Remove min width"),
-                "maxWidth" => ("Set to current width", "Remove max width"),
-                "minHeight" => ("Set to current height", "Remove min height"),
-                _ => ("Set to current height", "Remove max height"),
+                "minWidth" => (
+                    tr("panels", "setToCurrentWidth", "Set to current width"),
+                    tr("panels", "removeMinWidth", "Remove min width"),
+                ),
+                "maxWidth" => (
+                    tr("panels", "setToCurrentWidth", "Set to current width"),
+                    tr("panels", "removeMaxWidth", "Remove max width"),
+                ),
+                "minHeight" => (
+                    tr("panels", "setToCurrentHeight", "Set to current height"),
+                    tr("panels", "removeMinHeight", "Remove min height"),
+                ),
+                _ => (
+                    tr("panels", "setToCurrentHeight", "Set to current height"),
+                    tr("panels", "removeMaxHeight", "Remove max height"),
+                ),
             };
             let options = vec![
                 (format!("CURRENT:{rest}"), set_label.to_owned()),
@@ -1931,11 +2042,20 @@ pub(super) fn open_dp_menu(
                 .map_or("ALPHA", |m| m.as_str())
                 .to_owned();
             let options = vec![
-                ("ALPHA".to_owned(), "Alpha".to_owned()),
-                ("VECTOR".to_owned(), "Vector".to_owned()),
-                ("LUMINANCE".to_owned(), "Luminance".to_owned()),
+                (
+                    "ALPHA".to_owned(),
+                    tr("panels", "maskTypeAlpha", "Alpha").to_owned(),
+                ),
+                (
+                    "VECTOR".to_owned(),
+                    tr("panels", "maskTypeVector", "Vector").to_owned(),
+                ),
+                (
+                    "LUMINANCE".to_owned(),
+                    tr("panels", "maskTypeLuminance", "Luminance").to_owned(),
+                ),
             ];
-            Some(("Mask type", options, Some(cur)))
+            Some((tr("panels", "maskType", "Mask type"), options, Some(cur)))
         }
         "stroke-align" => {
             let cur = nodes
@@ -1944,11 +2064,24 @@ pub(super) fn open_dp_menu(
                 .map_or("CENTER", |s| s.align.as_str())
                 .to_owned();
             let options = vec![
-                ("INSIDE".to_owned(), "Inside".to_owned()),
-                ("CENTER".to_owned(), "Center".to_owned()),
-                ("OUTSIDE".to_owned(), "Outside".to_owned()),
+                (
+                    "INSIDE".to_owned(),
+                    tr("panels", "strokeAlignInside", "Inside").to_owned(),
+                ),
+                (
+                    "CENTER".to_owned(),
+                    tr("panels", "strokeAlignCenter", "Center").to_owned(),
+                ),
+                (
+                    "OUTSIDE".to_owned(),
+                    tr("panels", "strokeAlignOutside", "Outside").to_owned(),
+                ),
             ];
-            Some(("Stroke type", options, Some(cur)))
+            Some((
+                tr("panels", "strokeType", "Stroke type"),
+                options,
+                Some(cur),
+            ))
         }
         "stroke-cap" => {
             let cur = nodes
@@ -1957,13 +2090,28 @@ pub(super) fn open_dp_menu(
                 .map_or("NONE", |c| c.as_str())
                 .to_owned();
             let options = vec![
-                ("NONE".to_owned(), "Butt cap".to_owned()),
-                ("ROUND".to_owned(), "Round cap".to_owned()),
-                ("SQUARE".to_owned(), "Square cap".to_owned()),
-                ("ARROW_LINES".to_owned(), "Line arrow".to_owned()),
-                ("ARROW_EQUILATERAL".to_owned(), "Triangle arrow".to_owned()),
+                (
+                    "NONE".to_owned(),
+                    tr("panels", "strokeCapButt", "Butt cap").to_owned(),
+                ),
+                (
+                    "ROUND".to_owned(),
+                    tr("panels", "strokeCapRound", "Round cap").to_owned(),
+                ),
+                (
+                    "SQUARE".to_owned(),
+                    tr("panels", "strokeCapSquare", "Square cap").to_owned(),
+                ),
+                (
+                    "ARROW_LINES".to_owned(),
+                    tr("panels", "strokeCapArrowLines", "Line arrow").to_owned(),
+                ),
+                (
+                    "ARROW_EQUILATERAL".to_owned(),
+                    tr("panels", "strokeCapArrowEquilateral", "Triangle arrow").to_owned(),
+                ),
             ];
-            Some(("Stroke cap", options, Some(cur)))
+            Some((tr("panels", "strokeCap", "Stroke cap"), options, Some(cur)))
         }
         "stroke-join" => {
             let cur = nodes
@@ -1972,11 +2120,24 @@ pub(super) fn open_dp_menu(
                 .map_or("MITER", |j| j.as_str())
                 .to_owned();
             let options = vec![
-                ("MITER".to_owned(), "Miter join".to_owned()),
-                ("BEVEL".to_owned(), "Bevel join".to_owned()),
-                ("ROUND".to_owned(), "Round join".to_owned()),
+                (
+                    "MITER".to_owned(),
+                    tr("panels", "strokeJoinMiter", "Miter join").to_owned(),
+                ),
+                (
+                    "BEVEL".to_owned(),
+                    tr("panels", "strokeJoinBevel", "Bevel join").to_owned(),
+                ),
+                (
+                    "ROUND".to_owned(),
+                    tr("panels", "strokeJoinRound", "Round join").to_owned(),
+                ),
             ];
-            Some(("Stroke join", options, Some(cur)))
+            Some((
+                tr("panels", "strokeJoin", "Stroke join"),
+                options,
+                Some(cur),
+            ))
         }
         "effect-blend" => {
             let cur = nodes
@@ -1996,12 +2157,12 @@ pub(super) fn open_dp_menu(
                 })
                 .unwrap_or("NORMAL")
                 .to_owned();
-            let options = super::panels::BLEND_MODES
+            let options = super::panels::blend_modes()
                 .iter()
                 .filter(|(v, _)| *v != "PASS_THROUGH")
                 .map(|(v, l)| ((*v).to_owned(), (*l).to_owned()))
                 .collect();
-            Some(("Blend mode", options, Some(cur)))
+            Some((tr("panels", "blendMode", "Blend mode"), options, Some(cur)))
         }
         "text-direction" => {
             let cur = (super::panels::selected_texts(app).first())
@@ -2009,11 +2170,14 @@ pub(super) fn open_dp_menu(
                 .map_or("AUTO", |d| d.as_str())
                 .to_owned();
             let options = vec![
-                ("AUTO".to_owned(), "Auto".to_owned()),
+                (
+                    "AUTO".to_owned(),
+                    tr("panels", "variableModeAutoMixed", "Auto").to_owned(),
+                ),
                 ("LTR".to_owned(), "LTR".to_owned()),
                 ("RTL".to_owned(), "RTL".to_owned()),
             ];
-            Some(("Direction", options, Some(cur)))
+            Some((tr("panels", "direction", "Direction"), options, Some(cur)))
         }
         "text-case" => {
             let cur = (super::panels::selected_texts(app).first())
@@ -2021,12 +2185,24 @@ pub(super) fn open_dp_menu(
                 .map_or("ORIGINAL", |c| c.as_str())
                 .to_owned();
             let options = vec![
-                ("ORIGINAL".to_owned(), "Original".to_owned()),
-                ("UPPER".to_owned(), "Uppercase".to_owned()),
-                ("LOWER".to_owned(), "Lowercase".to_owned()),
-                ("TITLE".to_owned(), "Title case".to_owned()),
+                (
+                    "ORIGINAL".to_owned(),
+                    tr("panels", "textCaseOriginal", "Original").to_owned(),
+                ),
+                (
+                    "UPPER".to_owned(),
+                    tr("panels", "textCaseUpper", "Uppercase").to_owned(),
+                ),
+                (
+                    "LOWER".to_owned(),
+                    tr("panels", "textCaseLower", "Lowercase").to_owned(),
+                ),
+                (
+                    "TITLE".to_owned(),
+                    tr("panels", "textCaseTitle", "Title case").to_owned(),
+                ),
             ];
-            Some(("Text case", options, Some(cur)))
+            Some((tr("panels", "textCase", "Text case"), options, Some(cur)))
         }
         "text-truncation" => {
             let cur = (super::panels::selected_texts(app).first())
@@ -2034,10 +2210,16 @@ pub(super) fn open_dp_menu(
                 .map_or("DISABLED", |t| t.as_str())
                 .to_owned();
             let options = vec![
-                ("DISABLED".to_owned(), "Disabled".to_owned()),
-                ("ENDING".to_owned(), "Ending ellipsis".to_owned()),
+                (
+                    "DISABLED".to_owned(),
+                    tr("panels", "truncationDisabled", "Disabled").to_owned(),
+                ),
+                (
+                    "ENDING".to_owned(),
+                    tr("panels", "truncationEnding", "Ending ellipsis").to_owned(),
+                ),
             ];
-            Some(("Truncation", options, Some(cur)))
+            Some((tr("panels", "truncation", "Truncation"), options, Some(cur)))
         }
         "doc-compression" => {
             let entries = graph
@@ -2052,15 +2234,28 @@ pub(super) fn open_dp_menu(
                 _ => "fast".to_owned(),
             };
             let options = vec![
-                ("fast".to_owned(), "Fast".to_owned()),
-                ("smaller".to_owned(), "Smaller".to_owned()),
-                ("smallest".to_owned(), "Smallest".to_owned()),
+                (
+                    "fast".to_owned(),
+                    tr("panels", "compressionFast", "Fast").to_owned(),
+                ),
+                (
+                    "smaller".to_owned(),
+                    tr("panels", "compressionSmaller", "Smaller").to_owned(),
+                ),
+                (
+                    "smallest".to_owned(),
+                    tr("panels", "compressionSmallest", "Smallest").to_owned(),
+                ),
             ];
-            Some(("Compression", options, Some(cur)))
+            Some((
+                tr("panels", "compression", "Compression"),
+                options,
+                Some(cur),
+            ))
         }
         "style" => {
             let (options, chosen) = style_options(app, rest);
-            Some(("Style", options, Some(chosen)))
+            Some((tr("explore", "axisStyle", "Style"), options, Some(chosen)))
         }
         _ => None,
     }

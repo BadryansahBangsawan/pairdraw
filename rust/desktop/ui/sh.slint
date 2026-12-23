@@ -3,6 +3,7 @@
 // - FontsSettingsContent (`src/components/settings/fonts/FontSettingsPanel.vue`)
 // - DiagnosticsSettingsContent (`src/components/settings/diagnostics/DiagnosticsSettingsPanel.vue`)
 
+import { Lang } from "language.slint";
 import { Theme } from "shell-theme.slint";
 import { Tip } from "tooltip.slint";
 import { UiThemeDark as Tokens } from "../../shared/ui-theme/ui/theme.slint";
@@ -59,17 +60,17 @@ export global SH {
     in-out property <bool> shortcuts-open: false;
     in-out property <string> shortcuts-query: "";
     in-out property <[ShortcutGroupData]> shortcuts-groups;
-    in property <string> shortcuts-title: "Keyboard shortcuts";
-    in property <string> shortcuts-description: "Keys that work while the canvas has focus.";
-    in property <string> shortcuts-search: "Search shortcuts";
-    in property <string> shortcuts-empty: "No shortcuts found.";
-    in property <string> shortcuts-close-label: "Close";
+    in property <string> shortcuts-title: Lang.t("commands", "shortcutSheet", "Keyboard shortcuts");
+    in property <string> shortcuts-description: Lang.t("commands", "shortcutSheetDescription", "Keys that work while the canvas has focus.");
+    in property <string> shortcuts-search: Lang.t("commands", "shortcutSheetSearch", "Search shortcuts");
+    in property <string> shortcuts-empty: Lang.t("commands", "shortcutSheetEmpty", "No shortcuts found.");
+    in property <string> shortcuts-close-label: Lang.t("common", "close", "Close");
     callback shortcuts-toggle();
     callback shortcuts-close();
     callback shortcuts-query-edited(string);
 
     // Settings › Fonts (`FontSettingsPanel.vue`).
-    in-out property <string> fonts-access-label: "Enabled";
+    in-out property <string> fonts-access-label: Lang.t("common", "enabled", "Enabled");
     in-out property <bool> fonts-online-enabled: true;
     in-out property <bool> fonts-google-enabled: true;
     in-out property <bool> fonts-fontsource-enabled: true;
@@ -97,7 +98,7 @@ export global SH {
     in-out property <bool> diag-has-events: false;
     in-out property <bool> diag-problems-only: false;
     in-out property <int> diag-category-index: 0;
-    in-out property <[string]> diag-category-options: ["All categories"];
+    in-out property <[string]> diag-category-options: [Lang.t("diagnostics", "allCategories", "All categories")];
     in-out property <bool> diag-has-more: false;
     in-out property <string> diag-showing-label: "";
     callback diag-level-chosen(bool);
@@ -117,6 +118,7 @@ component ZoomMenuRow inherits Rectangle {
     in property <string> shortcut;
     in property <bool> checked: false;
     callback activated();
+    min-width: name.preferred-width + 28px + (root.shortcut != "" ? 48px : 10px);
     height: 28px;
     border-radius: Tokens.radius-lg;
     background: row-touch.has-hover ? Theme.hover : transparent;
@@ -133,7 +135,7 @@ component ZoomMenuRow inherits Rectangle {
         colorize: Theme.accent;
         accessible-role: none;
     }
-    Text {
+    name := Text {
         x: 28px;
         width: parent.width - 28px - (root.shortcut != "" ? 48px : 10px);
         height: parent.height;
@@ -170,7 +172,7 @@ export component ZoomDropdownPill inherits Rectangle {
     if SH.zoom-open: Rectangle {
         x: pill.width - self.width;
         y: -self.height - 6px;
-        width: 224px;
+        width: max(224px, menu-col.min-width);
         height: menu-col.preferred-height;
         background: Theme.panel;
         border-radius: Tokens.radius-xl;
@@ -247,17 +249,17 @@ export component ZoomDropdownPill inherits Rectangle {
                 }
             }
             Rectangle { height: 1px; background: Theme.divider; }
-            ZoomMenuRow { label: "Zoom in"; shortcut: SH.zoom-in-shortcut; activated => { SH.zoom-action("zoom-in"); } }
-            ZoomMenuRow { label: "Zoom out"; shortcut: SH.zoom-out-shortcut; activated => { SH.zoom-action("zoom-out"); } }
-            ZoomMenuRow { label: "Zoom to fit"; shortcut: SH.zoom-fit-shortcut; activated => { SH.zoom-action("zoom-fit"); } }
-            ZoomMenuRow { label: "Zoom to 50%"; checked: SH.zoom-preset == 1; activated => { SH.zoom-action("zoom-50"); } }
-            ZoomMenuRow { label: "Zoom to 100%"; shortcut: SH.zoom-100-shortcut; checked: SH.zoom-preset == 2; activated => { SH.zoom-action("zoom-100"); } }
-            ZoomMenuRow { label: "Zoom to 200%"; checked: SH.zoom-preset == 3; activated => { SH.zoom-action("zoom-200"); } }
+            ZoomMenuRow { label: Lang.t("menu", "zoomIn", "Zoom in"); shortcut: SH.zoom-in-shortcut; activated => { SH.zoom-action("zoom-in"); } }
+            ZoomMenuRow { label: Lang.t("menu", "zoomOut", "Zoom out"); shortcut: SH.zoom-out-shortcut; activated => { SH.zoom-action("zoom-out"); } }
+            ZoomMenuRow { label: Lang.t("commands", "zoomToFit", "Zoom to fit"); shortcut: SH.zoom-fit-shortcut; activated => { SH.zoom-action("zoom-fit"); } }
+            ZoomMenuRow { label: Lang.t("commands", "zoomTo50", "Zoom to 50%"); checked: SH.zoom-preset == 1; activated => { SH.zoom-action("zoom-50"); } }
+            ZoomMenuRow { label: Lang.t("commands", "zoomTo100", "Zoom to 100%"); shortcut: SH.zoom-100-shortcut; checked: SH.zoom-preset == 2; activated => { SH.zoom-action("zoom-100"); } }
+            ZoomMenuRow { label: Lang.t("commands", "zoomTo200", "Zoom to 200%"); checked: SH.zoom-preset == 3; activated => { SH.zoom-action("zoom-200"); } }
             Rectangle { height: 1px; background: Theme.divider; }
-            ZoomMenuRow { label: "Pixel grid"; shortcut: "⇧'"; checked: SH.show-pixel-grid; activated => { SH.zoom-action("toggle-pixel-grid"); } }
-            ZoomMenuRow { label: "Snap to pixel grid"; shortcut: "⇧⌘'"; checked: SH.snap-pixel-grid; activated => { SH.zoom-action("toggle-snap-pixel-grid"); } }
-            ZoomMenuRow { label: "Rulers"; shortcut: "⇧R"; checked: SH.show-rulers; activated => { SH.zoom-action("toggle-rulers"); } }
-            ZoomMenuRow { label: "Comments"; shortcut: "⇧C"; checked: SH.show-comments; activated => { SH.zoom-action("toggle-comments"); } }
+            ZoomMenuRow { label: Lang.t("menu", "pixelGrid", "Pixel grid"); shortcut: "⇧'"; checked: SH.show-pixel-grid; activated => { SH.zoom-action("toggle-pixel-grid"); } }
+            ZoomMenuRow { label: Lang.t("menu", "snapToPixelGrid", "Snap to pixel grid"); shortcut: "⇧⌘'"; checked: SH.snap-pixel-grid; activated => { SH.zoom-action("toggle-snap-pixel-grid"); } }
+            ZoomMenuRow { label: Lang.t("panels", "rulers", "Rulers"); shortcut: "⇧R"; checked: SH.show-rulers; activated => { SH.zoom-action("toggle-rulers"); } }
+            ZoomMenuRow { label: Lang.t("menu", "comments", "Comments"); shortcut: "⇧C"; checked: SH.show-comments; activated => { SH.zoom-action("toggle-comments"); } }
         }
     }
 
@@ -384,7 +386,7 @@ export component FontsSettingsContent inherits VerticalLayout {
         VerticalLayout {
             spacing: 4px;
             Text {
-                text: "Fonts";
+                text: Lang.t("settings", "fonts", "Fonts");
                 font-family: Theme.font-ui;
                 font-size: 13px;
                 font-weight: Theme.weight-semibold;
@@ -392,7 +394,7 @@ export component FontsSettingsContent inherits VerticalLayout {
                 accessible-role: text;
             }
             Text {
-                text: "Choose which system and online font sources Pairdraw can use.";
+                text: Lang.t("fonts", "settingsDesktopDescription", "Choose which system and online font sources Pairdraw can use.");
                 wrap: word-wrap;
                 font-family: Theme.font-ui;
                 font-size: 12px;
@@ -416,14 +418,14 @@ export component FontsSettingsContent inherits VerticalLayout {
                     alignment: center;
                     spacing: 2px;
                     Text {
-                        text: "System font access";
+                        text: Lang.t("fonts", "systemFontAccess", "System font access");
                         font-family: Theme.font-ui;
                         font-size: 12px;
                         font-weight: Theme.weight-medium;
                         color: Theme.surface;
                     }
                     Text {
-                        text: "Installed fonts are available directly on desktop.";
+                        text: Lang.t("fonts", "systemFontsAvailable", "Installed fonts are available directly on desktop.");
                         wrap: word-wrap;
                         font-family: Theme.font-ui;
                         font-size: 11px;
@@ -448,7 +450,7 @@ export component FontsSettingsContent inherits VerticalLayout {
         VerticalLayout {
             spacing: 4px;
             Text {
-                text: "Online font providers";
+                text: Lang.t("fonts", "onlineFontProviders", "Online font providers");
                 font-family: Theme.font-ui;
                 font-size: 13px;
                 font-weight: Theme.weight-semibold;
@@ -456,7 +458,7 @@ export component FontsSettingsContent inherits VerticalLayout {
                 accessible-role: text;
             }
             Text {
-                text: "Download missing web fonts when documents reference them.";
+                text: Lang.t("fonts", "downloadMissingWebFonts", "Download missing web fonts when documents reference them.");
                 wrap: word-wrap;
                 font-family: Theme.font-ui;
                 font-size: 12px;
@@ -478,7 +480,7 @@ export component FontsSettingsContent inherits VerticalLayout {
                     min-height: 38px;
                     Text {
                         horizontal-stretch: 1;
-                        text: "Online fonts";
+                        text: Lang.t("fonts", "onlineFonts", "Online fonts");
                         vertical-alignment: center;
                         font-family: Theme.font-ui;
                         font-size: 12px;
@@ -489,7 +491,7 @@ export component FontsSettingsContent inherits VerticalLayout {
                         alignment: center;
                         ShSwitch {
                             checked: SH.fonts-online-enabled;
-                            label: "Online fonts";
+                            label: Lang.t("fonts", "onlineFonts", "Online fonts");
                             toggled => { SH.fonts-toggle-online(); }
                         }
                     }
@@ -609,7 +611,7 @@ export component FontsSettingsContent inherits VerticalLayout {
     VerticalLayout {
         spacing: 10px;
         Text {
-            text: "Downloaded cache";
+            text: Lang.t("fonts", "downloadedCache", "Downloaded cache");
             font-family: Theme.font-ui;
             font-size: 13px;
             font-weight: Theme.weight-semibold;
@@ -652,14 +654,14 @@ export component FontsSettingsContent inherits VerticalLayout {
                     VerticalLayout {
                         alignment: center;
                         ShButton {
-                            text: "Refresh";
+                            text: Lang.t("common", "refresh", "Refresh");
                             clicked => { SH.fonts-refresh-cache(); }
                         }
                     }
                     VerticalLayout {
                         alignment: center;
                         ShButton {
-                            text: "Clear cache";
+                            text: Lang.t("fonts", "clearCache", "Clear cache");
                             enabled: SH.fonts-cache-count > 0;
                             clicked => { SH.fonts-clear-cache(); }
                         }
@@ -809,7 +811,7 @@ export component DiagnosticsSettingsContent inherits VerticalLayout {
     VerticalLayout {
         spacing: 4px;
         Text {
-            text: "Diagnostics";
+            text: Lang.t("settings", "diagnostics", "Diagnostics");
             font-family: Theme.font-ui;
             font-size: 13px;
             font-weight: Theme.weight-semibold;
@@ -817,7 +819,7 @@ export component DiagnosticsSettingsContent inherits VerticalLayout {
             accessible-role: text;
         }
         Text {
-            text: "Keep a local log of recent app errors and events for troubleshooting. Nothing leaves this device unless you copy or save a report.";
+            text: Lang.t("diagnostics", "description", "Keep a local log of recent app errors and events for troubleshooting. Nothing leaves this device unless you copy or save a report.");
             wrap: word-wrap;
             font-family: Theme.font-ui;
             font-size: 12px;
@@ -842,14 +844,14 @@ export component DiagnosticsSettingsContent inherits VerticalLayout {
                     alignment: center;
                     spacing: 2px;
                     Text {
-                        text: "Local diagnostics";
+                        text: Lang.t("diagnostics", "localDiagnostics", "Local diagnostics");
                         font-family: Theme.font-ui;
                         font-size: 12px;
                         font-weight: Theme.weight-medium;
                         color: Theme.surface;
                     }
                     Text {
-                        text: "Record errors and notable events on this device.";
+                        text: Lang.t("diagnostics", "localDiagnosticsDescription", "Record errors and notable events on this device.");
                         wrap: word-wrap;
                         font-family: Theme.font-ui;
                         font-size: 11px;
@@ -860,7 +862,7 @@ export component DiagnosticsSettingsContent inherits VerticalLayout {
                     alignment: center;
                     ShSwitch {
                         checked: SH.diag-enabled;
-                        label: "Local diagnostics";
+                        label: Lang.t("diagnostics", "localDiagnostics", "Local diagnostics");
                         toggled => { SH.diag-toggle-enabled(); }
                     }
                 }
@@ -878,14 +880,14 @@ export component DiagnosticsSettingsContent inherits VerticalLayout {
                     alignment: center;
                     spacing: 2px;
                     Text {
-                        text: "Retention";
+                        text: Lang.t("diagnostics", "retention", "Retention");
                         font-family: Theme.font-ui;
                         font-size: 12px;
                         font-weight: Theme.weight-medium;
                         color: Theme.surface;
                     }
                     Text {
-                        text: "Maximum number of recent events kept locally.";
+                        text: Lang.t("diagnostics", "retentionDescription", "Maximum number of recent events kept locally.");
                         wrap: word-wrap;
                         font-family: Theme.font-ui;
                         font-size: 11px;
@@ -896,7 +898,7 @@ export component DiagnosticsSettingsContent inherits VerticalLayout {
                     alignment: center;
                     ShSelect {
                         width: 112px;
-                        label: "Retention";
+                        label: Lang.t("diagnostics", "retention", "Retention");
                         options: SH.diag-retention-options;
                         index: SH.diag-retention-index;
                         chosen(i) => { SH.diag-retention-chosen(i); }
@@ -919,17 +921,17 @@ export component DiagnosticsSettingsContent inherits VerticalLayout {
                 border-color: Theme.divider;
                 background: Theme.well;
                 accessible-role: groupbox;
-                accessible-label: "Event level";
+                accessible-label: Lang.t("diagnostics", "filterLevel", "Event level");
                 level-row := HorizontalLayout {
                     padding: 2px;
                     spacing: 2px;
                     ShSegment {
-                        text: "All";
+                        text: Lang.t("diagnostics", "filterAll", "All");
                         active: !SH.diag-problems-only;
                         clicked => { SH.diag-level-chosen(false); }
                     }
                     ShSegment {
-                        text: "Errors and warnings";
+                        text: Lang.t("diagnostics", "filterProblems", "Errors and warnings");
                         active: SH.diag-problems-only;
                         clicked => { SH.diag-level-chosen(true); }
                     }
@@ -938,7 +940,7 @@ export component DiagnosticsSettingsContent inherits VerticalLayout {
             Rectangle { horizontal-stretch: 1; }
             ShSelect {
                 width: 160px;
-                label: "Event category";
+                label: Lang.t("diagnostics", "filterCategory", "Event category");
                 options: SH.diag-category-options;
                 index: SH.diag-category-index;
                 chosen(i) => { SH.diag-category-chosen(i); }
@@ -947,7 +949,7 @@ export component DiagnosticsSettingsContent inherits VerticalLayout {
         if SH.diag-events.length == 0: HorizontalLayout {
             padding-left: 4px;
             Text {
-                text: "No events match these filters.";
+                text: Lang.t("diagnostics", "noMatchingEvents", "No events match these filters.");
                 font-family: Theme.font-ui;
                 font-size: 11px;
                 color: Theme.muted;
@@ -1008,7 +1010,7 @@ export component DiagnosticsSettingsContent inherits VerticalLayout {
                 color: Theme.muted;
             }
             ShButton {
-                text: "Show more";
+                text: Lang.t("diagnostics", "showMore", "Show more");
                 clicked => { SH.diag-show-more(); }
             }
         }
@@ -1025,15 +1027,15 @@ export component DiagnosticsSettingsContent inherits VerticalLayout {
             color: Theme.muted;
         }
         ShButton {
-            text: SH.diag-copied ? "Copied" : "Copy";
+            text: SH.diag-copied ? Lang.t("common", "copied", "Copied") : Lang.t("common", "copy", "Copy");
             clicked => { SH.diag-copy(); }
         }
         ShButton {
-            text: "Save";
+            text: Lang.t("common", "save", "Save");
             clicked => { SH.diag-save(); }
         }
         ShButton {
-            text: "Clear";
+            text: Lang.t("diagnostics", "clear", "Clear");
             danger: true;
             enabled: SH.diag-has-events;
             clicked => { SH.diag-clear-request(); }
@@ -1049,18 +1051,18 @@ export component DiagnosticsSettingsContent inherits VerticalLayout {
             spacing: 12px;
             Text {
                 horizontal-stretch: 1;
-                text: "Clear all recorded diagnostic events?";
+                text: Lang.t("diagnostics", "clearDescription", "Clear all recorded diagnostic events?");
                 vertical-alignment: center;
                 font-family: Theme.font-ui;
                 font-size: 12px;
                 color: Theme.surface;
             }
             ShButton {
-                text: "Cancel";
+                text: Lang.t("common", "cancel", "Cancel");
                 clicked => { SH.diag-clear-cancel(); }
             }
             ShButton {
-                text: "Clear";
+                text: Lang.t("diagnostics", "clear", "Clear");
                 danger: true;
                 clicked => { SH.diag-clear-confirm(); }
             }

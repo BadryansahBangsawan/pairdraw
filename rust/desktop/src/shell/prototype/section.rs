@@ -2,6 +2,7 @@
 //! `src/app/editor/prototype/use.ts`): the rows it shows, their menus, and each edit as one undo
 //! step. The setters are `app_collab_extras::prototype::reactions`.
 
+use crate::shell::language::{tr, tr_count};
 use std::cell::RefCell;
 use std::rc::Rc;
 
@@ -40,65 +41,196 @@ const FIELD: f32 = 28.0;
 /// `leading` of the section's 11 px text.
 const TEXT: f32 = 16.5;
 
-const TRIGGERS: &[(&str, &str)] = &[
-    ("ON_CLICK", "On click"),
-    ("ON_HOVER", "While hovering"),
-    ("ON_PRESS", "While pressing"),
-    ("MOUSE_ENTER", "Mouse enter"),
-    ("MOUSE_LEAVE", "Mouse leave"),
-    ("AFTER_TIMEOUT", "After delay"),
-];
-const ACTIONS: &[(&str, &str)] = &[
-    ("NAVIGATE", "Navigate to"),
-    ("OVERLAY", "Open overlay"),
-    ("CHANGE_TO", "Change to"),
-    ("SCROLL_TO", "Scroll to"),
-    ("SET_VARIABLE", "Set variable"),
-    ("SET_VARIABLE_MODE", "Change mode"),
-    ("CONDITIONAL", "Conditional"),
-    ("BACK", "Back"),
-    ("CLOSE", "Close overlay"),
-];
-const TRANSITIONS: &[(&str, &str)] = &[
-    ("INSTANT", "Instant"),
-    ("DISSOLVE", "Dissolve"),
-    ("SMART_ANIMATE", "Smart animate"),
-];
-const EASINGS: &[(&str, &str)] = &[
-    ("EASE_OUT", "Ease out"),
-    ("EASE_IN", "Ease in"),
-    ("EASE_IN_AND_OUT", "Ease in and out"),
-    ("LINEAR", "Linear"),
-    ("EASE_IN_BACK", "Ease in back"),
-    ("EASE_OUT_BACK", "Ease out back"),
-    ("EASE_IN_AND_OUT_BACK", "Ease in and out back"),
-    ("GENTLE", "Gentle"),
-    ("QUICK", "Quick"),
-    ("BOUNCY", "Bouncy"),
-    ("SLOW", "Slow"),
-    ("CUSTOM_CUBIC_BEZIER", "Custom bezier"),
-    ("CUSTOM_SPRING", "Custom spring"),
-];
-const OVERFLOWS: &[(&str, &str)] = &[
-    ("NONE", "No scrolling"),
-    ("VERTICAL", "Vertical"),
-    ("HORIZONTAL", "Horizontal"),
-    ("BOTH", "Both directions"),
-];
-const SCROLL_BEHAVIORS: &[(&str, &str)] = &[
-    ("SCROLLS", "Scroll with parent"),
-    ("FIXED", "Fixed"),
-    ("STICKY_SCROLLS", "Sticky"),
-];
-const VALUE_KINDS: &[(&str, &str)] = &[
-    ("number", "Number"),
-    ("string", "Text"),
-    ("boolean", "Boolean"),
-    ("alias", "Variable"),
-    ("color", "Colour"),
-    ("expression", "Expression"),
-];
-const BOOLEANS: &[(&str, &str)] = &[("true", "True"), ("false", "False")];
+fn triggers() -> Vec<(&'static str, &'static str)> {
+    vec![
+        (
+            "ON_CLICK",
+            tr("panels", "prototypeTriggerOnClick", "On click"),
+        ),
+        (
+            "ON_HOVER",
+            tr("panels", "prototypeTriggerWhileHovering", "While hovering"),
+        ),
+        (
+            "ON_PRESS",
+            tr("panels", "prototypeTriggerWhilePressing", "While pressing"),
+        ),
+        (
+            "MOUSE_ENTER",
+            tr("panels", "prototypeTriggerMouseEnter", "Mouse enter"),
+        ),
+        (
+            "MOUSE_LEAVE",
+            tr("panels", "prototypeTriggerMouseLeave", "Mouse leave"),
+        ),
+        (
+            "AFTER_TIMEOUT",
+            tr("panels", "prototypeTriggerAfterDelay", "After delay"),
+        ),
+    ]
+}
+
+fn action_names() -> Vec<(&'static str, &'static str)> {
+    vec![
+        (
+            "NAVIGATE",
+            tr("panels", "prototypeActionNavigate", "Navigate to"),
+        ),
+        (
+            "OVERLAY",
+            tr("panels", "prototypeActionOverlay", "Open overlay"),
+        ),
+        (
+            "CHANGE_TO",
+            tr("panels", "prototypeActionChangeTo", "Change to"),
+        ),
+        (
+            "SCROLL_TO",
+            tr("panels", "prototypeActionScrollTo", "Scroll to"),
+        ),
+        (
+            "SET_VARIABLE",
+            tr("panels", "prototypeActionSetVariable", "Set variable"),
+        ),
+        (
+            "SET_VARIABLE_MODE",
+            tr("panels", "prototypeActionSetVariableMode", "Change mode"),
+        ),
+        (
+            "CONDITIONAL",
+            tr("panels", "prototypeActionConditional", "Conditional"),
+        ),
+        ("BACK", tr("panels", "prototypeActionBack", "Back")),
+        (
+            "CLOSE",
+            tr("panels", "prototypeActionClose", "Close overlay"),
+        ),
+    ]
+}
+
+fn transitions() -> Vec<(&'static str, &'static str)> {
+    vec![
+        (
+            "INSTANT",
+            tr("panels", "prototypeAnimationInstant", "Instant"),
+        ),
+        (
+            "DISSOLVE",
+            tr("panels", "prototypeAnimationDissolve", "Dissolve"),
+        ),
+        (
+            "SMART_ANIMATE",
+            tr("panels", "prototypeAnimationSmartAnimate", "Smart animate"),
+        ),
+    ]
+}
+
+fn easings() -> Vec<(&'static str, &'static str)> {
+    vec![
+        (
+            "EASE_OUT",
+            tr("panels", "prototypeEasingEaseOut", "Ease out"),
+        ),
+        ("EASE_IN", tr("panels", "prototypeEasingEaseIn", "Ease in")),
+        (
+            "EASE_IN_AND_OUT",
+            tr("panels", "prototypeEasingEaseInAndOut", "Ease in and out"),
+        ),
+        ("LINEAR", tr("panels", "prototypeEasingLinear", "Linear")),
+        (
+            "EASE_IN_BACK",
+            tr("panels", "prototypeEasingEaseInBack", "Ease in back"),
+        ),
+        (
+            "EASE_OUT_BACK",
+            tr("panels", "prototypeEasingEaseOutBack", "Ease out back"),
+        ),
+        (
+            "EASE_IN_AND_OUT_BACK",
+            tr(
+                "panels",
+                "prototypeEasingEaseInAndOutBack",
+                "Ease in and out back",
+            ),
+        ),
+        ("GENTLE", tr("panels", "prototypeEasingGentle", "Gentle")),
+        ("QUICK", tr("panels", "prototypeEasingQuick", "Quick")),
+        ("BOUNCY", tr("panels", "prototypeEasingBouncy", "Bouncy")),
+        ("SLOW", tr("panels", "prototypeEasingSlow", "Slow")),
+        (
+            "CUSTOM_CUBIC_BEZIER",
+            tr("panels", "prototypeEasingCustomBezier", "Custom bezier"),
+        ),
+        (
+            "CUSTOM_SPRING",
+            tr("panels", "prototypeEasingCustomSpring", "Custom spring"),
+        ),
+    ]
+}
+
+fn overflows() -> Vec<(&'static str, &'static str)> {
+    vec![
+        (
+            "NONE",
+            tr("panels", "prototypeOverflowNone", "No scrolling"),
+        ),
+        (
+            "VERTICAL",
+            tr("panels", "prototypeOverflowVertical", "Vertical"),
+        ),
+        (
+            "HORIZONTAL",
+            tr("panels", "prototypeOverflowHorizontal", "Horizontal"),
+        ),
+        (
+            "BOTH",
+            tr("panels", "prototypeOverflowBoth", "Both directions"),
+        ),
+    ]
+}
+
+fn scroll_behaviors() -> Vec<(&'static str, &'static str)> {
+    vec![
+        (
+            "SCROLLS",
+            tr(
+                "panels",
+                "prototypeScrollBehaviorScrolls",
+                "Scroll with parent",
+            ),
+        ),
+        (
+            "FIXED",
+            tr("panels", "prototypeScrollBehaviorFixed", "Fixed"),
+        ),
+        (
+            "STICKY_SCROLLS",
+            tr("panels", "prototypeScrollBehaviorSticky", "Sticky"),
+        ),
+    ]
+}
+
+fn value_kind_names() -> Vec<(&'static str, &'static str)> {
+    vec![
+        ("number", tr("panels", "prototypeValueNumber", "Number")),
+        ("string", tr("panels", "prototypeValueText", "Text")),
+        ("boolean", tr("panels", "prototypeValueBoolean", "Boolean")),
+        ("alias", tr("panels", "prototypeValueVariable", "Variable")),
+        ("color", tr("panels", "prototypeValueColor", "Colour")),
+        (
+            "expression",
+            tr("panels", "prototypeValueExpression", "Expression"),
+        ),
+    ]
+}
+
+fn booleans() -> Vec<(&'static str, &'static str)> {
+    vec![
+        ("true", tr("panels", "prototypeValueTrue", "True")),
+        ("false", tr("panels", "prototypeValueFalse", "False")),
+    ]
+}
+
 /// `EXPRESSION_ARITY` (`PrototypeValueEditor.vue`).
 const FUNCTIONS: &[(&str, usize)] = &[
     ("ADDITION", 2),
@@ -120,6 +252,35 @@ const FUNCTIONS: &[(&str, usize)] = &[
     ("TERNARY", 3),
     ("COMPOSE_COLOR", 2),
 ];
+
+/// The letters of the panel's text that fit in a line of a note.
+const NOTE_LINE: usize = 41;
+
+/// `note` in lines of the panel's width. Japanese and Chinese, whose letters are twice as wide,
+/// break between any two of them.
+fn broken(note: &str) -> Vec<String> {
+    let wide = |letter: char| letter >= '\u{2e80}';
+    let width = |text: &str| -> usize { text.chars().map(|c| 1 + usize::from(wide(c))).sum() };
+    let mut lines = vec![String::new()];
+    let mut add = |piece: &str| {
+        if let Some(line) = lines.last_mut() {
+            if width(line) + width(piece.trim_end()) <= NOTE_LINE {
+                line.push_str(piece);
+            } else {
+                line.truncate(line.trim_end().len());
+                lines.push(piece.to_owned());
+            }
+        }
+    };
+    for word in note.split_inclusive(' ') {
+        if word.contains(wide) {
+            word.chars().for_each(|letter| add(&letter.to_string()));
+        } else {
+            add(word);
+        }
+    }
+    lines
+}
 
 fn owned(options: &[(&str, &str)]) -> Options {
     options
@@ -274,7 +435,7 @@ impl Offers {
     /// `actionOptions(reaction)`: Change to and Scroll to only where there is something to name, and
     /// always the action the interaction has.
     fn actions(&self, current: &str) -> Options {
-        let mut options = owned(ACTIONS);
+        let mut options = owned(&action_names());
         let mut offered = |value: &str, any: bool| {
             let at = options.iter().position(|(option, _)| option == value);
             at.filter(|_| !any).map(|at| options.remove(at))
@@ -294,9 +455,22 @@ impl Offers {
     /// `destinationOptions(reaction)` and `destinationPlaceholder(reaction)`.
     fn destinations(&self, action: &Value) -> (&Options, &'static str) {
         match str_at(action, "navigation") {
-            Some("CHANGE_TO") => (&self.variants, "Select a variant"),
-            Some("SCROLL_TO") => (&self.layers, "Select a layer"),
-            _ => (&self.frames, "Select a frame"),
+            Some("CHANGE_TO") => (
+                &self.variants,
+                tr("panels", "prototypeVariantPlaceholder", "Select a variant"),
+            ),
+            Some("SCROLL_TO") => (
+                &self.layers,
+                tr("panels", "prototypeLayerPlaceholder", "Select a layer"),
+            ),
+            _ => (
+                &self.frames,
+                tr(
+                    "panels",
+                    "prototypeDestinationPlaceholder",
+                    "Select a frame",
+                ),
+            ),
         }
     }
 
@@ -318,7 +492,7 @@ impl Offers {
 
 /// `kinds`: an expression nests two deep, and one from a file still shows.
 fn value_kinds(value: &Value, depth: usize) -> Options {
-    let mut kinds = owned(VALUE_KINDS);
+    let mut kinds = owned(&value_kind_names());
     if depth >= 2 && str_at(value, "kind") != Some("expression") {
         kinds.pop();
     }
@@ -466,10 +640,10 @@ impl Rows {
     }
 
     /// A note over the lines a browser breaks it into; the first line speaks for all of them.
-    fn hint(&mut self, lines: &[&str]) {
-        for (index, line) in lines.iter().enumerate() {
+    fn hint(&mut self, note: &str) {
+        for (index, line) in broken(note).iter().enumerate() {
             let spoken = if index == 0 {
-                lines.join(" ")
+                note.to_owned()
             } else {
                 String::new()
             };
@@ -550,7 +724,7 @@ impl Rows {
                 "text",
                 format!("proto-text:{id}"),
                 [x, width, FIELD],
-                "Text",
+                tr("panels", "prototypeValueText", "Text"),
                 str_at(value, "value").unwrap_or("").to_owned(),
                 "",
             ),
@@ -559,8 +733,8 @@ impl Rows {
                 self.select(
                     format!("proto-bool:{id}"),
                     [x, width],
-                    "Boolean",
-                    &owned(BOOLEANS),
+                    tr("panels", "prototypeValueBoolean", "Boolean"),
+                    &owned(&booleans()),
                     if current { "true" } else { "false" },
                     "",
                 );
@@ -568,10 +742,14 @@ impl Rows {
             "alias" => self.select(
                 format!("proto-alias:{id}"),
                 [x, width],
-                "Variable",
+                tr("panels", "prototypeValueVariable", "Variable"),
                 variables,
                 str_at(value, "variableId").unwrap_or(""),
-                "Choose a variable",
+                tr(
+                    "panels",
+                    "prototypeVariablePlaceholder",
+                    "Choose a variable",
+                ),
             ),
             "color" => {
                 let cell = (width - 3.0 * GAP) / 4.0;
@@ -593,7 +771,7 @@ impl Rows {
                 self.select(
                     format!("proto-fn:{id}"),
                     [x, width],
-                    "Operation",
+                    tr("panels", "prototypeExpressionFunction", "Operation"),
                     &function_options(current),
                     current,
                     "",
@@ -608,14 +786,20 @@ impl Rows {
                 {
                     self.y += GAP;
                     let at = place.argument(index);
-                    self.value_editor(argument, &at, [x, width], "Value", variables);
+                    self.value_editor(
+                        argument,
+                        &at,
+                        [x, width],
+                        tr("panels", "behaviourValue", "Value"),
+                        variables,
+                    );
                 }
                 return;
             }
             _ => self.number(
                 format!("proto-number:{id}"),
                 [x, width],
-                "Number",
+                tr("panels", "prototypeValueNumber", "Number"),
                 num_at(value, "value").unwrap_or(0.0),
                 "",
             ),
@@ -640,9 +824,9 @@ impl Rows {
         self.y += INSET;
         let last = index + 1 == count;
         let name = match index {
-            _ if last => "Else",
-            0 => "If",
-            _ => "Else if",
+            _ if last => tr("panels", "prototypeElse", "Else"),
+            0 => tr("panels", "prototypeIf", "If"),
+            _ => tr("panels", "prototypeElseIf", "Else if"),
         };
         let height = if last { TEXT } else { 24.0 };
         self.put("caption", String::new(), [INSET, 100.0, height], name);
@@ -651,7 +835,7 @@ impl Rows {
                 "minus",
                 format!("remove-condition:{index}/{reaction}"),
                 [WIDTH - INSET - 24.0, 24.0, 24.0],
-                "Remove condition",
+                tr("panels", "prototypeRemoveCondition", "Remove condition"),
             );
         }
         self.y += height + GAP;
@@ -662,10 +846,21 @@ impl Rows {
                     path: Vec::new(),
                     reaction,
                 };
-                self.value_editor(condition, &place, inner, "Condition", &offers.variables);
+                self.value_editor(
+                    condition,
+                    &place,
+                    inner,
+                    tr("panels", "prototypeCondition", "Condition"),
+                    &offers.variables,
+                );
             }
             None => {
-                self.put("caption", String::new(), [INSET, inner[1], TEXT], "Else");
+                self.put(
+                    "caption",
+                    String::new(),
+                    [INSET, inner[1], TEXT],
+                    tr("panels", "prototypeElse", "Else"),
+                );
                 self.y += TEXT;
             }
         }
@@ -679,10 +874,14 @@ impl Rows {
         self.select(
             format!("proto-block-target:{index}/{reaction}"),
             inner,
-            "Destination",
+            tr("panels", "prototypeDestination", "Destination"),
             &offers.frames,
             target,
-            "Select a frame",
+            tr(
+                "panels",
+                "prototypeDestinationPlaceholder",
+                "Select a frame",
+            ),
         );
         self.y += FIELD + INSET;
         if let Some(row) = self.rows.get_mut(frame) {
@@ -697,7 +896,7 @@ impl Rows {
         self.select(
             format!("proto-dest:{reaction}"),
             [0.0, WIDTH],
-            "Destination",
+            tr("panels", "prototypeDestination", "Destination"),
             options,
             str_at(action, "nodeId").unwrap_or(""),
             placeholder,
@@ -714,8 +913,8 @@ impl Rows {
         self.select(
             format!("proto-transition:{reaction}"),
             [0.0, width],
-            "Animation",
-            &owned(TRANSITIONS),
+            tr("panels", "prototypeAnimation", "Animation"),
+            &owned(&transitions()),
             kind,
             "",
         );
@@ -723,7 +922,7 @@ impl Rows {
             self.number(
                 format!("proto-duration:{reaction}"),
                 [WIDTH - field, field],
-                "Duration",
+                tr("panels", "prototypeDuration", "Duration"),
                 num_at(transition, "duration").unwrap_or(0.3),
                 "s",
             );
@@ -732,8 +931,8 @@ impl Rows {
             self.select(
                 format!("proto-easing:{reaction}"),
                 [0.0, WIDTH],
-                "Easing",
-                &owned(EASINGS),
+                tr("panels", "prototypeEasing", "Easing"),
+                &owned(&easings()),
                 easing,
                 "",
             );
@@ -745,9 +944,12 @@ impl Rows {
                 "CUSTOM_SPRING" => (
                     "easingSpring",
                     &[
-                        ("mass", "Mass"),
-                        ("stiffness", "Stiffness"),
-                        ("damping", "Damping"),
+                        ("mass", tr("panels", "prototypeSpringMass", "Mass")),
+                        (
+                            "stiffness",
+                            tr("panels", "prototypeSpringStiffness", "Stiffness"),
+                        ),
+                        ("damping", tr("panels", "prototypeSpringDamping", "Damping")),
                     ],
                 ),
                 _ => ("", &[]),
@@ -787,8 +989,8 @@ impl Rows {
         self.select(
             format!("proto-trigger:{id}"),
             [0.0, width],
-            "Trigger",
-            &owned(TRIGGERS),
+            tr("panels", "prototypeTrigger", "Trigger"),
+            &owned(&triggers()),
             trigger,
             "",
         );
@@ -800,7 +1002,7 @@ impl Rows {
             self.number(
                 format!("proto-delay:{id}"),
                 [open - field, field],
-                "Delay",
+                tr("panels", "prototypeDelay", "Delay"),
                 delay,
                 "s",
             );
@@ -810,7 +1012,7 @@ impl Rows {
             "minus",
             format!("remove:{id}"),
             [WIDTH - 24.0, 24.0, 24.0],
-            "Remove interaction",
+            tr("panels", "prototypeRemoveInteraction", "Remove interaction"),
         );
         self.y += row - 2.0;
 
@@ -818,7 +1020,7 @@ impl Rows {
         self.select(
             format!("proto-action:{id}"),
             [0.0, WIDTH],
-            "Action",
+            tr("panels", "prototypeAction", "Action"),
             &offers.actions(&choice),
             &choice,
             "",
@@ -833,10 +1035,14 @@ impl Rows {
                 self.select(
                     format!("proto-variable:{id}"),
                     [0.0, WIDTH],
-                    "Variable",
+                    tr("panels", "prototypeVariable", "Variable"),
                     &offers.variables,
                     str_at(&action, "variableId").unwrap_or(""),
-                    "Choose a variable",
+                    tr(
+                        "panels",
+                        "prototypeVariablePlaceholder",
+                        "Choose a variable",
+                    ),
                 );
                 self.y += row;
                 let zero = number_zero();
@@ -846,7 +1052,13 @@ impl Rows {
                     path: Vec::new(),
                     reaction: id,
                 };
-                self.value_editor(value, &place, [0.0, WIDTH], "Value", &offers.variables);
+                self.value_editor(
+                    value,
+                    &place,
+                    [0.0, WIDTH],
+                    tr("panels", "behaviourValue", "Value"),
+                    &offers.variables,
+                );
             }
             Some("SET_VARIABLE_MODE") => {
                 let collection = str_at(&action, "collectionId");
@@ -854,19 +1066,23 @@ impl Rows {
                 self.select(
                     format!("proto-collection:{id}"),
                     [0.0, WIDTH],
-                    "Collection",
+                    tr("panels", "prototypeCollection", "Collection"),
                     &offers.collection_options(),
                     collection.unwrap_or(""),
-                    "Choose a collection",
+                    tr(
+                        "panels",
+                        "prototypeCollectionPlaceholder",
+                        "Choose a collection",
+                    ),
                 );
                 self.y += row;
                 self.select(
                     format!("proto-mode:{id}"),
                     [0.0, WIDTH],
-                    "Mode",
+                    tr("panels", "prototypeMode", "Mode"),
                     &offers.modes(collection),
                     str_at(&action, "modeId").unwrap_or(""),
-                    "Choose a mode",
+                    tr("panels", "prototypeModePlaceholder", "Choose a mode"),
                 );
                 self.y += FIELD;
             }
@@ -885,7 +1101,7 @@ impl Rows {
                     "link",
                     format!("add-condition:{id}"),
                     [0.0, WIDTH, 24.5],
-                    "Add condition",
+                    tr("panels", "prototypeAddCondition", "Add condition"),
                     String::new(),
                     "",
                 );
@@ -916,20 +1132,24 @@ fn section_rows(graph: &Graph, node: &SceneNode, node_id: &JsString, offers: &Of
             "caption-row",
             String::new(),
             [8.0, 90.5, FIELD],
-            "Overflow scrolling",
+            tr("panels", "prototypeOverflow", "Overflow scrolling"),
         );
         rows.select(
             "proto-overflow:0".to_owned(),
             [112.5, WIDTH - 112.5],
-            "Overflow scrolling",
-            &owned(OVERFLOWS),
+            tr("panels", "prototypeOverflow", "Overflow scrolling"),
+            &owned(&overflows()),
             overflow,
             "",
         );
         rows.y += FIELD;
         if scroll_needs_clip(graph, node) {
             rows.y += 4.0;
-            rows.hint(&["Turn on Clip content to scroll this frame", "in play."]);
+            rows.hint(tr(
+                "panels",
+                "prototypeOverflowNeedsClip",
+                "Turn on Clip content to scroll this frame in play.",
+            ));
         }
         rows.y += 6.0;
     }
@@ -942,13 +1162,21 @@ fn section_rows(graph: &Graph, node: &SceneNode, node_id: &JsString, offers: &Of
             "caption-row",
             String::new(),
             [8.0, 115.5, FIELD],
-            "Position when scrolling",
+            tr(
+                "panels",
+                "prototypeScrollBehavior",
+                "Position when scrolling",
+            ),
         );
         rows.select(
             "proto-scroll-behavior:0".to_owned(),
             [137.5, WIDTH - 137.5],
-            "Position when scrolling",
-            &owned(SCROLL_BEHAVIORS),
+            tr(
+                "panels",
+                "prototypeScrollBehavior",
+                "Position when scrolling",
+            ),
+            &owned(&scroll_behaviors()),
             behavior,
             "",
         );
@@ -956,16 +1184,17 @@ fn section_rows(graph: &Graph, node: &SceneNode, node_id: &JsString, offers: &Of
     }
     let inherited = inherited_reaction_count(graph, node_id);
     if inherited > 0 {
-        let noun = if inherited == 1 {
-            "interaction"
-        } else {
-            "interactions"
-        };
         rows.put_value(
             "link",
             "select-main".to_owned(),
             [0.0, 0.0, 24.5],
-            &format!("{inherited} {noun} from the main component"),
+            &tr_count(
+                "panels",
+                "prototypeInheritedInteractions",
+                inherited,
+                "{count} interaction from the main component",
+                "{count} interactions from the main component",
+            ),
             "component".to_owned(),
             "",
         );
@@ -976,7 +1205,11 @@ fn section_rows(graph: &Graph, node: &SceneNode, node_id: &JsString, offers: &Of
         rows.reaction(reaction, index + 1 == reactions.len(), offers);
     }
     if offers.frames.is_empty() {
-        rows.hint(&["Add a frame to this page to link to."]);
+        rows.hint(tr(
+            "panels",
+            "prototypeNoFrames",
+            "Add a frame to this page to link to.",
+        ));
         rows.y += 6.0;
     }
     if reactions.is_empty() {
@@ -984,7 +1217,7 @@ fn section_rows(graph: &Graph, node: &SceneNode, node_id: &JsString, offers: &Of
             "link",
             "add".to_owned(),
             [0.0, 0.0, 28.5],
-            "Add interaction",
+            tr("panels", "prototypeAddInteraction", "Add interaction"),
         );
         rows.y += 28.5;
     }
@@ -1082,8 +1315,8 @@ pub fn menu(app: &App, kind: &str, rest: &str) -> Option<MenuSpec> {
     let own = |value: Option<&str>| value.map(str::to_owned);
     Some(match kind {
         "proto-overflow" => (
-            "Overflow scrolling",
-            owned(OVERFLOWS),
+            tr("panels", "prototypeOverflow", "Overflow scrolling"),
+            owned(&overflows()),
             own(Some(
                 node.overflow_direction
                     .value()
@@ -1091,8 +1324,12 @@ pub fn menu(app: &App, kind: &str, rest: &str) -> Option<MenuSpec> {
             )),
         ),
         "proto-scroll-behavior" => (
-            "Position when scrolling",
-            owned(SCROLL_BEHAVIORS),
+            tr(
+                "panels",
+                "prototypeScrollBehavior",
+                "Position when scrolling",
+            ),
+            owned(&scroll_behaviors()),
             own(Some(
                 node.scroll_behavior
                     .value()
@@ -1102,42 +1339,74 @@ pub fn menu(app: &App, kind: &str, rest: &str) -> Option<MenuSpec> {
         "proto-trigger" => {
             let reaction = find_reaction(app, rest)?;
             let current = str_at(reaction.get("trigger")?, "type");
-            ("Trigger", owned(TRIGGERS), own(current))
+            (
+                tr("panels", "prototypeTrigger", "Trigger"),
+                owned(&triggers()),
+                own(current),
+            )
         }
         "proto-action" => {
             let current = action_choice(&find_reaction(app, rest)?).ok().flatten()?;
-            ("Action", offers().actions(&current), Some(current))
+            (
+                tr("panels", "prototypeAction", "Action"),
+                offers().actions(&current),
+                Some(current),
+            )
         }
         "proto-dest" => {
             let action = action(rest)?;
             let offers = offers();
             let options = offers.destinations(&action).0.clone();
-            ("Destination", options, own(str_at(&action, "nodeId")))
+            (
+                tr("panels", "prototypeDestination", "Destination"),
+                options,
+                own(str_at(&action, "nodeId")),
+            )
         }
         "proto-transition" => {
             let action = action(rest)?;
             let current = str_at(action.get("transition")?, "type");
-            ("Animation", owned(TRANSITIONS), own(current))
+            (
+                tr("panels", "prototypeAnimation", "Animation"),
+                owned(&transitions()),
+                own(current),
+            )
         }
         "proto-easing" => {
             let action = action(rest)?;
             let current = str_at(action.get("transition")?, "easing").unwrap_or("EASE_OUT");
-            ("Easing", owned(EASINGS), own(Some(current)))
+            (
+                tr("panels", "prototypeEasing", "Easing"),
+                owned(&easings()),
+                own(Some(current)),
+            )
         }
         "proto-variable" => {
             let action = action(rest)?;
             let current = own(str_at(&action, "variableId"));
-            ("Variable", offers().variables, current)
+            (
+                tr("panels", "prototypeVariable", "Variable"),
+                offers().variables,
+                current,
+            )
         }
         "proto-collection" => {
             let action = action(rest)?;
             let current = own(str_at(&action, "collectionId"));
-            ("Collection", offers().collection_options(), current)
+            (
+                tr("panels", "prototypeCollection", "Collection"),
+                offers().collection_options(),
+                current,
+            )
         }
         "proto-mode" => {
             let action = action(rest)?;
             let modes = offers().modes(str_at(&action, "collectionId"));
-            ("Mode", modes, own(str_at(&action, "modeId")))
+            (
+                tr("panels", "prototypeMode", "Mode"),
+                modes,
+                own(str_at(&action, "modeId")),
+            )
         }
         "proto-block-target" => {
             let (index, id) = block_place(rest)?;
@@ -1146,7 +1415,11 @@ pub fn menu(app: &App, kind: &str, rest: &str) -> Option<MenuSpec> {
                 .get("blocks")
                 .and_then(|blocks| blocks.get(index)?.get("actions")?.get(0))
                 .and_then(|first| str_at(first, "nodeId"));
-            ("Destination", offers().frames, own(current))
+            (
+                tr("panels", "prototypeDestination", "Destination"),
+                offers().frames,
+                own(current),
+            )
         }
         "proto-kind" | "proto-fn" | "proto-bool" | "proto-alias" => {
             let place = ValuePlace::parse(rest)?;
@@ -1154,24 +1427,36 @@ pub fn menu(app: &App, kind: &str, rest: &str) -> Option<MenuSpec> {
             match kind {
                 "proto-kind" => {
                     let label = if place.block.is_some() && place.path.is_empty() {
-                        "Condition"
+                        tr("panels", "prototypeCondition", "Condition")
                     } else {
-                        "Value"
+                        tr("panels", "behaviourValue", "Value")
                     };
                     let kinds = value_kinds(&value, place.path.len());
                     (label, kinds, own(str_at(&value, "kind")))
                 }
                 "proto-fn" => {
                     let current = str_at(&value, "fn").unwrap_or("");
-                    ("Operation", function_options(current), own(Some(current)))
+                    (
+                        tr("panels", "prototypeExpressionFunction", "Operation"),
+                        function_options(current),
+                        own(Some(current)),
+                    )
                 }
                 "proto-bool" => {
                     let current = value.get("value")?.as_bool()?.to_string();
-                    ("Boolean", owned(BOOLEANS), Some(current))
+                    (
+                        tr("panels", "prototypeValueBoolean", "Boolean"),
+                        owned(&booleans()),
+                        Some(current),
+                    )
                 }
                 _ => {
                     let current = own(str_at(&value, "variableId"));
-                    ("Variable", offers().variables, current)
+                    (
+                        tr("panels", "prototypeValueVariable", "Variable"),
+                        offers().variables,
+                        current,
+                    )
                 }
             }
         }

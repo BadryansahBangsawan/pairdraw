@@ -3,7 +3,7 @@
 
 use std::time::Duration;
 
-use i_slint_backend_testing::{AccessibleRole, ElementHandle, mock_elapsed_time};
+use i_slint_backend_testing::{AccessibleRole, mock_elapsed_time};
 use pairdraw_desktop::{MainWindow, Panels, shell};
 use scene_graph::types::JsString;
 use slint::platform::{PointerEventButton, WindowEvent};
@@ -43,7 +43,7 @@ impl Pointer<'_> {
     /// and height.
     fn find(&self, label: &str) -> Option<(f32, f32, f32, f32)> {
         let window = self.0;
-        let mut found = ElementHandle::find_by_accessible_label(window, label);
+        let mut found = pairdraw_desktop::shot_labels::labelled(window, label);
         found
             .find(|element| {
                 element.size().width > 0.0
@@ -254,7 +254,7 @@ impl Pointer<'_> {
         let panels = self.0.global::<Panels>();
         self.reach(heading)?;
         let window = self.0;
-        let y = ElementHandle::find_by_accessible_label(window, heading)
+        let y = pairdraw_desktop::shot_labels::labelled(window, heading)
             .filter(|element| element.size().width > 0.0)
             .map(|element| element.absolute_position().y)
             .fold(0.0_f32, f32::max);

@@ -4,6 +4,7 @@
 //! side is `ui/panels.slint`; this module fills its `Panels` global from the editor and answers
 //! its callbacks with editor commands (ADR-028).
 
+use crate::shell::language::{fill as fill_slots, tr};
 use std::cell::RefCell;
 use std::collections::HashSet;
 
@@ -362,46 +363,86 @@ fn weight_name(weight: f64) -> &'static str {
 }
 
 /// `useBlendModeGroups(true)` (`src/components/properties/blend-mode/use.ts`), in menu order.
-pub(super) const BLEND_MODES: [(&str, &str); 19] = [
-    ("PASS_THROUGH", "Pass through"),
-    ("NORMAL", "Normal"),
-    ("DARKEN", "Darken"),
-    ("MULTIPLY", "Multiply"),
-    ("LINEAR_BURN", "Plus darker"),
-    ("COLOR_BURN", "Color burn"),
-    ("LIGHTEN", "Lighten"),
-    ("SCREEN", "Screen"),
-    ("LINEAR_DODGE", "Plus lighter"),
-    ("COLOR_DODGE", "Color dodge"),
-    ("OVERLAY", "Overlay"),
-    ("SOFT_LIGHT", "Soft light"),
-    ("HARD_LIGHT", "Hard light"),
-    ("DIFFERENCE", "Difference"),
-    ("EXCLUSION", "Exclusion"),
-    ("HUE", "Hue"),
-    ("SATURATION", "Saturation"),
-    ("COLOR", "Color"),
-    ("LUMINOSITY", "Luminosity"),
-];
+pub(super) fn blend_modes() -> [(&'static str, &'static str); 19] {
+    [
+        (
+            "PASS_THROUGH",
+            tr("panels", "blendModePassThrough", "Pass through"),
+        ),
+        ("NORMAL", tr("panels", "blendModeNormal", "Normal")),
+        ("DARKEN", tr("panels", "blendModeDarken", "Darken")),
+        ("MULTIPLY", tr("panels", "blendModeMultiply", "Multiply")),
+        (
+            "LINEAR_BURN",
+            tr("panels", "blendModeLinearBurn", "Plus darker"),
+        ),
+        (
+            "COLOR_BURN",
+            tr("panels", "blendModeColorBurn", "Color burn"),
+        ),
+        ("LIGHTEN", tr("panels", "blendModeLighten", "Lighten")),
+        ("SCREEN", tr("panels", "blendModeScreen", "Screen")),
+        (
+            "LINEAR_DODGE",
+            tr("panels", "blendModeLinearDodge", "Plus lighter"),
+        ),
+        (
+            "COLOR_DODGE",
+            tr("panels", "blendModeColorDodge", "Color dodge"),
+        ),
+        ("OVERLAY", tr("panels", "blendModeOverlay", "Overlay")),
+        (
+            "SOFT_LIGHT",
+            tr("panels", "blendModeSoftLight", "Soft light"),
+        ),
+        (
+            "HARD_LIGHT",
+            tr("panels", "blendModeHardLight", "Hard light"),
+        ),
+        (
+            "DIFFERENCE",
+            tr("panels", "blendModeDifference", "Difference"),
+        ),
+        ("EXCLUSION", tr("panels", "blendModeExclusion", "Exclusion")),
+        ("HUE", tr("panels", "blendModeHue", "Hue")),
+        (
+            "SATURATION",
+            tr("panels", "blendModeSaturation", "Saturation"),
+        ),
+        ("COLOR", tr("panels", "blendModeColor", "Color")),
+        (
+            "LUMINOSITY",
+            tr("panels", "blendModeLuminosity", "Luminosity"),
+        ),
+    ]
+}
 
 pub(super) fn blend_label(mode: &str) -> &str {
-    BLEND_MODES
+    blend_modes()
         .iter()
         .find(|(value, _)| *value == mode)
         .map_or(mode, |(_, label)| label)
 }
 
 /// `EFFECT_OPTIONS` (`packages/vue/src/controls/effects/helpers.ts`).
-const EFFECT_TYPES: [(&str, &str); 8] = [
-    ("DROP_SHADOW", "Drop shadow"),
-    ("INNER_SHADOW", "Inner shadow"),
-    ("LAYER_BLUR", "Layer blur"),
-    ("BACKGROUND_BLUR", "Background blur"),
-    ("FOREGROUND_BLUR", "Foreground blur"),
-    ("NOISE", "Noise"),
-    ("TEXTURE", "Texture"),
-    ("SHADER", "Shader"),
-];
+fn effect_types() -> [(&'static str, &'static str); 8] {
+    [
+        ("DROP_SHADOW", tr("panels", "dropShadow", "Drop shadow")),
+        ("INNER_SHADOW", tr("panels", "innerShadow", "Inner shadow")),
+        ("LAYER_BLUR", tr("panels", "layerBlur", "Layer blur")),
+        (
+            "BACKGROUND_BLUR",
+            tr("panels", "backgroundBlur", "Background blur"),
+        ),
+        (
+            "FOREGROUND_BLUR",
+            tr("panels", "foregroundBlur", "Foreground blur"),
+        ),
+        ("NOISE", tr("panels", "noise", "Noise")),
+        ("TEXTURE", tr("panels", "texture", "Texture")),
+        ("SHADER", tr("panels", "shader", "Shader")),
+    ]
+}
 
 /// `DEFAULT_SHADER_SOURCE` (`packages/vue/src/controls/effects/helpers.ts`).
 const DEFAULT_SHADER_SOURCE: &str = "uniform sampler2D layer; /* @object */\nuniform vec2 resolution; /* @resolution */\nuniform vec4 tint; /* @color @default #ff7a45 */\n\nvoid main() {\n  vec2 uv = gl_FragCoord.xy / resolution;\n  vec4 color = texture2D(layer, uv);\n  gl_FragColor = vec4(mix(color.rgb, tint.rgb, tint.a), color.a);\n}";
@@ -548,17 +589,17 @@ fn effect_label(effect: &Effect) -> (&'static str, bool) {
     match effect {
         Effect::ShadowEffect(shadow) => (
             match shadow.type_.as_str() {
-                "DROP_SHADOW" => "Drop shadow",
-                "INNER_SHADOW" => "Inner shadow",
-                "LAYER_BLUR" => "Layer blur",
-                "BACKGROUND_BLUR" => "Background blur",
-                _ => "Foreground blur",
+                "DROP_SHADOW" => tr("panels", "dropShadow", "Drop shadow"),
+                "INNER_SHADOW" => tr("panels", "innerShadow", "Inner shadow"),
+                "LAYER_BLUR" => tr("panels", "layerBlur", "Layer blur"),
+                "BACKGROUND_BLUR" => tr("panels", "backgroundBlur", "Background blur"),
+                _ => tr("panels", "foregroundBlur", "Foreground blur"),
             },
             shadow.visible,
         ),
-        Effect::NoiseEffect(noise) => ("Noise", noise.visible),
-        Effect::ShaderEffect(shader) => ("Shader", shader.visible),
-        Effect::TextureEffect(texture) => ("Texture", texture.visible),
+        Effect::NoiseEffect(noise) => (tr("panels", "noise", "Noise"), noise.visible),
+        Effect::ShaderEffect(shader) => (tr("panels", "shader", "Shader"), shader.visible),
+        Effect::TextureEffect(texture) => (tr("panels", "texture", "Texture"), texture.visible),
     }
 }
 
@@ -750,8 +791,16 @@ impl Shell {
                 let visible = node.visible.value() != Some(&false);
                 let locked = node.locked.value() == Some(&true);
                 let name = name_of(node);
-                let lock_label = if locked { "Unlock" } else { "Lock" };
-                let hide_label = if visible { "Hide" } else { "Show" };
+                let lock_label = if locked {
+                    tr("menu", "unlock", "Unlock")
+                } else {
+                    tr("menu", "lock", "Lock")
+                };
+                let hide_label = if visible {
+                    tr("menu", "hide", "Hide")
+                } else {
+                    tr("menu", "show", "Show")
+                };
                 out.0.push(LayerRowData {
                     id: id.as_str().into(),
                     name: name.as_str().into(),
@@ -1362,12 +1411,12 @@ impl Shell {
                 (label, options, Some(current))
             }
             "code-source" => (
-                "Source",
+                tr("code", "source", "Source"),
                 super::code::code_sources(),
                 Some(self.u6.code_source.clone()),
             ),
             "code-icons" => (
-                "Icons",
+                tr("code", "iconPackage", "Icons"),
                 self.code_icon_options(),
                 Some(self.code_icon_package()),
             ),
@@ -1379,10 +1428,10 @@ impl Shell {
                 let mixed = modes.windows(2).any(|w| w[0] != w[1]);
                 let mut options: Vec<(String, String)> = Vec::new();
                 if mixed {
-                    options.push((String::new(), "Mixed".to_owned()));
+                    options.push((String::new(), tr("panels", "mixed", "Mixed").to_owned()));
                 }
                 options.extend(
-                    BLEND_MODES
+                    blend_modes()
                         .iter()
                         .map(|(v, l)| ((*v).to_owned(), (*l).to_owned())),
                 );
@@ -1391,18 +1440,18 @@ impl Shell {
                 } else {
                     modes.first().map(|m| (*m).to_owned())
                 };
-                ("Blend mode", options, current)
+                (tr("panels", "blendMode", "Blend mode"), options, current)
             }
             "effect-type" => {
                 let current = nodes
                     .first()
                     .and_then(|n| n.effects.value().and_then(|l| l.get(index)).cloned())
                     .map(|e| effect_type_name(&e).to_owned());
-                let options = EFFECT_TYPES
+                let options = effect_types()
                     .iter()
                     .map(|(v, l)| ((*v).to_owned(), (*l).to_owned()))
                     .collect();
-                ("Effects", options, current)
+                (tr("panels", "effects", "Effects"), options, current)
             }
             "grid-pattern" => {
                 let current = nodes
@@ -1416,11 +1465,24 @@ impl Shell {
                     .unwrap_or("GRID")
                     .to_owned();
                 let options = vec![
-                    ("GRID".to_owned(), "Grid".to_owned()),
-                    ("COLUMNS".to_owned(), "Columns".to_owned()),
-                    ("ROWS".to_owned(), "Rows".to_owned()),
+                    (
+                        "GRID".to_owned(),
+                        tr("panels", "gridGrid", "Grid").to_owned(),
+                    ),
+                    (
+                        "COLUMNS".to_owned(),
+                        tr("panels", "gridColumns", "Columns").to_owned(),
+                    ),
+                    (
+                        "ROWS".to_owned(),
+                        tr("panels", "gridRows", "Rows").to_owned(),
+                    ),
                 ];
-                ("Layout guide", options, Some(current))
+                (
+                    tr("panels", "layoutGrids", "Layout guide"),
+                    options,
+                    Some(current),
+                )
             }
             "grid-type" => {
                 let grid = nodes
@@ -1437,17 +1499,29 @@ impl Shell {
                     .unwrap_or("STRETCH")
                     .to_owned();
                 let (start, end) = if is_rows {
-                    ("Top", "Bottom")
+                    (
+                        tr("panels", "gridAlignTop", "Top"),
+                        tr("panels", "gridAlignBottom", "Bottom"),
+                    )
                 } else {
-                    ("Left", "Right")
+                    (
+                        tr("panels", "gridAlignLeft", "Left"),
+                        tr("panels", "gridAlignRight", "Right"),
+                    )
                 };
                 let options = vec![
                     ("MIN".to_owned(), start.to_owned()),
-                    ("CENTER".to_owned(), "Center".to_owned()),
+                    (
+                        "CENTER".to_owned(),
+                        tr("panels", "gridAlignCenter", "Center").to_owned(),
+                    ),
                     ("MAX".to_owned(), end.to_owned()),
-                    ("STRETCH".to_owned(), "Stretch".to_owned()),
+                    (
+                        "STRETCH".to_owned(),
+                        tr("panels", "gridAlignStretch", "Stretch").to_owned(),
+                    ),
                 ];
-                ("Type", options, Some(current))
+                (tr("panels", "gridType", "Type"), options, Some(current))
             }
             "export-scale" => {
                 let graph = app.document.graph();
@@ -1463,7 +1537,7 @@ impl Shell {
                     })
                     .collect();
                 (
-                    "Export scale",
+                    tr("panels", "exportScale", "Export scale"),
                     options,
                     setting.map(|setting| number_text(setting.scale)),
                 )
@@ -1488,7 +1562,11 @@ impl Shell {
                     })
                     .map(|(v, l)| ((*v).to_owned(), (*l).to_owned()))
                     .collect();
-                ("Export format", options, current)
+                (
+                    tr("panels", "exportFormat", "Export format"),
+                    options,
+                    current,
+                )
             }
             // `sizingOptionsForNode`: the sizings the layer can take, plus Add/Remove min/max.
             "sizing" => {
@@ -1508,9 +1586,9 @@ impl Shell {
                     .into_iter()
                     .map(|v| {
                         let label = match v {
-                            "HUG" => "Hug",
-                            "FILL" => "Fill",
-                            _ => "Fixed",
+                            "HUG" => tr("panels", "sizingHug", "Hug"),
+                            "FILL" => tr("panels", "sizingFill", "Fill"),
+                            _ => tr("panels", "sizingFixed", "Fixed"),
                         };
                         (v.to_owned(), label.to_owned())
                     })
@@ -1526,9 +1604,9 @@ impl Shell {
                         }
                         .to_owned(),
                         if has_min {
-                            "Remove min width"
+                            tr("panels", "removeMinWidth", "Remove min width")
                         } else {
-                            "Add min width"
+                            tr("panels", "addMinWidth", "Add min width")
                         }
                         .to_owned(),
                     ));
@@ -1540,9 +1618,9 @@ impl Shell {
                         }
                         .to_owned(),
                         if has_max {
-                            "Remove max width"
+                            tr("panels", "removeMaxWidth", "Remove max width")
                         } else {
-                            "Add max width"
+                            tr("panels", "addMaxWidth", "Add max width")
                         }
                         .to_owned(),
                     ));
@@ -1557,9 +1635,9 @@ impl Shell {
                         }
                         .to_owned(),
                         if has_min {
-                            "Remove min height"
+                            tr("panels", "removeMinHeight", "Remove min height")
                         } else {
-                            "Add min height"
+                            tr("panels", "addMinHeight", "Add min height")
                         }
                         .to_owned(),
                     ));
@@ -1571,15 +1649,19 @@ impl Shell {
                         }
                         .to_owned(),
                         if has_max {
-                            "Remove max height"
+                            tr("panels", "removeMaxHeight", "Remove max height")
                         } else {
-                            "Add max height"
+                            tr("panels", "addMaxHeight", "Add max height")
                         }
                         .to_owned(),
                     ));
                 }
                 (
-                    if rest == "width" { "Width" } else { "Height" },
+                    if rest == "width" {
+                        tr("panels", "width", "Width")
+                    } else {
+                        tr("panels", "height", "Height")
+                    },
                     options,
                     Some(current),
                 )
@@ -1591,14 +1673,22 @@ impl Shell {
                 }
                 let current = panels.get_font_weight().to_string();
                 let options = faces.into_iter().map(|s| (s.clone(), s)).collect();
-                ("Font weight", options, Some(current))
+                (
+                    tr("panels", "fontWeight", "Font weight"),
+                    options,
+                    Some(current),
+                )
             }
             "replace-style" => {
                 let Some((styles, current)) = self.replace_style_menu(index) else {
                     return;
                 };
                 let options = styles.into_iter().map(|s| (s.clone(), s)).collect();
-                ("Font style", options, Some(current))
+                (
+                    tr("fonts", "fontStyle", "Font style"),
+                    options,
+                    Some(current),
+                )
             }
             _ => {
                 if let Some((label, options, current)) =
@@ -1933,7 +2023,13 @@ fn fill_design(panels: &Panels<'_>, app: &App, state: &mut PanelState) {
         panels.set_header_type(kind(node).into());
         panels.set_header_icon(node_icon(node));
     } else {
-        panels.set_header_name(format!("{} selected", nodes.len()).into());
+        panels.set_header_name(
+            fill_slots(
+                tr("panels", "selectedCount", "{count} selected"),
+                &[("count", &nodes.len().to_string())],
+            )
+            .into(),
+        );
         panels.set_header_type(SharedString::new());
         panels.set_header_icon(icon("layers-3"));
     }
@@ -1949,8 +2045,8 @@ fn fill_design(panels: &Panels<'_>, app: &App, state: &mut PanelState) {
     let sizing_label = |axis: &str| -> SharedString {
         match nodes.first() {
             Some(node) if nodes.len() == 1 => match graph.layout_sizing(node, axis) {
-                "HUG" => "Hug".into(),
-                "FILL" => "Fill".into(),
+                "HUG" => tr("panels", "sizingHugShort", "Hug").into(),
+                "FILL" => tr("panels", "sizingFillShort", "Fill").into(),
                 _ => SharedString::new(),
             },
             _ => SharedString::new(),
@@ -1972,9 +2068,9 @@ fn fill_design(panels: &Panels<'_>, app: &App, state: &mut PanelState) {
         panels.set_gap(number_text(panel_number(num(&node.item_spacing))).into());
         panels.set_gap_label(
             if flow == 2 {
-                "Horizontal gap"
+                tr("panels", "horizontalGap", "Horizontal gap")
             } else {
-                "Vertical gap"
+                tr("panels", "verticalGap", "Vertical gap")
             }
             .into(),
         );
@@ -2073,12 +2169,24 @@ fn fill_design(panels: &Panels<'_>, app: &App, state: &mut PanelState) {
                                 LayoutGridPattern::Columns | LayoutGridPattern::Stripes => 1,
                             };
                             let align_label = match (pattern, align) {
-                                (LayoutGridPattern::Rows, LayoutGridAlignment::Min) => "Top",
-                                (_, LayoutGridAlignment::Min) => "Left",
-                                (_, LayoutGridAlignment::Center) => "Center",
-                                (LayoutGridPattern::Rows, LayoutGridAlignment::Max) => "Bottom",
-                                (_, LayoutGridAlignment::Max) => "Right",
-                                (_, LayoutGridAlignment::Stretch) => "Stretch",
+                                (LayoutGridPattern::Rows, LayoutGridAlignment::Min) => {
+                                    tr("panels", "gridAlignTop", "Top")
+                                }
+                                (_, LayoutGridAlignment::Min) => {
+                                    tr("panels", "gridAlignLeft", "Left")
+                                }
+                                (_, LayoutGridAlignment::Center) => {
+                                    tr("panels", "gridAlignCenter", "Center")
+                                }
+                                (LayoutGridPattern::Rows, LayoutGridAlignment::Max) => {
+                                    tr("panels", "gridAlignBottom", "Bottom")
+                                }
+                                (_, LayoutGridAlignment::Max) => {
+                                    tr("panels", "gridAlignRight", "Right")
+                                }
+                                (_, LayoutGridAlignment::Stretch) => {
+                                    tr("panels", "gridAlignStretch", "Stretch")
+                                }
                             };
                             let count_val = grid_count_of(grid);
                             LayoutGridRowData {
@@ -2231,7 +2339,14 @@ fn fill_design(panels: &Panels<'_>, app: &App, state: &mut PanelState) {
             strokes
                 .iter()
                 .enumerate()
-                .map(|(index, stroke)| paint_row(graph, index, &paint_of_stroke(stroke), "Normal"))
+                .map(|(index, stroke)| {
+                    paint_row(
+                        graph,
+                        index,
+                        &paint_of_stroke(stroke),
+                        blend_label("NORMAL"),
+                    )
+                })
                 .collect()
         })
         .unwrap_or_default();
@@ -2277,14 +2392,14 @@ fn paint_row(
     let text = match category {
         Category::Solid => hex(&paint.color),
         Category::Gradient => match paint.type_.as_str() {
-            "GRADIENT_RADIAL" => "Radial",
+            "GRADIENT_RADIAL" => tr("panels", "radialGradient", "Radial"),
             "GRADIENT_ANGULAR" => "Angular",
-            "GRADIENT_DIAMOND" => "Diamond",
-            _ => "Linear",
+            "GRADIENT_DIAMOND" => tr("shapes", "diamond", "Diamond"),
+            _ => tr("panels", "linearGradient", "Linear"),
         }
         .to_owned(),
-        Category::Mesh => "Mesh".to_owned(),
-        Category::Image => "Image".to_owned(),
+        Category::Mesh => tr("panels", "mesh", "Mesh").to_owned(),
+        Category::Image => tr("panels", "image", "Image").to_owned(),
     };
     PaintRowData {
         index: index as i32,
@@ -3905,26 +4020,38 @@ fn grid_summary(grid: &LayoutGrid) -> String {
     let pattern = grid_pattern_of(grid);
     if pattern == LayoutGridPattern::Grid {
         let size = grid.section_size.value().copied().unwrap_or(10.0);
-        return format!("Grid {}px", number_text(size));
+        return fill_slots(
+            tr("panels", "gridSummaryGrid", "Grid {size}px"),
+            &[("size", &number_text(size))],
+        );
     }
     let count = grid_count_of(grid);
     let align = grid_alignment_of(grid);
     let text = if count == -1.0 {
         if pattern == LayoutGridPattern::Rows {
-            "Rows".to_owned()
+            tr("panels", "gridRows", "Rows").to_owned()
         } else {
-            "Columns".to_owned()
+            tr("panels", "gridColumns", "Columns").to_owned()
         }
     } else if pattern == LayoutGridPattern::Rows {
-        format!("{} rows", number_text(count))
+        fill_slots(
+            tr("panels", "gridSummaryRows", "{count} rows"),
+            &[("count", &number_text(count))],
+        )
     } else {
-        format!("{} columns", number_text(count))
+        fill_slots(
+            tr("panels", "gridSummaryColumns", "{count} columns"),
+            &[("count", &number_text(count))],
+        )
     };
     if align == LayoutGridAlignment::Stretch {
         text
     } else {
         let size = grid.section_size.value().copied().unwrap_or(0.0);
-        format!("{text} ({}px)", number_text(size))
+        fill_slots(
+            tr("panels", "gridSummaryFixed", "{summary} ({size}px)"),
+            &[("summary", &text), ("size", &number_text(size))],
+        )
     }
 }
 

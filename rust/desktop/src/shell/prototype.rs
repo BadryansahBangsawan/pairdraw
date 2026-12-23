@@ -11,6 +11,7 @@ use std::cell::{Cell, RefCell};
 use std::rc::{Rc, Weak};
 use std::time::Instant;
 
+pub(super) use preview::apply_labels;
 pub(super) use section::{commit, menu, pick};
 
 use super::Shell;

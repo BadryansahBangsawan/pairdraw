@@ -6,6 +6,7 @@
 // Per ADR-003 (Cloud dropped) and ADR-006 (S3/outbox sync dropped), the desktop app exposes
 // the Local + Built-in library catalog without a dead Storage catalog switcher.
 
+import { Lang } from "language.slint";
 import { Theme } from "shell-theme.slint";
 import { Tip } from "tooltip.slint";
 import { UiThemeDark as Tokens } from "../../shared/ui-theme/ui/theme.slint";
@@ -109,7 +110,7 @@ export global U9 {
     in-out property <bool> details-open: false;
     in-out property <string> details-id: "";
     in-out property <string> details-name: "";
-    in-out property <string> details-kind-label: "Component";
+    in-out property <string> details-kind-label: Lang.t("panels", "component", "Component");
     in-out property <bool> details-has-preview: false;
     in-out property <image> details-preview;
     in-out property <bool> details-preview-loading: false;
@@ -396,7 +397,7 @@ component U9DialogHeader inherits Rectangle {
                 U9IconButton {
                     icon: @image-url("icons/x.svg");
                     icon-size: 16px;
-                    label: "Close";
+                    label: Lang.t("common", "close", "Close");
                     clicked => { root.close(); }
                 }
             }
@@ -566,7 +567,7 @@ component AssetGridCard inherits Rectangle {
                     padding-left: 4px;
                     padding-right: 4px;
                     Text {
-                        text: "LIBRARY";
+                        text: Lang.t("panels", "assetLibraryBadge", "Library").to-uppercase();
                         font-size: 9px;
                         font-weight: Theme.weight-medium;
                         color: Theme.component;
@@ -766,7 +767,7 @@ component AssetListRow inherits Rectangle {
                         padding-left: 4px;
                         padding-right: 4px;
                         Text {
-                            text: "LIBRARY";
+                            text: Lang.t("panels", "assetLibraryBadge", "Library").to-uppercase();
                             font-size: 9px;
                             font-weight: Theme.weight-medium;
                             color: Theme.component;
@@ -791,7 +792,7 @@ component AssetListRow inherits Rectangle {
                 accessible-role: none;
             }
             if root.asset.has-conflicts: Text {
-                text: "Duplicate variant values";
+                text: Lang.t("panels", "duplicateVariantValues", "Duplicate variant values");
                 font-size: 10px;
                 color: Theme.warning;
                 overflow: elide;
@@ -806,13 +807,13 @@ component AssetListRow inherits Rectangle {
                 if root.asset.docs-url != "": U9IconButton {
                     icon-size: 12px;
                     icon: @image-url("icons/book-open.svg");
-                    label: "Open documentation";
+                    label: Lang.t("panels", "openDocumentation", "Open documentation");
                     clicked => { U9.open-docs(root.asset.docs-url); }
                 }
                 U9IconButton {
                     icon-size: 12px;
                     icon: @image-url("icons/plus.svg");
-                    label: "Create instance";
+                    label: Lang.t("commands", "createInstance", "Create instance");
                     enabled: U9.inserting-id != root.asset.id;
                     clicked => { U9.insert-asset(root.asset.id); }
                 }
@@ -825,7 +826,7 @@ component AssetListRow inherits Rectangle {
 export component AssetsPanel inherits Rectangle {
     background: transparent;
     accessible-role: groupbox;
-    accessible-label: "Assets";
+    accessible-label: Lang.t("panels", "assets", "Assets");
 
     VerticalLayout {
         // Header: search input + libraries button + grid/list toggle.
@@ -855,7 +856,7 @@ export component AssetsPanel inherits Rectangle {
                         single-line: true;
                         text <=> U9.query;
                         accessible-role: text-input;
-                        accessible-label: "Search local components";
+                        accessible-label: Lang.t("panels", "searchLocalComponents", "Search local components");
                         edited => { U9.query-edited(self.text); }
                     }
                     if U9.query != "": VerticalLayout {
@@ -874,7 +875,7 @@ export component AssetsPanel inherits Rectangle {
                     y: 0px;
                     width: parent.width - 22px;
                     height: parent.height;
-                    text: "Search local components";
+                    text: Lang.t("panels", "searchLocalComponents", "Search local components");
                     font-size: 12px;
                     color: Theme.muted;
                     vertical-alignment: center;
@@ -889,7 +890,7 @@ export component AssetsPanel inherits Rectangle {
                     width: 28px;
                     height: 28px;
                     icon: @image-url("icons/library.svg");
-                    label: U9.update-count > 0 ? "Review library updates" : "Manage libraries";
+                    label: U9.update-count > 0 ? Lang.t("panels", "reviewLibraryUpdates", "Review library updates") : Lang.t("panels", "manageLibraries", "Manage libraries");
                     clicked => { U9.open-libraries(); }
                 }
                 if U9.update-count > 0: Rectangle {
@@ -918,7 +919,7 @@ export component AssetsPanel inherits Rectangle {
                 border-width: 1px;
                 border-color: Theme.divider;
                 accessible-role: groupbox;
-                accessible-label: "Asset view";
+                accessible-label: Lang.t("panels", "assetView", "Asset view");
                 HorizontalLayout {
                     padding: 2px;
                     spacing: 2px;
@@ -926,7 +927,7 @@ export component AssetsPanel inherits Rectangle {
                         horizontal-stretch: 1;
                         border-radius: Tokens.radius-chip;
                         accessible-role: button;
-                        accessible-label: "Grid view";
+                        accessible-label: Lang.t("panels", "gridView", "Grid view");
                         accessible-item-selected: U9.asset-view == "grid";
                         accessible-action-default => { U9.set-view("grid"); }
                         if U9.asset-view == "grid": U9RaisedPill { width: parent.width + 2px; height: parent.height + 2px; }
@@ -941,13 +942,13 @@ export component AssetsPanel inherits Rectangle {
                             mouse-cursor: pointer;
                             clicked => { U9.set-view("grid"); }
                         }
-                        Tip { label: "Grid view"; hovered: grid-touch.has-hover; pressed: grid-touch.pressed; }
+                        Tip { label: Lang.t("panels", "gridView", "Grid view"); hovered: grid-touch.has-hover; pressed: grid-touch.pressed; }
                     }
                     Rectangle {
                         horizontal-stretch: 1;
                         border-radius: Tokens.radius-chip;
                         accessible-role: button;
-                        accessible-label: "List view";
+                        accessible-label: Lang.t("panels", "listView", "List view");
                         accessible-item-selected: U9.asset-view == "list";
                         accessible-action-default => { U9.set-view("list"); }
                         if U9.asset-view == "list": U9RaisedPill { width: parent.width + 2px; height: parent.height + 2px; }
@@ -962,7 +963,7 @@ export component AssetsPanel inherits Rectangle {
                             mouse-cursor: pointer;
                             clicked => { U9.set-view("list"); }
                         }
-                        Tip { label: "List view"; hovered: list-touch.has-hover; pressed: list-touch.pressed; }
+                        Tip { label: Lang.t("panels", "listView", "List view"); hovered: list-touch.has-hover; pressed: list-touch.pressed; }
                     }
                 }
             }
@@ -992,7 +993,7 @@ export component AssetsPanel inherits Rectangle {
                         accessible-role: none;
                     }
                     Text {
-                        text: "Loading…";
+                        text: Lang.t("panels", "loading", "Loading…");
                         font-size: 12px;
                         color: Theme.muted;
                         vertical-alignment: center;
@@ -1018,7 +1019,7 @@ export component AssetsPanel inherits Rectangle {
                         HorizontalLayout {
                             alignment: start;
                             U9Button {
-                                text: "Retry";
+                                text: Lang.t("ai", "retryRequest", "Retry");
                                 outline: true;
                                 btn-height: 24px;
                                 clicked => { U9.retry-refresh(); }
@@ -1083,7 +1084,7 @@ export component AssetsPanel inherits Rectangle {
                         }
                     }
                     Text {
-                        text: U9.has-any-assets && U9.query != "" ? "No matching components" : "No local components";
+                        text: U9.has-any-assets && U9.query != "" ? "No matching components" : Lang.t("panels", "noLocalComponents", "No local components");
                         font-size: 12px;
                         color: Theme.muted;
                         horizontal-alignment: center;
@@ -1112,7 +1113,7 @@ export component InstanceUpdateAction inherits Rectangle {
     background: U9.instance-update-menu-open || touch.has-hover ? Theme.accent.with-alpha(0.20) : Theme.accent.with-alpha(0.10);
     opacity: U9.instance-update-busy ? 0.5 : 1.0;
     accessible-role: button;
-    accessible-label: "Update selected instance";
+    accessible-label: Lang.t("panels", "updateSelectedInstance", "Update selected instance");
     accessible-enabled: !U9.instance-update-busy;
     accessible-action-default => {
         if (!U9.instance-update-busy) {
@@ -1136,7 +1137,7 @@ export component InstanceUpdateAction inherits Rectangle {
             );
         }
     }
-    Tip { label: "Update selected instance"; hovered: touch.has-hover; pressed: touch.pressed; enabled: !U9.instance-update-busy; }
+    Tip { label: Lang.t("panels", "updateSelectedInstance", "Update selected instance"); hovered: touch.has-hover; pressed: touch.pressed; enabled: !U9.instance-update-busy; }
 }
 
 export component InstanceUpdateMenuPopover inherits Rectangle {
@@ -1164,13 +1165,13 @@ export component InstanceUpdateMenuPopover inherits Rectangle {
                 border-radius: 6px;
                 background: upd-touch.has-hover ? Theme.hover : transparent;
                 accessible-role: list-item;
-                accessible-label: "Update selected instance";
+                accessible-label: Lang.t("panels", "updateSelectedInstance", "Update selected instance");
                 accessible-action-default => { U9.instance-update-selected(); }
                 Text {
                     x: 8px;
                     width: parent.width - 16px;
                     height: parent.height;
-                    text: "Update selected instance";
+                    text: Lang.t("panels", "updateSelectedInstance", "Update selected instance");
                     font-size: 12px;
                     color: Theme.surface;
                     vertical-alignment: center;
@@ -1186,13 +1187,13 @@ export component InstanceUpdateMenuPopover inherits Rectangle {
                 border-radius: 6px;
                 background: rev-touch.has-hover ? Theme.hover : transparent;
                 accessible-role: list-item;
-                accessible-label: "Review library update";
+                accessible-label: Lang.t("panels", "reviewLibraryUpdate", "Review library update");
                 accessible-action-default => { U9.instance-review-selected(); }
                 Text {
                     x: 8px;
                     width: parent.width - 16px;
                     height: parent.height;
-                    text: "Review library update";
+                    text: Lang.t("panels", "reviewLibraryUpdate", "Review library update");
                     font-size: 12px;
                     color: Theme.surface;
                     vertical-alignment: center;
@@ -1232,13 +1233,13 @@ export component AssetContextMenuPopover inherits Rectangle {
                 border-radius: 6px;
                 background: go-touch.has-hover ? Theme.hover : transparent;
                 accessible-role: list-item;
-                accessible-label: "Go to main component";
+                accessible-label: Lang.t("commands", "goToMainComponent", "Go to main component");
                 accessible-action-default => { U9.focus-asset(U9.asset-menu-id); U9.close-asset-menu(); }
                 Text {
                     x: 8px;
                     width: parent.width - 16px;
                     height: parent.height;
-                    text: "Go to main component";
+                    text: Lang.t("commands", "goToMainComponent", "Go to main component");
                     font-size: 12px;
                     color: Theme.surface;
                     vertical-alignment: center;
@@ -1254,13 +1255,13 @@ export component AssetContextMenuPopover inherits Rectangle {
                 border-radius: 6px;
                 background: det-touch.has-hover ? Theme.hover : transparent;
                 accessible-role: list-item;
-                accessible-label: "View details";
+                accessible-label: Lang.t("panels", "viewDetails", "View details");
                 accessible-action-default => { U9.open-details(U9.asset-menu-id); U9.close-asset-menu(); }
                 Text {
                     x: 8px;
                     width: parent.width - 16px;
                     height: parent.height;
-                    text: "View details";
+                    text: Lang.t("panels", "viewDetails", "View details");
                     font-size: 12px;
                     color: Theme.surface;
                     vertical-alignment: center;
@@ -1334,7 +1335,7 @@ export component AssetDetailsDialog inherits Rectangle {
                     alignment: center;
                     U9IconButton {
                         icon: @image-url("icons/x.svg");
-                        label: "Close";
+                        label: Lang.t("common", "close", "Close");
                         clicked => { U9.close-details(); }
                     }
                 }
@@ -1364,7 +1365,7 @@ export component AssetDetailsDialog inherits Rectangle {
                                 source: U9.details-preview;
                                 image-fit: contain;
                                 accessible-role: image;
-                                accessible-label: U9.details-name + " preview";
+                                accessible-label: U9.details-name + " " + Lang.t("panels", "exportPreview", "preview");
                             }
                             if !U9.details-has-preview: VerticalLayout {
                                 alignment: center;
@@ -1391,7 +1392,7 @@ export component AssetDetailsDialog inherits Rectangle {
                             }
                         }
                         U9Button {
-                            text: "Insert instance";
+                            text: Lang.t("panels", "insertInstance", "Insert instance");
                             primary: true;
                             btn-height: 32px;
                             clicked => {
@@ -1414,7 +1415,7 @@ export component AssetDetailsDialog inherits Rectangle {
                         if U9.details-description != "": VerticalLayout {
                             spacing: 4px;
                             Text {
-                                text: "Description";
+                                text: Lang.t("panels", "description", "Description");
                                 font-size: 11px;
                                 font-weight: Theme.weight-semibold;
                                 color: Theme.muted;
@@ -1431,7 +1432,7 @@ export component AssetDetailsDialog inherits Rectangle {
                         if U9.details-library-key != "": VerticalLayout {
                             spacing: 4px;
                             Text {
-                                text: "Library";
+                                text: Lang.t("panels", "assetLibraryBadge", "Library");
                                 font-size: 11px;
                                 font-weight: Theme.weight-semibold;
                                 color: Theme.muted;
@@ -1448,7 +1449,7 @@ export component AssetDetailsDialog inherits Rectangle {
                         if U9.details-docs-url != "": VerticalLayout {
                             spacing: 4px;
                             Text {
-                                text: "Documentation";
+                                text: Lang.t("panels", "documentation", "Documentation");
                                 font-size: 11px;
                                 font-weight: Theme.weight-semibold;
                                 color: Theme.muted;
@@ -1457,7 +1458,7 @@ export component AssetDetailsDialog inherits Rectangle {
                             HorizontalLayout {
                                 alignment: start;
                                 U9Button {
-                                    text: "Open docs";
+                                    text: Lang.t("panels", "openDocs", "Open docs");
                                     link: true;
                                     btn-height: 22px;
                                     clicked => { U9.open-docs(U9.details-docs-url); }
@@ -1467,7 +1468,7 @@ export component AssetDetailsDialog inherits Rectangle {
                         if U9.details-variants.length > 0: VerticalLayout {
                             spacing: 6px;
                             Text {
-                                text: "Properties";
+                                text: Lang.t("panels", "properties", "Properties");
                                 font-size: 11px;
                                 font-weight: Theme.weight-semibold;
                                 color: Theme.muted;
@@ -1528,11 +1529,11 @@ export component LibraryManagerDialog inherits Rectangle {
             other(event) => { return DialogFocus.key(event.text, event.modifiers.control, event.modifiers.alt, event.modifiers.shift, event.modifiers.meta, event.repeat) ? accept : reject; }
         VerticalLayout {
             U9DialogHeader {
-                heading: "Manage libraries";
-                description: "Browse libraries and review updates available in this file.";
+                heading: Lang.t("panels", "manageLibraries", "Manage libraries");
+                description: Lang.t("panels", "manageLibrariesDescription", "Browse libraries and review updates available in this file.");
                 close => { U9.close-manager(); }
                 U9Button {
-                    text: "Publish library";
+                    text: Lang.t("panels", "publishLibrary", "Publish library");
                     link: true;
                     clicked => { U9.open-publish(); }
                 }
@@ -1553,7 +1554,7 @@ export component LibraryManagerDialog inherits Rectangle {
                             // `AppTabsTrigger` active state: a raised, bordered pill (not the accent).
                             background: br-touch.has-hover ? Theme.hover : transparent;
                             accessible-role: tab;
-                            accessible-label: "Browse libraries";
+                            accessible-label: Lang.t("panels", "browseLibraries", "Browse libraries");
                             accessible-item-selected: U9.manager-section == "browse";
                             accessible-action-default => { U9.set-manager-section("browse"); }
                             if U9.manager-section == "browse": U9RaisedPill { width: parent.width + 2px; height: parent.height + 2px; border-radius: Tokens.radius-field + 1px; }
@@ -1573,7 +1574,7 @@ export component LibraryManagerDialog inherits Rectangle {
                                 }
                                 Text {
                                     horizontal-stretch: 1;
-                                    text: "Browse libraries";
+                                    text: Lang.t("panels", "browseLibraries", "Browse libraries");
                                     font-size: 12px;
                                     color: U9.manager-section == "browse" ? Theme.surface : Theme.muted;
                                     vertical-alignment: center;
@@ -1592,7 +1593,7 @@ export component LibraryManagerDialog inherits Rectangle {
                             // `AppTabsTrigger` active state: a raised, bordered pill (not the accent).
                             background: up-touch.has-hover ? Theme.hover : transparent;
                             accessible-role: tab;
-                            accessible-label: "Updates";
+                            accessible-label: Lang.t("panels", "libraryUpdates", "Updates");
                             accessible-item-selected: U9.manager-section == "updates";
                             accessible-action-default => { U9.set-manager-section("updates"); }
                             if U9.manager-section == "updates": U9RaisedPill { width: parent.width + 2px; height: parent.height + 2px; border-radius: Tokens.radius-field + 1px; }
@@ -1612,7 +1613,7 @@ export component LibraryManagerDialog inherits Rectangle {
                                 }
                                 Text {
                                     horizontal-stretch: 1;
-                                    text: "Updates";
+                                    text: Lang.t("panels", "libraryUpdates", "Updates");
                                     font-size: 12px;
                                     color: U9.manager-section == "updates" ? Theme.surface : Theme.muted;
                                     vertical-alignment: center;
@@ -1674,7 +1675,7 @@ export component LibraryManagerDialog inherits Rectangle {
                                     accessible-role: text;
                                 }
                                 U9Button {
-                                    text: "Retry";
+                                    text: Lang.t("ai", "retryRequest", "Retry");
                                     outline: true;
                                     btn-height: 24px;
                                     clicked => { U9.retry-refresh(); }
@@ -1690,7 +1691,7 @@ export component LibraryManagerDialog inherits Rectangle {
                                 padding: 12px;
                                 spacing: 6px;
                                 Text {
-                                    text: "Missing libraries";
+                                    text: Lang.t("panels", "missingLibraries", "Missing libraries");
                                     font-size: 12px;
                                     font-weight: Theme.weight-semibold;
                                     color: Theme.warning;
@@ -1698,8 +1699,8 @@ export component LibraryManagerDialog inherits Rectangle {
                                 }
                                 Text {
                                     text: U9.libraries.length > 0
-                                        ? "These libraries are unavailable on this device. Their components still work in this file but get no updates until you relink them to an available library."
-                                        : "Publish or add a library to relink to.";
+                                        ? Lang.t("panels", "missingLibrariesDescription", "These libraries are unavailable on this device. Their components still work in this file but get no updates until you relink them to an available library.")
+                                        : Lang.t("panels", "noLibrariesToRelink", "Publish or add a library to relink to.");
                                     font-size: 11px;
                                     color: Theme.surface;
                                     wrap: word-wrap;
@@ -1738,7 +1739,7 @@ export component LibraryManagerDialog inherits Rectangle {
                                     if U9.libraries.length > 0: VerticalLayout {
                                         alignment: center;
                                         U9Button {
-                                            text: "Relink to…";
+                                            text: Lang.t("panels", "relinkLibrary", "Relink to…");
                                             label: m.relink-label;
                                             outline: true;
                                             enabled: U9.manager-applying == "";
@@ -1797,7 +1798,7 @@ export component LibraryManagerDialog inherits Rectangle {
                                                         padding-left: 4px;
                                                         padding-right: 4px;
                                                         Text {
-                                                            text: "Built-in";
+                                                            text: Lang.t("panels", "builtinLibrary", "Built-in");
                                                             font-size: 9px;
                                                             font-weight: Theme.weight-medium;
                                                             color: Theme.component;
@@ -1822,7 +1823,7 @@ export component LibraryManagerDialog inherits Rectangle {
                                         U9IconButton {
                                             icon: @image-url("icons/star.svg");
                                             icon-size: 16px;
-                                            label: "Prefer this library";
+                                            label: Lang.t("panels", "preferLibrary", "Prefer this library");
                                             active: lib.priority > 0;
                                             clicked => { U9.prefer-library(lib.library-id); }
                                         }
@@ -1830,7 +1831,7 @@ export component LibraryManagerDialog inherits Rectangle {
                                     VerticalLayout {
                                         alignment: center;
                                         U9Button {
-                                            text: lib.enabled ? "Disable library" : "Enable library";
+                                            text: lib.enabled ? Lang.t("panels", "disableLibrary", "Disable library") : Lang.t("panels", "enableLibrary", "Enable library");
                                             outline: true;
                                             enabled: !U9.manager-loading;
                                             clicked => { U9.toggle-library(lib.library-id); }
@@ -1844,7 +1845,7 @@ export component LibraryManagerDialog inherits Rectangle {
                             padding-top: 32px;
                             alignment: center;
                             Text {
-                                text: "No published libraries";
+                                text: Lang.t("panels", "noLibraries", "No published libraries");
                                 font-size: 12px;
                                 color: Theme.muted;
                                 horizontal-alignment: center;
@@ -1867,7 +1868,7 @@ export component LibraryManagerDialog inherits Rectangle {
                             Text {
                                 height: 20px;
                                 vertical-alignment: center;
-                                text: "Updates";
+                                text: Lang.t("panels", "libraryUpdates", "Updates");
                                 font-size: 14px;
                                 font-weight: Theme.weight-semibold;
                                 color: Theme.surface;
@@ -1924,7 +1925,7 @@ export component LibraryManagerDialog inherits Rectangle {
                                     VerticalLayout {
                                         alignment: center;
                                         U9Button {
-                                            text: "Update";
+                                            text: Lang.t("panels", "updateLibraryAsset", "Update");
                                             outline: true;
                                             enabled: U9.manager-applying == "";
                                             clicked => { U9.update-asset-group(group.library-id, group.asset-key); }
@@ -1937,7 +1938,7 @@ export component LibraryManagerDialog inherits Rectangle {
                                 padding-top: 32px;
                                 alignment: center;
                                 Text {
-                                    text: "No library updates";
+                                    text: Lang.t("panels", "noLibraryUpdates", "No library updates");
                                     font-size: 12px;
                                     color: Theme.muted;
                                     horizontal-alignment: center;
@@ -1954,12 +1955,12 @@ export component LibraryManagerDialog inherits Rectangle {
                         padding-bottom: 12px;
                         U9Switch {
                             checked: U9.show-all-pages;
-                            label: "Show updates for all pages";
+                            label: Lang.t("panels", "showUpdatesForAllPages", "Show updates for all pages");
                             toggled => { U9.toggle-show-all-pages(); }
                         }
                         Rectangle { horizontal-stretch: 1; }
                         U9Button {
-                            text: "Update all";
+                            text: Lang.t("panels", "updateAll", "Update all");
                             primary: true;
                             enabled: U9.update-groups.length > 0 && U9.manager-applying == "";
                             clicked => { U9.update-all-assets(); }
@@ -2039,8 +2040,8 @@ export component PublishLibraryDialog inherits Rectangle {
             other(event) => { return DialogFocus.key(event.text, event.modifiers.control, event.modifiers.alt, event.modifiers.shift, event.modifiers.meta, event.repeat) ? accept : reject; }
         VerticalLayout {
             U9DialogHeader {
-                heading: "Publish library";
-                description: "Publish this file’s components as an immutable revision.";
+                heading: Lang.t("panels", "publishLibrary", "Publish library");
+                description: Lang.t("panels", "publishLibraryHelp", "Publish this file’s components as an immutable revision.");
                 close => { U9.close-publish(); }
             }
             // Form.
@@ -2053,7 +2054,7 @@ export component PublishLibraryDialog inherits Rectangle {
                     VerticalLayout {
                         horizontal-stretch: 1;
                         spacing: 6px;
-                        Text { text: "Library ID"; height: 16px; font-size: 12px; color: Theme.muted; accessible-role: none; }
+                        Text { text: Lang.t("panels", "libraryId", "Library ID"); height: 16px; font-size: 12px; color: Theme.muted; accessible-role: none; }
                         U9Field {
                             height: 32px;
                             focused: pub-id.has-focus;
@@ -2069,7 +2070,7 @@ export component PublishLibraryDialog inherits Rectangle {
                                 enabled: !U9.publish-existing;
                                 text <=> U9.publish-library-id;
                                 accessible-role: text-input;
-                                accessible-label: "Library ID";
+                                accessible-label: Lang.t("panels", "libraryId", "Library ID");
                                 edited => { U9.publish-id-edited(self.text); }
                             }
                         }
@@ -2077,7 +2078,7 @@ export component PublishLibraryDialog inherits Rectangle {
                     VerticalLayout {
                         horizontal-stretch: 1;
                         spacing: 6px;
-                        Text { text: "Library name"; height: 16px; font-size: 12px; color: Theme.muted; accessible-role: none; }
+                        Text { text: Lang.t("panels", "libraryName", "Library name"); height: 16px; font-size: 12px; color: Theme.muted; accessible-role: none; }
                         U9Field {
                             height: 32px;
                             focused: pub-name.has-focus;
@@ -2091,7 +2092,7 @@ export component PublishLibraryDialog inherits Rectangle {
                                 single-line: true;
                                 text <=> U9.publish-library-name;
                                 accessible-role: text-input;
-                                accessible-label: "Library name";
+                                accessible-label: Lang.t("panels", "libraryName", "Library name");
                                 edited => { U9.publish-name-edited(self.text); }
                             }
                         }
@@ -2110,13 +2111,13 @@ export component PublishLibraryDialog inherits Rectangle {
                         single-line: true;
                         text <=> U9.publish-query;
                         accessible-role: text-input;
-                        accessible-label: "Search changes";
+                        accessible-label: Lang.t("panels", "searchLibraryChanges", "Search changes");
                         edited => { U9.publish-query-edited(self.text); }
                     }
                     if U9.publish-query == "": Text {
                         x: 13px;
                         height: parent.height;
-                        text: "Search changes";
+                        text: Lang.t("panels", "searchLibraryChanges", "Search changes");
                         font-size: 12px;
                         color: Theme.muted;
                         vertical-alignment: center;
@@ -2125,7 +2126,7 @@ export component PublishLibraryDialog inherits Rectangle {
                 }
                 VerticalLayout {
                     spacing: 6px;
-                    Text { text: "Revision description"; height: 16px; font-size: 12px; color: Theme.muted; accessible-role: none; }
+                    Text { text: Lang.t("panels", "revisionDescription", "Revision description"); height: 16px; font-size: 12px; color: Theme.muted; accessible-role: none; }
                     U9Field {
                         height: 52px;
                         focused: pub-desc.has-focus;
@@ -2140,7 +2141,7 @@ export component PublishLibraryDialog inherits Rectangle {
                             wrap: word-wrap;
                             text <=> U9.publish-description;
                             accessible-role: text-input;
-                            accessible-label: "Revision description";
+                            accessible-label: Lang.t("panels", "revisionDescription", "Revision description");
                             edited => { U9.publish-description-edited(self.text); }
                         }
                     }
@@ -2156,14 +2157,14 @@ export component PublishLibraryDialog inherits Rectangle {
                         padding-right: 12px;
                         Text {
                             horizontal-stretch: 1;
-                            text: "Destination";
+                            text: Lang.t("panels", "libraryDestination", "Destination");
                             font-size: 12px;
                             color: Theme.muted;
                             vertical-alignment: center;
                             accessible-role: none;
                         }
                         Text {
-                            text: "Local";
+                            text: Lang.t("panels", "localLibraries", "Local");
                             font-size: 12px;
                             color: Theme.surface;
                             vertical-alignment: center;
@@ -2188,13 +2189,13 @@ export component PublishLibraryDialog inherits Rectangle {
                                 alignment: center;
                                 U9Checkbox {
                                     checked: U9.publish-all-selected;
-                                    label: "Changes";
+                                    label: Lang.t("panels", "libraryChanges", "Changes");
                                     toggled => { U9.publish-toggle-all(); }
                                 }
                             }
                             Text {
                                 horizontal-stretch: 1;
-                                text: "Changes";
+                                text: Lang.t("panels", "libraryChanges", "Changes");
                                 font-size: 12px;
                                 font-weight: Theme.weight-medium;
                                 color: Theme.surface;
@@ -2214,7 +2215,7 @@ export component PublishLibraryDialog inherits Rectangle {
                             vertical-stretch: 1;
                             alignment: center;
                             Text {
-                                text: "Loading…";
+                                text: Lang.t("panels", "loading", "Loading…");
                                 font-size: 12px;
                                 color: Theme.muted;
                                 horizontal-alignment: center;
@@ -2236,7 +2237,7 @@ export component PublishLibraryDialog inherits Rectangle {
                                 }
                             }
                             Text {
-                                text: "No asset changes";
+                                text: Lang.t("panels", "noLibraryAssetChanges", "No asset changes");
                                 font-size: 12px;
                                 color: Theme.muted;
                                 horizontal-alignment: center;
@@ -2258,7 +2259,7 @@ export component PublishLibraryDialog inherits Rectangle {
                                 }
                             }
                             Text {
-                                text: "No matching changes";
+                                text: Lang.t("panels", "noLibraryChangesFound", "No matching changes");
                                 font-size: 12px;
                                 color: Theme.muted;
                                 horizontal-alignment: center;
@@ -2342,13 +2343,13 @@ export component PublishLibraryDialog inherits Rectangle {
                 alignment: end;
                 spacing: 8px;
                 U9Button {
-                    text: "Cancel";
+                    text: Lang.t("panels", "cancel", "Cancel");
                     muted: true;
                     btn-height: 32px;
                     clicked => { U9.close-publish(); }
                 }
                 U9Button {
-                    text: U9.publish-busy ? "Publishing…" : "Publish library";
+                    text: U9.publish-busy ? Lang.t("panels", "publishingLibrary", "Publishing…") : Lang.t("panels", "publishLibrary", "Publish library");
                     primary: true;
                     btn-height: 32px;
                     enabled: !U9.publish-busy && !U9.publish-loading && U9.publish-selected-count > 0 && U9.publish-library-id != "" && U9.publish-library-name != "";
@@ -2381,15 +2382,15 @@ export component LibraryUpdateReviewDialog inherits Rectangle {
             other(event) => { return DialogFocus.key(event.text, event.modifiers.control, event.modifiers.alt, event.modifiers.shift, event.modifiers.meta, event.repeat) ? accept : reject; }
         VerticalLayout {
             U9DialogHeader {
-                heading: "Review library update";
-                description: "Compare current and updated instances before accepting changes.";
+                heading: Lang.t("panels", "reviewLibraryUpdate", "Review library update");
+                description: Lang.t("panels", "reviewLibraryUpdateDescription", "Compare current and updated instances before accepting changes.");
                 close => { U9.close-review(); }
             }
             // Subheader component name.
             Rectangle {
                 height: 44px;
                 Text {
-                    text: U9.review-name != "" ? U9.review-name : "Review library update";
+                    text: U9.review-name != "" ? U9.review-name : Lang.t("panels", "reviewLibraryUpdate", "Review library update");
                     font-size: 14px;
                     font-weight: Theme.weight-medium;
                     color: Theme.surface;
@@ -2408,7 +2409,7 @@ export component LibraryUpdateReviewDialog inherits Rectangle {
                     padding-top: 6px;
                     padding-bottom: 6px;
                     Text {
-                        text: "The exact variant is unavailable in the updated library. The default variant will be used.";
+                        text: Lang.t("panels", "libraryVariantFallbackWarning", "The exact variant is unavailable in the updated library. The default variant will be used.");
                         font-size: 11px;
                         color: Theme.warning;
                         wrap: word-wrap;
@@ -2422,7 +2423,7 @@ export component LibraryUpdateReviewDialog inherits Rectangle {
                 vertical-stretch: 1;
                 background: Theme.canvas;
                 if U9.review-loading: Text {
-                    text: "Loading update preview…";
+                    text: Lang.t("panels", "loadingUpdatePreview", "Loading update preview…");
                     font-size: 12px;
                     color: Theme.muted;
                     horizontal-alignment: center;
@@ -2445,7 +2446,7 @@ export component LibraryUpdateReviewDialog inherits Rectangle {
                             padding: 14px;
                             spacing: 8px;
                             Text {
-                                text: "Current";
+                                text: Lang.t("panels", "currentVersion", "Current");
                                 font-size: 12px;
                                 font-weight: Theme.weight-semibold;
                                 color: Theme.surface;
@@ -2459,7 +2460,7 @@ export component LibraryUpdateReviewDialog inherits Rectangle {
                                     source: U9.review-current-image;
                                     image-fit: contain;
                                     accessible-role: image;
-                                    accessible-label: "Current";
+                                    accessible-label: Lang.t("panels", "currentVersion", "Current");
                                 }
                             }
                         }
@@ -2471,7 +2472,7 @@ export component LibraryUpdateReviewDialog inherits Rectangle {
                             padding: 14px;
                             spacing: 8px;
                             Text {
-                                text: "Updated";
+                                text: Lang.t("panels", "updatedVersion", "Updated");
                                 font-size: 12px;
                                 font-weight: Theme.weight-semibold;
                                 color: Theme.surface;
@@ -2485,7 +2486,7 @@ export component LibraryUpdateReviewDialog inherits Rectangle {
                                     source: U9.review-updated-image;
                                     image-fit: contain;
                                     accessible-role: image;
-                                    accessible-label: "Updated";
+                                    accessible-label: Lang.t("panels", "updatedVersion", "Updated");
                                 }
                             }
                         }
@@ -2496,7 +2497,7 @@ export component LibraryUpdateReviewDialog inherits Rectangle {
                         padding: 14px;
                         spacing: 8px;
                         Text {
-                            text: "Current / Updated";
+                            text: Lang.t("panels", "currentVersion", "Current") + " / " + Lang.t("panels", "updatedVersion", "Updated");
                             font-size: 12px;
                             font-weight: Theme.weight-semibold;
                             color: Theme.surface;
@@ -2512,7 +2513,7 @@ export component LibraryUpdateReviewDialog inherits Rectangle {
                                 source: U9.review-current-image;
                                 image-fit: contain;
                                 accessible-role: image;
-                                accessible-label: "Current";
+                                accessible-label: Lang.t("panels", "currentVersion", "Current");
                             }
                             if U9.review-has-updated: Image {
                                 x: 0;
@@ -2523,7 +2524,7 @@ export component LibraryUpdateReviewDialog inherits Rectangle {
                                 image-fit: contain;
                                 opacity: U9.review-opacity / 100.0;
                                 accessible-role: image;
-                                accessible-label: "Updated";
+                                accessible-label: Lang.t("panels", "updatedVersion", "Updated");
                             }
                         }
                     }
@@ -2546,7 +2547,7 @@ export component LibraryUpdateReviewDialog inherits Rectangle {
                             border-radius: 6px;
                             background: Theme.well;
                             accessible-role: groupbox;
-                            accessible-label: "Comparison mode";
+                            accessible-label: Lang.t("panels", "comparisonMode", "Comparison mode");
                             HorizontalLayout {
                                 padding: 2px;
                                 spacing: 2px;
@@ -2555,10 +2556,10 @@ export component LibraryUpdateReviewDialog inherits Rectangle {
                                     border-radius: 4px;
                                     background: U9.review-mode == "side-by-side" ? Theme.raised : transparent;
                                     accessible-role: button;
-                                    accessible-label: "Side by side";
+                                    accessible-label: Lang.t("panels", "sideBySide", "Side by side");
                                     accessible-action-default => { U9.review-set-mode("side-by-side"); }
                                     Text {
-                                        text: "Side by side";
+                                        text: Lang.t("panels", "sideBySide", "Side by side");
                                         font-size: 11px;
                                         color: U9.review-mode == "side-by-side" ? Theme.surface : Theme.muted;
                                         horizontal-alignment: center;
@@ -2575,10 +2576,10 @@ export component LibraryUpdateReviewDialog inherits Rectangle {
                                     border-radius: 4px;
                                     background: U9.review-mode == "overlay" ? Theme.raised : transparent;
                                     accessible-role: button;
-                                    accessible-label: "Overlay";
+                                    accessible-label: Lang.t("panels", "overlay", "Overlay");
                                     accessible-action-default => { U9.review-set-mode("overlay"); }
                                     Text {
-                                        text: "Overlay";
+                                        text: Lang.t("panels", "overlay", "Overlay");
                                         font-size: 11px;
                                         color: U9.review-mode == "overlay" ? Theme.surface : Theme.muted;
                                         horizontal-alignment: center;
@@ -2601,7 +2602,7 @@ export component LibraryUpdateReviewDialog inherits Rectangle {
                                     width: 100px;
                                     height: 16px;
                                     accessible-role: slider;
-                                    accessible-label: "Overlay opacity";
+                                    accessible-label: Lang.t("panels", "overlayOpacity", "Overlay opacity");
                                     accessible-value: U9.review-opacity;
                                     accessible-value-minimum: 0;
                                     accessible-value-maximum: 100;
@@ -2664,14 +2665,14 @@ export component LibraryUpdateReviewDialog inherits Rectangle {
                 U9IconButton {
                     icon: @image-url("icons/chevron-left.svg");
                     icon-size: 16px;
-                    label: "Previous instance";
+                    label: Lang.t("panels", "previousLibraryInstance", "Previous instance");
                     enabled: !U9.review-applying && U9.review-index > 0;
                     clicked => { U9.review-prev(); }
                 }
                 U9IconButton {
                     icon: @image-url("icons/chevron-right.svg");
                     icon-size: 16px;
-                    label: "Next instance";
+                    label: Lang.t("panels", "nextLibraryInstance", "Next instance");
                     enabled: !U9.review-applying && U9.review-index + 1 < U9.review-total;
                     clicked => { U9.review-next(); }
                 }
@@ -2684,13 +2685,13 @@ export component LibraryUpdateReviewDialog inherits Rectangle {
                 }
                 Rectangle { horizontal-stretch: 1; }
                 U9Button {
-                    text: "Update instance";
+                    text: Lang.t("panels", "updateInstance", "Update instance");
                     outline: true;
                     enabled: !U9.review-applying && !U9.review-loading && U9.review-total > 0;
                     clicked => { U9.review-update-instance(); }
                 }
                 U9Button {
-                    text: "Update all";
+                    text: Lang.t("panels", "updateAll", "Update all");
                     primary: true;
                     enabled: !U9.review-applying && !U9.review-loading && U9.review-total > 0;
                     clicked => { U9.review-update-all(); }

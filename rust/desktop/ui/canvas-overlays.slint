@@ -1,6 +1,7 @@
 // The editors that open on the canvas: a layer's title (`CanvasLabelEditor.vue`) and an auto
 // layout padding or gap (`EditorCanvas.vue`). The shell places them in the window's pixels.
 
+import { Lang } from "language.slint";
 import { UiThemeDark as Tokens } from "../../shared/ui-theme/ui/theme.slint";
 import { Theme } from "shell-theme.slint";
 
@@ -93,7 +94,7 @@ component TitleEditor inherits Rectangle {
         selection-background-color: Theme.accent.with-alpha(0.4);
         selection-foreground-color: root.ink;
         accessible-role: text-input;
-        accessible-label: "Layer name";
+        accessible-label: Lang.t("rename", "layerName", "Layer name");
         init => {
             self.focus();
             self.select-all();

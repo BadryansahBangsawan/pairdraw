@@ -219,7 +219,11 @@ pub fn hover(window: &MainWindow, (x, y): (f32, f32)) {
 /// The middle of the open menu's row with this label, in the window.
 pub fn row_middle(window: &MainWindow, label: &str) -> Option<(f32, f32)> {
     let ui = window.global::<ContextMenuUi>();
-    let row = ui.get_rows().iter().find(|row| row.label == label)?;
+    let said = pairdraw_desktop::shot_labels::said(window, label);
+    let rows = ui.get_rows();
+    let row = rows
+        .iter()
+        .find(|row| said.contains(&row.label.to_string()))?;
     Some((
         ui.get_menu_x() + ui.get_menu_width() / 2.0,
         ui.get_menu_y() + 6.0 + row.top + 12.0,

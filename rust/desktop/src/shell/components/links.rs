@@ -2,6 +2,7 @@
 //! `PropertyBindButton.vue`, `PropertyBoundField.vue`, `VariableBoundRow.vue`,
 //! `usePropertyBinding.ts`).
 
+use crate::shell::language::{fill as fill_slots, tr};
 use core_editor::e7::Scope;
 use scene_graph::scene::variables::{Fallback, VarType, VarValue};
 use scene_graph::types::{
@@ -27,8 +28,8 @@ struct LinkField {
     path: &'static str,
     variables: &'static [VarType],
     /// The field's name, and its name on the row that shows what it follows.
-    name: &'static str,
-    row_name: &'static str,
+    name: (&'static str, &'static str),
+    row_name: (&'static str, &'static str),
     undo: &'static str,
 }
 
@@ -38,8 +39,8 @@ const TEXT: LinkField = LinkField {
     property: ComponentPropertyType::Text,
     path: "text",
     variables: &[VarType::String, VarType::Float],
-    name: "Text content",
-    row_name: "Content",
+    name: ("textContent", "Text content"),
+    row_name: ("content", "Content"),
     undo: "Bind text content",
 };
 const VISIBLE: LinkField = LinkField {
@@ -48,8 +49,8 @@ const VISIBLE: LinkField = LinkField {
     property: ComponentPropertyType::Boolean,
     path: "visible",
     variables: &[VarType::Boolean, VarType::String],
-    name: "Visibility",
-    row_name: "Visibility",
+    name: ("layerVisibility", "Visibility"),
+    row_name: ("layerVisibility", "Visibility"),
     undo: "Bind visibility",
 };
 const SWAP: LinkField = LinkField {
@@ -58,8 +59,8 @@ const SWAP: LinkField = LinkField {
     property: ComponentPropertyType::InstanceSwap,
     path: "",
     variables: &[],
-    name: "Instance",
-    row_name: "Instance",
+    name: ("nestedInstance", "Instance"),
+    row_name: ("nestedInstance", "Instance"),
     undo: "",
 };
 
@@ -115,7 +116,7 @@ impl<'a> Link<'a> {
         let name = name_of(self.context.node);
         let name = name.trim();
         let stem = match name {
-            "" => field.name.to_owned(),
+            "" => field.name.1.to_owned(),
             name if field.id == VISIBLE.id => format!("Show {name}"),
             name => name.to_owned(),
         };
@@ -161,10 +162,11 @@ fn bound_rows(view: &View<'_>, field: &LinkField, last: f32) -> Vec<CompRow> {
         return Vec::new();
     };
     let mut rows = Vec::new();
+    let row_name = tr("panels", field.row_name.0, field.row_name.1);
     let mut push = |mut bound: CompRow| {
         let above = if rows.is_empty() { 0.0 } else { last };
-        rows.push(gap(row("label", "", field.row_name), above));
-        bound.detail = field.row_name.into();
+        rows.push(gap(row("label", "", row_name), above));
+        bound.detail = row_name.into();
         rows.push(bound);
     };
     if let Some(link) = link(view, field)
@@ -215,9 +217,17 @@ pub(super) fn show(comp: &Comp<'_>, view: &View<'_>) {
     comp.set_can_link_visible(visible.is_some());
     comp.set_link_content_label(
         if available {
-            "Apply variable/property"
+            tr(
+                "panels",
+                "applyVariableOrProperty",
+                "Apply variable/property",
+            )
         } else {
-            "Apply variable to text content"
+            tr(
+                "panels",
+                "applyVariableToTextContent",
+                "Apply variable to text content",
+            )
         }
         .into(),
     );
@@ -251,12 +261,16 @@ pub(super) fn show(comp: &Comp<'_>, view: &View<'_>) {
 /// What the button that links an instance's swap offers.
 pub(super) fn swap_menu(view: &View<'_>) -> Option<Vec<CompMenuItem>> {
     let link = link(view, &SWAP)?;
-    let mut items = vec![menu_item("swap-create", "Create property…", "plus")];
+    let mut items = vec![menu_item(
+        "swap-create",
+        tr("panels", "createComponentProperty", "Create property…"),
+        "plus",
+    )];
     let compatible = link.compatible(&SWAP);
     if !compatible.is_empty() {
         items.push(CompMenuItem::default());
         items.push(CompMenuItem {
-            label: "Properties".into(),
+            label: tr("panels", "properties", "Properties").into(),
             heading: true,
             ..CompMenuItem::default()
         });
@@ -274,10 +288,18 @@ pub(super) fn swap_menu(view: &View<'_>) -> Option<Vec<CompMenuItem>> {
 /// What the property an instance's swap follows offers.
 pub(super) fn chip_menu(view: &View<'_>) -> Option<Vec<CompMenuItem>> {
     let link = link(view, &SWAP)?;
-    let mut detach = menu_item(id_of("detach", &[SWAP.id]), "Detach property", "unlink");
+    let mut detach = menu_item(
+        id_of("detach", &[SWAP.id]),
+        tr("panels", "detachComponentProperty", "Detach property"),
+        "unlink",
+    );
     detach.enabled = link.context.editable;
     Some(vec![
-        menu_item("go-to-property", "Go to property", "crosshair"),
+        menu_item(
+            "go-to-property",
+            tr("panels", "goToComponentProperty", "Go to property"),
+            "crosshair",
+        ),
         detach,
     ])
 }
@@ -301,7 +323,10 @@ pub(super) fn sources(view: &View<'_>, id: &str) -> Option<Sources> {
     let bound = link.as_ref().and_then(|link| link.bound);
     let mut items = Vec::new();
     if let Some(link) = &link {
-        let group = format!("Properties in {}", name_of(link.context.owner));
+        let group = fill_slots(
+            tr("panels", "propertiesInComponent", "Properties in {name}"),
+            &[("name", &name_of(link.context.owner))],
+        );
         items.extend(link.compatible(&field).into_iter().map(|definition| {
             let mut item = Item::new(
                 format!("{PROPERTY}{}", definition.id.spelled()),
@@ -336,14 +361,14 @@ pub(super) fn sources(view: &View<'_>, id: &str) -> Option<Sources> {
     if variable.is_some() {
         footer.push(menu_item(
             id_of("detach-variable", &[field.id]),
-            "Detach variable",
+            tr("panels", "detachVariable", "Detach variable"),
             "unlink",
         ));
     }
     if link.is_some() {
         let mut create = menu_item(
             id_of("link-create", &[field.id]),
-            "Create property…",
+            tr("panels", "createComponentProperty", "Create property…"),
             "plus",
         );
         create.enabled = editable;
@@ -351,9 +376,13 @@ pub(super) fn sources(view: &View<'_>, id: &str) -> Option<Sources> {
     }
     Some(Sources {
         title: if link.is_some() {
-            "Apply variable/property"
+            tr(
+                "panels",
+                "applyVariableOrProperty",
+                "Apply variable/property",
+            )
         } else {
-            "Apply variable"
+            tr("panels", "applyVariable", "Apply variable")
         },
         items,
         current: bound

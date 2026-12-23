@@ -4,6 +4,7 @@
 //! - Settings › Fonts (`FontSettingsPanel.vue`)
 //! - Settings › Diagnostics (`DiagnosticsSettingsPanel.vue`)
 
+use crate::shell::language::{fill as fill_slots, tr, tr_count};
 use std::cell::RefCell;
 use std::rc::Rc;
 
@@ -232,15 +233,15 @@ fn diag_categories(events: &[DiagnosticEvent]) -> Vec<String> {
 /// The category's name in the filter and the rows (`messages/diagnostics.ts`).
 fn diag_category_label(category: &str) -> &str {
     match category {
-        "ai" => "AI",
-        "document" => "Document",
-        "renderer" => "Renderer",
-        "storage" => "Storage",
-        "sync" => "Sync",
-        "mcp" => "MCP",
-        "recovery" => "Recovery",
-        "performance" => "Performance",
-        "runtime" => "Runtime",
+        "ai" => tr("diagnostics", "categoryAI", "AI"),
+        "document" => tr("panels", "document", "Document"),
+        "renderer" => tr("diagnostics", "categoryRenderer", "Renderer"),
+        "storage" => tr("diagnostics", "categoryStorage", "Storage"),
+        "sync" => tr("diagnostics", "categorySync", "Sync"),
+        "mcp" => tr("settings", "mcp", "MCP"),
+        "recovery" => tr("diagnostics", "categoryRecovery", "Recovery"),
+        "performance" => tr("diagnostics", "categoryPerformance", "Performance"),
+        "runtime" => tr("diagnostics", "categoryRuntime", "Runtime"),
         other => other,
     }
 }
@@ -366,14 +367,33 @@ impl Shell {
         let online = read_storage_bool(self, ONLINE_FONTS_KEY, true);
         let (google, fontsource, bunny, fontshare) = read_font_providers(self);
         let status = self.sh.borrow().fonts_status.clone();
-        sh.set_fonts_access_label("Enabled".into());
+        sh.set_fonts_access_label(tr("common", "enabled", "Enabled").into());
         sh.set_fonts_online_enabled(online);
         sh.set_fonts_google_enabled(google);
         sh.set_fonts_fontsource_enabled(fontsource);
         sh.set_fonts_bunny_enabled(bunny);
         sh.set_fonts_fontshare_enabled(fontshare);
-        sh.set_fonts_cache_label("0 cached fonts · 0 MB".into());
-        sh.set_fonts_cache_updated("Last updated: Never".into());
+        sh.set_fonts_cache_label(
+            format!(
+                "{} · 0 MB",
+                tr_count(
+                    "fonts",
+                    "cachedFontCount",
+                    0,
+                    "{count} cached font",
+                    "{count} cached fonts",
+                )
+            )
+            .into(),
+        );
+        sh.set_fonts_cache_updated(
+            format!(
+                "{}: {}",
+                tr("common", "lastUpdated", "Last updated"),
+                tr("common", "never", "Never")
+            )
+            .into(),
+        );
         sh.set_fonts_cache_count(0);
         sh.set_fonts_status(status.into());
     }
@@ -415,10 +435,10 @@ impl Shell {
             .take(st.diag_limit)
             .map(|e| DiagnosticRowData {
                 id: e.id.as_str().into(),
-                timestamp: e.timestamp.as_str().into(),
+                timestamp: super::dates::clock(&e.timestamp, &super::locale()).into(),
                 level: e.level.as_str().into(),
                 category: diag_category_label(&e.category).into(),
-                message: e.message.as_str().into(),
+                message: crate::diagnostics_events::shown_message(&e.message).into(),
             })
             .collect();
         let shown = rows.len();
@@ -442,8 +462,18 @@ impl Shell {
         sh.set_diag_enabled(enabled);
         sh.set_diag_retention_label(retention.to_string().into());
         sh.set_diag_retention_index(retention_index);
-        let event_word = if count == 1 { "event" } else { "events" };
-        sh.set_diag_count_label(format!("{count} {event_word} · {kb} KB").into());
+        let counted = if count == 1 {
+            "{count} event · {size} KB"
+        } else {
+            "{count} events · {size} KB"
+        };
+        sh.set_diag_count_label(
+            fill_slots(
+                tr("diagnostics", "eventCount", counted),
+                &[("count", &count.to_string()), ("size", &kb.to_string())],
+            )
+            .into(),
+        );
         sh.set_diag_events(ModelRc::new(VecModel::from(rows)));
         sh.set_diag_has_events(count > 0);
         sh.set_diag_problems_only(st.diag_problems_only);
@@ -452,13 +482,20 @@ impl Shell {
             .as_ref()
             .and_then(|chosen| categories.iter().position(|c| c == chosen))
             .map_or(0, |i| i as i32 + 1);
-        let labels: Vec<SharedString> = std::iter::once("All categories".into())
-            .chain(categories.iter().map(|c| diag_category_label(c).into()))
-            .collect();
+        let labels: Vec<SharedString> =
+            std::iter::once(tr("diagnostics", "allCategories", "All categories").into())
+                .chain(categories.iter().map(|c| diag_category_label(c).into()))
+                .collect();
         sh.set_diag_category_index(chosen);
         sh.set_diag_category_options(ModelRc::new(VecModel::from(labels)));
         sh.set_diag_has_more(total > shown);
-        sh.set_diag_showing_label(format!("{shown} of {total}").into());
+        sh.set_diag_showing_label(
+            fill_slots(
+                tr("diagnostics", "showingEvents", "{shown} of {total}"),
+                &[("shown", &shown.to_string()), ("total", &total.to_string())],
+            )
+            .into(),
+        );
         sh.set_diag_copied(st.diag_copied);
         sh.set_diag_clear_confirm_open(st.diag_clear_confirm_open);
     }
@@ -610,9 +647,19 @@ impl Shell {
             .storage
             .set(ONLINE_FONTS_KEY, if next { "true" } else { "false" });
         self.sh.borrow_mut().fonts_status = if next {
-            "Online font providers enabled.".to_owned()
+            tr(
+                "fonts",
+                "onlineFontProvidersEnabled",
+                "Online font providers enabled.",
+            )
+            .to_owned()
         } else {
-            "Online font providers disabled.".to_owned()
+            tr(
+                "fonts",
+                "onlineFontProvidersDisabled",
+                "Online font providers disabled.",
+            )
+            .to_owned()
         };
         self.refresh_sh_fonts();
     }
@@ -647,7 +694,12 @@ impl Shell {
     }
 
     fn sh_fonts_clear_cache(&mut self) {
-        self.sh.borrow_mut().fonts_status = "Downloaded font cache cleared.".to_owned();
+        self.sh.borrow_mut().fonts_status = tr(
+            "fonts",
+            "downloadedFontCacheCleared",
+            "Downloaded font cache cleared.",
+        )
+        .to_owned();
         self.refresh_sh_fonts();
     }
 
@@ -731,7 +783,14 @@ impl Shell {
         let json = self.diag_report_json();
         if let Err(err) = self.u6.os_clipboard.write_text(&json) {
             self.toast(
-                &format!("Could not copy diagnostics: {}", err.message),
+                &fill_slots(
+                    tr(
+                        "diagnostics",
+                        "copyFailed",
+                        "Could not copy diagnostics: {error}",
+                    ),
+                    &[("error", &err.message)],
+                ),
                 ToastTone::Error,
             );
             return;
@@ -748,7 +807,14 @@ impl Shell {
         };
         if let Err(err) = std::fs::write(&path, json.as_bytes()) {
             self.toast(
-                &format!("Could not save diagnostics: {err}"),
+                &fill_slots(
+                    tr(
+                        "diagnostics",
+                        "saveFailed",
+                        "Could not save diagnostics: {error}",
+                    ),
+                    &[("error", &err.to_string())],
+                ),
                 ToastTone::Error,
             );
         } else {
@@ -773,6 +839,9 @@ impl Shell {
         st.diag_copied = false;
         drop(st);
         self.refresh_sh_diagnostics();
-        self.toast("Diagnostics cleared", ToastTone::Default);
+        self.toast(
+            tr("diagnostics", "cleared", "Diagnostics cleared"),
+            ToastTone::Default,
+        );
     }
 }

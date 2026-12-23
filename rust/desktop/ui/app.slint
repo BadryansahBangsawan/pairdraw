@@ -4,6 +4,7 @@
 // `--spacing` token (`UiThemeDark.spacing`, 4px) or as the named tokens; colours come from the
 // `Theme` global, which the app fills from `ui-theme`'s resolved tokens and accent palette.
 
+import { Lang } from "language.slint";
 import { UiThemeDark as Tokens, UiMotion } from "../../shared/ui-theme/ui/theme.slint";
 import "fonts/InstrumentSans-Variable.ttf";
 import { MenuModel, MenuWindow } from "pairdraw-menu.slint";
@@ -49,7 +50,7 @@ import { HomeUi, HomeView, RecentEntry } from "home.slint";
 import { Panes, PaneHeaderData, PaneSeamData, PaneChrome, PaneMenuLayer } from "panes.slint";
 import { EyedropperLoupe } from "loupe.slint";
 import { DialogFocus, DialogKeys } from "dialog-keys.slint";
-export { CanvasUi, Comp, CompCell, CompRow, CompItem, CompMarks, CompMenuItem, Paint, PaintStopRow, PaintPointRow, PaintSliderRow, PaintChannelRow, PaintAdjustRow, PaintStyleRow, Proto, ProtoRowData, Icons, IconCellData, IconGroupData, IconSetRowData, IconRangeData, IconToggleData, Vars, VarsMenuItem, VarsCollectionRow, VarsGroupRow, VarsModeColumn, VarsCell, VarsRow, VarsModeEdit, VarsPiece, VarsLine, VarsValue, VarsScope, VarsPickItem, VarsImportRow, VarsPair, VarsReviewRow, VarsBound, VarModeMenuColData, VarModeMenuModeData, UI5, U9P2, LayerTypeItemData, MenuModel, Theme, Panels, PageRowData, LayerRowData, PaintRowData, EffectRowData, LayoutGridRowData, GridTrackRowData, SelectionColorRowData, VarModeAppliedRowData, FramePresetItemData, FramePresetCategoryData, FontAxisRowData, ExportRowData, FontRowData, U4, U7, U8, SH, U9, AssetVariantRowData, AssetItemData, AssetGridRowData, AssetGroupData, LibrarySummaryRowData, MissingLibraryRowData, LibraryUpdateGroupRowData, PublishChangeRowData, StockPhotoRowData, ShortcutRowData, ShortcutGroupData, DiagnosticRowData, CommentThreadRowData, CommentPinData, CommentReplyData, CommentBlockData, CommentPersonData, CommentStrokeData, CommentEditData, CommentLabels, ContextMenuUi, ContextRowData, Num, Reorder, SideLayout, Tips, Panes, PaneHeaderData, PaneSeamData, Memory, MemoryValueData, MemoryGroupData, MemoryDecisionData, MemoryExampleData, MemoryLearnData, MemoryLabels, DesignCheck, CheckIssueData, CheckGroupData, CheckFilterData, CheckMenuItemData, CheckLabels, Code, CodeRunData, CodeNumberData, CodeBandData, Boards, BoardSwatchData, BoardSelectData, BoardShapeData, Fonts, FontFeatureData, FontIssueData, FontReplaceRowData, HomeUi, RecentEntry, AlertUi, ToolbarUi, ToolbarRowData, ToolButtonData, StickyRow, StatesUi, ToastData, TabData, TabsUi, DialogFocus }
+export { Lang, CanvasUi, Comp, CompCell, CompRow, CompItem, CompMarks, CompMenuItem, Paint, PaintStopRow, PaintPointRow, PaintSliderRow, PaintChannelRow, PaintAdjustRow, PaintStyleRow, Proto, ProtoRowData, Icons, IconCellData, IconGroupData, IconSetRowData, IconRangeData, IconToggleData, Vars, VarsMenuItem, VarsCollectionRow, VarsGroupRow, VarsModeColumn, VarsCell, VarsRow, VarsModeEdit, VarsPiece, VarsLine, VarsValue, VarsScope, VarsPickItem, VarsImportRow, VarsPair, VarsReviewRow, VarsBound, VarModeMenuColData, VarModeMenuModeData, UI5, U9P2, LayerTypeItemData, MenuModel, Theme, Panels, PageRowData, LayerRowData, PaintRowData, EffectRowData, LayoutGridRowData, GridTrackRowData, SelectionColorRowData, VarModeAppliedRowData, FramePresetItemData, FramePresetCategoryData, FontAxisRowData, ExportRowData, FontRowData, U4, U7, U8, SH, U9, AssetVariantRowData, AssetItemData, AssetGridRowData, AssetGroupData, LibrarySummaryRowData, MissingLibraryRowData, LibraryUpdateGroupRowData, PublishChangeRowData, StockPhotoRowData, ShortcutRowData, ShortcutGroupData, DiagnosticRowData, CommentThreadRowData, CommentPinData, CommentReplyData, CommentBlockData, CommentPersonData, CommentStrokeData, CommentEditData, CommentLabels, ContextMenuUi, ContextRowData, Num, Reorder, SideLayout, Tips, Panes, PaneHeaderData, PaneSeamData, Memory, MemoryValueData, MemoryGroupData, MemoryDecisionData, MemoryExampleData, MemoryLearnData, MemoryLabels, DesignCheck, CheckIssueData, CheckGroupData, CheckFilterData, CheckMenuItemData, CheckLabels, Code, CodeRunData, CodeNumberData, CodeBandData, Boards, BoardSwatchData, BoardSelectData, BoardShapeData, Fonts, FontFeatureData, FontIssueData, FontReplaceRowData, HomeUi, RecentEntry, AlertUi, ToolbarUi, ToolbarRowData, ToolButtonData, StickyRow, StatesUi, ToastData, TabData, TabsUi, DialogFocus }
 
 /// A conflicting variable collection or shared style row shown in `ClipboardImportDialog`.
 export struct ClipboardConflictRowData {
@@ -224,7 +225,7 @@ component ShellTopBar inherits Rectangle {
                 spacing: Tokens.spacing * 1;
                 IconButton {
                     icon: @image-url("icons/globe.svg");
-                    label: "Open the browser";
+                    label: Lang.t("browser", "openBrowser", "Open the browser");
                     clicked => { U7.toggle-toolbar(); }
                 }
                 IconButton {
@@ -708,7 +709,7 @@ component ExportDialog inherits DialogFrame {
     callback confirm();
     box-width: min(440px, self.width * 0.92);
     box-height: min(column.preferred-height, self.height * 0.88);
-    label: "Export " + root.target-name;
+    label: Lang.t("panels", "export", "Export") + " " + root.target-name;
     dismiss => { root.cancel(); }
     FocusScope {
         key-pressed(event) => {
@@ -722,7 +723,7 @@ component ExportDialog inherits DialogFrame {
                 Text {
                     x: 20px;
                     width: parent.width - 56px;
-                    text: "Export " + root.target-name;
+                    text: Lang.t("panels", "export", "Export") + " " + root.target-name;
                     vertical-alignment: center;
                     overflow: elide;
                     font-family: Theme.font-ui;
@@ -739,7 +740,7 @@ component ExportDialog inherits DialogFrame {
                     border-radius: 6px;
                     background: close-touch.has-hover ? Theme.hover : transparent;
                     accessible-role: button;
-                    accessible-label: "Close";
+                    accessible-label: Lang.t("common", "close", "Close");
                     accessible-action-default => { root.cancel(); }
                     Image {
                         x: 5px;
@@ -754,7 +755,7 @@ component ExportDialog inherits DialogFrame {
                         mouse-cursor: pointer;
                         clicked => { root.cancel(); }
                     }
-                    Tip { label: "Close"; hovered: close-touch.has-hover; pressed: close-touch.pressed; }
+                    Tip { label: Lang.t("common", "close", "Close"); hovered: close-touch.has-hover; pressed: close-touch.pressed; }
                 }
                 Rectangle {
                     y: parent.height - 1px;
@@ -769,7 +770,7 @@ component ExportDialog inherits DialogFrame {
                 VerticalLayout {
                     spacing: 6px;
                     Text {
-                        text: "Export format";
+                        text: Lang.t("panels", "exportFormat", "Export format");
                         font-size: 12px;
                         font-weight: Theme.weight-medium;
                         color: Theme.muted;
@@ -784,7 +785,7 @@ component ExportDialog inherits DialogFrame {
                             { id: "svg", label: "SVG" },
                             { id: "pdf", label: "PDF" },
                             { id: "jsx", label: "JSX" },
-                            { id: "html", label: "HTML" },
+                            { id: "html", label: Lang.t("code", "sourceHTML", "HTML") },
                         ]: Rectangle {
                             horizontal-stretch: 1;
                             height: 28px;
@@ -818,7 +819,7 @@ component ExportDialog inherits DialogFrame {
                         horizontal-stretch: 1;
                         spacing: 6px;
                         Text {
-                            text: "Export scale";
+                            text: Lang.t("panels", "exportScale", "Export scale");
                             font-size: 12px;
                             font-weight: Theme.weight-medium;
                             color: Theme.muted;
@@ -839,7 +840,7 @@ component ExportDialog inherits DialogFrame {
                                 color: Theme.surface;
                                 text: root.scale;
                                 accessible-role: spinbox;
-                                accessible-label: "Export scale";
+                                accessible-label: Lang.t("panels", "exportScale", "Export scale");
                                 edited => { root.set-scale(self.text); }
                             }
                         }
@@ -848,7 +849,7 @@ component ExportDialog inherits DialogFrame {
                         horizontal-stretch: 1;
                         spacing: 6px;
                         Text {
-                            text: "Quality";
+                            text: Lang.t("panels", "exportQuality", "Quality");
                             font-size: 12px;
                             font-weight: Theme.weight-medium;
                             color: Theme.muted;
@@ -869,7 +870,7 @@ component ExportDialog inherits DialogFrame {
                                 color: Theme.surface;
                                 text: root.quality;
                                 accessible-role: spinbox;
-                                accessible-label: "Quality";
+                                accessible-label: Lang.t("panels", "exportQuality", "Quality");
                                 edited => { root.set-quality(self.text); }
                             }
                         }
@@ -878,7 +879,7 @@ component ExportDialog inherits DialogFrame {
                 if root.is-html: VerticalLayout {
                     spacing: 8px;
                     Text {
-                        text: "HTML export options";
+                        text: Lang.t("panels", "exportHTMLOptions", "HTML export options");
                         font-size: 12px;
                         font-weight: Theme.weight-medium;
                         color: Theme.muted;
@@ -888,7 +889,7 @@ component ExportDialog inherits DialogFrame {
                         height: 24px;
                         Text {
                             horizontal-stretch: 1;
-                            text: "Include HTML scaffold";
+                            text: Lang.t("panels", "exportHTMLScaffold", "Include HTML scaffold");
                             vertical-alignment: center;
                             font-size: 12px;
                             color: Theme.surface;
@@ -903,7 +904,7 @@ component ExportDialog inherits DialogFrame {
                             border-color: Panels.html-scaffold ? Theme.accent : Theme.border;
                             background: Panels.html-scaffold ? Theme.accent : Theme.muted.with-alpha(0.32);
                             accessible-role: switch;
-                            accessible-label: "Include HTML scaffold";
+                            accessible-label: Lang.t("panels", "exportHTMLScaffold", "Include HTML scaffold");
                             accessible-checked: Panels.html-scaffold;
                             accessible-action-default => { Panels.set-html-option("html", Panels.html-scaffold ? "fragment" : "standalone"); }
                             Rectangle {
@@ -925,7 +926,7 @@ component ExportDialog inherits DialogFrame {
                         spacing: 8px;
                         Text {
                             horizontal-stretch: 1;
-                            text: "Styling";
+                            text: Lang.t("code", "styling", "Styling");
                             vertical-alignment: center;
                             font-size: 12px;
                             color: Theme.surface;
@@ -948,11 +949,11 @@ component ExportDialog inherits DialogFrame {
                                     border-color: Theme.border;
                                     background: !Panels.html-tailwind ? Theme.raised : transparent;
                                     accessible-role: radio-button;
-                                    accessible-label: "CSS";
+                                    accessible-label: Lang.t("code", "stylingCSS", "CSS");
                                     accessible-checked: !Panels.html-tailwind;
                                     accessible-action-default => { Panels.set-html-option("style", "inline"); }
                                     Text {
-                                        text: "CSS";
+                                        text: Lang.t("code", "stylingCSS", "CSS");
                                         horizontal-alignment: center;
                                         vertical-alignment: center;
                                         font-size: 11px;
@@ -971,11 +972,11 @@ component ExportDialog inherits DialogFrame {
                                     border-color: Theme.border;
                                     background: Panels.html-tailwind ? Theme.raised : transparent;
                                     accessible-role: radio-button;
-                                    accessible-label: "Tailwind";
+                                    accessible-label: Lang.t("code", "stylingTailwind", "Tailwind");
                                     accessible-checked: Panels.html-tailwind;
                                     accessible-action-default => { Panels.set-html-option("style", "tailwind"); }
                                     Text {
-                                        text: "Tailwind";
+                                        text: Lang.t("code", "stylingTailwind", "Tailwind");
                                         horizontal-alignment: center;
                                         vertical-alignment: center;
                                         font-size: 11px;
@@ -995,7 +996,7 @@ component ExportDialog inherits DialogFrame {
                         spacing: 8px;
                         Text {
                             horizontal-stretch: 1;
-                            text: "Images";
+                            text: Lang.t("panels", "exportHTMLImages", "Images");
                             vertical-alignment: center;
                             font-size: 12px;
                             color: Theme.surface;
@@ -1018,11 +1019,11 @@ component ExportDialog inherits DialogFrame {
                                     border-color: Theme.border;
                                     background: !Panels.html-external-assets ? Theme.raised : transparent;
                                     accessible-role: radio-button;
-                                    accessible-label: "Embedded";
+                                    accessible-label: Lang.t("panels", "exportHTMLImagesEmbedded", "Embedded");
                                     accessible-checked: !Panels.html-external-assets;
                                     accessible-action-default => { Panels.set-html-option("assets", "inline"); }
                                     Text {
-                                        text: "Embedded";
+                                        text: Lang.t("panels", "exportHTMLImagesEmbedded", "Embedded");
                                         horizontal-alignment: center;
                                         vertical-alignment: center;
                                         font-size: 11px;
@@ -1041,11 +1042,11 @@ component ExportDialog inherits DialogFrame {
                                     border-color: Theme.border;
                                     background: Panels.html-external-assets ? Theme.raised : transparent;
                                     accessible-role: radio-button;
-                                    accessible-label: "Separate files";
+                                    accessible-label: Lang.t("panels", "exportHTMLImagesSeparate", "Separate files");
                                     accessible-checked: Panels.html-external-assets;
                                     accessible-action-default => { Panels.set-html-option("assets", "external"); }
                                     Text {
-                                        text: "Separate files";
+                                        text: Lang.t("panels", "exportHTMLImagesSeparate", "Separate files");
                                         horizontal-alignment: center;
                                         vertical-alignment: center;
                                         font-size: 11px;
@@ -1064,7 +1065,7 @@ component ExportDialog inherits DialogFrame {
                         height: 24px;
                         Text {
                             horizontal-stretch: 1;
-                            text: "Layer names as attributes";
+                            text: Lang.t("panels", "exportHTMLLayerNames", "Layer names as attributes");
                             vertical-alignment: center;
                             font-size: 12px;
                             color: Theme.surface;
@@ -1079,7 +1080,7 @@ component ExportDialog inherits DialogFrame {
                             border-color: Panels.html-layer-names ? Theme.accent : Theme.border;
                             background: Panels.html-layer-names ? Theme.accent : Theme.muted.with-alpha(0.32);
                             accessible-role: switch;
-                            accessible-label: "Layer names as attributes";
+                            accessible-label: Lang.t("panels", "exportHTMLLayerNames", "Layer names as attributes");
                             accessible-checked: Panels.html-layer-names;
                             accessible-action-default => { Panels.set-html-option("layerNames", Panels.html-layer-names ? "false" : "true"); }
                             Rectangle {
@@ -1100,7 +1101,7 @@ component ExportDialog inherits DialogFrame {
                         height: 24px;
                         Text {
                             horizontal-stretch: 1;
-                            text: "Layer IDs as attributes";
+                            text: Lang.t("panels", "exportHTMLLayerIds", "Layer IDs as attributes");
                             vertical-alignment: center;
                             font-size: 12px;
                             color: Theme.surface;
@@ -1115,7 +1116,7 @@ component ExportDialog inherits DialogFrame {
                             border-color: Panels.html-layer-ids ? Theme.accent : Theme.border;
                             background: Panels.html-layer-ids ? Theme.accent : Theme.muted.with-alpha(0.32);
                             accessible-role: switch;
-                            accessible-label: "Layer IDs as attributes";
+                            accessible-label: Lang.t("panels", "exportHTMLLayerIds", "Layer IDs as attributes");
                             accessible-checked: Panels.html-layer-ids;
                             accessible-action-default => { Panels.set-html-option("layerIds", Panels.html-layer-ids ? "false" : "true"); }
                             Rectangle {
@@ -1134,14 +1135,14 @@ component ExportDialog inherits DialogFrame {
                     }
                 }
                 if root.srgb-note: Text {
-                    text: "Exported in sRGB: a Display P3 document's colors are mapped into it.";
+                    text: Lang.t("panels", "exportColorSpaceNote", "Exported in sRGB: a Display P3 document's colors are mapped into it.");
                     wrap: word-wrap;
                     font-size: 11px;
                     color: Theme.muted;
                     accessible-role: text;
                 }
                 if root.pdf-pages-note: Text {
-                    text: "One PDF, a page per layer in selection order";
+                    text: Lang.t("panels", "exportPDFPages", "One PDF, a page per layer in selection order");
                     wrap: word-wrap;
                     font-size: 11px;
                     color: Theme.muted;
@@ -1203,7 +1204,7 @@ component ExportDialog inherits DialogFrame {
                 AppButton {
                     medium: false;
                     variant: 2;
-                    text: "Export " + root.format-label;
+                    text: Lang.t("panels", "export", "Export") + " " + root.format-label;
                     clicked => { root.confirm(); }
                 }
             }
@@ -1219,7 +1220,7 @@ component ClipboardImportDialog inherits DialogFrame {
     callback set-resolution(string, string);
     box-width: min(root.conflicts.length == 0 ? 400px : 520px, self.width * 0.92);
     box-height: min(column.preferred-height, self.height * 0.85);
-    label: "Import variables and styles?";
+    label: Lang.t("files", "pasteImportHeading", "Import variables and styles?");
     dismiss => { root.answer(0); }
     FocusScope {
         key-pressed(event) => {
@@ -1237,7 +1238,7 @@ component ClipboardImportDialog inherits DialogFrame {
                     padding-bottom: 12px;
                     spacing: 4px;
                     Text {
-                        text: "Import variables and styles?";
+                        text: Lang.t("files", "pasteImportHeading", "Import variables and styles?");
                         font-family: Theme.font-ui;
                         font-size: 14px;
                         font-weight: Theme.weight-semibold;
@@ -1245,7 +1246,7 @@ component ClipboardImportDialog inherits DialogFrame {
                         accessible-role: text;
                     }
                     Text {
-                        text: "These layers use variables or styles from another document. Import them to keep the layers linked to them, or paste the layers as they look.";
+                        text: Lang.t("files", "pasteImportDescription", "These layers use variables or styles from another document. Import them to keep the layers linked to them, or paste the layers as they look.");
                         wrap: word-wrap;
                         font-family: Theme.font-ui;
                         font-size: 12px;
@@ -1261,7 +1262,7 @@ component ClipboardImportDialog inherits DialogFrame {
                     border-radius: 6px;
                     background: imp-close-touch.has-hover ? Theme.hover : transparent;
                     accessible-role: button;
-                    accessible-label: "Close";
+                    accessible-label: Lang.t("common", "close", "Close");
                     accessible-action-default => { root.answer(0); }
                     Image {
                         x: 5px;
@@ -1276,7 +1277,7 @@ component ClipboardImportDialog inherits DialogFrame {
                         mouse-cursor: pointer;
                         clicked => { root.answer(0); }
                     }
-                    Tip { label: "Close"; hovered: imp-close-touch.has-hover; pressed: imp-close-touch.pressed; }
+                    Tip { label: Lang.t("common", "close", "Close"); hovered: imp-close-touch.has-hover; pressed: imp-close-touch.pressed; }
                 }
                 if root.conflicts.length > 0: Rectangle {
                     y: parent.height - 1px;
@@ -1288,14 +1289,14 @@ component ClipboardImportDialog inherits DialogFrame {
                 padding: 20px;
                 spacing: 8px;
                 Text {
-                    text: "Already in this document";
+                    text: Lang.t("files", "pasteImportConflicts", "Already in this document");
                     font-size: 12px;
                     font-weight: Theme.weight-semibold;
                     color: Theme.surface;
                     accessible-role: text;
                 }
                 Text {
-                    text: "Use the ones this document has, or add the copied ones under a new name.";
+                    text: Lang.t("files", "pasteImportConflictsHint", "Use the ones this document has, or add the copied ones under a new name.");
                     wrap: word-wrap;
                     font-size: 11px;
                     color: Theme.muted;
@@ -1365,11 +1366,11 @@ component ClipboardImportDialog inherits DialogFrame {
                                             border-color: Theme.border;
                                             background: !conflict.add-renamed ? Theme.raised : transparent;
                                             accessible-role: radio-button;
-                                            accessible-label: "Use existing";
+                                            accessible-label: Lang.t("files", "pasteImportUseExisting", "Use existing");
                                             accessible-checked: !conflict.add-renamed;
                                             accessible-action-default => { root.set-resolution(conflict.id, "use-existing"); }
                                             Text {
-                                                text: "Use existing";
+                                                text: Lang.t("files", "pasteImportUseExisting", "Use existing");
                                                 horizontal-alignment: center;
                                                 vertical-alignment: center;
                                                 font-size: 11px;
@@ -1388,11 +1389,11 @@ component ClipboardImportDialog inherits DialogFrame {
                                             border-color: Theme.border;
                                             background: conflict.add-renamed ? Theme.raised : transparent;
                                             accessible-role: radio-button;
-                                            accessible-label: "Add renamed";
+                                            accessible-label: Lang.t("files", "pasteImportAddRenamed", "Add renamed");
                                             accessible-checked: conflict.add-renamed;
                                             accessible-action-default => { root.set-resolution(conflict.id, "add-renamed"); }
                                             Text {
-                                                text: "Add renamed";
+                                                text: Lang.t("files", "pasteImportAddRenamed", "Add renamed");
                                                 horizontal-alignment: center;
                                                 vertical-alignment: center;
                                                 font-size: 11px;
@@ -1429,20 +1430,20 @@ component ClipboardImportDialog inherits DialogFrame {
                 AppButton {
                     medium: false;
                     variant: 0;
-                    text: "Cancel";
+                    text: Lang.t("common", "cancel", "Cancel");
                     clicked => { root.answer(0); }
                 }
                 Rectangle { horizontal-stretch: 1; }
                 AppButton {
                     medium: false;
                     variant: 1;
-                    text: "Paste as is";
+                    text: Lang.t("files", "pasteImportAsIs", "Paste as is");
                     clicked => { root.answer(1); }
                 }
                 AppButton {
                     medium: false;
                     variant: 2;
-                    text: "Yes, import";
+                    text: Lang.t("files", "pasteImportConfirm", "Yes, import");
                     clicked => { root.answer(2); }
                 }
             }
@@ -2021,7 +2022,7 @@ component SettingsDialog inherits DialogFrame {
                         }
                         AppButton {
                             medium: false;
-                            text: "Image services";
+                            text: Lang.t("settings", "imageServices", "Image services");
                             clicked => { U8.settings-cancel(); }
                         }
                         VerticalLayout {
@@ -2183,8 +2184,10 @@ component SettingsDialog inherits DialogFrame {
                                 if root.mcp-tool-search == "": Text {
                                     x: Tokens.spacing * 2.5;
                                     y: 0;
+                                    width: parent.width - Tokens.spacing * 5;
                                     height: parent.height;
                                     vertical-alignment: center;
+                                    overflow: elide;
                                     text: root.mcp-tool-search-placeholder;
                                     font-family: Theme.font-ui;
                                     font-size: 12px;
@@ -2203,7 +2206,7 @@ component SettingsDialog inherits DialogFrame {
                                     padding-right: Tokens.spacing * 2;
                                     spacing: Tokens.spacing * 1.5;
                                     Text {
-                                        text: root.mcp-tool-filter == 1 ? "Enabled" : (root.mcp-tool-filter == 2 ? "Disabled" : "All");
+                                        text: root.mcp-tool-filter == 1 ? Lang.t("common", "enabled", "Enabled") : (root.mcp-tool-filter == 2 ? Lang.t("common", "disabled", "Disabled") : Lang.t("settings", "capabilityShowAll", "All"));
                                         vertical-alignment: center;
                                         font-family: Theme.font-ui;
                                         font-size: 12px;
@@ -2232,7 +2235,7 @@ component SettingsDialog inherits DialogFrame {
                                         VerticalLayout {
                                             padding: Tokens.spacing * 1;
                                             spacing: Tokens.spacing * 0.5;
-                                            for opt[idx] in ["All", "Enabled", "Disabled"]: Rectangle {
+                                            for opt[idx] in [Lang.t("settings", "capabilityShowAll", "All"), Lang.t("common", "enabled", "Enabled"), Lang.t("common", "disabled", "Disabled")]: Rectangle {
                                                 height: Tokens.spacing * 7;
                                                 border-radius: Tokens.radius-field;
                                                 background: root.mcp-tool-filter == idx ? Theme.hover : transparent;
@@ -2719,7 +2722,7 @@ component SettingsDialog inherits DialogFrame {
                                 if root.storage-credential-paused: AppButton {
                                     medium: false;
                                     variant: 1;
-                                    text: "Retry keychain access";
+                                    text: Lang.t("credentials", "retryAccess", "Retry keychain access");
                                     clicked => { root.storage-retry-keychain(); }
                                 }
                             }
@@ -3350,14 +3353,14 @@ component SettingsDialog inherits DialogFrame {
                 if root.active-section == "services" && U8.settings-editing != "": AppButton {
                     medium: false;
                     enabled: !U8.settings-busy;
-                    text: "Cancel";
+                    text: Lang.t("common", "cancel", "Cancel");
                     clicked => { U8.settings-cancel(); }
                 }
                 if root.active-section == "services" && U8.settings-editing != "": AppButton {
                     medium: false;
                     variant: 2;
                     enabled: !U8.settings-busy;
-                    text: "Save";
+                    text: Lang.t("common", "save", "Save");
                     clicked => { U8.settings-save(); }
                 }
                 if !(root.active-section == "storage" && root.storage-editing) && !(root.active-section == "services" && U8.settings-editing != ""): AppButton {
@@ -4014,7 +4017,7 @@ export component MainWindow inherits MenuWindow {
                     single-line: false;
                     enabled: root.text-editing;
                     accessible-role: text-input;
-                    accessible-label: "Text";
+                    accessible-label: Lang.t("tools", "text", "Text");
                     edited => { root.text-edited(self.text, self.cursor-position-byte-offset, self.anchor-position-byte-offset); }
                     cursor-position-changed(position) => { root.text-edited(self.text, self.cursor-position-byte-offset, self.anchor-position-byte-offset); }
                 }

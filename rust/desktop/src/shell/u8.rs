@@ -3,6 +3,7 @@
 //! and Command palette `AI image` group. All labels match `packages/vue/src/i18n/messages/*`
 //! (ADR-061).
 
+use crate::shell::language::{fill as fill_slots, tr};
 use std::cell::RefCell;
 use std::collections::{HashMap, VecDeque};
 use std::rc::{Rc, Weak};
@@ -235,9 +236,9 @@ impl Default for U8UiState {
 
 fn status_label(status: CredentialStatus) -> &'static str {
     if status == CredentialStatus::Configured {
-        "Configured"
+        tr("settings", "configured", "Configured")
     } else {
-        "Not configured"
+        tr("settings", "notConfigured", "Not configured")
     }
 }
 
@@ -325,34 +326,66 @@ fn fetch_thumbnail_bytes(http: &Arc<dyn HttpClientSource>, url: &str) -> Option<
 
 fn key_check_message(service_name: &str, check: Result<StockPhotoKeyCheck, &str>) -> (i32, String) {
     match check {
-        Ok(StockPhotoKeyCheck::Ok) => (1, format!("{service_name} accepted this key.")),
+        Ok(StockPhotoKeyCheck::Ok) => (
+            1,
+            fill_slots(
+                tr("media", "photoKeyWorks", "{service} accepted this key."),
+                &[("service", service_name)],
+            ),
+        ),
         Ok(StockPhotoKeyCheck::Rejected) => {
             if service_name == "Unsplash" {
                 (
                     2,
-                    "Unsplash refused this key. Paste your app’s Access Key, not its Secret key."
+                    tr("media", "unsplashKeyRejected", "Unsplash refused this key. Paste your app’s Access Key, not its Secret key.")
                         .to_owned(),
                 )
             } else {
                 (
                     2,
-                    format!("{service_name} refused this key. Check that you copied all of it."),
+                    fill_slots(
+                        tr(
+                            "media",
+                            "photoKeyRejected",
+                            "{service} refused this key. Check that you copied all of it.",
+                        ),
+                        &[("service", service_name)],
+                    ),
                 )
             }
         }
         Ok(StockPhotoKeyCheck::RateLimited) => (
             2,
-            format!(
-                "This key has used up its {service_name} requests for this hour. Try again later."
+            fill_slots(
+                tr(
+                    "media",
+                    "photoKeyRateLimited",
+                    "This key has used up its {service} requests for this hour. Try again later.",
+                ),
+                &[("service", service_name)],
             ),
         ),
         Ok(StockPhotoKeyCheck::Network) => (
             2,
-            format!("Couldn’t reach {service_name}. Check your network connection."),
+            fill_slots(
+                tr(
+                    "media",
+                    "photoKeyUnreachable",
+                    "Couldn’t reach {service}. Check your network connection.",
+                ),
+                &[("service", service_name)],
+            ),
         ),
         Ok(StockPhotoKeyCheck::Failed) => (
             2,
-            format!("{service_name} didn’t answer the test. Try again later."),
+            fill_slots(
+                tr(
+                    "media",
+                    "photoKeyCheckFailed",
+                    "{service} didn’t answer the test. Try again later.",
+                ),
+                &[("service", service_name)],
+            ),
         ),
         Err(msg) => (2, msg.to_owned()),
     }
@@ -674,14 +707,14 @@ impl Shell {
         let img_label = if img_prefs.provider_id() == "openai" {
             IMAGE_AI_PROVIDER_DEFINITIONS[0].name
         } else {
-            "OpenAI-compatible"
+            tr("media", "imageAIProviderCompatible", "OpenAI-compatible")
         };
         u8_g.set_settings_image_ai_label(img_label.into());
 
         let bg_label = if img_prefs.background_service_id() == "remove-bg" {
             "remove.bg"
         } else {
-            "AI image service"
+            tr("media", "backgroundServiceImageAI", "AI image service")
         };
         u8_g.set_settings_background_label(bg_label.into());
 
@@ -693,7 +726,13 @@ impl Shell {
         u8_g.set_editor_base_url(st.editor_base_url.as_str().into());
         u8_g.set_editor_base_url_error(st.editor_base_url_error.as_str().into());
         u8_g.set_editor_model(st.editor_model.as_str().into());
-        u8_g.set_editor_model_hint(format!("Leave empty to use {DEFAULT_IMAGE_AI_MODEL}.").into());
+        u8_g.set_editor_model_hint(
+            fill_slots(
+                tr("media", "imageAIModelHint", "Leave empty to use {model}."),
+                &[("model", DEFAULT_IMAGE_AI_MODEL)],
+            )
+            .into(),
+        );
         u8_g.set_editor_testing(st.editor_testing);
         u8_g.set_editor_test_status(st.editor_test_status);
         u8_g.set_editor_test_message(st.editor_test_message.as_str().into());
@@ -709,7 +748,7 @@ impl Shell {
             "pexels" => {
                 let saved = !clear_key && pexels_status == CredentialStatus::Configured;
                 u8_g.set_editor_title("Pexels".into());
-                u8_g.set_editor_key_label("API key".into());
+                u8_g.set_editor_key_label(tr("credentials", "apiKey", "API key").into());
                 u8_g.set_editor_key_saved(saved);
                 u8_g.set_editor_key_placeholder(
                     if saved { replace_placeholder } else { "" }.into(),
@@ -723,7 +762,7 @@ impl Shell {
             "unsplash" => {
                 let saved = !clear_key && unsplash_status == CredentialStatus::Configured;
                 u8_g.set_editor_title("Unsplash".into());
-                u8_g.set_editor_key_label("Access key".into());
+                u8_g.set_editor_key_label(tr("credentials", "accessKey", "Access key").into());
                 u8_g.set_editor_key_saved(saved);
                 u8_g.set_editor_key_placeholder(
                     if saved { replace_placeholder } else { "" }.into(),
@@ -748,12 +787,14 @@ impl Shell {
                 let def = VECTORIZE_PROVIDER_DEFINITIONS[idx];
                 let saved = !clear_key
                     && get_vectorize_status(&creds, active) == CredentialStatus::Configured;
-                u8_g.set_editor_title("Image vectorization".into());
-                u8_g.set_editor_provider_label("Vectorization service".into());
+                u8_g.set_editor_title(tr("media", "vectorization", "Image vectorization").into());
+                u8_g.set_editor_provider_label(
+                    tr("media", "vectorizeProvider", "Vectorization service").into(),
+                );
                 u8_g.set_editor_provider_value(def.name.into());
                 u8_g.set_editor_provider_options(ModelRc::new(VecModel::from(opts)));
                 u8_g.set_editor_provider_index(idx as i32);
-                u8_g.set_editor_key_label("API key".into());
+                u8_g.set_editor_key_label(tr("credentials", "apiKey", "API key").into());
                 u8_g.set_editor_key_saved(saved);
                 u8_g.set_editor_key_placeholder(
                     if saved {
@@ -776,15 +817,20 @@ impl Shell {
                 };
                 let idx = usize::from(active == "openai-compatible");
                 let def = IMAGE_AI_PROVIDER_DEFINITIONS[idx];
-                let opts: Vec<SharedString> = vec!["OpenAI".into(), "OpenAI-compatible".into()];
+                let opts: Vec<SharedString> = vec![
+                    "OpenAI".into(),
+                    tr("media", "imageAIProviderCompatible", "OpenAI-compatible").into(),
+                ];
                 let saved = !clear_key
                     && get_image_ai_status(&creds, active) == CredentialStatus::Configured;
-                u8_g.set_editor_title("AI images".into());
-                u8_g.set_editor_provider_label("Image service".into());
+                u8_g.set_editor_title(tr("media", "imageAI", "AI images").into());
+                u8_g.set_editor_provider_label(
+                    tr("media", "imageAIProvider", "Image service").into(),
+                );
                 u8_g.set_editor_provider_value(opts[idx].clone());
                 u8_g.set_editor_provider_options(ModelRc::new(VecModel::from(opts)));
                 u8_g.set_editor_provider_index(idx as i32);
-                u8_g.set_editor_key_label("API key".into());
+                u8_g.set_editor_key_label(tr("credentials", "apiKey", "API key").into());
                 u8_g.set_editor_key_saved(saved);
                 u8_g.set_editor_key_placeholder(
                     if saved {
@@ -806,21 +852,28 @@ impl Shell {
                     "image-ai"
                 };
                 let idx = usize::from(active == "remove-bg");
-                let opts: Vec<SharedString> = vec!["AI image service".into(), "remove.bg".into()];
+                let opts: Vec<SharedString> = vec![
+                    tr("media", "backgroundServiceImageAI", "AI image service").into(),
+                    "remove.bg".into(),
+                ];
                 let saved = !clear_key
                     && get_image_ai_status(&creds, "remove-bg") == CredentialStatus::Configured;
-                u8_g.set_editor_title("Background removal".into());
-                u8_g.set_editor_provider_label("Background service".into());
+                u8_g.set_editor_title(
+                    tr("media", "backgroundRemoval", "Background removal").into(),
+                );
+                u8_g.set_editor_provider_label(
+                    tr("media", "backgroundService", "Background service").into(),
+                );
                 u8_g.set_editor_provider_value(opts[idx].clone());
                 u8_g.set_editor_provider_options(ModelRc::new(VecModel::from(opts)));
                 u8_g.set_editor_provider_index(idx as i32);
-                u8_g.set_editor_key_label("API key".into());
+                u8_g.set_editor_key_label(tr("credentials", "apiKey", "API key").into());
                 u8_g.set_editor_key_saved(saved);
                 u8_g.set_editor_key_placeholder(
                     if saved {
                         replace_placeholder
                     } else {
-                        "API key"
+                        tr("credentials", "apiKey", "API key")
                     }
                     .into(),
                 );
@@ -943,13 +996,18 @@ impl Shell {
         if editing == "image-ai" && provider_id == "openai-compatible" {
             let trimmed = base_url.trim();
             if trimmed.is_empty() {
-                self.u8.borrow_mut().editor_base_url_error = "This field is required.".to_owned();
+                self.u8.borrow_mut().editor_base_url_error =
+                    tr("settings", "requiredField", "This field is required.").to_owned();
                 self.refresh_media_settings();
                 return;
             }
             if validate_image_ai_base_url(trimmed).is_err() {
-                self.u8.borrow_mut().editor_base_url_error =
-                    "Use an HTTPS address, or HTTP only to localhost.".to_owned();
+                self.u8.borrow_mut().editor_base_url_error = tr(
+                    "media",
+                    "imageAIBaseURLInsecure",
+                    "Use an HTTPS address, or HTTP only to localhost.",
+                )
+                .to_owned();
                 self.refresh_media_settings();
                 return;
             }
@@ -1172,27 +1230,43 @@ impl Shell {
         let vec_prefs = load_vectorize_preferences(&self.workspace.borrow().storage);
         let (title, placeholder, submit, service) = match st.prompt_mode.as_str() {
             "replace-background" => (
-                "Replace background",
-                "A sunny beach at golden hour",
-                "Replace",
+                tr("media", "replaceBackgroundTitle", "Replace background"),
+                tr(
+                    "media",
+                    "replaceBackgroundPlaceholder",
+                    "A sunny beach at golden hour",
+                ),
+                tr("panels", "imageReplace", "Replace"),
                 image_service_name(&prefs),
             ),
             "generate-fill" => (
-                "Generate image fill",
-                "A ceramic coffee cup on a wooden table, soft daylight",
-                "Generate",
+                tr("media", "generateImageFillTitle", "Generate image fill"),
+                tr(
+                    "media",
+                    "generateImagePlaceholder",
+                    "A ceramic coffee cup on a wooden table, soft daylight",
+                ),
+                tr("media", "generate", "Generate"),
                 image_service_name(&prefs),
             ),
             "generate-svg" => (
-                "Generate SVG",
-                "A minimal rocket icon with rounded shapes",
-                "Generate",
+                tr("media", "generateSVGTitle", "Generate SVG"),
+                tr(
+                    "media",
+                    "generateSVGPlaceholder",
+                    "A minimal rocket icon with rounded shapes",
+                ),
+                tr("media", "generate", "Generate"),
                 svg_service_name(&vec_prefs).to_owned(),
             ),
             _ => (
-                "Generate image",
-                "A ceramic coffee cup on a wooden table, soft daylight",
-                "Generate",
+                tr("media", "generateImageTitle", "Generate image"),
+                tr(
+                    "media",
+                    "generateImagePlaceholder",
+                    "A ceramic coffee cup on a wooden table, soft daylight",
+                ),
+                tr("media", "generate", "Generate"),
                 image_service_name(&prefs),
             ),
         };
@@ -1205,7 +1279,17 @@ impl Shell {
         u8_g.set_prompt_title(title.into());
         u8_g.set_prompt_placeholder(placeholder.into());
         u8_g.set_prompt_submit_label(submit.into());
-        u8_g.set_prompt_note(format!("Your prompt is sent to {service} with your own key.").into());
+        u8_g.set_prompt_note(
+            fill_slots(
+                tr(
+                    "media",
+                    "imageAIPromptNote",
+                    "Your prompt is sent to {service} with your own key.",
+                ),
+                &[("service", &service)],
+            )
+            .into(),
+        );
         u8_g.set_prompt_text(st.prompt_text.as_str().into());
         u8_g.set_prompt_orientation(orient);
         u8_g.set_prompt_transparent(st.prompt_transparent);
@@ -2295,18 +2379,46 @@ impl Shell {
         u8_g.set_photo_failed(st.photo_search.failed);
         u8_g.set_photo_has_more(st.photo_search.has_more);
         u8_g.set_photo_query(st.photo_search.query.as_str().into());
-        u8_g.set_photo_key_heading(format!("Connect {service_name}").into());
+        u8_g.set_photo_key_heading(
+            fill_slots(
+                tr("panels", "photoKeyHeading", "Connect {service}"),
+                &[("service", service_name)],
+            )
+            .into(),
+        );
         u8_g.set_photo_key_description(
-            format!("Add your {service_name} key in Settings to search free photos.").into(),
+            fill_slots(
+                tr(
+                    "panels",
+                    "photoKeyDescription",
+                    "Add your {service} key in Settings to search free photos.",
+                ),
+                &[("service", service_name)],
+            )
+            .into(),
         );
         let empty = if st.photo_search.failed {
-            format!("{service_name} could not be searched. Check your connection and key.")
+            fill_slots(
+                tr(
+                    "panels",
+                    "photoSearchFailed",
+                    "{service} could not be searched. Check your connection and key.",
+                ),
+                &[("service", service_name)],
+            )
         } else if st.photo_search.loading {
-            "Searching…".to_owned()
+            tr("panels", "searchingIcons", "Searching…").to_owned()
         } else if !st.photo_search.query.trim().is_empty() {
-            "No photos found".to_owned()
+            tr("panels", "noPhotosFound", "No photos found").to_owned()
         } else {
-            format!("Type to search free photos on {service_name}")
+            fill_slots(
+                tr(
+                    "panels",
+                    "photoSearchHint",
+                    "Type to search free photos on {service}",
+                ),
+                &[("service", service_name)],
+            )
         };
         u8_g.set_photo_empty_label(empty.into());
         let rows: Vec<StockPhotoRowData> = st
@@ -2317,7 +2429,15 @@ impl Shell {
                 let thumb = st.photo_thumbs.get(&p.source_id);
                 StockPhotoRowData {
                     id: p.source_id.as_str().into(),
-                    label: format!("Photo by {} on {service_name}", p.photographer).into(),
+                    label: fill_slots(
+                        tr(
+                            "panels",
+                            "photoCredit",
+                            "Photo by {photographer} on {service}",
+                        ),
+                        &[("photographer", &p.photographer), ("service", service_name)],
+                    )
+                    .into(),
                     photographer: p.photographer.as_str().into(),
                     url: p.url.as_str().into(),
                     has_thumbnail: thumb.is_some(),
@@ -2381,11 +2501,11 @@ impl Shell {
             .into_iter()
             .map(|def| {
                 let label = match def.label_key {
-                    "generateImage" => "Generate image…",
-                    "generateSVG" => "Generate SVG…",
-                    "generateImageFill" => "Generate image fill…",
-                    "removeBackground" => "Remove background",
-                    "replaceBackground" => "Replace background…",
+                    "generateImage" => tr("media", "generateImage", "Generate image…"),
+                    "generateSVG" => tr("media", "generateSVG", "Generate SVG…"),
+                    "generateImageFill" => tr("media", "generateImageFill", "Generate image fill…"),
+                    "removeBackground" => tr("media", "removeBackground", "Remove background"),
+                    "replaceBackground" => tr("media", "replaceBackground", "Replace background…"),
                     _ => def.id,
                 };
                 PaletteItem {
@@ -2402,7 +2522,7 @@ impl Shell {
             })
             .collect();
         Some(PaletteGroup {
-            label: "AI image".to_owned(),
+            label: tr("media", "aiImage", "AI image").to_owned(),
             items,
         })
     }

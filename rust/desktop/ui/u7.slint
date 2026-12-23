@@ -2,6 +2,7 @@
 // and page snapshot Design panel section (`BrowserNodeSection.vue` + `BrowserNodeFields.vue`).
 // Every label matches `packages/vue/src/i18n/messages/browser.ts` (ADR-061).
 
+import { Lang } from "language.slint";
 import { Theme } from "shell-theme.slint";
 import { Tip } from "tooltip.slint";
 import { UiThemeDark as Tokens } from "../../shared/ui-theme/ui/theme.slint";
@@ -16,7 +17,7 @@ export global U7 {
     in-out property <string> zoom-text: "100";
     in-out property <int> zoom-percent: 100;
     in-out property <int> device-index: 0;
-    in-out property <string> device-label: "Desktop";
+    in-out property <string> device-label: Lang.t("browser", "deviceDesktop", "Desktop");
     in-out property <bool> device-menu-open: false;
     // Notice alert: tone 0 = none, 1 = info/loading, 2 = error
     in-out property <int> notice-tone: 0;
@@ -26,7 +27,7 @@ export global U7 {
     in-out property <bool> node-visible: false;
     in-out property <string> node-url: "";
     in-out property <int> node-preset-index: 0;
-    in-out property <string> node-preset-label: "Desktop";
+    in-out property <string> node-preset-label: Lang.t("browser", "deviceDesktop", "Desktop");
     in-out property <bool> node-preset-menu-open: false;
     in-out property <string> node-refreshed-label: "";
     in-out property <bool> node-refreshing: false;
@@ -144,8 +145,8 @@ component BrowserActionBtn inherits Rectangle {
 
 component BrowserTextField inherits Rectangle {
     in-out property <string> text;
-    in property <string> placeholder: "example.com";
-    in property <string> label: "Address";
+    in property <string> placeholder: Lang.t("browser", "addressPlaceholder", "example.com");
+    in property <string> label: Lang.t("browser", "address", "Address");
     in property <bool> invalid: false;
     in property <bool> enabled: true;
     callback edited(string);
@@ -189,8 +190,8 @@ component BrowserTextField inherits Rectangle {
 }
 
 component DeviceDropdown inherits Rectangle {
-    in property <string> label: "Device";
-    in property <string> value: "Desktop";
+    in property <string> label: Lang.t("browser", "device", "Device");
+    in property <string> value: Lang.t("browser", "deviceDesktop", "Desktop");
     in property <int> selected-index: 0;
     in-out property <bool> open: false;
     callback selected(int);
@@ -245,10 +246,10 @@ component DeviceDropdown inherits Rectangle {
         VerticalLayout {
             padding: 4px;
             for opt[idx] in [
-                "Desktop",
-                "Phone, 390 by 844",
-                "Phone, 412 by 915",
-                "Tablet, 820 by 1180",
+                Lang.t("browser", "deviceDesktop", "Desktop"),
+                Lang.t("browser", "devicePhoneNarrow", "Phone, 390 by 844"),
+                Lang.t("browser", "devicePhoneWide", "Phone, 412 by 915"),
+                Lang.t("browser", "deviceTablet", "Tablet, 820 by 1180"),
             ]: Rectangle {
                 height: 28px;
                 border-radius: 6px;
@@ -312,7 +313,7 @@ export component BrowserToolbarPopover inherits Rectangle {
         drop-shadow-blur: Theme.floating-shadow-blur;
         drop-shadow-offset-y: Theme.floating-shadow-y;
         accessible-role: groupbox;
-        accessible-label: "Browser";
+        accessible-label: Lang.t("browser", "title", "Browser");
 
         // Absorb clicks inside the popover so the backdrop does not close it.
         TouchArea {
@@ -327,7 +328,7 @@ export component BrowserToolbarPopover inherits Rectangle {
             HorizontalLayout {
                 spacing: 8px;
                 Text {
-                    text: "Browser";
+                    text: Lang.t("browser", "title", "Browser");
                     font-family: Theme.font-ui;
                     font-size: 13px;
                     font-weight: Theme.weight-semibold;
@@ -382,7 +383,7 @@ export component BrowserToolbarPopover inherits Rectangle {
                         horizontal-stretch: 1;
                         spacing: 2px;
                         Text {
-                            text: "Browser";
+                            text: Lang.t("browser", "title", "Browser");
                             font-family: Theme.font-ui;
                             font-size: 11px;
                             font-weight: Theme.weight-semibold;
@@ -405,7 +406,7 @@ export component BrowserToolbarPopover inherits Rectangle {
             VerticalLayout {
                 spacing: 4px;
                 Text {
-                    text: "Address";
+                    text: Lang.t("browser", "address", "Address");
                     font-family: Theme.font-ui;
                     font-size: 11px;
                     font-weight: Theme.weight-medium;
@@ -414,8 +415,8 @@ export component BrowserToolbarPopover inherits Rectangle {
                 }
                 BrowserTextField {
                     text <=> U7.address;
-                    placeholder: "example.com";
-                    label: "Address";
+                    placeholder: Lang.t("browser", "addressPlaceholder", "example.com");
+                    label: Lang.t("browser", "address", "Address");
                     invalid: U7.notice-tone == 2;
                     edited(v) => { U7.address-edited(v); }
                     accepted(v) => { U7.submit-address(v); }
@@ -428,31 +429,31 @@ export component BrowserToolbarPopover inherits Rectangle {
                 alignment: start;
                 BrowserIconBtn {
                     icon: @image-url("icons/arrow-left.svg");
-                    label: "Back";
+                    label: Lang.t("browser", "back", "Back");
                     enabled: U7.window-open;
                     clicked => { U7.go-back(); }
                 }
                 BrowserIconBtn {
                     icon: @image-url("icons/arrow-right.svg");
-                    label: "Forward";
+                    label: Lang.t("browser", "forward", "Forward");
                     enabled: U7.window-open;
                     clicked => { U7.go-forward(); }
                 }
                 BrowserIconBtn {
                     icon: @image-url("icons/rotate-cw.svg");
-                    label: "Reload";
+                    label: Lang.t("browser", "reload", "Reload");
                     enabled: U7.window-open;
                     clicked => { U7.reload(); }
                 }
                 BrowserActionBtn {
-                    label: "Open";
+                    label: Lang.t("browser", "open", "Open");
                     pad-x: 10px;
                     ghost: true;
                     clicked => { U7.submit-address(U7.address); }
                 }
                 BrowserIconBtn {
                     icon: @image-url("icons/x.svg");
-                    label: "Close";
+                    label: Lang.t("common", "close", "Close");
                     enabled: U7.window-open;
                     clicked => { U7.close-window(); }
                 }
@@ -465,7 +466,7 @@ export component BrowserToolbarPopover inherits Rectangle {
                     alignment: end;
                     BrowserIconBtn {
                         icon: @image-url("icons/minus.svg");
-                        label: "Zoom out";
+                        label: Lang.t("browser", "zoomOut", "Zoom out");
                         clicked => { U7.zoom-step(-25); }
                     }
                 }
@@ -473,7 +474,7 @@ export component BrowserToolbarPopover inherits Rectangle {
                     horizontal-stretch: 1;
                     spacing: 4px;
                     Text {
-                        text: "Zoom";
+                        text: Lang.t("browser", "zoom", "Zoom");
                         font-family: Theme.font-ui;
                         font-size: 11px;
                         font-weight: Theme.weight-medium;
@@ -491,7 +492,7 @@ export component BrowserToolbarPopover inherits Rectangle {
                     alignment: end;
                     BrowserIconBtn {
                         icon: @image-url("icons/plus.svg");
-                        label: "Zoom in";
+                        label: Lang.t("browser", "zoomIn", "Zoom in");
                         clicked => { U7.zoom-step(25); }
                     }
                 }
@@ -499,13 +500,13 @@ export component BrowserToolbarPopover inherits Rectangle {
 
             // Import buttons (ghost full-width, matching BrowserToolbar.vue)
             BrowserActionBtn {
-                label: "Import page";
+                label: Lang.t("browser", "importPage", "Import page");
                 ghost: true;
                 enabled: U7.window-open;
                 clicked => { U7.import-page(); }
             }
             BrowserActionBtn {
-                label: "Import element";
+                label: Lang.t("browser", "importElement", "Import element");
                 ghost: true;
                 enabled: U7.window-open;
                 clicked => { U7.import-element(); }
@@ -516,14 +517,14 @@ export component BrowserToolbarPopover inherits Rectangle {
                 spacing: 4px;
                 alignment: start;
                 BrowserActionBtn {
-                    label: "Screenshot of the view";
+                    label: Lang.t("browser", "shotVisible", "Screenshot of the view");
                     pad-x: 8px;
                     ghost: true;
                     enabled: U7.window-open;
                     clicked => { U7.place-shot("visible"); }
                 }
                 BrowserActionBtn {
-                    label: "Screenshot of the page";
+                    label: Lang.t("browser", "shotFull", "Screenshot of the page");
                     pad-x: 8px;
                     ghost: true;
                     enabled: U7.window-open;
@@ -534,7 +535,7 @@ export component BrowserToolbarPopover inherits Rectangle {
                 spacing: 4px;
                 alignment: start;
                 BrowserActionBtn {
-                    label: "Screenshot of an element";
+                    label: Lang.t("browser", "shotElement", "Screenshot of an element");
                     pad-x: 8px;
                     ghost: true;
                     enabled: U7.window-open;
@@ -546,7 +547,7 @@ export component BrowserToolbarPopover inherits Rectangle {
             VerticalLayout {
                 spacing: 4px;
                 Text {
-                    text: "Device";
+                    text: Lang.t("browser", "device", "Device");
                     font-family: Theme.font-ui;
                     font-size: 11px;
                     font-weight: Theme.weight-medium;
@@ -554,7 +555,7 @@ export component BrowserToolbarPopover inherits Rectangle {
                     accessible-role: none;
                 }
                 DeviceDropdown {
-                    label: "Device";
+                    label: Lang.t("browser", "device", "Device");
                     value: U7.device-label;
                     selected-index: U7.device-index;
                     open <=> U7.device-menu-open;
@@ -571,7 +572,7 @@ export component BrowserNodeSection inherits Rectangle {
     background: transparent;
     border-width: 0;
     accessible-role: region;
-    accessible-label: "Page snapshot";
+    accessible-label: Lang.t("browser", "snapshot", "Page snapshot");
 
     // Top divider matching `PanelSection`
     Rectangle {
@@ -591,7 +592,7 @@ export component BrowserNodeSection inherits Rectangle {
         spacing: 10px;
 
         Text {
-            text: "Page snapshot";
+            text: Lang.t("browser", "snapshot", "Page snapshot");
             font-family: Theme.font-ui;
             font-size: 11px;
             font-weight: Theme.weight-semibold;
@@ -602,7 +603,7 @@ export component BrowserNodeSection inherits Rectangle {
         VerticalLayout {
             spacing: 4px;
             Text {
-                text: "Address";
+                text: Lang.t("browser", "address", "Address");
                 font-family: Theme.font-ui;
                 font-size: 11px;
                 font-weight: Theme.weight-medium;
@@ -611,8 +612,8 @@ export component BrowserNodeSection inherits Rectangle {
             }
             BrowserTextField {
                 text <=> U7.node-url;
-                placeholder: "example.com";
-                label: "Address";
+                placeholder: Lang.t("browser", "addressPlaceholder", "example.com");
+                label: Lang.t("browser", "address", "Address");
                 invalid: U7.node-error-tone == 2;
                 accepted(v) => { U7.node-commit-address(v); }
             }
@@ -621,7 +622,7 @@ export component BrowserNodeSection inherits Rectangle {
         VerticalLayout {
             spacing: 4px;
             Text {
-                text: "Device";
+                text: Lang.t("browser", "device", "Device");
                 font-family: Theme.font-ui;
                 font-size: 11px;
                 font-weight: Theme.weight-medium;
@@ -629,7 +630,7 @@ export component BrowserNodeSection inherits Rectangle {
                 accessible-role: none;
             }
             DeviceDropdown {
-                label: "Device";
+                label: Lang.t("browser", "device", "Device");
                 value: U7.node-preset-label;
                 selected-index: U7.node-preset-index;
                 open <=> U7.node-preset-menu-open;
@@ -642,14 +643,14 @@ export component BrowserNodeSection inherits Rectangle {
             BrowserActionBtn {
                 horizontal-stretch: 1;
                 btn-height: 26px;
-                label: U7.node-refreshing ? "Refreshing…" : "Refresh";
+                label: U7.node-refreshing ? "Refreshing…" : Lang.t("browser", "snapshotRefresh", "Refresh");
                 enabled: !U7.node-refreshing;
                 clicked => { U7.node-refresh(); }
             }
             BrowserActionBtn {
                 horizontal-stretch: 1;
                 btn-height: 26px;
-                label: "Open in browser";
+                label: Lang.t("browser", "snapshotOpen", "Open in browser");
                 clicked => { U7.node-open-page(); }
             }
         }

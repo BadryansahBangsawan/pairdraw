@@ -5,7 +5,7 @@ use std::cell::RefCell;
 use std::rc::Rc;
 use std::time::Duration;
 
-use i_slint_backend_testing::{ElementHandle, mock_elapsed_time};
+use i_slint_backend_testing::mock_elapsed_time;
 use pairdraw_desktop::shell::toasts::{ToastAction, ToastProgress};
 use pairdraw_desktop::shell::{Shell, ToastTone, states};
 use pairdraw_desktop::storage::LocalStorage;
@@ -59,7 +59,7 @@ fn send(event: WindowEvent) -> Result<(), String> {
 
 fn middle(label: &str) -> Result<LogicalPosition, String> {
     let window = headless_window().ok_or_else(|| "no window".to_owned())?;
-    let found = ElementHandle::find_by_accessible_label(&*window, label)
+    let found = pairdraw_desktop::shot_labels::labelled(&window, label)
         .find(|element| element.size().width > 0.0)
         .ok_or_else(|| format!("no control labelled {label:?}"))?;
     let (at, size) = (found.absolute_position(), found.size());

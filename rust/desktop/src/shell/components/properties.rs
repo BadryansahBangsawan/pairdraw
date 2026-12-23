@@ -1,6 +1,7 @@
 //! A main component's own properties (`ComponentPropertyListSection.vue`, `PropertyRow.vue`,
 //! `VariantValueList.vue`, `PropertyBindings.vue`, `controls/component-props/authoring.ts`).
 
+use crate::shell::language::{fill as fill_slots, tr};
 use std::collections::HashSet;
 
 use scene_graph::scene::Graph;
@@ -286,9 +287,9 @@ fn value_label(view: &View<'_>, property: &Authored<'_>) -> String {
     let definition = property.definition;
     match definition.type_ {
         ComponentPropertyType::Boolean => if definition.default_value == js("true") {
-            "On"
+            tr("panels", "propertyOn", "On")
         } else {
-            "Off"
+            tr("panels", "propertyOff", "Off")
         }
         .to_owned(),
         ComponentPropertyType::InstanceSwap => {
@@ -318,9 +319,16 @@ pub(super) fn section(view: &View<'_>, state: &CompState) -> Option<(bool, Vec<C
             let mut warning = row(
                 "warning",
                 id_of("select-variants", &[&index.to_string()]),
-                format!("{} variants share {label}", ids.len()),
+                fill_slots(
+                    tr(
+                        "panels",
+                        "variantsShareValues",
+                        "{count} variants share {values}",
+                    ),
+                    &[("count", &ids.len().to_string()), ("values", &label)],
+                ),
             );
-            warning.detail = "Select".into();
+            warning.detail = tr("panels", "selectVariants", "Select").into();
             rows.push(gap(warning, if index == 0 { 0.0 } else { 6.0 }));
         }
     }
@@ -341,7 +349,11 @@ pub(super) fn section(view: &View<'_>, state: &CompState) -> Option<(bool, Vec<C
         .filter(|node| node.is_exposed_instance.value() == Some(&true))
         .collect();
     if !exposed.is_empty() {
-        let label = row("note", "", "Nested instances");
+        let label = row(
+            "note",
+            "",
+            tr("panels", "nestedInstances", "Nested instances"),
+        );
         rows.push(gap(label, if rows.is_empty() { 0.0 } else { 6.0 }));
         for (index, node) in exposed.iter().enumerate() {
             let mut line = row("nested", node_id(node).spelled(), name_of(node));
@@ -356,24 +368,36 @@ pub(super) fn section(view: &View<'_>, state: &CompState) -> Option<(bool, Vec<C
 pub(super) fn create_menu(view: &View<'_>) -> Option<Vec<CompMenuItem>> {
     let context = Context::of(view)?;
     let mut items = vec![
-        menu_item(id_of("create", &["TEXT"]), "Text", "type"),
-        menu_item(id_of("create", &["BOOLEAN"]), "Boolean", "eye"),
+        menu_item(
+            id_of("create", &["TEXT"]),
+            tr("panels", "componentPropertyText", "Text"),
+            "type",
+        ),
+        menu_item(
+            id_of("create", &["BOOLEAN"]),
+            tr("panels", "componentPropertyBoolean", "Boolean"),
+            "eye",
+        ),
         menu_item(
             id_of("create", &["INSTANCE_SWAP"]),
-            "Instance swap",
+            tr("panels", "componentPropertySwap", "Instance swap"),
             "component",
         ),
     ];
     if context.set().is_some() {
         items.push(menu_item(
             id_of("create", &["VARIANT"]),
-            "Variant",
+            tr("panels", "componentPropertyVariant", "Variant"),
             "diamond",
         ));
     }
     if !context.nested(view).is_empty() {
         items.push(CompMenuItem::default());
-        items.push(menu_item("nested", "Nested instances…", "component"));
+        items.push(menu_item(
+            "nested",
+            &format!("{}…", tr("panels", "nestedInstances", "Nested instances")),
+            "component",
+        ));
     }
     Some(items)
 }
@@ -384,22 +408,44 @@ pub(super) fn form(view: &View<'_>, state: &CompState, id: &str) -> Option<FormV
     let property = context.find(id)?;
     let definition = property.definition;
     let name = definition.name.spelled();
-    let mut rows = vec![row("label", "", "Name")];
-    let mut field = row("field", id_of("property-name", &[id]), "Name");
+    let mut rows = vec![row(
+        "label",
+        "",
+        tr("panels", "componentPropertyName", "Name"),
+    )];
+    let mut field = row(
+        "field",
+        id_of("property-name", &[id]),
+        tr("panels", "componentPropertyName", "Name"),
+    );
     field.value = name.as_str().into();
     field.enabled = context.editable;
     rows.push(field);
     if definition.type_ == ComponentPropertyType::Variant {
-        rows.push(gap(row("label", "", "Values"), 12.0));
+        rows.push(gap(
+            row("label", "", tr("panels", "variantValues", "Values")),
+            12.0,
+        ));
         value_rows(view, state, &context, &property, &mut rows);
     } else {
-        rows.push(gap(row("label", "", "Default value"), 12.0));
+        rows.push(gap(
+            row(
+                "label",
+                "",
+                tr("panels", "componentPropertyDefault", "Default value"),
+            ),
+            12.0,
+        ));
         let kind = match definition.type_ {
             ComponentPropertyType::Boolean => "wide-switch",
             ComponentPropertyType::Text => "field",
             _ => "wide-select",
         };
-        let mut value = row(kind, id_of("default", &[id]), "Default value");
+        let mut value = row(
+            kind,
+            id_of("default", &[id]),
+            tr("panels", "componentPropertyDefault", "Default value"),
+        );
         value.on = definition.default_value == js("true");
         value.enabled = context.editable;
         value.value = if definition.type_ == ComponentPropertyType::InstanceSwap {
@@ -411,7 +457,10 @@ pub(super) fn form(view: &View<'_>, state: &CompState, id: &str) -> Option<FormV
         rows.push(value);
         let groups = grouped(view, &property);
         if !groups.is_empty() {
-            rows.push(gap(row("label", "", "Layers"), 12.0));
+            rows.push(gap(
+                row("label", "", tr("panels", "layers", "Layers")),
+                12.0,
+            ));
             layer_rows(view, state, &context, &groups, &mut rows);
         }
     }
@@ -441,12 +490,19 @@ fn value_rows(
             format!("{name}: {value}"),
         );
         line.value = value.as_str().into();
-        line.detail = format!("Remove {value}").into();
+        line.detail = fill_slots(
+            tr("panels", "removeVariantValue", "Remove {value}"),
+            &[("value", &value)],
+        )
+        .into();
         line.enabled = context.editable;
         line.on = context.editable && values.len() > 1;
         rows.push(gap(line, if index == 0 { 0.0 } else { 4.0 }));
         if state.replacing.as_ref() == Some(&value) {
-            let label = format!("Move variants with {value} to");
+            let label = fill_slots(
+                tr("panels", "moveVariantsTo", "Move variants with {value} to"),
+                &[("value", &value)],
+            );
             let inset = |mut row: CompRow| {
                 row.inset = 20.0;
                 gap(row, 4.0)
@@ -458,13 +514,25 @@ fn value_rows(
                 label.as_str(),
             )));
             if state.replace_conflict {
-                let mut warning = row("note", "", "Duplicate variant values");
+                let mut warning = row(
+                    "note",
+                    "",
+                    tr(
+                        "panels",
+                        "duplicateVariantValues",
+                        "Duplicate variant values",
+                    ),
+                );
                 warning.invalid = true;
                 rows.push(inset(warning));
             }
         }
     }
-    let mut add = row("value-add", id_of("value-add", &[&id]), "Add value");
+    let mut add = row(
+        "value-add",
+        id_of("value-add", &[&id]),
+        tr("panels", "addVariantValue", "Add value"),
+    );
     add.enabled = context.editable;
     rows.push(gap(add, 4.0));
 }
@@ -513,9 +581,15 @@ fn layer_rows(
         head.icon = glyph(first.node);
         head.on = state.unfolded.contains(key);
         head.detail = if list.len() == total {
-            "All variants".to_owned()
+            tr("panels", "allVariants", "All variants").to_owned()
         } else {
-            format!("{} of {total} variants", list.len())
+            fill_slots(
+                tr("panels", "usedInVariants", "{count} of {total} variants"),
+                &[
+                    ("count", &list.len().to_string()),
+                    ("total", &total.to_string()),
+                ],
+            )
         }
         .into();
         let open = head.on;
@@ -546,7 +620,12 @@ pub(super) fn nested_form(view: &View<'_>) -> Option<FormView> {
             line.on = node.is_exposed_instance.value() == Some(&true);
             line.enabled = context.editable && available;
             if !available {
-                line.detail = "Its component has no properties to expose".into();
+                line.detail = tr(
+                    "panels",
+                    "nothingToExpose",
+                    "Its component has no properties to expose",
+                )
+                .into();
             }
             gap(line, if index == 0 { 0.0 } else { 2.0 })
         })
@@ -554,7 +633,7 @@ pub(super) fn nested_form(view: &View<'_>) -> Option<FormView> {
     if rows.is_empty() {
         return None;
     }
-    let mut form = FormView::new("Nested instances", rows);
+    let mut form = FormView::new(tr("panels", "nestedInstances", "Nested instances"), rows);
     form.width = 240.0;
     form.padding = 6.0;
     Some(form)
@@ -565,7 +644,7 @@ pub(super) fn default_list(view: &View<'_>, id: &str) -> Option<Choices> {
     let context = Context::of(view)?;
     let property = context.find(id)?;
     Some(Choices {
-        label: "Default value".to_owned(),
+        label: tr("panels", "componentPropertyDefault", "Default value").to_owned(),
         options: context
             .swaps(view, Some(&property))
             .into_iter()
@@ -580,7 +659,10 @@ pub(super) fn move_list(view: &View<'_>, property: &str, value: &str) -> Option<
     let context = Context::of(view)?;
     let property = context.find(property)?;
     Some(Choices {
-        label: format!("Move variants with {value} to"),
+        label: fill_slots(
+            tr("panels", "moveVariantsTo", "Move variants with {value} to"),
+            &[("value", value)],
+        ),
         options: view
             .editor
             .get_variant_options(view.graph, &property.owner, &property.definition.id)

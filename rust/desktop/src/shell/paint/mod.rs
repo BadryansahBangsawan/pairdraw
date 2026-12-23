@@ -10,6 +10,7 @@ mod loupe;
 mod styles;
 mod swatch;
 
+use crate::shell::language::{fill as fill_slots, tr};
 use std::cell::RefCell;
 use std::collections::HashMap;
 use std::rc::Rc;
@@ -178,10 +179,10 @@ pub(super) struct PaintState {
 /// The format's name (`OKHCL_FIELD_OPTIONS`).
 fn format_label(format: &str) -> &'static str {
     match format {
-        "hsl" => "HSL",
-        "hsb" => "HSB",
+        "hsl" => tr("panels", "colorFormatHsl", "HSL"),
+        "hsb" => tr("panels", "colorFormatHsb", "HSB"),
         "okhcl" => "OkHCL",
-        _ => "RGB",
+        _ => tr("panels", "colorFormatRgb", "RGB"),
     }
 }
 
@@ -995,7 +996,10 @@ impl Shell {
         let (label, (options, chosen)) = match menu {
             "color-model" => ("Color model", self.color_formats()),
             "gradient-type" => ("Gradient type", self.gradient_types()),
-            "image-mode" => ("Image scale mode", self.image_modes()),
+            "image-mode" => (
+                tr("panels", "imageScaleMode", "Image scale mode"),
+                self.image_modes(),
+            ),
             _ => return None,
         };
         Some((label, options, chosen))
@@ -1196,7 +1200,7 @@ impl Shell {
 
     /// The `Gradient type` options and the chosen one.
     fn gradient_types(&self) -> (Vec<(String, String)>, String) {
-        let options = fill::GRADIENTS
+        let options = fill::gradients()
             .iter()
             .map(|(kind, name)| (kind.as_str().to_owned(), (*name).to_owned()))
             .collect();
@@ -1209,10 +1213,8 @@ impl Shell {
     }
 
     pub(super) fn set_gradient_type(&mut self, value: &str) {
-        let Some((kind, _)) = fill::GRADIENTS
-            .iter()
-            .find(|(kind, _)| kind.as_str() == value)
-        else {
+        let gradients = fill::gradients();
+        let Some((kind, _)) = gradients.iter().find(|(kind, _)| kind.as_str() == value) else {
             return;
         };
         self.change_paint(&|fill| {
@@ -1294,10 +1296,10 @@ impl Shell {
             state.stop = state.stop.min(stops.len().saturating_sub(1));
             state.stop
         };
-        let name = fill::GRADIENTS
+        let name = fill::gradients()
             .iter()
             .find(|(kind, _)| *kind == fill.type_)
-            .map_or("Linear", |(_, name)| name);
+            .map_or(tr("panels", "linearGradient", "Linear"), |(_, name)| name);
         ui.set_gradient_label(name.into());
         ui.set_stop(active as i32);
         ui.set_bar(swatch::strip(
@@ -1413,11 +1415,23 @@ impl Shell {
                         },
                         profile,
                     ),
-                    ..row("hue", "Hue", hsl.h / 360.0, number_text(hsl.h.round()), 0)
+                    ..row(
+                        "hue",
+                        tr("panels", "hue", "Hue"),
+                        hsl.h / 360.0,
+                        number_text(hsl.h.round()),
+                        0,
+                    )
                 },
                 PaintSliderRow {
                     c2: alpha_end,
-                    ..row("alpha", "Alpha", color.a, percent(color.a), 1)
+                    ..row(
+                        "alpha",
+                        tr("panels", "alpha", "Alpha"),
+                        color.a,
+                        percent(color.a),
+                        1,
+                    )
                 },
             ]
         };
@@ -1443,9 +1457,9 @@ impl Shell {
                 let [l0, l1, l2] = track([at(hsl.s, 0.0), at(hsl.s, 50.0), at(hsl.s, 100.0)]);
                 (
                     vec![
-                        channel("Hue", hsl.h),
-                        channel("Saturation", hsl.s),
-                        channel("Lightness", hsl.x),
+                        channel(tr("panels", "hue", "Hue"), hsl.h),
+                        channel(tr("panels", "saturation", "Saturation"), hsl.s),
+                        channel(tr("panels", "lightness", "Lightness"), hsl.x),
                     ],
                     vec![
                         PaintSliderRow {
@@ -1454,7 +1468,7 @@ impl Shell {
                             c2: s2,
                             ..row(
                                 "hsl-s",
-                                "Saturation",
+                                tr("panels", "saturation", "Saturation"),
                                 hsl.s / 100.0,
                                 number_text(hsl.s.round()),
                                 2,
@@ -1466,14 +1480,18 @@ impl Shell {
                             c2: l2,
                             ..row(
                                 "hsl-l",
-                                "Lightness",
+                                tr("panels", "lightness", "Lightness"),
                                 hsl.x / 100.0,
                                 number_text(hsl.x.round()),
                                 2,
                             )
                         },
                     ],
-                    "H hue · S saturation · L lightness",
+                    tr(
+                        "panels",
+                        "colorHintHsl",
+                        "H hue · S saturation · L lightness",
+                    ),
                 )
             }
             "hsb" => {
@@ -1505,9 +1523,9 @@ impl Shell {
                 ]);
                 (
                     vec![
-                        channel("Hue", hsb.h),
-                        channel("Saturation", hsb.s),
-                        channel("Brightness", hsb.x),
+                        channel(tr("panels", "hue", "Hue"), hsb.h),
+                        channel(tr("panels", "saturation", "Saturation"), hsb.s),
+                        channel(tr("panels", "brightness", "Brightness"), hsb.x),
                     ],
                     vec![
                         PaintSliderRow {
@@ -1516,7 +1534,7 @@ impl Shell {
                             c2: s2,
                             ..row(
                                 "hsb-s",
-                                "Saturation",
+                                tr("panels", "saturation", "Saturation"),
                                 hsb.s / 100.0,
                                 number_text(hsb.s.round()),
                                 2,
@@ -1528,24 +1546,32 @@ impl Shell {
                             c2: b2,
                             ..row(
                                 "hsb-b",
-                                "Brightness",
+                                tr("panels", "brightness", "Brightness"),
                                 hsb.x / 100.0,
                                 number_text(hsb.x.round()),
                                 2,
                             )
                         },
                     ],
-                    "H hue · S saturation · B brightness",
+                    tr(
+                        "panels",
+                        "colorHintHsb",
+                        "H hue · S saturation · B brightness",
+                    ),
                 )
             }
             "okhcl" => (Vec::new(), self.okhcl_rows(&row, alpha_end, profile), {
-                "H hue · C chroma · L lightness · A alpha"
+                tr(
+                    "panels",
+                    "colorHintOkhcl",
+                    "H hue · C chroma · L lightness · A alpha",
+                )
             }),
             _ => (
                 vec![
-                    channel("Red", color.r * 255.0),
-                    channel("Green", color.g * 255.0),
-                    channel("Blue", color.b * 255.0),
+                    channel(tr("panels", "red", "Red"), color.r * 255.0),
+                    channel(tr("panels", "green", "Green"), color.g * 255.0),
+                    channel(tr("panels", "blue", "Blue"), color.b * 255.0),
                 ],
                 Vec::new(),
                 "",
@@ -1559,7 +1585,14 @@ impl Shell {
         let (space, clipped) = if format == "okhcl" {
             let (space, clipped) = color::preview_info(self.okhcl(), profile);
             let notice = if clipped {
-                format!("Clipped to {space} preview gamut")
+                fill_slots(
+                    tr(
+                        "panels",
+                        "colorPreviewClipped",
+                        "Clipped to {space} preview gamut",
+                    ),
+                    &[("space", &space.to_string())],
+                )
             } else {
                 String::new()
             };
@@ -1590,7 +1623,7 @@ impl Shell {
                 thumb: color::shown(&color::okhcl_hue_thumb(okhcl), profile),
                 ..row(
                     "okhcl-h",
-                    "Hue",
+                    tr("panels", "hue", "Hue"),
                     okhcl.h / 360.0,
                     number_text(okhcl.h.round()),
                     0,
@@ -1603,7 +1636,7 @@ impl Shell {
                 thumb: color::shown(&own, profile),
                 ..row(
                     "okhcl-c",
-                    "Chroma",
+                    tr("panels", "chroma", "Chroma"),
                     okhcl.c / OKHCL_CHROMA_MAX,
                     percent(okhcl.c),
                     2,
@@ -1614,11 +1647,23 @@ impl Shell {
                 c1: plain(&l1),
                 c2: plain(&l2),
                 thumb: color::shown(&own, profile),
-                ..row("okhcl-l", "Lightness", okhcl.l, percent(okhcl.l), 2)
+                ..row(
+                    "okhcl-l",
+                    tr("panels", "lightness", "Lightness"),
+                    okhcl.l,
+                    percent(okhcl.l),
+                    2,
+                )
             },
             PaintSliderRow {
                 c2: alpha_end,
-                ..row("okhcl-a", "Alpha", alpha, percent(alpha), 1)
+                ..row(
+                    "okhcl-a",
+                    tr("panels", "alpha", "Alpha"),
+                    alpha,
+                    percent(alpha),
+                    1,
+                )
             },
         ]
     }

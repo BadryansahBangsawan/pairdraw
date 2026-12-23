@@ -8,6 +8,7 @@
 //! `scene-graph` APIs. Per ADR-003 (Cloud dropped) and ADR-006 (S3/outbox sync dropped), the
 //! desktop app uses the Local + Built-in library catalog.
 
+use crate::shell::language::{fill as fill_slots, tr, tr_count};
 use std::cell::RefCell;
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 use std::rc::Rc;
@@ -825,21 +826,13 @@ pub(super) fn open_external_url(url: &str) {
         .spawn();
 }
 
-fn count_label(count: usize, one: &str, many: &str) -> String {
-    if count == 1 {
-        one.replace("{count}", "1")
-    } else {
-        many.replace("{count}", &count.to_string())
-    }
-}
-
 fn change_kind_label(kind: &str) -> &'static str {
     match kind {
-        "added" => "Added",
-        "modified" => "Modified",
-        "renamed" => "Renamed",
-        "removed" => "Removed",
-        _ => "Modified",
+        "added" => tr("panels", "libraryChangeAdded", "Added"),
+        "modified" => tr("panels", "libraryChangeModified", "Modified"),
+        "renamed" => tr("panels", "libraryChangeRenamed", "Renamed"),
+        "removed" => tr("panels", "libraryChangeRemoved", "Removed"),
+        _ => tr("panels", "libraryChangeModified", "Modified"),
     }
 }
 
@@ -980,7 +973,17 @@ fn asset_to_slint(
             .map(|(n, _)| n.as_str())
             .collect::<Vec<_>>()
             .join(", ");
-        format!("{} variants · {names}", asset.variant_count)
+        fill_slots(
+            tr(
+                "panels",
+                "assetVariantSummary",
+                "{count} variants · {names}",
+            ),
+            &[
+                ("count", &asset.variant_count.to_string()),
+                ("names", &names),
+            ],
+        )
     } else {
         String::new()
     };
@@ -1322,10 +1325,10 @@ impl Shell {
                     if asset.variant_count > 0 {
                         format!("Component set · {} variants", asset.variant_count)
                     } else {
-                        "Component set".to_owned()
+                        tr("panels", "componentSet", "Component set").to_owned()
                     }
                 } else {
-                    "Component".to_owned()
+                    tr("panels", "component", "Component").to_owned()
                 };
                 u9.set_details_kind_label(kind_label.into());
                 u9.set_details_description(asset.description.as_str().into());
@@ -1378,7 +1381,11 @@ impl Shell {
                     library_id: s.library_id.as_str().into(),
                     name: s.name.as_str().into(),
                     asset_count: s.asset_count.round() as i32,
-                    asset_count_label: format!("{} assets", s.asset_count).into(),
+                    asset_count_label: fill_slots(
+                        tr("panels", "libraryAssetCount", "{count} assets"),
+                        &[("count", &s.asset_count.to_string())],
+                    )
+                    .into(),
                     is_builtin: s.library_id == BUILTIN_LIBRARY_ID,
                     enabled,
                     priority: priority as i32,
@@ -1390,13 +1397,28 @@ impl Shell {
             .missing_libraries
             .iter()
             .map(|m| {
-                let assets_lbl = count_label(m.asset_count, "{count} asset", "{count} assets");
-                let inst_lbl =
-                    count_label(m.instance_count, "{count} instance", "{count} instances");
+                let assets_lbl = tr_count(
+                    "panels",
+                    "missingLibraryAssets",
+                    m.asset_count,
+                    "{count} asset",
+                    "{count} assets",
+                );
+                let inst_lbl = tr_count(
+                    "panels",
+                    "missingLibraryInstances",
+                    m.instance_count,
+                    "{count} instance",
+                    "{count} instances",
+                );
                 MissingLibraryRowData {
                     library_id: m.library_id.as_str().into(),
                     usage_label: format!("{assets_lbl} · {inst_lbl}").into(),
-                    relink_label: format!("Relink {} to", m.library_id).into(),
+                    relink_label: fill_slots(
+                        tr("panels", "relinkLibraryLabel", "Relink {library} to"),
+                        &[("library", &m.library_id)],
+                    )
+                    .into(),
                 }
             })
             .collect();
@@ -1416,7 +1438,11 @@ impl Shell {
                 asset_key: g.asset_key.as_str().into(),
                 name: g.name.as_str().into(),
                 instance_count: i32::try_from(g.instance_ids.len()).unwrap_or(0),
-                instance_count_label: format!("Instances: {}", g.instance_ids.len()).into(),
+                instance_count_label: fill_slots(
+                    tr("panels", "libraryInstanceCount", "Instances: {count}"),
+                    &[("count", &g.instance_ids.len().to_string())],
+                )
+                .into(),
             })
             .collect();
         u9.set_visible_update_count(i32::try_from(upd_rows.len()).unwrap_or(0));
@@ -1805,10 +1831,16 @@ impl Shell {
         u9.set_review_index(i32::try_from(session.index).unwrap_or(0));
         u9.set_review_total(i32::try_from(session.instance_ids.len()).unwrap_or(0));
         u9.set_review_position_label(
-            format!(
-                "{} of {} instances",
-                session.index + 1,
-                session.instance_ids.len()
+            fill_slots(
+                tr(
+                    "panels",
+                    "libraryInstancePosition",
+                    "{current} of {total} instances",
+                ),
+                &[
+                    ("current", &(session.index + 1).to_string()),
+                    ("total", &session.instance_ids.len().to_string()),
+                ],
             )
             .into(),
         );
@@ -2086,7 +2118,9 @@ impl Shell {
         self.u9.borrow_mut().manager_applying.clear();
         match res {
             Ok(result) => {
-                let relinked = count_label(
+                let relinked = tr_count(
+                    "panels",
+                    "libraryRelinked",
                     result.relinked_instance_count,
                     "Relinked {count} instance.",
                     "Relinked {count} instances.",
@@ -2094,9 +2128,16 @@ impl Shell {
                 let msg = if result.unmatched.is_empty() {
                     relinked
                 } else {
-                    format!(
-                        "{relinked} No match for {}, which keep their current version.",
-                        result.unmatched.join(", ")
+                    fill_slots(
+                        tr(
+                            "panels",
+                            "libraryRelinkedUnmatched",
+                            "{relinked} No match for {names}, which keep their current version.",
+                        ),
+                        &[
+                            ("relinked", &relinked),
+                            ("names", &result.unmatched.join(", ")),
+                        ],
                     )
                 };
                 self.toast(&msg, ToastTone::Default);

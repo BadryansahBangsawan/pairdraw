@@ -2,6 +2,7 @@
 //! (milestone 4, slice U7). Every label matches `packages/vue/src/i18n/messages/browser.ts`
 //! (ADR-061).
 
+use crate::shell::language::{fill as fill_slots, tr};
 use std::cell::RefCell;
 use std::rc::Rc;
 
@@ -9,7 +10,8 @@ use app_browser::browser_node::read_browser_node;
 use app_browser::import::import_browser_capture;
 use app_browser::node::command::refresh_browser_node;
 use app_browser::node::failure::{
-    browser_node_failure_english, browser_node_failure_heading, code as failure_code,
+    BrowserNodeFailureCopy, browser_node_failure_english, browser_node_failure_heading,
+    code as failure_code,
 };
 use app_browser::node::panel::{
     browser_node_refreshed_time, open_browser_node_page, save_browser_node_address,
@@ -29,16 +31,18 @@ use app_browser::window::{
 };
 use slint::{ComponentHandle as _, SharedString};
 
-use super::Shell;
+use super::{Shell, text_or};
 use crate::browser::{AppBrowserCanvas, AppBrowserEditor, BrowserHub, to_app_plugin_data};
 use crate::{MainWindow, U7};
 
-const DEVICE_LABELS: [&str; 4] = [
-    "Desktop",
-    "Phone, 390 by 844",
-    "Phone, 412 by 915",
-    "Tablet, 820 by 1180",
-];
+fn device_labels() -> [&'static str; 4] {
+    [
+        tr("panels", "framePresetCategoryDesktop", "Desktop"),
+        tr("browser", "devicePhoneNarrow", "Phone, 390 by 844"),
+        tr("browser", "devicePhoneWide", "Phone, 412 by 915"),
+        tr("browser", "deviceTablet", "Tablet, 820 by 1180"),
+    ]
+}
 
 fn device_index(id: &str) -> i32 {
     BROWSER_DEVICES.iter().position(|d| d.id == id).unwrap_or(0) as i32
@@ -46,7 +50,11 @@ fn device_index(id: &str) -> i32 {
 
 fn device_label(id: &str) -> &'static str {
     let idx = device_index(id) as usize;
-    DEVICE_LABELS.get(idx).copied().unwrap_or("Desktop")
+    device_labels().get(idx).copied().unwrap_or(tr(
+        "panels",
+        "framePresetCategoryDesktop",
+        "Desktop",
+    ))
 }
 
 fn device_id_at(index: i32) -> &'static str {
@@ -56,28 +64,76 @@ fn device_id_at(index: i32) -> &'static str {
 
 fn refusal_text(reason: BrowserToolbarRefusal) -> &'static str {
     match reason {
-        BrowserToolbarRefusal::Desktop => {
-            "The built-in browser is part of the desktop app. It opens a page in its own window, which this browser tab cannot do."
-        }
-        BrowserToolbarRefusal::Empty => "Type an address to open.",
-        BrowserToolbarRefusal::Scheme => "The browser opens http and https addresses only.",
-        BrowserToolbarRefusal::Invalid => "That address is not a page the browser can open.",
+        BrowserToolbarRefusal::Desktop => tr(
+            "browser",
+            "desktopOnly",
+            "The built-in browser is part of the desktop app. It opens a page in its own window, which this browser tab cannot do.",
+        ),
+        BrowserToolbarRefusal::Empty => tr("browser", "emptyAddress", "Type an address to open."),
+        BrowserToolbarRefusal::Scheme => tr(
+            "browser",
+            "schemeRefused",
+            "The browser opens http and https addresses only.",
+        ),
+        BrowserToolbarRefusal::Invalid => tr(
+            "browser",
+            "invalidAddress",
+            "That address is not a page the browser can open.",
+        ),
     }
+}
+
+/// The sentences for a snapshot that failed.
+fn failure_copy() -> BrowserNodeFailureCopy {
+    let mut copy = browser_node_failure_english();
+    for (key, sentence) in [
+        ("desktopOnly", &mut copy.desktop_only),
+        ("emptyAddress", &mut copy.empty_address),
+        ("schemeRefused", &mut copy.scheme_refused),
+        ("invalidAddress", &mut copy.invalid_address),
+        ("snapshotWindowClosed", &mut copy.snapshot_window_closed),
+        ("snapshotMissingLayer", &mut copy.snapshot_missing_layer),
+        ("snapshotNotSnapshot", &mut copy.snapshot_not_snapshot),
+        ("snapshotNoPicture", &mut copy.snapshot_no_picture),
+        ("snapshotLoadTimeout", &mut copy.snapshot_load_timeout),
+        (
+            "snapshotAddressUncaptured",
+            &mut copy.snapshot_address_uncaptured,
+        ),
+        ("snapshotFailed", &mut copy.snapshot_failed),
+    ] {
+        *sentence = text_or("browser", key, sentence);
+    }
+    copy
 }
 
 fn shot_label(kind: &str) -> &'static str {
     match kind {
-        "visible" => "Screenshot of the view",
-        "full" => "Screenshot of the page",
-        "element" => "Screenshot of an element",
+        "visible" => tr("browser", "shotVisible", "Screenshot of the view"),
+        "full" => tr("browser", "shotFull", "Screenshot of the page"),
+        "element" => tr("browser", "shotElement", "Screenshot of an element"),
         _ => "Screenshot",
     }
 }
 
+/// `commandFailed`.
+fn command_failed(error: &str) -> String {
+    fill_slots(
+        tr(
+            "browser",
+            "commandFailed",
+            "The browser could not do that: {error}",
+        ),
+        &[("error", error)],
+    )
+}
+
 fn capture_failure_text(err: &str) -> String {
     match browser_capture_failure(err) {
-        BrowserCaptureFailure::Cancelled => "The pick was cancelled.".to_owned(),
-        BrowserCaptureFailure::Detail(detail) => format!("The browser could not do that: {detail}"),
+        BrowserCaptureFailure::Cancelled => {
+            tr("browser", "pickCancelled", "The pick was cancelled.").to_owned()
+        }
+        BrowserCaptureFailure::Detail(detail) => command_failed(&detail),
     }
 }
 
@@ -248,7 +304,10 @@ impl Shell {
             if let Some(url) = after.url.clone() {
                 st.address_draft = url;
             }
-            if !after.loading && st.notice_tone == 1 && st.notice_text == "Loading…" {
+            if !after.loading
+                && st.notice_tone == 1
+                && st.notice_text == tr("panels", "loading", "Loading…")
+            {
                 st.notice_tone = 0;
                 st.notice_text.clear();
             }
@@ -277,7 +336,7 @@ impl Shell {
         let (device_id, zoom) = {
             let mut state = self.browser.state.borrow_mut();
             if let Err(err) = open_browser_window(webview.as_ref(), &mut state, &request) {
-                self.set_browser_notice(2, format!("The browser could not do that: {err}"));
+                self.set_browser_notice(2, command_failed(&err));
                 self.refresh_u7();
                 return;
             }
@@ -292,20 +351,20 @@ impl Shell {
                 f64::from(device.height),
             )
         {
-            self.set_browser_notice(2, format!("The browser could not do that: {err}"));
+            self.set_browser_notice(2, command_failed(&err));
             self.refresh_u7();
             return;
         }
         if zoom != 100
             && let Err(err) = zoom_browser_window(webview.as_ref(), f64::from(zoom))
         {
-            self.set_browser_notice(2, format!("The browser could not do that: {err}"));
+            self.set_browser_notice(2, command_failed(&err));
             self.refresh_u7();
             return;
         }
         self.browser.pump();
         if self.browser.state.borrow().loading {
-            self.set_browser_notice(1, "Loading…");
+            self.set_browser_notice(1, tr("panels", "loading", "Loading…"));
         } else {
             self.set_browser_notice(0, "");
         }
@@ -323,7 +382,7 @@ impl Shell {
         match op(webview.as_ref()) {
             Ok(()) => self.set_browser_notice(0, ""),
             Err(err) => {
-                self.set_browser_notice(2, format!("The browser could not do that: {err}"));
+                self.set_browser_notice(2, command_failed(&err));
             }
         }
         self.browser.pump();
@@ -354,7 +413,7 @@ impl Shell {
             let webview = self.browser.webview();
             if let Err(err) = zoom_browser_window(webview.as_ref(), f64::from(clamped)) {
                 self.u7.borrow_mut().zoom_draft = None;
-                self.set_browser_notice(2, format!("The browser could not do that: {err}"));
+                self.set_browser_notice(2, command_failed(&err));
                 self.refresh_u7();
                 return;
             }
@@ -383,7 +442,7 @@ impl Shell {
                 f64::from(device.width),
                 f64::from(device.height),
             ) {
-                self.set_browser_notice(2, format!("The browser could not do that: {err}"));
+                self.set_browser_notice(2, command_failed(&err));
                 self.refresh_u7();
                 return;
             }
@@ -428,7 +487,10 @@ impl Shell {
                 self.after_panel_edit();
             }
             Ok(false) => {
-                self.set_browser_notice(2, "The page had nothing to import.");
+                self.set_browser_notice(
+                    2,
+                    tr("browser", "importEmpty", "The page had nothing to import."),
+                );
             }
             Err(err) => {
                 self.set_browser_notice(2, capture_failure_text(&err));
@@ -513,10 +575,7 @@ impl Shell {
                 } else {
                     2
                 };
-                self.set_node_error(
-                    tone,
-                    browser_node_failure_heading(error, &browser_node_failure_english()),
-                );
+                self.set_node_error(tone, browser_node_failure_heading(error, &failure_copy()));
             }
         }
         self.refresh_u7();
@@ -543,10 +602,7 @@ impl Shell {
                 self.after_panel_edit();
             }
             Err(error) => {
-                self.set_node_error(
-                    2,
-                    browser_node_failure_heading(error, &browser_node_failure_english()),
-                );
+                self.set_node_error(2, browser_node_failure_heading(error, &failure_copy()));
             }
         }
         self.refresh_u7();
@@ -593,10 +649,7 @@ impl Shell {
                 } else {
                     2
                 };
-                self.set_node_error(
-                    tone,
-                    browser_node_failure_heading(&error, &browser_node_failure_english()),
-                );
+                self.set_node_error(tone, browser_node_failure_heading(&error, &failure_copy()));
             }
         }
         self.refresh_u7();
@@ -628,10 +681,7 @@ impl Shell {
                 self.u7.borrow_mut().address_draft = url;
             }
             Err(error) => {
-                self.set_node_error(
-                    2,
-                    browser_node_failure_heading(error, &browser_node_failure_english()),
-                );
+                self.set_node_error(2, browser_node_failure_heading(error, &failure_copy()));
             }
         }
         self.browser.pump();
@@ -704,7 +754,10 @@ impl Shell {
                 u7.set_node_preset_index(device_index(&record.preset));
                 u7.set_node_preset_label(SharedString::from(device_label(&record.preset)));
                 let time = browser_node_refreshed_time(&record.refreshed_at);
-                u7.set_node_refreshed_label(SharedString::from(format!("Last refreshed {time}")));
+                u7.set_node_refreshed_label(SharedString::from(fill_slots(
+                    tr("browser", "snapshotRefreshed", "Last refreshed {time}"),
+                    &[("time", &time)],
+                )));
                 u7.set_node_refreshing(refreshing);
                 u7.set_node_error(SharedString::from(err));
                 u7.set_node_error_tone(tone);

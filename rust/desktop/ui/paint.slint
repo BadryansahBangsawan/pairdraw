@@ -1,6 +1,7 @@
 // The floating paint pickers: `FillPicker.vue` with its gradient, mesh and image panels over the
 // colour panel (`color-picker-panel`) and the shared style picker (`SharedStyleField.vue`).
 
+import { Lang } from "language.slint";
 import { UiThemeDark as Tokens } from "../../shared/ui-theme/ui/theme.slint";
 import { Theme } from "shell-theme.slint";
 import { Panels, PanelIconButton, NumberField, SelectBox, HelpText } from "panels.slint";
@@ -183,8 +184,8 @@ component ChannelInput inherits Rectangle {
 component ColorArea inherits Rectangle {
     height: 140px;
     accessible-role: slider;
-    accessible-label: "Saturation, Brightness";
-    accessible-value: "Saturation " + round(Paint.area-x * 100) + ", Brightness " + round(Paint.area-y * 100);
+    accessible-label: Lang.t("panels", "saturation", "Saturation") + ", " + Lang.t("panels", "brightness", "Brightness");
+    accessible-value: Lang.t("panels", "saturation", "Saturation") + " " + round(Paint.area-x * 100) + ", " + Lang.t("panels", "brightness", "Brightness") + " " + round(Paint.area-y * 100);
     Rectangle {
         border-radius: 4px;
         clip: true;
@@ -240,7 +241,7 @@ component ColorPanel inherits VerticalLayout {
         spacing: 4px;
         Text {
             height: 16.5px;
-            text: "Document colors";
+            text: Lang.t("panels", "documentColors", "Document colors");
             vertical-alignment: center;
             font-size: 11px;
             letter-spacing: Theme.tracking;
@@ -283,7 +284,7 @@ component ColorPanel inherits VerticalLayout {
         if Paint.eyedropper: PanelIconButton {
             y: 2px;
             icon: @image-url("icons/pipette.svg");
-            label: "Pick a color from the canvas";
+            label: Lang.t("tools", "eyedropperSample", "Pick a color from the canvas");
             active: Paint.sampling;
             clicked => { Paint.sample(); }
         }
@@ -442,11 +443,11 @@ component GradientPanel inherits VerticalLayout {
         spacing: 4px;
         HorizontalLayout {
             height: 24px;
-            Label { text: "Stops"; horizontal-stretch: 1; }
+            Label { text: Lang.t("panels", "stops", "Stops"); horizontal-stretch: 1; }
             PanelIconButton {
                 icon: @image-url("icons/plus.svg");
                 icon-size: 12px;
-                label: "Add stop";
+                label: Lang.t("panels", "addStop", "Add stop");
                 clicked => { Paint.stop-add(); }
             }
         }
@@ -466,7 +467,7 @@ component GradientPanel inherits VerticalLayout {
                     NumberField {
                         tip: "";
                         width: 56px;
-                        label: "Position";
+                        label: Lang.t("panels", "position", "Position");
                         value: stop.position;
                         suffix: "%";
                         field-id: "paint-stop-position:" + stop.index;
@@ -500,7 +501,7 @@ component GradientPanel inherits VerticalLayout {
                             border-color: Theme.border;
                             background: stop.css;
                             accessible-role: button;
-                            accessible-label: "Select gradient stop";
+                            accessible-label: Lang.t("editor", "selectGradientStop", "Select gradient stop");
                             accessible-action-default => { swatch.pick(); }
                             swatch := FocusScope {
                                 function pick() {
@@ -549,7 +550,7 @@ component GradientPanel inherits VerticalLayout {
                             height: parent.height;
                             background: transparent;
                             show-border: false;
-                            label: "Opacity";
+                            label: Lang.t("panels", "opacity", "Opacity");
                             value: stop.opacity;
                             suffix: "%";
                             field-id: "paint-stop-opacity:" + stop.index;
@@ -559,7 +560,7 @@ component GradientPanel inherits VerticalLayout {
                         y: 4px;
                         icon: @image-url("icons/minus.svg");
                         icon-size: 12px;
-                        label: "Remove gradient stop";
+                        label: Lang.t("editor", "removeGradientStop", "Remove gradient stop");
                         clicked => { Paint.stop-remove(stop.index); }
                     }
                 }
@@ -576,10 +577,10 @@ component MeshPanel inherits VerticalLayout {
         height: 28px;
         spacing: 8px;
         alignment: start;
-        Label { text: "Columns"; }
-        NumberField { tip: ""; width: 56px; label: "Columns"; value: Paint.mesh-columns; field-id: "paint-mesh-columns"; }
-        Label { text: "Rows"; }
-        NumberField { tip: ""; width: 56px; label: "Rows"; value: Paint.mesh-rows; field-id: "paint-mesh-rows"; }
+        Label { text: Lang.t("panels", "meshColumns", "Columns"); }
+        NumberField { tip: ""; width: 56px; label: Lang.t("panels", "meshColumns", "Columns"); value: Paint.mesh-columns; field-id: "paint-mesh-columns"; }
+        Label { text: Lang.t("panels", "meshRows", "Rows"); }
+        NumberField { tip: ""; width: 56px; label: Lang.t("panels", "meshRows", "Rows"); value: Paint.mesh-rows; field-id: "paint-mesh-rows"; }
     }
     grid := Rectangle {
         property <int> rows: ceil(Paint.points.length / max(1, Paint.mesh-across));
@@ -599,7 +600,7 @@ component MeshPanel inherits VerticalLayout {
             drop-shadow-offset-y: 1px;
             drop-shadow-color: Theme.black.with-alpha(0.15);
             accessible-role: button;
-            accessible-label: "Mesh point " + (point.index + 1);
+            accessible-label: Lang.t("panels", "meshPoint", "Mesh point") + " " + (point.index + 1);
             accessible-item-selected: self.chosen;
             accessible-action-default => { Paint.point-choose(point.index); }
             TouchArea {
@@ -736,7 +737,7 @@ component ImagePanel inherits VerticalLayout {
         background: Theme.panel-secondary;
         clip: true;
         accessible-role: groupbox;
-        accessible-label: "Image";
+        accessible-label: Lang.t("panels", "image", "Image");
         if Paint.has-image: Image {
             width: 100%;
             height: 100%;
@@ -756,7 +757,7 @@ component ImagePanel inherits VerticalLayout {
                     alignment: center;
                     choose := MediaBtn {
                         width: 128px;
-                        label: Paint.names-image ? "Replace" : "Choose image";
+                        label: Paint.names-image ? Lang.t("panels", "imageReplace", "Replace") : Lang.t("panels", "imageChoose", "Choose image");
                         icon: @image-url("icons/upload.svg");
                         has-icon: true;
                         btn-height: 28px;
@@ -768,7 +769,7 @@ component ImagePanel inherits VerticalLayout {
                     alignment: center;
                     photo := MediaBtn {
                         width: 128px;
-                        label: "Stock photo";
+                        label: Lang.t("panels", "stockPhoto", "Stock photo");
                         icon: @image-url("icons/image-plus.svg");
                         has-icon: true;
                         btn-height: 28px;
@@ -806,7 +807,7 @@ component ImagePanel inherits VerticalLayout {
                     color: Theme.surface;
                     selection-background-color: Theme.accent.with-alpha(0.4);
                     accessible-role: text-input;
-                    accessible-label: "Image URL";
+                    accessible-label: Lang.t("panels", "imageURL", "Image URL");
                     accessible-description: Paint.url-error;
                     edited => { Paint.image-url-edited(); }
                     accepted => { Paint.image-load(self.text); }
@@ -815,7 +816,7 @@ component ImagePanel inherits VerticalLayout {
                     x: 9px;
                     width: parent.width - 18px;
                     height: parent.height;
-                    text: "Paste an image URL";
+                    text: Lang.t("panels", "imageURLPlaceholder", "Paste an image URL");
                     vertical-alignment: center;
                     overflow: elide;
                     font-size: 12px;
@@ -826,7 +827,7 @@ component ImagePanel inherits VerticalLayout {
             }
             MediaBtn {
                 max-width: self.min-width;
-                label: "Load";
+                label: Lang.t("panels", "imageURLLoad", "Load");
                 btn-height: 28px;
                 rest: transparent;
                 enabled: url.text != "" && !Paint.url-pending;
@@ -843,44 +844,44 @@ component ImagePanel inherits VerticalLayout {
         spacing: 6px;
         SelectBox {
             horizontal-stretch: 1;
-            label: "Image scale mode";
+            label: Lang.t("panels", "imageScaleMode", "Image scale mode");
             value: Paint.image-mode;
             menu: "image-mode";
         }
         if Paint.image-tiles: NumberField {
             tip: "";
             width: 68px;
-            label: "Tile scale";
+            label: Lang.t("panels", "imageTileScale", "Tile scale");
             value: Paint.tile-scale;
             suffix: "%";
             field-id: "paint-tile-scale";
         }
         if Paint.can-crop: MediaIconBtn {
             icon: @image-url("icons/crop.svg");
-            label: "Crop image";
+            label: Lang.t("commands", "cropImage", "Crop image");
             clicked => { Paint.image-crop(); }
         }
         if U8.fill-can-edit-bg: MediaIconBtn {
             icon: @image-url("icons/eraser.svg");
-            label: "Remove background";
+            label: Lang.t("media", "removeBackground", "Remove background");
             enabled: !U8.fill-running;
             clicked => { U8.fill-remove-bg(); }
         }
         if U8.fill-can-edit-bg: MediaIconBtn {
             icon: @image-url("icons/wand-sparkles.svg");
-            label: "Replace background";
+            label: Lang.t("media", "replaceBackgroundTitle", "Replace background");
             enabled: !U8.fill-running;
             clicked => { U8.fill-replace-bg(); }
         }
         if U8.fill-can-generate: MediaIconBtn {
             icon: @image-url("icons/sparkles.svg");
-            label: "Generate image fill";
+            label: Lang.t("media", "generateImageFillTitle", "Generate image fill");
             enabled: !U8.fill-running;
             clicked => { U8.fill-generate(); }
         }
         if Paint.image-turns: MediaIconBtn {
             icon: @image-url("icons/rotate-cw.svg");
-            label: "Rotate 90°";
+            label: Lang.t("panels", "rotate90", "Rotate 90°");
             clicked => { Paint.image-turn(); }
         }
     }
@@ -931,12 +932,12 @@ export component PaintPicker inherits Rectangle {
                     spacing: 2px;
                     alignment: start;
                     for tab[i] in [
-                        { label: "Solid", icon: @image-url("icons/square.svg"), enabled: true },
-                        { label: "Linear", icon: @image-url("icons/blend.svg"), enabled: true },
-                        { label: "Mesh", icon: @image-url("icons/grid-2x2.svg"), enabled: true },
-                        { label: "Image", icon: @image-url("icons/image.svg"), enabled: true },
+                        { label: Lang.t("panels", "solid", "Solid"), icon: @image-url("icons/square.svg"), enabled: true },
+                        { label: Lang.t("panels", "linearGradient", "Linear"), icon: @image-url("icons/blend.svg"), enabled: true },
+                        { label: Lang.t("panels", "mesh", "Mesh"), icon: @image-url("icons/grid-2x2.svg"), enabled: true },
+                        { label: Lang.t("panels", "image", "Image"), icon: @image-url("icons/image.svg"), enabled: true },
                         // Shader paints are left out (ADR-007).
-                        { label: "Shader", icon: @image-url("icons/sparkles.svg"), enabled: false },
+                        { label: Lang.t("panels", "shader", "Shader"), icon: @image-url("icons/sparkles.svg"), enabled: false },
                     ]: Rectangle {
                         width: 24px;
                         border-radius: 4px;
@@ -1064,7 +1065,7 @@ export component StylePicker inherits Rectangle {
                 }
                 PanelIconButton {
                     icon: @image-url("icons/x.svg");
-                    label: "Close";
+                    label: Lang.t("common", "close", "Close");
                     clicked => { Paint.styles-close(); }
                 }
             }
@@ -1093,7 +1094,7 @@ export component StylePicker inherits Rectangle {
                     letter-spacing: Theme.tracking;
                     color: Theme.surface;
                     accessible-role: text-input;
-                    accessible-label: "Search styles";
+                    accessible-label: Lang.t("panels", "searchStyles", "Search styles");
                     init => { self.focus(); }
                     edited => {
                         root.at = 0;
@@ -1103,7 +1104,7 @@ export component StylePicker inherits Rectangle {
                 if search.text == "": Text {
                     x: 28px;
                     height: parent.height;
-                    text: "Search styles";
+                    text: Lang.t("panels", "searchStyles", "Search styles");
                     vertical-alignment: center;
                     font-size: 12px;
                     letter-spacing: Theme.tracking;
@@ -1123,7 +1124,7 @@ export component StylePicker inherits Rectangle {
                     }
                     if Paint.styles.length == 0: Text {
                         height: 36px;
-                        text: "No styles found";
+                        text: Lang.t("panels", "noStylesFound", "No styles found");
                         horizontal-alignment: center;
                         vertical-alignment: center;
                         font-size: 12px;

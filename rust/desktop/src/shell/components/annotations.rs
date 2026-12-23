@@ -1,5 +1,6 @@
 //! A layer's note and its category (`AnnotationSection.vue`).
 
+use crate::shell::language::tr;
 use scene_graph::scene::slots::SlotScope;
 use scene_graph::types::{Annotation, JsString, NodeField, NodePatch, SceneNode, Slot};
 
@@ -58,14 +59,18 @@ pub(super) fn section(view: &View<'_>) -> Option<Vec<CompRow>> {
         rows.push(row(
             "read-only",
             "",
-            "Annotations on instance internals stay read-only here.",
+            tr(
+                "panels",
+                "annotationLocked",
+                "Annotations on instance internals stay read-only here.",
+            ),
         ));
         let empty = text.is_empty();
         let mut shown = row(
             "read-only",
             "",
             if empty {
-                "No annotations".to_owned()
+                tr("panels", "noAnnotations", "No annotations").to_owned()
             } else {
                 text
             },
@@ -73,12 +78,20 @@ pub(super) fn section(view: &View<'_>) -> Option<Vec<CompRow>> {
         shown.on = true;
         rows.push(gap(shown, 8.0));
     } else {
-        let mut area = row("area", "annotation", "Annotation");
+        let mut area = row(
+            "area",
+            "annotation",
+            tr("panels", "annotationText", "Annotation"),
+        );
         area.value = text.into();
         rows.push(area);
     }
     let held = category_of(node);
-    let mut category = row("wide-select", "annotation-category", "Category");
+    let mut category = row(
+        "wide-select",
+        "annotation-category",
+        tr("panels", "annotationCategory", "Category"),
+    );
     category.value = categories(view)
         .into_iter()
         .find(|(id, _)| *id == held)
@@ -89,7 +102,11 @@ pub(super) fn section(view: &View<'_>) -> Option<Vec<CompRow>> {
     rows.push(gap(category, 8.0));
     if !locked {
         rows.push(gap(
-            row("plain-button", "annotation-remove", "Remove annotation"),
+            row(
+                "plain-button",
+                "annotation-remove",
+                tr("panels", "removeAnnotation", "Remove annotation"),
+            ),
             8.0,
         ));
     }
@@ -99,7 +116,7 @@ pub(super) fn section(view: &View<'_>) -> Option<Vec<CompRow>> {
 pub(super) fn category_list(view: &View<'_>) -> Option<Choices> {
     let node = view.single()?;
     Some(Choices {
-        label: "Category".to_owned(),
+        label: tr("panels", "annotationCategory", "Category").to_owned(),
         options: categories(view)
             .into_iter()
             .map(|(id, label)| Choice::new(id, label))

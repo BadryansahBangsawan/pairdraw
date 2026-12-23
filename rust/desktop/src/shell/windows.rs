@@ -603,9 +603,8 @@ impl Shell {
         }
         if locale {
             self.workspace.borrow_mut().preferences.locale = next.locale;
-            if let Some(window) = self.window() {
-                super::apply_labels(&window);
-            }
+            super::set_locale(&self.workspace.borrow().preferences.locale);
+            self.follow_language();
         }
         if preferences || theme || locale {
             self.refresh_workspace();

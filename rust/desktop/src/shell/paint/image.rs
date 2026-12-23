@@ -1,6 +1,7 @@
 //! The picker's image panel (`ImageFillPicker.vue`, `ImageAdjustments.vue`): where the image comes
 //! from, how it fills the layer and its adjustments.
 
+use crate::shell::language::{fill as fill_slots, tr};
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
@@ -41,24 +42,47 @@ pub(super) enum ImageMode {
     Tile,
 }
 
-const MODES: [(ImageMode, &str); 5] = [
-    (ImageMode::Fill, "Fill"),
-    (ImageMode::Fit, "Fit"),
-    (ImageMode::Stretch, "Stretch"),
-    (ImageMode::Crop, "Crop"),
-    (ImageMode::Tile, "Tile"),
-];
+fn mode_names() -> [(ImageMode, &'static str); 5] {
+    [
+        (ImageMode::Fill, tr("panels", "imageModeFill", "Fill")),
+        (ImageMode::Fit, tr("panels", "imageModeFit", "Fit")),
+        (
+            ImageMode::Stretch,
+            tr("panels", "imageModeStretch", "Stretch"),
+        ),
+        (ImageMode::Crop, tr("panels", "imageModeCrop", "Crop")),
+        (ImageMode::Tile, tr("panels", "imageModeTile", "Tile")),
+    ]
+}
 
 /// The adjustments with the step of each: contrast moves the stored value, 0.3 of Figma's.
-const ADJUSTMENTS: [(&str, &str, f64); 7] = [
-    ("exposure", "Exposure", 0.01),
-    ("contrast", "Contrast", 0.01 / 0.3),
-    ("saturation", "Saturation", 0.01),
-    ("temperature", "Temperature", 0.01),
-    ("tint", "Tint", 0.01),
-    ("highlights", "Highlights", 0.01),
-    ("shadows", "Shadows", 0.01),
-];
+fn adjustments() -> [(&'static str, &'static str, f64); 7] {
+    [
+        ("exposure", tr("panels", "imageExposure", "Exposure"), 0.01),
+        (
+            "contrast",
+            tr("panels", "imageContrast", "Contrast"),
+            0.01 / 0.3,
+        ),
+        (
+            "saturation",
+            tr("panels", "imageSaturation", "Saturation"),
+            0.01,
+        ),
+        (
+            "temperature",
+            tr("panels", "imageTemperature", "Temperature"),
+            0.01,
+        ),
+        ("tint", tr("panels", "imageTint", "Tint"), 0.01),
+        (
+            "highlights",
+            tr("panels", "imageHighlights", "Highlights"),
+            0.01,
+        ),
+        ("shadows", tr("panels", "imageShadows", "Shadows"), 0.01),
+    ]
+}
 
 /// The Image tab's place in the picker.
 const IMAGE_TAB: i32 = 3;
@@ -181,17 +205,21 @@ fn set_filter(fill: &mut Fill, key: &str, value: f64) {
 fn failure_text(reason: ImageUrlFailure, status: Option<i64>) -> String {
     match reason {
         ImageUrlFailure::InvalidUrl => {
-            "Enter a full address that starts with http:// or https://, or a data URL.".to_owned()
+            tr("panels", "imageURLInvalid", "Enter a full address that starts with http:// or https://, or a data URL.").to_owned()
         }
-        ImageUrlFailure::Status => format!(
-            "The server answered {}, so no image was loaded.",
-            status.unwrap_or(0)
+        ImageUrlFailure::Status => fill_slots(
+            tr(
+                "panels",
+                "imageURLStatus",
+                "The server answered {status}, so no image was loaded.",
+            ),
+            &[("status", &status.unwrap_or(0).to_string())],
         ),
-        ImageUrlFailure::TooLarge => "That image is larger than 64 MB.".to_owned(),
+        ImageUrlFailure::TooLarge => tr("panels", "imageURLTooLarge", "That image is larger than 64 MB.").to_owned(),
         ImageUrlFailure::Unsupported => {
-            "That address serves no PNG, JPEG, GIF, or WebP image.".to_owned()
+            tr("panels", "imageURLUnsupported", "That address serves no PNG, JPEG, GIF, or WebP image.").to_owned()
         }
-        ImageUrlFailure::Unreachable => "The image could not be loaded. Check the address and your connection; in a browser, the server must also allow it.".to_owned(),
+        ImageUrlFailure::Unreachable => tr("panels", "imageURLUnreachable", "The image could not be loaded. Check the address and your connection; in a browser, the server must also allow it.").to_owned(),
     }
 }
 
@@ -294,10 +322,10 @@ impl Shell {
         ui.set_names_image(hash.is_some());
         ui.set_image(preview.map(|(image, ..)| image.clone()).unwrap_or_default());
         let mode = mode_of(fill, state.image.picked);
-        let label = MODES
+        let label = mode_names()
             .iter()
             .find(|(m, _)| *m == mode)
-            .map_or("Fill", |(_, label)| label);
+            .map_or(tr("panels", "imageModeFill", "Fill"), |(_, label)| label);
         ui.set_image_mode(label.into());
         ui.set_image_tiles(mode == ImageMode::Tile);
         ui.set_image_turns(!matches!(mode, ImageMode::Crop | ImageMode::Stretch));
@@ -310,7 +338,7 @@ impl Shell {
         ui.set_tile_scale(number_text((scale * 100.0).round()).into());
         ui.set_url_pending(state.image.pending);
         ui.set_url_error(state.image.error.as_str().into());
-        let rows: Vec<PaintAdjustRow> = ADJUSTMENTS
+        let rows: Vec<PaintAdjustRow> = adjustments()
             .iter()
             .map(|(key, label, _)| PaintAdjustRow {
                 key: (*key).into(),
@@ -522,7 +550,7 @@ impl Shell {
 
     /// The `Image scale mode` options and the chosen one.
     pub(super) fn image_modes(&self) -> (Vec<(String, String)>, String) {
-        let options = MODES
+        let options = mode_names()
             .iter()
             .map(|(_, label)| ((*label).to_owned(), (*label).to_owned()))
             .collect();
@@ -530,15 +558,16 @@ impl Shell {
         let mode = self
             .image_fill()
             .map_or(ImageMode::Fill, |fill| mode_of(&fill, picked));
-        let chosen = MODES
+        let chosen = mode_names()
             .iter()
             .find(|(m, _)| *m == mode)
-            .map_or("Fill", |(_, label)| label);
+            .map_or(tr("panels", "imageModeFill", "Fill"), |(_, label)| label);
         (options, chosen.to_owned())
     }
 
     pub(in crate::shell) fn set_image_mode(&mut self, label: &str) {
-        let Some((mode, _)) = MODES.iter().find(|(_, l)| *l == label) else {
+        let modes = mode_names();
+        let Some((mode, _)) = modes.iter().find(|(_, l)| *l == label) else {
             return;
         };
         let mode = *mode;
@@ -603,7 +632,8 @@ impl Shell {
     }
 
     pub(super) fn adjust_image(&mut self, key: &str, x: f64, width: f64) {
-        let Some((.., step)) = ADJUSTMENTS.iter().find(|(k, ..)| *k == key) else {
+        let adjustments = adjustments();
+        let Some((.., step)) = adjustments.iter().find(|(k, ..)| *k == key) else {
             return;
         };
         // The slider's box is already inset by half a thumb on each side.
@@ -616,7 +646,8 @@ impl Shell {
     }
 
     pub(super) fn nudge_adjustment(&mut self, key: &str, steps: i32) {
-        let Some((.., step)) = ADJUSTMENTS.iter().find(|(k, ..)| *k == key) else {
+        let adjustments = adjustments();
+        let Some((.., step)) = adjustments.iter().find(|(k, ..)| *k == key) else {
             return;
         };
         let Some(fill) = self.image_fill() else {

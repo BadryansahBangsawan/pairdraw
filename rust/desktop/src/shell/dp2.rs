@@ -5,6 +5,7 @@
 //! - Typography secondary controls (variable font axes + optical size Auto/Fixed,
 //!   line-height Auto/Fixed menu, list style segmented control)
 
+use crate::shell::language::tr;
 use core_editor::e5::scale::Anchor;
 use scene_graph::types::{
     BlendMode, Field, FontVariation, JsString, NodeField, NodePatch, SceneNode, Slot, TextLength,
@@ -13,13 +14,14 @@ use scene_graph::types::{
 use slint::{ModelRc, VecModel};
 
 use super::panels::{
-    BLEND_MODES, PanelState, blend_label, num, number_text, shared, sync_rows, typed,
+    PanelState, blend_label, blend_modes, num, number_text, shared, sync_rows, typed,
 };
 use crate::{App, FontAxisRowData, FramePresetCategoryData, FramePresetItemData, Panels};
 
 pub(super) struct PresetCategory {
     pub id: &'static str,
-    pub label: &'static str,
+    /// The message of its name, and its English.
+    pub label: (&'static str, &'static str),
     pub presets: &'static [(&'static str, &'static str, f64, f64)],
 }
 
@@ -27,7 +29,7 @@ pub(super) struct PresetCategory {
 pub(super) const FRAME_PRESET_CATEGORIES: &[PresetCategory] = &[
     PresetCategory {
         id: "phone",
-        label: "Phone",
+        label: ("framePresetCategoryPhone", "Phone"),
         presets: &[
             ("iphone-17", "iPhone 17", 402.0, 874.0),
             ("iphone-16-17-pro", "iPhone 16 & 17 Pro", 402.0, 874.0),
@@ -55,7 +57,7 @@ pub(super) const FRAME_PRESET_CATEGORIES: &[PresetCategory] = &[
     },
     PresetCategory {
         id: "tablet",
-        label: "Tablet",
+        label: ("framePresetCategoryTablet", "Tablet"),
         presets: &[
             ("ipad-mini-8-3", "iPad mini 8.3", 744.0, 1133.0),
             ("surface-pro-8", "Surface Pro 8", 1440.0, 960.0),
@@ -66,7 +68,7 @@ pub(super) const FRAME_PRESET_CATEGORIES: &[PresetCategory] = &[
     },
     PresetCategory {
         id: "desktop",
-        label: "Desktop",
+        label: ("framePresetCategoryDesktop", "Desktop"),
         presets: &[
             ("macbook-air", "MacBook Air", 1280.0, 832.0),
             ("macbook-pro-14", "MacBook Pro 14\"", 1512.0, 982.0),
@@ -78,7 +80,7 @@ pub(super) const FRAME_PRESET_CATEGORIES: &[PresetCategory] = &[
     },
     PresetCategory {
         id: "presentation",
-        label: "Presentation",
+        label: ("framePresetCategoryPresentation", "Presentation"),
         presets: &[
             ("slide-16-9", "Slide 16:9", 1920.0, 1080.0),
             ("slide-4-3", "Slide 4:3", 1024.0, 768.0),
@@ -86,7 +88,7 @@ pub(super) const FRAME_PRESET_CATEGORIES: &[PresetCategory] = &[
     },
     PresetCategory {
         id: "watch",
-        label: "Watch",
+        label: ("framePresetCategoryWatch", "Watch"),
         presets: &[
             (
                 "apple-watch-series-10-42",
@@ -108,7 +110,7 @@ pub(super) const FRAME_PRESET_CATEGORIES: &[PresetCategory] = &[
     },
     PresetCategory {
         id: "paper",
-        label: "Paper",
+        label: ("framePresetCategoryPaper", "Paper"),
         presets: &[
             ("a4", "A4", 595.0, 842.0),
             ("a5", "A5", 420.0, 595.0),
@@ -119,7 +121,7 @@ pub(super) const FRAME_PRESET_CATEGORIES: &[PresetCategory] = &[
     },
     PresetCategory {
         id: "social-media",
-        label: "Social media",
+        label: ("framePresetCategorySocialMedia", "Social media"),
         presets: &[
             ("twitter-post", "Twitter post", 1200.0, 675.0),
             ("twitter-header", "Twitter header", 1500.0, 500.0),
@@ -134,7 +136,7 @@ pub(super) const FRAME_PRESET_CATEGORIES: &[PresetCategory] = &[
     },
     PresetCategory {
         id: "figma-community",
-        label: "Figma Community",
+        label: ("framePresetCategoryFigmaCommunity", "Figma Community"),
         presets: &[
             ("plugin-icon", "Plugin icon", 128.0, 128.0),
             ("profile-banner", "Profile banner", 1680.0, 240.0),
@@ -143,7 +145,7 @@ pub(super) const FRAME_PRESET_CATEGORIES: &[PresetCategory] = &[
     },
     PresetCategory {
         id: "archive",
-        label: "Archive",
+        label: ("framePresetCategoryArchive", "Archive"),
         presets: &[
             ("iphone-13-mini", "iPhone 13 mini", 375.0, 812.0),
             ("iphone-se", "iPhone SE", 320.0, 568.0),
@@ -184,11 +186,11 @@ const SCALE_ANCHORS: [&str; 9] = [
 
 fn axis_label(tag: &str) -> &str {
     match tag {
-        "wght" => "Weight",
-        "wdth" => "Width",
+        "wght" => tr("panels", "iconWeight", "Weight"),
+        "wdth" => tr("panels", "width", "Width"),
         "slnt" => "Slant",
-        "ital" => "Italic",
-        "opsz" => "Optical size",
+        "ital" => tr("menu", "italic", "Italic"),
+        "opsz" => tr("panels", "iconOpticalSize", "Optical size"),
         _ => tag,
     }
 }
@@ -419,7 +421,7 @@ pub(super) fn fill_dp2(panels: &Panels<'_>, app: &App, state: &mut PanelState) {
             .iter()
             .map(|c| FramePresetCategoryData {
                 id: c.id.into(),
-                label: c.label.into(),
+                label: tr("panels", c.label.0, c.label.1).into(),
                 open: state.preset_open_cats.contains(c.id),
                 presets: ModelRc::new(VecModel::from(
                     c.presets
@@ -482,20 +484,26 @@ pub(super) fn open_dp2_menu(
                 .and_then(|list| list.get(index))
                 .and_then(|f| f.blend_mode.value())
                 .map(|b| b.as_str().to_owned());
-            let opts = BLEND_MODES
+            let opts = blend_modes()
                 .iter()
                 .map(|(code, label)| ((*code).to_owned(), (*label).to_owned()))
                 .collect();
-            Some(("Blend mode", opts, cur))
+            Some((tr("panels", "blendMode", "Blend mode"), opts, cur))
         }
         "line-height-mode" => {
             let is_auto = (super::panels::selected_texts(app).iter())
                 .all(|n| n.line_height.value().and_then(|o| o.as_ref()).is_none());
             Some((
-                "Line height mode",
+                tr("panels", "lineHeightMode", "Line height mode"),
                 vec![
-                    ("AUTO".to_owned(), "Auto".to_owned()),
-                    ("FIXED".to_owned(), "Fixed".to_owned()),
+                    (
+                        "AUTO".to_owned(),
+                        tr("panels", "variableModeAutoMixed", "Auto").to_owned(),
+                    ),
+                    (
+                        "FIXED".to_owned(),
+                        tr("panels", "sizingFixed", "Fixed").to_owned(),
+                    ),
                 ],
                 Some(if is_auto { "AUTO" } else { "FIXED" }.to_owned()),
             ))
@@ -504,10 +512,16 @@ pub(super) fn open_dp2_menu(
             let is_auto = (super::panels::selected_texts(app).iter())
                 .all(|n| n.optical_size_from_font_size.value() != Some(&false));
             Some((
-                "Optical size mode",
+                tr("panels", "opticalSizeMode", "Optical size mode"),
                 vec![
-                    ("AUTO".to_owned(), "Auto".to_owned()),
-                    ("FIXED".to_owned(), "Fixed".to_owned()),
+                    (
+                        "AUTO".to_owned(),
+                        tr("panels", "variableModeAutoMixed", "Auto").to_owned(),
+                    ),
+                    (
+                        "FIXED".to_owned(),
+                        tr("panels", "sizingFixed", "Fixed").to_owned(),
+                    ),
                 ],
                 Some(if is_auto { "AUTO" } else { "FIXED" }.to_owned()),
             ))

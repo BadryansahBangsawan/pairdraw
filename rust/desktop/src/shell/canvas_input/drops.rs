@@ -2,6 +2,7 @@
 //! elsewhere on the window (`src/app/shell/document-drop.ts`), and images pasted from the
 //! clipboard. Images and SVG become layers; other files open or join the document.
 
+use crate::shell::language::{fill as fill_slots, tr};
 use std::cell::RefCell;
 use std::path::{Path, PathBuf};
 use std::rc::Rc;
@@ -359,7 +360,14 @@ impl Shell {
     fn file_failed(&mut self, file: &Path, error: &str) {
         let name = file_name(file);
         self.toast(
-            &format!("Could not open \u{201c}{name}\u{201d}: {error}"),
+            &fill_slots(
+                tr(
+                    "notifications",
+                    "openFileFailed",
+                    "Could not open \u{201c}{name}\u{201d}: {error}",
+                ),
+                &[("name", &name), ("error", error)],
+            ),
             ToastTone::Error,
         );
     }

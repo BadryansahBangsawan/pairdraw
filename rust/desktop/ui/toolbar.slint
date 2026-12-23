@@ -2,6 +2,7 @@
 // sets what it shows (`src/components/settings/toolbar/`). `src/shell/canvas.rs` fills the bar and
 // `src/shell/toolbar.rs` the page.
 
+import { Lang } from "language.slint";
 import { UiThemeDark as Tokens } from "../../shared/ui-theme/ui/theme.slint";
 import { Theme } from "shell-theme.slint";
 import { CardSurface } from "ui5.slint";
@@ -83,7 +84,7 @@ export global ToolbarUi {
 export component EditorToolbar inherits VerticalLayout {
     in property <[ToolButtonData]> tools;
     in property <string> label;
-    in property <string> layers-label: "Toggle layers panel";
+    in property <string> layers-label: Lang.t("editor", "toggleLayersPanel", "Toggle layers panel");
     callback choose(string);
     /// `ShapeToolButton.vue`: its kinds.
     callback choose-shape();
@@ -168,7 +169,7 @@ export component EditorToolbar inherits VerticalLayout {
                     border-radius: Tokens.radius-chip;
                     background: place-touch.has-hover ? Theme.hover : transparent;
                     accessible-role: button;
-                    accessible-label: "Place image";
+                    accessible-label: Lang.t("menu", "placeImage", "Place image");
                     accessible-action-default => { root.place-image(); }
                     Image {
                         source: @image-url("icons/image-plus.svg");
@@ -186,7 +187,7 @@ export component EditorToolbar inherits VerticalLayout {
                         mouse-cursor: pointer;
                         clicked => { root.place-image(); }
                     }
-                    Tip { label: "Place image (⇧⌘K)"; side: "right"; hovered: place-touch.has-hover; pressed: place-touch.pressed; }
+                    Tip { label: Lang.t("menu", "placeImage", "Place image") + " (⇧⌘K)"; side: "right"; hovered: place-touch.has-hover; pressed: place-touch.pressed; }
                 }
                 if tool.id == "insert-icon": InsertIconButton { }
                 if tool.id != "place-image" && tool.id != "insert-icon": Rectangle {
@@ -266,7 +267,7 @@ export component EditorToolbar inherits VerticalLayout {
                 border-radius: Tokens.radius-chip;
                 background: SH.shortcuts-open || kb-touch.has-hover ? Theme.hover : transparent;
                 accessible-role: button;
-                accessible-label: "Keyboard shortcuts";
+                accessible-label: Lang.t("commands", "shortcutSheet", "Keyboard shortcuts");
                 accessible-action-default => { SH.shortcuts-toggle(); }
                 Image {
                     source: @image-url("icons/keyboard.svg");
@@ -284,7 +285,7 @@ export component EditorToolbar inherits VerticalLayout {
                     mouse-cursor: pointer;
                     clicked => { SH.shortcuts-toggle(); }
                 }
-                Tip { label: "Keyboard shortcuts (?)"; side: "right"; hovered: kb-touch.has-hover; pressed: kb-touch.pressed; }
+                Tip { label: Lang.t("menu", "keyboardShortcuts", "Keyboard shortcuts") + " (?)"; side: "right"; hovered: kb-touch.has-hover; pressed: kb-touch.pressed; }
             }
         }
     }

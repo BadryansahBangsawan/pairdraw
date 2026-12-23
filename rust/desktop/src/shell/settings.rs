@@ -10,7 +10,7 @@ use ui_theme::accent::{
 };
 use ui_theme::theme::AppTheme;
 
-use super::{Shell, apply_labels, apply_theme, parse_css_color, set_locale, text_or};
+use super::{Shell, apply_theme, parse_css_color, set_locale, text_or};
 use crate::{SettingsNavItem, SettingsRowData, SettingsSectionData};
 
 /// The settings sections: `(id, group, label key, fallback, icon, available)`.
@@ -194,7 +194,10 @@ impl Shell {
             description,
             options
                 .iter()
-                .map(|option| format!("{}{suffix}", number(*option)))
+                .map(|option| {
+                    let option = super::dates::decimal(&number(*option), &super::locale());
+                    format!("{option}{suffix}")
+                })
                 .collect(),
             selected,
             modified,
@@ -721,12 +724,7 @@ impl Shell {
         self.workspace.borrow_mut().preferences.locale = code.to_owned();
         self.workspace.borrow_mut().store_preferences();
         set_locale(code);
-        if let Some(window) = self.window() {
-            apply_labels(&window);
-        }
-        self.refresh_workspace();
-        self.refresh_comments();
-        self.refresh_settings();
+        self.follow_language();
     }
 }
 

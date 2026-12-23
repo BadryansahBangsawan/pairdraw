@@ -3,6 +3,7 @@
 //! summary's label plus optional detail). Dropped features record nothing (ADR-002 AI/ACP chat,
 //! ADR-003 cloud storage sync, ADR-006 demo/Goodies).
 
+use crate::shell::language::{fill as fill_slots, tr};
 use std::cell::RefCell;
 use std::collections::HashMap;
 use std::rc::Rc;
@@ -76,6 +77,82 @@ fn row(label: &str, detail: Option<&str>) -> String {
     match detail.map(str::trim).filter(|detail| !detail.is_empty()) {
         Some(detail) => format!("{label}: {detail}"),
         None => label.to_owned(),
+    }
+}
+
+/// The labels a recorded row can start with, and their messages.
+const LABELS: [(&str, &str); 9] = [
+    ("documentFailed", DOCUMENT_FAILED),
+    ("mcpFailed", MCP_FAILED),
+    ("mcpServerExited", MCP_SERVER_EXITED),
+    ("preparationDocumentOpen", "Open document"),
+    ("preparationDocumentReload", "Reload document"),
+    ("preparationRecoveryRestore", "Restore recovered document"),
+    ("preparationPageSwitch", "Switch page"),
+    ("preparationFontRetry", "Retry fonts"),
+    ("preparationDomImport", "Import HTML"),
+];
+
+/// A recorded row in the language in effect. Rows are stored in English, as the copied report
+/// has them.
+pub fn shown_message(message: &str) -> String {
+    if let Some(error) = message.strip_prefix("Error: ") {
+        let (name, detail) = error
+            .split_once(": ")
+            .map_or((error, None), |(name, detail)| (name, Some(detail)));
+        let label = fill_slots(
+            tr("diagnostics", "runtimeError", "Error: {name}"),
+            &[("name", name)],
+        );
+        return row(&label, detail);
+    }
+    let found = LABELS.iter().find_map(|(key, english)| {
+        let rest = message.strip_prefix(english)?;
+        Some((key, english, rest))
+    });
+    let Some((key, english, rest)) = found else {
+        return message.to_owned();
+    };
+    let label = tr("diagnostics", key, english);
+    let Some(detail) = rest.strip_prefix(": ") else {
+        return format!("{label}{rest}");
+    };
+    row(label, Some(&shown_outcome(detail)))
+}
+
+/// `preparationOutcome` in the language in effect; any other detail stays as recorded.
+fn shown_outcome(detail: &str) -> String {
+    if let Some(duration) = detail.strip_prefix("Completed · ") {
+        return fill_slots(
+            tr(
+                "diagnostics",
+                "preparationCompleted",
+                "Completed · {duration}",
+            ),
+            &[("duration", duration)],
+        );
+    }
+    let outcome = |prefix: &str| detail.strip_prefix(prefix)?.rsplit_once(" · ");
+    if let Some((reason, duration)) = outcome("Cancelled: ") {
+        fill_slots(
+            tr(
+                "diagnostics",
+                "preparationCancelled",
+                "Cancelled: {reason} · {duration}",
+            ),
+            &[("reason", reason), ("duration", duration)],
+        )
+    } else if let Some((code, duration)) = outcome("Failed: ") {
+        fill_slots(
+            tr(
+                "diagnostics",
+                "preparationFailed",
+                "Failed: {code} · {duration}",
+            ),
+            &[("code", code), ("duration", duration)],
+        )
+    } else {
+        detail.to_owned()
     }
 }
 

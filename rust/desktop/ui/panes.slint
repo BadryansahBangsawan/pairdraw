@@ -4,6 +4,7 @@
 // The canvas image under it already holds every pane's drawing; this adds the headers, the seams
 // that resize the panes and the split menu. With one pane there is nothing to show.
 
+import { Lang } from "language.slint";
 import "fonts/InstrumentSansTabular-Variable.ttf";
 import { Theme } from "shell-theme.slint";
 import { UiMotion, UiThemeDark as Tokens } from "../../shared/ui-theme/ui/theme.slint";
@@ -36,10 +37,10 @@ export global Panes {
     in property <[PaneSeamData]> seams;
     in property <bool> can-split: true;
     in property <string> split-label: "Split right / Split down";
-    in property <string> split-right-label: "Split right";
-    in property <string> split-down-label: "Split down";
-    in property <string> split-menu-label: "Split menu";
-    in property <string> close-label: "Close view";
+    in property <string> split-right-label: Lang.t("menu", "splitRight", "Split right");
+    in property <string> split-down-label: Lang.t("menu", "splitDown", "Split down");
+    in property <string> split-menu-label: Lang.t("menu", "splitMenu", "Split menu");
+    in property <string> close-label: Lang.t("menu", "closeView", "Close view");
     /// The pane whose split menu is open; empty when none is.
     in-out property <string> menu-pane;
     callback activate(id: string);

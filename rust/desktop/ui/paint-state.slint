@@ -1,6 +1,7 @@
 // What the paint pickers show and send (`src/shell/paint`): the fill picker's panels, the colour
 // panel and the style pickers. It imports nothing, so `panels.slint` and
 // `paint.slint` both read it.
+import { Lang } from "language.slint";
 
 /// A gradient stop, on the bar and in the list. `at` is 0 to 1.
 export struct PaintStopRow {
@@ -94,7 +95,7 @@ export global Paint {
     in-out property <float> area-y;
     in-out property <[PaintSliderRow]> sliders;
     in-out property <string> format: "rgb";
-    in-out property <string> format-label: "RGB";
+    in-out property <string> format-label: Lang.t("panels", "colorFormatRgb", "RGB");
     in-out property <[PaintChannelRow]> channels;
     in-out property <[PaintSliderRow]> format-sliders;
     in-out property <string> hint;
@@ -125,7 +126,7 @@ export global Paint {
     /// Whether the paint names an image, shown or not.
     in-out property <bool> names-image;
     in-out property <image> image;
-    in-out property <string> image-mode: "Fill";
+    in-out property <string> image-mode: Lang.t("panels", "imageModeFill", "Fill");
     in-out property <bool> image-tiles;
     in-out property <string> tile-scale: "100";
     in-out property <bool> image-turns;

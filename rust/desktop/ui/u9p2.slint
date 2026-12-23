@@ -2,6 +2,7 @@
 // (`LayerTypeMenu.vue`) and the question before a main component turns back into a frame
 // (`ComponentToFrameDialog.vue`).
 
+import { Lang } from "language.slint";
 import { Theme } from "shell-theme.slint";
 import { Tip } from "tooltip.slint";
 import { UiThemeDark as Tokens } from "../../shared/ui-theme/ui/theme.slint";
@@ -46,7 +47,7 @@ export component LayerTypeButton inherits Rectangle {
     border-radius: Tokens.radius-md;
     background: touch.has-hover || U9P2.layer-type-open ? Theme.hover : transparent;
     accessible-role: button;
-    accessible-label: "Layer type";
+    accessible-label: Lang.t("panels", "layerType", "Layer type");
     accessible-expandable: true;
     accessible-expanded: U9P2.layer-type-open;
     accessible-action-default => { root.toggle(); }
@@ -73,7 +74,7 @@ export component LayerTypeButton inherits Rectangle {
         mouse-cursor: pointer;
         clicked => { root.toggle(); }
     }
-    Tip { label: "Layer type"; hovered: touch.has-hover; pressed: touch.pressed; }
+    Tip { label: Lang.t("panels", "layerType", "Layer type"); hovered: touch.has-hover; pressed: touch.pressed; }
 }
 
 /// The menu itself: `min-w-36 p-1.5`, one `px-2 py-1 text-xs` row per type, the current one
@@ -97,7 +98,7 @@ export component LayerTypeMenuPopover inherits Rectangle {
         drop-shadow-blur: Theme.floating-shadow-blur;
         drop-shadow-offset-y: Theme.floating-shadow-y;
         accessible-role: list;
-        accessible-label: "Layer type";
+        accessible-label: Lang.t("panels", "layerType", "Layer type");
         TouchArea {}
         for item[i] in U9P2.layer-type-items: Rectangle {
             x: 6px;
@@ -151,7 +152,7 @@ export component LayerTypeMenuPopover inherits Rectangle {
 export component ComponentToFrameDialog inherits Rectangle {
     background: Theme.black.with-alpha(0.4);
     accessible-role: groupbox;
-    accessible-label: "Convert component to frame?";
+    accessible-label: Lang.t("panels", "convertToFrameHeading", "Convert component to frame?");
     TouchArea {}
     keys := DialogKeys {
         init => { self.focus(); }
@@ -178,7 +179,7 @@ export component ComponentToFrameDialog inherits Rectangle {
                 padding-right: 16px;
                 Text {
                     height: 20px;
-                    text: "Convert component to frame?";
+                    text: Lang.t("panels", "convertToFrameHeading", "Convert component to frame?");
                     font-size: 14px;
                     font-weight: Theme.weight-semibold;
                     color: Theme.surface;
@@ -205,12 +206,12 @@ export component ComponentToFrameDialog inherits Rectangle {
                 spacing: 8px;
                 alignment: end;
                 U9Button {
-                    text: "Cancel";
+                    text: Lang.t("common", "cancel", "Cancel");
                     muted: true;
                     clicked => { U9P2.to-frame-cancel(); }
                 }
                 U9Button {
-                    text: "Convert to frame";
+                    text: Lang.t("commands", "convertToFrame", "Convert to frame");
                     primary: true;
                     clicked => { U9P2.to-frame-confirm(); }
                 }

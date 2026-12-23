@@ -2,6 +2,7 @@
 //! pointer events into [`super::canvas_input`], the cursor per tool, the keys the canvas
 //! takes itself (Escape, arrows, Delete, Space) and the text field that types into a text layer.
 
+use crate::shell::language::{fill as fill_slots, tr};
 use slint::{ComponentHandle as _, ModelRc, SharedString, VecModel};
 use ui_commands::{NudgeEvent, NudgePreferences, NudgeState, nudge_for_key};
 
@@ -37,25 +38,25 @@ pub const RUNNABLE_TOOLS: &[&str] = &[
 /// `toolLabels` (`src/components/toolbar/labels.ts`, English).
 pub(super) fn tool_label(tool: &str) -> &'static str {
     match tool {
-        "SELECT" => "Move",
-        "SCALE" => "Scale",
-        "FRAME" => "Frame",
-        "SECTION" => "Section",
-        "SLICE" => "Slice",
-        "RECTANGLE" => "Rectangle",
-        "LINE" => "Line",
-        "ELLIPSE" => "Ellipse",
-        "POLYGON" => "Polygon",
-        "STAR" => "Star",
-        "PEN" => "Pen",
-        "PENCIL" => "Pencil",
-        "TEXT" => "Text",
-        "STICKY" => "Sticky note",
-        "SHAPE_WITH_TEXT" => "Shape",
-        "CONNECTOR" => "Connector",
-        "HAND" => "Hand",
-        "ZOOM" => "Zoom",
-        "COMMENT" => "Comment",
+        "SELECT" => tr("tools", "move", "Move"),
+        "SCALE" => tr("tools", "scale", "Scale"),
+        "FRAME" => tr("tools", "frame", "Frame"),
+        "SECTION" => tr("tools", "section", "Section"),
+        "SLICE" => tr("tools", "slice", "Slice"),
+        "RECTANGLE" => tr("tools", "rectangle", "Rectangle"),
+        "LINE" => tr("tools", "line", "Line"),
+        "ELLIPSE" => tr("tools", "ellipse", "Ellipse"),
+        "POLYGON" => tr("tools", "polygon", "Polygon"),
+        "STAR" => tr("tools", "star", "Star"),
+        "PEN" => tr("tools", "pen", "Pen"),
+        "PENCIL" => tr("tools", "pencil", "Pencil"),
+        "TEXT" => tr("tools", "text", "Text"),
+        "STICKY" => tr("tools", "sticky", "Sticky note"),
+        "SHAPE_WITH_TEXT" => tr("tools", "shape", "Shape"),
+        "CONNECTOR" => tr("tools", "connector", "Connector"),
+        "HAND" => tr("tools", "hand", "Hand"),
+        "ZOOM" => tr("tools", "zoom", "Zoom"),
+        "COMMENT" => tr("tools", "comment", "Comment"),
         _ => "",
     }
 }
@@ -261,7 +262,11 @@ impl Shell {
                     },
                     active: group.contains(&tool),
                     flyout: group.len() > 1,
-                    options_label: format!("{} options", tool_label(group[0])).into(),
+                    options_label: fill_slots(
+                        tr("editor", "toolOptions", "{tool} options"),
+                        &[("tool", tool_label(group[0]))],
+                    )
+                    .into(),
                 }
             })
             .collect();
@@ -280,7 +285,7 @@ impl Shell {
             .global::<crate::ToolbarUi>()
             .set_shape_top(6.0 + above("SHAPE_WITH_TEXT"));
         window.set_tools(ModelRc::new(VecModel::from(tools)));
-        window.set_toolbar_label("Toolbar".into());
+        window.set_toolbar_label(tr("settings", "toolbar", "Toolbar").into());
         self.refresh_canvas_cursor(&window);
         self.refresh_loupe();
         self.refresh_canvas_editors();

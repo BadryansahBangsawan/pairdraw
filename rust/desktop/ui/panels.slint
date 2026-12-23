@@ -7,6 +7,7 @@
 // accessible name (ADR-061). The data and the callbacks live in the `Panels` global, which
 // `rust/desktop/src/shell/panels.rs` fills and answers.
 
+import { Lang } from "language.slint";
 import { Vars, VarsBound } from "variables-state.slint";
 import { Theme } from "shell-theme.slint";
 import { Tip } from "tooltip.slint";
@@ -206,25 +207,25 @@ export global Panels {
     in-out property <bool> open: true;
     /// `leftPanelView`: "file" or "design" ("assets" is slice U4/U9).
     in-out property <string> view: "file";
-    in-out property <string> view-group-label: "Left panel view";
-    in-out property <string> layers-label: "Layers";
-    in-out property <string> assets-label: "Assets";
-    in-out property <string> design-label: "Design";
-    in-out property <string> code-label: "Code";
-    in-out property <string> lint-label: "Lint";
+    in-out property <string> view-group-label: Lang.t("panels", "leftPanelView", "Left panel view");
+    in-out property <string> layers-label: Lang.t("panels", "layers", "Layers");
+    in-out property <string> assets-label: Lang.t("panels", "assets", "Assets");
+    in-out property <string> design-label: Lang.t("panels", "design", "Design");
+    in-out property <string> code-label: Lang.t("panels", "code", "Code");
+    in-out property <string> lint-label: Lang.t("designCheck", "tab", "Lint");
 
     // Pages.
     in-out property <[PageRowData]> pages;
-    in-out property <string> pages-label: "Pages";
-    in-out property <string> add-page-label: "Add page";
-    in-out property <string> page-name-label: "Page name";
-    in-out property <string> rename-label: "Rename";
-    in-out property <string> delete-label: "Delete";
+    in-out property <string> pages-label: Lang.t("pages", "pages", "Pages");
+    in-out property <string> add-page-label: Lang.t("panels", "addPage", "Add page");
+    in-out property <string> page-name-label: Lang.t("pages", "pageNameLabel", "Page name");
+    in-out property <string> rename-label: Lang.t("pages", "rename", "Rename");
+    in-out property <string> delete-label: Lang.t("pages", "delete", "Delete");
 
     // Layers.
     in-out property <[LayerRowData]> layers;
-    in-out property <string> layer-name-label: "Layer name";
-    in-out property <string> expand-label: "Expand";
+    in-out property <string> layer-name-label: Lang.t("rename", "layerName", "Layer name");
+    in-out property <string> expand-label: Lang.t("variables", "expand", "Expand");
     in-out property <length> layers-scroll;
     in-out property <length> layers-scroll-x;
     /// Counts up with the rows, for `sticky-row`.
@@ -258,7 +259,7 @@ export global Panels {
     in-out property <string> heading-draft;
     in-out property <string> header-type;
     in-out property <image> header-icon;
-    in-out property <string> mask-label: "Use as mask";
+    in-out property <string> mask-label: Lang.t("commands", "useAsMask", "Use as mask");
     in-out property <bool> show-position;
     in-out property <bool> show-layout;
     /// The selection's texts' resizing (`TextResizingControl`): 0 auto width, 1 auto height,
@@ -292,13 +293,13 @@ export global Panels {
     /// 0 freeform, 1 vertical, 2 horizontal, 3 grid.
     in-out property <int> layout-flow;
     in-out property <string> gap;
-    in-out property <string> gap-label: "Vertical gap";
+    in-out property <string> gap-label: Lang.t("panels", "verticalGap", "Vertical gap");
     in-out property <string> pad-h;
     in-out property <string> pad-v;
     in-out property <bool> clip;
     in-out property <bool> ratio-locked;
     in-out property <bool> layer-visible: true;
-    in-out property <string> blend: "Pass through";
+    in-out property <string> blend: Lang.t("panels", "blendModePassThrough", "Pass through");
     in-out property <string> opacity;
     in-out property <string> radius;
     in-out property <string> radius-tl;
@@ -326,10 +327,10 @@ export global Panels {
     // Lane DP parity properties (frame preset, constraints, full auto layout, grid, size limits,
     // selection layout, alignment/boolean actions, polygon/star/arc, mask, selection colors,
     // shared styles, stroke/effect/typography extensions, variable binding states, document).
-    in-out property <string> doc-compression: "Fast";
+    in-out property <string> doc-compression: Lang.t("panels", "compressionFast", "Fast");
     in-out property <[VarModeAppliedRowData]> applied-var-modes;
     in-out property <bool> show-frame-preset;
-    in-out property <string> frame-preset: "Custom";
+    in-out property <string> frame-preset: Lang.t("panels", "framePresetCustom", "Custom");
     in-out property <bool> show-bool-ops;
     in-out property <bool> in-auto-layout;
     in-out property <bool> ignores-auto-layout;
@@ -337,19 +338,19 @@ export global Panels {
     in-out property <bool> show-constraints;
     in-out property <int> constraint-h;
     in-out property <int> constraint-v;
-    in-out property <string> constraint-h-label: "Left";
-    in-out property <string> constraint-v-label: "Top";
+    in-out property <string> constraint-h-label: Lang.t("panels", "constraintLeft", "Left");
+    in-out property <string> constraint-v-label: Lang.t("panels", "constraintTop", "Top");
     in-out property <bool> show-flow;
     in-out property <bool> show-clip;
     in-out property <bool> is-flex-layout;
     in-out property <bool> is-grid-layout;
     in-out property <bool> layout-wrap;
-    in-out property <string> layout-dir-label: "Auto";
+    in-out property <string> layout-dir-label: Lang.t("panels", "auto", "Auto");
     in-out property <int> layout-align-cell;
     in-out property <int> gap-mode;
     in-out property <string> cross-gap;
     in-out property <bool> first-on-top;
-    in-out property <string> wrap-align-label: "Auto";
+    in-out property <string> wrap-align-label: Lang.t("panels", "wrapAlignAuto", "Auto");
     in-out property <bool> individual-padding;
     in-out property <string> pad-t;
     in-out property <string> pad-r;
@@ -365,8 +366,8 @@ export global Panels {
     in-out property <string> grid-row-start;
     in-out property <string> grid-col-span;
     in-out property <string> grid-row-span;
-    in-out property <string> grid-child-align-h: "Auto";
-    in-out property <string> grid-child-align-v: "Auto";
+    in-out property <string> grid-child-align-h: Lang.t("panels", "auto", "Auto");
+    in-out property <string> grid-child-align-v: Lang.t("panels", "auto", "Auto");
     in-out property <bool> has-min-w;
     in-out property <bool> has-max-w;
     in-out property <bool> has-min-h;
@@ -391,8 +392,8 @@ export global Panels {
     in-out property <string> arc-sweep;
     in-out property <string> arc-ratio;
     in-out property <bool> show-mask;
-    in-out property <string> mask-type-label: "Alpha";
-    in-out property <string> stroke-align-label: "Center";
+    in-out property <string> mask-type-label: Lang.t("panels", "maskTypeAlpha", "Alpha");
+    in-out property <string> stroke-align-label: Lang.t("panels", "strokeAlignCenter", "Center");
     in-out property <bool> stroke-sides-offered;
     in-out property <bool> stroke-sides-open;
     in-out property <string> stroke-top;
@@ -402,18 +403,18 @@ export global Panels {
     in-out property <bool> stroke-dashed;
     in-out property <string> stroke-dash;
     in-out property <string> stroke-gap;
-    in-out property <string> stroke-cap-label: "Butt cap";
-    in-out property <string> stroke-join-label: "Miter join";
+    in-out property <string> stroke-cap-label: Lang.t("panels", "strokeCapButt", "Butt cap");
+    in-out property <string> stroke-join-label: Lang.t("panels", "strokeJoinMiter", "Miter join");
     in-out property <string> stroke-miter-limit: "4";
     in-out property <bool> stroke-settings-open;
-    in-out property <string> text-dir-label: "Auto";
+    in-out property <string> text-dir-label: Lang.t("panels", "auto", "Auto");
     in-out property <int> text-valign;
     in-out property <bool> text-bold;
     in-out property <bool> text-italic;
     in-out property <bool> text-underline;
     in-out property <bool> text-strikethrough;
-    in-out property <string> text-case-label: "Original";
-    in-out property <string> text-trunc-label: "Disabled";
+    in-out property <string> text-case-label: Lang.t("panels", "textCaseOriginal", "Original");
+    in-out property <string> text-trunc-label: Lang.t("panels", "truncationDisabled", "Disabled");
     in-out property <bool> text-trunc-ending;
     in-out property <string> text-max-lines: "1";
     in-out property <bool> text-hanging-list;
@@ -437,22 +438,22 @@ export global Panels {
     in-out property <string> letter-spacing-suffix: "%";
     in-out property <bool> fill-style-visible;
     in-out property <bool> fill-style-has;
-    in-out property <string> fill-style-label: "None";
+    in-out property <string> fill-style-label: Lang.t("panels", "none", "None");
     in-out property <bool> fill-style-can-create;
     in-out property <bool> stroke-style-visible;
     in-out property <bool> stroke-style-has;
-    in-out property <string> stroke-style-label: "None";
+    in-out property <string> stroke-style-label: Lang.t("panels", "none", "None");
     in-out property <bool> stroke-style-can-create;
     in-out property <bool> effect-style-visible;
     in-out property <bool> effect-style-has;
-    in-out property <string> effect-style-label: "None";
+    in-out property <string> effect-style-label: Lang.t("panels", "none", "None");
     in-out property <bool> effect-style-can-create;
     in-out property <bool> text-style-visible;
-    in-out property <string> text-style-label: "None";
+    in-out property <string> text-style-label: Lang.t("panels", "none", "None");
     in-out property <bool> text-style-can-edit;
     in-out property <bool> text-style-can-create;
     in-out property <bool> grid-style-visible;
-    in-out property <string> grid-style-label: "None";
+    in-out property <string> grid-style-label: Lang.t("panels", "none", "None");
     in-out property <bool> grid-style-can-edit;
     in-out property <bool> grid-style-can-create;
     /// `targets.length === 1`: one layer's guides have a style field.
@@ -568,7 +569,7 @@ export global Panels {
     // Properties tab & static Code panel (`CodePanel.vue`, ADR-008).
     in-out property <string> properties-tab: "design";
     in-out property <string> code-source: "design-jsx";
-    in-out property <string> code-source-label: "Design JSX";
+    in-out property <string> code-source-label: Lang.t("code", "sourceDesignJSX", "Design JSX");
     in-out property <string> code-styling: "inline";
     in-out property <bool> code-has-selection;
     in-out property <string> code-text;
@@ -649,7 +650,7 @@ component BooleanOperationsButton inherits Rectangle {
     border-radius: 6px;
     background: touch.has-hover ? Theme.hover : transparent;
     accessible-role: button;
-    accessible-label: "Boolean operations";
+    accessible-label: Lang.t("commands", "booleanOperations", "Boolean operations");
     accessible-action-default => { root.open(); }
     function open() {
         Panels.open-menu("bool-ops", root.absolute-position.x, root.absolute-position.y, 180px);
@@ -671,7 +672,7 @@ component BooleanOperationsButton inherits Rectangle {
         accessible-role: none;
     }
     touch := TouchArea { clicked => { root.open(); } }
-    Tip { label: "Boolean operations"; hovered: touch.has-hover; pressed: touch.pressed; }
+    Tip { label: Lang.t("commands", "booleanOperations", "Boolean operations"); hovered: touch.has-hover; pressed: touch.pressed; }
 }
 
 /// `NumberField` in the panels: its trailing select opens the panels' own menus, its variable
@@ -1077,14 +1078,14 @@ component TextResizeControl inherits Rectangle {
     border-radius: 8px;
     background: Theme.well;
     accessible-role: groupbox;
-    accessible-label: "Resizing";
+    accessible-label: Lang.t("panels", "resizing", "Resizing");
     HorizontalLayout {
         padding: 2px;
         spacing: 2px;
         for mode[i] in [
-            { label: "Auto width", icon: @image-url("icons/move-horizontal.svg") },
-            { label: "Auto height", icon: @image-url("icons/wrap-text.svg") },
-            { label: "Fixed size", icon: @image-url("icons/lock.svg") },
+            { label: Lang.t("panels", "resizeAutoWidth", "Auto width"), icon: @image-url("icons/move-horizontal.svg") },
+            { label: Lang.t("panels", "resizeAutoHeight", "Auto height"), icon: @image-url("icons/wrap-text.svg") },
+            { label: Lang.t("panels", "resizeFixed", "Fixed size"), icon: @image-url("icons/lock.svg") },
         ]: Rectangle {
             border-radius: 6px;
             background: Panels.text-resize == i ? Theme.raised : transparent;
@@ -1623,7 +1624,7 @@ component StyleNameRow inherits Rectangle {
                     color: Theme.surface;
                     selection-background-color: Theme.accent.with-alpha(0.4);
                     accessible-role: text-input;
-                    accessible-label: "Style name";
+                    accessible-label: Lang.t("panels", "createStyleName", "Style name");
                     init => {
                         self.text = Paint.style-default-name;
                         self.focus();
@@ -1635,7 +1636,7 @@ component StyleNameRow inherits Rectangle {
             if name.text == "": Text {
                 x: 0px;
                 height: 100%;
-                text: "Style name";
+                text: Lang.t("panels", "createStyleName", "Style name");
                 vertical-alignment: center;
                 font-size: 12px;
                 letter-spacing: Theme.tracking;
@@ -1643,7 +1644,7 @@ component StyleNameRow inherits Rectangle {
                 accessible-role: none;
             }
         }
-        for word[i] in ["Create", "Cancel"]: Rectangle {
+        for word[i] in [Lang.t("panels", "createStyleConfirm", "Create"), Lang.t("common", "cancel", "Cancel")]: Rectangle {
             width: label.preferred-width + (i == 0 ? 12px : 0px);
             border-radius: 4px;
             background: i == 0 && touch.has-hover ? Theme.panel-field : transparent;
@@ -1724,7 +1725,7 @@ component StyleDefinitionRow inherits Rectangle {
     border-width: 1px;
     border-color: Theme.border;
     accessible-role: groupbox;
-    accessible-label: "Edit style";
+    accessible-label: Lang.t("panels", "editStyle", "Edit style");
     VerticalLayout {
         padding: 9px;
         spacing: 8px;
@@ -1732,7 +1733,7 @@ component StyleDefinitionRow inherits Rectangle {
             height: 24px;
             Text {
                 horizontal-stretch: 1;
-                text: "Edit style";
+                text: Lang.t("panels", "editStyle", "Edit style");
                 vertical-alignment: center;
                 font-size: 11px;
                 font-weight: Theme.weight-medium;
@@ -1742,14 +1743,14 @@ component StyleDefinitionRow inherits Rectangle {
             }
             PanelIconButton {
                 icon: @image-url("icons/x.svg");
-                label: "Close";
+                label: Lang.t("common", "close", "Close");
                 clicked => { Panels.action("style-edit:" + Paint.editing-kind); }
             }
         }
-        HelpText { text: "Only the value shown here changes; the style's other entries are kept."; }
-        DefinitionInput { label: "Style name"; value: Paint.editing-name; field-id: "paint-style-name"; }
-        DefinitionInput { label: "Description"; placeholder: "Description"; lines: true; value: Paint.editing-description; field-id: "paint-style-description"; }
-        DefinitionInput { label: Paint.editing-kind == "text" ? "Font size" : "Count"; value: Paint.editing-number; field-id: "paint-style-number"; }
+        HelpText { text: Lang.t("panels", "styleEditScope", "Only the value shown here changes; the style's other entries are kept."); }
+        DefinitionInput { label: Lang.t("panels", "createStyleName", "Style name"); value: Paint.editing-name; field-id: "paint-style-name"; }
+        DefinitionInput { label: Lang.t("panels", "description", "Description"); placeholder: Lang.t("panels", "description", "Description"); lines: true; value: Paint.editing-description; field-id: "paint-style-description"; }
+        DefinitionInput { label: Paint.editing-kind == "text" ? Lang.t("panels", "fontSize", "Font size") : Lang.t("panels", "gridCount", "Count"); value: Paint.editing-number; field-id: "paint-style-number"; }
     }
 }
 
@@ -1776,14 +1777,14 @@ component SharedStyleField inherits VerticalLayout {
             PanelIconButton {
                 y: 2px;
                 icon: @image-url("icons/pencil.svg");
-                label: "Edit style";
+                label: Lang.t("panels", "editStyle", "Edit style");
                 enabled: root.can-edit;
                 clicked => { Panels.action("style-edit:" + root.kind); }
             }
             PanelIconButton {
                 y: 2px;
                 icon: @image-url("icons/plus.svg");
-                label: "Create style";
+                label: Lang.t("panels", "createStyle", "Create style");
                 enabled: root.can-create;
                 clicked => { Panels.action("style-create-start:" + root.kind); }
             }
@@ -1796,7 +1797,7 @@ component SharedStyleField inherits VerticalLayout {
 /// An effect's colour (`PaintField` with a `ColorPicker`): the swatch, its hex code and opacity.
 component ColorField inherits Rectangle {
     in property <string> label;
-    in property <string> swatch-label: "Edit color";
+    in property <string> swatch-label: Lang.t("panels", "editColor", "Edit color");
     /// `PaintField.vue`: the colour over a checkerboard, and a short divider.
     in property <bool> paint;
     in property <color> css;
@@ -1846,7 +1847,7 @@ component ColorField inherits Rectangle {
         height: parent.height;
         background: transparent;
         show-border: false;
-        label: "Opacity";
+        label: Lang.t("panels", "opacity", "Opacity");
         value: root.percent;
         suffix: "%";
         field-id: root.opacity-id;
@@ -1876,35 +1877,35 @@ component NoiseSettings inherits VerticalLayout {
         border-radius: 8px;
         background: Theme.well;
         accessible-role: groupbox;
-        accessible-label: "Noise type";
+        accessible-label: Lang.t("panels", "noiseType", "Noise type");
         HorizontalLayout {
             padding: 2px;
             spacing: 2px;
-            for word[i] in ["Mono", "Duo", "Multi"]: Segment {
+            for word[i] in [Lang.t("panels", "noiseMono", "Mono"), Lang.t("panels", "noiseDuo", "Duo"), Lang.t("panels", "noiseMulti", "Multi")]: Segment {
                 text: word;
                 active: root.effect.noise-type == i;
                 clicked => { Panels.action("noise-type:" + root.effect.index + ":" + i); }
             }
         }
     }
-    GrainSize { label: "Noise size"; effect: root.effect; }
+    GrainSize { label: Lang.t("panels", "noiseSize", "Noise size"); effect: root.effect; }
     VerticalLayout {
         spacing: 4px;
-        FieldLabel { text: "Density"; }
-        NumberField { label: "Density"; pad: 11px; value: root.effect.density; suffix: "%"; field-id: "eff-density:" + root.effect.index; }
+        FieldLabel { text: Lang.t("panels", "density", "Density"); }
+        NumberField { label: Lang.t("panels", "density", "Density"); pad: 11px; value: root.effect.density; suffix: "%"; field-id: "eff-density:" + root.effect.index; }
     }
     if root.effect.noise-type == 2: VerticalLayout {
         spacing: 4px;
-        FieldLabel { text: "Opacity"; }
-        NumberField { label: "Opacity"; pad: 11px; value: root.effect.noise-opacity; suffix: "%"; field-id: "eff-noise-opacity:" + root.effect.index; }
+        FieldLabel { text: Lang.t("panels", "opacity", "Opacity"); }
+        NumberField { label: Lang.t("panels", "opacity", "Opacity"); pad: 11px; value: root.effect.noise-opacity; suffix: "%"; field-id: "eff-noise-opacity:" + root.effect.index; }
     }
     if root.effect.noise-type != 2: VerticalLayout {
         spacing: 4px;
-        FieldLabel { text: root.effect.noise-type == 1 ? "Colors" : "Noise"; }
+        FieldLabel { text: root.effect.noise-type == 1 ? Lang.t("panels", "noiseColors", "Colors") : Lang.t("panels", "noise", "Noise"); }
         VerticalLayout {
             spacing: 6px;
             ColorField {
-                label: "Noise";
+                label: Lang.t("panels", "noise", "Noise");
                 css: root.effect.swatch;
                 hex: root.effect.hex;
                 percent: root.effect.opacity;
@@ -1913,7 +1914,7 @@ component NoiseSettings inherits VerticalLayout {
                 open(y) => { root.open-color("noise:" + root.effect.index, y); }
             }
             if root.effect.has-second: ColorField {
-                label: "Second color";
+                label: Lang.t("panels", "noiseSecondColor", "Second color");
                 css: root.effect.second-swatch;
                 hex: root.effect.second-hex;
                 percent: root.effect.second-opacity;
@@ -1929,16 +1930,16 @@ component NoiseSettings inherits VerticalLayout {
 component TextureSettings inherits VerticalLayout {
     in property <EffectRowData> effect;
     spacing: 6px;
-    GrainSize { label: "Size"; effect: root.effect; }
+    GrainSize { label: Lang.t("panels", "grainSize", "Size"); effect: root.effect; }
     VerticalLayout {
         spacing: 4px;
-        FieldLabel { text: "Radius"; }
-        NumberField { label: "Radius"; pad: 11px; value: root.effect.radius; field-id: "eff-radius:" + root.effect.index; }
+        FieldLabel { text: Lang.t("panels", "radius", "Radius"); }
+        NumberField { label: Lang.t("panels", "radius", "Radius"); pad: 11px; value: root.effect.radius; field-id: "eff-radius:" + root.effect.index; }
     }
     Rectangle {
         height: 16px;
         accessible-role: checkbox;
-        accessible-label: "Clip to shape";
+        accessible-label: Lang.t("panels", "clipToShape", "Clip to shape");
         accessible-checkable: true;
         accessible-checked: root.effect.clips;
         accessible-action-default => { self.toggle(); }
@@ -1963,7 +1964,7 @@ component TextureSettings inherits VerticalLayout {
             }
             Text {
                 horizontal-stretch: 1;
-                text: "Clip to shape";
+                text: Lang.t("panels", "clipToShape", "Clip to shape");
                 vertical-alignment: center;
                 font-size: 12px;
                 letter-spacing: Theme.tracking;
@@ -2068,7 +2069,7 @@ component PaintRow inherits HorizontalLayout {
             height: parent.height;
             background: transparent;
             show-border: false;
-            label: "Opacity";
+            label: Lang.t("panels", "opacity", "Opacity");
             value: root.paint.opacity;
             suffix: "%";
             field-id: root.kind + "-opacity:" + root.paint.index;
@@ -2081,7 +2082,7 @@ component PaintRow inherits HorizontalLayout {
             border-radius: 4px;
             background: pr-bind-t.has-hover ? Theme.hover : transparent;
             accessible-role: button;
-            accessible-label: "Apply variable";
+            accessible-label: Lang.t("panels", "applyVariable", "Apply variable");
             accessible-action-default => { Vars.pick-beside = self.absolute-position.x + self.width / 2 + 18px; Vars.pick-open-for(root.kind + ":" + root.paint.index, self.absolute-position.y + self.height / 2 - 10px); }
             Image {
                 width: 12px;
@@ -2094,13 +2095,13 @@ component PaintRow inherits HorizontalLayout {
                 mouse-cursor: pointer;
                 clicked => { Vars.pick-beside = self.absolute-position.x + self.width / 2 + 18px; Vars.pick-open-for(root.kind + ":" + root.paint.index, self.absolute-position.y + self.height / 2 - 10px); }
             }
-            Tip { label: root.bound.state == 1 ? root.bound.name : "Apply variable"; hovered: pr-bind-t.has-hover; pressed: pr-bind-t.pressed; }
+            Tip { label: root.bound.state == 1 ? root.bound.name : Lang.t("panels", "applyVariable", "Apply variable"); hovered: pr-bind-t.has-hover; pressed: pr-bind-t.pressed; }
         }
     }
     if root.kind != "page": PanelIconButton {
         y: 2px;
         icon: root.paint.visible ? @image-url("icons/eye.svg") : @image-url("icons/eye-off.svg");
-        label: "Toggle visibility";
+        label: Lang.t("panels", "toggleVisibility", "Toggle visibility");
         clicked => { Panels.action(root.kind + "-visible:" + root.paint.index); }
     }
     if root.kind != "page": PanelIconButton {
@@ -2203,9 +2204,9 @@ component DesignPanel inherits Rectangle {
     callback open-fonts(length);
     pure function scale-anchor-label(index: int) -> string {
         // `ScaleAnchorGrid.vue`'s labels.
-        return index == 0 ? "Top left" : index == 1 ? "Top" : index == 2 ? "Top right"
-            : index == 3 ? "Left" : index == 4 ? "Center" : index == 5 ? "Right"
-            : index == 6 ? "Bottom left" : index == 7 ? "Bottom" : "Bottom right";
+        return index == 0 ? Lang.t("panels", "scaleAnchorTopLeft", "Top left") : index == 1 ? Lang.t("panels", "scaleAnchorTop", "Top") : index == 2 ? Lang.t("panels", "scaleAnchorTopRight", "Top right")
+            : index == 3 ? Lang.t("panels", "scaleAnchorLeft", "Left") : index == 4 ? Lang.t("panels", "scaleAnchorCenter", "Center") : index == 5 ? Lang.t("panels", "scaleAnchorRight", "Right")
+            : index == 6 ? Lang.t("panels", "scaleAnchorBottomLeft", "Bottom left") : index == 7 ? Lang.t("panels", "scaleAnchorBottom", "Bottom") : Lang.t("panels", "scaleAnchorBottomRight", "Bottom right");
     }
     flick := Flickable {
         width: parent.width;
@@ -2220,8 +2221,8 @@ component DesignPanel inherits Rectangle {
             alignment: start;
             // Frame presets section (`FramePresetsSection.vue`) when FRAME tool is active.
             if Panels.active-tool == "FRAME": Section {
-                title: "Frame";
-                SectionHeading { title: "Frame"; }
+                title: Lang.t("panels", "frame", "Frame");
+                SectionHeading { title: Lang.t("panels", "frame", "Frame"); }
                 for cat in Panels.frame-preset-categories: VerticalLayout {
                     spacing: 2px;
                     Rectangle {
@@ -2304,8 +2305,8 @@ component DesignPanel inherits Rectangle {
             }
             // Scale section (`ScaleSection.vue`) when SCALE tool is active.
             if Panels.active-tool == "SCALE" && Panels.show-scale-section: Section {
-                title: "Scale";
-                SectionHeading { title: "Scale"; }
+                title: Lang.t("panels", "scale", "Scale");
+                SectionHeading { title: Lang.t("panels", "scale", "Scale"); }
                 HorizontalLayout {
                     spacing: 8px;
                     VerticalLayout {
@@ -2313,10 +2314,10 @@ component DesignPanel inherits Rectangle {
                         spacing: 6px;
                         HorizontalLayout {
                             spacing: 6px;
-                            NumberField { horizontal-stretch: 1; label: "Width"; prefix: "W"; value: Panels.scale-width; field-id: "scale-width"; }
-                            NumberField { horizontal-stretch: 1; label: "Height"; prefix: "H"; value: Panels.scale-height; field-id: "scale-height"; }
+                            NumberField { horizontal-stretch: 1; label: Lang.t("panels", "width", "Width"); prefix: "W"; value: Panels.scale-width; field-id: "scale-width"; }
+                            NumberField { horizontal-stretch: 1; label: Lang.t("panels", "height", "Height"); prefix: "H"; value: Panels.scale-height; field-id: "scale-height"; }
                         }
-                        NumberField { label: "Scale factor"; has-icon: true; icon: @image-url("icons/scaling.svg"); value: Panels.scale-factor; suffix: "x"; field-id: "scale-factor"; }
+                        NumberField { label: Lang.t("panels", "scaleFactor", "Scale factor"); has-icon: true; icon: @image-url("icons/scaling.svg"); value: Panels.scale-factor; suffix: "x"; field-id: "scale-factor"; }
                     }
                     // 3x3 scale anchor grid.
                     Rectangle {
@@ -2450,7 +2451,7 @@ component DesignPanel inherits Rectangle {
                     if U4.show-add-variant: PanelIconButton {
                         y: (parent.height - self.height) / 2;
                         icon: @image-url("icons/diamond-plus.svg");
-                        label: "Add variant";
+                        label: Lang.t("panels", "addVariant", "Add variant");
                         clicked => { U4.component-action("add-variant"); }
                     }
                     if Comp.can-link-swap: CompSwapLinkButton { y: (parent.height - self.height) / 2; }
@@ -2458,7 +2459,7 @@ component DesignPanel inherits Rectangle {
                     if U4.is-replaced-layer: PanelIconButton {
                         y: (parent.height - self.height) / 2;
                         icon: @image-url("icons/rotate-ccw.svg");
-                        label: "Restore component layer";
+                        label: Lang.t("panels", "restoreComponentLayer", "Restore component layer");
                         enabled: U4.can-edit-selected;
                         clicked => { U4.component-action("restore-layer"); }
                     }
@@ -2480,39 +2481,39 @@ component DesignPanel inherits Rectangle {
                     if U4.show-combine-variants: PanelIconButton {
                         y: (parent.height - self.height) / 2;
                         icon: @image-url("icons/component.svg");
-                        label: "Combine as variants";
+                        label: Lang.t("panels", "combineAsVariants", "Combine as variants");
                         clicked => { U4.component-action("combine-as-variants"); }
                     }
                     if U4.can-reset-layer-overrides: PanelIconButton {
                         y: (parent.height - self.height) / 2;
                         icon: @image-url("icons/rotate-ccw.svg");
-                        label: "Reset layer changes";
+                        label: Lang.t("commands", "resetLayerChanges", "Reset layer changes");
                         clicked => { U4.component-action("reset-layer-overrides"); }
                     }
                     if U4.is-instance: PanelIconButton {
                         y: (parent.height - self.height) / 2;
                         icon: @image-url("icons/upload.svg");
-                        label: "Push overrides to main";
+                        label: Lang.t("commands", "pushChangesToMainComponent", "Push overrides to main");
                         enabled: U4.can-push-overrides;
                         clicked => { U4.component-action("push-overrides"); }
                     }
                     if U4.is-instance: PanelIconButton {
                         y: (parent.height - self.height) / 2;
                         icon: @image-url("icons/rotate-ccw.svg");
-                        label: "Reset all changes";
+                        label: Lang.t("commands", "resetAllChanges", "Reset all changes");
                         enabled: U4.can-reset-overrides;
                         clicked => { U4.component-action("reset-overrides"); }
                     }
                     if U4.is-instance: PanelIconButton {
                         y: (parent.height - self.height) / 2;
                         icon: @image-url("icons/crosshair.svg");
-                        label: "Go to main component";
+                        label: Lang.t("panels", "goToMainComponent", "Go to main component");
                         clicked => { U4.component-action("go-to-main"); }
                     }
                     if U4.is-instance: PanelIconButton {
                         y: (parent.height - self.height) / 2;
                         icon: @image-url("icons/unlink.svg");
-                        label: "Detach instance";
+                        label: Lang.t("commands", "detachInstance", "Detach instance");
                         clicked => { U4.component-action("detach-instance"); }
                     }
                 }
@@ -2529,12 +2530,12 @@ component DesignPanel inherits Rectangle {
             // The first section starts lower (`first-of-type:pt-2.5`).
             if Panels.design-mode != 0: Rectangle { height: 4px; }
             if Panels.design-mode == 0: Section {
-                title: "Page";
+                title: Lang.t("panels", "page", "Page");
                 SectionHeading {
-                    title: "Page";
+                    title: Lang.t("panels", "page", "Page");
                     if Panels.has-mode-choices: PanelIconButton {
                         icon: @image-url("icons/swatch-book.svg");
-                        label: "Apply variable mode";
+                        label: Lang.t("panels", "applyVariableMode", "Apply variable mode");
                         clicked => { Vars.mode-menu-toggle(self.absolute-position.y + 14px); }
                     }
                 }
@@ -2552,7 +2553,7 @@ component DesignPanel inherits Rectangle {
                             kind-label: "solid fill",
                         };
                         kind: "page";
-                        section-label: "Background";
+                        section-label: Lang.t("panels", "pageBackground", "Background");
                         remove-label: "";
                         open(y) => { root.open-color("page", self.absolute-position.y + 14px); }
                     }
@@ -2582,30 +2583,30 @@ component DesignPanel inherits Rectangle {
                         size: 20px;
                         icon-size: 12px;
                         icon: @image-url("icons/minus.svg");
-                        label: "Remove " + vm.col-name + " mode";
+                        label: Lang.fill(Lang.t("panels", "removeVariableMode", "Remove {collection} mode"), ["collection", vm.col-name]);
                         clicked => { Panels.action("var-mode-remove:" + vm.col-id); }
                     }
                 }
             }
             if Panels.design-mode == 0: Section {
-                title: "Variables";
+                title: Lang.t("panels", "variables", "Variables");
                 SectionHeading {
-                    title: "Variables";
+                    title: Lang.t("panels", "variables", "Variables");
                     PanelIconButton {
                         icon: @image-url("icons/variables.svg");
-                        label: "Open variables";
+                        label: Lang.t("panels", "openVariables", "Open variables");
                         clicked => { U4.variables-open-dialog(); }
                     }
                 }
                 if !U4.has-variable-collections: Text {
-                    text: "No local variables";
+                    text: Lang.t("panels", "noLocalVariables", "No local variables");
                     font-size: 11px;
                     letter-spacing: Theme.tracking;
                     color: Theme.muted;
                     accessible-role: text;
                 }
                 if U4.has-variable-collections: Text {
-                    text: U4.var-collection-count + (U4.var-collection-count == 1 ? " collection · " : " collections · ") + U4.var-count + (U4.var-count == 1 ? " variable" : " variables");
+                    text: Lang.count("notifications", "collectionsCount", U4.var-collection-count, U4.var-collection-count + (U4.var-collection-count == 1 ? " collection" : " collections")) + " · " + Lang.count("notifications", "variablesCount", U4.var-count, U4.var-count + (U4.var-count == 1 ? " variable" : " variables"));
                     font-size: 11px;
                     letter-spacing: Theme.tracking;
                     color: Theme.muted;
@@ -2613,12 +2614,12 @@ component DesignPanel inherits Rectangle {
                 }
             }
             if Panels.design-mode == 0: Section {
-                title: "Design memory";
+                title: Lang.t("designMemory", "designMemory", "Design memory");
                 SectionHeading {
-                    title: "Design memory";
+                    title: Lang.t("designMemory", "designMemory", "Design memory");
                     if U4.dm-exists: PanelIconButton {
                         icon: @image-url("icons/square-arrow-out-up-right.svg");
-                        label: "Edit design memory";
+                        label: Lang.t("designMemory", "editDesignMemory", "Edit design memory");
                         clicked => { U4.dm-open-dialog(); }
                     }
                 }
@@ -2643,7 +2644,7 @@ component DesignPanel inherits Rectangle {
                 if !U4.dm-exists: VerticalLayout {
                     spacing: 6px;
                     Text {
-                        text: "Colors, fonts, and spacing that agents must follow in this document.";
+                        text: Lang.t("designMemory", "emptyHint", "Colors, fonts, and spacing that agents must follow in this document.");
                         font-size: 11px;
                         letter-spacing: Theme.tracking;
                         color: Theme.muted;
@@ -2660,10 +2661,10 @@ component DesignPanel inherits Rectangle {
                             border-width: 1px;
                             border-color: Theme.border;
                             accessible-role: button;
-                            accessible-label: "Create from this document";
+                            accessible-label: Lang.t("designMemory", "createFromDocument", "Create from this document");
                             accessible-action-default => { U4.dm-create-from-doc(); }
                             dm-create-txt := Text {
-                                text: "Create from this document";
+                                text: Lang.t("designMemory", "createFromDocument", "Create from this document");
                                 font-size: 11px;
                                 letter-spacing: Theme.tracking;
                                 font-weight: Theme.weight-medium;
@@ -2682,20 +2683,20 @@ component DesignPanel inherits Rectangle {
             }
             if Comp.show-instance: InstancePropertiesSection {}
             if U4.comp-show-docs: Section {
-                title: "Description";
+                title: Lang.t("panels", "description", "Description");
                 SectionHeading {
-                    title: "Description";
+                    title: Lang.t("panels", "description", "Description");
                 }
-                DocumentationLabel { text: "Description"; }
+                DocumentationLabel { text: Lang.t("panels", "description", "Description"); }
                 if !U4.comp-docs-readonly: CompArea {
                     height: 76.5px;
                     id: "description";
-                    label: "Description";
+                    label: Lang.t("panels", "description", "Description");
                     value: U4.comp-description;
-                    placeholder: "Describe this component";
+                    placeholder: Lang.t("panels", "componentDescriptionPlaceholder", "Describe this component");
                 }
                 if U4.comp-docs-readonly: Text {
-                    text: U4.comp-description != "" ? U4.comp-description : "No description yet.";
+                    text: U4.comp-description != "" ? U4.comp-description : Lang.t("panels", "componentDocumentationEmpty", "No description yet.");
                     font-size: 11px;
                     letter-spacing: Theme.tracking;
                     color: Theme.surface;
@@ -2703,7 +2704,7 @@ component DesignPanel inherits Rectangle {
                     accessible-role: text;
                 }
                 Rectangle { height: 0px; }
-                DocumentationLabel { text: "Documentation link"; }
+                DocumentationLabel { text: Lang.t("panels", "componentDocumentationLink", "Documentation link"); }
                 if !U4.comp-docs-readonly: Rectangle {
                     height: 28px;
                     border-radius: 8px;
@@ -2725,13 +2726,13 @@ component DesignPanel inherits Rectangle {
                         vertical-alignment: center;
                         single-line: true;
                         accessible-role: text-input;
-                        accessible-label: "Documentation link";
+                        accessible-label: Lang.t("panels", "componentDocumentationLink", "Documentation link");
                         accepted => { U4.comp-set-doc-link(self.text); self.clear-focus(); }
                     }
                     if U4.comp-doc-link == "": Text {
                         x: 11px;
                         height: parent.height;
-                        text: "https://example.com/docs";
+                        text: Lang.t("panels", "componentDocumentationLinkPlaceholder", "https://example.com/docs");
                         font-size: 12px;
                         letter-spacing: Theme.tracking;
                         color: Theme.muted;
@@ -2740,7 +2741,7 @@ component DesignPanel inherits Rectangle {
                     }
                 }
                 if U4.comp-doc-link-invalid: Text {
-                    text: "Enter a URL that starts with http:// or https://.";
+                    text: Lang.t("panels", "componentDocumentationInvalid", "Enter a URL that starts with http:// or https://.");
                     font-size: 10px;
                     letter-spacing: Theme.tracking;
                     color: Theme.error;
@@ -2758,12 +2759,12 @@ component DesignPanel inherits Rectangle {
             }
             ComponentSections {}
             if Panels.show-frame-preset: Section {
-                title: "Frame";
+                title: Lang.t("panels", "frame", "Frame");
                 SectionHeading {
-                    title: "Frame";
+                    title: Lang.t("panels", "frame", "Frame");
                 }
                 SelectBox {
-                    label: "Frame preset";
+                    label: Lang.t("panels", "framePreset", "Frame preset");
                     value: Panels.frame-preset;
                     menu: "frame-preset";
                 }
@@ -2775,12 +2776,12 @@ component DesignPanel inherits Rectangle {
                 BoardControls { open-menu(field, x, y, w) => { Panels.open-menu(field, x, y, w); } }
             }
             if Panels.show-position: Section {
-                title: "Position";
+                title: Lang.t("panels", "position", "Position");
                 SectionHeading {
-                    title: "Position";
+                    title: Lang.t("panels", "position", "Position");
                     if Panels.in-auto-layout: PanelIconButton {
                         icon: @image-url("icons/scan.svg");
-                        label: "Ignore auto layout";
+                        label: Lang.t("panels", "ignoreAutoLayout", "Ignore auto layout");
                         active: Panels.ignores-auto-layout;
                         clicked => { Panels.action("ignore-al"); }
                     }
@@ -2788,21 +2789,21 @@ component DesignPanel inherits Rectangle {
                 HorizontalLayout {
                     height: 24px;
                     accessible-role: groupbox;
-                    accessible-label: "Position";
+                    accessible-label: Lang.t("panels", "position", "Position");
                     spacing: 2px;
                     PanelIconButton {
                         icon: @image-url("icons/align-start-vertical.svg");
-                        label: "Align left";
+                        label: Lang.t("panels", "alignLeft", "Align left");
                         clicked => { Panels.action("align-left"); }
                     }
                     PanelIconButton {
                         icon: @image-url("icons/align-center-vertical.svg");
-                        label: "Align center horizontally";
+                        label: Lang.t("panels", "alignCenterHorizontally", "Align center horizontally");
                         clicked => { Panels.action("align-center-h"); }
                     }
                     PanelIconButton {
                         icon: @image-url("icons/align-end-vertical.svg");
-                        label: "Align right";
+                        label: Lang.t("panels", "alignRight", "Align right");
                         clicked => { Panels.action("align-right"); }
                     }
                     Rectangle {
@@ -2810,35 +2811,35 @@ component DesignPanel inherits Rectangle {
                     }
                     PanelIconButton {
                         icon: @image-url("icons/align-start-horizontal.svg");
-                        label: "Align top";
+                        label: Lang.t("panels", "alignTop", "Align top");
                         clicked => { Panels.action("align-top"); }
                     }
                     PanelIconButton {
                         icon: @image-url("icons/align-center-horizontal.svg");
-                        label: "Align center vertically";
+                        label: Lang.t("panels", "alignCenterVertically", "Align center vertically");
                         clicked => { Panels.action("align-center-v"); }
                     }
                     PanelIconButton {
                         icon: @image-url("icons/align-end-horizontal.svg");
-                        label: "Align bottom";
+                        label: Lang.t("panels", "alignBottom", "Align bottom");
                         clicked => { Panels.action("align-bottom"); }
                     }
                     if Panels.can-tidy: PanelIconButton {
                         icon: @image-url("icons/ellipsis.svg");
-                        label: "More actions";
+                        label: Lang.t("panels", "moreAlignmentActions", "More actions");
                         clicked => { Panels.open-menu("align-more", self.absolute-position.x, self.absolute-position.y, self.width); }
                     }
                 }
                 HorizontalLayout {
                     spacing: 6px;
                     NumberField {
-                        label: "X Axis";
+                        label: Lang.t("panels", "xAxis", "X Axis");
                         prefix: "X";
                         value: Panels.x;
                         field-id: "x";
                     }
                     NumberField {
-                        label: "Y Axis";
+                        label: Lang.t("panels", "yAxis", "Y Axis");
                         prefix: "Y";
                         value: Panels.y;
                         field-id: "y";
@@ -2849,7 +2850,7 @@ component DesignPanel inherits Rectangle {
                     spacing: 6px;
                     NumberField {
                         width: root.half;
-                        label: "Rotation";
+                        label: Lang.t("panels", "rotation", "Rotation");
                         has-icon: true;
                         icon: @image-url("icons/rotate-cw.svg");
                         value: Panels.rotation;
@@ -2862,27 +2863,27 @@ component DesignPanel inherits Rectangle {
                         PanelIconButton {
                             y: 2px;
                             icon: @image-url("icons/flip-horizontal-2.svg");
-                            label: "Flip horizontal";
+                            label: Lang.t("panels", "flipHorizontal", "Flip horizontal");
                             clicked => { Panels.action("flip-h"); }
                         }
                         PanelIconButton {
                             y: 2px;
                             icon: @image-url("icons/flip-vertical-2.svg");
-                            label: "Flip vertical";
+                            label: Lang.t("panels", "flipVertical", "Flip vertical");
                             clicked => { Panels.action("flip-v"); }
                         }
                         PanelIconButton {
                             y: 2px;
                             icon: @image-url("icons/rotate-cw-square.svg");
-                            label: "Rotate 90°";
+                            label: Lang.t("panels", "rotate90", "Rotate 90°");
                             clicked => { Panels.action("rotate-90"); }
                         }
                     }
                 }
             }
             if Panels.show-constraints: Section {
-                title: "Constraints";
-                SectionHeading { title: "Constraints"; }
+                title: Lang.t("panels", "constraints", "Constraints");
+                SectionHeading { title: Lang.t("panels", "constraints", "Constraints"); }
                 HorizontalLayout {
                     spacing: 10px;
                     // Interactive pin box matching `ConstraintsPinControl.vue`.
@@ -2953,18 +2954,18 @@ component DesignPanel inherits Rectangle {
                         spacing: 6px;
                         VerticalLayout {
                             spacing: 4px;
-                            FieldLabel { text: "Horizontal constraint"; }
+                            FieldLabel { text: Lang.t("panels", "horizontalConstraint", "Horizontal constraint"); }
                             SelectBox {
-                                label: "Horizontal constraint";
+                                label: Lang.t("panels", "horizontalConstraint", "Horizontal constraint");
                                 value: Panels.constraint-h-label;
                                 menu: "constraint-h";
                             }
                         }
                         VerticalLayout {
                             spacing: 4px;
-                            FieldLabel { text: "Vertical constraint"; }
+                            FieldLabel { text: Lang.t("panels", "verticalConstraint", "Vertical constraint"); }
                             SelectBox {
-                                label: "Vertical constraint";
+                                label: Lang.t("panels", "verticalConstraint", "Vertical constraint");
                                 value: Panels.constraint-v-label;
                                 menu: "constraint-v";
                             }
@@ -2973,19 +2974,19 @@ component DesignPanel inherits Rectangle {
                 }
             }
             if Panels.show-layout: Section {
-                title: Panels.auto-layout ? "Auto layout" : "Layout";
+                title: Panels.auto-layout ? Lang.t("panels", "autoLayout", "Auto layout") : Lang.t("panels", "layout", "Layout");
                 SectionHeading {
-                    title: Panels.auto-layout ? "Auto layout" : "Layout";
+                    title: Panels.auto-layout ? Lang.t("panels", "autoLayout", "Auto layout") : Lang.t("panels", "layout", "Layout");
                     OverrideMark { group: "size"; on: Comp.marks.size; }
                     if Comp.marks.has-auto-layout: OverrideMark { group: "autoLayout"; on: Comp.marks.auto-layout; }
                     PanelIconButton {
                         icon: @image-url("icons/layout-panel-top.svg");
-                        label: Panels.auto-layout ? "Remove auto layout" : "Add auto layout";
+                        label: Panels.auto-layout ? Lang.t("panels", "removeAutoLayout", "Remove auto layout") : Lang.t("panels", "addAutoLayout", "Add auto layout");
                         active: Panels.auto-layout;
                         clicked => { Panels.action(Panels.auto-layout ? "remove-auto-layout" : "add-auto-layout"); }
                     }
                 }
-                if Panels.show-flow || Panels.sel-show-flow: RowLabel { text: "Flow"; }
+                if Panels.show-flow || Panels.sel-show-flow: RowLabel { text: Lang.t("panels", "flow", "Flow"); }
                 if Panels.show-flow || Panels.sel-show-flow: HorizontalLayout {
                     height: 28px;
                     spacing: 6px;
@@ -2994,15 +2995,15 @@ component DesignPanel inherits Rectangle {
                         border-radius: 8px;
                         background: Theme.well;
                         accessible-role: groupbox;
-                        accessible-label: "Flow";
+                        accessible-label: Lang.t("panels", "flow", "Flow");
                         HorizontalLayout {
                             padding: 2px;
                             spacing: 2px;
                             for flow[i] in [
-                                { label: "Freeform", icon: @image-url("icons/move.svg") },
-                                { label: "Vertical layout", icon: @image-url("icons/rows-2.svg") },
-                                { label: "Horizontal layout", icon: @image-url("icons/columns-2.svg") },
-                                { label: "Grid layout", icon: @image-url("icons/layout-grid.svg") },
+                                { label: Lang.t("panels", "freeform", "Freeform"), icon: @image-url("icons/move.svg") },
+                                { label: Lang.t("panels", "layoutVertical", "Vertical layout"), icon: @image-url("icons/rows-2.svg") },
+                                { label: Lang.t("panels", "layoutHorizontal", "Horizontal layout"), icon: @image-url("icons/columns-2.svg") },
+                                { label: Lang.t("panels", "layoutGrid", "Grid layout"), icon: @image-url("icons/layout-grid.svg") },
                             ]: Rectangle {
                                 border-radius: 6px;
                                 background: Panels.layout-flow == i ? Theme.raised : transparent;
@@ -3027,7 +3028,7 @@ component DesignPanel inherits Rectangle {
                     if Panels.is-flex-layout: PanelIconButton {
                         y: 2px;
                         icon: @image-url("icons/wrap-text.svg");
-                        label: "Wrap layout";
+                        label: Lang.t("panels", "layoutWrap", "Wrap layout");
                         active: Panels.layout-wrap;
                         clicked => { Panels.action("al-wrap"); }
                     }
@@ -3035,23 +3036,23 @@ component DesignPanel inherits Rectangle {
                 if Panels.show-text-resize: VerticalLayout {
                     spacing: 4px;
                     padding-bottom: 6px;
-                    FieldLabel { text: "Resizing"; }
+                    FieldLabel { text: Lang.t("panels", "resizing", "Resizing"); }
                     TextResizeControl {}
                 }
                 if !Panels.show-text-resize || Panels.multi-layout: RowLabel {
-                    text: "Dimensions";
+                    text: Lang.t("panels", "dimensions", "Dimensions");
                     above: Panels.show-text-resize ? 0px : Panels.show-flow || Panels.sel-show-flow ? 2px : 8px;
                 }
                 if Panels.multi-layout: HorizontalLayout {
                     spacing: 6px;
                     NumberField {
-                        label: "Width";
+                        label: Lang.t("panels", "width", "Width");
                         prefix: "W";
                         value: Panels.width;
                         field-id: "width";
                     }
                     NumberField {
-                        label: "Height";
+                        label: Lang.t("panels", "height", "Height");
                         prefix: "H";
                         value: Panels.height;
                         field-id: "height";
@@ -3059,7 +3060,7 @@ component DesignPanel inherits Rectangle {
                 }
                 if !Panels.multi-layout: NumberField {
                     width: root.width - 56px;
-                    label: "Width";
+                    label: Lang.t("panels", "width", "Width");
                     prefix: "W";
                     value: Panels.width;
                     field-id: "width";
@@ -3072,7 +3073,7 @@ component DesignPanel inherits Rectangle {
                     spacing: 8px;
                     NumberField {
                         width: root.width - 56px;
-                        label: "Height";
+                        label: Lang.t("panels", "height", "Height");
                         prefix: "H";
                         value: Panels.height;
                         field-id: "height";
@@ -3084,7 +3085,7 @@ component DesignPanel inherits Rectangle {
                     PanelIconButton {
                         y: 2px;
                         icon: @image-url("icons/proportions.svg");
-                        label: "Lock aspect ratio";
+                        label: Lang.t("panels", "lockAspectRatio", "Lock aspect ratio");
                         active: Panels.ratio-locked;
                         clicked => { Panels.action("lock-ratio"); }
                     }
@@ -3093,8 +3094,8 @@ component DesignPanel inherits Rectangle {
                     spacing: 6px;
                     if Panels.has-min-w: NumberField {
                         horizontal-stretch: 1;
-                        label: "Min W";
-                        prefix: "Min W";
+                        label: Lang.t("panels", "minWidthShort", "Min W");
+                        prefix: Lang.t("panels", "minWidthShort", "Min W");
                         value: Panels.min-w;
                         field-id: "min-w";
                         menu: "size-limit-menu:minWidth";
@@ -3103,8 +3104,8 @@ component DesignPanel inherits Rectangle {
                     }
                     if Panels.has-max-w: NumberField {
                         horizontal-stretch: 1;
-                        label: "Max W";
-                        prefix: "Max W";
+                        label: Lang.t("panels", "maxWidthShort", "Max W");
+                        prefix: Lang.t("panels", "maxWidthShort", "Max W");
                         value: Panels.max-w;
                         field-id: "max-w";
                         menu: "size-limit-menu:maxWidth";
@@ -3116,8 +3117,8 @@ component DesignPanel inherits Rectangle {
                     spacing: 6px;
                     if Panels.has-min-h: NumberField {
                         horizontal-stretch: 1;
-                        label: "Min H";
-                        prefix: "Min H";
+                        label: Lang.t("panels", "minHeightShort", "Min H");
+                        prefix: Lang.t("panels", "minHeightShort", "Min H");
                         value: Panels.min-h;
                         field-id: "min-h";
                         menu: "size-limit-menu:minHeight";
@@ -3126,8 +3127,8 @@ component DesignPanel inherits Rectangle {
                     }
                     if Panels.has-max-h: NumberField {
                         horizontal-stretch: 1;
-                        label: "Max H";
-                        prefix: "Max H";
+                        label: Lang.t("panels", "maxHeightShort", "Max H");
+                        prefix: Lang.t("panels", "maxHeightShort", "Max H");
                         value: Panels.max-h;
                         field-id: "max-h";
                         menu: "size-limit-menu:maxHeight";
@@ -3145,7 +3146,7 @@ component DesignPanel inherits Rectangle {
                         border-width: 1px;
                         border-color: Theme.divider;
                         accessible-role: combobox;
-                        accessible-label: "Add size limit";
+                        accessible-label: Lang.t("panels", "addSizeLimit", "Add size limit");
                         accessible-action-default => { Panels.open-menu("size-limit-add", self.absolute-position.x, self.absolute-position.y, 130px); }
                         HorizontalLayout {
                             padding-left: 6px;
@@ -3161,7 +3162,7 @@ component DesignPanel inherits Rectangle {
                                 }
                             }
                             asl-lbl := Text {
-                                text: "Add size limit";
+                                text: Lang.t("panels", "addSizeLimit", "Add size limit");
                                 font-size: 11px;
                                 letter-spacing: Theme.tracking;
                                 color: Theme.muted;
@@ -3187,7 +3188,7 @@ component DesignPanel inherits Rectangle {
                         border-width: 1px;
                         border-color: Theme.border;
                         accessible-role: checkbox;
-                        accessible-label: "Absolute position";
+                        accessible-label: Lang.t("panels", "absolutePosition", "Absolute position");
                         accessible-checkable: true;
                         accessible-checked: Panels.ignores-auto-layout;
                         accessible-action-default => { Panels.action("abs-pos"); }
@@ -3200,7 +3201,7 @@ component DesignPanel inherits Rectangle {
                         TouchArea { clicked => { Panels.action("abs-pos"); } }
                     }
                     Text {
-                        text: "Absolute position";
+                        text: Lang.t("panels", "absolutePosition", "Absolute position");
                         vertical-alignment: center;
                         font-size: 12px;
                         letter-spacing: Theme.tracking;
@@ -3210,39 +3211,39 @@ component DesignPanel inherits Rectangle {
                 }
                 if Panels.is-grid-child: VerticalLayout {
                     spacing: 6px;
-                    FieldLabel { text: "Grid placement"; }
+                    FieldLabel { text: Lang.t("panels", "gridPlacement", "Grid placement"); }
                     HorizontalLayout {
                         spacing: 6px;
-                        NumberField { horizontal-stretch: 1; label: "Column start"; prefix: "C"; value: Panels.grid-col-start; field-id: "grid-col-start"; }
-                        NumberField { horizontal-stretch: 1; label: "Row start"; prefix: "R"; value: Panels.grid-row-start; field-id: "grid-row-start"; }
+                        NumberField { horizontal-stretch: 1; label: Lang.t("panels", "gridColumnStart", "Column start"); prefix: "C"; value: Panels.grid-col-start; field-id: "grid-col-start"; }
+                        NumberField { horizontal-stretch: 1; label: Lang.t("panels", "gridRowStart", "Row start"); prefix: "R"; value: Panels.grid-row-start; field-id: "grid-row-start"; }
                     }
                     HorizontalLayout {
                         spacing: 6px;
-                        NumberField { horizontal-stretch: 1; label: "Column span"; prefix: "CS"; value: Panels.grid-col-span; field-id: "grid-col-span"; }
-                        NumberField { horizontal-stretch: 1; label: "Row span"; prefix: "RS"; value: Panels.grid-row-span; field-id: "grid-row-span"; }
+                        NumberField { horizontal-stretch: 1; label: Lang.t("panels", "gridColumnSpan", "Column span"); prefix: "CS"; value: Panels.grid-col-span; field-id: "grid-col-span"; }
+                        NumberField { horizontal-stretch: 1; label: Lang.t("panels", "gridRowSpan", "Row span"); prefix: "RS"; value: Panels.grid-row-span; field-id: "grid-row-span"; }
                     }
                     HorizontalLayout {
                         spacing: 6px;
                         VerticalLayout {
                             horizontal-stretch: 1;
                             spacing: 4px;
-                            FieldLabel { text: "Horizontal alignment"; }
-                            SelectBox { label: "Horizontal alignment"; value: Panels.grid-child-align-h; menu: "grid-child-align-h"; }
+                            FieldLabel { text: Lang.t("panels", "gridHorizontalAlign", "Horizontal alignment"); }
+                            SelectBox { label: Lang.t("panels", "gridHorizontalAlign", "Horizontal alignment"); value: Panels.grid-child-align-h; menu: "grid-child-align-h"; }
                         }
                         VerticalLayout {
                             horizontal-stretch: 1;
                             spacing: 4px;
-                            FieldLabel { text: "Vertical alignment"; }
-                            SelectBox { label: "Vertical alignment"; value: Panels.grid-child-align-v; menu: "grid-child-align-v"; }
+                            FieldLabel { text: Lang.t("panels", "gridVerticalAlign", "Vertical alignment"); }
+                            SelectBox { label: Lang.t("panels", "gridVerticalAlign", "Vertical alignment"); value: Panels.grid-child-align-v; menu: "grid-child-align-v"; }
                         }
                     }
                 }
                 if Panels.sel-show-spacing: VerticalLayout {
                     spacing: 6px;
-                    RowLabel { text: "Spacing"; above: 2px; }
+                    RowLabel { text: Lang.t("panels", "spacing", "Spacing"); above: 2px; }
                     NumberField {
                         width: root.half;
-                        label: "Spacing";
+                        label: Lang.t("panels", "spacing", "Spacing");
                         has-icon: true;
                         icon: Panels.sel-spacing-h ? @image-url("icons/move-horizontal.svg") : @image-url("icons/move-vertical.svg");
                         value: Panels.sel-spacing;
@@ -3253,13 +3254,13 @@ component DesignPanel inherits Rectangle {
                     spacing: 6px;
                     VerticalLayout {
                         spacing: 6px;
-                        RowLabel { text: "Direction"; above: 2px; }
-                        SelectBox { label: "Direction"; value: Panels.layout-dir-label; menu: "layout-dir"; }
+                        RowLabel { text: Lang.t("panels", "direction", "Direction"); above: 2px; }
+                        SelectBox { label: Lang.t("panels", "direction", "Direction"); value: Panels.layout-dir-label; menu: "layout-dir"; }
                     }
                     HorizontalLayout {
                         spacing: 10px;
                         AlignGrid {
-                            label: "Alignment";
+                            label: Lang.t("panels", "alignment", "Alignment");
                             active: Panels.layout-align-cell;
                             select(cell) => { Panels.action("al-align:" + cell); }
                         }
@@ -3301,27 +3302,27 @@ component DesignPanel inherits Rectangle {
                             background: Panels.first-on-top ? Theme.accent : Theme.panel-field;
                             border-width: 1px; border-color: Theme.border;
                             accessible-role: checkbox;
-                            accessible-label: "First on top";
+                            accessible-label: Lang.t("panels", "firstOnTop", "First on top");
                             accessible-checkable: true;
                             accessible-checked: Panels.first-on-top;
                             accessible-action-default => { Panels.action("first-on-top"); }
                             if Panels.first-on-top: Image { width: 12px; height: 12px; source: @image-url("icons/check.svg"); colorize: Theme.white; accessible-role: none; }
                             TouchArea { clicked => { Panels.action("first-on-top"); } }
                         }
-                        Text { text: "First on top"; vertical-alignment: center; font-size: 12px; letter-spacing: Theme.tracking; color: Theme.surface; accessible-role: none; }
+                        Text { text: Lang.t("panels", "firstOnTop", "First on top"); vertical-alignment: center; font-size: 12px; letter-spacing: Theme.tracking; color: Theme.surface; accessible-role: none; }
                     }
                     if Panels.layout-wrap: HorizontalLayout {
                         spacing: 8px;
-                        Text { width: 78px; text: "Wrap alignment"; font-size: 11px; letter-spacing: Theme.tracking; color: Theme.muted; vertical-alignment: center; accessible-role: none; }
-                        SelectBox { horizontal-stretch: 1; label: "Wrap alignment"; value: Panels.wrap-align-label; menu: "wrap-align"; }
+                        Text { width: 78px; text: Lang.t("panels", "wrapAlignment", "Wrap alignment"); font-size: 11px; letter-spacing: Theme.tracking; color: Theme.muted; vertical-alignment: center; accessible-role: none; }
+                        SelectBox { horizontal-stretch: 1; label: Lang.t("panels", "wrapAlignment", "Wrap alignment"); value: Panels.wrap-align-label; menu: "wrap-align"; }
                     }
                 }
                 if Panels.is-grid-layout: VerticalLayout {
                     spacing: 6px;
                     HorizontalLayout {
                         SectionHeading {
-                            title: "Columns";
-                            PanelIconButton { icon: @image-url("icons/plus.svg"); label: "Add column"; clicked => { Panels.action("grid-track-add:col"); } }
+                            title: Lang.t("panels", "columns", "Columns");
+                            PanelIconButton { icon: @image-url("icons/plus.svg"); label: Lang.t("panels", "addGridColumn", "Add column"); clicked => { Panels.action("grid-track-add:col"); } }
                         }
                     }
                     for tr in Panels.grid-cols: HorizontalLayout {
@@ -3336,7 +3337,7 @@ component DesignPanel inherits Rectangle {
                         }
                         if tr.sizing == 2: Text {
                             horizontal-stretch: 1;
-                            text: tr.prefix + " Auto";
+                            text: tr.prefix + " " + Lang.t("panels", "auto", "Auto");
                             font-size: 11px;
                             letter-spacing: Theme.tracking;
                             color: Theme.muted;
@@ -3344,12 +3345,12 @@ component DesignPanel inherits Rectangle {
                             accessible-role: none;
                         }
                         SelectBox { width: 82px; label: "Track sizing"; value: tr.sizing-label; menu: "grid-track-sizing:col:" + tr.index; }
-                        if Panels.grid-cols.length > 1: PanelIconButton { y: 2px; icon: @image-url("icons/minus.svg"); label: "Remove column"; clicked => { Panels.action("grid-track-remove:col:" + tr.index); } }
+                        if Panels.grid-cols.length > 1: PanelIconButton { y: 2px; icon: @image-url("icons/minus.svg"); label: Lang.t("panels", "removeGridColumn", "Remove column"); clicked => { Panels.action("grid-track-remove:col:" + tr.index); } }
                     }
                     HorizontalLayout {
                         SectionHeading {
-                            title: "Rows";
-                            PanelIconButton { icon: @image-url("icons/plus.svg"); label: "Add row"; clicked => { Panels.action("grid-track-add:row"); } }
+                            title: Lang.t("panels", "rows", "Rows");
+                            PanelIconButton { icon: @image-url("icons/plus.svg"); label: Lang.t("panels", "addGridRow", "Add row"); clicked => { Panels.action("grid-track-add:row"); } }
                         }
                     }
                     for tr in Panels.grid-rows: HorizontalLayout {
@@ -3364,7 +3365,7 @@ component DesignPanel inherits Rectangle {
                         }
                         if tr.sizing == 2: Text {
                             horizontal-stretch: 1;
-                            text: tr.prefix + " Auto";
+                            text: tr.prefix + " " + Lang.t("panels", "auto", "Auto");
                             font-size: 11px;
                             letter-spacing: Theme.tracking;
                             color: Theme.muted;
@@ -3372,7 +3373,7 @@ component DesignPanel inherits Rectangle {
                             accessible-role: none;
                         }
                         SelectBox { width: 82px; label: "Track sizing"; value: tr.sizing-label; menu: "grid-track-sizing:row:" + tr.index; }
-                        if Panels.grid-rows.length > 1: PanelIconButton { y: 2px; icon: @image-url("icons/minus.svg"); label: "Remove row"; clicked => { Panels.action("grid-track-remove:row:" + tr.index); } }
+                        if Panels.grid-rows.length > 1: PanelIconButton { y: 2px; icon: @image-url("icons/minus.svg"); label: Lang.t("panels", "removeGridRow", "Remove row"); clicked => { Panels.action("grid-track-remove:row:" + tr.index); } }
                     }
                     HorizontalLayout {
                         spacing: 6px;
@@ -3403,7 +3404,7 @@ component DesignPanel inherits Rectangle {
                         PanelIconButton {
                             y: 2px;
                             icon: @image-url("icons/scan.svg");
-                            label: "Individual padding";
+                            label: Lang.t("panels", "individualPadding", "Individual padding");
                             active: Panels.individual-padding;
                             clicked => { Panels.action("individual-padding"); }
                         }
@@ -3417,7 +3418,7 @@ component DesignPanel inherits Rectangle {
                             PanelIconButton {
                                 y: 2px;
                                 icon: @image-url("icons/scan.svg");
-                                label: "Individual padding";
+                                label: Lang.t("panels", "individualPadding", "Individual padding");
                                 active: Panels.individual-padding;
                                 clicked => { Panels.action("individual-padding"); }
                             }
@@ -3440,7 +3441,7 @@ component DesignPanel inherits Rectangle {
                         border-width: 1px;
                         border-color: Theme.border;
                         accessible-role: checkbox;
-                        accessible-label: "Clip content";
+                        accessible-label: Lang.t("panels", "clipContent", "Clip content");
                         accessible-checkable: true;
                         accessible-checked: Panels.show-clip ? Panels.clip : Panels.sel-clip-state == 1;
                         accessible-action-default => { Panels.action("clip"); }
@@ -3459,7 +3460,7 @@ component DesignPanel inherits Rectangle {
                         }
                     }
                     Text {
-                        text: "Clip content";
+                        text: Lang.t("panels", "clipContent", "Clip content");
                         vertical-alignment: center;
                         font-size: 12px;
                         letter-spacing: Theme.tracking;
@@ -3477,25 +3478,25 @@ component DesignPanel inherits Rectangle {
                         background: Panels.strokes-in-layout ? Theme.accent : Theme.panel-field;
                         border-width: 1px; border-color: Theme.border;
                         accessible-role: checkbox;
-                        accessible-label: "Include strokes in layout";
+                        accessible-label: Lang.t("panels", "strokesIncludedInLayout", "Include strokes in layout");
                         accessible-checkable: true;
                         accessible-checked: Panels.strokes-in-layout;
                         accessible-action-default => { Panels.action("strokes-in-layout"); }
                         if Panels.strokes-in-layout: Image { width: 12px; height: 12px; source: @image-url("icons/check.svg"); colorize: Theme.white; accessible-role: none; }
                         TouchArea { clicked => { Panels.action("strokes-in-layout"); } }
                     }
-                    Text { text: "Include strokes in layout"; vertical-alignment: center; font-size: 12px; letter-spacing: Theme.tracking; color: Theme.surface; accessible-role: none; }
+                    Text { text: Lang.t("panels", "strokesIncludedInLayout", "Include strokes in layout"); vertical-alignment: center; font-size: 12px; letter-spacing: Theme.tracking; color: Theme.surface; accessible-role: none; }
                 }
             }
             if Panels.show-appearance: Section {
-                title: "Appearance";
+                title: Lang.t("panels", "appearance", "Appearance");
                 SectionHeading {
-                    title: "Appearance";
+                    title: Lang.t("panels", "appearance", "Appearance");
                     OverrideMark { group: "appearance"; on: Comp.marks.appearance; }
                     OverrideMark { group: "opacity"; on: Comp.marks.opacity; }
                     if Panels.has-mode-choices: PanelIconButton {
                         icon: @image-url("icons/swatch-book.svg");
-                        label: "Apply variable mode";
+                        label: Lang.t("panels", "applyVariableMode", "Apply variable mode");
                         clicked => { Vars.mode-menu-toggle(self.absolute-position.y + 14px); }
                     }
                     if Comp.can-link-visible: CompLinkButton {
@@ -3505,7 +3506,7 @@ component DesignPanel inherits Rectangle {
                     }
                     PanelIconButton {
                         icon: Panels.layer-visible ? @image-url("icons/eye.svg") : @image-url("icons/eye-off.svg");
-                        label: "Toggle visibility";
+                        label: Lang.t("panels", "toggleVisibility", "Toggle visibility");
                         enabled: !Comp.visible-followed;
                         // Outside a component the eye itself opens the list of variables.
                         context => {
@@ -3522,12 +3523,12 @@ component DesignPanel inherits Rectangle {
                     VerticalLayout {
                         spacing: 4px;
                         FieldLabel {
-                            text: "Blend mode";
+                            text: Lang.t("panels", "blendMode", "Blend mode");
                         }
                         SelectBox {
                             // `grid-cols-[7fr_5fr]`.
                             width: round((root.width - 30px) * 7 / 12 / 1px) * 1px;
-                            label: "Blend mode";
+                            label: Lang.t("panels", "blendMode", "Blend mode");
                             value: Panels.blend;
                             menu: "blend";
                         }
@@ -3535,10 +3536,10 @@ component DesignPanel inherits Rectangle {
                     VerticalLayout {
                         spacing: 4px;
                         FieldLabel {
-                            text: "Opacity";
+                            text: Lang.t("panels", "opacity", "Opacity");
                         }
                         NumberField {
-                            label: "Opacity";
+                            label: Lang.t("panels", "opacity", "Opacity");
                             has-icon: true;
                             icon: @image-url("icons/blend.svg");
                             value: Panels.opacity;
@@ -3554,13 +3555,13 @@ component DesignPanel inherits Rectangle {
                     if !Panels.independent-corners: VerticalLayout {
                         spacing: 4px;
                         FieldLabel {
-                            text: "Radius";
+                            text: Lang.t("panels", "radius", "Radius");
                         }
                         HorizontalLayout {
                             spacing: 6px;
                             NumberField {
                                 width: root.half;
-                                label: "Radius";
+                                label: Lang.t("panels", "radius", "Radius");
                                 has-icon: true;
                                 icon: @image-url("icons/square-round-corner.svg");
                                 value: Panels.radius;
@@ -3574,7 +3575,7 @@ component DesignPanel inherits Rectangle {
                             if !Panels.show-point-count: PanelIconButton {
                                 y: 2px;
                                 icon: @image-url("icons/square-round-corner.svg");
-                                label: "Independent corner radii";
+                                label: Lang.t("panels", "independentCornerRadii", "Independent corner radii");
                                 enabled: !Panels.radius-disabled;
                                 clicked => { Panels.action("toggle-independent-corners"); }
                             }
@@ -3604,7 +3605,7 @@ component DesignPanel inherits Rectangle {
                             PanelIconButton {
                                 y: 2px;
                                 icon: @image-url("icons/square-round-corner.svg");
-                                label: "Independent corner radii";
+                                label: Lang.t("panels", "independentCornerRadii", "Independent corner radii");
                                 clicked => { Panels.action("toggle-independent-corners"); }
                             }
                         }
@@ -3635,9 +3636,9 @@ component DesignPanel inherits Rectangle {
                     VerticalLayout {
                         horizontal-stretch: 1;
                         spacing: 4px;
-                        FieldLabel { text: "Count"; }
+                        FieldLabel { text: Lang.t("panels", "pointCount", "Count"); }
                         NumberField {
-                            label: "Count";
+                            label: Lang.t("panels", "pointCount", "Count");
                             has-icon: true;
                             icon: @image-url("icons/asterisk.svg");
                             value: Panels.point-count;
@@ -3650,9 +3651,9 @@ component DesignPanel inherits Rectangle {
                     if Panels.show-star-ratio: VerticalLayout {
                         horizontal-stretch: 1;
                         spacing: 4px;
-                        FieldLabel { text: "Ratio"; }
+                        FieldLabel { text: Lang.t("panels", "starRatio", "Ratio"); }
                         NumberField {
-                            label: "Ratio";
+                            label: Lang.t("panels", "starRatio", "Ratio");
                             has-icon: true;
                             icon: @image-url("icons/star.svg");
                             value: Panels.star-ratio;
@@ -3664,13 +3665,13 @@ component DesignPanel inherits Rectangle {
                 if Panels.show-radius && !Panels.radius-disabled: VerticalLayout {
                     spacing: 4px;
                     FieldLabel {
-                        text: "Corner smoothing";
+                        text: Lang.t("panels", "cornerSmoothing", "Corner smoothing");
                     }
                     HorizontalLayout {
                         spacing: 6px;
                         NumberField {
                             width: root.half;
-                            label: "Corner smoothing";
+                            label: Lang.t("panels", "cornerSmoothing", "Corner smoothing");
                             has-icon: true;
                             icon: @image-url("icons/squircle.svg");
                             value: Panels.corner-smoothing;
@@ -3684,20 +3685,20 @@ component DesignPanel inherits Rectangle {
                     VerticalLayout {
                         horizontal-stretch: 1;
                         spacing: 4px;
-                        FieldLabel { text: "Start"; }
-                        NumberField { label: "Start"; value: Panels.arc-start; suffix: "°"; field-id: "arc-start"; }
+                        FieldLabel { text: Lang.t("editor", "arcStart", "Start"); }
+                        NumberField { label: Lang.t("editor", "arcStart", "Start"); value: Panels.arc-start; suffix: "°"; field-id: "arc-start"; }
                     }
                     VerticalLayout {
                         horizontal-stretch: 1;
                         spacing: 4px;
-                        FieldLabel { text: "Sweep"; }
-                        NumberField { label: "Sweep"; value: Panels.arc-sweep; suffix: "%"; field-id: "arc-sweep"; }
+                        FieldLabel { text: Lang.t("editor", "arcSweep", "Sweep"); }
+                        NumberField { label: Lang.t("editor", "arcSweep", "Sweep"); value: Panels.arc-sweep; suffix: "%"; field-id: "arc-sweep"; }
                     }
                     VerticalLayout {
                         horizontal-stretch: 1;
                         spacing: 4px;
-                        FieldLabel { text: "Ratio"; }
-                        NumberField { label: "Ratio"; value: Panels.arc-ratio; suffix: "%"; field-id: "arc-ratio"; }
+                        FieldLabel { text: Lang.t("panels", "starRatio", "Ratio"); }
+                        NumberField { label: Lang.t("panels", "starRatio", "Ratio"); value: Panels.arc-ratio; suffix: "%"; field-id: "arc-ratio"; }
                     }
                 }
                 for vm in Panels.applied-var-modes: HorizontalLayout {
@@ -3725,33 +3726,33 @@ component DesignPanel inherits Rectangle {
                         size: 20px;
                         icon-size: 12px;
                         icon: @image-url("icons/minus.svg");
-                        label: "Remove " + vm.col-name + " mode";
+                        label: Lang.fill(Lang.t("panels", "removeVariableMode", "Remove {collection} mode"), ["collection", vm.col-name]);
                         clicked => { Panels.action("var-mode-remove:" + vm.col-id); }
                     }
                 }
             }
             if Panels.show-mask: Section {
-                title: "Mask";
-                SectionHeading { title: "Mask"; }
+                title: Lang.t("panels", "mask", "Mask");
+                SectionHeading { title: Lang.t("panels", "mask", "Mask"); }
                 VerticalLayout {
                     spacing: 4px;
-                    FieldLabel { text: "Mask type"; }
+                    FieldLabel { text: Lang.t("panels", "maskType", "Mask type"); }
                     SelectBox {
-                        label: "Mask type";
+                        label: Lang.t("panels", "maskType", "Mask type");
                         value: Panels.mask-type-label;
                         menu: "mask-type";
                     }
                 }
             }
             if Panels.show-typography: Section {
-                title: "Typography";
+                title: Lang.t("panels", "typography", "Typography");
                 SectionHeading {
-                    title: "Typography";
+                    title: Lang.t("panels", "typography", "Typography");
                     OverrideMark { group: "text"; on: Comp.marks.text; }
                 }
                 if Panels.text-style-visible: SharedStyleField {
                     kind: "text";
-                    label: "Text style";
+                    label: Lang.t("panels", "textStyle", "Text style");
                     value: Panels.text-style-label;
                     can-edit: Panels.text-style-can-edit;
                     can-create: Panels.text-style-can-create;
@@ -3760,7 +3761,7 @@ component DesignPanel inherits Rectangle {
                     spacing: 6px;
                     font-box := SelectBox {
                         horizontal-stretch: 1;
-                        label: "Font family";
+                        label: Lang.t("panels", "fontFamily", "Font family");
                         value: Panels.font-family;
                         clicked => { root.open-fonts(self.absolute-position.y); }
                     }
@@ -3772,7 +3773,7 @@ component DesignPanel inherits Rectangle {
                         border-radius: 4px;
                         background: ff-bind-t.has-hover ? Theme.hover : transparent;
                         accessible-role: button;
-                        accessible-label: "Apply variable";
+                        accessible-label: Lang.t("panels", "applyVariable", "Apply variable");
                         accessible-action-default => { Vars.pick-beside = self.absolute-position.x + self.width / 2 + 18px; Vars.pick-open-for("str:fontFamily", self.absolute-position.y + self.height / 2 - 10px); }
                         Image {
                             width: 12px;
@@ -3786,12 +3787,12 @@ component DesignPanel inherits Rectangle {
                             clicked => { Vars.pick-beside = self.absolute-position.x + self.width / 2 + 18px; Vars.pick-open-for("str:fontFamily", self.absolute-position.y + self.height / 2 - 10px); }
                         }
                         property <VarsBound> bound: Vars.bound-of("str:fontFamily", Vars.bound-seq);
-                        Tip { label: ff-bind.bound.state == 1 ? ff-bind.bound.name : "Apply variable"; hovered: ff-bind-t.has-hover; pressed: ff-bind-t.pressed; }
+                        Tip { label: ff-bind.bound.state == 1 ? ff-bind.bound.name : Lang.t("panels", "applyVariable", "Apply variable"); hovered: ff-bind-t.has-hover; pressed: ff-bind-t.pressed; }
                     }
                     PanelIconButton {
                         y: 2px;
                         icon: @image-url("icons/settings.svg");
-                        label: "Font settings";
+                        label: Lang.t("fonts", "settingsTitle", "Font settings");
                         clicked => { Panels.action("font-settings"); }
                     }
                 }
@@ -3803,9 +3804,9 @@ component DesignPanel inherits Rectangle {
                         VerticalLayout {
                             width: root.half;
                             spacing: 4px;
-                            FieldLabel { text: "Font weight"; }
+                            FieldLabel { text: Lang.t("panels", "fontWeight", "Font weight"); }
                             SelectBox {
-                                label: "Font weight";
+                                label: Lang.t("panels", "fontWeight", "Font weight");
                                 value: Panels.font-weight;
                                 menu: "font-weight";
                             }
@@ -3813,9 +3814,9 @@ component DesignPanel inherits Rectangle {
                         VerticalLayout {
                             width: root.half;
                             spacing: 4px;
-                            FieldLabel { text: "Font size"; }
+                            FieldLabel { text: Lang.t("panels", "fontSize", "Font size"); }
                             NumberField {
-                                label: "Font size";
+                                label: Lang.t("panels", "fontSize", "Font size");
                                 value: Panels.font-size;
                                 field-id: "font-size";
                                 bind-target: "num:fontSize";
@@ -3876,9 +3877,9 @@ component DesignPanel inherits Rectangle {
                         VerticalLayout {
                             width: root.half;
                             spacing: 4px;
-                            FieldLabel { text: "Line height"; }
+                            FieldLabel { text: Lang.t("panels", "lineHeight", "Line height"); }
                             NumberField {
-                                label: "Line height";
+                                label: Lang.t("panels", "lineHeight", "Line height");
                                 has-icon: true;
                                 icon: @image-url("icons/baseline.svg");
                                 value: Panels.line-height-auto ? "Auto" : Panels.line-height;
@@ -3891,9 +3892,9 @@ component DesignPanel inherits Rectangle {
                         VerticalLayout {
                             width: root.half;
                             spacing: 4px;
-                            FieldLabel { text: "Letter spacing"; }
+                            FieldLabel { text: Lang.t("panels", "letterSpacing", "Letter spacing"); }
                             NumberField {
-                                label: "Letter spacing";
+                                label: Lang.t("panels", "letterSpacing", "Letter spacing");
                                 has-icon: true;
                                 icon: @image-url("icons/text.svg");
                                 value: Panels.letter-spacing;
@@ -3907,29 +3908,29 @@ component DesignPanel inherits Rectangle {
                     Rectangle { height: 1px; background: Theme.border; }
                     VerticalLayout {
                         spacing: 4px;
-                        FieldLabel { text: "Direction"; }
+                        FieldLabel { text: Lang.t("panels", "direction", "Direction"); }
                         SelectBox {
-                            label: "Direction";
+                            label: Lang.t("panels", "direction", "Direction");
                             value: Panels.text-dir-label;
                             menu: "text-direction";
                         }
                     }
                     VerticalLayout {
                         spacing: 4px;
-                        FieldLabel { text: "Text alignment"; }
+                        FieldLabel { text: Lang.t("panels", "textAlignment", "Text alignment"); }
                         Rectangle {
                             height: 28px;
                             border-radius: 8px;
                             background: Theme.well;
                             accessible-role: groupbox;
-                            accessible-label: "Text alignment";
+                            accessible-label: Lang.t("panels", "textAlignment", "Text alignment");
                             HorizontalLayout {
                                 padding: 2px;
                                 spacing: 2px;
                                 for align[i] in [
-                                    { label: "Align left", icon: @image-url("icons/align-left.svg") },
-                                    { label: "Align center", icon: @image-url("icons/align-center.svg") },
-                                    { label: "Align right", icon: @image-url("icons/align-right.svg") },
+                                    { label: Lang.t("panels", "alignLeft", "Align left"), icon: @image-url("icons/align-left.svg") },
+                                    { label: Lang.t("panels", "alignCenterHorizontally", "Align center"), icon: @image-url("icons/align-center.svg") },
+                                    { label: Lang.t("panels", "alignRight", "Align right"), icon: @image-url("icons/align-right.svg") },
                                     { label: "Justify", icon: @image-url("icons/align-justify.svg") },
                                 ]: Rectangle {
                                     border-radius: 6px;
@@ -3955,20 +3956,20 @@ component DesignPanel inherits Rectangle {
                     }
                     VerticalLayout {
                         spacing: 4px;
-                        FieldLabel { text: "Vertical text alignment"; }
+                        FieldLabel { text: Lang.t("panels", "verticalTextAlignment", "Vertical text alignment"); }
                         Rectangle {
                             height: 28px;
                             border-radius: 8px;
                             background: Theme.well;
                             accessible-role: groupbox;
-                            accessible-label: "Vertical text alignment";
+                            accessible-label: Lang.t("panels", "verticalTextAlignment", "Vertical text alignment");
                             HorizontalLayout {
                                 padding: 2px;
                                 spacing: 2px;
                                 for va[i] in [
-                                    { label: "Align top", icon: @image-url("icons/align-vertical-justify-start.svg") },
-                                    { label: "Align center vertically", icon: @image-url("icons/align-vertical-justify-center.svg") },
-                                    { label: "Align bottom", icon: @image-url("icons/align-vertical-justify-end.svg") },
+                                    { label: Lang.t("panels", "alignTop", "Align top"), icon: @image-url("icons/align-vertical-justify-start.svg") },
+                                    { label: Lang.t("panels", "alignCenterVertically", "Align center vertically"), icon: @image-url("icons/align-vertical-justify-center.svg") },
+                                    { label: Lang.t("panels", "alignBottom", "Align bottom"), icon: @image-url("icons/align-vertical-justify-end.svg") },
                                 ]: Rectangle {
                                     border-radius: 6px;
                                     background: Panels.text-valign == i ? Theme.raised : transparent;
@@ -3992,7 +3993,7 @@ component DesignPanel inherits Rectangle {
                     Rectangle { height: 1px; background: Theme.border; }
                     VerticalLayout {
                         spacing: 4px;
-                        FieldLabel { text: "Text formatting"; }
+                        FieldLabel { text: Lang.t("panels", "textFormatting", "Text formatting"); }
                         HorizontalLayout {
                             alignment: start;
                             Rectangle {
@@ -4001,15 +4002,15 @@ component DesignPanel inherits Rectangle {
                                 border-radius: 8px;
                                 background: Theme.well;
                                 accessible-role: groupbox;
-                                accessible-label: "Text formatting";
+                                accessible-label: Lang.t("panels", "textFormatting", "Text formatting");
                                 HorizontalLayout {
                                     padding: 2px;
                                     spacing: 2px;
-                                    PanelIconButton { size: 24px; icon: @image-url("icons/bold.svg"); label: "Bold"; active: Panels.text-bold; clicked => { Panels.action("text-bold"); } }
-                                    PanelIconButton { size: 24px; icon: @image-url("icons/italic.svg"); label: "Italic"; active: Panels.text-italic; clicked => { Panels.action("text-italic"); } }
-                                    PanelIconButton { size: 24px; icon: @image-url("icons/underline.svg"); label: "Underline"; active: Panels.text-underline; clicked => { Panels.action("text-underline"); } }
-                                    PanelIconButton { size: 24px; icon: @image-url("icons/strikethrough.svg"); label: "Strikethrough"; active: Panels.text-strikethrough; clicked => { Panels.action("text-strikethrough"); } }
-                                    PanelIconButton { size: 24px; icon: @image-url("icons/link.svg"); label: UI5.link-present ? "Edit link" : "Add link"; clicked => { UI5.link-open-editor(); } }
+                                    PanelIconButton { size: 24px; icon: @image-url("icons/bold.svg"); label: Lang.t("menu", "bold", "Bold"); active: Panels.text-bold; clicked => { Panels.action("text-bold"); } }
+                                    PanelIconButton { size: 24px; icon: @image-url("icons/italic.svg"); label: Lang.t("menu", "italic", "Italic"); active: Panels.text-italic; clicked => { Panels.action("text-italic"); } }
+                                    PanelIconButton { size: 24px; icon: @image-url("icons/underline.svg"); label: Lang.t("menu", "underline", "Underline"); active: Panels.text-underline; clicked => { Panels.action("text-underline"); } }
+                                    PanelIconButton { size: 24px; icon: @image-url("icons/strikethrough.svg"); label: Lang.t("menu", "strikethrough", "Strikethrough"); active: Panels.text-strikethrough; clicked => { Panels.action("text-strikethrough"); } }
+                                    PanelIconButton { size: 24px; icon: @image-url("icons/link.svg"); label: UI5.link-present ? Lang.t("editor", "editTextLink", "Edit link") : Lang.t("menu", "addLink", "Add link"); clicked => { UI5.link-open-editor(); } }
                                 }
                             }
                         }
@@ -4019,25 +4020,25 @@ component DesignPanel inherits Rectangle {
                         VerticalLayout {
                             width: root.half;
                             spacing: 4px;
-                            FieldLabel { text: "Text case"; }
-                            SelectBox { label: "Text case"; value: Panels.text-case-label; menu: "text-case"; }
+                            FieldLabel { text: Lang.t("panels", "textCase", "Text case"); }
+                            SelectBox { label: Lang.t("panels", "textCase", "Text case"); value: Panels.text-case-label; menu: "text-case"; }
                         }
                         VerticalLayout {
                             width: root.half;
                             spacing: 4px;
-                            FieldLabel { text: "Truncation"; }
-                            SelectBox { label: "Truncation"; value: Panels.text-trunc-label; menu: "text-truncation"; }
+                            FieldLabel { text: Lang.t("panels", "truncation", "Truncation"); }
+                            SelectBox { label: Lang.t("panels", "truncation", "Truncation"); value: Panels.text-trunc-label; menu: "text-truncation"; }
                         }
                     }
                     if Panels.text-trunc-ending: VerticalLayout {
                         spacing: 4px;
-                        FieldLabel { text: "Maximum lines"; }
-                        NumberField { width: root.half; label: "Maximum lines"; value: Panels.text-max-lines; field-id: "text-max-lines"; }
+                        FieldLabel { text: Lang.t("panels", "maxLines", "Maximum lines"); }
+                        NumberField { width: root.half; label: Lang.t("panels", "maxLines", "Maximum lines"); value: Panels.text-max-lines; field-id: "text-max-lines"; }
                     }
                     Rectangle { height: 1px; background: Theme.border; }
                     VerticalLayout {
                         spacing: 4px;
-                        FieldLabel { text: "Lists and paragraphs"; }
+                        FieldLabel { text: Lang.t("panels", "listsAndParagraphs", "Lists and paragraphs"); }
                         HorizontalLayout {
                             spacing: 6px;
                             Rectangle {
@@ -4046,14 +4047,14 @@ component DesignPanel inherits Rectangle {
                                 border-radius: 8px;
                                 background: Theme.well;
                                 accessible-role: groupbox;
-                                accessible-label: "List style";
+                                accessible-label: Lang.t("panels", "listStyle", "List style");
                                 HorizontalLayout {
                                     padding: 2px;
                                     spacing: 2px;
                                     for ls[i] in [
-                                        { label: "None", icon: @image-url("icons/minus.svg") },
-                                        { label: "Bulleted list", icon: @image-url("icons/list.svg") },
-                                        { label: "Numbered list", icon: @image-url("icons/list-ordered.svg") },
+                                        { label: Lang.t("panels", "none", "None"), icon: @image-url("icons/minus.svg") },
+                                        { label: Lang.t("panels", "listBulleted", "Bulleted list"), icon: @image-url("icons/list.svg") },
+                                        { label: Lang.t("panels", "listNumbered", "Numbered list"), icon: @image-url("icons/list-ordered.svg") },
                                     ]: Rectangle {
                                         border-radius: 6px;
                                         background: Panels.text-list-type == i ? Theme.raised : transparent;
@@ -4076,7 +4077,7 @@ component DesignPanel inherits Rectangle {
                             PanelIconButton {
                                 y: 2px;
                                 icon: @image-url("icons/list-indent-decrease.svg");
-                                label: "Hanging lists";
+                                label: Lang.t("panels", "hangingLists", "Hanging lists");
                                 active: Panels.text-hanging-list;
                                 clicked => { Panels.action("text-hanging-list"); }
                             }
@@ -4084,39 +4085,39 @@ component DesignPanel inherits Rectangle {
                         HorizontalLayout {
                             padding-top: 2px;
                             spacing: 6px;
-                            NumberField { width: (root.width - 36px) / 3; label: "List spacing"; has-icon: true; icon: @image-url("icons/between-vertical-start.svg"); value: Panels.text-list-spacing; field-id: "text-list-spacing"; enabled: Panels.text-list-type > 0; }
-                            NumberField { width: (root.width - 36px) / 3; label: "Paragraph spacing"; has-icon: true; icon: @image-url("icons/pilcrow.svg"); value: Panels.text-paragraph-spacing; field-id: "text-paragraph-spacing"; bind-target: "num:paragraphSpacing"; }
-                            NumberField { width: (root.width - 36px) / 3; label: "Paragraph indent"; has-icon: true; icon: @image-url("icons/arrow-right-to-line.svg"); value: Panels.text-paragraph-indent; field-id: "text-paragraph-indent"; bind-target: "num:paragraphIndent"; }
+                            NumberField { width: (root.width - 36px) / 3; label: Lang.t("panels", "listSpacing", "List spacing"); has-icon: true; icon: @image-url("icons/between-vertical-start.svg"); value: Panels.text-list-spacing; field-id: "text-list-spacing"; enabled: Panels.text-list-type > 0; }
+                            NumberField { width: (root.width - 36px) / 3; label: Lang.t("panels", "paragraphSpacing", "Paragraph spacing"); has-icon: true; icon: @image-url("icons/pilcrow.svg"); value: Panels.text-paragraph-spacing; field-id: "text-paragraph-spacing"; bind-target: "num:paragraphSpacing"; }
+                            NumberField { width: (root.width - 36px) / 3; label: Lang.t("panels", "paragraphIndent", "Paragraph indent"); has-icon: true; icon: @image-url("icons/arrow-right-to-line.svg"); value: Panels.text-paragraph-indent; field-id: "text-paragraph-indent"; bind-target: "num:paragraphIndent"; }
                         }
                     }
                     FontFeatures { }
                 }
             }
             if Panels.show-fill: Section {
-                title: "Fill";
+                title: Lang.t("panels", "fill", "Fill");
                 SectionHeading {
-                    title: "Fill";
+                    title: Lang.t("panels", "fill", "Fill");
                     OverrideMark { group: "fills"; on: Comp.marks.fills; }
                     if Panels.fill-style-visible && !Panels.fill-style-has: PanelIconButton {
                         icon: @image-url("icons/layout-grid.svg");
-                        label: "Fill style";
+                        label: Lang.t("panels", "fillStyle", "Fill style");
                         clicked => { Panels.open-menu("style:fill", self.absolute-position.x - 140px, self.absolute-position.y, 180px); }
                     }
                     PanelIconButton {
                         icon: @image-url("icons/bookmark-plus.svg");
-                        label: "Create style";
+                        label: Lang.t("panels", "createStyle", "Create style");
                         enabled: Panels.fill-style-can-create;
                         clicked => { Panels.action("style-create-start:fill"); }
                     }
                     PanelIconButton {
                         icon: @image-url("icons/plus.svg");
-                        label: "Add fill";
+                        label: Lang.t("panels", "addFill", "Add fill");
                         clicked => { Panels.action("fill-add"); }
                     }
                 }
                 if Panels.creating-style-kind == "fill": StyleNameRow {}
                 if Panels.fill-style-visible && Panels.fill-style-has: SelectBox {
-                    label: "Fill style";
+                    label: Lang.t("panels", "fillStyle", "Fill style");
                     value: Panels.fill-style-label;
                     menu: "style:fill";
                 }
@@ -4130,15 +4131,15 @@ component DesignPanel inherits Rectangle {
                         PaintRow {
                             paint: paint;
                             kind: "fill";
-                            section-label: "Fill";
-                            remove-label: "Remove fill";
+                            section-label: Lang.t("panels", "fill", "Fill");
+                            remove-label: Lang.t("panels", "removeFill", "Remove fill");
                             open(y) => { root.open-color("fill:" + paint.index, self.absolute-position.y + 14px); }
                         }
                         VerticalLayout {
                             spacing: 4px;
-                            FieldLabel { text: "Blend mode"; }
+                            FieldLabel { text: Lang.t("panels", "blendMode", "Blend mode"); }
                             SelectBox {
-                                label: "Blend mode";
+                                label: Lang.t("panels", "blendMode", "Blend mode");
                                 value: paint.blend-label;
                                 menu: "fill-blend:" + paint.index;
                             }
@@ -4146,7 +4147,7 @@ component DesignPanel inherits Rectangle {
                     }
                 } }
                 if Panels.fills-mixed: Text {
-                    text: "Click + to replace mixed fills";
+                    text: Lang.t("panels", "mixedFillsHelp", "Click + to replace mixed fills");
                     height: 16.5px;
                     vertical-alignment: center;
                     font-size: 11px;
@@ -4156,30 +4157,30 @@ component DesignPanel inherits Rectangle {
                 }
             }
             if Panels.show-stroke: Section {
-                title: "Stroke";
+                title: Lang.t("panels", "stroke", "Stroke");
                 SectionHeading {
-                    title: "Stroke";
+                    title: Lang.t("panels", "stroke", "Stroke");
                     OverrideMark { group: "strokes"; on: Comp.marks.strokes; }
                     if Panels.stroke-style-visible && !Panels.stroke-style-has: PanelIconButton {
                         icon: @image-url("icons/layout-grid.svg");
-                        label: "Stroke style";
+                        label: Lang.t("panels", "strokeStyle", "Stroke style");
                         clicked => { Panels.open-menu("style:stroke", self.absolute-position.x - 140px, self.absolute-position.y, 180px); }
                     }
                     PanelIconButton {
                         icon: @image-url("icons/bookmark-plus.svg");
-                        label: "Create style";
+                        label: Lang.t("panels", "createStyle", "Create style");
                         enabled: Panels.stroke-style-can-create;
                         clicked => { Panels.action("style-create-start:stroke"); }
                     }
                     PanelIconButton {
                         icon: @image-url("icons/plus.svg");
-                        label: "Add stroke";
+                        label: Lang.t("panels", "addStroke", "Add stroke");
                         clicked => { Panels.action("stroke-add"); }
                     }
                 }
                 if Panels.creating-style-kind == "stroke": StyleNameRow {}
                 if Panels.stroke-style-visible && Panels.stroke-style-has: SelectBox {
-                    label: "Stroke style";
+                    label: Lang.t("panels", "strokeStyle", "Stroke style");
                     value: Panels.stroke-style-label;
                     menu: "style:stroke";
                 }
@@ -4192,14 +4193,14 @@ component DesignPanel inherits Rectangle {
                         PaintRow {
                             paint: paint;
                             kind: "stroke";
-                            section-label: "Stroke";
-                            remove-label: "Remove stroke";
+                            section-label: Lang.t("panels", "stroke", "Stroke");
+                            remove-label: Lang.t("panels", "removeStroke", "Remove stroke");
                             open(y) => { root.open-color("stroke:" + paint.index, self.absolute-position.y + 14px); }
                         }
                     }
                 } }
                 if Panels.strokes-mixed: Text {
-                    text: "Click + to replace mixed strokes";
+                    text: Lang.t("panels", "mixedStrokesHelp", "Click + to replace mixed strokes");
                     height: 16.5px;
                     vertical-alignment: center;
                     font-size: 11px;
@@ -4211,13 +4212,13 @@ component DesignPanel inherits Rectangle {
                     spacing: 4px;
                     SelectBox {
                         width: 88px;
-                        label: "Stroke type";
+                        label: Lang.t("panels", "strokeType", "Stroke type");
                         value: Panels.stroke-align-label;
                         menu: "stroke-align";
                     }
                     if !Panels.stroke-sides-open: NumberField {
                         horizontal-stretch: 1;
-                        label: "Stroke weight";
+                        label: Lang.t("panels", "strokeWeight", "Stroke weight");
                         prefix: "W";
                         value: Panels.stroke-weight;
                         field-id: "stroke-weight";
@@ -4226,14 +4227,14 @@ component DesignPanel inherits Rectangle {
                     PanelIconButton {
                         y: 2px;
                         icon: @image-url("icons/sliders-horizontal.svg");
-                        label: "Stroke settings";
+                        label: Lang.t("panels", "strokeSettings", "Stroke settings");
                         active: Panels.stroke-settings-open;
                         clicked => { Panels.action("stroke-settings-toggle"); }
                     }
                     if Panels.stroke-sides-offered: PanelIconButton {
                         y: 2px;
                         icon: @image-url("icons/layout-grid.svg");
-                        label: "Stroke sides";
+                        label: Lang.t("panels", "strokeSides", "Stroke sides");
                         active: Panels.stroke-sides-open;
                         clicked => { Panels.action("stroke-sides-toggle"); }
                     }
@@ -4257,7 +4258,7 @@ component DesignPanel inherits Rectangle {
                         height: 20px;
                         Text {
                             horizontal-stretch: 1;
-                            text: "Dashed stroke";
+                            text: Lang.t("panels", "strokeDash", "Dashed stroke");
                             vertical-alignment: center;
                             font-size: 12px;
                             letter-spacing: Theme.tracking;
@@ -4265,7 +4266,7 @@ component DesignPanel inherits Rectangle {
                             accessible-role: none;
                         }
                         PanelSwitch {
-                            label: "Dashed stroke";
+                            label: Lang.t("panels", "strokeDash", "Dashed stroke");
                             on: Panels.stroke-dashed;
                             toggled => { Panels.action("stroke-dash-toggle"); }
                         }
@@ -4275,14 +4276,14 @@ component DesignPanel inherits Rectangle {
                         VerticalLayout {
                             horizontal-stretch: 1;
                             spacing: 4px;
-                            FieldLabel { text: "Dash"; }
-                            NumberField { label: "Dash"; value: Panels.stroke-dash; field-id: "stroke-dash"; }
+                            FieldLabel { text: Lang.t("panels", "strokeDashLength", "Dash"); }
+                            NumberField { label: Lang.t("panels", "strokeDashLength", "Dash"); value: Panels.stroke-dash; field-id: "stroke-dash"; }
                         }
                         VerticalLayout {
                             horizontal-stretch: 1;
                             spacing: 4px;
-                            FieldLabel { text: "Gap"; }
-                            NumberField { label: "Gap"; value: Panels.stroke-gap; field-id: "stroke-gap"; }
+                            FieldLabel { text: Lang.t("panels", "strokeDashGap", "Gap"); }
+                            NumberField { label: Lang.t("panels", "strokeDashGap", "Gap"); value: Panels.stroke-gap; field-id: "stroke-gap"; }
                         }
                     }
                     HorizontalLayout {
@@ -4290,48 +4291,48 @@ component DesignPanel inherits Rectangle {
                         VerticalLayout {
                             horizontal-stretch: 1;
                             spacing: 4px;
-                            FieldLabel { text: "Stroke cap"; }
-                            SelectBox { label: "Stroke cap"; value: Panels.stroke-cap-label; menu: "stroke-cap"; }
+                            FieldLabel { text: Lang.t("panels", "strokeCap", "Stroke cap"); }
+                            SelectBox { label: Lang.t("panels", "strokeCap", "Stroke cap"); value: Panels.stroke-cap-label; menu: "stroke-cap"; }
                         }
                         VerticalLayout {
                             horizontal-stretch: 1;
                             spacing: 4px;
-                            FieldLabel { text: "Stroke join"; }
-                            SelectBox { label: "Stroke join"; value: Panels.stroke-join-label; menu: "stroke-join"; }
+                            FieldLabel { text: Lang.t("panels", "strokeJoin", "Stroke join"); }
+                            SelectBox { label: Lang.t("panels", "strokeJoin", "Stroke join"); value: Panels.stroke-join-label; menu: "stroke-join"; }
                         }
                     }
                     VerticalLayout {
                         spacing: 4px;
-                        FieldLabel { text: "Miter limit"; }
-                        NumberField { width: root.half; label: "Miter limit"; value: Panels.stroke-miter-limit; field-id: "stroke-miter"; }
+                        FieldLabel { text: Lang.t("panels", "strokeMiterLimit", "Miter limit"); }
+                        NumberField { width: root.half; label: Lang.t("panels", "strokeMiterLimit", "Miter limit"); value: Panels.stroke-miter-limit; field-id: "stroke-miter"; }
                     }
                 }
             }
             if Panels.show-effects: Section {
-                title: "Effects";
+                title: Lang.t("panels", "effects", "Effects");
                 SectionHeading {
-                    title: "Effects";
+                    title: Lang.t("panels", "effects", "Effects");
                     OverrideMark { group: "effects"; on: Comp.marks.effects; }
                     if Panels.effect-style-visible && !Panels.effect-style-has: PanelIconButton {
                         icon: @image-url("icons/layout-grid.svg");
-                        label: "Effect style";
+                        label: Lang.t("panels", "effectStyle", "Effect style");
                         clicked => { Panels.open-menu("style:effect", self.absolute-position.x - 140px, self.absolute-position.y, 180px); }
                     }
                     PanelIconButton {
                         icon: @image-url("icons/bookmark-plus.svg");
-                        label: "Create style";
+                        label: Lang.t("panels", "createStyle", "Create style");
                         enabled: Panels.effect-style-can-create;
                         clicked => { Panels.action("style-create-start:effect"); }
                     }
                     PanelIconButton {
                         icon: @image-url("icons/plus.svg");
-                        label: "Add effect";
+                        label: Lang.t("panels", "addEffect", "Add effect");
                         clicked => { Panels.action("effect-add"); }
                     }
                 }
                 if Panels.creating-style-kind == "effect": StyleNameRow {}
                 if Panels.effect-style-visible && Panels.effect-style-has: SelectBox {
-                    label: "Effect style";
+                    label: Lang.t("panels", "effectStyle", "Effect style");
                     value: Panels.effect-style-label;
                     menu: "style:effect";
                 }
@@ -4355,7 +4356,7 @@ component DesignPanel inherits Rectangle {
                                 border-width: 1px;
                                 border-color: Theme.border;
                                 accessible-role: button;
-                                accessible-label: effect.expanded ? "Collapse effect settings" : "Expand effect settings";
+                                accessible-label: effect.expanded ? Lang.t("panels", "collapseEffectSettings", "Collapse effect settings") : Lang.t("panels", "expandEffectSettings", "Expand effect settings");
                                 accessible-action-default => { Panels.action("effect-expand:" + effect.index); }
                                 if effect.is-shadow: Checkerboard {
                                     x: 1px;
@@ -4377,7 +4378,7 @@ component DesignPanel inherits Rectangle {
                                     mouse-cursor: pointer;
                                     clicked => { Panels.action("effect-expand:" + effect.index); }
                                 }
-                                Tip { label: effect.expanded ? "Collapse effect settings" : "Expand effect settings"; hovered: effect-touch.has-hover; pressed: effect-touch.pressed; }
+                                Tip { label: effect.expanded ? Lang.t("panels", "collapseEffectSettings", "Collapse effect settings") : Lang.t("panels", "expandEffectSettings", "Expand effect settings"); hovered: effect-touch.has-hover; pressed: effect-touch.pressed; }
                             }
                             SelectBox {
                                 horizontal-stretch: 1;
@@ -4388,13 +4389,13 @@ component DesignPanel inherits Rectangle {
                             PanelIconButton {
                                 y: 2px;
                                 icon: effect.visible ? @image-url("icons/eye.svg") : @image-url("icons/eye-off.svg");
-                                label: "Toggle visibility";
+                                label: Lang.t("panels", "toggleVisibility", "Toggle visibility");
                                 clicked => { Panels.action("effect-visible:" + effect.index); }
                             }
                             PanelIconButton {
                                 y: 2px;
                                 icon: @image-url("icons/minus.svg");
-                                label: "Remove effect";
+                                label: Lang.t("panels", "removeEffect", "Remove effect");
                                 clicked => { Panels.action("effect-remove:" + effect.index); }
                             }
                         }
@@ -4404,20 +4405,20 @@ component DesignPanel inherits Rectangle {
                             padding-bottom: 8px;
                             VerticalLayout {
                                 spacing: 4px;
-                                FieldLabel { text: "Blend mode"; }
-                                SelectBox { label: "Blend mode"; value: effect.blend-label; menu: "effect-blend:" + effect.index; }
+                                FieldLabel { text: Lang.t("panels", "blendMode", "Blend mode"); }
+                                SelectBox { label: Lang.t("panels", "blendMode", "Blend mode"); value: effect.blend-label; menu: "effect-blend:" + effect.index; }
                             }
                             if effect.is-shadow: VerticalLayout {
                                 spacing: 6px;
                                 HorizontalLayout {
                                     spacing: 6px;
-                                    NumberField { horizontal-stretch: 1; label: "X Axis"; prefix: "X"; value: effect.offset-x; field-id: "eff-x:" + effect.index; bind-target: "num:effects/" + effect.index + "/offsetX"; }
-                                    NumberField { horizontal-stretch: 1; label: "Y Axis"; prefix: "Y"; value: effect.offset-y; field-id: "eff-y:" + effect.index; bind-target: "num:effects/" + effect.index + "/offsetY"; }
+                                    NumberField { horizontal-stretch: 1; label: Lang.t("panels", "xAxis", "X Axis"); prefix: "X"; value: effect.offset-x; field-id: "eff-x:" + effect.index; bind-target: "num:effects/" + effect.index + "/offsetX"; }
+                                    NumberField { horizontal-stretch: 1; label: Lang.t("panels", "yAxis", "Y Axis"); prefix: "Y"; value: effect.offset-y; field-id: "eff-y:" + effect.index; bind-target: "num:effects/" + effect.index + "/offsetY"; }
                                 }
                                 HorizontalLayout {
                                     spacing: 6px;
-                                    NumberField { horizontal-stretch: 1; label: "Radius"; prefix: "B"; value: effect.radius; field-id: "eff-radius:" + effect.index; bind-target: "num:effects/" + effect.index + "/radius"; }
-                                    NumberField { horizontal-stretch: 1; label: "Spread"; prefix: "S"; value: effect.spread; field-id: "eff-spread:" + effect.index; bind-target: "num:effects/" + effect.index + "/spread"; }
+                                    NumberField { horizontal-stretch: 1; label: Lang.t("panels", "radius", "Radius"); prefix: "B"; value: effect.radius; field-id: "eff-radius:" + effect.index; bind-target: "num:effects/" + effect.index + "/radius"; }
+                                    NumberField { horizontal-stretch: 1; label: Lang.t("panels", "spread", "Spread"); prefix: "S"; value: effect.spread; field-id: "eff-spread:" + effect.index; bind-target: "num:effects/" + effect.index + "/spread"; }
                                 }
                                 HorizontalLayout {
                                     spacing: 6px;
@@ -4430,7 +4431,7 @@ component DesignPanel inherits Rectangle {
                                             y: 4px;
                                             width: 20px;
                                             height: 20px;
-                                            label: "Edit color";
+                                            label: Lang.t("panels", "editColor", "Edit color");
                                             plain: true;
                                             css: effect.swatch;
                                             open => { root.open-color("shadow:" + effect.index, self.absolute-position.y + 10px); }
@@ -4440,7 +4441,7 @@ component DesignPanel inherits Rectangle {
                                             width: parent.width - 42px;
                                             background: transparent;
                                             show-border: false;
-                                            label: "Shadow color";
+                                            label: Lang.t("panels", "changeShadowColor", "Shadow color");
                                             numeric: false;
                                             keeps-caret: true;
                                             value-font: Theme.font-mono;
@@ -4454,12 +4455,12 @@ component DesignPanel inherits Rectangle {
                                             size: 20px; icon-size: 12px;
                                             property <VarsBound> bound: Vars.bound-of("effect-color:" + effect.index, Vars.bound-seq);
                                             icon: self.bound.state == 1 ? @image-url("icons/diamond.svg") : @image-url("icons/diamond-plus.svg");
-                                            label: "Apply variable";
+                                            label: Lang.t("panels", "applyVariable", "Apply variable");
                                             tip: self.bound.state == 1 ? self.bound.name : self.label;
                                             clicked => { Vars.pick-beside = self.absolute-position.x + self.width / 2 + 18px; Vars.pick-open-for("effect-color:" + effect.index, self.absolute-position.y + self.height / 2 - 10px); }
                                         }
                                     }
-                                    NumberField { width: 112px; label: "Opacity"; pad: 10px; value: effect.opacity; suffix: "%"; field-id: "eff-opacity:" + effect.index; }
+                                    NumberField { width: 112px; label: Lang.t("panels", "opacity", "Opacity"); pad: 10px; value: effect.opacity; suffix: "%"; field-id: "eff-opacity:" + effect.index; }
                                 }
                             }
                             if effect.is-noise: NoiseSettings {
@@ -4469,7 +4470,7 @@ component DesignPanel inherits Rectangle {
                             if effect.is-texture: TextureSettings { effect: effect; }
                             if !effect.is-shadow && !effect.is-shader && !effect.is-noise && !effect.is-texture: NumberField {
                                 width: 96px;
-                                label: "Radius";
+                                label: Lang.t("panels", "radius", "Radius");
                                 prefix: "B";
                                 value: effect.radius;
                                 field-id: "eff-radius:" + effect.index;
@@ -4478,7 +4479,7 @@ component DesignPanel inherits Rectangle {
                     }
                 } }
                 if Panels.effects-mixed: Text {
-                    text: "Click + to replace mixed effects";
+                    text: Lang.t("panels", "mixedEffectsHelp", "Click + to replace mixed effects");
                     height: 16.5px;
                     vertical-alignment: center;
                     font-size: 11px;
@@ -4488,12 +4489,12 @@ component DesignPanel inherits Rectangle {
                 }
             }
             if Panels.show-selection-colors: Section {
-                title: "Selection colors";
-                SectionHeading { title: "Selection colors"; }
+                title: Lang.t("panels", "selectionColors", "Selection colors");
+                SectionHeading { title: Lang.t("panels", "selectionColors", "Selection colors"); }
                 for sc in Panels.selection-colors: ColorField {
                     paint: true;
-                    label: "Selection colors";
-                    swatch-label: "Selection colors";
+                    label: Lang.t("panels", "selectionColors", "Selection colors");
+                    swatch-label: Lang.t("panels", "selectionColors", "Selection colors");
                     css: sc.swatch;
                     hex: sc.hex;
                     percent: sc.opacity;
@@ -4503,26 +4504,26 @@ component DesignPanel inherits Rectangle {
                 }
             }
             if Panels.show-layout-grids: Section {
-                title: "Layout guide";
+                title: Lang.t("panels", "layoutGrids", "Layout guide");
                 SectionHeading {
-                    title: "Layout guide";
+                    title: Lang.t("panels", "layoutGrids", "Layout guide");
                     OverrideMark { group: "layoutGrids"; on: Comp.marks.layout-grids; }
                     PanelIconButton {
                         icon: @image-url("icons/bookmark-plus.svg");
-                        label: "Create style";
+                        label: Lang.t("panels", "createStyle", "Create style");
                         enabled: Panels.grid-style-can-create;
                         clicked => { Panels.action("style-create-start:grid"); }
                     }
                     PanelIconButton {
                         icon: @image-url("icons/plus.svg");
-                        label: "Add layout guide";
+                        label: Lang.t("panels", "addLayoutGrid", "Add layout guide");
                         clicked => { Panels.action("grid-add"); }
                     }
                 }
                 if Panels.creating-style-kind == "grid" && !(Panels.grid-style-single && Panels.grid-style-visible): StyleNameRow {}
                 if Panels.grid-style-visible && Panels.grid-style-single: SharedStyleField {
                     kind: "grid";
-                    label: "Grid style";
+                    label: Lang.t("panels", "gridStyle", "Grid style");
                     value: Panels.grid-style-label;
                     can-edit: Panels.grid-style-can-edit;
                     can-create: Panels.grid-style-can-create;
@@ -4537,25 +4538,25 @@ component DesignPanel inherits Rectangle {
                             icon: grid.pattern == 1 ? @image-url("icons/columns-3.svg")
                                 : grid.pattern == 2 ? @image-url("icons/rows-3.svg")
                                 : @image-url("icons/layout-grid.svg");
-                            label: "Grid settings";
+                            label: Lang.t("panels", "gridSettings", "Grid settings");
                             clicked => { Panels.action("grid-expand:" + grid.index); }
                         }
                         SelectBox {
                             horizontal-stretch: 1;
-                            label: "Layout guide";
+                            label: Lang.t("panels", "layoutGrids", "Layout guide");
                             value: grid.summary;
                             menu: "grid-pattern:" + grid.index;
                         }
                         PanelIconButton {
                             y: 2px;
                             icon: grid.visible ? @image-url("icons/eye.svg") : @image-url("icons/eye-off.svg");
-                            label: "Toggle layout guide";
+                            label: Lang.t("panels", "toggleVisibility", "Toggle layout guide");
                             clicked => { Panels.action("grid-visible:" + grid.index); }
                         }
                         PanelIconButton {
                             y: 2px;
                             icon: @image-url("icons/minus.svg");
-                            label: "Remove layout guide";
+                            label: Lang.t("panels", "removeLayoutGrid", "Remove layout guide");
                             clicked => { Panels.action("grid-remove:" + grid.index); }
                         }
                     }
@@ -4566,10 +4567,10 @@ component DesignPanel inherits Rectangle {
                             spacing: 6px;
                             VerticalLayout {
                                 spacing: 4px;
-                                FieldLabel { text: "Size"; }
+                                FieldLabel { text: Lang.t("panels", "gridSize", "Size"); }
                                 NumberField {
                                     width: root.half;
-                                    label: "Size";
+                                    label: Lang.t("panels", "gridSize", "Size");
                                     has-icon: true;
                                     icon: @image-url("icons/layout-grid.svg");
                                     value: grid.section-size;
@@ -4584,9 +4585,9 @@ component DesignPanel inherits Rectangle {
                                 VerticalLayout {
                                     horizontal-stretch: 1;
                                     spacing: 4px;
-                                    FieldLabel { text: "Count"; }
+                                    FieldLabel { text: Lang.t("panels", "gridCount", "Count"); }
                                     NumberField {
-                                        label: "Count";
+                                        label: Lang.t("panels", "gridCount", "Count");
                                         has-icon: true;
                                         icon: @image-url("icons/hash.svg");
                                         value: grid.count;
@@ -4596,9 +4597,9 @@ component DesignPanel inherits Rectangle {
                                 VerticalLayout {
                                     horizontal-stretch: 1;
                                     spacing: 4px;
-                                    FieldLabel { text: "Type"; }
+                                    FieldLabel { text: Lang.t("panels", "gridType", "Type"); }
                                     SelectBox {
-                                        label: "Type";
+                                        label: Lang.t("panels", "gridType", "Type");
                                         value: grid.align-label;
                                         menu: "grid-type:" + grid.index;
                                     }
@@ -4609,12 +4610,13 @@ component DesignPanel inherits Rectangle {
                                 VerticalLayout {
                                     horizontal-stretch: 1;
                                     spacing: 4px;
-                                    FieldLabel { text: grid.pattern == 2 ? "Height" : "Width"; }
+                                    FieldLabel { text: grid.pattern == 2 ? Lang.t("panels", "gridHeight", "Height") : Lang.t("panels", "gridWidth", "Width"); }
                                     NumberField {
-                                        label: grid.pattern == 2 ? "Height" : "Width";
+                                        label: grid.pattern == 2 ? Lang.t("panels", "gridHeight", "Height") : Lang.t("panels", "gridWidth", "Width");
                                         has-icon: true;
                                         icon: grid.pattern == 2 ? @image-url("icons/move-vertical.svg") : @image-url("icons/move-horizontal.svg");
                                         value: grid.is-stretch ? "Auto" : grid.section-size;
+                                        auto-text: Lang.t("panels", "gridAuto", "Auto");
                                         enabled: !grid.is-stretch;
                                         field-id: "grid-size:" + grid.index; bind-target: "num:layoutGrids/" + grid.index + "/sectionSize";
                                     }
@@ -4622,9 +4624,9 @@ component DesignPanel inherits Rectangle {
                                 VerticalLayout {
                                     horizontal-stretch: 1;
                                     spacing: 4px;
-                                    FieldLabel { text: grid.pattern == 2 ? "Offset" : "Margin"; }
+                                    FieldLabel { text: grid.pattern == 2 ? Lang.t("panels", "gridOffset", "Offset") : Lang.t("panels", "gridMargin", "Margin"); }
                                     NumberField {
-                                        label: grid.pattern == 2 ? "Offset" : "Margin";
+                                        label: grid.pattern == 2 ? Lang.t("panels", "gridOffset", "Offset") : Lang.t("panels", "gridMargin", "Margin");
                                         has-icon: true;
                                         icon: grid.pattern == 2 ? @image-url("icons/arrow-down-to-line.svg") : @image-url("icons/arrow-right-to-line.svg");
                                         value: grid.offset;
@@ -4636,10 +4638,10 @@ component DesignPanel inherits Rectangle {
                                 spacing: 6px;
                                 VerticalLayout {
                                     spacing: 4px;
-                                    FieldLabel { text: "Gutter"; }
+                                    FieldLabel { text: Lang.t("panels", "gridGutter", "Gutter"); }
                                     NumberField {
                                         width: root.half;
-                                        label: "Gutter";
+                                        label: Lang.t("panels", "gridGutter", "Gutter");
                                         has-icon: true;
                                         icon: grid.pattern == 2 ? @image-url("icons/separator-horizontal.svg") : @image-url("icons/separator-vertical.svg");
                                         value: grid.gutter;
@@ -4650,7 +4652,7 @@ component DesignPanel inherits Rectangle {
                         }
                         VerticalLayout {
                             spacing: 4px;
-                            FieldLabel { text: "Color"; }
+                            FieldLabel { text: Lang.t("panels", "gridColor", "Color"); }
                             HorizontalLayout {
                                 spacing: 6px;
                                 Rectangle {
@@ -4673,7 +4675,7 @@ component DesignPanel inherits Rectangle {
                                             border-color: Theme.surface.with-alpha(0.24);
                                             background: grid.swatch;
                                             accessible-role: button;
-                                            accessible-label: "Grid color";
+                                            accessible-label: Lang.t("panels", "gridColor", "Grid color");
                                             accessible-action-default => { root.open-color("grid:" + grid.index, self.absolute-position.y + 14px); }
                                             TouchArea {
                                                 mouse-cursor: pointer;
@@ -4692,7 +4694,7 @@ component DesignPanel inherits Rectangle {
                                 }
                                 NumberField {
                                     width: 60px;
-                                    label: "Opacity";
+                                    label: Lang.t("panels", "opacity", "Opacity");
                                     value: grid.opacity;
                                     suffix: "%";
                                     field-id: "grid-opacity:" + grid.index;
@@ -4712,54 +4714,54 @@ component DesignPanel inherits Rectangle {
                 }
             }
             if Proto.show: Section {
-                title: "Prototype";
+                title: Lang.t("panels", "prototype", "Prototype");
                 top: 4px;
                 SectionHeading {
-                    title: "Prototype";
+                    title: Lang.t("panels", "prototype", "Prototype");
                     if Proto.has-targets: PanelIconButton {
                         width: 16px;
                         icon: @image-url("icons/play.svg");
-                        label: "Play";
+                        label: Lang.t("panels", "prototypePlay", "Play");
                         clicked => { Proto.play(); }
                     }
                     // Exporting a prototype as a video waits until after v1 (ADR-007).
                     if Proto.has-targets: PanelIconButton {
                         width: 16px;
                         icon: @image-url("icons/clapperboard.svg");
-                        label: "Export as video";
+                        label: Lang.t("panels", "prototypeExportVideo", "Export as video");
                         enabled: false;
                     }
                     PanelIconButton {
                         width: 16px;
                         icon: @image-url("icons/plus.svg");
-                        label: "Add interaction";
+                        label: Lang.t("panels", "prototypeAddInteraction", "Add interaction");
                         clicked => { Proto.add(); }
                     }
                 }
                 PrototypeBody {}
             }
             if Panels.design-mode == 0: Section {
-                title: "Document";
+                title: Lang.t("panels", "document", "Document");
                 SectionHeading {
-                    title: "Document";
+                    title: Lang.t("panels", "document", "Document");
                 }
                 VerticalLayout {
                     spacing: 4px;
-                    FieldLabel { text: "Compression"; }
+                    FieldLabel { text: Lang.t("panels", "compression", "Compression"); }
                     SelectBox {
-                        label: "Compression";
+                        label: Lang.t("panels", "compression", "Compression");
                         value: Panels.doc-compression;
                         menu: "doc-compression";
                     }
                 }
             }
             Section {
-                title: "Export";
+                title: Lang.t("panels", "export", "Export");
                 SectionHeading {
-                    title: "Export";
+                    title: Lang.t("panels", "export", "Export");
                     PanelIconButton {
                         icon: @image-url("icons/plus.svg");
-                        label: "Add export";
+                        label: Lang.t("panels", "addExport", "Add export");
                         clicked => { Panels.action("export-add"); }
                     }
                 }
@@ -4778,40 +4780,40 @@ component DesignPanel inherits Rectangle {
                         height: 28px;
                         spacing: 4px;
                         if export.supports-scale: ExportScaleField {
-                            label: "Export scale";
+                            label: Lang.t("panels", "exportScale", "Export scale");
                             value: export.scale;
                             commit(text) => { Panels.field("export-scale:" + export.index, text); }
                             open-presets(x, y, w) => { Panels.open-menu("export-scale:" + export.index, x, y, w); }
                         }
                         SelectBox {
                             horizontal-stretch: 1;
-                            label: "Export format";
+                            label: Lang.t("panels", "exportFormat", "Export format");
                             value: export.format;
                             menu: "export-format:" + export.index;
                         }
                         if export.supports-quality: NumberField {
                             width: 44px;
-                            label: "Quality";
+                            label: Lang.t("panels", "exportQuality", "Quality");
                             value: export.quality;
                             field-id: "export-quality:" + export.index;
                         }
                         if export.is-html: PanelIconButton {
                             y: 2px;
                             icon: @image-url("icons/sliders-horizontal.svg");
-                            label: "HTML export options";
+                            label: Lang.t("panels", "exportHTMLOptions", "HTML export options");
                             active: Panels.html-popover-open;
                             clicked => { Panels.toggle-html-popover(); }
                         }
                         PanelIconButton {
                             y: 2px;
                             icon: @image-url("icons/minus.svg");
-                            label: "Remove export";
+                            label: Lang.t("panels", "removeExport", "Remove export");
                             clicked => { Panels.action("export-remove:" + export.index); }
                         }
                     }
                 }
                 if Panels.export-srgb-note: Text {
-                    text: "Exported in sRGB: a Display P3 document's colors are mapped into it.";
+                    text: Lang.t("panels", "exportColorSpaceNote", "Exported in sRGB: a Display P3 document's colors are mapped into it.");
                     wrap: word-wrap;
                     font-size: 11px;
                     letter-spacing: Theme.tracking;
@@ -4819,7 +4821,7 @@ component DesignPanel inherits Rectangle {
                     accessible-role: text;
                 }
                 if Panels.export-pdf-pages-note: Text {
-                    text: "One PDF, a page per layer in selection order";
+                    text: Lang.t("panels", "exportPDFPages", "One PDF, a page per layer in selection order");
                     wrap: word-wrap;
                     font-size: 11px;
                     letter-spacing: Theme.tracking;
@@ -4831,10 +4833,10 @@ component DesignPanel inherits Rectangle {
                     border-radius: 8px;
                     background: export-btn-touch.has-hover ? Theme.surface.transparentize(0.15) : Theme.surface;
                     accessible-role: button;
-                    accessible-label: "Export " + Panels.export-target-name;
+                    accessible-label: Lang.t("panels", "export", "Export") + " " + Panels.export-target-name;
                     accessible-action-default => { Panels.export-now(); }
                     Text {
-                        text: "Export " + Panels.export-target-name;
+                        text: Lang.t("panels", "export", "Export") + " " + Panels.export-target-name;
                         horizontal-alignment: center;
                         vertical-alignment: center;
                         overflow: elide;
@@ -4853,7 +4855,7 @@ component DesignPanel inherits Rectangle {
                     height: 22.5px;
                     background: transparent;
                     accessible-role: button;
-                    accessible-label: "Toggle export preview";
+                    accessible-label: Lang.t("panels", "toggleExportPreview", "Toggle export preview");
                     accessible-action-default => { Panels.toggle-export-preview(); }
                     // `mt-1 py-1`: 2 px of it lie in the section's spacing.
                     HorizontalLayout {
@@ -4869,7 +4871,7 @@ component DesignPanel inherits Rectangle {
                             accessible-role: none;
                         }
                         Text {
-                            text: "Preview";
+                            text: Lang.t("panels", "exportPreview", "Preview");
                             vertical-alignment: center;
                             font-size: 11px;
                             letter-spacing: Theme.tracking;
@@ -4902,7 +4904,7 @@ component DesignPanel inherits Rectangle {
                         source: Panels.export-preview-image;
                         image-fit: contain;
                         accessible-role: image;
-                        accessible-label: "Export preview";
+                        accessible-label: Lang.t("panels", "exportPreview", "Export preview");
                     }
                 }
                 if Panels.exports.length > 0 && Panels.export-preview-open && !Panels.export-preview-ready: Rectangle {
@@ -4912,7 +4914,7 @@ component DesignPanel inherits Rectangle {
                     border-color: Theme.border;
                     Text {
                         x: 10px;
-                        text: "Rendering preview…";
+                        text: Lang.t("panels", "exportRenderingPreview", "Rendering preview…");
                         vertical-alignment: center;
                         font-size: 11px;
                         letter-spacing: Theme.tracking;
@@ -4922,9 +4924,9 @@ component DesignPanel inherits Rectangle {
                 }
             }
             if U4.dm-show-selection: Section {
-                title: "Design memory";
+                title: Lang.t("designMemory", "designMemory", "Design memory");
                 SectionHeading {
-                    title: "Design memory";
+                    title: Lang.t("designMemory", "designMemory", "Design memory");
                     if U4.dm-exists: PanelIconButton {
                         icon: U4.dm-selection-pinned ? @image-url("icons/pin-off.svg") : @image-url("icons/pin.svg");
                         label: U4.dm-selection-pinned ? Memory.labels.unpin : Memory.labels.pin;
@@ -4933,7 +4935,7 @@ component DesignPanel inherits Rectangle {
                     }
                     PanelIconButton {
                         icon: @image-url("icons/wand-sparkles.svg");
-                        label: "Learn from selection";
+                        label: Lang.t("designMemory", "learn", "Learn from selection");
                         clicked => { U4.dm-learn-selection(); }
                     }
                 }
@@ -4960,7 +4962,7 @@ component CodePanel inherits Rectangle {
                 horizontal-stretch: 1;
                 height: 28px;
                 SelectBox {
-                    label: "Source";
+                    label: Lang.t("code", "source", "Source");
                     value: Panels.code-source-label;
                     menu: "code-source";
                 }
@@ -4983,17 +4985,17 @@ component CodePanel inherits Rectangle {
                 border-color: Theme.border;
                 background: Theme.well;
                 accessible-role: groupbox;
-                accessible-label: "Styling";
+                accessible-label: Lang.t("code", "styling", "Styling");
                 HorizontalLayout {
                     padding: 2px;
                     spacing: 2px;
                     Segment {
-                        text: "CSS";
+                        text: Lang.t("code", "stylingCSS", "CSS");
                         active: Panels.code-styling != "tailwind";
                         clicked => { Panels.set-code-styling("inline"); }
                     }
                     Segment {
-                        text: "Tailwind";
+                        text: Lang.t("code", "stylingTailwind", "Tailwind");
                         active: Panels.code-styling == "tailwind";
                         clicked => { Panels.set-code-styling("tailwind"); }
                     }
@@ -5119,13 +5121,13 @@ component CodePanel inherits Rectangle {
             }
             if Panels.code-source == "html-css": PanelIconButton {
                 icon: @image-url("icons/sliders-horizontal.svg");
-                label: "HTML export options";
+                label: Lang.t("panels", "exportHTMLOptions", "HTML export options");
                 active: Panels.html-popover-open;
                 clicked => { Panels.toggle-html-popover(); }
             }
             if Panels.code-source == "html-css": PanelIconButton {
                 icon: @image-url("icons/download.svg");
-                label: "Export HTML";
+                label: Lang.t("code", "exportHTML", "Export HTML");
                 clicked => { Panels.export-code-html(); }
             }
             Rectangle {
@@ -5134,7 +5136,7 @@ component CodePanel inherits Rectangle {
                 border-radius: 6px;
                 background: copy-code-touch.has-hover ? Theme.hover : transparent;
                 accessible-role: button;
-                accessible-label: Panels.code-copied ? "Copied" : "Copy";
+                accessible-label: Panels.code-copied ? Lang.t("common", "copied", "Copied") : Lang.t("common", "copy", "Copy");
                 accessible-action-default => { Panels.copy-code(); }
                 HorizontalLayout {
                     padding-left: 6px;
@@ -5150,7 +5152,7 @@ component CodePanel inherits Rectangle {
                         accessible-role: none;
                     }
                     Text {
-                        text: Panels.code-copied ? "Copied" : "Copy";
+                        text: Panels.code-copied ? Lang.t("common", "copied", "Copied") : Lang.t("common", "copy", "Copy");
                         vertical-alignment: center;
                         font-size: 11px;
                         letter-spacing: Theme.tracking;
@@ -5179,7 +5181,7 @@ export component HtmlExportPopover inherits Rectangle {
     drop-shadow-offset-y: Theme.floating-shadow-y;
     drop-shadow-blur: Theme.floating-shadow-blur;
     accessible-role: groupbox;
-    accessible-label: "HTML export options";
+    accessible-label: Lang.t("panels", "exportHTMLOptions", "HTML export options");
     // Absorb clicks inside the popover.
     TouchArea {}
     body := VerticalLayout {
@@ -5187,7 +5189,7 @@ export component HtmlExportPopover inherits Rectangle {
             height: 34px;
             Text {
                 x: 12px;
-                text: "HTML export options";
+                text: Lang.t("panels", "exportHTMLOptions", "HTML export options");
                 vertical-alignment: center;
                 font-size: 12px;
                 letter-spacing: Theme.tracking;
@@ -5208,7 +5210,7 @@ export component HtmlExportPopover inherits Rectangle {
                 height: 24px;
                 Text {
                     horizontal-stretch: 1;
-                    text: "Include HTML scaffold";
+                    text: Lang.t("panels", "exportHTMLScaffold", "Include HTML scaffold");
                     vertical-alignment: center;
                     font-size: 12px;
                     letter-spacing: Theme.tracking;
@@ -5222,7 +5224,7 @@ export component HtmlExportPopover inherits Rectangle {
                     border-radius: 10px;
                     background: Panels.html-scaffold ? Theme.accent : Theme.well;
                     accessible-role: switch;
-                    accessible-label: "Include HTML scaffold";
+                    accessible-label: Lang.t("panels", "exportHTMLScaffold", "Include HTML scaffold");
                     accessible-checked: Panels.html-scaffold;
                     accessible-action-default => { Panels.set-html-option("html", Panels.html-scaffold ? "fragment" : "standalone"); }
                     Rectangle {
@@ -5244,7 +5246,7 @@ export component HtmlExportPopover inherits Rectangle {
                 spacing: 8px;
                 Text {
                     horizontal-stretch: 1;
-                    text: "Styling";
+                    text: Lang.t("code", "styling", "Styling");
                     vertical-alignment: center;
                     font-size: 12px;
                     letter-spacing: Theme.tracking;
@@ -5257,17 +5259,17 @@ export component HtmlExportPopover inherits Rectangle {
                     border-radius: 6px;
                     background: Theme.well;
                     accessible-role: groupbox;
-                    accessible-label: "Styling";
+                    accessible-label: Lang.t("code", "styling", "Styling");
                     HorizontalLayout {
                         padding: 2px;
                         spacing: 2px;
                         Segment {
-                            text: "CSS";
+                            text: Lang.t("code", "stylingCSS", "CSS");
                             active: !Panels.html-tailwind;
                             clicked => { Panels.set-html-option("style", "inline"); }
                         }
                         Segment {
-                            text: "Tailwind";
+                            text: Lang.t("code", "stylingTailwind", "Tailwind");
                             active: Panels.html-tailwind;
                             clicked => { Panels.set-html-option("style", "tailwind"); }
                         }
@@ -5279,7 +5281,7 @@ export component HtmlExportPopover inherits Rectangle {
                 spacing: 8px;
                 Text {
                     horizontal-stretch: 1;
-                    text: "Images";
+                    text: Lang.t("panels", "exportHTMLImages", "Images");
                     vertical-alignment: center;
                     font-size: 12px;
                     letter-spacing: Theme.tracking;
@@ -5292,17 +5294,17 @@ export component HtmlExportPopover inherits Rectangle {
                     border-radius: 6px;
                     background: Theme.well;
                     accessible-role: groupbox;
-                    accessible-label: "Images";
+                    accessible-label: Lang.t("panels", "exportHTMLImages", "Images");
                     HorizontalLayout {
                         padding: 2px;
                         spacing: 2px;
                         Segment {
-                            text: "Embedded";
+                            text: Lang.t("panels", "exportHTMLImagesEmbedded", "Embedded");
                             active: !Panels.html-external-assets;
                             clicked => { Panels.set-html-option("assets", "inline"); }
                         }
                         Segment {
-                            text: "Separate files";
+                            text: Lang.t("panels", "exportHTMLImagesSeparate", "Separate files");
                             active: Panels.html-external-assets;
                             clicked => { Panels.set-html-option("assets", "external"); }
                         }
@@ -5313,7 +5315,7 @@ export component HtmlExportPopover inherits Rectangle {
                 height: 24px;
                 Text {
                     horizontal-stretch: 1;
-                    text: "Layer names as attributes";
+                    text: Lang.t("panels", "exportHTMLLayerNames", "Layer names as attributes");
                     vertical-alignment: center;
                     font-size: 12px;
                     letter-spacing: Theme.tracking;
@@ -5327,7 +5329,7 @@ export component HtmlExportPopover inherits Rectangle {
                     border-radius: 10px;
                     background: Panels.html-layer-names ? Theme.accent : Theme.well;
                     accessible-role: switch;
-                    accessible-label: "Layer names as attributes";
+                    accessible-label: Lang.t("panels", "exportHTMLLayerNames", "Layer names as attributes");
                     accessible-checked: Panels.html-layer-names;
                     accessible-action-default => { Panels.set-html-option("layerNames", Panels.html-layer-names ? "false" : "true"); }
                     Rectangle {
@@ -5348,7 +5350,7 @@ export component HtmlExportPopover inherits Rectangle {
                 height: 24px;
                 Text {
                     horizontal-stretch: 1;
-                    text: "Layer IDs as attributes";
+                    text: Lang.t("panels", "exportHTMLLayerIds", "Layer IDs as attributes");
                     vertical-alignment: center;
                     font-size: 12px;
                     letter-spacing: Theme.tracking;
@@ -5362,7 +5364,7 @@ export component HtmlExportPopover inherits Rectangle {
                     border-radius: 10px;
                     background: Panels.html-layer-ids ? Theme.accent : Theme.well;
                     accessible-role: switch;
-                    accessible-label: "Layer IDs as attributes";
+                    accessible-label: Lang.t("panels", "exportHTMLLayerIds", "Layer IDs as attributes");
                     accessible-checked: Panels.html-layer-ids;
                     accessible-action-default => { Panels.set-html-option("layerIds", Panels.html-layer-ids ? "false" : "true"); }
                     Rectangle {

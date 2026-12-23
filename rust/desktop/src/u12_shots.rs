@@ -3,7 +3,7 @@
 
 use std::time::Duration;
 
-use i_slint_backend_testing::{ElementHandle, mock_elapsed_time};
+use i_slint_backend_testing::mock_elapsed_time;
 use pairdraw_desktop::{MainWindow, Panels, shell};
 use scene_graph::types::{JsString, NodeField, NodePatch, Slot};
 use slint::platform::{PointerEventButton, WindowEvent};
@@ -47,7 +47,7 @@ impl Pointer<'_> {
 
     /// The boxes of the controls with this label: left, top, width, height.
     fn boxes(&self, label: &str) -> Vec<(f32, f32, f32, f32)> {
-        ElementHandle::find_by_accessible_label(self.0, label)
+        pairdraw_desktop::shot_labels::labelled(self.0, label)
             .map(|found| {
                 let (at, size) = (found.absolute_position(), found.size());
                 (at.x, at.y, size.width, size.height)

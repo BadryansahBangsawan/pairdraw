@@ -2,6 +2,7 @@
 // `src/theme/layout-alignment.ts`): one tab stop; the arrow keys, Home and End move the focus
 // between the cells, Enter and Space choose the focused one.
 
+import { Lang } from "language.slint";
 import { Theme } from "shell-theme.slint";
 
 component AlignCell inherits Rectangle {
@@ -97,8 +98,8 @@ export component AlignGrid inherits Rectangle {
     /// The cell a key moves the focus to; the counter makes a repeated target count.
     property <int> want: -1;
     property <int> beat;
-    property <[string]> rows: ["Align top", "Align center vertically", "Align bottom"];
-    property <[string]> columns: ["Align left", "Align center horizontally", "Align right"];
+    property <[string]> rows: [Lang.t("panels", "alignTop", "Align top"), Lang.t("panels", "alignCenterVertically", "Align center vertically"), Lang.t("panels", "alignBottom", "Align bottom")];
+    property <[string]> columns: [Lang.t("panels", "alignLeft", "Align left"), Lang.t("panels", "alignCenterHorizontally", "Align center horizontally"), Lang.t("panels", "alignRight", "Align right")];
     width: 80px;
     height: 80px;
     border-radius: 8px;

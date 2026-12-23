@@ -254,9 +254,120 @@ pub(super) fn relative_time(iso: &str, now: DateTime<Utc>, locale: &str) -> Stri
     }
 }
 
+/// Languages whose decimals are written with a point.
+const POINT_DECIMALS: [&str; 3] = ["en", "ja", "zh-CN"];
+
+/// `number`, written in English, with the decimal mark of `locale`.
+pub(super) fn decimal(number: &str, locale: &str) -> String {
+    if POINT_DECIMALS.contains(&locale) {
+        number.to_owned()
+    } else {
+        number.replace('.', ",")
+    }
+}
+
+/// `dates.format(date, 'dateTime')`: `Dec 20, 2026, 6:00 PM`, as `Intl.DateTimeFormat` writes a
+/// medium date with a short time in `locale`.
+pub(super) fn date_time(at: DateTime<Local>, locale: &str) -> String {
+    use chrono::Datelike as _;
+    let written = |format: &str| at.format(format).to_string();
+    // The day and month of the short date, without the points German and French put after the day.
+    let day = |months: [&str; 12]| format!("{} {}", at.day(), months[at.month0() as usize]);
+    match locale {
+        "de" => written("%d.%m.%Y, %H:%M"),
+        "es" => {
+            let day = day([
+                "ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sept", "oct", "nov", "dic",
+            ]);
+            format!("{day} {}", written("%Y, %-H:%M"))
+        }
+        "fr" => {
+            let day = day([
+                "janv.", "févr.", "mars", "avr.", "mai", "juin", "juil.", "août", "sept.", "oct.",
+                "nov.", "déc.",
+            ]);
+            format!("{day} {}", written("%Y, %H:%M"))
+        }
+        "id" => {
+            let day = day([
+                "Jan", "Feb", "Mar", "Apr", "Mei", "Jun", "Jul", "Agu", "Sep", "Okt", "Nov", "Des",
+            ]);
+            format!("{day} {}", written("%Y, %H.%M"))
+        }
+        "it" => {
+            let day = day([
+                "gen", "feb", "mar", "apr", "mag", "giu", "lug", "ago", "set", "ott", "nov", "dic",
+            ]);
+            format!("{day} {}", written("%Y, %H:%M"))
+        }
+        "ja" => written("%Y/%m/%d %-H:%M"),
+        "pl" => {
+            let day = day([
+                "sty", "lut", "mar", "kwi", "maj", "cze", "lip", "sie", "wrz", "paź", "lis", "gru",
+            ]);
+            format!("{day} {}", written("%Y, %H:%M"))
+        }
+        "ru" => {
+            let day = day([
+                "янв.",
+                "февр.",
+                "мар.",
+                "апр.",
+                "мая",
+                "июн.",
+                "июл.",
+                "авг.",
+                "сент.",
+                "окт.",
+                "нояб.",
+                "дек.",
+            ]);
+            format!("{day} {}", written("%Y г., %H:%M"))
+        }
+        "zh-CN" => written("%Y年%-m月%-d日 %H:%M"),
+        _ => written("%b %-d, %Y, %-I:%M %p"),
+    }
+}
+
+/// A `16:05:12` of the diagnostics list as `locale` writes it.
+pub(super) fn clock(time: &str, locale: &str) -> String {
+    match locale {
+        "id" => time.replace(':', "."),
+        "es" | "ja" => time.strip_prefix('0').unwrap_or(time).to_owned(),
+        _ => time.to_owned(),
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn dates_with_a_time_read_as_intl_writes_them() {
+        use chrono::TimeZone as _;
+        let at = Local
+            .with_ymd_and_hms(2026, 3, 5, 9, 5, 0)
+            .single()
+            .expect("time");
+        for (locale, expected) in [
+            ("en", "Mar 5, 2026, 9:05 AM"),
+            ("de", "05.03.2026, 09:05"),
+            ("es", "5 mar 2026, 9:05"),
+            ("fr", "5 mars 2026, 09:05"),
+            ("id", "5 Mar 2026, 09.05"),
+            ("it", "5 mar 2026, 09:05"),
+            ("ja", "2026/03/05 9:05"),
+            ("pl", "5 mar 2026, 09:05"),
+            ("ru", "5 мар. 2026 г., 09:05"),
+            ("zh-CN", "2026年3月5日 09:05"),
+        ] {
+            assert_eq!(date_time(at, locale), expected, "{locale}");
+        }
+        assert_eq!(clock("09:05:12", "id"), "09.05.12");
+        assert_eq!(clock("09:05:12", "ja"), "9:05:12");
+        assert_eq!(decimal("1.5 MB", "de"), "1,5 MB");
+        assert_eq!(decimal("1.5 MB", "ja"), "1.5 MB");
+    }
 
     fn at(iso: &str, locale: &str) -> String {
         let now: DateTime<Utc> = "2026-12-20T12:00:00Z".parse().expect("now");

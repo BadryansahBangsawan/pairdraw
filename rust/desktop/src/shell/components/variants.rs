@@ -1,6 +1,7 @@
 //! The selected variant's own values (`VariantAuthoringSection.vue`) and what a component set's
 //! variants use (`collectVariantOptions`, `getComponentSetVariantConflicts`).
 
+use crate::shell::language::tr;
 use scene_graph::scene::Graph;
 use scene_graph::types::{ComponentPropertyDefinition, ComponentPropertyType, JsString, SceneNode};
 
@@ -123,7 +124,19 @@ pub(super) fn section(view: &View<'_>, state: &CompState) -> Option<Vec<CompRow>
             row(
                 "error",
                 "",
-                "Duplicate variant values. Each variant needs a unique combination of property values.",
+                format!(
+                    "{}. {}.",
+                    tr(
+                        "panels",
+                        "duplicateVariantValues",
+                        "Duplicate variant values"
+                    ),
+                    tr(
+                        "panels",
+                        "variantConflictHelp",
+                        "Each variant needs a unique combination of property values"
+                    )
+                ),
             ),
             6.0,
         ));

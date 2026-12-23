@@ -2,6 +2,7 @@
 //! `useFill.ts`, the stops of `useGradientStops.ts` and the points of `MeshEditor.vue`. A stroke's
 //! paint is read as a fill and put back over the stroke's own geometry (`applyStrokePaint`).
 
+use crate::shell::language::tr;
 use scene_graph::types::{
     Color, Field, Fill, FillType, GradientStop, KeyOrder, Matrix, MeshGradientPoint, Stroke, Vector,
 };
@@ -20,12 +21,23 @@ const DEFAULT_GRADIENT_TRANSFORM: Matrix = Matrix {
     m12: 1.0,
 };
 /// The gradient kinds the picker offers, with their names.
-pub(super) const GRADIENTS: [(FillType, &str); 4] = [
-    (FillType::GradientLinear, "Linear"),
-    (FillType::GradientRadial, "Radial"),
-    (FillType::GradientAngular, "Angular"),
-    (FillType::GradientDiamond, "Diamond"),
-];
+pub(super) fn gradients() -> [(FillType, &'static str); 4] {
+    [
+        (
+            FillType::GradientLinear,
+            tr("panels", "linearGradient", "Linear"),
+        ),
+        (
+            FillType::GradientRadial,
+            tr("panels", "radialGradient", "Radial"),
+        ),
+        (FillType::GradientAngular, "Angular"),
+        (
+            FillType::GradientDiamond,
+            tr("shapes", "diamond", "Diamond"),
+        ),
+    ]
+}
 
 /// `FillCategory`: which tab of the picker a paint shows under.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]

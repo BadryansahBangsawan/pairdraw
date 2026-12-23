@@ -7,6 +7,7 @@
 // - Canvas context menu (`CanvasMenu.vue`: `AI image` submenu + `Convert to vector`)
 // Every label matches `packages/vue/src/i18n/messages/{media,panels,settings,credentials}.ts` (ADR-061).
 
+import { Lang } from "language.slint";
 import { Theme } from "shell-theme.slint";
 import { Tip } from "tooltip.slint";
 import { NumberBox } from "number-field.slint";
@@ -27,15 +28,15 @@ export global U8 {
     in-out property <string> settings-editing: "";
     in-out property <bool> settings-busy: false;
     in-out property <string> settings-error: "";
-    in-out property <string> settings-pexels-status: "Not configured";
-    in-out property <string> settings-unsplash-status: "Not configured";
+    in-out property <string> settings-pexels-status: Lang.t("settings", "notConfigured", "Not configured");
+    in-out property <string> settings-unsplash-status: Lang.t("settings", "notConfigured", "Not configured");
     in-out property <string> settings-vectorize-label: "Recraft";
     in-out property <string> settings-image-ai-label: "OpenAI";
-    in-out property <string> settings-background-label: "AI image service";
+    in-out property <string> settings-background-label: Lang.t("media", "backgroundServiceImageAI", "AI image service");
 
     // Active editor fields
     in-out property <string> editor-title: "";
-    in-out property <string> editor-key-label: "API key";
+    in-out property <string> editor-key-label: Lang.t("credentials", "apiKey", "API key");
     in-out property <string> editor-key-placeholder: "";
     in-out property <bool> editor-key-saved: false;
     in-out property <string> editor-key-hint: "";
@@ -66,9 +67,9 @@ export global U8 {
     // -- Image AI prompt dialog (`ImageAIPromptDialog.vue`) ---------------------------------
     in-out property <bool> prompt-open: false;
     in-out property <string> prompt-mode: "generate-image";
-    in-out property <string> prompt-title: "Generate image";
-    in-out property <string> prompt-placeholder: "A ceramic coffee cup on a wooden table, soft daylight";
-    in-out property <string> prompt-submit-label: "Generate";
+    in-out property <string> prompt-title: Lang.t("media", "generateImageTitle", "Generate image");
+    in-out property <string> prompt-placeholder: Lang.t("media", "generateImagePlaceholder", "A ceramic coffee cup on a wooden table, soft daylight");
+    in-out property <string> prompt-submit-label: Lang.t("media", "generate", "Generate");
     in-out property <string> prompt-note: "Your prompt is sent to OpenAI with your own key.";
     in-out property <string> prompt-text: "";
     // 0 = square, 1 = landscape, 2 = portrait
@@ -301,7 +302,7 @@ component MediaInput inherits Rectangle {
 component MediaActionRow inherits Rectangle {
     in property <string> name;
     in property <string> description: "";
-    in property <string> action-label: "Edit";
+    in property <string> action-label: Lang.t("settings", "edit", "Edit");
     in property <string> accessible-text;
     callback clicked();
 
@@ -380,7 +381,7 @@ export component MediaSettingsContent inherits VerticalLayout {
         VerticalLayout {
             spacing: Tokens.spacing * 2.5;
             Text {
-                text: "Media";
+                text: Lang.t("settings", "media", "Media");
                 font-family: Theme.font-ui;
                 font-size: 13px;
                 font-weight: Theme.weight-semibold;
@@ -392,13 +393,13 @@ export component MediaSettingsContent inherits VerticalLayout {
                 MediaActionRow {
                     name: "Pexels";
                     description: U8.settings-pexels-status;
-                    accessible-text: "Pexels " + U8.settings-pexels-status + " Edit";
+                    accessible-text: "Pexels " + U8.settings-pexels-status + " " + Lang.t("settings", "edit", "Edit");
                     clicked => { U8.settings-edit("pexels"); }
                 }
                 MediaActionRow {
                     name: "Unsplash";
                     description: U8.settings-unsplash-status;
-                    accessible-text: "Unsplash " + U8.settings-unsplash-status + " Edit";
+                    accessible-text: "Unsplash " + U8.settings-unsplash-status + " " + Lang.t("settings", "edit", "Edit");
                     clicked => { U8.settings-edit("unsplash"); }
                 }
             }
@@ -410,7 +411,7 @@ export component MediaSettingsContent inherits VerticalLayout {
             VerticalLayout {
                 spacing: Tokens.spacing * 1.5;
                 Text {
-                    text: "Image vectorization";
+                    text: Lang.t("media", "vectorization", "Image vectorization");
                     font-family: Theme.font-ui;
                     font-size: 13px;
                     font-weight: Theme.weight-semibold;
@@ -418,7 +419,7 @@ export component MediaSettingsContent inherits VerticalLayout {
                     accessible-role: text;
                 }
                 Text {
-                    text: "Send image layers to Recraft, fal.ai, or QuiverAI and return editable vectors. Provider charges may apply. Generate SVG uses this service too.";
+                    text: Lang.t("media", "vectorizationDescription", "Send image layers to Recraft, fal.ai, or QuiverAI and return editable vectors. Provider charges may apply. Generate SVG uses this service too.");
                     wrap: word-wrap;
                     font-family: Theme.font-ui;
                     font-size: 12px;
@@ -427,7 +428,7 @@ export component MediaSettingsContent inherits VerticalLayout {
             }
             MediaActionRow {
                 name: U8.settings-vectorize-label;
-                accessible-text: U8.settings-vectorize-label + " Edit";
+                accessible-text: U8.settings-vectorize-label + " " + Lang.t("settings", "edit", "Edit");
                 clicked => { U8.settings-edit("vectorize"); }
             }
         }
@@ -438,7 +439,7 @@ export component MediaSettingsContent inherits VerticalLayout {
             VerticalLayout {
                 spacing: Tokens.spacing * 1.5;
                 Text {
-                    text: "AI images";
+                    text: Lang.t("media", "imageAI", "AI images");
                     font-family: Theme.font-ui;
                     font-size: 13px;
                     font-weight: Theme.weight-semibold;
@@ -446,7 +447,7 @@ export component MediaSettingsContent inherits VerticalLayout {
                     accessible-role: text;
                 }
                 Text {
-                    text: "Generate images, and remove or replace their backgrounds, with OpenAI or an OpenAI-compatible service and your own key. Provider charges may apply.";
+                    text: Lang.t("media", "imageAIDescription", "Generate images, and remove or replace their backgrounds, with OpenAI or an OpenAI-compatible service and your own key. Provider charges may apply.");
                     wrap: word-wrap;
                     font-family: Theme.font-ui;
                     font-size: 12px;
@@ -455,7 +456,7 @@ export component MediaSettingsContent inherits VerticalLayout {
             }
             MediaActionRow {
                 name: U8.settings-image-ai-label;
-                accessible-text: U8.settings-image-ai-label + " Edit";
+                accessible-text: U8.settings-image-ai-label + " " + Lang.t("settings", "edit", "Edit");
                 clicked => { U8.settings-edit("image-ai"); }
             }
         }
@@ -466,7 +467,7 @@ export component MediaSettingsContent inherits VerticalLayout {
             VerticalLayout {
                 spacing: Tokens.spacing * 1.5;
                 Text {
-                    text: "Background removal";
+                    text: Lang.t("media", "backgroundRemoval", "Background removal");
                     font-family: Theme.font-ui;
                     font-size: 13px;
                     font-weight: Theme.weight-semibold;
@@ -474,7 +475,7 @@ export component MediaSettingsContent inherits VerticalLayout {
                     accessible-role: text;
                 }
                 Text {
-                    text: "Remove the background of image layers with the AI image service or remove.bg. Provider charges may apply.";
+                    text: Lang.t("media", "backgroundRemovalDescription", "Remove the background of image layers with the AI image service or remove.bg. Provider charges may apply.");
                     wrap: word-wrap;
                     font-family: Theme.font-ui;
                     font-size: 12px;
@@ -483,7 +484,7 @@ export component MediaSettingsContent inherits VerticalLayout {
             }
             MediaActionRow {
                 name: U8.settings-background-label;
-                accessible-text: U8.settings-background-label + " Edit";
+                accessible-text: U8.settings-background-label + " " + Lang.t("settings", "edit", "Edit");
                 clicked => { U8.settings-edit("background"); }
             }
         }
@@ -599,7 +600,7 @@ export component MediaSettingsContent inherits VerticalLayout {
         if U8.editor-show-base-url: VerticalLayout {
             spacing: 6px;
             Text {
-                text: "Base URL";
+                text: Lang.t("media", "imageAIBaseURL", "Base URL");
                 font-family: Theme.font-ui;
                 font-size: 12px;
                 font-weight: Theme.weight-medium;
@@ -607,14 +608,14 @@ export component MediaSettingsContent inherits VerticalLayout {
             }
             MediaInput {
                 text <=> U8.editor-base-url;
-                label: "Base URL";
+                label: Lang.t("media", "imageAIBaseURL", "Base URL");
                 placeholder: "https://example.com/v1";
                 invalid: U8.editor-base-url-error != "";
                 enabled: !U8.settings-busy;
                 edited(val) => { U8.settings-base-url-edited(val); }
             }
             if U8.editor-base-url-error == "": Text {
-                text: "The root of the service’s OpenAI-style API, such as https://example.com/v1.";
+                text: Lang.t("media", "imageAIBaseURLHint", "The root of the service’s OpenAI-style API, such as https://example.com/v1.");
                 wrap: word-wrap;
                 font-family: Theme.font-ui;
                 font-size: 11px;
@@ -633,7 +634,7 @@ export component MediaSettingsContent inherits VerticalLayout {
         if U8.editor-show-model: VerticalLayout {
             spacing: 6px;
             Text {
-                text: "Model";
+                text: Lang.t("media", "imageAIModel", "Model");
                 font-family: Theme.font-ui;
                 font-size: 12px;
                 font-weight: Theme.weight-medium;
@@ -641,7 +642,7 @@ export component MediaSettingsContent inherits VerticalLayout {
             }
             MediaInput {
                 text <=> U8.editor-model;
-                label: "Model";
+                label: Lang.t("media", "imageAIModel", "Model");
                 placeholder: "gpt-image-1";
                 enabled: !U8.settings-busy;
                 edited(val) => { U8.settings-model-edited(val); }
@@ -687,7 +688,7 @@ export component MediaSettingsContent inherits VerticalLayout {
                     accepted(_) => { U8.settings-save(); }
                 }
                 if U8.editor-key-saved: MediaBtn {
-                    label: "Clear";
+                    label: Lang.t("common", "clear", "Clear");
                     btn-height: 32px;
                     enabled: !U8.settings-busy;
                     clicked => { U8.settings-clear-key(); }
@@ -708,7 +709,7 @@ export component MediaSettingsContent inherits VerticalLayout {
             HorizontalLayout {
                 alignment: start;
                 MediaBtn {
-                    label: U8.editor-testing ? "Testing…" : "Test connection";
+                    label: U8.editor-testing ? Lang.t("common", "testingConnection", "Testing…") : Lang.t("common", "testConnection", "Test connection");
                     icon: @image-url("icons/plug.svg");
                     has-icon: true;
                     enabled: !U8.settings-busy && !U8.editor-testing;
@@ -811,7 +812,7 @@ export component ImageAIPromptDialog inherits Rectangle {
                 }
                 MediaIconBtn {
                     icon: @image-url("icons/x.svg");
-                    label: "Close";
+                    label: Lang.t("common", "close", "Close");
                     clicked => { U8.prompt-close(); }
                 }
             }
@@ -825,7 +826,7 @@ export component ImageAIPromptDialog inherits Rectangle {
                 spacing: 12px;
 
                 Text {
-                    text: "Prompt";
+                    text: Lang.t("media", "imagePrompt", "Prompt");
                     font-family: Theme.font-ui;
                     font-size: 12px;
                     font-weight: Theme.weight-medium;
@@ -861,7 +862,7 @@ export component ImageAIPromptDialog inherits Rectangle {
                         font-size: 12px;
                         color: Theme.surface;
                         accessible-role: text-input;
-                        accessible-label: "Prompt";
+                        accessible-label: Lang.t("media", "imagePrompt", "Prompt");
                         edited => { U8.prompt-edited(self.text); }
                     }
                 }
@@ -870,7 +871,7 @@ export component ImageAIPromptDialog inherits Rectangle {
                     spacing: 12px;
                     Text {
                         horizontal-stretch: 1;
-                        text: "Shape";
+                        text: Lang.t("media", "imageOrientation", "Shape");
                         font-family: Theme.font-ui;
                         font-size: 12px;
                         color: Theme.surface;
@@ -885,7 +886,7 @@ export component ImageAIPromptDialog inherits Rectangle {
                         HorizontalLayout {
                             padding: 2px;
                             spacing: 2px;
-                            for opt[i] in ["Square", "Landscape", "Portrait"]: Rectangle {
+                            for opt[i] in [Lang.t("media", "imageOrientationSquare", "Square"), Lang.t("media", "imageOrientationLandscape", "Landscape"), Lang.t("media", "imageOrientationPortrait", "Portrait")]: Rectangle {
                                 preferred-width: lbl.preferred-width + 16px;
                                 border-radius: Tokens.radius-md;
                                 background: U8.prompt-orientation == i ? Theme.panel-field : transparent;
@@ -925,7 +926,7 @@ export component ImageAIPromptDialog inherits Rectangle {
                         border-color: U8.prompt-transparent ? Theme.accent : Theme.border;
                         background: U8.prompt-transparent ? Theme.accent : Theme.input;
                         accessible-role: checkbox;
-                        accessible-label: "Transparent background";
+                        accessible-label: Lang.t("media", "transparentBackground", "Transparent background");
                         accessible-checked: U8.prompt-transparent;
                         accessible-action-default => { U8.prompt-toggle-transparent(); }
                         if U8.prompt-transparent: Image {
@@ -941,7 +942,7 @@ export component ImageAIPromptDialog inherits Rectangle {
                         }
                     }
                     Text {
-                        text: "Transparent background";
+                        text: Lang.t("media", "transparentBackground", "Transparent background");
                         font-family: Theme.font-ui;
                         font-size: 12px;
                         color: Theme.surface;
@@ -974,7 +975,7 @@ export component ImageAIPromptDialog inherits Rectangle {
                 spacing: 8px;
                 alignment: end;
                 MediaBtn {
-                    label: "Cancel";
+                    label: Lang.t("common", "cancel", "Cancel");
                     ghost: true;
                     btn-height: 30px;
                     pad-x: 12px;
@@ -1015,7 +1016,7 @@ export component PhotoPickerPopover inherits Rectangle {
         drop-shadow-blur: Theme.floating-shadow-blur;
         drop-shadow-offset-y: Theme.floating-shadow-y;
         accessible-role: groupbox;
-        accessible-label: "Stock photo";
+        accessible-label: Lang.t("panels", "stockPhoto", "Stock photo");
 
         TouchArea {}
 
@@ -1030,7 +1031,7 @@ export component PhotoPickerPopover inherits Rectangle {
                 spacing: 4px;
                 Text {
                     horizontal-stretch: 1;
-                    text: "Stock photo";
+                    text: Lang.t("panels", "stockPhoto", "Stock photo");
                     font-family: Theme.font-ui;
                     font-size: 12px;
                     font-weight: Theme.weight-semibold;
@@ -1046,7 +1047,7 @@ export component PhotoPickerPopover inherits Rectangle {
                     border-color: Theme.border;
                     background: svc-touch.has-hover || U8.photo-service-menu-open ? Theme.hover : Theme.panel-field;
                     accessible-role: combobox;
-                    accessible-label: "Photo service";
+                    accessible-label: Lang.t("panels", "photoService", "Photo service");
                     accessible-value: U8.photo-service-label;
                     accessible-action-default => { U8.photo-service-menu-open = !U8.photo-service-menu-open; }
                     svc-row := HorizontalLayout {
@@ -1080,7 +1081,7 @@ export component PhotoPickerPopover inherits Rectangle {
                 }
                 MediaIconBtn {
                     icon: @image-url("icons/x.svg");
-                    label: "Close";
+                    label: Lang.t("common", "close", "Close");
                     btn-size: 24px;
                     clicked => { U8.photo-close(); }
                 }
@@ -1118,7 +1119,7 @@ export component PhotoPickerPopover inherits Rectangle {
                             if U8.photo-query == "": Text {
                                 width: parent.width;
                                 height: parent.height;
-                                text: "Search photos...";
+                                text: Lang.t("panels", "searchPhotos", "Search photos...");
                                 font-family: Theme.font-ui;
                                 font-size: 12px;
                                 color: Theme.muted;
@@ -1135,7 +1136,7 @@ export component PhotoPickerPopover inherits Rectangle {
                                 color: Theme.surface;
                                 vertical-alignment: center;
                                 accessible-role: text-input;
-                                accessible-label: "Search photos...";
+                                accessible-label: Lang.t("panels", "searchPhotos", "Search photos...");
                                 edited => { U8.photo-query-edited(self.text); }
                             }
                         }
@@ -1219,7 +1220,7 @@ export component PhotoPickerPopover inherits Rectangle {
                             alignment: center;
                             padding-top: 4px;
                             MediaBtn {
-                                label: U8.photo-loading ? "Searching…" : "Load more";
+                                label: U8.photo-loading ? Lang.t("panels", "searchingIcons", "Searching…") : "Load more";
                                 ghost: true;
                                 enabled: !U8.photo-loading;
                                 clicked => { U8.photo-load-more(); }
@@ -1264,7 +1265,7 @@ export component PhotoPickerPopover inherits Rectangle {
                     alignment: center;
                     padding-top: 4px;
                     MediaBtn {
-                        label: "Open Settings";
+                        label: Lang.t("panels", "photoKeyAction", "Open Settings");
                         primary: true;
                         clicked => { U8.photo-open-settings(); }
                     }

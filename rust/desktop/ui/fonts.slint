@@ -2,6 +2,7 @@
 // (`font-picker/FontPicker.vue`), the banner of missing fonts (`font-status/FontStatusBanner.vue`)
 // and Replace fonts (`fonts/ReplaceFontsDialog.vue`).
 
+import { Lang } from "language.slint";
 import { Theme } from "shell-theme.slint";
 import { UiThemeDark as Tokens } from "../../shared/ui-theme/ui/theme.slint";
 import { Tip } from "tooltip.slint";
@@ -113,7 +114,7 @@ export component FontPickerPopover inherits Rectangle {
         : Fonts.anchor-y - self.height - 2px >= 8px ? Fonts.anchor-y - self.height - 2px
         : root.space - self.height - 8px;
     accessible-role: groupbox;
-    accessible-label: "Fonts";
+    accessible-label: Lang.t("designMemory", "fonts", "Fonts");
     Rectangle {
         x: -1px;
         y: -1px;
@@ -152,7 +153,7 @@ export component FontPickerPopover inherits Rectangle {
                 color: Theme.surface;
                 text: Fonts.query;
                 accessible-role: text-input;
-                accessible-label: "Search fonts";
+                accessible-label: Lang.t("panels", "searchFonts", "Search fonts");
                 init => { self.focus(); }
                 edited => { Fonts.query-edited(self.text); }
             }

@@ -24,9 +24,7 @@ pub fn format_date_time(iso: &str) -> String {
     let Some(utc) = chrono::DateTime::from_timestamp_millis(ms as i64) else {
         return String::new();
     };
-    utc.with_timezone(&chrono::Local)
-        .format("%b %-d, %Y, %-I:%M %p")
-        .to_string()
+    super::dates::date_time(utc.with_timezone(&chrono::Local), &super::locale())
 }
 
 /// `params()` messages fill their `{name}` slots.
@@ -516,6 +514,9 @@ impl Shell {
 
 /// Sets Home's, the tab bar's and the prompt's fixed labels from the string catalog.
 pub(super) fn apply_home_labels(window: &crate::MainWindow) {
+    let tabs = window.global::<crate::TabsUi>();
+    tabs.set_preparing_label(text_or("files", "preparingDocument", "Preparing document").into());
+    tabs.set_name_label(text_or("menu", "documentName", "Document name").into());
     window.set_new_file_label(text_or("files", "newFile", "New file").into());
     window.set_home_label(text_or("files", "home", "Home").into());
     window.set_unsaved_label(text_or("files", "unsavedChanges", "Unsaved changes").into());
@@ -587,8 +588,6 @@ pub(super) fn install(window: &MainWindow, shell: &std::rc::Rc<std::cell::RefCel
         }
     };
     let ui = window.global::<crate::TabsUi>();
-    ui.set_preparing_label(text_or("files", "preparingDocument", "Preparing document").into());
-    ui.set_name_label(text_or("menu", "documentName", "Document name").into());
     {
         let with = with.clone();
         ui.on_rename_started(move |id| with(&|s| s.rename_tab_started(&id)));

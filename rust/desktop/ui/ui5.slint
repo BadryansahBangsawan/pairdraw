@@ -2,6 +2,7 @@
 // text link editor on the canvas (`TextLinkEditor.vue`) and the way back when Toggle UI hides the
 // editor's chrome (`WorkspacePill.vue`).
 
+import { Lang } from "language.slint";
 import { Theme } from "shell-theme.slint";
 import { Tip } from "tooltip.slint";
 import { UiThemeDark as Tokens } from "../../shared/ui-theme/ui/theme.slint";
@@ -207,7 +208,7 @@ export component RenameSelectionDialog inherits Rectangle {
                 GlyphButton {
                     icon: @image-url("icons/x.svg");
                     icon-size: 16px;
-                    label: "Close";
+                    label: Lang.t("common", "close", "Close");
                     clicked => { UI5.rename-cancel(); }
                 }
             }
@@ -219,13 +220,13 @@ export component RenameSelectionDialog inherits Rectangle {
                     alignment: start;
                     width: (card.width - 48px) / 2;
                     spacing: 6px;
-                    Text { height: 16px; text: "Preview"; vertical-alignment: center; font-size: 12px; letter-spacing: Theme.tracking; color: Theme.muted; accessible-role: text; }
+                    Text { height: 16px; text: Lang.t("rename", "preview", "Preview"); vertical-alignment: center; font-size: 12px; letter-spacing: Theme.tracking; color: Theme.muted; accessible-role: text; }
                     names := Flickable {
                         height: min(144px, UI5.rename-names.length * 20px - 4px);
                         content-height: UI5.rename-names.length * 20px - 4px;
                         content-width: self.width;
                         accessible-role: list;
-                        accessible-label: "Preview";
+                        accessible-label: Lang.t("rename", "preview", "Preview");
                         for name[i] in UI5.rename-names: Text {
                             y: i * 20px;
                             width: names.width;
@@ -247,14 +248,14 @@ export component RenameSelectionDialog inherits Rectangle {
                     spacing: 8px;
                     VerticalLayout {
                         spacing: 4px;
-                        Text { height: 16px; text: "Match"; vertical-alignment: center; font-size: 12px; letter-spacing: Theme.tracking; color: Theme.muted; accessible-role: none; }
+                        Text { height: 16px; text: Lang.t("rename", "match", "Match"); vertical-alignment: center; font-size: 12px; letter-spacing: Theme.tracking; color: Theme.muted; accessible-role: none; }
                         Field {
                             height: 32px;
                             border-radius: 4px;
                             background: Theme.input;
                             text-size: 14px;
                             inset: 9px;
-                            label: "Match";
+                            label: Lang.t("rename", "match", "Match");
                             select-on-open: true;
                             value <=> UI5.rename-match;
                             edited => { UI5.rename-edited(); }
@@ -264,14 +265,14 @@ export component RenameSelectionDialog inherits Rectangle {
                     }
                     VerticalLayout {
                         spacing: 4px;
-                        Text { height: 16px; text: "Rename to"; vertical-alignment: center; font-size: 12px; letter-spacing: Theme.tracking; color: Theme.muted; accessible-role: none; }
+                        Text { height: 16px; text: Lang.t("rename", "to", "Rename to"); vertical-alignment: center; font-size: 12px; letter-spacing: Theme.tracking; color: Theme.muted; accessible-role: none; }
                         replacement := Field {
                             height: 32px;
                             border-radius: 4px;
                             background: Theme.input;
                             text-size: 14px;
                             inset: 9px;
-                            label: "Rename to";
+                            label: Lang.t("rename", "to", "Rename to");
                             value <=> UI5.rename-replacement;
                             edited => { UI5.rename-edited(); }
                             accepted => { UI5.rename-submit(); }
@@ -286,19 +287,19 @@ export component RenameSelectionDialog inherits Rectangle {
                         HorizontalLayout {
                             alignment: start;
                             spacing: 4px;
-                            U9Button { outline: true; btn-height: 24px; text: "Current name"; clicked => { replacement.insert("$&"); } }
-                            U9Button { outline: true; btn-height: 24px; text: "Number ↑"; clicked => { replacement.insert("$n"); } }
+                            U9Button { outline: true; btn-height: 24px; text: Lang.t("rename", "currentName", "Current name"); clicked => { replacement.insert("$&"); } }
+                            U9Button { outline: true; btn-height: 24px; text: Lang.t("rename", "numberAscending", "Number ↑"); clicked => { replacement.insert("$n"); } }
                         }
                         HorizontalLayout {
                             alignment: start;
-                            U9Button { outline: true; btn-height: 24px; text: "Number ↓"; clicked => { replacement.insert("$N"); } }
+                            U9Button { outline: true; btn-height: 24px; text: Lang.t("rename", "numberDescending", "Number ↓"); clicked => { replacement.insert("$N"); } }
                         }
                     }
                     if UI5.rename-numbered: HorizontalLayout {
                         spacing: 8px;
                         Text {
                             horizontal-stretch: 1;
-                            text: UI5.rename-descending ? "Stop descending at" : "Start ascending from";
+                            text: UI5.rename-descending ? Lang.t("rename", "stopDescendingAt", "Stop descending at") : Lang.t("rename", "startAscendingFrom", "Start ascending from");
                             vertical-alignment: center;
                             wrap: word-wrap;
                             font-size: 12px;
@@ -314,7 +315,7 @@ export component RenameSelectionDialog inherits Rectangle {
                             text-size: 14px;
                             inset: 9px;
                             kind: InputType.decimal;
-                            label: UI5.rename-descending ? "Stop descending at" : "Start ascending from";
+                            label: UI5.rename-descending ? Lang.t("rename", "stopDescendingAt", "Stop descending at") : Lang.t("rename", "startAscendingFrom", "Start ascending from");
                             value <=> UI5.rename-start;
                             edited => { UI5.rename-edited(); }
                             accepted => { UI5.rename-submit(); }
@@ -322,7 +323,7 @@ export component RenameSelectionDialog inherits Rectangle {
                         }
                     }
                     if UI5.rename-invalid: Text {
-                        text: "Invalid regular expression";
+                        text: Lang.t("rename", "invalidPattern", "Invalid regular expression");
                         wrap: word-wrap;
                         font-size: 12px;
                         letter-spacing: Theme.tracking;
@@ -340,13 +341,13 @@ export component RenameSelectionDialog inherits Rectangle {
                 alignment: end;
                 U9Button {
                     btn-height: 32px;
-                    text: "Cancel";
+                    text: Lang.t("common", "cancel", "Cancel");
                     muted: true;
                     clicked => { UI5.rename-cancel(); }
                 }
                 U9Button {
                     btn-height: 32px;
-                    text: "Rename";
+                    text: Lang.t("rename", "title", "Rename");
                     primary: true;
                     enabled: UI5.rename-can-submit;
                     clicked => { UI5.rename-submit(); }
@@ -436,7 +437,7 @@ export component TextLinkPopover inherits Rectangle {
         drop-shadow-blur: Theme.floating-shadow-blur;
         drop-shadow-offset-y: Theme.floating-shadow-y;
         accessible-role: groupbox;
-        accessible-label: "Link";
+        accessible-label: Lang.t("editor", "textLink", "Link");
         TouchArea {}
         // `ring-1 ring-border`, outside the box.
         Rectangle {
@@ -459,7 +460,7 @@ export component TextLinkPopover inherits Rectangle {
                 border-radius: 8px;
                 background: Theme.panel-field-hover;
                 ringed: true;
-                label: "Link address";
+                label: Lang.t("editor", "textLinkAddress", "Link address");
                 placeholder: UI5.link-placeholder;
                 invalid: UI5.link-invalid;
                 select-on-open: true;
@@ -472,7 +473,7 @@ export component TextLinkPopover inherits Rectangle {
                 y: 2px;
                 size: 24px;
                 icon: @image-url("icons/external-link.svg");
-                label: "Open link";
+                label: Lang.t("editor", "openTextLink", "Open link");
                 enabled: UI5.link-followable;
                 clicked => { UI5.link-follow(); }
             }
@@ -480,14 +481,14 @@ export component TextLinkPopover inherits Rectangle {
                 y: 2px;
                 size: 24px;
                 icon: @image-url("icons/unlink.svg");
-                label: "Remove link";
+                label: Lang.t("editor", "removeTextLink", "Remove link");
                 clicked => { UI5.link-remove(); }
             }
             VerticalLayout {
                 alignment: center;
                 U9Button {
                     btn-height: 24px;
-                    text: "Apply";
+                    text: Lang.t("panels", "applyShaderPreset", "Apply");
                     primary: true;
                     clicked => { UI5.link-apply(); }
                 }
@@ -498,7 +499,7 @@ export component TextLinkPopover inherits Rectangle {
             y: 42px;
             width: parent.width - 16px;
             height: 16.5px;
-            text: "Use a web address or an email address.";
+            text: Lang.t("editor", "textLinkInvalid", "Use a web address or an email address.");
             vertical-alignment: center;
             font-size: 11px;
             letter-spacing: Theme.tracking;

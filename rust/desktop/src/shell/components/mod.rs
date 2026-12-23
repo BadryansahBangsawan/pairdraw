@@ -125,11 +125,6 @@ fn children<'g>(graph: &'g Graph, node: &'g SceneNode) -> impl Iterator<Item = &
         .filter_map(|id| graph.node(id))
 }
 
-/// `count({ one, many })` of the messages.
-fn counted(count: usize, one: &str, many: &str) -> String {
-    format!("{count} {}", if count == 1 { one } else { many })
-}
-
 /// `name`, or `name 2`, … when a property has it already.
 fn unused_name(stem: &str, taken: &HashSet<String>) -> String {
     let mut name = stem.to_owned();

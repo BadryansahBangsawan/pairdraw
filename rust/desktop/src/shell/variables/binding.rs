@@ -1,6 +1,7 @@
 //! Variables on the fields of the properties panel (`controls/binding-provider`) and the picker
 //! they share with the dialog (`VariablePicker.vue`).
 
+use crate::shell::language::tr;
 use std::cell::RefCell;
 use std::collections::HashMap;
 use std::rc::Rc;
@@ -854,7 +855,7 @@ impl Shell {
                     if id == chosen {
                         modes.push(VarModeMenuModeData {
                             id: "__auto__".into(),
-                            name: "Auto".into(),
+                            name: tr("panels", "variableModeAutoMixed", "Auto").into(),
                             active: current.is_none(),
                         });
                         modes.extend(collection.modes.iter().map(|mode| {

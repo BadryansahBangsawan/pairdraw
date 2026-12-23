@@ -274,15 +274,8 @@ impl Shell {
     }
 }
 
-pub fn install(window: &MainWindow, shell: &Rc<RefCell<Shell>>) {
-    let weak = Rc::downgrade(shell);
-    let with = move |f: &dyn Fn(&mut Shell)| {
-        if let Some(shell) = weak.upgrade()
-            && let Ok(mut shell) = shell.try_borrow_mut()
-        {
-            f(&mut shell);
-        }
-    };
+/// The words of the bar over a preview.
+pub fn apply_labels(window: &MainWindow) {
     let proto = window.global::<Proto>();
     proto.set_previewing_label(text_or("editor", "previewing", "Previewing").into());
     proto.set_reset_label(text_or("editor", "resetPreview", "Reset").into());
@@ -296,6 +289,18 @@ pub fn install(window: &MainWindow, shell: &Rc<RefCell<Shell>>) {
             .replace("{shortcut}", shortcut)
             .into(),
     );
+}
+
+pub fn install(window: &MainWindow, shell: &Rc<RefCell<Shell>>) {
+    let weak = Rc::downgrade(shell);
+    let with = move |f: &dyn Fn(&mut Shell)| {
+        if let Some(shell) = weak.upgrade()
+            && let Ok(mut shell) = shell.try_borrow_mut()
+        {
+            f(&mut shell);
+        }
+    };
+    let proto = window.global::<Proto>();
     {
         let with = with.clone();
         proto.on_play(move || with(&|shell| shell.toggle_play()));

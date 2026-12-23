@@ -4,6 +4,7 @@
 // links to properties and override marks, with the popover, the picker and the menu they open.
 // Sizes are the Vue classes in px; every control carries the Vue control's role and name.
 
+import { Lang } from "language.slint";
 import { Theme } from "shell-theme.slint";
 import { Tip } from "tooltip.slint";
 import { FieldRing, NumberBox, FocusRing, SelectKeys } from "number-field.slint";
@@ -480,7 +481,7 @@ export component OverrideMark inherits Rectangle {
     if root.on: CompIconButton {
         x: 0px;
         icon: @image-url("icons/rotate-ccw.svg");
-        label: "Reset override";
+        label: Lang.t("panels", "resetOverride", "Reset override");
         clicked => { Comp.act("reset\u{1f}" + root.group); }
     }
 }
@@ -499,7 +500,7 @@ export component CompLinkButton inherits CompIconButton {
 export component CompSwapLinkButton inherits CompIconButton {
     icon: @image-url("icons/link.svg");
     active: Comp.opened == "swap-link";
-    label: "Apply component property to Instance";
+    label: Lang.fill(Lang.t("panels", "applyComponentProperty", "Apply component property to {field}"), ["field", Lang.t("panels", "nestedInstance", "Instance")]);
     enabled: Comp.link-editable;
     clicked => {
         Comp.open("swap-link", self.absolute-position.x, self.absolute-position.y, self.width, self.height);
@@ -510,7 +511,7 @@ export component CompSwapLinkButton inherits CompIconButton {
 export component CompSwapButton inherits CompIconButton {
     icon: @image-url("icons/replace.svg");
     active: Comp.opened == "swap";
-    label: "Swap instance";
+    label: Lang.t("panels", "swapInstance", "Swap instance");
     enabled: Comp.can-swap;
     clicked => {
         Comp.open("swap", self.absolute-position.x, self.absolute-position.y, self.width, self.height);
@@ -524,7 +525,7 @@ export component CompSwapChip inherits Rectangle {
     border-radius: 4px;
     background: Theme.component.with-alpha(0.15);
     accessible-role: button;
-    accessible-label: "Instance: " + Comp.swap-property;
+    accessible-label: Lang.t("panels", "nestedInstance", "Instance") + ": " + Comp.swap-property;
     accessible-action-default => { root.show(); }
     function show() {
         Comp.open("swap-chip", root.absolute-position.x, root.absolute-position.y, root.width, root.height);
@@ -656,7 +657,7 @@ component CompRowView inherits VerticalLayout {
             alignment: center;
             slot-add := CompIconButton {
                 icon: @image-url("icons/plus.svg");
-                label: "Add instances";
+                label: Lang.t("panels", "addInstances", "Add instances");
                 active: Comp.opened == "slot-add\u{1f}" + root.data.id;
                 clicked => { Comp.open("slot-add\u{1f}" + root.data.id, self.absolute-position.x, self.absolute-position.y, self.width, self.height); }
             }
@@ -665,7 +666,7 @@ component CompRowView inherits VerticalLayout {
             alignment: center;
             CompIconButton {
                 icon: @image-url("icons/ellipsis.svg");
-                label: root.data.label + " actions";
+                label: Lang.fill(Lang.t("panels", "slotActions", "{name} actions"), ["name", root.data.label]);
                 clicked => { Comp.open("slot-menu\u{1f}" + root.data.id, self.absolute-position.x, self.absolute-position.y, self.width, self.height); }
             }
         }
@@ -725,7 +726,7 @@ component CompRowView inherits VerticalLayout {
         CompInput {
             horizontal-stretch: 1;
             id: "slot-name\u{1f}" + root.data.id;
-            label: "Slot name";
+            label: Lang.t("panels", "slotName", "Slot name");
             value: root.data.value;
             enabled: root.data.enabled;
         }
@@ -733,7 +734,7 @@ component CompRowView inherits VerticalLayout {
             alignment: center;
             CompIconButton {
                 icon: @image-url("icons/sliders-horizontal.svg");
-                label: "Slot settings";
+                label: Lang.t("panels", "slotSettings", "Slot settings");
                 active: root.data.open;
                 clicked => { Comp.open("slot-settings\u{1f}" + root.data.id, self.absolute-position.x, self.absolute-position.y, self.width, self.height); }
             }
@@ -742,7 +743,7 @@ component CompRowView inherits VerticalLayout {
             alignment: center;
             CompIconButton {
                 icon: @image-url("icons/minus.svg");
-                label: "Remove slot";
+                label: Lang.t("panels", "removeSlot", "Remove slot");
                 enabled: root.data.enabled;
                 clicked => { Comp.act("slot-remove\u{1f}" + root.data.id); }
             }
@@ -755,14 +756,14 @@ component CompRowView inherits VerticalLayout {
             min-width: 0px;
             horizontal-stretch: 1;
             CompLabel { text: root.data.label; }
-            CompInput { id: root.data.id; label: root.data.label; value: root.data.value; placeholder: "No limit"; enabled: root.data.enabled; }
+            CompInput { id: root.data.id; label: root.data.label; value: root.data.value; placeholder: Lang.t("panels", "slotNoLimit", "No limit"); enabled: root.data.enabled; }
         }
         VerticalLayout {
             preferred-width: 0px;
             min-width: 0px;
             horizontal-stretch: 1;
             CompLabel { text: root.data.second.label; }
-            CompInput { id: root.data.second.id; label: root.data.second.label; value: root.data.second.value; placeholder: "No limit"; enabled: root.data.enabled; }
+            CompInput { id: root.data.second.id; label: root.data.second.label; value: root.data.second.value; placeholder: Lang.t("panels", "slotNoLimit", "No limit"); enabled: root.data.enabled; }
         }
     }
     if root.data.kind == "preferred": Rectangle {
@@ -775,7 +776,7 @@ component CompRowView inherits VerticalLayout {
         preferred-remove := CompIconButton {
             x: parent.width - 28px;
             icon: @image-url("icons/minus.svg");
-            label: "Remove from preferred";
+            label: Lang.t("panels", "removePreferredInstance", "Remove from preferred");
             enabled: root.data.enabled;
             clicked => { Comp.act(root.data.id); }
         }
@@ -965,7 +966,7 @@ component CompRowView inherits VerticalLayout {
                 x: parent.width - 30px;
                 opacity: nested-row.hovered ? 1 : 0;
                 icon: @image-url("icons/minus.svg");
-                label: "Stop exposing " + root.data.label;
+                label: Lang.fill(Lang.t("panels", "hideNestedInstance", "Stop exposing {name}"), ["name", root.data.label]);
                 enabled: root.data.enabled;
                 clicked => { Comp.act("hide\u{1f}" + root.data.id); }
             }
@@ -1087,7 +1088,7 @@ component CompRowView inherits VerticalLayout {
         }
         CompIconButton {
             icon: @image-url("icons/unlink.svg");
-            label: "Detach property: " + root.data.label;
+            label: Lang.t("panels", "detachComponentProperty", "Detach property") + ": " + root.data.label;
             enabled: root.data.enabled;
             clicked => { Comp.act(root.data.detail); }
         }
@@ -1118,11 +1119,11 @@ component CompRowView inherits VerticalLayout {
         }
         if root.data.tone == 1: VerticalLayout {
             alignment: center;
-            CompIconButton { icon: @image-url("icons/crosshair.svg"); label: "Go to property"; clicked => { Comp.act("go-to-property"); } }
+            CompIconButton { icon: @image-url("icons/crosshair.svg"); label: Lang.t("panels", "goToComponentProperty", "Go to property"); clicked => { Comp.act("go-to-property"); } }
         }
         VerticalLayout {
             alignment: center;
-            CompIconButton { icon: @image-url("icons/unlink.svg"); label: root.data.tone == 1 ? "Detach property" : "Detach variable"; enabled: root.data.enabled; clicked => { Comp.act(root.data.id); } }
+            CompIconButton { icon: @image-url("icons/unlink.svg"); label: root.data.tone == 1 ? Lang.t("panels", "detachComponentProperty", "Detach property") : Lang.t("panels", "detachVariable", "Detach variable"); enabled: root.data.enabled; clicked => { Comp.act(root.data.id); } }
         }
     }
 
@@ -1146,7 +1147,7 @@ component CompRowView inherits VerticalLayout {
                     alignment: center;
                     Image { width: 12px; height: 12px; source: @image-url("icons/check.svg"); colorize: Theme.success; accessible-role: none; }
                 }
-                CompText { text: "Ready"; font-size: 10px; color: Theme.muted; accessible-role: text; accessible-label: "Ready"; }
+                CompText { text: Lang.t("panels", "behaviourComplete", "Ready"); font-size: 10px; color: Theme.muted; accessible-role: text; accessible-label: Lang.t("panels", "behaviourComplete", "Ready"); }
             }
         }
     }
@@ -1277,19 +1278,19 @@ export component BoundVisibleRows inherits VerticalLayout {
 /// Properties, Slots and Behaviour, in the order of `DesignPanel.vue`.
 export component ComponentSections inherits VerticalLayout {
     if Comp.show-annotations: CompSection {
-        title: "Annotations";
+        title: Lang.t("panels", "annotations", "Annotations");
         rows: Comp.annotation-rows;
     }
     if Comp.show-variant: CompSection {
-        title: "Variants";
+        title: Lang.t("panels", "variants", "Variants");
         rows: Comp.variant-rows;
     }
     if Comp.show-properties: CompSection {
-        title: "Properties";
+        title: Lang.t("panels", "properties", "Properties");
         rows: Comp.property-rows;
         create := CompIconButton {
             icon: @image-url("icons/plus.svg");
-            label: "Create property…";
+            label: Lang.t("panels", "createComponentProperty", "Create property…");
             enabled: Comp.properties-editable;
             clicked => {
                 Comp.open("create-property", self.absolute-position.x, self.absolute-position.y, self.width, self.height);
@@ -1297,15 +1298,15 @@ export component ComponentSections inherits VerticalLayout {
         }
     }
     if Comp.show-slots: CompSection {
-        title: "Slots";
+        title: Lang.t("panels", "slots", "Slots");
         rows: Comp.slot-rows;
     }
     if Comp.show-behaviour: CompSection {
-        title: "Behaviour";
+        title: Lang.t("panels", "behaviour", "Behaviour");
         rows: Comp.behaviour-rows;
         CompIconButton {
             icon: Comp.has-behaviour ? @image-url("icons/minus.svg") : @image-url("icons/plus.svg");
-            label: Comp.has-behaviour ? "Remove behaviour" : "Add behaviour";
+            label: Comp.has-behaviour ? Lang.t("panels", "removeBehaviour", "Remove behaviour") : Lang.t("panels", "addBehaviour", "Add behaviour");
             active: Comp.opened == "behaviour-add";
             clicked => {
                 if (Comp.has-behaviour) {
@@ -1369,7 +1370,7 @@ component CompForm inherits CompSurface {
                     border-radius: 8px;
                     background: close-touch.has-hover ? Theme.hover : transparent;
                     accessible-role: button;
-                    accessible-label: "Close";
+                    accessible-label: Lang.t("common", "close", "Close");
                     accessible-action-default => { Comp.close-form(); }
                     Image { width: 14px; height: 14px; source: @image-url("icons/x.svg"); colorize: close-touch.has-hover ? Theme.surface : Theme.muted; accessible-role: none; }
                     close-touch := TouchArea { clicked => { Comp.focus-canvas(); Comp.close-form(); } }
@@ -1388,7 +1389,7 @@ component CompForm inherits CompSurface {
                 alignment: start;
                 CompButton {
                     small: true;
-                    text: "Delete property";
+                    text: Lang.t("panels", "deleteComponentProperty", "Delete property");
                     has-icon: true;
                     icon: @image-url("icons/trash.svg");
                     ink: Theme.error;
@@ -1427,7 +1428,7 @@ component CompPicker inherits CompSurface {
         x: parent.width - 32px;
         y: 5.5px;
         icon: @image-url("icons/x.svg");
-        label: "Close";
+        label: Lang.t("common", "close", "Close");
         clicked => { Comp.close(); }
     }
     Rectangle { y: 35px; height: 1px; background: Theme.border; }

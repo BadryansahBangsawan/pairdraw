@@ -148,7 +148,7 @@ impl Hands {
     }
 
     pub fn find(&self, role: AccessibleRole, label: &str) -> Option<ElementHandle> {
-        ElementHandle::find_by_accessible_label(&*self.window, label)
+        pairdraw_desktop::shot_labels::labelled(&self.window, label)
             .filter(|el| el.accessible_role() == Some(role))
             .find(|el| el.size().width > 0.0 && el.size().height > 0.0)
     }

@@ -1,6 +1,7 @@
 // Small controls the newer panel sections and dialogs share: the switch, the checkbox and the
 // dialog card (`src/theme/toggle`, `src/theme/dialog`).
 
+import { Lang } from "language.slint";
 import { Theme } from "shell-theme.slint";
 import { UiThemeDark as Tokens } from "../../shared/ui-theme/ui/theme.slint";
 import { Tip } from "tooltip.slint";
@@ -48,7 +49,7 @@ export component KitSwitch inherits Rectangle {
     accessible-checkable: true;
     accessible-checked: root.state == 1;
     accessible-enabled: root.enabled;
-    accessible-value: root.state == 2 ? "mixed" : "";
+    accessible-value: root.state == 2 ? Lang.t("panels", "mixed", "mixed") : "";
     accessible-action-default => { if (root.enabled) { root.toggled(root.state != 1); } }
     Rectangle {
         x: root.state == 1 ? 13px : root.state == 2 ? 9px : 3px;

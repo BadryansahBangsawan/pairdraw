@@ -1,6 +1,7 @@
 //! Shared styles in the design panel (`shared-style/`): the searchable picker of a text or grid
 //! style and the definition row that edits one.
 
+use crate::shell::language::tr;
 use scene_graph::types::{Field, JsString, NodeField, NodePatch, SceneNode, Slot};
 use slint::ComponentHandle as _;
 
@@ -53,9 +54,9 @@ impl Shell {
         let ui = window.global::<Paint>();
         ui.set_styles_title(
             if kind == "text" {
-                "Text style"
+                tr("panels", "textStyle", "Text style")
             } else {
-                "Grid style"
+                tr("panels", "gridStyle", "Grid style")
             }
             .into(),
         );

@@ -1,6 +1,7 @@
 //! Lane CMD (F25): every kept menu command without a new visual surface, the native menu's
 //! recent-files and snapping/check state, and the visible-canvas viewport actions.
 
+use crate::shell::language::{fill as fill_slots, tr};
 use std::cell::{RefCell, RefMut};
 use std::path::Path as FsPath;
 use std::rc::Rc;
@@ -1775,7 +1776,14 @@ fn export_frames_pdf(shell: &mut Shell) -> bool {
         pdf_frame_ids(graph, &page_id, &selected)
     };
     if ids.is_empty() {
-        shell.toast("This page has no frames to export.", ToastTone::Default);
+        shell.toast(
+            tr(
+                "notifications",
+                "exportPDFEmpty",
+                "This page has no frames to export.",
+            ),
+            ToastTone::Default,
+        );
         return true;
     }
     let suggested = {
@@ -1797,7 +1805,14 @@ fn export_frames_pdf(shell: &mut Shell) -> bool {
         Ok(()) => true,
         Err(error) => {
             shell.toast(
-                &format!("Could not export the PDF: {error}"),
+                &fill_slots(
+                    tr(
+                        "notifications",
+                        "exportPDFFailed",
+                        "Could not export the PDF: {error}",
+                    ),
+                    &[("error", &error)],
+                ),
                 ToastTone::Error,
             );
             false

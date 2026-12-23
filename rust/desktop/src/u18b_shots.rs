@@ -2,7 +2,7 @@
 
 use std::time::Duration;
 
-use i_slint_backend_testing::{ElementHandle, mock_elapsed_time};
+use i_slint_backend_testing::mock_elapsed_time;
 use pairdraw_desktop::{MainWindow, U4, shell};
 use slint::platform::{Key, PointerEventButton, WindowEvent};
 use slint::{ComponentHandle as _, LogicalPosition, SharedString};
@@ -74,7 +74,7 @@ impl Hand<'_> {
 
     /// The middle of the `at`-th control with this label.
     fn middle(&self, label: &str, at: usize) -> Result<(f32, f32), String> {
-        ElementHandle::find_by_accessible_label(self.0, label)
+        pairdraw_desktop::shot_labels::labelled(self.0, label)
             .filter(|found| found.size().width > 0.0)
             .nth(at)
             .map(|found| {

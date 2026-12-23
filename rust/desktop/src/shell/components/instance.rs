@@ -1,6 +1,7 @@
 //! The properties of the selected instances and of the nested instances they expose
 //! (`ComponentPropertiesSection.vue`, `ExposedInstanceGroup.vue`, `controls/component-props`).
 
+use crate::shell::language::tr;
 use std::cmp::Ordering;
 
 use scene_graph::scene::Graph;
@@ -102,11 +103,19 @@ fn control_rows(view: &View<'_>, controls: &[Control], scope: &str, inset: f32) 
                         .map(|value| component_label(view.graph, value))
                         .unwrap_or_default()
                         .into();
-                    row.placeholder = if row.mixed { "Mixed" } else { "" }.into();
+                    row.placeholder = if row.mixed {
+                        tr("panels", "mixed", "Mixed")
+                    } else {
+                        ""
+                    }
+                    .into();
                 }
                 _ => {
                     row.value = value
-                        .map_or_else(|| "Mixed".to_owned(), JsString::spelled)
+                        .map_or_else(
+                            || tr("panels", "mixed", "Mixed").to_owned(),
+                            JsString::spelled,
+                        )
                         .into();
                 }
             }
@@ -169,9 +178,9 @@ pub(super) fn section(view: &View<'_>, state: &CompState) -> Option<(String, Vec
         }
     }
     let title = if only_variants {
-        "Variants"
+        tr("panels", "variants", "Variants")
     } else {
-        "Component properties"
+        tr("panels", "componentProperties", "Component properties")
     };
     Some((title.to_owned(), rows))
 }
@@ -305,7 +314,7 @@ pub(super) fn variant_list(view: &View<'_>, scope: &str, property: &str) -> Opti
         .collect();
     let mut options: Vec<Choice> = Vec::new();
     if control.value.is_none() {
-        options.push(Choice::new("MIXED", "Mixed"));
+        options.push(Choice::new("MIXED", tr("panels", "mixed", "Mixed")));
     }
     for value in super::variants::used_values(view.graph, set, name) {
         let available = variants.iter().any(|variant| {

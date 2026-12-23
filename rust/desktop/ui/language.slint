@@ -1,0 +1,22 @@
+// The texts of the interface in the language the app is set to: the messages of the web app's catalog
+// (`rust/shared/ui-theme`), which `src/shell/language.rs` answers from.
+
+export global Lang {
+    /// The language in effect: 0 is English, whose texts stand in the markup. Every text reads it, so
+    /// all of them follow when it changes.
+    in property <int> revision;
+    /// The message in the language in effect, else `english`.
+    pure callback message(/* namespace */ string, /* key */ string, /* english */ string, /* revision */ int) -> string;
+    /// The form of a message for `count` things, else `english`.
+    pure callback counted(/* namespace */ string, /* key */ string, /* count */ int, /* english */ string, /* revision */ int) -> string;
+    /// `message` with its `{name}` slots filled from `values`: a name, then its value, and so on.
+    pure callback fill(/* message */ string, /* values */ [string]) -> string;
+
+    /// A message, by the key and the English text the web app has for it.
+    public pure function t(namespace: string, key: string, english: string) -> string {
+        return root.revision == 0 ? english : root.message(namespace, key, english, root.revision);
+    }
+    public pure function count(namespace: string, key: string, count: int, english: string) -> string {
+        return root.revision == 0 ? english : root.counted(namespace, key, count, english, root.revision);
+    }
+}

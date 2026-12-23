@@ -5,7 +5,7 @@ use std::cell::RefCell;
 use std::rc::Rc;
 use std::time::Duration;
 
-use i_slint_backend_testing::{AccessibleRole, ElementHandle, mock_elapsed_time};
+use i_slint_backend_testing::{AccessibleRole, mock_elapsed_time};
 use pairdraw_desktop::{Boards, DesignCheck, Fonts, Memory, Panels, U4, shell};
 use serde_json::json;
 use slint::{
@@ -25,7 +25,7 @@ pub fn show(_shell: &Rc<RefCell<shell::Shell>>, name: &str) -> Result<(), String
         mock_elapsed_time(Duration::from_millis(1));
     };
     let find = |label: &str, role: AccessibleRole| {
-        ElementHandle::find_by_accessible_label(&**window, label)
+        pairdraw_desktop::shot_labels::labelled(window, label)
             .find(|el| el.accessible_role() == Some(role))
             .ok_or_else(|| format!("no {role:?} named {label}"))
     };

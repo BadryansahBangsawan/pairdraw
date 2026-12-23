@@ -1,6 +1,7 @@
 //! Export dialog, HTML export options, clipboard commands, import prompt, and static Code panel
 //! for `Shell` (milestone 4, slice U6).
 
+use crate::shell::language::{fill as fill_slots, tr, tr_count};
 use std::collections::HashMap;
 use std::path::Path;
 
@@ -117,11 +118,11 @@ fn format_label(format: &str) -> &'static str {
 
 fn style_kind_label(kind: &str) -> &'static str {
     match kind {
-        "FILL" => "Color style",
-        "TEXT" => "Text style",
-        "EFFECT" => "Effect style",
-        "GRID" => "Grid style",
-        _ => "Style",
+        "FILL" => tr("files", "pasteImportFillStyle", "Color style"),
+        "TEXT" => tr("files", "pasteImportTextStyle", "Text style"),
+        "EFFECT" => tr("files", "pasteImportEffectStyle", "Effect style"),
+        "GRID" => tr("files", "pasteImportGridStyle", "Grid style"),
+        _ => tr("explore", "axisStyle", "Style"),
     }
 }
 
@@ -146,11 +147,13 @@ fn parse_import_conflicts(plan: &Value) -> Vec<ImportConflict> {
                 .get("variableCount")
                 .and_then(Value::as_u64)
                 .unwrap_or(0);
-            let meta = if count == 1 {
-                "1 variable".to_owned()
-            } else {
-                format!("{count} variables")
-            };
+            let meta = tr_count(
+                "files",
+                "pasteImportVariables",
+                count as usize,
+                "{count} variable",
+                "{count} variables",
+            );
             out.push(ImportConflict {
                 id,
                 name,
@@ -806,7 +809,15 @@ impl Shell {
                     meta: c.meta.as_str().into(),
                     kind: c.kind.as_str().into(),
                     add_renamed: resolution == "add-renamed",
-                    choice_label: format!("{}: use existing or add renamed", c.name).into(),
+                    choice_label: fill_slots(
+                        tr(
+                            "files",
+                            "pasteImportChoiceLabel",
+                            "{name}: use existing or add renamed",
+                        ),
+                        &[("name", &c.name)],
+                    )
+                    .into(),
                 }
             })
             .collect();

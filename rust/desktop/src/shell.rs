@@ -2,6 +2,7 @@
 //! the native menu's state, the keyboard path through the `ui-commands` registry, the command
 //! palette and the toasts, all driving the editor through one command dispatcher.
 
+use crate::shell::language::tr;
 use std::cell::RefCell;
 use std::rc::{Rc, Weak};
 
@@ -46,6 +47,7 @@ mod home;
 pub mod home_lists;
 mod icons;
 pub mod keys;
+pub(crate) mod language;
 mod layer_icons;
 mod layer_tree;
 mod memory;
@@ -97,6 +99,7 @@ thread_local! {
 /// Sets the language `text` reads.
 pub fn set_locale(locale: &str) {
     LOCALE.with(|current| *current.borrow_mut() = locale.to_owned());
+    language::read_texts(locale);
 }
 
 /// The language `text` reads.
@@ -1942,11 +1945,11 @@ impl Shell {
             .collect();
         let mut items: Vec<PaletteItem> = recent
             .iter()
-            .map(|(id, name)| item(id, name, Some("Recent")))
+            .map(|(id, name)| item(id, name, Some(tr("pages", "recentPage", "Recent"))))
             .collect();
         items.push(PaletteItem {
             id: "pages:go-to".to_owned(),
-            label: "Go to page…".to_owned(),
+            label: tr("pages", "goToPage", "Go to page…").to_owned(),
             icon: Some("files".to_owned()),
             keys: Vec::new(),
             description: None,
@@ -1958,7 +1961,7 @@ impl Shell {
                     if *id == current {
                         PaletteItem {
                             disabled: true,
-                            ..item(id, name, Some("Current page"))
+                            ..item(id, name, Some(tr("pages", "currentPage", "Current page")))
                         }
                     } else {
                         item(id, name, None)
@@ -1977,7 +1980,7 @@ impl Shell {
                 }),
         );
         Some(PaletteGroup {
-            label: "Pages".to_owned(),
+            label: tr("panels", "pages", "Pages").to_owned(),
             items,
         })
     }
@@ -2219,6 +2222,7 @@ pub(super) fn copy_to_clipboard(text: &str) -> bool {
 
 /// Sets the window's labels from the string catalog.
 fn apply_labels(window: &MainWindow) {
+    language::apply(window);
     icons::apply_labels(window);
     fonts::apply_labels(window);
     boards::apply_labels(window);
@@ -2237,6 +2241,8 @@ fn apply_labels(window: &MainWindow) {
             .into(),
     );
     window.set_settings_label(text_or("settings", "title", "Settings").into());
+    prototype::apply_labels(window);
+    ui5::apply_labels(window);
     ui5::apply_palette_labels(window, false);
     window.set_palette_back_label(text_or("commands", "paletteBack", "Back").into());
     window.set_close_label(text_or("common", "close", "Close").into());

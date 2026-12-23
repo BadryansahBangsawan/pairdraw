@@ -2,6 +2,7 @@
 //! `controls/behaviour/use.ts`): the control it acts as, the properties that hold its values,
 //! the slots that are its parts, and the variants that draw its states.
 
+use crate::shell::language::{fill as fill_slots, tr};
 use js_value::{JsObject, JsValue};
 use scene_graph::scene::behaviours::{
     BehaviourContract, DEFAULT_NUMBER_SETTINGS, behaviour_contract, empty_behaviour,
@@ -13,57 +14,170 @@ use super::picker::Item;
 use super::{Choice, Choices, CompState, View, gap, id_of, js, node_id, parts, row};
 use crate::CompCell;
 use crate::CompRow;
-use crate::shell::Shell;
 use crate::shell::panels::number_text;
+use crate::shell::{Shell, text_or};
 
 /// The controls a component can act as: id, name, and what it does.
-pub(super) const KINDS: [(&str, &str, &str); 15] = [
-    (
-        "button",
-        "Button",
-        "Shows hover, pressed, focus, and disabled states",
-    ),
-    ("textField", "Text field", "Takes one line of typing"),
-    ("textarea", "Textarea", "Takes several lines of typing"),
-    ("numberField", "Number field", "Steps and types a number"),
-    ("toggle", "Toggle", "Presses in and out"),
-    ("switch", "Switch", "Toggles between on and off"),
-    ("checkbox", "Checkbox", "Checks and unchecks"),
-    ("radio", "Radio", "Turns on within its radio group"),
-    ("radioGroup", "Radio group", "Turns on one of its radios"),
-    (
-        "toggleGroup",
-        "Toggle group",
-        "Turns on at most one of its toggles",
-    ),
-    ("slider", "Slider", "Drags a thumb along a track"),
-    ("progress", "Progress", "Fills a track up to a value"),
-    ("tabs", "Tabs", "Shows one panel at a time"),
-    ("collapsible", "Collapsible", "Shows and hides its content"),
-    (
-        "accordion",
-        "Accordion",
-        "Opens one of its collapsibles at a time",
-    ),
-];
+pub(super) fn kinds() -> [(&'static str, &'static str, &'static str); 15] {
+    [
+        (
+            "button",
+            tr("panels", "behaviourButton", "Button"),
+            tr(
+                "panels",
+                "behaviourButtonDescription",
+                "Shows hover, pressed, focus, and disabled states",
+            ),
+        ),
+        (
+            "textField",
+            tr("panels", "behaviourTextField", "Text field"),
+            tr(
+                "panels",
+                "behaviourTextFieldDescription",
+                "Takes one line of typing",
+            ),
+        ),
+        (
+            "textarea",
+            tr("panels", "behaviourTextarea", "Textarea"),
+            tr(
+                "panels",
+                "behaviourTextareaDescription",
+                "Takes several lines of typing",
+            ),
+        ),
+        (
+            "numberField",
+            tr("panels", "behaviourNumberField", "Number field"),
+            tr(
+                "panels",
+                "behaviourNumberFieldDescription",
+                "Steps and types a number",
+            ),
+        ),
+        (
+            "toggle",
+            tr("panels", "behaviourToggle", "Toggle"),
+            tr("panels", "behaviourToggleDescription", "Presses in and out"),
+        ),
+        (
+            "switch",
+            tr("panels", "behaviourSwitch", "Switch"),
+            tr(
+                "panels",
+                "behaviourSwitchDescription",
+                "Toggles between on and off",
+            ),
+        ),
+        (
+            "checkbox",
+            tr("panels", "behaviourCheckbox", "Checkbox"),
+            tr(
+                "panels",
+                "behaviourCheckboxDescription",
+                "Checks and unchecks",
+            ),
+        ),
+        (
+            "radio",
+            tr("panels", "behaviourRadio", "Radio"),
+            tr(
+                "panels",
+                "behaviourRadioDescription",
+                "Turns on within its radio group",
+            ),
+        ),
+        (
+            "radioGroup",
+            tr("panels", "behaviourRadioGroup", "Radio group"),
+            tr(
+                "panels",
+                "behaviourRadioGroupDescription",
+                "Turns on one of its radios",
+            ),
+        ),
+        (
+            "toggleGroup",
+            tr("panels", "behaviourToggleGroup", "Toggle group"),
+            tr(
+                "panels",
+                "behaviourToggleGroupDescription",
+                "Turns on at most one of its toggles",
+            ),
+        ),
+        (
+            "slider",
+            tr("panels", "behaviourSlider", "Slider"),
+            tr(
+                "panels",
+                "behaviourSliderDescription",
+                "Drags a thumb along a track",
+            ),
+        ),
+        (
+            "progress",
+            tr("panels", "behaviourProgress", "Progress"),
+            tr(
+                "panels",
+                "behaviourProgressDescription",
+                "Fills a track up to a value",
+            ),
+        ),
+        (
+            "tabs",
+            tr("panels", "behaviourTabs", "Tabs"),
+            tr(
+                "panels",
+                "behaviourTabsDescription",
+                "Shows one panel at a time",
+            ),
+        ),
+        (
+            "collapsible",
+            tr("panels", "behaviourCollapsible", "Collapsible"),
+            tr(
+                "panels",
+                "behaviourCollapsibleDescription",
+                "Shows and hides its content",
+            ),
+        ),
+        (
+            "accordion",
+            tr("panels", "behaviourAccordion", "Accordion"),
+            tr(
+                "panels",
+                "behaviourAccordionDescription",
+                "Opens one of its collapsibles at a time",
+            ),
+        ),
+    ]
+}
 
-const STATES: [(&str, &str); 5] = [
-    ("rest", "Default"),
-    ("hover", "Hover"),
-    ("pressed", "Pressed"),
-    ("focus", "Focus"),
-    ("disabled", "Disabled"),
-];
+fn state_names() -> [(&'static str, &'static str); 5] {
+    [
+        ("rest", tr("panels", "behaviourStateRest", "Default")),
+        ("hover", tr("panels", "behaviourStateHover", "Hover")),
+        ("pressed", tr("panels", "behaviourStatePressed", "Pressed")),
+        ("focus", tr("panels", "behaviourStateFocus", "Focus")),
+        (
+            "disabled",
+            tr("panels", "behaviourStateDisabled", "Disabled"),
+        ),
+    ]
+}
 
-const NUMBERS: [(&str, &str); 4] = [
-    ("min", "Min"),
-    ("max", "Max"),
-    ("step", "Step"),
-    ("default", "Start"),
-];
+fn number_names() -> [(&'static str, &'static str); 4] {
+    [
+        ("min", tr("panels", "behaviourMin", "Min")),
+        ("max", tr("panels", "behaviourMax", "Max")),
+        ("step", tr("panels", "behaviourStep", "Step")),
+        ("default", tr("panels", "behaviourStart", "Start")),
+    ]
+}
 
 fn kind_label(kind: &str) -> &'static str {
-    KINDS
+    kinds()
         .iter()
         .find(|(id, _, _)| *id == kind)
         .map_or("", |(_, label, _)| label)
@@ -71,13 +185,15 @@ fn kind_label(kind: &str) -> &'static str {
 
 fn value_label(kind: &str, id: &str) -> String {
     let main = match (id, kind) {
-        ("value", "switch" | "checkbox" | "radio") => "Checked",
-        ("value", "toggle") => "Pressed",
-        ("value" | "text", "textField" | "textarea") | ("text", _) => "Text",
-        ("value", _) => "Value",
-        ("open", _) => "Open",
-        ("filled", _) => "Filled",
-        ("disabled", _) => "Disabled",
+        ("value", "switch" | "checkbox" | "radio") => tr("panels", "behaviourChecked", "Checked"),
+        ("value", "toggle") => tr("panels", "behaviourPressed", "Pressed"),
+        ("value" | "text", "textField" | "textarea") | ("text", _) => {
+            tr("panels", "behaviourText", "Text")
+        }
+        ("value", _) => tr("panels", "behaviourValue", "Value"),
+        ("open", _) => tr("panels", "behaviourOpen", "Open"),
+        ("filled", _) => tr("panels", "behaviourFilled", "Filled"),
+        ("disabled", _) => tr("panels", "behaviourDisabled", "Disabled"),
         _ => id,
     };
     main.to_owned()
@@ -85,19 +201,32 @@ fn value_label(kind: &str, id: &str) -> String {
 
 fn part_label(id: &str) -> String {
     let mut letters = id.chars();
-    letters
+    let name: String = letters
         .next()
         .map(|first| first.to_uppercase().chain(letters).collect())
-        .unwrap_or_default()
+        .unwrap_or_default();
+    text_or("panels", &format!("behaviour{name}"), &name)
 }
 
 /// `Intl.ListFormat` with `conjunction`.
 fn listed(names: &[String]) -> String {
+    let (comma, two, last_of_many) = match crate::shell::locale().as_str() {
+        "de" => (", ", " und ", " und "),
+        "es" => (", ", " y ", " y "),
+        "fr" => (", ", " et ", " et "),
+        "id" => (", ", " dan ", ", dan "),
+        "it" => (", ", " e ", " e "),
+        "ja" => ("、", "、", "、"),
+        "pl" => (", ", " i ", " i "),
+        "ru" => (", ", " и ", " и "),
+        "zh-CN" => ("、", "和", "和"),
+        _ => (", ", " and ", ", and "),
+    };
     match names {
         [] => String::new(),
         [one] => one.clone(),
-        [first, second] => format!("{first} and {second}"),
-        [most @ .., last] => format!("{}, and {last}", most.join(", ")),
+        [first, second] => format!("{first}{two}{second}"),
+        [most @ .., last] => format!("{}{last_of_many}{last}", most.join(comma)),
     }
 }
 
@@ -262,7 +391,7 @@ impl<'a> Behaviour<'a> {
         if self.contract.parts.iter().any(|part| part.id == id) {
             part_label(id)
         } else if id == "states" {
-            "States".to_owned()
+            tr("panels", "behaviourStates", "States").to_owned()
         } else {
             value_label(&self.kind, id)
         }
@@ -272,7 +401,7 @@ impl<'a> Behaviour<'a> {
         let held = entry(&self.value, "numbers", id);
         let (min, max, step, start) = DEFAULT_NUMBER_SETTINGS;
         let mut settings = [min, max, step, start];
-        for (index, (field, _)) in NUMBERS.iter().enumerate() {
+        for (index, (field, _)) in number_names().iter().enumerate() {
             if let Some(value) = number(held.and_then(|held| held.get(*field))) {
                 settings[index] = value;
             }
@@ -316,9 +445,9 @@ fn binding_row(behaviour: &Behaviour<'_>, line: &Line) -> CompRow {
         .unwrap_or_default()
         .into();
     picker.placeholder = if line.type_ == "part" {
-        "Choose slot"
+        tr("panels", "behaviourChooseSlot", "Choose slot")
     } else {
-        "Choose property"
+        tr("panels", "behaviourChooseProperty", "Choose property")
     }
     .into();
     picker.invalid = missing;
@@ -327,10 +456,13 @@ fn binding_row(behaviour: &Behaviour<'_>, line: &Line) -> CompRow {
 
 fn create_label(type_: &str, label: &str) -> String {
     match type_ {
-        "part" => format!("Add {label} slot"),
-        "text" => "Add text layer".to_owned(),
-        "states" => "Add state variants".to_owned(),
-        _ => "Add Off and On variants".to_owned(),
+        "part" => fill_slots(
+            tr("panels", "behaviourAddSlot", "Add {name} slot"),
+            &[("name", label)],
+        ),
+        "text" => tr("panels", "behaviourAddTextLayer", "Add text layer").to_owned(),
+        "states" => tr("panels", "behaviourAddStates", "Add state variants").to_owned(),
+        _ => tr("panels", "behaviourAddVariants", "Add Off and On variants").to_owned(),
     }
 }
 
@@ -350,7 +482,7 @@ fn line_rows(behaviour: &Behaviour<'_>, line: &Line, above: f32, rows: &mut Vec<
     if line.type_ == "number" {
         let held = behaviour.numbers(line.id);
         let cell = |index: usize| {
-            let (field, label) = NUMBERS[index];
+            let (field, label) = number_names()[index];
             CompCell {
                 id: id_of("beh-num", &[line.id, field]).into(),
                 label: label.into(),
@@ -378,19 +510,29 @@ fn line_rows(behaviour: &Behaviour<'_>, line: &Line, above: f32, rows: &mut Vec<
     let side = |key: &str, label: &str| CompCell {
         id: id_of("behaviour-map", &[line.id, key]).into(),
         label: label.into(),
-        name: format!("{}: {label}", line.label).into(),
+        name: fill_slots(
+            tr("panels", "behaviourValueField", "{value}: {side}"),
+            &[("value", &line.label), ("side", label)],
+        )
+        .into(),
         value: text(mapping.and_then(|mapping| mapping.get(key)))
             .unwrap_or_default()
             .into(),
     };
     rows.push(gap(
-        select_pair(side("on", "On"), Some(side("off", "Off"))),
+        select_pair(
+            side("on", tr("panels", "behaviourOnValue", "On")),
+            Some(side("off", "Off")),
+        ),
         12.0,
     ));
 }
 
 fn state_rows(behaviour: &Behaviour<'_>, above: f32, rows: &mut Vec<CompRow>) {
-    rows.push(gap(row("note", "", "States"), above));
+    rows.push(gap(
+        row("note", "", tr("panels", "behaviourStates", "States")),
+        above,
+    ));
     if behaviour
         .options(&[ComponentPropertyType::Variant])
         .is_empty()
@@ -399,7 +541,11 @@ fn state_rows(behaviour: &Behaviour<'_>, above: f32, rows: &mut Vec<CompRow>) {
             row(
                 "note",
                 "",
-                "Hover, pressed, focus, and disabled looks are drawn as variants.",
+                tr(
+                    "panels",
+                    "behaviourStatesHint",
+                    "Hover, pressed, focus, and disabled looks are drawn as variants.",
+                ),
             ),
             6.0,
         ));
@@ -417,9 +563,9 @@ fn state_rows(behaviour: &Behaviour<'_>, above: f32, rows: &mut Vec<CompRow>) {
     let mut picker = row(
         "wide-picker",
         id_of("behaviour", &["states", "states"]),
-        "States",
+        tr("panels", "behaviourStates", "States"),
     );
-    picker.placeholder = "Choose property".into();
+    picker.placeholder = tr("panels", "behaviourChooseProperty", "Choose property").into();
     picker.value = bound
         .map(|definition| definition.name.spelled())
         .unwrap_or_default()
@@ -431,13 +577,17 @@ fn state_rows(behaviour: &Behaviour<'_>, above: f32, rows: &mut Vec<CompRow>) {
     let cell = |(id, label): &(&str, &str)| CompCell {
         id: id_of("behaviour-state", &[id]).into(),
         label: (*label).into(),
-        name: format!("{label} state").into(),
+        name: fill_slots(
+            tr("panels", "behaviourStateField", "{state} state"),
+            &[("state", label)],
+        )
+        .into(),
         value: behaviour
             .state(id)
-            .unwrap_or_else(|| "None".to_owned())
+            .unwrap_or_else(|| tr("panels", "behaviourStateUnset", "None").to_owned())
             .into(),
     };
-    for pair in STATES.chunks(2) {
+    for pair in state_names().chunks(2) {
         if let [first, rest @ ..] = pair {
             rows.push(gap(select_pair(cell(first), rest.first().map(cell)), 6.0));
         }
@@ -459,7 +609,10 @@ pub(super) fn section(view: &View<'_>, state: &CompState) -> Option<(bool, Vec<C
     head.on = missing.is_empty();
     let mut rows = vec![head];
     if !missing.is_empty() {
-        let needed = format!("Still needed: {}.", listed(&missing));
+        let needed = fill_slots(
+            tr("panels", "behaviourNextStep", "Still needed: {names}."),
+            &[("names", &listed(&missing))],
+        );
         rows.push(gap(row("needed", "", needed), 8.0));
     }
     let lines = behaviour.lines();
@@ -477,7 +630,11 @@ pub(super) fn section(view: &View<'_>, state: &CompState) -> Option<(bool, Vec<C
         state_rows(&behaviour, 8.0, &mut rows);
     }
     if !more.is_empty() || !states_first {
-        let mut fold = row("more", "more", "More options");
+        let mut fold = row(
+            "more",
+            "more",
+            tr("panels", "behaviourMoreOptions", "More options"),
+        );
         fold.on = state.more_open;
         rows.push(gap(fold, 8.0));
         if state.more_open {
@@ -509,7 +666,7 @@ pub(super) fn bindable(view: &View<'_>, type_: &str, id: &str) -> Option<Bindabl
     };
     if type_ == "states" {
         return Some(Bindable {
-            label: "States".to_owned(),
+            label: tr("panels", "behaviourStates", "States").to_owned(),
             items: behaviour
                 .options(&[ComponentPropertyType::Variant])
                 .iter()
@@ -518,7 +675,7 @@ pub(super) fn bindable(view: &View<'_>, type_: &str, id: &str) -> Option<Bindabl
             current: behaviour
                 .states_property()
                 .map(|definition| definition.id.spelled()),
-            empty: "No properties found",
+            empty: tr("panels", "noComponentProperties", "No properties found"),
             create: None,
         });
     }
@@ -530,9 +687,13 @@ pub(super) fn bindable(view: &View<'_>, type_: &str, id: &str) -> Option<Bindabl
         items: behaviour.choices(&line).iter().map(item).collect(),
         current: line.bound.clone(),
         empty: if type_ == "part" {
-            "No slots yet; make one with Create slot"
+            tr(
+                "panels",
+                "behaviourNoSlots",
+                "No slots yet; make one with Create slot",
+            )
         } else {
-            "No properties found"
+            tr("panels", "noComponentProperties", "No properties found")
         },
         create: Some((
             id_of("behaviour-create", &[type_, id]),
@@ -548,10 +709,19 @@ pub(super) fn map_list(view: &View<'_>, id: &str, side: &str) -> Option<Choices>
     let mapping = entry(&behaviour.value, "booleans", id)?;
     let property = behaviour.property(&text(mapping.get("propertyId"))?)?;
     Some(Choices {
-        label: format!(
-            "{}: {}",
-            value_label(&behaviour.kind, id),
-            if side == "on" { "On" } else { "Off" }
+        label: fill_slots(
+            tr("panels", "behaviourValueField", "{value}: {side}"),
+            &[
+                ("value", &value_label(&behaviour.kind, id)),
+                (
+                    "side",
+                    if side == "on" {
+                        tr("panels", "behaviourOnValue", "On")
+                    } else {
+                        tr("panels", "behaviourOffValue", "Off")
+                    },
+                ),
+            ],
         ),
         options: values_of(property)
             .into_iter()
@@ -565,15 +735,18 @@ pub(super) fn map_list(view: &View<'_>, id: &str, side: &str) -> Option<Choices>
 pub(super) fn state_list(view: &View<'_>, state: &str) -> Option<Choices> {
     let behaviour = Behaviour::of(view)?;
     let property = behaviour.states_property()?;
-    let (_, label) = STATES.iter().find(|(id, _)| *id == state)?;
-    let mut options = vec![Choice::new("", "None")];
+    let (_, label) = state_names().into_iter().find(|(id, _)| *id == state)?;
+    let mut options = vec![Choice::new("", tr("panels", "behaviourStateUnset", "None"))];
     options.extend(
         values_of(property)
             .into_iter()
             .map(|value| Choice::new(value.clone(), value)),
     );
     Some(Choices {
-        label: format!("{label} state"),
+        label: fill_slots(
+            tr("panels", "behaviourStateField", "{state} state"),
+            &[("state", label)],
+        ),
         options,
         current: Some(behaviour.state(state).unwrap_or_default()),
     })
@@ -716,7 +889,7 @@ impl Shell {
         if let Some(input) = typed {
             self.comp_change_behaviour(|behaviour, fields| {
                 let mut settings = behaviour.numbers(value);
-                let index = NUMBERS.iter().position(|(id, _)| id == field)?;
+                let index = number_names().iter().position(|(id, _)| id == field)?;
                 if settings[index] == input {
                     return None;
                 }
@@ -726,7 +899,7 @@ impl Shell {
                     return None;
                 }
                 let mut held = JsObject::new();
-                for ((id, _), value) in NUMBERS.iter().zip(settings) {
+                for ((id, _), value) in number_names().iter().zip(settings) {
                     held.insert(*id, JsValue::Number(value));
                 }
                 record(fields, "numbers")?.insert(*value, JsValue::Object(held));

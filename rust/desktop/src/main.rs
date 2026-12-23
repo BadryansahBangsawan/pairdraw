@@ -27,6 +27,7 @@ use std::cell::RefCell;
 use std::rc::Rc;
 use std::time::Instant;
 
+use i_slint_backend_testing::ElementQuery;
 use pairdraw_desktop::render::GpuCanvas;
 use pairdraw_desktop::services::AppStores;
 use pairdraw_desktop::shell::windows::{self, EditorWindow};
@@ -273,6 +274,10 @@ struct Options {
     /// `--shot <out.png> <state>`: a headless window snapshot at 2x of the shell in `state`
     /// (`topbar`, `palette`, `palette-search`, `toast`).
     shot: Option<(String, String)>,
+    /// `--locale`: the language a shot changes to before it opens its state.
+    locale: Option<String>,
+    /// `--texts`: a shot prints the texts of the window, one a line.
+    texts: bool,
 }
 
 fn parse_args() -> Result<Options, String> {
@@ -285,6 +290,8 @@ fn parse_args() -> Result<Options, String> {
         compare: None,
         theme: None,
         shot: None,
+        locale: None,
+        texts: false,
     };
     let mut args = std::env::args().skip(1);
     while let Some(arg) = args.next() {
@@ -335,6 +342,13 @@ fn parse_args() -> Result<Options, String> {
                     .ok_or_else(|| "--shot needs a state".to_owned())?;
                 options.shot = Some((out, state));
             }
+            "--locale" => {
+                let code = args
+                    .next()
+                    .ok_or_else(|| "--locale needs a language".to_owned())?;
+                options.locale = Some(code);
+            }
+            "--texts" => options.texts = true,
             "--export-region" => options.export_region = true,
             "--zoom-to-100" => options.zoom_to_100 = true,
             other if other.starts_with('-') => {
@@ -608,6 +622,29 @@ fn u3_shot_state(
     Ok(())
 }
 
+/// `--texts`: what the window of a shot says, in texts, names, values and hints.
+fn print_texts(options: &Options) -> Result<(), String> {
+    if !options.texts {
+        return Ok(());
+    }
+    let window = pairdraw_desktop::headless_window().ok_or_else(|| "no window".to_owned())?;
+    for element in ElementQuery::from_root(&*window)
+        .match_descendants()
+        .find_all()
+    {
+        let texts = [
+            element.accessible_label(),
+            element.accessible_value(),
+            element.accessible_description(),
+            element.accessible_placeholder_text(),
+        ];
+        for text in texts.into_iter().flatten().filter(|text| !text.is_empty()) {
+            println!("text {}", text.replace('\n', " "));
+        }
+    }
+    Ok(())
+}
+
 /// `--shot`: the headless window in one shell state, at 2x like the TS recordings.
 fn run_shot(options: &Options, out: &str, state: &str) -> Result<(), String> {
     let (width, height) = options.size;
@@ -654,6 +691,9 @@ fn run_shot(options: &Options, out: &str, state: &str) -> Result<(), String> {
     core_font_host::set_platform_emoji_enabled(true);
     pairdraw_desktop::open_headless_session(file, width, height, theme, storage)?;
     let shell = pairdraw_desktop::headless_shell().ok_or_else(|| "no shell".to_owned())?;
+    if let Some(code) = &options.locale {
+        shell.borrow_mut().set_language(code);
+    }
     match state {
         "topbar" => {}
         "palette" => shell.borrow_mut().open_palette(),
@@ -2838,7 +2878,7 @@ fn main() {
     let result = if let Some((a, b)) = options.compare.as_ref() {
         run_compare(a, b)
     } else if let Some((out, state)) = options.shot.as_ref() {
-        run_shot(&options, out, state)
+        run_shot(&options, out, state).and_then(|()| print_texts(&options))
     } else if options.headless_raster.is_some() {
         run_headless(&options)
     } else {

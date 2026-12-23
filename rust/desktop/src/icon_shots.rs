@@ -72,7 +72,7 @@ pub fn show(shell: &Rc<RefCell<shell::Shell>>, name: &str) -> Result<(), String>
         Ok(())
     };
     let press = |label: &str| -> Result<(), String> {
-        i_slint_backend_testing::ElementHandle::find_by_accessible_label(&*window, label)
+        pairdraw_desktop::shot_labels::labelled(&window, label)
             .find(|el| {
                 el.accessible_role() == Some(i_slint_backend_testing::AccessibleRole::Button)
             })

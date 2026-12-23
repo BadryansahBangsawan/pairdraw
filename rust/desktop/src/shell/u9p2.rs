@@ -2,6 +2,7 @@
 //! (`LayerTypeMenu.vue`) and the question before a main component turns back into a frame
 //! (`ComponentToFrameDialog.vue`).
 
+use crate::shell::language::{fill as fill_slots, tr};
 use std::cell::RefCell;
 use std::rc::Rc;
 
@@ -23,15 +24,24 @@ pub struct U9P2State {
 /// A menu row: value, label, icon.
 type TypeRow = (&'static str, &'static str, &'static str);
 
-const LAYER_TYPES: [TypeRow; 3] = [
-    ("SECTION", "Section", "layout-grid"),
-    ("FRAME", "Frame", "frame"),
-    ("GROUP", "Group", "group"),
-];
-const COMPONENT_TYPES: [TypeRow; 2] = [
-    ("COMPONENT", "Component", "diamond"),
-    ("FRAME", "Frame", "frame"),
-];
+fn layer_types() -> [TypeRow; 3] {
+    [
+        ("SECTION", tr("tools", "section", "Section"), "layout-grid"),
+        ("FRAME", tr("panels", "frame", "Frame"), "frame"),
+        ("GROUP", tr("panels", "group", "Group"), "group"),
+    ]
+}
+
+fn component_types() -> [TypeRow; 2] {
+    [
+        (
+            "COMPONENT",
+            tr("panels", "component", "Component"),
+            "diamond",
+        ),
+        ("FRAME", tr("panels", "frame", "Frame"), "frame"),
+    ]
+}
 
 fn type_of(node: &SceneNode) -> &'static str {
     node.type_.value().map_or("", |t| t.as_str())
@@ -69,13 +79,13 @@ fn items(app: &App, node: &SceneNode) -> Vec<LayerTypeItemData> {
     };
     if current == "COMPONENT" {
         let convertible = has_menu(app, node);
-        return COMPONENT_TYPES
+        return component_types()
             .iter()
             .map(|item| row(item, item.0 != "FRAME" || convertible))
             .collect();
     }
     let options = layer_type_options(graph, node);
-    LAYER_TYPES
+    layer_types()
         .iter()
         .map(|item| {
             let enabled = LayerType::parse(item.0).is_some_and(|ty| options.allows(ty));
@@ -178,12 +188,17 @@ impl Shell {
             window
                 .global::<U9P2>()
                 .set_to_frame_description(if count > 0 {
-                    slint::format!(
-                        "The main component becomes a frame, and its instances are detached into \
-                         frames that keep their look. Instances: {count}."
+                    fill_slots(
+                        tr(
+                            "panels",
+                            "convertToFrameInstancesDescription",
+                            "The main component becomes a frame, and its instances are detached into frames that keep their look. Instances: {count}.",
+                        ),
+                        &[("count", &count.to_string())],
                     )
+                    .into()
                 } else {
-                    "The main component becomes a frame. It has no instances to detach.".into()
+                    tr("panels", "convertToFrameDescription", "The main component becomes a frame. It has no instances to detach.").into()
                 });
         }
         self.u9p2.borrow_mut().to_frame = Some(id);

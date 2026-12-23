@@ -2,6 +2,7 @@
 // edits it, a drag sideways scrubs it, the arrow keys step it. It reports to the `Num` global,
 // which `rust/desktop/src/shell/num.rs` answers; the arithmetic is `src/number_field.rs`.
 
+import { Lang } from "language.slint";
 import { Theme } from "shell-theme.slint";
 import { Tip } from "tooltip.slint";
 import { Vars, VarsBound } from "variables-state.slint";
@@ -176,6 +177,8 @@ export component NumberBox inherits Rectangle {
     /// A plain `<input>` (a hex colour): Enter commits and the caret stays, so Tab goes on to the next
     /// control and not to the next layer.
     in property <bool> keeps-caret;
+    /// The word for a number that follows its content.
+    in property <string> auto-text: Lang.t("panels", "auto", "Auto");
     in property <string> tip: root.numeric ? root.label : "";
     callback open-menu(string, length, length, length);
     /// The pointer is on the variable button, which keeps the field tinted.
@@ -197,8 +200,12 @@ export component NumberBox inherits Rectangle {
     background: root.editing || touch.has-hover || root.on-button ? Theme.panel-field-hover : Theme.panel-field;
     accessible-role: spinbox;
     accessible-label: root.label;
-    accessible-value: root.value;
+    accessible-value: root.shown(root.value);
     accessible-action-set-value(text) => { Num.set-value(root.field-id, text); }
+    /// `value` in the language in effect: the shell sends the words "Mixed" and "Auto" as they are.
+    pure function shown(value: string) -> string {
+        return value == "Mixed" ? Lang.t("panels", "mixed", "Mixed") : value == "Auto" ? root.auto-text : value;
+    }
     function edit() {
         if (root.enabled && !root.editing) {
             root.committed = false;
@@ -320,7 +327,7 @@ export component NumberBox inherits Rectangle {
             if !root.editing && !value-box.unresolved: Text {
                 width: 100%;
                 height: 100%;
-                text: root.live ? Num.scrub-text : root.value;
+                text: root.live ? Num.scrub-text : root.shown(root.value);
                 vertical-alignment: center;
                 overflow: elide;
                 font-size: root.value-size;
@@ -408,7 +415,7 @@ export component NumberBox inherits Rectangle {
                 }
                 background: bind-touch.has-hover ? Theme.hover : transparent;
                 accessible-role: button;
-                accessible-label: "Apply variable";
+                accessible-label: Lang.t("panels", "applyVariable", "Apply variable");
                 accessible-action-default => { self.open(); }
                 Image {
                     width: 12px;
@@ -422,7 +429,7 @@ export component NumberBox inherits Rectangle {
                     changed has-hover => { root.on-button = self.has-hover; }
                     clicked => { bind-button.open(); }
                 }
-                Tip { label: root.bound.state == 1 ? root.bound.name : "Apply variable"; hovered: bind-touch.has-hover; pressed: bind-touch.pressed; }
+                Tip { label: root.bound.state == 1 ? root.bound.name : Lang.t("panels", "applyVariable", "Apply variable"); hovered: bind-touch.has-hover; pressed: bind-touch.pressed; }
             }
         }
     }

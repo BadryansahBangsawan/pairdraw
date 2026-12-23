@@ -1,6 +1,7 @@
 //! The searchable list beside or under a control (`AppPicker.vue`): components with their
 //! pictures, properties, variables and behaviours.
 
+use crate::shell::language::tr;
 use std::collections::HashMap;
 use std::time::Duration;
 
@@ -78,8 +79,8 @@ impl Spec {
     fn new(title: impl Into<String>, items: Vec<Item>) -> Self {
         Self {
             title: title.into(),
-            search: "Search components",
-            empty: "No components found",
+            search: tr("panels", "searchInstances", "Search components"),
+            empty: tr("panels", "noInstancesFound", "No components found"),
             compact: false,
             pictures: false,
             below: false,
@@ -100,9 +101,9 @@ fn candidate_item(candidate: Candidate, group: Option<&str>) -> Item {
 
 fn group_name(preferred: bool) -> &'static str {
     if preferred {
-        "Preferred"
+        tr("panels", "preferredInstances", "Preferred")
     } else {
-        "All components"
+        tr("panels", "allInstances", "All components")
     }
 }
 
@@ -140,7 +141,7 @@ fn spec(view: &View<'_>, id: &str) -> Option<Spec> {
                     item
                 })
                 .collect();
-            let mut spec = Spec::new("Swap instance", items);
+            let mut spec = Spec::new(tr("panels", "swapInstance", "Swap instance"), items);
             spec.current = main.map(|id| id.spelled());
             Some(spec)
         }
@@ -154,7 +155,7 @@ fn spec(view: &View<'_>, id: &str) -> Option<Spec> {
                     candidate_item(candidate, group)
                 })
                 .collect();
-            let mut spec = Spec::new("Add instances", items);
+            let mut spec = Spec::new(tr("panels", "addInstances", "Add instances"), items);
             spec.pictures = true;
             Some(spec)
         }
@@ -163,12 +164,15 @@ fn spec(view: &View<'_>, id: &str) -> Option<Spec> {
                 .into_iter()
                 .map(|candidate| candidate_item(candidate, None))
                 .collect();
-            let mut spec = Spec::new("Add preferred instances", items);
+            let mut spec = Spec::new(
+                tr("panels", "addPreferredInstances", "Add preferred instances"),
+                items,
+            );
             spec.pictures = true;
             Some(spec)
         }
         ("behaviour-add", _) => {
-            let items = behaviour::KINDS
+            let items = behaviour::kinds()
                 .iter()
                 .map(|(id, label, description)| {
                     let mut item = Item::new((*id).to_owned(), (*label).to_owned());
@@ -177,15 +181,15 @@ fn spec(view: &View<'_>, id: &str) -> Option<Spec> {
                     item
                 })
                 .collect();
-            let mut spec = Spec::new("Add behaviour", items);
-            spec.search = "Search behaviours";
-            spec.empty = "No behaviours found";
+            let mut spec = Spec::new(tr("panels", "addBehaviour", "Add behaviour"), items);
+            spec.search = tr("panels", "searchBehaviours", "Search behaviours");
+            spec.empty = tr("panels", "noBehavioursFound", "No behaviours found");
             Some(spec)
         }
         ("behaviour", [type_, row]) => {
             let bindable = behaviour::bindable(view, type_, row)?;
             let mut spec = Spec::new(bindable.label, bindable.items);
-            spec.search = "Search properties";
+            spec.search = tr("panels", "searchComponentProperties", "Search properties");
             spec.empty = bindable.empty;
             spec.compact = true;
             spec.current = bindable.current;
@@ -199,8 +203,8 @@ fn spec(view: &View<'_>, id: &str) -> Option<Spec> {
         ("link", [field]) => {
             let sources = links::sources(view, field)?;
             let mut spec = Spec::new(sources.title, sources.items);
-            spec.search = "Search…";
-            spec.empty = "No variables found";
+            spec.search = tr("common", "search", "Search…");
+            spec.empty = tr("panels", "noVariablesFound", "No variables found");
             spec.compact = true;
             spec.below = true;
             spec.current = sources.current;

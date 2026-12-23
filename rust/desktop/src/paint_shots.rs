@@ -33,7 +33,7 @@ struct Stage {
 impl Stage {
     fn part(&self, label: &str, role: Role, nth: usize) -> Result<ElementHandle, String> {
         let find = || {
-            ElementHandle::find_by_accessible_label(&*self.window, label)
+            pairdraw_desktop::shot_labels::labelled(&self.window, label)
                 .filter(|el| el.accessible_role() == Some(role))
                 .nth(nth)
         };
@@ -67,10 +67,11 @@ impl Stage {
     fn choose(&self, menu: &str, option: &str) -> Result<(), String> {
         self.click(menu, Role::Combobox, 0)?;
         let panels = self.window.global::<Panels>();
+        let said = pairdraw_desktop::shot_labels::said(&self.window, option);
         let index = panels
             .get_menu_items()
             .iter()
-            .position(|item| item == option)
+            .position(|item| said.contains(&item.to_string()))
             .and_then(|index| i32::try_from(index).ok())
             .ok_or_else(|| format!("no option {option}"))?;
         panels.invoke_menu_pick(index);

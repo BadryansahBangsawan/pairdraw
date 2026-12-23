@@ -2,6 +2,7 @@
 // panel (`src/components/ui/binding/**`). Its state is `Vars` in `variables-state.slint`; the logic
 // is `rust/desktop/src/shell/variables/`.
 
+import { Lang } from "language.slint";
 import { Theme } from "shell-theme.slint";
 import { UiThemeDark as Tokens } from "../../shared/ui-theme/ui/theme.slint";
 import { Panels, SelectMenuPopover } from "panels.slint";
@@ -1167,7 +1168,7 @@ component TokenList inherits Rectangle {
                                     accessible-label: Vars.t("expression") + ": " + cell.expression;
                                     SpotTip { label: cell.expression; over: cell-touch.has-hover; pointer-x: cell-touch.absolute-position.x + cell-touch.mouse-x; pointer-y: cell-touch.absolute-position.y + cell-touch.mouse-y; pressed: cell-touch.pressed; }
                                     Text {
-                                        text: "CSS";
+                                        text: Lang.t("code", "stylingCSS", "CSS");
                                         font-family: Theme.font-ui;
                                         font-size: 9px;
                                         font-weight: Theme.weight-medium;
@@ -1453,7 +1454,7 @@ component ValueEdit inherits VerticalLayout {
     if root.value.error != "": Hint { error: true; text: root.value.error; }
     if root.value.shows-expression: VFormula {
         key: "expression:" + root.value.mode-id;
-        prefix: "CSS";
+        prefix: Lang.t("code", "stylingCSS", "CSS");
         label: root.single ? Vars.t("expression") : root.value.label + ": " + Vars.t("expression");
         placeholder: "clamp(1rem, 4vw, 1.5rem)";
         value: root.value.expression;
@@ -3194,7 +3195,7 @@ export component VariableModeMenuPopover inherits Rectangle {
                 spacing: 2px;
                 Text {
                     height: 22px;
-                    text: "  In this file";
+                    text: "  " + Lang.t("panels", "iconsInFile", "In this file");
                     font-size: 10px;
                     font-weight: Theme.weight-semibold;
                     color: Theme.muted;

@@ -3,6 +3,7 @@
 //! (credentials via `CredentialStore`/keychain), and Settings › MCP (client installer via U5M's
 //! `pairdraw-mcp-install`).
 
+use crate::shell::language::tr;
 use std::collections::VecDeque;
 
 use desktop_services::atomic_write::WriteDocumentErrorCode;
@@ -1018,7 +1019,8 @@ impl Shell {
             .iter()
             .map(|snapshot| {
                 let time = format_date_time(&snapshot.updated_at);
-                let size = format_bytes(snapshot.byte_length);
+                let size =
+                    super::dates::decimal(&format_bytes(snapshot.byte_length), &super::locale());
                 let subtitle = if time.is_empty() {
                     size
                 } else {
@@ -1533,26 +1535,34 @@ impl Shell {
         let mut ok = true;
         let endpoint = state.endpoint.trim();
         if endpoint.is_empty() {
-            state.endpoint_error = "Endpoint is required.".to_owned();
+            state.endpoint_error =
+                tr("settings", "requiredField", "Endpoint is required.").to_owned();
             ok = false;
         } else if !endpoint.starts_with("https://") && !endpoint.starts_with("http://") {
-            state.endpoint_error = "Enter a valid HTTP or HTTPS URL.".to_owned();
+            state.endpoint_error =
+                tr("settings", "invalidURL", "Enter a valid HTTP or HTTPS URL.").to_owned();
             ok = false;
         }
         if state.bucket.trim().is_empty() {
-            state.bucket_error = "Bucket is required.".to_owned();
+            state.bucket_error = tr("settings", "requiredField", "Bucket is required.").to_owned();
             ok = false;
         }
         let has_access = !state.access_key_draft.trim().is_empty()
             || state.access_key_effective_status() == CredentialStatus::Configured;
         if !has_access {
-            state.access_key_error = "Access key ID is required.".to_owned();
+            state.access_key_error =
+                tr("settings", "requiredField", "Access key ID is required.").to_owned();
             ok = false;
         }
         let has_secret = !state.secret_key_draft.trim().is_empty()
             || state.secret_key_effective_status() == CredentialStatus::Configured;
         if !has_secret {
-            state.secret_key_error = "Secret access key is required.".to_owned();
+            state.secret_key_error = tr(
+                "settings",
+                "requiredField",
+                "Secret access key is required.",
+            )
+            .to_owned();
             ok = false;
         }
         ok
@@ -2579,7 +2589,7 @@ impl Shell {
         window.set_storage_description(
             "AWS S3, Backblaze B2, Cloudflare R2, MinIO, and compatible storage".into(),
         );
-        window.set_storage_provider_label("S3 storage".into());
+        window.set_storage_provider_label(tr("storage", "providerS3", "S3 storage").into());
         window.set_storage_configured_label(text_or("settings", "configured", "Configured").into());
         window.set_storage_not_configured_label(
             text_or("settings", "notConfigured", "Not configured").into(),

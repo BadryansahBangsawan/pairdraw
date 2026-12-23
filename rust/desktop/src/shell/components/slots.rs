@@ -2,6 +2,7 @@
 //! `controls/slots/instance.ts`) and a component's definitions (`SlotAuthoringSection.vue`,
 //! `SlotSettingsPopover.vue`, `controls/slots/authoring.ts`).
 
+use crate::shell::language::{tr, tr_count};
 use scene_graph::scene::Graph;
 use scene_graph::scene::slots::{
     SlotPropertyPatch, SlotSettingsPatch, is_preferred_component, slot_property_id,
@@ -12,12 +13,13 @@ use scene_graph::types::{
 
 use super::instance::compare;
 use super::{
-    CompState, Form, FormView, View, children, counted, definitions, gap, id_of, js, kind,
-    menu_item, name_of, node_id, parent_id, row,
+    CompState, Form, FormView, View, children, definitions, gap, id_of, js, kind, menu_item,
+    name_of, node_id, parent_id, row,
 };
 use crate::shell::Shell;
 use crate::shell::panels::{icon, number_text};
 use crate::{CompMenuItem, CompRow};
+use app_design_extras::text::ui_count;
 
 /// One limit of a slot: how it reads and whether the content meets it.
 struct Limit {
@@ -35,20 +37,31 @@ fn limits(
         return (Vec::new(), Vec::new());
     };
     let count = content.len() as f64;
-    let layers = |limit: f64| {
-        let noun = if limit == 1.0 { "layer" } else { "layers" };
-        format!("{} {noun}", number_text(limit))
+    let layers = |key: &str, one: &str, many: &str, limit: f64| {
+        ui_count("panels", key, &crate::shell::locale(), limit).unwrap_or_else(|| {
+            if limit == 1.0 { one } else { many }.replace("{count}", &number_text(limit))
+        })
     };
     let mut found = Vec::new();
     if let Some(&minimum) = settings.min_children.value() {
         found.push(Limit {
-            label: format!("At least {}", layers(minimum)),
+            label: layers(
+                "slotMinimumLayers",
+                "At least {count} layer",
+                "At least {count} layers",
+                minimum,
+            ),
             met: count >= minimum,
         });
     }
     if let Some(&maximum) = settings.max_children.value() {
         found.push(Limit {
-            label: format!("At most {}", layers(maximum)),
+            label: layers(
+                "slotMaximumLayers",
+                "At most {count} layer",
+                "At most {count} layers",
+                maximum,
+            ),
             met: count <= maximum,
         });
     }
@@ -56,7 +69,7 @@ fn limits(
     if settings.allow_preferred_values_only {
         offending = graph.non_preferred_layers(definition, content);
         found.push(Limit {
-            label: "Preferred instances only".to_owned(),
+            label: tr("panels", "slotPreferredOnly", "Preferred instances only").to_owned(),
             met: offending.is_empty(),
         });
     }
@@ -91,15 +104,33 @@ pub(super) fn instance_rows(view: &View<'_>, instance: &SceneNode) -> Vec<CompRo
         let above = if rows.is_empty() { 0.0 } else { 4.0 };
         rows.push(gap(row("label", "", name.as_str()), above));
         let mut slot = row("slot", args.join(&super::SEP.to_string()), name);
-        slot.value = if modified { "Modified" } else { "Default" }.into();
+        slot.value = if modified {
+            tr("panels", "slotModified", "Modified")
+        } else {
+            tr("panels", "slotDefault", "Default")
+        }
+        .into();
         slot.on = modified;
-        slot.detail = counted(content.len(), "item", "items").into();
+        slot.detail = tr_count(
+            "panels",
+            "slotItemCount",
+            content.len(),
+            "{count} item",
+            "{count} items",
+        )
+        .into();
         rows.push(slot);
         if !limits.is_empty() {
             let mut chip = row(
                 "slot-limits",
                 id_of("slot-limits", &ids),
-                counted(limits.len(), "limit", "limits"),
+                tr_count(
+                    "panels",
+                    "slotLimitCount",
+                    limits.len(),
+                    "{count} limit",
+                    "{count} limits",
+                ),
             );
             chip.invalid = limits.iter().any(|limit| !limit.met);
             rows.push(gap(chip, 6.0));
@@ -140,10 +171,12 @@ pub(super) fn limits_form(view: &View<'_>, frame: &str, property: &str) -> Optio
         let mut found = row(
             "note",
             "",
-            counted(
+            tr_count(
+                "panels",
+                "slotNonPreferredFound",
                 offending.len(),
-                "layer is not preferred",
-                "layers are not preferred",
+                "{count} layer is not preferred",
+                "{count} layers are not preferred",
             ),
         );
         found.inset = 22.0;
@@ -151,16 +184,22 @@ pub(super) fn limits_form(view: &View<'_>, frame: &str, property: &str) -> Optio
         let mut select = row(
             "button",
             id_of("slot-layers", &[frame, property]),
-            "Select layers",
+            tr("panels", "selectLayers", "Select layers"),
         );
         select.tone = -1;
         select.on = true;
         select.inset = 22.0;
         rows.push(gap(select, 4.0));
     }
-    let mut form = FormView::new("Slot limits", rows);
+    let mut form = FormView::new(tr("panels", "slotLimits", "Slot limits"), rows);
     if issues > 0 {
-        form.note = counted(issues, "issue", "issues");
+        form.note = tr_count(
+            "panels",
+            "slotLimitIssueCount",
+            issues,
+            "{count} issue",
+            "{count} issues",
+        );
     }
     Some(form)
 }
@@ -172,9 +211,17 @@ pub(super) fn actions_menu(
     property: &str,
 ) -> Option<Vec<CompMenuItem>> {
     let (node, definition) = frame_of(view, frame, property)?;
-    let mut reset = menu_item(id_of("slot-reset", &[frame]), "Reset slot", "rotate-ccw");
+    let mut reset = menu_item(
+        id_of("slot-reset", &[frame]),
+        tr("panels", "resetSlot", "Reset slot"),
+        "rotate-ccw",
+    );
     reset.enabled = view.graph.owns_slot_content(node, Some(&definition.id));
-    let mut clear = menu_item(id_of("slot-clear", &[frame]), "Delete contents", "trash");
+    let mut clear = menu_item(
+        id_of("slot-clear", &[frame]),
+        tr("panels", "deleteSlotContents", "Delete contents"),
+        "trash",
+    );
     clear.enabled = children(view.graph, node).next().is_some();
     Some(vec![reset, clear])
 }
@@ -286,7 +333,11 @@ pub(super) fn section(view: &View<'_>, state: &CompState) -> Option<Vec<CompRow>
     let target = target(view)?;
     let mut rows = Vec::new();
     if target.frame == Some(None) {
-        let mut create = row("button", "slot-create", "Create slot");
+        let mut create = row(
+            "button",
+            "slot-create",
+            tr("panels", "createSlot", "Create slot"),
+        );
         create.icon = icon("square-dashed");
         create.tone = 2;
         create.on = true;
@@ -306,11 +357,11 @@ pub(super) fn settings_form(view: &View<'_>, id: &str) -> Option<FormView> {
     let definition = target(view)?.slot(id)?;
     let settings = definition.slot_settings.value();
     let limit = |value: Option<&f64>| value.map(|value| number_text(*value)).unwrap_or_default();
-    let mut rows = vec![row("label", "", "Description")];
+    let mut rows = vec![row("label", "", tr("panels", "description", "Description"))];
     let mut description = row(
         "area-small",
         id_of("slot-description", &[id]),
-        "Description",
+        tr("panels", "description", "Description"),
     );
     description.value = definition
         .description
@@ -319,16 +370,23 @@ pub(super) fn settings_form(view: &View<'_>, id: &str) -> Option<FormView> {
         .unwrap_or_default()
         .into();
     rows.push(description);
-    let mut limits = row("pair", id_of("slot-minimum", &[id]), "Minimum layers");
+    let mut limits = row(
+        "pair",
+        id_of("slot-minimum", &[id]),
+        tr("panels", "slotMinimum", "Minimum layers"),
+    );
     limits.value = limit(settings.and_then(|settings| settings.min_children.value())).into();
     limits.second = crate::CompCell {
         id: id_of("slot-maximum", &[id]).into(),
-        label: "Maximum layers".into(),
-        name: "Maximum layers".into(),
+        label: tr("panels", "slotMaximum", "Maximum layers").into(),
+        name: tr("panels", "slotMaximum", "Maximum layers").into(),
         value: limit(settings.and_then(|settings| settings.max_children.value())).into(),
     };
     rows.push(gap(limits, 12.0));
-    rows.push(gap(row("label", "", "Preferred"), 12.0));
+    rows.push(gap(
+        row("label", "", tr("panels", "preferredInstances", "Preferred")),
+        12.0,
+    ));
     let preferred: Vec<Candidate> = candidates(view.graph, definition)
         .into_iter()
         .filter(|candidate| candidate.preferred)
@@ -344,7 +402,7 @@ pub(super) fn settings_form(view: &View<'_>, id: &str) -> Option<FormView> {
     let mut add = row(
         "button",
         id_of("slot-prefer", &[id]),
-        "Add preferred instances",
+        tr("panels", "addPreferredInstances", "Add preferred instances"),
     );
     add.icon = icon("plus");
     add.tone = 3;
@@ -354,9 +412,9 @@ pub(super) fn settings_form(view: &View<'_>, id: &str) -> Option<FormView> {
     let mut only = row(
         "wide-switch",
         id_of("slot-only", &[id]),
-        "Preferred instances only",
+        tr("panels", "slotPreferredOnly", "Preferred instances only"),
     );
-    only.detail = "Preferred instances only".into();
+    only.detail = tr("panels", "slotPreferredOnly", "Preferred instances only").into();
     only.on = settings.is_some_and(|settings| settings.allow_preferred_values_only);
     rows.push(gap(only, 12.0));
     let mut form = FormView::new(definition.name.spelled(), rows);

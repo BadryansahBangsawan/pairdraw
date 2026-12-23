@@ -5,7 +5,7 @@ use std::cell::RefCell;
 use std::rc::Rc;
 use std::time::Duration;
 
-use i_slint_backend_testing::{AccessibleRole, ElementHandle};
+use i_slint_backend_testing::AccessibleRole;
 use pairdraw_desktop::{App, MainWindow, Panels, Proto, shell};
 use scene_graph::scene::variables::{Collection, Mode, VarType, VarValue, Variable};
 use scene_graph::types::{Color, Field, JsString, NodePatch, Record, decode_node_patch};
@@ -348,7 +348,7 @@ fn show_section(window: &MainWindow, panels: &Panels<'_>) -> Result<(), String> 
             delta_y: -10_000.0,
         });
     wait(500);
-    let heading = || ElementHandle::find_by_accessible_label(window, "Add interaction").next();
+    let heading = || pairdraw_desktop::shot_labels::labelled(window, "Add interaction").next();
     // A long section has its heading over the panel's top by now.
     if heading().is_none() {
         panels.set_design_scroll(panels.get_design_scroll() + 300.0);
@@ -409,7 +409,7 @@ pub fn show(shell: &Rc<RefCell<shell::Shell>>, name: &str) -> Result<Scene, Stri
             .find(|row| row.id.starts_with(kind))
             .map(|row| row.label)
             .ok_or_else(|| format!("no {kind}"))?;
-        let select = ElementHandle::find_by_accessible_label(&*window, &label)
+        let select = pairdraw_desktop::shot_labels::labelled(&window, &label)
             .find(|element| element.accessible_role() == Some(AccessibleRole::Combobox))
             .ok_or_else(|| format!("no select {label}"))?;
         let (at, size) = (select.absolute_position(), select.size());

@@ -317,6 +317,22 @@ fn stepped(app: &mut crate::App, redo: bool) -> ToolCallReply {
     ToolCallReply::ok(json!({ "applied": true, "label": label }))
 }
 
+/// The shared texts call the settings page by the web app's name. Only a failed call's message is
+/// changed, never what a tool read from a document.
+fn name_images_page(reply: &mut ToolCallReply) {
+    let named = |text: &str| text.replace("Settings → Image services", "Settings → Images");
+    if let Some(error) = &mut reply.error {
+        *error = named(error);
+    }
+    if let Some(Value::String(error)) = reply
+        .result
+        .as_mut()
+        .and_then(|result| result.get_mut("error"))
+    {
+        *error = named(error);
+    }
+}
+
 impl DesktopMcpBridge {
     pub fn set_window_label(&mut self, label: &str) {
         self.id_prefix = if label == crate::shell::windows::MAIN_WINDOW_LABEL {
@@ -949,6 +965,12 @@ impl DesktopMcpBridge {
 
     /// Executes one RPC/MCP request against the real window's `Shell` and open `App`s.
     pub fn handle_request(&mut self, shell: &mut Shell, req: ToolCallRequest) -> ToolCallReply {
+        let mut reply = self.answer(shell, req);
+        name_images_page(&mut reply);
+        reply
+    }
+
+    fn answer(&mut self, shell: &mut Shell, req: ToolCallRequest) -> ToolCallReply {
         // The answer depends on the fonts, so an agent's call downloads what it needs itself.
         let _here = core_font_host::download_here();
         let command = req.command.clone();

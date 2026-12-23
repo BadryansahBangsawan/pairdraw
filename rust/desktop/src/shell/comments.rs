@@ -468,8 +468,8 @@ fn starts_block(line: &str) -> bool {
         || (numbered.len() < text.len() && numbered.starts_with(['.', ')']))
 }
 
-/// The paragraphs of a message. One of plain words is a text of its own, for its line height,
-/// which a text of Markdown cannot set.
+/// The paragraphs of a message. One of plain words is a text of its own, which sets its line
+/// height; the others have it from their font (`InstrumentSansComment-Variable.ttf`).
 fn blocks(text: &str) -> ModelRc<CommentBlockData> {
     let one = |text: &str| CommentBlockData {
         plain: false,

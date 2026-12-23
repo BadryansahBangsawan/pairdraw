@@ -2,6 +2,7 @@
 // and strokes over the canvas, the card beside a pin and the question before a delete.
 // `src/shell/comments.rs` fills them and holds their state.
 
+import "fonts/InstrumentSansComment-Variable.ttf";
 import { UiThemeDark as Tokens } from "../../shared/ui-theme/ui/theme.slint";
 import { Theme } from "shell-theme.slint";
 import { Tip } from "tooltip.slint";
@@ -524,6 +525,8 @@ export component CommentsPanel inherits Rectangle {
 /// start of the comment.
 component Pin inherits Rectangle {
     in property <CommentPinData> pin;
+    /// A button of the pointer went down on it.
+    callback pressed();
     property <bool> open: touch.has-hover && !root.pin.active && !root.pin.dragging && root.pin.preview != "";
     property <length> text-width: min(208px, max(author.preferred-width + 6px + time.preferred-width, whole.preferred-width));
     x: root.pin.x;
@@ -591,6 +594,7 @@ component Pin inherits Rectangle {
             U4.comment-pin-pointer(root.pin.id, kind, self.absolute-position.x + self.mouse-x, self.absolute-position.y + self.mouse-y);
         }
         pointer-event(event) => {
+            if (event.kind == PointerEventKind.down) { root.pressed(); }
             if (event.kind == PointerEventKind.down && event.button == PointerEventButton.right) {
                 U4.comment-pin-menu(root.pin.id, self.absolute-position.x + self.mouse-x, self.absolute-position.y + self.mouse-y);
             } else if (event.kind == PointerEventKind.cancel) {
@@ -606,6 +610,8 @@ component Pin inherits Rectangle {
 
 /// The strokes people circled with and the pins over them, under the floating chrome.
 export component CommentPinsLayer inherits Rectangle {
+    /// A button of the pointer went down on a pin.
+    callback pressed();
     for stroke in U4.comment-strokes: Path {
         // A path is fitted inside its own stroke, so the box leaves room for it.
         x: stroke.x - stroke.stroke / 2;
@@ -621,7 +627,10 @@ export component CommentPinsLayer inherits Rectangle {
         stroke-line-join: round;
         accessible-role: none;
     }
-    for pin in U4.comment-pins: Pin { pin: pin; }
+    for pin in U4.comment-pins: Pin {
+        pin: pin;
+        pressed => { root.pressed(); }
+    }
     if U4.comment-draft-open: Rectangle {
         x: U4.comment-draft-x;
         y: U4.comment-draft-y - self.height;
@@ -686,11 +695,14 @@ component Message inherits Rectangle {
                 accessible-role: none;
             }
             if !block.plain: StyledText {
-                min-height: 16px;
+                // The font of code makes its line a pixel higher.
+                property <length> extra: mod(self.preferred-height, 16px);
+                height: self.preferred-height - (self.extra <= 3px ? self.extra : 0px);
                 text: block.styled;
-                default-font-family: Theme.font-ui;
+                // Such a text has no line height of its own; this copy of the font has the 16px of
+                // the plain one built in.
+                default-font-family: "Instrument Sans Comment";
                 default-font-size: 11px;
-                vertical-alignment: center;
                 default-color: Theme.surface;
                 link-color: Theme.accent;
                 accessible-role: none;

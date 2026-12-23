@@ -5,9 +5,12 @@
 
 use desktop_services::credentials::BackendError;
 use pairdraw_desktop::services::failing_credential_store;
+use pairdraw_desktop::shell::settings::SettingsPage;
 use pairdraw_desktop::shell::windows;
 use pairdraw_desktop::storage::LocalStorage;
-use pairdraw_desktop::{Panels, SH, allow_headless_windows, open_headless_session};
+use pairdraw_desktop::{
+    AlertUi, Panels, SettingsUi, allow_headless_windows, open_headless_session,
+};
 use slint::ComponentHandle as _;
 use slint::Model as _;
 use ui_theme::theme::AppTheme;
@@ -131,8 +134,14 @@ fn second_editor_window_takes_the_next_label() {
 
     // Diagnostics are the app's: Settings lists and clears what every window recorded.
     let recorded = |window: &windows::EditorWindow| {
-        window.shell.borrow().refresh_sh_diagnostics();
-        window.window.global::<SH>().get_diag_events().row_count()
+        let mut shell = window.shell.borrow_mut();
+        shell.open_settings_at(SettingsPage::Log);
+        let events = window
+            .window
+            .global::<SettingsUi>()
+            .get_groups()
+            .row_data(2);
+        events.map_or(0, |events| events.rows.row_count())
     };
     let before = recorded(&main);
     second
@@ -140,7 +149,8 @@ fn second_editor_window_takes_the_next_label() {
         .borrow_mut()
         .record_diagnostic("error", "document", "elsewhere");
     assert_eq!(recorded(&main), before + 1);
-    main.window.global::<SH>().invoke_diag_clear_confirm();
+    main.shell.borrow_mut().settings_press("log.clear");
+    main.window.global::<AlertUi>().invoke_answer(0);
     assert_eq!((recorded(&main), recorded(&second)), (0, 0));
 
     // A file another window shows is brought forward there instead of opened twice.
@@ -163,8 +173,11 @@ fn second_editor_window_takes_the_next_label() {
     let label = windows::open_window().expect("a window");
     let third = windows::get(&label).expect("the new window");
     let paused = |window: &windows::EditorWindow| {
-        window.shell.borrow_mut().storage_begin_edit();
-        window.window.get_storage_credential_paused()
+        let mut shell = window.shell.borrow_mut();
+        shell.open_settings_at(SettingsPage::Images);
+        let groups = window.window.global::<SettingsUi>().get_groups();
+        let first = groups.row_data(0).expect("the page has parts");
+        first.title == "Access to saved credentials is paused."
     };
     assert!(!paused(&main) && !paused(&third));
     let key = desktop_services::credentials::CredentialRef {
@@ -175,7 +188,7 @@ fn second_editor_window_takes_the_next_label() {
     let store = main.workspace.borrow().credential_store.clone();
     assert!(store.lock().expect("lock").read(&key).is_err());
     assert!(paused(&main) && paused(&third));
-    third.shell.borrow_mut().storage_retry_keychain();
+    third.shell.borrow_mut().settings_press("keys:retry");
     assert!(!paused(&main) && !paused(&third));
 
     let _ = std::fs::remove_dir_all(dir);

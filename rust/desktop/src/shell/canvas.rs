@@ -1226,7 +1226,7 @@ impl Shell {
         }
     }
 
-    /// Settings › Editor › Nudge (`editing.nudge.small`, `editing.nudge.large`).
+    /// Settings › Canvas › Arrow keys (`editing.nudge.small`, `editing.nudge.large`).
     pub fn nudge_preferences(&self) -> NudgePreferences {
         let workspace = self.workspace.borrow();
         let prefs = &workspace.preferences.preferences;
@@ -1244,7 +1244,7 @@ impl Shell {
         }
     }
 
-    /// Settings › Editor › Snapping, for the canvas input of every open document.
+    /// Settings › Canvas › Snapping, for the canvas input of every open document.
     pub fn snapping(&self) -> core_editor::canvas_input::Snapping {
         let workspace = self.workspace.borrow();
         let prefs = &workspace.preferences.preferences;

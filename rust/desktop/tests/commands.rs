@@ -38,7 +38,11 @@ fn every_kept_menu_id_is_supported_or_explicitly_unavailable() {
 
     let mut missing = Vec::new();
     for id in &ids {
-        if DROPPED_IDS.iter().any(|(dropped, _)| dropped == id) {
+        if DROPPED_IDS
+            .iter()
+            .chain(pairdraw_desktop::menu::REMOVED)
+            .any(|(dropped, _)| dropped == id)
+        {
             continue;
         }
         if let Some(reason) = unsupported_kept_reason(id) {

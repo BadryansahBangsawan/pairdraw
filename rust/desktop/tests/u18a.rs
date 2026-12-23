@@ -819,7 +819,7 @@ fn the_toolbar_page_hides_moves_and_groups_tools() {
     open_design("toolbar");
     let before = tools();
     open_toolbar_page();
-    assert!(window().global::<ToolbarUi>().get_anchor() || shows("Reset to default"));
+    assert!(shows("Drag to reorder"));
     let rows = layout_rows();
     assert_eq!(rows[0].0, "SELECT");
     assert_eq!(rows[1], ("SCALE".to_owned(), true));
@@ -841,7 +841,7 @@ fn the_toolbar_page_hides_moves_and_groups_tools() {
     click(center("Ungroup"));
     assert_eq!(layout_rows()[1], ("SCALE".to_owned(), false));
 
-    click(center("Reset to default"));
+    click(center("Reset"));
     assert_eq!(layout_rows(), rows);
     assert_eq!(tools(), before);
 }

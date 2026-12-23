@@ -6,8 +6,10 @@ use std::net::TcpListener;
 use std::path::PathBuf;
 
 use pairdraw_desktop::mcp::McpRuntimeStatus;
+use pairdraw_desktop::shell::settings::SettingsPage;
 use pairdraw_desktop::storage::LocalStorage;
-use pairdraw_desktop::{headless_shell, headless_window, open_headless_session};
+use pairdraw_desktop::{SettingsUi, headless_shell, headless_window, open_headless_session};
+use slint::{ComponentHandle as _, Model as _};
 use ui_theme::theme::AppTheme;
 
 fn free_port() -> u16 {
@@ -42,7 +44,6 @@ fn mcp_server_starts_with_discovery_and_reports_error_when_it_cannot() {
         shell.borrow().services_ui.mcp.status,
         McpRuntimeStatus::Running
     );
-    assert_eq!(window.get_mcp_status_label().as_str(), "Running");
     let discovery_path = dir.join("mcp.json");
     assert!(
         discovery_path.exists(),
@@ -68,16 +69,21 @@ fn mcp_server_starts_with_discovery_and_reports_error_when_it_cannot() {
     let occupied = TcpListener::bind("127.0.0.1:0").expect("bind occupied port");
     let busy_port = occupied.local_addr().expect("addr").port();
     shell.borrow_mut().services_ui.mcp.port_override = Some(busy_port);
+    shell
+        .borrow_mut()
+        .open_settings_at(SettingsPage::Assistants);
     let failed = shell.borrow_mut().start_local_mcp_server();
     assert!(failed.is_err(), "a busy port must fail to start the server");
     assert_eq!(
         shell.borrow().services_ui.mcp.status,
         McpRuntimeStatus::Error
     );
-    assert_eq!(window.get_mcp_status_label().as_str(), "Error");
-    assert!(
-        window.get_mcp_failure_visible(),
-        "Settings › MCP must show the failure detail"
+    let shown = window.global::<SettingsUi>().get_groups();
+    let card = shown.row_data(0).expect("the page has parts");
+    assert_eq!(card.title, "AI assistants cannot connect");
+    assert_eq!(
+        card.hint,
+        format!("Another app already uses port {busy_port}. Quit it, then try again.")
     );
     drop(occupied);
     let _ = std::fs::remove_dir_all(&dir);

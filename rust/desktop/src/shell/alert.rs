@@ -9,6 +9,7 @@ use crate::{AlertUi, MainWindow};
 pub(super) enum QuestionKind {
     DeleteDrafts,
     RecoveredChanges,
+    ClearLog,
 }
 
 pub(super) struct Question {
@@ -65,6 +66,8 @@ impl Shell {
         match kind {
             QuestionKind::DeleteDrafts => self.delete_asked_drafts(answer == Answer::Confirm),
             QuestionKind::RecoveredChanges => self.answer_recovered(answer),
+            QuestionKind::ClearLog if answer == Answer::Confirm => self.clear_log(),
+            QuestionKind::ClearLog => {}
         }
     }
 }

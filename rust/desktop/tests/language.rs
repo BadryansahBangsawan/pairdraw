@@ -132,6 +132,13 @@ impl English {
                 }
             }
         }
+        // The texts only the native app has.
+        for message in ui_theme::native_messages::NATIVE_MESSAGES {
+            if !written.contains(message.english) && !message.english.contains('{') {
+                let name = format!("native.{}", message.key);
+                texts.entry(message.english).or_insert(name);
+            }
+        }
         Self { texts, parts }
     }
 
@@ -173,6 +180,8 @@ const CONTENT: &[(&str, &[&str])] = &[
     ("ctx-", &["Archive", "Toolbar"]),
     ("dp-", &["Regular", "Slice"]),
     ("recovery", &["Landing page"]),
+    // The names of the actions are the agent's, in English.
+    ("set-actions", &["Export"]),
     ("u13-", &["Title"]),
     (
         "u14-",
@@ -243,17 +252,28 @@ const PLACES: &[&str] = &[
     "palette-search",
     "recovery",
     "save-failure",
+    "set-actions",
+    "set-assistants",
+    "set-assistants-error",
+    "set-assistants-off",
+    "set-canvas",
+    "set-files",
+    "set-fonts",
+    "set-images",
+    "set-images-keys",
+    "set-images-locked",
+    "set-images-testing",
+    "set-images-wrong",
+    "set-log",
+    "set-log-empty",
+    "set-look",
+    "set-nothing",
+    "set-search",
+    "set-shortcuts",
+    "set-toolbar",
     "settings",
-    "settings-mcp",
-    "settings-mcp-running",
-    "settings-mcp-tools",
-    "settings-storage",
-    "settings-storage-edit",
     "sh-appearance",
-    "sh-diagnostics",
     "sh-editor",
-    "sh-fonts",
-    "sh-settings",
     "sh-shortcuts",
     "sh-zoom",
     "topbar",
@@ -402,11 +422,9 @@ const PLACES: &[&str] = &[
     "u7-browser-shot",
     "u8-photos",
     "u8-prompt",
-    "u8-settings",
     "u9-assets",
     "u9-library",
     "u9-update",
-    "ui5-credentials",
     "ui5-find-empty",
     "ui5-find-list",
     "ui5-find-no-match",

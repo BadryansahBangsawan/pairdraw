@@ -9,7 +9,7 @@
 //! - [`tokens`]: the resolved dark and light token maps and the motion, easing and z-order
 //!   tokens; [`tokens_data`] holds the generated tables.
 //! - [`messages`]: the UI string catalog; [`strings_data`] and [`locales_data`] hold the
-//!   generated tables.
+//!   generated tables, [`native_messages`] the texts only the native app has.
 //! - [`slint_gen`]: writes `ui/theme.slint`, the Slint globals `rust/desktop` imports.
 
 #![forbid(unsafe_code)]
@@ -18,6 +18,7 @@ pub mod accent;
 pub mod locale;
 pub mod locales_data;
 pub mod messages;
+pub mod native_messages;
 pub mod slint_gen;
 pub mod strings_data;
 pub mod theme;

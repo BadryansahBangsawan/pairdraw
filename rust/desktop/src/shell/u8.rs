@@ -1,9 +1,9 @@
-//! Shell wiring for milestone 4 slice U8: Settings › Image services, Image AI prompt dialog,
+//! Shell wiring for milestone 4 slice U8: Image AI prompt dialog,
 //! Stock photo picker, Image fill picker, Canvas context menu (`AI image` + `Convert to vector`),
 //! and Command palette `AI image` group. All labels match `packages/vue/src/i18n/messages/*`
 //! (ADR-061).
 
-use crate::shell::language::{fill as fill_slots, tr};
+use crate::shell::language::{fill as fill_slots, native, tr};
 use std::cell::RefCell;
 use std::collections::{HashMap, VecDeque};
 use std::rc::{Rc, Weak};
@@ -13,48 +13,39 @@ use app_editor_extras::images::url::ImageUrlResult;
 use desktop_media::credentials::CredentialStatus;
 use desktop_media::image_ai::apply::{can_hold_image_fill, orientation_for};
 use desktop_media::image_ai::failure::{FailureReason, image_failure_reason};
-use desktop_media::image_ai::openai::validate_image_ai_base_url;
 use desktop_media::image_ai::request::{
     ImageAiOutcome, background_service_name, image_service_name, request_background_removal,
     request_background_replacement, request_image_generation, request_svg_generation,
     svg_service_name,
 };
-use desktop_media::image_ai::types::{
-    DEFAULT_IMAGE_AI_MODEL, IMAGE_AI_PROVIDER_DEFINITIONS, ImageAIOrientation,
-    ImageGenerationRequest,
-};
+use desktop_media::image_ai::types::{ImageAIOrientation, ImageGenerationRequest};
 use desktop_media::palette::{PaletteContext, palette_items};
 use desktop_media::photo_search::{PHOTO_SERVICES, PhotoSearchState};
-use desktop_media::stock_photo::{StockPhotoKeyCheck, StockPhotoResult, StockPhotoService};
-use desktop_media::vectorize::providers::{VECTORIZE_PROVIDER_DEFINITIONS, VectorizeProviderId};
+use desktop_media::stock_photo::{StockPhotoResult, StockPhotoService};
+use desktop_media::vectorize::providers::VECTORIZE_PROVIDER_DEFINITIONS;
 use desktop_media::vectorize::request::{VectorSvgResult, request_vector_svg};
 use pairdraw_mcp_host::HttpClientSource;
 use scene_graph::types::{JsString, NodePatch, decode_node_patch, encode_node};
 use serde_json::{Value, json};
-use slint::{
-    ComponentHandle as _, Image, ModelRc, Rgba8Pixel, SharedPixelBuffer, SharedString, VecModel,
-};
+use slint::{ComponentHandle as _, Image, ModelRc, Rgba8Pixel, SharedPixelBuffer, VecModel};
 
+use super::settings::{KeyChecked, SettingsPage};
 use super::toasts::ToastAction;
 use super::{PaletteGroup, PaletteItem, Shell, ToastTone, text_or};
 use crate::media::{
     STOCK_PHOTO_SERVICE_KEY, SkiaImagePrepareEngine, SkiaVectorizePreparer,
-    add_vectorized_svg_beside, configured_stock_photo_client, get_image_ai_status,
-    get_vectorize_key, get_vectorize_status, load_image_ai_preferences, load_vectorize_preferences,
-    node_vectorizable_image, resolve_stock_credential, save_image_ai_preferences,
-    save_vectorize_preferences, set_image_ai_key, set_stock_credential, set_vectorize_key,
+    add_vectorized_svg_beside, configured_stock_photo_client, get_vectorize_key,
+    load_image_ai_preferences, load_vectorize_preferences, node_vectorizable_image,
     stock_credential_status, truncate_vectorize_error, vectorizable_image_fill,
 };
+use crate::media_keys::{KeyOwner, check_key};
 use crate::{App, MainWindow, StockPhotoRowData, U8};
 
 type PhotoLoadResult = Result<(Vec<StockPhotoResult>, Vec<(String, Vec<u8>)>), ()>;
 
 /// Completed background worker results pushed onto the UI thread without polling.
 enum MediaWorkerEvent {
-    KeyCheck {
-        status: i32,
-        message: String,
-    },
+    KeyChecked(KeyChecked),
     BgEdit {
         outcome: Result<ImageAiOutcome<Vec<u8>>, desktop_media::MediaError>,
         node_id: String,
@@ -132,9 +123,16 @@ struct BackgroundEdit {
     description: Option<String>,
 }
 
-/// `notificationMessages`.
+/// `notificationMessages`. The texts that send the user to Settings name the page as the web app
+/// does; here it is called Images.
 fn notice(key: &str) -> String {
-    text_or("notifications", key, key)
+    let page = tr("settings", "imageServices", "Image services");
+    // Italian and Russian have another name for the page in one of the texts.
+    [page, "Servizi immagini", "Графические сервисы"]
+        .iter()
+        .fold(text_or("notifications", key, key), |text, name| {
+            text.replace(name, native("pageImages"))
+        })
 }
 
 fn service_notice(key: &str, service: &str) -> String {
@@ -162,20 +160,6 @@ pub struct U8UiState {
     /// Prevents overlapping image AI / vectorize requests.
     pub running: bool,
     run: Option<MediaRun>,
-
-    // Settings › Image services drill-in state
-    pub settings_editing: String,
-    pub settings_busy: bool,
-    pub settings_error: String,
-    pub editor_provider_id: String,
-    pub editor_base_url: String,
-    pub editor_base_url_error: String,
-    pub editor_model: String,
-    pub editor_key_draft: String,
-    pub editor_clear_key: bool,
-    pub editor_testing: bool,
-    pub editor_test_status: i32,
-    pub editor_test_message: String,
 
     // Image AI prompt dialog
     pub prompt_open: bool,
@@ -205,18 +189,6 @@ impl Default for U8UiState {
             sync_io: false,
             running: false,
             run: None,
-            settings_editing: String::new(),
-            settings_busy: false,
-            settings_error: String::new(),
-            editor_provider_id: String::new(),
-            editor_base_url: String::new(),
-            editor_base_url_error: String::new(),
-            editor_model: String::new(),
-            editor_key_draft: String::new(),
-            editor_clear_key: false,
-            editor_testing: false,
-            editor_test_status: 0,
-            editor_test_message: String::new(),
             prompt_open: false,
             prompt_app: Weak::new(),
             prompt_mode: "generate-image".to_owned(),
@@ -234,14 +206,6 @@ impl Default for U8UiState {
             photo_anchor_y: 120.0,
             events: Arc::new(Mutex::new(VecDeque::new())),
         }
-    }
-}
-
-fn status_label(status: CredentialStatus) -> &'static str {
-    if status == CredentialStatus::Configured {
-        tr("settings", "configured", "Configured")
-    } else {
-        tr("settings", "notConfigured", "Not configured")
     }
 }
 
@@ -325,73 +289,6 @@ fn fetch_thumbnail_bytes(http: &Arc<dyn HttpClientSource>, url: &str) -> Option<
         return None;
     }
     resp.body.read_bounded(16 * 1024 * 1024).ok()
-}
-
-fn key_check_message(service_name: &str, check: Result<StockPhotoKeyCheck, &str>) -> (i32, String) {
-    match check {
-        Ok(StockPhotoKeyCheck::Ok) => (
-            1,
-            fill_slots(
-                tr("media", "photoKeyWorks", "{service} accepted this key."),
-                &[("service", service_name)],
-            ),
-        ),
-        Ok(StockPhotoKeyCheck::Rejected) => {
-            if service_name == "Unsplash" {
-                (
-                    2,
-                    tr("media", "unsplashKeyRejected", "Unsplash refused this key. Paste your app’s Access Key, not its Secret key.")
-                        .to_owned(),
-                )
-            } else {
-                (
-                    2,
-                    fill_slots(
-                        tr(
-                            "media",
-                            "photoKeyRejected",
-                            "{service} refused this key. Check that you copied all of it.",
-                        ),
-                        &[("service", service_name)],
-                    ),
-                )
-            }
-        }
-        Ok(StockPhotoKeyCheck::RateLimited) => (
-            2,
-            fill_slots(
-                tr(
-                    "media",
-                    "photoKeyRateLimited",
-                    "This key has used up its {service} requests for this hour. Try again later.",
-                ),
-                &[("service", service_name)],
-            ),
-        ),
-        Ok(StockPhotoKeyCheck::Network) => (
-            2,
-            fill_slots(
-                tr(
-                    "media",
-                    "photoKeyUnreachable",
-                    "Couldn’t reach {service}. Check your network connection.",
-                ),
-                &[("service", service_name)],
-            ),
-        ),
-        Ok(StockPhotoKeyCheck::Failed) => (
-            2,
-            fill_slots(
-                tr(
-                    "media",
-                    "photoKeyCheckFailed",
-                    "{service} didn’t answer the test. Try again later.",
-                ),
-                &[("service", service_name)],
-            ),
-        ),
-        Err(msg) => (2, msg.to_owned()),
-    }
 }
 
 fn apply_image_fill_to_node(
@@ -484,65 +381,6 @@ pub(super) fn install(window: &MainWindow, shell: &std::rc::Rc<std::cell::RefCel
             f(&mut shell.borrow_mut());
         }
     };
-
-    // Settings > Image services
-    {
-        let with = with.clone();
-        u8_g.on_settings_edit(move |svc| with(&|s| s.media_settings_edit(&svc)));
-    }
-    {
-        let with = with.clone();
-        u8_g.on_settings_cancel(move || with(&|s| s.media_settings_cancel()));
-    }
-    {
-        let with = with.clone();
-        u8_g.on_settings_save(move || with(&|s| s.media_settings_save()));
-    }
-    {
-        let with = with.clone();
-        u8_g.on_settings_key_edited(move |val| {
-            with(&|s| {
-                let mut st = s.u8.borrow_mut();
-                st.editor_key_draft = val.to_string();
-                if !st.editor_testing {
-                    st.editor_test_status = 0;
-                    st.editor_test_message.clear();
-                }
-            });
-        });
-    }
-    {
-        let with = with.clone();
-        u8_g.on_settings_clear_key(move || with(&|s| s.media_settings_clear_key()));
-    }
-    {
-        let with = with.clone();
-        u8_g.on_settings_provider_chosen(move |idx| {
-            with(&|s| s.media_settings_provider_chosen(idx));
-        });
-    }
-    {
-        let with = with.clone();
-        u8_g.on_settings_base_url_edited(move |val| {
-            with(&|s| {
-                let mut st = s.u8.borrow_mut();
-                st.editor_base_url = val.to_string();
-                st.editor_base_url_error.clear();
-            });
-        });
-    }
-    {
-        let with = with.clone();
-        u8_g.on_settings_model_edited(move |val| {
-            with(&|s| {
-                s.u8.borrow_mut().editor_model = val.to_string();
-            });
-        });
-    }
-    {
-        let with = with.clone();
-        u8_g.on_settings_test_key(move || with(&|s| s.media_settings_test_key()));
-    }
 
     // Image AI prompt dialog
     {
@@ -640,8 +478,7 @@ pub(super) fn install(window: &MainWindow, shell: &std::rc::Rc<std::cell::RefCel
         u8_g.on_photo_open_settings(move || {
             with(&|s| {
                 s.close_photo_picker();
-                s.open_settings();
-                s.settings_section_chosen("services");
+                s.open_image_services();
             });
         });
     }
@@ -683,497 +520,27 @@ impl Shell {
         self.icons.borrow_mut().reset_sources();
     }
 
-    // -- Settings › Image services ----------------------------------------------------------
-
-    pub fn refresh_media_settings(&self) {
-        let Some(window) = self.window() else { return };
-        let u8_g = window.global::<U8>();
-        let (storage, creds) = {
-            let ws = self.workspace.borrow();
-            let prefs = load_image_ai_preferences(&ws.storage);
-            let vec_prefs = load_vectorize_preferences(&ws.storage);
-            ((prefs, vec_prefs), Arc::clone(&ws.credential_store))
-        };
-        let (img_prefs, vec_prefs) = storage;
-
-        let pexels_status = stock_credential_status(&creds, StockPhotoService::Pexels);
-        let unsplash_status = stock_credential_status(&creds, StockPhotoService::Unsplash);
-        u8_g.set_settings_pexels_status(status_label(pexels_status).into());
-        u8_g.set_settings_unsplash_status(status_label(unsplash_status).into());
-
-        let vec_label = VECTORIZE_PROVIDER_DEFINITIONS
-            .iter()
-            .find(|d| d.id == vec_prefs.provider_id())
-            .map_or("Recraft", |d| d.name);
-        u8_g.set_settings_vectorize_label(vec_label.into());
-
-        let img_label = if img_prefs.provider_id() == "openai" {
-            IMAGE_AI_PROVIDER_DEFINITIONS[0].name
-        } else {
-            tr("media", "imageAIProviderCompatible", "OpenAI-compatible")
-        };
-        u8_g.set_settings_image_ai_label(img_label.into());
-
-        let bg_label = if img_prefs.background_service_id() == "remove-bg" {
-            "remove.bg"
-        } else {
-            tr("media", "backgroundServiceImageAI", "AI image service")
-        };
-        u8_g.set_settings_background_label(bg_label.into());
-
-        let st = self.u8.borrow();
-        u8_g.set_settings_editing(st.settings_editing.as_str().into());
-        u8_g.set_settings_busy(st.settings_busy);
-        u8_g.set_settings_error(st.settings_error.as_str().into());
-        u8_g.set_editor_key_draft(st.editor_key_draft.as_str().into());
-        u8_g.set_editor_base_url(st.editor_base_url.as_str().into());
-        u8_g.set_editor_base_url_error(st.editor_base_url_error.as_str().into());
-        u8_g.set_editor_model(st.editor_model.as_str().into());
-        u8_g.set_editor_model_hint(
-            fill_slots(
-                tr("media", "imageAIModelHint", "Leave empty to use {model}."),
-                &[("model", DEFAULT_IMAGE_AI_MODEL)],
-            )
-            .into(),
-        );
-        u8_g.set_editor_testing(st.editor_testing);
-        u8_g.set_editor_test_status(st.editor_test_status);
-        u8_g.set_editor_test_message(st.editor_test_message.as_str().into());
-
-        let editing = st.settings_editing.as_str();
-        let provider_id = st.editor_provider_id.as_str();
-        let clear_key = st.editor_clear_key;
-        let saved_hint = "Leave empty to keep the saved key, or enter a new one to replace it.";
-        let optional_hint = "Stored in your system keychain.";
-        let replace_placeholder = "Saved — enter a new value to replace";
-
-        match editing {
-            "pexels" => {
-                let saved = !clear_key && pexels_status == CredentialStatus::Configured;
-                u8_g.set_editor_title("Pexels".into());
-                u8_g.set_editor_key_label(tr("credentials", "apiKey", "API key").into());
-                u8_g.set_editor_key_saved(saved);
-                u8_g.set_editor_key_placeholder(
-                    if saved { replace_placeholder } else { "" }.into(),
-                );
-                u8_g.set_editor_key_hint(if saved { saved_hint } else { optional_hint }.into());
-                u8_g.set_editor_provider_options(ModelRc::new(VecModel::default()));
-                u8_g.set_editor_show_base_url(false);
-                u8_g.set_editor_show_model(false);
-                u8_g.set_editor_show_test(true);
-            }
-            "unsplash" => {
-                let saved = !clear_key && unsplash_status == CredentialStatus::Configured;
-                u8_g.set_editor_title("Unsplash".into());
-                u8_g.set_editor_key_label(tr("credentials", "accessKey", "Access key").into());
-                u8_g.set_editor_key_saved(saved);
-                u8_g.set_editor_key_placeholder(
-                    if saved { replace_placeholder } else { "" }.into(),
-                );
-                u8_g.set_editor_key_hint(if saved { saved_hint } else { optional_hint }.into());
-                u8_g.set_editor_provider_options(ModelRc::new(VecModel::default()));
-                u8_g.set_editor_show_base_url(false);
-                u8_g.set_editor_show_model(false);
-                u8_g.set_editor_show_test(true);
-            }
-            "vectorize" => {
-                let active =
-                    VectorizeProviderId::parse(provider_id).unwrap_or(VectorizeProviderId::Recraft);
-                let opts: Vec<SharedString> = VECTORIZE_PROVIDER_DEFINITIONS
-                    .iter()
-                    .map(|d| d.name.into())
-                    .collect();
-                let idx = VECTORIZE_PROVIDER_DEFINITIONS
-                    .iter()
-                    .position(|d| d.id == active)
-                    .unwrap_or(0);
-                let def = VECTORIZE_PROVIDER_DEFINITIONS[idx];
-                let saved = !clear_key
-                    && get_vectorize_status(&creds, active) == CredentialStatus::Configured;
-                u8_g.set_editor_title(tr("media", "vectorization", "Image vectorization").into());
-                u8_g.set_editor_provider_label(
-                    tr("media", "vectorizeProvider", "Vectorization service").into(),
-                );
-                u8_g.set_editor_provider_value(def.name.into());
-                u8_g.set_editor_provider_options(ModelRc::new(VecModel::from(opts)));
-                u8_g.set_editor_provider_index(idx as i32);
-                u8_g.set_editor_key_label(tr("credentials", "apiKey", "API key").into());
-                u8_g.set_editor_key_saved(saved);
-                u8_g.set_editor_key_placeholder(
-                    if saved {
-                        replace_placeholder
-                    } else {
-                        def.key_placeholder
-                    }
-                    .into(),
-                );
-                u8_g.set_editor_key_hint(if saved { saved_hint } else { optional_hint }.into());
-                u8_g.set_editor_show_base_url(false);
-                u8_g.set_editor_show_model(false);
-                u8_g.set_editor_show_test(false);
-            }
-            "image-ai" => {
-                let active = if provider_id == "openai-compatible" {
-                    "openai-compatible"
-                } else {
-                    "openai"
-                };
-                let idx = usize::from(active == "openai-compatible");
-                let def = IMAGE_AI_PROVIDER_DEFINITIONS[idx];
-                let opts: Vec<SharedString> = vec![
-                    "OpenAI".into(),
-                    tr("media", "imageAIProviderCompatible", "OpenAI-compatible").into(),
-                ];
-                let saved = !clear_key
-                    && get_image_ai_status(&creds, active) == CredentialStatus::Configured;
-                u8_g.set_editor_title(tr("media", "imageAI", "AI images").into());
-                u8_g.set_editor_provider_label(
-                    tr("media", "imageAIProvider", "Image service").into(),
-                );
-                u8_g.set_editor_provider_value(opts[idx].clone());
-                u8_g.set_editor_provider_options(ModelRc::new(VecModel::from(opts)));
-                u8_g.set_editor_provider_index(idx as i32);
-                u8_g.set_editor_key_label(tr("credentials", "apiKey", "API key").into());
-                u8_g.set_editor_key_saved(saved);
-                u8_g.set_editor_key_placeholder(
-                    if saved {
-                        replace_placeholder
-                    } else {
-                        def.key_placeholder
-                    }
-                    .into(),
-                );
-                u8_g.set_editor_key_hint(if saved { saved_hint } else { optional_hint }.into());
-                u8_g.set_editor_show_base_url(active == "openai-compatible");
-                u8_g.set_editor_show_model(true);
-                u8_g.set_editor_show_test(false);
-            }
-            "background" => {
-                let active = if provider_id == "remove-bg" {
-                    "remove-bg"
-                } else {
-                    "image-ai"
-                };
-                let idx = usize::from(active == "remove-bg");
-                let opts: Vec<SharedString> = vec![
-                    tr("media", "backgroundServiceImageAI", "AI image service").into(),
-                    "remove.bg".into(),
-                ];
-                let saved = !clear_key
-                    && get_image_ai_status(&creds, "remove-bg") == CredentialStatus::Configured;
-                u8_g.set_editor_title(
-                    tr("media", "backgroundRemoval", "Background removal").into(),
-                );
-                u8_g.set_editor_provider_label(
-                    tr("media", "backgroundService", "Background service").into(),
-                );
-                u8_g.set_editor_provider_value(opts[idx].clone());
-                u8_g.set_editor_provider_options(ModelRc::new(VecModel::from(opts)));
-                u8_g.set_editor_provider_index(idx as i32);
-                u8_g.set_editor_key_label(tr("credentials", "apiKey", "API key").into());
-                u8_g.set_editor_key_saved(saved);
-                u8_g.set_editor_key_placeholder(
-                    if saved {
-                        replace_placeholder
-                    } else {
-                        tr("credentials", "apiKey", "API key")
-                    }
-                    .into(),
-                );
-                u8_g.set_editor_key_hint(if saved { saved_hint } else { optional_hint }.into());
-                u8_g.set_editor_show_base_url(false);
-                u8_g.set_editor_show_model(false);
-                u8_g.set_editor_show_test(false);
-            }
-            _ => {}
-        }
-    }
-
-    pub fn media_settings_edit(&mut self, service: &str) {
-        let (img_prefs, vec_prefs) = {
-            let ws = self.workspace.borrow();
-            (
-                load_image_ai_preferences(&ws.storage),
-                load_vectorize_preferences(&ws.storage),
-            )
-        };
-        let mut st = self.u8.borrow_mut();
-        st.settings_editing = service.to_owned();
-        st.settings_error.clear();
-        st.editor_base_url_error.clear();
-        st.editor_key_draft.clear();
-        st.editor_clear_key = false;
-        st.editor_testing = false;
-        st.editor_test_status = 0;
-        st.editor_test_message.clear();
-        match service {
-            "vectorize" => st.editor_provider_id = vec_prefs.provider_id().as_str().to_owned(),
-            "image-ai" => {
-                st.editor_provider_id = img_prefs.provider_id().to_owned();
-                st.editor_base_url = img_prefs.base_url().to_owned();
-                st.editor_model = img_prefs.model().to_owned();
-            }
-            "background" => {
-                st.editor_provider_id = img_prefs.background_service_id().to_owned();
-            }
-            _ => st.editor_provider_id.clear(),
-        }
-        drop(st);
-        self.refresh_media_settings();
-    }
-
-    pub fn media_settings_cancel(&mut self) {
-        let mut st = self.u8.borrow_mut();
-        st.settings_editing.clear();
-        st.settings_error.clear();
-        st.editor_base_url_error.clear();
-        st.editor_key_draft.clear();
-        st.editor_clear_key = false;
-        st.editor_test_status = 0;
-        st.editor_test_message.clear();
-        drop(st);
-        if let Some(window) = self.window() {
-            window.global::<U8>().set_editor_provider_menu_open(false);
-        }
-        self.refresh_media_settings();
-    }
-
-    pub fn media_settings_clear_key(&mut self) {
-        let mut st = self.u8.borrow_mut();
-        st.editor_key_draft.clear();
-        st.editor_clear_key = true;
-        st.editor_test_status = 0;
-        st.editor_test_message.clear();
-        drop(st);
-        self.refresh_media_settings();
-    }
-
-    pub fn media_settings_provider_chosen(&mut self, index: i32) {
-        let mut st = self.u8.borrow_mut();
-        st.editor_clear_key = false;
-        match st.settings_editing.as_str() {
-            "vectorize" => {
-                if let Some(def) = VECTORIZE_PROVIDER_DEFINITIONS.get(index.max(0) as usize) {
-                    st.editor_provider_id = def.id.as_str().to_owned();
-                }
-            }
-            "image-ai" => {
-                st.editor_provider_id = if index == 1 {
-                    "openai-compatible".to_owned()
-                } else {
-                    "openai".to_owned()
-                };
-                st.editor_base_url_error.clear();
-            }
-            "background" => {
-                st.editor_provider_id = if index == 1 {
-                    "remove-bg".to_owned()
-                } else {
-                    "image-ai".to_owned()
-                };
-                if st.editor_provider_id != "remove-bg" {
-                    st.editor_key_draft.clear();
-                }
-            }
-            _ => {}
-        }
-        drop(st);
-        self.refresh_media_settings();
-    }
-
-    pub fn media_settings_save(&mut self) {
-        let (editing, provider_id, base_url, model, key_draft, clear_key) = {
-            let st = self.u8.borrow();
-            (
-                st.settings_editing.clone(),
-                st.editor_provider_id.clone(),
-                st.editor_base_url.clone(),
-                st.editor_model.clone(),
-                st.editor_key_draft.clone(),
-                st.editor_clear_key,
-            )
-        };
-        if editing.is_empty() {
-            return;
-        }
-        if editing == "image-ai" && provider_id == "openai-compatible" {
-            let trimmed = base_url.trim();
-            if trimmed.is_empty() {
-                self.u8.borrow_mut().editor_base_url_error =
-                    tr("settings", "requiredField", "This field is required.").to_owned();
-                self.refresh_media_settings();
-                return;
-            }
-            if validate_image_ai_base_url(trimmed).is_err() {
-                self.u8.borrow_mut().editor_base_url_error = tr(
-                    "media",
-                    "imageAIBaseURLInsecure",
-                    "Use an HTTPS address, or HTTP only to localhost.",
-                )
-                .to_owned();
-                self.refresh_media_settings();
-                return;
-            }
-        }
-        let creds = Arc::clone(&self.workspace.borrow().credential_store);
-        let cred_result = match editing.as_str() {
-            "pexels" => {
-                if clear_key && key_draft.trim().is_empty() {
-                    set_stock_credential(&creds, StockPhotoService::Pexels, "")
-                } else if !key_draft.trim().is_empty() {
-                    set_stock_credential(&creds, StockPhotoService::Pexels, key_draft.trim())
-                } else {
-                    Ok(())
-                }
-            }
-            "unsplash" => {
-                if clear_key && key_draft.trim().is_empty() {
-                    set_stock_credential(&creds, StockPhotoService::Unsplash, "")
-                } else if !key_draft.trim().is_empty() {
-                    set_stock_credential(&creds, StockPhotoService::Unsplash, key_draft.trim())
-                } else {
-                    Ok(())
-                }
-            }
-            "vectorize" => {
-                let provider = VectorizeProviderId::parse(&provider_id)
-                    .unwrap_or(VectorizeProviderId::Recraft);
-                let res = if clear_key && key_draft.trim().is_empty() {
-                    set_vectorize_key(&creds, provider, "")
-                } else if !key_draft.trim().is_empty() {
-                    set_vectorize_key(&creds, provider, key_draft.trim())
-                } else {
-                    Ok(())
-                };
-                if res.is_ok() {
-                    let mut ws = self.workspace.borrow_mut();
-                    let mut prefs = load_vectorize_preferences(&ws.storage);
-                    prefs.set_provider_id(provider.as_str());
-                    save_vectorize_preferences(&mut ws.storage, &prefs);
-                }
-                res
-            }
-            "image-ai" => {
-                let res = if clear_key && key_draft.trim().is_empty() {
-                    set_image_ai_key(&creds, &provider_id, "")
-                } else if !key_draft.trim().is_empty() {
-                    set_image_ai_key(&creds, &provider_id, key_draft.trim())
-                } else {
-                    Ok(())
-                };
-                if res.is_ok() {
-                    let mut ws = self.workspace.borrow_mut();
-                    let mut prefs = load_image_ai_preferences(&ws.storage);
-                    prefs.set_provider_id(&provider_id);
-                    if provider_id == "openai-compatible" {
-                        prefs.set_base_url(&base_url);
-                    }
-                    prefs.set_model(&model);
-                    save_image_ai_preferences(&mut ws.storage, &prefs);
-                }
-                res
-            }
-            "background" => {
-                let res = if provider_id == "remove-bg" {
-                    if clear_key && key_draft.trim().is_empty() {
-                        set_image_ai_key(&creds, "remove-bg", "")
-                    } else if !key_draft.trim().is_empty() {
-                        set_image_ai_key(&creds, "remove-bg", key_draft.trim())
-                    } else {
-                        Ok(())
-                    }
-                } else {
-                    Ok(())
-                };
-                if res.is_ok() {
-                    let mut ws = self.workspace.borrow_mut();
-                    let mut prefs = load_image_ai_preferences(&ws.storage);
-                    prefs.set_background_service_id(&provider_id);
-                    save_image_ai_preferences(&mut ws.storage, &prefs);
-                }
-                res
-            }
-            _ => Ok(()),
-        };
-        match cred_result {
-            Ok(()) => self.media_settings_cancel(),
-            Err(err) => {
-                self.u8.borrow_mut().settings_error = err;
-                self.refresh_media_settings();
-            }
-        }
-    }
-
-    pub fn media_settings_test_key(&mut self) {
-        let (editing, draft, clear_key, sync_io) = {
-            let st = self.u8.borrow();
-            if st.editor_testing {
-                return;
-            }
-            (
-                st.settings_editing.clone(),
-                st.editor_key_draft.clone(),
-                st.editor_clear_key,
-                st.sync_io,
-            )
-        };
-        let Some(service) = StockPhotoService::parse(&editing) else {
-            return;
-        };
-        let name = if service == StockPhotoService::Unsplash {
-            "Unsplash"
-        } else {
-            "Pexels"
-        };
-        let key = {
-            let trimmed = draft.trim();
-            if !trimmed.is_empty() {
-                Some(trimmed.to_owned())
-            } else if !clear_key {
-                let creds = Arc::clone(&self.workspace.borrow().credential_store);
-                resolve_stock_credential(&creds, service)
-            } else {
-                None
-            }
-        };
-        let Some(key) = key.filter(|k| !k.is_empty()) else {
-            let mut st = self.u8.borrow_mut();
-            st.editor_test_status = 2;
-            st.editor_test_message = "Enter or save an API key first.".to_owned();
-            drop(st);
-            self.refresh_media_settings();
-            return;
-        };
+    /// Tries a key with its service; `key_checked` gets the answer.
+    pub(super) fn try_image_key(&mut self, attempt: u64, owner: KeyOwner, key: String) {
         let http = Arc::clone(&self.media_http);
-        if sync_io {
-            let mut client = http.client();
-            let check =
-                desktop_media::stock_photo::check_stock_photo_key(&mut *client, service, &key);
-            let (status, msg) = key_check_message(name, Ok(check));
-            let mut st = self.u8.borrow_mut();
-            st.editor_test_status = status;
-            st.editor_test_message = msg;
-            drop(st);
-            self.refresh_media_settings();
+        let try_key = move || {
+            let check = check_key(&mut *http.client(), &owner, &key);
+            KeyChecked {
+                attempt,
+                key,
+                check,
+            }
+        };
+        if self.u8.borrow().sync_io {
+            self.key_checked(try_key());
             return;
         }
-        self.u8.borrow_mut().editor_testing = true;
-        self.u8.borrow_mut().editor_test_message.clear();
         let queue = Arc::clone(&self.u8.borrow().events);
-        let Some(window_weak) = self.window().map(|w| w.as_weak()) else {
+        let Some(window) = self.window().map(|window| window.as_weak()) else {
             return;
         };
-        self.refresh_media_settings();
         std::thread::spawn(move || {
-            let mut client = http.client();
-            let check =
-                desktop_media::stock_photo::check_stock_photo_key(&mut *client, service, &key);
-            let (status, message) = key_check_message(name, Ok(check));
-            send_media_event(
-                &queue,
-                &window_weak,
-                MediaWorkerEvent::KeyCheck { status, message },
-            );
+            send_media_event(&queue, &window, MediaWorkerEvent::KeyChecked(try_key()));
         });
     }
 
@@ -1371,8 +738,7 @@ impl Shell {
     }
 
     fn open_image_services(&mut self) {
-        self.open_settings();
-        self.settings_section_chosen("services");
+        self.open_settings_at(SettingsPage::Images);
     }
 
     fn handle_media_error(
@@ -2292,14 +1658,7 @@ impl Shell {
         };
         for event in events {
             match event {
-                MediaWorkerEvent::KeyCheck { status, message } => {
-                    let mut st = self.u8.borrow_mut();
-                    st.editor_testing = false;
-                    st.editor_test_status = status;
-                    st.editor_test_message = message;
-                    drop(st);
-                    self.refresh_media_settings();
-                }
+                MediaWorkerEvent::KeyChecked(checked) => self.key_checked(checked),
                 MediaWorkerEvent::BgEdit {
                     outcome,
                     node_id,

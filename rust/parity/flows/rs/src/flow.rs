@@ -180,6 +180,10 @@ pub enum Step {
     },
     Wait(Wait),
     Expect(Expectation),
+    /// Steps only the web app plays, where the owner had the native app changed (ADR-066).
+    Web(Vec<Step>),
+    /// Steps only the native app plays.
+    Native(Vec<Step>),
 }
 
 /// A control a drag starts on or ends over (`clickTargetSchema`).
@@ -371,10 +375,17 @@ impl Flow {
     /// Parses one flow YAML document (YAML 1.2 via serde-saphyr), rejecting unknown fields and
     /// every value the TS schema rejects.
     pub fn parse_yaml_text(text: &str, source: &str) -> Result<Flow, String> {
-        let flow: Flow = serde_saphyr::from_str(text)
+        let mut flow: Flow = serde_saphyr::from_str(text)
             .map_err(|error| format!("{source}: invalid flow: {error}"))?;
         flow.validate()
             .map_err(|error| format!("{source}: invalid flow: {error}"))?;
+        flow.steps = (flow.steps.into_iter())
+            .flat_map(|step| match step {
+                Step::Web(_) => Vec::new(),
+                Step::Native(steps) => steps,
+                step => vec![step],
+            })
+            .collect();
         Ok(flow)
     }
 
@@ -561,6 +572,19 @@ fn validate_step(step: &Step, path: &str) -> Result<(), String> {
             validate_non_empty(mime, &format!("{path}.place.mime"))
         }
         Step::Paste { .. } => Ok(()),
+        Step::Web(steps) | Step::Native(steps) => {
+            if steps.is_empty() {
+                return Err(format!("{path}: must contain at least one step"));
+            }
+            for (index, step) in steps.iter().enumerate() {
+                let path = format!("{path}[{index}]");
+                if matches!(step, Step::Web(_) | Step::Native(_)) {
+                    return Err(format!("{path}: web and native steps do not nest"));
+                }
+                validate_step(step, &path)?;
+            }
+            Ok(())
+        }
         Step::Wait(wait) => match wait {
             Wait::Millis(millis) if !millis.is_finite() || *millis < 0.0 => Err(format!(
                 "{path}.wait: milliseconds must be non-negative and finite"
@@ -846,6 +870,24 @@ steps:
                 dx: -48,
             }
         );
+    }
+
+    #[test]
+    fn plays_the_native_steps_and_not_the_web_ones() {
+        let flow = Flow::parse_yaml_text(
+            "id: core/x\nsteps:\n  - key: a\n  - web:\n      - key: b\n  - native:\n      - key: c\n      - key: d\n",
+            "<test>",
+        )
+        .expect("valid");
+        let keys = ["a", "c", "d"].map(|key| Step::Key(key.to_owned()));
+        assert_eq!(flow.steps, keys);
+        for steps in [
+            "native: []",
+            "web: [{ native: [{ key: a }] }]",
+            "web: [{ key: '' }]",
+        ] {
+            parse_invalid(&format!("id: core/x\nsteps:\n  - {steps}\n"));
+        }
     }
 
     #[test]

@@ -953,7 +953,7 @@ fn wheel_and_grid_settings(stage: &Stage) {
         (app.viewport.pan_x, app.viewport.pan_y, app.viewport.zoom) = (0.0, 0.0, 1.0);
         app.sync_view();
     };
-    let switch = |id: &str| stage.shell.borrow_mut().settings_switch_toggled(id);
+    let switch = |id: &str| stage.shell.borrow_mut().settings_press(id);
 
     scroll(120.0);
     assert_eq!(zoom(), 1.0, "a plain wheel scrolls");

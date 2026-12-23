@@ -153,6 +153,13 @@ export const stepSchema = z.union([
 ])
 export type Step = z.infer<typeof stepSchema>
 
+/** Steps only one of the apps plays, where the owner had the native app changed (ADR-066). */
+const listedStepSchema = z.union([
+  stepSchema,
+  z.strictObject({ web: z.array(stepSchema).min(1) }),
+  z.strictObject({ native: z.array(stepSchema).min(1) })
+])
+
 export const viewportSchema = z.strictObject({
   width: z.number().int().positive().default(1280),
   height: z.number().int().positive().default(800),
@@ -174,7 +181,12 @@ export const flowSchema = z.strictObject({
   browser: z.boolean().default(false),
   engine: engineSchema.default('chromium'),
   viewport: viewportSchema.prefault({}),
-  steps: z.array(stepSchema).min(1)
+  steps: z
+    .array(listedStepSchema)
+    .min(1)
+    .transform((steps): Step[] =>
+      steps.flatMap((step) => ('native' in step ? [] : 'web' in step ? step.web : [step]))
+    )
 })
 export type Flow = z.infer<typeof flowSchema>
 

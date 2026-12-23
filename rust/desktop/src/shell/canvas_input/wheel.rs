@@ -1,4 +1,4 @@
-//! Settings › Editor › Navigation and the pixel grid, for the open documents.
+//! Settings › Canvas › Zoom and the pixel grid, for the open documents.
 
 use core_editor::e3::viewport::WheelZoomOptions;
 

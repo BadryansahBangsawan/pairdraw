@@ -20,6 +20,7 @@ use scene_graph::types::{
 use slint::{ComponentHandle as _, ModelRc, SharedString, VecModel};
 
 use super::paint::{Category, paint_of_stroke};
+use super::settings::SettingsPage;
 use super::{Shell, layer_icons, layer_tree};
 use crate::{
     App, EffectRowData, Fonts, LayerRowData, LayoutGridRowData, Memory, Num, PageRowData,
@@ -1288,8 +1289,7 @@ impl Shell {
                 return;
             }
             "font-settings" => {
-                self.settings_section = "fonts".to_owned();
-                self.open_settings();
+                self.open_settings_at(SettingsPage::Fonts);
                 return;
             }
             _ => {}
@@ -1712,7 +1712,7 @@ impl Shell {
 
     /// Lists the options over the field at `place` (its left, top and width), each with its icon
     /// when it has one.
-    fn show_menu(
+    pub(super) fn show_menu(
         &self,
         field: &str,
         label: &str,
@@ -1751,6 +1751,10 @@ impl Shell {
         let Some((field, value)) = picked else { return };
         if let Some(id) = field.strip_prefix("comp:") {
             self.comp_select_pick(id, &value);
+            return;
+        }
+        if let Some(id) = field.strip_prefix("settings:") {
+            self.settings_choose(id, &value);
             return;
         }
         if value.is_empty() {

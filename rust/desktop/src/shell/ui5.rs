@@ -807,51 +807,6 @@ impl Shell {
         self.set_links_of(&ids, None);
     }
 
-    // -- Credential access ----------------------------------------------------------------------
-
-    /// `useCredentialSettings()`: Settings > General tells that access to saved credentials is
-    /// paused, or that it could not be checked, and stays silent otherwise.
-    pub(super) fn refresh_credential_access(&self) {
-        let Some(window) = self.window() else { return };
-        let store = self.workspace.borrow().credential_store.clone();
-        let paused = store.lock().map(|store| store.access_paused());
-        let text = |key: &str, fallback: &str| -> SharedString {
-            text_or("credentials", key, fallback).into()
-        };
-        let (title, heading, action) = match paused {
-            Ok(false) => Default::default(),
-            Ok(true) => (
-                text("settingsTitle", "Saved credentials"),
-                text("accessPaused", "Access to saved credentials is paused."),
-                text("retryAccess", "Retry access"),
-            ),
-            Err(_) => (
-                text("settingsTitle", "Saved credentials"),
-                text(
-                    "checkFailed",
-                    "Could not check access to saved credentials.",
-                ),
-                text("retryCheck", "Retry check"),
-            ),
-        };
-        let ui = window.global::<UI5>();
-        ui.set_credential_title(title);
-        ui.set_credential_heading(heading);
-        ui.set_credential_action(action);
-    }
-
-    /// `retry()` and `retryCheck()`: a lock another thread left broken is checked again, a paused
-    /// store is asked again at the next use.
-    fn retry_credential_access(&mut self) {
-        let store = self.workspace.borrow().credential_store.clone();
-        if store.is_poisoned() {
-            store.clear_poison();
-        } else if let Ok(mut store) = store.lock() {
-            store.retry_access();
-        }
-        self.refresh_settings();
-    }
-
     /// Escape closes the rename dialog, then the link editor.
     pub(super) fn escape_ui5_overlay(&mut self) -> bool {
         let (renaming, linking) = {
@@ -954,10 +909,6 @@ pub(super) fn install(window: &MainWindow, shell: &Rc<RefCell<Shell>>) {
                 }
             });
         }
-    });
-    ui.on_credential_retry({
-        let with = with.clone();
-        move || with(&|s| s.retry_credential_access())
     });
     ui.on_thumbnails_read({
         let with = with.clone();

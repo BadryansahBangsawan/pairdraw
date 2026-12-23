@@ -7,6 +7,7 @@ use std::collections::HashMap;
 use slint::{ComponentHandle as _, Model as _, SharedString};
 use ui_theme::locales_data::LOCALE_MESSAGES;
 use ui_theme::messages::Translation;
+use ui_theme::native_messages::{NAMESPACE as NATIVE, NATIVE_MESSAGES, native_message};
 
 use super::{Shell, apply_labels, locale};
 use crate::{Lang, MainWindow};
@@ -20,17 +21,26 @@ thread_local! {
 
 /// Reads the texts of `locale`, which `tr` answers with from here on.
 pub(super) fn read_texts(locale: &str) {
-    let texts = LOCALE_MESSAGES
+    let catalog = LOCALE_MESSAGES
         .iter()
         .filter(|catalog| catalog.locale == locale)
         .flat_map(|catalog| {
-            catalog.messages.iter().filter_map(|(key, value)| {
-                let text = match value {
-                    Translation::Text(text) => text,
-                    Translation::Plural(forms) => forms.first().map(|(_, text)| text)?,
-                };
-                Some(((catalog.namespace, *key), *text))
-            })
+            catalog
+                .messages
+                .iter()
+                .map(|(key, value)| (catalog.namespace, *key, value))
+        });
+    let own = NATIVE_MESSAGES
+        .iter()
+        .filter_map(|message| Some((NATIVE, message.key, message.translation(locale)?)));
+    let texts = catalog
+        .chain(own)
+        .filter_map(|(namespace, key, value)| {
+            let text = match value {
+                Translation::Text(text) => text,
+                Translation::Plural(forms) => forms.first().map(|(_, text)| text)?,
+            };
+            Some(((namespace, key), *text))
         })
         .collect();
     TEXTS.with(|held| *held.borrow_mut() = texts);
@@ -40,6 +50,13 @@ pub(super) fn read_texts(locale: &str) {
 /// them.
 pub(crate) fn tr(namespace: &str, key: &str, english: &'static str) -> &'static str {
     translated(namespace, key).unwrap_or(english)
+}
+
+/// A text only the native app has (`ui_theme::native_messages`), in the language in effect.
+pub(crate) fn native(key: &str) -> &'static str {
+    translated(NATIVE, key)
+        .or_else(|| native_message(key).map(|message| message.english))
+        .unwrap_or_default()
 }
 
 fn translated(namespace: &str, key: &str) -> Option<&'static str> {
@@ -123,8 +140,6 @@ impl Shell {
         self.refresh_panels(true);
         self.refresh_sh_zoom();
         self.refresh_sh_shortcuts();
-        self.refresh_sh_fonts();
-        self.refresh_sh_diagnostics();
         self.refresh_settings();
         self.refresh_fonts();
         self.refresh_ui5();
@@ -153,5 +168,30 @@ mod tests {
         assert_eq!(tr("common", "no-such-key", "Cancel"), "Cancel");
         crate::shell::set_locale("en");
         assert_eq!(tr("common", "cancel", "Cancel"), "Cancel");
+        assert_eq!(native("pageCanvas"), "Canvas");
+        crate::shell::set_locale("id");
+        assert_eq!(native("pageCanvas"), "Kanvas");
+        crate::shell::set_locale("en");
+    }
+
+    /// The `.slint` files hold the English text of a native message too; it is the table's.
+    #[test]
+    fn the_native_texts_of_the_markup_are_the_tables() {
+        let ui = concat!(env!("CARGO_MANIFEST_DIR"), "/ui");
+        let mut asked = 0;
+        for file in std::fs::read_dir(ui).expect("ui").flatten() {
+            if file.path().extension().is_none_or(|kind| kind != "slint") {
+                continue;
+            }
+            let source = std::fs::read_to_string(file.path()).expect("read");
+            for call in source.split("Lang.t(\"native\", \"").skip(1) {
+                let (key, rest) = call.split_once("\", \"").expect("key");
+                let (english, _) = rest.split_once("\")").expect("english");
+                let own = native_message(key).map(|message| message.english);
+                assert_eq!(own, Some(english), "{key}");
+                asked += 1;
+            }
+        }
+        assert!(asked > 0);
     }
 }

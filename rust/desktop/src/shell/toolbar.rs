@@ -9,6 +9,7 @@ use slint::ComponentHandle as _;
 use super::canvas::{RUNNABLE_TOOLS, tool_icon, tool_label, tool_shortcut};
 use super::context_menu::{MenuAction, MenuEntry};
 use super::home::fill;
+use super::settings::SettingsPage;
 use super::{Shell, text_or};
 use crate::{MainWindow, ToolbarRowData, ToolbarUi};
 
@@ -247,7 +248,7 @@ pub(super) struct Dragged {
     onto: Option<Drop>,
 }
 
-const ROW_HEIGHT: f32 = 40.0;
+const ROW_HEIGHT: f32 = 44.0;
 /// `between: h-2`, with the boxes' borders.
 const BOX_GAP: f32 = 10.0;
 
@@ -260,6 +261,14 @@ fn entry_label(entry: Entry) -> String {
         "place-image" => text_or("menu", "placeImage", "Place image…"),
         "insert-icon" => text_or("panels", "insertIcon", "Insert icon"),
         tool => tool_label(tool).to_owned(),
+    }
+}
+
+fn entry_icon(entry: Entry) -> slint::Image {
+    match entry {
+        "place-image" => super::settings::icon("image-plus"),
+        "insert-icon" => super::settings::icon("smile-plus"),
+        tool => tool_icon(tool),
     }
 }
 
@@ -294,25 +303,39 @@ impl Shell {
             .set_preference(&["toolbar"], layout);
         self.flyout_group = None;
         self.refresh_canvas_ui();
-        self.refresh_toolbar_settings();
+        self.refresh_settings();
+    }
+
+    pub(super) fn reset_toolbar(&mut self) {
+        self.store_toolbar(Value::Null);
+    }
+
+    /// The tools that are shown, and all of them.
+    pub(super) fn toolbar_counts(&self) -> (usize, usize) {
+        let layout = self.toolbar_layout();
+        let shown = layout.shown().iter().map(Vec::len).sum();
+        (shown, layout.flat().len())
+    }
+
+    /// The bar as it is on the canvas: the first tool of each group.
+    pub(super) fn toolbar_preview(&self) -> Vec<slint::Image> {
+        let shown = self.toolbar_layout().shown();
+        shown
+            .iter()
+            .filter_map(|group| group.first())
+            .map(|entry| entry_icon(entry))
+            .collect()
     }
 
     /// `openSettingsDialog('editor', 'toolbar')`.
     fn open_toolbar_settings(&mut self) {
-        self.settings_section = "editor".to_owned();
-        self.open_settings();
-        if let Some(window) = self.window() {
-            window.global::<ToolbarUi>().set_anchor(true);
-        }
+        self.open_settings_at(SettingsPage::Toolbar);
     }
 
     /// The rows of the toolbar page.
     pub(super) fn refresh_toolbar_settings(&self) {
         let Some(window) = self.window() else { return };
         let ui = window.global::<ToolbarUi>();
-        ui.set_title(s("toolbar", "Toolbar").into());
-        ui.set_description(s("toolbarDescription", "").into());
-        ui.set_reset_label(s("toolbarReset", "Reset to default").into());
         let layout = self.toolbar_layout();
         let tops = tops(&layout);
         let mut rows = Vec::new();
@@ -323,11 +346,7 @@ impl Shell {
                 rows.push(ToolbarRowData {
                     id: entry.into(),
                     label: label.as_str().into(),
-                    icon: match entry {
-                        "place-image" => super::settings::icon("image-plus"),
-                        "insert-icon" => super::settings::icon("smile-plus"),
-                        tool => tool_icon(tool),
-                    },
+                    icon: entry_icon(entry),
                     shortcut: if is_action(entry) {
                         Default::default()
                     } else {
@@ -481,10 +500,6 @@ pub(super) fn install(window: &MainWindow, shell: &std::rc::Rc<std::cell::RefCel
         ui.on_context(move |x, y| {
             with(&|s| s.open_toolbar_context_menu(f64::from(x), f64::from(y)));
         });
-    }
-    {
-        let with = with.clone();
-        ui.on_reset(move || with(&|s| s.store_toolbar(Value::Null)));
     }
     {
         let with = with.clone();

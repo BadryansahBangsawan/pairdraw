@@ -90,7 +90,7 @@ fn snapping_checkmarks_follow_preferences() {
     assert!(pairdraw_desktop::shell::menu_checked_at(&model, index));
     shell
         .borrow_mut()
-        .settings_switch_toggled("editing.snapping.objects");
+        .settings_press("editing.snapping.objects");
     shell.borrow().refresh_menu();
     assert!(
         !pairdraw_desktop::shell::menu_checked_at(&model, index),

@@ -20,6 +20,17 @@ pub const MACOS_APP_MENU_IDS: [&str; 3] = ["settings", "about", "check-updates"]
 /// `cloud-document` belongs to the dropped cloud feature (ADR-003).
 pub const NATIVE_FEATURES: [&str; 1] = ["local-file"];
 
+/// Entries of the shared schema this app leaves out of every menu, the ⌘K list and the shortcut
+/// sheet, with the reason. The schema itself is the web app's and stays as it is.
+pub const REMOVED: &[(&str, &str)] = &[(
+    "save-to",
+    "online storage is not part of this app; its settings page went with it",
+)];
+
+pub fn is_removed(id: &str) -> bool {
+    REMOVED.iter().any(|(removed, _)| *removed == id)
+}
+
 /// What an indexed native menu entry is.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum NativeKind {
@@ -78,6 +89,7 @@ fn native_items(
     platform: ShortcutPlatform,
     features: &[&str],
     followed: &[&str],
+    removed: &[(&str, &str)],
 ) -> Vec<MenuEntry> {
     let mut items: Vec<MenuEntry> = Vec::new();
     for entry in entries {
@@ -95,6 +107,13 @@ fn native_items(
             continue;
         }
         if entry
+            .id
+            .as_deref()
+            .is_some_and(|id| removed.iter().any(|(gone, _)| *gone == id))
+        {
+            continue;
+        }
+        if entry
             .feature
             .as_deref()
             .is_some_and(|feature| !features.contains(&feature))
@@ -108,7 +127,7 @@ fn native_items(
             continue;
         }
         let mut entry = entry.clone();
-        entry.sub = native_items(&entry.sub, platform, features, followed);
+        entry.sub = native_items(&entry.sub, platform, features, followed, removed);
         items.push(entry);
     }
     while items.last().is_some_and(is_separator) {
@@ -122,7 +141,7 @@ pub fn native_groups(
     platform: ShortcutPlatform,
     features: &[&str],
 ) -> Vec<(MenuGroup, Vec<MenuEntry>)> {
-    groups_with(platform, features, &[])
+    groups_with(platform, features, &[], &[])
 }
 
 /// Browser-menu entries this app's menu shows too: the Tauri menu left them out because it could
@@ -133,12 +152,13 @@ fn groups_with(
     platform: ShortcutPlatform,
     features: &[&str],
     followed: &[&str],
+    removed: &[(&str, &str)],
 ) -> Vec<(MenuGroup, Vec<MenuEntry>)> {
     app_menu_schema()
         .into_iter()
         .filter(|group| group.target.as_deref() != Some("browser"))
         .map(|group| {
-            let items = native_items(&group.items, platform, features, followed);
+            let items = native_items(&group.items, platform, features, followed, removed);
             (group, items)
         })
         .filter(|(_, items)| items.iter().any(|entry| !is_separator(entry)))
@@ -185,7 +205,7 @@ pub fn native_entries(platform: ShortcutPlatform, features: &[&str]) -> Vec<Nati
         index
     }
     let mut out = Vec::new();
-    for (group, items) in groups_with(platform, features, &FOLLOWED_ENTRIES) {
+    for (group, items) in groups_with(platform, features, &FOLLOWED_ENTRIES, REMOVED) {
         let index = out.len();
         out.push(NativeEntry {
             index,

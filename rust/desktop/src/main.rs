@@ -11,6 +11,7 @@ mod icon_shots;
 mod icon_stub;
 mod paint_shots;
 mod proto_shots;
+mod settings_shots;
 mod u11_shots;
 mod u12_shots;
 mod u14_scene;
@@ -651,25 +652,13 @@ fn run_shot(options: &Options, out: &str, state: &str) -> Result<(), String> {
     let theme = options.theme.unwrap_or(AppTheme::Dark);
     let home_state = matches!(
         state,
-        "home-recent"
-            | "home-empty"
-            | "settings"
-            | "recovery"
-            | "settings-storage"
-            | "settings-storage-edit"
-            | "settings-mcp"
-            | "settings-mcp-running"
-            | "settings-mcp-tools"
-            | "ui5-home"
-            | "ui5-credentials"
+        "home-recent" | "home-empty" | "settings" | "recovery" | "ui5-home"
     ) || state.starts_with("win-")
+        || state.starts_with("set-")
         || state
             .strip_prefix("u18-")
             .is_some_and(u18a_shots::starts_at_home);
-    let mut storage = shot_storage(matches!(
-        state,
-        "home-recent" | "settings" | "ui5-home" | "ui5-credentials"
-    ));
+    let mut storage = shot_storage(matches!(state, "home-recent" | "settings" | "ui5-home"));
     if state == "ui5-home"
         && let Some(file) = &options.file
     {
@@ -711,6 +700,7 @@ fn run_shot(options: &Options, out: &str, state: &str) -> Result<(), String> {
         "tabs" => _ = shell.borrow_mut().dispatch("new"),
         "home-recent" | "home-empty" => {}
         "settings" => _ = shell.borrow_mut().dispatch("settings"),
+        set if set.starts_with("set-") => settings_shots::show(&shell, &set[4..])?,
         // A new design with a rectangle drawn, then its close button.
         "unsaved" => {
             shell.borrow_mut().dispatch("new");
@@ -762,84 +752,6 @@ fn run_shot(options: &Options, out: &str, state: &str) -> Result<(), String> {
             shell.borrow().workspace.borrow_mut().recovery_store =
                 pairdraw_desktop::services::RecoveryStoreHandle::with_preview_snapshots(preview);
             shell.borrow_mut().check_startup_recovery();
-        }
-        "settings-storage" => {
-            shell.borrow_mut().dispatch("settings");
-            shell.borrow_mut().settings_section_chosen("storage");
-        }
-        "settings-storage-edit" => {
-            {
-                let cred = shell.borrow().workspace.borrow().credential_store.clone();
-                if let Ok(mut guard) = cred.lock() {
-                    let _ = guard.write(
-                        &desktop_services::credentials::CredentialRef {
-                            integration_id: "s3-compatible".to_owned(),
-                            profile_id: "default".to_owned(),
-                            field: "access-key-id".to_owned(),
-                        },
-                        "AKIAEXAMPLE",
-                    );
-                }
-            }
-            shell.borrow_mut().dispatch("settings");
-            shell.borrow_mut().settings_section_chosen("storage");
-            shell.borrow_mut().storage_begin_edit();
-            shell
-                .borrow_mut()
-                .storage_field_edited("endpoint", "https://s3.amazonaws.com");
-            shell
-                .borrow_mut()
-                .storage_field_edited("bucket", "pairdraw-assets");
-            shell
-                .borrow_mut()
-                .storage_field_edited("region", "ap-southeast-1");
-            shell.borrow_mut().settings_section_chosen("storage");
-            shell.borrow_mut().storage_begin_edit();
-            // Restore edited fields after begin_edit re-read storage.
-            shell
-                .borrow_mut()
-                .storage_field_edited("endpoint", "https://s3.amazonaws.com");
-            shell
-                .borrow_mut()
-                .storage_field_edited("bucket", "pairdraw-assets");
-            shell
-                .borrow_mut()
-                .storage_field_edited("region", "ap-southeast-1");
-            if let Some(window) = pairdraw_desktop::headless_window() {
-                window.set_storage_endpoint("https://s3.amazonaws.com".into());
-                window.set_storage_bucket("pairdraw-assets".into());
-                window.set_storage_region("ap-southeast-1".into());
-            }
-        }
-        "settings-mcp" => {
-            shell.borrow().workspace.borrow_mut().mcp_client_store =
-                pairdraw_desktop::services::memory_mcp_client_store(
-                    pairdraw_desktop::services::MemoryMcpClientStore::preview(),
-                );
-            shell.borrow_mut().dispatch("settings");
-            shell.borrow_mut().settings_section_chosen("mcp");
-            shell.borrow_mut().mcp_refresh_sync();
-            shell.borrow_mut().mcp_toggle_sync("claude-desktop", true);
-        }
-        "settings-mcp-running" => {
-            shell.borrow().workspace.borrow_mut().mcp_client_store =
-                pairdraw_desktop::services::memory_mcp_client_store(
-                    pairdraw_desktop::services::MemoryMcpClientStore::preview(),
-                );
-            shell.borrow_mut().dispatch("settings");
-            shell.borrow_mut().settings_section_chosen("mcp");
-            shell.borrow_mut().mcp_refresh_sync();
-            let mut s = shell.borrow_mut();
-            s.services_ui.mcp.status = pairdraw_desktop::mcp::McpRuntimeStatus::Running;
-            s.services_ui.mcp.version = pairdraw_mcp_manifest::MCP_VERSION.to_owned();
-            s.services_ui.mcp.endpoint = "http://127.0.0.1:7600/mcp".to_owned();
-            s.services_ui.mcp.auth_enabled = true;
-            s.refresh_settings();
-        }
-        "settings-mcp-tools" => {
-            shell.borrow_mut().dispatch("settings");
-            shell.borrow_mut().settings_section_chosen("mcp");
-            shell.borrow_mut().mcp_set_tool_access_open(true);
         }
         "save-failure" => {
             shell.borrow_mut().dispatch("new");
@@ -913,7 +825,7 @@ fn run_shot(options: &Options, out: &str, state: &str) -> Result<(), String> {
             println!("shot {state} -> {out}");
             return Ok(());
         }
-        // Slice U8: Settings > Image services, Image AI prompt dialog, Stock photo picker.
+        // Slice U8: Image AI prompt dialog, Stock photo picker.
         u8 if u8.starts_with("u8-") => {
             shell.borrow_mut().dispatch("new");
             pairdraw_desktop::snapshot_headless_with_overlays(2.0)?;
@@ -924,7 +836,7 @@ fn run_shot(options: &Options, out: &str, state: &str) -> Result<(), String> {
             println!("shot {state} -> {out}");
             return Ok(());
         }
-        // Lane SH: cross-screen shell parity shots (editor, settings, appearance, zoom, shortcuts, fonts, diagnostics).
+        // Lane SH: cross-screen shell parity shots (editor, appearance, zoom, shortcuts).
         sh if sh.starts_with("sh-") => {
             shell.borrow_mut().dispatch("new");
             pairdraw_desktop::snapshot_headless_with_overlays(2.0)?;
@@ -966,7 +878,7 @@ fn run_shot(options: &Options, out: &str, state: &str) -> Result<(), String> {
             println!("shot {state} -> {out}");
             return Ok(());
         }
-        "ui5-home" | "ui5-credentials" => ui5_shots::show(&shell, &state[4..])?,
+        "ui5-home" => ui5_shots::show(&shell, &state[4..])?,
         ctx if ctx.starts_with("ctx-") => {
             shell.borrow_mut().dispatch("new");
             pairdraw_desktop::snapshot_headless_with_overlays(2.0)?;
@@ -1533,26 +1445,6 @@ fn sh_shot_state(
             drag_frame();
             sh.invoke_shortcuts_toggle();
         }
-        "settings" => {
-            shell.borrow_mut().dispatch("settings");
-        }
-        "fonts" => {
-            shell.borrow_mut().dispatch("settings");
-            shell.borrow_mut().settings_section_chosen("fonts");
-        }
-        "diagnostics" => {
-            for (level, category, message) in [
-                ("info", "document", "Loaded local document preferences."),
-                ("warning", "storage", "The font cache is almost full."),
-                ("error", "renderer", "A frame could not be drawn."),
-            ] {
-                shell
-                    .borrow_mut()
-                    .record_diagnostic(level, category, message);
-            }
-            shell.borrow_mut().dispatch("settings");
-            shell.borrow_mut().settings_section_chosen("diagnostics");
-        }
         other => return Err(format!("unknown sh shot state {other:?}")),
     }
     Ok(())
@@ -1571,19 +1463,6 @@ fn u8_shot_state(
     let u8_g = window.global::<U8>();
     panels.set_open(true);
     match name {
-        "settings" => {
-            {
-                let s = shell.borrow();
-                let creds = std::sync::Arc::clone(&s.workspace.borrow().credential_store);
-                pairdraw_desktop::media::set_stock_credential(
-                    &creds,
-                    StockPhotoService::Pexels,
-                    "fake-pexels-key",
-                )?;
-            }
-            shell.borrow_mut().dispatch("settings");
-            shell.borrow_mut().settings_section_chosen("services");
-        }
         "prompt" => {
             shell
                 .borrow_mut()

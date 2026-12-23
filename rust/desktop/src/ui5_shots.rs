@@ -193,32 +193,11 @@ pub fn use_as_recent(storage: &mut LocalStorage, file: &str) {
 }
 
 pub fn show(shell: &Rc<RefCell<shell::Shell>>, name: &str) -> Result<(), String> {
-    match name {
-        "home" => {
-            // The worker reads the preview; Home takes it at its next refresh.
-            std::thread::sleep(std::time::Duration::from_millis(500));
-            shell.borrow_mut().home_query_edited("");
-            return Ok(());
-        }
-        "credentials" => {
-            let store = pairdraw_desktop::services::failing_credential_store(
-                desktop_services::credentials::BackendError::Locked,
-            );
-            if let Ok(mut store) = store.lock() {
-                let _ = store.write(
-                    &desktop_services::credentials::CredentialRef {
-                        integration_id: "shot".to_owned(),
-                        profile_id: "shot".to_owned(),
-                        field: "api-key".to_owned(),
-                    },
-                    "x",
-                );
-            }
-            shell.borrow().workspace.borrow_mut().credential_store = store;
-            shell.borrow_mut().dispatch("settings");
-            return Ok(());
-        }
-        _ => {}
+    if name == "home" {
+        // The worker reads the preview; Home takes it at its next refresh.
+        std::thread::sleep(std::time::Duration::from_millis(500));
+        shell.borrow_mut().home_query_edited("");
+        return Ok(());
     }
     let window = pairdraw_desktop::headless_window().ok_or_else(|| "no window".to_owned())?;
     let app = pairdraw_desktop::headless_app().ok_or_else(|| "no app".to_owned())?;

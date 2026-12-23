@@ -31,20 +31,41 @@ steps:
       contentType: image/png
       bodyBase64: iVBORw0KGgoAAAANSUhEUgAAAEAAAAAwCAYAAAChS3wfAAAAeklEQVR4nO3QMREAIBDAsBeHOMThCWRkoEP2Xmftc382OkBrgA7QGqADtAboAK0BOkBrgA7QGqADtAboAK0BOkBrgA7QGqADtAboAK0BOkBrgA7QGqADtAboAK0BOkBrgA7QGqADtAboAK0BOkBrgA7QGqADtAboAO0BM7kV0hk5lhAAAAAASUVORK5CYII=
   - key: secondary-comma
-  - click: { role: tab, label: Image services }
-  - click: { role: button, label: "OpenAI Edit" }
-  - click: { role: textbox, label: API key }
-  - type: sk-test-image
-  - click: { role: button, label: Save }
-  - click: { role: button, label: "Recraft Edit" }
-  - click: { role: textbox, label: API key }
-  - type: test-recraft-key
-  - click: { role: button, label: Save }
-  - click: { role: button, label: "Pexels Not configured Edit" }
-  - click: { role: textbox, label: API key }
-  - type: pexels-key
-  - click: { role: button, label: Save }
-  - click: { role: button, label: Done }
+  - web:
+      - click: { role: tab, label: Image services }
+      - click: { role: button, label: "OpenAI Edit" }
+      - click: { role: textbox, label: API key }
+      - type: sk-test-image
+      - click: { role: button, label: Save }
+      - click: { role: button, label: "Recraft Edit" }
+      - click: { role: textbox, label: API key }
+      - type: test-recraft-key
+      - click: { role: button, label: Save }
+      - click: { role: button, label: "Pexels Not configured Edit" }
+      - click: { role: textbox, label: API key }
+      - type: pexels-key
+      - click: { role: button, label: Save }
+      - click: { role: button, label: Done }
+  - native:
+      - route:
+          url: "https://api.openai.com/v1/models"
+          status: 200
+          contentType: application/json
+          body: '{"data":[]}'
+      - click: { role: tab, label: Images }
+      - click: { role: button, label: "Add key: Create and edit images" }
+      - click: { role: textbox, label: Key }
+      - type: sk-test-image
+      - click: { role: button, label: Test and save }
+      - click: { role: button, label: "Add key: Convert image to vector" }
+      - click: { role: textbox, label: Key }
+      - type: test-recraft-key
+      - click: { role: button, label: Test and save }
+      - click: { role: button, label: "Add key: Pexels" }
+      - click: { role: textbox, label: Key }
+      - type: pexels-key
+      - click: { role: button, label: Test and save }
+      - click: { role: button, label: Close }
   - place:
       name: photo.png
       mime: image/png

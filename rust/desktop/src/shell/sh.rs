@@ -1,32 +1,14 @@
 //! Cross-screen shell parity handlers (lane SH):
 //! - Bottom-right Zoom dropdown pill (`ZoomDropdown.vue`)
 //! - Keyboard shortcut sheet (`ShortcutSheet.vue`, `src/app/shell/keyboard/sheet.ts`)
-//! - Settings › Fonts (`FontSettingsPanel.vue`)
-//! - Settings › Diagnostics (`DiagnosticsSettingsPanel.vue`)
 
-use crate::shell::language::{fill as fill_slots, tr};
 use std::cell::RefCell;
 use std::rc::Rc;
 
-use app_editor_extras::fonts::index::{
-    FontProviderSettings, default_provider_settings, font_providers_from_stored,
-    online_font_providers, settings_json,
-};
-use core_font_host::ProviderId;
-use serde_json::{Value, json};
 use slint::{ComponentHandle as _, ModelRc, SharedString, VecModel};
 
-use super::{Shell, ToastTone, text_or};
-use crate::diagnostics_events::{DiagnosticEvent, SharedDiagnostics};
-use crate::{DiagnosticRowData, MainWindow, SH, ShortcutGroupData, ShortcutRowData};
-
-const ONLINE_FONTS_KEY: &str = "pairdraw:online-fonts-enabled";
-const FONT_PROVIDERS_KEY: &str = "pairdraw:font-providers";
-const DIAG_ENABLED_KEY: &str = "pairdraw:diagnostics-enabled";
-/// Rows shown at first and added by each "Show more" (`DIAGNOSTICS_PAGE_SIZE`).
-const DIAG_PAGE_SIZE: usize = 20;
-const DIAG_RETENTION_KEY: &str = "pairdraw:diagnostics-retention";
-const DIAG_RETENTION_OPTIONS: [usize; 4] = [100, 500, 1000, 5000];
+use super::{Shell, text_or};
+use crate::{MainWindow, SH, ShortcutGroupData, ShortcutRowData};
 
 /// Shell-owned state for lane SH controls.
 pub struct ShUiState {
@@ -35,15 +17,6 @@ pub struct ShUiState {
     pub zoom_input: String,
     pub shortcuts_open: bool,
     pub shortcuts_query: String,
-    pub fonts_status: String,
-    pub diag_copied: bool,
-    pub diag_clear_confirm_open: bool,
-    /// `level === 'problems'`: only warnings and errors.
-    diag_problems_only: bool,
-    /// The chosen category, `None` for all.
-    diag_category: Option<String>,
-    /// Rows shown before "Show more".
-    diag_limit: usize,
 }
 
 impl Default for ShUiState {
@@ -54,18 +27,11 @@ impl Default for ShUiState {
             zoom_input: "100".to_owned(),
             shortcuts_open: false,
             shortcuts_query: String::new(),
-            fonts_status: String::new(),
-            diag_copied: false,
-            diag_clear_confirm_open: false,
-            diag_problems_only: false,
-            diag_category: None,
-            diag_limit: DIAG_PAGE_SIZE,
         }
     }
 }
 
 pub(super) fn install(window: &MainWindow, shell: &Rc<RefCell<Shell>>) {
-    shell.borrow().apply_font_providers();
     let sh = window.global::<SH>();
     let weak = Rc::downgrade(shell);
     let with = move |f: &dyn Fn(&mut Shell)| {
@@ -109,54 +75,6 @@ pub(super) fn install(window: &MainWindow, shell: &Rc<RefCell<Shell>>) {
         let with = with.clone();
         sh.on_shortcuts_query_edited(move |q| with(&|s| s.sh_shortcuts_query_edited(&q)));
     }
-    {
-        let with = with.clone();
-        sh.on_fonts_toggle_online(move || with(&|s| s.sh_fonts_toggle_online()));
-    }
-    {
-        let with = with.clone();
-        sh.on_fonts_toggle_provider(move |p| with(&|s| s.sh_fonts_toggle_provider(&p)));
-    }
-    {
-        let with = with.clone();
-        sh.on_diag_toggle_enabled(move || with(&|s| s.sh_diag_toggle_enabled()));
-    }
-    {
-        let with = with.clone();
-        sh.on_diag_retention_chosen(move |idx| with(&|s| s.sh_diag_retention_chosen(idx)));
-    }
-    {
-        let with = with.clone();
-        sh.on_diag_level_chosen(move |problems| with(&|s| s.sh_diag_level_chosen(problems)));
-    }
-    {
-        let with = with.clone();
-        sh.on_diag_category_chosen(move |idx| with(&|s| s.sh_diag_category_chosen(idx)));
-    }
-    {
-        let with = with.clone();
-        sh.on_diag_show_more(move || with(&|s| s.sh_diag_show_more()));
-    }
-    {
-        let with = with.clone();
-        sh.on_diag_copy(move || with(&|s| s.sh_diag_copy()));
-    }
-    {
-        let with = with.clone();
-        sh.on_diag_save(move || with(&|s| s.sh_diag_save()));
-    }
-    {
-        let with = with.clone();
-        sh.on_diag_clear_request(move || with(&|s| s.sh_diag_clear_request()));
-    }
-    {
-        let with = with.clone();
-        sh.on_diag_clear_cancel(move || with(&|s| s.sh_diag_clear_cancel()));
-    }
-    {
-        let with = with.clone();
-        sh.on_diag_clear_confirm(move || with(&|s| s.sh_diag_clear_confirm()));
-    }
 }
 
 fn sheet_group(section: &ui_commands::ShortcutSheetSection) -> ShortcutGroupData {
@@ -186,60 +104,6 @@ fn sheet_group(section: &ui_commands::ShortcutSheetSection) -> ShortcutGroupData
     }
 }
 
-fn read_storage_bool(shell: &Shell, key: &str, default: bool) -> bool {
-    match shell.workspace.borrow().storage.get(key).as_deref() {
-        Some("true") => true,
-        Some("false") => false,
-        _ => default,
-    }
-}
-
-/// `fontProviderSettings`: every provider, the ones never set as they are by default.
-fn read_font_providers(shell: &Shell) -> FontProviderSettings {
-    let stored = shell.workspace.borrow().storage.get(FONT_PROVIDERS_KEY);
-    stored
-        .and_then(|stored| font_providers_from_stored(&stored))
-        .unwrap_or_else(default_provider_settings)
-}
-
-/// The categories of the recorded events, newest first (`uniq(events.map(category))`).
-fn diag_categories(events: &[DiagnosticEvent]) -> Vec<String> {
-    let mut out: Vec<String> = Vec::new();
-    for event in events.iter().rev() {
-        if !out.contains(&event.category) {
-            out.push(event.category.clone());
-        }
-    }
-    out
-}
-
-/// The category's name in the filter and the rows (`messages/diagnostics.ts`).
-fn diag_category_label(category: &str) -> &str {
-    match category {
-        "ai" => tr("diagnostics", "categoryAI", "AI"),
-        "document" => tr("panels", "document", "Document"),
-        "renderer" => tr("diagnostics", "categoryRenderer", "Renderer"),
-        "storage" => tr("diagnostics", "categoryStorage", "Storage"),
-        "sync" => tr("diagnostics", "categorySync", "Sync"),
-        "mcp" => tr("settings", "mcp", "MCP"),
-        "recovery" => tr("diagnostics", "categoryRecovery", "Recovery"),
-        "performance" => tr("diagnostics", "categoryPerformance", "Performance"),
-        "runtime" => tr("diagnostics", "categoryRuntime", "Runtime"),
-        other => other,
-    }
-}
-
-fn read_diag_retention(shell: &Shell) -> usize {
-    shell
-        .workspace
-        .borrow()
-        .storage
-        .get(DIAG_RETENTION_KEY)
-        .and_then(|v| v.trim().parse::<usize>().ok())
-        .filter(|v| (50..=20_000).contains(v))
-        .unwrap_or(500)
-}
-
 impl Shell {
     /// Closes open lane SH overlays on Escape without clearing canvas selection.
     pub(super) fn escape_sh_overlay(&mut self) -> bool {
@@ -262,27 +126,7 @@ impl Shell {
             self.refresh_sh_shortcuts();
             return true;
         }
-        if st.diag_clear_confirm_open {
-            st.diag_clear_confirm_open = false;
-            drop(st);
-            self.refresh_sh_diagnostics();
-            return true;
-        }
         false
-    }
-
-    fn diagnostics_log(&self) -> SharedDiagnostics {
-        Rc::clone(&self.workspace.borrow().diagnostics)
-    }
-
-    pub fn record_diagnostic(&mut self, level: &str, category: &str, message: &str) {
-        if !read_storage_bool(self, DIAG_ENABLED_KEY, true) {
-            return;
-        }
-        let max_keep = read_diag_retention(self);
-        self.diagnostics_log()
-            .borrow_mut()
-            .record(level, category, message, max_keep);
     }
 
     pub fn refresh_sh_zoom(&self) {
@@ -342,124 +186,6 @@ impl Shell {
             let groups: Vec<ShortcutGroupData> = shown.iter().map(sheet_group).collect();
             sh.set_shortcuts_groups(ModelRc::new(VecModel::from(groups)));
         }
-    }
-
-    pub fn refresh_sh_fonts(&self) {
-        let Some(window) = self.window() else { return };
-        let sh = window.global::<SH>();
-        let online = read_storage_bool(self, ONLINE_FONTS_KEY, true);
-        let providers = read_font_providers(self);
-        let on = |provider: ProviderId| providers.contains(&(provider, true));
-        let status = self.sh.borrow().fonts_status.clone();
-        sh.set_fonts_access_label(tr("common", "enabled", "Enabled").into());
-        sh.set_fonts_online_enabled(online);
-        sh.set_fonts_google_enabled(on(ProviderId::Google));
-        sh.set_fonts_fontsource_enabled(on(ProviderId::Fontsource));
-        sh.set_fonts_bunny_enabled(on(ProviderId::Bunny));
-        sh.set_fonts_fontshare_enabled(on(ProviderId::Fontshare));
-        sh.set_fonts_status(status.into());
-    }
-
-    pub fn refresh_sh_diagnostics(&self) {
-        let Some(window) = self.window() else { return };
-        let sh = window.global::<SH>();
-        let enabled = read_storage_bool(self, DIAG_ENABLED_KEY, true);
-        let retention = read_diag_retention(self);
-        let retention_index = DIAG_RETENTION_OPTIONS
-            .iter()
-            .position(|&v| v == retention)
-            .unwrap_or(1) as i32;
-        let log = self.diagnostics_log();
-        let log = log.borrow();
-        let mut st = self.sh.borrow_mut();
-        let categories = diag_categories(&log.events);
-        // Clearing or pruning can remove the chosen category; fall back to all.
-        if st
-            .diag_category
-            .as_ref()
-            .is_some_and(|chosen| !categories.contains(chosen))
-        {
-            st.diag_category = None;
-            st.diag_limit = DIAG_PAGE_SIZE;
-        }
-        let matching: Vec<&DiagnosticEvent> = log
-            .events
-            .iter()
-            .rev()
-            .filter(|e| {
-                (!st.diag_problems_only || matches!(e.level.as_str(), "warning" | "error"))
-                    && st.diag_category.as_ref().is_none_or(|c| *c == e.category)
-            })
-            .collect();
-        let total = matching.len();
-        let rows: Vec<DiagnosticRowData> = matching
-            .into_iter()
-            .take(st.diag_limit)
-            .map(|e| DiagnosticRowData {
-                id: e.id.as_str().into(),
-                timestamp: super::dates::clock(&e.timestamp, &super::locale()).into(),
-                level: e.level.as_str().into(),
-                category: diag_category_label(&e.category).into(),
-                message: crate::diagnostics_events::shown_message(&e.message).into(),
-            })
-            .collect();
-        let shown = rows.len();
-        let count = log.events.len();
-        let bytes = serde_json::to_string(
-            &log.events
-                .iter()
-                .map(|e| {
-                    json!({
-                        "id": e.id,
-                        "timestamp": e.timestamp,
-                        "level": e.level,
-                        "category": e.category,
-                        "message": e.message,
-                    })
-                })
-                .collect::<Vec<_>>(),
-        )
-        .map_or(0, |s| s.len());
-        let kb = bytes.div_ceil(1024);
-        sh.set_diag_enabled(enabled);
-        sh.set_diag_retention_label(retention.to_string().into());
-        sh.set_diag_retention_index(retention_index);
-        let counted = if count == 1 {
-            "{count} event · {size} KB"
-        } else {
-            "{count} events · {size} KB"
-        };
-        sh.set_diag_count_label(
-            fill_slots(
-                tr("diagnostics", "eventCount", counted),
-                &[("count", &count.to_string()), ("size", &kb.to_string())],
-            )
-            .into(),
-        );
-        sh.set_diag_events(ModelRc::new(VecModel::from(rows)));
-        sh.set_diag_has_events(count > 0);
-        sh.set_diag_problems_only(st.diag_problems_only);
-        let chosen = st
-            .diag_category
-            .as_ref()
-            .and_then(|chosen| categories.iter().position(|c| c == chosen))
-            .map_or(0, |i| i as i32 + 1);
-        let labels: Vec<SharedString> =
-            std::iter::once(tr("diagnostics", "allCategories", "All categories").into())
-                .chain(categories.iter().map(|c| diag_category_label(c).into()))
-                .collect();
-        sh.set_diag_category_index(chosen);
-        sh.set_diag_category_options(ModelRc::new(VecModel::from(labels)));
-        sh.set_diag_has_more(total > shown);
-        sh.set_diag_showing_label(
-            fill_slots(
-                tr("diagnostics", "showingEvents", "{shown} of {total}"),
-                &[("shown", &shown.to_string()), ("total", &total.to_string())],
-            )
-            .into(),
-        );
-        sh.set_diag_copied(st.diag_copied);
-        sh.set_diag_clear_confirm_open(st.diag_clear_confirm_open);
     }
 
     fn sh_zoom_toggle(&mut self) {
@@ -600,202 +326,5 @@ impl Shell {
     fn sh_shortcuts_query_edited(&mut self, query: &str) {
         self.sh.borrow_mut().shortcuts_query = query.to_owned();
         self.refresh_sh_shortcuts();
-    }
-
-    fn sh_fonts_toggle_online(&mut self) {
-        let next = !read_storage_bool(self, ONLINE_FONTS_KEY, true);
-        self.workspace
-            .borrow_mut()
-            .storage
-            .set(ONLINE_FONTS_KEY, if next { "true" } else { "false" });
-        self.sh.borrow_mut().fonts_status = if next {
-            tr(
-                "fonts",
-                "onlineFontProvidersEnabled",
-                "Online font providers enabled.",
-            )
-            .to_owned()
-        } else {
-            tr(
-                "fonts",
-                "onlineFontProvidersDisabled",
-                "Online font providers disabled.",
-            )
-            .to_owned()
-        };
-        self.apply_font_providers();
-        self.refresh_sh_fonts();
-    }
-
-    fn sh_fonts_toggle_provider(&mut self, provider: &str) {
-        let mut settings = read_font_providers(self);
-        let chosen = settings.iter_mut().find(|(id, _)| id.label() == provider);
-        let Some((provider, enabled)) = chosen else {
-            return;
-        };
-        *enabled = !*enabled;
-        let status = if *enabled {
-            text_or("fonts", "providerEnabled", "Enabled {provider}.")
-        } else {
-            text_or("fonts", "providerDisabled", "Disabled {provider}.")
-        };
-        let status = status.replace("{provider}", provider.display_label());
-        self.workspace
-            .borrow_mut()
-            .storage
-            .set(FONT_PROVIDERS_KEY, &settings_json(&settings));
-        self.sh.borrow_mut().fonts_status = status;
-        self.apply_font_providers();
-        self.refresh_sh_fonts();
-    }
-
-    /// The switches as the fonts follow them (`watch([onlineFontsEnabled, fontProviderSettings])`,
-    /// `editor/fonts/index.ts`), for every window and every agent.
-    fn apply_font_providers(&self) {
-        let online = read_storage_bool(self, ONLINE_FONTS_KEY, true);
-        let providers = online_font_providers(online, &read_font_providers(self), true);
-        core_font_host::FontHost::choose_online_font_providers(&providers);
-    }
-
-    fn sh_diag_toggle_enabled(&mut self) {
-        let next = !read_storage_bool(self, DIAG_ENABLED_KEY, true);
-        self.workspace
-            .borrow_mut()
-            .storage
-            .set(DIAG_ENABLED_KEY, if next { "true" } else { "false" });
-        self.refresh_sh_diagnostics();
-    }
-
-    /// A new filter starts from the first page.
-    fn sh_diag_level_chosen(&mut self, problems: bool) {
-        {
-            let mut st = self.sh.borrow_mut();
-            st.diag_problems_only = problems;
-            st.diag_limit = DIAG_PAGE_SIZE;
-        }
-        self.refresh_sh_diagnostics();
-    }
-
-    /// `index` into the options: 0 is all, then the recorded categories.
-    fn sh_diag_category_chosen(&mut self, index: i32) {
-        {
-            let log = self.diagnostics_log();
-            let mut st = self.sh.borrow_mut();
-            st.diag_category = usize::try_from(index - 1)
-                .ok()
-                .and_then(|i| diag_categories(&log.borrow().events).into_iter().nth(i));
-            st.diag_limit = DIAG_PAGE_SIZE;
-        }
-        self.refresh_sh_diagnostics();
-    }
-
-    fn sh_diag_show_more(&mut self) {
-        self.sh.borrow_mut().diag_limit += DIAG_PAGE_SIZE;
-        self.refresh_sh_diagnostics();
-    }
-
-    fn sh_diag_retention_chosen(&mut self, index: i32) {
-        let Some(&value) = DIAG_RETENTION_OPTIONS.get(usize::try_from(index).unwrap_or(1)) else {
-            return;
-        };
-        self.workspace
-            .borrow_mut()
-            .storage
-            .set(DIAG_RETENTION_KEY, &value.to_string());
-        self.diagnostics_log().borrow_mut().prune(value);
-        self.refresh_sh_diagnostics();
-    }
-
-    fn diag_report_json(&self) -> String {
-        let log = self.diagnostics_log();
-        let events: Vec<Value> = log
-            .borrow()
-            .events
-            .iter()
-            .map(|e| {
-                json!({
-                    "id": e.id,
-                    "timestamp": e.timestamp,
-                    "level": e.level,
-                    "category": e.category,
-                    "message": e.message,
-                })
-            })
-            .collect();
-        serde_json::to_string_pretty(&json!({
-            "environment": {
-                "os": std::env::consts::OS,
-                "arch": std::env::consts::ARCH,
-                "app": "pairdraw-desktop",
-            },
-            "events": events,
-        }))
-        .unwrap_or_else(|_| "{}".to_owned())
-    }
-
-    fn sh_diag_copy(&mut self) {
-        let json = self.diag_report_json();
-        if let Err(err) = self.u6.os_clipboard.write_text(&json) {
-            self.toast(
-                &fill_slots(
-                    tr(
-                        "diagnostics",
-                        "copyFailed",
-                        "Could not copy diagnostics: {error}",
-                    ),
-                    &[("error", &err.message)],
-                ),
-                ToastTone::Error,
-            );
-            return;
-        }
-        self.sh.borrow_mut().diag_copied = true;
-        self.refresh_sh_diagnostics();
-        self.toast("Diagnostics copied", ToastTone::Default);
-    }
-
-    fn sh_diag_save(&mut self) {
-        let json = self.diag_report_json();
-        let Some(path) = self.file_picker.pick_save("pairdraw-diagnostics.json") else {
-            return;
-        };
-        if let Err(err) = std::fs::write(&path, json.as_bytes()) {
-            self.toast(
-                &fill_slots(
-                    tr(
-                        "diagnostics",
-                        "saveFailed",
-                        "Could not save diagnostics: {error}",
-                    ),
-                    &[("error", &err.to_string())],
-                ),
-                ToastTone::Error,
-            );
-        } else {
-            self.toast("Diagnostics saved", ToastTone::Default);
-        }
-    }
-
-    fn sh_diag_clear_request(&mut self) {
-        self.sh.borrow_mut().diag_clear_confirm_open = true;
-        self.refresh_sh_diagnostics();
-    }
-
-    fn sh_diag_clear_cancel(&mut self) {
-        self.sh.borrow_mut().diag_clear_confirm_open = false;
-        self.refresh_sh_diagnostics();
-    }
-
-    fn sh_diag_clear_confirm(&mut self) {
-        self.diagnostics_log().borrow_mut().events.clear();
-        let mut st = self.sh.borrow_mut();
-        st.diag_clear_confirm_open = false;
-        st.diag_copied = false;
-        drop(st);
-        self.refresh_sh_diagnostics();
-        self.toast(
-            tr("diagnostics", "cleared", "Diagnostics cleared"),
-            ToastTone::Default,
-        );
     }
 }

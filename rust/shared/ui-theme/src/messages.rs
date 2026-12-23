@@ -71,8 +71,12 @@ pub fn notification(key: &str) -> Option<&'static MessageValue> {
 }
 
 /// A translated message: `locale` is a `TRANSLATED_LOCALES` code; the namespace `notifications`
-/// is the app's notification catalog, the rest are the Vue SDK's namespaces.
+/// is the app's notification catalog, `native` the native app's own texts, the rest are the Vue
+/// SDK's namespaces.
 pub fn translation(locale: &str, namespace: &str, key: &str) -> Option<&'static Translation> {
+    if namespace == crate::native_messages::NAMESPACE {
+        return crate::native_messages::native_message(key)?.translation(locale);
+    }
     crate::locales_data::LOCALE_MESSAGES
         .iter()
         .find(|catalog| catalog.locale == locale && catalog.namespace == namespace)?

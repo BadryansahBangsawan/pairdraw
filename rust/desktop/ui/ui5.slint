@@ -358,67 +358,6 @@ export component RenameSelectionDialog inherits Rectangle {
     }
 }
 
-/// `CredentialSettingsSection.vue` on the desktop: shown only while access is paused, with the
-/// warning alert (`rounded-lg border p-3 gap-2.5 text-xs`) and its `xs` outline button.
-export component CredentialAccessSection inherits VerticalLayout {
-    spacing: 12px;
-    Text {
-        text: UI5.credential-title;
-        font-size: 13px;
-        letter-spacing: Theme.tracking;
-        font-weight: Theme.weight-semibold;
-        color: Theme.surface;
-        accessible-role: text;
-    }
-    Rectangle {
-        border-radius: Tokens.radius-lg;
-        border-width: 1px;
-        border-color: Theme.warning-border;
-        background: Theme.warning-bg;
-        accessible-role: groupbox;
-        accessible-label: UI5.credential-heading;
-        HorizontalLayout {
-            padding: 13px;
-            spacing: 10px;
-            VerticalLayout {
-                alignment: start;
-                padding-top: 2px;
-                Image {
-                    width: 16px;
-                    height: 16px;
-                    source: @image-url("icons/triangle-alert.svg");
-                    colorize: Theme.warning;
-                    accessible-role: none;
-                }
-            }
-            VerticalLayout {
-                horizontal-stretch: 1;
-                spacing: 8px;
-                Text {
-                    min-height: 19.5px;
-                    text: UI5.credential-heading;
-                    wrap: word-wrap;
-                    vertical-alignment: center;
-                    font-size: 12px;
-                    letter-spacing: Theme.tracking;
-                    font-weight: Theme.weight-medium;
-                    color: Theme.warning;
-                    accessible-role: text;
-                }
-                HorizontalLayout {
-                    alignment: start;
-                    U9Button {
-                        outline: true;
-                        btn-height: 24px;
-                        text: UI5.credential-action;
-                        clicked => { UI5.credential-retry(); }
-                    }
-                }
-            }
-        }
-    }
-}
-
 /// The link editor: a popover under the text (`side="bottom" align="start" side-offset 6
 /// collision-padding 8`) around the form (`w-72 gap-1.5 p-2`).
 export component TextLinkPopover inherits Rectangle {

@@ -42,6 +42,7 @@ Each list item is an object with exactly one step key:
 | `export` | `export: { format: png, scale: 2 }` | Export the selection or page; optional `as` names the file |
 | `wait` | `wait: autosave`, `wait: render`, `wait: settle` or `wait: 250` | Wait for autosave (3 s), a rendered frame, the app's navigation settlement (`waitForSettlement`, else two frames), or milliseconds |
 | `expect` | `expect: doc` or `expect: [doc, canvas, file]` | Write a checkpoint of each named kind |
+| `web`, `native` | `web: [steps]`, `native: [steps]` | Steps only the web app or only the native app plays, for a place the owner had the native app changed (ADR-066). They do not nest, and the checkpoints stay outside them, so that both sides still write the same ones |
 
 Pointer options:
 

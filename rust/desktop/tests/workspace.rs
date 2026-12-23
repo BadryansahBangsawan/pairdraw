@@ -6,6 +6,7 @@ use std::rc::Rc;
 
 use i_slint_backend_testing::{AccessibleRole, ElementHandle};
 use pairdraw_desktop::shell::FilePicker;
+use pairdraw_desktop::shell::settings::SettingsPage;
 use pairdraw_desktop::storage::LocalStorage;
 use pairdraw_desktop::{headless_app, headless_shell, headless_window};
 use slint::ComponentHandle as _;
@@ -254,30 +255,24 @@ fn tabs_home_recent_files_settings_and_close_prompt() {
     press(",", &[Key::Control]);
     assert!(shell.borrow().settings_is_open());
     assert!(window.get_settings_open());
+    shell.borrow_mut().show_settings_page(SettingsPage::Files);
     let rows = shell.borrow().settings_rows();
     assert!(rows.iter().any(|(id, ..)| id == "recovery.enabled"));
-    shell
-        .borrow_mut()
-        .settings_switch_toggled("recovery.enabled");
-    shell.borrow_mut().settings_option_chosen("theme", 1);
+    shell.borrow_mut().settings_press("recovery.enabled");
+    shell.borrow_mut().settings_choose("theme", "light");
     assert_eq!(shell.borrow().theme_setting, AppTheme::Light);
     shell
         .borrow_mut()
-        .settings_option_chosen("appearance.accent", 1);
+        .settings_choose("appearance.accent", "blue");
     shell
         .borrow_mut()
-        .settings_option_chosen("files.recentLimit", 1);
-    shell.borrow_mut().settings_section_chosen("editor");
+        .settings_choose("files.recentLimit", "25");
+    shell.borrow_mut().show_settings_page(SettingsPage::Canvas);
     shell
         .borrow_mut()
-        .settings_switch_toggled("editing.snapping.halfPixel");
+        .settings_press("editing.snapping.halfPixel");
     assert!(roles("Settings").contains(&AccessibleRole::Groupbox));
-    assert!(roles("Snap to half pixels").contains(&AccessibleRole::Switch));
-    // Fonts and Diagnostics are enabled in lane SH.
-    shell.borrow_mut().settings_section_chosen("fonts");
-    assert_eq!(window.get_settings_section().as_str(), "fonts");
-    shell.borrow_mut().settings_section_chosen("diagnostics");
-    assert_eq!(window.get_settings_section().as_str(), "diagnostics");
+    assert!(roles("Also allow half pixels").contains(&AccessibleRole::Switch));
     shell.borrow_mut().close_settings();
     assert!(!window.get_settings_open());
 

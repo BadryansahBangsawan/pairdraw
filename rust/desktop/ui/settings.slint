@@ -1,0 +1,1005 @@
+// The Settings window: a sidebar with a search and eight pages. `src/shell/settings.rs` writes the
+// rows of the open page into `SettingsUi` and takes what a control was asked for; a search shows the
+// same rows, grouped by their page.
+
+import { Lang } from "language.slint";
+import { Theme } from "shell-theme.slint";
+import { DialogKeys } from "dialog-keys.slint";
+import { Panels } from "panels.slint";
+import { Spinner } from "parts.slint";
+import { Glyph, KeyCap, Label, Pressable, SearchField, SetButton, SetIcon, SetSelect, SetSwitch, SettingsFocus } from "settings-parts.slint";
+import { Tip } from "tooltip.slint";
+import { ToolbarSettings } from "toolbar.slint";
+import { ShortcutSettings } from "shortcut-settings.slint";
+
+export struct SettingsPageData {
+    id: string,
+    label: string,
+    icon: image,
+}
+
+/// One row. `kind`: 0 switch, 1 list, 2 segments, 3 accent colours, 4 a value that opens something,
+/// 5 button, 6 the key of an image service, 7 the keys of a shortcut, 8 a recorded problem,
+/// 9 a group of actions, 10 an action, 11 a line of text.
+export struct SettingsRowData {
+    id: string,
+    kind: int,
+    label: string,
+    detail: string,
+    icon: image,
+    has-icon: bool,
+    /// What the control shows: the value, the count, the time, or the text of the button.
+    value: string,
+    /// What the control is called, when that is not the row's label.
+    name: string,
+    button-icon: image,
+    on: bool,
+    /// Some of the group's actions are on.
+    mixed: bool,
+    /// The row's form or its actions are open under it.
+    open: bool,
+    off: bool,
+    busy: bool,
+    /// A field as wide as the numbers it offers.
+    narrow: bool,
+    /// Another value than the default: an arrow puts it back.
+    changed: bool,
+    options: [string],
+    colors: [color],
+    /// The accent that is none of `colors`.
+    custom: color,
+    index: int,
+}
+
+export struct SettingsButtonData {
+    id: string,
+    label: string,
+    icon: image,
+    has-icon: bool,
+    solid: bool,
+}
+
+/// One part of a page. `kind`: 0 a box of rows, 1 an error, 2 a note, 3 the form of a key, 4 the
+/// filters of the problem log, 5 the toolbar, 6 the shortcuts, 7 a button under a list, 8 the search
+/// of the actions, 9 nothing found.
+export struct SettingsGroupData {
+    id: string,
+    kind: int,
+    title: string,
+    /// The key and what it does, at the end of the heading; the text of an error or a note.
+    hint-key: string,
+    hint: string,
+    /// The page the rows of a search are from.
+    page: string,
+    /// The icon button at the end of the heading.
+    refresh: string,
+    busy: bool,
+    rows: [SettingsRowData],
+    buttons: [SettingsButtonData],
+}
+
+export global SettingsUi {
+    in property <[SettingsPageData]> pages;
+    /// The page in the sidebar; none while searching.
+    in property <string> page;
+    in property <string> title;
+    in property <bool> back;
+    in property <string> action;
+    in property <[SettingsGroupData]> groups;
+    in property <string> version;
+    in-out property <string> search;
+    in-out property <string> action-search;
+    /// Counts the times the page is another one, the open page of the sidebar gets the focus, and
+    /// the window itself gets it.
+    in property <int> page-changes;
+    in property <int> page-focus;
+    in-out property <int> focus-request;
+
+    // The form of an image service's key.
+    in property <string> form-service;
+    in property <bool> form-services;
+    in-out property <string> form-key;
+    in property <string> form-key-hint;
+    in property <bool> form-has-key;
+    in property <bool> form-key-saved;
+    in property <bool> form-key-wrong;
+    in-out property <string> form-address;
+    in property <bool> form-has-address;
+    in-out property <string> form-model;
+    in property <string> form-model-hint;
+    in property <bool> form-has-model;
+    in property <string> form-error;
+    in property <bool> form-busy;
+    in property <string> form-save;
+
+    in property <[image]> toolbar-preview;
+
+    callback choose-page(string);
+    callback step-page(int);
+    callback go-back();
+    callback escaped();
+    callback header-action();
+    callback close();
+    callback search-edited(string);
+    callback action-search-edited(string);
+    /// A switch was turned or a button pressed.
+    callback press(string);
+    callback pick(string, int);
+    callback reset(string);
+    callback form-edited();
+}
+
+component SetSegments inherits Rectangle {
+    in property <[string]> options;
+    in property <int> index;
+    in property <string> name;
+    callback picked(int);
+    height: 30px;
+    horizontal-stretch: 0;
+    vertical-stretch: 0;
+    border-radius: 9px;
+    background: Theme.panel-field;
+    accessible-role: radio-group;
+    accessible-label: root.name;
+    HorizontalLayout {
+        padding: 2px;
+        spacing: 2px;
+        for option[at] in root.options: Pressable {
+            ring: 7px;
+            pressed-now => { root.picked(at); }
+            accessible-role: radio-button;
+            accessible-label: option;
+            accessible-checkable: true;
+            accessible-checked: root.index == at;
+            accessible-action-default => { root.picked(at); }
+            Rectangle {
+                border-radius: 7px;
+                border-width: root.index == at ? 1px : 0px;
+                border-color: Theme.border;
+                background: root.index == at ? Theme.panel : transparent;
+                HorizontalLayout {
+                    padding-left: 10px;
+                    padding-right: 10px;
+                    spacing: 6px;
+                    VerticalLayout {
+                        alignment: center;
+                        Glyph {
+                            size: 14px;
+                            source: at == 0 ? @image-url("icons/sun.svg") : at == 1 ? @image-url("icons/moon.svg") : @image-url("icons/monitor.svg");
+                            colorize: root.index == at ? Theme.surface : Theme.muted;
+                        }
+                    }
+                    Label {
+                        text: option;
+                        font-size: 12px;
+                        font-weight: Theme.weight-medium;
+                        color: root.index == at ? Theme.surface : Theme.muted;
+                    }
+                }
+            }
+        }
+    }
+}
+
+/// The accents, and the button that picks any other colour.
+component SetAccents inherits HorizontalLayout {
+    in property <SettingsRowData> entry;
+    spacing: 6px;
+    alignment: end;
+    for shade[at] in root.entry.colors: VerticalLayout {
+        alignment: center;
+        Pressable {
+            ring: 12px;
+            pressed-now => { SettingsUi.pick(root.entry.id, at); }
+            width: 24px;
+            height: 24px;
+            accessible-role: radio-button;
+            accessible-label: root.entry.options[at];
+            accessible-checkable: true;
+            accessible-checked: root.entry.index == at;
+            accessible-action-default => { SettingsUi.pick(root.entry.id, at); }
+            Rectangle {
+                border-radius: 12px;
+                border-width: root.entry.index == at ? 2px : 0px;
+                border-color: Theme.surface;
+                Rectangle {
+                    width: 16px;
+                    height: 16px;
+                    border-radius: 8px;
+                    background: shade;
+                }
+            }
+        }
+    }
+    VerticalLayout {
+        alignment: center;
+        any := Pressable {
+            property <bool> chosen: root.entry.index < 0;
+            function open() {
+                Panels.picker-x = self.absolute-position.x;
+                Panels.picker-size = self.width;
+                Panels.open-color("accent", self.absolute-position.y + self.height / 2);
+            }
+            ring: 12px;
+            pressed-now => { self.open(); }
+            width: 24px;
+            height: 24px;
+            accessible-role: button;
+            accessible-label: root.entry.name;
+            accessible-checked: self.chosen;
+            accessible-action-default => { self.open(); }
+            Rectangle {
+                border-radius: 12px;
+                border-width: any.chosen ? 2px : 0px;
+                border-color: Theme.surface;
+                if any.chosen: Rectangle {
+                    width: 16px;
+                    height: 16px;
+                    border-radius: 8px;
+                    background: root.entry.custom;
+                }
+                if !any.chosen: Glyph { source: @image-url("icons/pipette.svg"); }
+            }
+            Tip { label: root.entry.name; hovered: any.hovered; pressed: any.held; }
+        }
+    }
+}
+
+component SettingsRow inherits Rectangle {
+    in property <SettingsRowData> entry;
+    in property <bool> first;
+    /// The whole row is its button.
+    property <bool> opens: root.entry.kind == 4 || root.entry.kind == 9 || (root.entry.kind == 6 && root.entry.on);
+    min-height: (root.entry.detail != "" ? 51px : 44px) + (root.first ? 0px : 1px);
+    vertical-stretch: 0;
+    if !root.first: Rectangle {
+        y: 0;
+        height: 1px;
+        background: Theme.border;
+    }
+    if root.opens: Pressable {
+        y: root.first ? 0px : 1px;
+        height: root.height - self.y;
+        ring: 8px;
+        focus-name: root.entry.id;
+        pressed-now => { SettingsUi.press(root.entry.id); }
+        accessible-role: button;
+        accessible-label: root.entry.label;
+        accessible-value: root.entry.value;
+        accessible-expandable: root.entry.kind != 4;
+        accessible-expanded: root.entry.open;
+        accessible-action-default => { SettingsUi.press(root.entry.id); }
+        Rectangle {
+            x: 4px;
+            y: 4px;
+            width: parent.width - 8px;
+            height: parent.height - 8px;
+            border-radius: 8px;
+            background: parent.hovered ? Theme.hover : transparent;
+        }
+    }
+    HorizontalLayout {
+        padding-left: root.entry.kind == 10 ? 42px : 14px;
+        padding-right: 14px;
+        padding-top: root.first ? 0px : 1px;
+        spacing: 12px;
+        if root.entry.kind == 9: VerticalLayout {
+            alignment: center;
+            Glyph { source: root.entry.open ? @image-url("icons/chevron-down.svg") : @image-url("icons/chevron-right.svg"); }
+        }
+        if root.entry.has-icon: VerticalLayout {
+            alignment: center;
+            Glyph { source: root.entry.icon; }
+        }
+        VerticalLayout {
+            horizontal-stretch: 1;
+            alignment: center;
+            padding-top: root.entry.detail != "" ? 8px : 6px;
+            padding-bottom: self.padding-top;
+            spacing: 2px;
+            Label {
+                text: root.entry.label;
+                wrap: word-wrap;
+                font-weight: Theme.weight-medium;
+                color: root.entry.kind == 11 ? Theme.muted : Theme.surface;
+                accessible-role: AccessibleRole.text;
+            }
+            if root.entry.detail != "": Label {
+                text: root.entry.detail;
+                wrap: word-wrap;
+                font-size: 12px;
+                color: Theme.muted;
+                accessible-role: AccessibleRole.text;
+            }
+        }
+        if root.entry.changed: VerticalLayout {
+            alignment: center;
+            SetIcon {
+                size: 24px;
+                icon: @image-url("icons/rotate-ccw.svg");
+                name: Lang.t("settings", "resetToDefault", "Reset to default") + ": " + root.entry.label;
+                clicked => { SettingsUi.reset(root.entry.id); }
+            }
+        }
+        if root.entry.kind == 0 || root.entry.kind == 10: VerticalLayout {
+            alignment: center;
+            SetSwitch {
+                name: root.entry.label;
+                on: root.entry.on;
+                can-press: !root.entry.off;
+                focus-name: root.entry.id;
+                toggled => { SettingsUi.press(root.entry.id); }
+            }
+        }
+        if root.entry.kind == 1: VerticalLayout {
+            alignment: center;
+            SetSelect {
+                width: root.entry.narrow ? 76px : 168px;
+                name: root.entry.label;
+                value: root.entry.value;
+                list: root.entry.id;
+            }
+        }
+        if root.entry.kind == 2: VerticalLayout {
+            alignment: center;
+            SetSegments {
+                name: root.entry.label;
+                options: root.entry.options;
+                index: root.entry.index;
+                picked(at) => { SettingsUi.pick(root.entry.id, at); }
+            }
+        }
+        if root.entry.kind == 3: SetAccents { entry: root.entry; }
+        if root.entry.kind == 4: HorizontalLayout {
+            spacing: 6px;
+            Label { text: root.entry.value; color: Theme.muted; }
+            VerticalLayout {
+                alignment: center;
+                Glyph { source: @image-url("icons/chevron-right.svg"); colorize: Theme.faint; }
+            }
+        }
+        if root.entry.kind == 5 || (root.entry.kind == 6 && !root.entry.on && !root.entry.open): VerticalLayout {
+            alignment: center;
+            SetButton {
+                text: root.entry.value;
+                name: root.entry.name != "" ? root.entry.name : root.entry.value;
+                icon: root.entry.button-icon;
+                has-icon: true;
+                busy: root.entry.busy;
+                can-press: !root.entry.off && !root.entry.busy;
+                focus-name: root.entry.id;
+                clicked => { SettingsUi.press(root.entry.id); }
+            }
+        }
+        if root.entry.kind == 6 && root.entry.on: HorizontalLayout {
+            spacing: 6px;
+            if !root.entry.open: VerticalLayout {
+                alignment: center;
+                Glyph { size: 14px; source: @image-url("icons/circle-check.svg"); colorize: Theme.success; }
+            }
+            if !root.entry.open: Label { text: root.entry.value; color: Theme.muted; }
+            VerticalLayout {
+                alignment: center;
+                Glyph { source: root.entry.open ? @image-url("icons/chevron-up.svg") : @image-url("icons/chevron-right.svg"); colorize: Theme.faint; }
+            }
+        }
+        if root.entry.kind == 6 && !root.entry.on && root.entry.open: VerticalLayout {
+            alignment: center;
+            Glyph { source: @image-url("icons/chevron-up.svg"); colorize: Theme.faint; }
+        }
+        if root.entry.kind == 7: HorizontalLayout {
+            spacing: 4px;
+            accessible-role: text;
+            accessible-label: root.entry.value;
+            for cap in root.entry.options: VerticalLayout {
+                alignment: center;
+                KeyCap { text: cap; }
+            }
+        }
+        if root.entry.kind == 8: Label {
+            text: root.entry.value;
+            font-size: 12px;
+            color: Theme.faint;
+            accessible-role: AccessibleRole.text;
+        }
+        if root.entry.kind == 9: HorizontalLayout {
+            spacing: 12px;
+            Label { text: root.entry.value; font-size: 12px; color: Theme.muted; }
+            VerticalLayout {
+                alignment: center;
+                SetSwitch {
+                    name: root.entry.name;
+                    on: root.entry.on;
+                    mixed: root.entry.mixed;
+                    toggled => { SettingsUi.press("all:" + root.entry.id); }
+                }
+            }
+        }
+    }
+}
+
+component FormLabel inherits Label {
+    width: 96px;
+    color: Theme.muted;
+    wrap: word-wrap;
+}
+
+component FormField inherits Rectangle {
+    in-out property <string> text <=> input.text;
+    in property <string> hint;
+    in property <string> name;
+    in property <bool> wrong;
+    in property <bool> secret;
+    in property <bool> can-show;
+    in property <bool> shown;
+    in property <bool> take-focus;
+    callback edited();
+    callback show();
+    height: 32px;
+    border-radius: 8px;
+    border-width: 1px;
+    border-color: root.wrong ? Theme.error : input.has-focus ? Theme.accent : Theme.border;
+    background: Theme.panel-field;
+    if input.text == "": Label {
+        x: 10px;
+        width: parent.width - 20px;
+        height: 100%;
+        text: root.hint;
+        overflow: elide;
+        color: Theme.faint;
+    }
+    input := TextInput {
+        x: 10px;
+        width: parent.width - (root.can-show ? 44px : 20px);
+        height: 100%;
+        single-line: true;
+        vertical-alignment: center;
+        enabled: !SettingsUi.form-busy;
+        input-type: root.secret && !root.shown ? InputType.password : InputType.text;
+        font-family: Theme.font-ui;
+        font-size: 13px;
+        color: Theme.surface;
+        selection-background-color: Theme.accent.with-alpha(0.35);
+        accessible-role: text-input;
+        accessible-label: root.name;
+        accessible-placeholder-text: root.hint;
+        init => { if (root.take-focus) { self.focus(); } }
+        edited => { root.edited(); }
+        accepted => { SettingsUi.press("form:save"); }
+        changed has-focus => {
+            if (self.has-focus) { SettingsFocus.moved(root.absolute-position.y, root.height); }
+        }
+    }
+    if root.can-show && input.text != "": SetIcon {
+        x: parent.width - 28px;
+        size: 24px;
+        icon: root.shown ? @image-url("icons/eye-off.svg") : @image-url("icons/eye.svg");
+        name: root.shown ? Lang.t("native", "hideKey", "Hide key") : Lang.t("native", "showKey", "Show key");
+        clicked => { root.show(); }
+    }
+}
+
+/// The form of an image service, under its row.
+component KeyForm inherits Rectangle {
+    property <bool> shown;
+    vertical-stretch: 0;
+    border-radius: 12px;
+    border-width: 1px;
+    border-color: Theme.border;
+    background: Theme.panel-secondary;
+    VerticalLayout {
+        padding: 14px;
+        spacing: 10px;
+        if SettingsUi.form-services: HorizontalLayout {
+            spacing: 12px;
+            FormLabel { text: Lang.t("native", "service", "Service"); }
+            SetSelect {
+                horizontal-stretch: 1;
+                height: 32px;
+                name: Lang.t("native", "service", "Service");
+                value: SettingsUi.form-service;
+                list: "form:service";
+                can-press: !SettingsUi.form-busy;
+            }
+        }
+        if SettingsUi.form-has-key: HorizontalLayout {
+            spacing: 12px;
+            FormLabel { text: Lang.t("native", "key", "Key"); }
+            FormField {
+                horizontal-stretch: 1;
+                text <=> SettingsUi.form-key;
+                name: Lang.t("native", "key", "Key");
+                hint: SettingsUi.form-key-hint;
+                wrong: SettingsUi.form-key-wrong;
+                secret: true;
+                can-show: true;
+                shown: root.shown;
+                take-focus: true;
+                edited => { SettingsUi.form-edited(); }
+                show => { root.shown = !root.shown; }
+            }
+        }
+        if SettingsUi.form-has-address: HorizontalLayout {
+            spacing: 12px;
+            FormLabel { text: Lang.t("media", "imageAIBaseURL", "Base URL"); }
+            FormField {
+                horizontal-stretch: 1;
+                text <=> SettingsUi.form-address;
+                name: Lang.t("media", "imageAIBaseURL", "Base URL");
+                hint: "https://example.com/v1";
+                edited => { SettingsUi.form-edited(); }
+            }
+        }
+        if SettingsUi.form-has-model: HorizontalLayout {
+            spacing: 12px;
+            FormLabel { text: Lang.t("media", "imageAIModel", "Model"); }
+            FormField {
+                horizontal-stretch: 1;
+                text <=> SettingsUi.form-model;
+                name: Lang.t("media", "imageAIModel", "Model");
+                hint: SettingsUi.form-model-hint;
+                edited => { SettingsUi.form-edited(); }
+            }
+        }
+        if SettingsUi.form-error != "": HorizontalLayout {
+            padding-left: 108px;
+            spacing: 8px;
+            VerticalLayout {
+                alignment: start;
+                Glyph { size: 14px; source: @image-url("icons/circle-alert.svg"); colorize: Theme.error; }
+            }
+            Label {
+                horizontal-stretch: 1;
+                text: SettingsUi.form-error;
+                wrap: word-wrap;
+                font-size: 12px;
+                color: Theme.error;
+                accessible-role: AccessibleRole.text;
+            }
+        }
+        HorizontalLayout {
+            spacing: 8px;
+            if SettingsUi.form-has-key && SettingsUi.form-key-saved: SetButton {
+                text: Lang.t("native", "removeKey", "Remove key");
+                icon: @image-url("icons/trash-2.svg");
+                has-icon: true;
+                can-press: !SettingsUi.form-busy;
+                clicked => { SettingsUi.press("form:remove"); }
+            }
+            Rectangle { horizontal-stretch: 1; }
+            SetButton {
+                text: Lang.t("common", "cancel", "Cancel");
+                clicked => { SettingsUi.press("form:cancel"); }
+            }
+            SetButton {
+                solid: true;
+                text: SettingsUi.form-save;
+                busy: SettingsUi.form-busy;
+                can-press: !SettingsUi.form-busy;
+                clicked => { SettingsUi.press("form:save"); }
+            }
+        }
+    }
+}
+
+/// An error with what to do about it, or a note.
+component MessageCard inherits Rectangle {
+    in property <SettingsGroupData> group;
+    property <bool> bad: root.group.kind == 1;
+    vertical-stretch: 0;
+    border-radius: 12px;
+    border-width: 1px;
+    border-color: root.bad ? Theme.error-border : Theme.border;
+    background: root.bad ? Theme.error-bg : Theme.panel-secondary;
+    HorizontalLayout {
+        padding: 14px;
+        spacing: 12px;
+        VerticalLayout {
+            alignment: start;
+            Glyph {
+                size: 18px;
+                source: root.bad ? @image-url("icons/circle-alert.svg") : @image-url("icons/info.svg");
+                colorize: root.bad ? Theme.error : Theme.muted;
+            }
+        }
+        VerticalLayout {
+            horizontal-stretch: 1;
+            spacing: 10px;
+            VerticalLayout {
+                spacing: 2px;
+                if root.group.title != "": Label {
+                    text: root.group.title;
+                    wrap: word-wrap;
+                    font-weight: Theme.weight-semibold;
+                    color: root.bad ? Theme.error : Theme.surface;
+                    accessible-role: AccessibleRole.text;
+                }
+                if root.group.hint != "": Label {
+                    text: root.group.hint;
+                    wrap: word-wrap;
+                    accessible-role: AccessibleRole.text;
+                }
+            }
+            if root.group.buttons.length > 0: HorizontalLayout {
+                spacing: 8px;
+                alignment: start;
+                for button in root.group.buttons: SetButton {
+                    text: button.label;
+                    icon: button.icon;
+                    has-icon: button.has-icon;
+                    solid: button.solid;
+                    busy: button.solid && root.group.busy;
+                    can-press: !root.group.busy;
+                    clicked => { SettingsUi.press(button.id); }
+                }
+            }
+        }
+    }
+}
+
+/// What the list of problems shows, and what to do with it: beside each other, or below each other
+/// where the words of the language are too long.
+component LogFilters inherits Rectangle {
+    in property <SettingsGroupData> group;
+    property <bool> fits: measure.preferred-width <= root.width;
+    vertical-stretch: 0;
+    height: root.fits ? 28px : 64px;
+    measure := HorizontalLayout {
+        visible: false;
+        spacing: 8px;
+        for row in root.group.rows: Rectangle {
+            width: max(row.narrow ? 110px : 170px, value.preferred-width + 38px);
+            value := Label { text: row.value; }
+        }
+        for button in root.group.buttons: Rectangle {
+            width: label.preferred-width + 40px;
+            label := Label { text: button.label; font-weight: Theme.weight-semibold; }
+        }
+    }
+    HorizontalLayout {
+        x: 0;
+        y: 0;
+        height: 28px;
+        spacing: 8px;
+        for row in root.group.rows: SetSelect {
+            width: max(row.narrow ? 110px : 170px, self.wanted);
+            name: row.label;
+            value: row.value;
+            list: row.id;
+        }
+    }
+    HorizontalLayout {
+        x: root.fits ? root.width - self.width : 0px;
+        y: root.fits ? 0px : 36px;
+        height: 28px;
+        width: self.preferred-width;
+        spacing: 8px;
+        for button in root.group.buttons: SetButton {
+            text: button.label;
+            icon: button.icon;
+            has-icon: true;
+            clicked => { SettingsUi.press(button.id); }
+        }
+    }
+}
+
+component SettingsGroup inherits VerticalLayout {
+    in property <SettingsGroupData> group;
+    spacing: 8px;
+    vertical-stretch: 0;
+    if root.group.title != "" && (root.group.kind == 0 || root.group.kind == 4): HorizontalLayout {
+        height: root.group.hint-key != "" ? 22px : 15px;
+        spacing: 6px;
+        Label {
+            horizontal-stretch: 1;
+            text: root.group.title;
+            overflow: elide;
+            font-size: 12px;
+            font-weight: Theme.weight-semibold;
+            color: Theme.muted;
+            accessible-role: AccessibleRole.text;
+        }
+        if root.group.hint-key != "": KeyCap { text: root.group.hint-key; }
+        if root.group.hint-key != "": Label {
+            text: root.group.hint;
+            font-size: 12px;
+            color: Theme.faint;
+            accessible-role: AccessibleRole.text;
+        }
+        if root.group.page != "": Pressable {
+            ring: 4px;
+            width: go.preferred-width;
+            pressed-now => { SettingsUi.choose-page(root.group.page); }
+            accessible-role: button;
+            accessible-label: Lang.t("ai", "chatGoToPage", "Go to page") + ": " + root.group.title;
+            accessible-action-default => { SettingsUi.choose-page(root.group.page); }
+            go := Label {
+                height: 100%;
+                text: Lang.t("ai", "chatGoToPage", "Go to page");
+                font-size: 12px;
+                font-weight: Theme.weight-medium;
+                color: parent.hovered ? Theme.surface : Theme.muted;
+            }
+        }
+        if root.group.refresh != "" && root.group.busy: Spinner { y: 0px; size: 14px; ink: Theme.muted; }
+        if root.group.refresh != "" && !root.group.busy: Rectangle {
+            width: 14px;
+            SetIcon {
+                x: -5px;
+                y: (parent.height - self.height) / 2;
+                size: 24px;
+                icon: @image-url("icons/refresh-cw.svg");
+                name: root.group.refresh;
+                clicked => { SettingsUi.press("refresh:" + root.group.id); }
+            }
+        }
+    }
+    if root.group.kind == 4: LogFilters { group: root.group; }
+    if root.group.kind == 0 && root.group.rows.length > 0: Rectangle {
+        vertical-stretch: 0;
+        border-radius: 12px;
+        border-width: 1px;
+        border-color: Theme.border;
+        background: Theme.panel;
+        VerticalLayout {
+            for row[at] in root.group.rows: SettingsRow { entry: row; first: at == 0; }
+        }
+    }
+    if root.group.kind == 1 || root.group.kind == 2: MessageCard { group: root.group; }
+    if root.group.kind == 3: KeyForm { }
+    if root.group.kind == 5: ToolbarSettings {
+        heading: Lang.t("native", "dragToReorder", "Drag to reorder");
+        preview: SettingsUi.toolbar-preview;
+    }
+    if root.group.kind == 6: ShortcutSettings { }
+    if root.group.kind == 7: HorizontalLayout {
+        alignment: center;
+        spacing: 10px;
+        Label { text: root.group.hint; font-size: 12px; color: Theme.muted; accessible-role: AccessibleRole.text; }
+        for button in root.group.buttons: SetButton {
+            text: button.label;
+            clicked => { SettingsUi.press(button.id); }
+        }
+    }
+    if root.group.kind == 8: SearchField {
+        background: Theme.panel-field;
+        hint: Lang.t("native", "searchActions", "Search actions");
+        text <=> SettingsUi.action-search;
+        edited(text) => { SettingsUi.action-search-edited(text); }
+    }
+}
+
+component PageButton inherits Pressable {
+    in property <SettingsPageData> page;
+    property <bool> active: SettingsUi.page == root.page.id;
+    property <int> asked: SettingsUi.page-focus;
+    changed asked => { if (root.active) { self.focus(); } }
+    init => { if (root.active) { self.focus(); } }
+    fixed: true;
+    // One stop for Tab; the arrows go on from there.
+    focus-on-tab-navigation: root.active || SettingsUi.page == "";
+    pressed-now => { SettingsUi.choose-page(root.page.id); }
+    height: 32px;
+    accessible-role: tab;
+    accessible-label: root.page.label;
+    accessible-item-selectable: true;
+    accessible-item-selected: root.active;
+    accessible-action-default => { SettingsUi.choose-page(root.page.id); }
+    capture-key-pressed(event) => {
+        if (event.text == Key.DownArrow) { SettingsFocus.keyed = true; SettingsUi.step-page(1); return accept; }
+        if (event.text == Key.UpArrow) { SettingsFocus.keyed = true; SettingsUi.step-page(-1); return accept; }
+        reject
+    }
+    Rectangle {
+        border-radius: 8px;
+        border-width: root.active ? 1px : 0px;
+        border-color: Theme.border;
+        background: root.active ? Theme.raised : root.hovered ? Theme.hover : transparent;
+        Glyph { x: 10px; source: root.page.icon; colorize: root.active ? Theme.accent : Theme.muted; }
+        Label {
+            x: 36px;
+            width: parent.width - 42px;
+            height: 100%;
+            text: root.page.label;
+            overflow: elide;
+            font-weight: root.active ? Theme.weight-semibold : Theme.weight-medium;
+            color: root.active || root.hovered ? Theme.surface : Theme.muted;
+        }
+    }
+}
+
+export component SettingsDialog inherits Rectangle {
+    background: Theme.black.with-alpha(0.4);
+    property <int> asked: SettingsUi.focus-request;
+    property <int> pages-seen: SettingsUi.page-changes;
+    property <int> moves: SettingsFocus.moves;
+    changed asked => { keys.focus(); }
+    changed pages-seen => { area.content-y = 0; }
+    // Tab went to a control out of sight: the page scrolls it into sight.
+    changed moves => {
+        if (SettingsFocus.keyed) { root.show(SettingsFocus.top - area.absolute-position.y, SettingsFocus.height); }
+    }
+    function show(top: length, height: length) {
+        if (top < 32px) {
+            area.content-y = min(0px, area.content-y + 32px - top);
+        } else if (top + height > area.height - 24px) {
+            area.content-y = max(area.height - area.content-height, area.content-y + area.height - 24px - top - height);
+        }
+    }
+    TouchArea { clicked => { SettingsUi.close(); } }
+    Rectangle {
+        width: min(840px, root.width - 48px);
+        height: min(720px, root.height - 48px);
+        border-radius: 16px;
+        background: Theme.panel;
+        drop-shadow-color: Theme.floating-shadow-color;
+        drop-shadow-blur: 48px;
+        drop-shadow-offset-y: 16px;
+        accessible-role: groupbox;
+        accessible-label: Lang.t("settings", "title", "Settings");
+        TouchArea { }
+        keys := DialogKeys {
+            capture-key-pressed(event) => {
+                if (event.text == Key.Tab || event.text == Key.Backtab) { SettingsFocus.keyed = true; }
+                reject
+            }
+            other(event) => {
+                if (event.text == Key.Escape) { SettingsUi.escaped(); }
+                accept
+            }
+            Rectangle {
+                x: 0;
+                width: 208px;
+                border-top-left-radius: 16px;
+                border-bottom-left-radius: 16px;
+                background: Theme.panel-secondary;
+                Label {
+                    x: 18px;
+                    y: 21px;
+                    width: parent.width - 36px;
+                    height: 18px;
+                    text: Lang.t("settings", "title", "Settings");
+                    overflow: elide;
+                    font-size: 15px;
+                    font-weight: Theme.weight-semibold;
+                    accessible-role: AccessibleRole.text;
+                }
+                SearchField {
+                    x: 12px;
+                    y: 50px;
+                    width: 184px;
+                    fixed: true;
+                    background: Theme.panel;
+                    hint: Lang.t("native", "searchSettings", "Search settings");
+                    text <=> SettingsUi.search;
+                    edited(text) => { SettingsUi.search-edited(text); }
+                }
+                Rectangle {
+                    y: 92px;
+                    height: SettingsUi.pages.length * 34px;
+                    accessible-role: tab-list;
+                    accessible-label: Lang.t("settings", "title", "Settings");
+                    for entry[at] in SettingsUi.pages: PageButton {
+                        x: 12px;
+                        y: at * 34px;
+                        width: 184px;
+                        page: entry;
+                    }
+                }
+                Label {
+                    x: 22px;
+                    y: parent.height - 32px;
+                    width: parent.width - 36px;
+                    height: 15px;
+                    text: SettingsUi.version;
+                    font-size: 12px;
+                    color: Theme.faint;
+                    accessible-role: AccessibleRole.text;
+                }
+            }
+            Rectangle { x: 208px; width: 1px; background: Theme.border; }
+            page := Rectangle {
+                x: 209px;
+                width: parent.width - 209px;
+                HorizontalLayout {
+                    y: 0;
+                    height: 60px;
+                    padding-left: 24px;
+                    padding-right: 16px;
+                    spacing: 8px;
+                    if SettingsUi.back: Rectangle {
+                        width: 16px;
+                        SetIcon {
+                            x: -6px;
+                            y: (parent.height - self.height) / 2;
+                            fixed: true;
+                            icon-size: 16px;
+                            ink: Theme.surface;
+                            icon: @image-url("icons/arrow-left.svg");
+                            name: Lang.t("common", "back", "Back");
+                            clicked => { SettingsUi.go-back(); }
+                        }
+                    }
+                    Label {
+                        horizontal-stretch: 1;
+                        text: SettingsUi.title;
+                        overflow: elide;
+                        font-size: 17px;
+                        font-weight: Theme.weight-semibold;
+                        accessible-role: AccessibleRole.text;
+                    }
+                    if SettingsUi.action != "": VerticalLayout {
+                        alignment: center;
+                        SetButton {
+                            fixed: true;
+                            text: SettingsUi.action;
+                            icon: @image-url("icons/rotate-ccw.svg");
+                            has-icon: true;
+                            clicked => { SettingsUi.header-action(); }
+                        }
+                    }
+                    VerticalLayout {
+                        alignment: center;
+                        SetIcon {
+                            fixed: true;
+                            size: 32px;
+                            icon-size: 18px;
+                            icon: @image-url("icons/x.svg");
+                            name: Lang.t("common", "close", "Close");
+                            clicked => { SettingsUi.close(); }
+                        }
+                    }
+                }
+                area := Flickable {
+                    y: 60px;
+                    width: parent.width;
+                    height: parent.height - 60px;
+                    content-width: self.width;
+                    content-height: max(self.height, column.preferred-height);
+                    interactive: false;
+                    column := VerticalLayout {
+                        y: 0;
+                        width: area.width;
+                        height: self.preferred-height;
+                        padding-left: 24px;
+                        padding-right: 24px;
+                        padding-top: 4px;
+                        padding-bottom: 24px;
+                        for group in SettingsUi.groups: VerticalLayout {
+                            // The filters stand close to the list they filter.
+                            padding-bottom: group.kind == 4 ? 9px : 18px;
+                            if group.kind != 9: SettingsGroup { group: group; }
+                        }
+                    }
+                    for group in SettingsUi.groups: Rectangle {
+                        if group.kind == 9: VerticalLayout {
+                            alignment: center;
+                            spacing: 10px;
+                            HorizontalLayout {
+                                alignment: center;
+                                Glyph { size: 28px; source: @image-url("icons/search-x.svg"); }
+                            }
+                            Label {
+                                text: group.title;
+                                wrap: word-wrap;
+                                horizontal-alignment: center;
+                                font-size: 15px;
+                                font-weight: Theme.weight-semibold;
+                                accessible-role: AccessibleRole.text;
+                            }
+                            HorizontalLayout {
+                                alignment: center;
+                                for button in group.buttons: SetButton {
+                                    text: button.label;
+                                    clicked => { SettingsUi.press(button.id); }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        // Over what the dialog holds, whose corners are square.
+        Rectangle { border-radius: 16px; border-width: 1px; border-color: Theme.border; }
+    }
+}

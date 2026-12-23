@@ -482,6 +482,9 @@ fn execute_step(
                 body_base64.as_deref(),
             )
         }
+        Step::Web(_) | Step::Native(_) => {
+            Err("web and native steps are resolved when the flow is read".to_owned())
+        }
         Step::Expect(expectation) => {
             for checkpoint in expectation.checkpoints() {
                 match checkpoint {

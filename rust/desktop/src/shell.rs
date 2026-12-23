@@ -61,7 +61,7 @@ pub mod prototype;
 mod recovered;
 mod reorder;
 pub mod services;
-mod settings;
+pub mod settings;
 mod sh;
 mod side_layout;
 pub mod states;
@@ -955,6 +955,16 @@ fn palette_entries(
     out
 }
 
+/// Takes the entries of [`crate::menu::REMOVED`] out of a built menu, at every depth.
+fn leave_out_removed(items: &mut Vec<ui_commands::MenuEntryView>) {
+    items.retain(|item| !item.menu_id.as_deref().is_some_and(crate::menu::is_removed));
+    for item in items {
+        if let Some(sub) = &mut item.sub {
+            leave_out_removed(sub);
+        }
+    }
+}
+
 /// `commandGroups` of `useAppMenu`: the browser menu's groups as palette groups. The page group
 /// (`usePagePaletteGroup`) arrives with the pages slice; image AI and plugins are dropped.
 pub fn palette_groups(menus: &[MenuGroupView], platform: ShortcutPlatform) -> Vec<PaletteGroup> {
@@ -1121,7 +1131,7 @@ pub struct Shell {
     toolbar_dragged: Option<toolbar::Dragged>,
     loading_screen: bool,
     settings_open: bool,
-    settings_section: String,
+    settings: settings::SettingsState,
     /// The tab whose close waits on the unsaved-changes prompt.
     pending_close: Option<String>,
     /// Picks files for Open and Save As; tests replace it.
@@ -1971,7 +1981,11 @@ impl Shell {
             language_entries: &[],
             labels: &Labels,
         };
-        ui_commands::build_top_menus(&build).unwrap_or_default()
+        let mut menus = ui_commands::build_top_menus(&build).unwrap_or_default();
+        for group in &mut menus {
+            leave_out_removed(&mut group.items);
+        }
+        menus
     }
 
     /// `usePagePaletteGroup`: recently visited pages, a "Go to page…" step listing every page,
@@ -2326,16 +2340,6 @@ fn apply_labels(window: &MainWindow) {
         )
         .into(),
     );
-    window.set_settings_description(
-        text_or(
-            "settings",
-            "description",
-            "Manage app preferences, AI services, and saved credentials.",
-        )
-        .into(),
-    );
-    window.set_done_label(text_or("common", "done", "Done").into());
-    window.set_reset_label(text_or("settings", "resetToDefault", "Reset to default").into());
     home::apply_home_labels(window);
     Shell::apply_services_labels(window);
 }
@@ -2419,7 +2423,7 @@ pub fn install(
             toolbar_dragged: None,
             loading_screen: false,
             settings_open: false,
-            settings_section: String::new(),
+            settings: settings::SettingsState::default(),
             pending_close: None,
             file_picker,
             flyout_selected: Vec::new(),
@@ -2493,6 +2497,8 @@ pub fn install(
     u8::install(window, &shell);
     paint::install(window, &shell);
     sh::install(window, &shell);
+    settings::install(window, &shell);
+    shell.borrow().apply_font_providers();
     u9::install(window, &shell);
     panes::install(window, &shell);
     u9p2::install(window, &shell);
@@ -2609,40 +2615,6 @@ pub fn install(
     }
     {
         let with = with.clone();
-        window.on_settings_section_chosen(move |id| {
-            with(&|shell| shell.settings_section_chosen(&id))
-        });
-    }
-    {
-        let with = with.clone();
-        window.on_settings_switch_toggled(move |id| {
-            with(&|shell| {
-                shell.settings_switch_toggled(&id);
-                shell.refresh_menu();
-            })
-        });
-    }
-    {
-        let with = with.clone();
-        window.on_settings_option_chosen(move |id, index| {
-            with(&|shell| shell.settings_option_chosen(&id, index.max(0) as usize))
-        });
-    }
-    {
-        let with = with.clone();
-        window.on_settings_reset(move |id| {
-            with(&|shell| {
-                shell.settings_reset(&id);
-                shell.refresh_menu();
-            })
-        });
-    }
-    {
-        let with = with.clone();
-        window.on_settings_done(move || with(&|shell| shell.close_settings()));
-    }
-    {
-        let with = with.clone();
         window.on_unsaved_answer(move |choice| with(&|shell| shell.unsaved_answer(choice)));
     }
     {
@@ -2665,112 +2637,6 @@ pub fn install(
         let with = with.clone();
         window
             .on_save_failure_action(move |action| with(&|shell| shell.save_failure_action(action)));
-    }
-    {
-        let with = with.clone();
-        window.on_storage_edit(move || with(&|shell| shell.storage_begin_edit()));
-    }
-    {
-        let with = with.clone();
-        window.on_storage_cancel(move || with(&|shell| shell.storage_cancel_edit()));
-    }
-    {
-        let with = with.clone();
-        window.on_storage_field_edited(move |field, value| {
-            with(&|shell| shell.storage_field_edited(&field, &value))
-        });
-    }
-    {
-        let with = with.clone();
-        window.on_storage_clear_credential(move |field| {
-            with(&|shell| shell.storage_clear_credential(&field))
-        });
-    }
-    {
-        let with = with.clone();
-        window.on_storage_retry_keychain(move || with(&|shell| shell.storage_retry_keychain()));
-    }
-    {
-        let with = with.clone();
-        window.on_storage_test(move || with(&|shell| shell.storage_test_connection()));
-    }
-    {
-        let with = with.clone();
-        window.on_storage_save(move || with(&|shell| shell.storage_save()));
-    }
-    {
-        let with = with.clone();
-        window.on_mcp_refresh(move || with(&|shell| shell.mcp_refresh()));
-    }
-    {
-        let with = with.clone();
-        window.on_mcp_toggle(move |id, enabled| with(&|shell| shell.mcp_toggle(&id, enabled)));
-    }
-    {
-        let with = with.clone();
-        window.on_mcp_local_pref(move |id| with(&|shell| shell.mcp_toggle_local_pref(&id)));
-    }
-    {
-        let with = with.clone();
-        window.on_mcp_restart(move || with(&|shell| shell.mcp_restart_server()));
-    }
-    {
-        let with = with.clone();
-        window.on_mcp_copy_endpoint(move || with(&|shell| shell.mcp_copy_endpoint()));
-    }
-    {
-        let with = with.clone();
-        window.on_mcp_copy_failure(move || with(&|shell| shell.mcp_copy_failure()));
-    }
-    {
-        let with = with.clone();
-        window.on_mcp_toggle_failure_details(move || {
-            with(&|shell| shell.mcp_toggle_failure_details())
-        });
-    }
-    {
-        let with = with.clone();
-        window.on_mcp_choose_root(move || with(&|shell| shell.mcp_choose_root_directory()));
-    }
-    {
-        let with = with.clone();
-        window.on_mcp_tool_access_open_changed(move |open| {
-            with(&|shell| shell.mcp_set_tool_access_open(open))
-        });
-    }
-    {
-        let with = with.clone();
-        window.on_mcp_tool_search_changed(move |text| {
-            with(&|shell| shell.mcp_set_tool_search(&text))
-        });
-    }
-    {
-        let with = with.clone();
-        window.on_mcp_tool_filter_chosen(move |filter| {
-            with(&|shell| shell.mcp_set_tool_filter(filter))
-        });
-    }
-    {
-        let with = with.clone();
-        window.on_mcp_tool_reset(move || with(&|shell| shell.mcp_reset_tool_access()));
-    }
-    {
-        let with = with.clone();
-        window.on_mcp_tool_toggle(move |name, enabled| {
-            with(&|shell| shell.mcp_set_tool_enabled(&name, enabled))
-        });
-    }
-    {
-        let with = with.clone();
-        window.on_mcp_tool_group_toggle(move |is_read, enabled| {
-            with(&|shell| shell.mcp_set_tool_group_enabled(is_read, enabled))
-        });
-    }
-    {
-        let with = with.clone();
-        window.on_mcp_tool_group_expand(move |is_read| {
-            with(&|shell| shell.mcp_toggle_tool_group_expanded(is_read))
-        });
     }
     {
         let weak = Rc::downgrade(&shell);

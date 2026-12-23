@@ -130,6 +130,8 @@ pub fn describe_step(step: &Step) -> String {
         Step::Export { format, .. } => format!("export {}", format.extension()),
         Step::Place { name, .. } => format!("place {name}"),
         Step::Paste { .. } => "paste".to_owned(),
+        Step::Web(_) => "web".to_owned(),
+        Step::Native(_) => "native".to_owned(),
         Step::Wait(_) => "wait".to_owned(),
         Step::Expect(expectation) => format!(
             "expect {}",

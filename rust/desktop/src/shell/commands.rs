@@ -28,6 +28,7 @@ use skia_safe::Path;
 use slint::{ComponentHandle as _, ModelRc, SharedString, VecModel};
 use ui_commands::MenuInputState;
 
+use super::settings::SettingsPage;
 use super::{Shell, ToastTone};
 use crate::clipboard::ClipboardAction;
 use crate::export::{ExportRequestOptions, ExportTarget, export_base_name, export_file_name};
@@ -208,7 +209,6 @@ pub const SUPPORTED_EXTRA: &[&str] = &[
     "view-split-right",
     "view-split-down",
     "open-recent",
-    "save-to",
     "diagnostics",
     "toggle-ui",
     "view-layers-panel",
@@ -266,7 +266,7 @@ pub fn unsupported_kept_reason(id: &str) -> Option<&'static str> {
 }
 
 pub fn is_dropped(id: &str) -> bool {
-    DROPPED_IDS.iter().any(|(candidate, _)| *candidate == id)
+    DROPPED_IDS.iter().any(|(candidate, _)| *candidate == id) || crate::menu::is_removed(id)
 }
 
 fn kind(node: &scene_graph::types::SceneNode) -> &'static str {
@@ -524,12 +524,6 @@ pub fn shell_enabled(shell: &Shell, id: &str) -> Option<bool> {
         }),
         "new-tab" | "open-tour" | "about" | "keyboard-shortcuts" | "diagnostics" | "autosave"
         | "snap-geometry" | "snap-objects" | "snap-pixel-grid" => true,
-        "save-to" => shell
-            .workspace
-            .borrow()
-            .registry
-            .active_tab()
-            .is_some_and(|tab| tab.is_document()),
         "open-recent" => !shell.workspace.borrow().recent_documents().is_empty(),
         "view-comments"
         | "view-rulers"
@@ -1077,17 +1071,8 @@ pub fn dispatch(shell: &mut Shell, id: &str) -> Option<bool> {
                 None => Some(false),
             }
         }
-        "save-to" => {
-            if !shell_enabled(shell, id).unwrap_or(false) {
-                return Some(false);
-            }
-            shell.open_settings();
-            shell.settings_section_chosen("storage");
-            Some(true)
-        }
         "diagnostics" => {
-            shell.open_settings();
-            shell.settings_section_chosen("diagnostics");
+            shell.open_settings_at(SettingsPage::Log);
             Some(true)
         }
         "keyboard-shortcuts" => {

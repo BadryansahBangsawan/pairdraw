@@ -7,29 +7,31 @@
 use std::sync::Arc;
 
 use desktop_media::credentials::{
-    BackendError, CredentialBackend, CredentialRef, CredentialStatus, credential_ref,
+    BackendError, CredentialBackend, CredentialError, CredentialErrorCode, CredentialRef,
+    CredentialStatus, credential_ref,
 };
 use desktop_media::http::HttpClient;
 use desktop_media::image_ai::credentials::{
-    image_ai_credential_status, resolve_image_ai_credential, set_image_ai_credential,
+    image_ai_credential_ref, resolve_image_ai_credential, set_image_ai_credential,
 };
 use desktop_media::image_ai::preferences::ImageAiPreferences;
 use desktop_media::image_ai::prepare::ImagePrepareEngine;
 use desktop_media::photo_search::PHOTO_SERVICE_STORAGE_KEY;
 use desktop_media::stock_photo::{StockPhotoClient, StockPhotoService};
 use desktop_media::vectorize::credentials::{
-    resolve_vectorize_credential, set_vectorize_credential, vectorize_credential_status,
+    resolve_vectorize_credential, set_vectorize_credential, vectorize_credential_ref,
 };
 use desktop_media::vectorize::preferences::VectorizePreferences;
 use desktop_media::vectorize::preprocess::{VectorizeImageEngine, preprocess_for_vectorize};
 use desktop_media::vectorize::providers::VectorizeProviderId;
 use desktop_media::vectorize::request::VectorizePreparer;
+use desktop_services::credentials::CredentialStore;
 use pairdraw_mcp_host::{HttpClientSource, ImageAiApp, ImageAiRuntime, LiveHttpClients};
 use scene_graph::scene::Graph;
 use scene_graph::types::{JsString, SceneNode, encode_node};
 use serde_json::Value;
 
-use crate::services::SharedCredentialStore;
+use crate::services::{DynCredentialBackend, SharedCredentialStore};
 use crate::storage::LocalStorage;
 
 /// Preference keys matching TS `src/app/editor/{image-ai,vectorize}/preferences.ts`.
@@ -87,12 +89,13 @@ pub fn stock_credential_status(
     store: &SharedCredentialStore,
     service: StockPhotoService,
 ) -> CredentialStatus {
-    let Some(reference) = stock_credential_ref(service) else {
-        return CredentialStatus::Missing;
-    };
-    let backend = SharedCredentialBackend(Arc::clone(store));
-    desktop_media::credentials::credential_status(&backend, &reference)
-        .unwrap_or(CredentialStatus::Missing)
+    key_status(store, stock_credential_ref(service))
+}
+
+/// Whether a key is there. A refusal of this question does not pause the store.
+fn key_status(store: &SharedCredentialStore, reference: Option<CredentialRef>) -> CredentialStatus {
+    let status = reference.and_then(|reference| store.lock().ok()?.status(&reference).ok());
+    status.unwrap_or(CredentialStatus::Missing)
 }
 
 /// Reads a `StockPhotoService`'s saved key from the credential store.
@@ -159,8 +162,7 @@ pub fn save_vectorize_preferences(storage: &mut LocalStorage, prefs: &VectorizeP
 }
 
 pub fn get_image_ai_status(store: &SharedCredentialStore, id: &str) -> CredentialStatus {
-    let backend = SharedCredentialBackend(Arc::clone(store));
-    image_ai_credential_status(&backend, id).unwrap_or(CredentialStatus::Missing)
+    key_status(store, image_ai_credential_ref(id).ok())
 }
 
 pub fn set_image_ai_key(
@@ -181,8 +183,7 @@ pub fn get_vectorize_status(
     store: &SharedCredentialStore,
     provider: VectorizeProviderId,
 ) -> CredentialStatus {
-    let backend = SharedCredentialBackend(Arc::clone(store));
-    vectorize_credential_status(&backend, provider).unwrap_or(CredentialStatus::Missing)
+    key_status(store, vectorize_credential_ref(provider).ok())
 }
 
 pub fn set_vectorize_key(
@@ -221,8 +222,36 @@ pub fn configured_stock_photo_client(store: &SharedCredentialStore) -> StockPhot
 }
 
 /// Adapter forwarding `desktop_media::credentials::CredentialBackend` to `SharedCredentialStore`.
+/// Reading and changing a key goes through the store, so a keychain that refuses pauses it until
+/// "Retry access" in Settings; asking whether a key is there does not.
 #[derive(Clone)]
 pub struct SharedCredentialBackend(pub SharedCredentialStore);
+
+impl SharedCredentialBackend {
+    /// Runs `operation` on the store for `account`, which reads `v1:<integration>:<profile>:<field>`.
+    fn interactive<T>(
+        &self,
+        account: &str,
+        operation: impl FnOnce(
+            &mut CredentialStore<DynCredentialBackend>,
+            &CredentialRef,
+        ) -> Result<T, CredentialError>,
+    ) -> Result<T, BackendError> {
+        let mut parts = account.split(':').skip(1).map(str::to_owned);
+        let mut part = || parts.next().ok_or(BackendError::Failed);
+        let reference = CredentialRef {
+            integration_id: part()?,
+            profile_id: part()?,
+            field: part()?,
+        };
+        let mut store = self.0.lock().map_err(|_| BackendError::Failed)?;
+        operation(&mut store, &reference).map_err(|error| match error.code {
+            CredentialErrorCode::Locked => BackendError::Locked,
+            CredentialErrorCode::Unavailable => BackendError::Unavailable,
+            _ => BackendError::Failed,
+        })
+    }
+}
 
 impl CredentialBackend for SharedCredentialBackend {
     fn exists(&self, account: &str) -> Result<bool, BackendError> {
@@ -231,18 +260,15 @@ impl CredentialBackend for SharedCredentialBackend {
     }
 
     fn read(&self, account: &str) -> Result<Option<String>, BackendError> {
-        let guard = self.0.lock().map_err(|_| BackendError::Failed)?;
-        guard.backend().read(account)
+        self.interactive(account, |store, reference| store.read(reference))
     }
 
     fn write(&self, account: &str, value: &str) -> Result<(), BackendError> {
-        let guard = self.0.lock().map_err(|_| BackendError::Failed)?;
-        guard.backend().write(account, value)
+        self.interactive(account, |store, reference| store.write(reference, value))
     }
 
     fn remove(&self, account: &str) -> Result<(), BackendError> {
-        let guard = self.0.lock().map_err(|_| BackendError::Failed)?;
-        guard.backend().remove(account)
+        self.interactive(account, |store, reference| store.remove(reference))
     }
 }
 

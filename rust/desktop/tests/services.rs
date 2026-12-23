@@ -3,22 +3,29 @@
 //! - Autosave 3 s debounce, window blur flush, window hide flush, disk fingerprint check (R14)
 //! - Single close-tab prompt and multi-document quit review (`confirm_all_documents`)
 //! - Outside change (clean reloads, dirty asks Reload / Ignore)
-//! - Settings › Storage (S3 prefs + `CredentialStore`, validation, clear, paused retry)
-//! - Settings › MCP (U5M `pairdraw-mcp-install` client inspection, toggle, backup, error alert)
+//! - Settings › AI assistants (U5M `pairdraw-mcp-install` client inspection, toggle, backup, error alert)
 
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicU64, Ordering};
 
-use desktop_services::credentials::{BackendError, CredentialRef};
 use i_slint_backend_testing::{AccessibleRole, ElementHandle};
-use pairdraw_desktop::services::{
-    MemoryMcpClientStore, failing_credential_store, memory_mcp_client_store,
-};
+use pairdraw_desktop::services::{MemoryMcpClientStore, memory_mcp_client_store};
 use pairdraw_desktop::shell::QueuedFilePicker;
+use pairdraw_desktop::shell::settings::SettingsPage;
 use pairdraw_desktop::storage::LocalStorage;
-use pairdraw_desktop::{headless_app, headless_shell, headless_window, open_headless_session};
+use pairdraw_desktop::{
+    SettingsUi, headless_app, headless_shell, headless_window, open_headless_session,
+};
 use pairdraw_mcp_install::McpClientId;
+use slint::{ComponentHandle as _, Model as _};
 use ui_theme::theme::AppTheme;
+
+/// The card about the last assistant that was changed: whether it is an error, and its heading.
+fn notice(window: &pairdraw_desktop::MainWindow) -> Option<(bool, String)> {
+    let groups = window.global::<SettingsUi>().get_groups();
+    let card = groups.iter().find(|group| group.id == "client")?;
+    Some((card.kind == 1, card.title.into()))
+}
 
 static NEXT_DIR: AtomicU64 = AtomicU64::new(1);
 
@@ -288,80 +295,7 @@ fn desktop_services_end_to_end() {
         assert!(!shell.borrow().services_ui.quit_pending);
     }
 
-    // 5. Settings › Storage (preferences vs CredentialStore)
-    {
-        open_headless_session(None, 1280.0, 800.0, AppTheme::Dark, LocalStorage::memory())
-            .expect("open headless");
-        let shell = headless_shell().expect("shell");
-        shell.borrow_mut().dispatch("settings");
-        shell.borrow_mut().settings_section_chosen("storage");
-        shell.borrow_mut().storage_begin_edit();
-        shell
-            .borrow_mut()
-            .storage_field_edited("endpoint", "https://s3.example.com");
-        shell
-            .borrow_mut()
-            .storage_field_edited("bucket", "my-bucket");
-        shell
-            .borrow_mut()
-            .storage_field_edited("access-key-id", "AKIA123");
-        shell
-            .borrow_mut()
-            .storage_field_edited("secret-access-key", "SECRET456");
-        shell.borrow_mut().storage_save();
-        assert!(
-            shell.borrow().services_ui.storage.configured(),
-            "storage should report configured after save"
-        );
-        // Secrets must NOT appear in LocalStorage JSON.
-        let stored_prefs = shell
-            .borrow()
-            .workspace
-            .borrow()
-            .storage
-            .get("pairdraw:storage:preferences")
-            .unwrap_or_default();
-        assert!(stored_prefs.contains("s3.example.com"));
-        assert!(!stored_prefs.contains("AKIA123"));
-        assert!(!stored_prefs.contains("SECRET456"));
-        // Verify credential actually landed in CredentialStore.
-        let cred = shell.borrow().workspace.borrow().credential_store.clone();
-        let read_back = cred
-            .lock()
-            .expect("lock")
-            .read(&CredentialRef {
-                integration_id: "s3-compatible".to_owned(),
-                profile_id: "default".to_owned(),
-                field: "access-key-id".to_owned(),
-            })
-            .expect("read ok");
-        assert_eq!(read_back.as_deref(), Some("AKIA123"));
-
-        // Locked keychain pauses access and surfaces error.
-        shell.borrow().workspace.borrow_mut().credential_store =
-            failing_credential_store(BackendError::Locked);
-        shell.borrow_mut().storage_begin_edit();
-        shell
-            .borrow_mut()
-            .storage_field_edited("endpoint", "https://s3.example.com");
-        shell
-            .borrow_mut()
-            .storage_field_edited("bucket", "my-bucket");
-        shell
-            .borrow_mut()
-            .storage_field_edited("access-key-id", "NEWKEY");
-        shell
-            .borrow_mut()
-            .storage_field_edited("secret-access-key", "NEWSECRET");
-        shell.borrow_mut().storage_save();
-        assert!(
-            shell.borrow().services_ui.storage.error.contains("locked"),
-            "locked error: {}",
-            shell.borrow().services_ui.storage.error
-        );
-    }
-
-    // 6. Settings › MCP (U5M pairdraw-mcp-install)
+    // 5. Settings › AI assistants (U5M pairdraw-mcp-install)
     {
         open_headless_session(None, 1280.0, 800.0, AppTheme::Dark, LocalStorage::memory())
             .expect("open headless");
@@ -384,30 +318,24 @@ fn desktop_services_end_to_end() {
         shell.borrow().workspace.borrow_mut().mcp_client_store = memory_mcp_client_store(fake);
 
         shell.borrow_mut().dispatch("settings");
-        shell.borrow_mut().settings_section_chosen("mcp");
+        shell
+            .borrow_mut()
+            .show_settings_page(SettingsPage::Assistants);
         shell.borrow_mut().mcp_refresh_sync();
         assert_eq!(shell.borrow().services_ui.mcp.statuses.len(), 10);
 
         // Toggle Claude Code on -> success alert with backup notice.
         shell.borrow_mut().mcp_toggle_sync("claude-code", true);
-        assert!(window.get_mcp_alert_visible());
-        assert!(!window.get_mcp_alert_error());
-        assert!(
-            window
-                .get_mcp_alert_heading()
-                .to_string()
-                .contains("Claude Code")
+        assert_eq!(
+            notice(&window),
+            Some((false, "Added to Claude Code".to_owned()))
         );
 
         // Toggle Claude Desktop on -> failure alert.
         shell.borrow_mut().mcp_toggle_sync("claude-desktop", true);
-        assert!(window.get_mcp_alert_visible());
-        assert!(window.get_mcp_alert_error());
-        assert!(
-            window
-                .get_mcp_alert_heading()
-                .to_string()
-                .contains("Claude Desktop")
+        assert_eq!(
+            notice(&window),
+            Some((true, "Could not change Claude Desktop".to_owned()))
         );
         assert!(has_accessible(
             &window,

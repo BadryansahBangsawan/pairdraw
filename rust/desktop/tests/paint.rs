@@ -1107,7 +1107,7 @@ fn image_ai_retry() {
     assert_eq!(
         notice(),
         (
-            "OpenAI rejected the saved API key. Update it in Settings → Image services.".to_owned(),
+            "OpenAI rejected the saved API key. Update it in Settings → Images.".to_owned(),
             String::new()
         )
     );

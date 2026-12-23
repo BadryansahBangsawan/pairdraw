@@ -12,6 +12,7 @@ pub mod export;
 pub mod fuzzy;
 pub mod mcp;
 pub mod media;
+mod media_keys;
 pub mod menu;
 pub mod number_field;
 #[cfg(target_os = "macos")]
@@ -90,7 +91,7 @@ pub struct App {
     pub page_id: JsString,
     pub viewport: Viewport,
     stepper: WheelStepper,
-    /// Settings › Editor › Zoom speed.
+    /// Settings › Canvas › Speed.
     zoom_speed: f64,
     pub render: CanvasRender,
     pub dirty: bool,

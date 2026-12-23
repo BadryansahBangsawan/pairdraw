@@ -11,6 +11,7 @@ use pairdraw_desktop::mcp::{DesktopMcpBridge, LocalMcpLaunchConfig, LocalMcpServ
 use pairdraw_desktop::shell::services::{
     MCP_AUTH_KEY, MCP_DISABLED_TOOLS_KEY, MCP_ROOT_DIR_KEY, MCP_SELECTION_ONLY_KEY,
 };
+use pairdraw_desktop::shell::settings::SettingsPage;
 use pairdraw_desktop::storage::LocalStorage;
 use pairdraw_mcp_manifest::MCP_VERSION;
 use pairdraw_mcp_server::{ToolCallReply, ToolCallRequest};
@@ -168,16 +169,22 @@ fn settings_and_app_only_commands_act_on_real_window() {
         .expect("headless session");
     let shell = pairdraw_desktop::headless_shell().expect("shell");
     shell.borrow_mut().dispatch("settings");
-    shell.borrow_mut().settings_section_chosen("mcp");
-    let window = pairdraw_desktop::headless_window().expect("window");
+    shell
+        .borrow_mut()
+        .show_settings_page(SettingsPage::Assistants);
+    let on = |id: &str| {
+        let rows = shell.borrow().settings_rows();
+        let row = rows.iter().find(|(row, ..)| row == id);
+        row.expect("row").2 == "true"
+    };
 
     // TS default: Require authentication is ON.
-    assert!(window.get_mcp_auth_enabled());
-    assert!(!window.get_mcp_selection_only());
+    assert!(on("mcp.token"));
+    assert!(!on("mcp.selection"));
 
     // Toggle auth off persists under TS's key.
     shell.borrow_mut().mcp_toggle_local_pref("auth");
-    assert!(!window.get_mcp_auth_enabled());
+    assert!(!on("mcp.token"));
     assert_eq!(
         shell
             .borrow()
@@ -192,7 +199,7 @@ fn settings_and_app_only_commands_act_on_real_window() {
     // Tool access disable persists under TS's key.
     shell
         .borrow_mut()
-        .mcp_set_tool_enabled("delete_node", false);
+        .mcp_set_tools_enabled(&["delete_node".to_owned()], false);
     assert_eq!(
         shell
             .borrow()

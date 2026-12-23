@@ -1,11 +1,12 @@
 //! Native acceptance: `tests/e2e/native/credentials.spec.ts`.
 //!
 //! The credential store itself (write/status/remove and the paused-until-retry behaviour) is
-//! driven through the desktop app's workspace store, then the Settings › General section over it.
+//! driven through the desktop app's workspace store, then the notice of Settings › Images over it.
 
 use desktop_services::credentials::{CredentialErrorCode, CredentialRef, CredentialStatus};
 use i_slint_backend_testing::{AccessibleRole, ElementHandle};
 use pairdraw_desktop::services::failing_credential_store;
+use pairdraw_desktop::shell::settings::SettingsPage;
 use pairdraw_desktop::storage::LocalStorage;
 use pairdraw_desktop::{headless_shell, headless_window, open_headless_session};
 use ui_theme::theme::AppTheme;
@@ -62,7 +63,7 @@ fn credential_store_write_status_remove_and_paused_retry() {
     settings_hides_credential_controls_while_healthy_and_retries_after_denial();
 }
 
-/// TS `credentials.spec.ts`: Settings > General shows no credential notice while the store is
+/// TS `credentials.spec.ts`: Settings > Images shows no credential notice while the store is
 /// healthy, shows the paused section with "Retry access" after a denial, and hides it once retried.
 /// Part of the test above: a process holds one headless session.
 fn settings_hides_credential_controls_while_healthy_and_retries_after_denial() {
@@ -74,10 +75,10 @@ fn settings_hides_credential_controls_while_healthy_and_retries_after_denial() {
     };
     let retry = || find("Retry access", AccessibleRole::Button);
     let heading = "Access to saved credentials is paused.";
-    shell.borrow_mut().open_settings();
+    shell.borrow_mut().open_settings_at(SettingsPage::Images);
     assert!(shell.borrow().settings_is_open());
     assert!(retry().is_none());
-    assert!(find(heading, AccessibleRole::Groupbox).is_none());
+    assert!(find(heading, AccessibleRole::Text).is_none());
 
     let store = shell.borrow().workspace.borrow().credential_store.clone();
     store
@@ -85,14 +86,14 @@ fn settings_hides_credential_controls_while_healthy_and_retries_after_denial() {
         .expect("lock")
         .write(&reference(), "blocked-value")
         .expect_err("denied");
-    shell.borrow_mut().settings_section_chosen("editor");
+    shell.borrow_mut().show_settings_page(SettingsPage::Canvas);
     assert!(retry().is_none());
-    shell.borrow_mut().settings_section_chosen("general");
-    assert!(find(heading, AccessibleRole::Groupbox).is_some());
+    shell.borrow_mut().show_settings_page(SettingsPage::Images);
+    assert!(find(heading, AccessibleRole::Text).is_some());
     retry()
         .expect("Retry access")
         .invoke_accessible_default_action();
     assert!(!store.lock().expect("lock").access_paused());
     assert!(retry().is_none());
-    assert!(find(heading, AccessibleRole::Groupbox).is_none());
+    assert!(find(heading, AccessibleRole::Text).is_none());
 }

@@ -22,10 +22,11 @@ use desktop_media::image_ai::types::ImageAIOrientation;
 use desktop_media::vectorize::providers::VectorizeProviderId;
 use i_slint_backend_testing::{AccessibleRole, ElementHandle, mock_elapsed_time};
 use pairdraw_desktop::mcp::DesktopMcpBridge;
+use pairdraw_desktop::shell::settings::SettingsPage;
 use pairdraw_desktop::shell::{QueuedFilePicker, Shell, handle_winit_ime};
 use pairdraw_desktop::storage::LocalStorage;
 use pairdraw_desktop::{
-    App, Fonts, MainWindow, Panels, SH, U4, U8, U9, Vars, headless_app, headless_shell,
+    App, Fonts, MainWindow, Panels, U4, U8, U9, Vars, headless_app, headless_shell,
     headless_window, open_headless_session,
 };
 use pairdraw_mcp_host::HttpClientSource;
@@ -1142,7 +1143,7 @@ fn a_reset_setting_reaches_open_documents() {
         ("files.autosave", &saves),
     ] {
         let default = on();
-        shell().borrow_mut().settings_switch_toggled(id);
+        shell().borrow_mut().settings_press(id);
         assert_ne!(on(), default, "{id} switched");
         shell().borrow_mut().settings_reset(id);
         assert_eq!(on(), default, "{id} reset");
@@ -1152,14 +1153,14 @@ fn a_reset_setting_reaches_open_documents() {
 /// Where the knob of the first switch in Settings is, right after it was pressed and at rest.
 fn knob_after_a_press() -> (f32, f32) {
     let switch = || {
-        ElementHandle::find_by_accessible_label(&*window(), "Online fonts")
+        ElementHandle::find_by_accessible_label(&*window(), "Download missing fonts")
             .find(|found| found.accessible_role() == Some(AccessibleRole::Switch))
             .expect("switch")
     };
     let knob = || {
         switch()
             .query_descendants()
-            .match_predicate(|part| part.size().width == 12.0)
+            .match_predicate(|part| part.size().width == 14.0)
             .find_first()
             .expect("knob")
             .absolute_position()
@@ -1176,7 +1177,7 @@ fn knob_after_a_press() -> (f32, f32) {
 fn animations_off_stops_every_animation() {
     open("motion");
     shell().borrow_mut().open_settings();
-    shell().borrow_mut().settings_section_chosen("fonts");
+    shell().borrow_mut().show_settings_page(SettingsPage::Fonts);
     wait(200);
     let (at_once, rest) = knob_after_a_press();
     assert_ne!(at_once, rest, "it slides");
@@ -1231,14 +1232,18 @@ fn the_font_switches_decide_what_is_asked() {
     core_font_host::reset_web_font_config_for_tests();
     open("fonts");
     assert_eq!(providers(), [Google, Fontsource]);
-    let main = window();
-    let sh = main.global::<SH>();
     shell().borrow_mut().open_settings();
-    shell().borrow_mut().settings_section_chosen("fonts");
+    let on = |name: &str| {
+        let id = format!("fonts.from.{name}");
+        let rows = shell().borrow().settings_rows();
+        rows.iter().find(|(row, ..)| *row == id).expect("row").2 == "true"
+    };
+    let press = |id: &str| shell().borrow_mut().settings_press(id);
+    shell().borrow_mut().show_settings_page(SettingsPage::Fonts);
     wait(20);
-    assert!(sh.get_fonts_google_enabled() && sh.get_fonts_fontsource_enabled());
+    assert!(on("google") && on("fontsource"));
     assert!(
-        !sh.get_fonts_bunny_enabled() && !sh.get_fonts_fontshare_enabled(),
+        !on("bunny") && !on("fontshare"),
         "off until they are turned on"
     );
     for gone in ["Refresh", "Clear cache"] {
@@ -1246,13 +1251,13 @@ fn the_font_switches_decide_what_is_asked() {
     }
     assert!(requests_for("Lora") > 0, "on");
 
-    sh.invoke_fonts_toggle_provider("google".into());
+    press("fonts.from.google");
     assert_eq!(providers(), [Fontsource]);
-    assert_eq!(sh.get_fonts_status(), "Disabled Google Fonts.");
-    sh.invoke_fonts_toggle_provider("bunny".into());
+    assert!(!on("google"));
+    press("fonts.from.bunny");
     assert_eq!(providers(), [Fontsource, Bunny]);
 
-    sh.invoke_fonts_toggle_online();
+    press("fonts.online");
     assert_eq!(providers(), []);
     assert_eq!(requests_for("Playfair Display"), 0, "off");
     // Every window and every agent has its own thread or shell and the same switches.
@@ -1261,7 +1266,7 @@ fn the_font_switches_decide_what_is_asked() {
     core_font_host::FontHost::configure_web_fonts_from_env().expect("fonts");
     core_font_host::configure_process_fetch_offline();
     assert_eq!(providers(), [], "an agent's call keeps them off");
-    sh.invoke_fonts_toggle_online();
+    press("fonts.online");
     assert_eq!(providers(), [Fontsource, Bunny]);
 
     // The next start reads what was chosen.

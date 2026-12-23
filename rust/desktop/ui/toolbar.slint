@@ -7,7 +7,7 @@ import { UiThemeDark as Tokens } from "../../shared/ui-theme/ui/theme.slint";
 import { Theme } from "shell-theme.slint";
 import { CardSurface } from "ui5.slint";
 import { Tip } from "tooltip.slint";
-import { AppButton, SwitchToggle } from "parts.slint";
+import { Glyph, Label, SetIcon, SetSwitch, SettingsFocus } from "settings-parts.slint";
 import { Panels } from "panels.slint";
 import { InsertIconButton } from "icons.slint";
 import { SH } from "sh.slint";
@@ -51,9 +51,6 @@ export global ToolbarUi {
     in-out property <length> shape-top;
     callback context(length, length);
 
-    in-out property <string> title;
-    in-out property <string> description;
-    in-out property <string> reset-label;
     in-out property <[ToolbarRowData]> rows;
     in-out property <length> list-height;
     /// The row whose options are open.
@@ -61,13 +58,10 @@ export global ToolbarUi {
     /// The row whose grip takes the keys once the rows moved.
     in-out property <string> focus-grip;
     in-out property <int> focus-request;
-    /// The page was opened from the toolbar itself, which shows this part of it.
-    in-out property <bool> anchor;
     /// A dragged row: the line it would land on, or the row it would share a menu with.
     in-out property <string> dragging;
     in-out property <length> drop-line: -1px;
     in-out property <string> drop-onto;
-    callback reset();
     callback shown(string, bool);
     /// Moves an entry one step from its grip.
     callback move(string, int);
@@ -291,12 +285,12 @@ export component EditorToolbar inherits VerticalLayout {
     }
 }
 
-/// `ToolbarLayoutRow.vue` (`src/theme/settings/toolbar/row.ts`): `gap-2 px-2 py-1.5`.
+/// A tool or command of the toolbar with its switch, its options and its grip.
 component ToolbarSettingsRow inherits Rectangle {
     in property <ToolbarRowData> entry;
     in property <int> request: ToolbarUi.focus-request;
-    property <bool> hovered: touch.has-hover || grip-touch.has-hover || options-touch.has-hover;
-    height: Tokens.spacing * 10;
+    property <bool> hovered: touch.has-hover || grip-touch.has-hover || options-button.hovered;
+    height: 44px;
     opacity: ToolbarUi.dragging == entry.id ? 0.4 : 1;
     changed request => { if (ToolbarUi.focus-grip == entry.id) { grip-keys.focus(); } }
     touch := TouchArea {
@@ -316,14 +310,51 @@ component ToolbarSettingsRow inherits Rectangle {
         border-color: Theme.accent;
     }
     HorizontalLayout {
-        padding-left: Tokens.spacing * 2;
-        padding-right: Tokens.spacing * 2;
-        spacing: Tokens.spacing * 2;
+        padding-left: 13px;
+        padding-right: 7px;
+        spacing: 12px;
+        VerticalLayout {
+            alignment: center;
+            Glyph { source: entry.icon; }
+        }
+        Label {
+            horizontal-stretch: 1;
+            text: entry.label;
+            overflow: elide;
+            font-weight: Theme.weight-medium;
+            color: entry.hidden ? Theme.muted : Theme.surface;
+            accessible-role: AccessibleRole.text;
+        }
+        Label {
+            text: entry.shortcut;
+            font-size: 12px;
+            color: Theme.faint;
+        }
+        VerticalLayout {
+            alignment: center;
+            options-button := SetIcon {
+                opacity: root.hovered || self.has-focus || ToolbarUi.menu-open == entry.id ? 1 : 0;
+                icon: @image-url("icons/ellipsis.svg");
+                name: entry.options-label;
+                clicked => {
+                    ToolbarUi.options(entry.id, self.absolute-position.x + self.width, self.absolute-position.y + self.height);
+                }
+            }
+        }
+        VerticalLayout {
+            alignment: center;
+            SetSwitch {
+                on: !entry.hidden;
+                can-press: !entry.pinned;
+                name: entry.show-label;
+                toggled => { ToolbarUi.shown(entry.id, entry.hidden); }
+            }
+        }
         VerticalLayout {
             alignment: center;
             grip-keys := FocusScope {
-                width: Tokens.spacing * 7;
-                height: Tokens.spacing * 7;
+                width: 28px;
+                height: 28px;
                 accessible-role: button;
                 accessible-label: entry.reorder-label;
                 key-pressed(event) => {
@@ -331,17 +362,17 @@ component ToolbarSettingsRow inherits Rectangle {
                     if (event.text == Key.DownArrow) { ToolbarUi.move(entry.id, 1); return accept; }
                     reject
                 }
+                changed has-focus => {
+                    if (self.has-focus) { SettingsFocus.moved(root.absolute-position.y, root.height); }
+                }
                 Rectangle {
-                    border-radius: Tokens.radius-lg;
+                    border-radius: 8px;
                     border-width: grip-keys.has-focus ? 2px : 0px;
                     border-color: Theme.panel-focus;
                     background: grip-touch.has-hover ? Theme.hover : transparent;
-                    Image {
-                        width: Tokens.spacing * 3.5;
-                        height: Tokens.spacing * 3.5;
+                    Glyph {
                         source: @image-url("icons/grip-vertical.svg");
-                        colorize: grip-touch.has-hover ? Theme.surface : Theme.muted;
-                        accessible-role: none;
+                        colorize: grip-touch.has-hover ? Theme.surface : Theme.faint;
                     }
                 }
                 grip-touch := TouchArea {
@@ -359,146 +390,75 @@ component ToolbarSettingsRow inherits Rectangle {
                 Tip { label: entry.reorder-label; hovered: grip-touch.has-hover; pressed: grip-touch.pressed; }
             }
         }
-        VerticalLayout {
-            alignment: center;
-            Image {
-                width: Tokens.spacing * 4;
-                height: Tokens.spacing * 4;
-                source: entry.icon;
-                colorize: entry.hidden ? Theme.muted : Theme.surface;
-                accessible-role: none;
-            }
-        }
-        Text {
-            horizontal-stretch: 1;
-            text: entry.label;
-            vertical-alignment: center;
-            overflow: elide;
-            font-family: Theme.font-ui;
-            font-size: 12px;
-            color: entry.hidden ? Theme.muted : Theme.surface;
-        }
-        Text {
-            min-width: Tokens.spacing * 4;
-            horizontal-stretch: 0;
-            text: entry.shortcut;
-            horizontal-alignment: center;
-            vertical-alignment: center;
-            font-family: Theme.font-ui;
-            font-size: 12px;
-            color: Theme.muted;
-            accessible-role: none;
-        }
-        VerticalLayout {
-            alignment: center;
-            options-button := Rectangle {
-                width: Tokens.spacing * 7;
-                height: Tokens.spacing * 7;
-                border-radius: Tokens.radius-lg;
-                opacity: root.hovered || ToolbarUi.menu-open == entry.id ? 1 : 0;
-                background: options-touch.has-hover ? Theme.hover : transparent;
-                accessible-role: button;
-                accessible-label: entry.options-label;
-                accessible-action-default => { self.open(); }
-                function open() {
-                    ToolbarUi.options(entry.id, self.absolute-position.x + self.width, self.absolute-position.y + self.height);
-                }
-                Image {
-                    width: Tokens.spacing * 3.5;
-                    height: Tokens.spacing * 3.5;
-                    source: @image-url("icons/ellipsis.svg");
-                    colorize: options-touch.has-hover ? Theme.surface : Theme.muted;
-                    accessible-role: none;
-                }
-                options-touch := TouchArea {
-                    mouse-cursor: pointer;
-                    clicked => { options-button.open(); }
-                }
-                Tip { label: entry.options-label; hovered: options-touch.has-hover; pressed: options-touch.pressed; }
-            }
-        }
-        VerticalLayout {
-            alignment: center;
-            SwitchToggle {
-                checked: !entry.hidden;
-                enabled: !entry.pinned;
-                label: entry.show-label;
-                toggled => { ToolbarUi.shown(entry.id, entry.hidden); }
-            }
-        }
     }
 }
 
-/// `ToolbarSettingsPanel.vue`: every tool and command with its place, its menu and its switch, one
-/// box per menu (`rounded-xl border border-border`).
+/// The toolbar page of Settings: the bar as it is now, then every tool and command with its place,
+/// its menu and its switch, one box for each menu.
 export component ToolbarSettings inherits VerticalLayout {
-    callback reveal();
-    spacing: Tokens.spacing * 3;
-    // The page has its height a moment after it opens.
-    Timer {
-        interval: 1ms;
-        running: ToolbarUi.anchor;
-        triggered => {
-            ToolbarUi.anchor = false;
-            root.reveal();
-        }
-    }
-    HorizontalLayout {
-        spacing: Tokens.spacing * 3;
-        VerticalLayout {
-            horizontal-stretch: 1;
-            spacing: Tokens.spacing * 2.25;
-            Text {
-                text: ToolbarUi.title;
-                font-family: Theme.font-ui;
-                font-size: 13px;
-                font-weight: Theme.weight-semibold;
-                color: Theme.surface;
-                accessible-role: text;
-            }
-            Text {
-                text: ToolbarUi.description;
-                wrap: word-wrap;
-                font-family: Theme.font-ui;
-                font-size: 12px;
-                color: Theme.muted;
-            }
-        }
-        VerticalLayout {
-            alignment: start;
-            AppButton {
-                medium: false;
-                variant: 1;
-                text: ToolbarUi.reset-label;
-                clicked => { ToolbarUi.reset(); }
-            }
-        }
-    }
+    in property <string> heading;
+    in property <[image]> preview;
+    spacing: 18px;
     Rectangle {
-        height: ToolbarUi.list-height;
-        for row in ToolbarUi.rows: Rectangle {
-            x: 0;
-            y: row.top - 1px;
-            width: parent.width;
-            height: row.joined ? 1px : row.box-height;
-            border-radius: row.joined ? 0px : Tokens.radius-xl;
-            border-width: row.joined ? 0px : 1px;
+        height: 72px;
+        border-radius: 12px;
+        background: Theme.canvas;
+        Rectangle {
+            x: (parent.width - self.width) / 2;
+            y: 16px;
+            width: root.preview.length * 34px + 6px;
+            height: 40px;
+            border-radius: 12px;
+            border-width: 1px;
             border-color: Theme.border;
-            background: row.joined ? Theme.border : transparent;
+            background: Theme.panel;
+            for tool[at] in root.preview: Rectangle {
+                x: 4px + at * 34px;
+                y: 4px;
+                width: 32px;
+                height: 32px;
+                border-radius: 8px;
+                background: at == 0 ? Theme.accent : transparent;
+                Glyph { source: tool; colorize: at == 0 ? Theme.on-accent : Theme.muted; }
+            }
         }
-        for row in ToolbarUi.rows: ToolbarSettingsRow {
-            x: 1px;
-            y: row.top;
-            width: parent.width - 2px;
-            entry: row;
+    }
+    VerticalLayout {
+        spacing: 8px;
+        Label {
+            height: 15px;
+            text: root.heading;
+            font-size: 12px;
+            font-weight: Theme.weight-semibold;
+            color: Theme.muted;
+            accessible-role: AccessibleRole.text;
         }
-        if ToolbarUi.drop-line >= 0px: Rectangle {
-            x: Tokens.spacing * 1;
-            y: ToolbarUi.drop-line - 1px;
-            width: parent.width - Tokens.spacing * 2;
-            height: 2px;
-            border-radius: 1px;
-            background: Theme.accent;
+        Rectangle {
+            height: ToolbarUi.list-height;
+            for row in ToolbarUi.rows: Rectangle {
+                x: 0;
+                y: row.top - 1px;
+                width: parent.width;
+                height: row.joined ? 1px : row.box-height;
+                border-radius: row.joined ? 0px : 12px;
+                border-width: row.joined ? 0px : 1px;
+                border-color: Theme.border;
+                background: row.joined ? Theme.border : transparent;
+            }
+            for row in ToolbarUi.rows: ToolbarSettingsRow {
+                x: 1px;
+                y: row.top;
+                width: parent.width - 2px;
+                entry: row;
+            }
+            if ToolbarUi.drop-line >= 0px: Rectangle {
+                x: 4px;
+                y: ToolbarUi.drop-line - 1px;
+                width: parent.width - 8px;
+                height: 2px;
+                border-radius: 1px;
+                background: Theme.accent;
+            }
         }
     }
 }

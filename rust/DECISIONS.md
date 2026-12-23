@@ -1051,3 +1051,37 @@ ADR that supersedes the old one; old ADRs stay. Evidence lives in `rust/research
   (`rust/mcp/host/tests/multidoc.rs`) and `new_text_is_kept_by_every_copy`
   (`rust/desktop/tests/left.rs`) hold the two programs to it. A reopened file draws the saved
   outlines, as TS does; their edges differ a little from text laid out on the screen.
+
+## ADR-066: from the native app on, menus, Settings and shortcuts follow the owner, not the web app
+
+- Status: Accepted, 2026-12-23 (decided by the owner: the drawing `docs/specs/native-settings.fig` and the
+  25 recommendations of slice U20)
+- Context: the web app's menus and Settings hold entries that do nothing here, the same thing in several
+  places, and pages grouped by technique. Its shortcuts cannot be changed.
+- Decision:
+  - The shared schema (`ui-commands`) stays the web app's. `menu::REMOVED` (`rust/desktop/src/menu.rs`)
+    names the entries this app leaves out of every menu, the command list, the shortcut sheet and the
+    shortcut catalogue, each with its reason.
+  - Settings has eight pages grouped by what a person wants to do, and one search over all of them. The
+    pages for cloud storage and agent notifications are gone.
+  - Every command's keys can be changed. The defaults are in one catalogue
+    (`ui-commands/src/keymap.rs`); only the differences are stored (`pairdraw:shortcuts`). Two commands
+    that listen at the same time never share a key: the person chooses who keeps it.
+  - Texts only this app has are in `ui-theme/src/native_messages.rs`, namespace `native`, in every
+    language the app offers. The generated web catalogs are not edited.
+- Consequences: a surface inventory no longer proves these three against the web app; `tests/clean.rs`,
+  `tests/settings_new.rs` and `tests/keymap.rs` do. A removed entry comes back by leaving the list, not by
+  a change to the schema.
+
+## ADR-067: the window downloads fonts on a thread of its own and sends no text
+
+- Status: Accepted, 2026-12-23 (decided by the agent under the owner's standing delegation)
+- Context: the engine fetched a missing web font where it was asked for. In the app that is the window's
+  thread, so only an agent's call did it, and a person saw a substitute. The web app also sends the
+  characters of the text to ask for a smaller file.
+- Decision: `core_font_host::defer_downloads` hands a wanted font to the app instead of fetching it.
+  `rust/desktop/src/web_fonts.rs` downloads one at a time on a thread; the window's thread registers the
+  font, lays the text out again without an undo step and draws. A request names the family and the style,
+  never the text. An agent's call, the CLI and the MCP server wait for the font as before.
+- Consequences: a family with many characters (Chinese, Japanese) costs more bytes than on the web. A
+  program that does not call `defer_downloads` keeps the old way.

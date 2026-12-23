@@ -32,8 +32,8 @@ tool math).
 
 ## Slices
 
-State on 2026-12-23: U0 to U19 are built. What differs from the web app or is still open is in `rust/HANDOFF.md`, "State on
-2026-12-23". U20 waits for the owner.
+State on 2026-12-23: U0 to U20 are built. What differs from the web app or is still open is in `rust/HANDOFF.md`, "State on
+2026-12-23".
 
 | Slice | Scope | Proof | State |
 |---|---|---|---|
@@ -72,7 +72,7 @@ of its rows is present, has a test, and looks like the TS shot in light and dark
 | U17 | text, fonts and boards: OpenType features, missing fonts, replace fonts, sticky, shape and connector sections, code highlighting, design check, design memory, export section | flows; shots | done |
 | U18 | home, tabs, layers and pages panels, comments, settings, dialogs, recovery offer, loading and failure screens | flows; shots | done; the update check waits for the owner |
 | U19 | context menus of the canvas, layers and pages; icon picker and icon section; several windows and split view; guided tour | menu/M01, ui/UI01-UI06; shots | done |
-| U20 | last, when U10 to U19 are done: clean-up of the whole app, asked for by the owner on 2026-12-22 (below) | the checklist below | open |
+| U20 | last, when U10 to U19 are done: clean-up of the whole app, asked for by the owner on 2026-12-22 (below) | the checklist below | built; the hand check on a real keyboard is open |
 
 U20, in this order:
 

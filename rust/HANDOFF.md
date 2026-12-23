@@ -11,7 +11,7 @@ Read `MAP.md` first. This file says where the last session stopped; the next ses
   `core-vector-rs` 10,395, `canvas-input-rs` 699, `core-library-revision-rs` 724,
   `app-design-extras-rs` 545, `app-icons-rs` 430. Interaction flows 51 of 51 (`parity/flows`: core
   23, libraries 2, menu 13, ui 13). Web app surfaces: `parity/surfaces-panels.md` (164 of 164) and
-  `parity/surfaces-editor.md` (111 of 115: 3 partial, the update check missing).
+  `parity/surfaces-editor.md` (111 of 115: 2 partial, 1 removed, the update check missing).
 - **New crates.** `shared/canvas-input` (gestures, snapping, handles, vector and text editing by
   mouse; the app's only canvas input), `shared/app-icons` (icon picker). In `rust/desktop`:
   `src/shell/canvas_input/`, `src/shell/{paint,variables,components, prototype}/`, one module and
@@ -21,12 +21,24 @@ Read `MAP.md` first. This file says where the last session stopped; the next ses
     a text field has the focus or something covers the canvas (`src/menu.rs`; `typing`,
     `history-held`, `keys-held` in `ui/app.slint`). The shortcut sheet is built by
     `Shell::shortcut_sections` and `tests/keys.rs` presses every row.
+  - A new command gets its default key in `ui-commands/src/keymap.rs` and nowhere else; a menu entry
+    this app leaves out goes into `menu::REMOVED`.
+  - A flow step only one app can play goes under `web:` or `native:` (`parity/flows/SCHEMA.md`); the
+    checkpoints stay outside.
+  - Settings: the pages and their rows are data (`src/shell/settings.rs` and `settings/`), drawn by
+    `ui/settings.slint`; its controls are in `ui/settings-parts.slint`.
+  - A web font is asked for through `web_fonts` (ADR-067), never fetched on the window's thread.
+  - A text field that commits when it loses the focus tells `Typing` (`ui/typing.slint`), so that
+    `Shell::leave_document` can keep what was typed for the right document.
   - A new dialog puts its content in `DialogKeys` (`ui/dialog-keys.slint`), which keeps Tab inside
     it.
   - Measuring the text of a layer made after its page opened needs `render.prepare` first: a page
     loads its fonts when it opens.
   - No fixed English on the screen when the catalog has the message: `Lang.t("namespace", "key",
     "English")` in Slint (`Lang.count` and `Lang.fill` for plurals and slots), `text_or` in Rust.
+    A text the catalog lacks goes into `ui-theme/src/native_messages.rs` in all nine languages.
+    A text with a number uses `counted(..)` there. Keys are printed through `keymap::in_words`: the
+    interface's fonts have no sign for Return, Tab, Page Up and the like.
     `tests/language.rs` checks the places in its `PLACES`; a new `--shot` state belongs there.
     `--shot` takes `--locale <code>` and `--texts`.
   - `App::revision` is the one count of changes: autosave, recovery, drafts and the unsaved mark go
@@ -52,6 +64,10 @@ Read `MAP.md` first. This file says where the last session stopped; the next ses
     `tools/build-slot.sh` with `rust/desktop` as the last word (two desktop builds and three others
     at once; `BUILD_FIRST=1` goes to the front). Pictures: `pairdraw-desktop --shot`. Flows: `sh
     rust/parity/flows/run-rust.sh`.
+  - An app to double-click: `rust/desktop/packaging/macos/bundle.sh <built program> <folder>` makes
+    "Pairdraw Native.app" (own identifier, ad-hoc signature, offered by Finder for `.fig`,
+    `.jam` and `.pen`). It needs `bun run generate:icons --target desktop` once. Build the program with `PAIRDRAW_DATA_ID=engineer.badry.pairdraw.native`, so it never
+    opens the installed app's data. Not a release: no Developer ID, no notarization, no updater.
   - `core-editor-*` and `canvas-input-rs` gates in a worktree need the `node_modules` links of the
     root and of each `packages/*`, `parity/node-tools.sh` and `TSX_TSCONFIG_PATH`. `canvas-input-rs`
     also takes `--import=$PWD/rust/parity/canvas-input/loader.mjs`; record it with `--count 0
@@ -76,12 +92,13 @@ Read `MAP.md` first. This file says where the last session stopped; the next ses
   it. The mode menu has no "In this file" and "From libraries" headings. Pasted layers
   bring their images along. The path hatch of a region shows only after the
   pointer moves. Variables lack the formula pills, the percentage preview and type-ahead.
-- **Open.** The owner's: slice U20 (what to remove, the new Settings), an update service with its
-  signing key (Check for Updates), Developer Tools, an SF Symbols provider, the tour (ADR-006
-  amendment). Packaging: `CFBundleDocumentTypes`, so Finder offers the app for `.fig` and `.pen`.
-  Not tried by hand: a file dragged from Finder, two windows on a screen, the seven keyboard checks
-  in `rust/target/lanes/lane-KEYS.md`. Windows and Linux: no machine yet; a dropped image lands in
-  the middle of the canvas there.
+- **By the owner's choice not the web app's (ADR-066).** The entries in `menu::REMOVED`, Settings,
+  and shortcuts people can change.
+- **Open.** The owner's: an update service with its signing key (Check for Updates), an SF Symbols
+  provider, the tour (ADR-006 amendment). Not tried by hand: a file dragged from Finder, two windows
+  on a screen, the keyboard checks in `rust/target/lanes/{lane-KEYS,u20-keys}.md`, online fonts from
+  the real services, the menu bar in another language. Windows and Linux: no machine yet; a dropped
+  image lands in the middle of the canvas there.
 - **Wrong words in published commits**, left because history is not rewritten: `94f714c56a` ("allow
   Slint accessible-checked bindings") also holds the image AI, stock photo and vectorize UI (U8);
   `dfe4b58320` says OKLCH (the picker has OkHCL) and that the texture and noise effect rows are new
@@ -870,8 +887,8 @@ error paths are covered unit by unit as milestone rows are ported.
 
 ## Next steps
 
-RESUME HERE (2026-12-23, milestone 4 built: see "State on 2026-12-23"). What is left is the owner's: slice U20 of
-`docs/specs/rust-native-ui.md`, then "After the milestones" in MAP and the cutover. An item is done only when its
+RESUME HERE (2026-12-23, milestone 4 built: see "State on 2026-12-23"). What is left is the owner's: the hand check
+(slice U20 of `docs/specs/rust-native-ui.md`), then "After the milestones" in MAP and the cutover. An item is done only when its
 check passes. Lanes never write git, docs or memory; the lead commits, pushes to `mine` only,
 and updates this file and MAP.
 

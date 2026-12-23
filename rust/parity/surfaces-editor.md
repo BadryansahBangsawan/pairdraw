@@ -4,7 +4,7 @@ Path shorthands: `ui/` = `rust/desktop/ui/`, `sh/` = `rust/desktop/src/shell/`, 
 `rust/shared/core-editor/src/canvas_input.rs`, `cv/` = `packages/vue/src/canvas/`. "[inferred]" marks what was concluded, not
 seen. "-" size = present. A present row often groups several controls.
 
-115 rows (2026-12-23): 111 present, 3 partial, 1 missing (the update check, which waits for the owner). The inventory of 2026-12-22 found 42 present, 10 partial and 63 missing.
+115 rows (2026-12-23): 111 present, 2 partial, 1 missing (the update check, which waits for the owner), 1 removed by the owner (ADR-066). The inventory of 2026-12-22 found 42 present, 10 partial and 63 missing.
 
 ## Canvas: pointer, handles, text
 
@@ -161,16 +161,19 @@ seen. "-" size = present. A present row often groups several controls.
 
 ## Settings
 
+The dialog follows `docs/specs/native-settings.fig`, not the web app (ADR-066). Shortcuts people can change are new and have no
+web counterpart (`src/shell/keymap.rs`; test: tests/keymap.rs).
+
 | what | TS file:line | Rust file:line or MISSING or PARTIAL | how a user notices | size |
 |---|---|---|---|---|
-| General: language, theme, preset accent, animations, recovery, recent limit | src/components/settings/general/GeneralSettingsPanel.vue | sh/settings.rs:16, 280 | - | - |
-| Custom accent colour | src/components/settings/general/AccentColorPicker.vue:84 | ui/app.slint:1721; src/shell/settings.rs:264, :692; test: tests/u18b.rs:604 | - | - |
-| Editor: snapping, nudge | src/components/settings/editor/EditorSettingsPanel.vue | sh/settings.rs:327; sh/canvas.rs:847, 866 | - | - |
-| Editor: zoom speed, wheel zoom, invert | src/components/settings/editor/NavigationSettingsSection.vue:23 | src/shell/canvas_input/wheel.rs:11, :20; test: tests/canvas_input.rs:934 wheel_and_grid_settings | - | - |
-| Editor: "show pixel grid" row | src/components/settings/editor/SnappingSettingsSection.vue:38 | src/shell/settings.rs:375; src/shell/canvas_input/wheel.rs:43; test: tests/canvas_input.rs:934 | - | - |
-| Editor: toolbar layout | src/components/settings/editor/EditorSettingsPanel.vue:36 | src/shell/toolbar.rs; src/shell/canvas.rs; test: tests/u18a.rs; tests/left.rs | - | - |
-| Fonts, storage, image services, MCP, diagnostics pages | src/components/settings/SettingsDialog.vue | ui/sh.slint:614, 1042; sh/settings.rs:16 | - | - |
-| Notifications page | src/components/settings/notifications/NotificationSettingsSection.vue | PARTIAL (src/shell/settings.rs:433-447) | Three agent switches are still shown and do nothing (agents dropped, ADR-002; the ADR's list of removed settings does not name Notifications) | S |
+| General: language, theme, preset accent, animations, recovery, recent limit | src/components/settings/general/GeneralSettingsPanel.vue | pages "Look and language" and "Files and recovery", src/shell/settings.rs; test: tests/settings_new.rs | - | - |
+| Custom accent colour | src/components/settings/general/AccentColorPicker.vue:84 | src/shell/settings.rs; test: tests/u18b.rs | - | - |
+| Editor: snapping, nudge | src/components/settings/editor/EditorSettingsPanel.vue | page "Canvas", src/shell/settings.rs; test: tests/settings_new.rs | - | - |
+| Editor: zoom speed, wheel zoom, invert | src/components/settings/editor/NavigationSettingsSection.vue:23 | page "Canvas"; src/shell/canvas_input/wheel.rs:11, :20; test: tests/canvas_input.rs wheel_and_grid_settings | - | - |
+| Editor: "show pixel grid" row | src/components/settings/editor/SnappingSettingsSection.vue:38 | page "Canvas"; src/shell/canvas_input/wheel.rs:43; test: tests/canvas_input.rs wheel_and_grid_settings | - | - |
+| Editor: toolbar layout | src/components/settings/editor/EditorSettingsPanel.vue:36 | page "Canvas" > "Toolbar"; src/shell/toolbar.rs; test: tests/u18a.rs, tests/left.rs | - | - |
+| Fonts, image services, MCP, diagnostics pages | src/components/settings/SettingsDialog.vue | pages "Fonts", "Images", "AI assistants", "Problem log"; src/shell/settings/{fonts,images,assistants,log}.rs; test: tests/settings_new.rs | - | - |
+| Storage page and Notifications page | src/components/settings/SettingsDialog.vue | REMOVED (ADR-066) | Both pages did nothing: cloud storage and the agent are dropped (ADR-002, ADR-003) | - |
 | Rendering section (tiled, Ultralight) | src/components/settings/editor/EditorSettingsPanel.vue:38 | DROPPED | ADR-006 (tiled renderer; Ultralight renders in tiles) | S |
 
 ## Browser popover

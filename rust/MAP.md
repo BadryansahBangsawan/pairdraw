@@ -98,6 +98,8 @@ product.
 | 063 | Running programs make random ids; drivers and tests count them |
 | 064 | The canvas forgets what it kept for a layer when a graph event names it |
 | 065 | Every `.fig` writer shapes new text through `core_export::fig_write_runtime` |
+| 066 | The native app's menus, Settings and shortcuts follow the owner, not the web app |
+| 067 | The window downloads fonts on a thread of its own and sends no text |
 
 ## Work, by milestone
 

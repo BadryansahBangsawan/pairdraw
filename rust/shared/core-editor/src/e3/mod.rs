@@ -14,7 +14,7 @@ pub mod clipboard;
 mod clipboard_variables;
 mod delete;
 pub mod fig_paste;
-mod pages;
+pub(crate) mod pages;
 pub mod pairdraw;
 pub mod properties;
 mod snapshot;
@@ -72,7 +72,7 @@ pub struct State {
     /// The driver's clipboard snapshots by name.
     clipboard: IndexMap<String, Rc<ClipboardSnapshot>>,
     /// `state.pageColor` as last seen on the page on screen, for when that page is gone.
-    page_color: Option<scene_graph::types::Color>,
+    pub(crate) page_color: Option<scene_graph::types::Color>,
     /// `crypto.randomUUID()` calls of this script, as the E3 driver's counted stub mints them.
     uuid: u64,
     /// The canvas pointer input of this script (`canvas_input`), driven by the `canvas*` ops.

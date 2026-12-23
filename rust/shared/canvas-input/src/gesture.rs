@@ -8,6 +8,7 @@
 use core_editor::canvas_input::{
     CanvasInput, Drag, LAYER_HIT_PAD, MoveDrag, Pointer, ROTATION_SNAP_DEGREES,
 };
+use core_editor::e5::connectors::AttachModifiers;
 use core_editor::view::{AutoLayoutHover as ViewHover, InsertIndicator};
 use core_editor::{Editor, R};
 use ferrigura_jsmath::node::atan2 as js_atan2;
@@ -124,10 +125,23 @@ pub enum GestureDrag {
     Handled(Box<Handled>),
     Guide(Box<GuideDrag>),
     Vector(Box<VectorDrag>),
+    ConnectorDraw(Box<ConnectorDrawDrag>),
+}
+
+/// The connector tool's draft drag (`DragConnectorDraw`).
+#[derive(Clone, Debug)]
+pub struct ConnectorDrawDrag {
+    pub start_sx: f64,
+    pub start_sy: f64,
+    pub x: f64,
+    pub y: f64,
+    pub moved: bool,
+    pub pin: bool,
+    pub centre: bool,
 }
 
 /// Canvas input of one editor, plus the modifier state the composable tracks.
-#[derive(Clone, Debug, Default)]
+#[derive(Clone, Debug)]
 pub struct Gesture {
     pub canvas: CanvasInput,
     pub drag: Option<GestureDrag>,
@@ -161,6 +175,48 @@ pub struct Gesture {
     pub guide_preview: Option<GuidePreview>,
     pub guide_redline: Option<crate::guides::GuideRedline>,
     pub node_edit: Option<NodeEditState>,
+    /// The canvas box in screen pixels (`canvasRef` size). Default 800 x 600.
+    pub canvas_size: (f64, f64),
+    /// `state.connectorTarget`: the layer a connector end would attach to.
+    pub connector_target: Option<(JsString, String)>,
+}
+
+impl Default for Gesture {
+    fn default() -> Self {
+        Self {
+            canvas: CanvasInput::default(),
+            drag: None,
+            cursor: None,
+            snapping: SnapPrefs::default(),
+            alt_held: false,
+            meta_held: false,
+            control_held: false,
+            guide_guides: Vec::new(),
+            last_pointer: None,
+            pointer_inside: false,
+            shape_handle_hover: None,
+            click: ClickCounter::default(),
+            now: 0.0,
+            click_count: 0,
+            selected_before_click_sequence: Vec::new(),
+            text_edit: None,
+            opacity_buffer: String::new(),
+            opacity_selection_key: Vec::new(),
+            opacity_coalesce_key: None,
+            opacity_reset_at: None,
+            opacity_key_seq: 0,
+            nudge_commit_at: None,
+            value_edit: None,
+            show_rulers: false,
+            guide_hovered: None,
+            guide_selected: None,
+            guide_preview: None,
+            guide_redline: None,
+            node_edit: None,
+            canvas_size: (800.0, 600.0),
+            connector_target: None,
+        }
+    }
 }
 
 fn is_canvas_tool(tool: &str) -> bool {
@@ -724,8 +780,18 @@ impl Gesture {
             Some(GestureDrag::Handled(handled)) => Some(handled.kind()),
             Some(GestureDrag::Guide(_)) => Some("guide"),
             Some(GestureDrag::Vector(drag)) => Some(drag.kind()),
+            Some(GestureDrag::ConnectorDraw(_)) => Some("connector-draw"),
             None => self.canvas.drag.as_ref().map(Drag::kind),
         }
+    }
+
+    /// `state.connectorTarget`: the layer and magnet a connector end would attach to.
+    pub fn connector_target(&self) -> Option<(JsString, String)> {
+        self.connector_target.clone()
+    }
+
+    pub(crate) fn sync_connector_target(&mut self, editor: &Editor) {
+        self.connector_target = editor.connector_target();
     }
 
     /// `onMouseDown` + `pressCanvasTool`: starts the drag the press reaches.
@@ -813,6 +879,25 @@ impl Gesture {
         if self.click_count == 1 {
             self.selected_before_click_sequence = editor.state.selected_ids.clone();
         }
+        if editor.view.active_tool == "CONNECTOR" {
+            let mods = AttachModifiers {
+                pin: p.meta || p.ctrl,
+                centre: p.shift,
+            };
+            editor.connector_begin(g, p.cx, p.cy, mods);
+            self.sync_connector_target(editor);
+            self.drag = Some(GestureDrag::ConnectorDraw(Box::new(ConnectorDrawDrag {
+                start_sx: p.sx,
+                start_sy: p.sy,
+                x: p.cx,
+                y: p.cy,
+                moved: false,
+                pin: mods.pin,
+                centre: mods.centre,
+            })));
+            editor.set_transforming(false);
+            return Ok(true);
+        }
         if editor.view.active_tool == "SELECT" && self.node_edit.is_some() {
             let mods = Mods {
                 shift: p.shift,
@@ -835,18 +920,32 @@ impl Gesture {
                 return Ok(self.drag.is_some());
             }
         }
-        if p.button == 0
-            && editor.view.active_tool == "SELECT"
+        if editor.view.active_tool == "SELECT"
             && let Some(handled) = handle_drags::try_start(self, editor, g, &p)?
         {
             self.drag = Some(GestureDrag::Handled(Box::new(handled)));
             editor.set_transforming(false);
             return Ok(true);
         }
+        let core_pointer = if editor.view.active_tool == "SELECT" && p.button == 2 {
+            // The Select tool treats a right press as a left one (`handleSelectDown`).
+            Pointer { button: 0, ..p }
+        } else {
+            p
+        };
+        let suppress_handles =
+            editor.view.active_tool == "SELECT" && handle_drags::handles_suppressed(editor, g);
+        let mut started = false;
+        if suppress_handles {
+            // TS `tryStartHandleDrag` stops before the layer's resize and rotation handles.
+            started = self.canvas.press_without_handles(editor, g, core_pointer)?;
+        }
         if p.button != 1 && !is_canvas_tool(editor.view.active_tool) {
             return Err("TypeError: unknown canvas tool".to_owned());
         }
-        let started = self.canvas.press(editor, g, p)?;
+        if !suppress_handles {
+            started = self.canvas.press(editor, g, core_pointer)?;
+        }
         if editor.view.active_tool == "PEN" && matches!(self.canvas.drag, Some(Drag::Pen(_))) {
             self.cursor = Some(pen_cursor());
         }
@@ -916,6 +1015,14 @@ impl Gesture {
         with_guides: bool,
         refresh: bool,
     ) -> R<()> {
+        if editor.view.active_tool == "CONNECTOR" {
+            let mods = AttachModifiers {
+                pin: p.meta || p.ctrl,
+                centre: p.shift,
+            };
+            editor.connector_hover(g, p.cx, p.cy, mods)?;
+            self.sync_connector_target(editor);
+        }
         let select_hover = matches!(editor.view.active_tool, "SELECT" | "SCALE");
         if select_hover {
             let guide_cursor = if with_guides {
@@ -929,6 +1036,9 @@ impl Gesture {
                 editor.set_overlay_id("setHoveredNode", None);
                 let deep = editor.view.measurement_mode == "deep" || p.meta || p.ctrl;
                 self.cursor = vector_gesture::cursor(self, editor, p.cx, p.cy, deep);
+            } else if handle_drags::edited_image_live(editor, g) {
+                editor.set_overlay_id("setHoveredNode", None);
+                self.cursor = handle_drags::image_crop_cursor(editor, g, p.sx, p.sy);
             } else {
                 self.canvas.hover(editor, g, p)?;
                 let hovered = self
@@ -1056,6 +1166,35 @@ impl Gesture {
                 self.drag = Some(GestureDrag::Vector(drag));
                 Ok(())
             }
+            Some(GestureDrag::ConnectorDraw(mut drag)) => {
+                drag.x = p.cx;
+                drag.y = p.cy;
+                drag.pin = p.meta || p.ctrl;
+                drag.centre = p.shift;
+                drag.moved = drag.moved
+                    || is_past_pointer_drag_threshold(
+                        drag.start_sx,
+                        drag.start_sy,
+                        p.sx,
+                        p.sy,
+                        POINTER_DRAG_START_THRESHOLD_PX,
+                    );
+                if drag.moved {
+                    let result = editor.connector_drag(
+                        g,
+                        p.cx,
+                        p.cy,
+                        AttachModifiers {
+                            pin: drag.pin,
+                            centre: drag.centre,
+                        },
+                    );
+                    self.sync_connector_target(editor);
+                    result?;
+                }
+                self.drag = Some(GestureDrag::ConnectorDraw(drag));
+                Ok(())
+            }
             None => self.canvas.move_to(editor, g, p),
         }
     }
@@ -1092,6 +1231,20 @@ impl Gesture {
             Some(GestureDrag::Vector(drag)) => {
                 self.drag = Some(GestureDrag::Vector(drag));
             }
+            Some(GestureDrag::ConnectorDraw(drag)) => {
+                let result = editor.connector_release(
+                    g,
+                    drag.x,
+                    drag.y,
+                    drag.moved,
+                    AttachModifiers {
+                        pin: drag.pin,
+                        centre: drag.centre,
+                    },
+                );
+                self.sync_connector_target(editor);
+                result?;
+            }
             None => {
                 self.canvas.release(editor, g)?;
             }
@@ -1104,6 +1257,11 @@ impl Gesture {
         self.cursor = None;
         let mode = self.measurement_mode(editor);
         editor.set_measurement_mode(mode);
+        self.refresh_hover(editor, g)
+    }
+
+    /// Recomputes hover and cursor after image edit mode closed on its own.
+    pub fn refresh_after_image_edit(&mut self, editor: &mut Editor, g: &mut Graph) -> R<()> {
         self.refresh_hover(editor, g)
     }
 
@@ -1139,6 +1297,11 @@ impl Gesture {
                 self.drag = Some(GestureDrag::Vector(drag));
                 vector_gesture::cancel(self, editor);
                 Ok(())
+            }
+            Some(GestureDrag::ConnectorDraw(_)) => {
+                let result = editor.connector_cancel(g);
+                self.sync_connector_target(editor);
+                result
             }
             None => self.canvas.cancel(editor, g),
         };
@@ -1232,6 +1395,10 @@ impl Gesture {
 
     /// `confirmOrEditSelection` (`shell/keyboard/actions.ts:44`).
     fn confirm_or_edit_selection(&mut self, editor: &mut Editor, g: &mut Graph) -> R<()> {
+        if editor.image_edit_state().is_some() {
+            editor.end_image_edit();
+            return Ok(());
+        }
         if self.node_edit.is_some() {
             let Some(mut es) = self.node_edit.take() else {
                 return Ok(());
@@ -1690,6 +1857,15 @@ impl Gesture {
             return Ok(true);
         }
         if code == "Escape" {
+            if matches!(self.drag, Some(GestureDrag::ConnectorDraw(_))) {
+                self.cancel(editor, g)?;
+                self.cursor = None;
+                self.guide_guides.clear();
+                editor.set_layout_insert_indicator(None);
+                editor.set_overlay_id("setDropTarget", None);
+                self.shape_handle_hover = None;
+                return Ok(true);
+            }
             if matches!(self.drag, Some(GestureDrag::Handled(_))) {
                 if let Some(GestureDrag::Handled(handled)) = self.drag.take() {
                     if handled.is_escapable() && !editor.view.host.read_only {
@@ -1882,6 +2058,7 @@ impl Gesture {
     ) -> Option<ShapeHandleHover> {
         if editor.view.host.read_only
             || editor.view.active_tool != "SELECT"
+            || editor.gradient_edit_state().is_some()
             || self.node_edit.is_some()
             || editor.state.selected_ids.len() != 1
             || editor.e6.editing_text_id.is_some()
@@ -1913,10 +2090,73 @@ impl Gesture {
         if handle_drags::line_end_at(editor, g, p.cx, p.cy).is_some() {
             return Some(move_cursor());
         }
+        if let Some(cursor) = handle_drags::connector_line_cursor(self, editor, g, p.cx, p.cy) {
+            return Some(cursor);
+        }
         if let Some(cursor) = self.resize_cursor_for_selection(editor, g, p) {
             return Some(cursor);
         }
         self.rotation_cursor_for_selection(editor, g, p)
+    }
+
+    /// `refreshConnectorDrag` on keydown/keyup: Shift, Meta and Control re-attach a dragged end.
+    pub fn refresh_connector_drag(
+        &mut self,
+        editor: &mut Editor,
+        g: &mut Graph,
+        key: &str,
+        shift: bool,
+        meta: bool,
+        ctrl: bool,
+    ) -> R<()> {
+        if !matches!(key, "Shift" | "Meta" | "Control") {
+            return Ok(());
+        }
+        let Some(pointer) = self.last_pointer else {
+            return Ok(());
+        };
+        if let Some(GestureDrag::Handled(handled)) = &self.drag
+            && let Handled::ConnectorEnd(drag) = &**handled
+        {
+            let drag_connector_id = Some(drag.connector_id.clone());
+            editor.connector_endpoint_drag(
+                g,
+                pointer.cx,
+                pointer.cy,
+                AttachModifiers {
+                    pin: meta || ctrl,
+                    centre: shift,
+                },
+            )?;
+            self.sync_connector_target(editor);
+            if let Some(cid) = drag_connector_id {
+                handle_drags::refresh_connector_routing(self, editor, g, &cid)?;
+            }
+        }
+        if let Some(GestureDrag::ConnectorDraw(drag)) = self.drag.as_mut() {
+            drag.x = pointer.cx;
+            drag.y = pointer.cy;
+            drag.pin = meta || ctrl;
+            drag.centre = shift;
+            drag.moved = drag.moved
+                || is_past_pointer_drag_threshold(
+                    drag.start_sx,
+                    drag.start_sy,
+                    pointer.sx,
+                    pointer.sy,
+                    POINTER_DRAG_START_THRESHOLD_PX,
+                );
+            if drag.moved {
+                let mods = AttachModifiers {
+                    pin: drag.pin,
+                    centre: drag.centre,
+                };
+                let result = editor.connector_drag(g, pointer.cx, pointer.cy, mods);
+                self.sync_connector_target(editor);
+                result?;
+            }
+        }
+        Ok(())
     }
 
     fn update_modifier(
@@ -2024,6 +2264,7 @@ impl Gesture {
                 }
                 g.update_node_position_preview(&orig.id, preview_x, preview_y)
                     .map_err(|e| e.to_string())?;
+                handle_drags::carry_free_connector(g, &orig.id)?;
             }
             if let Some((ax, ay)) = first_applied {
                 d.applied_dx = ax;
@@ -2070,6 +2311,7 @@ impl Gesture {
         for orig in &d.originals {
             g.update_node_position_preview(&orig.id, orig.x + dx, orig.y + dy)
                 .map_err(|e| e.to_string())?;
+            handle_drags::carry_free_connector(g, &orig.id)?;
         }
         editor.set_overlay_id(
             "setDropTarget",
@@ -2404,6 +2646,11 @@ impl Gesture {
             editor.select(g, &d.duplicated_previous_selection, false)?;
         } else {
             restore_original_positions(d, g)?;
+            // `carryFreeEnds` runs on the restored `x`/`y` preview: a connector's free ends
+            // follow the line back to where it was drawn before the move.
+            for orig in &d.originals {
+                handle_drags::carry_free_connector(g, &orig.id)?;
+            }
         }
         editor.set_overlay_id("setDropTarget", None);
         editor.request_render();

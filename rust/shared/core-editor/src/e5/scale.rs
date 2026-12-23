@@ -314,6 +314,8 @@ impl Editor {
     pub fn begin_scale(&mut self, g: &mut Graph, ids: &[JsString], label: JsString) -> R<String> {
         let ids = Self::unlocked(g, ids);
         let Some(snapshot) = Self::capture_rescale(g, &ids) else {
+            // The driver's `session` is overwritten with null, forgetting any earlier session.
+            self.e5.scale = None;
             return Ok("null".to_owned());
         };
         self.begin_node_preview(g, label)?;

@@ -550,11 +550,11 @@ pub fn connect_endpoints(es: &mut NodeEditState, a: usize, b: usize) {
 
 pub fn add_vertex_at(es: &mut NodeEditState, cx: f64, cy: f64, zoom: f64) -> bool {
     let live = get_live_network(es);
-    let Ok(nearest) = core_vector::nearest_point_on_network(
-        json!(cx),
-        json!(cy),
-        live.clone(),
-        json!(HIT_THRESHOLD / zoom),
+    let Ok(nearest) = core_vector::nearest_point_on_network_ref(
+        &json!(cx),
+        &json!(cy),
+        &live,
+        &json!(HIT_THRESHOLD / zoom),
     ) else {
         return false;
     };
@@ -957,7 +957,7 @@ pub fn cut_at(es: &mut NodeEditState, cx: f64, cy: f64, zoom: f64) -> bool {
     let nearest = if vertex.is_some() {
         None
     } else {
-        core_vector::nearest_point_on_network(json!(cx), json!(cy), live.clone(), json!(threshold))
+        core_vector::nearest_point_on_network_ref(&json!(cx), &json!(cy), &live, &json!(threshold))
             .ok()
             .filter(|v| !v.is_null())
     };

@@ -189,6 +189,10 @@ fn edit_transform_zone_at(
     if es.cut_tool || editor.view.active_tool != "SELECT" {
         return None;
     }
+    // `transformBoxPoints`: fewer than two selected vertices or segments has no box.
+    if es.selected_vertices.len() + es.selected_segments.len() < 2 {
+        return None;
+    }
     let live = get_live_network(es);
     let points = core_vector::transform_box_points(
         live,
@@ -374,11 +378,11 @@ fn try_start_segment_bend(
     cy: f64,
 ) -> bool {
     let origin = vector_engine::get_live_network(es);
-    let Ok(hit) = core_vector::nearest_point_on_network(
-        json!(cx),
-        json!(cy),
-        origin.clone(),
-        json!(NODE_HIT_THRESHOLD / editor.view.place.zoom),
+    let Ok(hit) = core_vector::nearest_point_on_network_ref(
+        &json!(cx),
+        &json!(cy),
+        &origin,
+        &json!(NODE_HIT_THRESHOLD / editor.view.place.zoom),
     ) else {
         return false;
     };

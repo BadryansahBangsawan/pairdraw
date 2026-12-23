@@ -1,14 +1,14 @@
 {
   "unit": "driver.ts",
-  "files": 940,
-  "fingerprint": "e32977ddb1aab6e2",
+  "files": 953,
+  "fingerprint": "728713ca27380ba8",
   "loosened": {
     "float_tolerance": null,
     "ignore_key_order": false,
     "messages": false
   },
-  "cases": 548,
-  "cases_hash": "d0ca1c61341c4cd3",
+  "cases": 699,
+  "cases_hash": "bf16bae381a708d8",
   "coverage": {
     "lines": 120,
     "reached": 114,
@@ -21,7 +21,7 @@
       }
     ]
   },
-  "generated": 548,
+  "generated": 699,
   "dropped": 0,
   "inapplicable": 0
 }

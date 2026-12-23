@@ -126,7 +126,7 @@ fn layer_point(to_layer: GradientTransform, w: f64, h: f64, x: f64, y: f64) -> (
 type Handles = ((f64, f64), (f64, f64), (f64, f64), Option<(f64, f64)>);
 
 /// `gradientHandles(type, t, width, height)`: start, end, center and the second axis.
-fn handles(kind: &str, t: GradientTransform, w: f64, h: f64) -> Handles {
+pub fn handles(kind: &str, t: GradientTransform, w: f64, h: f64) -> Handles {
     let to_layer = invert_gradient_transform(t);
     if kind == "GRADIENT_LINEAR" {
         let start = layer_point(to_layer, w, h, 0.0, 0.5);
@@ -145,7 +145,7 @@ fn handles(kind: &str, t: GradientTransform, w: f64, h: f64) -> Handles {
 }
 
 /// `gradientStopPoint(type, t, width, height, position)`.
-fn stop_point(kind: &str, t: GradientTransform, w: f64, h: f64, position: f64) -> (f64, f64) {
+pub fn stop_point(kind: &str, t: GradientTransform, w: f64, h: f64, position: f64) -> (f64, f64) {
     if kind == "GRADIENT_ANGULAR" {
         let angle = position * 2.0 * std::f64::consts::PI;
         let to_layer = invert_gradient_transform(t);
@@ -160,8 +160,8 @@ fn stop_point(kind: &str, t: GradientTransform, w: f64, h: f64, position: f64) -
 }
 
 /// `GRADIENT_HANDLE.stopGap` and `stopSize` (gradient.ts:186).
-const STOP_GAP: f64 = 5.5;
-const STOP_SIZE: f64 = 24.0;
+pub const STOP_GAP: f64 = 5.5;
+pub const STOP_SIZE: f64 = 24.0;
 
 /// `Math.hypot(x, y) || 1`.
 fn length_or_one(x: f64, y: f64) -> f64 {
@@ -175,7 +175,7 @@ fn length_or_one(x: f64, y: f64) -> f64 {
 
 /// `createSceneGeometry(graph, preview).screenMatrix(node, viewport)`: the viewport's pan and
 /// zoom over the node's world matrix, with the previewed layer turned to the preview's angle.
-fn screen_matrix(
+pub fn screen_matrix(
     g: &Graph,
     node: &SceneNode,
     viewport: (f64, f64, f64),
@@ -299,6 +299,23 @@ pub fn edited_gradient_layout(
 }
 
 impl Editor {
+    /// The open gradient edit (`state.gradientEdit`).
+    pub fn gradient_edit_state(&self) -> Option<&GradientEdit> {
+        self.e5.gradient_edit.as_ref()
+    }
+
+    /// Sets the open gradient edit (`state.gradientEdit`).
+    pub fn set_gradient_edit_state(&mut self, edit: Option<GradientEdit>) {
+        self.e5.gradient_edit = edit;
+    }
+
+    /// Advances the selected stop of the open gradient edit.
+    pub fn set_gradient_edit_stop(&mut self, stop: f64) {
+        if let Some(edit) = self.e5.gradient_edit.as_mut() {
+            edit.stop = stop;
+        }
+    }
+
     /// `editedGradient` on the editor's `gradientEdit`, as the driver reads it.
     pub fn edited_gradient_json(&self, g: &Graph) -> String {
         let Some(e) = edited_gradient(g, self.e5.gradient_edit.as_ref()) else {

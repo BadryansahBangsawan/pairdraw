@@ -160,7 +160,13 @@ fn hover_from_json(value: Option<&Value>) -> AutoLayoutHover {
     }
 }
 
-fn read_handle_props(raw: Option<&Value>, fallback_id: &str) -> (String, String, Value) {
+fn read_handle_props(
+    raw: Option<&Value>,
+    fallback_id: &str,
+) -> Result<(String, String, Value), String> {
+    if let Some(raw) = raw {
+        canvas_input::world::validate_node_enums(raw)?;
+    }
     let src = as_object(raw);
     let id = match src.and_then(|m| m.get("id")).and_then(Value::as_str) {
         Some(id) => id.to_owned(),
@@ -248,7 +254,7 @@ fn read_handle_props(raw: Option<&Value>, fallback_id: &str) -> (String, String,
     for key in ["paddingTop", "paddingRight", "paddingBottom", "paddingLeft"] {
         props.insert(key.into(), json!(num(src.and_then(|m| m.get(key)))));
     }
-    (id, kind.to_owned(), Value::Object(props))
+    Ok((id, kind.to_owned(), Value::Object(props)))
 }
 
 fn read_flow(value: Option<&Value>) -> FlowDrag {
@@ -382,6 +388,165 @@ fn gesture_node_json(node: &SceneNode) -> Value {
     })
 }
 
+fn vec2_json(x: f64, y: f64) -> Value {
+    json!({ "x": x, "y": y })
+}
+
+fn gradient_edit_json(editor: &Editor) -> Value {
+    match editor.gradient_edit_state() {
+        Some(edit) => json!({
+            "nodeId": js_text(&edit.node),
+            "paint": match edit.paint {
+                core_editor::e5::gradient_edit::PaintList::Fills => "fills",
+                core_editor::e5::gradient_edit::PaintList::Strokes => "strokes",
+            },
+            "index": edit.index,
+            "stop": edit.stop,
+        }),
+        None => Value::Null,
+    }
+}
+
+fn gradient_layout_json(g: &Graph, editor: &Editor, viewport: (f64, f64, f64)) -> Value {
+    let Some(layout) = canvas_input::edit_handles::edited_gradient_layout(
+        g,
+        editor.gradient_edit_state(),
+        viewport,
+        None,
+    ) else {
+        return Value::Null;
+    };
+    let point = |p: canvas_input::edit_handles::Vec2| vec2_json(p.x, p.y);
+    let dots: Vec<Value> = layout
+        .dots
+        .iter()
+        .map(|(handle, point_value)| json!({ "handle": handle, "point": point(*point_value) }))
+        .collect();
+    let ellipse = match layout.ellipse {
+        Some((center, rx, ry)) => json!({
+            "center": point(center),
+            "radiusX": point(rx),
+            "radiusY": point(ry),
+        }),
+        None => Value::Null,
+    };
+    let stops: Vec<Value> = layout
+        .stops
+        .iter()
+        .map(|stop| {
+            json!({
+                "index": stop.index,
+                "anchor": point(stop.anchor),
+                "center": point(stop.center),
+                "pointing": point(stop.pointing),
+            })
+        })
+        .collect();
+    json!({
+        "type": layout.kind,
+        "dots": dots,
+        "line": { "from": point(layout.line_from), "to": point(layout.line_to) },
+        "ellipse": ellipse,
+        "stops": stops,
+    })
+}
+
+fn image_edit_json(editor: &Editor) -> Value {
+    match editor.image_edit_state() {
+        Some((node, index)) => json!({ "nodeId": js_text(&node), "index": index }),
+        None => Value::Null,
+    }
+}
+
+fn image_crop_layout_json(g: &Graph, editor: &Editor, viewport: (f64, f64, f64)) -> Value {
+    let state = editor.image_edit_state();
+    let Some(layout) =
+        canvas_input::edit_handles::edited_image_layout(g, state.as_ref(), viewport, None)
+    else {
+        return Value::Null;
+    };
+    let point = |p: canvas_input::edit_handles::Vec2| vec2_json(p.x, p.y);
+    let quad = |q: &[canvas_input::edit_handles::Vec2; 4]| -> Vec<Value> {
+        q.iter().map(|p| point(*p)).collect()
+    };
+    json!({
+        "frame": quad(&layout.frame),
+        "image": quad(&layout.image),
+        "croppable": layout.croppable,
+    })
+}
+
+fn selected_connector<'a>(editor: &Editor, g: &'a Graph) -> Option<&'a SceneNode> {
+    if editor.state.selected_ids.len() != 1 {
+        return None;
+    }
+    let node = g.node(&editor.state.selected_ids[0])?;
+    (canvas_input::world::kind_of(node) == "CONNECTOR").then_some(node)
+}
+
+fn connector_screen_ends_json(
+    g: &Graph,
+    editor: &Editor,
+    gesture: &Gesture,
+    viewport: (f64, f64, f64),
+) -> Value {
+    let Some(connector) = selected_connector(editor, g) else {
+        return Value::Null;
+    };
+    let preview = gesture
+        .canvas
+        .rotation_preview
+        .as_ref()
+        .map(|(node, angle)| (node, *angle));
+    match canvas_input::edit_handles::connector_screen_ends(g, connector, viewport, preview) {
+        Some((start, end)) => json!({
+            "start": vec2_json(start.x, start.y),
+            "end": vec2_json(end.x, end.y),
+        }),
+        None => Value::Null,
+    }
+}
+
+fn connector_route_handles_json(
+    g: &Graph,
+    editor: &Editor,
+    gesture: &Gesture,
+    viewport: (f64, f64, f64),
+) -> Value {
+    let Some(connector) = selected_connector(editor, g) else {
+        return Value::Null;
+    };
+    let preview = gesture
+        .canvas
+        .rotation_preview
+        .as_ref()
+        .map(|(node, angle)| (node, *angle));
+    let handles =
+        canvas_input::edit_handles::connector_route_handles(g, connector, viewport, preview);
+    Value::Array(
+        handles
+            .into_iter()
+            .map(|handle| match handle {
+                canvas_input::edit_handles::ConnectorRouteHandle::Curve { at } => {
+                    json!({ "kind": "curve", "at": vec2_json(at.x, at.y) })
+                }
+                canvas_input::edit_handles::ConnectorRouteHandle::Segment {
+                    index,
+                    at,
+                    vertical,
+                    length,
+                } => json!({
+                    "kind": "segment",
+                    "index": index,
+                    "at": vec2_json(at.x, at.y),
+                    "vertical": vertical,
+                    "length": length,
+                }),
+            })
+            .collect(),
+    )
+}
+
 fn gesture_snapshot(editor: &Editor, g: &Graph, gesture: &Gesture) -> Value {
     let mut nodes: Vec<Value> = g.nodes().map(gesture_node_json).collect();
     nodes.sort_by(|a, b| {
@@ -427,6 +592,7 @@ fn gesture_snapshot(editor: &Editor, g: &Graph, gesture: &Gesture) -> Value {
         Some(GestureDrag::Handled(handled)) => json!({ "type": handled.kind() }),
         Some(GestureDrag::Guide(_)) => json!({ "type": "guide" }),
         Some(GestureDrag::Vector(drag)) => json!({ "type": drag.kind() }),
+        Some(GestureDrag::ConnectorDraw(_)) => json!({ "type": "connector-draw" }),
         None => match &gesture.canvas.drag {
             Some(drag) => json!({ "type": drag.kind() }),
             None => Value::Null,
@@ -494,7 +660,22 @@ fn gesture_snapshot(editor: &Editor, g: &Graph, gesture: &Gesture) -> Value {
         }),
         None => Value::Null,
     };
+    let viewport_tuple = (
+        editor.view.place.pan_x,
+        editor.view.place.pan_y,
+        editor.view.place.zoom,
+    );
     json!({
+        "gradientEdit": gradient_edit_json(editor),
+        "gradientLayout": gradient_layout_json(g, editor, viewport_tuple),
+        "imageEdit": image_edit_json(editor),
+        "imageCropLayout": image_crop_layout_json(g, editor, viewport_tuple),
+        "connectorScreenEnds": connector_screen_ends_json(g, editor, gesture, viewport_tuple),
+        "connectorRouteHandles": connector_route_handles_json(g, editor, gesture, viewport_tuple),
+        "connectorTarget": match gesture.connector_target() {
+            Some((id, magnet)) => json!({ "nodeId": js_text(&id), "magnet": magnet }),
+            None => Value::Null,
+        },
         "nodes": nodes,
         "selectedIds": selected,
         "enteredContainerId": opt_js_text(editor.state.entered_container_id.as_ref()),
@@ -564,20 +745,27 @@ fn gesture_snapshot(editor: &Editor, g: &Graph, gesture: &Gesture) -> Value {
 }
 
 fn run_gesture(op: &Map<String, Value>) -> Result<Value, String> {
-    let nodes = op.get("nodes").and_then(Value::as_array).map(|items| {
-        Value::Array(
-            items
-                .iter()
-                .filter(|item| {
-                    as_object(Some(item))
-                        .and_then(|spec| spec.get("id"))
-                        .and_then(Value::as_str)
-                        .is_some_and(|id| !id.is_empty())
-                })
-                .cloned()
-                .collect(),
-        )
-    });
+    // Every node description is checked before a missing id drops it, as the TS driver does.
+    let nodes = match op.get("nodes").and_then(Value::as_array) {
+        Some(items) => {
+            for item in items {
+                canvas_input::world::validate_node_enums(item)?;
+            }
+            Some(Value::Array(
+                items
+                    .iter()
+                    .filter(|item| {
+                        as_object(Some(item))
+                            .and_then(|spec| spec.get("id"))
+                            .and_then(Value::as_str)
+                            .is_some_and(|id| !id.is_empty())
+                    })
+                    .cloned()
+                    .collect(),
+            ))
+        }
+        None => None,
+    };
     let world = build_world(nodes.as_ref())?;
     let mut graph = world.graph;
     let mut editor = Editor::new(&graph)?;
@@ -612,6 +800,43 @@ fn run_gesture(op: &Map<String, Value>) -> Result<Value, String> {
             editor.select(&graph, &ids, false)?;
         }
     }
+    if let Some(ge) = as_object(op.get("gradientEdit")) {
+        editor.set_gradient_edit_state(Some(core_editor::e5::gradient_edit::GradientEdit {
+            node: JsString::from(text(ge.get("nodeId")).as_str()),
+            paint: if text(ge.get("paint")) == "strokes" {
+                core_editor::e5::gradient_edit::PaintList::Strokes
+            } else {
+                core_editor::e5::gradient_edit::PaintList::Fills
+            },
+            index: num(ge.get("index")).trunc(),
+            stop: num(ge.get("stop")).trunc(),
+        }));
+    }
+    if let Some(ie) = as_object(op.get("imageEdit")) {
+        let node_id = JsString::from(text(ie.get("nodeId")).as_str());
+        let Some(index) = ie.get("index").and_then(Value::as_f64) else {
+            return Err("invalid imageEdit index".to_owned());
+        };
+        let fill_count = graph
+            .node(&node_id)
+            .and_then(|node| node.fills.value().map(|fills| fills.len()))
+            .unwrap_or(0);
+        if !index.is_finite() || index.fract() != 0.0 || index < 0.0 || index >= fill_count as f64 {
+            return Err("invalid imageEdit index".to_owned());
+        }
+        editor.set_image_edit_state(Some((node_id, index as usize)));
+    }
+    if let Some(pc) = as_object(op.get("pageColor")) {
+        editor.set_page_color(
+            &mut graph,
+            &scene_graph::types::Color {
+                r: num(pc.get("r")),
+                g: num(pc.get("g")),
+                b: num(pc.get("b")),
+                a: num(pc.get("a")),
+            },
+        )?;
+    }
     let mut gesture = Gesture::new();
     gesture.show_rulers = flag(op.get("rulers"), false);
     let mut steps = vec![gesture_snapshot(&editor, &graph, &gesture)];
@@ -624,6 +849,7 @@ fn run_gesture(op: &Map<String, Value>) -> Result<Value, String> {
         .get("startAt")
         .and_then(Value::as_f64)
         .unwrap_or(1_000_000.0);
+    let mut image_drag_start: Option<String> = None;
     for (index, step) in events.iter().enumerate() {
         let Some(spec) = as_object(Some(step)) else {
             continue;
@@ -636,6 +862,12 @@ fn run_gesture(op: &Map<String, Value>) -> Result<Value, String> {
         let kind = text(spec.get("type"));
         let old_kind = gesture.drag_kind();
         let selected_before = editor.state.selected_ids.clone();
+        let image_edit_node_before = editor.image_edit_state().map(|(id, _)| {
+            graph
+                .node(&id)
+                .map(scene_graph::types::encode_node)
+                .unwrap_or_default()
+        });
         match kind.as_str() {
             "viewport" => {
                 if let Some(zoom) = spec.get("zoom").and_then(Value::as_f64) {
@@ -700,22 +932,43 @@ fn run_gesture(op: &Map<String, Value>) -> Result<Value, String> {
                 let pointer = gesture_pointer(spec, &editor);
                 gesture.double_click(&mut editor, &mut graph, &pointer)?;
             }
+            "pageColor" => {
+                editor.set_page_color(
+                    &mut graph,
+                    &scene_graph::types::Color {
+                        r: num(spec.get("r")),
+                        g: num(spec.get("g")),
+                        b: num(spec.get("b")),
+                        a: num(spec.get("a")),
+                    },
+                )?;
+            }
+            "restyle" => {
+                let id = JsString::from(text(spec.get("id")).as_str());
+                let changes = match spec.get("changes") {
+                    Some(Value::Object(changes)) => Value::Object(changes.clone()),
+                    _ => json!({}),
+                };
+                let patch_text = serde_json::to_string(&changes).map_err(|e| e.to_string())?;
+                let patch = scene_graph::types::decode_node_patch(&patch_text)?;
+                editor.update_node(&mut graph, &id, &patch)?;
+                editor.observe_pencil_style_update(&graph, &id, &patch);
+            }
+            "deleteNode" => {
+                let id = JsString::from(text(spec.get("id")).as_str());
+                graph.delete_node(&id)?;
+            }
             "alignVertices" => {
-                let axis = text(spec.get("axis"));
-                let axis = if axis == "vertical" {
-                    "vertical"
-                } else {
-                    "horizontal"
+                let or = |key: &str, default: &str| {
+                    let word = text(spec.get(key));
+                    if word.is_empty() {
+                        default.to_owned()
+                    } else {
+                        word
+                    }
                 };
-                let mode = text(spec.get("mode"));
-                let mode = if mode == "max" {
-                    "max"
-                } else if mode == "center" {
-                    "center"
-                } else {
-                    "min"
-                };
-                gesture.node_edit_align(&mut editor, axis, mode);
+                let (axis, mode) = (or("axis", "horizontal"), or("mode", "min"));
+                gesture.node_edit_align(&mut editor, &axis, &mode);
             }
             "keydown" => {
                 let code = text(spec.get("code"));
@@ -731,16 +984,85 @@ fn run_gesture(op: &Map<String, Value>) -> Result<Value, String> {
                     gesture.key_down(&mut editor, &mut graph, &code)?;
                     gesture.selection_key_down(&mut editor, &mut graph, &chord)?;
                 }
+                let key = {
+                    let value = text(spec.get("key"));
+                    if value.is_empty() {
+                        code.clone()
+                    } else {
+                        value
+                    }
+                };
+                gesture.refresh_connector_drag(
+                    &mut editor,
+                    &mut graph,
+                    &key,
+                    flag(spec.get("shift"), false),
+                    flag(spec.get("meta"), false),
+                    flag(spec.get("ctrl"), false),
+                )?;
             }
             "keyup" => {
                 let code = text(spec.get("code"));
                 gesture.key_up(&mut editor, &mut graph, &code)?;
+                let key = {
+                    let value = text(spec.get("key"));
+                    if value.is_empty() {
+                        code.clone()
+                    } else {
+                        value
+                    }
+                };
+                gesture.refresh_connector_drag(
+                    &mut editor,
+                    &mut graph,
+                    &key,
+                    flag(spec.get("shift"), false),
+                    flag(spec.get("meta"), false),
+                    flag(spec.get("ctrl"), false),
+                )?;
             }
             _ => {}
         }
         if kind != "down" && kind != "mousedown" && editor.state.selected_ids != selected_before {
             gesture.cancel_on_selection_change(&mut editor, &mut graph, old_kind, false)?;
             gesture.value_edit_on_selection_change(&mut editor, &mut graph)?;
+        }
+        if let Some((id, _)) = editor.image_edit_state() {
+            let now = graph
+                .node(&id)
+                .map(scene_graph::types::encode_node)
+                .unwrap_or_default();
+            if old_kind.is_none() && (gesture.drag.is_some() || gesture.canvas.drag.is_some()) {
+                image_drag_start = image_edit_node_before.clone();
+            }
+            let drag_ended =
+                old_kind.is_some() && gesture.drag.is_none() && gesture.canvas.drag.is_none();
+            let committed_up =
+                drag_ended && matches!(kind.as_str(), "up" | "mouseup" | "pointerup");
+            if committed_up {
+                let changed = image_drag_start.take().is_some_and(|before| before != now);
+                if changed {
+                    editor.sync_image_edit(&graph);
+                    if editor.image_edit_state().is_none() {
+                        gesture.refresh_after_image_edit(&mut editor, &mut graph)?;
+                    }
+                }
+            } else if gesture.drag.is_none() && gesture.canvas.drag.is_none() {
+                let drag_cancelled =
+                    old_kind.is_some() && !matches!(kind.as_str(), "up" | "mouseup" | "pointerup");
+                let changed = !drag_cancelled
+                    && image_edit_node_before
+                        .as_deref()
+                        .is_some_and(|before| before != now);
+                if changed {
+                    editor.sync_image_edit(&graph);
+                    if editor.image_edit_state().is_none() {
+                        gesture.refresh_after_image_edit(&mut editor, &mut graph)?;
+                    }
+                }
+            }
+        } else {
+            image_drag_start = None;
         }
         steps.push(gesture_snapshot(&editor, &graph, &gesture));
     }
@@ -1345,7 +1667,7 @@ fn run_op(op: &Map<String, Value>) -> Result<Value, String> {
             })
         }
         "autoLayoutDrag" => {
-            let (parent_id, parent_kind, parent_props) = read_handle_props(op.get("node"), "node");
+            let (parent_id, parent_kind, parent_props) = read_handle_props(op.get("node"), "node")?;
             let parent = node_from_props(&parent_id, &parent_kind, Some(&parent_props))?;
             let raw_children = op
                 .get("children")
@@ -1355,7 +1677,7 @@ fn run_op(op: &Map<String, Value>) -> Result<Value, String> {
             let mut children = Vec::new();
             for (index, child) in raw_children.iter().enumerate() {
                 let fallback = format!("child{index}");
-                let (id, kind, props) = read_handle_props(Some(child), &fallback);
+                let (id, kind, props) = read_handle_props(Some(child), &fallback)?;
                 children.push(node_from_props(&id, &kind, Some(&props))?);
             }
             let layout = measure_auto_layout_handles_of(&parent, &children);

@@ -8,6 +8,8 @@
 pub mod auto_layout;
 pub mod click_count;
 pub mod drag_threshold;
+pub mod edit_handles;
+mod enum_check;
 pub mod gesture;
 pub mod guide_drags;
 pub mod guides;

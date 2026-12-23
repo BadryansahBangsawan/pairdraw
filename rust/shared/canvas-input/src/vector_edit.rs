@@ -211,11 +211,11 @@ pub fn hit_test_edit_segment(
     zoom: f64,
 ) -> Result<Option<usize>, String> {
     let network = state.network(false);
-    let hit = tsu::nearest_point_on_network(
-        js_number(cx),
-        js_number(cy),
-        network,
-        js_number(NODE_HIT_THRESHOLD / zoom),
+    let hit = core_vector::nearest_point_on_network_ref(
+        &js_number(cx),
+        &js_number(cy),
+        &network,
+        &js_number(NODE_HIT_THRESHOLD / zoom),
     )?;
     let Some(index) = hit.get("segmentIndex").and_then(Value::as_f64) else {
         return Ok(None);
@@ -250,19 +250,19 @@ pub fn hit_test_edit_region(
         return Ok(None);
     }
     let network = state.network(true);
-    let nearest = tsu::nearest_point_on_network(
-        js_number(cx),
-        js_number(cy),
-        network.clone(),
-        js_number(REGION_SEGMENT_CLEARANCE * iz),
+    let nearest = core_vector::nearest_point_on_network_ref(
+        &js_number(cx),
+        &js_number(cy),
+        &network,
+        &js_number(REGION_SEGMENT_CLEARANCE * iz),
     )?;
     if !nearest.is_null() {
         return Ok(None);
     }
-    let region = tsu::region_at_point(
-        network,
-        json!({ "x": cx, "y": cy }),
-        js_number((REGION_SEGMENT_CLEARANCE * iz) / 2.0),
+    let region = core_vector::region_at_point_ref(
+        &network,
+        &json!({ "x": cx, "y": cy }),
+        &js_number((REGION_SEGMENT_CLEARANCE * iz) / 2.0),
     )?;
     Ok(region.as_f64().and_then(|index| {
         if index.fract() == 0.0 && index >= 0.0 {
@@ -599,23 +599,4 @@ pub fn handle_bend_handle_move(
         target_tangent_field,
         calls,
     })
-}
-
-mod tsu {
-    pub fn nearest_point_on_network(
-        px: serde_json::Value,
-        py: serde_json::Value,
-        network: serde_json::Value,
-        threshold: serde_json::Value,
-    ) -> Result<serde_json::Value, String> {
-        core_vector::nearest_point_on_network(px, py, network, threshold)
-    }
-
-    pub fn region_at_point(
-        network: serde_json::Value,
-        point: serde_json::Value,
-        tolerance: serde_json::Value,
-    ) -> Result<serde_json::Value, String> {
-        core_vector::region_at_point(network, point, tolerance)
-    }
 }

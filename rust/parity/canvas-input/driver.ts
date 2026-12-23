@@ -9,6 +9,7 @@
  */
 // @ts-nocheck
 import { makeCanvas, setNow, useVirtualTimers, windowTarget } from './gesture-globals.mjs'
+import { DECODER_ENUMS, ENUM_VALUES } from './generated-enums.ts'
 import { effectScope, nextTick, ref } from 'vue'
 import { createEditor } from '../../../packages/core/src/editor/create.ts'
 import { opacityFromBuffer } from '../../../packages/core/src/editor/nodes.ts'
@@ -95,6 +96,17 @@ import { updateNodeEditHover } from '../../../packages/vue/src/canvas/vector-inp
 import { handleBendHandleMove } from '../../../packages/vue/src/canvas/vector-input/bend.ts'
 import { createVectorEditActions } from '../../../src/app/editor/vector/create.ts'
 import { createPenActions } from '../../../src/app/editor/pen/create.ts'
+import { editedGradientLayout } from '../../../packages/core/src/editor/gradient-edit.ts'
+import { editedImageLayout } from '../../../packages/core/src/editor/image-edit.ts'
+import {
+  connectorRouteHandles,
+  connectorScreenEnds
+} from '../../../packages/core/src/geometry/connectors.ts'
+import {
+  buildConnectorSublayers,
+  layoutConnector
+} from '../../../packages/scene-graph/src/connectors/index.ts'
+
 import { runNodeEditKey } from '../../../src/app/shell/keyboard/node-edit.ts'
 
 const asObject = (value) =>
@@ -233,7 +245,178 @@ const ENUM_PROPS = {
   layoutDirection: ['AUTO', 'LTR', 'RTL']
 }
 
+const IMAGE_BYTES = Uint8Array.from(
+  atob('iVBORw0KGgoAAAANSUhEUgAAAAQAAAAGCAIAAABrW6giAAAAEElEQVR4nGM4kWIERwyUcgAOWSDR5Wg07AAAAABJRU5ErkJggg=='),
+  (c) => c.charCodeAt(0)
+)
+const FILL_TYPES = ['SOLID', 'IMAGE', 'GRADIENT_LINEAR', 'GRADIENT_RADIAL', 'GRADIENT_ANGULAR', 'GRADIENT_DIAMOND']
+const IMAGE_MODES = ['FILL', 'FIT', 'CROP', 'TILE']
+const MAGNETS = ['NONE', 'AUTO', 'AUTO_HORIZONTAL', 'TOP', 'RIGHT', 'BOTTOM', 'LEFT', 'CENTER', 'EDGE', 'ABSOLUTE']
+const LINE_TYPES = ['ELBOWED', 'STRAIGHT', 'CURVED']
+const CAPS = ['NONE', 'ROUND', 'SQUARE', 'ARROW_LINES', 'ARROW_EQUILATERAL', 'TRIANGLE_FILLED', 'DIAMOND_FILLED', 'CIRCLE_FILLED']
+
+function finite(value) {
+  return typeof value === 'number' && Number.isFinite(value)
+}
+
+
+function invalidEnum(where, value) {
+  throw new Error(`invalid enum ${where}: ${String(value)}`)
+}
+
+/** Refuse a string outside the enum generated types name for `field`. */
+function checkEnumFields(obj, fields, where) {
+  if (!obj || typeof obj !== 'object' || Array.isArray(obj)) return
+  for (const key of Object.keys(fields)) {
+    if (!Object.hasOwn(obj, key)) continue
+    const allowed = fields[key]
+    const value = obj[key]
+    if (typeof value !== 'string' || !allowed.includes(value)) invalidEnum(`${where}.${key}`, value)
+  }
+}
+
+function checkEnumArray(value, fields, where) {
+  if (!Array.isArray(value)) return
+  value.forEach((item, index) => checkEnumFields(item, fields, `${where}[${index}]`))
+}
+
+const EFFECT_TYPE_VALUES = [
+  ...ENUM_VALUES.NoiseEffectType,
+  ...ENUM_VALUES.ShadowEffectType,
+  ...ENUM_VALUES.ShaderEffectType,
+  ...ENUM_VALUES.TextureEffectType
+]
+
+/**
+ * The Rust port decodes a `restyle` patch into the generated enum types; refuse a field value
+ * outside the matching enum at the same point, taken from the generated decode tables.
+ */
+function validatePatchEnums(changes, prefix = 'changes') {
+  if (!changes || typeof changes !== 'object' || Array.isArray(changes)) return
+  const D = DECODER_ENUMS
+  checkEnumFields(changes, D.decode_node_patch, prefix)
+  checkEnumArray(changes.strokes, D.decode_stroke, `${prefix}.strokes`)
+  checkEnumArray(changes.fills, D.decode_fill, `${prefix}.fills`)
+  checkEnumArray(changes.connectorControlPoints, D.decode_connector_control_point, `${prefix}.connectorControlPoints`)
+  checkEnumArray(changes.guides, D.decode_canvas_guide, `${prefix}.guides`)
+  checkEnumArray(changes.layoutGrids, D.decode_layout_grid, `${prefix}.layoutGrids`)
+  checkEnumArray(changes.gridTemplateRows, D.decode_grid_track, `${prefix}.gridTemplateRows`)
+  checkEnumArray(changes.gridTemplateColumns, D.decode_grid_track, `${prefix}.gridTemplateColumns`)
+  checkEnumArray(changes.textParagraphs, D.decode_text_paragraph_style, `${prefix}.textParagraphs`)
+  checkEnumArray(changes.measurements, D.decode_annotation_measurement, `${prefix}.measurements`)
+  checkEnumArray(changes.componentPropertyDefinitions, D.decode_component_property_definition, `${prefix}.componentPropertyDefinitions`)
+  checkEnumArray(changes.componentPropertyReferences, D.decode_component_property_reference, `${prefix}.componentPropertyReferences`)
+  for (const key of ['connectorStart', 'connectorEnd']) {
+    checkEnumFields(changes[key], D.decode_connector_endpoint, `${prefix}.${key}`)
+  }
+  checkEnumFields(changes.connectorLabelPosition, D.decode_connector_label_position, `${prefix}.connectorLabelPosition`)
+  const network = asObject(changes.vectorNetwork)
+  if (network) {
+    checkEnumArray(network.vertices, D.decode_vector_vertex, `${prefix}.vectorNetwork.vertices`)
+    checkEnumArray(network.regions, D.decode_vector_region, `${prefix}.vectorNetwork.regions`)
+  }
+  if (Array.isArray(changes.effects)) {
+    changes.effects.forEach((effect, index) => {
+      const item = asObject(effect)
+      if (!item) return
+      const where = `${prefix}.effects[${index}]`
+      if ('type' in item && (typeof item.type !== 'string' || !EFFECT_TYPE_VALUES.includes(item.type))) invalidEnum(`${where}.type`, item.type)
+      if ('blendMode' in item && (typeof item.blendMode !== 'string' || !ENUM_VALUES.BlendMode.includes(item.blendMode))) invalidEnum(`${where}.blendMode`, item.blendMode)
+      if ('noiseType' in item && (typeof item.noiseType !== 'string' || !ENUM_VALUES.NoiseType.includes(item.noiseType))) invalidEnum(`${where}.noiseType`, item.noiseType)
+    })
+  }
+  checkEnumArray(changes.exportSettings, D.decode_export_setting, `${prefix}.exportSettings`)
+  for (const key of ['fillGeometry', 'strokeGeometry']) {
+    const list = changes[key]
+    if (!Array.isArray(list)) continue
+    checkEnumArray(list, D.decode_geometry_path, `${prefix}.${key}`)
+    list.forEach((path, index) => {
+      const item = asObject(path)
+      if (item) checkEnumArray(item.fills, D.decode_fill, `${prefix}.${key}[${index}].fills`)
+    })
+  }
+  for (const key of ['letterSpacing', 'lineHeight']) {
+    if (changes[key] && typeof changes[key] === 'object' && !Array.isArray(changes[key])) {
+      checkEnumFields(changes[key], D.decode_text_length, `${prefix}.${key}`)
+    }
+  }
+  if (Array.isArray(changes.styleRuns)) {
+    changes.styleRuns.forEach((run, index) => {
+      const style = asObject(asObject(run)?.style)
+      const where = `${prefix}.styleRuns[${index}].style`
+      checkEnumFields(style, D.decode_character_style_override, where)
+      if (style) {
+        checkEnumArray(style.fills, D.decode_fill, `${where}.fills`)
+        checkEnumFields(style.hyperlink, D.decode_hyperlink_target, `${where}.hyperlink`)
+      }
+    })
+  }
+}
+
+function sanitizeColor(raw) {
+  const src = asObject(raw)
+  if (!src) return null
+  if (!finite(src.r) || !finite(src.g) || !finite(src.b) || !finite(src.a)) return null
+  return { r: src.r, g: src.g, b: src.b, a: src.a }
+}
+
+function sanitizeMatrix(raw) {
+  const src = asObject(raw)
+  if (!src) return null
+  for (const key of ['m00', 'm01', 'm02', 'm10', 'm11', 'm12']) if (!finite(src[key])) return null
+  return { m00: src.m00, m01: src.m01, m02: src.m02, m10: src.m10, m11: src.m11, m12: src.m12 }
+}
+
+function sanitizeFills(raw) {
+  if (!Array.isArray(raw)) return null
+  const out = []
+  for (const item of raw) {
+    const src = asObject(item)
+    if (!src) continue
+    const type = FILL_TYPES.includes(src.type) ? src.type : 'SOLID'
+    const color = sanitizeColor(src.color) ?? { r: 0, g: 0, b: 0, a: 1 }
+    const opacity = finite(src.opacity) ? src.opacity : 1
+    const visible = typeof src.visible === 'boolean' ? src.visible : true
+    const fill = { type, color, opacity, visible }
+    if (Array.isArray(src.gradientStops)) {
+      const stops = []
+      for (const entry of src.gradientStops) {
+        const stop = asObject(entry)
+        const stopColor = stop && sanitizeColor(stop.color)
+        if (!stop || !stopColor || !finite(stop.position)) continue
+        stops.push({ color: stopColor, position: stop.position })
+      }
+      fill.gradientStops = stops
+    }
+    if (src.gradientTransform) {
+      const t = sanitizeMatrix(src.gradientTransform)
+      if (t) fill.gradientTransform = t
+    }
+    if (typeof src.imageHash === 'string') fill.imageHash = src.imageHash
+    if (IMAGE_MODES.includes(src.imageScaleMode)) fill.imageScaleMode = src.imageScaleMode
+    if (src.imageTransform) {
+      const t = sanitizeMatrix(src.imageTransform)
+      if (t) fill.imageTransform = t
+    }
+    if (finite(src.imageRotation)) fill.imageRotation = src.imageRotation
+    if (finite(src.scale)) fill.scale = src.scale
+    out.push(fill)
+  }
+  return out
+}
+
+function sanitizeEndpoint(raw) {
+  const src = asObject(raw)
+  if (!src) return null
+  const magnet = MAGNETS.includes(src.magnet) ? src.magnet : 'AUTO'
+  const pos = asObject(src.position)
+  const position = pos && finite(pos.x) && finite(pos.y) ? { x: pos.x, y: pos.y } : { x: 0, y: 0 }
+  const nodeId = typeof src.nodeId === 'string' ? src.nodeId : null
+  return { magnet, nodeId, position }
+}
+
 function sanitizeProps(raw) {
+  validatePatchEnums(raw, 'props')
   const src = asObject(raw) ?? {}
   const out = {}
   for (const key of NUMBER_PROPS) {
@@ -349,6 +532,15 @@ function sanitizeProps(raw) {
       innerRadius: arc.innerRadius
     }
   }
+  const fills = sanitizeFills(src.fills)
+  if (fills) out.fills = fills
+  const start = sanitizeEndpoint(src.connectorStart)
+  if (start) out.connectorStart = start
+  const end = sanitizeEndpoint(src.connectorEnd)
+  if (end) out.connectorEnd = end
+  if (LINE_TYPES.includes(src.connectorLineType)) out.connectorLineType = src.connectorLineType
+  if (CAPS.includes(src.connectorStartCap)) out.connectorStartCap = src.connectorStartCap
+  if (CAPS.includes(src.connectorEndCap)) out.connectorEndCap = src.connectorEndCap
   return out
 }
 
@@ -357,6 +549,7 @@ function buildGraph(rawNodes) {
   const page = graph.getPages()[0].id
   for (const raw of Array.isArray(rawNodes) ? rawNodes : []) {
     const spec = asObject(raw) ?? {}
+    validatePatchEnums(spec, 'node')
     const id = text(spec.id)
     const rawType = text(spec.type)
     const type = NODE_TYPE_SET.has(rawType) ? rawType : 'RECTANGLE'
@@ -437,6 +630,7 @@ const NODE_KINDS = new Set([
 ])
 
 function readHandleNode(raw, fallbackId) {
+  validatePatchEnums(raw, 'node')
   const src = asObject(raw) ?? {}
   const rawType = text(src.type)
   const rawMode = text(src.layoutMode)
@@ -731,7 +925,60 @@ function gestureSnapshot(editor, graph, input) {
   const hover = state.autoLayoutHover
   const shapeHover = state.shapeHandleHover
   const guides = Array.isArray(state.snapGuides) ? state.snapGuides : []
+  const gradientLayoutRaw = editedGradientLayout(graph, state.gradientEdit ?? null, state)
+  const gradientLayout = gradientLayoutRaw
+    ? {
+        type: gradientLayoutRaw.type,
+        dots: gradientLayoutRaw.dots.map((d) => ({ handle: d.handle, point: d.point })),
+        line: gradientLayoutRaw.line,
+        ellipse: gradientLayoutRaw.ellipse ?? null,
+        stops: gradientLayoutRaw.stops
+      }
+    : null
+  const imageCropLayout = editedImageLayout(graph, state.imageEdit ?? null, state) ?? null
+  const onlySelected =
+    state.selectedIds.size === 1 ? graph.getNode([...state.selectedIds][0]) : null
+  const connector =
+    onlySelected?.type === 'CONNECTOR' ? onlySelected : null
+  const connectorEnds = connector
+    ? connectorScreenEnds(graph, connector, state, state.rotationPreview ?? null)
+    : null
+  const routeHandles = connector
+    ? connectorRouteHandles(graph, connector, state, state.rotationPreview ?? null)
+    : null
   return {
+    gradientEdit: state.gradientEdit
+      ? {
+          nodeId: text(state.gradientEdit.nodeId),
+          paint: text(state.gradientEdit.paint) || 'fills',
+          index: num(state.gradientEdit.index),
+          stop: num(state.gradientEdit.stop)
+        }
+      : null,
+    gradientLayout,
+    imageEdit: state.imageEdit
+      ? { nodeId: text(state.imageEdit.nodeId), index: num(state.imageEdit.index) }
+      : null,
+    imageCropLayout: imageCropLayout
+      ? {
+          frame: imageCropLayout.frame.map((p) => ({ x: p.x, y: p.y })),
+          image: imageCropLayout.image.map((p) => ({ x: p.x, y: p.y })),
+          croppable: !!imageCropLayout.croppable
+        }
+      : null,
+    connectorScreenEnds: connectorEnds
+      ? { start: connectorEnds.start, end: connectorEnds.end }
+      : null,
+    connectorRouteHandles: routeHandles
+      ? routeHandles.map((h) =>
+          h.kind === 'curve'
+            ? { kind: 'curve', at: h.at }
+            : { kind: 'segment', index: h.index, at: h.at, vertical: h.vertical, length: h.length }
+        )
+      : null,
+    connectorTarget: state.connectorTarget
+      ? { nodeId: state.connectorTarget.nodeId, magnet: state.connectorTarget.magnet }
+      : null,
     nodes: [...graph.getAllNodes()]
       .map((node) => gestureNode(node))
       .sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0)),
@@ -885,8 +1132,10 @@ function buildGestureGraph(rawNodes) {
   let seq = 0
   const graph = new SceneGraph(() => `__gen_${++seq}`)
   const page = graph.getPages()[0].id
+  const connectors = []
   for (const raw of Array.isArray(rawNodes) ? rawNodes : []) {
     const spec = asObject(raw) ?? {}
+    validatePatchEnums(spec, 'node')
     const id = text(spec.id)
     if (!id) continue
     const rawType = text(spec.type)
@@ -898,7 +1147,19 @@ function buildGestureGraph(rawNodes) {
           ? page
           : parentRaw
         : page
-    graph.createNodeWithId(id, type, parentId, sanitizeProps(spec.props))
+    const node = graph.createNodeWithId(id, type, parentId, sanitizeProps(spec.props))
+    if (type === 'CONNECTOR') connectors.push(node)
+    for (const fill of node.fills ?? []) {
+      if (fill?.type === 'IMAGE' && fill.imageHash && !graph.images.has(fill.imageHash)) {
+        graph.images.set(fill.imageHash, IMAGE_BYTES)
+      }
+    }
+  }
+  for (const connector of connectors) {
+    if (connector.childIds.length === 0) {
+      buildConnectorSublayers(graph, connector)
+      layoutConnector(graph, connector)
+    }
   }
   return { graph, page }
 }
@@ -955,6 +1216,30 @@ async function runGesture(op) {
   if (typeof op.tool === 'string') editor.state.activeTool = op.tool
   if (Array.isArray(op.selection) && op.selection.length > 0) {
     editor.select(stringList(op.selection))
+  }
+  if (op.gradientEdit) {
+    const ge = asObject(op.gradientEdit) ?? {}
+    editor.state.gradientEdit = {
+      nodeId: text(ge.nodeId),
+      paint: text(ge.paint) === 'strokes' ? 'strokes' : 'fills',
+      index: Math.trunc(num(ge.index)),
+      stop: Math.trunc(num(ge.stop))
+    }
+  }
+  if (op.imageEdit) {
+    const ie = asObject(op.imageEdit) ?? {}
+    const nodeId = text(ie.nodeId)
+    const index = ie.index
+    const fills = graph.getNode(nodeId)?.fills
+    const count = Array.isArray(fills) ? fills.length : 0
+    if (typeof index !== 'number' || !Number.isFinite(index) || !Number.isInteger(index) || index < 0 || index >= count) {
+      throw new Error('invalid imageEdit index')
+    }
+    editor.state.imageEdit = { nodeId, index }
+  }
+  if (op.pageColor) {
+    const pc = asObject(op.pageColor) ?? {}
+    editor.setPageColor({ r: num(pc.r), g: num(pc.g), b: num(pc.b), a: num(pc.a) })
   }
   Object.assign(editor, createVectorEditActions(editor, editor.state))
   const penActions = createPenActions(editor, editor.state)
@@ -1102,6 +1387,14 @@ async function runGesture(op) {
         editor.select(stringList(spec.ids), flag(spec.additive, false))
       } else if (type === 'alignVertices') {
         editor.nodeEditAlignVertices(text(spec.axis) || 'horizontal', text(spec.mode) || 'min')
+      } else if (type === 'pageColor') {
+        editor.setPageColor({ r: num(spec.r), g: num(spec.g), b: num(spec.b), a: num(spec.a) })
+      } else if (type === 'restyle') {
+        const changes = asObject(spec.changes) ?? {}
+        validatePatchEnums(changes)
+        editor.updateNode(text(spec.id), changes)
+      } else if (type === 'deleteNode') {
+        graph.deleteNode(text(spec.id))
       } else if (type === 'valueEditUpdate') {
         input.updateAutoLayoutValueEdit(num(spec.value))
       } else if (type === 'valueEditCommit') {

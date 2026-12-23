@@ -907,6 +907,26 @@ impl CanvasInput {
     /// `pressCanvasTool`: the middle button pans with any tool, Space pans, others go to the
     /// active tool. Returns whether a drag started.
     pub fn press(&mut self, editor: &mut Editor, g: &mut Graph, p: Pointer) -> R<bool> {
+        self.press_impl(editor, g, p, true)
+    }
+
+    /// `handleSelectDown` after an open gradient or image edit has suppressed selection handles.
+    pub fn press_without_handles(
+        &mut self,
+        editor: &mut Editor,
+        g: &mut Graph,
+        p: Pointer,
+    ) -> R<bool> {
+        self.press_impl(editor, g, p, false)
+    }
+
+    fn press_impl(
+        &mut self,
+        editor: &mut Editor,
+        g: &mut Graph,
+        p: Pointer,
+        handles: bool,
+    ) -> R<bool> {
         editor.set_measurement_mode("off");
         // `onMouseDown`: a press takes the view over from a glide, where it is.
         editor.stop_viewport_tween(false);
@@ -922,7 +942,7 @@ impl CanvasInput {
         }
         match tool {
             "HAND" => self.start_pan(editor, p),
-            "SELECT" | "SCALE" => self.select_down(editor, g, p)?,
+            "SELECT" | "SCALE" => self.select_down_with_handles(editor, g, p, handles)?,
             "PEN" => {
                 self.commit_text(editor, g)?;
                 self.start_pen(editor, p);
@@ -1422,11 +1442,17 @@ impl CanvasInput {
     // --- select (shared/input/select.ts) ----------------------------------------------------
 
     /// `handleSelectDown` (`select.ts:180`).
-    fn select_down(&mut self, editor: &mut Editor, g: &mut Graph, p: Pointer) -> R<()> {
+    fn select_down_with_handles(
+        &mut self,
+        editor: &mut Editor,
+        g: &mut Graph,
+        p: Pointer,
+        handles: bool,
+    ) -> R<()> {
         if self.text.is_some() {
             self.commit_text(editor, g)?;
         }
-        if editor.profile().edits && self.try_start_handle_drag(editor, g, &p)? {
+        if handles && editor.profile().edits && self.try_start_handle_drag(editor, g, &p)? {
             return Ok(());
         }
         let deep = p.deep();

@@ -22,13 +22,15 @@ pub fn live_stroke(editor: &Editor) -> Option<PencilLiveStroke> {
     if points.is_empty() {
         return None;
     }
-    let color = sg_color::readable_foreground(serde_json::json!({
-        "r": 0.96, "g": 0.96, "b": 0.96, "a": 1
-    }))
-    .unwrap_or_else(|_| serde_json::json!({ "r": 0, "g": 0, "b": 0, "a": 1 }));
+    let preview = editor.pencil_preview()?;
     Some(PencilLiveStroke {
         points,
-        color,
-        weight: 2.0,
+        color: serde_json::json!({
+            "r": preview.color.r,
+            "g": preview.color.g,
+            "b": preview.color.b,
+            "a": preview.color.a,
+        }),
+        weight: preview.weight,
     })
 }

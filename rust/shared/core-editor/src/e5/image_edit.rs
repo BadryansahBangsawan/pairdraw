@@ -182,14 +182,14 @@ fn editable_image_fill_index(node: &SceneNode, index: Option<f64>) -> Option<usi
 }
 
 /// The image fill being edited, with what `editedImage` works out of it.
-struct Edited {
-    fills: Vec<Fill>,
-    index: usize,
-    transform: Matrix,
+pub struct Edited {
+    pub fills: Vec<Fill>,
+    pub index: usize,
+    pub transform: Matrix,
 }
 
 /// `editedImage(graph, edit)` (image-edit.ts:116).
-fn edited_image(g: &Graph, node_id: &JsString, index: usize) -> Option<Edited> {
+pub fn edited_image(g: &Graph, node_id: &JsString, index: usize) -> Option<Edited> {
     let node = g.node(node_id)?;
     let fills = node.fills.value()?;
     let fill = fills.get(index)?;
@@ -213,7 +213,7 @@ fn edited_image(g: &Graph, node_id: &JsString, index: usize) -> Option<Edited> {
 }
 
 /// `fillsWith(edited, transform)`: the layer's fills with that one a crop.
-fn fills_with(edited: &Edited) -> Vec<Fill> {
+pub fn fills_with(edited: &Edited) -> Vec<Fill> {
     let mut fills = edited.fills.clone();
     if let Some(fill) = fills.get_mut(edited.index) {
         fill.image_scale_mode = scene_graph::types::Field::Value(ImageScaleMode::Crop);
@@ -222,10 +222,78 @@ fn fills_with(edited: &Edited) -> Vec<Fill> {
     fills
 }
 
+/// `imageEditCrops(graph, node)` (image-edit.ts:84).
+pub fn image_edit_crops(g: &Graph, node: &SceneNode) -> bool {
+    const CROPPABLE: [&str; 6] = [
+        "RECTANGLE",
+        "ROUNDED_RECTANGLE",
+        "ELLIPSE",
+        "STAR",
+        "POLYGON",
+        "FRAME",
+    ];
+    if !CROPPABLE.contains(&kind(node))
+        || node.child_ids.value().is_some_and(|ids| !ids.is_empty())
+        || node
+            .layout_mode
+            .value()
+            .is_some_and(|m| m.as_str() != "NONE")
+    {
+        return false;
+    }
+    let laid_out = node
+        .parent_id
+        .value()
+        .and_then(Option::as_ref)
+        .and_then(|id| g.node(id))
+        .is_some_and(|parent| {
+            parent
+                .layout_mode
+                .value()
+                .is_some_and(|m| m.as_str() != "NONE")
+        });
+    !laid_out
+        || node
+            .layout_positioning
+            .value()
+            .is_some_and(|p| p.as_str() == "ABSOLUTE")
+}
+
 impl Editor {
     /// `canEditImageOf(nodeId, index)`.
     pub fn can_edit_image(&self, g: &Graph, id: &JsString, index: Option<f64>) -> bool {
         self.profile().edits && has_editable_image(g, id, index)
+    }
+
+    /// The open image edit (`state.imageEdit`): its layer and fill index.
+    pub fn image_edit_state(&self) -> Option<(JsString, usize)> {
+        self.e5
+            .image_edit
+            .as_ref()
+            .map(|edit| (edit.node.clone(), edit.index))
+    }
+
+    /// Sets the image edit directly (the interface's `state.imageEdit` seam).
+    pub fn set_image_edit_state(&mut self, edit: Option<(JsString, usize)>) {
+        self.e5.image_edit = edit.map(|(node, index)| ImageEdit { node, index });
+    }
+
+    /// Checks the open image edit after a committed node update: a layer that lost its
+    /// editable image, or turned back to Fit or Tile, leaves image edit mode.
+    pub fn sync_image_edit(&mut self, g: &Graph) {
+        let Some((node_id, index)) = self.image_edit_state() else {
+            return;
+        };
+        let mode = g
+            .node(&node_id)
+            .and_then(|n| n.fills.value())
+            .and_then(|fills| fills.get(index))
+            .and_then(|f| f.image_scale_mode.value().copied());
+        if !self.can_edit_image(g, &node_id, Some(index as f64))
+            || matches!(mode, Some(ImageScaleMode::Fit | ImageScaleMode::Tile))
+        {
+            self.end_image_edit();
+        }
     }
 
     /// `endImageEdit()`.

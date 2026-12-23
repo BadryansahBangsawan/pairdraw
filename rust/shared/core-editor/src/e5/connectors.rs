@@ -232,6 +232,8 @@ fn clamp(x: f64, max: f64) -> f64 {
 #[derive(Clone, Debug)]
 pub(crate) struct Attachment {
     pub endpoint: ConnectorEndpoint,
+    /// The layer and magnet the canvas outlines (`ConnectorTarget`).
+    pub target: Option<(JsString, String)>,
 }
 
 /// `connectorAttachment(graph, pageId, point, options)` (attach.ts:213).
@@ -259,6 +261,7 @@ fn connector_attachment(
     let Some((id, hit_magnet)) = hit else {
         return Attachment {
             endpoint: free_endpoint(point.0, point.1),
+            target: None,
         };
     };
     let dropped = if straight || mods.centre {
@@ -271,6 +274,7 @@ fn connector_attachment(
     if dropped != "ABSOLUTE" && dropped != "NONE" {
         return Attachment {
             endpoint: bound_endpoint(&id, magnet(dropped)),
+            target: Some((id, dropped.to_owned())),
         };
     }
     let position = match g.node(&id) {
@@ -291,9 +295,10 @@ fn connector_attachment(
     Attachment {
         endpoint: ConnectorEndpoint {
             magnet: magnet(dropped),
-            node_id: Some(id),
+            node_id: Some(id.clone()),
             position,
         },
+        target: Some((id, dropped.to_owned())),
     }
 }
 
@@ -454,6 +459,16 @@ impl Editor {
         )
     }
 
+    /// `state.connectorTarget`: the layer and magnet a connector end would attach to.
+    pub fn connector_target(&self) -> Option<(JsString, String)> {
+        self.e5.connector_target.clone()
+    }
+
+    fn set_connector_target(&mut self, target: Option<(JsString, String)>) {
+        self.e5.connector_target = target;
+        self.request_repaint();
+    }
+
     // --- draw.ts ----------------------------------------------------------------------------
 
     /// `connectorHover(x, y, modifiers)`.
@@ -467,8 +482,8 @@ impl Editor {
         if self.e5.draft.as_ref().is_some_and(|d| d.clicked) {
             return self.connector_drag(g, x, y, mods);
         }
-        // `setTarget`: the layer an end would attach to is outlined.
-        self.request_repaint();
+        let target = self.attach_at(g, x, y, false, None, mods).target;
+        self.set_connector_target(target);
         Ok(())
     }
 
@@ -497,10 +512,9 @@ impl Editor {
         let Some(draft) = self.e5.draft.clone() else {
             return Ok(());
         };
-        let endpoint = self
-            .attach_at(g, x, y, false, draft.connector_id.as_ref(), mods)
-            .endpoint;
-        self.request_repaint();
+        let attached = self.attach_at(g, x, y, false, draft.connector_id.as_ref(), mods);
+        self.set_connector_target(attached.target);
+        let endpoint = attached.endpoint;
         match &draft.connector_id {
             None => {
                 let page = self.state.current_page_id.clone();
@@ -553,6 +567,7 @@ impl Editor {
         let Some(done) = self.e5.draft.take() else {
             return Ok(());
         };
+        self.set_connector_target(None);
         self.request_repaint();
         let Some(id) = done.connector_id else {
             return Ok(());
@@ -574,6 +589,7 @@ impl Editor {
     /// `connectorCancel()`.
     pub fn connector_cancel(&mut self, g: &mut Graph) -> R<()> {
         let current = self.e5.draft.take();
+        self.set_connector_target(None);
         self.request_repaint();
         if let Some(draft) = current
             && let Some(id) = draft.connector_id
@@ -627,6 +643,7 @@ impl Editor {
             .value()
             .is_some_and(|t| *t == ConnectorLineType::Straight);
         let attached = self.attach_at(g, x, y, straight, Some(&drag.connector_id), mods);
+        self.e5.connector_target = attached.target;
         self.preview_update(
             g,
             &drag.connector_id,
@@ -637,6 +654,7 @@ impl Editor {
     /// `connectorEndpointCommit()`.
     pub fn connector_endpoint_commit(&mut self, g: &mut Graph) -> R<()> {
         let current = self.e5.endpoint.take();
+        self.e5.connector_target = None;
         let connector = current
             .as_ref()
             .and_then(|c| g.node(&c.connector_id))
@@ -675,6 +693,7 @@ impl Editor {
 
     /// `connectorEndpointCancel()`.
     pub fn connector_endpoint_cancel(&mut self, g: &mut Graph) -> R<()> {
+        self.e5.connector_target = None;
         if self.e5.endpoint.take().is_some() {
             self.cancel_preview(g)?;
         }

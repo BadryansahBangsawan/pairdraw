@@ -719,6 +719,7 @@ pub(crate) fn settle(script: &mut Script, g: &mut Graph) {
         if let Some(editor) = s.editor.as_mut() {
             editor.schedule_component_syncs(&recorded);
             editor.observe_pencil_style(&recorded);
+            let _ = editor.observe_page_color(g, &recorded);
             editor.observe_image_edit(g, &recorded);
             let _ = editor.observe_preview_events(g, &recorded);
             for event in &recorded {

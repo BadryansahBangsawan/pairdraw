@@ -61,13 +61,13 @@ fn page_id(editor: &Editor) -> String {
     js_text(&editor.state.current_page_id)
 }
 
-fn viewport(editor: &Editor) -> GuideViewport {
+fn viewport(editor: &Editor, canvas_size: (f64, f64)) -> GuideViewport {
     GuideViewport {
         pan_x: editor.view.place.pan_x,
         pan_y: editor.view.place.pan_y,
         zoom: editor.view.place.zoom,
-        width: 800.0,
-        height: 600.0,
+        width: canvas_size.0,
+        height: canvas_size.1,
     }
 }
 
@@ -92,8 +92,21 @@ fn cursor_for(axis: &str) -> String {
     }
 }
 
-fn hit_test(editor: &Editor, g: &Graph, sx: f64, sy: f64) -> Option<crate::guides::GuideHit> {
-    hit_test_guides(g, &page_id(editor), &viewport(editor), sx, sy, 5.0)
+fn hit_test(
+    editor: &Editor,
+    g: &Graph,
+    sx: f64,
+    sy: f64,
+    canvas_size: (f64, f64),
+) -> Option<crate::guides::GuideHit> {
+    hit_test_guides(
+        g,
+        &page_id(editor),
+        &viewport(editor, canvas_size),
+        sx,
+        sy,
+        5.0,
+    )
 }
 
 /// `ownerAt(cx, cy)`: the nearest frame or component under the pointer, else the page.
@@ -161,7 +174,7 @@ pub fn hover_cursor(
         gesture.guide_hovered = None;
         return Some(cursor_for(axis));
     }
-    let hit = hit_test(editor, g, sx, sy);
+    let hit = hit_test(editor, g, sx, sy, gesture.canvas_size);
     gesture.guide_hovered = hit.as_ref().map(|hit| GuideSelection {
         owner_id: js(&hit.owner_id),
         guide_id: js(&hit.guide_id),
@@ -181,7 +194,7 @@ pub fn try_start_existing(
     if ruler_axis(sx, sy).is_some() {
         return false;
     }
-    let Some(hit) = hit_test(editor, g, sx, sy) else {
+    let Some(hit) = hit_test(editor, g, sx, sy, gesture.canvas_size) else {
         return false;
     };
     let axis = axis_for(hit.axis);
@@ -493,4 +506,30 @@ pub fn clear_overlays(gesture: &mut Gesture) {
 /// `mouseleave`'s `editor.setHoveredGuide(null)`.
 pub fn clear_hovered(gesture: &mut Gesture) {
     gesture.guide_hovered = None;
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::world::build_world;
+    use core_editor::Editor;
+
+    #[test]
+    fn canvas_size_bounds_guide_hit_testing() {
+        let mut world = build_world(None).unwrap();
+        let page = world.page();
+        let patch = scene_graph::types::decode_node_patch(
+            r#"{"guides":[{"axis":"x","position":700,"id":"g"}]}"#,
+        )
+        .unwrap();
+        world.graph.update_node(&page, patch).unwrap();
+        let graph = world.graph;
+        let editor = Editor::new(&graph).unwrap();
+        let mut gesture = Gesture::default();
+        assert!(hover_cursor(&mut gesture, &editor, &graph, 700.0, 700.0).is_none());
+        gesture.canvas_size = (1200.0, 900.0);
+        let cursor = hover_cursor(&mut gesture, &editor, &graph, 700.0, 700.0);
+        assert!(cursor.is_some());
+        assert!(gesture.guide_hovered.is_some());
+    }
 }

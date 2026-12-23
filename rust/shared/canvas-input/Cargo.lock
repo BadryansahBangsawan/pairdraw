@@ -107,6 +107,8 @@ dependencies = [
  "serde",
  "serde_json",
  "sg-color",
+ "sg-gradient",
+ "sg-images",
  "sg-vector-network",
 ]
 

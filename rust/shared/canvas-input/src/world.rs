@@ -4,6 +4,7 @@
 use std::cell::RefCell;
 use std::rc::Rc;
 
+use crate::enum_check::{validate_patch_enums, validate_patch_enums_obj};
 use scene_graph::scene::Graph;
 use scene_graph::scene::defaults::create_default_node;
 use scene_graph::types::{Field, JsString, NodeType, SceneNode, decode_node_patch};
@@ -54,6 +55,146 @@ fn normalize_kind(value: Option<&Value>) -> String {
         Some(kind) if NODE_TYPES.contains(&kind) => kind.to_owned(),
         _ => "RECTANGLE".to_owned(),
     }
+}
+
+const IMAGE_BYTES: [u8; 73] = [
+    137, 80, 78, 71, 13, 10, 26, 10, 0, 0, 0, 13, 73, 72, 68, 82, 0, 0, 0, 4, 0, 0, 0, 6, 8, 2, 0,
+    0, 0, 107, 91, 168, 34, 0, 0, 0, 16, 73, 68, 65, 84, 120, 156, 99, 56, 145, 98, 4, 71, 12, 148,
+    114, 0, 14, 89, 32, 209, 229, 104, 52, 236, 0, 0, 0, 0, 73, 69, 78, 68, 174, 66, 96, 130,
+];
+
+fn finite(value: Option<&Value>) -> Option<f64> {
+    value.and_then(Value::as_f64).filter(|v| v.is_finite())
+}
+
+fn sanitize_color(raw: Option<&Value>) -> Option<Value> {
+    let map = raw.and_then(Value::as_object)?;
+    Some(json!({
+        "r": finite(map.get("r"))?,
+        "g": finite(map.get("g"))?,
+        "b": finite(map.get("b"))?,
+        "a": finite(map.get("a"))?,
+    }))
+}
+
+fn sanitize_matrix(raw: Option<&Value>) -> Option<Value> {
+    let map = raw.and_then(Value::as_object)?;
+    Some(json!({
+        "m00": finite(map.get("m00"))?,
+        "m01": finite(map.get("m01"))?,
+        "m02": finite(map.get("m02"))?,
+        "m10": finite(map.get("m10"))?,
+        "m11": finite(map.get("m11"))?,
+        "m12": finite(map.get("m12"))?,
+    }))
+}
+
+fn sanitize_fills(raw: Option<&Value>) -> Option<Value> {
+    let items = raw.and_then(Value::as_array)?;
+    let mut out = Vec::new();
+    for item in items {
+        let Some(src) = item.as_object() else {
+            continue;
+        };
+        let kind = match src.get("type").and_then(Value::as_str) {
+            Some(t)
+                if matches!(
+                    t,
+                    "SOLID"
+                        | "IMAGE"
+                        | "GRADIENT_LINEAR"
+                        | "GRADIENT_RADIAL"
+                        | "GRADIENT_ANGULAR"
+                        | "GRADIENT_DIAMOND"
+                ) =>
+            {
+                t
+            }
+            _ => "SOLID",
+        };
+        let color = sanitize_color(src.get("color")).unwrap_or(json!({"r":0,"g":0,"b":0,"a":1}));
+        let opacity = finite(src.get("opacity")).unwrap_or(1.0);
+        let visible = src.get("visible").and_then(Value::as_bool).unwrap_or(true);
+        let mut fill = serde_json::Map::new();
+        fill.insert("type".to_owned(), json!(kind));
+        fill.insert("color".to_owned(), color);
+        fill.insert("opacity".to_owned(), json!(opacity));
+        fill.insert("visible".to_owned(), json!(visible));
+        if let Some(stops_raw) = src.get("gradientStops").and_then(Value::as_array) {
+            let mut stops = Vec::new();
+            for entry in stops_raw {
+                let Some(stop) = entry.as_object() else {
+                    continue;
+                };
+                let Some(stop_color) = sanitize_color(stop.get("color")) else {
+                    continue;
+                };
+                let Some(position) = finite(stop.get("position")) else {
+                    continue;
+                };
+                stops.push(json!({ "color": stop_color, "position": position }));
+            }
+            fill.insert("gradientStops".to_owned(), Value::Array(stops));
+        }
+        if let Some(t) = sanitize_matrix(src.get("gradientTransform")) {
+            fill.insert("gradientTransform".to_owned(), t);
+        }
+        if let Some(hash) = src.get("imageHash").and_then(Value::as_str) {
+            fill.insert("imageHash".to_owned(), json!(hash));
+        }
+        if let Some(mode) = src.get("imageScaleMode").and_then(Value::as_str)
+            && matches!(mode, "FILL" | "FIT" | "CROP" | "TILE")
+        {
+            fill.insert("imageScaleMode".to_owned(), json!(mode));
+        }
+        if let Some(t) = sanitize_matrix(src.get("imageTransform")) {
+            fill.insert("imageTransform".to_owned(), t);
+        }
+        if let Some(rot) = finite(src.get("imageRotation")) {
+            fill.insert("imageRotation".to_owned(), json!(rot));
+        }
+        if let Some(scale) = finite(src.get("scale")) {
+            fill.insert("scale".to_owned(), json!(scale));
+        }
+        out.push(Value::Object(fill));
+    }
+    Some(Value::Array(out))
+}
+
+fn sanitize_endpoint(raw: Option<&Value>) -> Option<Value> {
+    let src = raw?.as_object()?;
+    let magnet = match src.get("magnet").and_then(Value::as_str) {
+        Some(m)
+            if matches!(
+                m,
+                "NONE"
+                    | "AUTO"
+                    | "AUTO_HORIZONTAL"
+                    | "TOP"
+                    | "RIGHT"
+                    | "BOTTOM"
+                    | "LEFT"
+                    | "CENTER"
+                    | "EDGE"
+                    | "ABSOLUTE"
+            ) =>
+        {
+            m
+        }
+        _ => "AUTO",
+    };
+    let pos = src.get("position").and_then(Value::as_object);
+    let position = match pos {
+        Some(p) if finite(p.get("x")).is_some() && finite(p.get("y")).is_some() => {
+            json!({"x": finite(p.get("x")).unwrap_or(0.0), "y": finite(p.get("y")).unwrap_or(0.0)})
+        }
+        _ => json!({"x": 0.0, "y": 0.0}),
+    };
+    let node_id = match src.get("nodeId").and_then(Value::as_str) {
+        Some(id) => json!(id),
+        None => Value::Null,
+    };
+    Some(json!({ "magnet": magnet, "nodeId": node_id, "position": position }))
 }
 
 /// The prop fields the parity scripts may set, normalised the same way the TS driver does before
@@ -189,7 +330,51 @@ pub fn sanitize_props(props: Option<&Value>) -> Value {
             );
         }
     }
+    if let Some(fills) = sanitize_fills(map.get("fills")) {
+        out.insert("fills".to_owned(), fills);
+    }
+    if let Some(start) = sanitize_endpoint(map.get("connectorStart")) {
+        out.insert("connectorStart".to_owned(), start);
+    }
+    if let Some(end) = sanitize_endpoint(map.get("connectorEnd")) {
+        out.insert("connectorEnd".to_owned(), end);
+    }
+    if let Some(kind) = map.get("connectorLineType").and_then(Value::as_str)
+        && matches!(kind, "ELBOWED" | "STRAIGHT" | "CURVED")
+    {
+        out.insert("connectorLineType".to_owned(), json!(kind));
+    }
+    for key in ["connectorStartCap", "connectorEndCap"] {
+        if let Some(cap) = map.get(key).and_then(Value::as_str)
+            && matches!(
+                cap,
+                "NONE"
+                    | "ROUND"
+                    | "SQUARE"
+                    | "ARROW_LINES"
+                    | "ARROW_EQUILATERAL"
+                    | "TRIANGLE_FILLED"
+                    | "DIAMOND_FILLED"
+                    | "CIRCLE_FILLED"
+            )
+        {
+            out.insert(key.to_owned(), json!(cap));
+        }
+    }
     Value::Object(out)
+}
+
+fn build_connector_sublayers(graph: &mut Graph, connector: &JsString) -> Result<(), String> {
+    let grey = 117.0 / 255.0;
+    let line = format!(
+        "{{\"name\":\"Line\",\"vectorNetwork\":{{\"vertices\":[],\"segments\":[],\"regions\":[]}},\"fills\":[],\"strokes\":[{{\"type\":\"SOLID\",\"color\":{{\"r\":{grey},\"g\":{grey},\"b\":{grey},\"a\":1}},\"opacity\":1,\"visible\":true,\"weight\":4,\"align\":\"CENTER\",\"cap\":\"ROUND\",\"join\":\"ROUND\"}}],\"strokeWeight\":4,\"cornerRadius\":24}}"
+    );
+    let background = "{\"name\":\"Label background\",\"fills\":[{\"type\":\"SOLID\",\"color\":{\"r\":1,\"g\":1,\"b\":1,\"a\":1},\"opacity\":1,\"visible\":true}],\"cornerRadius\":3,\"visible\":false}";
+    let label = "{\"name\":\"Label\",\"text\":\"\",\"fontFamily\":\"Inter\",\"fontWeight\":500,\"fontSize\":16,\"lineHeight\":{\"value\":24,\"unit\":\"PIXELS\"},\"textAlignHorizontal\":\"CENTER\",\"textAutoResize\":\"WIDTH_AND_HEIGHT\",\"fills\":[{\"type\":\"SOLID\",\"color\":{\"r\":0,\"g\":0,\"b\":0,\"a\":1},\"opacity\":1,\"visible\":true}],\"visible\":false}";
+    graph.create_node("VECTOR", connector, &decode_node_patch(&line)?)?;
+    graph.create_node("RECTANGLE", connector, &decode_node_patch(background)?)?;
+    graph.create_node("TEXT", connector, &decode_node_patch(label)?)?;
+    Ok(())
 }
 
 /// Builds the graph from `nodes`: `[{id, type, parentId, props}]`. Missing `type` is
@@ -220,25 +405,57 @@ pub fn build_world(nodes: Option<&Value>) -> Result<World, String> {
                 .and_then(Value::as_str)
                 .unwrap_or_default()
                 .to_owned();
+            validate_patch_enums_obj(spec, "node")?;
             let kind = normalize_kind(spec.get("type"));
             let parent = match spec.get("parentId").and_then(Value::as_str) {
                 Some("$page") => page_id.clone(),
                 Some(parent) => JsString::from(parent),
                 None => page_id.clone(),
             };
+            if let Some(props) = spec.get("props") {
+                validate_patch_enums(props, "props")?;
+            }
             let props = sanitize_props(spec.get("props"));
             let patch_text = serde_json::to_string(&props).map_err(|e| e.to_string())?;
             let patch = decode_node_patch(&patch_text)?;
             graph
                 .create_node_with_id(&JsString::from(id.as_str()), &kind, Some(&parent), &patch)
                 .map_err(|e| e.to_string())?;
+            let node = graph.node(&JsString::from(id.as_str())).cloned();
+            if let Some(node) = node {
+                if let Some(fills) = node.fills.value() {
+                    for fill in fills {
+                        if fill.type_.as_str() == "IMAGE"
+                            && let Some(hash) = fill.image_hash.value().filter(|h| !h.0.is_empty())
+                            && !graph.images.contains_key(hash)
+                        {
+                            graph.images.insert(hash.clone(), IMAGE_BYTES.to_vec());
+                        }
+                    }
+                }
+                if kind == "CONNECTOR" && node.child_ids.value().is_none_or(|ids| ids.is_empty()) {
+                    build_connector_sublayers(&mut graph, &JsString::from(id.as_str()))
+                        .map_err(|e| e.to_string())?;
+                    graph
+                        .layout_connector(&JsString::from(id.as_str()), false, false)
+                        .map_err(|e| e.to_string())?;
+                }
+            }
         }
     }
     Ok(World { graph, page_id })
 }
 
+/// Refuses enum fields in a node description that are outside the generated types.
+pub fn validate_node_enums(value: &Value) -> Result<(), String> {
+    validate_patch_enums(value, "node")
+}
+
 /// Builds a `SceneNode` directly from a props object, with the defaults `createDefaultNode` gives.
 pub fn node_from_props(id: &str, kind: &str, props: Option<&Value>) -> Result<SceneNode, String> {
+    if let Some(props) = props {
+        validate_patch_enums(props, "props")?;
+    }
     let sanitized = sanitize_props(props);
     let patch = decode_node_patch(&serde_json::to_string(&sanitized).map_err(|e| e.to_string())?)?;
     let normalized = normalize_kind(Some(&Value::String(kind.to_owned())));

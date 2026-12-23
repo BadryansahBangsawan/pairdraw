@@ -2,14 +2,19 @@
 //! `auto-layout/drag.ts`, `line/end.ts`, `sticky/scale.ts`), the auto layout value popover
 //! (`canvas/auto-layout/value-edit.ts`), and the cursor over them (`select/hover.ts`).
 
+use crate::edit_handles::{self, GradientHit, ImageCropHit, Vec2};
 use core_editor::canvas_input::{Handle, Pointer, Rect, calculate_resize_rect};
+use core_editor::e5::connector_line::LinePart;
+use core_editor::e5::connectors::AttachModifiers;
+use core_editor::e5::gradient_edit::{self, PaintList};
 use core_editor::view::AutoLayoutHover as ViewHover;
 use core_editor::{Editor, R};
 use scene_graph::scene::Graph;
 use scene_graph::scene::scaling::scale_node_changes;
 use scene_graph::scene::sticky::{STICKY_SIZE, STICKY_WIDE_WIDTH, sticky_scale, sticky_width};
 use scene_graph::types::{
-    ArcData as SceneArcData, Field, JsString, NodeField, NodePatch, SceneNode, Slot,
+    ArcData as SceneArcData, Field, Fill, GradientStop, JsString, NodeField, NodePatch, SceneNode,
+    Slot, Stroke,
 };
 
 use crate::auto_layout::{
@@ -20,9 +25,9 @@ use crate::auto_layout::{
 use crate::drag_threshold::is_past_pointer_drag_threshold;
 use crate::gesture::{Gesture, is_line_like, layer_rotates_node};
 use crate::handles::{
-    self, HandleKind, ShapeHandleHover, TransformZone, Viewport, arc_at_point,
-    corner_radius_at_point, corner_radius_changes, point_count_at_point, screen_to_local,
-    shape_handle_layout, star_ratio_at_point, transform_zone_at,
+    self, HandleKind, ShapeHandleHover, TransformZone, Viewport, arc_at_point, build_resize_cursor,
+    corner_radius_at_point, corner_radius_changes, move_cursor, point_count_at_point,
+    screen_to_local, shape_handle_layout, star_ratio_at_point, transform_zone_at,
 };
 use crate::world::{f64_field, is_generated_frame, kind_of};
 use scene_graph::matrix::invert;
@@ -570,11 +575,51 @@ fn apply_sticky_scale(
 // --- The handle drag union and its press chain -----------------------------------------------
 
 #[derive(Debug, Clone)]
+pub struct GradientDrag {
+    pub node_id: JsString,
+    pub paint: PaintList,
+    pub paint_index: usize,
+    pub kind: &'static str,
+    pub original_fill: Option<Fill>,
+    pub original_stroke: Option<Stroke>,
+    pub hit: GradientHit,
+    pub original_stop: f64,
+}
+
+#[derive(Debug, Clone)]
+pub struct ImageCropDrag {
+    pub node_id: JsString,
+    pub node: SceneNode,
+    pub fill: Fill,
+    pub index: usize,
+    pub image: (f64, f64),
+    pub transform: [f64; 6],
+    pub croppable: bool,
+    pub hit: ImageCropHit,
+    pub start: (f64, f64),
+}
+
+#[derive(Debug, Clone)]
+pub struct ConnectorEndDrag {
+    pub connector_id: JsString,
+    pub end: bool,
+}
+
+#[derive(Debug, Clone)]
+pub struct ConnectorLineDrag {
+    pub connector_id: JsString,
+}
+
+#[derive(Debug, Clone)]
 pub enum Handled {
     Shape(Box<ShapeHandleDrag>),
     AutoLayout(Box<AutoLayoutDrag>),
     LineEnd(Box<LineEndDrag>),
     Sticky(Box<StickyScaleDrag>),
+    Gradient(Box<GradientDrag>),
+    ImageCrop(Box<ImageCropDrag>),
+    ConnectorEnd(Box<ConnectorEndDrag>),
+    ConnectorLine(Box<ConnectorLineDrag>),
 }
 
 impl Handled {
@@ -584,11 +629,22 @@ impl Handled {
             Handled::AutoLayout(_) => "auto-layout",
             Handled::LineEnd(_) => "line-end",
             Handled::Sticky(_) => "sticky-scale",
+            Handled::Gradient(_) => "gradient",
+            Handled::ImageCrop(_) => "image-crop",
+            Handled::ConnectorEnd(_) => "connector-end",
+            Handled::ConnectorLine(_) => "connector-line",
         }
     }
 
     pub fn is_escapable(&self) -> bool {
-        matches!(self, Handled::LineEnd(_))
+        matches!(
+            self,
+            Handled::LineEnd(_)
+                | Handled::Gradient(_)
+                | Handled::ImageCrop(_)
+                | Handled::ConnectorEnd(_)
+                | Handled::ConnectorLine(_)
+        )
     }
 }
 
@@ -597,6 +653,19 @@ fn editor_accepts_handles(editor: &Editor) -> bool {
         && !editor.view.host.read_only
         && editor.e6.editing_text_id.is_none()
         && editor.pen_shape().is_none()
+}
+
+/// Whether an image edit state points at a live editable image.
+pub fn edited_image_live(editor: &Editor, g: &Graph) -> bool {
+    let image_state = editor.image_edit_state();
+    edit_handles::edited_image(g, image_state.as_ref()).is_some()
+}
+
+/// An open gradient or image edit takes the selection's handles out of play.
+pub fn handles_suppressed(editor: &Editor, g: &Graph) -> bool {
+    let image_state = editor.image_edit_state();
+    gradient_edit::edited_gradient(g, editor.gradient_edit_state()).is_some()
+        || edit_handles::edited_image(g, image_state.as_ref()).is_some()
 }
 
 /// `tryStartHandleDrag` (`select.ts:85`), for the handle kinds the gesture owns.
@@ -609,11 +678,30 @@ pub fn try_start(
     if !editor_accepts_handles(editor) {
         return Ok(None);
     }
+    if let Some(drag) = try_start_gradient(gesture, editor, g, p)? {
+        return Ok(Some(Handled::Gradient(Box::new(drag))));
+    }
+    if gradient_edit::edited_gradient(g, editor.gradient_edit_state()).is_some() {
+        return Ok(None);
+    }
+    if let Some(drag) = try_start_image_crop(gesture, editor, g, p)? {
+        return Ok(Some(Handled::ImageCrop(Box::new(drag))));
+    }
+    let image_state = editor.image_edit_state();
+    if edit_handles::edited_image(g, image_state.as_ref()).is_some() {
+        return Ok(None);
+    }
     if let Some(drag) = try_start_shape(gesture, editor, g, p)? {
         return Ok(Some(Handled::Shape(Box::new(drag))));
     }
     if let Some(drag) = try_start_auto_layout(editor, g, p)? {
         return Ok(Some(Handled::AutoLayout(Box::new(drag))));
+    }
+    if let Some(drag) = try_start_connector_end(gesture, editor, g, p) {
+        return Ok(Some(Handled::ConnectorEnd(Box::new(drag))));
+    }
+    if let Some(drag) = try_start_connector_line(gesture, editor, g, p)? {
+        return Ok(Some(Handled::ConnectorLine(Box::new(drag))));
     }
     if let Some((id, moving_end)) = line_end_at(editor, g, p.cx, p.cy) {
         editor.line_end_begin(g, &id, moving_end, p.cx, p.cy)?;
@@ -623,6 +711,414 @@ pub fn try_start(
         return Ok(Some(Handled::Sticky(Box::new(drag))));
     }
     Ok(None)
+}
+
+fn gradient_paint_patch(
+    node: &SceneNode,
+    drag: &GradientDrag,
+    transform: Option<[f64; 6]>,
+    stops: Option<Vec<GradientStop>>,
+) -> NodePatch {
+    let to_matrix = |t: [f64; 6]| scene_graph::types::Matrix {
+        m00: t[0],
+        m01: t[1],
+        m02: t[2],
+        m10: t[3],
+        m11: t[4],
+        m12: t[5],
+    };
+    match drag.paint {
+        PaintList::Fills => {
+            let mut fills = node.fills.value().cloned().unwrap_or_default();
+            let Some(mut fill) = drag.original_fill.clone() else {
+                return NodePatch::default();
+            };
+            if let Some(t) = transform {
+                fill.gradient_transform = Field::Value(to_matrix(t));
+            }
+            if let Some(stops) = stops {
+                fill.gradient_stops = Field::Value(stops);
+            }
+            if let Some(slot) = fills.get_mut(drag.paint_index) {
+                *slot = fill;
+            }
+            NodePatch(vec![NodeField::Fills(Slot::Value(fills))])
+        }
+        PaintList::Strokes => {
+            let mut strokes = node.strokes.value().cloned().unwrap_or_default();
+            let Some(mut stroke) = drag.original_stroke.clone() else {
+                return NodePatch::default();
+            };
+            if let Some(t) = transform {
+                stroke.gradient_transform = Field::Value(to_matrix(t));
+            }
+            if let Some(stops) = stops {
+                stroke.gradient_stops = Field::Value(stops);
+            }
+            if let Some(slot) = strokes.get_mut(drag.paint_index) {
+                *slot = stroke;
+            }
+            NodePatch(vec![NodeField::Strokes(Slot::Value(strokes))])
+        }
+    }
+}
+
+fn try_start_gradient(
+    _gesture: &mut Gesture,
+    editor: &mut Editor,
+    g: &mut Graph,
+    p: &Pointer,
+) -> R<Option<GradientDrag>> {
+    let Some(edit) = editor.gradient_edit_state().cloned() else {
+        return Ok(None);
+    };
+    let Some(edited) = gradient_edit::edited_gradient(g, Some(&edit)) else {
+        return Ok(None);
+    };
+    let viewport = viewport_of(editor);
+    let tuple = (viewport.pan_x, viewport.pan_y, viewport.zoom);
+    let Some(layout) = edit_handles::edited_gradient_layout(g, Some(&edit), tuple, None) else {
+        return Ok(None);
+    };
+    let Some(found) = edit_handles::hit_test_gradient_handles(&layout, Vec2 { x: p.sx, y: p.sy })
+    else {
+        return Ok(None);
+    };
+    let paint_index = if edit.index.fract() == 0.0 && edit.index >= 0.0 {
+        edit.index as usize
+    } else {
+        return Ok(None);
+    };
+    let node: SceneNode = edited.node.clone();
+    let edited_kind = edited.kind;
+    let (original_fill, original_stroke) = match edit.paint {
+        PaintList::Fills => {
+            let Some(fill) = node.fills.value().and_then(|f| f.get(paint_index)).cloned() else {
+                return Ok(None);
+            };
+            (Some(fill), None)
+        }
+        PaintList::Strokes => {
+            let Some(stroke) = node
+                .strokes
+                .value()
+                .and_then(|s| s.get(paint_index))
+                .cloned()
+            else {
+                return Ok(None);
+            };
+            (None, Some(stroke))
+        }
+    };
+    let original_stop = edit.stop;
+    if let GradientHit::Stop(index) = found {
+        editor.set_gradient_edit_stop(index as f64);
+    }
+    editor.begin_node_preview(g, JsString::from("Edit gradient"))?;
+    Ok(Some(GradientDrag {
+        node_id: node.id.value().cloned().unwrap_or_default(),
+        paint: edit.paint,
+        paint_index,
+        kind: edited_kind,
+        original_fill,
+        original_stroke,
+        hit: found,
+        original_stop,
+    }))
+}
+
+fn try_start_image_crop(
+    gesture: &mut Gesture,
+    editor: &mut Editor,
+    g: &mut Graph,
+    p: &Pointer,
+) -> R<Option<ImageCropDrag>> {
+    let _gesture = gesture;
+    let Some((node_id, index)) = editor.image_edit_state() else {
+        return Ok(None);
+    };
+    let live = {
+        let Some(edited) = edit_handles::edited_image(g, Some(&(node_id.clone(), index))) else {
+            return Ok(None);
+        };
+        (
+            edited.node.clone(),
+            edited.fill.clone(),
+            edited.image,
+            edited.transform,
+            edited.croppable,
+        )
+    };
+    let viewport = viewport_of(editor);
+    let tuple = (viewport.pan_x, viewport.pan_y, viewport.zoom);
+    let layout = edit_handles::edited_image_layout(g, Some(&(node_id.clone(), index)), tuple, None);
+    let hit = layout
+        .and_then(|layout| edit_handles::hit_test_image_crop(&layout, Vec2 { x: p.sx, y: p.sy }));
+    let Some(hit) = hit else {
+        editor.end_image_edit();
+        return Ok(None);
+    };
+    if !editor.can_edit_image(g, &node_id, Some(index as f64)) {
+        editor.end_image_edit();
+        return Ok(None);
+    }
+    let (node, fill, image, transform, croppable) = live;
+    let Some(start) = screen_to_local(g, &node, (p.sx, p.sy), viewport) else {
+        return Ok(None);
+    };
+    let label = match hit {
+        ImageCropHit::Crop(_) => "Crop image",
+        _ => "Reframe image",
+    };
+    editor.begin_node_preview(g, JsString::from(label))?;
+    Ok(Some(ImageCropDrag {
+        node_id,
+        node,
+        fill,
+        index,
+        image,
+        transform,
+        croppable,
+        hit,
+        start,
+    }))
+}
+
+fn try_start_connector_end(
+    gesture: &mut Gesture,
+    editor: &mut Editor,
+    g: &mut Graph,
+    p: &Pointer,
+) -> Option<ConnectorEndDrag> {
+    if editor.state.selected_ids.len() != 1 {
+        return None;
+    }
+    let id = editor.state.selected_ids[0].clone();
+    let connector = g.node(&id)?.clone();
+    if crate::world::kind_of(&connector) != "CONNECTOR"
+        || connector.locked.value().copied().unwrap_or(false)
+    {
+        return None;
+    }
+    let viewport = viewport_of(editor);
+    let tuple = (viewport.pan_x, viewport.pan_y, viewport.zoom);
+    let preview = gesture
+        .canvas
+        .rotation_preview
+        .as_ref()
+        .map(|(node, angle)| (node, *angle));
+    let (start, end) = edit_handles::connector_screen_ends(g, &connector, tuple, preview)?;
+    let near = |point: Vec2| js_hypot(point.x - p.sx, point.y - p.sy) <= 8.0;
+    let moving_end = if near(end) {
+        true
+    } else if near(start) {
+        false
+    } else {
+        return None;
+    };
+    editor.connector_endpoint_begin(g, &id, moving_end).ok()?;
+    gesture.sync_connector_target(editor);
+    Some(ConnectorEndDrag {
+        connector_id: id,
+        end: moving_end,
+    })
+}
+
+#[derive(Clone, Debug)]
+struct ConnectorLineHit {
+    part: LinePart,
+    vertical: bool,
+}
+
+fn connector_line_at(
+    gesture: &Gesture,
+    editor: &Editor,
+    g: &Graph,
+    sx: f64,
+    sy: f64,
+) -> Option<(JsString, ConnectorLineHit)> {
+    if editor.state.selected_ids.len() != 1 {
+        return None;
+    }
+    let id = editor.state.selected_ids[0].clone();
+    let connector = g.node(&id)?;
+    if crate::world::kind_of(connector) != "CONNECTOR"
+        || connector.locked.value().copied().unwrap_or(false)
+    {
+        return None;
+    }
+    let viewport = viewport_of(editor);
+    let tuple = (viewport.pan_x, viewport.pan_y, viewport.zoom);
+    let preview = gesture
+        .canvas
+        .rotation_preview
+        .as_ref()
+        .map(|(node, angle)| (node, *angle));
+    if let Some((x, y, w, h)) = edit_handles::connector_screen_label(g, connector, tuple, preview)
+        && sx >= x
+        && sx <= x + w
+        && sy >= y
+        && sy <= y + h
+    {
+        return Some((
+            id,
+            ConnectorLineHit {
+                part: LinePart::Label,
+                vertical: false,
+            },
+        ));
+    }
+    let handles = edit_handles::connector_route_handles(g, connector, tuple, preview);
+    let mut found: Option<ConnectorLineHit> = None;
+    for handle in handles {
+        let hit = match handle {
+            edit_handles::ConnectorRouteHandle::Curve { at } => {
+                if js_hypot(sx - at.x, sy - at.y) <= 8.0 {
+                    Some(ConnectorLineHit {
+                        part: LinePart::Curve,
+                        vertical: false,
+                    })
+                } else {
+                    None
+                }
+            }
+            edit_handles::ConnectorRouteHandle::Segment {
+                index,
+                at,
+                vertical,
+                length,
+            } => {
+                let dx = (sx - at.x).abs();
+                let dy = (sy - at.y).abs();
+                let along = 20.0_f64.min(length) / 2.0 + 3.0;
+                let across = 6.0 / 2.0 + 3.0;
+                if if vertical {
+                    dx <= across && dy <= along
+                } else {
+                    dx <= along && dy <= across
+                } {
+                    Some(ConnectorLineHit {
+                        part: LinePart::Segment(index as f64),
+                        vertical,
+                    })
+                } else {
+                    None
+                }
+            }
+        };
+        if hit.is_some() {
+            found = hit;
+            break;
+        }
+    }
+    found.map(|hit| (id, hit))
+}
+
+fn try_start_connector_line(
+    gesture: &mut Gesture,
+    editor: &mut Editor,
+    g: &mut Graph,
+    p: &Pointer,
+) -> R<Option<ConnectorLineDrag>> {
+    let Some((id, hit)) = connector_line_at(gesture, editor, g, p.sx, p.sy) else {
+        return Ok(None);
+    };
+    editor.connector_line_begin(g, &id, hit.part, p.cx, p.cy)?;
+    Ok(Some(ConnectorLineDrag { connector_id: id }))
+}
+
+pub fn refresh_connector_routing(
+    gesture: &mut Gesture,
+    editor: &mut Editor,
+    g: &mut Graph,
+    connector_id: &JsString,
+) -> R<()> {
+    let _ = gesture;
+    apply_connector_routing(editor, g, connector_id, true, true)
+}
+
+/// `carryFreeEnds` for a connector preview-moved by x/y: its free ends follow where the line
+/// now draws. Attached ends follow their layers.
+pub fn carry_free_connector(g: &mut Graph, id: &JsString) -> R<()> {
+    let Some(node) = g.node(id).cloned() else {
+        return Ok(());
+    };
+    if crate::world::kind_of(&node) != "CONNECTOR" {
+        return Ok(());
+    }
+    let Some((start, end)) = g.connector_route_ends(&node) else {
+        return Ok(());
+    };
+    let free = |endpoint: Option<&scene_graph::types::ConnectorEndpoint>,
+                at: scene_graph::scene::connectors::Pt| {
+        match endpoint {
+            Some(e) if e.node_id.is_none() => Some(scene_graph::types::ConnectorEndpoint {
+                magnet: scene_graph::types::ConnectorMagnet::None,
+                node_id: None,
+                position: scene_graph::types::Vector { x: at.x, y: at.y },
+            }),
+            other => other.cloned(),
+        }
+    };
+    let before_start = node.connector_start.value().and_then(Option::as_ref);
+    let before_end = node.connector_end.value().and_then(Option::as_ref);
+    let after_start = free(before_start, start);
+    let after_end = free(before_end, end);
+    if after_start.as_ref() == before_start && after_end.as_ref() == before_end {
+        return Ok(());
+    }
+    let mut fields = Vec::new();
+    if after_start.as_ref() != before_start {
+        fields.push(NodeField::Connectorstart(Slot::Value(after_start)));
+    }
+    if after_end.as_ref() != before_end {
+        fields.push(NodeField::Connectorend(Slot::Value(after_end)));
+    }
+    if fields.is_empty() {
+        return Ok(());
+    }
+    g.update_node_preview(id, NodePatch(fields))
+        .map_err(|e| e.to_string())
+}
+
+/// The cursor over a selected connector's line handles (`connectorLineCursor`).
+pub fn connector_line_cursor(
+    gesture: &Gesture,
+    editor: &Editor,
+    g: &Graph,
+    cx: f64,
+    cy: f64,
+) -> Option<String> {
+    let zoom = editor.view.place.zoom;
+    let sx = cx * zoom + editor.view.place.pan_x;
+    let sy = cy * zoom + editor.view.place.pan_y;
+    let (_, hit) = connector_line_at(gesture, editor, g, sx, sy)?;
+    if matches!(hit.part, LinePart::Label) {
+        return None;
+    }
+    if matches!(hit.part, LinePart::Curve) {
+        return Some(move_cursor());
+    }
+    Some(build_resize_cursor(if hit.vertical { 0.0 } else { 90.0 }))
+}
+
+/// The cursor over an edited image (`imageCropCursor`).
+pub fn image_crop_cursor(editor: &Editor, g: &Graph, sx: f64, sy: f64) -> Option<String> {
+    let state = editor.image_edit_state()?;
+    let viewport = viewport_of(editor);
+    let layout = edit_handles::edited_image_layout(
+        g,
+        Some(&state),
+        (viewport.pan_x, viewport.pan_y, viewport.zoom),
+        None,
+    )?;
+    let hit = edit_handles::hit_test_image_crop(&layout, Vec2 { x: sx, y: sy })?;
+    let Some(direction) = edit_handles::image_crop_hit_direction(&layout, &hit) else {
+        return Some(move_cursor());
+    };
+    let angle =
+        ferrigura_jsmath::node::atan2(direction.y, direction.x) * 180.0 / std::f64::consts::PI;
+    Some(build_resize_cursor(angle))
 }
 
 fn try_start_shape(
@@ -756,6 +1252,47 @@ fn try_start_sticky(editor: &Editor, g: &Graph, p: &Pointer) -> R<Option<StickyS
     }))
 }
 
+fn apply_connector_routing(
+    editor: &mut Editor,
+    g: &mut Graph,
+    connector_id: &JsString,
+    keep_box: bool,
+    preview: bool,
+) -> R<()> {
+    let Some(writes) = edit_handles::connector_layout_writes(g, connector_id, keep_box, !preview)
+    else {
+        return Ok(());
+    };
+    for (id, patch) in writes {
+        let Some(node) = g.node(&id).cloned() else {
+            continue;
+        };
+        let differing: Vec<NodeField> = patch
+            .0
+            .into_iter()
+            .filter(|change| {
+                let name = change.name();
+                let current = scene_graph::scene::fields::get(&node, name)
+                    .or_else(|| scene_graph::scene::fields::undefined_field(name));
+                !current.as_ref().is_some_and(|c| c == change)
+            })
+            .collect();
+        if differing.is_empty() {
+            continue;
+        }
+        let patch = NodePatch(differing);
+        if preview {
+            // The routing pass writes previews through the graph, not through the node
+            // preview, so derived changes stay out of the captured undo delta.
+            let _ = editor;
+            g.with_layout_mutations(|g| g.update_node_preview(&id, patch.clone()))?;
+        } else {
+            g.with_layout_mutations(|g| editor.update_node(g, &id, &patch))?;
+        }
+    }
+    Ok(())
+}
+
 /// `moveDrag` for the handle drags this module owns.
 pub fn update(
     gesture: &mut Gesture,
@@ -828,11 +1365,153 @@ pub fn update(
         }
         Handled::LineEnd(_) => editor.line_end_drag(g, p.cx, p.cy, p.shift, p.alt),
         Handled::Sticky(drag) => apply_sticky_scale(editor, g, drag, p.cx, p.cy),
+        Handled::Gradient(drag) => gradient_drag_update(editor, g, drag, p),
+        Handled::ImageCrop(drag) => image_crop_drag_update(editor, g, drag, p),
+        Handled::ConnectorEnd(drag) => {
+            editor.connector_endpoint_drag(
+                g,
+                p.cx,
+                p.cy,
+                AttachModifiers {
+                    pin: p.meta || p.ctrl,
+                    centre: p.shift,
+                },
+            )?;
+            gesture.sync_connector_target(editor);
+            apply_connector_routing(editor, g, &drag.connector_id, true, true)
+        }
+        Handled::ConnectorLine(drag) => {
+            editor.connector_line_drag(g, p.cx, p.cy)?;
+            apply_connector_routing(editor, g, &drag.connector_id, true, true)
+        }
     }
 }
 
+fn gradient_drag_update(
+    editor: &mut Editor,
+    g: &mut Graph,
+    drag: &GradientDrag,
+    p: &Pointer,
+) -> R<()> {
+    let Some(node) = g.node(&drag.node_id).cloned() else {
+        return Ok(());
+    };
+    let viewport = viewport_of(editor);
+    let Some(local) = screen_to_local(g, &node, (p.sx, p.sy), viewport) else {
+        return Ok(());
+    };
+    let width = n(&node.width);
+    let height = n(&node.height);
+    let stops = drag
+        .original_fill
+        .as_ref()
+        .and_then(|f| f.gradient_stops.value().cloned())
+        .or_else(|| {
+            drag.original_stroke
+                .as_ref()
+                .and_then(|s| s.gradient_stops.value().cloned())
+        })
+        .unwrap_or_default();
+    let transform = drag
+        .original_fill
+        .as_ref()
+        .and_then(|f| f.gradient_transform.value().cloned())
+        .or_else(|| {
+            drag.original_stroke
+                .as_ref()
+                .and_then(|s| s.gradient_transform.value().cloned())
+        });
+    let Some(t) = transform else {
+        return Ok(());
+    };
+    let t6 = [t.m00, t.m01, t.m02, t.m10, t.m11, t.m12];
+    let local = Vec2 {
+        x: local.0,
+        y: local.1,
+    };
+    match &drag.hit {
+        GradientHit::Handle(handle) => {
+            let moved = edit_handles::move_gradient_handle(
+                drag.kind, t6, width, height, handle, local, p.shift,
+            );
+            let patch = gradient_paint_patch(&node, drag, Some(moved), None);
+            editor.preview_update(g, &drag.node_id, patch)
+        }
+        GradientHit::Stop(index) => {
+            let position =
+                edit_handles::gradient_stop_position(drag.kind, t6, width, height, local);
+            let Some(moving) = stops.get(*index).cloned() else {
+                return Ok(());
+            };
+            let mut entries: Vec<(GradientStop, usize)> = stops
+                .into_iter()
+                .enumerate()
+                .map(|(i, stop)| {
+                    (
+                        if i == *index {
+                            GradientStop {
+                                position,
+                                ..moving.clone()
+                            }
+                        } else {
+                            stop
+                        },
+                        i,
+                    )
+                })
+                .collect();
+            entries.sort_by(|a, b| {
+                a.0.position
+                    .partial_cmp(&b.0.position)
+                    .unwrap_or(std::cmp::Ordering::Equal)
+            });
+            let new_index = entries.iter().position(|(_, i)| *i == *index).unwrap_or(0);
+            let new_stops: Vec<GradientStop> = entries.into_iter().map(|(s, _)| s).collect();
+            let patch = gradient_paint_patch(&node, drag, None, Some(new_stops));
+            editor.preview_update(g, &drag.node_id, patch)?;
+            editor.set_gradient_edit_stop(new_index as f64);
+            Ok(())
+        }
+    }
+}
+
+fn image_crop_drag_update(
+    editor: &mut Editor,
+    g: &mut Graph,
+    drag: &ImageCropDrag,
+    p: &Pointer,
+) -> R<()> {
+    let viewport = viewport_of(editor);
+    let Some(to) = screen_to_local(g, &drag.node, (p.sx, p.sy), viewport) else {
+        return Ok(());
+    };
+    let edited = edit_handles::EditedImage {
+        node: &drag.node,
+        fill: &drag.fill,
+        index: drag.index,
+        image: drag.image,
+        transform: drag.transform,
+        croppable: drag.croppable,
+    };
+    let patch = edit_handles::image_edit_changes(
+        &edited,
+        &drag.hit,
+        Vec2 {
+            x: drag.start.0,
+            y: drag.start.1,
+        },
+        Vec2 { x: to.0, y: to.1 },
+        p.shift,
+        p.alt,
+    );
+    if !patch.0.is_empty() {
+        editor.preview_update(g, &drag.node_id, patch)?;
+    }
+    Ok(())
+}
+
 pub fn commit(
-    _gesture: &mut Gesture,
+    gesture: &mut Gesture,
     editor: &mut Editor,
     g: &mut Graph,
     handled: &Handled,
@@ -840,6 +1519,16 @@ pub fn commit(
     match handled {
         Handled::Shape(_) | Handled::AutoLayout(_) => editor.commit_preview(g),
         Handled::LineEnd(_) => editor.line_end_commit(g),
+        Handled::Gradient(_) | Handled::ImageCrop(_) => editor.commit_preview(g),
+        Handled::ConnectorEnd(drag) => {
+            editor.connector_endpoint_commit(g)?;
+            gesture.sync_connector_target(editor);
+            apply_connector_routing(editor, g, &drag.connector_id, false, false)
+        }
+        Handled::ConnectorLine(drag) => {
+            editor.connector_line_commit(g)?;
+            apply_connector_routing(editor, g, &drag.connector_id, false, false)
+        }
         Handled::Sticky(drag) => {
             restore_sticky_scale(g, drag)?;
             if drag.mode_wide {
@@ -860,7 +1549,7 @@ pub fn commit(
 }
 
 pub fn cancel(
-    _gesture: &mut Gesture,
+    gesture: &mut Gesture,
     editor: &mut Editor,
     g: &mut Graph,
     handled: &Handled,
@@ -868,6 +1557,21 @@ pub fn cancel(
     match handled {
         Handled::Shape(_) | Handled::AutoLayout(_) => editor.cancel_preview(g),
         Handled::LineEnd(_) => editor.line_end_cancel(g),
+        Handled::Gradient(drag) => {
+            editor.cancel_preview(g)?;
+            editor.set_gradient_edit_stop(drag.original_stop);
+            Ok(())
+        }
+        Handled::ImageCrop(_) => editor.cancel_preview(g),
+        Handled::ConnectorEnd(drag) => {
+            editor.connector_endpoint_cancel(g)?;
+            gesture.sync_connector_target(editor);
+            apply_connector_routing(editor, g, &drag.connector_id, true, true)
+        }
+        Handled::ConnectorLine(drag) => {
+            editor.connector_line_cancel(g)?;
+            apply_connector_routing(editor, g, &drag.connector_id, true, true)
+        }
         Handled::Sticky(drag) => {
             restore_sticky_scale(g, drag)?;
             editor.request_render();

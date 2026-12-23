@@ -107,6 +107,8 @@ pub struct State {
     draft: Option<connectors::ConnectorDraft>,
     /// The connector end being dragged.
     endpoint: Option<connectors::EndpointDrag>,
+    /// The layer a connector end would attach to (`state.connectorTarget`).
+    connector_target: Option<(JsString, String)>,
     /// The colour the sticky tool places notes in, once one was picked.
     sticky_color: Option<scene_graph::scene::sticky::Rgba>,
 }
@@ -236,7 +238,8 @@ fn opt_id(id: Option<&JsString>) -> String {
 
 /// The ops that go through `editorOf(graph).editor` in the TS driver, which refuses before it reads
 /// any argument.
-const EDITOR_OPS: [&str; 79] = [
+const EDITOR_OPS: [&str; 80] = [
+    "setPageColor",
     "editorSetGradientEdit",
     "editorGradientEdit",
     "editorEditedGradient",
@@ -738,6 +741,19 @@ pub fn e5_ops(script: &mut Script, g: &mut Graph, name: &str, op: Op<'_>) -> Opt
             })
         })(),
         // Image edit
+        "setPageColor" => (|| {
+            let c = scene_graph::types::Color {
+                r: num(op, "r")?,
+                g: num(op, "g")?,
+                b: num(op, "b")?,
+                a: num(op, "a")?,
+            };
+            with_editor(script, |e| {
+                e.guard("setPageColor")?;
+                e.set_page_color(g, &c)?;
+                undefined()
+            })
+        })(),
         "editorSetImage" => (|| {
             let bytes = match field(op, "bytes") {
                 Some(Json::Arr(items)) => items

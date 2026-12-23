@@ -160,7 +160,7 @@ fn fallback_background(raw_color: Option<&JsValue>) -> Vec<serde_json::Value> {
 
 /// `getPageColor(page)` (page-backgrounds.ts:32): the first visible solid background, its alpha
 /// times its opacity.
-pub(super) fn page_color(page: Option<&SceneNode>) -> R<Color> {
+pub(crate) fn page_color(page: Option<&SceneNode>) -> R<Color> {
     let fills = page_backgrounds(page)?;
     let paint = fills.iter().find(|fill| {
         fill.get("visible").and_then(serde_json::Value::as_bool) == Some(true)
@@ -318,6 +318,7 @@ impl Editor {
         if previous != *page {
             self.page_changed(g, page, &previous)?;
         }
+        self.sync_page_color(g)?;
         self.request_render();
         Ok(true)
     }
@@ -497,7 +498,33 @@ impl Editor {
             return Ok(());
         }
         set_page_background(g, &page, color)?;
+        self.sync_page_color(g)?;
         self.request_render();
+        Ok(())
+    }
+
+    /// `syncPageColor()`: the current page's colour, remembered for when the page is gone.
+    pub fn sync_page_color(&mut self, g: &Graph) -> R<()> {
+        if let Some(page) = g.node(&self.state.current_page_id) {
+            self.e3.page_color = Some(page_color(Some(page))?);
+        }
+        Ok(())
+    }
+
+    /// `state.pageColor` following a page update whose `source` changed (`node:updated`).
+    pub(crate) fn observe_page_color(
+        &mut self,
+        g: &Graph,
+        events: &[sg_script::RecordedEvent],
+    ) -> R<()> {
+        for recorded in events {
+            if let scene_graph::scene::NodeEvent::Updated(id, changes) = &recorded.event
+                && *id == self.state.current_page_id
+                && changes.0.iter().any(|f| f.name() == "source")
+            {
+                self.sync_page_color(g)?;
+            }
+        }
         Ok(())
     }
 

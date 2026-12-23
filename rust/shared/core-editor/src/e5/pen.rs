@@ -10,7 +10,7 @@ use scene_graph::scene::Graph;
 use scene_graph::scene::coordinate::node_local_matrix;
 use scene_graph::scene::fields::PatchExt;
 use scene_graph::types::{
-    JsString, NodeField, NodePatch, SceneNode, Slot, decode_node_patch, encode_node,
+    Color, JsString, NodeField, NodePatch, SceneNode, Slot, decode_node_patch, encode_node,
 };
 use serde_json::{Value, json};
 use sg_script::RecordedEvent;
@@ -23,8 +23,6 @@ const PEN_CLOSE_THRESHOLD: f64 = 8.0;
 const PEN_CLOSE_MIN_POINTS: usize = 2;
 const PENCIL_TOLERANCE: f64 = 2.5;
 const PENCIL_STROKE_WEIGHT: f64 = 2.0;
-/// `CANVAS_BG_COLOR`, the page colour of an editor with no theme applied.
-const PAGE_COLOR: [f64; 3] = [0.96, 0.96, 0.96];
 
 type Point = (f64, f64);
 
@@ -272,11 +270,19 @@ pub struct PenState {
     resumed: Option<ResumedPen>,
 }
 
+/// The colour and weight the live pencil stroke shows (`pencilState.preview`).
+#[derive(Clone, Debug, PartialEq)]
+pub struct PencilPreview {
+    pub color: Color,
+    pub weight: f64,
+}
+
 /// The stroke the pencil is drawing (`pencilState`).
 #[derive(Clone, Debug)]
 pub struct PencilState {
     points: Vec<Point>,
     straight_from: Option<usize>,
+    preview: PencilPreview,
 }
 
 /// The style the last pencil layer was restyled to (`remembered`).
@@ -493,6 +499,11 @@ impl Editor {
             .as_ref()
             .map(|p| p.points.clone())
             .unwrap_or_default()
+    }
+
+    /// `pencilState.preview`: what the in-progress pencil stroke shows, set at `pencilBegin`.
+    pub fn pencil_preview(&self) -> Option<PencilPreview> {
+        self.e5.pencil.as_ref().map(|p| p.preview.clone())
     }
 
     /// `penAddVertex(x, y)`.
@@ -833,11 +844,41 @@ impl Editor {
 
     /// `pencilBegin(x, y)`.
     pub fn pencil_begin(&mut self, x: f64, y: f64) {
+        let preview = self.pencil_preview_at_begin();
         self.e5.pencil = Some(PencilState {
             points: vec![(x, y)],
             straight_from: None,
+            preview,
         });
         self.request_repaint();
+    }
+
+    /// The preview style `pencilBegin` takes: the first visible stroke of the remembered style,
+    /// else readable foreground over the page colour, with the default pencil weight.
+    fn pencil_preview_at_begin(&self) -> PencilPreview {
+        let page = self.e3.page_color.clone().unwrap_or(Color {
+            r: 0.96,
+            g: 0.96,
+            b: 0.96,
+            a: 1.0,
+        });
+        let fallback_color = pencil_readable_foreground(&page);
+        if let Some(PencilStyle(fields)) = &self.e5.pencil_style {
+            for field in fields {
+                if let NodeField::Strokes(Slot::Value(strokes)) = field
+                    && let Some(stroke) = strokes.iter().find(|s| s.visible)
+                {
+                    return PencilPreview {
+                        color: stroke.color.clone(),
+                        weight: stroke.weight,
+                    };
+                }
+            }
+        }
+        PencilPreview {
+            color: fallback_color,
+            weight: PENCIL_STROKE_WEIGHT,
+        }
     }
 
     /// `pencilAddPoint(x, y, straight)`: while `straight`, the stroke runs from where Shift was
@@ -923,13 +964,57 @@ impl Editor {
         Ok(Some(id))
     }
 
+    /// `state.pageColor`: the current page's colour, or the last remembered one when it is gone.
+    fn pencil_page_color(&self, g: &Graph) -> R<Color> {
+        match (
+            g.node(&self.state.current_page_id),
+            self.e3.page_color.clone(),
+        ) {
+            (None, Some(color)) => Ok(color),
+            (page, _) => crate::e3::pages::page_color(page),
+        }
+    }
+
+    /// Remembers the last pencil layer's style after an update to it that changed its style,
+    /// as the `node:updated` listener does for the canvas-input driver.
+    pub fn observe_pencil_style_update(&mut self, g: &Graph, id: &JsString, changes: &NodePatch) {
+        let Some(last) = self.e5.pencil_last.clone() else {
+            return;
+        };
+        if *id != last
+            || !["strokes", "strokeCap", "strokeJoin"]
+                .iter()
+                .any(|f| changes.has(f))
+        {
+            return;
+        }
+        if let Some(node) = g.node(id) {
+            self.remember_pencil_style(node);
+        }
+    }
+
+    fn remember_pencil_style(&mut self, node: &SceneNode) {
+        let mut fields = Vec::new();
+        if let Some(s) = node.strokes.value() {
+            fields.push(NodeField::Strokes(Slot::Value(s.clone())));
+        }
+        if let Some(c) = node.stroke_cap.value() {
+            fields.push(NodeField::Strokecap(Slot::Value(*c)));
+        }
+        if let Some(j) = node.stroke_join.value() {
+            fields.push(NodeField::Strokejoin(Slot::Value(*j)));
+        }
+        self.e5.pencil_style = Some(PencilStyle(fields));
+    }
+
     /// `strokeStyle(parentId)`: what the last restyled pencil layer wore, else colours that
     /// contrast with what the stroke is drawn on.
     fn pencil_stroke_style(&self, g: &Graph, parent: Option<&JsString>) -> R<NodePatch> {
         if let Some(PencilStyle(fields)) = &self.e5.pencil_style {
             return Ok(NodePatch(fields.clone()));
         }
-        let page = json!({ "r": PAGE_COLOR[0], "g": PAGE_COLOR[1], "b": PAGE_COLOR[2], "a": 1 });
+        let page_color = self.pencil_page_color(g)?;
+        let page = pencil_color_json(&page_color);
         let fill = parent
             .and_then(|id| g.node(id))
             .and_then(|n| n.fills.value())
@@ -1008,6 +1093,25 @@ impl Editor {
         self.e5.pencil = None;
         self.e5.image_edit = None;
         self.e5.gradient_edit = None;
+    }
+}
+
+/// A page colour as the JSON colour helpers take it.
+fn pencil_color_json(color: &Color) -> Value {
+    json!({ "r": color.r, "g": color.g, "b": color.b, "a": color.a })
+}
+
+/// `readableForeground(pageColor)`, as a `Color`.
+fn pencil_readable_foreground(page: &Color) -> Color {
+    let value = sg_color::readable_foreground(pencil_color_json(page))
+        .unwrap_or_else(|_| json!({ "r": 0, "g": 0, "b": 0, "a": 1 }));
+    let channel =
+        |key: &str, fallback: f64| value.get(key).and_then(Value::as_f64).unwrap_or(fallback);
+    Color {
+        r: channel("r", 0.0),
+        g: channel("g", 0.0),
+        b: channel("b", 0.0),
+        a: channel("a", 1.0),
     }
 }
 

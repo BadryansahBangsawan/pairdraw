@@ -63,6 +63,7 @@
  *   `editorSetConnectorLineType` (`ids`, `lineType`), `editorSetConnectorCap` (`ids`, `end`, `cap`),
  *   `editorSetConnectorColor` (`ids`, `name`), `editorSetConnectorThick` (`ids`, `thick`),
  *   `editorSetConnectorDashed` (`ids`, `dashed`).
+ * - Pages: `setPageColor` (`r`, `g`, `b`, `a`).
  * - Shapes with text: `editorSetShapeWithTextKind` (`kind`), `editorChangeShapesWithTextKind`
  *   (`ids`, `kind`), `editorSetShapesWithTextColor` (`ids`, `name`), `...FillMode` (`ids`, `mode`),
  *   `...LineStyle` (`ids`, `style`), `...LineColor` (`ids`, `name`), `...TextSize` (`ids`, `size`).
@@ -637,6 +638,11 @@ const e5Ops: SliceOps = (name, op, run) => {
       editorOf(run.graph).editor.lineEndCancel()
       return encode(undefined)
     // Shapes
+    case 'setPageColor': {
+      const c = { r: num(op, 'r'), g: num(op, 'g'), b: num(op, 'b'), a: num(op, 'a') }
+      editorOf(run.graph).editor.setPageColor(c)
+      return encode(undefined)
+    }
     case 'editorCreateShape':
       return encode(
         editorOf(run.graph).editor.createShape(

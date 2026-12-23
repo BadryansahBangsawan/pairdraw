@@ -284,7 +284,7 @@ impl Editor {
             .into_iter()
             .next()
             .ok_or_else(|| undefined_read("id"))?;
-        let editor = Editor {
+        let mut editor = Editor {
             state: EditorState {
                 current_page_id: page,
                 ..EditorState::default()
@@ -305,6 +305,7 @@ impl Editor {
             next_custom_action: 0,
             viewport_size: (800.0, 600.0),
         };
+        editor.sync_page_color(g)?;
         Ok(editor)
     }
 
@@ -324,6 +325,7 @@ impl Editor {
                 editor.request_render();
             }
         }
+        editor.sync_page_color(g)?;
         Ok(editor)
     }
 

@@ -8,6 +8,7 @@
 
 mod commands;
 mod commands_data;
+mod keymap;
 mod menu_state;
 mod node_edit;
 mod nudge;
@@ -20,6 +21,7 @@ mod tokens;
 mod zoom;
 
 pub use commands::{CommandMetadata, Keybinding, all_command_metadata, editor_command_metadata};
+pub use keymap::{KeyCombo, KeyCommand, KeyMap, KeyPlace, KeyRefusal, key_commands};
 pub use menu_state::{
     MenuBuild, MenuEntryView, MenuFeature, MenuGroupView, MenuInputState, MenuLabels, MenuRole,
     PageRef, build_top_menus, menu_checked, menu_disabled, menu_entry_visible,
@@ -33,7 +35,8 @@ pub use registry::{
     BindingConflict, FiredShortcut, KeyEvent, KeyPlatform, KeyResolution, PreventDefault,
     ProfileFacts, ShortcutAction, ShortcutDef, ShortcutState, ShortcutsMode, TOOL_SHORTCUTS_BOARD,
     TOOL_SHORTCUTS_DESIGN, is_reserved_mod_shortcut, profile_facts, resolve_shortcuts,
-    shortcut_code, shortcut_conflicts, shortcut_definitions, tool_shortcut_keys,
+    resolve_shortcuts_with, shortcut_code, shortcut_conflicts, shortcut_definitions,
+    tool_shortcut_keys,
 };
 pub use schema::{
     MenuEntry, MenuGroup, PaletteMetadata, app_menu_app_items, app_menu_schema, is_separator,

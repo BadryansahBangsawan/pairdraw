@@ -181,7 +181,7 @@ export component EditorToolbar inherits VerticalLayout {
                         mouse-cursor: pointer;
                         clicked => { root.place-image(); }
                     }
-                    Tip { label: Lang.t("menu", "placeImage", "Place image") + " (⇧⌘K)"; side: "right"; hovered: place-touch.has-hover; pressed: place-touch.pressed; }
+                    Tip { label: Lang.t("menu", "placeImage", "Place image") + SH.place-image-tip; side: "right"; hovered: place-touch.has-hover; pressed: place-touch.pressed; }
                 }
                 if tool.id == "insert-icon": InsertIconButton { }
                 if tool.id != "place-image" && tool.id != "insert-icon": Rectangle {
@@ -279,7 +279,7 @@ export component EditorToolbar inherits VerticalLayout {
                     mouse-cursor: pointer;
                     clicked => { SH.shortcuts-toggle(); }
                 }
-                Tip { label: Lang.t("menu", "keyboardShortcuts", "Keyboard shortcuts") + " (?)"; side: "right"; hovered: kb-touch.has-hover; pressed: kb-touch.pressed; }
+                Tip { label: Lang.t("menu", "keyboardShortcuts", "Keyboard shortcuts") + SH.sheet-tip; side: "right"; hovered: kb-touch.has-hover; pressed: kb-touch.pressed; }
             }
         }
     }

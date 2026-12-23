@@ -288,16 +288,6 @@ pub fn apply_labels(window: &MainWindow) {
     let proto = window.global::<Proto>();
     proto.set_previewing_label(text_or("editor", "previewing", "Previewing").into());
     proto.set_reset_label(text_or("editor", "resetPreview", "Reset").into());
-    let shortcut = if cfg!(target_os = "macos") {
-        "⌥⌘↩"
-    } else {
-        "Ctrl+Alt+Enter"
-    };
-    proto.set_leave_label(
-        text_or("editor", "leavePreview", "Leave preview ({shortcut})")
-            .replace("{shortcut}", shortcut)
-            .into(),
-    );
 }
 
 pub fn install(window: &MainWindow, shell: &Rc<RefCell<Shell>>) {

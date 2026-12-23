@@ -61,6 +61,7 @@ fn rows(model: &ModelRc<ContextRowData>, on: &[i32]) -> Vec<Value> {
 }
 
 /// The TS rows without what this app leaves out, nor the separator of a group that is then empty.
+/// Return is a word here: the interface's fonts have no sign for it.
 fn expected_rows(rows: &Value) -> Vec<Value> {
     let mut kept: Vec<Value> = Vec::new();
     for row in rows.as_array().expect("rows") {
@@ -71,7 +72,11 @@ fn expected_rows(rows: &Value) -> Vec<Value> {
         if row == "-" && kept.last().is_none_or(|last| last == "-") {
             continue;
         }
-        kept.push(row.clone());
+        let mut row = row.clone();
+        if row.get(1).and_then(Value::as_str) == Some("↵") {
+            row[1] = "Return".into();
+        }
+        kept.push(row);
     }
     kept
 }

@@ -7,6 +7,7 @@ use std::collections::{HashMap, HashSet};
 use super::APP_LEVEL_SHORTCUTS;
 use super::RESERVED_MOD_CODES;
 use super::commands::{editor_command_metadata, keybinding_spellings};
+use super::keymap::KeyMap;
 
 /// The registry's two platform behaviours: macOS (`$mod` is Meta) and every other OS (`$mod` is
 /// Control).
@@ -119,7 +120,7 @@ impl ShortcutDef {
     }
 }
 
-fn def(id: &'static str, keys: &[&'static str], action: ShortcutAction) -> ShortcutDef {
+pub(super) fn def(id: &'static str, keys: &[&'static str], action: ShortcutAction) -> ShortcutDef {
     ShortcutDef {
         id,
         keys: keys.to_vec(),
@@ -745,28 +746,23 @@ struct BindingMaps {
     history_keys: HashSet<String>,
 }
 
-fn build_maps(platform: KeyPlatform) -> BindingMaps {
-    let defs = shortcut_definitions();
+fn build_maps(keymap: &KeyMap) -> BindingMaps {
+    let defs = keymap.bind();
     let mut shortcut_ids: HashMap<String, String> = HashMap::new();
     let mut view_keys: HashSet<String> = HashSet::new();
     let mut history_keys: HashSet<String> = HashSet::new();
-    for def in &defs {
-        let keys = def.keys_for(platform);
+    for (def, keys) in &defs {
         if def.view {
-            for key in &keys {
-                view_keys.insert((*key).to_owned());
-            }
+            view_keys.extend(keys.iter().cloned());
         }
         if def.id == "edit.undo" || def.id == "edit.redo" {
-            for key in &keys {
-                history_keys.insert((*key).to_owned());
-            }
+            history_keys.extend(keys.iter().cloned());
         }
         if def.global {
             continue;
         }
         for key in keys {
-            shortcut_ids.insert(key.to_owned(), def.id.to_owned());
+            shortcut_ids.insert(key.clone(), def.id.to_owned());
         }
     }
     let mut editor: Vec<(String, EditorEntry)> = Vec::new();
@@ -774,16 +770,17 @@ fn build_maps(platform: KeyPlatform) -> BindingMaps {
     for key in tool_shortcut_keys() {
         editor.push((key.to_owned(), EditorEntry::Tool));
     }
-    for def in defs {
-        for key in def.keys_for(platform) {
+    for kind in ["design", "board"] {
+        for (key, _) in keymap.tool_keys(kind) {
+            upsert_editor(&mut editor, key, EditorEntry::Tool);
+        }
+    }
+    for (def, keys) in defs {
+        for key in keys {
             if def.global {
-                upsert_global(&mut global_entries, key.to_owned(), def.clone());
+                upsert_global(&mut global_entries, key, def.clone());
             } else {
-                upsert_editor(
-                    &mut editor,
-                    key.to_owned(),
-                    EditorEntry::Shortcut(def.clone()),
-                );
+                upsert_editor(&mut editor, key, EditorEntry::Shortcut(def.clone()));
             }
         }
     }
@@ -822,7 +819,17 @@ pub fn resolve_shortcuts(
     platform: KeyPlatform,
     state: &ShortcutState,
 ) -> KeyResolution {
-    let maps = build_maps(platform);
+    resolve_shortcuts_with(event, &KeyMap::new(platform), state)
+}
+
+/// [`resolve_shortcuts`] with the keys of `keymap`.
+pub fn resolve_shortcuts_with(
+    event: &KeyEvent,
+    keymap: &KeyMap,
+    state: &ShortcutState,
+) -> KeyResolution {
+    let platform = keymap.platform();
+    let maps = build_maps(keymap);
     let code = shortcut_code(&event.key, &event.code);
     let mut prepared: Vec<(String, ParsedBinding)> = Vec::new();
     let mut parsed_for = |key: &str| -> ParsedBinding {
@@ -915,7 +922,7 @@ fn signature(parsed: &ParsedBinding) -> String {
 /// Every key press that more than one shortcut or tool claims on `platform`, including keys the
 /// editor map and the global map both fire.
 pub fn shortcut_conflicts(platform: KeyPlatform) -> Vec<BindingConflict> {
-    let maps = build_maps(platform);
+    let maps = build_maps(&KeyMap::new(platform));
     let mut claims: Vec<(String, Vec<String>)> = Vec::new();
     let mut claim = |key: &str, name: String| {
         let sig = signature(&parse_binding(key, platform));

@@ -7,6 +7,7 @@ use std::rc::Rc;
 
 use slint::{ComponentHandle as _, ModelRc, SharedString, VecModel};
 
+use super::keymap::in_words;
 use super::{Shell, text_or};
 use crate::{MainWindow, SH, ShortcutGroupData, ShortcutRowData};
 
@@ -87,13 +88,13 @@ fn sheet_group(section: &ui_commands::ShortcutSheetSection) -> ShortcutGroupData
                 if !keys.is_empty() {
                     keys.push(",".into());
                 }
-                keys.extend(caps.iter().map(SharedString::from));
+                keys.extend(caps.iter().map(|cap| SharedString::from(in_words(cap))));
             }
             ShortcutRowData {
                 id: entry.id.as_str().into(),
                 label: entry.label.as_str().into(),
                 keys: ModelRc::new(VecModel::from(keys)),
-                spoken: entry.shortcut.as_str().into(),
+                spoken: in_words(&entry.shortcut).into(),
             }
         })
         .collect();

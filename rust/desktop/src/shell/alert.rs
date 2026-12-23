@@ -10,6 +10,7 @@ pub(super) enum QuestionKind {
     DeleteDrafts,
     RecoveredChanges,
     ClearLog,
+    ResetShortcuts,
 }
 
 pub(super) struct Question {
@@ -68,6 +69,7 @@ impl Shell {
             QuestionKind::RecoveredChanges => self.answer_recovered(answer),
             QuestionKind::ClearLog if answer == Answer::Confirm => self.clear_log(),
             QuestionKind::ClearLog => {}
+            QuestionKind::ResetShortcuts => self.answer_reset_shortcuts(answer == Answer::Confirm),
         }
     }
 }

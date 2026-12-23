@@ -576,6 +576,10 @@ impl Shell {
 
     /// Opens the list of the select field `id` over it.
     fn open_settings_list(&mut self, id: &str, place: (f32, f32, f32)) {
+        if id == super::keymap::FILTER_LIST {
+            self.open_shortcut_filter(place);
+            return;
+        }
         let Some(choices) = self.choices(id) else {
             return;
         };
@@ -955,6 +959,7 @@ impl Shell {
             });
         }
         follow_groups(&ui, groups);
+        self.refresh_shortcut_page();
         self.refresh_key_form(&ui);
         if state.shown.replace((page, searching)) != (page, searching) {
             ui.set_page_changes(ui.get_page_changes().wrapping_add(1));
@@ -979,6 +984,7 @@ impl Shell {
 
     pub fn close_settings(&mut self) {
         self.settings_open = false;
+        self.close_shortcut_page();
         self.drop_key_form();
         self.clear_settings_search();
         if let Some(window) = self.window() {
@@ -989,6 +995,13 @@ impl Shell {
 
     pub fn settings_is_open(&self) -> bool {
         self.settings_open
+    }
+
+    /// Whether the Shortcuts page stands in front, and not what the search found.
+    pub(super) fn shortcut_page_is_shown(&self) -> bool {
+        self.settings_open
+            && self.settings.page == SettingsPage::Shortcuts
+            && self.settings.search.trim().is_empty()
     }
 
     /// The page in front, by its id.
@@ -1010,6 +1023,7 @@ impl Shell {
         self.clear_settings_search();
         self.drop_key_form();
         self.settings.page = page;
+        self.close_shortcut_page();
         if page.listed() == SettingsPage::Assistants {
             self.prepare_assistants();
         }
@@ -1064,6 +1078,7 @@ impl Shell {
         self.settings.search = query.to_owned();
         self.drop_key_form();
         if !query.trim().is_empty() {
+            self.close_shortcut_page();
             self.prepare_assistants();
         }
         self.refresh_settings();

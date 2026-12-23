@@ -38,6 +38,12 @@ export global SH {
     in-out property <string> zoom-out-shortcut: "⌘-";
     in-out property <string> zoom-fit-shortcut: "⇧1";
     in-out property <string> zoom-100-shortcut: "⌘0";
+    in-out property <string> pixel-grid-shortcut: "⇧'";
+    in-out property <string> rulers-shortcut: "⇧R";
+    in-out property <string> comments-shortcut: "⇧C";
+    /// The keys in a tooltip, in brackets; empty without keys.
+    in-out property <string> place-image-tip: " (⇧⌘K)";
+    in-out property <string> sheet-tip: " (?)";
     callback zoom-toggle();
     callback zoom-close();
     callback zoom-start-edit();
@@ -202,9 +208,9 @@ export component ZoomDropdownPill inherits Rectangle {
             ZoomMenuRow { label: Lang.t("commands", "zoomTo100", "Zoom to 100%"); shortcut: SH.zoom-100-shortcut; checked: SH.zoom-preset == 2; activated => { SH.zoom-action("zoom-100"); } }
             ZoomMenuRow { label: Lang.t("commands", "zoomTo200", "Zoom to 200%"); checked: SH.zoom-preset == 3; activated => { SH.zoom-action("zoom-200"); } }
             Rectangle { height: 1px; background: Theme.divider; }
-            ZoomMenuRow { label: Lang.t("menu", "pixelGrid", "Pixel grid"); shortcut: "⇧'"; checked: SH.show-pixel-grid; activated => { SH.zoom-action("toggle-pixel-grid"); } }
-            ZoomMenuRow { label: Lang.t("panels", "rulers", "Rulers"); shortcut: "⇧R"; checked: SH.show-rulers; activated => { SH.zoom-action("toggle-rulers"); } }
-            ZoomMenuRow { label: Lang.t("native", "showComments", "Show comments"); shortcut: "⇧C"; checked: SH.show-comments; activated => { SH.zoom-action("toggle-comments"); } }
+            ZoomMenuRow { label: Lang.t("menu", "pixelGrid", "Pixel grid"); shortcut: SH.pixel-grid-shortcut; checked: SH.show-pixel-grid; activated => { SH.zoom-action("toggle-pixel-grid"); } }
+            ZoomMenuRow { label: Lang.t("panels", "rulers", "Rulers"); shortcut: SH.rulers-shortcut; checked: SH.show-rulers; activated => { SH.zoom-action("toggle-rulers"); } }
+            ZoomMenuRow { label: Lang.t("native", "showComments", "Show comments"); shortcut: SH.comments-shortcut; checked: SH.show-comments; activated => { SH.zoom-action("toggle-comments"); } }
         }
     }
 

@@ -370,26 +370,20 @@ const TYPING_ENTRIES: [&str; 13] = [
     "zoom-out",
 ];
 
-/// Whether a focused text field needs `entry`'s key for itself: every key that types or edits
-/// (no ⌘ or ⌃; Option types a character on macOS), and every other key but the app's own, so ⌘B
-/// formats the letters picked and ⌘D leaves the layers alone (`fieldKeepsKey`).
-fn field_needs(entry: &NativeEntry, accelerator: &str) -> bool {
-    let command = accelerator.split('+').any(|part| {
-        matches!(
-            part,
-            "CmdOrCtrl" | "CommandOrControl" | "Cmd" | "Command" | "Super" | "Ctrl" | "Control"
-        )
-    });
-    !command || !TYPING_ENTRIES.contains(&entry.id.as_str())
+/// Whether a focused text field needs `entry`'s key for itself: every key but the app's own, so
+/// ⌘B formats the letters picked and ⌘D leaves the layers alone (`fieldKeepsKey`). A key that
+/// types is the field's for every item (`MenuModel.typed-keys`).
+fn field_needs(entry: &NativeEntry) -> bool {
+    !TYPING_ENTRIES.contains(&entry.id.as_str())
 }
 
 /// The states of `MenuWindow` in which an item gives its key up. Slint matches a menu bar's
 /// shortcuts, and AppKit its key equivalents, before the focused item sees the key; an item
-/// without a shortcut is in neither, and the mouse still runs it.
-fn key_given_up(entry: &NativeEntry) -> Option<String> {
-    let accelerator = entry.accelerator.as_deref()?;
-    let mut states = Vec::new();
-    if field_needs(entry, accelerator) {
+/// without a shortcut is in neither, and the mouse still runs it. Any item can have a key: the
+/// user gives them (`shell::keymap`).
+fn key_given_up(entry: &NativeEntry) -> String {
+    let mut states = vec!["MenuModel.listening"];
+    if field_needs(entry) {
         states.push("root.menu-typing");
     }
     if matches!(entry.id.as_str(), "edit.undo" | "edit.redo") {
@@ -397,7 +391,7 @@ fn key_given_up(entry: &NativeEntry) -> Option<String> {
     } else if !GLOBAL_ENTRIES.contains(&entry.id.as_str()) {
         states.push("root.menu-keys-held");
     }
-    (!states.is_empty()).then(|| states.join(" || "))
+    states.join(" || ")
 }
 
 /// The `pairdraw-menu.slint` source: the `MenuModel` global and `MenuWindow`, a window with the native
@@ -409,6 +403,12 @@ pub fn menu_slint_source(entries: &[NativeEntry]) -> String {
     out.push_str("    in-out property <[string]> titles;\n");
     out.push_str("    in-out property <[bool]> enabled;\n");
     out.push_str("    in-out property <[keys]> shortcuts;\n");
+    out.push_str("    /// Keys that type a character: they are not the item's while a field has the caret or a dialog the keys.\n");
+    out.push_str("    in-out property <[bool]> typed-keys;\n");
+    out.push_str("    /// Settings searches for the keys pressed, or waits for new ones, which may be any item's.\n");
+    out.push_str("    in-out property <bool> listening;\n");
+    out.push_str("    /// It waits for new ones, which may be the app menu's too.\n");
+    out.push_str("    in-out property <bool> recording;\n");
     out.push_str("    in-out property <[string]> recent-files;\n");
     out.push_str("    in-out property <bool> recent-enabled;\n");
     out.push_str("    in-out property <string> clear-recent-title: \"Clear Menu\";\n");
@@ -471,14 +471,10 @@ pub fn menu_slint_source(entries: &[NativeEntry]) -> String {
                 out.push_str(&format!("{pad}MenuItem {{\n"));
                 out.push_str(&format!("{pad}    title: MenuModel.titles[{index}];\n"));
                 out.push_str(&format!("{pad}    enabled: MenuModel.enabled[{index}];\n"));
-                if entry.accelerator.is_some() {
-                    let shortcut = format!("MenuModel.shortcuts[{index}]");
-                    let shortcut = match key_given_up(entry) {
-                        Some(states) => format!("{states} ? @keys() : {shortcut}"),
-                        None => shortcut,
-                    };
-                    out.push_str(&format!("{pad}    shortcut: {shortcut};\n"));
-                }
+                out.push_str(&format!(
+                    "{pad}    shortcut: {} || (MenuModel.typed-keys[{index}] && (root.menu-typing || root.menu-keys-held)) ? @keys() : MenuModel.shortcuts[{index}];\n",
+                    key_given_up(entry)
+                ));
                 if entry.kind == NativeKind::Checkbox {
                     out.push_str(&format!("{pad}    checkable: true;\n"));
                     out.push_str(&format!(
@@ -505,7 +501,7 @@ pub fn menu_slint_source(entries: &[NativeEntry]) -> String {
             title: MenuModel.window-menu-title;
             MenuItem {
                 title: MenuModel.minimize-label;
-                shortcut: @keys(Control + M);
+                shortcut: MenuModel.recording ? @keys() : @keys(Control + M);
                 activated => { MenuModel.minimize-window(); }
             }
             MenuItem {
@@ -520,7 +516,7 @@ pub fn menu_slint_source(entries: &[NativeEntry]) -> String {
             MenuItem {
                 title: "Settings…";
                 role: preferences;
-                shortcut: @keys(Control + Comma);
+                shortcut: MenuModel.recording ? @keys() : @keys(Control + Comma);
                 activated => { MenuModel.app-activated("settings"); }
             }
             MenuItem { role: services; }
@@ -530,7 +526,7 @@ pub fn menu_slint_source(entries: &[NativeEntry]) -> String {
             MenuItem {
                 title: "Quit Pairdraw";
                 role: quit;
-                shortcut: @keys(Control + Q);
+                shortcut: MenuModel.recording ? @keys() : @keys(Control + Q);
                 activated => { MenuModel.app-activated("quit"); }
             }
         }
@@ -608,7 +604,7 @@ mod tests {
         for id in ["new", "new-tab", "open", "close"] {
             let entry = entries.iter().find(|entry| entry.id == id).expect(id);
             assert!(entry.accelerator.is_some(), "{id} has a key");
-            let given_up = key_given_up(entry).unwrap_or_default();
+            let given_up = key_given_up(entry);
             assert!(!given_up.contains("menu-typing"), "{id}: {given_up}");
         }
     }

@@ -10,7 +10,7 @@ import { Spinner } from "parts.slint";
 import { Glyph, KeyCap, Label, Pressable, SearchField, SetButton, SetIcon, SetSelect, SetSwitch, SettingsFocus } from "settings-parts.slint";
 import { Tip } from "tooltip.slint";
 import { ToolbarSettings } from "toolbar.slint";
-import { ShortcutSettings } from "shortcut-settings.slint";
+import { ShortcutResetAll, ShortcutSettings } from "shortcut-settings.slint";
 
 export struct SettingsPageData {
     id: string,
@@ -927,6 +927,10 @@ export component SettingsDialog inherits Rectangle {
                         font-size: 17px;
                         font-weight: Theme.weight-semibold;
                         accessible-role: AccessibleRole.text;
+                    }
+                    if SettingsUi.page == "shortcuts": VerticalLayout {
+                        alignment: center;
+                        ShortcutResetAll { fixed: true; }
                     }
                     if SettingsUi.action != "": VerticalLayout {
                         alignment: center;

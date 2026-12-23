@@ -16,7 +16,7 @@ use ui_commands::{KeyEvent, MenuLabels as _};
 use super::comments::CommentAction;
 use super::home_lists::EntryAction;
 use super::toolbar::ToolbarAction;
-use super::{Labels, Shell, ToastTone, commands, shortcut_platform, text_or};
+use super::{Labels, Shell, ToastTone, commands, keymap, shortcut_platform, text_or};
 use crate::clipboard::ClipboardAction;
 use crate::export::{
     ExportRequestOptions, ExportTarget, HtmlExportSettings, copy_svg, export_target,
@@ -236,9 +236,10 @@ fn node_kind(node: &SceneNode) -> &'static str {
 }
 
 fn metadata_shortcut(id: &str) -> Option<String> {
-    ui_commands::format_shortcut(
-        ui_commands::editor_command_metadata(id)?.shortcut,
-        shortcut_platform(),
+    let shortcut = ui_commands::editor_command_metadata(id).and_then(|metadata| metadata.shortcut);
+    keymap::label(
+        id,
+        ui_commands::format_shortcut(shortcut, shortcut_platform()),
     )
 }
 
@@ -246,7 +247,25 @@ fn metadata_shortcut(id: &str) -> Option<String> {
 pub(super) fn app_shortcut(id: &str) -> Option<String> {
     let platform = shortcut_platform();
     let shortcut = ui_commands::app_menu_shortcut(id, platform).ok().flatten();
-    ui_commands::format_shortcut(shortcut.as_deref(), platform)
+    keymap::label(
+        id,
+        ui_commands::format_shortcut(shortcut.as_deref(), platform),
+    )
+}
+
+/// The commands only this menu has, which can be given a key.
+pub(super) fn context_command(id: &str) -> Option<MenuAction> {
+    Some(match id {
+        "copy-as-text" => MenuAction::CopyAsText,
+        "copy-as-svg" => MenuAction::CopyAsCode("svg", "SVG"),
+        "copy-as-jsx" => MenuAction::CopyAsCode("jsx", "JSX"),
+        "copy-as-html" => MenuAction::CopyAsCode("html", "HTML"),
+        "copy-node-id" => MenuAction::CopyNodeId,
+        "copy-xpath" => MenuAction::CopyXPath,
+        "paste-as-text" => MenuAction::PasteAsText,
+        "paste-as-code" => MenuAction::PasteAsCode,
+        _ => return None,
+    })
 }
 
 /// `selectedMaskTarget`: the selected layer furthest back, or the first of layers with different
@@ -451,8 +470,10 @@ impl Shell {
                 MenuAction::Command("paste-to-replace"),
             )
             .disabled(none),
-            MenuEntry::new(label("pasteAsCode"), MenuAction::PasteAsCode),
-            MenuEntry::new(label("pasteAsText"), MenuAction::PasteAsText),
+            MenuEntry::new(label("pasteAsCode"), MenuAction::PasteAsCode)
+                .shortcut(keymap::label("paste-as-code", None)),
+            MenuEntry::new(label("pasteAsText"), MenuAction::PasteAsText)
+                .shortcut(keymap::label("paste-as-text", None)),
         ];
         if commands::replaceable_instance_layers(app) > 0 {
             entries.push(app_command("replaceInInstance", "replace-in-instance"));
@@ -529,30 +550,39 @@ impl Shell {
             entries.push(MenuEntry::submenu(media("aiImage"), ai));
         }
 
-        let keys = |keys: &str| ui_commands::format_shortcut(Some(keys), shortcut_platform());
+        let keys = |id: &str, keys: &str| {
+            let default = ui_commands::format_shortcut(Some(keys), shortcut_platform());
+            keymap::label(id, default)
+        };
         entries.push(MenuEntry::separator());
         entries.push(MenuEntry::submenu(
             label("copyPasteAs"),
             vec![
-                MenuEntry::new(label("copyAsText"), MenuAction::CopyAsText),
-                MenuEntry::new(label("copyAsSVG"), MenuAction::CopyAsCode("svg", "SVG")),
+                MenuEntry::new(label("copyAsText"), MenuAction::CopyAsText)
+                    .shortcut(keymap::label("copy-as-text", None)),
+                MenuEntry::new(label("copyAsSVG"), MenuAction::CopyAsCode("svg", "SVG"))
+                    .shortcut(keymap::label("copy-as-svg", None)),
                 MenuEntry::new(label("copyAsPNG"), MenuAction::Command("copy-as-png"))
-                    .shortcut(keys("MOD+SHIFT+C")),
-                MenuEntry::new(label("copyAsJSX"), MenuAction::CopyAsCode("jsx", "JSX")),
-                MenuEntry::new(label("copyAsHTML"), MenuAction::CopyAsCode("html", "HTML")),
-                MenuEntry::new(label("copyNodeId"), MenuAction::CopyNodeId),
-                MenuEntry::new(label("copyXPath"), MenuAction::CopyXPath),
+                    .shortcut(keys("copy-as-png", "MOD+SHIFT+C")),
+                MenuEntry::new(label("copyAsJSX"), MenuAction::CopyAsCode("jsx", "JSX"))
+                    .shortcut(keymap::label("copy-as-jsx", None)),
+                MenuEntry::new(label("copyAsHTML"), MenuAction::CopyAsCode("html", "HTML"))
+                    .shortcut(keymap::label("copy-as-html", None)),
+                MenuEntry::new(label("copyNodeId"), MenuAction::CopyNodeId)
+                    .shortcut(keymap::label("copy-node-id", None)),
+                MenuEntry::new(label("copyXPath"), MenuAction::CopyXPath)
+                    .shortcut(keymap::label("copy-xpath", None)),
                 MenuEntry::separator(),
                 MenuEntry::new(
                     label("copyProperties"),
                     MenuAction::Command("copy-properties"),
                 )
-                .shortcut(keys("MOD+ALT+C")),
+                .shortcut(keys("copy-properties", "MOD+ALT+C")),
                 MenuEntry::new(
                     label("pasteProperties"),
                     MenuAction::Command("paste-properties"),
                 )
-                .shortcut(keys("MOD+ALT+V")),
+                .shortcut(keys("paste-properties", "MOD+ALT+V")),
             ],
         ));
         entries
@@ -583,7 +613,7 @@ fn rows(entries: &[MenuEntry]) -> ModelRc<ContextRowData> {
             let row = ContextRowData {
                 separator,
                 label: entry.label.as_str().into(),
-                shortcut: entry.shortcut.as_str().into(),
+                shortcut: super::keymap::in_words(&entry.shortcut).into(),
                 icon: match &entry.action {
                     Some(MenuAction::RenamePage) => 1,
                     Some(MenuAction::DeletePage) => 2,
@@ -1278,6 +1308,19 @@ fn node_to_xpath(graph: &Graph, id: &JsString) -> Option<String> {
 }
 
 impl Shell {
+    /// Runs a command only this menu has, from its key.
+    pub(super) fn run_context_command(&mut self, id: &str) -> Option<bool> {
+        let action = context_command(id)?;
+        let copies = !matches!(action, MenuAction::PasteAsText | MenuAction::PasteAsCode);
+        let able = self
+            .app()
+            .is_some_and(|app| !copies || !app.borrow().editor.state.selected_ids.is_empty());
+        if able {
+            self.run_context_action(&action, None, None);
+        }
+        Some(able)
+    }
+
     fn run_context_action(
         &mut self,
         action: &MenuAction,

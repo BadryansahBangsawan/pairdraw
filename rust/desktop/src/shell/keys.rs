@@ -11,15 +11,15 @@ use slint::platform::{Key, WindowEvent};
 use slint::winit_030::winit;
 use slint::{ComponentHandle as _, SharedString};
 use ui_commands::{
-    KeyPlatform, SheetMenuEntry, ShortcutAction, ShortcutPlatform, ShortcutSheetEntry,
+    KeyCombo, KeyMap, SheetMenuEntry, ShortcutAction, ShortcutPlatform, ShortcutSheetEntry,
     ShortcutSheetSection, editor_command_metadata, format_shortcut, menu_shortcut_entries,
     shortcut_definitions, shortcut_sheet_sections,
 };
 use winit::keyboard::{KeyCode, PhysicalKey};
 
 use super::{
-    Labels, Shell, ToastTone, canvas, commands, key_platform, shortcut_command, shortcut_platform,
-    text_or, toolbar,
+    Labels, Shell, ToastTone, canvas, commands, key_platform, keymap, shortcut_command,
+    shortcut_platform, text_or, toolbar,
 };
 use crate::{App, MainWindow};
 
@@ -118,21 +118,55 @@ fn key_character(key: PhysicalKey) -> Option<char> {
     })
 }
 
+/// [`key_character`] for the keys with digits and punctuation.
+fn mark_character(key: PhysicalKey) -> Option<char> {
+    let PhysicalKey::Code(code) = key else {
+        return None;
+    };
+    Some(match code {
+        KeyCode::Digit0 => '0',
+        KeyCode::Digit1 => '1',
+        KeyCode::Digit2 => '2',
+        KeyCode::Digit3 => '3',
+        KeyCode::Digit4 => '4',
+        KeyCode::Digit5 => '5',
+        KeyCode::Digit6 => '6',
+        KeyCode::Digit7 => '7',
+        KeyCode::Digit8 => '8',
+        KeyCode::Digit9 => '9',
+        KeyCode::Minus => '-',
+        KeyCode::Equal => '=',
+        KeyCode::BracketLeft => '[',
+        KeyCode::BracketRight => ']',
+        KeyCode::Semicolon => ';',
+        KeyCode::Quote => '\'',
+        KeyCode::Comma => ',',
+        KeyCode::Period => '.',
+        KeyCode::Slash => '/',
+        KeyCode::Backquote => '`',
+        _ => return None,
+    })
+}
+
 /// A key on its way to `window`; `true` when it is dealt with and must not go on. The window's
 /// winit filter calls this for every key.
 pub fn before_key(window: &MainWindow, shell: &RefCell<Shell>, key: &KeyInput) -> bool {
     if key.pressed {
         focus_home(window, shell);
     }
-    let Ok(Held {
+    let Ok((held, listening)) = shell
+        .try_borrow()
+        .map(|shell| (shell.keys.held, shell.keymap.listening()))
+    else {
+        return false;
+    };
+    let Held {
         command,
         option,
         shift,
         control,
-    }) = shell.try_borrow().map(|shell| shell.keys.held)
-    else {
-        return false;
-    };
+    } = held;
+    let keymap = keymap::current();
     let typing = window.get_typing();
     let letter = key
         .types
@@ -141,17 +175,36 @@ pub fn before_key(window: &MainWindow, shell: &RefCell<Shell>, key: &KeyInput) -
         .and_then(|text| text.chars().next())
         .or_else(|| key_character(key.physical))
         .map(|ch| ch.to_ascii_lowercase());
-    if key.pressed && command && !option && !shift && !control {
+    // `CommandPalette.vue` listens on the window, whatever has the focus.
+    let palette = if keymap.changed("command-palette") {
+        let own = letter.or_else(|| mark_character(key.physical));
+        own.is_some_and(|own| {
+            keymap.keys("command-palette").iter().any(|combo| {
+                !combo.types()
+                    && KeyCombo::parse(&own.to_string(), key_platform())
+                        .is_some_and(|typed| typed.code == combo.code)
+                    && held
+                        == Held {
+                            command: combo.command,
+                            option: combo.option,
+                            shift: combo.shift,
+                            control: combo.control,
+                        }
+            })
+        })
+    } else {
+        command && !option && !shift && !control && letter == Some('k')
+    };
+    if key.pressed && palette && !listening {
+        if let Ok(mut shell) = shell.try_borrow_mut()
+            && !shell.palette_is_open()
+        {
+            shell.open_palette();
+        }
+        return true;
+    }
+    if key.pressed && command && !option && !shift && !control && !listening {
         match letter {
-            // `CommandPalette.vue` listens on the window, whatever has the focus.
-            Some('k') => {
-                if let Ok(mut shell) = shell.try_borrow_mut()
-                    && !shell.palette_is_open()
-                {
-                    shell.open_palette();
-                }
-                return true;
-            }
             // The field's own redo is ⇧⌘Z on macOS; the text editor takes ⌘Y as well.
             Some('y') if typing && cfg!(target_os = "macos") => {
                 let press = |text: SharedString| WindowEvent::KeyPressed { text };
@@ -176,6 +229,7 @@ pub fn before_key(window: &MainWindow, shell: &RefCell<Shell>, key: &KeyInput) -
         && !control
         && !typing
         && !window.get_keys_held()
+        && !keymap.changed("keyboard-shortcuts")
     {
         if let Ok(mut shell) = shell.try_borrow_mut() {
             shell.sh_shortcuts_toggle();
@@ -185,10 +239,14 @@ pub fn before_key(window: &MainWindow, shell: &RefCell<Shell>, key: &KeyInput) -
     // Option types another character on macOS (⌥A is å), and some keys only a dead accent, which
     // never becomes a key event. The shortcuts match the key itself (`shortcutEvent` reads
     // `event.code`), so it goes on as the character it types alone; a field keeps the character.
+    let own = key_character(key.physical).or_else(|| {
+        let asked = listening || !keymap.is_default();
+        mark_character(key.physical).filter(|_| asked)
+    });
     if cfg!(target_os = "macos")
         && option
-        && (command || control || !typing)
-        && let Some(own) = key_character(key.physical)
+        && (command || control || !typing || listening)
+        && let Some(own) = own
     {
         let own = if shift { own.to_ascii_uppercase() } else { own };
         let text = SharedString::from(own.to_string().as_str());
@@ -264,10 +322,10 @@ impl Shell {
         self.keys.held = held;
     }
 
-    /// The menu's ⇧A is the auto layout switch of the shortcut registry (`toggleAutoLayout`): it
+    /// The menu's key (⇧A) is the auto layout switch of the shortcut registry (`toggleAutoLayout`): it
     /// also takes the layout off a frame that has one. The item itself only adds one.
     pub(super) fn menu_command<'a>(&self, id: &'a str) -> &'a str {
-        if id == "selection.wrapInAutoLayout" && self.keys.held.shift {
+        if id == "selection.wrapInAutoLayout" && keymap::held_as_key(id, self.keys.held) {
             "toggle-auto-layout"
         } else {
             id
@@ -323,13 +381,18 @@ impl Shell {
     /// the same command stands beside the first.
     pub fn shortcut_sections(&self) -> Vec<ShortcutSheetSection> {
         let platform = shortcut_platform();
+        let keymap = keymap::current();
         let mut sections = vec![section(
             "tools",
             text_or("commands", "shortcutSheetTools", "Tools"),
-            tool_entries(platform, self.document_kind()),
+            tool_entries(&keymap, platform, self.document_kind()),
         )];
         for (index, group) in self.top_menus().iter().enumerate() {
-            let entries: Vec<SheetMenuEntry> = group.items.iter().map(sheet_entry).collect();
+            let entries: Vec<SheetMenuEntry> = group
+                .items
+                .iter()
+                .map(|view| sheet_entry(&keymap, view))
+                .collect();
             let entries = menu_shortcut_entries(&entries)
                 .into_iter()
                 .filter(|entry| {
@@ -347,16 +410,38 @@ impl Shell {
         sections.push(section(
             "canvas",
             text_or("commands", "shortcutSheetCanvas", "Canvas and selection"),
-            canvas_entries(platform),
+            with_own_keys(
+                &keymap,
+                canvas_entries(platform)
+                    .into_iter()
+                    .chain(self.keyed_context_commands(&keymap))
+                    .collect(),
+            ),
         ));
-        add_other_keys(&mut sections, key_platform(), platform);
+        add_other_keys(&mut sections, &keymap, platform);
         sections.push(section(
             "vector-edit",
             text_or("commands", "shortcutSheetVectorEdit", "Vector edit mode"),
-            vector_entries(platform),
+            with_own_keys(&keymap, vector_entries(platform)),
         ));
         shortcut_sheet_sections(&sections)
     }
+}
+
+/// The entries with the keys the user gave; one left without goes.
+fn with_own_keys(keymap: &KeyMap, entries: Vec<ShortcutSheetEntry>) -> Vec<ShortcutSheetEntry> {
+    entries
+        .into_iter()
+        .filter_map(|entry| {
+            if !keymap.changed(&entry.id) {
+                return Some(entry);
+            }
+            Some(ShortcutSheetEntry {
+                shortcut: keymap::all_keys(keymap, &entry.id)?,
+                ..entry
+            })
+        })
+        .collect()
 }
 
 fn section(id: &str, label: String, entries: Vec<ShortcutSheetEntry>) -> ShortcutSheetSection {
@@ -381,21 +466,38 @@ fn entry(
     })
 }
 
-fn sheet_entry(view: &ui_commands::MenuEntryView) -> SheetMenuEntry {
+fn sheet_entry(keymap: &KeyMap, view: &ui_commands::MenuEntryView) -> SheetMenuEntry {
+    let own = view.menu_id.as_deref().filter(|id| keymap.changed(id));
     SheetMenuEntry {
         menu_id: view.menu_id.clone(),
         id: None,
         label: view.label.clone(),
-        shortcut: view.shortcut.clone(),
+        shortcut: match own {
+            Some(id) => keymap::all_keys(keymap, id),
+            None => view.shortcut.clone(),
+        },
         separator: view.separator == Some(true),
-        sub: view.sub.iter().flatten().map(sheet_entry).collect(),
+        sub: view
+            .sub
+            .iter()
+            .flatten()
+            .map(|view| sheet_entry(keymap, view))
+            .collect(),
     }
 }
 
 /// The tools with a key, in toolbar order, and the hand held with Space.
-fn tool_entries(platform: ShortcutPlatform, kind: &str) -> Vec<ShortcutSheetEntry> {
+fn tool_entries(
+    keymap: &KeyMap,
+    platform: ShortcutPlatform,
+    kind: &str,
+) -> Vec<ShortcutSheetEntry> {
     let facts = ui_commands::profile_facts(kind, "design");
     let keyed = |tool: &str| {
+        let id = format!("tool-{tool}");
+        if keymap.changed(&id) {
+            return keymap::all_keys(keymap, &id).filter(|_| keymap.has_tool(&id, kind));
+        }
         let keys: Vec<String> = facts
             .tool_keys
             .iter()
@@ -565,7 +667,7 @@ fn key_token(keys: &str) -> String {
 /// Puts the registry's other keys of a listed command beside its first (`⌘-, -`).
 fn add_other_keys(
     sections: &mut [ShortcutSheetSection],
-    keys: KeyPlatform,
+    keymap: &KeyMap,
     platform: ShortcutPlatform,
 ) {
     for def in shortcut_definitions() {
@@ -585,8 +687,10 @@ fn add_other_keys(
             .iter_mut()
             .flat_map(|section| &mut section.entries)
             .find(|entry| entry.id == id);
-        let Some(row) = row else { continue };
-        for key in def.keys_for(keys) {
+        let Some(row) = row.filter(|_| !keymap.changed(id)) else {
+            continue;
+        };
+        for key in def.keys_for(key_platform()) {
             // ⇧⌘= is the ⌘+ that ⌘= stands for, and ? needs Shift on most layouts.
             if matches!(key, "$mod+Shift+Equal" | "Shift+?") {
                 continue;

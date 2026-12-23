@@ -6,7 +6,7 @@ use std::rc::Rc;
 use std::time::Duration;
 
 use i_slint_backend_testing::{AccessibleRole, ElementHandle, mock_elapsed_time};
-use pairdraw_desktop::menu::{NATIVE_FEATURES, native_entries, native_groups};
+use pairdraw_desktop::menu::{NATIVE_FEATURES, is_removed, native_entries, native_groups};
 use pairdraw_desktop::storage::LocalStorage;
 use pairdraw_desktop::{
     MainWindow, Modifiers, Panels, PointerKind, Proto, SH, headless_app, headless_shell,
@@ -14,10 +14,10 @@ use pairdraw_desktop::{
 };
 use slint::ComponentHandle as _;
 use slint::platform::{Key, WindowEvent};
-use ui_commands::{MenuEntry, ShortcutPlatform};
+use ui_commands::{KeyPlatform, MenuEntry, ShortcutPlatform, key_commands};
 
 /// What the owner had removed, written here so that the app's own list is checked against it.
-const GONE: [&str; 8] = [
+const GONE: [&str; 9] = [
     "view-multiplayer-cursors",
     "export-video",
     "insert-script",
@@ -26,6 +26,7 @@ const GONE: [&str; 8] = [
     "profiler",
     "view-shader-mode",
     "present",
+    "save-to",
 ];
 
 fn window() -> Rc<MainWindow> {
@@ -188,6 +189,18 @@ fn the_shortcut_sheet_names_no_removed_key() {
     assert_eq!(comments.label, "Show comments");
 }
 
+/// Nothing may say that a key belongs to a command that is gone.
+fn the_removed_hold_no_key() {
+    let platform = if cfg!(target_os = "macos") {
+        KeyPlatform::Mac
+    } else {
+        KeyPlatform::Other
+    };
+    for command in key_commands(platform) {
+        assert!(!is_removed(&command.id), "{}", command.id);
+    }
+}
+
 fn both_keys_open_and_close_the_preview() {
     let previewing = || window().global::<Proto>().get_previewing();
     for held in [&[Key::Control][..], &[Key::Control, Key::Alt][..]] {
@@ -290,6 +303,7 @@ fn removed_merged_and_renamed() {
 
     the_command_list_leaves_them_out();
     the_shortcut_sheet_names_no_removed_key();
+    the_removed_hold_no_key();
     both_keys_open_and_close_the_preview();
     the_zoom_menu_has_no_snap_row();
     the_panels_name_things_once();

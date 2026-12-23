@@ -8,9 +8,9 @@ use std::rc::{Rc, Weak};
 
 use slint::{ComponentHandle as _, Model as _, ModelRc, SharedString, VecModel};
 use ui_commands::{
-    FiredShortcut, KeyEvent, KeyPlatform, MenuBuild, MenuGroupView, MenuInputState, MenuLabels,
-    ShortcutAction, ShortcutPlatform, ShortcutState, app_menu_schema, menu_checked, menu_disabled,
-    platform_shortcut, profile_facts, resolve_shortcuts,
+    FiredShortcut, KeyCombo, KeyEvent, KeyPlatform, MenuBuild, MenuGroupView, MenuInputState,
+    MenuLabels, ShortcutAction, ShortcutPlatform, ShortcutState, app_menu_schema, menu_checked,
+    menu_disabled, platform_shortcut, profile_facts, resolve_shortcuts_with,
 };
 use ui_theme::accent::{AccentPreference, AccentTheme, resolve_accent_palette};
 use ui_theme::messages::{MessageValue, message};
@@ -48,6 +48,7 @@ mod fonts;
 mod home;
 pub mod home_lists;
 mod icons;
+pub mod keymap;
 pub mod keys;
 pub(crate) mod language;
 mod layer_icons;
@@ -883,7 +884,8 @@ fn shortcut_keys(token: &str, platform: ShortcutPlatform) -> Vec<String> {
                 "SHIFT" => "Shift",
                 "ALT" if mac => "⌥",
                 "ALT" => "Alt",
-                other => other,
+                "CTRL" if mac => "⌃",
+                other => return keymap::in_words(other),
             }
             .to_owned()
         })
@@ -936,9 +938,15 @@ fn palette_entries(
         .as_ref()
         .and_then(|palette| palette.icon.clone())
         .or_else(|| fallback_icon.map(str::to_owned));
-    let keys = schema
-        .as_ref()
-        .and_then(|entry| platform_shortcut(entry, platform))
+    let keymap = keymap::current();
+    let token = if keymap.changed(menu_id) {
+        keymap.keys(menu_id).first().map(KeyCombo::token)
+    } else {
+        schema
+            .as_ref()
+            .and_then(|entry| platform_shortcut(entry, platform))
+    };
+    let keys = token
         .map(|token| shortcut_keys(&token, platform))
         .unwrap_or_default();
     let item = PaletteItem {
@@ -1160,6 +1168,8 @@ pub struct Shell {
     /// Whether Alt/Option is held (switches `ZOOM` cursor to zoom-out).
     alt_held: bool,
     keys: keys::KeysState,
+    /// The keys this window shows, and its Shortcuts page (`keymap.rs`).
+    keymap: keymap::KeymapUi,
     /// The left sidebar's own state (`panels.rs`).
     panels: RefCell<panels::PanelState>,
     /// The number field being edited or scrubbed (`shell/num.rs`).
@@ -1565,14 +1575,42 @@ impl Shell {
                 _ => true,
             })
             .collect();
+        let keymap = keymap::current();
+        let path_open =
+            !keymap.is_default() && self.app().is_some_and(|app| app.borrow().path_open());
+        let accelerator = |entry: &NativeEntry| {
+            if keymap.is_default() {
+                return entry.accelerator.clone();
+            }
+            let key = keymap.keys(&entry.id).first();
+            // Path editing has its own use for the key. And the auto layout switch cannot tell a
+            // key without modifiers from a click on the item, so the canvas takes that key.
+            if key.is_some_and(|key| {
+                path_open && keymap.path_takes(key)
+                    || key.plain() && entry.id == "selection.wrapInAutoLayout"
+            }) {
+                return None;
+            }
+            if keymap.changed(&entry.id) {
+                key.and_then(KeyCombo::accelerator)
+            } else {
+                entry.accelerator.clone()
+            }
+        };
+        let typed_keys: Vec<bool> = self
+            .entries
+            .iter()
+            .map(|entry| {
+                keymap.changed(&entry.id)
+                    && keymap.keys(&entry.id).first().is_some_and(KeyCombo::types)
+            })
+            .collect();
         let shortcuts: Vec<slint::Keys> = self
             .entries
             .iter()
             .map(|entry| {
-                entry
-                    .accelerator
-                    .as_deref()
-                    .and_then(|accelerator| accelerator_key_parts(accelerator, platform))
+                accelerator(entry)
+                    .and_then(|accelerator| accelerator_key_parts(&accelerator, platform))
                     .and_then(|parts| {
                         slint::Keys::from_parts(parts.iter().map(String::as_str)).ok()
                     })
@@ -1582,6 +1620,7 @@ impl Shell {
         model.set_titles(ModelRc::new(VecModel::from(titles)));
         model.set_enabled(ModelRc::new(VecModel::from(enabled)));
         model.set_shortcuts(ModelRc::new(VecModel::from(shortcuts)));
+        model.set_typed_keys(ModelRc::new(VecModel::from(typed_keys)));
         for entry in self
             .entries
             .iter()
@@ -1613,7 +1652,9 @@ impl Shell {
         {
             return true;
         }
-        let ran = if let Some(ran) = commands::dispatch(self, id) {
+        let ran = if let Some(ran) = self.run_context_command(id) {
+            ran
+        } else if let Some(ran) = commands::dispatch(self, id) {
             ran
         } else {
             match id {
@@ -1803,11 +1844,11 @@ impl Shell {
         let (overlay_holds_keys, overlay_holds_keys_history) = self.overlay_holds_keys();
         ShortcutState {
             shortcuts_mode: facts.shortcuts,
-            tool_keys: facts
-                .tool_keys
-                .iter()
-                .map(|(key, tool)| ((*key).to_owned(), (*tool).to_owned()))
-                .collect(),
+            tool_keys: if facts.tool_keys.is_empty() {
+                Vec::new()
+            } else {
+                keymap::current().tool_keys(self.document_kind())
+            },
             canvas_focus: self.workspace.borrow().registry.shows_document(),
             editing_text: typing,
             canvas_text_input_focused: typing,
@@ -1828,33 +1869,28 @@ impl Shell {
         if self.home_key(event) {
             return true;
         }
-        let mac = cfg!(target_os = "macos");
-        let platform_modifier = if mac {
-            event.meta_key && !event.ctrl_key
-        } else {
-            event.ctrl_key && !event.meta_key
-        };
-        if platform_modifier && !event.alt_key && !event.shift_key && event.code == "KeyK" {
+        if self.asks_for("command-palette", event) {
             self.open_palette();
             return true;
         }
         let playing = self.playing();
         // Behind a dialog, a menu or a picker only Escape and the app's own shortcuts work.
         let covered = self.overlay_holds_keys().0;
-        if !covered && !playing && platform_modifier && !event.alt_key && !event.shift_key {
-            match event.code.as_str() {
-                "KeyC" => return self.dispatch("copy"),
-                "KeyX" => return self.dispatch("cut"),
-                "KeyV" => return self.dispatch("paste"),
-                _ => {}
-            }
-        }
-        if !covered && platform_modifier && event.alt_key && !event.shift_key {
-            match event.code.as_str() {
-                "KeyC" if !playing => return self.dispatch("copy-properties"),
-                "KeyV" if !playing => return self.dispatch("paste-properties"),
-                "Enter" => return self.dispatch("toggle-preview"),
-                _ => {}
+        if !covered && !self.path_takes(event) {
+            let clipboard = [
+                "copy",
+                "cut",
+                "paste",
+                "copy-properties",
+                "paste-properties",
+            ];
+            let asked = clipboard
+                .into_iter()
+                .filter(|_| !playing)
+                .chain(["toggle-preview"])
+                .find(|id| self.asks_for(id, event));
+            if let Some(id) = asked {
+                return self.dispatch(id);
             }
         }
         let plain = !event.ctrl_key && !event.meta_key && !event.alt_key;
@@ -1870,17 +1906,15 @@ impl Shell {
         if covered && event.code == "Escape" {
             return self.escape_or_deselect();
         }
-        let resolution = resolve_shortcuts(event, key_platform(), &self.shortcut_state());
+        let keymap = keymap::current();
+        let resolution = resolve_shortcuts_with(event, &keymap, &self.shortcut_state());
         let mut consumed = resolution.prevented;
         // Spring-loaded Z (`bindZoomToolKey`): hear Z before `resolve_shortcuts` sets ZOOM so it
         // records the tool Z replaces.
-        if event.code == "KeyZ"
+        if keymap.is_key("tool-ZOOM", event)
             && !event.repeat
             && !playing
             && !covered
-            && !platform_modifier
-            && !event.alt_key
-            && !event.shift_key
             && let Some(app) = self.app()
             && app.borrow().input.text.is_none()
         {
@@ -1895,7 +1929,10 @@ impl Shell {
             match fired {
                 FiredShortcut::Tool { tool, .. } => {
                     let facts = profile_facts(self.document_kind(), "design");
-                    if let Some((_, name)) = facts.tool_keys.iter().find(|(_, name)| *name == tool)
+                    let named = facts.tool_keys.iter().map(|(_, name)| name);
+                    if let Some(name) = named
+                        .chain(canvas::RUNNABLE_TOOLS)
+                        .find(|name| **name == tool)
                         && let Some(app) = self.app()
                     {
                         app.borrow_mut().drop_cut_tool();
@@ -1931,6 +1968,15 @@ impl Shell {
                 }
                 FiredShortcut::Shortcut { def, .. } => {
                     if let Some(id) = shortcut_command(&def.action) {
+                        // A key the user gave asks what its menu item would.
+                        if keymap.changed(id)
+                            && let Some(entry) = self.entries.iter().find(|entry| entry.id == id)
+                            && matches!(entry.kind, NativeKind::Item | NativeKind::Checkbox)
+                            && !self.item_enabled(entry, &self.menu_state())
+                        {
+                            consumed = true;
+                            continue;
+                        }
                         consumed |= self.dispatch(id);
                     }
                 }
@@ -2324,18 +2370,9 @@ fn apply_labels(window: &MainWindow) {
     design_check::apply_labels(window);
     code::apply_labels(window);
     comments::apply_labels(window);
-    let preview_shortcut = if cfg!(target_os = "macos") {
-        "⌘⌥↩"
-    } else {
-        "Ctrl+Alt+Enter"
-    };
-    window.set_preview_label(
-        text_or("editor", "startPreview", "Preview ({shortcut})")
-            .replace("{shortcut}", preview_shortcut)
-            .into(),
-    );
     window.set_settings_label(text_or("settings", "title", "Settings").into());
     prototype::apply_labels(window);
+    keymap::apply_labels(window);
     ui5::apply_labels(window);
     ui5::apply_palette_labels(window, false);
     window.set_palette_back_label(text_or("commands", "paletteBack", "Back").into());
@@ -2403,6 +2440,7 @@ pub fn install(
         let mut workspace = workspace.borrow_mut();
         workspace.preferences.theme = theme.as_str().to_owned();
         set_locale(&workspace.preferences.locale);
+        keymap::read(&workspace.storage);
     }
     let ws_for_u9 = Rc::clone(&workspace);
     let shell = Rc::new_cyclic(|self_ref| {
@@ -2443,6 +2481,7 @@ pub fn install(
             panes_ui: panes::PanesUi::default(),
             alt_held: false,
             keys: keys::KeysState::default(),
+            keymap: keymap::KeymapUi::default(),
             panels: RefCell::default(),
             num: None,
             commands: RefCell::default(),
@@ -2528,6 +2567,7 @@ pub fn install(
     memory::install(window, &shell);
     design_check::install(window, &shell);
     code::install(window, &shell);
+    keymap::install(window, &shell);
     let weak = Rc::downgrade(&shell);
     let with = move |f: &dyn Fn(&mut Shell)| {
         if let Some(shell) = weak.upgrade() {
@@ -2845,6 +2885,11 @@ mod tests {
         assert_eq!(
             shortcut_keys("MOD+SHIFT+K", ShortcutPlatform::Mac),
             vec!["⌘", "⇧", "K"]
+        );
+        // The interface's fonts have no sign for it.
+        assert_eq!(
+            shortcut_keys("MOD+↩", ShortcutPlatform::Mac),
+            vec!["⌘", "Return"]
         );
     }
 }

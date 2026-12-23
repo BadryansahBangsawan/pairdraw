@@ -646,6 +646,8 @@ impl Shell {
             super::set_locale(&self.workspace.borrow().preferences.locale);
             self.follow_language();
         }
+        super::keymap::read(&self.workspace.borrow().storage);
+        self.follow_keymap();
         if preferences || theme || locale {
             self.refresh_workspace();
         } else {

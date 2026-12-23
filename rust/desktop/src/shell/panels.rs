@@ -1762,6 +1762,10 @@ impl Shell {
         }
         let (kind, rest) = field.split_once(':').unwrap_or((field.as_str(), ""));
         let action = match kind {
+            super::keymap::FILTER_LIST => {
+                self.pick_shortcut_filter(&value);
+                return;
+            }
             "color-model" => {
                 self.set_color_format(&value);
                 return;

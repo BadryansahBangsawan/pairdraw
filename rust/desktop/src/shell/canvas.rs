@@ -61,8 +61,19 @@ pub(super) fn tool_label(tool: &str) -> &'static str {
     }
 }
 
+/// The key the tool shows: the user's own, else the one of `toolShortcuts`.
+pub(super) fn tool_shortcut(tool: &str, kind: &str) -> String {
+    let id = format!("tool-{tool}");
+    let default = default_tool_shortcut(tool, kind);
+    if !default.is_empty() || super::keymap::current().has_tool(&id, kind) {
+        super::keymap::label(&id, Some(default.to_owned())).unwrap_or_default()
+    } else {
+        String::new()
+    }
+}
+
 /// `toolShortcuts` (`TOOL_SHORTCUTS`, on a board `BOARD_TOOL_SHORTCUTS`, read back per tool).
-pub(super) fn tool_shortcut(tool: &str, kind: &str) -> &'static str {
+fn default_tool_shortcut(tool: &str, kind: &str) -> &'static str {
     if kind == "board" {
         return match tool {
             "SELECT" => "V",
@@ -812,7 +823,9 @@ impl Shell {
             return true;
         }
         let distances = self.nudge_preferences();
-        let path = app.borrow_mut().path_key(event, distances);
+        let path = app
+            .borrow_mut()
+            .path_key(&super::keymap::path_event(event), distances);
         if self.path_changed(path) {
             return true;
         }
@@ -1199,9 +1212,11 @@ impl Shell {
             self.alt_held = false;
             self.refresh_canvas_ui();
         }
-        if event.code == "KeyZ"
-            && let Some(app) = self.app()
-        {
+        let lets_zoom_go = super::keymap::current()
+            .keys("tool-ZOOM")
+            .iter()
+            .any(|key| key.code == event.code);
+        if lets_zoom_go && let Some(app) = self.app() {
             let (tool, place) = {
                 let a = app.borrow();
                 let p = &a.editor.view.place;

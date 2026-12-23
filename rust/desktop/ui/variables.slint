@@ -720,7 +720,7 @@ component VBar inherits Rectangle {
     }
     visible: root.content > root.view;
     opacity: root.lit ? 1 : 0;
-    animate opacity { duration: 200ms; }
+    animate opacity { duration: 200ms * Theme.motion; }
     width: 6px;
     y: 2px + (root.content > 0px ? -root.offset / root.content * (root.view - 4px) : 0px);
     height: root.content > 0px ? max(24px, root.view / root.content * (root.view - 4px)) : 0px;

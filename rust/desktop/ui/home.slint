@@ -355,7 +355,7 @@ component DocumentEntry inherits Rectangle {
         // `image: size-full object-cover`, a touch larger under the pointer.
         if entry.has-preview: Image {
             property <float> zoom: root.hovered ? 1.015 : 1;
-            animate zoom { duration: 200ms; easing: cubic-bezier(0.4, 0, 0.2, 1); }
+            animate zoom { duration: 200ms * Theme.motion; easing: cubic-bezier(0.4, 0, 0.2, 1); }
             width: parent.width * self.zoom;
             height: parent.height * self.zoom;
             source: entry.preview;

@@ -55,6 +55,32 @@ impl Shell {
         self.follow_play();
     }
 
+    /// Another document is about to come to the front (`WorkspaceView.vue` is keyed by tab, so
+    /// its controls unmount and commit): what is still being typed, picked or nudged is kept in
+    /// this one, a drag is dropped, and the dialogs about it close.
+    pub(crate) fn leave_document(&mut self) {
+        self.num_flush();
+        self.heading_rename_end();
+        self.end_title_edit(true);
+        self.drop_replace_fonts();
+        self.drop_token_import();
+        self.close_library_dialogs();
+        if self.panels_state().picker.is_some() {
+            self.picker_close();
+        }
+        let left = self.app().map(|app| app.borrow_mut().leave_document());
+        if let Some(Err(error)) = left {
+            self.toast(&error, ToastTone::Error);
+        }
+    }
+
+    /// `leave_document` when this tab is not the one in front already.
+    pub(crate) fn leave_document_for(&mut self, tab_id: &str) {
+        if self.workspace.borrow().registry.active_tab_id() != tab_id {
+            self.leave_document();
+        }
+    }
+
     /// A tab came to the front: the canvas shows its editor, or Home shows.
     pub(super) fn after_tab_change(&mut self) {
         // Another tab coming to the front leaves the name as it was.
@@ -101,9 +127,7 @@ impl Shell {
                 }
             })
             .collect();
-        window
-            .global::<crate::TabsUi>()
-            .set_animated(self.animates());
+        self.apply_motion(&window);
         super::panels::sync_rows(window.get_tabs(), tabs, |tabs| window.set_tabs(tabs));
         window.set_show_home(!workspace.registry.shows_document());
         drop(workspace);
@@ -278,6 +302,7 @@ impl Shell {
     // -- tabs ---------------------------------------------------------------------------------
 
     pub fn select_tab(&mut self, tab_id: &str) {
+        self.leave_document_for(tab_id);
         if self.workspace.borrow_mut().switch_tab(tab_id) {
             self.after_tab_change();
         }
@@ -289,6 +314,7 @@ impl Shell {
 
     /// `createDocumentTab('design')`.
     pub(super) fn new_design(&mut self) {
+        self.leave_document();
         let created = self.workspace.borrow_mut().new_design();
         match created {
             Ok(_) => self.after_tab_change(),
@@ -329,6 +355,7 @@ impl Shell {
             super::windows::bring_forward(&window);
             return Ok(());
         }
+        self.leave_document();
         crate::diagnostics_events::begin_preparation("document-open");
         if self.opens_slowly(path) {
             return self.open_behind_loading(path, recent);
@@ -385,6 +412,7 @@ impl Shell {
 
     /// `closeTab(id)`: asks first when the document has unsaved changes.
     pub fn close_tab(&mut self, tab_id: &str) {
+        self.leave_document();
         // A drag in progress is not saved half done.
         self.canvas_blur();
         let app = self.workspace.borrow().app_of(tab_id);
@@ -485,6 +513,7 @@ impl Shell {
     ) -> Result<Result<String, serde_json::Value>, String> {
         let shown = super::windows::document_tab(&self.workspace.borrow(), path);
         if let Some(tab) = shown {
+            self.leave_document_for(&tab);
             self.workspace.borrow_mut().switch_tab(&tab);
             return Ok(Ok(tab));
         }
@@ -505,6 +534,7 @@ impl Shell {
             super::windows::bring_forward(&window);
             return Ok(Err(target));
         }
+        self.leave_document();
         let tab = self.workspace.borrow_mut().open_path(path)?;
         self.offer_recovered(&tab, path);
         Ok(Ok(tab))

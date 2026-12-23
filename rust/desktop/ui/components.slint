@@ -358,7 +358,7 @@ component CompSwitch inherits Rectangle {
         height: 12px;
         border-radius: 6px;
         background: root.mixed ? Theme.accent : root.on ? Theme.white : Theme.muted;
-        animate x { duration: 150ms; easing: ease-in-out; }
+        animate x { duration: 150ms * Theme.motion; easing: ease-in-out; }
     }
     touch := TouchArea {
         enabled: root.enabled;

@@ -291,7 +291,7 @@ export component PaneChrome inherits Rectangle {
             width: seam.horizontal ? 1px : parent.width;
             height: seam.horizontal ? parent.height : 1px;
             background: touch.has-hover || touch.pressed || keys.has-focus ? Theme.accent : transparent;
-            animate background { duration: 150ms; easing: ease-in-out; }
+            animate background { duration: 150ms * Theme.motion; easing: ease-in-out; }
         }
         // `focus-visible:ring-1 ring-panel-focus`, just outside the handle.
         if keys.has-focus: Rectangle {

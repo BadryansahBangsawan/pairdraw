@@ -4,10 +4,15 @@
 //! - Settings › Fonts (`FontSettingsPanel.vue`)
 //! - Settings › Diagnostics (`DiagnosticsSettingsPanel.vue`)
 
-use crate::shell::language::{fill as fill_slots, tr, tr_count};
+use crate::shell::language::{fill as fill_slots, tr};
 use std::cell::RefCell;
 use std::rc::Rc;
 
+use app_editor_extras::fonts::index::{
+    FontProviderSettings, default_provider_settings, font_providers_from_stored,
+    online_font_providers, settings_json,
+};
+use core_font_host::ProviderId;
 use serde_json::{Value, json};
 use slint::{ComponentHandle as _, ModelRc, SharedString, VecModel};
 
@@ -60,6 +65,7 @@ impl Default for ShUiState {
 }
 
 pub(super) fn install(window: &MainWindow, shell: &Rc<RefCell<Shell>>) {
+    shell.borrow().apply_font_providers();
     let sh = window.global::<SH>();
     let weak = Rc::downgrade(shell);
     let with = move |f: &dyn Fn(&mut Shell)| {
@@ -110,14 +116,6 @@ pub(super) fn install(window: &MainWindow, shell: &Rc<RefCell<Shell>>) {
     {
         let with = with.clone();
         sh.on_fonts_toggle_provider(move |p| with(&|s| s.sh_fonts_toggle_provider(&p)));
-    }
-    {
-        let with = with.clone();
-        sh.on_fonts_refresh_cache(move || with(&|s| s.sh_fonts_refresh_cache()));
-    }
-    {
-        let with = with.clone();
-        sh.on_fonts_clear_cache(move || with(&|s| s.sh_fonts_clear_cache()));
     }
     {
         let with = with.clone();
@@ -196,27 +194,12 @@ fn read_storage_bool(shell: &Shell, key: &str, default: bool) -> bool {
     }
 }
 
-fn read_font_providers(shell: &Shell) -> (bool, bool, bool, bool) {
-    let raw = shell
-        .workspace
-        .borrow()
-        .storage
-        .get(FONT_PROVIDERS_KEY)
-        .unwrap_or_default();
-    let parsed: Value = serde_json::from_str(&raw).unwrap_or(Value::Null);
-    let read = |display: &str, key: &str| {
-        parsed
-            .get(display)
-            .or_else(|| parsed.get(key))
-            .and_then(Value::as_bool)
-            .unwrap_or(true)
-    };
-    (
-        read("Google Fonts", "google"),
-        read("Fontsource", "fontsource"),
-        read("Bunny Fonts", "bunny"),
-        read("Fontshare", "fontshare"),
-    )
+/// `fontProviderSettings`: every provider, the ones never set as they are by default.
+fn read_font_providers(shell: &Shell) -> FontProviderSettings {
+    let stored = shell.workspace.borrow().storage.get(FONT_PROVIDERS_KEY);
+    stored
+        .and_then(|stored| font_providers_from_stored(&stored))
+        .unwrap_or_else(default_provider_settings)
 }
 
 /// The categories of the recorded events, newest first (`uniq(events.map(category))`).
@@ -365,36 +348,15 @@ impl Shell {
         let Some(window) = self.window() else { return };
         let sh = window.global::<SH>();
         let online = read_storage_bool(self, ONLINE_FONTS_KEY, true);
-        let (google, fontsource, bunny, fontshare) = read_font_providers(self);
+        let providers = read_font_providers(self);
+        let on = |provider: ProviderId| providers.contains(&(provider, true));
         let status = self.sh.borrow().fonts_status.clone();
         sh.set_fonts_access_label(tr("common", "enabled", "Enabled").into());
         sh.set_fonts_online_enabled(online);
-        sh.set_fonts_google_enabled(google);
-        sh.set_fonts_fontsource_enabled(fontsource);
-        sh.set_fonts_bunny_enabled(bunny);
-        sh.set_fonts_fontshare_enabled(fontshare);
-        sh.set_fonts_cache_label(
-            format!(
-                "{} · 0 MB",
-                tr_count(
-                    "fonts",
-                    "cachedFontCount",
-                    0,
-                    "{count} cached font",
-                    "{count} cached fonts",
-                )
-            )
-            .into(),
-        );
-        sh.set_fonts_cache_updated(
-            format!(
-                "{}: {}",
-                tr("common", "lastUpdated", "Last updated"),
-                tr("common", "never", "Never")
-            )
-            .into(),
-        );
-        sh.set_fonts_cache_count(0);
+        sh.set_fonts_google_enabled(on(ProviderId::Google));
+        sh.set_fonts_fontsource_enabled(on(ProviderId::Fontsource));
+        sh.set_fonts_bunny_enabled(on(ProviderId::Bunny));
+        sh.set_fonts_fontshare_enabled(on(ProviderId::Fontshare));
         sh.set_fonts_status(status.into());
     }
 
@@ -661,46 +623,38 @@ impl Shell {
             )
             .to_owned()
         };
+        self.apply_font_providers();
         self.refresh_sh_fonts();
     }
 
     fn sh_fonts_toggle_provider(&mut self, provider: &str) {
-        let (mut google, mut fontsource, mut bunny, mut fontshare) = read_font_providers(self);
-        match provider {
-            "google" => google = !google,
-            "fontsource" => fontsource = !fontsource,
-            "bunny" => bunny = !bunny,
-            "fontshare" => fontshare = !fontshare,
-            _ => return,
-        }
-        let encoded = json!({
-            "google": google,
-            "fontsource": fontsource,
-            "bunny": bunny,
-            "fontshare": fontshare,
-        })
-        .to_string();
+        let mut settings = read_font_providers(self);
+        let chosen = settings.iter_mut().find(|(id, _)| id.label() == provider);
+        let Some((provider, enabled)) = chosen else {
+            return;
+        };
+        *enabled = !*enabled;
+        let status = if *enabled {
+            text_or("fonts", "providerEnabled", "Enabled {provider}.")
+        } else {
+            text_or("fonts", "providerDisabled", "Disabled {provider}.")
+        };
+        let status = status.replace("{provider}", provider.display_label());
         self.workspace
             .borrow_mut()
             .storage
-            .set(FONT_PROVIDERS_KEY, &encoded);
-        self.sh.borrow_mut().fonts_status = "Font provider preferences saved.".to_owned();
+            .set(FONT_PROVIDERS_KEY, &settings_json(&settings));
+        self.sh.borrow_mut().fonts_status = status;
+        self.apply_font_providers();
         self.refresh_sh_fonts();
     }
 
-    fn sh_fonts_refresh_cache(&mut self) {
-        self.sh.borrow_mut().fonts_status = "Font cache is up to date.".to_owned();
-        self.refresh_sh_fonts();
-    }
-
-    fn sh_fonts_clear_cache(&mut self) {
-        self.sh.borrow_mut().fonts_status = tr(
-            "fonts",
-            "downloadedFontCacheCleared",
-            "Downloaded font cache cleared.",
-        )
-        .to_owned();
-        self.refresh_sh_fonts();
+    /// The switches as the fonts follow them (`watch([onlineFontsEnabled, fontProviderSettings])`,
+    /// `editor/fonts/index.ts`), for every window and every agent.
+    fn apply_font_providers(&self) {
+        let online = read_storage_bool(self, ONLINE_FONTS_KEY, true);
+        let providers = online_font_providers(online, &read_font_providers(self), true);
+        core_font_host::FontHost::choose_online_font_providers(&providers);
     }
 
     fn sh_diag_toggle_enabled(&mut self) {

@@ -179,6 +179,8 @@ pub struct U8UiState {
 
     // Image AI prompt dialog
     pub prompt_open: bool,
+    /// The document the prompt was opened in, which gets what it asks for (`dialog.ts`'s `store`).
+    prompt_app: Weak<RefCell<App>>,
     pub prompt_mode: String,
     pub prompt_node_id: Option<String>,
     pub prompt_fill_index: Option<usize>,
@@ -216,6 +218,7 @@ impl Default for U8UiState {
             editor_test_status: 0,
             editor_test_message: String::new(),
             prompt_open: false,
+            prompt_app: Weak::new(),
             prompt_mode: "generate-image".to_owned(),
             prompt_node_id: None,
             prompt_fill_index: None,
@@ -1197,8 +1200,11 @@ impl Shell {
                 Some(orientation_for(w, h))
             })
             .unwrap_or(ImageAIOrientation::Square);
+        let prompt_app = self.app().map(|app| Rc::downgrade(&app));
+        let prompt_app = prompt_app.unwrap_or_default();
         let mut st = self.u8.borrow_mut();
         st.prompt_open = true;
+        st.prompt_app = prompt_app;
         st.prompt_mode = mode.to_owned();
         st.prompt_node_id = node_id.map(|id| id.spelled());
         st.prompt_fill_index = if mode == "generate-fill" {
@@ -1297,13 +1303,14 @@ impl Shell {
     }
 
     pub fn submit_image_ai_prompt(&mut self) {
-        let (mode, prompt, node_id, fill_index, orientation, transparent) = {
+        let (app, mode, prompt, node_id, fill_index, orientation, transparent) = {
             let st = self.u8.borrow();
             let text = st.prompt_text.trim().to_owned();
             if !st.prompt_open || text.is_empty() {
                 return;
             }
             (
+                st.prompt_app.upgrade(),
                 st.prompt_mode.clone(),
                 text,
                 st.prompt_node_id.clone(),
@@ -1313,30 +1320,32 @@ impl Shell {
             )
         };
         self.close_image_ai_prompt();
+        let Some(app) = app else { return };
+        let node_id = node_id.map(|id| JsString::from(id.as_str()));
+        let request = |transparent: bool| ImageGenerationRequest {
+            prompt: prompt.clone(),
+            orientation,
+            transparent,
+        };
         match mode.as_str() {
             "replace-background" => {
                 if let Some(id) = node_id {
-                    self.run_replace_background(&JsString::from(id.as_str()), &prompt);
+                    self.run_background_edit(&app, &id, Some(prompt));
                 }
             }
             "generate-fill" => {
                 if let Some(id) = node_id {
-                    self.run_generate_image_fill(
-                        &JsString::from(id.as_str()),
-                        &prompt,
-                        orientation,
-                        fill_index,
-                    );
+                    self.start_generate_fill(&app, &id, &request(false), fill_index);
                 }
             }
-            "generate-svg" => self.run_generate_svg(&prompt),
-            _ => self.run_generate_image_layer(&prompt, orientation, transparent),
+            "generate-svg" => self.start_generate_svg(&app, &prompt),
+            _ => self.start_generate_layer(&app, &request(transparent)),
         }
     }
 
     // -- Image AI & Vectorize actions -------------------------------------------------------
 
-    fn begin_media_run(&mut self, progress: &str, run: Option<MediaRun>) -> bool {
+    fn begin_media_run(&mut self, progress: &str, run: MediaRun) -> bool {
         if self.u8.borrow().running {
             self.toast(&notice("imageAIBusy"), ToastTone::Default);
             return false;
@@ -1344,7 +1353,7 @@ impl Shell {
         {
             let mut state = self.u8.borrow_mut();
             state.running = true;
-            state.run = run;
+            state.run = Some(run);
         }
         self.toast(&notice(progress), ToastTone::Default);
         self.refresh_fill_ai();
@@ -1416,15 +1425,21 @@ impl Shell {
     }
 
     pub fn run_remove_background(&mut self, node_id: &JsString) {
-        self.run_background_edit(node_id, None);
+        let Some(app) = self.app() else { return };
+        self.run_background_edit(&app, node_id, None);
     }
 
     pub fn run_replace_background(&mut self, node_id: &JsString, description: &str) {
-        self.run_background_edit(node_id, Some(description.to_owned()));
+        let Some(app) = self.app() else { return };
+        self.run_background_edit(&app, node_id, Some(description.to_owned()));
     }
 
-    fn run_background_edit(&mut self, node_id: &JsString, description: Option<String>) {
-        let Some(app) = self.app() else { return };
+    fn run_background_edit(
+        &mut self,
+        app: &Rc<RefCell<App>>,
+        node_id: &JsString,
+        description: Option<String>,
+    ) {
         let source = node_vectorizable_image(app.borrow().document.graph(), node_id);
         let Some((hash, bytes)) = source else {
             self.toast(&notice("vectorizeImageMissing"), ToastTone::Error);
@@ -1436,7 +1451,7 @@ impl Shell {
             bytes,
             description,
         };
-        self.start_background_edit(&app, &edit);
+        self.start_background_edit(app, &edit);
     }
 
     fn start_background_edit(&mut self, app: &Rc<RefCell<App>>, edit: &BackgroundEdit) {
@@ -1455,7 +1470,7 @@ impl Shell {
         } else {
             "imageAIRemovingBackground"
         };
-        if !self.begin_media_run(progress, Some(run)) {
+        if !self.begin_media_run(progress, run) {
             return;
         }
         let (bytes, description) = (edit.bytes.clone(), edit.description.clone());
@@ -1600,7 +1615,7 @@ impl Shell {
                 shell.start_generate_fill(app, &id, &again, fill_index);
             }),
         };
-        if !self.begin_media_run("imageAIGeneratingImage", Some(run)) {
+        if !self.begin_media_run("imageAIGeneratingImage", run) {
             return;
         }
         if sync_io {
@@ -1694,7 +1709,7 @@ impl Shell {
             app: Rc::downgrade(app),
             retry: Rc::new(move |shell, app| shell.start_generate_layer(app, &again)),
         };
-        if !self.begin_media_run("imageAIGeneratingImage", Some(run)) {
+        if !self.begin_media_run("imageAIGeneratingImage", run) {
             return;
         }
         if sync_io {
@@ -1739,44 +1754,9 @@ impl Shell {
                 let Some(app_rc) = run.and_then(|run| run.app.upgrade()) else {
                     return;
                 };
-                let Some((w, h)) = crate::media::decode_raster_dimensions(&value) else {
-                    self.toast(&notice("imageAIPlaceFailed"), ToastTone::Error);
-                    return;
-                };
-                let applied: Result<(), String> = (|| {
-                    let mut app = app_rc.borrow_mut();
-                    let (cx, cy) = self.viewport_canvas_center(&app);
-                    let parent = app.editor.state.current_page_id.clone();
-                    let hash = sg_images::compute_image_hash(&value);
-                    app.document
-                        .graph_mut()
-                        .set_image(JsString::from(hash.as_str()), value);
-                    let patch: NodePatch = decode_node_patch(
-                        &json!({
-                            "name": layer_name,
-                            "x": (cx - w / 2.0).round(),
-                            "y": (cy - h / 2.0).round(),
-                            "width": w,
-                            "height": h,
-                            "fills": [{
-                                "type": "IMAGE",
-                                "imageHash": hash,
-                                "imageScaleMode": "FILL",
-                                "color": { "r": 0.0, "g": 0.0, "b": 0.0, "a": 0.0 },
-                                "opacity": 1.0,
-                                "visible": true
-                            }]
-                        })
-                        .to_string(),
-                    )?;
-                    let id = app
-                        .document
-                        .graph_mut()
-                        .create_node("RECTANGLE", &parent, &patch)?;
-                    app.editor.set_selected_ids(vec![id]);
-                    app.dirty = true;
-                    Ok(())
-                })();
+                // `placeGeneratedImage` (`image-ai/apply.ts`): a slash would cut the name short.
+                let name = format!("{}.png", layer_name.replace(['/', '\\'], "-"));
+                let applied = self.place_file_in(&app_rc, &name, "image/png", &value);
                 self.report_media_result(applied, "imageAIImageGenerated", "imageAIPlaceFailed");
             }
             Ok(ImageAiOutcome::MissingKey { service }) => {
@@ -1804,7 +1784,7 @@ impl Shell {
             app: Rc::downgrade(app),
             retry: Rc::new(move |shell, app| shell.start_generate_svg(app, &again)),
         };
-        if !self.begin_media_run("imageAIGeneratingSVG", Some(run)) {
+        if !self.begin_media_run("imageAIGeneratingSVG", run) {
             return;
         }
         if sync_io {
@@ -1843,7 +1823,11 @@ impl Shell {
         let svc = svg_service_name(&vec_prefs);
         match outcome {
             Ok(ImageAiOutcome::Ok { value, .. }) => {
-                match self.place_file("Generated SVG.svg", "image/svg+xml", value.as_bytes()) {
+                let Some(app) = run.and_then(|run| run.app.upgrade()) else {
+                    return;
+                };
+                let name = "Generated SVG.svg";
+                match self.place_file_in(&app, name, "image/svg+xml", value.as_bytes()) {
                     Ok(()) => self.toast(&notice("imageAISVGGenerated"), ToastTone::Default),
                     Err(_) => self.toast(&notice("imageAIPlaceFailed"), ToastTone::Error),
                 }
@@ -1859,7 +1843,11 @@ impl Shell {
     }
 
     pub fn run_vectorize_node(&mut self, node_id: &JsString) {
-        let Some(app_rc) = self.app() else { return };
+        let Some(app) = self.app() else { return };
+        self.start_vectorize(&app, node_id);
+    }
+
+    fn start_vectorize(&mut self, app_rc: &Rc<RefCell<App>>, node_id: &JsString) {
         let source = {
             let app = app_rc.borrow();
             node_vectorizable_image(app.document.graph(), node_id)
@@ -1878,7 +1866,12 @@ impl Shell {
         let api_key = get_vectorize_key(&creds, provider);
         let http = Arc::clone(&self.media_http);
         let sync_io = self.u8.borrow().sync_io;
-        if !self.begin_media_run("vectorizingImage", None) {
+        let again = node_id.clone();
+        let run = MediaRun {
+            app: Rc::downgrade(app_rc),
+            retry: Rc::new(move |shell, app| shell.start_vectorize(app, &again)),
+        };
+        if !self.begin_media_run("vectorizingImage", run) {
             return;
         }
         if sync_io {
@@ -1932,7 +1925,7 @@ impl Shell {
         node_id: &JsString,
         hash: &str,
     ) {
-        self.end_media_run();
+        let run = self.end_media_run();
         match result {
             Ok(VectorSvgResult::MissingKey) => {
                 self.toast(
@@ -1942,7 +1935,9 @@ impl Shell {
                 self.open_image_services();
             }
             Ok(VectorSvgResult::Svg { svg }) => {
-                let Some(app_rc) = self.app() else { return };
+                let Some(app_rc) = run.and_then(|run| run.app.upgrade()) else {
+                    return;
+                };
                 let applied = {
                     let mut app = app_rc.borrow_mut();
                     let crate::App {

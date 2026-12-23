@@ -46,7 +46,7 @@ export component SplitHandle inherits Rectangle {
         width: root.side-by-side ? 1px : parent.width;
         height: root.side-by-side ? parent.height - 20px : 1px;
         background: root.lit ? Theme.accent : transparent;
-        animate background { duration: 150ms; }
+        animate background { duration: 150ms * Theme.motion; }
     }
     scope := FocusScope {
         focus-on-click: false;

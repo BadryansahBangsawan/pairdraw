@@ -128,6 +128,7 @@ fn show_first_chapter(shell: &Shell, app: &mut App) {
 impl Shell {
     /// `openTour()`: the demo in a new tab, as the File menu does.
     pub(super) fn open_tour(&mut self) -> bool {
+        self.leave_document();
         let opened = self.workspace.borrow_mut().open_bytes(DEMO_NAME, DEMO);
         if let Err(error) = opened {
             self.toast(&error, ToastTone::Error);

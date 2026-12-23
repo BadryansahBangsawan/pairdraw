@@ -92,7 +92,7 @@ export component Toast inherits Rectangle {
                     width: data.progress < 0 ? parent.width / 3 : parent.width * data.progress;
                     border-radius: self.height / 2;
                     background: root.ink;
-                    animate width { duration: 150ms; easing: ease-out; }
+                    animate width { duration: 150ms * Theme.motion; easing: ease-out; }
                 }
             }
             if data.progress-label != "": Text {

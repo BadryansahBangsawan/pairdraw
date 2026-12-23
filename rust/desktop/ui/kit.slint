@@ -58,7 +58,7 @@ export component KitSwitch inherits Rectangle {
         height: 12px;
         border-radius: 6px;
         background: root.state == 1 ? Theme.white : root.state == 2 ? Theme.accent : Theme.muted;
-        animate x { duration: 150ms; }
+        animate x { duration: 150ms * Theme.motion; }
     }
     touch := TouchArea {
         enabled: root.enabled;

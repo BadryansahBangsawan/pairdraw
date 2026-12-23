@@ -530,7 +530,7 @@ component Pin inherits Rectangle {
     y: root.pin.y - self.height;
     width: Pins.size + (root.open ? root.text-width + 16px : 0px);
     height: root.open ? 36px + words.height : Pins.size;
-    animate width, height { duration: 150ms; easing: ease-out; }
+    animate width, height { duration: 150ms * Theme.motion; easing: ease-out; }
     border-radius: 16px;
     border-bottom-left-radius: 0px;
     background: Theme.panel;
@@ -566,7 +566,7 @@ component Pin inherits Rectangle {
         height: root.height;
         clip: true;
         opacity: root.open ? 1 : 0;
-        animate opacity { duration: 150ms; easing: ease-out; }
+        animate opacity { duration: 150ms * Theme.motion; easing: ease-out; }
         author := Name { x: 8px; y: 10px; text: root.pin.author.name; }
         time := Small { x: author.x + author.width + 6px; y: 10px; text: root.pin.time-label; }
         words := Text {

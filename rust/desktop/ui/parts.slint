@@ -237,7 +237,7 @@ export component SwitchToggle inherits Rectangle {
         height: root.mixed ? Tokens.spacing * 1.25 : Tokens.spacing * 3;
         border-radius: self.height / 2;
         background: Theme.white;
-        animate x { duration: 120ms; }
+        animate x { duration: 120ms * Theme.motion; }
     }
     TouchArea {
         enabled: root.enabled;

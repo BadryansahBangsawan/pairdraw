@@ -39,6 +39,15 @@ impl Shell {
         !off && !ultralight && !self.prototype.less_motion()
     }
 
+    /// `data-motion` (`App.vue`): the window's own animations follow the preference.
+    pub(in crate::shell) fn apply_motion(&self, window: &crate::MainWindow) {
+        let on = self.animates();
+        window.global::<crate::TabsUi>().set_animated(on);
+        window
+            .global::<crate::Theme>()
+            .set_motion(if on { 1.0 } else { 0.0 });
+    }
+
     /// Runs one call of play; a failure shows as a message and play stays where it was.
     fn with_play<T>(&mut self, run: impl FnOnce(&mut App, f64) -> Result<T, String>) -> Option<T> {
         let app = self.app()?;

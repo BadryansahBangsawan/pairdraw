@@ -521,6 +521,7 @@ fn run_on_app(app: &mut App, id: &str) -> bool {
     if !command_enabled(Some(app), id) {
         return false;
     }
+    let _measurer = app.render.font_host().map(|host| host.install());
     match id {
         "edit.undo" | "edit.redo" if app.undo_path(id == "edit.redo") => {}
         "edit.undo" | "edit.redo" => {
@@ -1632,6 +1633,7 @@ impl Shell {
             "close" => self.close_active_tab_or_window(),
             "next-tab" | "previous-tab" => {
                 let step = if id == "next-tab" { 1 } else { -1 };
+                self.leave_document();
                 self.workspace.borrow_mut().switch_adjacent(step);
                 self.after_tab_change();
             }

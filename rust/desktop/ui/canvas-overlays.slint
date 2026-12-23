@@ -46,7 +46,7 @@ export component CanvasDropOverlay inherits Rectangle {
     opacity: CanvasUi.drop-shown ? 1 : 0;
     visible: self.opacity > 0;
     background: Theme.accent.with-alpha(0.05);
-    animate opacity { duration: 150ms; easing: cubic-bezier(0.4, 0, 0.2, 1); }
+    animate opacity { duration: 150ms * Theme.motion; easing: cubic-bezier(0.4, 0, 0.2, 1); }
     Path {
         width: 100%;
         height: 100%;

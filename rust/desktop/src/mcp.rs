@@ -538,6 +538,7 @@ impl DesktopMcpBridge {
         path: Option<&str>,
         session_id: Option<&str>,
     ) -> Result<String, String> {
+        shell.leave_document();
         let tab_id = shell.workspace.borrow_mut().new_design()?;
         if let Some(path) = path {
             let app = shell
@@ -734,6 +735,7 @@ impl DesktopMcpBridge {
             app.borrow_mut()
                 .switch_page(&scene_graph::types::JsString::from(page_id))?;
         }
+        shell.leave_document_for(&tab_id);
         shell.workspace.borrow_mut().switch_tab(&tab_id);
         shell.refresh_after_mcp_change();
         Ok(tab_id)
@@ -1146,7 +1148,7 @@ impl DesktopMcpBridge {
                 let variables = real_graph.vars().clone();
                 (label, variables, Recording::start(&real_graph))
             });
-            let (mut real_editor, mut real_graph, res) =
+            let (mut real_editor, mut real_graph, mut res) =
                 session.execute_owned(real_editor, real_graph, &req, page_opt);
             if let Some((label, variables, recording)) = step {
                 let change = recording.finish(&real_graph);
@@ -1154,10 +1156,14 @@ impl DesktopMcpBridge {
             }
             app.editor = real_editor;
             let _ = app.document.swap_graph(real_graph);
-            if let Some(after_page) = res.current_page_id.as_deref()
-                && res.page_changed
-            {
-                app.page_id = scene_graph::types::JsString::from(after_page);
+            if res.page_changed {
+                // The call only names the page: going there keeps the view of the one it leaves.
+                let app = &mut *app;
+                let left = app.page_id.clone();
+                let page = std::mem::replace(&mut app.editor.state.current_page_id, left);
+                if let Err(error) = app.switch_page(&page) {
+                    res.reply = ToolCallReply::err(error);
+                }
             }
             if res.edited {
                 app.mark_changed();

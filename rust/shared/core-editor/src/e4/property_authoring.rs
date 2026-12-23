@@ -10,8 +10,8 @@ use scene_graph::scene::fields::{self, PatchExt};
 use scene_graph::scene::undo::Program;
 use scene_graph::types::{
     ComponentPropertyDefinition, ComponentPropertyReference,
-    ComponentPropertyReferenceField as Kind, ComponentPropertyType, Field, JsString, NodeField,
-    NodePatch, Record, SceneNode, Slot,
+    ComponentPropertyReferenceField as Kind, ComponentPropertyType, Field, InstanceOverrideState,
+    JsString, NodeField, NodePatch, Record, SceneNode, Slot,
 };
 use sg_script::encode::{enc_ids, enc_js};
 
@@ -223,7 +223,188 @@ fn move_within(
     )
 }
 
+/// Layers a text property drives, with the fields one side of an edit writes to them.
+type LayerFields = Vec<(JsString, Vec<NodeField>)>;
+
+/// `layerTextChanges(layers, text)` (text-edit.ts:47): what showing `text` changes on each layer,
+/// resizing included, after and before.
+fn layer_text_changes(layers: &[SceneNode], text: &JsString) -> R<(LayerFields, LayerFields)> {
+    let (mut after, mut before) = (Vec::new(), Vec::new());
+    for layer in layers {
+        let changes = text_changes(layer, text)?;
+        before.push((node_id(layer), current_fields(layer, &changes)));
+        after.push((node_id(layer), changes.0));
+    }
+    Ok((after, before))
+}
+
+/// `componentPropertyTextChanges(node, value)` (values.ts:31).
+fn text_changes(node: &SceneNode, value: &JsString) -> R<NodePatch> {
+    let text = NodePatch(vec![NodeField::Text(Slot::Value(value.clone()))]);
+    Ok(text
+        .spread(&crate::e6::text_auto_resize_changes(node, &text))
+        .spread(&crate::e6::path_text_edit_changes(node, &text)?))
+}
+
+/// The fields `changes` writes, as `node` has them.
+fn current_fields(node: &SceneNode, changes: &NodePatch) -> Vec<NodeField> {
+    let keys = changes.keys().into_iter();
+    keys.filter_map(|key| fields::get(node, key).or_else(|| fields::undefined_field(key)))
+        .collect()
+}
+
+/// The property values of an instance on one side of a text edit (`setInstanceValue`).
+struct InstanceText {
+    values: Vec<NodeField>,
+    assignment: Option<(JsString, InstanceOverrideState)>,
+}
+
+impl InstanceText {
+    fn of(g: &Graph, instance: &JsString) -> R<InstanceText> {
+        let written = ["componentPropertyAssignments", "instanceOverrides"];
+        Ok(InstanceText {
+            values: written
+                .into_iter()
+                .filter_map(|key| fields::get(g.node(instance)?, key))
+                .collect(),
+            assignment: g.take_assignment_override_state(instance)?,
+        })
+    }
+}
+
 impl Editor {
+    /// `applyBoundTextEdit(ctx, nodeId, text)` (text-edit.ts:27): text typed into a layer a text
+    /// property drives becomes the property's value, the default in the main component and the
+    /// instance's own value in an instance.
+    pub(crate) fn apply_bound_text_edit(
+        &mut self,
+        g: &mut Graph,
+        id: &JsString,
+        text: &JsString,
+    ) -> R<()> {
+        let Some(node) = g.node(id).cloned() else {
+            return Ok(());
+        };
+        let property = references_of(&node)
+            .into_iter()
+            .find(|reference| reference.field == Kind::Text)
+            .map(|reference| reference.property_id);
+        let Some(property) = property else {
+            return Ok(());
+        };
+        match authoring_context(g, id)? {
+            Some(context) => self.set_text_default(g, &context, &property, text),
+            None => self.set_instance_text(g, &node, &property, text),
+        }
+    }
+
+    /// `setDefault(ctx, node, propertyId, text)` (text-edit.ts:60).
+    fn set_text_default(
+        &mut self,
+        g: &mut Graph,
+        context: &AuthoringContext,
+        property: &JsString,
+        text: &JsString,
+    ) -> R<()> {
+        let owner = context.owners.iter().find_map(|owner| {
+            let definitions = definitions_of(g.node(owner)?);
+            let at = definitions.iter().position(|d| d.id == *property)?;
+            Some((owner.clone(), definitions, at))
+        });
+        let Some((owner, before, at)) = owner else {
+            return Ok(());
+        };
+        if before[at].default_value == *text {
+            return Ok(());
+        }
+        let mut after = before.clone();
+        after[at].default_value = text.clone();
+        let others: Vec<SceneNode> = property_sources(g, &owner, property)
+            .into_iter()
+            .map(|(source, _)| source)
+            .filter(|source| node_id(source) != node_id(&context.node) && kind(source) == "TEXT")
+            .collect();
+        let (others_after, others_before) = layer_text_changes(&others, text)?;
+        let apply = |definitions: Vec<ComponentPropertyDefinition>, layers: LayerFields| {
+            let definitions = NodeField::Componentpropertydefinitions(Slot::Value(definitions));
+            let owner = owner.clone();
+            move |editor: &mut Editor, g: &mut Graph| {
+                g.update_node(&owner, NodePatch(vec![definitions.clone()]))?;
+                for (id, fields) in &layers {
+                    g.update_node(id, NodePatch(fields.clone()))?;
+                    editor.run_layout_for_node(g, id)?;
+                }
+                editor.request_render();
+                Ok(())
+            }
+        };
+        let forward = apply(after, others_after);
+        forward(self, g)?;
+        let label = JsString::from("Edit text");
+        self.push_undo_entry(g, &label, forward, apply(before, others_before));
+        Ok(())
+    }
+
+    /// `setInstanceValue(ctx, node, propertyId, text)` (text-edit.ts:93).
+    fn set_instance_text(
+        &mut self,
+        g: &mut Graph,
+        node: &SceneNode,
+        property: &JsString,
+        text: &JsString,
+    ) -> R<()> {
+        let Some(parent) = truthy_parent(node).cloned() else {
+            return Ok(());
+        };
+        let definition_in = |g: &Graph, item: &SceneNode| {
+            let definitions = g.component_property_definitions(item);
+            definitions.into_iter().find(|d| d.id == *property)
+        };
+        let instance = g.closest(&parent, &mut |g, item| {
+            Ok(kind(item) == "INSTANCE" && definition_in(g, item).is_some())
+        })?;
+        let Some(instance) = instance else {
+            return Ok(());
+        };
+        let definition = g.node(&instance).and_then(|item| definition_in(g, item));
+        let Some(definition) = definition else {
+            return Ok(());
+        };
+        let before = InstanceText::of(g, &instance)?;
+        // Other layers the property drives in this instance change with it, and undo with it.
+        let others: Vec<SceneNode> = g
+            .find_component_property_targets(&instance, property)?
+            .into_iter()
+            .filter(|target| target.node != node_id(node))
+            .filter_map(|target| g.node(&target.node).cloned())
+            .filter(|target| kind(target) == "TEXT")
+            .collect();
+        let (others_after, others_before) = layer_text_changes(&others, text)?;
+        g.apply_component_property_value(&instance, &definition, text)?;
+        let after = InstanceText::of(g, &instance)?;
+        let apply = |side: InstanceText, layers: LayerFields| {
+            let instance = instance.clone();
+            move |editor: &mut Editor, g: &mut Graph| {
+                g.update_node(&instance, NodePatch(side.values.clone()))?;
+                for (id, fields) in &layers {
+                    g.update_node(id, NodePatch(fields.clone()))?;
+                }
+                editor.run_layout_for_node(g, &instance)?;
+                editor.request_render();
+                // The edit recorded an override on the instance above this one too.
+                if let Some((owner, state)) = &side.assignment {
+                    g.restore_assignment_override_state(owner, state.clone())?;
+                }
+                Ok(())
+            }
+        };
+        let forward = apply(after, others_after);
+        forward(self, g)?;
+        let label = JsString::from("Edit text");
+        self.push_undo_entry(g, &label, forward, apply(before, others_before));
+        Ok(())
+    }
+
     /// `patch(id, changes, label)` (index.ts:61): `before` holds the fields as they are now.
     fn patch_fields(
         &mut self,
@@ -301,21 +482,11 @@ impl Editor {
                 Ok(())
             }
             Kind::Text => {
-                // `componentPropertyTextChanges(node, value)` (values.ts:31).
-                let text = NodePatch(vec![NodeField::Text(Slot::Value(value.clone()))]);
-                let changes = text
-                    .spread(&crate::e6::text_auto_resize_changes(node, &text))
-                    .spread(&crate::e6::path_text_edit_changes(node, &text)?);
+                let changes = text_changes(node, value)?;
                 let Some(current) = g.node(&id) else {
                     return Ok(());
                 };
-                let before = changes
-                    .keys()
-                    .into_iter()
-                    .filter_map(|key| {
-                        fields::get(current, key).or_else(|| fields::undefined_field(key))
-                    })
-                    .collect();
+                let before = current_fields(current, &changes);
                 self.patch_fields(g, &id, "Change property source", changes.0, before)
             }
             _ => {

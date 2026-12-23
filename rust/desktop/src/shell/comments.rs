@@ -1112,6 +1112,9 @@ impl Shell {
                     .map_err(|error| error.to_string())
             });
             app.dirty = true;
+            if written.is_ok() {
+                app.mark_changed();
+            }
             written
         };
         if let Err(error) = written {

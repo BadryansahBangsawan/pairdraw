@@ -210,6 +210,7 @@ pub(super) fn write_plain(
                 document, editor, ..
             } = app;
             editor.set_page_color(document.graph_mut(), color)?;
+            app.mark_changed();
             let page = app.page_id.clone();
             let _ = app.render.prepare(app.document.graph(), &page);
             Ok(())

@@ -418,6 +418,7 @@ impl Shell {
 
     /// `startWithDesignSystem(library)`: a new design with the library turned on.
     fn start_with_design_system(&mut self, id: &str) {
+        self.leave_document();
         let created = self.workspace.borrow_mut().new_design();
         if let Err(error) = created {
             self.toast(&error, ToastTone::Error);

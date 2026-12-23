@@ -25,12 +25,13 @@ use scene_graph::matrix::{Mat3, invert, map_point};
 use scene_graph::scene::Graph;
 use scene_graph::scene::coordinate::{Bounds, js_max};
 use scene_graph::scene::extra::paragraph_styles_after_text_change;
+use scene_graph::scene::instances::set_instance_override;
 use scene_graph::scene::shape_with_text::SHAPE_WITH_TEXT_SIZE;
 use scene_graph::scene::snap::{DEFAULT_SNAP_THRESHOLD, SnapGuide};
 use scene_graph::scene::values::{bool_truthy, num};
 use scene_graph::types::{
-    Field, JsString, NodeField, NodePatch, SceneNode, Slot, StyleRun, TextAutoResize,
-    TextParagraphStyle,
+    Field, InstanceOverrideState, JsString, NodeField, NodePatch, SceneNode, Slot, StyleRun,
+    TextAutoResize, TextParagraphStyle,
 };
 
 use crate::e5::pen::PenDragOptions;
@@ -300,8 +301,22 @@ pub struct TextSession {
     pub before_text: Vec<u16>,
     pub before_width: f64,
     pub before_height: f64,
+    /// The style runs and paragraph styles it started from.
+    pub before_runs: Vec<StyleRun>,
+    pub before_paragraphs: Vec<TextParagraphStyle>,
     /// Text being composed by an input method, shown at the caret and not yet typed.
     pub preedit: String,
+}
+
+impl TextSession {
+    /// What the edit goes on from: the layer as it is now.
+    fn start_from(&mut self, node: &SceneNode) {
+        self.before_text = node.text.value().map(|t| t.0.clone()).unwrap_or_default();
+        self.before_width = n(&node.width);
+        self.before_height = n(&node.height);
+        self.before_runs = node.style_runs.value().cloned().unwrap_or_default();
+        self.before_paragraphs = node.text_paragraphs.value().cloned().unwrap_or_default();
+    }
 }
 
 /// The style runs after the text being typed goes from `before` to `after`, as the canvas's
@@ -2285,16 +2300,15 @@ impl CanvasInput {
         }
         let Some(node) = g.node(id) else { return };
         let text: Vec<u16> = node.text.value().map(|t| t.0.clone()).unwrap_or_default();
-        self.text = Some(TextSession {
+        let mut session = TextSession {
             node_id: id.clone(),
             cursor: text.len(),
             anchor: text.len(),
-            before_text: text.clone(),
             text,
-            before_width: n(&node.width),
-            before_height: n(&node.height),
-            preedit: String::new(),
-        });
+            ..TextSession::default()
+        };
+        session.start_from(node);
+        self.text = Some(session);
     }
 
     /// Writes the typed text into the layer as the editor shows it while typing
@@ -2413,9 +2427,7 @@ impl CanvasInput {
             return Ok(true);
         };
         if let Some(text) = self.text.as_mut() {
-            text.before_text = node.text.value().map(|t| t.0.clone()).unwrap_or_default();
-            text.before_width = n(&node.width);
-            text.before_height = n(&node.height);
+            text.start_from(node);
         }
         Ok(true)
     }
@@ -2452,16 +2464,16 @@ impl CanvasInput {
             label,
         )?;
         if let (Some(text), Some(node)) = (self.text.as_mut(), g.node(&session.node_id)) {
-            text.before_text = node.text.value().map(|t| t.0.clone()).unwrap_or_default();
-            text.before_width = n(&node.width);
-            text.before_height = n(&node.height);
+            text.start_from(node);
         }
         Ok(true)
     }
 }
 
 /// `recordTextEdit(textState)` (`editor/text.ts:224`): what the edit changed since `session`
-/// started, as one `Edit text` step, with the rename typing gives a text layer.
+/// started, as one `Edit text` step: the text with its styles and size, the overrides of the
+/// instances the layer is in, the variable and the component property that gave the text, and the
+/// rename typing gives a text layer.
 fn record_text_edit(editor: &mut Editor, g: &mut Graph, session: &TextSession) -> R<()> {
     let id = session.node_id.clone();
     let Some(node) = g.node(&id).cloned() else {
@@ -2494,53 +2506,181 @@ fn record_text_edit(editor: &mut Editor, g: &mut Graph, session: &TextSession) -
             }
         }
     }
-    let changed = before_text != after_text || !size.is_empty();
+    let retyped = before_text != after_text;
+    let runs = node.style_runs.value().cloned().unwrap_or_default();
+    let paragraphs = node.text_paragraphs.value().cloned().unwrap_or_default();
+    let changed = retyped
+        || !size.is_empty()
+        || runs != session.before_runs
+        || paragraphs != session.before_paragraphs;
     if !changed {
         editor.request_render();
         return Ok(());
     }
-    let mut forward = vec![NodeField::Text(Slot::Value(after_text.clone()))];
+    let written = |text: &JsString, runs: Vec<StyleRun>, paragraphs: Vec<TextParagraphStyle>| {
+        vec![
+            NodeField::Text(Slot::Value(text.clone())),
+            NodeField::Styleruns(Slot::Value(runs)),
+            NodeField::Textparagraphs(Slot::Value(paragraphs)),
+        ]
+    };
+    let mut after = written(&after_text, runs, paragraphs);
+    let mut before = written(
+        &before_text,
+        session.before_runs.clone(),
+        session.before_paragraphs.clone(),
+    );
+    let instances = containing_instances(g, &id);
+    let overrides_before = instance_overrides(g, &instances);
+    let mut forward = after.clone();
     forward.extend(size.iter().cloned());
-    editor.update_text_edit_node(g, &id, &patch(forward.clone()))?;
-    let final_node = g.node(&id).cloned().unwrap_or(node);
-    let mut after = vec![
-        NodeField::Text(Slot::Value(after_text.clone())),
-        NodeField::Width(Slot::Value(n(&final_node.width))),
-        NodeField::Height(Slot::Value(n(&final_node.height))),
-    ];
-    if size.is_empty() {
-        after.truncate(1);
-    }
-    let mut before = vec![NodeField::Text(Slot::Value(before_text.clone()))];
+    editor.update_text_edit_node(g, &id, &patch(forward))?;
     if !size.is_empty() {
+        let shown = g.node(&id).unwrap_or(&node);
+        after.push(NodeField::Width(Slot::Value(n(&shown.width))));
+        after.push(NodeField::Height(Slot::Value(n(&shown.height))));
         before.push(NodeField::Width(Slot::Value(session.before_width)));
         before.push(NodeField::Height(Slot::Value(session.before_height)));
     }
+    if retyped {
+        for (instance, mut state) in overrides_before.clone() {
+            set_instance_override(
+                &mut state,
+                &instance,
+                &id,
+                &JsString::from("text"),
+                js_value::JsValue::String(after_text.0.clone()),
+            );
+            write_overrides(g, &instance, state)?;
+        }
+    }
+    let overrides_after = instance_overrides(g, &instances);
+    let step = |fields: Vec<NodeField>, overrides: InstanceOverrides| {
+        let id = id.clone();
+        move |editor: &mut Editor, g: &mut Graph| {
+            g.update_node(&id, patch(fields.clone()))?;
+            for (instance, state) in &overrides {
+                write_overrides(g, instance, state.clone())?;
+            }
+            editor.run_layout_for_node(g, &id)
+        }
+    };
     let label = JsString::from("Edit text");
-    editor.undo.begin_batch(label.clone(), None);
-    editor.push(
-        g,
-        &label,
-        update(&id, patch(after)),
-        update(&id, patch(before)),
-    );
-    if before_text != after_text {
-        let name_before = g.node(&id).and_then(|node| node.name.value().cloned());
-        crate::e10::text_edit::rename_text_layer(g, &id, &after_text.spelled());
-        let name_after = g.node(&id).and_then(|node| node.name.value().cloned());
-        if let (Some(before), Some(after)) = (name_before, name_after)
-            && before != after
-        {
+    editor.run_batch(g, &label, |editor, g| {
+        editor.push_undo_entry(
+            g,
+            &label,
+            step(after, overrides_after),
+            step(before, overrides_before),
+        );
+        if !retyped {
+            return Ok(());
+        }
+        let bound = |node: &SceneNode| {
+            let bound = node.bound_variables.value();
+            bound.is_some_and(|all| all.0.iter().any(|(field, _)| *field == *"text"))
+        };
+        if bound(&node) {
+            unbind_text(editor, g, &id)?;
+        }
+        editor.apply_bound_text_edit(g, &id, &after_text)?;
+        let renamed = crate::e10::text_edit::rename_text_layer(g, &id, &after_text.spelled());
+        if let Some((layer, name_before)) = renamed {
+            let name_after = g.node(&layer).and_then(|node| node.name.value().cloned());
+            let name = |name: JsString| patch(vec![NodeField::Name(Slot::Value(name))]);
             editor.push(
                 g,
                 &JsString::from("Rename"),
-                update(&id, patch(vec![NodeField::Name(Slot::Value(after))])),
-                update(&id, patch(vec![NodeField::Name(Slot::Value(before))])),
+                update(&layer, name(name_after.unwrap_or_default())),
+                update(&layer, name(name_before)),
             );
         }
-    }
-    editor.undo.commit_batch();
+        Ok(())
+    })?;
     editor.request_render();
+    Ok(())
+}
+
+type InstanceOverrides = Vec<(JsString, InstanceOverrideState)>;
+
+/// `containingInstanceIds(ctx, nodeId)` (`editor/text.ts:67`), the nearest one first.
+fn containing_instances(g: &Graph, id: &JsString) -> Vec<JsString> {
+    let mut found = Vec::new();
+    let mut current = g.node(id).and_then(parent_of);
+    while let Some(id) = current {
+        let Some(node) = g.node(&id) else { break };
+        current = parent_of(node);
+        if crate::kind(node) == "INSTANCE" {
+            found.push(id);
+        }
+    }
+    found
+}
+
+/// `snapshotInstanceOverrides(ctx, instanceIds)`.
+fn instance_overrides(g: &Graph, instances: &[JsString]) -> InstanceOverrides {
+    let state = |id: &JsString| g.node(id)?.instance_overrides.value().cloned();
+    instances
+        .iter()
+        .map(|id| (id.clone(), state(id).unwrap_or_else(no_overrides)))
+        .collect()
+}
+
+fn no_overrides() -> InstanceOverrideState {
+    InstanceOverrideState {
+        descendants: Vec::new(),
+        self_: Vec::new(),
+    }
+}
+
+fn write_overrides(g: &mut Graph, instance: &JsString, state: InstanceOverrideState) -> R<()> {
+    if g.node(instance).is_none() {
+        return Ok(());
+    }
+    let state = NodeField::Instanceoverrides(Slot::Value(state));
+    g.update_node(instance, patch(vec![state]))
+}
+
+/// `unbindVariable(nodeId, 'text')`: typing over text a variable decides lets go of the variable.
+fn unbind_text(editor: &mut Editor, g: &mut Graph, id: &JsString) -> R<()> {
+    use crate::e7::Scope;
+    let Some(node) = g.node(id) else {
+        return Ok(());
+    };
+    let bound = node.bound_variables.value().cloned().unwrap_or_default();
+    let scales = node.variable_binding_scales.value().cloned();
+    let scales = scales.unwrap_or_default();
+    let mut owners: Vec<JsString> = Vec::new();
+    owners.extend(g.variable_binding_owner(id));
+    owners.extend(g.find_instance_ancestor(id));
+    owners.dedup();
+    let owners = instance_overrides(g, &owners);
+    let label = JsString::from("Unbind variable");
+    let unbind = {
+        let id = id.clone();
+        move |editor: &mut Editor, g: &mut Graph| {
+            g.unbind_variable(&id, "text")?;
+            g.record_instance_override(&id, &[JsString::from("text")])?;
+            editor.refresh_variables(g, &Scope::Subtrees(vec![id.clone()]))
+        }
+    };
+    let id = id.clone();
+    unbind.clone()(editor, g)?;
+    editor.push_undo_entry(g, &label, unbind, move |editor, g| {
+        for (owner, state) in &owners {
+            write_overrides(g, owner, state.clone())?;
+        }
+        // A variable deleted since then stays unbound.
+        let (mut bound, mut scales) = (bound.clone(), scales.clone());
+        (bound.0).retain(|(_, variable)| g.vars().variables().contains_key(variable));
+        (scales.0).retain(|(field, _)| bound.0.iter().any(|(kept, _)| kept == field));
+        let fields = vec![
+            NodeField::Boundvariables(Slot::Value(bound)),
+            NodeField::Variablebindingscales(Slot::Value(scales)),
+        ];
+        g.update_node(&id, patch(fields))?;
+        editor.refresh_variables(g, &Scope::Subtrees(vec![id.clone()]))
+    });
     Ok(())
 }
 

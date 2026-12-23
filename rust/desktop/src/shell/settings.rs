@@ -458,6 +458,7 @@ impl Shell {
     /// Writes the dialog's section list and the open section's rows.
     pub fn refresh_settings(&self) {
         let Some(window) = self.window() else { return };
+        self.apply_motion(&window);
         let mut nav: Vec<SettingsNavItem> = Vec::new();
         let mut group = "";
         for (id, section_group, key, fallback, icon_name, enabled) in SECTIONS {
@@ -686,6 +687,11 @@ impl Shell {
             }
             if id == "view.pixelGrid" {
                 self.apply_pixel_grid();
+            }
+            if id == "recovery.enabled" {
+                self.workspace.borrow_mut().sync_recovery_preference();
+            } else if id == "files.autosave" {
+                self.workspace.borrow_mut().sync_autosave_preference();
             }
         }
         self.refresh_settings();

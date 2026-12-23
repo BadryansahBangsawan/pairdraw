@@ -470,6 +470,13 @@ impl App {
         Ok(())
     }
 
+    /// Another document comes to the front: as `leave_active_pane`, and the nudges still waiting
+    /// to become a step become one.
+    pub(crate) fn leave_document(&mut self) -> Result<(), String> {
+        self.leave_active_pane()?;
+        self.editor.flush_nudge(self.document.graph_mut())
+    }
+
     /// The editor takes over the view now in its fields.
     fn show_active_view(&mut self) {
         self.editor.state.current_page_id = self.page_id.clone();

@@ -722,7 +722,7 @@ export component IconToggleRow inherits Rectangle {
             height: 12px;
             border-radius: 6px;
             background: root.option.on ? Theme.white : Theme.muted;
-            animate x { duration: 150ms; }
+            animate x { duration: 150ms * Theme.motion; }
         }
     }
     touch := TouchArea {

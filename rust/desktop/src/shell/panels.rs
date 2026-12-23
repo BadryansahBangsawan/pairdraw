@@ -1150,7 +1150,7 @@ impl Shell {
     }
 
     /// Commits the name being typed in the header, if one is.
-    fn heading_rename_end(&mut self) {
+    pub(super) fn heading_rename_end(&mut self) {
         let id = self.panels_state().rename_heading.clone();
         if let (Some(id), Some(window)) = (id, self.window()) {
             let name = window.global::<Panels>().get_heading_draft();
@@ -2842,6 +2842,7 @@ fn commit_field(app: &mut App, id: &str, text: &str) -> Result<(), String> {
                     document, editor, ..
                 } = app;
                 editor.set_page_color(document.graph_mut(), &color)?;
+                app.mark_changed();
                 let page = app.page_id.clone();
                 let _ = app.render.prepare(app.document.graph(), &page);
             }

@@ -186,6 +186,7 @@ impl Shell {
             return Ok(());
         }
         let (name, bytes) = self.read_draft(id)?;
+        self.leave_document();
         let tab = self.workspace.borrow_mut().open_bytes(&name, &bytes)?;
         let app = self.workspace.borrow().app_of(&tab);
         if let Some(app) = app {

@@ -8,6 +8,8 @@ export global Theme {
     /// `letter-spacing: -0.003em` of the page body, inherited as 12px text has it.
     out property <length> tracking: -0.036px;
     in-out property <int> weight-regular: 400;
+    /// What every animation multiplies its duration by: 0 with animations off (`data-motion`).
+    in-out property <float> motion: 1;
     in-out property <int> weight-medium: 500;
     in-out property <int> weight-semibold: 600;
     in-out property <color> canvas;

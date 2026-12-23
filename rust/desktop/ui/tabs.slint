@@ -318,7 +318,7 @@ export component TabStrip inherits Rectangle {
             padding-right: Tokens.spacing * 0.5;
             spacing: Tokens.spacing * 1;
             alignment: start;
-            animate x { duration: root.slides ? 250ms : 0ms; easing: ease-out; }
+            animate x { duration: (root.slides ? 250ms : 0ms) * Theme.motion; easing: ease-out; }
             for tab in root.tabs: slot := VerticalLayout {
                 property <bool> active: tab.active;
                 property <int> reveal: root.reveal;

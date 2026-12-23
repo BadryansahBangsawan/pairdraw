@@ -694,6 +694,12 @@ fn run_actor_request(
         let _ = sync_session_fonts(script);
         reply
     };
+    if is_page_switch_request(req) && reply.ok {
+        // `onPageChange` (`figma-factory.ts`): the editor goes to the page the tool went to.
+        if let Some(page) = figma_current_page_id(script, graph) {
+            let _ = set_editor_current_page(script, &page);
+        }
+    }
     let page_after_call = editor_current_page_id(script);
     let changed_page = page_after_call != page_before_call;
     if is_page_switch_request(req) || changed_page {

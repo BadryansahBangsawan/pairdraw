@@ -1937,6 +1937,18 @@ impl Shell {
         }
     }
 
+    /// The dialogs about the document in front, which is about to leave it.
+    pub(super) fn close_library_dialogs(&mut self) {
+        let publishing = std::mem::take(&mut self.u9.borrow_mut().publish_open);
+        if publishing {
+            self.push_u9_ui();
+        }
+        let reviewing = self.u9.borrow().review.is_some();
+        if reviewing {
+            self.close_review_dialog(true);
+        }
+    }
+
     pub fn escape_u9_overlay(&mut self) -> bool {
         let mut st = self.u9.borrow_mut();
         if st.asset_menu_open {

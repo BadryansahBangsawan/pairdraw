@@ -263,7 +263,7 @@ impl Shell {
     }
 
     /// Commits the edit in progress, or ends the drag, where it stands.
-    fn num_flush(&mut self) {
+    pub(super) fn num_flush(&mut self) {
         self.comp_flush();
         let Some(active) = &self.num else { return };
         let (id, draft) = (active.id.clone(), active.draft.clone());

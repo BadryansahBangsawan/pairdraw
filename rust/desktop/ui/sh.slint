@@ -74,16 +74,11 @@ export global SH {
     in-out property <bool> fonts-online-enabled: true;
     in-out property <bool> fonts-google-enabled: true;
     in-out property <bool> fonts-fontsource-enabled: true;
-    in-out property <bool> fonts-bunny-enabled: true;
-    in-out property <bool> fonts-fontshare-enabled: true;
-    in-out property <string> fonts-cache-label: "0 cached fonts · 0 MB";
-    in-out property <string> fonts-cache-updated: "Last updated: Never";
-    in-out property <int> fonts-cache-count: 0;
+    in-out property <bool> fonts-bunny-enabled: false;
+    in-out property <bool> fonts-fontshare-enabled: false;
     in-out property <string> fonts-status: "";
     callback fonts-toggle-online();
     callback fonts-toggle-provider(string);
-    callback fonts-refresh-cache();
-    callback fonts-clear-cache();
 
     // Settings › Diagnostics (`DiagnosticsSettingsPanel.vue`).
     in-out property <bool> diag-enabled: true;
@@ -335,7 +330,7 @@ component ShSwitch inherits Rectangle {
         height: Tokens.spacing * 3;
         border-radius: self.height / 2;
         background: Theme.white;
-        animate x { duration: 120ms; }
+        animate x { duration: 120ms * Theme.motion; }
     }
     TouchArea {
         enabled: root.enabled;
@@ -601,69 +596,6 @@ export component FontsSettingsContent inherits VerticalLayout {
                             enabled: SH.fonts-online-enabled;
                             label: "Fontshare";
                             toggled => { SH.fonts-toggle-provider("fontshare"); }
-                        }
-                    }
-                }
-            }
-        }
-    }
-    // Downloaded cache.
-    VerticalLayout {
-        spacing: 10px;
-        Text {
-            text: Lang.t("fonts", "downloadedCache", "Downloaded cache");
-            font-family: Theme.font-ui;
-            font-size: 13px;
-            font-weight: Theme.weight-semibold;
-            color: Theme.surface;
-            accessible-role: text;
-        }
-        Rectangle {
-            border-radius: Tokens.radius-xl;
-            border-width: 1px;
-            border-color: Theme.border;
-            background: Theme.panel;
-            HorizontalLayout {
-                padding-left: 12px;
-                padding-right: 12px;
-                padding-top: 10px;
-                padding-bottom: 10px;
-                spacing: 16px;
-                min-height: 48px;
-                VerticalLayout {
-                    horizontal-stretch: 1;
-                    alignment: center;
-                    spacing: 2px;
-                    Text {
-                        text: SH.fonts-cache-label;
-                        font-family: Theme.font-ui;
-                        font-size: 12px;
-                        font-weight: Theme.weight-medium;
-                        color: Theme.surface;
-                    }
-                    Text {
-                        text: SH.fonts-cache-updated;
-                        font-family: Theme.font-ui;
-                        font-size: 11px;
-                        color: Theme.muted;
-                    }
-                }
-                HorizontalLayout {
-                    spacing: 8px;
-                    alignment: end;
-                    VerticalLayout {
-                        alignment: center;
-                        ShButton {
-                            text: Lang.t("common", "refresh", "Refresh");
-                            clicked => { SH.fonts-refresh-cache(); }
-                        }
-                    }
-                    VerticalLayout {
-                        alignment: center;
-                        ShButton {
-                            text: Lang.t("fonts", "clearCache", "Clear cache");
-                            enabled: SH.fonts-cache-count > 0;
-                            clicked => { SH.fonts-clear-cache(); }
                         }
                     }
                 }

@@ -481,6 +481,13 @@ fn u9_assets_panel_and_libraries_end_to_end() {
     assert_eq!(u9.get_review_mode().as_str(), "overlay");
     u9.invoke_review_set_opacity(75);
     assert_eq!(u9.get_review_opacity(), 75);
+    // The review closes with its document: closing it later would move the one in front.
+    shell.borrow_mut().dispatch("new");
+    assert!(!u9.get_review_open());
+    shell.borrow_mut().dispatch("previous-tab");
+    shell.borrow().refresh_panels(true);
+    u9.invoke_instance_review_selected();
+    assert!(u9.get_review_open());
 
     // Apply update from review dialog -> instance width updates to 220.0; Undo reverts to 140.0!
     u9.invoke_review_update_instance();

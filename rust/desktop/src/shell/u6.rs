@@ -55,6 +55,8 @@ pub struct U6UiState {
     // Clipboard import prompt (`ClipboardImportDialog.vue`)
     pub import_open: bool,
     pub import_question_id: u64,
+    /// The document the paste waits in (`paste/content.ts`'s `editor`).
+    import_app: std::rc::Weak<std::cell::RefCell<crate::App>>,
     pub import_conflicts: Vec<ImportConflict>,
     pub import_resolutions: HashMap<String, String>,
 
@@ -89,6 +91,7 @@ impl U6UiState {
             os_clipboard,
             import_open: false,
             import_question_id: 0,
+            import_app: std::rc::Weak::new(),
             import_conflicts: Vec::new(),
             import_resolutions: HashMap::new(),
             properties_tab: "design".to_owned(),
@@ -723,6 +726,17 @@ impl Shell {
         let Some(app) = self.app() else {
             return Err("no active document".to_owned());
         };
+        self.place_file_in(&app, name, mime, bytes)
+    }
+
+    /// Places a file into a document of this window, in front or not.
+    pub(super) fn place_file_in(
+        &mut self,
+        app: &std::rc::Rc<std::cell::RefCell<crate::App>>,
+        name: &str,
+        mime: &str,
+        bytes: &[u8],
+    ) -> Result<(), String> {
         let file = PlacedFile {
             type_: match mime {
                 "" | "application/octet-stream" => place_image_file(name, bytes.to_vec()).type_,
@@ -742,6 +756,10 @@ impl Shell {
     /// Opens the Clipboard Import prompt dialog with a conflict plan (`Flow::NeedsImport`).
     pub fn open_import_prompt(&mut self, question_id: u64, plan: &Value) {
         self.u6.import_question_id = question_id;
+        self.u6.import_app = self
+            .app()
+            .map(|app| std::rc::Rc::downgrade(&app))
+            .unwrap_or_default();
         self.u6.import_conflicts = parse_import_conflicts(plan);
         self.u6.import_resolutions.clear();
         self.u6.import_open = true;
@@ -773,7 +791,7 @@ impl Shell {
         };
         self.u6.import_open = false;
         self.refresh_import_prompt();
-        if let Some(app_rc) = self.app() {
+        if let Some(app_rc) = self.u6.import_app.upgrade() {
             let mut app = app_rc.borrow_mut();
             if let Err(error) = answer_import_prompt(&mut app, &mut self.u6.clipboard, choice) {
                 self.toast(&error, ToastTone::Error);

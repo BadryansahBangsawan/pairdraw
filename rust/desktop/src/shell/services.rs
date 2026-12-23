@@ -1085,6 +1085,7 @@ impl Shell {
         let read = self.workspace.borrow_mut().recovery_store.read(id);
         match read {
             Ok(Some(snapshot)) => {
+                self.leave_document();
                 crate::diagnostics_events::begin_preparation("recovery-restore");
                 let restored = self.workspace.borrow_mut().restore_recovery(
                     &snapshot.meta.id,
@@ -1173,6 +1174,7 @@ impl Shell {
     /// Attempts to quit the app. Returns `true` when safe to exit immediately; `false` when a
     /// prompt was opened and the exit will run once the user finishes answering.
     pub fn request_quit(&mut self) -> bool {
+        self.leave_document();
         // A drag in progress is not saved half done.
         self.canvas_blur();
         let open = self.workspace.borrow().document_tabs();

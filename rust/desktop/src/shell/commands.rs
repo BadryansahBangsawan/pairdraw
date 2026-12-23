@@ -889,6 +889,7 @@ fn arrange_options(id: &str) -> Option<ArrangeOptions> {
 }
 
 fn run_editor(app: &mut App, id: &str) -> Result<bool, String> {
+    let _measurer = app.render.font_host().map(|host| host.install());
     match id {
         "text.bold" => return Ok(update_text_nodes(app, true, false, false)),
         "text.italic" => return Ok(update_text_nodes(app, false, true, false)),
@@ -1034,6 +1035,7 @@ fn is_app_dispatch_id(id: &str) -> bool {
 pub fn dispatch(shell: &mut Shell, id: &str) -> Option<bool> {
     match id {
         "new-tab" => {
+            shell.leave_document();
             let opened = shell.workspace.borrow_mut().open_new_file_tab();
             match opened {
                 Ok(_) => {

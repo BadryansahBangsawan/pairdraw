@@ -151,6 +151,7 @@ impl Shell {
             &entry.backup.id,
             &bytes,
         )?;
+        self.leave_document_for(&entry.tab_id);
         self.workspace.borrow_mut().switch_tab(&entry.tab_id);
         self.after_tab_change();
         self.save_tab(&entry.tab_id, false);

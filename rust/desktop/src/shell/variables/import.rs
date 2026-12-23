@@ -185,10 +185,7 @@ impl Shell {
                     self.preview_token_files(&files);
                 }
             }
-            "import-cancel" => {
-                self.vars.borrow_mut().import = None;
-                self.refresh_u4();
-            }
+            "import-cancel" => self.drop_token_import(),
             "import-add-missing" => {
                 if let Some(import) = &mut self.vars.borrow_mut().import {
                     let on = import.options["addMissing"].as_bool().unwrap_or(true);
@@ -211,6 +208,13 @@ impl Shell {
             }
             "import-apply" => self.import_tokens(),
             _ => {}
+        }
+    }
+
+    pub(in crate::shell) fn drop_token_import(&mut self) {
+        let open = self.vars.borrow_mut().import.take().is_some();
+        if open {
+            self.refresh_u4();
         }
     }
 

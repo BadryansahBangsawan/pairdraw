@@ -778,6 +778,7 @@ impl App {
         cursor: usize,
         anchor: usize,
     ) -> Result<bool, String> {
+        let composing = self.composing();
         let Some(session) = self.input.text.as_mut() else {
             return Ok(false);
         };
@@ -786,7 +787,7 @@ impl App {
                 .map_or(0, |p| p.encode_utf16().count())
         };
         // The field does not hold a composition: its reports wait until the composition ends.
-        if self.ime.is_some() {
+        if composing {
             return Ok(false);
         }
         let typed: Vec<u16> = text.encode_utf16().collect();
@@ -813,8 +814,10 @@ impl App {
     /// the caret after it; a commit leaves its text there; an empty composition puts the text
     /// back. Returns whether the text being typed changed.
     pub fn ime(&mut self, event: &ImeEvent) -> Result<bool, String> {
-        let Some(session) = self.input.text.as_mut() else {
+        if !self.composing() {
             self.ime = None;
+        }
+        let Some(session) = self.input.text.as_mut() else {
             return Ok(false);
         };
         let graph = self.document.graph();
@@ -905,9 +908,11 @@ impl App {
         Ok(true)
     }
 
-    /// Whether an input method is composing text.
+    /// Whether an input method is composing text. A composition ends with the edit it is in,
+    /// whatever ended that: the next edit holds no composed text yet.
     pub fn composing(&self) -> bool {
-        self.ime.is_some()
+        let text = self.input.text.as_ref();
+        self.ime.is_some() && text.is_some_and(|session| !session.preedit.is_empty())
     }
 
     /// The caret of the text being typed, in canvas pixels: its left, top and height, where an

@@ -207,11 +207,14 @@ fn named_by_text(frame: &SceneNode) -> bool {
     matches!(kind(frame), "SHAPE_WITH_TEXT" | "STICKY")
 }
 
-/// `renameTextLayer(graph, nodeId, text)` (`editor/text/name.ts:63`).
-pub(crate) fn rename_text_layer(g: &mut Graph, id: &JsString, text: &str) {
-    let Some(node) = g.node(id).cloned() else {
-        return;
-    };
+/// `renameTextLayer(graph, nodeId, text)` (`editor/text/name.ts:63`). Returns the layer it renamed, which is
+/// the frame when `id` is the text of a sticky or a shape, and the name it had.
+pub(crate) fn rename_text_layer(
+    g: &mut Graph,
+    id: &JsString,
+    text: &str,
+) -> Option<(JsString, JsString)> {
+    let node = g.node(id).cloned()?;
     let layer = if let Some(Some(parent)) = node.parent_id.value() {
         let owner = g
             .closest(parent, &mut |_, candidate| {
@@ -223,10 +226,10 @@ pub(crate) fn rename_text_layer(g: &mut Graph, id: &JsString, text: &str) {
         match owner {
             Some(frame) => {
                 if !named_by_text(&frame) {
-                    return;
+                    return None;
                 }
                 if g.generated_frame_text(&frame).as_ref() != node.id.value() {
-                    return;
+                    return None;
                 }
                 frame
             }
@@ -234,17 +237,17 @@ pub(crate) fn rename_text_layer(g: &mut Graph, id: &JsString, text: &str) {
                 if kind(&node) == "TEXT" {
                     node
                 } else {
-                    return;
+                    return None;
                 }
             }
         }
     } else if kind(&node) == "TEXT" {
         node
     } else {
-        return;
+        return None;
     };
     if layer.auto_rename.value() != Some(&true) {
-        return;
+        return None;
     }
     let name = text_layer_name(kind(&layer), text);
     if layer
@@ -252,13 +255,13 @@ pub(crate) fn rename_text_layer(g: &mut Graph, id: &JsString, text: &str) {
         .value()
         .is_some_and(|current| current.0 == units(&name))
     {
-        return;
+        return None;
     }
-    let Some(layer_id) = layer.id.value().cloned() else {
-        return;
-    };
+    let layer_id = layer.id.value().cloned()?;
+    let name_before = layer.name.value().cloned().unwrap_or_default();
     let patch = NodePatch(vec![NodeField::Name(Slot::Value(JsString(units(&name))))]);
-    let _ = g.update_node(&layer_id, patch);
+    g.update_node(&layer_id, patch).ok()?;
+    Some((layer_id, name_before))
 }
 
 /// `updateNode(this, internals, { styleRuns: styleRunsWithPatch(node, start, end, patch) })`:

@@ -1316,11 +1316,16 @@ impl Shell {
         if self.close_over_dialog() {
             return;
         }
-        self.fonts.borrow_mut().replacing = None;
-        if let Some(window) = self.window() {
+        self.drop_replace_fonts();
+        self.focus_canvas();
+    }
+
+    pub(super) fn drop_replace_fonts(&self) {
+        if self.fonts.borrow_mut().replacing.take().is_some()
+            && let Some(window) = self.window()
+        {
             window.global::<Fonts>().set_replacing(false);
         }
-        self.focus_canvas();
     }
 
     fn show_replace_rows(&self) {

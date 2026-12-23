@@ -73,6 +73,10 @@ pub fn reset_web_font_config_for_tests() {
         .write()
         .unwrap_or_else(std::sync::PoisonError::into_inner)
         .take();
+    CHOSEN_PROVIDERS
+        .write()
+        .unwrap_or_else(std::sync::PoisonError::into_inner)
+        .take();
 }
 
 /// Resets the provider defaults to TS's: Google and Fontsource on.
@@ -84,6 +88,21 @@ fn reset_provider_defaults() {
 }
 
 impl crate::FontHost {
+    /// `fontManager.setOnlineFontProviders` for the app, whose switches count for every thread's
+    /// host, those that exist and those to come, whatever is configured after them.
+    pub fn choose_online_font_providers(settings: &[(ProviderId, bool)]) {
+        {
+            let mut chosen = CHOSEN_PROVIDERS
+                .write()
+                .unwrap_or_else(std::sync::PoisonError::into_inner);
+            if chosen.as_deref() == Some(settings) {
+                return;
+            }
+            chosen.replace(settings.to_vec());
+        }
+        crate::apply_process_font_config();
+    }
+
     /// Product paths: resolve web fonts through the real blocking HTTP client (`UreqFetch`).
     pub fn configure_live_web_fonts() {
         core_web_font::configure_process_fetch_live();
@@ -137,6 +156,9 @@ type ProviderDefaults = std::sync::RwLock<Option<Vec<(ProviderId, bool)>>>;
 static PROVIDER_DEFAULTS: LazyLock<ProviderDefaults> =
     LazyLock::new(|| std::sync::RwLock::new(None));
 
+/// What the app's settings chose, which wins over the defaults.
+static CHOSEN_PROVIDERS: ProviderDefaults = std::sync::RwLock::new(None);
+
 fn provider_config() -> &'static ProviderDefaults {
     &PROVIDER_DEFAULTS
 }
@@ -150,6 +172,13 @@ const DEFAULT_PROVIDER_SETTINGS: [(ProviderId, bool); 4] = [
 ];
 
 fn apply_provider_defaults(resolver: &mut WebFontResolver) {
+    let chosen = CHOSEN_PROVIDERS
+        .read()
+        .unwrap_or_else(std::sync::PoisonError::into_inner);
+    if let Some(settings) = chosen.as_ref() {
+        resolver.set_enabled(settings);
+        return;
+    }
     let defaults = provider_config()
         .read()
         .unwrap_or_else(std::sync::PoisonError::into_inner);

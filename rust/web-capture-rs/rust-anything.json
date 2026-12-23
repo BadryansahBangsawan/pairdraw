@@ -1,6 +1,6 @@
 {
   "schema": "rust-anything/bridge@1",
-  "root": "/Volumes/Badry's SSD/Badry's file/code/Repo Orang/pd-wt-durable/rust-rewrite/rust/parity/web-capture",
+  "root": "../parity/web-capture",
   "unit": "driver.ts",
   "language": "ts",
   "kind": "napi",

@@ -81,58 +81,31 @@ pub fn write_document_bytes(
     format: &str,
     document_name: Option<&str>,
 ) -> R<(Vec<u8>, Vec<String>)> {
-    write_document_bytes_with_thumbnail(g, format, document_name, None)
-}
-
-/// `writeDocument` with a headless thumbnail (see [`fig_write::HeadlessThumbnail`]).
-pub fn write_document_bytes_with_thumbnail(
-    g: &mut Graph,
-    format: &str,
-    document_name: Option<&str>,
-    headless_thumbnail: Option<fig_write::HeadlessThumbnail>,
-) -> R<(Vec<u8>, Vec<String>)> {
-    write_document_bytes_with_shaper(g, format, document_name, headless_thumbnail, None)
+    write_document_bytes_with_preview(g, format, document_name, None, None, None, None)
 }
 
 /// `writeDocument` of a `.fig` that carries `fonts` (`documentFontsOf(graph)`), so its text draws
-/// in them wherever it opens.
-pub fn write_fig_bytes_with_fonts(
-    g: &Graph,
+/// in them wherever it opens. Text with no saved glyphs is shaped by `shape_text`.
+pub fn write_fig_bytes_with_fonts<'a>(
+    g: &'a Graph,
     document_name: &str,
     headless_thumbnail: Option<fig_write::HeadlessThumbnail>,
     fonts: &[FontInput],
+    shape_text: &'a ShapeTextFn<'a>,
+    font_digest_map: FontDigestMap,
 ) -> R<Vec<u8>> {
     let options = fig_write::Options {
         document_name: Some(JsString(document_name.encode_utf16().collect())),
         thumbnail_page_id: None,
         headless_thumbnail,
-        font_digest_map: None,
+        font_digest_map: Some(font_digest_map),
     };
-    fig_write::export_fig_file_with_fonts(g, &options, fonts).map(|(bytes, _)| bytes)
-}
-
-/// `writeDocument` with `withFigExportRuntime`'s `shapeText` for a `.fig` whose text has no saved
-/// glyphs (`shape_text`), and a headless thumbnail (see [`fig_write::HeadlessThumbnail`]).
-pub fn write_document_bytes_with_shaper<'a>(
-    g: &'a mut Graph,
-    format: &str,
-    document_name: Option<&str>,
-    headless_thumbnail: Option<fig_write::HeadlessThumbnail>,
-    shape_text: Option<&'a ShapeTextFn<'a>>,
-) -> R<(Vec<u8>, Vec<String>)> {
-    write_document_bytes_with_preview(
-        g,
-        format,
-        document_name,
-        headless_thumbnail,
-        shape_text,
-        None,
-        None,
-    )
+    fig_write::export_fig_file_with_fonts(g, &options, fonts, shape_text).map(|(bytes, _)| bytes)
 }
 
 /// `writeDocument` with a `.fig` preview that draws after the records are encoded
 /// (`figFileExtras` after `encodeMessage`), so its layout pass never reaches them.
+/// `shape_text` is `withFigExportRuntime`'s `shapeText`, for text with no saved glyphs.
 pub fn write_document_bytes_with_preview<'a>(
     g: &'a mut Graph,
     format: &str,

@@ -532,8 +532,19 @@ fn host_ops(
                 reply,
             } => {
                 let result = fresh_read(script, &mut graph).and_then(|()| {
-                    core_editor::e9::write_document_bytes(&mut graph, &format, Some(&name))
-                        .map(|(bytes, _warnings)| bytes)
+                    let (shape_text, digests) =
+                        core_export::fig_write_runtime(Some(core_font_host::process_host()?));
+                    let digests = digests(&graph);
+                    core_editor::e9::write_document_bytes_with_preview(
+                        &mut graph,
+                        &format,
+                        Some(&name),
+                        None,
+                        Some(&*shape_text),
+                        None,
+                        Some(digests),
+                    )
+                    .map(|(bytes, _warnings)| bytes)
                 });
                 let _ = reply.send(result);
             }

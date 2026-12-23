@@ -342,10 +342,12 @@ dependencies = [
  "core-font-host",
  "core-raster-export",
  "core-text",
+ "indexmap",
  "pairdraw-renderer",
  "pairdraw-scene-graph",
  "serde_json",
  "sg-font-style",
+ "sha1 0.10.7",
 ]
 
 [[package]]
@@ -1560,7 +1562,6 @@ dependencies = [
  "serde_json",
  "sg-color",
  "sg-script",
- "sha1 0.10.7",
 ]
 
 [[package]]

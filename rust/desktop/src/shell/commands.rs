@@ -1501,11 +1501,17 @@ pub fn fig_export_bytes(
             size: thumb.size,
             region: thumb.region,
         });
-    let (bytes, _warnings) = core_editor::e9::write_document_bytes_with_thumbnail(
+    let (shape_text, digests) =
+        core_export::fig_write_runtime(Some(core_font_host::process_host()?));
+    let digests = digests(&extracted_graph);
+    let (bytes, _warnings) = core_editor::e9::write_document_bytes_with_preview(
         &mut extracted_graph,
         "fig",
         Some(document_name),
         thumbnail,
+        Some(&*shape_text),
+        None,
+        Some(digests),
     )?;
     Ok(bytes)
 }

@@ -160,7 +160,16 @@ impl Document {
                 data: font.data,
             })
             .collect();
-        core_editor::e9::write_fig_bytes_with_fonts(self.graph(), name, thumbnail, &fonts)
+        let (shape_text, digests) =
+            core_export::fig_write_runtime(Some(core_font_host::process_host()?));
+        core_editor::e9::write_fig_bytes_with_fonts(
+            self.graph(),
+            name,
+            thumbnail,
+            &fonts,
+            &*shape_text,
+            digests(self.graph()),
+        )
     }
 
     /// The `.pen` reader of `readDocument`, then `computeAllLayouts`. The read's host reads

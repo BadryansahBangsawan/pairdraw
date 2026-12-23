@@ -2266,7 +2266,7 @@ fn libraries_publish(ctx: &Ctx, out: &mut Out) -> R {
         // stored would fall back to the original and publish a second time. The write runs with
         // TS's `withFigExportRuntime` runtime: the process font host when one is installed, else
         // the empty font manager a CLI process starts with (shaping returns no glyphs, no digests).
-        let (shaper, digests) = fig_write_runtime();
+        let (shaper, digests) = core_export::fig_write_runtime(core_font_host::shared());
         let digests = digests(doc.graph());
         if let Err(error) = core_editor::e9::write_document_bytes_with_preview(
             doc.graph_mut(),
@@ -3567,36 +3567,6 @@ fn write_graph_file(
     write_graph_file_preview(graph, file, format, document_name, thumbnail, None, out)
 }
 
-type FigShaper = Box<dyn Fn(&SceneNode) -> Option<core_editor::e9::ShapedText>>;
-
-/// `withFigExportRuntime` for the CLI: the process font host's shaper and font digests when one is
-/// installed (the headless runtime loads fonts on a `.pen` read or `measureDocumentText`), else
-/// the empty font manager a CLI process starts with: `shapeText` yields no glyphs and
-/// `settleFontDigestMap` is an empty map.
-fn fig_write_runtime() -> (FigShaper, Box<core_editor::e9::FontDigestProvider>) {
-    let Some(host) = core_font_host::shared() else {
-        return (
-            Box::new(|_node: &SceneNode| None),
-            Box::new(|_graph: &scene_graph::scene::Graph| core_editor::e9::FontDigestMap::new()),
-        );
-    };
-    let shaper: FigShaper = {
-        let host = host.clone();
-        Box::new(move |node: &SceneNode| {
-            let host = host.borrow();
-            pairdraw_renderer::text::shape::shape_text(host.faces(), &host, node)
-        })
-    };
-    let digests: Box<core_editor::e9::FontDigestProvider> = {
-        let host = host.clone();
-        Box::new(move |graph: &scene_graph::scene::Graph| {
-            let host = host.borrow();
-            crate::fig_fonts::document_font_digests(graph, host.faces())
-        })
-    };
-    (shaper, digests)
-}
-
 /// [`write_graph_file`] with a `.fig` preview that draws after the records are encoded.
 fn write_graph_file_preview(
     graph: &mut scene_graph::scene::Graph,
@@ -3614,7 +3584,7 @@ fn write_graph_file_preview(
     // `withFigExportRuntime`: a write of text with no saved glyphs shapes it with the process's
     // font host, exactly as the canvas draws it. A process that never installed the host (an
     // import, whose text the TS write also leaves unshaped) writes no glyphs.
-    let (shaper, digests) = fig_write_runtime();
+    let (shaper, digests) = core_export::fig_write_runtime(core_font_host::shared());
     let (bytes, warnings) = match core_editor::e9::write_document_bytes_with_preview(
         graph,
         format,
@@ -3659,7 +3629,7 @@ fn write_fig_patched_file(
     // `withFigExportRuntime`: a host installed by the command (a `.pen` read, `measureDocumentText`)
     // shapes and digests with its faces; without one the process font manager is empty, as a CLI
     // process starts, so shaping yields no glyphs and the digest map is empty.
-    let (shaper, digests) = fig_write_runtime();
+    let (shaper, digests) = core_export::fig_write_runtime(core_font_host::shared());
     let options = core_editor::e9::FigWriteOptions {
         document_name: document_name
             .map(|name| scene_graph::types::JsString(name.encode_utf16().collect())),

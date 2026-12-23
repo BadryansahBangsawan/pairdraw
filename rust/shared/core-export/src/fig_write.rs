@@ -1,16 +1,44 @@
-//! `settleFontDigestMap` (`kiwi/fig/node-change/font/digests.ts`): the SHA-1 digests of the font
-//! files a document's text uses, which a `.fig` write stores in each text's `fontMetaData`.
+//! What a `.fig` write takes from the fonts: `withFigExportRuntime`'s `shapeText`
+//! (`canvas/text/shape.ts`) and `settleFontDigestMap` (`kiwi/fig/node-change/font/digests.ts`), the
+//! SHA-1 digests of the font files a document's text uses, which the write stores in each text's
+//! `fontMetaData`.
 
-use core_font_host::{Faces, text_font_face};
+use std::cell::RefCell;
+use std::rc::Rc;
+
+use core_editor::e9::{FontDigestMap, FontDigestProvider, ShapeTextFn};
+use core_font_host::{Faces, FontHost, text_font_face};
 use indexmap::IndexMap;
 use scene_graph::scene::Graph;
-use scene_graph::types::{CharacterStyleOverride, JsString, NodeType};
+use scene_graph::types::{CharacterStyleOverride, JsString, NodeType, SceneNode};
 use sha1::{Digest, Sha1};
+
+/// The shaper and the font digests a `.fig` write of `host`'s process uses. Without a host it is
+/// the empty font manager a CLI process starts with: `shapeText` yields no glyphs and
+/// `settleFontDigestMap` is an empty map.
+pub fn fig_write_runtime(
+    host: Option<Rc<RefCell<FontHost>>>,
+) -> (Box<ShapeTextFn<'static>>, Box<FontDigestProvider>) {
+    let Some(host) = host else {
+        return (
+            Box::new(|_node: &SceneNode| None),
+            Box::new(|_graph: &Graph| FontDigestMap::new()),
+        );
+    };
+    let shaping = host.clone();
+    (
+        Box::new(move |node: &SceneNode| {
+            let host = shaping.borrow();
+            pairdraw_renderer::text::shape::shape_text(host.faces(), &host, node)
+        }),
+        Box::new(move |graph: &Graph| document_font_digests(graph, host.borrow().faces())),
+    )
+}
 
 /// Every `family|style` the document's text uses (`documentFontKeys`) and the digest of the
 /// file loaded for it, as `fontManager.loadedData` gives it. A family no bundled file draws, such
 /// as a web font, has no digest.
-pub fn document_font_digests(graph: &Graph, faces: &Faces) -> IndexMap<JsString, Vec<u8>> {
+fn document_font_digests(graph: &Graph, faces: &Faces) -> IndexMap<JsString, Vec<u8>> {
     let mut digests = IndexMap::new();
     for node in graph.nodes() {
         if node.type_.value().copied() != Some(NodeType::Text) {

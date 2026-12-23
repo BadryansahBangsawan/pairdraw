@@ -8,6 +8,8 @@
 
 #![forbid(unsafe_code)]
 
+mod fig_write;
+
 use std::cell::RefCell;
 use std::collections::HashSet;
 use std::rc::Rc;
@@ -21,6 +23,8 @@ use pairdraw_renderer::SkiaState;
 use pairdraw_renderer::export::{self, RenderOptions};
 use scene_graph::scene::Graph;
 use scene_graph::types::{JsString, NodeType, SceneNode};
+
+pub use fig_write::fig_write_runtime;
 
 pub use core_raster_export::{RasterFormat, RgbaImage, encode_rgba_png};
 

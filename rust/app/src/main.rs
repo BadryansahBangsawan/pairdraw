@@ -8,7 +8,6 @@ mod check;
 mod citty;
 mod cmds;
 mod doc;
-mod fig_fonts;
 mod fsx;
 mod jsjson;
 mod original;

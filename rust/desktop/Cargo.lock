@@ -1388,10 +1388,12 @@ dependencies = [
  "core-font-host",
  "core-raster-export",
  "core-text",
+ "indexmap",
  "pairdraw-renderer",
  "pairdraw-scene-graph",
  "serde_json",
  "sg-font-style",
+ "sha1 0.10.7",
 ]
 
 [[package]]
@@ -2552,7 +2554,7 @@ dependencies = [
  "js-json",
  "js-value",
  "sg-shaders",
- "sha1",
+ "sha1 0.11.0",
  "valibot",
 ]
 
@@ -7169,7 +7171,7 @@ version = "0.1.0"
 name = "sg-images"
 version = "0.1.0"
 dependencies = [
- "sha1",
+ "sha1 0.11.0",
 ]
 
 [[package]]
@@ -7214,7 +7216,7 @@ version = "0.1.0"
 dependencies = [
  "js-json",
  "js-value",
- "sha1",
+ "sha1 0.11.0",
  "valibot",
 ]
 
@@ -7235,6 +7237,17 @@ dependencies = [
  "emit",
  "ferrigura-jsmath",
  "serde_json",
+]
+
+[[package]]
+name = "sha1"
+version = "0.10.7"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "a978451301f4db1d02937a4ab3ccce137717b81826e79b7d49ffe3244a13c3b8"
+dependencies = [
+ "cfg-if",
+ "cpufeatures 0.2.17",
+ "digest 0.10.7",
 ]
 
 [[package]]

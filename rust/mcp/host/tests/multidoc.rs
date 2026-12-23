@@ -410,6 +410,51 @@ async fn save_with_non_current_page_id_reports_that_page() {
     assert_eq!(doc["current_page_id"], page1_id.as_str());
 }
 
+/// Text written since the document opened has no saved glyphs: the save shapes it, so other apps
+/// draw it too.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn save_keeps_new_text_with_its_glyphs() {
+    let root = tempfile::Builder::new()
+        .prefix("pairdraw-multidoc-")
+        .tempdir()
+        .expect("tempdir");
+    let path = root.path().join("text.fig");
+    let runner = CachedEditorRunner::new();
+    let host = runner.start_session(None).expect("session");
+    dispatch(
+        &host,
+        "tool",
+        json!({
+            "name": "render",
+            "args": {"jsx": "<Text name=\"New\" size={24}>Kept</Text>"},
+            "agent": {"session": "multidoc", "kind": "mcp", "client": "MCP"}
+        }),
+    )
+    .await
+    .expect("render text");
+    document(
+        &host,
+        json!({"action": "save", "path": path.to_string_lossy()}),
+    )
+    .await
+    .expect("save");
+
+    let bytes = fs::read(&path).expect("saved file");
+    let (session, ..) =
+        core_editor::e9::open_session_with_fonts(&bytes, fig_session::Populate::All)
+            .expect("open the saved file");
+    let glyphs: Vec<usize> = session
+        .graph
+        .nodes()
+        .filter(|node| node.type_.value() == Some(&scene_graph::types::NodeType::Text))
+        .map(|node| {
+            let glyphs = node.derived_text_glyphs.value();
+            glyphs.and_then(Option::as_ref).map_or(0, Vec::len)
+        })
+        .collect();
+    assert_eq!(glyphs, [4]);
+}
+
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn history_undo_targets_doc2_and_its_current_page_through_mcp() {
     use pairdraw_mcp_manifest::policy::ToolPolicy;

@@ -272,6 +272,46 @@ fn canvas_pixels() -> Vec<u8> {
     with(|app| app.render_canvas_rgba().expect("raster").0)
 }
 
+/// The layers of the page and whether each text carries the glyphs other apps draw.
+fn texts_with_glyphs() -> Vec<bool> {
+    let texts = of_kind(NodeType::Text);
+    with(|app| {
+        let graph = app.document.graph();
+        (texts.iter())
+            .map(|id| {
+                let glyphs = graph.node(id).expect("text").derived_text_glyphs.value();
+                glyphs
+                    .and_then(|glyphs| glyphs.as_ref())
+                    .is_some_and(|glyphs| !glyphs.is_empty())
+            })
+            .collect()
+    })
+}
+
+/// Text typed since the file was opened has no saved glyphs: every way of keeping the document
+/// shapes it as it is written.
+fn new_text_is_kept_by_every_copy() {
+    open_design("new-text");
+    add(
+        "TEXT",
+        &page(),
+        &format!(
+            r#"{{"x":60,"y":60,"width":300,"height":40,"text":"Kept","fontSize":24,"fills":{}}}"#,
+            red()
+        ),
+    );
+    assert_eq!(texts_with_glyphs(), [false], "nothing has shaped it yet");
+    let copy = with(|app| app.export_recovery_fig_bytes().expect("recovery copy"));
+    let saved = temp_dir().join("new-text.fig");
+    let path = saved.to_string_lossy().into_owned();
+    with(|app| app.save_to(&path).expect("save"));
+    open(&path);
+    assert_eq!(texts_with_glyphs(), [true], "the saved file");
+    std::fs::write(&saved, copy).expect("write");
+    open(&path);
+    assert_eq!(texts_with_glyphs(), [true], "the recovery copy");
+}
+
 fn a_dropped_font_is_saved_in_the_file() {
     open_design("font");
     assert!(!has_font());
@@ -298,18 +338,24 @@ fn a_dropped_font_is_saved_in_the_file() {
     assert!(!has_font());
     open(&path);
     assert!(has_font(), "the file brings its font");
+    // The file also holds the glyphs' outlines, whose edges differ a little from laid out text:
+    // without them the font itself has to draw the same picture.
+    assert_eq!(texts_with_glyphs(), [true]);
+    for id in of_kind(NodeType::Text) {
+        with(|app| {
+            let graph = app.document.graph_mut();
+            graph
+                .update_node(&id, patch(r#"{"derivedTextGlyphs":null}"#))
+                .expect("update");
+        });
+    }
     assert!(canvas_pixels() == drawn, "the text keeps its face");
 
     // Saved again from here it still has it.
     let again = temp_dir().join("font-again.fig");
     let path = again.to_string_lossy().into_owned();
     with(|app| app.save_to(&path).expect("save"));
-    // The writer of recovery copies takes no text without its glyphs yet.
-    let copy = with(|app| {
-        let text = app.document.graph().get_children(&app.page_id).remove(0);
-        app.document.graph_mut().delete_node(&text).expect("delete");
-        app.export_recovery_fig_bytes().expect("recovery copy")
-    });
+    let copy = with(|app| app.export_recovery_fig_bytes().expect("recovery copy"));
     core_font_host::reset_process_fonts();
     open(&path);
     assert!(has_font(), "a second save keeps it");
@@ -1023,6 +1069,7 @@ fn a_connector_is_listed_while_it_is_drawn() {
 fn what_the_web_app_had_first() {
     std::fs::create_dir_all(temp_dir()).expect("dir");
     let scenes: &[(&str, fn())] = &[
+        ("new-text", new_text_is_kept_by_every_copy),
         ("font", a_dropped_font_is_saved_in_the_file),
         ("beside", a_press_beside_the_picker_reaches_the_canvas),
         ("beside tool", a_tool_button_works_beside_the_picker),

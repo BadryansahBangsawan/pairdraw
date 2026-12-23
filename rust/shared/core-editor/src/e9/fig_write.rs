@@ -1366,12 +1366,13 @@ pub fn export_fig_file_with_shaper(
 }
 
 /// [`export_fig_file`] with the fonts the document carries (`documentFontsOf(graph)`).
-pub fn export_fig_file_with_fonts(
-    g: &Graph,
+pub fn export_fig_file_with_fonts<'a>(
+    g: &'a Graph,
     options: &Options,
     fonts: &[FontInput],
+    shape_text: &'a fig_graph::export::context::ShapeTextFn<'a>,
 ) -> R<(Vec<u8>, &'static str)> {
-    write_fig_file(g, options, &[], None, None, fonts)
+    write_fig_file(g, options, &[], None, Some(shape_text), fonts)
 }
 
 /// `writeFigFile(sourceGraph, runtime, options)` with optional archive unread variables & original bytes.

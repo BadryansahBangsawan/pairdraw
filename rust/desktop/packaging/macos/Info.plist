@@ -1,0 +1,91 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!--
+  Template of the native app's Info.plist. `bundle.sh` fills @EXECUTABLE@ and @VERSION@.
+
+  The name and identifier differ from the Tauri app's, so both can be installed. The data folder
+  and keychain service are compiled into the program and are not separated by this file.
+
+  Document types are those of `desktop/tauri.conf.json` that the native app can read. Rank
+  `Alternate` offers the app under "Open With" without asking to be the default. The Tauri app
+  declares no type identifiers, so none are exported here.
+-->
+<plist version="1.0">
+<dict>
+	<key>CFBundleDevelopmentRegion</key>
+	<string>English</string>
+	<key>CFBundleDisplayName</key>
+	<string>Pairdraw Native</string>
+	<key>CFBundleName</key>
+	<string>Pairdraw Native</string>
+	<key>CFBundleIdentifier</key>
+	<string>engineer.badry.pairdraw.native</string>
+	<key>CFBundleExecutable</key>
+	<string>@EXECUTABLE@</string>
+	<key>CFBundleIconFile</key>
+	<string>icon.icns</string>
+	<key>CFBundleInfoDictionaryVersion</key>
+	<string>6.0</string>
+	<key>CFBundlePackageType</key>
+	<string>APPL</string>
+	<key>CFBundleShortVersionString</key>
+	<string>@VERSION@</string>
+	<key>CFBundleVersion</key>
+	<string>@VERSION@</string>
+	<key>LSMinimumSystemVersion</key>
+	<string>13.0</string>
+	<key>NSHighResolutionCapable</key>
+	<true/>
+	<!-- The built-in browser loads pages from local servers, as in the Tauri app. -->
+	<key>NSAppTransportSecurity</key>
+	<dict>
+		<key>NSAllowsLocalNetworking</key>
+		<true/>
+	</dict>
+	<!-- An app started from Finder has no locale, and `pbcopy` then garbles non-ASCII text. -->
+	<key>LSEnvironment</key>
+	<dict>
+		<key>LC_CTYPE</key>
+		<string>UTF-8</string>
+	</dict>
+	<key>CFBundleDocumentTypes</key>
+	<array>
+		<dict>
+			<key>CFBundleTypeExtensions</key>
+			<array>
+				<string>pen</string>
+			</array>
+			<key>CFBundleTypeName</key>
+			<string>Pencil Design File</string>
+			<key>CFBundleTypeRole</key>
+			<string>Editor</string>
+			<key>LSHandlerRank</key>
+			<string>Alternate</string>
+		</dict>
+		<dict>
+			<key>CFBundleTypeExtensions</key>
+			<array>
+				<string>fig</string>
+			</array>
+			<key>CFBundleTypeName</key>
+			<string>Figma Design File</string>
+			<key>CFBundleTypeRole</key>
+			<string>Editor</string>
+			<key>LSHandlerRank</key>
+			<string>Alternate</string>
+		</dict>
+		<dict>
+			<key>CFBundleTypeExtensions</key>
+			<array>
+				<string>jam</string>
+			</array>
+			<key>CFBundleTypeName</key>
+			<string>FigJam Board</string>
+			<key>CFBundleTypeRole</key>
+			<string>Editor</string>
+			<key>LSHandlerRank</key>
+			<string>Alternate</string>
+		</dict>
+	</array>
+</dict>
+</plist>

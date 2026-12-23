@@ -155,6 +155,8 @@ export struct VarsPickItem {
     has-swatch: bool,
     swatch: color,
     current: bool,
+    /// The name in runs, those the typed text matched with the tone `matched`.
+    runs: [VarsPiece],
 }
 
 export struct VarsImportRow {
@@ -191,7 +193,10 @@ export struct VarsReviewRow {
 export struct VarModeMenuColData {
     id: string,
     name: string,
-    mode-name: string,
+    /// Names the collections that start with this one: the file's own or the libraries'.
+    heading: string,
+    /// Those of the file stand above it.
+    separated: bool,
 }
 
 export struct VarModeMenuModeData {
@@ -347,17 +352,24 @@ export global Vars {
     in-out property <length> complete-width;
     in-out property <[VarsPickItem]> completions;
     in-out property <int> complete-current;
+    /// The place of the first drawn row in the whole list.
+    in-out property <int> complete-first;
+    /// The headings up to the chosen row.
+    in-out property <int> complete-headings;
     /// Where the swatch that opens the colour picker is.
     in-out property <length> color-y;
     in-out property <string> caret-key;
     in-out property <int> caret-seq;
     in-out property <int> caret;
     in-out property <string> formula-text;
-    /// The field, its text and the caret (bytes).
-    callback formula-edited(string, string, int);
+    /// The field, its text, the caret (bytes) and what the key did: `type`, `backspace`, `other`, or
+    /// `ask` for the list alone.
+    callback formula-edited(string, string, int, string);
+    /// Where a key beside a variable's reference takes the caret, forward or back; -1 for none.
+    callback formula-step(string, string, int, bool) -> int;
     /// The caret of a field whose picker opens, which is where the variable goes.
     callback caret-moved(string, string, int);
-    /// `up`, `down`, `accept` or `close`; whether the list took it.
+    /// `up`, `down`, `page-up`, `page-down`, `accept` or `close`; whether the list took it.
     callback complete-key-pressed(string, string) -> bool;
     callback complete-pick(int);
 

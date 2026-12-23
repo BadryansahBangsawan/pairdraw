@@ -446,6 +446,29 @@ pub fn show(shell: &Rc<RefCell<Shell>>, name: &str) -> Result<(), String> {
         }
         return Ok(());
     }
+    if name == "mode-menu" {
+        hands.edit_app(|app| {
+            seed(app, true, true)?;
+            app.document
+                .graph_mut()
+                .update_variable_collection(&js("col:size"), |collection| {
+                    let key = js_value::JsValue::String("acme".encode_utf16().collect());
+                    collection.rest.push((js("key"), key));
+                    let mut dense = collection.modes[0].clone();
+                    dense.mode_id = js("dense");
+                    dense.name = js("Dense");
+                    collection.modes.push(dense);
+                    Ok(())
+                })
+                .map(|_| ())
+        })?;
+        hands
+            .window
+            .global::<Panels>()
+            .invoke_choose_view("design".into());
+        hands.button("Apply variable mode")?;
+        return hands.item("Theme");
+    }
     let bare = ["dialog-empty", "import-skipped"].contains(&name)
         || name.starts_with("css-sync-") && name != "css-sync-menu";
     if !bare {
@@ -490,6 +513,23 @@ pub fn show(shell: &Rc<RefCell<Shell>>, name: &str) -> Result<(), String> {
             hands.button("Light: Use a variable")?;
         }
         "dialog-formula" => hands.click_at(middle("gap-double")?),
+        "dialog-complete" | "dialog-complete-query" => {
+            hands.click_at(middle("gap-double")?);
+            hands.click(AccessibleRole::TextInput, "Light")?;
+            hands.with(Key::Control, || {
+                hands.send(WindowEvent::KeyPressed { text: "a".into() });
+                hands.send(WindowEvent::KeyReleased { text: "a".into() });
+            });
+            let query = if name.ends_with("query") { "ga" } else { "" };
+            for letter in format!("{{space/gap}} * {query}").chars() {
+                hands.send(WindowEvent::KeyPressed {
+                    text: letter.into(),
+                });
+                hands.send(WindowEvent::KeyReleased {
+                    text: letter.into(),
+                });
+            }
+        }
         "import-mapping" => import_tokens(&hands)?,
         "import-skipped" => {
             import_tokens(&hands)?;

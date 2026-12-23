@@ -353,11 +353,17 @@ component GradientPanel inherits VerticalLayout {
     spacing: 8px;
     HorizontalLayout {
         alignment: start;
-        SelectBox {
-            width: 112px;
-            label: Lang.t("native", "gradientType", "Gradient type");
-            value: Paint.gradient-label;
-            menu: "gradient-type";
+        // Wide enough for the longest of its names and the check mark beside it in the list.
+        Rectangle {
+            width: clamp(max(linear.preferred-width, radial.preferred-width) + 44px, 112px, 208px);
+            linear := Text { visible: false; text: Lang.t("panels", "linearGradient", "Linear"); font-size: 12px; letter-spacing: Theme.tracking; accessible-role: none; }
+            radial := Text { visible: false; text: Lang.t("panels", "radialGradient", "Radial"); font-size: 12px; letter-spacing: Theme.tracking; accessible-role: none; }
+            SelectBox {
+                width: 100%;
+                label: Lang.t("native", "gradientType", "Gradient type");
+                value: Paint.gradient-label;
+                menu: "gradient-type";
+            }
         }
     }
     bar := Rectangle {

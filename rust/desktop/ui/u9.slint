@@ -842,38 +842,43 @@ export component AssetsPanel inherits Rectangle {
                 height: 28px;
                 focused: search-input.has-focus;
                 // `AppInput type="search" size="sm"` (`AssetsPanel.vue:348`): no leading icon.
-                HorizontalLayout {
-                    padding-left: 11px;
-                    padding-right: 6px;
-                    spacing: 5px;
-                    search-input := TextInput {
-                        horizontal-stretch: 1;
-                        vertical-alignment: center;
-                        font-size: 12px;
-                        color: Theme.surface;
-                        selection-background-color: Theme.accent.with-alpha(0.28);
-                        selection-foreground-color: Theme.surface;
-                        single-line: true;
-                        text <=> U9.query;
-                        accessible-role: text-input;
-                        accessible-label: Lang.t("panels", "searchLocalComponents", "Search local components");
-                        edited => { U9.query-edited(self.text); }
-                    }
-                    if U9.query != "": VerticalLayout {
-                        alignment: center;
-                        U9IconButton {
-                            size: 18px;
-                            icon-size: 11px;
-                            icon: @image-url("icons/x.svg");
-                            label: Lang.t("native", "clearSearch", "Clear search");
-                            clicked => { U9.clear-query(); }
+                // Around the text, which keeps the pointer from what lies under it.
+                search-touch := TouchArea {
+                    mouse-cursor: text;
+                    clicked => { search-input.focus(); }
+                    HorizontalLayout {
+                        padding-left: 11px;
+                        padding-right: 6px;
+                        spacing: 5px;
+                        search-input := TextInput {
+                            horizontal-stretch: 1;
+                            vertical-alignment: center;
+                            font-size: 12px;
+                            color: Theme.surface;
+                            selection-background-color: Theme.accent.with-alpha(0.28);
+                            selection-foreground-color: Theme.surface;
+                            single-line: true;
+                            text <=> U9.query;
+                            accessible-role: text-input;
+                            accessible-label: Lang.t("panels", "searchLocalComponents", "Search local components");
+                            edited => { U9.query-edited(self.text); }
+                        }
+                        if U9.query != "": VerticalLayout {
+                            alignment: center;
+                            U9IconButton {
+                                size: 18px;
+                                icon-size: 11px;
+                                icon: @image-url("icons/x.svg");
+                                label: Lang.t("native", "clearSearch", "Clear search");
+                                clicked => { U9.clear-query(); }
+                            }
                         }
                     }
                 }
                 if U9.query == "": Text {
                     x: 11px;
                     y: 0px;
-                    width: parent.width - 22px;
+                    width: parent.width - 17px;
                     height: parent.height;
                     text: Lang.t("panels", "searchLocalComponents", "Search local components");
                     font-size: 12px;
@@ -881,6 +886,12 @@ export component AssetsPanel inherits Rectangle {
                     vertical-alignment: center;
                     overflow: elide;
                     accessible-role: none;
+                    // The field shares its row with two controls, so most languages lose the end.
+                    Tip {
+                        label: parent.preferred-width > parent.width ? parent.text : "";
+                        hovered: search-touch.has-hover;
+                        pressed: search-input.has-focus;
+                    }
                 }
             }
             Rectangle {

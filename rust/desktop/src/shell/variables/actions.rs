@@ -16,9 +16,8 @@ use scene_graph::types::{Color, Field, JsString, Record};
 use slint::platform::Key;
 
 use super::super::reorder::destination_index;
-use super::{
-    CellEdit, Completion, Detail, Draft, Focus, Shell, is_key, js_str, random_id, s_of, t, t_with,
-};
+use super::complete::Completion;
+use super::{CellEdit, Detail, Draft, Focus, Shell, is_key, js_str, random_id, s_of, t, t_with};
 
 /// The value a new variable starts with in every mode.
 fn first_value(type_: VarType) -> VarValue {

@@ -25,7 +25,7 @@ use super::{Detail, Focus, Shell, ShownRow, js_str, s_of, slint_color, sync, t, 
 use crate::shell::language::native;
 use crate::{
     Vars, VarsCell, VarsCollectionRow, VarsGroupRow, VarsModeColumn, VarsModeEdit, VarsPickItem,
-    VarsRow, VarsScope, VarsValue,
+    VarsPiece, VarsRow, VarsScope, VarsValue,
 };
 
 /// `TOKENS_PANEL_COMPACT_WIDTH`: below it the inspector opens over the list.
@@ -416,7 +416,7 @@ impl Shell {
             st.writing_formula.clear();
             st.adding_expression = None;
             st.caret = None;
-            st.completion = super::Completion::default();
+            st.completion = super::complete::Completion::default();
             st.held.clear();
         }
     }
@@ -982,23 +982,30 @@ impl Shell {
         let st = self.vars.borrow();
         let list = &st.completion;
         let mut section = "";
-        let rows = list
-            .options
+        let drawn = list.drawn();
+        let current = list.current.saturating_sub(drawn.start);
+        let mut headings = 0;
+        let rows = list.options[drawn.clone()]
             .iter()
-            .map(|option| {
+            .enumerate()
+            .map(|(at, option)| {
                 let starts = option.section != section;
                 section = &option.section;
+                headings += i32::from(starts && at <= current);
                 VarsPickItem {
                     name: option.label.as_str().into(),
                     label: option.label.as_str().into(),
                     section: if starts { option.section.as_str() } else { "" }.into(),
                     text: option.detail.as_str().into(),
+                    runs: label_runs(&option.label, &option.matched),
                     ..VarsPickItem::default()
                 }
             })
             .collect();
+        vars.set_complete_first(i32::try_from(drawn.start).unwrap_or(0));
+        vars.set_complete_headings(headings);
         vars.set_completions(super::sync(vars.get_completions(), rows));
-        vars.set_complete_current(i32::try_from(list.current).unwrap_or(0));
+        vars.set_complete_current(i32::try_from(current).unwrap_or(0));
         vars.set_complete_key(
             if list.options.is_empty() {
                 ""
@@ -1189,6 +1196,29 @@ fn cell_of(value: &Value) -> VarsCell {
         alias: if formula.is_empty() { alias } else { "" }.into(),
         expression: str_of(value, "expression").into(),
     }
+}
+
+/// A row's name cut where the typed text matched it. `matched` counts UTF-16 units.
+fn label_runs(label: &str, matched: &[(usize, usize)]) -> ModelRc<VarsPiece> {
+    let units: Vec<u16> = label.encode_utf16().collect();
+    let mut runs = Vec::new();
+    let mut run = |from: usize, to: usize, tone: &str| {
+        if from < to {
+            runs.push(VarsPiece {
+                text: String::from_utf16_lossy(&units[from..to]).into(),
+                tone: tone.into(),
+                ..VarsPiece::default()
+            });
+        }
+    };
+    let mut at = 0;
+    for &(from, to) in matched {
+        run(at, from, "");
+        run(from, to, "matched");
+        at = to;
+    }
+    run(at, units.len(), "");
+    ModelRc::new(VecModel::from(runs))
 }
 
 /// A count in the reader's language.

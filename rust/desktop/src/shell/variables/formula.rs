@@ -15,9 +15,10 @@ use scene_graph::scene::variables::{Literal, VarType, VarValue, Variable};
 use scene_graph::types::JsString;
 use slint::{Model as _, ModelRc, SharedString, VecModel};
 
+use super::complete::{Change, Completion, Offer, Syntax};
 use super::css_eval::{Viewport, computed, supported};
 use super::model::color_hex;
-use super::{Caret, Completion, Draft, Shell, VarsPiece, js_str, line_model, s_of, t, t_with};
+use super::{Caret, Draft, Shell, VarsPiece, js_str, line_model, s_of, t, t_with};
 use crate::{Vars, VarsLine};
 use slint::ComponentHandle as _;
 
@@ -148,8 +149,11 @@ fn piece(text: &str, pill: bool, tooltip: String) -> VarsPiece {
 /// A stretch of source text and how code colours it (`src/theme/code`).
 type Tone = (usize, usize, &'static str);
 
+/// A stretch of source text that stands for a variable.
+type Pill = (usize, usize, VarsPiece);
+
 /// Source text cut at its line breaks, with its references as pills.
-fn lines(source: &[u16], pills: &[(usize, usize, VarsPiece)], tones: &[Tone]) -> Vec<VarsLine> {
+fn lines(source: &[u16], pills: &[Pill], tones: &[Tone]) -> Vec<VarsLine> {
     let mut lines: Vec<Vec<VarsPiece>> = vec![Vec::new()];
     let toned = |units: &[u16], tone: &str, lines: &mut Vec<Vec<VarsPiece>>| {
         for (index, run) in text(units).split('\n').enumerate() {
@@ -198,8 +202,28 @@ pub(super) fn formula_pieces(
     source: &str,
 ) -> Vec<VarsLine> {
     let source = units(source);
+    let pills = formula_pills(graph, variable, mode, &source);
+    let tones: Vec<Tone> = tokens(&source)
+        .iter()
+        .filter_map(|token| {
+            let tone = match token.kind {
+                TokenKind::Number | TokenKind::Color | TokenKind::Bool => "number",
+                TokenKind::String => "string",
+                TokenKind::Keyword => "keyword",
+                TokenKind::Function => "tag",
+                TokenKind::Operator | TokenKind::Comma | TokenKind::Paren => "muted",
+                _ => return None,
+            };
+            Some((token.from, token.to, tone))
+        })
+        .collect();
+    lines(&source, &pills, &tones)
+}
+
+/// Where a formula names a variable, and the pill it shows as.
+fn formula_pills(graph: &Graph, variable: &Variable, mode: &str, source: &[u16]) -> Vec<Pill> {
     let mut pills = Vec::new();
-    for token in tokens(&source) {
+    for token in tokens(source) {
         if token.kind != TokenKind::Reference || token.text.last() != Some(&u16::from(b'}')) {
             continue;
         }
@@ -220,21 +244,7 @@ pub(super) fn formula_pieces(
         let value = result_text(variable, Some(&VarValue::from_literal(resolved)));
         pills.push((token.from, token.to, pill_of(graph, &id, &value)));
     }
-    let tones: Vec<Tone> = tokens(&source)
-        .iter()
-        .filter_map(|token| {
-            let tone = match token.kind {
-                TokenKind::Number | TokenKind::Color | TokenKind::Bool => "number",
-                TokenKind::String => "string",
-                TokenKind::Keyword => "keyword",
-                TokenKind::Function => "tag",
-                TokenKind::Operator | TokenKind::Comma | TokenKind::Paren => "muted",
-                _ => return None,
-            };
-            Some((token.from, token.to, tone))
-        })
-        .collect();
-    lines(&source, &pills, &tones)
+    pills
 }
 
 fn pill_of(graph: &Graph, id: &JsString, value: &str) -> VarsPiece {
@@ -257,6 +267,11 @@ fn pill_of(graph: &Graph, id: &JsString, value: &str) -> VarsPiece {
 
 /// A CSS value with the custom properties it names as pills; `var()` around them stays visible.
 pub(super) fn css_pieces(candidates: &[serde_json::Value], source: &str) -> Vec<VarsLine> {
+    let pills = css_pills(candidates, source);
+    lines(&units(source), &pills, &css_tones(source, 0))
+}
+
+fn css_pills(candidates: &[serde_json::Value], source: &str) -> Vec<Pill> {
     let mut pills = Vec::new();
     for token in value_tokens(source) {
         if token.kind != ValueTokenKind::Reference {
@@ -287,7 +302,7 @@ pub(super) fn css_pieces(candidates: &[serde_json::Value], source: &str) -> Vec<
             piece(&property, true, tooltip),
         ));
     }
-    lines(&units(source), &pills, &css_tones(source, 0))
+    pills
 }
 
 /// How the parts of a CSS value are coloured, `offset` units into the source.
@@ -447,211 +462,6 @@ pub(super) fn folded_stylesheet(
     (shown, places)
 }
 
-/// One row of the completion list, and the text it puts in place of `from..to`.
-#[derive(Clone, Debug, PartialEq)]
-pub(super) struct CompletionOption {
-    pub label: String,
-    pub section: String,
-    pub detail: String,
-    insert: String,
-    from: usize,
-    to: usize,
-}
-
-struct Offer {
-    label: String,
-    section: String,
-    detail: String,
-    insert: String,
-    function: bool,
-}
-
-/// How well `query` matches `label`; lower is better, `None` when a character is missing.
-fn fuzzy_rank(label: &str, query: &str) -> Option<usize> {
-    let (label, query) = (label.to_lowercase(), query.to_lowercase());
-    if label.starts_with(&query) {
-        return Some(0);
-    }
-    if let Some(at) = label.find(&query) {
-        let word = label[..at]
-            .chars()
-            .next_back()
-            .is_none_or(|c| !c.is_alphanumeric());
-        return Some(if word { 1 } else { 2 });
-    }
-    let mut rest = label.chars();
-    query
-        .chars()
-        .all(|wanted| rest.any(|c| c == wanted))
-        .then_some(3)
-}
-
-/// The options the typed text matches: those without a section first, then by section.
-fn matching(offers: Vec<Offer>, query: &str) -> Vec<Offer> {
-    if query.is_empty() {
-        return offers;
-    }
-    let mut ranked: Vec<(usize, Offer)> = offers
-        .into_iter()
-        .filter_map(|offer| fuzzy_rank(&offer.label, query).map(|rank| (rank, offer)))
-        .collect();
-    ranked.sort_by(|(a, left), (b, right)| {
-        left.section
-            .cmp(&right.section)
-            .then(a.cmp(b))
-            .then(left.label.cmp(&right.label))
-    });
-    ranked.into_iter().map(|(_, offer)| offer).collect()
-}
-
-/// What a formula can take at the caret: variables and functions wherever an operand goes, only
-/// variables inside braces.
-fn complete_formula(source: &[u16], at: usize, offers: Vec<Offer>) -> Vec<CompletionOption> {
-    let all = tokens(source);
-    let Some((from, braced)) = formula_range(source, &all, at) else {
-        return Vec::new();
-    };
-    let query = text(&source[from..at]);
-    let next = source.get(at).copied();
-    let offers: Vec<Offer> = offers
-        .into_iter()
-        .filter(|offer| !(braced && offer.function))
-        .collect();
-    matching(offers, query.trim_start())
-        .into_iter()
-        .map(|offer| CompletionOption {
-            // A call whose `(` is already there takes its name alone.
-            insert: if offer.function && next == Some(u16::from(b'(')) {
-                offer.label.clone()
-            } else {
-                offer.insert
-            },
-            label: offer.label,
-            section: offer.section,
-            detail: offer.detail,
-            from: if braced { from - 1 } else { from },
-            to: if braced && next == Some(u16::from(b'}')) {
-                at + 1
-            } else {
-                at
-            },
-        })
-        .collect()
-}
-
-fn formula_range(
-    source: &[u16],
-    all: &[scene_graph::scene::variables::formula::tokens::Token],
-    at: usize,
-) -> Option<(usize, bool)> {
-    let index = all.iter().rposition(|token| token.from < at);
-    let Some(index) = index else {
-        return Some((at, false));
-    };
-    let last = &all[index];
-    // An open reference runs to the line's end while it is typed.
-    if last.kind == TokenKind::Reference && !source[last.from..at].contains(&u16::from(b'}')) {
-        return Some((last.from + 1, true));
-    }
-    let slash = |token: &scene_graph::scene::variables::formula::tokens::Token| {
-        token.kind == TokenKind::Operator && token.text == [u16::from(b'/')]
-    };
-    if last.to >= at {
-        if last.kind == TokenKind::Function {
-            return Some((last.from, false));
-        }
-        // A path such as `space/ba` reads as names joined by `/`.
-        if last.kind == TokenKind::Name || slash(last) {
-            let mut first = index;
-            while first > 0
-                && all[first - 1].to == all[first].from
-                && (all[first - 1].kind == TokenKind::Name || slash(&all[first - 1]))
-            {
-                first -= 1;
-            }
-            if all[first].kind == TokenKind::Name {
-                return Some((all[first].from, false));
-            }
-        }
-    }
-    let operand = match last.kind {
-        TokenKind::Operator | TokenKind::Comma => true,
-        TokenKind::Keyword => last.to < at,
-        TokenKind::Paren => last.text == [u16::from(b'(')],
-        _ => false,
-    };
-    operand.then_some((at, false))
-}
-
-/// Token names complete as `var(--name)` while a name or `var(` is typed and wherever a value
-/// goes, alongside the math functions.
-fn complete_css(source: &str, at: usize, offers: Vec<Offer>) -> Vec<CompletionOption> {
-    let source_units = units(source);
-    let all = value_tokens(source);
-    let index = all.iter().rposition(|token| token.from < at);
-    let (from, replace, only_variables) = match index.map(|index| (index, &all[index])) {
-        None => (at, at, false),
-        Some((index, token)) => {
-            let ends = token.to >= at;
-            let minus = ends && token.kind == ValueTokenKind::Operator && token.text == "-";
-            let typed = ends
-                && (minus
-                    || matches!(
-                        token.kind,
-                        ValueTokenKind::Property | ValueTokenKind::Keyword
-                    ));
-            let paren = if token.kind == ValueTokenKind::Property && ends {
-                index.checked_sub(1)
-            } else {
-                Some(index)
-            };
-            let open_var = paren.and_then(|at_paren| {
-                let paren = all.get(at_paren)?;
-                let name = all.get(at_paren.checked_sub(1)?)?;
-                (paren.text == "("
-                    && name.kind == ValueTokenKind::Function
-                    && name.to == paren.from
-                    && name.text == "var")
-                    .then_some(name.from)
-            });
-            if let Some(start) = open_var {
-                (if typed { token.from } else { at }, start, true)
-            } else if typed {
-                (token.from, token.from, false)
-            } else if matches!(
-                token.kind,
-                ValueTokenKind::Separator | ValueTokenKind::Operator
-            ) || token.text == "("
-            {
-                (at, at, false)
-            } else {
-                return Vec::new();
-            }
-        }
-    };
-    let query = text(&source_units[from..at]);
-    let closes = only_variables && source_units.get(at) == Some(&u16::from(b')'));
-    let offers: Vec<Offer> = offers
-        .into_iter()
-        .filter(|offer| !(only_variables && offer.function))
-        .collect();
-    matching(offers, &query)
-        .into_iter()
-        .map(|offer| CompletionOption {
-            label: offer.label,
-            section: offer.section,
-            detail: offer.detail,
-            insert: offer.insert,
-            from: replace,
-            to: if closes && !offer.function {
-                at + 1
-            } else {
-                at
-            },
-        })
-        .collect()
-}
-
 /// The UTF-16 offset of a byte offset in `text`.
 fn unit_offset(text: &str, bytes: i32) -> usize {
     let bytes = usize::try_from(bytes).unwrap_or(0).min(text.len());
@@ -769,19 +579,64 @@ impl Shell {
         });
     }
 
-    pub(super) fn formula_edited(&mut self, key: &str, text: &str, caret: i32) {
-        self.variables_field_edited(key, text);
-        self.formula_caret(key, text, caret);
-        let options = self.completions_for(key, text, unit_offset(text, caret));
-        self.vars.borrow_mut().completion = Completion {
-            key: key.to_owned(),
-            options,
-            current: 0,
+    /// The text of a formula field after a key; `how` says what kind of key.
+    pub(super) fn formula_edited(&mut self, key: &str, text: &str, caret: i32, how: &str) {
+        let change = match how {
+            "backspace" => Change::Backspace,
+            "ask" => Change::Asked,
+            "other" => Change::Other,
+            _ => Change::Typed,
         };
+        if change != Change::Asked {
+            self.variables_field_edited(key, text);
+        }
+        self.formula_caret(key, text, caret);
+        let syntax = if key.starts_with("expression:") {
+            Syntax::Css
+        } else {
+            Syntax::Formula
+        };
+        let held = std::mem::take(&mut self.vars.borrow_mut().completion);
+        let at = unit_offset(text, caret);
+        let next = held.after(key, (syntax, text), at, change, || self.offers_for(key));
+        self.vars.borrow_mut().completion = next;
         self.refresh_token_inspector();
     }
 
-    fn completions_for(&self, key: &str, source: &str, at: usize) -> Vec<CompletionOption> {
+    /// Where a key pressed beside a variable's reference takes the caret, so that the reference
+    /// moves and goes as one piece like the pill it shows as; -1 where the key does what it does
+    /// in any text. All offsets are bytes.
+    pub(super) fn formula_step(&self, key: &str, text: &str, caret: i32, forward: bool) -> i32 {
+        let Some((kind, mode)) = key.split_once(':') else {
+            return -1;
+        };
+        let Some(variable) = self.variable(&self.edited_id()) else {
+            return -1;
+        };
+        let pills = self
+            .read_variables(|app| {
+                let graph = app.document.graph();
+                if kind == "expression" {
+                    css_pills(&css_reference_candidates(graph, &variable), text)
+                } else {
+                    formula_pills(graph, &variable, mode, &units(text))
+                }
+            })
+            .unwrap_or_default();
+        let at = unit_offset(text, caret);
+        pills
+            .into_iter()
+            .find_map(|(from, to, _)| match forward {
+                true if from <= at && at < to => Some(to),
+                false if from < at && at <= to => Some(from),
+                _ => None,
+            })
+            .and_then(|unit| i32::try_from(byte_offset(text, unit)).ok())
+            .unwrap_or(-1)
+    }
+
+    /// Everything a field can name or call.
+    fn offers_for(&self, key: &str) -> Vec<Offer> {
         let Some((kind, mode)) = key.split_once(':') else {
             return Vec::new();
         };
@@ -800,7 +655,7 @@ impl Shell {
                     ("min", "a, b, …"),
                     ("max", "a, b, …"),
                 ];
-                let offers = functions
+                return functions
                     .into_iter()
                     .map(|(label, detail)| Offer {
                         label: label.to_owned(),
@@ -824,14 +679,13 @@ impl Shell {
                             }),
                     )
                     .collect();
-                return complete_css(source, at, offers);
             }
             let functions = [
                 ("if", "formulaIf"),
                 ("text", "formulaText"),
                 ("truthy", "formulaTruthy"),
             ];
-            let offers = formula_candidates(graph, &variable)
+            formula_candidates(graph, &variable)
                 .iter()
                 .map(|candidate| Offer {
                     label: of(candidate, "name"),
@@ -847,8 +701,7 @@ impl Shell {
                     insert: format!("{label}("),
                     function: true,
                 }))
-                .collect();
-            complete_formula(&units(source), at, offers)
+                .collect()
         })
         .unwrap_or_default()
     }
@@ -858,20 +711,22 @@ impl Shell {
         let current = {
             let mut st = self.vars.borrow_mut();
             let list = &mut st.completion;
-            if list.key != key || list.options.is_empty() {
+            if list.key != key {
                 return false;
             }
-            let last = list.options.len() - 1;
+            let shown = !list.options.is_empty();
+            if what == "close" {
+                *list = Completion::default();
+            }
+            if !shown {
+                return false;
+            }
             match what {
-                "up" => list.current = list.current.checked_sub(1).unwrap_or(last),
-                "down" => {
-                    list.current = if list.current == last {
-                        0
-                    } else {
-                        list.current + 1
-                    }
+                "up" => list.step(false),
+                "down" => list.step(true),
+                "page-up" | "page-down" => {
+                    list.page(what == "page-down", rows_in_view(list).saturating_sub(1));
                 }
-                "close" => list.options.clear(),
                 _ => {}
             }
             list.current
@@ -1085,6 +940,20 @@ impl Shell {
     }
 }
 
+/// How many rows of 28px the list shows at once, at most 240px of them and their headings.
+fn rows_in_view(list: &Completion) -> usize {
+    let mut section = "";
+    let mut height = 0;
+    for option in &list.options[list.drawn()] {
+        if option.section != section {
+            section = &option.section;
+            height += 24;
+        }
+        height += 28;
+    }
+    (height.min(240) + 8) / 28
+}
+
 /// The custom properties an expression can name, with their values.
 fn declared(candidates: &[serde_json::Value]) -> Vec<(String, String)> {
     candidates
@@ -1101,69 +970,6 @@ fn declared(candidates: &[serde_json::Value]) -> Vec<(String, String)> {
 #[cfg(test)]
 mod tests {
     use super::*;
-
-    fn offers() -> Vec<Offer> {
-        [("space/md", false), ("space/lg", false), ("if", true)]
-            .into_iter()
-            .map(|(label, function)| Offer {
-                label: label.to_owned(),
-                section: if function { "Functions" } else { "Tokens" }.to_owned(),
-                detail: String::new(),
-                insert: if function {
-                    format!("{label}(")
-                } else {
-                    format!("{{{label}}}")
-                },
-                function,
-            })
-            .collect()
-    }
-
-    fn formula(source: &str) -> Vec<(String, usize, usize)> {
-        let source = units(source);
-        complete_formula(&source, source.len(), offers())
-            .into_iter()
-            .map(|option| (option.insert, option.from, option.to))
-            .collect()
-    }
-
-    #[test]
-    fn formula_completes_where_an_operand_goes() {
-        assert_eq!(formula("16"), []);
-        assert_eq!(formula("16 + ").len(), 3);
-        assert_eq!(formula("16 + space/m"), [("{space/md}".to_owned(), 5, 12)]);
-        assert_eq!(formula("{sp").len(), 2);
-        assert_eq!(formula("{space/l")[0], ("{space/lg}".to_owned(), 0, 8));
-        assert_eq!(formula("i")[0].0, "if(");
-        assert_eq!(formula("{space/md}"), []);
-    }
-
-    #[test]
-    fn css_completes_inside_an_open_var() {
-        let offers = || {
-            vec![
-                Offer {
-                    label: "calc".to_owned(),
-                    section: String::new(),
-                    detail: String::new(),
-                    insert: "calc(".to_owned(),
-                    function: true,
-                },
-                Offer {
-                    label: "--space-md".to_owned(),
-                    section: "Tokens".to_owned(),
-                    detail: String::new(),
-                    insert: "var(--space-md)".to_owned(),
-                    function: false,
-                },
-            ]
-        };
-        let inside = complete_css("calc(var(--sp", 13, offers());
-        assert_eq!(inside.len(), 1);
-        assert_eq!((inside[0].from, inside[0].to), (5, 13));
-        assert_eq!(complete_css("ca", 2, offers())[0].insert, "calc(");
-        assert_eq!(complete_css("16px", 4, offers()), []);
-    }
 
     #[test]
     fn offsets_count_utf16_units() {

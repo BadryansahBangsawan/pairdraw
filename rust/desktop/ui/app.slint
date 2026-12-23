@@ -1712,7 +1712,7 @@ export component MainWindow inherits MenuWindow {
         y: min(max(root.height - self.height - 16px, 52px), root.height - self.height - 8px);
     }
     if Vars.pick-open && !Vars.pick-in-dialog: VariableBindingPopover { space: root.height; }
-    if Vars.mode-menu-open: VariableModeMenuPopover {}
+    if Vars.mode-menu-open: VariableModeMenuPopover { space: root.height; }
     // `side="right" align="center"` beside the swatch, kept inside the window.
     if Panels.picker-open && !Vars.open && !root.settings-open: PaintPicker {
         x: Memory.open ? Memory.pick-x + 32px : 48px;

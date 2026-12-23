@@ -68,6 +68,40 @@ pub(in crate::shell) fn variable_mode_choices(app: &App) -> Vec<&Collection> {
     choices
 }
 
+/// The value all have, or `None` when they differ.
+fn shared<T: PartialEq>(mut values: impl Iterator<Item = T>) -> Option<T> {
+    let first = values.next()?;
+    values.all(|value| value == first).then_some(first)
+}
+
+fn explicit_mode(app: &App, target: &JsString, collection: &Collection) -> Option<JsString> {
+    let modes = app.document.graph().node(target)?.variable_modes.value()?;
+    let (_, mode) = modes.0.iter().find(|(id, _)| *id == collection.id)?;
+    Some(mode.clone())
+}
+
+/// `autoModeLabel`: "Auto (Light)", naming the mode the targets inherit, or "Auto" when they
+/// inherit different ones.
+fn auto_mode_label(app: &App, targets: &[JsString], collection: &Collection) -> String {
+    let graph = app.document.graph();
+    let inherited = shared(targets.iter().map(|target| {
+        graph
+            .node(target)
+            .and_then(|node| node.parent_id.value())
+            .and_then(Option::as_ref)
+            .map_or_else(
+                || collection.default_mode_id.clone(),
+                |parent| graph.get_node_variable_mode_id(parent, &collection.id, Fallback::Active),
+            )
+    }));
+    inherited
+        .and_then(|id| collection.modes.iter().find(|mode| mode.mode_id == id))
+        .map_or_else(
+            || tr("panels", "variableModeAutoMixed", "Auto").to_owned(),
+            |mode| t_with("panels", "variableModeAuto", &[("mode", s_of(&mode.name))]),
+        )
+}
+
 /// What a field of the panel binds: its path on each selected layer and the type it takes.
 struct Target {
     path: String,
@@ -837,48 +871,44 @@ impl Shell {
             return;
         };
         let shown = self.read_variables(|app| {
-            let graph = app.document.graph();
-            let explicit = mode_targets(app)
-                .first()
-                .and_then(|id| graph.node(id))
-                .and_then(|node| node.variable_modes.value())
-                .map(|modes| {
-                    modes
-                        .0
-                        .iter()
-                        .map(|(collection, mode)| (s_of(collection), s_of(mode)))
-                        .collect::<HashMap<_, _>>()
-                })
-                .unwrap_or_default();
+            let targets = mode_targets(app);
             let mut modes = Vec::new();
+            let mut section = None;
             let collections = variable_mode_choices(app)
                 .into_iter()
                 .map(|collection| {
                     let id = s_of(&collection.id);
-                    let current = explicit.get(&id);
+                    // The mode every target sets, `None` where they differ.
+                    let current = shared(
+                        targets
+                            .iter()
+                            .map(|target| explicit_mode(app, target, collection)),
+                    );
                     if id == chosen {
                         modes.push(VarModeMenuModeData {
                             id: "__auto__".into(),
-                            name: tr("panels", "variableModeAutoMixed", "Auto").into(),
-                            active: current.is_none(),
+                            name: auto_mode_label(app, &targets, collection).into(),
+                            active: current == Some(None),
                         });
-                        modes.extend(collection.modes.iter().map(|mode| {
-                            let mode_id = s_of(&mode.mode_id);
-                            VarModeMenuModeData {
-                                active: current == Some(&mode_id),
-                                id: mode_id.into(),
-                                name: s_of(&mode.name).into(),
-                            }
+                        modes.extend(collection.modes.iter().map(|mode| VarModeMenuModeData {
+                            active: current.as_ref() == Some(&Some(mode.mode_id.clone())),
+                            id: s_of(&mode.mode_id).into(),
+                            name: s_of(&mode.name).into(),
                         }));
                     }
+                    let library = is_library_collection(collection);
+                    let heading = if section == Some(library) {
+                        ""
+                    } else if library {
+                        tr("panels", "variableModesFromLibraries", "From libraries")
+                    } else {
+                        tr("panels", "variableModesInFile", "Created in this file")
+                    };
+                    let separated = section.is_some_and(|before| before != library);
+                    section = Some(library);
                     VarModeMenuColData {
-                        mode_name: collection
-                            .modes
-                            .iter()
-                            .find(|mode| Some(&s_of(&mode.mode_id)) == current)
-                            .map(|mode| s_of(&mode.name))
-                            .unwrap_or_default()
-                            .into(),
+                        heading: heading.into(),
+                        separated,
                         id: id.into(),
                         name: s_of(&collection.name).into(),
                     }

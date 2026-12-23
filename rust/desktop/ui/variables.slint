@@ -561,12 +561,32 @@ component VFormula inherits Rectangle {
             input.select-all();
         }
     }
-    function report() {
+    /// What the key being pressed does to the text.
+    property <string> key-does: "type";
+    /// The text and the caret as last seen, which tell a moved caret from typing.
+    property <string> seen-text;
+    property <int> seen-caret;
+    function see() {
+        root.seen-text = input.text;
+        root.seen-caret = input.cursor-position-byte-offset;
+    }
+    function report(how: string) {
+        root.see();
         Vars.complete-x = root.absolute-position.x;
         Vars.complete-y = root.absolute-position.y + root.height + 4px;
         Vars.complete-width = root.width;
-        Vars.formula-edited(root.key, input.text, input.cursor-position-byte-offset);
+        Vars.formula-edited(root.key, input.text, input.cursor-position-byte-offset, how);
     }
+    /// A reference moves and goes as one piece, like the pill it shows as.
+    function step(forward: bool, extend: bool, delete: bool) -> bool {
+        if (input.anchor-position-byte-offset != input.cursor-position-byte-offset && !extend) { return false; }
+        root.stepped = Vars.formula-step(root.key, input.text, input.cursor-position-byte-offset, forward);
+        if (root.stepped < 0) { return false; }
+        input.set-selection-offsets(extend || delete ? input.anchor-position-byte-offset : root.stepped, root.stepped);
+        // What is selected goes with the key itself.
+        return !delete;
+    }
+    property <int> stepped;
     changed focus-seq => { root.take-focus(); }
     changed fields-seq => { if (input.text != root.value) { input.text = root.value; } }
     changed value => { if (input.text != root.value) { input.text = root.value; } }
@@ -600,6 +620,20 @@ component VFormula inherits Rectangle {
         focus-on-click: false;
         focus-on-tab-navigation: false;
         capture-key-pressed(event) => {
+            root.key-does = event.text == Key.Backspace ? "backspace"
+                : event.modifiers.control || event.modifiers.meta || event.text == Key.Delete || event.text == Key.Return ? "other" : "type";
+            if (event.text == " " && (event.modifiers.control || event.modifiers.meta)) {
+                root.report("ask");
+                return accept;
+            }
+            if (event.text == Key.PageUp && Vars.complete-key-pressed(root.key, "page-up")) { return accept; }
+            if (event.text == Key.PageDown && Vars.complete-key-pressed(root.key, "page-down")) { return accept; }
+            if (!event.modifiers.control && !event.modifiers.meta) {
+                if (event.text == Key.LeftArrow && root.step(false, event.modifiers.shift, false)) { return accept; }
+                if (event.text == Key.RightArrow && root.step(true, event.modifiers.shift, false)) { return accept; }
+                if (event.text == Key.Backspace && root.step(false, false, true)) { return accept; }
+                if (event.text == Key.Delete && root.step(true, false, true)) { return accept; }
+            }
             if (event.text == Key.UpArrow && Vars.complete-key-pressed(root.key, "up")) { return accept; }
             if (event.text == Key.DownArrow && Vars.complete-key-pressed(root.key, "down")) { return accept; }
             if (event.text == Key.Tab && Vars.complete-key-pressed(root.key, "accept")) { return accept; }
@@ -633,7 +667,17 @@ component VFormula inherits Rectangle {
             accessible-role: text-input;
             accessible-label: root.label;
             accessible-placeholder-text: root.placeholder;
-            edited => { root.report(); }
+            edited => {
+                root.report(root.key-does);
+                root.key-does = "type";
+            }
+            // The caret left the word being typed.
+            cursor-position-changed(at) => {
+                if (self.text == root.seen-text && self.cursor-position-byte-offset != root.seen-caret) {
+                    root.see();
+                    Vars.complete-key-pressed(root.key, "close");
+                }
+            }
             changed has-focus => {
                 if (!self.has-focus) { Vars.field-blur(root.key); }
             }
@@ -651,8 +695,15 @@ component VFormula inherits Rectangle {
                 for piece in line.pieces: VerticalLayout {
                     alignment: center;
                     if piece.pill: VPill {
+                        // Room for an operator beside it; a longer name is cut.
+                        max-width: max(20px, input.width - 40px);
                         text: piece.text;
                         accessible-description: piece.tooltip;
+                        pill-touch := TouchArea {
+                            mouse-cursor: text;
+                            clicked => { input.focus(); }
+                        }
+                        Tip { label: piece.tooltip; hovered: pill-touch.has-hover; pressed: pill-touch.pressed; }
                     }
                     if !piece.pill: Text {
                         text: piece.text;
@@ -2518,69 +2569,97 @@ export component VariablePicker inherits Rectangle {
     }
 }
 
-/// The completions of the formula field being typed in.
+/// The completions of the formula field being typed in (`completionListStyles`).
 component Completions inherits MenuCard {
     in property <length> frame-height;
     x: Vars.complete-x;
-    width: max(240px, Vars.complete-width);
-    height: min(220px, list.preferred-height);
+    width: clamp(Vars.complete-width, 232px, 296px);
+    height: min(248px, list.preferred-height);
     y: Vars.complete-y + self.height <= root.frame-height - 8px ? Vars.complete-y : Vars.complete-y - 36px - self.height;
     clip: true;
     accessible-role: AccessibleRole.list;
     TouchArea { }
     VScroll {
+        /// Keeps the chosen row in view, near the middle.
+        property <length> chosen: Vars.complete-current * 28px + Vars.complete-headings * 24px;
         content-width: self.width;
         content-height: list.preferred-height;
-        content-y: min(0px, max(self.height - self.content-height, 120px - Vars.complete-current * 26px));
+        content-y: min(0px, max(self.height - self.content-height, self.height / 2 - 14px - self.chosen));
         list := VerticalLayout {
-            padding: 6px;
+            padding: 4px;
             for item[index] in Vars.completions: VerticalLayout {
-                if item.section != "": Text {
-                    height: 20px;
-                    text: "  " + item.section;
-                    vertical-alignment: center;
-                    font-family: Theme.font-ui;
-                    font-size: 10px;
-                    font-weight: Theme.weight-medium;
-                    color: Theme.muted;
-                    accessible-role: none;
+                if item.section != "": HorizontalLayout {
+                    padding-left: 4px;
+                    padding-right: 4px;
+                    Text {
+                        height: 24px;
+                        text: item.section.to-uppercase();
+                        vertical-alignment: center;
+                        overflow: elide;
+                        font-family: Theme.font-ui;
+                        font-size: 10px;
+                        font-weight: Theme.weight-medium;
+                        letter-spacing: 0.25px;
+                        color: Theme.muted;
+                        accessible-role: none;
+                    }
                 }
                 Rectangle {
-                    height: 26px;
-                    border-radius: 6px;
+                    height: 28px;
+                    border-radius: 4px;
                     background: Vars.complete-current == index || touch.has-hover ? Theme.hover : transparent;
                     accessible-role: list-item;
                     accessible-label: item.name;
-                    accessible-action-default => { Vars.complete-pick(index); }
+                    accessible-item-selected: Vars.complete-current == index;
+                    accessible-action-default => { Vars.complete-pick(Vars.complete-first + index); }
                     HorizontalLayout {
-                        padding-left: 8px;
-                        padding-right: 8px;
+                        padding-left: 4px;
+                        padding-right: 4px;
                         spacing: 8px;
-                        Text {
+                        name := Rectangle {
                             horizontal-stretch: 1;
                             min-width: 0px;
-                            text: item.name;
-                            vertical-alignment: center;
-                            overflow: elide;
-                            font-family: Theme.font-ui;
-                            font-size: 12px;
-                            color: Theme.surface;
-                            accessible-role: none;
+                            clip: true;
+                            runs := HorizontalLayout {
+                                x: 0px;
+                                visible: self.preferred-width <= name.width;
+                                alignment: start;
+                                for run in item.runs: Text {
+                                    text: run.text;
+                                    vertical-alignment: center;
+                                    font-family: Theme.font-ui;
+                                    font-size: 12px;
+                                    font-weight: run.tone == "matched" ? Theme.weight-semibold : Theme.weight-regular;
+                                    color: Theme.surface;
+                                    accessible-role: none;
+                                }
+                            }
+                            if !runs.visible: Text {
+                                width: 100%;
+                                height: 100%;
+                                text: item.name;
+                                vertical-alignment: center;
+                                overflow: elide;
+                                font-family: Theme.font-ui;
+                                font-size: 12px;
+                                color: Theme.surface;
+                                accessible-role: none;
+                            }
                         }
                         Text {
-                            max-width: 130px;
+                            max-width: 170px;
                             text: item.text;
                             vertical-alignment: center;
                             overflow: elide;
                             font-family: Theme.font-ui;
-                            font-size: 11px;
+                            font-size: 12px;
                             color: Theme.muted;
                             accessible-role: none;
                         }
                     }
                     touch := TouchArea {
                         mouse-cursor: pointer;
-                        clicked => { Vars.complete-pick(index); }
+                        clicked => { Vars.complete-pick(Vars.complete-first + index); }
                     }
                 }
             }
@@ -3169,123 +3248,140 @@ export component VariableBindingPopover inherits VariablePicker {
     in property <length> space;
 }
 
-/// Floating variable mode menu (`VariableModeMenu.vue`).
+/// A line that names the rows of a menu below it (`useMenuUI().label`).
+component ModeHeading inherits Text {
+    height: 26px;
+    font-family: Theme.font-ui;
+    font-size: 11px;
+    letter-spacing: Theme.tracking;
+    color: Theme.muted;
+    vertical-alignment: center;
+    overflow: elide;
+    accessible-role: text;
+    accessible-label: root.text;
+}
+
+/// A collection or a mode of the menu.
+component ModeRow inherits Rectangle {
+    in property <string> name;
+    /// It opens the modes beside it.
+    in property <bool> opens;
+    in property <bool> open;
+    in property <bool> checked;
+    callback chosen();
+    height: 24px;
+    border-radius: 6px;
+    background: root.open || touch.has-hover ? Theme.hover : transparent;
+    accessible-role: list-item;
+    accessible-label: root.name;
+    accessible-checked: root.checked;
+    accessible-action-default => { root.chosen(); }
+    if root.checked: Image {
+        x: 6px;
+        width: 14px;
+        height: 14px;
+        source: @image-url("icons/check.svg");
+        colorize: Theme.muted;
+        accessible-role: none;
+    }
+    Text {
+        x: root.opens ? 8px : 24px;
+        width: parent.width - self.x - (root.opens ? 28px : 8px);
+        height: 100%;
+        text: root.name;
+        font-family: Theme.font-ui;
+        font-size: 12px;
+        letter-spacing: Theme.tracking;
+        color: Theme.surface;
+        vertical-alignment: center;
+        overflow: elide;
+        accessible-role: none;
+    }
+    if root.opens: Image {
+        x: parent.width - 22px;
+        width: 14px;
+        height: 14px;
+        source: @image-url("icons/chevron-right.svg");
+        colorize: Theme.muted;
+        accessible-role: none;
+    }
+    touch := TouchArea {
+        mouse-cursor: pointer;
+        clicked => { root.chosen(); }
+    }
+}
+
+/// Floating variable mode menu (`VariableModeMenu.vue`): the collections of the file and those of
+/// its libraries under their headings, and the modes of the open one beside them.
 export component VariableModeMenuPopover inherits Rectangle {
+    in property <length> space;
+    property <length> room: root.space - 16px;
     visible: Vars.mode-menu-open;
     x: SideLayout.sidebar-width + 8px;
-    y: max(56px, min(Vars.mode-menu-y, 480px));
-    width: Vars.mode-menu-col != "" ? 340px : 180px;
-    height: 180px;
-    background: transparent;
-
-    HorizontalLayout {
-        spacing: 4px;
-        alignment: start;
-        Rectangle {
-            width: 176px;
-            background: Theme.panel;
-            border-radius: 8px;
-            border-width: 1px;
-            border-color: Theme.border;
-            drop-shadow-color: Theme.floating-shadow-color;
-            drop-shadow-offset-y: 4px;
-            drop-shadow-blur: 12px;
-            VerticalLayout {
-                padding: 4px;
-                spacing: 2px;
-                Text {
-                    height: 22px;
-                    text: "  " + Lang.t("panels", "iconsInFile", "In this file");
-                    font-size: 10px;
-                    font-weight: Theme.weight-semibold;
-                    color: Theme.muted;
-                    vertical-alignment: center;
-                    accessible-role: none;
-                }
-                for col in Vars.mode-menu-cols: Rectangle {
-                    height: 28px;
-                    border-radius: 6px;
-                    background: col.id == Vars.mode-menu-col ? Theme.hover : (ct.has-hover ? Theme.panel-field : transparent);
-                    accessible-role: list-item;
-                    accessible-label: col.name;
-                    accessible-action-default => { Vars.mode-menu-pick-col(col.id); }
-                    HorizontalLayout {
-                        padding-left: 8px;
-                        padding-right: 6px;
-                        spacing: 4px;
-                        Text {
-                            horizontal-stretch: 1;
-                            text: col.name;
-                            font-size: 12px;
-                            color: Theme.surface;
-                            vertical-alignment: center;
-                            overflow: elide;
-                            accessible-role: none;
-                        }
-                        Image {
-                            y: 8px;
-                            width: 12px;
-                            height: 12px;
-                            source: @image-url("icons/chevron-right.svg");
-                            colorize: Theme.muted;
-                            accessible-role: none;
-                        }
+    y: max(8px, min(Vars.mode-menu-y, root.space - self.height - 8px));
+    width: Vars.mode-menu-col != "" ? 356px : 176px;
+    height: min(root.room, max(column.preferred-height, Vars.mode-menu-col != "" ? modes.preferred-height : 0px));
+    MenuCard {
+        x: 0px;
+        y: 0px;
+        width: 176px;
+        height: min(root.room, column.preferred-height);
+        accessible-role: list;
+        accessible-label: Lang.t("panels", "applyVariableMode", "Apply variable mode");
+        TouchArea { }
+        VScroll {
+            content-width: self.width;
+            content-height: column.preferred-height;
+            column := VerticalLayout {
+                padding: 6px;
+                for col in Vars.mode-menu-cols: VerticalLayout {
+                    if col.separated: Rectangle {
+                        height: 9px;
+                        Divider { x: 4px; y: 4px; width: parent.width - 8px; }
                     }
-                    ct := TouchArea {
-                        mouse-cursor: pointer;
-                        clicked => { Vars.mode-menu-pick-col(col.id); }
+                    if col.heading != "": HorizontalLayout {
+                        padding-left: 8px;
+                        padding-right: 8px;
+                        ModeHeading { text: col.heading; }
+                    }
+                    ModeRow {
+                        name: col.name;
+                        opens: true;
+                        open: col.id == Vars.mode-menu-col;
+                        chosen => { Vars.mode-menu-pick-col(col.id); }
                     }
                 }
             }
         }
-        if Vars.mode-menu-col != "": Rectangle {
-            width: 156px;
-            background: Theme.panel;
-            border-radius: 8px;
-            border-width: 1px;
-            border-color: Theme.border;
-            drop-shadow-color: Theme.floating-shadow-color;
-            drop-shadow-offset-y: 4px;
-            drop-shadow-blur: 12px;
-            VerticalLayout {
-                padding: 4px;
-                spacing: 2px;
-                for m in Vars.mode-menu-modes: Rectangle {
-                    height: 28px;
-                    border-radius: 6px;
-                    background: mt2.has-hover ? Theme.hover : transparent;
-                    accessible-role: list-item;
-                    accessible-label: m.name;
-                    accessible-checked: m.active;
-                    accessible-action-default => { Vars.mode-menu-pick-mode(m.id); }
-                    HorizontalLayout {
+    }
+    MenuCard {
+        visible: Vars.mode-menu-col != "";
+        x: 180px;
+        y: 0px;
+        width: 176px;
+        height: min(root.room, modes.preferred-height);
+        accessible-role: list;
+        TouchArea { }
+        VScroll {
+            content-width: self.width;
+            content-height: modes.preferred-height;
+            modes := VerticalLayout {
+                padding: 6px;
+                for mode[index] in Vars.mode-menu-modes: VerticalLayout {
+                    // Auto stands above the modes themselves.
+                    if index == 1: Rectangle {
+                        height: 9px;
+                        Divider { x: 4px; y: 4px; width: parent.width - 8px; }
+                    }
+                    if index == 1: HorizontalLayout {
                         padding-left: 8px;
                         padding-right: 8px;
-                        spacing: 6px;
-                        Rectangle {
-                            width: 12px;
-                            if m.active: Image {
-                                y: 8px;
-                                width: 12px;
-                                height: 12px;
-                                source: @image-url("icons/check.svg");
-                                colorize: Theme.accent;
-                                accessible-role: none;
-                            }
-                        }
-                        Text {
-                            horizontal-stretch: 1;
-                            text: m.name;
-                            font-size: 12px;
-                            color: Theme.surface;
-                            vertical-alignment: center;
-                            overflow: elide;
-                            accessible-role: none;
-                        }
+                        ModeHeading { text: Lang.t("panels", "variableModeHeading", "Mode"); }
                     }
-                    mt2 := TouchArea {
-                        mouse-cursor: pointer;
-                        clicked => { Vars.mode-menu-pick-mode(m.id); }
+                    ModeRow {
+                        name: mode.name;
+                        checked: mode.active;
+                        chosen => { Vars.mode-menu-pick-mode(mode.id); }
                     }
                 }
             }

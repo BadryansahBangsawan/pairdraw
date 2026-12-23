@@ -263,6 +263,9 @@ fn tooltips() {
     );
     let formula = at(image, "Formula: space/gap * 2");
     assert_eq!(tip_at(formula), "space/gap * 2");
+    desk.select("gap-double");
+    let text = i_slint_backend_testing::AccessibleRole::Text;
+    assert_eq!(tip_at(at(text, "gap")), "Theme · space/gap · 8px");
     desk.select("link");
     assert_eq!(tip_at(at(Button, "Light: Use a variable")), "color/brand");
     assert_eq!(
@@ -351,12 +354,17 @@ fn variables_dialog_and_bindings() {
     pairdraw_desktop::open_headless(&pen.to_string_lossy(), 1280.0, 800.0).expect("open");
 
     // Each part starts from a new document; one that fails does not hide the next.
-    let parts: [(&str, fn()); 14] = [
+    let parts: [(&str, fn()); 19] = [
         ("collections and modes", collections_and_modes),
         ("groups, search and filter", groups_search_and_filter),
         ("table rows", table_rows),
         ("inspector values", inspector_values),
         ("formulas and expressions", formulas_and_expressions),
+        ("references as one piece", references_as_one_piece),
+        ("completion list", completion_list),
+        ("percentages", percentages),
+        ("mode menu headings", mode_menu_headings),
+        ("names that fit", names_that_fit),
         ("library badge", library_badge),
         ("import and export", import_and_export),
         ("stylesheet folds", stylesheet_folds),
@@ -369,7 +377,14 @@ fn variables_dialog_and_bindings() {
     ];
     let failed: Vec<&str> = parts
         .into_iter()
-        .filter(|(_, part)| std::panic::catch_unwind(part).is_err())
+        .filter(|(_, part)| {
+            let failed = std::panic::catch_unwind(part).is_err();
+            headless_shell()
+                .expect("shell")
+                .borrow_mut()
+                .set_language("en");
+            failed
+        })
         .map(|(name, _)| name)
         .collect();
     let _ = std::fs::remove_dir_all(&dir);
@@ -818,6 +833,267 @@ fn formulas_and_expressions() {
     assert_eq!(light().expression_preview, "= 12px");
     desk.do_fill(&field, "calc(4px");
     assert_ne!(light().expression_error, "", "an open bracket is refused");
+}
+
+/// A variable a formula names goes, and is passed, as one piece: the pill it shows as.
+fn references_as_one_piece() {
+    let desk = Desk::opened();
+    desk.select("gap-double");
+    let text = || {
+        let light = desk.vars().get_values().row_data(0).expect("Light");
+        light.text.to_string()
+    };
+    let start = || {
+        desk.click(TextInput, "Light").expect("formula");
+        desk.command("a");
+        desk.type_text("{space/gap} * 2");
+        desk.key(Key::Escape);
+        desk.click(TextInput, "Light").expect("formula");
+        desk.command("a");
+        desk.key(Key::LeftArrow);
+    };
+    start();
+    assert_eq!(text(), "{space/gap} * 2");
+    // Delete at its start and Backspace at its end take the whole reference.
+    desk.key(Key::Delete);
+    assert_eq!(text(), " * 2");
+    desk.command("z");
+    assert_eq!(text(), "{space/gap} * 2", "one step back");
+    start();
+    desk.key(Key::RightArrow);
+    desk.key(Key::Backspace);
+    assert_eq!(text(), " * 2");
+    // The caret passes over it.
+    start();
+    desk.key(Key::RightArrow);
+    desk.type_text(" + 1");
+    assert_eq!(text(), "{space/gap} + 1 * 2");
+    start();
+    desk.key(Key::RightArrow);
+    desk.key(Key::LeftArrow);
+    desk.type_text("3 + ");
+    assert_eq!(text(), "3 + {space/gap} * 2");
+    // Shift takes it into the selection.
+    start();
+    desk.with(Key::Shift, || desk.key(Key::RightArrow));
+    desk.type_text("5");
+    assert_eq!(text(), "5 * 2");
+    desk.key(Key::Escape);
+    assert_eq!(text(), "{space/gap} * 2");
+
+    // In CSS the name inside `var()` is the piece.
+    desk.select("gap");
+    desk.vars()
+        .invoke_action("toggle-expression".into(), "col:theme-m0".into());
+    let expression = || {
+        let light = desk.vars().get_values().row_data(0).expect("Light");
+        light.expression.to_string()
+    };
+    let field = desk
+        .labels(TextInput, "")
+        .into_iter()
+        .find(|label| label.contains("expression"))
+        .expect("expression field");
+    desk.click(TextInput, &field).expect("expression");
+    desk.type_text("var(--spacing-gap-double");
+    desk.key(Key::Escape);
+    desk.type_text(")");
+    desk.key(Key::LeftArrow);
+    desk.key(Key::Backspace);
+    assert_eq!(expression(), "var()");
+}
+
+/// The list under a formula: the same rows in the same order as CodeMirror's, and the same keys.
+fn completion_list() {
+    let desk = Desk::opened();
+    desk.select("gap-double");
+    let offered = || -> Vec<String> {
+        let rows = desk.vars().get_completions();
+        rows.iter().map(|row| row.name.to_string()).collect()
+    };
+    let write = |text: &str| {
+        desk.command("a");
+        desk.type_text(text);
+    };
+    desk.click(TextInput, "Light").expect("formula");
+    // Collections and the functions stand by name, and the variables in each do too.
+    write("2 * ");
+    let all = offered();
+    let at = |name: &str| all.iter().position(|held| held == name).expect(name);
+    assert!(at("truthy") < at("card-width"), "{all:?}");
+    assert!(at("if") < at("text") && at("text") < at("truthy"));
+    assert!(at("card-width") < at("rounded") && at("rounded") < at("space/gap"));
+    // One letter matches only the start of a name.
+    write("g");
+    assert_eq!(offered(), [""; 0]);
+    write("s");
+    assert_eq!(offered(), ["space/gap"]);
+    write("ga");
+    assert_eq!(offered(), ["space/gap"]);
+
+    // Up from the first row goes to the last; a page stops at the end.
+    write("2 * ");
+    let last = i32::try_from(all.len()).expect("few") - 1;
+    let chosen = || desk.vars().get_complete_current();
+    desk.key(Key::UpArrow);
+    assert_eq!(chosen(), last);
+    desk.key(Key::DownArrow);
+    assert_eq!(chosen(), 0);
+    desk.key(Key::PageDown);
+    assert!(chosen() > 1);
+    for _ in 0..4 {
+        desk.key(Key::PageDown);
+    }
+    assert_eq!(chosen(), last);
+
+    // Moving the caret away closes the list, and so does Escape, which leaves the rest open.
+    desk.key(Key::LeftArrow);
+    assert_eq!(offered(), [""; 0]);
+    write("2 * ");
+    desk.key(Key::Escape);
+    assert_eq!(offered(), [""; 0]);
+    assert!(desk.vars().get_open());
+    // Deleting opens none, asking for it does.
+    desk.key(Key::Backspace);
+    assert_eq!(offered(), [""; 0]);
+    desk.with(Key::Control, || desk.key(" "));
+    assert_eq!(offered(), all);
+    desk.key(Key::Escape);
+
+    // Tab takes a row as Enter does.
+    write("2 * ga");
+    desk.key(Key::Tab);
+    let light = desk.vars().get_values().row_data(0).expect("Light");
+    assert_eq!(
+        (light.text.as_str(), light.suffix.as_str()),
+        ("2 * {space/gap}", "= 16px")
+    );
+    assert_eq!(offered(), [""; 0]);
+}
+
+/// What a percentage comes to, as `TokenValueEditor.vue` and `TokenCSSExpression.vue` say it: a
+/// percentage token shows its result with the sign, and CSS that holds one has no preview, because
+/// it depends on the box it is used in.
+fn percentages() {
+    let desk = Desk::opened();
+    desk.select("gap-double");
+    let light = || desk.vars().get_values().row_data(0).expect("Light");
+    desk.do_fill("Light", "12.5 * 3");
+    desk.click(Combobox, "Unit").expect("unit select");
+    desk.do_item("%");
+    assert_eq!(light().suffix, "= 37.5%");
+    desk.do_fill("Light", "50");
+    assert_eq!(
+        (light().text.as_str(), light().suffix.as_str()),
+        ("50", "%")
+    );
+
+    desk.select("gap");
+    desk.vars()
+        .invoke_action("toggle-expression".into(), "col:theme-m0".into());
+    let field = desk
+        .labels(TextInput, "")
+        .into_iter()
+        .find(|label| label.contains("expression"))
+        .expect("expression field");
+    desk.do_fill(&field, "calc(50% + 4px)");
+    let shown = light();
+    assert_eq!(shown.expression, "calc(50% + 4px)");
+    assert_eq!(shown.expression_error, "");
+    assert_eq!(shown.expression_preview, "");
+    desk.do_fill(&field, "2em");
+    assert_eq!(light().expression_preview, "≈ 32px");
+}
+
+/// The mode menu names whose collections it lists, each heading only over some.
+fn mode_menu_headings() {
+    let desk = Desk::new(true);
+    let vars = desk.vars();
+    let headings = || {
+        let text = i_slint_backend_testing::AccessibleRole::Text;
+        [
+            desk.labels(text, "Created in this file").len(),
+            desk.labels(text, "From libraries").len(),
+        ]
+    };
+    let from_library = |id: &str| {
+        desk.edit_app(|app| {
+            app.document
+                .graph_mut()
+                .update_variable_collection(&js(id), |collection| {
+                    let key = JsValue::String("abc123".encode_utf16().collect());
+                    collection.rest.push((js("key"), key));
+                    let mut mode = collection.modes[0].clone();
+                    mode.mode_id = js("extra");
+                    mode.name = js("Extra");
+                    collection.modes.push(mode);
+                    Ok(())
+                })
+                .map(|_| ())
+        })
+        .expect("library key");
+    };
+    vars.invoke_mode_menu_toggle(200.0);
+    assert_eq!(headings(), [1, 0]);
+    from_library("col:brand");
+    assert_eq!(headings(), [1, 1]);
+    from_library("col:theme");
+    assert_eq!(headings(), [0, 1]);
+    // Auto names the mode the page shows by itself.
+    vars.invoke_mode_menu_pick_col("col:brand".into());
+    let auto = vars.get_mode_menu_modes().row_data(0).expect("Auto");
+    assert_eq!((auto.name.as_str(), auto.active), ("Auto (Mode 1)", true));
+    vars.invoke_mode_menu_close();
+}
+
+/// Names that are longer in other languages: the gradient kinds fit their list, and the search
+/// field of the assets says its whole name on hover.
+fn names_that_fit() {
+    let desk = Desk::new(true);
+    let window = &desk.window;
+    desk.shell.borrow_mut().set_language("ja");
+    desk.edit_app(bind_card).expect("card");
+    let panels = window.global::<Panels>();
+    panels.invoke_choose_view("design".into());
+    let card = desk.app.borrow().editor.state.selected_ids[0].clone();
+    desk.edit_app(|app| {
+        app.document
+            .graph_mut()
+            .unbind_variable(&card, "fills/0/color")
+    })
+    .expect("a plain fill");
+    let combo = Combobox;
+    desk.do_button("Fill");
+    desk.do_button("Linear");
+    let width = desk
+        .find(combo, "Gradient type")
+        .expect("kinds")
+        .size()
+        .width;
+    // Ten letters of 12px, the check mark before them and the space after.
+    assert!(width >= 120.0 + 32.0, "{width}");
+    desk.shell.borrow_mut().set_language("en");
+    let width = desk
+        .find(combo, "Gradient type")
+        .expect("kinds")
+        .size()
+        .width;
+    assert_eq!(width, 112.0, "as the web app has it");
+    desk.key(Key::Escape);
+
+    desk.shell.borrow_mut().set_language("de");
+    panels.invoke_choose_view("assets".into());
+    let field = desk
+        .at(TextInput, "Search local components")
+        .expect("search");
+    desk.move_to(LogicalPosition::new(700.0, 790.0));
+    let elapse = i_slint_backend_testing::mock_elapsed_time;
+    elapse(std::time::Duration::from_secs(1));
+    desk.move_to(field);
+    elapse(std::time::Duration::from_millis(600));
+    let tips = window.global::<Tips>();
+    assert!(tips.get_open(), "a tip over the search field");
+    assert_eq!(tips.get_label(), "Lokale Komponenten suchen");
 }
 
 /// Item 5: files in, files out.

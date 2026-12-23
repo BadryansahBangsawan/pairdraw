@@ -6,6 +6,7 @@
 mod actions;
 mod binding;
 pub(super) mod color;
+mod complete;
 mod css_eval;
 mod formula;
 mod import;
@@ -141,14 +142,6 @@ struct Picker {
     create_name: String,
 }
 
-/// The completion list under a formula field.
-#[derive(Clone, Debug, Default)]
-struct Completion {
-    key: String,
-    options: Vec<formula::CompletionOption>,
-    current: usize,
-}
-
 /// The caret of the formula field last typed in, in UTF-16 units of its text.
 #[derive(Clone, Debug)]
 struct Caret {
@@ -196,7 +189,7 @@ pub struct VarsState {
     /// The token those belong to.
     inspected: String,
     caret: Option<Caret>,
-    completion: Completion,
+    completion: complete::Completion,
     focus: Option<Focus>,
     rows: Vec<ShownRow>,
     reveal: Option<String>,
@@ -297,7 +290,7 @@ impl Shell {
             st.draft = None;
             st.import = None;
             st.review = None;
-            st.completion = Completion::default();
+            st.completion = complete::Completion::default();
             st.close_detail();
         }
         self.refresh_u4();
@@ -478,8 +471,17 @@ pub fn install(window: &MainWindow, shell: &Rc<RefCell<Shell>>) {
     on_answer!(on_list_key, |s, text, shift, command| s
         .variables_list_key(&text, shift, command));
 
-    on!(on_formula_edited, |s, key, text, caret| s
-        .formula_edited(&key, &text, caret));
+    on!(on_formula_edited, |s, key, text, caret, how| s
+        .formula_edited(&key, &text, caret, &how));
+    let weak = Rc::downgrade(shell);
+    vars.on_formula_step(move |key, text, caret, forward| {
+        weak.upgrade()
+            .and_then(|shell| {
+                let shell = shell.try_borrow().ok()?;
+                Some(shell.formula_step(&key, &text, caret, forward))
+            })
+            .unwrap_or(-1)
+    });
     on!(on_caret_moved, |s, key, text, caret| s
         .formula_caret(&key, &text, caret));
     on_answer!(on_complete_key_pressed, |s, key, what| s

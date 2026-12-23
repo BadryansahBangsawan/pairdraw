@@ -1,0 +1,285 @@
+// What the window says about itself: a document still opening (`PreparationOverlay.vue`), a canvas
+// that could not start (`EditorCanvas.vue`), the wide-gamut notice (`ColorSpaceBanner.vue`) and
+// the About window. `src/shell/states.rs` fills them.
+
+import { UiThemeDark as Tokens } from "../../shared/ui-theme/ui/theme.slint";
+import { Theme } from "shell-theme.slint";
+import { AppButton, DialogFrame } from "parts.slint";
+
+export global StatesUi {
+    in-out property <bool> loading;
+    in-out property <string> loading-label;
+    in-out property <string> loading-detail;
+
+    in-out property <bool> failed;
+    in-out property <string> failed-title;
+    in-out property <string> failed-detail;
+    in-out property <string> retry-label;
+    callback retry();
+
+    in-out property <bool> notice;
+    in-out property <string> notice-text;
+    in-out property <string> dismiss-label;
+    callback notice-dismissed();
+
+    in-out property <bool> about;
+    in-out property <string> about-label;
+    in-out property <string> about-version;
+    in-out property <string> about-close-label;
+    callback about-closed();
+}
+
+export component CanvasStates inherits Rectangle {
+    if StatesUi.failed && !StatesUi.loading: Rectangle {
+        background: Theme.canvas;
+        accessible-role: groupbox;
+        accessible-label: StatesUi.failed-title;
+        TouchArea { }
+        VerticalLayout {
+            width: Tokens.spacing * 80;
+            height: self.preferred-height;
+            x: (parent.width - self.width) / 2;
+            y: (parent.height - self.height) / 2;
+            spacing: Tokens.spacing * 3;
+            Text {
+                height: 20px;
+                text: StatesUi.failed-title;
+                horizontal-alignment: center;
+                vertical-alignment: center;
+                font-family: Theme.font-ui;
+                font-size: 14px;
+                font-weight: Theme.weight-medium;
+                color: Theme.surface.with-alpha(0.8);
+                accessible-role: text;
+            }
+            Text {
+                min-height: 16px;
+                text: StatesUi.failed-detail;
+                wrap: word-wrap;
+                horizontal-alignment: center;
+                font-family: Theme.font-ui;
+                font-size: 12px;
+                color: Theme.muted;
+                accessible-role: text;
+            }
+            HorizontalLayout {
+                alignment: center;
+                retry := FocusScope {
+                    width: retry-text.preferred-width + Tokens.spacing * 6;
+                    height: Tokens.spacing * 7;
+                    accessible-role: button;
+                    accessible-label: StatesUi.retry-label;
+                    accessible-action-default => { StatesUi.retry(); }
+                    init => { self.focus(); }
+                    key-pressed(event) => {
+                        if (event.text == Key.Return || event.text == " ") { StatesUi.retry(); return accept; }
+                        reject
+                    }
+                    Rectangle {
+                        border-radius: Tokens.radius-md;
+                        background: Theme.surface.with-alpha(retry-touch.has-hover ? 0.15 : 0.1);
+                        border-width: retry.has-focus ? 2px : 0px;
+                        border-color: Theme.panel-focus;
+                    }
+                    retry-text := Text {
+                        text: StatesUi.retry-label;
+                        font-family: Theme.font-ui;
+                        font-size: 12px;
+                        font-weight: Theme.weight-medium;
+                        color: Theme.surface.with-alpha(0.75);
+                        accessible-role: none;
+                    }
+                    retry-touch := TouchArea {
+                        mouse-cursor: pointer;
+                        clicked => { StatesUi.retry(); }
+                    }
+                }
+            }
+        }
+    }
+    if StatesUi.loading: Rectangle {
+        background: Theme.canvas;
+        accessible-role: groupbox;
+        accessible-label: StatesUi.loading-label;
+        // Nothing under it takes a press.
+        TouchArea { scroll-event => { accept } }
+        VerticalLayout {
+            width: Tokens.spacing * 72;
+            height: self.preferred-height;
+            x: (parent.width - self.width) / 2;
+            y: (parent.height - self.height) / 2;
+            spacing: Tokens.spacing * 3;
+            HorizontalLayout {
+                alignment: center;
+                Image {
+                    width: Tokens.spacing * 12;
+                    height: Tokens.spacing * 12;
+                    source: @image-url("icons/app-icon.svg");
+                    accessible-role: none;
+                }
+            }
+            VerticalLayout {
+                spacing: Tokens.spacing * 1;
+                Text {
+                    height: 20px;
+                    text: StatesUi.loading-label;
+                    horizontal-alignment: center;
+                    vertical-alignment: center;
+                    font-family: Theme.font-ui;
+                    font-size: 14px;
+                    font-weight: Theme.weight-medium;
+                    color: Theme.surface.with-alpha(0.8);
+                    accessible-role: text;
+                }
+                if StatesUi.loading-detail != "": Text {
+                    height: 16px;
+                    text: StatesUi.loading-detail;
+                    horizontal-alignment: center;
+                    vertical-alignment: center;
+                    overflow: elide;
+                    font-family: Theme.font-ui;
+                    font-size: 12px;
+                    color: Theme.surface.with-alpha(0.45);
+                }
+            }
+            HorizontalLayout {
+                alignment: center;
+                // `h-0.5 w-25 bg-surface/8` with its sliding `w-2/5 bg-surface/25` part.
+                Rectangle {
+                    width: Tokens.spacing * 25;
+                    height: Tokens.spacing * 0.5;
+                    border-radius: self.height / 2;
+                    background: Theme.surface.with-alpha(0.08);
+                    clip: true;
+                    Rectangle {
+                        property <float> turn: mod(animation-tick(), 1s) / 1s;
+                        x: (self.turn * 1.4 - 0.4) * parent.width;
+                        width: parent.width * 0.4;
+                        border-radius: self.height / 2;
+                        background: Theme.surface.with-alpha(0.25);
+                    }
+                }
+            }
+        }
+    }
+}
+
+/// `AppBanner.vue` (`src/theme/feedback/banner.ts`): `mx-2.5 mt-2.5 rounded-field border
+/// border-warning-border bg-warning-bg px-3 py-1.5 text-xs text-warning`.
+export component NoticeBanner inherits VerticalLayout {
+    /// Room for the window's own buttons, which macOS draws over it.
+    in property <length> start-room;
+    vertical-stretch: 0;
+    padding-left: Tokens.spacing * 2.5;
+    padding-right: Tokens.spacing * 2.5;
+    padding-top: Tokens.spacing * 2.5;
+    Rectangle {
+        border-radius: Tokens.radius-field;
+        border-width: 1px;
+        border-color: Theme.warning-border;
+        background: Theme.warning-bg;
+        accessible-role: text;
+        accessible-label: StatesUi.notice-text;
+        HorizontalLayout {
+            padding-left: Tokens.spacing * 3 + root.start-room;
+            padding-right: Tokens.spacing * 3;
+            padding-top: Tokens.spacing * 1.5;
+            padding-bottom: Tokens.spacing * 1.5;
+            spacing: Tokens.spacing * 2;
+            Text {
+                horizontal-stretch: 1;
+                text: StatesUi.notice-text;
+                wrap: word-wrap;
+                vertical-alignment: center;
+                font-family: Theme.font-ui;
+                font-size: 12px;
+                color: Theme.warning;
+                accessible-role: none;
+            }
+            VerticalLayout {
+                alignment: center;
+                Rectangle {
+                    width: dismiss-text.preferred-width + Tokens.spacing * 3;
+                    height: Tokens.spacing * 5;
+                    border-radius: Tokens.radius-md;
+                    background: dismiss-touch.has-hover ? Theme.warning.with-alpha(0.2) : transparent;
+                    accessible-role: button;
+                    accessible-label: StatesUi.dismiss-label;
+                    accessible-action-default => { StatesUi.notice-dismissed(); }
+                    dismiss-text := Text {
+                        text: StatesUi.dismiss-label;
+                        font-family: Theme.font-ui;
+                        font-size: 12px;
+                        font-weight: Theme.weight-medium;
+                        color: Theme.warning;
+                        accessible-role: none;
+                    }
+                    dismiss-touch := TouchArea {
+                        mouse-cursor: pointer;
+                        clicked => { StatesUi.notice-dismissed(); }
+                    }
+                }
+            }
+        }
+    }
+}
+
+/// What the system's About box shows for the TypeScript app: the icon, the name and the version.
+export component AboutDialog inherits DialogFrame {
+    box-width: Tokens.spacing * 72;
+    box-height: about-keys-column.preferred-height;
+    label: StatesUi.about-label;
+    alert: false;
+    dismiss => { StatesUi.about-closed(); }
+    init => { about-keys.focus(); }
+    about-keys := FocusScope {
+        key-pressed(event) => {
+            if (event.text == Key.Escape || event.text == Key.Return) { StatesUi.about-closed(); return accept; }
+            if (event.modifiers.control || event.modifiers.meta || event.modifiers.alt) { return accept; }
+            reject
+        }
+        about-keys-column := VerticalLayout {
+            padding: Tokens.spacing * 6;
+            spacing: Tokens.spacing * 3;
+            HorizontalLayout {
+                alignment: center;
+                Image {
+                    width: Tokens.spacing * 16;
+                    height: Tokens.spacing * 16;
+                    source: @image-url("icons/app-icon.svg");
+                    accessible-role: none;
+                }
+            }
+            VerticalLayout {
+                spacing: Tokens.spacing * 1;
+                Text {
+                    text: "Pairdraw";
+                    horizontal-alignment: center;
+                    font-family: Theme.font-ui;
+                    font-size: 14px;
+                    font-weight: Theme.weight-semibold;
+                    color: Theme.surface;
+                    accessible-role: text;
+                }
+                Text {
+                    text: StatesUi.about-version;
+                    horizontal-alignment: center;
+                    font-family: Theme.font-ui;
+                    font-size: 12px;
+                    color: Theme.muted;
+                    accessible-role: text;
+                }
+            }
+            HorizontalLayout {
+                alignment: center;
+                AppButton {
+                    medium: false;
+                    variant: 1;
+                    least-width: Tokens.spacing * 18;
+                    text: StatesUi.about-close-label;
+                    clicked => { StatesUi.about-closed(); }
+                }
+            }
+        }
+    }
+}

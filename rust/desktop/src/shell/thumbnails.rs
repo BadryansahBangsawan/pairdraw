@@ -88,6 +88,12 @@ impl Shell {
     }
 }
 
+/// The preview a document's bytes carry.
+pub(super) fn bytes_thumbnail(bytes: &[u8]) -> Option<slint::Image> {
+    let png = extract_fig_thumbnail(&mut std::io::Cursor::new(bytes))?;
+    decode(&png).map(slint::Image::from_rgba8)
+}
+
 fn decode(png: &[u8]) -> Option<Pixels> {
     if !is_usable_png(png) {
         return None;

@@ -1,0 +1,246 @@
+// The buttons, the option menu and the dialog box the window's screens share (`AppButton`,
+// `IconButton`, `DropdownMenuContent`, `AppDialogRoot`).
+
+import { UiThemeDark as Tokens } from "../../shared/ui-theme/ui/theme.slint";
+import { Theme } from "shell-theme.slint";
+import { Tip } from "tooltip.slint";
+
+/// `IconButton.vue` (`src/theme/button/icon-button.ts`): size `sm` is `size-7 rounded-lg`, `md`
+/// is `size-8 rounded-lg`; muted ink, the hover tint and the surface ink on hover.
+export component IconButton inherits Rectangle {
+    in property <image> icon;
+    in property <string> label;
+    in property <length> size: Tokens.spacing * 7;
+    in property <length> icon-size: Tokens.spacing * 4;
+    callback clicked();
+    width: self.size;
+    height: self.size;
+    border-radius: Tokens.radius-lg;
+    background: touch.has-hover ? Theme.hover : transparent;
+    accessible-role: button;
+    accessible-label: root.label;
+    accessible-action-default => { root.clicked(); }
+    Image {
+        source: root.icon;
+        width: root.icon-size;
+        height: root.icon-size;
+        colorize: touch.has-hover ? Theme.surface : Theme.muted;
+        accessible-role: none;
+    }
+    touch := TouchArea {
+        mouse-cursor: pointer;
+        clicked => { root.clicked(); }
+    }
+    Tip { label: root.label; side: "bottom"; hovered: touch.has-hover; pressed: touch.pressed; }
+}
+
+/// `AppButton` (`src/theme/button/button.ts`): `md` is `h-8 px-3 text-xs`, `sm` is `h-7 px-2`;
+/// `solid` (primary and neutral) is the ink fill `bg-surface text-panel`, `outline` is `border
+/// border-border text-surface`, `ghost` is `text-muted` that turns `hover:bg-hover
+/// hover:text-surface`. A leading icon is `size-3.5`.
+export component AppButton inherits Rectangle {
+    in property <string> text;
+    in property <image> icon;
+    in property <bool> has-icon;
+    in property <bool> icon-trailing: false;
+    // 0 ghost, 1 outline, 2 solid.
+    in property <int> variant: 0;
+    in property <bool> danger: false;
+    /// A solid button that deletes something (`color="error"`).
+    in property <bool> destructive: false;
+    in property <bool> medium: true;
+    in property <bool> enabled: true;
+    in property <length> least-width: 0px;
+    in property <string> label: root.text;
+    callback clicked();
+    property <color> ink: root.destructive ? Theme.white : root.variant == 2 ? Theme.panel
+        : root.danger ? Theme.error
+        : (root.variant == 0 && !touch.has-hover) ? Theme.muted : Theme.surface;
+    height: root.medium ? Tokens.spacing * 8 : Tokens.spacing * 7;
+    width: max(root.least-width, row.preferred-width);
+    border-radius: Tokens.radius-lg;
+    opacity: root.enabled ? 1 : 0.5;
+    background: root.destructive ? (touch.has-hover ? Theme.error-fill.with-alpha(0.88) : Theme.error-fill) : root.variant == 2 ? (touch.has-hover ? Theme.surface.with-alpha(0.88) : Theme.surface)
+        : touch.has-hover && root.enabled ? Theme.hover : transparent;
+    border-width: root.variant == 1 ? 1px : 0px;
+    border-color: Theme.border;
+    accessible-role: button;
+    accessible-label: root.label;
+    accessible-enabled: root.enabled;
+    accessible-action-default => { if (root.enabled) { root.clicked(); } }
+    row := HorizontalLayout {
+        padding-left: root.medium ? Tokens.spacing * 3 : Tokens.spacing * 2;
+        padding-right: self.padding-left;
+        spacing: Tokens.spacing * 1.5;
+        alignment: center;
+        if root.has-icon && !root.icon-trailing: VerticalLayout {
+            alignment: center;
+            Image {
+                width: Tokens.spacing * 3.5;
+                height: Tokens.spacing * 3.5;
+                source: root.icon;
+                colorize: root.ink;
+                accessible-role: none;
+            }
+        }
+        Text {
+            text: root.text;
+            vertical-alignment: center;
+            font-family: Theme.font-ui;
+            font-size: 12px;
+            font-weight: Theme.weight-medium;
+            color: root.ink;
+            accessible-role: none;
+        }
+        if root.has-icon && root.icon-trailing: VerticalLayout {
+            alignment: center;
+            Image {
+                width: Tokens.spacing * 3.5;
+                height: Tokens.spacing * 3.5;
+                source: root.icon;
+                colorize: root.ink;
+                accessible-role: none;
+            }
+        }
+    }
+    touch := TouchArea {
+        enabled: root.enabled;
+        mouse-cursor: root.enabled ? pointer : default;
+        clicked => { root.clicked(); }
+    }
+}
+
+/// A menu of options under a trigger (`DropdownMenuContent` with `menuUI`): `rounded-xl p-1
+/// bg-panel ring-1 ring-border elevation-floating`, items `h-7 rounded-lg px-2 ps-7 text-xs`,
+/// the checked one with its `check` indicator.
+export component MenuList inherits Rectangle {
+    in property <[string]> options;
+    in property <int> selected: -1;
+    in property <length> item-width: Tokens.spacing * 40;
+    callback chosen(int);
+    width: root.item-width + Tokens.spacing * 2;
+    height: root.options.length * Tokens.spacing * 7 + Tokens.spacing * 2;
+    background: Theme.panel;
+    border-radius: Tokens.radius-xl;
+    border-width: 1px;
+    border-color: Theme.border;
+    drop-shadow-color: Theme.floating-shadow-color;
+    drop-shadow-blur: Theme.floating-shadow-blur;
+    drop-shadow-offset-y: Theme.floating-shadow-y;
+    accessible-role: list;
+    for option[index] in root.options: Rectangle {
+        x: Tokens.spacing * 1;
+        y: Tokens.spacing * 1 + index * Tokens.spacing * 7;
+        width: root.item-width;
+        height: Tokens.spacing * 7;
+        border-radius: Tokens.radius-lg;
+        background: item-touch.has-hover ? Theme.hover : transparent;
+        accessible-role: list-item;
+        accessible-label: option;
+        accessible-item-selected: index == root.selected;
+        accessible-action-default => { root.chosen(index); }
+        if index == root.selected: Image {
+            x: Tokens.spacing * 2;
+            width: Tokens.spacing * 3.5;
+            height: Tokens.spacing * 3.5;
+            source: @image-url("icons/check.svg");
+            colorize: Theme.surface;
+            accessible-role: none;
+        }
+        Text {
+            x: Tokens.spacing * 7;
+            width: parent.width - Tokens.spacing * 9;
+            height: parent.height;
+            text: option;
+            vertical-alignment: center;
+            overflow: elide;
+            font-family: Theme.font-ui;
+            font-size: 12px;
+            color: Theme.surface;
+            accessible-role: none;
+        }
+        item-touch := TouchArea {
+            mouse-cursor: pointer;
+            clicked => { root.chosen(index); }
+        }
+    }
+}
+
+/// `AppDialogRoot` overlay (`bg-black/40`) and a centred `bg-panel rounded-dialog` box.
+export component DialogFrame inherits Rectangle {
+    in property <length> box-width;
+    in property <length> box-height;
+    in property <string> label;
+    in property <bool> alert;
+    callback dismiss();
+    background: Theme.black.with-alpha(0.4);
+    TouchArea { clicked => { root.dismiss(); } }
+    box := Rectangle {
+        width: root.box-width;
+        height: root.box-height;
+        x: (root.width - self.width) / 2;
+        y: (root.height - self.height) / 2;
+        background: Theme.panel;
+        border-radius: Tokens.radius-dialog;
+        drop-shadow-color: Theme.floating-shadow-color;
+        drop-shadow-blur: Theme.floating-shadow-blur;
+        drop-shadow-offset-y: Theme.floating-shadow-y;
+        clip: true;
+        accessible-role: groupbox;
+        accessible-label: root.label;
+        TouchArea { }
+        @children
+    }
+}
+
+/// `motionStyles.spinner` on `loader-circle`: one turn a second.
+export component Spinner inherits Rectangle {
+    in property <length> size;
+    in property <color> ink;
+    width: self.size;
+    height: self.size;
+    Image {
+        width: root.size;
+        height: root.size;
+        source: @image-url("icons/loader-2.svg");
+        colorize: root.ink;
+        transform-rotation: 360deg * mod(animation-tick(), 1s) / 1s;
+        accessible-role: none;
+    }
+}
+
+/// `AppSwitch`: a `h-4 w-7` track, the accent fill when on, a `size-3` thumb.
+export component SwitchToggle inherits Rectangle {
+    in property <bool> checked;
+    in property <bool> mixed: false;
+    in property <bool> enabled: true;
+    in property <string> label;
+    callback toggled();
+    width: Tokens.spacing * 7;
+    height: Tokens.spacing * 4;
+    border-radius: self.height / 2;
+    opacity: root.enabled ? 1 : 0.45;
+    background: root.checked || root.mixed ? Theme.accent : Theme.muted.with-alpha(0.35);
+    border-width: root.checked || root.mixed ? 0px : 1px;
+    border-color: Theme.muted.with-alpha(0.45);
+    accessible-role: switch;
+    accessible-label: root.label;
+    accessible-enabled: root.enabled;
+    accessible-checkable: true;
+    accessible-checked: root.checked;
+    accessible-action-default => { if (root.enabled) { root.toggled(); } }
+    Rectangle {
+        x: root.mixed ? (parent.width - self.width) / 2 : (root.checked ? parent.width - self.width - Tokens.spacing * 0.5 : Tokens.spacing * 0.5);
+        y: (parent.height - self.height) / 2;
+        width: Tokens.spacing * 3;
+        height: root.mixed ? Tokens.spacing * 1.25 : Tokens.spacing * 3;
+        border-radius: self.height / 2;
+        background: Theme.white;
+        animate x { duration: 120ms; }
+    }
+    TouchArea {
+        enabled: root.enabled;
+        mouse-cursor: root.enabled ? pointer : default;
+        clicked => { root.toggled(); }
+    }
+}

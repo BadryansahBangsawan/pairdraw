@@ -1,5 +1,5 @@
 // What the paint pickers show and send (`src/shell/paint`): the fill picker's panels, the colour
-// panel, the style pickers and the wide gamut notice. It imports nothing, so `panels.slint` and
+// panel and the style pickers. It imports nothing, so `panels.slint` and
 // `paint.slint` both read it.
 
 /// A gradient stop, on the bar and in the list. `at` is 0 to 1.
@@ -162,7 +162,4 @@ export global Paint {
     in-out property <string> style-default-name;
 
     // `ColorSpaceBanner.vue`.
-    in-out property <bool> gamut-banner;
-    callback gamut-help();
-    callback gamut-dismiss();
 }

@@ -1,0 +1,489 @@
+// The editor's toolbar (`DesktopToolbar.vue`, `src/theme/toolbar.ts`) and the page of Settings that
+// sets what it shows (`src/components/settings/toolbar/`). `src/shell/canvas.rs` fills the bar and
+// `src/shell/toolbar.rs` the page.
+
+import { UiThemeDark as Tokens } from "../../shared/ui-theme/ui/theme.slint";
+import { Theme } from "shell-theme.slint";
+import { CardSurface } from "ui5.slint";
+import { Tip } from "tooltip.slint";
+import { AppButton, SwitchToggle } from "parts.slint";
+import { Panels } from "panels.slint";
+import { InsertIconButton } from "icons.slint";
+import { SH } from "sh.slint";
+
+/// A toolbar entry (`DesktopToolbar.vue`): a tool button, or a flyout group shown by its selected
+/// member (`getToolbarToolSelection`).
+export struct ToolButtonData {
+    id: string,
+    label: string,
+    tip: string,
+    icon: image,
+    active: bool,
+    flyout: bool,
+    /// `toolOptions({ tool })`: the chevron's label, after the flyout's first tool.
+    options-label: string,
+}
+
+/// One tool or command of the toolbar page (`ToolbarRow`), with its place in the list.
+export struct ToolbarRowData {
+    id: string,
+    label: string,
+    icon: image,
+    shortcut: string,
+    hidden: bool,
+    /// Always shown, so its switch stays on.
+    pinned: bool,
+    /// The row starts a box, or shares the box of the row above.
+    joined: bool,
+    top: length,
+    /// How tall the box is, on its first row.
+    box-height: length,
+    reorder-label: string,
+    options-label: string,
+    show-label: string,
+}
+
+export global ToolbarUi {
+    /// Where the Insert icon button starts in the bar.
+    in-out property <length> insert-icon-top;
+    callback context(length, length);
+
+    in-out property <string> title;
+    in-out property <string> description;
+    in-out property <string> reset-label;
+    in-out property <[ToolbarRowData]> rows;
+    in-out property <length> list-height;
+    /// The row whose options are open.
+    in-out property <string> menu-open;
+    /// The row whose grip takes the keys once the rows moved.
+    in-out property <string> focus-grip;
+    in-out property <int> focus-request;
+    /// The page was opened from the toolbar itself, which shows this part of it.
+    in-out property <bool> anchor;
+    /// A dragged row: the line it would land on, or the row it would share a menu with.
+    in-out property <string> dragging;
+    in-out property <length> drop-line: -1px;
+    in-out property <string> drop-onto;
+    callback reset();
+    callback shown(string, bool);
+    /// Moves an entry one step from its grip.
+    callback move(string, int);
+    callback options(string, length, length);
+    callback drag(string, length);
+    callback drop();
+}
+
+/// `DesktopToolbar.vue` with `src/theme/toolbar.ts`: the upright pill at the canvas's top left
+/// (`absolute top-3 left-3`), `bar: flex-col gap-0.5 rounded-card bg-panel p-1.5 ring-1
+/// ring-border elevation-card`, buttons `size-[30px] rounded-chip text-muted`, the armed tool
+/// ink-filled (`bg-surface text-panel`), a flyout's chevron under its icon (`h-3 w-8`), and the
+/// layers toggle in a pill of its own above (`start: rounded-card bg-panel p-1`).
+export component EditorToolbar inherits VerticalLayout {
+    in property <[ToolButtonData]> tools;
+    in property <string> label;
+    in property <string> layers-label: "Toggle layers panel";
+    callback choose(string);
+    callback open-flyout(string, length);
+    callback toggle-layers();
+    callback place-image();
+    /// Where the icon picker opens: the middle of its button's top edge.
+    out property <Point> insert-icon-anchor: {
+        x: bar.absolute-position.x + bar.width / 2,
+        y: bar.absolute-position.y + ToolbarUi.insert-icon-top,
+    };
+    width: 30px + Tokens.spacing * 3 + 2px;
+    spacing: Tokens.spacing * 2;
+    alignment: start;
+    HorizontalLayout {
+        alignment: center;
+        // `IconButton` `xs` (`size-6 rounded-md`) in `start: p-1` with `ring-1`.
+        CardSurface {
+            width: Tokens.spacing * 8;
+            height: Tokens.spacing * 8;
+            accessible-role: button;
+            accessible-label: root.layers-label;
+            accessible-checkable: true;
+            accessible-checked: Panels.open;
+            accessible-action-default => { root.toggle-layers(); }
+            Rectangle {
+                x: Tokens.spacing * 1;
+                y: Tokens.spacing * 1;
+                width: Tokens.spacing * 6;
+                height: Tokens.spacing * 6;
+                border-radius: Tokens.radius-chip;
+                // `IconButton` active: the raised pill (`bg-raised shadow-xs`).
+                background: Panels.open ? Theme.raised : layers-touch.has-hover ? Theme.hover : transparent;
+                drop-shadow-color: Panels.open ? Theme.black.with-alpha(0.05) : transparent;
+                drop-shadow-blur: 2px;
+                drop-shadow-offset-y: 1px;
+                Image {
+                    source: @image-url("icons/panel-left.svg");
+                    width: Tokens.spacing * 4;
+                    height: Tokens.spacing * 4;
+                    colorize: Panels.open || layers-touch.has-hover ? Theme.surface : Theme.muted;
+                    accessible-role: none;
+                }
+            }
+            layers-touch := TouchArea {
+                mouse-cursor: pointer;
+                clicked => { root.toggle-layers(); }
+            }
+            Tip { label: root.layers-label; side: "right"; hovered: layers-touch.has-hover; pressed: layers-touch.pressed; }
+        }
+    }
+    // `p-1.5` around the chevrons' 32px; the 30px buttons stand centred in it.
+    bar := CardSurface {
+        width: 30px + Tokens.spacing * 3 + 2px;
+        accessible-role: groupbox;
+        accessible-label: root.label;
+        // `ToolbarContextMenu.vue`: a right click on the bar, or on any button in it.
+        TouchArea {
+            pointer-event(event) => {
+                if (event.kind == PointerEventKind.down && event.button == PointerEventButton.right) {
+                    ToolbarUi.context(self.absolute-position.x + self.mouse-x, self.absolute-position.y + self.mouse-y);
+                }
+            }
+        }
+        VerticalLayout {
+            padding: Tokens.spacing * 1.5;
+            padding-left: Tokens.spacing * 1.5 + 1px;
+            padding-right: Tokens.spacing * 1.5 + 1px;
+            spacing: Tokens.spacing * 0.5;
+            for tool in root.tools: VerticalLayout {
+                spacing: 0;
+                property <bool> chevron-hovered;
+                property <bool> chevron-pressed;
+                if tool.id == "place-image": Rectangle {
+                    width: 30px;
+                    height: 30px;
+                    border-radius: Tokens.radius-chip;
+                    background: place-touch.has-hover ? Theme.hover : transparent;
+                    accessible-role: button;
+                    accessible-label: "Place image";
+                    accessible-action-default => { root.place-image(); }
+                    Image {
+                        source: @image-url("icons/image-plus.svg");
+                        width: Tokens.spacing * 4;
+                        height: Tokens.spacing * 4;
+                        colorize: place-touch.has-hover ? Theme.surface : Theme.muted;
+                        accessible-role: none;
+                    }
+                    place-touch := TouchArea {
+                        pointer-event(event) => {
+                            if (event.kind == PointerEventKind.down && event.button == PointerEventButton.right) {
+                                ToolbarUi.context(self.absolute-position.x + self.mouse-x, self.absolute-position.y + self.mouse-y);
+                            }
+                        }
+                        mouse-cursor: pointer;
+                        clicked => { root.place-image(); }
+                    }
+                    Tip { label: "Place image (⇧⌘K)"; side: "right"; hovered: place-touch.has-hover; pressed: place-touch.pressed; }
+                }
+                if tool.id == "insert-icon": InsertIconButton { }
+                if tool.id != "place-image" && tool.id != "insert-icon": Rectangle {
+                    width: 30px;
+                    height: 30px;
+                    border-radius: Tokens.radius-chip;
+                    background: tool.active ? Theme.surface : (tool-touch.has-hover ? Theme.hover : transparent);
+                    accessible-role: button;
+                    accessible-label: tool.label;
+                    accessible-description: tool.tip;
+                    accessible-checked: tool.active;
+                    accessible-action-default => { root.choose(tool.id); }
+                    Image {
+                        source: tool.icon;
+                        width: Tokens.spacing * 4;
+                        height: Tokens.spacing * 4;
+                        colorize: tool.active ? Theme.panel : (tool-touch.has-hover ? Theme.surface : Theme.muted);
+                        accessible-role: none;
+                    }
+                    tool-touch := TouchArea {
+                        pointer-event(event) => {
+                            if (event.kind == PointerEventKind.down && event.button == PointerEventButton.right) {
+                                ToolbarUi.context(self.absolute-position.x + self.mouse-x, self.absolute-position.y + self.mouse-y);
+                            }
+                        }
+                        mouse-cursor: pointer;
+                        clicked => { root.choose(tool.id); }
+                    }
+                    // One tip for the tool and its chevron, beside the pair.
+                    Tip {
+                        x: 0;
+                        y: 0;
+                        height: tool.flyout ? parent.height + Tokens.spacing * 3 : parent.height;
+                        label: tool.tip;
+                        side: "right";
+                        hovered: tool-touch.has-hover || chevron-hovered;
+                        pressed: tool-touch.pressed || chevron-pressed;
+                    }
+                }
+                if tool.flyout: Rectangle {
+                    width: 30px;
+                    height: Tokens.spacing * 3;
+                    border-radius: Tokens.radius-chip;
+                    background: chevron-touch.has-hover ? Theme.hover : transparent;
+                    accessible-role: button;
+                    accessible-label: tool.options-label;
+                    accessible-action-default => { root.open-flyout(tool.id, 0); }
+                    Image {
+                        source: @image-url("icons/chevron-down.svg");
+                        width: Tokens.spacing * 2.5;
+                        height: Tokens.spacing * 2.5;
+                        colorize: chevron-touch.has-hover ? Theme.surface : Theme.muted;
+                        accessible-role: none;
+                    }
+                    chevron-touch := TouchArea {
+                        pointer-event(event) => {
+                            if (event.kind == PointerEventKind.down && event.button == PointerEventButton.right) {
+                                ToolbarUi.context(self.absolute-position.x + self.mouse-x, self.absolute-position.y + self.mouse-y);
+                            }
+                        }
+                        mouse-cursor: pointer;
+                        changed has-hover => { chevron-hovered = self.has-hover; }
+                        changed pressed => { chevron-pressed = self.pressed; }
+                        clicked => { root.open-flyout(tool.id, self.absolute-position.y); }
+                    }
+                }
+            }
+            // End slot: Keyboard shortcuts (`ShortcutSheetButton.vue`).
+            Rectangle {
+                width: 30px;
+                height: 30px;
+                border-radius: Tokens.radius-chip;
+                background: SH.shortcuts-open || kb-touch.has-hover ? Theme.hover : transparent;
+                accessible-role: button;
+                accessible-label: "Keyboard shortcuts";
+                accessible-action-default => { SH.shortcuts-toggle(); }
+                Image {
+                    source: @image-url("icons/keyboard.svg");
+                    width: Tokens.spacing * 4;
+                    height: Tokens.spacing * 4;
+                    colorize: SH.shortcuts-open || kb-touch.has-hover ? Theme.surface : Theme.muted;
+                    accessible-role: none;
+                }
+                kb-touch := TouchArea {
+                    pointer-event(event) => {
+                        if (event.kind == PointerEventKind.down && event.button == PointerEventButton.right) {
+                            ToolbarUi.context(self.absolute-position.x + self.mouse-x, self.absolute-position.y + self.mouse-y);
+                        }
+                    }
+                    mouse-cursor: pointer;
+                    clicked => { SH.shortcuts-toggle(); }
+                }
+                Tip { label: "Keyboard shortcuts (?)"; side: "right"; hovered: kb-touch.has-hover; pressed: kb-touch.pressed; }
+            }
+        }
+    }
+}
+
+/// `ToolbarLayoutRow.vue` (`src/theme/settings/toolbar/row.ts`): `gap-2 px-2 py-1.5`.
+component ToolbarSettingsRow inherits Rectangle {
+    in property <ToolbarRowData> entry;
+    in property <int> request: ToolbarUi.focus-request;
+    property <bool> hovered: touch.has-hover || grip-touch.has-hover || options-touch.has-hover;
+    height: Tokens.spacing * 10;
+    opacity: ToolbarUi.dragging == entry.id ? 0.4 : 1;
+    changed request => { if (ToolbarUi.focus-grip == entry.id) { grip-keys.focus(); } }
+    touch := TouchArea {
+        mouse-cursor: grab;
+        moved => {
+            if (self.pressed && (ToolbarUi.dragging != "" || abs(self.mouse-y - self.pressed-y) > 4px)) {
+                ToolbarUi.drag(entry.id, root.y + self.mouse-y);
+            }
+        }
+        pointer-event(event) => {
+            if (event.kind == PointerEventKind.up && ToolbarUi.dragging != "") { ToolbarUi.drop(); }
+        }
+    }
+    if ToolbarUi.drop-onto == entry.id: Rectangle {
+        border-radius: Tokens.radius-sm;
+        border-width: 2px;
+        border-color: Theme.accent;
+    }
+    HorizontalLayout {
+        padding-left: Tokens.spacing * 2;
+        padding-right: Tokens.spacing * 2;
+        spacing: Tokens.spacing * 2;
+        VerticalLayout {
+            alignment: center;
+            grip-keys := FocusScope {
+                width: Tokens.spacing * 7;
+                height: Tokens.spacing * 7;
+                accessible-role: button;
+                accessible-label: entry.reorder-label;
+                key-pressed(event) => {
+                    if (event.text == Key.UpArrow) { ToolbarUi.move(entry.id, -1); return accept; }
+                    if (event.text == Key.DownArrow) { ToolbarUi.move(entry.id, 1); return accept; }
+                    reject
+                }
+                Rectangle {
+                    border-radius: Tokens.radius-lg;
+                    border-width: grip-keys.has-focus ? 2px : 0px;
+                    border-color: Theme.panel-focus;
+                    background: grip-touch.has-hover ? Theme.hover : transparent;
+                    Image {
+                        width: Tokens.spacing * 3.5;
+                        height: Tokens.spacing * 3.5;
+                        source: @image-url("icons/grip-vertical.svg");
+                        colorize: grip-touch.has-hover ? Theme.surface : Theme.muted;
+                        accessible-role: none;
+                    }
+                }
+                grip-touch := TouchArea {
+                    mouse-cursor: grab;
+                    moved => {
+                        if (self.pressed && (ToolbarUi.dragging != "" || abs(self.mouse-y - self.pressed-y) > 4px)) {
+                            ToolbarUi.drag(entry.id, root.y + self.absolute-position.y - root.absolute-position.y + self.mouse-y);
+                        }
+                    }
+                    pointer-event(event) => {
+                        if (event.kind == PointerEventKind.up && ToolbarUi.dragging != "") { ToolbarUi.drop(); }
+                    }
+                    clicked => { grip-keys.focus(); }
+                }
+                Tip { label: entry.reorder-label; hovered: grip-touch.has-hover; pressed: grip-touch.pressed; }
+            }
+        }
+        VerticalLayout {
+            alignment: center;
+            Image {
+                width: Tokens.spacing * 4;
+                height: Tokens.spacing * 4;
+                source: entry.icon;
+                colorize: entry.hidden ? Theme.muted : Theme.surface;
+                accessible-role: none;
+            }
+        }
+        Text {
+            horizontal-stretch: 1;
+            text: entry.label;
+            vertical-alignment: center;
+            overflow: elide;
+            font-family: Theme.font-ui;
+            font-size: 12px;
+            color: entry.hidden ? Theme.muted : Theme.surface;
+        }
+        Text {
+            min-width: Tokens.spacing * 4;
+            horizontal-stretch: 0;
+            text: entry.shortcut;
+            horizontal-alignment: center;
+            vertical-alignment: center;
+            font-family: Theme.font-ui;
+            font-size: 12px;
+            color: Theme.muted;
+            accessible-role: none;
+        }
+        VerticalLayout {
+            alignment: center;
+            options-button := Rectangle {
+                width: Tokens.spacing * 7;
+                height: Tokens.spacing * 7;
+                border-radius: Tokens.radius-lg;
+                opacity: root.hovered || ToolbarUi.menu-open == entry.id ? 1 : 0;
+                background: options-touch.has-hover ? Theme.hover : transparent;
+                accessible-role: button;
+                accessible-label: entry.options-label;
+                accessible-action-default => { self.open(); }
+                function open() {
+                    ToolbarUi.options(entry.id, self.absolute-position.x + self.width, self.absolute-position.y + self.height);
+                }
+                Image {
+                    width: Tokens.spacing * 3.5;
+                    height: Tokens.spacing * 3.5;
+                    source: @image-url("icons/ellipsis.svg");
+                    colorize: options-touch.has-hover ? Theme.surface : Theme.muted;
+                    accessible-role: none;
+                }
+                options-touch := TouchArea {
+                    mouse-cursor: pointer;
+                    clicked => { options-button.open(); }
+                }
+                Tip { label: entry.options-label; hovered: options-touch.has-hover; pressed: options-touch.pressed; }
+            }
+        }
+        VerticalLayout {
+            alignment: center;
+            SwitchToggle {
+                checked: !entry.hidden;
+                enabled: !entry.pinned;
+                label: entry.show-label;
+                toggled => { ToolbarUi.shown(entry.id, entry.hidden); }
+            }
+        }
+    }
+}
+
+/// `ToolbarSettingsPanel.vue`: every tool and command with its place, its menu and its switch, one
+/// box per menu (`rounded-xl border border-border`).
+export component ToolbarSettings inherits VerticalLayout {
+    callback reveal();
+    spacing: Tokens.spacing * 3;
+    // The page has its height a moment after it opens.
+    Timer {
+        interval: 1ms;
+        running: ToolbarUi.anchor;
+        triggered => {
+            ToolbarUi.anchor = false;
+            root.reveal();
+        }
+    }
+    HorizontalLayout {
+        spacing: Tokens.spacing * 3;
+        VerticalLayout {
+            horizontal-stretch: 1;
+            spacing: Tokens.spacing * 2.25;
+            Text {
+                text: ToolbarUi.title;
+                font-family: Theme.font-ui;
+                font-size: 13px;
+                font-weight: Theme.weight-semibold;
+                color: Theme.surface;
+                accessible-role: text;
+            }
+            Text {
+                text: ToolbarUi.description;
+                wrap: word-wrap;
+                font-family: Theme.font-ui;
+                font-size: 12px;
+                color: Theme.muted;
+            }
+        }
+        VerticalLayout {
+            alignment: start;
+            AppButton {
+                medium: false;
+                variant: 1;
+                text: ToolbarUi.reset-label;
+                clicked => { ToolbarUi.reset(); }
+            }
+        }
+    }
+    Rectangle {
+        height: ToolbarUi.list-height;
+        for row in ToolbarUi.rows: Rectangle {
+            x: 0;
+            y: row.top - 1px;
+            width: parent.width;
+            height: row.joined ? 1px : row.box-height;
+            border-radius: row.joined ? 0px : Tokens.radius-xl;
+            border-width: row.joined ? 0px : 1px;
+            border-color: Theme.border;
+            background: row.joined ? Theme.border : transparent;
+        }
+        for row in ToolbarUi.rows: ToolbarSettingsRow {
+            x: 1px;
+            y: row.top;
+            width: parent.width - 2px;
+            entry: row;
+        }
+        if ToolbarUi.drop-line >= 0px: Rectangle {
+            x: Tokens.spacing * 1;
+            y: ToolbarUi.drop-line - 1px;
+            width: parent.width - Tokens.spacing * 2;
+            height: 2px;
+            border-radius: 1px;
+            background: Theme.accent;
+        }
+    }
+}

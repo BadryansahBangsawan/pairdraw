@@ -2,11 +2,11 @@
 //! recent files, `openFileDialog`, Save / Save As and the unsaved-changes prompt
 //! (`UnsavedChangesDialog.vue`, `requestDocumentClose`).
 
-use slint::{ModelRc, SharedString, VecModel};
+use slint::{ComponentHandle as _, ModelRc, SharedString, VecModel};
 
-use super::{Shell, ToastTone, text, text_or};
+use super::{Shell, ToastTone, home_lists, text, text_or};
 use crate::workspace::CloseRequest;
-use crate::{RecentEntry, TabData};
+use crate::{MainWindow, RecentEntry, TabData};
 
 /// `RECENT_FILES_SORTS` with their `files.sortBy*` labels.
 const SORTS: [(&str, &str, &str); 3] = [
@@ -30,7 +30,7 @@ pub fn format_date_time(iso: &str) -> String {
 }
 
 /// `params()` messages fill their `{name}` slots.
-fn fill(template: &str, name: &str, value: &str) -> String {
+pub(super) fn fill(template: &str, name: &str, value: &str) -> String {
     template.replace(&format!("{{{name}}}"), value)
 }
 
@@ -56,12 +56,15 @@ impl Shell {
 
     /// A tab came to the front: the canvas shows its editor, or Home shows.
     pub(super) fn after_tab_change(&mut self) {
+        // Another tab coming to the front leaves the name as it was.
+        self.renaming_tab = None;
         self.workspace.borrow_mut().carry_pane_origins();
         self.refresh_workspace();
         (self.redraw)();
         if let Some(window) = self.window() {
             window.invoke_focus_canvas();
         }
+        self.focus_home_search();
     }
 
     pub(super) fn refresh_tabs(&self) {
@@ -90,12 +93,50 @@ impl Shell {
                     new_file: tab.is_new_file(),
                     active: tab.id == active,
                     dirty: tab.is_document() && tab.dirty,
+                    preparing: workspace.is_loading(&tab.id),
+                    editing: tab.id == active
+                        && self.renaming_tab.as_deref() == Some(tab.id.as_str()),
                     close_label: fill(&close, "name", &name).into(),
                 }
             })
             .collect();
-        window.set_tabs(ModelRc::new(VecModel::from(tabs)));
+        super::panels::sync_rows(window.get_tabs(), tabs, |tabs| window.set_tabs(tabs));
         window.set_show_home(!workspace.registry.shows_document());
+        drop(workspace);
+        self.refresh_states();
+    }
+
+    fn rename_tab_started(&mut self, tab_id: &str) {
+        self.renaming_tab = Some(tab_id.to_owned());
+        self.refresh_tabs();
+    }
+
+    /// `renameDocument(name)`: a trimmed, changed name. A file keeps its own name on disk; a kept
+    /// draft is written again under the new one.
+    fn rename_tab(&mut self, tab_id: &str, name: &str) {
+        if self.renaming_tab.as_deref() != Some(tab_id) {
+            return;
+        }
+        self.renaming_tab = None;
+        let name = name.trim();
+        let app = self.workspace.borrow().app_of(tab_id);
+        if let Some(app) = app {
+            let mut app = app.borrow_mut();
+            if !name.is_empty() && app.document_name() != name {
+                app.name = Some(name.to_owned());
+                if app.path.is_none() && app.services.drafts.keeps_changes() {
+                    app.mark_changed();
+                }
+            }
+        }
+        self.refresh_workspace();
+        self.focus_canvas();
+    }
+
+    fn rename_tab_cancelled(&mut self) {
+        self.renaming_tab = None;
+        self.refresh_tabs();
+        self.focus_canvas();
     }
 
     /// Home's recent files, sorted and filtered (`filteredRecentFiles`, `sortRecentDocuments`).
@@ -108,6 +149,33 @@ impl Shell {
         let grid = workspace.home_view() == "grid";
         drop(workspace);
         let query = app_documents::recent::locale_lowercase(self.home_query.trim(), &locale);
+        let no_match = |none: bool| {
+            if none && !query.is_empty() {
+                fill(
+                    &text_or("files", "noMatchingFiles", "No files match “{query}”."),
+                    "query",
+                    self.home_query.trim(),
+                )
+            } else {
+                String::new()
+            }
+        };
+        let no_match = [no_match(false), no_match(true)];
+        if self.home_place() != 0 {
+            let (mut entries, any) = self.home_section_entries(&query, grid);
+            self.home_ids = entries.iter().map(|entry| entry.id.to_string()).collect();
+            self.refresh_home_section();
+            for entry in &mut entries {
+                entry.selected = self.home_entry_selected(&entry.id);
+            }
+            // Without any entry the search says so too, as the TypeScript sections do.
+            window.set_home_no_match(no_match[usize::from(entries.is_empty())].as_str().into());
+            window.set_home_entries(home_lists::entries_model(entries));
+            window.set_home_has_files(any);
+            window.set_home_grid(grid);
+            window.set_home_open_error(self.home_open_error.as_str().into());
+            return;
+        }
         let matching = app_documents::matching_recent_files(&documents, &query, &locale);
         let sorted = app_documents::sort_recent_documents(&matching, &sort, &locale);
         let actions = text_or("files", "documentActions", "Actions for {name}");
@@ -126,7 +194,7 @@ impl Shell {
         let preview = |document: &app_documents::RecentDocument| {
             self.recent_thumbnail(document.path()?, document.updated_at())
         };
-        let entries: Vec<RecentEntry> = sorted
+        let mut entries: Vec<RecentEntry> = sorted
             .iter()
             .map(|document| RecentEntry {
                 has_preview: preview(document).is_some(),
@@ -141,28 +209,27 @@ impl Shell {
                 .into(),
                 path: document.path().unwrap_or_default().into(),
                 actions_label: fill(&actions, "name", document.name()).into(),
+                label: document.name().into(),
+                ..RecentEntry::default()
             })
             .collect();
         self.home_ids = sorted
             .iter()
             .map(|document| document.id().to_owned())
             .collect();
+        self.refresh_home_section();
+        for entry in &mut entries {
+            entry.selected = self.home_entry_selected(&entry.id);
+        }
         let sort_at = SORTS.iter().position(|(id, _, _)| *id == sort).unwrap_or(0);
         let sort_labels: Vec<SharedString> = SORTS
             .iter()
             .map(|(_, key, fallback)| text_or("files", key, fallback).into())
             .collect();
         let sort_label = sort_labels[sort_at].to_string();
-        let no_match = if !documents.is_empty() && sorted.is_empty() && !query.is_empty() {
-            fill(
-                &text_or("files", "noMatchingFiles", "No files match “{query}”."),
-                "query",
-                self.home_query.trim(),
-            )
-        } else {
-            String::new()
-        };
-        window.set_home_entries(ModelRc::new(VecModel::from(entries)));
+        let none = !documents.is_empty() && sorted.is_empty();
+        let no_match = no_match[usize::from(none)].as_str();
+        window.set_home_entries(home_lists::entries_model(entries));
         window.set_home_has_files(!documents.is_empty());
         window.set_home_grid(grid);
         window.set_home_sort_label(sort_label.as_str().into());
@@ -235,12 +302,13 @@ impl Shell {
     /// Opens `path` in a tab (`openFileInNewTab`); a failure leaves the tab in front and shows
     /// the error as a toast.
     pub fn open_path(&mut self, path: &str) {
-        if let Err(error) = self.try_open_path(path) {
+        if let Err(error) = self.try_open_path(path, None) {
             self.toast(&error, ToastTone::Error);
         }
     }
 
-    fn try_open_path(&mut self, path: &str) -> Result<(), String> {
+    /// `recent` is the entry on Home the file was opened from.
+    fn try_open_path(&mut self, path: &str, recent: Option<&str>) -> Result<(), String> {
         // `focusDocumentWindow`: a file another window shows is brought forward there.
         if let Some((window, tab)) =
             super::windows::other_document_window(self.window_label(), path)
@@ -252,11 +320,15 @@ impl Shell {
             return Ok(());
         }
         crate::diagnostics_events::begin_preparation("document-open");
+        if self.opens_slowly(path) {
+            return self.open_behind_loading(path, recent);
+        }
         let opened = self.workspace.borrow_mut().open_path(path);
         match opened {
-            Ok(_) => {
+            Ok(tab) => {
                 crate::diagnostics_events::document_open_completed(self);
                 self.after_tab_change();
+                self.offer_recovered(&tab, path);
                 Ok(())
             }
             Err(error) => {
@@ -271,19 +343,26 @@ impl Shell {
     /// opened leaves the list, and Home says why above it (`openError`, `role="alert"`).
     pub fn open_recent(&mut self, id: &str) {
         self.home_open_error.clear();
-        let path = self
-            .workspace
-            .borrow()
-            .recent_documents()
-            .into_iter()
-            .find(|document| document.id() == id)
-            .and_then(|document| document.path().map(str::to_owned));
-        let Some(path) = path else { return };
-        if let Err(error) = self.try_open_path(&path) {
-            self.workspace.borrow_mut().forget_recent(&[id.to_owned()]);
+        if let Err(error) = self.open_recent_entry(id) {
             self.home_open_error = error;
             self.refresh_home();
         }
+    }
+
+    pub(super) fn open_recent_entry(&mut self, id: &str) -> Result<(), String> {
+        let Some((_, path)) = self.recent_path(id) else {
+            return Ok(());
+        };
+        self.try_open_path(&path, Some(id)).inspect_err(|_| {
+            self.workspace.borrow_mut().forget_recent(&[id.to_owned()]);
+        })
+    }
+
+    /// The name and file of a recent entry.
+    pub(super) fn recent_path(&self, id: &str) -> Option<(String, String)> {
+        let documents = self.workspace.borrow().recent_documents();
+        let document = documents.iter().find(|document| document.id() == id)?;
+        Some((document.name().to_owned(), document.path()?.to_owned()))
     }
 
     /// The entry menu's action `index` (`Remove from Recents`).
@@ -296,6 +375,10 @@ impl Shell {
 
     /// `closeTab(id)`: asks first when the document has unsaved changes.
     pub fn close_tab(&mut self, tab_id: &str) {
+        let app = self.workspace.borrow().app_of(tab_id);
+        if let Some(app) = app {
+            self.persist_draft(&app);
+        }
         let request = self.workspace.borrow_mut().request_close(tab_id);
         match request {
             CloseRequest::Done => self.after_tab_change(),
@@ -352,6 +435,11 @@ impl Shell {
             || choice,
             || self.save_tab(&tab_id, false),
         );
+        if result == desktop_services::close::CloseResult::Discard
+            && let Some(app) = &app
+        {
+            self.discard_draft(app);
+        }
         if result != desktop_services::close::CloseResult::Cancel {
             self.workspace.borrow_mut().remove_tab(&tab_id);
         }
@@ -389,7 +477,18 @@ impl Shell {
         let saved = app.borrow_mut().save_to(&path);
         match saved {
             Ok(()) => {
-                self.workspace.borrow_mut().remember_recent(&path);
+                self.release_draft(&app);
+                {
+                    let mut workspace = self.workspace.borrow_mut();
+                    // The document's own copy and any older backup of the file hold nothing the
+                    // file lacks now.
+                    let own = app.borrow().services.recovery.id().to_owned();
+                    let _ = workspace.recovery_store.remove(&own);
+                    workspace
+                        .recovery_store
+                        .remove_file_backups(&crate::services::source_identity_for_path(&path));
+                    workspace.remember_recent(&path);
+                }
                 self.refresh_workspace();
                 true
             }
@@ -452,9 +551,8 @@ pub(super) fn apply_home_labels(window: &crate::MainWindow) {
         )
         .into(),
     );
-    window.set_home_entry_actions(ModelRc::new(VecModel::from(vec![SharedString::from(
-        text_or("files", "removeFromRecents", "Remove from Recents"),
-    )])));
+    home_lists::apply_labels(window);
+    super::states::apply_labels(window);
     window.set_unsaved_description(
         text_or(
             "files",
@@ -466,4 +564,27 @@ pub(super) fn apply_home_labels(window: &crate::MainWindow) {
     window.set_unsaved_discard_label(text_or("files", "discard", "Don’t Save").into());
     window.set_unsaved_cancel_label(text_or("common", "cancel", "Cancel").into());
     window.set_unsaved_save_label(text_or("common", "save", "Save").into());
+}
+
+pub(super) fn install(window: &MainWindow, shell: &std::rc::Rc<std::cell::RefCell<Shell>>) {
+    let weak = std::rc::Rc::downgrade(shell);
+    let with = move |run: &dyn Fn(&mut Shell)| {
+        if let Some(shell) = weak.upgrade()
+            && let Ok(mut shell) = shell.try_borrow_mut()
+        {
+            run(&mut shell);
+        }
+    };
+    let ui = window.global::<crate::TabsUi>();
+    ui.set_preparing_label(text_or("files", "preparingDocument", "Preparing document").into());
+    ui.set_name_label(text_or("menu", "documentName", "Document name").into());
+    {
+        let with = with.clone();
+        ui.on_rename_started(move |id| with(&|s| s.rename_tab_started(&id)));
+    }
+    {
+        let with = with.clone();
+        ui.on_renamed(move |id, name| with(&|s| s.rename_tab(&id, &name)));
+    }
+    ui.on_rename_cancelled(move || with(&|s| s.rename_tab_cancelled()));
 }

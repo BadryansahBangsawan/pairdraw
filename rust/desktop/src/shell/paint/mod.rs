@@ -1174,7 +1174,7 @@ impl Shell {
 
     /// After the document changed under an open picker, such as an undo.
     pub(super) fn refresh_paint(&self) {
-        self.refresh_gamut_banner();
+        self.refresh_states();
         if self.target().is_none() || self.paint.borrow().press.is_some() {
             return;
         }
@@ -1621,8 +1621,6 @@ pub(super) fn install(window: &crate::MainWindow, shell: &Rc<RefCell<Shell>>) {
     on!(on_styles_query, |s, text| s.styles_query(&text));
     on!(on_style_choose, |s, id| s.style_choose(&id));
     on!(on_styles_close, |s| s.close_styles());
-    on!(on_gamut_help, |s| s.gamut_help());
-    on!(on_gamut_dismiss, |s| s.gamut_dismiss());
 }
 
 #[cfg(test)]

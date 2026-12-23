@@ -1,0 +1,972 @@
+//! Home, tabs, layers and pages, toasts, recovered changes, the window's own notices and the
+//! toolbar's layout, driven by pointer and key events on Slint's testing backend.
+
+use std::cell::RefCell;
+use std::path::PathBuf;
+use std::rc::Rc;
+use std::time::Duration;
+
+use desktop_services::drafts::{DraftStore, MemoryDraftStore};
+use i_slint_backend_testing::{ElementHandle, mock_elapsed_time};
+use pairdraw_desktop::services::{RecoveryStoreHandle, source_identity_for_path};
+use pairdraw_desktop::shell::toasts::{ToastAction, ToastProgress};
+use pairdraw_desktop::shell::{QueuedFilePicker, Shell, ToastTone, states};
+use pairdraw_desktop::storage::LocalStorage;
+use pairdraw_desktop::{
+    HomeUi, MainWindow, Panels, StatesUi, ToolbarUi, headless_app, headless_shell, headless_window,
+    open_headless_session,
+};
+use slint::platform::{Key, PointerEventButton, WindowEvent};
+use slint::{ComponentHandle as _, LogicalPosition, Model as _};
+
+const LEFT: PointerEventButton = PointerEventButton::Left;
+const RIGHT: PointerEventButton = PointerEventButton::Right;
+
+// -- the pointer and the keys ---------------------------------------------------------------------
+
+fn window() -> Rc<MainWindow> {
+    headless_window().expect("window")
+}
+
+fn shell() -> Rc<RefCell<Shell>> {
+    headless_shell().expect("shell")
+}
+
+fn wait(ms: u64) {
+    for _ in 0..ms / 10 {
+        mock_elapsed_time(Duration::from_millis(10));
+    }
+}
+
+fn send(event: WindowEvent) {
+    window().window().dispatch_event(event);
+    mock_elapsed_time(Duration::from_millis(1));
+}
+
+fn move_to((x, y): (f32, f32)) {
+    send(WindowEvent::PointerMoved {
+        position: LogicalPosition::new(x, y),
+    });
+}
+
+fn press((x, y): (f32, f32), button: PointerEventButton) {
+    move_to((x, y));
+    send(WindowEvent::PointerPressed {
+        position: LogicalPosition::new(x, y),
+        button,
+    });
+}
+
+fn release((x, y): (f32, f32), button: PointerEventButton) {
+    send(WindowEvent::PointerReleased {
+        position: LogicalPosition::new(x, y),
+        button,
+    });
+}
+
+fn click(at: (f32, f32)) {
+    press(at, LEFT);
+    release(at, LEFT);
+    wait(20);
+}
+
+fn right_click(at: (f32, f32)) {
+    press(at, RIGHT);
+    release(at, RIGHT);
+    wait(20);
+}
+
+fn key(key: impl Into<slint::SharedString>) {
+    let text = key.into();
+    send(WindowEvent::KeyPressed { text: text.clone() });
+    send(WindowEvent::KeyReleased { text });
+    wait(10);
+}
+
+/// With the command key held (Slint names it Control on macOS).
+fn with_command(run: impl FnOnce()) {
+    send(WindowEvent::KeyPressed {
+        text: Key::Control.into(),
+    });
+    run();
+    send(WindowEvent::KeyReleased {
+        text: Key::Control.into(),
+    });
+}
+
+/// The boxes of the controls with this label: left, top, width, height.
+fn boxes(label: &str) -> Vec<(f32, f32, f32, f32)> {
+    ElementHandle::find_by_accessible_label(&*window(), label)
+        .map(|found| {
+            let (at, size) = (found.absolute_position(), found.size());
+            (at.x, at.y, size.width, size.height)
+        })
+        .filter(|found| found.2 > 0.0 && found.3 > 0.0)
+        .collect()
+}
+
+fn shows(label: &str) -> bool {
+    !boxes(label).is_empty()
+}
+
+fn center(label: &str) -> (f32, f32) {
+    let (x, y, width, height) = *boxes(label)
+        .first()
+        .unwrap_or_else(|| panic!("no control labelled {label:?}"));
+    (x + width / 2.0, y + height / 2.0)
+}
+
+// -- the scenes -----------------------------------------------------------------------------------
+
+fn temp_dir(name: &str) -> PathBuf {
+    let dir = std::env::temp_dir().join(format!("pairdraw-u18a-{name}-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&dir);
+    std::fs::create_dir_all(&dir).expect("temp dir");
+    dir
+}
+
+const EMPTY_PEN: &str = r#"{"version":"2.8","children":[]}"#;
+
+fn pen(dir: &std::path::Path, name: &str) -> String {
+    let path = dir.join(format!("{name}.pen"));
+    std::fs::write(&path, EMPTY_PEN).expect("write");
+    path.to_string_lossy().into_owned()
+}
+
+fn open(path: Option<&str>, storage: LocalStorage) {
+    open_headless_session(
+        path,
+        1280.0,
+        800.0,
+        ui_theme::theme::AppTheme::Dark,
+        storage,
+    )
+    .expect("open");
+    window().set_show_actions(true);
+    wait(50);
+}
+
+fn open_design(name: &str) {
+    let path = pen(&temp_dir(name), name);
+    open(Some(&path), LocalStorage::memory());
+}
+
+fn recents(paths: &[&str]) -> LocalStorage {
+    let list: Vec<serde_json::Value> = paths
+        .iter()
+        .enumerate()
+        .map(|(i, path)| {
+            let name = path.rsplit('/').next().unwrap_or(path);
+            let at = format!("2026-12-{}T09:30:00.000Z", 20 - i);
+            serde_json::json!({"id": format!("local:{path}"), "kind": "local", "path": path,
+                "name": name, "updatedAt": at, "createdAt": at})
+        })
+        .collect();
+    let mut storage = LocalStorage::memory();
+    storage.set(
+        app_documents::recent::RECENT_DOCUMENTS_STORAGE_KEY,
+        &serde_json::Value::Array(list).to_string(),
+    );
+    storage
+}
+
+/// Home without a moment to settle.
+fn home_with_three_files_at_once() {
+    open_headless_session(
+        None,
+        1280.0,
+        800.0,
+        ui_theme::theme::AppTheme::Dark,
+        recents(&["/nowhere/Alpha.fig"]),
+    )
+    .expect("open");
+}
+
+fn home_with_three_files() {
+    open(
+        None,
+        recents(&[
+            "/nowhere/Alpha.fig",
+            "/nowhere/Beta.fig",
+            "/nowhere/Gamma.fig",
+        ]),
+    );
+}
+
+fn entry_names() -> Vec<String> {
+    window()
+        .get_home_entries()
+        .iter()
+        .map(|entry| entry.name.to_string())
+        .collect()
+}
+
+fn tab_names() -> Vec<String> {
+    window()
+        .get_tabs()
+        .iter()
+        .filter(|tab| !tab.home)
+        .map(|tab| tab.name.to_string())
+        .collect()
+}
+
+fn active_tab() -> String {
+    let shell = shell();
+    let shell = shell.borrow();
+    let workspace = shell.workspace.borrow();
+    workspace.registry.active_tab_id().to_owned()
+}
+
+fn use_drafts() -> Rc<RefCell<Box<dyn DraftStore>>> {
+    let store: Box<dyn DraftStore> = Box::new(MemoryDraftStore::new());
+    let store = Rc::new(RefCell::new(store));
+    shell().borrow().workspace.borrow_mut().drafts = Some(store.clone());
+    store
+}
+
+fn draw() {
+    headless_app()
+        .expect("app")
+        .borrow_mut()
+        .add_rectangle(120.0, 90.0, 240.0, 140.0)
+        .expect("rectangle");
+}
+
+// -- Home -----------------------------------------------------------------------------------------
+
+fn home_opens_with_the_caret_in_its_search() {
+    home_with_three_files();
+    key("b");
+    key("e");
+    assert_eq!(entry_names(), ["Beta.fig"]);
+
+    // A document that opens before Home had its turn keeps the keys.
+    home_with_three_files_at_once();
+    shell().borrow_mut().dispatch("new");
+    key("r");
+    assert_eq!(window().get_home_query(), "");
+}
+
+fn command_clicks_and_command_a_pick_entries_and_the_bar_removes_them() {
+    home_with_three_files();
+    assert!(!shows("Selected files"));
+    with_command(|| click(center("Alpha.fig")));
+    assert_eq!(
+        shell().borrow().home_selection(),
+        ["local:/nowhere/Alpha.fig"]
+    );
+    assert!(shows("Selected files"));
+    with_command(|| key("a"));
+    assert_eq!(shell().borrow().home_selection().len(), 3);
+    key(Key::Escape);
+    assert!(shell().borrow().home_selection().is_empty());
+    assert!(!shows("Selected files"));
+
+    with_command(|| click(center("Alpha.fig")));
+    send(WindowEvent::KeyPressed {
+        text: Key::Shift.into(),
+    });
+    click(center("Beta.fig"));
+    send(WindowEvent::KeyReleased {
+        text: Key::Shift.into(),
+    });
+    assert_eq!(shell().borrow().home_selection().len(), 2);
+    click(center("Remove from Recents"));
+    assert_eq!(entry_names(), ["Gamma.fig"]);
+}
+
+fn an_entry_has_a_menu_on_its_button_and_on_a_right_click() {
+    home_with_three_files();
+    move_to(center("Alpha.fig"));
+    click(center("Actions for Alpha.fig"));
+    click(center("Select"));
+    assert_eq!(
+        shell().borrow().home_selection(),
+        ["local:/nowhere/Alpha.fig"]
+    );
+    right_click(center("Beta.fig"));
+    // The bar has a button with that name too; the menu lies over it.
+    let (x, y, width, height) = *boxes("Remove from Recents").last().expect("menu entry");
+    click((x + width / 2.0, y + height / 2.0));
+    assert_eq!(entry_names(), ["Alpha.fig", "Gamma.fig"]);
+}
+
+fn save_as_from_home_writes_a_copy() {
+    let dir = temp_dir("copy");
+    let source = pen(&dir, "Source");
+    let target = dir.join("Copy.pen");
+    open(None, recents(&[&source]));
+    let mut picker = QueuedFilePicker::default();
+    picker
+        .save_queue
+        .push_back(target.to_string_lossy().into_owned());
+    shell().borrow_mut().file_picker = Box::new(picker);
+    right_click(center("Source.pen"));
+    click(center("Save As…"));
+    assert_eq!(std::fs::read_to_string(&target).expect("copy"), EMPTY_PEN);
+    assert!(entry_names().contains(&"Copy.pen".to_owned()));
+}
+
+fn a_file_that_is_gone_says_so_on_home() {
+    home_with_three_files();
+    click(center("Alpha.fig"));
+    let error = window().get_home_open_error().to_string();
+    assert!(error.contains("Alpha.fig"), "{error}");
+}
+
+fn a_new_design_is_kept_as_a_draft_and_opens_from_home() {
+    open(None, LocalStorage::memory());
+    let store = use_drafts();
+    click(center("Drafts"));
+    assert!(entry_names().is_empty());
+    assert_eq!(
+        window().global::<HomeUi>().get_placeholder_title(),
+        "No drafts yet"
+    );
+
+    shell().borrow_mut().dispatch("new");
+    draw();
+    shell().borrow_mut().advance_services_clock(5000);
+    assert_eq!(store.borrow_mut().list().expect("drafts").len(), 1);
+    let id = active_tab();
+    shell().borrow_mut().close_tab(&id);
+    wait(20);
+    assert_eq!(entry_names(), ["Untitled"]);
+    click(center("Untitled"));
+    let shapes = headless_app()
+        .expect("draft")
+        .borrow()
+        .document
+        .graph()
+        .nodes()
+        .count();
+    assert!(shapes > 2, "the draft holds the rectangle: {shapes}");
+}
+
+fn deleting_a_draft_asks_first() {
+    open(None, LocalStorage::memory());
+    let store = use_drafts();
+    shell().borrow_mut().dispatch("new");
+    draw();
+    shell().borrow_mut().advance_services_clock(5000);
+    let id = active_tab();
+    shell().borrow_mut().close_tab(&id);
+    click(center("Drafts"));
+    for (answer, left) in [("Cancel", 1), ("Delete draft", 0)] {
+        right_click(center("Untitled"));
+        click(center("Delete draft"));
+        assert_eq!(store.borrow_mut().list().expect("drafts").len(), 1);
+        click(center(answer));
+        assert_eq!(store.borrow_mut().list().expect("drafts").len(), left);
+    }
+    assert!(entry_names().is_empty());
+}
+
+fn a_design_system_starts_a_new_design() {
+    home_with_three_files();
+    click(center("Design systems"));
+    let names = entry_names();
+    assert!(!names.is_empty(), "the built-in library is listed");
+    // The search of this place holds the caret at once.
+    wait(50);
+    key("~");
+    assert!(entry_names().is_empty());
+    key(Key::Escape);
+    assert_eq!(entry_names(), names);
+    let before = tab_names().len();
+    click(center(&format!("New design with {}", names[0])));
+    assert_eq!(tab_names().len(), before + 1);
+    assert!(!window().get_show_home());
+}
+
+// -- tabs -----------------------------------------------------------------------------------------
+
+fn a_double_click_renames_the_document() {
+    open_design("rename");
+    let tab = center("rename");
+    click(tab);
+    click(tab);
+    assert!(shows("Document name") || window().get_tabs().iter().any(|tab| tab.editing));
+    with_command(|| key("a"));
+    for letter in ["P", "l", "a", "n"] {
+        key(letter);
+    }
+    key(Key::Return);
+    assert_eq!(tab_names(), ["Plan"]);
+
+    let tab = center("Plan");
+    click(tab);
+    click(tab);
+    key("x");
+    key(Key::Escape);
+    assert_eq!(tab_names(), ["Plan"]);
+}
+
+fn many_tabs_scroll_and_the_front_one_shows() {
+    open_design("many");
+    let (home_left, home_top, _, home_height) = boxes("Home")[0];
+    for _ in 0..14 {
+        shell().borrow_mut().dispatch("new");
+    }
+    wait(400);
+    let new_file = boxes("New file");
+    let plus = new_file.last().expect("plus").0;
+    let (left, _, width, _) = *boxes("Untitled").last().expect("last tab");
+    assert!(left + width <= plus, "the last tab shows before the plus");
+    assert!(boxes("many").is_empty(), "the first tab is scrolled away");
+    // The chevron stands on the side of the hidden tabs, at the start here; every press goes a
+    // row back.
+    for _ in 0..3 {
+        click((home_left + 14.0, home_top + home_height / 2.0));
+        wait(400);
+    }
+    assert!(shows("many"), "the row moved back");
+}
+
+fn a_large_file_opens_behind_a_loading_screen() {
+    let dir = temp_dir("large");
+    let path = dir.join("Large.pen");
+    let padding = " ".repeat(1_100_000);
+    std::fs::write(&path, format!("{EMPTY_PEN}{padding}")).expect("write");
+    let path = path.to_string_lossy().into_owned();
+    open(None, recents(&[&path]));
+    shell().borrow_mut().set_loading_screen(true);
+    click(center("Large.pen"));
+    // The click itself lets 20 ms pass; the file is read after 50.
+    let ui = window().global::<StatesUi>().get_loading();
+    assert!(ui, "the loading screen shows first");
+    assert!(shows("Preparing layers"));
+    assert_eq!(tab_names(), ["Large"]);
+    wait(100);
+    assert!(!window().global::<StatesUi>().get_loading());
+    assert!(!shows("Preparing layers"));
+    assert_eq!(
+        headless_app().expect("app").borrow().path.as_deref(),
+        Some(path.as_str())
+    );
+
+    // A file that cannot be read takes its tab with it and leaves the message on Home.
+    let broken = dir.join("Broken.fig");
+    std::fs::write(&broken, vec![0_u8; 1_100_000]).expect("write");
+    let broken = broken.to_string_lossy().into_owned();
+    open(None, recents(&[&broken]));
+    shell().borrow_mut().set_loading_screen(true);
+    click(center("Broken.fig"));
+    wait(100);
+    assert!(tab_names().is_empty());
+    assert!(!window().get_home_open_error().is_empty());
+}
+
+// -- layers and pages -----------------------------------------------------------------------------
+
+/// `count` frames with one rectangle in each, named after their place.
+fn open_layers(count: usize) {
+    let children: Vec<serde_json::Value> = (0..count)
+        .map(|i| {
+            serde_json::json!({"type": "frame", "id": format!("f{i}"), "name": format!("Frame {i}"),
+                "x": i * 120, "y": 0, "width": 100, "height": 100, "children": [
+                    {"type": "rectangle", "id": format!("r{i}"), "name": format!("Box {i}"),
+                     "x": 10, "y": 10, "width": 40, "height": 40}]})
+        })
+        .collect();
+    let path = temp_dir("layers").join("layers.pen");
+    let body = serde_json::json!({"version": "2.8", "children": children});
+    std::fs::write(&path, body.to_string()).expect("write");
+    open(Some(&path.to_string_lossy()), LocalStorage::memory());
+    window().global::<Panels>().set_open(true);
+    wait(50);
+}
+
+fn node_named(name: &str) -> scene_graph::types::JsString {
+    let app = headless_app().expect("app");
+    let app = app.borrow();
+    let graph = app.document.graph();
+    graph
+        .nodes()
+        .find(|node| {
+            node.name
+                .value()
+                .is_some_and(|it| String::from_utf16_lossy(&it.0) == name)
+        })
+        .and_then(|node| node.id.value().cloned())
+        .unwrap_or_else(|| panic!("no node named {name}"))
+}
+
+fn select(name: &str) {
+    let id = node_named(name);
+    let app = headless_app().expect("app");
+    {
+        let mut app = app.borrow_mut();
+        app.editor.set_selected_ids(vec![id]);
+    }
+    shell().borrow_mut().refresh_panels(true);
+    wait(50);
+}
+
+fn row_names() -> Vec<String> {
+    window()
+        .global::<Panels>()
+        .get_layers()
+        .iter()
+        .map(|row| row.name.to_string())
+        .collect()
+}
+
+fn the_tree_scrolls_to_what_the_canvas_selects() {
+    open_layers(60);
+    let panels = window().global::<Panels>().get_layers_scroll();
+    assert_eq!(panels, 0.0);
+    // The first frame is the lowest row; its rectangle sits in a closed frame.
+    select("Box 0");
+    let names = row_names();
+    assert!(names.contains(&"Box 0".to_owned()), "its frame opens");
+    assert!(
+        window().global::<Panels>().get_layers_scroll() < -500.0,
+        "the list scrolled down to it"
+    );
+}
+
+fn the_top_level_row_stays_while_its_children_scroll() {
+    open_layers(60);
+    select("Box 0");
+    let window = window();
+    let panels = window.global::<Panels>();
+    let at = row_names()
+        .iter()
+        .position(|name| name == "Frame 0")
+        .expect("row");
+    let top = at as f32 * 26.0;
+    let sticky = panels.invoke_sticky_row(top + 10.0, 0);
+    assert_eq!(sticky.index as usize, at);
+    let sticky = panels.invoke_sticky_row(top, 0);
+    assert_eq!(sticky.index, -1);
+}
+
+fn arrow_keys_walk_the_tree() {
+    open_layers(3);
+    let window = window();
+    let panels = window.global::<Panels>();
+    let first = row_names()[0].clone();
+    // The disclosure at its start carries the name too; the row is the widest.
+    let (x, y, width, height) = boxes(&panels.get_layers().row_data(0).expect("row").label)
+        .into_iter()
+        .max_by(|a, b| a.2.total_cmp(&b.2))
+        .expect("row box");
+    click((x + width / 2.0, y + height / 2.0));
+    let row = |name: &str| {
+        panels
+            .get_layers()
+            .iter()
+            .find(|row| row.name == name)
+            .expect("row")
+    };
+    assert_eq!(panels.get_focused_layer(), row(&first).id);
+    key(Key::RightArrow);
+    assert!(row(&first).expanded);
+    key(Key::RightArrow);
+    let child = row_names()[1].clone();
+    assert_eq!(panels.get_focused_layer(), row(&child).id);
+    key(Key::Return);
+    assert!(row(&child).selected);
+    key(Key::LeftArrow);
+    assert_eq!(panels.get_focused_layer(), row(&first).id);
+    key(Key::LeftArrow);
+    assert!(!row(&first).expanded);
+    key(Key::DownArrow);
+    let second = row_names()[1].clone();
+    assert_eq!(panels.get_focused_layer(), row(&second).id);
+}
+
+fn an_empty_page_of_dashes_is_a_line() {
+    open_design("pages");
+    let app = headless_app().expect("app");
+    {
+        let mut app = app.borrow_mut();
+        let graph = app.document.graph_mut();
+        graph.add_page(&"---".into()).expect("page");
+        graph.add_page(&"Icons".into()).expect("page");
+    }
+    window().global::<Panels>().set_open(true);
+    shell().borrow_mut().refresh_panels(true);
+    wait(50);
+    let pages: Vec<_> = window().global::<Panels>().get_pages().iter().collect();
+    assert_eq!(pages.len(), 3);
+    assert!(!pages[0].divider && pages[1].divider && !pages[2].divider);
+    assert_eq!(pages[1].height, 9.0);
+    assert_eq!(pages[2].top, 35.0);
+}
+
+// -- recovered changes ----------------------------------------------------------------------------
+
+/// A file, and a backup of it that holds a rectangle more.
+fn file_with_backup(name: &str) -> (String, PathBuf) {
+    let dir = temp_dir(name);
+    let path = dir
+        .join(format!("{name}.fig"))
+        .to_string_lossy()
+        .into_owned();
+    open(None, LocalStorage::memory());
+    shell().borrow_mut().dispatch("new");
+    let app = headless_app().expect("app");
+    app.borrow_mut().save_to(&path).expect("save");
+    draw();
+    let changed = dir.join("changed.fig");
+    app.borrow_mut()
+        .save_to(&changed.to_string_lossy())
+        .expect("save changes");
+    let bytes = std::fs::read(&changed).expect("read");
+    let store_dir = dir.join("recovery");
+    let mut store = RecoveryStoreHandle::with_dir(store_dir.clone());
+    store
+        .write(desktop_services::recovery::RecoverySnapshotInput {
+            id: "backup-1".to_owned(),
+            document_name: name.to_owned(),
+            fig_bytes: bytes,
+            source: Some(desktop_services::recovery::StoredSourceIdentity {
+                handle_name: source_identity_for_path(&path).handle_name,
+                path: source_identity_for_path(&path).path,
+                file: None,
+            }),
+        })
+        .expect("backup");
+    (path, store_dir)
+}
+
+fn reopen(path: &str, store_dir: &std::path::Path) {
+    open(None, recents(&[path]));
+    shell().borrow().workspace.borrow_mut().recovery_store =
+        RecoveryStoreHandle::with_dir(store_dir.to_owned());
+    let label = path.rsplit('/').next().expect("name").to_owned();
+    click(center(&label));
+}
+
+fn shapes_in(path: &str) -> usize {
+    pairdraw_desktop::App::open(path, 800.0, 600.0, None)
+        .expect("open")
+        .document
+        .graph()
+        .nodes()
+        .count()
+}
+
+fn a_file_with_changes_it_never_got_offers_them() {
+    let (path, store_dir) = file_with_backup("offer");
+    let before = shapes_in(&path);
+
+    // Escape is later: the backup stays and is offered again.
+    reopen(&path, &store_dir);
+    assert!(shows("Recovered changes"));
+    key(Key::Escape);
+    assert!(!shows("Recovered changes"));
+    reopen(&path, &store_dir);
+    assert!(shows("Recovered changes"));
+
+    click(center("Save"));
+    assert!(!shows("Recovered changes"));
+    assert_eq!(shapes_in(&path), before + 1);
+    reopen(&path, &store_dir);
+    assert!(!shows("Recovered changes"), "saved changes are not offered");
+}
+
+fn recovered_changes_can_be_dropped_or_saved_beside_the_file() {
+    let (path, store_dir) = file_with_backup("drop");
+    let before = shapes_in(&path);
+    reopen(&path, &store_dir);
+    click(center("Don’t Save"));
+    assert_eq!(shapes_in(&path), before);
+    reopen(&path, &store_dir);
+    assert!(!shows("Recovered changes"));
+
+    let (path, store_dir) = file_with_backup("beside");
+    let target = store_dir.with_file_name("beside copy.fig");
+    open(None, recents(&[&path]));
+    shell().borrow().workspace.borrow_mut().recovery_store =
+        RecoveryStoreHandle::with_dir(store_dir);
+    let mut picker = QueuedFilePicker::default();
+    picker
+        .save_queue
+        .push_back(target.to_string_lossy().into_owned());
+    shell().borrow_mut().file_picker = Box::new(picker);
+    click(center("beside.fig"));
+    click(center("Save As…"));
+    assert_eq!(shapes_in(&path), before);
+    assert_eq!(shapes_in(&target.to_string_lossy()), before + 1);
+}
+
+// -- toasts ---------------------------------------------------------------------------------------
+
+fn a_toast_runs_its_action_and_goes() {
+    open_design("toasts");
+    let ran = Rc::new(std::cell::Cell::new(0));
+    let count = ran.clone();
+    shell().borrow_mut().toast_with_action(
+        "Removed 2 files from recents",
+        ToastTone::Default,
+        ToastAction {
+            label: "Undo".to_owned(),
+            run: Rc::new(move |_| count.set(count.get() + 1)),
+        },
+    );
+    wait(300);
+    // Longer than a plain toast stays.
+    wait(4000);
+    click(center("Undo"));
+    assert_eq!(ran.get(), 1);
+    wait(300);
+    assert!(!shows("Undo"));
+}
+
+fn a_toast_shows_how_far_work_is() {
+    open_design("progress");
+    let progress = |done: f32, label: &str| ToastProgress {
+        done: Some(done),
+        label: label.to_owned(),
+    };
+    let id = shell()
+        .borrow_mut()
+        .start_progress_toast("Exporting Card…", progress(0.25, "2 of 8"));
+    wait(20_000);
+    assert!(shows("2 of 8"), "work in progress keeps its toast");
+    shell()
+        .borrow_mut()
+        .update_progress_toast(id, None, Some(progress(0.5, "4 of 8")));
+    wait(300);
+    assert!(shows("4 of 8"));
+    let toast = window().get_toasts().row_data(0).expect("toast");
+    assert_eq!(toast.progress, 0.5);
+    shell().borrow_mut().dismiss_toast(id);
+    wait(300);
+    assert!(!shows("4 of 8"));
+}
+
+// -- the window's own notices ---------------------------------------------------------------------
+
+fn a_canvas_that_failed_offers_another_attempt() {
+    open_design("failed");
+    let window = window();
+    let tries = Rc::new(std::cell::Cell::new(0));
+    let count = tries.clone();
+    window
+        .global::<StatesUi>()
+        .on_retry(move || count.set(count.get() + 1));
+    states::show_canvas_failure(&window, true);
+    wait(50);
+    click(center("Try again"));
+    assert_eq!(tries.get(), 1);
+    states::show_canvas_failure(&window, false);
+    wait(50);
+    assert!(!shows("Try again"));
+}
+
+fn a_wide_gamut_document_says_once_that_it_shows_in_srgb() {
+    open_design("gamut");
+    let window = window();
+    let ui = window.global::<StatesUi>();
+    assert!(!ui.get_notice());
+    headless_app()
+        .expect("app")
+        .borrow_mut()
+        .document
+        .graph_mut()
+        .document_color_space = "display-p3".into();
+    shell().borrow_mut().refresh_workspace();
+    wait(50);
+    assert!(ui.get_notice());
+    click(center("Dismiss"));
+    assert!(!ui.get_notice());
+    shell().borrow_mut().refresh_workspace();
+    assert!(!ui.get_notice(), "it stays away");
+}
+
+fn about_shows_the_version_and_closes() {
+    open_design("about");
+    shell().borrow_mut().dispatch("about");
+    wait(50);
+    let window = window();
+    let ui = window.global::<StatesUi>();
+    assert!(ui.get_about());
+    assert!(ui.get_about_version().contains(env!("CARGO_PKG_VERSION")));
+    key(Key::Escape);
+    assert!(!ui.get_about());
+}
+
+// -- the toolbar ----------------------------------------------------------------------------------
+
+fn tools() -> Vec<String> {
+    window()
+        .get_tools()
+        .iter()
+        .map(|tool| tool.id.to_string())
+        .collect()
+}
+
+fn layout_rows() -> Vec<(String, bool)> {
+    window()
+        .global::<ToolbarUi>()
+        .get_rows()
+        .iter()
+        .map(|row| (row.id.to_string(), row.joined))
+        .collect()
+}
+
+fn open_toolbar_page() {
+    right_click(center("Place image"));
+    click(center("Customize toolbar…"));
+    wait(300);
+}
+
+fn the_toolbar_page_hides_moves_and_groups_tools() {
+    open_design("toolbar");
+    let before = tools();
+    open_toolbar_page();
+    assert!(window().global::<ToolbarUi>().get_anchor() || shows("Reset to default"));
+    let rows = layout_rows();
+    assert_eq!(rows[0].0, "SELECT");
+    assert_eq!(rows[1], ("SCALE".to_owned(), true));
+
+    click(center("Show Scale"));
+    assert!(!tools().contains(&"SCALE".to_owned()));
+    click(center("Show Scale"));
+
+    // The keys on a grip: Scale is last in its menu, so it steps out of it.
+    click(center("Reorder Scale"));
+    key(Key::DownArrow);
+    assert_eq!(layout_rows()[1], ("SCALE".to_owned(), false));
+
+    click(center("Scale options"));
+    click(center("Group with Move"));
+    assert_eq!(layout_rows(), rows);
+
+    click(center("Scale options"));
+    click(center("Ungroup"));
+    assert_eq!(layout_rows()[1], ("SCALE".to_owned(), false));
+
+    click(center("Reset to default"));
+    assert_eq!(layout_rows(), rows);
+    assert_eq!(tools(), before);
+}
+
+fn a_dragged_grip_puts_a_tool_elsewhere() {
+    open_design("toolbar-drag");
+    open_toolbar_page();
+    let from = center("Reorder Scale");
+    let to = center("Reorder Move");
+    press(from, LEFT);
+    move_to((from.0, from.1 - 8.0));
+    move_to((to.0, to.1 - 16.0));
+    wait(20);
+    assert_eq!(window().global::<ToolbarUi>().get_drop_line(), 0.0);
+    release((to.0, to.1 - 16.0), LEFT);
+    wait(20);
+    let rows = layout_rows();
+    assert_eq!(rows[0].0, "SCALE");
+    assert_eq!(rows[1], ("SELECT".to_owned(), false));
+}
+
+// -- all of it ------------------------------------------------------------------------------------
+
+/// Slint's testing platform belongs to one thread, so the scenes run one after another in a single
+/// test; every failing one is named.
+#[test]
+fn home_tabs_layers_notices_and_toolbar() {
+    let scenes: &[(&str, fn())] = &[
+        (
+            "home_opens_with_the_caret_in_its_search",
+            home_opens_with_the_caret_in_its_search,
+        ),
+        (
+            "command_clicks_and_command_a_pick_entries_and_the_bar_removes_them",
+            command_clicks_and_command_a_pick_entries_and_the_bar_removes_them,
+        ),
+        (
+            "an_entry_has_a_menu_on_its_button_and_on_a_right_click",
+            an_entry_has_a_menu_on_its_button_and_on_a_right_click,
+        ),
+        (
+            "save_as_from_home_writes_a_copy",
+            save_as_from_home_writes_a_copy,
+        ),
+        (
+            "a_file_that_is_gone_says_so_on_home",
+            a_file_that_is_gone_says_so_on_home,
+        ),
+        (
+            "a_new_design_is_kept_as_a_draft_and_opens_from_home",
+            a_new_design_is_kept_as_a_draft_and_opens_from_home,
+        ),
+        ("deleting_a_draft_asks_first", deleting_a_draft_asks_first),
+        (
+            "a_design_system_starts_a_new_design",
+            a_design_system_starts_a_new_design,
+        ),
+        (
+            "a_double_click_renames_the_document",
+            a_double_click_renames_the_document,
+        ),
+        (
+            "many_tabs_scroll_and_the_front_one_shows",
+            many_tabs_scroll_and_the_front_one_shows,
+        ),
+        (
+            "a_large_file_opens_behind_a_loading_screen",
+            a_large_file_opens_behind_a_loading_screen,
+        ),
+        (
+            "the_tree_scrolls_to_what_the_canvas_selects",
+            the_tree_scrolls_to_what_the_canvas_selects,
+        ),
+        (
+            "the_top_level_row_stays_while_its_children_scroll",
+            the_top_level_row_stays_while_its_children_scroll,
+        ),
+        ("arrow_keys_walk_the_tree", arrow_keys_walk_the_tree),
+        (
+            "an_empty_page_of_dashes_is_a_line",
+            an_empty_page_of_dashes_is_a_line,
+        ),
+        (
+            "a_file_with_changes_it_never_got_offers_them",
+            a_file_with_changes_it_never_got_offers_them,
+        ),
+        (
+            "recovered_changes_can_be_dropped_or_saved_beside_the_file",
+            recovered_changes_can_be_dropped_or_saved_beside_the_file,
+        ),
+        (
+            "a_toast_runs_its_action_and_goes",
+            a_toast_runs_its_action_and_goes,
+        ),
+        (
+            "a_toast_shows_how_far_work_is",
+            a_toast_shows_how_far_work_is,
+        ),
+        (
+            "a_canvas_that_failed_offers_another_attempt",
+            a_canvas_that_failed_offers_another_attempt,
+        ),
+        (
+            "a_wide_gamut_document_says_once_that_it_shows_in_srgb",
+            a_wide_gamut_document_says_once_that_it_shows_in_srgb,
+        ),
+        (
+            "about_shows_the_version_and_closes",
+            about_shows_the_version_and_closes,
+        ),
+        (
+            "the_toolbar_page_hides_moves_and_groups_tools",
+            the_toolbar_page_hides_moves_and_groups_tools,
+        ),
+        (
+            "a_dragged_grip_puts_a_tool_elsewhere",
+            a_dragged_grip_puts_a_tool_elsewhere,
+        ),
+    ];
+    let only = std::env::var("U18A_ONLY").unwrap_or_default();
+    let failed: Vec<&str> = scenes
+        .iter()
+        .filter(|(name, _)| name.contains(&only))
+        .filter(|(_, scene)| std::panic::catch_unwind(scene).is_err())
+        .map(|(name, _)| *name)
+        .collect();
+    assert!(failed.is_empty(), "failed: {failed:#?}");
+}

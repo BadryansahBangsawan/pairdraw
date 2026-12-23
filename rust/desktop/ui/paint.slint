@@ -1,6 +1,5 @@
 // The floating paint pickers: `FillPicker.vue` with its gradient, mesh and image panels over the
-// colour panel (`color-picker-panel`), the shared style picker (`SharedStyleField.vue`) and the
-// wide gamut notice (`ColorSpaceBanner.vue`).
+// colour panel (`color-picker-panel`) and the shared style picker (`SharedStyleField.vue`).
 
 import { UiThemeDark as Tokens } from "../../shared/ui-theme/ui/theme.slint";
 import { Theme } from "shell-theme.slint";
@@ -1131,63 +1130,6 @@ export component StylePicker inherits Rectangle {
                         letter-spacing: Theme.tracking;
                         color: Theme.muted;
                         accessible-role: text;
-                    }
-                }
-            }
-        }
-    }
-}
-
-/// `ColorSpaceBanner.vue`: a Display P3 document is being shown in sRGB.
-export component GamutBanner inherits VerticalLayout {
-    padding-left: 10px;
-    padding-right: 10px;
-    padding-top: 10px;
-    Rectangle {
-        background: Theme.warning-bg;
-        border-radius: Tokens.radius-field;
-        border-width: 1px;
-        border-color: Theme.warning-border;
-        accessible-role: groupbox;
-        accessible-label: message.text;
-        HorizontalLayout {
-            padding-left: 13px;
-            padding-right: 13px;
-            padding-top: 7px;
-            padding-bottom: 7px;
-            spacing: 8px;
-            message := Text {
-                horizontal-stretch: 1;
-                text: "This display or browser cannot show Display-P3 colors, so the canvas previews them in sRGB. The document keeps its color space.";
-                wrap: word-wrap;
-                vertical-alignment: center;
-                font-size: 12px;
-                letter-spacing: Theme.tracking;
-                color: Theme.warning;
-                accessible-role: text;
-            }
-            for link[i] in ["Check browser support", "Dismiss"]: VerticalLayout {
-                alignment: center;
-                Rectangle {
-                    width: text.preferred-width + 12px;
-                    height: 20px;
-                    border-radius: 6px;
-                    background: touch.has-hover ? Theme.warning.with-alpha(0.2) : transparent;
-                    accessible-role: button;
-                    accessible-label: link;
-                    accessible-action-default => { if (i == 0) { Paint.gamut-help(); } else { Paint.gamut-dismiss(); } }
-                    text := Text {
-                        text: link;
-                        vertical-alignment: center;
-                        font-size: 12px;
-                        font-weight: Theme.weight-medium;
-                        letter-spacing: Theme.tracking;
-                        color: Theme.warning;
-                        accessible-role: none;
-                    }
-                    touch := TouchArea {
-                        mouse-cursor: pointer;
-                        clicked => { if (i == 0) { Paint.gamut-help(); } else { Paint.gamut-dismiss(); } }
                     }
                 }
             }

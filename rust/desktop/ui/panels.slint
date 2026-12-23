@@ -41,6 +41,17 @@ export struct PageRowData {
     name: string,
     current: bool,
     editing: bool,
+    /// An empty page named with dashes: a line between groups of pages.
+    divider: bool,
+    /// Where the row starts and how tall it is.
+    top: length,
+    height: length,
+}
+
+/// The top-level row pinned over the layer list, and how far the next one pushes it up.
+export struct StickyRow {
+    index: int,
+    offset: length,
 }
 
 /// A visible row of the layer tree (`visibleLayerRows`).
@@ -213,6 +224,25 @@ export global Panels {
     in-out property <string> layer-name-label: "Layer name";
     in-out property <string> expand-label: "Expand";
     in-out property <length> layers-scroll;
+    in-out property <length> layers-scroll-x;
+    /// Counts up with the rows, for `sticky-row`.
+    in-out property <int> layers-seq;
+    /// How far the deepest row's indent reaches past the second level.
+    in-out property <length> layers-extra-width;
+    /// Counts up to bring the row `reveal-*` names into view.
+    in-out property <int> reveal-request;
+    in-out property <int> reveal-index: -1;
+    in-out property <int> reveal-level;
+    in-out property <string> reveal-name;
+    /// The row the arrow keys are on.
+    in-out property <string> focused-layer;
+    /// `stickyTopLevelRow(rows, scrollTop, rowHeight)`; the index is -1 when nothing is pinned.
+    pure callback sticky-row(length, int) -> StickyRow;
+    /// A key of the tree: 0 down, 1 up, 2 right, 3 left, 4 first, 5 last, 6 pick. False when the
+    /// canvas should have it.
+    callback layer-key(int) -> bool;
+    /// The line a page dropped at this height would land on.
+    pure callback page-drop-line(length) -> length;
 
     // Design panel: 0 nothing selected (page), 1 one layer, 2 several.
     in-out property <int> design-mode;
@@ -1013,7 +1043,6 @@ component TabSegment inherits Segment {
 /// `PagesPanel.vue` (`src/theme/page-list.ts`): the header (`Pages` and the add button), then
 /// one `h-6.5 rounded-lg px-1.5` row per page, the current one tinted; double-click renames.
 component PagesList inherits Rectangle {
-    property <length> row-height: 26px;
     property <string> dragging;
     property <length> drag-y;
     VerticalLayout {
@@ -1041,18 +1070,27 @@ component PagesList inherits Rectangle {
         }
         list := Flickable {
             vertical-stretch: 1;
-            content-height: Panels.pages.length * root.row-height;
-            for page[index] in Panels.pages: Rectangle {
+            content-height: Panels.pages.length == 0 ? 0px
+                : Panels.pages[Panels.pages.length - 1].top + Panels.pages[Panels.pages.length - 1].height + 8px;
+            for page in Panels.pages: Rectangle {
                 x: 8px;
-                y: index * root.row-height;
+                y: page.top;
                 width: parent.width - 16px;
-                height: root.row-height;
+                height: page.height;
                 border-radius: 8px;
-                background: page.current ? Theme.panel-selected-muted : row-touch.has-hover ? Theme.hover : transparent;
+                background: page.divider ? transparent : page.current ? Theme.panel-selected-muted : row-touch.has-hover ? Theme.hover : transparent;
                 accessible-role: button;
                 accessible-label: page.editing ? "" : page.name;
-                accessible-action-default => { Panels.page-click(page.id); }
-                Image {
+                accessible-action-default => { if (!page.divider) { Panels.page-click(page.id); } }
+                // `divider: my-1 px-1.5`, `dividerLine: h-px bg-border`.
+                if page.divider: Rectangle {
+                    x: 6px;
+                    y: 4px;
+                    width: parent.width - 12px;
+                    height: 1px;
+                    background: Theme.border;
+                }
+                if !page.divider: Image {
                     x: 6px;
                     width: 12px;
                     height: 12px;
@@ -1060,7 +1098,7 @@ component PagesList inherits Rectangle {
                     colorize: Theme.surface;
                     accessible-role: none;
                 }
-                if !page.editing: Text {
+                if !page.editing && !page.divider: Text {
                     x: 24px;
                     width: parent.width - 30px;
                     height: parent.height;
@@ -1074,7 +1112,7 @@ component PagesList inherits Rectangle {
                 }
                 row-touch := TouchArea {
                     enabled: !page.editing;
-                    clicked => { Panels.page-click(page.id); }
+                    clicked => { if (!page.divider) { Panels.page-click(page.id); } }
                     double-clicked => { Panels.page-rename-start(page.id); }
                     moved => {
                         if (self.pressed && abs(self.mouse-y - self.pressed-y) > 4px) {
@@ -1135,7 +1173,7 @@ component PagesList inherits Rectangle {
             }
             if root.dragging != "": Rectangle {
                 x: 8px;
-                y: round(root.drag-y / root.row-height) * root.row-height - 1px;
+                y: Panels.page-drop-line(root.drag-y) - 1px;
                 width: parent.width - 16px;
                 height: 2px;
                 background: Theme.accent;
@@ -1144,217 +1182,319 @@ component PagesList inherits Rectangle {
     }
 }
 
-/// `LayerTree.vue` (`src/theme/layer-tree.ts`, `LayerTree/geometry.ts`): 26px rows indented
-/// 16px per level, the disclosure (`w-4`), the type icon (`size-3`), the name, and the lock and
+/// One 26px row of `LayerTree.vue` (`src/theme/layer-tree.ts`, `LayerTree/geometry.ts`), indented
+/// 16px per level: the disclosure (`w-4`), the type icon (`size-3`), the name, and the lock and
 /// hide buttons (`size-4`) that show on hover or while set.
+component LayerRow inherits Rectangle {
+    in property <LayerRowData> layer;
+    /// Where the list ends on the right, in the row: the buttons stay there however far it
+    /// scrolls sideways.
+    in property <length> edge: self.width;
+    in property <bool> focused;
+    callback pressed();
+    callback rename();
+    callback dragged(length);
+    callback dropped(length);
+    height: 26px;
+    border-radius: 8px;
+    border-width: root.focused ? 1px : 0px;
+    border-color: Theme.panel-focus;
+    background: root.layer.selected ? Theme.panel-selected-muted : row-touch.has-hover ? Theme.hover : transparent;
+    accessible-role: list-item;
+    accessible-label: root.layer.editing ? "" : root.layer.label;
+    accessible-item-selected: root.layer.selected;
+    accessible-expandable: root.layer.has-children;
+    accessible-expanded: root.layer.expanded;
+    accessible-action-default => { Panels.layer-click(root.layer.id, false, false); }
+    accessible-action-expand => { Panels.layer-toggle-expand(root.layer.id); }
+    property <length> indent: (root.layer.level - 1) * 16px;
+    // A hidden row fades; a selected one keeps its name and tint and fades its glyph only.
+    property <float> ink-opacity: !root.layer.visible && !root.layer.selected ? 0.65 : 1;
+    property <float> icon-opacity: !root.layer.visible && root.layer.selected ? 0.5
+        : root.layer.selected || root.layer.icon-tone != 0 ? 1 : 0.7;
+    row-touch := TouchArea {
+        enabled: !root.layer.editing;
+        double-clicked => { root.rename(); }
+        moved => {
+            if (self.pressed && abs(self.mouse-y - self.pressed-y) > 4px) {
+                root.dragged(self.mouse-y);
+            }
+        }
+        pointer-event(event) => {
+            if (event.kind == PointerEventKind.down && event.button == PointerEventButton.left) {
+                root.pressed();
+                Panels.layer-click(root.layer.id, event.modifiers.shift, event.modifiers.control || event.modifiers.meta);
+            }
+            if (event.kind == PointerEventKind.down && event.button == PointerEventButton.right) {
+                Panels.layer-context(root.layer.id, self.absolute-position.x + self.mouse-x, self.absolute-position.y + self.mouse-y);
+            }
+            if (event.kind == PointerEventKind.up) { root.dropped(self.mouse-y); }
+        }
+    }
+    if root.layer.has-children: Rectangle {
+        x: root.indent + 2px;
+        y: 5px;
+        width: 12px;
+        height: 16px;
+        accessible-role: button;
+        accessible-label: root.layer.name;
+        accessible-expanded: root.layer.expanded;
+        accessible-action-default => { Panels.layer-toggle-expand(root.layer.id); }
+        Image {
+            width: 12px;
+            height: 12px;
+            source: root.layer.expanded ? @image-url("icons/chevron-down.svg") : @image-url("icons/chevron-right.svg");
+            colorize: Theme.surface;
+            opacity: root.ink-opacity;
+            accessible-role: none;
+        }
+        TouchArea {
+            clicked => { Panels.layer-toggle-expand(root.layer.id); }
+        }
+    }
+    Image {
+        x: root.indent + 20px;
+        width: 12px;
+        height: 12px;
+        source: root.layer.icon;
+        colorize: root.layer.icon-tone == 1 ? Theme.component : root.layer.icon-tone == 2 ? Theme.slot : Theme.surface;
+        opacity: root.icon-opacity * root.ink-opacity;
+        accessible-role: none;
+    }
+    if !root.layer.editing: Text {
+        x: root.indent + 36px;
+        width: max(0px, root.edge - root.indent - 36px - 44px);
+        height: parent.height;
+        text: root.layer.name;
+        vertical-alignment: center;
+        overflow: elide;
+        font-size: 12px;
+        letter-spacing: Theme.tracking;
+        color: root.layer.icon-tone == 2 ? Theme.slot : Theme.surface;
+        opacity: root.ink-opacity;
+        accessible-role: none;
+    }
+    if root.layer.editing: FocusScope {
+        x: root.indent + 34px;
+        width: max(24px, root.edge - root.indent - 34px - 4px);
+        height: parent.height;
+        key-pressed(event) => {
+            if (event.text == Key.Escape) {
+                Panels.rename-cancel();
+                return accept;
+            }
+            reject
+        }
+        Rectangle {
+            y: 3px;
+            height: parent.height - 6px;
+            border-radius: 4px;
+            border-width: 1px;
+            border-color: Theme.panel-focus;
+            background: Theme.input;
+            TextInput {
+                x: 4px;
+                width: parent.width - 8px;
+                height: 100%;
+                vertical-alignment: center;
+                single-line: true;
+                font-size: 12px;
+                letter-spacing: Theme.tracking;
+                color: Theme.surface;
+                accessible-role: text-input;
+                accessible-label: Panels.layer-name-label;
+                init => {
+                    self.text = root.layer.name;
+                    self.focus();
+                    self.select-all();
+                }
+                accepted => { Panels.layer-rename(root.layer.id, self.text); }
+                changed has-focus => {
+                    if (!self.has-focus) { Panels.layer-rename(root.layer.id, self.text); }
+                }
+            }
+        }
+    }
+    if !root.layer.editing: HorizontalLayout {
+        x: root.edge - 40px;
+        width: 34px;
+        height: parent.height;
+        spacing: 2px;
+        alignment: end;
+        Rectangle {
+            width: 16px;
+            y: 5px;
+            height: 16px;
+            border-radius: 4px;
+            background: lock-touch.has-hover ? Theme.hover : transparent;
+            accessible-role: button;
+            accessible-label: root.layer.lock-label;
+            accessible-action-default => { Panels.layer-toggle-lock(root.layer.id); }
+            Image {
+                width: 12px;
+                height: 12px;
+                source: root.layer.locked ? @image-url("icons/lock.svg") : @image-url("icons/lock-open.svg");
+                colorize: Theme.surface;
+                visible: root.layer.locked || row-touch.has-hover || lock-touch.has-hover;
+                opacity: root.ink-opacity;
+                accessible-role: none;
+            }
+            lock-touch := TouchArea {
+                clicked => { Panels.layer-toggle-lock(root.layer.id); }
+            }
+            Tip { label: root.layer.lock-label; hovered: lock-touch.has-hover; pressed: lock-touch.pressed; }
+        }
+        Rectangle {
+            width: 16px;
+            y: 5px;
+            height: 16px;
+            border-radius: 4px;
+            background: hide-touch.has-hover ? Theme.hover : transparent;
+            accessible-role: button;
+            accessible-label: root.layer.hide-label;
+            accessible-action-default => { Panels.layer-toggle-visible(root.layer.id); }
+            Image {
+                width: 12px;
+                height: 12px;
+                source: root.layer.visible ? @image-url("icons/eye.svg") : @image-url("icons/eye-off.svg");
+                colorize: Theme.surface;
+                visible: !root.layer.visible || row-touch.has-hover || hide-touch.has-hover;
+                opacity: root.ink-opacity;
+                accessible-role: none;
+            }
+            hide-touch := TouchArea {
+                clicked => { Panels.layer-toggle-visible(root.layer.id); }
+            }
+            Tip { label: root.layer.hide-label; hovered: hide-touch.has-hover; pressed: hide-touch.pressed; }
+        }
+    }
+}
+
+/// `LayerTree.vue`: the rows, the top-level row pinned over them (`LayerTreeStickyRow.vue`) and
+/// the arrow keys of Reka's tree.
 component LayerTree inherits Rectangle {
     property <length> row-height: 26px;
     property <string> dragging;
     property <length> drag-y;
+    property <length> row-width: tree.content-width - 16px;
+    property <length> edge: tree.width - 16px - tree.content-x;
+    property <StickyRow> sticky: Panels.sticky-row(-tree.content-y, Panels.layers-seq);
+    property <int> reveal-request: Panels.reveal-request;
+    /// `revealRow(rows, index)`: a nested row stops below the pinned one, and a deep row whose
+    /// name is cut off scrolls sideways to its depth.
+    changed reveal-request => {
+        if (Panels.reveal-index < 0) { return; }
+        if (measure.preferred-width + (Panels.reveal-level - 1) * 16px + 80px > tree.width - 16px) {
+            tree.content-x = -min(max(0, Panels.reveal-level - 2) * 16px, Panels.layers-extra-width);
+        } else {
+            tree.content-x = 0px;
+        }
+        if (root.sticky.index == Panels.reveal-index) { return; }
+        self.show-row(Panels.reveal-index * root.row-height, Panels.reveal-level > 1 ? root.row-height : 0px);
+    }
+    function show-row(top: length, pinned: length) {
+        if (top - pinned < -tree.content-y) {
+            tree.content-y = -max(0px, top - pinned);
+        } else if (top + root.row-height > tree.height - tree.content-y) {
+            tree.content-y = tree.height - top - root.row-height;
+        }
+    }
+    clip: true;
     accessible-role: AccessibleRole.tree;
     accessible-label: Panels.layers-label;
-    tree := Flickable {
+    measure := Text {
+        visible: false;
+        text: Panels.reveal-name;
+        font-size: 12px;
+        letter-spacing: Theme.tracking;
+        accessible-role: none;
+    }
+    tree-keys := FocusScope {
         width: parent.width;
         height: parent.height;
-        content-height: Panels.layers.length * root.row-height + 8px;
-        content-y <=> Panels.layers-scroll;
-        // The menu's trigger covers the list, not only its rows.
-        TouchArea {
-            x: 0;
-            y: 0;
-            width: tree.width;
-            height: max(tree.height, tree.content-height);
-            pointer-event(event) => {
-                if (event.kind == PointerEventKind.down && event.button == PointerEventButton.right) {
-                    Panels.layer-context("", self.absolute-position.x + self.mouse-x, self.absolute-position.y + self.mouse-y);
+        focus-on-click: false;
+        key-pressed(event) => {
+            if (event.modifiers.control || event.modifiers.meta || event.modifiers.alt || event.modifiers.shift) { return reject; }
+            let key = event.text == Key.DownArrow ? 0 : event.text == Key.UpArrow ? 1
+                : event.text == Key.RightArrow ? 2 : event.text == Key.LeftArrow ? 3
+                : event.text == Key.Home ? 4 : event.text == Key.End ? 5
+                : event.text == Key.Return ? 6 : -1;
+            if (key >= 0 && Panels.layer-key(key)) { return accept; }
+            reject
+        }
+        tree := Flickable {
+            width: parent.width;
+            height: parent.height;
+            content-width: self.width + Panels.layers-extra-width;
+            content-height: Panels.layers.length * root.row-height + 8px;
+            content-y <=> Panels.layers-scroll;
+            content-x <=> Panels.layers-scroll-x;
+            // The menu's trigger covers the list, not only its rows.
+            TouchArea {
+                x: 0;
+                y: 0;
+                width: max(tree.width, tree.content-width);
+                height: max(tree.height, tree.content-height);
+                pointer-event(event) => {
+                    if (event.kind == PointerEventKind.down && event.button == PointerEventButton.right) {
+                        Panels.layer-context("", self.absolute-position.x + self.mouse-x, self.absolute-position.y + self.mouse-y);
+                    }
                 }
             }
-        }
-        for layer[index] in Panels.layers: layer-row := Rectangle {
-            x: 8px;
-            y: index * root.row-height;
-            width: parent.width - 16px;
-            height: root.row-height;
-            border-radius: 8px;
-            background: layer.selected ? Theme.panel-selected-muted : row-touch.has-hover ? Theme.hover : transparent;
-            accessible-role: list-item;
-            accessible-label: layer.editing ? "" : layer.label;
-            accessible-item-selected: layer.selected;
-            accessible-expandable: layer.has-children;
-            accessible-expanded: layer.expanded;
-            accessible-action-default => { Panels.layer-click(layer.id, false, false); }
-            accessible-action-expand => { Panels.layer-toggle-expand(layer.id); }
-            property <length> indent: (layer.level - 1) * 16px;
-            // A hidden row fades; a selected one keeps its name and tint and fades its glyph only.
-            property <float> ink-opacity: !layer.visible && !layer.selected ? 0.65 : 1;
-            property <float> icon-opacity: !layer.visible && layer.selected ? 0.5
-                : layer.selected || layer.icon-tone != 0 ? 1 : 0.7;
-            row-touch := TouchArea {
-                enabled: !layer.editing;
-                double-clicked => { Panels.layer-rename-start(layer.id); }
-                moved => {
-                    if (self.pressed && abs(self.mouse-y - self.pressed-y) > 4px) {
-                        root.dragging = layer.id;
-                        root.drag-y = parent.y + self.mouse-y;
-                    }
+            for layer[index] in Panels.layers: LayerRow {
+                x: 8px;
+                y: index * root.row-height;
+                width: root.row-width;
+                edge: root.edge;
+                layer: layer;
+                focused: tree-keys.has-focus && Panels.focused-layer == layer.id && !layer.selected;
+                pressed => { tree-keys.focus(); }
+                rename => { Panels.layer-rename-start(layer.id); }
+                dragged(y) => {
+                    root.dragging = layer.id;
+                    root.drag-y = self.y + y;
                 }
-                pointer-event(event) => {
-                    if (event.kind == PointerEventKind.down && event.button == PointerEventButton.left) {
-                        Panels.layer-click(layer.id, event.modifiers.shift, event.modifiers.control || event.modifiers.meta);
-                    }
-                    if (event.kind == PointerEventKind.down && event.button == PointerEventButton.right) {
-                        Panels.layer-context(layer.id, self.absolute-position.x + self.mouse-x, self.absolute-position.y + self.mouse-y);
-                    }
-                    if (event.kind == PointerEventKind.up && root.dragging == layer.id) {
-                        Panels.layer-drop(layer.id, (parent.y + self.mouse-y) / 1px);
+                dropped(y) => {
+                    if (root.dragging == layer.id) {
+                        Panels.layer-drop(layer.id, (self.y + y) / 1px);
                         root.dragging = "";
                     }
                 }
             }
-            if layer.has-children: Rectangle {
-                x: parent.indent + 2px;
-                y: 5px;
-                width: 12px;
-                height: 16px;
-                accessible-role: button;
-                accessible-label: layer.name;
-                accessible-expanded: layer.expanded;
-                accessible-action-default => { Panels.layer-toggle-expand(layer.id); }
-                Image {
-                    width: 12px;
-                    height: 12px;
-                    source: layer.expanded ? @image-url("icons/chevron-down.svg") : @image-url("icons/chevron-right.svg");
-                    colorize: Theme.surface;
-                    opacity: layer-row.ink-opacity;
-                    accessible-role: none;
-                }
-                TouchArea {
-                    clicked => { Panels.layer-toggle-expand(layer.id); }
-                }
-            }
-            Image {
-                x: parent.indent + 20px;
-                width: 12px;
-                height: 12px;
-                source: layer.icon;
-                colorize: layer.icon-tone == 1 ? Theme.component : layer.icon-tone == 2 ? Theme.slot : Theme.surface;
-                opacity: parent.icon-opacity * parent.ink-opacity;
-                accessible-role: none;
-            }
-            if !layer.editing: Text {
-                x: parent.indent + 36px;
-                width: parent.width - parent.indent - 36px - 44px;
-                height: parent.height;
-                text: layer.name;
-                vertical-alignment: center;
-                overflow: elide;
-                font-size: 12px;
-                letter-spacing: Theme.tracking;
-                color: layer.icon-tone == 2 ? Theme.slot : Theme.surface;
-                opacity: parent.ink-opacity;
-                accessible-role: none;
-            }
-            if layer.editing: FocusScope {
-                x: parent.indent + 34px;
-                width: parent.width - parent.indent - 34px - 4px;
-                height: parent.height;
-                key-pressed(event) => {
-                    if (event.text == Key.Escape) {
-                        Panels.rename-cancel();
-                        return accept;
-                    }
-                    reject
-                }
-                Rectangle {
-                    y: 3px;
-                    height: parent.height - 6px;
-                    border-radius: 4px;
-                    border-width: 1px;
-                    border-color: Theme.panel-focus;
-                    background: Theme.input;
-                    TextInput {
-                        x: 4px;
-                        width: parent.width - 8px;
-                        height: 100%;
-                        vertical-alignment: center;
-                        single-line: true;
-                        font-size: 12px;
-                        letter-spacing: Theme.tracking;
-                        color: Theme.surface;
-                        accessible-role: text-input;
-                        accessible-label: Panels.layer-name-label;
-                        init => {
-                            self.text = layer.name;
-                            self.focus();
-                            self.select-all();
-                        }
-                        accepted => { Panels.layer-rename(layer.id, self.text); }
-                        changed has-focus => {
-                            if (!self.has-focus) { Panels.layer-rename(layer.id, self.text); }
-                        }
-                    }
-                }
-            }
-            if !layer.editing: HorizontalLayout {
-                x: parent.width - 40px;
-                width: 34px;
-                height: parent.height;
-                spacing: 2px;
-                alignment: end;
-                Rectangle {
-                    width: 16px;
-                    y: 5px;
-                    height: 16px;
-                    border-radius: 4px;
-                    background: lock-touch.has-hover ? Theme.hover : transparent;
-                    accessible-role: button;
-                    accessible-label: layer.lock-label;
-                    accessible-action-default => { Panels.layer-toggle-lock(layer.id); }
-                    Image {
-                        width: 12px;
-                        height: 12px;
-                        source: layer.locked ? @image-url("icons/lock.svg") : @image-url("icons/lock-open.svg");
-                        colorize: Theme.surface;
-                        visible: layer.locked || row-touch.has-hover || lock-touch.has-hover;
-                        opacity: layer-row.ink-opacity;
-                        accessible-role: none;
-                    }
-                    lock-touch := TouchArea {
-                        clicked => { Panels.layer-toggle-lock(layer.id); }
-                    }
-                    Tip { label: layer.lock-label; hovered: lock-touch.has-hover; pressed: lock-touch.pressed; }
-                }
-                Rectangle {
-                    width: 16px;
-                    y: 5px;
-                    height: 16px;
-                    border-radius: 4px;
-                    background: hide-touch.has-hover ? Theme.hover : transparent;
-                    accessible-role: button;
-                    accessible-label: layer.hide-label;
-                    accessible-action-default => { Panels.layer-toggle-visible(layer.id); }
-                    Image {
-                        width: 12px;
-                        height: 12px;
-                        source: layer.visible ? @image-url("icons/eye.svg") : @image-url("icons/eye-off.svg");
-                        colorize: Theme.surface;
-                        visible: !layer.visible || row-touch.has-hover || hide-touch.has-hover;
-                        opacity: layer-row.ink-opacity;
-                        accessible-role: none;
-                    }
-                    hide-touch := TouchArea {
-                        clicked => { Panels.layer-toggle-visible(layer.id); }
-                    }
-                    Tip { label: layer.hide-label; hovered: hide-touch.has-hover; pressed: hide-touch.pressed; }
-                }
+            if root.dragging != "": Rectangle {
+                x: 8px;
+                y: round(root.drag-y / root.row-height) * root.row-height - 1px;
+                width: root.row-width;
+                height: 2px;
+                background: Theme.accent;
             }
         }
-        if root.dragging != "": Rectangle {
-            x: 8px;
-            y: round(root.drag-y / root.row-height) * root.row-height - 1px;
-            width: parent.width - 16px;
-            height: 2px;
-            background: Theme.accent;
+        // `sticky: absolute inset-x-0 top-0 border-b border-border bg-panel`.
+        if root.sticky.index >= 0: Rectangle {
+            x: 0;
+            y: root.sticky.offset;
+            width: parent.width;
+            height: root.row-height + 1px;
+            background: Theme.panel;
+            Rectangle {
+                y: root.row-height;
+                height: 1px;
+                background: Theme.border;
+            }
+            // Nothing under the pinned row takes its presses.
+            TouchArea { }
+            LayerRow {
+                x: 8px;
+                y: 0px;
+                width: parent.width - 16px;
+                layer: Panels.layers[root.sticky.index];
+                pressed => { tree-keys.focus(); }
+                // The name is typed on the layer's own row, which the list scrolls back to.
+                rename => {
+                    tree.content-y = -root.sticky.index * root.row-height;
+                    Panels.layer-rename-start(self.layer.id);
+                }
+            }
         }
     }
 }

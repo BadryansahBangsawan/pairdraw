@@ -41,6 +41,10 @@ pub struct Workspace {
     pub theme: Option<core_editor::e3::InterfaceTheme>,
     /// Persistent recovery snapshots store (files under app data dir or override).
     pub recovery_store: crate::services::RecoveryStoreHandle,
+    /// The tabs whose file is still being read.
+    loading: Vec<String>,
+    /// The kept drafts, when this window has a place for them.
+    pub drafts: Option<crate::services::SharedDraftStore>,
     /// Keychain / memory credential store.
     pub credential_store: crate::services::SharedCredentialStore,
     pub diagnostics: crate::diagnostics_events::SharedDiagnostics,
@@ -90,6 +94,8 @@ impl Workspace {
             pane_origins: crate::panes::PaneOrigins::new(),
             theme: None,
             recovery_store: crate::services::RecoveryStoreHandle::memory_only(),
+            loading: Vec::new(),
+            drafts: None,
             credential_store: crate::services::memory_credential_store(),
             diagnostics: Default::default(),
             mcp_client_store: crate::services::memory_mcp_client_store(
@@ -102,6 +108,7 @@ impl Workspace {
     pub fn stores(&self) -> crate::services::AppStores {
         crate::services::AppStores {
             recovery: self.recovery_store.clone(),
+            drafts: self.drafts.clone(),
             credentials: std::sync::Arc::clone(&self.credential_store),
             mcp_clients: Some(std::sync::Arc::clone(&self.mcp_client_store)),
             diagnostics: Rc::clone(&self.diagnostics),
@@ -110,6 +117,7 @@ impl Workspace {
 
     pub fn use_stores(&mut self, stores: crate::services::AppStores) {
         self.recovery_store = stores.recovery;
+        self.drafts = stores.drafts;
         self.credential_store = stores.credentials;
         self.diagnostics = stores.diagnostics;
         if let Some(mcp_clients) = stores.mcp_clients {
@@ -192,6 +200,7 @@ impl Workspace {
             recovery_enabled,
             autosave_enabled,
         )?;
+        app.name = Some(name.to_owned());
         self.seed_view_preferences(&mut app);
         let id = self.registry.create_tab(true);
         if let Some(tab) = self.registry.get_tab_mut(&id) {
@@ -201,6 +210,35 @@ impl Workspace {
         self.sync_tabs();
         self.show_active();
         Ok(id)
+    }
+
+    /// The document of `tab_id` becomes the backup kept of its file, not saved yet.
+    pub fn replace_with_backup(
+        &mut self,
+        tab_id: &str,
+        path: &str,
+        backup_id: &str,
+        bytes: &[u8],
+    ) -> Result<(), String> {
+        let (width, height) = self.canvas_size;
+        let mut app = App::open_bytes(bytes, width, height, self.theme)?;
+        self.seed_view_preferences(&mut app);
+        app.path = Some(path.to_owned());
+        app.services = crate::services::DocumentServices::new_for_path(
+            path,
+            app.editor.undo.changes(),
+            self.recovery_enabled(),
+            self.autosave_enabled(),
+        );
+        let _ = app
+            .services
+            .recovery
+            .adopt_recovery_snapshot(backup_id.to_owned());
+        app.mark_changed();
+        self.apps
+            .insert(tab_id.to_owned(), Rc::new(RefCell::new(app)));
+        self.sync_tabs();
+        Ok(())
     }
 
     /// Propagates the `recovery.enabled` preference to every open editor's `RecoveryMachine`.
@@ -267,13 +305,16 @@ impl Workspace {
             let dirty = app.has_unsaved_changes();
             let blank = app.is_blank();
             let path = app.path.clone();
+            let name = (path.is_some() || app.name.is_some()).then(|| app.document_name());
             self.registry.set_tab_pages(id, pages, &current);
             if let Some(tab) = self.registry.get_tab_mut(id) {
                 tab.dirty = dirty;
                 tab.blank = blank;
-                if let Some(path) = path {
-                    tab.name = app_documents::files::document_name_from_fig_path(&path);
-                    tab.path = Some(path);
+                if let Some(name) = name {
+                    tab.name = name;
+                }
+                if path.is_some() {
+                    tab.path = path;
                 }
             }
         }
@@ -322,20 +363,8 @@ impl Workspace {
     /// `openFileInNewTab(path)`: the untouched empty design in front takes the file, otherwise
     /// a new tab does; the file goes first in the recent list.
     pub fn open_path(&mut self, path: &str) -> Result<String, String> {
-        let (width, height) = self.canvas_size;
-        let mut app = App::open(path, width, height, self.theme)?;
-        self.seed_view_preferences(&mut app);
-        let _ = app.services.recovery.set_enabled(self.recovery_enabled());
-        app.services
-            .autosave
-            .set_autosave_enabled(self.autosave_enabled());
-        let reuse = self
-            .registry
-            .active_tab()
-            .filter(|tab| tab.is_document())
-            .map(|tab| tab.id.clone())
-            .filter(|id| self.apps.get(id).is_some_and(|app| app.borrow().is_blank()));
-        let id = match reuse {
+        let app = self.read_path(path)?;
+        let id = match self.blank_in_front() {
             Some(id) => id,
             None => self.registry.create_tab(true),
         };
@@ -346,11 +375,72 @@ impl Workspace {
         Ok(id)
     }
 
+    fn read_path(&self, path: &str) -> Result<App, String> {
+        let (width, height) = self.canvas_size;
+        let mut app = App::open(path, width, height, self.theme)?;
+        self.seed_view_preferences(&mut app);
+        let _ = app.services.recovery.set_enabled(self.recovery_enabled());
+        app.services
+            .autosave
+            .set_autosave_enabled(self.autosave_enabled());
+        Ok(app)
+    }
+
+    /// The untouched empty design in front, which an opened file takes over.
+    fn blank_in_front(&self) -> Option<String> {
+        self.registry
+            .active_tab()
+            .filter(|tab| tab.is_document() && !self.is_loading(&tab.id))
+            .map(|tab| tab.id.clone())
+            .filter(|id| self.apps.get(id).is_some_and(|app| app.borrow().is_blank()))
+    }
+
+    /// Whether the tab waits for its file to be read (`tab.isPreparing`).
+    pub fn is_loading(&self, tab_id: &str) -> bool {
+        self.loading.iter().any(|tab| tab == tab_id)
+    }
+
+    /// A tab under the file's name that shows nothing until [`Workspace::finish_loading`].
+    pub fn begin_loading(&mut self, path: &str) -> Result<String, String> {
+        let id = match self.blank_in_front() {
+            Some(id) => id,
+            None => self.new_design()?,
+        };
+        if let Some(app) = self.apps.get(&id) {
+            app.borrow_mut().name = Some(app_documents::files::document_name_from_fig_path(path));
+        }
+        self.loading.push(id.clone());
+        self.sync_tabs();
+        Ok(id)
+    }
+
+    /// Reads the file into its waiting tab; `None` when the tab was closed meanwhile. A file that
+    /// cannot be read takes its tab with it.
+    pub fn finish_loading(&mut self, tab_id: &str, path: &str) -> Option<Result<(), String>> {
+        self.loading.retain(|tab| tab != tab_id);
+        self.registry.get_tab(tab_id)?;
+        Some(match self.read_path(path) {
+            Ok(app) => {
+                self.apps
+                    .insert(tab_id.to_owned(), Rc::new(RefCell::new(app)));
+                self.sync_tabs();
+                self.remember_recent(path);
+                self.show_active();
+                Ok(())
+            }
+            Err(error) => {
+                self.remove_tab(tab_id);
+                Err(error)
+            }
+        })
+    }
+
     /// Opens a document the app carries, from its `.fig` bytes, in a new tab: it has a name but no
     /// file, and nothing to save.
     pub fn open_bytes(&mut self, name: &str, bytes: &[u8]) -> Result<String, String> {
         let (width, height) = self.canvas_size;
         let mut app = App::open_bytes(bytes, width, height, self.theme)?;
+        app.name = Some(name.to_owned());
         self.seed_view_preferences(&mut app);
         let _ = app.services.recovery.set_enabled(self.recovery_enabled());
         app.services
@@ -479,6 +569,15 @@ impl Workspace {
     /// Stored as the plain string, as `useLocalStorage` writes a string ref.
     pub fn set_recent_sort(&mut self, sort: &str) {
         self.storage.set(RECENT_FILES_SORT_STORAGE_KEY, sort);
+    }
+
+    /// A value of its own in the app's storage (`useLocalStorage(key)`).
+    pub fn stored(&self, key: &str) -> Option<String> {
+        self.storage.get(key)
+    }
+
+    pub fn store(&mut self, key: &str, value: &str) {
+        self.storage.set(key, value);
     }
 
     /// `pairdraw:home-files-view`: `grid` or `list`.

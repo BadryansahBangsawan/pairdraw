@@ -4,7 +4,6 @@
 
 use std::cell::RefCell;
 use std::rc::{Rc, Weak};
-use std::time::Duration;
 
 use slint::{ComponentHandle as _, Model as _, ModelRc, SharedString, VecModel};
 use ui_commands::{
@@ -23,10 +22,11 @@ use crate::menu::{
     NATIVE_FEATURES, NativeEntry, NativeKind, accelerator_key_parts, native_entries,
 };
 use crate::workspace::Workspace;
-use crate::{App, MainWindow, MenuModel, PaletteRow, Theme, ToastData};
+use crate::{App, MainWindow, MenuModel, PaletteRow, Theme};
 
 include!(concat!(env!("OUT_DIR"), "/menu-ui/menu_checked.rs"));
 
+mod alert;
 mod boards;
 mod canvas;
 mod code;
@@ -36,23 +36,30 @@ pub mod context_menu;
 mod design_check;
 mod dp;
 mod dp2;
+mod drafts;
 mod exports;
 mod fonts;
 mod home;
+pub mod home_lists;
 mod icons;
 mod layer_icons;
+mod layer_tree;
 mod memory;
 mod num;
 mod paint;
 mod panels;
 mod panes;
 pub mod prototype;
+mod recovered;
 mod reorder;
 pub mod services;
 mod settings;
 mod sh;
 mod side_layout;
+pub mod states;
 mod thumbnails;
+pub mod toasts;
+mod toolbar;
 mod tools;
 mod tour;
 mod u4;
@@ -1017,18 +1024,6 @@ pub enum ToastTone {
     Error,
 }
 
-struct Toast {
-    id: i32,
-    message: String,
-    tone: ToastTone,
-    count: i32,
-    copied: bool,
-    timer: slint::Timer,
-}
-
-/// `TOAST_LIMIT`.
-const TOAST_LIMIT: usize = 5;
-
 // ---------------------------------------------------------------------------------------------
 // Shell
 
@@ -1065,7 +1060,7 @@ pub struct Shell {
     palette_nav: Vec<PaletteGroup>,
     palette_rows: Vec<(bool, Option<PaletteItem>)>,
     palette_highlighted: i32,
-    toasts: Vec<Toast>,
+    toasts: Vec<toasts::Toast>,
     next_toast: i32,
     self_ref: Weak<RefCell<Shell>>,
     /// This window's name in the app (`windows.rs`).
@@ -1078,6 +1073,14 @@ pub struct Shell {
     home_ids: Vec<String>,
     /// Why a recent file did not open (`openError`), shown above the list.
     home_open_error: String,
+    home_lists: home_lists::HomeLists,
+    /// What the open question of `alert.slint` is about.
+    question: Option<alert::QuestionKind>,
+    recovered: recovered::Recovered,
+    /// The tab whose name is being typed.
+    renaming_tab: Option<String>,
+    toolbar_dragged: Option<toolbar::Dragged>,
+    loading_screen: bool,
     settings_open: bool,
     settings_section: String,
     /// The tab whose close waits on the unsaved-changes prompt.
@@ -1682,6 +1685,9 @@ impl Shell {
         if self.context_menu_open() {
             return self.context_menu_key(event);
         }
+        if self.home_key(event) {
+            return true;
+        }
         let mac = cfg!(target_os = "macos");
         let platform_modifier = if mac {
             event.meta_key && !event.ctrl_key
@@ -1827,12 +1833,6 @@ impl Shell {
         let app = app.borrow();
         let graph = app.document.graph();
         let current = app.page_id.clone();
-        let divider = |name: &str| {
-            !name.is_empty()
-                && name
-                    .chars()
-                    .all(|c| matches!(c, '-' | '–' | '—' | '*') || c.is_whitespace())
-        };
         let pages: Vec<(scene_graph::types::JsString, String)> = graph
             .get_pages(false)
             .into_iter()
@@ -1844,7 +1844,7 @@ impl Shell {
                     .map(scene_graph::types::JsString::spelled)
                     .unwrap_or_default();
                 let empty = graph.get_children(&id).is_empty();
-                (!(empty && divider(&name))).then_some((id, name))
+                (!(empty && layer_tree::names_divider(&name))).then_some((id, name))
             })
             .collect();
         let item =
@@ -2122,85 +2122,6 @@ impl Shell {
     }
 
     // -- toasts -------------------------------------------------------------------------------
-
-    /// `toast.info/warning/error(message)`: same message and tone add to the count.
-    pub fn toast(&mut self, message: &str, tone: ToastTone) {
-        let duration = Duration::from_millis(match tone {
-            ToastTone::Error => 10_000,
-            _ => 3_000,
-        });
-        let existing = self
-            .toasts
-            .iter()
-            .position(|toast| toast.message == message && toast.tone == tone);
-        let id = match existing {
-            Some(at) => {
-                self.toasts[at].count += 1;
-                self.toasts[at].id
-            }
-            None => {
-                self.next_toast += 1;
-                self.toasts.push(Toast {
-                    id: self.next_toast,
-                    message: message.to_owned(),
-                    tone,
-                    count: 1,
-                    copied: false,
-                    timer: slint::Timer::default(),
-                });
-                while self.toasts.len() > TOAST_LIMIT {
-                    self.toasts.remove(0);
-                }
-                self.next_toast
-            }
-        };
-        if let Some(toast) = self.toasts.iter().find(|toast| toast.id == id) {
-            let shell = self.self_ref.clone();
-            toast
-                .timer
-                .start(slint::TimerMode::SingleShot, duration, move || {
-                    if let Some(shell) = shell.upgrade() {
-                        shell.borrow_mut().dismiss_toast(id);
-                    }
-                });
-        }
-        self.sync_toasts();
-    }
-
-    pub fn dismiss_toast(&mut self, id: i32) {
-        self.toasts.retain(|toast| toast.id != id);
-        self.sync_toasts();
-    }
-
-    pub fn copy_toast(&mut self, id: i32) {
-        let Some(toast) = self.toasts.iter_mut().find(|toast| toast.id == id) else {
-            return;
-        };
-        if copy_to_clipboard(&toast.message) {
-            toast.copied = true;
-        }
-        self.sync_toasts();
-    }
-
-    fn sync_toasts(&self) {
-        let Some(window) = self.window() else { return };
-        let data: Vec<ToastData> = self
-            .toasts
-            .iter()
-            .map(|toast| ToastData {
-                id: toast.id,
-                message: toast.message.as_str().into(),
-                tone: match toast.tone {
-                    ToastTone::Default => 0,
-                    ToastTone::Warning => 1,
-                    ToastTone::Error => 2,
-                },
-                count: toast.count,
-                copied: toast.copied,
-            })
-            .collect();
-        window.set_toasts(ModelRc::new(VecModel::from(data)));
-    }
 }
 
 /// `navigator.clipboard.writeText`: the macOS pasteboard through `pbcopy`.
@@ -2339,6 +2260,12 @@ pub fn install(
             home_query: String::new(),
             home_ids: Vec::new(),
             home_open_error: String::new(),
+            home_lists: home_lists::HomeLists::default(),
+            question: None,
+            recovered: recovered::Recovered::default(),
+            renaming_tab: None,
+            toolbar_dragged: None,
+            loading_screen: false,
             settings_open: false,
             settings_section: String::new(),
             pending_close: None,
@@ -2397,6 +2324,7 @@ pub fn install(
             apply_theme(window, shell.resolved_theme(), &shell.accent);
         }
         shell.refresh_workspace();
+        shell.focus_home_search();
     }
     commands::install(window, &shell);
     panels::install(window, &shell);
@@ -2414,6 +2342,12 @@ pub fn install(
     u9p2::install(window, &shell);
     ui5::install(window, &shell);
     context_menu::install(window, &shell);
+    home::install(window, &shell);
+    home_lists::install(window, &shell);
+    layer_tree::install(window, &shell);
+    toolbar::install(window, &shell);
+    states::install(window, &shell);
+    alert::install(window, &shell);
     icons::install(window, &shell);
     prototype::install(window, &shell);
     components::install(window, &shell);
@@ -2514,13 +2448,7 @@ pub fn install(
     }
     {
         let with = with.clone();
-        window.on_open_recent(move |id| with(&|shell| shell.open_recent(&id)));
-    }
-    {
-        let with = with.clone();
-        window.on_recent_action(move |id, index| {
-            with(&|shell| shell.recent_action(&id, index.max(0) as usize))
-        });
+        window.on_open_recent(move |id| with(&|shell| shell.open_home_entry(&id)));
     }
     {
         let with = with.clone();
@@ -2807,6 +2735,10 @@ pub fn install(
     {
         let with = with.clone();
         window.on_toast_dismiss(move |id| with(&|shell| shell.dismiss_toast(id)));
+    }
+    {
+        let with = with.clone();
+        window.on_toast_action(move |id| with(&|shell| shell.run_toast_action(id)));
     }
     {
         let with = with.clone();

@@ -1085,10 +1085,7 @@ pub fn dispatch(shell: &mut Shell, id: &str) -> Option<bool> {
             Some(true)
         }
         "about" => {
-            shell.toast(
-                &format!("Pairdraw {}", env!("CARGO_PKG_VERSION")),
-                ToastTone::Default,
-            );
+            shell.open_about();
             Some(true)
         }
         "autosave" => {

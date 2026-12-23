@@ -10,13 +10,16 @@ export struct ContextRowData {
     separator: bool,
     label: string,
     shortcut: string,
-    /// 0 none, 1 pencil, 2 trash.
+    /// 0 none, 1 pencil, 2 trash, 3 square-check, 4 square-dashed, 5 copy, 6 clock-fading,
+    /// 7 trash-2, 8 sliders, 9 arrow-up, 10 arrow-down, 11 link-2, 12 unlink-2.
     icon: int,
     /// Opens a submenu.
     sub: bool,
     enabled: bool,
     /// Component purple.
     component: bool,
+    /// Drawn in the error colour.
+    danger: bool,
     /// The distance from the first row.
     top: length,
 }
@@ -130,8 +133,19 @@ component MenuRow inherits Rectangle {
                     Image {
                         width: 14px;
                         height: 14px;
-                        source: root.data.icon == 1 ? @image-url("icons/pencil.svg") : @image-url("icons/trash.svg");
-                        colorize: Theme.muted;
+                        source: root.data.icon == 1 ? @image-url("icons/pencil.svg")
+                            : root.data.icon == 3 ? @image-url("icons/square-check.svg")
+                            : root.data.icon == 4 ? @image-url("icons/square-dashed.svg")
+                            : root.data.icon == 5 ? @image-url("icons/copy.svg")
+                            : root.data.icon == 6 ? @image-url("icons/clock-fading.svg")
+                            : root.data.icon == 7 ? @image-url("icons/trash-2.svg")
+                            : root.data.icon == 8 ? @image-url("icons/sliders-horizontal.svg")
+                            : root.data.icon == 9 ? @image-url("icons/arrow-up.svg")
+                            : root.data.icon == 10 ? @image-url("icons/arrow-down.svg")
+                            : root.data.icon == 11 ? @image-url("icons/link-2.svg")
+                            : root.data.icon == 12 ? @image-url("icons/unlink-2.svg")
+                            : @image-url("icons/trash.svg");
+                        colorize: root.data.danger ? Theme.error : Theme.muted;
                         accessible-role: none;
                     }
                 }
@@ -144,7 +158,7 @@ component MenuRow inherits Rectangle {
                     font-size: 12px;
                     letter-spacing: Theme.tracking;
                     color: root.data.component ? (root.data.enabled ? Theme.component : Theme.component.with-alpha(0.4))
-                        : root.data.enabled ? Theme.surface : Theme.muted.with-alpha(0.5);
+                        : root.data.danger ? Theme.error : root.data.enabled ? Theme.surface : Theme.muted.with-alpha(0.5);
                     accessible-role: none;
                 }
                 if root.data.shortcut != "" || root.data.sub: Rectangle {

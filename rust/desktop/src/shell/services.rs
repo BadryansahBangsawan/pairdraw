@@ -680,7 +680,7 @@ impl Shell {
         self.refresh_workspace();
     }
 
-    fn apply_recovery_effect(
+    pub(super) fn apply_recovery_effect(
         &mut self,
         app: &std::rc::Rc<std::cell::RefCell<crate::App>>,
         effect: RecoveryEffect,
@@ -774,6 +774,7 @@ impl Shell {
                 self.run_autosave_for(&tab_id, req.version);
                 any_changed = true;
             }
+            any_changed |= self.tick_draft(&app);
             let recovery_effect = app.borrow_mut().services.recovery.tick(clock_ms);
             if recovery_effect != RecoveryEffect::None {
                 self.apply_recovery_effect(&app, recovery_effect);
@@ -1129,6 +1130,10 @@ impl Shell {
     /// prompt was opened and the exit will run once the user finishes answering.
     pub fn request_quit(&mut self) -> bool {
         self.flush_all_autosaves();
+        let open = self.workspace.borrow().document_tabs();
+        for (_, _, app) in &open {
+            self.persist_draft(app);
+        }
         let docs: Vec<(i64, String, String, bool)> = self
             .workspace
             .borrow()
@@ -1337,6 +1342,7 @@ impl Shell {
                 if discarded.contains(id) {
                     let copy_id = app.borrow().services.recovery.id().to_owned();
                     let _ = self.workspace.borrow_mut().recovery_store.remove(&copy_id);
+                    self.discard_draft(app);
                 }
             }
         }

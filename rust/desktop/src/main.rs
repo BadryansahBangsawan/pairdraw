@@ -16,6 +16,7 @@ mod u14_scene;
 mod u14_shots;
 mod u17_scene;
 mod u17_shots;
+mod u18a_shots;
 mod ui5_shots;
 mod variables_shots;
 mod win_shots;
@@ -72,6 +73,28 @@ impl Shared {
         self.workspace.borrow().active_app()
     }
 
+    /// The canvas could not start or draw: the window says so and offers another attempt.
+    fn fail(&mut self, ui: &MainWindow, error: String) {
+        eprintln!("[Canvas] {error}");
+        self.failed = Some(error);
+        pairdraw_desktop::shell::states::show_canvas_failure(ui, true);
+    }
+
+    /// "Try again": the drawing surface is made anew.
+    fn retry_canvas(&mut self, ui: &MainWindow) {
+        self.failed = None;
+        self.gpu = None;
+        if self.device.is_none() {
+            self.fail(ui, "no graphics device".to_owned());
+            return;
+        }
+        self.resize_gpu(ui);
+        self.redraw(ui);
+        if self.failed.is_none() {
+            pairdraw_desktop::shell::states::show_canvas_failure(ui, false);
+        }
+    }
+
     /// Draws the canvas into the texture if the app changed since the last draw; no per-frame
     /// redraw when idle.
     fn redraw(&mut self, ui: &MainWindow) {
@@ -125,7 +148,7 @@ impl Shared {
             }
             Err(error) => {
                 drop(app);
-                self.failed = Some(error);
+                self.fail(ui, error);
             }
         }
     }
@@ -186,9 +209,9 @@ impl Shared {
                         }
                         ui.set_canvas(image);
                     }
-                    Err(error) => self.failed = Some(error),
+                    Err(error) => self.fail(ui, error),
                 },
-                Err(error) => self.failed = Some(error),
+                Err(error) => self.fail(ui, error),
             }
         }
     }
@@ -600,7 +623,10 @@ fn run_shot(options: &Options, out: &str, state: &str) -> Result<(), String> {
             | "settings-mcp-tools"
             | "ui5-home"
             | "ui5-credentials"
-    ) || state.starts_with("win-");
+    ) || state.starts_with("win-")
+        || state
+            .strip_prefix("u18-")
+            .is_some_and(u18a_shots::starts_at_home);
     let mut storage = shot_storage(matches!(
         state,
         "home-recent" | "settings" | "ui5-home" | "ui5-credentials"
@@ -609,6 +635,9 @@ fn run_shot(options: &Options, out: &str, state: &str) -> Result<(), String> {
         && let Some(file) = &options.file
     {
         ui5_shots::use_as_recent(&mut storage, file);
+    }
+    if state.starts_with("u18-") && state != "u18-home-empty" {
+        u18a_shots::use_demo_recents(&mut storage);
     }
     let file = if home_state {
         None
@@ -925,6 +954,24 @@ fn run_shot(options: &Options, out: &str, state: &str) -> Result<(), String> {
                 None => ui5_shots::show(&shell, &ui5[4..])?,
             }
             let png = pairdraw_desktop::snapshot_headless_with_overlays(2.0)?;
+            std::fs::write(out, &png).map_err(|error| format!("write {out}: {error}"))?;
+            println!("shot {state} -> {out}");
+            return Ok(());
+        }
+        u18 if u18.starts_with("u18-") => {
+            // Home has no canvas to draw over.
+            let snapshot = if home_state {
+                pairdraw_desktop::snapshot_headless
+            } else {
+                if u18 != "u18-layers" {
+                    shell.borrow_mut().dispatch("new");
+                }
+                pairdraw_desktop::snapshot_headless_with_overlays
+            };
+            snapshot(2.0)?;
+            pairdraw_desktop::install_system_fonts();
+            u18a_shots::show(&shell, &u18[4..])?;
+            let png = snapshot(2.0)?;
             std::fs::write(out, &png).map_err(|error| format!("write {out}: {error}"))?;
             println!("shot {state} -> {out}");
             return Ok(());
@@ -2579,13 +2626,26 @@ fn build_gui_window(
                             ui.set_canvas(image);
                             state.redraw(&ui);
                         }
-                        Err(error) => state.failed = Some(error),
+                        Err(error) => state.fail(&ui, error),
                     },
-                    Err(error) => state.failed = Some(error),
+                    Err(error) => state.fail(&ui, error),
                 }
             })
             .map_err(|error| format!("rendering notifier: {error}"))?;
     }
+
+    {
+        let shared = Rc::downgrade(&shared);
+        let ui_weak = ui.as_weak();
+        ui.global::<pairdraw_desktop::StatesUi>().on_retry(move || {
+            if let (Some(shared), Some(ui)) = (shared.upgrade(), ui_weak.upgrade())
+                && let Ok(mut state) = shared.try_borrow_mut()
+            {
+                state.retry_canvas(&ui);
+            }
+        });
+    }
+    shell.borrow_mut().set_loading_screen(true);
 
     // A display's backing scale can change without a logical resize (moving between monitors):
     // Slint's winit adapter exposes the winit event before it handles it, so the texture is

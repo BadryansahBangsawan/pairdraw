@@ -2,26 +2,11 @@
 //! pointer events into `core_editor::canvas_input`, the cursor per tool, the keys the canvas
 //! takes itself (Escape, arrows, Delete, Space) and the text field that types into a text layer.
 
-use slint::{ModelRc, SharedString, VecModel};
+use slint::{ComponentHandle as _, ModelRc, SharedString, VecModel};
 use ui_commands::{NudgeEvent, NudgePreferences, NudgeState, nudge_for_key};
 
 use super::Shell;
 use crate::{FlyoutRow, Modifiers, PointerKind, ToolButtonData};
-
-/// `EDITOR_TOOLS` (`packages/core/src/editor/tool-registry.ts:10`) of the design profile, as the
-/// default toolbar layout groups them; Sticky note, Shape and Connector are FigJam's tools, and
-/// Comment is slice U4.
-const TOOL_GROUPS: &[&[&str]] = &[
-    &["SELECT", "SCALE"],
-    &["FRAME", "SECTION"],
-    &["RECTANGLE", "LINE", "ELLIPSE", "POLYGON", "STAR"],
-    &["PEN", "PENCIL"],
-    &["SLICE"],
-    &["TEXT"],
-    &["STICKY"],
-    &["HAND", "ZOOM"],
-    &["COMMENT"],
-];
 
 /// The tools the canvas input runs.
 pub const RUNNABLE_TOOLS: &[&str] = &[
@@ -45,7 +30,7 @@ pub const RUNNABLE_TOOLS: &[&str] = &[
 ];
 
 /// `toolLabels` (`src/components/toolbar/labels.ts`, English).
-fn tool_label(tool: &str) -> &'static str {
+pub(super) fn tool_label(tool: &str) -> &'static str {
     match tool {
         "SELECT" => "Move",
         "SCALE" => "Scale",
@@ -69,7 +54,7 @@ fn tool_label(tool: &str) -> &'static str {
 }
 
 /// `toolShortcuts` (`TOOL_SHORTCUTS` read back per tool).
-fn tool_shortcut(tool: &str) -> &'static str {
+pub(super) fn tool_shortcut(tool: &str) -> &'static str {
     match tool {
         "SELECT" => "V",
         "SCALE" => "K",
@@ -92,7 +77,7 @@ fn tool_shortcut(tool: &str) -> &'static str {
 }
 
 /// `toolIcons` (`src/components/icons/index.ts:44`), lucide.
-fn tool_icon(tool: &str) -> slint::Image {
+pub(super) fn tool_icon(tool: &str) -> slint::Image {
     let svg: &[u8] = match tool {
         "SELECT" => include_bytes!("../../ui/icons/mouse-pointer.svg"),
         "SCALE" => include_bytes!("../../ui/icons/scaling.svg"),
@@ -249,9 +234,16 @@ impl Shell {
                 .find(|(first, _)| *first == group[0])
                 .map_or(group[0], |(_, chosen)| *chosen)
         };
-        let tools: Vec<ToolButtonData> = TOOL_GROUPS
+        let groups = self.toolbar_layout().shown();
+        let tools: Vec<ToolButtonData> = groups
             .iter()
             .map(|group| {
+                if app_documents::preferences::TOOLBAR_ACTIONS.contains(&group[0]) {
+                    return ToolButtonData {
+                        id: group[0].into(),
+                        ..ToolButtonData::default()
+                    };
+                }
                 let shown = selection(group);
                 ToolButtonData {
                     id: shown.into(),
@@ -264,6 +256,17 @@ impl Shell {
                 }
             })
             .collect();
+        // Each button is 30px with 2px between; a flyout adds its 12px chevron.
+        let above = |entry: &str| -> f32 {
+            groups
+                .iter()
+                .take_while(|group| !group.contains(&entry))
+                .map(|group| if group.len() > 1 { 44.0 } else { 32.0 })
+                .sum()
+        };
+        window
+            .global::<crate::ToolbarUi>()
+            .set_insert_icon_top(6.0 + above("insert-icon"));
         window.set_tools(ModelRc::new(VecModel::from(tools)));
         window.set_toolbar_label("Toolbar".into());
         window.set_canvas_cursor(tool_cursor(tool, panning, space, self.alt_held));
@@ -283,7 +286,7 @@ impl Shell {
             }
         }
         if let Some(group) = &self.flyout_group {
-            let rows: Vec<FlyoutRow> = TOOL_GROUPS
+            let rows: Vec<FlyoutRow> = groups
                 .iter()
                 .find(|g| g[0] == group.as_str())
                 .map(|g| {
@@ -309,7 +312,8 @@ impl Shell {
         let Some(name) = RUNNABLE_TOOLS.iter().find(|t| **t == tool) else {
             return;
         };
-        if let Some(group) = TOOL_GROUPS.iter().find(|g| g.contains(name)) {
+        let groups = self.toolbar_layout().shown();
+        if let Some(group) = groups.iter().find(|g| g.contains(name)) {
             self.flyout_selected.retain(|(first, _)| *first != group[0]);
             self.flyout_selected.push((group[0], name));
         }
@@ -353,10 +357,11 @@ impl Shell {
 
     /// A flyout's chevron: opens its menu, or closes it when it is open.
     pub fn toggle_flyout(&mut self, tool: &str) {
-        let group = TOOL_GROUPS
+        let groups = self.toolbar_layout().shown();
+        let group = groups
             .iter()
             .position(|g| g.contains(&tool))
-            .map(|index| (index, TOOL_GROUPS[index][0]));
+            .map(|index| (index, groups[index][0]));
         let next = group.map(|(_, first)| first.to_owned());
         self.flyout_group = if self.flyout_group == next {
             None
@@ -370,7 +375,7 @@ impl Shell {
                 + 8.0
                 + 8.0
                 + 6.0
-                + TOOL_GROUPS[..index]
+                + groups[..index]
                     .iter()
                     .map(|g| 32.0 + if g.len() > 1 { 12.0 } else { 0.0 })
                     .sum::<f32>();

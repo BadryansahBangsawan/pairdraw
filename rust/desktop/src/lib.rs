@@ -95,6 +95,9 @@ pub struct App {
     pinch_base: Option<Viewport>,
     /// The file the document was opened from or last saved to.
     pub path: Option<String>,
+    /// The name the document has when its file does not give it: a draft's, a copy's, or the one
+    /// typed in its tab.
+    pub name: Option<String>,
     /// `undo.changes()` when the document was opened or last saved: `hasUnsavedChanges()` is a
     /// history change since then.
     saved_changes: u64,
@@ -350,7 +353,7 @@ impl App {
             .recovery
             .adopt_recovery_snapshot(snapshot_id.to_owned());
         // Force unsaved so closing prompts to save the recovered document.
-        app.saved_changes = app.saved_changes.wrapping_sub(1);
+        app.mark_changed();
         Ok(app)
     }
 
@@ -407,6 +410,7 @@ impl App {
             path: None,
             saved_changes: 0,
             mcp_edits: 0,
+            name: None,
             saved_mcp_edits: 0,
             input: core_editor::canvas_input::CanvasInput::default(),
             frame: std::cell::Cell::new(0),
@@ -481,10 +485,25 @@ impl App {
 
     /// Document display name derived from the file path, or `"Untitled"`.
     pub fn document_name(&self) -> String {
-        self.path
-            .as_deref()
-            .map(app_documents::files::document_name_from_fig_path)
+        self.name
+            .clone()
+            .or_else(|| {
+                self.path
+                    .as_deref()
+                    .map(app_documents::files::document_name_from_fig_path)
+            })
             .unwrap_or_else(|| "Untitled".to_owned())
+    }
+
+    /// `changes.markChanged()`: a change the history does not hold, such as a new name.
+    pub fn mark_changed(&mut self) {
+        self.mcp_edits = self.mcp_edits.saturating_add(1);
+    }
+
+    /// `changes.markSaved()`: everything up to now is kept somewhere.
+    pub fn mark_saved(&mut self) {
+        self.saved_changes = self.editor.undo.changes();
+        self.saved_mcp_edits = self.mcp_edits;
     }
 
     /// Exports `.fig` bytes without modifying `path` or `saved_changes` (for recovery snapshots).
@@ -503,6 +522,8 @@ impl App {
         let revision = self.editor.undo.changes();
         let unsaved = self.has_unsaved_changes();
         self.services.sync_revision(revision, unsaved);
+        self.services
+            .sync_draft(revision.saturating_add(self.mcp_edits));
     }
 
     /// Reloads the document from `self.path`, replacing its graph and editor state while
@@ -537,9 +558,11 @@ impl App {
         self.services.note_write_started();
         match self.services.write_atomic(path, &bytes) {
             Ok(()) => {
+                if self.path.as_deref() != Some(path) {
+                    self.name = None;
+                }
                 self.path = Some(path.to_owned());
-                self.saved_changes = self.editor.undo.changes();
-                self.saved_mcp_edits = self.mcp_edits;
+                self.mark_saved();
                 let _ = self.services.note_saved(path, self.saved_changes);
                 Ok(())
             }

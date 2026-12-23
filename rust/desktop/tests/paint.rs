@@ -10,7 +10,7 @@ use desktop_media::http::{
 use i_slint_backend_testing::{AccessibleRole as Role, ElementHandle, ElementRoot as _};
 use pairdraw_desktop::shell::FilePicker;
 use pairdraw_desktop::{
-    App, MainWindow, Paint, Panels, U8, headless_app, headless_shell, headless_window,
+    App, MainWindow, Paint, Panels, StatesUi, U8, headless_app, headless_shell, headless_window,
 };
 use pairdraw_mcp_host::HttpClientSource;
 use scene_graph::types::{
@@ -729,20 +729,20 @@ fn color_panel() {
     key(Key::Escape);
 
     // A Display P3 document shows the notice until it is dismissed.
-    assert!(!paint.get_gamut_banner());
+    assert!(!window.global::<StatesUi>().get_notice());
     with(|app| app.document.graph_mut().document_color_space = JsString::from("display-p3"));
     headless_shell()
         .expect("shell")
         .borrow_mut()
         .refresh_panels(true);
-    assert!(paint.get_gamut_banner());
+    assert!(window.global::<StatesUi>().get_notice());
     click("Dismiss", Role::Button);
-    assert!(!paint.get_gamut_banner());
+    assert!(!window.global::<StatesUi>().get_notice());
     headless_shell()
         .expect("shell")
         .borrow_mut()
         .refresh_panels(true);
-    assert!(!paint.get_gamut_banner());
+    assert!(!window.global::<StatesUi>().get_notice());
 }
 
 fn effect_settings() {

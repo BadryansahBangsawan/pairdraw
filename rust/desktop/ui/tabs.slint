@@ -1,0 +1,376 @@
+// The document tabs in the top bar (`TabBar.vue`, `src/theme/tab-bar.ts`): the tabs in a row that
+// scrolls once the bar runs out of room, the chevron toward the hidden ones, and the `+`.
+// `src/shell/home.rs` fills them.
+
+import { UiThemeDark as Tokens } from "../../shared/ui-theme/ui/theme.slint";
+import { Theme } from "shell-theme.slint";
+import { Tip } from "tooltip.slint";
+import { Spinner } from "parts.slint";
+
+/// A tab of the tab bar (`allTabs`).
+export struct TabData {
+    id: string,
+    name: string,
+    home: bool,
+    new-file: bool,
+    active: bool,
+    dirty: bool,
+    /// Its document is still being read.
+    preparing: bool,
+    /// Its name is being typed.
+    editing: bool,
+    /// `files.closeTab({ name })`.
+    close-label: string,
+}
+
+export global TabsUi {
+    /// `files.preparingDocument`.
+    in-out property <string> preparing-label;
+    /// `menu.documentName`.
+    in-out property <string> name-label;
+    /// Whether the row slides (`animationsEnabled`).
+    in-out property <bool> animated: true;
+    callback rename-started(string);
+    callback renamed(string, string);
+    callback rename-cancelled();
+}
+
+/// One tab of `TabBar.vue` (`src/theme/tab-bar.ts`): `item: h-7 max-w-48 min-w-24 rounded-chip
+/// pe-1`, the trigger `ps-2.5 pe-1.5 gap-1.5 text-xs` with its `size-3.5` icon at 60%, the dirty
+/// dot `size-1.5 bg-accent` and the `size-5` close button; Home is the house icon alone (`px-2`).
+/// The tab in front is the raised pill (`bg-raised ring-1 ring-border shadow-xs`).
+component TabItem inherits Rectangle {
+    in property <TabData> data;
+    in property <string> label;
+    in property <string> home-label;
+    in property <string> close-label;
+    in property <string> unsaved-label;
+    callback select();
+    callback close();
+    /// A double click on the tab in front.
+    callback rename();
+    property <bool> close-hovered;
+    property <bool> dot-hovered;
+    property <bool> hovered: touch.has-hover || root.close-hovered || root.dot-hovered;
+    property <color> ink: root.data.active || root.hovered ? Theme.surface : Theme.muted;
+    height: Tokens.spacing * 7;
+    width: root.data.home ? Tokens.spacing * 2 * 2 + Tokens.spacing * 3.5
+        : clamp(Tokens.spacing * 2.5 + Tokens.spacing * 3.5 + Tokens.spacing * 1.5 + measure.preferred-width
+            + (root.data.dirty ? Tokens.spacing * 1.5 + Tokens.spacing * 1.5 : 0px)
+            + Tokens.spacing * 1.5 + Tokens.spacing * 1.5 + Tokens.spacing * 5 + Tokens.spacing * 1,
+            Tokens.spacing * 24, Tokens.spacing * 48);
+    border-radius: Tokens.radius-chip;
+    background: root.data.active ? Theme.raised : root.hovered ? Theme.hover : transparent;
+    border-width: root.data.active ? 1px : 0px;
+    border-color: Theme.border;
+    drop-shadow-color: root.data.active ? Theme.black.with-alpha(0.05) : transparent;
+    drop-shadow-blur: 2px;
+    drop-shadow-offset-y: 1px;
+    accessible-role: tab;
+    accessible-label: root.data.home ? root.home-label : root.label;
+    accessible-item-selected: root.data.active;
+    accessible-action-default => { root.select(); }
+    // Measures the name for the tab's width (`max-w-48 min-w-24`).
+    measure := Text {
+        visible: false;
+        text: root.label;
+        font-family: Theme.font-ui;
+        font-size: 12px;
+        accessible-role: none;
+    }
+    touch := TouchArea {
+        mouse-cursor: pointer;
+        pointer-event(event) => {
+            // A middle click closes a document tab (`onMiddleClick`).
+            if (event.kind == PointerEventKind.down && event.button == PointerEventButton.middle && !root.data.home) {
+                root.close();
+            }
+        }
+        clicked => { root.select(); }
+        double-clicked => {
+            if (root.data.active && !root.data.home && !root.data.new-file) { root.rename(); }
+        }
+    }
+    HorizontalLayout {
+        padding-left: root.data.home ? Tokens.spacing * 2 : root.data.editing ? Tokens.spacing * 1.5 : Tokens.spacing * 2.5;
+        padding-right: root.data.home ? Tokens.spacing * 2 : Tokens.spacing * 1;
+        spacing: Tokens.spacing * 1.5;
+        alignment: start;
+        if !root.data.editing: VerticalLayout {
+            alignment: center;
+            // `PreparationIndicator.vue`: `size-3 text-primary`.
+            if root.data.preparing: Rectangle {
+                width: Tokens.spacing * 3;
+                height: Tokens.spacing * 3;
+                accessible-role: progress-indicator;
+                accessible-label: TabsUi.preparing-label;
+                Spinner { size: parent.width; ink: Theme.primary; }
+            }
+            if !root.data.preparing: Image {
+                width: Tokens.spacing * 3.5;
+                height: Tokens.spacing * 3.5;
+                source: root.data.home ? @image-url("icons/house.svg") : @image-url("icons/file.svg");
+                colorize: root.ink;
+                opacity: root.data.home ? 1 : 0.6;
+                accessible-role: none;
+            }
+        }
+        // `renameInput: ms-1.5 h-5 rounded-chip border border-accent bg-panel-field px-1 text-xs`.
+        if root.data.editing: VerticalLayout {
+            alignment: center;
+            FocusScope {
+                // What the paddings, the gap and the close button leave of the tab.
+                width: root.width - Tokens.spacing * 9;
+                height: Tokens.spacing * 5;
+                key-pressed(event) => {
+                    if (event.text == Key.Escape) {
+                        TabsUi.rename-cancelled();
+                        return accept;
+                    }
+                    // The rest stays in the field.
+                    accept
+                }
+                Rectangle {
+                    border-radius: Tokens.radius-chip;
+                    border-width: 1px;
+                    border-color: Theme.accent;
+                    background: Theme.panel-field;
+                    clip: true;
+                    TextInput {
+                        x: Tokens.spacing * 1;
+                        width: parent.width - Tokens.spacing * 2;
+                        height: 100%;
+                        vertical-alignment: center;
+                        single-line: true;
+                        font-family: Theme.font-ui;
+                        font-size: 12px;
+                        color: Theme.surface;
+                        selection-background-color: Theme.accent.with-alpha(0.35);
+                        accessible-role: text-input;
+                        accessible-label: TabsUi.name-label;
+                        accessible-value: self.text;
+                        init => {
+                            self.text = root.label;
+                            self.focus();
+                            self.select-all();
+                        }
+                        accepted => { TabsUi.renamed(root.data.id, self.text); }
+                        changed has-focus => {
+                            if (!self.has-focus) { TabsUi.renamed(root.data.id, self.text); }
+                        }
+                    }
+                }
+            }
+        }
+        if !root.data.home && !root.data.editing: HorizontalLayout {
+            horizontal-stretch: 1;
+            spacing: Tokens.spacing * 1.5;
+            padding-right: Tokens.spacing * 1.5;
+            Text {
+                horizontal-stretch: 1;
+                text: root.label;
+                vertical-alignment: center;
+                overflow: elide;
+                font-family: Theme.font-ui;
+                font-size: 12px;
+                color: root.ink;
+                accessible-role: none;
+            }
+            if root.data.dirty: VerticalLayout {
+                alignment: center;
+                Rectangle {
+                    width: Tokens.spacing * 1.5;
+                    height: Tokens.spacing * 1.5;
+                    border-radius: self.width / 2;
+                    background: Theme.accent;
+                    accessible-role: image;
+                    accessible-label: root.unsaved-label;
+                    dot-touch := TouchArea {
+                        mouse-cursor: pointer;
+                        changed has-hover => { root.dot-hovered = self.has-hover; }
+                        clicked => { root.select(); }
+                    }
+                    Tip { label: root.unsaved-label; side: "bottom"; hovered: dot-touch.has-hover; pressed: dot-touch.pressed; }
+                }
+            }
+        }
+        if !root.data.home: VerticalLayout {
+            alignment: center;
+            Rectangle {
+                width: Tokens.spacing * 5;
+                height: Tokens.spacing * 5;
+                border-radius: Tokens.radius-chip;
+                background: close-touch.has-hover ? Theme.hover : transparent;
+                opacity: root.data.active || root.hovered ? 1 : 0;
+                accessible-role: button;
+                accessible-label: root.close-label;
+                accessible-action-default => { root.close(); }
+                Image {
+                    width: Tokens.spacing * 3;
+                    height: Tokens.spacing * 3;
+                    source: @image-url("icons/x.svg");
+                    colorize: root.ink;
+                    accessible-role: none;
+                }
+                close-touch := TouchArea {
+                    mouse-cursor: pointer;
+                    changed has-hover => { root.close-hovered = self.has-hover; }
+                    clicked => { root.close(); }
+                }
+                Tip { label: root.close-label; side: "bottom"; hovered: close-touch.has-hover; pressed: close-touch.pressed; }
+            }
+        }
+    }
+}
+
+/// `newTab` and `scroll` of the theme: `size-7 rounded-chip text-muted hover:bg-hover`.
+component RowButton inherits Rectangle {
+    in property <image> icon;
+    in property <length> icon-size;
+    out property <bool> hovered: touch.has-hover;
+    out property <bool> pressed: touch.pressed;
+    callback clicked();
+    width: Tokens.spacing * 7;
+    height: Tokens.spacing * 7;
+    border-radius: Tokens.radius-chip;
+    background: touch.has-hover ? Theme.hover : transparent;
+    Image {
+        width: root.icon-size;
+        height: root.icon-size;
+        source: root.icon;
+        colorize: touch.has-hover ? Theme.surface : Theme.muted;
+        accessible-role: none;
+    }
+    touch := TouchArea {
+        mouse-cursor: pointer;
+        clicked => { root.clicked(); }
+    }
+}
+
+export component TabStrip inherits Rectangle {
+    in property <[TabData]> tabs;
+    in property <string> new-file-label;
+    in property <string> home-label;
+    in property <string> unsaved-label;
+    in property <string> tabs-label;
+    callback select-tab(string);
+    callback close-tab(string);
+    callback new-tab();
+    // `newTab: ms-1 size-7`, `scroll: mx-0.5 size-7`.
+    property <length> plus-room: Tokens.spacing * 8;
+    property <length> chevron-room: Tokens.spacing * 8;
+    property <length> content: list.preferred-width;
+    /// From sizes alone, so scrolling never changes it.
+    property <bool> overflowing: self.content + self.plus-room > self.width + 0.5px;
+    property <length> room: max(0px, self.width - self.plus-room - (self.overflowing ? self.chevron-room : 0px));
+    property <length> furthest: max(0px, self.content - self.room);
+    /// How far the row is scrolled; it keeps to its ends when the row or the bar changes size.
+    property <length> wanted;
+    property <length> offset: clamp(self.wanted, 0px, self.furthest);
+    // `EDGE_TOLERANCE_PX`.
+    property <bool> hides-start: self.overflowing && self.offset > 8px;
+    property <bool> hides-end: self.overflowing && self.furthest - self.offset > 8px;
+    property <bool> slides;
+    property <int> reveal;
+    min-width: 0px;
+    preferred-width: self.content + self.plus-room;
+    max-width: self.preferred-width;
+    accessible-role: tab-list;
+    accessible-label: root.tabs-label;
+    changed overflowing => { settle.running = true; }
+    // The row has its sizes a moment after a tab opens or comes to the front.
+    settle := Timer {
+        interval: 1ms;
+        running: false;
+        triggered => {
+            self.running = false;
+            root.reveal += 1;
+        }
+    }
+    // `scrollIntoView({ inline: 'nearest' })` with the scroller's `scroll-px-8`.
+    function show-tab(start: length, tab-width: length) {
+        root.slides = TabsUi.animated;
+        if (start - 32px < root.offset) {
+            root.wanted = max(0px, start - 32px);
+        } else if (start + tab-width + 32px > root.offset + root.room) {
+            root.wanted = min(root.furthest, start + tab-width + 32px - root.room);
+        }
+    }
+    scroller := Rectangle {
+        x: root.hides-start && !root.hides-end ? root.chevron-room : 0px;
+        width: min(root.room, root.content);
+        height: parent.height;
+        clip: true;
+        TouchArea {
+            scroll-event(event) => {
+                if (!root.overflowing) { return reject; }
+                root.slides = false;
+                let by = abs(event.delta-x) > abs(event.delta-y) ? event.delta-x : event.delta-y;
+                root.wanted = clamp(root.offset - by, 0px, root.furthest);
+                accept
+            }
+        }
+        list := HorizontalLayout {
+            x: -root.offset;
+            width: self.preferred-width;
+            height: parent.height;
+            padding-left: Tokens.spacing * 0.5;
+            padding-right: Tokens.spacing * 0.5;
+            spacing: Tokens.spacing * 1;
+            alignment: start;
+            animate x { duration: root.slides ? 250ms : 0ms; easing: ease-out; }
+            for tab in root.tabs: slot := VerticalLayout {
+                property <bool> active: tab.active;
+                property <int> reveal: root.reveal;
+                alignment: center;
+                init => { if (tab.active) { settle.running = true; } }
+                changed active => { if (self.active) { settle.running = true; } }
+                changed reveal => { if (tab.active) { root.show-tab(self.x, self.width); } }
+                TabItem {
+                    data: tab;
+                    label: tab.new-file ? root.new-file-label : tab.name;
+                    home-label: root.home-label;
+                    unsaved-label: root.unsaved-label;
+                    close-label: tab.close-label;
+                    select => { root.select-tab(tab.id); }
+                    close => { root.close-tab(tab.id); }
+                    rename => { TabsUi.rename-started(tab.id); }
+                }
+            }
+        }
+        // The masks fade 2rem of the row at a clipped side; the bar is one plain colour.
+        if root.hides-start: Rectangle {
+            x: 0;
+            width: Tokens.spacing * 8;
+            background: @linear-gradient(90deg, Theme.canvas 0%, Theme.canvas.with-alpha(0) 100%);
+        }
+        if root.hides-end: Rectangle {
+            x: parent.width - self.width;
+            width: Tokens.spacing * 8;
+            background: @linear-gradient(270deg, Theme.canvas 0%, Theme.canvas.with-alpha(0) 100%);
+        }
+    }
+    // It stands on the side of the hidden tabs and keeps its width when it switches sides. A help
+    // for the pointer only, hidden from assistive technology.
+    if root.overflowing && (root.hides-start || root.hides-end): RowButton {
+        x: root.hides-end ? root.room + Tokens.spacing * 0.5 : Tokens.spacing * 0.5;
+        y: (parent.height - self.height) / 2;
+        icon: root.hides-end ? @image-url("icons/chevron-right.svg") : @image-url("icons/chevron-left.svg");
+        icon-size: Tokens.spacing * 3.5;
+        clicked => {
+            root.slides = TabsUi.animated;
+            root.wanted = root.hides-end ? min(root.furthest, root.offset + root.room) : 0px;
+        }
+    }
+    plus := RowButton {
+        x: scroller.width + (root.overflowing ? root.chevron-room : 0px) + Tokens.spacing * 1;
+        y: (parent.height - self.height) / 2;
+        icon: @image-url("icons/plus.svg");
+        icon-size: Tokens.spacing * 4;
+        accessible-role: button;
+        accessible-label: root.new-file-label;
+        accessible-action-default => { root.new-tab(); }
+        clicked => { root.new-tab(); }
+        Tip { label: root.new-file-label; side: "bottom"; hovered: plus.hovered; pressed: plus.pressed; }
+    }
+}

@@ -1,5 +1,5 @@
 //! Shared styles in the design panel (`shared-style/`): the searchable picker of a text or grid
-//! style, the definition row that edits one, and the wide gamut notice above the window.
+//! style and the definition row that edits one.
 
 use scene_graph::types::{Field, JsString, NodeField, NodePatch, SceneNode, Slot};
 use slint::ComponentHandle as _;
@@ -8,10 +8,6 @@ use super::number_text;
 use crate::shell::Shell;
 use crate::shell::dp;
 use crate::{App, Paint, PaintStyleRow};
-
-/// Where a dismissed wide gamut notice is remembered (`ColorSpaceBanner.vue`).
-const GAMUT_DISMISSED: &str = "wide-gamut-banner-dismissed";
-const GAMUT_HELP: &str = "https://caniuse.com/mdn-api_webglrenderingcontext_drawingbufferstorage";
 
 #[derive(Default)]
 pub(super) struct StylesState {
@@ -215,36 +211,6 @@ impl Shell {
         } else {
             self.refresh_styles();
         }
-    }
-
-    // -- the wide gamut notice -----------------------------------------------------------------------
-
-    /// The canvas presents sRGB, so a Display P3 document always shows the notice until it is
-    /// dismissed.
-    pub(super) fn refresh_gamut_banner(&self) {
-        let Some(window) = self.window() else { return };
-        let wide = self.profile() == "display-p3";
-        let shows = wide
-            && self
-                .workspace
-                .borrow()
-                .storage
-                .get(GAMUT_DISMISSED)
-                .as_deref()
-                != Some("true");
-        window.global::<Paint>().set_gamut_banner(shows);
-    }
-
-    pub(super) fn gamut_help(&self) {
-        crate::shell::u9::open_external_url(GAMUT_HELP);
-    }
-
-    pub(super) fn gamut_dismiss(&mut self) {
-        self.workspace
-            .borrow_mut()
-            .storage
-            .set(GAMUT_DISMISSED, "true");
-        self.refresh_gamut_banner();
     }
 }
 

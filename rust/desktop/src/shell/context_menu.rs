@@ -13,6 +13,8 @@ use slint::platform::{PointerEventButton, WindowEvent};
 use slint::{ComponentHandle as _, ModelRc, Timer, TimerMode, VecModel};
 use ui_commands::{KeyEvent, MenuLabels as _};
 
+use super::home_lists::EntryAction;
+use super::toolbar::ToolbarAction;
 use super::{Labels, Shell, ToastTone, commands, shortcut_platform, text_or};
 use crate::clipboard::ClipboardAction;
 use crate::export::{
@@ -33,6 +35,8 @@ const GUIDE_HIT: f64 = 5.0;
 const HIT_PAD: f64 = 3.5;
 /// A press outside the menu that moves this far is a drag.
 const DRAG_START: f64 = 3.0;
+/// `min-w-44` of an entry's menu on Home.
+const ENTRY_MENU_WIDTH: f64 = 176.0;
 
 /// What an entry does.
 #[derive(Clone, Debug, PartialEq)]
@@ -58,6 +62,10 @@ pub enum MenuAction {
     CopyXPath,
     RenamePage,
     DeletePage,
+    /// An entry on Home.
+    Entry(super::home_lists::EntryAction),
+    /// The toolbar's own menu, and the options of a row of its page.
+    Toolbar(super::toolbar::ToolbarAction),
 }
 
 /// One row of a menu: a separator, an action, or a submenu.
@@ -73,7 +81,7 @@ pub struct MenuEntry {
 }
 
 impl MenuEntry {
-    fn separator() -> Self {
+    pub(super) fn separator() -> Self {
         Self::default()
     }
 
@@ -81,7 +89,7 @@ impl MenuEntry {
         self.action.is_none() && self.sub.is_empty()
     }
 
-    fn new(label: String, action: MenuAction) -> Self {
+    pub(super) fn new(label: String, action: MenuAction) -> Self {
         Self {
             label,
             action: Some(action),
@@ -102,7 +110,7 @@ impl MenuEntry {
         self
     }
 
-    fn disabled(mut self, disabled: bool) -> Self {
+    pub(super) fn disabled(mut self, disabled: bool) -> Self {
         self.disabled = disabled;
         self
     }
@@ -116,6 +124,18 @@ impl MenuEntry {
 enum MenuKind {
     Canvas,
     Page(String),
+    /// An entry of the list Home shows.
+    Entry(String),
+    Toolbar,
+    /// A row of the toolbar page of Settings.
+    ToolbarRow(String),
+}
+
+impl MenuKind {
+    /// Reka's modal menus: a press outside only closes them.
+    fn modal(&self) -> bool {
+        *self != Self::Canvas
+    }
 }
 
 /// A press outside the open menu, until its button is up.
@@ -475,11 +495,26 @@ fn rows(entries: &[MenuEntry]) -> ModelRc<ContextRowData> {
                 icon: match entry.action {
                     Some(MenuAction::RenamePage) => 1,
                     Some(MenuAction::DeletePage) => 2,
+                    Some(MenuAction::Entry(action)) => match action {
+                        EntryAction::Select => 3,
+                        EntryAction::Deselect => 4,
+                        EntryAction::SaveAs => 5,
+                        EntryAction::RemoveRecent => 6,
+                        EntryAction::DeleteDraft => 7,
+                    },
+                    Some(MenuAction::Toolbar(action)) => match action {
+                        ToolbarAction::Customize => 8,
+                        ToolbarAction::MoveUp => 9,
+                        ToolbarAction::MoveDown => 10,
+                        ToolbarAction::Group => 11,
+                        ToolbarAction::Ungroup => 12,
+                    },
                     _ => 0,
                 },
                 sub: !entry.sub.is_empty(),
                 enabled: entry.selectable(),
                 component: entry.component,
+                danger: entry.action == Some(MenuAction::Entry(EntryAction::DeleteDraft)),
                 top,
             };
             top += if separator {
@@ -581,25 +616,50 @@ impl Shell {
         self.open_context_menu(MenuKind::Page(id.to_owned()), x, y, None);
     }
 
+    /// The menu of an entry on Home, at the pointer.
+    pub(super) fn open_home_entry_menu(&mut self, id: &str, x: f64, y: f64) {
+        self.open_context_menu(MenuKind::Entry(id.to_owned()), x, y, None);
+    }
+
+    /// The menu of an entry's button, under it and flush with its right edge
+    /// (`align="end" :side-offset="4"`).
+    pub(super) fn open_home_entry_menu_below(&mut self, id: &str, right: f64, bottom: f64) {
+        self.open_home_entry_menu(id, right - ENTRY_MENU_WIDTH - 2.0, bottom + 4.0);
+    }
+
+    pub(super) fn open_toolbar_context_menu(&mut self, x: f64, y: f64) {
+        self.open_context_menu(MenuKind::Toolbar, x, y, None);
+    }
+
+    pub(super) fn open_toolbar_row_menu(&mut self, id: &str, right: f64, bottom: f64) {
+        self.open_context_menu(
+            MenuKind::ToolbarRow(id.to_owned()),
+            right - ENTRY_MENU_WIDTH - 2.0,
+            bottom + 4.0,
+            None,
+        );
+    }
+
     fn open_context_menu(&mut self, kind: MenuKind, x: f64, y: f64, cursor: Option<Vector>) {
         let Some(window) = self.window() else { return };
-        let page = matches!(kind, MenuKind::Page(_));
-        let entries = if page {
-            self.page_menu_entries()
-        } else {
-            self.canvas_menu_entries()
+        let (entries, width) = match &kind {
+            MenuKind::Page(_) => (self.page_menu_entries(), 144.0),
+            MenuKind::Entry(id) => (self.home_menu_entries(id), ENTRY_MENU_WIDTH as f32),
+            MenuKind::Toolbar => (self.toolbar_menu_entries(), 192.0),
+            MenuKind::ToolbarRow(id) => (self.toolbar_row_entries(id), ENTRY_MENU_WIDTH as f32),
+            MenuKind::Canvas => (self.canvas_menu_entries(), 224.0),
         };
         if entries.is_empty() {
             return;
         }
         let ui = window.global::<ContextMenuUi>();
         ui.set_rows(rows(&entries));
-        ui.set_label(if page {
-            Default::default()
-        } else {
+        ui.set_label(if kind == MenuKind::Canvas {
             label("viewContextMenu").into()
+        } else {
+            Default::default()
         });
-        ui.set_min_width(if page { 144.0 } else { 224.0 });
+        ui.set_min_width(width);
         ui.set_at_x(x as f32);
         ui.set_at_y(y as f32);
         ui.set_held(false);
@@ -931,7 +991,12 @@ impl Shell {
         let Some(window) = self.window() else { return };
         let ui = window.global::<ContextMenuUi>();
         if kind == 0 {
-            let modal = matches!(self.context_menu.borrow().kind, Some(MenuKind::Page(_)));
+            let modal = self
+                .context_menu
+                .borrow()
+                .kind
+                .as_ref()
+                .is_some_and(MenuKind::modal);
             self.close_context_menu();
             if !modal {
                 ui.set_held(true);
@@ -1130,6 +1195,18 @@ impl Shell {
             MenuAction::CopyXPath => {
                 let paths = self.selected_texts(node_to_xpath);
                 self.copy_menu_list(&paths, "\n", "xPath", "xPaths");
+            }
+            MenuAction::Toolbar(action) => {
+                let entry = match &kind {
+                    Some(MenuKind::ToolbarRow(id)) => id.as_str(),
+                    _ => "",
+                };
+                self.run_toolbar_action(entry, *action);
+            }
+            MenuAction::Entry(action) => {
+                if let Some(MenuKind::Entry(id)) = kind {
+                    self.run_entry_action(id, *action);
+                }
             }
             MenuAction::RenamePage | MenuAction::DeletePage => {
                 let Some(MenuKind::Page(page)) = kind else {

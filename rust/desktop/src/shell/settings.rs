@@ -52,7 +52,7 @@ const RECENT_LIMIT_PRESETS: [i64; 4] = [10, 25, 50, 100];
 const SMALL_NUDGE_PRESETS: [f64; 4] = [0.5, 1.0, 2.0, 4.0];
 const BIG_NUDGE_PRESETS: [f64; 5] = [5.0, 8.0, 10.0, 16.0, 20.0];
 
-fn icon(name: &str) -> slint::Image {
+pub(super) fn icon(name: &str) -> slint::Image {
     macro_rules! icons {
         ($($name:literal),*) => {
             match name {
@@ -62,7 +62,16 @@ fn icon(name: &str) -> slint::Image {
         };
     }
     let bytes = icons!(
-        "settings", "pen-tool", "type", "database", "bell", "image", "plug", "activity"
+        "settings",
+        "pen-tool",
+        "type",
+        "database",
+        "bell",
+        "image",
+        "plug",
+        "activity",
+        "image-plus",
+        "smile-plus"
     );
     slint::Image::load_from_svg_data(bytes).unwrap_or_default()
 }
@@ -461,7 +470,9 @@ impl Shell {
         self.refresh_credential_access();
         self.push_storage_settings_to_window();
         self.push_mcp_settings_to_window();
-        if self.settings_section == "services" {
+        if self.settings_section == "editor" {
+            self.refresh_toolbar_settings();
+        } else if self.settings_section == "services" {
             self.refresh_media_settings();
         } else if self.settings_section == "fonts" {
             self.refresh_sh_fonts();

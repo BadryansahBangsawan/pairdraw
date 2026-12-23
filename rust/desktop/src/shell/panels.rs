@@ -19,7 +19,7 @@ use scene_graph::types::{
 use slint::{ComponentHandle as _, ModelRc, SharedString, VecModel};
 
 use super::paint::{Category, paint_of_stroke};
-use super::{Shell, layer_icons};
+use super::{Shell, layer_icons, layer_tree};
 use crate::{
     App, EffectRowData, LayerRowData, LayoutGridRowData, PageRowData, PaintRowData, Panels,
 };
@@ -37,9 +37,13 @@ pub struct PanelState {
     rename_page: Option<String>,
     rename_layer: Option<String>,
     /// `selectionAnchorId`: where a Shift-click range starts.
-    anchor: Option<String>,
+    pub(super) anchor: Option<String>,
     /// The visible rows, top first.
-    rows: Vec<String>,
+    pub(super) rows: Vec<String>,
+    /// The row the arrow keys are on.
+    pub(super) focused_layer: Option<String>,
+    /// The row to bring into view once the rows are known.
+    pub(super) reveal: Option<String>,
     /// The selection the tree last saw, so a new one opens its ancestors once.
     seen_selection: Vec<String>,
     signature: Option<Signature>,
@@ -643,7 +647,8 @@ impl Shell {
             return;
         }
         // A new selection opens the layers above it (`expandSelectionAncestors`).
-        if signature.selection != state.seen_selection {
+        let selection_changed = signature.selection != state.seen_selection;
+        if selection_changed {
             for id in &app.editor.state.selected_ids {
                 let mut node = graph.node(id);
                 while let Some(parent) = node
@@ -663,14 +668,25 @@ impl Shell {
         panels.set_view(SharedString::from(state.view.as_str()));
 
         // Pages (`PagesPanel.vue`).
+        let mut top = 0.0;
         let pages: Vec<PageRowData> = graph
             .get_pages(false)
             .into_iter()
-            .map(|id| PageRowData {
-                id: id.spelled().into(),
-                name: graph.node(&id).map(name_of).unwrap_or_default().into(),
-                current: id == app.page_id,
-                editing: state.rename_page.as_deref() == Some(id.spelled().as_str()),
+            .map(|id| {
+                let name = graph.node(&id).map(name_of).unwrap_or_default();
+                let editing = state.rename_page.as_deref() == Some(id.spelled().as_str());
+                let divider = !editing && layer_tree::is_divider(graph, &id, &name);
+                let height = layer_tree::page_row_height(divider);
+                top += height;
+                PageRowData {
+                    id: id.spelled().into(),
+                    name: name.into(),
+                    current: id == app.page_id,
+                    editing,
+                    divider,
+                    top: top - height,
+                    height,
+                }
             })
             .collect();
         sync_rows(panels.get_pages(), pages, |m| panels.set_pages(m));
@@ -744,7 +760,17 @@ impl Shell {
         let listed: Vec<JsString> = ids.iter().map(|id| JsString::from(id.as_str())).collect();
         layer_icons::keep_outlines(&listed.iter().collect());
         state.rows = ids;
+        // `onSelectionChanged`: a selection made elsewhere scrolls to its first row.
+        if selection_changed && state.reveal.is_none() {
+            let shown = |id: &&String| state.rows.contains(id);
+            let first = state.seen_selection.iter().find(shown).cloned();
+            state.anchor.clone_from(&first);
+            state.focused_layer.clone_from(&first);
+            state.reveal = first;
+        }
+        let deepest = rows.iter().map(|row| row.level).max().unwrap_or(1);
         sync_rows(panels.get_layers(), rows, |m| panels.set_layers(m));
+        layer_tree::show_rows(&panels, &mut state, deepest);
 
         if state.view == "design" {
             fill_design(&panels, &app, &mut state);
@@ -889,18 +915,23 @@ impl Shell {
     /// `getReorderDestinationIndex`): the half of the row under the pointer decides the edge.
     pub(super) fn page_drop(&mut self, id: &str, y: f64) {
         let page = JsString::from(id);
+        let heights: Vec<f32> = self
+            .window()
+            .map(|window| {
+                use slint::Model as _;
+                let pages = window.global::<Panels>().get_pages();
+                pages.iter().map(|page| page.height).collect()
+            })
+            .unwrap_or_default();
         self.with_app(|app| {
             let pages = app.document.graph().get_pages(false);
             let count = pages.len();
             if count == 0 {
                 return;
             }
-            let row = (y / ROW_HEIGHT).floor();
-            if row < 0.0 || row >= count as f64 {
+            let Some((target, after)) = layer_tree::page_at(&heights, y) else {
                 return;
-            }
-            let target = row as usize;
-            let after = y - row * ROW_HEIGHT >= ROW_HEIGHT / 2.0;
+            };
             let Some(start) = pages.iter().position(|p| *p == page) else {
                 return;
             };
@@ -986,8 +1017,13 @@ impl Shell {
                 editor.enter_container_of(graph, &target);
             }
         });
-        if !range {
-            self.panels_state().anchor = Some(id.to_owned());
+        {
+            let mut state = self.panels_state();
+            if !range {
+                state.anchor = Some(id.to_owned());
+            }
+            state.focused_layer = Some(id.to_owned());
+            state.reveal = Some(id.to_owned());
         }
         self.after_panel_edit();
     }

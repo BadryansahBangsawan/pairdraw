@@ -20,6 +20,7 @@ use desktop_services::autosave::{AutosaveMachine, SaveOutcome};
 use desktop_services::credentials::{
     BackendError, CredentialBackend, CredentialStore, MemoryCredentialBackend,
 };
+use desktop_services::drafts::{DraftMachine, DraftStore, FileDraftStore};
 use desktop_services::identity::DocumentSourceIdentity;
 use desktop_services::recovery::{
     FileRecoveryStore, RecoveryEffect, RecoveryMachine, RecoverySnapshot, RecoverySnapshotInput,
@@ -200,6 +201,24 @@ impl RecoveryStoreHandle {
         store.read(id)
     }
 
+    /// The backup to offer for a file that just opened.
+    pub fn take_file_backup(
+        &mut self,
+        identity: &DocumentSourceIdentity,
+    ) -> Option<RecoverySnapshotMeta> {
+        let store = self.store.as_mut()?;
+        desktop_services::recovery::take_file_backup(identity, None, store)
+            .ok()
+            .flatten()
+    }
+
+    /// Deletes the backups of a file that was saved: they hold older changes than it does.
+    pub fn remove_file_backups(&mut self, identity: &DocumentSourceIdentity) {
+        if let Some(store) = self.store.as_mut() {
+            let _ = desktop_services::recovery::remove_file_backups(identity, None, store);
+        }
+    }
+
     pub fn remove(&mut self, id: &str) -> std::io::Result<()> {
         if let Some(list) = self.override_list.as_mut() {
             list.retain(|item| item.id != id);
@@ -214,6 +233,29 @@ impl RecoveryStoreHandle {
     pub fn dir(&self) -> Option<&Path> {
         self.store.as_ref().map(FileRecoveryStore::dir)
     }
+}
+
+/// Where new designs are kept until they are saved, shared by the app's windows.
+pub type SharedDraftStore = std::rc::Rc<std::cell::RefCell<Box<dyn DraftStore>>>;
+
+/// The drafts of this computer. An isolated run (`PAIRDRAW_DESKTOP_RECOVERY_DIR`) keeps none, so
+/// it never lists or writes the person's own.
+fn system_draft_store() -> Option<SharedDraftStore> {
+    if std::env::var_os("PAIRDRAW_DESKTOP_RECOVERY_DIR").is_some() {
+        return None;
+    }
+    let store: Box<dyn DraftStore> = Box::new(FileDraftStore::system().ok()?);
+    Some(std::rc::Rc::new(std::cell::RefCell::new(store)))
+}
+
+/// Unique file name id for a new draft.
+pub fn new_draft_id() -> String {
+    let seq = NEXT_RECOVERY_SEQ.fetch_add(1, Ordering::Relaxed);
+    format!(
+        "draft-{}-{}-{seq}",
+        std::process::id(),
+        now_epoch_ms().max(0)
+    )
 }
 
 /// Converts a `notify::EventKind` into the JSON shape `desktop_services::watch::watch_event_action`
@@ -317,6 +359,9 @@ impl FileWatcher {
 pub struct DocumentServices {
     pub autosave: AutosaveMachine,
     pub recovery: RecoveryMachine,
+    /// Keeps a new design as a draft; off until the window says there is a store for them.
+    pub drafts: DraftMachine,
+    draft_version: u64,
     pub watch: Option<OutsideWatch>,
     pub file_watcher: Option<FileWatcher>,
     pub disk_change: DiskChangeGuard,
@@ -327,6 +372,12 @@ pub struct DocumentServices {
     pub clock_ms: u64,
     /// Epoch ms when the watch was opened/saved (separate from monotonic service clock).
     pub watch_clock_ms: i64,
+}
+
+fn idle_drafts(version: u64) -> DraftMachine {
+    let mut drafts = DraftMachine::new(version);
+    drafts.set_enabled(false);
+    drafts
 }
 
 impl DocumentServices {
@@ -342,6 +393,8 @@ impl DocumentServices {
         Self {
             autosave,
             recovery,
+            drafts: idle_drafts(revision),
+            draft_version: revision,
             watch: None,
             file_watcher: None,
             disk_change: DiskChangeGuard::new(),
@@ -378,6 +431,8 @@ impl DocumentServices {
         Self {
             autosave,
             recovery,
+            drafts: idle_drafts(revision),
+            draft_version: revision,
             watch,
             file_watcher,
             disk_change,
@@ -400,6 +455,14 @@ impl DocumentServices {
         self.recovery.set_has_changes(has_unsaved);
         self.recovery
             .content_changed(revision as i64, self.clock_ms);
+    }
+
+    /// Feeds a new version of the document into its `DraftMachine`.
+    pub fn sync_draft(&mut self, version: u64) {
+        if version != self.draft_version {
+            self.draft_version = version;
+            self.drafts.content_changed(version, self.clock_ms);
+        }
     }
 
     /// Updates the document's services before a write starts.
@@ -641,6 +704,8 @@ pub fn system_mcp_client_store()
 #[derive(Clone)]
 pub struct AppStores {
     pub recovery: RecoveryStoreHandle,
+    /// `None` where new designs are not kept as drafts.
+    pub drafts: Option<SharedDraftStore>,
     pub credentials: SharedCredentialStore,
     /// `None` when the agents' config files cannot be found on this computer.
     pub mcp_clients: Option<SharedMcpClientStore>,
@@ -651,6 +716,7 @@ impl AppStores {
     pub fn system() -> Self {
         AppStores {
             recovery: RecoveryStoreHandle::system(),
+            drafts: system_draft_store(),
             credentials: system_credential_store(),
             mcp_clients: system_mcp_client_store().ok(),
             diagnostics: Default::default(),

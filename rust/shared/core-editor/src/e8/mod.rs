@@ -412,6 +412,11 @@ pub struct State {
     pub api: Option<Api>,
 }
 
+/// `syncComponentsHolding(graph, ids)` (component-sync.ts).
+fn sync_components_holding(g: &mut Graph, ids: &[JsString]) -> R<()> {
+    crate::e4::sync::sync_components_holding(g, ids)
+}
+
 /// When an edit landed, for the recorders' filters: `syncing` (pending-sync.ts) and
 /// `pending.flushing` (pending-layout.ts).
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -419,11 +424,6 @@ pub(crate) enum Phase {
     Edit,
     Syncing,
     Flushing,
-}
-
-/// `syncComponentsHolding(graph, ids)` (component-sync.ts).
-fn sync_components_holding(g: &mut Graph, ids: &[JsString]) -> R<()> {
-    crate::e4::sync::sync_components_holding(g, ids)
 }
 
 /// A value only a host object can hold (a JS function, a proxy, a bigint, a map, a set), which
@@ -853,6 +853,22 @@ impl Editor {
     /// `flushPendingComponentSync(graph, layerId)`: syncs instances first when the layer is in one
     /// (or always, without a layer).
     pub(crate) fn flush_pending_sync(&mut self, g: &mut Graph, layer: Option<&JsString>) -> R<()> {
+        self.flush_pending_sync_mode(g, layer, false)
+    }
+
+    /// The editor microtask's `flushComponentSync`: syncs the edited components' instances and
+    /// lays out the pages that changed (`syncEditedComponents`), as the scheduler does between
+    /// awaited operations.
+    fn flush_pending_sync_edited(&mut self, g: &mut Graph) -> R<()> {
+        self.flush_pending_sync_mode(g, None, true)
+    }
+
+    fn flush_pending_sync_mode(
+        &mut self,
+        g: &mut Graph,
+        layer: Option<&JsString>,
+        edited: bool,
+    ) -> R<()> {
         self.drain_figma_edits(Phase::Edit)?;
         if let Some(id) = layer {
             let in_instance = g
@@ -870,7 +886,11 @@ impl Editor {
         let left: Vec<JsString> = api.sync.previous_parent_ids.iter().cloned().collect();
         api.sync = SceneMutationImpact::new();
         let ids: Vec<JsString> = changed.iter().chain(&left).cloned().collect();
-        let synced = sync_components_holding(g, &ids);
+        let synced = if edited {
+            crate::e4::sync::sync_edited_components(g, &mut self.layout, &ids).map(|_| ())
+        } else {
+            sync_components_holding(g, &ids)
+        };
         // The sync's own writes are results: the sync recorder skips them, layout's takes them.
         self.drain_figma_edits(Phase::Syncing)?;
         if let Err(error) = synced {
@@ -1009,7 +1029,7 @@ impl Editor {
     /// edits moved, without laying out what the next read lays out (`flushPendingComponentSync`,
     /// `createConnectorRouting`'s flush). The layout impact stays pending, as in TS.
     pub(crate) fn flush_routing(&mut self, g: &mut Graph) -> R<()> {
-        self.flush_pending_sync(g, None)?;
+        self.flush_pending_sync_edited(g)?;
         self.drain_figma_edits(Phase::Edit)?;
         let impact = std::mem::take(&mut self.api()?.layout);
         let routed = self.route_connectors_for_impact(g, &impact);

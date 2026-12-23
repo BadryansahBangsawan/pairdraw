@@ -396,6 +396,8 @@ fn stalled_failure(selector: &str, expression: bool) -> Option<Failure> {
     let mut offset = 0;
     let mut pending = false;
     let mut pending_input = false;
+    let mut pending_without_lhs = false;
+    let mut ends_operand = false;
     let mut brackets = 0_i64;
     for token in &rest_tokens {
         offset = skip_space(&rest, offset);
@@ -405,9 +407,14 @@ fn stalled_failure(selector: &str, expression: bool) -> Option<Failure> {
             Tok::Sym("[") => {
                 brackets += 1;
                 pending = false;
+                pending_without_lhs = false;
+                ends_operand = false;
             }
             Tok::Sym("]") if brackets > 0 => {
                 if pending {
+                    if pending_without_lhs {
+                        return Some(message_at(selector, best, "end of input"));
+                    }
                     let expected = if pending_input {
                         EXPECTED_EXPRESSION
                     } else {
@@ -420,6 +427,9 @@ fn stalled_failure(selector: &str, expression: bool) -> Option<Failure> {
             _ if brackets == 0 => pending = false,
             _ if pending => {
                 if parser::is_operator(token) {
+                    if pending_without_lhs {
+                        return Some(message_at(selector, best, "end of input"));
+                    }
                     let expected = if pending_input {
                         EXPECTED_EXPRESSION
                     } else {
@@ -429,11 +439,15 @@ fn stalled_failure(selector: &str, expression: bool) -> Option<Failure> {
                 }
                 pending = false;
                 pending_input = false;
+                pending_without_lhs = false;
             }
             _ => {
                 if parser::is_operator(token) && !matches!(token, Tok::Sym("*")) {
                     pending = true;
                     pending_input = matches!(token, Tok::Sym(","));
+                    pending_without_lhs = !ends_operand;
+                } else {
+                    ends_operand = !matches!(token, Tok::Sym("(") | Tok::Sym(","));
                 }
             }
         }

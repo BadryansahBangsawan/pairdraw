@@ -28,16 +28,19 @@ fn realpath(path: &str) -> Option<String> {
         .map(|resolved| resolved.to_string_lossy().into_owned())
 }
 
-/// A graph whose events also reach the edits the editor has open (`recordSceneMutations`). An
+/// A graph whose events also reach the canvases, which draw a changed layer anew, and the edits the
+/// editor has open (`recordSceneMutations`). An
 /// edit recorded that way (`record_edit`: a component turned into a frame, a swap, variations)
 /// leaves no undo step on a graph that does not feed them.
 fn recorded_graph(ids: scene_graph::scene::IdGen) -> Result<Graph, String> {
     let sink: scene_graph::scene::Sink = Box::new(|delivery: &Delivery, _flags: Flags| {
         if let Delivery::Node(event) = delivery {
+            crate::stale::note_event(event);
             core_editor::e4::note_event(event)?;
         }
         Ok(())
     });
+    crate::stale::note_other_graph();
     Graph::with_events_sink(ids, sink)
 }
 

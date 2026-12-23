@@ -40,7 +40,7 @@ pub use scene::{
     render_scene_to_canvas,
 };
 
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::rc::Rc;
 
 use scene_graph::types::JsString;
@@ -554,6 +554,27 @@ impl SkiaState {
         if let Ok(host) = core_font_host::process_host() {
             self.font_generation = host.borrow().generation();
         }
+    }
+
+    /// `invalidateNodePicture(id)` of each of `pictures` and `invalidateVectorPath(id)` of each of
+    /// `paths` (`renderer.ts:601`): the next draw makes them again from the changed layers.
+    pub fn forget_layers(&mut self, pictures: &HashSet<JsString>, paths: &HashSet<String>) {
+        for id in pictures {
+            self.effect_raster_cache.remove(id);
+            self.node_picture_cache.remove(id);
+            self.node_picture_cache_generations.remove(id);
+            self.node_picture_cache_paint_keys.remove(id);
+        }
+        self.node_paths.invalidate_all_of(paths);
+    }
+
+    /// [`Self::forget_layers`] of every layer: another graph is drawn.
+    pub fn forget_all_layers(&mut self) {
+        self.effect_raster_cache.clear();
+        self.node_picture_cache.clear();
+        self.node_picture_cache_generations.clear();
+        self.node_picture_cache_paint_keys.clear();
+        self.node_paths.clear();
     }
 
     /// `useDocumentColorSpace(space)` (`renderer.ts`): the space a paint's colour converts through.

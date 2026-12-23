@@ -37,6 +37,8 @@ pub struct CanvasRender {
     labels: LabelCache,
     /// What draws a playing prototype, apart from the document's own drawings.
     play: PlayCanvas,
+    /// The layers that changed since the last draw.
+    stale: crate::stale::Stale,
 }
 
 impl CanvasRender {
@@ -46,7 +48,14 @@ impl CanvasRender {
             overlay_state: SkiaState::new(),
             labels: LabelCache::new(),
             play: PlayCanvas::new(),
+            stale: crate::stale::Stale::watch(),
         }
+    }
+
+    /// Drops the kept pictures and paths of the layers that changed since the last draw.
+    fn forget_changed(&mut self) {
+        self.stale
+            .apply(&mut [&mut self.state, &mut self.overlay_state]);
     }
 
     /// Draws the stage of a playing prototype in place of the page, and returns whether it did: a page
@@ -112,6 +121,7 @@ impl CanvasRender {
         viewport: &Viewport,
         dpr: f64,
     ) {
+        self.forget_changed();
         clear_page(canvas, graph, page_id);
         canvas.save();
         if dpr != 1.0 {
@@ -139,6 +149,7 @@ impl CanvasRender {
         origin: (i32, i32),
         size: (i32, i32),
     ) {
+        self.forget_changed();
         let info = canvas.image_info();
         let info = ImageInfo::new(
             size,
@@ -218,6 +229,7 @@ impl CanvasRender {
         page_id: &JsString,
         viewport: &Viewport,
     ) -> Result<Vec<u8>, String> {
+        self.forget_changed();
         let width = viewport.width.round().max(1.0);
         let height = viewport.height.round().max(1.0);
         let width =

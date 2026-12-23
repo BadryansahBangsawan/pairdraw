@@ -59,21 +59,12 @@ impl PlayCanvas {
     }
 
     fn forget(&mut self, touched: Option<&[JsString]>) {
-        let state = &mut self.state;
-        let Some(ids) = touched else {
-            state.node_picture_cache.clear();
-            state.node_picture_cache_generations.clear();
-            state.node_picture_cache_paint_keys.clear();
-            state.effect_raster_cache.clear();
-            state.node_paths.clear();
-            return;
-        };
-        for id in ids {
-            state.node_picture_cache.remove(id);
-            state.node_picture_cache_generations.remove(id);
-            state.node_picture_cache_paint_keys.remove(id);
-            state.effect_raster_cache.remove(id);
-            state.node_paths.invalidate(&id.spelled());
+        match touched {
+            None => self.state.forget_all_layers(),
+            Some(ids) => self.state.forget_layers(
+                &ids.iter().cloned().collect(),
+                &ids.iter().map(JsString::spelled).collect(),
+            ),
         }
     }
 

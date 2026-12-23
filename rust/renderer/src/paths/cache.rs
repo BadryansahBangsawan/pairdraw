@@ -6,7 +6,7 @@
 //! evicted path is built again from the same node and draws the same pixels. This port keeps every
 //! path for the life of the renderer and names the budget as a difference in the result file.
 
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::rc::Rc;
 
 use skia_safe::Path;
@@ -74,6 +74,27 @@ impl PathCaches {
         self.stroke_outline.invalidate(node_id);
         self.fill_geometry.invalidate(node_id);
         self.stroke_geometry.invalidate(node_id);
+    }
+
+    /// [`Self::invalidate`] for many nodes in one pass over the caches.
+    pub fn invalidate_all_of(&mut self, node_ids: &HashSet<String>) {
+        if node_ids.is_empty() {
+            return;
+        }
+        for cache in [
+            &mut self.vector,
+            &mut self.vector_stroke,
+            &mut self.stroke_outline,
+            &mut self.fill_geometry,
+            &mut self.stroke_geometry,
+        ] {
+            cache.entries.retain(|key, _| {
+                !node_ids.contains(key)
+                    && !key
+                        .match_indices('|')
+                        .any(|(end, _)| node_ids.contains(&key[..end]))
+            });
+        }
     }
 
     /// `clear()`: drops every cached path.

@@ -20,6 +20,7 @@ pub mod render;
 pub mod reopen;
 pub mod services;
 pub mod shell;
+mod stale;
 pub mod storage;
 pub mod styler;
 pub mod workspace;

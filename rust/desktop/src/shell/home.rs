@@ -100,6 +100,9 @@ impl Shell {
                 }
             })
             .collect();
+        window
+            .global::<crate::TabsUi>()
+            .set_animated(self.animates());
         super::panels::sync_rows(window.get_tabs(), tabs, |tabs| window.set_tabs(tabs));
         window.set_show_home(!workspace.registry.shows_document());
         drop(workspace);

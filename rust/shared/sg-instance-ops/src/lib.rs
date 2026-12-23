@@ -217,8 +217,8 @@ fn slot_patch(op: Op<'_>) -> R<SlotPropertyPatch> {
             allow_preferred_values_only: optional_bool(settings, "allowPreferredValuesOnly")?,
             display_empty_by_default: optional_bool(settings, "displayEmptyByDefault")?,
             stretch_child_on_insert: optional_bool(settings, "stretchChildOnInsert")?,
-            min_children: optional_num(settings, "minChildren")?,
-            max_children: optional_num(settings, "maxChildren")?,
+            min_children: optional_num(settings, "minChildren")?.map(Slot::Value),
+            max_children: optional_num(settings, "maxChildren")?.map(Slot::Value),
         });
     }
     Ok(patch)

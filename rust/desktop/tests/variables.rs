@@ -351,7 +351,7 @@ fn variables_dialog_and_bindings() {
     pairdraw_desktop::open_headless(&pen.to_string_lossy(), 1280.0, 800.0).expect("open");
 
     // Each part starts from a new document; one that fails does not hide the next.
-    let parts: [(&str, fn()); 13] = [
+    let parts: [(&str, fn()); 14] = [
         ("collections and modes", collections_and_modes),
         ("groups, search and filter", groups_search_and_filter),
         ("table rows", table_rows),
@@ -359,6 +359,7 @@ fn variables_dialog_and_bindings() {
         ("formulas and expressions", formulas_and_expressions),
         ("library badge", library_badge),
         ("import and export", import_and_export),
+        ("stylesheet folds", stylesheet_folds),
         ("stylesheet watch", stylesheet_watch),
         ("stylesheet sync", stylesheet_sync),
         ("bindings", bindings),
@@ -896,6 +897,32 @@ fn import_and_export() {
     let copied = copied.ok().flatten().expect("copied Tailwind theme");
     assert!(copied.contains("@theme"), "{copied}");
     assert!(copied.contains("--color-brand"), "{copied}");
+}
+
+/// The stylesheet beside a collection folds a block and copies it whole.
+fn stylesheet_folds() {
+    let desk = Desk::opened();
+    desk.vars()
+        .invoke_action("detail".into(), "stylesheet".into());
+    let lines = || -> Vec<i32> {
+        desk.vars()
+            .get_stylesheet_lines()
+            .iter()
+            .map(|line| line.fold)
+            .collect()
+    };
+    let open = lines();
+    assert_eq!(open[0], 1, "{open:?}");
+    desk.do_button("Fold line");
+    let folded = lines();
+    assert!(folded.len() < open.len() && folded[0] == 2, "{folded:?}");
+    desk.vars()
+        .invoke_copy_stylesheet_part(0, 0, folded.len() as i32, 0);
+    let copied = desk.shell.borrow_mut().u6.os_clipboard.read_text();
+    let copied = copied.ok().flatten().expect("a copy");
+    assert_eq!(copied.trim(), desk.vars().get_stylesheet().trim());
+    desk.do_button("folded code");
+    assert_eq!(lines(), open);
 }
 
 /// Item 4: a collection of a library says so, and marks what the library does not have.

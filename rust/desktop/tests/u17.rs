@@ -7,7 +7,10 @@ mod u17_scene;
 use std::time::Duration;
 
 use i_slint_backend_testing::{AccessibleRole, ElementHandle, mock_elapsed_time};
-use pairdraw_desktop::{Boards, Code, DesignCheck, Fonts, MainWindow, Memory, Paint, Panels, U4};
+use pairdraw_desktop::shell::design_check::finish_design_check;
+use pairdraw_desktop::{
+    App, Boards, Code, DesignCheck, Fonts, MainWindow, Memory, Paint, Panels, U4,
+};
 use scene_graph::types::{JsString, SceneNode};
 use serde_json::{Value, json};
 use slint::platform::{Key, PointerEventButton, WindowEvent};
@@ -565,9 +568,10 @@ fn the_design_check_marks_fixes_and_turns_off_rules() {
     let scene = open("check");
     let window = &*scene.window;
     let ui = window.global::<DesignCheck>();
+    let checked = || finish_design_check(&scene.shell);
     scene.card().expect("card");
     settle();
-    settle();
+    checked();
     assert_eq!(
         ui.get_worst(),
         "error",
@@ -577,7 +581,10 @@ fn the_design_check_marks_fixes_and_turns_off_rules() {
         .global::<Panels>()
         .invoke_choose_properties_tab("lint".into());
     settle();
-    let rules = || -> Vec<String> { ui.get_groups().iter().map(|g| g.rule.into()).collect() };
+    let rules = || -> Vec<String> {
+        checked();
+        ui.get_groups().iter().map(|g| g.rule.into()).collect()
+    };
     assert!(
         rules().contains(&"color-contrast".to_owned()),
         "{:?}",
@@ -651,6 +658,7 @@ fn the_design_check_marks_fixes_and_turns_off_rules() {
     }
     scene.shell.borrow().refresh_u4();
     let group = || {
+        checked();
         ui.get_groups()
             .iter()
             .find(|group| group.rule == "touch-target-size")
@@ -672,7 +680,7 @@ fn the_design_check_marks_fixes_and_turns_off_rules() {
     let here = scene.app.borrow().page_id.clone();
     assert!(scene.app.borrow_mut().switch_page(&page).expect("switch"));
     scene.shell.borrow().refresh_u4();
-    settle();
+    checked();
     assert_eq!(ui.get_empty(), "clean");
     click(window, "Document", Button);
     let row = group().issues.row_data(0).expect("issue");
@@ -681,10 +689,362 @@ fn the_design_check_marks_fixes_and_turns_off_rules() {
     assert_eq!(scene.app.borrow().page_id, here);
 }
 
+/// The window as high as a laptop's, so that long lists do not fit.
+fn shrink(window: &MainWindow) {
+    window
+        .window()
+        .set_size(slint::LogicalSize::new(1280.0, 800.0));
+    settle();
+}
+
+fn a_long_list_lies_over_its_field_and_scrolls() {
+    let scene = open("select");
+    let window = &*scene.window;
+    let panels = window.global::<Panels>();
+    let card = scene.card().expect("card");
+    shrink(window);
+    let place = || find(window, "Blend mode", Combobox).map(|field| centre(&field));
+    while place().is_none_or(|at| at.y > 500.0) {
+        assert!(
+            panels.get_design_scroll() > -2000.0,
+            "the field comes into view"
+        );
+        panels.set_design_scroll(panels.get_design_scroll() - 50.0);
+        settle();
+    }
+    let field = place().expect("the field");
+    let bounds = |el: &ElementHandle| {
+        let (top, height) = (el.absolute_position().y, el.size().height);
+        (top, top + height)
+    };
+    click_at(window, field);
+    assert!(panels.get_menu_open());
+    let chosen = panels
+        .get_menu_items()
+        .row_data(panels.get_menu_current() as usize);
+    let chosen = chosen.expect("a chosen option");
+    let row = centre(&get(window, &chosen, ListItem));
+    assert!((row.y - field.y).abs() < 1.0, "{} over {}", row.y, field.y);
+    let list = || bounds(&get(window, "Blend mode", AccessibleRole::List));
+    let (top, bottom) = list();
+    assert!(top >= 9.0 && bottom <= 791.0, "{top} to {bottom}");
+    // The last option is below the edge until the pointer rests on the chevron row there.
+    let last = panels.get_menu_items().iter().last().expect("options");
+    let seen = || find(window, &last, ListItem).is_some_and(|el| bounds(&el).1 <= list().1 + 0.5);
+    assert!(!seen(), "the list does not fit");
+    move_to(window, LogicalPosition::new(field.x, bottom - 14.0));
+    for _ in 0..40 {
+        mock_elapsed_time(Duration::from_millis(51));
+    }
+    assert!(seen(), "it scrolls while the chevron is hovered");
+
+    // Escape closes the list alone, and the field has the keyboard again.
+    let selected = || scene.app.borrow().editor.state.selected_ids.clone();
+    key(window, Key::Escape);
+    assert!(!panels.get_menu_open());
+    assert_eq!(selected(), std::slice::from_ref(&card));
+    key(window, Key::Return);
+    assert!(panels.get_menu_open(), "Enter opens it from the field");
+    key(window, Key::DownArrow);
+    key(window, Key::Return);
+    assert!(!panels.get_menu_open());
+    let mode = || format!("{:?}", node(&scene, &card).blend_mode);
+    let picked = mode();
+    undo(&scene);
+    assert_ne!(mode(), picked, "the next option was taken");
+}
+
+fn code_folds_and_shows_what_the_check_found() {
+    let scene = open("folds");
+    let window = &*scene.window;
+    let code = window.global::<Code>();
+    let panels = window.global::<Panels>();
+    scene.card().expect("card");
+    settle();
+    click(window, "Code", Tab);
+    choose(window, "Source", Combobox, "Design JSX");
+    let says = |text: &str| find(window, text, AccessibleRole::Text).is_some();
+    assert!(says("Up to date"));
+
+    let (lines, source) = (code.get_lines(), panels.get_code_text());
+    click(window, "Fold line", Button);
+    assert!(code.get_lines() < lines, "{} of {lines}", code.get_lines());
+    assert_eq!(code.get_numbers().row_data(0).expect("line").fold, 2);
+    let numbers: Vec<i32> = code.get_numbers().iter().map(|line| line.number).collect();
+    assert!(numbers.windows(2).any(|pair| pair[1] > pair[0] + 1) || numbers.len() == 1);
+    code.invoke_select_all();
+    code.invoke_copy();
+    let clipboard = || {
+        let text = scene.shell.borrow_mut().u6.os_clipboard.read_text();
+        text.ok().flatten().unwrap_or_default()
+    };
+    assert_eq!(
+        clipboard().trim(),
+        source.trim(),
+        "a copy holds the folded part"
+    );
+    click(window, "folded code", Button);
+    assert_eq!(code.get_lines(), lines);
+
+    // The part of a layer an issue is about is underlined, and says why under the pointer.
+    finish_design_check(&scene.shell);
+    assert_eq!(window.global::<DesignCheck>().get_worst(), "error");
+    let mark = code
+        .get_marks()
+        .iter()
+        .find(|mark| mark.error)
+        .expect("an error");
+    let view = get(window, &code.get_label(), TextInput).absolute_position();
+    let place = |line: i32, column: i32| {
+        LogicalPosition::new(
+            view.x + code.get_gutter() + 20.5 + (column as f32 + 0.5) * 7.2,
+            view.y + 10.0 + (line as f32 + 0.5) * 19.8,
+        )
+    };
+    move_to(window, place(mark.line, mark.column));
+    settle();
+    let tips: Vec<String> = code.get_tips().iter().map(|tip| tip.text.into()).collect();
+    assert!(!tips.is_empty(), "a tooltip");
+    assert!(says(&tips[0]), "{tips:?}");
+    move_to(window, LogicalPosition::new(500.0, 1500.0));
+    assert_eq!(code.get_tips().row_count(), 0);
+
+    click(window, &code.get_reference_label(), Button);
+    assert!(code.get_reference_copied());
+    assert!(clipboard().contains("<Frame"), "the reference");
+    mock_elapsed_time(Duration::from_secs(2));
+    assert!(!code.get_reference_copied());
+    choose(window, "Source", Combobox, "React");
+    assert!(says("Generated, read only"));
+}
+
+/// Every edit of the Typography section of a shape with text is one of its label.
+fn a_shape_edits_the_typography_of_its_label() {
+    let scene = open("label");
+    let window = &*scene.window;
+    let panels = window.global::<Panels>();
+    let shape = scene.shape().expect("shape");
+    settle();
+    assert!(find(window, "Font family", Combobox).is_some());
+    let label = node(&scene, &shape).child_ids.value().expect("children")[0].clone();
+    // The first edit lays the new label out.
+    panels.invoke_field("font-size".into(), "20".into());
+    undo(&scene);
+    let own = format!("{:?}", node(&scene, &shape));
+    let edits: [(&str, &str); 9] = [
+        ("field", "font-size=31"),
+        ("field", "line-height=40"),
+        ("field", "letter-spacing=3"),
+        ("field", "text-paragraph-spacing=6"),
+        ("action", "text-bold"),
+        ("action", "text-italic"),
+        ("action", "text-underline"),
+        ("action", "text-valign:2"),
+        ("action", "text-align:2"),
+    ];
+    for (kind, edit) in edits {
+        let before = format!("{:?}", node(&scene, &label));
+        match edit.split_once('=').filter(|_| kind == "field") {
+            Some((field, value)) => panels.invoke_field(field.into(), value.into()),
+            None => panels.invoke_action(edit.into()),
+        }
+        assert_ne!(format!("{:?}", node(&scene, &label)), before, "{edit}");
+        assert_eq!(
+            format!("{:?}", node(&scene, &shape)),
+            own,
+            "{edit} on the shape"
+        );
+        undo(&scene);
+        assert_eq!(
+            format!("{:?}", node(&scene, &label)),
+            before,
+            "{edit} undone"
+        );
+    }
+}
+
+fn the_design_check_runs_beside_the_window() {
+    let scene = open("beside");
+    let window = &*scene.window;
+    let ui = window.global::<DesignCheck>();
+    let checked = || finish_design_check(&scene.shell);
+    let has = |rule: &str| ui.get_groups().iter().any(|group| group.rule == rule);
+    let says = |text: &str| find(window, text, AccessibleRole::Text).is_some();
+    let card = scene.card().expect("card");
+    checked();
+    window
+        .global::<Panels>()
+        .invoke_choose_properties_tab("lint".into());
+    checked();
+    assert!(has("color-contrast"));
+
+    // Other rules: nothing to list until they ran, and what a check finds in a document that
+    // changed since is left out.
+    ui.invoke_pick("strict".into());
+    assert!(ui.get_checking());
+    assert_eq!(ui.get_groups().row_count(), 0);
+    mock_elapsed_time(Duration::from_millis(1));
+    assert!(says(&ui.get_labels().checking));
+    let caption = node(&scene, &card).child_ids.value().expect("children")[0].clone();
+    {
+        let mut app = scene.app.borrow_mut();
+        let App {
+            document, editor, ..
+        } = &mut *app;
+        let dark = u17_scene::patch(&json!({ "fills": u17_scene::solid(0.0, 0.0, 0.0) }));
+        editor
+            .update_node_with_undo(
+                document.graph_mut(),
+                &caption,
+                &dark.expect("patch"),
+                JsString::from("Darken"),
+            )
+            .expect("edit");
+    }
+    scene.shell.borrow().refresh_u4();
+    for _ in 0..400 {
+        mock_elapsed_time(Duration::from_millis(8));
+        assert!(!has("color-contrast"), "a result out of date");
+        std::thread::sleep(Duration::from_millis(1));
+    }
+    checked();
+    assert!(!ui.get_checking() && !has("color-contrast"));
+    assert!(ui.get_groups().row_count() > 0);
+
+    // The pages the check has not come to yet are told.
+    let page = scene
+        .app
+        .borrow_mut()
+        .document
+        .graph_mut()
+        .add_page(&JsString::from("Second"))
+        .expect("page");
+    scene.shell.borrow().refresh_u4();
+    ui.invoke_set_scope("document".into());
+    assert_eq!(ui.get_note(), "Pages not checked yet: 1");
+    mock_elapsed_time(Duration::from_millis(1));
+    assert!(says("Pages not checked yet: 1"));
+    checked();
+    assert_eq!(ui.get_note(), "");
+
+    // An issue opened from another page has its row in view there.
+    for index in 0..45 {
+        let button = json!({
+            "name": format!("Icon button {index}"), "x": 900 + index * 30, "y": 900,
+            "width": 20, "height": 20,
+        });
+        scene.add("FRAME", None, &button).expect("frame");
+    }
+    assert!(scene.app.borrow_mut().switch_page(&page).expect("switch"));
+    scene.shell.borrow().refresh_u4();
+    checked();
+    shrink(window);
+    let small = ui
+        .get_groups()
+        .iter()
+        .find(|group| group.rule == "touch-target-size");
+    let issue = small
+        .expect("small targets")
+        .issues
+        .iter()
+        .last()
+        .expect("issue");
+    let in_view = || {
+        find(window, &issue.name, Button)
+            .is_some_and(|row| (100.0..780.0).contains(&centre(&row).y))
+    };
+    assert!(!in_view());
+    ui.invoke_open_issue(issue.id.clone());
+    settle();
+    checked();
+    settle();
+    assert!(in_view(), "{}", issue.name);
+}
+
+/// The longest the window waits while 5,000 layers are checked.
+fn time_a_check_of_5000_layers() {
+    let scene = open("many");
+    let window = &*scene.window;
+    let ui = window.global::<DesignCheck>();
+    for group in 0..100 {
+        let frame = json!({ "name": format!("Group {group}"), "x": group * 400, "y": 0, "width": 320, "height": 400, "fills": u17_scene::solid(1.0, 1.0, 1.0) });
+        let frame = scene.add("FRAME", None, &frame).expect("frame");
+        for index in 0..49 {
+            let (kind, fields) = if index % 2 == 0 {
+                (
+                    "TEXT",
+                    json!({ "text": "Pale", "fontSize": 13, "fills": u17_scene::solid(0.8, 0.8, 0.8) }),
+                )
+            } else {
+                (
+                    "RECTANGLE",
+                    json!({ "fills": u17_scene::solid(0.2, 0.5, 0.9) }),
+                )
+            };
+            let mut fields = fields;
+            fields["name"] = json!(format!("Layer {index}"));
+            for (key, value) in [("x", 7), ("y", index * 8), ("width", 60), ("height", 15)] {
+                fields[key] = json!(value);
+            }
+            scene.add(kind, Some(&frame), &fields).expect("layer");
+        }
+    }
+    scene.shell.borrow().refresh_u4();
+    finish_design_check(&scene.shell);
+    window
+        .global::<Panels>()
+        .invoke_choose_properties_tab("lint".into());
+    finish_design_check(&scene.shell);
+    // The fonts of the new texts are looked for a few times, which draws the canvas again.
+    for _ in 0..30 {
+        settle();
+    }
+    let mut turns = Vec::new();
+    let timed = |turns: &mut Vec<Duration>, run: &dyn Fn()| {
+        let started = std::time::Instant::now();
+        run();
+        turns.push(started.elapsed());
+    };
+    let started = std::time::Instant::now();
+    for preset in ["strict", "recommended"].iter().cycle().take(10) {
+        // Not a turn of the check: these windows draw the canvas into a picture on every change.
+        ui.invoke_pick((*preset).into());
+        while ui.get_checking() {
+            timed(&mut turns, &|| mock_elapsed_time(Duration::from_millis(8)));
+            std::thread::sleep(Duration::from_millis(1));
+        }
+        assert!(ui.get_groups().row_count() > 0);
+    }
+    let total = started.elapsed() / 10;
+    let layers = scene.app.borrow().document.graph().nodes().count();
+    turns.sort();
+    println!(
+        "a check of {layers} layers: {total:.0?} with the canvas picture, {} turns in ten, the longest {:.1?}",
+        turns.len(),
+        &turns[turns.len().saturating_sub(12)..],
+    );
+}
+
+fn the_zoom_menu_tells_the_comments_preference() {
+    let scene = open("comments");
+    let sh = scene.window.global::<pairdraw_desktop::SH>();
+    for shown in [false, true] {
+        let workspace = scene.shell.borrow().workspace.clone();
+        workspace
+            .borrow_mut()
+            .set_preference(&["comments", "showOnCanvas"], json!(shown));
+        for tool in ["COMMENT", "SELECT"] {
+            scene.shell.borrow_mut().choose_tool(tool);
+            scene.shell.borrow().refresh_sh_zoom();
+            assert_eq!(sh.get_show_comments(), shown, "with {tool}");
+        }
+    }
+}
+
 /// Slint keeps its window system on the thread that made it, so the cases share one test.
 #[test]
 fn every_case() {
-    let cases: [(&str, fn()); 8] = [
+    let cases: [(&str, fn()); 14] = [
         (
             "opentype_features_and_styles_of_a_text",
             opentype_features_and_styles_of_a_text,
@@ -713,6 +1073,27 @@ fn every_case() {
         (
             "the_design_check_marks_fixes_and_turns_off_rules",
             the_design_check_marks_fixes_and_turns_off_rules,
+        ),
+        (
+            "a_long_list_lies_over_its_field_and_scrolls",
+            a_long_list_lies_over_its_field_and_scrolls,
+        ),
+        (
+            "code_folds_and_shows_what_the_check_found",
+            code_folds_and_shows_what_the_check_found,
+        ),
+        (
+            "a_shape_edits_the_typography_of_its_label",
+            a_shape_edits_the_typography_of_its_label,
+        ),
+        (
+            "the_design_check_runs_beside_the_window",
+            the_design_check_runs_beside_the_window,
+        ),
+        ("time_a_check_of_5000_layers", time_a_check_of_5000_layers),
+        (
+            "the_zoom_menu_tells_the_comments_preference",
+            the_zoom_menu_tells_the_comments_preference,
         ),
     ];
     let failed: Vec<&str> = cases

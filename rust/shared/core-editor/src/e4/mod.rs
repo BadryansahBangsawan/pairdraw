@@ -823,6 +823,15 @@ pub fn e4_ops(script: &mut Script, g: &mut Graph, name: &str, op: Op<'_>) -> Opt
     }
 }
 
+/// A limit of a slot in a patch; the script's `null` stands for a present `undefined`, which
+/// takes the limit away.
+fn slot_limit(settings: Op<'_>, key: &str) -> R<Option<Slot<f64>>> {
+    if matches!(field(settings, key), Some(Json::Null)) {
+        return Ok(Some(Slot::Undefined));
+    }
+    Ok(optional_num(settings, key)?.map(Slot::Value))
+}
+
 /// `slotPatch`: the slot property patch in `patch`, an object that must be there.
 fn slot_patch(op: Op<'_>) -> R<SlotPropertyPatch> {
     let Some(Json::Obj(given)) = field(op, "patch") else {
@@ -844,8 +853,8 @@ fn slot_patch(op: Op<'_>) -> R<SlotPropertyPatch> {
             allow_preferred_values_only: optional_bool(settings, "allowPreferredValuesOnly")?,
             display_empty_by_default: optional_bool(settings, "displayEmptyByDefault")?,
             stretch_child_on_insert: optional_bool(settings, "stretchChildOnInsert")?,
-            min_children: optional_num(settings, "minChildren")?,
-            max_children: optional_num(settings, "maxChildren")?,
+            min_children: slot_limit(settings, "minChildren")?,
+            max_children: slot_limit(settings, "maxChildren")?,
         });
     }
     Ok(change)

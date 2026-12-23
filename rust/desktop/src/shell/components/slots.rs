@@ -7,8 +7,7 @@ use scene_graph::scene::slots::{
     SlotPropertyPatch, SlotSettingsPatch, is_preferred_component, slot_property_id,
 };
 use scene_graph::types::{
-    ComponentPropertyDefinition, ComponentPropertyType, Field, JsString, NodeField, NodePatch,
-    SceneNode, Slot,
+    ComponentPropertyDefinition, ComponentPropertyType, JsString, SceneNode, Slot,
 };
 
 use super::instance::compare;
@@ -431,53 +430,25 @@ impl Shell {
         }
     }
 
-    /// Sets a slot's limits; an empty field has none. `update_slot` cannot take a limit away, so
-    /// the definition is written as a whole then.
+    /// Sets a slot's limits; an empty field has none.
     pub(super) fn comp_limit_slot(&self, id: &str, minimum: Option<&str>, maximum: Option<&str>) {
-        let Some((owner, definition)) = self.comp_slot(id) else {
+        let Some((_, definition)) = self.comp_slot(id) else {
             return;
         };
         let held = definition.slot_settings.value();
-        let next = |typed: Option<&str>, held: Option<&f64>| match typed {
-            Some(text) => limit_of(text),
-            None => held.copied(),
+        let limit = |typed: Option<&str>, held: Option<&f64>| {
+            let limit = match typed {
+                Some(text) => limit_of(text),
+                None => held.copied(),
+            };
+            Some(limit.map_or(Slot::Undefined, Slot::Value))
         };
-        let min_children = next(minimum, held.and_then(|held| held.min_children.value()));
-        let max_children = next(maximum, held.and_then(|held| held.max_children.value()));
-        let cleared = |next: Option<f64>, held: Option<&f64>| next.is_none() && held.is_some();
-        if cleared(
-            min_children,
-            held.and_then(|held| held.min_children.value()),
-        ) || cleared(
-            max_children,
-            held.and_then(|held| held.max_children.value()),
-        ) {
-            self.comp_edit(|editor, graph| {
-                let mut all = graph
-                    .node(&owner)
-                    .map(|node| definitions(node).to_vec())
-                    .unwrap_or_default();
-                for definition in &mut all {
-                    if definition.id == js(id)
-                        && let Field::Value(settings) = &mut definition.slot_settings
-                    {
-                        settings.min_children = min_children.map_or(Field::Absent, Field::Value);
-                        settings.max_children = max_children.map_or(Field::Absent, Field::Value);
-                    }
-                }
-                let patch = NodePatch(vec![NodeField::Componentpropertydefinitions(Slot::Value(
-                    all,
-                ))]);
-                editor.update_node_with_undo(graph, &owner, &patch, js("Edit slot"))
-            });
-            return;
-        }
         self.comp_update_slot(
             id,
             &SlotPropertyPatch {
                 slot_settings: Some(SlotSettingsPatch {
-                    min_children,
-                    max_children,
+                    min_children: limit(minimum, held.and_then(|held| held.min_children.value())),
+                    max_children: limit(maximum, held.and_then(|held| held.max_children.value())),
                     ..SlotSettingsPatch::default()
                 }),
                 ..SlotPropertyPatch::default()

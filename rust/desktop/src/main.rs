@@ -1817,6 +1817,7 @@ fn u4_shot_state(
             drag("FRAME", 360.0, 180.0, 540.0, 320.0);
             panels.invoke_choose_view("design".into());
             panels.invoke_choose_properties_tab("lint".into());
+            shell::design_check::finish_design_check(shell);
         }
         other => return Err(format!("unknown u4 shot state {other:?}")),
     }

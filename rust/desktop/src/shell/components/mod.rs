@@ -708,11 +708,13 @@ impl Shell {
         panels.set_menu_label(list.label.into());
         panels.set_menu_items(ModelRc::new(VecModel::from(labels)));
         panels.set_menu_off(ModelRc::new(VecModel::from(off)));
+        panels.set_menu_icons(ModelRc::default());
         panels.set_menu_current(current);
         panels.set_menu_x(x);
         panels.set_menu_y(y);
         panels.set_menu_width(width);
         panels.set_menu_open(true);
+        window.global::<crate::Num>().set_list_open(true);
     }
 
     /// A choice in the list `comp_open_select` opened.

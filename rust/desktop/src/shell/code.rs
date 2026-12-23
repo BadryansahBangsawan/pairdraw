@@ -1,25 +1,35 @@
 //! The code view of the Code panel: colours, wrapped lines and selection over the generated code
-//! (`components/code-editor`, `theme/code/editor.ts`), and the components and icon packages it
-//! offers (`app/code/{generated,icons}.ts`).
+//! (`components/code-editor`, `theme/code/editor.ts`), its folded parts and the design issues of
+//! its layers (`code-editor/layers/issues.ts`, `app/code/layers/issues.ts`), and the components and
+//! icon packages it offers (`app/code/{generated,icons}.ts`).
 
 use std::cell::RefCell;
 use std::ops::Range;
 use std::rc::Rc;
 
+use app_design_extras::design_check::format::{DesignCheckMessages, issue_detail, rule_title};
 use dom_css_components::icons::{icon_packages_for, is_icon_package};
 use scene_graph::scene::Graph;
 use scene_graph::types::JsString;
+use serde_json::Value;
 use slint::ComponentHandle as _;
 
 use super::panels::sync_rows;
 use super::{Shell, ToastTone, text_or};
-use crate::{Code, CodeBandData, CodeNumberData, CodeRunData, MainWindow, Panels};
+use crate::{
+    Code, CodeBandData, CodeMarkData, CodeNumberData, CodeRunData, CodeTipData, MainWindow, Panels,
+};
 
 /// `useLocalStorage('pairdraw:code-icon-package')`.
 const ICON_PACKAGE_KEY: &str = "pairdraw:code-icon-package";
 const LINE_HEIGHT: f32 = 19.8;
 /// Lines drawn beyond the view on either side, so a scroll shows no gap.
 const MARGIN: usize = 12;
+/// Stands for a folded part in the shown code: a private character the code itself never holds.
+const FOLDED: char = '\u{e0f0}';
+/// `JSX_REFERENCE`, after the note that the file is generated.
+const JSX_REFERENCE_FILE: &str =
+    include_str!("../../../../skills/pairdraw/references/design-authoring.md");
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum Kind {
@@ -30,6 +40,8 @@ enum Kind {
     Number,
     Comment,
     Punctuation,
+    /// The box that stands for a folded part.
+    Folded,
 }
 
 // -- colours --------------------------------------------------------------------------------------
@@ -109,17 +121,146 @@ enum Place {
     Children,
 }
 
+/// A part of the code that folds: the syntax it belongs to, and what folding it hides.
+#[derive(Clone, Debug, PartialEq, Eq)]
+struct Fold {
+    node: Range<usize>,
+    hidden: Range<usize>,
+}
+
+/// An element of the code, in the order they open.
+#[derive(Clone, Debug, Default)]
+struct Element {
+    from: usize,
+    /// Empty for a fragment.
+    name: Range<usize>,
+    /// The end of its opening tag.
+    open_to: usize,
+    /// Its attributes: their names, and the whole of them.
+    attributes: Vec<(Range<usize>, Range<usize>)>,
+}
+
 struct Reader<'a> {
     code: &'a [char],
     at: usize,
     spans: Vec<(Range<usize>, Kind)>,
+    folds: Vec<Fold>,
+    elements: Vec<Element>,
+    /// The opening tags being read, and the elements still open.
+    tags: Vec<usize>,
+    open: Vec<usize>,
+    /// Where the closing tag being read starts.
+    closing: usize,
+    /// The brackets open in code: where, which one and whether what is inside folds.
+    brackets: Vec<(usize, char, bool)>,
 }
 
 fn is_word(letter: char) -> bool {
     letter.is_alphanumeric() || matches!(letter, '_' | '$')
 }
 
-impl Reader<'_> {
+impl<'a> Reader<'a> {
+    fn new(code: &'a [char]) -> Self {
+        Self {
+            code,
+            at: 0,
+            spans: Vec::new(),
+            folds: Vec::new(),
+            elements: Vec::new(),
+            tags: Vec::new(),
+            open: Vec::new(),
+            closing: 0,
+            brackets: Vec::new(),
+        }
+    }
+
+    /// A `/* ... */` comment, which folds between its marks.
+    fn block_comment(&mut self) {
+        let (from, length) = (self.at, self.until("*/", 2));
+        self.take(length, Kind::Comment);
+        if length >= 4 {
+            self.folds.push(Fold {
+                node: from..self.at,
+                hidden: from + 2..self.at - 2,
+            });
+        }
+    }
+
+    /// An opening bracket, whose inside folds when `folds` holds.
+    fn open_bracket(&mut self, letter: char, folds: bool) {
+        self.brackets.push((self.at, letter, folds));
+        self.take(1, Kind::Punctuation);
+    }
+
+    fn close_bracket(&mut self, opened: char) {
+        self.take(1, Kind::Punctuation);
+        let Some((from, _, folds)) = self.brackets.pop_if(|(_, letter, _)| *letter == opened)
+        else {
+            return;
+        };
+        // `({ a, b }: Props)` takes an object apart, which does not fold.
+        let next = self.code[self.at..]
+            .iter()
+            .find(|letter| !letter.is_whitespace());
+        let argument = self.code[..from]
+            .iter()
+            .rfind(|letter| !letter.is_whitespace());
+        if folds && !(argument == Some(&'(') && next == Some(&':')) {
+            self.folds.push(Fold {
+                node: from..self.at,
+                hidden: from + 1..self.at - 1,
+            });
+        }
+    }
+
+    fn start_element(&mut self) {
+        self.tags.push(self.elements.len());
+        self.elements.push(Element {
+            from: self.at,
+            ..Element::default()
+        });
+    }
+
+    fn tag(&mut self) -> Option<&mut Element> {
+        let tag = *self.tags.last()?;
+        self.elements.get_mut(tag)
+    }
+
+    /// The attribute read last goes on to here.
+    fn attribute_ends(&mut self) {
+        let end = self.at;
+        if let Some((_, whole)) = self.tag().and_then(|tag| tag.attributes.last_mut()) {
+            whole.end = end;
+        }
+    }
+
+    /// The opening tag ends here, before its `>` or `/>` at `mark`.
+    fn tag_ends(&mut self, mark: usize, empty: bool, folds: bool) {
+        let Some(tag) = self.tags.pop() else { return };
+        let end = self.at;
+        let element = &mut self.elements[tag];
+        element.open_to = end;
+        let (from, name) = (element.from, element.name.clone());
+        if !empty {
+            self.open.push(tag);
+        }
+        if folds && !name.is_empty() {
+            self.folds.push(Fold {
+                node: from..end,
+                hidden: name.end..mark,
+            });
+        }
+    }
+
+    /// The closing tag of an open element ends here.
+    fn element_ends(&mut self, element: usize) {
+        let element = &self.elements[element];
+        self.folds.push(Fold {
+            node: element.from..self.at,
+            hidden: element.open_to..self.closing,
+        });
+    }
+
     fn peek(&self, ahead: usize) -> Option<char> {
         self.code.get(self.at + ahead).copied()
     }
@@ -233,7 +374,7 @@ impl Reader<'_> {
                 Place::Children => match letter {
                     '<' => self.open_tag(&mut places),
                     '{' => {
-                        self.take(1, Kind::Punctuation);
+                        self.open_bracket('{', false);
                         places.push(Place::Script(0));
                     }
                     _ => self.take(1, Kind::Plain),
@@ -244,7 +385,7 @@ impl Reader<'_> {
                         // A stylesheet follows the comment naming its file.
                         let length = self.until("*/", 2);
                         let name = self.word(length);
-                        self.take(length, Kind::Comment);
+                        self.block_comment();
                         if name.ends_with(".css */") {
                             self.style(Some("\n// "));
                         }
@@ -258,6 +399,11 @@ impl Reader<'_> {
 
     fn open_tag(&mut self, places: &mut Vec<Place>) {
         let closing = self.peek(1) == Some('/');
+        if closing {
+            self.closing = self.at;
+        } else {
+            self.start_element();
+        }
         self.take(if closing { 2 } else { 1 }, Kind::Punctuation);
         places.push(Place::Tag {
             closing,
@@ -269,29 +415,45 @@ impl Reader<'_> {
         match letter {
             '>' => {
                 let empty = self.code[..self.at].last() == Some(&'/');
+                let mark = self.at - usize::from(empty);
                 self.take(1, Kind::Punctuation);
                 places.pop();
                 if closing {
+                    if let Some(element) = self.open.pop() {
+                        self.element_ends(element);
+                    }
                     // The element ends: its text ends with it.
                     if places.last() == Some(&Place::Children) {
                         places.pop();
                     }
-                } else if !empty {
-                    places.push(Place::Children);
+                } else {
+                    self.tag_ends(mark, empty, true);
+                    if !empty {
+                        places.push(Place::Children);
+                    }
                 }
             }
             '"' | '\'' => {
                 let end = if letter == '"' { "\"" } else { "'" };
                 let length = self.until(end, 1);
                 self.take(length, Kind::Text);
+                self.attribute_ends();
             }
             '{' => {
-                self.take(1, Kind::Punctuation);
+                self.open_bracket('{', false);
                 places.push(Place::Script(0));
             }
             _ if is_word(letter) => {
                 let length = self.run(|next| is_word(next) || matches!(next, '-' | '.' | ':'));
+                let word = self.at..self.at + length;
                 self.take(length, if named { Kind::Plain } else { Kind::Tag });
+                if let Some(tag) = self.tag().filter(|_| !closing) {
+                    if named {
+                        tag.attributes.push((word.clone(), word));
+                    } else {
+                        tag.name = word;
+                    }
+                }
                 if let Some(place) = places.last_mut() {
                     *place = Place::Tag {
                         closing,
@@ -310,29 +472,36 @@ impl Reader<'_> {
                 let length = self.run(|next| next != '\n');
                 self.take(length, Kind::Comment);
             }
-            '/' if self.starts("/*") => {
-                let length = self.until("*/", 2);
-                self.take(length, Kind::Comment);
-            }
+            '/' if self.starts("/*") => self.block_comment(),
             '"' | '\'' | '`' => {
                 let length = self.string();
                 self.take(length, Kind::Text);
             }
             '<' if self.opens_element() => self.open_tag(places),
+            '[' => self.open_bracket('[', true),
+            ']' => self.close_bracket('['),
             '{' => {
-                self.take(1, Kind::Punctuation);
+                // Names taken from a module or an object are no block.
+                let names = matches!(
+                    self.word_before().as_str(),
+                    "import" | "export" | "const" | "let" | "var"
+                );
+                self.open_bracket('{', !names);
                 if let Some(place) = places.last_mut() {
                     *place = Place::Script(open + 1);
                 }
             }
             '}' => {
-                self.take(1, Kind::Punctuation);
+                self.close_bracket('{');
                 if open > 0 {
                     if let Some(place) = places.last_mut() {
                         *place = Place::Script(open - 1);
                     }
                 } else if places.len() > 1 {
                     places.pop();
+                    if matches!(places.last(), Some(Place::Tag { .. })) {
+                        self.attribute_ends();
+                    }
                 }
             }
             _ if letter.is_ascii_digit() => {
@@ -391,9 +560,18 @@ impl Reader<'_> {
                 continue;
             }
             let closing = self.peek(1) == Some('/');
+            let element = !closing && self.peek(1) != Some('!');
+            if element {
+                self.start_element();
+            } else {
+                self.closing = self.at;
+            }
             self.take(if closing { 2 } else { 1 }, Kind::Punctuation);
             let length = self.run(|next| !next.is_whitespace() && !matches!(next, '>' | '/'));
             let name = self.word(length).to_lowercase();
+            if let Some(tag) = self.tag().filter(|_| element) {
+                tag.name = tag.from + 1..tag.from + 1 + length;
+            }
             self.take(length, Kind::Tag);
             let mut value = false;
             while let Some(letter) = self.peek(0) {
@@ -402,6 +580,7 @@ impl Reader<'_> {
                     '"' | '\'' => {
                         let length = self.until(if letter == '"' { "\"" } else { "'" }, 1);
                         self.take(length, Kind::Text);
+                        self.attribute_ends();
                         value = false;
                     }
                     '=' | '/' => {
@@ -412,12 +591,33 @@ impl Reader<'_> {
                     _ => {
                         let length = self
                             .run(|next| !next.is_whitespace() && !matches!(next, '>' | '=' | '/'));
+                        let word = self.at..self.at + length.max(1);
                         self.take(length.max(1), if value { Kind::Text } else { Kind::Plain });
+                        if value {
+                            self.attribute_ends();
+                        } else if let Some(tag) = self.tag().filter(|_| element) {
+                            tag.attributes.push((word.clone(), word));
+                        }
                         value = false;
                     }
                 }
             }
+            let empty = self.code[..self.at].last() == Some(&'/') || is_void(&name);
             self.take(1, Kind::Punctuation);
+            if element {
+                self.tag_ends(self.at, empty, false);
+            } else if closing {
+                let elements = &self.elements;
+                let named = |open: &usize| {
+                    let open: String = self.code[elements[*open].name.clone()].iter().collect();
+                    open.to_lowercase() == name
+                };
+                if let Some(place) = self.open.iter().rposition(named) {
+                    let element = self.open[place];
+                    self.open.truncate(place);
+                    self.element_ends(element);
+                }
+            }
             if !closing {
                 match name.as_str() {
                     "style" => self.style(Some("</style")),
@@ -436,10 +636,7 @@ impl Reader<'_> {
                 return;
             }
             match letter {
-                '/' if self.starts("/*") => {
-                    let length = self.until("*/", 2);
-                    self.take(length, Kind::Comment);
-                }
+                '/' if self.starts("/*") => self.block_comment(),
                 '"' | '\'' => {
                     let length = self.string();
                     self.take(length, Kind::Text);
@@ -451,7 +648,11 @@ impl Reader<'_> {
                         _ => {}
                     }
                     value = false;
-                    self.take(1, Kind::Punctuation);
+                    match letter {
+                        '{' => self.open_bracket('{', true),
+                        '}' => self.close_bracket('{'),
+                        _ => self.take(1, Kind::Punctuation),
+                    }
                 }
                 ':' => {
                     // `&:hover` selects; `color: red` declares.
@@ -510,18 +711,211 @@ impl Reader<'_> {
     }
 }
 
-/// The coloured parts of the code, in order; what is between them is plain.
-fn colours(code: &[char], language: Language) -> Vec<(Range<usize>, Kind)> {
-    let mut reader = Reader {
-        code,
-        at: 0,
-        spans: Vec::new(),
-    };
+/// The elements of HTML that hold nothing.
+fn is_void(name: &str) -> bool {
+    matches!(
+        name,
+        "area"
+            | "base"
+            | "br"
+            | "col"
+            | "embed"
+            | "hr"
+            | "img"
+            | "input"
+            | "link"
+            | "meta"
+            | "source"
+            | "track"
+            | "wbr"
+    )
+}
+
+/// The code read: its coloured parts in order (what is between them is plain), the parts that
+/// fold and its elements.
+fn read(code: &[char], language: Language) -> Reader<'_> {
+    let mut reader = Reader::new(code);
     match language {
         Language::Script => reader.script(None),
         Language::Markup => reader.markup(),
     }
-    reader.spans
+    reader
+}
+
+// -- folding --------------------------------------------------------------------------------------
+
+/// `foldable(state, lineStart, lineEnd)`: what folding the line hides, the widest syntax that
+/// starts on it and goes on after it.
+fn foldable(folds: &[Fold], line: &Range<usize>) -> Option<Range<usize>> {
+    let mut around: Vec<&Fold> = folds
+        .iter()
+        .filter(|fold| fold.node.start <= line.end && fold.node.end > line.end)
+        .collect();
+    around.sort_by_key(|fold| fold.node.len());
+    let mut found: Option<&Fold> = None;
+    for fold in around {
+        if found.is_some() && fold.node.start < line.start {
+            break;
+        }
+        if (line.start..=line.end).contains(&fold.hidden.start) && fold.hidden.end > line.end {
+            found = Some(fold);
+        }
+    }
+    found.map(|fold| fold.hidden.clone())
+}
+
+/// The code with its folded parts taken out, a [`FOLDED`] in the place of each.
+#[derive(Default)]
+struct Shown {
+    text: Vec<char>,
+    /// Where each part that is shown whole starts, in the shown text and in the code.
+    parts: Vec<(usize, usize)>,
+}
+
+impl Shown {
+    fn new(code: &[char], closed: &[Range<usize>]) -> Self {
+        let mut closed: Vec<&Range<usize>> = closed.iter().collect();
+        closed.sort_by_key(|part| (part.start, std::cmp::Reverse(part.end)));
+        let mut shown = Self::default();
+        let mut at = 0;
+        for part in closed {
+            // A fold inside a folded part shows again with it.
+            if part.start < at {
+                continue;
+            }
+            if part.start > at {
+                shown.add(code, at..part.start);
+            }
+            shown.parts.push((shown.text.len(), part.start));
+            shown.text.push(FOLDED);
+            at = part.end;
+        }
+        shown.add(code, at..code.len());
+        shown
+    }
+
+    fn add(&mut self, code: &[char], range: Range<usize>) {
+        self.parts.push((self.text.len(), range.start));
+        self.text.extend_from_slice(&code[range]);
+    }
+
+    /// The place in the code of a place in the shown text.
+    fn source(&self, at: usize) -> usize {
+        let part = self.parts.partition_point(|(shown, _)| *shown <= at);
+        let (shown, source) = self.parts[part.saturating_sub(1)];
+        source + (at - shown)
+    }
+
+    /// The place in the shown text of a place in the code, that of the box for a hidden one.
+    fn place(&self, at: usize) -> usize {
+        let part = self
+            .parts
+            .partition_point(|(_, source)| *source <= at)
+            .saturating_sub(1);
+        let (shown, source) = self.parts[part];
+        let end = self
+            .parts
+            .get(part + 1)
+            .map_or(self.text.len(), |(next, _)| *next);
+        let place = shown + (at - source);
+        if self.text.get(shown) == Some(&FOLDED) && place > shown {
+            return shown;
+        }
+        place.min(end)
+    }
+}
+
+/// The folds of a stylesheet shown line by line: for each line of `css`, the line and the column
+/// its fold ends at, when it folds.
+pub(super) fn stylesheet_folds(css: &str) -> Vec<Option<(usize, usize)>> {
+    let code: Vec<char> = css.chars().collect();
+    let mut reader = Reader::new(&code);
+    reader.style(None);
+    let mut start = 0;
+    code.split(|letter| *letter == '\n')
+        .map(|line| {
+            let range = start..start + line.len();
+            start = range.end + 1;
+            let hidden = foldable(&reader.folds, &range)?;
+            let before = &code[..hidden.end];
+            let row = before.iter().filter(|letter| **letter == '\n').count();
+            let column = before
+                .iter()
+                .rev()
+                .take_while(|letter| **letter != '\n')
+                .count();
+            Some((row, column))
+        })
+        .collect()
+}
+
+// -- issues ---------------------------------------------------------------------------------------
+
+/// A design issue on a layer, shown on the code that makes the layer (`LayerIssue`).
+struct LayerIssue {
+    node: String,
+    error: bool,
+    message: String,
+    /// The attributes that carry the value, most specific first.
+    props: &'static [&'static str],
+}
+
+/// An underlined part of the code and what is wrong with it.
+struct Mark {
+    range: Range<usize>,
+    error: bool,
+    message: String,
+}
+
+/// `designJSXProps(issue)`: what the exporter writes for the value a rule reports.
+fn design_jsx_props(issue: &Value) -> &'static [&'static str] {
+    let data = |key: &str| {
+        issue
+            .get("data")
+            .and_then(|data| data.get(key))
+            .and_then(Value::as_str)
+    };
+    match issue
+        .get("ruleId")
+        .and_then(Value::as_str)
+        .unwrap_or_default()
+    {
+        "color-contrast" => &["color"],
+        "min-text-size" => &["size"],
+        "touch-target-size" => &["w", "h"],
+        "consistent-radius" => &["rounded"],
+        "consistent-spacing" => match data("property") {
+            Some("itemSpacing") => &["gap"],
+            Some("paddingTop") => &["pt", "py", "p"],
+            Some("paddingRight") => &["pr", "px", "p"],
+            Some("paddingBottom") => &["pb", "py", "p"],
+            Some("paddingLeft") => &["pl", "px", "p"],
+            _ => &[],
+        },
+        "no-hardcoded-colors" if data("paint") == Some("stroke") => &["stroke"],
+        "no-hardcoded-colors" => &["bg", "color"],
+        "effect-style-required" => &["shadow", "blur"],
+        _ => &[],
+    }
+}
+
+/// `codeLayerIssues`: an issue as the code of `source` shows it.
+fn layer_issue(issue: &Value, source: &str, messages: &DesignCheckMessages) -> LayerIssue {
+    let text = |key: &str| issue.get(key).and_then(Value::as_str).unwrap_or_default();
+    let title = rule_title(text("ruleId"), messages);
+    LayerIssue {
+        node: text("nodeId").to_owned(),
+        error: text("severity") == "error",
+        message: match issue_detail(issue, messages) {
+            Some(detail) if !detail.is_empty() => format!("{title} · {detail}"),
+            _ => title,
+        },
+        props: match source {
+            "design-jsx" => design_jsx_props(issue),
+            "react" => &["className"],
+            _ => &["class"],
+        },
+    }
 }
 
 // -- lines ----------------------------------------------------------------------------------------
@@ -535,7 +929,8 @@ fn columns_of(letter: char) -> usize {
         | 0xf900..=0xfaff
         | 0xfe30..=0xfe6f
         | 0xff00..=0xff60
-        | 0x1f300..=0x1faff => 2,
+        | 0x1f300..=0x1faff
+        | 0xe0f0 => 2,
         _ => 1,
     }
 }
@@ -591,6 +986,20 @@ fn wrap(code: &[char], columns: usize) -> Vec<Row> {
 
 /// The state of the view.
 pub struct CodeView {
+    /// The code as it was generated, and where its lines start.
+    source: Vec<char>,
+    line_starts: Vec<usize>,
+    source_spans: Vec<(Range<usize>, Kind)>,
+    folds: Vec<Fold>,
+    /// The folded parts.
+    closed: Vec<Range<usize>>,
+    elements: Vec<Element>,
+    /// The layer each named element draws.
+    layers: Vec<Option<String>>,
+    issues: Vec<LayerIssue>,
+    marks: Vec<Mark>,
+    shown: Shown,
+    /// The code as it shows, without its folded parts; the rest is about it.
     code: Vec<char>,
     language: Language,
     spans: Vec<(Range<usize>, Kind)>,
@@ -604,6 +1013,16 @@ pub struct CodeView {
 impl Default for CodeView {
     fn default() -> Self {
         Self {
+            source: Vec::new(),
+            line_starts: vec![0],
+            source_spans: Vec::new(),
+            folds: Vec::new(),
+            closed: Vec::new(),
+            elements: Vec::new(),
+            layers: Vec::new(),
+            issues: Vec::new(),
+            marks: Vec::new(),
+            shown: Shown::new(&[], &[]),
             code: Vec::new(),
             language: Language::Script,
             spans: Vec::new(),
@@ -615,21 +1034,193 @@ impl Default for CodeView {
 }
 
 impl CodeView {
-    fn show(&mut self, code: &str, language: Language) {
+    fn show(&mut self, code: &str, language: Language, layers: Vec<Option<String>>) {
         let code: Vec<char> = code.chars().collect();
-        if code == self.code && language == self.language {
-            return;
+        if code != self.source || language != self.language {
+            let read = read(&code, language);
+            let (spans, folds, elements) = (read.spans, read.folds, read.elements);
+            self.source_spans = spans;
+            self.folds = folds;
+            self.elements = elements;
+            self.elements.retain(|element| !element.name.is_empty());
+            self.line_starts = std::iter::once(0)
+                .chain((1..=code.len()).filter(|at| code[at - 1] == '\n'))
+                .collect();
+            self.source = code;
+            self.language = language;
+            self.closed.clear();
+            self.selected = (0, 0);
+            self.fold();
         }
-        self.spans = colours(&code, language);
-        self.code = code;
-        self.language = language;
-        self.selected = (0, 0);
+        self.layers = layers;
+        self.mark();
+    }
+
+    /// Shows the code without its folded parts.
+    fn fold(&mut self) {
+        let selected = (
+            self.shown.source(self.selected.0),
+            self.shown.source(self.selected.1),
+        );
+        self.shown = Shown::new(&self.source, &self.closed);
+        self.code.clone_from(&self.shown.text);
+        self.selected = (self.shown.place(selected.0), self.shown.place(selected.1));
+        self.spans.clear();
+        for (part, (shown, source)) in self.shown.parts.iter().enumerate() {
+            if self.code.get(*shown) == Some(&FOLDED) {
+                self.spans.push((*shown..shown + 1, Kind::Folded));
+                continue;
+            }
+            let end = self.shown.parts.get(part + 1);
+            let end = source + end.map_or(self.code.len(), |(next, _)| *next) - shown;
+            let from = self
+                .source_spans
+                .partition_point(|(span, _)| span.end <= *source);
+            for (span, kind) in &self.source_spans[from..] {
+                if span.start >= end {
+                    break;
+                }
+                let range = span.start.max(*source)..span.end.min(end);
+                self.spans.push((
+                    range.start - source + shown..range.end - source + shown,
+                    *kind,
+                ));
+            }
+        }
         self.wrap();
     }
 
     fn wrap(&mut self) {
         let (width, _, _, letter) = self.measured;
         self.rows = wrap(&self.code, (width / letter.max(1.0)) as usize);
+        for row in &mut self.rows {
+            if row.number.is_some() {
+                let at = self.shown.source(row.range.start);
+                row.number = Some(self.line_starts.partition_point(|start| *start <= at));
+            }
+        }
+    }
+
+    /// The characters of the code on the line a row starts, over the parts folded in it.
+    fn line_at(&self, row: usize) -> Range<usize> {
+        let start = self.rows[row].range.start;
+        let end = self.rows[row..]
+            .iter()
+            .skip(1)
+            .take_while(|row| row.number.is_none())
+            .last()
+            .unwrap_or(&self.rows[row])
+            .range
+            .end;
+        self.shown.source(start)..self.shown.source(end)
+    }
+
+    /// `findFold(state, from, to)`: the first folded part on the line.
+    fn closed_on(&self, line: &Range<usize>) -> Option<usize> {
+        (0..self.closed.len())
+            .filter(|part| (line.start..=line.end).contains(&self.closed[*part].start))
+            .min_by_key(|part| {
+                (
+                    self.closed[*part].start,
+                    std::cmp::Reverse(self.closed[*part].end),
+                )
+            })
+    }
+
+    /// Folds the line the row is of, or opens it.
+    fn toggle_fold(&mut self, row: i32) {
+        let row = usize::try_from(row).unwrap_or_default();
+        let Some(row) = (0..=row.min(self.rows.len().saturating_sub(1)))
+            .rev()
+            .find(|row| self.rows.get(*row).is_some_and(|row| row.number.is_some()))
+        else {
+            return;
+        };
+        let line = self.line_at(row);
+        if let Some(part) = self.closed_on(&line) {
+            self.closed.remove(part);
+        } else if let Some(hidden) = foldable(&self.folds, &line) {
+            self.closed.push(hidden);
+        } else {
+            return;
+        }
+        self.fold();
+    }
+
+    /// `diagnosticsFor(state)`: what to underline, on the attribute that causes the issue or on
+    /// the element's name.
+    fn mark(&mut self) {
+        self.marks.clear();
+        for (element, layer) in self.elements.iter().zip(&self.layers) {
+            let Some(layer) = layer else { continue };
+            for issue in self.issues.iter().filter(|issue| issue.node == *layer) {
+                let attribute = issue.props.iter().find_map(|prop| {
+                    element.attributes.iter().find(|(name, _)| {
+                        self.source[name.clone()].iter().copied().eq(prop.chars())
+                    })
+                });
+                let range = attribute.map_or(&element.name, |(_, whole)| whole).clone();
+                let known = |mark: &Mark| mark.range == range && mark.message == issue.message;
+                if !self.marks.iter().any(known) {
+                    self.marks.push(Mark {
+                        range,
+                        error: issue.error,
+                        message: issue.message.clone(),
+                    });
+                }
+            }
+        }
+        // An error lies over a warning.
+        self.marks.sort_by_key(|mark| mark.error);
+    }
+
+    /// What is wrong with the code at a place in the view.
+    fn tips(&self, line: i32, column: i32) -> Vec<CodeTipData> {
+        let at = self.shown.source(self.at(line, column));
+        let mut marks: Vec<&Mark> = self
+            .marks
+            .iter()
+            .filter(|mark| mark.range.contains(&at))
+            .collect();
+        marks.sort_by_key(|mark| mark.range.start);
+        marks
+            .iter()
+            .map(|mark| CodeTipData {
+                error: mark.error,
+                text: mark.message.as_str().into(),
+            })
+            .collect()
+    }
+
+    fn marked(&self) -> Vec<CodeMarkData> {
+        let mut out = Vec::new();
+        for mark in &self.marks {
+            let hides =
+                |part: &Range<usize>| part.start <= mark.range.start && part.end >= mark.range.end;
+            if self.closed.iter().any(hides) {
+                continue;
+            }
+            let shown = self.shown.place(mark.range.start)..self.shown.place(mark.range.end);
+            for line in self.visible() {
+                let row = &self.rows[line];
+                if shown.start >= row.range.end || shown.end <= row.range.start {
+                    continue;
+                }
+                let from = self.column(row, shown.start);
+                // The space a line breaks after takes no underline.
+                let mut end = shown.end.min(row.range.end);
+                while end > row.range.start && self.code[end - 1] == ' ' {
+                    end -= 1;
+                }
+                out.push(CodeMarkData {
+                    line: line as i32,
+                    column: from as i32,
+                    columns: self.column(row, end).saturating_sub(from) as i32,
+                    error: mark.error,
+                });
+            }
+        }
+        out
     }
 
     fn row_of(&self, at: usize) -> usize {
@@ -713,6 +1304,7 @@ impl CodeView {
                         Kind::Number => 4,
                         Kind::Comment => 5,
                         Kind::Punctuation => 6,
+                        Kind::Folded => 7,
                     },
                 });
             };
@@ -761,6 +1353,14 @@ impl CodeView {
                     line: line as i32,
                     number: self.rows[line].number? as i32,
                     active: line == active.start,
+                    fold: {
+                        let code = self.line_at(line);
+                        if self.closed_on(&code).is_some() {
+                            2
+                        } else {
+                            i32::from(foldable(&self.folds, &code).is_some())
+                        }
+                    },
                 })
             })
             .collect();
@@ -785,6 +1385,7 @@ impl CodeView {
             })
             .collect();
         sync_rows(ui.get_bands(), bands, |m| ui.set_bands(m));
+        sync_rows(ui.get_marks(), self.marked(), |m| ui.set_marks(m));
     }
 }
 
@@ -814,14 +1415,14 @@ pub(super) fn code_sources() -> Vec<(String, String)> {
 }
 
 /// `generatedCodeAsync`: components as the files a project would hold them in, or HTML with its
-/// stylesheet, whose images are named as files.
+/// stylesheet, whose images are named as files; with the layer each element draws, in order.
 pub(super) fn layer_code(
     graph: &Graph,
     ids: &[JsString],
     source: &str,
     styling: &str,
     icons: &str,
-) -> Result<String, String> {
+) -> Result<(String, Vec<Option<String>>), String> {
     let ids: Vec<String> = ids.iter().map(JsString::spelled).collect();
     let styling = Some(
         if styling == "tailwind" {
@@ -837,11 +1438,15 @@ pub(super) fn layer_code(
             ..dom_css_layers::MarkupOptions::default()
         };
         let markup = dom_css_layers::layer_markup(graph, &ids, &options)?;
-        return Ok(if markup.css.is_empty() {
+        // The stylesheet's own element comes first and draws no layer.
+        let style = (!markup.css.is_empty()).then_some(None);
+        let layers = style.into_iter().chain(markup.layer_ids).collect();
+        let code = if markup.css.is_empty() {
             markup.html
         } else {
             format!("<style>\n{}\n</style>\n\n{}", markup.css, markup.html)
-        });
+        };
+        return Ok((code, layers));
     }
     let options = dom_css_layers::ComponentOptions {
         styling,
@@ -862,7 +1467,12 @@ pub(super) fn layer_code(
             }
         })
         .collect();
-    Ok(files.join("\n"))
+    let layers = components
+        .iter()
+        .flat_map(|component| &component.files)
+        .flat_map(|file| file.layer_ids.iter().flatten().cloned())
+        .collect();
+    Ok((files.join("\n"), layers))
 }
 
 impl Shell {
@@ -928,8 +1538,58 @@ impl Shell {
             _ => Language::Script,
         };
         let mut view = self.code.borrow_mut();
-        view.show(&self.u6.code_text, language);
+        view.show(&self.u6.code_text, language, self.u6.code_layers.clone());
         view.draw(&ui);
+        drop(view);
+        let status = if components {
+            text_or("code", "generatedReadOnly", "Generated, read only")
+        } else {
+            text_or("code", "jsxUpToDate", "Up to date")
+        };
+        window
+            .global::<Panels>()
+            .set_code_generated_label(status.into());
+        self.show_code_issues();
+    }
+
+    /// Underlines the code whose layers have design issues, while it shows.
+    pub(super) fn show_code_issues(&self) {
+        if self.u6.properties_tab != "code" {
+            return;
+        }
+        let messages = DesignCheckMessages::new(&super::locale());
+        let source = self.u6.code_source.as_str();
+        let mut issues = Vec::new();
+        self.page_issues(&mut |issue| issues.push(layer_issue(issue, source, &messages)));
+        self.with_code_view(|view| {
+            view.issues = issues;
+            view.mark();
+        });
+    }
+
+    /// `copyReference(JSX_REFERENCE)`: its button shows a check for two seconds.
+    fn copy_jsx_reference(&mut self) {
+        let Some(window) = self.window() else { return };
+        let text = JSX_REFERENCE_FILE
+            .split_once("-->\n\n")
+            .map_or(JSX_REFERENCE_FILE, |(_, text)| text);
+        if let Err(error) = self.u6.os_clipboard.write_text(text) {
+            let message = text_or("code", "copyFailed", "Could not copy: {error}")
+                .replace("{error}", &error.message);
+            self.toast(&message, ToastTone::Error);
+            return;
+        }
+        window.global::<Code>().set_reference_copied(true);
+        let weak = window.as_weak();
+        self.reference_timer.start(
+            slint::TimerMode::SingleShot,
+            std::time::Duration::from_secs(2),
+            move || {
+                if let Some(window) = weak.upgrade() {
+                    window.global::<Code>().set_reference_copied(false);
+                }
+            },
+        );
     }
 
     fn with_code_view(&self, change: impl FnOnce(&mut CodeView)) {
@@ -942,7 +1602,10 @@ impl Shell {
     fn copy_code_selection(&mut self) {
         let text: String = {
             let view = self.code.borrow();
-            view.code[view.selection()].iter().collect()
+            let selected = view.selection();
+            view.source[view.shown.source(selected.start)..view.shown.source(selected.end)]
+                .iter()
+                .collect()
         };
         if text.is_empty() {
             return;
@@ -996,6 +1659,27 @@ pub(super) fn install(window: &MainWindow, shell: &Rc<RefCell<Shell>>) {
             with(&|shell| shell.with_code_view(|view| view.selected = (0, view.code.len())));
         });
     }
+    {
+        let with = with.clone();
+        ui.on_toggle_fold(move |line| {
+            with(&|shell| shell.with_code_view(|view| view.toggle_fold(line)));
+        });
+    }
+    {
+        let with = with.clone();
+        ui.on_hover(move |line, column| {
+            with(&|shell| {
+                let Some(window) = shell.window() else { return };
+                let ui = window.global::<Code>();
+                let tips = shell.code.borrow().tips(line, column);
+                sync_rows(ui.get_tips(), tips, |m| ui.set_tips(m));
+            });
+        });
+    }
+    {
+        let with = with.clone();
+        ui.on_copy_reference(move || with(&|shell| shell.copy_jsx_reference()));
+    }
     ui.on_copy(move || with(&|shell| shell.copy_code_selection()));
 }
 
@@ -1004,8 +1688,13 @@ pub(super) fn apply_labels(window: &MainWindow) {
     let ui = window.global::<Code>();
     ui.set_icons_label(text_or("code", "iconPackage", "Icons").into());
     ui.set_empty_label(text_or("code", "noSelection", "Select a layer to see its code").into());
-    window.global::<Panels>().set_code_generated_label(
-        text_or("code", "generatedReadOnly", "Generated, read only").into(),
+    ui.set_reference_label(
+        text_or(
+            "code",
+            "copyJSXReference",
+            "Copy JSX prop reference to clipboard",
+        )
+        .into(),
     );
 }
 
@@ -1015,7 +1704,8 @@ mod tests {
 
     fn kinds(code: &str, language: Language) -> Vec<(String, Kind)> {
         let letters: Vec<char> = code.chars().collect();
-        colours(&letters, language)
+        read(&letters, language)
+            .spans
             .into_iter()
             .map(|(range, kind)| (letters[range].iter().collect(), kind))
             .collect()

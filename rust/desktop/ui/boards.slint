@@ -5,7 +5,7 @@
 import { Theme } from "shell-theme.slint";
 import { UiThemeDark as Tokens } from "../../shared/ui-theme/ui/theme.slint";
 import { SideLayout } from "splitter.slint";
-import { KitIconButton, KitRule, KitSelect, KitSwitch } from "kit.slint";
+import { FieldLabel, KitIconButton, KitRule, KitSelect, KitSwitch } from "kit.slint";
 import { Boards, BoardSwatchData, BoardSelectData, BoardShapeData } from "boards-state.slint";
 export { Boards, BoardSwatchData, BoardSelectData, BoardShapeData }
 
@@ -88,8 +88,8 @@ component Field inherits VerticalLayout {
     in property <bool> has-icon;
     in property <string> menu;
     callback open-menu(string, length, length, length);
-    spacing: 2px;
-    Label { height: 16.5px; text: root.label; }
+    spacing: 4px;
+    FieldLabel { text: root.label; }
     KitSelect {
         label: root.label;
         value: root.select.value;
@@ -104,15 +104,12 @@ component StickyControls inherits VerticalLayout {
     callback open-menu(string, length, length, length);
     spacing: 10px;
     VerticalLayout {
-        spacing: 6.5px;
-        VerticalLayout {
-            spacing: 0.7px;
-            Label { height: 16.5px; text: Boards.color-label; }
-            Swatches { label: Boards.color-label; field: "color"; swatches: Boards.colors; }
-        }
-        Field { label: Boards.size-label; select: Boards.size; menu: "board-size"; open-menu(m, x, y, w) => { root.open-menu(m, x, y, w); } }
-        Field { label: Boards.typeface-label; select: Boards.typeface; menu: "board-typeface"; open-menu(m, x, y, w) => { root.open-menu(m, x, y, w); } }
+        spacing: 4px;
+        FieldLabel { text: Boards.color-label; }
+        Swatches { label: Boards.color-label; field: "color"; swatches: Boards.colors; }
     }
+    Field { label: Boards.size-label; select: Boards.size; menu: "board-size"; open-menu(m, x, y, w) => { root.open-menu(m, x, y, w); } }
+    Field { label: Boards.typeface-label; select: Boards.typeface; menu: "board-typeface"; open-menu(m, x, y, w) => { root.open-menu(m, x, y, w); } }
     Rectangle {
         height: 16.5px;
         Label { x: 0px; height: 100%; text: Boards.author-label; }
@@ -156,7 +153,7 @@ component ShapeControls inherits VerticalLayout {
         Swatches { label: Boards.color-label; field: "color"; swatches: Boards.colors; }
     }
     VerticalLayout {
-        spacing: 8px;
+        spacing: 12px;
         VerticalLayout {
             spacing: 4px;
             PaletteHeader {
@@ -179,7 +176,7 @@ component ShapeControls inherits VerticalLayout {
 
 component ConnectorControls inherits VerticalLayout {
     callback open-menu(string, length, length, length);
-    spacing: 8px;
+    spacing: 12px;
     VerticalLayout {
         spacing: 4px;
         PaletteHeader {

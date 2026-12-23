@@ -6,7 +6,7 @@
 
 import { Theme } from "shell-theme.slint";
 import { Tip } from "tooltip.slint";
-import { FieldRing, NumberBox } from "number-field.slint";
+import { FieldRing, NumberBox, FocusRing, SelectKeys } from "number-field.slint";
 import { ReorderRow } from "reorder.slint";
 import { Comp, CompRow, CompItem, CompMenuItem } from "components-state.slint";
 
@@ -299,13 +299,16 @@ component CompSelect inherits Rectangle {
                 Comp.open(root.id, root.absolute-position.x, root.absolute-position.y, root.width, root.height);
             } else {
                 Comp.select(root.id, root.absolute-position.x, root.absolute-position.y, root.width);
+                keys.asked();
             }
         }
     }
-    FieldRing {
+    keys := SelectKeys { open => { root.choose(); } }
+    if !keys.has-focus: FieldRing {
         width: root.width - 2 * self.inset;
         height: root.height - 2 * self.inset;
     }
+    if keys.has-focus: FocusRing { }
     CompText {
         x: 9px;
         width: max(0px, parent.width - 34px);

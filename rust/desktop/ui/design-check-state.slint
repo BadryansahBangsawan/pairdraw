@@ -58,6 +58,7 @@ export struct CheckLabels {
     hidden: string,
     missing: string,
     clear: string,
+    checking: string,
 }
 
 export global DesignCheck {
@@ -69,6 +70,15 @@ export global DesignCheck {
     in-out property <string> empty;
     in-out property <string> empty-label;
     in-out property <string> empty-detail;
+    /// Nothing to list until the check is done.
+    in-out property <bool> checking;
+    /// How many pages of the document the list leaves out so far.
+    in-out property <string> note;
+    /// The issue whose row comes into view.
+    in-out property <string> reveal;
+    /// Where that row is in the window, and how often one was looked for.
+    in-out property <length> reveal-y;
+    in-out property <int> reveals;
     /// The worst severity on the page: the colour of the tab's icon.
     in-out property <string> worst;
     /// The errors and warnings the tab's name counts.

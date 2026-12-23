@@ -47,7 +47,7 @@ import { resolvePlayState, type InstanceState } from '../../../packages/core/src
 import { reapplyInstanceComponentProperties } from '../../../packages/core/src/editor/components/properties.ts'
 import type { StatusWorkflow } from '../../../packages/scene-graph/src/statuses/schema.ts'
 import type { Behaviour } from '../../../packages/scene-graph/src/behaviours/schema.ts'
-import { decode, encode } from '../scene-graph/core/codec.ts'
+import { decode, encode, isRecord } from '../scene-graph/core/codec.ts'
 import {
   InvalidOpError,
   nodeFields,
@@ -210,6 +210,13 @@ const e4Ops: SliceOps = (name, op, run) => {
       const ownerId = text(op, 'ownerId')
       const propertyId = text(op, 'propertyId')
       const patch = objectArg(op, 'patch')
+      // JSON has no undefined, which clears a limit: a script writes null for it.
+      const settings = patch.slotSettings
+      if (isRecord(settings)) {
+        for (const limit of ['minChildren', 'maxChildren']) {
+          if (settings[limit] === null) settings[limit] = undefined
+        }
+      }
       editorOf(run.graph).editor.updateSlot(ownerId, propertyId, patch as never)
       return encode(undefined)
     }

@@ -13,7 +13,7 @@ use scene_graph::scene::Graph;
 use scene_graph::scene::variables::formula::tokens::{TokenKind, tokens};
 use scene_graph::scene::variables::{Literal, VarType, VarValue, Variable};
 use scene_graph::types::JsString;
-use slint::SharedString;
+use slint::{Model as _, ModelRc, SharedString, VecModel};
 
 use super::css_eval::{Viewport, computed, supported};
 use super::model::color_hex;
@@ -375,6 +375,76 @@ pub(super) fn stylesheet_lines(css: &str) -> Vec<VarsLine> {
         out.extend(lines(&source, &[], &tones));
     }
     out
+}
+
+/// Where a shown line of the stylesheet comes from.
+#[derive(Clone, Debug)]
+pub(super) struct StylesheetPlace {
+    pub line: usize,
+    /// For a folded line: how many of its characters show before the box that stands for the
+    /// rest, and the line and column that go on after it.
+    pub joint: Option<(usize, usize, usize)>,
+}
+
+impl StylesheetPlace {
+    /// The line and column of the stylesheet at a column of the shown line.
+    pub(super) fn source(&self, column: i32) -> (i32, i32) {
+        let line = |line: usize| i32::try_from(line).unwrap_or(i32::MAX);
+        match self.joint {
+            // The box takes two columns.
+            Some((before, last, from)) if column > line(before) => {
+                (line(last), line(from) + (column - line(before) - 2).max(0))
+            }
+            _ => (line(self.line), column),
+        }
+    }
+}
+
+/// The stylesheet's lines without the parts folded at the lines in `closed`.
+pub(super) fn folded_stylesheet(
+    css: &str,
+    closed: &[usize],
+) -> (Vec<VarsLine>, Vec<StylesheetPlace>) {
+    let lines = stylesheet_lines(css);
+    let folds = super::super::code::stylesheet_folds(css);
+    let (mut shown, mut places) = (Vec::new(), Vec::new());
+    let mut at = 0;
+    while let Some(line) = lines.get(at) {
+        let mut line = line.clone();
+        let mut place = StylesheetPlace {
+            line: at,
+            joint: None,
+        };
+        let fold = folds.get(at).copied().flatten();
+        line.fold = i32::from(fold.is_some());
+        if let Some((last, column)) = fold.filter(|_| closed.contains(&at))
+            && let Some(rest) = lines.get(last)
+        {
+            let mut pieces: Vec<VarsPiece> = line.pieces.iter().collect();
+            let before = pieces.iter().map(|piece| piece.text.chars().count()).sum();
+            pieces.push(VarsPiece {
+                tone: "folded".into(),
+                ..piece("…", false, String::new())
+            });
+            let mut skip = column;
+            for mut piece in rest.pieces.iter() {
+                let length = piece.text.chars().count();
+                if skip < length {
+                    piece.text = piece.text.chars().skip(skip).collect::<String>().into();
+                    pieces.push(piece);
+                }
+                skip = skip.saturating_sub(length);
+            }
+            line.pieces = ModelRc::new(VecModel::from(pieces));
+            line.fold = 2;
+            place.joint = Some((before, last, column));
+            at = last;
+        }
+        shown.push(line);
+        places.push(place);
+        at += 1;
+    }
+    (shown, places)
 }
 
 /// One row of the completion list, and the text it puts in place of `from..to`.

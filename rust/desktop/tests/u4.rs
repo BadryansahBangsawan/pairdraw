@@ -232,6 +232,7 @@ fn u4_pass2_behaviors_end_to_end() {
     panels.invoke_choose_view("design".into());
     panels.invoke_choose_properties_tab("lint".into());
     assert_eq!(panels.get_properties_tab().as_str(), "lint");
+    pairdraw_desktop::shell::design_check::finish_design_check(&shell);
     let check = window.global::<pairdraw_desktop::DesignCheck>();
     assert!(check.get_groups().row_count() > 0);
     let suggestions = || check.get_filters().row_data(2).expect("suggestions").on;

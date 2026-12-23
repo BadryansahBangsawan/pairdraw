@@ -180,7 +180,17 @@ fn choose(name: &str, nth: usize, option: &str) {
         offered.iter().any(|item| item == option),
         "{name} offers {offered:?}, not {option}"
     );
+    // A long list shows only what fits; the arrow keys bring the option into it.
     let window = window();
+    let chosen = window.global::<Panels>().get_menu_current().max(0) as usize;
+    let wanted = offered.iter().position(|item| item == option);
+    let wanted = wanted.expect("option");
+    for _ in chosen..wanted {
+        key(Key::DownArrow);
+    }
+    for _ in wanted..chosen {
+        key(Key::UpArrow);
+    }
     let row = ElementHandle::find_by_accessible_label(&*window, option)
         .find(|element| element.accessible_role() == Some(AccessibleRole::ListItem))
         .expect("option");
@@ -270,12 +280,23 @@ fn set_variable_writes_every_kind() {
     for letter in "Hi!".chars() {
         key(letter);
     }
-    let value = &reactions_of(id)[0]["actions"][0]["value"];
-    assert!(
-        value["value"]
-            .as_str()
-            .is_some_and(|text| text.contains("Hi!")),
-        "{value}"
+    // As in TS, each letter is a write and so an undo step of its own.
+    let text = || reactions_of(id)[0]["actions"][0]["value"]["value"].clone();
+    assert_eq!(text(), json!("Hi!"));
+    for left in ["Hi", "H", ""] {
+        dispatch("edit.undo");
+        assert_eq!(text(), json!(left));
+    }
+    for back in ["H", "Hi", "Hi!"] {
+        dispatch("edit.redo");
+        assert_eq!(text(), json!(back));
+    }
+    dispatch("edit.undo");
+    let field = control(AccessibleRole::TextInput, "Text", 0);
+    assert_eq!(
+        field.accessible_value().as_deref(),
+        Some("Hi"),
+        "the field follows the undo"
     );
     edit(id, || choose("Variable", 0, "open"));
     edit(id, || choose("Value", 0, "Boolean"));
@@ -659,6 +680,44 @@ fn hover_and_press_undo_themselves() {
     assert!(near(colour(510.0, 170.0), RED));
 }
 
+/// The overlay takes the pointer's path over, so the button under it is watched on its own.
+fn a_hover_overlay_closes_once_the_pointer_left() {
+    let scene = new_scene();
+    with_app(|app| {
+        // The stage follows the pointer while the overlay shows, as a layer in it has a trigger.
+        let corner = create(
+            app,
+            "RECTANGLE",
+            Some(&scene.detail),
+            &json!({ "name": "Corner", "x": 0, "y": 0, "width": 4, "height": 4 }),
+        )?;
+        let back = vec![json!({ "type": "BACK" })];
+        react(app, &corner, &[("ON_PRESS", 0.0, back)])?;
+        let over = node(Some(&scene.detail), "OVERLAY", instant());
+        react(app, &scene.button, &[("ON_HOVER", 0.0, vec![over])])
+    })
+    .expect("hover");
+    play();
+    for off_canvas in [false, true] {
+        hover(button(), 10.0);
+        assert_eq!(stage(), (scene.detail.clone(), 1), "it opens");
+        let (x, y) = button();
+        hover((x + 3.0, y), 20.0);
+        assert_eq!(
+            stage().1,
+            1,
+            "it stays while the pointer is over the button"
+        );
+        if off_canvas {
+            move_to((600.0, 10.0));
+            wait(20);
+        } else {
+            hover(blank(), 30.0);
+        }
+        assert_eq!(stage(), (scene.home.clone(), 0), "it closes");
+    }
+}
+
 fn enter_and_leave_wait_for_their_delay() {
     let scene = new_scene();
     let go = |id: &JsString| node(Some(id), "OVERLAY", instant());
@@ -814,6 +873,17 @@ fn smart_animate_moves_matching_layers() {
         .workspace
         .borrow_mut()
         .set_preference(&["appearance", "animations"], json!("system"));
+    key(Key::Escape);
+    shell.borrow().set_less_motion(true);
+    play();
+    click(button());
+    let cut = button_at(100.0) && idle();
+    key(Key::Escape);
+    shell.borrow().set_less_motion(false);
+    play();
+    click(button());
+    assert!(cut, "it cuts where the system asks for less motion");
+    assert!(button_at(300.0) && !idle(), "and moves where it does not");
 }
 
 fn change_to_eases_with_its_variant() {
@@ -1115,6 +1185,8 @@ fn prototype() {
     let pen = dir.join("doc.pen");
     std::fs::write(&pen, r#"{"version":"2.8","children":[]}"#).expect("write");
     pairdraw_desktop::open_headless(&pen.to_string_lossy(), 1280.0, 800.0).expect("open");
+    let shell = headless_shell().expect("shell");
+    shell.borrow().set_less_motion(false);
     let cases: &[(&str, fn())] = &[
         ("easing", easing_curve_and_spring_fields),
         ("set variable", set_variable_writes_every_kind),
@@ -1127,6 +1199,10 @@ fn prototype() {
         ("stage", the_stage_has_the_canvas_to_itself),
         ("clicks", clicks_navigate_open_go_back_and_close),
         ("hover and press", hover_and_press_undo_themselves),
+        (
+            "hover overlay",
+            a_hover_overlay_closes_once_the_pointer_left,
+        ),
         ("enter and leave", enter_and_leave_wait_for_their_delay),
         ("after delay", after_delay_runs_on_the_clock),
         ("dissolve", a_dissolve_fades_the_frame_before),

@@ -10,7 +10,7 @@
 import { Vars, VarsBound } from "variables-state.slint";
 import { Theme } from "shell-theme.slint";
 import { Tip } from "tooltip.slint";
-import { BoundPill, DeletedMark, FieldRing, Num, NumberBox } from "number-field.slint";
+import { BoundPill, DeletedMark, FieldRing, FocusRing, Num, NumberBox, SelectKeys } from "number-field.slint";
 import { AlignGrid } from "align-grid.slint";
 import { ReorderRow } from "reorder.slint";
 import { SideLayout, SplitHandle } from "splitter.slint";
@@ -31,6 +31,7 @@ import { PaintSwatch, Checkerboard } from "paint-swatch.slint";
 import { U9, U9Button, AssetsPanel, InstanceUpdateAction } from "u9.slint";
 import { U9P2, LayerTypeButton } from "u9p2.slint";
 import { ExportScaleField } from "exports.slint";
+import { FieldLabel } from "kit.slint";
 import { Code, CodeView } from "code-view.slint";
 import { Boards, BoardControls } from "boards.slint";
 import { Fonts, FontFeatures, MissingFontMark } from "fonts.slint";
@@ -575,6 +576,8 @@ export component PanelIconButton inherits Rectangle {
     in property <bool> enabled: true;
     in property <length> icon-size: 14px;
     in property <length> size: 24px;
+    out property <bool> hovered: touch.has-hover;
+    in property <color> tint: root.active ? Theme.panel-focus : touch.has-hover ? Theme.surface : Theme.muted;
     in property <string> tip: root.label;
     in property <string> tip-side: "top";
     callback clicked();
@@ -593,7 +596,7 @@ export component PanelIconButton inherits Rectangle {
         source: root.icon;
         width: root.icon-size;
         height: root.icon-size;
-        colorize: root.active ? Theme.panel-focus : touch.has-hover ? Theme.surface : Theme.muted;
+        colorize: root.tint;
         accessible-role: none;
     }
     touch := TouchArea {
@@ -669,6 +672,8 @@ component DocumentationLabel inherits Rectangle {
 export component Section inherits Rectangle {
     in property <string> title;
     in property <length> top: 6px;
+    // The heading gives its last 6 px to the spacing before the first row; without one they stay.
+    min-height: root.top + 40px;
     accessible-role: region;
     accessible-label: root.title;
     VerticalLayout {
@@ -692,27 +697,45 @@ component SectionHeading inherits Rectangle {
         padding-top: 2px;
         padding-bottom: 2px;
         spacing: 2px;
-        Text {
-            text: root.title;
-            vertical-alignment: center;
+        Rectangle {
             horizontal-stretch: 1;
-            font-size: 10.5px;
-            font-weight: Theme.weight-medium;
-            letter-spacing: 0.105px;
-            color: Theme.muted;
-            accessible-role: none;
+            Text {
+                y: -0.5px;
+                width: 100%;
+                height: 100%;
+                text: root.title;
+                vertical-alignment: center;
+                overflow: elide;
+                font-size: 10.5px;
+                font-weight: Theme.weight-medium;
+                letter-spacing: 0.105px;
+                color: Theme.muted;
+                accessible-role: none;
+            }
         }
         @children
     }
 }
 
-component FieldLabel inherits Text {
-    vertical-alignment: center;
-    font-size: 10.5px;
-    font-weight: Theme.weight-medium;
-    letter-spacing: 0.105px;
-    color: Theme.muted;
-    accessible-role: none;
+/// A heading inside the Layout section (`mb-1 text-[11px]`); the section's 6 px spacing under it
+/// holds 2 px of its line.
+component RowLabel inherits Rectangle {
+    in property <string> text;
+    /// What the margin above adds to the section's spacing.
+    in property <length> above;
+    height: root.above + 14.5px;
+    vertical-stretch: 0;
+    Text {
+        x: 0px;
+        y: root.above;
+        height: 16.5px;
+        text: root.text;
+        vertical-alignment: center;
+        font-size: 11px;
+        letter-spacing: Theme.tracking;
+        color: Theme.muted;
+        accessible-role: none;
+    }
 }
 
 /// A read-only select box (`AppSelect` trigger in a panel): `h-7 rounded-lg bg-panel-field`.
@@ -732,11 +755,14 @@ export component SelectBox inherits Rectangle {
     function choose() {
         if (root.menu != "") {
             Panels.open-menu(root.menu, root.absolute-position.x, root.absolute-position.y, root.width);
+            keys.asked();
         } else {
             root.clicked();
         }
     }
-    FieldRing { width: root.width - 2 * self.inset; height: root.height - 2 * self.inset; }
+    keys := SelectKeys { open => { root.choose(); } }
+    if !keys.has-focus: FieldRing { width: root.width - 2 * self.inset; height: root.height - 2 * self.inset; }
+    if keys.has-focus: FocusRing { }
     Text {
         x: 9px;
         width: parent.width - 30px;
@@ -907,12 +933,6 @@ component PrototypeBody inherits Rectangle {
             }
         }
     }
-}
-
-/// The line between the groups of the Typography section.
-component TypographyRule inherits Rectangle {
-    height: 9px;
-    Rectangle { y: 5px; height: 1px; background: Theme.border; }
 }
 
 /// The segmented switch of `SegmentedControl.vue`: a `rounded-lg bg-well p-0.5` track, the
@@ -2041,19 +2061,6 @@ component PaintRow inherits HorizontalLayout {
     }
 }
 
-/// A label in a line as high as its letters (`leading-none`), which still shows what hangs below.
-component IconFieldLabel inherits Rectangle {
-    in property <string> text;
-    height: 10.5px;
-    FieldLabel {
-        y: -3px;
-        width: 100%;
-        height: 16.5px;
-        text: root.text;
-        overflow: elide;
-    }
-}
-
 /// `IconSection.vue`: the selected icon's name, how it is drawn and its colour.
 component IconSection inherits Section {
     title: Icons.title;
@@ -2080,7 +2087,7 @@ component IconSection inherits Section {
     }
     VerticalLayout {
         spacing: 4px;
-        IconFieldLabel { text: Icons.swap-label; }
+        FieldLabel { text: Icons.swap-label; }
         IconSwapField {}
     }
     for row in Icons.ranges: HorizontalLayout {
@@ -2089,7 +2096,7 @@ component IconSection inherits Section {
             // Two equal columns, also for a row with one field.
             width: (root.width - 24px - 6px) / 2;
             spacing: 4px;
-            IconFieldLabel { text: range.label; }
+            FieldLabel { text: range.label; }
             NumberField {
                 label: range.label;
                 value: range.value;
@@ -2104,7 +2111,7 @@ component IconSection inherits Section {
     }
     if Icons.has-color: VerticalLayout {
         spacing: 4px;
-        IconFieldLabel { text: Icons.color-label; }
+        FieldLabel { text: Icons.color-label; }
         HorizontalLayout {
             height: 20px;
             IconColorSwatch {
@@ -2829,7 +2836,7 @@ component DesignPanel inherits Rectangle {
                         horizontal-stretch: 1;
                         spacing: 6px;
                         VerticalLayout {
-                            spacing: 2px;
+                            spacing: 4px;
                             FieldLabel { text: "Horizontal constraint"; }
                             SelectBox {
                                 label: "Horizontal constraint";
@@ -2838,7 +2845,7 @@ component DesignPanel inherits Rectangle {
                             }
                         }
                         VerticalLayout {
-                            spacing: 2px;
+                            spacing: 4px;
                             FieldLabel { text: "Vertical constraint"; }
                             SelectBox {
                                 label: "Vertical constraint";
@@ -2862,13 +2869,7 @@ component DesignPanel inherits Rectangle {
                         clicked => { Panels.action(Panels.auto-layout ? "remove-auto-layout" : "add-auto-layout"); }
                     }
                 }
-                if Panels.show-flow || Panels.sel-show-flow: Text {
-                    text: "Flow";
-                    font-size: 11px;
-                    letter-spacing: Theme.tracking;
-                    color: Theme.muted;
-                    accessible-role: none;
-                }
+                if Panels.show-flow || Panels.sel-show-flow: RowLabel { text: "Flow"; }
                 if Panels.show-flow || Panels.sel-show-flow: HorizontalLayout {
                     height: 28px;
                     spacing: 6px;
@@ -2915,31 +2916,16 @@ component DesignPanel inherits Rectangle {
                         clicked => { Panels.action("al-wrap"); }
                     }
                 }
-                if Panels.show-text-resize && Panels.multi-layout: Text {
-                    text: "Resizing";
-                    font-size: 10.5px;
-                    letter-spacing: Theme.tracking;
-                    font-weight: Theme.weight-medium;
-                    color: Theme.muted;
-                    accessible-role: none;
+                if Panels.show-text-resize: VerticalLayout {
+                    spacing: 4px;
+                    padding-bottom: 6px;
+                    FieldLabel { text: "Resizing"; }
+                    TextResizeControl {}
                 }
-                if Panels.show-text-resize && Panels.multi-layout: TextResizeControl {}
-                if !Panels.show-text-resize || Panels.multi-layout: Text {
+                if !Panels.show-text-resize || Panels.multi-layout: RowLabel {
                     text: "Dimensions";
-                    font-size: 11px;
-                    letter-spacing: Theme.tracking;
-                    color: Theme.muted;
-                    accessible-role: none;
+                    above: Panels.show-text-resize ? 0px : Panels.show-flow || Panels.sel-show-flow ? 2px : 8px;
                 }
-                if Panels.show-text-resize && !Panels.multi-layout: Text {
-                    text: "Resizing";
-                    font-size: 10.5px;
-                    letter-spacing: Theme.tracking;
-                    font-weight: Theme.weight-medium;
-                    color: Theme.muted;
-                    accessible-role: none;
-                }
-                if Panels.show-text-resize && !Panels.multi-layout: TextResizeControl {}
                 if Panels.multi-layout: HorizontalLayout {
                     spacing: 6px;
                     NumberField {
@@ -3123,21 +3109,21 @@ component DesignPanel inherits Rectangle {
                         spacing: 6px;
                         VerticalLayout {
                             horizontal-stretch: 1;
-                            spacing: 2px;
+                            spacing: 4px;
                             FieldLabel { text: "Horizontal alignment"; }
                             SelectBox { label: "Horizontal alignment"; value: Panels.grid-child-align-h; menu: "grid-child-align-h"; }
                         }
                         VerticalLayout {
                             horizontal-stretch: 1;
-                            spacing: 2px;
+                            spacing: 4px;
                             FieldLabel { text: "Vertical alignment"; }
                             SelectBox { label: "Vertical alignment"; value: Panels.grid-child-align-v; menu: "grid-child-align-v"; }
                         }
                     }
                 }
                 if Panels.sel-show-spacing: VerticalLayout {
-                    spacing: 4px;
-                    FieldLabel { text: "Spacing"; }
+                    spacing: 6px;
+                    RowLabel { text: "Spacing"; above: 2px; }
                     NumberField {
                         width: root.half;
                         label: "Spacing";
@@ -3150,8 +3136,8 @@ component DesignPanel inherits Rectangle {
                 if Panels.is-flex-layout: VerticalLayout {
                     spacing: 6px;
                     VerticalLayout {
-                        spacing: 2px;
-                        FieldLabel { text: "Direction"; }
+                        spacing: 6px;
+                        RowLabel { text: "Direction"; above: 2px; }
                         SelectBox { label: "Direction"; value: Panels.layout-dir-label; menu: "layout-dir"; }
                     }
                     HorizontalLayout {
@@ -3690,293 +3676,302 @@ component DesignPanel inherits Rectangle {
                         clicked => { Panels.action("font-settings"); }
                     }
                 }
-                HorizontalLayout {
-                    spacing: 6px;
-                    VerticalLayout {
-                        horizontal-stretch: 1;
-                        spacing: 4px;
-                        FieldLabel { text: "Font weight"; }
-                        SelectBox {
-                            label: "Font weight";
-                            value: Panels.font-weight;
-                            menu: "font-weight";
+                // The groups under the family stand 12 px apart (`mb-3`), a rule 12 px from both.
+                VerticalLayout {
+                    spacing: 12px;
+                    HorizontalLayout {
+                        spacing: 6px;
+                        VerticalLayout {
+                            width: root.half;
+                            spacing: 4px;
+                            FieldLabel { text: "Font weight"; }
+                            SelectBox {
+                                label: "Font weight";
+                                value: Panels.font-weight;
+                                menu: "font-weight";
+                            }
+                        }
+                        VerticalLayout {
+                            width: root.half;
+                            spacing: 4px;
+                            FieldLabel { text: "Font size"; }
+                            NumberField {
+                                label: "Font size";
+                                value: Panels.font-size;
+                                field-id: "font-size";
+                                bind-target: "num:fontSize";
+                                is-bound: Panels.bound-font-size;
+                            }
                         }
                     }
-                    VerticalLayout {
-                        horizontal-stretch: 1;
-                        spacing: 4px;
-                        FieldLabel { text: "Font size"; }
-                        NumberField {
-                            label: "Font size";
-                            value: Panels.font-size;
-                            field-id: "font-size";
-                            bind-target: "num:fontSize";
-                            is-bound: Panels.bound-font-size;
-                        }
-                    }
-                }
-                if Panels.font-axes.length > 0: GridLayout {
-                    spacing: 6px;
-                    for axis[i] in Panels.font-axes: VerticalLayout {
-                        row: Math.floor(i / 2);
-                        col: Math.mod(i, 2);
-                        spacing: 4px;
-                        FieldLabel { text: axis.label; }
-                        NumberField {
-                            label: axis.label;
-                            has-icon: axis.tag == "wght" || axis.tag == "wdth" || axis.tag == "slnt" || axis.tag == "ital" || axis.tag == "opsz";
-                            icon: axis.tag == "wght" ? @image-url("icons/bold.svg")
-                                : axis.tag == "wdth" ? @image-url("icons/move-horizontal.svg")
-                                : (axis.tag == "slnt" || axis.tag == "ital") ? @image-url("icons/italic.svg")
-                                : @image-url("icons/type.svg");
-                            value: axis.optical-auto ? "Auto" : axis.value-text;
-                            numeric: !axis.optical-auto;
-                            field-id: "font-axis:" + axis.tag;
-                            menu: axis.is-opsz ? "optical-size-mode" : "";
-                        }
-                        if !axis.optical-auto: Rectangle {
-                            height: 16px;
-                            Rectangle {
-                                x: 0px; y: 6px; width: parent.width; height: 4px; border-radius: 2px; background: Theme.panel-field;
+                    if Panels.font-axes.length > 0: GridLayout {
+                        spacing: 6px;
+                        for axis[i] in Panels.font-axes: VerticalLayout {
+                            row: Math.floor(i / 2);
+                            col: Math.mod(i, 2);
+                            width: root.half;
+                            // `items-end`: a shorter field stands on the row's lower edge.
+                            alignment: end;
+                            spacing: 4px;
+                            FieldLabel { text: axis.label; }
+                            NumberField {
+                                label: axis.label;
+                                has-icon: axis.tag == "wght" || axis.tag == "wdth" || axis.tag == "slnt" || axis.tag == "ital" || axis.tag == "opsz";
+                                icon: axis.tag == "wght" ? @image-url("icons/bold.svg")
+                                    : axis.tag == "wdth" ? @image-url("icons/move-horizontal.svg")
+                                    : (axis.tag == "slnt" || axis.tag == "ital") ? @image-url("icons/italic.svg")
+                                    : @image-url("icons/type.svg");
+                                value: axis.optical-auto ? "Auto" : axis.value-text;
+                                numeric: !axis.optical-auto;
+                                field-id: "font-axis:" + axis.tag;
+                                menu: axis.is-opsz ? "optical-size-mode" : "";
                             }
-                            Rectangle {
-                                x: 0px;
-                                y: 6px;
-                                width: clamp(parent.width * ((axis.value - axis.min) / max(0.001, axis.max - axis.min)), 0px, parent.width);
-                                height: 4px; border-radius: 2px; background: Theme.accent;
-                            }
-                            Rectangle {
-                                x: clamp(parent.width * ((axis.value - axis.min) / max(0.001, axis.max - axis.min)) - 5px, 0px, max(0px, parent.width - 10px));
-                                y: 3px; width: 10px; height: 10px; border-radius: 5px; background: Theme.panel; border-width: 1.5px; border-color: Theme.accent;
-                            }
-                            ax-ta := TouchArea {
-                                mouse-cursor: pointer;
-                                pointer-event(event) => {
-                                    if (event.kind == PointerEventKind.down || (event.kind == PointerEventKind.move && self.pressed)) {
-                                        Panels.field("font-axis:" + axis.tag, "" + (axis.min + clamp(self.mouse-x / max(1px, parent.width), 0.0, 1.0) * (axis.max - axis.min)));
+                            if !axis.optical-auto: Rectangle {
+                                height: 16px;
+                                Rectangle {
+                                    x: 0px; y: 6px; width: parent.width; height: 4px; border-radius: 2px; background: Theme.panel-field;
+                                }
+                                Rectangle {
+                                    x: 0px;
+                                    y: 6px;
+                                    width: clamp(parent.width * ((axis.value - axis.min) / max(0.001, axis.max - axis.min)), 0px, parent.width);
+                                    height: 4px; border-radius: 2px; background: Theme.accent;
+                                }
+                                Rectangle {
+                                    x: clamp(parent.width * ((axis.value - axis.min) / max(0.001, axis.max - axis.min)) - 6px, 0px, max(0px, parent.width - 12px));
+                                    y: 2px; width: 12px; height: 12px; border-radius: 6px; background: Theme.panel; border-width: 1px; border-color: Theme.accent;
+                                }
+                                ax-ta := TouchArea {
+                                    mouse-cursor: pointer;
+                                    pointer-event(event) => {
+                                        if (event.kind == PointerEventKind.down || (event.kind == PointerEventKind.move && self.pressed)) {
+                                            Panels.field("font-axis:" + axis.tag, "" + (axis.min + clamp(self.mouse-x / max(1px, parent.width), 0.0, 1.0) * (axis.max - axis.min)));
+                                        }
                                     }
                                 }
                             }
                         }
                     }
-                }
-                HorizontalLayout {
-                    spacing: 6px;
-                    VerticalLayout {
-                        horizontal-stretch: 1;
-                        spacing: 4px;
-                        FieldLabel { text: "Line height"; }
-                        NumberField {
-                            label: "Line height";
-                            has-icon: true;
-                            icon: @image-url("icons/baseline.svg");
-                            value: Panels.line-height-auto ? "Auto" : Panels.line-height;
-                            field-id: "line-height";
-                            menu: "line-height-mode";
-                            bind-target: "num:lineHeight";
-                            is-bound: Panels.bound-line-height;
-                        }
-                    }
-                    VerticalLayout {
-                        horizontal-stretch: 1;
-                        spacing: 4px;
-                        FieldLabel { text: "Letter spacing"; }
-                        NumberField {
-                            label: "Letter spacing";
-                            prefix: "|A|";
-                            value: Panels.letter-spacing;
-                            suffix: Panels.letter-spacing-suffix;
-                            field-id: "letter-spacing";
-                            bind-target: "num:letterSpacing";
-                            is-bound: Panels.bound-letter-spacing;
-                        }
-                    }
-                }
-                TypographyRule { }
-                VerticalLayout {
-                    spacing: 4px;
-                    FieldLabel { text: "Direction"; }
-                    SelectBox {
-                        label: "Direction";
-                        value: Panels.text-dir-label;
-                        menu: "text-direction";
-                    }
-                }
-                VerticalLayout {
-                    spacing: 4px;
-                    FieldLabel { text: "Text alignment"; }
-                    Rectangle {
-                        height: 28px;
-                        border-radius: 8px;
-                        background: Theme.well;
-                        accessible-role: groupbox;
-                        accessible-label: "Text alignment";
-                        HorizontalLayout {
-                            padding: 2px;
-                            spacing: 2px;
-                            for align[i] in [
-                                { label: "Align left", icon: @image-url("icons/align-left.svg") },
-                                { label: "Align center", icon: @image-url("icons/align-center.svg") },
-                                { label: "Align right", icon: @image-url("icons/align-right.svg") },
-                                { label: "Justify", icon: @image-url("icons/align-justify.svg") },
-                            ]: Rectangle {
-                                border-radius: 6px;
-                                background: Panels.text-align == i ? Theme.raised : transparent;
-                                accessible-role: button;
-                                accessible-label: align.label;
-                                accessible-checked: Panels.text-align == i;
-                                accessible-action-default => { Panels.action("text-align:" + i); }
-                                Image {
-                                    width: 14px;
-                                    height: 14px;
-                                    source: align.icon;
-                                    colorize: Panels.text-align == i ? Theme.surface : Theme.muted;
-                                    accessible-role: none;
-                                }
-                                align-touch := TouchArea {
-                                    clicked => { Panels.action("text-align:" + i); }
-                                }
-                                Tip { label: align.label; hovered: align-touch.has-hover; pressed: align-touch.pressed; }
-                            }
-                        }
-                    }
-                }
-                VerticalLayout {
-                    spacing: 4px;
-                    FieldLabel { text: "Vertical text alignment"; }
-                    Rectangle {
-                        height: 28px;
-                        border-radius: 8px;
-                        background: Theme.well;
-                        accessible-role: groupbox;
-                        accessible-label: "Vertical text alignment";
-                        HorizontalLayout {
-                            padding: 2px;
-                            spacing: 2px;
-                            for va[i] in [
-                                { label: "Align top", icon: @image-url("icons/align-vertical-justify-start.svg") },
-                                { label: "Align center vertically", icon: @image-url("icons/align-vertical-justify-center.svg") },
-                                { label: "Align bottom", icon: @image-url("icons/align-vertical-justify-end.svg") },
-                            ]: Rectangle {
-                                border-radius: 6px;
-                                background: Panels.text-valign == i ? Theme.raised : transparent;
-                                accessible-role: button;
-                                accessible-label: va.label;
-                                accessible-checked: Panels.text-valign == i;
-                                accessible-action-default => { Panels.action("text-valign:" + i); }
-                                Image {
-                                    width: 14px;
-                                    height: 14px;
-                                    source: va.icon;
-                                    colorize: Panels.text-valign == i ? Theme.surface : Theme.muted;
-                                    accessible-role: none;
-                                }
-                                valign-touch := TouchArea { clicked => { Panels.action("text-valign:" + i); } }
-                                Tip { label: va.label; hovered: valign-touch.has-hover; pressed: valign-touch.pressed; }
-                            }
-                        }
-                    }
-                }
-                TypographyRule { }
-                VerticalLayout {
-                    spacing: 4px;
-                    FieldLabel { text: "Text formatting"; }
-                    HorizontalLayout {
-                        alignment: start;
-                        Rectangle {
-                            height: 28px;
-                            width: 134px;
-                            border-radius: 8px;
-                            background: Theme.well;
-                            accessible-role: groupbox;
-                            accessible-label: "Text formatting";
-                            HorizontalLayout {
-                                padding: 2px;
-                                spacing: 2px;
-                                PanelIconButton { size: 24px; icon: @image-url("icons/bold.svg"); label: "Bold"; active: Panels.text-bold; clicked => { Panels.action("text-bold"); } }
-                                PanelIconButton { size: 24px; icon: @image-url("icons/italic.svg"); label: "Italic"; active: Panels.text-italic; clicked => { Panels.action("text-italic"); } }
-                                PanelIconButton { size: 24px; icon: @image-url("icons/underline.svg"); label: "Underline"; active: Panels.text-underline; clicked => { Panels.action("text-underline"); } }
-                                PanelIconButton { size: 24px; icon: @image-url("icons/strikethrough.svg"); label: "Strikethrough"; active: Panels.text-strikethrough; clicked => { Panels.action("text-strikethrough"); } }
-                                PanelIconButton { size: 24px; icon: @image-url("icons/link.svg"); label: UI5.link-present ? "Edit link" : "Add link"; clicked => { UI5.link-open-editor(); } }
-                            }
-                        }
-                    }
-                }
-                HorizontalLayout {
-                    spacing: 6px;
-                    VerticalLayout {
-                        horizontal-stretch: 1;
-                        spacing: 4px;
-                        FieldLabel { text: "Text case"; }
-                        SelectBox { label: "Text case"; value: Panels.text-case-label; menu: "text-case"; }
-                    }
-                    VerticalLayout {
-                        horizontal-stretch: 1;
-                        spacing: 4px;
-                        FieldLabel { text: "Truncation"; }
-                        SelectBox { label: "Truncation"; value: Panels.text-trunc-label; menu: "text-truncation"; }
-                    }
-                }
-                if Panels.text-trunc-ending: VerticalLayout {
-                    spacing: 4px;
-                    FieldLabel { text: "Maximum lines"; }
-                    NumberField { width: root.half; label: "Maximum lines"; value: Panels.text-max-lines; field-id: "text-max-lines"; }
-                }
-                TypographyRule { }
-                VerticalLayout {
-                    spacing: 4px;
-                    FieldLabel { text: "Lists and paragraphs"; }
                     HorizontalLayout {
                         spacing: 6px;
+                        VerticalLayout {
+                            width: root.half;
+                            spacing: 4px;
+                            FieldLabel { text: "Line height"; }
+                            NumberField {
+                                label: "Line height";
+                                has-icon: true;
+                                icon: @image-url("icons/baseline.svg");
+                                value: Panels.line-height-auto ? "Auto" : Panels.line-height;
+                                field-id: "line-height";
+                                menu: "line-height-mode";
+                                bind-target: "num:lineHeight";
+                                is-bound: Panels.bound-line-height;
+                            }
+                        }
+                        VerticalLayout {
+                            width: root.half;
+                            spacing: 4px;
+                            FieldLabel { text: "Letter spacing"; }
+                            NumberField {
+                                label: "Letter spacing";
+                                has-icon: true;
+                                icon: @image-url("icons/text.svg");
+                                value: Panels.letter-spacing;
+                                suffix: Panels.letter-spacing-suffix;
+                                field-id: "letter-spacing";
+                                bind-target: "num:letterSpacing";
+                                is-bound: Panels.bound-letter-spacing;
+                            }
+                        }
+                    }
+                    Rectangle { height: 1px; background: Theme.border; }
+                    VerticalLayout {
+                        spacing: 4px;
+                        FieldLabel { text: "Direction"; }
+                        SelectBox {
+                            label: "Direction";
+                            value: Panels.text-dir-label;
+                            menu: "text-direction";
+                        }
+                    }
+                    VerticalLayout {
+                        spacing: 4px;
+                        FieldLabel { text: "Text alignment"; }
                         Rectangle {
-                            horizontal-stretch: 1;
                             height: 28px;
                             border-radius: 8px;
                             background: Theme.well;
                             accessible-role: groupbox;
-                            accessible-label: "List style";
+                            accessible-label: "Text alignment";
                             HorizontalLayout {
                                 padding: 2px;
                                 spacing: 2px;
-                                for ls[i] in [
-                                    { label: "None", icon: @image-url("icons/minus.svg") },
-                                    { label: "Bulleted list", icon: @image-url("icons/list.svg") },
-                                    { label: "Numbered list", icon: @image-url("icons/list-ordered.svg") },
+                                for align[i] in [
+                                    { label: "Align left", icon: @image-url("icons/align-left.svg") },
+                                    { label: "Align center", icon: @image-url("icons/align-center.svg") },
+                                    { label: "Align right", icon: @image-url("icons/align-right.svg") },
+                                    { label: "Justify", icon: @image-url("icons/align-justify.svg") },
                                 ]: Rectangle {
                                     border-radius: 6px;
-                                    background: Panels.text-list-type == i ? Theme.raised : transparent;
+                                    background: Panels.text-align == i ? Theme.raised : transparent;
                                     accessible-role: button;
-                                    accessible-label: ls.label;
-                                    accessible-checked: Panels.text-list-type == i;
-                                    accessible-action-default => { Panels.action("text-list-type:" + i); }
+                                    accessible-label: align.label;
+                                    accessible-checked: Panels.text-align == i;
+                                    accessible-action-default => { Panels.action("text-align:" + i); }
                                     Image {
                                         width: 14px;
                                         height: 14px;
-                                        source: ls.icon;
-                                        colorize: Panels.text-list-type == i ? Theme.surface : Theme.muted;
+                                        source: align.icon;
+                                        colorize: Panels.text-align == i ? Theme.surface : Theme.muted;
                                         accessible-role: none;
                                     }
-                                    list-touch := TouchArea { mouse-cursor: pointer; clicked => { Panels.action("text-list-type:" + i); } }
-                                    Tip { label: ls.label; hovered: list-touch.has-hover; pressed: list-touch.pressed; }
+                                    align-touch := TouchArea {
+                                        clicked => { Panels.action("text-align:" + i); }
+                                    }
+                                    Tip { label: align.label; hovered: align-touch.has-hover; pressed: align-touch.pressed; }
                                 }
                             }
                         }
-                        PanelIconButton {
-                            y: 2px;
-                            icon: @image-url("icons/list-indent-decrease.svg");
-                            label: "Hanging lists";
-                            active: Panels.text-hanging-list;
-                            clicked => { Panels.action("text-hanging-list"); }
+                    }
+                    VerticalLayout {
+                        spacing: 4px;
+                        FieldLabel { text: "Vertical text alignment"; }
+                        Rectangle {
+                            height: 28px;
+                            border-radius: 8px;
+                            background: Theme.well;
+                            accessible-role: groupbox;
+                            accessible-label: "Vertical text alignment";
+                            HorizontalLayout {
+                                padding: 2px;
+                                spacing: 2px;
+                                for va[i] in [
+                                    { label: "Align top", icon: @image-url("icons/align-vertical-justify-start.svg") },
+                                    { label: "Align center vertically", icon: @image-url("icons/align-vertical-justify-center.svg") },
+                                    { label: "Align bottom", icon: @image-url("icons/align-vertical-justify-end.svg") },
+                                ]: Rectangle {
+                                    border-radius: 6px;
+                                    background: Panels.text-valign == i ? Theme.raised : transparent;
+                                    accessible-role: button;
+                                    accessible-label: va.label;
+                                    accessible-checked: Panels.text-valign == i;
+                                    accessible-action-default => { Panels.action("text-valign:" + i); }
+                                    Image {
+                                        width: 14px;
+                                        height: 14px;
+                                        source: va.icon;
+                                        colorize: Panels.text-valign == i ? Theme.surface : Theme.muted;
+                                        accessible-role: none;
+                                    }
+                                    valign-touch := TouchArea { clicked => { Panels.action("text-valign:" + i); } }
+                                    Tip { label: va.label; hovered: valign-touch.has-hover; pressed: valign-touch.pressed; }
+                                }
+                            }
+                        }
+                    }
+                    Rectangle { height: 1px; background: Theme.border; }
+                    VerticalLayout {
+                        spacing: 4px;
+                        FieldLabel { text: "Text formatting"; }
+                        HorizontalLayout {
+                            alignment: start;
+                            Rectangle {
+                                height: 28px;
+                                width: 134px;
+                                border-radius: 8px;
+                                background: Theme.well;
+                                accessible-role: groupbox;
+                                accessible-label: "Text formatting";
+                                HorizontalLayout {
+                                    padding: 2px;
+                                    spacing: 2px;
+                                    PanelIconButton { size: 24px; icon: @image-url("icons/bold.svg"); label: "Bold"; active: Panels.text-bold; clicked => { Panels.action("text-bold"); } }
+                                    PanelIconButton { size: 24px; icon: @image-url("icons/italic.svg"); label: "Italic"; active: Panels.text-italic; clicked => { Panels.action("text-italic"); } }
+                                    PanelIconButton { size: 24px; icon: @image-url("icons/underline.svg"); label: "Underline"; active: Panels.text-underline; clicked => { Panels.action("text-underline"); } }
+                                    PanelIconButton { size: 24px; icon: @image-url("icons/strikethrough.svg"); label: "Strikethrough"; active: Panels.text-strikethrough; clicked => { Panels.action("text-strikethrough"); } }
+                                    PanelIconButton { size: 24px; icon: @image-url("icons/link.svg"); label: UI5.link-present ? "Edit link" : "Add link"; clicked => { UI5.link-open-editor(); } }
+                                }
+                            }
                         }
                     }
                     HorizontalLayout {
-                        spacing: 4px;
-                        NumberField { horizontal-stretch: 1; label: "List spacing"; has-icon: true; icon: @image-url("icons/between-vertical-start.svg"); value: Panels.text-list-spacing; field-id: "text-list-spacing"; enabled: Panels.text-list-type > 0; }
-                        NumberField { horizontal-stretch: 1; label: "Paragraph spacing"; has-icon: true; icon: @image-url("icons/pilcrow.svg"); value: Panels.text-paragraph-spacing; field-id: "text-paragraph-spacing"; bind-target: "num:paragraphSpacing"; }
-                        NumberField { horizontal-stretch: 1; label: "Paragraph indent"; has-icon: true; icon: @image-url("icons/arrow-right-to-line.svg"); value: Panels.text-paragraph-indent; field-id: "text-paragraph-indent"; bind-target: "num:paragraphIndent"; }
+                        spacing: 6px;
+                        VerticalLayout {
+                            width: root.half;
+                            spacing: 4px;
+                            FieldLabel { text: "Text case"; }
+                            SelectBox { label: "Text case"; value: Panels.text-case-label; menu: "text-case"; }
+                        }
+                        VerticalLayout {
+                            width: root.half;
+                            spacing: 4px;
+                            FieldLabel { text: "Truncation"; }
+                            SelectBox { label: "Truncation"; value: Panels.text-trunc-label; menu: "text-truncation"; }
+                        }
                     }
+                    if Panels.text-trunc-ending: VerticalLayout {
+                        spacing: 4px;
+                        FieldLabel { text: "Maximum lines"; }
+                        NumberField { width: root.half; label: "Maximum lines"; value: Panels.text-max-lines; field-id: "text-max-lines"; }
+                    }
+                    Rectangle { height: 1px; background: Theme.border; }
+                    VerticalLayout {
+                        spacing: 4px;
+                        FieldLabel { text: "Lists and paragraphs"; }
+                        HorizontalLayout {
+                            spacing: 6px;
+                            Rectangle {
+                                horizontal-stretch: 1;
+                                height: 28px;
+                                border-radius: 8px;
+                                background: Theme.well;
+                                accessible-role: groupbox;
+                                accessible-label: "List style";
+                                HorizontalLayout {
+                                    padding: 2px;
+                                    spacing: 2px;
+                                    for ls[i] in [
+                                        { label: "None", icon: @image-url("icons/minus.svg") },
+                                        { label: "Bulleted list", icon: @image-url("icons/list.svg") },
+                                        { label: "Numbered list", icon: @image-url("icons/list-ordered.svg") },
+                                    ]: Rectangle {
+                                        border-radius: 6px;
+                                        background: Panels.text-list-type == i ? Theme.raised : transparent;
+                                        accessible-role: button;
+                                        accessible-label: ls.label;
+                                        accessible-checked: Panels.text-list-type == i;
+                                        accessible-action-default => { Panels.action("text-list-type:" + i); }
+                                        Image {
+                                            width: 14px;
+                                            height: 14px;
+                                            source: ls.icon;
+                                            colorize: Panels.text-list-type == i ? Theme.surface : Theme.muted;
+                                            accessible-role: none;
+                                        }
+                                        list-touch := TouchArea { mouse-cursor: pointer; clicked => { Panels.action("text-list-type:" + i); } }
+                                        Tip { label: ls.label; hovered: list-touch.has-hover; pressed: list-touch.pressed; }
+                                    }
+                                }
+                            }
+                            PanelIconButton {
+                                y: 2px;
+                                icon: @image-url("icons/list-indent-decrease.svg");
+                                label: "Hanging lists";
+                                active: Panels.text-hanging-list;
+                                clicked => { Panels.action("text-hanging-list"); }
+                            }
+                        }
+                        HorizontalLayout {
+                            padding-top: 2px;
+                            spacing: 6px;
+                            NumberField { width: (root.width - 36px) / 3; label: "List spacing"; has-icon: true; icon: @image-url("icons/between-vertical-start.svg"); value: Panels.text-list-spacing; field-id: "text-list-spacing"; enabled: Panels.text-list-type > 0; }
+                            NumberField { width: (root.width - 36px) / 3; label: "Paragraph spacing"; has-icon: true; icon: @image-url("icons/pilcrow.svg"); value: Panels.text-paragraph-spacing; field-id: "text-paragraph-spacing"; bind-target: "num:paragraphSpacing"; }
+                            NumberField { width: (root.width - 36px) / 3; label: "Paragraph indent"; has-icon: true; icon: @image-url("icons/arrow-right-to-line.svg"); value: Panels.text-paragraph-indent; field-id: "text-paragraph-indent"; bind-target: "num:paragraphIndent"; }
+                        }
+                    }
+                    FontFeatures { }
                 }
-                FontFeatures { }
             }
             if Panels.show-fill: Section {
                 title: "Fill";
@@ -4006,11 +4001,13 @@ component DesignPanel inherits Rectangle {
                     value: Panels.fill-style-label;
                     menu: "style:fill";
                 }
-                for paint in Panels.fills: ReorderRow {
+                if Panels.fills.length > 0: VerticalLayout { for paint in Panels.fills: ReorderRow {
                     list: "fill";
                     item: paint.index;
                     VerticalLayout {
-                        spacing: 4px;
+                        spacing: 6px;
+                        padding-top: 2px;
+                        padding-bottom: 2px;
                         PaintRow {
                             paint: paint;
                             kind: "fill";
@@ -4028,9 +4025,11 @@ component DesignPanel inherits Rectangle {
                             }
                         }
                     }
-                }
+                } }
                 if Panels.fills-mixed: Text {
                     text: "Click + to replace mixed fills";
+                    height: 16.5px;
+                    vertical-alignment: center;
                     font-size: 11px;
                     letter-spacing: Theme.tracking;
                     color: Theme.muted;
@@ -4065,19 +4064,25 @@ component DesignPanel inherits Rectangle {
                     value: Panels.stroke-style-label;
                     menu: "style:stroke";
                 }
-                for paint in Panels.strokes: ReorderRow {
+                if Panels.strokes.length > 0: VerticalLayout { for paint in Panels.strokes: ReorderRow {
                     list: "stroke";
                     item: paint.index;
-                    PaintRow {
-                        paint: paint;
-                        kind: "stroke";
-                        section-label: "Stroke";
-                        remove-label: "Remove stroke";
-                        open(y) => { root.open-color("stroke:" + paint.index, self.absolute-position.y + 14px); }
+                    VerticalLayout {
+                        padding-top: 2px;
+                        padding-bottom: 2px;
+                        PaintRow {
+                            paint: paint;
+                            kind: "stroke";
+                            section-label: "Stroke";
+                            remove-label: "Remove stroke";
+                            open(y) => { root.open-color("stroke:" + paint.index, self.absolute-position.y + 14px); }
+                        }
                     }
-                }
+                } }
                 if Panels.strokes-mixed: Text {
                     text: "Click + to replace mixed strokes";
+                    height: 16.5px;
+                    vertical-alignment: center;
                     font-size: 11px;
                     letter-spacing: Theme.tracking;
                     color: Theme.muted;
@@ -4150,13 +4155,13 @@ component DesignPanel inherits Rectangle {
                         spacing: 8px;
                         VerticalLayout {
                             horizontal-stretch: 1;
-                            spacing: 2px;
+                            spacing: 4px;
                             FieldLabel { text: "Dash"; }
                             NumberField { label: "Dash"; value: Panels.stroke-dash; field-id: "stroke-dash"; }
                         }
                         VerticalLayout {
                             horizontal-stretch: 1;
-                            spacing: 2px;
+                            spacing: 4px;
                             FieldLabel { text: "Gap"; }
                             NumberField { label: "Gap"; value: Panels.stroke-gap; field-id: "stroke-gap"; }
                         }
@@ -4165,19 +4170,19 @@ component DesignPanel inherits Rectangle {
                         spacing: 6px;
                         VerticalLayout {
                             horizontal-stretch: 1;
-                            spacing: 2px;
+                            spacing: 4px;
                             FieldLabel { text: "Stroke cap"; }
                             SelectBox { label: "Stroke cap"; value: Panels.stroke-cap-label; menu: "stroke-cap"; }
                         }
                         VerticalLayout {
                             horizontal-stretch: 1;
-                            spacing: 2px;
+                            spacing: 4px;
                             FieldLabel { text: "Stroke join"; }
                             SelectBox { label: "Stroke join"; value: Panels.stroke-join-label; menu: "stroke-join"; }
                         }
                     }
                     VerticalLayout {
-                        spacing: 2px;
+                        spacing: 4px;
                         FieldLabel { text: "Miter limit"; }
                         NumberField { width: root.half; label: "Miter limit"; value: Panels.stroke-miter-limit; field-id: "stroke-miter"; }
                     }
@@ -4211,11 +4216,13 @@ component DesignPanel inherits Rectangle {
                     value: Panels.effect-style-label;
                     menu: "style:effect";
                 }
-                for effect in Panels.effects: ReorderRow {
+                if Panels.effects.length > 0: VerticalLayout { for effect in Panels.effects: ReorderRow {
                     list: "effect";
                     item: effect.index;
                     VerticalLayout {
                         spacing: 6px;
+                        padding-top: 2px;
+                        padding-bottom: 2px;
                         HorizontalLayout {
                             height: 28px;
                             spacing: 4px;
@@ -4274,9 +4281,10 @@ component DesignPanel inherits Rectangle {
                         }
                         if effect.expanded: VerticalLayout {
                             spacing: 6px;
-                            padding-bottom: 4px;
+                            padding-top: 8px;
+                            padding-bottom: 8px;
                             VerticalLayout {
-                                spacing: 2px;
+                                spacing: 4px;
                                 FieldLabel { text: "Blend mode"; }
                                 SelectBox { label: "Blend mode"; value: effect.blend-label; menu: "effect-blend:" + effect.index; }
                             }
@@ -4349,9 +4357,11 @@ component DesignPanel inherits Rectangle {
                             }
                         }
                     }
-                }
+                } }
                 if Panels.effects-mixed: Text {
                     text: "Click + to replace mixed effects";
+                    height: 16.5px;
+                    vertical-alignment: center;
                     font-size: 11px;
                     letter-spacing: Theme.tracking;
                     color: Theme.muted;
@@ -4574,6 +4584,8 @@ component DesignPanel inherits Rectangle {
                 }
                 if Panels.layout-grids-mixed: Text {
                     text: "Click + to replace mixed guides";
+                    height: 16.5px;
+                    vertical-alignment: center;
                     font-size: 11px;
                     letter-spacing: Theme.tracking;
                     color: Theme.muted;
@@ -4641,6 +4653,8 @@ component DesignPanel inherits Rectangle {
                 }
                 if Panels.exports.length > 0: VerticalLayout {
                     spacing: 4px;
+                    padding-top: 2px;
+                    padding-bottom: 2px;
                     for export in Panels.exports: HorizontalLayout {
                         height: 28px;
                         spacing: 4px;
@@ -4717,15 +4731,18 @@ component DesignPanel inherits Rectangle {
                     }
                 }
                 if Panels.exports.length > 0: Rectangle {
-                    height: 22px;
+                    height: 22.5px;
                     background: transparent;
                     accessible-role: button;
                     accessible-label: "Toggle export preview";
                     accessible-action-default => { Panels.toggle-export-preview(); }
+                    // `mt-1 py-1`: 2 px of it lie in the section's spacing.
                     HorizontalLayout {
+                        y: -2px;
+                        height: 24.5px;
                         spacing: 4px;
                         Image {
-                            y: 5px;
+                            y: 6.25px;
                             width: 12px;
                             height: 12px;
                             source: Panels.export-preview-open ? @image-url("icons/chevron-down.svg") : @image-url("icons/chevron-right.svg");
@@ -4827,6 +4844,16 @@ component CodePanel inherits Rectangle {
                     label: "Source";
                     value: Panels.code-source-label;
                     menu: "code-source";
+                }
+            }
+            if Panels.code-source == "design-jsx": VerticalLayout {
+                alignment: center;
+                PanelIconButton {
+                    icon: Code.reference-copied ? @image-url("icons/check.svg") : @image-url("icons/book-open.svg");
+                    icon-size: 12px;
+                    tint: Code.reference-copied ? Theme.success : self.hovered ? Theme.surface : Theme.muted;
+                    label: Code.reference-label;
+                    clicked => { Code.copy-reference(); }
                 }
             }
             if Panels.code-source != "design-jsx": Rectangle {
@@ -4966,7 +4993,7 @@ component CodePanel inherits Rectangle {
                 text: Panels.code-generated-label;
                 vertical-alignment: center;
                 overflow: elide;
-                font-size: 11px;
+                font-size: 10px;
                 letter-spacing: Theme.tracking;
                 color: Theme.muted;
                 accessible-role: text;
@@ -5000,7 +5027,7 @@ component CodePanel inherits Rectangle {
                         width: 12px;
                         height: 12px;
                         source: Panels.code-copied ? @image-url("icons/check.svg") : @image-url("icons/copy.svg");
-                        colorize: Panels.code-copied ? Theme.accent : Theme.surface;
+                        colorize: Panels.code-copied ? Theme.success : copy-code-touch.has-hover ? Theme.surface : Theme.muted;
                         accessible-role: none;
                     }
                     Text {
@@ -5008,7 +5035,7 @@ component CodePanel inherits Rectangle {
                         vertical-alignment: center;
                         font-size: 11px;
                         letter-spacing: Theme.tracking;
-                        color: Theme.surface;
+                        color: copy-code-touch.has-hover ? Theme.surface : Theme.muted;
                         accessible-role: none;
                     }
                 }
@@ -5415,10 +5442,92 @@ export component LeftPanel inherits Rectangle {
     }
 }
 
-/// The option list of a select field (`AppSelect`'s `SelectContent`, `position="item-aligned"`):
-/// one `h-7` row per option, the chosen one checked and laid over the field.
+/// `SelectScrollUpButton` and its counterpart: the list moves on a row every 50 ms while the
+/// pointer is on it.
+component SelectMenuEdge inherits Rectangle {
+    in property <image> icon;
+    callback step();
+    height: 20px;
+    Image {
+        width: 12px;
+        height: 12px;
+        source: root.icon;
+        colorize: Theme.muted;
+        accessible-role: none;
+    }
+    touch := TouchArea { }
+    Timer {
+        interval: 50ms;
+        running: touch.has-hover;
+        triggered => { root.step(); }
+    }
+}
+
+/// The option list of a select field (`AppSelect`). `position="item-aligned"`: the chosen row lies
+/// over the field, as much of the list as the window has room for around it, and a chevron row
+/// stands at an edge that hides more. Without a chosen row it hangs under the field (`popper`).
+/// It has the keyboard while it is open.
 export component SelectMenuPopover inherits Rectangle {
-    height: min(Panels.menu-items.length * 28px + 8px, 360px);
+    /// The window's height; the popover's own coordinates are the window's.
+    in property <length> space;
+    property <int> count: Panels.menu-items.length;
+    property <length> full: root.count * 28px + 8px;
+    property <bool> over: Panels.menu-current >= 0;
+    property <length> below: Panels.menu-y + 32px;
+    property <bool> under: root.below + min(root.full, 320px) <= root.space - 8px || Panels.menu-y < root.space - root.below;
+    /// How far up and down the list may reach.
+    property <length> first: root.over ? 10px : root.under ? root.below : max(8px, Panels.menu-y - 4px - min(root.full, 320px));
+    property <length> last: root.over ? root.space - 10px : root.under ? min(root.space - 8px, root.below + min(root.full, 320px)) : Panels.menu-y - 4px;
+    /// Where the whole list would begin; its rows stay there when an edge cuts it.
+    property <length> from: !root.over ? root.first
+        : max(min(Panels.menu-y - 4px, root.last - (Panels.menu-current < root.count - 1 ? 52px : 32px)), root.first + (Panels.menu-current > 0 ? 20px : 0px)) - Panels.menu-current * 28px;
+    property <length> upper: max(root.from, root.first);
+    property <length> lower: min(root.from + root.full, root.last);
+    property <bool> more-above: root.from < root.upper - 0.5px;
+    property <bool> more-below: root.from + root.full > root.lower + 0.5px;
+    /// The highlighted row: the chosen one, then the one last under the pointer or stepped to.
+    property <int> hot: Panels.menu-current;
+    pure function off(index: int) -> bool {
+        return Panels.menu-off.length > index && Panels.menu-off[index];
+    }
+    /// Moves the rows up by this much. An edge grows into free room and does not come back.
+    function scroll(by: length) {
+        root.hold(min(max(root.from - by, min(root.from, root.last - root.full)), max(root.from, root.first)));
+    }
+    function hold(to: length) {
+        root.place(to, min(root.upper, max(to, root.first)), max(root.lower, min(to + root.full, root.last)));
+    }
+    function place(from: length, upper: length, lower: length) {
+        root.from = from;
+        root.upper = upper;
+        root.lower = lower;
+    }
+    function step(by: int) {
+        root.go(root.hot + by, by);
+    }
+    function go(index: int, by: int) {
+        if (index >= 0 && index < root.count) {
+            if (root.off(index) && index + by >= 0 && index + by < root.count) {
+                root.light(index + by);
+            } else {
+                root.light(index);
+            }
+        }
+    }
+    function light(index: int) {
+        if (!root.off(index)) {
+            root.hot = index;
+            if (root.from + 4px + index * 28px < root.upper + (index > 0 ? 24px : 4px)) {
+                root.scroll(root.from + 4px + index * 28px - root.upper - (index > 0 ? 24px : 4px));
+            } else if (root.from + 32px + index * 28px > root.lower - (index < root.count - 1 ? 24px : 4px)) {
+                root.scroll(root.from + 32px + index * 28px - root.lower + (index < root.count - 1 ? 24px : 4px));
+            }
+        }
+    }
+    x: max(Panels.menu-x - (root.over ? 19px : 0px), root.over ? 10px : 8px);
+    y: root.upper;
+    width: Panels.menu-width + (root.over ? 19px : 0px);
+    height: root.lower - root.upper;
     background: Theme.panel;
     border-radius: 10px;
     border-width: 1px;
@@ -5428,57 +5537,87 @@ export component SelectMenuPopover inherits Rectangle {
     drop-shadow-offset-y: Theme.floating-shadow-y;
     accessible-role: list;
     accessible-label: Panels.menu-label;
-    TouchArea {}
-    Flickable {
-        x: 4px;
-        y: 4px;
-        width: parent.width - 8px;
-        height: parent.height - 8px;
-        content-height: Panels.menu-items.length * 28px;
-        for item[i] in Panels.menu-items: Rectangle {
-            y: i * 28px;
-            height: 28px;
-            border-radius: 6px;
-            background: i == Panels.menu-current || item-touch.has-hover ? Theme.hover : transparent;
-            accessible-role: list-item;
-            accessible-label: item;
-            accessible-item-selected: i == Panels.menu-current;
-            property <bool> off: Panels.menu-off.length > i && Panels.menu-off[i];
-            opacity: self.off ? 0.5 : 1;
-            accessible-enabled: !self.off;
-            accessible-action-default => { if (!self.off) { Panels.menu-pick(i); } }
-            if i == Panels.menu-current: Image {
-                x: 8px;
-                y: 8px;
-                width: 12px;
-                height: 12px;
-                source: @image-url("icons/check.svg");
-                colorize: Theme.accent;
-                accessible-role: none;
+    keys := FocusScope {
+        init => { self.focus(); }
+        key-pressed(event) => {
+            if (event.text == Key.Escape) { Panels.menu-close(); }
+            else if (event.text == Key.UpArrow) { root.step(-1); }
+            else if (event.text == Key.DownArrow) { root.step(1); }
+            else if (event.text == Key.Home) { root.go(0, 1); }
+            else if (event.text == Key.End) { root.go(root.count - 1, -1); }
+            else if ((event.text == Key.Return || event.text == Key.Space) && root.hot >= 0) { Panels.menu-pick(root.hot); }
+            accept
+        }
+        TouchArea {
+            scroll-event(event) => {
+                root.scroll(-event.delta-y);
+                accept
             }
-            if i < Panels.menu-icons.length: Image {
-                x: 24px;
-                y: 6px;
-                width: 16px;
-                height: 16px;
-                source: Panels.menu-icons[i];
-                colorize: Theme.muted;
-                accessible-role: none;
+            rows := Rectangle {
+                property <length> top: root.more-above ? 24px : 4px;
+                x: 4px;
+                y: self.top;
+                width: parent.width - 8px;
+                height: parent.height - self.top - (root.more-below ? 24px : 4px);
+                clip: root.more-above || root.more-below;
+                for item[i] in Panels.menu-items: Rectangle {
+                    y: root.from - root.upper + 4px - rows.top + i * 28px;
+                    height: 28px;
+                    border-radius: 6px;
+                    background: i == root.hot ? Theme.hover : transparent;
+                    accessible-role: list-item;
+                    accessible-label: item;
+                    accessible-item-selected: i == Panels.menu-current;
+                    opacity: root.off(i) ? 0.5 : 1;
+                    accessible-enabled: !root.off(i);
+                    accessible-action-default => { if (!root.off(i)) { Panels.menu-pick(i); } }
+                    if i == Panels.menu-current: Image {
+                        x: 6px;
+                        y: 8px;
+                        width: 12px;
+                        height: 12px;
+                        source: @image-url("icons/check.svg");
+                        colorize: Theme.accent;
+                        accessible-role: none;
+                    }
+                    if i < Panels.menu-icons.length: Image {
+                        x: 24px;
+                        y: 6px;
+                        width: 16px;
+                        height: 16px;
+                        source: Panels.menu-icons[i];
+                        colorize: Theme.muted;
+                        accessible-role: none;
+                    }
+                    Text {
+                        x: i < Panels.menu-icons.length ? 48px : 24px;
+                        width: parent.width - self.x - 8px;
+                        height: 100%;
+                        text: item;
+                        vertical-alignment: center;
+                        overflow: elide;
+                        font-size: 12px;
+                        letter-spacing: Theme.tracking;
+                        color: Theme.surface;
+                        accessible-role: none;
+                    }
+                    item-touch := TouchArea {
+                        enabled: !root.off(i);
+                        mouse-cursor: pointer;
+                        changed has-hover => { if (self.has-hover) { root.hot = i; } }
+                        clicked => { Panels.menu-pick(i); }
+                    }
+                }
             }
-            Text {
-                x: i < Panels.menu-icons.length ? 48px : 24px;
-                width: parent.width - self.x - 8px;
-                text: item;
-                vertical-alignment: center;
-                overflow: elide;
-                font-size: 13px;
-                letter-spacing: Theme.tracking;
-                color: Theme.surface;
-                accessible-role: none;
+            if root.more-above: SelectMenuEdge {
+                y: 4px;
+                icon: @image-url("icons/chevron-up.svg");
+                step => { root.scroll(-28px); }
             }
-            item-touch := TouchArea {
-                enabled: !parent.off;
-                clicked => { Panels.menu-pick(i); }
+            if root.more-below: SelectMenuEdge {
+                y: parent.height - 24px;
+                icon: @image-url("icons/chevron-down.svg");
+                step => { root.scroll(28px); }
             }
         }
     }

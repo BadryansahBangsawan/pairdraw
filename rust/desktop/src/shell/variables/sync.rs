@@ -684,7 +684,14 @@ impl Shell {
     pub(super) fn copy_stylesheet_part(&mut self, from: (i32, i32), to: (i32, i32)) {
         let Some(window) = self.window() else { return };
         let text = window.global::<Vars>().get_stylesheet().to_string();
-        let part = text_between(&text, from, to);
+        let place = |(line, column): (i32, i32)| {
+            let st = self.vars.borrow();
+            let place = usize::try_from(line)
+                .ok()
+                .and_then(|line| st.stylesheet_places.get(line));
+            place.map_or((i32::MAX, 0), |place| place.source(column))
+        };
+        let part = text_between(&text, place(from), place(to));
         if !part.is_empty()
             && let Err(error) = self.u6.os_clipboard.write_text(&part)
         {

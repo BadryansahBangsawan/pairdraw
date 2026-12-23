@@ -91,6 +91,7 @@ fn sync<T: Clone + PartialEq + 'static>(shown: ModelRc<T>, rows: Vec<T>) -> Mode
 fn line_model(pieces: Vec<VarsPiece>) -> VarsLine {
     VarsLine {
         pieces: ModelRc::new(VecModel::from(pieces)),
+        fold: 0,
     }
 }
 
@@ -164,6 +165,9 @@ enum Detail {
 
 #[derive(Default)]
 pub struct VarsState {
+    /// The folded lines of the stylesheet, and where each shown line comes from.
+    stylesheet_closed: Vec<usize>,
+    stylesheet_places: Vec<formula::StylesheetPlace>,
     pub open: bool,
     expanded: bool,
     search: String,
@@ -459,6 +463,8 @@ pub fn install(window: &MainWindow, shell: &Rc<RefCell<Shell>>) {
         .open_variables_menu(&menu, &arg, (x, y), width, end));
     on!(on_copy_stylesheet_part, |s, l1, c1, l2, c2| s
         .copy_stylesheet_part((l1, c1), (l2, c2)));
+    on!(on_toggle_stylesheet_fold, |s, line| s
+        .toggle_stylesheet_fold(line));
     on!(on_menu_pick, |s, id| s.pick_variables_menu(&id));
     on!(on_menu_close, |s| s.close_variables_menu());
     on!(on_menu_hover, |s, index| s.hover_variables_menu(index));

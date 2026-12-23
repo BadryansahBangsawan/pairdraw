@@ -21,7 +21,8 @@ use slint::{ComponentHandle as _, ModelRc, SharedString, VecModel};
 use super::paint::{Category, paint_of_stroke};
 use super::{Shell, layer_icons, layer_tree};
 use crate::{
-    App, EffectRowData, LayerRowData, LayoutGridRowData, PageRowData, PaintRowData, Panels,
+    App, EffectRowData, Fonts, LayerRowData, LayoutGridRowData, Memory, Num, PageRowData,
+    PaintRowData, Panels,
 };
 
 /// `LAYER_TREE_ROW_HEIGHT` (`LayerTree/geometry.ts`).
@@ -1225,6 +1226,11 @@ impl Shell {
             window.invoke_focus_settings();
             return;
         }
+        if window.global::<Memory>().get_open() || window.global::<Fonts>().get_replacing() {
+            let num = window.global::<Num>();
+            num.set_dialog_focus(num.get_dialog_focus() + 1);
+            return;
+        }
         let editing = self
             .app()
             .and_then(|app| app.try_borrow().ok().map(|app| app.input.text.is_some()))
@@ -1558,6 +1564,7 @@ impl Shell {
         panels.set_menu_y(place.1);
         panels.set_menu_width(place.2);
         panels.set_menu_open(true);
+        window.global::<Num>().set_list_open(true);
     }
 
     /// Applies the option at `index` of the open menu, then closes it.
@@ -1666,9 +1673,18 @@ impl Shell {
 
     pub(super) fn menu_close(&mut self) {
         self.panels_state().menu = None;
-        if let Some(window) = self.window() {
-            window.global::<Panels>().set_menu_open(false);
+        let Some(window) = self.window() else { return };
+        let panels = window.global::<Panels>();
+        if !panels.get_menu_open() {
+            return;
         }
+        panels.set_menu_open(false);
+        // The list had the keyboard. The field it belongs to takes it (`SelectKeys`); when the
+        // choice removed that field, it stays where this puts it.
+        self.focus_canvas();
+        let num = window.global::<Num>();
+        num.set_list_open(false);
+        num.set_list_closed(num.get_list_closed() + 1);
     }
 }
 

@@ -38,6 +38,7 @@ pub mod node_events;
 pub mod plugin_data;
 pub mod polygon;
 pub mod preview_capture;
+pub mod reading_copy;
 pub mod resize;
 pub mod rules;
 pub mod scaling;

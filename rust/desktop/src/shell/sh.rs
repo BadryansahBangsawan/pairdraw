@@ -306,17 +306,12 @@ impl Shell {
         let Some(window) = self.window() else { return };
         let sh = window.global::<SH>();
         let st = self.sh.borrow();
-        let (zoom, show_rulers, show_pixel_grid, show_comments) = match self.app() {
+        let (zoom, show_rulers, show_pixel_grid) = match self.app() {
             Some(app) => {
                 let app = app.borrow();
-                (
-                    app.viewport.zoom,
-                    app.show_rulers,
-                    app.show_pixel_grid,
-                    app.editor.view.active_tool == "COMMENT",
-                )
+                (app.viewport.zoom, app.show_rulers, app.show_pixel_grid)
             }
-            None => (1.0, false, true, false),
+            None => (1.0, false, true),
         };
         let percent = (zoom * 100.0).round() as i32;
         let preset = if (zoom - 0.5).abs() < 0.005 {
@@ -337,7 +332,7 @@ impl Shell {
         sh.set_show_rulers(show_rulers);
         sh.set_show_pixel_grid(show_pixel_grid);
         sh.set_snap_pixel_grid(snap_pixel_grid);
-        sh.set_show_comments(show_comments);
+        sh.set_show_comments(self.comments_on_canvas());
     }
 
     pub fn refresh_sh_shortcuts(&self) {

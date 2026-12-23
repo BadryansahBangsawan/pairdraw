@@ -5,7 +5,7 @@ export struct CodeRunData {
     line: int,
     column: int,
     text: string,
-    /// 0 plain, 1 keyword, 2 tag or type, 3 string, 4 number, 5 comment, 6 punctuation.
+    /// 0 plain, 1 keyword, 2 tag or type, 3 string, 4 number, 5 comment, 6 punctuation, 7 a folded part.
     kind: int,
 }
 
@@ -13,6 +13,8 @@ export struct CodeNumberData {
     line: int,
     number: int,
     active: bool,
+    /// 1 when the line folds, 2 when it is folded.
+    fold: int,
 }
 
 /// The selected part of a line on screen.
@@ -22,10 +24,26 @@ export struct CodeBandData {
     columns: int,
 }
 
+/// A part of a line underlined for a design issue of its layer.
+export struct CodeMarkData {
+    line: int,
+    column: int,
+    columns: int,
+    error: bool,
+}
+
+export struct CodeTipData {
+    error: bool,
+    text: string,
+}
+
 export global Code {
     in-out property <[CodeRunData]> runs;
     in-out property <[CodeNumberData]> numbers;
     in-out property <[CodeBandData]> bands;
+    in-out property <[CodeMarkData]> marks;
+    /// What is wrong with the part under the pointer.
+    in-out property <[CodeTipData]> tips;
     /// The lines on screen the code takes, and those of the line last clicked.
     in-out property <int> lines;
     in-out property <int> active-line;
@@ -40,10 +58,17 @@ export global Code {
     in-out property <string> empty-label;
     in-out property <string> empty-detail;
 
+    in-out property <string> reference-label;
+    in-out property <bool> reference-copied;
+    callback copy-reference();
     /// The view's width, height, scroll and the width of a character.
     callback measured(length, length, length, length);
     /// A press, or a drag from it: a line on screen, a column and whether it extends.
     callback point(int, int, bool);
+    /// Folds the line on screen, or opens it.
+    callback toggle-fold(int);
+    /// The pointer rests on the code: a line on screen and a column.
+    callback hover(int, int);
     callback select-all();
     callback copy();
 }

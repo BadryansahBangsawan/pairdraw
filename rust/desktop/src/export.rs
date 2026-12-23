@@ -514,12 +514,17 @@ pub fn write_export_output(path: &Path, output: &ExportOutput) -> Result<(), Str
 }
 
 /// The Design JSX of the selected layers, for the Code panel.
-pub fn generate_code_preview(graph: &Graph, node_ids: &[JsString]) -> Result<String, String> {
-    match node_ids {
-        [] => Ok(String::new()),
-        [one] => design_jsx::export::node::scene_node_to_jsx(graph, one),
-        _ => design_jsx::export::node::selection_to_jsx(graph, node_ids),
-    }
+pub fn generate_code_preview(
+    graph: &Graph,
+    node_ids: &[JsString],
+) -> Result<(String, Vec<Option<String>>), String> {
+    let (code, layers) =
+        design_jsx::export::node::selection_to_jsx_with_layers(graph, node_ids, true)?;
+    let layers = layers
+        .into_iter()
+        .map(|id| id.as_ref().map(JsString::spelled))
+        .collect();
+    Ok((code, layers))
 }
 
 /// Renders a PNG preview thumbnail for the Export section (max width ~480 px, max scale 2x).

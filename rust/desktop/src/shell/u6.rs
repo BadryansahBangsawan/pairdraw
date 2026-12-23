@@ -63,6 +63,8 @@ pub struct U6UiState {
     pub code_styling: String,
     pub code_copied: bool,
     pub code_text: String,
+    /// The layer each element of the code draws, in the order they open.
+    pub code_layers: Vec<Option<String>>,
 }
 
 impl U6UiState {
@@ -93,6 +95,7 @@ impl U6UiState {
             code_styling: "inline".to_owned(),
             code_copied: false,
             code_text: String::new(),
+            code_layers: Vec::new(),
         }
     }
 }
@@ -825,6 +828,7 @@ impl Shell {
         }
         if self.u6.properties_tab == "code" {
             self.refresh_code_panel();
+            self.refresh_design_check();
         } else if self.u6.properties_tab == "lint" {
             self.refresh_u4();
         }
@@ -864,13 +868,13 @@ impl Shell {
         );
         panels.set_code_styling(self.u6.code_styling.as_str().into());
         panels.set_code_copied(self.u6.code_copied);
-        let (has_selection, generated, error) = match self.app() {
-            None => (false, String::new(), String::new()),
+        let (has_selection, (generated, layers), error) = match self.app() {
+            None => (false, (String::new(), Vec::new()), String::new()),
             Some(app) => {
                 let app = app.borrow();
                 let ids = &app.editor.state.selected_ids;
                 if ids.is_empty() {
-                    (false, String::new(), String::new())
+                    (false, (String::new(), Vec::new()), String::new())
                 } else {
                     let graph = app.document.graph();
                     let source = self.u6.code_source.as_str();
@@ -882,12 +886,13 @@ impl Shell {
                     };
                     match generated {
                         Ok(code) => (true, code, String::new()),
-                        Err(err) => (true, String::new(), err),
+                        Err(err) => (true, (String::new(), Vec::new()), err),
                     }
                 }
             }
         };
         self.u6.code_text = generated.clone();
+        self.u6.code_layers = layers;
         panels.set_code_has_selection(has_selection);
         panels.set_code_text(generated.into());
         panels.set_code_error(error.into());

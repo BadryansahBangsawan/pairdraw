@@ -126,7 +126,7 @@ pub fn show(_shell: &Rc<RefCell<shell::Shell>>, name: &str) -> Result<(), String
         "connector" => {
             scene.connector()?;
         }
-        "code" | "code-empty" | "code-source-list" | "code-jsx" | "code-vue" => {
+        "code" | "code-empty" | "code-source-list" | "code-jsx" | "code-vue" | "code-folded" => {
             scene.card()?;
             if name == "code-empty" {
                 scene.select(Vec::new());
@@ -136,8 +136,13 @@ pub fn show(_shell: &Rc<RefCell<shell::Shell>>, name: &str) -> Result<(), String
                 "code-source-list" => press("Source", AccessibleRole::Combobox)?,
                 "code-vue" => scene.shell.borrow_mut().set_code_source("vue"),
                 "code-jsx" => scene.shell.borrow_mut().set_code_source("design-jsx"),
+                "code-folded" => {
+                    settle();
+                    press("Fold line", AccessibleRole::Button)?;
+                }
                 _ => {}
             }
+            shell::design_check::finish_design_check(&scene.shell);
         }
         "lint" | "lint-open" | "lint-rules" | "lint-empty" | "lint-hover" => {
             if name != "lint-empty" {
@@ -147,6 +152,7 @@ pub fn show(_shell: &Rc<RefCell<shell::Shell>>, name: &str) -> Result<(), String
             }
             panels.invoke_choose_properties_tab("lint".into());
             settle();
+            shell::design_check::finish_design_check(&scene.shell);
             let check = window.global::<DesignCheck>();
             match name {
                 "lint-open" => check.invoke_toggle_group("prefer-auto-layout".into()),

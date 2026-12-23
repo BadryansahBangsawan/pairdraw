@@ -263,9 +263,8 @@ impl Shell {
                     .and_then(|columns| i32::try_from(columns).ok())
                     .unwrap_or_default(),
             );
-            vars.set_stylesheet_lines(ModelRc::new(VecModel::from(
-                super::formula::stylesheet_lines(&snapshot.stylesheet),
-            )));
+            self.vars.borrow_mut().stylesheet_closed.clear();
+            self.show_stylesheet_lines(&vars);
         }
         self.show_sync_status(&vars);
         self.refresh_import();
@@ -273,6 +272,35 @@ impl Shell {
         self.show_variables_menu();
         vars.set_open(true);
         self.move_variables_focus(&vars);
+    }
+
+    /// The lines of the stylesheet, without what is folded.
+    fn show_stylesheet_lines(&self, vars: &Vars<'_>) {
+        let mut st = self.vars.borrow_mut();
+        let (lines, places) =
+            super::formula::folded_stylesheet(&vars.get_stylesheet(), &st.stylesheet_closed);
+        st.stylesheet_places = places;
+        vars.set_stylesheet_lines(ModelRc::new(VecModel::from(lines)));
+    }
+
+    /// Folds a line of the stylesheet, or opens it.
+    pub(super) fn toggle_stylesheet_fold(&self, line: i32) {
+        let Some(window) = self.window() else { return };
+        {
+            let mut st = self.vars.borrow_mut();
+            let Some(place) = usize::try_from(line)
+                .ok()
+                .and_then(|line| st.stylesheet_places.get(line).cloned())
+            else {
+                return;
+            };
+            if place.joint.is_some() {
+                st.stylesheet_closed.retain(|line| *line != place.line);
+            } else {
+                st.stylesheet_closed.push(place.line);
+            }
+        }
+        self.show_stylesheet_lines(&window.global::<Vars>());
     }
 
     fn variables_snapshot(&self) -> Option<Snapshot> {

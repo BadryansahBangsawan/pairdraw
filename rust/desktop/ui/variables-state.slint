@@ -105,6 +105,8 @@ export struct VarsPiece {
 /// One line of a formula or of the stylesheet.
 export struct VarsLine {
     pieces: [VarsPiece],
+    /// 1 when the line of the stylesheet folds, 2 when it is folded.
+    fold: int,
 }
 
 /// One mode's value in the token inspector.
@@ -281,6 +283,8 @@ export global Vars {
     in-out property <int> stylesheet-columns;
     /// Copies from one line and column to another.
     callback copy-stylesheet-part(int, int, int, int);
+    /// Folds the line of the stylesheet, or opens it.
+    callback toggle-stylesheet-fold(int);
     /// Goes up when the dialog takes the keyboard back.
     in-out property <int> keys-seq;
     /// Whether a mode says under its name when it applies.

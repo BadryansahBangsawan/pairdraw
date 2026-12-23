@@ -52,8 +52,9 @@ pub struct SlotSettingsPatch {
     pub allow_preferred_values_only: Option<bool>,
     pub display_empty_by_default: Option<bool>,
     pub stretch_child_on_insert: Option<bool>,
-    pub min_children: Option<f64>,
-    pub max_children: Option<f64>,
+    /// `Slot::Undefined` takes the limit away.
+    pub min_children: Option<Slot<f64>>,
+    pub max_children: Option<Slot<f64>>,
 }
 
 impl Graph {
@@ -168,11 +169,15 @@ impl Graph {
             if let Some(b) = given.stretch_child_on_insert {
                 settings.stretch_child_on_insert = b;
             }
-            if let Some(n) = given.min_children {
-                settings.min_children = Field::Value(n);
+            let limit = |given: &Slot<f64>| match given {
+                Slot::Undefined => Field::Undefined,
+                Slot::Value(n) => Field::Value(*n),
+            };
+            if let Some(given) = &given.min_children {
+                settings.min_children = limit(given);
             }
-            if let Some(n) = given.max_children {
-                settings.max_children = Field::Value(n);
+            if let Some(given) = &given.max_children {
+                settings.max_children = limit(given);
             }
         }
         next.slot_settings = Field::Value(settings);

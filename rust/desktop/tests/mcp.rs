@@ -820,6 +820,9 @@ fn start_local_test_page() -> (
         while !stop_flag.load(std::sync::atomic::Ordering::Acquire) {
             match listener.accept() {
                 Ok((mut stream, _)) => {
+                    // macOS hands the listener's non-blocking mode on: a read before the request
+                    // arrives would find nothing and answer with page one.
+                    stream.set_nonblocking(false).expect("blocking");
                     let mut buf = [0u8; 1024];
                     let n = stream.read(&mut buf).unwrap_or(0);
                     let req = String::from_utf8_lossy(&buf[..n]);
@@ -867,6 +870,7 @@ fn start_local_image_ai_stub() -> ImageAiStub {
         while !stop_flag.load(std::sync::atomic::Ordering::Acquire) {
             match listener.accept() {
                 Ok((mut stream, _)) => {
+                    stream.set_nonblocking(false).expect("blocking");
                     let _ = stream.set_read_timeout(Some(Duration::from_secs(5)));
                     let mut raw = Vec::new();
                     let mut buf = [0u8; 4096];

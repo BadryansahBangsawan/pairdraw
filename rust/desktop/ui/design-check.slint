@@ -144,6 +144,16 @@ component IssueRow inherits Rectangle {
     accessible-description: root.issue.detail;
     accessible-checked: root.issue.selected;
     accessible-action-default => { DesignCheck.open-issue(root.issue.id); }
+    // The row may be new, so it is looked for once it is laid out.
+    Timer {
+        interval: 16ms;
+        running: DesignCheck.reveal != "" && DesignCheck.reveal == root.issue.id;
+        triggered => {
+            DesignCheck.reveal = "";
+            DesignCheck.reveal-y = root.absolute-position.y + root.height / 2;
+            DesignCheck.reveals += 1;
+        }
+    }
     // The buttons sit inside the area, so the row stays hovered over them.
     touch := TouchArea {
         clicked => { DesignCheck.open-issue(root.issue.id); }
@@ -363,6 +373,23 @@ component Empty inherits VerticalLayout {
     }
 }
 
+/// A line about the check itself.
+component Status inherits HorizontalLayout {
+    in property <string> text;
+    padding-left: 14px;
+    padding-right: 14px;
+    padding-top: 12px;
+    padding-bottom: 12px;
+    Text {
+        text: root.text;
+        wrap: word-wrap;
+        font-size: 12px;
+        letter-spacing: Theme.tracking;
+        color: Theme.muted;
+        accessible-role: AccessibleRole.text;
+    }
+}
+
 export component DesignCheckPanel inherits VerticalLayout {
     VerticalLayout {
         padding-left: 14px;
@@ -404,12 +431,18 @@ export component DesignCheckPanel inherits VerticalLayout {
         }
     }
     Rectangle { height: 1px; background: Theme.border; }
+    if DesignCheck.note != "": Status { text: DesignCheck.note; }
+    if DesignCheck.checking: Status { text: DesignCheck.labels.checking; }
     if DesignCheck.empty != "": Empty { }
-    if DesignCheck.empty == "": area := Flickable {
+    if DesignCheck.empty == "" && !DesignCheck.checking: area := Flickable {
         vertical-stretch: 1;
         content-width: self.width;
         content-height: list.preferred-height;
         mouse-drag-pan-enabled: false;
+        property <int> reveals: DesignCheck.reveals;
+        changed reveals => {
+            self.content-y = clamp(self.content-y - (DesignCheck.reveal-y - self.absolute-position.y - self.height / 2), min(0px, self.height - self.content-height), 0px);
+        }
         list := VerticalLayout {
             width: area.width;
             alignment: start;
@@ -420,7 +453,7 @@ export component DesignCheckPanel inherits VerticalLayout {
             }
         }
     }
-    if DesignCheck.empty != "": Rectangle { vertical-stretch: 1; }
+    if DesignCheck.empty != "" || DesignCheck.checking: Rectangle { vertical-stretch: 1; }
 }
 
 /// The rules menu, and a rule's own.

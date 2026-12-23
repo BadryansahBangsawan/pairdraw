@@ -1,23 +1,25 @@
 //! The design check panel (`components/design-check`, `app/editor/design-check`): the linter's
 //! issues of the page, the selection or the whole document by rule, their fixes, and the rules
-//! that are on. A hovered issue marks its layer on the canvas.
+//! that are on. A hovered issue marks its layer on the canvas. The linter runs on a thread of its
+//! own over a copy of the document, taken in short turns.
 
 use std::cell::RefCell;
-use std::collections::{BTreeMap, HashSet};
+use std::collections::{BTreeMap, HashMap, HashSet};
 use std::rc::Rc;
+use std::sync::mpsc::{Receiver, TryRecvError, channel};
+use std::time::Duration;
 
 use app_design_extras::design_check::format::{
     DesignCheckMessages, IssueSwatch, issue_action, issue_allowance, issue_detail, issue_swatch,
     rule_help, rule_title,
 };
-use app_design_extras::design_check::issues::{
-    group_issues_by_rule, highlight_for_issue, issues_within, to_design_issues,
-};
+use app_design_extras::design_check::issues::{highlight_for_issue, to_design_issues};
 use app_design_extras::design_check::session::parse_lint_fix_requests;
 use core_editor::e7::fixes::apply_lint_fixes;
 use core_editor::e7::lint::{LintOptions, lint, read_config};
 use pairdraw_renderer::overlays::state::DesignIssueHighlight;
 use scene_graph::scene::Graph;
+use scene_graph::scene::reading_copy::ReadingCopy;
 use scene_graph::types::{JsString, Val};
 use serde_json::{Value, json};
 use slint::{ComponentHandle as _, ModelRc, SharedString, VecModel};
@@ -47,6 +49,40 @@ const SEVERITIES: [(&str, &str, &str); 3] = [
 const ROW_PAGE: usize = 50;
 /// `MORE_ROWS`: how many each "Show more" adds.
 const MORE_ROWS: usize = ROW_PAGE * 4;
+/// `CHECK_DELAY_MS`: how long the edits must pause before the page is checked again.
+const CHECK_DELAY: Duration = Duration::from_millis(180);
+/// The same while only the severity on the panel's tab shows.
+const HIDDEN_DELAY: Duration = Duration::from_millis(400);
+/// How long one turn copies the document for the thread, and what is between two of them.
+const COPY_TURN: Duration = Duration::from_millis(4);
+const TURN: Duration = Duration::from_millis(8);
+
+/// An issue, and what the list needs of it, worked out on the thread that found it.
+struct Found {
+    issue: Value,
+    node: JsString,
+    /// The request that fixes it, and whether that binds a variable.
+    fix: Option<(Value, bool)>,
+}
+
+impl Found {
+    fn text(&self, key: &str) -> &str {
+        text_at(&self.issue, key)
+    }
+}
+
+/// A check on its way.
+struct Job {
+    /// What it checks: the document as it was, under the rules that were on.
+    key: String,
+    pages: Vec<JsString>,
+    step: Step,
+}
+
+enum Step {
+    Copying(Box<ReadingCopy>),
+    Running(Receiver<(String, Vec<Found>)>),
+}
 
 /// What the panel lists and how. The issues stay as they are while only the listing changes.
 #[derive(Default)]
@@ -59,11 +95,29 @@ pub struct DesignCheckUiState {
     limits: BTreeMap<String, usize>,
     /// The page the limits are for.
     page: String,
-    issues: Vec<Value>,
+    /// The document the results are of, and the rules they were found with.
+    subject: String,
+    /// What each page was found to hold, last checked.
+    results: HashMap<String, Rc<Vec<Found>>>,
+    /// The document as it is; the pages in `fresh` were checked since it last changed.
+    key: String,
+    fresh: HashSet<String>,
+    job: Option<Job>,
+    /// Starts the next check, or takes what the thread has found.
+    timer: slint::Timer,
     /// The hovered issue.
     hovered: Option<String>,
-    /// The document state last checked, or about to be, while the panel is hidden.
-    checked: String,
+    /// The opened issue, until its row is shown.
+    focused: Option<String>,
+}
+
+impl DesignCheckUiState {
+    fn found(&self, id: &str) -> Option<&Found> {
+        self.results
+            .values()
+            .flat_map(|page| page.iter())
+            .find(|found| found.text("id") == id)
+    }
 }
 
 fn message(key: &str, fallback: &str) -> String {
@@ -75,7 +129,7 @@ fn text_at<'a>(issue: &'a Value, key: &str) -> &'a str {
 }
 
 /// `checkPage`: the page's issues under the preset, without the rules that are off.
-fn check_page(graph: &Graph, preset: &str, disabled: &[String], page: &JsString) -> Vec<Value> {
+fn check_page(graph: &Graph, preset: &str, disabled: &[String], page: &JsString) -> Vec<Found> {
     let rules: serde_json::Map<String, Value> = disabled
         .iter()
         .map(|rule| (rule.clone(), json!("off")))
@@ -96,8 +150,63 @@ fn check_page(graph: &Graph, preset: &str, disabled: &[String], page: &JsString)
         .ok()
         .and_then(|report| serde_json::from_str(&report).ok())
         .unwrap_or_default();
-    let messages = report["messages"].as_array().cloned().unwrap_or_default();
-    to_design_issues(&messages, &page.spelled())
+    let found = report["messages"].as_array().cloned().unwrap_or_default();
+    // The request to fix an issue is the same in every language.
+    let messages = DesignCheckMessages::new("en");
+    to_design_issues(&found, &page.spelled())
+        .into_iter()
+        .map(|issue| Found {
+            node: JsString::from(text_at(&issue, "nodeId")),
+            fix: fix_of(&issue, &messages),
+            issue,
+        })
+        .collect()
+}
+
+fn fix_of(issue: &Value, messages: &DesignCheckMessages) -> Option<(Value, bool)> {
+    let action = issue_action(issue, messages).ok().flatten()?;
+    let binds = action.kind.as_ref().and_then(Value::as_str) == Some("bind-variable");
+    Some((serde_json::to_value(&action.request).ok()?, binds))
+}
+
+/// `groupIssuesByRule(issues)`: most severe and then most frequent first; rows keep layer order.
+fn group_by_rule<'a>(issues: &[&'a Found]) -> Vec<(&'a str, Vec<&'a Found>)> {
+    let mut groups: Vec<(&str, Vec<&Found>)> = Vec::new();
+    let mut places: HashMap<&str, usize> = HashMap::new();
+    for found in issues {
+        let rule = found.text("ruleId");
+        let place = *places.entry(rule).or_insert_with(|| {
+            groups.push((rule, Vec::new()));
+            groups.len() - 1
+        });
+        groups[place].1.push(found);
+    }
+    let rank = |issues: &[&Found]| {
+        SEVERITIES
+            .iter()
+            .position(|(severity, _, _)| *severity == issues[0].text("severity"))
+    };
+    groups.sort_by(|(a, left), (b, right)| {
+        rank(left)
+            .cmp(&rank(right))
+            .then(right.len().cmp(&left.len()))
+            .then(a.cmp(b))
+    });
+    groups
+}
+
+/// `issuesWithin`: whether the layer is one of `roots` or inside one.
+fn is_within(graph: &Graph, id: &JsString, roots: &[JsString]) -> bool {
+    let mut at = Some(id.clone());
+    while let Some(id) = at {
+        if roots.contains(&id) {
+            return true;
+        }
+        at = graph
+            .node(&id)
+            .and_then(|node| node.parent_id.value().cloned().flatten());
+    }
+    false
 }
 
 /// `isHidden(graph, nodeId)`: the layer or one around it is switched off.
@@ -187,20 +296,23 @@ fn issue_row(
 }
 
 /// The requests that fix these issues, without those of deleted layers.
-fn fixes(graph: &Graph, issues: &[Value], messages: &DesignCheckMessages) -> Vec<(Value, bool)> {
+fn fixes<'a>(graph: &Graph, issues: &[&'a Found]) -> Vec<&'a (Value, bool)> {
     issues
         .iter()
-        .filter(|issue| {
-            graph
-                .node(&JsString::from(text_at(issue, "nodeId")))
-                .is_some()
-        })
-        .filter_map(|issue| {
-            let action = issue_action(issue, messages).ok().flatten()?;
-            let binds = action.kind.as_ref().and_then(Value::as_str) == Some("bind-variable");
-            Some((serde_json::to_value(&action.request).ok()?, binds))
-        })
+        .filter(|found| found.fix.is_some() && graph.node(&found.node).is_some())
+        .filter_map(|found| found.fix.as_ref())
         .collect()
+}
+
+/// Waits for the check on its way, on the testing backend's clock, for a shot or a test.
+pub fn finish_design_check(shell: &Rc<RefCell<Shell>>) {
+    loop {
+        i_slint_backend_testing::mock_elapsed_time(TURN);
+        if !shell.borrow().design_check_waits() {
+            return;
+        }
+        std::thread::sleep(Duration::from_millis(1));
+    }
 }
 
 impl Shell {
@@ -240,83 +352,225 @@ impl Shell {
         (self.redraw)();
     }
 
-    /// Checks the scope again and lists what it found. While the panel is hidden only the
-    /// severity on its tab shows, so the check waits until the edits pause.
+    /// Whether the page is kept checked: the panel lists it, or the Code tab underlines it.
+    fn check_held(window: &MainWindow) -> bool {
+        matches!(
+            window.global::<Panels>().get_properties_tab().as_str(),
+            "lint" | "code"
+        )
+    }
+
+    /// Lists what was found, and checks what changed since. While neither the panel nor the code
+    /// shows, only the severity on the panel's tab does, so the check waits longer.
     pub(super) fn refresh_design_check(&self) {
         let Some(window) = self.window() else { return };
-        let shown = window.global::<Panels>().get_properties_tab() == "lint";
         let Some(app_rc) = self.app() else { return };
-        if !shown {
+        if window.global::<Panels>().get_properties_tab() != "lint" {
             self.highlight_issue(None);
             window.global::<DesignCheck>().set_menu(SharedString::new());
-            self.check_when_idle(&app_rc);
-            return;
         }
-        self.check_design(&app_rc);
-    }
-
-    fn check_when_idle(&self, app_rc: &Rc<RefCell<App>>) {
-        let key = {
-            let Ok(app) = app_rc.try_borrow() else { return };
-            format!(
-                "{:p} {} {} {}",
-                Rc::as_ptr(app_rc),
-                app.page_id.spelled(),
-                app.editor.undo.changes(),
-                app.mcp_edits
-            )
-        };
-        if self.design_check.borrow().checked == key {
-            return;
-        }
-        self.design_check.borrow_mut().checked.clone_from(&key);
-        let weak = self.self_ref.clone();
-        slint::Timer::single_shot(std::time::Duration::from_millis(400), move || {
-            let Some(shell) = weak.upgrade() else { return };
-            let Ok(shell) = shell.try_borrow() else {
-                return;
-            };
-            if shell.design_check.borrow().checked != key {
-                return;
-            }
-            if let Some(app) = shell.app() {
-                shell.check_design(&app);
-            }
-        });
-    }
-
-    fn check_design(&self, app_rc: &Rc<RefCell<App>>) {
+        let held = Self::check_held(&window);
         let (preset, disabled) = self.check_preferences();
-        {
+        let (changed, start_now) = {
             let Ok(app) = app_rc.try_borrow() else { return };
-            let graph = app.document.graph();
-            let current = app.editor.state.current_page_id.clone();
             let mut state = self.design_check.borrow_mut();
-            if state.page != current.spelled() {
-                state.page = current.spelled();
+            let page = app.editor.state.current_page_id.spelled();
+            if state.page != page {
+                state.page.clone_from(&page);
                 state.limits.clear();
             }
-            state.issues = match state.scope.as_deref() {
-                Some("document") => graph
-                    .get_pages(false)
-                    .iter()
-                    .flat_map(|page| check_page(graph, &preset, &disabled, page))
-                    .collect(),
-                Some("selection") => {
-                    let roots: HashSet<String> = app
-                        .editor
-                        .state
-                        .selected_ids
-                        .iter()
-                        .map(JsString::spelled)
-                        .collect();
-                    let issues = check_page(graph, &preset, &disabled, &current);
-                    issues_within(&issues, graph, &roots)
-                }
-                _ => check_page(graph, &preset, &disabled, &current),
-            };
+            let subject = format!("{:p} {preset} {}", Rc::as_ptr(&app_rc), disabled.join(" "));
+            if state.subject != subject {
+                state.subject.clone_from(&subject);
+                state.results.clear();
+            }
+            let key = format!("{subject} {} {}", app.editor.undo.changes(), app.mcp_edits);
+            let changed = state.key != key;
+            if changed {
+                state.key = key;
+                state.fresh.clear();
+            }
+            (changed, held && !state.results.contains_key(&page))
+        };
+        let wait = match (start_now, held) {
+            (true, _) => Duration::ZERO,
+            (false, true) => CHECK_DELAY,
+            (false, false) => HIDDEN_DELAY,
+        };
+        if start_now {
+            self.start_check();
+        } else if changed || self.design_check.borrow().job.is_none() {
+            self.plan_check(wait);
+        } else if !self.design_check.borrow().timer.running() {
+            self.plan_turn();
         }
         self.show_design_check();
+    }
+
+    /// Whether a check is planned or on its way.
+    fn design_check_waits(&self) -> bool {
+        let state = self.design_check.borrow();
+        state.job.is_some() || state.timer.running()
+    }
+
+    /// The pages of the scope not checked since the document last changed, the shown one first.
+    fn unchecked_pages(&self, app: &App) -> Vec<JsString> {
+        let state = self.design_check.borrow();
+        let current = &app.editor.state.current_page_id;
+        let mut pages = vec![current.clone()];
+        let listed = self
+            .window()
+            .is_some_and(|window| window.global::<Panels>().get_properties_tab() == "lint");
+        if listed && state.scope.as_deref() == Some("document") {
+            let others = app.document.graph().get_pages(false);
+            pages.extend(others.into_iter().filter(|page| page != current));
+        }
+        pages.retain(|page| !state.fresh.contains(&page.spelled()));
+        pages
+    }
+
+    /// Goes on with the check after `wait`; a call before then takes its place.
+    fn plan_check(&self, wait: Duration) {
+        let weak = self.self_ref.clone();
+        self.design_check
+            .borrow()
+            .timer
+            .start(slint::TimerMode::SingleShot, wait, move || {
+                let Some(shell) = weak.upgrade() else { return };
+                let Ok(shell) = shell.try_borrow() else {
+                    // An edit is on its way; it is looked at again when it is done.
+                    return;
+                };
+                shell.start_check();
+            });
+    }
+
+    /// Begins the check of the pages that need one. One that is still running is of a document
+    /// that changed since: what it finds is left out, and this one follows it.
+    fn start_check(&self) {
+        let Some(app_rc) = self.app() else { return };
+        let Ok(app) = app_rc.try_borrow() else { return };
+        let busy = {
+            let state = self.design_check.borrow();
+            let job = state.job.as_ref();
+            job.is_some_and(|job| matches!(job.step, Step::Running(_)) || job.key == state.key)
+        };
+        if !busy {
+            let pages = self.unchecked_pages(&app);
+            let mut state = self.design_check.borrow_mut();
+            state.job = (!pages.is_empty()).then(|| Job {
+                key: state.key.clone(),
+                pages,
+                step: Step::Copying(Box::new(ReadingCopy::start(app.document.graph()))),
+            });
+        }
+        drop(app);
+        self.go_on_checking();
+    }
+
+    /// One turn of the check: copies some more of the document, or takes what the thread found.
+    fn go_on_checking(&self) {
+        let Some(app_rc) = self.app() else { return };
+        let mut arrived = false;
+        let mut done = false;
+        let current;
+        {
+            let Ok(app) = app_rc.try_borrow() else {
+                self.plan_turn();
+                return;
+            };
+            let mut guard = self.design_check.borrow_mut();
+            let state = &mut *guard;
+            let Some(job) = &mut state.job else { return };
+            current = job.key == state.key;
+            match &mut job.step {
+                // The document changed under the copy: it starts again once the edits pause.
+                Step::Copying(_) if !current => done = true,
+                Step::Copying(copy) => {
+                    if copy.take(app.document.graph(), COPY_TURN) {
+                        let (sender, found) = channel();
+                        let step = std::mem::replace(&mut job.step, Step::Running(found));
+                        let pages = job.pages.clone();
+                        let (preset, disabled) = self.check_preferences();
+                        std::thread::spawn(move || {
+                            let Step::Copying(copy) = step else { return };
+                            let graph = copy.into_graph();
+                            for page in pages {
+                                let issues = check_page(&graph, &preset, &disabled, &page);
+                                if sender.send((page.spelled(), issues)).is_err() {
+                                    return;
+                                }
+                            }
+                        });
+                    }
+                }
+                Step::Running(found) => loop {
+                    match found.try_recv() {
+                        Ok((page, issues)) if current => {
+                            state.fresh.insert(page.clone());
+                            state.results.insert(page, Rc::new(issues));
+                            arrived = true;
+                        }
+                        Ok(_) => {}
+                        Err(TryRecvError::Empty) => break,
+                        Err(TryRecvError::Disconnected) => {
+                            // A page the thread died on is not tried again until the next edit.
+                            if current {
+                                state.fresh.extend(job.pages.iter().map(JsString::spelled));
+                            }
+                            done = true;
+                            break;
+                        }
+                    }
+                },
+            }
+            if done {
+                state.job = None;
+            }
+        }
+        if arrived {
+            self.show_design_check();
+            self.show_code_issues();
+        }
+        if !done {
+            self.plan_turn();
+        } else {
+            let more = app_rc
+                .try_borrow()
+                .is_ok_and(|app| !self.unchecked_pages(&app).is_empty());
+            if more {
+                self.plan_check(if current { Duration::ZERO } else { CHECK_DELAY });
+            }
+        }
+    }
+
+    fn plan_turn(&self) {
+        let weak = self.self_ref.clone();
+        self.design_check
+            .borrow()
+            .timer
+            .start(slint::TimerMode::SingleShot, TURN, move || {
+                if let Some(shell) = weak.upgrade()
+                    && let Ok(shell) = shell.try_borrow()
+                {
+                    shell.go_on_checking();
+                }
+            });
+    }
+
+    /// The errors and warnings found on the shown page, for the code of its layers.
+    pub(super) fn page_issues(&self, show: &mut dyn FnMut(&Value)) {
+        let state = self.design_check.borrow();
+        for found in state
+            .results
+            .get(&state.page)
+            .iter()
+            .flat_map(|page| page.iter())
+        {
+            if found.text("severity") != "info" {
+                show(&found.issue);
+            }
+        }
     }
 
     /// Lists the issues found, by the filters, the open groups and their limits.
@@ -327,16 +581,37 @@ impl Shell {
         let Ok(app) = app_rc.try_borrow() else {
             return;
         };
+        self.reveal_focused();
         let state = self.design_check.borrow();
         let messages = DesignCheckMessages::new(&super::locale());
         let scope = state.scope.as_deref().unwrap_or("page");
         ui.set_scope(scope.into());
 
-        let count = |severity: &str| {
-            state
-                .issues
+        // `scopedIssues`: the document's pages in their order, or the shown one.
+        let graph = app.document.graph();
+        let current = app.editor.state.current_page_id.spelled();
+        let shown = state.results.get(&current);
+        let (issues, waiting): (Vec<&Found>, usize) = if scope == "document" {
+            let pages = graph.get_pages(false);
+            let results = pages.iter().map(|page| state.results.get(&page.spelled()));
+            let waiting = results.clone().filter(Option::is_none).count();
+            (
+                results.flatten().flat_map(|page| page.iter()).collect(),
+                waiting,
+            )
+        } else {
+            let roots = &app.editor.state.selected_ids;
+            let issues = shown
                 .iter()
-                .filter(|issue| text_at(issue, "severity") == severity)
+                .flat_map(|page| page.iter())
+                .filter(|found| scope != "selection" || is_within(graph, &found.node, roots))
+                .collect();
+            (issues, 0)
+        };
+        let count = |severity: &str| {
+            issues
+                .iter()
+                .filter(|found| found.text("severity") == severity)
                 .count() as i32
         };
         let show = message("filterBySeverity", "Show {severity}");
@@ -353,31 +628,40 @@ impl Shell {
                 }
             })
             .collect();
+        // The tab tells the shown page's, whatever the panel lists.
+        let on_page = |severity: &str| {
+            shown.map_or(0, |page| {
+                page.iter()
+                    .filter(|found| found.text("severity") == severity)
+                    .count() as i32
+            })
+        };
+        let problems = [("error", on_page("error")), ("warning", on_page("warning"))];
         ui.set_worst(
-            filters
+            problems
                 .iter()
-                .take(2)
-                .find(|filter| filter.count > 0)
-                .map(|filter| filter.severity.clone())
+                .find(|(_, count)| *count > 0)
+                .map(|(severity, _)| SharedString::from(*severity))
                 .unwrap_or_default(),
         );
-        ui.set_problems(filters.iter().take(2).map(|filter| filter.count).sum());
+        ui.set_problems(problems.iter().map(|(_, count)| count).sum());
         sync_rows(ui.get_filters(), filters, |rows| ui.set_filters(rows));
 
-        let listed: Vec<Value> = state
-            .issues
+        // The rows of a closed panel would read every issue's layer, which nobody sees.
+        if window.global::<Panels>().get_properties_tab() != "lint" {
+            return;
+        }
+        let listed: Vec<&Found> = issues
             .iter()
-            .filter(|issue| !state.muted.contains(text_at(issue, "severity")))
-            .cloned()
+            .copied()
+            .filter(|found| !state.muted.contains(found.text("severity")))
             .collect();
-        let remembers = core_editor::Editor::design_memory(app.document.graph()).is_some();
-        let groups: Vec<CheckGroupData> = group_issues_by_rule(&listed)
-            .unwrap_or_default()
+        let remembers = core_editor::Editor::design_memory(graph).is_some();
+        let groups: Vec<CheckGroupData> = group_by_rule(&listed)
             .iter()
-            .map(|group| {
-                let rule = text_at(group, "ruleId");
-                let severity = text_at(group, "severity");
-                let issues = group["issues"].as_array().map_or(&[][..], Vec::as_slice);
+            .map(|(rule, issues)| {
+                let rule = *rule;
+                let severity = issues[0].text("severity");
                 let open = state.open.get(rule).copied().unwrap_or(severity != "info");
                 let limit = if open {
                     state.limits.get(rule).copied().unwrap_or(ROW_PAGE)
@@ -387,9 +671,9 @@ impl Shell {
                 let rows: Vec<CheckIssueData> = issues
                     .iter()
                     .take(limit)
-                    .map(|issue| issue_row(&app, issue, &messages, remembers))
+                    .map(|found| issue_row(&app, &found.issue, &messages, remembers))
                     .collect();
-                let fixes = fixes(app.document.graph(), issues, &messages);
+                let fixes = fixes(graph, issues);
                 let fix_all = if fixes.len() > 1 {
                     let (key, fallback) = if fixes.iter().all(|(_, binds)| *binds) {
                         ("bindAll", "Bind all {count}")
@@ -420,9 +704,21 @@ impl Shell {
             })
             .collect();
 
+        let checking = shown.is_none() || (waiting > 0 && groups.is_empty());
+        ui.set_checking(checking);
+        ui.set_note(if waiting > 0 && !checking {
+            message("documentUnchecked", "Pages not checked yet: {count}")
+                .replace("{count}", &waiting.to_string())
+                .into()
+        } else {
+            SharedString::new()
+        });
+
         // `emptyState(state, messages)`.
         let selected = !app.editor.state.selected_ids.is_empty();
-        let (empty, label, detail) = if scope == "selection" && !selected {
+        let (empty, label, detail) = if checking {
+            ("", String::new(), String::new())
+        } else if scope == "selection" && !selected {
             (
                 "no-selection",
                 message("noSelection", "Select layers to check them"),
@@ -433,7 +729,7 @@ impl Shell {
             )
         } else if !groups.is_empty() {
             ("", String::new(), String::new())
-        } else if !state.muted.is_empty() && !state.issues.is_empty() {
+        } else if !state.muted.is_empty() && !issues.is_empty() {
             (
                 "filtered",
                 message("noFilteredIssues", "No issues match the filters"),
@@ -475,9 +771,9 @@ impl Shell {
         let page = app.editor.state.current_page_id.spelled();
         // A layer on another page, or one deleted since, is not on the canvas.
         let highlight = id
-            .and_then(|id| state.issues.iter().find(|issue| text_at(issue, "id") == id))
-            .filter(|issue| text_at(issue, "pageId") == page)
-            .map(highlight_for_issue)
+            .and_then(|id| state.found(id))
+            .filter(|found| found.text("pageId") == page)
+            .map(|found| highlight_for_issue(&found.issue))
             .and_then(|marked| {
                 let node_id = JsString::from(text_at(&marked, "nodeId"));
                 app.document.graph().node(&node_id)?;
@@ -498,12 +794,53 @@ impl Shell {
     }
 
     fn found_issue(&self, id: &str) -> Option<Value> {
-        self.design_check
-            .borrow()
-            .issues
+        let state = self.design_check.borrow();
+        state.found(id).map(|found| found.issue.clone())
+    }
+
+    /// `revealIssue(issueId)`: unfilters and opens the group of the opened issue once its page is
+    /// checked, far enough to hold its row, which the panel then brings into view.
+    fn reveal_focused(&self) {
+        let Some(window) = self.window() else { return };
+        let mut guard = self.design_check.borrow_mut();
+        let state = &mut *guard;
+        let Some(id) = &state.focused else { return };
+        let found = state
+            .found(id)
+            .filter(|_| state.fresh.contains(&state.page));
+        let Some(found) = found.filter(|found| found.text("pageId") == state.page) else {
+            return;
+        };
+        let (rule, severity) = (
+            found.text("ruleId").to_owned(),
+            found.text("severity").to_owned(),
+        );
+        // In the document the pages before it hold rows of the rule too.
+        let pages: Vec<String> = match (state.scope.as_deref(), self.app()) {
+            (Some("document"), Some(app)) => app.try_borrow().map_or_else(
+                |_| Vec::new(),
+                |app| {
+                    let pages = app.document.graph().get_pages(false);
+                    pages.iter().map(JsString::spelled).collect()
+                },
+            ),
+            _ => vec![state.page.clone()],
+        };
+        let index = pages
             .iter()
-            .find(|issue| text_at(issue, "id") == id)
-            .cloned()
+            .filter_map(|page| state.results.get(page))
+            .flat_map(|page| page.iter())
+            .filter(|found| found.text("ruleId") == rule)
+            .position(|found| found.text("id") == id)
+            .unwrap_or(0);
+        window.global::<DesignCheck>().set_reveal(id.into());
+        state.muted.remove(&severity);
+        state.open.insert(rule.clone(), true);
+        let limit = state.limits.entry(rule).or_insert(ROW_PAGE);
+        if index >= *limit {
+            *limit = (index + 1).div_ceil(ROW_PAGE) * ROW_PAGE;
+        }
+        state.focused = None;
     }
 
     /// `openIssue(issue)`: selects its layer, on its page, and brings it into view.
@@ -532,20 +869,33 @@ impl Shell {
         if let Some(Err(error)) = result {
             self.toast(&error, ToastTone::Error);
         }
+        self.design_check.borrow_mut().focused = Some(id.to_owned());
         self.after_panel_edit();
     }
 
-    /// `applyFixes(requests)`: one undo step for all of them.
-    fn fix_issues(&mut self, issues: &[Value]) {
-        let messages = DesignCheckMessages::new(&super::locale());
+    /// `applyFixes(requests)`: one undo step for all of them, and a check right away, so the rows
+    /// of what is fixed leave at once.
+    fn fix_issues(&mut self, wanted: impl Fn(&Found) -> bool) {
+        let Some(app) = self.app() else { return };
+        let requests: Vec<Value> = {
+            let state = self.design_check.borrow();
+            let issues: Vec<&Found> = state
+                .results
+                .values()
+                .flat_map(|page| page.iter())
+                .filter(|found| wanted(found))
+                .collect();
+            let app = app.borrow();
+            let requests = fixes(app.document.graph(), &issues);
+            requests
+                .iter()
+                .map(|(request, _)| request.clone())
+                .collect()
+        };
         let result = self.with_app(|app| {
             let App {
                 document, editor, ..
             } = app;
-            let requests: Vec<Value> = fixes(document.graph(), issues, &messages)
-                .into_iter()
-                .map(|(request, _)| request)
-                .collect();
             let requests = parse_lint_fix_requests(&requests)?;
             apply_lint_fixes(editor, document.graph_mut(), &requests)?;
             Ok::<(), String>(())
@@ -554,6 +904,38 @@ impl Shell {
             self.toast(&error, ToastTone::Error);
         }
         self.after_panel_edit();
+        self.start_check();
+    }
+
+    /// Fixes the rule's issues of the scope.
+    fn fix_rule(&mut self, rule: &str) {
+        let Some(app) = self.app() else { return };
+        let (scope, page) = {
+            let state = self.design_check.borrow();
+            (state.scope.clone(), state.page.clone())
+        };
+        let inside = {
+            let app = app.borrow();
+            let state = self.design_check.borrow();
+            let roots = &app.editor.state.selected_ids;
+            let of_scope = |found: &&Found| match scope.as_deref() {
+                Some("document") => true,
+                Some(_) => {
+                    found.text("pageId") == page
+                        && is_within(app.document.graph(), &found.node, roots)
+                }
+                None => found.text("pageId") == page,
+            };
+            state
+                .results
+                .values()
+                .flat_map(|page| page.iter())
+                .filter(|found| found.text("ruleId") == rule)
+                .filter(of_scope)
+                .map(|found| found.text("id").to_owned())
+                .collect::<HashSet<String>>()
+        };
+        self.fix_issues(|found| inside.contains(found.text("id")));
     }
 
     fn allow_issue(&mut self, id: &str) {
@@ -675,6 +1057,7 @@ pub(super) fn install(window: &MainWindow, shell: &Rc<RefCell<Shell>>) {
         }
         shell.highlight_issue(None);
         shell.refresh_design_check();
+        shell.start_check();
     });
     on!(on_toggle_filter, |shell, severity| {
         {
@@ -693,10 +1076,11 @@ pub(super) fn install(window: &MainWindow, shell: &Rc<RefCell<Shell>>) {
         {
             let mut state = shell.design_check.borrow_mut();
             let severe = state
-                .issues
-                .iter()
-                .find(|issue| text_at(issue, "ruleId") == rule.as_str())
-                .is_some_and(|issue| text_at(issue, "severity") != "info");
+                .results
+                .values()
+                .flat_map(|page| page.iter())
+                .find(|found| found.text("ruleId") == rule.as_str())
+                .is_some_and(|found| found.text("severity") != "info");
             let open = state.open.get(rule.as_str()).copied().unwrap_or(severe);
             state.open.insert(rule.to_string(), !open);
         }
@@ -721,18 +1105,9 @@ pub(super) fn install(window: &MainWindow, shell: &Rc<RefCell<Shell>>) {
     });
     on!(on_open_issue, |shell, id| shell.open_issue(&id));
     on!(on_fix_issue, |shell, id| {
-        if let Some(issue) = shell.found_issue(&id) {
-            shell.fix_issues(&[issue]);
-        }
+        shell.fix_issues(|found| found.text("id") == id.as_str());
     });
-    on!(on_fix_all, |shell, rule| {
-        let issues: Vec<Value> = {
-            let state = shell.design_check.borrow();
-            let of_rule = |issue: &&Value| text_at(issue, "ruleId") == rule.as_str();
-            state.issues.iter().filter(of_rule).cloned().collect()
-        };
-        shell.fix_issues(&issues);
-    });
+    on!(on_fix_all, |shell, rule| shell.fix_rule(&rule));
     on!(on_allow_issue, |shell, id| shell.allow_issue(&id));
     on!(on_open_menu, |shell, menu, right, y| shell
         .open_check_menu(&menu, right, y));
@@ -756,5 +1131,6 @@ pub(super) fn apply_labels(window: &MainWindow) {
         hidden: m("hiddenLayer", "Hidden"),
         missing: m("missingLayer", "Deleted layer"),
         clear: m("clearFilters", "Show all issues"),
+        checking: m("checking", "Checking…"),
     });
 }

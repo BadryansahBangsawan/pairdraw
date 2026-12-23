@@ -9,6 +9,7 @@ import { PaintPicker } from "paint.slint";
 import { Reorder, ReorderRow } from "reorder.slint";
 import { SideLayout } from "splitter.slint";
 import { Tip } from "tooltip.slint";
+import { FoldArrow, FoldedPart } from "code-view.slint";
 import { Vars, VarsValue, VarsPiece, VarsLine, VarsRow, VarsMenuItem, VarsPair, VarsPickItem } from "variables-state.slint";
 
 component Label inherits Text {
@@ -1689,15 +1690,34 @@ component CodeView inherits Rectangle {
                     x: 0px;
                     width: self.preferred-width;
                     alignment: start;
-                    for piece in line.pieces: Text {
-                        text: piece.text;
-                        vertical-alignment: center;
-                        font-family: Theme.font-mono;
-                        font-size: 12px;
-                        font-italic: piece.tone == "comment";
-                        color: Code.color(piece.tone);
-                        accessible-role: none;
+                    for piece in line.pieces: Rectangle {
+                        width: piece.tone == "folded" ? 2 * root.column : word.preferred-width;
+                        word := Text {
+                            x: 0px;
+                            height: parent.height;
+                            text: piece.tone == "folded" ? "" : piece.text;
+                            vertical-alignment: center;
+                            font-family: Theme.font-mono;
+                            font-size: 12px;
+                            font-italic: piece.tone == "comment";
+                            color: Code.color(piece.tone);
+                            accessible-role: none;
+                        }
+                        if piece.tone == "folded": FoldedPart {
+                            toggled => { Vars.toggle-stylesheet-fold(index); }
+                        }
                     }
+                }
+            }
+            for line[index] in Vars.stylesheet-lines: Rectangle {
+                x: 0px;
+                y: 9px + index * root.line;
+                width: 12.5px;
+                height: root.line;
+                if line.fold > 0: FoldArrow {
+                    height: parent.height;
+                    fold: line.fold;
+                    toggled => { Vars.toggle-stylesheet-fold(index); }
                 }
             }
         }
@@ -3131,11 +3151,7 @@ export component VariablesDialog inherits Rectangle {
         // The picker's colour format.
         if Panels.menu-open: Rectangle {
             TouchArea { clicked => { Panels.menu-close(); } }
-            SelectMenuPopover {
-                x: max(Panels.menu-x - 12px, 4px);
-                width: Panels.menu-width + 18px;
-                y: max(min(Panels.menu-y - max(Panels.menu-current, 0) * 28px - 4px, root.height - self.height - 8px), 8px);
-            }
+            SelectMenuPopover { space: root.height; }
         }
         if Vars.review-open: ReviewDialog { }
         if Vars.import-open: ImportDialog { }

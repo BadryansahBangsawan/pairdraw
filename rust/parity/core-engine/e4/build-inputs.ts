@@ -2117,6 +2117,22 @@ hand(
 HAND.push([{ op: 'editorCreateVariations', nodeId: 5, count: 1, labels: [] }])
 HAND.push([{ op: 'editorCreateVariations', nodeId: '0:3', count: 'x', labels: 'y' }])
 
+// A limit of a slot is cleared again: `null` in a script is the `undefined` TS takes for it.
+hand(
+  ...SLOT_DOC,
+  { op: 'editorUpdateSlot', ownerId: '0:3', propertyId: SLOT, patch: { slotSettings: { maxChildren: 3, minChildren: 1 } } },
+  get('0:3'),
+  { op: 'editorUpdateSlot', ownerId: '0:3', propertyId: SLOT, patch: { slotSettings: { maxChildren: null } } },
+  get('0:3'),
+  { op: 'editorUpdateSlot', ownerId: '0:3', propertyId: SLOT, patch: { slotSettings: { minChildren: null, stretchChildOnInsert: true } } },
+  get('0:3'),
+  { op: 'undoAction' },
+  { op: 'undoAction' },
+  get('0:3'),
+  { op: 'redoAction' },
+  get('0:3')
+)
+
 const EXTRA = HAND.splice(BEFORE_EXTRA)
 const lines = [...HAND, ...generated(SEED), ...EXTRA].map((ops) =>
   JSON.stringify({ fn: 'runEditorE4Script', args: [JSON.stringify(ops)] })

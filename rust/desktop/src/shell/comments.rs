@@ -521,7 +521,7 @@ impl Shell {
         }
     }
 
-    fn comments_on_canvas(&self) -> bool {
+    pub(super) fn comments_on_canvas(&self) -> bool {
         self.workspace
             .borrow()
             .preference(&["comments", "showOnCanvas"])

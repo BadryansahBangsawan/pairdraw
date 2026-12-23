@@ -35,7 +35,7 @@ pub mod commands;
 mod comments;
 mod components;
 pub mod context_menu;
-mod design_check;
+pub mod design_check;
 mod dp;
 mod dp2;
 mod drafts;
@@ -1175,6 +1175,8 @@ pub struct Shell {
     design_check: RefCell<design_check::DesignCheckUiState>,
     /// The coloured code of the Code panel.
     code: RefCell<code::CodeView>,
+    /// Takes the check off the button that copied the JSX reference.
+    reference_timer: slint::Timer,
     /// The open tours, which follow the app's theme.
     tours: Vec<tour::Tour>,
     /// The design panel's Prototype section and play on the canvas (`shell/prototype.rs`).
@@ -2371,6 +2373,7 @@ pub fn install(
             memory: RefCell::default(),
             design_check: RefCell::default(),
             code: RefCell::default(),
+            reference_timer: slint::Timer::default(),
             tours: Vec::new(),
             prototype: prototype::PrototypeUi::default(),
             components: RefCell::default(),

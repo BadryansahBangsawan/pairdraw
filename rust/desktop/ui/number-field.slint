@@ -30,6 +30,37 @@ export global Num {
     /// Commits the edit in progress, before a press on the canvas changes the selection.
     callback flush();
     callback focus-canvas();
+    /// The shared option list (`SelectMenuPopover`) is open; how often it closed so far.
+    in-out property <bool> list-open;
+    in-out property <int> list-closed;
+    /// Counts the times a dialog that has no keyboard focus left gets it back.
+    in-out property <int> dialog-focus;
+}
+
+/// The keyboard side of a select field: it takes the focus back when its list closes, and
+/// Enter, Space and the arrows open the list again (`SelectTrigger`).
+export component SelectKeys inherits FocusScope {
+    property <bool> waiting;
+    property <int> closed: Num.list-closed;
+    callback open();
+    /// Its list was asked for; one that had nothing to offer did not open.
+    public function asked() { root.waiting = Num.list-open; }
+    focus-on-click: false;
+    focus-on-tab-navigation: false;
+    changed closed => {
+        if (root.waiting) {
+            root.waiting = false;
+            self.focus();
+        }
+    }
+    key-pressed(event) => {
+        if (event.modifiers.control || event.modifiers.meta || event.modifiers.alt) { return reject; }
+        if (event.text == Key.Return || event.text == Key.Space || event.text == Key.UpArrow || event.text == Key.DownArrow) {
+            root.open();
+            return accept;
+        }
+        reject
+    }
 }
 
 /// The ring of a panel field (`border border-transparent ring-1 ring-inset ring-border`): one
@@ -43,6 +74,23 @@ export component FieldRing inherits Rectangle {
     border-radius: 8px - root.inset;
     border-width: 1px;
     border-color: root.strong ? root.strong-color : Theme.border;
+}
+
+/// The ring of a field that has the focus: its edge in the focus colour and `ring-2
+/// ring-accent/35` inside it.
+export component FocusRing inherits Rectangle {
+    border-radius: 8px;
+    border-width: 1px;
+    border-color: Theme.panel-focus;
+    Rectangle {
+        x: 1px;
+        y: 1px;
+        width: root.width - 2px;
+        height: root.height - 2px;
+        border-radius: 7px;
+        border-width: 2px;
+        border-color: Theme.accent.with-alpha(0.35);
+    }
 }
 
 /// `BindingPill`: the variable a field follows, by name.

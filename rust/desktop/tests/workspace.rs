@@ -112,6 +112,23 @@ fn tabs_home_recent_files_settings_and_close_prompt() {
     assert_eq!(tabs().len(), 2);
     assert!(window.get_tabs().row_data(1).expect("tab").new_file);
     assert!(window.get_show_home());
+    // The tabs slide unless Settings or the system asks for less motion.
+    let slides = || {
+        shell.borrow_mut().refresh_workspace();
+        window.global::<pairdraw_desktop::TabsUi>().get_animated()
+    };
+    let motion = |value: &str| {
+        let shell = shell.borrow();
+        let mut workspace = shell.workspace.borrow_mut();
+        workspace.set_preference(&["appearance", "animations"], serde_json::json!(value));
+    };
+    shell.borrow().set_less_motion(false);
+    assert!(slides());
+    motion("off");
+    assert!(!slides());
+    motion("system");
+    shell.borrow().set_less_motion(true);
+    assert!(!slides());
     assert!(shell.borrow_mut().dispatch("close"));
     assert_eq!(tabs(), vec![("Home".to_owned(), true, false, true)]);
 

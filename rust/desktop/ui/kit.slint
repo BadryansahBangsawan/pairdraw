@@ -4,7 +4,28 @@
 import { Theme } from "shell-theme.slint";
 import { UiThemeDark as Tokens } from "../../shared/ui-theme/ui/theme.slint";
 import { Tip } from "tooltip.slint";
-import { FieldRing } from "number-field.slint";
+import { FieldRing, FocusRing, Num, SelectKeys } from "number-field.slint";
+
+/// `PanelFieldGroup`'s label (`text-[10.5px] leading-none font-medium`): as high as its type, so
+/// the group's 4 px spacing is all that parts it from the field.
+export component FieldLabel inherits Rectangle {
+    in property <string> text;
+    height: 10.5px;
+    vertical-stretch: 0;
+    Text {
+        y: -3px;
+        width: 100%;
+        height: 16.5px;
+        text: root.text;
+        vertical-alignment: center;
+        overflow: elide;
+        font-size: 10.5px;
+        font-weight: Theme.weight-medium;
+        letter-spacing: 0.105px;
+        color: Theme.muted;
+        accessible-role: none;
+    }
+}
 
 /// `AppSwitch.vue`, `sm`: 0 off, 1 on, 2 mixed.
 export component KitSwitch inherits Rectangle {
@@ -131,6 +152,8 @@ export component KitDialog inherits Rectangle {
     public function take-focus() { keys.focus(); }
     TouchArea { clicked => { root.dismiss(); } }
     keys := FocusScope {
+        property <int> asked: Num.dialog-focus;
+        changed asked => { self.focus(); }
         init => { self.focus(); }
         key-pressed(event) => {
             if (event.text == Key.Escape) { root.dismiss(); }
@@ -213,8 +236,14 @@ export component KitSelect inherits Rectangle {
     accessible-role: combobox;
     accessible-label: root.label;
     accessible-value: root.value;
-    accessible-action-default => { root.open(root.absolute-position.x, root.absolute-position.y, root.width); }
-    FieldRing { width: root.width - 2 * self.inset; height: root.height - 2 * self.inset; }
+    accessible-action-default => { root.choose(); }
+    function choose() {
+        root.open(root.absolute-position.x, root.absolute-position.y, root.width);
+        keys.asked();
+    }
+    keys := SelectKeys { open => { root.choose(); } }
+    if !keys.has-focus: FieldRing { width: root.width - 2 * self.inset; height: root.height - 2 * self.inset; }
+    if keys.has-focus: FocusRing { }
     if root.has-icon: Image {
         x: 9px;
         width: 16px;
@@ -245,7 +274,7 @@ export component KitSelect inherits Rectangle {
     }
     touch := TouchArea {
         mouse-cursor: pointer;
-        clicked => { root.open(root.absolute-position.x, root.absolute-position.y, root.width); }
+        clicked => { root.choose(); }
     }
 }
 

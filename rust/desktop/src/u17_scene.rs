@@ -196,7 +196,7 @@ pub fn patch(fields: &serde_json::Value) -> Result<NodePatch, String> {
     }
 }
 
-fn solid(r: f64, g: f64, b: f64) -> serde_json::Value {
+pub fn solid(r: f64, g: f64, b: f64) -> serde_json::Value {
     json!([{
         "type": "SOLID", "color": { "r": r, "g": g, "b": b, "a": 1 }, "opacity": 1, "visible": true,
     }])

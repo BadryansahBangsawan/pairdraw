@@ -22,6 +22,8 @@ pub struct PrototypeUi {
     started: Instant,
     /// A test's own time, in milliseconds.
     clock: Cell<Option<f64>>,
+    /// A test's own answer to whether the system asks for less motion.
+    less_motion: Cell<Option<bool>>,
     /// The document whose stage the window shows.
     shown: RefCell<Weak<RefCell<App>>>,
     /// Counts the timers set for play, so that only the last one runs.
@@ -36,6 +38,7 @@ impl Default for PrototypeUi {
             section: section::PrototypeSection::default(),
             started: Instant::now(),
             clock: Cell::new(None),
+            less_motion: Cell::new(None),
             shown: RefCell::default(),
             wake: Cell::new(0),
             panning: Cell::new(false),
@@ -47,9 +50,26 @@ impl PrototypeUi {
     pub(super) fn refresh(&self, window: &MainWindow, app: Option<&App>) {
         self.section.refresh(window, app);
     }
+
+    fn less_motion(&self) -> bool {
+        self.less_motion
+            .get()
+            .unwrap_or_else(system_wants_less_motion)
+    }
 }
 
 pub(super) fn install(window: &MainWindow, shell: &Rc<RefCell<Shell>>) {
     section::install(window, shell);
     preview::install(window, shell);
+}
+
+/// `prefers-reduced-motion: reduce`, read when play needs it, as the setting can change meanwhile.
+#[cfg(target_os = "macos")]
+fn system_wants_less_motion() -> bool {
+    objc2_app_kit::NSWorkspace::sharedWorkspace().accessibilityDisplayShouldReduceMotion()
+}
+
+#[cfg(not(target_os = "macos"))]
+fn system_wants_less_motion() -> bool {
+    false
 }

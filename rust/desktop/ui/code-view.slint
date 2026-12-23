@@ -2,8 +2,55 @@
 // `theme/code/editor.ts`): line numbers, the line last clicked, colours and wrapped lines.
 
 import { Theme } from "shell-theme.slint";
-import { Code, CodeRunData, CodeNumberData, CodeBandData } from "code-state.slint";
-export { Code, CodeRunData, CodeNumberData, CodeBandData }
+import { Code, CodeRunData, CodeNumberData, CodeBandData, CodeMarkData, CodeTipData } from "code-state.slint";
+export { Code, CodeRunData, CodeNumberData, CodeBandData, CodeMarkData, CodeTipData }
+
+/// The arrow beside a line that folds (`foldGutter`): `1` folds it, `2` opens it.
+export component FoldArrow inherits Rectangle {
+    in property <int> fold;
+    in property <bool> active;
+    callback toggled();
+    width: 12.5px;
+    accessible-role: button;
+    accessible-label: root.fold == 2 ? "Unfold line" : "Fold line";
+    accessible-action-default => { root.toggled(); }
+    Text {
+        x: 3px;
+        height: root.height;
+        text: root.fold == 2 ? "›" : "⌄";
+        vertical-alignment: center;
+        font-family: Theme.font-mono;
+        font-size: 12px;
+        color: root.active ? Theme.surface : Theme.muted;
+        accessible-role: none;
+    }
+    TouchArea { mouse-cursor: pointer; clicked => { root.toggled(); } }
+}
+
+/// What stands for a folded part (`.cm-foldPlaceholder`).
+export component FoldedPart inherits Rectangle {
+    callback toggled();
+    accessible-role: button;
+    accessible-label: "folded code";
+    accessible-action-default => { root.toggled(); }
+    Rectangle {
+        x: 1px;
+        width: parent.width - 2px;
+        height: 16px;
+        border-radius: 2.4px;
+        border-width: 1px;
+        border-color: #dddddd;
+        background: #eeeeee;
+        Text {
+            text: "…";
+            font-family: Theme.font-mono;
+            font-size: 12px;
+            color: #888888;
+            accessible-role: none;
+        }
+    }
+    TouchArea { mouse-cursor: pointer; clicked => { root.toggled(); } }
+}
 
 export component CodeView inherits Rectangle {
     in property <string> text;
@@ -20,6 +67,24 @@ export component CodeView inherits Rectangle {
         interval: 1ms;
         running: true;
         triggered => { first.running = false; root.report(); }
+    }
+    /// The place the pointer rested on.
+    property <int> tip-line;
+    property <int> tip-column;
+    function look() {
+        if (touch.over-line != root.tip-line || touch.over-column < 0) { rest.running = false; Code.hover(-1, -1); }
+        rest.running = false;
+        if (touch.over-line >= 0 && touch.over-column >= 0) { rest.running = true; }
+    }
+    rest := Timer {
+        interval: 300ms;
+        running: false;
+        triggered => {
+            rest.running = false;
+            root.tip-line = touch.over-line;
+            root.tip-column = touch.over-column;
+            Code.hover(touch.over-line, touch.over-column);
+        }
     }
     clip: true;
     accessible-role: text-input;
@@ -77,11 +142,25 @@ export component CodeView inherits Rectangle {
                 color: number.active ? Theme.surface : Theme.muted;
                 accessible-role: none;
             }
+            for mark in Code.marks: Rectangle {
+                x: root.left + mark.column * root.char-width;
+                y: 10px + mark.line * root.line-height + 14.5px;
+                width: mark.columns * root.char-width;
+                height: 3px;
+                clip: true;
+                Image {
+                    x: 0px;
+                    width: 1200px;
+                    height: 3px;
+                    source: mark.error ? @image-url("images/underline-error.svg") : @image-url("images/underline-warning.svg");
+                    accessible-role: none;
+                }
+            }
             for run in Code.runs: Text {
                 x: root.left + run.column * root.char-width;
                 y: 9px + run.line * root.line-height;
                 height: root.line-height;
-                text: run.text;
+                text: run.kind == 7 ? "" : run.text;
                 wrap: no-wrap;
                 vertical-alignment: center;
                 font-family: Theme.font-mono;
@@ -107,6 +186,66 @@ export component CodeView inherits Rectangle {
                     }
                 }
                 moved => { Code.point(self.line-at(self.mouse-y), self.column-at(self.mouse-x), true); }
+                // The place under a pointer that only rests on the code.
+                property <int> over-line: self.has-hover && !self.pressed ? self.line-at(self.mouse-y) : -1;
+                property <int> over-column: self.over-line < 0 ? -1 : floor((self.mouse-x - root.left) / root.char-width);
+                changed over-line => { root.look(); }
+                changed over-column => { root.look(); }
+            }
+            for number in Code.numbers: Rectangle {
+                x: Code.gutter;
+                y: 10px + number.line * root.line-height;
+                width: 12.5px;
+                height: root.line-height;
+                if number.fold > 0: FoldArrow {
+                    height: parent.height;
+                    fold: number.fold;
+                    active: number.active;
+                    toggled => { Code.toggle-fold(number.line); }
+                }
+            }
+            for run in Code.runs: Rectangle {
+                x: root.left + run.column * root.char-width;
+                y: 10px + run.line * root.line-height;
+                width: 2 * root.char-width;
+                height: root.line-height;
+                visible: run.kind == 7;
+                if run.kind == 7: FoldedPart {
+                    toggled => { Code.toggle-fold(run.line); }
+                }
+            }
+        }
+    }
+    if Code.tips.length > 0: Rectangle {
+        x: clamp(root.left + root.tip-column * root.char-width, 4px, max(4px, root.width - self.width - 4px));
+        y: view.content-y + 10px + (root.tip-line + 1) * root.line-height;
+        width: min(rows.preferred-width + 2px, root.width - 8px);
+        height: rows.preferred-height + 2px;
+        border-radius: 6px;
+        border-width: 1px;
+        border-color: Theme.border;
+        background: Theme.panel;
+        clip: true;
+        rows := VerticalLayout {
+            x: 1px;
+            y: 1px;
+            width: parent.width - 2px;
+            for tip in Code.tips: HorizontalLayout {
+                Rectangle { width: 5px; background: tip.error ? #dd1111 : #ffa500; }
+                HorizontalLayout {
+                    padding-left: 8px;
+                    padding-right: 6px;
+                    padding-top: 3px;
+                    padding-bottom: 3px;
+                    Text {
+                        text: tip.text;
+                        wrap: word-wrap;
+                        font-size: 12px;
+                        letter-spacing: Theme.tracking;
+                        color: Theme.surface;
+                        accessible-role: AccessibleRole.text;
+                    }
+                }
             }
         }
     }

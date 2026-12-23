@@ -4237,11 +4237,7 @@ export component MainWindow inherits MenuWindow {
     // The chosen option sits over the field (`item-aligned`), kept inside the window.
     // Rendered AFTER ColorPickerPopover/FontPickerPopover so dropdown menus always float above them.
     // The variables dialog shows its own.
-    if Panels.menu-open && !Vars.open && !root.settings-open: SelectMenuPopover {
-        x: max(Panels.menu-x - 12px, 4px);
-        width: Panels.menu-width + 18px;
-        y: max(min(Panels.menu-y - max(Panels.menu-current, 0) * 28px - 4px, root.height - self.height - 8px), 52px);
-    }
+    if Panels.menu-open && !Vars.open && !root.settings-open: SelectMenuPopover { space: root.height; }
 
     // The icon picker: above the rail's button, or beside the sidebar for the selected icon.
     if Icons.open: TouchArea {
@@ -4458,11 +4454,7 @@ export component MainWindow inherits MenuWindow {
         width: root.width;
         height: root.height;
         TouchArea { clicked => { Panels.menu-close(); } }
-        SelectMenuPopover {
-            x: max(Panels.menu-x - 12px, 4px);
-            width: Panels.menu-width + 18px;
-            y: max(min(Panels.menu-y - max(Panels.menu-current, 0) * 28px - 4px, root.height - self.height - 8px), 8px);
-        }
+        SelectMenuPopover { space: root.height; }
     }
 
     unsaved := UnsavedDialog {

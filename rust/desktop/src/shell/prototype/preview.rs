@@ -25,8 +25,8 @@ impl Shell {
             .unwrap_or_else(|| self.prototype.started.elapsed().as_secs_f64() * 1000.0)
     }
 
-    /// `animationsEnabled` (`src/app/shell/motion/index.ts`), without the system's own setting.
-    fn animates(&self) -> bool {
+    /// `animationsEnabled` (`src/app/shell/motion/index.ts`).
+    pub(in crate::shell) fn animates(&self) -> bool {
         let workspace = self.workspace.borrow();
         let off = workspace
             .preference(&["appearance", "animations"])
@@ -36,7 +36,7 @@ impl Shell {
             .preference(&["rendering", "ultralight"])
             .and_then(serde_json::Value::as_bool)
             == Some(true);
-        !off && !ultralight
+        !off && !ultralight && !self.prototype.less_motion()
     }
 
     /// Runs one call of play; a failure shows as a message and play stays where it was.
@@ -191,6 +191,11 @@ impl Shell {
     pub fn play_at(&mut self, now: f64) {
         self.prototype.clock.set(Some(now));
         self.tick_play();
+    }
+
+    /// Takes a test's word for the system's reduced motion setting.
+    pub fn set_less_motion(&self, less: bool) {
+        self.prototype.less_motion.set(Some(less));
     }
 
     /// How long until play wakes on its own, in milliseconds.

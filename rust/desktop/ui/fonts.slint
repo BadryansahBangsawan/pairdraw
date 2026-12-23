@@ -42,9 +42,11 @@ component FeatureRow inherits Rectangle {
 /// The switches under Typography: the common ones, then the font's own once unfolded.
 export component FontFeatures inherits VerticalLayout {
     spacing: 10px;
-    padding-top: 6px;
-    Rectangle { height: 1px; background: Theme.border; }
-    Rectangle { height: 0px; }
+    // `pt-3` under the rule: 2 px more than the rows' spacing.
+    Rectangle {
+        height: 3px;
+        Rectangle { y: 0px; height: 1px; background: Theme.border; }
+    }
     for feature in Fonts.common: FeatureRow { feature: feature; }
     if Fonts.own.length > 0: more := Rectangle {
         height: 16.5px;

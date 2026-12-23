@@ -1221,6 +1221,8 @@ fn requests_for(family: &str) -> usize {
     let host = core_font_host::process_host().expect("fonts");
     host.borrow_mut()
         .set_web_font_fetch(Some(Box::new(Counted(count.clone()))));
+    // As an agent's call asks; for the person the window's thread leaves it to another.
+    let _here = core_font_host::download_here();
     let _ = host.borrow_mut().load_font(family, "Regular", "");
     let _ = host.borrow().list_family_options();
     host.borrow_mut().set_web_font_fetch(None);

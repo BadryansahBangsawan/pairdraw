@@ -16,6 +16,12 @@ use crate::providers::face_weights;
 use crate::subsets::script_subsets;
 use crate::woff2::sfnt_font;
 
+/// Names every file of a stylesheet, the numbered ones of a Chinese or Japanese family too.
+pub(crate) const EVERY_SUBSET: &str = "*";
+
+/// The time a family split into many files has; each request still has its own ten seconds.
+const SPLIT_FONT_TIMEOUT: std::time::Duration = std::time::Duration::from_secs(120);
+
 /// The subsets every request asks for, before the text's scripts add theirs.
 const DEFAULT_SUBSETS: [&str; 7] = [
     "latin",
@@ -240,6 +246,7 @@ pub struct WebFontResolver {
     faces_cache: HashMap<String, Vec<FamilyFace>>,
     failed: HashSet<String>,
     fetcher: Option<Box<dyn WebFontFetch>>,
+    keeps_text: bool,
 }
 
 impl Default for WebFontResolver {
@@ -261,6 +268,7 @@ impl WebFontResolver {
             faces_cache: HashMap::new(),
             failed: HashSet::new(),
             fetcher: None,
+            keeps_text: false,
         }
     }
 
@@ -285,6 +293,13 @@ impl WebFontResolver {
         self.families_cache.clear();
         self.faces_cache.clear();
         self.failed.clear();
+    }
+
+    /// From here on no request names a character of the text. Google cuts a file to the
+    /// characters in its address; without them it lists the files a family is split into, and
+    /// the ones the text needs are picked here.
+    pub fn keep_text(&mut self) {
+        self.keeps_text = true;
     }
 
     pub fn has_remote_fetch(&self) -> bool {
@@ -381,12 +396,12 @@ impl WebFontResolver {
         style: &str,
         characters: &str,
     ) -> Option<ResolvedWebFont> {
-        self.fetch_font_within(
-            families,
-            style,
-            characters,
-            crate::fetch::WEB_FONT_FETCH_TIMEOUT,
-        )
+        let timeout = if self.keeps_text {
+            SPLIT_FONT_TIMEOUT
+        } else {
+            crate::fetch::WEB_FONT_FETCH_TIMEOUT
+        };
+        self.fetch_font_within(families, style, characters, timeout)
     }
 
     /// `fetchWithin(this.webFonts.fetchFont(...), signal, ms)`: on expiry the download ends at
@@ -405,7 +420,8 @@ impl WebFontResolver {
         // The budget covers every request of this download (metadata, stylesheet and files).
         let deadline = std::time::Instant::now() + timeout;
         if let Some(fetcher) = self.fetcher.as_mut() {
-            fetcher.set_download_deadline(Some(deadline));
+            // A split family is many small files, each with the time of one request.
+            fetcher.set_download_deadline((!self.keeps_text).then_some(deadline));
         }
         let mut resolved = None;
         'families: for family in families {
@@ -502,6 +518,10 @@ impl WebFontResolver {
             .or_insert_with(|| ProviderSet::new(provider))
             .font_properties(fetch, family);
         let (weights, variable_axis) = requested_axes(properties.as_ref(), weight);
+        let mut subsets = web_font_subsets_for_text(characters);
+        if self.keeps_text && provider == ProviderId::Google {
+            subsets.push(EVERY_SUBSET.to_owned());
+        }
         let options = ResolveOptions {
             weights,
             styles: vec![if italic { "italic" } else { "normal" }.to_owned()],
@@ -509,9 +529,10 @@ impl WebFontResolver {
                 .iter()
                 .map(|value| (*value).to_owned())
                 .collect(),
-            subsets: web_font_subsets_for_text(characters),
+            subsets,
             variable_axis,
-            glyphs: if provider == ProviderId::Google && !characters.is_empty() {
+            glyphs: if provider == ProviderId::Google && !characters.is_empty() && !self.keeps_text
+            {
                 Some(characters.to_owned())
             } else {
                 None

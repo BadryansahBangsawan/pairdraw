@@ -20,7 +20,8 @@ mod woff2;
 pub use fetch::{
     FetchError, FetchInit, FetchResponse, RecordedFontFetch, UreqFetch, WebFontFetch,
     configure_process_fetch_live, configure_process_fetch_live_if_offline,
-    configure_process_fetch_offline, configure_process_fetch_recorded, process_web_font_fetch,
+    configure_process_fetch_made, configure_process_fetch_offline,
+    configure_process_fetch_recorded, process_web_font_fetch, process_web_fonts_online,
 };
 pub use provider::{
     Axis, AxisValue, DEFAULT_PROVIDER_SETTINGS, FaceMeta, FaceWeight, FontFace, FontProperties,

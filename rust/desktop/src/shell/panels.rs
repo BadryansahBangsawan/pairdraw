@@ -24,7 +24,7 @@ use super::settings::SettingsPage;
 use super::{Shell, layer_icons, layer_tree};
 use crate::{
     App, EffectRowData, Fonts, LayerRowData, LayoutGridRowData, Memory, Num, PageRowData,
-    PaintRowData, Panels,
+    PaintRowData, Panels, Typing,
 };
 
 /// `LAYER_TREE_ROW_HEIGHT` (`LayerTree/geometry.ts`).
@@ -93,6 +93,8 @@ struct Signature {
     /// The connector being drawn, which is no undo step yet.
     drawn: Option<JsString>,
     geometry: Vec<u64>,
+    /// Whoever set it: an agent's call is no edit of this window.
+    page_color: [u64; 4],
 }
 
 thread_local! {
@@ -644,6 +646,11 @@ pub(super) fn sync_rows<T: Clone + PartialEq + 'static>(
     set(ModelRc::new(VecModel::from(rows)));
 }
 
+fn page_color_key(app: &App) -> [u64; 4] {
+    let color = app.page_color();
+    [color.r, color.g, color.b, color.a].map(f64::to_bits)
+}
+
 impl Shell {
     pub(super) fn panels_state(&self) -> std::cell::RefMut<'_, PanelState> {
         self.panels.borrow_mut()
@@ -665,6 +672,8 @@ impl Shell {
         let signature = Signature {
             app: std::ptr::from_ref::<App>(&app) as usize,
             page: app.page_id.spelled(),
+            // Set without an undo step.
+            page_color: page_color_key(&app),
             changes: app.editor.undo.changes(),
             selection: app
                 .editor
@@ -1156,6 +1165,33 @@ impl Shell {
         if let (Some(id), Some(window)) = (id, self.window()) {
             let name = window.global::<Panels>().get_heading_draft();
             self.heading_rename(&id, &name, false);
+        }
+    }
+
+    /// What is typed in a field of the panels, kept while its document is still in front: a
+    /// page's or a layer's name, a value that commits when the caret leaves it.
+    pub(super) fn keep_typed(&mut self) {
+        let Some(window) = self.window() else { return };
+        let typing = window.global::<Typing>();
+        let text = typing.get_text();
+        let (page, layer) = {
+            let state = self.panels_state();
+            (state.rename_page.clone(), state.rename_layer.clone())
+        };
+        if let Some(id) = page {
+            self.page_rename(&id, &text);
+        }
+        if let Some(id) = layer {
+            self.layer_rename(&id, &text);
+        }
+        let field = typing.get_id();
+        if field.is_empty() {
+            return;
+        }
+        typing.set_id(SharedString::new());
+        typing.set_kept(field.clone());
+        if text != typing.get_before() {
+            self.design_field(&field, &text);
         }
     }
 

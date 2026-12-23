@@ -8,6 +8,7 @@
 #![deny(unsafe_code)]
 
 mod blocks;
+mod defer;
 mod emoji;
 mod fonts;
 mod instance;
@@ -28,9 +29,10 @@ use skia_safe::textlayout::Paragraph;
 
 pub use core_text::measure::{Installed, TextMeasurer, TextSize};
 pub use core_web_font::{
-    FetchError, FetchInit, FetchResponse, ProviderId, WebFontFetch,
+    FetchError, FetchInit, FetchResponse, ProviderId, ResolvedWebFont, WebFontFetch,
     configure_process_fetch_offline, process_web_font_fetch,
 };
+pub use defer::{DownloadHere, WantedFont, defer_downloads, download_here, keep_catalog};
 pub use emoji::{may_hold_emoji, may_hold_emoji_char};
 pub use fonts::{
     DEFAULT_FONT_FAMILY, DEFAULT_FONT_SIZE, EMOJI_METRICS_FAMILY, Faces, Family, FontData,
@@ -244,6 +246,14 @@ impl FontHost {
             .is_some();
         self.publish_process_state();
         Ok(loaded)
+    }
+
+    /// The face a deferred download brought ([`defer_downloads`]), cut to `characters`. `false`
+    /// when it does not hold the style.
+    pub fn accept_web_font(&mut self, wanted: &WantedFont, resolved: ResolvedWebFont) -> bool {
+        let accepted = self.manager.accept_web_font(wanted, resolved);
+        self.publish_process_state();
+        accepted
     }
 
     /// `loadedFontSource(family, style)`.

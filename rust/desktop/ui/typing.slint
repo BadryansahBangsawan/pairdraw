@@ -1,0 +1,28 @@
+/// The field the caret is in. A field commits when it loses the focus, and that is heard after
+/// another document came to the front; so the shell keeps what was typed while its document is
+/// still there (`Shell::leave_document`), and the field then says nothing more.
+export global Typing {
+    in-out property <string> id;
+    in-out property <string> text;
+    /// What the field held when the caret came.
+    in-out property <string> before;
+    /// The field the shell committed by itself.
+    in-out property <string> kept;
+
+    public function begin(id: string, text: string) {
+        root.kept = "";
+        root.id = id;
+        root.text = text;
+        root.before = text;
+    }
+
+    /// The caret is gone. Whether the field commits what it holds.
+    public function end(id: string) -> bool {
+        if (root.id == id) { root.id = ""; }
+        if (root.kept == id) {
+            root.kept = "";
+            return false;
+        }
+        return true;
+    }
+}

@@ -161,7 +161,9 @@ pub(crate) fn css_faces_for_subsets(css: &str, subsets: &[String]) -> Vec<CssSub
         .into_iter()
         .filter(|group| match &group.subset {
             None => true,
-            Some(subset) => subsets.iter().any(|wanted| wanted == subset),
+            Some(subset) => subsets
+                .iter()
+                .any(|wanted| wanted == subset || wanted == crate::resolver::EVERY_SUBSET),
         })
         .collect()
 }

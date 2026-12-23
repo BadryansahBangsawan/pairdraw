@@ -17,6 +17,7 @@ use ui_theme::accent::{
 };
 use ui_theme::theme::AppTheme;
 
+pub(crate) use fonts::online_font_settings;
 pub(super) use images::KeyChecked;
 
 use super::language::{fill, native, tr, tr_count};

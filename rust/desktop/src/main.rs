@@ -1998,6 +1998,10 @@ fn run_gui(options: &Options) -> Result<(), String> {
         .map_err(|error| format!("winit backend: {error}"))?;
     pairdraw_desktop::install_system_fonts();
     core_font_host::set_platform_emoji_enabled(true);
+    // The window check draws with what is installed, whatever the network does.
+    if check_dir.is_none() {
+        core_font_host::FontHost::configure_web_fonts_from_env()?;
+    }
     // The window check runs on a clean store; the app keeps its own (`local-storage.json`).
     let storage = if check_dir.is_some() {
         LocalStorage::memory()

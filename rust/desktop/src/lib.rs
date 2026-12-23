@@ -29,6 +29,7 @@ pub mod storage;
 pub mod styler;
 #[cfg(target_os = "macos")]
 pub mod terminate;
+pub mod web_fonts;
 pub mod workspace;
 pub use core_editor::e3::viewport;
 
@@ -1334,6 +1335,7 @@ pub fn open_workspace(
     canvas: (f64, f64),
     theme: core_editor::e3::InterfaceTheme,
 ) -> Result<workspace::Workspace, String> {
+    web_fonts::start(&storage);
     let mut workspace = workspace::Workspace::new(storage, canvas);
     workspace.theme = Some(theme);
     workspace.show_home();

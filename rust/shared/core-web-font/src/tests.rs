@@ -533,3 +533,33 @@ fn a_deadline_expiry_ends_the_download_without_retry_or_poisoning() {
         "the timed-out key was not poisoned: one timed-out stylesheet request plus the three CSS requests of a successful download: {urls:?}"
     );
 }
+
+#[test]
+fn a_kept_text_is_in_no_request_and_still_finds_its_files() {
+    let (mut resolver, stub) = resolver(&[(ProviderId::Google, true)]);
+    resolver.keep_text();
+    let latin = resolver
+        .fetch_font(&families(&["Geist"]), "Regular", "Secret")
+        .expect("Geist");
+    assert_eq!(latin.buffers.len(), 1, "the Latin file alone");
+    let both = resolver
+        .fetch_font(&families(&["Geist"]), "Regular", "Secret Ж")
+        .expect("Geist");
+    assert_eq!(both.buffers.len(), 2, "the Cyrillic file too");
+    for url in &stub.borrow().urls {
+        assert!(!url.contains("text=") && !url.contains("Secret"), "{url}");
+    }
+}
+
+#[test]
+fn a_kept_text_finds_the_numbered_files_of_a_family() {
+    let css = "/* [4] */\n@font-face { font-family: 'X'; src: url(https://a.test/4.woff2) format('woff2'); unicode-range: U+4E00-4E10; }\n/* latin */\n@font-face { font-family: 'X'; src: url(https://a.test/l.woff2) format('woff2'); unicode-range: U+0-FF; }";
+    let subsets = |every: bool| {
+        let mut subsets = web_font_subsets_for_text("一");
+        if every {
+            subsets.push(crate::resolver::EVERY_SUBSET.to_owned());
+        }
+        crate::providers::css_faces_for_subsets(css, &subsets).len()
+    };
+    assert_eq!((subsets(false), subsets(true)), (1, 2));
+}

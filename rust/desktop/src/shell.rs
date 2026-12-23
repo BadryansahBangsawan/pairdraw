@@ -84,6 +84,7 @@ pub mod windows;
 pub use num::tooltip_window_event;
 pub use paint::GradientEdit;
 pub use services::stop_mcp_server;
+pub(crate) use settings::online_font_settings;
 pub use sh::ShUiState;
 pub use u4::comments_for_dump;
 pub use u6::{ImportConflict, U6UiState};
@@ -2546,7 +2547,6 @@ pub fn install(
     paint::install(window, &shell);
     sh::install(window, &shell);
     settings::install(window, &shell);
-    shell.borrow().apply_font_providers();
     u9::install(window, &shell);
     panes::install(window, &shell);
     u9p2::install(window, &shell);

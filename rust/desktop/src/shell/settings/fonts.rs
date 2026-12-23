@@ -9,31 +9,45 @@ use core_font_host::ProviderId;
 use super::{Group, kind, native, row};
 use crate::SettingsRowData;
 use crate::shell::Shell;
+use crate::storage::LocalStorage;
 
 const ONLINE_FONTS_KEY: &str = "pairdraw:online-fonts-enabled";
 const FONT_PROVIDERS_KEY: &str = "pairdraw:font-providers";
 
+fn online_fonts_enabled(storage: &LocalStorage) -> bool {
+    storage.get(ONLINE_FONTS_KEY).as_deref() != Some("false")
+}
+
+/// `fontProviderSettings`: every provider, the ones never set as they are by default.
+fn font_provider_settings(storage: &LocalStorage) -> FontProviderSettings {
+    storage
+        .get(FONT_PROVIDERS_KEY)
+        .and_then(|stored| font_providers_from_stored(&stored))
+        .unwrap_or_else(default_provider_settings)
+}
+
+/// The providers the switches allow (`watch([onlineFontsEnabled, fontProviderSettings])`,
+/// `editor/fonts/index.ts`).
+pub(crate) fn online_font_settings(storage: &LocalStorage) -> Vec<(ProviderId, bool)> {
+    online_font_providers(
+        online_fonts_enabled(storage),
+        &font_provider_settings(storage),
+        true,
+    )
+}
+
 impl Shell {
     fn online_fonts_enabled(&self) -> bool {
-        self.stored_switch(ONLINE_FONTS_KEY, true)
+        online_fonts_enabled(&self.workspace.borrow().storage)
     }
 
-    /// `fontProviderSettings`: every provider, the ones never set as they are by default.
     fn font_provider_settings(&self) -> FontProviderSettings {
-        let stored = self.workspace.borrow().storage.get(FONT_PROVIDERS_KEY);
-        stored
-            .and_then(|stored| font_providers_from_stored(&stored))
-            .unwrap_or_else(default_provider_settings)
+        font_provider_settings(&self.workspace.borrow().storage)
     }
 
     /// The switches as the fonts follow them, for every window and every agent.
-    pub(in crate::shell) fn apply_font_providers(&self) {
-        let providers = online_font_providers(
-            self.online_fonts_enabled(),
-            &self.font_provider_settings(),
-            true,
-        );
-        core_font_host::FontHost::choose_online_font_providers(&providers);
+    fn apply_font_providers(&self) {
+        crate::web_fonts::follow_settings(&self.workspace.borrow().storage);
     }
 
     pub(super) fn fonts_page(&self) -> Vec<Group> {

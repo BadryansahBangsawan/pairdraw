@@ -33,6 +33,7 @@ import { U9, U9Button, AssetsPanel, InstanceUpdateAction } from "u9.slint";
 import { U9P2, LayerTypeButton } from "u9p2.slint";
 import { ExportScaleField } from "exports.slint";
 import { FieldLabel } from "kit.slint";
+import { Typing } from "typing.slint";
 import { Code, CodeView } from "code-view.slint";
 import { Boards, BoardControls } from "boards.slint";
 import { Fonts, FontFeatures, MissingFontMark } from "fonts.slint";
@@ -1235,9 +1236,11 @@ component PagesList inherits Rectangle {
                             accessible-label: Panels.page-name-label;
                             init => {
                                 self.text = page.name;
+                                Typing.text = page.name;
                                 self.focus();
                                 self.select-all();
                             }
+                            edited => { Typing.text = self.text; }
                             accepted => { Panels.page-rename(page.id, self.text); }
                             changed has-focus => {
                                 if (!self.has-focus) { Panels.page-rename(page.id, self.text); }
@@ -1380,9 +1383,11 @@ component LayerRow inherits Rectangle {
                 accessible-label: Panels.layer-name-label;
                 init => {
                     self.text = root.layer.name;
+                    Typing.text = root.layer.name;
                     self.focus();
                     self.select-all();
                 }
+                edited => { Typing.text = self.text; }
                 accepted => { Panels.layer-rename(root.layer.id, self.text); }
                 changed has-focus => {
                     if (!self.has-focus) { Panels.layer-rename(root.layer.id, self.text); }
@@ -1706,7 +1711,14 @@ component DefinitionInput inherits Rectangle {
         accessible-label: root.label;
         init => { self.text = root.value; }
         accepted => { root.commit(); }
-        changed has-focus => { if (!self.has-focus) { root.commit(); } }
+        edited => { Typing.text = self.text; }
+        changed has-focus => {
+            if (self.has-focus) {
+                Typing.begin(root.field-id, self.text);
+            } else if (Typing.end(root.field-id)) {
+                root.commit();
+            }
+        }
     }
     if input.text == "" && root.placeholder != "": Text {
         x: 13px;
@@ -4775,6 +4787,7 @@ component DesignPanel inherits Rectangle {
                         if export.supports-scale: ExportScaleField {
                             label: Lang.t("panels", "exportScale", "Export scale");
                             value: export.scale;
+                            field-id: "export-scale:" + export.index;
                             commit(text) => { Panels.field("export-scale:" + export.index, text); }
                             open-presets(x, y, w) => { Panels.open-menu("export-scale:" + export.index, x, y, w); }
                         }

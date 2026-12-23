@@ -4,15 +4,12 @@
 //! the engine's `replace_fonts` tool and the missing faces are `core-font-readiness`'s.
 
 use std::cell::RefCell;
-use std::collections::{HashMap, HashSet, VecDeque};
+use std::collections::HashMap;
 use std::rc::{Rc, Weak};
-use std::sync::mpsc::{Sender, channel};
-use std::sync::{Arc, Mutex};
 
 use app_design_extras::tokens::feature_label;
 use core_font_host::FontHost;
 use core_font_readiness::FontStatusSource;
-use core_web_font::{ProviderId, WebFontResolver};
 use scene_graph::types::{
     Field, FontFeature, FontVariation, JsString, KeyOrder, NodeField, NodePatch, SceneNode, Slot,
 };
@@ -20,6 +17,7 @@ use slint::{ComponentHandle as _, SharedString};
 
 use super::panels::{num, selected_texts, shared, sync_rows};
 use super::{Shell, locale, text_or};
+use crate::web_fonts;
 use crate::{
     App, FontFeatureData, FontIssueData, FontReplaceRowData, FontRowData, Fonts, MainWindow, Panels,
 };
@@ -91,45 +89,50 @@ fn spelled(style: &str) -> String {
     sg_font_style::spelling(style)
 }
 
-/// What a web provider says of a family's faces, asked off the UI thread.
-struct FaceJob {
-    family: String,
-    providers: Vec<ProviderId>,
+/// The faces a web provider has of a family, once it answered.
+fn web_faces(family: &str) -> Option<Vec<Face>> {
+    let faces = web_fonts::faces(family)?;
+    Some(
+        faces
+            .into_iter()
+            .map(|face| Face {
+                weight: face.weight,
+                italic: face.italic,
+                style: face.style,
+            })
+            .collect(),
+    )
 }
 
-type FaceAnswers = Arc<Mutex<VecDeque<(String, Vec<Face>)>>>;
-
-fn web_faces(resolver: &mut WebFontResolver, job: &FaceJob) -> Vec<Face> {
-    if resolver.enabled_providers() != job.providers {
-        let settings: Vec<(ProviderId, bool)> = job
-            .providers
-            .iter()
-            .map(|provider| (*provider, true))
-            .collect();
-        resolver.set_enabled(&settings);
-    }
-    resolver
-        .family_faces(&job.family)
-        .into_iter()
-        .map(|face| Face {
-            weight: face.weight,
-            italic: face.italic,
-            style: face.style,
-        })
-        .collect()
+/// What was chosen for texts before its font is here. The web app too sets it once the font is
+/// loaded, or once no provider has it (`updateAfterLoading`).
+#[derive(Clone)]
+enum Choice {
+    Family(String),
+    Style(String),
+    Replace(Vec<Replacement>),
 }
 
-fn web_resolver() -> WebFontResolver {
-    let mut resolver = WebFontResolver::new();
-    resolver.set_remote_fetch(core_web_font::process_web_font_fetch());
-    resolver
-}
+/// A face, and the one that takes its place: family and style.
+type Replacement = [(String, String); 2];
 
-/// A family chosen before the faces it has are known.
-struct PendingFamily {
-    family: String,
+struct PendingChoice {
+    choice: Choice,
     app: Weak<RefCell<App>>,
     layers: Vec<JsString>,
+}
+
+impl PendingChoice {
+    /// Whether a later choice for the same texts takes the place of this one.
+    fn gives_way_to(&self, choice: &Choice, app: &Rc<RefCell<App>>, layers: &[JsString]) -> bool {
+        std::mem::discriminant(&self.choice) == std::mem::discriminant(choice)
+            && !matches!(choice, Choice::Replace(_))
+            && self
+                .app
+                .upgrade()
+                .is_none_or(|other| Rc::ptr_eq(&other, app))
+            && self.layers.iter().any(|id| layers.contains(id))
+    }
 }
 
 /// Which font field the list was opened from.
@@ -173,12 +176,7 @@ struct Issue {
 /// The state of the font controls (`shell/fonts.rs`).
 #[derive(Default)]
 pub struct FontsUiState {
-    web: HashMap<String, Vec<Face>>,
-    asked: HashSet<String>,
-    providers: Vec<ProviderId>,
-    answers: FaceAnswers,
-    worker: Option<Sender<FaceJob>>,
-    pending: Vec<PendingFamily>,
+    pending: Vec<PendingChoice>,
     features: HashMap<(String, u64), Option<Vec<String>>>,
     pick_for: PickFor,
     families: Vec<(String, String)>,
@@ -220,8 +218,8 @@ impl FontsUiState {
                     .collect(),
             );
         }
-        if let Some(web) = self.web.get(family).filter(|faces| !faces.is_empty()) {
-            return Some(web.clone());
+        if let Some(web) = web_faces(family).filter(|faces| !faces.is_empty()) {
+            return Some(web);
         }
         // A font file of the document: the faces it was registered with.
         let faces: Vec<Face> = host
@@ -262,47 +260,6 @@ impl FontsUiState {
             .retain(|(_, generation), _| *generation == key.1);
         self.features.insert(key, found.clone());
         found
-    }
-
-    /// The faces, or a question to the web providers when they are not known.
-    fn ask_faces(&mut self, family: &str, sync: bool, window: &slint::Weak<MainWindow>) {
-        if core_web_font::process_web_font_fetch().is_none()
-            || self.asked.contains(family)
-            || family.is_empty()
-        {
-            return;
-        }
-        self.asked.insert(family.to_owned());
-        let job = FaceJob {
-            family: family.to_owned(),
-            providers: self.providers.clone(),
-        };
-        if sync {
-            let faces = web_faces(&mut web_resolver(), &job);
-            self.web.insert(job.family, faces);
-            return;
-        }
-        let sender = self.worker.get_or_insert_with(|| {
-            let (sender, jobs) = channel::<FaceJob>();
-            let (answers, window) = (Arc::clone(&self.answers), window.clone());
-            std::thread::spawn(move || {
-                let mut resolver = web_resolver();
-                for job in jobs {
-                    let faces = web_faces(&mut resolver, &job);
-                    if let Ok(mut answers) = answers.lock() {
-                        answers.push_back((job.family, faces));
-                    }
-                    let window = window.clone();
-                    let _ = slint::invoke_from_event_loop(move || {
-                        if let Some(window) = window.upgrade() {
-                            window.global::<Fonts>().invoke_answers_ready();
-                        }
-                    });
-                }
-            });
-            sender
-        });
-        let _ = sender.send(job);
     }
 }
 
@@ -552,28 +509,68 @@ fn set_faces(
     })
 }
 
-fn set_family(
-    app: &mut App,
-    family: &str,
-    layers: &[JsString],
-    faces: Option<&[Face]>,
-) -> Result<(), String> {
-    set_faces(
-        app,
-        "Change font",
-        layers,
-        |node| {
+/// What a chosen family or style changes on a text whose family has these `faces`.
+fn face_fields(choice: &Choice, node: &SceneNode, faces: Option<&[Face]>) -> Vec<NodeField> {
+    let italic = node.italic.value().copied().unwrap_or(false);
+    match choice {
+        Choice::Family(family) => {
             let weight = num(&node.font_weight);
-            let italic = node.italic.value().copied().unwrap_or(false);
             let face = faces.and_then(|faces| nearest_face(faces, weight, italic));
             vec![
-                NodeField::Fontfamily(Slot::Value(JsString::from(family))),
+                NodeField::Fontfamily(Slot::Value(JsString::from(family.as_str()))),
                 NodeField::Fontweight(Slot::Value(face.map_or(weight, |face| face.weight))),
                 NodeField::Italic(Slot::Value(face.map_or(italic, |face| face.italic))),
             ]
-        },
-        true,
-    )
+        }
+        Choice::Style(style) => {
+            let matching: Vec<&Face> = faces
+                .into_iter()
+                .flatten()
+                .filter(|face| spelled(&face.style) == spelled(style))
+                .collect();
+            let face = matching
+                .iter()
+                .find(|face| face.italic == italic)
+                .or_else(|| matching.first())
+                .map_or_else(
+                    || {
+                        let (weight, italic) = sg_font_style::parse(style);
+                        Face {
+                            weight,
+                            italic,
+                            style: style.clone(),
+                        }
+                    },
+                    |face| (*face).clone(),
+                );
+            vec![
+                NodeField::Fontweight(Slot::Value(face.weight)),
+                NodeField::Italic(Slot::Value(face.italic)),
+                NodeField::Fontstyle(Slot::Value(Some(JsString::from(face.style.as_str())))),
+            ]
+        }
+        Choice::Replace(_) => Vec::new(),
+    }
+}
+
+/// `fontStyleLoadKey(style)`.
+fn load_key(style: &str) -> String {
+    let (weight, italic) = sg_font_style::parse(style);
+    sg_font_style::load_key(weight, italic)
+}
+
+/// The characters the document's texts hold.
+fn document_text(app: &App) -> String {
+    let graph = app.document.graph();
+    let mut characters = std::collections::BTreeSet::new();
+    for page in graph.get_pages(false) {
+        for id in web_fonts::texts_of(graph, &page) {
+            if let Some(text) = graph.node(&id).and_then(|node| node.text.value()) {
+                characters.extend(text.spelled().chars());
+            }
+        }
+    }
+    characters.into_iter().collect()
 }
 
 // -- readiness ------------------------------------------------------------------------------------
@@ -614,6 +611,7 @@ fn read_issues(app: &App, host: &FontHost) -> Vec<Issue> {
     let Some((_, V::Arr(issues))) = report.into_iter().find(|(key, _)| *key == "issues") else {
         return Vec::new();
     };
+    // A font on its way is not missing yet.
     issues
         .into_iter()
         .filter_map(|issue| {
@@ -642,7 +640,7 @@ fn read_issues(app: &App, host: &FontHost) -> Vec<Issue> {
                     _ => {}
                 }
             }
-            Some(found)
+            (!web_fonts::awaits(&found.family, Some(&found.style))).then_some(found)
         })
         .collect()
 }
@@ -692,13 +690,6 @@ impl Shell {
         let ui = window.global::<Fonts>();
         let sync = self.u8.borrow().sync_io;
         let mut state = self.fonts.borrow_mut();
-        let providers = host.enabled_online_font_providers();
-        if state.providers != providers {
-            state.providers = providers;
-            state.web.clear();
-            state.asked.clear();
-        }
-
         let texts = selected_texts(&app_ref);
         let mut families: Vec<String> = Vec::new();
         for family in texts.iter().map(family_of) {
@@ -708,7 +699,7 @@ impl Shell {
         }
         for family in &families {
             if state.faces(&host, family).is_none() {
-                state.ask_faces(family, sync, &window.as_weak());
+                web_fonts::ask_faces(family, sync);
             }
         }
         let tags: Vec<Option<Vec<String>>> = families
@@ -748,7 +739,10 @@ impl Shell {
             }
             let mut missing: Vec<String> = Vec::new();
             for family in used {
-                if !host.is_family_loaded(&family) && !missing.contains(&family) {
+                if !host.is_family_loaded(&family)
+                    && !web_fonts::awaits(&family, None)
+                    && !missing.contains(&family)
+                {
                     missing.push(family);
                 }
             }
@@ -850,57 +844,8 @@ impl Shell {
     }
 
     /// `setFace(style)`: each text takes the face of that name in its own family.
-    pub(super) fn choose_face(&self, style: &str) {
-        let Ok(host) = core_font_host::process_host() else {
-            return;
-        };
-        self.with_app(|app| {
-            let layers = layers_of(app);
-            let mut found: HashMap<String, Option<Vec<Face>>> = HashMap::new();
-            for node in selected_texts(app) {
-                let family = family_of(&node);
-                let faces = self.fonts.borrow().faces(&host.borrow(), &family);
-                found.insert(family, faces);
-            }
-            let _ = set_faces(
-                app,
-                "Change font style",
-                &layers,
-                |node| {
-                    let slant = node.italic.value().copied().unwrap_or(false);
-                    let matching: Vec<&Face> = found
-                        .get(&family_of(node))
-                        .and_then(Option::as_ref)
-                        .into_iter()
-                        .flatten()
-                        .filter(|face| spelled(&face.style) == spelled(style))
-                        .collect();
-                    let face = matching
-                        .iter()
-                        .find(|face| face.italic == slant)
-                        .or_else(|| matching.first())
-                        .map_or_else(
-                            || {
-                                let (weight, italic) = sg_font_style::parse(style);
-                                Face {
-                                    weight,
-                                    italic,
-                                    style: style.to_owned(),
-                                }
-                            },
-                            |face| (*face).clone(),
-                        );
-                    vec![
-                        NodeField::Fontweight(Slot::Value(face.weight)),
-                        NodeField::Italic(Slot::Value(face.italic)),
-                        NodeField::Fontstyle(Slot::Value(Some(JsString::from(
-                            face.style.as_str(),
-                        )))),
-                    ]
-                },
-                false,
-            );
-        });
+    pub(super) fn choose_face(&mut self, style: &str) {
+        self.choose(Choice::Style(style.to_owned()));
     }
 
     fn set_font_feature(&mut self, tag: &str, enabled: bool) {
@@ -910,81 +855,162 @@ impl Shell {
         self.after_panel_edit();
     }
 
-    /// The families' faces a web provider answered with.
-    fn font_answers(&mut self) {
-        let answers: Vec<(String, Vec<Face>)> = self
-            .fonts
-            .borrow()
-            .answers
-            .lock()
-            .map(|mut answers| answers.drain(..).collect())
-            .unwrap_or_default();
-        for (family, faces) in answers {
-            self.fonts.borrow_mut().web.insert(family, faces);
+    /// The web answered: fonts, the faces of a family, or a list of families.
+    pub(crate) fn web_fonts_answered(&mut self) {
+        self.settle_choices();
+        if let Some(window) = self.window()
+            && window.global::<Fonts>().get_open()
+        {
+            self.follow_font_catalog();
         }
-        self.settle_families();
+        self.fonts.borrow_mut().status_key = None;
+        self.refresh_panels(false);
+        self.refresh_canvas_ui();
         self.refresh_fonts();
-    }
-
-    /// Sets the families whose faces are known by now on the texts they were chosen for.
-    fn settle_families(&mut self) {
-        let ready: Vec<PendingFamily> = {
-            let mut state = self.fonts.borrow_mut();
-            let (ready, waiting) = std::mem::take(&mut state.pending)
-                .into_iter()
-                .partition(|pending| state.web.contains_key(&pending.family));
-            state.pending = waiting;
-            ready
-        };
-        for pending in ready {
-            let Some(app) = pending.app.upgrade() else {
-                continue;
-            };
-            self.set_family_now(&app, &pending.family, &pending.layers);
-        }
-    }
-
-    fn set_family_now(&mut self, app: &Rc<RefCell<App>>, family: &str, layers: &[JsString]) {
-        let Ok(host) = core_font_host::process_host() else {
-            return;
-        };
-        let faces = self.fonts.borrow().faces(&host.borrow(), family);
-        let _ = set_family(&mut app.borrow_mut(), family, layers, faces.as_deref());
-        self.after_panel_edit();
+        self.end_retry();
+        (self.redraw)();
     }
 
     fn choose_family(&mut self, family: &str) {
+        self.choose(Choice::Family(family.to_owned()));
+    }
+
+    fn choose(&mut self, choice: Choice) {
         let Some(app) = self.app() else { return };
         let layers = layers_of(&app.borrow());
-        let known = core_font_host::process_host()
-            .is_ok_and(|host| self.fonts.borrow().faces(&host.borrow(), family).is_some());
-        let sync = self.u8.borrow().sync_io;
-        if !known && let Some(window) = self.window() {
-            self.fonts
-                .borrow_mut()
-                .ask_faces(family, sync, &window.as_weak());
-        }
-        let waits = !known && {
-            let state = self.fonts.borrow();
-            state.asked.contains(family) && !state.web.contains_key(family)
+        self.fonts
+            .borrow_mut()
+            .pending
+            .retain(|pending| !pending.gives_way_to(&choice, &app, &layers));
+        let pending = PendingChoice {
+            choice,
+            app: Rc::downgrade(&app),
+            layers,
         };
-        // A later choice for the same texts wins over one still on its way.
-        self.fonts.borrow_mut().pending.retain(|pending| {
-            pending
-                .app
-                .upgrade()
-                .is_none_or(|other| !Rc::ptr_eq(&other, &app))
-                || !pending.layers.iter().any(|id| layers.contains(id))
-        });
-        if waits {
-            self.fonts.borrow_mut().pending.push(PendingFamily {
-                family: family.to_owned(),
-                app: Rc::downgrade(&app),
-                layers,
-            });
-            return;
+        if self.waits_for_fonts(&pending, &app) {
+            self.fonts.borrow_mut().pending.push(pending);
+        } else {
+            self.make_choice(&pending, &app);
         }
-        self.set_family_now(&app, family, &layers);
+    }
+
+    /// Makes the choices whose fonts are here, or are not coming.
+    fn settle_choices(&mut self) {
+        let pending = std::mem::take(&mut self.fonts.borrow_mut().pending);
+        for pending in pending {
+            let Some(app) = pending.app.upgrade() else {
+                continue;
+            };
+            if self.waits_for_fonts(&pending, &app) {
+                self.fonts.borrow_mut().pending.push(pending);
+            } else {
+                self.make_choice(&pending, &app);
+            }
+        }
+    }
+
+    /// Asks for the fonts of a choice; whether one of them is still on its way.
+    fn waits_for_fonts(&self, pending: &PendingChoice, app: &Rc<RefCell<App>>) -> bool {
+        let Ok(host) = core_font_host::process_host() else {
+            return false;
+        };
+        if let Choice::Family(family) = &pending.choice
+            && self.fonts.borrow().faces(&host.borrow(), family).is_none()
+        {
+            web_fonts::ask_faces(family, self.u8.borrow().sync_io);
+            if web_fonts::awaits_faces(family) {
+                return true;
+            }
+        }
+        let app = app.borrow();
+        let graph = app.document.graph();
+        let mut wanted: Vec<(String, String, String)> = Vec::new();
+        let mut want = |(family, style): (String, String), text: &str| match wanted
+            .iter_mut()
+            .find(|(known, of, _)| *known == family && *of == style)
+        {
+            Some((_, _, characters)) => characters.push_str(text),
+            None => wanted.push((family, style, text.to_owned())),
+        };
+        match &pending.choice {
+            Choice::Replace(replacements) => {
+                let text = document_text(&app);
+                for [_, (family, style)] in replacements {
+                    want((family.clone(), load_key(style)), &text);
+                }
+            }
+            choice => {
+                for id in &pending.layers {
+                    let Some(mut node) = graph.node(id).cloned() else {
+                        continue;
+                    };
+                    let own = family_of(&node);
+                    let family = match choice {
+                        Choice::Family(family) => family,
+                        _ => &own,
+                    };
+                    let faces = self.fonts.borrow().faces(&host.borrow(), family);
+                    let changes = face_fields(choice, &node, faces.as_deref());
+                    for field in changes {
+                        scene_graph::scene::fields::set(&mut node, field);
+                    }
+                    let text = node.text.value().map(JsString::spelled).unwrap_or_default();
+                    want(core_font_host::text_font_face(&node, None), &text);
+                }
+            }
+        }
+        for (family, style, characters) in &wanted {
+            let _ = host.borrow_mut().load_font(family, style, characters);
+            web_fonts::hurry(family);
+        }
+        wanted
+            .iter()
+            .any(|(family, style, _)| web_fonts::awaits(family, Some(style)))
+    }
+
+    /// The choice as one undo step of the document it was made in.
+    fn make_choice(&mut self, pending: &PendingChoice, app: &Rc<RefCell<App>>) {
+        let Ok(host) = core_font_host::process_host() else {
+            return;
+        };
+        let made = match &pending.choice {
+            Choice::Replace(replacements) => replace_fonts(&mut app.borrow_mut(), replacements),
+            choice => {
+                let mut known: HashMap<String, Option<Vec<Face>>> = HashMap::new();
+                for id in &pending.layers {
+                    let family = match (choice, app.borrow().document.graph().node(id)) {
+                        (Choice::Family(family), _) => family.clone(),
+                        (_, Some(node)) => family_of(node),
+                        _ => continue,
+                    };
+                    let faces = self.fonts.borrow().faces(&host.borrow(), &family);
+                    known.insert(family, faces);
+                }
+                let is_family = matches!(choice, Choice::Family(_));
+                set_faces(
+                    &mut app.borrow_mut(),
+                    if is_family {
+                        "Change font"
+                    } else {
+                        "Change font style"
+                    },
+                    &pending.layers,
+                    |node| {
+                        let family = match choice {
+                            Choice::Family(family) => family.clone(),
+                            _ => family_of(node),
+                        };
+                        let faces = known.get(&family).and_then(Option::as_deref);
+                        face_fields(choice, node, faces)
+                    },
+                    is_family,
+                )
+            }
+        };
+        if let (Choice::Replace(_), Err(error)) = (&pending.choice, made) {
+            self.toast(&error, super::ToastTone::Error);
+        }
+        self.after_panel_edit();
     }
 
     // -- the font list --------------------------------------------------------------------------
@@ -995,18 +1021,8 @@ impl Shell {
 
     fn open_font_list(&mut self, pick_for: PickFor, x: f32, y: f32) {
         let Some(window) = self.window() else { return };
-        // `listFamilyOptions()`: bundled, installed and web families, as the manager sorts them.
-        let families: Vec<(String, String)> = core_font_host::process_host()
-            .map(|host| {
-                host.borrow()
-                    .list_family_options()
-                    .into_iter()
-                    .filter(|option| option.source != core_font_host::FamilySource::Fallback)
-                    .filter(|option| !option.family.starts_with("Pairdraw "))
-                    .map(|option| (option.family, option.source.as_str().to_uppercase()))
-                    .collect()
-            })
-            .unwrap_or_default();
+        web_fonts::ask_catalogs();
+        let families = font_families();
         {
             let mut state = self.fonts.borrow_mut();
             state.pick_for = pick_for;
@@ -1033,6 +1049,38 @@ impl Shell {
         let most = (total as f32 * ROW_HEIGHT - LIST_HEIGHT).max(0.0);
         ui.set_scroll(-(chosen.unwrap_or(0) as f32 * ROW_HEIGHT).min(most));
         ui.set_open(true);
+        self.show_font_rows();
+    }
+
+    /// The web families came while the list is open: the search, the row under the pointer and
+    /// the place in the list stay.
+    fn follow_font_catalog(&self) {
+        let families = font_families();
+        let pointed = {
+            let mut state = self.fonts.borrow_mut();
+            if state.families == families {
+                return;
+            }
+            state.families = families;
+            state
+                .highlighted
+                .and_then(|at| state.listed.get(at).cloned())
+                .map(|(family, _)| (family, state.highlighted.unwrap_or(0)))
+        };
+        self.list_fonts();
+        let moved = pointed.and_then(|(family, from)| {
+            let mut state = self.fonts.borrow_mut();
+            let at = state
+                .listed
+                .iter()
+                .position(|(known, _)| *known == family)?;
+            state.highlighted = Some(at);
+            Some(at as f32 - from as f32)
+        });
+        if let (Some(rows), Some(window)) = (moved, self.window()) {
+            let ui = window.global::<Fonts>();
+            ui.set_scroll(ui.get_scroll() - rows * ROW_HEIGHT);
+        }
         self.show_font_rows();
     }
 
@@ -1235,7 +1283,7 @@ impl Shell {
         self.after_panel_edit();
     }
 
-    /// Shows that it is looking, then looks: the loading holds the window.
+    /// Asks for the missing fonts again; the button is back once every answer is here.
     fn retry_fonts(&mut self) {
         let Some(window) = self.window() else { return };
         let ui = window.global::<Fonts>();
@@ -1253,20 +1301,7 @@ impl Shell {
     }
 
     fn load_missing_fonts(&mut self) {
-        let faces: Vec<(String, String)> = self
-            .fonts
-            .borrow()
-            .issues
-            .iter()
-            .map(|issue| (issue.family.clone(), issue.style.clone()))
-            .collect();
-        if let Ok(host) = core_font_host::process_host() {
-            let mut host = host.borrow_mut();
-            for (family, style) in &faces {
-                host.reset_web_font_failures(Some(family), Some(style));
-                let _ = host.load_font(family, style, "");
-            }
-        }
+        web_fonts::forget_failures();
         let layers: Vec<JsString> = self
             .fonts
             .borrow()
@@ -1283,14 +1318,23 @@ impl Shell {
                 let _ = core_editor::e6::size_auto_resizing_text(graph, id, false);
             }
         });
-        if let Some(window) = self.window() {
-            let ui = window.global::<Fonts>();
-            ui.set_retrying(false);
-            ui.set_retry_label(say("retry", "Retry fonts"));
-        }
         self.fonts.borrow_mut().status_key = None;
         self.after_panel_edit();
         self.refresh_fonts();
+        self.end_retry();
+    }
+
+    /// Nothing of this document is on its way any more.
+    fn end_retry(&self) {
+        let (Some(window), Some(app)) = (self.window(), self.app()) else {
+            return;
+        };
+        let ui = window.global::<Fonts>();
+        if !ui.get_retrying() || web_fonts::page_awaits(&app.borrow()) {
+            return;
+        }
+        ui.set_retrying(false);
+        ui.set_retry_label(say("retry", "Retry fonts"));
     }
 
     // -- Replace fonts --------------------------------------------------------------------------
@@ -1409,7 +1453,7 @@ impl Shell {
     }
 
     fn apply_replace_fonts(&mut self) {
-        let replacements: Vec<[(String, String); 2]> = self
+        let replacements: Vec<Replacement> = self
             .fonts
             .borrow()
             .replacing
@@ -1428,12 +1472,8 @@ impl Shell {
             self.show_replace_rows();
             return;
         }
-        let result = self.with_app(|app| replace_fonts(app, &replacements));
-        if let Some(Err(error)) = result {
-            self.toast(&error, super::ToastTone::Error);
-        }
         self.close_replace_fonts();
-        self.after_panel_edit();
+        self.choose(Choice::Replace(replacements));
     }
 
     pub(super) fn escape_fonts_overlay(&mut self) -> bool {
@@ -1450,6 +1490,21 @@ impl Shell {
         }
         false
     }
+}
+
+/// `listFamilyOptions()`: bundled, installed and web families, as the manager sorts them.
+fn font_families() -> Vec<(String, String)> {
+    core_font_host::process_host()
+        .map(|host| {
+            host.borrow()
+                .list_family_options()
+                .into_iter()
+                .filter(|option| option.source != core_font_host::FamilySource::Fallback)
+                .filter(|option| !option.family.starts_with("Pairdraw "))
+                .map(|option| (option.family, option.source.as_str().to_uppercase()))
+                .collect()
+        })
+        .unwrap_or_default()
 }
 
 fn fill_issues(ui: &Fonts<'_>, issues: &[Issue]) {
@@ -1527,8 +1582,10 @@ fn document_fonts(app: &mut App) -> Vec<ReplaceRow> {
             let key = sg_font_style::load_key(weight, italic);
             let missing = host.as_ref().is_none_or(|host| {
                 let host = host.borrow();
-                host.loaded_font_source(&family, &key).is_none()
-                    && host.loaded_font_source(&family, &style).is_none()
+                [&key, &style].into_iter().all(|style| {
+                    host.loaded_font_source(&family, style).is_none()
+                        && !web_fonts::awaits(&family, Some(style))
+                })
             });
             Some(ReplaceRow {
                 to_family: if missing {
@@ -1560,7 +1617,7 @@ fn document_fonts(app: &mut App) -> Vec<ReplaceRow> {
 }
 
 /// `editor.replaceFonts(replacements)`: what the engine's tool changes, as one undo step.
-fn replace_fonts(app: &mut App, replacements: &[[(String, String); 2]]) -> Result<(), String> {
+fn replace_fonts(app: &mut App, replacements: &[Replacement]) -> Result<(), String> {
     use js_value::{JsObject, JsValue};
     let face = |(family, style): &(String, String)| {
         JsValue::Object(JsObject::from_iter([
@@ -1577,14 +1634,6 @@ fn replace_fonts(app: &mut App, replacements: &[[(String, String); 2]]) -> Resul
             ]))
         })
         .collect();
-    // The new faces are there before the text is measured in them.
-    if let Ok(host) = core_font_host::process_host() {
-        for [_, (family, style)] in replacements {
-            let (weight, italic) = sg_font_style::parse(style);
-            let key = sg_font_style::load_key(weight, italic);
-            let _ = host.borrow_mut().load_font(family, &key, "");
-        }
-    }
     let (_, change) = super::tools::run_tool(
         app,
         "replace_fonts",
@@ -1647,7 +1696,6 @@ pub(super) fn install(window: &MainWindow, shell: &Rc<RefCell<Shell>>) {
     on!(on_pick, |shell, family| shell.pick_font(&family));
     on!(on_pick_highlighted, |shell| shell.pick_highlighted_font());
     on!(on_close, |shell| shell.close_fonts());
-    on!(on_answers_ready, |shell| shell.font_answers());
     on!(on_select_affected, |shell| shell.select_affected());
     on!(on_retry, |shell| shell.retry_fonts());
     on!(on_open_replace, |shell| shell.open_replace_fonts());

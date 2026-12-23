@@ -16,9 +16,7 @@ use super::language::{native, tr};
 use super::{Labels, Shell, canvas, commands, key_event, key_platform, shortcut_platform, toolbar};
 use crate::menu::{NativeEntry, NativeKind};
 use crate::storage::LocalStorage;
-use crate::{
-    KeyComboData, KeyGroupData, KeyRowData, MainWindow, MenuModel, SH, ShortcutUi,
-};
+use crate::{KeyComboData, KeyGroupData, KeyRowData, MainWindow, MenuModel, SH, ShortcutUi};
 
 /// Where the changed keys are stored.
 pub const STORAGE_KEY: &str = "pairdraw:shortcuts";

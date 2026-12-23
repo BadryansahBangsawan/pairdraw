@@ -4,10 +4,12 @@
 import { Theme } from "shell-theme.slint";
 import { UiThemeDark as Tokens } from "../../shared/ui-theme/ui/theme.slint";
 import { FieldRing } from "number-field.slint";
+import { Typing } from "typing.slint";
 
 export component ExportScaleField inherits Rectangle {
     in property <string> label;
     in property <string> value;
+    in property <string> field-id;
     callback commit(string);
     callback open-presets(length, length, length);
     width: 96px;
@@ -44,12 +46,14 @@ export component ExportScaleField inherits Rectangle {
             reject
         }
         accepted => { self.clear-focus(); }
+        edited => { Typing.text = self.text; }
         changed has-focus => {
             if (self.has-focus) {
                 self.cancelled = false;
                 self.select-all();
+                Typing.begin(root.field-id, self.text);
             } else {
-                if (!self.cancelled) { root.commit(self.text); }
+                if (Typing.end(root.field-id) && !self.cancelled) { root.commit(self.text); }
                 self.text = root.value;
             }
         }

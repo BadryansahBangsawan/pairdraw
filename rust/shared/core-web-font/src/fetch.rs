@@ -3,7 +3,7 @@
 
 use std::collections::HashMap;
 use std::path::{Component, Path, PathBuf};
-use std::sync::{LazyLock, RwLock};
+use std::sync::{Arc, LazyLock, RwLock};
 use std::time::{Duration, Instant};
 
 /// A request header set, such as Google's `user-agent` that picks the format of its stylesheet.
@@ -322,13 +322,17 @@ impl WebFontFetch for RecordedFontFetch {
 }
 
 /// Where a new font host gets its web font fetcher: no network (tests and libraries), the real
-/// blocking client (product paths), or a recorded responses directory (parity).
-#[derive(Clone, Debug)]
+/// blocking client (product paths), a recorded responses directory (parity), or a test's own.
+#[derive(Clone)]
 enum FetchConfig {
     Offline,
     Live,
     Recorded(PathBuf),
+    Made(MakeFetch),
 }
+
+/// Makes a fetcher for each host and thread that asks for one.
+type MakeFetch = Arc<dyn Fn() -> Box<dyn WebFontFetch> + Send + Sync>;
 
 static FETCH_CONFIG: LazyLock<RwLock<FetchConfig>> =
     LazyLock::new(|| RwLock::new(FetchConfig::Offline));
@@ -357,6 +361,22 @@ pub fn configure_process_fetch_offline() {
     *lock_fetch_config() = FetchConfig::Offline;
 }
 
+/// Tests: every host and thread gets the fetcher `make` returns, which can count what is asked.
+#[doc(hidden)]
+pub fn configure_process_fetch_made(
+    make: impl Fn() -> Box<dyn WebFontFetch> + Send + Sync + 'static,
+) {
+    *lock_fetch_config() = FetchConfig::Made(Arc::new(make));
+}
+
+/// Whether a fetch is configured, without making one.
+pub fn process_web_fonts_online() -> bool {
+    let config = FETCH_CONFIG
+        .read()
+        .unwrap_or_else(std::sync::PoisonError::into_inner);
+    !matches!(*config, FetchConfig::Offline)
+}
+
 /// Sets the live client when no fetch was configured yet (`configure_web_fonts_from_env`).
 pub fn configure_process_fetch_live_if_offline() {
     let mut config = lock_fetch_config();
@@ -375,6 +395,7 @@ pub fn process_web_font_fetch() -> Option<Box<dyn WebFontFetch>> {
     match config {
         FetchConfig::Offline => None,
         FetchConfig::Live => Some(Box::new(UreqFetch::new())),
+        FetchConfig::Made(make) => Some(make()),
         FetchConfig::Recorded(root) => RecordedFontFetch::new(root)
             .ok()
             .map(|fetch| Box::new(fetch) as Box<dyn WebFontFetch>),

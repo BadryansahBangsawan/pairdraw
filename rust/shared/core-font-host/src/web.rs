@@ -257,9 +257,17 @@ fn merge_family_options(
     registered: Vec<FontFamilyOption>,
 ) -> Vec<FontFamilyOption> {
     let providers = resolver.enabled_providers();
+    let deferred = crate::defer::asker().is_some();
     let web_families: Vec<(ProviderId, Vec<String>)> = providers
         .into_iter()
-        .map(|provider| (provider, resolver.list_families(provider)))
+        .map(|provider| {
+            let families = if deferred {
+                crate::defer::kept_catalog(provider)
+            } else {
+                resolver.list_families(provider)
+            };
+            (provider, families)
+        })
         .collect();
 
     let mut by_family: HashMap<String, FontFamilyOption> = HashMap::new();
@@ -1151,6 +1159,12 @@ impl WebFontManager {
             if let Some(coverage) = self.coverage.get(&held).cloned() {
                 self.coverage.insert(key(family, style), coverage);
             }
+            // A family that came in several files covers its text with all of them.
+            if crate::defer::asker().is_some() {
+                for shard in self.supplemental.get(&held).cloned().unwrap_or_default() {
+                    self.register_supplemental(family, style, shard);
+                }
+            }
             let source = self.sources.get(&held).copied();
             return Some(self.register_and_cache(family, style, data, source));
         }
@@ -1338,6 +1352,36 @@ impl WebFontManager {
         } else {
             normalized_coverage_text(characters)
         };
+        if let Some(ask) = crate::defer::asker() {
+            let loaded = self.loaded.get(&key(family, style)).cloned();
+            // A whole file draws more than the characters it was asked for.
+            let drawn = loaded.is_some()
+                && requested.chars().all(|character| {
+                    character.is_control()
+                        || coverage
+                            .as_ref()
+                            .is_some_and(|coverage| coverage.contains(&character))
+                        || self.has_glyph(family, style, character)
+                });
+            let online = {
+                let resolver = self.resolver.borrow();
+                resolver.has_remote_fetch() && !resolver.enabled_providers().is_empty()
+            };
+            if merge_coverage && !drawn && online {
+                ask(crate::WantedFont {
+                    family: family.to_owned(),
+                    style: style.to_owned(),
+                    characters: requested.clone(),
+                });
+            }
+            if !drawn {
+                return None;
+            }
+            if let Some(coverage) = self.coverage.get_mut(&key(family, style)) {
+                coverage.extend(requested.chars());
+            }
+            return loaded;
+        }
         let normalized = normalize_font_family(family);
         let families = if normalized == family {
             vec![family.to_owned()]
@@ -1348,12 +1392,37 @@ impl WebFontManager {
             .resolver
             .borrow_mut()
             .fetch_font(&families, style, &requested)?;
+        self.keep_web_font(family, style, &requested, resolved)
+    }
+
+    /// The face a deferred download brought.
+    pub(crate) fn accept_web_font(
+        &mut self,
+        wanted: &crate::WantedFont,
+        resolved: core_web_font::ResolvedWebFont,
+    ) -> bool {
+        let requested = normalized_coverage_text(&wanted.characters);
+        let kept = self
+            .keep_web_font(&wanted.family, &wanted.style, &requested, resolved)
+            .is_some();
+        self.refresh_faces_metadata();
+        kept
+    }
+
+    /// `downloadFont` after its fetch: the named-instance check, the cache write, the faces.
+    fn keep_web_font(
+        &mut self,
+        family: &str,
+        style: &str,
+        requested: &str,
+        resolved: core_web_font::ResolvedWebFont,
+    ) -> Option<FontData> {
         let primary = resolved.buffers.first()?.clone();
         let data = FontData::Owned(Arc::from(primary));
         if !names_weight(style) && !has_named_instance(data.bytes(), style) {
             return None;
         }
-        self.write_downloaded_font(family, style, data.bytes(), &requested);
+        self.write_downloaded_font(family, style, data.bytes(), requested);
         let registered = self.register_and_cache(
             family,
             style,

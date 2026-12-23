@@ -61,6 +61,7 @@ impl Shell {
     pub(crate) fn leave_document(&mut self) {
         self.num_flush();
         self.heading_rename_end();
+        self.keep_typed();
         self.end_title_edit(true);
         self.drop_replace_fonts();
         self.drop_token_import();

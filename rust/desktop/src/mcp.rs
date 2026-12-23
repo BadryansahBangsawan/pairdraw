@@ -949,6 +949,8 @@ impl DesktopMcpBridge {
 
     /// Executes one RPC/MCP request against the real window's `Shell` and open `App`s.
     pub fn handle_request(&mut self, shell: &mut Shell, req: ToolCallRequest) -> ToolCallReply {
+        // The answer depends on the fonts, so an agent's call downloads what it needs itself.
+        let _here = core_font_host::download_here();
         let command = req.command.clone();
         if command == "list_documents" {
             return self.list_documents_reply(shell);

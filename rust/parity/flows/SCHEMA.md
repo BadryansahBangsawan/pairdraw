@@ -145,5 +145,9 @@ against `rust/desktop`'s headless window (`open_headless`), writing to
   for `field`); `type` dispatches key events per character; `wait` advances the mock clock
   (`render`/`settle` 16 ms, `autosave` 3500 ms, a number that many ms). `save` writes `.pen`/`.fig`
   through `core_editor::e9::write_document_bytes`; `reopen` opens the saved file in a fresh headless
-  session. `command`, `menu` and `export` name the missing app slice (U1/U1a/U2/U6) until the desktop
-  app gains them.
+  session. `command`, `menu` and `export` run the app's own commands.
+- Before a key step the focus goes home (`shell::keys::focus_home`), as it does in the app when the focused
+  control disappears.
+- A `click`, `scrub` or `field` target that the Design panel has scrolled out of view is scrolled to its middle
+  first, as Playwright does; `nth` counts over the whole panel.
+- The interpreter runs its flows on one thread: the headless window belongs to the thread that made it.

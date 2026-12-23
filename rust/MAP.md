@@ -14,7 +14,7 @@ product.
 
 | File | What it holds |
 |---|---|
-| `DECISIONS.md` | The owner's decisions (ADR-001 to ADR-050) |
+| `DECISIONS.md` | The owner's decisions (ADR-001 to ADR-065) |
 | `plan.md` | `rust-anything analyze --whole-app` output: every unit, its risks, waves |
 | `research/*.md` | Evidence behind each decision, with sources |
 | `GLOSSARY.md` | Pairdraw terms and their Rust names |
@@ -27,7 +27,7 @@ product.
 | `tools/` | `check-shared.sh`, `recordings.sh` (gzipped recordings), `build-slot.sh` (three builds at once), `wire-patch.py` |
 | `../docs/specs/rust-scene-graph.md` | The SceneGraph port spec (approved 2026-12-10) |
 | `../docs/specs/rust-rewrite.md` | The short spec the owner approved |
-| `../docs/specs/rust-native-ui.md` | Milestone 4 slices U0-U9 and their proofs |
+| `../docs/specs/rust-native-ui.md` | Milestone 4 slices U0-U20 and their proofs |
 
 ## Decisions (index)
 
@@ -83,8 +83,21 @@ product.
 | 048 | Variable font instances cut by a vendored HarfBuzz 15.0.0 subsetter (harfbuzzjs 1.6.4's bytes) |
 | 049 | Platform emoji drawn by the native app's OS emoji font, proven in milestone 4; headless uses Noto |
 | 050 | Colour emoji differences are proven COLRv1 engine raster (probe), never tolerated |
+| 051 | Headless Rust loads web fonts as headless TS does, through one fetch seam |
+| 052 | Recorders run TS unmodified, one fresh session per recorded case |
+| 053 | The PDF oracle runs one fresh process per fixture |
+| 054 | The `.pen` font demand race is ported as TS runs it, and noted as a TS bug |
+| 055 | One edit scope wraps every core tool call, as TS's `editDocument` does |
+| 056 | Estimates read one process-wide face source; JS error class and message travel apart |
+| 057 | The Rust tree owns copies of the fonts it embeds |
+| 058 | Export fixtures with adjusted image paints use values whose raster is byte-identical |
+| 059 | The font host's native code lives in a `-sys` crate |
 | 060 | The native app is one Slint crate (`rust/desktop`) over the Rust editor; menus, shortcuts, tokens in plain crates |
 | 061 | UI parity by flows on both apps, the Vue UI's accessible names, side-by-side screens |
+| 062 | One window registry and one store for all editor windows; one canvas texture per window |
+| 063 | Running programs make random ids; drivers and tests count them |
+| 064 | The canvas forgets what it kept for a layer when a graph event names it |
+| 065 | Every `.fig` writer shapes new text through `core_export::fig_write_runtime` |
 
 ## Work, by milestone
 
@@ -163,10 +176,10 @@ is `shared/core-editor`. Slices chain E1's ops (recipe in HANDOFF). TS lines are
 | Row | Source | State |
 |---|---|---|
 | 4.1 Slint canvas spike | Skia canvas in a wgpu texture on Metal, D3D12, Vulkan (ADR-017) | Metal done 2026-12-14 (`spikes/slint-canvas`, `research/ui-framework.md` "Spike result"; ADR-041); D3D12 and Vulkan open, they need Windows and Linux machines |
-| 4.2 App shell | windows, tabs, home, menus from `src/app/shell/menu/schema.ts`, shortcuts, themes, i18n | in progress 2026-12-19 (`docs/specs/rust-native-ui.md`) |
-| 4.3 Editor UI | canvas interaction, toolbar, layers, properties, components, variables, prototype, comments | in progress 2026-12-19 (`docs/specs/rust-native-ui.md`) |
-| 4.4 Desktop services | files and atomic save, autosave, recovery as files, fonts, keychain, MCP installer, browser (wry) | in progress 2026-12-19 (`docs/specs/rust-native-ui.md`) |
-| 4.5 Image AI, stock, vectorize | HTTP clients and UI | in progress 2026-12-19 (`docs/specs/rust-native-ui.md`) |
+| 4.2 App shell | windows, tabs, home, menus from `src/app/shell/menu/schema.ts`, shortcuts, themes, i18n | built 2026-12-23: state and proof in `docs/specs/rust-native-ui.md`; differences and open items in `HANDOFF.md` "State on 2026-12-23" |
+| 4.3 Editor UI | canvas interaction, toolbar, layers, properties, components, variables, prototype, comments | built 2026-12-23: state and proof in `docs/specs/rust-native-ui.md`; differences and open items in `HANDOFF.md` "State on 2026-12-23" |
+| 4.4 Desktop services | files and atomic save, autosave, recovery as files, fonts, keychain, MCP installer, browser (wry) | built 2026-12-23, without the update check and "Open with" (packaging): state and proof in `docs/specs/rust-native-ui.md`; differences and open items in `HANDOFF.md` "State on 2026-12-23" |
+| 4.5 Image AI, stock, vectorize | HTTP clients and UI | built 2026-12-23: state and proof in `docs/specs/rust-native-ui.md`; differences and open items in `HANDOFF.md` "State on 2026-12-23" |
 
 The UI is rewritten, not ported unit by unit (`src/`, `packages/vue`: 602 units, mostly `keep` in
 `plan.md`). It is proven by `parity/flows.md` and render parity, not by `diff`.

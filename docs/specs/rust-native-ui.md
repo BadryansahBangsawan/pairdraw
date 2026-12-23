@@ -32,22 +32,25 @@ tool math).
 
 ## Slices
 
+State on 2026-12-23: U0 to U19 are built. What differs from the web app or is still open is in `rust/HANDOFF.md`, "State on
+2026-12-23". U20 waits for the owner.
+
 | Slice | Scope | Proof | State |
 |---|---|---|---|
-| U0 | `rust/desktop` skeleton: window, Skia canvas texture drawing the open document through `rust/renderer`, pan and zoom viewport, resize and scale changes reallocate the texture, open a `.pen`/`.fig` from argv, headless test mode on the Slint testing backend | `check.sh` (window snapshot + texel readback through `hc exec`), canvas raster of 3 fixtures equals the CLI export | open |
-| U0F | flow harness: YAML format, canonical document dump, TS Playwright interpreter, TS recordings of F01, F03, F07, F24; Rust interpreter on the testing backend | TS recordings deterministic (two runs identical) | open |
-| U0I | inventory: every screen, panel, control (role, label), menu item, shortcut, setting, toast and dialog of the kept features, with source `path:line`; flows.md F25 rows generated from it | every citation checked by script | open |
-| U1a | `ui-commands`: menu schema, shortcut registry, enablement | `diff` N/N on recorded TS calls | open |
-| U1b | `ui-theme`: tokens and strings | `diff` N/N; values equal TS on every token | open |
-| U1 | shell (row 4.2): app menu (native on macOS), tabs and the document registry, home screen, recent files, command palette, themes, settings (kept sections), toasts, notifications; MCP app-only commands `list_documents`, `activate_document`, `new_document`, `close_file`, `open_file`, `save_file` re-recorded on the Rust app | F20, F25 (shell items); MCP `document`, `list_documents`, `history` transcripts | open |
-| U2 | canvas interaction (row 4.3): tools (frame, shapes, pen, pencil, text, hand, scale), select, marquee, move, nudge, resize, rotate, snapping, guides, zoom and pan, text editing with IME | F01-F07, F24 | open |
-| U3 | panels (row 4.3): layers, pages, design/properties (fills, strokes, effects, layout, text, export), color picker, font picker | F08, F20, F21 | open |
-| U4 | components, variants, variables, prototype and preview, comments, design memory | F09-F12 | open |
-| U5 | desktop services (row 4.4): open/save/save-as with atomic writes, autosave, recovery as files, quit prompt, outside change, system fonts, keychain, MCP installer | F13-F17 | open |
-| U6 | import, export and clipboard UI: export dialog (PNG, SVG, PDF, JSX, HTML), SVG/HTML/JSX import, `.fig` clipboard paste; code panel static view (ADR-008) | F18, F19 | open |
-| U7 | built-in browser (wry child webview, ADR-018), screenshot to canvas, DOM/CSS browser runtime, `browser` MCP re-recording | F22; MCP `browser` transcript | open |
-| U8 | image AI, stock photos, vectorize (row 4.5): HTTP clients behind a stub seam, their UI | F23 | open |
-| U9 | libraries (`src/app/libraries`), platform emoji (ADR-049), F25 sweep of every kept menu item, native acceptance set (the 15 `tests/e2e/native` specs) | F25; MCP replay 1027/1029 (the 2 lossy) | open |
+| U0 | `rust/desktop` skeleton: window, Skia canvas texture drawing the open document through `rust/renderer`, pan and zoom viewport, resize and scale changes reallocate the texture, open a `.pen`/`.fig` from argv, headless test mode on the Slint testing backend | `check.sh` (window snapshot + texel readback through `hc exec`), canvas raster of 3 fixtures equals the CLI export | done |
+| U0F | flow harness: YAML format, canonical document dump, TS Playwright interpreter, TS recordings of F01, F03, F07, F24; Rust interpreter on the testing backend | TS recordings deterministic (two runs identical) | done |
+| U0I | inventory: every screen, panel, control (role, label), menu item, shortcut, setting, toast and dialog of the kept features, with source `path:line`; flows.md F25 rows generated from it | every citation checked by script | done |
+| U1a | `ui-commands`: menu schema, shortcut registry, enablement | `diff` N/N on recorded TS calls | done |
+| U1b | `ui-theme`: tokens and strings | `diff` N/N; values equal TS on every token | done |
+| U1 | shell (row 4.2): app menu (native on macOS), tabs and the document registry, home screen, recent files, command palette, themes, settings (kept sections), toasts, notifications; MCP app-only commands `list_documents`, `activate_document`, `new_document`, `close_file`, `open_file`, `save_file` re-recorded on the Rust app | F20, F25 (shell items); MCP `document`, `list_documents`, `history` transcripts | done |
+| U2 | canvas interaction (row 4.3): tools (frame, shapes, pen, pencil, text, hand, scale), select, marquee, move, nudge, resize, rotate, snapping, guides, zoom and pan, text editing with IME | F01-F07, F24 | done |
+| U3 | panels (row 4.3): layers, pages, design/properties (fills, strokes, effects, layout, text, export), color picker, font picker | F08, F20, F21 | done |
+| U4 | components, variants, variables, prototype and preview, comments, design memory | F09-F12 | done |
+| U5 | desktop services (row 4.4): open/save/save-as with atomic writes, autosave, recovery as files, quit prompt, outside change, system fonts, keychain, MCP installer | F13-F17 | done |
+| U6 | import, export and clipboard UI: export dialog (PNG, SVG, PDF, JSX, HTML), SVG/HTML/JSX import, `.fig` clipboard paste; code panel static view (ADR-008) | F18, F19 | done |
+| U7 | built-in browser (wry child webview, ADR-018), screenshot to canvas, DOM/CSS browser runtime, `browser` MCP re-recording | F22; MCP `browser` transcript | done |
+| U8 | image AI, stock photos, vectorize (row 4.5): HTTP clients behind a stub seam, their UI | F23 | done |
+| U9 | libraries (`src/app/libraries`), platform emoji (ADR-049), F25 sweep of every kept menu item, native acceptance set (the 15 `tests/e2e/native` specs) | F25; MCP replay 1027/1029 (the 2 lossy) | done |
 
 ### Slices added on 2026-12-22
 
@@ -59,16 +62,16 @@ of its rows is present, has a test, and looks like the TS shot in light and dark
 
 | Slice | Scope | Proof | State |
 |---|---|---|---|
-| U10 | canvas input logic as a plain crate: double-click targets, caret and selection by mouse, reparent and auto layout drop while moving, Alt duplicate, Alt distances, ruler guides, resize with constraints, handles for corner radius, shapes, line ends, padding, gap, gradient and crop, vector edit | `diff` N/N against `packages/vue/src/shared/input` | open |
-| U11 | U10 in the app: pointer wiring, overlays, cursors, labels, Enter, Tab, digits, select parent, children and siblings, zoom preferences, files dropped on the canvas or window, pasted images, open with | flows for each group; pixels per ADR-040 | open |
-| U12 | shared controls: tooltips on every icon button and field, scrub and arrow keys in number fields, reorder by drag in lists, resizable panels | desktop tests; shots | open |
-| U13 | paint: gradient editor (types, stops, strokes), image URL and crop, mesh, effect settings, selection colours, shared styles, wide gamut notices | flows; shots | open |
-| U14 | components: instance properties, swap, exposed instances, slots, variant management, property links, override marks and reset, behaviours | flows; shots | open |
-| U15 | variables: collections and modes, groups, row menu, cell editing, aliases, formulas, binding pills, token import, export and CSS sync | flows; shots | open |
-| U16 | prototype: easing, set variable, set variable mode, conditional; preview triggers, transitions, scrolling frames | flows; shots | open |
-| U17 | text, fonts and boards: OpenType features, missing fonts, replace fonts, sticky, shape and connector sections, code highlighting, design check, design memory, export section | flows; shots | open |
-| U18 | home, tabs, layers and pages panels, comments, settings, dialogs, recovery offer, loading and failure screens | flows; shots | open |
-| U19 | context menus of the canvas, layers and pages; icon picker and icon section; several windows and split view; guided tour | menu/M01, ui/UI01-UI06; shots | open |
+| U10 | canvas input logic as a plain crate: double-click targets, caret and selection by mouse, reparent and auto layout drop while moving, Alt duplicate, Alt distances, ruler guides, resize with constraints, handles for corner radius, shapes, line ends, padding, gap, gradient and crop, vector edit | `diff` N/N against `packages/vue/src/shared/input` | done |
+| U11 | U10 in the app: pointer wiring, overlays, cursors, labels, Enter, Tab, digits, select parent, children and siblings, zoom preferences, files dropped on the canvas or window, pasted images, open with | flows for each group; pixels per ADR-040 | done; "Open with" waits for packaging |
+| U12 | shared controls: tooltips on every icon button and field, scrub and arrow keys in number fields, reorder by drag in lists, resizable panels | desktop tests; shots | done |
+| U13 | paint: gradient editor (types, stops, strokes), image URL and crop, mesh, effect settings, selection colours, shared styles, wide gamut notices | flows; shots | done; the shader editor is dropped (ADR-007) |
+| U14 | components: instance properties, swap, exposed instances, slots, variant management, property links, override marks and reset, behaviours | flows; shots | done |
+| U15 | variables: collections and modes, groups, row menu, cell editing, aliases, formulas, binding pills, token import, export and CSS sync | flows; shots | done |
+| U16 | prototype: easing, set variable, set variable mode, conditional; preview triggers, transitions, scrolling frames | flows; shots | done |
+| U17 | text, fonts and boards: OpenType features, missing fonts, replace fonts, sticky, shape and connector sections, code highlighting, design check, design memory, export section | flows; shots | done |
+| U18 | home, tabs, layers and pages panels, comments, settings, dialogs, recovery offer, loading and failure screens | flows; shots | done; the update check waits for the owner |
+| U19 | context menus of the canvas, layers and pages; icon picker and icon section; several windows and split view; guided tour | menu/M01, ui/UI01-UI06; shots | done |
 | U20 | last, when U10 to U19 are done: clean-up of the whole app, asked for by the owner on 2026-12-22 (below) | the checklist below | open |
 
 U20, in this order:

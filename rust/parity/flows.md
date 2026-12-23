@@ -8,7 +8,8 @@ checkpoints `doc`, `canvas` and `file`; a Playwright interpreter records the TS 
 runs in-process on Slint's testing backend). Node ids must use a fixed id session
 (`packages/scene-graph/src/ids.ts:10-35`).
 
-State: every flow is `open` until its YAML file exists and both sides pass.
+State on 2026-12-23: 51 flow files, all pass on both sides. F15 has no file: a kill cannot be recorded in the browser, so
+`rust/desktop/tests/recovery.rs` proves it. F25 is `flows/menu` M01 to M13.
 
 ## Core flows
 
@@ -39,6 +40,29 @@ State: every flow is `open` until its YAML file exists and both sides pass.
 | F23 | Image AI, stock photo, vectorize with stubbed HTTP (ADR-006) | doc |
 | F24 | Zoom and pan: ⌘+, ⌘-, ⇧1, ⇧2, space-drag, pinch | canvas |
 | F25 | Every menu item in `src/app/shell/menu/schema.ts` that belongs to a kept feature | per item |
+
+## Panel flows
+
+Recorded for the controls the core flows never touched (`flows/ui`, `flows/libraries`). `flows/menu` M01 to M13 sweep the kept menu
+items of F25.
+
+| # | Flow | Checks |
+|---|---|---|
+| L01 | Assets panel: insert a local component as an instance from the list view, then undo. | doc |
+| L02 | Libraries: publish a component, use it in another document, change and republish it, update the instance from Library updates, then undo. | doc |
+| UI01 | Rename two layers at once: match and replacement with ascending numbers, then undo. | doc |
+| UI02 | Text link: add to a text layer, change its address, remove it. | doc |
+| UI03 | Insert a Material Symbols icon, swap it, fill it, edit its path, reset it, undo all. | doc, canvas |
+| UI04 | Split the view right, edit in the second pane, close it. | doc |
+| UI05 | Canvas context menu: duplicate one layer, bring it to front, group two, undo. | doc, canvas |
+| UI06 | Canvas context menu: create a component, create an instance, detach it, undo. | doc, canvas |
+| UI07 | Design panel number field: scrub the width, step it with the arrow keys, undo. | doc, canvas |
+| UI08 | Fill picker gradient: change the type, add, move, recolour and remove a stop, undo. | doc, canvas |
+| UI09 | Variables dialog: add a mode, rename the collection, delete the mode, alias a variable, undo. | doc, canvas, file |
+| UI10 | Instance properties: toggle a boolean, edit a text property, swap the nested instance's icon, reset all changes, undo. | doc, canvas |
+| UI11 | Component set: add a variant property, rename a value, undo. | doc, canvas |
+| UI12 | Prototype: an interaction that sets a variable, then the same one as a conditional, undo. | doc, canvas, file |
+| UI13 | Board nodes: a sticky note's colour, text size and author; a connector's line, weight, dashes and colour. | doc, canvas |
 
 ## Flow sources in the TS suite
 

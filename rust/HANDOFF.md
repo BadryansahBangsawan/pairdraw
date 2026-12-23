@@ -3,6 +3,93 @@
 Read `MAP.md` first. This file says where the last session stopped; the next session starts at
 "Next steps" (RESUME HERE).
 
+## State on 2026-12-23 (milestone 4 built, waiting for the owner)
+
+- **Counts.** MCP transcripts 1027 match / 2 differ of 1029 (the lossy `export_image/rand_5` and
+  `rand_10`; in the stdio test 5 match and `rand_5` differs), nothing unported. Editor drivers E1
+  1016, E2 1649, E3 1611, E4 1020, E5 1980, E6 1440, E7 1506, E8 897, E9 5659, E10 1959, E11 1654;
+  `core-vector-rs` 10,395, `canvas-input-rs` 699, `core-library-revision-rs` 724,
+  `app-design-extras-rs` 545, `app-icons-rs` 430. Interaction flows 51 of 51 (`parity/flows`: core
+  23, libraries 2, menu 13, ui 13). Web app surfaces: `parity/surfaces-panels.md` (164 of 164) and
+  `parity/surfaces-editor.md` (111 of 115: 3 partial, the update check missing).
+- **New crates.** `shared/canvas-input` (gestures, snapping, handles, vector and text editing by
+  mouse; the app's only canvas input), `shared/app-icons` (icon picker). In `rust/desktop`:
+  `src/shell/canvas_input/`, `src/shell/{paint,variables,components, prototype}/`, one module and
+  one `ui/*.slint` file per surface; the first line of each names the Vue file it ports.
+- **Rules a change must keep.**
+  - Key presses pass `shell::keys::before_key` before Slint sees them. A menu shortcut is off while
+    a text field has the focus or something covers the canvas (`src/menu.rs`; `typing`,
+    `history-held`, `keys-held` in `ui/app.slint`). The shortcut sheet is built by
+    `Shell::shortcut_sections` and `tests/keys.rs` presses every row.
+  - A new dialog puts its content in `DialogKeys` (`ui/dialog-keys.slint`), which keeps Tab inside
+    it.
+  - Measuring the text of a layer made after its page opened needs `render.prepare` first: a page
+    loads its fonts when it opens.
+  - No fixed English on the screen when the catalog has the message: `Lang.t("namespace", "key",
+    "English")` in Slint (`Lang.count` and `Lang.fill` for plurals and slots), `text_or` in Rust.
+    `tests/language.rs` checks the places in its `PLACES`; a new `--shot` state belongs there.
+    `--shot` takes `--locale <code>` and `--texts`.
+  - `App::revision` is the one count of changes: autosave, recovery, drafts and the unsaved mark go
+    by it. A change outside the undo history calls `App::mark_changed`.
+  - Code that brings another tab or document to the front calls `Shell::leave_document` first. A
+    closing document is settled first (`Shell::settle`).
+  - An agent and the person share the undo history; an agent steps back only its own steps, named
+    `Agent: <tool>`. The stdio server keeps its own history.
+  - Every `animate` multiplies its duration by `Theme.motion`.
+  - A build with `PAIRDRAW_DATA_ID=<id>` keeps its data folder, keychain service and agent folder
+    apart from the installed app; the HTTP port 7600 is still shared.
+  - A program that opens documents calls `use_random_uuids` (ADR-063) and writes `.fig` through
+    `fig_write_runtime` (ADR-065).
+  - The design check runs on a thread over `scene_graph::scene::reading_copy::ReadingCopy`, copied 4
+    ms at a time; tests and pictures that need its result call
+    `shell::design_check::finish_design_check`.
+  - Numbers in fields use a face of their own with tabular figures (`ui/fonts`), because Slint sets
+    no font features.
+  - `assets/demo.fig` is a copy of the generated `public/demo.fig`; copy it again when `bun
+    tools/generate/demo/src/cli.ts --force` changes that file.
+- **Recipes.**
+  - Desktop tests: `cargo test --release --manifest-path rust/desktop/Cargo.toml` through
+    `tools/build-slot.sh` with `rust/desktop` as the last word (two desktop builds and three others
+    at once; `BUILD_FIRST=1` goes to the front). Pictures: `pairdraw-desktop --shot`. Flows: `sh
+    rust/parity/flows/run-rust.sh`.
+  - `core-editor-*` and `canvas-input-rs` gates in a worktree need the `node_modules` links of the
+    root and of each `packages/*`, `parity/node-tools.sh` and `TSX_TSCONFIG_PATH`. `canvas-input-rs`
+    also takes `--import=$PWD/rust/parity/canvas-input/loader.mjs`; record it with `--count 0
+    --inputs rust/parity/canvas-input/inputs.jsonl`. E10 records with `--allow-dropped 1`, gates
+    with `--accept-dropped 1`.
+  - `tools/recordings.sh unpack` unpacks every recording (5.5 GB).
+  - Inputs that once failed a gate are kept in `parity/core-engine/e10/found-inputs.jsonl`.
+  - The `core-editor-*` and `fig-clipboard-encode` gates need `--import` of `parity/raw/load.mjs`
+    and `--conditions=bun`.
+- **Known limits of the engine**, each drawn only by some gate seeds: coordinates near 1.8e308
+  overflow (a `canvas-input` pointer; E9 writes `null` where TS writes `Infinity` in a draw.io file,
+  seed 551210); E3 seed 61507329 (paste of a corrupted clipboard); E10: a connector attached to its
+  own line, the wording of static XPath errors, an empty pause and resume pair in the undo recorder
+  for an icon render; the token reader accepts some ill-typed documents (a null id, a missing name)
+  at which TS throws a TypeError; `fig-clipboard-encode` with a paste id of
+  NaN (`shared/kiwi/src/encode.rs` refuses it, TS writes 0); `desktop-services-rs` with a malformed
+  recovery source; E4 `createVariations` with a count of 1e-7.
+- **Different from the web app.** New split views copy the pane's zoom and place only. Notes for AI,
+  statuses, variations, Slides and the AI chat are dropped (ADR-002, ADR-007). Prototype live
+  controls take no typing, Tab or focus look. A paragraph with Markdown in a comment keeps the
+  font's line height. A press on a comment pin or the zoom pill beside an open picker does not close
+  it. The mode menu has no "In this file" and "From libraries" headings. Pasted layers
+  bring their images along. The path hatch of a region shows only after the
+  pointer moves. Variables lack the formula pills, the percentage preview and type-ahead.
+- **Open.** The owner's: slice U20 (what to remove, the new Settings), an update service with its
+  signing key (Check for Updates), Developer Tools, an SF Symbols provider, the tour (ADR-006
+  amendment). Packaging: `CFBundleDocumentTypes`, so Finder offers the app for `.fig` and `.pen`.
+  Not tried by hand: a file dragged from Finder, two windows on a screen, the seven keyboard checks
+  in `rust/target/lanes/lane-KEYS.md`. Windows and Linux: no machine yet; a dropped image lands in
+  the middle of the canvas there.
+- **Wrong words in published commits**, left because history is not rewritten: `94f714c56a` ("allow
+  Slint accessible-checked bindings") also holds the image AI, stock photo and vectorize UI (U8);
+  `dfe4b58320` says OKLCH (the picker has OkHCL) and that the texture and noise effect rows are new
+  (they were there before).
+- **The SSD** unmounts when the charger is unplugged with the lid closed: macOS sleeps on battery
+  whatever `caffeinate` says. Stop builds first, then compare the trees with their last backup
+  before going on.
+
 ## State on 2026-12-19 (milestone 3 closed on the headless path)
 
 - **Counts** (joint verify 11 on the committed tree): CLI Rust-only replay 809/809 (119 out of
@@ -66,7 +153,7 @@ Read `MAP.md` first. This file says where the last session stopped; the next ses
   `core-text` owns `graphemes.ts` (unicode-segmentation over UTF-16 indices) and a generated
   `Emoji_Presentation` table at Unicode 17.0.0, the oracle Bun 1.4.2's version (regenerate with
   `rust/tools/unicode/emoji-presentation.py`); the `.fig` writer settles font digests (SHA-1) for
-  loaded families (`rust/app/src/fig_fonts.rs`).
+  loaded families (`rust/shared/core-export/src/fig_write.rs` since 2026-12-23).
 - **Harnesses.**
   - Renderer: `rust/target/ra/release/renderer-parity <dir>`, count `grep -c ": exact$"`;
     dirs `rust/target/render-parity/lead` (55), `m3-ov` (35), `cov` (2), `gap1` (3), `gap2` (8),
@@ -783,7 +870,8 @@ error paths are covered unit by unit as milestone rows are ported.
 
 ## Next steps
 
-RESUME HERE (2026-12-19, milestone 3 closed on the headless path: see "State on 2026-12-19"). Milestones 1 to 3 are closed on the headless path: 246 drivers diff exact, MCP replay 942 match / 2 differ / 85 unported of 1029, CLI Rust-only replay 809/809. Next is milestone 4 (D.8). Work the items in order; an item is done only when its
+RESUME HERE (2026-12-23, milestone 4 built: see "State on 2026-12-23"). What is left is the owner's: slice U20 of
+`docs/specs/rust-native-ui.md`, then "After the milestones" in MAP and the cutover. An item is done only when its
 check passes. Lanes never write git, docs or memory; the lead commits, pushes to `mine` only,
 and updates this file and MAP.
 
@@ -845,7 +933,7 @@ and updates this file and MAP.
 
 ### D. Milestone 4 (native UI)
 
-8. In progress since 2026-12-19: slices U0-U9 in `docs/specs/rust-native-ui.md` (ADR-060, ADR-061); lead ledger `rust/target/lanes/LEDGER-M4.md`. Rows 4.2 to 4.5. They also close: the MCP host's app-only commands, the `document` and
+8. Built 2026-12-19 to 2026-12-23: slices U0-U19 in `docs/specs/rust-native-ui.md` (ADR-060, ADR-061); lead ledger `rust/target/lanes/LEDGER-M4.md`. Rows 4.2 to 4.5. They also closed: the MCP host's app-only commands, the `document` and
    `browser` MCP re-recordings (tab registry and webview), libraries (`src/app/libraries`), and the
    DOM/CSS browser runtime. Then "After the milestones" in MAP.
 

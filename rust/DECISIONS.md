@@ -66,6 +66,10 @@ ADR that supersedes the old one; old ADRs stay. Evidence lives in `rust/research
 - Consequences: the Rust app needs an embedded webview for the browser on every target OS
   (weighs on the UI framework choice).
 
+- Amendment, 2026-12-22: the plan of milestone 4 asks for the guided tour (slice U19), which opens the
+  demo document. It is built (`rust/desktop/src/shell/tour.rs`). The owner decides in slice U20 whether
+  it stays.
+
 ## ADR-007: Some features wait until after v1
 
 - Status: Accepted, 2026-12-09
@@ -754,6 +758,10 @@ ADR that supersedes the old one; old ADRs stay. Evidence lives in `rust/research
   the default recordings leave emoji blank, as the `gap1` set shows, with their advances taken
   from the emoji metrics face. The platform branch is unchanged and still waits for milestone 4.
 
+- Amendment, 2026-12-22: the native app draws the platform branch. 67 of 67 captured emoji are
+  byte-identical to TS's `rasterizePlatformEmoji` in Chromium on the same Mac
+  (`rust/parity/render/emoji-platform`, `rust/renderer/examples/emoji_platform.rs`).
+
 ## ADR-050: colour emoji differences are proven COLRv1 engine raster, never tolerated
 
 - Status: Accepted, 2026-12-16 (decided by the agent under the owner's standing delegation)
@@ -994,3 +1002,52 @@ ADR that supersedes the old one; old ADRs stay. Evidence lives in `rust/research
   Linux runners exist (row 4.1).
 - Consequences: a missing or different accessible label fails the flow on the Rust side. Visual
   review findings are fixed, not accepted.
+
+## ADR-062: one window registry, one store, one canvas texture per window
+
+- Status: Accepted, 2026-12-22 (decided by the agent under the owner's standing delegation)
+- Context: the Tauri app opens several editor windows and splits a document into up to four views.
+  Each Tauri window is its own web page and learns of a changed preference by an event.
+- Decision: one registry on the UI thread (`shell/windows.rs`) holds every editor window, the front
+  one and a pending quit. It opens, focuses and closes windows through a host trait with two
+  adapters, winit and the testing backend. Preferences, recent files, theme and language are one
+  shared store; a change is told to the other windows, which read it again. The views of a split
+  document share the window's single canvas texture, each clipped to its rectangle. On macOS the
+  app keeps running without a window.
+- Consequences: tests open several windows without a screen. One MCP server serves all windows.
+  With one view no pane record is made, so the common path costs nothing.
+
+## ADR-063: running programs make random ids, recordings count them
+
+- Status: Accepted, 2026-12-23 (decided by the agent under the owner's standing delegation)
+- Context: the port counted ids from one so that its output equals the TS recordings, whose
+  `crypto` is stubbed. Styles, guides, imported tokens and pasted layers of a real session then got
+  the same ids in every process, and two documents could give different things one id.
+- Decision: `scene_graph::scene::uuid::use_random_uuids` switches the whole process to version 4
+  ids from the operating system. The desktop app, the MCP server and the CLI call it at start,
+  before a document opens. Drivers and tests do not call it and keep the counted ids.
+- Consequences: a new program that opens documents must call it; `app/tests/entry_random_uuids.rs`
+  holds the entry points to that. A recording can only prove the counted spelling.
+
+## ADR-064: the canvas forgets what it kept for a layer when the graph says it changed
+
+- Status: Accepted, 2026-12-23 (decided by the agent under the owner's standing delegation)
+- Context: the canvas keeps pictures of layers with effects and paths of vector layers. It kept
+  them as long as the document was open, so an edit changed the document but not the drawing.
+- Decision: graph events name the changed layers; the canvas drops what it kept for them and for
+  every layer above them. A replaced graph drops everything.
+- Consequences: a write that raises no graph event leaves an old picture. New mutating code goes
+  through the graph's setters.
+
+## ADR-065: whoever writes a `.fig` file shapes its new text first
+
+- Status: Accepted, 2026-12-23 (decided by the agent under the owner's standing delegation)
+- Context: a `.fig` file holds the outlines of its text. Text that never came from a file has none, so
+  the writer needs a shaper. Only the CLI gave it one: the app saved new text without outlines (blank
+  in Figma), and its recovery copies, drafts and the MCP server's saves refused the document.
+- Decision: `core_export::fig_write_runtime` builds the shaper and the font digests from a font host.
+  Everything that writes a `.fig` file uses it: the CLI, the app and the MCP server.
+- Consequences: a new writer that skips it loses text or fails; `save_keeps_new_text_with_its_glyphs`
+  (`rust/mcp/host/tests/multidoc.rs`) and `new_text_is_kept_by_every_copy`
+  (`rust/desktop/tests/left.rs`) hold the two programs to it. A reopened file draws the saved
+  outlines, as TS does; their edges differ a little from text laid out on the screen.

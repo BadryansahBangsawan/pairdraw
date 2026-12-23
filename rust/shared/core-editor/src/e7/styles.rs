@@ -121,8 +121,9 @@ impl Editor {
         let page = self.state.current_page_id.clone();
         let id = g.create_node(node_type, &page, &props)?;
         self.e7.uuids += 1;
-        let uuid =
-            JsString::from(format!("00000000-0000-4000-8000-{:012}", self.e7.uuids).as_str());
+        let uuid = scene_graph::scene::uuid::random_uuid()
+            .unwrap_or_else(|| format!("00000000-0000-4000-8000-{:012}", self.e7.uuids));
+        let uuid = JsString::from(uuid.as_str());
         let Some(node) = g.node_mut(&id) else {
             return Ok(id);
         };

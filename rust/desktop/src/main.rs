@@ -2052,6 +2052,7 @@ fn panel_check_step(
 const CHECK_LIMIT: std::time::Duration = std::time::Duration::from_secs(60);
 
 fn run_gui(options: &Options) -> Result<(), String> {
+    scene_graph::scene::uuid::use_random_uuids(random_uuid_bytes);
     let check_dir = std::env::var_os("PAIRDRAW_DESKTOP_CHECK").map(std::path::PathBuf::from);
     let check_frames: usize = std::env::var("PAIRDRAW_DESKTOP_FRAMES")
         .ok()
@@ -2788,6 +2789,12 @@ fn window_attributes(
     {
         attributes
     }
+}
+
+fn random_uuid_bytes() -> [u8; 16] {
+    let mut bytes = [0_u8; 16];
+    getrandom::fill(&mut bytes).expect("the OS random source");
+    bytes
 }
 
 fn main() {

@@ -456,7 +456,8 @@ impl DesktopClipboard {
 
     pub fn next_namespace(&mut self) -> String {
         self.uuid_seq += 1;
-        format!("00000000-0000-4000-8000-{:012}", self.uuid_seq)
+        scene_graph::scene::uuid::random_uuid()
+            .unwrap_or_else(|| format!("00000000-0000-4000-8000-{:012}", self.uuid_seq))
     }
 
     /// Captures the selected layers of `app` into `self.last_snapshot`.

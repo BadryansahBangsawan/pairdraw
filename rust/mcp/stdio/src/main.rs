@@ -302,8 +302,15 @@ fn print_help() {
     );
 }
 
+fn random_uuid_bytes() -> [u8; 16] {
+    let mut bytes = [0_u8; 16];
+    getrandom::fill(&mut bytes).expect("the OS random source");
+    bytes
+}
+
 #[tokio::main]
 async fn main() {
+    scene_graph::scene::uuid::use_random_uuids(random_uuid_bytes);
     let args: Vec<String> = std::env::args().collect();
     if args.iter().any(|a| a == "--version") {
         println!("{MCP_VERSION}");

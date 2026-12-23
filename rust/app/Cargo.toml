@@ -43,6 +43,7 @@ pairdraw-design-jsx = { path = "../shared/design-jsx" }
 pairdraw-pen = { path = "../shared/pen" }
 pairdraw-renderer = { path = "../renderer" }
 pairdraw-scene-graph = { path = "../shared/scene-graph" }
+getrandom = "0.4"
 serde = "1"
 sha1 = "0.10"
 sg-color = { path = "../shared/sg-color" }

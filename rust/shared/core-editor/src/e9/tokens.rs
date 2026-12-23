@@ -2168,6 +2168,12 @@ pub fn reset_style_ids() {
 }
 
 fn random_style_hex() -> String {
+    if let Some(bytes) = scene_graph::scene::uuid::random_uuid_bytes() {
+        return bytes[..12]
+            .iter()
+            .map(|byte| format!("{byte:02x}"))
+            .collect();
+    }
     let count = STYLE_ID_COUNTER.with(|counter| {
         let next = counter.get() + 1;
         counter.set(next);

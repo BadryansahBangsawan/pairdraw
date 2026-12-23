@@ -16,6 +16,8 @@ hyper = { version = "1", features = ["client", "http1"] }
 hyper-util = { version = "0.1", features = ["tokio"] }
 pairdraw-mcp-manifest = { path = "../manifest" }
 pairdraw-mcp-server = { path = "../server" }
+pairdraw-scene-graph = { path = "../../shared/scene-graph" }
+getrandom = "0.3"
 rmcp = { version = "=3.12.1", default-features = false, features = ["server", "transport-io"] }
 serde_json = { version = "1", features = ["preserve_order", "float_roundtrip", "unbounded_depth"] }
 tokio = { version = "1", features = ["full"] }

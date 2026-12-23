@@ -2168,12 +2168,14 @@ dependencies = [
 name = "pairdraw-mcp-stdio"
 version = "0.22.5"
 dependencies = [
+ "getrandom 0.3.4",
  "http-body-util",
  "hyper",
  "hyper-util",
  "pairdraw-mcp-host",
  "pairdraw-mcp-manifest",
  "pairdraw-mcp-server",
+ "pairdraw-scene-graph",
  "rmcp",
  "serde",
  "serde_json",

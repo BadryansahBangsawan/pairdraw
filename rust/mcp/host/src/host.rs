@@ -4431,6 +4431,9 @@ fn next_oracle_uuid() -> String {
     ORACLE_UUIDS.with(|counter| {
         let next = counter.get() + 1;
         counter.set(next);
+        if let Some(uuid) = scene_graph::scene::uuid::random_uuid() {
+            return uuid;
+        }
         format!("00000000-0000-4000-8000-{next:012x}")
     })
 }

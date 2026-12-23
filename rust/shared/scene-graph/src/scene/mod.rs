@@ -51,6 +51,7 @@ pub mod sticky;
 pub mod token_sources;
 pub mod transfer;
 pub mod undo;
+pub mod uuid;
 pub mod values;
 pub mod variables;
 pub mod variations;

@@ -164,7 +164,14 @@ fn process_face(family: &str, style: &str) -> Option<core_editor::e10::FontData>
     })
 }
 
+fn random_uuid_bytes() -> [u8; 16] {
+    let mut bytes = [0_u8; 16];
+    getrandom::fill(&mut bytes).expect("the OS random source");
+    bytes
+}
+
 fn main() -> ExitCode {
+    scene_graph::scene::uuid::use_random_uuids(random_uuid_bytes);
     if let Err(error) = core_font_host::FontHost::configure_web_fonts_from_env() {
         eprintln!("{error}");
         return ExitCode::from(1);

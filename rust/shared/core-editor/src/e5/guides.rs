@@ -95,7 +95,9 @@ impl Editor {
     /// `newGuideId()`: `guide:` and the driver's counted UUID.
     fn new_guide_id(&mut self) -> JsString {
         self.e5.uuids += 1;
-        JsString::from(format!("guide:00000000-0000-4000-8000-{:012}", self.e5.uuids).as_str())
+        let id = scene_graph::scene::uuid::random_uuid()
+            .unwrap_or_else(|| format!("00000000-0000-4000-8000-{:012}", self.e5.uuids));
+        JsString::from(format!("guide:{id}").as_str())
     }
 
     /// `addGuide(ownerId, axis, position)`.

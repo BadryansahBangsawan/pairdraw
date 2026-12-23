@@ -1544,6 +1544,7 @@ dependencies = [
  "dom-css-tailwind-jsx",
  "fig-kiwi",
  "fig-session",
+ "getrandom 0.4.4",
  "indexmap",
  "js-json",
  "js-sandbox",

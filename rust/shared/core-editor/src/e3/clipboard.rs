@@ -1096,7 +1096,8 @@ impl Editor {
     /// the transfer plan's namespace for pasted layers.
     pub(crate) fn next_uuid(&mut self) -> String {
         self.e3.uuid += 1;
-        format!("00000000-0000-4000-8000-{:012}", self.e3.uuid)
+        scene_graph::scene::uuid::random_uuid()
+            .unwrap_or_else(|| format!("00000000-0000-4000-8000-{:012}", self.e3.uuid))
     }
 
     /// `pasteStyledDocument(styled, cursorPos, options)` (`clipboard/styled.ts`): the styled DOM's

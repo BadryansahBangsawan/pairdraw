@@ -46,10 +46,11 @@ component ColorSlider inherits HorizontalLayout {
     height: 28px;
     spacing: 8px;
     Text {
-        width: 28px;
+        // The other languages have longer words than Hue and Alpha.
+        width: Lang.revision == 0 ? 28px : 48px;
         text: root.slider.label;
         vertical-alignment: center;
-        overflow: clip;
+        overflow: elide;
         font-size: 10px;
         letter-spacing: Theme.tracking;
         font-weight: Theme.weight-medium;
@@ -260,7 +261,7 @@ component ColorPanel inherits VerticalLayout {
                     border-color: Theme.border;
                     background: Paint.doc-colors[row * 8 + column];
                     accessible-role: button;
-                    accessible-label: "Document color " + (row * 8 + column + 1);
+                    accessible-label: Lang.fill(Lang.t("native", "documentColor", "Document color {number}"), ["number", "\{row * 8 + column + 1}"]);
                     accessible-action-default => { Paint.pick-doc(row * 8 + column); }
                     TouchArea {
                         mouse-cursor: pointer;
@@ -277,7 +278,7 @@ component ColorPanel inherits VerticalLayout {
         spacing: 8px;
         SelectBox {
             horizontal-stretch: 1;
-            label: "Color model";
+            label: Lang.t("native", "colorModel", "Color model");
             value: Paint.format-label;
             menu: "color-model";
         }
@@ -354,7 +355,7 @@ component GradientPanel inherits VerticalLayout {
         alignment: start;
         SelectBox {
             width: 112px;
-            label: "Gradient type";
+            label: Lang.t("native", "gradientType", "Gradient type");
             value: Paint.gradient-label;
             menu: "gradient-type";
         }
@@ -362,7 +363,7 @@ component GradientPanel inherits VerticalLayout {
     bar := Rectangle {
         height: 24px;
         accessible-role: groupbox;
-        accessible-label: "Gradient stops";
+        accessible-label: Lang.t("native", "gradientStops", "Gradient stops");
         Rectangle {
             border-radius: 4px;
             clip: true;
@@ -389,7 +390,7 @@ component GradientPanel inherits VerticalLayout {
             drop-shadow-offset-y: 1px;
             drop-shadow-color: Theme.black.with-alpha(0.15);
             accessible-role: slider;
-            accessible-label: "Gradient stop " + (stop.index + 1);
+            accessible-label: Lang.fill(Lang.t("native", "gradientStop", "Gradient stop {number}"), ["number", "\{stop.index + 1}"]);
             accessible-value: stop.position;
             accessible-item-selected: self.chosen;
             accessible-action-default => { Paint.stop-choose(stop.index); }
@@ -457,7 +458,7 @@ component GradientPanel inherits VerticalLayout {
                 border-radius: 4px;
                 background: stop.index == Paint.stop ? Theme.hover.with-alpha(0.5 * Theme.hover.to-hsv().alpha) : transparent;
                 accessible-role: list-item;
-                accessible-label: "Stop " + (stop.index + 1);
+                accessible-label: Lang.fill(Lang.t("native", "gradientStop", "Gradient stop {number}"), ["number", "\{stop.index + 1}"]);
                 accessible-item-selected: stop.index == Paint.stop;
                 TouchArea { clicked => { Paint.stop-choose(stop.index); } }
                 HorizontalLayout {
@@ -529,7 +530,7 @@ component GradientPanel inherits VerticalLayout {
                             height: parent.height;
                             background: transparent;
                             show-border: false;
-                            label: "Stop color";
+                            label: Lang.t("native", "stopColor", "Stop color");
                             numeric: false;
                             value-font: Theme.font-mono;
                             value: stop.hex;
@@ -906,7 +907,7 @@ export component PaintPicker inherits Rectangle {
     drop-shadow-blur: Theme.floating-shadow-blur;
     drop-shadow-offset-y: Theme.floating-shadow-y;
     accessible-role: groupbox;
-    accessible-label: "Color picker";
+    accessible-label: Lang.t("native", "colorPicker", "Color picker");
     TouchArea {}
     keys := FocusScope {
         init => { self.focus(); }

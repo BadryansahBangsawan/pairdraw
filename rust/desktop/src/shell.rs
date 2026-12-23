@@ -2,7 +2,7 @@
 //! the native menu's state, the keyboard path through the `ui-commands` registry, the command
 //! palette and the toasts, all driving the editor through one command dispatcher.
 
-use crate::shell::language::tr;
+use crate::shell::language::{native, tr};
 use std::cell::RefCell;
 use std::rc::{Rc, Weak};
 
@@ -1326,7 +1326,7 @@ pub fn save_filter(name: &str) -> (String, String) {
         Some(extension) if !extension.eq_ignore_ascii_case("fig") => {
             (extension.to_uppercase(), extension.to_owned())
         }
-        _ => ("Figma design".to_owned(), "fig".to_owned()),
+        _ => (native("figmaDesign").to_owned(), "fig".to_owned()),
     }
 }
 
@@ -1336,7 +1336,7 @@ pub struct SystemFilePicker;
 impl FilePicker for SystemFilePicker {
     fn pick_open(&mut self) -> Option<String> {
         rfd::FileDialog::new()
-            .add_filter("Design files", &["fig", "jam", "pen"])
+            .add_filter(native("designFiles"), &["fig", "jam", "pen"])
             .pick_file()
             .map(|path| path.to_string_lossy().into_owned())
     }
@@ -1375,8 +1375,8 @@ impl FilePicker for SystemFilePicker {
 
     fn pick_save_document(&mut self, name: &str) -> Option<String> {
         rfd::FileDialog::new()
-            .add_filter("Figma design", &["fig"])
-            .add_filter("Pencil.dev file", &["pen"])
+            .add_filter(native("figmaDesign"), &["fig"])
+            .add_filter(native("pencilFile"), &["pen"])
             .set_file_name(name)
             .save_file()
             .map(|path| path.to_string_lossy().into_owned())
@@ -1390,7 +1390,7 @@ impl FilePicker for SystemFilePicker {
 
     fn pick_token_files(&mut self) -> Vec<String> {
         rfd::FileDialog::new()
-            .add_filter("Design tokens", &["json", "tokens", "zip"])
+            .add_filter(native("designTokens"), &["json", "tokens", "zip"])
             .pick_files()
             .unwrap_or_default()
             .iter()
@@ -2364,6 +2364,13 @@ pub(super) fn copy_to_clipboard(text: &str) -> bool {
 /// Sets the window's labels from the string catalog.
 fn apply_labels(window: &MainWindow) {
     language::apply(window);
+    let menu = window.global::<MenuModel>();
+    menu.set_window_menu_title(native("menuWindow").into());
+    menu.set_minimize_label(native("menuMinimize").into());
+    menu.set_zoom_label(native("menuZoom").into());
+    menu.set_about_label(native("aboutPairdraw").into());
+    menu.set_settings_label(tr("menu", "settings", "Settings…").into());
+    menu.set_quit_label(native("quitPairdraw").into());
     icons::apply_labels(window);
     fonts::apply_labels(window);
     boards::apply_labels(window);

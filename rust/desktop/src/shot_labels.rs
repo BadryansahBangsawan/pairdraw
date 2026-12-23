@@ -5,6 +5,7 @@ use app_documents::preferences::AVAILABLE_LOCALES;
 use i_slint_backend_testing::ElementHandle;
 use slint::ComponentHandle as _;
 use ui_theme::messages::{MessageValue, Translation};
+use ui_theme::native_messages::{NAMESPACE, NATIVE_MESSAGES};
 
 use crate::{Lang, MainWindow};
 
@@ -24,19 +25,25 @@ pub fn said(window: &MainWindow, label: &str) -> Vec<String> {
         let value = label.strip_prefix(before)?.strip_suffix(after)?;
         Some(text.replace(&format!("{{{slot}}}"), value))
     };
-    for namespace in ui_theme::strings_data::MESSAGES {
-        for message in namespace.messages {
-            if let MessageValue::Text(english) | MessageValue::Params(english) = message.value
-                && let Some(Translation::Text(text)) = ui_theme::messages::translation(
-                    AVAILABLE_LOCALES[at],
-                    namespace.name,
-                    message.key,
-                )
-                && let Some(text) = translated(english, text)
-                && !said.contains(&text)
-            {
-                said.push(text);
-            }
+    let web = ui_theme::strings_data::MESSAGES.iter().flat_map(|names| {
+        names.messages.iter().filter_map(|message| {
+            let (MessageValue::Text(english) | MessageValue::Params(english)) = message.value
+            else {
+                return None;
+            };
+            Some((names.name, message.key, english))
+        })
+    });
+    let own = NATIVE_MESSAGES
+        .iter()
+        .map(|message| (NAMESPACE, message.key, message.english));
+    for (namespace, key, english) in web.chain(own) {
+        if let Some(Translation::Text(text)) =
+            ui_theme::messages::translation(AVAILABLE_LOCALES[at], namespace, key)
+            && let Some(text) = translated(english, text)
+            && !said.contains(&text)
+        {
+            said.push(text);
         }
     }
     said

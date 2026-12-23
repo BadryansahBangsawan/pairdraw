@@ -1090,7 +1090,7 @@ fn a_spacing_field_shows_its_spacing_on_the_canvas() {
     );
     let pixels = || with(|app| app.render_panes_rgba(1.0, true).expect("raster").0);
     let shown = Some(ids[0].clone());
-    reach("paddingLeft");
+    reach("Left padding");
     let away = || {
         move_to(700.0, 500.0);
         wait(20);
@@ -1098,7 +1098,7 @@ fn a_spacing_field_shows_its_spacing_on_the_canvas() {
     away();
     assert_eq!(spacing_shown(), None);
     let plain = pixels();
-    point_at("paddingLeft");
+    point_at("Left padding");
     assert_eq!(spacing_shown(), shown);
     assert!(pixels() != plain, "the canvas draws the bands");
     point_at("Vertical gap");
@@ -1108,7 +1108,7 @@ fn a_spacing_field_shows_its_spacing_on_the_canvas() {
     assert!(pixels() == plain, "the bands go");
 
     // The caret in a field shows them too; leaving with the pointer hides them.
-    click("paddingTop");
+    click("Top padding");
     assert_eq!(spacing_shown(), shown);
     away();
     assert_eq!(spacing_shown(), None);
@@ -1123,7 +1123,7 @@ fn a_spacing_field_shows_its_spacing_on_the_canvas() {
     assert_eq!(spacing_shown(), None);
 
     // The fields can go while the pointer is on them.
-    point_at("paddingLeft");
+    point_at("Left padding");
     window()
         .global::<Panels>()
         .invoke_choose_view("file".into());
@@ -1133,7 +1133,7 @@ fn a_spacing_field_shows_its_spacing_on_the_canvas() {
         .invoke_choose_view("design".into());
     wait(20);
     away();
-    point_at("paddingLeft");
+    point_at("Left padding");
     assert_eq!(spacing_shown(), shown);
     with(|app| {
         let patch = scene_graph::types::decode_node_patch(r#"{"layoutMode":"NONE"}"#);

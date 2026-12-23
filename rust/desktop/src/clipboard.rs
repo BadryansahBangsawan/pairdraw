@@ -23,7 +23,7 @@ use std::rc::Rc;
 use app_clipboard::{
     BuiltCode, ClipboardApp, ClipboardCommand, ClipboardHost, CodeBuildError, CodeBuilder, Flow,
     ImportPrompt, Json, Notice, NoticeKind, NoticeLevel, NoticeSink, OsClipboard, PendingPaste,
-    Thrown, Vector, WebCaptureInfo, WebCaptureRead, WebClipboardSupport,
+    Thrown, Vector, WebCaptureInfo, WebCaptureRead, WebClipboardSupport, format_count_en,
 };
 use app_editor_extras::place::files::{IMPORTABLE_RASTER_TYPES, PlacedFile, place_image_file};
 use dom_css_import::{DesignDocument, DesignElement, DesignNode, StyleMap};
@@ -37,6 +37,7 @@ use serde_json::{Map, Value, json};
 
 use crate::App;
 use crate::shell::canvas_input::drops;
+use crate::shell::language::fill;
 
 /// The pasteboard with the images a paste event's `clipboardData.files` carries, which the shared
 /// clipboard flow does not read.
@@ -467,6 +468,53 @@ impl CodeBuilder for DesktopCodeBuilder {
     }
 }
 
+/// What `notice` says in the language in effect (`notice.ts`, `paste/content.ts`).
+fn notice_text(notice: &Notice) -> String {
+    let said = |namespace: &str, key: &str, values: &[(&str, &str)]| {
+        crate::shell::text(namespace, key).map(|text| fill(&text, values))
+    };
+    let text = match (&notice.kind, notice.key()) {
+        (NoticeKind::CodePaste { report }, _) => {
+            let part = |key: &str, count: f64| {
+                said("files", key, &[("count", &format_count_en(count))]).unwrap_or_default()
+            };
+            let more = [
+                ("codePasteComponents", report.components_as_frames),
+                ("codePastePlaceholders", report.placeholders),
+                (
+                    "codePasteDropped",
+                    report.dropped_props + report.variants_stripped,
+                ),
+                ("codePasteTokens", report.tokens_bound),
+                ("codePasteImages", report.images_as_placeholders),
+            ];
+            let parts: Vec<String> = std::iter::once(part("codePasteLayers", report.layers))
+                .chain(
+                    (more.iter().filter(|(_, count)| *count > 0.0))
+                        .map(|(key, count)| part(key, *count)),
+                )
+                .collect();
+            Some(parts.join(" · "))
+        }
+        (kind, Some(key)) => key.split_once('.').and_then(|(namespace, key)| {
+            let (slot, value) = match kind {
+                NoticeKind::CopyFailedNothing => ("error", said("code", "copyNothing", &[])?),
+                NoticeKind::CopiedAs { format } => ("format", format.clone()),
+                NoticeKind::ImagesUnavailableWeb { count }
+                | NoticeKind::ImagesFetchFailed { count }
+                | NoticeKind::PatternSourcesMissing { count } => ("count", format_count_en(*count)),
+                NoticeKind::MermaidPasteFailed { error } | NoticeKind::WebPasteFailed { error } => {
+                    ("error", error.clone())
+                }
+                _ => ("", String::new()),
+            };
+            said(namespace, key, &[(slot, &value)])
+        }),
+        _ => None,
+    };
+    text.unwrap_or_else(|| notice.message_en())
+}
+
 /// Collects notices emitted by `app-clipboard` so the shell can display them as toasts.
 #[derive(Default)]
 pub struct CollectingNoticeSink {
@@ -475,7 +523,7 @@ pub struct CollectingNoticeSink {
 
 impl NoticeSink for CollectingNoticeSink {
     fn notice(&mut self, notice: Notice) {
-        self.notices.push((notice.level, notice.message_en()));
+        self.notices.push((notice.level, notice_text(&notice)));
     }
 }
 
@@ -1279,7 +1327,7 @@ pub fn run_clipboard_command(
 fn tell_problem(clipboard: &mut DesktopClipboard, notices: &mut CollectingNoticeSink) {
     if let Some(kind) = clipboard.problem.take() {
         let notice = Notice::new(NoticeLevel::Error, kind);
-        if !(notices.notices.iter()).any(|(_, message)| *message == notice.message_en()) {
+        if !(notices.notices.iter()).any(|(_, message)| *message == notice_text(&notice)) {
             notices.notice(notice);
         }
     }
@@ -1471,4 +1519,64 @@ pub fn answer_import_prompt(
             .map_err(|error| error.message)?;
     }
     Ok(())
+}
+
+#[cfg(test)]
+mod notice_tests {
+    use app_clipboard::CodeReport;
+
+    use super::*;
+
+    fn kinds() -> Vec<NoticeKind> {
+        let report = CodeReport {
+            placeholders: 1.0,
+            components_as_frames: 2.0,
+            dropped_props: 3.0,
+            approximations: 0.0,
+            images_as_placeholders: 4.0,
+            layers: 5.0,
+            variants_stripped: 1.0,
+            tokens_bound: 6.0,
+            tokens_ambiguous: 0.0,
+        };
+        let error = "cause".to_owned();
+        let mut kinds = vec![
+            NoticeKind::CopyFailedNothing,
+            NoticeKind::CopiedAs {
+                format: "SVG".to_owned(),
+            },
+            NoticeKind::CopiedProperties,
+            NoticeKind::ClipboardAccessBlocked,
+            NoticeKind::ClipboardMissingDesignData,
+            NoticeKind::PngClipboardUnavailable,
+            NoticeKind::CodePasteTooLarge,
+            NoticeKind::CodePaste { report },
+            NoticeKind::MermaidPasteFailed {
+                error: error.clone(),
+            },
+            NoticeKind::WebCaptureUnreadable,
+            NoticeKind::WebCaptureNewer,
+            NoticeKind::WebCaptureTruncated,
+            NoticeKind::WebPasteFailed { error },
+        ];
+        for count in [1.0, 3.0] {
+            kinds.push(NoticeKind::ImagesUnavailableWeb { count });
+            kinds.push(NoticeKind::ImagesFetchFailed { count });
+            kinds.push(NoticeKind::PatternSourcesMissing { count });
+        }
+        kinds
+    }
+
+    #[test]
+    fn clipboard_notices_follow_the_language() {
+        for kind in kinds() {
+            let notice = Notice::new(NoticeLevel::Info, kind);
+            assert_eq!(notice_text(&notice), notice.message_en());
+            crate::shell::set_locale("id");
+            let said = notice_text(&notice);
+            crate::shell::set_locale("en");
+            assert_ne!(said, notice.message_en());
+            assert!(!said.contains('{'), "{said}");
+        }
+    }
 }

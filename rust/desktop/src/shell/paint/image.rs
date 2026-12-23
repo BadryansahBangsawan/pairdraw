@@ -1,7 +1,7 @@
 //! The picker's image panel (`ImageFillPicker.vue`, `ImageAdjustments.vue`): where the image comes
 //! from, how it fills the layer and its adjustments.
 
-use crate::shell::language::{fill as fill_slots, tr};
+use crate::shell::language::{fill as fill_slots, native, tr};
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
@@ -478,7 +478,7 @@ impl Shell {
     fn fill_with_file(&mut self, path: &Path) {
         match std::fs::read(path) {
             Ok(bytes) => self.fill_with(bytes),
-            Err(_) => self.toast("Could not read that image file.", ToastTone::Error),
+            Err(_) => self.toast(native("imageUnreadable"), ToastTone::Error),
         }
     }
 
@@ -495,7 +495,14 @@ impl Shell {
         }
         match photo {
             Ok(bytes) => self.fill_with(bytes),
-            Err(()) => self.toast("Could not insert that photo.", ToastTone::Error),
+            Err(()) => self.toast(
+                tr(
+                    "panels",
+                    "insertPhotoFailed",
+                    "The photo could not be inserted.",
+                ),
+                ToastTone::Error,
+            ),
         }
     }
 

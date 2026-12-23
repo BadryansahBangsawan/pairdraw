@@ -15,6 +15,7 @@ use scene_graph::types::{
 };
 use slint::{ComponentHandle as _, SharedString};
 
+use super::language::native;
 use super::panels::{num, selected_texts, shared, sync_rows};
 use super::{Shell, locale, text_or};
 use crate::web_fonts;
@@ -750,10 +751,8 @@ impl Shell {
         });
         ui.set_missing_label(match missing.as_slice() {
             [] => SharedString::new(),
-            [one] => text_or("panels", "missingFont", "Missing font: {font}")
-                .replace("{font}", one)
-                .into(),
-            many => text_or("panels", "missingFonts", "Missing fonts: {fonts}")
+            [one] => native("missingFont").replace("{font}", one).into(),
+            many => native("missingFonts")
                 .replace("{fonts}", &many.join(", "))
                 .into(),
         });

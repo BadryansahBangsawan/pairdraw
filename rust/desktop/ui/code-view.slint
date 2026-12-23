@@ -1,6 +1,7 @@
 // The generated code of the Code panel, as CodeMirror draws it (`code-editor/CodeEditor.vue`,
 // `theme/code/editor.ts`): line numbers, the line last clicked, colours and wrapped lines.
 
+import { Lang } from "language.slint";
 import { Theme } from "shell-theme.slint";
 import { Code, CodeRunData, CodeNumberData, CodeBandData, CodeMarkData, CodeTipData } from "code-state.slint";
 export { Code, CodeRunData, CodeNumberData, CodeBandData, CodeMarkData, CodeTipData }
@@ -12,7 +13,7 @@ export component FoldArrow inherits Rectangle {
     callback toggled();
     width: 12.5px;
     accessible-role: button;
-    accessible-label: root.fold == 2 ? "Unfold line" : "Fold line";
+    accessible-label: root.fold == 2 ? Lang.t("native", "unfoldLine", "Unfold line") : Lang.t("native", "foldLine", "Fold line");
     accessible-action-default => { root.toggled(); }
     Text {
         x: 3px;
@@ -31,7 +32,7 @@ export component FoldArrow inherits Rectangle {
 export component FoldedPart inherits Rectangle {
     callback toggled();
     accessible-role: button;
-    accessible-label: "folded code";
+    accessible-label: Lang.t("native", "foldedCode", "folded code");
     accessible-action-default => { root.toggled(); }
     Rectangle {
         x: 1px;

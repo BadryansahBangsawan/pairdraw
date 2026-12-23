@@ -1,7 +1,7 @@
 //! Lane CMD (F25): every kept menu command without a new visual surface, the native menu's
 //! recent-files and snapping/check state, and the visible-canvas viewport actions.
 
-use crate::shell::language::{fill as fill_slots, tr};
+use crate::shell::language::{export_failed, fill as fill_slots, native, tr};
 use std::cell::{RefCell, RefMut};
 use std::path::Path as FsPath;
 use std::rc::Rc;
@@ -1520,11 +1520,14 @@ fn export_fig_selection(shell: &mut Shell) -> bool {
     };
     match bytes.and_then(|bytes| std::fs::write(&path, bytes).map_err(|error| error.to_string())) {
         Ok(()) => {
-            shell.toast(&format!("Exported {name}.fig"), ToastTone::Default);
+            shell.toast(
+                &fill_slots(native("exported"), &[("name", &format!("{name}.fig"))]),
+                ToastTone::Default,
+            );
             true
         }
         Err(error) => {
-            shell.toast(&format!("Export failed: {error}"), ToastTone::Error);
+            shell.toast(&export_failed(&error), ToastTone::Error);
             false
         }
     }
@@ -1657,7 +1660,7 @@ fn direct_export_selection(shell: &mut Shell, format: &str) -> bool {
     match shell.export_to_path(&target, format, &options, FsPath::new(&path)) {
         Ok(()) => true,
         Err(error) => {
-            shell.toast(&format!("Export failed: {error}"), ToastTone::Error);
+            shell.toast(&export_failed(&error), ToastTone::Error);
             false
         }
     }

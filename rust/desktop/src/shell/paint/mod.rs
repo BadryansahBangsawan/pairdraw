@@ -10,7 +10,7 @@ mod loupe;
 mod styles;
 mod swatch;
 
-use crate::shell::language::{fill as fill_slots, tr};
+use crate::shell::language::{fill as fill_slots, native, tr};
 use std::cell::RefCell;
 use std::collections::HashMap;
 use std::rc::Rc;
@@ -994,8 +994,8 @@ impl Shell {
     /// A select of the picker: its name, its options and the chosen one.
     pub(super) fn paint_menu(&self, menu: &str) -> Option<Menu> {
         let (label, (options, chosen)) = match menu {
-            "color-model" => ("Color model", self.color_formats()),
-            "gradient-type" => ("Gradient type", self.gradient_types()),
+            "color-model" => (native("colorModel"), self.color_formats()),
+            "gradient-type" => (native("gradientType"), self.gradient_types()),
             "image-mode" => (
                 tr("panels", "imageScaleMode", "Image scale mode"),
                 self.image_modes(),
@@ -1077,10 +1077,7 @@ impl Shell {
         }
         self.refresh_loupe();
         if sampling {
-            self.toast(
-                "Click the canvas to pick a color (Esc cancels)",
-                super::ToastTone::Default,
-            );
+            self.toast(native("pickFromCanvas"), super::ToastTone::Default);
         }
     }
 

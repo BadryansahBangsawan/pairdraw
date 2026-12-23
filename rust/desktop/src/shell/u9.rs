@@ -1323,7 +1323,17 @@ impl Shell {
                 u9.set_details_name(asset.name.as_str().into());
                 let kind_label = if asset.is_set {
                     if asset.variant_count > 0 {
-                        format!("Component set · {} variants", asset.variant_count)
+                        format!(
+                            "{} · {}",
+                            tr("panels", "componentSet", "Component set"),
+                            tr_count(
+                                "native",
+                                "variantCount",
+                                asset.variant_count,
+                                "{count} variant",
+                                "{count} variants"
+                            )
+                        )
                     } else {
                         tr("panels", "componentSet", "Component set").to_owned()
                     }

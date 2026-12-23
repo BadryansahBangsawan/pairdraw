@@ -131,7 +131,7 @@ component ValueEditor inherits Rectangle {
     drop-shadow-blur: Theme.floating-shadow-blur;
     drop-shadow-offset-y: Theme.floating-shadow-y;
     accessible-role: groupbox;
-    accessible-label: "Auto layout value";
+    accessible-label: Lang.t("native", "autoLayoutValue", "Auto layout value");
     TouchArea {}
     Rectangle {
         x: -1px;
@@ -188,7 +188,7 @@ component ValueEditor inherits Rectangle {
             selection-background-color: Theme.accent.with-alpha(0.4);
             selection-foreground-color: Theme.surface;
             accessible-role: spinbox;
-            accessible-label: "Auto layout value";
+            accessible-label: Lang.t("native", "autoLayoutValue", "Auto layout value");
             accessible-value: self.text;
             edited => { CanvasUi.value-typed(self.text); }
             accepted => {

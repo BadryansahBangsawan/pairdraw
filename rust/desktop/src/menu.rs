@@ -428,6 +428,9 @@ pub fn menu_slint_source(entries: &[NativeEntry]) -> String {
     out.push_str("    in-out property <string> window-menu-title: \"Window\";\n");
     out.push_str("    in-out property <string> minimize-label: \"Minimize\";\n");
     out.push_str("    in-out property <string> zoom-label: \"Zoom\";\n");
+    out.push_str("    in-out property <string> about-label: \"About Pairdraw\";\n");
+    out.push_str("    in-out property <string> settings-label: \"Settings…\";\n");
+    out.push_str("    in-out property <string> quit-label: \"Quit Pairdraw\";\n");
     out.push_str("    callback app-activated(id: string);\n");
     out.push_str("    callback minimize-window();\n");
     out.push_str("    callback zoom-window();\n");
@@ -509,12 +512,12 @@ pub fn menu_slint_source(entries: &[NativeEntry]) -> String {
                 activated => { MenuModel.zoom-window(); }
             }
             MenuItem {
-                title: "About Pairdraw";
+                title: MenuModel.about-label;
                 role: about;
                 activated => { MenuModel.app-activated("about"); }
             }
             MenuItem {
-                title: "Settings…";
+                title: MenuModel.settings-label;
                 role: preferences;
                 shortcut: MenuModel.recording ? @keys() : @keys(Control + Comma);
                 activated => { MenuModel.app-activated("settings"); }
@@ -524,7 +527,7 @@ pub fn menu_slint_source(entries: &[NativeEntry]) -> String {
             MenuItem { role: hide-others; }
             MenuItem { role: show-all; }
             MenuItem {
-                title: "Quit Pairdraw";
+                title: MenuModel.quit-label;
                 role: quit;
                 shortcut: MenuModel.recording ? @keys() : @keys(Control + Q);
                 activated => { MenuModel.app-activated("quit"); }

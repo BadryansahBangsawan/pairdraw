@@ -4,7 +4,7 @@
 //! side is `ui/panels.slint`; this module fills its `Panels` global from the editor and answers
 //! its callbacks with editor commands (ADR-028).
 
-use crate::shell::language::{fill as fill_slots, tr};
+use crate::shell::language::{fill as fill_slots, native, tr};
 use std::cell::RefCell;
 use std::collections::HashSet;
 
@@ -2437,7 +2437,7 @@ fn paint_row(
         Category::Solid => hex(&paint.color),
         Category::Gradient => match paint.type_.as_str() {
             "GRADIENT_RADIAL" => tr("panels", "radialGradient", "Radial"),
-            "GRADIENT_ANGULAR" => "Angular",
+            "GRADIENT_ANGULAR" => native("angular"),
             "GRADIENT_DIAMOND" => tr("shapes", "diamond", "Diamond"),
             _ => tr("panels", "linearGradient", "Linear"),
         }

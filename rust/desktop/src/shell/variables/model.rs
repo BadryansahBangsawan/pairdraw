@@ -22,6 +22,7 @@ use super::actions::{
     typed_css_name,
 };
 use super::{Detail, Focus, Shell, ShownRow, js_str, s_of, slint_color, sync, t, t_count, t_with};
+use crate::shell::language::native;
 use crate::{
     Vars, VarsCell, VarsCollectionRow, VarsGroupRow, VarsModeColumn, VarsModeEdit, VarsPickItem,
     VarsRow, VarsScope, VarsValue,
@@ -553,7 +554,8 @@ impl Shell {
                     format!("{} --{}", str_of(token, "label"), str_of(token, "cssName"));
                 for cell in &cells {
                     if cell.has_swatch {
-                        description.push_str(" solid fill");
+                        description.push(' ');
+                        description.push_str(native("solidFill"));
                     }
                     for text in [&cell.alias, &cell.text] {
                         if !text.is_empty() {

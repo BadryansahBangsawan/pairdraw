@@ -51,6 +51,31 @@ const fn text(
     }
 }
 
+/// A text for `{count}` things, with its form for one and for more; `english` is the latter.
+const fn counted(
+    key: &'static str,
+    english: &'static str,
+    [de, es, fr, id, it, ja, pl, ru, zh]: [Forms; TRANSLATED_LOCALES.len()],
+) -> NativeMessage {
+    NativeMessage {
+        key,
+        english,
+        translations: [
+            Translation::Plural(de),
+            Translation::Plural(es),
+            Translation::Plural(fr),
+            Translation::Plural(id),
+            Translation::Plural(it),
+            Translation::Plural(ja),
+            Translation::Plural(pl),
+            Translation::Plural(ru),
+            Translation::Plural(zh),
+        ],
+    }
+}
+
+type Forms = &'static [(&'static str, &'static str)];
+
 #[rustfmt::skip]
 pub const NATIVE_MESSAGES: &[NativeMessage] = &[
     // Settings: the pages.
@@ -182,6 +207,68 @@ pub const NATIVE_MESSAGES: &[NativeMessage] = &[
     // The canvas and its panels.
     text("showComments", "Show comments", ["Kommentare anzeigen", "Mostrar comentarios", "Afficher les commentaires", "Tampilkan komentar", "Mostra commenti", "コメントを表示", "Pokaż komentarze", "Показывать комментарии", "显示评论"]),
     text("designMemoryForLayer", "Design memory for this layer", ["Design-Gedächtnis für diese Ebene", "Memoria de diseño de esta capa", "Mémoire de design de ce calque", "Memori desain untuk layer ini", "Memoria di design di questo livello", "このレイヤーのデザインメモリー", "Pamięć projektu dla tej warstwy", "Память дизайна для этого слоя", "此图层的设计记忆"]),
+    text("missingFont", "Missing font: {font}", ["Fehlende Schrift: {font}", "Fuente faltante: {font}", "Police manquante : {font}", "Font hilang: {font}", "Font mancante: {font}", "不足しているフォント: {font}", "Brakująca czcionka: {font}", "Отсутствует шрифт: {font}", "缺失字体：{font}"]),
+    text("missingFonts", "Missing fonts: {fonts}", ["Fehlende Schriften: {fonts}", "Fuentes faltantes: {fonts}", "Polices manquantes : {fonts}", "Font hilang: {fonts}", "Font mancanti: {fonts}", "不足しているフォント: {fonts}", "Brakujące czcionki: {fonts}", "Отсутствуют шрифты: {fonts}", "缺失字体：{fonts}"]),
+    text("resizeSidebar", "Resize sidebar", ["Breite der Seitenleiste ändern", "Cambiar el ancho de la barra lateral", "Redimensionner la barre latérale", "Ubah lebar sidebar", "Ridimensiona la barra laterale", "サイドバーの幅を変更", "Zmień szerokość paska bocznego", "Изменить ширину боковой панели", "调整侧边栏宽度"]),
+    text("resizePages", "Resize pages and layers", ["Größe von Seiten und Ebenen ändern", "Cambiar el tamaño de páginas y capas", "Redimensionner les pages et les calques", "Ubah tinggi halaman dan layer", "Ridimensiona pagine e livelli", "ページとレイヤーの高さを変更", "Zmień wysokość stron i warstw", "Изменить высоту страниц и слоёв", "调整页面和图层的高度"]),
+    text("autoLayoutValue", "Auto layout value", ["Auto-Layout-Wert", "Valor de auto-layout", "Valeur d’auto-layout", "Nilai auto layout", "Valore dell’auto-layout", "オートレイアウトの値", "Wartość auto-layoutu", "Значение автораскладки", "自动布局数值"]),
+    text("foldLine", "Fold line", ["Zeile einklappen", "Contraer línea", "Réduire la ligne", "Ciutkan baris", "Comprimi riga", "行を折りたたむ", "Zwiń wiersz", "Свернуть строку", "折叠此行"]),
+    text("unfoldLine", "Unfold line", ["Zeile ausklappen", "Expandir línea", "Développer la ligne", "Bentangkan baris", "Espandi riga", "行を展開", "Rozwiń wiersz", "Развернуть строку", "展开此行"]),
+    text("foldedCode", "folded code", ["eingeklappter Code", "código contraído", "code réduit", "kode yang diciutkan", "codice compresso", "折りたたまれたコード", "zwinięty kod", "свёрнутый код", "已折叠的代码"]),
+    text("menu", "Menu", ["Menü", "Menú", "Menu", "Menu", "Menu", "メニュー", "Menu", "Меню", "菜单"]),
+    text("zoomOptions", "Zoom options", ["Zoomoptionen", "Opciones de zoom", "Options de zoom", "Opsi zoom", "Opzioni di zoom", "ズームのオプション", "Opcje powiększenia", "Параметры масштаба", "缩放选项"]),
+    text("zoomPercentage", "Zoom percentage", ["Zoom in Prozent", "Porcentaje de zoom", "Pourcentage de zoom", "Persentase zoom", "Percentuale di zoom", "ズームのパーセント", "Powiększenie w procentach", "Масштаб в процентах", "缩放百分比"]),
+    text("justify", "Justify", ["Blocksatz", "Justificar", "Justifier", "Rata kiri-kanan", "Giustifica", "両端揃え", "Wyjustuj", "По ширине", "两端对齐"]),
+    text("trackSizing", "Track sizing", ["Spurgröße", "Tamaño de la pista", "Taille de la piste", "Ukuran baris atau kolom", "Dimensione della traccia", "行と列のサイズ", "Rozmiar ścieżki", "Размер дорожки", "行列尺寸"]),
+    text("sizeLimit", "Size limit", ["Größenlimit", "Límite de tamaño", "Limite de taille", "Batas ukuran", "Limite di dimensione", "サイズの制限", "Limit rozmiaru", "Ограничение размера", "尺寸限制"]),
+    text("topPadding", "Top padding", ["Innenabstand oben", "Relleno superior", "Marge intérieure haute", "Padding atas", "Padding superiore", "上パディング", "Dopełnienie górne", "Отступ сверху", "上内边距"]),
+    text("rightPadding", "Right padding", ["Innenabstand rechts", "Relleno derecho", "Marge intérieure droite", "Padding kanan", "Padding destro", "右パディング", "Dopełnienie prawe", "Отступ справа", "右内边距"]),
+    text("bottomPadding", "Bottom padding", ["Innenabstand unten", "Relleno inferior", "Marge intérieure basse", "Padding bawah", "Padding inferiore", "下パディング", "Dopełnienie dolne", "Отступ снизу", "下内边距"]),
+    text("leftPadding", "Left padding", ["Innenabstand links", "Relleno izquierdo", "Marge intérieure gauche", "Padding kiri", "Padding sinistro", "左パディング", "Dopełnienie lewe", "Отступ слева", "左内边距"]),
+    text("topStroke", "Top stroke weight", ["Linienstärke oben", "Grosor del trazado superior", "Épaisseur du contour en haut", "Ketebalan stroke atas", "Spessore tratto superiore", "上の線の太さ", "Grubość górnego obrysu", "Толщина обводки сверху", "上描边粗细"]),
+    text("rightStroke", "Right stroke weight", ["Linienstärke rechts", "Grosor del trazado derecho", "Épaisseur du contour à droite", "Ketebalan stroke kanan", "Spessore tratto destro", "右の線の太さ", "Grubość prawego obrysu", "Толщина обводки справа", "右描边粗细"]),
+    text("bottomStroke", "Bottom stroke weight", ["Linienstärke unten", "Grosor del trazado inferior", "Épaisseur du contour en bas", "Ketebalan stroke bawah", "Spessore tratto inferiore", "下の線の太さ", "Grubość dolnego obrysu", "Толщина обводки снизу", "下描边粗细"]),
+    text("leftStroke", "Left stroke weight", ["Linienstärke links", "Grosor del trazado izquierdo", "Épaisseur du contour à gauche", "Ketebalan stroke kiri", "Spessore tratto sinistro", "左の線の太さ", "Grubość lewego obrysu", "Толщина обводки слева", "左描边粗细"]),
+    text("effectType", "Effect type", ["Effekttyp", "Tipo de efecto", "Type d’effet", "Jenis efek", "Tipo di effetto", "エフェクトの種類", "Rodzaj efektu", "Тип эффекта", "效果类型"]),
+    text("mixedGuidesHelp", "Click + to replace mixed guides", ["Klicke auf +, um gemischte Hilfslinien zu ersetzen", "Haz clic en + para reemplazar guías mixtas", "Cliquez sur + pour remplacer les repères mixtes", "Klik + untuk mengganti guide campuran", "Fai clic su + per sostituire le guide miste", "+ をクリックして混合ガイドを置換", "Kliknij +, aby zastąpić mieszane prowadnice", "Нажмите +, чтобы заменить смешанные направляющие", "点击 + 替换混合参考线"]),
+    // Colors: the picker, and what a swatch or a field is called before its variable.
+    text("colorPicker", "Color picker", ["Farbauswahl", "Selector de color", "Sélecteur de couleur", "Pemilih warna", "Selettore colore", "カラーピッカー", "Wybór koloru", "Выбор цвета", "取色器"]),
+    text("documentColor", "Document color {number}", ["Dokumentfarbe {number}", "Color del documento {number}", "Couleur du document {number}", "Warna dokumen {number}", "Colore del documento {number}", "ドキュメントの色 {number}", "Kolor dokumentu {number}", "Цвет документа {number}", "文档颜色 {number}"]),
+    text("colorModel", "Color model", ["Farbmodell", "Modelo de color", "Modèle de couleur", "Model warna", "Modello di colore", "カラーモデル", "Model kolorów", "Цветовая модель", "颜色模型"]),
+    text("gradientType", "Gradient type", ["Farbverlaufstyp", "Tipo de degradado", "Type de dégradé", "Jenis gradient", "Tipo di sfumatura", "グラデーションの種類", "Rodzaj gradientu", "Тип градиента", "渐变类型"]),
+    text("gradientStops", "Gradient stops", ["Farbverlaufspunkte", "Paradas del degradado", "Arrêts du dégradé", "Gradient stop", "Punti della sfumatura", "グラデーションの分岐点", "Punkty gradientu", "Точки градиента", "渐变色标"]),
+    text("gradientStop", "Gradient stop {number}", ["Farbverlaufspunkt {number}", "Parada de degradado {number}", "Arrêt de dégradé {number}", "Gradient stop {number}", "Punto di sfumatura {number}", "グラデーションの分岐点 {number}", "Punkt gradientu {number}", "Точка градиента {number}", "渐变色标 {number}"]),
+    text("stopColor", "Stop color", ["Farbe des Stopps", "Color de la parada", "Couleur de l’arrêt", "Warna stop", "Colore del punto", "分岐点の色", "Kolor punktu", "Цвет точки", "色标颜色"]),
+    text("angular", "Angular", ["Winkel", "Angular", "Angulaire", "Angular", "Angolare", "円錐", "Kątowy", "Угловой", "角度"]),
+    text("solidFill", "solid fill", ["einfarbige Füllung", "relleno sólido", "remplissage uni", "fill solid", "riempimento pieno", "単色の塗り", "jednolite wypełnienie", "сплошная заливка", "纯色填充"]),
+    text("gradientFill", "gradient fill", ["Farbverlaufsfüllung", "relleno degradado", "remplissage dégradé", "fill gradient", "riempimento sfumato", "グラデーションの塗り", "wypełnienie gradientem", "градиентная заливка", "渐变填充"]),
+    text("meshFill", "mesh fill", ["Netzfüllung", "relleno de malla", "remplissage maille", "fill mesh", "riempimento a maglia", "メッシュの塗り", "wypełnienie siatką", "заливка сеткой", "网格填充"]),
+    text("imageFill", "image fill", ["Bildfüllung", "relleno de imagen", "remplissage image", "fill gambar", "riempimento immagine", "画像の塗り", "wypełnienie obrazem", "заливка изображением", "图片填充"]),
+    text("solidStroke", "solid stroke", ["einfarbige Kontur", "trazo sólido", "contour uni", "stroke solid", "contorno pieno", "単色の線", "jednolity obrys", "сплошная обводка", "纯色描边"]),
+    text("shadowColor", "shadow color", ["Schattenfarbe", "color de la sombra", "couleur de l’ombre", "warna bayangan", "colore dell’ombra", "影の色", "kolor cienia", "цвет тени", "阴影颜色"]),
+    text("fieldNumber", "number", ["Zahl", "número", "nombre", "angka", "numero", "数値", "liczba", "число", "数字"]),
+    text("fieldBoolean", "boolean", ["Wahrheitswert", "booleano", "booléen", "boolean", "booleano", "ブール値", "wartość logiczna", "логическое значение", "布尔值"]),
+    text("fieldText", "string", ["Text", "texto", "texte", "teks", "testo", "テキスト", "tekst", "текст", "文本"]),
+    text("pickFromCanvas", "Click the canvas to pick a color (Esc cancels)", ["Klicke auf die Arbeitsfläche, um eine Farbe aufzunehmen (Esc bricht ab)", "Haz clic en el lienzo para tomar un color (Esc cancela)", "Cliquez sur le canevas pour prélever une couleur (Échap annule)", "Klik canvas untuk mengambil warna (Esc membatalkan)", "Fai clic sulla tela per prelevare un colore (Esc annulla)", "キャンバスをクリックして色を取得（Escでキャンセル）", "Kliknij kanwę, aby pobrać kolor (Esc anuluje)", "Щёлкните холст, чтобы взять цвет (Esc отменяет)", "点击画布拾取颜色（Esc 取消）"]),
+    // Notices, file dialogs and the About window.
+    text("imageUnreadable", "Could not read that image file.", ["Diese Bilddatei konnte nicht gelesen werden.", "No se pudo leer ese archivo de imagen.", "Impossible de lire ce fichier image.", "Berkas gambar itu tidak bisa dibaca.", "Impossibile leggere quel file immagine.", "この画像ファイルを読み込めませんでした。", "Nie udało się odczytać tego pliku obrazu.", "Не удалось прочитать этот файл изображения.", "无法读取该图片文件。"]),
+    text("placedNoImage", "Could not place {name}: it holds no image.", ["{name} konnte nicht platziert werden: Die Datei enthält kein Bild.", "No se pudo colocar {name}: no contiene ninguna imagen.", "Impossible de placer {name} : aucune image à l’intérieur.", "Tidak bisa menempatkan {name}: tidak ada gambar di dalamnya.", "Impossibile inserire {name}: non contiene immagini.", "{name} を配置できませんでした: 画像が含まれていません。", "Nie udało się umieścić {name}: brak obrazu w pliku.", "Не удалось поместить {name}: в файле нет изображения.", "无法置入 {name}：其中没有图片。"]),
+    text("exported", "Exported {name}", ["{name} exportiert", "Se exportó {name}", "{name} exporté", "{name} diekspor", "{name} esportato", "{name} をエクスポートしました", "Wyeksportowano {name}", "Экспортировано: {name}", "已导出 {name}"]),
+    counted("exportedFiles", "Exported {count} files", [&[("one", "{count} Datei exportiert"), ("many", "{count} Dateien exportiert")], &[("one", "Se exportó {count} archivo"), ("many", "Se exportaron {count} archivos")], &[("one", "{count} fichier exporté"), ("many", "{count} fichiers exportés")], &[("one", "{count} berkas diekspor"), ("many", "{count} berkas diekspor")], &[("one", "{count} file esportato"), ("many", "{count} file esportati")], &[("one", "{count} 個のファイルをエクスポートしました"), ("many", "{count} 個のファイルをエクスポートしました")], &[("one", "Wyeksportowane pliki: {count}"), ("many", "Wyeksportowane pliki: {count}")], &[("one", "Экспортировано файлов: {count}"), ("many", "Экспортировано файлов: {count}")], &[("one", "已导出 {count} 个文件"), ("many", "已导出 {count} 个文件")]]),
+    counted("variantCount", "{count} variants", [&[("one", "{count} Variante"), ("many", "{count} Varianten")], &[("one", "{count} variante"), ("many", "{count} variantes")], &[("one", "{count} variante"), ("many", "{count} variantes")], &[("one", "{count} variant"), ("many", "{count} variant")], &[("one", "{count} variante"), ("many", "{count} varianti")], &[("one", "{count} 個のバリアント"), ("many", "{count} 個のバリアント")], &[("one", "Warianty: {count}"), ("many", "Warianty: {count}")], &[("one", "Вариантов: {count}"), ("many", "Вариантов: {count}")], &[("one", "{count} 个变体"), ("many", "{count} 个变体")]]),
+    text("designFiles", "Design files", ["Designdateien", "Archivos de diseño", "Fichiers de design", "Berkas desain", "File di design", "デザインファイル", "Pliki projektów", "Файлы дизайна", "设计文件"]),
+    text("figmaDesign", "Figma design", ["Figma-Design", "Diseño de Figma", "Design Figma", "Desain Figma", "Design Figma", "Figma デザイン", "Projekt Figma", "Дизайн Figma", "Figma 设计"]),
+    text("pencilFile", "Pencil.dev file", ["Pencil.dev-Datei", "Archivo de Pencil.dev", "Fichier Pencil.dev", "Berkas Pencil.dev", "File Pencil.dev", "Pencil.dev ファイル", "Plik Pencil.dev", "Файл Pencil.dev", "Pencil.dev 文件"]),
+    text("designTokens", "Design tokens", ["Design-Tokens", "Design tokens", "Design tokens", "Design tokens", "Design token", "デザイントークン", "Tokeny projektowe", "Дизайн-токены", "设计令牌"]),
+    text("aboutPairdraw", "About Pairdraw", ["Über Pairdraw", "Acerca de Pairdraw", "À propos de Pairdraw", "Tentang Pairdraw", "Informazioni su Pairdraw", "Pairdrawについて", "O programie Pairdraw", "О программе Pairdraw", "关于 Pairdraw"]),
+    text("keychainLocked", "The system credential store is locked", ["Der Schlüsselspeicher des Systems ist gesperrt", "El almacén de credenciales del sistema está bloqueado", "Le gestionnaire d’identifiants du système est verrouillé", "Penyimpanan kredensial sistem terkunci", "L’archivio credenziali del sistema è bloccato", "システムの認証情報ストアがロックされています", "Systemowy magazyn poświadczeń jest zablokowany", "Системное хранилище учётных данных заблокировано", "系统凭据存储已锁定"]),
+    text("keychainUnavailable", "The system credential store is unavailable", ["Der Schlüsselspeicher des Systems ist nicht verfügbar", "El almacén de credenciales del sistema no está disponible", "Le gestionnaire d’identifiants du système n’est pas disponible", "Penyimpanan kredensial sistem tidak tersedia", "L’archivio credenziali del sistema non è disponibile", "システムの認証情報ストアを利用できません", "Systemowy magazyn poświadczeń jest niedostępny", "Системное хранилище учётных данных недоступно", "系统凭据存储不可用"]),
+    text("keyNotSaved", "The key could not be saved.", ["Der Schlüssel konnte nicht gespeichert werden.", "No se pudo guardar la clave.", "Impossible d’enregistrer la clé.", "Kunci tidak bisa disimpan.", "Impossibile salvare la chiave.", "キーを保存できませんでした。", "Nie udało się zapisać klucza.", "Не удалось сохранить ключ.", "无法保存密钥。"]),
+    // The macOS application and Window menus.
+    text("menuWindow", "Window", ["Fenster", "Ventana", "Fenêtre", "Jendela", "Finestra", "ウインドウ", "Okno", "Окно", "窗口"]),
+    text("menuMinimize", "Minimize", ["Im Dock ablegen", "Minimizar", "Réduire", "Minimalkan", "Contrai", "しまう", "Minimalizuj", "Свернуть", "最小化"]),
+    text("menuZoom", "Zoom", ["Zoomen", "Zoom", "Agrandir", "Perbesar", "Ridimensiona", "拡大／縮小", "Zmień rozmiar", "Изменить масштаб", "缩放"]),
+    text("quitPairdraw", "Quit Pairdraw", ["Pairdraw beenden", "Salir de Pairdraw", "Quitter Pairdraw", "Keluar dari Pairdraw", "Esci da Pairdraw", "Pairdrawを終了", "Zakończ Pairdraw", "Завершить Pairdraw", "退出 Pairdraw"]),
 ];
 
 #[cfg(test)]
@@ -206,16 +293,20 @@ mod tests {
             assert!(keys.insert(message.key), "{} is listed twice", message.key);
             assert!(!message.english.is_empty(), "{}", message.key);
             for locale in TRANSLATED_LOCALES {
-                let Some(Translation::Text(text)) = message.translation(locale) else {
-                    panic!("{} has no {locale}", message.key);
+                let texts: Vec<&str> = match message.translation(locale) {
+                    Some(Translation::Text(text)) => vec![text],
+                    Some(Translation::Plural(forms)) => {
+                        let names: Vec<&str> = forms.iter().map(|(form, _)| *form).collect();
+                        assert_eq!(names, ["one", "many"], "{} in {locale}", message.key);
+                        forms.iter().map(|(_, text)| *text).collect()
+                    }
+                    None => panic!("{} has no {locale}", message.key),
                 };
-                assert!(!text.trim().is_empty(), "{} has no {locale}", message.key);
-                assert_eq!(
-                    slots(text),
-                    slots(message.english),
-                    "{} in {locale}",
-                    message.key
-                );
+                for text in texts {
+                    assert!(!text.trim().is_empty(), "{} has no {locale}", message.key);
+                    let of_english = slots(message.english);
+                    assert_eq!(slots(text), of_english, "{} in {locale}", message.key);
+                }
             }
         }
     }

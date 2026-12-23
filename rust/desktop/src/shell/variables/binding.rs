@@ -1,7 +1,7 @@
 //! Variables on the fields of the properties panel (`controls/binding-provider`) and the picker
 //! they share with the dialog (`VariablePicker.vue`).
 
-use crate::shell::language::tr;
+use crate::shell::language::{native, tr};
 use std::cell::RefCell;
 use std::collections::HashMap;
 use std::rc::Rc;
@@ -80,20 +80,24 @@ fn target_of(target: &str) -> Target {
     let of = |path: String, type_, kind| Target { path, type_, kind };
     let (kind, rest) = target.split_once(':').unwrap_or((target, "0"));
     match kind {
-        "num" => of(rest.to_owned(), VarType::Float, "number"),
-        "bool" => of(rest.to_owned(), VarType::Boolean, "boolean"),
-        "str" => of(rest.to_owned(), VarType::String, "string"),
+        "num" => of(rest.to_owned(), VarType::Float, native("fieldNumber")),
+        "bool" => of(rest.to_owned(), VarType::Boolean, native("fieldBoolean")),
+        "str" => of(rest.to_owned(), VarType::String, native("fieldText")),
         "effect-color" => of(
             format!("effects/{rest}/color"),
             VarType::Color,
-            "shadow color",
+            native("shadowColor"),
         ),
         "stroke" => of(
             format!("strokes/{rest}/color"),
             VarType::Color,
-            "solid stroke",
+            native("solidStroke"),
         ),
-        _ => of(format!("fills/{rest}/color"), VarType::Color, "solid fill"),
+        _ => of(
+            format!("fills/{rest}/color"),
+            VarType::Color,
+            native("solidFill"),
+        ),
     }
 }
 
@@ -954,7 +958,11 @@ fn dialog_items(
                     name: text("name").into(),
                     label: format!(
                         "{}{} {value}",
-                        if color.is_some() { "solid fill " } else { "" },
+                        if color.is_some() {
+                            format!("{} ", native("solidFill"))
+                        } else {
+                            String::new()
+                        },
                         text("name")
                     )
                     .trim_end()

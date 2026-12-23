@@ -643,7 +643,7 @@ export component BrowserNodeSection inherits Rectangle {
             BrowserActionBtn {
                 horizontal-stretch: 1;
                 btn-height: 26px;
-                label: U7.node-refreshing ? "Refreshing…" : Lang.t("browser", "snapshotRefresh", "Refresh");
+                label: U7.node-refreshing ? Lang.t("code", "updating", "Updating…") : Lang.t("browser", "snapshotRefresh", "Refresh");
                 enabled: !U7.node-refreshing;
                 clicked => { U7.node-refresh(); }
             }

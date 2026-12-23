@@ -865,7 +865,7 @@ export component AssetsPanel inherits Rectangle {
                             size: 18px;
                             icon-size: 11px;
                             icon: @image-url("icons/x.svg");
-                            label: "Clear search";
+                            label: Lang.t("native", "clearSearch", "Clear search");
                             clicked => { U9.clear-query(); }
                         }
                     }
@@ -1084,7 +1084,7 @@ export component AssetsPanel inherits Rectangle {
                         }
                     }
                     Text {
-                        text: U9.has-any-assets && U9.query != "" ? "No matching components" : Lang.t("panels", "noLocalComponents", "No local components");
+                        text: U9.has-any-assets && U9.query != "" ? Lang.t("panels", "noComponentsFound", "No components found") : Lang.t("panels", "noLocalComponents", "No local components");
                         font-size: 12px;
                         color: Theme.muted;
                         horizontal-alignment: center;
@@ -1093,7 +1093,7 @@ export component AssetsPanel inherits Rectangle {
                     if U9.has-any-assets && U9.query != "": HorizontalLayout {
                         alignment: center;
                         U9Button {
-                            text: "Clear search";
+                            text: Lang.t("native", "clearSearch", "Clear search");
                             outline: true;
                             btn-height: 24px;
                             clicked => { U9.clear-query(); }

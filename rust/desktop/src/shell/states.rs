@@ -6,6 +6,7 @@ use std::time::Duration;
 
 use slint::ComponentHandle as _;
 
+use super::language::native;
 use super::{Shell, ToastTone, text_or};
 use crate::{MainWindow, StatesUi};
 
@@ -143,8 +144,15 @@ pub(super) fn apply_labels(window: &MainWindow) {
     ui.set_retry_label(notification("canvasTryAgain", "Try again").into());
     ui.set_notice_text(text_or("rendering", "wideGamutUnavailable", "").into());
     ui.set_dismiss_label(text_or("common", "dismiss", "Dismiss").into());
-    ui.set_about_label("About Pairdraw".into());
-    ui.set_about_version(format!("Version {}", env!("CARGO_PKG_VERSION")).into());
+    ui.set_about_label(native("aboutPairdraw").into());
+    ui.set_about_version(
+        format!(
+            "{} {}",
+            text_or("automation", "version", "Version"),
+            env!("CARGO_PKG_VERSION")
+        )
+        .into(),
+    );
     ui.set_about_close_label(text_or("common", "close", "Close").into());
 }
 

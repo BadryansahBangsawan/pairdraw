@@ -77,6 +77,14 @@ pub(crate) fn tr_count(namespace: &str, key: &str, count: usize, one: &str, many
     })
 }
 
+/// What a notice says when an export did not work out; the cause stays as it came.
+pub(super) fn export_failed(error: &str) -> String {
+    fill(
+        tr("code", "exportFailed", "Could not export: {error}"),
+        &[("error", error)],
+    )
+}
+
 /// Puts `values` into the `{name}` slots of `template`, in one pass: a value that holds a slot of
 /// its own stays as it is.
 pub(crate) fn fill(template: &str, values: &[(&str, &str)]) -> String {

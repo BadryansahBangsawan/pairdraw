@@ -1643,7 +1643,7 @@ export component MainWindow inherits MenuWindow {
         width: 8px;
         height: canvas-area.height;
         side-by-side: true;
-        label: "Resize sidebar";
+        label: Lang.t("native", "resizeSidebar", "Resize sidebar");
         at-min: !Panels.open || SideLayout.sidebar-width <= 210px;
         at-max: Panels.open && SideLayout.sidebar-width >= 490px;
         drag-started => { self.from = Panels.open ? SideLayout.sidebar-width : 0px; }

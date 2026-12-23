@@ -134,7 +134,7 @@ export component ZoomDropdownPill inherits Rectangle {
         drop-shadow-blur: Theme.floating-shadow-blur;
         drop-shadow-offset-y: Theme.floating-shadow-y;
         accessible-role: list;
-        accessible-label: "Zoom options";
+        accessible-label: Lang.t("native", "zoomOptions", "Zoom options");
         TouchArea {}
         menu-col := VerticalLayout {
             padding: 4px;
@@ -187,7 +187,7 @@ export component ZoomDropdownPill inherits Rectangle {
                         text <=> SH.zoom-input;
                         single-line: true;
                         accessible-role: text-input;
-                        accessible-label: "Zoom percentage";
+                        accessible-label: Lang.t("native", "zoomPercentage", "Zoom percentage");
                         init => { self.focus(); self.select-all(); }
                         accepted => { SH.zoom-commit-edit(self.text); }
                         key-pressed(event) => {

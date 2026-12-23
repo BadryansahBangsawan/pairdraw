@@ -14,6 +14,7 @@ use pairdraw_desktop::{
 use slint::ComponentHandle as _;
 use ui_theme::locales_data::LOCALE_MESSAGES;
 use ui_theme::messages::{MessageValue, Translation};
+use ui_theme::native_messages::NATIVE_MESSAGES;
 
 fn window() -> Rc<MainWindow> {
     headless_window().expect("window")
@@ -95,8 +96,38 @@ impl English {
                 })
             })
             .collect();
-        let written: HashSet<&str> = translated.values().flatten().copied().collect();
+        let own = NATIVE_MESSAGES
+            .iter()
+            .flat_map(|message| match message.translation(locale) {
+                Some(Translation::Text(text)) => vec![*text],
+                Some(Translation::Plural(forms)) => forms.iter().map(|(_, text)| *text).collect(),
+                None => Vec::new(),
+            });
+        let written: HashSet<&str> = translated.values().flatten().copied().chain(own).collect();
         let (mut texts, mut parts) = (HashMap::new(), Vec::new());
+        let mut note = |text: &'static str, name: String| {
+            if written.contains(text) {
+                return;
+            }
+            if !text.contains('{') {
+                texts.entry(text).or_insert(name);
+                return;
+            }
+            let pieces: Vec<&'static str> = text
+                .split('{')
+                .map(|piece| piece.split_once('}').map_or(piece, |(_, rest)| rest))
+                .collect();
+            let letters: usize = pieces
+                .iter()
+                .map(|piece| piece.chars().filter(|c| c.is_alphabetic()).count())
+                .sum();
+            if letters >= 6 {
+                let number = ["{count}", "{number}", "{used}", "{tokens}", "{children}"]
+                    .iter()
+                    .any(|slot| text.contains(slot));
+                parts.push((pieces, number, name));
+            }
+        };
         for namespace in ui_theme::strings_data::MESSAGES {
             for message in namespace.messages {
                 if !translated.contains_key(&(namespace.name, message.key)) {
@@ -108,36 +139,13 @@ impl English {
                     MessageValue::Count(forms) => forms.iter().map(|(_, text)| *text).collect(),
                 };
                 for text in english {
-                    if written.contains(text) {
-                        continue;
-                    }
-                    if text.contains('{') {
-                        let pieces: Vec<&'static str> = text
-                            .split('{')
-                            .map(|piece| piece.split_once('}').map_or(piece, |(_, rest)| rest))
-                            .collect();
-                        let letters: usize = pieces
-                            .iter()
-                            .map(|piece| piece.chars().filter(|c| c.is_alphabetic()).count())
-                            .sum();
-                        if letters >= 6 {
-                            let number = ["{count}", "{used}", "{tokens}", "{children}"]
-                                .iter()
-                                .any(|slot| text.contains(slot));
-                            parts.push((pieces, number, name.clone()));
-                        }
-                    } else {
-                        texts.insert(text, name.clone());
-                    }
+                    note(text, name.clone());
                 }
             }
         }
         // The texts only the native app has.
-        for message in ui_theme::native_messages::NATIVE_MESSAGES {
-            if !written.contains(message.english) && !message.english.contains('{') {
-                let name = format!("native.{}", message.key);
-                texts.entry(message.english).or_insert(name);
-            }
+        for message in NATIVE_MESSAGES {
+            note(message.english, format!("native.{}", message.key));
         }
         Self { texts, parts }
     }
@@ -179,7 +187,7 @@ fn fits(text: &str, pieces: &[&str]) -> bool {
 const CONTENT: &[(&str, &[&str])] = &[
     ("ctx-", &["Archive", "Toolbar"]),
     ("dp-", &["Regular", "Slice"]),
-    ("recovery", &["Landing page"]),
+    ("recovery", &["Design tokens", "Landing page"]),
     // The names of the actions are the agent's, in English.
     ("set-actions", &["Export"]),
     ("u13-", &["Title"]),
@@ -205,9 +213,6 @@ const CONTENT: &[(&str, &[&str])] = &[
     ("u9-", &["Button"]),
     ("ui5-", &["Regular", "https://example.com/docs"]),
 ];
-
-/// Names of controls the web app has no message for.
-const NO_MESSAGE: &[&str] = &["Zoom options"];
 
 /// Panels, menus and dialogs, by the shot state that opens each.
 const PLACES: &[&str] = &[
@@ -487,7 +492,7 @@ fn english_left(locale: &str) -> Vec<String> {
                             let content = CONTENT.iter().any(|(start, words)| {
                                 place.starts_with(start) && words.contains(&text.as_str())
                             });
-                            if content || NO_MESSAGE.contains(&text.as_str()) {
+                            if content {
                                 continue;
                             }
                             if let Some(message) = english.message(&text) {
@@ -517,6 +522,70 @@ fn no_english_is_left_in_indonesian() {
 #[test]
 fn no_english_is_left_in_japanese() {
     let left = english_left("ja");
+    assert!(left.is_empty(), "{}", left.join("\n"));
+}
+
+/// The files with `extension` below `folder` that make the window, not its shots.
+fn sources(folder: &std::path::Path, extension: &str, found: &mut Vec<std::path::PathBuf>) {
+    for entry in std::fs::read_dir(folder).expect("folder") {
+        let path = entry.expect("entry").path();
+        let name = path.file_name().unwrap_or_default().to_string_lossy();
+        if path.is_dir() {
+            sources(&path, extension, found);
+        } else if path.extension().is_some_and(|held| held == extension)
+            && !name.contains("shot")
+            && !name.contains("tests")
+        {
+            found.push(path);
+        }
+    }
+}
+
+/// A native text stands in the sources only as the English of its own message. Some of its places
+/// show in no shot (a notice, a file dialog), so the sources are read.
+#[test]
+fn no_native_text_is_written_without_its_message() {
+    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR"));
+    let (mut files, mut left) = (Vec::new(), Vec::new());
+    sources(&root.join("ui"), "slint", &mut files);
+    sources(&root.join("src/shell"), "rs", &mut files);
+    files.extend(["shell.rs", "clipboard.rs"].map(|name| root.join("src").join(name)));
+    assert!(files.len() > 40, "{}", files.len());
+    for file in files {
+        let source = std::fs::read_to_string(&file).expect("read");
+        let source = source.split("#[cfg(test)]").next().unwrap_or_default();
+        for message in NATIVE_MESSAGES {
+            // One word is also a name or a key (`Menu`, `image`). Of a text with slots, a
+            // `format!` would hold the start and a slot.
+            let start = message.english.split('{').next().unwrap_or_default();
+            if !start.trim().contains(' ') && message.key != "exported" {
+                continue;
+            }
+            let end = if start == message.english { '"' } else { '{' };
+            let quoted = format!("\"{start}{end}");
+            for (at, _) in source.match_indices(&quoted) {
+                let line = source[..at].rsplit('\n').next().unwrap_or_default();
+                // The key stands before it, or after it where an engine's text picks the key.
+                let near = |text: &str| {
+                    let keys = NATIVE_MESSAGES
+                        .iter()
+                        .filter(|other| other.english.starts_with(start));
+                    { keys }.any(|other| text.contains(&format!("\"{}\"", other.key)))
+                };
+                let before = source[..at]
+                    .char_indices()
+                    .rev()
+                    .nth(200)
+                    .map_or(0, |(at, _)| at);
+                let after = source[at..].find('\n').map_or(source.len(), |end| at + end);
+                if !near(&source[before..after]) && !line.trim_start().starts_with("//") {
+                    let line = source[..at].matches('\n').count() + 1;
+                    let name = file.strip_prefix(root).unwrap_or(&file).display();
+                    left.push(format!("{name}:{line}: {quoted} (native.{})", message.key));
+                }
+            }
+        }
+    }
     assert!(left.is_empty(), "{}", left.join("\n"));
 }
 

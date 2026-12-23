@@ -536,6 +536,14 @@ impl Shell {
             ),
             _ => set_image_ai_key(&store, &form.provider, key),
         }
+        .map_err(|error| {
+            native(match error.as_str() {
+                "The system credential store is locked" => "keychainLocked",
+                "The system credential store is unavailable" => "keychainUnavailable",
+                _ => "keyNotSaved",
+            })
+            .to_owned()
+        })
     }
 
     /// Keeps the key, when there is a new one, and what else the form holds, and closes it.

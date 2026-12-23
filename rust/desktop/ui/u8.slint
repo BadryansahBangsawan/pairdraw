@@ -665,7 +665,7 @@ export component PhotoPickerPopover inherits Rectangle {
                             alignment: center;
                             padding-top: 4px;
                             MediaBtn {
-                                label: U8.photo-loading ? Lang.t("panels", "searchingIcons", "Searching…") : "Load more";
+                                label: U8.photo-loading ? Lang.t("panels", "searchingIcons", "Searching…") : Lang.t("diagnostics", "showMore", "Show more");
                                 ghost: true;
                                 enabled: !U8.photo-loading;
                                 clicked => { U8.photo-load-more(); }

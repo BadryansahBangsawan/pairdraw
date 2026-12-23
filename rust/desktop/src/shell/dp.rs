@@ -5,7 +5,7 @@
 //! selection colors, shared style pickers, stroke alignment/sides/settings, expanded effects,
 //! extended typography, text content, applied variable mode rows, and document compression.
 
-use crate::shell::language::{fill as fill_slots, tr};
+use crate::shell::language::{fill as fill_slots, native, tr};
 use std::collections::BTreeMap;
 
 use scene_graph::scene::Graph;
@@ -1937,7 +1937,7 @@ pub(super) fn open_dp_menu(
                     tr("panels", "variableModeAutoMixed", "Auto").to_owned(),
                 ),
             ];
-            Some(("Track sizing", options, Some(cur)))
+            Some((native("trackSizing"), options, Some(cur)))
         }
         "grid-child-align-h" | "grid-child-align-v" => {
             let is_h = menu == "grid-child-align-h";
@@ -2033,7 +2033,7 @@ pub(super) fn open_dp_menu(
                 (format!("CURRENT:{rest}"), set_label.to_owned()),
                 (format!("REMOVE:{rest}"), rem_label.to_owned()),
             ];
-            Some(("Size limit", options, None))
+            Some((native("sizeLimit"), options, None))
         }
         "mask-type" => {
             let cur = nodes

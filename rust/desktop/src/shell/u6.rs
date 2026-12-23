@@ -1,7 +1,7 @@
 //! Export dialog, HTML export options, clipboard commands, import prompt, and static Code panel
 //! for `Shell` (milestone 4, slice U6).
 
-use crate::shell::language::{fill as fill_slots, tr, tr_count};
+use crate::shell::language::{export_failed, fill as fill_slots, native, tr, tr_count};
 use std::collections::HashMap;
 use std::path::Path;
 
@@ -321,17 +321,19 @@ impl Shell {
                 Ok(()) => exported += 1,
                 Err(error) => {
                     crate::diagnostics_events::document_failed(self, &error);
-                    self.toast(&format!("Export failed: {error}"), ToastTone::Error);
+                    self.toast(&export_failed(&error), ToastTone::Error);
                     return;
                 }
             }
         }
         if exported > 0 {
-            let msg = if exported == 1 {
-                "Exported 1 file".to_owned()
-            } else {
-                format!("Exported {exported} files")
-            };
+            let msg = tr_count(
+                "native",
+                "exportedFiles",
+                exported,
+                "Exported {count} file",
+                "Exported {count} files",
+            );
             self.toast(&msg, ToastTone::Default);
         }
     }
@@ -597,7 +599,7 @@ impl Shell {
         };
         let (cx, cy) = self.viewport_canvas_center(&app.borrow());
         if !place_files(&mut app.borrow_mut(), &[file], cx, cy)? {
-            return Err(format!("Could not place {name}: it holds no image."));
+            return Err(fill_slots(native("placedNoImage"), &[("name", name)]));
         }
         self.after_panel_edit();
         Ok(())
@@ -786,10 +788,16 @@ impl Shell {
             Ok(()) => {
                 self.u6.code_copied = true;
                 self.refresh_code_panel();
-                self.toast("Copied code", ToastTone::Default);
+                self.toast(tr("common", "copied", "Copied"), ToastTone::Default);
             }
             Err(error) => {
-                self.toast(&format!("Copy failed: {}", error.message), ToastTone::Error);
+                self.toast(
+                    &fill_slots(
+                        tr("code", "copyFailed", "Could not copy: {error}"),
+                        &[("error", &error.message)],
+                    ),
+                    ToastTone::Error,
+                );
             }
         }
     }
@@ -814,8 +822,11 @@ impl Shell {
             ..Default::default()
         };
         match self.export_to_path(&target, "html", &options, Path::new(&path)) {
-            Ok(()) => self.toast(&format!("Exported {suggested}"), ToastTone::Default),
-            Err(error) => self.toast(&format!("Export failed: {error}"), ToastTone::Error),
+            Ok(()) => self.toast(
+                &fill_slots(native("exported"), &[("name", &suggested)]),
+                ToastTone::Default,
+            ),
+            Err(error) => self.toast(&export_failed(&error), ToastTone::Error),
         }
     }
 

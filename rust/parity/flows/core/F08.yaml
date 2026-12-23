@@ -16,8 +16,12 @@ steps:
   - expect: doc
   - field: { region: Auto layout, label: Horizontal gap, value: 24 }
   - expect: doc
-  - field: { region: Auto layout, label: paddingLeft, value: 16 }
-  - field: { region: Auto layout, label: paddingTop, value: 12 }
+  - web:
+      - field: { region: Auto layout, label: paddingLeft, value: 16 }
+      - field: { region: Auto layout, label: paddingTop, value: 12 }
+  - native:
+      - field: { region: Auto layout, label: Left padding, value: 16 }
+      - field: { region: Auto layout, label: Top padding, value: 12 }
   - expect: doc
   - key: alt-shift-a
   - expect: doc

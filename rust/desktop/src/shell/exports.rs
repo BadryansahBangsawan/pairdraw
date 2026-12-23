@@ -4,6 +4,7 @@
 
 use scene_graph::types::{ExportSetting, SceneNode};
 
+use super::language::tr_count;
 use super::panels::{name_of, number_text, sync_rows};
 use super::text_or;
 use crate::{App, ExportRowData, Panels};
@@ -79,7 +80,13 @@ pub(super) fn fill_exports(panels: &Panels<'_>, app: &App, nodes: &[&SceneNode])
     let target = match nodes {
         [] => page.map_or_else(|| "Page".to_owned(), name_of),
         [node] => name_of(node),
-        nodes => format!("{} layers", nodes.len()),
+        nodes => tr_count(
+            "statuses",
+            "layerCount",
+            nodes.len(),
+            "{count} layer",
+            "{count} layers",
+        ),
     };
     panels.set_export_mixed(
         if mixed {

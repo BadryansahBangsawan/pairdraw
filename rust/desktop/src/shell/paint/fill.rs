@@ -2,7 +2,7 @@
 //! `useFill.ts`, the stops of `useGradientStops.ts` and the points of `MeshEditor.vue`. A stroke's
 //! paint is read as a fill and put back over the stroke's own geometry (`applyStrokePaint`).
 
-use crate::shell::language::tr;
+use crate::shell::language::{native, tr};
 use scene_graph::types::{
     Color, Field, Fill, FillType, GradientStop, KeyOrder, Matrix, MeshGradientPoint, Stroke, Vector,
 };
@@ -31,7 +31,7 @@ pub(super) fn gradients() -> [(FillType, &'static str); 4] {
             FillType::GradientRadial,
             tr("panels", "radialGradient", "Radial"),
         ),
-        (FillType::GradientAngular, "Angular"),
+        (FillType::GradientAngular, native("angular")),
         (
             FillType::GradientDiamond,
             tr("shapes", "diamond", "Diamond"),
@@ -84,10 +84,10 @@ impl Category {
     /// The swatch's name (`${category.toLowerCase()} fill`).
     pub(in crate::shell) fn swatch_label(self) -> &'static str {
         match self {
-            Category::Solid => "solid fill",
-            Category::Gradient => "gradient fill",
-            Category::Mesh => "mesh fill",
-            Category::Image => "image fill",
+            Category::Solid => native("solidFill"),
+            Category::Gradient => native("gradientFill"),
+            Category::Mesh => native("meshFill"),
+            Category::Image => native("imageFill"),
         }
     }
 }

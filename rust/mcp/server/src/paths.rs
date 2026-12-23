@@ -2,8 +2,18 @@ use std::fs;
 use std::io;
 use std::path::{Path, PathBuf};
 
-const DIR_NAME_UNIX: &str = "pairdraw";
-const DIR_NAME_MACOS: &str = "Pairdraw";
+/// `PAIRDRAW_DATA_ID` while compiling names a test bundle's own folder, as it does its app data
+/// (`desktop_services::BUNDLE_IDENTIFIER`, which also checks the id).
+const DATA_ID: Option<&str> = option_env!("PAIRDRAW_DATA_ID");
+const DIR_NAME_UNIX: &str = dir_name(DATA_ID, "pairdraw");
+const DIR_NAME_MACOS: &str = dir_name(DATA_ID, "Pairdraw");
+
+const fn dir_name(data_id: Option<&'static str>, usual: &'static str) -> &'static str {
+    match data_id {
+        Some(id) if !id.is_empty() => id,
+        _ => usual,
+    }
+}
 const SOCKET_FILENAME: &str = "mcp.sock";
 const DISCOVERY_FILENAME: &str = "mcp.json";
 
@@ -125,5 +135,20 @@ pub fn resolve_mcp_root(value: Option<&str>) -> String {
             .unwrap_or_else(|_| PathBuf::from("."))
             .to_string_lossy()
             .into_owned()
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_data_id_names_the_folder_and_nothing_else_does() {
+        assert_eq!(dir_name(None, "Pairdraw"), "Pairdraw");
+        assert_eq!(dir_name(Some(""), "pairdraw"), "pairdraw");
+        assert_eq!(dir_name(Some("a.test"), "Pairdraw"), "a.test");
+        let id = option_env!("PAIRDRAW_DATA_ID").filter(|id| !id.is_empty());
+        assert_eq!(DIR_NAME_MACOS, id.unwrap_or("Pairdraw"));
+        assert_eq!(DIR_NAME_UNIX, id.unwrap_or("pairdraw"));
     }
 }

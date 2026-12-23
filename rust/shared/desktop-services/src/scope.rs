@@ -10,9 +10,35 @@ use std::fs;
 use std::io::{self, ErrorKind};
 use std::path::{Component, Path, PathBuf};
 
-/// The bundle id `desktop/tauri.conf.json` names. `$APPLOCALDATA` is the local data directory
-/// plus this id (`tauri::path::PathResolver::app_local_data_dir`).
-pub const BUNDLE_IDENTIFIER: &str = "engineer.badry.pairdraw";
+/// The bundle id `desktop/tauri.conf.json` names, and the installed app's data folder.
+const INSTALLED_IDENTIFIER: &str = "engineer.badry.pairdraw";
+
+/// The id the app's data goes by. `$APPLOCALDATA` is the local data directory plus this id
+/// (`tauri::path::PathResolver::app_local_data_dir`). It is the installed app's, unless
+/// `PAIRDRAW_DATA_ID` was set while compiling, which gives a test bundle data of its own.
+pub const BUNDLE_IDENTIFIER: &str = bundle_identifier(option_env!("PAIRDRAW_DATA_ID"));
+
+/// `data_id`, or the installed app's id when there is none. An id that is not one plain folder
+/// name stops the build.
+const fn bundle_identifier(data_id: Option<&'static str>) -> &'static str {
+    let Some(id) = data_id else {
+        return INSTALLED_IDENTIFIER;
+    };
+    let bytes = id.as_bytes();
+    if bytes.is_empty() {
+        return INSTALLED_IDENTIFIER;
+    }
+    let mut at = 0;
+    while at < bytes.len() {
+        let byte = bytes[at];
+        assert!(
+            byte.is_ascii_alphanumeric() || matches!(byte, b'-' | b'_') || byte == b'.' && at > 0,
+            "PAIRDRAW_DATA_ID takes letters, digits, '.', '-' and '_', and no leading '.'"
+        );
+        at += 1;
+    }
+    id
+}
 
 /// Names inside `$APPLOCALDATA` that `fs:deny-default` refuses. Directory entries cover the
 /// directory and everything inside it; `cookies` and `hsts-storage.sqlite` are files there.
@@ -126,14 +152,17 @@ fn denied_directories(roots: &WriteRoots) -> Vec<PathBuf> {
     ]
 }
 
-fn is_webview_data(path: &Path, roots: &WriteRoots) -> bool {
-    let root = normalized(&roots.local_data.join(BUNDLE_IDENTIFIER));
-    WEBVIEW_DATA
-        .iter()
-        .any(|entry| is_within(&root.join(entry), path))
+/// Of the installed app, and of this build when its data has an id of its own.
+fn is_webview_data(path: &Path, roots: &WriteRoots, own: &str) -> bool {
+    [INSTALLED_IDENTIFIER, own].iter().any(|id| {
+        let root = normalized(&roots.local_data.join(id));
+        WEBVIEW_DATA
+            .iter()
+            .any(|entry| is_within(&root.join(entry), path))
+    })
 }
 
-fn is_discovery_file(path: &Path, roots: &WriteRoots) -> bool {
+fn is_discovery_file(path: &Path, roots: &WriteRoots, own: &str) -> bool {
     let path = normalized(path);
     let mut denied = vec![
         roots
@@ -144,6 +173,21 @@ fn is_discovery_file(path: &Path, roots: &WriteRoots) -> bool {
     ];
     if let Some(runtime) = &roots.runtime {
         denied.push(runtime.join("pairdraw/mcp.json"));
+    }
+    // The MCP folder of a build with data of its own goes by its id.
+    if own != INSTALLED_IDENTIFIER {
+        denied.extend([
+            roots
+                .home
+                .join("Library/Application Support")
+                .join(own)
+                .join("mcp.json"),
+            roots.local_data.join(own).join("mcp.json"),
+            roots.home.join(format!(".{own}")).join("mcp.json"),
+        ]);
+        if let Some(runtime) = &roots.runtime {
+            denied.push(runtime.join(own).join("mcp.json"));
+        }
     }
     denied.iter().any(|candidate| normalized(candidate) == path)
 }
@@ -176,17 +220,74 @@ pub fn normalized(path: &Path) -> PathBuf {
 /// Refuses a path the write scope denies (hidden names, startup folders, discovery files and
 /// webview data).
 pub fn ensure_allowed(path: &Path, roots: &WriteRoots) -> io::Result<()> {
+    ensure_allowed_for(path, roots, BUNDLE_IDENTIFIER)
+}
+
+fn ensure_allowed_for(path: &Path, roots: &WriteRoots, own: &str) -> io::Result<()> {
     let path = normalized(path);
     let hidden = has_hidden_component(&path);
-    let discovery = is_discovery_file(&path, roots);
+    let discovery = is_discovery_file(&path, roots, own);
     let denied = denied_directories(roots)
         .iter()
         .any(|directory| is_within(&normalized(directory), &path));
-    if hidden || discovery || denied || is_webview_data(&path, roots) {
+    if hidden || discovery || denied || is_webview_data(&path, roots, own) {
         return Err(io::Error::new(
             ErrorKind::PermissionDenied,
             "Saving there is not allowed.",
         ));
     }
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// No folder of the machine: the checks only compare names.
+    fn roots() -> WriteRoots {
+        WriteRoots {
+            home: "/nowhere/home".into(),
+            data: "/nowhere/data".into(),
+            local_data: "/nowhere/local".into(),
+            document: "/nowhere/home/Documents".into(),
+            runtime: Some("/nowhere/run".into()),
+        }
+    }
+
+    #[test]
+    fn without_a_data_id_the_names_are_the_installed_apps() {
+        for unset in [None, Some("")] {
+            assert_eq!(bundle_identifier(unset), "engineer.badry.pairdraw");
+        }
+        assert_eq!(
+            app_data_dir(&roots()),
+            roots()
+                .data
+                .join(bundle_identifier(option_env!("PAIRDRAW_DATA_ID")))
+        );
+    }
+
+    #[test]
+    fn a_data_id_names_the_data_and_keeps_the_installed_apps_files_refused() {
+        let own = bundle_identifier(Some("engineer.badry.pairdraw.test"));
+        assert_eq!(own, "engineer.badry.pairdraw.test");
+        let roots = roots();
+        let home = &roots.home;
+        for refused in [
+            roots.local_data.join("engineer.badry.pairdraw/cookies"),
+            roots.local_data.join(own).join("cookies"),
+            home.join("Library/Application Support/Pairdraw/mcp.json"),
+            home.join("Library/Application Support")
+                .join(own)
+                .join("mcp.json"),
+            roots.local_data.join(own).join("mcp.json"),
+        ] {
+            assert!(
+                ensure_allowed_for(&refused, &roots, own).is_err(),
+                "{refused:?}"
+            );
+        }
+        let notes = roots.local_data.join("notes.fig");
+        assert!(ensure_allowed_for(&notes, &roots, own).is_ok());
+    }
 }

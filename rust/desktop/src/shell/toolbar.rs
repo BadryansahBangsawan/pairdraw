@@ -331,7 +331,7 @@ impl Shell {
                     shortcut: if is_action(entry) {
                         Default::default()
                     } else {
-                        tool_shortcut(entry).into()
+                        tool_shortcut(entry, "design").into()
                     },
                     hidden: layout.hidden.contains(&entry),
                     pinned: entry == PINNED_TOOLBAR_ENTRY,

@@ -12,8 +12,29 @@ use std::sync::Mutex;
 
 use serde::{Deserialize, Serialize};
 
-/// The keychain service every Pairdraw credential is stored under.
-pub const CREDENTIAL_SERVICE: &str = "engineer.badry.pairdraw.credentials";
+use crate::scope::BUNDLE_IDENTIFIER;
+
+const SERVICE_SUFFIX: &str = ".credentials";
+const SERVICE_LENGTH: usize = BUNDLE_IDENTIFIER.len() + SERVICE_SUFFIX.len();
+const SERVICE_BYTES: [u8; SERVICE_LENGTH] = {
+    let (id, suffix) = (BUNDLE_IDENTIFIER.as_bytes(), SERVICE_SUFFIX.as_bytes());
+    let mut out = [0; SERVICE_LENGTH];
+    let mut at = 0;
+    while at < SERVICE_LENGTH {
+        out[at] = if at < id.len() {
+            id[at]
+        } else {
+            suffix[at - id.len()]
+        };
+        at += 1;
+    }
+    out
+};
+/// The keychain service every Pairdraw credential is stored under: `<id>.credentials`.
+pub const CREDENTIAL_SERVICE: &str = match std::str::from_utf8(&SERVICE_BYTES) {
+    Ok(service) => service,
+    Err(_) => panic!("the data id is ASCII"),
+};
 /// The account the availability probe checks.
 pub const AVAILABILITY_ACCOUNT: &str = "v1:system:default:availability";
 /// The longest a reference segment may be.
@@ -321,7 +342,11 @@ mod tests {
             account_for(&reference()).expect("valid reference"),
             "v1:openai-compatible:default:api-key"
         );
-        assert_eq!(CREDENTIAL_SERVICE, "engineer.badry.pairdraw.credentials");
+        let id = option_env!("PAIRDRAW_DATA_ID").filter(|id| !id.is_empty());
+        assert_eq!(
+            CREDENTIAL_SERVICE,
+            format!("{}.credentials", id.unwrap_or("engineer.badry.pairdraw"))
+        );
         assert_eq!(AVAILABILITY_ACCOUNT, "v1:system:default:availability");
     }
 

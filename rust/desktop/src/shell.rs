@@ -1483,6 +1483,9 @@ impl Shell {
 
     /// Whether the command `id` (editor, view or app) can run now.
     pub fn can_run(&self, id: &str) -> bool {
+        if id == "selection.delete" && self.delete_has_a_part() {
+            return true;
+        }
         if let Some(enabled) = commands::shell_enabled(self, id) {
             return enabled;
         }
@@ -1497,6 +1500,9 @@ impl Shell {
     /// Whether the native menu item `id` is enabled.
     fn item_enabled(&self, entry: &NativeEntry, state: &MenuInputState) -> bool {
         let id = entry.id.as_str();
+        if id == "selection.delete" && self.delete_has_a_part() {
+            return true;
+        }
         self.can_run(id) && menu_disabled(id, state) != Some(true)
     }
 
@@ -1582,6 +1588,12 @@ impl Shell {
             self.flush_icon_color();
         }
         self.comp_settle();
+        // Edit > Delete and its key: a picked guide or path point goes before any layer.
+        if id == "selection.delete"
+            && (self.delete_picked_guide("Backspace") || self.delete_path_part(false))
+        {
+            return true;
+        }
         let ran = if let Some(ran) = commands::dispatch(self, id) {
             ran
         } else {
@@ -1756,10 +1768,16 @@ impl Shell {
         self.dispatch(self.menu_command(&entry.id));
     }
 
+    /// `state.documentKind` of the tab in front: "design" or "board".
+    fn document_kind(&self) -> &'static str {
+        self.app()
+            .map_or("design", |app| app.borrow().editor.view.document_kind)
+    }
+
     /// The registry's input state for a key on the canvas.
     fn shortcut_state(&self) -> ShortcutState {
         let view = if self.playing() { "play" } else { "design" };
-        let facts = profile_facts("design", view);
+        let facts = profile_facts(self.document_kind(), view);
         let typing = self
             .app()
             .is_some_and(|app| app.borrow().input.text.is_some());
@@ -1857,7 +1875,7 @@ impl Shell {
         for fired in resolution.fired {
             match fired {
                 FiredShortcut::Tool { tool, .. } => {
-                    let facts = profile_facts("design", "design");
+                    let facts = profile_facts(self.document_kind(), "design");
                     if let Some((_, name)) = facts.tool_keys.iter().find(|(_, name)| *name == tool)
                         && let Some(app) = self.app()
                     {

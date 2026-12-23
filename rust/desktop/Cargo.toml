@@ -30,6 +30,11 @@ path = "tests/keys.rs"
 harness = false
 
 [[test]]
+name = "keys2"
+path = "tests/keys2.rs"
+harness = false
+
+[[test]]
 name = "browser_wry"
 path = "tests/browser_wry.rs"
 harness = false

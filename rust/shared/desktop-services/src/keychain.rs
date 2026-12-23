@@ -99,7 +99,11 @@ mod tests {
 
     #[test]
     fn uses_the_ts_service_name() {
-        assert_eq!(CREDENTIAL_SERVICE, "engineer.badry.pairdraw.credentials");
+        let id = option_env!("PAIRDRAW_DATA_ID").filter(|id| !id.is_empty());
+        assert_eq!(
+            CREDENTIAL_SERVICE,
+            format!("{}.credentials", id.unwrap_or("engineer.badry.pairdraw"))
+        );
         let backend = KeyringCredentialBackend::new();
         let store: CredentialStore<KeyringCredentialBackend> = backend.into();
         assert!(!store.access_paused());

@@ -61,8 +61,22 @@ pub(super) fn tool_label(tool: &str) -> &'static str {
     }
 }
 
-/// `toolShortcuts` (`TOOL_SHORTCUTS` read back per tool).
-pub(super) fn tool_shortcut(tool: &str) -> &'static str {
+/// `toolShortcuts` (`TOOL_SHORTCUTS`, on a board `BOARD_TOOL_SHORTCUTS`, read back per tool).
+pub(super) fn tool_shortcut(tool: &str, kind: &str) -> &'static str {
+    if kind == "board" {
+        return match tool {
+            "SELECT" => "V",
+            "HAND" => "H",
+            "STICKY" => "S",
+            "SECTION" => "⇧S",
+            "SHAPE_WITH_TEXT" => "R",
+            "CONNECTOR" => "X",
+            "TEXT" => "T",
+            "COMMENT" => "C",
+            "ZOOM" => "Z",
+            _ => "",
+        };
+    }
     match tool {
         "SELECT" => "V",
         "SCALE" => "K",
@@ -112,8 +126,8 @@ pub(super) fn tool_icon(tool: &str) -> slint::Image {
 }
 
 /// `toolTip(label, shortcut)` (`src/app/editor/toolbar/shortcuts.ts`): `Label (K)`.
-fn tool_tip(tool: &str) -> String {
-    let shortcut = tool_shortcut(tool);
+fn tool_tip(tool: &str, kind: &str) -> String {
+    let shortcut = tool_shortcut(tool, kind);
     if shortcut.is_empty() {
         tool_label(tool).to_owned()
     } else {
@@ -222,12 +236,13 @@ impl Shell {
         {
             app.fit_empty_label();
         }
-        let (tool, text) = match &app {
+        let (tool, text, kind) = match &app {
             Some(app) => {
                 let app = app.borrow();
-                (app.editor.view.active_tool, app.input.text.clone())
+                let view = &app.editor.view;
+                (view.active_tool, app.input.text.clone(), view.document_kind)
             }
-            None => ("SELECT", None),
+            None => ("SELECT", None, "design"),
         };
         let shape_kind = self.shape_tool_kind();
         let selection = |group: &[&'static str]| -> &'static str {
@@ -253,7 +268,7 @@ impl Shell {
                 ToolButtonData {
                     id: shown.into(),
                     label: tool_label(shown).into(),
-                    tip: tool_tip(shown).into(),
+                    tip: tool_tip(shown, kind).into(),
                     // `ShapeToolButton`: the kind picked last.
                     icon: if shown == "SHAPE_WITH_TEXT" {
                         shape_kind_icon(shape_kind)
@@ -313,7 +328,7 @@ impl Shell {
                         .map(|member| FlyoutRow {
                             id: (*member).into(),
                             label: tool_label(member).into(),
-                            shortcut: tool_shortcut(member).into(),
+                            shortcut: tool_shortcut(member, kind).into(),
                             icon: tool_icon(member),
                             checked: selection(g) == *member,
                         })
@@ -802,20 +817,9 @@ impl Shell {
             return true;
         }
         if matches!(event.code.as_str(), "Delete" | "Backspace")
-            && app.borrow().input.text.is_none()
+            && self.delete_picked_guide(&event.code)
         {
-            let taken = app.borrow_mut().delete_guide(&event.code);
-            match taken {
-                Ok(false) => {}
-                Ok(true) => {
-                    self.after_panel_edit();
-                    return true;
-                }
-                Err(error) => {
-                    self.toast(&error, super::ToastTone::Error);
-                    return true;
-                }
-            }
+            return true;
         }
         if (event.code == "Enter" || event.code == "Escape") && app.borrow().editor.pen_active() {
             let result = {
@@ -1037,6 +1041,35 @@ impl Shell {
         self.refresh_menu();
         (self.redraw)();
         true
+    }
+
+    /// The selected ruler guide goes, unless a text is being typed. Returns whether one was.
+    pub fn delete_picked_guide(&mut self, code: &str) -> bool {
+        let Some(app) = self.app() else { return false };
+        if app.borrow().input.text.is_some() {
+            return false;
+        }
+        let taken = app.borrow_mut().delete_guide(code);
+        match taken {
+            Ok(false) => return false,
+            Ok(true) => self.after_panel_edit(),
+            Err(error) => self.toast(&error, super::ToastTone::Error),
+        }
+        true
+    }
+
+    /// Whether Delete has a ruler guide or a part of the open path to take, with or without a
+    /// selected layer.
+    pub(super) fn delete_has_a_part(&self) -> bool {
+        let Some(app) = self.app() else { return false };
+        let app = app.borrow();
+        app.input.text.is_none()
+            && (app.selected_guide.is_some()
+                || app.input.gesture.node_edit.as_ref().is_some_and(|path| {
+                    !path.selected_vertices.is_empty()
+                        || !path.selected_segments.is_empty()
+                        || !path.selected_handles.is_empty()
+                }))
     }
 
     /// `smartDelete`: the selected parts of the path being edited. Returns whether there were any.

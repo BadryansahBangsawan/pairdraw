@@ -893,6 +893,20 @@ fn state() -> String {
             app.input.space_held,
             app.play.is_some(),
         );
+        if let Some(path) = app.input.gesture.node_edit.as_ref() {
+            let _ = write!(
+                out,
+                " path {} {:?} {:?} {:?}",
+                path.cut_tool,
+                path.selected_vertices,
+                app.input
+                    .open_path(app.document.graph())
+                    .map(|path| &path.segments),
+                app.input
+                    .open_path(app.document.graph())
+                    .map(|path| &path.vertices),
+            );
+        }
     }
     let ui5 = window.global::<UI5>();
     let _ = write!(
@@ -924,6 +938,40 @@ fn state() -> String {
 }
 
 /// A document on which the shortcut `id` has something to do.
+/// An open path drawn with the pen, in path editing with its two end points picked.
+fn pick_the_ends_of_a_path() {
+    let shell = headless_shell().expect("shell");
+    let click = |x: f64, y: f64, shift: bool| {
+        // Two clicks in a row are not a double-click.
+        std::thread::sleep(std::time::Duration::from_millis(520));
+        let at = {
+            let app = headless_app().expect("app");
+            app.borrow().viewport.canvas_to_screen(x, y)
+        };
+        let modifiers = Modifiers {
+            shift,
+            ..Modifiers::default()
+        };
+        for kind in [PointerKind::Down, PointerKind::Up] {
+            shell
+                .borrow_mut()
+                .canvas_pointer(kind, at.0, at.1, 0, modifiers);
+        }
+        settle();
+    };
+    shell.borrow_mut().choose_tool("PEN");
+    for (x, y) in [(150.0, 400.0), (300.0, 400.0), (300.0, 500.0)] {
+        click(x, y, false);
+    }
+    enter();
+    shell.borrow_mut().choose_tool("SELECT");
+    if !headless_app().expect("app").borrow().path_open() {
+        enter();
+    }
+    click(150.0, 400.0, false);
+    click(300.0, 500.0, true);
+}
+
 fn set_up(id: &str) {
     open(MANY_LAYERS);
     {
@@ -984,6 +1032,9 @@ fn set_up(id: &str) {
             select(&["Three"]);
         }
         "remove-auto-layout" => select(&["Flow"]),
+        "vector-cut-tool" | "vector-join" | "vector-nudge" | "vector-nudge-further" => {
+            pick_the_ends_of_a_path();
+        }
         "selection.detachInstance"
         | "selection.goToMainComponent"
         | "selection.resetInstanceOverrides"

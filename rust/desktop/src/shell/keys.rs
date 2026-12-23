@@ -326,7 +326,7 @@ impl Shell {
         let mut sections = vec![section(
             "tools",
             text_or("commands", "shortcutSheetTools", "Tools"),
-            tool_entries(platform),
+            tool_entries(platform, self.document_kind()),
         )];
         for (index, group) in self.top_menus().iter().enumerate() {
             let entries: Vec<SheetMenuEntry> = group.items.iter().map(sheet_entry).collect();
@@ -350,6 +350,11 @@ impl Shell {
             canvas_entries(platform),
         ));
         add_other_keys(&mut sections, key_platform(), platform);
+        sections.push(section(
+            "vector-edit",
+            text_or("commands", "shortcutSheetVectorEdit", "Vector edit mode"),
+            vector_entries(platform),
+        ));
         shortcut_sheet_sections(&sections)
     }
 }
@@ -388,8 +393,8 @@ fn sheet_entry(view: &ui_commands::MenuEntryView) -> SheetMenuEntry {
 }
 
 /// The tools with a key, in toolbar order, and the hand held with Space.
-fn tool_entries(platform: ShortcutPlatform) -> Vec<ShortcutSheetEntry> {
-    let facts = ui_commands::profile_facts("design", "design");
+fn tool_entries(platform: ShortcutPlatform, kind: &str) -> Vec<ShortcutSheetEntry> {
+    let facts = ui_commands::profile_facts(kind, "design");
     let keyed = |tool: &str| {
         let keys: Vec<String> = facts
             .tool_keys
@@ -501,6 +506,31 @@ fn canvas_entries(platform: ShortcutPlatform) -> Vec<ShortcutSheetEntry> {
     ]
     .into_iter()
     .flatten()
+    .collect()
+}
+
+/// `vectorEditEntries`: the keys of path editing (`node-edit.ts`).
+fn vector_entries(platform: ShortcutPlatform) -> Vec<ShortcutSheetEntry> {
+    [
+        ("vector-cut-tool", "vectorCutTool", "Cut tool", "X"),
+        (
+            "vector-join",
+            "vectorJoinEndpoints",
+            "Join end points",
+            "MOD+J",
+        ),
+        ("vector-nudge", "vectorNudgePoints", "Nudge points", "←→↑↓"),
+        (
+            "vector-nudge-further",
+            "vectorNudgePointsFurther",
+            "Nudge points further",
+            "SHIFT+←→↑↓",
+        ),
+    ]
+    .into_iter()
+    .filter_map(|(id, key, english, token)| {
+        entry(id, text_or("commands", key, english), token, platform)
+    })
     .collect()
 }
 

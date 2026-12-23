@@ -317,25 +317,36 @@ const GLOBAL_ENTRIES: [&str; 7] = [
     "previous-tab",
 ];
 
-/// Whether a focused text field needs `accelerator` for itself: every key that types or edits
-/// (no ⌘ or ⌃; Option types a character on macOS), and the edit keys ⌘C, X, V, A, Z, ⇧Z and Y.
-fn field_needs(accelerator: &str) -> bool {
-    let mut parts: Vec<&str> = accelerator.split('+').collect();
-    let key = parts.pop().unwrap_or("");
-    let command = parts.iter().any(|part| {
+/// The items whose ⌘ or ⌃ key still runs while a text field or the canvas text has the keyboard:
+/// files, tabs, the window and the app's own switches (`APP_LEVEL_SHORTCUTS` and the global ones
+/// of `registry.ts`).
+const TYPING_ENTRIES: [&str; 13] = [
+    "new",
+    "new-tab",
+    "open",
+    "close",
+    "quit",
+    "save",
+    "save-as",
+    "settings",
+    "toggle-ui",
+    "next-tab",
+    "previous-tab",
+    "zoom-in",
+    "zoom-out",
+];
+
+/// Whether a focused text field needs `entry`'s key for itself: every key that types or edits
+/// (no ⌘ or ⌃; Option types a character on macOS), and every other key but the app's own, so ⌘B
+/// formats the letters picked and ⌘D leaves the layers alone (`fieldKeepsKey`).
+fn field_needs(entry: &NativeEntry, accelerator: &str) -> bool {
+    let command = accelerator.split('+').any(|part| {
         matches!(
-            *part,
+            part,
             "CmdOrCtrl" | "CommandOrControl" | "Cmd" | "Command" | "Super" | "Ctrl" | "Control"
         )
     });
-    if !command {
-        return true;
-    }
-    match parts.as_slice() {
-        [_] => matches!(key, "C" | "X" | "V" | "A" | "Z" | "Y"),
-        [_, "Shift"] | ["Shift", _] => key == "Z",
-        _ => false,
-    }
+    !command || !TYPING_ENTRIES.contains(&entry.id.as_str())
 }
 
 /// The states of `MenuWindow` in which an item gives its key up. Slint matches a menu bar's
@@ -344,7 +355,7 @@ fn field_needs(accelerator: &str) -> bool {
 fn key_given_up(entry: &NativeEntry) -> Option<String> {
     let accelerator = entry.accelerator.as_deref()?;
     let mut states = Vec::new();
-    if field_needs(accelerator) {
+    if field_needs(entry, accelerator) {
         states.push("root.menu-typing");
     }
     if matches!(entry.id.as_str(), "edit.undo" | "edit.redo") {

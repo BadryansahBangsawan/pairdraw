@@ -262,10 +262,10 @@ impl Shell {
             }
             self.flyout_selected
                 .iter()
-                .find(|(first, _)| *first == group[0])
+                .find(|(first, chosen)| *first == group[0] && group.contains(chosen))
                 .map_or(group[0], |(_, chosen)| *chosen)
         };
-        let groups = self.toolbar_layout().shown();
+        let groups = self.toolbar_groups();
         let tools: Vec<ToolButtonData> = groups
             .iter()
             .map(|group| {
@@ -304,9 +304,15 @@ impl Shell {
                 .map(|group| if group.len() > 1 { 44.0 } else { 32.0 })
                 .sum()
         };
+        // Without its button the picker opens over the bar and the pill above it.
+        let icon_top = if groups.iter().any(|group| group.contains(&"insert-icon")) {
+            6.0 + above("insert-icon")
+        } else {
+            -40.0
+        };
         window
             .global::<crate::ToolbarUi>()
-            .set_insert_icon_top(6.0 + above("insert-icon"));
+            .set_insert_icon_top(icon_top);
         window
             .global::<crate::ToolbarUi>()
             .set_shape_top(6.0 + above("SHAPE_WITH_TEXT"));
@@ -323,6 +329,8 @@ impl Shell {
                 }
                 window.set_text_editing(true);
             }
+            // A live field of the playing prototype types with it.
+            None if self.types_in_play() => {}
             None => {
                 window.set_text_editing(false);
                 if !window.get_edit_text().is_empty() {
@@ -362,6 +370,9 @@ impl Shell {
             Some(app) if (app.borrow().play()).is_some_and(|play| play.islands().over()) => {
                 cursor::of_gesture("pointer")
             }
+            Some(app) if (app.borrow().play()).is_some_and(|play| play.islands().over_text()) => {
+                cursor::of_gesture("text")
+            }
             Some(app) => {
                 let app = app.borrow();
                 let panning = matches!(
@@ -397,7 +408,7 @@ impl Shell {
             return;
         };
         self.eyedropper_dropped();
-        let groups = self.toolbar_layout().shown();
+        let groups = self.toolbar_groups();
         if let Some(group) = groups.iter().find(|g| g.contains(name)) {
             self.flyout_selected.retain(|(first, _)| *first != group[0]);
             self.flyout_selected.push((group[0], name));
@@ -448,7 +459,7 @@ impl Shell {
 
     /// A flyout's chevron: opens its menu, or closes it when it is open.
     pub fn toggle_flyout(&mut self, tool: &str) {
-        let groups = self.toolbar_layout().shown();
+        let groups = self.toolbar_groups();
         let group = groups
             .iter()
             .position(|g| g.contains(&tool))
@@ -780,6 +791,9 @@ impl Shell {
 
     /// The text field's text or caret changed.
     pub fn text_edited(&mut self, text: &str, cursor: usize, anchor: usize) {
+        if self.play_typed(text, cursor, anchor) {
+            return;
+        }
         let Some(app) = self.app() else { return };
         match app.borrow_mut().text_edited(text, cursor, anchor) {
             Ok(false) => return,

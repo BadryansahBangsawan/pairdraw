@@ -2,18 +2,22 @@
 //! top-level layer that holds a switch, a slider, a checkbox and the like draws in the states its
 //! controls are in, and they answer the pointer and the keys. The document never changes.
 //!
-//! Left out: typing into text and number fields, and shaders.
+//! Left out: shaders.
 
 use std::collections::{BTreeSet, HashMap};
+use std::rc::Rc;
 
 use core_editor::e4::play::{InstanceState, play_island_roots, reflow, resolve_play_state};
 use core_editor::layout::{State as LayoutState, compute_all_layouts};
+use core_font_host::FontHost;
 use core_prototype::play::pointer_path;
 use dom_css_components::fields::{RangeModel, number_settings};
 use dom_css_graph::controls::behaviour_controls;
 use js_value::JsValue;
 use scene_graph::scene::Graph;
 use scene_graph::types::{JsString, NodeField, NodePatch, Slot};
+
+use super::fields::{self, Text, Typing};
 
 type Outcome<T> = Result<T, String>;
 
@@ -53,8 +57,14 @@ struct Control {
     booleans: Vec<(String, bool)>,
     choice: Option<usize>,
     number: f64,
+    /// The text layers that are inputs, with what they hold (`ControlState.texts`).
+    texts: Vec<Text>,
     hovered: bool,
     pressed: bool,
+    /// Whether it shows focus: from the keyboard, or always for a text field.
+    focused: bool,
+    /// The item of a group that had the keys last (`currentTabStopId`).
+    last: Option<usize>,
 }
 
 impl Control {
@@ -89,6 +99,28 @@ impl Control {
                 // A radio group always has one radio on; other groups may have none.
                 .or((kind == "radioGroup").then_some(0)),
         };
+        // `initialTexts`: a field drawn empty starts empty, its text the placeholder.
+        let filled = member(&model, "booleans").and_then(|all| member(all, "filled"));
+        let empty = filled.is_some_and(|filled| !is_true(member(filled, "designed")));
+        let mut texts = Vec::new();
+        if let Some(JsValue::Object(record)) = member(&model, "texts") {
+            for (_, value) in record.iter() {
+                let Some(path) = text(member(value, "path")) else {
+                    continue;
+                };
+                let designed = text(member(value, "designed"))
+                    .map_or_else(String::new, |text| text.to_string());
+                texts.push(Text {
+                    path,
+                    value: if empty {
+                        String::new()
+                    } else {
+                        designed.clone()
+                    },
+                    placeholder: filled.is_some().then_some(designed),
+                });
+            }
+        }
         Control {
             items: (items.iter())
                 .filter_map(|item| text(member(item, "path")))
@@ -100,8 +132,11 @@ impl Control {
             model,
             booleans,
             choice,
+            texts,
             hovered: false,
             pressed: false,
+            focused: false,
+            last: None,
         }
     }
 
@@ -114,6 +149,11 @@ impl Control {
             Some(value) => value.1 = on,
             None => self.booleans.push((id.to_owned(), on)),
         }
+    }
+
+    /// A text field, textarea or number field (`TEXT_INPUTS`).
+    fn is_field(&self) -> bool {
+        matches!(self.kind.as_str(), "textField" | "textarea" | "numberField")
     }
 
     /// `isDisabled`: its disabled value is on, or it is drawn disabled.
@@ -131,6 +171,12 @@ impl Control {
     fn shown(&self) -> InstanceState {
         let mut state = InstanceState::default();
         for (id, on) in &self.booleans {
+            // The Filled value follows whether the field holds text.
+            let on = &if id == "filled" && self.is_field() {
+                (self.texts.first()).is_some_and(|text| !text.value.is_empty())
+            } else {
+                *on
+            };
             let Some(model) = member(&self.model, "booleans").and_then(|all| member(all, id))
             else {
                 continue;
@@ -170,6 +216,8 @@ impl Control {
                 "pressed"
             } else if self.hovered {
                 "hover"
+            } else if self.focused {
+                "focus"
             } else {
                 "rest"
             };
@@ -208,6 +256,31 @@ impl Control {
         })
     }
 
+    /// `handleChangingValue` of Reka's number field: `steps` from the number `from`, or from the
+    /// least one when it is none.
+    fn step(&mut self, from: Option<f64>, steps: f64) {
+        let least = self.range.as_ref().map_or(0.0, |range| range.min);
+        let size = self.range.as_ref().map_or(1.0, |range| range.step);
+        let Some(from) = from else {
+            self.settle(least);
+            return;
+        };
+        self.settle(from);
+        let snapped = self.number;
+        // Off the steps, the next step of its way counts as the first.
+        let reached = (snapped - from) * steps > 0.0;
+        self.settle(snapped + (steps - if reached { steps.signum() } else { 0.0 }) * size);
+    }
+
+    /// A number the field takes: on the steps, inside the range.
+    fn settle(&mut self, value: f64) {
+        if self.range.is_some() {
+            self.slide_to(value);
+        } else {
+            self.number = value.round();
+        }
+    }
+
     /// `updateValues` of Reka's slider: the value on the steps, inside the range.
     fn slide_to(&mut self, value: f64) {
         let Some(range) = &self.range else { return };
@@ -240,7 +313,24 @@ enum Act {
         again: bool,
     },
     Slide,
+    /// The text layer of a field: the press puts the caret there.
+    Type,
+    /// A number field's button, up or down.
+    Step(bool),
 }
+
+/// The element that has the keys: a button, a slider's thumb, or a field's input.
+#[derive(Clone, Debug)]
+struct Focus {
+    target: Target,
+    /// Its layer, by path.
+    layer: JsString,
+    /// Whether it shows a ring (`:focus-visible`).
+    ring: bool,
+}
+
+/// An element that takes the keys, by its layer, with what they do there.
+type Stop = (JsString, (usize, Act));
 
 /// A control by its place in the lists.
 type Place = (usize, usize);
@@ -262,6 +352,8 @@ fn projected(
     layout: &mut LayoutState,
     root: &JsString,
     controls: &[Control],
+    typing: Option<(usize, &mut Typing)>,
+    host: Option<&Rc<FontHost>>,
 ) -> Outcome<Graph> {
     let states: Vec<(JsString, InstanceState)> = controls
         .iter()
@@ -280,8 +372,18 @@ fn projected(
     if hidden {
         compute_all_layouts(layout, &mut graph, Some(root))?;
     }
-    for control in controls {
+    let mut typing = typing;
+    for (index, control) in controls.iter().enumerate() {
         place_parts(&mut graph, root, control)?;
+        for text in &control.texts {
+            let typing = (typing.as_mut())
+                .filter(|(owner, typing)| *owner == index && typing.path == text.path)
+                .map(|(_, typing)| &mut **typing);
+            let number = (control.kind == "numberField").then_some(control.number);
+            if control.is_field() {
+                fields::place(&mut graph, root, text, number, typing, host)?;
+            }
+        }
     }
     Ok(graph)
 }
@@ -352,6 +454,19 @@ impl Island {
             };
             return Some((index, act));
         }
+        if control.is_field() {
+            if control.texts.iter().any(|text| text.path == *layer) {
+                return Some((index, Act::Type));
+            }
+            if control.kind == "numberField" {
+                for (part, up) in [("increment", true), ("decrement", false)] {
+                    if control.part(part).as_ref() == Some(layer) {
+                        return Some((index, Act::Step(up)));
+                    }
+                }
+            }
+            return None;
+        }
         if control.path != *layer {
             return None;
         }
@@ -372,9 +487,99 @@ impl Island {
         Some((index, act))
     }
 
+    /// What the keys do on `layer`, if it takes them (`tabindex`).
+    fn focusable(&self, layer: &JsString) -> Option<(usize, Act)> {
+        (0..self.controls.len()).find_map(|index| {
+            let (owner, act) = if self.controls[index].kind == "slider" {
+                let thumb = self.controls[index].part("thumb");
+                (thumb.as_ref() == Some(layer)).then_some((index, Act::Slide))?
+            } else {
+                self.act_on(index, layer)
+                    .filter(|(_, act)| !matches!(act, Act::Step(_)))?
+            };
+            let off = self.controls[index].disabled() || self.controls[owner].disabled();
+            (!off).then_some((owner, act))
+        })
+    }
+
+    /// Every element that takes the keys, in the order of the layers.
+    fn stops(&self) -> Outcome<Vec<Stop>> {
+        let mut stops = Vec::new();
+        self.walk(&self.root, &mut stops)?;
+        Ok(stops)
+    }
+
+    fn walk(&self, id: &JsString, stops: &mut Vec<Stop>) -> Outcome<()> {
+        let shows = |node: &scene_graph::types::SceneNode| node.visible.value() == Some(&true);
+        if !self.graph.node(id).is_some_and(shows) {
+            return Ok(());
+        }
+        let path = self.graph.layer_path(&self.root, id)?;
+        if let Some(target) = self.focusable(&path) {
+            stops.push((path, target));
+        }
+        for child in self.graph.get_children(id) {
+            self.walk(&child, stops)?;
+        }
+        Ok(())
+    }
+
+    /// The stops of Tab: a radio group, a toggle group and a tab list are one, at the item that
+    /// has the keys, else the chosen one, the last one or the first (`RovingFocusGroup`).
+    fn tab_stops(&self, at: Option<&JsString>) -> Outcome<Vec<Stop>> {
+        let all = self.stops()?;
+        let place = |act: &Act| match act {
+            Act::Choose { index, .. } => Some(*index),
+            _ => None,
+        };
+        let roving = |owner: usize| self.controls[owner].kind != "accordion";
+        let entry = |owner: usize| {
+            let items = || all.iter().filter(move |(_, (own, _))| *own == owner);
+            let control = &self.controls[owner];
+            (items().find(|(path, _)| Some(path) == at))
+                .or_else(|| {
+                    [control.choice, control.last]
+                        .into_iter()
+                        .flatten()
+                        .find_map(|index| items().find(|(_, (_, act))| place(act) == Some(index)))
+                })
+                .or_else(|| items().next())
+        };
+        Ok((all.iter())
+            .filter(|stop| {
+                let (owner, act) = &stop.1;
+                place(act).is_none()
+                    || !roving(*owner)
+                    || entry(*owner).is_some_and(|entry| entry.0 == stop.0)
+            })
+            .cloned()
+            .collect())
+    }
+
+    /// The controls that hear of the focus on a layer: those it is in. A group has no look of
+    /// its own.
+    fn around(&self, layer: &JsString) -> Outcome<Vec<usize>> {
+        let mut found = Vec::new();
+        let mut id = self.graph.find_layer_by_path(&self.root, layer)?;
+        while let Some(own) = id {
+            let path = self.graph.layer_path(&self.root, &own)?;
+            found.extend(self.find(&path).filter(|index| {
+                !matches!(
+                    self.controls[*index].kind.as_str(),
+                    "radioGroup" | "toggleGroup" | "accordion" | "progress" | "tabs"
+                )
+            }));
+            if own == self.root {
+                break;
+            }
+            id = (self.graph.node(&own)).and_then(|node| node.parent_id.value().cloned().flatten());
+        }
+        Ok(found)
+    }
+
     fn run(&mut self, index: usize, act: &Act) {
         match act {
-            Act::Nothing | Act::Slide => {}
+            Act::Nothing | Act::Slide | Act::Type | Act::Step(_) => {}
             Act::Turn(id) => {
                 let on = self.controls[index].on(id);
                 self.controls[index].set(id, !on);
@@ -479,9 +684,16 @@ pub struct Islands {
     pressed: Option<Target>,
     /// The slider in hand, with how far left of the pointer its thumb starts once it moved.
     sliding: Option<(Place, Option<f64>)>,
-    /// The control pressed last, which has the keys.
-    focused: Option<Target>,
+    /// What has the keys: the control pressed last, or the one Tab came to.
+    focused: Option<Focus>,
+    /// The field being typed into.
+    typing: Option<Typing>,
+    /// Grows whenever a field asks for the keyboard.
+    asked: u64,
+    /// The faces the texts are measured with.
+    host: Option<Rc<FontHost>>,
     over: bool,
+    over_text: bool,
 }
 
 impl Islands {
@@ -508,6 +720,7 @@ impl Islands {
         self.pressed = None;
         self.sliding = None;
         self.focused = None;
+        self.typing = None;
         for root in &roots {
             let JsValue::Map(models) = behaviour_controls(document, root)? else {
                 continue;
@@ -529,10 +742,21 @@ impl Islands {
                     new.booleans = std::mem::take(&mut old.booleans);
                     new.choice = old.choice;
                     new.number = old.number;
+                    new.last = old.last;
+                    for (old, new) in old.texts.iter_mut().zip(&mut new.texts) {
+                        new.value = std::mem::take(&mut old.value);
+                    }
                 }
             }
             self.list.push(Island {
-                graph: projected(document, &mut self.layout, root, &controls)?,
+                graph: projected(
+                    document,
+                    &mut self.layout,
+                    root,
+                    &controls,
+                    None,
+                    self.host.as_ref(),
+                )?,
                 root: root.clone(),
                 controls,
             });
@@ -567,6 +791,35 @@ impl Islands {
         self.over
     }
 
+    /// Whether the pointer is over a field's text.
+    pub fn over_text(&self) -> bool {
+        self.over_text
+    }
+
+    /// The faces the texts are measured with.
+    pub fn measure_with(&mut self, host: Option<Rc<FontHost>>) {
+        self.host = host;
+    }
+
+    /// The field being typed into, and how often a field asked for the keyboard.
+    pub fn typing(&self) -> Option<(&Typing, u64)> {
+        Some((self.typing.as_ref()?, self.asked))
+    }
+
+    /// What the focus looks like over the layer `root`: a ring, or a field's caret.
+    pub fn mark(&self, root: &JsString) -> Option<fields::Mark> {
+        let focus = self.focused.as_ref()?;
+        let island = &self.list[focus.target.0.0];
+        if island.root != *root {
+            return None;
+        }
+        if let Some(typing) = &self.typing {
+            return typing.mark.clone();
+        }
+        let id = (island.graph.find_layer_by_path(root, &focus.layer)).ok()??;
+        focus.ring.then(|| fields::ring(&island.graph, &id))?
+    }
+
     /// The control under a point of the page. A stage shows one frame, `only`, and the controls
     /// of the others are behind its edges.
     fn at(
@@ -593,8 +846,19 @@ impl Islands {
 
     fn changed(&mut self, document: &mut Graph, island: usize) -> Outcome<()> {
         self.revision += 1;
+        let typing = (self.focused.as_ref())
+            .map(|focus| focus.target.0)
+            .filter(|(own, _)| *own == island)
+            .and_then(|(_, index)| Some((index, self.typing.as_mut()?)));
         let island = &mut self.list[island];
-        island.graph = projected(document, &mut self.layout, &island.root, &island.controls)?;
+        island.graph = projected(
+            document,
+            &mut self.layout,
+            &island.root,
+            &island.controls,
+            typing,
+            self.host.as_ref(),
+        )?;
         Ok(())
     }
 
@@ -628,8 +892,12 @@ impl Islands {
     ) -> Outcome<bool> {
         let (on, act) = self.at(point, only)?;
         self.point_at(document, &on, Some(true))?;
-        self.focused = act.clone();
+        self.press_focus(document, point, act.as_ref())?;
         self.pressed = act;
+        if let Some(((island, index), Act::Step(up))) = self.pressed {
+            // `usePressedHold`: the button steps as it goes down.
+            self.step(document, (island, index), if up { 1.0 } else { -1.0 })?;
+        }
         let Some(((island, index), Act::Slide)) = self.pressed else {
             return Ok(self.pressed.is_some());
         };
@@ -670,8 +938,10 @@ impl Islands {
             return Ok(true);
         }
         let (on, act) = self.at(point, only)?;
-        self.over = act
-            .is_some_and(|((island, index), _)| self.list[island].controls[index].kind != "slider");
+        self.over_text = matches!(act, Some((_, Act::Type)));
+        self.over = act.is_some_and(|((island, index), act)| {
+            act != Act::Type && self.list[island].controls[index].kind != "slider"
+        });
         self.point_at(document, &on, None)?;
         Ok(self.pressed.is_some())
     }
@@ -697,7 +967,7 @@ impl Islands {
     }
 
     fn act(&mut self, document: &mut Graph, ((island, index), act): &Target) -> Outcome<()> {
-        if matches!(act, Act::Nothing | Act::Slide) {
+        if matches!(act, Act::Nothing | Act::Slide | Act::Type | Act::Step(_)) {
             return Ok(());
         }
         self.list[*island].run(*index, act);
@@ -711,15 +981,257 @@ impl Islands {
             self.sliding = None;
         }
         self.over = false;
+        self.over_text = false;
         self.point_at(document, &[], None)
     }
 
-    /// A key for the control pressed last. Returns whether it was one of its keys.
-    pub fn key(&mut self, document: &mut Graph, code: &str, shift: bool) -> Outcome<bool> {
-        let Some(focused) = self.focused.clone() else {
+    /// The keys go to `to`, from the keyboard or a press; what had them lets go.
+    fn focus(
+        &mut self,
+        document: &mut Graph,
+        to: Option<(usize, Stop)>,
+        keyboard: bool,
+    ) -> Outcome<()> {
+        let before = self.focused.as_ref().map(|focus| focus.target.0.0);
+        self.commit();
+        self.typing = None;
+        if let Some(before) = before {
+            for control in &mut self.list[before].controls {
+                control.focused = false;
+            }
+        }
+        let after = to.as_ref().map(|(island, _)| *island);
+        self.focused = to.map(|(island, (layer, (index, act)))| Focus {
+            target: ((island, index), act),
+            layer,
+            ring: keyboard,
+        });
+        if let Some(focus) = &mut self.focused {
+            let (island, index) = focus.target.0;
+            let held = &mut self.list[island];
+            let input = focus.target.1 == Act::Type;
+            // An input shows its focus however it came, and has no ring (`INPUT_RESET`).
+            if keyboard || input {
+                for index in held.around(&focus.layer)? {
+                    held.controls[index].focused = true;
+                }
+            }
+            focus.ring &= !input;
+            let control = &mut held.controls[index];
+            if let Act::Choose { index, .. } = focus.target.1 {
+                control.last = Some(index);
+            }
+            if input && let Some(text) = control.texts.iter().find(|text| text.path == focus.layer)
+            {
+                let number = (control.kind == "numberField").then_some(control.number);
+                let shown = number.map_or_else(|| text.value.clone(), fields::written);
+                self.typing = Some(Typing::new(control.kind.as_str(), &focus.layer, shown));
+                self.asked += 1;
+            }
+        }
+        if let Some(before) = before.filter(|before| after != Some(*before)) {
+            self.changed(document, before)?;
+        }
+        after.map_or(Ok(()), |after| self.changed(document, after))
+    }
+
+    /// A press gives the keys to what is under it (`mousedown`), or takes them from all.
+    fn press_focus(
+        &mut self,
+        document: &mut Graph,
+        point: (f64, f64),
+        act: Option<&Target>,
+    ) -> Outcome<()> {
+        let mut to = None;
+        if let Some(((island, index), act)) = act {
+            let held = &mut self.list[*island];
+            let control = &held.controls[*index];
+            // The track gives the keys to the thumb, and a number's buttons to its input.
+            let layer = match act {
+                Act::Slide => control.part("thumb"),
+                Act::Step(_) => control.texts.first().map(|text| text.path.clone()),
+                _ => {
+                    let layers = held.under(point)?;
+                    layers
+                        .into_iter()
+                        .find(|layer| held.focusable(layer).is_some())
+                }
+            };
+            to = layer.and_then(|layer| {
+                let target = held.focusable(&layer)?;
+                Some((*island, (layer, target)))
+            });
+        }
+        if to.is_none() && self.focused.is_none() {
+            return Ok(());
+        }
+        let typed = matches!(act, Some((_, Act::Type)));
+        self.focus(document, to, false)?;
+        if typed && let Some(typing) = &mut self.typing {
+            let island = act.map_or(0, |((island, _), _)| *island);
+            let held = &self.list[island];
+            typing.press(&held.graph, &held.root, point, self.host.as_ref());
+            self.changed(document, island)?;
+        }
+        Ok(())
+    }
+
+    /// The text of the field changed in the window's own field, whose caret and anchor are byte
+    /// offsets. Returns whether anything did.
+    pub fn typed(
+        &mut self,
+        document: &mut Graph,
+        text: &str,
+        cursor: usize,
+        anchor: usize,
+    ) -> Outcome<bool> {
+        let (Some(focus), Some(typing)) = (&self.focused, &mut self.typing) else {
+            return Ok(false);
+        };
+        let (island, index) = focus.target.0;
+        let control = &mut self.list[island].controls[index];
+        let least = control.range.as_ref().map(|range| range.min);
+        let most = control.range.as_ref().map(|range| range.max);
+        if !typing.edit(text, cursor, anchor, (least, most)) {
+            return Ok(false);
+        }
+        if control.kind != "numberField" {
+            for own in &mut control.texts {
+                if own.path == typing.path {
+                    own.value.clone_from(&typing.text);
+                }
+            }
+        }
+        self.changed(document, island)?;
+        Ok(true)
+    }
+
+    /// `applyInputValue`: the number typed counts once the field is left, or at Enter.
+    fn commit(&mut self) {
+        let (Some(focus), Some(typing)) = (&self.focused, &mut self.typing) else {
+            return;
+        };
+        let (island, index) = focus.target.0;
+        let control = &mut self.list[island].controls[index];
+        if control.kind == "numberField" {
+            if let Some(number) = fields::parsed(&typing.text) {
+                control.settle(number);
+            }
+            typing.show(fields::written(control.number));
+        }
+    }
+
+    /// The number field at `place` goes `steps` up or down from what is typed in it.
+    fn step(&mut self, document: &mut Graph, place: Place, steps: f64) -> Outcome<()> {
+        let Some(typing) = &mut self.typing else {
+            return Ok(());
+        };
+        let control = &mut self.list[place.0].controls[place.1];
+        control.step(fields::parsed(&typing.text), steps);
+        typing.show(fields::written(control.number));
+        self.changed(document, place.0)
+    }
+
+    /// Tab: the next element that takes the keys, or the one before it. Past the last one the
+    /// keys go on to the window.
+    fn tab(&mut self, document: &mut Graph, back: bool, only: Option<&JsString>) -> Outcome<bool> {
+        let at = self
+            .focused
+            .as_ref()
+            .map(|focus| (focus.target.0.0, focus.layer.clone()));
+        let mut stops: Vec<(usize, Stop)> = Vec::new();
+        for (island, held) in self.list.iter().enumerate() {
+            if only.is_some_and(|only| *only != held.root) {
+                continue;
+            }
+            let own = at.as_ref().filter(|(own, _)| *own == island);
+            let found = held.tab_stops(own.map(|(_, layer)| layer))?;
+            stops.extend(found.into_iter().map(|stop| (island, stop)));
+        }
+        let place = at.and_then(|(island, layer)| {
+            (stops.iter()).position(|(own, stop)| *own == island && stop.0 == layer)
+        });
+        let next = match (place, back) {
+            (Some(place), false) => place.checked_add(1),
+            (Some(place), true) => place.checked_sub(1),
+            (None, false) => Some(0),
+            (None, true) => stops.len().checked_sub(1),
+        };
+        let to = next.and_then(|next| stops.into_iter().nth(next));
+        let found = to.is_some();
+        if found || self.focused.is_some() {
+            self.focus(document, to, true)?;
+        }
+        Ok(found)
+    }
+
+    /// The arrows, Home and End inside a group (`RovingFocusItem`, `useArrowNavigation`).
+    fn rove(&mut self, document: &mut Graph, code: &str) -> Outcome<bool> {
+        let Some(focus) = &self.focused else {
+            return Ok(false);
+        };
+        let ((island, owner), Act::Choose { .. }) = focus.target else {
+            return Ok(false);
+        };
+        let held = &self.list[island];
+        let kind = held.controls[owner].kind.clone();
+        let (across, down) = match kind.as_str() {
+            "tabs" => (true, false),
+            "accordion" => (false, true),
+            _ => (true, true),
+        };
+        let items: Vec<Stop> = (held.stops()?.into_iter())
+            .filter(|(_, (own, act))| *own == owner && matches!(act, Act::Choose { .. }))
+            .collect();
+        let Some(at) = items.iter().position(|(layer, _)| *layer == focus.layer) else {
+            return Ok(false);
+        };
+        let count = items.len();
+        let next = match code {
+            "ArrowLeft" if across => (at + count - 1) % count,
+            "ArrowUp" if down => (at + count - 1) % count,
+            "ArrowRight" if across => (at + 1) % count,
+            "ArrowDown" if down => (at + 1) % count,
+            "Home" => 0,
+            "End" => count - 1,
+            "PageUp" if kind != "accordion" => 0,
+            "PageDown" if kind != "accordion" => count - 1,
+            _ => return Ok(false),
+        };
+        let stop = items[next].clone();
+        let target = ((island, owner), stop.1.1.clone());
+        self.focus(document, Some((island, stop)), true)?;
+        // A tab opens with the focus, a radio with the arrows.
+        if kind == "tabs" || (kind == "radioGroup" && code.starts_with("Arrow")) {
+            self.act(document, &target)?;
+        }
+        Ok(true)
+    }
+
+    /// A key for the control that has them. Returns whether it was one of its keys.
+    pub fn key(
+        &mut self,
+        document: &mut Graph,
+        code: &str,
+        shift: bool,
+        only: Option<&JsString>,
+    ) -> Outcome<bool> {
+        if code == "Tab" {
+            return self.tab(document, shift, only);
+        }
+        let Some(focused) = self.focused.as_ref().map(|focus| focus.target.clone()) else {
             return Ok(false);
         };
         let ((island, index), act) = &focused;
+        if only.is_some_and(|only| *only != self.list[*island].root) {
+            return Ok(false);
+        }
+        if *act == Act::Type {
+            return self.field_key(document, code, (*island, *index));
+        }
+        if !shift && self.rove(document, code)? {
+            return Ok(true);
+        }
         if *act != Act::Slide {
             let runs = matches!(code, "Space" | "Enter" | "NumpadEnter");
             // Reka's checkbox and radio leave Enter alone, as the native ones do.
@@ -747,6 +1259,40 @@ impl Islands {
         };
         control.slide_to(next);
         self.changed(document, *island)?;
+        Ok(true)
+    }
+
+    /// The keys a field's input takes before the text does (`NumberFieldInput.vue`).
+    fn field_key(&mut self, document: &mut Graph, code: &str, place: Place) -> Outcome<bool> {
+        let kind = self.list[place.0].controls[place.1].kind.clone();
+        let enter = matches!(code, "Enter" | "NumpadEnter");
+        if kind != "numberField" {
+            // One line takes no new one.
+            return Ok(enter && kind == "textField");
+        }
+        let range = self.list[place.0].controls[place.1].range.clone();
+        let steps = match code {
+            "ArrowUp" => 1.0,
+            "ArrowDown" => -1.0,
+            "PageUp" => 10.0,
+            "PageDown" => -10.0,
+            "Home" | "End" => {
+                if let (Some(range), Some(typing)) = (range, &mut self.typing) {
+                    let control = &mut self.list[place.0].controls[place.1];
+                    control.settle(if code == "Home" { range.min } else { range.max });
+                    typing.show(fields::written(control.number));
+                    self.changed(document, place.0)?;
+                }
+                return Ok(true);
+            }
+            _ if enter => {
+                self.commit();
+                self.changed(document, place.0)?;
+                return Ok(true);
+            }
+            _ => return Ok(false),
+        };
+        self.step(document, place, steps)?;
         Ok(true)
     }
 }

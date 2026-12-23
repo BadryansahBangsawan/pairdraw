@@ -1703,14 +1703,32 @@ impl App {
         Ok(taken.unwrap_or(false))
     }
 
-    /// A key while the prototype plays, for the live control pressed last.
+    /// A key while the prototype plays, for the live control that has the keys.
     pub fn play_key(&mut self, code: &str, shift: bool, now: f64) -> Result<bool, String> {
         let taken = self.with_play(now, |play, around| {
-            let taken = play.islands.key(around.graph, code, shift)?;
-            play.repaint |= taken;
+            let shown = play.session.as_ref().map(shown_frame);
+            let before = play.islands.revision();
+            let taken = (play.islands).key(around.graph, code, shift, shown.as_ref())?;
+            play.repaint |= taken || play.islands.revision() != before;
             Ok(taken)
         })?;
         Ok(taken.unwrap_or(false))
+    }
+
+    /// The window's field changed while a live field has the keys: its text, and its caret and
+    /// anchor as byte offsets.
+    pub fn play_typed(
+        &mut self,
+        text: &str,
+        cursor: usize,
+        anchor: usize,
+        now: f64,
+    ) -> Result<(), String> {
+        self.with_play(now, |play, around| {
+            play.repaint |= play.islands.typed(around.graph, text, cursor, anchor)?;
+            Ok(())
+        })
+        .map(|_| ())
     }
 
     fn with_play<T>(
@@ -1727,7 +1745,9 @@ impl App {
             return Ok(None);
         };
         // A text layer a variable or a variant changes is measured with the canvas's fonts.
-        let _measurer = self.render.font_host().map(|host| host.install());
+        let host = self.render.font_host();
+        play.islands.measure_with(host.clone());
+        let _measurer = host.map(|host| host.install());
         play.now = now;
         let result = {
             let mut around = Around {

@@ -28,6 +28,8 @@ export global Proto {
     in property <bool> previewing;
     // Whether the playing stage is the only view, which takes the place of the panels (`canvasAlone`).
     in property <bool> alone;
+    /// The live field that has the keyboard: 0 none, 1 one line, 2 several lines, 3 a number.
+    in property <int> field;
     /// Why the last variable action could not run.
     in property <string> refusal;
     in property <string> previewing-label;

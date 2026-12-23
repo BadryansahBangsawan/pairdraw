@@ -160,6 +160,9 @@ impl PlayCanvas {
             self.state.zoom = viewport.zoom;
             self.state.dpr = dpr;
             self.frame(canvas, shown.graph, &shown.root_id, play.scroll());
+            if let Some(mark) = play.islands().mark(&shown.root_id) {
+                mark.draw(canvas, viewport.zoom);
+            }
             canvas.restore();
         }
         if play.dims() {
@@ -202,6 +205,9 @@ impl PlayCanvas {
                 self.prepare(graph, root_id, host.clone());
             }
             self.frame(canvas, graph, root_id, &HashMap::new());
+            if let Some(mark) = islands.mark(root_id) {
+                mark.draw(canvas, zoom);
+            }
         }
         self.drawn = None;
         self.live = Some(islands.revision());

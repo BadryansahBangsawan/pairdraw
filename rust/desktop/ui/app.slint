@@ -1131,7 +1131,12 @@ export component MainWindow inherits MenuWindow {
     property <bool> dismisses: root.colour-picker || root.other-popover;
     property <bool> canvas-beside-picker: root.colour-picker && !root.other-popover;
     function leave-picker() {
-        if (root.canvas-beside-picker) { Panels.picker-close(); }
+        if (root.canvas-beside-picker) {
+            // What is typed in the picker counts, as with a press on the canvas.
+            Num.flush();
+            keys.focus();
+            Panels.picker-close();
+        }
     }
     out property <bool> history-held: root.palette-open || root.settings-open || root.unsaved-open || root.disk-change-open
         || root.recovery-open || root.import-open || root.flyout-open
@@ -1361,6 +1366,15 @@ export component MainWindow inherits MenuWindow {
                     return accept;
                 }
             }
+            // The keys a live field of the prototype has for itself, before its text gets them.
+            if (Proto.field != 0 && text-field.has-focus && !event.modifiers.control && !event.modifiers.alt && !event.modifiers.meta
+                && ((event.text == Key.Return && Proto.field != 2)
+                    || (Proto.field == 3 && (event.text == Key.UpArrow || event.text == Key.DownArrow || event.text == Key.PageUp
+                        || event.text == Key.PageDown || event.text == Key.Home || event.text == Key.End)))) {
+                if (root.key-pressed(event.text, false, false, event.modifiers.shift, false, event.repeat)) {
+                    return accept;
+                }
+            }
             reject
         }
         key-pressed(event) => {
@@ -1514,6 +1528,7 @@ export component MainWindow inherits MenuWindow {
                     y: 0;
                     width: parent.width;
                     height: parent.height;
+                    pressed => { root.leave-picker(); }
                 }
                 // The sidebar card's ring and shadow go on over the canvas. Drawn here and not by
                 // raising the sidebar with `z`, which would move it behind the canvas for Tab too.
@@ -1555,6 +1570,7 @@ export component MainWindow inherits MenuWindow {
                 if !root.show-home && !UI5.ui-hidden && !Proto.alone: ZoomDropdownPill {
                     x: parent.width - self.width - Tokens.spacing * 3;
                     y: parent.height - self.height - Tokens.spacing * 3;
+                    pressed => { root.leave-picker(); }
                 }
                 CanvasDropOverlay {}
                 if root.save-failure-visible && !root.show-home: SaveFailureBanner {

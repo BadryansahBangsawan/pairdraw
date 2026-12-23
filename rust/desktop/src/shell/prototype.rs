@@ -2,6 +2,7 @@
 //! (`src/components/properties/prototype/`, `src/app/editor/prototype/`).
 
 pub mod draw;
+mod fields;
 pub mod islands;
 pub mod play;
 mod preview;
@@ -32,6 +33,8 @@ pub struct PrototypeUi {
     wake: Cell<u64>,
     /// A press that pans the canvas under the stage (the middle button, or the Hand tool).
     panning: Cell<bool>,
+    /// The last field that asked for the keyboard; `None` while the canvas has it.
+    field: Cell<Option<u64>>,
 }
 
 impl Default for PrototypeUi {
@@ -44,6 +47,7 @@ impl Default for PrototypeUi {
             shown: RefCell::default(),
             wake: Cell::new(0),
             panning: Cell::new(false),
+            field: Cell::new(None),
         }
     }
 }

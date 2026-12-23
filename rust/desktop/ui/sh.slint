@@ -117,6 +117,8 @@ component ZoomMenuRow inherits Rectangle {
 
 /// Bottom-right zoom pill and upward dropdown menu (`ZoomDropdown.vue`).
 export component ZoomDropdownPill inherits Rectangle {
+    /// A button of the pointer went down on the pill.
+    callback pressed();
     width: pill.width;
     height: pill.height;
     accessible-role: none;
@@ -256,6 +258,9 @@ export component ZoomDropdownPill inherits Rectangle {
         }
         pill-touch := TouchArea {
             mouse-cursor: pointer;
+            pointer-event(event) => {
+                if (event.kind == PointerEventKind.down) { root.pressed(); }
+            }
             clicked => { SH.zoom-toggle(); }
         }
     }

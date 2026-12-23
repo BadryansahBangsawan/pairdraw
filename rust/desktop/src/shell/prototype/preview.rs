@@ -170,6 +170,7 @@ impl Shell {
                 (self.redraw)();
             }
         }
+        self.follow_field(&window);
         self.wake_play(wake);
     }
 
@@ -254,7 +255,69 @@ impl Shell {
         }
     }
 
-    /// A plain key for the live control pressed last; `false` leaves it to the app.
+    /// The window's own text field types for the live field that has the keys, and gives them back
+    /// to the canvas after it.
+    fn follow_field(&self, window: &MainWindow) {
+        let typing = self.app().and_then(|app| {
+            let app = app.try_borrow().ok()?;
+            let (typing, asked) = app.play()?.islands().typing()?;
+            let place = |at: usize| i32::try_from(at).unwrap_or(0);
+            Some((
+                typing.kind(),
+                typing.text.clone(),
+                (place(typing.cursor), place(typing.anchor)),
+                asked,
+            ))
+        });
+        let proto = window.global::<Proto>();
+        let Some((kind, text, (cursor, anchor), asked)) = typing else {
+            if self.prototype.field.take().is_some() {
+                proto.set_field(0);
+                window.set_text_editing(false);
+                window.set_edit_text(slint::SharedString::new());
+                window.invoke_focus_canvas();
+            }
+            return;
+        };
+        proto.set_field(match kind {
+            super::fields::Kind::Line => 1,
+            super::fields::Kind::Lines => 2,
+            super::fields::Kind::Number => 3,
+        });
+        let asks = self.prototype.field.replace(Some(asked)) != Some(asked);
+        let other = window.get_edit_text().as_str() != text;
+        if other {
+            window.set_edit_text(text.into());
+        }
+        window.set_text_editing(true);
+        if asks {
+            window.invoke_focus_text();
+        }
+        if asks || other {
+            window.invoke_set_text_cursor(cursor, anchor);
+        }
+    }
+
+    /// Whether a live field takes what the window's text field reports, which this passes on.
+    pub(in crate::shell) fn play_typed(
+        &mut self,
+        text: &str,
+        cursor: usize,
+        anchor: usize,
+    ) -> bool {
+        if self.prototype.field.get().is_none() {
+            return false;
+        }
+        self.with_play(|app, now| app.play_typed(text, cursor, anchor, now));
+        true
+    }
+
+    /// Whether a live field has the window's text field.
+    pub(in crate::shell) fn types_in_play(&self) -> bool {
+        self.prototype.field.get().is_some()
+    }
+
+    /// A plain key for the live control that has the keys; `false` leaves it to the app.
     pub(in crate::shell) fn play_key(&mut self, code: &str, shift: bool) -> bool {
         self.playing()
             && self

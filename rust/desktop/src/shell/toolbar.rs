@@ -86,6 +86,18 @@ impl Layout {
             .collect()
     }
 
+    /// `toolbarLayoutFor`: the layout as it is when the profile names no tools, and otherwise
+    /// every one of those tools, also a hidden one, and no commands.
+    fn offering(mut self, tools: Option<&[Entry]>) -> Layout {
+        if let Some(tools) = tools {
+            for group in &mut self.groups {
+                group.retain(|entry| tools.contains(entry));
+            }
+            self.hidden.clear();
+        }
+        self
+    }
+
     fn flat(&self) -> Vec<Entry> {
         self.groups.concat()
     }
@@ -289,6 +301,14 @@ fn tops(layout: &Layout) -> Vec<f32> {
 impl Shell {
     pub(super) fn toolbar_layout(&self) -> Layout {
         Layout::read(self.workspace.borrow().preference(&["toolbar"]))
+    }
+
+    /// The bar's groups for the document in front.
+    pub(super) fn toolbar_groups(&self) -> Vec<Vec<Entry>> {
+        let tools = self
+            .app()
+            .and_then(|app| app.borrow().editor.profile().tools);
+        self.toolbar_layout().offering(tools.as_deref()).shown()
     }
 
     fn change_toolbar(&mut self, change: impl FnOnce(&mut Layout)) {
@@ -593,6 +613,22 @@ mod tests {
         at.drop("SELECT", Drop::Before(4));
         assert_eq!(at, layout(&[&["SLICE", "SCALE"], &["TEXT"], &["SELECT"]]));
         assert_eq!(at.drop_at("SELECT", 2, 0.9), None);
+    }
+
+    #[test]
+    fn a_board_keeps_its_own_tools_in_the_order_of_the_layout() {
+        let stored = json!({
+            "groups": [["TEXT"], ["CONNECTOR", "PEN", "STICKY"], ["place-image"], ["SELECT"]],
+            "hidden": ["STICKY"],
+        });
+        let board = ["SELECT", "STICKY", "CONNECTOR", "TEXT"];
+        let at = Layout::read(Some(&stored)).offering(Some(&board));
+        assert_eq!(
+            at.shown(),
+            [vec!["TEXT"], vec!["CONNECTOR", "STICKY"], vec!["SELECT"]]
+        );
+        let design = Layout::read(Some(&stored));
+        assert_eq!(design.clone().offering(None), design);
     }
 
     #[test]

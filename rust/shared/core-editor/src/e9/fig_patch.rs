@@ -7,6 +7,7 @@ use std::cell::RefCell;
 use std::collections::{HashMap, HashSet};
 use std::rc::Rc;
 
+use fig_graph::fonts::{FontInput, resolve_fig_fonts};
 use fig_graph::guid::{Guid, guid_to_string, string_to_guid};
 use fig_kiwi::canvas::parse_fig_buffer;
 use fig_kiwi::container::Kind;
@@ -1613,6 +1614,15 @@ pub fn open_session_with_info(
     bytes: &[u8],
     populate: Populate,
 ) -> R<(Session, FigArchiveRecordInfo)> {
+    open_session_with_fonts(bytes, populate).map(|(session, info, _)| (session, info))
+}
+
+/// [`open_session_with_info`] with the fonts the archive carries (`session.fonts`), which the
+/// caller registers for the document.
+pub fn open_session_with_fonts(
+    bytes: &[u8],
+    populate: Populate,
+) -> R<(Session, FigArchiveRecordInfo, Vec<FontInput>)> {
     let parsed = parse_fig_buffer(bytes, None).map_err(script_error)?;
     let mut all_js_objects = Vec::with_capacity(parsed.canvas.node_changes.len());
     let mut resources = Vec::new();
@@ -1642,6 +1652,11 @@ pub fn open_session_with_info(
         .iter()
         .map(|blob| serde_json::json!({ "$bytes": blob }))
         .collect();
+    let fonts = parsed
+        .fonts_json
+        .as_deref()
+        .map(|manifest| resolve_fig_fonts(manifest, &parsed.fonts))
+        .unwrap_or_default();
     let archive = Archive {
         records: records_json,
         blobs,
@@ -1651,7 +1666,7 @@ pub fn open_session_with_info(
         kind: parsed.canvas.kind.name().to_owned(),
     };
     let session = Session::open(archive, populate)?;
-    Ok((session, info))
+    Ok((session, info, fonts))
 }
 
 /// `figOpenPatchable`: opens a `.fig` with archive registration and change tracking.

@@ -8,10 +8,12 @@ use core_font_host::{FontHost, ParagraphOptions, TextLayout, layout_width};
 use scene_graph::matrix::{invert, map_point};
 use scene_graph::scene::Graph;
 use scene_graph::scene::geometry::text_overflow::text_vertical_offset;
-use scene_graph::types::{HyperlinkTarget, JsString, SceneNode};
+use scene_graph::types::{Field, HyperlinkTarget, JsString, NodeField, NodePatch, SceneNode, Slot};
 
 use super::Input;
 use crate::App;
+use crate::render::CONNECTOR_LABEL_HINT;
+use crate::shell::text_or;
 use crate::shell::ui5::link_spans;
 
 /// The text being typed before an event: its layer, caret and anchor.
@@ -213,6 +215,64 @@ pub(super) fn extend_to(
 }
 
 impl App {
+    /// `fitEmptyLabelToPlaceholder` (`connectors/label-edit.ts`): an empty connector label being
+    /// typed into has the size of its hint, and gets its own back when it is left empty.
+    pub(in crate::shell) fn fit_empty_label(&mut self) {
+        let App {
+            document,
+            input,
+            render,
+            page_id,
+            dirty,
+            ..
+        } = self;
+        let editing = input.text.as_ref().map(|text| text.node_id.clone());
+        if input.fitted_label.as_ref().map(|(id, ..)| id) == editing.as_ref() {
+            return;
+        }
+        let graph = document.graph_mut();
+        let resize = |graph: &mut Graph, id: &JsString, (width, height): (f64, f64)| {
+            let size = NodePatch(vec![
+                NodeField::Width(Slot::Value(width)),
+                NodeField::Height(Slot::Value(height)),
+            ]);
+            graph.update_node_preview(id, size)
+        };
+        let empty = |node: &SceneNode| node.text.value().is_none_or(|text| text.0.is_empty());
+        if let Some((id, width, height)) = input.fitted_label.take()
+            && graph.node(&id).is_some_and(empty)
+            && resize(graph, &id, (width, height)).is_ok()
+        {
+            *dirty = true;
+        }
+        let Some(id) = editing else { return };
+        let Some(label) = graph.node(&id).filter(|node| empty(node)).cloned() else {
+            return;
+        };
+        if graph.labelled_connector(&label).is_none() {
+            return;
+        }
+        let own = (
+            label.width.value().copied().unwrap_or(0.0),
+            label.height.value().copied().unwrap_or(0.0),
+        );
+        let hint = text_or("editor", "connectorLabelPlaceholder", CONNECTOR_LABEL_HINT);
+        let filled = SceneNode {
+            text: Field::Value(JsString::from(hint.as_str())),
+            ..label
+        };
+        // A label drawn after the page opened: its face may not be loaded yet.
+        let _ = render.prepare(graph, page_id);
+        let host = render.font_host();
+        let measurer = host.as_ref().map(|host| host.install());
+        let size = core_editor::e6::measured_text_size(&filled, None);
+        drop(measurer);
+        if resize(graph, &id, size).is_ok() {
+            input.fitted_label = Some((id, own.0, own.1));
+            *dirty = true;
+        }
+    }
+
     /// `hyperlinkAtPoint(cx, cy)`: the link of the glyphs under a canvas point.
     fn hyperlink_at(&mut self, cx: f64, cy: f64) -> Option<HyperlinkTarget> {
         let host = self.render.font_host()?;

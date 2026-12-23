@@ -8,6 +8,7 @@ use ui_commands::{NudgeEvent, NudgePreferences, NudgeState, nudge_for_key};
 use super::Shell;
 use super::canvas_input::cursor;
 use super::canvas_input::keys::list_step;
+use super::layer_icons::shape_kind_icon;
 use crate::{FlyoutRow, Modifiers, PointerKind, ToolButtonData};
 
 /// The tools the canvas input runs.
@@ -26,6 +27,7 @@ pub const RUNNABLE_TOOLS: &[&str] = &[
     "PENCIL",
     "TEXT",
     "STICKY",
+    "SHAPE_WITH_TEXT",
     "CONNECTOR",
     "HAND",
     "ZOOM",
@@ -49,6 +51,7 @@ pub(super) fn tool_label(tool: &str) -> &'static str {
         "PENCIL" => "Pencil",
         "TEXT" => "Text",
         "STICKY" => "Sticky note",
+        "SHAPE_WITH_TEXT" => "Shape",
         "CONNECTOR" => "Connector",
         "HAND" => "Hand",
         "ZOOM" => "Zoom",
@@ -97,6 +100,8 @@ pub(super) fn tool_icon(tool: &str) -> slint::Image {
         "PENCIL" => include_bytes!("../../ui/icons/pencil.svg"),
         "TEXT" => include_bytes!("../../ui/icons/type.svg"),
         "STICKY" => include_bytes!("../../ui/icons/sticky-note.svg"),
+        "SHAPE_WITH_TEXT" => include_bytes!("../../ui/icons/shapes.svg"),
+        "CONNECTOR" => include_bytes!("../../ui/icons/spline.svg"),
         "HAND" => include_bytes!("../../ui/icons/hand.svg"),
         "ZOOM" => include_bytes!("../../ui/icons/zoom-in.svg"),
         "COMMENT" => include_bytes!("../../ui/icons/message-circle.svg"),
@@ -201,7 +206,7 @@ pub fn tool_cursor(tool: &str, panning: bool, alt: bool) -> i32 {
             }
         }
         "FRAME" | "SECTION" | "SLICE" | "RECTANGLE" | "LINE" | "ELLIPSE" | "POLYGON" | "STAR"
-        | "PEN" | "PENCIL" | "STICKY" | "CONNECTOR" => 1,
+        | "PEN" | "PENCIL" | "STICKY" | "SHAPE_WITH_TEXT" | "CONNECTOR" => 1,
         _ => 0,
     }
 }
@@ -211,6 +216,11 @@ impl Shell {
     pub fn refresh_canvas_ui(&mut self) {
         let Some(window) = self.window() else { return };
         let app = self.app();
+        if let Some(app) = &app
+            && let Ok(mut app) = app.try_borrow_mut()
+        {
+            app.fit_empty_label();
+        }
         let (tool, text) = match &app {
             Some(app) => {
                 let app = app.borrow();
@@ -218,6 +228,7 @@ impl Shell {
             }
             None => ("SELECT", None),
         };
+        let shape_kind = self.shape_tool_kind();
         let selection = |group: &[&'static str]| -> &'static str {
             if group.contains(&tool) {
                 return tool;
@@ -242,7 +253,12 @@ impl Shell {
                     id: shown.into(),
                     label: tool_label(shown).into(),
                     tip: tool_tip(shown).into(),
-                    icon: tool_icon(shown),
+                    // `ShapeToolButton`: the kind picked last.
+                    icon: if shown == "SHAPE_WITH_TEXT" {
+                        shape_kind_icon(shape_kind)
+                    } else {
+                        tool_icon(shown)
+                    },
                     active: group.contains(&tool),
                     flyout: group.len() > 1,
                     options_label: format!("{} options", tool_label(group[0])).into(),
@@ -260,9 +276,13 @@ impl Shell {
         window
             .global::<crate::ToolbarUi>()
             .set_insert_icon_top(6.0 + above("insert-icon"));
+        window
+            .global::<crate::ToolbarUi>()
+            .set_shape_top(6.0 + above("SHAPE_WITH_TEXT"));
         window.set_tools(ModelRc::new(VecModel::from(tools)));
         window.set_toolbar_label("Toolbar".into());
         self.refresh_canvas_cursor(&window);
+        self.refresh_loupe();
         self.refresh_canvas_editors();
         match text {
             Some(session) => {
@@ -302,10 +322,14 @@ impl Shell {
     }
 
     /// The cursor of the tool, or of what is under the pointer (`cursor` in `EditorCanvas.vue`).
-    fn refresh_canvas_cursor(&self, window: &crate::MainWindow) {
+    pub(super) fn refresh_canvas_cursor(&self, window: &crate::MainWindow) {
         let shown = match self.app() {
             Some(app) if self.picker_eyedropper_active() => {
                 cursor::of_tool("EYEDROPPER", app.borrow().canvas_tool_cursor(self.alt_held))
+            }
+            // `BUTTON_RESET`: a live control to press.
+            Some(app) if (app.borrow().play()).is_some_and(|play| play.islands().over()) => {
+                cursor::of_gesture("pointer")
             }
             Some(app) => {
                 let app = app.borrow();
@@ -435,6 +459,9 @@ impl Shell {
         mods: Modifiers,
     ) {
         let Some(app) = self.app() else { return };
+        if matches!(kind, PointerKind::Down | PointerKind::Move) {
+            self.loupe_follows(Some((x, y)));
+        }
         if kind == PointerKind::Down && self.picker_eyedropper_active() {
             if !self.eyedropper_press(x, y, mods.alt) {
                 self.sample_eyedropper_at(x, y);
@@ -479,6 +506,7 @@ impl Shell {
             let mut app = app.borrow_mut();
             let snapping = self.snapping();
             app.input.snapping = snapping;
+            app.editor.set_user_name(self.comments.borrow().author());
             app.input.gesture.snapping = canvas_input::move_snap::SnapPrefs {
                 objects: snapping.objects,
                 pixel_grid: snapping.pixel_grid,
@@ -545,6 +573,7 @@ impl Shell {
 
     /// The pointer left the canvas: nothing is hovered or measured any more.
     pub fn canvas_left(&mut self) {
+        self.loupe_follows(None);
         let Some(app) = self.app() else { return };
         {
             let mut app = app.borrow_mut();

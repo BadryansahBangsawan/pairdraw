@@ -11,6 +11,7 @@ import { SideLayout } from "splitter.slint";
 import { Tip } from "tooltip.slint";
 import { FoldArrow, FoldedPart } from "code-view.slint";
 import { Vars, VarsValue, VarsPiece, VarsLine, VarsRow, VarsMenuItem, VarsPair, VarsPickItem } from "variables-state.slint";
+import { DialogKeys } from "dialog-keys.slint";
 
 component Label inherits Text {
     min-height: 16.5px;
@@ -2593,9 +2594,9 @@ component SubDialog inherits Rectangle {
     callback dismiss();
     // The dialog under it dims the page already.
     TouchArea { clicked => { root.dismiss(); } }
-    keys := FocusScope {
+    keys := DialogKeys {
         init => { self.focus(); }
-        key-pressed(event) => {
+        other(event) => {
             if (event.text == Key.Escape) { root.dismiss(); }
             accept
         }
@@ -3099,7 +3100,7 @@ export component VariablesDialog inherits Rectangle {
             TouchArea { clicked => { Vars.action("close", ""); } }
         }
         // Keys no field or list took. The rest of the shell gets none while the dialog is open.
-        dialog-keys := FocusScope {
+        dialog-keys := DialogKeys {
             property <int> keys-seq: Vars.keys-seq;
             changed keys-seq => { self.focus(); }
             init => { self.focus(); }
@@ -3111,7 +3112,7 @@ export component VariablesDialog inherits Rectangle {
                 }
                 reject
             }
-            key-pressed(event) => {
+            other(event) => {
                 Vars.dialog-key(event.text, event.modifiers.shift, event.modifiers.control || event.modifiers.meta);
                 accept
             }

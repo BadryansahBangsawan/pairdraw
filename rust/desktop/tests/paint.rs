@@ -2,12 +2,17 @@
 //! meshes, the colour panel, effect settings, selection colours, shared styles and dashes. A drag is
 //! one undo step, and the steps of flow `ui/UI08` give its recorded documents.
 
-use std::sync::Arc;
+use std::sync::{Arc, Mutex};
+use std::time::Duration;
 
+use base64::Engine as _;
 use desktop_media::http::{
     BodyError, HttpClient, HttpError, HttpRequest, RawResponse, ResponseBody,
 };
-use i_slint_backend_testing::{AccessibleRole as Role, ElementHandle, ElementRoot as _};
+use desktop_media::image_ai::types::ImageAIOrientation;
+use i_slint_backend_testing::{
+    AccessibleRole as Role, ElementHandle, ElementRoot as _, mock_elapsed_time,
+};
 use pairdraw_desktop::shell::FilePicker;
 use pairdraw_desktop::{
     App, MainWindow, Paint, Panels, StatesUi, U8, headless_app, headless_shell, headless_window,
@@ -1006,6 +1011,119 @@ fn shared_styles() {
     assert_eq!(panels.get_text_style_label(), "Title");
 }
 
+// -- image AI -------------------------------------------------------------------------------------
+
+/// An image service that answers with these statuses first, and with a picture after them.
+#[derive(Clone)]
+struct ImageService(Arc<Mutex<Vec<u16>>>);
+
+impl HttpClientSource for ImageService {
+    fn client(&self) -> Box<dyn HttpClient + Send> {
+        Box::new(self.clone())
+    }
+}
+
+impl HttpClient for ImageService {
+    fn fetch(&mut self, request: &HttpRequest) -> Result<RawResponse, HttpError> {
+        let failure = self.0.lock().expect("failures").pop();
+        let body = if failure.is_some() {
+            r#"{"error":{"message":"not now"}}"#.to_owned()
+        } else {
+            let image = base64::engine::general_purpose::STANDARD.encode(png(8, 8));
+            format!(r#"{{"data":[{{"b64_json":"{image}"}}]}}"#)
+        };
+        Ok(RawResponse {
+            status: failure.unwrap_or(200),
+            status_text: String::new(),
+            url: request.url.clone(),
+            headers: Vec::new(),
+            body: Box::new(Bytes(body.into_bytes())),
+        })
+    }
+}
+
+/// The words of the newest notice, and of its button.
+fn notice() -> (String, String) {
+    mock_elapsed_time(Duration::from_millis(400));
+    let toast = window().get_toasts().iter().last().expect("a notice");
+    (toast.message.into(), toast.action.into())
+}
+
+fn shows_image(app: &App, id: &JsString) -> bool {
+    let node = app.document.graph().node(id).expect("node");
+    let fills = node.fills.value().expect("fills");
+    fills.iter().any(|fill| fill.type_.as_str() == "IMAGE")
+}
+
+fn image_ai_retry() {
+    let failures = Arc::new(Mutex::new(Vec::new()));
+    let shell = headless_shell().expect("shell");
+    {
+        let mut shell = shell.borrow_mut();
+        let store = shell.workspace.borrow().credential_store.clone();
+        pairdraw_desktop::media::set_image_ai_key(&store, "openai", "test-key").expect("key");
+        shell.set_media_sync(true);
+        shell.set_media_http(Arc::new(ImageService(failures.clone())));
+    }
+    let generate = |id: &JsString, status: u16| {
+        failures.lock().expect("failures").push(status);
+        shell
+            .borrow_mut()
+            .run_generate_image_fill(id, "a cup", ImageAIOrientation::Square, None);
+    };
+
+    let id = card(ORANGE);
+    generate(&id, 500);
+    assert_eq!(
+        notice(),
+        (
+            "OpenAI could not finish: the request failed".to_owned(),
+            "Retry".to_owned()
+        )
+    );
+    assert!(!with(|app| shows_image(app, &id)));
+    click("Retry", Role::Button);
+    assert!(with(|app| shows_image(app, &id)), "sent again");
+    assert_eq!(notice().0, "Image generated.");
+    assert!(find("Retry", Role::Button, 0).is_none());
+
+    // The document it was for gets it, also with another one in front.
+    let id = card(ORANGE);
+    generate(&id, 429);
+    assert_eq!(
+        notice().0,
+        "OpenAI could not finish: the service is rate-limiting requests, so try again shortly"
+    );
+    let first = headless_app().expect("app");
+    let other = card(ORANGE);
+    assert!(!std::rc::Rc::ptr_eq(&first, &headless_app().expect("app")));
+    notice();
+    click("Retry", Role::Button);
+    assert!(shows_image(&first.borrow(), &id));
+    assert!(!with(|app| shows_image(app, &other)));
+
+    // A key the service refuses has nothing to try again.
+    generate(&other, 401);
+    assert_eq!(
+        notice(),
+        (
+            "OpenAI rejected the saved API key. Update it in Settings → Image services.".to_owned(),
+            String::new()
+        )
+    );
+    shell.borrow_mut().close_settings();
+
+    shell.borrow_mut().set_language("de");
+    generate(&other, 500);
+    let (message, retry) = notice();
+    shell.borrow_mut().set_language("en");
+    assert!(
+        message.starts_with("OpenAI konnte nicht abschließen: "),
+        "{message}"
+    );
+    assert_eq!(retry, "Erneut versuchen");
+}
+
 #[test]
 fn paint_pickers_and_shared_styles() {
     let dir = std::env::temp_dir().join(format!("pairdraw-paint-{}", std::process::id()));
@@ -1014,7 +1132,7 @@ fn paint_pickers_and_shared_styles() {
     std::fs::write(&pen, r#"{"version":"2.8","children":[]}"#).expect("write");
     pairdraw_desktop::open_headless(&pen.to_string_lossy(), 1280.0, 2000.0).expect("open");
     // Every part starts from a new document, so one that fails does not hide the others.
-    let parts: [(&str, fn()); 10] = [
+    let parts: [(&str, fn()); 11] = [
         ("gradient flow", gradient_flow),
         ("gradient editor", gradient_editor),
         ("stroke paints", stroke_paints),
@@ -1025,6 +1143,7 @@ fn paint_pickers_and_shared_styles() {
         ("effect settings", effect_settings),
         ("selection colours", selection_colors),
         ("shared styles", shared_styles),
+        ("image AI retry", image_ai_retry),
     ];
     let failed: Vec<&str> = parts
         .into_iter()

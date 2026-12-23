@@ -6,6 +6,7 @@ mod color;
 mod edit;
 mod fill;
 mod image;
+mod loupe;
 mod styles;
 mod swatch;
 
@@ -162,6 +163,7 @@ pub(super) struct PaintState {
     formats: HashMap<String, String>,
     format: String,
     sampling: bool,
+    loupe: loupe::Loupe,
     /// The colour picked for the design memory so far.
     loose: Option<Color>,
     /// Counts openings, so an image that arrives for an earlier one is dropped.
@@ -386,6 +388,7 @@ impl Shell {
             window.global::<Panels>().set_picker_open(false);
             window.global::<Paint>().set_sampling(false);
         }
+        self.refresh_loupe();
         self.share_gradient_edit();
     }
 
@@ -1068,6 +1071,7 @@ impl Shell {
         if let Some(window) = self.window() {
             window.global::<Paint>().set_sampling(sampling);
         }
+        self.refresh_loupe();
         if sampling {
             self.toast(
                 "Click the canvas to pick a color (Esc cancels)",
@@ -1085,6 +1089,7 @@ impl Shell {
         if let Some(window) = self.window() {
             window.global::<Paint>().set_sampling(false);
         }
+        self.refresh_loupe();
     }
 
     /// The canvas pixel at logical `(x, y)`; the colour keeps its alpha (`EyedropperButton.vue`).
@@ -1097,32 +1102,6 @@ impl Shell {
             a: color.a,
             ..sampled
         });
-    }
-
-    pub(super) fn canvas_pixel(&self, x: f64, y: f64) -> Option<Color> {
-        self.with_app(|app| {
-            let App {
-                document,
-                render,
-                page_id,
-                viewport,
-                ..
-            } = app;
-            let (rgba, w, h) = render
-                .raster_rgba(document.graph(), page_id, viewport, 1.0, None)
-                .ok()?;
-            let px = (x.round() as i64).clamp(0, i64::from(w.saturating_sub(1))) as usize;
-            let py = (y.round() as i64).clamp(0, i64::from(h.saturating_sub(1))) as usize;
-            let at = (py * w as usize + px) * 4;
-            let pixel = rgba.get(at..at + 3)?;
-            Some(Color {
-                r: f64::from(pixel[0]) / 255.0,
-                g: f64::from(pixel[1]) / 255.0,
-                b: f64::from(pixel[2]) / 255.0,
-                a: 1.0,
-            })
-        })
-        .flatten()
     }
 
     // -- number fields and selects ------------------------------------------------------------------

@@ -313,6 +313,11 @@ impl Shell {
                     .first()
                     .is_some_and(|id| app.editor.layer_has_overrides(g, id)),
         );
+        let single = sel.first().filter(|_| sel.len() == 1);
+        u4.set_is_replaced_layer(single.is_some_and(|id| g.is_replaced_layer(id)));
+        u4.set_can_edit_selected(
+            single.is_some_and(|id| core_editor::assert_node_editable(g, id).is_ok()),
+        );
 
         // Component Description & Documentation link.
         if sel.len() == 1
@@ -490,6 +495,20 @@ pub fn install(window: &MainWindow, shell: &Rc<RefCell<Shell>>) {
                                 app.dirty = true;
                             }
                         }
+                        s.after_panel_edit();
+                        return;
+                    }
+                    "restore-layer" => {
+                        s.with_app(|app| {
+                            let App {
+                                document, editor, ..
+                            } = app;
+                            if let [id] = editor.state.selected_ids.as_slice() {
+                                let id = id.clone();
+                                let _ = editor
+                                    .restore_replaced_instance_layer(document.graph_mut(), &id);
+                            }
+                        });
                         s.after_panel_edit();
                         return;
                     }

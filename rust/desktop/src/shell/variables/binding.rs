@@ -6,12 +6,13 @@ use std::collections::HashMap;
 use std::rc::Rc;
 
 use app_design_extras::tokens::model::{alias_candidates, css_reference_candidates};
+use core_design_tokens_css::names::is_library_collection;
 use core_editor::Editor;
 use core_editor::e7::Scope;
 use scene_graph::scene::Graph;
 use scene_graph::scene::fields;
 use scene_graph::scene::variables::{
-    Fallback, PaintList, VarType, VarValue, Variable, paint_binding_target,
+    Collection, Fallback, PaintList, VarType, VarValue, Variable, paint_binding_target,
 };
 use scene_graph::types::{
     Color, InstanceOverrideState, JsString, NodeField, NodePatch, Record, SceneNode, Slot,
@@ -26,6 +27,44 @@ use crate::{App, VarModeMenuColData, VarModeMenuModeData, Vars, VarsBound, VarsP
 pub(super) fn bound_of(bound: &RefCell<HashMap<String, VarsBound>>, target: &str) -> VarsBound {
     let path = target_of(target).path;
     bound.borrow().get(&path).cloned().unwrap_or_default()
+}
+
+/// The layers a variable mode is set on: the selected ones, or else the page.
+fn mode_targets(app: &App) -> Vec<JsString> {
+    let state = &app.editor.state;
+    if state.selected_ids.is_empty() {
+        vec![state.current_page_id.clone()]
+    } else {
+        state.selected_ids.clone()
+    }
+}
+
+/// `variableModeChoices`, in the order `VariableModeMenu.vue` lists them: the file's own
+/// collections, then the libraries'. Walks the layers under the selection.
+pub(in crate::shell) fn variable_mode_choices(app: &App) -> Vec<&Collection> {
+    let graph = app.document.graph();
+    let targets = mode_targets(app);
+    let page = targets.iter().all(|id| {
+        graph
+            .node(id)
+            .and_then(|node| node.type_.value())
+            .is_some_and(|kind| kind.as_str() == "CANVAS")
+    });
+    let bound = std::cell::OnceCell::new();
+    let mut choices: Vec<&Collection> = graph
+        .vars()
+        .collections()
+        .values()
+        .filter(|collection| collection.modes.len() > 1)
+        .filter(|collection| {
+            (page && !collection.is_deleted())
+                || bound
+                    .get_or_init(|| graph.collections_bound_in(&targets))
+                    .contains(&collection.id)
+        })
+        .collect();
+    choices.sort_by_key(|collection| is_library_collection(collection));
+    choices
 }
 
 /// What a field of the panel binds: its path on each selected layer and the type it takes.
@@ -794,10 +833,7 @@ impl Shell {
         };
         let shown = self.read_variables(|app| {
             let graph = app.document.graph();
-            let explicit = app
-                .editor
-                .state
-                .selected_ids
+            let explicit = mode_targets(app)
                 .first()
                 .and_then(|id| graph.node(id))
                 .and_then(|node| node.variable_modes.value())
@@ -810,8 +846,8 @@ impl Shell {
                 })
                 .unwrap_or_default();
             let mut modes = Vec::new();
-            let collections = super::model::live_collections(graph)
-                .iter()
+            let collections = variable_mode_choices(app)
+                .into_iter()
                 .map(|collection| {
                     let id = s_of(&collection.id);
                     let current = explicit.get(&id);
@@ -857,7 +893,7 @@ impl Shell {
         let Some((collection, _)) = self.vars.borrow_mut().mode_menu.take() else {
             return;
         };
-        let nodes = self.selected_layer_ids();
+        let nodes = self.read_variables(mode_targets).unwrap_or_default();
         let key = js_str(&collection);
         self.edit_variables(|editor, graph| {
             for id in &nodes {

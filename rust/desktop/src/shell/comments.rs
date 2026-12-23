@@ -13,7 +13,7 @@ use app_collab_extras::comments::format::{
 use app_collab_extras::comments::region::{
     StrokeBox, live_stroke_box, region_stroke_box, stroke_to_comment,
 };
-use chrono::{DateTime, Local, Utc};
+use chrono::Utc;
 use js_value::{JsObject, JsValue};
 use scene_graph::scene::Graph;
 use scene_graph::scene::comments::NewCommentThread;
@@ -23,12 +23,13 @@ use serde_json::Value;
 use slint::{ComponentHandle as _, Model as _, ModelRc, SharedString, StyledText, VecModel};
 
 use super::context_menu::{ListPlace, MenuAction, MenuEntry};
+use super::dates::relative_time;
 use super::panels::sync_rows;
 use super::u4::{js_str, now_iso, read_bool, read_f64, read_str, s_of, slint_color};
-use super::{Shell, ToastTone, text_or};
+use super::{Shell, ToastTone, locale, text_or};
 use crate::{
-    App, CommentEditData, CommentLabels, CommentPersonData, CommentPinData, CommentReplyData,
-    CommentStrokeData, CommentThreadRowData, MainWindow, PointerKind, U4,
+    App, CommentBlockData, CommentEditData, CommentLabels, CommentPersonData, CommentPinData,
+    CommentReplyData, CommentStrokeData, CommentThreadRowData, MainWindow, PointerKind, U4,
 };
 
 /// How far a press must travel, in screen pixels, before it draws a region.
@@ -103,6 +104,13 @@ pub(super) struct CommentsState {
     reply_focus: i32,
     author: String,
     color: Color,
+}
+
+impl CommentsState {
+    /// The user's name, which comments and new sticky notes are signed with.
+    pub(super) fn author(&self) -> &str {
+        &self.author
+    }
 }
 
 impl Default for CommentsState {
@@ -202,28 +210,6 @@ fn faded(person: CommentPersonData, color: &Color) -> CommentPersonData {
     CommentPersonData {
         color: slint_color(&rgb(gray, gray, gray)),
         ..person
-    }
-}
-
-/// `formatRelativeTime`, in English as the app's other dates are; empty for a bad date.
-fn relative_time(iso: &str, now: DateTime<Utc>) -> String {
-    let Ok(at) = DateTime::parse_from_rfc3339(iso) else {
-        return String::new();
-    };
-    let at = at.with_timezone(&Utc);
-    let elapsed = (now - at).num_seconds().max(0);
-    match elapsed {
-        ..60 => "now".to_owned(),
-        60..3600 => format!("{} min. ago", elapsed / 60),
-        3600..86_400 => format!("{} hr. ago", elapsed / 3600),
-        _ => {
-            let day = |time: DateTime<Utc>| time.with_timezone(&Local).date_naive();
-            match (day(now) - day(at)).num_days().max(1) {
-                1 => "yesterday".to_owned(),
-                days @ 2..7 => format!("{days} days ago"),
-                _ => at.with_timezone(&Local).format("%b %-d").to_string(),
-            }
-        }
     }
 }
 
@@ -469,6 +455,58 @@ fn styled(text: &str) -> StyledText {
     StyledText::from_markdown(text).unwrap_or_else(|_| StyledText::from_plain_text(text))
 }
 
+/// Whether Markdown may read a line as the start of a list, a quote, a heading and the like.
+fn starts_block(line: &str) -> bool {
+    let text = line.trim_start();
+    let numbered = text.trim_start_matches(|c: char| c.is_ascii_digit());
+    line.starts_with("    ")
+        || line.starts_with('\t')
+        || text.starts_with(['>', '-', '+', '=', '#', '|', '<'])
+        || text.starts_with("* ")
+        || text.starts_with("```")
+        || text.starts_with("~~~")
+        || (numbered.len() < text.len() && numbered.starts_with(['.', ')']))
+}
+
+/// The paragraphs of a message. One of plain words is a text of its own, for its line height,
+/// which a text of Markdown cannot set.
+fn blocks(text: &str) -> ModelRc<CommentBlockData> {
+    let one = |text: &str| CommentBlockData {
+        plain: false,
+        text: SharedString::new(),
+        styled: styled(text),
+    };
+    let mut paragraphs: Vec<Vec<&str>> = vec![Vec::new()];
+    for line in text.lines() {
+        match paragraphs.last_mut() {
+            Some(last) if !line.trim().is_empty() => last.push(line),
+            Some(last) if !last.is_empty() => paragraphs.push(Vec::new()),
+            _ => {}
+        }
+    }
+    paragraphs.retain(|lines| !lines.is_empty());
+    let paragraphs: Vec<String> = paragraphs.iter().map(|lines| lines.join("\n")).collect();
+    // A list or a fence may span blank lines, so such a message stays whole.
+    let rows = if text.lines().any(starts_block) {
+        vec![one(text)]
+    } else {
+        paragraphs
+            .iter()
+            .map(|paragraph| {
+                if paragraph.contains(['*', '_', '~', '`', '[', '<', '&', '\\', '|']) {
+                    return one(paragraph);
+                }
+                CommentBlockData {
+                    plain: true,
+                    text: paragraph.as_str().into(),
+                    styled: StyledText::default(),
+                }
+            })
+            .collect()
+    };
+    ModelRc::new(VecModel::from(rows))
+}
+
 pub(super) fn apply_labels(window: &MainWindow) {
     let label = |key: &str, fallback: &str| SharedString::from(text_or("comments", key, fallback));
     window.global::<U4>().set_comment_labels(CommentLabels {
@@ -650,7 +688,7 @@ impl Shell {
                     )),
                     place: format!("#{number} · {page_name}").into(),
                     preview: comment_preview(&thread.text).into(),
-                    time_label: relative_time(&thread.created, now).into(),
+                    time_label: relative_time(&thread.created, now, &locale()).into(),
                     reply_count: replies as i32,
                     replies: if replies == 0 {
                         SharedString::new()
@@ -707,7 +745,7 @@ impl Shell {
                 label: format!("{}: {}", author.name, thread.text).into(),
                 author,
                 preview: comment_preview(&thread.text).into(),
-                time_label: relative_time(&thread.created, now).into(),
+                time_label: relative_time(&thread.created, now, &locale()).into(),
                 x: x as f32,
                 y: y as f32,
                 resolved: thread.resolved,
@@ -779,8 +817,8 @@ impl Shell {
             u4.set_comment_card_author(author.name.clone());
             u4.set_comment_card_person(author);
             u4.set_comment_card_text(thread.text.as_str().into());
-            u4.set_comment_card_styled(styled(&thread.text));
-            u4.set_comment_card_time(relative_time(&thread.created, now).into());
+            u4.set_comment_card_blocks(blocks(&thread.text));
+            u4.set_comment_card_time(relative_time(&thread.created, now, &locale()).into());
             u4.set_comment_card_resolved(thread.resolved);
             u4.set_comment_card_x(x as f32);
             u4.set_comment_card_y(y as f32);
@@ -791,8 +829,8 @@ impl Shell {
                     id: reply.id.as_str().into(),
                     author: person(&reply.author, &reply.color),
                     text: reply.text.as_str().into(),
-                    styled: styled(&reply.text),
-                    time_label: relative_time(&reply.created, now).into(),
+                    blocks: blocks(&reply.text),
+                    time_label: relative_time(&reply.created, now, &locale()).into(),
                 })
                 .collect();
             sync_rows(u4.get_comment_card_replies(), replies, |m| {
@@ -1512,17 +1550,27 @@ mod tests {
     use super::*;
 
     #[test]
-    fn times_read_as_in_the_reference() {
-        let now: DateTime<Utc> = "2026-12-20T12:00:00Z".parse().expect("now");
-        let at = |iso| relative_time(iso, now);
-        assert_eq!(at("2026-12-20T11:59:30.000Z"), "now");
-        assert_eq!(at("2026-12-20T12:03:00.000Z"), "now");
-        assert_eq!(at("2026-12-20T11:55:00.000Z"), "5 min. ago");
-        assert_eq!(at("2026-12-20T09:00:00.000Z"), "3 hr. ago");
-        assert_eq!(at("2026-12-19T11:59:00.000Z"), "yesterday");
-        assert_eq!(at("2026-12-17T11:59:00.000Z"), "3 days ago");
-        assert_eq!(at("2026-10-19T12:00:00.000Z"), "Oct 19");
-        assert_eq!(at("someday"), "");
+    fn plain_paragraphs_are_texts_of_their_own() {
+        let shown = |text: &str| -> Vec<(bool, String)> {
+            blocks(text)
+                .iter()
+                .map(|block| (block.plain, block.text.to_string()))
+                .collect()
+        };
+        assert_eq!(
+            shown("One line\nand another.\n\nA **bold** one"),
+            [
+                (true, "One line\nand another.".to_owned()),
+                (false, String::new())
+            ]
+        );
+        assert_eq!(
+            shown("Costs 5.50, room 12"),
+            [(true, "Costs 5.50, room 12".to_owned())]
+        );
+        for formatted in ["- a\n\n- b", "1. a\n\n2. b", "```\na\n\nb\n```", "> a\n\nb"] {
+            assert_eq!(shown(formatted), [(false, String::new())], "{formatted}");
+        }
     }
 
     #[test]

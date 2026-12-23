@@ -1271,7 +1271,7 @@ fn other_files_dropped_on_the_window(stage: &Stage) {
 
     let font = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
         .join("ui/fonts/InstrumentSans-Variable.ttf");
-    let fonts = || stage.app.borrow().document_fonts.values().len();
+    let fonts = || stage.app.borrow().document.fonts.values().len();
     assert_eq!(fonts(), 0);
     drop(&[font]);
     assert_eq!(fonts(), 1, "the font belongs to the document");

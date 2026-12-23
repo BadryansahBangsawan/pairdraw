@@ -216,12 +216,18 @@ export component BoardControls inherits VerticalLayout {
 /// The shape kinds as a searchable grid beside the sidebar.
 export component ShapePickerPopover inherits Rectangle {
     in property <length> space;
-    x: SideLayout.sidebar-width + 2px;
-    y: max(8px, min(Boards.pick-y, root.space - self.height - 8px));
+    /// The middle of the shape tool's top edge.
+    in property <Point> tool;
+    x: Boards.picks-tool ? max(8px, root.tool.x - self.width / 2) : SideLayout.sidebar-width + 2px;
+    y: max(8px, min(
+        !Boards.picks-tool ? Boards.pick-y
+        : root.tool.y - 8px - self.height >= 8px ? root.tool.y - 8px - self.height
+        : root.tool.y + 38px,
+        root.space - self.height - 8px));
     width: 288px;
     height: min(384px, root.space - 16px);
     accessible-role: groupbox;
-    accessible-label: Boards.title;
+    accessible-label: Boards.pick-title;
     Rectangle {
         x: -1px;
         y: -1px;
@@ -252,7 +258,7 @@ export component ShapePickerPopover inherits Rectangle {
                 x: 12px;
                 y: 0px;
                 height: 35px;
-                text: Boards.title;
+                text: Boards.pick-title;
                 vertical-alignment: center;
                 font-size: 12px;
                 letter-spacing: Theme.tracking;
@@ -313,25 +319,25 @@ export component ShapePickerPopover inherits Rectangle {
                     accessible-role: none;
                 }
             }
+            // The cells keep 8 px beside them inside the scrolled area: the ring of the chosen one needs it.
             Flickable {
-                x: 8px;
                 y: 80px;
-                width: parent.width - 16px;
+                width: parent.width;
                 height: parent.height - 80px - 29px;
                 content-width: self.width;
                 content-height: Boards.shapes-height;
                 mouse-drag-pan-enabled: false;
                 for shape in Boards.shapes: Rectangle {
-                    x: shape.heading ? 4px : shape.column * 34.25px;
+                    x: shape.heading ? 12px : 8px + shape.column * 34.25px;
                     y: shape.top;
-                    width: shape.heading ? parent.width - 8px : 32.25px;
+                    width: shape.heading ? parent.width - 24px : 32.25px;
                     height: shape.heading ? 23px : 32.25px;
                     border-radius: 4px;
                     background: !shape.heading && Boards.highlighted == shape.kind ? Theme.hover : transparent;
                     accessible-role: AccessibleRole.list-item;
                     accessible-enabled: !shape.heading;
                     accessible-label: shape.label;
-                    accessible-item-selected: !shape.heading && shape.kind == Boards.chosen-kind;
+                    accessible-item-selected: !shape.heading && shape.kind == Boards.pick-kind;
                     accessible-action-default => { if (!shape.heading) { Boards.pick(shape.kind); } }
                     if shape.heading: Text {
                         x: 0px;
@@ -343,7 +349,7 @@ export component ShapePickerPopover inherits Rectangle {
                         color: Theme.muted;
                         accessible-role: none;
                     }
-                    if !shape.heading && shape.kind == Boards.chosen-kind: Rectangle {
+                    if !shape.heading && shape.kind == Boards.pick-kind: Rectangle {
                         x: -1px;
                         y: -1px;
                         width: parent.width + 2px;

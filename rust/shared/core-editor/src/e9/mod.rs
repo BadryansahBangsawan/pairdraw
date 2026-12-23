@@ -23,8 +23,10 @@ pub mod tokens;
 mod tokens_project;
 pub mod tokens_sync;
 
+pub use fig_graph::fonts::FontInput;
 pub use fig_patch::{
-    ArchiveTracker, export_fig_file_with_archive_with_provider, open_session_with_info,
+    ArchiveTracker, export_fig_file_with_archive_with_provider, open_session_with_fonts,
+    open_session_with_info,
 };
 pub use fig_write::{Options as FigWriteOptions, export_fig_file};
 pub use layout::{
@@ -90,6 +92,23 @@ pub fn write_document_bytes_with_thumbnail(
     headless_thumbnail: Option<fig_write::HeadlessThumbnail>,
 ) -> R<(Vec<u8>, Vec<String>)> {
     write_document_bytes_with_shaper(g, format, document_name, headless_thumbnail, None)
+}
+
+/// `writeDocument` of a `.fig` that carries `fonts` (`documentFontsOf(graph)`), so its text draws
+/// in them wherever it opens.
+pub fn write_fig_bytes_with_fonts(
+    g: &Graph,
+    document_name: &str,
+    headless_thumbnail: Option<fig_write::HeadlessThumbnail>,
+    fonts: &[FontInput],
+) -> R<Vec<u8>> {
+    let options = fig_write::Options {
+        document_name: Some(JsString(document_name.encode_utf16().collect())),
+        thumbnail_page_id: None,
+        headless_thumbnail,
+        font_digest_map: None,
+    };
+    fig_write::export_fig_file_with_fonts(g, &options, fonts).map(|(bytes, _)| bytes)
 }
 
 /// `writeDocument` with `withFigExportRuntime`'s `shapeText` for a `.fig` whose text has no saved

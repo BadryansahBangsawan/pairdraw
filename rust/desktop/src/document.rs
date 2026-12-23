@@ -5,6 +5,9 @@
 use std::cell::RefCell;
 use std::rc::Rc;
 
+use app_editor_extras::fonts::document::{
+    DocumentFontInput, DocumentFonts, register_document_fonts,
+};
 use fig_session::{Populate, Session};
 use scene_graph::scene::{Delivery, Flags, Graph};
 use scene_graph::types::JsString;
@@ -14,6 +17,9 @@ pub struct Document {
     session: Option<Session>,
     read: Option<Graph>,
     layout: core_editor::layout::State,
+    /// The fonts the document carries (`documentFontsOf`): the ones its file holds and the ones
+    /// dropped on it.
+    pub fonts: DocumentFonts,
 }
 
 /// Whether `path` is `folder` or below it.
@@ -76,14 +82,15 @@ impl Document {
             session: None,
             read: Some(graph),
             layout: core_editor::layout::State::default(),
+            fonts: DocumentFonts::new(),
         })
     }
 
     /// The `.fig` reader of `readDocument`: the first page loaded and laid out.
     pub fn open_fig(bytes: &[u8]) -> Result<Document, String> {
         seed_pen_session();
-        let (mut session, _info) =
-            core_editor::e9::open_session_with_info(bytes, Populate::FirstPage)?;
+        let (mut session, _info, archived) =
+            core_editor::e9::open_session_with_fonts(bytes, Populate::FirstPage)?;
         // `createImportedGraph` mints later layers from the process's `generateId` and the
         // headless graph feeds `e4::note_event` for the design-memory guard, as the CLI opens it.
         {
@@ -110,9 +117,50 @@ impl Document {
             session: Some(session),
             read: None,
             layout: core_editor::layout::State::default(),
+            fonts: DocumentFonts::new(),
         };
+        // `registerReaderFonts`, before the text is measured.
+        doc.register_fonts(archived.into_iter().map(|font| DocumentFontInput {
+            data: font.data,
+            family: Some(font.family),
+            style: Some(font.style),
+        }))?;
         doc.layout(None)?;
         Ok(doc)
+    }
+
+    /// `registerDocumentFonts(graph, inputs)`: the document's text draws in these fonts from here
+    /// on. Answers how many held no font.
+    pub fn register_fonts(
+        &mut self,
+        inputs: impl IntoIterator<Item = DocumentFontInput>,
+    ) -> Result<f64, String> {
+        let inputs: Vec<DocumentFontInput> = inputs.into_iter().collect();
+        if inputs.is_empty() {
+            return Ok(0.0);
+        }
+        let host = core_font_host::process_host()?;
+        let out = register_document_fonts(&mut host.borrow_mut(), &mut self.fonts, &inputs)?;
+        Ok(out.skipped)
+    }
+
+    /// The document as `.fig` bytes, with its fonts.
+    pub fn fig_bytes(
+        &self,
+        name: &str,
+        thumbnail: Option<core_editor::e9::HeadlessThumbnail>,
+    ) -> Result<Vec<u8>, String> {
+        let fonts: Vec<core_editor::e9::FontInput> = self
+            .fonts
+            .values()
+            .into_iter()
+            .map(|font| core_editor::e9::FontInput {
+                family: font.family,
+                style: font.style,
+                data: font.data,
+            })
+            .collect();
+        core_editor::e9::write_fig_bytes_with_fonts(self.graph(), name, thumbnail, &fonts)
     }
 
     /// The `.pen` reader of `readDocument`, then `computeAllLayouts`. The read's host reads
@@ -170,6 +218,7 @@ impl Document {
             session: None,
             read: Some(graph),
             layout: core_editor::layout::State::default(),
+            fonts: DocumentFonts::new(),
         };
         doc.layout(None)?;
         Ok(doc)

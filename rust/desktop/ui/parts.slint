@@ -4,6 +4,7 @@
 import { UiThemeDark as Tokens } from "../../shared/ui-theme/ui/theme.slint";
 import { Theme } from "shell-theme.slint";
 import { Tip } from "tooltip.slint";
+import { DialogKeys } from "dialog-keys.slint";
 
 /// `IconButton.vue` (`src/theme/button/icon-button.ts`): size `sm` is `size-7 rounded-lg`, `md`
 /// is `size-8 rounded-lg`; muted ink, the hover tint and the surface ink on hover.
@@ -189,7 +190,7 @@ export component DialogFrame inherits Rectangle {
         accessible-role: groupbox;
         accessible-label: root.label;
         TouchArea { }
-        @children
+        DialogKeys { @children }
     }
 }
 

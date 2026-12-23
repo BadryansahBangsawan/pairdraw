@@ -1,0 +1,54 @@
+// The keyboard inside an open dialog (Reka's `FocusScope` with `trapped` and `loop`).
+
+export global DialogFocus {
+    /// Moves the focus one step on, or back.
+    callback step(back: bool);
+    /// A key the dialog has no use for goes the way of the canvas's keys.
+    callback key(text: string, control: bool, alt: bool, shift: bool, meta: bool, repeat: bool) -> bool;
+    /// A dialog closed: the canvas gets the focus, and after it a dialog still open under it.
+    callback home();
+    in-out property <int> closed;
+}
+
+/// The key scope around what a dialog holds: Tab and Shift+Tab go round inside it. The other keys
+/// no field took go to `other`.
+export component DialogKeys inherits FocusScope {
+    /// For a dialog that is always there: opening it takes the focus, closing it gives it back.
+    in property <bool> open;
+    callback other(event: KeyEvent) -> EventResult;
+    other(event) => { reject }
+    changed open => {
+        if (self.open) {
+            self.focus();
+        } else {
+            DialogFocus.home();
+            DialogFocus.closed += 1;
+        }
+    }
+    property <int> closed: DialogFocus.closed;
+    changed closed => {
+        if (self.open) { self.focus(); }
+    }
+    key-pressed(event) => {
+        if ((event.text != Key.Tab && event.text != Key.Backtab) || event.modifiers.control || event.modifiers.alt || event.modifiers.meta) {
+            return root.other(event);
+        }
+        root.go(event.text == Key.Backtab || event.modifiers.shift);
+        accept
+    }
+    function go(back: bool) {
+        if (root.has-focus) { root.to-edge(back); }
+        DialogFocus.step(back);
+        if (first.has-focus || last.has-focus) {
+            root.to-edge(back);
+            DialogFocus.step(back);
+        }
+    }
+    function to-edge(back: bool) {
+        if (back) { last.focus(); } else { first.focus(); }
+    }
+    // The ends of the round: reached with Tab, the step goes on from the other one.
+    first := FocusScope { x: 0; y: 0; width: 1px; height: 1px; focus-on-click: false; }
+    @children
+    last := FocusScope { x: 0; y: 0; width: 1px; height: 1px; focus-on-click: false; }
+}

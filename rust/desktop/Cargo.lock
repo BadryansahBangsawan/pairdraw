@@ -5710,6 +5710,7 @@ dependencies = [
  "dom-css-bundle",
  "dom-css-code-import",
  "dom-css-components",
+ "dom-css-graph",
  "dom-css-import",
  "dom-css-layers",
  "dom-css-project",

@@ -7,6 +7,7 @@ import { UiThemeDark as Tokens } from "../../shared/ui-theme/ui/theme.slint";
 import { U9Button } from "u9.slint";
 import { CardSurface } from "ui5.slint";
 import { Icons, IconCellData, IconGroupData, IconSetRowData, IconRangeData, IconToggleData } from "icons-state.slint";
+import { DialogKeys } from "dialog-keys.slint";
 export { Icons, IconCellData, IconGroupData, IconSetRowData, IconRangeData, IconToggleData }
 
 /// The rail's button; the picker opens above it.
@@ -552,9 +553,9 @@ export component IconEditsDialog inherits Rectangle {
     accessible-role: groupbox;
     accessible-label: Icons.ask-heading;
     TouchArea {}
-    FocusScope {
+    DialogKeys {
         init => { self.focus(); }
-        key-pressed(event) => {
+        other(event) => {
             if (event.text == Key.Return) { Icons.confirm(); return accept; }
             if (event.text == Key.Escape) { Icons.cancel(); return accept; }
             reject

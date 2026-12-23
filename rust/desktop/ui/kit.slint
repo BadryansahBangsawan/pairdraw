@@ -5,6 +5,7 @@ import { Theme } from "shell-theme.slint";
 import { UiThemeDark as Tokens } from "../../shared/ui-theme/ui/theme.slint";
 import { Tip } from "tooltip.slint";
 import { FieldRing, FocusRing, Num, SelectKeys } from "number-field.slint";
+import { DialogKeys } from "dialog-keys.slint";
 
 /// `PanelFieldGroup`'s label (`text-[10.5px] leading-none font-medium`): as high as its type, so
 /// the group's 4 px spacing is all that parts it from the field.
@@ -151,11 +152,11 @@ export component KitDialog inherits Rectangle {
     background: Theme.black.with-alpha(0.4);
     public function take-focus() { keys.focus(); }
     TouchArea { clicked => { root.dismiss(); } }
-    keys := FocusScope {
+    keys := DialogKeys {
         property <int> asked: Num.dialog-focus;
         changed asked => { self.focus(); }
         init => { self.focus(); }
-        key-pressed(event) => {
+        other(event) => {
             if (event.text == Key.Escape) { root.dismiss(); }
             accept
         }

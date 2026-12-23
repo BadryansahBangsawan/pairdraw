@@ -21,7 +21,6 @@ pub(super) struct Layout {
     pub hidden: Vec<Entry>,
 }
 
-/// The entries this app can run; FigJam's shape and connector are not among them.
 fn known(name: &str) -> Option<Entry> {
     RUNNABLE_TOOLS
         .iter()
@@ -585,7 +584,7 @@ mod tests {
     fn the_default_layout_leaves_out_what_the_app_cannot_run() {
         let at = Layout::read(None);
         assert_eq!(at.shown().len(), 11);
-        assert_eq!(at.hidden, ["CONNECTOR"]);
+        assert_eq!(at.hidden, ["SHAPE_WITH_TEXT", "CONNECTOR"]);
         assert_eq!(at.groups[0], ["SELECT", "SCALE"]);
     }
 }

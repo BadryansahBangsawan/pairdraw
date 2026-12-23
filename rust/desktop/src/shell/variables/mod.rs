@@ -25,6 +25,7 @@ use scene_graph::types::{Color, JsString};
 use slint::platform::Key;
 use slint::{ComponentHandle as _, Model as _, ModelRc, SharedString, VecModel};
 
+pub(super) use binding::variable_mode_choices;
 pub use sync::TokenCssSession;
 
 use super::{Shell, ToastTone, locale};

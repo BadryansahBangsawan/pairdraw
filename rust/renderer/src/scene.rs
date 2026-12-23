@@ -1143,6 +1143,18 @@ pub fn render_scene_to_canvas(
     graph: &Graph,
     page_id: &JsString,
 ) {
+    render_page_to_canvas(state, canvas, graph, page_id, &RenderOverlays::default());
+}
+
+/// [`render_scene_to_canvas`] with what `overlays` changes in it, such as the layers a playing
+/// canvas leaves to its live islands.
+pub fn render_page_to_canvas(
+    state: &mut SkiaState,
+    canvas: &Canvas,
+    graph: &Graph,
+    page_id: &JsString,
+    overlays: &RenderOverlays<'_>,
+) {
     // `r.nodePaths.releaseUncached()` frees the paths a cache refused; this port keeps every
     // built path for the renderer's life, so an export has nothing to release.
     let prev_viewport = state.world_viewport;
@@ -1160,16 +1172,9 @@ pub fn render_scene_to_canvas(
     let page_node = graph.node(page_id);
     if let Some(page) = page_node {
         for child_id in items(&page.child_ids) {
-            if let Err(message) = render_node(
-                state,
-                canvas,
-                graph,
-                child_id,
-                &RenderOverlays::default(),
-                0.0,
-                0.0,
-                false,
-            ) {
+            if let Err(message) =
+                render_node(state, canvas, graph, child_id, overlays, 0.0, 0.0, false)
+            {
                 state.report_draw_failure(child_id, &message);
             }
         }

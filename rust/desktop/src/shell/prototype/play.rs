@@ -32,6 +32,7 @@ use scene_graph::types::{
     PrototypeTransitionType, PrototypeTriggerType,
 };
 
+use super::islands::Islands;
 use crate::App;
 use crate::render::CanvasRender;
 
@@ -180,6 +181,8 @@ pub struct Play {
     repaint: bool,
     /// Opened, and not yet run by a later event.
     fresh: bool,
+    /// The controls that run live.
+    islands: Islands,
 }
 
 /// The copy a canvas draws the shown frame from.
@@ -347,6 +350,7 @@ impl Play {
             now,
             repaint: true,
             fresh: true,
+            islands: Islands::default(),
         }
     }
 
@@ -356,6 +360,14 @@ impl Play {
     /// play's copy of a frame it changed, or the document.
     pub fn shown<'a>(&'a self, document: &'a Graph) -> Option<Shown<'a>> {
         let root_id = shown_frame(self.session.as_ref()?);
+        if let Some((_, graph)) = self.islands.shown().find(|(id, _)| **id == root_id) {
+            return Some(Shown {
+                root_id,
+                graph,
+                version: (3, self.islands.revision(), 0),
+                touched: None,
+            });
+        }
         if let Some(running) = &self.smart
             && running.animation.root_id == root_id
         {
@@ -380,6 +392,44 @@ impl Play {
             version: (0, 0, self.document_edits),
             touched: None,
         })
+    }
+
+    pub fn islands(&self) -> &Islands {
+        &self.islands
+    }
+
+    /// One pointer event for the live controls, in canvas pixels; `None` once it left them.
+    /// Returns whether a control took it.
+    fn control(&mut self, around: &mut Around<'_>, input: PlayInput) -> Outcome<bool> {
+        if self.islands.is_empty() {
+            return Ok(false);
+        }
+        let shown = self.session.as_ref().map(shown_frame);
+        let only = shown.as_ref();
+        let islands = &mut self.islands;
+        let before = islands.revision();
+        let at = |x, y| around.viewport.screen_to_canvas(x, y);
+        let taken = match input {
+            PlayInput::Down { x, y, button: 0 } => {
+                let at = at(x, y);
+                islands.down(around.graph, at, only)?
+            }
+            PlayInput::Move { x, y } => {
+                let at = at(x, y);
+                islands.moved(around.graph, at, only)?
+            }
+            PlayInput::Up { x, y, button: 0 } => {
+                let at = at(x, y);
+                islands.up(around.graph, at, only)?
+            }
+            PlayInput::Cancel | PlayInput::Leave => {
+                islands.left(around.graph, matches!(input, PlayInput::Cancel))?;
+                false
+            }
+            _ => false,
+        };
+        self.repaint |= self.islands.revision() != before;
+        Ok(taken)
     }
 
     pub fn scroll(&self) -> &HashMap<JsString, Vector> {
@@ -1504,9 +1554,18 @@ impl Play {
                 moved = true;
             }
             if !moved {
-                return Ok(());
+                break;
             }
         }
+        if (self.islands).follow(
+            around.graph,
+            around.page_id,
+            around.live,
+            self.document_edits,
+        )? {
+            self.repaint = true;
+        }
+        Ok(())
     }
 }
 
@@ -1644,6 +1703,16 @@ impl App {
         Ok(taken.unwrap_or(false))
     }
 
+    /// A key while the prototype plays, for the live control pressed last.
+    pub fn play_key(&mut self, code: &str, shift: bool, now: f64) -> Result<bool, String> {
+        let taken = self.with_play(now, |play, around| {
+            let taken = play.islands.key(around.graph, code, shift)?;
+            play.repaint |= taken;
+            Ok(taken)
+        })?;
+        Ok(taken.unwrap_or(false))
+    }
+
     fn with_play<T>(
         &mut self,
         now: f64,
@@ -1683,6 +1752,9 @@ impl App {
 impl Play {
     fn input(&mut self, around: &mut Around<'_>, input: PlayInput) -> Outcome<bool> {
         self.fresh = false;
+        if self.control(around, input)? {
+            return Ok(true);
+        }
         match input {
             PlayInput::Down { x, y, button } => {
                 if let Some(session) = self.session.clone()

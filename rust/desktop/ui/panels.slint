@@ -249,6 +249,13 @@ export global Panels {
     // Design panel: 0 nothing selected (page), 1 one layer, 2 several.
     in-out property <int> design-mode;
     in-out property <string> header-name;
+    /// Whether a variable mode can be chosen for the selection, or for the page.
+    in-out property <bool> has-mode-choices;
+    /// The one selected layer, whose name the header shows; empty for none or several.
+    in-out property <string> heading-id;
+    /// The layer whose name is open for typing in the header, and the text typed so far.
+    in-out property <string> heading-editing;
+    in-out property <string> heading-draft;
     in-out property <string> header-type;
     in-out property <image> header-icon;
     in-out property <string> mask-label: "Use as mask";
@@ -461,6 +468,30 @@ export global Panels {
     in-out property <bool> bound-radius-tr;
     in-out property <bool> bound-radius-bl;
     in-out property <bool> bound-radius-br;
+    /// The padding and gap fields under the pointer and with the caret
+    /// (`setLayoutSpacingPreview`). Either leaving hides the bands, but not once the next one has
+    /// them.
+    property <string> spacing-hover;
+    property <string> spacing-focus;
+    callback spacing-preview(bool);
+    public function spacing-hovered(area: string, on: bool) {
+        if (on) {
+            root.spacing-hover = area;
+            root.spacing-preview(true);
+        } else if (root.spacing-hover == area) {
+            root.spacing-hover = "";
+            root.spacing-preview(false);
+        }
+    }
+    public function spacing-focused(field: string, on: bool) {
+        if (on) {
+            root.spacing-focus = field;
+            root.spacing-preview(true);
+        } else if (root.spacing-focus == field) {
+            root.spacing-focus = "";
+            root.spacing-preview(false);
+        }
+    }
     in-out property <bool> bound-gap;
     in-out property <bool> bound-cross-gap;
     in-out property <bool> bound-pad-h;
@@ -500,6 +531,9 @@ export global Panels {
     callback layer-click(string, bool, bool);
     callback layer-rename-start(string);
     callback layer-rename(string, string);
+    callback heading-rename-start();
+    /// The header's name field is done: the layer, the text, and whether Enter ended it.
+    callback heading-rename(string, string, bool);
     callback layer-toggle-expand(string);
     callback layer-toggle-visible(string);
     callback layer-toggle-lock(string);
@@ -646,6 +680,22 @@ export component NumberField inherits NumberBox {
     bound: root.bind-target != "" ? Vars.bound-of(root.bind-target, Vars.bound-seq) : { state: 0 };
     open-menu(menu, x, y, width) => { Panels.open-menu(menu, x, y, width); }
     open-binding(target, x, y) => { Vars.pick-beside = x; Vars.pick-open-for(target, y); }
+}
+
+/// The pointer over it shows the layer's padding and gaps on the canvas (`PaddingControls.vue`,
+/// `FlexGapField.vue`).
+component SpacingArea inherits TouchArea {
+    in property <string> area;
+    vertical-stretch: 0;
+    changed has-hover => { Panels.spacing-hovered(root.area, self.has-hover); }
+    VerticalLayout { @children }
+}
+
+/// A number field that shows them while it has the caret.
+component SpacingField inherits NumberField {
+    horizontal-stretch: 1;
+    has-icon: true;
+    changed editing => { Panels.spacing-focused(self.field-id, self.editing); }
 }
 
 /// `AppTextarea`: `px-3 py-2 text-xs leading-relaxed`, three rows, committed when it loses focus.
@@ -2136,6 +2186,17 @@ component IconSection inherits Section {
 component DesignPanel inherits Rectangle {
     // The panel follows the sidebar's width; no row may hold it wider.
     min-width: 0px;
+    property <bool> renaming: Panels.heading-editing != "" && Panels.heading-editing == Panels.heading-id;
+    // Another selection takes the field away before it loses the caret.
+    changed renaming => {
+        if (!self.renaming && Panels.heading-editing != "") {
+            Panels.heading-rename(Panels.heading-editing, Panels.heading-draft, false);
+        }
+    }
+    property <bool> has-spacing: Panels.is-flex-layout || Panels.is-grid-layout;
+    changed has-spacing => {
+        if (!self.has-spacing) { Panels.spacing-preview(false); }
+    }
     /// One column of two in a section (12px at each side, 6px between).
     property <length> half: (root.width - 30px) / 2;
     callback open-color(string, length);
@@ -2323,17 +2384,65 @@ component DesignPanel inherits Rectangle {
                     alignment: start;
                     CompSwapChip { y: (parent.height - self.height) / 2; }
                 }
-                if Comp.swap-property == "": Text {
+                if Comp.swap-property == "": Rectangle {
                     horizontal-stretch: 1;
-                    text: Panels.header-name;
-                    vertical-alignment: center;
-                    overflow: elide;
-                    font-size: 12px;
-                    letter-spacing: Theme.tracking;
-                    font-weight: Theme.weight-semibold;
-                    color: is-component-header ? Theme.component : Theme.surface;
-                    accessible-role: text;
-                    accessible-label: Panels.header-name;
+                    if !root.renaming: Text {
+                        width: 100%;
+                        height: 100%;
+                        text: Panels.header-name;
+                        vertical-alignment: center;
+                        overflow: elide;
+                        font-size: 12px;
+                        letter-spacing: Theme.tracking;
+                        font-weight: Theme.weight-semibold;
+                        color: is-component-header ? Theme.component : Theme.surface;
+                        accessible-role: text;
+                        accessible-label: Panels.header-name;
+                    }
+                    if !root.renaming && Panels.heading-id != "": TouchArea {
+                        double-clicked => { Panels.heading-rename-start(); }
+                    }
+                    if root.renaming: FocusScope {
+                        key-pressed(event) => {
+                            if (event.text == Key.Escape) {
+                                Panels.rename-cancel();
+                                return accept;
+                            }
+                            reject
+                        }
+                        Rectangle {
+                            y: (parent.height - self.height) / 2;
+                            height: 18px;
+                            border-radius: 4px;
+                            border-width: 1px;
+                            border-color: Theme.accent;
+                            background: Theme.input;
+                            TextInput {
+                                x: 5px;
+                                width: parent.width - 10px;
+                                height: 100%;
+                                vertical-alignment: center;
+                                single-line: true;
+                                font-size: 12px;
+                                letter-spacing: Theme.tracking;
+                                font-weight: Theme.weight-semibold;
+                                color: Theme.surface;
+                                accessible-role: text-input;
+                                accessible-label: Panels.layer-name-label;
+                                init => {
+                                    self.text = Panels.header-name;
+                                    Panels.heading-draft = self.text;
+                                    self.focus();
+                                    self.select-all();
+                                }
+                                edited => { Panels.heading-draft = self.text; }
+                                accepted => { Panels.heading-rename(Panels.heading-editing, self.text, true); }
+                                changed has-focus => {
+                                    if (!self.has-focus) { Panels.heading-rename(Panels.heading-editing, self.text, false); }
+                                }
+                            }
+                        }
+                    }
                 }
                 // The header's actions, `gap-0.5`.
                 HorizontalLayout {
@@ -2346,6 +2455,13 @@ component DesignPanel inherits Rectangle {
                     }
                     if Comp.can-link-swap: CompSwapLinkButton { y: (parent.height - self.height) / 2; }
                     if U4.is-instance && Comp.swap-property == "": CompSwapButton { y: (parent.height - self.height) / 2; }
+                    if U4.is-replaced-layer: PanelIconButton {
+                        y: (parent.height - self.height) / 2;
+                        icon: @image-url("icons/rotate-ccw.svg");
+                        label: "Restore component layer";
+                        enabled: U4.can-edit-selected;
+                        clicked => { U4.component-action("restore-layer"); }
+                    }
                     if Comp.can-link-content: CompLinkButton {
                         y: (parent.height - self.height) / 2;
                         field: "TEXT";
@@ -2416,7 +2532,7 @@ component DesignPanel inherits Rectangle {
                 title: "Page";
                 SectionHeading {
                     title: "Page";
-                    if U4.has-variable-collections: PanelIconButton {
+                    if Panels.has-mode-choices: PanelIconButton {
                         icon: @image-url("icons/swatch-book.svg");
                         label: "Apply variable mode";
                         clicked => { Vars.mode-menu-toggle(self.absolute-position.y + 14px); }
@@ -2710,7 +2826,7 @@ component DesignPanel inherits Rectangle {
                     if Panels.can-tidy: PanelIconButton {
                         icon: @image-url("icons/ellipsis.svg");
                         label: "More actions";
-                        clicked => { Panels.open-menu("align-more", self.absolute-position.x - 140px, self.absolute-position.y, 190px); }
+                        clicked => { Panels.open-menu("align-more", self.absolute-position.x, self.absolute-position.y, self.width); }
                     }
                 }
                 HorizontalLayout {
@@ -3150,25 +3266,29 @@ component DesignPanel inherits Rectangle {
                         VerticalLayout {
                             horizontal-stretch: 1;
                             spacing: 6px;
-                            NumberField {
-                                label: Panels.gap-label;
-                                has-icon: true;
-                                icon: Panels.layout-flow == 2 ? @image-url("icons/align-horizontal-space-between.svg") : @image-url("icons/align-vertical-space-between.svg");
-                                value: Panels.gap-mode == 1 ? "Auto" : Panels.gap;
-                                enabled: Panels.gap-mode != 1;
-                                field-id: "gap";
-                                menu: "gap-mode";
-                                bind-target: "num:itemSpacing";
-                                is-bound: Panels.bound-gap;
+                            SpacingArea {
+                                area: "gap";
+                                SpacingField {
+                                    label: Panels.gap-label;
+                                    icon: Panels.layout-flow == 2 ? @image-url("icons/align-horizontal-space-between.svg") : @image-url("icons/align-vertical-space-between.svg");
+                                    value: Panels.gap-mode == 1 ? "Auto" : Panels.gap;
+                                    enabled: Panels.gap-mode != 1;
+                                    field-id: "gap";
+                                    menu: "gap-mode";
+                                    bind-target: "num:itemSpacing";
+                                    is-bound: Panels.bound-gap;
+                                }
                             }
-                            if Panels.layout-wrap: NumberField {
-                                label: "Cross gap";
-                                has-icon: true;
-                                icon: Panels.layout-flow == 2 ? @image-url("icons/align-vertical-space-between.svg") : @image-url("icons/align-horizontal-space-between.svg");
-                                value: Panels.cross-gap;
-                                field-id: "cross-gap";
-                                bind-target: "num:counterAxisSpacing";
-                                is-bound: Panels.bound-cross-gap;
+                            if Panels.layout-wrap: SpacingArea {
+                                area: "cross-gap";
+                                SpacingField {
+                                    label: "Cross gap";
+                                    icon: Panels.layout-flow == 2 ? @image-url("icons/align-vertical-space-between.svg") : @image-url("icons/align-horizontal-space-between.svg");
+                                    value: Panels.cross-gap;
+                                    field-id: "cross-gap";
+                                    bind-target: "num:counterAxisSpacing";
+                                    is-bound: Panels.bound-cross-gap;
+                                }
                             }
                         }
                     }
@@ -3260,42 +3380,26 @@ component DesignPanel inherits Rectangle {
                         NumberField { horizontal-stretch: 1; label: "Row gap"; has-icon: true; icon: @image-url("icons/move-vertical.svg"); value: Panels.grid-row-gap; field-id: "grid-row-gap"; bind-target: "num:gridRowGap"; }
                     }
                 }
-                if (Panels.is-flex-layout || Panels.is-grid-layout) && !Panels.individual-padding: HorizontalLayout {
-                    spacing: 6px;
-                    NumberField {
-                        horizontal-stretch: 1;
-                        label: "paddingLeft";
-                        has-icon: true;
-                        icon: @image-url("icons/separator-vertical.svg");
-                        value: Panels.pad-h;
-                        field-id: "pad-h";
-                        bind-target: "num:paddingLeft";
-                        is-bound: Panels.bound-pad-h;
-                    }
-                    NumberField {
-                        horizontal-stretch: 1;
-                        label: "paddingTop";
-                        has-icon: true;
-                        icon: @image-url("icons/separator-horizontal.svg");
-                        value: Panels.pad-v;
-                        field-id: "pad-v";
-                        bind-target: "num:paddingTop";
-                        is-bound: Panels.bound-pad-v;
-                    }
-                    PanelIconButton {
-                        y: 2px;
-                        icon: @image-url("icons/scan.svg");
-                        label: "Individual padding";
-                        active: Panels.individual-padding;
-                        clicked => { Panels.action("individual-padding"); }
-                    }
-                }
-                if (Panels.is-flex-layout || Panels.is-grid-layout) && Panels.individual-padding: VerticalLayout {
-                    spacing: 6px;
-                    HorizontalLayout {
+                if root.has-spacing: SpacingArea {
+                    area: "padding";
+                    if !Panels.individual-padding: HorizontalLayout {
                         spacing: 6px;
-                        NumberField { horizontal-stretch: 1; label: "paddingTop"; has-icon: true; icon: @image-url("icons/panel-top.svg"); value: Panels.pad-t; field-id: "pad-t"; bind-target: "num:paddingTop"; is-bound: Panels.bound-pad-t; }
-                        NumberField { horizontal-stretch: 1; label: "paddingRight"; has-icon: true; icon: @image-url("icons/panel-right.svg"); value: Panels.pad-r; field-id: "pad-r"; bind-target: "num:paddingRight"; is-bound: Panels.bound-pad-r; }
+                        SpacingField {
+                            label: "paddingLeft";
+                            icon: @image-url("icons/separator-vertical.svg");
+                            value: Panels.pad-h;
+                            field-id: "pad-h";
+                            bind-target: "num:paddingLeft";
+                            is-bound: Panels.bound-pad-h;
+                        }
+                        SpacingField {
+                            label: "paddingTop";
+                            icon: @image-url("icons/separator-horizontal.svg");
+                            value: Panels.pad-v;
+                            field-id: "pad-v";
+                            bind-target: "num:paddingTop";
+                            is-bound: Panels.bound-pad-v;
+                        }
                         PanelIconButton {
                             y: 2px;
                             icon: @image-url("icons/scan.svg");
@@ -3304,11 +3408,26 @@ component DesignPanel inherits Rectangle {
                             clicked => { Panels.action("individual-padding"); }
                         }
                     }
-                    HorizontalLayout {
+                    if Panels.individual-padding: VerticalLayout {
                         spacing: 6px;
-                        NumberField { horizontal-stretch: 1; label: "paddingBottom"; has-icon: true; icon: @image-url("icons/panel-bottom.svg"); value: Panels.pad-b; field-id: "pad-b"; bind-target: "num:paddingBottom"; is-bound: Panels.bound-pad-b; }
-                        NumberField { horizontal-stretch: 1; label: "paddingLeft"; has-icon: true; icon: @image-url("icons/panel-left.svg"); value: Panels.pad-l; field-id: "pad-l"; bind-target: "num:paddingLeft"; is-bound: Panels.bound-pad-l; }
-                        Rectangle { width: 24px; }
+                        HorizontalLayout {
+                            spacing: 6px;
+                            SpacingField { label: "paddingTop"; icon: @image-url("icons/panel-top.svg"); value: Panels.pad-t; field-id: "pad-t"; bind-target: "num:paddingTop"; is-bound: Panels.bound-pad-t; }
+                            SpacingField { label: "paddingRight"; icon: @image-url("icons/panel-right.svg"); value: Panels.pad-r; field-id: "pad-r"; bind-target: "num:paddingRight"; is-bound: Panels.bound-pad-r; }
+                            PanelIconButton {
+                                y: 2px;
+                                icon: @image-url("icons/scan.svg");
+                                label: "Individual padding";
+                                active: Panels.individual-padding;
+                                clicked => { Panels.action("individual-padding"); }
+                            }
+                        }
+                        HorizontalLayout {
+                            spacing: 6px;
+                            SpacingField { label: "paddingBottom"; icon: @image-url("icons/panel-bottom.svg"); value: Panels.pad-b; field-id: "pad-b"; bind-target: "num:paddingBottom"; is-bound: Panels.bound-pad-b; }
+                            SpacingField { label: "paddingLeft"; icon: @image-url("icons/panel-left.svg"); value: Panels.pad-l; field-id: "pad-l"; bind-target: "num:paddingLeft"; is-bound: Panels.bound-pad-l; }
+                            Rectangle { width: 24px; }
+                        }
                     }
                 }
                 if Panels.show-clip || Panels.sel-show-clip: HorizontalLayout {
@@ -3374,7 +3493,7 @@ component DesignPanel inherits Rectangle {
                     title: "Appearance";
                     OverrideMark { group: "appearance"; on: Comp.marks.appearance; }
                     OverrideMark { group: "opacity"; on: Comp.marks.opacity; }
-                    if U4.has-variable-collections: PanelIconButton {
+                    if Panels.has-mode-choices: PanelIconButton {
                         icon: @image-url("icons/swatch-book.svg");
                         label: "Apply variable mode";
                         clicked => { Vars.mode-menu-toggle(self.absolute-position.y + 14px); }

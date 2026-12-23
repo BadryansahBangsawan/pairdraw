@@ -140,6 +140,8 @@ enum MenuKind {
     ToolbarRow(String),
     /// Entries of another part of the window, such as a comment's.
     List,
+    /// The list of a button of the Design panel.
+    Dropdown,
 }
 
 impl MenuKind {
@@ -295,9 +297,7 @@ impl Shell {
             [id] => graph.node(id).map_or("", node_kind),
             _ => "",
         };
-        let commands = |ids: &[&'static str]| -> Vec<MenuEntry> {
-            ids.iter().map(|id| self.command_entry(app, id)).collect()
-        };
+        let commands = |ids: &[&'static str]| self.command_entries(app, ids);
         let when_enabled = |id: &'static str| -> Option<MenuEntry> {
             Some(self.command_entry(app, id)).filter(|entry| !entry.disabled)
         };
@@ -362,23 +362,65 @@ impl Shell {
             flips,
         ];
         if commands::can_auto_arrange(app) {
-            let mut sub = commands(&[
+            groups.push(vec![self.auto_arrange_entry(app)]);
+        }
+        groups
+    }
+
+    fn command_entries(&self, app: &App, ids: &[&'static str]) -> Vec<MenuEntry> {
+        ids.iter().map(|id| self.command_entry(app, id)).collect()
+    }
+
+    /// `AUTO_ARRANGE_GROUPS` under their label.
+    fn auto_arrange_entry(&self, app: &App) -> MenuEntry {
+        let mut sub = self.command_entries(
+            app,
+            &[
                 "selection.arrangeSpread",
                 "selection.arrangeCompact",
                 "selection.arrangePack",
-            ]);
-            sub.push(MenuEntry::separator());
-            sub.extend(commands(&[
+            ],
+        );
+        sub.push(MenuEntry::separator());
+        sub.extend(self.command_entries(
+            app,
+            &[
                 "selection.arrangeFlowDown",
                 "selection.arrangeFlowRight",
                 "selection.arrangeTreeDown",
                 "selection.arrangeTreeRight",
                 "selection.arrangeRadial",
                 "selection.arrangeNetwork",
-            ]));
-            groups.push(vec![MenuEntry::submenu(label("autoArrange"), sub)]);
-        }
-        groups
+            ],
+        ));
+        MenuEntry::submenu(label("autoArrange"), sub)
+    }
+
+    /// `AlignmentActionsMenu.vue`, under its button at `(x, y)`.
+    pub(super) fn open_alignment_menu(&mut self, x: f32, y: f32, size: f32) {
+        let Some(app) = self.app() else { return };
+        let entries = {
+            let app = app.borrow();
+            let mut entries = self.command_entries(
+                &app,
+                &[
+                    "selection.tidyUp",
+                    "selection.distributeVertical",
+                    "selection.distributeHorizontal",
+                ],
+            );
+            entries.push(MenuEntry::separator());
+            entries.extend(self.command_entries(
+                &app,
+                &["selection.packHorizontal", "selection.packVertical"],
+            ));
+            entries.push(MenuEntry::separator());
+            let arranges = commands::can_auto_arrange(&app);
+            entries.push(self.auto_arrange_entry(&app).disabled(!arranges));
+            entries
+        };
+        let place = ListPlace::under((x, y, size), 224.0);
+        self.open_menu_under(MenuKind::Dropdown, entries, place);
     }
 
     /// The canvas menu's entries for the selection, in the order `CanvasMenu.vue` shows them.
@@ -712,7 +754,7 @@ impl Shell {
             MenuKind::ToolbarRow(id) => (self.toolbar_row_entries(id), ENTRY_MENU_WIDTH as f32),
             MenuKind::Canvas => (self.canvas_menu_entries(), 224.0),
             // `open_list_menu` brings its own entries.
-            MenuKind::List => return,
+            MenuKind::List | MenuKind::Dropdown => return,
         };
         let label = if kind == MenuKind::Canvas {
             label("viewContextMenu")
@@ -731,8 +773,12 @@ impl Shell {
 
     /// Opens a menu of entries another part of the window built.
     pub(super) fn open_list_menu(&mut self, entries: Vec<MenuEntry>, place: ListPlace) {
+        self.open_menu_under(MenuKind::List, entries, place);
+    }
+
+    fn open_menu_under(&mut self, kind: MenuKind, entries: Vec<MenuEntry>, place: ListPlace) {
         let state = ContextMenuState {
-            kind: Some(MenuKind::List),
+            kind: Some(kind),
             entries,
             button: place.button.map(|size| {
                 (

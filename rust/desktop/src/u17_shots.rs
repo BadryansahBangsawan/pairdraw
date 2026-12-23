@@ -19,6 +19,7 @@ pub fn show(_shell: &Rc<RefCell<shell::Shell>>, name: &str) -> Result<(), String
     let window = &scene.window;
     let panels = window.global::<Panels>();
     panels.set_open(true);
+    window.set_show_actions(true);
     let settle = || {
         mock_elapsed_time(Duration::from_millis(300));
         mock_elapsed_time(Duration::from_millis(1));

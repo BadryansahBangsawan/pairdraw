@@ -62,6 +62,7 @@ pairdraw-design-jsx = { path = "../shared/design-jsx" }
 mermaid = { path = "../shared/mermaid" }
 design-tokens = { path = "../shared/design-tokens" }
 dom-css-components = { path = "../shared/dom-css-components" }
+dom-css-graph = { path = "../shared/dom-css-graph" }
 dom-css-layers = { path = "../shared/dom-css-layers" }
 dom-css-tokens = { path = "../shared/dom-css-tokens" }
 dom-css-project = { path = "../shared/dom-css-project" }

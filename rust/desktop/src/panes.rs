@@ -729,7 +729,7 @@ impl App {
             canvas.restore();
             return;
         }
-        render.draw(canvas, graph, page_id, viewport, dpr);
+        render.draw(canvas, graph, page_id, viewport, dpr, play);
         if let Some(screen) = screen {
             render.draw_overlays_in(
                 canvas,

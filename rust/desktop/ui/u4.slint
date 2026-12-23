@@ -49,11 +49,18 @@ export struct CommentStrokeData {
     stroke: length,
 }
 
+/// A paragraph of a message: plain words, or Markdown.
+export struct CommentBlockData {
+    plain: bool,
+    text: string,
+    styled: styled-text,
+}
+
 export struct CommentReplyData {
     id: string,
     author: CommentPersonData,
     text: string,
-    styled: styled-text,
+    blocks: [CommentBlockData],
     time-label: string,
 }
 
@@ -92,6 +99,9 @@ export global U4 {
     in-out property <bool> can-push-overrides: false;
     in-out property <bool> can-reset-overrides: false;
     in-out property <bool> can-reset-layer-overrides: false;
+    /// A layer put in place of a component's own inside an instance.
+    in-out property <bool> is-replaced-layer: false;
+    in-out property <bool> can-edit-selected: false;
 
     // Component Documentation, Annotations, Properties & Behaviour
     in-out property <bool> comp-show-docs: false;
@@ -132,7 +142,7 @@ export global U4 {
     in-out property <string> comment-card-author: "";
     in-out property <CommentPersonData> comment-card-person;
     in-out property <string> comment-card-text: "";
-    in-out property <styled-text> comment-card-styled;
+    in-out property <[CommentBlockData]> comment-card-blocks;
     in-out property <string> comment-card-time: "";
     in-out property <bool> comment-card-resolved: false;
     in-out property <length> comment-card-x: 0px;

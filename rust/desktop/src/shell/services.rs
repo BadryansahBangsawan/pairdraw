@@ -634,7 +634,7 @@ impl Shell {
         }
         let result = {
             let mut app = app.borrow_mut();
-            let encoded = crate::encode_document_for_path(app.document.graph_mut(), &path);
+            let encoded = crate::encode_document_for_path(&mut app.document, &path);
             match encoded {
                 Ok(bytes) => {
                     app.services.note_write_started();

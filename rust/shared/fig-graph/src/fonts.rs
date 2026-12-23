@@ -52,6 +52,54 @@ pub fn fig_font_entries(fonts: &[FontInput]) -> Vec<FigFontEntry> {
         .collect()
 }
 
+/// `figFontsManifest(entries)` (`packages/fig/src/fonts.ts:60`).
+pub fn fig_fonts_manifest(entries: &[FigFontEntry]) -> String {
+    let text = |value: &str| serde_json::Value::from(value).to_string();
+    let items: Vec<String> = entries
+        .iter()
+        .map(|entry| {
+            format!(
+                r#"{{"file":{},"family":{},"style":{}}}"#,
+                text(&entry.name),
+                text(&entry.family),
+                text(&entry.style)
+            )
+        })
+        .collect();
+    format!("[{}]", items.join(","))
+}
+
+/// `resolveFigFonts(manifestText, files)` (`packages/fig/src/fonts.ts:71`). `files` are the
+/// archive's `fonts/` entries by the name after that prefix.
+pub fn resolve_fig_fonts(manifest: &str, files: &[(String, Vec<u8>)]) -> Vec<FontInput> {
+    let Ok(serde_json::Value::Array(items)) = serde_json::from_str(manifest) else {
+        return Vec::new();
+    };
+    let name = |item: &serde_json::Value, key: &str| {
+        let value = item.get(key)?.as_str()?;
+        (1..=200)
+            .contains(&value.encode_utf16().count())
+            .then(|| value.to_owned())
+    };
+    items
+        .iter()
+        .filter_map(|item| {
+            let (family, style) = (name(item, "family")?, name(item, "style")?);
+            let file = item.get("file")?.as_str()?.strip_prefix("fonts/")?;
+            let (index, extension) = file.split_once('.')?;
+            if index.is_empty() || !index.bytes().all(|byte| byte.is_ascii_digit()) {
+                return None;
+            }
+            let (_, data) = files.iter().rfind(|(name, _)| name == file)?;
+            (font_file_extension(data) == Some(extension)).then(|| FontInput {
+                family,
+                style,
+                data: data.clone(),
+            })
+        })
+        .collect()
+}
+
 /// `symbolDataOf(record)` (`packages/fig/src/instance-overrides/types.ts:24`).
 pub fn symbol_data_of(record: &JsObject) -> Option<&JsValue> {
     record.get("symbolData")
@@ -91,6 +139,29 @@ mod tests {
         assert_eq!(out.len(), 2);
         assert_eq!(out[0].name, "fonts/0.ttf");
         assert_eq!(out[1].name, "fonts/2.woff2");
+    }
+
+    #[test]
+    fn the_manifest_gives_the_fonts_back() {
+        let inter = FontInput {
+            family: "Inter \"Q\"".into(),
+            style: "Regular".into(),
+            data: vec![0x00, 0x01, 0x00, 0x00, 0x11],
+        };
+        let entries = fig_font_entries(std::slice::from_ref(&inter));
+        let manifest = fig_fonts_manifest(&entries);
+        assert_eq!(
+            manifest,
+            r#"[{"file":"fonts/0.ttf","family":"Inter \"Q\"","style":"Regular"}]"#
+        );
+        let files = vec![("0.ttf".to_owned(), inter.data.clone())];
+        assert_eq!(resolve_fig_fonts(&manifest, &files), [inter]);
+        // One bad entry drops only itself: a missing file, another format, a name outside fonts/.
+        let bad = r#"[{"file":"fonts/1.ttf","family":"A","style":"R"},{"file":"fonts/0.otf","family":"B","style":"R"},{"file":"0.ttf","family":"C","style":"R"},{"file":"fonts/0.ttf","family":"","style":"R"},{"file":"fonts/0.ttf","family":"E","style":"R"}]"#;
+        let kept = resolve_fig_fonts(bad, &files);
+        assert_eq!(kept.len(), 1);
+        assert_eq!(kept[0].family, "E");
+        assert!(resolve_fig_fonts("nothing", &files).is_empty());
     }
 
     #[test]

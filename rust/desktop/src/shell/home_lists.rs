@@ -13,6 +13,7 @@ use slint::{ComponentHandle as _, ModelRc, VecModel};
 use ui_commands::KeyEvent;
 
 use super::context_menu::{MenuAction, MenuEntry};
+use super::dates::relative_time;
 use super::home::{fill, format_date_time};
 use super::{Shell, ToastTone, text_or};
 use crate::{HomeUi, MainWindow, RecentEntry};
@@ -103,32 +104,6 @@ fn files(key: &str, fallback: &str) -> String {
 
 fn recovery(key: &str, fallback: &str) -> String {
     text_or("recovery", key, fallback)
-}
-
-/// `formatRelativeTime` in English (`Intl.RelativeTimeFormat`'s short style); the date alone in
-/// other languages, whose words this app does not carry.
-fn relative_date(iso: &str, locale: &str) -> String {
-    let Some(time) = chrono::DateTime::parse_from_rfc3339(iso)
-        .ok()
-        .map(|time| time.with_timezone(&chrono::Local))
-    else {
-        return String::new();
-    };
-    let now = chrono::Local::now();
-    let minutes = (now - time).num_minutes().max(0);
-    let days = (now.date_naive() - time.date_naive()).num_days().max(1);
-    let day = time.format("%b %-d").to_string();
-    if locale != "en" {
-        return day;
-    }
-    match (minutes, days) {
-        (0, _) => "now".to_owned(),
-        (1..60, _) => format!("{minutes} min. ago"),
-        (60..1440, _) => format!("{} hr. ago", minutes / 60),
-        (_, 1) => "yesterday".to_owned(),
-        (_, 2..7) => format!("{days} days ago"),
-        _ => day,
-    }
 }
 
 impl Shell {
@@ -254,7 +229,7 @@ impl Shell {
                     let published = if time(system) == 0.0 {
                         String::new()
                     } else {
-                        relative_date(&system.published_at, &locale)
+                        relative_time(&system.published_at, chrono::Utc::now(), &locale)
                     };
                     let date = if published.is_empty() {
                         components

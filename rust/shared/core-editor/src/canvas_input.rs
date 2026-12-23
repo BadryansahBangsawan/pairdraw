@@ -7,12 +7,8 @@
 //!
 //! - `draw` (`shared/input/draw.ts`): Frame, Section, Slice, Rectangle, Ellipse, Line, Polygon,
 //!   Star and Text, with Shift (square, 45° line) and the click sizes of `settleDrawnSize`.
-//! - `move` (`shared/input/move/drag.ts`, `move/snap.ts`): the 3 px start threshold, the Shift
-//!   axis lock, snapping to the parent's visible children (`computeSnap`), one `Move` step.
-//! - `resize` (`shared/input/resize.ts`, `resize/rect.ts`, `resize/start.ts`): the handles of
-//!   `transformZoneAt`, Shift keeps the ratio, Alt resizes about the centre, one `Resize` step.
-//! - `rotate` (`canvas/transform/rotation.ts`): the top stalk and the corner zones, Shift snaps
-//!   to 15°, one `Rotate` step.
+//! - `move`, `resize` and `rotate` only start here (the handles of `transformZoneAt`, the top stalk
+//!   and the corner zones): `canvas_input::gesture` takes them from the press on.
 //! - `marquee` (`canvas/transform/marquee.ts`): the scope's children it touches (enclosed for
 //!   frames on the page), ⌘/Ctrl for the deepest layers, a click on a section selects it.
 //! - `pan` (`canvas/transform/pan.ts`, `shared/input/pan/drag.ts`): the Hand tool, the middle
@@ -29,7 +25,8 @@ use scene_graph::matrix::{Mat3, invert, map_point};
 use scene_graph::scene::Graph;
 use scene_graph::scene::coordinate::{Bounds, js_max};
 use scene_graph::scene::extra::paragraph_styles_after_text_change;
-use scene_graph::scene::snap::{DEFAULT_SNAP_THRESHOLD, SnapGuide, compute_snap};
+use scene_graph::scene::shape_with_text::SHAPE_WITH_TEXT_SIZE;
+use scene_graph::scene::snap::{DEFAULT_SNAP_THRESHOLD, SnapGuide};
 use scene_graph::scene::values::{bool_truthy, num};
 use scene_graph::types::{
     Field, JsString, NodeField, NodePatch, SceneNode, Slot, StyleRun, TextAutoResize,
@@ -56,8 +53,6 @@ pub const ROTATION_SNAP_DEGREES: f64 = 15.0;
 /// `DEFAULT_TEXT_WIDTH`, `DEFAULT_TEXT_HEIGHT` (`constants.ts:304`).
 pub const DEFAULT_TEXT_WIDTH: f64 = 200.0;
 pub const DEFAULT_TEXT_HEIGHT: f64 = 24.0;
-/// `AUTO_LAYOUT_REORDER_CLICK_SLOP` (`move/drag.ts:20`).
-const CLICK_SLOP: f64 = 3.0;
 /// `LINE_ANGLE_STEP` (`draw.ts:68`).
 const LINE_ANGLE_STEP: f64 = 45.0;
 /// `STICKY_SIZE` (`scene-graph/generated/sticky.ts:13`).
@@ -400,38 +395,6 @@ impl TextSession {
         self.cursor = from + units.len();
         self.anchor = self.cursor;
     }
-    /// Backspace: the range, or the character before the caret (a surrogate pair whole).
-    pub fn delete_backward(&mut self) {
-        if self.has_selection() {
-            self.insert("");
-            return;
-        }
-        if self.cursor == 0 {
-            return;
-        }
-        let mut from = self.cursor - 1;
-        if from > 0 && is_low_surrogate(self.text[from]) && is_high_surrogate(self.text[from - 1]) {
-            from -= 1;
-        }
-        self.text.drain(from..self.cursor);
-        self.cursor = from;
-        self.anchor = from;
-    }
-    /// Delete: the range, or the character after the caret.
-    pub fn delete_forward(&mut self) {
-        if self.has_selection() {
-            self.insert("");
-            return;
-        }
-        if self.cursor >= self.text.len() {
-            return;
-        }
-        let mut to = self.cursor + 1;
-        if to < self.text.len() && is_high_surrogate(self.text[self.cursor]) {
-            to += 1;
-        }
-        self.text.drain(self.cursor..to);
-    }
     /// Moves the caret one character left or right; Shift extends the range.
     pub fn step(&mut self, forward: bool, extend: bool) {
         let next = if !extend && self.has_selection() {
@@ -488,10 +451,6 @@ impl TextSession {
         self.anchor = 0;
         self.cursor = self.text.len();
     }
-}
-
-fn is_high_surrogate(unit: u16) -> bool {
-    (0xD800..0xDC00).contains(&unit)
 }
 
 fn is_low_surrogate(unit: u16) -> bool {
@@ -597,6 +556,7 @@ pub fn tool_node_type(tool: &str) -> Option<&'static str> {
         "POLYGON" => "POLYGON",
         "STAR" => "STAR",
         "TEXT" => "TEXT",
+        "SHAPE_WITH_TEXT" => "SHAPE_WITH_TEXT",
         _ => return None,
     })
 }
@@ -842,11 +802,6 @@ fn constrain_to_aspect_ratio(
         width,
         height,
     }
-}
-
-/// `normalizeRotation(angle)` (`rotation.ts:13`).
-fn normalize_rotation(angle: f64) -> f64 {
-    (((angle + 180.0) % 360.0) + 360.0) % 360.0 - 180.0
 }
 
 /// `isPastPointerDragThreshold` (`drag-threshold.ts:3`).
@@ -1374,6 +1329,10 @@ impl CanvasInput {
                     editor.run_layout_for_node(g, &node_id(&parent))?;
                 }
                 let t = kind(&node);
+                // A shape with text lays its label out in the size it was drawn at.
+                if t == "SHAPE_WITH_TEXT" {
+                    editor.run_layout_for_node(g, &d.node_id)?;
+                }
                 if t == "SECTION" || (t == "FRAME" && !clicked) {
                     editor.adopt_covered_layers(g, &d.node_id)?;
                 }
@@ -1389,8 +1348,13 @@ impl CanvasInput {
             }
         }
         editor.set_active_tool("SELECT");
-        if node.is_some_and(|node| kind(&node) == "TEXT") {
-            self.start_text_editing(editor, g, &d.node_id);
+        // `startTyping`: a new text, or a new shape's label, takes typing at once.
+        let typed = node.and_then(|node| match kind(&node) {
+            "TEXT" => Some(d.node_id.clone()),
+            _ => g.generated_frame_text(&node),
+        });
+        if let Some(id) = typed {
+            self.start_text_editing(editor, g, &id);
         }
         Ok(())
     }
@@ -1425,6 +1389,16 @@ impl CanvasInput {
                     ]),
                 )?;
                 return Ok(true);
+            }
+            "SHAPE_WITH_TEXT" => {
+                // Drawing sizes a new shape rather than resizing it, so it grows to fit its label.
+                let mut fields = Vec::new();
+                if clicked {
+                    fields.push(NodeField::Width(Slot::Value(SHAPE_WITH_TEXT_SIZE)));
+                    fields.push(NodeField::Height(Slot::Value(SHAPE_WITH_TEXT_SIZE)));
+                }
+                fields.push(NodeField::Shapetruncates(Slot::Value(false)));
+                editor.preview_update(g, &id, patch(fields))?;
             }
             _ if clicked => editor.preview_update(
                 g,
@@ -1875,20 +1849,7 @@ impl CanvasInput {
                 let this = &*self;
                 Self::draw_move(editor, g, d, p.cx, p.cy, p.shift, &|v| this.round(v))
             }
-            Drag::Move(d) => self.move_move(editor, g, d, &p),
-            Drag::Resize(d) => self.resize_move(editor, g, d, &p),
-            Drag::Rotate(d) => {
-                let current =
-                    (p.cy - d.center_y).atan2(p.cx - d.center_x) * (180.0 / std::f64::consts::PI);
-                let delta = normalize_rotation(current - d.start_angle);
-                let mut rotation = d.orig_rotation + delta * d.rotation_direction;
-                if p.shift {
-                    rotation = js_round(rotation / ROTATION_SNAP_DEGREES) * ROTATION_SNAP_DEGREES;
-                }
-                self.rotation_preview = Some((d.node_id.clone(), normalize_rotation(rotation)));
-                editor.request_repaint();
-                Ok(())
-            }
+            Drag::Move(_) | Drag::Resize(_) | Drag::Rotate(_) => Ok(()),
             Drag::Marquee(d) => self.marquee_move(editor, g, d, p.cx, p.cy, p.deep()),
             Drag::Pen(d) => {
                 Self::pen_drag_move(editor, d, &p, self.space_held);
@@ -1911,159 +1872,6 @@ impl CanvasInput {
             self.drag = Some(drag);
         }
         result
-    }
-
-    /// `handleMoveMove` (`move/drag.ts:205`) for layers outside auto layout.
-    fn move_move(
-        &mut self,
-        editor: &mut Editor,
-        g: &mut Graph,
-        d: &mut MoveDrag,
-        p: &Pointer,
-    ) -> R<()> {
-        d.current_x = p.cx;
-        d.current_y = p.cy;
-        if !d.drag_started {
-            if !is_past_drag_threshold(d.start_screen_x, d.start_screen_y, p.sx, p.sy) {
-                return Ok(());
-            }
-            d.drag_started = true;
-        }
-        let (mut dx, mut dy) = lock_to_axis(p.cx - d.start_x, p.cy - d.start_y, p.shift);
-        let snapped = self.move_snap(editor, g, d, dx, dy, p.ctrl);
-        (dx, dy) = lock_to_axis(snapped.0, snapped.1, p.shift);
-        d.applied_dx = dx;
-        d.applied_dy = dy;
-        for (id, x, y, _) in &d.originals {
-            g.update_node_position_preview(id, x + dx, y + dy)?;
-        }
-        editor.request_repaint();
-        Ok(())
-    }
-
-    /// `applyMoveSnap` (`move/snap.ts:50`) with object snapping (`computeSnap`) on the parent's
-    /// visible children, in page space.
-    fn move_snap(
-        &mut self,
-        editor: &Editor,
-        g: &Graph,
-        d: &MoveDrag,
-        dx: f64,
-        dy: f64,
-        disable: bool,
-    ) -> (f64, f64) {
-        let parent = d
-            .originals
-            .first()
-            .and_then(|(id, ..)| g.node(id))
-            .and_then(parent_of)
-            .unwrap_or_else(|| editor.state.current_page_id.clone());
-        let to_parent = invert(&g.parent_world_matrix_of(Some(&parent))).unwrap_or(IDENTITY);
-        let local = |x: f64, y: f64| {
-            let (ox, oy) = map_point(&to_parent, 0.0, 0.0);
-            let (px, py) = map_point(&to_parent, x, y);
-            (px - ox, py - oy)
-        };
-        let mut moving: Vec<SceneNode> = Vec::new();
-        for (id, x, y, _) in &d.originals {
-            let Some(node) = g.node(id) else { continue };
-            let mut at = node.clone();
-            at.x = Field::Value(*x);
-            at.y = Field::Value(*y);
-            let b = g.axis_aligned_world_bounds(&at);
-            let mut moved = node.clone();
-            moved.x = Field::Value(b.x + dx);
-            moved.y = Field::Value(b.y + dy);
-            moved.width = Field::Value(b.width);
-            moved.height = Field::Value(b.height);
-            moved.rotation = Field::Value(0.0);
-            moved.flip_x = Field::Value(false);
-            moved.flip_y = Field::Value(false);
-            moving.push(moved);
-        }
-        let refs: Vec<&SceneNode> = moving.iter().collect();
-        let bounds = scene_graph::scene::snap::compute_selection_bounds(&refs);
-        let Some(bounds) = bounds.filter(|_| !disable && self.snapping.objects) else {
-            self.snap_guides.clear();
-            return local(dx, dy);
-        };
-        let targets: Vec<SceneNode> = g
-            .get_children(&parent)
-            .iter()
-            .filter_map(|id| g.node(id))
-            .filter(|node| !matches!(node.visible, Field::Value(false)))
-            .map(|node| {
-                let b = g.axis_aligned_world_bounds(node);
-                let mut flat = node.clone();
-                flat.x = Field::Value(b.x);
-                flat.y = Field::Value(b.y);
-                flat.width = Field::Value(b.width);
-                flat.height = Field::Value(b.height);
-                flat.rotation = Field::Value(0.0);
-                flat.flip_x = Field::Value(false);
-                flat.flip_y = Field::Value(false);
-                flat
-            })
-            .collect();
-        let target_refs: Vec<&SceneNode> = targets.iter().collect();
-        let ids: indexmap::IndexSet<JsString> = editor.state.selected_ids.iter().cloned().collect();
-        let snap = compute_snap(
-            &ids,
-            &bounds,
-            &target_refs,
-            DEFAULT_SNAP_THRESHOLD / Self::zoom(editor),
-        );
-        self.snap_guides = snap.guides;
-        let (lx, ly) = local(dx, dy);
-        let (cx, cy) = local(snap.dx, snap.dy);
-        (lx + cx, ly + cy)
-    }
-
-    /// `applyResize` (`resize.ts:233`) for a layer without constrained children.
-    fn resize_move(
-        &mut self,
-        editor: &mut Editor,
-        g: &mut Graph,
-        d: &mut ResizeDrag,
-        p: &Pointer,
-    ) -> R<()> {
-        if g.node(&d.node_id).is_none() {
-            return Ok(());
-        }
-        let orig = d.orig;
-        let aspect =
-            (p.shift && orig.width > 0.0 && orig.height > 0.0).then(|| orig.width / orig.height);
-        let dragged =
-            calculate_resize_rect(d.handle, orig, p.cx - d.start_x, p.cy - d.start_y, aspect);
-        let rect = if p.alt {
-            Rect {
-                x: orig.x + (orig.width - dragged.width) / 2.0,
-                y: orig.y + (orig.height - dragged.height) / 2.0,
-                width: dragged.width,
-                height: dragged.height,
-            }
-        } else {
-            dragged
-        };
-        d.applied = rect;
-        let node = g.node(&d.node_id).cloned();
-        let mut changes = rect_patch(rect);
-        if let Some(node) = node
-            && orig.width > 0.0
-            && orig.height > 0.0
-        {
-            let geometry = scene_graph::scene::resize::scaled_geometry_changes(
-                &node,
-                orig.width,
-                orig.height,
-                rect.width,
-                rect.height,
-            )?;
-            changes.0.extend(geometry);
-        }
-        g.update_node_preview(&d.node_id, changes)?;
-        editor.request_repaint();
-        Ok(())
     }
 
     /// `handleMarqueeMove` (`marquee.ts:48`).
@@ -2136,25 +1944,8 @@ impl CanvasInput {
             return Ok(());
         };
         match drag {
-            Drag::Pan(_) => {}
+            Drag::Pan(_) | Drag::Move(_) | Drag::Resize(_) | Drag::Rotate(_) => {}
             Drag::Draw(d) => self.draw_commit(editor, g, &d)?,
-            Drag::Move(d) => self.move_up(editor, g, &d)?,
-            Drag::Resize(d) => self.resize_commit(editor, g, &d)?,
-            Drag::Rotate(d) => {
-                if let Some((id, angle)) = self.rotation_preview.clone()
-                    && id == d.node_id
-                    && angle != d.orig_rotation
-                {
-                    editor.update_node(
-                        g,
-                        &d.node_id,
-                        &patch(vec![NodeField::Rotation(Slot::Value(angle))]),
-                    )?;
-                    editor.commit_rotation(g, &d.node_id, d.orig_rotation)?;
-                }
-                self.rotation_preview = None;
-                editor.request_repaint();
-            }
             Drag::Marquee(d) => self.finish_marquee(editor, g, &d)?,
             // `onMouseUp` for `pen-drag`: a press on the first vertex closes the path.
             Drag::Pen(_) => {
@@ -2167,86 +1958,6 @@ impl CanvasInput {
             Drag::StickyDraw(d) => self.sticky_commit(editor, g, &d)?,
             Drag::Zoom(d) => Self::zoom_commit(editor, &d),
         }
-        Ok(())
-    }
-
-    /// `handleMoveUp` (`move/drag.ts:347`) for layers outside auto layout.
-    fn move_up(&mut self, editor: &mut Editor, g: &mut Graph, d: &MoveDrag) -> R<()> {
-        self.snap_guides.clear();
-        let deselect_clicked = |editor: &mut Editor, g: &Graph| -> R<()> {
-            if let Some(id) = &d.click_deselects_id
-                && editor.state.selected_ids.contains(id)
-            {
-                editor.select(g, std::slice::from_ref(id), true)?;
-            }
-            Ok(())
-        };
-        if !d.drag_started {
-            if let Some(id) = &d.select_on_click {
-                editor.select(g, std::slice::from_ref(id), false)?;
-            }
-            return deselect_clicked(editor, g);
-        }
-        let moved = d.originals.iter().any(|(id, x, y, _)| {
-            g.node(id)
-                .is_some_and(|node| n(&node.x) != *x || n(&node.y) != *y)
-        });
-        let distance = (d.current_x - d.start_x).hypot(d.current_y - d.start_y);
-        if !moved && distance < CLICK_SLOP {
-            return deselect_clicked(editor, g);
-        }
-        if !moved {
-            return Ok(());
-        }
-        // `restoreOriginalPositions`, then `applyFinalPositions` and `commitMove`.
-        for (id, x, y, _) in &d.originals {
-            g.update_node_position_preview(id, *x, *y)?;
-        }
-        editor.undo.begin_batch(JsString::from("Move"), None);
-        let result = (|| -> R<()> {
-            for (id, x, y, _) in &d.originals {
-                editor.update_node(
-                    g,
-                    id,
-                    &patch(vec![
-                        NodeField::X(Slot::Value(x + d.applied_dx)),
-                        NodeField::Y(Slot::Value(y + d.applied_dy)),
-                    ]),
-                )?;
-            }
-            editor.commit_move(
-                g,
-                d.originals
-                    .iter()
-                    .map(|(id, x, y, _)| (id.clone(), *x, *y))
-                    .collect(),
-            )
-        })();
-        match result {
-            Ok(()) => editor.undo.commit_batch(),
-            Err(error) => {
-                self.rollback(editor, g)?;
-                return Err(error);
-            }
-        }
-        editor.request_render();
-        Ok(())
-    }
-
-    /// `commitResizePreview` (`resize.ts:385`) for a layer without children to constrain.
-    fn resize_commit(&mut self, editor: &mut Editor, g: &mut Graph, d: &ResizeDrag) -> R<()> {
-        self.snap_guides.clear();
-        let Some(node) = g.node(&d.node_id).cloned() else {
-            return Ok(());
-        };
-        let final_rect = node_rect(&node);
-        g.update_node_preview(&d.node_id, rect_patch(d.orig))?;
-        editor.update_node(g, &d.node_id, &rect_patch(final_rect))?;
-        if final_rect == d.orig {
-            return Ok(());
-        }
-        editor.commit_resize(g, &d.node_id, d.orig)?;
-        editor.request_repaint();
         Ok(())
     }
 
@@ -2280,24 +1991,14 @@ impl CanvasInput {
                 editor.cancel_preview(g)?;
                 self.rollback(editor, g)?;
             }
-            Some(Drag::Move(d)) => {
-                for (id, x, y, _) in &d.originals {
-                    g.update_node_position_preview(id, *x, *y)?;
-                }
-                editor.request_render();
-            }
-            Some(Drag::Resize(d)) => {
-                g.update_node_preview(&d.node_id, rect_patch(d.orig))?;
-                editor.request_render();
-            }
-            Some(Drag::Rotate(_)) => {
-                self.rotation_preview = None;
-            }
             Some(Drag::Marquee(_)) => editor.set_marquee(None),
             Some(Drag::Pencil) => editor.pencil_cancel(),
             Some(Drag::StickyDraw(d)) => self.sticky_cancel(editor, g, &d)?,
             Some(Drag::Zoom(_)) => editor.set_marquee(None),
-            Some(Drag::Pan(_) | Drag::Pen(_)) | None => {}
+            Some(
+                Drag::Pan(_) | Drag::Pen(_) | Drag::Move(_) | Drag::Resize(_) | Drag::Rotate(_),
+            )
+            | None => {}
         }
         Ok(())
     }
@@ -2843,18 +2544,6 @@ fn record_text_edit(editor: &mut Editor, g: &mut Graph, session: &TextSession) -
     Ok(())
 }
 
-/// `lockToAxis(dx, dy, lock)` (`move/drag.ts:113`).
-fn lock_to_axis(dx: f64, dy: f64, lock: bool) -> (f64, f64) {
-    if !lock {
-        return (dx, dy);
-    }
-    if dx.abs() >= dy.abs() {
-        (dx, 0.0)
-    } else {
-        (0.0, dy)
-    }
-}
-
 /// `Math.sign`.
 fn sign(value: f64) -> f64 {
     if value > 0.0 {
@@ -2961,7 +2650,7 @@ mod tests {
     }
 
     #[test]
-    fn draws_moves_nudges_resizes_and_rotates_a_rectangle() {
+    fn draws_and_nudges_a_rectangle() {
         let (mut e, mut g, mut input) = setup();
         e.set_active_tool("RECTANGLE");
         drag(
@@ -2977,41 +2666,11 @@ mod tests {
             (350.0, 100.0, 80.0, 60.0)
         );
         assert_eq!(e.view.active_tool, "SELECT");
-        drag(
-            &mut input,
-            &mut e,
-            &mut g,
-            at(390.0, 130.0),
-            at(440.0, 230.0),
-        );
-        let rect = selected(&e, &g);
-        assert_eq!((n(&rect.x), n(&rect.y)), (400.0, 200.0));
         e.nudge_selected(&mut g, 1.0, 0.0).expect("nudge");
         e.nudge_selected(&mut g, 0.0, 10.0).expect("nudge");
         e.flush_nudge(&mut g).expect("flush");
-        drag(
-            &mut input,
-            &mut e,
-            &mut g,
-            at(481.0, 270.0),
-            at(521.0, 300.0),
-        );
         let rect = selected(&e, &g);
-        assert_eq!((n(&rect.width), n(&rect.height)), (120.0, 90.0));
-        drag(
-            &mut input,
-            &mut e,
-            &mut g,
-            at(461.0, 186.0),
-            at(521.0, 246.0),
-        );
-        let rect = selected(&e, &g);
-        assert!(
-            (n(&rect.rotation) - 81.4692).abs() < 1e-3,
-            "{}",
-            n(&rect.rotation)
-        );
-        assert_eq!((n(&rect.x), n(&rect.y)), (401.0, 210.0));
+        assert_eq!((n(&rect.x), n(&rect.y)), (351.0, 110.0));
     }
 
     #[test]

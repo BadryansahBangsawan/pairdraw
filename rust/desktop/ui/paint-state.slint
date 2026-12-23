@@ -103,6 +103,14 @@ export global Paint {
     in-out property <string> clipped;
     in-out property <bool> eyedropper;
     in-out property <bool> sampling;
+    /// The loupe: whether it has pixels to show, the pointer in the canvas area, the pixels around
+    /// it, and the middle one's colour.
+    in-out property <bool> loupe-shown;
+    in-out property <length> loupe-x;
+    in-out property <length> loupe-y;
+    in-out property <image> loupe-pixels;
+    in-out property <color> loupe-color;
+    in-out property <string> loupe-hex;
     callback pick-doc(int);
     callback area(length, length, length, length);
     /// Arrow keys move the area's thumb by so many percent.

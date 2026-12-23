@@ -3,13 +3,15 @@
 //! and Command palette `AI image` group. All labels match `packages/vue/src/i18n/messages/*`
 //! (ADR-061).
 
+use std::cell::RefCell;
 use std::collections::{HashMap, VecDeque};
+use std::rc::{Rc, Weak};
 use std::sync::{Arc, Mutex};
 
 use app_editor_extras::images::url::ImageUrlResult;
 use desktop_media::credentials::CredentialStatus;
 use desktop_media::image_ai::apply::{can_hold_image_fill, orientation_for};
-use desktop_media::image_ai::failure::image_failure_reason;
+use desktop_media::image_ai::failure::{FailureReason, image_failure_reason};
 use desktop_media::image_ai::openai::validate_image_ai_base_url;
 use desktop_media::image_ai::request::{
     ImageAiOutcome, background_service_name, image_service_name, request_background_removal,
@@ -32,16 +34,17 @@ use slint::{
     ComponentHandle as _, Image, ModelRc, Rgba8Pixel, SharedPixelBuffer, SharedString, VecModel,
 };
 
-use super::{PaletteGroup, PaletteItem, Shell, ToastTone};
+use super::toasts::ToastAction;
+use super::{PaletteGroup, PaletteItem, Shell, ToastTone, text_or};
 use crate::media::{
     STOCK_PHOTO_SERVICE_KEY, SkiaImagePrepareEngine, SkiaVectorizePreparer,
-    add_vectorized_svg_beside, configured_stock_photo_client, failure_reason_text,
-    get_image_ai_status, get_vectorize_key, get_vectorize_status, load_image_ai_preferences,
-    load_vectorize_preferences, node_vectorizable_image, resolve_stock_credential,
-    save_image_ai_preferences, save_vectorize_preferences, set_image_ai_key, set_stock_credential,
-    set_vectorize_key, stock_credential_status, truncate_vectorize_error, vectorizable_image_fill,
+    add_vectorized_svg_beside, configured_stock_photo_client, get_image_ai_status,
+    get_vectorize_key, get_vectorize_status, load_image_ai_preferences, load_vectorize_preferences,
+    node_vectorizable_image, resolve_stock_credential, save_image_ai_preferences,
+    save_vectorize_preferences, set_image_ai_key, set_stock_credential, set_vectorize_key,
+    stock_credential_status, truncate_vectorize_error, vectorizable_image_fill,
 };
-use crate::{MainWindow, StockPhotoRowData, U8};
+use crate::{App, MainWindow, StockPhotoRowData, U8};
 
 type PhotoLoadResult = Result<(Vec<StockPhotoResult>, Vec<(String, Vec<u8>)>), ()>;
 
@@ -55,8 +58,7 @@ enum MediaWorkerEvent {
         outcome: Result<ImageAiOutcome<Vec<u8>>, desktop_media::MediaError>,
         node_id: String,
         hash: String,
-        undo_label: &'static str,
-        done_msg: &'static str,
+        replaced: bool,
     },
     GenerateFill {
         outcome: Result<ImageAiOutcome<Vec<u8>>, desktop_media::MediaError>,
@@ -110,6 +112,44 @@ fn send_media_event(
     });
 }
 
+/// Sends an image request again for the document it was for.
+type Retry = Rc<dyn Fn(&mut Shell, &Rc<RefCell<App>>)>;
+
+/// The image request in flight: its document, and how to send it again (`ImageAIRun`).
+struct MediaRun {
+    app: Weak<RefCell<App>>,
+    retry: Retry,
+}
+
+/// A change to the background of a layer's image, as it was when the request started.
+#[derive(Clone)]
+struct BackgroundEdit {
+    node_id: JsString,
+    hash: String,
+    bytes: Vec<u8>,
+    /// The background to paint; `None` takes it away.
+    description: Option<String>,
+}
+
+/// `notificationMessages`.
+fn notice(key: &str) -> String {
+    text_or("notifications", key, key)
+}
+
+fn service_notice(key: &str, service: &str) -> String {
+    notice(key).replace("{service}", service)
+}
+
+/// `failureReasonText`.
+fn failure_reason(reason: FailureReason) -> String {
+    notice(match reason {
+        FailureReason::RateLimit => "imageAIRateLimited",
+        FailureReason::Network => "imageAINetworkFailed",
+        FailureReason::Timeout => "imageAITimedOut",
+        _ => "imageAIRequestFailed",
+    })
+}
+
 const LAYER_NAME_MAX_LENGTH: usize = 40;
 const GENERATED_IMAGE_NAME: &str = "Generated image";
 
@@ -120,6 +160,7 @@ pub struct U8UiState {
     pub sync_io: bool,
     /// Prevents overlapping image AI / vectorize requests.
     pub running: bool,
+    run: Option<MediaRun>,
 
     // Settings › Image services drill-in state
     pub settings_editing: String,
@@ -160,6 +201,7 @@ impl Default for U8UiState {
         Self {
             sync_io: false,
             running: false,
+            run: None,
             settings_editing: String::new(),
             settings_busy: false,
             settings_error: String::new(),
@@ -1210,172 +1252,174 @@ impl Shell {
 
     // -- Image AI & Vectorize actions -------------------------------------------------------
 
-    fn begin_media_run(&mut self, progress_msg: &str) -> bool {
+    fn begin_media_run(&mut self, progress: &str, run: Option<MediaRun>) -> bool {
         if self.u8.borrow().running {
-            self.toast("An image request is already running.", ToastTone::Default);
+            self.toast(&notice("imageAIBusy"), ToastTone::Default);
             return false;
         }
-        self.u8.borrow_mut().running = true;
-        self.toast(progress_msg, ToastTone::Default);
+        {
+            let mut state = self.u8.borrow_mut();
+            state.running = true;
+            state.run = run;
+        }
+        self.toast(&notice(progress), ToastTone::Default);
         self.refresh_fill_ai();
         true
     }
 
-    fn end_media_run(&mut self) {
-        self.u8.borrow_mut().running = false;
+    fn end_media_run(&mut self) -> Option<MediaRun> {
+        let run = {
+            let mut state = self.u8.borrow_mut();
+            state.running = false;
+            state.run.take()
+        };
         self.refresh_fill_ai();
+        run
     }
 
-    fn handle_media_error(&mut self, service: &str, err: &desktop_media::MediaError) {
-        if err.name() == "ImageAIAuthError" || err.name() == "VectorizeAuthError" {
-            self.toast(
-                &format!("{service} rejected the saved API key. Update it in Settings."),
-                ToastTone::Error,
-            );
-            self.open_settings();
-            self.settings_section_chosen("services");
-            return;
-        }
-        let reason = image_failure_reason(err);
-        if matches!(
-            reason,
-            desktop_media::image_ai::failure::FailureReason::Authentication
-                | desktop_media::image_ai::failure::FailureReason::Forbidden
-        ) {
-            self.toast(
-                &format!("{service} rejected the saved API key. Update it in Settings."),
-                ToastTone::Error,
-            );
-            self.open_settings();
-            self.settings_section_chosen("services");
-            return;
-        }
-        if reason == desktop_media::image_ai::failure::FailureReason::InsufficientCredit {
-            self.toast(
-                "Insufficient credit on the image service account.",
-                ToastTone::Error,
-            );
-            self.open_settings();
-            self.settings_section_chosen("services");
-            return;
-        }
-        self.toast(
-            &format!("{service}: {}", failure_reason_text(reason)),
-            ToastTone::Error,
-        );
-    }
-
-    fn handle_missing_setup(&mut self, service: &str, missing_base_url: bool) {
-        if missing_base_url {
-            self.toast(
-                &format!("Set the {service} base URL in Settings › Image services."),
-                ToastTone::Error,
-            );
-        } else {
-            self.toast(
-                &format!("Add a {service} API key in Settings › Image services."),
-                ToastTone::Error,
-            );
-        }
+    fn open_image_services(&mut self) {
         self.open_settings();
         self.settings_section_chosen("services");
     }
 
-    pub fn run_remove_background(&mut self, node_id: &JsString) {
-        let Some(app_rc) = self.app() else { return };
-        let source = {
-            let app = app_rc.borrow();
-            node_vectorizable_image(app.document.graph(), node_id)
+    fn handle_media_error(
+        &mut self,
+        service: &str,
+        err: &desktop_media::MediaError,
+        run: Option<MediaRun>,
+    ) {
+        match image_failure_reason(err) {
+            FailureReason::Authentication | FailureReason::Forbidden => {
+                self.toast(
+                    &service_notice("imageAICredentialRejected", service),
+                    ToastTone::Error,
+                );
+                self.open_image_services();
+            }
+            FailureReason::InsufficientCredit => {
+                self.toast(&notice("imageAIInsufficientCredit"), ToastTone::Error);
+                self.open_image_services();
+            }
+            reason => {
+                let message = service_notice("imageAIFailedReason", service)
+                    .replace("{reason}", &failure_reason(reason));
+                let Some(run) = run else {
+                    self.toast(&message, ToastTone::Error);
+                    return;
+                };
+                let retry = ToastAction {
+                    label: notice("imageAIRetry"),
+                    run: Rc::new(move |shell| {
+                        let running = shell.u8.borrow().running;
+                        if let Some(app) = run.app.upgrade().filter(|_| !running) {
+                            (run.retry)(shell, &app);
+                        }
+                    }),
+                };
+                self.toast_with_action(&message, ToastTone::Error, retry);
+            }
+        }
+    }
+
+    fn handle_missing_setup(&mut self, service: &str, missing_base_url: bool) {
+        let key = if missing_base_url {
+            "imageAIBaseURLRequired"
+        } else {
+            "imageAICredentialRequired"
         };
+        self.toast(&service_notice(key, service), ToastTone::Error);
+        self.open_image_services();
+    }
+
+    pub fn run_remove_background(&mut self, node_id: &JsString) {
+        self.run_background_edit(node_id, None);
+    }
+
+    pub fn run_replace_background(&mut self, node_id: &JsString, description: &str) {
+        self.run_background_edit(node_id, Some(description.to_owned()));
+    }
+
+    fn run_background_edit(&mut self, node_id: &JsString, description: Option<String>) {
+        let Some(app) = self.app() else { return };
+        let source = node_vectorizable_image(app.borrow().document.graph(), node_id);
         let Some((hash, bytes)) = source else {
-            self.toast("The selected layer has no image data.", ToastTone::Error);
+            self.toast(&notice("vectorizeImageMissing"), ToastTone::Error);
             return;
         };
+        let edit = BackgroundEdit {
+            node_id: node_id.clone(),
+            hash,
+            bytes,
+            description,
+        };
+        self.start_background_edit(&app, &edit);
+    }
+
+    fn start_background_edit(&mut self, app: &Rc<RefCell<App>>, edit: &BackgroundEdit) {
         let prefs = load_image_ai_preferences(&self.workspace.borrow().storage);
         let creds = Arc::clone(&self.workspace.borrow().credential_store);
         let http = Arc::clone(&self.media_http);
         let sync_io = self.u8.borrow().sync_io;
-        let bg_service = background_service_name(&prefs);
-        if !self.begin_media_run("Removing background…") {
+        let again = edit.clone();
+        let run = MediaRun {
+            app: Rc::downgrade(app),
+            retry: Rc::new(move |shell, app| shell.start_background_edit(app, &again)),
+        };
+        let replaced = edit.description.is_some();
+        let progress = if replaced {
+            "imageAIReplacingBackground"
+        } else {
+            "imageAIRemovingBackground"
+        };
+        if !self.begin_media_run(progress, Some(run)) {
             return;
         }
-        let finish = |shell: &mut Shell,
-                      outcome: Result<ImageAiOutcome<Vec<u8>>, desktop_media::MediaError>,
-                      node_id: &JsString,
-                      hash: &str| {
-            shell.end_media_run();
-            match outcome {
-                Ok(ImageAiOutcome::Ok { value, .. }) => {
-                    let applied = {
-                        let mut app = app_rc.borrow_mut();
-                        apply_image_fill_to_node(
-                            &mut app,
-                            node_id,
-                            &value,
-                            None,
-                            Some(hash),
-                            "Remove background",
-                        )
-                    };
-                    match applied {
-                        Ok(()) => {
-                            shell.toast("Background removed", ToastTone::Default);
-                            shell.after_panel_edit();
-                        }
-                        Err(msg) => shell.toast(&msg, ToastTone::Error),
-                    }
-                }
-                Ok(ImageAiOutcome::MissingKey { service }) => {
-                    shell.handle_missing_setup(&service, false);
-                }
-                Ok(ImageAiOutcome::MissingBaseUrl { service }) => {
-                    shell.handle_missing_setup(&service, true);
-                }
-                Err(err) => shell.handle_media_error(&bg_service, &err),
-            }
-        };
-        if sync_io {
+        let (bytes, description) = (edit.bytes.clone(), edit.description.clone());
+        let request = move || {
             let mut client = http.client();
             let backend = crate::media::SharedCredentialBackend(creds);
             let mut engine = SkiaImagePrepareEngine;
-            let res = request_background_removal(
-                &mut *client,
-                &prefs,
-                &backend,
-                &mut engine,
-                &bytes,
-                &mut || {},
-            );
-            finish(self, res, node_id, &hash);
+            match &description {
+                Some(description) => request_background_replacement(
+                    &mut *client,
+                    &prefs,
+                    &backend,
+                    &mut engine,
+                    &bytes,
+                    description,
+                    &mut || {},
+                ),
+                None => request_background_removal(
+                    &mut *client,
+                    &prefs,
+                    &backend,
+                    &mut engine,
+                    &bytes,
+                    &mut || {},
+                ),
+            }
+        };
+        if sync_io {
+            self.finish_bg_edit_async(request(), &edit.node_id, &edit.hash, replaced);
             return;
         }
-        let node_id_str = node_id.spelled();
+        let node_id = edit.node_id.spelled();
+        let hash = edit.hash.clone();
         let queue = Arc::clone(&self.u8.borrow().events);
         let Some(window_weak) = self.window().map(|w| w.as_weak()) else {
             self.end_media_run();
             return;
         };
         std::thread::spawn(move || {
-            let mut client = http.client();
-            let backend = crate::media::SharedCredentialBackend(creds);
-            let mut engine = SkiaImagePrepareEngine;
-            let outcome = request_background_removal(
-                &mut *client,
-                &prefs,
-                &backend,
-                &mut engine,
-                &bytes,
-                &mut || {},
-            );
+            let outcome = request();
             send_media_event(
                 &queue,
                 &window_weak,
                 MediaWorkerEvent::BgEdit {
                     outcome,
-                    node_id: node_id_str,
+                    node_id,
                     hash,
-                    undo_label: "Remove background",
-                    done_msg: "Background removed",
+                    replaced,
                 },
             );
         });
@@ -1386,37 +1430,37 @@ impl Shell {
         outcome: Result<ImageAiOutcome<Vec<u8>>, desktop_media::MediaError>,
         node_id: &JsString,
         hash: &str,
-        undo_label: &str,
-        done_msg: &str,
+        replaced: bool,
     ) {
-        self.end_media_run();
+        let run = self.end_media_run();
         let prefs = load_image_ai_preferences(&self.workspace.borrow().storage);
-        let fallback_service = if undo_label == "Remove background" {
-            background_service_name(&prefs)
+        let (fallback_service, undo_label, done) = if replaced {
+            (
+                image_service_name(&prefs),
+                "Replace background",
+                "imageAIBackgroundReplaced",
+            )
         } else {
-            image_service_name(&prefs)
+            (
+                background_service_name(&prefs),
+                "Remove background",
+                "imageAIBackgroundRemoved",
+            )
         };
         match outcome {
             Ok(ImageAiOutcome::Ok { value, .. }) => {
-                let Some(app_rc) = self.app() else { return };
-                let applied = {
-                    let mut app = app_rc.borrow_mut();
-                    apply_image_fill_to_node(
-                        &mut app,
-                        node_id,
-                        &value,
-                        None,
-                        Some(hash),
-                        undo_label,
-                    )
+                let Some(app) = run.and_then(|run| run.app.upgrade()) else {
+                    return;
                 };
-                match applied {
-                    Ok(()) => {
-                        self.toast(done_msg, ToastTone::Default);
-                        self.after_panel_edit();
-                    }
-                    Err(msg) => self.toast(&msg, ToastTone::Error),
-                }
+                let applied = apply_image_fill_to_node(
+                    &mut app.borrow_mut(),
+                    node_id,
+                    &value,
+                    None,
+                    Some(hash),
+                    undo_label,
+                );
+                self.report_media_result(applied, done, "imageAITargetChanged");
             }
             Ok(ImageAiOutcome::MissingKey { service }) => {
                 self.handle_missing_setup(&service, false)
@@ -1424,81 +1468,18 @@ impl Shell {
             Ok(ImageAiOutcome::MissingBaseUrl { service }) => {
                 self.handle_missing_setup(&service, true);
             }
-            Err(err) => self.handle_media_error(&fallback_service, &err),
+            Err(err) => self.handle_media_error(&fallback_service, &err, run),
         }
     }
 
-    pub fn run_replace_background(&mut self, node_id: &JsString, description: &str) {
-        let Some(app_rc) = self.app() else { return };
-        let source = {
-            let app = app_rc.borrow();
-            node_vectorizable_image(app.document.graph(), node_id)
-        };
-        let Some((hash, bytes)) = source else {
-            self.toast("The selected layer has no image data.", ToastTone::Error);
-            return;
-        };
-        let prefs = load_image_ai_preferences(&self.workspace.borrow().storage);
-        let creds = Arc::clone(&self.workspace.borrow().credential_store);
-        let http = Arc::clone(&self.media_http);
-        let sync_io = self.u8.borrow().sync_io;
-        if !self.begin_media_run("Replacing background…") {
-            return;
+    /// Says that a result is in the document, or why it is not.
+    fn report_media_result(&mut self, applied: Result<(), String>, done: &str, not_applied: &str) {
+        if applied.is_ok() {
+            self.toast(&notice(done), ToastTone::Default);
+            self.after_panel_edit();
+        } else {
+            self.toast(&notice(not_applied), ToastTone::Error);
         }
-        if sync_io {
-            let mut client = http.client();
-            let backend = crate::media::SharedCredentialBackend(creds);
-            let mut engine = SkiaImagePrepareEngine;
-            let res = request_background_replacement(
-                &mut *client,
-                &prefs,
-                &backend,
-                &mut engine,
-                &bytes,
-                description,
-                &mut || {},
-            );
-            self.finish_bg_edit_async(
-                res,
-                node_id,
-                &hash,
-                "Replace background",
-                "Background replaced",
-            );
-            return;
-        }
-        let node_id_str = node_id.spelled();
-        let desc = description.to_owned();
-        let queue = Arc::clone(&self.u8.borrow().events);
-        let Some(window_weak) = self.window().map(|w| w.as_weak()) else {
-            self.end_media_run();
-            return;
-        };
-        std::thread::spawn(move || {
-            let mut client = http.client();
-            let backend = crate::media::SharedCredentialBackend(creds);
-            let mut engine = SkiaImagePrepareEngine;
-            let outcome = request_background_replacement(
-                &mut *client,
-                &prefs,
-                &backend,
-                &mut engine,
-                &bytes,
-                &desc,
-                &mut || {},
-            );
-            send_media_event(
-                &queue,
-                &window_weak,
-                MediaWorkerEvent::BgEdit {
-                    outcome,
-                    node_id: node_id_str,
-                    hash,
-                    undo_label: "Replace background",
-                    done_msg: "Background replaced",
-                },
-            );
-        });
     }
 
     pub fn run_generate_image_fill(
@@ -1508,58 +1489,44 @@ impl Shell {
         orientation: ImageAIOrientation,
         fill_index: Option<usize>,
     ) {
-        let prefs = load_image_ai_preferences(&self.workspace.borrow().storage);
-        let creds = Arc::clone(&self.workspace.borrow().credential_store);
-        let http = Arc::clone(&self.media_http);
-        let sync_io = self.u8.borrow().sync_io;
-        let req = ImageGenerationRequest {
+        let Some(app) = self.app() else { return };
+        let request = ImageGenerationRequest {
             prompt: prompt.to_owned(),
             orientation,
             transparent: false,
         };
-        if !self.begin_media_run("Generating image…") {
+        self.start_generate_fill(&app, node_id, &request, fill_index);
+    }
+
+    fn start_generate_fill(
+        &mut self,
+        app: &Rc<RefCell<App>>,
+        node_id: &JsString,
+        req: &ImageGenerationRequest,
+        fill_index: Option<usize>,
+    ) {
+        let prefs = load_image_ai_preferences(&self.workspace.borrow().storage);
+        let creds = Arc::clone(&self.workspace.borrow().credential_store);
+        let http = Arc::clone(&self.media_http);
+        let sync_io = self.u8.borrow().sync_io;
+        let (id, again) = (node_id.clone(), req.clone());
+        let run = MediaRun {
+            app: Rc::downgrade(app),
+            retry: Rc::new(move |shell, app| {
+                shell.start_generate_fill(app, &id, &again, fill_index);
+            }),
+        };
+        if !self.begin_media_run("imageAIGeneratingImage", Some(run)) {
             return;
         }
-        let finish = |shell: &mut Shell,
-                      outcome: Result<ImageAiOutcome<Vec<u8>>, desktop_media::MediaError>,
-                      node_id: &JsString| {
-            shell.end_media_run();
-            let svc = image_service_name(&prefs);
-            match outcome {
-                Ok(ImageAiOutcome::Ok { value, .. }) => {
-                    let Some(app_rc) = shell.app() else { return };
-                    let res = apply_image_fill_to_node(
-                        &mut app_rc.borrow_mut(),
-                        node_id,
-                        &value,
-                        fill_index,
-                        None,
-                        "Generate image fill",
-                    );
-                    match res {
-                        Ok(()) => {
-                            shell.toast("Image generated", ToastTone::Default);
-                            shell.after_panel_edit();
-                        }
-                        Err(msg) => shell.toast(&msg, ToastTone::Error),
-                    }
-                }
-                Ok(ImageAiOutcome::MissingKey { service }) => {
-                    shell.handle_missing_setup(&service, false);
-                }
-                Ok(ImageAiOutcome::MissingBaseUrl { service }) => {
-                    shell.handle_missing_setup(&service, true);
-                }
-                Err(err) => shell.handle_media_error(&svc, &err),
-            }
-        };
         if sync_io {
             let mut client = http.client();
             let backend = crate::media::SharedCredentialBackend(creds);
-            let res = request_image_generation(&mut *client, &prefs, &backend, &req, &mut || {});
-            finish(self, res, node_id);
+            let res = request_image_generation(&mut *client, &prefs, &backend, req, &mut || {});
+            self.finish_generate_fill_async(res, node_id, fill_index);
             return;
         }
+        let req = req.clone();
         let node_id_str = node_id.spelled();
         let queue = Arc::clone(&self.u8.borrow().events);
         let Some(window_weak) = self.window().map(|w| w.as_weak()) else {
@@ -1589,27 +1556,23 @@ impl Shell {
         node_id: &JsString,
         fill_index: Option<usize>,
     ) {
-        self.end_media_run();
+        let run = self.end_media_run();
         let prefs = load_image_ai_preferences(&self.workspace.borrow().storage);
         let svc = image_service_name(&prefs);
         match outcome {
             Ok(ImageAiOutcome::Ok { value, .. }) => {
-                let Some(app_rc) = self.app() else { return };
-                let res = apply_image_fill_to_node(
-                    &mut app_rc.borrow_mut(),
+                let Some(app) = run.and_then(|run| run.app.upgrade()) else {
+                    return;
+                };
+                let applied = apply_image_fill_to_node(
+                    &mut app.borrow_mut(),
                     node_id,
                     &value,
                     fill_index,
                     None,
                     "Generate image fill",
                 );
-                match res {
-                    Ok(()) => {
-                        self.toast("Image generated", ToastTone::Default);
-                        self.after_panel_edit();
-                    }
-                    Err(msg) => self.toast(&msg, ToastTone::Error),
-                }
+                self.report_media_result(applied, "imageAIImageGenerated", "imageAITargetChanged");
             }
             Ok(ImageAiOutcome::MissingKey { service }) => {
                 self.handle_missing_setup(&service, false)
@@ -1617,7 +1580,7 @@ impl Shell {
             Ok(ImageAiOutcome::MissingBaseUrl { service }) => {
                 self.handle_missing_setup(&service, true);
             }
-            Err(err) => self.handle_media_error(&svc, &err),
+            Err(err) => self.handle_media_error(&svc, &err, run),
         }
     }
 
@@ -1627,26 +1590,37 @@ impl Shell {
         orientation: ImageAIOrientation,
         transparent: bool,
     ) {
-        let prefs = load_image_ai_preferences(&self.workspace.borrow().storage);
-        let creds = Arc::clone(&self.workspace.borrow().credential_store);
-        let http = Arc::clone(&self.media_http);
-        let sync_io = self.u8.borrow().sync_io;
-        let req = ImageGenerationRequest {
+        let Some(app) = self.app() else { return };
+        let request = ImageGenerationRequest {
             prompt: prompt.to_owned(),
             orientation,
             transparent,
         };
-        let layer_name = layer_name_from_prompt(prompt, GENERATED_IMAGE_NAME);
-        if !self.begin_media_run("Generating image…") {
+        self.start_generate_layer(&app, &request);
+    }
+
+    fn start_generate_layer(&mut self, app: &Rc<RefCell<App>>, req: &ImageGenerationRequest) {
+        let prefs = load_image_ai_preferences(&self.workspace.borrow().storage);
+        let creds = Arc::clone(&self.workspace.borrow().credential_store);
+        let http = Arc::clone(&self.media_http);
+        let sync_io = self.u8.borrow().sync_io;
+        let layer_name = layer_name_from_prompt(&req.prompt, GENERATED_IMAGE_NAME);
+        let again = req.clone();
+        let run = MediaRun {
+            app: Rc::downgrade(app),
+            retry: Rc::new(move |shell, app| shell.start_generate_layer(app, &again)),
+        };
+        if !self.begin_media_run("imageAIGeneratingImage", Some(run)) {
             return;
         }
         if sync_io {
             let mut client = http.client();
             let backend = crate::media::SharedCredentialBackend(creds);
-            let res = request_image_generation(&mut *client, &prefs, &backend, &req, &mut || {});
+            let res = request_image_generation(&mut *client, &prefs, &backend, req, &mut || {});
             self.finish_generate_layer_async(res, &layer_name);
             return;
         }
+        let req = req.clone();
         let queue = Arc::clone(&self.u8.borrow().events);
         let Some(window_weak) = self.window().map(|w| w.as_weak()) else {
             self.end_media_run();
@@ -1673,14 +1647,16 @@ impl Shell {
         outcome: Result<ImageAiOutcome<Vec<u8>>, desktop_media::MediaError>,
         layer_name: &str,
     ) {
-        self.end_media_run();
+        let run = self.end_media_run();
         let prefs = load_image_ai_preferences(&self.workspace.borrow().storage);
         let svc = image_service_name(&prefs);
         match outcome {
             Ok(ImageAiOutcome::Ok { value, .. }) => {
-                let Some(app_rc) = self.app() else { return };
+                let Some(app_rc) = run.and_then(|run| run.app.upgrade()) else {
+                    return;
+                };
                 let Some((w, h)) = crate::media::decode_raster_dimensions(&value) else {
-                    self.toast("Could not decode the generated image.", ToastTone::Error);
+                    self.toast(&notice("imageAIPlaceFailed"), ToastTone::Error);
                     return;
                 };
                 let applied: Result<(), String> = (|| {
@@ -1717,13 +1693,7 @@ impl Shell {
                     app.dirty = true;
                     Ok(())
                 })();
-                match applied {
-                    Ok(()) => {
-                        self.toast("Image generated", ToastTone::Default);
-                        self.after_panel_edit();
-                    }
-                    Err(msg) => self.toast(&msg, ToastTone::Error),
-                }
+                self.report_media_result(applied, "imageAIImageGenerated", "imageAIPlaceFailed");
             }
             Ok(ImageAiOutcome::MissingKey { service }) => {
                 self.handle_missing_setup(&service, false)
@@ -1731,16 +1701,26 @@ impl Shell {
             Ok(ImageAiOutcome::MissingBaseUrl { service }) => {
                 self.handle_missing_setup(&service, true);
             }
-            Err(err) => self.handle_media_error(&svc, &err),
+            Err(err) => self.handle_media_error(&svc, &err, run),
         }
     }
 
     pub fn run_generate_svg(&mut self, prompt: &str) {
+        let Some(app) = self.app() else { return };
+        self.start_generate_svg(&app, prompt);
+    }
+
+    fn start_generate_svg(&mut self, app: &Rc<RefCell<App>>, prompt: &str) {
         let vec_prefs = load_vectorize_preferences(&self.workspace.borrow().storage);
         let creds = Arc::clone(&self.workspace.borrow().credential_store);
         let http = Arc::clone(&self.media_http);
         let sync_io = self.u8.borrow().sync_io;
-        if !self.begin_media_run("Generating SVG…") {
+        let again = prompt.to_owned();
+        let run = MediaRun {
+            app: Rc::downgrade(app),
+            retry: Rc::new(move |shell, app| shell.start_generate_svg(app, &again)),
+        };
+        if !self.begin_media_run("imageAIGeneratingSVG", Some(run)) {
             return;
         }
         if sync_io {
@@ -1774,14 +1754,14 @@ impl Shell {
         &mut self,
         outcome: Result<ImageAiOutcome<String>, desktop_media::MediaError>,
     ) {
-        self.end_media_run();
+        let run = self.end_media_run();
         let vec_prefs = load_vectorize_preferences(&self.workspace.borrow().storage);
         let svc = svg_service_name(&vec_prefs);
         match outcome {
             Ok(ImageAiOutcome::Ok { value, .. }) => {
                 match self.place_file("Generated SVG.svg", "image/svg+xml", value.as_bytes()) {
-                    Ok(()) => self.toast("SVG generated", ToastTone::Default),
-                    Err(msg) => self.toast(&msg, ToastTone::Error),
+                    Ok(()) => self.toast(&notice("imageAISVGGenerated"), ToastTone::Default),
+                    Err(_) => self.toast(&notice("imageAIPlaceFailed"), ToastTone::Error),
                 }
             }
             Ok(ImageAiOutcome::MissingKey { service }) => {
@@ -1790,7 +1770,7 @@ impl Shell {
             Ok(ImageAiOutcome::MissingBaseUrl { service }) => {
                 self.handle_missing_setup(&service, true);
             }
-            Err(err) => self.handle_media_error(svc, &err),
+            Err(err) => self.handle_media_error(svc, &err, run),
         }
     }
 
@@ -1801,7 +1781,7 @@ impl Shell {
             node_vectorizable_image(app.document.graph(), node_id)
         };
         let Some((hash, bytes)) = source else {
-            self.toast("The selected layer has no image data.", ToastTone::Error);
+            self.toast(&notice("vectorizeImageMissing"), ToastTone::Error);
             return;
         };
         let vec_prefs = load_vectorize_preferences(&self.workspace.borrow().storage);
@@ -1814,7 +1794,7 @@ impl Shell {
         let api_key = get_vectorize_key(&creds, provider);
         let http = Arc::clone(&self.media_http);
         let sync_io = self.u8.borrow().sync_io;
-        if !self.begin_media_run("Converting to vector…") {
+        if !self.begin_media_run("vectorizingImage", None) {
             return;
         }
         if sync_io {
@@ -1870,7 +1850,13 @@ impl Shell {
     ) {
         self.end_media_run();
         match result {
-            Ok(VectorSvgResult::MissingKey) => self.handle_missing_setup(provider_name, false),
+            Ok(VectorSvgResult::MissingKey) => {
+                self.toast(
+                    &notice("vectorizeCredentialRequired").replace("{provider}", provider_name),
+                    ToastTone::Error,
+                );
+                self.open_image_services();
+            }
             Ok(VectorSvgResult::Svg { svg }) => {
                 let Some(app_rc) = self.app() else { return };
                 let applied = {
@@ -1892,29 +1878,31 @@ impl Shell {
                 };
                 match applied {
                     Ok(_) => {
-                        self.toast("Image converted to vectors", ToastTone::Default);
+                        self.toast(&notice("imageConvertedToVectors"), ToastTone::Default);
                         self.after_panel_edit();
                     }
-                    Err(msg) => self.toast(
-                        &format!("{provider_name}: {}", truncate_vectorize_error(&msg)),
-                        ToastTone::Error,
-                    ),
+                    Err(msg) => self.vectorize_failed(provider_name, &msg),
                 }
             }
             Err(err) => {
                 if err.name() == "VectorizeAuthError" {
-                    self.handle_media_error(provider_name, &err);
-                } else {
                     self.toast(
-                        &format!(
-                            "{provider_name}: {}",
-                            truncate_vectorize_error(err.message())
-                        ),
+                        &notice("vectorizeCredentialFailed").replace("{error}", err.message()),
                         ToastTone::Error,
                     );
+                    self.open_image_services();
+                } else {
+                    self.vectorize_failed(provider_name, err.message());
                 }
             }
         }
+    }
+
+    fn vectorize_failed(&mut self, provider: &str, error: &str) {
+        let message = notice("vectorizeFailed")
+            .replace("{provider}", provider)
+            .replace("{error}", &truncate_vectorize_error(error));
+        self.toast(&message, ToastTone::Error);
     }
 
     // -- Image fill picker ------------------------------------------------------------------
@@ -2237,11 +2225,10 @@ impl Shell {
                     outcome,
                     node_id,
                     hash,
-                    undo_label,
-                    done_msg,
+                    replaced,
                 } => {
                     let id = JsString::from(node_id.as_str());
-                    self.finish_bg_edit_async(outcome, &id, &hash, undo_label, done_msg);
+                    self.finish_bg_edit_async(outcome, &id, &hash, replaced);
                 }
                 MediaWorkerEvent::GenerateFill {
                     outcome,

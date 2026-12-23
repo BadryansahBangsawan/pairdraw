@@ -9,6 +9,7 @@
 import { Theme } from "shell-theme.slint";
 import { Tip } from "tooltip.slint";
 import { UiThemeDark as Tokens } from "../../shared/ui-theme/ui/theme.slint";
+import { DialogFocus, DialogKeys } from "dialog-keys.slint";
 
 export struct AssetVariantRowData {
     name: string,
@@ -1290,6 +1291,9 @@ export component AssetDetailsDialog inherits Rectangle {
         drop-shadow-offset-y: Theme.floating-shadow-y;
         clip: true;
         TouchArea {}
+        DialogKeys {
+            open: U9.details-open;
+            other(event) => { return DialogFocus.key(event.text, event.modifiers.control, event.modifiers.alt, event.modifiers.shift, event.modifiers.meta, event.repeat) ? accept : reject; }
         VerticalLayout {
             // Header.
             HorizontalLayout {
@@ -1498,6 +1502,7 @@ export component AssetDetailsDialog inherits Rectangle {
                 }
             }
         }
+        }
     }
 }
 
@@ -1518,6 +1523,9 @@ export component LibraryManagerDialog inherits Rectangle {
         drop-shadow-offset-y: Theme.floating-shadow-y;
         clip: true;
         TouchArea {}
+        DialogKeys {
+            open: U9.manager-open;
+            other(event) => { return DialogFocus.key(event.text, event.modifiers.control, event.modifiers.alt, event.modifiers.shift, event.modifiers.meta, event.repeat) ? accept : reject; }
         VerticalLayout {
             U9DialogHeader {
                 heading: "Manage libraries";
@@ -1960,6 +1968,7 @@ export component LibraryManagerDialog inherits Rectangle {
                 }
             }
         }
+        }
     }
     if U9.relink-menu-open: Rectangle {
         x: 0;
@@ -2025,6 +2034,9 @@ export component PublishLibraryDialog inherits Rectangle {
         drop-shadow-offset-y: Theme.floating-shadow-y;
         clip: true;
         TouchArea {}
+        DialogKeys {
+            open: U9.publish-open;
+            other(event) => { return DialogFocus.key(event.text, event.modifiers.control, event.modifiers.alt, event.modifiers.shift, event.modifiers.meta, event.repeat) ? accept : reject; }
         VerticalLayout {
             U9DialogHeader {
                 heading: "Publish library";
@@ -2344,6 +2356,7 @@ export component PublishLibraryDialog inherits Rectangle {
                 }
             }
         }
+        }
     }
 }
 
@@ -2363,6 +2376,9 @@ export component LibraryUpdateReviewDialog inherits Rectangle {
         drop-shadow-offset-y: Theme.floating-shadow-y;
         clip: true;
         TouchArea {}
+        DialogKeys {
+            open: U9.review-open;
+            other(event) => { return DialogFocus.key(event.text, event.modifiers.control, event.modifiers.alt, event.modifiers.shift, event.modifiers.meta, event.repeat) ? accept : reject; }
         VerticalLayout {
             U9DialogHeader {
                 heading: "Review library update";
@@ -2680,6 +2696,7 @@ export component LibraryUpdateReviewDialog inherits Rectangle {
                     clicked => { U9.review-update-all(); }
                 }
             }
+        }
         }
     }
 }

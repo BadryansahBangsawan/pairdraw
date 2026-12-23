@@ -10,6 +10,7 @@ import { AppButton, SwitchToggle } from "parts.slint";
 import { Panels } from "panels.slint";
 import { InsertIconButton } from "icons.slint";
 import { SH } from "sh.slint";
+import { Boards } from "boards-state.slint";
 
 /// A toolbar entry (`DesktopToolbar.vue`): a tool button, or a flyout group shown by its selected
 /// member (`getToolbarToolSelection`).
@@ -46,6 +47,7 @@ export struct ToolbarRowData {
 export global ToolbarUi {
     /// Where the Insert icon button starts in the bar.
     in-out property <length> insert-icon-top;
+    in-out property <length> shape-top;
     callback context(length, length);
 
     in-out property <string> title;
@@ -83,6 +85,8 @@ export component EditorToolbar inherits VerticalLayout {
     in property <string> label;
     in property <string> layers-label: "Toggle layers panel";
     callback choose(string);
+    /// `ShapeToolButton.vue`: its kinds.
+    callback choose-shape();
     callback open-flyout(string, length);
     callback toggle-layers();
     callback place-image();
@@ -90,6 +94,11 @@ export component EditorToolbar inherits VerticalLayout {
     out property <Point> insert-icon-anchor: {
         x: bar.absolute-position.x + bar.width / 2,
         y: bar.absolute-position.y + ToolbarUi.insert-icon-top,
+    };
+    /// The same for the shape tool.
+    out property <Point> shape-anchor: {
+        x: bar.absolute-position.x + bar.width / 2,
+        y: bar.absolute-position.y + ToolbarUi.shape-top,
     };
     width: 30px + Tokens.spacing * 3 + 2px;
     spacing: Tokens.spacing * 2;
@@ -181,20 +190,25 @@ export component EditorToolbar inherits VerticalLayout {
                 }
                 if tool.id == "insert-icon": InsertIconButton { }
                 if tool.id != "place-image" && tool.id != "insert-icon": Rectangle {
+                    property <bool> on: tool.active
+                        || (tool.id == "SHAPE_WITH_TEXT" && Boards.picking && Boards.picks-tool);
+                    function choose() {
+                        if (tool.id == "SHAPE_WITH_TEXT") { root.choose-shape(); } else { root.choose(tool.id); }
+                    }
                     width: 30px;
                     height: 30px;
                     border-radius: Tokens.radius-chip;
-                    background: tool.active ? Theme.surface : (tool-touch.has-hover ? Theme.hover : transparent);
+                    background: self.on ? Theme.surface : (tool-touch.has-hover ? Theme.hover : transparent);
                     accessible-role: button;
                     accessible-label: tool.label;
                     accessible-description: tool.tip;
-                    accessible-checked: tool.active;
-                    accessible-action-default => { root.choose(tool.id); }
+                    accessible-checked: self.on;
+                    accessible-action-default => { choose(); }
                     Image {
                         source: tool.icon;
                         width: Tokens.spacing * 4;
                         height: Tokens.spacing * 4;
-                        colorize: tool.active ? Theme.panel : (tool-touch.has-hover ? Theme.surface : Theme.muted);
+                        colorize: parent.on ? Theme.panel : (tool-touch.has-hover ? Theme.surface : Theme.muted);
                         accessible-role: none;
                     }
                     tool-touch := TouchArea {
@@ -204,7 +218,7 @@ export component EditorToolbar inherits VerticalLayout {
                             }
                         }
                         mouse-cursor: pointer;
-                        clicked => { root.choose(tool.id); }
+                        clicked => { choose(); }
                     }
                     // One tip for the tool and its chevron, beside the pair.
                     Tip {

@@ -295,6 +295,7 @@ impl Shell {
             // Another pane's canvas does not follow the pointer until it is in front.
             (PointerKind::Move, Some(pane)) if !pane.active && !app.borrow().input.dragging() => {
                 self.play_pointer_left();
+                self.loupe_follows(None);
                 return;
             }
             _ => {}
@@ -394,6 +395,7 @@ pub(super) fn install(window: &MainWindow, shell: &std::rc::Rc<std::cell::RefCel
                     );
                     shell.refresh_panes();
                     shell.refresh_canvas_editors();
+                    shell.refresh_loupe();
                     (shell.redraw)();
                 }
             });
@@ -423,6 +425,7 @@ pub(super) fn install(window: &MainWindow, shell: &std::rc::Rc<std::cell::RefCel
                     );
                     shell.refresh_panes();
                     shell.refresh_canvas_editors();
+                    shell.refresh_loupe();
                     (shell.redraw)();
                 }
             });

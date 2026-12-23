@@ -235,9 +235,22 @@ impl Shell {
                 // The canvas opens its menu over the stage too, as in TS.
                 !pans && button != 2
             }
-            PointerKind::Move => !self.prototype.panning.get(),
+            PointerKind::Move => {
+                if let Some(window) = self.window() {
+                    self.refresh_canvas_cursor(&window);
+                }
+                !self.prototype.panning.get()
+            }
             PointerKind::Up | PointerKind::Cancel => !self.prototype.panning.replace(false),
         }
+    }
+
+    /// A plain key for the live control pressed last; `false` leaves it to the app.
+    pub(in crate::shell) fn play_key(&mut self, code: &str, shift: bool) -> bool {
+        self.playing()
+            && self
+                .with_play(|app, now| app.play_key(code, shift, now))
+                .unwrap_or(false)
     }
 
     pub fn play_pointer_left(&mut self) {

@@ -586,6 +586,11 @@ impl Editor {
         Ok(())
     }
 
+    /// The connector being drawn, once the drag made one.
+    pub fn drawn_connector(&self) -> Option<&JsString> {
+        self.e5.draft.as_ref()?.connector_id.as_ref()
+    }
+
     /// `connectorCancel()`.
     pub fn connector_cancel(&mut self, g: &mut Graph) -> R<()> {
         let current = self.e5.draft.take();

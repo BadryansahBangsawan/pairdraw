@@ -42,7 +42,7 @@ slint::include_modules!();
 
 /// Encodes a document for `path` (`.pen` or `.fig`), rendering a real 512×512 `.fig` thumbnail
 /// through `pairdraw_renderer` (`core_export::fig_thumbnail`), matching TS `fig/export/setup.ts`.
-pub fn encode_document_for_path(graph: &mut Graph, path: &str) -> Result<Vec<u8>, String> {
+pub fn encode_document_for_path(document: &mut Document, path: &str) -> Result<Vec<u8>, String> {
     let format = if path.to_ascii_lowercase().ends_with(".pen") {
         "pen"
     } else {
@@ -50,9 +50,11 @@ pub fn encode_document_for_path(graph: &mut Graph, path: &str) -> Result<Vec<u8>
     };
     let name = app_documents::files::document_name_from_fig_path(path);
     if format == "pen" {
-        let (bytes, _warnings) = core_editor::e9::write_document_bytes(graph, format, Some(&name))?;
+        let (bytes, _warnings) =
+            core_editor::e9::write_document_bytes(document.graph_mut(), format, Some(&name))?;
         return Ok(bytes);
     }
+    let graph = document.graph_mut();
     let pages = graph.get_pages(false);
     let thumbnail = core_export::fig_thumbnail_page(graph, &pages).and_then(|page_id| {
         let (thumb, warning) = core_export::fig_thumbnail(graph, &page_id);
@@ -65,13 +67,7 @@ pub fn encode_document_for_path(graph: &mut Graph, path: &str) -> Result<Vec<u8>
             region: thumb.region,
         })
     });
-    let (bytes, _warnings) = core_editor::e9::write_document_bytes_with_thumbnail(
-        graph,
-        format,
-        Some(&name),
-        thumbnail,
-    )?;
-    Ok(bytes)
+    document.fig_bytes(&name, thumbnail)
 }
 
 /// The document's first page populate mode for `.fig` archives.
@@ -132,8 +128,6 @@ pub struct App {
     /// The layer of the design issue being pointed at.
     pub issue_highlight: Option<pairdraw_renderer::overlays::state::DesignIssueHighlight>,
     pub selected_guide: Option<pairdraw_renderer::overlays::state::GuideSelection>,
-    /// The font files dropped on the document.
-    pub document_fonts: app_editor_extras::fonts::document::DocumentFonts,
     /// The pointer's last place on the canvas (`cursorCanvasX`, `cursorCanvasY`).
     pub canvas_cursor: Option<(f64, f64)>,
     /// Whether layout grids are shown (`store.state.showLayoutGrids !== false`).
@@ -430,7 +424,6 @@ impl App {
             show_annotations: false,
             issue_highlight: None,
             selected_guide: None,
-            document_fonts: app_editor_extras::fonts::document::DocumentFonts::new(),
             canvas_cursor: None,
             show_layout_grids: true,
             panes: panes::Panes::new(width, height),
@@ -517,12 +510,7 @@ impl App {
     /// Exports `.fig` bytes without modifying `path` or `saved_changes` (for recovery snapshots).
     pub fn export_recovery_fig_bytes(&mut self) -> Result<Vec<u8>, String> {
         let name = self.document_name();
-        let (bytes, _warnings) = core_editor::e9::write_document_bytes(
-            self.document.graph_mut(),
-            "fig",
-            Some(&format!("{name}.fig")),
-        )?;
-        Ok(bytes)
+        self.document.fig_bytes(&format!("{name}.fig"), None)
     }
 
     /// Feeds the current undo revision into autosave and recovery state machines.
@@ -562,7 +550,7 @@ impl App {
     /// Writes the document to `path` as a `.fig` (or `.pen` for a `.pen` path) through
     /// `desktop-services`' atomic writer, and marks it saved.
     pub fn save_to(&mut self, path: &str) -> Result<(), String> {
-        let bytes = encode_document_for_path(self.document.graph_mut(), path)?;
+        let bytes = encode_document_for_path(&mut self.document, path)?;
         self.services.note_write_started();
         match self.services.write_atomic(path, &bytes) {
             Ok(()) => {

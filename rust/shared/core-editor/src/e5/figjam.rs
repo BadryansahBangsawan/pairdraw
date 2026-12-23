@@ -143,6 +143,13 @@ impl Editor {
         })
     }
 
+    /// The name `create_sticky_note` signs a note with; notes are unsigned until one is given.
+    pub fn set_user_name(&mut self, name: &str) {
+        if self.e5.user_name != name {
+            name.clone_into(&mut self.e5.user_name);
+        }
+    }
+
     /// `createStickyNote(parentId, center)` (stickies.ts:41).
     pub fn create_sticky_note(
         &mut self,
@@ -161,6 +168,12 @@ impl Editor {
             ("y", JsValue::Number(js_round(cy - STICKY_SIZE / 2.0))),
         ]);
         let id = g.create_sticky(parent, content, &props)?;
+        if !self.e5.user_name.is_empty()
+            && let Some((_, author)) = g.sticky_sublayers(&id)
+        {
+            let name = JsString::from(self.e5.user_name.as_str());
+            g.update_node(&author, NodePatch(vec![NodeField::Text(Slot::Value(name))]))?;
+        }
         self.run_layout_for_node(g, &id)?;
         self.push_created_subtrees_undo(g, "Create sticky", std::slice::from_ref(&id), previous);
         self.set_selected_ids(vec![id.clone()]);
@@ -323,6 +336,12 @@ impl Editor {
         self.e5.shape_kind = ShapeWithTextType::ALL
             .into_iter()
             .find(|k| k.as_str() == kind);
+    }
+
+    /// `state.shapeWithTextKind`: the kind the shape tool places.
+    #[must_use]
+    pub fn shape_with_text_kind(&self) -> ShapeWithTextType {
+        self.e5.shape_kind.unwrap_or(ShapeWithTextType::Square)
     }
 
     /// `changeShapesWithTextKind(ids, kind)`.

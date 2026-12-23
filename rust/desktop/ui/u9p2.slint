@@ -6,6 +6,7 @@ import { Theme } from "shell-theme.slint";
 import { Tip } from "tooltip.slint";
 import { UiThemeDark as Tokens } from "../../shared/ui-theme/ui/theme.slint";
 import { U9Button } from "u9.slint";
+import { DialogKeys } from "dialog-keys.slint";
 
 export struct LayerTypeItemData {
     value: string,
@@ -152,9 +153,9 @@ export component ComponentToFrameDialog inherits Rectangle {
     accessible-role: groupbox;
     accessible-label: "Convert component to frame?";
     TouchArea {}
-    keys := FocusScope {
+    keys := DialogKeys {
         init => { self.focus(); }
-        key-pressed(event) => {
+        other(event) => {
             if (event.text == Key.Return) { U9P2.to-frame-confirm(); return accept; }
             if (event.text == Key.Escape) { U9P2.to-frame-cancel(); return accept; }
             reject

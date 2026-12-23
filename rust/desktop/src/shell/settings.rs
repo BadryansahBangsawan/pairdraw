@@ -725,6 +725,7 @@ impl Shell {
             apply_labels(&window);
         }
         self.refresh_workspace();
+        self.refresh_comments();
         self.refresh_settings();
     }
 }

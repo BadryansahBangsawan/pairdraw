@@ -148,7 +148,43 @@ pub(super) fn apply_labels(window: &MainWindow) {
     ui.set_about_close_label(text_or("common", "close", "Close").into());
 }
 
+/// The keyboard inside a dialog (`DialogKeys`).
+fn install_dialog_focus(window: &MainWindow, shell: &std::rc::Rc<std::cell::RefCell<Shell>>) {
+    let focus = window.global::<crate::DialogFocus>();
+    {
+        let window = window.as_weak();
+        focus.on_step(move |back| {
+            let Some(window) = window.upgrade() else {
+                return;
+            };
+            let inner = i_slint_core::window::WindowInner::from_pub(window.window());
+            if back {
+                inner.focus_previous_item();
+            } else {
+                inner.focus_next_item();
+            }
+        });
+    }
+    {
+        let window = window.as_weak();
+        focus.on_key(move |text, control, alt, shift, meta, repeat| {
+            window.upgrade().is_some_and(|window| {
+                window.invoke_key_pressed(text, control, alt, shift, meta, repeat)
+            })
+        });
+    }
+    let shell = std::rc::Rc::downgrade(shell);
+    focus.on_home(move || {
+        if let Some(shell) = shell.upgrade()
+            && let Ok(shell) = shell.try_borrow()
+        {
+            shell.focus_canvas();
+        }
+    });
+}
+
 pub(super) fn install(window: &MainWindow, shell: &std::rc::Rc<std::cell::RefCell<Shell>>) {
+    install_dialog_focus(window, shell);
     let weak = std::rc::Rc::downgrade(shell);
     let with = move |run: &dyn Fn(&mut Shell)| {
         if let Some(shell) = weak.upgrade()

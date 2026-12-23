@@ -654,13 +654,43 @@ impl Shell {
         })
     }
 
+    pub(super) fn shape_tool_kind(&self) -> ShapeWithTextType {
+        self.app()
+            .and_then(|app| {
+                app.try_borrow()
+                    .ok()
+                    .map(|app| app.editor.shape_with_text_kind())
+            })
+            .unwrap_or(ShapeWithTextType::Square)
+    }
+
     pub(super) fn pick_board_menu(&mut self, field: &str, value: &str) {
         self.set_board_field(field, value);
     }
 
     // -- the shape picker -----------------------------------------------------------------------
 
+    /// The kinds for the shape tool (`ShapeToolButton.vue`).
+    fn open_shape_tool(&mut self) {
+        let kind = self.shape_tool_kind();
+        if let Some(window) = self.window() {
+            window.global::<Boards>().set_picks_tool(true);
+        }
+        self.show_shape_picker(&text_or("tools", "shape", "Shape"), kind);
+    }
+
+    /// The kinds for the selected shapes, beside their field.
     fn open_shape_picker(&mut self, y: f32) {
+        let Some(window) = self.window() else { return };
+        let ui = window.global::<Boards>();
+        ui.set_pick_y(y);
+        ui.set_picks_tool(false);
+        let units: Vec<u16> = ui.get_chosen_kind().encode_utf16().collect();
+        let chosen = ShapeWithTextType::from_units(&units).unwrap_or(ShapeWithTextType::Square);
+        self.show_shape_picker(&shape_text("kind", "Shape"), chosen);
+    }
+
+    fn show_shape_picker(&mut self, title: &str, chosen: ShapeWithTextType) {
         let Some(window) = self.window() else { return };
         {
             let mut state = self.boards.borrow_mut();
@@ -669,7 +699,8 @@ impl Shell {
         }
         let ui = window.global::<Boards>();
         ui.set_query(SharedString::new());
-        ui.set_pick_y(y);
+        ui.set_pick_title(title.into());
+        ui.set_pick_kind(chosen.as_str().into());
         ui.set_picking(true);
         self.show_shapes();
     }
@@ -779,8 +810,18 @@ impl Shell {
     }
 
     fn pick_shape(&mut self, kind: &str) {
+        let tool = self
+            .window()
+            .is_some_and(|window| window.global::<Boards>().get_picks_tool());
         self.close_shape_picker();
-        self.set_board_field("kind", kind);
+        if tool {
+            if let Some(app) = self.app() {
+                app.borrow_mut().editor.set_shape_with_text_kind(kind);
+            }
+            self.choose_tool("SHAPE_WITH_TEXT");
+        } else {
+            self.set_board_field("kind", kind);
+        }
     }
 
     pub(super) fn escape_boards_overlay(&mut self) -> bool {
@@ -805,7 +846,13 @@ fn mark_shape(ui: &Boards<'_>, highlighted: Option<ShapeWithTextType>) {
     ui.set_footer_strong(highlighted.is_some());
     ui.set_footer(match highlighted {
         Some(kind) => shape_label(kind).into(),
-        None => ui.get_kind().value,
+        None => {
+            let units: Vec<u16> = ui.get_pick_kind().encode_utf16().collect();
+            ShapeWithTextType::from_units(&units)
+                .map(shape_label)
+                .unwrap_or_default()
+                .into()
+        }
     });
 }
 
@@ -828,6 +875,7 @@ pub(super) fn install(window: &MainWindow, shell: &Rc<RefCell<Shell>>) {
     on!(on_set, |shell, field, value| shell
         .set_board_field(&field, &value));
     on!(on_open_picker, |shell, y| shell.open_shape_picker(y));
+    on!(on_open_tool, |shell| shell.open_shape_tool());
     on!(on_close_picker, |shell| shell.close_shape_picker());
     on!(on_query_edited, |shell, query| {
         shell.boards.borrow_mut().query = query.to_string();

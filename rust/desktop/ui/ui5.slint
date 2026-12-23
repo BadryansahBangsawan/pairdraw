@@ -7,6 +7,7 @@ import { Tip } from "tooltip.slint";
 import { UiThemeDark as Tokens } from "../../shared/ui-theme/ui/theme.slint";
 import { U9Button } from "u9.slint";
 import { UI5 } from "ui5-state.slint";
+import { DialogKeys } from "dialog-keys.slint";
 export { UI5 }
 
 /// A text field in the look of its caller: an inset ring, or a border in the state's colour.
@@ -181,6 +182,7 @@ export component RenameSelectionDialog inherits Rectangle {
         accessible-role: groupbox;
         accessible-label: UI5.rename-heading;
         TouchArea {}
+        DialogKeys {
         column := VerticalLayout {
             HorizontalLayout {
                 padding: 12px;
@@ -350,6 +352,7 @@ export component RenameSelectionDialog inherits Rectangle {
                     clicked => { UI5.rename-submit(); }
                 }
             }
+        }
         }
     }
 }

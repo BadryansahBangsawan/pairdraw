@@ -13,6 +13,7 @@ use fig_graph::export::context::{
     SceneNodeToKiwiContext, SceneNodeToKiwiOptions, bytes_to_hex, hex_to_bytes, parse_guid_or_null,
 };
 use fig_graph::export::scene_node_to_kiwi_with_context;
+use fig_graph::fonts::{FontInput, fig_font_entries, fig_fonts_manifest};
 use fig_graph::guid::{Guid, guid_to_string, string_to_guid};
 use fig_graph::variable_bindings::variable_alias;
 use fig_kiwi::container::Kind;
@@ -1364,6 +1365,15 @@ pub fn export_fig_file_with_shaper(
     write_fig_file_with_archive_and_shaper(g, options, &[], None, shape_text)
 }
 
+/// [`export_fig_file`] with the fonts the document carries (`documentFontsOf(graph)`).
+pub fn export_fig_file_with_fonts(
+    g: &Graph,
+    options: &Options,
+    fonts: &[FontInput],
+) -> R<(Vec<u8>, &'static str)> {
+    write_fig_file(g, options, &[], None, None, fonts)
+}
+
 /// `writeFigFile(sourceGraph, runtime, options)` with optional archive unread variables & original bytes.
 pub(crate) fn write_fig_file_with_archive(
     g: &Graph,
@@ -1381,6 +1391,17 @@ pub(crate) fn write_fig_file_with_archive_and_shaper<'a>(
     original_archive: Option<&[u8]>,
     shape_text: Option<&'a fig_graph::export::context::ShapeTextFn<'a>>,
 ) -> R<(Vec<u8>, &'static str)> {
+    write_fig_file(g, options, unread, original_archive, shape_text, &[])
+}
+
+fn write_fig_file<'a>(
+    g: &'a Graph,
+    options: &Options,
+    unread: &[FigUnreadVariable],
+    original_archive: Option<&[u8]>,
+    shape_text: Option<&'a fig_graph::export::context::ShapeTextFn<'a>>,
+    fonts: &[FontInput],
+) -> R<(Vec<u8>, &'static str)> {
     let message = build_fig_message(g, options, unread, original_archive, shape_text)?;
     let png = options
         .headless_thumbnail
@@ -1393,6 +1414,7 @@ pub(crate) fn write_fig_file_with_archive_and_shaper<'a>(
         options,
         png,
         preview_meta_size(drew, options.headless_thumbnail.as_ref()),
+        fonts,
     )
 }
 
@@ -1422,6 +1444,7 @@ pub(crate) fn write_fig_file_with_archive_with_preview<'a>(
         options,
         png.as_deref(),
         preview_meta_size(drew, options.headless_thumbnail.as_ref()),
+        &[],
     )
 }
 
@@ -1590,7 +1613,10 @@ fn finish_fig(
     options: &Options,
     thumbnail_png: Option<&[u8]>,
     size: Option<([f64; 2], [f64; 4])>,
+    fonts: &[FontInput],
 ) -> R<(Vec<u8>, &'static str)> {
+    let fonts = fig_font_entries(fonts);
+    let fonts_json = fig_fonts_manifest(&fonts);
     let (meta, level, board) = fig_extras_meta(g, options, size)?;
     let bytes = write_fig_archive(&ArchiveInput {
         schema_deflated: &message.schema_deflated,
@@ -1600,8 +1626,11 @@ fn finish_fig(
             .unwrap_or(&THUMBNAIL_1X1),
         meta_json: &meta,
         images: message.images,
-        fonts: Vec::new(),
-        fonts_json: Some("[]"),
+        fonts: fonts
+            .into_iter()
+            .map(|entry| (entry.name, entry.data))
+            .collect(),
+        fonts_json: Some(&fonts_json),
         fig_kiwi_version: g.fig_kiwi_version,
         level,
         kind: if board { Kind::Board } else { Kind::Design },

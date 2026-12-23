@@ -12,6 +12,7 @@ use scene_graph::scene::coordinate::Bounds;
 use scene_graph::types::{JsString, SceneNode};
 use skia_safe::{AlphaType, Canvas, Color4f, ColorType, Image, ImageInfo, Paint, surfaces};
 
+use super::islands::Islands;
 use super::play::Play;
 
 /// `prototype/scroll.ts` over the offsets play keeps.
@@ -42,6 +43,8 @@ pub struct PlayCanvas {
     state: SkiaState,
     /// The frame drawn last, where it came from, and the layers that differed from the document.
     drawn: Option<Drawn>,
+    /// The state of the live controls drawn last.
+    live: Option<u64>,
 }
 
 impl Default for PlayCanvas {
@@ -55,6 +58,7 @@ impl PlayCanvas {
         PlayCanvas {
             state: SkiaState::new(),
             drawn: None,
+            live: None,
         }
     }
 
@@ -131,6 +135,7 @@ impl PlayCanvas {
             .as_ref()
             .is_some_and(|(id, version, _)| *id == shown.root_id && *version == shown.version);
         if !current {
+            self.live = None;
             if let Some((_, _, touched)) = self.drawn.take() {
                 self.forget(touched.as_deref());
             }
@@ -176,6 +181,30 @@ impl PlayCanvas {
             );
         }
         canvas.restore();
+    }
+
+    /// Draws the live controls of a page without frames over the page, on its own matrix.
+    pub fn draw_islands(
+        &mut self,
+        canvas: &Canvas,
+        islands: &Islands,
+        (zoom, dpr): (f64, f64),
+        host: Option<std::rc::Rc<core_font_host::FontHost>>,
+    ) {
+        self.state.zoom = zoom;
+        self.state.dpr = dpr;
+        let current = self.live == Some(islands.revision());
+        let alone = islands.shown().count() == 1;
+        for (root_id, graph) in islands.shown() {
+            // A copy may give its new layers the ids another one has.
+            if !current || !alone {
+                self.forget(None);
+                self.prepare(graph, root_id, host.clone());
+            }
+            self.frame(canvas, graph, root_id, &HashMap::new());
+        }
+        self.drawn = None;
+        self.live = Some(islands.revision());
     }
 
     /// `snapshotPlayFrame`: the frame as play shows it, on a transparent picture.

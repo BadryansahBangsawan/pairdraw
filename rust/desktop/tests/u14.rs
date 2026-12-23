@@ -1,6 +1,7 @@
 //! The component controls of the Design panel, driven by pointer and key events on Slint's
 //! testing backend: instance properties and slots, a component's properties, variants, slots
-//! and behaviour, links to properties and variables, override marks and annotations.
+//! and behaviour, links to properties and variables, override marks and annotations. Also what the
+//! panel does around them: its header, the spacing fields and the alignment menu.
 
 #[path = "../src/u14_scene.rs"]
 mod u14_scene;
@@ -10,9 +11,10 @@ use std::time::Duration;
 use i_slint_backend_testing::{AccessibleRole, ElementHandle, mock_elapsed_time};
 use pairdraw_desktop::storage::LocalStorage;
 use pairdraw_desktop::{
-    App, Comp, MainWindow, Panels, headless_app, headless_shell, headless_window,
-    open_headless_session,
+    App, Comp, ContextMenuUi, ContextRowData, MainWindow, Panels, Vars, headless_app,
+    headless_shell, headless_window, open_headless_session,
 };
+use scene_graph::scene::Graph;
 use scene_graph::scene::behaviours::read_behaviour;
 use scene_graph::scene::variables::{Collection, Mode, VarType, VarValue, Variable};
 use scene_graph::types::{ComponentPropertyDefinition, Field, JsString, Record, SceneNode};
@@ -814,6 +816,39 @@ fn a_layer_follows_a_property_and_lets_go() {
     assert_eq!(followed(spare), [made.id.spelled()]);
 }
 
+/// A collection "Copy" with one mode and one variable in it.
+fn add_variable(graph: &mut Graph, id: &str, name: &str, type_: VarType, value: VarValue) {
+    graph
+        .add_collection(Collection {
+            id: js("copy"),
+            name: js("Copy"),
+            modes: vec![Mode {
+                mode_id: js("one"),
+                name: js("Mode 1"),
+                condition: Field::Absent,
+                sort_position: Field::Absent,
+            }],
+            default_mode_id: js("one"),
+            variable_ids: Vec::new(),
+            deleted: Field::Absent,
+            rest: Vec::new(),
+        })
+        .expect("collection");
+    graph
+        .add_variable(Variable {
+            id: js(id),
+            name: js(name),
+            type_,
+            collection_id: js("copy"),
+            values_by_mode: Record(vec![(js("one"), value)]),
+            description: js(""),
+            hidden_from_publishing: false,
+            deleted: Field::Absent,
+            rest: Vec::new(),
+        })
+        .expect("variable");
+}
+
 fn a_text_follows_a_variable_outside_a_component() {
     open("variable");
     let (text, variable) = with(|app| {
@@ -824,38 +859,15 @@ fn a_text_follows_a_variable_outside_a_component() {
         .expect("patch");
         let graph = app.document.graph_mut();
         let text = graph.create_node("TEXT", &page, &patch).expect("text");
-        graph
-            .add_collection(Collection {
-                id: js("copy"),
-                name: js("Copy"),
-                modes: vec![Mode {
-                    mode_id: js("one"),
-                    name: js("Mode 1"),
-                    condition: Field::Absent,
-                    sort_position: Field::Absent,
-                }],
-                default_mode_id: js("one"),
-                variable_ids: Vec::new(),
-                deleted: Field::Absent,
-                rest: Vec::new(),
-            })
-            .expect("collection");
-        let variable = js("greeting-id");
-        graph
-            .add_variable(Variable {
-                id: variable.clone(),
-                name: js("greeting"),
-                type_: VarType::String,
-                collection_id: js("copy"),
-                values_by_mode: Record(vec![(js("one"), VarValue::Str(js("Hi there")))]),
-                description: js(""),
-                hidden_from_publishing: false,
-                deleted: Field::Absent,
-                rest: Vec::new(),
-            })
-            .expect("variable");
+        add_variable(
+            graph,
+            "greeting-id",
+            "greeting",
+            VarType::String,
+            VarValue::Str(js("Hi there")),
+        );
         app.editor.set_selected_ids(vec![text.clone()]);
-        (text, variable)
+        (text, js("greeting-id"))
     });
     window()
         .global::<Panels>()
@@ -1031,12 +1043,483 @@ fn long_names_stay_inside_the_panel() {
     assert!(field.0 + field.2 <= 260.0, "{field:?}");
 }
 
+// -- 11. the header, the spacing fields and the alignment menu -------------------------------------
+
+/// A new document with these layers on its page, the first one selected in the Design panel.
+fn page_with(name: &str, layers: &[(&str, &str)]) -> Vec<JsString> {
+    open(name);
+    let ids = with(|app| {
+        let page = app.page_id.clone();
+        let made: Vec<JsString> = layers
+            .iter()
+            .map(|(kind, fields)| {
+                let patch = scene_graph::types::decode_node_patch(fields).expect("patch");
+                let graph = app.document.graph_mut();
+                graph.create_node(kind, &page, &patch).expect("layer")
+            })
+            .collect();
+        app.editor.set_selected_ids(vec![made[0].clone()]);
+        app.dirty = true;
+        made
+    });
+    window()
+        .global::<Panels>()
+        .invoke_choose_view("design".into());
+    refresh();
+    ids
+}
+
+/// The layer whose padding and gaps the canvas shows.
+fn spacing_shown() -> Option<JsString> {
+    with(|app| app.editor.view.layout_spacing_node_id.clone())
+}
+
+fn point_at(label: &str) {
+    let (x, y) = middle(reach(label));
+    move_to(x, y);
+    wait(20);
+}
+
+fn a_spacing_field_shows_its_spacing_on_the_canvas() {
+    let ids = page_with(
+        "spacing",
+        &[(
+            "FRAME",
+            r#"{"name":"Stack","x":300,"y":200,"width":200,"height":200,"layoutMode":"VERTICAL","itemSpacing":10,"paddingTop":8,"paddingBottom":8,"paddingLeft":12,"paddingRight":12}"#,
+        )],
+    );
+    let pixels = || with(|app| app.render_panes_rgba(1.0, true).expect("raster").0);
+    let shown = Some(ids[0].clone());
+    reach("paddingLeft");
+    let away = || {
+        move_to(700.0, 500.0);
+        wait(20);
+    };
+    away();
+    assert_eq!(spacing_shown(), None);
+    let plain = pixels();
+    point_at("paddingLeft");
+    assert_eq!(spacing_shown(), shown);
+    assert!(pixels() != plain, "the canvas draws the bands");
+    point_at("Vertical gap");
+    assert_eq!(spacing_shown(), shown, "from one field to the next");
+    away();
+    assert_eq!(spacing_shown(), None);
+    assert!(pixels() == plain, "the bands go");
+
+    // The caret in a field shows them too; leaving with the pointer hides them.
+    click("paddingTop");
+    assert_eq!(spacing_shown(), shown);
+    away();
+    assert_eq!(spacing_shown(), None);
+    key(Key::Escape);
+    window()
+        .global::<Panels>()
+        .invoke_spacing_focused("pad-v".into(), true);
+    assert_eq!(spacing_shown(), shown);
+    window()
+        .global::<Panels>()
+        .invoke_spacing_focused("pad-v".into(), false);
+    assert_eq!(spacing_shown(), None);
+
+    // The fields can go while the pointer is on them.
+    point_at("paddingLeft");
+    window()
+        .global::<Panels>()
+        .invoke_choose_view("file".into());
+    assert_eq!(spacing_shown(), None);
+    window()
+        .global::<Panels>()
+        .invoke_choose_view("design".into());
+    wait(20);
+    away();
+    point_at("paddingLeft");
+    assert_eq!(spacing_shown(), shown);
+    with(|app| {
+        let patch = scene_graph::types::decode_node_patch(r#"{"layoutMode":"NONE"}"#);
+        let graph = app.document.graph_mut();
+        graph
+            .update_node(&ids[0], patch.expect("patch"))
+            .expect("update");
+    });
+    refresh();
+    assert_eq!(spacing_shown(), None);
+}
+
+/// Double-clicks the layer's name at the top of the panel.
+fn open_heading(name: &str) {
+    let at = found(name, |role| role == Some(AccessibleRole::Text))
+        .into_iter()
+        .map(middle)
+        .min_by(|a, b| a.1.total_cmp(&b.1))
+        .unwrap_or_else(|| panic!("no heading {name:?}: {}", state()));
+    for _ in 0..2 {
+        press(at.0, at.1, LEFT);
+        release(at.0, at.1, LEFT);
+    }
+    wait(50);
+}
+
+fn a_double_click_on_the_heading_renames_the_layer() {
+    let ids = components("heading", "Spare");
+    let name = |layer: &str| node(&ids[layer]).name.value().expect("name").spelled();
+    let from = steps();
+    open_heading("Spare");
+    assert_eq!(boxes("Layer name").len(), 1, "the name is a field");
+    // The whole name is selected, so typing replaces it.
+    type_text("Extra");
+    assert_eq!(name("Spare"), "Spare", "not before it is done");
+    key(Key::Return);
+    wait(50);
+    assert_eq!(name("Spare"), "Extra");
+    assert!(boxes("Layer name").is_empty());
+    one_step(from, &"Spare".to_owned(), || name("Spare"));
+
+    open_heading("Spare");
+    type_text("Dropped");
+    key(Key::Escape);
+    wait(50);
+    assert_eq!(name("Spare"), "Spare", "Escape keeps the name");
+    assert!(boxes("Layer name").is_empty());
+
+    // Another field, and another selection, keep what was typed.
+    open_heading("Spare");
+    type_text("Kept");
+    click("X Axis");
+    assert_eq!(name("Spare"), "Kept");
+    key(Key::Escape);
+    open_heading("Kept");
+    type_text("Moved on");
+    select(&ids, "Button");
+    wait(50);
+    assert_eq!(name("Spare"), "Moved on");
+    assert_eq!(name("Button"), "Button");
+    assert!(boxes("Layer name").is_empty());
+}
+
+fn listed(rows: &slint::ModelRc<ContextRowData>) -> Vec<(String, bool)> {
+    rows.iter()
+        .filter(|row| !row.separator)
+        .map(|row| (row.label.to_string(), row.enabled))
+        .collect()
+}
+
+fn the_alignment_menu_arranges_and_names_its_shortcuts() {
+    let rect =
+        |x: i32, y: i32| format!(r#"{{"name":"Box","x":{x},"y":{y},"width":40,"height":40}}"#);
+    let (a, b, c) = (rect(300, 200), rect(310, 210), rect(320, 220));
+    let ids = page_with(
+        "align",
+        &[
+            ("RECTANGLE", a.as_str()),
+            ("RECTANGLE", b.as_str()),
+            ("RECTANGLE", c.as_str()),
+        ],
+    );
+    with(|app| app.editor.set_selected_ids(ids.clone()));
+    refresh();
+    let window = window();
+    let menu = window.global::<ContextMenuUi>();
+    click("More actions");
+    assert!(menu.get_open());
+    let names = [
+        "Tidy up",
+        "Distribute vertical spacing",
+        "Distribute horizontal spacing",
+        "Pack horizontal",
+        "Pack vertical",
+        "Auto arrange",
+    ];
+    assert_eq!(
+        listed(&menu.get_rows()),
+        names.map(|name| (name.to_owned(), true))
+    );
+    let hints: Vec<String> = menu
+        .get_rows()
+        .iter()
+        .map(|row| row.shortcut.to_string())
+        .filter(|shortcut| !shortcut.is_empty())
+        .collect();
+    let expected = if cfg!(target_os = "macos") {
+        ["⌃⌥T", "⌃⌥V", "⌃⌥H"]
+    } else {
+        ["Ctrl+Alt+T", "Ctrl+Alt+V", "Ctrl+Alt+H"]
+    };
+    assert_eq!(hints, expected);
+    choose("Auto arrange");
+    let arrange = [
+        "Spread apart",
+        "Spread and compact",
+        "Pack into rows",
+        "Flow, top to bottom",
+        "Flow, left to right",
+        "Tree, top to bottom",
+        "Tree, left to right",
+        "Radial map",
+        "Network",
+    ];
+    assert_eq!(
+        listed(&menu.get_sub_rows()),
+        arrange.map(|name| (name.to_owned(), true))
+    );
+    let places = || {
+        ids.iter()
+            .map(|id| (node(id).x.value().copied(), node(id).y.value().copied()))
+            .collect::<Vec<_>>()
+    };
+    let (from, before) = (steps(), places());
+    choose("Pack into rows");
+    assert!(!menu.get_open());
+    assert_ne!(places(), before);
+    one_step(from, &before, places);
+
+    // A press beside the menu only closes it.
+    with(|app| app.editor.set_selected_ids(ids.clone()));
+    refresh();
+    click("More actions");
+    click_at((900.0, 600.0));
+    assert!(!menu.get_open());
+    assert_eq!(selected(), ids);
+}
+
+fn a_replaced_layer_gives_its_place_back() {
+    let ids = components("restore", "Button copy");
+    let copy = &ids["Button copy"];
+    let kinds = || {
+        let children = node(copy).child_ids.value().cloned().expect("children");
+        children
+            .iter()
+            .map(|id| node(id).type_.value().expect("type").as_str().to_owned())
+            .collect::<Vec<_>>()
+    };
+    let before = kinds();
+    let label = node(copy).child_ids.value().expect("children")[1].clone();
+    with(|app| app.editor.set_selected_ids(vec![label.clone()]));
+    refresh();
+    assert!(!shows("Restore component layer"), "the component's own");
+    with(|app| {
+        let page = app.page_id.clone();
+        let patch = scene_graph::types::decode_node_patch(
+            r#"{"name":"Mine","x":900,"y":400,"width":20,"height":20}"#,
+        );
+        let App {
+            document, editor, ..
+        } = app;
+        let graph = document.graph_mut();
+        let mine = graph
+            .create_node("ELLIPSE", &page, &patch.expect("patch"))
+            .expect("layer");
+        let placed = editor
+            .replace_instance_layers_with(graph, &[label], &[mine])
+            .expect("replace");
+        assert_eq!(placed.len(), 1);
+    });
+    refresh();
+    let replaced = kinds();
+    assert_ne!(replaced, before);
+    let from = steps();
+    click("Restore component layer");
+    assert_eq!(kinds(), before);
+    assert_eq!(selected(), std::slice::from_ref(copy));
+    one_step(from, &replaced, kinds);
+}
+
+fn the_header_swaps_an_instance() {
+    let ids = components("swap-header", "Chip copy");
+    let main = |id: &JsString| with(|app| app.document.graph().instance_main_component(id));
+    let chip = &ids["Chip copy"];
+    let before = main(chip);
+    let from = steps();
+    click("Swap instance");
+    let window = window();
+    let comp = window.global::<Comp>();
+    assert_eq!(comp.get_picker_title(), "Swap instance");
+    type_text("heart");
+    assert_eq!(comp.get_picker_items().row_count(), 1);
+    key(Key::Return);
+    wait(50);
+    assert!(!comp.get_picker_open());
+    assert_eq!(main(chip), Some(ids["Icon Heart"].clone()));
+    one_step(from, &before, || main(chip));
+}
+
+fn a_right_click_on_the_eye_binds_the_visibility() {
+    let ids = page_with(
+        "visibility",
+        &[(
+            "RECTANGLE",
+            r#"{"name":"Box","x":300,"y":200,"width":40,"height":40}"#,
+        )],
+    );
+    with(|app| {
+        add_variable(
+            app.document.graph_mut(),
+            "shown-id",
+            "shown",
+            VarType::Boolean,
+            VarValue::Bool(false),
+        );
+    });
+    refresh();
+    let visible = || node(&ids[0]).visible.value().copied();
+    let from = steps();
+    let (x, y) = middle(reach("Toggle visibility"));
+    press(x, y, PointerEventButton::Right);
+    release(x, y, PointerEventButton::Right);
+    wait(50);
+    choose("shown");
+    assert_eq!(visible(), Some(false), "it takes the variable's value");
+    let bound = node(&ids[0]).bound_variables.value().cloned();
+    let bound = bound.expect("bound").0;
+    assert_eq!(bound, [(js("visible"), js("shown-id"))]);
+    let rows = window().global::<Comp>().get_visible_rows();
+    assert!(rows.iter().any(|row| row.label == "shown"));
+    one_step(from, &Some(true), visible);
+}
+
+fn a_variable_mode_is_offered_when_there_is_a_choice() {
+    let ids = page_with(
+        "modes",
+        &[
+            (
+                "RECTANGLE",
+                r#"{"name":"Bound","x":300,"y":200,"width":40,"height":40}"#,
+            ),
+            (
+                "RECTANGLE",
+                r#"{"name":"Plain","x":400,"y":200,"width":40,"height":40}"#,
+            ),
+        ],
+    );
+    let (bound, plain) = (ids[0].clone(), ids[1].clone());
+    let window = window();
+    let vars = window.global::<Vars>();
+    let choose_layers = |picked: &[JsString]| {
+        with(|app| app.editor.set_selected_ids(picked.to_vec()));
+        refresh();
+        window.global::<Panels>().set_design_scroll(0.0);
+        wait(20);
+    };
+    let offered = || window.global::<Panels>().get_has_mode_choices();
+    let add_modes = |id: &str, name: &str, modes: &[&str]| {
+        let modes: Vec<Mode> = modes
+            .iter()
+            .map(|mode| Mode {
+                mode_id: js(&format!("{id}-{mode}")),
+                name: js(mode),
+                condition: Field::Absent,
+                sort_position: Field::Absent,
+            })
+            .collect();
+        with(|app| {
+            app.document.graph_mut().add_collection(Collection {
+                id: js(id),
+                name: js(name),
+                default_mode_id: modes[0].mode_id.clone(),
+                modes,
+                variable_ids: Vec::new(),
+                deleted: Field::Absent,
+                rest: Vec::new(),
+            })
+        })
+        .expect("collection");
+    };
+    // One mode is no choice, for the page nor for a layer that uses the collection.
+    let shown = VarValue::Bool(true);
+    with(|app| {
+        let graph = app.document.graph_mut();
+        add_variable(graph, "shown-id", "shown", VarType::Boolean, shown.clone());
+        let patch = scene_graph::types::decode_node_patch(
+            r#"{"boundVariables":{"visible":"shown-id","opacity":"level-id"}}"#,
+        );
+        graph
+            .update_node(&bound, patch.expect("patch"))
+            .expect("bind");
+    });
+    choose_layers(&[]);
+    assert!(!offered() && !shows("Apply variable mode"), "one mode");
+    choose_layers(std::slice::from_ref(&bound));
+    assert!(!offered() && !shows("Apply variable mode"), "one mode");
+
+    add_modes("theme", "Theme", &["Light", "Dark"]);
+    add_modes("brand", "Brand", &["Red", "Blue"]);
+    with(|app| {
+        app.document.graph_mut().add_variable(Variable {
+            id: js("level-id"),
+            name: js("level"),
+            type_: VarType::Float,
+            collection_id: js("theme"),
+            values_by_mode: Record(vec![
+                (js("theme-Light"), VarValue::Num(1.0)),
+                (js("theme-Dark"), VarValue::Num(0.5)),
+            ]),
+            description: js(""),
+            hidden_from_publishing: false,
+            deleted: Field::Absent,
+            rest: Vec::new(),
+        })
+    })
+    .expect("variable");
+    let menu = || -> Vec<String> {
+        click("Apply variable mode");
+        let cols = vars.get_mode_menu_cols();
+        cols.iter().map(|col| col.name.to_string()).collect()
+    };
+    // A layer is offered what it uses, and one that uses nothing is offered nothing.
+    choose_layers(std::slice::from_ref(&plain));
+    assert!(!offered() && !shows("Apply variable mode"), "not used");
+    choose_layers(std::slice::from_ref(&bound));
+    assert_eq!(menu(), ["Theme"]);
+    vars.invoke_mode_menu_close();
+
+    // The page is offered every collection with a choice, and takes the mode.
+    choose_layers(&[]);
+    assert_eq!(menu(), ["Theme", "Brand"]);
+    vars.invoke_mode_menu_pick_col("theme".into());
+    vars.invoke_mode_menu_pick_mode("theme-Dark".into());
+    wait(50);
+    let page = with(|app| app.page_id.clone());
+    let modes = node(&page).variable_modes.value().cloned();
+    let modes = modes.expect("modes").0;
+    assert_eq!(modes, [(js("theme"), js("theme-Dark"))]);
+}
+
+/// Menlo comes with every Mac and not with the app.
+#[cfg(target_os = "macos")]
+fn an_installed_font_lists_the_weights_it_has() {
+    pairdraw_desktop::install_system_fonts();
+    let ids = page_with(
+        "weights",
+        &[(
+            "TEXT",
+            r#"{"name":"Code","x":300,"y":200,"width":120,"height":20,"text":"Hi","fontFamily":"Menlo","fontWeight":400}"#,
+        )],
+    );
+    let from = steps();
+    click("Font weight");
+    let window = window();
+    let items: Vec<String> = window
+        .global::<Panels>()
+        .get_menu_items()
+        .iter()
+        .map(Into::into)
+        .collect();
+    assert_eq!(items, ["Regular", "Bold"]);
+    window.global::<Panels>().invoke_menu_pick(1);
+    wait(50);
+    let weight = || node(&ids[0]).font_weight.value().copied();
+    assert_eq!(weight(), Some(700.0));
+    one_step(from, &Some(400.0), weight);
+}
+
 /// One test, because Slint's testing backend belongs to one thread; each scenario opens its own
 /// document, and all of them run so one failure does not hide the next.
 #[test]
 fn component_controls_answer_the_pointer_and_the_keys() {
     macro_rules! scenarios {
-        ($($name:ident),* $(,)?) => { [$((stringify!($name), $name as fn())),*] };
+        ($($(#[$on:meta])? $name:ident),* $(,)?) => {
+            [$($(#[$on])? (stringify!($name), $name as fn())),*]
+        };
     }
     let scenarios = scenarios![
         a_switch_turns_a_boolean_property,
@@ -1065,6 +1548,16 @@ fn component_controls_answer_the_pointer_and_the_keys() {
         an_annotation_keeps_its_category_when_its_text_changes,
         a_description_is_kept_when_another_control_is_pressed,
         long_names_stay_inside_the_panel,
+        a_spacing_field_shows_its_spacing_on_the_canvas,
+        a_double_click_on_the_heading_renames_the_layer,
+        the_alignment_menu_arranges_and_names_its_shortcuts,
+        a_replaced_layer_gives_its_place_back,
+        the_header_swaps_an_instance,
+        a_right_click_on_the_eye_binds_the_visibility,
+        a_variable_mode_is_offered_when_there_is_a_choice,
+        // Last: from here on the app reads the fonts of the computer.
+        #[cfg(target_os = "macos")]
+        an_installed_font_lists_the_weights_it_has,
     ];
     let only = std::env::var("U14_ONLY").unwrap_or_default();
     let failed: Vec<&str> = scenarios

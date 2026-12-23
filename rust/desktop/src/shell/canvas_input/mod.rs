@@ -52,6 +52,8 @@ pub struct Input {
     pub tool_before_space: Option<&'static str>,
     shift_held: bool,
     restyled_pencil: pencil::Restyled,
+    /// The empty connector label shown in the size of its hint, and its own size.
+    fitted_label: Option<(JsString, f64, f64)>,
 }
 
 impl Default for Input {
@@ -67,6 +69,7 @@ impl Default for Input {
             tool_before_space: None,
             shift_held: false,
             restyled_pencil: pencil::Restyled::default(),
+            fitted_label: None,
         }
     }
 }

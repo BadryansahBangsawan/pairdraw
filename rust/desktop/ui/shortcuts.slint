@@ -6,6 +6,7 @@ import { Theme } from "shell-theme.slint";
 import { Tip } from "tooltip.slint";
 import { UiThemeDark as Tokens } from "../../shared/ui-theme/ui/theme.slint";
 import { SH, ShortcutGroupData, ShortcutRowData } from "sh.slint";
+import { DialogKeys } from "dialog-keys.slint";
 
 component Entry inherits Rectangle {
     in property <ShortcutRowData> data;
@@ -116,6 +117,7 @@ export component ShortcutSheetDialog inherits Rectangle {
         accessible-label: SH.shortcuts-title;
         TouchArea {}
 
+        DialogKeys {
         VerticalLayout {
             // `header: items-start gap-3 px-4 py-3`.
             HorizontalLayout {
@@ -269,6 +271,7 @@ export component ShortcutSheetDialog inherits Rectangle {
                     }
                 }
             }
+        }
         }
     }
 }

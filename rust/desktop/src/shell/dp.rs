@@ -1747,22 +1747,6 @@ pub(super) fn open_dp_menu(
                 .collect();
             Some(("Frame preset", options, current))
         }
-        "align-more" => {
-            let options = vec![
-                ("tidy".to_owned(), "Tidy up".to_owned()),
-                (
-                    "dist-v".to_owned(),
-                    "Distribute vertical spacing".to_owned(),
-                ),
-                (
-                    "dist-h".to_owned(),
-                    "Distribute horizontal spacing".to_owned(),
-                ),
-                ("pack-h".to_owned(), "Pack horizontal".to_owned()),
-                ("pack-v".to_owned(), "Pack vertical".to_owned()),
-            ];
-            Some(("More actions", options, None))
-        }
         "bool-ops" => {
             let options = vec![
                 ("UNION".to_owned(), "Union selection".to_owned()),
@@ -2094,21 +2078,6 @@ pub(super) fn pick_dp_menu(
     match menu {
         "frame-preset" => {
             resize_frame_to_preset(app, value)?;
-            Ok(true)
-        }
-        "align-more" => {
-            let App {
-                document, editor, ..
-            } = app;
-            let g = document.graph_mut();
-            match value {
-                "tidy" => editor.tidy_nodes(g, &ids)?,
-                "dist-v" => editor.distribute_nodes(g, &ids, false)?,
-                "dist-h" => editor.distribute_nodes(g, &ids, true)?,
-                "pack-h" => editor.pack_nodes(g, &ids, true)?,
-                "pack-v" => editor.pack_nodes(g, &ids, false)?,
-                _ => {}
-            }
             Ok(true)
         }
         "bool-ops" => {

@@ -111,6 +111,8 @@ pub struct State {
     connector_target: Option<(JsString, String)>,
     /// The colour the sticky tool places notes in, once one was picked.
     sticky_color: Option<scene_graph::scene::sticky::Rgba>,
+    /// The name new notes are signed with (`getUserName`).
+    user_name: String,
 }
 
 impl Editor {

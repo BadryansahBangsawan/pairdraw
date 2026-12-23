@@ -37,6 +37,8 @@ pub struct PanelState {
     expanded: HashSet<String>,
     rename_page: Option<String>,
     rename_layer: Option<String>,
+    /// The layer whose name is open for typing in the Design panel's header.
+    rename_heading: Option<String>,
     /// `selectionAnchorId`: where a Shift-click range starts.
     pub(super) anchor: Option<String>,
     /// The visible rows, top first.
@@ -83,9 +85,11 @@ struct Signature {
     selection: Vec<String>,
     view: String,
     expanded: usize,
-    rename: (Option<String>, Option<String>),
+    rename: [Option<String>; 3],
     editing_text: bool,
     active_tool: String,
+    /// The connector being drawn, which is no undo step yet.
+    drawn: Option<JsString>,
     geometry: Vec<u64>,
 }
 
@@ -629,9 +633,14 @@ impl Shell {
                 .collect(),
             view: state.view.clone(),
             expanded: state.expanded.len(),
-            rename: (state.rename_page.clone(), state.rename_layer.clone()),
+            rename: [
+                state.rename_page.clone(),
+                state.rename_layer.clone(),
+                state.rename_heading.clone(),
+            ],
             editing_text: app.input.text.is_some(),
             active_tool: app.editor.view.active_tool.to_string(),
+            drawn: app.editor.drawn_connector().cloned(),
             // A canvas drag previews without an undo step: the selection's geometry still shows.
             geometry: app
                 .editor
@@ -661,6 +670,17 @@ impl Shell {
                 }
             }
             state.seen_selection = signature.selection.clone();
+        }
+        // Dragging a layer changes only its geometry, and this walks the layers under it.
+        let same_document = state.signature.as_ref().is_some_and(|before| {
+            before.app == signature.app
+                && before.page == signature.page
+                && before.changes == signature.changes
+                && before.selection == signature.selection
+        });
+        if force || !same_document {
+            let choices = super::variables::variable_mode_choices(&app);
+            panels.set_has_mode_choices(!choices.is_empty());
         }
         state.signature = Some(Signature {
             expanded: state.expanded.len(),
@@ -827,6 +847,11 @@ impl Shell {
     }
 
     pub(super) fn choose_panel_view(&mut self, view: &str) {
+        if self.panels_state().view != view {
+            // The Design panel goes with its fields, which then report nothing themselves.
+            self.heading_rename_end();
+            self.spacing_preview(false);
+        }
         self.panels_state().view = view.to_owned();
         self.refresh_panels(true);
     }
@@ -879,6 +904,7 @@ impl Shell {
             let mut state = self.panels_state();
             state.rename_page = None;
             state.rename_layer = None;
+            state.rename_heading = None;
         }
         self.refresh_panels(true);
         self.focus_canvas();
@@ -1043,6 +1069,61 @@ impl Shell {
             }
             state.rename_layer = None;
         }
+        self.rename_node(id, name);
+        self.focus_canvas();
+    }
+
+    /// `startRename` of the Design panel's header.
+    fn heading_rename_start(&mut self) {
+        let id =
+            self.app().and_then(
+                |app| match app.borrow().editor.state.selected_ids.as_slice() {
+                    [id] => Some(id.spelled()),
+                    _ => None,
+                },
+            );
+        self.panels_state().rename_heading = id;
+        self.refresh_panels(true);
+    }
+
+    fn heading_rename(&mut self, id: &str, name: &str, by_key: bool) {
+        {
+            let mut state = self.panels_state();
+            if state.rename_heading.as_deref() != Some(id) {
+                return;
+            }
+            state.rename_heading = None;
+        }
+        self.rename_node(id, name);
+        if by_key {
+            self.focus_canvas();
+        }
+    }
+
+    /// Commits the name being typed in the header, if one is.
+    fn heading_rename_end(&mut self) {
+        let id = self.panels_state().rename_heading.clone();
+        if let (Some(id), Some(window)) = (id, self.window()) {
+            let name = window.global::<Panels>().get_heading_draft();
+            self.heading_rename(&id, &name, false);
+        }
+    }
+
+    /// `setLayoutSpacingPreview`: the padding and gap bands of the selected layer on the canvas.
+    fn spacing_preview(&mut self, on: bool) {
+        self.with_app(|app| {
+            let id = match app.editor.state.selected_ids.as_slice() {
+                [id] if on => Some(id.clone()),
+                _ => None,
+            };
+            app.editor.set_overlay_id("setLayoutSpacingPreview", id);
+            app.dirty = true;
+        });
+        (self.redraw)();
+    }
+
+    /// A trimmed, changed name renames the layer.
+    fn rename_node(&mut self, id: &str, name: &str) {
         let name = name.trim();
         let node = JsString::from(id);
         self.with_app(|app| {
@@ -1055,7 +1136,6 @@ impl Shell {
             }
         });
         self.after_panel_edit();
-        self.focus_canvas();
     }
 
     pub(super) fn layer_toggle_expand(&mut self, id: &str) {
@@ -1248,6 +1328,10 @@ impl Shell {
 
     /// Opens the option menu of the select field `field` under it (`AppSelect`).
     pub(super) fn open_menu(&mut self, field: &str, x: f32, y: f32, width: f32) {
+        if field == "align-more" {
+            self.open_alignment_menu(x, y, width);
+            return;
+        }
         let Some(window) = self.window() else { return };
         let panels = window.global::<Panels>();
         // Read before the document is borrowed below.
@@ -1798,6 +1882,12 @@ fn fill_design(panels: &Panels<'_>, app: &App, state: &mut PanelState) {
         .iter()
         .filter_map(|id| graph.node(id))
         .collect();
+    let heading = match nodes.as_slice() {
+        [node] => node.id.value().map(JsString::spelled),
+        _ => None,
+    };
+    panels.set_heading_id(heading.unwrap_or_default().into());
+    panels.set_heading_editing(state.rename_heading.clone().unwrap_or_default().into());
     let mode = match nodes.len() {
         0 => 0,
         1 => 1,
@@ -3714,6 +3804,20 @@ pub(super) fn install(window: &crate::MainWindow, shell: &std::rc::Rc<RefCell<Sh
     {
         let with = with.clone();
         panels.on_layer_rename(move |id, name| with(&|s| s.layer_rename(&id, &name)));
+    }
+    {
+        let with = with.clone();
+        panels.on_heading_rename_start(move || with(&Shell::heading_rename_start));
+    }
+    {
+        let with = with.clone();
+        panels.on_heading_rename(move |id, name, by_key| {
+            with(&|s| s.heading_rename(&id, &name, by_key));
+        });
+    }
+    {
+        let with = with.clone();
+        panels.on_spacing_preview(move |on| with(&|s| s.spacing_preview(on)));
     }
     {
         let with = with.clone();

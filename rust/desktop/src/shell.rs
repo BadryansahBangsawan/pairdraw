@@ -35,6 +35,7 @@ pub mod commands;
 mod comments;
 mod components;
 pub mod context_menu;
+mod dates;
 pub mod design_check;
 mod dp;
 mod dp2;
@@ -123,7 +124,7 @@ pub fn text(namespace: &str, key: &str) -> Option<String> {
     }
 }
 
-fn text_or(namespace: &str, key: &str, fallback: &str) -> String {
+pub(crate) fn text_or(namespace: &str, key: &str, fallback: &str) -> String {
     text(namespace, key).unwrap_or_else(|| fallback.to_owned())
 }
 
@@ -1762,6 +1763,10 @@ impl Shell {
                 "Enter" => return self.dispatch("toggle-preview"),
                 _ => {}
             }
+        }
+        let plain = !event.ctrl_key && !event.meta_key && !event.alt_key;
+        if !covered && plain && self.play_key(&event.code, event.shift_key) {
+            return true;
         }
         if event.code == "Escape" && self.eyedropper_dropped() {
             return true;

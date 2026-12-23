@@ -2,6 +2,7 @@
 //! (`src/components/properties/prototype/`, `src/app/editor/prototype/`).
 
 pub mod draw;
+pub mod islands;
 pub mod play;
 mod preview;
 mod section;

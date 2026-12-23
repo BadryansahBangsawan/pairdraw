@@ -8,7 +8,7 @@
 pub mod behaviour;
 pub mod border;
 pub mod components;
-mod controls;
+pub mod controls;
 mod drawn;
 mod encode;
 pub mod flow;

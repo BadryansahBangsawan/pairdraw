@@ -6,7 +6,8 @@ import { UiThemeDark as Tokens } from "../../shared/ui-theme/ui/theme.slint";
 import { Theme } from "shell-theme.slint";
 import { Tip } from "tooltip.slint";
 import { ContextMenuUi } from "context-menu.slint";
-import { U4, CommentEditData, CommentPersonData, CommentPinData, CommentThreadRowData } from "u4.slint";
+import { U4, CommentEditData, CommentPersonData, CommentPinData, CommentThreadRowData, CommentBlockData } from "u4.slint";
+import { DialogKeys } from "dialog-keys.slint";
 
 /// The bubble of a pin (`COMMENT_PIN_SIZE`), and the room between it and its card.
 global Pins {
@@ -651,7 +652,7 @@ component Message inherits Rectangle {
     in property <CommentPersonData> person;
     in property <string> time;
     in property <string> text;
-    in property <styled-text> styled;
+    in property <[CommentBlockData]> blocks;
     in property <bool> deletable;
     callback delete();
     property <bool> hovered: touch.has-hover || remove.has-hover;
@@ -667,19 +668,35 @@ component Message inherits Rectangle {
         text: root.person.name;
     }
     when := Small { x: name.x + name.width + 6px; y: 4px; text: root.time; }
-    words := StyledText {
+    words := VerticalLayout {
         x: 32px;
         y: 26px;
         width: root.width - 32px;
-        height: max(16px, self.preferred-height);
-        text: root.styled;
-        default-font-family: Theme.font-ui;
-        default-font-size: 11px;
-        vertical-alignment: center;
-        default-color: Theme.surface;
-        link-color: Theme.accent;
-        accessible-role: none;
-        link-clicked(url) => { U4.comment-link(url); }
+        height: self.preferred-height;
+        // `leading-4` and the paragraphs' `my-1.5`.
+        spacing: 6px;
+        for block in root.blocks: VerticalLayout {
+            if block.plain: Text {
+                text: block.text;
+                wrap: word-wrap;
+                font-family: Theme.font-ui;
+                font-size: 11px;
+                line-height-factor: 1.192;
+                color: Theme.surface;
+                accessible-role: none;
+            }
+            if !block.plain: StyledText {
+                min-height: 16px;
+                text: block.styled;
+                default-font-family: Theme.font-ui;
+                default-font-size: 11px;
+                vertical-alignment: center;
+                default-color: Theme.surface;
+                link-color: Theme.accent;
+                accessible-role: none;
+                link-clicked(url) => { U4.comment-link(url); }
+            }
+        }
     }
     remove := CommentIconButton {
         x: root.width - self.width;
@@ -763,13 +780,13 @@ component ThreadCard inherits Rectangle {
                 person: U4.comment-card-person;
                 time: U4.comment-card-time;
                 text: U4.comment-card-text;
-                styled: U4.comment-card-styled;
+                blocks: U4.comment-card-blocks;
             }
             for reply in U4.comment-card-replies: Message {
                 person: reply.author;
                 time: reply.time-label;
                 text: reply.text;
-                styled: reply.styled;
+                blocks: reply.blocks;
                 deletable: true;
                 delete => { U4.comment-delete-reply(U4.comment-card-id, reply.id); }
             }
@@ -890,9 +907,9 @@ export component CommentDeleteDialog inherits Rectangle {
     TouchArea {
         scroll-event(event) => { accept }
     }
-    FocusScope {
+    DialogKeys {
         init => { self.focus(); }
-        key-pressed(event) => {
+        other(event) => {
             if (event.text == Key.Return) { U4.comment-confirm-delete(); }
             if (event.text == Key.Escape) { U4.comment-cancel-delete(); }
             accept

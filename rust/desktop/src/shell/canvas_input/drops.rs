@@ -6,9 +6,7 @@ use std::cell::RefCell;
 use std::path::{Path, PathBuf};
 use std::rc::Rc;
 
-use app_editor_extras::fonts::document::{
-    DocumentFontInput, is_document_font_file_name, register_document_fonts,
-};
+use app_editor_extras::fonts::document::{DocumentFontInput, is_document_font_file_name};
 use app_editor_extras::place::files::{PLACE_IMAGE_EXTENSIONS, PlacedFile, place_image_file};
 use core_editor::Editor;
 use scene_graph::scene::Graph;
@@ -392,26 +390,23 @@ impl Shell {
                 document,
                 render,
                 editor,
-                document_fonts,
                 dirty,
                 ..
             } = &mut *app;
-            core_font_host::process_host().and_then(|host| {
-                let input = DocumentFontInput {
-                    data,
-                    family: None,
-                    style: None,
-                };
-                let out =
-                    register_document_fonts(&mut host.borrow_mut(), document_fonts, &[input])?;
-                if out.skipped == 0.0 {
+            let input = DocumentFontInput {
+                data,
+                family: None,
+                style: None,
+            };
+            document.register_fonts([input]).and_then(|skipped| {
+                if skipped == 0.0 {
                     let page = editor.state.current_page_id.clone();
                     render.prepare(document.graph(), &page)?;
                     let _measurer = render.font_host().map(|host| host.install());
                     lay_out(editor, document.graph_mut())?;
                     *dirty = true;
                 }
-                Ok(out.skipped == 0.0)
+                Ok(skipped == 0.0)
             })
         };
         match registered {

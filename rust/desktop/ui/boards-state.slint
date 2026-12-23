@@ -57,6 +57,10 @@ export global Boards {
     // The shape picker (`ShapeKindPicker.vue`).
     in-out property <bool> picking;
     in-out property <length> pick-y;
+    /// The picker chooses what the shape tool draws, from its button (`ShapeToolButton.vue`).
+    in-out property <bool> picks-tool;
+    in-out property <string> pick-title;
+    in-out property <string> pick-kind;
     in-out property <string> query;
     in-out property <string> search-label;
     in-out property <string> empty-label;
@@ -71,6 +75,7 @@ export global Boards {
     /// A field and the value it takes; a switch gives `on` or nothing.
     callback set(string, string);
     callback open-picker(length);
+    callback open-tool();
     callback close-picker();
     callback query-edited(string);
     callback hover(string);

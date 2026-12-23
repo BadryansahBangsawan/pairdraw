@@ -9,7 +9,7 @@ use pairdraw_renderer::export::{page_color, render_to_surface};
 use pairdraw_renderer::labels::cache::LabelCache;
 use pairdraw_renderer::overlays::render_overlays_layer;
 use pairdraw_renderer::overlays::state::ScreenState;
-use pairdraw_renderer::scene::render_scene_to_canvas;
+use pairdraw_renderer::scene::{RenderOverlays, render_page_to_canvas};
 use scene_graph::scene::Graph;
 use scene_graph::scene::coordinate::Bounds;
 use scene_graph::types::JsString;
@@ -19,7 +19,12 @@ use core_editor::e3::viewport::Viewport;
 use core_prototype::play::Vector;
 
 use crate::shell::prototype::draw::PlayCanvas;
+use crate::shell::prototype::islands::Islands;
 use crate::shell::prototype::play::Play;
+use crate::shell::text_or;
+
+/// What an empty connector label shows while it is typed into, in English.
+pub(crate) const CONNECTOR_LABEL_HINT: &str = "Add text";
 
 /// What a canvas shows with the page: the editor's overlays, or in place of both the prototype that
 /// plays.
@@ -50,6 +55,20 @@ impl CanvasRender {
             play: PlayCanvas::new(),
             stale: crate::stale::Stale::watch(),
         }
+    }
+
+    /// What an editing canvas shows in an empty note and in an empty connector label being typed
+    /// into (`showPlaceholders`, `surface/lifecycle.ts`): nothing in an export or a preview.
+    fn show_hints(&mut self, editing: bool) {
+        let hint = |key: &str, text: &str| editing.then(|| text_or("editor", key, text));
+        let note = hint("stickyPlaceholder", "Type anything, @mention anyone");
+        if self.state.sticky_placeholder != note {
+            self.state.sticky_placeholder = note;
+            // A note is kept as a picture, its shadow with it.
+            self.state.forget_all_layers();
+        }
+        self.overlay_state.connector_label_placeholder =
+            hint("connectorLabelPlaceholder", CONNECTOR_LABEL_HINT);
     }
 
     /// Drops the kept pictures and paths of the layers that changed since the last draw.
@@ -112,7 +131,8 @@ impl CanvasRender {
     }
 
     /// `renderFromEditorState`'s canvas half: clear the page colour, apply the viewport matrix
-    /// times `dpr`, and draw the page with `renderSceneToCanvas`.
+    /// times `dpr`, and draw the page with `renderSceneToCanvas`, its live controls over it while
+    /// a page without frames plays.
     pub fn draw(
         &mut self,
         canvas: &Canvas,
@@ -120,7 +140,9 @@ impl CanvasRender {
         page_id: &JsString,
         viewport: &Viewport,
         dpr: f64,
+        play: Option<&Play>,
     ) {
+        self.show_hints(play.is_none());
         self.forget_changed();
         clear_page(canvas, graph, page_id);
         canvas.save();
@@ -128,7 +150,19 @@ impl CanvasRender {
             canvas.scale((dpr as f32, dpr as f32));
         }
         apply_viewport(canvas, viewport);
-        render_scene_to_canvas(&mut self.state, canvas, graph, page_id);
+        let islands = play
+            .map(Play::islands)
+            .filter(|islands| !islands.is_empty());
+        let overlays = RenderOverlays {
+            play_islands: islands.map(Islands::roots),
+            ..RenderOverlays::default()
+        };
+        render_page_to_canvas(&mut self.state, canvas, graph, page_id, &overlays);
+        if let Some(islands) = islands {
+            let host = self.state.font_host.clone();
+            self.play
+                .draw_islands(canvas, islands, (viewport.zoom, dpr), host);
+        }
         canvas.restore();
     }
 
@@ -211,7 +245,7 @@ impl CanvasRender {
             if self.draw_stage(canvas, graph, page_id, viewport, pixel_scale, play) {
                 return;
             }
-            self.draw(canvas, graph, page_id, viewport, pixel_scale);
+            self.draw(canvas, graph, page_id, viewport, pixel_scale, play);
             if let Some(screen) = overlays {
                 self.draw_overlays(canvas, graph, screen);
             }
@@ -229,6 +263,7 @@ impl CanvasRender {
         page_id: &JsString,
         viewport: &Viewport,
     ) -> Result<Vec<u8>, String> {
+        self.show_hints(false);
         self.forget_changed();
         let width = viewport.width.round().max(1.0);
         let height = viewport.height.round().max(1.0);
@@ -470,7 +505,7 @@ impl GpuCanvas {
         let canvas = self.surface.canvas();
         let staged = render.draw_stage(canvas, graph, page_id, viewport, dpr, play);
         if !staged {
-            render.draw(canvas, graph, page_id, viewport, dpr);
+            render.draw(canvas, graph, page_id, viewport, dpr, play);
         }
         let drawn = start.elapsed();
         if let Some(screen) = overlays.filter(|_| !staged) {

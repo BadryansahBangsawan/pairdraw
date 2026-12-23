@@ -13,7 +13,6 @@ use desktop_media::http::HttpClient;
 use desktop_media::image_ai::credentials::{
     image_ai_credential_status, resolve_image_ai_credential, set_image_ai_credential,
 };
-use desktop_media::image_ai::failure::FailureReason;
 use desktop_media::image_ai::preferences::ImageAiPreferences;
 use desktop_media::image_ai::prepare::ImagePrepareEngine;
 use desktop_media::photo_search::PHOTO_SERVICE_STORAGE_KEY;
@@ -450,20 +449,6 @@ pub fn add_vectorized_svg_beside(
     let frame_id =
         core_editor::e5::vectorize::add_vector_frame_beside(editor, graph, node_id, &vectorized)?;
     frame_id.ok_or_else(|| "Could not add vector layers beside this image".to_owned())
-}
-
-/// Failure sentence shown in Image AI error toasts (`src/app/editor/image-ai/action.ts:32-41`).
-pub fn failure_reason_text(reason: FailureReason) -> &'static str {
-    match reason {
-        FailureReason::RateLimit => {
-            "The service is limiting requests right now. Try again shortly."
-        }
-        FailureReason::Network => {
-            "Couldn't reach the service. Check your connection and try again."
-        }
-        FailureReason::Timeout => "The service took too long to answer. Try again.",
-        _ => "The service could not complete this request.",
-    }
 }
 
 /// Shortens a vectorize error message to 240 chars (`vectorize/action.ts:12,27`).

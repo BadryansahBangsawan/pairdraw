@@ -568,7 +568,6 @@ impl Editor {
             return Ok(());
         };
         self.set_connector_target(None);
-        self.request_repaint();
         let Some(id) = done.connector_id else {
             return Ok(());
         };
@@ -595,7 +594,6 @@ impl Editor {
     pub fn connector_cancel(&mut self, g: &mut Graph) -> R<()> {
         let current = self.e5.draft.take();
         self.set_connector_target(None);
-        self.request_repaint();
         if let Some(draft) = current
             && let Some(id) = draft.connector_id
         {

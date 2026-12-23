@@ -43,6 +43,7 @@ mod fonts;
 mod home;
 pub mod home_lists;
 mod icons;
+pub mod keys;
 mod layer_icons;
 mod layer_tree;
 mod memory;
@@ -1101,6 +1102,7 @@ pub struct Shell {
     tween_scheduled: bool,
     /// Whether Alt/Option is held (switches `ZOOM` cursor to zoom-out).
     alt_held: bool,
+    keys: keys::KeysState,
     /// The left sidebar's own state (`panels.rs`).
     panels: RefCell<panels::PanelState>,
     /// The number field being edited or scrubbed (`shell/num.rs`).
@@ -1662,13 +1664,17 @@ impl Shell {
             // The item flipped its own check state; the app state decides it.
             self.refresh_menu();
         }
-        self.dispatch(&entry.id);
+        self.dispatch(self.menu_command(&entry.id));
     }
 
     /// The registry's input state for a key on the canvas.
     fn shortcut_state(&self) -> ShortcutState {
         let view = if self.playing() { "play" } else { "design" };
         let facts = profile_facts("design", view);
+        let typing = self
+            .app()
+            .is_some_and(|app| app.borrow().input.text.is_some());
+        let (overlay_holds_keys, overlay_holds_keys_history) = self.overlay_holds_keys();
         ShortcutState {
             shortcuts_mode: facts.shortcuts,
             tool_keys: facts
@@ -1677,6 +1683,12 @@ impl Shell {
                 .map(|(key, tool)| ((*key).to_owned(), (*tool).to_owned()))
                 .collect(),
             canvas_focus: self.workspace.borrow().registry.shows_document(),
+            editing_text: typing,
+            canvas_text_input_focused: typing,
+            overlay_holds_keys,
+            overlay_holds_keys_history,
+            plain_text_field_focused: !typing
+                && self.window().is_some_and(|window| window.get_typing()),
             ..ShortcutState::default()
         }
     }
@@ -1701,7 +1713,9 @@ impl Shell {
             return true;
         }
         let playing = self.playing();
-        if !playing && platform_modifier && !event.alt_key && !event.shift_key {
+        // Behind a dialog, a menu or a picker only Escape and the app's own shortcuts work.
+        let covered = self.overlay_holds_keys().0;
+        if !covered && !playing && platform_modifier && !event.alt_key && !event.shift_key {
             match event.code.as_str() {
                 "KeyC" => return self.dispatch("copy"),
                 "KeyX" => return self.dispatch("cut"),
@@ -1709,7 +1723,7 @@ impl Shell {
                 _ => {}
             }
         }
-        if platform_modifier && event.alt_key && !event.shift_key {
+        if !covered && platform_modifier && event.alt_key && !event.shift_key {
             match event.code.as_str() {
                 "KeyC" if !playing => return self.dispatch("copy-properties"),
                 "KeyV" if !playing => return self.dispatch("paste-properties"),
@@ -1717,16 +1731,14 @@ impl Shell {
                 _ => {}
             }
         }
-        if !platform_modifier
-            && !event.alt_key
-            && event.key == "?"
-            && !self.app().is_some_and(|a| a.borrow().input.text.is_some())
-        {
-            self.sh_shortcuts_toggle();
+        if event.code == "Escape" && self.eyedropper_dropped() {
             return true;
         }
-        if !playing && self.canvas_key(event) {
+        if !playing && (!covered || event.code == "Escape") && self.canvas_key(event) {
             return true;
+        }
+        if covered && event.code == "Escape" {
+            return self.escape_or_deselect();
         }
         let resolution = resolve_shortcuts(event, key_platform(), &self.shortcut_state());
         let mut consumed = resolution.prevented;
@@ -1735,6 +1747,7 @@ impl Shell {
         if event.code == "KeyZ"
             && !event.repeat
             && !playing
+            && !covered
             && !platform_modifier
             && !event.alt_key
             && !event.shift_key
@@ -1755,7 +1768,11 @@ impl Shell {
                     if let Some((_, name)) = facts.tool_keys.iter().find(|(_, name)| *name == tool)
                         && self.app().is_some()
                     {
-                        self.choose_tool(name);
+                        if *name == "EYEDROPPER" {
+                            self.eyedropper_key();
+                        } else {
+                            self.choose_tool(name);
+                        }
                     }
                     consumed = true;
                 }
@@ -1782,26 +1799,7 @@ impl Shell {
     // -- palette ------------------------------------------------------------------------------
 
     fn rebuild_palette_groups(&mut self) {
-        let state = self.menu_state();
-        let command_enabled_map: std::collections::HashMap<String, bool> =
-            ui_commands::all_command_metadata()
-                .iter()
-                .map(|(id, _)| ((*id).to_owned(), self.can_run(id)))
-                .collect();
-        let user_agent = if cfg!(target_os = "macos") {
-            "Macintosh"
-        } else {
-            "Linux"
-        };
-        let build = MenuBuild {
-            state: &state,
-            user_agent,
-            command_enabled: &command_enabled_map,
-            other_pages: &[],
-            language_entries: &[],
-            labels: &Labels,
-        };
-        let menus = ui_commands::build_top_menus(&build).unwrap_or_default();
+        let menus = self.top_menus();
         let mut groups = palette_groups(&menus, shortcut_platform());
         // Items whose command this build cannot run are disabled, as in the native menu.
         let disable = |item: &mut PaletteItem| {
@@ -1826,6 +1824,30 @@ impl Shell {
             groups.push(ai_images);
         }
         self.palette_groups = groups;
+    }
+
+    /// The menus as the browser app shows them (`topMenus`), with the state of now.
+    fn top_menus(&self) -> Vec<ui_commands::MenuGroupView> {
+        let state = self.menu_state();
+        let command_enabled_map: std::collections::HashMap<String, bool> =
+            ui_commands::all_command_metadata()
+                .iter()
+                .map(|(id, _)| ((*id).to_owned(), self.can_run(id)))
+                .collect();
+        let user_agent = if cfg!(target_os = "macos") {
+            "Macintosh"
+        } else {
+            "Linux"
+        };
+        let build = MenuBuild {
+            state: &state,
+            user_agent,
+            command_enabled: &command_enabled_map,
+            other_pages: &[],
+            language_entries: &[],
+            labels: &Labels,
+        };
+        ui_commands::build_top_menus(&build).unwrap_or_default()
     }
 
     /// `usePagePaletteGroup`: recently visited pages, a "Go to page…" step listing every page,
@@ -2280,6 +2302,7 @@ pub fn install(
             tween_scheduled: false,
             panes_ui: panes::PanesUi::default(),
             alt_held: false,
+            keys: keys::KeysState::default(),
             panels: RefCell::default(),
             num: None,
             commands: RefCell::default(),

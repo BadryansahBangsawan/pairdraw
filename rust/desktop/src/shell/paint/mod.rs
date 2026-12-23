@@ -1058,7 +1058,7 @@ impl Shell {
 
     // -- the eyedropper -------------------------------------------------------------------------------
 
-    fn toggle_eyedropper(&mut self) {
+    pub(super) fn toggle_eyedropper(&mut self) {
         let sampling = {
             let mut state = self.paint.borrow_mut();
             state.sampling = !state.sampling;
@@ -1089,7 +1089,17 @@ impl Shell {
     /// The canvas pixel at logical `(x, y)`; the colour keeps its alpha (`EyedropperButton.vue`).
     pub(super) fn sample_eyedropper_at(&mut self, x: f64, y: f64) {
         self.picker_cancel_eyedropper();
-        let sampled = self.with_app(|app| {
+        let (Some(sampled), Some(color)) = (self.canvas_pixel(x, y), self.color()) else {
+            return;
+        };
+        self.change_color(&Color {
+            a: color.a,
+            ..sampled
+        });
+    }
+
+    pub(super) fn canvas_pixel(&self, x: f64, y: f64) -> Option<Color> {
+        self.with_app(|app| {
             let App {
                 document,
                 render,
@@ -1110,14 +1120,8 @@ impl Shell {
                 b: f64::from(pixel[2]) / 255.0,
                 a: 1.0,
             })
-        });
-        let (Some(sampled), Some(color)) = (sampled.flatten(), self.color()) else {
-            return;
-        };
-        self.change_color(&Color {
-            a: color.a,
-            ..sampled
-        });
+        })
+        .flatten()
     }
 
     // -- number fields and selects ------------------------------------------------------------------

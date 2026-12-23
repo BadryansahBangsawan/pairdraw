@@ -306,6 +306,55 @@ pub fn accelerator_key_parts(accelerator: &str, platform: ShortcutPlatform) -> O
     Some(parts)
 }
 
+/// Shortcuts that run in every state (`global` in `registry.ts`): files, settings, zoom and tabs.
+const GLOBAL_ENTRIES: [&str; 7] = [
+    "save",
+    "save-as",
+    "settings",
+    "zoom-in",
+    "zoom-out",
+    "next-tab",
+    "previous-tab",
+];
+
+/// Whether a focused text field needs `accelerator` for itself: every key that types or edits
+/// (no ⌘ or ⌃; Option types a character on macOS), and the edit keys ⌘C, X, V, A, Z, ⇧Z and Y.
+fn field_needs(accelerator: &str) -> bool {
+    let mut parts: Vec<&str> = accelerator.split('+').collect();
+    let key = parts.pop().unwrap_or("");
+    let command = parts.iter().any(|part| {
+        matches!(
+            *part,
+            "CmdOrCtrl" | "CommandOrControl" | "Cmd" | "Command" | "Super" | "Ctrl" | "Control"
+        )
+    });
+    if !command {
+        return true;
+    }
+    match parts.as_slice() {
+        [_] => matches!(key, "C" | "X" | "V" | "A" | "Z" | "Y"),
+        [_, "Shift"] | ["Shift", _] => key == "Z",
+        _ => false,
+    }
+}
+
+/// The states of `MenuWindow` in which an item gives its key up. Slint matches a menu bar's
+/// shortcuts, and AppKit its key equivalents, before the focused item sees the key; an item
+/// without a shortcut is in neither, and the mouse still runs it.
+fn key_given_up(entry: &NativeEntry) -> Option<String> {
+    let accelerator = entry.accelerator.as_deref()?;
+    let mut states = Vec::new();
+    if field_needs(accelerator) {
+        states.push("root.menu-typing");
+    }
+    if matches!(entry.id.as_str(), "edit.undo" | "edit.redo") {
+        states.push("root.menu-history-held");
+    } else if !GLOBAL_ENTRIES.contains(&entry.id.as_str()) {
+        states.push("root.menu-keys-held");
+    }
+    (!states.is_empty()).then(|| states.join(" || "))
+}
+
 /// The `pairdraw-menu.slint` source: the `MenuModel` global and `MenuWindow`, a window with the native
 /// menu bar whose entries read their state from `MenuModel` by index.
 pub fn menu_slint_source(entries: &[NativeEntry]) -> String {
@@ -342,6 +391,12 @@ pub fn menu_slint_source(entries: &[NativeEntry]) -> String {
     out.push_str("    callback clear-recent();\n");
     out.push_str("}\n\n");
     out.push_str("export component MenuWindow inherits Window {\n");
+    out.push_str("    /// A text field has the keyboard, also the one that types on the canvas.\n");
+    out.push_str("    in property <bool> menu-typing;\n");
+    out.push_str("    /// An open dialog, menu, list or picker holds the canvas's keys (`overlayHoldsKeys`).\n");
+    out.push_str("    in property <bool> menu-keys-held;\n");
+    out.push_str("    /// The same for undo and redo, which a picker leaves to the document.\n");
+    out.push_str("    in property <bool> menu-history-held;\n");
     out.push_str("    if MenuModel.native-menu: MenuBar {\n");
     fn emit(entries: &[NativeEntry], index: usize, indent: usize, out: &mut String) {
         let entry = &entries[index];
@@ -372,9 +427,12 @@ pub fn menu_slint_source(entries: &[NativeEntry]) -> String {
                 out.push_str(&format!("{pad}    title: MenuModel.titles[{index}];\n"));
                 out.push_str(&format!("{pad}    enabled: MenuModel.enabled[{index}];\n"));
                 if entry.accelerator.is_some() {
-                    out.push_str(&format!(
-                        "{pad}    shortcut: MenuModel.shortcuts[{index}];\n"
-                    ));
+                    let shortcut = format!("MenuModel.shortcuts[{index}]");
+                    let shortcut = match key_given_up(entry) {
+                        Some(states) => format!("{states} ? @keys() : {shortcut}"),
+                        None => shortcut,
+                    };
+                    out.push_str(&format!("{pad}    shortcut: {shortcut};\n"));
                 }
                 if entry.kind == NativeKind::Checkbox {
                     out.push_str(&format!("{pad}    checkable: true;\n"));
@@ -496,6 +554,18 @@ mod tests {
             accelerator_key_parts("Alt+CmdOrCtrl+\\", mac),
             Some(vec!["Alt".into(), "Control".into(), "BackSlash".into()])
         );
+    }
+
+    /// Home's search takes the caret when Home comes to the front: the menu runs these there.
+    #[test]
+    fn a_focused_field_leaves_the_file_keys_to_the_menu() {
+        let entries = native_entries(ShortcutPlatform::Mac, &["local-file"]);
+        for id in ["new", "new-tab", "open", "close"] {
+            let entry = entries.iter().find(|entry| entry.id == id).expect(id);
+            assert!(entry.accelerator.is_some(), "{id} has a key");
+            let given_up = key_given_up(entry).unwrap_or_default();
+            assert!(!given_up.contains("menu-typing"), "{id}: {given_up}");
+        }
     }
 
     /// The native menu matches the Tauri generator's artifact (`desktop/generated/menu.json`):

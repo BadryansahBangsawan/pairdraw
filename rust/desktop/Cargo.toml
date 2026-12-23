@@ -25,12 +25,18 @@ path = "tests/context_menu.rs"
 harness = false
 
 [[test]]
+name = "keys"
+path = "tests/keys.rs"
+harness = false
+
+[[test]]
 name = "browser_wry"
 path = "tests/browser_wry.rs"
 harness = false
 
 [dependencies]
 slint = { version = "=1.19.1", default-features = false, features = ["std", "compat-1-2", "accessibility", "backend-winit", "renderer-femtovg-wgpu", "unstable-wgpu-30", "unstable-winit-030"] }
+i-slint-core = { version = "=1.19.1", default-features = false }
 i-slint-backend-testing = { version = "=1.19.1", features = ["renderer-software"] }
 wgpu = "30"
 skia-safe = { path = "../target/skia-src/rust-skia/skia-safe", features = ["textlayout", "svg", "webp", "embed-freetype", "freetype-woff2", "freetype-alongside-native", "ganesh", "metal"] }
@@ -115,9 +121,6 @@ objc2-web-kit = { version = "0.3.2", default-features = false, features = ["std"
 [build-dependencies]
 slint-build = "=1.19.1"
 ui-commands = { path = "../shared/ui-commands" }
-
-[dev-dependencies]
-i-slint-core = { version = "=1.19.1", default-features = false }
 
 [patch.crates-io]
 i-slint-renderer-skia = { path = "no-slint-skia" }

@@ -312,6 +312,7 @@ impl Shell {
         let Some(name) = RUNNABLE_TOOLS.iter().find(|t| **t == tool) else {
             return;
         };
+        self.eyedropper_dropped();
         let groups = self.toolbar_layout().shown();
         if let Some(group) = groups.iter().find(|g| g.contains(name)) {
             self.flyout_selected.retain(|(first, _)| *first != group[0]);
@@ -401,7 +402,9 @@ impl Shell {
     ) {
         let Some(app) = self.app() else { return };
         if kind == PointerKind::Down && self.picker_eyedropper_active() {
-            self.sample_eyedropper_at(x, y);
+            if !self.eyedropper_press(x, y, mods.alt) {
+                self.sample_eyedropper_at(x, y);
+            }
             return;
         }
         if self.play_pointer(kind, x, y, button) {
@@ -749,7 +752,7 @@ impl Shell {
         if self.escape_u7_overlay() {
             return true;
         }
-        if self.escape_u4_overlay() {
+        if self.escape_u4_overlay() || self.escape_covering() {
             return true;
         }
         if self.leave_play() {

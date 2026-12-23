@@ -34,6 +34,15 @@ fn is_action(entry: Entry) -> bool {
     TOOLBAR_ACTIONS.contains(&entry)
 }
 
+/// The tools in the order of the toolbar nobody has changed: a hidden tool keeps its key.
+pub(super) fn tools_in_order() -> impl Iterator<Item = &'static str> {
+    Layout::read(None)
+        .groups
+        .into_iter()
+        .flatten()
+        .filter(|entry| !is_action(entry))
+}
+
 /// What a dragged entry does where it is let go.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum Drop {

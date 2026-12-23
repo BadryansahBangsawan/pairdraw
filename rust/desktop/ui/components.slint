@@ -192,7 +192,7 @@ component CompInput inherits Rectangle {
             accessible-enabled: root.enabled;
             init => { self.text = root.value; }
             edited => { Comp.typed(root.id, self.text); }
-            accepted => { root.finish(); }
+            accepted => { root.finish(); self.clear-focus(); }
             key-pressed(event) => {
                 if (event.text == Key.Escape) {
                     root.finish();

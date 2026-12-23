@@ -25,7 +25,8 @@ import { PreviewPill, PreviewRefusal } from "preview.slint";
 import { U7, BrowserToolbarPopover } from "u7.slint";
 import { U8, StockPhotoRowData, MediaSettingsContent, ImageAIPromptDialog, PhotoPickerPopover } from "u8.slint";
 import { ContextMenuLayer, ContextMenuUi, ContextRowData } from "context-menu.slint";
-import { SH, ShortcutRowData, ShortcutGroupData, DiagnosticRowData, ZoomDropdownPill, ShortcutSheetDialog, FontsSettingsContent, DiagnosticsSettingsContent } from "sh.slint";
+import { ShortcutSheetDialog } from "shortcuts.slint";
+import { SH, ShortcutRowData, ShortcutGroupData, DiagnosticRowData, ZoomDropdownPill, FontsSettingsContent, DiagnosticsSettingsContent } from "sh.slint";
 import { U9, AssetVariantRowData, AssetItemData, AssetGridRowData, AssetGroupData, LibrarySummaryRowData, MissingLibraryRowData, LibraryUpdateGroupRowData, PublishChangeRowData, AssetDetailsDialog, LibraryManagerDialog, PublishLibraryDialog, LibraryUpdateReviewDialog, InstanceUpdateMenuPopover, AssetContextMenuPopover, AssetDragGhost } from "u9.slint";
 import { Memory, MemoryValueData, MemoryGroupData, MemoryDecisionData, MemoryExampleData, MemoryLearnData, MemoryLabels, MemoryDialog } from "memory.slint";
 import { DesignCheck, CheckIssueData, CheckGroupData, CheckFilterData, CheckMenuItemData, CheckLabels, DesignCheckMenu } from "design-check.slint";
@@ -3467,6 +3468,29 @@ export component MainWindow inherits MenuWindow {
     default-font-size: UiMotion.body-font-size;
     default-font-weight: Theme.weight-regular;
     forward-focus: keys;
+    /// A text field has the keyboard, also the one that types on the canvas.
+    out property <bool> typing: TextInputInterface.text-input-focused;
+    menu-typing: root.typing;
+    // `overlayHoldsKeys`: what is open over the canvas keeps the canvas's keys from acting behind
+    // it. While the eyedropper samples, the picker is out of the way.
+    property <bool> picker-over: (Panels.picker-open || Paint.styles-open) && !Paint.sampling;
+    out property <bool> history-held: root.palette-open || root.settings-open || root.unsaved-open || root.disk-change-open
+        || root.recovery-open || root.export-open || root.import-open || root.flyout-open
+        || Vars.open || Vars.pick-open || Vars.mode-menu-open
+        || Fonts.open || Fonts.replacing || Memory.open || Boards.picking || DesignCheck.menu != ""
+        || Panels.menu-open || Panels.html-popover-open
+        || AlertUi.open || StatesUi.about
+        || Icons.open || Icons.asking || Icons.sets-open
+        || Comp.form-open || Comp.picker-open || Comp.menu-open
+        || UI5.rename-open || UI5.link-open || U9P2.layer-type-open || U9P2.to-frame-open
+        || U9.asset-menu-open || U9.details-open || U9.manager-open || U9.publish-open || U9.review-open
+        || U9.instance-update-menu-open || U9.relink-menu-open
+        || U8.prompt-open || U8.photo-open || U7.toolbar-open || U4.comment-delete-open
+        || SH.zoom-open || SH.shortcuts-open || SH.diag-clear-confirm-open
+        || Panes.menu-pane != "" || ContextMenuUi.open;
+    out property <bool> keys-held: root.history-held || root.picker-over;
+    menu-history-held: root.history-held;
+    menu-keys-held: root.keys-held;
 
     in property <image> canvas;
     in property <bool> controls-over-bar;

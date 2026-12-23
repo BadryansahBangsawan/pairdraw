@@ -2682,6 +2682,19 @@ fn build_gui_window(
             if let Some(ui) = ui_weak.upgrade() {
                 shell::tooltip_window_event(&ui, event);
             }
+            if let winit::event::WindowEvent::ModifiersChanged(modifiers) = event
+                && let Some(shell) = shell.upgrade()
+            {
+                shell
+                    .borrow_mut()
+                    .follow_modifiers(shell::keys::Held::from_winit(modifiers.state()));
+            }
+            if let winit::event::WindowEvent::KeyboardInput { event, .. } = event
+                && let (Some(ui), Some(shell)) = (ui_weak.upgrade(), shell.upgrade())
+                && shell::keys::before_key(&ui, &shell, &shell::keys::KeyInput::from_winit(event))
+            {
+                return EventResult::PreventDefault;
+            }
             if let winit::event::WindowEvent::Focused(false) = event
                 && let Some(shell) = shell.upgrade()
             {

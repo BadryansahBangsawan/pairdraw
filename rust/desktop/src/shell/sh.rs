@@ -10,7 +10,7 @@ use std::rc::Rc;
 use serde_json::{Value, json};
 use slint::{ComponentHandle as _, ModelRc, SharedString, VecModel};
 
-use super::{Shell, ToastTone};
+use super::{Shell, ToastTone, text_or};
 use crate::diagnostics_events::{DiagnosticEvent, SharedDiagnostics};
 use crate::{DiagnosticRowData, MainWindow, SH, ShortcutGroupData, ShortcutRowData};
 
@@ -160,133 +160,31 @@ pub(super) fn install(window: &MainWindow, shell: &Rc<RefCell<Shell>>) {
     }
 }
 
-fn format_shortcut_caps(token: &str) -> Vec<SharedString> {
-    let mac = cfg!(target_os = "macos");
-    token
-        .split('+')
-        .map(|part| match part {
-            "MOD" if mac => "⌘".into(),
-            "MOD" => "Ctrl".into(),
-            "SHIFT" if mac => "⇧".into(),
-            "SHIFT" => "Shift".into(),
-            "ALT" if mac => "⌥".into(),
-            "ALT" => "Alt".into(),
-            other => other.into(),
+fn sheet_group(section: &ui_commands::ShortcutSheetSection) -> ShortcutGroupData {
+    let rows: Vec<ShortcutRowData> = section
+        .entries
+        .iter()
+        .map(|entry| {
+            let mut keys: Vec<SharedString> = Vec::new();
+            for caps in ui_commands::shortcut_key_groups(&entry.shortcut) {
+                if !keys.is_empty() {
+                    keys.push(",".into());
+                }
+                keys.extend(caps.iter().map(SharedString::from));
+            }
+            ShortcutRowData {
+                id: entry.id.as_str().into(),
+                label: entry.label.as_str().into(),
+                keys: ModelRc::new(VecModel::from(keys)),
+                spoken: entry.shortcut.as_str().into(),
+            }
         })
-        .collect()
-}
-
-type ShortcutItem = (&'static str, &'static str, &'static str);
-type ShortcutSection = (&'static str, &'static str, &'static [ShortcutItem]);
-
-fn build_shortcut_groups(query: &str) -> Vec<ShortcutGroupData> {
-    let needle = query.trim().to_lowercase();
-    let sections: &[ShortcutSection] = &[
-        (
-            "tools",
-            "Tools",
-            &[
-                ("select", "Move", "V"),
-                ("scale", "Scale", "K"),
-                ("frame", "Frame", "F"),
-                ("section", "Section", "SHIFT+S"),
-                ("rectangle", "Rectangle", "R"),
-                ("line", "Line", "L"),
-                ("ellipse", "Ellipse", "O"),
-                ("pen", "Pen", "P"),
-                ("pencil", "Pencil", "SHIFT+P"),
-                ("slice", "Slice", "S"),
-                ("text", "Text", "T"),
-                ("hand", "Hand", "H"),
-                ("zoom", "Zoom", "Z"),
-                ("pan-hold", "Pan while held", "Space"),
-                ("comment", "Comment", "C"),
-            ],
-        ),
-        (
-            "edit",
-            "Edit",
-            &[
-                ("undo", "Undo", "MOD+Z"),
-                ("redo", "Redo", "MOD+SHIFT+Z"),
-                ("copy", "Copy", "MOD+C"),
-                ("cut", "Cut", "MOD+X"),
-                ("paste", "Paste", "MOD+V"),
-                ("copy-props", "Copy properties", "MOD+ALT+C"),
-                ("paste-props", "Paste properties", "MOD+ALT+V"),
-                ("duplicate", "Duplicate", "MOD+D"),
-                ("select-all", "Select all", "MOD+A"),
-                ("delete", "Delete", "⌫"),
-            ],
-        ),
-        (
-            "view",
-            "View",
-            &[
-                ("palette", "Command palette", "MOD+K"),
-                ("zoom-in", "Zoom in", "MOD+="),
-                ("zoom-out", "Zoom out", "MOD+-"),
-                ("zoom-100", "Zoom to 100%", "MOD+0"),
-                ("zoom-fit", "Zoom to fit", "SHIFT+1"),
-                ("zoom-sel", "Zoom to selection", "SHIFT+2"),
-                ("next-page", "Next page", "PageDown"),
-                ("prev-page", "Previous page", "PageUp"),
-                ("preview", "Preview prototype", "MOD+ALT+↵"),
-                ("shortcuts", "Keyboard shortcuts", "?"),
-            ],
-        ),
-        (
-            "object",
-            "Object",
-            &[
-                ("group", "Group selection", "MOD+G"),
-                ("ungroup", "Ungroup selection", "MOD+SHIFT+G"),
-                ("frame-sel", "Frame selection", "MOD+ALT+G"),
-                ("component", "Create component", "MOD+ALT+K"),
-                ("detach", "Detach instance", "MOD+ALT+B"),
-                ("auto-layout", "Add auto layout", "SHIFT+A"),
-                ("flip-h", "Flip horizontal", "SHIFT+H"),
-                ("flip-v", "Flip vertical", "SHIFT+V"),
-            ],
-        ),
-        (
-            "file",
-            "File",
-            &[
-                ("new", "New design", "MOD+N"),
-                ("open", "Open…", "MOD+O"),
-                ("save", "Save", "MOD+S"),
-                ("save-as", "Save as…", "MOD+SHIFT+S"),
-                ("settings", "Settings…", "MOD+,"),
-            ],
-        ),
-    ];
-    let mut out = Vec::new();
-    for &(gid, glabel, items) in sections {
-        let group_matches = !needle.is_empty() && glabel.to_lowercase().contains(&needle);
-        let rows: Vec<ShortcutRowData> = items
-            .iter()
-            .filter(|(_, label, key)| {
-                needle.is_empty()
-                    || group_matches
-                    || label.to_lowercase().contains(&needle)
-                    || key.to_lowercase().contains(&needle)
-            })
-            .map(|(id, label, key)| ShortcutRowData {
-                id: (*id).into(),
-                label: (*label).into(),
-                keys: ModelRc::new(VecModel::from(format_shortcut_caps(key))),
-            })
-            .collect();
-        if !rows.is_empty() {
-            out.push(ShortcutGroupData {
-                id: gid.into(),
-                label: glabel.into(),
-                rows: ModelRc::new(VecModel::from(rows)),
-            });
-        }
+        .collect();
+    ShortcutGroupData {
+        id: section.id.as_str().into(),
+        label: section.label.as_str().into(),
+        rows: ModelRc::new(VecModel::from(rows)),
     }
-    out
 }
 
 fn read_storage_bool(shell: &Shell, key: &str, default: bool) -> bool {
@@ -449,15 +347,21 @@ impl Shell {
         sh.set_shortcuts_open(st.shortcuts_open);
         sh.set_shortcuts_query(st.shortcuts_query.as_str().into());
         if st.shortcuts_open {
-            let groups = build_shortcut_groups(&st.shortcuts_query);
-            let mut cols: [Vec<ShortcutGroupData>; 3] = [Vec::new(), Vec::new(), Vec::new()];
-            for (i, g) in groups.iter().enumerate() {
-                cols[i % 3].push(g.clone());
-            }
+            let label = |key: &str, english: &str| {
+                SharedString::from(text_or("commands", key, english).as_str())
+            };
+            sh.set_shortcuts_title(label("shortcutSheet", "Keyboard shortcuts"));
+            sh.set_shortcuts_description(label(
+                "shortcutSheetDescription",
+                "Keys that work while the canvas has focus.",
+            ));
+            sh.set_shortcuts_search(label("shortcutSheetSearch", "Search shortcuts"));
+            sh.set_shortcuts_empty(label("shortcutSheetEmpty", "No shortcuts found."));
+            sh.set_shortcuts_close_label(text_or("common", "close", "Close").as_str().into());
+            let shown =
+                ui_commands::filter_shortcut_sheet(&self.shortcut_sections(), &st.shortcuts_query);
+            let groups: Vec<ShortcutGroupData> = shown.iter().map(sheet_group).collect();
             sh.set_shortcuts_groups(ModelRc::new(VecModel::from(groups)));
-            sh.set_shortcuts_col_0(ModelRc::new(VecModel::from(std::mem::take(&mut cols[0]))));
-            sh.set_shortcuts_col_1(ModelRc::new(VecModel::from(std::mem::take(&mut cols[1]))));
-            sh.set_shortcuts_col_2(ModelRc::new(VecModel::from(std::mem::take(&mut cols[2]))));
         }
     }
 

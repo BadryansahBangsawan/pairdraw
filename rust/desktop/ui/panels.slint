@@ -2601,7 +2601,7 @@ component DesignPanel inherits Rectangle {
                         single-line: true;
                         accessible-role: text-input;
                         accessible-label: "Documentation link";
-                        accepted => { U4.comp-set-doc-link(self.text); }
+                        accepted => { U4.comp-set-doc-link(self.text); self.clear-focus(); }
                     }
                     if U4.comp-doc-link == "": Text {
                         x: 11px;

@@ -10,6 +10,7 @@ use std::time::Duration;
 
 use core_editor::e11::rpc::{self, Args};
 use i_slint_backend_testing::{AccessibleRole, ElementHandle, ElementQuery, mock_elapsed_time};
+use pairdraw_desktop::shell::keys::focus_home;
 use pairdraw_desktop::viewport::Viewport;
 use pairdraw_desktop::{
     App, headless_app, headless_canvas_region, headless_shell, headless_window, open_headless,
@@ -521,6 +522,12 @@ fn window() -> Result<Rc<pairdraw_desktop::MainWindow>, String> {
 
 fn dispatch(event: WindowEvent) -> Result<(), String> {
     let window = window()?;
+    // The app's window filter does this before every key; events sent here pass it by.
+    if matches!(event, WindowEvent::KeyPressed { .. })
+        && let Some(shell) = headless_shell()
+    {
+        focus_home(&window, &shell);
+    }
     window.window().dispatch_event(event);
     Ok(())
 }

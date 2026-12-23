@@ -108,7 +108,7 @@ impl Shell {
         }
     }
 
-    fn close_about(&mut self) {
+    pub(super) fn close_about(&mut self) {
         if let Some(window) = self.window() {
             window.global::<StatesUi>().set_about(false);
         }

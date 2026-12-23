@@ -49,6 +49,11 @@ impl Shell {
         ui.set_focus_request(ui.get_focus_request().wrapping_add(1));
     }
 
+    /// Escape, when the question itself does not have the keys.
+    pub(super) fn dismiss_question(&mut self) {
+        self.answer_question(Answer::Dismiss);
+    }
+
     fn answer_question(&mut self, answer: Answer) {
         let Some(kind) = self.question.take() else {
             return;

@@ -1,0 +1,567 @@
+//! The keyboard in front of the shortcuts: what a key press does before the toolkit sees it (the
+//! focus comes home, ⌘K and `?` run anywhere, a letter held with Option gets its key back), the
+//! eyedropper key, and the shortcut sheet's list, built from the menu and the registry.
+
+use std::cell::RefCell;
+
+use core_editor::e5::eyedropper::Target;
+use i_slint_core::window::WindowInner;
+use slint::platform::{Key, WindowEvent};
+use slint::winit_030::winit;
+use slint::{ComponentHandle as _, SharedString};
+use ui_commands::{
+    KeyPlatform, SheetMenuEntry, ShortcutAction, ShortcutPlatform, ShortcutSheetEntry,
+    ShortcutSheetSection, editor_command_metadata, format_shortcut, menu_shortcut_entries,
+    shortcut_definitions, shortcut_sheet_sections,
+};
+use winit::keyboard::{KeyCode, PhysicalKey};
+
+use super::{
+    Labels, Shell, ToastTone, canvas, commands, key_platform, shortcut_command, shortcut_platform,
+    text_or, toolbar,
+};
+use crate::{App, MainWindow};
+
+/// The keyboard of one window.
+#[derive(Default)]
+pub struct KeysState {
+    /// The modifiers down now, from the window system.
+    held: Held,
+    /// The eyedropper key waits for a press on the canvas.
+    eyedropper: bool,
+}
+
+/// The modifiers held with a key, by their macOS names; `command` is Ctrl elsewhere.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct Held {
+    pub command: bool,
+    pub option: bool,
+    pub shift: bool,
+    pub control: bool,
+}
+
+impl Held {
+    pub fn from_winit(state: winit::keyboard::ModifiersState) -> Self {
+        let (command, control) = if cfg!(target_os = "macos") {
+            (state.super_key(), state.control_key())
+        } else {
+            (state.control_key(), state.super_key())
+        };
+        Self {
+            command,
+            option: state.alt_key(),
+            shift: state.shift_key(),
+            control,
+        }
+    }
+}
+
+/// A key as the window system reports it: what it types, and which key it is.
+#[derive(Clone, Debug)]
+pub struct KeyInput {
+    /// `None` for a dead key, which types nothing yet (⌥U on macOS).
+    pub types: Option<String>,
+    pub physical: PhysicalKey,
+    pub pressed: bool,
+    pub repeat: bool,
+}
+
+impl KeyInput {
+    pub fn from_winit(event: &winit::event::KeyEvent) -> Self {
+        Self {
+            types: match &event.logical_key {
+                winit::keyboard::Key::Character(text) => Some(text.to_string()),
+                _ => None,
+            },
+            physical: event.physical_key,
+            pressed: event.state == winit::event::ElementState::Pressed,
+            repeat: event.repeat,
+        }
+    }
+}
+
+/// The character a key types alone on the US layout, the reference of the shortcut tokens.
+fn key_character(key: PhysicalKey) -> Option<char> {
+    let PhysicalKey::Code(code) = key else {
+        return None;
+    };
+    Some(match code {
+        KeyCode::KeyA => 'a',
+        KeyCode::KeyB => 'b',
+        KeyCode::KeyC => 'c',
+        KeyCode::KeyD => 'd',
+        KeyCode::KeyE => 'e',
+        KeyCode::KeyF => 'f',
+        KeyCode::KeyG => 'g',
+        KeyCode::KeyH => 'h',
+        KeyCode::KeyI => 'i',
+        KeyCode::KeyJ => 'j',
+        KeyCode::KeyK => 'k',
+        KeyCode::KeyL => 'l',
+        KeyCode::KeyM => 'm',
+        KeyCode::KeyN => 'n',
+        KeyCode::KeyO => 'o',
+        KeyCode::KeyP => 'p',
+        KeyCode::KeyQ => 'q',
+        KeyCode::KeyR => 'r',
+        KeyCode::KeyS => 's',
+        KeyCode::KeyT => 't',
+        KeyCode::KeyU => 'u',
+        KeyCode::KeyV => 'v',
+        KeyCode::KeyW => 'w',
+        KeyCode::KeyX => 'x',
+        KeyCode::KeyY => 'y',
+        KeyCode::KeyZ => 'z',
+        KeyCode::Backslash => '\\',
+        _ => return None,
+    })
+}
+
+/// A key on its way to `window`; `true` when it is dealt with and must not go on. The window's
+/// winit filter calls this for every key.
+pub fn before_key(window: &MainWindow, shell: &RefCell<Shell>, key: &KeyInput) -> bool {
+    if key.pressed {
+        focus_home(window, shell);
+    }
+    let Ok(Held {
+        command,
+        option,
+        shift,
+        control,
+    }) = shell.try_borrow().map(|shell| shell.keys.held)
+    else {
+        return false;
+    };
+    let typing = window.get_typing();
+    let letter = key
+        .types
+        .as_deref()
+        .filter(|text| text.len() == 1 && text.as_bytes()[0].is_ascii_alphabetic())
+        .and_then(|text| text.chars().next())
+        .or_else(|| key_character(key.physical))
+        .map(|ch| ch.to_ascii_lowercase());
+    if key.pressed && command && !option && !shift && !control {
+        match letter {
+            // `CommandPalette.vue` listens on the window, whatever has the focus.
+            Some('k') => {
+                if let Ok(mut shell) = shell.try_borrow_mut()
+                    && !shell.palette_is_open()
+                {
+                    shell.open_palette();
+                }
+                return true;
+            }
+            // The field's own redo is ⇧⌘Z on macOS; the text editor takes ⌘Y as well.
+            Some('y') if typing && cfg!(target_os = "macos") => {
+                let press = |text: SharedString| WindowEvent::KeyPressed { text };
+                let release = |text: SharedString| WindowEvent::KeyReleased { text };
+                for event in [
+                    press(Key::Shift.into()),
+                    press("Z".into()),
+                    release("Z".into()),
+                    release(Key::Shift.into()),
+                ] {
+                    window.window().dispatch_event(event);
+                }
+                return true;
+            }
+            _ => {}
+        }
+    }
+    if key.pressed
+        && key.types.as_deref() == Some("?")
+        && !command
+        && !option
+        && !control
+        && !typing
+        && !window.get_keys_held()
+    {
+        if let Ok(mut shell) = shell.try_borrow_mut() {
+            shell.sh_shortcuts_toggle();
+        }
+        return true;
+    }
+    // Option types another character on macOS (⌥A is å), and some keys only a dead accent, which
+    // never becomes a key event. The shortcuts match the key itself (`shortcutEvent` reads
+    // `event.code`), so it goes on as the character it types alone; a field keeps the character.
+    if cfg!(target_os = "macos")
+        && option
+        && (command || control || !typing)
+        && let Some(own) = key_character(key.physical)
+    {
+        let own = if shift { own.to_ascii_uppercase() } else { own };
+        let text = SharedString::from(own.to_string().as_str());
+        window.window().dispatch_event(if !key.pressed {
+            WindowEvent::KeyReleased { text }
+        } else if key.repeat {
+            WindowEvent::KeyPressRepeated { text }
+        } else {
+            WindowEvent::KeyPressed { text }
+        });
+        return true;
+    }
+    false
+}
+
+/// The browser listens for keys on the window, so an element that goes away hands them back to
+/// the page. Slint delivers no key once the focused item was removed or hidden: the canvas takes
+/// the focus then, whatever closed.
+pub fn focus_home(window: &MainWindow, shell: &RefCell<Shell>) {
+    let focused = WindowInner::from_pub(window.window())
+        .focus_item
+        .borrow()
+        .upgrade();
+    if focused.is_none()
+        && let Ok(shell) = shell.try_borrow()
+    {
+        shell.focus_canvas();
+    }
+}
+
+impl Shell {
+    /// Whether an open dialog, menu, list or picker holds the canvas's keys
+    /// (`overlayHoldsKeys`), and whether it holds undo and redo too.
+    pub(super) fn overlay_holds_keys(&self) -> (bool, bool) {
+        self.window().map_or((false, false), |window| {
+            (window.get_keys_held(), window.get_history_held())
+        })
+    }
+
+    /// Escape on something open that has no Escape of its own, or never took the focus. The
+    /// selection behind it stays.
+    pub(super) fn escape_covering(&mut self) -> bool {
+        if self.paint_escape() {
+            return true;
+        }
+        if !self.overlay_holds_keys().0 {
+            return false;
+        }
+        let Some(window) = self.window() else {
+            return false;
+        };
+        let panels = window.global::<crate::Panels>();
+        if window.global::<crate::AlertUi>().get_open() {
+            self.dismiss_question();
+        } else if window.global::<crate::StatesUi>().get_about() {
+            self.close_about();
+        } else if window.get_import_open() {
+            self.answer_import_dialog(0);
+        } else if window.get_flyout_open() {
+            self.close_flyout();
+        } else if panels.get_menu_open() {
+            self.menu_close();
+        } else if panels.get_html_popover_open() {
+            self.close_html_export_popover();
+        } else if window.global::<crate::Paint>().get_styles_open() {
+            self.close_styles();
+        }
+        true
+    }
+
+    /// The modifiers changed. The menu bar can take a key before the window sees it, never these.
+    pub fn follow_modifiers(&mut self, held: Held) {
+        self.keys.held = held;
+    }
+
+    /// The menu's ⇧A is the auto layout switch of the shortcut registry (`toggleAutoLayout`): it
+    /// also takes the layout off a frame that has one. The item itself only adds one.
+    pub(super) fn menu_command<'a>(&self, id: &'a str) -> &'a str {
+        if id == "selection.wrapInAutoLayout" && self.keys.held.shift {
+            "toggle-auto-layout"
+        } else {
+            id
+        }
+    }
+
+    /// I: the next press on the canvas gives its colour to the selection's fill, with Option to
+    /// its stroke. Escape or another tool gives it up.
+    pub(super) fn eyedropper_key(&mut self) -> bool {
+        self.keys.eyedropper = true;
+        if !self.picker_eyedropper_active() {
+            self.toggle_eyedropper();
+        }
+        true
+    }
+
+    /// Escape, or another tool. Whether the key's eyedropper was waiting.
+    pub(super) fn eyedropper_dropped(&mut self) -> bool {
+        let waiting = std::mem::take(&mut self.keys.eyedropper);
+        if waiting {
+            self.picker_cancel_eyedropper();
+        }
+        waiting
+    }
+
+    /// A press while the eyedropper samples; `false` when a colour picker waits for the colour.
+    pub(super) fn eyedropper_press(&mut self, x: f64, y: f64, stroke: bool) -> bool {
+        if !std::mem::take(&mut self.keys.eyedropper) || self.panels_picker_target().is_some() {
+            return false;
+        }
+        self.picker_cancel_eyedropper();
+        let Some(color) = self.canvas_pixel(x, y) else {
+            return true;
+        };
+        let target = if stroke { Target::Stroke } else { Target::Fill };
+        let result = self.with_app(|app| {
+            let App {
+                document, editor, ..
+            } = app;
+            editor.apply_sampled_color(document.graph_mut(), &color, target)
+        });
+        if let Some(Err(error)) = result {
+            self.toast(&error, ToastTone::Error);
+        }
+        self.after_panel_edit();
+        true
+    }
+
+    // -- the shortcut sheet -------------------------------------------------------------------
+
+    /// The sheet's sections (`ShortcutSheetHost.vue`): the tools, every menu item with a key, and
+    /// the canvas keys no menu lists. What this app cannot run is left out, and another key of
+    /// the same command stands beside the first.
+    pub fn shortcut_sections(&self) -> Vec<ShortcutSheetSection> {
+        let platform = shortcut_platform();
+        let mut sections = vec![section(
+            "tools",
+            text_or("commands", "shortcutSheetTools", "Tools"),
+            tool_entries(platform),
+        )];
+        for (index, group) in self.top_menus().iter().enumerate() {
+            let entries: Vec<SheetMenuEntry> = group.items.iter().map(sheet_entry).collect();
+            let entries = menu_shortcut_entries(&entries)
+                .into_iter()
+                .filter(|entry| {
+                    // The key on the Export selection submenu is the PNG's.
+                    entry.id == "export-selection"
+                        || commands::is_supported(&entry.id) && !commands::is_dropped(&entry.id)
+                })
+                .collect();
+            sections.push(section(
+                &format!("menu-{index}"),
+                group.label.clone(),
+                entries,
+            ));
+        }
+        sections.push(section(
+            "canvas",
+            text_or("commands", "shortcutSheetCanvas", "Canvas and selection"),
+            canvas_entries(platform),
+        ));
+        add_other_keys(&mut sections, key_platform(), platform);
+        shortcut_sheet_sections(&sections)
+    }
+}
+
+fn section(id: &str, label: String, entries: Vec<ShortcutSheetEntry>) -> ShortcutSheetSection {
+    ShortcutSheetSection {
+        entries,
+        id: id.to_owned(),
+        label,
+    }
+}
+
+fn entry(
+    id: &str,
+    label: String,
+    token: &str,
+    platform: ShortcutPlatform,
+) -> Option<ShortcutSheetEntry> {
+    Some(ShortcutSheetEntry {
+        gesture: None,
+        id: id.to_owned(),
+        label,
+        shortcut: format_shortcut(Some(token), platform)?,
+    })
+}
+
+fn sheet_entry(view: &ui_commands::MenuEntryView) -> SheetMenuEntry {
+    SheetMenuEntry {
+        menu_id: view.menu_id.clone(),
+        id: None,
+        label: view.label.clone(),
+        shortcut: view.shortcut.clone(),
+        separator: view.separator == Some(true),
+        sub: view.sub.iter().flatten().map(sheet_entry).collect(),
+    }
+}
+
+/// The tools with a key, in toolbar order, and the hand held with Space.
+fn tool_entries(platform: ShortcutPlatform) -> Vec<ShortcutSheetEntry> {
+    let facts = ui_commands::profile_facts("design", "design");
+    let keyed = |tool: &str| {
+        let keys: Vec<String> = facts
+            .tool_keys
+            .iter()
+            .filter(|(_, name)| *name == tool)
+            .filter_map(|(code, _)| format_shortcut(Some(key_token(code).as_str()), platform))
+            .collect();
+        (!keys.is_empty()).then(|| keys.join(", "))
+    };
+    let tools = toolbar::tools_in_order().chain(["EYEDROPPER"]);
+    let mut entries: Vec<ShortcutSheetEntry> = tools
+        .filter_map(|tool| {
+            Some(ShortcutSheetEntry {
+                gesture: None,
+                id: format!("tool-{tool}"),
+                label: if tool == "EYEDROPPER" {
+                    text_or("tools", "eyedropper", "Eyedropper")
+                } else {
+                    canvas::tool_label(tool).to_owned()
+                },
+                shortcut: keyed(tool)?,
+            })
+        })
+        .collect();
+    entries.extend(entry(
+        "pan-while-held",
+        text_or("commands", "panWhileHeld", "Pan while held"),
+        "Space",
+        platform,
+    ));
+    entries
+}
+
+/// `canvasEntries`, with Escape, which the web app's sheet leaves out.
+fn canvas_entries(platform: ShortcutPlatform) -> Vec<ShortcutSheetEntry> {
+    let command = |id: &str| {
+        let token = editor_command_metadata(id)?.shortcut?;
+        entry(
+            id,
+            ui_commands::MenuLabels::command(&Labels, id),
+            token,
+            platform,
+        )
+    };
+    let said = |id: &str, namespace: &str, key: &str, english: &str, token: &str| {
+        entry(id, text_or(namespace, key, english), token, platform)
+    };
+    [
+        command("selection.selectChildren"),
+        command("selection.selectParent"),
+        command("selection.selectNextSibling"),
+        command("selection.selectPreviousSibling"),
+        entry("escape", "Clear selection".to_owned(), "Esc", platform),
+        command("selection.setOpacity"),
+        said(
+            "nudge",
+            "commands",
+            "nudgeSelection",
+            "Nudge selection",
+            "←→↑↓",
+        ),
+        said(
+            "nudge-further",
+            "commands",
+            "nudgeSelectionFurther",
+            "Nudge selection further",
+            "SHIFT+←→↑↓",
+        ),
+        said(
+            "copy-as-png",
+            "menu",
+            "copyAsPNG",
+            "Copy as PNG",
+            "MOD+SHIFT+C",
+        ),
+        said(
+            "copy-properties",
+            "menu",
+            "copyProperties",
+            "Copy properties",
+            "MOD+ALT+C",
+        ),
+        said(
+            "paste-properties",
+            "menu",
+            "pasteProperties",
+            "Paste properties",
+            "MOD+ALT+V",
+        ),
+        said(
+            "command-palette",
+            "commands",
+            "paletteAriaLabel",
+            "Command palette",
+            "MOD+K",
+        ),
+        said(
+            "keyboard-shortcuts",
+            "commands",
+            "shortcutSheet",
+            "Keyboard shortcuts",
+            ui_commands::SHORTCUT_SHEET_SHORTCUT,
+        ),
+    ]
+    .into_iter()
+    .flatten()
+    .collect()
+}
+
+/// A registry key (`$mod+Shift+KeyE`) in the notation of the shortcut tokens (`MOD+SHIFT+E`).
+fn key_token(keys: &str) -> String {
+    let named = |part: &str| match part {
+        "$mod" | "Meta" => "MOD".to_owned(),
+        "Control" => "CTRL".to_owned(),
+        "Shift" | "Alt" => part.to_uppercase(),
+        "Enter" => "↵".to_owned(),
+        "Tab" => "⇥".to_owned(),
+        "Escape" => "Esc".to_owned(),
+        "PageUp" => "⇞".to_owned(),
+        "PageDown" => "⇟".to_owned(),
+        "Backspace" => "⌫".to_owned(),
+        "Delete" => "⌦".to_owned(),
+        "Minus" => "-".to_owned(),
+        "Equal" => "=".to_owned(),
+        "Quote" => "'".to_owned(),
+        "Backslash" => "\\".to_owned(),
+        "BracketLeft" => "[".to_owned(),
+        "BracketRight" => "]".to_owned(),
+        _ => part
+            .strip_prefix("Key")
+            .or_else(|| part.strip_prefix("Digit"))
+            .unwrap_or(part)
+            .to_owned(),
+    };
+    keys.split('+').map(named).collect::<Vec<_>>().join("+")
+}
+
+/// Puts the registry's other keys of a listed command beside its first (`⌘-, -`).
+fn add_other_keys(
+    sections: &mut [ShortcutSheetSection],
+    keys: KeyPlatform,
+    platform: ShortcutPlatform,
+) {
+    for def in shortcut_definitions() {
+        let id = match def.action {
+            ShortcutAction::SmartDelete(_) => "selection.delete",
+            // The sheet names the row of digits once, and Tab, Enter and Escape by hand.
+            ShortcutAction::Action(_)
+            | ShortcutAction::OpacityDigit(_)
+            | ShortcutAction::SelectNextSibling
+            | ShortcutAction::SelectPreviousSibling => continue,
+            ref action => match shortcut_command(action) {
+                Some(id) => id,
+                None => continue,
+            },
+        };
+        let row = sections
+            .iter_mut()
+            .flat_map(|section| &mut section.entries)
+            .find(|entry| entry.id == id);
+        let Some(row) = row else { continue };
+        for key in def.keys_for(keys) {
+            // ⇧⌘= is the ⌘+ that ⌘= stands for, and ? needs Shift on most layouts.
+            if matches!(key, "$mod+Shift+Equal" | "Shift+?") {
+                continue;
+            }
+            let Some(shown) = format_shortcut(Some(key_token(key).as_str()), platform) else {
+                continue;
+            };
+            let listed = row.shortcut.replace('↩', "↵");
+            if !listed.split(", ").any(|listed| listed == shown) {
+                row.shortcut = format!("{}, {shown}", row.shortcut);
+            }
+        }
+    }
+}

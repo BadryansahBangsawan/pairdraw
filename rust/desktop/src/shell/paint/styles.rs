@@ -65,7 +65,7 @@ impl Shell {
         ui.set_styles_open(true);
     }
 
-    pub(super) fn close_styles(&mut self) {
+    pub(in crate::shell) fn close_styles(&mut self) {
         self.paint.borrow_mut().styles.open = None;
         if let Some(window) = self.window() {
             window.global::<Paint>().set_styles_open(false);

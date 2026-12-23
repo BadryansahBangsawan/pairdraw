@@ -106,12 +106,13 @@ fn tabs_home_recent_files_settings_and_close_prompt() {
     assert!(shell.borrow().can_run("new"));
     assert!(!shell.borrow().can_run("close"));
 
-    // ⌘T opens a New file tab (Home's layout); ⌘W closes it.
-    press("t", &[Key::Control]);
+    // ⌘T opens a New file tab (Home's layout); ⌘W closes it. Home's search holds the caret and
+    // keeps both keys, so they come from the menu bar, which this backend does not have.
+    assert!(shell.borrow_mut().dispatch("new-tab"));
     assert_eq!(tabs().len(), 2);
     assert!(window.get_tabs().row_data(1).expect("tab").new_file);
     assert!(window.get_show_home());
-    press("w", &[Key::Control]);
+    assert!(shell.borrow_mut().dispatch("close"));
     assert_eq!(tabs(), vec![("Home".to_owned(), true, false, true)]);
 
     // Open… picks a file: it opens in a tab in front and goes first in the recent files.

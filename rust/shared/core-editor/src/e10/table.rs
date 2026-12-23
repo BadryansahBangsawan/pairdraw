@@ -1440,10 +1440,7 @@ pub fn tools() -> Vec<Tool> {
                 (
                     "files",
                     pipe(
-                        arr(S::Strict(vec![
-                            ("path", described(S::Str, "File path")),
-                            ("text", described(S::Str, "File text")),
-                        ])),
+                        arr(S::Obj(vec![("path", S::Str), ("text", S::Str)])),
                         vec![
                             act(Act::MinLen(1.0)),
                             desc("The linked code, each file with its path and text: stylesheets with CSS custom properties or a Tailwind v4 @theme (and components.json), or W3C design token JSON files"),
@@ -1476,10 +1473,7 @@ pub fn tools() -> Vec<Tool> {
                 (
                     "files",
                     pipe(
-                        arr(S::Strict(vec![
-                            ("path", described(S::Str, "File path")),
-                            ("text", described(S::Str, "File text")),
-                        ])),
+                        arr(S::Obj(vec![("path", S::Str), ("text", S::Str)])),
                         vec![
                             act(Act::MinLen(1.0)),
                             desc("The linked code, each file with its path and text: stylesheets with CSS custom properties or a Tailwind v4 @theme (and components.json), or W3C design token JSON files"),

@@ -12,7 +12,7 @@
  *
  * Usage: node --import=<tsx loader> rust/parity/core-engine/e10/build-inputs.ts
  */
-import { writeFileSync } from 'node:fs'
+import { readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 
 import { prng } from '../../scene-graph/core/generate.ts'
@@ -3490,9 +3490,41 @@ add(
   tool('get_node', { id: '0:3', include_text_runs: true })
 )
 
+// Inputs a gate's held-out draw found, kept as it wrote them.
+const found = readFileSync(join(import.meta.dirname, 'found-inputs.jsonl'), 'utf8').trimEnd()
+const before = scripts.length
+
+// The argument schema of every tool that no script above describes.
+for (const name of [
+  'batch_update', 'boolean_exclude', 'boolean_intersect', 'boolean_subtract', 'boolean_union',
+  'clone_node', 'combine_as_variants', 'create_collection', 'create_component', 'create_instance',
+  'create_page', 'create_shape', 'create_slice', 'create_variations', 'delete_collection',
+  'delete_node', 'delete_variable', 'describe', 'detach_instance', 'find_nodes', 'flatten_nodes',
+  'get_css', 'get_current_page', 'get_node', 'get_page_tree', 'get_reactions', 'get_selection',
+  'get_variable', 'group_nodes', 'list_collections', 'list_pages', 'list_variations',
+  'node_ancestors', 'node_bindings', 'node_bounds', 'node_children', 'node_move', 'node_resize',
+  'node_to_component', 'node_tree', 'page_bounds', 'path_flip', 'path_get', 'pick_variation',
+  'rename_node', 'reparent_node', 'rescale', 'select_nodes', 'set_blend', 'set_constraints',
+  'set_effects', 'set_layout', 'set_layout_child', 'set_locked', 'set_minmax', 'set_opacity',
+  'set_radius', 'set_rotation', 'set_stroke_align', 'set_visible', 'switch_page', 'sync_tokens',
+  'token_drift', 'ungroup_node', 'update_node'
+]) {
+  add({ op: 'toolSchema', name })
+}
+// A file of `sync_tokens` and `token_drift` may carry other keys; a tool's own arguments may not.
+const cssFile = { path: 'app.css', text: ':root { --space-pad: 8px }', name: 'app', size: 27 }
+add(tool('token_drift', { files: [cssFile] }), tool('sync_tokens', { files: [cssFile] }))
+add(
+  tool('sync_tokens', { files: [{ path: 'app.css', tex0: ':root { --space-pad: 8px }' }] }),
+  tool('sync_tokens', { files: [cssFile], extra: 1 })
+)
+// JSX that passes the transform and does not compile.
+add(...['', ' ', '()', '1 = 2', 'return (', '<Frame></Frame>;'].map((jsx) => tool('render', { jsx })))
+
 const lines = scripts.map((script) =>
   JSON.stringify({ fn: 'runEditorE10Script', args: [JSON.stringify(script)] })
 )
+lines.splice(before, 0, found)
 writeFileSync(join(import.meta.dirname, 'inputs.jsonl'), `${lines.join('\n')}\n`)
 
 

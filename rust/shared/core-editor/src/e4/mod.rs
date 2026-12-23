@@ -461,15 +461,17 @@ pub fn e4_ops(script: &mut Script, g: &mut Graph, name: &str, op: Op<'_>) -> Opt
                 &e.get_variant_options(g, &set, &property),
             ))
         })),
-        "editorFindVariantByValues" => Some(with_editor(script, |e| {
+        "editorFindVariantByValues" => Some((|| {
             let set = text(op, "setId")?;
             let values = string_record(op, "values")?;
-            e.guard("findVariantByValues")?;
-            Ok(e.find_variant_by_values(g, &set, &values).map_or_else(
-                || UNDEFINED.to_owned(),
-                |node| scene_graph::types::encode_node(&node),
-            ))
-        })),
+            with_editor(script, |e| {
+                e.guard("findVariantByValues")?;
+                Ok(e.find_variant_by_values(g, &set, &values).map_or_else(
+                    || UNDEFINED.to_owned(),
+                    |node| scene_graph::types::encode_node(&node),
+                ))
+            })
+        })()),
         "editorAddVariant" => Some(with_editor(script, |e| {
             let node = text(op, "nodeId")?;
             e.guard("addVariant")?;
@@ -589,12 +591,14 @@ pub fn e4_ops(script: &mut Script, g: &mut Graph, name: &str, op: Op<'_>) -> Opt
             e.update_enabled_libraries(g, &[], &[(library, revision, enabled)]);
             Ok(UNDEFINED.to_owned())
         })),
-        "editorDeleteEnabledLibrary" => Some(with_editor(script, |e| {
+        "editorDeleteEnabledLibrary" => Some((|| {
             let library = text(op, "libraryId")?;
-            e.guard("updateEnabledLibraries")?;
-            e.update_enabled_libraries(g, std::slice::from_ref(&library), &[]);
-            Ok(UNDEFINED.to_owned())
-        })),
+            with_editor(script, |e| {
+                e.guard("updateEnabledLibraries")?;
+                e.update_enabled_libraries(g, std::slice::from_ref(&library), &[]);
+                Ok(UNDEFINED.to_owned())
+            })
+        })()),
         "editorPushUndoEntry" => Some(with_editor(script, |e| {
             let id = text(op, "id")?;
             let label = text(op, "label")?;

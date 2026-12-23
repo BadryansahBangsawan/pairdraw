@@ -13,6 +13,8 @@ use crate::e8::value::{V, obj, s};
 pub enum S {
     /// `v.strictObject(entries)`.
     Strict(Vec<(&'static str, S)>),
+    /// `v.object(entries)`: other keys are dropped without an error.
+    Obj(Vec<(&'static str, S)>),
     /// `v.array(item)`.
     Arr(Box<S>),
     /// `v.optional(wrapped)`.
@@ -291,6 +293,7 @@ impl S {
             S::Strict(entries) => {
                 valibot::strict_object(entries.iter().map(|(key, s)| (*key, s.schema())))
             }
+            S::Obj(entries) => valibot::object(entries.iter().map(|(key, s)| (*key, s.schema()))),
             S::Arr(item) => valibot::array(item.schema()),
             S::Opt(wrapped) => valibot::optional(wrapped.schema()),
             S::OptDefault(wrapped, default) => {
@@ -329,7 +332,7 @@ impl S {
 
     fn entries(&self) -> Option<&[(&'static str, S)]> {
         match self.head() {
-            S::Strict(entries) => Some(entries),
+            S::Strict(entries) | S::Obj(entries) => Some(entries),
             _ => None,
         }
     }

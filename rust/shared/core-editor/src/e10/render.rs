@@ -48,6 +48,21 @@ fn js_error_text(error: &str) -> String {
             return error.to_owned();
         }
     }
+    // Code that does not compile: the transform's own refusals start with its rule instead.
+    if [
+        "Unexpected token '",
+        "Unexpected identifier '",
+        "Unexpected end of input",
+        "Invalid or unexpected token",
+        "Invalid left-hand side",
+        "Invalid regular expression: ",
+        "missing ) after argument list",
+    ]
+    .iter()
+    .any(|start| error.starts_with(start))
+    {
+        return format!("SyntaxError: {error}");
+    }
     if error.ends_with(" is not defined")
         || error.ends_with(" is not initialized")
         || error.contains(" before initialization")

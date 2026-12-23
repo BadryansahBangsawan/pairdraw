@@ -2133,6 +2133,10 @@ hand(
   get('0:3')
 )
 
+// These two read their values before they look for the editor.
+HAND.push([{ op: 'editorFindVariantByValues', setId: '0:3' }])
+HAND.push([{ op: 'editorDeleteEnabledLibrary' }])
+
 const EXTRA = HAND.splice(BEFORE_EXTRA)
 const lines = [...HAND, ...generated(SEED), ...EXTRA].map((ops) =>
   JSON.stringify({ fn: 'runEditorE4Script', args: [JSON.stringify(ops)] })

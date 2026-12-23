@@ -87,10 +87,32 @@ pub(crate) fn bring_back(graph: &mut Graph, layers: &[SceneNode]) -> Done<()> {
     Ok(())
 }
 
+/// `parentLocalPoint(parentId, x, y)` (`clipboard/assets.ts`): a canvas point in the parent's own
+/// coordinates.
+pub(crate) fn parent_local_point(graph: &Graph, parent: &JsString, x: f64, y: f64) -> (f64, f64) {
+    graph
+        .node(parent)
+        .and_then(|node| scene_graph::matrix::invert(&graph.world_matrix_of(node)))
+        .map_or((x, y), |inverse| {
+            scene_graph::matrix::map_point(&inverse, x, y)
+        })
+}
+
 /// `placeFiles` / `placeImageFiles` (`clipboard/assets.ts`): images and SVG side by side around a
 /// point of the canvas, as one undo step. Files that hold no image are left out; `false` when
 /// none was placed.
 pub(crate) fn place_files(app: &mut App, files: &[PlacedFile], cx: f64, cy: f64) -> Done<bool> {
+    place_assets(app, files, cx, cy, "Place files")
+}
+
+/// `placeAssets(assets, cx, cy, label)` (`clipboard/assets.ts`).
+pub(crate) fn place_assets(
+    app: &mut App,
+    files: &[PlacedFile],
+    cx: f64,
+    cy: f64,
+    label: &str,
+) -> Done<bool> {
     enum Asset<'a> {
         Svg(&'a PlacedFile, String),
         Raster(&'a PlacedFile, f64, f64),
@@ -113,12 +135,7 @@ pub(crate) fn place_files(app: &mut App, files: &[PlacedFile], cx: f64, cy: f64)
         document, editor, ..
     } = app;
     let graph = document.graph_mut();
-    let center = graph
-        .node(&parent)
-        .and_then(|node| scene_graph::matrix::invert(&graph.world_matrix_of(node)))
-        .map_or((cx, cy), |inverse| {
-            scene_graph::matrix::map_point(&inverse, cx, cy)
-        });
+    let center = parent_local_point(graph, &parent, cx, cy);
 
     let mut created: Vec<JsString> = Vec::new();
     let made: Done<()> = assets.iter().try_for_each(|asset| {
@@ -178,8 +195,20 @@ pub(crate) fn place_files(app: &mut App, files: &[PlacedFile], cx: f64, cy: f64)
         x += width + ASSET_GAP;
     }
     core_editor::e9::layout_authored_nodes(graph, &created)?;
-    lay_out(editor, graph)?;
+    push_created(editor, graph, created, label)?;
+    app.dirty = true;
+    Ok(true)
+}
 
+/// `pushCreatedNodesUndo(created, previousSelection, label)`: lays out the page, selects the new
+/// layers and makes them one undo step.
+pub(crate) fn push_created(
+    editor: &mut Editor,
+    graph: &mut Graph,
+    created: Vec<JsString>,
+    label: &str,
+) -> Done<()> {
+    lay_out(editor, graph)?;
     let mut layers = Vec::new();
     for id in &created {
         copies(graph, id, &mut layers);
@@ -189,7 +218,7 @@ pub(crate) fn place_files(app: &mut App, files: &[PlacedFile], cx: f64, cy: f64)
     let placed = created.clone();
     editor.push_undo_entry(
         graph,
-        &JsString::from("Place files"),
+        &JsString::from(label),
         move |editor, graph| {
             bring_back(graph, &layers)?;
             lay_out(editor, graph)?;
@@ -205,8 +234,7 @@ pub(crate) fn place_files(app: &mut App, files: &[PlacedFile], cx: f64, cy: f64)
             Ok(())
         },
     );
-    app.dirty = true;
-    Ok(true)
+    Ok(())
 }
 
 fn lay_out(editor: &mut Editor, graph: &mut Graph) -> Done<()> {

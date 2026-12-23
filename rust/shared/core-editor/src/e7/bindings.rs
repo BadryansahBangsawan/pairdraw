@@ -168,7 +168,11 @@ fn variable_font_family(value: &VarValue) -> Option<JsString> {
 }
 
 /// `resolvedValueBindings(graph, node, fallback)` (bindings.ts:223).
-fn resolved_value_bindings(g: &Graph, node: &SceneNode, fallback: Fallback) -> NodePatch {
+pub(crate) fn resolved_value_bindings(
+    g: &Graph,
+    node: &SceneNode,
+    fallback: Fallback,
+) -> NodePatch {
     let id = node_id(node);
     let mut updates = NodePatch::default();
     let Some(bound) = node.bound_variables.value() else {
@@ -247,7 +251,7 @@ fn run_scale(scales: &CharacterStyleOverrideVariableBindingScales, field: &str) 
 }
 
 /// `resolvedRunBindings(graph, node, fallback)` (bindings.ts:280).
-fn resolved_run_bindings(g: &Graph, node: &SceneNode, fallback: Fallback) -> NodePatch {
+pub(crate) fn resolved_run_bindings(g: &Graph, node: &SceneNode, fallback: Fallback) -> NodePatch {
     let id = node_id(node);
     let Some(runs) = node.style_runs.value() else {
         return NodePatch::default();

@@ -229,6 +229,41 @@ fn bytes_marker(value: &Value) -> Value {
     }
 }
 
+fn bytes_of(value: &Value) -> Option<Vec<u8>> {
+    let items = value.get("$bytes")?.as_array()?;
+    (items.iter())
+        .map(|byte| byte.as_u64().and_then(|byte| u8::try_from(byte).ok()))
+        .collect()
+}
+
+/// The images `embedClipboardImages` put in the payload, by the hash the layers name them by.
+fn embedded_images(payload: &Payload) -> IndexMap<JsString, Vec<u8>> {
+    fn walk(value: &Value, blobs: &[Value], found: &mut IndexMap<JsString, Vec<u8>>) {
+        match value {
+            Value::Array(items) => items.iter().for_each(|item| walk(item, blobs, found)),
+            Value::Object(entries) => {
+                let blob = (entries.get("dataBlob").and_then(Value::as_f64))
+                    .and_then(|index| blobs.get(index as usize));
+                if let (Some(hash), Some(blob)) = (entries.get("hash").and_then(bytes_of), blob) {
+                    let name: String = hash.iter().map(|byte| format!("{byte:02x}")).collect();
+                    if let Some(bytes) = bytes_of(blob) {
+                        found.entry(JsString::from(name.as_str())).or_insert(bytes);
+                    }
+                }
+                (entries.iter())
+                    .filter(|(key, _)| *key != "$bytes")
+                    .for_each(|(_, value)| walk(value, blobs, found));
+            }
+            _ => {}
+        }
+    }
+    let mut found = IndexMap::new();
+    for record in &payload.records {
+        walk(record, &payload.blobs, &mut found);
+    }
+    found
+}
+
 fn js_number_text(value: f64) -> String {
     String::from_utf16_lossy(
         &js_value::ops::to_js_string(&JsValue::Number(value)).unwrap_or_default(),
@@ -650,22 +685,42 @@ fn drop_status(props: &mut NodePatch) {
 
 impl crate::Editor {
     /// `pasteFromHTML`'s Figma half (`clipboard.ts:255`): one undoable paste of the payload's
-    /// layers. A payload with no Figma markers is a no-op, as is Copy properties' look.
+    /// layers. Copy properties' look pastes no layers; `None` when the HTML holds no payload it can
+    /// read.
+    ///
+    /// The images in the payload come along too: unlike the web app, which reads them only from its
+    /// own memory, a window that did not make the copy has nowhere else to take them from.
     pub fn paste_figma_html(
         &mut self,
         g: &mut Graph,
         html: &[u16],
         cursor: Option<(f64, f64)>,
         options: PasteOptions,
-    ) -> Result<Vec<JsString>, String> {
+    ) -> Result<Option<Vec<JsString>>, String> {
         let Some(payload) = parse_figma_clipboard(html)? else {
-            return Ok(Vec::new());
+            return Ok(None);
         };
+        let created = self.paste_figma_payload(g, &payload, cursor, options)?;
+        if !created.is_empty() {
+            for (hash, bytes) in embedded_images(&payload) {
+                g.images.entry(hash).or_insert(bytes);
+            }
+        }
+        Ok(Some(created))
+    }
+
+    fn paste_figma_payload(
+        &mut self,
+        g: &mut Graph,
+        payload: &Payload,
+        cursor: Option<(f64, f64)>,
+        options: PasteOptions,
+    ) -> R<Vec<JsString>> {
         if payload.asset_type == "STYLE_PROPERTIES" {
             return Ok(Vec::new());
         }
         self.run_batch(g, &JsString::from("Paste"), |editor, g| {
-            editor.place_figma_paste(g, &payload, cursor, options)
+            editor.place_figma_paste(g, payload, cursor, options)
         })
     }
 
@@ -680,7 +735,10 @@ impl crate::Editor {
     ) -> R<Vec<JsString>> {
         let created = match self.paste_pairdraw_html(g, html, cursor, options)? {
             Some(created) => created,
-            None => self.paste_figma_html(g, html, cursor, options)?,
+            None => match parse_figma_clipboard(html)? {
+                Some(payload) => self.paste_figma_payload(g, &payload, cursor, options)?,
+                None => Vec::new(),
+            },
         };
         let (total, missing) = super::clipboard::pattern_source_report(g, &created);
         if missing > 0 {

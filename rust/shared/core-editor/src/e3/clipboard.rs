@@ -3,9 +3,7 @@
 //! (`clipboard.ts`) with its same-document dependency import (`dependencies.ts`), paste target
 //! (`paste/target.ts`), placement (`placement.ts`) and undo (`clipboard/history.ts`).
 //!
-//! Not ported: the font load a paste starts runs after its undo step, past the end of a script. A
-//! dependency choice and pastes from another document are not reachable: a snapshot here is always
-//! of the same document.
+//! Not ported: the font load a paste starts runs after its undo step, past the end of a script.
 
 use std::rc::Rc;
 
@@ -23,10 +21,14 @@ use scene_graph::scene::variables::AppliedBoundPaints;
 use scene_graph::types::{InstanceOverrideState, JsString, NodeField, NodePatch, SceneNode, Slot};
 
 use super::Act as E3Act;
+use super::clipboard_dependencies::{
+    ClipboardImportChoice, resolved_clipboard_bindings, with_clipboard_origin,
+};
 use super::clipboard_variables::{
     ClipboardVariables, capture_clipboard_variables, style_link_value,
 };
 use super::delete::{DeletedEntry, restore_deleted_entries, snapshot_subtree};
+use crate::e7::Scope;
 use crate::{Act, Editor, R, child_ids, kind, node_id, parent_or, truthy_parent};
 
 /// A copied layer's frame and that frame's canvas box (`ClipboardSource`).
@@ -88,6 +90,19 @@ pub struct ClipboardSnapshot {
     pub applied_bound_paints: AppliedBoundPaints,
     /// `images`: the bytes of the image paints the copied layers name.
     pub images: IndexMap<JsString, Vec<u8>>,
+    /// `resolvedBindings`: by copied layer, the values its bindings showed, for a paste as is.
+    pub resolved_bindings: IndexMap<JsString, NodePatch>,
+}
+
+/// What `importClipboardDependencies` (`dependencies.ts`) hands the paste beside its layers.
+#[derive(Clone, Debug, Default)]
+pub(super) struct DependencyImport {
+    /// By a dependency's id, the component of this document it becomes.
+    pub component_matches: IndexMap<JsString, JsString>,
+    /// The copying document's root id, recorded on each dependency the paste creates.
+    pub clipboard_origin: Option<JsString>,
+    /// Whether the layers bind this document's variables and resolve them once placed.
+    pub resolve_bindings: bool,
 }
 
 /// The undo step of layers a paste created (`pushCreatedNodesUndo`, clipboard.ts:186) or of the
@@ -356,6 +371,10 @@ pub fn capture_snapshot(g: &Graph, selected: &[SceneNode]) -> R<ClipboardSnapsho
         .cloned()
         .collect();
     let variable_dependencies = capture_clipboard_variables(g, &captured);
+    let resolved_bindings = captured
+        .iter()
+        .filter_map(|id| Some((id.clone(), resolved_clipboard_bindings(g, g.node(id)?)?)))
+        .collect();
     Ok(ClipboardSnapshot {
         source_root_id: g.root_id().clone(),
         component_dependencies: deps.into_values().collect(),
@@ -366,6 +385,7 @@ pub fn capture_snapshot(g: &Graph, selected: &[SceneNode]) -> R<ClipboardSnapsho
         sources,
         applied_bound_paints: g.capture_applied_bound_paints(&captured),
         images,
+        resolved_bindings,
     })
 }
 
@@ -601,27 +621,56 @@ impl Editor {
             sources: sources.to_vec(),
             applied_bound_paints: AppliedBoundPaints::default(),
             images: images.iter().cloned().collect(),
+            resolved_bindings: IndexMap::new(),
         };
-        self.paste_pairdraw_nodes(g, &snapshot, &[], cursor, options)
+        let import = DependencyImport::default();
+        self.paste_pairdraw_nodes(g, &snapshot, &[], &import, cursor, options)
     }
 
-    /// `pasteSnapshot(snapshot, cursorPos)` (clipboard.ts:210) without options, up to the font
-    /// load it starts after its undo step.
+    /// `pasteSnapshot(snapshot, cursorPos, options)` (clipboard.ts:210), up to the font load it
+    /// starts after its undo step. `choice` is `options.dependencies`: how a copy from another
+    /// document brings its variables and styles.
     pub fn paste_snapshot(
         &mut self,
         g: &mut Graph,
         snapshot: &ClipboardSnapshot,
         cursor: Option<(f64, f64)>,
         options: PasteOptions,
+        choice: Option<&ClipboardImportChoice>,
     ) -> R<()> {
+        let own = snapshot.source_root_id == *g.root_id();
         let created = self.run_batch(g, &JsString::from("Paste"), |e, g| {
-            let deps: Vec<Tree> = snapshot
-                .component_dependencies
-                .iter()
-                .filter(|dep| g.node(&node_id(&dep.node)).is_none())
-                .cloned()
-                .collect();
-            e.paste_pairdraw_nodes(g, snapshot, &deps, cursor, options)
+            let imported = e.import_clipboard_dependencies_with_undo(g, snapshot, choice)?;
+            for (hash, bytes) in &snapshot.images {
+                if !g.images.contains_key(hash) {
+                    g.images.insert(hash.clone(), bytes.clone());
+                }
+            }
+            let ready = ClipboardSnapshot {
+                source_root_id: snapshot.source_root_id.clone(),
+                component_dependencies: Vec::new(),
+                style_definitions: Vec::new(),
+                variable_dependencies: ClipboardVariables::default(),
+                nodes: imported.nodes,
+                transforms: snapshot.transforms.clone(),
+                sources: snapshot.sources.clone(),
+                // Records from another document name its variables and modes, not the pasted ones.
+                applied_bound_paints: if own {
+                    snapshot.applied_bound_paints.clone()
+                } else {
+                    AppliedBoundPaints::default()
+                },
+                images: IndexMap::new(),
+                resolved_bindings: IndexMap::new(),
+            };
+            e.paste_pairdraw_nodes(
+                g,
+                &ready,
+                &imported.component_dependencies,
+                &imported.paste,
+                cursor,
+                options,
+            )
         })?;
         let (total, missing) = pattern_source_report(g, &created);
         if missing > 0 {
@@ -637,6 +686,7 @@ impl Editor {
         g: &mut Graph,
         source: &Tree,
         parent: &JsString,
+        origin: Option<&JsString>,
         copied: &mut IndexMap<JsString, JsString>,
         pasted: &mut Vec<JsString>,
     ) -> R<JsString> {
@@ -650,21 +700,25 @@ impl Editor {
         props.drop_key("id");
         props.drop_key("parentId");
         props.drop_key("childIds");
+        if let Some(document) = origin {
+            props.put(with_clipboard_origin(&source.node, document)?);
+        }
         let id = g.create_node(kind(&source.node), parent, &props)?;
         copied.insert(source_id, id.clone());
         pasted.push(id.clone());
         for child in &source.children {
-            Self::create_node_tree(g, child, &id, copied, pasted)?;
+            Self::create_node_tree(g, child, &id, origin, copied, pasted)?;
         }
         Ok(id)
     }
 
-    /// `pastePairdrawNodes(...)` (clipboard.ts:353) for a same-document snapshot.
+    /// `pastePairdrawNodes(...)` (clipboard.ts:353).
     fn paste_pairdraw_nodes(
         &mut self,
         g: &mut Graph,
         snapshot: &ClipboardSnapshot,
         deps: &[Tree],
+        import: &DependencyImport,
         cursor: Option<(f64, f64)>,
         options: PasteOptions,
     ) -> R<Vec<JsString>> {
@@ -684,7 +738,12 @@ impl Editor {
             .and_then(|id| g.node(id))
             .and_then(|n| n.parent_id.value().cloned().flatten());
         let mut created: Vec<JsString> = Vec::new();
-        let mut copied: IndexMap<JsString, JsString> = IndexMap::new();
+        let mut copied: IndexMap<JsString, JsString> = import
+            .component_matches
+            .iter()
+            .filter(|(_, existing)| g.node(existing).is_some())
+            .map(|(source, existing)| (source.clone(), existing.clone()))
+            .collect();
         let mut pasted: Vec<JsString> = Vec::new();
         let source_ids: Vec<Option<JsString>> = snapshot
             .sources
@@ -711,7 +770,14 @@ impl Editor {
             if copied.contains_key(&node_id(&dep.node)) {
                 continue;
             }
-            let root = Self::create_node_tree(g, dep, &page, &mut copied, &mut pasted)?;
+            let root = Self::create_node_tree(
+                g,
+                dep,
+                &page,
+                import.clipboard_origin.as_ref(),
+                &mut copied,
+                &mut pasted,
+            )?;
             dependency_roots.push(root);
         }
         for node in &snapshot.nodes {
@@ -719,6 +785,7 @@ impl Editor {
                 g,
                 node,
                 &target,
+                None,
                 &mut copied,
                 &mut pasted,
             )?);
@@ -762,6 +829,12 @@ impl Editor {
         let copies: Vec<(JsString, JsString)> =
             copied.iter().map(|(k, v)| (k.clone(), v.clone())).collect();
         g.keep_pasted_bound_paints(&copies, &snapshot.applied_bound_paints)?;
+        // Variables of this document can give the layers other values than the copied ones.
+        if import.resolve_bindings {
+            let subtrees = dependency_roots.iter().chain(&created).cloned().collect();
+            let affected = self.reconcile_variable_layouts(g, &Scope::Subtrees(subtrees))?;
+            crate::e6::load_bound_fonts(g, &affected)?;
+        }
         if !dependency_roots.is_empty() {
             let step = Rc::new(CreatedStep {
                 snapshots: collect_subtrees(g, &dependency_roots),
@@ -973,7 +1046,7 @@ impl Editor {
 
     /// `viewportRect()` (placement.ts:141).
     fn viewport_rect(&self) -> Option<Bounds> {
-        let (width, height) = crate::view::VIEWPORT;
+        let (width, height) = self.viewport_size;
         if width <= 0.0 || height <= 0.0 {
             return None;
         }

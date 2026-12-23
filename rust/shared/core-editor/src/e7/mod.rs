@@ -5,7 +5,7 @@
 //! The slice keeps no state of its own, so `Editor` has no field for it; its undo steps are the
 //! [`Act`]s below.
 
-mod bindings;
+pub(crate) mod bindings;
 mod design;
 pub mod fixes;
 mod icon_render;

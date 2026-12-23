@@ -17,11 +17,14 @@ use scene_graph::types::{
     Record, SceneNode, Slot, StyleRun, TextBoundVariables, TextBoundVariablesEntry,
 };
 
-use super::clipboard::{ClipboardSnapshot, Tree};
+use super::clipboard::{ClipboardSnapshot, DependencyImport, Tree};
+use super::clipboard_dependencies::{
+    ClipboardImportChoice, detach_tree, match_clipboard_components,
+};
 use super::clipboard_variables::{
     ImportedVariables, apply_existing_styles, clear_style_link, import_clipboard_variables,
-    match_clipboard_collections, match_clipboard_styles, remap_clipboard_variable_bindings,
-    style_creation_patch, style_link_value,
+    match_clipboard_collections, match_clipboard_styles, numbered_name,
+    remap_clipboard_variable_bindings, style_creation_patch, style_link_value,
 };
 use super::{fig_paste, pairdraw};
 use crate::e6::style::{ALL_KEYS, own, remove_key};
@@ -366,10 +369,10 @@ fn source_from_html_html(html: &[u16]) -> R<Option<(SceneNode, IndexMap<JsString
 }
 
 /// What `importClipboardDependencies` brings for a snapshot.
-struct ClipboardDependencyImport {
-    nodes: Vec<Tree>,
-    /// Whether the layers bind this document's variables and must resolve them once placed.
-    resolve_bindings: bool,
+pub(super) struct ClipboardDependencyImport {
+    pub nodes: Vec<Tree>,
+    pub component_dependencies: Vec<Tree>,
+    pub paste: DependencyImport,
 }
 
 fn style_source_id(node: &SceneNode) -> Option<&JsString> {
@@ -405,23 +408,51 @@ fn remap_tree(
 }
 
 impl Editor {
-    /// `importClipboardDependenciesWithUndo(ctx, snapshot, { mode: 'import' })`
+    /// `importClipboardDependenciesWithUndo(ctx, snapshot, choice)`
     /// (`clipboard/dependencies.ts:40`): a same-document copy arrives with its layers; a foreign
-    /// one imports its styles and variables (or reuses this document's by name), remaps the
-    /// layers' bindings and applies the reusing styles' values, with one undo step for each
-    /// import.
-    fn import_clipboard_dependencies_with_undo(
+    /// one imports its styles and variables (or, with a choice, reuses this document's by name
+    /// unless it adds them renamed), remaps the layers' bindings and applies the reusing styles'
+    /// values, with one undo step for each import. As is, it keeps the values its layers showed.
+    pub(super) fn import_clipboard_dependencies_with_undo(
         &mut self,
         g: &mut Graph,
         snapshot: &ClipboardSnapshot,
+        choice: Option<&ClipboardImportChoice>,
     ) -> R<ClipboardDependencyImport> {
         if &snapshot.source_root_id == g.root_id() {
             return Ok(ClipboardDependencyImport {
                 nodes: snapshot.nodes.clone(),
-                resolve_bindings: false,
+                component_dependencies: snapshot
+                    .component_dependencies
+                    .iter()
+                    .filter(|tree| g.node(&crate::node_id(&tree.node)).is_none())
+                    .cloned()
+                    .collect(),
+                paste: DependencyImport::default(),
             });
         }
-        let style_matches = match_clipboard_styles(g, &snapshot.style_definitions);
+        if choice == Some(&ClipboardImportChoice::AsIs) {
+            let detach = |trees: &[Tree]| {
+                trees
+                    .iter()
+                    .map(|tree| detach_tree(tree, &snapshot.resolved_bindings))
+                    .collect()
+            };
+            return Ok(ClipboardDependencyImport {
+                nodes: detach(&snapshot.nodes),
+                component_dependencies: detach(&snapshot.component_dependencies),
+                paste: DependencyImport::default(),
+            });
+        }
+        let style_matches = match choice {
+            Some(_) => match_clipboard_styles(g, &snapshot.style_definitions),
+            None => IndexMap::new(),
+        };
+        let mut taken_style_names: Vec<JsString> = g
+            .nodes()
+            .filter(|node| node.shared_style_type.value().is_some_and(Option::is_some))
+            .filter_map(|node| node.name.value().cloned())
+            .collect();
         let mut style_ids: IndexMap<JsString, JsString> = IndexMap::new();
         let mut existing_styles: IndexMap<JsString, SceneNode> = IndexMap::new();
         let mut style_snapshots: Vec<SceneNode> = Vec::new();
@@ -430,7 +461,9 @@ impl Editor {
             let Some(source_style_id) = style_source_id(definition) else {
                 continue;
             };
-            if let Some(matched) = style_matches.get(source_style_id)
+            let renamed = ClipboardImportChoice::adds_renamed(choice, source_style_id);
+            if !renamed
+                && let Some(matched) = style_matches.get(source_style_id)
                 && let Some(match_source) = style_source_id(matched)
             {
                 style_ids.insert(source_style_id.clone(), match_source.clone());
@@ -438,7 +471,11 @@ impl Editor {
                 continue;
             }
             let pasted_style_id = JsString::from(self.next_uuid().as_str());
-            let name = definition.name.value().cloned().unwrap_or_default();
+            let mut name = definition.name.value().cloned().unwrap_or_default();
+            if renamed {
+                name = numbered_name(&name, &taken_style_names);
+            }
+            taken_style_names.push(name.clone());
             let patch = style_creation_patch(definition, &name, &pasted_style_id);
             let kind = crate::kind(definition).to_owned();
             let created =
@@ -449,16 +486,30 @@ impl Editor {
             style_ids.insert(source_style_id.clone(), pasted_style_id);
             style_snapshots.push(pasted);
         }
-        let merges = match_clipboard_collections(g, &snapshot.variable_dependencies.collections);
-        let renamed: IndexSet<JsString> = IndexSet::new();
+        let collections = &snapshot.variable_dependencies.collections;
+        let renamed: IndexSet<JsString> = collections
+            .iter()
+            .map(|collection| collection.id.clone())
+            .filter(|id| ClipboardImportChoice::adds_renamed(choice, id))
+            .collect();
+        let mut merges = match choice {
+            Some(_) => match_clipboard_collections(g, collections),
+            None => IndexMap::new(),
+        };
+        merges.retain(|id, _| !renamed.contains(id));
         let variables =
             import_clipboard_variables(g, &snapshot.variable_dependencies, &merges, &renamed)?;
-        let nodes = snapshot
-            .nodes
-            .iter()
-            .map(|tree| remap_tree(g, tree, &variables, &style_ids, &existing_styles))
-            .collect::<R<Vec<Tree>>>()?;
+        let remap = |trees: &[Tree]| {
+            trees
+                .iter()
+                .map(|tree| remap_tree(g, tree, &variables, &style_ids, &existing_styles))
+                .collect::<R<Vec<Tree>>>()
+        };
+        let nodes = remap(&snapshot.nodes)?;
+        let component_dependencies = remap(&snapshot.component_dependencies)?;
         variables.apply(g)?;
+        let component_matches =
+            match_clipboard_components(g, &snapshot.source_root_id, &component_dependencies);
         if !style_snapshots.is_empty() {
             let forward = style_snapshots.clone();
             let inverse: Vec<JsString> = style_snapshots
@@ -495,7 +546,12 @@ impl Editor {
         );
         Ok(ClipboardDependencyImport {
             nodes,
-            resolve_bindings: !snapshot.variable_dependencies.variables.is_empty(),
+            component_dependencies,
+            paste: DependencyImport {
+                component_matches,
+                clipboard_origin: Some(snapshot.source_root_id.clone()),
+                resolve_bindings: !snapshot.variable_dependencies.variables.is_empty(),
+            },
         })
     }
 
@@ -595,12 +651,16 @@ impl Editor {
             return Ok(0);
         }
         let changed = self.run_batch(g, &JsString::from(LABEL), |e, g| {
-            let dependencies = e.import_clipboard_dependencies_with_undo(g, snapshot)?;
+            let choice = ClipboardImportChoice::Import {
+                add_renamed: Vec::new(),
+            };
+            let dependencies =
+                e.import_clipboard_dependencies_with_undo(g, snapshot, Some(&choice))?;
             let Some(source) = dependencies.nodes.first() else {
                 return Ok(Vec::new());
             };
             let pasted = e.apply_pasted_properties(g, &source.node, &snapshot.images, &targets)?;
-            if dependencies.resolve_bindings && !pasted.is_empty() {
+            if dependencies.paste.resolve_bindings && !pasted.is_empty() {
                 e.resolve_property_bindings(g, &pasted)?;
             }
             Ok(pasted)

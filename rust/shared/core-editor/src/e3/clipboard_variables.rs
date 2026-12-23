@@ -50,7 +50,7 @@ fn is_library(collection: &Collection) -> bool {
 }
 
 /// `numberedName(name, taken)` (`scene-graph/src/naming.ts:5`).
-fn numbered_name(name: &JsString, taken: &[JsString]) -> JsString {
+pub(super) fn numbered_name(name: &JsString, taken: &[JsString]) -> JsString {
     if !taken.contains(name) {
         return name.clone();
     }

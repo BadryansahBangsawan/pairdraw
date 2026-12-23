@@ -14,7 +14,7 @@
 //! - `core_editor::e9::svg::create_svg_nodes` for SVG paste and Place SVG.
 //! - `core_editor::e3::pairdraw::paste_pairdraw_html` and
 //!   `core_editor::e3::fig_paste::paste_figma_html` for external Pairdraw / Figma HTML paste.
-//! - In-app copy/paste between documents runs through `scene_graph::scene::transfer`.
+//! - `core_editor::e9::build_figma_clipboard_html` for what Copy writes on the system clipboard.
 
 use std::cell::RefCell;
 use std::collections::HashMap;
@@ -22,8 +22,8 @@ use std::rc::Rc;
 
 use app_clipboard::{
     BuiltCode, ClipboardApp, ClipboardCommand, ClipboardHost, CodeBuildError, CodeBuilder, Flow,
-    ImportPrompt, Json, Notice, NoticeLevel, NoticeSink, OsClipboard, PendingPaste, Thrown, Vector,
-    WebCaptureInfo, WebCaptureRead, WebClipboardSupport,
+    ImportPrompt, Json, Notice, NoticeKind, NoticeLevel, NoticeSink, OsClipboard, PendingPaste,
+    Thrown, Vector, WebCaptureInfo, WebCaptureRead, WebClipboardSupport,
 };
 use app_editor_extras::place::files::{IMPORTABLE_RASTER_TYPES, PlacedFile, place_image_file};
 use dom_css_import::{DesignDocument, DesignElement, DesignNode, StyleMap};
@@ -32,12 +32,11 @@ use scene_graph::scene::transfer::{
     GraphTransferInput, apply_graph_transfer, capture_transferred_state, prepare_graph_transfer,
     remove_graph_transfer,
 };
-use scene_graph::types::{
-    JsString, NodeField, NodePatch, NodeType, SceneNode, SharedStyleType, Slot,
-};
+use scene_graph::types::{JsString, NodeField, NodePatch, NodeType, SceneNode, Slot};
 use serde_json::{Map, Value, json};
 
 use crate::App;
+use crate::shell::canvas_input::drops;
 
 /// The pasteboard with the images a paste event's `clipboardData.files` carries, which the shared
 /// clipboard flow does not read.
@@ -383,16 +382,11 @@ pub fn json_to_design_document(value: &Json) -> DesignDocument {
     DesignDocument { children }
 }
 
-/// An in-app copied graph snapshot stored between Copy and Paste (supports cross-document paste).
+/// The layers of the last copy, kept beside the system clipboard's for a paste in this window.
 pub struct InAppSnapshot {
-    pub source_root_id: JsString,
-    pub graph: Graph,
-    pub root_ids: Vec<JsString>,
+    pub layers: core_editor::e3::ClipboardSnapshot,
+    /// Copy properties: a paste skips the layers and Paste properties reads them.
     pub properties_only: bool,
-    pub plain_text: String,
-    pub core_snapshot: Option<core_editor::e3::ClipboardSnapshot>,
-    /// Every copied layer as the editor pastes it back into its own document.
-    pub layers: Option<core_editor::e3::ClipboardSnapshot>,
 }
 
 /// Holds built code graphs referenced by opaque handle IDs inside `CodeBuilder` / `ClipboardHost`.
@@ -492,6 +486,8 @@ pub struct DesktopClipboard {
     pub last_snapshot: Option<InAppSnapshot>,
     pub built_code: Rc<RefCell<BuiltCodeStore>>,
     pub pending_paste: Option<PendingPaste>,
+    /// Why the paste that just ran brought nothing, for the notice the flow leaves out.
+    pub problem: Option<NoticeKind>,
     pub uuid_seq: u64,
 }
 
@@ -507,157 +503,83 @@ impl DesktopClipboard {
             .unwrap_or_else(|| format!("00000000-0000-4000-8000-{:012}", self.uuid_seq))
     }
 
-    /// Captures the selected layers of `app` into `self.last_snapshot`.
+    /// `randomInt()`: what tells one copy from another, also between windows. A build without
+    /// randomness counts its copies.
+    fn next_paste_id(&mut self) -> f64 {
+        self.uuid_seq += 1;
+        match scene_graph::scene::uuid::random_uuid_bytes() {
+            Some(bytes) => {
+                scene_graph::random::random_int(&mut |buffer| buffer.copy_from_slice(&bytes[..4]))
+            }
+            None => self.uuid_seq as f64,
+        }
+    }
+
+    /// `prepareCopy(selectedNodes, options)` (`editor/clipboard/copy.ts`): the selected layers of
+    /// `app` as Figma's clipboard HTML, which any window, Figma and the web app read, and
+    /// `self.last_snapshot`.
     pub fn capture_selection(&mut self, app: &App, properties_only: bool) -> Result<Json, String> {
         let graph = app.document.graph();
-        let selected: Vec<JsString> = app.editor.state.selected_ids.clone();
+        let selected: Vec<SceneNode> = (app.editor.state.selected_ids.iter())
+            .filter_map(|id| graph.node(id).cloned())
+            .collect();
         if selected.is_empty() {
             return Ok(json!({ "html": "", "plainText": "" }));
         }
-        let ids: scene_graph::scene::IdGen =
-            Rc::new(RefCell::new(|_: &Graph| pen::read::ids::generate_id()));
-        let mut target = Graph::new(ids)?;
-        let page = target
-            .get_pages(false)
-            .first()
-            .cloned()
-            .ok_or_else(|| "Clipboard graph has no page.".to_owned())?;
-        let namespace = self.next_namespace();
-        let plan = prepare_graph_transfer(&GraphTransferInput {
-            source: graph,
-            root_ids: &selected,
-            dependency_page_ids: &[],
-            target: &target,
-            parent_id: &page,
-            namespace: &namespace,
-        })?;
-        apply_graph_transfer(&mut target, &plan)?;
-        let plain_text = selected
-            .iter()
-            .filter_map(|id| graph.node(id))
-            .map(|node| {
-                if let Some(text) = node.text.value() {
-                    text.spelled()
-                } else {
-                    node.name.value().map(|n| n.spelled()).unwrap_or_default()
-                }
-            })
-            .filter(|text| !text.is_empty())
+        let layers = core_editor::e3::clipboard::capture_snapshot(graph, &selected)?;
+        let plain_text = (layers.nodes.iter())
+            .map(|tree| tree.node.name.value().map(JsString::spelled))
+            .map(Option::unwrap_or_default)
             .collect::<Vec<_>>()
             .join("\n");
-        let snapshot_json = json!({
-            "inApp": true,
-            "sourceRootId": graph.root_id().spelled(),
-            "properties": properties_only,
-            "count": plan.root_ids.len(),
-        });
-        // Wrap with Pairdraw clipboard markers so `is_design_clipboard_html` recognizes it.
-        let marker_html = format!(
-            "<meta charset=\"utf-8\"><!--(pairdraw)in-app:{}(/pairdraw)-->{}",
-            self.uuid_seq, plain_text
-        );
-        let selected_nodes: Vec<SceneNode> = selected
-            .iter()
-            .filter_map(|id| graph.node(id).cloned())
-            .collect();
-        let layers = core_editor::e3::clipboard::capture_snapshot(graph, &selected_nodes).ok();
-        let core_snapshot = layers.clone().filter(|_| selected_nodes.len() == 1);
-        self.last_snapshot = Some(InAppSnapshot {
-            source_root_id: graph.root_id().clone(),
-            graph: target,
-            root_ids: plan.root_ids,
+        let (shape_text, font_digests) =
+            core_export::fig_write_runtime(Some(core_font_host::process_host()?));
+        let html = core_editor::e9::build_figma_clipboard_html(
+            &layers,
+            &graph.document_color_space,
             properties_only,
-            plain_text: plain_text.clone(),
-            core_snapshot,
-            layers,
+            self.next_paste_id(),
+            Some(&*shape_text),
+            &*font_digests,
+        )?;
+        let snapshot = json!({
+            "inApp": true,
+            "sourceRootId": layers.source_root_id.spelled(),
+            "properties": properties_only,
+            "count": layers.nodes.len(),
         });
-        Ok(json!({
-            "html": marker_html,
-            "plainText": plain_text,
-            "snapshot": snapshot_json,
-        }))
+        self.last_snapshot = Some(InAppSnapshot {
+            layers,
+            properties_only,
+        });
+        Ok(json!({ "html": html, "plainText": plain_text, "snapshot": snapshot }))
     }
 }
 
-/// Builds a `ClipboardImportPlan` JSON for an in-app snapshot pasted into `target`.
-#[must_use]
-pub fn plan_in_app_import(target: &Graph, snapshot: &InAppSnapshot) -> Json {
-    if snapshot.source_root_id == *target.root_id() {
-        return json!({ "collections": [], "styles": [] });
-    }
-    let collections: Vec<Value> = snapshot
-        .graph
-        .vars()
-        .collections()
-        .values()
+/// `planClipboardImport(graph, snapshot)` as the JSON `app-clipboard` passes across its seams.
+fn import_plan_json(plan: &core_editor::e3::ClipboardImportPlan) -> Json {
+    let existing = |existing: &Option<(JsString, JsString)>| match existing {
+        Some((id, name)) => json!({ "id": id.spelled(), "name": name.spelled() }),
+        None => Value::Null,
+    };
+    let collections: Vec<Value> = (plan.collections.iter())
         .map(|collection| {
-            let name = collection.name.spelled();
-            let existing = target
-                .vars()
-                .collections()
-                .values()
-                .find(|other| other.name == collection.name)
-                .map(|other| {
-                    json!({
-                        "id": other.id.spelled(),
-                        "name": other.name.spelled(),
-                    })
-                });
-            let variable_count = snapshot
-                .graph
-                .vars()
-                .variables()
-                .values()
-                .filter(|v| v.collection_id == collection.id)
-                .count();
             json!({
                 "id": collection.id.spelled(),
-                "name": name,
-                "variableCount": variable_count,
-                "existing": existing,
+                "name": collection.name.spelled(),
+                "variableCount": collection.variable_count,
+                "existing": existing(&collection.existing),
             })
         })
         .collect();
-    let styles: Vec<Value> = snapshot
-        .graph
-        .nodes()
-        .filter(|node| {
-            node.shared_style_type
-                .value()
-                .and_then(|s| s.as_ref())
-                .is_some()
-        })
-        .filter_map(|node| {
-            let style_type = node.shared_style_type.value()?.as_ref()?;
-            let type_str = match style_type {
-                SharedStyleType::Fill => "FILL",
-                SharedStyleType::Text => "TEXT",
-                SharedStyleType::Effect => "EFFECT",
-                SharedStyleType::Grid => "GRID",
-            };
-            let source_id = node.source.value().and_then(|s| s.id.as_ref())?;
-            let existing = target
-                .nodes()
-                .find(|other| {
-                    other.name == node.name
-                        && other.shared_style_type.value().and_then(|s| s.as_ref())
-                            == Some(style_type)
-                        && other.source.value().and_then(|s| s.id.as_ref()).is_some()
-                })
-                .and_then(|other| {
-                    other.source.value().and_then(|s| s.id.as_ref()).map(|id| {
-                        json!({
-                            "id": id.spelled(),
-                            "name": other.name.value().map(|n| n.spelled()).unwrap_or_default(),
-                        })
-                    })
-                });
-            Some(json!({
-                "id": source_id.spelled(),
-                "name": node.name.value().map(|n| n.spelled()).unwrap_or_default(),
-                "type": type_str,
-                "existing": existing,
-            }))
+    let styles: Vec<Value> = (plan.styles.iter())
+        .map(|style| {
+            json!({
+                "id": style.id.spelled(),
+                "name": style.name.spelled(),
+                "type": style.type_.as_str(),
+                "existing": existing(&style.existing),
+            })
         })
         .collect();
     json!({ "collections": collections, "styles": styles })
@@ -876,6 +798,54 @@ fn paste_options(options: &Json) -> core_editor::e3::PasteOptions {
     }
 }
 
+/// `PasteOptions.dependencies`: the import question's answer, `None` when nothing was asked.
+fn import_choice(options: &Json) -> Option<core_editor::e3::ClipboardImportChoice> {
+    let choice = options.get("dependencies")?;
+    match choice.get("mode").and_then(Value::as_str)? {
+        "as-is" => Some(core_editor::e3::ClipboardImportChoice::AsIs),
+        "import" => Some(core_editor::e3::ClipboardImportChoice::Import {
+            add_renamed: (choice.get("resolutions").and_then(Value::as_object))
+                .into_iter()
+                .flatten()
+                .filter(|(_, resolution)| resolution.as_str() == Some("add-renamed"))
+                .map(|(id, _)| JsString::from(id.as_str()))
+                .collect(),
+        }),
+        _ => None,
+    }
+}
+
+/// Runs a paste of the editor against the canvas as it is on screen, its text measured with its
+/// fonts loaded.
+fn paste_layers<T>(
+    app: &mut App,
+    paste: impl FnOnce(&mut core_editor::Editor, &mut Graph) -> Result<T, String>,
+) -> Result<T, String> {
+    app.sync_view();
+    let App {
+        document,
+        render,
+        editor,
+        viewport,
+        dirty,
+        ..
+    } = app;
+    editor.set_viewport_size(viewport.width, viewport.height);
+    let graph = document.graph_mut();
+    let page = editor.state.current_page_id.clone();
+    let _ = render.prepare(graph, &page);
+    let pasted = {
+        let _measurer = render.font_host().map(|host| host.install());
+        paste(editor, graph)?
+    };
+    // The pasted text can use fonts this document did not.
+    let _ = render.prepare(graph, &page);
+    let _measurer = render.font_host().map(|host| host.install());
+    core_editor::layout::compute_all_layouts(&mut editor.layout, graph, Some(&page))?;
+    *dirty = true;
+    Ok(pasted)
+}
+
 /// Concrete `ClipboardHost` over `App` and [`DesktopClipboard`].
 pub struct DesktopClipboardHost<'a> {
     pub app: &'a mut App,
@@ -883,36 +853,12 @@ pub struct DesktopClipboardHost<'a> {
 }
 
 impl DesktopClipboardHost<'_> {
-    /// `pasteSnapshot` of layers copied from this document, or that replace the selection.
-    /// `false` leaves layers from another document to the graph transfer.
-    fn paste_own_layers(&mut self, cursor: Option<Vector>, options: &Json) -> Result<bool, Thrown> {
-        let options = paste_options(options);
-        let Some(copied) = self.clipboard.last_snapshot.as_ref() else {
-            return Ok(false);
-        };
-        let own = copied.source_root_id == *self.app.document.graph().root_id();
-        if !own && !options.replace_selection && !options.replace_in_instance {
-            return Ok(false);
+    /// Remembers a failed paste, which the shared flow reports only as "not pasted".
+    fn noted<T>(&mut self, result: Result<T, String>) -> Result<T, Thrown> {
+        if result.is_err() {
+            self.clipboard.problem = Some(NoticeKind::ClipboardAccessBlocked);
         }
-        let Some(layers) = copied.layers.as_ref() else {
-            return Ok(false);
-        };
-        let App {
-            document,
-            render,
-            editor,
-            dirty,
-            ..
-        } = &mut *self.app;
-        let graph = document.graph_mut();
-        let page = editor.state.current_page_id.clone();
-        let _ = render.prepare(graph, &page);
-        let _measurer = render.font_host().map(|host| host.install());
-        editor
-            .paste_snapshot(graph, layers, cursor.map(|at| (at.x, at.y)), options)
-            .map_err(Thrown::error)?;
-        *dirty = true;
-        Ok(true)
+        result.map_err(Thrown::error)
     }
 }
 
@@ -949,9 +895,12 @@ impl ClipboardHost for DesktopClipboardHost<'_> {
 
     fn plan_clipboard_import(&self, snapshot: &Json) -> Result<Json, Thrown> {
         if snapshot.get("inApp").and_then(Value::as_bool) == Some(true)
-            && let Some(in_app) = self.clipboard.last_snapshot.as_ref()
+            && let Some(copied) = self.clipboard.last_snapshot.as_ref()
         {
-            return Ok(plan_in_app_import(self.app.document.graph(), in_app));
+            return Ok(import_plan_json(&core_editor::e3::plan_clipboard_import(
+                self.app.document.graph(),
+                &copied.layers,
+            )));
         }
         Ok(json!({ "collections": [], "styles": [] }))
     }
@@ -962,42 +911,18 @@ impl ClipboardHost for DesktopClipboardHost<'_> {
         cursor: Option<Vector>,
         options: &Json,
     ) -> Result<(), Thrown> {
-        if html.contains("<!--(pairdraw)in-app:") {
-            if self.paste_own_layers(cursor, options)? {
-                return Ok(());
-            }
-            let namespace = self.clipboard.next_namespace();
-            if let Some(in_app) = self.clipboard.last_snapshot.take() {
-                let res = transfer_into_app(
-                    self.app,
-                    &in_app.graph,
-                    &in_app.root_ids,
-                    "Paste",
-                    cursor,
-                    &namespace,
-                );
-                self.clipboard.last_snapshot = Some(in_app);
-                res.map_err(Thrown::error)?;
-                return Ok(());
-            }
-            return Err(Thrown::error("Nothing is in the in-app clipboard."));
-        }
         let units: Vec<u16> = html.encode_utf16().collect();
         let pos = cursor.map(|v| (v.x, v.y));
         let options = paste_options(options);
-        let graph = self.app.document.graph_mut();
-        let handled = self
-            .app
-            .editor
-            .paste_pairdraw_html(graph, &units, pos, options)
-            .map_err(Thrown::error)?;
-        if handled.is_none() {
-            self.app
-                .editor
-                .paste_figma_html(graph, &units, pos, options)
-                .map_err(Thrown::error)?;
+        let pasted = paste_layers(self.app, |editor, graph| {
+            match editor.paste_pairdraw_html(graph, &units, pos, options)? {
+                Some(created) => Ok(Some(created)),
+                None => editor.paste_figma_html(graph, &units, pos, options),
+            }
+        });
+        if self.noted(pasted)?.is_none() && app_clipboard::is_layer_clipboard_html(html) {
+            self.clipboard.problem = Some(NoticeKind::ClipboardMissingDesignData);
         }
-        self.app.dirty = true;
         Ok(())
     }
 
@@ -1007,24 +932,19 @@ impl ClipboardHost for DesktopClipboardHost<'_> {
         cursor: Option<Vector>,
         options: &Json,
     ) -> Result<(), Thrown> {
-        if self.paste_own_layers(cursor, options)? {
-            return Ok(());
-        }
-        let namespace = self.clipboard.next_namespace();
-        let Some(in_app) = self.clipboard.last_snapshot.take() else {
+        let Some(copied) = self.clipboard.last_snapshot.as_ref() else {
             return Err(Thrown::error("No clipboard snapshot available."));
         };
-        let res = transfer_into_app(
-            self.app,
-            &in_app.graph,
-            &in_app.root_ids,
-            "Paste",
-            cursor,
-            &namespace,
-        );
-        self.clipboard.last_snapshot = Some(in_app);
-        res.map_err(Thrown::error)?;
-        Ok(())
+        if copied.properties_only {
+            return Ok(());
+        }
+        let choice = import_choice(options);
+        let options = paste_options(options);
+        let pasted = paste_layers(self.app, |editor, graph| {
+            let cursor = cursor.map(|at| (at.x, at.y));
+            editor.paste_snapshot(graph, &copied.layers, cursor, options, choice.as_ref())
+        });
+        self.noted(pasted)
     }
 
     fn paste_plain_text(
@@ -1099,53 +1019,29 @@ impl ClipboardHost for DesktopClipboardHost<'_> {
     }
 
     fn paste_svg(&mut self, markup: &str, x: f64, y: f64) -> Result<bool, Thrown> {
-        let parent = self.app.editor.state.current_page_id.clone();
-        let options = core_editor::e9::svg::Options {
-            x: Some(x),
-            y: Some(y),
-            ..Default::default()
+        let file = PlacedFile {
+            name: String::new(),
+            type_: "image/svg+xml".to_owned(),
+            bytes: markup.as_bytes().to_vec(),
         };
-        let created = core_editor::e9::svg::create_svg_nodes(
-            self.app.document.graph_mut(),
-            &parent,
-            markup,
-            &options,
-        )
-        .map_err(Thrown::error)?;
-        let Some(id) = created else {
-            return Ok(false);
-        };
-        let _ = core_editor::layout::compute_all_layouts(
-            &mut self.app.editor.layout,
-            self.app.document.graph_mut(),
-            Some(&parent),
-        );
-        self.app.editor.set_selected_ids(vec![id]);
-        self.app.dirty = true;
-        Ok(true)
+        let placed = drops::place_assets(self.app, &[file], x, y, "Paste SVG");
+        self.noted(placed)
     }
 
     fn paste_mermaid(&mut self, text: &str, x: f64, y: f64) -> Result<bool, Thrown> {
         let chart =
             mermaid::parse_flowchart(text).map_err(|error| Thrown::error(error.to_string()))?;
-        let parent = self.app.editor.state.current_page_id.clone();
+        let parent = resolve_paste_target(self.app);
+        let graph = self.app.document.graph_mut();
+        let (x, y) = drops::parent_local_point(graph, &parent, x, y);
         let placement = core_mermaid_layers::Placement::Center { x, y };
-        let added = core_mermaid_layers::add_flowchart(
-            self.app.document.graph_mut(),
-            &parent,
-            &chart,
-            placement,
-        )
-        .map_err(Thrown::error)?;
+        let added = core_mermaid_layers::add_flowchart(graph, &parent, &chart, placement)
+            .map_err(Thrown::error)?;
         if added.ids.is_empty() {
             return Ok(false);
         }
-        let _ = core_editor::layout::compute_all_layouts(
-            &mut self.app.editor.layout,
-            self.app.document.graph_mut(),
-            Some(&parent),
-        );
-        self.app.editor.set_selected_ids(added.ids);
+        let editor = &mut self.app.editor;
+        drops::push_created(editor, graph, added.ids, "Paste Mermaid").map_err(Thrown::error)?;
         self.app.dirty = true;
         Ok(true)
     }
@@ -1231,17 +1127,12 @@ impl ClipboardHost for DesktopClipboardHost<'_> {
     }
 
     fn paste_properties_from_snapshot(&mut self, _snapshot: &Json) -> Result<(), Thrown> {
-        let Some(core_snapshot) = self
-            .clipboard
-            .last_snapshot
-            .as_ref()
-            .and_then(|snap| snap.core_snapshot.clone())
-        else {
+        let Some(copied) = self.clipboard.last_snapshot.as_ref() else {
             return Ok(());
         };
         self.app
             .editor
-            .paste_properties_from_snapshot(self.app.document.graph_mut(), &core_snapshot)
+            .paste_properties_from_snapshot(self.app.document.graph_mut(), &copied.layers)
             .map(|_| ())
             .map_err(Thrown::error)
     }
@@ -1303,7 +1194,7 @@ impl ClipboardHost for DesktopClipboardHost<'_> {
         let _ = self
             .app
             .editor
-            .delete_nodes(self.app.document.graph_mut(), &ids, None);
+            .delete_nodes(self.app.document.graph_mut(), &ids, Some(Vec::new()));
         self.app.dirty = true;
     }
 
@@ -1348,6 +1239,8 @@ pub fn run_clipboard_command(
     let mut notices = CollectingNoticeSink::default();
     // Split borrow: execute on a local `ClipboardApp` and write back.
     let mut runner = clipboard.app.clone();
+    clipboard.problem = None;
+    let has_selection = !app.editor.state.selected_ids.is_empty();
     let mut host = DesktopClipboardHost { app, clipboard };
     let flow = runner
         .execute(
@@ -1361,11 +1254,33 @@ pub fn run_clipboard_command(
         )
         .map_err(|error| error.message);
     clipboard.app = runner;
-    match flow? {
+    let flow = flow?;
+    // The flow only says that it did nothing; layers not copied or pasted are worth a word.
+    if matches!(flow, Flow::Done(false)) {
+        let blocked = match command {
+            ClipboardCommand::Copy | ClipboardCommand::Cut => has_selection,
+            ClipboardCommand::Paste => os.read_text().is_err(),
+        };
+        if blocked {
+            clipboard.problem = Some(NoticeKind::ClipboardAccessBlocked);
+        }
+    }
+    tell_problem(clipboard, &mut notices);
+    match flow {
         Flow::Done(_) => Ok((None, notices.notices)),
         Flow::NeedsImport { prompt, pending } => {
             clipboard.pending_paste = Some(*pending);
             Ok((Some(prompt), notices.notices))
+        }
+    }
+}
+
+/// Adds the notice for a paste that brought nothing, once.
+fn tell_problem(clipboard: &mut DesktopClipboard, notices: &mut CollectingNoticeSink) {
+    if let Some(kind) = clipboard.problem.take() {
+        let notice = Notice::new(NoticeLevel::Error, kind);
+        if !(notices.notices.iter()).any(|(_, message)| *message == notice.message_en()) {
+            notices.notice(notice);
         }
     }
 }
@@ -1382,6 +1297,7 @@ pub fn run_paste_to_replace(
     let mut host = DesktopClipboardHost { app, clipboard };
     let flow = runner.paste_to_replace(&mut host, &mut web, &mut notices, os);
     clipboard.app = runner;
+    tell_problem(clipboard, &mut notices);
     match flow {
         Flow::Done(()) => (None, notices.notices),
         Flow::NeedsImport { prompt, pending } => {
@@ -1476,6 +1392,7 @@ pub fn run_clipboard_action(
         },
     };
     clipboard.app = runner;
+    tell_problem(clipboard, &mut notices);
     done.map_err(|error| error.message)?;
     match flow {
         Flow::Done(()) => Ok((None, notices.notices)),
@@ -1528,6 +1445,7 @@ pub fn run_paste_html(
     )
     .map_err(|error| error.message);
     clipboard.app = runner;
+    tell_problem(clipboard, &mut notices);
     match flow? {
         Flow::Done(()) => Ok((true, (None, notices.notices))),
         Flow::NeedsImport { prompt, pending } => {

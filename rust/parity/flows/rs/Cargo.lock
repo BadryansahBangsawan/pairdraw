@@ -1338,6 +1338,7 @@ dependencies = [
  "emit",
  "ferrigura-jsmath",
  "fflate",
+ "fig-clipboard",
  "fig-document",
  "fig-kiwi",
  "fig-paint",
@@ -2556,6 +2557,17 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "3b0a5cff589680ff103df1735af675a35ebc6c8cf4e380414febcd1d08c7e26a"
 dependencies = [
  "memoffset",
+]
+
+[[package]]
+name = "fig-clipboard"
+version = "0.1.0"
+dependencies = [
+ "fflate",
+ "fig-kiwi",
+ "js-json",
+ "js-value",
+ "kiwi",
 ]
 
 [[package]]

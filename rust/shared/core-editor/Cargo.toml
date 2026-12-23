@@ -39,6 +39,7 @@ jsdiff = { path = "../jsdiff" }
 fflate = { path = "../fflate" }
 sg-order-keys = { path = "../sg-order-keys" }
 fig-document = { path = "../fig-document" }
+fig-clipboard = { path = "../fig-clipboard" }
 fig-kiwi = { path = "../fig-kiwi" }
 fig-patch = { path = "../fig-patch" }
 fig-session = { path = "../fig-session" }

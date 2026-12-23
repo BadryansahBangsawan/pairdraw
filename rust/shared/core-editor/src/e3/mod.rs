@@ -11,6 +11,7 @@
 //! here is its commit ([`Editor::show_page`]).
 
 pub mod clipboard;
+mod clipboard_dependencies;
 mod clipboard_variables;
 mod delete;
 pub mod fig_paste;
@@ -36,6 +37,10 @@ use crate::view::Place;
 use crate::{Editor, R};
 
 pub use clipboard::{ClipboardSnapshot, CreatedStep, PasteOptions, ReplaceStep};
+pub use clipboard_dependencies::{
+    ClipboardImportChoice, ClipboardImportPlan, CollectionDependency, StyleDependency,
+    plan_clipboard_import,
+};
 pub use clipboard_variables::ClipboardVariables;
 
 /// Whether the script pasted a clipboard record the canonical node check refuses.
@@ -865,7 +870,7 @@ fn call(script: &mut Script, g: &mut Graph, name: &str, op: Op<'_>) -> R<String>
                 e.guard("pasteSnapshot")?;
                 let cursor = x.zip(y);
                 // The paste's promise rejects after the script; the op reports no error.
-                match e.paste_snapshot(g, &snapshot, cursor, options) {
+                match e.paste_snapshot(g, &snapshot, cursor, options, None) {
                     Err(error) if !error.starts_with("Unported") => undefined(),
                     result => result.and_then(|()| undefined()),
                 }

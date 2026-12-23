@@ -99,7 +99,7 @@ name = "fflate"
 version = "0.8.3"
 
 [[package]]
-name = "fig-clipboard-encode"
+name = "fig-clipboard"
 version = "0.1.0"
 dependencies = [
  "fflate",
@@ -107,6 +107,14 @@ dependencies = [
  "js-json",
  "js-value",
  "kiwi",
+]
+
+[[package]]
+name = "fig-clipboard-encode"
+version = "0.1.0"
+dependencies = [
+ "fig-clipboard",
+ "js-value",
  "napi",
  "napi-build",
  "napi-derive",

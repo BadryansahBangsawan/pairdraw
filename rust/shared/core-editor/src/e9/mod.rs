@@ -5,11 +5,13 @@
 mod drawio;
 mod drawio_write;
 mod fig;
+mod fig_clipboard;
 mod fig_document;
 mod fig_io;
 mod fig_open;
 mod fig_patch;
 pub(crate) mod fig_write;
+pub use fig_clipboard::build_figma_clipboard_html;
 pub use fig_write::{HeadlessThumbnail, PreviewFn, png_with_size};
 mod code;
 mod html;

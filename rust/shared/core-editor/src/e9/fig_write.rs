@@ -122,7 +122,7 @@ fn variable_alias_kiwi(g: &Graph, id: &JsString, ids: &IndexMap<JsString, Guid>)
 }
 
 /// `makeDocumentNodeChange(guid, colorSpace)`.
-fn make_document_node_change(guid: Guid, color_space: &JsString) -> JsObject {
+pub(super) fn make_document_node_change(guid: Guid, color_space: &JsString) -> JsObject {
     let display_p3 = color_space.0 == "display-p3".encode_utf16().collect::<Vec<u16>>();
     obj([
         ("guid", guid_value(guid)),
@@ -143,7 +143,7 @@ fn make_document_node_change(guid: Guid, color_space: &JsString) -> JsObject {
 }
 
 /// `makeCanvasNodeChange(guid, parentGuid, position, name, extra)`.
-fn make_canvas_node_change(
+pub(super) fn make_canvas_node_change(
     guid: Guid,
     parent: Guid,
     position: &[u16],
@@ -180,7 +180,7 @@ fn canvas_bg() -> JsValue {
     JsValue::Object(CANVAS_BG.into_iter().map(|(k, v)| (k, n(v))).collect())
 }
 
-fn key_of(guid: &Guid) -> String {
+pub(super) fn key_of(guid: &Guid) -> String {
     guid_to_string(guid)
 }
 
@@ -229,14 +229,14 @@ pub(crate) struct Setup<'g> {
     pub(crate) shape_text: Option<&'g fig_graph::export::context::ShapeTextFn<'g>>,
 }
 
-fn source_id(node: &SceneNode) -> Option<&JsString> {
+pub(super) fn source_id(node: &SceneNode) -> Option<&JsString> {
     node.source
         .value()
         .and_then(|s| s.id.as_ref())
         .filter(|id| !id.0.is_empty())
 }
 
-fn node_id(node: &SceneNode) -> JsString {
+pub(super) fn node_id(node: &SceneNode) -> JsString {
     node.id.value().cloned().unwrap_or_default()
 }
 
@@ -244,7 +244,7 @@ fn is_internal_only(node: &SceneNode) -> bool {
     node.internal_only.value().copied().unwrap_or(false)
 }
 
-fn is_text(node: &SceneNode) -> bool {
+pub(super) fn is_text(node: &SceneNode) -> bool {
     node.type_.value().copied() == Some(NodeType::Text)
 }
 
@@ -299,7 +299,7 @@ fn assign_variable_guid_with(
 }
 
 /// `assignVariableGuids` (`variables.ts:56`).
-fn assign_variable_guids(
+pub(super) fn assign_variable_guids(
     g: &Graph,
     counter: &mut f64,
     var_id_to_guid: &mut IndexMap<JsString, Guid>,
@@ -332,7 +332,7 @@ fn assign_variable_guids(
     }
 }
 
-fn first_unclaimed_local_id(g: &Graph, property_ids: &[JsString]) -> f64 {
+pub(super) fn first_unclaimed_local_id(g: &Graph, property_ids: &[JsString]) -> f64 {
     let mut last = 0.0f64;
     let mut see = |id: &JsString| {
         if let Some(guid) = parse_guid_or_null(&id.to_string())
@@ -359,7 +359,7 @@ fn first_unclaimed_local_id(g: &Graph, property_ids: &[JsString]) -> f64 {
     last + 1.0
 }
 
-fn collect_component_property_ids(g: &Graph) -> Vec<JsString> {
+pub(super) fn collect_component_property_ids(g: &Graph) -> Vec<JsString> {
     let mut ids: Vec<JsString> = Vec::new();
     let mut add = |id: &JsString| {
         if !ids.contains(id) {
@@ -993,7 +993,7 @@ fn rename_shader_plugin_data(
     );
 }
 
-const IMAGE_FIELDS: [&str; 3] = ["image", "imageThumbnail", "animatedImage"];
+pub(super) const IMAGE_FIELDS: [&str; 3] = ["image", "imageThumbnail", "animatedImage"];
 
 fn walk_image_references(
     value: &mut JsValue,
@@ -1120,7 +1120,7 @@ fn apply_imported_canvas_fields(page: &SceneNode, nc: &mut JsObject) -> R<()> {
 }
 
 /// `countCanvasChildren(changes, canvas)`.
-fn count_canvas_children(changes: &[JsObject], canvas: Guid) -> usize {
+pub(super) fn count_canvas_children(changes: &[JsObject], canvas: Guid) -> usize {
     changes
         .iter()
         .filter(|change| {
@@ -1527,7 +1527,12 @@ fn build_fig_message<'a>(
             .filter(|node| node.shared_style_type.value().is_some_and(Option::is_some))
             .collect();
         let written = count_canvas_children(&changes, internal);
-        assign_shared_style_guids(&styles, &mut setup);
+        assign_shared_style_guids(
+            &styles,
+            &mut setup.local_id,
+            &mut setup.node_id_to_guid,
+            &mut setup.assigned,
+        );
         for (index, style) in styles.iter().enumerate() {
             let mut slots = Vec::new();
             changes.extend(setup.node_records(style, internal, written + index, &mut slots)?);
@@ -1680,10 +1685,15 @@ pub(crate) fn fig_extras_meta(
 }
 
 /// `assignSharedStyleGuids(styles, counter, nodeIdToGuid, assigned)`.
-fn assign_shared_style_guids(styles: &[&SceneNode], setup: &mut Setup<'_>) {
+pub(super) fn assign_shared_style_guids(
+    styles: &[&SceneNode],
+    counter: &mut f64,
+    node_id_to_guid: &mut IndexMap<JsString, Guid>,
+    assigned: &mut HashSet<String>,
+) {
     for style in styles {
         let id = node_id(style);
-        if setup.node_id_to_guid.contains_key(&id) {
+        if node_id_to_guid.contains_key(&id) {
             continue;
         }
         let imported = style
@@ -1692,24 +1702,24 @@ fn assign_shared_style_guids(styles: &[&SceneNode], setup: &mut Setup<'_>) {
             .and_then(|s| s.id.as_ref())
             .and_then(|s| parse_guid_or_null(&s.to_string()));
         if let Some(guid) = imported
-            && !setup.assigned.contains(&key_of(&guid))
+            && !assigned.contains(&key_of(&guid))
         {
-            setup.node_id_to_guid.insert(id, guid);
-            setup.assigned.insert(key_of(&guid));
+            node_id_to_guid.insert(id, guid);
+            assigned.insert(key_of(&guid));
             continue;
         }
         let guid = loop {
             let guid = Guid {
                 session_id: 1.0,
-                local_id: setup.local_id,
+                local_id: *counter,
             };
-            setup.local_id += 1.0;
-            if !setup.assigned.contains(&key_of(&guid)) {
+            *counter += 1.0;
+            if !assigned.contains(&key_of(&guid)) {
                 break guid;
             }
         };
-        setup.node_id_to_guid.insert(id, guid);
-        setup.assigned.insert(key_of(&guid));
+        node_id_to_guid.insert(id, guid);
+        assigned.insert(key_of(&guid));
     }
 }
 
@@ -1723,7 +1733,7 @@ fn rest_field<'a>(rest: &'a [(JsString, JsValue)], key: &str) -> Option<&'a JsVa
     rest.iter().find(|(k, _)| k.0 == want).map(|(_, v)| v)
 }
 
-fn rest_string(rest: &[(JsString, JsValue)], key: &str) -> Option<JsString> {
+pub(super) fn rest_string(rest: &[(JsString, JsValue)], key: &str) -> Option<JsString> {
     match rest_field(rest, key) {
         Some(JsValue::String(u)) => Some(JsString(u.clone())),
         _ => None,

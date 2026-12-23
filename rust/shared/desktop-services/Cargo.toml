@@ -12,13 +12,16 @@ crate-type = ["rlib"]
 [features]
 # The OS keychain backend over keyring 4.1.6 (the version the TS app's desktop shell uses).
 # Off by default so check-shared builds without platform store crates; `rust/desktop` enables it.
-keyring = ["dep:keyring"]
+keyring = ["dep:keyring", "dep:security-framework"]
 
 [dependencies]
 keyring = { version = "=4.1.6", optional = true }
 serde = { version = "1", features = ["derive"] }
 serde_json = { version = "1", features = ["preserve_order", "float_roundtrip", "unbounded_depth"] }
 sha2 = "0.10"
+
+[target.'cfg(target_os = "macos")'.dependencies]
+security-framework = { version = "3", optional = true }
 
 [target.'cfg(windows)'.dependencies]
 file-id = "=0.2.3"

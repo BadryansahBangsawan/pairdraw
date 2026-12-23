@@ -32,8 +32,8 @@ tool math).
 
 ## Slices
 
-State on 2026-12-23: U0 to U20 are built. What differs from the web app or is still open is in `rust/HANDOFF.md`, "State on
-2026-12-23".
+State on 2026-12-24: U0 to U20 are built. What differs from the web app or is still open is in `rust/HANDOFF.md`, "State on
+2026-12-24".
 
 | Slice | Scope | Proof | State |
 |---|---|---|---|

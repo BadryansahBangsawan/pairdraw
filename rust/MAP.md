@@ -178,10 +178,10 @@ is `shared/core-editor`. Slices chain E1's ops (recipe in HANDOFF). TS lines are
 | Row | Source | State |
 |---|---|---|
 | 4.1 Slint canvas spike | Skia canvas in a wgpu texture on Metal, D3D12, Vulkan (ADR-017) | Metal done 2026-12-14 (`spikes/slint-canvas`, `research/ui-framework.md` "Spike result"; ADR-041); D3D12 and Vulkan open, they need Windows and Linux machines |
-| 4.2 App shell | windows, tabs, home, menus from `src/app/shell/menu/schema.ts`, shortcuts, themes, i18n | built 2026-12-23: state and proof in `docs/specs/rust-native-ui.md`; differences and open items in `HANDOFF.md` "State on 2026-12-23" |
-| 4.3 Editor UI | canvas interaction, toolbar, layers, properties, components, variables, prototype, comments | built 2026-12-23: state and proof in `docs/specs/rust-native-ui.md`; differences and open items in `HANDOFF.md` "State on 2026-12-23" |
-| 4.4 Desktop services | files and atomic save, autosave, recovery as files, fonts, keychain, MCP installer, browser (wry) | built 2026-12-23, without the update check and "Open with" (packaging): state and proof in `docs/specs/rust-native-ui.md`; differences and open items in `HANDOFF.md` "State on 2026-12-23" |
-| 4.5 Image AI, stock, vectorize | HTTP clients and UI | built 2026-12-23: state and proof in `docs/specs/rust-native-ui.md`; differences and open items in `HANDOFF.md` "State on 2026-12-23" |
+| 4.2 App shell | windows, tabs, home, menus from `src/app/shell/menu/schema.ts`, shortcuts, themes, i18n | built 2026-12-23: state and proof in `docs/specs/rust-native-ui.md`; differences and open items in `HANDOFF.md` "State on 2026-12-24" |
+| 4.3 Editor UI | canvas interaction, toolbar, layers, properties, components, variables, prototype, comments | built 2026-12-23: state and proof in `docs/specs/rust-native-ui.md`; differences and open items in `HANDOFF.md` "State on 2026-12-24" |
+| 4.4 Desktop services | files and atomic save, autosave, recovery as files, fonts, keychain, MCP installer, browser (wry) | built 2026-12-23, without the update check and "Open with" (packaging): state and proof in `docs/specs/rust-native-ui.md`; differences and open items in `HANDOFF.md` "State on 2026-12-24" |
+| 4.5 Image AI, stock, vectorize | HTTP clients and UI | built 2026-12-23: state and proof in `docs/specs/rust-native-ui.md`; differences and open items in `HANDOFF.md` "State on 2026-12-24" |
 
 The UI is rewritten, not ported unit by unit (`src/`, `packages/vue`: 602 units, mostly `keep` in
 `plan.md`). It is proven by `parity/flows.md` and render parity, not by `diff`.

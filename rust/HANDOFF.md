@@ -3,7 +3,7 @@
 Read `MAP.md` first. This file says where the last session stopped; the next session starts at
 "Next steps" (RESUME HERE).
 
-## State on 2026-12-23 (milestone 4 built, waiting for the owner)
+## State on 2026-12-24 (milestone 4 built, waiting for the owner)
 
 - **Counts.** MCP transcripts 1027 match / 2 differ of 1029 (the lossy `export_image/rand_5` and
   `rand_10`; in the stdio test 5 match and `rand_5` differs), nothing unported. Editor drivers E1
@@ -12,6 +12,9 @@ Read `MAP.md` first. This file says where the last session stopped; the next ses
   `app-design-extras-rs` 545, `app-icons-rs` 430. Interaction flows 51 of 51 (`parity/flows`: core
   23, libraries 2, menu 13, ui 13). Web app surfaces: `parity/surfaces-panels.md` (164 of 164) and
   `parity/surfaces-editor.md` (111 of 115: 2 partial, 1 removed, the update check missing).
+- **Closing gates.** Of the 102 proof crates whose source changed since milestone 3, 99 pass
+  `rust-anything gate`. `app-collab-extras-rs`, `app-design-extras-rs` and
+  `dom-css-vue-session-rs` differ only on held-out inputs that are ill-formed (known limits below).
 - **New crates.** `shared/canvas-input` (gestures, snapping, handles, vector and text editing by
   mouse; the app's only canvas input), `shared/app-icons` (icon picker). In `rust/desktop`:
   `src/shell/canvas_input/`, `src/shell/{paint,variables,components, prototype}/`, one module and
@@ -57,6 +60,10 @@ Read `MAP.md` first. This file says where the last session stopped; the next ses
     `shell::design_check::finish_design_check`.
   - Numbers in fields use a face of their own with tabular figures (`ui/fonts`), because Slint sets
     no font features.
+  - Styled text in Slint has no line height, so comments with Markdown use a copy of Instrument Sans
+    with line gap 234 (`ui/fonts/InstrumentSansComment-Variable.ttf`), 16 px at 11 px.
+  - On macOS `exists` of the keychain backend reads attributes only, with the system's prompts off
+    for the whole process; a mutex keeps the other calls out meanwhile.
   - `assets/demo.fig` is a copy of the generated `public/demo.fig`; copy it again when `bun
     tools/generate/demo/src/cli.ts --force` changes that file.
 - **Recipes.**
@@ -89,18 +96,21 @@ Read `MAP.md` first. This file says where the last session stopped; the next ses
   seed 551210); E3 seed 61507329 (paste of a corrupted clipboard); E10: a connector attached to its
   own line, the wording of static XPath errors, an empty pause and resume pair in the undo recorder
   for an icon render; the token reader accepts some ill-typed documents (a null id, a missing name)
-  at which TS throws a TypeError; `fig-clipboard-encode` with a paste id of
-  NaN (`shared/kiwi/src/encode.rs` refuses it, TS writes 0); `desktop-services-rs` with a malformed
-  recovery source; E4 `createVariations` with a count of 1e-7; a script with a misspelled or
-  ill-typed field in `app-collab-extras-rs`, `app-design-extras-rs` and `dom-css-vue-session-rs`; a
-  grid line of 2^31 in `yoga-rs`, at which Yoga aborts and the port answers.
+  at which TS throws a TypeError; `fig-clipboard-encode` with a paste id of NaN
+  (`shared/kiwi/src/encode.rs` refuses it, TS writes 0); `desktop-services-rs` with a malformed
+  recovery source, a misspelled field or two documents of one id; E4 `createVariations` with a count
+  of 1e-7; a script with a misspelled or ill-typed field in `app-collab-extras-rs`,
+  `app-design-extras-rs` and `dom-css-vue-session-rs`; a grid line of 2^31 in `yoga-rs`, at which
+  Yoga aborts and the port answers.
 - **Different from the web app.** New split views copy the pane's zoom and place only. Notes for AI,
-  statuses, variations, Slides and the AI chat are dropped (ADR-002, ADR-007). Prototype live
-  controls take no typing, Tab or focus look. A paragraph with Markdown in a comment keeps the
-  font's line height. A press on a comment pin or the zoom pill beside an open picker does not close
-  it. Pasted layers bring their images along. The path hatch of a region shows only after the
-  pointer moves. A formula shows its references as pills only while it is not edited; while edited
-  it is plain text in which the keys treat a reference as one piece.
+  statuses, variations, Slides and the AI chat are dropped (ADR-002, ADR-007). Pasted layers bring
+  their images along. The path hatch of a region shows right after the double-click, in the web app
+  at the next pointer move. In a live text field of a playing prototype, text from an input method
+  shows only once committed, a number button steps once per press, the mouse selects nothing and its
+  wheel changes nothing, the caret does not blink, a long text is neither clipped nor scrolled, the
+  first Tab goes to the first control, and the focus ring is our own (blue, 2 px). A code word in a
+  comment sits about 1 px low. A formula shows its references as pills only while it is not edited;
+  while edited it is plain text in which the keys treat a reference as one piece.
 - **By the owner's choice not the web app's (ADR-066).** The entries in `menu::REMOVED`, Settings,
   and shortcuts people can change.
 - **Open.** The owner's: an update service with its signing key (Check for Updates), an SF Symbols
@@ -108,6 +118,9 @@ Read `MAP.md` first. This file says where the last session stopped; the next ses
   on a screen, the keyboard checks in `rust/target/lanes/{lane-KEYS,u20-keys}.md`, online fonts from
   the real services, the menu bar in another language. Windows and Linux: no machine yet; a dropped
   image lands in the middle of the canvas there.
+- **Broken in the web app too:** a radio or toggle group freshly placed as an instance does not
+  react while a prototype plays; its items name the layer they copy, so `behaviourControls`
+  (`packages/scene-graph`, and its port) does not list them.
 - **Wrong words in published commits**, left because history is not rewritten: `94f714c56a` ("allow
   Slint accessible-checked bindings") also holds the image AI, stock photo and vectorize UI (U8);
   `dfe4b58320` says OKLCH (the picker has OkHCL) and that the texture and noise effect rows are new
@@ -896,7 +909,7 @@ error paths are covered unit by unit as milestone rows are ported.
 
 ## Next steps
 
-RESUME HERE (2026-12-23, milestone 4 built: see "State on 2026-12-23"). What is left is the owner's: the hand check
+RESUME HERE (2026-12-24, milestone 4 built: see "State on 2026-12-24"). What is left is the owner's: the hand check
 (slice U20 of `docs/specs/rust-native-ui.md`), then "After the milestones" in MAP and the cutover. An item is done only when its
 check passes. Lanes never write git, docs or memory; the lead commits, pushes to `mine` only,
 and updates this file and MAP.

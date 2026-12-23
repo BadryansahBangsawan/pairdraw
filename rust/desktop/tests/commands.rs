@@ -1,6 +1,7 @@
 //! One test over every kept menu id: each runs in the native app, or is on the explicit list with
 //! the reason it cannot yet.
 
+use pairdraw_desktop::menu::REMOVED;
 use pairdraw_desktop::shell::commands::{
     DROPPED_IDS, UNSUPPORTED_KEPT, is_supported, unsupported_kept_reason,
 };
@@ -40,7 +41,7 @@ fn every_kept_menu_id_is_supported_or_explicitly_unavailable() {
     for id in &ids {
         if DROPPED_IDS
             .iter()
-            .chain(pairdraw_desktop::menu::REMOVED)
+            .chain(REMOVED)
             .any(|(dropped, _)| dropped == id)
         {
             continue;

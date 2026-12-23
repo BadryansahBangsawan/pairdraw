@@ -21,11 +21,25 @@ pub const MACOS_APP_MENU_IDS: [&str; 3] = ["settings", "about", "check-updates"]
 pub const NATIVE_FEATURES: [&str; 1] = ["local-file"];
 
 /// Entries of the shared schema this app leaves out of every menu, the ⌘K list and the shortcut
-/// sheet, with the reason. The schema itself is the web app's and stays as it is.
-pub const REMOVED: &[(&str, &str)] = &[(
-    "save-to",
-    "online storage is not part of this app; its settings page went with it",
-)];
+/// sheet, with the reason (the owner's decision of 2026-12-23). The schema itself is the web
+/// app's and stays as it is.
+pub const REMOVED: &[(&str, &str)] = &[
+    (
+        "view-multiplayer-cursors",
+        "there is nobody else's cursor to show",
+    ),
+    ("export-video", "there is no video export"),
+    ("insert-script", "scripts do not run here"),
+    ("goodies", "the gallery is not part of this app"),
+    ("dev-tools", "the native app has no web inspector"),
+    ("profiler", "a web app entry"),
+    ("view-shader-mode", "there is no shader mode"),
+    ("present", "did what Preview does; Preview took its key"),
+    (
+        "save-to",
+        "online storage is not part of this app; its settings page went with it",
+    ),
+];
 
 pub fn is_removed(id: &str) -> bool {
     REMOVED.iter().any(|(removed, _)| *removed == id)

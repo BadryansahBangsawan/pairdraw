@@ -595,8 +595,6 @@ pub(super) fn apply_home_labels(window: &crate::MainWindow) {
     window.set_home_label(text_or("files", "home", "Home").into());
     window.set_unsaved_label(text_or("files", "unsavedChanges", "Unsaved changes").into());
     window.set_tabs_label(SharedString::default());
-    window
-        .set_home_import_figma_label(text_or("ai", "importFromFigma", "Import from Figma").into());
     window.set_home_places_label(text_or("cloud", "homeLocations", "Locations").into());
     window.set_home_recent_label(
         text("cloud", "homeRecent")

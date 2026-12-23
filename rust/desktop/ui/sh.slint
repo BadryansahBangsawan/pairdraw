@@ -25,7 +25,6 @@ export global SH {
     // Toolbar rulers offset (`DesktopToolbar.vue` `rulers` variant).
     in-out property <bool> show-rulers: false;
     in-out property <bool> show-pixel-grid: true;
-    in-out property <bool> snap-pixel-grid: true;
     in-out property <bool> show-comments: false;
 
     // Bottom-right Zoom dropdown pill (`ZoomDropdown.vue`).
@@ -204,9 +203,8 @@ export component ZoomDropdownPill inherits Rectangle {
             ZoomMenuRow { label: Lang.t("commands", "zoomTo200", "Zoom to 200%"); checked: SH.zoom-preset == 3; activated => { SH.zoom-action("zoom-200"); } }
             Rectangle { height: 1px; background: Theme.divider; }
             ZoomMenuRow { label: Lang.t("menu", "pixelGrid", "Pixel grid"); shortcut: "⇧'"; checked: SH.show-pixel-grid; activated => { SH.zoom-action("toggle-pixel-grid"); } }
-            ZoomMenuRow { label: Lang.t("menu", "snapToPixelGrid", "Snap to pixel grid"); shortcut: "⇧⌘'"; checked: SH.snap-pixel-grid; activated => { SH.zoom-action("toggle-snap-pixel-grid"); } }
             ZoomMenuRow { label: Lang.t("panels", "rulers", "Rulers"); shortcut: "⇧R"; checked: SH.show-rulers; activated => { SH.zoom-action("toggle-rulers"); } }
-            ZoomMenuRow { label: Lang.t("menu", "comments", "Comments"); shortcut: "⇧C"; checked: SH.show-comments; activated => { SH.zoom-action("toggle-comments"); } }
+            ZoomMenuRow { label: Lang.t("native", "showComments", "Show comments"); shortcut: "⇧C"; checked: SH.show-comments; activated => { SH.zoom-action("toggle-comments"); } }
         }
     }
 

@@ -34,14 +34,13 @@ use crate::clipboard::ClipboardAction;
 use crate::export::{ExportRequestOptions, ExportTarget, export_base_name, export_file_name};
 use crate::{App, MainWindow, MenuModel, Panels, UI5};
 
-/// State the commands keep outside a document (`toggle-ui`, multiplayer cursors, path backend).
+/// State the commands keep outside a document (`toggle-ui`, path backend).
 #[derive(Default)]
 pub struct CommandsState {
     /// Whether the floating canvas chrome (tool rail and zoom pill) is hidden by Toggle UI or
     /// by a `no-chrome` boot; the sidebar's own state does not affect it.
     pub chrome_hidden: bool,
     pub panels_before_hide: bool,
-    pub show_remote_cursors: bool,
     pub path_backend: Option<Installed>,
 }
 
@@ -218,7 +217,6 @@ pub const SUPPORTED_EXTRA: &[&str] = &[
     "view-annotations",
     "view-layout-grids",
     "view-pixel-grid",
-    "view-multiplayer-cursors",
     "snap-geometry",
     "snap-objects",
     "snap-pixel-grid",
@@ -228,16 +226,10 @@ pub const SUPPORTED_EXTRA: &[&str] = &[
 ];
 
 /// Kept schema ids deliberately not wired in this lane, with the missing piece's reason.
-pub const UNSUPPORTED_KEPT: &[(&str, &str)] = &[
-    (
-        "dev-tools",
-        "needs a native developer tools surface (no in-app webview/devtools API)",
-    ),
-    (
-        "check-updates",
-        "needs an updater service (TS checkForAppUpdate / Tauri updater plugin is not ported; rust/desktop has no updater)",
-    ),
-];
+pub const UNSUPPORTED_KEPT: &[(&str, &str)] = &[(
+    "check-updates",
+    "needs an updater service (TS checkForAppUpdate / Tauri updater plugin is not ported; rust/desktop has no updater)",
+)];
 
 /// Schema ids dropped by ADR (not required to run in the native app).
 pub const DROPPED_IDS: &[(&str, &str)] = &[
@@ -245,13 +237,7 @@ pub const DROPPED_IDS: &[(&str, &str)] = &[
     ("version-history", "cloud (ADR-003)"),
     ("export-pptx", "ADR-006"),
     ("export-drawio", "ADR-006"),
-    ("export-video", "ADR-007"),
-    ("insert-script", "ADR-004/ADR-007"),
-    ("goodies", "ADR-006"),
     ("language", "browser-only, ADR-003"),
-    ("profiler", "browser-only, ADR-003"),
-    ("present", "ADR-007"),
-    ("view-shader-mode", "ADR-007"),
 ];
 
 pub fn is_supported(id: &str) -> bool {
@@ -530,7 +516,6 @@ pub fn shell_enabled(shell: &Shell, id: &str) -> Option<bool> {
         | "view-annotations"
         | "view-layout-grids"
         | "view-pixel-grid"
-        | "view-multiplayer-cursors"
         | "view-layers-panel"
         | "view-properties-panel"
         | "toggle-ui"
@@ -606,7 +591,6 @@ pub fn fill_menu_state(shell: &Shell, app: Option<&App>, state: &mut MenuInputSt
     state.show_annotations = Some(app.is_some_and(|a| a.show_annotations));
     state.show_pixel_grid = Some(app.map_or(pixel_grid_default, |a| a.show_pixel_grid));
     state.show_layout_grids = Some(app.map_or(layout_grids_default, |a| a.show_layout_grids));
-    state.show_remote_cursors = shell.commands.borrow().show_remote_cursors;
     state.layers_panel_open = open;
     state.design_panel_open = open && view == "design";
     state.visible_pane_count = app.map_or(1, App::visible_pane_count);
@@ -1131,11 +1115,9 @@ pub fn dispatch(shell: &mut Shell, id: &str) -> Option<bool> {
             Some(true)
         }
         "view-comments" => Some(toggle_comments(shell)),
-        "view-rulers"
-        | "view-annotations"
-        | "view-layout-grids"
-        | "view-pixel-grid"
-        | "view-multiplayer-cursors" => Some(toggle_view(shell, id)),
+        "view-rulers" | "view-annotations" | "view-layout-grids" | "view-pixel-grid" => {
+            Some(toggle_view(shell, id))
+        }
         "export-fig" => {
             if !shell_enabled(shell, id).unwrap_or(false) {
                 return Some(false);
@@ -1368,13 +1350,6 @@ fn toggle_comments(shell: &mut Shell) -> bool {
 }
 
 fn toggle_view(shell: &mut Shell, id: &str) -> bool {
-    if id == "view-multiplayer-cursors" {
-        let mut state = shell.commands.borrow_mut();
-        state.show_remote_cursors = !state.show_remote_cursors;
-        drop(state);
-        shell.refresh_menu();
-        return true;
-    }
     if !shell_enabled(shell, id).unwrap_or(false) {
         return false;
     }

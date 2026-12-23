@@ -133,6 +133,10 @@ pub(crate) fn text_or(namespace: &str, key: &str, fallback: &str) -> String {
     text(namespace, key).unwrap_or_else(|| fallback.to_owned())
 }
 
+fn show_comments_label() -> String {
+    text_or("native", "showComments", "Show comments")
+}
+
 /// `menu` and `commands` labels for the browser menu model the palette is built from.
 struct Labels;
 
@@ -148,6 +152,10 @@ impl MenuLabels for Labels {
     }
 
     fn item(&self, key: &str) -> String {
+        // `view-comments` shows or hides the pins, which "Comments" alone does not say.
+        if key == "comments" {
+            return show_comments_label();
+        }
         text_or("menu", key, key)
     }
 
@@ -448,7 +456,6 @@ pub const SUPPORTED_COMMANDS: &[&str] = &[
     "view-comments",
     "toggle-comments",
     "toggle-preview",
-    "present",
 ];
 
 /// The commands about tabs and files: the shell runs them, with or without a document in front.
@@ -475,7 +482,6 @@ const WORKSPACE_COMMANDS: &[&str] = &[
     "view-comments",
     "toggle-comments",
     "toggle-preview",
-    "present",
 ];
 
 /// The schema items with a native accelerator or palette entry that this build cannot run yet.
@@ -819,12 +825,13 @@ fn shortcut_command(action: &ShortcutAction) -> Option<&'static str> {
         ShortcutAction::ToggleLayoutGrids => Some("view-layout-grids"),
         ShortcutAction::TogglePixelGrid => Some("view-pixel-grid"),
         ShortcutAction::TogglePixelGridSnap => Some("snap-pixel-grid"),
-        ShortcutAction::ToggleMultiplayerCursors => Some("view-multiplayer-cursors"),
+        ShortcutAction::ToggleMultiplayerCursors => None,
         ShortcutAction::ToggleComments => Some("view-comments"),
         ShortcutAction::ToggleUi => Some("toggle-ui"),
         ShortcutAction::TogglePreview => Some("toggle-preview"),
         ShortcutAction::ToggleAutoLayout => Some("toggle-auto-layout"),
-        ShortcutAction::Present => Some("present"),
+        // Present went into Preview, which keeps its key.
+        ShortcutAction::Present => Some("toggle-preview"),
         ShortcutAction::RenameSelection => Some("selection.rename"),
         ShortcutAction::PlaceImage => Some("place-image"),
         ShortcutAction::OpenShortcutSheet => Some("keyboard-shortcuts"),
@@ -1080,6 +1087,9 @@ pub enum ToastTone {
 fn translated_title(entry: &NativeEntry) -> Option<String> {
     if entry.kind == NativeKind::Group {
         return text("menu", &entry.label.to_lowercase());
+    }
+    if entry.id == "view-comments" {
+        return Some(show_comments_label());
     }
     if let Some(key) = ui_commands::translated_label_key(&entry.id) {
         return text("menu", key);
@@ -1484,8 +1494,7 @@ impl Shell {
             | "variables"
             | "view-comments"
             | "toggle-comments"
-            | "toggle-preview"
-            | "present" => front.is_some_and(|tab| tab.is_document()),
+            | "toggle-preview" => front.is_some_and(|tab| tab.is_document()),
             "next-tab" | "previous-tab" => workspace.registry.tab_count() > 1,
             _ => false,
         }
@@ -1695,7 +1704,7 @@ impl Shell {
                     .is_some_and(|a| a.borrow().editor.view.active_tool == "COMMENT");
                 self.set_tool(if is_comment { "SELECT" } else { "COMMENT" });
             }
-            "toggle-preview" | "present" => {
+            "toggle-preview" => {
                 self.toggle_play();
             }
             "copy-as-png" => {

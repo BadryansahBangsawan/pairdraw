@@ -2458,7 +2458,7 @@ component DesignPanel inherits Rectangle {
                     if U4.is-instance && Comp.swap-property == "": CompSwapButton { y: (parent.height - self.height) / 2; }
                     if U4.is-replaced-layer: PanelIconButton {
                         y: (parent.height - self.height) / 2;
-                        icon: @image-url("icons/rotate-ccw.svg");
+                        icon: @image-url("icons/undo.svg");
                         label: Lang.t("panels", "restoreComponentLayer", "Restore component layer");
                         enabled: U4.can-edit-selected;
                         clicked => { U4.component-action("restore-layer"); }
@@ -2486,14 +2486,14 @@ component DesignPanel inherits Rectangle {
                     }
                     if U4.can-reset-layer-overrides: PanelIconButton {
                         y: (parent.height - self.height) / 2;
-                        icon: @image-url("icons/rotate-ccw.svg");
+                        icon: @image-url("icons/eraser.svg");
                         label: Lang.t("commands", "resetLayerChanges", "Reset layer changes");
                         clicked => { U4.component-action("reset-layer-overrides"); }
                     }
                     if U4.is-instance: PanelIconButton {
                         y: (parent.height - self.height) / 2;
                         icon: @image-url("icons/upload.svg");
-                        label: Lang.t("commands", "pushChangesToMainComponent", "Push overrides to main");
+                        label: Lang.t("commands", "pushChangesToMainComponent", "Push changes to main component");
                         enabled: U4.can-push-overrides;
                         clicked => { U4.component-action("push-overrides"); }
                     }
@@ -4721,15 +4721,8 @@ component DesignPanel inherits Rectangle {
                     if Proto.has-targets: PanelIconButton {
                         width: 16px;
                         icon: @image-url("icons/play.svg");
-                        label: Lang.t("panels", "prototypePlay", "Play");
+                        label: Lang.t("menu", "togglePreview", "Preview");
                         clicked => { Proto.play(); }
-                    }
-                    // Exporting a prototype as a video waits until after v1 (ADR-007).
-                    if Proto.has-targets: PanelIconButton {
-                        width: 16px;
-                        icon: @image-url("icons/clapperboard.svg");
-                        label: Lang.t("panels", "prototypeExportVideo", "Export as video");
-                        enabled: false;
                     }
                     PanelIconButton {
                         width: 16px;
@@ -4924,9 +4917,9 @@ component DesignPanel inherits Rectangle {
                 }
             }
             if U4.dm-show-selection: Section {
-                title: Lang.t("designMemory", "designMemory", "Design memory");
+                title: Lang.t("native", "designMemoryForLayer", "Design memory for this layer");
                 SectionHeading {
-                    title: Lang.t("designMemory", "designMemory", "Design memory");
+                    title: Lang.t("native", "designMemoryForLayer", "Design memory for this layer");
                     if U4.dm-exists: PanelIconButton {
                         icon: U4.dm-selection-pinned ? @image-url("icons/pin-off.svg") : @image-url("icons/pin.svg");
                         label: U4.dm-selection-pinned ? Memory.labels.unpin : Memory.labels.pin;

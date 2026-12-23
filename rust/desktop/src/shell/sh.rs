@@ -151,7 +151,6 @@ impl Shell {
         } else {
             0
         };
-        let snap_pixel_grid = self.snapping().pixel_grid;
         sh.set_zoom_percent(percent);
         sh.set_zoom_open(st.zoom_open);
         sh.set_zoom_editing(st.zoom_editing);
@@ -159,7 +158,6 @@ impl Shell {
         sh.set_zoom_preset(preset);
         sh.set_show_rulers(show_rulers);
         sh.set_show_pixel_grid(show_pixel_grid);
-        sh.set_snap_pixel_grid(snap_pixel_grid);
         sh.set_show_comments(self.comments_on_canvas());
     }
 
@@ -262,7 +260,7 @@ impl Shell {
     fn sh_zoom_action(&mut self, action: &str) {
         let keep_open = matches!(
             action,
-            "toggle-pixel-grid" | "toggle-snap-pixel-grid" | "toggle-rulers" | "toggle-comments"
+            "toggle-pixel-grid" | "toggle-rulers" | "toggle-comments"
         );
         match action {
             "zoom-in" => {
@@ -285,9 +283,6 @@ impl Shell {
             }
             "toggle-pixel-grid" => {
                 self.dispatch("view-pixel-grid");
-            }
-            "toggle-snap-pixel-grid" => {
-                self.dispatch("snap-pixel-grid");
             }
             "toggle-rulers" => {
                 self.dispatch("view-rulers");

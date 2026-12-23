@@ -922,7 +922,6 @@ fn state() -> String {
             ui5.get_ui_hidden(),
             window.global::<pairdraw_desktop::Proto>().get_previewing(),
             window.global::<pairdraw_desktop::Paint>().get_sampling(),
-            shell.borrow().commands.borrow().show_remote_cursors,
             ASKED.get(),
             COPIED.get(),
         )

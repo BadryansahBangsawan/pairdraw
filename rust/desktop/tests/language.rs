@@ -416,7 +416,6 @@ const PLACES: &[&str] = &[
     "u4-variables",
     "u6-code-tab",
     "u6-color-model-menu",
-    "u6-export-dialog",
     "u6-import-prompt",
     "u7-browser-open",
     "u7-browser-shot",

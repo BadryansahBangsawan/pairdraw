@@ -19,10 +19,9 @@ use crate::clipboard::{
     answer_import_prompt, run_clipboard_action, run_clipboard_command,
 };
 use crate::export::{
-    ExportRequestOptions, ExportTarget, HTML_EXPORT_PREF_KEY, HtmlExportSettings,
-    SUPPORTED_EXPORT_FORMATS, export_base_name, export_file_name, export_target,
-    format_maps_to_srgb, format_supports_quality, format_supports_scale, generate_code_preview,
-    normalize_extension, render_export_preview_png, write_export_output,
+    ExportRequestOptions, ExportTarget, HTML_EXPORT_PREF_KEY, HtmlExportSettings, export_base_name,
+    export_file_name, export_target, generate_code_preview, render_export_preview_png,
+    write_export_output,
 };
 use crate::{ClipboardConflictRowData, MainWindow, Panels};
 
@@ -38,12 +37,6 @@ pub struct ImportConflict {
 
 /// Shell-owned state for slice U6.
 pub struct U6UiState {
-    // Export dialog
-    pub export_dialog_open: bool,
-    pub export_format: String,
-    pub export_scale: String,
-    pub export_quality: String,
-    pub export_error: String,
     pub export_preview_open: bool,
     pub html_export_popover_open: bool,
     pub html_settings: HtmlExportSettings,
@@ -79,11 +72,6 @@ impl U6UiState {
             Box::new(MemoryOsClipboard::new())
         };
         Self {
-            export_dialog_open: false,
-            export_format: "png".to_owned(),
-            export_scale: "2".to_owned(),
-            export_quality: "90".to_owned(),
-            export_error: String::new(),
             export_preview_open: false,
             html_export_popover_open: false,
             html_settings: HtmlExportSettings::default(),
@@ -110,13 +98,6 @@ fn decode_png_to_slint(bytes: &[u8]) -> Option<Image> {
     let buffer =
         SharedPixelBuffer::<Rgba8Pixel>::clone_from_slice(&rgba.data, rgba.width, rgba.height);
     Some(Image::from_rgba8(buffer))
-}
-
-fn format_label(format: &str) -> &'static str {
-    SUPPORTED_EXPORT_FORMATS
-        .iter()
-        .find(|(id, _)| *id == format)
-        .map_or("PNG", |(_, label)| label)
 }
 
 fn style_kind_label(kind: &str) -> &'static str {
@@ -234,44 +215,7 @@ impl Shell {
         Some((target, base_name, is_selection))
     }
 
-    // -- Export dialog & panel ---------------------------------------------------------------
-
-    pub fn open_export_dialog(&mut self, default_format: Option<&str>) {
-        if self.app().is_none() {
-            return;
-        }
-        if let Some(fmt) = default_format {
-            self.u6.export_format = normalize_extension(fmt).to_owned();
-        }
-        self.u6.export_error.clear();
-        self.u6.export_dialog_open = true;
-        self.refresh_export_dialog();
-    }
-
-    pub fn close_export_dialog(&mut self) {
-        self.u6.export_dialog_open = false;
-        self.u6.html_export_popover_open = false;
-        self.u6.export_error.clear();
-        self.refresh_export_dialog();
-    }
-
-    pub fn set_export_dialog_format(&mut self, format: &str) {
-        self.u6.export_format = normalize_extension(format).to_owned();
-        self.u6.export_error.clear();
-        self.refresh_export_dialog();
-    }
-
-    pub fn set_export_dialog_scale(&mut self, scale: &str) {
-        self.u6.export_scale = scale.to_owned();
-        self.u6.export_error.clear();
-        self.refresh_export_dialog();
-    }
-
-    pub fn set_export_dialog_quality(&mut self, quality: &str) {
-        self.u6.export_quality = quality.to_owned();
-        self.u6.export_error.clear();
-        self.refresh_export_dialog();
-    }
+    // -- Export panel ---------------------------------------------------------------
 
     pub fn toggle_html_export_popover(&mut self) {
         self.u6.html_export_popover_open = !self.u6.html_export_popover_open;
@@ -323,100 +267,6 @@ impl Shell {
         panels.set_html_external_assets(self.u6.html_settings.assets == "external");
         panels.set_html_layer_names(self.u6.html_settings.layer_names);
         panels.set_html_layer_ids(self.u6.html_settings.layer_ids);
-    }
-
-    pub fn refresh_export_dialog(&self) {
-        let Some(window) = self.window() else { return };
-        window.set_export_open(self.u6.export_dialog_open);
-        if !self.u6.export_dialog_open {
-            return;
-        }
-        let Some((_, base_name, is_selection)) = self.current_export_target() else {
-            window.set_export_open(false);
-            return;
-        };
-        let scale: f64 = self
-            .u6
-            .export_scale
-            .trim()
-            .trim_end_matches('x')
-            .parse()
-            .ok()
-            .filter(|v: &f64| v.is_finite() && *v > 0.0)
-            .unwrap_or(1.0);
-        let fmt = self.u6.export_format.as_str();
-        let file_name = export_file_name(&base_name, fmt, scale);
-        let (is_p3, selected_count) = self
-            .app()
-            .map(|app| {
-                let app = app.borrow();
-                let p3 = String::from_utf16_lossy(&app.document.graph().document_color_space.0)
-                    == "display-p3";
-                (p3, app.editor.state.selected_ids.len())
-            })
-            .unwrap_or((false, 0));
-        window.set_export_target_name(base_name.into());
-        window.set_export_file_name(file_name.into());
-        window.set_export_format(fmt.into());
-        window.set_export_format_label(format_label(fmt).into());
-        window.set_export_scale(self.u6.export_scale.as_str().into());
-        window.set_export_quality(self.u6.export_quality.as_str().into());
-        window.set_export_supports_scale(format_supports_scale(fmt));
-        window.set_export_supports_quality(format_supports_quality(fmt));
-        window.set_export_is_html(fmt == "html");
-        window.set_export_srgb_note(is_p3 && format_maps_to_srgb(fmt));
-        window.set_export_pdf_pages_note(is_selection && selected_count > 1 && fmt == "pdf");
-        window.set_export_error(self.u6.export_error.as_str().into());
-        self.refresh_html_export_ui();
-    }
-
-    /// Exports the current target (selection or page) using the Export dialog's current options.
-    pub fn run_export_dialog(&mut self) -> bool {
-        let Some((target, base_name, _)) = self.current_export_target() else {
-            return false;
-        };
-        let scale: f64 = self
-            .u6
-            .export_scale
-            .trim()
-            .trim_end_matches('x')
-            .parse()
-            .ok()
-            .filter(|v: &f64| v.is_finite() && *v > 0.0)
-            .unwrap_or(1.0)
-            .clamp(0.01, 16.0);
-        let quality: Option<u32> = self
-            .u6
-            .export_quality
-            .trim()
-            .parse::<u32>()
-            .ok()
-            .map(|q| q.clamp(0, 100));
-        let fmt = self.u6.export_format.clone();
-        let suggested = export_file_name(&base_name, &fmt, scale);
-        let Some(path) = self.file_picker.pick_save(&suggested) else {
-            return false;
-        };
-        let options = ExportRequestOptions {
-            scale,
-            quality,
-            html: self.u6.html_settings.clone(),
-            ..Default::default()
-        };
-        match self.export_to_path(&target, &fmt, &options, Path::new(&path)) {
-            Ok(()) => {
-                self.close_export_dialog();
-                self.toast(&format!("Exported {suggested}"), ToastTone::Default);
-                true
-            }
-            Err(error) => {
-                crate::diagnostics_events::document_failed(self, &error);
-                self.u6.export_error = error.clone();
-                self.refresh_export_dialog();
-                self.toast(&format!("Export failed: {error}"), ToastTone::Error);
-                false
-            }
-        }
     }
 
     /// Exports all rows currently configured in the Design panel's Export section.
@@ -1012,30 +862,6 @@ impl Shell {
         {
             let with = with.clone();
             panels.on_toggle_export_preview(move || with(&|s| s.toggle_export_preview()));
-        }
-        {
-            let with = with.clone();
-            window.on_export_cancel(move || with(&|s| s.close_export_dialog()));
-        }
-        {
-            let with = with.clone();
-            window.on_export_confirm(move || {
-                with(&|s| {
-                    s.run_export_dialog();
-                })
-            });
-        }
-        {
-            let with = with.clone();
-            window.on_export_set_format(move |fmt| with(&|s| s.set_export_dialog_format(&fmt)));
-        }
-        {
-            let with = with.clone();
-            window.on_export_set_scale(move |scale| with(&|s| s.set_export_dialog_scale(&scale)));
-        }
-        {
-            let with = with.clone();
-            window.on_export_set_quality(move |q| with(&|s| s.set_export_dialog_quality(&q)));
         }
         {
             let with = with.clone();

@@ -304,7 +304,7 @@ fn tabs_home_recent_files_settings_and_close_prompt() {
     assert!(roles("New file").contains(&AccessibleRole::Button));
     assert!(roles("Open…").contains(&AccessibleRole::Button));
     assert!(roles("Design").contains(&AccessibleRole::Button));
-    assert!(roles("Import from Figma").contains(&AccessibleRole::Button));
+    assert!(roles("Import from Figma").is_empty(), "Open… does that");
     assert!(roles("Search files…").contains(&AccessibleRole::TextInput));
 
     let _ = std::fs::remove_dir_all(&dir);

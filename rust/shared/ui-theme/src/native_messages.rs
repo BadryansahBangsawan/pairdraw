@@ -148,6 +148,9 @@ pub const NATIVE_MESSAGES: &[NativeMessage] = &[
     text("logSaved", "Problem log saved", ["Problemprotokoll gesichert", "Registro de problemas guardado", "Journal des problèmes enregistré", "Catatan masalah disimpan", "Registro dei problemi salvato", "問題のログを保存しました", "Zapisano dziennik problemów", "Журнал проблем сохранён", "已保存问题日志"]),
     text("logCleared", "Problem log cleared", ["Problemprotokoll gelöscht", "Registro de problemas borrado", "Journal des problèmes effacé", "Catatan masalah dibersihkan", "Registro dei problemi cancellato", "問題のログを消去しました", "Wyczyszczono dziennik problemów", "Журнал проблем очищен", "已清除问题日志"]),
     text("clearLogHeading", "Clear the problem log?", ["Problemprotokoll löschen?", "¿Borrar el registro de problemas?", "Effacer le journal des problèmes ?", "Hapus catatan masalah?", "Cancellare il registro dei problemi?", "問題の記録を消去しますか？", "Wyczyścić dziennik problemów?", "Очистить журнал проблем?", "清除问题日志？"]),
+    // The canvas and its panels.
+    text("showComments", "Show comments", ["Kommentare anzeigen", "Mostrar comentarios", "Afficher les commentaires", "Tampilkan komentar", "Mostra commenti", "コメントを表示", "Pokaż komentarze", "Показывать комментарии", "显示评论"]),
+    text("designMemoryForLayer", "Design memory for this layer", ["Design-Gedächtnis für diese Ebene", "Memoria de diseño de esta capa", "Mémoire de design de ce calque", "Memori desain untuk layer ini", "Memoria di design di questo livello", "このレイヤーのデザインメモリー", "Pamięć projektu dla tej warstwy", "Память дизайна для этого слоя", "此图层的设计记忆"]),
 ];
 
 #[cfg(test)]

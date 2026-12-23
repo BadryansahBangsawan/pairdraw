@@ -501,9 +501,9 @@ component DocumentEntry inherits Rectangle {
 }
 
 /// The Home tab (`HomeWorkspace.vue` in `HomeLayout.vue`, `src/theme/home/*`): one centred
-/// `max-w-[1120px]` column on the canvas backdrop. The kept parts: the Figma import card, the
-/// places tabs with Settings, the Recent files header (search, sort, grid/list, Open…, Design)
-/// and the recent files as cards or rows, or the empty and no-match states.
+/// `max-w-[1120px]` column on the canvas backdrop. The kept parts: the places tabs with Settings,
+/// the Recent files header (search, sort, grid/list, Open…, Design) and the recent files as cards
+/// or rows, or the empty and no-match states.
 export component HomeView inherits Rectangle {
     in property <[RecentEntry]> entries;
     in property <bool> has-files;
@@ -514,7 +514,6 @@ export component HomeView inherits Rectangle {
     in property <int> sort-selected;
     in property <string> no-match;
     in property <string> open-error;
-    in property <string> import-figma-label;
     in property <string> places-label;
     in property <string> recent-label;
     in property <string> drafts-label;
@@ -566,54 +565,9 @@ export component HomeView inherits Rectangle {
             padding-top: 34px;
             padding-bottom: 30px;
             spacing: 0;
-            // `HomeImportCards.vue`: the import from Figma opens a `.fig` (the browser import and the
-            // AI screenshot card are later slices / dropped).
-            // `cards: mx-auto max-w-[672px]`, `card: h-[50px] rounded-field bg-panel-field
-            // text-[11.5px] ring-1 ring-border`, the `size-[15px]` icon muted.
-            HorizontalLayout {
-                alignment: center;
-                figma := Rectangle {
-                    width: min(672px, root.column);
-                    height: 50px;
-                    border-radius: Tokens.radius-field;
-                    border-width: 1px;
-                    border-color: Theme.border;
-                    background: figma-touch.has-hover ? Theme.hover : Theme.panel-field;
-                    accessible-role: button;
-                    accessible-label: root.import-figma-label;
-                    accessible-action-default => { root.open-file(); }
-                    HorizontalLayout {
-                        alignment: center;
-                        spacing: Tokens.spacing * 2;
-                        VerticalLayout {
-                            alignment: center;
-                            Image {
-                                width: 15px;
-                                height: 15px;
-                                source: @image-url("icons/figma.svg");
-                                colorize: Theme.muted;
-                                accessible-role: none;
-                            }
-                        }
-                        Text {
-                            text: root.import-figma-label;
-                            vertical-alignment: center;
-                            font-family: Theme.font-ui;
-                            font-size: 11.5px;
-                            color: Theme.surface;
-                            accessible-role: none;
-                        }
-                    }
-                    figma-touch := TouchArea {
-                        mouse-cursor: pointer;
-                        clicked => { root.open-file(); }
-                    }
-                }
-            }
             // `HomeLocationTabs.vue`: `mt-8 mb-3`, the `h-8 rounded-field bg-well p-0.5` tab group,
             // Settings at the end.
             HorizontalLayout {
-                padding-top: Tokens.spacing * 8;
                 padding-bottom: Tokens.spacing * 3;
                 Rectangle {
                     width: places.preferred-width;

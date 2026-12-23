@@ -1,7 +1,7 @@
 //! Integration tests covering lane SH cross-screen shell parity behaviors:
 //! - Default Pairdraw accent (`#ff5b2e`) instead of blue.
 //! - Layers panel toggle, Place image action, Keyboard shortcuts dialog (`?` / Escape).
-//! - Bottom-right Zoom dropdown pill (zoom presets, editable zoom input, pixel grid/snap/rulers/comments).
+//! - Bottom-right Zoom dropdown pill (zoom presets, editable zoom input, pixel grid/rulers/comments).
 //! - AppearanceSection (independent corners + corner smoothing) and LayoutGridSection.
 //! - Left panel Slides tab absent (ADR-007).
 //! - Settings › Fonts and Diagnostics enabled and interactive.
@@ -97,7 +97,7 @@ fn lane_sh_shell_parity_end_to_end() {
         "Escape closed shortcut sheet without deselecting canvas"
     );
 
-    // 6. Zoom dropdown pill: edit zoom to 200%, toggle pixel grid, snap, rulers, comments.
+    // 6. Zoom dropdown pill: edit zoom to 200%, toggle pixel grid, rulers, comments.
     sh.invoke_zoom_toggle();
     assert!(sh.get_zoom_open());
     sh.invoke_zoom_commit_edit("200".into());
@@ -110,9 +110,6 @@ fn lane_sh_shell_parity_end_to_end() {
     assert!(!app.borrow().show_pixel_grid);
     sh.invoke_zoom_action("toggle-rulers".into());
     assert!(app.borrow().show_rulers);
-    let snap_before = sh.get_snap_pixel_grid();
-    sh.invoke_zoom_action("toggle-snap-pixel-grid".into());
-    assert_eq!(sh.get_snap_pixel_grid(), !snap_before);
 
     // 7. AppearanceSection: corner smoothing + independent corners.
     panels.invoke_choose_view("design".into());

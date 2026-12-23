@@ -105,11 +105,6 @@ fn menu_exports_save_directly_with_ts_names_and_messages() {
     });
 
     assert!(shell.borrow_mut().dispatch("export-png"));
-    assert!(
-        !shell.borrow().u6.export_dialog_open,
-        "export-png must save directly, not open the export dialog"
-    );
-    assert!(!window.get_export_open());
     assert_eq!(names.borrow()[0], format!("{rect_name}@1x.png"));
     let png = std::fs::read(&png_path).expect("png written");
     assert!(png.starts_with(b"\x89PNG\r\n\x1a\n"));
@@ -124,7 +119,6 @@ fn menu_exports_save_directly_with_ts_names_and_messages() {
     assert_eq!(names.borrow()[2], format!("{rect_name}@1x.png"));
     let shortcut_png = std::fs::read(&shortcut_path).expect("shortcut png written");
     assert!(shortcut_png.starts_with(b"\x89PNG\r\n\x1a\n"));
-    assert!(!shell.borrow().u6.export_dialog_open);
 
     // PDF of two frames: one PDF page per frame in layer order, named `Export.pdf`.
     shell.borrow_mut().dispatch("new");
@@ -172,7 +166,6 @@ fn menu_exports_save_directly_with_ts_names_and_messages() {
         2,
         "two frames export as two PDF pages"
     );
-    assert!(!window.get_export_open());
 
     // PDF with no frames: TS's empty toast, no save dialog.
     shell.borrow_mut().dispatch("new");
@@ -186,5 +179,4 @@ fn menu_exports_save_directly_with_ts_names_and_messages() {
     let toasts = window.get_toasts();
     let last = toasts.row_data(toasts.row_count() - 1).expect("toast");
     assert_eq!(last.message.as_str(), "This page has no frames to export.");
-    assert!(!window.get_export_open());
 }

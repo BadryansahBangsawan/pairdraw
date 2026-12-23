@@ -16,8 +16,6 @@ steps:
   - wait: 100
   - menu: [View, Pixel grid]
   - wait: 100
-  - menu: [View, Multiplayer cursors]
-  - wait: 100
   - menu: [View, Comments]
   - wait: 100
   - menu: [View, Theme, Light]

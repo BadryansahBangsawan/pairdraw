@@ -1782,9 +1782,6 @@ fn u6_shot_state(
     let _ = app;
     let panels = window.global::<Panels>();
     match name {
-        "export-dialog" => {
-            shell.borrow_mut().open_export_dialog(Some("html"));
-        }
         "import-prompt" => {
             let plan = serde_json::json!({
                 "collections": [

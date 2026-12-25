@@ -1,0 +1,9 @@
+[package]
+name = "zstd"
+version = "0.13.6"
+edition = "2024"
+publish = false
+description = "The two calls fig-kiwi makes of the zstd crate, on a decoder written in Rust: the C library does not build for the browser"
+
+[dependencies]
+ruzstd = { version = "0.8", default-features = false, features = ["std"] }

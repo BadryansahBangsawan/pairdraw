@@ -88,8 +88,8 @@ export interface LandingMessages {
     lede: string
     /** The button that opens the file picker. */
     pick: string
-    /** Under the button, while files cannot be opened in the page. */
-    notYet: string
+    /** Under the button, when the viewer could not be fetched. */
+    notLoaded: string
     getApp: string
     notes: [NoteMessages, NoteMessages, NoteMessages, NoteMessages, NoteMessages]
   }

@@ -1,0 +1,29 @@
+/* The names of the site's theme the viewer reads (`theme/site.css`), with the drawn values. */
+:root {
+  --pd-canvas: #e6e5de;
+  --pd-dot: #cfcec4;
+  --pd-inset: #f2f1ec;
+  --pd-ink: #141512;
+  --pd-text-2: #5e6058;
+  --pd-accent: #ff5b2e;
+  --pd-shadow: 0 6px 24px rgb(20 21 18 / 0.1);
+  --pd-head: 'Bricolage Grotesque', sans-serif;
+  --pd-body: 'Instrument Sans', sans-serif;
+  --pd-mono: 'Geist Mono', ui-monospace, monospace;
+}
+
+body {
+  margin: 0;
+}
+
+.bar {
+  position: fixed;
+  z-index: 40;
+  padding: 28px 32px;
+}
+
+.canvas-dots {
+  background-color: var(--pd-canvas);
+  background-image: radial-gradient(circle, var(--pd-dot) 1.2px, transparent 1.4px);
+  background-size: 32px 32px;
+}

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, shallowRef, useTemplateRef } from 'vue'
+import { computed, onBeforeUnmount, shallowRef, useTemplateRef } from 'vue'
 import IconFolderOpen from '~icons/lucide/folder-open'
 
 import AgentLogo from '../agents/AgentLogo.vue'
@@ -19,10 +19,14 @@ const { still } = useTour()
 const picker = useTemplateRef<HTMLInputElement>('picker')
 const over = shallowRef(false)
 const card = shallowRef({ name: 'Kopi Senja', detail: '.fig, 204 KB' })
-const refused = shallowRef(false)
+const unloaded = shallowRef(false)
 const tilt = shallowRef({ x: 0, y: 0 })
 /** The questions that are open; the drawn ones are from the start. */
 const open = shallowRef<readonly number[]>([0, 2, 3])
+
+/** The opened file lies over the whole site, so it goes when this page does. */
+const left = new AbortController()
+onBeforeUnmount(() => left.abort())
 
 async function take(file: File | undefined): Promise<void> {
   if (!file) return
@@ -35,8 +39,15 @@ async function take(file: File | undefined): Promise<void> {
     name,
     detail: `${dot > 0 ? file.name.slice(dot) : ''}, ${size} KB`.replace(/^, /, '')
   }
-  const result = await openDesignFile(file)
-  refused.value = !result.opened
+  unloaded.value = !(await openDesignFile(file, localePath(LINKS.downloadPage), left.signal))
+}
+
+function picked(event: Event): void {
+  if (!(event.target instanceof HTMLInputElement)) return
+  const file = event.target.files?.[0]
+  // The same file may be picked again after the viewer is closed.
+  event.target.value = ''
+  void take(file)
 }
 
 function drop(event: DragEvent): void {
@@ -98,16 +109,10 @@ const cardStyle = computed(() => ({
     <button type="button" class="pick on-accent" @click="picker?.click()">
       <IconFolderOpen />{{ messages.files.pick }}
     </button>
-    <input
-      ref="picker"
-      type="file"
-      accept=".fig,.pen"
-      hidden
-      @change="take(($event.target as HTMLInputElement).files?.[0])"
-    />
-    <p class="not-yet" role="status">
-      <template v-if="refused">
-        {{ messages.files.notYet }}
+    <input ref="picker" type="file" accept=".fig,.pen,.svg,.png" hidden @change="picked" />
+    <p class="not-loaded" role="status">
+      <template v-if="unloaded">
+        {{ messages.files.notLoaded }}
         <a :href="localePath(LINKS.downloadPage)">{{ messages.files.getApp }}</a>
       </template>
     </p>
@@ -265,7 +270,7 @@ const cardStyle = computed(() => ({
   height: 19px;
 }
 
-.not-yet {
+.not-loaded {
   margin: 10px 0 0;
   min-height: 1.4em;
   color: #f2f1ec;
@@ -274,7 +279,7 @@ const cardStyle = computed(() => ({
   line-height: 1.4;
 }
 
-.not-yet a {
+.not-loaded a {
   color: #ff9468;
   text-decoration: underline;
   text-underline-offset: 3px;

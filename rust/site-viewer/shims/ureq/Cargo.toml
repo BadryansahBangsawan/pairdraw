@@ -1,0 +1,6 @@
+[package]
+name = "ureq"
+version = "3.6.0"
+edition = "2024"
+publish = false
+description = "The calls core-web-font makes of ureq, all of them refused: the viewer holds no code that can ask the network for anything"

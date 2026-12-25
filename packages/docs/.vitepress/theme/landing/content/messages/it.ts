@@ -71,7 +71,7 @@ export const it: LandingMessages = {
     title: 'Lascia un file. Non esce niente.',
     lede: 'Si apre in questa scheda e non viene mai caricato.',
     pick: 'Scegli un file',
-    notYet: 'Questa pagina non può ancora aprire file. L’app sì.',
+    notLoaded: 'Il visualizzatore non si è caricato. Controlla la connessione e riprova.',
     getApp: 'Prendi l’app',
     notes: [
       {

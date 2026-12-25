@@ -40,13 +40,7 @@ function exportedFiles(workspace: string): Set<string> {
 const pageModules = (() => {
   const urls = execFileSync(
     'git',
-    [
-      'grep',
-      '-h',
-      '-E',
-      '[\'"`]/(src|packages|tests)/[A-Za-z0-9_./-]+\\.(ts|vue)[\'"`]',
-      'tests'
-    ],
+    ['grep', '-h', '-E', '[\'"`]/(src|packages|tests)/[A-Za-z0-9_./-]+\\.(ts|vue)[\'"`]', 'tests'],
     { encoding: 'utf8' }
   )
     .split('\n')
@@ -197,7 +191,10 @@ const config: KnipConfig = {
         '**/*.data.ts',
         'public/**/*.js',
         // `.vitepress/config.ts` puts these in the place of the theme's own parts.
-        '.vitepress/theme/landing/site/{SiteHeader,DocsBar,NoFooter}.vue'
+        '.vitepress/theme/landing/site/{SiteHeader,DocsBar,NoFooter}.vue',
+        // The file viewer's tests, run by hand on a page of their own.
+        '.vitepress/viewer/tests/{playwright.config,viewer.spec}.ts',
+        '.vitepress/viewer/tests/page/{main,vite.config}.ts'
       ],
       ignoreDependencies: [
         // unplugin-icons reads this set for the landing's `~icons/simple-icons/*`.

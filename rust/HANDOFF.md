@@ -48,6 +48,9 @@ panel stands does not.
   - A test program of the desktop app takes 620 MB, all of them 41 GB.
 - **MCP.** The server offers 39 tools: the web app's 38 and `ask_person`. It tells the app when a
   client connects and leaves.
+- **The website's viewer.** `rust/site-viewer` (ADR-070) reads page by page; the app's
+  `open_session_with_info` reads the whole file and took 6.5 GB for `material3.fig` (57 MB) and 2.4 GB for a
+  1.2 MB file, which is open. The viewer was tried in Chromium only.
 - **Known limits.** No client says how many steps it plans, so an agent shows the steps done, and
   outlines of layers that do not exist yet are not drawn. Nothing was tried with a real agent or in a
   real macOS window. With rulers on, the window buttons stay at their height while the tabs move 20 px

@@ -156,7 +156,9 @@
     "packages/dom-css/src/postcss-value-parser.d.ts",
     "packages/design-jsx/src/global.d.ts",
     "packages/docs/.vitepress/theme/landing/**/*.ts",
-    "packages/docs/.vitepress/theme/landing/**/*.vue"
+    "packages/docs/.vitepress/theme/landing/**/*.vue",
+    "packages/docs/.vitepress/viewer/**/*.ts",
+    "packages/docs/.vitepress/viewer/**/*.vue"
   ],
   "references": [
     {

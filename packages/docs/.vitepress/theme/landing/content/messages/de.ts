@@ -71,7 +71,8 @@ export const de: LandingMessages = {
     title: 'Leg eine Datei ab. Nichts geht raus.',
     lede: 'Sie öffnet sich in diesem Tab und wird nie hochgeladen.',
     pick: 'Datei wählen',
-    notYet: 'Diese Seite kann noch keine Dateien öffnen. Die App kann es.',
+    notLoaded:
+      'Der Betrachter wurde nicht geladen. Prüfe deine Verbindung und versuche es noch einmal.',
     getApp: 'App holen',
     notes: [
       {

@@ -71,7 +71,7 @@ export const en: LandingMessages = {
     title: 'Drop a file. Nothing leaves.',
     lede: 'It opens in this tab and is never uploaded.',
     pick: 'Pick a file',
-    notYet: 'This page cannot open files yet. The app can.',
+    notLoaded: 'The viewer did not load. Check your connection and try again.',
     getApp: 'Get the app',
     notes: [
       {

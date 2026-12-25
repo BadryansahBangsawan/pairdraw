@@ -71,7 +71,7 @@ export const fr: LandingMessages = {
     title: 'Déposez un fichier. Rien ne sort.',
     lede: 'Il s’ouvre dans cet onglet et n’est jamais envoyé.',
     pick: 'Choisir un fichier',
-    notYet: 'Cette page ne peut pas encore ouvrir de fichiers. L’app, si.',
+    notLoaded: 'La visionneuse ne s’est pas chargée. Vérifiez votre connexion et réessayez.',
     getApp: 'Obtenir l’app',
     notes: [
       {

@@ -71,7 +71,7 @@ export const es: LandingMessages = {
     title: 'Suelta un archivo. Nada sale de aquí.',
     lede: 'Se abre en esta pestaña y nunca se sube.',
     pick: 'Elegir un archivo',
-    notYet: 'Esta página todavía no puede abrir archivos. La app sí.',
+    notLoaded: 'El visor no se ha cargado. Revisa tu conexión e inténtalo de nuevo.',
     getApp: 'Conseguir la app',
     notes: [
       {

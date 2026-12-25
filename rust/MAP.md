@@ -102,6 +102,7 @@ product.
 | 067 | The window downloads fonts on a thread of its own and sends no text |
 | 068 | The native app gets its own look: the approved drawings rule, not the web app |
 | 069 | The interface Slint generates is a crate of its own (`rust/desktop-ui`) |
+| 070 | The website's file viewer draws SVG with the shared crates; its WebAssembly is committed |
 
 ## Work, by milestone
 
@@ -211,4 +212,4 @@ Milestones R1 to R5 with a check per item: `../docs/specs/pairdraw-redesign.md`,
   Goodies and demo, S3 sync, Storybook stories.
 - Later by ADR-007: `packages/mermaid`, Storybook export, video export, Slides, shader editor,
   script layers, statuses and variations UI (their data still loads, saves and renders).
-- Never ported: `tools/`, `vite/`, `packages/docs` (stays VitePress), the TS test suites themselves.
+- Never ported: `tools/`, `vite/`, `packages/docs` (stays VitePress; its file viewer reads with `rust/site-viewer`), the TS test suites themselves.

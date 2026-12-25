@@ -1119,3 +1119,18 @@ ADR that supersedes the old one; old ADRs stay. Evidence lives in `rust/research
 - Consequences: a change in Rust takes about a minute and 2 GB, a change in the markup still 2 to 7 minutes
   and 8 to 10 GB. `tools/rustc-queue.sh` lets one interface compile or check run at a time. What reads
   generated code across the crate border must be exported there.
+
+## ADR-070: the website's file viewer draws SVG with the shared crates; its WebAssembly is committed
+
+- Status: Accepted, 2026-12-26 (decided by the agent under the owner's standing delegation; carries out the last
+  point of ADR-068)
+- Context: a dropped `.fig` opens in the tab. The canvas renderer the web app ships, CanvasKit, is 2.55 MB
+  compressed before any reader is added. The site is built and published by workflows that have no Rust.
+- Decision: `rust/site-viewer` reads the file with the shared crates and gives each top layer as one SVG,
+  text as outlines, which the page shows in an `<img>`: nothing in it can run or load anything. The crate is a
+  workspace of its own; its `shims/` stand in for the C libraries and the network client that do not build for
+  the browser. `packages/docs/.vitepress/viewer/site-viewer.wasm` (7 MB, 1.67 MB compressed) is committed.
+- Consequences: a fix in the shared readers reaches the site only after `sh rust/site-viewer/build.sh` and a
+  commit. The reader may take 1 GB; a file that needs more is refused ("Too big for a tab"), as `nuxtui.fig`
+  (86 MB) is. Text without saved outlines is drawn in Inter, without list markers, ellipsis, OpenType features
+  or right-to-left layout.

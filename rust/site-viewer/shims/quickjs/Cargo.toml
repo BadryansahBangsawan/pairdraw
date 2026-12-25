@@ -1,0 +1,25 @@
+[package]
+name = "rquickjs-sys"
+version = "0.15.0"
+edition = "2021"
+license = "MIT"
+publish = false
+description = "The declarations of rquickjs-sys 0.15.0 without its C library: the viewer never runs a script, and the C sources do not build for the browser"
+
+[features]
+bindgen = []
+disable-assertions = []
+dump-atoms = []
+dump-bytecode = []
+dump-free = []
+dump-gc = []
+dump-gc-free = []
+dump-leaks = []
+dump-mem = []
+dump-module-resolve = []
+dump-objects = []
+dump-promise = []
+dump-read-object = []
+dump-shapes = []
+logging = []
+update-bindings = []

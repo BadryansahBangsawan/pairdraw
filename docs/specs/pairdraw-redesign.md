@@ -99,12 +99,13 @@ Proof: `rust/desktop/tests/u18a.rs` and the tests in `src/shell/home_*.rs`.
 
 ## Milestone R5: website
 
-Proof: `packages/docs` (`site-tour`, `site-download` and the other site tests), measured on the production build.
+Proof: `packages/docs` (`site-tour`, `site-download`, `site-viewer` and the other site tests; `.vitepress/viewer/tests` in a
+browser for the opened file), measured on the production build.
 
 - [x] Six stops on one canvas: draw a box, pull back in time, throw a colour, plug in an agent, drop a file, get the app
 - [x] The visitor draws a box and it is filled by a scripted demo that says it is one; the result downloads as `.fig`
 - [x] Choosing an agent changes the logo, the pointer and the setup command
-- [ ] A dropped `.fig` opens in the tab with the Rust reader as WebAssembly, loaded only when a file is dropped; nothing is sent
+- [x] A dropped `.fig` opens in the tab with the Rust reader as WebAssembly, loaded only when a file is dropped; nothing is sent
       over the network (checked in the network log); more than 200 MB, damaged and wrong file types get a clear message with a way on
 - [x] Download page: the visitor's own system is in front with the right file; Mac, Windows and Linux files and the beta from the release list
 - [x] Docs: an example that can be played with stands where a picture would, with its CSS, its JSX and the sentence for an agent

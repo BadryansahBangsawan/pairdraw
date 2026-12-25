@@ -1,10 +1,29 @@
-/** What became of a file a visitor dropped. */
-export type OpenedFile = { opened: true } | { opened: false; reason: 'not-yet' }
+import { liveTone } from '../site/useSite'
 
 /**
- * Opens a design file in the page, without sending it anywhere. The viewer is not part of the
- * site yet; when it is, this function hands it the file, and nothing else on the page changes.
+ * Opens a design file over the page, without sending it anywhere, until `left` is aborted. The
+ * viewer is fetched now, not with the page; false when it cannot be. A file the viewer refuses was
+ * opened too: it says why.
  */
-export function openDesignFile(_file: File): Promise<OpenedFile> {
-  return Promise.resolve({ opened: false, reason: 'not-yet' })
+export async function openDesignFile(
+  file: File,
+  appURL: string,
+  left: AbortSignal
+): Promise<boolean> {
+  try {
+    const { showDesignFile } = await import('#docs/viewer/show')
+    const toneBefore = liveTone.value
+    await showDesignFile(file, {
+      language: document.documentElement.lang,
+      appURL,
+      left,
+      bar: document.querySelector('.site-chrome.bar'),
+      onTone: (tone) => {
+        liveTone.value = tone ? (tone === 'light' ? 'paper' : 'night') : toneBefore
+      }
+    })
+    return true
+  } catch {
+    return false
+  }
 }

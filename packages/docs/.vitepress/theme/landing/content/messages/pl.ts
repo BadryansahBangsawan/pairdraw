@@ -71,7 +71,7 @@ export const pl: LandingMessages = {
     title: 'Upuść plik. Nic nie wychodzi.',
     lede: 'Otwiera się w tej karcie i nigdy nie jest wysyłany.',
     pick: 'Wybierz plik',
-    notYet: 'Ta strona nie otwiera jeszcze plików. Aplikacja tak.',
+    notLoaded: 'Przeglądarka plików się nie wczytała. Sprawdź połączenie i spróbuj ponownie.',
     getApp: 'Pobierz aplikację',
     notes: [
       {

@@ -8,7 +8,7 @@ use std::collections::HashMap;
 use std::rc::{Rc, Weak};
 
 use app_design_extras::tokens::feature_label;
-use core_font_host::FontHost;
+use core_font_host::{FontHost, WantedFont};
 use core_font_readiness::FontStatusSource;
 use scene_graph::types::{
     Field, FontFeature, FontVariation, JsString, KeyOrder, NodeField, NodePatch, SceneNode, Slot,
@@ -159,8 +159,8 @@ struct ReplaceRow {
 struct StatusKey {
     app: usize,
     page: JsString,
-    changes: u64,
-    mcp_edits: u64,
+    content: u64,
+    awaited: Vec<WantedFont>,
     generation: u64,
 }
 
@@ -760,8 +760,8 @@ impl Shell {
         let key = StatusKey {
             app: Rc::as_ptr(&app) as usize,
             page: app_ref.page_id.clone(),
-            changes: app_ref.editor.undo.changes(),
-            mcp_edits: app_ref.mcp_edits,
+            content: crate::stale::content_changes(),
+            awaited: web_fonts::awaited(),
             generation: host.generation(),
         };
         if state.status_key.as_ref() != Some(&key) {

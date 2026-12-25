@@ -40,6 +40,26 @@ fn mode_targets(app: &App) -> Vec<JsString> {
     }
 }
 
+/// [`Graph::variables_bound_in`], walking the layers again only once their content changed.
+fn variables_bound_in(graph: &Graph, targets: &[JsString]) -> Rc<[JsString]> {
+    type Walk = (usize, u64, Vec<JsString>, Rc<[JsString]>);
+    thread_local! {
+        static LAST: RefCell<Option<Walk>> = const { RefCell::new(None) };
+    }
+    let place = std::ptr::from_ref(graph) as usize;
+    let content = crate::stale::content_changes();
+    LAST.with_borrow_mut(|last| match last {
+        Some((at, seen, of, found)) if (*at, *seen) == (place, content) && of == targets => {
+            Rc::clone(found)
+        }
+        _ => {
+            let found: Rc<[JsString]> = graph.variables_bound_in(targets).into();
+            *last = Some((place, content, targets.to_vec(), Rc::clone(&found)));
+            found
+        }
+    })
+}
+
 /// `variableModeChoices`, in the order `VariableModeMenu.vue` lists them: the file's own
 /// collections, then the libraries'. Walks the layers under the selection.
 pub(in crate::shell) fn variable_mode_choices(app: &App) -> Vec<&Collection> {
@@ -52,6 +72,7 @@ pub(in crate::shell) fn variable_mode_choices(app: &App) -> Vec<&Collection> {
             .is_some_and(|kind| kind.as_str() == "CANVAS")
     });
     let bound = std::cell::OnceCell::new();
+    let collections_bound = || graph.collections_resolving(&variables_bound_in(graph, &targets));
     let mut choices: Vec<&Collection> = graph
         .vars()
         .collections()
@@ -60,7 +81,7 @@ pub(in crate::shell) fn variable_mode_choices(app: &App) -> Vec<&Collection> {
         .filter(|collection| {
             (page && !collection.is_deleted())
                 || bound
-                    .get_or_init(|| graph.collections_bound_in(&targets))
+                    .get_or_init(collections_bound)
                     .contains(&collection.id)
         })
         .collect();

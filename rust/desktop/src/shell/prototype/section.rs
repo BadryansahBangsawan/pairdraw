@@ -1121,7 +1121,13 @@ impl Rows {
     }
 }
 
-fn section_rows(graph: &Graph, node: &SceneNode, node_id: &JsString, offers: &Offers) -> Rows {
+fn section_rows(
+    graph: &Graph,
+    node: &SceneNode,
+    node_id: &JsString,
+    page_id: &JsString,
+    has_frames: bool,
+) -> Rows {
     let mut rows = Rows::default();
     if matches!(type_of(node), "FRAME" | "COMPONENT" | "INSTANCE") {
         let overflow = node
@@ -1201,10 +1207,13 @@ fn section_rows(graph: &Graph, node: &SceneNode, node_id: &JsString, offers: &Of
         rows.y += 24.5;
     }
     let reactions = reactions_json(node);
-    for (index, reaction) in reactions.iter().enumerate() {
-        rows.reaction(reaction, index + 1 == reactions.len(), offers);
+    if !reactions.is_empty() {
+        let offers = Offers::of(graph, page_id, node_id);
+        for (index, reaction) in reactions.iter().enumerate() {
+            rows.reaction(reaction, index + 1 == reactions.len(), &offers);
+        }
     }
-    if offers.frames.is_empty() {
+    if !has_frames {
         rows.hint(tr(
             "panels",
             "prototypeNoFrames",
@@ -1256,9 +1265,10 @@ impl PrototypeSection {
             if matches!(type_of(node), "CONNECTOR" | "") {
                 return None;
             }
-            let offers = Offers::of(graph, &app.editor.state.current_page_id, id);
-            let rows = section_rows(graph, node, id, &offers);
-            Some((rows, !offers.frames.is_empty()))
+            let page_id = &app.editor.state.current_page_id;
+            let has_frames = !frames_on_page(graph, page_id).is_empty();
+            let rows = section_rows(graph, node, id, page_id, has_frames);
+            Some((rows, has_frames))
         });
         let Some((rows, targets)) = shown else {
             proto.set_show(false);

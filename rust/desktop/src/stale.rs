@@ -2,7 +2,7 @@
 //! and the paths of a vector, so every change of the document names the layers to draw anew. Each
 //! canvas takes the names at its next draw.
 
-use std::cell::RefCell;
+use std::cell::{Cell, RefCell};
 use std::collections::HashSet;
 use std::rc::{Rc, Weak};
 
@@ -16,12 +16,52 @@ struct Layers {
     all: bool,
     pictures: HashSet<JsString>,
     paths: HashSet<String>,
+    /// Every layer that changed at all, for the kept scene.
+    changed: HashSet<JsString>,
 }
 
 thread_local! {
     /// The canvases there are. A change goes to each of them, whichever document it shows: an id of
     /// another document costs one drawing.
     static CANVASES: RefCell<Vec<Weak<RefCell<Layers>>>> = const { RefCell::new(Vec::new()) };
+}
+
+thread_local! {
+    /// How often a layer changed in more than its place, size and paint.
+    static CONTENT_CHANGES: Cell<u64> = const { Cell::new(0) };
+}
+
+/// A number that stays the same while the layers of every document keep their tree, names, texts,
+/// fonts and variables: what a walk of the layers found of these is still true.
+pub(crate) fn content_changes() -> u64 {
+    CONTENT_CHANGES.get()
+}
+
+/// Whether a patch only places, sizes or paints its layer.
+fn changes_looks_only(patch: &NodePatch) -> bool {
+    patch.0.iter().all(|field| {
+        matches!(
+            field.name(),
+            "x" | "y"
+                | "width"
+                | "height"
+                | "rotation"
+                | "flipX"
+                | "flipY"
+                | "opacity"
+                | "cornerRadius"
+                | "topLeftRadius"
+                | "topRightRadius"
+                | "bottomLeftRadius"
+                | "bottomRightRadius"
+                | "independentCorners"
+                | "fills"
+                | "strokes"
+                | "effects"
+                | "fillGeometry"
+                | "strokeGeometry"
+        )
+    })
 }
 
 fn each_canvas(note: impl Fn(&mut Layers)) {
@@ -69,13 +109,17 @@ pub(crate) fn note_event(event: &NodeEvent) {
         | NodeEvent::Reparented(id, ..)
         | NodeEvent::Reordered(id, ..) => (Some(id), true, false),
     };
-    let Some(id) = id.filter(|_| picture || paths) else {
-        return;
-    };
+    if !matches!(event, NodeEvent::Updated(_, patch) | NodeEvent::PreviewUpdated(_, patch)
+        if changes_looks_only(patch))
+    {
+        CONTENT_CHANGES.set(CONTENT_CHANGES.get() + 1);
+    }
+    let Some(id) = id else { return };
     each_canvas(|layers| {
         if layers.all {
             return;
         }
+        layers.changed.insert(id.clone());
         if picture {
             layers.pictures.insert(id.clone());
         }
@@ -87,9 +131,11 @@ pub(crate) fn note_event(event: &NodeEvent) {
 
 /// A document gets a graph: its ids may name other layers than the ones drawn before.
 pub(crate) fn note_other_graph() {
+    CONTENT_CHANGES.set(CONTENT_CHANGES.get() + 1);
     each_canvas(|layers| {
         layers.pictures.clear();
         layers.paths.clear();
+        layers.changed.clear();
         layers.all = true;
     });
 }
@@ -104,8 +150,9 @@ impl Stale {
         Stale(layers)
     }
 
-    /// Makes `states` forget the layers named since the last call.
-    pub(crate) fn apply(&self, states: &mut [&mut SkiaState]) {
+    /// Makes `states` forget the layers named since the last call, and returns every layer that
+    /// changed; `None` when the document has another graph.
+    pub(crate) fn apply(&self, states: &mut [&mut SkiaState]) -> Option<HashSet<JsString>> {
         let layers = std::mem::take(&mut *self.0.borrow_mut());
         for state in states {
             if layers.all {
@@ -114,5 +161,6 @@ impl Stale {
                 state.forget_layers(&layers.pictures, &layers.paths);
             }
         }
+        (!layers.all).then_some(layers.changed)
     }
 }

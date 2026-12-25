@@ -347,6 +347,11 @@ pub(crate) fn ask_catalogs() {
     });
 }
 
+/// The faces on their way.
+pub(crate) fn awaited() -> Vec<WantedFont> {
+    ONLINE.with(|online| online.borrow().awaited().cloned().collect())
+}
+
 /// Whether a face of `family` is on its way: all of them, or the one of this style.
 pub(crate) fn awaits(family: &str, style: Option<&str>) -> bool {
     ONLINE.with(|online| {

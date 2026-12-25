@@ -278,6 +278,16 @@ impl Workspace {
         }
     }
 
+    /// Only the document in front keeps the scene its canvas shows.
+    fn free_scenes(&self) {
+        let front = self.registry.active_tab_id();
+        for (_, app) in self.apps.iter().filter(|(id, _)| id.as_str() != front) {
+            if let Ok(mut app) = app.try_borrow_mut() {
+                app.render.forget_scenes();
+            }
+        }
+    }
+
     /// A new canvas size from the window: the front editor follows now, the others on switch.
     pub fn set_canvas_size(&mut self, width: f64, height: f64) {
         self.canvas_size = (width, height);
@@ -316,6 +326,7 @@ impl Workspace {
                 tab.path = path;
             }
         }
+        self.free_scenes();
     }
 
     // -- tabs ---------------------------------------------------------------------------------

@@ -673,7 +673,10 @@ impl App {
 
     /// Draws every pane into the canvas area's surface at `dpr`, each in its own rectangle.
     pub fn draw_panes(&mut self, canvas: &Canvas, dpr: f64, overlays: bool) {
-        for pane in self.pane_frames() {
+        let frames = self.pane_frames();
+        let shown: Vec<&str> = frames.iter().map(|pane| pane.id.as_str()).collect();
+        self.render.keep_only(&shown);
+        for pane in frames {
             let mut view = if pane.active {
                 None
             } else {
@@ -685,7 +688,7 @@ impl App {
             if let Some(view) = view.as_mut() {
                 self.swap_view(view);
             }
-            self.draw_pane(canvas, pane.canvas, dpr, overlays);
+            self.draw_pane(canvas, &pane, dpr, overlays);
             if let Some(mut view) = view {
                 self.swap_view(&mut view);
                 self.panes.others.insert(pane.id, view);
@@ -710,7 +713,8 @@ impl App {
         })
     }
 
-    fn draw_pane(&mut self, canvas: &Canvas, rect: PaneRect, dpr: f64, overlays: bool) {
+    fn draw_pane(&mut self, canvas: &Canvas, pane: &PaneFrame, dpr: f64, overlays: bool) {
+        let rect = pane.canvas;
         let device = |value: f64| (value * dpr).round();
         let (left, top) = (device(rect.x), device(rect.y));
         let width = (device(rect.x + rect.width) - left).max(1.0);
@@ -732,18 +736,15 @@ impl App {
             ..
         } = self;
         let (graph, play) = (document.graph(), play.as_deref());
-        if render.draw_stage(canvas, graph, page_id, viewport, dpr, play) {
-            canvas.restore();
-            return;
-        }
-        render.draw(canvas, graph, page_id, viewport, dpr, play);
-        if let Some(screen) = screen {
+        let size = (width as i32, height as i32);
+        let staged = render.draw_pane(canvas, graph, page_id, viewport, dpr, play, &pane.id, size);
+        if let Some(screen) = screen.filter(|_| !staged) {
             render.draw_overlays_in(
                 canvas,
                 document.graph(),
                 &screen,
                 (left as i32, top as i32),
-                (width as i32, height as i32),
+                size,
             );
         }
         canvas.restore();

@@ -1556,21 +1556,26 @@ impl Shell {
                 SharedString::from(title.unwrap_or_else(|| entry.label.clone()).as_str())
             })
             .collect();
+        let runnable: Vec<bool> = self
+            .entries
+            .iter()
+            .map(|entry| {
+                matches!(entry.kind, NativeKind::Item | NativeKind::Checkbox)
+                    && self.item_enabled(entry, &state)
+            })
+            .collect();
         let enabled: Vec<bool> = self
             .entries
             .iter()
-            .map(|entry| match entry.kind {
-                NativeKind::Item | NativeKind::Checkbox => self.item_enabled(entry, &state),
+            .zip(&runnable)
+            .map(|(entry, runs)| match entry.kind {
+                NativeKind::Item | NativeKind::Checkbox => *runs,
                 NativeKind::Submenu => {
                     if entry.id == "open-recent" {
                         !self.workspace.borrow().recent_documents().is_empty()
                     } else {
                         menu_disabled(&entry.id, &state) != Some(true)
-                            && entry.children.iter().any(|&child| {
-                                let child = &self.entries[child];
-                                matches!(child.kind, NativeKind::Item | NativeKind::Checkbox)
-                                    && self.item_enabled(child, &state)
-                            })
+                            && entry.children.iter().any(|&child| runnable[child])
                     }
                 }
                 _ => true,

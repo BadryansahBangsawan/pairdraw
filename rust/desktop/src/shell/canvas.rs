@@ -2,6 +2,9 @@
 //! pointer events into [`super::canvas_input`], the cursor per tool, the keys the canvas
 //! takes itself (Escape, arrows, Delete, Space) and the text field that types into a text layer.
 
+use std::cell::RefCell;
+use std::collections::HashMap;
+
 use crate::shell::language::{fill as fill_slots, tr};
 use slint::{ComponentHandle as _, ModelRc, SharedString, VecModel};
 use ui_commands::{NudgeEvent, NudgePreferences, NudgeState, nudge_for_key};
@@ -109,8 +112,23 @@ fn default_tool_shortcut(tool: &str, kind: &str) -> &'static str {
     }
 }
 
+thread_local! {
+    /// The parsed icons by tool: the toolbar is filled again after every edit.
+    static TOOL_ICONS: RefCell<HashMap<String, slint::Image>> = RefCell::default();
+}
+
 /// `toolIcons` (`src/components/icons/index.ts:44`), lucide.
 pub(super) fn tool_icon(tool: &str) -> slint::Image {
+    TOOL_ICONS.with_borrow_mut(|icons| match icons.get(tool) {
+        Some(icon) => icon.clone(),
+        None => icons
+            .entry(tool.to_owned())
+            .or_insert(parsed_tool_icon(tool))
+            .clone(),
+    })
+}
+
+fn parsed_tool_icon(tool: &str) -> slint::Image {
     let svg: &[u8] = match tool {
         "SELECT" => include_bytes!("../../ui/icons/mouse-pointer.svg"),
         "SCALE" => include_bytes!("../../ui/icons/scaling.svg"),

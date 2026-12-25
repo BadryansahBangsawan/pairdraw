@@ -3,13 +3,15 @@
 //! mode. Both clear the page colour and apply the viewport matrix the TS canvas uses
 //! (`translate(pan) * scale(zoom)`, with the display scale `dpr` beneath it).
 
+use std::collections::HashMap;
+
 use core_export::RasterFormat;
 use pairdraw_renderer::SkiaState;
 use pairdraw_renderer::export::{page_color, render_to_surface};
 use pairdraw_renderer::labels::cache::LabelCache;
 use pairdraw_renderer::overlays::render_overlays_layer;
 use pairdraw_renderer::overlays::state::ScreenState;
-use pairdraw_renderer::scene::{RenderOverlays, render_page_to_canvas};
+use pairdraw_renderer::scene::{RenderOverlays, render_node, render_page_to_canvas};
 use scene_graph::scene::Graph;
 use scene_graph::scene::coordinate::Bounds;
 use scene_graph::types::JsString;
@@ -18,6 +20,7 @@ use skia_safe::{AlphaType, Canvas, Color4f, ColorType, EncodedImageFormat, Image
 use core_editor::e3::viewport::Viewport;
 use core_prototype::play::Vector;
 
+use crate::kept::{self, Kept, Look};
 use crate::shell::prototype::draw::PlayCanvas;
 use crate::shell::prototype::islands::Islands;
 use crate::shell::prototype::play::Play;
@@ -30,6 +33,8 @@ pub(crate) const CONNECTOR_LABEL_HINT: &str = "Add text";
 /// plays.
 #[derive(Clone, Copy)]
 pub struct Over<'a> {
+    /// The pane that shows it, whose scene is kept.
+    pub pane: &'a str,
     pub overlays: Option<&'a ScreenState>,
     pub play: Option<&'a Play>,
 }
@@ -44,6 +49,8 @@ pub struct CanvasRender {
     play: PlayCanvas,
     /// The layers that changed since the last draw.
     stale: crate::stale::Stale,
+    /// The scene each pane shows, by pane id.
+    kept: HashMap<String, Kept>,
 }
 
 impl CanvasRender {
@@ -54,6 +61,7 @@ impl CanvasRender {
             labels: LabelCache::new(),
             play: PlayCanvas::new(),
             stale: crate::stale::Stale::watch(),
+            kept: HashMap::new(),
         }
     }
 
@@ -71,10 +79,40 @@ impl CanvasRender {
             hint("connectorLabelPlaceholder", CONNECTOR_LABEL_HINT);
     }
 
-    /// Drops the kept pictures and paths of the layers that changed since the last draw.
+    /// Drops the kept pictures and paths of the layers that changed since the last draw, and tells
+    /// the kept scenes about them.
     fn forget_changed(&mut self) {
-        self.stale
+        let changed = self
+            .stale
             .apply(&mut [&mut self.state, &mut self.overlay_state]);
+        match changed {
+            Some(changed) => {
+                for kept in self.kept.values_mut() {
+                    kept.changed.extend(changed.iter().cloned());
+                }
+            }
+            None => self.kept.clear(),
+        }
+    }
+
+    /// Frees the scenes kept for other panes than `panes`.
+    pub(crate) fn keep_only(&mut self, panes: &[&str]) {
+        self.kept.retain(|pane, _| panes.contains(&pane.as_str()));
+    }
+
+    /// Frees every kept scene: the next frame is a full draw.
+    pub fn forget_scenes(&mut self) {
+        self.kept.clear();
+    }
+
+    /// The bytes of the kept scenes: four for each pixel of a pane.
+    pub fn kept_bytes(&self) -> usize {
+        self.kept.values().map(Kept::bytes).sum()
+    }
+
+    /// How many layers the scene has drawn so far.
+    pub fn drawn_layers(&self) -> u64 {
+        self.state.node_count
     }
 
     /// Draws the stage of a playing prototype in place of the page, and returns whether it did: a page
@@ -144,15 +182,14 @@ impl CanvasRender {
     ) {
         self.show_hints(play.is_none());
         self.forget_changed();
+        let Some(play) = play else {
+            self.draw_page(canvas, graph, page_id, viewport, dpr);
+            return;
+        };
         clear_page(canvas, graph, page_id);
         canvas.save();
-        if dpr != 1.0 {
-            canvas.scale((dpr as f32, dpr as f32));
-        }
-        apply_viewport(canvas, viewport);
-        let islands = play
-            .map(Play::islands)
-            .filter(|islands| !islands.is_empty());
+        apply_view(canvas, viewport, dpr);
+        let islands = Some(play.islands()).filter(|islands| !islands.is_empty());
         let overlays = RenderOverlays {
             play_islands: islands.map(Islands::roots),
             ..RenderOverlays::default()
@@ -163,6 +200,97 @@ impl CanvasRender {
             self.play
                 .draw_islands(canvas, islands, (viewport.zoom, dpr), host);
         }
+        canvas.restore();
+    }
+
+    /// [`Self::draw`] into the `size` device pixels of `pane`, from the scene kept for it. A playing
+    /// page changes from frame to frame and is not kept.
+    /// Returns whether it drew the stage of a prototype instead, which has no overlays.
+    #[expect(clippy::too_many_arguments, reason = "what `draw` takes, and the pane")]
+    pub(crate) fn draw_pane(
+        &mut self,
+        canvas: &Canvas,
+        graph: &Graph,
+        page_id: &JsString,
+        viewport: &Viewport,
+        dpr: f64,
+        play: Option<&Play>,
+        pane: &str,
+        size: (i32, i32),
+    ) -> bool {
+        if play.is_some() {
+            self.kept.remove(pane);
+            let staged = self.draw_stage(canvas, graph, page_id, viewport, dpr, play);
+            if !staged {
+                self.draw(canvas, graph, page_id, viewport, dpr, play);
+            }
+            return staged;
+        }
+        self.show_hints(true);
+        self.forget_changed();
+        let look = Look {
+            page_id: page_id.clone(),
+            size,
+            viewport: *viewport,
+            dpr,
+            background: page_color(graph, page_id),
+            color_space: (
+                graph.document_color_space.clone(),
+                self.state.document_color_space,
+            ),
+            fonts: (self.state.font_generation, self.state.export_fonts_settled),
+            images: graph.images.len(),
+            hint: self.state.sticky_placeholder.clone(),
+            gpu: canvas.direct_context().map(|gpu| gpu.id()),
+        };
+        let kept = self.kept.remove(pane);
+        let kept = kept::draw(self, canvas, graph, look, kept);
+        self.kept.insert(pane.to_owned(), kept);
+        false
+    }
+
+    /// The whole page on its background.
+    pub(crate) fn draw_page(
+        &mut self,
+        canvas: &Canvas,
+        graph: &Graph,
+        page_id: &JsString,
+        viewport: &Viewport,
+        dpr: f64,
+    ) {
+        clear_page(canvas, graph, page_id);
+        canvas.save();
+        apply_view(canvas, viewport, dpr);
+        let overlays = RenderOverlays::default();
+        render_page_to_canvas(&mut self.state, canvas, graph, page_id, &overlays);
+        canvas.restore();
+    }
+
+    /// The page's `layers` on its background, drawn as `render_page_to_canvas` draws them all but
+    /// for what is outside `seen`.
+    pub(crate) fn draw_layers(
+        &mut self,
+        canvas: &Canvas,
+        graph: &Graph,
+        look: &Look,
+        layers: &[&JsString],
+        seen: pairdraw_renderer::Viewport,
+    ) {
+        clear_page(canvas, graph, &look.page_id);
+        canvas.save();
+        apply_view(canvas, &look.viewport, look.dpr);
+        let state = &mut self.state;
+        let before = (state.world_viewport, state.drawing_full_effects);
+        state.drawing_full_effects = true;
+        state.world_viewport = seen;
+        let overlays = RenderOverlays::default();
+        for id in layers {
+            let drawn = render_node(state, canvas, graph, id, &overlays, 0.0, 0.0, false);
+            if let Err(message) = drawn {
+                state.report_draw_failure(id, &message);
+            }
+        }
+        (state.world_viewport, state.drawing_full_effects) = before;
         canvas.restore();
     }
 
@@ -336,8 +464,11 @@ fn clear_page(canvas: &Canvas, graph: &Graph, page_id: &JsString) {
 }
 
 /// The scene-to-screen viewport matrix: `translate(panX, panY) * scale(zoom)` (`viewportMatrix`,
-/// `geometry/scene.ts:23`).
-fn apply_viewport(canvas: &Canvas, viewport: &Viewport) {
+/// `geometry/scene.ts:23`), with the display scale beneath it.
+fn apply_view(canvas: &Canvas, viewport: &Viewport, dpr: f64) {
+    if dpr != 1.0 {
+        canvas.scale((dpr as f32, dpr as f32));
+    }
     canvas.translate((viewport.pan_x as f32, viewport.pan_y as f32));
     canvas.scale((viewport.zoom as f32, viewport.zoom as f32));
 }
@@ -499,14 +630,17 @@ impl GpuCanvas {
         page_id: &JsString,
         viewport: &Viewport,
         dpr: f64,
-        Over { overlays, play }: Over<'_>,
+        Over {
+            pane,
+            overlays,
+            play,
+        }: Over<'_>,
     ) -> Result<(), String> {
         let start = std::time::Instant::now();
         let canvas = self.surface.canvas();
-        let staged = render.draw_stage(canvas, graph, page_id, viewport, dpr, play);
-        if !staged {
-            render.draw(canvas, graph, page_id, viewport, dpr, play);
-        }
+        let size = (self.width as i32, self.height as i32);
+        render.keep_only(&[pane]);
+        let staged = render.draw_pane(canvas, graph, page_id, viewport, dpr, play, pane, size);
         let drawn = start.elapsed();
         if let Some(screen) = overlays.filter(|_| !staged) {
             render.draw_overlays(canvas, graph, screen);

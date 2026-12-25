@@ -997,6 +997,11 @@ impl Graph {
 
     /// `collectionsBoundIn(graph, roots)` (`variables/bindings.ts:350`).
     pub fn collections_bound_in(&self, roots: &[JsString]) -> IndexSet<JsString> {
+        self.collections_resolving(&self.variables_bound_in(roots))
+    }
+
+    /// The variables the layers under `roots` are bound to, in the order of the layers.
+    pub fn variables_bound_in(&self, roots: &[JsString]) -> Vec<JsString> {
         let nodes = self.subtree_nodes(roots);
         let mut var_ids: Vec<JsString> = Vec::new();
         for nid in &nodes {
@@ -1030,6 +1035,6 @@ impl Graph {
                 }
             }
         }
-        self.collections_resolving(&var_ids)
+        var_ids
     }
 }

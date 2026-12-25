@@ -10,6 +10,7 @@ pub mod diagnostics_events;
 pub mod document;
 pub mod export;
 pub mod fuzzy;
+mod kept;
 pub mod mcp;
 pub mod media;
 mod media_keys;
@@ -18,6 +19,7 @@ pub mod number_field;
 #[cfg(target_os = "macos")]
 pub mod open_files;
 pub mod panes;
+mod reach;
 pub mod render;
 #[cfg(target_os = "macos")]
 pub mod reopen;

@@ -116,6 +116,7 @@ impl Shared {
         } else {
             let (width, height) = gpu.size();
             let screen = app.screen_state(dpr, width, height);
+            let pane = app.active_pane_id().to_owned();
             self.screen_ms = start.elapsed().as_secs_f64() * 1000.0;
             let App {
                 document,
@@ -132,6 +133,7 @@ impl Shared {
                 viewport,
                 dpr,
                 pairdraw_desktop::render::Over {
+                    pane: &pane,
                     overlays: Some(&screen),
                     play: play.as_deref(),
                 },

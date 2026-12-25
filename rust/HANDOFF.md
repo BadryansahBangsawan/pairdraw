@@ -3,6 +3,56 @@
 Read `MAP.md` first. This file says where the last session stopped; the next session starts at
 "Next steps" (RESUME HERE).
 
+## State on 2026-12-26 (the app redesigned, waiting for the owner's hand check)
+
+Drawings and checklists: `docs/specs/pairdraw-redesign.md` (ADR-068). What the older sections say
+about the engine, files, menus, Settings and shortcuts still holds; what they say about where a
+panel stands does not.
+
+- **New crates.** `desktop-ui` (the generated interface, ADR-069), `shared/app-presence` (which
+  agents work, their pointers, following, questions), `shared/app-agent-steps` (their steps, undo of
+  one step, playback).
+- **The look.** `ui/theme.slint` holds every colour, size, radius and duration, light and dark;
+  `ui/parts/all.slint` the shared controls; `ui/gallery.slint` shows them all. Rust reads `Theme`,
+  it never writes a colour. `tests/look.rs` fails on a loose value; `tests/fixtures/loose.txt` lists
+  the few that are data (the picker's gradients, the theme previews).
+- **Rules a change must keep.**
+  - The canvas is the whole window; panels, islands and the dock float over it. What lands in view
+    or keeps its place uses `commands::landing_place` or `Shell::visible_insets`, never half of the
+    window. The web app's frame, which the flows compare in, has no such insets.
+  - A panel section shows when it is in use or asked for (`shell/props.rs`, `parts_in_use`). A new
+    value in a section must be named there, also when it only follows a variable.
+  - `Motion` in the theme already counts `Theme.motion`; do not multiply again.
+  - Rows are handed to the window once and changed in place: where the markup is read at run time, a
+    model handed over again builds its rows anew and a field loses the caret.
+  - A press beside a dialog or popover must lie inside its key scope, or the first one is swallowed
+    while a field has the caret (`parts/dialog.slint`, `parts/menu.slint`).
+  - The line that takes the pointer of a number or text field contains the buttons that show on
+    hover; otherwise they go as the pointer reaches them.
+  - An agent's question, its labels and its answers are plain text and never go to a styled text
+    widget; its pictures pass `app_presence::picture::check_svg`.
+  - `app_presence::tools` names what every MCP tool does; its test fails on a tool that is missing.
+  - Everything that moves for agents runs on the window's thread and asks for a timer only while
+    something moves (`agents.next_tick`, `stage.wake`).
+- **Recipes.**
+  - Tests of a change in Rust or markup, no big compile: `SLINT_ENABLE_EXPERIMENTAL_FEATURES=
+    custom-mouse-cursor sh rust/tools/cargo-dev.sh test --release --features live --manifest-path
+    rust/desktop/Cargo.toml --test <name>`. `watch` and `variables` fail with `live` and pass without:
+    the live reader turns on another file watcher, and its interpreter handles the caret in formulas
+    differently.
+  - A picture of changed markup: `sh rust/tools/ui-shot.sh` (usage in its first lines).
+  - Gates, the bundle and anything that is timed: `build-slot.sh` with the plain release profile.
+  - The crates of the `rust/mcp` workspace have the same fingerprint in every worktree. In a build
+    folder that several worktrees used, run `cargo clean -p pairdraw-mcp-manifest -p
+    pairdraw-mcp-server` first, or the server is tested with another tree's tool list.
+  - A test program of the desktop app takes 620 MB, all of them 41 GB.
+- **MCP.** The server offers 39 tools: the web app's 38 and `ask_person`. It tells the app when a
+  client connects and leaves.
+- **Known limits.** No client says how many steps it plans, so an agent shows the steps done, and
+  outlines of layers that do not exist yet are not drawn. Nothing was tried with a real agent or in a
+  real macOS window. With rulers on, the window buttons stay at their height while the tabs move 20 px
+  down. A setting changed in one window folds the left panel of another that never folded its own.
+
 ## State on 2026-12-24 (milestone 4 built, waiting for the owner)
 
 - **Counts.** MCP transcripts 1027 match / 2 differ of 1029 (the lossy `export_image/rand_5` and
@@ -103,8 +153,8 @@ Read `MAP.md` first. This file says where the last session stopped; the next ses
   - `root` in a crate's `rust-anything.json` is relative. An absolute one makes a gate in a worktree
     load half of the original from another tree, and texts measure differently.
 - **Known limits of the engine**, each drawn only by some gate seeds: coordinates near 1.8e308
-  overflow (a `canvas-input` pointer; E9 writes `null` where TS writes `Infinity` in a draw.io file,
-  seed 551210); E3 seed 61507329 (paste of a corrupted clipboard); E10: a connector attached to its
+  overflow (a `canvas-input` pointer; `ui-commands-rs` seed 263682477, that many link targets; E9
+  writes `null` where TS writes `Infinity` in a draw.io file, seed 551210); E3 seed 61507329 (paste of a corrupted clipboard); E10: a connector attached to its
   own line, the wording of static XPath errors, an empty pause and resume pair in the undo recorder
   for an icon render; the token reader accepts some ill-typed documents (a null id, a missing name)
   at which TS throws a TypeError; `fig-clipboard-encode` with a paste id of NaN

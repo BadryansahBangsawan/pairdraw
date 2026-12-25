@@ -14,7 +14,7 @@ product.
 
 | File | What it holds |
 |---|---|
-| `DECISIONS.md` | The owner's decisions (ADR-001 to ADR-065) |
+| `DECISIONS.md` | The owner's decisions (ADR-001 to ADR-069) |
 | `plan.md` | `rust-anything analyze --whole-app` output: every unit, its risks, waves |
 | `research/*.md` | Evidence behind each decision, with sources |
 | `GLOSSARY.md` | Pairdraw terms and their Rust names |
@@ -24,7 +24,7 @@ product.
 | `parity/core-engine/`, `shared/core-editor` | Core engine drivers and the Rust editor (row 2.1) |
 | `parity/` | Fixtures, the TS CLI wrapper, recording inputs, interaction flows, render references, SceneGraph drivers and traces (`parity/scene-graph/`) |
 | `shared/` | Plain crates several ports use: mirrored npm libraries (fflate, svgpath, culori, xmldom, valibot, jsdiff, destr), JS facts (`js-object`, `js-json`, `js-value`), emit builders, the Rust scene graph with typed nodes, scene-graph leaf ports (`sg-color`, `sg-font-style`, `sg-gradient`, `sg-vector-network`, `sg-shaders`), the Kiwi decoder (`kiwi`); checked by `tools/check-shared.sh` (ADR-021, ADR-026) |
-| `tools/` | `check-shared.sh`, `recordings.sh` (gzipped recordings), `build-slot.sh` (three builds at once), `wire-patch.py` |
+| `tools/` | `check-shared.sh`, `recordings.sh` (gzipped recordings), `build-slot.sh` (three builds at once), `cargo-dev.sh` (the same with the desktop crates unoptimized), `ui-shot.sh` (a picture of changed markup), `wire-patch.py` |
 | `../docs/specs/rust-scene-graph.md` | The SceneGraph port spec (approved 2026-12-10) |
 | `../docs/specs/rust-rewrite.md` | The short spec the owner approved |
 | `../docs/specs/rust-native-ui.md` | Milestone 4 slices U0-U20 and their proofs |
@@ -101,6 +101,7 @@ product.
 | 066 | The native app's menus, Settings and shortcuts follow the owner, not the web app |
 | 067 | The window downloads fonts on a thread of its own and sends no text |
 | 068 | The native app gets its own look: the approved drawings rule, not the web app |
+| 069 | The interface Slint generates is a crate of its own (`rust/desktop-ui`) |
 
 ## Work, by milestone
 

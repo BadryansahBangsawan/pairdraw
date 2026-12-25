@@ -1105,3 +1105,17 @@ ADR that supersedes the old one; old ADRs stay. Evidence lives in `rust/research
   - The website reads a dropped `.fig` with the Rust reader as WebAssembly, in the tab.
 - Consequences: the pictures of the web app stop being a reference for the native interface. The engine, the
   files, the CLI and the canvas pixels keep following the web app.
+
+## ADR-069: the generated interface is a crate of its own
+
+- Status: Accepted, 2026-12-25 (decided by the agent under the owner's standing delegation; amends ADR-060)
+- Context: the code Slint generates from the markup is 42 MB, 472,000 lines. In one crate with the app
+  every change of a line of Rust compiled it again: 13 to 14 minutes and 5 to 8 GB. Two such compiles
+  beside other work used up the memory of a 16 GB Mac, which restarted.
+- Decision: `rust/desktop-ui` holds only its `build.rs`, which compiles `rust/desktop/ui`, and the generated
+  code. `rust/desktop` uses it. The markup and `src/menu.rs`, from which the menu markup is made, stay in
+  `rust/desktop`. The feature `live` reads the markup at run time and compiles none of it; it is for tests
+  and pictures, never for an app that ships.
+- Consequences: a change in Rust takes about a minute and 2 GB, a change in the markup still 2 to 7 minutes
+  and 8 to 10 GB. `tools/rustc-queue.sh` lets one interface compile or check run at a time. What reads
+  generated code across the crate border must be exported there.

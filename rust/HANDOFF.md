@@ -9,8 +9,8 @@ Read `MAP.md` first. This file says where the last session stopped; the next ses
   `rand_10`; in the stdio test 5 match and `rand_5` differs), nothing unported. Editor drivers E1
   1016, E2 1649, E3 1611, E4 1020, E5 1980, E6 1440, E7 1506, E8 897, E9 5659, E10 1959, E11 1654;
   `core-vector-rs` 10,395, `canvas-input-rs` 699, `core-library-revision-rs` 724,
-  `app-design-extras-rs` 545, `app-icons-rs` 430. Interaction flows 51 of 51 (`parity/flows`: core
-  23, libraries 2, menu 13, ui 13). Web app surfaces: `parity/surfaces-panels.md` (164 of 164) and
+  `app-design-extras-rs` 545, `app-icons-rs` 430. Interaction flows 53 of 53 (`parity/flows`: core
+  25, libraries 2, menu 13, ui 13). Web app surfaces: `parity/surfaces-panels.md` (164 of 164) and
   `parity/surfaces-editor.md` (111 of 115: 2 partial, 1 removed, the update check missing).
 - **Closing gates.** Of the 102 proof crates whose source changed since milestone 3, 99 pass
   `rust-anything gate`. `app-collab-extras-rs`, `app-design-extras-rs` and
@@ -44,6 +44,17 @@ Read `MAP.md` first. This file says where the last session stopped; the next ses
     interface's fonts have no sign for Return, Tab, Page Up and the like.
     `tests/language.rs` checks the places in its `PLACES`; a new `--shot` state belongs there.
     `--shot` takes `--locale <code>` and `--texts`.
+  - An opened `.fig` keeps its archive (`Document::tracker`): a page is read out of it when
+    something needs its layers (`App::prepare_page`), and a save rewrites only the changed records.
+    Code that reads or writes a page the person may not have shown yet calls `prepare_page` first;
+    a format written from the whole graph calls `Document::load_all_pages`. Test:
+    `tests/fig_pages.rs`, flows `core/F25` and `core/F26`; the flow runner compares every page.
+  - The canvas keeps the scene of each visible pane (`kept.rs`) and redraws only the area of changed
+    layers (`reach.rs`); a pan is a full draw. Whatever changes the scene without a node event must
+    be in `kept::Look`, or call `CanvasRender::forget_scenes`. A new effect, or a layer that draws
+    farther than its box, must be added to `reach::margin` or `own_box`. Test: `tests/kept.rs`.
+  - `stale::content_changes` stays the same only for the fields in `changes_looks_only`; a field that
+    a walk for fonts or variables reads must not be added there.
   - `App::revision` is the one count of changes: autosave, recovery, drafts and the unsaved mark go
     by it. A change outside the undo history calls `App::mark_changed`.
   - Code that brings another tab or document to the front calls `Shell::leave_document` first. A

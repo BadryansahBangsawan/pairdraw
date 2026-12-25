@@ -1,10 +1,10 @@
 ---
 layout: page
-landing: true
+tone: orange
 sidebar: false
 aside: false
 title: Pobierz Pairdraw
-description: Pobierz aplikację desktopową Pairdraw na macOS z Apple Silicon; w Windows, Linuksie i na komputerach Mac z procesorem Intel zbuduj ją ze źródeł.
+description: Pobierz Pairdraw na Maca, Windows i Linuksa. Za darmo, z otwartym kodem i bez konta.
 ---
 
 <script setup>

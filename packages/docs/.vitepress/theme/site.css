@@ -1,0 +1,141 @@
+/*
+ * The look of the site: its colours, type, radii and motion, and what the docs' theme takes
+ * from them. Everything else reads these names.
+ */
+:root,
+.site-light {
+  --pd-canvas: #e6e5de;
+  --pd-dot: #cfcec4;
+  --pd-page: #ffffff;
+  --pd-panel: #ffffff;
+  --pd-inset: #f2f1ec;
+  --pd-ink: #141512;
+  --pd-text-2: #5e6058;
+  --pd-line: #e7e6df;
+  --pd-dock: #141512;
+  --pd-dock-2: #2b2c26;
+  --pd-on-dock: #f2f1ec;
+  --pd-on-dock-2: #a9aba1;
+  --pd-accent: #ff5b2e;
+  --pd-accent-text: #b5360e;
+  --pd-accent-soft: #ffe7df;
+  --pd-agent-soft: #fbede6;
+  --pd-shadow: 0 6px 24px rgb(20 21 18 / 0.1);
+  color-scheme: light;
+}
+
+.dark {
+  --pd-canvas: #121310;
+  --pd-dot: #2a2b25;
+  --pd-page: #121310;
+  --pd-panel: #1e1f1b;
+  --pd-inset: #1e1f1b;
+  --pd-ink: #f2f1ec;
+  --pd-text-2: #a9aba1;
+  --pd-line: #34352e;
+  --pd-dock: #2b2c26;
+  --pd-dock-2: #3a3b34;
+  --pd-on-dock: #f2f1ec;
+  --pd-on-dock-2: #a9aba1;
+  --pd-accent-text: #ff9468;
+  --pd-accent-soft: #4a2417;
+  --pd-agent-soft: #3e261c;
+  --pd-shadow: 0 6px 24px rgb(0 0 0 / 0.3);
+  color-scheme: dark;
+}
+
+/* The pages that are drawings keep the colours they are drawn in, whatever the theme. */
+.dark .site-light {
+  color-scheme: light;
+  --pd-canvas: #e6e5de;
+  --pd-dot: #cfcec4;
+  --pd-page: #ffffff;
+  --pd-panel: #ffffff;
+  --pd-inset: #f2f1ec;
+  --pd-ink: #141512;
+  --pd-text-2: #5e6058;
+  --pd-line: #e7e6df;
+  --pd-dock: #141512;
+  --pd-dock-2: #2b2c26;
+  --pd-accent-text: #b5360e;
+  --pd-accent-soft: #ffe7df;
+  --pd-agent-soft: #fbede6;
+  --pd-shadow: 0 6px 24px rgb(20 21 18 / 0.1);
+}
+
+:root {
+  --pd-head: 'Bricolage Grotesque', 'Bricolage Fallback', sans-serif;
+  --pd-body: 'Instrument Sans', 'Instrument Fallback', sans-serif;
+  --pd-mono: 'Geist Mono', ui-monospace, 'SF Mono', Menlo, monospace;
+  --pd-r-card: 34px;
+  --pd-r-item: 22px;
+  --pd-pop: cubic-bezier(0.34, 1.4, 0.64, 1);
+  --pd-glide: cubic-bezier(0.2, 0.8, 0.2, 1);
+
+  --vp-font-family-base: var(--pd-body);
+  --vp-font-family-mono: var(--pd-mono);
+  --vp-c-bg: var(--pd-page);
+  --vp-c-bg-alt: var(--pd-inset);
+  --vp-c-bg-elv: var(--pd-panel);
+  --vp-c-bg-soft: var(--pd-inset);
+  --vp-c-divider: var(--pd-line);
+  --vp-c-border: var(--pd-line);
+  --vp-c-gutter: var(--pd-line);
+  --vp-c-text-1: var(--pd-ink);
+  --vp-c-text-2: var(--pd-text-2);
+  --vp-c-text-3: var(--pd-text-2);
+  --vp-c-brand-1: var(--pd-accent-text);
+  --vp-c-brand-2: var(--pd-accent-text);
+  --vp-c-brand-3: var(--pd-accent);
+  --vp-c-brand-soft: color-mix(in srgb, var(--pd-accent) 14%, transparent);
+  --vp-local-search-highlight-bg: var(--pd-accent);
+  --vp-local-search-highlight-text: #141512;
+}
+
+.dark {
+  --vp-c-bg: var(--pd-page);
+}
+
+body {
+  font-weight: 500;
+}
+
+:where(.site-chrome, .site-page) :where(a, button) {
+  color: inherit;
+  text-decoration: none;
+}
+
+:where(.site-chrome, .site-page, .VPSidebar, .vp-doc, .play) :focus-visible {
+  outline: 3px solid var(--pd-accent);
+  outline-offset: 3px;
+}
+
+/* A page that is itself orange or has the accent under the control needs ink instead. */
+:where([data-tone='orange'], [data-tone='clay'], .on-accent) :focus-visible {
+  outline-color: #141512;
+}
+
+.canvas-dots {
+  background-color: var(--pd-canvas);
+  background-image: radial-gradient(circle, var(--pd-dot) 1.2px, transparent 1.4px);
+  background-size: 32px 32px;
+}
+
+.site-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :where(.site-chrome, .site-page, .play) *,
+  :where(.site-chrome, .site-page, .play) *::before,
+  :where(.site-chrome, .site-page, .play) *::after {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+  }
+}

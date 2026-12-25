@@ -1,10 +1,10 @@
 ---
 layout: page
-landing: true
+tone: orange
 sidebar: false
 aside: false
 title: Télécharger Pairdraw
-description: Téléchargez l’app de bureau Pairdraw pour macOS sur Apple Silicon ; sous Windows, Linux et sur Mac Intel, compilez-la depuis le code source.
+description: Téléchargez Pairdraw pour Mac, Windows et Linux. Gratuit, open source et sans compte.
 ---
 
 <script setup>

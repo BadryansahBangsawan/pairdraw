@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'bun:test'
 
-import { en } from '#docs-config/theme/landing/content/messages/en'
 import { goalFills, savedFraction } from '#docs-config/theme/landing/how/card-values'
+import { en } from '#docs-config/theme/landing/how/goals'
 
 describe('the Goals card follows its catalog', () => {
   test('fills each bar by the spent and total in its detail', () => {

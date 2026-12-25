@@ -1,11 +1,14 @@
 ---
 title: Auto Layout
 description: Flex and grid layout in Pairdraw — direction, gap, padding, alignment, child sizing, and CSS Grid tracks.
+play: auto-layout
 ---
 
 # Auto Layout
 
 Auto layout positions children automatically within a frame. It supports two modes: **flex** (horizontal/vertical flow) and **grid** (rows and columns with track sizing).
+
+<PlayCanvas />
 
 ## Enabling Auto Layout
 

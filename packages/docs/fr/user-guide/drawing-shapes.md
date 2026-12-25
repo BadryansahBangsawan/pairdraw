@@ -1,11 +1,14 @@
 ---
 title: Dessiner des formes
 description: Créer des rectangles, ellipses, lignes, cadres, sections, polygones et étoiles dans Pairdraw.
+play: shapes
 ---
 
 # Dessiner des formes
 
 La barre d’outils à gauche de la zone de travail contient les outils de création de formes, de cadres et de sections. Sélectionnez un outil, puis cliquez et faites glisser sur la zone de travail pour dessiner.
+
+<PlayCanvas />
 
 ## Outils de la barre d’outils
 

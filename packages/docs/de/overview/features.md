@@ -23,10 +23,10 @@ Pairdraw öffnet und speichert native Figma-Dateien direkt. Import und Export ve
 
 ## Aufbau des Editors
 
-Der Editor öffnet nur mit der Arbeitsfläche. Die Werkzeuge stehen links auf der Arbeitsfläche, darüber der Schalter für das Ebenen-Panel, und der Zoom sitzt in der rechten unteren Ecke. Das Eigenschaften-Panel erscheint, wenn eine Ebene ausgewählt ist, und verschwindet mit der Auswahl; ein über seinen Schalter geöffnetes Panel bleibt offen. Solange der AI-Chat geschlossen ist, schickt ein Eingabefeld am unteren Rand der Arbeitsfläche, was Sie schreiben, an den Chat. Die App startet im dunklen Thema; **Einstellungen → Allgemein → Thema** bietet außerdem Hell und Automatisch.
+Der Editor öffnet nur mit der Arbeitsfläche. Die Werkzeuge stehen links auf der Arbeitsfläche, darüber der Schalter für das Ebenen-Panel, und der Zoom sitzt in der rechten unteren Ecke. Das Eigenschaften-Panel erscheint, wenn eine Ebene ausgewählt ist, und verschwindet mit der Auswahl; ein über seinen Schalter geöffnetes Panel bleibt offen. Die App startet im dunklen Thema; **Einstellungen → Allgemein → Thema** bietet außerdem Hell und Automatisch.
 
 - **Ebenen suchen:** <kbd>⌘</kbd><kbd>F</kbd> durchsucht die Ebenen der angezeigten Seite nach Namen, wählt den gewählten Treffer aus und holt ihn in die Ansicht.
-- **Extras:** Die Geschenk-Schaltfläche in der oberen Leiste sammelt Ausgangspunkte: Stile, die Sie an den AI-Chat anheften, Designsysteme zum Aktivieren, Skripte, die als Code-Ebenen platziert werden, und fertige Shader.
+- **Extras:** Die Geschenk-Schaltfläche in der oberen Leiste sammelt Ausgangspunkte: Designsysteme zum Aktivieren, Skripte, die als Code-Ebenen platziert werden, und fertige Shader.
 
 ## Eigenschaften
 
@@ -79,21 +79,13 @@ Mehrere Dokumente lassen sich in Tabs öffnen: <kbd>⌘</kbd><kbd>T</kbd> öffne
 
 CLI: `pairdraw export design.fig -f jsx --style tailwind`
 
-## AI-Chat
+## Mit Ihrem Coding-Agenten arbeiten
 
-<kbd>⌘</kbd><kbd>J</kbd> öffnet den Assistenten in einer eigenen Spalte neben dem Eigenschaften-Panel; alternativ schreiben Sie in das Eingabefeld am unteren Rand der Arbeitsfläche oder auf der Startseite. Ist kein Modell eingerichtet, nutzt der Chat einen bereits auf diesem Computer installierten Coding-Agenten: Claude Code, Codex, Gemini CLI oder agy. 142 Werkzeuge erstellen Formen, ändern Stile, verwalten Layouts, bearbeiten Komponenten und Variablen, führen boolesche Operationen aus, analysieren Designtoken und exportieren Ressourcen. Verbinden lassen sich Anthropic, OpenAI, Google AI, OpenRouter, jeder kompatible Endpunkt oder die KI, die Ihr [Pairdraw-Cloud](/user-guide/pairdraw-cloud#ai-on-cloud)-Server anbietet. Jeder Anbieter, jedes Modell und jeder Agent zeigt das Logo seines Herstellers.
-
-Werkzeugaufrufe erscheinen als einklappbare Einträge auf einer Zeitleiste. Zur visuellen Prüfung stellt der Assistent seine Arbeit dar und vergleicht das Ergebnis mit Ihrer Anfrage. Sämtliche Änderungen durch AI können rückgängig gemacht werden.
-
-Sie können einem Agenten beim Zeichnen zusehen: Jede Ebene, die er hinzufügt, zeichnet sich nacheinander ein, die Rahmen, in denen er arbeitet, schimmern, und sobald er fertig ist, zählt ein Hinweis, was er hinzugefügt und geändert hat. **KI-Änderungen animieren** in den Einstellungen schaltet das aus ([Dem Assistenten beim Zeichnen zusehen](/de/programmable/ai-chat#watching-the-assistant-draw)).
-
-Einrichtung und Anbieter beschreibt [AI-Chat](/de/programmable/ai-chat).
+Pairdraw hat keinen eigenen Chat. Der Coding-Agent, den Sie schon nutzen, etwa Claude Code, Codex, Gemini, Cursor oder omp, zeichnet über den MCP-Server weiter unten im geöffneten Dokument. Jede seiner Änderungen lässt sich rückgängig machen, und seine Ebenen erscheinen auf der Arbeitsfläche, während er sie hinzufügt. Agenten bringen ihr eigenes Modell und ihren eigenen Schlüssel mit.
 
 ## Integrierter Browser
 
-`http`- und `https`-Seiten öffnen sich in einem eigenen Fenster der Desktop-App, das nichts mit dem Editor teilt, und lassen sich auf die Arbeitsfläche holen: die ganze Seite oder ein ausgewähltes Element als Ebenen importieren oder einen Screenshot der Ansicht, der Seite oder eines Elements ablegen. Der Chat kann die Seite lesen, ein Element in der Antwort markieren und darauf klicken, tippen, eine Taste drücken, scrollen oder warten; gefragt wird vorher, wenn die Einstellungen vor Änderungen fragen.
-
-In einem vorhandenen Board wird derselbe Browser zur Recherche: Der Chat zitiert die Seite in eine Haftnotiz mit Adresse, Titel, Zitat und Lesezeit ([Recherche auf einem Board](/user-guide/research)). Neue Boards erstellt Pairdraw nicht.
+`http`- und `https`-Seiten öffnen sich in einem eigenen Fenster der Desktop-App, das nichts mit dem Editor teilt, und lassen sich auf die Arbeitsfläche holen: die ganze Seite oder ein ausgewähltes Element als Ebenen importieren oder einen Screenshot der Ansicht, der Seite oder eines Elements ablegen.
 
 ## MCP-Server
 
@@ -137,24 +129,13 @@ pairdraw export -f png            # Screenshot der Arbeitsfläche
 
 Alle Befehle unterstützen `--json`. Installation: `npm install -g @pairdraw/cli` oder `bun add -g @pairdraw/cli`.
 
-## Zusammenarbeit
+## Einem Agenten folgen
 
-Pairdraw hat keine Live-Räume zwischen Peers: Für ein lokales Dokument gibt es keinen Freigabelink, keinen Beitritt per Raum-ID und keinen Sprachanruf. Dokumente auf einem [Pairdraw-Cloud](/user-guide/pairdraw-cloud)-Server werden über diesen Server geteilt, und alle, die eines öffnen, bearbeiten es live.
+Jeder Agent hat einen eigenen Zeiger auf der Arbeitsfläche, in seiner Farbe und mit seinem Namen. Klicken Sie auf einen Agenten, um seiner Ansicht zu folgen. Dokumente bleiben auf Ihrem Computer: Es gibt keine geteilten Räume und keine Konten.
 
-- Live-Zeiger mit farbigen Pfeilen und Namensetiketten, für Personen in einem Cloud-Dokument und für KI-Agenten.
-- Anwesenheits-Avatare; Ihr eigener erscheint in der oberen Leiste nur, solange er Ihre KI-Agenten auflistet oder jemand anderes das Cloud-Dokument geöffnet hat.
-- Folgemodus: Klicken Sie auf eine Person oder einen Agenten, um seiner Ansicht zu folgen.
-- **Ansicht → Multiplayer-Cursor** (<kbd>⌥</kbd><kbd>⌘</kbd><kbd>\\</kbd>) blendet die Zeiger aus und ein.
+## Desktop
 
-Mehr dazu unter [Zusammenarbeit](/de/programmable/collaboration).
-
-## Desktop und Web
-
-**Desktop:** Tauri v2, mit einem macOS-Installer von rund 20 MB. Fertige Versionen erscheinen für macOS mit Apple Silicon; Windows, Linux und Intel-Macs werden aus dem Quellcode erstellt. Native Menüs, Offlinebetrieb und automatisches Speichern.
-
-**Web:** läuft im Browser aus einem eigenen Build (`bun run dev` oder eine selbst gehostete Bereitstellung) oder von einem Pairdraw-Cloud-Server; eine gehostete Version gibt es nicht. Auf Mobilgeräten als PWA installierbar, mit für Touch optimierter Oberfläche.
-
-**VS Code:** Ein eigener Editor für `.fig`- und `.pen`-Dokumente, der den Web-Editor in einer Webview ausführt und speichert, was dieser zeigt. Er ist in keinem Marktplatz veröffentlicht und wird deshalb aus dem Repository gebaut ([VS Code-Erweiterung](/programmable/vscode)).
+Eine App für macOS 13 oder neuer, Windows 10 oder neuer und Linux mit WebKitGTK 2.40 oder neuer. Sie arbeitet offline, speichert automatisch und nutzt die Menüs des Systems. Alle Installationsdateien stehen auf der [Download-Seite](/de/download).
 
 ## Plugins
 

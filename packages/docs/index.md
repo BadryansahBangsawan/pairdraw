@@ -1,10 +1,10 @@
 ---
 layout: page
-navbar: false
+tone: paper
 sidebar: false
 aside: false
 title: Pairdraw — Open-Source Design Editor
-description: Open-source design editor that opens Figma .fig files, runs locally, and is fully programmable by you or your AI agent.
+description: Pairdraw is a design editor for you and the coding agent you already use. Open source, opens Figma .fig files, runs on your computer.
 ---
 
 <script setup>

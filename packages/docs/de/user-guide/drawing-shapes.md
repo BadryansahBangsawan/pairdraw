@@ -1,11 +1,14 @@
 ---
 title: Formen zeichnen
 description: Rechtecke, Ellipsen, Linien, Rahmen, Sektionen, Polygone und Sterne in Pairdraw erstellen.
+play: shapes
 ---
 
 # Formen zeichnen
 
 Die Werkzeugleiste am linken Rand der Arbeitsfläche enthält Werkzeuge für Formen, Rahmen und Sektionen. Wählen Sie ein Werkzeug und klicken und ziehen Sie auf der Arbeitsfläche, um zu zeichnen.
+
+<PlayCanvas />
 
 ## Werkzeuge
 

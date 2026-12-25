@@ -1,11 +1,14 @@
 ---
 title: Disposición automática
 description: Disposición flex y de cuadrícula en Pairdraw — dirección, separación, relleno, alineación, tamaño de los hijos y pistas de CSS Grid.
+play: auto-layout
 ---
 
 # Disposición automática
 
 La disposición automática coloca los hijos de un marco de forma automática. Admite dos modos: **flex** (flujo horizontal o vertical) y **cuadrícula** (filas y columnas con tamaños de pista).
+
+<PlayCanvas />
 
 ## Activar la disposición automática
 

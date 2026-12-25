@@ -88,6 +88,23 @@ pub struct ReadCodeDocument {
     pub kind: String,
 }
 
+fn refuse_long_code(code: &str) -> Result<(), String> {
+    if code.encode_utf16().count() > MAX_CODE_LENGTH {
+        return Err(format!(
+            "Error: The paste is longer than {MAX_CODE_LENGTH} characters; paste a smaller part of it."
+        ));
+    }
+    Ok(())
+}
+
+/// The language `readCodeDocument` reads the code as, or its refusal of text that draws nothing.
+pub fn code_kind(code: &str) -> Result<String, String> {
+    refuse_long_code(code)?;
+    core_code_format::detect_code_text(code.to_owned())?.ok_or_else(|| {
+        "Error: This text does not draw a layout: paste JSX, TSX, or HTML markup.".to_owned()
+    })
+}
+
 /// `readCodeDocument(code, options)`: the layers a pasted JSX, TSX or HTML source draws, styled
 /// as a browser would style it with its own CSS and the Tailwind classes it names. Nothing in the
 /// source runs. Token binding needs the target document and stays with the caller (its report
@@ -97,16 +114,12 @@ pub fn read_code_document(
     options: &ReadCodeOptions<'_>,
     ids: scene_graph::scene::IdGen,
 ) -> Result<ReadCodeDocument, String> {
-    if code.encode_utf16().count() > MAX_CODE_LENGTH {
-        return Err(format!(
-            "Error: The paste is longer than {MAX_CODE_LENGTH} characters; paste a smaller part of it."
-        ));
-    }
     let kind = match options.kind {
-        Some(kind) => kind.to_owned(),
-        None => core_code_format::detect_code_text(code.to_owned())?.ok_or_else(|| {
-            "Error: This text does not draw a layout: paste JSX, TSX, or HTML markup.".to_owned()
-        })?,
+        Some(kind) => {
+            refuse_long_code(code)?;
+            kind.to_owned()
+        }
+        None => code_kind(code)?,
     };
     if kind == "html" && core_html_layers::html_element_count(code.to_owned())? > MAX_CODE_ELEMENTS
     {

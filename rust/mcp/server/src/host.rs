@@ -1,7 +1,8 @@
-use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
+use pairdraw_mcp_manifest::writes_document;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use tokio::sync::{mpsc, oneshot};
@@ -210,17 +211,103 @@ impl ToolHost for MockToolHost {
     }
 }
 
-/// Dispatch one call to a `ToolHost` with a timeout, matching `BRIDGE_RPC_TIMEOUT` formatting.
-pub async fn call_host_with_timeout(
-    host: &dyn ToolHost,
-    request: ToolCallRequest,
-    timeout: Duration,
-) -> Result<ToolCallReply, String> {
-    let (tx, rx) = oneshot::channel();
-    host.dispatch(request, tx);
-    match tokio::time::timeout(timeout, rx).await {
-        Ok(Ok(reply)) => Ok(reply),
-        Ok(Err(_)) => Err(DISCONNECTED_MESSAGE.to_owned()),
-        Err(_) => Err(format!("RPC timeout ({}s)", timeout.as_secs())),
+/// How long an ordinary app call may take (`packages/mcp/src/browser-rpc.ts`).
+pub const RPC_TIMEOUT: Duration = Duration::from_secs(20);
+/// How long a document edit, or a call sent while one is running, may take.
+pub const DOCUMENT_RPC_TIMEOUT: Duration = Duration::from_secs(120);
+
+/// Why a call may take as long as an edit: `writesDocument` and `longRunning`
+/// (`packages/mcp/src/server.ts`), by what a merged tool's action does.
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum CallKind {
+    Edit,
+    Long,
+    Ordinary,
+}
+
+fn call_kind(request: &ToolCallRequest) -> CallKind {
+    let name = match request.command.as_str() {
+        "tool" => request.args.get("name").and_then(Value::as_str),
+        command => Some(command),
+    };
+    let args = request.args.get("args");
+    let action = args
+        .and_then(|args| args.get("action"))
+        .and_then(Value::as_str);
+    match (name.unwrap_or_default(), action) {
+        ("eval" | "save_file", _) | ("document", Some("save")) => CallKind::Edit,
+        ("open_file", _) | ("document", Some("open")) => CallKind::Long,
+        ("document" | "history", _)
+        | ("page", Some("list" | "switch" | "bounds"))
+        | ("variables", Some("list" | "list_collections"))
+        | ("design_memory", Some("get" | "check"))
+        | ("browser", Some("load" | "screenshot" | "read_element" | "read_outline")) => {
+            CallKind::Ordinary
+        }
+        ("lint", _) if args.and_then(|args| args.get("fix")) != Some(&Value::Bool(true)) => {
+            CallKind::Ordinary
+        }
+        (name, _) if request.command == "tool" && writes_document(name) => CallKind::Edit,
+        _ => CallKind::Ordinary,
+    }
+}
+
+/// `timeoutMessage`: why a call gave up, saying whether the app may still be working on it.
+fn timeout_message(kind: CallKind, limit: Duration) -> String {
+    let seconds = limit.as_secs();
+    match kind {
+        CallKind::Edit => format!(
+            "RPC timeout ({seconds}s): the edit may still be applied. Do not retry it; call get_page_tree to see what the document now holds."
+        ),
+        CallKind::Long => format!(
+            "RPC timeout ({seconds}s): the call may still be running. Do not retry it; check the result before starting it again."
+        ),
+        CallKind::Ordinary => format!("RPC timeout ({seconds}s)"),
+    }
+}
+
+/// Calls into the app that give up after a while, as `createBrowserRPCBridge` does: an edit, and
+/// a call sent while one runs, may take longer than a read.
+pub struct TimedHost {
+    host: Arc<dyn ToolHost>,
+    ordinary: Duration,
+    document: Duration,
+    edits_running: Arc<AtomicUsize>,
+}
+
+/// One running edit; it ends when its call answers or gives up.
+struct RunningEdit(Arc<AtomicUsize>);
+
+impl Drop for RunningEdit {
+    fn drop(&mut self) {
+        self.0.fetch_sub(1, Ordering::Relaxed);
+    }
+}
+
+impl TimedHost {
+    pub fn new(host: Arc<dyn ToolHost>, ordinary: Duration, document: Duration) -> Self {
+        Self {
+            host,
+            ordinary,
+            document,
+            edits_running: Arc::new(AtomicUsize::new(0)),
+        }
+    }
+
+    pub async fn call(&self, request: ToolCallRequest) -> Result<ToolCallReply, String> {
+        let kind = call_kind(&request);
+        let waits = kind != CallKind::Ordinary || self.edits_running.load(Ordering::Relaxed) > 0;
+        let limit = if waits { self.document } else { self.ordinary };
+        let _running = (kind == CallKind::Edit).then(|| {
+            self.edits_running.fetch_add(1, Ordering::Relaxed);
+            RunningEdit(Arc::clone(&self.edits_running))
+        });
+        let (tx, rx) = oneshot::channel();
+        self.host.dispatch(request, tx);
+        match tokio::time::timeout(limit, rx).await {
+            Ok(Ok(reply)) => Ok(reply),
+            Ok(Err(_)) => Err(DISCONNECTED_MESSAGE.to_owned()),
+            Err(_) => Err(timeout_message(kind, limit)),
+        }
     }
 }

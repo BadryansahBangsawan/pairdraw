@@ -385,3 +385,71 @@ async fn replay_stdio_rpc_forward_and_auth_fail() {
 
     handle.close().await;
 }
+
+/// The TS bridge clears its auth failure when it reconnects (`packages/mcp/src/stdio/bridge.ts`).
+#[tokio::test]
+async fn the_bridge_recovers_once_the_discovery_file_names_the_right_token() {
+    let dir = tempfile::tempdir().expect("tempdir");
+    let mut cfg = ServerConfig::new(Arc::new(MockToolHost::new(|_| {
+        ToolCallReply::ok(json!({ "documents": [] }))
+    })));
+    cfg.socket_path = Some(dir.path().join("late.sock"));
+    let live = dir.path().join("live.json");
+    cfg.discovery_path = Some(live.clone());
+    cfg.auth_token = Some(Some("0123456789abcdef0123456789abcdef".to_owned())); // gitleaks:allow: dummy test token
+    let handle = start_server(cfg).await.expect("start_server");
+
+    let right = std::fs::read_to_string(&live).expect("discovery");
+    let seen = dir.path().join("seen.json");
+    let stale = right.replace(
+        "0123456789abcdef0123456789abcdef",
+        "ffffffffffffffffffffffffffffffff",
+    );
+    assert_ne!(right, stale);
+    std::fs::write(&seen, stale).expect("stale discovery");
+    let answers = tokio::task::spawn_blocking(move || {
+        let mut child = Command::new(env!("CARGO_BIN_EXE_pairdraw-mcp"))
+            .env("PAIRDRAW_MCP_DISCOVERY_PATH", &seen)
+            .stdin(Stdio::piped())
+            .stdout(Stdio::piped())
+            .stderr(Stdio::null())
+            .spawn()
+            .expect("spawn pairdraw-mcp");
+        let mut stdin = child.stdin.take().expect("stdin");
+        let mut lines = BufReader::new(child.stdout.take().expect("stdout")).lines();
+        let mut ask = |message: Value| {
+            writeln!(stdin, "{message}").expect("write");
+            message
+                .get("id")
+                .map(|_| lines.next().expect("a line").expect("read"))
+                .unwrap_or_default()
+        };
+        ask(
+            json!({"jsonrpc": "2.0", "id": 1, "method": "initialize", "params": {
+            "protocolVersion": "2025-11-25", "capabilities": {},
+            "clientInfo": {"name": "test-client", "version": "1.0.0"}}}),
+        );
+        ask(json!({"jsonrpc": "2.0", "method": "notifications/initialized"}));
+        let call = |id: u64| {
+            json!({"jsonrpc": "2.0", "id": id, "method": "tools/call",
+                "params": {"name": "list_documents", "arguments": {}}})
+        };
+        let refused = ask(call(2));
+        std::fs::write(&seen, right).expect("fresh discovery");
+        let answered = ask(call(3));
+        drop(stdin);
+        let _ = child.wait();
+        (refused, answered)
+    })
+    .await
+    .expect("blocking");
+    assert!(
+        answers
+            .0
+            .contains("Unauthorized: check PAIRDRAW_MCP_AUTH_TOKEN"),
+        "{}",
+        answers.0
+    );
+    assert!(answers.1.contains("documents"), "{}", answers.1);
+    handle.close().await;
+}

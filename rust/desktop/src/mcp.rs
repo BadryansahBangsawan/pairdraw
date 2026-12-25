@@ -184,7 +184,9 @@ impl LocalMcpServer {
             mcp_root: Some(mcp_root),
             policy,
             cors_origins: None,
-            rpc_timeout: pairdraw_mcp_server::BRIDGE_RPC_TIMEOUT,
+            rpc_timeout: pairdraw_mcp_server::RPC_TIMEOUT,
+            document_rpc_timeout: pairdraw_mcp_server::DOCUMENT_RPC_TIMEOUT,
+            session_evict_idle: pairdraw_mcp_server::MCP_SESSION_EVICT_IDLE,
             version: MCP_VERSION.to_owned(),
             host,
         };
@@ -1027,6 +1029,9 @@ impl DesktopMcpBridge {
             Some(agent) => (Some(agent.session), agent.client.as_deref() == Some("CLI")),
             None => (None, false),
         };
+        let selection_only = pairdraw_mcp_host::shares_only_selection(&route_args);
+        // The shared selection is the one in front, whatever the session worked on before.
+        let session_id = session_id.filter(|_| !selection_only);
         let document_id =
             self.map_document_id(shell, route_args.get("document_id").and_then(Value::as_str));
         let page_id = route_args.get("page_id").and_then(Value::as_str);
@@ -1040,7 +1045,7 @@ impl DesktopMcpBridge {
             document_command: None,
             names_node: call_names_node(&req),
             cli_facing,
-            selection_only: false,
+            selection_only,
         };
         let before_tabs: HashSet<String> = shell
             .workspace
@@ -1070,7 +1075,11 @@ impl DesktopMcpBridge {
                 for tab_id in created {
                     shell.workspace.borrow_mut().remove_tab(&tab_id);
                 }
-                return ToolCallReply::err(message);
+                return ToolCallReply::err(pairdraw_mcp_host::name_as_asked(
+                    message,
+                    &route_args,
+                    document_id.as_deref(),
+                ));
             }
         };
 
@@ -1123,6 +1132,7 @@ impl DesktopMcpBridge {
         };
         let is_browser_tool = req.command == "tool"
             && req.args.get("name").and_then(Value::as_str) == Some("browser");
+        let mut selection_changed = false;
         let undo_before = crate::shell::agents::before_call(&mut app_rc.borrow_mut());
         let call_result = if is_browser_tool {
             let edited_flag = Arc::new(AtomicBool::new(false));
@@ -1169,6 +1179,7 @@ impl DesktopMcpBridge {
             }
             let real_graph = app.document.swap_graph(placeholder_graph);
             let real_editor = std::mem::replace(&mut app.editor, placeholder_editor);
+            let selected = real_editor.state.selected_ids.clone();
             let mut session = HostCallSession::new();
             let runtime = {
                 let ws = shell.workspace.borrow();
@@ -1198,6 +1209,7 @@ impl DesktopMcpBridge {
                 let change = recording.finish(&real_graph);
                 real_editor.push_recorded_edit(&mut real_graph, &label, change, variables);
             }
+            selection_changed = selected != real_editor.state.selected_ids;
             app.editor = real_editor;
             let _ = app.document.swap_graph(real_graph);
             if res.page_changed {
@@ -1255,7 +1267,7 @@ impl DesktopMcpBridge {
             }
             reply.target = Some(target);
         }
-        if call_result.edited || call_result.page_changed || opened_for_call {
+        if call_result.edited || call_result.page_changed || opened_for_call || selection_changed {
             shell.refresh_after_mcp_change();
         }
         reply

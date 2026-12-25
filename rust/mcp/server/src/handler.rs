@@ -19,8 +19,7 @@ use rmcp::service::{RequestContext, RoleServer};
 use serde_json::{Map, Value};
 
 use pairdraw_mcp_manifest::policy::{
-    SELECTION_SCOPE_FILE_OUTPUT_ERROR, ToolPolicy, ToolScope, is_selection_scope_action,
-    is_selection_scope_tool,
+    SELECTION_SCOPE_FILE_OUTPUT_ERROR, ToolPolicy, ToolScope, is_selection_scope_call,
 };
 use pairdraw_mcp_manifest::skill::{
     AgentKind, SKILL_FILE_PATHS, SKILL_MIME_TYPE, SKILL_NAME, SKILL_PROMPT_NAME, codegen_prompt,
@@ -30,7 +29,7 @@ use pairdraw_mcp_manifest::{
     MCP_VERSION, instructions_for_policy, list_tools_for_policy, negotiate_protocol_version,
 };
 
-use crate::host::{ToolCallReply, ToolCallRequest, ToolHost};
+use crate::host::{BRIDGE_RPC_TIMEOUT, TimedHost, ToolCallReply, ToolCallRequest, ToolHost};
 use crate::jsjson;
 use crate::output::{
     NO_ROOT_FILE_OUTPUT_ERROR, resolve_safe_path, write_tool_output, writes_file_output,
@@ -54,11 +53,20 @@ pub trait RpcCaller: Send + Sync + 'static {
 
 /// `RpcCaller` backed directly by an in-process `ToolHost`.
 pub struct HostRpcCaller {
-    host: Arc<dyn ToolHost>,
+    host: Arc<TimedHost>,
 }
 
 impl HostRpcCaller {
+    /// Calls a host by itself, with the bridge's own deadline.
     pub fn new(host: Arc<dyn ToolHost>) -> Self {
+        Self::timed(Arc::new(TimedHost::new(
+            host,
+            BRIDGE_RPC_TIMEOUT,
+            BRIDGE_RPC_TIMEOUT,
+        )))
+    }
+
+    pub fn timed(host: Arc<TimedHost>) -> Self {
         Self { host }
     }
 }
@@ -70,20 +78,11 @@ impl RpcCaller for HostRpcCaller {
         args: Value,
         cancelled: Arc<AtomicBool>,
     ) -> Pin<Box<dyn Future<Output = Result<ToolCallReply, String>> + Send + '_>> {
-        let host = Arc::clone(&self.host);
-        Box::pin(async move {
-            let (tx, rx) = tokio::sync::oneshot::channel();
-            host.dispatch(
-                ToolCallRequest {
-                    command,
-                    args,
-                    cancelled,
-                },
-                tx,
-            );
-            rx.await
-                .map_err(|_| crate::host::DISCONNECTED_MESSAGE.to_owned())
-        })
+        Box::pin(self.host.call(ToolCallRequest {
+            command,
+            args,
+            cancelled,
+        }))
     }
 }
 
@@ -403,18 +402,11 @@ impl ServerHandler for PairdrawMcpHandler {
         }
         let args = request.arguments.unwrap_or_default();
 
-        if self.policy.scope == ToolScope::Selection {
-            let action = args
-                .get("action")
-                .or_else(|| args.get("view"))
-                .or_else(|| args.get("format"))
-                .and_then(Value::as_str);
-            if !(is_selection_scope_tool(name) && is_selection_scope_action(name, action)) {
-                return Ok(fail_message(&format!(
-                    "{name} is unavailable while Pairdraw shares only the selection with MCP clients"
-                ))
-                .into());
-            }
+        if self.policy.scope == ToolScope::Selection && !is_selection_scope_call(name, &args) {
+            return Ok(fail_message(&format!(
+                "{name} is unavailable while Pairdraw shares only the selection with MCP clients"
+            ))
+            .into());
         }
 
         if name == "read_skill" {
@@ -581,6 +573,13 @@ impl ServerHandler for PairdrawMcpHandler {
             return Ok(browser_png_result(&result_val, kind).into());
         }
 
+        if name == "document"
+            && args.get("action").and_then(Value::as_str) == Some("recent")
+            && let Some(root) = self.mcp_root.as_deref()
+        {
+            return Ok(ok_json(&files_inside_root(result_val, root), Some(name)).into());
+        }
+
         if let (Some(fp), Some(root)) = (file_path.as_deref(), self.mcp_root.as_deref()) {
             match write_tool_output(name, &result_val, fp, root) {
                 Ok(Some(res)) => return Ok(res.into()),
@@ -623,6 +622,18 @@ impl ServerHandler for PairdrawMcpHandler {
 
         Ok(ok_json(&result_val, Some(name)).into())
     }
+}
+
+/// The app's recent files that `document(action: "open")` could reach.
+fn files_inside_root(mut result: Value, root: &str) -> Value {
+    if let Some(files) = result.get_mut("files").and_then(Value::as_array_mut) {
+        files.retain(|file| {
+            file.get("path")
+                .and_then(Value::as_str)
+                .is_some_and(|path| resolve_safe_path(path, root).is_ok())
+        });
+    }
+    result
 }
 
 /// `decodedBase64Bytes` (`rust/parity/mcp/shim.ts`): the decoded byte length from the encoded

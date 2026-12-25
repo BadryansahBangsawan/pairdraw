@@ -263,11 +263,7 @@ impl Doc {
             &mut open_import,
         ) {
             Ok(warnings) => js_value::to_marker_json(&js_value::JsValue::Array(warnings)),
-            Err(error) => {
-                let mut why = error;
-                why.truncate(300);
-                return Ok(Err(format!("pen read: {why}")));
-            }
+            Err(error) => return Ok(Err(error)),
         };
         let read: serde_json::Value = serde_json::from_str(&read).map_err(|e| e.to_string())?;
         let mut warnings = Vec::new();
@@ -384,8 +380,18 @@ impl Doc {
         // `loadDocument` measures a format that lays out as it is read (`measureTextHeadlessly`):
         // the headless process loads its default faces and the measurer the read lays out with.
         core_font_host::install_shared().map_err(|error| format!("font host: {error}"))?;
-        let chart =
-            mermaid::parse_flowchart(text).map_err(|error| format!("mermaid read: {error}"))?;
+        // `detectMermaidDiagram` (`packages/mermaid/src/detect.ts`), before anything is parsed.
+        let code = mermaid::prepare_source(text).code;
+        let first = code.trim_start();
+        let flowchart = ["graph", "flowchart"].iter().any(|keyword| {
+            first.strip_prefix(keyword).is_some_and(|rest| {
+                !rest.starts_with(|c: char| c.is_ascii_alphanumeric() || c == '_')
+            })
+        });
+        if !flowchart {
+            return Err("Error: This file holds no Mermaid flowchart".to_owned());
+        }
+        let chart = mermaid::parse_flowchart(text).map_err(|error| format!("Error: {error}"))?;
         seed_pen_session();
         let mut graph = core_editor::e9::fresh_pen_graph()?;
         let page = graph

@@ -1,7 +1,5 @@
-use pairdraw_mcp_manifest::policy::{
-    ToolScope, is_selection_scope_action, is_selection_scope_tool,
-};
-use serde_json::Value;
+use pairdraw_mcp_manifest::policy::{ToolScope, is_selection_scope_call};
+use serde_json::{Map, Value};
 
 use crate::host::ToolCallReply;
 
@@ -9,15 +7,6 @@ const SELECTION_SCOPE_COMMANDS: &[&str] = &["agent_session_closed"];
 
 fn tool_name_from_args(args: &Value) -> Option<&str> {
     args.as_object()?.get("name")?.as_str()
-}
-
-fn action_from_args(args: &Value) -> Option<&str> {
-    let inner = args.as_object()?.get("args")?.as_object()?;
-    inner
-        .get("action")
-        .or_else(|| inner.get("view"))
-        .or_else(|| inner.get("format"))
-        .and_then(Value::as_str)
 }
 
 /// Enforce selection scope on an incoming `/rpc` request, matching `packages/mcp/src/tool/scope.ts`.
@@ -40,7 +29,9 @@ pub fn enforce_rpc_scope(
     };
     let allowed = match name {
         Some(n) => {
-            is_selection_scope_tool(n) && is_selection_scope_action(n, action_from_args(&args))
+            let empty = Map::new();
+            let tool_args = args.get("args").and_then(Value::as_object);
+            is_selection_scope_call(n, tool_args.unwrap_or(&empty))
         }
         None => false,
     };

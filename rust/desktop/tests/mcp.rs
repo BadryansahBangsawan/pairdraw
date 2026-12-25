@@ -157,6 +157,70 @@ fn make_cfg(
     }
 }
 
+/// A call of a server that shares only the selection (`limitToSelection`,
+/// `src/app/automation/bridge/selection-scope.ts`), in the tab in front; it leaves no layers behind.
+fn only_the_selection_is_shared(
+    bridge: &mut DesktopMcpBridge,
+    shell: &mut pairdraw_desktop::shell::Shell,
+) {
+    let front = shell.workspace.borrow().active_app();
+    let mut call = |name: &str, args: Value, scope: Option<&str>| -> Result<Value, String> {
+        let mut rpc = json!({
+            "name": name, "args": args, "agent": { "session": "s1", "kind": "mcp" }
+        });
+        if let Some(scope) = scope {
+            rpc["scope"] = json!(scope);
+        }
+        let reply = bridge.handle_request(
+            shell,
+            ToolCallRequest {
+                command: "tool".to_owned(),
+                args: rpc,
+                cancelled: Arc::new(std::sync::atomic::AtomicBool::new(false)),
+            },
+        );
+        if reply.ok {
+            Ok(reply.result.unwrap_or(Value::Null))
+        } else {
+            Err(reply.error.unwrap_or_default())
+        }
+    };
+    let mut frame = |name: &str| {
+        let jsx = format!("<Frame name=\"{name}\" width={{50}} height={{50}} />");
+        let made = call("render", json!({ "jsx": jsx }), None).expect("render");
+        made["id"].as_str().expect("an id").to_owned()
+    };
+    let (shared, other) = (frame("Shared"), frame("Other"));
+    let selected = json!({ "action": "set", "ids": [shared] });
+    call("selection", selected, None).expect("select");
+
+    let outside = format!("{other} is outside the selection Pairdraw shares; use get_selection");
+    for (id, refused) in [(&other, Some(&outside)), (&shared, None)] {
+        for (tool, args) in [
+            ("get_node", json!({ "id": id })),
+            ("get_code", json!({ "format": "css", "id": id })),
+            ("get_page_tree", json!({ "root_id": id })),
+            ("describe", json!({ "ids": [shared, id] })),
+            ("export_image", json!({ "ids": [id] })),
+        ] {
+            let reply = call(tool, args, Some("selection"));
+            assert_eq!(reply.as_ref().err(), refused, "{tool} of {id}");
+        }
+    }
+    // The person's selection and the agent's are one, as `makeFigmaFromStore` makes them.
+    let app = front.expect("a document in front");
+    let layer = |id: &str| scene_graph::types::JsString::from(id);
+    assert_eq!(app.borrow().editor.state.selected_ids, [layer(&shared)]);
+    app.borrow_mut().editor.state.selected_ids = vec![layer(&other)];
+    let seen = call("selection", json!({ "action": "get" }), None).expect("the selection");
+    assert_eq!(seen["selection"][0]["id"], json!(other));
+    app.borrow_mut().editor.state.selected_ids = vec![layer(&shared)];
+
+    for id in [shared, other] {
+        call("delete_node", json!({ "id": id }), None).expect("delete");
+    }
+}
+
 #[test]
 fn settings_and_app_only_commands_act_on_real_window() {
     assert_eq!(MCP_AUTH_KEY, "pairdraw:mcp:authentication-enabled");
@@ -357,6 +421,8 @@ fn settings_and_app_only_commands_act_on_real_window() {
         .active_app()
         .and_then(|a| a.borrow().path.clone());
     assert_eq!(reopened_path.as_deref(), save_path.to_str());
+
+    only_the_selection_is_shared(&mut bridge, &mut shell.borrow_mut());
 
     // Real Streamable HTTP MCP client session (`initialize`, `tools/list`, `list_documents`,
     // `get_page_tree`, `create_shape`, `get_page_tree`, and visible pixels in the rendered canvas).

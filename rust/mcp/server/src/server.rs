@@ -9,17 +9,18 @@ use std::time::Duration;
 
 use axum::Router;
 use axum::body::Body;
-use axum::extract::{DefaultBodyLimit, State};
+use axum::extract::State;
 use axum::http::{HeaderMap, HeaderValue, Method, Request, Response, StatusCode};
+use axum::middleware::{Next, from_fn_with_state};
 use axum::routing::{any, get, post};
-use rmcp::transport::streamable_http_server::session::SessionManager;
+use http_body_util::BodyExt;
 use rmcp::transport::streamable_http_server::session::local::LocalSessionManager;
+use rmcp::transport::streamable_http_server::session::{SessionId, SessionManager};
 use rmcp::transport::streamable_http_server::tower::{
     StreamableHttpServerConfig, StreamableHttpService,
 };
 use serde_json::{Map, Value};
 use tokio::net::TcpListener;
-use tokio::sync::oneshot;
 use tokio_util::sync::CancellationToken;
 use tower::ServiceExt;
 
@@ -34,15 +35,19 @@ use crate::discovery::{
 };
 use crate::handler::{HostRpcCaller, PairdrawMcpHandler};
 use crate::host::{
-    BRIDGE_RPC_TIMEOUT, SerializedToolHost, ToolCallReply, ToolCallRequest, ToolHost,
+    DOCUMENT_RPC_TIMEOUT, RPC_TIMEOUT, SerializedToolHost, TimedHost, ToolCallReply,
+    ToolCallRequest, ToolHost,
 };
 use crate::origins::{admitted_origins, is_allowed_origin, is_loopback_host};
 use crate::output::MAX_REQUEST_BODY_BYTES;
 use crate::paths::{get_socket_dir, get_socket_path, platform_has_unix_sockets};
 use crate::scope::enforce_rpc_scope;
+use crate::sessions::SessionUse;
 
 pub const MCP_SESSION_LIMIT: usize = 10;
-pub const MCP_SESSION_EVICT_IDLE_SECS: u64 = 120;
+pub const MCP_SESSION_EVICT_IDLE: Duration = Duration::from_secs(120);
+/// How long an `/mcp` session lives without a request.
+const MCP_SESSION_IDLE_TIMEOUT: Duration = Duration::from_secs(15 * 60);
 
 pub struct ServerConfig {
     pub socket_path: Option<PathBuf>,
@@ -54,7 +59,12 @@ pub struct ServerConfig {
     pub mcp_root: Option<String>,
     pub policy: ToolPolicy,
     pub cors_origins: Option<Vec<String>>,
+    /// How long an ordinary call may take.
     pub rpc_timeout: Duration,
+    /// How long an edit, or a call sent while one runs, may take.
+    pub document_rpc_timeout: Duration,
+    /// How long an `/mcp` session must sit idle before a new client may take its slot at the cap.
+    pub session_evict_idle: Duration,
     pub version: String,
     pub host: Arc<dyn ToolHost>,
 }
@@ -70,7 +80,9 @@ impl ServerConfig {
             mcp_root: None,
             policy: ToolPolicy::default(),
             cors_origins: None,
-            rpc_timeout: BRIDGE_RPC_TIMEOUT,
+            rpc_timeout: RPC_TIMEOUT,
+            document_rpc_timeout: DOCUMENT_RPC_TIMEOUT,
+            session_evict_idle: MCP_SESSION_EVICT_IDLE,
             version: MCP_VERSION.to_owned(),
             host,
         }
@@ -83,7 +95,9 @@ struct AppState {
     policy: ToolPolicy,
     mcp_root: Option<String>,
     allowed_origins: Vec<String>,
-    rpc_timeout: Duration,
+    timed_host: Arc<TimedHost>,
+    session_evict_idle: Duration,
+    session_use: SessionUse,
     version: String,
     host: Arc<dyn ToolHost>,
     mcp_service: StreamableHttpService<PairdrawMcpHandler, LocalSessionManager>,
@@ -109,7 +123,7 @@ pub struct ServerHandle {
 impl ServerHandle {
     /// Close one session, as an idle reaper does; it stops counting toward the cap at once.
     pub async fn close_session(&self, id: &str) {
-        let id: rmcp::transport::streamable_http_server::session::SessionId = Arc::from(id);
+        let id: SessionId = Arc::from(id);
         let _ = self.session_manager.close_session(&id).await;
     }
 
@@ -160,6 +174,25 @@ fn json_error(status: StatusCode, message: &str) -> Response<Body> {
     json_response(status, Value::Object(obj))
 }
 
+/// `originGuard` (`packages/mcp/src/server/origin.ts`), in front of every route: refuses pages of
+/// other sites, and requests addressed to a name other than this machine's.
+async fn origin_guard(
+    State(state): State<AppState>,
+    req: Request<Body>,
+    next: Next,
+) -> Response<Body> {
+    let headers = req.headers();
+    let host_hdr = headers.get("host").map(|v| v.to_str().unwrap_or("?"));
+    if !is_loopback_host(host_hdr) {
+        return json_error(StatusCode::FORBIDDEN, "Host not allowed");
+    }
+    let origin_hdr = headers.get("origin").map(|v| v.to_str().unwrap_or("?"));
+    if !is_allowed_origin(origin_hdr, &state.allowed_origins) {
+        return json_error(StatusCode::FORBIDDEN, "Origin not allowed");
+    }
+    next.run(req).await
+}
+
 async fn handle_health(State(state): State<AppState>, headers: HeaderMap) -> Response<Body> {
     let provided = bearer_token(headers.get("authorization").and_then(|v| v.to_str().ok()));
     let authorized = is_authorized(provided, state.auth_token.as_deref());
@@ -189,15 +222,23 @@ async fn handle_health(State(state): State<AppState>, headers: HeaderMap) -> Res
     json_response(StatusCode::OK, Value::Object(obj))
 }
 
-async fn handle_rpc(
-    State(state): State<AppState>,
-    headers: HeaderMap,
-    body_bytes: axum::body::Bytes,
-) -> Response<Body> {
+async fn handle_rpc(State(state): State<AppState>, req: Request<Body>) -> Response<Body> {
+    let headers = req.headers();
     let provided = bearer_token(headers.get("authorization").and_then(|v| v.to_str().ok()));
     if !is_authorized(provided, state.auth_token.as_deref()) {
         return json_error(StatusCode::UNAUTHORIZED, "Unauthorized");
     }
+
+    // `limitBody` runs after the token check, so a caller without one never fills the memory.
+    let announced = headers
+        .get("content-length")
+        .and_then(|v| v.to_str().ok()?.parse::<usize>().ok());
+    if announced.is_some_and(|length| length > MAX_REQUEST_BODY_BYTES) {
+        return json_error(StatusCode::PAYLOAD_TOO_LARGE, "Request is too large");
+    }
+    let Ok(body_bytes) = axum::body::to_bytes(req.into_body(), MAX_REQUEST_BODY_BYTES).await else {
+        return json_error(StatusCode::PAYLOAD_TOO_LARGE, "Request is too large");
+    };
 
     let Ok(parsed) = serde_json::from_slice::<Value>(&body_bytes) else {
         return json_error(StatusCode::BAD_REQUEST, "Invalid request body");
@@ -265,48 +306,28 @@ async fn handle_rpc(
         );
     }
 
-    let (tx, rx) = oneshot::channel();
-    state.host.dispatch(
-        ToolCallRequest {
+    let reply = state
+        .timed_host
+        .call(ToolCallRequest {
             command: command.to_owned(),
             args: scoped_args,
             cancelled: Arc::new(AtomicBool::new(false)),
-        },
-        tx,
-    );
-
-    match tokio::time::timeout(state.rpc_timeout, rx).await {
-        Ok(Ok(reply)) => json_response(
+        })
+        .await;
+    match reply {
+        Ok(reply) => json_response(
             StatusCode::OK,
             serde_json::to_value(reply).unwrap_or(Value::Null),
         ),
-        Ok(Err(_)) => json_response(
+        Err(message) => json_response(
             StatusCode::BAD_GATEWAY,
-            serde_json::to_value(ToolCallReply::err(crate::host::DISCONNECTED_MESSAGE))
-                .unwrap_or(Value::Null),
-        ),
-        Err(_) => json_response(
-            StatusCode::BAD_GATEWAY,
-            serde_json::to_value(ToolCallReply::err(format!(
-                "RPC timeout ({}s)",
-                state.rpc_timeout.as_secs()
-            )))
-            .unwrap_or(Value::Null),
+            serde_json::to_value(ToolCallReply::err(message)).unwrap_or(Value::Null),
         ),
     }
 }
 
 async fn handle_mcp(State(state): State<AppState>, req: Request<Body>) -> Response<Body> {
     let headers = req.headers();
-    let host_hdr = headers.get("host").and_then(|v| v.to_str().ok());
-    if !is_loopback_host(host_hdr) {
-        return json_error(StatusCode::FORBIDDEN, "Host not allowed");
-    }
-    let origin_hdr = headers.get("origin").and_then(|v| v.to_str().ok());
-    if !is_allowed_origin(origin_hdr, &state.allowed_origins) {
-        return json_error(StatusCode::FORBIDDEN, "Origin not allowed");
-    }
-
     let auth_hdr = headers.get("authorization").and_then(|v| v.to_str().ok());
     let x_mcp_hdr = headers.get("x-mcp-token").and_then(|v| v.to_str().ok());
     let provided = mcp_request_token(auth_hdr, x_mcp_hdr);
@@ -347,13 +368,31 @@ async fn handle_mcp(State(state): State<AppState>, req: Request<Body>) -> Respon
     } else if method != Method::POST {
         return json_error(StatusCode::BAD_REQUEST, "Missing MCP session id");
     } else {
-        let count = state.session_manager.sessions.read().await.len();
-        if count >= MCP_SESSION_LIMIT {
+        let open: Vec<String> = state
+            .session_manager
+            .sessions
+            .read()
+            .await
+            .keys()
+            .map(|id| id.to_string())
+            .collect();
+        let victim = (open.len() >= MCP_SESSION_LIMIT)
+            .then(|| {
+                state
+                    .session_use
+                    .longest_idle(&open, state.session_evict_idle)
+            })
+            .flatten();
+        if let Some(victim) = victim {
+            let id: SessionId = Arc::from(victim);
+            let _ = state.session_manager.close_session(&id).await;
+        } else if open.len() >= MCP_SESSION_LIMIT {
             let mut body = Map::new();
             body.insert(
                 "error".to_owned(),
                 Value::String(format!(
-                    "The server holds {MCP_SESSION_LIMIT} MCP sessions at once; close one with DELETE, or wait for one left idle for {MCP_SESSION_EVICT_IDLE_SECS} seconds to be released."
+                    "The server holds {MCP_SESSION_LIMIT} MCP sessions at once; close one with DELETE, or wait for one left idle for {} seconds to be released.",
+                    MCP_SESSION_EVICT_IDLE.as_secs()
                 )),
             );
             body.insert("limit".to_owned(), Value::from(MCP_SESSION_LIMIT as u64));
@@ -365,14 +404,28 @@ async fn handle_mcp(State(state): State<AppState>, req: Request<Body>) -> Respon
         }
     }
 
+    // A POST is answered when its body ends; the standing GET stream does not keep a session in use.
+    let answering = session_id
+        .as_deref()
+        .filter(|_| method == Method::POST)
+        .map(|sid| state.session_use.begin(sid));
     let svc = state.mcp_service.clone();
     let resp = match svc.oneshot(req).await {
-        Ok(r) => r.map(Body::new),
+        Ok(r) => r.map(|body| {
+            Body::new(body.map_frame(move |frame| {
+                let _ = &answering;
+                frame
+            }))
+        }),
         Err(err) => {
             let _: Infallible = err;
             unreachable!()
         }
     };
+    let opened = resp.headers().get("mcp-session-id");
+    if let Some(sid) = opened.and_then(|v| v.to_str().ok()) {
+        state.session_use.seen(sid);
+    }
 
     // The manager itself keeps the session list: a closed or evicted session stops counting
     // as soon as it leaves the manager, so no second set can leak a slot.
@@ -385,6 +438,8 @@ pub struct RouterParams {
     pub mcp_root: Option<String>,
     pub allowed_origins: Vec<String>,
     pub rpc_timeout: Duration,
+    pub document_rpc_timeout: Duration,
+    pub session_evict_idle: Duration,
     pub version: String,
     pub host: Arc<dyn ToolHost>,
     pub cancel: CancellationToken,
@@ -398,6 +453,8 @@ pub fn build_router(params: RouterParams) -> (Router, Arc<AtomicBool>) {
         mcp_root,
         allowed_origins,
         rpc_timeout,
+        document_rpc_timeout,
+        session_evict_idle,
         version,
         host,
         cancel,
@@ -414,7 +471,12 @@ pub fn build_router(params: RouterParams) -> (Router, Arc<AtomicBool>) {
     // `pairdraw.localhost`, so leaving it on would reject hosts the TS server admits.
     cfg.allowed_hosts.clear();
 
-    let caller = Arc::new(HostRpcCaller::new(Arc::clone(&host)));
+    let timed_host = Arc::new(TimedHost::new(
+        Arc::clone(&host),
+        rpc_timeout,
+        document_rpc_timeout,
+    ));
+    let caller = Arc::new(HostRpcCaller::timed(Arc::clone(&timed_host)));
     let svc_policy = policy.clone();
     let svc_root = mcp_root.clone();
     let mcp_service = StreamableHttpService::new(
@@ -436,7 +498,9 @@ pub fn build_router(params: RouterParams) -> (Router, Arc<AtomicBool>) {
         policy,
         mcp_root,
         allowed_origins,
-        rpc_timeout,
+        timed_host,
+        session_evict_idle,
+        session_use: SessionUse::default(),
         version,
         host,
         mcp_service,
@@ -448,7 +512,7 @@ pub fn build_router(params: RouterParams) -> (Router, Arc<AtomicBool>) {
         .route("/health", get(handle_health))
         .route("/rpc", post(handle_rpc))
         .route("/mcp", any(handle_mcp))
-        .layer(DefaultBodyLimit::max(MAX_REQUEST_BODY_BYTES))
+        .layer(from_fn_with_state(state.clone(), origin_guard))
         .with_state(state);
 
     (router, shutting_down)
@@ -519,7 +583,9 @@ pub async fn start_server(config: ServerConfig) -> Result<ServerHandle, String> 
     let serialized_host: Arc<dyn ToolHost> = Arc::new(SerializedToolHost::new(config.host));
     let cancel = CancellationToken::new();
     let allowed_origins = admitted_origins(config.cors_origins.as_deref(), auth_token.is_some());
-    let session_manager = Arc::new(LocalSessionManager::default());
+    let mut session_manager = LocalSessionManager::default();
+    session_manager.session_config.keep_alive = Some(MCP_SESSION_IDLE_TIMEOUT);
+    let session_manager = Arc::new(session_manager);
 
     let (router, shutting_down) = build_router(RouterParams {
         auth_token: auth_token.clone(),
@@ -527,6 +593,8 @@ pub async fn start_server(config: ServerConfig) -> Result<ServerHandle, String> 
         mcp_root: config.mcp_root.clone(),
         allowed_origins,
         rpc_timeout: config.rpc_timeout,
+        document_rpc_timeout: config.document_rpc_timeout,
+        session_evict_idle: config.session_evict_idle,
         version: config.version.clone(),
         host: Arc::new(crate::ask::QuestionHost::new(serialized_host)),
         cancel: cancel.clone(),

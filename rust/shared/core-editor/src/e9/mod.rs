@@ -172,7 +172,7 @@ pub fn read_drawio_document(bytes: &[u8]) -> R<Graph> {
         _ => drawio_read::embedded::read_draw_io_bytes(bytes)?,
     };
     if file.is_null() {
-        return Err("Error: the file is not a draw.io diagram".to_owned());
+        return Err("Error: This file holds no draw.io diagram".to_owned());
     }
     let mut graph = drawio::drawio_to_scene_graph(&file)?;
     let pages: Vec<JsString> = graph.get_pages(false);

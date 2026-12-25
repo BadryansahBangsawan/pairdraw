@@ -39,6 +39,7 @@ use crate::dump::dump_graph_state;
 use crate::schemas::{
     consolidated_schema, core_entries, design_memory_core_tool, find_core_tool, validate_args,
 };
+use crate::selection_scope::{limit_to_selection, shares_only_selection};
 
 /// Initial document to load into the `EditorToolHost`.
 #[derive(Clone, Debug)]
@@ -606,6 +607,30 @@ fn set_editor_current_page(script: &mut Script, page_id: &str) -> Result<(), Str
     .map_err(|error| strip_error(&error))
 }
 
+/// The selection on screen, which `makeFigmaFromStore` hands each call; it belongs to the page on
+/// screen, so a call on another page starts with none.
+fn seed_selection(script: &mut Script, graph: &mut Graph, other_page: bool) -> Vec<JsString> {
+    core_editor::driver::with_editor(script, |editor| {
+        let page = &editor.state.current_page_id;
+        let mut shown = editor.state.selected_ids.clone();
+        shown.retain(|id| !other_page && graph.is_descendant(id, page));
+        editor.seed_figma_selection(graph, &shown)?;
+        Ok(shown)
+    })
+    .unwrap_or_default()
+}
+
+/// `onSelectionChange`: layers a tool selected are selected on screen.
+fn show_selection(script: &mut Script, graph: &Graph, seeded: &[JsString]) {
+    let _ = core_editor::driver::with_editor(script, |editor| {
+        let selected = editor.figma_selection()?;
+        if selected != seeded {
+            editor.select(graph, &selected, false)?;
+        }
+        Ok(())
+    });
+}
+
 fn is_page_switch_request(req: &ToolCallRequest) -> bool {
     if req.command != "tool" {
         return false;
@@ -635,6 +660,23 @@ fn run_actor_request(
     if req.is_cancelled() {
         return ToolCallReply::err("Request cancelled");
     }
+    let limited;
+    let req = if req.args.as_object().is_some_and(shares_only_selection) {
+        let selected = core_editor::driver::with_editor(script, |editor| {
+            Ok(editor.state.selected_ids.clone())
+        });
+        let page = editor_current_page_id(script);
+        match selected
+            .map_err(|error| strip_error(&error))
+            .and_then(|ids| limit_to_selection(graph, &ids, page.as_deref(), req))
+        {
+            Ok(call) => limited = call,
+            Err(message) => return ToolCallReply::err(message),
+        }
+        &limited
+    } else {
+        req
+    };
     let previous_editor_page = editor_current_page_id(script);
     let previous_figma_page = figma_current_page_id(script, graph);
     let mut switched = false;
@@ -659,6 +701,7 @@ fn run_actor_request(
         }
     }
     let page_before_call = editor_current_page_id(script);
+    let seeded = seed_selection(script, graph, switched);
     let reply = if req.command == "oracle_ui_state" {
         // App state a recording produced with real input that no RPC creates: an editor-made
         // step on top, or vector edit mode. Test-only; never sent to the app.
@@ -700,6 +743,9 @@ fn run_actor_request(
     }
     let page_after_call = editor_current_page_id(script);
     let changed_page = page_after_call != page_before_call;
+    if !switched && !changed_page {
+        show_selection(script, graph, &seeded);
+    }
     if is_page_switch_request(req) || changed_page {
         // The call intentionally changed the current page (or is a page switch targeting the
         // page we temporarily set): keep that page and keep the Figma API in step with it.
@@ -1434,6 +1480,16 @@ struct SavedDocument {
     tab_id: String,
     page_id: String,
     page_name: String,
+}
+
+/// A refusal of the registry with the document named as the caller named it.
+pub fn name_as_asked(message: String, args: &Map<String, Value>, local: Option<&str>) -> String {
+    match (args.get("document_id").and_then(Value::as_str), local) {
+        (Some(asked), Some(local)) => {
+            message.replace(&format!("\"{local}\""), &format!("\"{asked}\""))
+        }
+        _ => message,
+    }
 }
 
 /// `options.edit` for a forwarded call: only tools that change the document (or eval/script
@@ -2337,7 +2393,10 @@ impl SessionManager {
         }
         let mut route_args = req.args.as_object().cloned().unwrap_or_default();
         self.attach_caller(&mut route_args);
+        let selection_only = shares_only_selection(&route_args);
         let (session_id, cli_facing) = self.session_of(&route_args);
+        // The shared selection is the one in front, whatever the session worked on before.
+        let session_id = session_id.filter(|_| !selection_only);
         let document_id =
             self.map_document_id(route_args.get("document_id").and_then(Value::as_str));
         let page_id = route_args.get("page_id").and_then(Value::as_str);
@@ -2370,7 +2429,7 @@ impl SessionManager {
             document_command: None,
             names_node: call_names_node(&req),
             cli_facing,
-            selection_only: false,
+            selection_only,
         };
         let before_tabs: HashSet<String> = self
             .registry
@@ -2397,6 +2456,7 @@ impl SessionManager {
                     for tab_id in created {
                         self.registry.close_tab(&tab_id);
                     }
+                    let message = name_as_asked(message, &route_args, document_id.as_deref());
                     let _ = reply_tx.send(ToolCallReply::err(message));
                     return None;
                 }

@@ -543,18 +543,9 @@ fn create(script: &mut Script, g: &mut Graph, op: Op<'_>) -> R<String> {
             staged: None,
             moved: Vec::new(),
         });
-        let mut seeded = Vec::new();
-        for id in selection.unwrap_or_default() {
-            let id = JsString::from(id.as_str());
-            e.flush_pending_layout(g)?;
-            if g.node(&id).is_some() {
-                e.wrap_node(g, &id)?;
-                seeded.push(id);
-            }
-        }
-        if let Some(api) = e.e8.api.as_mut() {
-            api.selection = seeded.into_iter().map(V::Node).collect();
-        }
+        let selection = selection.unwrap_or_default();
+        let selection: Vec<JsString> = selection.iter().map(|id| id.as_str().into()).collect();
+        e.seed_figma_selection(g, &selection)?;
         Ok(sg_script::encode::UNDEFINED.to_owned())
     })
 }
@@ -588,6 +579,32 @@ fn run(script: &mut Script, g: &mut Graph, name: &str, op: Op<'_>) -> R<String> 
 }
 
 impl Editor {
+    /// The `selection` a new `FigmaAPI` is made with: the layers of `ids` that exist.
+    pub fn seed_figma_selection(&mut self, g: &mut Graph, ids: &[JsString]) -> R<()> {
+        let mut seeded = Vec::new();
+        for id in ids {
+            self.flush_pending_layout(g)?;
+            if g.node(id).is_some() {
+                self.wrap_node(g, id)?;
+                seeded.push(V::Node(id.clone()));
+            }
+        }
+        self.api()?.selection = seeded;
+        Ok(())
+    }
+
+    /// The layers the API holds as selected.
+    pub fn figma_selection(&mut self) -> R<Vec<JsString>> {
+        let selection = &self.api()?.selection;
+        Ok(selection
+            .iter()
+            .filter_map(|item| match item {
+                V::Node(id) => Some(id.clone()),
+                _ => None,
+            })
+            .collect())
+    }
+
     /// The API, which `run` checked is there.
     pub(crate) fn api(&mut self) -> R<&mut Api> {
         self.e8.api.as_mut().ok_or_else(|| invalid("no figma api"))

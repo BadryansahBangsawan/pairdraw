@@ -6,7 +6,10 @@ use std::sync::OnceLock;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
-use crate::policy::{FILESYSTEM_ONLY_TOOLS, ToolDescriptor, ToolPolicy, is_tool_enabled_by_name};
+use crate::policy::{
+    FILESYSTEM_ONLY_TOOLS, ToolDescriptor, ToolPolicy, is_tool_enabled_by_name,
+    strip_disabled_actions,
+};
 use crate::skill::{AgentKind, create_server_instructions};
 
 /// Server version matching `packages/mcp/package.json`.
@@ -77,6 +80,14 @@ fn tool_effect(tool: &Value) -> &'static str {
     if destructive { "write" } else { "read" }
 }
 
+/// Whether the manifest calls the tool one that writes.
+pub fn writes_document(name: &str) -> bool {
+    manifest()
+        .tools
+        .iter()
+        .any(|tool| tool_name(tool) == name && tool_effect(tool) == "write")
+}
+
 fn tool_capabilities(tool: &Value) -> Vec<String> {
     tool.get("_meta")
         .and_then(|m| m.get("pairdraw/capabilities"))
@@ -138,7 +149,7 @@ pub fn list_tools_for_policy(policy: &ToolPolicy, filesystem_enabled: bool) -> V
             if !filesystem_enabled && name == "document" {
                 strip_document_filesystem_schema(&mut cloned);
             }
-            Some(cloned)
+            strip_disabled_actions(&mut cloned, &policy.disabled_tools).then_some(cloned)
         })
         .collect()
 }
@@ -164,7 +175,8 @@ pub fn tool_descriptors_for_policy(
                 .to_owned();
             let effect = tool_effect(tool).to_owned();
             let capabilities = tool_capabilities(tool);
-            let enabled = is_tool_enabled_by_name(name, avail, policy);
+            let enabled = is_tool_enabled_by_name(name, avail, policy)
+                && strip_disabled_actions(&mut tool.clone(), &policy.disabled_tools);
             Some(ToolDescriptor {
                 name: name.to_owned(),
                 description,
@@ -240,7 +252,7 @@ pub fn initialize_result(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::policy::ToolScope;
+    use crate::policy::{self, ToolScope};
 
     #[test]
     fn manifest_loads_and_preserves_order() {
@@ -324,5 +336,71 @@ mod tests {
         };
         let tools = list_tools_for_policy(&policy, true);
         assert!(!tools.iter().any(|t| tool_name(t) == "delete_node"));
+    }
+
+    /// Line 25 of `docs/specs/rust-mcp-surface.md`: a saved list keeps switching off what it named.
+    #[test]
+    fn old_tool_names_switch_off_the_actions_that_replaced_them() {
+        let policy = ToolPolicy {
+            disabled_tools: [
+                "undo",
+                "redo",
+                "open_file",
+                "save_file",
+                "set_fill",
+                "lint_fix",
+            ]
+            .map(str::to_owned)
+            .to_vec(),
+            ..ToolPolicy::default()
+        };
+        let tools = list_tools_for_policy(&policy, true);
+        let find = |name: &str| tools.iter().find(|tool| tool_name(tool) == name);
+        assert!(find("history").is_none(), "both of its actions are off");
+        let actions = &find("document").expect("document")["inputSchema"]["properties"]["action"];
+        assert_eq!(
+            actions["enum"],
+            serde_json::json!(["new", "close", "activate", "recent"])
+        );
+        let keys = |name: &str| -> Vec<String> {
+            find(name).expect("tool")["inputSchema"]["properties"]
+                .as_object()
+                .expect("properties")
+                .keys()
+                .cloned()
+                .collect()
+        };
+        assert_eq!(
+            keys("set_appearance"),
+            ["id", "stroke", "effect", "document_id", "page_id"]
+        );
+        assert_eq!(
+            keys("lint"),
+            ["ids", "preset", "rules", "limit", "document_id", "page_id"]
+        );
+        let enabled = |name: &str| {
+            tool_descriptors_for_policy(&policy, true)
+                .into_iter()
+                .find(|tool| tool.name == name)
+                .expect("descriptor")
+                .enabled
+        };
+        assert!(!enabled("history"));
+        assert!(enabled("document"));
+    }
+
+    #[test]
+    fn every_merged_action_is_one_the_manifest_offers() {
+        for name in policy::merged_tool_names() {
+            let policy = ToolPolicy {
+                disabled_tools: vec![name.to_owned()],
+                ..ToolPolicy::default()
+            };
+            assert_ne!(
+                list_tools_for_policy(&policy, true),
+                manifest().tools,
+                "{name} switches nothing off"
+            );
+        }
     }
 }

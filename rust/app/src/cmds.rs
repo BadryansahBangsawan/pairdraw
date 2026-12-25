@@ -182,6 +182,17 @@ pub(crate) fn open_document_for_check(file: &str) -> Result<Doc, Error> {
     open_document(file)
 }
 
+/// A reader's failure: what TS throws at the same document, a JavaScript error, is the message the
+/// command fails with; a piece this engine lacks (`Unported: ...`) is declined.
+fn read_failed(reader: &str, error: &str) -> Error {
+    let message = core_editor::error::message_text(error);
+    if message == error {
+        Error::Decline(format!("{reader}: {error}"))
+    } else {
+        plain(message)
+    }
+}
+
 /// `loadDocument` on the Rust engine: `.fig` files open; other formats are declined.
 fn open_document(file: &str) -> Result<Doc, Error> {
     let bytes = match fsx::read(file) {
@@ -197,9 +208,7 @@ fn open_document(file: &str) -> Result<Doc, Error> {
     }
     let ext = name.rsplit_once('.').map(|(_, e)| e.to_lowercase());
     match ext.as_deref() {
-        Some("fig" | "jam") => {
-            Doc::open_fig(&bytes).map_err(|e| Error::Decline(format!("fig read: {e}")))
-        }
+        Some("fig" | "jam") => Doc::open_fig(&bytes).map_err(|e| read_failed("fig read", &e)),
         Some("pen") => {
             let text = String::from_utf8_lossy(&bytes);
             match Doc::open_pen(&name, &text, file) {
@@ -207,8 +216,8 @@ fn open_document(file: &str) -> Result<Doc, Error> {
                     READ_WARNINGS.with(|w| w.borrow_mut().extend(doc.read_warnings.clone()));
                     Ok(doc)
                 }
-                Ok(Err(why)) => Err(Error::Decline(why)),
-                Err(e) => Err(Error::Decline(format!("pen read: {e}"))),
+                Ok(Err(why)) => Err(read_failed("pen read", &why)),
+                Err(e) => Err(read_failed("pen read", &e)),
             }
         }
         _ if name.to_lowercase().ends_with(".drawio.png")
@@ -222,20 +231,20 @@ fn open_document(file: &str) -> Result<Doc, Error> {
             core_font_host::install_shared().map_err(Error::Decline)?;
             doc::seed_pen_session();
             let graph = core_editor::e9::read_drawio_document(&bytes)
-                .map_err(|e| Error::Decline(format!("drawio read: {e}")))?;
+                .map_err(|e| read_failed("drawio read", &e))?;
             let mut doc = Doc::from_graph(graph);
             doc.layout(None).map_err(Error::Decline)?;
             Ok(doc)
         }
         Some("mmd" | "mermaid") => {
             let text = String::from_utf8_lossy(&bytes);
-            Doc::open_mermaid(&text).map_err(Error::Decline)
+            Doc::open_mermaid(&text).map_err(|e| read_failed("mermaid read", &e))
         }
         Some("html" | "htm") => {
             let text = String::from_utf8_lossy(&bytes);
             doc::seed_pen_session();
             let (graph, _) = core_editor::e9::read_html_document(&text, None, None)
-                .map_err(|e| Error::Decline(format!("html read: {e}")))?;
+                .map_err(|e| read_failed("html read", &e))?;
             Ok(Doc::from_graph(graph))
         }
         _ => Err(Error::Decline(format!("engine: read {file}"))),
@@ -955,12 +964,7 @@ fn tool_call(ctx: &Ctx, out: &mut Out) -> R {
         match out_path {
             Some(path) => {
                 let resolved = resolve_path(Path::new(&path));
-                let Some(format) = document_format(&resolved.to_string_lossy()) else {
-                    return Err(plain(format!(
-                        "Cannot write {}: its name asks for no document format (fig, pen, drawio)",
-                        resolved.display()
-                    )));
-                };
+                let format = named_format(&resolved)?;
                 crate::rpc::flush_tool_pending_layout(&mut doc);
                 write_document_file(&mut doc, &resolved, format, None, out)?;
                 if !ctx.flag("json") {
@@ -1336,8 +1340,10 @@ fn import_code(
     page_name: &str,
     css: Option<&str>,
 ) -> R {
+    dom_css_code_import::code_kind(text).map_err(|error| read_failed("code import", &error))?;
     let tree = dom_css_jsx_source::jsx_source_to_tree(text)
-        .map_err(|error| Error::Decline(format!("code import: {error}")))?;
+        .map_err(|error| format!("CodeSourceError: {error}"))
+        .map_err(|error| read_failed("code import", &error))?;
     let (candidates, variants_stripped) = dom_css_jsx_source::tailwind_candidates(&tree.children);
     let (stylesheet, _imports_dropped) = dom_css_code_import::code_stylesheet(&[css.unwrap_or("")]);
     let compiler_css = dom_css_code_import::tailwind_compiler_css(&stylesheet);
@@ -1376,7 +1382,11 @@ fn import_code(
     };
     let mut graph = build_graph(2_000_000_000)?;
     let pages = graph.get_pages(false);
-    let thumbnail = pages.first().and_then(|page| {
+    // Only a `.fig` holds a preview.
+    let previews = ctx
+        .some("output")
+        .is_none_or(|output| document_format(&output) == Some("fig"));
+    let thumbnail = pages.first().filter(|_| previews).and_then(|page| {
         let meta = pairdraw_renderer::export::thumbnail_frame(&mut graph, page, 512, 512)
             .ok()
             .flatten()?;
@@ -1464,7 +1474,8 @@ fn import_code(
             FsError::Unknown(reason) => Error::Decline(reason),
         })?;
     } else {
-        write_graph_file(&mut graph, &output, "fig", None, thumbnail, out)?;
+        let document = named_format(&output)?;
+        write_graph_file(&mut graph, &output, document, None, thumbnail, out)?;
     }
     let summary = serde_json::json!({
         "input": path,
@@ -1547,7 +1558,7 @@ fn import(ctx: &Ctx, out: &mut Out) -> R {
         Some(page_name.clone()),
         make_ids(2_000_000_000),
     )
-    .map_err(|error| Error::Decline(format!("html import: {error}")))?;
+    .map_err(|error| read_failed("html import", &error))?;
     let output = match ctx.some("output") {
         Some(output) => resolve_path(Path::new(&output)),
         None => {
@@ -1575,56 +1586,60 @@ fn import(ctx: &Ctx, out: &mut Out) -> R {
             FsError::Unknown(reason) => Error::Decline(reason),
         })?;
     } else {
+        let document = named_format(&output)?;
         // `renderFigThumbnail` (`fig/export/setup.ts:97`): `meta.json` gets `thumbnailFrame` before
         // `headlessRenderThumbnail`, while `prepareForExport` runs `computeAllLayouts` with the
         // font measurer before drawing the PNG.
-        let thumbnail = page_ids.first().and_then(|page| {
-            let meta = pairdraw_renderer::export::thumbnail_frame(&mut graph, page, 512, 512)
-                .ok()
-                .flatten()?;
-            let mut laid_out = core_html_import::design_document_to_scene_graph(
-                &styled,
-                &core_html_import::Options {
-                    page_name: Some(page_name.clone()),
-                    available_families: None,
-                },
-                make_ids(2_000_000_001),
-            )
-            .ok()?;
-            let laid_pages = laid_out.get_pages(false);
-            core_editor::e9::layout_authored_nodes(&mut laid_out, &laid_pages).ok()?;
-            let laid_page = laid_pages.first()?.clone();
-            // `prepareForExport` (`raster/headless.ts:94`, `renderer/fonts.ts:185`): the preview
-            // is laid out with the renderer measuring the text, so `renderThumbnail` sizes the
-            // PNG from that measured layout while the records above keep the unmeasured one.
-            let mut state = pairdraw_renderer::SkiaState::new();
-            let page_nodes = laid_out
-                .node(&laid_page)
-                .and_then(|page| page.child_ids.value().cloned())
-                .unwrap_or_default();
-            state.resolve_fonts(&laid_out, &page_nodes).ok()?;
-            let measurer = state.font_host.clone()?.install();
-            let mut layout_state = core_editor::layout::State::default();
-            let laid = core_editor::layout::compute_all_layouts(
-                &mut layout_state,
-                &mut laid_out,
-                Some(&laid_page),
-            );
-            drop(measurer);
-            laid.ok()?;
-            let shot = fig_thumbnail_for_page(&mut laid_out, Some(&laid_page), out)?;
-            Some(core_editor::e9::HeadlessThumbnail {
-                png: shot.png,
-                size: [f64::from(meta.width), f64::from(meta.height)],
-                region: [
-                    meta.bounds.min_x,
-                    meta.bounds.min_y,
-                    meta.bounds.max_x - meta.bounds.min_x,
-                    meta.bounds.max_y - meta.bounds.min_y,
-                ],
-            })
-        });
-        write_graph_file(&mut graph, &output, "fig", None, thumbnail, out)?;
+        let thumbnail = page_ids
+            .first()
+            .filter(|_| document == "fig")
+            .and_then(|page| {
+                let meta = pairdraw_renderer::export::thumbnail_frame(&mut graph, page, 512, 512)
+                    .ok()
+                    .flatten()?;
+                let mut laid_out = core_html_import::design_document_to_scene_graph(
+                    &styled,
+                    &core_html_import::Options {
+                        page_name: Some(page_name.clone()),
+                        available_families: None,
+                    },
+                    make_ids(2_000_000_001),
+                )
+                .ok()?;
+                let laid_pages = laid_out.get_pages(false);
+                core_editor::e9::layout_authored_nodes(&mut laid_out, &laid_pages).ok()?;
+                let laid_page = laid_pages.first()?.clone();
+                // `prepareForExport` (`raster/headless.ts:94`, `renderer/fonts.ts:185`): the preview
+                // is laid out with the renderer measuring the text, so `renderThumbnail` sizes the
+                // PNG from that measured layout while the records above keep the unmeasured one.
+                let mut state = pairdraw_renderer::SkiaState::new();
+                let page_nodes = laid_out
+                    .node(&laid_page)
+                    .and_then(|page| page.child_ids.value().cloned())
+                    .unwrap_or_default();
+                state.resolve_fonts(&laid_out, &page_nodes).ok()?;
+                let measurer = state.font_host.clone()?.install();
+                let mut layout_state = core_editor::layout::State::default();
+                let laid = core_editor::layout::compute_all_layouts(
+                    &mut layout_state,
+                    &mut laid_out,
+                    Some(&laid_page),
+                );
+                drop(measurer);
+                laid.ok()?;
+                let shot = fig_thumbnail_for_page(&mut laid_out, Some(&laid_page), out)?;
+                Some(core_editor::e9::HeadlessThumbnail {
+                    png: shot.png,
+                    size: [f64::from(meta.width), f64::from(meta.height)],
+                    region: [
+                        meta.bounds.min_x,
+                        meta.bounds.min_y,
+                        meta.bounds.max_x - meta.bounds.min_x,
+                        meta.bounds.max_y - meta.bounds.min_y,
+                    ],
+                })
+            });
+        write_graph_file(&mut graph, &output, document, None, thumbnail, out)?;
     }
     let summary = serde_json::json!({
         "input": path,
@@ -2093,7 +2108,7 @@ fn write_catalog_json(root: &Path, relative: &str, value: &Value) -> Result<(), 
     if let Some(parent) = path.parent() {
         fsx::mkdir_recursive(parent).map_err(fs_error)?;
     }
-    fsx::write_file_atomic(&path, jsjson::pretty(value).as_bytes()).map_err(fs_error)
+    fsx::replace_file_atomic(&path, jsjson::pretty(value).as_bytes()).map_err(fs_error)
 }
 
 /// `FileSystemLibraryCatalog.#path`: no `..` segment and nothing outside the root.
@@ -2734,7 +2749,7 @@ fn preview_render(doc: &mut Doc, scale: f64) -> Result<Vec<u8>, String> {
 /// `writePreview`: writes the PNG at the resolved path and returns it.
 fn write_preview(path: &str, bytes: &[u8]) -> Result<std::path::PathBuf, String> {
     let output = resolve_path(Path::new(path));
-    fsx::write_file_atomic(&output, bytes).map_err(|error| match error {
+    fsx::replace_file_atomic(&output, bytes).map_err(|error| match error {
         FsError::Known(message) => message,
         FsError::Unknown(reason) => reason,
     })?;
@@ -3656,6 +3671,16 @@ fn lays_out_on_read(file: &str) -> bool {
     matches!(ext, "pen" | "drawio" | "dio" | "mmd" | "mermaid")
         || lower.ends_with(".drawio.png")
         || lower.ends_with(".drawio.svg")
+}
+
+/// The writer of `writeDocumentFile` without a format: the one the file name names.
+fn named_format(file: &Path) -> Result<&'static str, Error> {
+    document_format(&file.to_string_lossy()).ok_or_else(|| {
+        plain(format!(
+            "Cannot write {}: its name asks for no document format (fig, pen, drawio)",
+            file.display()
+        ))
+    })
 }
 
 /// The document format a file name names (`writeDocumentFile` without a format), or `None`.

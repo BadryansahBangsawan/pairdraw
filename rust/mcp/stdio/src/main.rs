@@ -2,8 +2,8 @@ mod ts_order;
 
 use std::future::Future;
 use std::pin::Pin;
+use std::sync::Arc;
 use std::sync::atomic::AtomicBool;
-use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
 use http_body_util::{BodyExt, Full};
@@ -49,7 +49,6 @@ struct BridgeState {
 struct HttpRpcCaller {
     state: Arc<RwLock<BridgeState>>,
     timeout: Duration,
-    auth_failed: Mutex<bool>,
 }
 
 impl HttpRpcCaller {
@@ -65,7 +64,6 @@ impl HttpRpcCaller {
                 transport: None,
             })),
             timeout,
-            auth_failed: Mutex::new(false),
         }
     }
 
@@ -190,10 +188,6 @@ impl HttpRpcCaller {
     }
 
     async fn send_rpc(&self, command: String, args: Value) -> Result<ToolCallReply, String> {
-        if self.auth_failed.lock().map(|g| *g).unwrap_or(false) {
-            return Err("Unauthorized: check PAIRDRAW_MCP_AUTH_TOKEN".to_owned());
-        }
-
         let mut payload = Map::new();
         payload.insert("command".to_owned(), Value::String(command));
         payload.insert("args".to_owned(), args);
@@ -225,9 +219,6 @@ impl HttpRpcCaller {
             }
 
             if status == 401 {
-                if let Ok(mut f) = self.auth_failed.lock() {
-                    *f = true;
-                }
                 let mut guard = self.state.write().await;
                 guard.transport = None;
                 if matches!(guard.auth_config, AuthConfig::Auto) {

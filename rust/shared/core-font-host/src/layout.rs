@@ -245,12 +245,7 @@ pub struct LayoutLine {
     pub is_hard_break: bool,
 }
 
-/// A line laid out as a paragraph of its own, and where its top left goes in its block. The
-/// renderer slice draws the pieces; measurement only needed them to place the lines.
-#[expect(
-    dead_code,
-    reason = "the renderer draws the pieces; measurement only places them"
-)]
+/// Lines laid out as a paragraph of their own, and where its top left goes in its block.
 pub struct LinePiece {
     pub paragraph: Paragraph,
     pub x: f64,
@@ -266,10 +261,7 @@ pub struct LineBox {
 
 /// Where a block's lines go when they do not stack as its paragraph has them.
 #[derive(Default)]
-#[expect(
-    dead_code,
-    reason = "the renderer reads the height and draws the pieces"
-)]
+#[expect(dead_code, reason = "no caller asks a placed block's height yet")]
 pub struct BlockPlacement {
     pub height: f64,
     /// How far each line stands below where the paragraph has it.
@@ -607,13 +599,28 @@ impl TextLayout {
     }
 
     /// `TextLayout.draw` (`layout/index.ts`): each visible block's paragraph where the layout
-    /// placed it, then its marker.
+    /// placed it, or the pieces of lines that moved apart, then its marker.
     pub fn draw(&self, canvas: &Canvas, x: f64, y: f64) {
-        for block in self.blocks.iter().filter(|block| block.visible) {
-            block.paragraph.paint(
-                canvas,
-                Point::new((block.x + x) as f32, (block.y + y) as f32),
-            );
+        for (block, placement) in self.blocks.iter().zip(&self.placements) {
+            if !block.visible {
+                continue;
+            }
+            if let Some(pieces) = &placement.pieces {
+                for piece in pieces {
+                    piece.paragraph.paint(
+                        canvas,
+                        Point::new(
+                            (x + block.x + piece.x) as f32,
+                            (y + block.y + piece.y) as f32,
+                        ),
+                    );
+                }
+            } else {
+                block.paragraph.paint(
+                    canvas,
+                    Point::new((block.x + x) as f32, (block.y + y) as f32),
+                );
+            }
             if let Some(marker) = &block.marker {
                 marker.paragraph.paint(
                     canvas,

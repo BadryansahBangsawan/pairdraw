@@ -407,15 +407,19 @@ pub fn export_target(
             .map_err(|error| error.0)?;
             let color_space = document_color_space(graph);
             let host = core_font_host::process_host()?;
+            // The app pins nothing, so its PDFs carry the real moment; a flow run passes its own.
+            let live =
+                core_pdf_export::PdfExportOptions::live(js_value::date_text::local_offset_minutes)
+                    .unwrap_or_default();
             let pdf_options = core_pdf_export::PdfExportOptions {
                 title: options
                     .pdf_include_title
                     .then(|| output_stem.map(str::to_owned))
                     .flatten(),
-                clock_millis: options.pdf_clock_millis,
-                utc_offset_minutes: options.pdf_utc_offset_minutes,
+                clock_millis: options.pdf_clock_millis.or(live.clock_millis),
+                utc_offset_minutes: options.pdf_utc_offset_minutes.or(live.utc_offset_minutes),
                 pinned_random: options.pdf_pinned_random,
-                random_seed: options.pdf_random_seed,
+                random_seed: options.pdf_random_seed.or(live.random_seed),
                 random_lcg_seed: options.pdf_random_lcg_seed,
                 ..Default::default()
             };

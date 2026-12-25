@@ -8,22 +8,25 @@
 
 #![forbid(unsafe_code)]
 
+use std::cell::{OnceCell, RefCell, RefMut};
 use std::collections::HashSet;
 
 use core_font_host::{
     DEFAULT_FONT_FAMILY, EMOJI_METRICS_FAMILY, Faces, FontHost, ParagraphOptions, glyph_index_data,
-    text_font_face,
+    text_font_face, text_outline_supported,
 };
 use core_skia_paths::{
-    ShapeSource, base_shape_path, copy, from_svg, is_even_odd, make_boolean_operation_path,
-    stroke_area_path, to_svg,
+    ShapeSource, base_shape_path, copy, is_even_odd, make_boolean_operation_path, stroke_area_path,
+    to_svg,
 };
 use core_svg_export::{
     BooleanPathResolver, DrawnVariationsResolver, StrokeOutlinePath, StrokeOutlineResolver,
     SvgCharacterEdges, SvgExportOptions, SvgFallbackFace, SvgFontRequest, SvgTextLayout,
-    SvgTextLine, geometry_blob_to_svg_path, node_outline_path, render_nodes_to_svg,
-    render_region_svg, slice_region,
+    SvgTextLine, render_nodes_to_svg, render_region_svg, slice_region,
 };
+use pairdraw_renderer::SkiaState;
+use pairdraw_renderer::shapes::{get_fill_geometry, get_vector_paths, make_node_shape_path};
+use pairdraw_renderer::text::outlines::{text_glyph_paths, text_outline_path};
 use pairdraw_renderer::text::placed::laid_out_glyphs;
 use scene_graph::scene::Graph;
 use scene_graph::scene::geometry::ancestor_turn::VisualBounds;
@@ -59,10 +62,11 @@ pub fn render_nodes_to_laid_out_svg(
             None
         };
     let graph = baked.as_ref().unwrap_or(graph);
+    let shapes = GraphShapes::new(host);
     let stroke_resolver = needs_stroke_outlines(graph, &prepare_ids)
-        .then_some(|graph: &Graph, node: &SceneNode| stroke_outline(graph, node));
+        .then_some(|graph: &Graph, node: &SceneNode| stroke_outline(&shapes, graph, node));
     let boolean_resolver = needs_boolean_paths(graph)
-        .then_some(|graph: &Graph, node: &SceneNode| boolean_path(graph, node));
+        .then_some(|graph: &Graph, node: &SceneNode| boolean_path(&shapes, graph, node));
     let text_layout = |node: &SceneNode| text_layout(host, node);
     let drawn_variations = |req: &SvgFontRequest| -> Vec<FontVariation> {
         core_font_host::drawn_variations(
@@ -112,10 +116,11 @@ pub fn render_region_to_laid_out_svg(
         .node(page_id)
         .and_then(|page| page.child_ids.value().cloned())
         .unwrap_or_default();
+    let shapes = GraphShapes::new(host);
     let stroke_resolver = needs_stroke_outlines(graph, &page_children)
-        .then_some(|graph: &Graph, node: &SceneNode| stroke_outline(graph, node));
+        .then_some(|graph: &Graph, node: &SceneNode| stroke_outline(&shapes, graph, node));
     let boolean_resolver = needs_boolean_paths(graph)
-        .then_some(|graph: &Graph, node: &SceneNode| boolean_path(graph, node));
+        .then_some(|graph: &Graph, node: &SceneNode| boolean_path(&shapes, graph, node));
     let text_layout = |node: &SceneNode| text_layout(host, node);
     let drawn_variations = |req: &SvgFontRequest| -> Vec<FontVariation> {
         core_font_host::drawn_variations(
@@ -172,21 +177,25 @@ pub fn needs_boolean_paths(graph: &Graph) -> bool {
 }
 
 /// `booleanPathResolver`: a boolean operation's live result path as SVG path data.
-pub fn boolean_path(graph: &Graph, node: &SceneNode) -> Option<String> {
-    let path = make_boolean_operation_path(&GraphShapes, graph, node)?;
+fn boolean_path(shapes: &GraphShapes<'_>, graph: &Graph, node: &SceneNode) -> Option<String> {
+    let path = make_boolean_operation_path(shapes, graph, node)?;
     Some(to_svg(&path))
 }
 
 /// `strokeOutlineResolver`: a node's visible strokes as filled path data in its own box.
-pub fn stroke_outline(graph: &Graph, node: &SceneNode) -> Option<StrokeOutlinePath> {
+fn stroke_outline(
+    shapes: &GraphShapes<'_>,
+    graph: &Graph,
+    node: &SceneNode,
+) -> Option<StrokeOutlinePath> {
     if !has_drawn_stroke(node) {
         return None;
     }
     // The shape a node's strokes follow: a boolean's result path or its own outline.
     let source = if node.type_.value() == Some(&NodeType::BooleanOperation) {
-        make_boolean_operation_path(&GraphShapes, graph, node)
+        make_boolean_operation_path(shapes, graph, node)
     } else {
-        base_shape_path(&GraphShapes, node)
+        base_shape_path(shapes, node)
     }?;
     // A line's source is already the area its stroke paints; every other layer strokes it.
     let area = if node.type_.value() == Some(&NodeType::Line) {
@@ -484,33 +493,55 @@ fn has_drawn_stroke(node: &SceneNode) -> bool {
     })
 }
 
-/// A layer's shapes as the SVG exporter builds them, for the path operations a boolean or a
-/// stroke band runs on.
-///
-/// The paths come from the same builders the export writes, so operands are the rounded outlines
-/// its output carries; the renderer's own paths keep full precision.
-struct GraphShapes;
+/// A layer's shapes as the canvas draws them, for the path operations a boolean or a stroke band
+/// runs on (`booleanPathResolver` and `strokeOutlineResolver` build them on the renderer).
+struct GraphShapes<'a> {
+    host: &'a FontHost,
+    /// Built when the first outline is asked for: most exports hold no boolean and no mask.
+    state: OnceCell<RefCell<SkiaState>>,
+}
 
-impl ShapeSource for GraphShapes {
+impl<'a> GraphShapes<'a> {
+    fn new(host: &'a FontHost) -> Self {
+        Self {
+            host,
+            state: OnceCell::new(),
+        }
+    }
+
+    fn state(&self) -> RefMut<'_, SkiaState> {
+        self.state
+            .get_or_init(|| RefCell::new(SkiaState::new()))
+            .borrow_mut()
+    }
+}
+
+impl ShapeSource for GraphShapes<'_> {
     fn node_shape(&self, node: &SceneNode) -> Option<Path> {
-        node_outline_path(node).and_then(|d| from_svg(&d))
+        make_node_shape_path(&mut self.state(), node, 0.0).ok()
     }
 
     fn vector_paths(&self, node: &SceneNode) -> Option<Vec<Path>> {
-        node.vector_network
-            .value()
-            .and_then(Option::as_ref)
-            .and_then(|_| self.node_shape(node))
-            .map(|path| vec![path])
+        get_vector_paths(&mut self.state(), node)
+            .ok()
+            .flatten()
+            .map(|paths| (*paths).clone())
     }
 
     fn fill_geometry(&self, node: &SceneNode) -> Option<Vec<Path>> {
-        let geometry = node.fill_geometry.value()?;
-        let paths: Vec<Path> = geometry
-            .iter()
-            .filter_map(|region| from_svg(&geometry_blob_to_svg_path(&region.commands_blob, None)))
-            .collect();
-        (!paths.is_empty()).then_some(paths)
+        get_fill_geometry(&mut self.state(), node).map(|paths| (*paths).clone())
+    }
+
+    fn text_outline_supported(&self, node: &SceneNode) -> bool {
+        text_outline_supported(self.host.faces(), node)
+    }
+
+    fn text_outline(&self, node: &SceneNode) -> Option<Path> {
+        text_outline_path(self.host, node)
+    }
+
+    fn text_glyph_paths(&self, node: &SceneNode) -> Option<Vec<Path>> {
+        text_glyph_paths(self.host, node)
     }
 }
 

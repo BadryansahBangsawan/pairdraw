@@ -532,6 +532,142 @@ function cases(): { name: string; nodes: NodeSpec[]; command: string; targets: s
     command: "flatten-layer",
     targets: ["n1"],
   });
+  // A line gives a boolean its shaft, stopped short of a triangle head, and its heads
+  // (`makeLineStrokeOutline`); one operand keeps the outline as it is.
+  const heads = [
+    "ARROW_LINES",
+    "ARROW_EQUILATERAL",
+    "TRIANGLE_FILLED",
+    "DIAMOND_FILLED",
+    "CIRCLE_FILLED",
+  ];
+  for (const [name, cap, width, height] of [
+    ...heads.map((cap) => [`boolean-line-${cap.toLowerCase()}`, cap, 90, 40] as const),
+    ["boolean-line-shorter-than-its-heads", "TRIANGLE_FILLED", 20, 0] as const,
+  ]) {
+    list.push({
+      name,
+      nodes: [
+        node("BOOLEAN_OPERATION", "@page", {
+          x: 0,
+          y: 0,
+          width: 100,
+          height: 60,
+          booleanOperation: "UNION",
+        }),
+        node("LINE", "n1", {
+          x: 0,
+          y: 0,
+          width,
+          height,
+          strokes: [{ ...solid(0, 0, 0), weight: 6, align: "CENTER", cap }],
+        }),
+      ],
+      command: "boolean-path",
+      targets: ["n1"],
+    });
+  }
+  // A vector strokes its regions on their side and its loose segments on their centre line
+  // (`addVectorStrokeOutlines`).
+  const still = { x: 0, y: 0 };
+  const joined = (start: number, end: number) => ({
+    start,
+    end,
+    tangentStart: still,
+    tangentEnd: still,
+  });
+  const square = [
+    { x: 0, y: 0 },
+    { x: 60, y: 0 },
+    { x: 60, y: 60 },
+    { x: 0, y: 60 },
+  ];
+  for (const align of ["INSIDE", "OUTSIDE", "CENTER"]) {
+    list.push({
+      name: `boolean-vector-loose-${align.toLowerCase()}`,
+      nodes: [
+        node("BOOLEAN_OPERATION", "@page", {
+          x: 0,
+          y: 0,
+          width: 150,
+          height: 60,
+          booleanOperation: "UNION",
+        }),
+        node("VECTOR", "n1", {
+          x: 0,
+          y: 0,
+          width: 150,
+          height: 60,
+          fills: [],
+          strokes: [{ ...solid(0, 0, 0), weight: 8, align }],
+          vectorNetwork: {
+            vertices: [...square, { x: 150, y: 30 }],
+            segments: [joined(0, 1), joined(1, 2), joined(2, 3), joined(3, 0), joined(1, 4)],
+            regions: [{ windingRule: "NONZERO", loops: [[0, 1, 2, 3]] }],
+          },
+        }),
+      ],
+      command: "boolean-path",
+      targets: ["n1"],
+    });
+  }
+  // The first operand is copied with its fill rule, so the hole of an even-odd ring stays open.
+  list.push({
+    name: "boolean-evenodd-ring-first",
+    nodes: [
+      node("BOOLEAN_OPERATION", "@page", {
+        x: 0,
+        y: 0,
+        width: 160,
+        height: 80,
+        booleanOperation: "UNION",
+      }),
+      node("VECTOR", "n1", {
+        x: 0,
+        y: 0,
+        width: 60,
+        height: 60,
+        fills: [solid(0, 0, 0)],
+        vectorNetwork: {
+          vertices: [
+            ...square,
+            { x: 20, y: 20 },
+            { x: 40, y: 20 },
+            { x: 40, y: 40 },
+            { x: 20, y: 40 },
+          ],
+          segments: [
+            joined(0, 1),
+            joined(1, 2),
+            joined(2, 3),
+            joined(3, 0),
+            joined(4, 5),
+            joined(5, 6),
+            joined(6, 7),
+            joined(7, 4),
+          ],
+          regions: [
+            {
+              windingRule: "EVENODD",
+              loops: [
+                [0, 1, 2, 3],
+                [4, 5, 6, 7],
+              ],
+            },
+          ],
+        },
+      }),
+      node("RECTANGLE", "n1", {
+        x: 100,
+        y: 0,
+        width: 60,
+        height: 60,
+        fills: [solid(0, 0, 0)],
+      }),
+    ],
+    command: "boolean-path",
+    targets: ["n1"],
+  });
   return list;
 }
 

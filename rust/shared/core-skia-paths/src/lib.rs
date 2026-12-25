@@ -11,21 +11,23 @@
 //! with a stroke-style paint (`canvaskit_bindings.cpp`, `MakeStroked`), and `toSVGString` is
 //! `SkParsePath::ToSVGString` in its default absolute encoding.
 
+mod line;
 mod rounded;
 mod source;
 mod vector;
 
 use skia_safe::{Matrix, Path, PathBuilder, PathFillType, StrokeRec, op, paint};
 
+pub use line::line_stroke_outline;
 pub use paint::{Cap as StrokeCap, Join as StrokeJoin};
 pub use rounded::with_rounded_corners;
 pub use skia_safe::PathOp;
 pub use source::{
     ShapeSource, base_shape_path, can_contain_flattenable_children, can_make_boolean_source_node,
     can_make_boolean_source_path, cap_entity, combined_operands, fill_geometry_path, join_entity,
-    line_shaft_path, line_shaft_with_heads, make_boolean_operation_path, make_boolean_source_path,
-    make_flatten_path, network_winding, node_has_visible_fill, node_has_visible_stroke, place_for,
-    stroke_area_path, stroke_style, transformed_shape_path, winding_name,
+    make_boolean_operation_path, make_boolean_source_path, make_flatten_path, network_winding,
+    node_has_visible_fill, node_has_visible_stroke, place_for, stroke_area_path, stroke_style,
+    transformed_shape_path, winding_name,
 };
 pub use vector::{
     OutlinePiece, OutlinedLayer, boolean_result_bounds, can_outline_stroke,
@@ -128,11 +130,9 @@ impl StrokeOptions {
     }
 }
 
-/// A copy of `path` (`Path.copy`).
+/// A copy of `path` (`Path.copy`), its fill rule included.
 pub fn copy(path: &Path) -> Path {
-    let mut builder = PathBuilder::default();
-    builder.add_path(path, None);
-    builder.detach()
+    path.clone()
 }
 
 /// `Path.MakeFromOp(one, two, op)`: the combined path, or `None` when Skia cannot combine them.
@@ -467,6 +467,28 @@ mod tests {
         let parsed = from_svg("M0 0L10 0L10 10L0 10L0 0Z").unwrap();
         assert_eq!(bounds(&parsed), (0.0, 0.0, 10.0, 10.0));
         assert!(from_svg("not a path").is_none());
+    }
+
+    /// `Path.copy()` keeps the fill rule, so an operand's hole stays open in what copies it.
+    #[test]
+    fn a_ring_keeps_its_hole_through_a_copy_and_a_union() {
+        let mut builder = PathBuilder::default();
+        builder.add_path(&rect_path(0.0, 0.0, 80.0, 80.0), None);
+        builder.add_path(&rect_path(20.0, 20.0, 60.0, 60.0), None);
+        let mut ring = builder.detach();
+        ring.set_fill_type(PathFillType::EvenOdd);
+        let hole = Point::new(40.0, 40.0);
+        assert!(!ring.contains(hole));
+        assert!(!copy(&ring).contains(hole));
+
+        let beside = rect_path(100.0, 0.0, 160.0, 80.0);
+        let operands = [ring, beside];
+        let united = combine_all(&operands, FigmaOp::Union).unwrap();
+        assert!(!united.contains(hole));
+        assert!(
+            united.contains(Point::new(10.0, 10.0)) && united.contains(Point::new(130.0, 40.0))
+        );
+        assert!(!unite(&operands).unwrap().contains(hole));
     }
 
     /// The bytes CanvasKit 0.41.1 prints for the same calls, recorded from the frozen TS toolchain

@@ -2,8 +2,9 @@ use std::rc::Rc;
 
 use scene_graph::scene::fields;
 use scene_graph::types::{
-    Field, JsString, NodeField, NodeType, SceneNode, SceneNodeTextTruncation, Slot, TextAutoResize,
-    TextCase, TextDirection, TextListType, TextParagraphStyle,
+    CharacterStyleOverride, Field, JsString, NodeField, NodeType, SceneNode,
+    SceneNodeTextTruncation, Slot, StyleRun, TextAutoResize, TextCase, TextDirection, TextListType,
+    TextParagraphStyle,
 };
 
 use crate::paragraph::glyph_advance;
@@ -594,4 +595,59 @@ fn measure_text_with_font_matches_glyph_advances_for_item_12() {
     let mut missing = text_node("Item 12", 14.0);
     missing.font_family = Field::Value(JsString::from("No Such Family"));
     assert!(host.measure_text_with_font(&missing, None).is_none());
+}
+
+/// The rows of ink a layout draws at 2x on white, as (first, last) of each band.
+fn ink_bands(layout: &crate::layout::TextLayout) -> Vec<(i32, i32)> {
+    let (width, height) = (420, 140);
+    let mut surface =
+        skia_safe::surfaces::raster_n32_premul((width, height)).expect("a small surface");
+    let canvas = surface.canvas();
+    canvas.clear(skia_safe::Color::WHITE);
+    canvas.scale((2.0, 2.0));
+    layout.draw(canvas, 0.0, 0.0);
+    let pixels = surface.peek_pixels().expect("raster pixels");
+    let mut bands: Vec<(i32, i32)> = Vec::new();
+    for y in 0..height {
+        if !(0..width).any(|x| pixels.get_color((x, y)).r() < 128) {
+            continue;
+        }
+        match bands.last_mut() {
+            Some(band) if band.1 + 1 == y => band.1 = y,
+            _ => bands.push((y, y)),
+        }
+    }
+    bands
+}
+
+/// The bands are the ones TS's `TextLayout.draw` paints for the same text (CanvasKit 0.41.1, the
+/// text at the origin in the grey of the recording): a heading over body text, whose lines stand
+/// where they are placed.
+#[test]
+fn lines_of_different_heights_are_drawn_where_they_are_placed() {
+    let mut host = host();
+    assert!(host.load_bundled("Inter", "Bold").expect("the file reads"));
+    let mut node = text_node(
+        "Heading\nThe body of the text runs over two or three lines here",
+        14.0,
+    );
+    node.height = Field::Value(120.0);
+    // A new layer's own setting: Inter's display cuts at 24 are a little lower.
+    node.optical_size_from_font_size = Field::Value(true);
+    node.style_runs = Field::Value(vec![StyleRun {
+        start: 0.0,
+        length: 7.0,
+        style: CharacterStyleOverride {
+            font_size: Field::Value(24.0),
+            font_weight: Field::Value(700.0),
+            ..CharacterStyleOverride::default()
+        },
+    }]);
+    let options = ParagraphOptions {
+        half_leading: true,
+        color: Some(skia_safe::Color4f::new(0.1, 0.1, 0.1, 1.0)),
+        ..ParagraphOptions::default()
+    };
+    let layout = host.layout(&node, &options).expect("the text lays out");
+    assert_eq!(ink_bands(&layout), vec![(10, 55), (60, 86), (94, 114)]);
 }

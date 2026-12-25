@@ -4070,9 +4070,9 @@ fn run_export_svg(script: &mut Script, g: &mut Graph, args: &Map<String, Value>)
 }
 
 /// `export` (`shim.ts` `export` family) with `format: "pdf"`: `exportPDFDocument`'s pipeline —
-/// plan, page SVG, then jsPDF and svg2pdf.js in the sandbox (ADR-045). The clock, the timezone
-/// offset and the random sequence are the ones `rust/parity/mcp/record.ts` pinned, so the
-/// recorded PDFs replay byte for byte.
+/// plan, page SVG, then jsPDF and svg2pdf.js in the sandbox (ADR-045). A shipped program reads
+/// the real clock, zone and random source; a replay gets the ones `rust/parity/mcp/record.ts`
+/// pinned, so the recorded PDFs replay byte for byte.
 fn run_export_pdf(script: &mut Script, g: &mut Graph, args: &Map<String, Value>) -> ToolCallReply {
     let embed_fonts = args
         .get("embed_fonts")
@@ -4111,12 +4111,14 @@ fn run_export_pdf(script: &mut Script, g: &mut Graph, args: &Map<String, Value>)
         } else {
             core_svg_export::RenderColorSpace::Srgb
         };
-        let options = core_pdf_export::PdfExportOptions {
-            clock_millis: Some(1_796_947_200_000),
-            utc_offset_minutes: Some(540),
-            random_seed: Some(0x1234_5678),
-            ..core_pdf_export::PdfExportOptions::default()
-        };
+        let options =
+            core_pdf_export::PdfExportOptions::live(js_value::date_text::local_offset_minutes)
+                .unwrap_or_else(|| core_pdf_export::PdfExportOptions {
+                    clock_millis: Some(1_796_947_200_000),
+                    utc_offset_minutes: Some(540),
+                    random_seed: Some(0x1234_5678),
+                    ..core_pdf_export::PdfExportOptions::default()
+                });
         let result = match core_pdf_export::export_pdf_document(
             g,
             &specs,

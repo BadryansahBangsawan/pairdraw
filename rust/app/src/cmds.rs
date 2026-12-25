@@ -4167,7 +4167,8 @@ fn export_pdf(
             color_space,
             true,
             None,
-            &core_pdf_export::PdfExportOptions::default(),
+            &core_pdf_export::PdfExportOptions::live(js_value::date_text::local_offset_minutes)
+                .unwrap_or_default(),
         )
     }
     .map_err(plain)?;

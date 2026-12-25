@@ -11,7 +11,7 @@
 //! refusing an unloaded face does.
 
 use skia_safe::paint::Cap;
-use skia_safe::{Matrix, Path, PathBuilder, Point, StrokeRec, paint};
+use skia_safe::{Matrix, Path, PathBuilder, StrokeRec, paint};
 
 use scene_graph::scene::coordinate::node_local_matrix;
 use scene_graph::types::{
@@ -20,8 +20,8 @@ use scene_graph::types::{
 };
 
 use crate::{
-    FigmaOp, StrokeAlign, StrokeOptions, combine_all, copy, is_even_odd, placed, stroke_outline,
-    unite,
+    FigmaOp, StrokeAlign, StrokeOptions, combine_all, copy, is_even_odd, line_stroke_outline,
+    placed, stroke_outline, unite,
 };
 
 /// The port's error text: a graph read that fails, as the TS throw carries it.
@@ -305,76 +305,9 @@ fn stroke_source_path(source: &dyn ShapeSource, node: &SceneNode) -> Option<Path
 pub fn base_shape_path(source: &dyn ShapeSource, node: &SceneNode) -> Option<Path> {
     match kind(node) {
         Some(NodeType::Text) => source.text_outline(node),
-        Some(NodeType::Line) => line_shaft_path(node),
+        Some(NodeType::Line) => line_stroke_outline(node),
         _ => source.node_shape(node),
     }
-}
-
-/// `lineStrokePath`'s shaft, stroked: a LINE's first visible stroke, without its arrow heads
-/// (those are `arrowHeadPath` in the renderer; [`line_shaft_with_heads`] adds them).
-pub fn line_shaft_path(node: &SceneNode) -> Option<Path> {
-    let stroke = node
-        .strokes
-        .value()
-        .and_then(|strokes| strokes.iter().find(|stroke| stroke.visible));
-    let weight = stroke.map_or(1.0, stroke_weight);
-    let cap = stroke
-        .and_then(|stroke| stroke.cap.value().copied())
-        .or(node.stroke_cap.value().copied());
-    let source = line_source(node, weight, cap)?;
-    stroke_outline(
-        &source,
-        &StrokeOptions {
-            width: weight as f32,
-            cap: cap_entity(cap),
-            ..StrokeOptions::default()
-        },
-    )
-}
-
-/// `makeLineStrokeOutline`'s result: the shaft's outline with the arrow heads the caller built
-/// (`arrowHeadPath`) added, as one path.
-pub fn line_shaft_with_heads(node: &SceneNode, heads: &[Path]) -> Option<Path> {
-    let shaft = line_shaft_path(node)?;
-    if heads.is_empty() {
-        return Some(shaft);
-    }
-    let mut builder = PathBuilder::default();
-    builder.add_path(&shaft, None);
-    for head in heads {
-        builder.add_path(head, None);
-    }
-    Some(builder.detach())
-}
-
-/// The one-segment line a LINE strokes (`lineStrokePath`, `canvas/strokes/line.ts:23`): its ends,
-/// inset for a cap that trims the shaft.
-fn line_source(node: &SceneNode, weight: f64, cap: Option<StrokeCap>) -> Option<Path> {
-    let width = number(node.width.value());
-    let height = number(node.height.value());
-    let length = width.hypot(height);
-    let (from, to) = if length == 0.0 {
-        ((0.0, 0.0), (0.0, 0.0))
-    } else {
-        let (ux, uy) = (width / length, height / length);
-        let inset = if matches!(cap, Some(StrokeCap::None | StrokeCap::ArrowEquilateral)) {
-            0.0
-        } else {
-            weight.min(length) / 2.0
-        };
-        let offset = ((uy * weight) / 2.0, (-ux * weight) / 2.0);
-        (
-            (ux * inset + offset.0, uy * inset + offset.1),
-            (
-                width - ux * inset + offset.0,
-                height - uy * inset + offset.1,
-            ),
-        )
-    };
-    let mut builder = PathBuilder::default();
-    builder.move_to(Point::new(from.0 as f32, from.1 as f32));
-    builder.line_to(Point::new(to.0 as f32, to.1 as f32));
-    Some(builder.detach())
 }
 
 /// `makeFlattenPath(r, node, graph)`: a boolean's painted result, or the layer's own shape without
@@ -549,24 +482,45 @@ pub fn make_boolean_source_path(
     if draws_fill(node) {
         pieces.push(copy(&fill));
     }
-    // `addStrokePieces`: a vector strokes its regions and loose segments; every other layer strokes
-    // its own outline.
+    // `addStrokePieces`: a vector strokes its regions on their side and its loose segments on
+    // their centre line; every other layer strokes its own outline.
+    let sides = vector_stroke_sides(source, node);
     for stroke in node.strokes.value().map(Vec::as_slice).unwrap_or_default() {
         if !stroke_draws(stroke) || stroke_weight(stroke) <= 0.0 {
             continue;
         }
         let side = stroke_side(node, stroke);
-        if let Some(area) = crate::stroke_area(
-            &outline,
-            stroke_weight(stroke) as f32,
+        let weight = stroke_weight(stroke) as f32;
+        let sided = sides.as_ref().filter(|_| side != StrokeAlign::Center);
+        let along = sided.map_or(&outline, |(regions, _)| regions);
+        pieces.extend(crate::stroke_area(
+            along,
+            weight,
             side,
             &fill,
             &StrokeOptions::default(),
-        ) {
-            pieces.push(area);
+        ));
+        if let Some((_, loose)) = sided {
+            pieces.extend(stroke_outline(loose, &StrokeOptions::of_width(weight)));
         }
     }
     united_pieces(pieces)
+}
+
+/// `addVectorStrokeOutlines` (`canvas/boolean.ts:141`): the regions of a vector joined, and its
+/// loose segments, when it has both. `None` strokes the layer's whole outline.
+fn vector_stroke_sides(source: &dyn ShapeSource, node: &SceneNode) -> Option<(Path, Path)> {
+    if kind(node) != Some(NodeType::Vector) {
+        return None;
+    }
+    let network = node.vector_network.value().and_then(Option::as_ref)?;
+    let region_count = network.regions.len();
+    if region_count == 0 {
+        return None;
+    }
+    let parts = source.vector_paths(node)?;
+    let loose = parts.get(region_count)?.clone();
+    Some((joined_path(&parts[..region_count])?, loose))
 }
 
 /// `makeBooleanOperationPath(r, node, graph)`: the operation's result from its visible operands,

@@ -38,6 +38,7 @@ fn main() {
     export_formats_and_options();
     clipboard_copy_paste_between_documents_and_html_jsx();
     import_prompt_code_tab_and_color_models();
+    a_pdf_carries_its_own_moment_and_identifier();
     println!("test u6_end_to_end ... ok");
 }
 
@@ -327,4 +328,60 @@ fn import_prompt_code_tab_and_color_models() {
     shell.borrow_mut().answer_import_dialog(0);
     assert!(!window.get_import_open());
     pairdraw_desktop::styler::shutdown_styler();
+}
+
+/// The app's own export pins nothing: a PDF says when it was made, and no two share a file
+/// identifier (jsPDF's `CreationDate` from `new Date()`, its `/ID` from `Math.random`). Runs last,
+/// since it installs the random source a shipped program starts with.
+fn a_pdf_carries_its_own_moment_and_identifier() {
+    static NEXT: std::sync::atomic::AtomicU8 = std::sync::atomic::AtomicU8::new(1);
+    scene_graph::scene::uuid::use_random_uuids(|| {
+        [NEXT.fetch_add(1, std::sync::atomic::Ordering::Relaxed); 16]
+    });
+    draw_rect(300.0, 100.0, 380.0, 180.0);
+    let ids = headless_app()
+        .expect("app")
+        .borrow()
+        .editor
+        .state
+        .selected_ids
+        .clone();
+    let dir = temp_dir("pdf-clock");
+    let export = |name: &str| {
+        let path = dir.join(name);
+        headless_shell()
+            .expect("shell")
+            .borrow_mut()
+            .export_to_path(
+                &ExportTarget::Selection { ids: ids.clone() },
+                "pdf",
+                &ExportRequestOptions::default(),
+                &path,
+            )
+            .expect("the PDF is exported");
+        let bytes = std::fs::read(&path).expect("read exported file");
+        String::from_utf8_lossy(&bytes).into_owned()
+    };
+    let between = |pdf: &str, start: &str, end: &str| {
+        let rest = pdf.split_once(start).expect(start).1;
+        rest.split_once(end).expect(end).0.to_owned()
+    };
+    let now = || {
+        let now = chrono::Local::now().format("%Y%m%d%H%M%S%z").to_string();
+        let (zone, minutes) = now.split_at(now.len() - 2);
+        format!("{zone}'{minutes}'")
+    };
+    let before = now();
+    let (first, second) = (export("first.pdf"), export("second.pdf"));
+    let after = now();
+    let created = between(&first, "/CreationDate (D:", ")");
+    assert!(
+        before <= created && created <= after,
+        "{created} is not between {before} and {after}"
+    );
+    assert_ne!(
+        between(&first, "/ID [", "]"),
+        between(&second, "/ID [", "]")
+    );
+    let _ = std::fs::remove_dir_all(&dir);
 }

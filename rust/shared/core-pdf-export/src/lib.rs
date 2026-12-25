@@ -4,8 +4,9 @@
 //! The split follows the decision: `plan.ts` (which PDF pages an export makes), `prepare.ts`'s
 //! page SVG (the Rust SVG export), `document.ts`'s sizing, the first-page orientation and the
 //! `addPage` calls, `fonts.ts`'s embedding decisions and the DOM `dom.ts` builds are all Rust. The
-//! two third-party libraries draw the pages; the sandbox pins the clock and `Math.random` to the
-//! values the TS recorder pins, so a recording replays byte for byte.
+//! two third-party libraries draw the pages; the sandbox gets its clock and `Math.random` from
+//! [`PdfExportOptions`], by default the values the TS recorder pins, so a recording replays byte
+//! for byte.
 //!
 //! ```no_run
 //! use core_pdf_export::{PdfMode, PdfPlanInput, plan_pdf_pages};

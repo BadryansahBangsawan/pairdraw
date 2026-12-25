@@ -146,7 +146,9 @@ pub fn render_to_surface(
                 0.0,
                 1.0,
             );
-            output_from_world.post_concat(&canvas.local_to_device_as_3x3());
+            // `Matrix.multiply(scaled(1 / renderScale), canvas.getTotalMatrix())`: the canvas
+            // places a point first, then the supersampling is taken out.
+            output_from_world.pre_concat(&canvas.local_to_device_as_3x3());
             Some(matrix_9(&output_from_world))
         } else {
             None
@@ -579,4 +581,86 @@ pub fn page_color(graph: &Graph, page_id: &JsString) -> Color {
         }
     }
     CANVAS_BG_COLOR
+}
+
+#[cfg(test)]
+mod tests {
+    use std::cell::RefCell;
+    use std::rc::Rc;
+
+    use scene_graph::types::decode_node_patch;
+    use skia_safe::{Bitmap, Data, EncodedImageFormat, Image, images};
+
+    use super::*;
+
+    const SIDE: i32 = 8;
+
+    /// A red and blue checkerboard of one-pixel squares: any smoothing shows in every pixel.
+    fn checkerboard_png() -> Vec<u8> {
+        let mut bitmap = Bitmap::new();
+        bitmap.alloc_n32_pixels((SIDE, SIDE), true);
+        for y in 0..SIDE {
+            for x in 0..SIDE {
+                let color = if (x + y) % 2 == 0 {
+                    skia_safe::Color::RED
+                } else {
+                    skia_safe::Color::BLUE
+                };
+                bitmap.erase(color, skia_safe::IRect::from_xywh(x, y, 1, 1));
+            }
+        }
+        images::raster_from_bitmap(&bitmap)
+            .and_then(|image| image.encode(None, EncodedImageFormat::PNG, None))
+            .expect("the board encodes")
+            .as_bytes()
+            .to_vec()
+    }
+
+    fn pixels(png: &[u8]) -> Vec<skia_safe::Color> {
+        let image = Image::from_encoded(Data::new_copy(png)).expect("a PNG");
+        let raster = image
+            .make_raster_image(None, skia_safe::image::CachingHint::Disallow)
+            .expect("decodes");
+        let pixmap = raster.peek_pixels().expect("raster pixels");
+        (0..image.height())
+            .flat_map(|y| (0..image.width()).map(move |x| (x, y)))
+            .map(|at| pixmap.get_color(at))
+            .collect()
+    }
+
+    /// An image at its own size keeps its own pixels in the export wherever it stands on the
+    /// page, since the export starts at its corner. TS exports the same bytes at 10 and at 10.5.
+    #[test]
+    fn an_image_at_its_own_size_exports_its_own_pixels() {
+        let board = checkerboard_png();
+        for at in [10.0, 10.5] {
+            let mut counter = 0u64;
+            let mut graph = Graph::new(Rc::new(RefCell::new(move |_: &Graph| {
+                counter += 1;
+                format!("0:{counter}")
+            })))
+            .expect("graph");
+            let page_id = graph.get_pages(false)[0].clone();
+            graph.images.insert(JsString::from("board"), board.clone());
+            let patch = decode_node_patch(&format!(
+                r#"{{"x":{at},"y":{at},"width":{SIDE},"height":{SIDE},"fills":[{{"type":"IMAGE",
+                "color":{{"r":0,"g":0,"b":0,"a":1}},"opacity":1,"visible":true,
+                "imageHash":"board","imageScaleMode":"FILL"}}]}}"#
+            ))
+            .expect("the patch reads");
+            let id = graph
+                .create_node("RECTANGLE", &page_id, &patch)
+                .expect("rectangle");
+            let png = render_nodes_to_image(
+                &mut SkiaState::new(),
+                &mut graph,
+                &page_id,
+                &[id],
+                &RenderOptions::default(),
+            )
+            .expect("exports")
+            .expect("an image");
+            assert!(pixels(&png) == pixels(&board), "the image at {at}");
+        }
+    }
 }

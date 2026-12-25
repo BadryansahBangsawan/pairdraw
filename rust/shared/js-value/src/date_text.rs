@@ -109,6 +109,12 @@ fn zone_path() -> PathBuf {
     PathBuf::from("/etc/localtime")
 }
 
+/// Minutes the host's zone is ahead of UTC at `time` (`-new Date(time).getTimezoneOffset()`).
+#[must_use]
+pub fn local_offset_minutes(time: f64) -> i32 {
+    (local_offsets_seconds(time).0 / 60) as i32
+}
+
 /// The zone's offset in seconds east of UTC at `time` and its standard offset, read from its
 /// TZif file. The standard offset is the zone's modern standard time: the last type the file
 /// lists that is not a DST type.

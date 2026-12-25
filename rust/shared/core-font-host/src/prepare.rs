@@ -493,11 +493,30 @@ fn is_hangul(character: char) -> bool {
         || (0xD7B0..=0xD7FF).contains(&cp)
 }
 
+/// `\p{Script=Hiragana}` or `\p{Script=Katakana}`. The marks both scripts share (`・`, `ー`, the
+/// voicing marks) are `Script=Common`, so they ask for no font of their own.
 fn is_kana(character: char) -> bool {
-    let cp = character as u32;
-    (0x3040..=0x30FF).contains(&cp)
-        || (0x31F0..=0x31FF).contains(&cp)
-        || (0xFF66..=0xFF9F).contains(&cp)
+    matches!(
+        character as u32,
+        0x3041..=0x3096
+            | 0x309D..=0x309F
+            | 0x30A1..=0x30FA
+            | 0x30FD..=0x30FF
+            | 0x31F0..=0x31FF
+            | 0x32D0..=0x32FE
+            | 0x3300..=0x3357
+            | 0xFF66..=0xFF6F
+            | 0xFF71..=0xFF9D
+            | 0x1AFF0..=0x1AFF3
+            | 0x1AFF5..=0x1AFFB
+            | 0x1AFFD..=0x1AFFE
+            | 0x1B000..=0x1B122
+            | 0x1B132
+            | 0x1B150..=0x1B152
+            | 0x1B155
+            | 0x1B164..=0x1B167
+            | 0x1F200
+    )
 }
 
 fn is_cjk(character: char) -> bool {
@@ -1018,6 +1037,24 @@ mod tests {
         assert_eq!(language_node("zh-CN"), vec![super::FallbackScript::CjkSc]);
         assert_eq!(language_node("ja"), vec![super::FallbackScript::CjkJp]);
         assert_eq!(language_node("ko"), vec![super::FallbackScript::CjkKr]);
+    }
+}
+
+#[cfg(test)]
+mod kana_script_tests {
+    #[test]
+    fn is_kana_matches_hiragana_and_katakana_without_their_shared_marks() {
+        for character in ['・', 'ー', '゛', '゜', '゠', '\u{FF70}', '\u{FF9E}', '。'] {
+            assert!(
+                !super::is_kana(character),
+                "{character:?} is Script=Common, not kana"
+            );
+        }
+        for character in [
+            'ぁ', 'ん', 'ゝ', 'ァ', 'ヺ', 'ヽ', '㋐', '㌀', '\u{FF66}', '\u{FF9D}',
+        ] {
+            assert!(super::is_kana(character), "{character:?} is kana");
+        }
     }
 }
 

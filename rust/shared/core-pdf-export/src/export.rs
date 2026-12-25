@@ -3,7 +3,7 @@
 
 use std::cell::RefCell;
 use std::rc::Rc;
-use std::time::Duration;
+use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
 use base64::Engine as _;
 use base64::engine::general_purpose::STANDARD as BASE64;
@@ -80,6 +80,24 @@ pub struct PdfExportOptions {
     /// mulberry32 / `pinned_random` path is unchanged.
     pub random_lcg_seed: Option<u32>,
     pub timeout: Option<Duration>,
+}
+
+impl PdfExportOptions {
+    /// The real clock and a random seed, as TS's export reads `Date` and `Math.random`, for a
+    /// shipped program; `None` in a parity driver, whose recordings pin both. `offset_minutes`
+    /// gives the minutes local time is ahead of UTC at a moment in milliseconds.
+    #[must_use]
+    pub fn live(offset_minutes: impl Fn(f64) -> i32) -> Option<Self> {
+        let [a, b, c, d, ..] = scene_graph::scene::uuid::random_uuid_bytes()?;
+        let since_epoch = SystemTime::now().duration_since(UNIX_EPOCH).ok()?;
+        let clock = i64::try_from(since_epoch.as_millis()).ok()?;
+        Some(Self {
+            clock_millis: Some(clock),
+            utc_offset_minutes: Some(offset_minutes(clock as f64)),
+            random_seed: Some(u32::from_le_bytes([a, b, c, d])),
+            ..Self::default()
+        })
+    }
 }
 
 fn content_bounds(

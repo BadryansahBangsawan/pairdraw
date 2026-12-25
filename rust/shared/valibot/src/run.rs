@@ -113,11 +113,17 @@ fn path_item(type_: &'static str, origin: Origin, input: &JsValue, key: JsValue)
     }
 }
 
-/// Moves a child's issues into `dataset`, each with `item` first in its path.
-fn adopt(dataset: &mut Dataset, child: Option<Vec<crate::Issue>>, item: &PathItem) -> bool {
+/// Moves a child's issues into `dataset`, each with `item` first in its path. The item, which
+/// holds a copy of the whole input, is built only for a child with issues.
+fn adopt(
+    dataset: &mut Dataset,
+    child: Option<Vec<crate::Issue>>,
+    item: impl FnOnce() -> PathItem,
+) -> bool {
     let Some(issues) = child else {
         return false;
     };
+    let item = item();
     let all = dataset.issues.get_or_insert_with(Vec::new);
     for mut issue in issues {
         issue
@@ -155,12 +161,21 @@ impl Schema {
             return dataset;
         }
         match &self.0.kind {
-            Kind::Object(mode, entries) => return self.run_object(*mode, entries, dataset, config),
-            Kind::Array(item) => return self.run_array(item, dataset, config),
+            Kind::Object(mode, entries) if is_object(&dataset.value) => {
+                let input = std::mem::replace(&mut dataset.value, JsValue::Undefined);
+                return self.run_object(*mode, entries, &input, dataset, config);
+            }
+            Kind::Array(item) if matches!(dataset.value, JsValue::Array(_)) => {
+                let input = std::mem::replace(&mut dataset.value, JsValue::Undefined);
+                return self.run_array(item, &input, dataset, config);
+            }
             Kind::Tuple(items, strict) => return self.run_tuple(items, *strict, dataset, config),
             Kind::Union(options) => return self.run_union(options, dataset, config),
             Kind::Variant(..) => return self.run_variant(dataset, config),
-            Kind::Record(key, value) => return self.run_record(key, value, dataset, config),
+            Kind::Record(key, value) if is_object(&dataset.value) => {
+                let input = std::mem::replace(&mut dataset.value, JsValue::Undefined);
+                return self.run_record(key, value, &input, dataset, config);
+            }
             Kind::Pipe(first, rest) => return run_pipe(first, rest, dataset, config),
             Kind::Lazy(getter) => return getter(&dataset.value).run(dataset, config),
             Kind::Optional(wrapped, default) | Kind::Nullable(wrapped, default) => {
@@ -200,31 +215,54 @@ impl Schema {
         dataset
     }
 
+    /// [`Schema::run`] of a value inside another one, read in place: a document nested `n` deep
+    /// would otherwise be copied once per level, `n` times over.
+    fn run_ref(&self, input: &JsValue, config: Config) -> Dataset {
+        let empty = Dataset::of(JsValue::Undefined);
+        match &self.0.kind {
+            Kind::Object(mode, entries) if is_object(input) => {
+                self.run_object(*mode, entries, input, empty, config)
+            }
+            Kind::Array(item) if matches!(input, JsValue::Array(_)) => {
+                self.run_array(item, input, empty, config)
+            }
+            Kind::Record(key, value) if is_object(input) => {
+                self.run_record(key, value, input, empty, config)
+            }
+            Kind::Lazy(getter) => getter(input).run_ref(input, config),
+            Kind::Optional(wrapped, _) if *input != JsValue::Undefined => {
+                wrapped.run_ref(input, config)
+            }
+            Kind::Nullable(wrapped, _) if *input != JsValue::Null => wrapped.run_ref(input, config),
+            _ => self.run(Dataset::of(input.clone()), config),
+        }
+    }
+
+    /// `input` is an object, taken out of `dataset`.
     fn run_object(
         &self,
         mode: ObjectMode,
         entries: &[(String, Schema)],
+        input: &JsValue,
         mut dataset: Dataset,
         config: Config,
     ) -> Dataset {
-        let input = dataset.value.clone();
-        if !is_object(&input) {
-            self.type_issue(&mut dataset);
-            return dataset;
-        }
         dataset.typed = true;
         let mut out = JsObject::new();
         for (key, schema) in entries {
-            let present = has(&input, key);
+            let present = has(input, key);
             let default = schema.default_value().filter(|_| is_optional(schema));
             if present || default.is_some() {
-                let value = match default {
-                    Some(default) if !present => default.clone(),
-                    _ => get(&input, key),
+                let child = match (default, input) {
+                    (Some(default), _) if !present => schema.run_ref(default, config),
+                    (_, JsValue::Object(object)) => {
+                        let value = object.get(key.as_str()).unwrap_or(&JsValue::Undefined);
+                        schema.run_ref(value, config)
+                    }
+                    _ => schema.run(Dataset::of(get(input, key)), config),
                 };
-                let child = schema.run(Dataset::of(value), config);
-                let item = path_item("object", Origin::Value, &input, JsValue::string(key));
-                if adopt(&mut dataset, child.issues, &item) && config.abort_early {
+                let item = || path_item("object", Origin::Value, input, JsValue::string(key));
+                if adopt(&mut dataset, child.issues, item) && config.abort_early {
                     dataset.typed = false;
                     break;
                 }
@@ -236,7 +274,7 @@ impl Schema {
                 let path = vec![path_item(
                     "object",
                     Origin::Key,
-                    &input,
+                    input,
                     JsValue::string(key),
                 )];
                 let info = IssueInfo {
@@ -257,13 +295,13 @@ impl Schema {
                     .iter()
                     .any(|(e, _)| e.encode_utf16().eq(k.iter().copied()))
             };
-            for key in keys_in(&input) {
+            for key in keys_in(input) {
                 match mode {
                     ObjectMode::Strict if !known(&key) => {
                         let path = vec![path_item(
                             "object",
                             Origin::Key,
-                            &input,
+                            input,
                             JsValue::String(key.clone()),
                         )];
                         let info = IssueInfo {
@@ -275,8 +313,8 @@ impl Schema {
                         add_issue(&self.context(), "key", &mut dataset, info);
                         break;
                     }
-                    ObjectMode::Loose if valid_key(&input, &key) && !known(&key) => {
-                        out.insert(&key[..], get_units(&input, &key));
+                    ObjectMode::Loose if valid_key(input, &key) && !known(&key) => {
+                        out.insert(&key[..], get_units(input, &key));
                     }
                     _ => {}
                 }
@@ -286,18 +324,23 @@ impl Schema {
         dataset
     }
 
-    fn run_array(&self, item: &Schema, mut dataset: Dataset, config: Config) -> Dataset {
-        let JsValue::Array(input) = dataset.value.clone() else {
-            self.type_issue(&mut dataset);
+    /// `whole` is an array, taken out of `dataset`.
+    fn run_array(
+        &self,
+        item: &Schema,
+        whole: &JsValue,
+        mut dataset: Dataset,
+        config: Config,
+    ) -> Dataset {
+        let JsValue::Array(input) = whole else {
             return dataset;
         };
-        let whole = dataset.value.clone();
         dataset.typed = true;
         let mut out = Vec::new();
-        for (key, value) in input.into_iter().enumerate() {
-            let child = item.run(Dataset::of(value), config);
-            let at = path_item("array", Origin::Value, &whole, JsValue::Number(key as f64));
-            if adopt(&mut dataset, child.issues, &at) && config.abort_early {
+        for (key, value) in input.iter().enumerate() {
+            let child = item.run_ref(value, config);
+            let at = || path_item("array", Origin::Value, whole, JsValue::Number(key as f64));
+            if adopt(&mut dataset, child.issues, at) && config.abort_early {
                 dataset.typed = false;
                 break;
             }
@@ -328,8 +371,8 @@ impl Schema {
         for (key, schema) in items.iter().enumerate() {
             let value = ops::get_at(&whole, key as f64).unwrap_or(JsValue::Undefined);
             let child = schema.run(Dataset::of(value), config);
-            let at = path_item("array", Origin::Value, &whole, JsValue::Number(key as f64));
-            if adopt(&mut dataset, child.issues, &at) && config.abort_early {
+            let at = || path_item("array", Origin::Value, &whole, JsValue::Number(key as f64));
+            if adopt(&mut dataset, child.issues, at) && config.abort_early {
                 dataset.typed = false;
                 break;
             }
@@ -402,31 +445,27 @@ impl Schema {
         dataset
     }
 
+    /// `input` is an object, taken out of `dataset`.
     fn run_record(
         &self,
         key: &Schema,
         value: &Schema,
+        input: &JsValue,
         mut dataset: Dataset,
         config: Config,
     ) -> Dataset {
-        let input = dataset.value.clone();
-        if !is_object(&input) {
-            self.type_issue(&mut dataset);
-            return dataset;
-        }
         dataset.typed = true;
         let mut out = JsObject::new();
-        for entry_key in keys_in(&input) {
-            if !valid_key(&input, &entry_key) {
+        for entry_key in keys_in(input) {
+            if !valid_key(input, &entry_key) {
                 continue;
             }
-            let entry_value = get_units(&input, &entry_key);
             let key_set = key.run(Dataset::of(JsValue::String(entry_key.clone())), config);
             if let Some(issues) = key_set.issues.clone() {
                 let item = path_item(
                     "object",
                     Origin::Key,
-                    &input,
+                    input,
                     JsValue::String(entry_key.clone()),
                 );
                 let all = dataset.issues.get_or_insert_with(Vec::new);
@@ -439,14 +478,22 @@ impl Schema {
                     break;
                 }
             }
-            let value_set = value.run(Dataset::of(entry_value), config);
-            let item = path_item(
-                "object",
-                Origin::Value,
-                &input,
-                JsValue::String(entry_key.clone()),
-            );
-            if adopt(&mut dataset, value_set.issues, &item) && config.abort_early {
+            let value_set = match input {
+                JsValue::Object(object) => {
+                    let entry = object.get(&entry_key[..]).unwrap_or(&JsValue::Undefined);
+                    value.run_ref(entry, config)
+                }
+                _ => value.run(Dataset::of(get_units(input, &entry_key)), config),
+            };
+            let item = || {
+                path_item(
+                    "object",
+                    Origin::Value,
+                    input,
+                    JsValue::String(entry_key.clone()),
+                )
+            };
+            if adopt(&mut dataset, value_set.issues, item) && config.abort_early {
                 dataset.typed = false;
                 break;
             }

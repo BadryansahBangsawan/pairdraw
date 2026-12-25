@@ -16,6 +16,7 @@ use fig_graph::guid::Guid;
 use indexmap::{IndexMap, IndexSet};
 use js_value::{JsObject, JsValue};
 use scene_graph::scene::Graph;
+use scene_graph::scene::images::Images;
 use scene_graph::scene::variables::model::enc_value;
 use scene_graph::scene::variables::{Collection, VarValue, Variable};
 use scene_graph::types::{Field, JsString, SceneNode};
@@ -282,11 +283,7 @@ fn visit_dependencies(
 
 /// `embedClipboardImages(changes, blobs, images)` (`packages/fig/src/clipboard/images.ts`): the
 /// images the records use travel as blobs, each once.
-fn embed_images(
-    changes: &mut [JsObject],
-    blobs: &mut Vec<Vec<u8>>,
-    images: &IndexMap<JsString, Vec<u8>>,
-) {
+fn embed_images(changes: &mut [JsObject], blobs: &mut Vec<Vec<u8>>, images: &Images) {
     fn walk(
         value: &mut JsValue,
         blobs: &mut Vec<Vec<u8>>,

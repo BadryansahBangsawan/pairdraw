@@ -113,7 +113,7 @@ fn gradient_transform(paint: &JsValue, type_: &str, ctx: &mut VarContext) -> JsV
 /// Where image paints find their images: the read's store and `graph.images`.
 pub struct Images<'a> {
     pub store: &'a mut crate::images::ImageStore,
-    pub graph: &'a mut indexmap::IndexMap<scene_graph::types::JsString, Vec<u8>>,
+    pub graph: &'a mut scene_graph::scene::images::Images,
 }
 
 fn convert_paint(
@@ -1230,6 +1230,26 @@ pub fn apply_placeholder_look(node: &mut JsValue, pen: &JsValue) {
     }
 }
 
+/// The fields `build.effective` keeps of a layer. TS keeps the document's own object; a copy with
+/// all the layers below it would grow with the square of the nesting, and its readers ask only
+/// whether there are children, so each child stands as `null`.
+fn own_fields(pen: &JsValue) -> JsValue {
+    let JsValue::Object(object) = pen else {
+        return pen.clone();
+    };
+    let mut own = js_value::JsObject::new();
+    for (key, value) in object.iter() {
+        let value = match value {
+            JsValue::Array(layers) if key.iter().copied().eq("children".encode_utf16()) => {
+                JsValue::Array(vec![JsValue::Null; layers.len()])
+            }
+            _ => value.clone(),
+        };
+        own.insert(key, value);
+    }
+    JsValue::Object(own)
+}
+
 /// `placeholderLabel(pen, nodeId)`.
 pub fn placeholder_label(pen: &JsValue, node_id: &str) -> Option<JsValue> {
     if !is_placeholder(pen) || array_at(pen, "children").is_some_and(|c| !c.is_empty()) {
@@ -1557,8 +1577,8 @@ pub fn apply_pen_properties(
     }
     apply_pen_plugin_data(node, pen);
     match build.effective.iter_mut().find(|(k, _)| *k == id) {
-        Some(entry) => entry.1 = pen.clone(),
-        None => build.effective.push((id, pen.clone())),
+        Some(entry) => entry.1 = own_fields(pen),
+        None => build.effective.push((id, own_fields(pen))),
     }
     Ok(())
 }

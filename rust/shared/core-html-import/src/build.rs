@@ -772,7 +772,7 @@ fn create_rich_text_node(
     Ok(id)
 }
 
-const BOX_PROPERTIES: [&str; 21] = [
+const BOX_PROPERTIES: [&str; 20] = [
     "aspect-ratio",
     "background-color",
     "border-radius",
@@ -793,7 +793,6 @@ const BOX_PROPERTIES: [&str; 21] = [
     "left",
     "flex-wrap",
     "align-self",
-    "flex-grow",
 ];
 
 const PADDING_PROPERTIES: [&str; 7] = [

@@ -20,7 +20,7 @@ use crate::instance_fields::{
     INSTANCE_FRAME_FOLLOWED_FIELDS, INSTANCE_SYNC_FIELD_OWNERS, INSTANCE_SYNC_FIELDS,
     INSTANCE_SYNC_PROPS,
 };
-use crate::scene::fields::{PatchExt, assign, get};
+use crate::scene::fields::{PatchExt, assign, get, holds_undefined};
 use crate::scene::layout::enforced_aspect_ratio;
 use crate::scene::resize::{
     layout_constrained_child_rect, paths, resized_child_rect, shape_geometry_changes,
@@ -29,7 +29,7 @@ use crate::scene::rules::{
     STROKE_LINE_FIELDS, TEXT_SHAPING_FIELDS, stroke_line, with_stroke_lines,
 };
 use crate::scene::slots::slot_property_id;
-use crate::scene::values::{deep_eq, num, value_text};
+use crate::scene::values::{deep_eq, num, same_field, value_text};
 use crate::scene::variables::{Fallback, paint_binding_target};
 use crate::scene::{Graph, GraphResult, child_ids, kind_of, truthy_id};
 use crate::types::{
@@ -69,7 +69,7 @@ type Pred<'a> = &'a dyn Fn(&str) -> bool;
 
 /// Whether a patch value is set: present and not `undefined`.
 fn defined(field: Option<&NodeField>) -> bool {
-    field.is_some_and(|f| value_text(f) != UNDEFINED)
+    field.is_some_and(|f| !holds_undefined(f))
 }
 
 /// `updates[key] ?? node[key]`.
@@ -496,7 +496,7 @@ impl Graph {
             } else {
                 source
             };
-            if deep_eq(get(copy, key).as_ref(), get(from, key).as_ref()) {
+            if same_field(copy, from, key) {
                 continue;
             }
             copy_prop(updates, from, key)?;
@@ -532,7 +532,7 @@ impl Graph {
         if kind_of(&copy) == "TEXT" {
             if TEXT_SHAPING_FIELDS
                 .iter()
-                .all(|f| deep_eq(get(&copy, f).as_ref(), get(source, f).as_ref()))
+                .all(|f| same_field(&copy, source, f))
             {
                 return (false, false);
             }
@@ -1426,8 +1426,6 @@ impl Graph {
             };
             let comp_child = comp_child.clone();
             let inst_child = inst_child.clone();
-            let comp_parent = comp_parent.clone();
-            let inst_parent = inst_parent.clone();
 
             let mut scopes = self.enclosing_instance_override_fields(&inst_child);
             scopes.push(
@@ -1468,7 +1466,7 @@ impl Graph {
                 &mut updates,
                 &inst_child,
                 &source,
-                (&comp_parent, &inst_parent),
+                (comp_parent, inst_parent),
                 component_scale / num(&comp_child.component_scale),
                 &kept,
             )?;

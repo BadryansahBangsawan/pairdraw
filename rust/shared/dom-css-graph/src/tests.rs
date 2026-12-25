@@ -38,3 +38,35 @@ fn text_case_maps_three_cases() {
         "{out}"
     );
 }
+
+/// A script with these operations gives `false` in TS: the copy holds `secondaryColor: undefined`,
+/// which its original has not (`copyEffects`, `packages/scene-graph/src/copy.ts:136`).
+#[test]
+fn a_copy_of_a_noise_effect_without_a_second_colour_draws_its_own_layers() {
+    use scene_graph::types::{JsString, NodePatch, decode_node_patch};
+    let mut n = 0;
+    let ids: scene_graph::scene::IdGen =
+        std::rc::Rc::new(std::cell::RefCell::new(move |_: &Graph| {
+            n += 1;
+            format!("0:{n}")
+        }));
+    let mut g = Graph::new(ids).unwrap_or_else(|e| panic!("{e}"));
+    let patch = |text: &str| decode_node_patch(text).unwrap_or_else(|e| panic!("{e}"));
+    let card = g
+        .create_node(
+            "COMPONENT",
+            &JsString::from("0:2"),
+            &patch(r#"{"name":"Card"}"#),
+        )
+        .unwrap_or_else(|e| panic!("{e}"));
+    let noise = r#"{"effects":[{"type":"NOISE","visible":true,"color":{"r":0,"g":0,"b":0,"a":1},"noise":{"density":0.5,"noiseSize":{"x":1,"y":1},"noiseType":"MONOTONE"}}]}"#;
+    g.create_node("RECTANGLE", &card, &patch(noise))
+        .unwrap_or_else(|e| panic!("{e}"));
+    g.create_instance(&card, &JsString::from("0:2"), &NodePatch::default())
+        .unwrap_or_else(|e| panic!("{e}"));
+    let node = |id: &str| {
+        g.node(&JsString::from(id))
+            .unwrap_or_else(|| panic!("no {id}"))
+    };
+    assert!(!drawn::draws_as_main(&g, node("0:5"), node("0:3")));
+}

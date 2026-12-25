@@ -11,6 +11,7 @@ mod variables;
 use indexmap::IndexMap;
 
 use super::GraphResult;
+use super::images::Images;
 use crate::types::{JsString, NodePatch};
 
 pub use self::apply::{
@@ -50,7 +51,7 @@ pub struct GraphTransferPlan {
     pub variables: Vec<Variable>,
     pub collections: Vec<Collection>,
     pub active_modes: IndexMap<JsString, JsString>,
-    pub images: IndexMap<JsString, Vec<u8>>,
+    pub images: Images,
 }
 
 /// `requireTransferReference(ids, id, kind)` (`transfer/references.ts:1`).

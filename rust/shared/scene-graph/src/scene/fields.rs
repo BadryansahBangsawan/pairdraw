@@ -138,6 +138,14 @@ macro_rules! node_fields {
             }
         }
 
+        /// Whether both layers hold the same typed value under `name`, compared in place.
+        pub fn same_member(a: &SceneNode, b: &SceneNode, name: &str) -> bool {
+            match name {
+                $($name => a.$member == b.$member,)*
+                _ => false,
+            }
+        }
+
         /// `node[field.name] = value`.
         pub fn set(node: &mut SceneNode, field: NodeField) {
             match field {

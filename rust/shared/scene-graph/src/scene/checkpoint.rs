@@ -9,6 +9,7 @@ use indexmap::{IndexMap, IndexSet};
 use js_value::JsValue;
 
 use super::fields::{FIELD_NAMES, get};
+use super::images::Images;
 use super::variables::{Collection, Variable};
 use super::variations::NODE_KEY_ORDER;
 use super::{Graph, GraphResult, NodeEvent};
@@ -23,7 +24,8 @@ struct TablesSnapshot {
     instance_index: IndexMap<JsString, IndexSet<JsString>>,
     connector_ids: IndexSet<JsString>,
     enabled_libraries: IndexMap<JsString, JsValue>,
-    images: IndexMap<JsString, Vec<u8>>,
+    /// The buffers the graph has, not copies of every bitmap.
+    images: Images,
     image_identities: HashMap<JsString, u64>,
     root_id: JsString,
     document_kind: JsString,
@@ -69,11 +71,11 @@ impl TablesSnapshot {
     }
 
     fn assert_document_unchanged(&self, graph: &Graph) -> GraphResult<()> {
-        let same_images = self.images.len() == graph.images.len()
-            && self.images.iter().all(|(id, bytes)| {
-                graph.images.get(id) == Some(bytes)
-                    && graph.image_identities.get(id) == self.image_identities.get(id)
-            });
+        let same_images = self.images == graph.images
+            && self
+                .images
+                .keys()
+                .all(|id| graph.image_identities.get(id) == self.image_identities.get(id));
         let same_fig_version = match (self.fig_kiwi_version, graph.fig_kiwi_version) {
             (None, None) => true,
             (Some(a), Some(b)) => a == b,
@@ -210,10 +212,10 @@ fn page_in_graph(graph: &Graph, id: &JsString) -> Option<JsString> {
 }
 
 /// Whether `current` differs from `saved` (`differs`, checkpoint.ts:221).
-/// Uses canonical node encoding so `NaN` vs `NaN` and `-0` vs `0` and all nested maps/fields
-/// compare consistently.
+/// Compares the typed fields; only a layer they tell apart is compared by its canonical text,
+/// where `NaN` equals `NaN`.
 fn node_differs(current: &SceneNode, saved: &SceneNode) -> bool {
-    encode_node(current) != encode_node(saved)
+    current != saved && encode_node(current) != encode_node(saved)
 }
 
 /// Result of [`capture_graph_checkpoint`] (`checkpoint.ts:134`).

@@ -31,6 +31,7 @@ pub mod group_bounds;
 pub mod guides;
 pub mod hit_test;
 pub mod icons;
+pub mod images;
 pub mod instances;
 pub mod layout;
 pub mod mutation_impact;
@@ -69,6 +70,7 @@ use indexmap::{IndexMap, IndexSet};
 use self::coordinate::{local_transform_from_world, node_local_matrix};
 use self::defaults::{CONTAINER_TYPES, create_default_node};
 use self::fields::{PatchExt, assign, get, remove, to_patch, undefined_field};
+use self::images::Images;
 use self::rules as r;
 use self::values::{num, same_value, strict_eq};
 use crate::matrix::{self, IDENTITY, Mat3};
@@ -258,7 +260,7 @@ pub struct Graph {
     /// The instance sync's per-graph state: components syncing, removed copies (slice S4).
     sync: instances::SyncState,
     /// `graph.images`: encoded image bytes by the hash fills name them with.
-    pub images: IndexMap<JsString, Vec<u8>>,
+    pub images: Images,
     /// `graph.enabledLibraries`: the `EnabledLibraryBinding` values by library id.
     pub enabled_libraries: IndexMap<JsString, js_value::JsValue>,
     /// `onNodeEvents` subscriptions for plain Rust callers, in registration order.
@@ -424,7 +426,7 @@ impl Graph {
             journal: Rc::new(RefCell::new(Vec::new())),
             vars: variables::Tables::default(),
             sync: instances::SyncState::default(),
-            images: IndexMap::new(),
+            images: Images::new(),
             enabled_libraries: IndexMap::new(),
             node_subscribers: Rc::new(RefCell::new(Vec::new())),
             next_subscriber: 0,

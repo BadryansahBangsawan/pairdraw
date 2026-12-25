@@ -6,6 +6,7 @@ use indexmap::IndexMap;
 
 use super::super::defaults::create_default_node;
 use super::super::fields::PatchExt;
+use super::super::images::Images;
 use super::super::variables::model::{Operand, VarValue};
 use super::super::{Graph, GraphResult};
 use super::nodes::{
@@ -233,7 +234,7 @@ pub fn apply_graph_transfer(target: &mut Graph, input: &GraphTransferPlan) -> Gr
     let image_ids: Vec<JsString> = plan
         .images
         .keys()
-        .filter(|hash| !target.images.contains_key(*hash))
+        .filter(|hash| !target.images.contains_key(hash))
         .cloned()
         .collect();
     target.with_buffered_events(|target| {
@@ -439,7 +440,7 @@ pub fn capture_transferred_state(
         active_modes.insert(collection.id.clone(), mode.clone());
     }
 
-    let mut images = IndexMap::new();
+    let mut images = Images::new();
     for hash in original.images.keys() {
         let Some(bytes) = graph.images.get(hash) else {
             return Err(format!(

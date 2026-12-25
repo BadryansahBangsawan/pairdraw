@@ -2,8 +2,8 @@
 //! (`createImageStore`), whose bytes go to `Graph::images`, and the js-base64 conversions. Hashes
 //! and headers come from `sg_images`.
 
-use indexmap::IndexMap;
 use js_value::JsValue;
+use scene_graph::scene::images::Images;
 use scene_graph::types::JsString;
 pub use sg_images::{compute_image_hash, image_header, image_mime_type};
 
@@ -33,11 +33,7 @@ impl ImageStore {
     }
 
     /// `images.get(url)`, storing the bytes in `graph_images` under their hash the first time.
-    pub fn get(
-        &mut self,
-        graph_images: &mut IndexMap<JsString, Vec<u8>>,
-        url: &str,
-    ) -> Option<PenImage> {
+    pub fn get(&mut self, graph_images: &mut Images, url: &str) -> Option<PenImage> {
         if let Some((_, image)) = self.by_url.iter().find(|(u, _)| u == url) {
             return image.clone();
         }

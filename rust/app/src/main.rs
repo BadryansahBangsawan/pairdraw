@@ -91,6 +91,15 @@ pub enum Outcome {
 
 const VERSION: &str = "0.22.5";
 
+/// The message of a layout refused for its depth (`layout.ts:436`) in the reason of a read that
+/// failed: the TS CLI fails on the same document with the same message.
+fn refused_layout(reason: &str) -> Option<&str> {
+    let (_, message) = reason.split_once("RangeError: ")?;
+    message
+        .starts_with("Layers nest more than ")
+        .then_some(message)
+}
+
 fn cli(argv: &[String], out: &mut Out) -> Outcome {
     let raw = citty::with_stdin_values(argv);
     let root = spec::root();
@@ -112,7 +121,13 @@ fn cli(argv: &[String], out: &mut Out) -> Outcome {
             Outcome::Exit(code)
         }
         Ok(outcome) => outcome,
-        Err(Error::Decline(reason)) => Outcome::Decline(reason),
+        Err(Error::Decline(reason)) => match refused_layout(&reason) {
+            Some(message) => {
+                out.fail(message);
+                Outcome::Exit(1)
+            }
+            None => Outcome::Decline(reason),
+        },
         Err(error) => {
             if let Error::Cli(_, "E_NO_COMMAND") = error {
                 let (cmd, parent) = citty::usage_target(root, &raw);
@@ -169,7 +184,22 @@ fn random_uuid_bytes() -> [u8; 16] {
     bytes
 }
 
+/// The stack the command runs on. The document readers and the layout pass recurse per nested
+/// layer, as the reference does, so the main thread's 8 MB ends before their own depth checks.
+const STACK_BYTES: usize = 1 << 30;
+
 fn main() -> ExitCode {
+    let command = std::thread::Builder::new()
+        .stack_size(STACK_BYTES)
+        .spawn(run)
+        .expect("the command's thread starts");
+    match command.join() {
+        Ok(code) => code,
+        Err(panic) => std::panic::resume_unwind(panic),
+    }
+}
+
+fn run() -> ExitCode {
     scene_graph::scene::uuid::use_random_uuids(random_uuid_bytes);
     if let Err(error) = core_font_host::FontHost::configure_web_fonts_from_env() {
         eprintln!("{error}");

@@ -8,8 +8,8 @@ use super::super::rules::normalize_effects;
 use super::super::values::num;
 use super::super::{Graph, GraphResult, child_ids, kind_of};
 use crate::types::{
-    ComponentPropertyDefinition, Field, JsString, NodeField, NodePatch, OrderedLength, Record,
-    SceneNode, Slot,
+    ComponentPropertyDefinition, Effect, Field, JsString, LayoutGrid, NodeField, NodePatch,
+    OrderedLength, Record, SceneNode, Slot,
 };
 
 /// `NodeCloneMode` (copy.ts).
@@ -72,6 +72,29 @@ fn style_runs(field: &Field<Vec<crate::types::StyleRun>>) -> Slot<Vec<crate::typ
     }
 }
 
+/// `copyEffects(effects)` (copy.ts:136) on a list already cloned: a noise effect's second colour
+/// is written as `undefined` when it has none.
+fn copied_effects(effects: &mut [Effect]) {
+    normalize_effects(effects);
+    for effect in effects {
+        if let Effect::NoiseEffect(noise) = effect {
+            given(&mut noise.noise.secondary_color);
+        }
+    }
+}
+
+/// `copyOpt(src.layoutGrids, copyLayoutGrids)` (copy.ts:140): each grid's colour a copy, or
+/// written as `undefined`. A value a script stored in place of a grid stays as it is.
+fn layout_grids(field: &Field<Vec<LayoutGrid>>) -> Slot<Vec<LayoutGrid>> {
+    let mut grids = optional(field);
+    if let Slot::Value(list) = &mut grids {
+        for grid in list.iter_mut().filter(|grid| grid.raw.is_none()) {
+            given(&mut grid.color);
+        }
+    }
+    grids
+}
+
 /// `copySpread(list)`: a copy, or `[]`.
 fn spread<T: Clone>(field: &Field<Vec<T>>) -> Vec<T> {
     field.value().cloned().unwrap_or_default()
@@ -120,10 +143,13 @@ pub(super) fn copy_prop(target: &mut NodePatch, source: &SceneNode, key: &str) -
         "strokes" => target.put(F::Strokes(V(mapped(&source.strokes)?))),
         "effects" => {
             let mut effects = mapped(&source.effects)?;
-            normalize_effects(&mut effects);
+            copied_effects(&mut effects);
             target.put(F::Effects(V(effects)));
         }
-        "styleRuns" => target.put(F::Styleruns(V(mapped(&source.style_runs)?))),
+        "styleRuns" => {
+            mapped(&source.style_runs)?;
+            target.put(F::Styleruns(style_runs(&source.style_runs)));
+        }
         "boundVariables" => {
             target.put(F::Boundvariables(V(record(&source.bound_variables))));
             target.put(F::Variablebindingscales(V(record(
@@ -191,12 +217,12 @@ pub(crate) fn clone_node_props(
     }
     let mut effects = optional(&src.effects);
     if let Slot::Value(list) = &mut effects {
-        normalize_effects(list);
+        copied_effects(list);
     }
     p.put(F::Fills(optional(&src.fills)));
     p.put(F::Strokes(optional(&src.strokes)));
     p.put(F::Effects(effects));
-    p.put(F::Layoutgrids(optional(&src.layout_grids)));
+    p.put(F::Layoutgrids(layout_grids(&src.layout_grids)));
     p.put(F::Guides(optional(&src.guides)));
     p.put(F::Styleruns(style_runs(&src.style_runs)));
     if component_id.is_some() {

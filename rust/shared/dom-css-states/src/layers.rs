@@ -152,7 +152,6 @@ fn variant_layer(
                 .join("\u{0}");
             let name = source
                 .map(node_name)
-                .filter(|name| !name.is_empty())
                 .unwrap_or_else(|| element.tag_name.clone());
             let mut children = Vec::new();
             for (child_index, child) in element.children.iter().enumerate() {

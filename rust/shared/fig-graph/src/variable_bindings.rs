@@ -109,48 +109,66 @@ fn var_type_str(t: &VarType) -> &'static str {
     }
 }
 
-pub fn merge_variable_consumption_maps(base: &JsObject, incoming: &JsObject) -> JsObject {
-    let mut out = JsObject::new();
-    for field in ["variableConsumptionMap", "parameterConsumptionMap"] {
-        let base_entries = match base.get(field) {
-            Some(JsValue::Object(o)) => match o.get("entries") {
-                Some(JsValue::Array(a)) => a.as_slice(),
-                _ => &[],
-            },
-            _ => &[],
-        };
-        let inc_entries = match incoming.get(field) {
-            Some(JsValue::Object(o)) => match o.get("entries") {
-                Some(JsValue::Array(a)) => a.as_slice(),
-                _ => &[],
-            },
-            _ => &[],
-        };
-        if base_entries.is_empty() && inc_entries.is_empty() {
+/// The non-empty `variableField` of a consumption entry.
+fn entry_field(entry: &JsValue) -> Option<&[u16]> {
+    match entry {
+        JsValue::Object(o) => match o.get("variableField") {
+            Some(JsValue::String(field)) if !field.is_empty() => Some(field),
+            _ => None,
+        },
+        _ => None,
+    }
+}
+
+/// `variableConsumptionEntries(node)` (`bindings.ts:82`): entries that name no field, then the
+/// last entry of each field, those of `parameterConsumptionMap` over the older map's.
+fn variable_consumption_entries(node: &JsObject) -> Vec<&JsValue> {
+    let mut fields: IndexMap<&[u16], &JsValue> = IndexMap::new();
+    let mut out: Vec<&JsValue> = Vec::new();
+    for name in ["variableConsumptionMap", "parameterConsumptionMap"] {
+        let Some(JsValue::Object(map)) = node.get(name) else {
             continue;
-        }
-        let mut by_field: IndexMap<Option<Vec<u16>>, JsValue> = IndexMap::new();
-        let mut unkeyed: Vec<JsValue> = Vec::new();
-        for e in base_entries.iter().chain(inc_entries.iter()) {
-            let vf = match e {
-                JsValue::Object(eo) => match eo.get("variableField") {
-                    Some(JsValue::String(u)) => Some(u.clone()),
-                    _ => None,
-                },
-                _ => None,
-            };
-            if vf.is_some() {
-                by_field.insert(vf, e.clone());
-            } else {
-                unkeyed.push(e.clone());
+        };
+        let Some(JsValue::Array(entries)) = map.get("entries") else {
+            continue;
+        };
+        for entry in entries {
+            match entry_field(entry) {
+                Some(field) => {
+                    fields.insert(field, entry);
+                }
+                None => out.push(entry),
             }
         }
-        let mut merged: Vec<JsValue> = by_field.into_values().collect();
-        merged.extend(unkeyed);
-        let mut map = JsObject::new();
-        map.insert("entries", JsValue::Array(merged));
-        out.insert(field, JsValue::Object(map));
     }
+    out.extend(fields.into_values());
+    out
+}
+
+/// `mergeVariableConsumptionMaps(base, patch)` (`bindings.ts:100`): one `parameterConsumptionMap`
+/// with the entries of both, or nothing when `incoming` has none.
+pub fn merge_variable_consumption_maps(base: &JsObject, incoming: &JsObject) -> JsObject {
+    let mut out = JsObject::new();
+    let patch = variable_consumption_entries(incoming);
+    if patch.is_empty() {
+        return out;
+    }
+    let mut entries: Vec<JsValue> = Vec::new();
+    for entry in variable_consumption_entries(base).into_iter().chain(patch) {
+        let field = entry_field(entry);
+        let index = field.and_then(|field| {
+            entries
+                .iter()
+                .position(|previous| entry_field(previous) == Some(field))
+        });
+        match index {
+            Some(index) => entries[index] = entry.clone(),
+            None => entries.push(entry.clone()),
+        }
+    }
+    let mut map = JsObject::new();
+    map.insert("entries", JsValue::Array(entries));
+    out.insert("parameterConsumptionMap", JsValue::Object(map));
     out
 }
 

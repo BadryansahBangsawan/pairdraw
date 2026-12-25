@@ -5,7 +5,8 @@
 //! object, so it is never identical to what a node holds, except the shared empty list and record
 //! every layer holds until a field gets its own value (`empty-values.ts`).
 
-use crate::types::{Field, NodeField, NodePatch, encode_node_patch};
+use super::fields::{get, same_member};
+use crate::types::{Field, NodeField, NodePatch, SceneNode, encode_node_patch};
 
 /// A field value as JavaScript sees it.
 #[derive(Debug, PartialEq)]
@@ -77,10 +78,19 @@ pub fn same_value(name: &str, a: Option<&NodeField>, b: Option<&NodeField>) -> b
 
 /// es-toolkit `isEqual(a, b)`: deep equality, NaN equal to itself.
 pub fn deep_eq(a: Option<&NodeField>, b: Option<&NodeField>) -> bool {
+    // Equal typed values are equal in JavaScript too; the text settles the rest.
+    if a == b {
+        return true;
+    }
     match (shape(a), shape(b)) {
         (Shape::Num(x), Shape::Num(y)) => x == y || (x.is_nan() && y.is_nan()),
         (x, y) => x == y,
     }
+}
+
+/// `isEqual(a[name], b[name])` for two layers.
+pub fn same_field(a: &SceneNode, b: &SceneNode, name: &str) -> bool {
+    same_member(a, b, name) || deep_eq(get(a, name).as_ref(), get(b, name).as_ref())
 }
 
 /// `Number(value)` of a numeric field: `undefined` reads as NaN.

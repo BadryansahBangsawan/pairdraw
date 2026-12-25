@@ -670,8 +670,7 @@ fn run_actor_request(
         }
         if let Some(label) = req.args.get("editorStep").and_then(Value::as_str) {
             let before = capture_graph_checkpoint(graph);
-            history.undo.push((label.to_owned(), before));
-            history.redo.clear();
+            history.record(label.to_owned(), before);
         }
         ToolCallReply::ok(Value::Null)
     } else {
@@ -686,8 +685,7 @@ fn run_actor_request(
         if let (Some(label), Some(before)) = (write_label, before)
             && reply.ok
         {
-            history.undo.push((label, before));
-            history.redo.clear();
+            history.record(label, before);
         }
         // Every path that loads fonts (export, import, render, glyph measurer, raster) loaded
         // them on the process host; keep the session's E10 font state in step.
@@ -1091,12 +1089,29 @@ fn init_editor(script: &mut Script, g: &mut Graph, source: DocumentSource) -> Re
 struct SessionHistory {
     undo: Vec<(String, GraphCheckpoint)>,
     redo: Vec<(String, GraphCheckpoint)>,
+    /// How many steps were ever recorded: `undo` stops growing at its limit.
+    recorded: u64,
     /// Vector edit mode is open, as the person left it: the history refuses until they finish.
     vector_edit: bool,
     /// The app-side browser commands, when a webview backend is attached to this session.
     browser: Option<SharedBrowserApp>,
     /// The app-side image AI services, when attached to this session.
     image_ai: Option<SharedImageAiApp>,
+}
+
+/// How many edits undo keeps (`DEFAULT_HISTORY_LIMIT`, `packages/scene-graph/src/undo.ts:45`).
+const HISTORY_LIMIT: usize = 200;
+
+impl SessionHistory {
+    /// `pushUndoEntry(entry)` (`undo.ts:354`): the step on top, no redo, the oldest steps over the
+    /// limit gone.
+    fn record(&mut self, label: String, before: GraphCheckpoint) {
+        self.undo.push((label, before));
+        self.redo.clear();
+        self.recorded += 1;
+        let over = self.undo.len().saturating_sub(HISTORY_LIMIT);
+        self.undo.drain(..over);
+    }
 }
 
 /// Outcome of running one tool or history call through [`HostCallSession`].
@@ -1172,7 +1187,7 @@ fn run_live_call_on_script(
             };
         }
     }
-    let before_undo_len = history.undo.len();
+    let recorded_before = history.recorded;
     let before_page = editor_current_page_id(script);
     let reply = run_actor_request(script, graph, history, req, target_page);
     let after_page = editor_current_page_id(script);
@@ -1186,7 +1201,7 @@ fn run_live_call_on_script(
             .and_then(|v| v.get("applied"))
             .and_then(Value::as_bool)
             .unwrap_or(false);
-    let pushed = if !is_history && history.undo.len() > before_undo_len && reply.ok {
+    let pushed = if !is_history && history.recorded > recorded_before && reply.ok {
         history.undo.last().map(|(label, _)| label.clone())
     } else {
         None
@@ -1269,8 +1284,7 @@ impl HostCallSession {
 
     /// Records a human editor edit so a subsequent MCP `history` undo refuses with TS's message.
     pub fn note_editor_change(&mut self, label: impl Into<String>, before: GraphCheckpoint) {
-        self.history.undo.push((label.into(), before));
-        self.history.redo.clear();
+        self.history.record(label.into(), before);
     }
 
     /// Executes one RPC/tool request directly against an owned `Editor` and `Graph` via
@@ -1287,9 +1301,7 @@ impl HostCallSession {
             && current_changes > prev
         {
             self.history
-                .undo
-                .push(("Edit".to_owned(), capture_graph_checkpoint(&graph)));
-            self.history.redo.clear();
+                .record("Edit".to_owned(), capture_graph_checkpoint(&graph));
         }
         let history = std::mem::take(&mut self.history);
         LIVE_CALL_INPUT.with(|cell| {
@@ -5161,6 +5173,20 @@ mod tests {
             Some("Agent: record_design_decision".to_owned())
         );
         assert_eq!(label("get_design_memory", serde_json::json!({})), None);
+    }
+
+    #[test]
+    fn history_keeps_the_last_200_steps() {
+        let g = core_editor::e9::fresh_pen_graph().expect("graph");
+        let mut history = SessionHistory::default();
+        for step in 0..203 {
+            history.record(format!("Agent: {step}"), capture_graph_checkpoint(&g));
+        }
+        assert_eq!(history.undo.len(), 200);
+        assert_eq!(history.recorded, 203);
+        let label = |step: Option<&(String, GraphCheckpoint)>| step.map(|s| s.0.clone());
+        assert_eq!(label(history.undo.first()).as_deref(), Some("Agent: 3"));
+        assert_eq!(label(history.undo.last()).as_deref(), Some("Agent: 202"));
     }
 
     #[test]

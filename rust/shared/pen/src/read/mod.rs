@@ -17,6 +17,8 @@ pub mod js;
 pub mod props;
 pub mod vars;
 
+use std::borrow::Cow;
+
 use js_value::JsValue;
 use scene_graph::matrix::{IDENTITY, Mat3, multiply, rotated, scaled};
 use scene_graph::scene::Graph;
@@ -248,9 +250,10 @@ pub fn create_scene_node(
         None
     };
     let fields = if is_ref {
-        instance_fields(pen, component.as_ref())
+        Cow::Owned(instance_fields(pen, component.as_ref()))
     } else {
-        pen.clone()
+        // Not a copy: it would hold every layer below once per level.
+        Cow::Borrowed(pen)
     };
     let outer = get(&fields, "theme")
         .filter(|t| js_value::ops::truthy(t))
@@ -329,11 +332,10 @@ fn create_in_theme(
         component
             .and_then(|c| array_at(c, "children"))
             .unwrap_or(&[])
-            .to_vec()
     } else {
-        array_at(pen, "children").unwrap_or(&[]).to_vec()
+        array_at(pen, "children").unwrap_or(&[])
     };
-    for child in &children {
+    for child in children {
         if is_ref {
             let mut copy = child.clone();
             let child_id = get(child, "id")

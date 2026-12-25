@@ -10,6 +10,7 @@ use indexmap::{IndexMap, IndexSet};
 use scene_graph::scene::Graph;
 use scene_graph::scene::extra::{AUTO_LAYOUT_FIELDS, PAINT_FIELDS, STYLE_LINK_FIELDS};
 use scene_graph::scene::fields::{self, PatchExt, to_patch};
+use scene_graph::scene::images::Images;
 use scene_graph::scene::shared_styles::shared_style_ref_key;
 use scene_graph::types::{
     CharacterStyleOverride, CharacterStyleOverrideVariableBindingScales,
@@ -356,11 +357,7 @@ pub fn with_resolvable_links(source: &SceneNode, graph: &Graph) -> R<SceneNode> 
 }
 
 /// The one layer a clipboard payload from another app or tab holds, or `None`.
-#[expect(
-    clippy::type_complexity,
-    reason = "the copied layer and its image bytes, as the source is"
-)]
-fn source_from_html_html(html: &[u16]) -> R<Option<(SceneNode, IndexMap<JsString, Vec<u8>>)>> {
+fn source_from_html_html(html: &[u16]) -> R<Option<(SceneNode, Images)>> {
     match pairdraw::source_from_pairdraw_html(html) {
         None => fig_paste::source_from_figma_html(html),
         Some(None) => Ok(None),
@@ -571,7 +568,7 @@ impl Editor {
         &mut self,
         g: &mut Graph,
         source: &SceneNode,
-        images: &IndexMap<JsString, Vec<u8>>,
+        images: &Images,
         nodes: &[SceneNode],
     ) -> R<Vec<JsString>> {
         let mut hashes: Vec<&JsString> = Vec::new();

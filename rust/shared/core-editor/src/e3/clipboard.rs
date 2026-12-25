@@ -14,6 +14,7 @@ use scene_graph::scene::coordinate::{Bounds, local_transform_from_world, node_lo
 use scene_graph::scene::extra::STYLE_LINK_FIELDS;
 use scene_graph::scene::fields::{PatchExt, to_patch};
 use scene_graph::scene::icons::accepts_content;
+use scene_graph::scene::images::Images;
 use scene_graph::scene::slots::SlotScope;
 use scene_graph::scene::transfer::style_run_references;
 use scene_graph::scene::undo::Program;
@@ -89,7 +90,7 @@ pub struct ClipboardSnapshot {
     /// `appliedBoundPaints`: the colours the copied layers' bindings last applied.
     pub applied_bound_paints: AppliedBoundPaints,
     /// `images`: the bytes of the image paints the copied layers name.
-    pub images: IndexMap<JsString, Vec<u8>>,
+    pub images: Images,
     /// `resolvedBindings`: by copied layer, the values its bindings showed, for a paste as is.
     pub resolved_bindings: IndexMap<JsString, NodePatch>,
 }
@@ -327,7 +328,7 @@ pub fn capture_snapshot(g: &Graph, selected: &[SceneNode]) -> R<ClipboardSnapsho
     for tree in nodes.iter().chain(deps.values()) {
         ids_of(tree, &mut captured);
     }
-    let mut images: IndexMap<JsString, Vec<u8>> = IndexMap::new();
+    let mut images = Images::new();
     for id in &captured {
         let Some(node) = g.node(id) else { continue };
         let Some(fills) = node.fills.value() else {
@@ -660,7 +661,7 @@ impl Editor {
                 } else {
                     AppliedBoundPaints::default()
                 },
-                images: IndexMap::new(),
+                images: Images::new(),
                 resolved_bindings: IndexMap::new(),
             };
             e.paste_pairdraw_nodes(

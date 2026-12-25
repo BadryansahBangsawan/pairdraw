@@ -667,12 +667,11 @@ impl Editor {
         let before: Vec<Act> = nodes
             .iter()
             .map(|node| {
-                let name = node
-                    .name
-                    .value()
-                    .cloned()
-                    .unwrap_or_else(|| JsString::from(""));
-                Act::Update(node_id(node), named_fields(node, &name))
+                let previous = patch(vec![
+                    NodeField::Name(slot(&node.name)),
+                    NodeField::Autorename(slot(&node.auto_rename)),
+                ]);
+                Act::Update(node_id(node), previous)
             })
             .collect();
         let names: Vec<Act> = nodes

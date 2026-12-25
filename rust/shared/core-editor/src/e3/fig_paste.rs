@@ -16,6 +16,7 @@ use indexmap::IndexMap;
 use js_value::{JsValue, to_marker_json};
 use kiwi::{Compiled, Headers, decode_binary_schema};
 use scene_graph::scene::Graph;
+use scene_graph::scene::images::Images;
 use scene_graph::scene::transfer::{
     GraphTransferInput, apply_graph_transfer, prepare_graph_transfer,
 };
@@ -565,13 +566,7 @@ fn materialize_fragment(payload: &Payload) -> Result<Fragment, String> {
 }
 
 /// `sourceFromHTML`'s Figma half: the one copied layer and its document's images, or `None`.
-#[expect(
-    clippy::type_complexity,
-    reason = "the copied layer and its image bytes, as the source is"
-)]
-pub(super) fn source_from_figma_html(
-    html: &[u16],
-) -> R<Option<(SceneNode, IndexMap<JsString, Vec<u8>>)>> {
+pub(super) fn source_from_figma_html(html: &[u16]) -> R<Option<(SceneNode, Images)>> {
     let Some(payload) = parse_figma_clipboard(html)? else {
         return Ok(None);
     };
@@ -703,7 +698,9 @@ impl crate::Editor {
         let created = self.paste_figma_payload(g, &payload, cursor, options)?;
         if !created.is_empty() {
             for (hash, bytes) in embedded_images(&payload) {
-                g.images.entry(hash).or_insert(bytes);
+                if !g.images.contains_key(&hash) {
+                    g.images.insert(hash, bytes);
+                }
             }
         }
         Ok(Some(created))

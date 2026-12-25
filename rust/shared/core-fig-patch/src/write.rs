@@ -21,6 +21,7 @@ use js_value::{JsObject, JsValue};
 use scene_graph::scene::Graph;
 use scene_graph::scene::behaviours::{read_behaviour, with_behaviour};
 use scene_graph::scene::extra::rename_behaviour_properties;
+use scene_graph::scene::images::Images;
 use scene_graph::scene::variables::formula::check::infer_type;
 use scene_graph::scene::variables::formula::tree::{FormulaNode, Literal};
 use scene_graph::scene::variables::model::Operand;
@@ -1044,7 +1045,7 @@ fn guides_json(guides: Vec<JsValue>) -> String {
 /// under the SHA-1 of its bytes, so every reference and the shader plugin data take that name.
 fn figma_image_name(
     name: &str,
-    images: &IndexMap<JsString, Vec<u8>>,
+    images: &Images,
     names: &mut IndexMap<String, String>,
 ) -> Option<String> {
     if let Some(known) = names.get(name) {
@@ -1059,7 +1060,7 @@ fn figma_image_name(
 
 fn rename_image_reference(
     value: &mut JsValue,
-    images: &IndexMap<JsString, Vec<u8>>,
+    images: &Images,
     names: &mut IndexMap<String, String>,
 ) {
     let JsValue::Object(object) = value else {
@@ -1089,7 +1090,7 @@ fn rename_image_reference(
 
 fn rename_shader_plugin_data(
     value: &mut JsValue,
-    images: &IndexMap<JsString, Vec<u8>>,
+    images: &Images,
     names: &mut IndexMap<String, String>,
 ) {
     let JsValue::Object(entry) = value else {
@@ -1130,7 +1131,7 @@ const IMAGE_FIELDS: [&str; 3] = ["image", "imageThumbnail", "animatedImage"];
 
 fn walk_image_references(
     value: &mut JsValue,
-    images: &IndexMap<JsString, Vec<u8>>,
+    images: &Images,
     names: &mut IndexMap<String, String>,
 ) {
     let plugin_data = match value {
@@ -1177,10 +1178,7 @@ fn walk_image_references(
     }
 }
 
-fn name_images_for_figma(
-    changes: &mut [JsObject],
-    images: &IndexMap<JsString, Vec<u8>>,
-) -> IndexMap<String, String> {
+fn name_images_for_figma(changes: &mut [JsObject], images: &Images) -> IndexMap<String, String> {
     let mut names = IndexMap::new();
     for change in changes.iter_mut() {
         let mut value = JsValue::Object(std::mem::replace(change, JsObject::new()));
@@ -1193,10 +1191,7 @@ fn name_images_for_figma(
 }
 
 /// `figImageEntries` (`packages/fig/src/node-change/images.ts:104`).
-fn fig_image_entries(
-    images: &IndexMap<JsString, Vec<u8>>,
-    names: &IndexMap<String, String>,
-) -> Vec<(String, Vec<u8>)> {
+fn fig_image_entries(images: &Images, names: &IndexMap<String, String>) -> Vec<(String, Vec<u8>)> {
     let mut entries: IndexMap<String, Vec<u8>> = IndexMap::new();
     for (name, data) in images {
         let name = String::from_utf16_lossy(&name.0);

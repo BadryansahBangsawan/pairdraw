@@ -36,6 +36,17 @@ const TYPING_REST: Duration = Duration::from_millis(300);
 /// The space between a control and what it opens beside itself, and below itself.
 const BESIDE: f32 = 8.0;
 const BELOW: f32 = 4.0;
+/// How wide a form of rows usually is.
+const FORM_WIDTH: f32 = 280.0;
+
+fn beside(x: f32, width: f32, card: f32, window: f32) -> f32 {
+    let after = x + width + BESIDE;
+    if after + card + BESIDE <= window {
+        after
+    } else {
+        (x - BESIDE - card).max(BESIDE)
+    }
+}
 
 /// The popover of rows that is open.
 #[derive(Clone, Debug, PartialEq)]
@@ -227,7 +238,7 @@ impl FormView {
             note: String::new(),
             icon: None,
             rows,
-            width: 256.0,
+            width: 280.0,
             padding: 12.0,
             delete: None,
         }
@@ -266,7 +277,9 @@ impl Shell {
                 properties: properties::section(&view, &state),
                 slots: slots::section(&view, &state),
                 behaviour: behaviour::section(&view, &state),
-                annotations: annotations::section(&view),
+                // Behind the "..." menu until the layer has one.
+                annotations: annotations::section(&view)
+                    .filter(|_| self.annotations_asked() || view.has_annotations()),
             },
         );
         comp.set_marks(marks::marks(&view));
@@ -540,7 +553,7 @@ impl Shell {
 
     // -- popovers, pickers and menus ------------------------------------------------------------
 
-    fn comp_open(&mut self, id: &str, x: f32, y: f32, width: f32, height: f32) {
+    pub(super) fn comp_open(&mut self, id: &str, x: f32, y: f32, width: f32, height: f32) {
         self.comp_flush();
         let (verb, args) = parts(id);
         let form = match (verb, args.as_slice()) {
@@ -554,7 +567,11 @@ impl Shell {
         };
         if let Some(form) = form {
             let again = self.components.borrow().form.as_ref() == Some(&form);
-            self.comp_show_form((!again).then_some(form), x + width + BESIDE, y);
+            self.comp_show_form(
+                (!again).then_some(form),
+                self.beside(x, width, FORM_WIDTH),
+                y,
+            );
             return;
         }
         let menu = match (verb, args.as_slice()) {
@@ -584,6 +601,15 @@ impl Shell {
         self.comp_open_picker(id, x, y, width, height);
     }
 
+    /// Where a card `card` wide stands beside a control: after it, or before it where the window ends.
+    pub(super) fn beside(&self, x: f32, width: f32, card: f32) -> f32 {
+        let window = self.window().map_or(f32::MAX, |window| {
+            let window = window.window();
+            window.size().to_logical(window.scale_factor()).width
+        });
+        beside(x, width, card, window)
+    }
+
     fn comp_show_form(&self, form: Option<Form>, x: f32, y: f32) {
         {
             let mut state = self.components.borrow_mut();
@@ -610,7 +636,11 @@ impl Shell {
             ("nested", _) => {
                 // Beside the panel, at the height of the section's heading.
                 if let Some((right, top)) = anchor {
-                    self.comp_show_form(Some(Form::Nested), right + 12.0 + BESIDE, top);
+                    self.comp_show_form(
+                        Some(Form::Nested),
+                        self.beside(right, 12.0, FORM_WIDTH),
+                        top,
+                    );
                 }
                 return;
             }
@@ -846,4 +876,20 @@ pub(super) fn install(window: &MainWindow, shell: &Rc<RefCell<Shell>>) {
         s.comp_show_form(None, 0.0, 0.0);
     });
     on!(on_focus_canvas, |s| s.focus_canvas());
+}
+
+#[cfg(test)]
+mod tests {
+    use super::beside;
+
+    #[test]
+    fn a_card_stands_after_its_control_or_before_it_at_the_windows_end() {
+        assert_eq!(beside(40.0, 200.0, 280.0, 1440.0), 248.0);
+        assert_eq!(beside(1174.0, 236.0, 280.0, 1440.0), 886.0);
+        assert_eq!(
+            beside(100.0, 236.0, 280.0, 380.0),
+            8.0,
+            "a small window keeps it inside"
+        );
+    }
 }

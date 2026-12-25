@@ -1,0 +1,189 @@
+// The state of Home (`home.slint`): `src/shell/home.rs` and `home_lists.rs` write it.
+
+/// A document on Home: a recent file, a draft or a design system.
+export struct RecentEntry {
+    id: string,
+    name: string,
+    date: string,
+    path: string,
+    actions-label: string,
+    preview: image,
+    has-preview: bool,
+    selected: bool,
+    /// A design system: the library icon, no menu and no selection.
+    library: bool,
+    /// The accessible name.
+    label: string,
+}
+
+/// A frame of a file, from the corner of its place.
+export struct HomeFrame {
+    picture: image,
+    x: length,
+    y: length,
+    width: length,
+    height: length,
+}
+
+/// A layer the search found, from the corner of its file's place.
+export struct HomeRing {
+    x: length,
+    y: length,
+    width: length,
+    height: length,
+    /// The one the arrow is at.
+    current: bool,
+}
+
+/// A file as it lies on Home. `home.rs` gives each its place.
+export struct HomeFile {
+    id: string,
+    name: string,
+    /// The line under the name: how many frames, or what the search found.
+    detail: string,
+    label: string,
+    date: string,
+    actions-label: string,
+    x: length,
+    y: length,
+    width: length,
+    height: length,
+    /// The newest one, with the large name.
+    large: bool,
+    /// One of many: a small tile without a name.
+    tile: bool,
+    /// The name stands under the picture.
+    named-below: bool,
+    frames: [HomeFrame],
+    rings: [HomeRing],
+    selected: bool,
+    /// The search did not find it.
+    dim: bool,
+    /// The file is not where it was; `detail` says where that is.
+    missing: bool,
+    pinned: bool,
+    /// The brand of the assistant that works in it now.
+    agent: string,
+    at-work: string,
+}
+
+/// The start of a day on the time line, or of a month of tiles.
+export struct HomeMark {
+    x: length,
+    text: string,
+    detail: string,
+}
+
+/// A design system as a card of its own colours and type.
+export struct HomeSystem {
+    id: string,
+    name: string,
+    detail: string,
+    published: string,
+    label: string,
+    ground: color,
+    ink: color,
+    font: string,
+    colours: [color],
+    picture: image,
+    dim: bool,
+}
+
+/// An example a person can take apart.
+export struct HomeSample {
+    id: string,
+    name: string,
+    picture: image,
+}
+
+export global HomeUi {
+    /// 0 recent files, 1 drafts, 2 design systems.
+    in-out property <int> place: 0;
+    /// Counts up to put the caret in the search field.
+    in-out property <int> focus-request: 0;
+    /// Home or a New file tab shows: a document that opens at once keeps the keys.
+    in-out property <bool> in-front: true;
+    /// The next search field takes the caret as it appears: another place has a field of its own.
+    in-out property <bool> focus-next: false;
+    in-out property <string> section-title;
+    in-out property <string> section-description;
+    in-out property <string> refresh-label;
+    /// The list could not be read.
+    in-out property <string> section-error;
+    in-out property <string> placeholder-title;
+    in-out property <string> placeholder-description;
+    in-out property <int> selected-count: 0;
+    in-out property <bool> all-selected;
+    in-out property <string> selected-label;
+    in-out property <string> selection-label;
+    in-out property <string> open-selected-label;
+    in-out property <string> remove-selected-label;
+    in-out property <string> select-all-label;
+    in-out property <string> clear-label;
+    in-out property <string> selected-state-label;
+
+    callback place-chosen(int);
+    callback refresh();
+    /// A click on an entry, with the modifiers held.
+    callback entry-clicked(id: string, control: bool, meta: bool, shift: bool, x: length, y: length);
+    /// The entry's menu, from its button (its bottom right corner) or a right click.
+    callback entry-menu(id: string, from-button: bool, x: length, y: length);
+    /// 0 open, 1 remove from recents or delete, 2 select all, 3 clear, 4 duplicate, 5 make a design system.
+    callback selection-action(int);
+
+    // The files as they lie there, and the size `home.rs` lays them out for.
+    in property <[HomeFile]> files;
+    in property <[HomeMark]> marks;
+    /// How far they reach, to the right on the time line and down on the wall of drafts.
+    in property <length> wide;
+    in property <length> high;
+    in property <bool> tiles;
+    /// Opening a file grows it to the window first; off without a real window.
+    in property <bool> zooms;
+    callback resized(width: length, height: length);
+    /// The minus and the plus beside the count: many files small, or few large.
+    callback count-chosen(tiles: bool);
+    in property <string> count-text;
+    in property <string> selected-title;
+
+    // The search: 0 files, 1 layers, 2 notes.
+    in-out property <bool> searching;
+    in-out property <int> scope;
+    in property <string> found-text;
+    in property <bool> still-reading;
+    in property <string> nearest;
+    in property <string> found-name;
+    in property <string> found-place;
+    in property <length> found-x;
+    in property <length> found-y;
+    callback scope-chosen(int);
+    callback search-closed();
+    callback next-found();
+    callback open-found();
+    callback take-nearest();
+
+    /// A quick action at a file: 0 duplicate, 1 pin, 2 find a missing file, 3 forget it.
+    callback quick(id: string, action: int);
+    /// A new design with one frame: 0 phone, 1 desktop, 2 poster, 3 square; `dropped` where it was let go.
+    callback new-frame(size: int);
+    in property <bool> first-use;
+    in property <[HomeSample]> samples;
+    callback open-sample(string);
+    /// First use: 0 plug in an agent, 1 paste.
+    callback start(int);
+
+    in property <[HomeSystem]> systems;
+    /// A design system from a website's address, a folder, or the file in front.
+    callback system-from-site(string);
+    callback system-from-folder();
+    callback system-from-file();
+    in property <string> front-file;
+
+    /// What came while the person was away (`14 new layers since you left`); the assistants' lane fills it.
+    in-out property <string> news;
+    in-out property <string> news-agent;
+    callback play-back();
+
+    /// The menu of the rest: how the files are sorted and shown.
+    in-out property <bool> menu-open;
+}

@@ -1,0 +1,14 @@
+// The number field of the first native look, which the colour picker (`paint.slint`) still uses. It goes with its
+// last use; new markup takes `parts/all.slint` and `prop-parts.slint`.
+
+import { NumberBox } from "number-field.slint";
+import { Vars } from "variables-state.slint";
+import { Panels } from "panels-state.slint";
+
+/// `NumberField` in the panels: its trailing select opens the panels' own menus, its variable
+/// button the variable picker, and what it is bound to comes from the selection.
+export component NumberField inherits NumberBox {
+    bound: root.bind-target != "" ? Vars.bound-of(root.bind-target, Vars.bound-seq) : { state: 0 };
+    open-menu(menu, x, y, width) => { Panels.open-menu(menu, x, y, width); }
+    open-binding(target, x, y) => { Vars.pick-beside = x; Vars.pick-open-for(target, y); }
+}

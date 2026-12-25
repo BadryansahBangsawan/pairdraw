@@ -6,7 +6,7 @@
 #   flow: a file of rust/parity/flows, as UI04 or F07: the window when its steps are done.
 #   state: a state of `pairdraw-desktop --shot`, as topbar, home-recent, settings, set-<page>, palette;
 #          the document is rust/parity/fixtures/gold-preview.fig, or UI_SHOT_FILE.
-#   component: <file.slint>:<Name>, a file of rust/desktop/ui, as kit.slint:Switch: alone on the panel colour with
+#   component: <file.slint>:<Name>, a file of rust/desktop/ui, as parts/choice.slint:Switch: alone on the panel colour with
 #          the real theme; UI_SHOT_PROPS='text: "Save";' sets its properties.
 # CARGO_TARGET_DIR is the build folder, by default rust/target/ra. UI_SHOT_BUILD=0 never compiles: with the
 # build folder of another worktree its program shows the markup of this one (or of UI_SHOT_ROOT). What this one changed in Rust,

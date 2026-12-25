@@ -37,6 +37,7 @@ use serde_json::{Map, Value, json};
 
 use crate::App;
 use crate::shell::canvas_input::drops;
+use crate::shell::frame::Insets;
 use crate::shell::language::fill;
 
 /// The pasteboard with the images a paste event's `clipboardData.files` carries, which the shared
@@ -537,6 +538,9 @@ pub struct DesktopClipboard {
     /// Why the paste that just ran brought nothing, for the notice the flow leaves out.
     pub problem: Option<NoticeKind>,
     pub uuid_seq: u64,
+    /// What of the canvas the panels, islands and dock float over, as the shell last saw it: a paste
+    /// lands in what they leave free.
+    pub covered: Insets,
 }
 
 impl DesktopClipboard {
@@ -867,9 +871,15 @@ fn import_choice(options: &Json) -> Option<core_editor::e3::ClipboardImportChoic
 /// fonts loaded.
 fn paste_layers<T>(
     app: &mut App,
+    covered: Insets,
     paste: impl FnOnce(&mut core_editor::Editor, &mut Graph) -> Result<T, String>,
 ) -> Result<T, String> {
+    // A paste stays where it was when it is in view; under a panel is not in view.
+    let shown = (app.viewport.pan_x, app.viewport.pan_y);
+    app.viewport.pan_x -= covered.left;
+    app.viewport.pan_y -= covered.top;
     app.sync_view();
+    (app.viewport.pan_x, app.viewport.pan_y) = shown;
     let App {
         document,
         render,
@@ -878,14 +888,22 @@ fn paste_layers<T>(
         dirty,
         ..
     } = app;
-    editor.set_viewport_size(viewport.width, viewport.height);
+    editor.set_viewport_size(
+        (viewport.width - covered.left - covered.right).max(1.0),
+        (viewport.height - covered.top - covered.bottom).max(1.0),
+    );
     let graph = document.graph_mut();
     let page = editor.state.current_page_id.clone();
     let _ = render.prepare(graph, &page);
     let pasted = {
         let _measurer = render.font_host().map(|host| host.install());
-        paste(editor, graph)?
+        paste(editor, graph)
     };
+    // The editor's view is the whole canvas again, also after a paste that failed.
+    editor.set_viewport_size(viewport.width, viewport.height);
+    editor.view.place.pan_x = viewport.pan_x;
+    editor.view.place.pan_y = viewport.pan_y;
+    let pasted = pasted?;
     // The pasted text can use fonts this document did not.
     let _ = render.prepare(graph, &page);
     let _measurer = render.font_host().map(|host| host.install());
@@ -926,10 +944,12 @@ impl ClipboardHost for DesktopClipboardHost<'_> {
         self.app.editor.set_selected_ids(js_ids);
     }
 
+    /// The middle of what shows of the canvas.
     fn viewport_center(&self) -> Vector {
+        let covered = self.clipboard.covered;
         Vector::new(
-            self.app.viewport.width / 2.0,
-            self.app.viewport.height / 2.0,
+            covered.left + (self.app.viewport.width - covered.left - covered.right) / 2.0,
+            covered.top + (self.app.viewport.height - covered.top - covered.bottom) / 2.0,
         )
     }
 
@@ -962,12 +982,14 @@ impl ClipboardHost for DesktopClipboardHost<'_> {
         let units: Vec<u16> = html.encode_utf16().collect();
         let pos = cursor.map(|v| (v.x, v.y));
         let options = paste_options(options);
-        let pasted = paste_layers(self.app, |editor, graph| {
-            match editor.paste_pairdraw_html(graph, &units, pos, options)? {
+        let pasted = paste_layers(
+            self.app,
+            self.clipboard.covered,
+            |editor, graph| match editor.paste_pairdraw_html(graph, &units, pos, options)? {
                 Some(created) => Ok(Some(created)),
                 None => editor.paste_figma_html(graph, &units, pos, options),
-            }
-        });
+            },
+        );
         if self.noted(pasted)?.is_none() && app_clipboard::is_layer_clipboard_html(html) {
             self.clipboard.problem = Some(NoticeKind::ClipboardMissingDesignData);
         }
@@ -988,7 +1010,7 @@ impl ClipboardHost for DesktopClipboardHost<'_> {
         }
         let choice = import_choice(options);
         let options = paste_options(options);
-        let pasted = paste_layers(self.app, |editor, graph| {
+        let pasted = paste_layers(self.app, self.clipboard.covered, |editor, graph| {
             let cursor = cursor.map(|at| (at.x, at.y));
             editor.paste_snapshot(graph, &copied.layers, cursor, options, choice.as_ref())
         });

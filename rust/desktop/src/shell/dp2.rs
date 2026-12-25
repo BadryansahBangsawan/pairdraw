@@ -203,13 +203,17 @@ fn find_preset_by_id(id: &str) -> Option<(&'static str, f64, f64)> {
         .map(|(_, name, w, h)| (*name, *w, *h))
 }
 
-fn create_frame_from_preset(app: &mut App, preset_id: &str) -> Result<(), String> {
+fn create_frame_from_preset(
+    app: &mut App,
+    preset_id: &str,
+    (x, y): (f64, f64),
+) -> Result<(), String> {
     let Some((name, w, h)) = find_preset_by_id(preset_id) else {
         return Ok(());
     };
     let zoom = app.viewport.zoom.max(0.01);
-    let cx = (app.viewport.width * 0.5 - app.viewport.pan_x) / zoom;
-    let cy = (app.viewport.height * 0.5 - app.viewport.pan_y) / zoom;
+    let cx = (x - app.viewport.pan_x) / zoom;
+    let cy = (y - app.viewport.pan_y) / zoom;
     let App {
         document, editor, ..
     } = app;
@@ -659,7 +663,7 @@ pub(super) fn run_dp2_action(
             Ok(true)
         }
         "preset-create" => {
-            create_frame_from_preset(app, rest)?;
+            create_frame_from_preset(app, rest, state.landing)?;
             Ok(true)
         }
         "scale-anchor" => {

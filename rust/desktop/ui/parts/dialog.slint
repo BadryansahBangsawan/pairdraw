@@ -48,10 +48,6 @@ export component Dialog inherits Rectangle {
     public function take-focus() { keys.focus(); }
     background: Theme.scrim;
     accessible-role: AccessibleRole.none;
-    TouchArea {
-        clicked => { if (root.can-dismiss) { root.dismiss(); } }
-        scroll-event(event) => { accept }
-    }
     keys := DialogKeys {
         property <int> asked: Num.dialog-focus;
         changed asked => { self.focus(); }
@@ -64,6 +60,11 @@ export component Dialog inherits Rectangle {
             if (event.text == Key.Return && !event.repeat) { root.confirm(); return accept; }
             root.key(event);
             accept
+        }
+        // Inside the key scope: under it, the scope would take the first press beside the card for itself.
+        TouchArea {
+            clicked => { if (root.can-dismiss) { root.dismiss(); } }
+            scroll-event(event) => { accept }
         }
         card := Rectangle {
             width: min(root.card-width, root.width - 32px);

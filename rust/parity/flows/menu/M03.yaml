@@ -30,7 +30,10 @@ steps:
   - expect: [doc, canvas]
   # Next Page (PageDown) after adding a second page.
   - key: escape
-  - click: { role: button, label: Layers }
+  - web:
+      - click: { role: button, label: Layers }
+  - native:
+      - click: { role: tab, label: Layers }
   - click: { role: button, label: Add page }
   - type: Beta
   - key: enter

@@ -2,7 +2,7 @@
 // `LayersPanel.vue`, reka-ui's `SplitterResizeHandle`, `src/theme/splitter.ts`). The limits and
 // what is remembered are Rust's (`src/shell/side_layout.rs`).
 
-import { Theme, Motion } from "theme.slint";
+import { Theme, Shadow, Motion, RoundButton } from "parts/all.slint";
 
 export global SideLayout {
     /// The sidebar with the 10px that keep its card off the window's edge.
@@ -25,6 +25,11 @@ export component SplitHandle inherits Rectangle {
     /// The seam is at its smallest or largest place: a drag shows the one way left to go.
     in property <bool> at-min;
     in property <bool> at-max;
+    /// The panel beside it folds away with a button on the seam, which shows under the pointer and for the keyboard.
+    in property <string> fold-label;
+    in property <string> fold-keys;
+    in property <bool> folds-left;
+    callback fold();
     /// How far the pointer is from where it took the handle.
     callback drag-started();
     callback dragged(offset: length);
@@ -84,6 +89,28 @@ export component SplitHandle inherits Rectangle {
         }
         moved => {
             root.dragged(self.at - root.start);
+        }
+    }
+    if root.fold-label != "": Rectangle {
+        x: (parent.width - self.width) / 2;
+        y: 40px;
+        width: 26px;
+        height: 26px;
+        opacity: touch.has-hover || scope.has-focus || button.hovered || button.focused ? 1 : 0;
+        animate opacity { duration: Motion.press; }
+        border-radius: self.height / 2;
+        background: Theme.panel;
+        drop-shadow-color: Shadow.bar-color;
+        drop-shadow-blur: Shadow.tag-blur;
+        drop-shadow-offset-y: Shadow.tag-y;
+        button := RoundButton {
+            size: 26px;
+            icon-size: 14px;
+            icon: root.folds-left ? @image-url("icons/chevron-left.svg") : @image-url("icons/chevron-right.svg");
+            label: root.fold-label;
+            shortcut: root.fold-keys;
+            tip-side: root.folds-left ? "right" : "left";
+            clicked => { root.fold(); }
         }
     }
 }

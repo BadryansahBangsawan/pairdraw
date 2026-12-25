@@ -634,7 +634,7 @@ pub(super) fn nested_form(view: &View<'_>) -> Option<FormView> {
         return None;
     }
     let mut form = FormView::new(tr("panels", "nestedInstances", "Nested instances"), rows);
-    form.width = 240.0;
+    form.width = 260.0;
     form.padding = 6.0;
     Some(form)
 }

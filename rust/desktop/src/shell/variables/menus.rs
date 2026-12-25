@@ -6,6 +6,7 @@ use slint::platform::Key;
 use slint::{ComponentHandle as _, Model as _, ModelRc, VecModel};
 
 use super::{Focus, Shell, is_key, s_of, t, t_with};
+use crate::shell::language::native;
 use crate::shell::panels::icon;
 use crate::{Vars, VarsMenuItem};
 
@@ -105,7 +106,7 @@ impl Shell {
         {
             self.press_variable_row(id, false, false);
         }
-        self.open_variables_menu("row", "", (x, y), 208.0, false);
+        self.open_variables_menu("row", "", (x, y), 232.0, false);
     }
 
     pub(super) fn close_variables_menu(&mut self) {
@@ -245,6 +246,21 @@ impl Shell {
                 items.push(danger("delete", t("deleteVariables")));
                 items
             }
+            "more" => {
+                let types = with_icon("types", t("filterByType"), "list-filter");
+                let sync = with_icon("css-sync", t("cssSync"), "file-code");
+                let details = VarsMenuItem {
+                    icon: icon("settings-2"),
+                    has_icon: true,
+                    ..option("details", native("variablesDetails").to_owned(), st.details)
+                };
+                let size = if st.expanded {
+                    with_icon("expand", t("collapse"), "minimize-2")
+                } else {
+                    with_icon("expand", t("expand"), "maximize-2")
+                };
+                vec![types, sync, separator(), details, size]
+            }
             "css-sync" => {
                 drop(st);
                 self.css_sync_items()
@@ -339,12 +355,12 @@ impl Shell {
             .and_then(|index| vars.get_menu_items().row_data(index))
             .is_some_and(|item| item.submenu);
         if submenu {
-            // Beside its row: the rows above are 28px, a separator 9px, under the card's padding.
+            // Beside its row: the rows above are 36px with their space, a separator 11px.
             let above: f32 = vars
                 .get_menu_items()
                 .iter()
                 .take(usize::try_from(index).unwrap_or(0))
-                .map(|item| if item.separator { 9.0 } else { 28.0 })
+                .map(|item| if item.separator { 11.0 } else { 36.0 })
                 .sum();
             vars.set_submenu_y(vars.get_menu_y() + above);
             self.show_group_submenu();
@@ -459,6 +475,14 @@ impl Shell {
             self.show_group_submenu();
             return;
         }
+        if name == "more" && (id == "types" || id == "css-sync") {
+            let Some(window) = self.window() else { return };
+            let vars = window.global::<Vars>();
+            let at = (vars.get_menu_x(), vars.get_menu_y());
+            let width = if id == "types" { 220.0 } else { 280.0 };
+            self.open_variables_menu(id, "", at, width, true);
+            return;
+        }
         self.vars.borrow_mut().menu.clear();
         self.show_variables_menu();
         let selected = self.vars.borrow().selected.clone();
@@ -466,6 +490,7 @@ impl Shell {
             "collection" => self.variables_action(id, ""),
             "mode" => self.variables_action(id, arg),
             "create" => self.variables_action("create", id),
+            "more" => self.variables_action(id, ""),
             "condition" => self.set_condition_kind(arg, id),
             "unit" => self.set_variable_unit(id),
             "collections" => self.variables_action("collection", id),

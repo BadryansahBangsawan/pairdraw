@@ -1,0 +1,88 @@
+// Shared styles in the properties: the field that picks one, naming a new one and changing the one in use.
+
+import { Lang } from "language.slint";
+import { Theme, Radius, Space } from "theme.slint";
+import { Paint } from "paint-state.slint";
+import { Panels } from "panels-state.slint";
+import { PropButton, PropSelect, PropText, PropNote } from "prop-parts.slint";
+import { StrongText, TextField, TextArea, Button, ButtonKind, SectionHead } from "parts/all.slint";
+import { Typing } from "typing.slint";
+
+/// Names a new style: Enter or Create makes it, Escape leaves it.
+export component StyleNameRow inherits VerticalLayout {
+    spacing: Space.field;
+    name := TextField {
+        size: 36px;
+        focus-on-open: true;
+        takes-escape: true;
+        label: Lang.t("panels", "createStyleName", "Style name");
+        placeholder: Lang.t("panels", "createStyleName", "Style name");
+        init => { self.text = Paint.style-default-name; self.take-focus(); self.select-all(); }
+        accepted(text) => { Panels.field("style-create-name", text); }
+        cancelled => {
+            Panels.action("style-create-cancel");
+            Panels.focus-canvas();
+        }
+    }
+    HorizontalLayout {
+        spacing: Space.field;
+        Button { wide: true; size: 34px; text: Lang.t("common", "cancel", "Cancel"); clicked => { Panels.action("style-create-cancel"); } }
+        Button { wide: true; size: 34px; kind: ButtonKind.primary; text: Lang.t("panels", "createStyleConfirm", "Create"); clicked => { Panels.field("style-create-name", name.text); } }
+    }
+}
+
+component StyleDefinition inherits Rectangle {
+    border-radius: Radius.card;
+    border-width: 1px;
+    border-color: Theme.line;
+    accessible-role: groupbox;
+    accessible-label: Lang.t("panels", "editStyle", "Edit style");
+    VerticalLayout {
+        padding: 10px;
+        spacing: 8px;
+        SectionHead {
+            text: Lang.t("panels", "editStyle", "Edit style");
+            PropButton { icon: @image-url("icons/x.svg"); label: Lang.t("common", "close", "Close"); clicked => { Panels.action("style-edit:" + Paint.editing-kind); } }
+        }
+        PropNote { text: Lang.t("panels", "styleEditScope", "Only the value shown here changes; the style's other entries are kept."); }
+        PropText { label: Lang.t("panels", "createStyleName", "Style name"); value: Paint.editing-name; field-id: "paint-style-name"; }
+        TextArea {
+            property <string> value: Paint.editing-description;
+            label: Lang.t("panels", "description", "Description");
+            placeholder: Lang.t("panels", "description", "Description");
+            init => { self.text = self.value; }
+            changed value => { if (!self.has-focus) { self.text = self.value; } }
+            changed has-focus => { if (self.has-focus) { Typing.begin("paint-style-description", self.text); } }
+            edited(text) => { Typing.text = text; }
+            left(text) => { if (Typing.end("paint-style-description") && text != self.value) { Panels.field("paint-style-description", text); } }
+        }
+        PropText {
+            label: Paint.editing-kind == "text" ? Lang.t("panels", "fontSize", "Font size") : Lang.t("panels", "gridCount", "Count");
+            prefix: self.label;
+            value: Paint.editing-number;
+            field-id: "paint-style-number";
+        }
+    }
+}
+
+/// A text or grid style with its list, and the buttons that change it or make a new one.
+export component StyleField inherits VerticalLayout {
+    in property <string> kind;
+    in property <string> label;
+    in property <string> value;
+    in property <bool> can-edit;
+    in property <bool> can-create;
+    spacing: Space.field;
+    HorizontalLayout {
+        spacing: 4px;
+        PropSelect {
+            label: root.label;
+            value: root.value;
+            open(x, y, width) => { Paint.open-styles(root.kind, x + width, y); }
+        }
+        VerticalLayout { alignment: center; PropButton { icon: @image-url("icons/pencil.svg"); label: Lang.t("panels", "editStyle", "Edit style"); enabled: root.can-edit; clicked => { Panels.action("style-edit:" + root.kind); } } }
+        VerticalLayout { alignment: center; PropButton { icon: @image-url("icons/plus.svg"); label: Lang.t("panels", "createStyle", "Create style"); enabled: root.can-create; clicked => { Panels.action("style-create-start:" + root.kind); } } }
+    }
+    if Paint.editing-kind == root.kind: StyleDefinition { }
+    if Panels.creating-style-kind == root.kind: StyleNameRow { }
+}

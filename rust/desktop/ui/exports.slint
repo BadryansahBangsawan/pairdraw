@@ -1,39 +1,33 @@
-// The scale of an export setting (`properties/ExportScaleInput.vue`): typed, or picked from the
-// presets of its menu.
+// The scale of an export setting: typed, or picked from the presets of its menu.
 
-import { Theme } from "shell-theme.slint";
-import { Tokens } from "theme.slint";
-import { FieldRing } from "number-field.slint";
+import { Theme, Type } from "theme.slint";
 import { Typing } from "typing.slint";
+import { FieldSurface, RoundButton } from "parts/all.slint";
 
-export component ExportScaleField inherits Rectangle {
+export component ExportScaleField inherits FieldSurface {
     in property <string> label;
     in property <string> value;
     in property <string> field-id;
     callback commit(string);
     callback open-presets(length, length, length);
-    width: 96px;
-    height: 28px;
-    border-radius: Tokens.radius-field;
-    background: input.has-focus ? Theme.panel-field-hover : Theme.panel-field;
-    FieldRing {
-        width: root.width - 2 * self.inset;
-        height: root.height - 2 * self.inset;
-        strong: input.has-focus;
-        strong-color: Theme.panel-focus;
-    }
+    width: 76px;
+    height: 36px;
+    focused: input.has-focus;
+    changed value => { if (!input.has-focus) { input.text = root.value; } }
     input := TextInput {
         property <bool> cancelled;
-        x: 9px;
-        width: parent.width - 36px;
+        x: 11px;
+        width: parent.width - 38px;
         height: 100%;
         text: root.value;
         single-line: true;
         vertical-alignment: center;
-        font-size: 12px;
-        letter-spacing: Theme.tracking;
-        color: Theme.surface;
-        selection-background-color: Theme.accent.with-alpha(0.3);
+        font-family: Theme.font-ui;
+        font-size: Type.body;
+        font-weight: Theme.weight-semibold;
+        color: Theme.ink;
+        selection-background-color: Theme.accent.with-alpha(0.35);
+        selection-foreground-color: Theme.ink;
         accessible-role: text-input;
         accessible-label: root.label;
         accessible-value: self.text;
@@ -58,21 +52,13 @@ export component ExportScaleField inherits Rectangle {
             }
         }
     }
-    changed value => { if (!input.has-focus) { input.text = root.value; } }
-    touch := TouchArea {
-        x: parent.width - 24px;
-        width: 24px;
-        mouse-cursor: pointer;
-        accessible-role: button;
-        accessible-label: root.label;
-        accessible-action-default => { root.open-presets(root.absolute-position.x, root.absolute-position.y, root.width); }
+    RoundButton {
+        x: parent.width - 28px;
+        size: 24px;
+        icon-size: 13px;
+        icon: @image-url("icons/chevron-down.svg");
+        label: root.label;
+        tip: "";
         clicked => { root.open-presets(root.absolute-position.x, root.absolute-position.y, root.width); }
-        Image {
-            width: 12px;
-            height: 12px;
-            source: @image-url("icons/chevron-down.svg");
-            colorize: touch.has-hover ? Theme.surface : Theme.muted;
-            accessible-role: none;
-        }
     }
 }

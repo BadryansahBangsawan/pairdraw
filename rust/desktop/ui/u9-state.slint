@@ -1,0 +1,223 @@
+// The state of the assets and libraries (`u9.slint`, `libraries.slint`); `src/shell/u9.rs` writes it.
+
+import { Lang } from "language.slint";
+
+export struct AssetVariantRowData {
+    name: string,
+    values: string,
+}
+
+export struct AssetItemData {
+    id: string,
+    name: string,
+    is-set: bool,
+    is-remote: bool,
+    has-library-badge: bool,
+    has-thumb: bool,
+    thumb: image,
+    variant-summary: string,
+    description: string,
+    has-conflicts: bool,
+    docs-url: string,
+    library-id: string,
+    revision-id: string,
+    asset-key: string,
+    page-name: string,
+}
+
+export struct AssetGridRowData {
+    left: AssetItemData,
+    has-right: bool,
+    right: AssetItemData,
+}
+
+export struct AssetGroupData {
+    page-id: string,
+    page-name: string,
+    grid-rows: [AssetGridRowData],
+    items: [AssetItemData],
+}
+
+export struct LibrarySummaryRowData {
+    library-id: string,
+    name: string,
+    asset-count: int,
+    asset-count-label: string,
+    is-builtin: bool,
+    enabled: bool,
+    priority: int,
+}
+
+export struct MissingLibraryRowData {
+    library-id: string,
+    usage-label: string,
+    relink-label: string,
+}
+
+export struct LibraryUpdateGroupRowData {
+    library-id: string,
+    asset-key: string,
+    name: string,
+    instance-count: int,
+    instance-count-label: string,
+}
+
+export struct PublishChangeRowData {
+    key: string,
+    name: string,
+    is-set: bool,
+    kind: string,
+    kind-label: string,
+    selected: bool,
+}
+
+export global U9 {
+    // Assets panel state.
+    in-out property <string> query: "";
+    in-out property <string> asset-view: "grid"; // "grid" or "list"
+    in-out property <bool> assets-loading: false;
+    in-out property <string> assets-error: "";
+    in-out property <[AssetGroupData]> asset-groups;
+    in-out property <bool> has-any-assets: false;
+    in-out property <int> update-count: 0;
+    in-out property <string> inserting-id: "";
+
+    // Drag-to-canvas ghost.
+    in-out property <bool> asset-dragging: false;
+    in-out property <string> drag-asset-id: "";
+    in-out property <string> drag-asset-name: "";
+    in-out property <length> drag-x: 0px;
+    in-out property <length> drag-y: 0px;
+
+    // Asset context menu.
+    in-out property <bool> asset-menu-open: false;
+    in-out property <string> asset-menu-id: "";
+    in-out property <bool> asset-menu-is-remote: false;
+    in-out property <length> asset-menu-x: 0px;
+    in-out property <length> asset-menu-y: 0px;
+
+    // Asset details dialog.
+    in-out property <bool> details-open: false;
+    in-out property <string> details-id: "";
+    in-out property <string> details-name: "";
+    in-out property <string> details-kind-label: Lang.t("panels", "component", "Component");
+    in-out property <bool> details-has-preview: false;
+    in-out property <image> details-preview;
+    in-out property <bool> details-preview-loading: false;
+    in-out property <string> details-description: "";
+    in-out property <string> details-library-key: "";
+    in-out property <string> details-docs-url: "";
+    in-out property <[AssetVariantRowData]> details-variants;
+
+    // Library manager dialog.
+    in-out property <bool> manager-open: false;
+    in-out property <string> manager-section: "browse"; // "browse" or "updates"
+    in-out property <bool> manager-loading: false;
+    in-out property <string> manager-error: "";
+    in-out property <string> manager-applying: "";
+    in-out property <bool> show-all-pages: false;
+    in-out property <[LibrarySummaryRowData]> libraries;
+    in-out property <[MissingLibraryRowData]> missing-libraries;
+    in-out property <[string]> relink-target-names;
+    in-out property <[LibraryUpdateGroupRowData]> update-groups;
+    in-out property <int> visible-update-count: 0;
+    in-out property <bool> relink-menu-open: false;
+    in-out property <string> relink-from-id: "";
+    in-out property <length> relink-menu-x: 0px;
+    in-out property <length> relink-menu-y: 0px;
+
+    // Publish library dialog.
+    in-out property <bool> publish-open: false;
+    in-out property <bool> publish-existing: false;
+    in-out property <bool> publish-loading: false;
+    in-out property <bool> publish-busy: false;
+    in-out property <string> publish-library-id: "";
+    in-out property <string> publish-library-name: "";
+    in-out property <string> publish-description: "";
+    in-out property <string> publish-query: "";
+    in-out property <string> publish-error: "";
+    in-out property <int> publish-total-count: 0;
+    in-out property <int> publish-selected-count: 0;
+    in-out property <bool> publish-all-selected: false;
+    in-out property <[PublishChangeRowData]> publish-changes;
+
+    // Library update review dialog.
+    in-out property <bool> review-open: false;
+    in-out property <bool> review-loading: false;
+    in-out property <bool> review-applying: false;
+    in-out property <string> review-name: "";
+    in-out property <bool> review-fallback: false;
+    in-out property <string> review-mode: "side-by-side"; // "side-by-side" or "overlay"
+    in-out property <int> review-opacity: 50;
+    in-out property <int> review-index: 0;
+    in-out property <int> review-total: 0;
+    in-out property <string> review-position-label: "";
+    in-out property <bool> review-has-current: false;
+    in-out property <image> review-current-image;
+    in-out property <bool> review-has-updated: false;
+    in-out property <image> review-updated-image;
+    in-out property <string> review-error: "";
+
+    // InstanceUpdateAction (in PanelHeader when an outdated library instance is selected).
+    in-out property <bool> instance-update-available: false;
+    in-out property <bool> instance-update-busy: false;
+    in-out property <bool> instance-update-menu-open: false;
+    in-out property <length> instance-update-menu-x: 0px;
+    in-out property <length> instance-update-menu-y: 0px;
+
+    // Assets panel callbacks.
+    callback query-edited(string);
+    callback clear-query();
+    callback set-view(string);
+    callback retry-refresh();
+    callback open-libraries();
+    callback open-details(string);
+    callback close-details();
+    callback insert-asset(string);
+    callback focus-asset(string);
+    callback open-docs(string);
+    callback drag-start(string, string, length, length);
+    callback drag-move(length, length);
+    callback drag-end(length, length);
+    callback open-asset-menu(string, bool, length, length);
+    callback close-asset-menu();
+
+    // Library manager callbacks.
+    callback close-manager();
+    callback set-manager-section(string);
+    callback toggle-library(string);
+    callback prefer-library(string);
+    callback toggle-show-all-pages();
+    callback update-asset-group(string, string);
+    callback update-all-assets();
+    callback open-relink-menu(string, length, length);
+    callback close-relink-menu();
+    callback relink-pick(int);
+    callback open-review-for-group(string, string);
+
+    // Publish dialog callbacks.
+    callback open-publish();
+    callback close-publish();
+    callback publish-id-edited(string);
+    callback publish-name-edited(string);
+    callback publish-description-edited(string);
+    callback publish-query-edited(string);
+    callback publish-toggle-all();
+    callback publish-toggle-asset(string);
+    callback publish-submit();
+
+    // Review dialog callbacks.
+    callback close-review();
+    callback review-set-mode(string);
+    callback review-set-opacity(int);
+    callback review-prev();
+    callback review-next();
+    callback review-update-instance();
+    callback review-update-all();
+
+    // InstanceUpdateAction callbacks.
+    callback instance-update-toggle-menu(length, length);
+    callback instance-update-close-menu();
+    callback instance-update-selected();
+    callback instance-review-selected();
+}

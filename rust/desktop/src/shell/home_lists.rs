@@ -15,11 +15,12 @@ use ui_commands::KeyEvent;
 use super::context_menu::{MenuAction, MenuEntry};
 use super::dates::relative_time;
 use super::home::{fill, format_date_time};
+use super::language::native;
 use super::{Shell, ToastTone, text_or};
 use crate::{HomeUi, MainWindow, RecentEntry};
 
 const RECENT: i32 = 0;
-const DRAFTS: i32 = 1;
+pub(super) const DRAFTS: i32 = 1;
 const DESIGN_SYSTEMS: i32 = 2;
 
 /// `useDocumentSelection`: the picked entries of the list Home shows.
@@ -91,6 +92,13 @@ pub(super) struct HomeLists {
 /// What an entry's menu does (`DocumentEntryAction`).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum EntryAction {
+    Open,
+    OpenWindow,
+    Duplicate,
+    Pin,
+    Unpin,
+    Reveal,
+    Trash,
     Select,
     Deselect,
     SaveAs,
@@ -277,6 +285,33 @@ impl Shell {
             })
             .collect();
         (entries, !drafts.is_empty())
+    }
+
+    pub(super) fn home_systems(&self) -> Vec<Summary> {
+        self.home_lists.systems.clone()
+    }
+
+    /// Every draft, with whether the search found it.
+    pub(super) fn listed_drafts(
+        &mut self,
+        found: &[RecentEntry],
+    ) -> Vec<super::home_place::Listed> {
+        let actions = files("documentActions", "Actions for {name}");
+        self.list_drafts()
+            .into_iter()
+            .map(|draft| super::home_place::Listed {
+                preview: self.draft_preview(&draft),
+                matches: found.iter().any(|entry| entry.id == draft.id),
+                label: draft.name.clone(),
+                date: format_date_time(&draft.updated_at),
+                actions_label: fill(&actions, "name", &draft.name),
+                used: super::home::local_time(&draft.updated_at),
+                key: None,
+                pinned: false,
+                id: draft.id,
+                name: draft.name,
+            })
+            .collect()
     }
 
     fn list_drafts(&mut self) -> Vec<DraftMeta> {
@@ -468,6 +503,19 @@ impl Shell {
                 let listed = self.home_ids.clone();
                 self.home_lists.selection.select_all(&listed);
             }
+            4 => {
+                self.home_lists.selection = Selection::default();
+                self.duplicate_home_files(&picked);
+                return;
+            }
+            5 => {
+                self.home_lists.selection = Selection::default();
+                if let [only] = picked.as_slice() {
+                    self.open_home_entries(std::slice::from_ref(only));
+                    self.open_publish_dialog();
+                }
+                return;
+            }
             _ => self.home_lists.selection = Selection::default(),
         }
         self.refresh_home();
@@ -476,6 +524,19 @@ impl Shell {
     /// The keys of a Home list: the command key with A picks every entry it shows, Escape clears
     /// the selection.
     pub(super) fn home_key(&mut self, event: &KeyEvent) -> bool {
+        // ⌘F: the dock turns into the search.
+        if !self.workspace.borrow().registry.shows_document()
+            && event.code == "KeyF"
+            && (event.meta_key || event.ctrl_key)
+            && !event.shift_key
+            && !event.alt_key
+        {
+            if let Some(window) = self.window() {
+                window.global::<HomeUi>().set_searching(true);
+            }
+            self.request_search_focus();
+            return true;
+        }
         if self.workspace.borrow().registry.shows_document()
             || self.home_lists.place == DESIGN_SYSTEMS
             || event.alt_key
@@ -501,13 +562,43 @@ impl Shell {
         } else {
             (EntryAction::Select, files("selectDocument", "Select"))
         };
-        let mut entries = vec![
+        let entry = |text: &str, action| MenuEntry::new(text.to_owned(), MenuAction::Entry(action));
+        let file = self.home_lists.place == RECENT;
+        let mut entries = vec![entry(
+            &text_or("browser", "open", "Open"),
+            EntryAction::Open,
+        )];
+        if file && super::windows::available() {
+            entries.push(entry(native("openInNewWindow"), EntryAction::OpenWindow));
+        }
+        entries.push(MenuEntry::separator());
+        entries.push(entry(
+            &text_or("commands", "duplicate", "Duplicate"),
+            EntryAction::Duplicate,
+        ));
+        if file {
+            entries.push(if self.pinned_files().iter().any(|pinned| pinned == id) {
+                entry(native("unpin"), EntryAction::Unpin)
+            } else {
+                entry(native("pin"), EntryAction::Pin)
+            });
+            entries.push(entry(
+                native(if cfg!(target_os = "macos") {
+                    "showInFinder"
+                } else {
+                    "showInFolder"
+                }),
+                EntryAction::Reveal,
+            ));
+        }
+        entries.extend([
             MenuEntry::new(label, MenuAction::Entry(toggle)),
             MenuEntry::new(
                 files("saveDocumentAs", "Save As…"),
                 MenuAction::Entry(EntryAction::SaveAs),
             ),
-        ];
+            MenuEntry::separator(),
+        ]);
         entries.push(if self.home_lists.place == DRAFTS {
             MenuEntry::new(
                 recovery("deleteDraft", "Delete draft"),
@@ -519,11 +610,20 @@ impl Shell {
                 MenuAction::Entry(EntryAction::RemoveRecent),
             )
         });
+        if file && super::home_files::HAS_TRASH {
+            entries.push(entry(native("moveToTrash"), EntryAction::Trash));
+        }
         entries
     }
 
     pub(super) fn run_entry_action(&mut self, id: &str, action: EntryAction) {
         match action {
+            EntryAction::Open => self.open_home_entry(id),
+            EntryAction::OpenWindow => self.open_in_new_window(id),
+            EntryAction::Duplicate => self.duplicate_home_files(&[id.to_owned()]),
+            EntryAction::Pin | EntryAction::Unpin => self.toggle_pin(id),
+            EntryAction::Reveal => self.reveal_home_file(id),
+            EntryAction::Trash => self.ask_trash(id),
             EntryAction::Select | EntryAction::Deselect => {
                 self.home_lists.selection.toggle(id);
                 self.refresh_home();
@@ -696,6 +796,10 @@ pub(super) fn install(window: &MainWindow, shell: &std::rc::Rc<std::cell::RefCel
     let ui = window.global::<HomeUi>();
     {
         let with = with.clone();
+        ui.on_play_back(move || with(&|s| s.play_back_news()));
+    }
+    {
+        let with = with.clone();
         ui.on_place_chosen(move |place| with(&|s| s.home_place_chosen(place)));
     }
     {
@@ -726,6 +830,27 @@ pub(super) fn install(window: &MainWindow, shell: &std::rc::Rc<std::cell::RefCel
             });
         });
     }
+    macro_rules! on {
+        ($set:ident, |$shell:ident $(, $arg:ident)*| $run:expr) => {{
+            let with = with.clone();
+            ui.$set(move |$($arg),*| with(&|$shell| $run));
+        }};
+    }
+    on!(on_resized, |s, width, height| s.home_resized(width, height));
+    on!(on_scope_chosen, |s, scope| s.home_scope_chosen(scope));
+    on!(on_search_closed, |s| s.home_search_closed());
+    on!(on_next_found, |s| s.home_next_found());
+    on!(on_open_found, |s| s.home_open_found());
+    on!(on_take_nearest, |s| s.home_take_nearest());
+    on!(on_quick, |s, id, action| s.home_quick(&id, action));
+    on!(on_new_frame, |s, size| s
+        .new_design_with_frame(size.max(0) as usize));
+    on!(on_open_sample, |s, id| s.open_sample(&id));
+    on!(on_start, |s, way| s.home_start(way));
+    on!(on_system_from_site, |s, address| s
+        .system_from_site(&address));
+    on!(on_system_from_folder, |s| s.system_from_folder());
+    on!(on_system_from_file, |s| s.system_from_file());
     ui.on_selection_action(move |action| with(&|s| s.home_selection_action(action)));
 }
 

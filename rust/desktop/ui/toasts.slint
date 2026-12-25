@@ -1,179 +1,42 @@
-// The notices that stack under the top bar (`AppToast.vue`, `src/theme/feedback/toast.ts`);
-// `src/shell/toasts.rs` keeps them.
+// The messages over the dock: what was done, with the way back, and what went wrong. `src/shell/toasts.rs` keeps them.
 
-import { Tokens } from "theme.slint";
-import { Theme } from "shell-theme.slint";
-import { Tip } from "tooltip.slint";
-import { Spinner } from "parts.slint";
+import { Theme, Toast as ToastCard, ToastTone } from "parts/all.slint";
 
 export struct ToastData {
     id: int,
     message: string,
-    // 0 default, 1 warning, 2 error (`ToastVariant`).
+    // 0 default, 1 warning, 2 error, 3 done.
     tone: int,
     count: int,
     copied: bool,
     /// The button's words; none when empty.
     action: string,
-    /// Work behind the toast still runs: how much is done, or below 0 when it cannot be told.
+    /// Work behind the message still runs: how much is done, or below 0 when it cannot be told.
     working: bool,
     progress: float,
     progress-label: string,
+    /// A picture of what it is about, as the bin of something deleted.
+    icon: image,
 }
 
-/// `AppToast.vue` with `src/theme/feedback/toast.ts`: `flex max-w-sm items-start gap-1.5
-/// rounded-lg px-2.5 py-1.5 text-xs elevation-floating`; the default tone is ink (`bg-surface
-/// text-panel`), warning and error carry copy and close buttons.
-export component Toast inherits Rectangle {
+/// One message. An error can be copied and closed, and so can a warning that offers no way on.
+export component Toast inherits ToastCard {
     in property <ToastData> data;
-    in property <string> copy-label;
     in property <string> copied-label;
-    in property <string> close-label;
-    callback copy();
+    in property <string> copy-words;
     callback dismiss();
-    callback action();
-    property <color> ink: data.tone == 0 ? Theme.panel : data.tone == 1 ? Theme.warning : Theme.white;
-    background: data.tone == 0 ? Theme.surface : data.tone == 1 ? Theme.warning-bg : Theme.error-fill;
-    border-width: data.tone == 1 ? 1px : 0px;
-    border-color: Theme.warning-border;
-    border-radius: Tokens.radius-lg;
-    drop-shadow-color: Theme.floating-shadow-color;
-    drop-shadow-blur: Theme.floating-shadow-blur;
-    drop-shadow-offset-y: Theme.floating-shadow-y;
-    accessible-role: text;
-    accessible-label: data.message;
-    HorizontalLayout {
-        // A border takes its own room.
-        padding: Tokens.spacing * 1.5 + root.border-width;
-        padding-left: Tokens.spacing * 2.5 + root.border-width;
-        padding-right: self.padding-left;
-        spacing: Tokens.spacing * 1.5;
-        VerticalLayout {
-            padding-top: Tokens.spacing * 0.5;
-            alignment: start;
-            if data.working: Spinner { size: Tokens.spacing * 3; ink: root.ink; }
-            if !data.working: Image {
-                width: Tokens.spacing * 3;
-                height: Tokens.spacing * 3;
-                source: data.tone == 0 ? @image-url("icons/check.svg") : @image-url("icons/triangle-alert.svg");
-                colorize: root.ink;
-                accessible-role: none;
-            }
-        }
-        VerticalLayout {
-          alignment: start;
-          spacing: Tokens.spacing * 1.5;
-          Text {
-            text: data.count > 1 ? data.message + "  ×" + data.count : data.message;
-            max-width: Tokens.container-sm - Tokens.spacing * 5;
-            min-height: Tokens.spacing * 4;
-            vertical-alignment: center;
-            wrap: word-wrap;
-            font-family: Theme.font-ui;
-            font-size: 12px;
-            color: root.ink;
-            accessible-role: none;
-        }
-          // `AppProgress` in the toast's own ink: an `h-1` bar, then its `text-[10px]` measure.
-          if data.working: VerticalLayout {
-            spacing: Tokens.spacing * 1;
-            Rectangle {
-                height: Tokens.spacing * 1;
-                border-radius: self.height / 2;
-                background: root.ink.with-alpha(0.25);
-                clip: true;
-                accessible-role: progress-indicator;
-                accessible-label: data.progress-label != "" ? data.progress-label : data.message;
-                accessible-value: round(max(0, data.progress) * 100);
-                accessible-value-minimum: 0;
-                accessible-value-maximum: 100;
-                Rectangle {
-                    x: 0;
-                    width: data.progress < 0 ? parent.width / 3 : parent.width * data.progress;
-                    border-radius: self.height / 2;
-                    background: root.ink;
-                    animate width { duration: 150ms * Theme.motion; easing: ease-out; }
-                }
-            }
-            if data.progress-label != "": Text {
-                height: 10px;
-                text: data.progress-label;
-                vertical-alignment: center;
-                font-family: Theme.font-ui;
-                font-size: 10px;
-                color: root.ink;
-                accessible-role: none;
-            }
-          }
-        }
-        // `action: rounded px-2 py-0.5 text-[11px] leading-4 font-medium` in the toast's ink.
-        if data.action != "": VerticalLayout {
-            alignment: start;
-            Rectangle {
-                width: action-text.preferred-width + Tokens.spacing * 4;
-                height: Tokens.spacing * 5;
-                border-radius: Tokens.radius-sm;
-                background: data.tone == 0 ? root.ink.with-alpha(action-touch.has-hover ? 0.25 : 0.15)
-                    : data.tone == 1 ? root.ink.with-alpha(action-touch.has-hover ? 0.15 : 0.1)
-                    : Theme.black.with-alpha(action-touch.has-hover ? 0.3 : 0.2);
-                accessible-role: button;
-                accessible-label: data.action;
-                accessible-action-default => { root.action(); }
-                action-text := Text {
-                    text: data.action;
-                    font-family: Theme.font-ui;
-                    font-size: 11px;
-                    font-weight: Theme.weight-medium;
-                    color: root.ink;
-                    accessible-role: none;
-                }
-                action-touch := TouchArea {
-                    mouse-cursor: pointer;
-                    clicked => { root.action(); }
-                }
-            }
-        }
-        if data.tone != 0: VerticalLayout {
-            padding-top: Tokens.spacing * 0.5;
-            alignment: start;
-            Rectangle {
-                width: Tokens.spacing * 4;
-                height: Tokens.spacing * 4;
-                border-radius: Tokens.radius-sm;
-                opacity: copy-touch.has-hover ? 1 : 0.7;
-                accessible-role: button;
-                accessible-label: data.copied ? root.copied-label : root.copy-label;
-                accessible-action-default => { root.copy(); }
-                Image {
-                    width: Tokens.spacing * 3;
-                    height: Tokens.spacing * 3;
-                    source: data.copied ? @image-url("icons/check.svg") : @image-url("icons/copy.svg");
-                    colorize: root.ink;
-                }
-                copy-touch := TouchArea { clicked => { root.copy(); } }
-                Tip { label: data.copied ? root.copied-label : root.copy-label; hovered: copy-touch.has-hover; pressed: copy-touch.pressed; }
-            }
-        }
-        if data.tone != 0: VerticalLayout {
-            padding-top: Tokens.spacing * 0.5;
-            alignment: start;
-            Rectangle {
-                width: Tokens.spacing * 4;
-                height: Tokens.spacing * 4;
-                border-radius: Tokens.radius-sm;
-                opacity: close-touch.has-hover ? 1 : 0.7;
-                accessible-role: button;
-                accessible-label: root.close-label;
-                accessible-action-default => { root.dismiss(); }
-                Image {
-                    width: Tokens.spacing * 3;
-                    height: Tokens.spacing * 3;
-                    source: @image-url("icons/x.svg");
-                    colorize: root.ink;
-                }
-                close-touch := TouchArea { clicked => { root.dismiss(); } }
-                Tip { label: root.close-label; hovered: close-touch.has-hover; pressed: close-touch.pressed; }
-            }
-        }
-    }
+    callback action-run();
+    text: root.data.message;
+    tone: root.data.tone == 2 ? ToastTone.error : root.data.tone == 1 ? ToastTone.warning : root.data.tone == 3 ? ToastTone.done : ToastTone.plain;
+    icon: root.data.icon;
+    count: root.data.count;
+    action: root.data.action;
+    working: root.data.working;
+    progress: root.data.progress;
+    progress-label: root.data.progress-label;
+    closable: root.data.tone == 2 || (root.data.tone == 1 && root.data.action == "");
+    copy-label: root.data.tone != 2 && (root.data.tone != 1 || root.data.action != "") ? "" : root.data.copied ? root.copied-label : root.copy-words;
+    copied: root.data.copied;
+    act => { root.action-run(); }
+    close => { root.dismiss(); }
 }

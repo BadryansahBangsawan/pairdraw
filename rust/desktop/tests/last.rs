@@ -166,7 +166,7 @@ fn temp_dir() -> PathBuf {
 
 /// High enough for the whole design panel: a control scrolled out of sight is not found.
 fn open(path: &str) {
-    open_headless_session(Some(path), 1280.0, 1500.0, theme(), LocalStorage::memory())
+    open_headless_session(Some(path), 1600.0, 1600.0, theme(), LocalStorage::memory())
         .expect("open");
     window().set_show_actions(true);
     window()
@@ -175,10 +175,10 @@ fn open(path: &str) {
     actual_size();
 }
 
-/// The canvas at 100%, the document's corner in its corner.
+/// The canvas at 100%, the document's corner beside the left panel and under the islands.
 fn actual_size() {
     with(|app| {
-        (app.viewport.pan_x, app.viewport.pan_y, app.viewport.zoom) = (0.0, 0.0, 1.0);
+        (app.viewport.pan_x, app.viewport.pan_y, app.viewport.zoom) = (300.0, 90.0, 1.0);
         app.sync_view();
         app.dirty = true;
     });
@@ -330,8 +330,8 @@ fn a_board_shows_its_own_tools() {
         "HAND",
         "COMMENT",
         "SLICE",
+        // With it stands "insert-icon": side by side the two share a button.
         "place-image",
-        "insert-icon",
         "SELECT",
         "FRAME",
         "RECTANGLE",
@@ -805,7 +805,8 @@ fn a_press_on_a_pin_closes_the_picker() {
 
 fn a_press_on_the_zoom_pill_closes_the_picker() {
     two_layers("beside-pill");
-    let at = center("100%");
+    // The properties' opacity reads "100%" too.
+    let at = button("100%");
     press(at);
     assert!(!picker_open());
     release(at);

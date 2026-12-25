@@ -1,0 +1,232 @@
+// Auto layout: its direction, the picture that holds the paddings and the gap, and the details of the "..." menu.
+
+import { Lang } from "language.slint";
+import { Theme, Space } from "theme.slint";
+import { Comp } from "components-state.slint";
+import { OverrideMark } from "components.slint";
+import { AlignGrid } from "align-grid.slint";
+import { Panels, GridTrackRowData } from "panels-state.slint";
+import { LayoutPicture } from "layout-picture.slint";
+import { PropSection, PropHead, PropButton, PropNumber, PropSpacing, PropSelect, PropField, PropLabel, PropCheck } from "prop-parts.slint";
+import { Segments, Chip, BodyText } from "parts/all.slint";
+
+export component LayoutSection inherits PropSection {
+    title: Panels.auto-layout ? Lang.t("panels", "autoLayout", "Auto layout") : Lang.t("panels", "layout", "Layout");
+    PropHead {
+        height: 28px;
+        text: Lang.t("panels", "layout", "Layout");
+        OverrideMark { group: "size"; on: Comp.marks.size; }
+        if Comp.marks.has-auto-layout: OverrideMark { group: "autoLayout"; on: Comp.marks.auto-layout; }
+        if Panels.show-flow || Panels.sel-show-flow: VerticalLayout {
+            alignment: center;
+            Segments {
+                size: 28px;
+                compact: true;
+                label: Lang.t("panels", "flow", "Flow");
+                // Across, down, a grid: 2, 1 and 3 of the flows.
+                items: [
+                    { icon: @image-url("icons/arrow-right.svg"), label: Lang.t("panels", "layoutHorizontal", "Horizontal layout") },
+                    { icon: @image-url("icons/arrow-down.svg"), label: Lang.t("panels", "layoutVertical", "Vertical layout") },
+                    { icon: @image-url("icons/layout-grid.svg"), label: Lang.t("panels", "layoutGrid", "Grid layout") },
+                ];
+                selected: Panels.layout-flow == 2 ? 0 : Panels.layout-flow == 1 ? 1 : Panels.layout-flow == 3 ? 2 : -1;
+                chosen(index) => { Panels.action("flow:" + (index == 0 ? 2 : index == 1 ? 1 : 3)); }
+            }
+        }
+    }
+    if Panels.is-flex-layout || Panels.is-grid-layout: LayoutPicture { }
+    if Panels.sel-show-spacing: PropNumber {
+        label: Lang.t("panels", "spacing", "Spacing");
+        icon: Panels.sel-spacing-h ? @image-url("icons/move-horizontal.svg") : @image-url("icons/move-vertical.svg");
+        value: Panels.sel-spacing;
+        field-id: "sel-spacing";
+    }
+}
+
+/// How a text takes its size: with its words, in lines, or fixed.
+export component TextSizeSegments inherits Segments {
+    label: Lang.t("panels", "resizing", "Resizing");
+    items: [
+        { text: Lang.t("native", "panelTextGrow", "Grow"), label: Lang.t("panels", "resizeAutoWidth", "Auto width") },
+        { text: Lang.t("native", "panelTextWrap", "Wrap"), label: Lang.t("panels", "resizeAutoHeight", "Auto height") },
+        { text: Lang.t("native", "panelTextFixed", "Fixed"), label: Lang.t("panels", "resizeFixed", "Fixed size") },
+    ];
+    selected: Panels.text-resize;
+    chosen(index) => { Panels.action("text-resize:" + index); }
+}
+
+component Tracks inherits VerticalLayout {
+    in property <string> axis;
+    in property <string> title;
+    in property <string> add-label;
+    in property <string> remove-label;
+    in property <[GridTrackRowData]> tracks;
+    spacing: Space.field;
+    PropHead {
+        title: root.title;
+        PropButton { icon: @image-url("icons/plus.svg"); label: root.add-label; clicked => { Panels.action("grid-track-add:" + root.axis); } }
+    }
+    for track in root.tracks: HorizontalLayout {
+        spacing: Space.field;
+        if track.sizing != 2: PropNumber { label: track.prefix; prefix: track.prefix; value: track.value; suffix: track.suffix; field-id: "grid-track:" + root.axis + ":" + track.index; }
+        PropSelect { label: Lang.t("native", "trackSizing", "Track sizing"); value: track.sizing-label; menu: "grid-track-sizing:" + root.axis + ":" + track.index; }
+        if root.tracks.length > 1: VerticalLayout {
+            alignment: center;
+            PropButton { icon: @image-url("icons/minus.svg"); label: root.remove-label; clicked => { Panels.action("grid-track-remove:" + root.axis + ":" + track.index); } }
+        }
+    }
+}
+
+/// The rest of the layout: alignment, wrapping, limits of the size, tracks, and what follows a variable.
+export component LayoutDetailsSection inherits PropSection {
+    title: Lang.t("native", "panelLayoutDetails", "Layout details");
+    PropHead {
+        title: root.title;
+        if Panels.is-flex-layout: PropButton {
+            icon: @image-url("icons/wrap-text.svg");
+            label: Lang.t("panels", "layoutWrap", "Wrap layout");
+            on: Panels.layout-wrap;
+            clicked => { Panels.action("al-wrap"); }
+        }
+        if !Panels.multi-layout: PropButton {
+            icon: @image-url("icons/proportions.svg");
+            label: Lang.t("panels", "lockAspectRatio", "Lock aspect ratio");
+            on: Panels.ratio-locked;
+            clicked => { Panels.action("lock-ratio"); }
+        }
+    }
+    if !Panels.multi-layout: PropField {
+        text: Lang.t("panels", "dimensions", "Dimensions");
+        VerticalLayout {
+            spacing: Space.field;
+            PropNumber { label: Lang.t("panels", "width", "Width"); prefix: "W"; value: Panels.width; field-id: "width"; menu: "sizing:width"; menu-label: Panels.width-sizing; binds: "num:width"; is-bound: Panels.bound-width; }
+            PropNumber { label: Lang.t("panels", "height", "Height"); prefix: "H"; value: Panels.height; field-id: "height"; menu: "sizing:height"; menu-label: Panels.height-sizing; binds: "num:height"; is-bound: Panels.bound-height; }
+            if Panels.has-min-w: PropNumber { label: Lang.t("panels", "minWidthShort", "Min W"); prefix: self.label; value: Panels.min-w; field-id: "min-w"; menu: "size-limit-menu:minWidth"; binds: "num:minWidth"; is-bound: Panels.bound-min-w; }
+            if Panels.has-max-w: PropNumber { label: Lang.t("panels", "maxWidthShort", "Max W"); prefix: self.label; value: Panels.max-w; field-id: "max-w"; menu: "size-limit-menu:maxWidth"; binds: "num:maxWidth"; is-bound: Panels.bound-max-w; }
+            if Panels.has-min-h: PropNumber { label: Lang.t("panels", "minHeightShort", "Min H"); prefix: self.label; value: Panels.min-h; field-id: "min-h"; menu: "size-limit-menu:minHeight"; binds: "num:minHeight"; is-bound: Panels.bound-min-h; }
+            if Panels.has-max-h: PropNumber { label: Lang.t("panels", "maxHeightShort", "Max H"); prefix: self.label; value: Panels.max-h; field-id: "max-h"; menu: "size-limit-menu:maxHeight"; binds: "num:maxHeight"; is-bound: Panels.bound-max-h; }
+        }
+    }
+    if !Panels.multi-layout && Panels.has-missing-limit: HorizontalLayout {
+        alignment: start;
+        Chip {
+            toggle: false;
+            text: Lang.t("panels", "addSizeLimit", "Add size limit");
+            icon: @image-url("icons/plus.svg");
+            accessible-role: combobox;
+            clicked => { Panels.open-menu("size-limit-add", self.absolute-position.x, self.absolute-position.y, 150px); }
+        }
+    }
+    if Panels.is-flex-layout: HorizontalLayout {
+        spacing: 10px;
+        AlignGrid {
+            label: Lang.t("panels", "alignment", "Alignment");
+            active: Panels.layout-align-cell;
+            select(cell) => { Panels.action("al-align:" + cell); }
+        }
+        VerticalLayout {
+            horizontal-stretch: 1;
+            spacing: Space.field;
+            PropSpacing {
+                label: Panels.gap-label;
+                icon: Panels.layout-flow == 2 ? @image-url("icons/align-horizontal-space-between.svg") : @image-url("icons/align-vertical-space-between.svg");
+                value: Panels.gap-mode == 1 ? "Auto" : Panels.gap;
+                enabled: Panels.gap-mode != 1;
+                field-id: "gap";
+                menu: "gap-mode";
+                binds: "num:itemSpacing";
+                is-bound: Panels.bound-gap;
+            }
+            if Panels.layout-wrap: PropSpacing {
+                label: Panels.layout-flow == 2 ? Lang.t("panels", "verticalGap", "Vertical gap") : Lang.t("panels", "horizontalGap", "Horizontal gap");
+                icon: Panels.layout-flow == 2 ? @image-url("icons/align-vertical-space-between.svg") : @image-url("icons/align-horizontal-space-between.svg");
+                value: Panels.cross-gap;
+                field-id: "cross-gap";
+                binds: "num:counterAxisSpacing";
+                is-bound: Panels.bound-cross-gap;
+            }
+        }
+    }
+    if Panels.is-flex-layout: HorizontalLayout {
+        spacing: Space.field;
+        PropField { text: Lang.t("panels", "direction", "Direction"); PropSelect { label: Lang.t("panels", "direction", "Direction"); value: Panels.layout-dir-label; menu: "layout-dir"; } }
+        if Panels.layout-wrap: PropField { text: Lang.t("panels", "wrapAlignment", "Wrap alignment"); PropSelect { label: Lang.t("panels", "wrapAlignment", "Wrap alignment"); value: Panels.wrap-align-label; menu: "wrap-align"; } }
+    }
+    if Panels.is-grid-layout: Tracks {
+        axis: "col";
+        title: Lang.t("panels", "columns", "Columns");
+        add-label: Lang.t("panels", "addGridColumn", "Add column");
+        remove-label: Lang.t("panels", "removeGridColumn", "Remove column");
+        tracks: Panels.grid-cols;
+    }
+    if Panels.is-grid-layout: Tracks {
+        axis: "row";
+        title: Lang.t("panels", "rows", "Rows");
+        add-label: Lang.t("panels", "addGridRow", "Add row");
+        remove-label: Lang.t("panels", "removeGridRow", "Remove row");
+        tracks: Panels.grid-rows;
+    }
+    if Panels.is-grid-layout: HorizontalLayout {
+        spacing: Space.field;
+        PropNumber { label: Lang.t("panels", "horizontalGap", "Horizontal gap"); icon: @image-url("icons/move-horizontal.svg"); value: Panels.grid-col-gap; field-id: "grid-col-gap"; binds: "num:gridColumnGap"; }
+        PropNumber { label: Lang.t("panels", "verticalGap", "Vertical gap"); icon: @image-url("icons/move-vertical.svg"); value: Panels.grid-row-gap; field-id: "grid-row-gap"; binds: "num:gridRowGap"; }
+    }
+    if Panels.is-flex-layout || Panels.is-grid-layout: HorizontalLayout {
+        spacing: Space.field;
+        VerticalLayout {
+            horizontal-stretch: 1;
+            spacing: Space.field;
+            if !Panels.individual-padding: HorizontalLayout {
+                spacing: Space.field;
+                PropSpacing { narrow: true; label: Lang.t("native", "leftPadding", "Left padding"); icon: @image-url("icons/separator-vertical.svg"); value: Panels.pad-h; field-id: "pad-h"; binds: "num:paddingLeft"; is-bound: Panels.bound-pad-h; }
+                PropSpacing { narrow: true; label: Lang.t("native", "topPadding", "Top padding"); icon: @image-url("icons/separator-horizontal.svg"); value: Panels.pad-v; field-id: "pad-v"; binds: "num:paddingTop"; is-bound: Panels.bound-pad-v; }
+            }
+            if Panels.individual-padding: HorizontalLayout {
+                spacing: Space.field;
+                PropSpacing { narrow: true; label: Lang.t("native", "topPadding", "Top padding"); icon: @image-url("icons/panel-top.svg"); value: Panels.pad-t; field-id: "pad-t"; binds: "num:paddingTop"; is-bound: Panels.bound-pad-t; }
+                PropSpacing { narrow: true; label: Lang.t("native", "rightPadding", "Right padding"); icon: @image-url("icons/panel-right.svg"); value: Panels.pad-r; field-id: "pad-r"; binds: "num:paddingRight"; is-bound: Panels.bound-pad-r; }
+            }
+            if Panels.individual-padding: HorizontalLayout {
+                spacing: Space.field;
+                PropSpacing { narrow: true; label: Lang.t("native", "bottomPadding", "Bottom padding"); icon: @image-url("icons/panel-bottom.svg"); value: Panels.pad-b; field-id: "pad-b"; binds: "num:paddingBottom"; is-bound: Panels.bound-pad-b; }
+                PropSpacing { narrow: true; label: Lang.t("native", "leftPadding", "Left padding"); icon: @image-url("icons/panel-left.svg"); value: Panels.pad-l; field-id: "pad-l"; binds: "num:paddingLeft"; is-bound: Panels.bound-pad-l; }
+            }
+        }
+        VerticalLayout {
+            alignment: start;
+            padding-top: 6px;
+            PropButton { icon: @image-url("icons/scan.svg"); label: Lang.t("panels", "individualPadding", "Individual padding"); on: Panels.individual-padding; clicked => { Panels.action("individual-padding"); } }
+        }
+    }
+    if Panels.is-grid-child: PropField {
+        text: Lang.t("panels", "gridPlacement", "Grid placement");
+        VerticalLayout {
+            spacing: Space.field;
+            HorizontalLayout {
+                spacing: Space.field;
+                PropNumber { label: Lang.t("panels", "gridColumnStart", "Column start"); prefix: "C"; value: Panels.grid-col-start; field-id: "grid-col-start"; }
+                PropNumber { label: Lang.t("panels", "gridRowStart", "Row start"); prefix: "R"; value: Panels.grid-row-start; field-id: "grid-row-start"; }
+            }
+            HorizontalLayout {
+                spacing: Space.field;
+                PropNumber { label: Lang.t("panels", "gridColumnSpan", "Column span"); prefix: "CS"; value: Panels.grid-col-span; field-id: "grid-col-span"; }
+                PropNumber { label: Lang.t("panels", "gridRowSpan", "Row span"); prefix: "RS"; value: Panels.grid-row-span; field-id: "grid-row-span"; }
+            }
+            HorizontalLayout {
+                spacing: Space.field;
+                PropSelect { label: Lang.t("panels", "gridHorizontalAlign", "Horizontal alignment"); value: Panels.grid-child-align-h; menu: "grid-child-align-h"; }
+                PropSelect { label: Lang.t("panels", "gridVerticalAlign", "Vertical alignment"); value: Panels.grid-child-align-v; menu: "grid-child-align-v"; }
+            }
+        }
+    }
+    if Panels.is-flex-layout: PropCheck { text: Lang.t("panels", "firstOnTop", "First on top"); checked: Panels.first-on-top; toggled => { Panels.action("first-on-top"); } }
+    if !Panels.multi-layout && Panels.in-auto-layout: PropCheck { text: Lang.t("panels", "absolutePosition", "Absolute position"); checked: Panels.ignores-auto-layout; toggled => { Panels.action("abs-pos"); } }
+    if Panels.show-clip || Panels.sel-show-clip: PropCheck {
+        text: Lang.t("panels", "clipContent", "Clip content");
+        checked: Panels.show-clip ? Panels.clip : Panels.sel-clip-state == 1;
+        mixed: !Panels.show-clip && Panels.sel-clip-state == 2;
+        toggled => { Panels.action("clip"); }
+        OverrideMark { group: "clip"; on: Comp.marks.clip; }
+    }
+    if Panels.is-flex-layout || Panels.is-grid-layout: PropCheck { text: Lang.t("panels", "strokesIncludedInLayout", "Include strokes in layout"); checked: Panels.strokes-in-layout; toggled => { Panels.action("strokes-in-layout"); } }
+}

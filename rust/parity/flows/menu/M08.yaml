@@ -12,7 +12,10 @@ steps:
   - key: r
   - pointer: { drag: [[160, 140], [260, 220]] }
   - key: v
-  # Select the bottom rectangle where only it sits, then raise it.
+  # Select the bottom rectangle where only it sits, then raise it. The native app's bar at the selected
+  # rectangle lies over that place, so its selection is dropped first.
+  - native:
+      - key: escape
   - pointer: { click: [110, 110] }
   - expect: doc
   # Bring to Front (]).

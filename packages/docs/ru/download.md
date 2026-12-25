@@ -1,10 +1,10 @@
 ---
 layout: page
-landing: true
+tone: orange
 sidebar: false
 aside: false
 title: Скачать Pairdraw
-description: Скачайте настольное приложение Pairdraw для macOS на Apple Silicon; для Windows, Linux и Mac на Intel соберите его из исходного кода.
+description: Скачайте Pairdraw для Mac, Windows и Linux. Бесплатно, с открытым кодом и без аккаунта.
 ---
 
 <script setup>

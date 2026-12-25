@@ -1,11 +1,14 @@
 ---
 title: Automatyczny układ
 description: "Flex i Grid w Pairdraw: kierunek, odstępy, dopełnienie, wyrównanie, rozmiary elementów potomnych i ścieżki CSS Grid."
+play: auto-layout
 ---
 
 # Automatyczny układ
 
 Automatyczny układ samodzielnie rozmieszcza elementy potomne wewnątrz ramki. Dostępne są dwa tryby: **Flex** (przepływ poziomy lub pionowy) oraz **Grid** (wiersze i kolumny z rozmiarami ścieżek).
+
+<PlayCanvas />
 
 ## Włączanie
 

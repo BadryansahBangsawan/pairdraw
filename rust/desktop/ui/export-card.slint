@@ -1,0 +1,195 @@
+// The export card: a format, a size, the files it makes, and how far they are. `src/shell/export_card.rs` runs it.
+
+import { Lang } from "language.slint";
+import { Theme, Type, Radius, Space } from "theme.slint";
+import { Panels } from "panels-state.slint";
+import { HtmlExportPopover } from "props-export.slint";
+import { Corner, PropNote, PropSwitch, PropButton } from "prop-parts.slint";
+import {
+    Popover, Chip, Segments, Button, ButtonKind, RoundButton, ProgressBar, StrongText, SmallText, BodyText, Glyph, Spinner, FieldMessage,
+} from "parts/all.slint";
+
+export enum ExportState { idle, waiting, running, done, failed }
+
+export struct ExportFileData {
+    name: string,
+    /// `500 × 1040`, or why it failed.
+    detail: string,
+    picture: image,
+    state: ExportState,
+}
+
+export global ExportUi {
+    in-out property <bool> open;
+    in-out property <length> x;
+    in-out property <length> y;
+    in-out property <length> width;
+    /// `3 frames`.
+    in-out property <string> what;
+    in-out property <[string]> formats: ["PNG", "JPG", "WebP", "SVG", "PDF", "HTML", "JSX"];
+    in-out property <int> format;
+    in-out property <bool> has-scale: true;
+    /// Of 1x, 2x, 3x, 4x.
+    in-out property <int> scale: 1;
+    in-out property <bool> has-background: true;
+    in-out property <bool> transparent: true;
+    in-out property <[ExportFileData]> files;
+    in-out property <bool> running;
+    in-out property <int> done;
+    in-out property <int> failed;
+    in-out property <string> main-label;
+    callback choose-format(int);
+    callback choose-scale(int);
+    callback set-transparent(bool);
+    callback start();
+    callback stop();
+    callback retry(int);
+    callback close();
+}
+
+component FileRow inherits Rectangle {
+    in property <ExportFileData> file;
+    callback retry();
+    min-height: 52px;
+    border-radius: Radius.card;
+    background: root.file.state == ExportState.failed ? Theme.danger-soft : Theme.inset;
+    accessible-role: list-item;
+    accessible-label: root.file.name + ", " + root.file.detail;
+    accessible-value: root.file.state == ExportState.done ? Lang.t("native", "panelExportDone", "Done") : root.file.state == ExportState.running ? Lang.t("native", "panelExportRunning", "Exporting")
+        : root.file.state == ExportState.failed ? Lang.t("native", "panelExportFailedState", "Failed") : root.file.state == ExportState.waiting ? Lang.t("native", "panelExportWaiting", "Waiting") : "";
+    HorizontalLayout {
+        padding: 7px;
+        padding-right: 10px;
+        spacing: 11px;
+        VerticalLayout {
+            alignment: center;
+            Rectangle {
+                width: 30px;
+                height: 38px;
+                border-radius: Corner.swatch;
+                background: Theme.panel;
+                clip: true;
+                if root.file.picture.width > 0: Image { width: 100%; height: 100%; source: root.file.picture; image-fit: cover; accessible-role: AccessibleRole.none; }
+                if root.file.picture.width <= 0: Glyph { size: 14px; source: @image-url("icons/file-image.svg"); }
+            }
+        }
+        VerticalLayout {
+            horizontal-stretch: 1;
+            alignment: center;
+            StrongText { min-width: 40px; text: root.file.name; }
+            if root.file.state != ExportState.failed: SmallText { min-width: 40px; text: root.file.detail; }
+            // Why it failed is said in full.
+            if root.file.state == ExportState.failed: PropNote { min-width: 40px; text: root.file.detail; color: Theme.danger-text; }
+        }
+        VerticalLayout {
+            alignment: center;
+            if root.file.state == ExportState.done: Glyph { size: 16px; source: @image-url("icons/circle-check.svg"); ink: Theme.ink; }
+            if root.file.state == ExportState.running: Spinner { size: 16px; ink: Theme.accent; }
+            if root.file.state == ExportState.waiting: Glyph { size: 16px; source: @image-url("icons/clock.svg"); }
+            if root.file.state == ExportState.failed: Button { size: 30px; kind: ButtonKind.raised; text: Lang.t("notifications", "canvasTryAgain", "Try again"); clicked => { root.retry(); } }
+        }
+    }
+}
+
+export component ExportCard inherits Popover {
+    label: Lang.t("panels", "export", "Export");
+    anchor-x: ExportUi.x;
+    anchor-y: ExportUi.y;
+    anchor-width: ExportUi.width;
+    anchor-height: 34px;
+    from-end: true;
+    card-width: 344px;
+    pad: 12px;
+    spacing: 12px;
+    dismiss => { ExportUi.close(); }
+    HorizontalLayout {
+        height: 36px;
+        padding-left: 4px;
+        padding-right: 4px;
+        StrongText { horizontal-stretch: 1; text: Lang.t("panels", "export", "Export"); font-size: Type.heading; accessible-role: AccessibleRole.text; }
+        BodyText { text: ExportUi.what; color: Theme.ink-2; accessible-role: AccessibleRole.text; }
+    }
+    // Five and two, as wide as their words.
+    VerticalLayout {
+        spacing: Space.field;
+        for line in 2: HorizontalLayout {
+            alignment: start;
+            spacing: Space.field;
+            for at in line == 0 ? [0, 1, 2, 3, 4] : [5, 6]: Chip {
+                text: ExportUi.formats[at];
+                on: at == ExportUi.format;
+                // The files being written keep what they were asked for.
+                clicked => { if (!ExportUi.running) { ExportUi.choose-format(at); } }
+            }
+        }
+    }
+    if ExportUi.has-scale: Segments {
+        label: Lang.t("panels", "exportScale", "Export scale");
+        items: [{ text: "1x" }, { text: "2x" }, { text: "3x" }, { text: "4x" }];
+        selected: ExportUi.scale;
+        chosen(index) => { if (!ExportUi.running) { ExportUi.choose-scale(index); } }
+    }
+    if ExportUi.files.length > 0: Flickable {
+        height: min(list.preferred-height, 5 * 58px - 6px);
+        mouse-drag-pan-enabled: false;
+        content-width: self.width;
+        content-height: list.preferred-height;
+        list := VerticalLayout {
+            width: parent.width;
+            alignment: start;
+            spacing: Space.field;
+            for file[at] in ExportUi.files: FileRow {
+                file: file;
+                retry => { ExportUi.retry(at); }
+            }
+        }
+    }
+    if ExportUi.has-background: HorizontalLayout {
+        padding-left: 4px;
+        padding-right: 4px;
+        PropSwitch { text: Lang.t("media", "transparentBackground", "Transparent background"); checked: ExportUi.transparent; toggled => { ExportUi.set-transparent(!ExportUi.transparent); } }
+    }
+    if ExportUi.formats[ExportUi.format] == "HTML": HorizontalLayout {
+        padding-left: 4px;
+        padding-right: 4px;
+        BodyText { horizontal-stretch: 1; text: Lang.t("panels", "exportHTMLOptions", "HTML export options"); }
+        PropButton { icon: @image-url("icons/sliders-horizontal.svg"); label: Lang.t("panels", "exportHTMLOptions", "HTML export options"); on: Panels.html-popover-open; clicked => { Panels.toggle-html-popover(); } }
+    }
+    VerticalLayout {
+        spacing: 8px;
+        if ExportUi.running || ExportUi.failed > 0: ProgressBar {
+            label: ExportUi.main-label;
+            value: ExportUi.files.length == 0 ? 0 : ExportUi.done / ExportUi.files.length;
+        }
+        HorizontalLayout {
+            spacing: 8px;
+            Button {
+                wide: true;
+                size: 42px;
+                kind: ButtonKind.primary;
+                text: ExportUi.main-label;
+                enabled: ExportUi.files.length > 0;
+                clicked => { if (!ExportUi.running) { ExportUi.start(); } }
+            }
+            RoundButton {
+                size: 42px;
+                kind: ButtonKind.quiet;
+                icon: @image-url("icons/x.svg");
+                label: ExportUi.running ? Lang.t("native", "panelStopExport", "Stop the export") : Lang.t("common", "close", "Close");
+                clicked => { if (ExportUi.running) { ExportUi.stop(); } else { ExportUi.close(); } }
+            }
+        }
+    }
+}
+
+/// What the panels open over the canvas; as large as the window, above the panels.
+export component PanelsLayer inherits Rectangle {
+    if ExportUi.open: ExportCard { }
+    if Panels.html-popover-open: Rectangle {
+        TouchArea { clicked => { Panels.close-html-popover(); } }
+        HtmlExportPopover {
+            x: max(8px, root.width - 344px - 16px - self.width - 8px);
+            y: 78px;
+        }
+    }
+}

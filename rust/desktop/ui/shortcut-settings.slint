@@ -1,9 +1,9 @@
-// The Shortcuts page of Settings: every command with its keys, to find and to change. Its rows come
-// from `src/shell/keymap.rs`.
+// The Shortcuts page of Settings: a keyboard that shows which keys are taken, and every command with its keys, to find
+// and to change. Its rows come from `src/shell/keymap.rs`.
 
 import { Lang } from "language.slint";
-import { Theme } from "shell-theme.slint";
-import { Glyph, KeyCap, Label, Pressable, SetButton, SetIcon, SetSelect, SettingsFocus } from "settings-parts.slint";
+import { Theme, Type, Radius, Motion, Press, Chip, Tip } from "parts/all.slint";
+import { Glyph, KeyCap, Label, Pressable, SearchField, SetButton, SetIcon, SetSelect, SettingsFocus } from "settings-parts.slint";
 
 /// The key caps of one combination.
 export struct KeyComboData {
@@ -13,6 +13,7 @@ export struct KeyComboData {
 export struct KeyRowData {
     id: string,
     label: string,
+    icon: image,
     /// A line under the name: what the keys were, whose they are, why a key is refused.
     detail: string,
     combos: [KeyComboData],
@@ -33,10 +34,33 @@ export struct KeyRowData {
 
 export struct KeyGroupData {
     title: string,
+    /// Some of its commands have an icon, so all keep the room of one.
+    icons: bool,
     rows: [KeyRowData],
 }
 
+/// A key of the drawn keyboard, with the command it has under the held modifiers.
+export struct BoardKeyData {
+    cap: string,
+    label: string,
+    icon: image,
+    taken: bool,
+    /// It is among the keys searched for, or of the command being changed.
+    lit: bool,
+}
+
+export struct BoardRowData {
+    keys: [BoardKeyData],
+}
+
 export global ShortcutUi {
+    in property <[BoardRowData]> board;
+    /// The modifiers the keyboard can be held with (`⌘`, `⇧⌘`); the first is none.
+    in property <[string]> holds;
+    in property <int> held;
+    callback hold(int);
+    /// A key of the drawn keyboard was pressed: its command is searched for.
+    callback board-pressed(string);
     in property <[KeyGroupData]> groups;
     in-out property <string> query;
     in property <string> filter;
@@ -67,76 +91,89 @@ export component ShortcutResetAll inherits SetButton {
     clicked => { ShortcutUi.reset-all(); }
 }
 
-component KeySearch inherits Rectangle {
-    height: 32px;
-    border-radius: 8px;
-    border-width: input.has-focus ? 1.5px : 0px;
-    border-color: Theme.accent;
-    background: Theme.panel-field;
-    Glyph { x: 10px; size: 14px; source: @image-url("icons/search.svg"); }
-    if input.text == "": Label {
-        x: 32px;
-        width: parent.width - 42px;
-        height: 100%;
-        text: Lang.t("native", "searchShortcuts", "Search by name or press keys");
-        overflow: elide;
-        color: Theme.faint;
+component KeySearch inherits SearchField {
+    height: 44px;
+    hint: Lang.t("native", "searchShortcuts", "Type a name, or press the keys");
+    text <=> ShortcutUi.query;
+    edited(text) => { ShortcutUi.query-edited(text); }
+    key(event) => {
+        return ShortcutUi.query-key(event.text, event.modifiers.control, event.modifiers.alt, event.modifiers.shift, event.modifiers.meta);
     }
-    TouchArea {
-        mouse-cursor: text;
-        clicked => { input.focus(); }
+    property <bool> listens: self.typing;
+    changed listens => { ShortcutUi.searching(self.listens); }
+}
+
+/// One key: raised when it has a command, in the accent when it is the one asked about.
+component BoardKey inherits Press {
+    in property <BoardKeyData> data;
+    width: 52px;
+    height: 52px;
+    tab-stop: false;
+    label: root.data.taken ? root.data.cap + ": " + root.data.label : root.data.cap;
+    tip: root.data.taken ? root.data.label : "";
+    border-radius: Radius.field;
+    background: root.data.lit ? Theme.accent : root.data.taken ? Theme.panel : root.hovered ? Theme.selected : transparent;
+    animate background { duration: Motion.press; }
+    border-width: root.data.taken && !root.data.lit ? 1px : 0px;
+    border-color: root.hovered ? Theme.control : Theme.line;
+    clicked => { ShortcutUi.board-pressed(root.data.cap); }
+    Label {
+        x: 7px;
+        y: 5px;
+        text: root.data.cap;
+        font-size: Type.small;
+        font-weight: Theme.weight-bold;
+        color: root.data.lit ? Theme.on-accent : root.data.taken ? Theme.ink : Theme.ink-2;
     }
-    input := TextInput {
-        x: 32px;
-        width: parent.width - 62px;
-        height: 100%;
-        single-line: true;
-        vertical-alignment: center;
-        font-family: Theme.font-ui;
-        font-size: 13px;
-        color: Theme.surface;
-        selection-background-color: Theme.accent.with-alpha(0.35);
-        text <=> ShortcutUi.query;
-        accessible-role: text-input;
-        accessible-label: Lang.t("native", "searchShortcuts", "Search by name or press keys");
-        accessible-value: self.text;
-        edited => { ShortcutUi.query-edited(self.text); }
-        key-pressed(event) => {
-            if (ShortcutUi.query-key(event.text, event.modifiers.control, event.modifiers.alt, event.modifiers.shift, event.modifiers.meta)) {
-                return accept;
+    if root.data.taken: Glyph {
+        x: 7px;
+        y: parent.height - self.height - 7px;
+        size: 15px;
+        source: root.data.icon;
+        colorize: root.data.lit ? Theme.on-accent : Theme.ink-2;
+    }
+}
+
+component Board inherits Rectangle {
+    height: 238px;
+    border-radius: Radius.panel;
+    background: Theme.inset;
+    accessible-role: groupbox;
+    accessible-label: Lang.t("native", "takenKeys", "Keys in use");
+    VerticalLayout {
+        padding: 14px;
+        spacing: 6px;
+        for row in ShortcutUi.board: HorizontalLayout {
+            alignment: center;
+            spacing: 6px;
+            for key in row.keys: BoardKey { data: key; }
+        }
+        HorizontalLayout {
+            padding-top: 4px;
+            alignment: center;
+            spacing: 6px;
+            for hold[at] in ShortcutUi.holds: Chip {
+                text: at == 0 ? Lang.t("native", "keyAlone", "Alone") : hold;
+                on: ShortcutUi.held == at;
+                clicked => { ShortcutUi.hold(at); }
             }
-            reject
-        }
-        changed has-focus => {
-            ShortcutUi.searching(self.has-focus);
-            if (self.has-focus) { SettingsFocus.moved(root.absolute-position.y, root.height); }
-        }
-    }
-    if input.text != "": SetIcon {
-        x: parent.width - 28px;
-        size: 24px;
-        icon: @image-url("icons/x.svg");
-        name: Lang.t("native", "clearSearch", "Clear search");
-        clicked => {
-            input.text = "";
-            ShortcutUi.query-edited("");
-            input.focus();
         }
     }
 }
 
 component Caps inherits HorizontalLayout {
     in property <KeyRowData> entry;
+    in property <bool> raised;
     spacing: 8px;
     for combo[at] in root.entry.combos: HorizontalLayout {
         spacing: 4px;
         for cap in combo.caps: VerticalLayout {
             alignment: center;
-            KeyCap { text: cap; }
+            KeyCap { text: cap; background: root.raised ? Theme.panel : Theme.inset; }
         }
     }
-    if root.entry.gesture != "": Label { text: root.entry.gesture; font-size: 12px; color: Theme.faint; }
-    if root.entry.combos.length == 0: Label { text: Lang.t("panels", "none", "None"); color: Theme.faint; }
+    if root.entry.gesture != "": Label { text: root.entry.gesture; font-size: Type.small; color: Theme.ink-2; }
+    if root.entry.combos.length == 0: Label { text: Lang.t("panels", "none", "None"); color: Theme.ink-2; }
 }
 
 /// The keys of a row: a press waits for new ones, which the next press of keys gives.
@@ -162,45 +199,39 @@ component KeysButton inherits Pressable {
         reject
     }
     width: row.preferred-width;
-    height: 28px;
+    height: 34px;
+    ring: Radius.row;
     horizontal-stretch: 0;
     accessible-role: button;
     accessible-label: root.entry.label + ": " + (root.entry.recording ? Lang.t("native", "pressKeys", "Press the new keys") : root.entry.spoken);
     accessible-description: root.entry.detail;
     accessible-action-default => { root.pressed-now(); }
     if !root.entry.recording && root.hovered: Rectangle {
-        x: -4px;
-        width: parent.width + 8px;
-        border-radius: 8px;
-        background: Theme.hover;
+        x: -6px;
+        y: -3px;
+        width: parent.width + 12px;
+        height: parent.height + 6px;
+        border-radius: Radius.row;
+        background: Theme.inset;
     }
     row := HorizontalLayout {
-        spacing: 8px;
-        if !root.entry.recording: Caps { entry: root.entry; }
-        if root.entry.recording: Rectangle {
-            border-radius: 8px;
-            border-width: 1.5px;
-            border-color: Theme.accent;
-            background: Theme.accent.with-alpha(0.12);
-            HorizontalLayout {
-                padding-left: 10px;
-                padding-right: 10px;
-                Label {
-                    text: Lang.t("native", "pressKeys", "Press the new keys");
-                    font-size: 12px;
-                    font-weight: Theme.weight-medium;
-                }
-            }
-        }
+        spacing: 10px;
+        if !root.entry.recording: Caps { entry: root.entry; raised: root.hovered; }
         if root.entry.recording && !root.entry.refused: Label {
-            text: Lang.t("native", "escCancels", "Esc cancels");
-            font-size: 12px;
-            color: Theme.faint;
+            text: root.entry.spoken != "" ? Lang.t("native", "escCancels", "Esc cancels") + ", " + Lang.t("native", "backspaceRemoves", "⌫ removes") : Lang.t("native", "escCancels", "Esc cancels");
+            font-size: Type.small;
+            color: Theme.ink-2;
         }
-        if root.entry.recording && !root.entry.refused && root.entry.spoken != "": Label {
-            text: Lang.t("native", "backspaceRemoves", "⌫ removes");
-            font-size: 12px;
-            color: Theme.faint;
+        if root.entry.recording: Rectangle {
+            border-radius: Radius.field;
+            border-width: 2px;
+            border-color: Theme.accent;
+            background: Theme.accent-soft;
+            HorizontalLayout {
+                padding-left: 14px;
+                padding-right: 14px;
+                Label { text: Lang.t("native", "pressKeys", "Press the new keys"); font-weight: Theme.weight-semibold; color: Theme.accent-text; }
+            }
         }
     }
 }
@@ -222,11 +253,14 @@ component TakenAnswer inherits FocusScope {
         spacing: 8px;
         SetButton {
             text: root.entry.keep;
+            raised: true;
+            size: 36px;
             init => { self.focus(); }
             clicked => { ShortcutUi.keep(); }
         }
         SetButton {
             text: root.entry.take;
+            size: 36px;
             solid: true;
             clicked => { ShortcutUi.take(); }
         }
@@ -235,50 +269,41 @@ component TakenAnswer inherits FocusScope {
 
 export component ShortcutRow inherits Rectangle {
     in property <KeyRowData> entry;
-    in property <bool> first;
-    in property <bool> last;
-    height: (root.entry.detail == "" ? 43px : 50px) + (root.first ? 0px : 1px);
-    border-top-left-radius: root.first ? 11px : 0px;
-    border-top-right-radius: self.border-top-left-radius;
-    border-bottom-left-radius: root.last ? 11px : 0px;
-    border-bottom-right-radius: self.border-bottom-left-radius;
-    background: root.entry.taken ? Theme.warning-bg : transparent;
+    in property <bool> icons;
+    height: root.entry.taken ? 62px : root.entry.detail == "" ? 50px : 58px;
+    border-radius: Radius.card;
+    background: root.entry.taken ? Theme.accent-soft : transparent;
     accessible-role: groupbox;
     accessible-label: root.entry.label;
-    if !root.first: Rectangle { y: 0; height: 1px; background: Theme.border; }
     HorizontalLayout {
-        y: root.first ? 0px : 1px;
-        height: parent.height - self.y;
-        padding-left: 13px;
-        padding-right: 13px;
+        padding-left: root.entry.taken ? 14px : 4px;
+        padding-right: self.padding-left;
         spacing: 12px;
+        if root.icons: VerticalLayout {
+            alignment: center;
+            Glyph { source: root.entry.icon; colorize: root.entry.taken ? Theme.ink : root.entry.recording ? Theme.accent : Theme.ink-2; }
+        }
         VerticalLayout {
             horizontal-stretch: 1;
             alignment: center;
-            spacing: 2px;
             Label {
-                height: 16px;
                 text: root.entry.label;
                 overflow: elide;
-                font-weight: Theme.weight-medium;
+                font-size: Type.row;
+                font-weight: Theme.weight-semibold;
                 accessible-role: AccessibleRole.text;
             }
             if root.entry.detail != "": Label {
-                height: 15px;
                 text: root.entry.detail;
                 overflow: elide;
-                font-size: 12px;
-                color: root.entry.taken || root.entry.refused ? Theme.warning : Theme.muted;
+                font-size: Type.small;
+                color: root.entry.taken || root.entry.refused ? Theme.accent-text : Theme.ink-2;
                 accessible-role: AccessibleRole.text;
             }
         }
-        if root.entry.changed && !root.entry.recording && !root.entry.taken: Rectangle {
-            // The icon stands 8 from the keys; its button is larger.
-            width: 9px;
+        if root.entry.changed && !root.entry.recording && !root.entry.taken: VerticalLayout {
+            alignment: center;
             SetIcon {
-                x: -6px;
-                y: (parent.height - self.height) / 2;
-                size: 26px;
                 icon: @image-url("icons/rotate-ccw.svg");
                 name: Lang.t("settings", "resetToDefault", "Reset to default") + ": " + root.entry.label;
                 clicked => { ShortcutUi.reset(root.entry.id); }
@@ -300,56 +325,41 @@ export component ShortcutSettings inherits VerticalLayout {
     spacing: 18px;
     vertical-stretch: 0;
     HorizontalLayout {
-        height: 32px;
+        height: 44px;
         spacing: 8px;
         KeySearch { horizontal-stretch: 1; }
-        VerticalLayout {
-            alignment: center;
-            SetSelect {
-                width: 140px;
-                name: Lang.t("native", "showShortcuts", "Which shortcuts to show");
-                value: ShortcutUi.filter;
-                list: "shortcut-filter";
-            }
+        SetSelect {
+            width: 160px;
+            height: 44px;
+            name: Lang.t("native", "showShortcuts", "Which shortcuts to show");
+            value: ShortcutUi.filter;
+            list: "shortcut-filter";
         }
     }
+    if ShortcutUi.board.length > 0: Board { }
     for group in ShortcutUi.groups: VerticalLayout {
-        spacing: 8px;
+        spacing: 2px;
         Label {
-            height: 15px;
+            height: 22px;
             text: group.title;
             overflow: elide;
-            font-size: 12px;
             font-weight: Theme.weight-semibold;
-            color: Theme.muted;
+            color: Theme.ink-2;
             accessible-role: AccessibleRole.text;
         }
-        Rectangle {
-            border-radius: 12px;
-            border-width: 1px;
-            border-color: Theme.border;
-            background: Theme.panel;
-            VerticalLayout {
-                padding: 1px;
-                for row[at] in group.rows: ShortcutRow {
-                    entry: row;
-                    first: at == 0;
-                    last: at == group.rows.length - 1;
-                }
-            }
-        }
+        for row in group.rows: ShortcutRow { entry: row; icons: group.icons; }
     }
     if ShortcutUi.groups.length == 0: VerticalLayout {
-        padding-top: 96px;
-        spacing: 10px;
+        padding-top: 40px;
+        spacing: 12px;
         HorizontalLayout {
             alignment: center;
-            Glyph { size: 24px; source: @image-url("icons/search-x.svg"); }
+            Glyph { size: 28px; source: @image-url("icons/search-x.svg"); }
         }
         Label {
             text: Lang.t("commands", "shortcutSheetEmpty", "No shortcuts found.");
             horizontal-alignment: center;
-            font-size: 14px;
+            font-size: Type.dialog;
             font-weight: Theme.weight-semibold;
             accessible-role: AccessibleRole.text;
         }

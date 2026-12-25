@@ -1,0 +1,138 @@
+// The panels with the drawing's coffee shop in them, for pictures beside the drawings (`ui-shot`): each fills the shared
+// state and shows the real parts.
+
+import { Theme } from "../theme.slint";
+import { Frame } from "../frame.slint";
+import { Panels } from "../panels-state.slint";
+import { Props } from "../props-state.slint";
+import { Proto } from "../prototype.slint";
+import { Code } from "../code-view.slint";
+import { U9 } from "../u9.slint";
+import { AssetsUi } from "../assets.slint";
+import { SelectionBar, SelectionBarUi } from "../selection-bar.slint";
+import { ExportCard, ExportUi, ExportState } from "../export-card.slint";
+import { LeftPanel } from "../panel-left.slint";
+import { RightPanel } from "../panel-right.slint";
+
+component Sample inherits Rectangle {
+    width: 1440px;
+    height: 900px;
+    background: Theme.canvas;
+    public function layers() {
+        Panels.view = "file";
+        Panels.pages-open = false;
+        Panels.page-name = "Order flow";
+        Panels.page-count-label = "3 pages";
+        Panels.layers = [
+            { id: "1", name: "Checkout", level: 1, icon: @image-url("../icons/frame.svg"), has-children: true, expanded: true, visible: true, agent: "claude" },
+            { id: "2", name: "Your bag", level: 2, icon: @image-url("../icons/type.svg"), visible: true },
+            { id: "3", name: "Palm sugar latte", level: 2, icon: @image-url("../icons/rows-3.svg"), has-children: true, visible: true },
+            { id: "4", name: "Matcha", level: 2, icon: @image-url("../icons/rows-3.svg"), has-children: true, visible: false },
+            { id: "5", name: "Detail", level: 1, icon: @image-url("../icons/frame.svg"), has-children: true, expanded: true, visible: true },
+            { id: "6", name: "Photo", level: 2, icon: @image-url("../icons/image.svg"), has-children: true, visible: true, locked: true },
+            { id: "7", name: "Palm sugar latte with oat milk, a double shot and much less sugar than usual", level: 2, icon: @image-url("../icons/type.svg"), visible: true },
+            { id: "8", name: "Add to bag", level: 2, icon: @image-url("../icons/component.svg"), has-children: true, visible: true, selected: true },
+            { id: "9", name: "Home", level: 1, icon: @image-url("../icons/frame.svg"), has-children: true, visible: true },
+        ];
+    }
+    public function layer() {
+        Panels.design-mode = 1;
+        Panels.header-name = "Add to bag";
+        Panels.header-icon = @image-url("../icons/component.svg");
+        Props.detail = "Button / Primary";
+        Panels.show-position = true;
+        Panels.x = "18"; Panels.y = "446"; Panels.width = "214"; Panels.height = "52";
+        Panels.show-layout = true; Panels.show-flow = true; Panels.auto-layout = true; Panels.is-flex-layout = true;
+        Panels.layout-flow = 2; Panels.gap = "8"; Panels.pad-h = "24"; Panels.pad-v = "16";
+        Panels.show-fill = true; Panels.show-stroke = true; Panels.show-effects = true; Panels.show-radius = true;
+        Panels.fills = [{ index: 0, kind: 0, swatch: #C98A4B, hex: "C98A4B", opacity: "100", visible: true }];
+        Panels.radius = "20";
+        Props.radius-most = 26;
+    }
+    @children
+}
+
+export component SampleEditor inherits Sample {
+    init => {
+        self.layers();
+        self.layer();
+        SelectionBarUi.shown = true; SelectionBarUi.text = true; SelectionBarUi.spacing = true; SelectionBarUi.has-fill = true; SelectionBarUi.fill = #C98A4B;
+        SelectionBarUi.x = 582px; SelectionBarUi.y = 622px; SelectionBarUi.width = 214px; SelectionBarUi.height = 52px;
+        Frame.width = 1440px; Frame.height = 900px;
+    }
+    Rectangle { x: 582px; y: 622px; width: 214px; height: 52px; border-width: 2px; border-color: Theme.ink; }
+    SelectionBar { width: 100%; height: 100%; }
+    LeftPanel { x: 16px; y: 78px; width: 256px; height: 740px; }
+    RightPanel { x: 1160px; y: 78px; width: 264px; height: 740px; }
+}
+
+/// Several layers that differ, with a stroke and a shadow; and the export card at work beside them.
+export component SampleSeveral inherits Sample {
+    init => {
+        self.layer();
+        Panels.design-mode = 2; Panels.multi-layout = true;
+        Panels.header-name = "3 layers"; Props.detail = "In Popular";
+        Panels.x = "Mixed"; Panels.y = "Mixed"; Panels.width = "105"; Panels.height = "142";
+        Panels.show-flow = false; Panels.auto-layout = false; Panels.is-flex-layout = false;
+        Panels.fills = [{ index: 0, kind: 0, swatch: #FFFFFF, hex: "FFFFFF", opacity: "100", visible: true }];
+        Panels.strokes = [{ index: 0, kind: 0, swatch: #1F3D2E, hex: "1F3D2E", opacity: "20", visible: true }];
+        Panels.stroke-weight = "1"; Panels.stroke-align-label = "Inside";
+        Panels.effects = [{ index: 0, label: "Drop shadow", visible: true, is-shadow: true, offset-x: "0", offset-y: "4", radius: "12", swatch: #14151255 }];
+        Panels.radius = "18";
+        SelectionBarUi.shown = true; SelectionBarUi.several = true; SelectionBarUi.can-tidy = true;
+        SelectionBarUi.x = 308px; SelectionBarUi.y = 424px; SelectionBarUi.width = 214px; SelectionBarUi.height = 270px;
+        Frame.width = 1440px; Frame.height = 900px;
+        ExportUi.x = 700px; ExportUi.y = 20px; ExportUi.width = 344px; ExportUi.what = "3 frames"; ExportUi.running = true; ExportUi.done = 1; ExportUi.main-label = "Exporting 2 of 3";
+        ExportUi.files = [
+            { name: "Home@2x.png", detail: "500 × 1040", state: ExportState.done },
+            { name: "Detail@2x.png", detail: "500 × 1040", state: ExportState.running },
+            { name: "Checkout@2x.png", detail: "The folder cannot be written to", state: ExportState.failed },
+            { name: "Checkout with a very long name that nobody will ever read whole@2x.png", detail: "500 × 1040", state: ExportState.waiting },
+        ];
+    }
+    ExportCard { width: 100%; height: 100%; }
+    SelectionBar { width: 100%; height: 100%; }
+    RightPanel { x: 1160px; y: 78px; width: 264px; height: 740px; }
+}
+
+/// An interaction; the assets with a library that changed.
+export component SamplePrototype inherits Sample {
+    init => {
+        self.layer();
+        Panels.header-name = "Promo"; Panels.header-icon = @image-url("../icons/square.svg"); Props.detail = "Frame in Home"; Frame.mode = "prototype";
+        Panels.view = "assets";
+        AssetsUi.libraries = [{ id: "a", name: "Kopi Senja UI", detail: "3 changes", changes: 3 }, { id: "b", name: "Island icons", detail: "Up to date", changes: 0 }];
+        AssetsUi.count = 48;
+        U9.assets-loading = false;
+        U9.asset-groups = [{
+            page-name: "This file",
+            items: [{ id: "1", name: "Button" }, { id: "2", name: "Size" }, { id: "3", name: "Cup" }],
+            grid-rows: [
+                { left: { id: "1", name: "Button", variant-summary: "3 sizes", is-set: true }, has-right: true, right: { id: "2", name: "Size", variant-summary: "S, M, L", is-set: true } },
+                { left: { id: "3", name: "Cup with a name that goes on and on", variant-summary: "4 drinks" }, has-right: false },
+            ],
+        }];
+    }
+    LeftPanel { x: 16px; y: 78px; width: 256px; height: 740px; }
+    RightPanel { x: 1160px; y: 78px; width: 264px; height: 740px; }
+}
+
+/// The Code mode.
+export component SampleCode inherits Sample {
+    init => {
+        self.layer();
+        Panels.properties-tab = "code"; Panels.code-has-selection = true; Panels.code-source = "design-jsx"; Frame.mode = "code";
+        Code.lines = 7; Code.gutter = 18px;
+        Code.numbers = [{ line: 0, number: 1, fold: 1 }, { line: 1, number: 2 }, { line: 2, number: 3 }, { line: 3, number: 4 }, { line: 4, number: 5 }, { line: 5, number: 6 }, { line: 6, number: 7 }];
+        Code.runs = [
+            { line: 0, column: 0, text: "<Button", kind: 2 }, { line: 1, column: 2, text: "size", kind: 4 }, { line: 1, column: 6, text: "=", kind: 6 }, { line: 1, column: 7, text: "\"medium\"", kind: 3 },
+            { line: 2, column: 2, text: "tone", kind: 4 }, { line: 2, column: 6, text: "=", kind: 6 }, { line: 2, column: 7, text: "\"primary\"", kind: 3 }, { line: 4, column: 0, text: ">", kind: 2 },
+            { line: 5, column: 2, text: "Add to bag" }, { line: 6, column: 0, text: "</Button>", kind: 2 },
+        ];
+        Code.values = [
+            { colour: true, swatch: #C98A4B, name: "caramel", value: "#C98A4B", usage: "Fill" }, { colour: true, swatch: #22201C, name: "espresso", value: "#22201C", usage: "Text" },
+            { name: "Instrument Sans", value: "700, 14 px" },
+        ];
+    }
+    RightPanel { x: 1004px; y: 78px; width: 420px; height: 740px; }
+}

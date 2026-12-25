@@ -124,6 +124,10 @@ pub fn limits(id: &str, multi: bool) -> Limits {
             ..from(MIN_RESCALE)
         },
         // Seconds in steps of 0.1 there, milliseconds here.
+        "proto-ms" => Limits {
+            step: 10.0,
+            ..from(0.0)
+        },
         "proto-delay" | "proto-duration" => Limits {
             step: 100.0,
             ..from(0.0)

@@ -63,16 +63,24 @@ fn lane_sh_shell_parity_end_to_end() {
         "Slides tab must be absent (ADR-007)"
     );
 
-    // 3. Toolbar buttons: Toggle layers panel, Place image, Keyboard shortcuts.
+    i_slint_backend_testing::mock_elapsed_time(std::time::Duration::from_millis(20));
+    // 3. The frame's buttons: Toggle layers panel, Place image, and More, which holds Keyboard shortcuts.
     assert_eq!(
         find_role("Toggle layers panel"),
         Some(AccessibleRole::Button)
     );
     assert_eq!(find_role("Place image"), Some(AccessibleRole::Button));
+    window.set_show_actions(true);
+    let more = i_slint_backend_testing::ElementHandle::find_by_accessible_label(&*window, "More")
+        .next()
+        .expect("More");
+    more.invoke_accessible_default_action();
+    i_slint_backend_testing::mock_elapsed_time(std::time::Duration::from_millis(20));
     assert_eq!(
         find_role("Keyboard shortcuts"),
-        Some(AccessibleRole::Button)
+        Some(AccessibleRole::ListItem)
     );
+    more.invoke_accessible_default_action();
 
     // Toggle layers panel off and back on.
     assert!(panels.get_open());

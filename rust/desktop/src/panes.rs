@@ -20,6 +20,9 @@ use crate::viewport::Viewport;
 pub const MAX_VISIBLE_CANVAS_PANES: usize = 4;
 /// The pane header's height (`h-8`), shown only beside other panes.
 pub const PANE_HEADER_HEIGHT: f64 = 32.0;
+/// Between two panes of the app's own frame, and their corners.
+const PANE_GAP: f64 = 8.0;
+const PANE_RADIUS: f64 = 24.0;
 /// The splitter panels' `min-size`, in percent of their group.
 pub const MIN_PANE_SIZE: f64 = 12.0;
 
@@ -335,6 +338,11 @@ pub struct Panes {
     next_split: u32,
     /// The canvas area the panes share.
     area: (f64, f64),
+    /// Where several panes stand in it, apart and with round corners. Without one they share all of it, seam to seam
+    /// under a header each, as in the web app.
+    framed: Option<PaneRect>,
+    /// The view the document was opened with, fitted between the panels; none until the window has done that.
+    opened_at: Option<(f64, f64, f64)>,
 }
 
 impl Panes {
@@ -346,6 +354,8 @@ impl Panes {
             next_pane: 2,
             next_split: 1,
             area: (width, height),
+            framed: None,
+            opened_at: None,
         }
     }
 
@@ -357,12 +367,29 @@ impl Panes {
             height: self.area.1,
         };
         let (mut rects, mut handles) = (Vec::new(), Vec::new());
-        lay_out(&self.tree, area, &mut rects, &mut handles);
+        let framed = self.framed.filter(|_| self.tree.pane_count() > 1);
+        // Half of the gap between two panes lies in each of them.
+        let half = PANE_GAP / 2.0;
+        let shared = framed.map_or(area, |frame| PaneRect {
+            x: frame.x - half,
+            y: frame.y - half,
+            width: frame.width + PANE_GAP,
+            height: frame.height + PANE_GAP,
+        });
+        lay_out(&self.tree, shared, &mut rects, &mut handles);
+        if framed.is_some() {
+            for (_, rect) in &mut rects {
+                rect.x += half;
+                rect.y += half;
+                rect.width = (rect.width - PANE_GAP).max(1.0);
+                rect.height = (rect.height - PANE_GAP).max(1.0);
+            }
+        }
         // One pane is the canvas area as it is.
         if let [(_, only)] = rects.as_mut_slice() {
             *only = area;
         }
-        let header = if rects.len() > 1 {
+        let header = if rects.len() > 1 && framed.is_none() {
             PANE_HEADER_HEIGHT
         } else {
             0.0
@@ -601,6 +628,50 @@ impl App {
         self.size_panes();
     }
 
+    /// What floats over a playing prototype at the top of its pane and at the bottom: the islands and the dock of its
+    /// screens, or the pill of a pane beside others. Nothing in the web app's frame.
+    pub(crate) fn stage_margins(&self) -> (f64, f64) {
+        if self.panes.framed.is_none() {
+            (0.0, 0.0)
+        } else if self.visible_pane_count() == 1 {
+            (78.0, 104.0)
+        } else {
+            (60.0, 16.0)
+        }
+    }
+
+    /// Whether the view is still to be fitted: right after opening, and at a new window size as long as nobody moved it.
+    pub(crate) fn wants_fit(&self, resized: bool) -> bool {
+        match self.panes.opened_at {
+            None => true,
+            Some(place) => resized && self.panes.framed.is_some() && place == self.place(),
+        }
+    }
+
+    pub(crate) fn fitted(&mut self) {
+        self.panes.opened_at = Some(self.place());
+    }
+
+    fn place(&self) -> (f64, f64, f64) {
+        (self.viewport.pan_x, self.viewport.pan_y, self.viewport.zoom)
+    }
+
+    /// The web app's panes again, seam to seam over the whole canvas.
+    pub(crate) fn unframe_panes(&mut self) {
+        self.panes.framed = None;
+        self.size_panes();
+    }
+
+    /// Where several panes stand in the canvas area.
+    pub(crate) fn frame_panes(&mut self, frame: PaneRect) {
+        if self.panes.framed != Some(frame) {
+            self.panes.framed = Some(frame);
+            if self.visible_pane_count() > 1 {
+                self.size_panes();
+            }
+        }
+    }
+
     /// Gives every pane's viewport the size of its canvas (`resizePane`).
     fn size_panes(&mut self) {
         for pane in self.pane_frames() {
@@ -679,6 +750,16 @@ impl App {
         let frames = self.pane_frames();
         let shown: Vec<&str> = frames.iter().map(|pane| pane.id.as_str()).collect();
         self.render.keep_only(&shown);
+        let round = self.panes.framed.is_some() && frames.len() > 1;
+        if round {
+            let behind = crate::render::shown_page_color(self.document.graph(), &self.page_id);
+            canvas.clear(skia_safe::Color4f::new(
+                behind.r as f32,
+                behind.g as f32,
+                behind.b as f32,
+                1.0,
+            ));
+        }
         for pane in frames {
             let mut view = if pane.active {
                 None
@@ -691,7 +772,7 @@ impl App {
             if let Some(view) = view.as_mut() {
                 self.swap_view(view);
             }
-            self.draw_pane(canvas, &pane, dpr, overlays);
+            self.draw_pane(canvas, &pane, dpr, overlays, round);
             if let Some(mut view) = view {
                 self.swap_view(&mut view);
                 self.panes.others.insert(pane.id, view);
@@ -716,7 +797,14 @@ impl App {
         })
     }
 
-    fn draw_pane(&mut self, canvas: &Canvas, pane: &PaneFrame, dpr: f64, overlays: bool) {
+    fn draw_pane(
+        &mut self,
+        canvas: &Canvas,
+        pane: &PaneFrame,
+        dpr: f64,
+        overlays: bool,
+        round: bool,
+    ) {
         let rect = pane.canvas;
         let device = |value: f64| (value * dpr).round();
         let (left, top) = (device(rect.x), device(rect.y));
@@ -724,11 +812,17 @@ impl App {
         let height = (device(rect.y + rect.height) - top).max(1.0);
         let screen = overlays.then(|| self.screen_state(dpr, width as u32, height as u32));
         canvas.save();
-        canvas.clip_rect(
-            Rect::from_xywh(left as f32, top as f32, width as f32, height as f32),
-            None,
-            false,
-        );
+        let bounds = Rect::from_xywh(left as f32, top as f32, width as f32, height as f32);
+        if round {
+            let radius = (PANE_RADIUS * dpr) as f32;
+            canvas.clip_rrect(
+                skia_safe::RRect::new_rect_xy(bounds, radius, radius),
+                None,
+                true,
+            );
+        } else {
+            canvas.clip_rect(bounds, None, false);
+        }
         canvas.translate((left as f32, top as f32));
         let App {
             document,
@@ -736,19 +830,21 @@ impl App {
             page_id,
             viewport,
             play,
+            replay,
             ..
         } = self;
-        let (graph, play) = (document.graph(), play.as_deref());
+        let play = play.as_deref();
+        let (graph, render, screen) = match replay {
+            Some(replay) => {
+                let (graph, render) = replay.picture();
+                (graph, render, None)
+            }
+            None => (document.graph(), render, screen),
+        };
         let size = (width as i32, height as i32);
         let staged = render.draw_pane(canvas, graph, page_id, viewport, dpr, play, &pane.id, size);
         if let Some(screen) = screen.filter(|_| !staged) {
-            render.draw_overlays_in(
-                canvas,
-                document.graph(),
-                &screen,
-                (left as i32, top as i32),
-                size,
-            );
+            render.draw_overlays_in(canvas, graph, &screen, (left as i32, top as i32), size);
         }
         canvas.restore();
     }

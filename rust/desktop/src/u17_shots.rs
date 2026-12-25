@@ -75,10 +75,13 @@ pub fn show(_shell: &Rc<RefCell<shell::Shell>>, name: &str) -> Result<(), String
         }
         "opentype" => {
             scene.text("Inter")?;
+            // A part of the properties shows once it is ticked in their "..." menu.
+            scene.shell.borrow_mut().toggle_part("text");
             reveal("More font features", 383.0)?;
         }
         "opentype-all" => {
             scene.text("Inter")?;
+            scene.shell.borrow_mut().toggle_part("text");
             fonts.set_own_open(true);
             reveal("More font features", 255.0)?;
         }
@@ -159,6 +162,7 @@ pub fn show(_shell: &Rc<RefCell<shell::Shell>>, name: &str) -> Result<(), String
                 "lint-open" => check.invoke_toggle_group("prefer-auto-layout".into()),
                 "lint-rules" => press("Rules", AccessibleRole::Button)?,
                 "lint-hover" => {
+                    check.invoke_toggle_group("touch-target-size".into());
                     let row = find("Close button", AccessibleRole::Button)?;
                     let at = row.absolute_position();
                     window.window().dispatch_event(WindowEvent::PointerMoved {
@@ -212,6 +216,9 @@ pub fn show(_shell: &Rc<RefCell<shell::Shell>>, name: &str) -> Result<(), String
             } else {
                 730.0
             };
+            if name == "export-empty" {
+                scene.shell.borrow_mut().toggle_part("exports");
+            }
             reveal("Add export", y)?;
         }
         other => return Err(format!("unknown state {other:?}")),

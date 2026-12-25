@@ -18,9 +18,11 @@ const PICTURES: usize = 12;
 /// A picture's edge: the 32px tile on a screen with two pixels to a point.
 const PICTURE_SIZE: f64 = 64.0;
 /// The panel's largest height, its heading with the search field, and the heights of a line.
-const MAX_HEIGHT: f32 = 384.0;
-const HEAD: f32 = 80.0;
-const GROUP: f32 = 19.0;
+const MAX_HEIGHT: f32 = 440.0;
+const HEAD: f32 = 90.0;
+const GROUP: f32 = 24.0;
+/// How wide the picker is (`CompPicker`).
+pub(super) const WIDTH: f32 = 280.0;
 const GROUP_GAP: f32 = 8.0;
 
 /// One choice.
@@ -258,8 +260,8 @@ impl Open {
         let mut top = 0.0;
         for (at, line) in self.shown.iter().enumerate() {
             let height = match line {
-                Some(_) if self.compact => 28.0,
-                Some(_) => 40.0,
+                Some(_) if self.compact => 34.0,
+                Some(_) => 48.0,
                 None if at == 0 => GROUP,
                 None => GROUP + GROUP_GAP,
             };
@@ -291,7 +293,6 @@ impl Open {
                         label: group
                             .and_then(|index| self.items[index].group.as_deref())
                             .unwrap_or_default()
-                            .to_uppercase()
                             .into(),
                         ..CompItem::default()
                     };
@@ -326,10 +327,10 @@ impl Shell {
         comp.set_picker_compact(spec.compact);
         comp.set_picker_footer(ModelRc::new(VecModel::from(spec.footer)));
         if spec.below {
-            comp.set_picker_x(x + width - 256.0);
+            comp.set_picker_x(x + width - WIDTH);
             comp.set_picker_y(y + height + BESIDE);
         } else {
-            comp.set_picker_x(x + width + BESIDE);
+            comp.set_picker_x(self.beside(x, width, WIDTH));
             comp.set_picker_y(y);
         }
         self.components.borrow_mut().picker = Some(Open {
@@ -446,7 +447,7 @@ impl Shell {
         let (top, height) = open.place(next);
         let actions = comp.get_picker_footer().row_count() as f32;
         let footer = if actions > 0.0 {
-            9.0 + 24.0 * actions
+            14.0 + 34.0 * actions
         } else {
             0.0
         };

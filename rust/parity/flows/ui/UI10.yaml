@@ -5,7 +5,10 @@ id_session: 7
 chrome: true
 viewport: { width: 1280, height: 800, scale: 2, pan: [0, 0], zoom: 1 }
 steps:
-  - click: { role: button, label: "Design" }
+  - web:
+      - click: { role: button, label: "Design" }
+  - native:
+      - click: { role: tab, label: "Design" }
   - wait: 500
   # The empty part of the Card instance; its exposed nested Button shows its properties.
   - pointer: { click: [410, 300] }
@@ -25,6 +28,9 @@ steps:
   - wait: 400
   - expect: [doc, canvas]
   # A layer override as well: component property values alone leave "Reset all changes" disabled.
+  - native:
+      - click: { role: button, label: More actions, region: Properties }
+      - click: { role: menuitem, label: Appearance }
   - field: { region: Appearance, label: Opacity, value: 50 }
   - wait: 400
   - expect: [doc, canvas]

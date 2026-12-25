@@ -1,0 +1,206 @@
+// The type of the selected texts: font, size and lines as drawn, the rest behind the "..." menu.
+
+import { Lang } from "language.slint";
+import { Theme, Space } from "theme.slint";
+import { Comp } from "components-state.slint";
+import { OverrideMark } from "components.slint";
+import { UI5 } from "ui5-state.slint";
+import { Fonts, FontFeatures, MissingFontMark } from "fonts.slint";
+import { Panels, FontAxisRowData } from "panels-state.slint";
+import { TextSizeSegments } from "props-layout.slint";
+import { PropSection, PropHead, PropButton, PropNumber, PropSelect, PropField } from "prop-parts.slint";
+import { StyleField } from "props-style.slint";
+import { Vars } from "variables-state.slint";
+import { Num } from "number-field.slint";
+import { Segments, Slider, RoundButton } from "parts/all.slint";
+
+export component FontSection inherits PropSection {
+    title: Lang.t("panels", "typography", "Typography");
+    PropHead {
+        text: Lang.t("native", "panelFontHeading", "Font");
+        OverrideMark { group: "text"; on: Comp.marks.text; }
+        if Fonts.missing-label != "": MissingFontMark { }
+        PropButton {
+            icon: Panels.bound-font-family ? @image-url("icons/diamond.svg") : @image-url("icons/diamond-plus.svg");
+            label: Lang.t("panels", "applyVariable", "Apply variable");
+            tip: Vars.bound-of("str:fontFamily", Vars.bound-seq).state == 1 ? Vars.bound-of("str:fontFamily", Vars.bound-seq).name : self.label;
+            clicked => {
+                Vars.pick-beside = self.absolute-position.x + self.width + 10px;
+                Vars.pick-open-for("str:fontFamily", self.absolute-position.y);
+            }
+        }
+        PropButton { icon: @image-url("icons/settings.svg"); label: Lang.t("fonts", "settingsTitle", "Font settings"); clicked => { Panels.action("font-settings"); } }
+    }
+    PropSelect {
+        label: Lang.t("panels", "fontFamily", "Font family");
+        value: Panels.font-family;
+        open(x, y, width) => { Panels.open-fonts(y); }
+    }
+    HorizontalLayout {
+        spacing: Space.field;
+        PropSelect { label: Lang.t("panels", "fontWeight", "Font weight"); value: Panels.font-weight; menu: "font-weight"; }
+        PropNumber { max-width: 90px; narrow: true; label: Lang.t("panels", "fontSize", "Font size"); value: Panels.font-size; field-id: "font-size"; binds: "num:fontSize"; is-bound: Panels.bound-font-size; }
+    }
+    HorizontalLayout {
+        spacing: Space.field;
+        PropNumber {
+            narrow: true;
+            label: Lang.t("panels", "lineHeight", "Line height");
+            prefix: Lang.t("native", "panelLineShort", "Line");
+            value: Panels.line-height-auto ? "Auto" : Panels.line-height;
+            field-id: "line-height";
+            menu: self.hovered || self.editing ? "line-height-mode" : "";
+            binds: "num:lineHeight";
+            is-bound: Panels.bound-line-height;
+        }
+        PropNumber {
+            narrow: true;
+            label: Lang.t("panels", "letterSpacing", "Letter spacing");
+            prefix: Lang.t("native", "panelLetterShort", "Letter");
+            value: Panels.letter-spacing;
+            suffix: Panels.letter-spacing-suffix;
+            field-id: "letter-spacing";
+            binds: "num:letterSpacing";
+            is-bound: Panels.bound-letter-spacing;
+        }
+    }
+}
+
+export component TextAlignSection inherits PropSection {
+    title: Lang.t("panels", "textAlignment", "Text alignment");
+    PropHead { text: Lang.t("native", "panelAlignHeading", "Align"); }
+    Segments {
+        label: Lang.t("panels", "textAlignment", "Text alignment");
+        items: [
+            { icon: @image-url("icons/align-left.svg"), label: Lang.t("panels", "alignLeft", "Align left") },
+            { icon: @image-url("icons/align-center.svg"), label: Lang.t("panels", "alignCenterHorizontally", "Align center") },
+            { icon: @image-url("icons/align-right.svg"), label: Lang.t("panels", "alignRight", "Align right") },
+            { icon: @image-url("icons/align-justify.svg"), label: Lang.t("native", "justify", "Justify") },
+        ];
+        selected: Panels.text-align;
+        chosen(index) => { Panels.action("text-align:" + index); }
+    }
+    if Panels.show-text-resize: TextSizeSegments { }
+}
+
+export component TextStyleSection inherits PropSection {
+    title: Lang.t("native", "panelStyleHeading", "Style");
+    PropHead { title: root.title; }
+    StyleField {
+        kind: "text";
+        label: Lang.t("panels", "textStyle", "Text style");
+        value: Panels.text-style-label;
+        can-edit: Panels.text-style-can-edit;
+        can-create: Panels.text-style-can-create;
+    }
+}
+
+component AxisField inherits VerticalLayout {
+    in property <FontAxisRowData> axis;
+    property <string> id: "font-axis:" + root.axis.tag;
+    property <bool> sliding;
+    spacing: Space.field;
+    PropNumber {
+        label: root.axis.label;
+        prefix: root.axis.label;
+        value: root.axis.optical-auto ? "Auto" : root.axis.value-text;
+        numeric: !root.axis.optical-auto;
+        field-id: root.id;
+        menu: root.axis.is-opsz ? "optical-size-mode" : "";
+    }
+    if !root.axis.optical-auto: Slider {
+        label: root.axis.label;
+        minimum: root.axis.min;
+        maximum: root.axis.max;
+        step: max(0.001, root.axis.step);
+        value: root.axis.value;
+        changing(value) => {
+            if (!root.sliding) {
+                root.sliding = true;
+                Num.begin(root.id, root.axis.value-text, "");
+            }
+            Num.typed(root.id, value);
+        }
+        settled(value) => {
+            if (root.sliding) {
+                root.sliding = false;
+                Num.commit(root.id, value);
+            } else {
+                Panels.field(root.id, value);
+            }
+        }
+    }
+}
+
+/// Everything else a text can have.
+export component TextDetailsSection inherits PropSection {
+    title: Lang.t("native", "panelTextDetails", "Text details");
+    PropHead { title: root.title; }
+    for axis in Panels.font-axes: AxisField { axis: axis; }
+    HorizontalLayout {
+        alignment: space-between;
+        accessible-role: groupbox;
+        accessible-label: Lang.t("panels", "textFormatting", "Text formatting");
+        for face in [
+            { icon: @image-url("icons/bold.svg"), label: Lang.t("menu", "bold", "Bold"), on: Panels.text-bold, id: "text-bold" },
+            { icon: @image-url("icons/italic.svg"), label: Lang.t("menu", "italic", "Italic"), on: Panels.text-italic, id: "text-italic" },
+            { icon: @image-url("icons/underline.svg"), label: Lang.t("menu", "underline", "Underline"), on: Panels.text-underline, id: "text-underline" },
+            { icon: @image-url("icons/strikethrough.svg"), label: Lang.t("menu", "strikethrough", "Strikethrough"), on: Panels.text-strikethrough, id: "text-strikethrough" },
+        ]: RoundButton { icon-size: 15px; strong: true; icon: face.icon; label: face.label; on: face.on; clicked => { Panels.action(face.id); } }
+        RoundButton {
+            icon-size: 15px;
+            strong: true;
+            icon: @image-url("icons/link.svg");
+            label: UI5.link-present ? Lang.t("editor", "editTextLink", "Edit link") : Lang.t("menu", "addLink", "Add link");
+            on: UI5.link-present;
+            clicked => { UI5.link-open-editor(); }
+        }
+    }
+    PropField {
+        text: Lang.t("panels", "verticalTextAlignment", "Vertical text alignment");
+        Segments {
+            label: Lang.t("panels", "verticalTextAlignment", "Vertical text alignment");
+            items: [
+                { icon: @image-url("icons/align-vertical-justify-start.svg"), label: Lang.t("panels", "alignTop", "Align top") },
+                { icon: @image-url("icons/align-vertical-justify-center.svg"), label: Lang.t("panels", "alignCenterVertically", "Align center vertically") },
+                { icon: @image-url("icons/align-vertical-justify-end.svg"), label: Lang.t("panels", "alignBottom", "Align bottom") },
+            ];
+            selected: Panels.text-valign;
+            chosen(index) => { Panels.action("text-valign:" + index); }
+        }
+    }
+    HorizontalLayout {
+        spacing: Space.field;
+        PropField { text: Lang.t("panels", "direction", "Direction"); PropSelect { label: Lang.t("panels", "direction", "Direction"); value: Panels.text-dir-label; menu: "text-direction"; } }
+        PropField { text: Lang.t("panels", "textCase", "Text case"); PropSelect { label: Lang.t("panels", "textCase", "Text case"); value: Panels.text-case-label; menu: "text-case"; } }
+    }
+    HorizontalLayout {
+        spacing: Space.field;
+        PropField { text: Lang.t("panels", "truncation", "Truncation"); PropSelect { label: Lang.t("panels", "truncation", "Truncation"); value: Panels.text-trunc-label; menu: "text-truncation"; } }
+        if Panels.text-trunc-ending: PropField { text: Lang.t("panels", "maxLines", "Maximum lines"); PropNumber { label: Lang.t("panels", "maxLines", "Maximum lines"); value: Panels.text-max-lines; field-id: "text-max-lines"; } }
+    }
+    PropField {
+        text: Lang.t("panels", "listsAndParagraphs", "Lists and paragraphs");
+        HorizontalLayout {
+            spacing: Space.field;
+            Segments {
+                label: Lang.t("panels", "listStyle", "List style");
+                items: [
+                    { icon: @image-url("icons/minus.svg"), label: Lang.t("panels", "none", "None") },
+                    { icon: @image-url("icons/list.svg"), label: Lang.t("panels", "listBulleted", "Bulleted list") },
+                    { icon: @image-url("icons/list-ordered.svg"), label: Lang.t("panels", "listNumbered", "Numbered list") },
+                ];
+                selected: Panels.text-list-type;
+                chosen(index) => { Panels.action("text-list-type:" + index); }
+            }
+            VerticalLayout { alignment: center; PropButton { icon: @image-url("icons/list-indent-decrease.svg"); label: Lang.t("panels", "hangingLists", "Hanging lists"); on: Panels.text-hanging-list; clicked => { Panels.action("text-hanging-list"); } } }
+        }
+    }
+    HorizontalLayout {
+        spacing: Space.field;
+        PropNumber { narrow: true; label: Lang.t("panels", "paragraphSpacing", "Paragraph spacing"); icon: @image-url("icons/pilcrow.svg"); value: Panels.text-paragraph-spacing; field-id: "text-paragraph-spacing"; binds: "num:paragraphSpacing"; }
+        PropNumber { narrow: true; label: Lang.t("panels", "paragraphIndent", "Paragraph indent"); icon: @image-url("icons/arrow-right-to-line.svg"); value: Panels.text-paragraph-indent; field-id: "text-paragraph-indent"; binds: "num:paragraphIndent"; }
+    }
+    if Panels.text-list-type > 0: PropNumber { label: Lang.t("panels", "listSpacing", "List spacing"); icon: @image-url("icons/between-vertical-start.svg"); value: Panels.text-list-spacing; field-id: "text-list-spacing"; }
+    FontFeatures { }
+}

@@ -1,0 +1,254 @@
+// The search for everything, in the middle of the window: commands, layers and notes at once, and the value a command
+// takes typed in place. `src/shell.rs` fills the rows.
+
+import { Lang } from "language.slint";
+import { DialogKeys } from "dialog-keys.slint";
+import { Theme, Type, Radius, Shadow, BodyText, StrongText, SmallText, Glyph, KeyCap, Line, RoundButton, AgentLogo } from "parts/all.slint";
+
+/// A row of the command search: the name of a group, or something to choose.
+export struct PaletteRow {
+    header: bool,
+    id: string,
+    label: string,
+    icon: image,
+    has-icon: bool,
+    keys: [string],
+    disabled: bool,
+    /// Where a layer or a page is, or how a note stands: quiet at the end of the row.
+    description: string,
+    y: length,
+    height: length,
+    /// The command takes a value, which stands in the row and can be typed over.
+    takes-value: bool,
+    value: string,
+    /// The agent a note went to.
+    agent: string,
+}
+
+component PaletteItem inherits Rectangle {
+    in property <PaletteRow> data;
+    in property <bool> on;
+    callback run();
+    callback hover();
+    callback value-edited(string);
+    callback value-done();
+    callback value-left();
+    border-radius: Radius.field;
+    background: root.on ? Theme.selected : transparent;
+    accessible-role: list-item;
+    accessible-label: root.data.label;
+    accessible-enabled: !root.data.disabled;
+    accessible-item-selected: root.on;
+    accessible-action-default => { root.run(); }
+    TouchArea {
+        mouse-cursor: root.data.disabled ? default : pointer;
+        moved => { root.hover(); }
+        clicked => { root.run(); }
+    }
+    HorizontalLayout {
+        padding-left: 12px;
+        padding-right: 12px;
+        spacing: 12px;
+        VerticalLayout {
+            alignment: center;
+            Glyph { size: 18px; source: root.data.icon; ink: root.data.disabled ? Theme.disabled : root.on ? Theme.ink : Theme.ink-2; }
+        }
+        BodyText {
+            horizontal-stretch: 1;
+            text: root.data.label;
+            font-size: Type.row;
+            font-weight: root.on ? Theme.weight-semibold : Theme.weight-regular;
+            color: root.data.disabled ? Theme.disabled : Theme.ink;
+        }
+        if root.data.agent != "": VerticalLayout { alignment: center; AgentLogo { agent: root.data.agent; size: 18px; } }
+        if root.data.description != "": SmallText { max-width: 200px; text: root.data.description; }
+        if root.data.takes-value: VerticalLayout {
+            alignment: center;
+            Rectangle {
+                width: max(41px, value.preferred-width + 24px);
+                height: 30px;
+                border-radius: Radius.row;
+                border-width: root.on || value.has-focus ? 2px : 0px;
+                border-color: Theme.accent;
+                background: Theme.panel;
+                value := TextInput {
+                    x: 12px;
+                    width: parent.width - 24px + 1px;
+                    height: 100%;
+                    text: root.data.value;
+                    single-line: true;
+                    input-type: decimal;
+                    vertical-alignment: center;
+                    font-family: Theme.font-ui;
+                    font-size: Type.body;
+                    font-weight: Theme.weight-semibold;
+                    color: Theme.ink;
+                    selection-background-color: Theme.accent.with-alpha(0.35);
+                    accessible-role: text-input;
+                    accessible-label: root.data.label;
+                    accessible-value: self.text;
+                    edited => { root.value-edited(self.text); }
+                    accepted => { root.value-done(); }
+                    changed has-focus => { if (self.has-focus) { root.hover(); self.select-all(); } }
+                    key-pressed(event) => {
+                        if (event.text == Key.Escape || event.text == Key.Backtab) { root.value-left(); return accept; }
+                        reject
+                    }
+                }
+            }
+        }
+        if root.data.keys.length > 0 && !root.data.takes-value: HorizontalLayout {
+            spacing: 4px;
+            for key in root.data.keys: VerticalLayout { alignment: center; KeyCap { text: key; on-inset: root.on; } }
+        }
+        if root.on && root.data.takes-value: VerticalLayout {
+            alignment: center;
+            Rectangle {
+                width: 25px;
+                height: 20px;
+                border-radius: Radius.key;
+                background: Theme.panel;
+                Glyph { size: 13px; source: @image-url("icons/corner-down-left.svg"); ink: Theme.ink; }
+            }
+        }
+    }
+}
+
+export component CommandPalette inherits Rectangle {
+    in property <[PaletteRow]> rows;
+    in property <int> highlighted: -1;
+    in property <string> placeholder;
+    in property <string> search-label;
+    in property <string> palette-label;
+    in property <string> close-label;
+    in property <string> empty-text;
+    in property <string> back-label;
+    in property <bool> nested;
+    in-out property <string> query;
+    in-out property <length> scroll-y;
+    out property <length> list-height: list-view.height;
+    callback query-edited(string);
+    callback move(int);
+    callback run-highlighted();
+    callback run-row(int);
+    callback hover-row(int);
+    callback value-edited(int, string);
+    callback back() -> bool;
+    callback close();
+    public function focus-search() { search.focus(); }
+    property <length> content: root.rows.length == 0 ? 96px : root.rows[root.rows.length - 1].y + root.rows[root.rows.length - 1].height + 20px;
+    background: Theme.scrim;
+    TouchArea {
+        clicked => { root.close(); }
+        scroll-event(event) => { accept }
+    }
+    Rectangle {
+        width: min(640px, root.width - 32px);
+        height: min(root.height - self.y - 24px, 75px + (root.nested ? 28px : 0px) + root.content);
+        x: (root.width - self.width) / 2;
+        y: min(170px, root.height * 0.14 + 20px);
+        background: Theme.panel;
+        border-radius: Radius.dialog;
+        drop-shadow-color: Shadow.dialog-color;
+        drop-shadow-blur: Shadow.dialog-blur;
+        drop-shadow-offset-y: Shadow.dialog-y;
+        accessible-role: groupbox;
+        accessible-label: root.palette-label;
+        TouchArea { }
+        VerticalLayout {
+            HorizontalLayout {
+                height: 74px;
+                padding-left: 24px;
+                padding-right: 20px;
+                spacing: 12px;
+                VerticalLayout { alignment: center; Glyph { size: 20px; source: @image-url("icons/search.svg"); } }
+                Rectangle {
+                    horizontal-stretch: 1;
+                    clip: true;
+                    DialogKeys {
+                        other(event) => {
+                            if (event.text == Key.Escape) {
+                                if (!root.back()) { root.close(); }
+                                return accept;
+                            }
+                            if (event.text == Key.DownArrow) { root.move(1); return accept; }
+                            if (event.text == Key.UpArrow) { root.move(-1); return accept; }
+                            if (event.text == Key.Return) { root.run-highlighted(); return accept; }
+                            if (event.text == Key.Backspace && root.query == "" && root.nested) {
+                                if (root.back()) { return accept; }
+                            }
+                            reject
+                        }
+                        search := TextInput {
+                            text <=> root.query;
+                            width: 100%;
+                            height: 40px;
+                            vertical-alignment: center;
+                            font-family: Theme.font-ui;
+                            font-size: Type.heading;
+                            font-weight: Theme.weight-semibold;
+                            color: Theme.ink;
+                            text-cursor-width: 2px;
+                            selection-background-color: Theme.accent.with-alpha(0.35);
+                            single-line: true;
+                            accessible-role: text-input;
+                            accessible-label: root.search-label;
+                            accessible-value: self.text;
+                            accessible-placeholder-text: root.placeholder;
+                            edited => { root.query-edited(self.text); }
+                        }
+                    }
+                    if root.query == "": BodyText { x: 0; width: 100%; height: 100%; text: root.placeholder; font-size: Type.heading; color: Theme.ink-2; }
+                }
+                VerticalLayout {
+                    alignment: center;
+                    RoundButton { size: 32px; icon: @image-url("icons/x.svg"); label: root.close-label; shortcut: "esc"; tip-side: "bottom"; clicked => { root.close(); } }
+                }
+            }
+            HorizontalLayout { height: 1px; padding-left: 20px; padding-right: 20px; Line { } }
+            if root.nested: HorizontalLayout {
+                height: 28px;
+                padding-left: 24px;
+                SmallText { text: root.back-label; }
+            }
+            list-view := Flickable {
+                vertical-stretch: 1;
+                content-y <=> root.scroll-y;
+                content-height: root.content;
+                accessible-role: list;
+                accessible-label: root.palette-label;
+                for row[index] in root.rows: Rectangle {
+                    x: 10px;
+                    y: 6px + row.y;
+                    width: list-view.width - 20px;
+                    height: row.height;
+                    if row.header: SmallText {
+                        x: 14px;
+                        width: parent.width - 28px;
+                        text: row.label;
+                        font-weight: Theme.weight-semibold;
+                        accessible-role: AccessibleRole.text;
+                        accessible-label: row.label;
+                    }
+                    if !row.header: PaletteItem {
+                        data: row;
+                        on: index == root.highlighted;
+                        run => { root.run-row(index); }
+                        hover => { root.hover-row(index); }
+                        value-edited(text) => { root.value-edited(index, text); }
+                        value-done => { root.run-row(index); }
+                        value-left => { search.focus(); }
+                    }
+                }
+                if root.rows.length == 0: BodyText {
+                    y: 6px;
+                    width: list-view.width;
+                    height: 84px;
+                    text: root.empty-text;
+                    horizontal-alignment: center;
+                    color: Theme.ink-2;
+                }
+            }
+        }
+    }
+}

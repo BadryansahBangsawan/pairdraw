@@ -99,7 +99,7 @@ impl App {
             },
             |fill| fill.color.clone(),
         );
-        let page = pairdraw_renderer::export::page_color(graph, &self.page_id);
+        let page = crate::render::shown_page_color(graph, &self.page_id);
         let foreground = canvas_label_foreground(&background, Some(&page));
         let channel = |value: f64| (value.clamp(0.0, 1.0) * 255.0).round() as u8;
         Some(TitleField {

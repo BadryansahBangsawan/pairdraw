@@ -1,0 +1,341 @@
+// Auto layout as a picture of the layer: a drag at an edge changes the padding there, a drag in the middle the gap, and
+// every number can be typed. All of it goes through the `Num` global, as a number field does, so a drag is one undo step.
+
+import { Lang } from "language.slint";
+import { Theme, Type, Radius } from "theme.slint";
+import { Num } from "number-field.slint";
+import { Panels } from "panels-state.slint";
+import { Corner } from "prop-parts.slint";
+import { BodyText, StrongText, Glyph, FocusEdge, Tip } from "parts/all.slint";
+
+/// A bare number that is dragged or typed: on the picture, or at the end of a heading.
+export component PictureNumber inherits Rectangle {
+    in property <string> label;
+    in property <string> field-id;
+    in property <string> value;
+    in property <image> icon;
+    /// On the accent: the gap.
+    in property <bool> pill;
+    in property <bool> enabled: true;
+    /// `gap` or `padding`: what the canvas shows while the pointer or the caret is here.
+    in property <string> area;
+    in property <bool> upright;
+    /// Counts up to put the caret here (`Panels.spacing-request`).
+    in property <int> request;
+    out property <bool> editing;
+    changed request => { root.edit(); }
+    property <bool> settled;
+    property <int> drag;
+    property <length> last;
+    property <bool> live: root.drag == 2 && Num.scrubbing;
+    property <color> ink: root.pill ? Theme.on-accent : root.enabled ? Theme.ink : Theme.ink-2;
+    width: root.editing ? max(40px, words.preferred-width) : max(26px, words.preferred-width);
+    height: root.pill ? 24px : 20px;
+    border-radius: self.height / 2;
+    background: root.pill ? (touch.has-hover ? Theme.accent-hover : Theme.accent) : root.editing || touch.has-hover ? Theme.selected : transparent;
+    accessible-role: spinbox;
+    accessible-label: root.label;
+    accessible-value: root.shown(root.value);
+    accessible-enabled: root.enabled;
+    accessible-action-set-value(text) => { Num.set-value(root.field-id, text); }
+    pure function shown(value: string) -> string {
+        return value == "Mixed" ? Lang.t("panels", "mixed", "Mixed") : value == "Auto" ? Lang.t("panels", "auto", "Auto") : value;
+    }
+    function edit() {
+        if (root.enabled && !root.editing) {
+            root.settled = false;
+            root.editing = true;
+            Num.editing = true;
+            if (root.area != "") { Panels.spacing-focused(root.field-id, true); }
+        }
+    }
+    function finish(text: string, refocus: bool) {
+        if (!root.settled) {
+            root.settled = true;
+            root.editing = false;
+            Num.editing = false;
+            Num.commit(root.field-id, text);
+            if (root.area != "") { Panels.spacing-focused(root.field-id, false); }
+            if (refocus) { Num.focus-canvas(); }
+        }
+    }
+    FocusScope {
+        enabled: root.enabled && !root.editing;
+        focus-on-click: false;
+        changed has-focus => { if (self.has-focus) { root.edit(); } }
+    }
+    // The words lie in it, so the pointer over the caret is still over the number.
+    touch := TouchArea {
+        enabled: root.enabled;
+        mouse-cursor: root.upright ? ns-resize : ew-resize;
+        changed has-hover => { if (root.area != "") { Panels.spacing-hovered(root.field-id, self.has-hover); } }
+        pointer-event(event) => {
+            if (root.editing) { return; }
+            if (event.kind == PointerEventKind.down && event.button == PointerEventButton.left) {
+                Num.press();
+                root.drag = 1;
+                root.last = root.upright ? self.mouse-y : self.mouse-x;
+            } else if (event.kind == PointerEventKind.up && event.button == PointerEventButton.left) {
+                if (root.drag == 1) { root.edit(); } else if (root.drag == 2) { Num.scrub-end(); }
+                root.drag = 0;
+            } else if (event.kind == PointerEventKind.cancel) {
+                if (root.drag == 2) { Num.scrub-cancel(); }
+                root.drag = 0;
+            }
+        }
+        moved => {
+            if (root.drag == 1 && (abs(self.mouse-x - self.pressed-x) > 2px || abs(self.mouse-y - self.pressed-y) > 2px)) {
+                root.drag = 2;
+                Num.scrub-start(root.field-id, root.value, "");
+            }
+            if (root.drag == 2) { Num.scrub(((root.upright ? self.mouse-y : self.mouse-x) - root.last) / 1px); }
+            root.last = root.upright ? self.mouse-y : self.mouse-x;
+        }
+        words := HorizontalLayout {
+            padding-left: root.pill ? 8px : 5px;
+            padding-right: self.padding-left;
+            spacing: 5px;
+            alignment: center;
+            if root.icon.width > 0: VerticalLayout { alignment: center; Glyph { size: 12px; source: root.icon; ink: root.ink; } }
+            if !root.editing: StrongText {
+                text: root.live ? Num.scrub-text : root.shown(root.value);
+                font-size: root.pill || root.area != "" ? Type.small : Type.body;
+                color: root.ink;
+            }
+            if root.editing: TextInput {
+                min-width: 22px;
+                horizontal-alignment: center;
+                vertical-alignment: center;
+                single-line: true;
+                font-family: Theme.font-ui;
+                font-size: Type.small;
+                font-weight: Theme.weight-semibold;
+                color: root.ink;
+                selection-background-color: root.pill ? Theme.on-accent : Theme.accent.with-alpha(0.35);
+                selection-foreground-color: root.pill ? Theme.accent : Theme.ink;
+                accessible-role: AccessibleRole.none;
+                init => {
+                    self.text = Num.begin(root.field-id, root.value, "");
+                    self.focus();
+                    self.select-all();
+                }
+                edited => { Num.typed(root.field-id, self.text); }
+                key-pressed(event) => {
+                    if (event.text == Key.Escape) {
+                        root.settled = true;
+                        root.editing = false;
+                        Num.editing = false;
+                        Num.cancel(root.field-id);
+                        if (root.area != "") { Panels.spacing-focused(root.field-id, false); }
+                        Num.focus-canvas();
+                        return accept;
+                    }
+                    if (event.text == Key.UpArrow || event.text == Key.DownArrow) {
+                        self.text = Num.step(root.field-id, self.text, event.text == Key.UpArrow, event.modifiers.shift, event.modifiers.alt);
+                        return accept;
+                    }
+                    reject
+                }
+                accepted => { root.finish(self.text, true); }
+                changed has-focus => { if (!self.has-focus) { root.finish(self.text, false); } }
+            }
+        }
+    }
+    if root.editing: Rectangle { border-radius: root.border-radius; border-width: 2px; border-color: root.pill ? Theme.on-accent : Theme.accent; }
+    Tip { label: root.label; hovered: touch.has-hover; pressed: touch.pressed; }
+}
+
+/// An edge of the picture that is dragged: towards the middle the padding grows.
+component Band inherits TouchArea {
+    in property <string> field-id;
+    in property <string> value;
+    in property <bool> upright;
+    /// -1 at the right and the bottom, where inwards is backwards.
+    in property <int> way: 1;
+    property <bool> moving;
+    property <length> last;
+    mouse-cursor: root.upright ? ns-resize : ew-resize;
+    changed has-hover => { Panels.spacing-hovered("padding", self.has-hover); }
+    Rectangle { background: root.has-hover || root.moving ? Theme.accent.with-alpha(0.16) : transparent; }
+    pointer-event(event) => {
+        if (event.kind == PointerEventKind.down && event.button == PointerEventButton.left) {
+            Num.press();
+            root.last = root.upright ? self.mouse-y : self.mouse-x;
+        } else if (event.kind == PointerEventKind.up && root.moving) {
+            root.moving = false;
+            Num.scrub-end();
+        } else if (event.kind == PointerEventKind.cancel && root.moving) {
+            root.moving = false;
+            Num.scrub-cancel();
+        }
+    }
+    moved => {
+        if (!root.moving && (abs(self.mouse-x - self.pressed-x) > 2px || abs(self.mouse-y - self.pressed-y) > 2px)) {
+            root.moving = true;
+            Num.scrub-start(root.field-id, root.value, "");
+        }
+        if (root.moving) { Num.scrub(((root.upright ? self.mouse-y : self.mouse-x) - root.last) / 1px * root.way); }
+        root.last = root.upright ? self.mouse-y : self.mouse-x;
+    }
+}
+
+export component LayoutPicture inherits Rectangle {
+    /// 1 down, 2 across, 3 a grid.
+    property <int> flow: Panels.layout-flow;
+    property <bool> four: Panels.individual-padding;
+    property <length> box-width: root.width - 68px;
+    property <length> middle: 34px + 26px + (root.box-width - 52px) / 2;
+    /// Beside a gap at the left the paddings of the sides stand lower.
+    property <length> side-y: root.flow == 1 || root.flow == 3 ? 87px : 64px;
+    property <string> gap: Panels.gap-mode == 1 ? "Auto" : Panels.gap;
+    height: 148px;
+    border-radius: Radius.card;
+    background: Theme.inset;
+    clip: true;
+    accessible-role: groupbox;
+    accessible-label: Lang.t("panels", "spacing", "Spacing");
+    Rectangle { x: 34px; y: 30px; width: root.box-width; height: 88px; border-radius: Radius.field; background: Theme.panel; }
+    Band { x: 34px; y: 52px; width: 26px; height: 44px; field-id: root.four ? "pad-l" : "pad-h"; value: root.four ? Panels.pad-l : Panels.pad-h; }
+    Band { x: root.width - 60px; y: 52px; width: 26px; height: 44px; way: -1; field-id: root.four ? "pad-r" : "pad-h"; value: root.four ? Panels.pad-r : Panels.pad-h; }
+    Band { x: 60px; y: 30px; width: root.box-width - 52px; height: 22px; upright: true; field-id: root.four ? "pad-t" : "pad-v"; value: root.four ? Panels.pad-t : Panels.pad-v; }
+    Band { x: 60px; y: 96px; width: root.box-width - 52px; height: 22px; upright: true; way: -1; field-id: root.four ? "pad-b" : "pad-v"; value: root.four ? Panels.pad-b : Panels.pad-v; }
+    // The dashed edge of the content.
+    Path {
+        x: 60px;
+        y: 52px;
+        width: root.box-width - 52px;
+        height: 44px;
+        viewbox-width: self.width / 1px;
+        viewbox-height: 44;
+        stroke: Theme.control;
+        stroke-width: 1.5px;
+        stroke-dash-array: [4px, 3px];
+        accessible-role: AccessibleRole.none;
+        MoveTo { x: 10; y: 1; }
+        LineTo { x: root.box-width / 1px - 62; y: 1; }
+        ArcTo { x: root.box-width / 1px - 53; y: 10; radius-x: 9; radius-y: 9; sweep: true; }
+        LineTo { x: root.box-width / 1px - 53; y: 34; }
+        ArcTo { x: root.box-width / 1px - 62; y: 43; radius-x: 9; radius-y: 9; sweep: true; }
+        LineTo { x: 10; y: 43; }
+        ArcTo { x: 1; y: 34; radius-x: 9; radius-y: 9; sweep: true; }
+        LineTo { x: 1; y: 10; }
+        ArcTo { x: 10; y: 1; radius-x: 9; radius-y: 9; sweep: true; }
+        Close { }
+    }
+    if root.flow == 2 || root.flow == 0: Rectangle {
+        x: 60px;
+        y: 52px;
+        width: root.box-width - 52px;
+        height: 44px;
+        Rectangle { x: 10px; width: 24px; height: 24px; border-radius: Corner.small; background: Theme.accent; }
+        Rectangle { x: 36px; width: 8px; height: 28px; border-radius: self.width / 2; background: Theme.accent-soft; }
+        Rectangle { x: 46px; width: parent.width - 56px; height: 24px; border-radius: Corner.small; background: Theme.ink; }
+    }
+    if root.flow == 1: Rectangle {
+        x: 60px;
+        y: 52px;
+        width: root.box-width - 52px;
+        height: 44px;
+        Rectangle { x: 10px; y: 6px; width: parent.width - 20px; height: 13px; border-radius: Corner.tiny; background: Theme.accent; }
+        Rectangle { x: 8px; y: 20px; width: parent.width - 16px; height: 4px; border-radius: self.height / 2; background: Theme.accent-soft; }
+        Rectangle { x: 10px; y: 25px; width: parent.width - 20px; height: 13px; border-radius: Corner.tiny; background: Theme.ink; }
+    }
+    if root.flow == 3: Rectangle {
+        x: 60px;
+        y: 52px;
+        width: root.box-width - 52px;
+        height: 44px;
+        for i in 4: Rectangle {
+            x: mod(i, 2) == 0 ? 10px : parent.width / 2 + 2px;
+            y: i < 2 ? 6px : 24px;
+            width: parent.width / 2 - 12px;
+            height: 14px;
+            border-radius: Corner.tiny;
+            background: i == 0 ? Theme.accent : Theme.ink;
+        }
+    }
+    // From each gap to its number.
+    if root.flow != 1: Rectangle { x: (root.flow == 3 ? root.middle : 100px) - 0.75px; y: 24px; width: 1.5px; height: 34px; background: Theme.accent; }
+    if root.flow == 1 || root.flow == 3: Rectangle { x: 40px; y: 73.25px; width: 30px; height: 1.5px; background: Theme.accent; }
+    PictureNumber {
+        x: root.middle - self.width / 2;
+        y: 31px;
+        area: "padding";
+        upright: true;
+        label: Lang.t("native", "topPadding", "Top padding");
+        field-id: root.four ? "pad-t" : "pad-v";
+        value: root.four ? Panels.pad-t : Panels.pad-v;
+    }
+    PictureNumber {
+        x: root.middle - self.width / 2;
+        y: 97px;
+        area: "padding";
+        upright: true;
+        label: Lang.t("native", "bottomPadding", "Bottom padding");
+        field-id: root.four ? "pad-b" : "pad-v";
+        value: root.four ? Panels.pad-b : Panels.pad-v;
+    }
+    PictureNumber {
+        x: 47px - self.width / 2;
+        y: root.side-y;
+        area: "padding";
+        label: Lang.t("native", "leftPadding", "Left padding");
+        field-id: root.four ? "pad-l" : "pad-h";
+        value: root.four ? Panels.pad-l : Panels.pad-h;
+    }
+    PictureNumber {
+        x: root.width - 47px - self.width / 2;
+        y: root.side-y;
+        area: "padding";
+        label: Lang.t("native", "rightPadding", "Right padding");
+        field-id: root.four ? "pad-r" : "pad-h";
+        value: root.four ? Panels.pad-r : Panels.pad-h;
+    }
+    if root.flow == 2 || root.flow == 0: PictureNumber {
+        x: 100px - self.width / 2;
+        y: 2px;
+        pill: true;
+        area: "gap";
+        icon: @image-url("icons/move-horizontal.svg");
+        label: Panels.gap-label;
+        field-id: "gap";
+        request: Panels.spacing-request;
+        value: root.gap;
+        enabled: Panels.gap-mode != 1;
+    }
+    if root.flow == 1: PictureNumber {
+        x: 4px;
+        y: 62px;
+        pill: true;
+        upright: true;
+        area: "gap";
+        icon: @image-url("icons/move-vertical.svg");
+        label: Panels.gap-label;
+        field-id: "gap";
+        request: Panels.spacing-request;
+        value: root.gap;
+        enabled: Panels.gap-mode != 1;
+    }
+    if root.flow == 3: PictureNumber {
+        x: root.middle - self.width / 2;
+        y: 2px;
+        pill: true;
+        area: "gap";
+        icon: @image-url("icons/move-horizontal.svg");
+        label: Lang.t("panels", "horizontalGap", "Horizontal gap");
+        field-id: "grid-col-gap";
+        request: Panels.spacing-request;
+        value: Panels.grid-col-gap;
+    }
+    if root.flow == 3: PictureNumber {
+        x: 4px;
+        y: 62px;
+        pill: true;
+        upright: true;
+        area: "gap";
+        icon: @image-url("icons/move-vertical.svg");
+        label: Lang.t("panels", "verticalGap", "Vertical gap");
+        field-id: "grid-row-gap";
+        value: Panels.grid-row-gap;
+    }
+}

@@ -1,10 +1,10 @@
 // The state of prototyping: the preview pill's (`preview.slint`), and the design panel's Prototype section (`PrototypeSection.vue`, `PrototypeValueEditor.vue`): the rows
 // `rust/desktop/src/shell/prototype/section.rs` lays out and answers. The controls that draw a row are the
-// panel's own (`panels.slint`).
+// panel's own (`props-prototype.slint`).
 
-/// One control of the section, placed in the 232 px wide section body.
+/// One control of the section, placed in a section body 236 px wide.
 export struct ProtoRowData {
-    /// `select`, `number`, `text`, `minus`, `caption`, `hint`, `link`, `box` or `line`.
+    /// `heading`, `when`, `dest`, `motion`, `curve`, `select`, `number`, `text`, `minus`, `caption`, `hint`, `link`, `box` or `line`.
     kind: string,
     /// The menu, field or action the control answers to.
     id: string,
@@ -16,6 +16,10 @@ export struct ProtoRowData {
     label: string,
     value: string,
     suffix: string,
+    /// The frame a destination shows.
+    picture: image,
+    /// The two handles of a motion's curve, x and y from 0 to 1.
+    curve: [float],
 }
 
 export global Proto {
@@ -23,6 +27,8 @@ export global Proto {
     in property <bool> has-targets;
     in property <[ProtoRowData]> rows;
     in property <length> body-height;
+    /// The layer's only interaction, which "Remove link" takes away; empty for none or several.
+    in property <string> only;
 
     /// The document in front plays its prototype: its stage has the canvas to itself.
     in property <bool> previewing;

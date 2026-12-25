@@ -30,6 +30,15 @@ pub fn format_date_time(iso: &str) -> String {
     super::dates::date_time(utc.with_timezone(&chrono::Local), &super::locale())
 }
 
+/// The moment `iso` names, on this computer's clock.
+pub(super) fn local_time(iso: &str) -> Option<chrono::DateTime<chrono::Local>> {
+    let ms = app_documents::recent::date_time_ms(iso);
+    (ms.is_finite() && ms != 0.0)
+        .then(|| chrono::DateTime::from_timestamp_millis(ms as i64))
+        .flatten()
+        .map(|utc| utc.with_timezone(&chrono::Local))
+}
+
 /// `params()` messages fill their `{name}` slots.
 pub(super) fn fill(template: &str, name: &str, value: &str) -> String {
     template.replace(&format!("{{{name}}}"), value)
@@ -53,6 +62,7 @@ impl Shell {
             self.refresh_export_preview();
         }
         self.follow_play();
+        self.refresh_agents();
     }
 
     /// Another document is about to come to the front (`WorkspaceView.vue` is keyed by tab, so
@@ -86,6 +96,8 @@ impl Shell {
     pub(super) fn after_tab_change(&mut self) {
         // Another tab coming to the front leaves the name as it was.
         self.renaming_tab = None;
+        self.close_damaged();
+        self.follow_frame();
         self.workspace.borrow_mut().carry_pane_origins();
         self.refresh_workspace();
         (self.redraw)();
@@ -176,8 +188,15 @@ impl Shell {
         let documents = workspace.recent_documents();
         let sort = workspace.recent_sort();
         let grid = workspace.home_view() == "grid";
+        let in_sight = !workspace.registry.shows_document();
         drop(workspace);
         let query = app_documents::recent::locale_lowercase(self.home_query.trim(), &locale);
+        // While the search looks inside the files, all of them stay listed.
+        let query = if self.home_places.scope == super::home_place::FILES {
+            query
+        } else {
+            String::new()
+        };
         let no_match = |none: bool| {
             if none && !query.is_empty() {
                 fill(
@@ -199,6 +218,13 @@ impl Shell {
             }
             // Without any entry the search says so too, as the TypeScript sections do.
             window.set_home_no_match(no_match[usize::from(entries.is_empty())].as_str().into());
+            // Behind a document nobody sees the files: an edit does not lay them out again.
+            if in_sight && self.home_place() == home_lists::DRAFTS {
+                let listed = self.listed_drafts(&entries);
+                self.place_home_files(listed, true, grid);
+            } else if in_sight {
+                self.refresh_home_systems(&query, &entries);
+            }
             window.set_home_entries(home_lists::entries_model(entries));
             window.set_home_has_files(any);
             window.set_home_grid(grid);
@@ -273,11 +299,50 @@ impl Shell {
         window.set_home_sort_options(ModelRc::new(VecModel::from(sort_labels)));
         window.set_home_sort_selected(sort_at as i32);
         window.set_home_no_match(no_match.into());
+        if !in_sight {
+            window.set_home_open_error(self.home_open_error.as_str().into());
+            return;
+        }
+        let by_time = sort != "name";
+        let pinned = self.pinned_files();
+        let everything = app_documents::sort_recent_documents(&documents, &sort, &locale);
+        let listed = everything
+            .iter()
+            .map(|document| {
+                let used = if sort == "created" {
+                    document.created_at()
+                } else {
+                    document.updated_at()
+                };
+                super::home_place::Listed {
+                    id: document.id().to_owned(),
+                    name: document.name().to_owned(),
+                    label: document.name().to_owned(),
+                    date: format_date_time(used),
+                    actions_label: fill(&actions, "name", document.name()),
+                    used: by_time.then(|| local_time(used)).flatten(),
+                    key: document
+                        .path()
+                        .map(|path| (path.to_owned(), document.updated_at().to_owned())),
+                    preview: document
+                        .path()
+                        .and_then(|path| self.recent_thumbnail(path, document.updated_at())),
+                    matches: self.home_ids.iter().any(|id| id == document.id()),
+                    pinned: pinned.iter().any(|id| id == document.id()),
+                }
+            })
+            .collect();
+        self.place_home_files(listed, false, grid);
+        if documents.is_empty() {
+            self.refresh_home_samples(&window.global::<crate::HomeUi>());
+        }
         window.set_home_open_error(self.home_open_error.as_str().into());
     }
 
     pub fn home_query_edited(&mut self, query: &str) {
         self.home_query = query.to_owned();
+        self.home_places.found = 0;
+        self.home_places.searching = !query.is_empty();
         self.refresh_home();
     }
 
@@ -292,6 +357,7 @@ impl Shell {
         self.workspace
             .borrow_mut()
             .set_home_view(if grid { "grid" } else { "list" });
+        self.home_places.tiles = Some(!grid);
         self.refresh_home();
     }
 
@@ -333,7 +399,10 @@ impl Shell {
     /// Opens `path` in a tab (`openFileInNewTab`); a failure leaves the tab in front and shows
     /// the error as a toast.
     pub fn open_path(&mut self, path: &str) {
-        if let Err(error) = self.try_open_path(path, None) {
+        self.close_damaged();
+        if let Err(error) = self.try_open_path(path, None)
+            && !self.explain_unopened(path)
+        {
             self.toast(&error, ToastTone::Error);
         }
     }
@@ -431,18 +500,7 @@ impl Shell {
                 self.workspace.borrow_mut().switch_tab(&tab_id);
                 self.after_tab_change();
                 self.pending_close = Some(tab_id);
-                if let Some(window) = self.window() {
-                    window.set_unsaved_heading(
-                        fill(
-                            &text_or("files", "saveBeforeClosing", "Save changes to “{name}”?"),
-                            "name",
-                            &name,
-                        )
-                        .into(),
-                    );
-                    window.set_unsaved_open(true);
-                    window.invoke_focus_unsaved();
-                }
+                self.show_unsaved_single(&name);
             }
         }
     }
@@ -638,17 +696,6 @@ pub(super) fn apply_home_labels(window: &crate::MainWindow) {
     );
     home_lists::apply_labels(window);
     super::states::apply_labels(window);
-    window.set_unsaved_description(
-        text_or(
-            "files",
-            "saveBeforeClosingDescription",
-            "Your changes will be discarded if you close without saving.",
-        )
-        .into(),
-    );
-    window.set_unsaved_discard_label(text_or("files", "discard", "Don’t Save").into());
-    window.set_unsaved_cancel_label(text_or("common", "cancel", "Cancel").into());
-    window.set_unsaved_save_label(text_or("common", "save", "Save").into());
 }
 
 pub(super) fn install(window: &MainWindow, shell: &std::rc::Rc<std::cell::RefCell<Shell>>) {

@@ -65,6 +65,8 @@ fn a_path_shows_while_it_is_drawn_and_ends_with_its_tool() {
     let marks = [(250, 200), (300, 250), (300, 303)];
     shell.borrow_mut().set_tool("PEN");
     assert_eq!(inked(&marks), [false; 3]);
+    // Where the split view is looked at below: between the dots of the page, with nothing there yet.
+    assert_eq!(inked(&[(292, 200)]), [false]);
     click(200.0, 200.0);
     click(300.0, 200.0);
     assert_eq!(inked(&marks), [true, false, false]);
@@ -80,12 +82,13 @@ fn a_path_shows_while_it_is_drawn_and_ends_with_its_tool() {
     assert_eq!(inked(&[(360, 300), (240, 300)]), [true, true]);
     pointer(PointerKind::Up, 360.0, 300.0);
 
-    // Beside another view the path stays in its own, where it was on screen.
+    // Beside another view the path stays in its own, where it was on screen. The first view begins beside the left
+    // panel, at 280, so what was left of that is out of it now.
     assert!(shell.borrow_mut().dispatch("view-split-right"));
     assert!(!drawing());
-    assert_eq!(inked(&[(250, 200)]), [true]);
+    assert_eq!(inked(&[(292, 200)]), [true]);
     let view = app.borrow().active_canvas();
-    assert_eq!(inked(&[(view.x as u32 + 250, 200)]), [false]);
+    assert_eq!(inked(&[(view.x as u32 + 292, 200)]), [false]);
     shell.borrow_mut().activate_pane("pane-1");
     assert!(shell.borrow_mut().close_pane("pane-2"));
 

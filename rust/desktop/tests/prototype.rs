@@ -142,14 +142,15 @@ fn control(role: AccessibleRole, name: &str, nth: usize) -> ElementHandle {
     };
     // What the panel clips is not found: look below, then above.
     for by in [0.0, -250.0, -250.0, 750.0, 250.0] {
-        panels.set_design_scroll(panels.get_design_scroll() + by);
+        // The content's top never goes below the panel's.
+        panels.set_design_scroll((panels.get_design_scroll() + by).min(0.0));
         wait(50);
         let Some(element) = find() else { continue };
         let y = element.absolute_position().y;
         if (140.0..700.0).contains(&y) {
             return element;
         }
-        panels.set_design_scroll(panels.get_design_scroll() - (y - 420.0));
+        panels.set_design_scroll((panels.get_design_scroll() - (y - 420.0)).min(0.0));
         wait(50);
         if let Some(element) = find() {
             return element;
@@ -167,9 +168,15 @@ fn push(name: &str, nth: usize) {
     click(middle(&control(AccessibleRole::Button, name, nth)));
 }
 
-/// Opens a select and returns what it offers.
+/// Opens a select, or the list behind the "..." of a heading, and returns what it offers.
 fn offers(name: &str, nth: usize) -> Vec<String> {
-    click(middle(&control(AccessibleRole::Combobox, name, nth)));
+    // The easings stand behind the "..." of Motion.
+    let role = if name == "Easing" {
+        AccessibleRole::Button
+    } else {
+        AccessibleRole::Combobox
+    };
+    click(middle(&control(role, name, nth)));
     let panels = window().global::<Panels>().get_menu_items();
     panels.iter().map(|item| item.to_string()).collect()
 }
@@ -195,6 +202,11 @@ fn choose(name: &str, nth: usize, option: &str) {
         .find(|element| element.accessible_role() == Some(AccessibleRole::ListItem))
         .expect("option");
     click(middle(&row));
+}
+
+/// Presses one of the words that stand side by side.
+fn word(name: &str) {
+    click(middle(&control(AccessibleRole::RadioButton, name, 0)));
 }
 
 fn write(name: &str, nth: usize, text: &str) {
@@ -241,7 +253,7 @@ fn easing_curve_and_spring_fields() {
     let id = &scene.button;
     edit(id, || push("Add interaction", 0));
     edit(id, || choose("Destination", 0, "Detail"));
-    let action = edit(id, || choose("Animation", 0, "Smart animate"));
+    let action = edit(id, || word("Smart"));
     assert_eq!(action["transition"]["type"], "SMART_ANIMATE");
     let offered = offers("Easing", 0);
     assert_eq!(offered.len(), 13, "{offered:?}");
@@ -352,8 +364,10 @@ fn conditions_are_added_and_removed() {
     let action = edit(id, || push("Remove condition", 0));
     assert_eq!(action["blocks"].as_array().map(Vec::len), Some(blocks));
     // A nested block holds one Navigate, as in TS: its destination is all it offers.
-    assert!(!says("Trigger 2"));
-    edit(id, || push("Remove interaction", 0));
+    let whens = section_words().into_iter().filter(|word| word == "When");
+    assert_eq!(whens.count(), 1);
+    // The only interaction is taken off by the button at the foot of the panel.
+    edit(id, || push("Remove link", 0));
 }
 
 fn hints_and_the_inherited_row() {
@@ -417,6 +431,11 @@ fn section_words() -> Vec<String> {
 // -- Play ---------------------------------------------------------------------------------------
 
 /// Opens the preview by its shortcut, at time 0 of the test's clock.
+/// The editor's panels, dock and islands are away.
+fn bare() -> bool {
+    window().global::<pairdraw_desktop::Frame>().get_bare()
+}
+
 fn play() {
     let shell = headless_shell().expect("shell");
     shell.borrow_mut().play_at(0.0);
@@ -504,15 +523,15 @@ fn the_stage_has_the_canvas_to_itself() {
         shows(&scene.home),
         "play starts at the frame of the selection"
     );
-    assert_eq!(window.get_canvas_x(), 0.0, "the panels give way");
+    assert!(bare(), "the panels give way");
     let edge = || ElementHandle::find_by_accessible_label(&*window, "Resize sidebar").count();
     assert_eq!(edge(), 0, "and the sidebar's edge");
     let place = with_app(|app| app.viewport);
     let (_, top) = place.canvas_to_screen(400.0, 80.0);
     let (_, bottom) = place.canvas_to_screen(400.0, 460.0);
     assert!(
-        top.abs() < 0.01 && (bottom - place.height).abs() < 0.01,
-        "the frame fits"
+        (top - 78.0).abs() < 0.01 && (bottom - (place.height - 104.0)).abs() < 0.01,
+        "the frame fits between the islands and the dock"
     );
     assert!(near(colour(510.0, 402.0), BLUE));
     assert!(near(colour(420.0, 100.0), WHITE));
@@ -675,7 +694,7 @@ fn hover_and_press_undo_themselves() {
     hover(point(510.0, 170.0), 20.0);
     hover(blank(), 40.0);
     assert!(near(colour(510.0, 170.0), GREEN));
-    move_to((600.0, 10.0));
+    move_to((100.0, 38.0));
     wait(20);
     assert!(near(colour(510.0, 170.0), RED));
 }
@@ -709,7 +728,7 @@ fn a_hover_overlay_closes_once_the_pointer_left() {
             "it stays while the pointer is over the button"
         );
         if off_canvas {
-            move_to((600.0, 10.0));
+            move_to((100.0, 38.0));
             wait(20);
         } else {
             hover(blank(), 30.0);
@@ -755,8 +774,8 @@ fn enter_and_leave_wait_for_their_delay() {
     play();
     hover(button(), 10.0);
     assert!(shows(&scene.home));
-    // Off the canvas, over the bar above it.
-    move_to((600.0, 10.0));
+    // Off the canvas, over the island at its corner.
+    move_to((100.0, 38.0));
     wait(20);
     assert!(shows(&scene.detail), "Mouse leave");
 }
@@ -1006,13 +1025,13 @@ fn a_pane_keeps_its_own_preview() {
     assert!(shell.borrow_mut().split_pane(None, direction));
     wait(20);
     assert!(!previews(), "the new pane edits");
-    assert!(window().get_canvas_x() > 0.0, "with its panels");
+    assert!(!bare(), "with its panels");
     assert!(with_app(|app| app.play().is_none()));
     at(600.0);
     shell.borrow_mut().activate_pane("pane-1");
     wait(20);
     assert!(previews(), "the first pane still plays");
-    assert!(window().get_canvas_x() > 0.0, "beside the panels");
+    assert!(!bare(), "beside the panels");
     assert!(!says("Previewing"));
     assert!(shows(&scene.detail), "its delay ran behind the other pane");
     // The stage fits the narrower pane.
@@ -1049,7 +1068,7 @@ fn a_pane_keeps_its_own_preview() {
     assert!(shell.borrow_mut().close_pane("pane-2"));
     wait(20);
     assert!(previews() && says("Previewing"));
-    assert_eq!(window().get_canvas_x(), 0.0);
+    assert!(bare());
     assert!(shows(&scene.detail));
     key(Key::Escape);
     assert!(!previews());
@@ -1184,7 +1203,7 @@ fn prototype() {
     std::fs::create_dir_all(&dir).expect("dir");
     let pen = dir.join("doc.pen");
     std::fs::write(&pen, r#"{"version":"2.8","children":[]}"#).expect("write");
-    pairdraw_desktop::open_headless(&pen.to_string_lossy(), 1280.0, 800.0).expect("open");
+    pairdraw_desktop::open_headless(&pen.to_string_lossy(), 1280.0, 938.0).expect("open");
     let shell = headless_shell().expect("shell");
     shell.borrow().set_less_motion(false);
     let cases: &[(&str, fn())] = &[

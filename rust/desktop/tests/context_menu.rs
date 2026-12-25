@@ -31,10 +31,10 @@ fn wait(ms: u64) {
 }
 
 /// A state of the TS shots in a new document.
-fn show(name: &str) {
+fn show(name: &str) -> (f32, f32) {
     let shell = headless_shell().expect("shell");
     assert!(shell.borrow_mut().dispatch("new"));
-    ctx_shots::show(&shell, name).unwrap_or_else(|error| panic!("{name}: {error}"));
+    ctx_shots::show(&shell, name).unwrap_or_else(|error| panic!("{name}: {error}"))
 }
 
 /// The rows as the fixture writes them: `-`, or label, shortcut and flags.
@@ -84,9 +84,9 @@ fn expected_rows(rows: &Value) -> Vec<Value> {
 fn height(rows: &[Value]) -> f64 {
     let body: f64 = rows
         .iter()
-        .map(|row| if *row == "-" { 9.0 } else { 24.0 })
+        .map(|row| if *row == "-" { 11.0 } else { 36.0 })
         .sum();
-    (body + 12.0).min(792.0)
+    (body + 14.0).min(792.0)
 }
 
 fn near(what: &str, got: f32, wanted: f64) {
@@ -96,49 +96,76 @@ fn near(what: &str, got: f32, wanted: f64) {
     );
 }
 
-fn entries_and_places_match_ts() {
+/// Every entry the TS menu has is in this one, with the shortcut and the state it has there: in its rows or one step
+/// away in a submenu, since the redesign groups what is used less. Sizes are those of the approved design.
+fn entries_match_ts_and_places_the_design() {
     let fixture: Value =
         serde_json::from_str(include_str!("fixtures/context-menu.json")).expect("fixture");
     for (name, state) in fixture.as_object().expect("states") {
-        show(name);
+        let pointer = show(name);
+        // On the canvas the right button goes down where it did in the TS app; the rows of the
+        // left panel stand elsewhere now.
+        if !name.starts_with("layers") && !name.starts_with("pages") {
+            near(
+                name,
+                pointer.0,
+                state["pointer"][0].as_f64().expect("number"),
+            );
+            near(
+                name,
+                pointer.1,
+                state["pointer"][1].as_f64().expect("number"),
+            );
+        }
         let window = window();
         let ui = menu(&window);
         assert!(ui.get_open(), "{name}: the menu is open");
         let menus = state["menus"].as_array().expect("menus");
-        let number = |value: &Value| value.as_f64().expect("number");
 
-        let wanted = expected_rows(&menus[0]["rows"]);
-        let on = [ui.get_highlighted(), ui.get_sub_row()];
-        assert_eq!(rows(&ui.get_rows(), &on), wanted, "{name}");
-        // Fewer entries make a shorter menu, which then opens lower.
-        let tall = height(&wanted);
-        let top = number(&state["pointer"][1]).min(800.0 - tall);
-        near(name, ui.get_menu_x(), number(&menus[0]["box"][0]));
-        near(name, ui.get_menu_y(), top);
-        near(name, ui.get_menu_width(), number(&menus[0]["box"][2]));
-        near(name, ui.get_menu_height(), tall);
-
-        assert_eq!(ui.get_sub_row() >= 0, menus.len() > 1, "{name}: submenu");
-        if let Some(sub) = menus.get(1) {
-            let wanted = expected_rows(&sub["rows"]);
-            assert_eq!(
-                rows(&ui.get_sub_rows(), &[ui.get_sub_highlighted()]),
-                wanted,
-                "{name}: submenu"
-            );
-            near(name, ui.get_sub_x(), number(&sub["box"][0]));
-            near(name, ui.get_sub_width(), number(&sub["box"][2]));
-            near(name, ui.get_sub_height(), height(&wanted));
-            let (_, middle) =
-                ctx_shots::row_middle(&window, &ui.get_sub_label()).expect("submenu row");
-            let row = f64::from(middle) - 12.0;
-            let top = if row + height(&wanted) <= 800.0 {
-                row
-            } else {
-                row + 24.0 - height(&wanted)
-            };
-            near(name, ui.get_sub_y(), top);
+        let own = rows(&ui.get_rows(), &[]);
+        let mut held = own.clone();
+        if let Some(shell) = headless_shell().filter(|_| own.len() > 2) {
+            for entry in shell.borrow().context_menu_entries() {
+                for sub in &entry.sub {
+                    held.push(serde_json::json!([
+                        sub.label,
+                        sub.shortcut,
+                        if sub.disabled { "off" } else { "" }
+                    ]));
+                }
+            }
         }
+        let bare = |row: &Value| {
+            let flags = row[2]
+                .as_str()
+                .unwrap_or_default()
+                .replace("on", "")
+                .trim()
+                .to_owned();
+            serde_json::json!([row[0], row[1], flags])
+        };
+        let held: Vec<Value> = held.iter().map(bare).collect();
+        for wanted in expected_rows(&menus[0]["rows"])
+            .iter()
+            .filter(|row| *row != "-")
+        {
+            assert!(
+                held.contains(&bare(wanted)),
+                "{name}: {wanted} is not in {held:?}"
+            );
+        }
+        let tall = height(&own);
+        let top = f64::from(pointer.1).min(800.0 - tall);
+        // After the pointer, or before it where the window ends.
+        let (at, wide) = (f64::from(pointer.0), f64::from(ui.get_menu_width()));
+        let left = if at + 2.0 + wide <= 1280.0 {
+            at + 2.0
+        } else {
+            at - 2.0 - wide
+        };
+        near(name, ui.get_menu_x(), left);
+        near(name, ui.get_menu_y(), top);
+        near(name, ui.get_menu_height(), tall);
         press_key(Key::Escape);
         assert!(!ui.get_open(), "{name}: Escape closes");
     }
@@ -172,7 +199,7 @@ fn pick(path: &[&str]) {
         .unwrap_or_else(|| panic!("no entry {label} in {}", path[0]));
     let at = (
         ui.get_sub_x() + ui.get_sub_width() / 2.0,
-        ui.get_sub_y() + 6.0 + row.top + 12.0,
+        ui.get_sub_y() + 7.0 + row.top + 18.0,
     );
     ctx_shots::click(&window, at, PointerEventButton::Left);
 }
@@ -260,17 +287,17 @@ fn one_entry_of_every_group_runs() {
 
     right_click((900.0, 600.0));
     put_on_clipboard("<div>Hello</div>");
-    pick(&["Paste as text"]);
+    pick(&["Copy/Paste as", "Paste as text"]);
     assert_eq!(names(), ["Card", "<div>Hello</div>"]);
     undo_restores(&["RECTANGLE"]);
     right_click((900.0, 600.0));
-    pick(&["Paste as code"]);
+    pick(&["Copy/Paste as", "Paste as code"]);
     assert_eq!(kinds().len(), 2, "the code became a layer");
     assert_ne!(names()[1], "<div>Hello</div>");
     undo_restores(&["RECTANGLE"]);
     right_click((900.0, 600.0));
     put_on_clipboard(" ");
-    pick(&["Paste as text"]);
+    pick(&["Copy/Paste as", "Paste as text"]);
     assert_eq!(kinds(), ["RECTANGLE"]);
 
     right_click(card);
@@ -290,7 +317,7 @@ fn one_entry_of_every_group_runs() {
     assert_eq!(layers(|node| node.visible.value().copied()), [Some(false)]);
     assert!(run("edit.undo"));
     right_click(card);
-    pick(&["Flip horizontal"]);
+    pick(&["More actions", "Flip horizontal"]);
     assert_eq!(layers(|node| node.flip_x.value().copied()), [Some(true)]);
     assert!(run("edit.undo"));
 
@@ -345,7 +372,7 @@ fn one_entry_of_every_group_runs() {
     assert!(kinds().is_empty());
 
     show("three");
-    pick(&["Bring to front"]);
+    pick(&["Order", "Bring to front"]);
     let selected = |ids: Vec<JsString>| {
         headless_app()
             .expect("app")
@@ -356,7 +383,7 @@ fn one_entry_of_every_group_runs() {
     let ids = layers(|node| node.id.value().cloned().expect("id"));
     selected(vec![ids[0].clone()]);
     right_click((446.0, 244.0));
-    pick(&["Bring to front"]);
+    pick(&["Order", "Bring to front"]);
     assert_eq!(names(), ["Card 2", "Card 3", "Card 1"]);
     selected(ids.clone());
     right_click((446.0, 244.0));
@@ -424,7 +451,7 @@ fn one_entry_of_every_group_runs() {
         press_key(Key::Escape);
     }
 
-    show("pages-two");
+    let row = show("pages-two");
     pick(&["Rename"]);
     let editing = |window: &MainWindow| {
         window
@@ -436,7 +463,7 @@ fn one_entry_of_every_group_runs() {
     assert!(editing(&window()));
     press_key(Key::Escape);
     assert!(!editing(&window()));
-    right_click((98.0, 137.0));
+    right_click(row);
     pick(&["Delete"]);
     let pages = headless_app()
         .expect("app")
@@ -459,19 +486,25 @@ fn pointer_and_keys_follow_reka() {
     press_key(Key::End);
     assert_eq!(
         labelled(ui.get_highlighted()).as_deref(),
-        Some("Copy/Paste as")
+        Some("Delete"),
+        "what deletes stands last"
     );
+    press_key("o");
+    assert_eq!(labelled(ui.get_highlighted()).as_deref(), Some("Order"));
+    wait(1100);
     press_key(Key::RightArrow);
     assert_eq!((ui.get_sub_row() >= 0, ui.get_sub_highlighted()), (true, 0));
     press_key(Key::LeftArrow);
     assert_eq!(ui.get_sub_row(), -1);
     // A letter goes to the next entry that starts with it, past the disabled ones.
-    press_key("o");
+    press_key("g");
     assert_eq!(
         labelled(ui.get_highlighted()).as_deref(),
-        Some("Copy/Paste as")
+        Some("Group selection")
     );
-    press_key("g");
+    wait(1100);
+    press_key("d");
+    assert_eq!(labelled(ui.get_highlighted()).as_deref(), Some("Delete"));
     wait(1100);
     press_key("d");
     assert_eq!(labelled(ui.get_highlighted()).as_deref(), Some("Duplicate"));
@@ -498,8 +531,9 @@ fn pointer_and_keys_follow_reka() {
     assert_eq!(sub_label().as_deref(), Some("Copy/Paste as"));
     let (x, y) = row("Copy/Paste as");
     ctx_shots::hover(&window, (x + 90.0, y));
-    let (above_x, above_y) = (x + 100.0, row("AI image").1);
-    ctx_shots::hover(&window, (above_x, above_y));
+    // The submenu hangs down from its row, so the way to it crosses the rows below.
+    let (below_x, below_y) = (x + 100.0, y + 40.0);
+    ctx_shots::hover(&window, (below_x, below_y));
     assert_eq!(sub_label().as_deref(), Some("Copy/Paste as"), "on its way");
     ctx_shots::hover(&window, (ui.get_sub_x() + 30.0, ui.get_sub_y() + 18.0));
     assert_eq!(ui.get_sub_highlighted(), 0);
@@ -624,7 +658,7 @@ fn main() {
     let pen = dir.join("doc.pen");
     std::fs::write(&pen, r#"{"version":"2.8","children":[]}"#).expect("write");
     pairdraw_desktop::open_headless(&pen.to_string_lossy(), 1280.0, 800.0).expect("open");
-    entries_and_places_match_ts();
+    entries_match_ts_and_places_the_design();
     one_entry_of_every_group_runs();
     pointer_and_keys_follow_reka();
     states_without_a_shot();

@@ -8,7 +8,10 @@ steps:
   - key: r
   - pointer: { drag: [[100, 100], [220, 180]] }
   - key: v
-  - click: { role: button, label: Design }
+  - web:
+      - click: { role: button, label: Design }
+  - native:
+      - click: { role: tab, label: Design }
   - menu: [View, Variables…]
   - click: { role: button, label: Create collection }
   - click: { role: button, label: Add mode }
@@ -21,7 +24,11 @@ steps:
   - click: { role: button, label: Apply variable, region: Fill, nth: 0 }
   - click: { role: option, label: "solid fill brand-red" }
   - expect: doc
-  - click: { role: button, label: Apply variable mode, region: Appearance }
+  - web:
+      - click: { role: button, label: Apply variable mode, region: Appearance }
+  - native:
+      - click: { role: button, label: More actions, region: Properties }
+      - click: { role: menuitem, label: Apply variable mode }
   - click: { role: menuitem, label: New collection }
   - wait: 300
   - click: { role: menuitemradio, label: Mode 2 }

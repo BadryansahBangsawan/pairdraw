@@ -1,149 +1,55 @@
-// The component controls of the Design panel (slice U14), ported from
-// `src/components/properties/component-properties/**` and `OverriddenMarker.vue` of the Vue app at
-// `003ed1ce49`: instance properties, slots, variants, property authoring, behaviours, annotations,
-// links to properties and override marks, with the popover, the picker and the menu they open.
-// Sizes are the Vue classes in px; every control carries the Vue control's role and name.
+// The component sections of the properties (instance properties, variants, slots, behaviour) and what they open: the
+// forms, the instance and property picker, and the menus. The rows come from `src/shell/components/` through `Comp`.
 
 import { Lang } from "language.slint";
-import { Theme } from "shell-theme.slint";
+import {
+    Theme, Type, Radius, Space, Press, BodyText, StrongText, SmallText, Glyph, Line, Button, ButtonKind, RoundButton, TextLink,
+    FieldSurface, SearchField, NumberField, Switch, Checkbox, FloatingCard, Select, MenuRow
+} from "parts/all.slint";
 import { Tip } from "tooltip.slint";
-import { FieldRing, NumberBox, FocusRing, SelectKeys } from "number-field.slint";
 import { ReorderRow } from "reorder.slint";
 import { Comp, CompRow, CompItem, CompMenuItem } from "components-state.slint";
 
 global CompTone {
     public pure function of(tone: int) -> color {
-        return tone == 1 ? Theme.component : tone == 2 ? Theme.slot : tone == 3 ? Theme.surface : Theme.muted;
+        return tone == 1 || tone == 3 ? Theme.ink : Theme.ink-2;
     }
 }
 
-component CompText inherits Text {
-    font-size: 12px;
-    letter-spacing: Theme.tracking;
-    color: Theme.surface;
-    vertical-alignment: center;
-    accessible-role: none;
+component CompText inherits BodyText { overflow: clip; }
+
+/// The label of a field, above it.
+component CompLabel inherits SmallText {
+    in property <color> tint: Theme.ink-2;
+    color: root.tint;
+    height: 20px;
 }
 
-/// `PanelFieldGroup`'s label: `mb-1 text-[10.5px] leading-none font-medium`.
-component CompLabel inherits Rectangle {
-    in property <string> text;
-    in property <color> ink: Theme.muted;
-    height: 14.5px;
-    Text {
-        y: -0.5px;
-        width: parent.width;
-        height: 10.5px;
-        text: root.text;
-        vertical-alignment: center;
-        overflow: elide;
-        font-size: 10.5px;
-        font-weight: Theme.weight-medium;
-        letter-spacing: 0.105px;
-        color: root.ink;
-        accessible-role: none;
-    }
-}
-
-component CompIconButton inherits Rectangle {
-    in property <image> icon;
-    in property <string> label;
-    in property <bool> enabled: true;
+component CompIconButton inherits RoundButton {
     in property <bool> active;
-    in property <length> icon-size: 14px;
-    out property <bool> hovered: touch.has-hover;
-    callback clicked();
-    width: 24px;
-    height: 24px;
-    border-radius: 6px;
-    background: root.enabled && (root.active || touch.has-hover) ? Theme.hover : transparent;
-    opacity: root.enabled ? 1 : 0.5;
-    accessible-role: button;
-    accessible-label: root.label;
-    accessible-enabled: root.enabled;
-    accessible-action-default => { if (root.enabled) { root.clicked(); } }
-    Image {
-        source: root.icon;
-        width: root.icon-size;
-        height: root.icon-size;
-        colorize: root.enabled && (root.active || touch.has-hover) ? Theme.surface : Theme.muted;
-        accessible-role: none;
-    }
-    touch := TouchArea {
-        enabled: root.enabled;
-        clicked => { root.clicked(); }
-    }
-    Tip { label: root.label; hovered: touch.has-hover; pressed: touch.pressed; enabled: root.enabled; }
+    size: 28px;
+    icon-size: 15px;
+    expanded: root.active;
 }
 
-/// `AppButton`: `rounded-lg`, a glyph and a label in the medium weight.
-component CompButton inherits Rectangle {
-    in property <string> text;
-    in property <image> icon;
-    in property <bool> has-icon;
-    in property <color> icon-color: root.ink;
-    in property <color> ink: touch.has-hover ? Theme.surface : Theme.muted;
+/// A button of a row; `soft` has a surface of its own.
+component CompButton inherits Button {
     in property <bool> soft;
-    in property <bool> small;
-    in property <bool> enabled: true;
-    in property <length> icon-size: 14px;
-    callback clicked();
-    height: root.small ? 24px : 28px;
-    width: row.preferred-width;
-    border-radius: 8px;
-    background: root.soft ? (touch.has-hover ? Theme.hover.with-alpha(0.8) : Theme.hover) : touch.has-hover && root.enabled ? Theme.hover : transparent;
-    opacity: root.enabled ? 1 : 0.5;
-    accessible-role: button;
-    accessible-label: root.text;
-    accessible-enabled: root.enabled;
-    accessible-action-default => { if (root.enabled) { root.clicked(); } }
-    row := HorizontalLayout {
-        padding-left: root.small ? 6px : 8px;
-        padding-right: self.padding-left;
-        spacing: 6px;
-        if root.has-icon: VerticalLayout {
-            alignment: center;
-            Image {
-                width: root.icon-size;
-                height: root.icon-size;
-                source: root.icon;
-                colorize: root.icon-color;
-                accessible-role: none;
-            }
-        }
-        CompText {
-            text: root.text;
-            font-size: root.small ? 10px : 12px;
-            font-weight: Theme.weight-medium;
-            color: root.ink;
-        }
-    }
-    touch := TouchArea {
-        enabled: root.enabled;
-        mouse-cursor: pointer;
-        clicked => { root.clicked(); }
-    }
+    kind: root.soft ? ButtonKind.quiet : ButtonKind.bare;
+    size: 34px;
 }
 
-/// The ring a focused field draws inside its border (`ring-2 ring-accent/35`).
-component CompFocusRing inherits Rectangle {
-    border-radius: 7px;
-    border-width: 2px;
-    border-color: Theme.accent.with-alpha(0.35);
-}
-
-/// `AppInput` in the panel tone: it commits on Enter and when it loses the focus.
-component CompInput inherits Rectangle {
+/// A line of text of a row: it commits on Enter and when it loses the focus.
+component CompInput inherits FieldSurface {
     in property <string> id;
     in property <string> label;
     in property <string> value;
     in property <string> placeholder;
-    in property <bool> invalid;
-    in property <bool> enabled: true;
-    height: 28px;
-    border-radius: 8px;
-    opacity: root.enabled ? 1 : 0.6;
-    background: ti.has-focus || touch.has-hover ? Theme.panel-field-hover : Theme.panel-field;
+    in property <bool> invalid <=> root.bad;
+    height: 36px;
+    min-width: 40px;
+    focused: ti.has-focus;
+    hovered: touch.has-hover;
     changed value => {
         if (ti.text != root.value) { ti.text = root.value; }
     }
@@ -158,16 +64,9 @@ component CompInput inherits Rectangle {
         mouse-cursor: text;
         clicked => { if (root.enabled) { ti.focus(); } }
     }
-    FieldRing {
-        width: root.width - 2 * self.inset;
-        height: root.height - 2 * self.inset;
-        strong: root.invalid || ti.has-focus;
-        strong-color: root.invalid ? Theme.error : Theme.panel-focus;
-    }
-    if ti.has-focus: CompFocusRing { x: 1px; y: 1px; width: parent.width - 2px; height: parent.height - 2px; border-color: root.invalid ? Theme.error.with-alpha(0.35) : Theme.accent.with-alpha(0.35); }
     Rectangle {
-        x: 11px;
-        width: max(0px, parent.width - 22px);
+        x: 12px;
+        width: max(0px, parent.width - 24px);
         clip: true;
         if ti.text == "" && root.placeholder != "": CompText {
             x: 0px;
@@ -175,7 +74,7 @@ component CompInput inherits Rectangle {
             height: parent.height;
             text: root.placeholder;
             overflow: elide;
-            color: Theme.muted;
+            color: Theme.ink-2;
         }
         ti := TextInput {
             width: 100%;
@@ -183,11 +82,12 @@ component CompInput inherits Rectangle {
             enabled: root.enabled;
             single-line: true;
             vertical-alignment: center;
-            font-size: 12px;
-            letter-spacing: Theme.tracking;
-            color: Theme.surface;
+            font-family: Theme.font-ui;
+            font-size: Type.body;
+            font-weight: Theme.weight-semibold;
+            color: !root.enabled ? Theme.disabled : root.bad ? Theme.danger-text : Theme.ink;
             selection-background-color: Theme.accent.with-alpha(0.4);
-            selection-foreground-color: Theme.surface;
+            selection-foreground-color: Theme.ink;
             accessible-role: text-input;
             accessible-label: root.label;
             accessible-enabled: root.enabled;
@@ -209,14 +109,14 @@ component CompInput inherits Rectangle {
     }
 }
 
-/// `AppTextarea`: `px-3 py-2 leading-relaxed`, committed when it loses the focus.
-export component CompArea inherits Rectangle {
+/// Several lines, committed when it loses the focus.
+export component CompArea inherits FieldSurface {
     in property <string> id;
     in property <string> label;
     in property <string> value;
     in property <string> placeholder;
-    border-radius: 8px;
-    background: ti.has-focus || touch.has-hover ? Theme.panel-field-hover : Theme.panel-field;
+    focused: ti.has-focus;
+    hovered: touch.has-hover;
     clip: true;
     changed value => {
         if (ti.text != root.value) { ti.text = root.value; }
@@ -231,14 +131,7 @@ export component CompArea inherits Rectangle {
         mouse-cursor: text;
         clicked => { ti.focus(); }
     }
-    FieldRing {
-        width: root.width - 2 * self.inset;
-        height: root.height - 2 * self.inset;
-        strong: ti.has-focus;
-        strong-color: Theme.panel-focus;
-    }
-    if ti.has-focus: CompFocusRing { x: 1px; y: 1px; width: parent.width - 2px; height: parent.height - 2px; }
-    if ti.text == "" && root.placeholder != "": CompText { x: 13px; y: 11px; text: root.placeholder; color: Theme.muted; }
+    if ti.text == "" && root.placeholder != "": CompText { x: 13px; y: 11px; text: root.placeholder; color: Theme.ink-2; }
     flick := Flickable {
         x: 13px;
         y: 11px;
@@ -252,11 +145,12 @@ export component CompArea inherits Rectangle {
             height: max(flick.height, self.preferred-height);
             single-line: false;
             wrap: word-wrap;
-            font-size: 12px;
-            letter-spacing: Theme.tracking;
-            color: Theme.surface;
+            font-family: Theme.font-ui;
+            font-weight: Theme.weight-regular;
+            font-size: Type.body;
+            color: Theme.ink;
             selection-background-color: Theme.accent.with-alpha(0.4);
-            selection-foreground-color: Theme.surface;
+            selection-foreground-color: Theme.ink;
             accessible-role: text-input;
             accessible-label: root.label;
             init => { self.text = root.value; }
@@ -276,191 +170,49 @@ export component CompArea inherits Rectangle {
     }
 }
 
-/// `AppSelect` and `AppPickerField` in a panel: the value and a chevron.
-component CompSelect inherits Rectangle {
+/// The value and an arrow. A picker opens beside the field; a select's list lies over it.
+component CompSelect inherits Select {
     in property <string> id;
-    in property <string> label;
-    in property <string> value;
-    in property <string> placeholder;
-    in property <bool> enabled: true;
-    /// A picker opens beside the field; a select's list lies over it.
+    in property <string> shown;
+    in property <string> hint;
     in property <bool> picker;
-    height: 28px;
-    border-radius: 8px;
-    opacity: root.enabled ? 1 : 0.6;
-    background: touch.has-hover || Comp.opened == root.id ? Theme.panel-field-hover : Theme.panel-field;
-    accessible-role: combobox;
-    accessible-label: root.label;
-    accessible-value: root.value;
-    accessible-enabled: root.enabled;
-    accessible-action-default => { root.choose(); }
-    function choose() {
-        if (root.enabled) {
-            if (root.picker) {
-                Comp.open(root.id, root.absolute-position.x, root.absolute-position.y, root.width, root.height);
-            } else {
-                Comp.select(root.id, root.absolute-position.x, root.absolute-position.y, root.width);
-                keys.asked();
-            }
+    value: root.shown != "" ? root.shown : root.hint;
+    placeholder: root.shown == "";
+    accessible-value: root.shown;
+    size: 36px;
+    expanded: Comp.opened == root.id;
+    open(x, y, w) => {
+        if (root.picker) {
+            Comp.open(root.id, x, y, w, root.height);
+        } else {
+            Comp.select(root.id, x, y, w);
         }
     }
-    keys := SelectKeys { open => { root.choose(); } }
-    if !keys.has-focus: FieldRing {
-        width: root.width - 2 * self.inset;
-        height: root.height - 2 * self.inset;
-    }
-    if keys.has-focus: FocusRing { }
-    CompText {
-        x: 9px;
-        width: max(0px, parent.width - 34px);
-        height: parent.height;
-        text: root.value != "" ? root.value : root.placeholder;
-        overflow: elide;
-    }
-    Image {
-        x: parent.width - 21px;
-        width: 12px;
-        height: 12px;
-        source: @image-url("icons/chevron-down.svg");
-        colorize: Theme.muted;
-        accessible-role: none;
-    }
-    touch := TouchArea {
-        enabled: root.enabled;
-        clicked => { root.choose(); }
-    }
 }
 
-/// `AppSwitch` size `sm`: `h-4 w-7 p-0.5`.
-component CompSwitch inherits Rectangle {
+component CompSwitch inherits Switch {
     in property <string> id;
-    in property <string> label;
     in property <bool> on;
-    in property <bool> mixed;
-    in property <bool> enabled: true;
-    width: 28px;
-    height: 16px;
-    border-radius: 8px;
-    opacity: root.enabled ? 1 : 0.5;
-    background: root.mixed ? Theme.accent.with-alpha(0.2) : root.on ? Theme.accent : Theme.panel-field;
-    border-width: 1px;
-    border-color: root.mixed ? Theme.accent.with-alpha(0.6) : root.on ? Theme.accent : touch.has-hover ? Theme.muted : Theme.border;
-    accessible-role: switch;
-    accessible-label: root.label;
-    accessible-checkable: true;
-    accessible-checked: root.on;
-    accessible-enabled: root.enabled;
-    accessible-action-default => { if (root.enabled) { Comp.act(root.id); } }
-    Rectangle {
-        x: root.mixed ? 8px : root.on ? 14px : 2px;
-        y: 2px;
-        width: 12px;
-        height: 12px;
-        border-radius: 6px;
-        background: root.mixed ? Theme.accent : root.on ? Theme.white : Theme.muted;
-        animate x { duration: 150ms * Theme.motion; easing: ease-in-out; }
-    }
-    touch := TouchArea {
-        enabled: root.enabled;
-        mouse-cursor: pointer;
-        clicked => { Comp.act(root.id); }
-    }
+    checked: root.on;
+    toggled => { Comp.act(root.id); }
 }
 
-component CompCheck inherits Rectangle {
-    in property <bool> on;
-    width: 16px;
-    height: 16px;
-    border-radius: 4px;
-    background: root.on ? Theme.accent : Theme.panel-field;
-    border-width: 1px;
-    border-color: root.on ? Theme.accent : Theme.border;
-    if root.on: Image {
-        width: 12px;
-        height: 12px;
-        source: @image-url("icons/check.svg");
-        colorize: Theme.on-accent;
-        accessible-role: none;
-    }
-}
-
-/// A `rounded border border-dashed` button: a plus and what it creates.
-component CompDashedButton inherits Rectangle {
+/// What is not there yet: a press makes it.
+component CompAddButton inherits Press {
     in property <string> text;
     in property <bool> missing;
-    callback clicked();
-    property <color> line: touch.has-hover ? Theme.accent : root.missing ? Theme.warning.with-alpha(0.6) : Theme.border;
-    property <length> run: root.width - 16px;
-    property <int> dashes: floor(root.run / 5px);
-    property <length> step: root.dashes > 0 ? root.run / root.dashes : 5px;
-    height: 28px;
-    accessible-role: button;
-    accessible-label: root.text;
-    accessible-action-default => { root.clicked(); }
-    for dash in root.dashes: Rectangle {
-        x: 8px + dash * root.step + 1px;
-        y: 0px;
-        width: 3px;
-        height: 1px;
-        background: root.line;
-    }
-    for dash in root.dashes: Rectangle {
-        x: 8px + dash * root.step + 1px;
-        y: root.height - 1px;
-        width: 3px;
-        height: 1px;
-        background: root.line;
-    }
-    for dash in 2: Rectangle {
-        x: 0px;
-        y: 9px + dash * 6px;
-        width: 1px;
-        height: 3px;
-        background: root.line;
-    }
-    for dash in 2: Rectangle {
-        x: root.width - 1px;
-        y: 9px + dash * 6px;
-        width: 1px;
-        height: 3px;
-        background: root.line;
-    }
-    // The corners, each an arc of the 8px radius.
-    for corner in 4: Rectangle {
-        x: mod(corner, 2) == 0 ? 0px : root.width - 8px;
-        y: corner < 2 ? 0px : root.height - 8px;
-        width: 8px;
-        height: 8px;
-        clip: true;
-        Rectangle {
-            x: mod(corner, 2) == 0 ? 0px : -8px;
-            y: corner < 2 ? 0px : -8px;
-            width: 16px;
-            height: 16px;
-            border-radius: 8px;
-            border-width: 1px;
-            border-color: root.line;
-        }
-    }
-    Image {
-        x: 9px;
-        width: 12px;
-        height: 12px;
-        source: @image-url("icons/plus.svg");
-        colorize: touch.has-hover ? Theme.surface : Theme.muted;
-        accessible-role: none;
-    }
-    CompText {
-        x: 27px;
-        width: max(0px, parent.width - 36px);
-        height: parent.height;
-        text: root.text;
-        overflow: elide;
-        color: touch.has-hover ? Theme.surface : Theme.muted;
-    }
-    touch := TouchArea {
-        mouse-cursor: pointer;
-        clicked => { root.clicked(); }
+    label: root.text;
+    height: 36px;
+    border-radius: Radius.field;
+    border-width: 1px;
+    border-color: root.hovered ? Theme.accent : root.missing ? Theme.warning : Theme.line;
+    background: root.hovered ? Theme.inset : transparent;
+    HorizontalLayout {
+        padding-left: 12px;
+        padding-right: 12px;
+        spacing: 9px;
+        VerticalLayout { alignment: center; Glyph { size: 14px; source: @image-url("icons/plus.svg"); ink: root.hovered ? Theme.ink : Theme.ink-2; } }
+        BodyText { horizontal-stretch: 1; min-width: 0px; text: root.text; color: root.hovered ? Theme.ink : Theme.ink-2; }
     }
 }
 
@@ -469,13 +221,13 @@ export component OverrideMark inherits Rectangle {
     in property <string> group;
     in property <bool> on;
     visible: Comp.marks.room;
-    width: Comp.marks.room ? 24px : 0px;
-    height: 24px;
+    width: Comp.marks.room ? 28px : 0px;
+    height: 28px;
     if root.on: Rectangle {
         x: -8px;
         width: 6px;
         height: 6px;
-        border-radius: 3px;
+        border-radius: self.width / 2;
         background: Theme.accent;
     }
     if root.on: CompIconButton {
@@ -518,29 +270,21 @@ export component CompSwapButton inherits CompIconButton {
     }
 }
 
-/// `PropertyBoundField` in its compact form: the property in place of the layer's name.
-export component CompSwapChip inherits Rectangle {
-    height: 28px;
-    width: min(160px, chip.preferred-width);
-    border-radius: 4px;
-    background: Theme.component.with-alpha(0.15);
-    accessible-role: button;
-    accessible-label: Lang.t("panels", "nestedInstance", "Instance") + ": " + Comp.swap-property;
-    accessible-action-default => { root.show(); }
-    function show() {
-        Comp.open("swap-chip", root.absolute-position.x, root.absolute-position.y, root.width, root.height);
-    }
+/// The property that decides which instance stands here, in place of the layer's name.
+export component CompSwapChip inherits Press {
+    height: 30px;
+    width: min(170px, chip.preferred-width);
+    border-radius: self.height / 2;
+    background: root.hovered ? Theme.selected : Theme.inset;
+    label: Lang.t("panels", "nestedInstance", "Instance") + ": " + Comp.swap-property;
+    clicked => { Comp.open("swap-chip", root.absolute-position.x, root.absolute-position.y, root.width, root.height); }
     chip := HorizontalLayout {
-        padding-left: 8px;
-        padding-right: 8px;
+        padding-left: 10px;
+        padding-right: 12px;
         spacing: 6px;
-        VerticalLayout {
-            alignment: center;
-            Image { width: 14px; height: 14px; source: @image-url("icons/component.svg"); colorize: Theme.component; accessible-role: none; }
-        }
-        CompText { text: Comp.swap-property; color: Theme.component; overflow: elide; }
+        VerticalLayout { alignment: center; Glyph { size: 14px; source: @image-url("icons/component.svg"); ink: Theme.ink; } }
+        StrongText { text: Comp.swap-property; }
     }
-    TouchArea { mouse-cursor: pointer; clicked => { root.show(); } }
 }
 
 /// One row of a component section or of a popover; `row.kind` says which.
@@ -550,15 +294,15 @@ component CompRowView inherits VerticalLayout {
     padding-left: root.data.inset;
     alignment: start;
 
-    // -- Instance properties (`ComponentPropertyRow.vue`): the name in 88px, then the control --
+    // -- Instance properties (`ComponentPropertyRow.vue`): the name, then the control --
     if root.data.kind == "switch" || root.data.kind == "text" || root.data.kind == "select" || root.data.kind == "swap": HorizontalLayout {
-        height: 28px;
+        height: 36px;
         spacing: 8px;
-        CompText { width: 88px; text: root.data.label; overflow: elide; color: Theme.muted; }
+        CompText { width: 84px; text: root.data.label; overflow: elide; color: Theme.ink-2; Tip { label: parent.preferred-width > parent.width ? root.data.label : ""; hovered: name-touch.has-hover; } name-touch := TouchArea { } }
         if root.data.kind == "switch": Rectangle {
             horizontal-stretch: 1;
             CompSwitch {
-                x: 0px;
+                x: parent.width - self.width;
                 id: root.data.id;
                 label: root.data.label;
                 on: root.data.on;
@@ -578,8 +322,8 @@ component CompRowView inherits VerticalLayout {
             horizontal-stretch: 1;
             id: root.data.id;
             label: root.data.label;
-            value: root.data.value;
-            placeholder: root.data.placeholder;
+            shown: root.data.value;
+            hint: root.data.placeholder;
             picker: root.data.kind == "swap";
             enabled: root.data.enabled;
         }
@@ -587,7 +331,7 @@ component CompRowView inherits VerticalLayout {
 
     // -- A folding group: an exposed instance, or More options --
     if root.data.kind == "group": Rectangle {
-        height: 28px;
+        height: 36px;
         accessible-role: button;
         accessible-label: root.data.label;
         accessible-expandable: true;
@@ -598,7 +342,7 @@ component CompRowView inherits VerticalLayout {
             width: 12px;
             height: 12px;
             source: root.data.on ? @image-url("icons/chevron-down.svg") : @image-url("icons/chevron-right.svg");
-            colorize: Theme.muted;
+            colorize: Theme.ink-2;
             accessible-role: none;
         }
         Image {
@@ -606,14 +350,14 @@ component CompRowView inherits VerticalLayout {
             width: 14px;
             height: 14px;
             source: @image-url("icons/component.svg");
-            colorize: Theme.component;
+            colorize: Theme.ink;
             accessible-role: none;
         }
         CompText { x: 34px; width: max(0px, parent.width - 34px); height: parent.height; text: root.data.label; overflow: elide; }
         TouchArea { clicked => { Comp.act(root.data.id); } }
     }
     if root.data.kind == "more": Rectangle {
-        height: 16.5px;
+        height: 32px;
         accessible-role: button;
         accessible-label: root.data.label;
         accessible-expandable: true;
@@ -624,33 +368,32 @@ component CompRowView inherits VerticalLayout {
             width: 12px;
             height: 12px;
             source: root.data.on ? @image-url("icons/chevron-down.svg") : @image-url("icons/chevron-right.svg");
-            colorize: more-touch.has-hover ? Theme.surface : Theme.muted;
+            colorize: more-touch.has-hover ? Theme.ink : Theme.ink-2;
             accessible-role: none;
         }
-        CompText { x: 20px; height: parent.height; text: root.data.label; font-size: 11px; color: more-touch.has-hover ? Theme.surface : Theme.muted; }
+        CompText { x: 20px; height: parent.height; text: root.data.label; font-size: Type.small; color: more-touch.has-hover ? Theme.ink : Theme.ink-2; }
         more-touch := TouchArea { clicked => { Comp.act(root.data.id); } }
     }
 
     // -- Slots of an instance (`SlotPropertyRow.vue`) --
     if root.data.kind == "slot": HorizontalLayout {
-        height: 28px;
+        height: 36px;
         spacing: 4px;
         Rectangle {
             horizontal-stretch: 1;
-            border-radius: 8px;
-            background: slot-touch.has-hover ? Theme.panel-field-hover : Theme.panel-field;
+            border-radius: Radius.field;
+            background: slot-touch.has-hover ? Theme.selected : Theme.inset;
             slot-touch := TouchArea {}
-            FieldRing { width: parent.width - 2 * self.inset; height: parent.height - 2 * self.inset; }
             HorizontalLayout {
-                padding-left: 9px;
-                padding-right: 9px;
+                padding-left: 12px;
+                padding-right: 12px;
                 spacing: 6px;
                 VerticalLayout {
                     alignment: center;
-                    Image { width: 14px; height: 14px; source: @image-url("icons/square-dashed.svg"); colorize: Theme.slot; accessible-role: none; }
+                    Image { width: 14px; height: 14px; source: @image-url("icons/square-dashed.svg"); colorize: Theme.ink-2; accessible-role: none; }
                 }
-                CompText { horizontal-stretch: 1; text: root.data.value; overflow: elide; color: root.data.on ? Theme.surface : Theme.muted; accessible-role: text; accessible-label: root.data.value; }
-                CompText { text: root.data.detail; font-size: 11px; color: Theme.muted; accessible-role: text; accessible-label: root.data.detail; }
+                CompText { horizontal-stretch: 1; text: root.data.value; overflow: elide; color: root.data.on ? Theme.ink : Theme.ink-2; accessible-role: text; accessible-label: root.data.value; }
+                CompText { text: root.data.detail; font-size: Type.small; color: Theme.ink-2; accessible-role: text; accessible-label: root.data.detail; }
             }
         }
         VerticalLayout {
@@ -672,12 +415,14 @@ component CompRowView inherits VerticalLayout {
         }
     }
     if root.data.kind == "slot-limits": HorizontalLayout {
-        height: 20px;
+        height: 30px;
+        padding-top: 4px;
+        padding-bottom: 2px;
         alignment: start;
         limits := Rectangle {
             width: limits-row.preferred-width;
-            border-radius: 4px;
-            background: root.data.invalid ? Theme.warning.with-alpha(0.15) : limits-touch.has-hover ? Theme.hover : Theme.panel-field;
+            border-radius: self.height / 2;
+            background: root.data.invalid ? Theme.warning-bg : limits-touch.has-hover ? Theme.selected : Theme.inset;
             accessible-role: button;
             accessible-label: root.data.label;
             accessible-action-default => { limits.show(); }
@@ -685,8 +430,8 @@ component CompRowView inherits VerticalLayout {
                 Comp.open(root.data.id, limits.absolute-position.x, limits.absolute-position.y, limits.width, limits.height);
             }
             limits-row := HorizontalLayout {
-                padding-left: 6px;
-                padding-right: 6px;
+                padding-left: 9px;
+                padding-right: 10px;
                 spacing: 4px;
                 VerticalLayout {
                     alignment: center;
@@ -698,16 +443,16 @@ component CompRowView inherits VerticalLayout {
                         accessible-role: none;
                     }
                 }
-                CompText { text: root.data.label; font-size: 10px; color: root.data.invalid ? Theme.warning : limits-touch.has-hover ? Theme.surface : Theme.muted; }
+                CompText { text: root.data.label; font-size: Type.small; color: root.data.invalid ? Theme.warning : limits-touch.has-hover ? Theme.ink : Theme.ink-2; }
             }
             limits-touch := TouchArea { mouse-cursor: pointer; clicked => { limits.show(); } }
         }
     }
     if root.data.kind == "limit": HorizontalLayout {
-        height: 16px;
+        height: 24px;
         spacing: 8px;
         VerticalLayout {
-            padding-top: 1px;
+            alignment: center;
             Image {
                 width: 14px;
                 height: 14px;
@@ -721,7 +466,7 @@ component CompRowView inherits VerticalLayout {
 
     // -- Slots of a component (`SlotAuthoringSection.vue`) --
     if root.data.kind == "slot-definition": HorizontalLayout {
-        height: 28px;
+        height: 36px;
         spacing: 4px;
         CompInput {
             horizontal-stretch: 1;
@@ -767,14 +512,14 @@ component CompRowView inherits VerticalLayout {
         }
     }
     if root.data.kind == "preferred": Rectangle {
-        height: 28px;
-        border-radius: 4px;
-        background: preferred-touch.has-hover || preferred-remove.hovered ? Theme.hover : transparent;
+        height: 36px;
+        border-radius: Radius.row;
+        background: preferred-touch.has-hover || preferred-remove.hovered ? Theme.inset : transparent;
         preferred-touch := TouchArea {}
-        Image { x: 4px; width: 14px; height: 14px; source: @image-url("icons/diamond.svg"); colorize: Theme.component; accessible-role: none; }
+        Image { x: 4px; width: 14px; height: 14px; source: @image-url("icons/diamond.svg"); colorize: Theme.ink; accessible-role: none; }
         CompText { x: 24px; width: max(0px, parent.width - 58px); height: parent.height; text: root.data.label; overflow: elide; accessible-role: text; accessible-label: root.data.label; }
         preferred-remove := CompIconButton {
-            x: parent.width - 28px;
+            x: parent.width - 32px;
             icon: @image-url("icons/minus.svg");
             label: Lang.t("panels", "removePreferredInstance", "Remove from preferred");
             enabled: root.data.enabled;
@@ -785,13 +530,10 @@ component CompRowView inherits VerticalLayout {
     // -- Buttons and lines of text --
     if root.data.kind == "button": HorizontalLayout {
         alignment: start;
-        height: 28px;
+        height: 36px;
         CompButton {
             text: root.data.label;
-            has-icon: root.data.tone >= 0;
-            icon: root.data.icon;
-            icon-color: root.data.tone == 0 ? self.ink : CompTone.of(root.data.tone);
-            ink: Theme.surface;
+            icon: root.data.tone >= 0 ? root.data.icon : @image-url("");
             soft: root.data.on;
             enabled: root.data.enabled;
             clicked => {
@@ -805,34 +547,33 @@ component CompRowView inherits VerticalLayout {
     }
     if root.data.kind == "plain-button": HorizontalLayout {
         alignment: start;
-        height: 28px;
+        height: 36px;
         CompButton { text: root.data.label; enabled: root.data.enabled; clicked => { Comp.act(root.data.id); } }
     }
-    if root.data.kind == "label": CompLabel { text: root.data.label; ink: root.data.invalid ? Theme.warning : Theme.muted; }
+    if root.data.kind == "label": CompLabel { text: root.data.label; tint: root.data.invalid ? Theme.warning : Theme.ink-2; }
     if root.data.kind == "note": CompText {
         text: root.data.label;
-        font-size: 11px;
-        line-height-factor: 1.23;
+        font-size: Type.small;
         wrap: word-wrap;
-        color: root.data.invalid ? Theme.warning : Theme.muted;
+        color: root.data.invalid ? Theme.warning : Theme.ink-2;
         accessible-role: text;
         accessible-label: root.data.label;
     }
     if root.data.kind == "read-only": CompText {
         text: root.data.label;
         wrap: word-wrap;
-        color: root.data.on ? Theme.surface : Theme.muted;
+        color: root.data.on ? Theme.ink : Theme.ink-2;
         accessible-role: text;
         accessible-label: root.data.label;
     }
     if root.data.kind == "warning": Rectangle {
-        border-radius: 4px;
-        background: Theme.warning.with-alpha(0.1);
+        border-radius: Radius.field;
+        background: Theme.warning-bg;
         HorizontalLayout {
-            padding-left: 8px;
-            padding-right: 8px;
-            padding-top: 6px;
-            padding-bottom: 6px;
+            padding-left: 12px;
+            padding-right: 12px;
+            padding-top: 9px;
+            padding-bottom: 9px;
             spacing: 6px;
             VerticalLayout {
                 padding-top: 2px;
@@ -843,8 +584,7 @@ component CompRowView inherits VerticalLayout {
                 horizontal-stretch: 1;
                 min-width: 0px;
                 text: root.data.label;
-                font-size: 11px;
-                line-height-factor: 1.192;
+                font-size: Type.small;
                 wrap: word-wrap;
                 vertical-alignment: top;
                 color: Theme.warning;
@@ -856,7 +596,7 @@ component CompRowView inherits VerticalLayout {
                 CompText {
                     height: 16px;
                     text: root.data.detail;
-                    font-size: 11px;
+                    font-size: Type.small;
                     color: Theme.warning;
                     accessible-role: button;
                     accessible-label: root.data.detail;
@@ -868,14 +608,14 @@ component CompRowView inherits VerticalLayout {
         }
     }
     if root.data.kind == "error": Rectangle {
-        border-radius: 4px;
-        background: Theme.error.with-alpha(0.1);
+        border-radius: Radius.field;
+        background: Theme.danger-soft;
         VerticalLayout {
-            padding-left: 8px;
-            padding-right: 8px;
-            padding-top: 6px;
-            padding-bottom: 6px;
-            CompText { text: root.data.label; font-size: 10px; line-height-factor: 1.311; wrap: word-wrap; color: Theme.error; accessible-role: text; accessible-label: root.data.label; }
+            padding-left: 12px;
+            padding-right: 12px;
+            padding-top: 9px;
+            padding-bottom: 9px;
+            CompText { text: root.data.label; font-size: Type.small; wrap: word-wrap; color: Theme.danger-text; accessible-role: text; accessible-label: root.data.label; }
         }
     }
 
@@ -889,7 +629,7 @@ component CompRowView inherits VerticalLayout {
         enabled: root.data.enabled;
     }
     if root.data.kind == "area" || root.data.kind == "area-small": CompArea {
-        height: root.data.kind == "area" ? 76.5px : 57px;
+        height: root.data.kind == "area" ? 86px : 66px;
         id: root.data.id;
         label: root.data.label;
         value: root.data.value;
@@ -897,35 +637,35 @@ component CompRowView inherits VerticalLayout {
     if root.data.kind == "wide-select" || root.data.kind == "wide-picker": CompSelect {
         id: root.data.id;
         label: root.data.label;
-        value: root.data.value;
-        placeholder: root.data.placeholder;
+        shown: root.data.value;
+        hint: root.data.placeholder;
         picker: root.data.kind == "wide-picker";
         enabled: root.data.enabled;
     }
     if root.data.kind == "wide-switch": HorizontalLayout {
-        height: 16px;
+        height: 32px;
         spacing: 8px;
         if root.data.detail != "": CompText { horizontal-stretch: 1; text: root.data.detail; overflow: elide; }
-        CompSwitch { id: root.data.id; label: root.data.label; on: root.data.on; enabled: root.data.enabled; }
+        VerticalLayout { alignment: center; CompSwitch { id: root.data.id; label: root.data.label; on: root.data.on; enabled: root.data.enabled; } }
         if root.data.detail == "": Rectangle { horizontal-stretch: 1; }
     }
-    if root.data.kind == "dashed": CompDashedButton { text: root.data.label; missing: root.data.invalid; clicked => { Comp.act(root.data.id); } }
+    if root.data.kind == "dashed": CompAddButton { text: root.data.label; missing: root.data.invalid; clicked => { Comp.act(root.data.id); } }
 
     // -- A component's properties (`PropertyRow.vue`) --
     if root.data.kind == "property": Rectangle {
-        height: 28px;
+        height: 36px;
         ReorderRow {
             x: -6px;
             width: parent.width + 12px;
-            height: 28px;
+            height: 36px;
             list: "property";
             item: root.data.id;
             line: 1;
             movable: root.data.on && root.data.enabled;
             property-row := Rectangle {
-                height: 28px;
-                border-radius: 4px;
-                background: root.data.open || property-touch.has-hover ? Theme.hover : transparent;
+                height: 36px;
+                border-radius: Radius.row;
+                background: root.data.open || property-touch.has-hover ? Theme.inset : transparent;
                 accessible-role: button;
                 accessible-label: root.data.label + "· " + root.data.value;
                 accessible-action-default => { property-row.show(); }
@@ -938,33 +678,33 @@ component CompRowView inherits VerticalLayout {
                     spacing: 6px;
                     VerticalLayout {
                         alignment: center;
-                        Image { width: 14px; height: 14px; source: root.data.icon; colorize: Theme.muted; accessible-role: none; }
+                        Image { width: 14px; height: 14px; source: root.data.icon; colorize: Theme.ink-2; accessible-role: none; }
                     }
                     CompText { text: root.data.label; max-width: property-row.width - 60px; overflow: elide; }
-                    CompText { horizontal-stretch: 1; min-width: 0px; text: "· " + root.data.value; overflow: elide; color: Theme.muted; }
+                    CompText { horizontal-stretch: 1; min-width: 0px; text: "· " + root.data.value; overflow: elide; color: Theme.ink-2; }
                 }
                 property-touch := TouchArea { clicked => { property-row.show(); } }
             }
         }
     }
     if root.data.kind == "nested": Rectangle {
-        height: 28px;
+        height: 36px;
         nested-row := Rectangle {
             x: -6px;
             width: parent.width + 12px;
-            height: 28px;
-            border-radius: 4px;
+            height: 36px;
+            border-radius: Radius.row;
             property <bool> hovered: nested-touch.has-hover || nested-hide.hovered;
-            background: nested-row.hovered ? Theme.hover : transparent;
+            background: nested-row.hovered ? Theme.inset : transparent;
             accessible-role: button;
             accessible-label: root.data.label;
             accessible-action-default => { Comp.act("select\u{1f}" + root.data.id); }
             nested-touch := TouchArea { clicked => { Comp.act("select\u{1f}" + root.data.id); } }
-            Image { x: 6px; width: 14px; height: 14px; source: @image-url("icons/component.svg"); colorize: Theme.component; accessible-role: none; }
+            Image { x: 6px; width: 14px; height: 14px; source: @image-url("icons/component.svg"); colorize: Theme.ink; accessible-role: none; }
             CompText { x: 26px; width: max(0px, parent.width - 60px); height: parent.height; text: root.data.label; overflow: elide; }
             nested-hide := CompIconButton {
-                x: parent.width - 30px;
-                opacity: nested-row.hovered ? 1 : 0;
+                x: parent.width - 34px;
+                opacity: nested-row.hovered || self.focused ? 1 : 0;
                 icon: @image-url("icons/minus.svg");
                 label: Lang.fill(Lang.t("panels", "hideNestedInstance", "Stop exposing {name}"), ["name", root.data.label]);
                 enabled: root.data.enabled;
@@ -973,30 +713,30 @@ component CompRowView inherits VerticalLayout {
         }
     }
     if root.data.kind == "expose": Rectangle {
-        height: 28px;
-        border-radius: 4px;
-        background: root.data.enabled && expose-touch.has-hover ? Theme.hover : transparent;
+        height: 36px;
+        border-radius: Radius.row;
+        background: root.data.enabled && expose-touch.has-hover ? Theme.inset : transparent;
         accessible-role: checkbox;
         accessible-label: root.data.label;
         accessible-checkable: true;
         accessible-checked: root.data.on;
         accessible-enabled: root.data.enabled;
         accessible-action-default => { if (root.data.enabled) { Comp.act(root.data.id); } }
-        CompCheck { x: 6px; on: root.data.on; opacity: root.data.enabled ? 1 : 0.5; }
-        Image { x: 30px; width: 14px; height: 14px; source: @image-url("icons/component.svg"); colorize: Theme.component; accessible-role: none; }
-        CompText { x: 52px; width: max(0px, parent.width - 58px); height: parent.height; text: root.data.label; overflow: elide; color: root.data.enabled ? Theme.surface : Theme.muted; }
+        Checkbox { x: 6px; checked: root.data.on; enabled: root.data.enabled; tab-stop: false; accessible-role: AccessibleRole.none; }
+        Image { x: 38px; width: 14px; height: 14px; source: @image-url("icons/component.svg"); colorize: Theme.ink; accessible-role: none; }
+        CompText { x: 60px; width: max(0px, parent.width - 66px); height: parent.height; text: root.data.label; overflow: elide; color: root.data.enabled ? Theme.ink : Theme.ink-2; }
         expose-touch := TouchArea { clicked => { if (root.data.enabled) { Comp.act(root.data.id); } } }
         Tip { label: root.data.detail; hovered: expose-touch.has-hover; pressed: expose-touch.pressed; enabled: root.data.enabled; }
     }
 
     // -- A variant property's values (`VariantValueList.vue`) --
     if root.data.kind == "value": ReorderRow {
-        height: 28px;
+        height: 36px;
         list: "variant-value";
         item: root.data.value;
         movable: root.data.enabled;
         value-row := HorizontalLayout {
-            height: 28px;
+            height: 36px;
             spacing: 4px;
             Rectangle {
                 width: 14px;
@@ -1006,7 +746,7 @@ component CompRowView inherits VerticalLayout {
                     height: 14px;
                     visible: grip.has-hover || value-remove.hovered;
                     source: @image-url("icons/grip-vertical.svg");
-                    colorize: Theme.muted;
+                    colorize: Theme.ink-2;
                     accessible-role: none;
                 }
             }
@@ -1014,7 +754,6 @@ component CompRowView inherits VerticalLayout {
             VerticalLayout {
                 alignment: center;
                 value-remove := CompIconButton {
-                    width: 19.6px;
                     icon: @image-url("icons/minus.svg");
                     label: root.data.detail;
                     enabled: root.data.on;
@@ -1024,17 +763,17 @@ component CompRowView inherits VerticalLayout {
         }
     }
     if root.data.kind == "value-add": HorizontalLayout {
-        height: 28px;
+        height: 36px;
         padding-left: 18px;
-        padding-right: 23.6px;
+        padding-right: 32px;
         CompInput { id: root.data.id; label: root.data.label; value: ""; placeholder: root.data.label; enabled: root.data.enabled; }
     }
 
     // -- Layers a property decides (`PropertyBindings.vue`) --
     if root.data.kind == "layers": Rectangle {
-        height: 24px;
-        border-radius: 8px;
-        background: layers-touch.has-hover ? Theme.hover : transparent;
+        height: 32px;
+        border-radius: Radius.row;
+        background: layers-touch.has-hover ? Theme.inset : transparent;
         accessible-role: button;
         accessible-label: root.data.label;
         accessible-expandable: true;
@@ -1050,39 +789,39 @@ component CompRowView inherits VerticalLayout {
                     width: 14px;
                     height: 14px;
                     source: root.data.on ? @image-url("icons/chevron-down.svg") : @image-url("icons/chevron-right.svg");
-                    colorize: Theme.muted;
+                    colorize: Theme.ink-2;
                     accessible-role: none;
                 }
             }
             VerticalLayout {
                 alignment: center;
-                Image { width: 14px; height: 14px; source: root.data.icon; colorize: Theme.muted; accessible-role: none; }
+                Image { width: 14px; height: 14px; source: root.data.icon; colorize: Theme.ink-2; accessible-role: none; }
             }
-            CompText { horizontal-stretch: 1; min-width: 0px; text: root.data.label; font-size: 10px; font-weight: Theme.weight-medium; color: Theme.muted; overflow: elide; }
-            CompText { text: root.data.detail; font-size: 10px; font-weight: Theme.weight-medium; color: Theme.muted; }
+            CompText { horizontal-stretch: 1; min-width: 0px; text: root.data.label; font-size: Type.small; font-weight: Theme.weight-semibold; color: Theme.ink-2; overflow: elide; }
+            CompText { text: root.data.detail; font-size: Type.small; font-weight: Theme.weight-semibold; color: Theme.ink-2; }
         }
         layers-touch := TouchArea { clicked => { Comp.act(root.data.id); } }
     }
     if root.data.kind == "layer": HorizontalLayout {
-        height: 24px;
+        height: 32px;
         spacing: 4px;
         Rectangle {
             horizontal-stretch: 1;
-            border-radius: 8px;
-            background: layer-touch.has-hover ? Theme.hover : transparent;
+            border-radius: Radius.row;
+            background: layer-touch.has-hover ? Theme.inset : transparent;
             accessible-role: button;
             accessible-label: root.data.label;
             accessible-action-default => { Comp.act("select\u{1f}" + root.data.id); }
-            Image { x: 6px; width: 14px; height: 14px; source: root.data.icon; colorize: layer-touch.has-hover ? Theme.surface : Theme.muted; accessible-role: none; }
+            Image { x: 6px; width: 14px; height: 14px; source: root.data.icon; colorize: layer-touch.has-hover ? Theme.ink : Theme.ink-2; accessible-role: none; }
             CompText {
                 x: 26px;
                 width: max(0px, parent.width - 32px);
                 height: parent.height;
                 text: root.data.value;
-                font-size: 10px;
-                font-weight: Theme.weight-medium;
+                font-size: Type.small;
+                font-weight: Theme.weight-semibold;
                 overflow: elide;
-                color: layer-touch.has-hover ? Theme.surface : Theme.muted;
+                color: layer-touch.has-hover ? Theme.ink : Theme.ink-2;
             }
             layer-touch := TouchArea { mouse-cursor: pointer; clicked => { Comp.act("select\u{1f}" + root.data.id); } }
         }
@@ -1096,25 +835,25 @@ component CompRowView inherits VerticalLayout {
 
     // -- A field that follows a property (`BoundFieldRow.vue`) --
     if root.data.kind == "bound": HorizontalLayout {
-        height: 28px;
+        height: 36px;
         spacing: 4px;
         accessible-role: groupbox;
         accessible-label: root.data.detail;
         chip := Rectangle {
             horizontal-stretch: 1;
-            border-radius: 4px;
-            background: root.data.tone == 1 ? Theme.component.with-alpha(0.15) : root.data.tone == 5 ? Theme.error-bg : Theme.input;
-            property <color> ink: root.data.tone == 1 ? Theme.component : root.data.tone == 5 ? Theme.error : Theme.surface;
+            border-radius: Radius.field;
+            background: root.data.tone == 5 ? Theme.danger-soft : Theme.inset;
+            property <color> ink: root.data.tone == 1 ? Theme.ink : root.data.tone == 5 ? Theme.danger-text : Theme.ink;
             HorizontalLayout {
-                padding-left: 8px;
-                padding-right: 8px;
-                spacing: 6px;
+                padding-left: 12px;
+                padding-right: 12px;
+                spacing: 8px;
                 VerticalLayout {
                     alignment: center;
-                    Image { width: 14px; height: 14px; source: root.data.icon; colorize: root.data.tone == 1 ? Theme.component : Theme.muted; accessible-role: none; }
+                    Image { width: 14px; height: 14px; source: root.data.icon; colorize: root.data.tone == 1 ? Theme.ink : Theme.ink-2; accessible-role: none; }
                 }
                 CompText { horizontal-stretch: 1; min-width: 0px; text: root.data.label; overflow: elide; color: chip.ink; accessible-role: text; accessible-label: root.data.label; }
-                if root.data.value != "": CompText { max-width: 96px; text: root.data.value; overflow: elide; color: Theme.muted; accessible-role: text; accessible-label: root.data.value; }
+                if root.data.value != "": CompText { max-width: 96px; text: root.data.value; overflow: elide; color: Theme.ink-2; accessible-role: text; accessible-label: root.data.value; }
             }
         }
         if root.data.tone == 1: VerticalLayout {
@@ -1129,16 +868,16 @@ component CompRowView inherits VerticalLayout {
 
     // -- Behaviours (`BehaviourSection.vue`) --
     if root.data.kind == "behaviour": HorizontalLayout {
-        height: root.data.on ? 20px : 16px;
+        height: 26px;
         spacing: 6px;
         VerticalLayout {
             alignment: center;
-            Image { width: 14px; height: 14px; source: @image-url("icons/mouse-pointer-click.svg"); colorize: Theme.component; accessible-role: none; }
+            Image { width: 14px; height: 14px; source: @image-url("icons/mouse-pointer-click.svg"); colorize: Theme.ink; accessible-role: none; }
         }
-        CompText { horizontal-stretch: 1; text: root.data.label; font-weight: Theme.weight-medium; overflow: elide; accessible-role: text; accessible-label: root.data.label; }
+        CompText { horizontal-stretch: 1; text: root.data.label; font-weight: Theme.weight-semibold; overflow: elide; accessible-role: text; accessible-label: root.data.label; }
         if root.data.on: Rectangle {
-            border-radius: 4px;
-            background: Theme.panel-field;
+            border-radius: self.height / 2;
+            background: Theme.inset;
             HorizontalLayout {
                 padding-left: 6px;
                 padding-right: 6px;
@@ -1147,18 +886,18 @@ component CompRowView inherits VerticalLayout {
                     alignment: center;
                     Image { width: 12px; height: 12px; source: @image-url("icons/check.svg"); colorize: Theme.success; accessible-role: none; }
                 }
-                CompText { text: Lang.t("panels", "behaviourComplete", "Ready"); font-size: 10px; color: Theme.muted; accessible-role: text; accessible-label: Lang.t("panels", "behaviourComplete", "Ready"); }
+                CompText { text: Lang.t("panels", "behaviourComplete", "Ready"); font-size: Type.small; color: Theme.ink-2; accessible-role: text; accessible-label: Lang.t("panels", "behaviourComplete", "Ready"); }
             }
         }
     }
     if root.data.kind == "needed": Rectangle {
-        border-radius: 4px;
-        background: Theme.warning.with-alpha(0.1);
+        border-radius: Radius.field;
+        background: Theme.warning-bg;
         HorizontalLayout {
-            padding-left: 6px;
-            padding-right: 6px;
-            padding-top: 4px;
-            padding-bottom: 4px;
+            padding-left: 12px;
+            padding-right: 12px;
+            padding-top: 8px;
+            padding-bottom: 8px;
             spacing: 6px;
             VerticalLayout {
                 padding-top: 2px;
@@ -1169,8 +908,7 @@ component CompRowView inherits VerticalLayout {
                 horizontal-stretch: 1;
                 min-width: 0px;
                 text: root.data.label;
-                font-size: 11px;
-                line-height-factor: 1.192;
+                font-size: Type.small;
                 wrap: word-wrap;
                 color: Theme.warning;
                 accessible-role: text;
@@ -1186,20 +924,20 @@ component CompRowView inherits VerticalLayout {
             min-width: 0px;
             horizontal-stretch: 1;
             CompLabel { text: root.data.label; }
-            CompSelect { id: root.data.id; label: root.data.detail; value: root.data.value; }
+            CompSelect { id: root.data.id; label: root.data.detail; shown: root.data.value; }
         }
         VerticalLayout {
             preferred-width: 0px;
             min-width: 0px;
             horizontal-stretch: 1;
             if root.data.second.id != "": CompLabel { text: root.data.second.label; }
-            if root.data.second.id != "": CompSelect { id: root.data.second.id; label: root.data.second.name; value: root.data.second.value; }
+            if root.data.second.id != "": CompSelect { id: root.data.second.id; label: root.data.second.name; shown: root.data.second.value; }
         }
     }
     if root.data.kind == "numbers": HorizontalLayout {
-        height: 28px;
+        height: 36px;
         spacing: 4px;
-        NumberBox {
+        NumberField {
             preferred-width: 0px;
             min-width: 0px;
             horizontal-stretch: 1;
@@ -1208,7 +946,7 @@ component CompRowView inherits VerticalLayout {
             value: root.data.value;
             field-id: root.data.id;
         }
-        NumberBox {
+        NumberField {
             preferred-width: 0px;
             min-width: 0px;
             horizontal-stretch: 1;
@@ -1220,34 +958,22 @@ component CompRowView inherits VerticalLayout {
     }
 }
 
-/// `PanelSection`: its title, its actions, then the rows.
+/// A part of the properties: its title, its actions, then the rows.
 component CompSection inherits Rectangle {
     in property <string> title;
-    in property <color> title-color: Theme.muted;
     in property <[CompRow]> rows;
     accessible-role: region;
     accessible-label: root.title;
     VerticalLayout {
-        padding-left: 12px;
-        padding-right: 12px;
-        padding-top: 6px;
-        padding-bottom: 12px;
+        padding-left: Space.properties;
+        padding-right: Space.properties;
+        padding-top: 8px;
+        padding-bottom: 8px;
         HorizontalLayout {
-            height: 28px;
-            padding-top: 2px;
-            padding-bottom: 2px;
+            height: 32px;
             spacing: 2px;
-            Text {
-                horizontal-stretch: 1;
-                text: root.title;
-                vertical-alignment: center;
-                font-size: 10.5px;
-                font-weight: Theme.weight-medium;
-                letter-spacing: 0.105px;
-                color: root.title-color;
-                accessible-role: none;
-            }
-            @children
+            StrongText { horizontal-stretch: 1; min-width: 0px; text: root.title; }
+            VerticalLayout { alignment: center; @children }
         }
         for row in root.rows: CompRowView { data: row; }
     }
@@ -1256,7 +982,6 @@ component CompSection inherits Rectangle {
 /// `ComponentPropertiesSection.vue`: the values of the selected instances.
 export component InstancePropertiesSection inherits CompSection {
     title: Comp.instance-title;
-    title-color: Theme.component;
     rows: Comp.instance-rows;
 }
 
@@ -1319,23 +1044,13 @@ export component ComponentSections inherits VerticalLayout {
     }
 }
 
-/// `rounded-xl` on the panel colour under the floating shadow.
-component CompSurface inherits Rectangle {
-    background: Theme.panel;
-    border-radius: 12px;
-    border-width: 1px;
-    border-color: Theme.border;
-    drop-shadow-color: Theme.floating-shadow-color;
-    drop-shadow-blur: Theme.floating-shadow-blur;
-    drop-shadow-offset-y: Theme.floating-shadow-y;
-}
+component CompSurface inherits FloatingCard { }
 
 /// A popover of rows: a property's settings, a slot's, its limits, or the nested instances.
 component CompForm inherits CompSurface {
     in property <length> room;
     width: Comp.form-width;
     height: min(body.preferred-height, root.room);
-    clip: true;
     accessible-role: groupbox;
     accessible-label: Comp.form-title;
     TouchArea { clicked => { Comp.focus-canvas(); } }
@@ -1347,10 +1062,10 @@ component CompForm inherits CompSurface {
             width: flick.width;
             alignment: start;
             HorizontalLayout {
-                height: 44px;
+                height: 48px;
                 padding: 8px;
-                padding-left: 12px;
-                padding-right: 12px;
+                padding-left: 14px;
+                padding-right: 10px;
                 spacing: 6px;
                 if Comp.form-tone >= 0: VerticalLayout {
                     alignment: center;
@@ -1364,35 +1079,27 @@ component CompForm inherits CompSurface {
                     accessible-role: text;
                     accessible-label: Comp.form-title;
                 }
-                if Comp.form-note != "": CompText { horizontal-stretch: 1; text: Comp.form-note; font-size: 11px; color: Theme.muted; accessible-role: text; accessible-label: Comp.form-note; }
-                form-close := Rectangle {
-                    width: 30px;
-                    border-radius: 8px;
-                    background: close-touch.has-hover ? Theme.hover : transparent;
-                    accessible-role: button;
-                    accessible-label: Lang.t("common", "close", "Close");
-                    accessible-action-default => { Comp.close-form(); }
-                    Image { width: 14px; height: 14px; source: @image-url("icons/x.svg"); colorize: close-touch.has-hover ? Theme.surface : Theme.muted; accessible-role: none; }
-                    close-touch := TouchArea { clicked => { Comp.focus-canvas(); Comp.close-form(); } }
+                if Comp.form-note != "": CompText { horizontal-stretch: 1; text: Comp.form-note; font-size: Type.small; color: Theme.ink-2; accessible-role: text; accessible-label: Comp.form-note; }
+                VerticalLayout {
+                    alignment: center;
+                    RoundButton { size: 30px; icon: @image-url("icons/x.svg"); label: Lang.t("common", "close", "Close"); clicked => { Comp.focus-canvas(); Comp.close-form(); } }
                 }
             }
-            Rectangle { height: 1px; background: Theme.border; }
             VerticalLayout {
                 padding: Comp.form-padding;
+                padding-top: 0px;
                 for row in Comp.form-rows: CompRowView { data: row; }
             }
-            if Comp.form-delete: Rectangle { height: 1px; background: Theme.border; }
             if Comp.form-delete: HorizontalLayout {
-                height: 40px;
+                height: 46px;
                 padding: 8px;
-                padding-left: 12px;
+                padding-top: 0px;
                 alignment: start;
                 CompButton {
-                    small: true;
                     text: Lang.t("panels", "deleteComponentProperty", "Delete property");
-                    has-icon: true;
-                    icon: @image-url("icons/trash.svg");
-                    ink: Theme.error;
+                    icon: @image-url("icons/trash-2.svg");
+                    tint: Theme.danger-soft;
+                    on-tint: Theme.danger-text;
                     enabled: Comp.form-editable;
                     clicked => { Comp.act("property-delete"); }
                 }
@@ -1401,91 +1108,61 @@ component CompForm inherits CompSurface {
     }
 }
 
-/// `AppPicker.vue`: a title, a search field, the choices, and what else the list offers.
+/// The choices of an instance, a property or a behaviour: a title, a search, the list, and what else there is under it.
+/// `HEAD`, `GROUP` and `MAX_HEIGHT` in `components/picker.rs` are its sizes.
 component CompPicker inherits CompSurface {
     in property <length> room;
-    property <length> footer: Comp.picker-footer.length == 0 ? 0px : 9px + 24px * Comp.picker-footer.length;
-    property <length> content: Comp.picker-items.length == 0 ? 40.5px : Comp.picker-height + 8px;
-    property <length> row-height: Comp.picker-compact ? 28px : 40px;
-    width: 256px;
-    height: min(80px + root.content + root.footer, 384px, root.room);
-    clip: true;
+    property <length> footer: Comp.picker-footer.length == 0 ? 0px : 14px + 34px * Comp.picker-footer.length;
+    property <length> content: Comp.picker-items.length == 0 ? 44px : Comp.picker-height + 8px;
+    property <length> row-height: Comp.picker-compact ? 34px : 48px;
+    width: 280px;
+    height: min(90px + root.content + root.footer, 440px, root.room);
     accessible-role: list;
     accessible-label: Comp.picker-title;
-    TouchArea { clicked => { search.focus(); } }
-    CompText {
-        x: 12px;
-        y: 0px;
-        width: parent.width - 48px;
-        height: 35px;
-        text: Comp.picker-title;
-        font-weight: Theme.weight-medium;
-        overflow: elide;
-        accessible-role: text;
-        accessible-label: Comp.picker-title;
+    TouchArea { clicked => { search.take-focus(); } }
+    HorizontalLayout {
+        x: 8px;
+        y: 8px;
+        width: parent.width - 16px;
+        height: 34px;
+        padding-left: 8px;
+        StrongText { horizontal-stretch: 1; min-width: 0px; text: Comp.picker-title; accessible-role: text; }
+        VerticalLayout {
+            alignment: center;
+            RoundButton { size: 30px; icon: @image-url("icons/x.svg"); label: Lang.t("common", "close", "Close"); clicked => { Comp.close(); } }
+        }
     }
-    CompIconButton {
-        x: parent.width - 32px;
-        y: 5.5px;
-        icon: @image-url("icons/x.svg");
-        label: Lang.t("common", "close", "Close");
-        clicked => { Comp.close(); }
-    }
-    Rectangle { y: 35px; height: 1px; background: Theme.border; }
-    Rectangle {
+    search := SearchField {
         x: 8px;
         y: 44px;
         width: parent.width - 16px;
-        height: 28px;
-        border-radius: 8px;
-        background: search.has-focus ? Theme.panel-field-hover : Theme.panel-field;
-        FieldRing {
-            width: parent.width - 2 * self.inset;
-            height: parent.height - 2 * self.inset;
-            strong: search.has-focus;
-            strong-color: Theme.panel-focus;
-        }
-        if search.has-focus: CompFocusRing { x: 1px; y: 1px; width: parent.width - 2px; height: parent.height - 2px; }
-        Image { x: 9px; width: 14px; height: 14px; source: @image-url("icons/search.svg"); colorize: Theme.muted; accessible-role: none; }
-        if search.text == "": CompText { x: 29px; height: parent.height; text: Comp.picker-search; color: Theme.muted; }
-        search := TextInput {
-            x: 29px;
-            width: parent.width - 38px;
-            height: parent.height;
-            single-line: true;
-            vertical-alignment: center;
-            font-size: 12px;
-            letter-spacing: Theme.tracking;
-            color: Theme.surface;
-            selection-background-color: Theme.accent.with-alpha(0.4);
-            selection-foreground-color: Theme.surface;
-            accessible-role: text-input;
-            accessible-label: Comp.picker-search;
-            init => { self.focus(); }
-            edited => { Comp.picker-typed(self.text); }
-            accepted => { Comp.picker-accept(); }
-            key-pressed(event) => {
-                if (event.text == Key.Escape) { Comp.close(); return accept; }
-                if (event.text == Key.DownArrow) { Comp.picker-step(true); return accept; }
-                if (event.text == Key.UpArrow) { Comp.picker-step(false); return accept; }
-                reject
-            }
+        takes-escape: true;
+        label: Comp.picker-search;
+        placeholder: Comp.picker-search;
+        init => { self.take-focus(); }
+        edited(text) => { Comp.picker-typed(text); }
+        accepted => { Comp.picker-accept(); }
+        cancelled => { Comp.close(); }
+        key(event) => {
+            if (event.text == Key.DownArrow) { Comp.picker-step(true); return accept; }
+            if (event.text == Key.UpArrow) { Comp.picker-step(false); return accept; }
+            reject
         }
     }
-    if Comp.picker-items.length == 0: CompText {
-        x: 12px;
-        y: 88px;
+    if Comp.picker-items.length == 0: BodyText {
+        x: 18px;
+        y: 90px;
+        width: parent.width - 36px;
+        height: 36px;
         text: Comp.picker-empty;
-        font-size: 11px;
-        color: Theme.muted;
+        color: Theme.ink-2;
         accessible-role: text;
-        accessible-label: Comp.picker-empty;
     }
     lines := Flickable {
         x: 8px;
-        y: 80px;
+        y: 90px;
         width: parent.width - 16px;
-        height: max(0px, root.height - 80px - root.footer);
+        height: max(0px, root.height - 90px - root.footer);
         mouse-drag-pan-enabled: false;
         content-width: self.width;
         content-height: Comp.picker-height + 8px;
@@ -1494,88 +1171,57 @@ component CompPicker inherits CompSurface {
             width: lines.width;
             alignment: start;
             for item[index] in Comp.picker-items: Rectangle {
-                height: item.group ? (index == 0 ? 19px : 27px) : root.row-height;
-                if item.group: CompText {
-                    x: 4px;
+                height: item.group ? (index == 0 ? 24px : 32px) : root.row-height;
+                if item.group: SmallText {
+                    x: 10px;
                     y: index == 0 ? 0px : 8px;
-                    width: parent.width - 8px;
-                    height: 15px;
+                    width: parent.width - 20px;
+                    height: 22px;
                     text: item.label;
-                    font-size: 10px;
-                    font-weight: Theme.weight-medium;
-                    letter-spacing: 0.25px;
-                    overflow: elide;
-                    color: Theme.muted;
+                    font-weight: Theme.weight-semibold;
                 }
                 if !item.group: Rectangle {
-                    border-radius: 4px;
-                    background: index == Comp.picker-current ? Theme.hover : transparent;
-                    opacity: item.enabled ? 1 : 0.5;
+                    border-radius: Radius.field;
+                    background: item.selected ? Theme.selected : index == Comp.picker-current ? Theme.inset : transparent;
                     accessible-role: list-item;
                     accessible-label: item.label;
                     accessible-description: item.description;
                     accessible-item-selected: item.selected;
                     accessible-enabled: item.enabled;
                     accessible-action-default => { if (item.enabled) { Comp.picker-pick(index); } }
-                    property <length> lead: !item.has-icon ? 0px : Comp.picker-compact ? 28px : 40px;
-                    if item.has-icon && Comp.picker-compact: Rectangle {
-                        x: 4px;
-                        width: 20px;
-                        height: 20px;
-                        Image { width: 14px; height: 14px; source: item.icon; colorize: CompTone.of(item.tone); accessible-role: none; }
-                    }
-                    if item.has-icon && !Comp.picker-compact: Rectangle {
-                        x: 4px;
-                        width: 32px;
-                        height: 32px;
-                        border-radius: 4px;
-                        background: Theme.panel-secondary;
-                        // The picture is a 40 px preview behind the 30 px the tile's edge leaves, as
-                        // `AssetThumbnail` draws it.
-                        if item.thumbnail.width > 0: Rectangle {
-                            width: 30px;
-                            height: 30px;
-                            border-radius: 3px;
-                            clip: true;
-                            Image { width: 40px; height: 40px; source: item.thumbnail; image-fit: contain; accessible-role: none; }
+                    HorizontalLayout {
+                        padding-left: Comp.picker-compact ? 10px : 6px;
+                        padding-right: 10px;
+                        spacing: 10px;
+                        if item.has-icon && Comp.picker-compact: VerticalLayout {
+                            alignment: center;
+                            Glyph { size: 15px; source: item.icon; ink: item.enabled ? Theme.ink-2 : Theme.disabled; }
                         }
-                        if item.thumbnail.width == 0: Image { width: 14px; height: 14px; source: item.icon; colorize: CompTone.of(item.tone); accessible-role: none; }
-                        Rectangle { border-radius: 4px; border-width: 1px; border-color: Theme.border; }
-                    }
-                    CompText {
-                        x: 4px + parent.lead;
-                        y: item.description == "" ? (parent.height - 16px) / 2 : (parent.height - 31px) / 2;
-                        width: max(0px, parent.width - 8px - parent.lead - (item.trailing != "" ? min(80px, trail.preferred-width) + 8px : 0px) - (item.selected ? 20px : 0px));
-                        height: 16px;
-                        text: item.label;
-                        overflow: elide;
-                    }
-                    if item.description != "": CompText {
-                        x: 4px + parent.lead;
-                        y: (parent.height - 31px) / 2 + 16px;
-                        width: parent.width - 8px - parent.lead - (item.selected ? 20px : 0px);
-                        height: 15px;
-                        text: item.description;
-                        font-size: 10px;
-                        overflow: elide;
-                        color: Theme.muted;
-                    }
-                    trail := CompText {
-                        visible: item.trailing != "";
-                        x: parent.width - 4px - self.width - (item.selected ? 20px : 0px);
-                        width: min(80px, self.preferred-width);
-                        height: parent.height;
-                        text: item.trailing;
-                        overflow: elide;
-                        color: Theme.muted;
-                    }
-                    if item.selected: Image {
-                        x: parent.width - 16px;
-                        width: 12px;
-                        height: 12px;
-                        source: @image-url("icons/check.svg");
-                        colorize: Theme.primary;
-                        accessible-role: none;
+                        if item.has-icon && !Comp.picker-compact: VerticalLayout {
+                            alignment: center;
+                            Rectangle {
+                                width: 38px;
+                                height: 38px;
+                                border-radius: Radius.menu-row;
+                                background: item.selected || index == Comp.picker-current ? Theme.panel : Theme.inset;
+                                clip: true;
+                                if item.thumbnail.width > 0: Image { width: 32px; height: 32px; source: item.thumbnail; image-fit: contain; accessible-role: none; }
+                                if item.thumbnail.width == 0: Glyph { size: 16px; source: item.icon; ink: CompTone.of(item.tone); }
+                            }
+                        }
+                        VerticalLayout {
+                            horizontal-stretch: 1;
+                            min-width: 0px;
+                            alignment: center;
+                            item-name := StrongText {
+                                text: item.label;
+                                color: item.enabled ? Theme.ink : Theme.disabled;
+                                Tip { label: item-name.preferred-width > item-name.width ? item.label : ""; hovered: item-touch.has-hover; pressed: item-touch.pressed; }
+                            }
+                            if item.description != "": SmallText { text: item.description; }
+                        }
+                        if item.trailing != "": SmallText { max-width: 90px; text: item.trailing; }
+                        if item.selected: VerticalLayout { alignment: center; Glyph { size: 14px; source: @image-url("icons/check.svg"); ink: Theme.ink; } }
                     }
                     item-touch := TouchArea {
                         enabled: item.enabled;
@@ -1592,62 +1238,38 @@ component CompPicker inherits CompSurface {
     if Comp.picker-footer.length > 0: Rectangle {
         y: root.height - root.footer;
         height: root.footer;
-        Rectangle { y: 0px; height: 1px; background: Theme.border; }
-        for action[index] in Comp.picker-footer: Rectangle {
-            x: 4px;
-            y: 5px + index * 24px;
-            width: parent.width - 8px;
-            height: 24px;
-            border-radius: 8px;
-            opacity: action.enabled ? 1 : 0.5;
-            background: action.enabled && action-touch.has-hover ? Theme.hover : transparent;
+        Rectangle { x: 18px; y: 0px; width: parent.width - 36px; height: 1px; background: Theme.line; }
+        for action[index] in Comp.picker-footer: MenuRow {
+            x: 8px;
+            y: 6px + index * 34px;
+            width: parent.width - 16px;
+            tab-stop: true;
             accessible-role: button;
-            accessible-label: action.label;
-            accessible-enabled: action.enabled;
-            accessible-action-default => { if (action.enabled) { Comp.picker-action(action.id); } }
-            Image { x: 6px; width: 12px; height: 12px; source: action.icon; colorize: action-touch.has-hover ? Theme.surface : Theme.muted; accessible-role: none; }
-            CompText {
-                x: 24px;
-                height: parent.height;
-                text: action.label;
-                font-size: 10px;
-                font-weight: Theme.weight-medium;
-                color: action-touch.has-hover ? Theme.surface : Theme.muted;
-            }
-            action-touch := TouchArea { enabled: action.enabled; mouse-cursor: pointer; clicked => { Comp.picker-action(action.id); } }
+            text: action.label;
+            icon: action.icon;
+            enabled: action.enabled;
+            clicked => { Comp.picker-action(action.id); }
         }
     }
 }
 
-/// A dropdown menu (`useMenuUI`): `p-1.5`, items `h-6 rounded-md px-2 gap-2`.
 component CompMenu inherits CompSurface {
-    width: Comp.menu-width;
+    width: max(Comp.menu-width, items.preferred-width);
     height: items.preferred-height;
     accessible-role: list;
     accessible-label: Lang.t("native", "menu", "Menu");
-    TouchArea {}
     items := VerticalLayout {
-        padding: 6px;
+        padding: Space.menu;
+        spacing: Space.row;
         for item[index] in Comp.menu-items: Rectangle {
-            height: item.label == "" ? 9px : 24px;
-            if item.label == "": Rectangle { x: 4px; width: parent.width - 8px; height: 1px; background: Theme.border; }
-            if item.heading: CompText {
-                x: 8px;
-                height: parent.height;
+            height: item.label == "" ? 9px : item.heading ? 26px : 34px;
+            if item.label == "": Line { x: 10px; width: parent.width - 20px; }
+            if item.heading: SmallText { x: 10px; width: parent.width - 20px; height: 100%; text: item.label; font-weight: Theme.weight-semibold; }
+            if item.label != "" && !item.heading: MenuRow {
                 text: item.label;
-                font-size: 11px;
-                color: Theme.muted;
-            }
-            if item.label != "" && !item.heading: Rectangle {
-                border-radius: 6px;
-                background: item.enabled && menu-touch.has-hover ? Theme.hover : transparent;
-                accessible-role: list-item;
-                accessible-label: item.label;
-                accessible-enabled: item.enabled;
-                accessible-action-default => { if (item.enabled) { Comp.menu-pick(index); } }
-                Image { x: 8px; width: 14px; height: 14px; source: item.icon; colorize: Theme.muted; accessible-role: none; }
-                CompText { x: 30px; width: parent.width - 38px; height: parent.height; text: item.label; overflow: elide; color: item.enabled ? Theme.surface : Theme.muted.with-alpha(0.5); }
-                menu-touch := TouchArea { enabled: item.enabled; clicked => { Comp.menu-pick(index); } }
+                icon: item.icon;
+                enabled: item.enabled;
+                clicked => { Comp.menu-pick(index); }
             }
         }
     }

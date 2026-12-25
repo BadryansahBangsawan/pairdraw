@@ -1,0 +1,167 @@
+// Shadows, blurs, noise and texture: a row for each, which opens its values.
+
+import { Lang } from "language.slint";
+import { Theme, Radius, Space } from "theme.slint";
+import { Comp } from "components-state.slint";
+import { ReorderRow } from "reorder.slint";
+import { Panels, EffectRowData } from "panels-state.slint";
+import { Corner, PropSection, PropButton, PropNumber, PropSelect, PropNote, PropPaint, PropCheck } from "prop-parts.slint";
+import { StyleNameRow } from "props-style.slint";
+import { ListHead } from "props-paint.slint";
+import { Press, StrongText, SmallText, Glyph, Segments } from "parts/all.slint";
+
+component Values inherits VerticalLayout {
+    in property <EffectRowData> effect;
+    spacing: Space.field;
+    PropSelect { label: Lang.t("native", "effectType", "Effect type"); value: root.effect.label; menu: "effect-type:" + root.effect.index; }
+    PropSelect { label: Lang.t("panels", "blendMode", "Blend mode"); value: root.effect.blend-label; menu: "effect-blend:" + root.effect.index; }
+    if root.effect.is-shadow: HorizontalLayout {
+        spacing: Space.field;
+        PropNumber { narrow: true; label: Lang.t("panels", "xAxis", "X Axis"); prefix: "X"; value: root.effect.offset-x; field-id: "eff-x:" + root.effect.index; binds: "num:effects/" + root.effect.index + "/offsetX"; }
+        PropNumber { narrow: true; label: Lang.t("panels", "yAxis", "Y Axis"); prefix: "Y"; value: root.effect.offset-y; field-id: "eff-y:" + root.effect.index; binds: "num:effects/" + root.effect.index + "/offsetY"; }
+    }
+    if root.effect.is-shadow: HorizontalLayout {
+        spacing: Space.field;
+        PropNumber { narrow: true; label: Lang.t("panels", "radius", "Radius"); prefix: "B"; value: root.effect.radius; field-id: "eff-radius:" + root.effect.index; binds: "num:effects/" + root.effect.index + "/radius"; }
+        PropNumber { narrow: true; label: Lang.t("panels", "spread", "Spread"); prefix: "S"; value: root.effect.spread; field-id: "eff-spread:" + root.effect.index; binds: "num:effects/" + root.effect.index + "/spread"; }
+    }
+    if root.effect.is-shadow: PropPaint {
+        label: Lang.t("panels", "changeShadowColor", "Shadow color");
+        swatch-label: Lang.t("panels", "editColor", "Edit color");
+        css: root.effect.swatch;
+        value: root.effect.hex;
+        opacity-value: root.effect.opacity;
+        hex-id: "eff-hex:" + root.effect.index;
+        opacity-id: "eff-opacity:" + root.effect.index;
+        binds: "effect-color:" + root.effect.index;
+        open(y) => { Panels.open-color("shadow:" + root.effect.index, y); }
+    }
+    if root.effect.is-noise: Segments {
+        label: Lang.t("panels", "noiseType", "Noise type");
+        items: [{ text: Lang.t("panels", "noiseMono", "Mono") }, { text: Lang.t("panels", "noiseDuo", "Duo") }, { text: Lang.t("panels", "noiseMulti", "Multi") }];
+        selected: root.effect.noise-type;
+        chosen(index) => { Panels.action("noise-type:" + root.effect.index + ":" + index); }
+    }
+    if root.effect.is-noise || root.effect.is-texture: HorizontalLayout {
+        property <string> named: root.effect.is-noise ? Lang.t("panels", "noiseSize", "Noise size") : Lang.t("panels", "grainSize", "Size");
+        spacing: Space.field;
+        PropNumber { label: parent.named; prefix: "X"; value: root.effect.size; field-id: "eff-size:" + root.effect.index; }
+        // The height of a grain follows its width.
+        PropNumber { label: parent.named; prefix: "Y"; value: root.effect.size-y; enabled: false; }
+    }
+    if root.effect.is-noise: PropNumber { label: Lang.t("panels", "density", "Density"); prefix: self.label; value: root.effect.density; suffix: "%"; field-id: "eff-density:" + root.effect.index; }
+    if root.effect.is-noise && root.effect.noise-type == 2: PropNumber { label: Lang.t("panels", "opacity", "Opacity"); prefix: self.label; value: root.effect.noise-opacity; suffix: "%"; field-id: "eff-noise-opacity:" + root.effect.index; }
+    if root.effect.is-noise && root.effect.noise-type != 2: PropPaint {
+        label: Lang.t("panels", "noise", "Noise");
+        swatch-label: Lang.t("panels", "editColor", "Edit color");
+        css: root.effect.swatch;
+        value: root.effect.hex;
+        opacity-value: root.effect.opacity;
+        hex-id: "eff-hex:" + root.effect.index;
+        opacity-id: "eff-opacity:" + root.effect.index;
+        open(y) => { Panels.open-color("noise:" + root.effect.index, y); }
+    }
+    if root.effect.is-noise && root.effect.noise-type != 2 && root.effect.has-second: PropPaint {
+        label: Lang.t("panels", "noiseSecondColor", "Second color");
+        swatch-label: Lang.t("panels", "editColor", "Edit color");
+        css: root.effect.second-swatch;
+        value: root.effect.second-hex;
+        opacity-value: root.effect.second-opacity;
+        hex-id: "eff-hex2:" + root.effect.index;
+        opacity-id: "eff-opacity2:" + root.effect.index;
+        open(y) => { Panels.open-color("noise2:" + root.effect.index, y); }
+    }
+    if !root.effect.is-shadow && !root.effect.is-shader && !root.effect.is-noise: PropNumber { label: Lang.t("panels", "radius", "Radius"); prefix: self.label; value: root.effect.radius; field-id: "eff-radius:" + root.effect.index; }
+    if root.effect.is-texture: PropCheck {
+        text: Lang.t("panels", "clipToShape", "Clip to shape");
+        checked: root.effect.clips;
+        toggled => { Panels.action("texture-clip:" + root.effect.index + ":" + (root.effect.clips ? "false" : "true")); }
+    }
+}
+
+component EffectRow inherits Press {
+    in property <EffectRowData> effect;
+    property <bool> near: root.hovered || root.focused || eye.hovered || minus.hovered || eye.focused || minus.focused;
+    height: 48px;
+    border-radius: Radius.field;
+    background: root.near ? Theme.selected : Theme.inset;
+    label: root.effect.expanded ? Lang.t("panels", "collapseEffectSettings", "Collapse effect settings") : Lang.t("panels", "expandEffectSettings", "Expand effect settings");
+    accessible-expandable: true;
+    accessible-expanded: root.effect.expanded;
+    accessible-description: root.effect.label;
+    clicked => { Panels.action("effect-expand:" + root.effect.index); }
+    HorizontalLayout {
+        padding-left: 9px;
+        padding-right: 6px;
+        spacing: 10px;
+        VerticalLayout {
+            alignment: center;
+            Rectangle {
+                width: 30px;
+                height: 30px;
+                border-radius: Corner.swatch;
+                // White in both themes, so its shadow can be seen.
+                background: root.effect.is-shadow ? Theme.paper : Theme.panel;
+                drop-shadow-color: root.effect.is-shadow ? root.effect.swatch : transparent;
+                drop-shadow-blur: 8px;
+                drop-shadow-offset-y: 3px;
+                if !root.effect.is-shadow: Glyph { size: 14px; source: @image-url("icons/blend.svg"); }
+            }
+        }
+        VerticalLayout {
+            horizontal-stretch: 1;
+            alignment: center;
+            opacity: root.effect.visible ? 1 : 0.55;
+            StrongText { min-width: 30px; text: root.effect.label; }
+            if root.effect.is-shadow: SmallText { min-width: 30px; text: root.effect.offset-x + ", " + root.effect.offset-y + ", " + Lang.t("native", "panelBlurAmount", "blur") + " " + root.effect.radius; }
+            if !root.effect.is-shadow && !root.effect.is-shader && !root.effect.is-noise: SmallText { min-width: 30px; text: root.effect.radius; }
+        }
+        VerticalLayout {
+            alignment: center;
+            minus := PropButton {
+                opacity: root.near ? 1 : 0;
+                icon: @image-url("icons/minus.svg");
+                label: Lang.t("panels", "removeEffect", "Remove effect");
+                clicked => { Panels.action("effect-remove:" + root.effect.index); }
+            }
+        }
+        VerticalLayout {
+            alignment: center;
+            eye := PropButton {
+                icon: root.effect.visible ? @image-url("icons/eye.svg") : @image-url("icons/eye-off.svg");
+                label: Lang.t("panels", "toggleVisibility", "Toggle visibility");
+                clicked => { Panels.action("effect-visible:" + root.effect.index); }
+            }
+        }
+    }
+}
+
+export component EffectsSection inherits PropSection {
+    title: Lang.t("panels", "effects", "Effects");
+    ListHead {
+        title: root.title;
+        kind: "effect";
+        group: "effects";
+        marked: Comp.marks.effects;
+        style-offered: Panels.effect-style-visible && !Panels.effect-style-has;
+        style-label: Lang.t("panels", "effectStyle", "Effect style");
+        add-label: Lang.t("panels", "addEffect", "Add effect");
+        add => { Panels.action("effect-add"); }
+    }
+    if Panels.creating-style-kind == "effect": StyleNameRow { }
+    if Panels.effect-style-visible && Panels.effect-style-has: PropSelect { label: Lang.t("panels", "effectStyle", "Effect style"); value: Panels.effect-style-label; menu: "style:effect"; }
+    if Panels.effects.length > 0: VerticalLayout {
+        for effect in Panels.effects: ReorderRow {
+            list: "effect";
+            item: effect.index;
+            VerticalLayout {
+                padding-top: 3px;
+                padding-bottom: 3px;
+                spacing: Space.field;
+                EffectRow { effect: effect; }
+                if effect.expanded: Values { effect: effect; }
+            }
+        }
+    }
+    if Panels.effects-mixed: PropNote { text: Lang.t("panels", "mixedEffectsHelp", "Click + to replace mixed effects"); }
+}

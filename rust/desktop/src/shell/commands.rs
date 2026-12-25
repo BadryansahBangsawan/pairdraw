@@ -40,6 +40,8 @@ pub struct CommandsState {
     /// Whether the floating canvas chrome (tool rail and zoom pill) is hidden by Toggle UI or
     /// by a `no-chrome` boot; the sidebar's own state does not affect it.
     pub chrome_hidden: bool,
+    /// The canvas stands where the web app has it, for the recorded flows.
+    pub web_frame: bool,
     pub panels_before_hide: bool,
     pub path_backend: Option<Installed>,
 }
@@ -558,13 +560,9 @@ pub fn shell_enabled(shell: &Shell, id: &str) -> Option<bool> {
 
 /// Fills the menu's check and enable state from the Rust editor and shell.
 pub fn fill_menu_state(shell: &Shell, app: Option<&App>, state: &mut MenuInputState) {
-    let (open, view) = shell
+    let open = shell
         .window()
-        .map(|window| {
-            let panels = window.global::<Panels>();
-            (panels.get_open(), panels.get_view().to_string())
-        })
-        .unwrap_or((false, "file".to_owned()));
+        .is_some_and(|window| window.global::<Panels>().get_open());
     let workspace = shell.workspace.borrow();
     let pref = |path: &[&str], default: bool| -> bool {
         workspace
@@ -592,7 +590,7 @@ pub fn fill_menu_state(shell: &Shell, app: Option<&App>, state: &mut MenuInputSt
     state.show_pixel_grid = Some(app.map_or(pixel_grid_default, |a| a.show_pixel_grid));
     state.show_layout_grids = Some(app.map_or(layout_grids_default, |a| a.show_layout_grids));
     state.layers_panel_open = open;
-    state.design_panel_open = open && view == "design";
+    state.design_panel_open = shell.properties_shown();
     state.visible_pane_count = app.map_or(1, App::visible_pane_count);
     state.max_visible_panes = crate::panes::MAX_VISIBLE_CANVAS_PANES;
 }
@@ -609,38 +607,27 @@ pub fn set_chrome_shown(shell: &Shell, shown: bool) {
     shell.commands.borrow_mut().chrome_hidden = !shown;
 }
 
-/// The visible canvas insets shared by zoom/fit and `u6::viewport_canvas_center`:
-/// `DesktopToolbar` left-3 + 42px dock = 54; `ZoomDropdown` right-3 + 59px pill = 71;
-/// bottom-3 + 30px trigger = 42 (`chrome-insets.ts`, measured on the TS canvas). The chrome floats
-/// over the whole canvas area; a split view keeps clear only of what reaches into its canvas.
-pub fn visible_insets(shell: &Shell, app: &App) -> (f64, f64, f64) {
-    if !chrome_shown(shell) {
-        return (0.0, 0.0, 0.0);
-    }
-    let (left, right, bottom) = (54.0, 71.0, 42.0);
-    if app.visible_pane_count() == 1 {
-        return (left, right, bottom);
-    }
-    let canvas = app.active_canvas();
-    let (width, height) = app.canvas_area();
-    let reach = |chrome: f64, gap: f64| (chrome - gap).ceil().max(0.0);
-    (
-        reach(left, canvas.x),
-        reach(right, width - canvas.x - canvas.width),
-        reach(bottom, height - canvas.y - canvas.height),
-    )
-}
-
 fn visible_area(shell: &Shell, app: &App) -> (f64, f64, f64, f64) {
-    let (left, right, bottom) = visible_insets(shell, app);
-    let width = (app.viewport.width - left - right).max(1.0);
-    let height = (app.viewport.height - bottom).max(1.0);
-    (left, 0.0, width, height)
+    let taken = shell.visible_insets(app);
+    let width = (app.viewport.width - taken.left - taken.right).max(1.0);
+    let height = (app.viewport.height - taken.top - taken.bottom).max(1.0);
+    (taken.left, taken.top, width, height)
 }
 
-fn visible_center(shell: &Shell, app: &App) -> (f64, f64) {
+/// The middle of what shows of the active pane, in its canvas.
+pub(super) fn visible_center(shell: &Shell, app: &App) -> (f64, f64) {
     let (left, top, width, height) = visible_area(shell, app);
     (left + width / 2.0, top + height / 2.0)
+}
+
+/// Where something new or looked for lands: the middle of what shows, and in the web app's frame the
+/// middle of the canvas, as there.
+pub(super) fn landing_place(shell: &Shell, app: &App) -> (f64, f64) {
+    if shell.web_frame() {
+        (app.viewport.width / 2.0, app.viewport.height / 2.0)
+    } else {
+        visible_center(shell, app)
+    }
 }
 
 fn apply_zoom(app: &mut App, delta: f64, center_x: f64, center_y: f64) {
@@ -703,7 +690,7 @@ fn zoom_to_level(shell: &Shell, app: &mut App, level: f64) {
     app.dirty = true;
 }
 
-fn zoom_to_fit(shell: &Shell, app: &mut App) {
+pub(super) fn zoom_to_fit(shell: &Shell, app: &mut App) {
     let (bounds, empty) = {
         let graph = app.document.graph();
         let page_id = app.page_id.clone();
@@ -1103,8 +1090,14 @@ pub fn dispatch(shell: &mut Shell, id: &str) -> Option<bool> {
             }
             Some(true)
         }
-        "view-layers-panel" => Some(toggle_layers_panel(shell)),
-        "view-properties-panel" => Some(toggle_properties_panel(shell)),
+        "view-layers-panel" => {
+            shell.toggle_left();
+            Some(true)
+        }
+        "view-properties-panel" => {
+            shell.toggle_right();
+            Some(true)
+        }
         "toggle-ui" => Some(toggle_ui(shell)),
         "view-zoom-tool" => {
             if !shell_enabled(shell, id).unwrap_or(false) {
@@ -1209,18 +1202,20 @@ pub(super) fn sync_canvas_size(shell: &mut Shell) {
         if width > 0.0 && height > 0.0 {
             shell.workspace.borrow_mut().set_canvas_size(width, height);
         }
+        shell.follow_frame();
         if let Some(app) = shell.app() {
             app.borrow_mut().dirty = true;
         }
+        shell.workspace.borrow_mut().carry_pane_origins();
         shell.refresh_panes();
         (shell.redraw)();
     }
 }
 
-/// `onViewportMove`: when the canvas element moves by `delta_x` on screen (the sidebar opens or
-/// closes), pan the view the other way so the drawing stays where it was.
+/// `onViewportMove`: in the web app's frame the canvas moves by `delta_x` when the sidebar opens or closes, and the
+/// view pans the other way so the drawing stays where it was. The canvas of the app itself never moves.
 pub(super) fn shift_active_canvas_origin(shell: &Shell, delta_x: f64) {
-    if delta_x == 0.0 {
+    if delta_x == 0.0 || !shell.web_frame() {
         return;
     }
     if let Some(app) = shell.app() {
@@ -1229,99 +1224,46 @@ pub(super) fn shift_active_canvas_origin(shell: &Shell, delta_x: f64) {
     }
 }
 
-/// The sidebar follows `workspace.layersOpen` when another window changed it, as
-/// `layersPanelOpen` reads the stored preference.
+/// The left panel follows `workspace.layersOpen` when another window changed it.
 pub(super) fn follow_layers_open(shell: &mut Shell, open: Option<bool>) {
     let (Some(window), Some(open)) = (shell.window(), open) else {
         return;
     };
-    let panels = window.global::<Panels>();
-    if panels.get_open() == open || shell.commands.borrow().chrome_hidden {
+    if window.global::<Panels>().get_open() == open || shell.commands.borrow().chrome_hidden {
         return;
     }
     let width = shell.sidebar_width();
-    panels.set_open(open);
+    // Nothing is written here: the window that changed it has, and this one has not read all of the change yet, so
+    // a write now would put the old theme back.
+    window.global::<Panels>().set_open(open);
     shift_active_canvas_origin(shell, if open { width } else { -width });
-    sync_canvas_size(shell);
-}
-
-fn toggle_layers_panel(shell: &mut Shell) -> bool {
-    let Some(window) = shell.window() else {
-        return false;
-    };
-    let current = window.global::<Panels>().get_open();
-    let next = !current;
-    let width = shell.sidebar_width();
-    let delta_x = if next { width } else { -width };
-    window.global::<Panels>().set_open(next);
-    shell
-        .workspace
-        .borrow_mut()
-        .set_preference(&["workspace", "layersOpen"], Value::Bool(next));
-    shift_active_canvas_origin(shell, delta_x);
     sync_canvas_size(shell);
     shell.refresh_menu();
     shell.refresh_panels(false);
-    true
-}
-
-fn toggle_properties_panel(shell: &mut Shell) -> bool {
-    let Some(window) = shell.window() else {
-        return false;
-    };
-    let panels = window.global::<Panels>();
-    let open = panels.get_open();
-    let design = panels.get_view() == "design";
-    if open && design {
-        panels.set_open(false);
-        shell
-            .workspace
-            .borrow_mut()
-            .set_preference(&["workspace", "layersOpen"], Value::Bool(false));
-        shift_active_canvas_origin(shell, -shell.sidebar_width());
-        sync_canvas_size(shell);
-    } else {
-        panels.set_open(true);
-        shell
-            .workspace
-            .borrow_mut()
-            .set_preference(&["workspace", "layersOpen"], Value::Bool(true));
-        if !open {
-            shift_active_canvas_origin(shell, shell.sidebar_width());
-        }
-        shell.choose_panel_view("design");
-        sync_canvas_size(shell);
-    }
-    shell.refresh_menu();
-    true
 }
 
 fn toggle_ui(shell: &mut Shell) -> bool {
     let Some(window) = shell.window() else {
         return false;
     };
+    let hidden = !shell.commands.borrow().chrome_hidden;
+    shell.commands.borrow_mut().chrome_hidden = hidden;
+    window.global::<UI5>().set_ui_hidden(hidden);
+    // The window says the same once it has laid itself out.
+    window.global::<crate::Frame>().set_bare(hidden);
     let panels = window.global::<Panels>();
-    let current = panels.get_open();
-    let mut state = shell.commands.borrow_mut();
-    if state.chrome_hidden {
-        state.chrome_hidden = false;
-        window.global::<UI5>().set_ui_hidden(false);
-        let restore = state.panels_before_hide;
-        drop(state);
-        panels.set_open(restore);
-        // `EditorCanvas.vue` `onViewportMove`: the canvas moves right when the sidebar returns.
-        if restore {
-            shift_active_canvas_origin(shell, shell.sidebar_width());
+    let open = panels.get_open();
+    if hidden {
+        shell.commands.borrow_mut().panels_before_hide = open;
+        panels.set_open(false);
+        if open {
+            shift_active_canvas_origin(shell, -shell.sidebar_width());
         }
     } else {
-        state.chrome_hidden = true;
-        window.global::<UI5>().set_ui_hidden(true);
-        state.panels_before_hide = current;
-        drop(state);
-        panels.set_open(false);
-        // Closing the sidebar moves the canvas left; pan the other way so the drawing stays put.
-        if current {
-            shift_active_canvas_origin(shell, -shell.sidebar_width());
+        let restore = shell.commands.borrow().panels_before_hide;
+        panels.set_open(restore);
+        if restore {
+            shift_active_canvas_origin(shell, shell.sidebar_width());
         }
     }
     sync_canvas_size(shell);
@@ -1417,16 +1359,8 @@ fn rename_selection(shell: &mut Shell) -> bool {
     let [single] = ids.as_slice() else {
         return shell.open_rename_dialog();
     };
-    if let Some(window) = shell.window() {
-        let panels = window.global::<Panels>();
-        panels.set_open(true);
-        panels.set_view("file".into());
-    }
-    shell
-        .workspace
-        .borrow_mut()
-        .set_preference(&["workspace", "layersOpen"], Value::Bool(true));
     shell.choose_panel_view("file");
+    shell.show_left();
     shell.layer_rename_start(&single.spelled());
     sync_canvas_size(shell);
     true

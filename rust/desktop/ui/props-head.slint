@@ -1,0 +1,184 @@
+// The head of the properties: what is selected, where it comes from, and the "..." menu; and what an instance changes.
+
+import { Lang } from "language.slint";
+import { Theme, Type, Radius, Space } from "theme.slint";
+import { Typing } from "typing.slint";
+import { U4 } from "u4.slint";
+import { U9P2 } from "u9p2.slint";
+import { Comp } from "components-state.slint";
+import { Icons, IconSwapField, IconToggleRow, IconColorSwatch } from "icons.slint";
+import { Panels } from "panels-state.slint";
+import { Props } from "props-state.slint";
+import { Corner, PropSection, PropHead, PropButton, PropNumber, PropField, PropNote, PropText } from "prop-parts.slint";
+import { Press, StrongText, SmallText, PictureTile, RoundButton, ButtonKind, Button, TextField, TextArea, FieldMessage, FocusEdge } from "parts/all.slint";
+
+/// The tile, the name and its second line. The tile of a layer that can become another kind opens that list; two clicks on
+/// the name rename the layer.
+export component PropsHead inherits HorizontalLayout {
+    in property <image> icon;
+    in property <string> name;
+    in property <string> detail;
+    in property <bool> renaming;
+    in property <bool> can-rename;
+    height: 36px;
+    spacing: 10px;
+    if !U9P2.layer-type-shown: PictureTile { size: 36px; icon: root.icon; accessible-role: image; accessible-label: Panels.header-type; }
+    if U9P2.layer-type-shown: Press {
+        width: 36px;
+        border-radius: Corner.tile;
+        label: Lang.t("panels", "layerType", "Layer type");
+        tip: self.label;
+        accessible-expandable: true;
+        accessible-expanded: U9P2.layer-type-open;
+        clicked => { U9P2.layer-type-toggle(self.absolute-position.x, self.absolute-position.y + self.height + 4px); }
+        PictureTile { size: 36px; icon: root.icon; background: parent.hovered || U9P2.layer-type-open ? Theme.selected : Theme.inset; }
+    }
+    Rectangle {
+        horizontal-stretch: 1;
+        if !root.renaming: VerticalLayout {
+            alignment: center;
+            spacing: 1px;
+            StrongText { text: root.name; font-size: Type.name; accessible-role: AccessibleRole.text; }
+            if root.detail != "": SmallText { text: root.detail; accessible-role: AccessibleRole.text; }
+        }
+        if !root.renaming && root.can-rename: TouchArea { double-clicked => { Panels.heading-rename-start(); } }
+        if root.renaming: Rectangle {
+            border-radius: Radius.row;
+            border-width: 2px;
+            border-color: Theme.accent;
+            FocusScope {
+                key-pressed(event) => {
+                    if (event.text == Key.Escape) { Panels.rename-cancel(); return accept; }
+                    reject
+                }
+                TextInput {
+                    x: 8px;
+                    width: parent.width - 16px;
+                    height: 100%;
+                    vertical-alignment: center;
+                    single-line: true;
+                    font-family: Theme.font-ui;
+                    font-size: Type.name;
+                    font-weight: Theme.weight-semibold;
+                    color: Theme.ink;
+                    selection-background-color: Theme.accent.with-alpha(0.35);
+                    selection-foreground-color: Theme.ink;
+                    accessible-role: text-input;
+                    accessible-label: Panels.layer-name-label;
+                    init => {
+                        self.text = Panels.header-name;
+                        Panels.heading-draft = self.text;
+                        self.focus();
+                        self.select-all();
+                    }
+                    edited => { Panels.heading-draft = self.text; }
+                    accepted => { Panels.heading-rename(Panels.heading-editing, self.text, true); }
+                    changed has-focus => { if (!self.has-focus) { Panels.heading-rename(Panels.heading-editing, self.text, false); } }
+                }
+            }
+        }
+    }
+    VerticalLayout { alignment: center; @children }
+}
+
+/// The "..." button.
+export component MoreButton inherits RoundButton {
+    size: 32px;
+    icon-size: 16px;
+    icon: @image-url("icons/ellipsis.svg");
+    label: Lang.t("panels", "moreAlignmentActions", "More actions");
+    expandable: true;
+    clicked => { Props.more(self.absolute-position.x + self.width - 236px, self.absolute-position.y, 236px); }
+}
+
+/// `2 changes here`, what they are, and the buttons that take them back or give them to the main component.
+export component InstanceChanges inherits Rectangle {
+    height: 56px;
+    border-radius: Radius.card;
+    background: Theme.inset;
+    HorizontalLayout {
+        padding: 12px;
+        spacing: 8px;
+        VerticalLayout {
+            horizontal-stretch: 1;
+            alignment: center;
+            StrongText { min-width: 40px; text: Lang.fill(Lang.count("native", "panelChangesHere", Props.change-count, "{count} changes here"), ["count", Props.change-count]); accessible-role: AccessibleRole.text; }
+            if Props.changes != "": SmallText { min-width: 40px; text: Props.changes; accessible-role: AccessibleRole.text; }
+        }
+        RoundButton {
+            size: 32px;
+            icon-size: 15px;
+            kind: ButtonKind.raised;
+            icon: @image-url("icons/rotate-ccw.svg");
+            label: Lang.t("commands", "resetAllChanges", "Reset all changes");
+            enabled: U4.can-reset-overrides;
+            clicked => { U4.component-action("reset-overrides"); }
+        }
+        RoundButton {
+            size: 32px;
+            icon-size: 15px;
+            kind: ButtonKind.raised;
+            icon: @image-url("icons/upload.svg");
+            label: Lang.t("commands", "pushChangesToMainComponent", "Push changes to main component");
+            enabled: U4.can-push-overrides;
+            clicked => { U4.component-action("push-overrides"); }
+        }
+    }
+}
+
+/// The words that explain a component, and a link to more.
+export component DescriptionSection inherits PropSection {
+    title: Lang.t("panels", "description", "Description");
+    PropHead { title: root.title; }
+    if !U4.comp-docs-readonly: TextArea {
+        property <string> value: U4.comp-description;
+        label: Lang.t("panels", "description", "Description");
+        placeholder: Lang.t("panels", "componentDescriptionPlaceholder", "Describe this component");
+        init => { self.text = self.value; }
+        changed value => { if (!self.has-focus) { self.text = self.value; } }
+        edited(text) => { Typing.text = text; }
+        left(text) => { if (text != self.value) { U4.comp-set-description(text); } }
+    }
+    if U4.comp-docs-readonly: PropNote {
+        text: U4.comp-description != "" ? U4.comp-description : Lang.t("panels", "componentDocumentationEmpty", "No description yet.");
+    }
+    if !U4.comp-docs-readonly: PropText {
+        label: Lang.t("panels", "componentDocumentationLink", "Documentation link");
+        placeholder: Lang.t("panels", "componentDocumentationLinkPlaceholder", "https://example.com/docs");
+        icon: @image-url("icons/link.svg");
+        value: U4.comp-doc-link;
+        bad: U4.comp-doc-link-invalid;
+        field-id: "comp-doc-link";
+        commit(text) => { U4.comp-set-doc-link(text); }
+    }
+    if U4.comp-doc-link-invalid: FieldMessage { text: Lang.t("panels", "componentDocumentationInvalid", "Enter a URL that starts with http:// or https://."); }
+    if U4.comp-docs-readonly && U4.comp-doc-link != "": PropNote { text: U4.comp-doc-link; }
+}
+
+/// How the selected icon is drawn, and its colour.
+export component IconSection inherits PropSection {
+    title: Icons.title;
+    PropHead {
+        title: root.title;
+        if Icons.modified: SmallText { text: Icons.modified-label; accessible-role: AccessibleRole.text; }
+        if Icons.modified: PropButton { icon: @image-url("icons/rotate-ccw.svg"); label: Icons.reset-label; clicked => { Icons.reset(); } }
+        PropButton { icon: @image-url("icons/unlink.svg"); label: Icons.detach-label; clicked => { Icons.detach(); } }
+    }
+    PropField { text: Icons.swap-label; IconSwapField { } }
+    for row in Icons.ranges: HorizontalLayout {
+        spacing: Space.field;
+        for range in row: PropField {
+            text: range.label;
+            PropNumber { label: range.label; value: range.value; field-id: "icon-option:" + range.key; }
+        }
+    }
+    for toggle in Icons.toggles: IconToggleRow { option: toggle; }
+    if Icons.has-color: PropField {
+        text: Icons.color-label;
+        HorizontalLayout {
+            spacing: 8px;
+            VerticalLayout { alignment: center; IconColorSwatch { open(y) => { Panels.open-color("icon", y); } } }
+            PropNumber { label: Icons.color-label; value: Icons.color-hex; mono: true; numeric: false; field-id: "icon-color"; accessible-role: text-input; }
+        }
+    }
+}

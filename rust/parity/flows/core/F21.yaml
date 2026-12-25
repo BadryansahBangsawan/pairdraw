@@ -5,7 +5,10 @@ id_session: 7
 chrome: true
 viewport: { width: 1280, height: 800, scale: 2, pan: [0, 0], zoom: 1 }
 steps:
-  - click: { role: button, label: Layers }
+  - web:
+      - click: { role: button, label: Layers }
+  - native:
+      - click: { role: tab, label: Layers }
   - key: r
   - pointer: { drag: [[100, 100], [160, 160]] }
   - key: r
@@ -19,7 +22,11 @@ steps:
   - type: Hero
   - key: enter
   - expect: doc
-  - drag: { from: { role: treeitem, label: "Hero Lock Hide" }, to: { role: treeitem, label: "Rectangle 1 Lock Hide" }, at: [20, 24] }
+  # The native app's rows are 34 high, the web app's 26: 32 and 24 are both in the lowest quarter.
+  - web:
+      - drag: { from: { role: treeitem, label: "Hero Lock Hide" }, to: { role: treeitem, label: "Rectangle 1 Lock Hide" }, at: [20, 24] }
+  - native:
+      - drag: { from: { role: treeitem, label: "Hero Lock Hide" }, to: { role: treeitem, label: "Rectangle 1 Lock Hide" }, at: [20, 32] }
   - expect: doc
   - click: { role: button, label: Hide, nth: 0 }
   - expect: doc

@@ -4,7 +4,7 @@
 //! controls make.
 
 mod actions;
-mod binding;
+pub(super) mod binding;
 pub(super) mod color;
 mod complete;
 mod css_eval;
@@ -13,6 +13,7 @@ mod import;
 mod menus;
 mod model;
 mod sync;
+mod uses;
 
 pub(super) use binding::unbind_field;
 
@@ -26,7 +27,7 @@ use scene_graph::types::{Color, JsString};
 use slint::platform::Key;
 use slint::{ComponentHandle as _, Model as _, ModelRc, SharedString, VecModel};
 
-pub(super) use binding::variable_mode_choices;
+pub(super) use binding::{follows_path, variable_mode_choices, variable_with_color};
 pub use sync::TokenCssSession;
 
 use super::{Shell, ToastTone, locale};
@@ -164,6 +165,8 @@ pub struct VarsState {
     stylesheet_places: Vec<formula::StylesheetPlace>,
     pub open: bool,
     expanded: bool,
+    /// The inspector, the CSS names and the stylesheet stand beside the table.
+    details: bool,
     search: String,
     types: Vec<&'static str>,
     group: Option<String>,
@@ -268,6 +271,7 @@ impl Shell {
                 *st = VarsState {
                     open: true,
                     expanded: st.expanded,
+                    details: st.details,
                     ..VarsState::default()
                 };
             }

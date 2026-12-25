@@ -7,6 +7,10 @@ export struct CommentPersonData {
     color: color,
     /// The initials' colour, which reads on `color`.
     ink: color,
+    /// The brand of an agent (`Agents`); empty for a person.
+    agent: string,
+    /// The person at this computer.
+    me: bool,
 }
 
 export struct CommentThreadRowData {
@@ -23,11 +27,23 @@ export struct CommentThreadRowData {
     replies: string,
     resolved: bool,
     active: bool,
+    /// Its number, as on the pin.
+    number: string,
+    /// The agent it is for or that answered last, and how it stands: `Answered 18.14`, `You, yesterday`.
+    agent: string,
+    status: string,
+}
+
+/// A note can be for an agent: its brand and its name.
+export struct CommentAgentData {
+    id: string,
+    name: string,
 }
 
 /// A pin; `x` and `y` are the commented spot in the canvas area.
 export struct CommentPinData {
     id: string,
+    number: string,
     label: string,
     author: CommentPersonData,
     preview: string,
@@ -89,6 +105,15 @@ export struct CommentLabels {
     filter: string,
     close: string,
     cancel: string,
+    notes: string,
+    tab-open: string,
+    tab-agents: string,
+    tab-done: string,
+    show-pins: string,
+    hide-pins: string,
+    you: string,
+    choose-agent: string,
+    nobody: string,
 }
 
 export global U4 {
@@ -129,6 +154,16 @@ export global U4 {
     /// The search or a filter other than resolved threads narrows the list.
     in-out property <bool> comments-filtered: false;
     in-out property <string> comments-empty-label: "";
+    /// `3 open`.
+    in-out property <string> comments-count: "";
+    /// `open`, `agents` or `done`.
+    in-out property <string> comments-tab: "open";
+    in-out property <bool> comments-shown: true;
+    in-out property <bool> comments-searching: false;
+    /// The agents a note can be for, and the one chosen for the next; empty for nobody.
+    in-out property <[CommentAgentData]> comment-agents;
+    in-out property <string> comment-agent: "";
+    in-out property <string> comment-agent-name: "";
     in-out property <[CommentThreadRowData]> comment-threads;
     in-out property <[CommentPinData]> comment-pins;
     in-out property <[CommentStrokeData]> comment-strokes;
@@ -140,6 +175,8 @@ export global U4 {
     in-out property <bool> comment-card-open: false;
     in-out property <string> comment-card-id: "";
     in-out property <string> comment-card-author: "";
+    /// What the note is about: the layer's name.
+    in-out property <string> comment-card-place: "";
     in-out property <CommentPersonData> comment-card-person;
     in-out property <string> comment-card-text: "";
     in-out property <[CommentBlockData]> comment-card-blocks;
@@ -155,6 +192,10 @@ export global U4 {
     in-out property <string> comment-menu-id: "";
 
     callback comment-query-changed(text: string);
+    callback comment-choose-tab(tab: string);
+    /// Shows the pins on the canvas, or hides them.
+    callback comment-toggle-pins();
+    callback comment-choose-agent(id: string);
     /// Goes to a thread of the list.
     callback comment-select-thread(id: string);
     /// Opens or closes a pin's card.

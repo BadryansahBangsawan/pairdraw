@@ -65,6 +65,8 @@ pub struct ExportRequestOptions {
     pub pdf_random_lcg_seed: Option<u32>,
     /// Whether to embed the output stem as PDF `/Title` metadata.
     pub pdf_include_title: bool,
+    /// A PNG on the page's colour instead of a transparent ground.
+    pub solid_background: bool,
 }
 
 impl Default for ExportRequestOptions {
@@ -79,6 +81,7 @@ impl Default for ExportRequestOptions {
             pdf_random_seed: None,
             pdf_random_lcg_seed: None,
             pdf_include_title: false,
+            solid_background: false,
         }
     }
 }
@@ -302,6 +305,35 @@ fn export_svg(
     })
 }
 
+/// `rgba` as a PNG.
+fn encode_png(rgba: &[u8], width: u32, height: u32) -> Result<Vec<u8>, String> {
+    let info = skia_safe::ImageInfo::new(
+        (width as i32, height as i32),
+        skia_safe::ColorType::RGBA8888,
+        skia_safe::AlphaType::Unpremul,
+        None,
+    );
+    skia_safe::images::raster_from_data(&info, skia_safe::Data::new_copy(rgba), width as usize * 4)
+        .and_then(|image| image.encode(None, skia_safe::EncodedImageFormat::PNG, None))
+        .map(|png| png.as_bytes().to_vec())
+        .ok_or_else(|| "The picture could not be written.".to_owned())
+}
+
+/// The PNG `bytes` over the colour of `page_id`.
+fn on_page_color(graph: &Graph, page_id: &JsString, bytes: &[u8]) -> Result<Vec<u8>, String> {
+    let (_, mut picture) = core_export::decode_raster(bytes)?;
+    let color = pairdraw_renderer::export::page_color(graph, page_id);
+    let ground = [color.r * 255.0, color.g * 255.0, color.b * 255.0];
+    for pixel in picture.data.as_chunks_mut::<4>().0 {
+        let alpha = f64::from(pixel[3]) / 255.0;
+        for (channel, under) in pixel.iter_mut().zip(ground) {
+            *channel = (f64::from(*channel) * alpha + under * (1.0 - alpha)).round() as u8;
+        }
+        pixel[3] = 255;
+    }
+    encode_png(&picture.data, picture.width, picture.height)
+}
+
 /// Exports `target` from `graph` into `format` (`png`, `jpg`, `webp`, `svg`, `pdf`, `jsx`, `html`).
 pub fn export_target(
     graph: &mut Graph,
@@ -342,6 +374,11 @@ pub fn export_target(
             let data =
                 core_export::render_nodes(graph, &page_id, single, &node_ids, &render_options)?
                     .ok_or_else(|| "Nothing to export.".to_owned())?;
+            let data = if options.solid_background && fmt_key == "png" {
+                on_page_color(graph, &page_id, &data)?
+            } else {
+                data
+            };
             Ok(ExportOutput {
                 main_bytes: data,
                 extension: normalize_extension(fmt_key),

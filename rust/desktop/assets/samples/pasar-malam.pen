@@ -1,0 +1,108 @@
+{
+ "version": "2.8",
+ "children": [
+  {
+   "type": "frame",
+   "id": "poster",
+   "name": "Pasar Malam",
+   "x": 0,
+   "y": 0,
+   "width": 500,
+   "height": 672,
+   "fill": "#F3C6B3",
+   "cornerRadius": 0,
+   "layout": "none",
+   "clip": true,
+   "children": [
+    {
+     "type": "text",
+     "id": "p1",
+     "name": "Pasar",
+     "x": 36,
+     "y": 24,
+     "content": "Pasar",
+     "fontSize": 128,
+     "fontWeight": "800",
+     "fontFamily": "Bricolage Grotesque",
+     "fill": "#5B1A14"
+    },
+    {
+     "type": "text",
+     "id": "p2",
+     "name": "Malam",
+     "x": 36,
+     "y": 160,
+     "content": "Malam",
+     "fontSize": 128,
+     "fontWeight": "800",
+     "fontFamily": "Bricolage Grotesque",
+     "fill": "#5B1A14"
+    },
+    {
+     "type": "ellipse",
+     "id": "p3",
+     "name": "Moon",
+     "x": 252,
+     "y": 368,
+     "width": 340,
+     "height": 340,
+     "fill": "#FFF3DC"
+    },
+    {
+     "type": "ellipse",
+     "id": "p4",
+     "name": "Lamp 1",
+     "x": 44,
+     "y": 392,
+     "width": 52,
+     "height": 52,
+     "fill": "#D9482B"
+    },
+    {
+     "type": "ellipse",
+     "id": "p5",
+     "name": "Lamp 2",
+     "x": 116,
+     "y": 412,
+     "width": 52,
+     "height": 52,
+     "fill": "#E8A13A"
+    },
+    {
+     "type": "ellipse",
+     "id": "p6",
+     "name": "Lamp 3",
+     "x": 188,
+     "y": 392,
+     "width": 52,
+     "height": 52,
+     "fill": "#D9482B"
+    },
+    {
+     "type": "text",
+     "id": "p7",
+     "name": "Sabtu, 19.00",
+     "x": 40,
+     "y": 532,
+     "content": "Sabtu, 19.00",
+     "fontSize": 34,
+     "fontWeight": "700",
+     "fontFamily": "Instrument Sans",
+     "fill": "#5B1A14"
+    },
+    {
+     "type": "text",
+     "id": "p8",
+     "name": "Lapangan Serui",
+     "x": 40,
+     "y": 582,
+     "content": "Lapangan Serui",
+     "fontSize": 30,
+     "fontWeight": "600",
+     "fontFamily": "Instrument Sans",
+     "fill": "#5B1A14"
+    }
+   ]
+  }
+ ]
+}

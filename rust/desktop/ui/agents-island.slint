@@ -1,0 +1,112 @@
+// The agents in the frame of the window: their island at the top and their logos beside the document's actions. The
+// frame places both; what they show is the agents' own (milestone R3).
+
+import { Lang } from "language.slint";
+import { AgentsUi, AgentRowData } from "agents-state.slint";
+import { Theme, Type, Radius, Motion, Agents, Press, BodyText, StrongText, SmallText, Glyph, Button, RoundButton, ButtonKind, Island, AgentTile } from "parts/all.slint";
+
+/// The steps an agent said it will make: those done, the one it is at, those to come.
+component PlanDots inherits HorizontalLayout {
+    spacing: 3px;
+    accessible-role: AccessibleRole.none;
+    for index in AgentsUi.plan-total: VerticalLayout {
+        alignment: center;
+        Rectangle {
+            property <bool> now: index == AgentsUi.plan-done;
+            width: self.now ? 16px : 6px;
+            height: 6px;
+            border-radius: self.height / 2;
+            background: self.now ? Agents.colour(AgentsUi.island-agent)
+                : index < AgentsUi.plan-done ? Agents.colour(AgentsUi.island-agent).mix(Theme.paper, 0.5) : Theme.on-dock-2.with-alpha(0.35);
+        }
+    }
+}
+
+/// Who works, on what, and how to step in. The frame centres it; `most` is the room it may take. Zero wide without agents.
+export component AgentIsland inherits Rectangle {
+    in property <length> most;
+    property <bool> wide: root.most > 330px;
+    property <string> kind: AgentsUi.island;
+    /// A black brand has no colour on the dark island.
+    property <bool> tinted: AgentsUi.island-agent == "claude" || AgentsUi.island-agent == "gemini" || AgentsUi.island-agent == "codex";
+    width: root.kind == "" ? 0px : isle.width;
+    height: 48px;
+    isle := Island {
+        visible: root.kind != "";
+        dark: true;
+        spacing: 10px;
+        label: Lang.t("native", "agentIsland", "Agent at work");
+        VerticalLayout { alignment: center; AgentTile { agent: AgentsUi.island-agent; size: 32px; lost: root.kind == "left"; } }
+        VerticalLayout {
+            alignment: center;
+            spacing: 1px;
+            max-width: max(60px, root.most - (root.wide ? 250px : 70px));
+            title := StrongText {
+                text: AgentsUi.island-title;
+                color: Theme.on-dock;
+                accessible-role: text;
+                accessible-label: self.text;
+            }
+            if root.wide && AgentsUi.island-detail != "" && root.kind != "replay": SmallText { text: AgentsUi.island-detail; color: Theme.on-dock-2; }
+        }
+        if root.wide && root.kind == "replay": BodyText { text: AgentsUi.island-detail; color: Theme.on-dock-2; vertical-alignment: center; }
+        if root.wide && AgentsUi.plan-total > 0 && AgentsUi.plan-total <= 12 && (root.kind == "work" || root.kind == "follow"): PlanDots { }
+        if root.wide && (root.kind == "work" || root.kind == "follow"): Button {
+            size: 34px;
+            kind: ButtonKind.dock;
+            text: root.kind == "follow" ? Lang.t("native", "following", "Following") : Lang.t("native", "follow", "Follow");
+            icon: root.kind == "follow" ? @image-url("icons/eye.svg") : @image-url("");
+            tint: root.kind == "follow" && root.tinted ? Agents.colour(AgentsUi.island-agent) : transparent;
+            on-tint: Agents.on-colour(AgentsUi.island-agent);
+            clicked => {
+                if (root.kind == "follow") { AgentsUi.stop-following(); } else { AgentsUi.follow(AgentsUi.island-session); }
+            }
+        }
+        if root.wide && (root.kind == "work" || root.kind == "follow"): RoundButton {
+            kind: ButtonKind.dock;
+            icon: AgentsUi.island-paused ? @image-url("icons/play.svg") : @image-url("icons/pause.svg");
+            label: AgentsUi.island-paused ? Lang.t("native", "agentGoOn", "Let it go on") : Lang.t("native", "agentPause", "Pause it");
+            tip-side: "bottom";
+            clicked => { AgentsUi.pause(AgentsUi.island-session); }
+        }
+        if root.kind == "wait": Button {
+            size: 34px;
+            kind: ButtonKind.accent;
+            text: Lang.t("native", "agentAnswer", "Answer");
+            clicked => { AgentsUi.turn-to-question(); }
+        }
+        if root.kind == "left": Button {
+            size: 34px;
+            kind: ButtonKind.dock;
+            text: Lang.t("native", "agentReconnect", "Reconnect");
+            clicked => { AgentsUi.reconnect(AgentsUi.island-session); }
+        }
+        if root.kind == "replay": RoundButton {
+            kind: ButtonKind.dock;
+            icon: @image-url("icons/x.svg");
+            label: Lang.t("native", "replayClose", "Leave playback");
+            tip-side: "bottom";
+            shortcut: "Esc";
+            clicked => { AgentsUi.replay-close(); }
+        }
+    }
+}
+
+/// The logos of the agents that are plugged in, before the document's actions. Zero wide without agents.
+export component AgentLogos inherits HorizontalLayout {
+    spacing: 10px;
+    padding-right: 4px;
+    for row in AgentsUi.logos: VerticalLayout {
+        alignment: center;
+        Press {
+            width: 30px;
+            height: 30px;
+            border-radius: self.height * 0.3;
+            label: row.line == "" ? row.name : row.name + ", " + row.line;
+            tip: self.label;
+            tip-side: "bottom";
+            clicked => { AgentsUi.fly-to(row.session); }
+            AgentTile { agent: row.agent; size: 30px; lost: row.lost; }
+        }
+    }
+}

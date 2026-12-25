@@ -2,7 +2,7 @@
 //! outside-change detection and prompt, save-failure banner, window title, and the local MCP
 //! server with the clients it is added to (`pairdraw-mcp-install`).
 
-use crate::shell::language::native;
+use crate::shell::language::{native, tr_count};
 use std::collections::VecDeque;
 
 use desktop_services::atomic_write::WriteDocumentErrorCode;
@@ -20,7 +20,7 @@ use pairdraw_mcp_install::{
     inspect_client_id, mcp_clients, set_client_entry_id,
 };
 use pairdraw_mcp_manifest::policy::{ToolDescriptor, ToolPolicy};
-use slint::{ModelRc, SharedString, VecModel};
+use slint::{ComponentHandle as _, ModelRc, SharedString, VecModel};
 
 use super::home::format_date_time;
 use super::settings::SettingsPage;
@@ -149,6 +149,17 @@ impl Default for McpSettingsState {
             poll_timer: None,
         }
     }
+}
+
+/// When the file was last written: the time today, else the day with it.
+fn written_at(path: &str) -> Option<String> {
+    let at = std::fs::metadata(path).ok()?.modified().ok()?;
+    let at = chrono::DateTime::<chrono::Local>::from(at);
+    Some(if at.date_naive() == chrono::Local::now().date_naive() {
+        at.format("%H:%M").to_string()
+    } else {
+        super::dates::date_time(at, &super::locale())
+    })
 }
 
 pub fn describe_save_failure(document_name: &str, failure: &SaveFailure) -> (String, String) {
@@ -520,11 +531,11 @@ impl Shell {
         }
     }
 
-    /// `EditorWorkspaceSaveFailure.vue`: 0 = Save As…, 1 = View diagnostics.
+    /// `EditorWorkspaceSaveFailure.vue`: 0 = Save As…, 1 = View diagnostics; 2 tries the same file again.
     pub fn save_failure_action(&mut self, action: i32) {
-        if action == 0 {
+        if matches!(action, 0 | 2) {
             let id = self.workspace.borrow().registry.active_tab_id().to_owned();
-            self.save_tab(&id, true);
+            self.save_tab(&id, action == 0);
         } else {
             self.open_settings_at(SettingsPage::Log);
         }
@@ -696,6 +707,7 @@ impl Shell {
 
     /// Periodic tick for autosave, recovery snapshots, and outside-change polling.
     pub fn tick_services(&mut self, wall_clock_ms: Option<i64>) {
+        self.follow_network();
         let tabs = self.workspace.borrow().document_tabs();
         let mut any_changed = false;
         for (tab_id, tab_name, app) in tabs {
@@ -913,14 +925,8 @@ impl Shell {
         let Some(window) = self.window() else { return };
         match self.services_ui.disk_change_queue.current() {
             Some((_id, name)) => {
-                window.set_disk_change_heading(
-                    fill(
-                        &text_or("files", "fileChangedOnDisk", "“{name}” changed on disk"),
-                        "name",
-                        name,
-                    )
-                    .into(),
-                );
+                window.set_disk_change_heading(fill(native("changedOutside"), "name", name).into());
+                self.describe_disk_change(&window, name);
                 window.set_disk_change_open(true);
                 window.invoke_focus_disk_change();
             }
@@ -929,6 +935,58 @@ impl Shell {
                 window.invoke_focus_canvas();
             }
         }
+    }
+
+    /// The file of the question, when it was written, and how many layers each version has.
+    fn describe_disk_change(&self, window: &crate::MainWindow, name: &str) {
+        let ui = window.global::<crate::FileAsk>();
+        let app = self
+            .services_ui
+            .disk_change_tabs
+            .front()
+            .and_then(|(_, tab)| self.workspace.borrow().app_of(tab));
+        let path = app.as_ref().and_then(|app| app.borrow().path.clone());
+        let file = path
+            .as_deref()
+            .and_then(|path| std::path::Path::new(path).file_name())
+            .map_or_else(
+                || name.to_owned(),
+                |file| file.to_string_lossy().into_owned(),
+            );
+        let when = path.as_deref().and_then(written_at).unwrap_or_default();
+        window.set_disk_change_description(
+            if when.is_empty() {
+                file
+            } else {
+                format!("{file}, {when}")
+            }
+            .into(),
+        );
+        let layers = |document: &crate::document::Document| {
+            let graph = document.graph();
+            let mut waiting: Vec<_> = document.first_page().into_iter().collect();
+            let mut count = 0;
+            while let Some(id) = waiting.pop() {
+                let inside = graph.get_children(&id);
+                count += inside.len();
+                waiting.extend(inside);
+            }
+            tr_count(
+                "native",
+                "layerCount",
+                count,
+                "{count} layer",
+                "{count} layers",
+            )
+        };
+        let yours = app.map(|app| layers(&app.borrow().document));
+        // A large file would hold the question up.
+        let theirs = path
+            .filter(|path| std::fs::metadata(path).is_ok_and(|file| file.len() < 2 * 1024 * 1024))
+            .and_then(|path| crate::document::Document::open(&path).ok())
+            .map(|document| layers(&document));
+        ui.set_disk_yours(yours.unwrap_or_default().into());
+        ui.set_disk_theirs(theirs.unwrap_or_default().into());
     }
 
     /// Whether the outside-change dialog is open (for tests).
@@ -1183,23 +1241,25 @@ impl Shell {
 
     pub(super) fn show_unsaved_single(&self, name: &str) {
         if let Some(window) = self.window() {
-            window.set_unsaved_heading(
-                fill(
-                    &text_or("files", "saveBeforeClosing", "Save changes to “{name}”?"),
-                    "name",
-                    name,
-                )
-                .into(),
-            );
+            window.set_unsaved_heading(fill(native("saveNamed"), "name", name).into());
+            let app = self
+                .pending_close
+                .as_deref()
+                .and_then(|tab| self.workspace.borrow().app_of(tab));
+            let path = app.and_then(|app| app.borrow().path.clone());
+            let saved = path.as_deref().and_then(written_at);
             window.set_unsaved_description(
-                text_or(
-                    "files",
-                    "saveBeforeClosingDescription",
-                    "Your changes will be discarded if you close without saving.",
-                )
-                .into(),
+                saved
+                    .map_or_else(
+                        || native("neverSaved").to_owned(),
+                        |time| fill(native("changedSince"), "time", &time),
+                    )
+                    .into(),
             );
-            window.set_unsaved_discard_label(text_or("files", "discard", "Don’t Save").into());
+            window
+                .global::<crate::FileAsk>()
+                .set_unsaved_picture(self.known_picture(path.as_deref()).unwrap_or_default());
+            window.set_unsaved_discard_label(native("discardChanges").into());
             window.set_unsaved_cancel_label(text_or("common", "cancel", "Cancel").into());
             window.set_unsaved_save_label(text_or("common", "save", "Save").into());
             window.set_unsaved_open(true);
@@ -1913,18 +1973,9 @@ impl Shell {
 
     /// Fixed translated labels for U5 dialogs and the banner.
     pub(super) fn apply_services_labels(window: &crate::MainWindow) {
-        window.set_disk_change_description(
-            text_or(
-                "files",
-                "fileChangedOnDiskDescription",
-                "The file was modified by another application. Reloading discards your unsaved changes.",
-            )
-            .into(),
-        );
-        window.set_disk_change_reload_label(text_or("files", "reloadFromDisk", "Reload").into());
-        window.set_disk_change_ignore_label(text_or("files", "ignoreDiskChange", "Ignore").into());
-        window
-            .set_recovery_title(text_or("recovery", "dialogTitle", "Recover unsaved work").into());
+        window.set_disk_change_reload_label(native("loadTheirs").into());
+        window.set_disk_change_ignore_label(native("keepMine").into());
+        window.set_recovery_title(native("keptYourWork").into());
         window.set_recovery_description(
             text_or(
                 "recovery",
@@ -1933,9 +1984,9 @@ impl Shell {
             )
             .into(),
         );
-        window.set_recovery_restore_label(text_or("recovery", "restore", "Restore").into());
-        window.set_recovery_discard_label(text_or("recovery", "discard", "Discard").into());
-        window.set_save_failure_save_as_label(text_or("menu", "saveAs", "Save as…").into());
+        window.set_recovery_restore_label(native("openCopy").into());
+        window.set_recovery_discard_label(native("deleteCopy").into());
+        window.set_save_failure_save_as_label(native("saveElsewhere").into());
         window.set_save_failure_diagnostics_label(
             text_or("notifications", "viewDiagnostics", "View diagnostics").into(),
         );

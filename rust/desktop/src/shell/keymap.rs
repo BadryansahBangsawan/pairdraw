@@ -16,7 +16,10 @@ use super::language::{native, tr};
 use super::{Labels, Shell, canvas, commands, key_event, key_platform, shortcut_platform, toolbar};
 use crate::menu::{NativeEntry, NativeKind};
 use crate::storage::LocalStorage;
-use crate::{KeyComboData, KeyGroupData, KeyRowData, MainWindow, MenuModel, SH, ShortcutUi};
+use crate::{
+    BoardKeyData, BoardRowData, KeyComboData, KeyGroupData, KeyRowData, MainWindow, MenuModel, SH,
+    ShortcutUi,
+};
 
 /// Where the changed keys are stored.
 pub const STORAGE_KEY: &str = "pairdraw:shortcuts";
@@ -247,6 +250,8 @@ pub struct KeymapUi {
     filter: Filter,
     asking: Asking,
     shown: RefCell<Vec<Group>>,
+    /// The modifiers the drawn keyboard is held with, of [`HOLDS`].
+    held: usize,
 }
 
 impl Default for KeymapUi {
@@ -259,6 +264,7 @@ impl Default for KeymapUi {
             filter: Filter::All,
             asking: Asking::Nothing,
             shown: RefCell::default(),
+            held: 0,
         }
     }
 }
@@ -272,6 +278,62 @@ impl KeymapUi {
     pub(super) fn listening(&self) -> bool {
         self.searching || self.recording()
     }
+}
+
+/// The letters of the drawn keyboard.
+const BOARD: [&str; 3] = ["QWERTYUIOP", "ASDFGHJKL", "ZXCVBNM"];
+
+/// What the drawn keyboard can be held with: command, shift, option.
+const HOLDS: [(bool, bool, bool); 5] = [
+    (false, false, false),
+    (true, false, false),
+    (false, true, false),
+    (false, false, true),
+    (true, true, false),
+];
+
+/// The key of `letter` under the modifiers `held`.
+fn board_combo(letter: char, held: usize) -> KeyCombo {
+    let (command, shift, option) = HOLDS[held.min(HOLDS.len() - 1)];
+    KeyCombo {
+        command,
+        control: false,
+        option,
+        shift,
+        code: format!("Key{letter}"),
+    }
+}
+
+/// The sign of a command on its key and before its name.
+fn command_icon(id: &str) -> slint::Image {
+    if id == "tool-EYEDROPPER" {
+        return super::settings::icon("pipette");
+    }
+    if let Some(tool) = id.strip_prefix("tool-") {
+        return canvas::tool_icon(tool);
+    }
+    super::settings::icon(match id {
+        "undo" | "edit.undo" => "undo-2",
+        "redo" | "edit.redo" => "redo",
+        "copy" => "copy",
+        "paste" => "clipboard",
+        "selection.duplicate" => "copy-plus",
+        "selection.delete" => "trash-2",
+        "selection.group" | "selection.ungroup" => "group",
+        "selection.createComponent" => "component",
+        "open" => "folder-open",
+        "save" | "save-as" => "save",
+        "export-selection" => "download",
+        "command-palette" => "search",
+        "zoom-in" => "zoom-in",
+        "zoom-out" => "zoom-out",
+        "place-image" => "image",
+        "toggle-preview" => "play",
+        "keyboard-shortcuts" => "keyboard",
+        id if id.starts_with("view") => "eye",
+        id if id.starts_with("vector") => "spline",
+        _ => "square-round-corner",
+    })
 }
 
 /// A menu item whose command another row has, and one of the app menu, which has no key.
@@ -380,6 +442,11 @@ fn row_data(row: &Row) -> KeyRowData {
         })
         .collect();
     KeyRowData {
+        icon: if row.fixed {
+            super::settings::icon("mouse")
+        } else {
+            command_icon(&row.id)
+        },
         id: row.id.as_str().into(),
         label: row.label.as_str().into(),
         detail: row.detail.as_str().into(),
@@ -707,6 +774,92 @@ impl Shell {
         groups
     }
 
+    /// The command that has `key`, among those the page lists.
+    fn command_of(&self, map: &KeyMap, key: &KeyCombo) -> Option<&'static str> {
+        key_commands(key_platform())
+            .iter()
+            .filter(|command| command.place != KeyPlace::Path && self.runs_key_command(&command.id))
+            .map(|command| command.id.as_str())
+            .find(|id| map.keys(id).contains(key))
+    }
+
+    /// The drawn keyboard: which letters have a command under the held modifiers.
+    fn refresh_key_board(&self, ui: &ShortcutUi) {
+        let map = current();
+        let held = self.keymap.held;
+        let asked = match &self.keymap.asking {
+            Asking::Nothing => None,
+            Asking::Keys { id, .. } | Asking::Taken { id, .. } => Some(id.as_str()),
+        };
+        let rows: Vec<BoardRowData> = BOARD
+            .iter()
+            .map(|letters| {
+                let keys: Vec<BoardKeyData> = letters
+                    .chars()
+                    .map(|letter| {
+                        let key = board_combo(letter, held);
+                        let command = self.command_of(&map, &key);
+                        BoardKeyData {
+                            cap: letter.to_string().into(),
+                            label: command
+                                .map(|id| self.key_command_label(id))
+                                .unwrap_or_default()
+                                .into(),
+                            icon: command.map(command_icon).unwrap_or_default(),
+                            taken: command.is_some(),
+                            lit: (command.is_some() && command == asked)
+                                || self.keymap.pressed.as_ref() == Some(&key),
+                        }
+                    })
+                    .collect();
+                BoardRowData {
+                    keys: ModelRc::new(VecModel::from(keys)),
+                }
+            })
+            .collect();
+        ui.set_board(ModelRc::new(VecModel::from(rows)));
+        let mac = cfg!(target_os = "macos");
+        let holds: Vec<SharedString> = HOLDS
+            .iter()
+            .map(|(command, shift, option)| {
+                let signs: Vec<&str> = [
+                    (*shift, if mac { "⇧" } else { "Shift" }),
+                    (*command, if mac { "⌘" } else { "Ctrl" }),
+                    (*option, if mac { "⌥" } else { "Alt" }),
+                ]
+                .into_iter()
+                .filter_map(|(held, sign)| held.then_some(sign))
+                .collect();
+                signs.join(if mac { "" } else { "+" }).into()
+            })
+            .collect();
+        ui.set_holds(ModelRc::new(VecModel::from(holds)));
+        ui.set_held(held as i32);
+    }
+
+    /// The drawn keyboard is held with other modifiers.
+    fn hold_board(&mut self, held: usize) {
+        self.keymap.held = held.min(HOLDS.len() - 1);
+        self.refresh_shortcut_page();
+    }
+
+    /// A key of the drawn keyboard: its command is searched for, or, while a command waits for new keys, gets it.
+    fn board_pressed(&mut self, cap: &str) {
+        let Some(letter) = cap.chars().next() else {
+            return;
+        };
+        let key = board_combo(letter, self.keymap.held);
+        if let Asking::Keys { id, .. } = self.keymap.asking.clone() {
+            self.ask_for_keys(&id, vec![key]);
+            return;
+        }
+        let shown = printed(&key);
+        self.set_shortcut_query(&shown);
+        self.keymap.query = shown;
+        self.keymap.pressed = Some(key);
+        self.refresh_shortcut_page();
+    }
+
     /// Writes the page. Rows that stay keep their element, and with it the focus.
     pub(super) fn refresh_shortcut_page(&self) {
         let Some(window) = self.window() else { return };
@@ -719,6 +872,7 @@ impl Shell {
         let ui = window.global::<ShortcutUi>();
         ui.set_filter(self.keymap.filter.label().into());
         ui.set_any_changed(!current().is_default());
+        self.refresh_key_board(&ui);
         let groups = self.shown_key_groups();
         let mut shown = self.keymap.shown.borrow_mut();
         let ids = |groups: &[Group]| -> Vec<(String, Vec<(String, String)>)> {
@@ -752,6 +906,7 @@ impl Shell {
                     let rows: Vec<KeyRowData> = group.rows.iter().map(row_data).collect();
                     KeyGroupData {
                         title: group.title.as_str().into(),
+                        icons: true,
                         rows: ModelRc::new(VecModel::from(rows)),
                     }
                 })
@@ -1075,5 +1230,32 @@ pub(super) fn install(window: &MainWindow, shell: &Rc<RefCell<Shell>>) {
         let with = with.clone();
         ui.on_take(move || with(&mut |shell| shell.answer_taken(true)));
     }
+    {
+        let with = with.clone();
+        ui.on_hold(move |held| with(&mut |shell| shell.hold_board(held.max(0) as usize)));
+    }
+    {
+        let with = with.clone();
+        ui.on_board_pressed(move |cap| with(&mut |shell| shell.board_pressed(&cap)));
+    }
     ui.on_reset_all(move || with(&mut |shell| shell.ask_reset_shortcuts()));
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn the_drawn_keyboard_knows_the_taken_keys() {
+        let map = KeyMap::new(key_platform());
+        let has =
+            |id: &str, letter: char, held: usize| map.keys(id).contains(&board_combo(letter, held));
+        assert!(has("tool-RECTANGLE", 'R', 0));
+        assert!(
+            !has("tool-RECTANGLE", 'R', 1),
+            "held with ⌘ it is another key"
+        );
+        assert!(has("selection.duplicate", 'D', 1));
+        assert!(has("tool-SECTION", 'S', 2));
+    }
 }

@@ -1,0 +1,186 @@
+// The interactions of a layer: when, then, and with which motion. `src/shell/prototype/section.rs` lays the rows out for a
+// panel 236 wide; here they stretch with it.
+
+import { Lang } from "language.slint";
+import { Theme, Type, Radius, Space } from "theme.slint";
+import { Proto, ProtoRowData } from "prototype.slint";
+import { Panels } from "panels-state.slint";
+import { PictureNumber } from "layout-picture.slint";
+import { Corner, PropSection, PropHead, PropButton, PropNumber, PropSelect, PropNote } from "prop-parts.slint";
+import { Press, BodyText, StrongText, SmallText, Glyph, Segments, TextField, Node, Anchor, RoundButton, Button, ButtonKind } from "parts/all.slint";
+
+/// Where the interaction leads: a small picture of the frame, its name, and the way there.
+component Destination inherits Press {
+    in property <ProtoRowData> item;
+    border-radius: Radius.card;
+    background: root.hovered ? Theme.selected : Theme.inset;
+    label: root.item.label;
+    accessible-role: combobox;
+    accessible-value: root.item.value;
+    clicked => { Panels.open-menu(root.item.id, root.absolute-position.x, root.absolute-position.y, root.width); }
+    HorizontalLayout {
+        padding-left: 8px;
+        padding-right: 8px;
+        spacing: 11px;
+        VerticalLayout {
+            alignment: center;
+            Rectangle {
+                width: 36px;
+                height: 48px;
+                border-radius: Corner.small;
+                background: Theme.panel;
+                clip: true;
+                if root.item.picture.width > 0: Image { width: 100%; height: 100%; source: root.item.picture; image-fit: cover; image-rendering: smooth; accessible-role: AccessibleRole.none; }
+                if root.item.picture.width <= 0: Glyph { size: 16px; source: @image-url("icons/frame.svg"); }
+            }
+        }
+        StrongText { horizontal-stretch: 1; min-width: 30px; text: root.item.value; color: root.item.suffix == "" ? Theme.ink-2 : Theme.ink; }
+        if root.item.suffix != "": VerticalLayout {
+            alignment: center;
+            RoundButton {
+                size: 28px;
+                icon-size: 16px;
+                icon: @image-url("icons/crosshair.svg");
+                label: Lang.t("native", "panelShowOnCanvas", "Show on the canvas");
+                clicked => { Proto.action("show:" + root.item.suffix); }
+            }
+        }
+    }
+}
+
+/// How the motion runs: time to the right, distance up. The number is how long it takes.
+component Curve inherits Rectangle {
+    in property <ProtoRowData> item;
+    property <float> long: root.width / 1px - 48;
+    border-radius: Radius.card;
+    background: Theme.inset;
+    clip: true;
+    for y in [24px, 88px]: Path {
+        x: 24px;
+        y: y;
+        width: root.width - 48px;
+        height: 1px;
+        viewbox-width: self.width / 1px;
+        viewbox-height: 1;
+        stroke: Theme.control;
+        stroke-width: 1px;
+        stroke-dash-array: [3px, 4px];
+        accessible-role: AccessibleRole.none;
+        MoveTo { x: 0; y: 0.5; }
+        LineTo { x: root.width / 1px - 48; y: 0.5; }
+    }
+    Path {
+        x: 0px;
+        y: 0px;
+        width: root.width;
+        height: root.height;
+        viewbox-width: root.width / 1px;
+        viewbox-height: 112;
+        stroke: Theme.accent;
+        stroke-width: 4px;
+        stroke-line-cap: round;
+        accessible-role: AccessibleRole.none;
+        MoveTo { x: 24; y: 88; }
+        CubicTo {
+            control-1-x: 24 + root.item.curve[0] * root.long;
+            control-1-y: 88 - root.item.curve[1] * 64;
+            control-2-x: 24 + root.item.curve[2] * root.long;
+            control-2-y: 88 - root.item.curve[3] * 64;
+            x: 24 + root.long;
+            y: 24;
+        }
+    }
+    Node { x: 24px - self.width / 2; y: 88px - self.height / 2; }
+    Anchor { x: root.width - 24px - self.width / 2; y: 24px - self.height / 2; size: 16px; }
+    HorizontalLayout {
+        x: root.width - 88px;
+        y: 62px;
+        width: 74px;
+        height: 20px;
+        alignment: end;
+        spacing: 0px;
+        PictureNumber { label: root.item.label; field-id: root.item.id; value: root.item.suffix; }
+        StrongText { text: "ms"; font-size: Type.small; }
+    }
+}
+
+component Row inherits Rectangle {
+    in property <ProtoRowData> item;
+    if root.item.kind == "heading": PropHead {
+        width: 100%;
+        height: 24px;
+        title: root.item.label;
+        if root.item.id != "": PropButton {
+            asks: true;
+            icon: @image-url("icons/ellipsis.svg");
+            label: root.item.value;
+            menu(x, y, w, h) => { Panels.open-menu(root.item.id, x - 150px, y, 174px); }
+        }
+        if root.item.suffix != "": PropButton {
+            icon: @image-url("icons/minus.svg");
+            label: Lang.t("panels", "prototypeRemoveInteraction", "Remove interaction");
+            clicked => { Proto.action(root.item.suffix); }
+        }
+    }
+    if root.item.kind == "when": Segments {
+        width: 100%;
+        label: root.item.label;
+        items: [{ text: Lang.t("native", "panelWhenTap", "Tap") }, { text: Lang.t("native", "panelWhenHover", "Hover") }, { text: Lang.t("native", "panelWhenWait", "Wait") }];
+        selected: root.item.value.to-float();
+        chosen(index) => { Proto.action("when:" + index + ":" + root.item.id); }
+    }
+    if root.item.kind == "motion": Segments {
+        width: 100%;
+        label: root.item.label;
+        items: [{ text: Lang.t("native", "panelMotionNone", "None") }, { text: Lang.t("native", "panelMotionFade", "Fade") }, { text: Lang.t("native", "panelMotionSmart", "Smart") }];
+        selected: root.item.value.to-float();
+        chosen(index) => { Proto.action("motion:" + index + ":" + root.item.id); }
+    }
+    if root.item.kind == "dest": Destination { width: 100%; height: 100%; item: root.item; }
+    if root.item.kind == "curve": Curve { width: 100%; height: 100%; item: root.item; }
+    if root.item.kind == "box": Rectangle { border-radius: Radius.card; border-width: 1px; border-color: Theme.line; }
+    if root.item.kind == "line": Rectangle { background: Theme.line; }
+    if root.item.kind == "select": PropSelect { width: 100%; label: root.item.label; value: root.item.value; menu: root.item.id; }
+    if root.item.kind == "number": PropNumber { width: 100%; min-width: 30px; label: root.item.label; prefix: root.item.label; value: root.item.value; suffix: root.item.suffix; field-id: root.item.id; }
+    if root.item.kind == "text": TextField {
+        property <string> value: root.item.value;
+        width: 100%;
+        size: 36px;
+        label: root.item.label;
+        placeholder: root.item.label;
+        takes-escape: true;
+        init => { self.text = root.item.value; }
+        changed value => { if (self.text != self.value) { self.text = self.value; } }
+        edited(text) => { Proto.text-edited(root.item.id, text); }
+        accepted => { Panels.focus-canvas(); }
+        cancelled => { Panels.focus-canvas(); }
+    }
+    if root.item.kind == "minus": PropButton { icon: @image-url("icons/minus.svg"); label: root.item.label; clicked => { Proto.action(root.item.id); } }
+    if root.item.kind == "caption-row" || root.item.kind == "caption": BodyText { width: 100%; height: 100%; text: root.item.label; accessible-role: AccessibleRole.text; }
+    if root.item.kind == "hint": SmallText { width: 100%; height: 100%; text: root.item.label; accessible-role: AccessibleRole.text; accessible-label: root.item.value; }
+    if root.item.kind == "link": HorizontalLayout {
+        height: 100%;
+        alignment: start;
+        Button {
+            size: 32px;
+            icon: root.item.value == "component" ? @image-url("icons/component.svg") : @image-url("icons/plus.svg");
+            text: root.item.label;
+            clicked => { Proto.action(root.item.id); }
+        }
+    }
+}
+
+export component PrototypeSection inherits PropSection {
+    title: Lang.t("panels", "prototype", "Prototype");
+    body := Rectangle {
+        property <float> stretch: self.width / 236px;
+        height: Proto.body-height;
+        for row in Proto.rows: Row {
+            x: row.x * body.stretch;
+            y: row.y;
+            width: row.width > 0px ? row.width * body.stretch : body.width - self.x;
+            height: row.height;
+            item: row;
+        }
+    }
+}

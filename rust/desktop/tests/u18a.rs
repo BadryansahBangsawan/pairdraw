@@ -232,6 +232,183 @@ fn draw() {
         .expect("rectangle");
 }
 
+// -- the files as they lie on Home ----------------------------------------------------------------
+
+const MENU: &str = r##"{"version":"2.8","children":[
+    {"type":"frame","id":"f","name":"Menu","x":0,"y":0,"width":390,"height":844,"fill":"#ffffff","layout":"none","children":[
+        {"type":"text","id":"t","name":"Title","x":39,"y":84,"content":"Palm sugar latte","fontSize":20,"fill":"#111111"}]}
+]}"##;
+
+fn home_files() -> Vec<pairdraw_desktop::HomeFile> {
+    window().global::<HomeUi>().get_files().iter().collect()
+}
+
+/// Refreshes Home until the worker has read what it was asked for.
+fn once_read(done: impl Fn() -> bool) {
+    for _ in 0..400 {
+        window()
+            .global::<pairdraw_desktop::UI5>()
+            .invoke_thumbnails_read();
+        wait(10);
+        if done() {
+            return;
+        }
+        std::thread::sleep(Duration::from_millis(10));
+    }
+    panic!("the files were not read");
+}
+
+fn the_search_dims_what_it_does_not_find_and_knows_the_nearest_name() {
+    home_with_three_files();
+    shell().borrow_mut().home_query_edited("beta");
+    let dim: Vec<bool> = home_files().iter().map(|file| file.dim).collect();
+    assert_eq!(dim, [true, false, true], "all of them stay where they lie");
+    shell().borrow_mut().home_query_edited("alpa");
+    assert_eq!(window().global::<HomeUi>().get_nearest(), "Alpha");
+    window().global::<HomeUi>().invoke_take_nearest();
+    wait(30);
+    assert_eq!(entry_names(), ["Alpha.fig"]);
+}
+
+fn the_search_looks_into_the_files() {
+    let dir = temp_dir("inside");
+    let path = dir.join("Menu dinding.pen").to_string_lossy().into_owned();
+    std::fs::write(&path, MENU).expect("write");
+    open(None, recents(&[&path, "/nowhere/Alpha.fig"]));
+    once_read(|| home_files().iter().any(|file| file.missing));
+    let files = home_files();
+    let menu = files
+        .iter()
+        .find(|file| file.name == "Menu dinding")
+        .expect("menu");
+    assert_eq!(menu.detail, "1 frame");
+    assert!(
+        menu.frames.row_data(0).expect("frame").picture.size().width > 1,
+        "its own frame"
+    );
+    let gone = files.iter().find(|file| file.missing).expect("missing");
+    assert_eq!(gone.detail, "Last seen in nowhere");
+
+    shell().borrow_mut().home_query_edited("LATTE");
+    shell().borrow_mut().home_scope_chosen(1);
+    let found = || window().global::<HomeUi>().get_found_text() == "1 in 1 file";
+    once_read(found);
+    let files = home_files();
+    let menu = files.iter().find(|file| !file.dim).expect("found");
+    assert_eq!(menu.detail, "1 layer called LATTE");
+    let ring = menu.rings.row_data(0).expect("ring");
+    assert!((ring.x - menu.frames.row_data(0).expect("frame").width / 10.0).abs() < 1.0);
+    window().global::<HomeUi>().invoke_open_found();
+    wait(50);
+    assert_eq!(tab_names(), ["Menu dinding"]);
+    let app = headless_app().expect("app");
+    assert_eq!(
+        app.borrow().editor.state.selected_ids.len(),
+        1,
+        "at the layer"
+    );
+}
+
+/// The ring stands around the text as the open document has it, in the first file read and in the next.
+fn a_ring_is_as_large_as_the_text_it_is_around() {
+    let dir = temp_dir("rings");
+    // A face nothing has loaded yet: it comes in when the first file is drawn, after that file was measured.
+    let styled = MENU.replace(
+        "\"fontSize\":20",
+        "\"fontSize\":20,\"fontFamily\":\"Instrument Sans\",\"fontWeight\":\"600\"",
+    );
+    assert_ne!(styled, MENU);
+    let paths = ["One", "Two"].map(|name| {
+        let path = dir
+            .join(format!("{name}.pen"))
+            .to_string_lossy()
+            .into_owned();
+        std::fs::write(&path, &styled).expect("write");
+        path
+    });
+    open(None, recents(&[&paths[0], &paths[1]]));
+    shell().borrow_mut().home_query_edited("latte");
+    shell().borrow_mut().home_scope_chosen(1);
+    once_read(|| window().global::<HomeUi>().get_found_text() == "2 in 2 files");
+    let boxes: Vec<[f32; 4]> = home_files()
+        .iter()
+        .map(|file| {
+            let ring = file.rings.row_data(0).expect("ring");
+            let frame = file.frames.row_data(0).expect("frame");
+            let by = 390.0 / frame.width;
+            [
+                (ring.x - frame.x) * by,
+                (ring.y - frame.y) * by,
+                ring.width * by,
+                ring.height * by,
+            ]
+        })
+        .collect();
+
+    shell().borrow_mut().open_path(&paths[0]);
+    let app = headless_app().expect("app");
+    let mut app = app.borrow_mut();
+    let page = app.page_id.clone();
+    let graph = app.document.graph_mut();
+    let frame = graph.get_children(&page)[0].clone();
+    let text = graph.get_children(&frame)[0].clone();
+    let (outer, inner) = (
+        graph.get_absolute_bounds(&frame),
+        graph.get_absolute_bounds(&text),
+    );
+    let real = [inner[0] - outer[0], inner[1] - outer[1], inner[2], inner[3]];
+    assert!(real[2] > 100.0, "the text is laid out: {real:?}");
+    for found in &boxes {
+        for (ring, text) in found.iter().zip(real) {
+            assert!(
+                (f64::from(*ring) - text).abs() < 1.0,
+                "{boxes:?} around {real:?}"
+            );
+        }
+    }
+}
+
+fn a_size_of_the_dock_starts_a_design() {
+    open(None, LocalStorage::memory());
+    assert!(window().global::<HomeUi>().get_first_use());
+    click(center("Phone"));
+    let app = headless_app().expect("a design");
+    let app = app.borrow();
+    let graph = app.document.graph();
+    let frames = graph.get_children(&app.page_id);
+    let [frame] = frames.as_slice() else {
+        panic!("one frame")
+    };
+    let frame = graph.node(frame).expect("frame");
+    assert_eq!(
+        (frame.width.value(), frame.height.value()),
+        (Some(&390.0), Some(&844.0))
+    );
+}
+
+fn a_file_can_be_pinned_and_copied() {
+    let dir = temp_dir("pins");
+    let first = pen(&dir, "First");
+    let second = pen(&dir, "Second");
+    open(None, recents(&[&first, &second]));
+    let names = || -> Vec<String> {
+        home_files()
+            .iter()
+            .map(|file| file.name.to_string())
+            .collect()
+    };
+    let last = home_files().last().expect("file").clone();
+    window().global::<HomeUi>().invoke_quick(last.id.clone(), 1);
+    wait(20);
+    assert_eq!(names()[0], last.name.as_str());
+    assert!(home_files()[0].pinned);
+    window().global::<HomeUi>().invoke_quick(last.id, 0);
+    wait(20);
+    let copy = dir.join(format!("{} copy.pen", last.name));
+    assert_eq!(std::fs::read_to_string(copy).expect("copy"), EMPTY_PEN);
+    assert_eq!(names().len(), 3);
+}
+
 // -- Home -----------------------------------------------------------------------------------------
 
 fn home_opens_with_the_caret_in_its_search() {
@@ -535,7 +712,7 @@ fn the_top_level_row_stays_while_its_children_scroll() {
         .iter()
         .position(|name| name == "Frame 0")
         .expect("row");
-    let top = at as f32 * 26.0;
+    let top = at as f32 * 34.0;
     let sticky = panels.invoke_sticky_row(top + 10.0, 0);
     assert_eq!(sticky.index as usize, at);
     let sticky = panels.invoke_sticky_row(top, 0);
@@ -593,7 +770,7 @@ fn an_empty_page_of_dashes_is_a_line() {
     assert_eq!(pages.len(), 3);
     assert!(!pages[0].divider && pages[1].divider && !pages[2].divider);
     assert_eq!(pages[1].height, 9.0);
-    assert_eq!(pages[2].top, 35.0);
+    assert_eq!(pages[2].top, 45.0);
 }
 
 // -- recovered changes ----------------------------------------------------------------------------
@@ -828,18 +1005,27 @@ fn the_toolbar_page_hides_moves_and_groups_tools() {
     assert!(!tools().contains(&"SCALE".to_owned()));
     click(center("Show Scale"));
 
-    // The keys on a grip: Scale is last in its menu, so it steps out of it.
+    // The keys on a grip move within the menu.
     click(center("Reorder Scale"));
     key(Key::DownArrow);
-    assert_eq!(layout_rows()[1], ("SCALE".to_owned(), false));
+    assert_eq!(layout_rows()[1], ("HAND".to_owned(), true));
+    assert_eq!(layout_rows()[2], ("SCALE".to_owned(), true));
+    key(Key::UpArrow);
+    assert_eq!(layout_rows(), rows);
 
-    click(center("Scale options"));
+    // Zoom is last in the dock's first menu, so it steps out of it.
+    assert_eq!(rows[3], ("ZOOM".to_owned(), true));
+    click(center("Reorder Zoom"));
+    key(Key::DownArrow);
+    assert_eq!(layout_rows()[3], ("ZOOM".to_owned(), false));
+
+    click(center("Zoom options"));
     click(center("Group with Move"));
     assert_eq!(layout_rows(), rows);
 
-    click(center("Scale options"));
+    click(center("Zoom options"));
     click(center("Ungroup"));
-    assert_eq!(layout_rows()[1], ("SCALE".to_owned(), false));
+    assert_eq!(layout_rows()[3], ("ZOOM".to_owned(), false));
 
     click(center("Reset"));
     assert_eq!(layout_rows(), rows);
@@ -931,6 +1117,26 @@ fn home_tabs_layers_notices_and_toolbar() {
         (
             "recovered_changes_can_be_dropped_or_saved_beside_the_file",
             recovered_changes_can_be_dropped_or_saved_beside_the_file,
+        ),
+        (
+            "the_search_dims_what_it_does_not_find_and_knows_the_nearest_name",
+            the_search_dims_what_it_does_not_find_and_knows_the_nearest_name,
+        ),
+        (
+            "the_search_looks_into_the_files",
+            the_search_looks_into_the_files,
+        ),
+        (
+            "a_ring_is_as_large_as_the_text_it_is_around",
+            a_ring_is_as_large_as_the_text_it_is_around,
+        ),
+        (
+            "a_size_of_the_dock_starts_a_design",
+            a_size_of_the_dock_starts_a_design,
+        ),
+        (
+            "a_file_can_be_pinned_and_copied",
+            a_file_can_be_pinned_and_copied,
         ),
         (
             "a_toast_runs_its_action_and_goes",

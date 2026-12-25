@@ -1,16 +1,19 @@
-// The editor's toolbar (`DesktopToolbar.vue`, `src/theme/toolbar.ts`) and the page of Settings that
-// sets what it shows (`src/components/settings/toolbar/`). `src/shell/canvas.rs` fills the bar and
-// `src/shell/toolbar.rs` the page.
+// The dock of the editor and the other islands of its frame, and the page of Settings that sets what the dock holds.
+// `src/shell/canvas.rs` fills the dock and `src/shell/toolbar.rs` the page.
 
 import { Lang } from "language.slint";
-import { Tokens } from "theme.slint";
-import { Theme } from "shell-theme.slint";
-import { CardSurface } from "ui5.slint";
-import { Tip } from "tooltip.slint";
-import { Glyph, Label, SetIcon, SetSwitch, SettingsFocus } from "settings-parts.slint";
+import { Theme, Type, Radius, Shadow, Tokens } from "theme.slint";
+import {
+    Press, BodyText, KeyCap, Button, RoundButton, ButtonKind, Island, Dock, DockButton, DockLine, DockMode, FloatingCard, MenuRow, Menu, Glyph, Tip,
+} from "parts/all.slint";
+import { Glyph as SetGlyph, Label, SetIcon, SetSwitch, SettingsFocus } from "settings-parts.slint";
+import { Frame } from "frame.slint";
+import { AgentLogos } from "agents-island.slint";
+import { AgentsUi } from "agents-state.slint";
 import { Panels } from "panels.slint";
-import { InsertIconButton } from "icons.slint";
+import { Icons } from "icons-state.slint";
 import { SH } from "sh.slint";
+import { U7 } from "u7.slint";
 import { Boards } from "boards-state.slint";
 
 /// A toolbar entry (`DesktopToolbar.vue`): a tool button, or a flyout group shown by its selected
@@ -46,10 +49,15 @@ export struct ToolbarRowData {
 }
 
 export global ToolbarUi {
-    /// Where the Insert icon button starts in the bar.
+    /// How far along the dock the Insert icon button and the shape tool start.
     in-out property <length> insert-icon-top;
     in-out property <length> shape-top;
     callback context(length, length);
+    /// Settings, at the page that says what the dock holds.
+    callback customize();
+    /// The keys of the command search.
+    in-out property <string> search-keys: "⌘K";
+    in-out property <string> sheet-keys: "?";
 
     in-out property <[ToolbarRowData]> rows;
     in-out property <length> list-height;
@@ -70,218 +78,331 @@ export global ToolbarUi {
     callback drop();
 }
 
-/// `DesktopToolbar.vue` with `src/theme/toolbar.ts`: the upright pill at the canvas's top left
-/// (`absolute top-3 left-3`), `bar: flex-col gap-0.5 rounded-card bg-panel p-1.5 ring-1
-/// ring-border elevation-card`, buttons `size-[30px] rounded-chip text-muted`, the armed tool
-/// ink-filled (`bg-surface text-panel`), a flyout's chevron under its icon (`h-3 w-8`), and the
-/// layers toggle in a pill of its own above (`start: rounded-card bg-panel p-1`).
-export component EditorToolbar inherits VerticalLayout {
-    in property <[ToolButtonData]> tools;
+/// A row of the open menu of a tool: another tool of its group.
+export struct FlyoutRow {
+    id: string,
+    label: string,
+    shortcut: string,
+    icon: image,
+    checked: bool,
+}
+
+/// The tools behind a tool of the dock, over it. It takes the keyboard: the arrows go round, Enter chooses and Escape
+/// closes.
+export component ToolMenu inherits FloatingCard {
+    in property <[FlyoutRow]> rows;
     in property <string> label;
-    in property <string> layers-label: Lang.t("editor", "toggleLayersPanel", "Toggle layers panel");
-    callback choose(string);
-    /// `ShapeToolButton.vue`: its kinds.
-    callback choose-shape();
-    callback open-flyout(string, length);
-    callback toggle-layers();
-    callback place-image();
-    /// Where the icon picker opens: the middle of its button's top edge.
-    out property <Point> insert-icon-anchor: {
-        x: bar.absolute-position.x + bar.width / 2,
-        y: bar.absolute-position.y + ToolbarUi.insert-icon-top,
-    };
-    /// The same for the shape tool.
-    out property <Point> shape-anchor: {
-        x: bar.absolute-position.x + bar.width / 2,
-        y: bar.absolute-position.y + ToolbarUi.shape-top,
-    };
-    width: 30px + Tokens.spacing * 3 + 2px;
-    spacing: Tokens.spacing * 2;
-    alignment: start;
-    HorizontalLayout {
-        alignment: center;
-        // `IconButton` `xs` (`size-6 rounded-md`) in `start: p-1` with `ring-1`.
-        CardSurface {
-            width: Tokens.spacing * 8;
-            height: Tokens.spacing * 8;
-            accessible-role: button;
-            accessible-label: root.layers-label;
-            accessible-checkable: true;
-            accessible-checked: Panels.open;
-            accessible-action-default => { root.toggle-layers(); }
-            Rectangle {
-                x: Tokens.spacing * 1;
-                y: Tokens.spacing * 1;
-                width: Tokens.spacing * 6;
-                height: Tokens.spacing * 6;
-                border-radius: Tokens.radius-chip;
-                // `IconButton` active: the raised pill (`bg-raised shadow-xs`).
-                background: Panels.open ? Theme.raised : layers-touch.has-hover ? Theme.hover : transparent;
-                drop-shadow-color: Panels.open ? Theme.black.with-alpha(0.05) : transparent;
-                drop-shadow-blur: 2px;
-                drop-shadow-offset-y: 1px;
-                Image {
-                    source: @image-url("icons/panel-left.svg");
-                    width: Tokens.spacing * 4;
-                    height: Tokens.spacing * 4;
-                    colorize: Panels.open || layers-touch.has-hover ? Theme.surface : Theme.muted;
-                    accessible-role: none;
-                }
+    callback chosen(string);
+    callback dismiss();
+    property <int> current: -1;
+    width: max(190px, rows-box.preferred-width);
+    height: rows-box.preferred-height;
+    accessible-role: list;
+    accessible-label: root.label;
+    keys := FocusScope {
+        focus-on-click: false;
+        init => { self.focus(); }
+        key-pressed(event) => {
+            if (event.text == Key.DownArrow) { root.current = mod(root.current + 1, root.rows.length); return accept; }
+            if (event.text == Key.UpArrow) { root.current = mod(max(root.current, 0) - 1 + root.rows.length, root.rows.length); return accept; }
+            if (event.text == Key.Return || event.text == Key.Space) {
+                if (root.current >= 0) { root.chosen(root.rows[root.current].id); }
+                return accept;
             }
-            layers-touch := TouchArea {
-                mouse-cursor: pointer;
-                clicked => { root.toggle-layers(); }
-            }
-            Tip { label: root.layers-label; side: "right"; hovered: layers-touch.has-hover; pressed: layers-touch.pressed; }
+            if (event.text == Key.Escape || event.text == Key.Tab || event.text == Key.Backtab) { root.dismiss(); return accept; }
+            // A letter still picks its tool.
+            root.dismiss();
+            reject
         }
     }
-    // `p-1.5` around the chevrons' 32px; the 30px buttons stand centred in it.
-    bar := CardSurface {
-        width: 30px + Tokens.spacing * 3 + 2px;
-        accessible-role: groupbox;
-        accessible-label: root.label;
-        // `ToolbarContextMenu.vue`: a right click on the bar, or on any button in it.
-        TouchArea {
-            pointer-event(event) => {
-                if (event.kind == PointerEventKind.down && event.button == PointerEventButton.right) {
-                    ToolbarUi.context(self.absolute-position.x + self.mouse-x, self.absolute-position.y + self.mouse-y);
-                }
+    rows-box := VerticalLayout {
+        padding: 8px;
+        spacing: 2px;
+        for row[index] in root.rows: MenuRow {
+            text: row.label;
+            icon: row.icon;
+            shortcut: row.shortcut;
+            ticked: row.checked;
+            active: index == root.current;
+            clicked => { root.chosen(row.id); }
+        }
+    }
+}
+
+/// The modes behind one button, for a dock without room for three.
+export component ModeMenu inherits FloatingCard {
+    callback chosen(string);
+    callback dismiss();
+    width: 170px;
+    height: 8px * 2 + 34px * 3 + 2px * 2;
+    accessible-role: list;
+    accessible-label: Lang.t("native", "editorMode", "Mode");
+    property <[{ id: string, text: string }]> modes: [
+        { id: "design", text: Lang.t("panels", "design", "Design") },
+        { id: "prototype", text: Lang.t("panels", "prototype", "Prototype") },
+        { id: "code", text: Lang.t("panels", "code", "Code") },
+    ];
+    property <int> current: -1;
+    FocusScope {
+        focus-on-click: false;
+        init => { self.focus(); }
+        key-pressed(event) => {
+            if (event.text == Key.DownArrow) { root.current = mod(root.current + 1, 3); return accept; }
+            if (event.text == Key.UpArrow) { root.current = mod(max(root.current, 0) + 2, 3); return accept; }
+            if (event.text == Key.Return || event.text == Key.Space) {
+                if (root.current >= 0) { root.chosen(root.modes[root.current].id); }
+                return accept;
+            }
+            if (event.text == Key.Escape || event.text == Key.Tab || event.text == Key.Backtab) { root.dismiss(); return accept; }
+            reject
+        }
+    }
+    VerticalLayout {
+        padding: 8px;
+        spacing: 2px;
+        for mode[index] in root.modes: MenuRow {
+            text: mode.text;
+            icon-room: false;
+            ticked: Frame.mode == mode.id;
+            active: index == root.current;
+            clicked => { root.chosen(mode.id); }
+        }
+    }
+}
+
+/// The mark in the corner of a tool that has others behind it. It opens them with one press, and has a stop of its own
+/// for the keyboard; a long press on the tool does the same.
+component MoreMark inherits Press {
+    in property <bool> on;
+    width: 15px;
+    height: 15px;
+    border-radius: self.height / 2;
+    ring: 2px;
+    background: self.hovered ? (root.on ? Theme.on-accent.with-alpha(0.18) : Theme.dock-3) : transparent;
+    accessible-expandable: true;
+    Glyph { size: 10px; source: @image-url("icons/chevron-up.svg"); ink: root.on ? Theme.on-accent : root.hovered ? Theme.on-dock : Theme.on-dock-2; }
+}
+
+/// The dock of the editor: the tools the person keeps in it, then the modes. A right click on it opens its settings.
+export component EditorDock inherits Dock {
+    in property <[ToolButtonData]> tools;
+    in property <string> flyout;
+    callback choose(string);
+    callback choose-shape();
+    /// The group's menu, at the middle of its button in the window.
+    callback open-flyout(string, length);
+    callback place-image();
+    callback changed-mode();
+    /// The menu of the modes is open; the window draws it over everything (`ModeMenu`).
+    in-out property <bool> modes-open;
+    /// The middle of the top edge of the icon's and the shape tool's button.
+    out property <Point> insert-icon-anchor: {
+        x: root.absolute-position.x + ToolbarUi.insert-icon-top + 21px,
+        y: root.absolute-position.y,
+    };
+    out property <Point> shape-anchor: {
+        x: root.absolute-position.x + ToolbarUi.shape-top + 21px,
+        y: root.absolute-position.y,
+    };
+    public function choose-mode(mode: string) {
+        root.modes-open = false;
+        Frame.choose-mode(mode);
+        root.changed-mode();
+    }
+    TouchArea {
+        width: 0px;
+        // `ToolbarContextMenu.vue`: a right click between the tools.
+        pointer-event(event) => {
+            if (event.kind == PointerEventKind.down && event.button == PointerEventButton.right) {
+                ToolbarUi.context(self.absolute-position.x + self.mouse-x, self.absolute-position.y + self.mouse-y);
             }
         }
-        VerticalLayout {
-            padding: Tokens.spacing * 1.5;
-            padding-left: Tokens.spacing * 1.5 + 1px;
-            padding-right: Tokens.spacing * 1.5 + 1px;
-            spacing: Tokens.spacing * 0.5;
-            for tool in root.tools: VerticalLayout {
-                spacing: 0;
-                property <bool> chevron-hovered;
-                property <bool> chevron-pressed;
-                if tool.id == "place-image": Rectangle {
-                    width: 30px;
-                    height: 30px;
-                    border-radius: Tokens.radius-chip;
-                    background: place-touch.has-hover ? Theme.hover : transparent;
-                    accessible-role: button;
-                    accessible-label: Lang.t("menu", "placeImage", "Place image");
-                    accessible-action-default => { root.place-image(); }
-                    Image {
-                        source: @image-url("icons/image-plus.svg");
-                        width: Tokens.spacing * 4;
-                        height: Tokens.spacing * 4;
-                        colorize: place-touch.has-hover ? Theme.surface : Theme.muted;
-                        accessible-role: none;
-                    }
-                    place-touch := TouchArea {
-                        pointer-event(event) => {
-                            if (event.kind == PointerEventKind.down && event.button == PointerEventButton.right) {
-                                ToolbarUi.context(self.absolute-position.x + self.mouse-x, self.absolute-position.y + self.mouse-y);
-                            }
-                        }
-                        mouse-cursor: pointer;
-                        clicked => { root.place-image(); }
-                    }
-                    Tip { label: Lang.t("menu", "placeImage", "Place image") + SH.place-image-tip; side: "right"; hovered: place-touch.has-hover; pressed: place-touch.pressed; }
-                }
-                if tool.id == "insert-icon": InsertIconButton { }
-                if tool.id != "place-image" && tool.id != "insert-icon": Rectangle {
-                    property <bool> on: tool.active
-                        || (tool.id == "SHAPE_WITH_TEXT" && Boards.picking && Boards.picks-tool);
-                    function choose() {
-                        if (tool.id == "SHAPE_WITH_TEXT") { root.choose-shape(); } else { root.choose(tool.id); }
-                    }
-                    width: 30px;
-                    height: 30px;
-                    border-radius: Tokens.radius-chip;
-                    background: self.on ? Theme.surface : (tool-touch.has-hover ? Theme.hover : transparent);
-                    accessible-role: button;
-                    accessible-label: tool.label;
-                    accessible-description: tool.tip;
-                    accessible-checked: self.on;
-                    accessible-action-default => { choose(); }
-                    Image {
-                        source: tool.icon;
-                        width: Tokens.spacing * 4;
-                        height: Tokens.spacing * 4;
-                        colorize: parent.on ? Theme.panel : (tool-touch.has-hover ? Theme.surface : Theme.muted);
-                        accessible-role: none;
-                    }
-                    tool-touch := TouchArea {
-                        pointer-event(event) => {
-                            if (event.kind == PointerEventKind.down && event.button == PointerEventButton.right) {
-                                ToolbarUi.context(self.absolute-position.x + self.mouse-x, self.absolute-position.y + self.mouse-y);
-                            }
-                        }
-                        mouse-cursor: pointer;
-                        clicked => { choose(); }
-                    }
-                    // One tip for the tool and its chevron, beside the pair.
-                    Tip {
-                        x: 0;
-                        y: 0;
-                        height: tool.flyout ? parent.height + Tokens.spacing * 3 : parent.height;
-                        label: tool.tip;
-                        side: "right";
-                        hovered: tool-touch.has-hover || chevron-hovered;
-                        pressed: tool-touch.pressed || chevron-pressed;
-                    }
-                }
-                if tool.flyout: Rectangle {
-                    width: 30px;
-                    height: Tokens.spacing * 3;
-                    border-radius: Tokens.radius-chip;
-                    background: chevron-touch.has-hover ? Theme.hover : transparent;
-                    accessible-role: button;
-                    accessible-label: tool.options-label;
-                    accessible-action-default => { root.open-flyout(tool.id, 0); }
-                    Image {
-                        source: @image-url("icons/chevron-down.svg");
-                        width: Tokens.spacing * 2.5;
-                        height: Tokens.spacing * 2.5;
-                        colorize: chevron-touch.has-hover ? Theme.surface : Theme.muted;
-                        accessible-role: none;
-                    }
-                    chevron-touch := TouchArea {
-                        pointer-event(event) => {
-                            if (event.kind == PointerEventKind.down && event.button == PointerEventButton.right) {
-                                ToolbarUi.context(self.absolute-position.x + self.mouse-x, self.absolute-position.y + self.mouse-y);
-                            }
-                        }
-                        mouse-cursor: pointer;
-                        changed has-hover => { chevron-hovered = self.has-hover; }
-                        changed pressed => { chevron-pressed = self.pressed; }
-                        clicked => { root.open-flyout(tool.id, self.absolute-position.y); }
-                    }
-                }
+    }
+    for tool in root.tools: Rectangle {
+        property <bool> image: tool.id == "place-image";
+        property <bool> glyph: tool.id == "insert-icon";
+        property <bool> on: tool.active || (tool.id == "SHAPE_WITH_TEXT" && Boards.picking && Boards.picks-tool)
+            || (self.glyph && Icons.inserting);
+        width: 42px;
+        height: 42px;
+        function more() { root.open-flyout(tool.id, self.absolute-position.x + 21px); }
+        button := DockButton {
+            icon: parent.image ? @image-url("icons/image.svg") : parent.glyph ? @image-url("icons/smile-plus.svg") : tool.icon;
+            label: parent.image ? Lang.t("menu", "placeImage", "Place image") : parent.glyph ? Icons.heading-insert : tool.label;
+            tip: parent.image ? self.label + SH.place-image-tip : parent.glyph ? Icons.heading-insert : tool.tip;
+            accessible-description: self.tip;
+            on: parent.on;
+            clicked => {
+                if (parent.image) { root.place-image(); }
+                else if (parent.glyph) { Icons.toggle-insert(); }
+                else if (tool.id == "SHAPE_WITH_TEXT") { root.choose-shape(); }
+                else { root.choose(tool.id); }
             }
-            // End slot: Keyboard shortcuts (`ShortcutSheetButton.vue`).
-            Rectangle {
-                width: 30px;
-                height: 30px;
-                border-radius: Tokens.radius-chip;
-                background: SH.shortcuts-open || kb-touch.has-hover ? Theme.hover : transparent;
-                accessible-role: button;
-                accessible-label: Lang.t("commands", "shortcutSheet", "Keyboard shortcuts");
-                accessible-action-default => { SH.shortcuts-toggle(); }
-                Image {
-                    source: @image-url("icons/keyboard.svg");
-                    width: Tokens.spacing * 4;
-                    height: Tokens.spacing * 4;
-                    colorize: SH.shortcuts-open || kb-touch.has-hover ? Theme.surface : Theme.muted;
-                    accessible-role: none;
-                }
-                kb-touch := TouchArea {
-                    pointer-event(event) => {
-                        if (event.kind == PointerEventKind.down && event.button == PointerEventButton.right) {
-                            ToolbarUi.context(self.absolute-position.x + self.mouse-x, self.absolute-position.y + self.mouse-y);
-                        }
-                    }
-                    mouse-cursor: pointer;
-                    clicked => { SH.shortcuts-toggle(); }
-                }
-                Tip { label: Lang.t("menu", "keyboardShortcuts", "Keyboard shortcuts") + SH.sheet-tip; side: "right"; hovered: kb-touch.has-hover; pressed: kb-touch.pressed; }
-            }
+            context(x, y) => { ToolbarUi.context(x, y); }
         }
+        Timer {
+            interval: 450ms;
+            running: tool.flyout && button.down;
+            triggered => { self.running = false; more(); }
+        }
+        if tool.flyout: MoreMark {
+            x: 27px;
+            y: 1px;
+            on: parent.on;
+            label: tool.options-label;
+            accessible-expanded: root.flyout == tool.id;
+            clicked => { parent.more(); }
+        }
+    }
+    DockLine { }
+    if !Frame.narrow: DockMode { text: Lang.t("panels", "design", "Design"); on: Frame.mode == "design"; clicked => { root.choose-mode("design"); } }
+    if !Frame.narrow: DockMode { text: Lang.t("panels", "prototype", "Prototype"); on: Frame.mode == "prototype"; clicked => { root.choose-mode("prototype"); } }
+    if !Frame.narrow: DockMode { text: Lang.t("panels", "code", "Code"); on: Frame.mode == "code"; clicked => { root.choose-mode("code"); } }
+    if Frame.narrow: modes := Button {
+        size: 42px;
+        kind: ButtonKind.dock;
+        icon: @image-url("icons/chevron-up.svg");
+        icon-after: true;
+        text: Frame.mode == "code" ? Lang.t("panels", "code", "Code") : Frame.mode == "prototype" ? Lang.t("panels", "prototype", "Prototype") : Lang.t("panels", "design", "Design");
+        accessible-expandable: true;
+        accessible-expanded: root.modes-open;
+        clicked => { root.modes-open = !root.modes-open; }
+    }
+}
+
+/// What belongs to the document as a whole, at the window's top right: its agents, playing it, exporting it, and the
+/// rest behind one button.
+export component DocumentActions inherits Island {
+    in property <string> preview-label;
+    in property <bool> logos: true;
+    callback preview();
+    /// The menu of the rest is open; the window draws it over everything (`MoreMenu`).
+    in-out property <bool> open;
+    pad-left: 8px;
+    pad-right: 8px;
+    if root.logos && AgentsUi.logos.length > 0: AgentLogos { }
+    RoundButton {
+        kind: ButtonKind.quiet;
+        icon: @image-url("icons/play.svg");
+        label: root.preview-label;
+        tip-side: "bottom";
+        clicked => { root.preview(); }
+    }
+    export := Button {
+        size: 34px;
+        kind: ButtonKind.primary;
+        text: Lang.t("panels", "export", "Export");
+        clicked => { Frame.export(self.absolute-position.x, self.absolute-position.y, self.width, self.height); }
+    }
+    more := RoundButton {
+        icon: @image-url("icons/ellipsis.svg");
+        label: Lang.t("native", "moreActions", "More");
+        tip-side: "bottom";
+        expandable: true;
+        expanded: root.open;
+        clicked => { root.open = !root.open; }
+    }
+}
+
+/// What the drawing has no button for: the browser, the list of shortcuts, the dock's settings and Settings.
+export component MoreMenu inherits Menu {
+    in property <string> settings-label;
+    callback settings();
+    /// Something was chosen, or nothing: the menu goes.
+    callback closed();
+    label: Lang.t("native", "moreActions", "More");
+    items: [
+        { text: Lang.t("browser", "openBrowser", "Open the browser"), icon: @image-url("icons/globe.svg") },
+        { text: Lang.t("commands", "shortcutSheet", "Keyboard shortcuts"), icon: @image-url("icons/keyboard.svg"), shortcut: ToolbarUi.sheet-keys },
+        { text: Lang.t("settings", "toolbar", "Toolbar"), icon: @image-url("icons/layout-panel-top.svg") },
+        { text: root.settings-label, icon: @image-url("icons/settings.svg") },
+    ];
+    chosen(index) => {
+        root.closed();
+        if (index == 0) { U7.toggle-toolbar(); }
+        if (index == 1) { SH.shortcuts-toggle(); }
+        if (index == 2) { ToolbarUi.customize(); }
+        if (index == 3) { root.settings(); }
+    }
+    dismiss => { root.closed(); }
+}
+
+/// The folded left panel: a button for each of its tabs.
+export component PanelRail inherits Rectangle {
+    in property <string> view;
+    /// The panel is open beside the rail, in a narrow window.
+    in property <bool> open;
+    callback chosen(string);
+    width: 48px;
+    height: 162px;
+    border-radius: self.width / 2;
+    background: Theme.panel;
+    border-width: Theme.dark ? 1px : 0px;
+    border-color: Theme.line;
+    drop-shadow-color: Shadow.island-color;
+    drop-shadow-blur: Shadow.island-blur;
+    drop-shadow-offset-y: Shadow.island-y;
+    accessible-role: groupbox;
+    accessible-label: Panels.view-group-label;
+    TouchArea { }
+    VerticalLayout {
+        padding: 7px;
+        spacing: 4px;
+        for tab in [
+            { id: "file", text: Panels.layers-label, icon: @image-url("icons/layers.svg") },
+            { id: "assets", text: Panels.assets-label, icon: @image-url("icons/component.svg") },
+            { id: "variables", text: Lang.t("panels", "variables", "Variables"), icon: @image-url("icons/variable.svg") },
+            { id: "agents", text: Lang.t("native", "agents", "Agents"), icon: @image-url("icons/bot.svg") },
+        ]: RoundButton {
+            icon: tab.icon;
+            icon-size: 17px;
+            label: tab.text;
+            tip-side: "right";
+            expanded: root.open && root.view == tab.id;
+            strong: root.open && root.view == tab.id;
+            clicked => { root.chosen(tab.id); }
+        }
+    }
+}
+
+/// A round button alone over the canvas: what is left of a folded panel, and the search of a narrow window.
+export component RoundIsland inherits Press {
+    in property <image> icon;
+    in property <length> icon-size: 18px;
+    in property <bool> on;
+    in property <string> shortcut;
+    tip: root.shortcut == "" ? root.label : root.label + "  " + root.shortcut;
+    width: 48px;
+    height: 48px;
+    border-radius: self.height / 2;
+    background: root.on ? Theme.selected : root.hovered ? Theme.inset : Theme.panel;
+    border-width: Theme.dark ? 1px : 0px;
+    border-color: Theme.line;
+    drop-shadow-color: Shadow.island-color;
+    drop-shadow-blur: Shadow.island-blur;
+    drop-shadow-offset-y: Shadow.island-y;
+    Glyph { size: root.icon-size; source: root.icon; ink: root.on || root.hovered ? Theme.ink : Theme.ink-2; }
+}
+
+/// The way to every command, layer and note, at the bottom left.
+export component SearchIsland inherits Press {
+    label: Lang.t("native", "searchOrRun", "Search or run");
+    width: words.preferred-width;
+    height: 46px;
+    border-radius: self.height / 2;
+    background: Theme.panel;
+    border-width: Theme.dark ? 1px : 0px;
+    border-color: Theme.line;
+    drop-shadow-color: Shadow.island-color;
+    drop-shadow-blur: Shadow.island-blur;
+    drop-shadow-offset-y: Shadow.island-y;
+    words := HorizontalLayout {
+        padding-left: 16px;
+        padding-right: 10px;
+        spacing: 9px;
+        VerticalLayout { alignment: center; Glyph { size: 16px; source: @image-url("icons/search.svg"); ink: root.hovered ? Theme.ink : Theme.ink-2; } }
+        BodyText { text: root.label; color: root.hovered ? Theme.ink : Theme.ink-2; }
+        VerticalLayout { alignment: center; KeyCap { text: ToolbarUi.search-keys; } }
     }
 }
 
@@ -315,7 +436,7 @@ component ToolbarSettingsRow inherits Rectangle {
         spacing: 12px;
         VerticalLayout {
             alignment: center;
-            Glyph { source: entry.icon; }
+            SetGlyph { source: entry.icon; }
         }
         Label {
             horizontal-stretch: 1;
@@ -327,7 +448,7 @@ component ToolbarSettingsRow inherits Rectangle {
         }
         Label {
             text: entry.shortcut;
-            font-size: 12px;
+            font-size: Type.small;
             color: Theme.faint;
         }
         VerticalLayout {
@@ -366,11 +487,11 @@ component ToolbarSettingsRow inherits Rectangle {
                     if (self.has-focus) { SettingsFocus.moved(root.absolute-position.y, root.height); }
                 }
                 Rectangle {
-                    border-radius: 8px;
+                    border-radius: Tokens.radius-md;
                     border-width: grip-keys.has-focus ? 2px : 0px;
                     border-color: Theme.panel-focus;
                     background: grip-touch.has-hover ? Theme.hover : transparent;
-                    Glyph {
+                    SetGlyph {
                         source: @image-url("icons/grip-vertical.svg");
                         colorize: grip-touch.has-hover ? Theme.surface : Theme.faint;
                     }
@@ -401,14 +522,14 @@ export component ToolbarSettings inherits VerticalLayout {
     spacing: 18px;
     Rectangle {
         height: 72px;
-        border-radius: 12px;
+        border-radius: Radius.card;
         background: Theme.canvas;
         Rectangle {
             x: (parent.width - self.width) / 2;
             y: 16px;
             width: root.preview.length * 34px + 6px;
             height: 40px;
-            border-radius: 12px;
+            border-radius: self.height / 2;
             border-width: 1px;
             border-color: Theme.border;
             background: Theme.panel;
@@ -417,9 +538,9 @@ export component ToolbarSettings inherits VerticalLayout {
                 y: 4px;
                 width: 32px;
                 height: 32px;
-                border-radius: 8px;
+                border-radius: self.height / 2;
                 background: at == 0 ? Theme.accent : transparent;
-                Glyph { source: tool; colorize: at == 0 ? Theme.on-accent : Theme.muted; }
+                SetGlyph { source: tool; colorize: at == 0 ? Theme.on-accent : Theme.muted; }
             }
         }
     }
@@ -428,7 +549,7 @@ export component ToolbarSettings inherits VerticalLayout {
         Label {
             height: 15px;
             text: root.heading;
-            font-size: 12px;
+            font-size: Type.small;
             font-weight: Theme.weight-semibold;
             color: Theme.muted;
             accessible-role: AccessibleRole.text;
@@ -440,7 +561,7 @@ export component ToolbarSettings inherits VerticalLayout {
                 y: row.top - 1px;
                 width: parent.width;
                 height: row.joined ? 1px : row.box-height;
-                border-radius: row.joined ? 0px : 12px;
+                border-radius: row.joined ? 0px : Radius.card;
                 border-width: row.joined ? 0px : 1px;
                 border-color: Theme.border;
                 background: row.joined ? Theme.border : transparent;
@@ -456,7 +577,7 @@ export component ToolbarSettings inherits VerticalLayout {
                 y: ToolbarUi.drop-line - 1px;
                 width: parent.width - 8px;
                 height: 2px;
-                border-radius: 1px;
+                border-radius: self.height / 2;
                 background: Theme.accent;
             }
         }

@@ -2,99 +2,76 @@
 // `properties/connector`), the palette they pick from (`figjam/FigJamPalette.vue`) and the shape
 // picker (`shapes/ShapeKindPicker.vue`).
 
-import { Theme } from "shell-theme.slint";
-import { Tokens } from "theme.slint";
-import { SideLayout } from "splitter.slint";
-import { FieldLabel, KitIconButton, KitRule, KitSelect, KitSwitch } from "kit.slint";
+import {
+    Theme, Type, Radius, Space, Press, BodyText, StrongText, SmallText, Glyph, RoundButton, SearchField, FloatingCard, Select, Switch
+} from "parts/all.slint";
+import { Tip } from "tooltip.slint";
+import { Frame } from "frame.slint";
 import { Boards, BoardSwatchData, BoardSelectData, BoardShapeData } from "boards-state.slint";
 export { Boards, BoardSwatchData, BoardSelectData, BoardShapeData }
 
-component Label inherits Text {
-    vertical-alignment: center;
-    font-size: 11px;
-    letter-spacing: Theme.tracking;
-    color: Theme.muted;
-    accessible-role: none;
+/// The label of a field, above it.
+component FieldLabel inherits SmallText {
+    height: 18px;
 }
 
-/// Eleven round swatches to a line, the last one for no colour when the palette has it.
+/// Eight colours to a line, the last one for no colour when the palette has it.
 component Swatches inherits Rectangle {
     in property <string> label;
     in property <string> field;
     in property <[BoardSwatchData]> swatches;
-    property <length> cell: (root.width - 30px) / 11;
-    height: root.swatches.length > 11 ? 35px : 16px;
+    property <length> pitch: root.width / 8;
+    height: ceil(root.swatches.length / 8) * 32px;
     accessible-role: groupbox;
     accessible-label: root.label;
-    for swatch[i] in root.swatches: Rectangle {
-        x: Math.mod(i, 11) * (root.cell + 3px) + (root.cell - 16px) / 2;
-        y: Math.floor(i / 11) * 19px;
-        width: 16px;
-        height: 16px;
+    for swatch[i] in root.swatches: Press {
+        x: Math.mod(i, 8) * root.pitch + (root.pitch - 24px) / 2;
+        y: Math.floor(i / 8) * 32px + 4px;
+        width: 24px;
+        height: 24px;
+        ring: 2px;
+        border-radius: self.height / 2;
+        border-width: 1px;
+        border-color: self.hovered ? Theme.control : Theme.line;
+        background: swatch.name == "none" ? transparent : swatch.color;
+        label: swatch.label;
+        tip: swatch.label;
         accessible-role: radio-button;
-        accessible-label: swatch.label;
         accessible-checkable: true;
         accessible-checked: swatch.chosen;
-        accessible-action-default => { Boards.set(root.field, swatch.name); }
+        clicked => { Boards.set(root.field, swatch.name); }
         if swatch.chosen: Rectangle {
-            x: -3px;
-            y: -3px;
-            width: 22px;
-            height: 22px;
-            border-radius: 11px;
-            background: Theme.accent;
-            Rectangle {
-                width: 18px;
-                height: 18px;
-                border-radius: 9px;
-                background: Theme.panel;
-            }
+            x: -4px;
+            y: -4px;
+            width: 32px;
+            height: 32px;
+            border-radius: self.height / 2;
+            border-width: 2px;
+            border-color: Theme.ink;
         }
-        Rectangle {
-            border-radius: 8px;
-            border-width: 1px;
-            border-color: touch.has-hover && !swatch.chosen ? Theme.muted : Theme.border;
-            background: swatch.name == "none" ? transparent : swatch.color;
-            if swatch.name == "none": Image {
-                width: 14px;
-                height: 14px;
-                source: @image-url("icons/ban.svg");
-                colorize: Theme.muted;
-                accessible-role: none;
-            }
-        }
-        touch := TouchArea {
-            mouse-cursor: pointer;
-            clicked => { Boards.set(root.field, swatch.name); }
-        }
+        if swatch.name == "none": Glyph { size: 15px; source: @image-url("icons/ban.svg"); }
     }
 }
 
-component PaletteHeader inherits Rectangle {
+component PaletteHeader inherits HorizontalLayout {
     in property <string> text;
-    height: 24px;
-    Label { x: 0px; height: 100%; text: root.text; }
-    HorizontalLayout {
-        x: parent.width - self.preferred-width;
-        width: self.preferred-width;
-        spacing: 2px;
-        @children
-    }
+    height: 28px;
+    spacing: 2px;
+    StrongText { horizontal-stretch: 1; text: root.text; }
+    @children
 }
 
 component Field inherits VerticalLayout {
     in property <string> label;
     in property <BoardSelectData> select;
-    in property <bool> has-icon;
     in property <string> menu;
     callback open-menu(string, length, length, length);
     spacing: 4px;
     FieldLabel { text: root.label; }
-    KitSelect {
+    Select {
         label: root.label;
         value: root.select.value;
         icon: root.select.icon;
-        has-icon: root.has-icon;
         placeholder: root.select.placeholder;
         open(x, y, width) => { root.open-menu(root.menu, x, y, width); }
     }
@@ -110,19 +87,13 @@ component StickyControls inherits VerticalLayout {
     }
     Field { label: Boards.size-label; select: Boards.size; menu: "board-size"; open-menu(m, x, y, w) => { root.open-menu(m, x, y, w); } }
     Field { label: Boards.typeface-label; select: Boards.typeface; menu: "board-typeface"; open-menu(m, x, y, w) => { root.open-menu(m, x, y, w); } }
-    Rectangle {
-        height: 16.5px;
-        Label { x: 0px; height: 100%; text: Boards.author-label; }
-        author-touch := TouchArea {
-            mouse-cursor: pointer;
-            clicked => { Boards.set("author", Boards.author ? "" : "on"); }
-        }
-        KitSwitch {
-            x: parent.width - self.width;
-            label: Boards.author-label;
-            state: Boards.author ? 1 : 0;
-            hovered: author-touch.has-hover;
-            toggled(on) => { Boards.set("author", on ? "on" : ""); }
+    HorizontalLayout {
+        height: 32px;
+        spacing: 8px;
+        BodyText { horizontal-stretch: 1; text: Boards.author-label; }
+        VerticalLayout {
+            alignment: center;
+            Switch { label: Boards.author-label; checked: Boards.author; toggled(on) => { Boards.set("author", on ? "on" : ""); } }
         }
     }
 }
@@ -130,23 +101,22 @@ component StickyControls inherits VerticalLayout {
 component ShapeControls inherits VerticalLayout {
     callback open-menu(string, length, length, length);
     spacing: 12px;
-    KitSelect {
+    Select {
         label: Boards.title;
         value: Boards.kind.value;
         icon: Boards.kind.icon;
-        has-icon: true;
+       
         open(x, y, width) => { Boards.open-picker(y); }
     }
     VerticalLayout {
         spacing: 4px;
         PaletteHeader {
             text: Boards.color-label;
-            KitIconButton {
-                size: 24px;
-                icon-size: 14px;
+            RoundButton {
+                size: 28px;
                 icon: @image-url("icons/contrast.svg");
                 label: Boards.transparent-label;
-                active: Boards.transparent;
+                on: Boards.transparent;
                 clicked => { Boards.set("fill-mode", Boards.transparent ? "fill" : "transparent"); }
             }
         }
@@ -158,12 +128,11 @@ component ShapeControls inherits VerticalLayout {
             spacing: 4px;
             PaletteHeader {
                 text: Boards.line-label;
-                KitIconButton {
-                    size: 24px;
-                    icon-size: 14px;
+                RoundButton {
+                    size: 28px;
                     icon: @image-url("icons/circle-dashed.svg");
                     label: Boards.dashed-label;
-                    active: Boards.dashed;
+                    on: Boards.dashed;
                     clicked => { Boards.set("line-style", Boards.dashed ? "solid" : "dashed"); }
                 }
             }
@@ -181,28 +150,26 @@ component ConnectorControls inherits VerticalLayout {
         spacing: 4px;
         PaletteHeader {
             text: Boards.color-label;
-            KitIconButton {
-                size: 24px;
-                icon-size: 14px;
+            RoundButton {
+                size: 28px;
                 icon: @image-url("icons/minus.svg");
                 label: Boards.thick-label;
-                active: Boards.thick;
+                on: Boards.thick;
                 clicked => { Boards.set("thick", Boards.thick ? "" : "on"); }
             }
-            KitIconButton {
-                size: 24px;
-                icon-size: 14px;
+            RoundButton {
+                size: 28px;
                 icon: @image-url("icons/circle-dashed.svg");
                 label: Boards.dashed-label;
-                active: Boards.dashed;
+                on: Boards.dashed;
                 clicked => { Boards.set("dashed", Boards.dashed ? "" : "on"); }
             }
         }
         Swatches { label: Boards.color-label; field: "color"; swatches: Boards.colors; }
     }
-    Field { label: Boards.route-label; select: Boards.route; has-icon: true; menu: "board-route"; open-menu(m, x, y, w) => { root.open-menu(m, x, y, w); } }
-    Field { label: Boards.start-label; select: Boards.start; has-icon: true; menu: "board-start"; open-menu(m, x, y, w) => { root.open-menu(m, x, y, w); } }
-    Field { label: Boards.end-label; select: Boards.end; has-icon: true; menu: "board-end"; open-menu(m, x, y, w) => { root.open-menu(m, x, y, w); } }
+    Field { label: Boards.route-label; select: Boards.route; menu: "board-route"; open-menu(m, x, y, w) => { root.open-menu(m, x, y, w); } }
+    Field { label: Boards.start-label; select: Boards.start; menu: "board-start"; open-menu(m, x, y, w) => { root.open-menu(m, x, y, w); } }
+    Field { label: Boards.end-label; select: Boards.end; menu: "board-end"; open-menu(m, x, y, w) => { root.open-menu(m, x, y, w); } }
 }
 
 /// The controls of the selected board layers, under the section's heading.
@@ -213,33 +180,23 @@ export component BoardControls inherits VerticalLayout {
     if Boards.showing == "connector": ConnectorControls { open-menu(m, x, y, w) => { root.open-menu(m, x, y, w); } }
 }
 
-/// The shape kinds as a searchable grid beside the sidebar.
-export component ShapePickerPopover inherits Rectangle {
+/// The kinds of shape as a grid with a search (`CELL` in `boards.rs`), beside the properties or above the shape tool.
+export component ShapePickerPopover inherits FloatingCard {
     in property <length> space;
     /// The middle of the shape tool's top edge.
     in property <Point> tool;
-    x: Boards.picks-tool ? max(8px, root.tool.x - self.width / 2) : SideLayout.sidebar-width + 2px;
+    x: Boards.picks-tool ? max(8px, root.tool.x - self.width / 2) : Frame.beside-right(self.width);
     y: max(8px, min(
         !Boards.picks-tool ? Boards.pick-y
         : root.tool.y - 8px - self.height >= 8px ? root.tool.y - 8px - self.height
         : root.tool.y + 38px,
         root.space - self.height - 8px));
-    width: 288px;
-    height: min(384px, root.space - 16px);
+    width: 290px;
+    height: min(420px, root.space - 16px);
     accessible-role: groupbox;
     accessible-label: Boards.pick-title;
-    Rectangle {
-        x: -1px;
-        y: -1px;
-        width: parent.width + 2px;
-        height: parent.height + 2px;
-        border-radius: 13px;
-        background: Theme.border;
-        drop-shadow-color: Theme.floating-shadow-color;
-        drop-shadow-blur: Theme.floating-shadow-blur;
-        drop-shadow-offset-y: Theme.floating-shadow-y;
-    }
     FocusScope {
+        focus-on-tab-navigation: false;
         capture-key-pressed(event) => {
             if (event.text == Key.RightArrow) { Boards.move(1, 0); return accept; }
             if (event.text == Key.LeftArrow) { Boards.move(-1, 0); return accept; }
@@ -249,155 +206,75 @@ export component ShapePickerPopover inherits Rectangle {
             if (event.text == Key.Escape) { Boards.close-picker(); return accept; }
             reject
         }
-        Rectangle {
-            border-radius: 12px;
-            background: Theme.panel;
-            clip: true;
-            TouchArea { }
-            Text {
-                x: 12px;
-                y: 0px;
-                height: 35px;
-                text: Boards.pick-title;
-                vertical-alignment: center;
-                font-size: 12px;
-                letter-spacing: Theme.tracking;
-                font-weight: Theme.weight-medium;
-                color: Theme.surface;
-                accessible-role: none;
+        HorizontalLayout {
+            x: 8px;
+            y: 8px;
+            width: parent.width - 16px;
+            height: 34px;
+            padding-left: 8px;
+            StrongText { horizontal-stretch: 1; text: Boards.pick-title; }
+            VerticalLayout {
+                alignment: center;
+                RoundButton { size: 30px; icon: @image-url("icons/x.svg"); label: Boards.close-label; clicked => { Boards.close-picker(); } }
             }
-            KitIconButton {
-                x: parent.width - 32px;
-                y: 6px;
-                size: 24px;
-                icon-size: 14px;
-                icon: @image-url("icons/x.svg");
-                label: Boards.close-label;
-                clicked => { Boards.close-picker(); }
-            }
-            KitRule { y: 35px; }
-            Rectangle {
-                x: 8px;
-                y: 44px;
-                width: parent.width - 16px;
-                height: 28px;
-                border-radius: Tokens.radius-field;
-                background: Theme.panel-field;
-                border-width: 1px;
-                border-color: search.has-focus ? Theme.accent : transparent;
-                Image {
-                    x: 8px;
-                    width: 14px;
-                    height: 14px;
-                    source: @image-url("icons/search.svg");
-                    colorize: Theme.muted;
-                    accessible-role: none;
-                }
-                search := TextInput {
-                    x: 28px;
-                    width: parent.width - 36px;
-                    height: 100%;
-                    vertical-alignment: center;
-                    single-line: true;
-                    font-size: 12px;
-                    letter-spacing: Theme.tracking;
-                    color: Theme.surface;
-                    text: Boards.query;
-                    accessible-role: text-input;
-                    accessible-label: Boards.search-label;
-                    init => { self.focus(); }
-                    edited => { Boards.query-edited(self.text); }
-                }
-                if search.text == "": Text {
-                    x: 28px;
-                    height: 100%;
-                    text: Boards.search-label;
-                    vertical-alignment: center;
-                    font-size: 12px;
-                    letter-spacing: Theme.tracking;
-                    color: Theme.muted;
-                    accessible-role: none;
+        }
+        SearchField {
+            x: 8px;
+            y: 44px;
+            width: parent.width - 16px;
+            takes-escape: false;
+            label: Boards.search-label;
+            placeholder: Boards.search-label;
+            init => { self.text = Boards.query; self.take-focus(); }
+            edited(text) => { Boards.query-edited(text); }
+        }
+        // The cells keep 8 px beside them inside the scrolled area.
+        Flickable {
+            y: 90px;
+            width: parent.width;
+            height: parent.height - 90px - 36px;
+            content-width: self.width;
+            content-height: Boards.shapes-height;
+            mouse-drag-pan-enabled: false;
+            for shape in Boards.shapes: Rectangle {
+                x: shape.heading ? 16px : 8px + shape.column * 34.25px;
+                y: shape.top;
+                width: shape.heading ? parent.width - 32px : 32.25px;
+                height: shape.heading ? 23px : 32.25px;
+                border-radius: Radius.row;
+                background: shape.heading ? transparent : shape.kind == Boards.pick-kind ? Theme.selected
+                    : Boards.highlighted == shape.kind ? Theme.inset : transparent;
+                accessible-role: AccessibleRole.list-item;
+                accessible-enabled: !shape.heading;
+                accessible-label: shape.label;
+                accessible-item-selected: !shape.heading && shape.kind == Boards.pick-kind;
+                accessible-action-default => { if (!shape.heading) { Boards.pick(shape.kind); } }
+                if shape.heading: SmallText { x: 0px; width: 100%; height: 100%; text: shape.label; font-weight: Theme.weight-semibold; }
+                if !shape.heading: Glyph { size: 20px; source: shape.icon; ink: Theme.ink; }
+                if !shape.heading: shape-touch := TouchArea {
+                    mouse-cursor: pointer;
+                    moved => { Boards.hover(shape.kind); }
+                    changed has-hover => { if (self.has-hover) { Boards.hover(shape.kind); } }
+                    clicked => { Boards.pick(shape.kind); }
+                    Tip { label: shape.label; hovered: shape-touch.has-hover; pressed: shape-touch.pressed; }
                 }
             }
-            // The cells keep 8 px beside them inside the scrolled area: the ring of the chosen one needs it.
-            Flickable {
-                y: 80px;
-                width: parent.width;
-                height: parent.height - 80px - 29px;
-                content-width: self.width;
-                content-height: Boards.shapes-height;
-                mouse-drag-pan-enabled: false;
-                for shape in Boards.shapes: Rectangle {
-                    x: shape.heading ? 12px : 8px + shape.column * 34.25px;
-                    y: shape.top;
-                    width: shape.heading ? parent.width - 24px : 32.25px;
-                    height: shape.heading ? 23px : 32.25px;
-                    border-radius: 4px;
-                    background: !shape.heading && Boards.highlighted == shape.kind ? Theme.hover : transparent;
-                    accessible-role: AccessibleRole.list-item;
-                    accessible-enabled: !shape.heading;
-                    accessible-label: shape.label;
-                    accessible-item-selected: !shape.heading && shape.kind == Boards.pick-kind;
-                    accessible-action-default => { if (!shape.heading) { Boards.pick(shape.kind); } }
-                    if shape.heading: Text {
-                        x: 0px;
-                        y: 4px;
-                        text: shape.label.to-uppercase();
-                        font-size: 10px;
-                        letter-spacing: 0.25px;
-                        font-weight: Theme.weight-medium;
-                        color: Theme.muted;
-                        accessible-role: none;
-                    }
-                    if !shape.heading && shape.kind == Boards.pick-kind: Rectangle {
-                        x: -1px;
-                        y: -1px;
-                        width: parent.width + 2px;
-                        height: parent.height + 2px;
-                        border-radius: 5px;
-                        border-width: 1px;
-                        border-color: Theme.primary;
-                    }
-                    if !shape.heading: Image {
-                        width: 20px;
-                        height: 20px;
-                        source: shape.icon;
-                        colorize: Theme.surface;
-                        accessible-role: none;
-                    }
-                    if !shape.heading: TouchArea {
-                        mouse-cursor: pointer;
-                        moved => { Boards.hover(shape.kind); }
-                        changed has-hover => { if (self.has-hover) { Boards.hover(shape.kind); } }
-                        clicked => { Boards.pick(shape.kind); }
-                    }
-                }
-                if Boards.shapes.length == 0: Text {
-                    width: 100%;
-                    height: parent.height;
-                    text: Boards.empty-label;
-                    horizontal-alignment: center;
-                    vertical-alignment: center;
-                    font-size: 11px;
-                    letter-spacing: Theme.tracking;
-                    color: Theme.muted;
-                    accessible-role: AccessibleRole.text;
-                }
+            if Boards.shapes.length == 0: BodyText {
+                width: 100%;
+                height: parent.height;
+                text: Boards.empty-label;
+                horizontal-alignment: center;
+                color: Theme.ink-2;
+                accessible-role: AccessibleRole.text;
             }
-            KitRule { y: parent.height - 29px; }
-            Text {
-                x: 8px;
-                y: parent.height - 24px;
-                width: parent.width - 16px;
-                height: 20px;
-                text: Boards.footer;
-                vertical-alignment: center;
-                overflow: elide;
-                font-size: 11px;
-                letter-spacing: Theme.tracking;
-                color: Boards.footer-strong ? Theme.surface : Theme.muted;
-                accessible-role: none;
-            }
+        }
+        SmallText {
+            x: 16px;
+            y: parent.height - 32px;
+            width: parent.width - 32px;
+            height: 24px;
+            text: Boards.footer;
+            color: Boards.footer-strong ? Theme.ink : Theme.ink-2;
         }
     }
 }

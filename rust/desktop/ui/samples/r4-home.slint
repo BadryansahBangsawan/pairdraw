@@ -1,0 +1,27 @@
+// The parts of Home with sample data, to look at.
+
+import { Theme } from "../theme.slint";
+import { HomeFile } from "../home-state.slint";
+import { FileOnHome, TimeLine, HomeDock, SelectionDock, SearchDock, SystemCard, NewSystemCard, FirstUse } from "../home-parts.slint";
+
+export component Lie inherits Rectangle {
+    width: 1440px; height: 900px; background: Theme.canvas;
+    property <[HomeFile]> files: [
+        { id: "a", name: "Kopi Senja", detail: "3 frames", large: true, x: 64px, y: 206px, width: 778px, height: 520px, agent: "claude", at-work: "Claude Code is working in it",
+            frames: [{ x: 0px, width: 250px, height: 520px }, { x: 264px, width: 250px, height: 520px }, { x: 528px, width: 250px, height: 520px }],
+            rings: [{ x: 20px, y: 90px, width: 110px, height: 40px }, { x: 280px, y: 280px, width: 150px, height: 26px, current: true }] },
+        { id: "b", name: "Pasar Malam with a name that is far too long for its place", detail: "1 frame", x: 892px, y: 176px, width: 250px, height: 336px, selected: true, frames: [{ width: 250px, height: 336px }] },
+        { id: "c", name: "Island icons", detail: "48 frames", dim: true, x: 892px, y: 608px, width: 250px, height: 140px, frames: [{ width: 250px, height: 140px }] },
+        { id: "d", name: "Menu lama", detail: "Last seen in Downloads", missing: true, x: 1204px, y: 176px, width: 330px, height: 140px }];
+    for file in root.files: FileOnHome { file: file; view-width: root.width; }
+    TimeLine { y: 764px; marks: [{ x: 64px, text: "Today" }, { x: 892px, text: "Yesterday" }, { x: 1204px, text: "Tuesday" }]; offset: 0px; beyond: 900px; }
+    HomeDock { x: (root.width - self.width) / 2; y: 810px; new-label: "Design"; places: ["Recent", "Drafts", "Design systems"]; }
+}
+export component Docks inherits Rectangle {
+    width: 1440px; height: 900px; background: Theme.canvas;
+    SearchDock { x: 318px; y: 20px; focused: true; }
+    SelectionDock { x: 318px; y: 110px; }
+    SystemCard { x: 48px; y: 200px; width: 424px; height: 620px; system: { name: "Kopi Senja UI", detail: "5 colours, 2 fonts, 6 components", published: "Published 2 days ago", ground: #1F3D2E, ink: #F6EFE2, font: "Bricolage Grotesque", colours: [#F6EFE2, #C98A4B, #7E9C4F, #22201C, #6B4226] }; }
+    NewSystemCard { x: 508px; y: 200px; width: 424px; height: 620px; }
+}
+export component First inherits FirstUse { width: 1440px; height: 900px; background: Theme.canvas; }

@@ -10,7 +10,10 @@ steps:
   - key: v
   - key: secondary-alt-k
   - expect: doc
-  - click: { role: button, label: Assets }
+  - web:
+      - click: { role: button, label: Assets }
+  - native:
+      - click: { role: tab, label: Assets }
   - click: { role: button, label: List view }
   - click: { role: button, label: Create instance }
   - expect: doc

@@ -395,14 +395,14 @@ fn row(name: &str) -> (String, String) {
 
 fn search(text: &str) {
     click_element(&element(
-        "Search by name or press keys",
+        "Type a name, or press the keys",
         AccessibleRole::TextInput,
     ));
     escape();
     if !settings_open() {
         open_page();
         click_element(&element(
-            "Search by name or press keys",
+            "Type a name, or press the keys",
             AccessibleRole::TextInput,
         ));
     }
@@ -646,7 +646,7 @@ fn a_click_elsewhere_gives_the_recording_up() {
     open_page();
     record("Duplicate");
     click_element(&element(
-        "Search by name or press keys",
+        "Type a name, or press the keys",
         AccessibleRole::TextInput,
     ));
     assert!(!waiting("Duplicate"));

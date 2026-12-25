@@ -1,0 +1,198 @@
+// Where a layer is and how large: the four numbers of every selection, and what the "..." menu adds to them.
+
+import { Lang } from "language.slint";
+import { Theme, Radius, Space } from "theme.slint";
+import { Boards } from "boards.slint";
+import { Panels } from "panels-state.slint";
+import { Corner, PropSection, PropHead, PropButton, PropNumber, PropSelect, PropField } from "prop-parts.slint";
+import { Press, RoundButton, Checkbox } from "parts/all.slint";
+
+/// X and Y, then the width and the height with `Hug` or `Fill` beside them.
+export component SizeSection inherits VerticalLayout {
+    spacing: Space.field;
+    accessible-role: region;
+    accessible-label: Lang.t("panels", "layout", "Layout");
+    HorizontalLayout {
+        spacing: Space.field;
+        PropNumber { label: Lang.t("panels", "xAxis", "X Axis"); prefix: "X"; value: Panels.x; field-id: "x"; }
+        PropNumber { label: Lang.t("panels", "yAxis", "Y Axis"); prefix: "Y"; value: Panels.y; field-id: "y"; }
+    }
+    HorizontalLayout {
+        spacing: Space.field;
+        PropNumber {
+            label: Lang.t("panels", "width", "Width");
+            prefix: "W";
+            value: Panels.width;
+            field-id: "width";
+            // A variable shows under the pointer or the caret, or once the side follows one.
+            narrow: true;
+            binds: Panels.multi-layout ? "" : "num:width";
+            is-bound: Panels.bound-width;
+            // How the side follows its content shows once it does, or under the pointer; beside the mark
+            // of a deleted variable it stays, so that the mark does not move away from the pointer.
+            menu: !Panels.multi-layout && (self.menu-label != "" || self.hovered || self.editing || self.bound.deleted != "") ? "sizing:width" : "";
+            menu-label: Panels.width-sizing;
+        }
+        PropNumber {
+            label: Lang.t("panels", "height", "Height");
+            prefix: "H";
+            value: Panels.height;
+            field-id: "height";
+            // A variable shows under the pointer or the caret, or once the side follows one.
+            narrow: true;
+            binds: Panels.multi-layout ? "" : "num:height";
+            is-bound: Panels.bound-height;
+            // How the side follows its content shows once it does, or under the pointer; beside the mark
+            // of a deleted variable it stays, so that the mark does not move away from the pointer.
+            menu: !Panels.multi-layout && (self.menu-label != "" || self.hovered || self.editing || self.bound.deleted != "") ? "sizing:height" : "";
+            menu-label: Panels.height-sizing;
+        }
+    }
+}
+
+/// Aligning in the parent, turning and mirroring.
+export component PlaceSection inherits PropSection {
+    title: Lang.t("panels", "position", "Position");
+    PropHead {
+        title: root.title;
+        if Panels.in-auto-layout: PropButton {
+            icon: @image-url("icons/scan.svg");
+            label: Lang.t("panels", "ignoreAutoLayout", "Ignore auto layout");
+            on: Panels.ignores-auto-layout;
+            clicked => { Panels.action("ignore-al"); }
+        }
+        if Panels.can-tidy: PropButton {
+            asks: true;
+            icon: @image-url("icons/ellipsis.svg");
+            label: Lang.t("panels", "moreAlignmentActions", "More actions");
+            menu(x, y, w, h) => { Panels.open-menu("align-more", x, y, w); }
+        }
+    }
+    HorizontalLayout {
+        alignment: space-between;
+        accessible-role: groupbox;
+        accessible-label: Lang.t("panels", "alignment", "Alignment");
+        for way in [
+            { icon: @image-url("icons/align-start-vertical.svg"), label: Lang.t("panels", "alignLeft", "Align left"), id: "align-left" },
+            { icon: @image-url("icons/align-center-vertical.svg"), label: Lang.t("panels", "alignCenterHorizontally", "Align center horizontally"), id: "align-center-h" },
+            { icon: @image-url("icons/align-end-vertical.svg"), label: Lang.t("panels", "alignRight", "Align right"), id: "align-right" },
+            { icon: @image-url("icons/align-start-horizontal.svg"), label: Lang.t("panels", "alignTop", "Align top"), id: "align-top" },
+            { icon: @image-url("icons/align-center-horizontal.svg"), label: Lang.t("panels", "alignCenterVertically", "Align center vertically"), id: "align-center-v" },
+            { icon: @image-url("icons/align-end-horizontal.svg"), label: Lang.t("panels", "alignBottom", "Align bottom"), id: "align-bottom" },
+        ]: RoundButton { size: 32px; icon-size: 15px; strong: true; icon: way.icon; label: way.label; clicked => { Panels.action(way.id); } }
+    }
+    // A sticky note does not turn.
+    if Boards.showing != "sticky": HorizontalLayout {
+        spacing: Space.field;
+        PropNumber { label: Lang.t("panels", "rotation", "Rotation"); icon: @image-url("icons/rotate-cw.svg"); value: Panels.rotation; suffix: "°"; field-id: "rotation"; }
+        for turn in [
+            { icon: @image-url("icons/flip-horizontal-2.svg"), label: Lang.t("panels", "flipHorizontal", "Flip horizontal"), id: "flip-h" },
+            { icon: @image-url("icons/flip-vertical-2.svg"), label: Lang.t("panels", "flipVertical", "Flip vertical"), id: "flip-v" },
+            { icon: @image-url("icons/rotate-cw-square.svg"), label: Lang.t("panels", "rotate90", "Rotate 90°"), id: "rotate-90" },
+        ]: VerticalLayout { alignment: center; RoundButton { size: 32px; icon-size: 15px; strong: true; icon: turn.icon; label: turn.label; clicked => { Panels.action(turn.id); } } }
+    }
+}
+
+/// A side of the picture of the constraints, thick while the layer keeps its distance to it.
+component Pin inherits Press {
+    in property <bool> on;
+    in property <bool> upright;
+    ring: 2px;
+    tip: self.label;
+    accessible-checkable: true;
+    accessible-checked: root.on;
+    width: root.upright ? 18px : 20px;
+    height: root.upright ? 20px : 18px;
+    border-radius: Corner.tiny;
+    Rectangle {
+        width: root.upright ? (root.on ? 4px : 2px) : 14px;
+        height: root.upright ? 14px : (root.on ? 4px : 2px);
+        border-radius: min(self.width, self.height) / 2;
+        background: root.on ? Theme.accent : root.hovered ? Theme.ink-2 : Theme.control;
+    }
+}
+
+export component ConstraintsSection inherits PropSection {
+    property <int> h: Panels.constraint-h;
+    property <int> v: Panels.constraint-v;
+    title: Lang.t("panels", "constraints", "Constraints");
+    PropHead { title: root.title; }
+    HorizontalLayout {
+        spacing: 10px;
+        Rectangle {
+            width: 80px;
+            height: 80px;
+            border-radius: Radius.card;
+            background: Theme.inset;
+            Rectangle { width: 32px; height: 32px; border-radius: Corner.small; background: Theme.panel; }
+            if root.h == 1 || root.h == 4: Rectangle { width: 16px; height: 4px; border-radius: self.height / 2; background: Theme.accent; }
+            if root.v == 1 || root.v == 4: Rectangle { width: 4px; height: 16px; border-radius: self.width / 2; background: Theme.accent; }
+            Pin { x: 2px; label: Lang.t("panels", "constraintLeft", "Left"); on: root.h == 0 || root.h == 3; clicked => { Panels.action("constraint-pin:h:min"); } }
+            Pin { x: 58px; label: Lang.t("panels", "constraintRight", "Right"); on: root.h == 2 || root.h == 3; clicked => { Panels.action("constraint-pin:h:max"); } }
+            Pin { y: 2px; upright: true; label: Lang.t("panels", "constraintTop", "Top"); on: root.v == 0 || root.v == 3; clicked => { Panels.action("constraint-pin:v:min"); } }
+            Pin { y: 58px; upright: true; label: Lang.t("panels", "constraintBottom", "Bottom"); on: root.v == 2 || root.v == 3; clicked => { Panels.action("constraint-pin:v:max"); } }
+        }
+        VerticalLayout {
+            horizontal-stretch: 1;
+            spacing: 8px;
+            PropSelect { label: Lang.t("panels", "horizontalConstraint", "Horizontal constraint"); value: Panels.constraint-h-label; menu: "constraint-h"; }
+            PropSelect { label: Lang.t("panels", "verticalConstraint", "Vertical constraint"); value: Panels.constraint-v-label; menu: "constraint-v"; }
+        }
+    }
+}
+
+/// The size of a frame by the name of a device.
+export component FramePresetSection inherits PropSection {
+    title: Lang.t("panels", "framePreset", "Frame preset");
+    PropHead { title: root.title; }
+    PropSelect { label: Lang.t("panels", "framePreset", "Frame preset"); value: Panels.frame-preset; menu: "frame-preset"; }
+}
+
+/// The Scale tool: the new size or its factor, and the point that stays.
+export component ScaleSection inherits PropSection {
+    pure function place(index: int) -> string {
+        return index == 0 ? Lang.t("panels", "scaleAnchorTopLeft", "Top left") : index == 1 ? Lang.t("panels", "scaleAnchorTop", "Top") : index == 2 ? Lang.t("panels", "scaleAnchorTopRight", "Top right")
+            : index == 3 ? Lang.t("panels", "scaleAnchorLeft", "Left") : index == 4 ? Lang.t("panels", "scaleAnchorCenter", "Center") : index == 5 ? Lang.t("panels", "scaleAnchorRight", "Right")
+            : index == 6 ? Lang.t("panels", "scaleAnchorBottomLeft", "Bottom left") : index == 7 ? Lang.t("panels", "scaleAnchorBottom", "Bottom") : Lang.t("panels", "scaleAnchorBottomRight", "Bottom right");
+    }
+    title: Lang.t("panels", "scale", "Scale");
+    PropHead { title: root.title; }
+    HorizontalLayout {
+        spacing: 10px;
+        VerticalLayout {
+            horizontal-stretch: 1;
+            spacing: Space.field;
+            HorizontalLayout {
+                spacing: Space.field;
+                PropNumber { min-width: 40px; label: Lang.t("panels", "width", "Width"); prefix: "W"; value: Panels.scale-width; field-id: "scale-width"; }
+                PropNumber { min-width: 40px; label: Lang.t("panels", "height", "Height"); prefix: "H"; value: Panels.scale-height; field-id: "scale-height"; }
+            }
+            PropNumber { label: Lang.t("panels", "scaleFactor", "Scale factor"); icon: @image-url("icons/scaling.svg"); value: Panels.scale-factor; suffix: "x"; field-id: "scale-factor"; }
+        }
+        Rectangle {
+            width: 78px;
+            height: 78px;
+            border-radius: Radius.card;
+            background: Theme.inset;
+            for i in 9: Press {
+                x: 6px + mod(i, 3) * 22px;
+                y: 6px + floor(i / 3) * 22px;
+                width: 22px;
+                height: 22px;
+                border-radius: Corner.tiny;
+                ring: 2px;
+                label: root.place(i);
+                tip: self.label;
+                accessible-checkable: true;
+                accessible-checked: Panels.scale-anchor == i;
+                clicked => { Panels.action("scale-anchor:" + i); }
+                Rectangle {
+                    width: Panels.scale-anchor == i ? 12px : 6px;
+                    height: self.width;
+                    border-radius: self.width / 2;
+                    background: Panels.scale-anchor == i ? Theme.accent : parent.hovered ? Theme.ink : Theme.control;
+                }
+            }
+        }
+    }
+}

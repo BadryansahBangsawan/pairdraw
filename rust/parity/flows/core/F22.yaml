@@ -6,11 +6,18 @@ chrome: true
 browser: true
 viewport: { width: 1280, height: 800, scale: 2, pan: [0, 0], zoom: 1 }
 steps:
-  - click: { role: button, label: "Open the browser" }
+  - web:
+      - click: { role: button, label: "Open the browser" }
+  - native:
+      - click: { role: button, label: "More" }
+      - click: { role: menuitem, label: "Open the browser" }
   - click: { role: textbox, label: "Address" }
   - type: "$PAGE_URL"
   - click: { role: button, label: "Open" }
   - wait: 300
-  - click: { role: button, label: "Screenshot of the view" }
+  - web:
+      - click: { role: button, label: "Screenshot of the view" }
+  - native:
+      - click: { role: menuitem, label: "Screenshot of the view" }
   - wait: 300
   - expect: doc

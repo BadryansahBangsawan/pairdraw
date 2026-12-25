@@ -22,7 +22,7 @@ use super::actions::{
     typed_css_name,
 };
 use super::{Detail, Focus, Shell, ShownRow, js_str, s_of, slint_color, sync, t, t_count, t_with};
-use crate::shell::language::native;
+use crate::shell::language::{native, tr_count};
 use crate::{
     Vars, VarsCell, VarsCollectionRow, VarsGroupRow, VarsModeColumn, VarsModeEdit, VarsPickItem,
     VarsPiece, VarsRow, VarsScope, VarsValue,
@@ -30,20 +30,69 @@ use crate::{
 
 /// `TOKENS_PANEL_COMPACT_WIDTH`: below it the inspector opens over the list.
 const COMPACT_WIDTH: f32 = 640.0;
-/// `TOKENS_PANEL_SIDEBAR_WIDTH`: from it collections and groups move into a sidebar.
-const SIDEBAR_WIDTH: f32 = 896.0;
-/// The panel's inspector takes `w-80` from here and `w-72` below.
-const WIDE_INSPECTOR_WIDTH: f32 = 1152.0;
+/// From this width on the collections and groups stand in a sidebar.
+const SIDEBAR_WIDTH: f32 = 820.0;
+/// The table as drawn, and with the details beside it.
+const TABLE_WIDTH: f32 = 872.0;
+const DETAILS_WIDTH: f32 = 300.0;
+/// A window this wide has the frame's wide edge (`Frame.edge`).
+const WIDE_WINDOW: f32 = 1100.0;
 /// The list shows CSS names in a column of their own from `42rem`.
 const CSS_COLUMN_WIDTH: f32 = 672.0;
 
-const HEADING_HEIGHT: f32 = 32.5;
+/// A group's heading and a row, each with the space around it; the details leave the table less height, so both are
+/// closer there.
+const HEADING_HEIGHT: f32 = 44.0;
+const ROW_HEIGHT: f32 = 48.0;
+const CLOSE_HEADING: f32 = 34.0;
+const CLOSE_ROW: f32 = 40.0;
 
 /// The panel's layout, from the window's size as `variables.slint` sizes the dialog.
 #[derive(Clone, Copy, Debug)]
 pub(super) struct Layout {
     pub compact: bool,
     css_column: bool,
+}
+
+/// The layout in a window `window` wide, as the markup sizes the panel: with `details` the inspector stands
+/// beside the table, and the CSS names have a column where there is room for one.
+fn layout_in(window: f32, expanded: bool, details: bool) -> Layout {
+    let edge = if window < WIDE_WINDOW { 12.0 } else { 16.0 };
+    let room = window - 2.0 * edge;
+    let wanted = TABLE_WIDTH + if details { DETAILS_WIDTH } else { 0.0 };
+    let width = if expanded { room } else { room.min(wanted) };
+    let sidebar = if width >= SIDEBAR_WIDTH { 200.0 } else { 0.0 };
+    Layout {
+        compact: width < COMPACT_WIDTH,
+        css_column: details && width - sidebar - DETAILS_WIDTH > CSS_COLUMN_WIDTH,
+    }
+}
+
+/// The sun or the moon a mode's column shows: by its condition, or by what people call such modes.
+fn mode_icon(name: &str, condition: Option<&str>) -> &'static str {
+    const DAY: [&str; 6] = ["light", "day", "terang", "siang", "hell", "tag"];
+    const NIGHT: [&str; 6] = ["dark", "night", "gelap", "malam", "dunkel", "nacht"];
+    let name = name.trim().to_lowercase();
+    match condition {
+        Some("dark") => "moon",
+        Some("light") => "sun",
+        _ if NIGHT.contains(&name.as_str()) => "moon",
+        _ if DAY.contains(&name.as_str()) => "sun",
+        _ => "",
+    }
+}
+
+/// The type most variables of a collection have; none has more than half in a mix.
+fn main_type(types: &[VarType]) -> &'static str {
+    [
+        (VarType::Color, "COLOR"),
+        (VarType::Float, "FLOAT"),
+        (VarType::String, "STRING"),
+        (VarType::Boolean, "BOOLEAN"),
+    ]
+    .into_iter()
+    .find(|(kind, _)| types.iter().filter(|type_| *type_ == kind).count() * 2 > types.len())
+    .map_or("", |(_, name)| name)
 }
 
 pub(super) fn color_hex(color: &Color) -> String {
@@ -209,23 +258,8 @@ impl Shell {
             let window = window.window();
             window.size().to_logical(window.scale_factor()).width
         });
-        let expanded = self.vars.borrow().expanded;
-        let width = if expanded {
-            window_width * 0.98
-        } else {
-            (window_width * 0.96).min(1024.0)
-        };
-        let compact = width < COMPACT_WIDTH;
-        let sidebar = if width >= SIDEBAR_WIDTH { 208.0 } else { 0.0 };
-        let inspector = match () {
-            () if compact => 0.0,
-            () if width >= WIDE_INSPECTOR_WIDTH => 320.0,
-            () => 288.0,
-        };
-        Layout {
-            compact,
-            css_column: width - sidebar - inspector >= CSS_COLUMN_WIDTH,
-        }
+        let st = self.vars.borrow();
+        layout_in(window_width, st.expanded, st.details)
     }
 
     /// Reads the document again and shows it, apart from fields that are being typed in.
@@ -235,6 +269,7 @@ impl Shell {
         self.refresh_bindings();
         let open = self.vars.borrow().open && self.app().is_some();
         vars.set_expanded(self.vars.borrow().expanded);
+        vars.set_details(self.vars.borrow().details);
         if !open {
             vars.set_open(false);
             self.show_variables_menu();
@@ -253,6 +288,7 @@ impl Shell {
         }
         self.refresh_token_inspector();
         self.show_bulk_group();
+        self.show_variable_uses(&vars);
         if vars.get_stylesheet() != snapshot.stylesheet.as_str() {
             vars.set_stylesheet(snapshot.stylesheet.as_str().into());
             vars.set_stylesheet_columns(
@@ -423,6 +459,18 @@ impl Shell {
 
     fn show_collections(&self, vars: &Vars<'_>, snapshot: &Snapshot) {
         let st = self.vars.borrow();
+        let types = |collection: &Collection| -> Vec<VarType> {
+            self.read_variables(|app| {
+                let variables = app.document.graph().vars().variables();
+                let of = |id: &scene_graph::types::JsString| {
+                    variables
+                        .get(id)
+                        .map(|variable: &scene_graph::scene::variables::Variable| variable.type_)
+                };
+                collection.variable_ids.iter().filter_map(of).collect()
+            })
+            .unwrap_or_default()
+        };
         let rows = snapshot
             .collections
             .iter()
@@ -434,6 +482,7 @@ impl Shell {
                     name: s_of(&collection.name).into(),
                     count: collection.variable_ids.len().to_string().into(),
                     library: is_library_collection(collection),
+                    kind: main_type(&types(collection)).into(),
                 }
             })
             .collect();
@@ -497,6 +546,13 @@ impl Shell {
                     name: s_of(&mode.name).into(),
                     condition: condition.into(),
                     condition_code: code,
+                    icon: mode_icon(
+                        &s_of(&mode.name),
+                        condition_of(collection, &s_of(&mode.mode_id))
+                            .kind
+                            .as_deref(),
+                    )
+                    .into(),
                 }
             })
             .collect();
@@ -505,35 +561,29 @@ impl Shell {
         vars.set_css_column(layout.css_column);
 
         let library = is_library_collection(collection);
-        let height = if layout.css_column { 28.0 } else { 42.65 };
         let drift = sync::drift_by_variable(st.drift.as_deref().unwrap_or_default());
         let shown_before = vars.get_rows();
         let mut rows = Vec::new();
         let mut shown = Vec::new();
         let mut y = 0.0f32;
+        let (heading_height, row_height) = if st.details {
+            (CLOSE_HEADING, CLOSE_ROW)
+        } else {
+            (HEADING_HEIGHT, ROW_HEIGHT)
+        };
         for (path, tokens) in shown_groups(&st, snapshot) {
             if !path.is_empty() {
                 rows.push(VarsRow {
                     heading: true,
                     label: path.into(),
                     y,
-                    height: HEADING_HEIGHT,
+                    height: heading_height,
                     ..VarsRow::default()
                 });
-                y += HEADING_HEIGHT;
+                y += heading_height;
             }
             for token in tokens {
                 let id = id_of(token).to_owned();
-                // The field a name is edited in is 6px higher than the name.
-                let named = st
-                    .cell
-                    .as_ref()
-                    .is_some_and(|cell| cell.id == id && cell.mode.is_empty());
-                let height = if named && !layout.css_column {
-                    height + 6.0
-                } else {
-                    height
-                };
                 let kind = drift.get(&id).copied().unwrap_or_default();
                 let cells: Vec<VarsCell> = columns
                     .iter()
@@ -582,12 +632,16 @@ impl Shell {
                     not_in_library: library
                         && token["variable"]["key"].as_str().unwrap_or_default() == "",
                     y,
-                    height,
+                    height: row_height,
                     cells: super::sync(kept, cells),
                     id: id.as_str().into(),
                 });
-                shown.push(ShownRow { id, y, height });
-                y += height;
+                shown.push(ShownRow {
+                    id,
+                    y,
+                    height: row_height,
+                });
+                y += row_height;
             }
         }
         st.rows = shown;
@@ -642,6 +696,31 @@ impl Shell {
             )
             .into(),
         );
+    }
+
+    /// How many layers follow the one selected variable; nothing for none.
+    fn show_variable_uses(&self, vars: &Vars<'_>) {
+        let edited = self.edited_id();
+        let count = if edited.is_empty() {
+            0
+        } else {
+            self.read_variables(|app| {
+                super::uses::layers_using(app.document.graph(), &js_str(&edited)).len()
+            })
+            .unwrap_or(0)
+        };
+        let text = match count {
+            0 => String::new(),
+            count => tr_count(
+                "native",
+                "usedByLayers",
+                count,
+                "Used by {count} layer",
+                "Used by {count} layers",
+            ),
+        };
+        vars.set_used_text(text.into());
+        vars.set_used_show(native("showLayers").into());
     }
 
     pub(super) fn show_bulk_group(&self) {
@@ -1224,4 +1303,42 @@ fn label_runs(label: &str, matched: &[(usize, usize)]) -> ModelRc<VarsPiece> {
 /// A count in the reader's language.
 pub(super) fn imported_message(count: usize) -> String {
     t_count("notifications", "designTokensImported", count)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn the_table_is_as_wide_as_drawn_and_its_details_make_room() {
+        let drawn = layout_in(1440.0, false, false);
+        assert!(!drawn.compact && !drawn.css_column);
+        assert!(
+            !layout_in(1440.0, false, true).css_column,
+            "the names stand under each other"
+        );
+        assert!(layout_in(1440.0, true, true).css_column);
+        assert!(
+            !layout_in(1440.0, true, false).css_column,
+            "CSS names are a detail"
+        );
+        assert!(layout_in(640.0, false, false).compact);
+        assert!(!layout_in(900.0, false, false).compact);
+    }
+
+    #[test]
+    fn modes_of_day_and_night_have_their_icon() {
+        assert_eq!(mode_icon("Siang", None), "sun");
+        assert_eq!(mode_icon("Mode 2", Some("dark")), "moon");
+        assert_eq!(mode_icon("Night", Some("manual")), "moon");
+        assert_eq!(mode_icon("Mobile", None), "");
+    }
+
+    #[test]
+    fn a_collection_shows_the_type_most_of_it_has() {
+        use VarType::{Color, Float};
+        assert_eq!(main_type(&[Color, Color, Float]), "COLOR");
+        assert_eq!(main_type(&[Color, Float]), "");
+        assert_eq!(main_type(&[]), "");
+    }
 }

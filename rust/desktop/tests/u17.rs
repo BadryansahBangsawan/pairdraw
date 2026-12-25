@@ -9,7 +9,7 @@ use std::time::Duration;
 use i_slint_backend_testing::{AccessibleRole, ElementHandle, mock_elapsed_time};
 use pairdraw_desktop::shell::design_check::finish_design_check;
 use pairdraw_desktop::{
-    App, Boards, Code, DesignCheck, Fonts, MainWindow, Memory, Paint, Panels, U4,
+    App, Boards, Code, DesignCheck, Fonts, Frame, MainWindow, Memory, Paint, Panels, U4,
 };
 use scene_graph::types::{JsString, SceneNode};
 use serde_json::{Value, json};
@@ -117,6 +117,24 @@ fn choose(window: &MainWindow, field: &str, role: AccessibleRole, option: &str) 
     assert!(!panels.get_menu_open());
 }
 
+/// Shows a part of the properties that stands behind the "..." menu.
+fn show_part(scene: &Scene, id: &str) {
+    scene.shell.borrow_mut().toggle_part(id);
+    settle();
+}
+
+/// The dock's Code mode.
+fn open_code(window: &MainWindow) {
+    window.global::<Frame>().invoke_choose_mode("code".into());
+    settle();
+}
+
+/// Chooses from the "..." menu at the head of the properties.
+fn choose_more(window: &MainWindow, option: &str) {
+    click(window, "More actions", Button);
+    click(window, option, ListItem);
+}
+
 fn family(scene: &Scene, id: &JsString) -> String {
     node(scene, id)
         .font_family
@@ -130,6 +148,7 @@ fn opentype_features_and_styles_of_a_text() {
     let window = &*scene.window;
     let id = scene.text("Inter").expect("text");
     settle();
+    show_part(&scene, "text");
     let feature = |tag: &str| {
         node(&scene, &id)
             .font_features
@@ -389,6 +408,7 @@ fn export_scales_and_mixed_settings() {
             .and_then(|settings| settings.first().cloned())
             .map(|setting| setting.scale)
     };
+    show_part(&scene, "exports");
     click(window, "Add export", Button);
     assert_eq!(panels.get_exports().row_count(), 1);
     let first = format!("{:?}", scale());
@@ -427,9 +447,9 @@ fn the_code_panel_shows_code_in_four_forms() {
     let code = window.global::<Code>();
     scene.card().expect("card");
     settle();
-    click(window, "Code", Tab);
+    open_code(window);
     let text = || window.global::<Panels>().get_code_text().to_string();
-    choose(window, "Source", Combobox, "HTML");
+    click(window, "HTML", RadioButton);
     assert!(text().contains("<div"), "{}", text());
     assert!(text().contains("<style"));
     assert!(code.get_lines() > 5);
@@ -437,14 +457,14 @@ fn the_code_panel_shows_code_in_four_forms() {
     let kinds: std::collections::BTreeSet<i32> = code.get_runs().iter().map(|r| r.kind).collect();
     assert!(kinds.len() > 3, "coloured: {kinds:?}");
     assert!(!code.get_components());
-    choose(window, "Source", Combobox, "Vue");
+    choose_more(window, "Vue");
     assert!(text().contains("<template>"));
     assert!(code.get_components());
     choose(window, &code.get_icons_label(), Combobox, "Lucide");
     assert_eq!(code.get_icons(), "Lucide");
     choose(window, "Source", Combobox, "Design JSX");
     assert!(text().contains("<Frame"), "{}", text());
-    choose(window, "Source", Combobox, "React");
+    choose_more(window, "React");
     assert!(code.get_components());
     scene.select(Vec::new());
     settle();
@@ -455,6 +475,31 @@ fn memory(scene: &Scene) -> Value {
     core_editor::Editor::design_memory(scene.app.borrow().document.graph())
         .map(|memory| app_collab_extras::from_js(&memory))
         .unwrap_or_default()
+}
+
+/// The rules are taller than their card: the wheel over them brings a control into view.
+fn reveal(window: &MainWindow, label: &str, role: AccessibleRole) {
+    let size = window
+        .window()
+        .size()
+        .to_logical(window.window().scale_factor());
+    let wheel = |delta_y: f32| {
+        window
+            .window()
+            .dispatch_event(WindowEvent::PointerScrolled {
+                position: LogicalPosition::new(size.width / 2.0, size.height / 2.0),
+                delta_x: 0.0,
+                delta_y,
+            });
+        settle();
+    };
+    wheel(10_000.0);
+    for _ in 0..60 {
+        if find(window, label, role).is_some() {
+            return;
+        }
+        wheel(-40.0);
+    }
 }
 
 fn the_design_memory_is_edited_and_learned() {
@@ -495,6 +540,7 @@ fn the_design_memory_is_edited_and_learned() {
     window.global::<U4>().invoke_dm_open_dialog();
     settle();
     assert!(ui.get_open() && !ui.get_learning());
+    reveal(window, "Spacing: Add value", TextInput);
     click(window, "Spacing: Add value", TextInput);
     write(window, "24");
     key(window, Key::Return);
@@ -508,11 +554,13 @@ fn the_design_memory_is_edited_and_learned() {
         memory(&scene)["spacing"]["values"],
         json!([4.0, 8.0, 16.0, 24.0])
     );
+    reveal(window, "Remove 4", Button);
     click(window, "Remove 4", Button);
     assert_eq!(
         memory(&scene)["spacing"]["values"],
         json!([8.0, 16.0, 24.0])
     );
+    reveal(window, "Pick a color", Button);
     click(window, "Pick a color", Button);
     let panels = window.global::<Panels>();
     assert!(panels.get_picker_open());
@@ -527,6 +575,7 @@ fn the_design_memory_is_edited_and_learned() {
         memory(&scene)["colors"]["values"],
         json!(["#2563EB", "#F97316", "#FF0000"])
     );
+    reveal(window, "Fonts: When an agent uses another value", Combobox);
     choose(
         window,
         "Fonts: When an agent uses another value",
@@ -534,6 +583,7 @@ fn the_design_memory_is_edited_and_learned() {
         "Warn",
     );
     assert_eq!(memory(&scene)["fonts"]["enforce"], "warn");
+    reveal(window, "Fonts: Include variables and styles", Checkbox);
     click(window, "Fonts: Include variables and styles", Checkbox);
     assert_eq!(memory(&scene)["fonts"]["fromSystem"], true);
     undo(&scene);
@@ -598,6 +648,8 @@ fn the_design_check_marks_fixes_and_turns_off_rules() {
     move_to(window, caption);
     let mark = marked().expect("a mark");
     assert_eq!(mark.severity, "error");
+    // The first kind is open, the next one press away.
+    click(window, "Too small to tap", Button);
     move_to(window, centre(&get(window, "Close button", Button)));
     let small = marked().expect("a mark");
     assert_ne!(small.node_id, mark.node_id);
@@ -610,7 +662,31 @@ fn the_design_check_marks_fixes_and_turns_off_rules() {
         std::slice::from_ref(&mark.node_id)
     );
 
+    // The fix is drawn at the layer before it is made, and makes the text read; undo takes back one step.
+    assert!(ui.get_preview());
+    assert_eq!(ui.get_needed(), "4.5 needed");
+    assert_ne!(ui.get_before().ink, ui.get_after().ink);
+    let before = undo_steps(&scene);
+    let total = ui.get_total();
+    click(window, "Fix: Hard to read", Button);
+    checked();
+    assert_eq!(ui.get_total(), total - 1);
+    assert_eq!((ui.get_fixed().row_count(), ui.get_preview()), (1, false));
+    assert_eq!(undo_steps(&scene), before + 1);
+    undo(&scene);
+    checked();
+    assert_eq!(ui.get_total(), total);
+    let before = undo_steps(&scene);
+    click(window, &ui.get_fix_everything(), Button);
+    checked();
+    assert!(!rules().contains(&"color-contrast".to_owned()));
+    assert!(!rules().contains(&"touch-target-size".to_owned()));
+    assert_eq!(undo_steps(&scene), before + 1, "all of them are one step");
+    undo(&scene);
+    checked();
+
     // The filters, and the button that clears them.
+    click(window, "Filter by severity", Button);
     for filter in ui.get_filters().iter() {
         click(window, &filter.label, Button);
     }
@@ -666,7 +742,9 @@ fn the_design_check_marks_fixes_and_turns_off_rules() {
     };
     assert_eq!(group().count, 61);
     assert_eq!(group().issues.row_count(), 50);
-    click(window, &group().more, Button);
+    assert_eq!(group().more, "Show 11 more");
+    // The link stands under fifty rows, far below the window.
+    ui.invoke_show_more("touch-target-size".into());
     assert_eq!(group().issues.row_count(), 61);
 
     // The document lists other pages by name; opening an issue goes there.
@@ -703,12 +781,13 @@ fn a_long_list_lies_over_its_field_and_scrolls() {
     let panels = window.global::<Panels>();
     let card = scene.card().expect("card");
     shrink(window);
+    show_part(&scene, "look");
     let place = || find(window, "Blend mode", Combobox).map(|field| centre(&field));
-    while place().is_none_or(|at| at.y > 500.0) {
-        assert!(
-            panels.get_design_scroll() > -2000.0,
-            "the field comes into view"
-        );
+    // The panel ends at 722.
+    for _ in 0..40 {
+        if place().is_some_and(|at| at.y < 690.0) {
+            break;
+        }
         panels.set_design_scroll(panels.get_design_scroll() - 50.0);
         settle();
     }
@@ -761,10 +840,10 @@ fn code_folds_and_shows_what_the_check_found() {
     let panels = window.global::<Panels>();
     scene.card().expect("card");
     settle();
-    click(window, "Code", Tab);
-    choose(window, "Source", Combobox, "Design JSX");
+    open_code(window);
+    click(window, "JSX", RadioButton);
     let says = |text: &str| find(window, text, AccessibleRole::Text).is_some();
-    assert!(says("Up to date"));
+    assert_eq!(panels.get_code_generated_label(), "Up to date");
 
     let (lines, source) = (code.get_lines(), panels.get_code_text());
     click(window, "Fold line", Button);
@@ -798,7 +877,7 @@ fn code_folds_and_shows_what_the_check_found() {
     let place = |line: i32, column: i32| {
         LogicalPosition::new(
             view.x + code.get_gutter() + 20.5 + (column as f32 + 0.5) * 7.2,
-            view.y + 10.0 + (line as f32 + 0.5) * 19.8,
+            view.y + 10.0 + (line as f32 + 0.5) * 24.0,
         )
     };
     move_to(window, place(mark.line, mark.column));
@@ -809,13 +888,14 @@ fn code_folds_and_shows_what_the_check_found() {
     move_to(window, LogicalPosition::new(500.0, 1500.0));
     assert_eq!(code.get_tips().row_count(), 0);
 
-    click(window, &code.get_reference_label(), Button);
+    // An entry of the "..." menu.
+    code.invoke_copy_reference();
     assert!(code.get_reference_copied());
     assert!(clipboard().contains("<Frame"), "the reference");
     mock_elapsed_time(Duration::from_secs(2));
     assert!(!code.get_reference_copied());
-    choose(window, "Source", Combobox, "React");
-    assert!(says("Generated, read only"));
+    choose_more(window, "React");
+    assert_eq!(panels.get_code_generated_label(), "Generated, read only");
 }
 
 /// Every edit of the Typography section of a shape with text is one of its label.

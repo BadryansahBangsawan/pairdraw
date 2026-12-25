@@ -7,13 +7,18 @@ viewport: { width: 1280, height: 800, scale: 2, pan: [0, 0], zoom: 1 }
 # The .pen format holds no interactions (every saved state is the same file), so each state is checked in
 # the document dump; one .pen is saved at the end for the file comparison.
 steps:
-  - click: { role: button, label: "Design" }
+  - web:
+      - click: { role: button, label: "Design" }
+  - native:
+      - click: { role: tab, label: "Design" }
   - wait: 500
   # The button inside the Home frame.
   - pointer: { click: [200, 400] }
   - wait: 500
   - expect: doc
   # The section's header button and its empty row share the label.
+  - native:
+      - click: { role: button, label: Prototype }
   - click: { role: button, label: "Add interaction", nth: 0 }
   - wait: 400
   - expect: doc

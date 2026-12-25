@@ -1,9 +1,7 @@
-// One question over the window (`AppConfirmationDialog.vue`, `RecoveredChangesDialog.vue`):
-// `src/shell/alert.rs` asks and takes the answer.
+// One question over the window: `src/shell/alert.rs` asks and takes the answer.
 
-import { Tokens } from "theme.slint";
-import { Theme } from "shell-theme.slint";
-import { AppButton, DialogFrame } from "parts.slint";
+import { Dialog, DialogHead, DialogButtons, PictureTile } from "parts/all.slint";
+import { FileThumb } from "file-dialogs.slint";
 
 export global AlertUi {
     in-out property <bool> open: false;
@@ -11,136 +9,44 @@ export global AlertUi {
     in-out property <int> focus-request: 0;
     in-out property <string> heading;
     in-out property <string> description;
-    /// The answer at the left edge; none when empty.
+    /// The answer before the others; none when empty.
     in-out property <string> aside-label;
     in-out property <string> cancel-label;
     in-out property <string> confirm-label;
     /// The answer deletes something.
     in-out property <bool> danger;
-    /// Laid out as the unsaved changes question (`theme/document/close.ts`), whose middle button is
-    /// an answer of its own.
+    /// The middle button is an answer of its own, not a way out.
     in-out property <bool> close-like;
-    /// 0 confirm, 1 the middle button, 2 the one at the left edge, 3 dismissed.
+    /// What the question is about: the first page of a file, else an icon.
+    in-out property <image> picture;
+    in-out property <image> icon;
+    /// 0 confirm, 1 the middle button, 2 the one before it, 3 dismissed.
     callback answer(int);
 }
 
 export component AlertLayer inherits Rectangle {
-    if AlertUi.open: DialogFrame {
+    if AlertUi.open: Dialog {
         property <int> request: AlertUi.focus-request;
-        changed request => { keys.focus(); }
-        init => { keys.focus(); }
-        box-width: min(AlertUi.close-like ? Tokens.spacing * 96 : Tokens.spacing * 128, self.width * 0.94);
-        box-height: keys-column.preferred-height;
+        changed request => { self.take-focus(); }
         label: AlertUi.heading;
-        alert: true;
-        keys := FocusScope {
-            key-pressed(event) => {
-                if (event.text == Key.Escape) { AlertUi.answer(3); return accept; }
-                if (event.text == Key.Return) { AlertUi.answer(AlertUi.close-like ? 0 : 3); return accept; }
-                if (event.modifiers.control || event.modifiers.meta || event.modifiers.alt) { return accept; }
-                reject
+        dismiss => { AlertUi.answer(3); }
+        // Return deletes nothing.
+        confirm => { AlertUi.answer(AlertUi.close-like ? 0 : 3); }
+        DialogHead {
+            heading: AlertUi.heading;
+            detail: AlertUi.description;
+            if AlertUi.picture.width > 0: FileThumb { picture: AlertUi.picture; }
+            if AlertUi.picture.width == 0: PictureTile {
+                icon: AlertUi.icon.width > 0 ? AlertUi.icon : AlertUi.danger ? @image-url("icons/trash-2.svg") : @image-url("icons/message-circle-question.svg");
             }
-            keys-column := VerticalLayout {
-                if AlertUi.close-like: VerticalLayout {
-                    padding: Tokens.spacing * 5;
-                    Text {
-                        text: AlertUi.heading;
-                        wrap: word-wrap;
-                        font-family: Theme.font-ui;
-                        font-size: 14px;
-                        font-weight: Theme.weight-semibold;
-                        color: Theme.surface;
-                        accessible-role: text;
-                    }
-                    Rectangle { height: Tokens.spacing * 1; }
-                    Text {
-                        text: AlertUi.description;
-                        wrap: word-wrap;
-                        font-family: Theme.font-ui;
-                        font-size: 12px;
-                        color: Theme.muted;
-                    }
-                    Rectangle { height: Tokens.spacing * 5; }
-                    HorizontalLayout {
-                        spacing: Tokens.spacing * 2;
-                        AppButton {
-                            medium: false;
-                            danger: true;
-                            text: AlertUi.aside-label;
-                            clicked => { AlertUi.answer(2); }
-                        }
-                        Rectangle { horizontal-stretch: 1; }
-                        AppButton {
-                            medium: false;
-                            variant: 1;
-                            least-width: Tokens.spacing * 18;
-                            text: AlertUi.cancel-label;
-                            clicked => { AlertUi.answer(1); }
-                        }
-                        AppButton {
-                            medium: false;
-                            variant: 2;
-                            least-width: Tokens.spacing * 18;
-                            text: AlertUi.confirm-label;
-                            clicked => { AlertUi.answer(0); }
-                        }
-                    }
-                }
-                // `header`, `body` and `footer` of `theme/dialog/dialog.ts`.
-                if !AlertUi.close-like: VerticalLayout {
-                    VerticalLayout {
-                        padding-left: Tokens.spacing * 4;
-                        padding-right: Tokens.spacing * 4;
-                        padding-top: Tokens.spacing * 3;
-                        padding-bottom: Tokens.spacing * 3;
-                        Text {
-                            min-height: 20px;
-                            text: AlertUi.heading;
-                            wrap: word-wrap;
-                            vertical-alignment: center;
-                            font-family: Theme.font-ui;
-                            font-size: 14px;
-                            font-weight: Theme.weight-semibold;
-                            color: Theme.surface;
-                            accessible-role: text;
-                        }
-                    }
-                    Rectangle { height: 1px; background: Theme.border; }
-                    VerticalLayout {
-                        padding: Tokens.spacing * 4;
-                        Text {
-                            min-height: 16px;
-                            text: AlertUi.description;
-                            wrap: word-wrap;
-                            vertical-alignment: center;
-                            font-family: Theme.font-ui;
-                            font-size: 12px;
-                            color: Theme.muted;
-                        }
-                    }
-                    Rectangle { height: 1px; background: Theme.border; }
-                    HorizontalLayout {
-                        alignment: end;
-                        padding-left: Tokens.spacing * 4;
-                        padding-right: Tokens.spacing * 4;
-                        padding-top: Tokens.spacing * 3;
-                        padding-bottom: Tokens.spacing * 3;
-                        spacing: Tokens.spacing * 2;
-                        AppButton {
-                            medium: false;
-                            text: AlertUi.cancel-label;
-                            clicked => { AlertUi.answer(1); }
-                        }
-                        AppButton {
-                            medium: false;
-                            variant: 2;
-                            destructive: AlertUi.danger;
-                            text: AlertUi.confirm-label;
-                            clicked => { AlertUi.answer(0); }
-                        }
-                    }
-                }
-            }
+        }
+        if AlertUi.aside-label == "": DialogButtons {
+            buttons: [{ text: AlertUi.cancel-label }, { text: AlertUi.confirm-label, main: true, danger: AlertUi.danger }];
+            chosen(at) => { AlertUi.answer(1 - at); }
+        }
+        if AlertUi.aside-label != "": DialogButtons {
+            buttons: [{ text: AlertUi.aside-label }, { text: AlertUi.cancel-label }, { text: AlertUi.confirm-label, main: true, danger: AlertUi.danger }];
+            chosen(at) => { AlertUi.answer(2 - at); }
         }
     }
 }

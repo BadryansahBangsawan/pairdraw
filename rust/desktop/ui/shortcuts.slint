@@ -1,277 +1,105 @@
-// The keyboard shortcut sheet (`src/components/shortcuts/ShortcutSheet.vue`,
-// `ShortcutSheetBody.vue`, `src/theme/shortcut-sheet.ts`). Its list comes from
-// `Shell::shortcut_sections`, which reads the menu and the shortcut registry.
+// The keyboard shortcut sheet. Its list comes from `Shell::shortcut_sections`, which reads the menu and the shortcut
+// registry.
 
-import { Theme } from "shell-theme.slint";
-import { Tip } from "tooltip.slint";
-import { Tokens } from "theme.slint";
 import { SH, ShortcutGroupData, ShortcutRowData } from "sh.slint";
-import { DialogKeys } from "dialog-keys.slint";
+import { Theme, Type, BodyText, StrongText, TitleText, KeyCap, Line, RoundButton, ButtonKind, SearchField, Dialog, EmptyState } from "parts/all.slint";
 
 component Entry inherits Rectangle {
     in property <ShortcutRowData> data;
     in property <bool> last;
-    // `min-h-7`, its line inside.
-    height: Tokens.spacing * 7;
+    height: 34px;
     accessible-role: text;
     accessible-label: root.data.label;
     accessible-description: root.data.spoken;
     HorizontalLayout {
-        height: parent.height - (root.last ? 0px : 1px);
-        spacing: Tokens.spacing * 3;
-        Text {
-            horizontal-stretch: 1;
-            text: root.data.label;
-            overflow: elide;
-            vertical-alignment: center;
-            font-family: Theme.font-ui;
-            font-size: 12px;
-            color: Theme.muted;
-            accessible-role: none;
-        }
+        spacing: 12px;
+        BodyText { horizontal-stretch: 1; text: root.data.label; }
         HorizontalLayout {
             horizontal-stretch: 0;
-            spacing: Tokens.spacing;
+            spacing: 4px;
             for cap in root.data.keys: VerticalLayout {
                 alignment: center;
-                if cap == ",": Text {
-                    text: cap;
-                    font-family: Theme.font-ui;
-                    font-size: 12px;
-                    color: Theme.muted;
-                    accessible-role: none;
-                }
-                if cap != ",": Rectangle {
-                    width: max(Tokens.spacing * 5, key.preferred-width + Tokens.spacing * 3);
-                    height: 15px;
-                    border-radius: Tokens.radius-md;
-                    background: Theme.panel-field;
-                    key := Text {
-                        text: cap;
-                        horizontal-alignment: center;
-                        vertical-alignment: center;
-                        font-family: Theme.font-mono;
-                        font-size: 11px;
-                        color: Theme.surface;
-                        accessible-role: none;
-                    }
-                }
+                if cap == ",": BodyText { text: cap; color: Theme.ink-2; }
+                if cap != ",": KeyCap { text: cap; }
             }
         }
     }
-    if !root.last: Rectangle {
-        y: parent.height - 1px;
-        height: 1px;
-        background: Theme.border;
-    }
+    if !root.last: Line { y: parent.height - 1px; height: 1px; }
 }
 
 component Group inherits VerticalLayout {
     in property <ShortcutGroupData> data;
     alignment: start;
-    Text {
-        height: 16px;
-        text: root.data.label;
-        vertical-alignment: center;
-        font-family: Theme.font-ui;
-        font-size: 12px;
-        font-weight: Theme.weight-medium;
-        color: Theme.surface;
-        accessible-role: text;
-    }
-    Rectangle { height: Tokens.spacing; }
-    for row[index] in root.data.rows: Entry {
-        data: row;
-        last: index == root.data.rows.length - 1;
+    spacing: 4px;
+    StrongText { height: 20px; text: root.data.label; color: Theme.ink-2; accessible-role: AccessibleRole.text; }
+    VerticalLayout {
+        for row[index] in root.data.rows: Entry { data: row; last: index == root.data.rows.length - 1; }
     }
 }
 
 /// Every keyboard shortcut, grouped as the menus group them, with a search over names and keys.
 export component ShortcutSheetDialog inherits Rectangle {
     visible: SH.shortcuts-open;
-    changed visible => {
-        if (self.visible) {
-            sheet.content-y = 0px;
-            search.focus();
-        }
-    }
-    background: #00000066;
-    TouchArea {
-        clicked => { SH.shortcuts-close(); }
-    }
-    card := Rectangle {
-        // `grid-cols-1 @xl:grid-cols-2 @4xl:grid-cols-3` on the list's own width.
-        property <length> list-width: self.width - Tokens.spacing * 8;
-        property <int> columns: self.list-width >= 896px ? 3 : self.list-width >= 576px ? 2 : 1;
-        property <length> column-width: (self.list-width - Tokens.spacing * 6 * (self.columns - 1)) / self.columns;
-        width: min(1024px, root.width * 0.96);
-        height: min(768px, root.height * 0.75);
-        x: (root.width - self.width) / 2;
-        y: (root.height - self.height) / 2;
-        background: Theme.panel;
-        border-radius: Tokens.radius-dialog;
-        drop-shadow-color: Theme.floating-shadow-color;
-        drop-shadow-blur: Theme.floating-shadow-blur;
-        drop-shadow-offset-y: Theme.floating-shadow-y;
-        accessible-role: groupbox;
-        accessible-label: SH.shortcuts-title;
-        TouchArea {}
-
-        DialogKeys {
-        VerticalLayout {
-            // `header: items-start gap-3 px-4 py-3`.
-            HorizontalLayout {
-                padding-left: Tokens.spacing * 4;
-                padding-right: Tokens.spacing * 4;
-                padding-top: Tokens.spacing * 3;
-                padding-bottom: Tokens.spacing * 3;
-                spacing: Tokens.spacing * 3;
-                VerticalLayout {
-                    horizontal-stretch: 1;
-                    spacing: Tokens.spacing * 0.5;
-                    Text {
-                        height: 20px;
-                        text: SH.shortcuts-title;
-                        vertical-alignment: center;
-                        font-family: Theme.font-ui;
-                        font-size: 14px;
-                        font-weight: Theme.weight-semibold;
-                        color: Theme.surface;
-                        accessible-role: text;
-                    }
-                    Text {
-                        height: 16px;
-                        text: SH.shortcuts-description;
-                        vertical-alignment: center;
-                        font-family: Theme.font-ui;
-                        font-size: 12px;
-                        color: Theme.muted;
-                        overflow: elide;
-                    }
-                }
-                VerticalLayout {
-                    alignment: start;
-                    close := Rectangle {
-                        width: Tokens.spacing * 7;
-                        height: Tokens.spacing * 7;
-                        border-radius: Tokens.radius-lg;
-                        background: close-touch.has-hover ? Theme.hover : transparent;
-                        accessible-role: button;
-                        accessible-label: SH.shortcuts-close-label;
-                        accessible-action-default => { SH.shortcuts-close(); }
-                        Image {
-                            width: Tokens.spacing * 4;
-                            height: Tokens.spacing * 4;
-                            source: @image-url("icons/x.svg");
-                            colorize: close-touch.has-hover ? Theme.surface : Theme.muted;
-                            accessible-role: none;
-                        }
-                        close-touch := TouchArea {
-                            mouse-cursor: pointer;
-                            clicked => { SH.shortcuts-close(); }
-                        }
-                        Tip { label: SH.shortcuts-close-label; hovered: close-touch.has-hover; pressed: close-touch.pressed; }
-                    }
+    if SH.shortcuts-open: Dialog {
+        property <length> list-width: min(self.card-width, root.width - 32px) - 2 * self.pad;
+        property <int> columns: self.list-width >= 880px ? 3 : self.list-width >= 560px ? 2 : 1;
+        property <length> column-width: (self.list-width - 28px * (self.columns - 1)) / self.columns;
+        card-width: 1024px;
+        card-height: min(768px, root.height * 0.8);
+        pad: 24px;
+        spacing: 16px;
+        label: SH.shortcuts-title;
+        dismiss => { SH.shortcuts-close(); }
+        HorizontalLayout {
+            spacing: 12px;
+            VerticalLayout {
+                horizontal-stretch: 1;
+                spacing: 2px;
+                TitleText { text: SH.shortcuts-title; accessible-role: AccessibleRole.text; }
+                BodyText { text: SH.shortcuts-description; color: Theme.ink-2; }
+            }
+            VerticalLayout {
+                alignment: start;
+                RoundButton {
+                    size: 36px;
+                    kind: ButtonKind.quiet;
+                    icon: @image-url("icons/x.svg");
+                    label: SH.shortcuts-close-label;
+                    clicked => { SH.shortcuts-close(); }
                 }
             }
-            Rectangle { height: 1px; background: Theme.border; }
-            // `body: flex-1 overflow-y-auto p-4`; the search scrolls with the list.
-            sheet := Flickable {
-                vertical-stretch: 1;
-                content-width: self.width;
-                content-height: body.preferred-height;
-                body := VerticalLayout {
-                    width: card.width;
-                    padding: Tokens.spacing * 4;
+        }
+        SearchField {
+            size: 44px;
+            label: SH.shortcuts-search;
+            placeholder: SH.shortcuts-search;
+            text <=> SH.shortcuts-query;
+            focus-on-open: true;
+            edited(text) => { SH.shortcuts-query-edited(text); }
+        }
+        if SH.shortcuts-groups.length == 0: EmptyState {
+            vertical-stretch: 1;
+            icon: @image-url("icons/search-x.svg");
+            text: SH.shortcuts-empty;
+        }
+        if SH.shortcuts-groups.length > 0: Flickable {
+            vertical-stretch: 1;
+            content-width: self.width;
+            content-height: lines.preferred-height;
+            lines := VerticalLayout {
+                spacing: 22px;
+                alignment: start;
+                for line in ceil(SH.shortcuts-groups.length / columns): HorizontalLayout {
+                    spacing: 28px;
                     alignment: start;
-                    Rectangle {
-                        height: Tokens.spacing * 7;
-                        border-radius: Tokens.radius-field;
-                        border-width: search.has-focus ? 1px : 0px;
-                        border-color: Theme.panel-focus;
-                        background: search.has-focus || search-touch.has-hover ? Theme.panel-field-hover : Theme.panel-field;
-                        // `ring-1 ring-inset ring-border`, `ring-2 ring-accent/25` with the focus.
-                        Rectangle {
-                            x: search.has-focus ? 1px : 0px;
-                            y: self.x;
-                            width: parent.width - 2 * self.x;
-                            height: parent.height - 2 * self.y;
-                            border-radius: parent.border-radius - self.x;
-                            border-width: search.has-focus ? 2px : 1px;
-                            border-color: search.has-focus ? Theme.accent.with-alpha(0.25) : Theme.border;
-                        }
-                        Image {
-                            x: Tokens.spacing * 3;
-                            width: Tokens.spacing * 4;
-                            height: Tokens.spacing * 4;
-                            source: @image-url("icons/search.svg");
-                            colorize: Theme.muted;
-                            accessible-role: none;
-                        }
-                        if SH.shortcuts-query == "": Text {
-                            x: Tokens.spacing * 10 + 1px;
-                            height: parent.height;
-                            text: SH.shortcuts-search;
-                            vertical-alignment: center;
-                            font-family: Theme.font-ui;
-                            font-size: 12px;
-                            color: Theme.muted;
-                            accessible-role: none;
-                        }
-                        search-touch := TouchArea {
-                            mouse-cursor: text;
-                            clicked => { search.focus(); }
-                        }
-                        search := TextInput {
-                            x: Tokens.spacing * 10 + 1px;
-                            width: parent.width - self.x - Tokens.spacing * 2.5;
-                            height: parent.height;
-                            vertical-alignment: center;
-                            single-line: true;
-                            font-family: Theme.font-ui;
-                            font-size: 12px;
-                            color: Theme.surface;
-                            selection-background-color: Theme.accent.with-alpha(0.35);
-                            selection-foreground-color: Theme.surface;
-                            text <=> SH.shortcuts-query;
-                            accessible-role: text-input;
-                            accessible-label: SH.shortcuts-search;
-                            edited => { SH.shortcuts-query-edited(self.text); }
-                            key-pressed(event) => {
-                                if (event.text == Key.Escape) {
-                                    SH.shortcuts-close();
-                                    return accept;
-                                }
-                                reject
-                            }
-                        }
-                    }
-                    Rectangle { height: Tokens.spacing * 4; }
-                    if SH.shortcuts-groups.length == 0: Text {
-                        height: 48px;
-                        text: SH.shortcuts-empty;
-                        horizontal-alignment: center;
-                        vertical-alignment: center;
-                        font-family: Theme.font-ui;
-                        font-size: 12px;
-                        color: Theme.muted;
-                    }
-                    for line in ceil(SH.shortcuts-groups.length / card.columns): VerticalLayout {
-                        padding-top: line == 0 ? 0px : Tokens.spacing * 5;
-                        HorizontalLayout {
-                            spacing: Tokens.spacing * 6;
-                            alignment: start;
-                            for column in card.columns: VerticalLayout {
-                                width: card.column-width;
-                                if line * card.columns + column < SH.shortcuts-groups.length: Group {
-                                    data: SH.shortcuts-groups[line * card.columns + column];
-                                }
-                            }
+                    for column in columns: VerticalLayout {
+                        width: column-width;
+                        if line * columns + column < SH.shortcuts-groups.length: Group {
+                            data: SH.shortcuts-groups[line * columns + column];
                         }
                     }
                 }
             }
-        }
         }
     }
 }

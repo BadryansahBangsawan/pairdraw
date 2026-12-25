@@ -26,6 +26,10 @@ export struct CheckGroupData {
     severity: string,
     count: int,
     open: bool,
+    /// What it is about in a few words: the layer, or how many of them.
+    summary: string,
+    /// One of its issues at least can be fixed with a press.
+    fixable: bool,
     /// The button that fixes every issue, when there is more than one to fix.
     fix-all: string,
     more: string,
@@ -45,6 +49,15 @@ export struct CheckMenuItemData {
     text: string,
     checked: bool,
     separated: bool,
+}
+
+/// One side of what a fix changes: a colour pair, a value in words, or both.
+export struct CheckSideData {
+    text: string,
+    note: string,
+    ink: color,
+    paint: color,
+    coloured: bool,
 }
 
 export struct CheckLabels {
@@ -84,6 +97,31 @@ export global DesignCheck {
     /// The errors and warnings the tab's name counts.
     in-out property <int> problems;
 
+    /// The page's name, under the panel's.
+    in-out property <string> subject;
+    /// All that is listed, as one number, with its words and what it was when the file opened.
+    in-out property <int> total;
+    in-out property <string> total-label;
+    in-out property <string> total-before;
+    in-out property <string> fix-label;
+    /// `Fix all three`; empty when nothing can be fixed with a press.
+    in-out property <string> fix-everything;
+    in-out property <string> fixed-label;
+    in-out property <[string]> fixed;
+    in-out property <bool> fixed-open;
+    /// The scope and the severities are shown.
+    in-out property <bool> tools-open;
+
+    /// What the fix of the open problem does, drawn at its layer: where that is in the window, and both sides.
+    in-out property <bool> preview;
+    in-out property <length> preview-x;
+    in-out property <length> preview-y;
+    in-out property <length> preview-width;
+    in-out property <length> preview-height;
+    in-out property <CheckSideData> before;
+    in-out property <CheckSideData> after;
+    in-out property <string> needed;
+
     /// The open menu: "rules", or the rule whose actions it lists.
     in-out property <string> menu;
     in-out property <string> menu-title;
@@ -101,6 +139,8 @@ export global DesignCheck {
     callback open-issue(string);
     callback fix-issue(string);
     callback fix-all(string);
+    /// Every problem listed, as one step.
+    callback fix-listed();
     callback allow-issue(string);
     /// The menu under a button: its right edge and its bottom.
     callback open-menu(string, length, length);

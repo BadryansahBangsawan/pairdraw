@@ -1,6 +1,6 @@
-//! The sidebar's width and the pages list's share of it (`app/shell/layout-storage.ts`,
-//! `useEditorWorkspaceLayout.ts`, `LayersPanel.vue`): their limits, and what is remembered under
-//! the names the web app stores them.
+//! The panels beside the canvas: which of them stand open, their widths and the pages list's share of the left one,
+//! with their limits. What is remembered stands under the names the web app stored it
+//! (`app/shell/layout-storage.ts`); the native app adds the properties' width and what is folded away.
 
 use std::cell::RefCell;
 use std::rc::Rc;
@@ -11,7 +11,7 @@ use slint::ComponentHandle as _;
 use super::Shell;
 use super::commands::{shift_active_canvas_origin, sync_canvas_size};
 use crate::storage::LocalStorage;
-use crate::{MainWindow, Panels, SideLayout};
+use crate::{Frame, MainWindow, Panels, SideLayout};
 
 const EDITOR_LAYOUT_KEY: &str = "pairdraw:editor-layout";
 /// reka-ui's name for the group saved as `layers-layout`.
@@ -22,6 +22,8 @@ const LAYERS_PANELS_KEY: &str = r#"{"collapsible":false,"defaultSize":30,"maxSiz
 /// `EDITOR_PANEL_LIMITS` and `DEFAULT_CARD_WIDTHS`, each with the 10px inset.
 const LAYERS: (f64, f64, f64) = (210.0, 490.0, 266.0);
 const CHAT: (f64, f64, f64) = (290.0, 650.0, 330.0);
+/// The card of the properties: as narrow as its fields allow, as drawn, and wide enough for code.
+const PROPERTIES: (f64, f64, f64) = (240.0, 480.0, 264.0);
 /// The canvas keeps at least this share of the window (`min-size="30"`).
 const CANVAS_MIN: f64 = 0.3;
 /// The pages list's share, in percent; the layers below keep at least 20.
@@ -47,6 +49,45 @@ pub fn parse_editor_layout(text: Option<&str>, window_width: f64) -> (f64, f64) 
         found.unwrap_or(default).clamp(min, max)
     };
     (fit(layers, LAYERS), fit(chat, CHAT))
+}
+
+/// What the same text says about the panels of this app.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct PanelPlaces {
+    pub left_open: bool,
+    pub right_open: bool,
+    pub right_width: f64,
+}
+
+impl Default for PanelPlaces {
+    fn default() -> Self {
+        PanelPlaces {
+            left_open: true,
+            right_open: true,
+            right_width: PROPERTIES.2,
+        }
+    }
+}
+
+/// Reads [`PanelPlaces`] from the stored layout; whatever is missing or broken has its first value.
+pub fn parse_panel_places(text: Option<&str>) -> PanelPlaces {
+    let stored = text
+        .and_then(|text| serde_json::from_str::<Value>(text).ok())
+        .unwrap_or_default();
+    let open = |key: &str| stored.get(key).and_then(Value::as_bool).unwrap_or(true);
+    PanelPlaces {
+        left_open: open("layersOpen"),
+        right_open: open("propertiesOpen"),
+        right_width: stored
+            .get("propertiesWidth")
+            .and_then(Value::as_f64)
+            .map_or(PROPERTIES.2, properties_width),
+    }
+}
+
+/// The card's width after a resize to `asked` pixels.
+pub fn properties_width(asked: f64) -> f64 {
+    asked.clamp(PROPERTIES.0, PROPERTIES.1)
 }
 
 /// Where a resize to `asked` pixels lands (`resizePanel`): `None` closes the sidebar, which gives
@@ -117,33 +158,175 @@ impl Shell {
         })
     }
 
-    /// Resizes, opens or closes the sidebar. The canvas gives or takes the width, and pans the
-    /// other way so the drawing stays where it is (`onViewportMove`).
+    /// Resizes the left panel, or folds it away below half of its smallest width.
     fn resize_sidebar(&mut self, asked: f64) {
         let Some(window) = self.window() else { return };
-        let (panels, side) = (window.global::<Panels>(), window.global::<SideLayout>());
-        let was = if panels.get_open() {
+        let was = if window.global::<Panels>().get_open() {
             self.sidebar_width()
         } else {
             0.0
         };
         let next = sidebar_width(asked, self.window_width());
         if let Some(width) = next {
+            let side = window.global::<SideLayout>();
             side.set_sidebar_width(width as f32);
-        }
-        if panels.get_open() != next.is_some() {
-            panels.set_open(next.is_some());
-            self.workspace
-                .borrow_mut()
-                .set_preference(&["workspace", "layersOpen"], Value::Bool(next.is_some()));
-            self.refresh_menu();
-            self.refresh_panels(false);
         }
         let now = next.unwrap_or_default();
         if now != was {
             shift_active_canvas_origin(self, now - was);
+            self.note_left_open(next.is_some());
             sync_canvas_size(self);
         }
+    }
+
+    /// Writes down whether the left panel stands open, without moving anything.
+    fn note_left_open(&mut self, open: bool) {
+        let Some(window) = self.window() else { return };
+        let panels = window.global::<Panels>();
+        if panels.get_open() == open {
+            return;
+        }
+        panels.set_open(open);
+        self.workspace
+            .borrow_mut()
+            .set_preference(&["workspace", "layersOpen"], Value::Bool(open));
+        self.save_side_layout();
+        self.refresh_menu();
+        self.refresh_panels(false);
+    }
+
+    /// Opens the left panel beside the canvas or folds it away; the choice is kept.
+    pub(super) fn set_left_open(&mut self, open: bool) {
+        let Some(window) = self.window() else { return };
+        if window.global::<Panels>().get_open() == open {
+            return;
+        }
+        let width = self.sidebar_width();
+        shift_active_canvas_origin(self, if open { width } else { -width });
+        self.note_left_open(open);
+        sync_canvas_size(self);
+    }
+
+    fn narrow(&self) -> bool {
+        self.window()
+            .is_some_and(|window| window.global::<Frame>().get_narrow())
+    }
+
+    /// The left panel's button and key: in a narrow window it opens over the canvas.
+    pub(super) fn toggle_left(&mut self) {
+        let Some(window) = self.window() else { return };
+        let frame = window.global::<Frame>();
+        if self.narrow() {
+            let over = !frame.get_left_over();
+            frame.set_left_over(over);
+            if over {
+                frame.set_right_over(false);
+            }
+            self.refresh_panels(false);
+        } else {
+            self.set_left_open(!frame.get_left_open());
+        }
+    }
+
+    /// Escape folds a panel that lies over the canvas of a narrow window.
+    pub(super) fn close_over_canvas(&mut self) -> bool {
+        let Some(window) = self.window() else {
+            return false;
+        };
+        let frame = window.global::<Frame>();
+        if !frame.get_narrow() || !(frame.get_left_over() || frame.get_right_over()) {
+            return false;
+        }
+        frame.set_left_over(false);
+        if frame.get_right_over() {
+            self.set_right_open(false);
+        }
+        true
+    }
+
+    /// Brings the left panel into sight, for a layer to rename or a search.
+    pub(super) fn show_left(&mut self) {
+        if self.narrow() {
+            if let Some(window) = self.window() {
+                window.global::<Frame>().set_left_over(true);
+            }
+            self.refresh_panels(false);
+        } else {
+            self.set_left_open(true);
+        }
+    }
+
+    /// Whether the properties are on the screen, or stand beside a canvas that hides them for a moment.
+    pub fn properties_shown(&self) -> bool {
+        self.window().is_some_and(|window| {
+            let frame = window.global::<Frame>();
+            if frame.get_narrow() {
+                frame.get_right_over()
+            } else {
+                frame.get_right_open()
+            }
+        })
+    }
+
+    fn set_right_open(&mut self, open: bool) {
+        let Some(window) = self.window() else { return };
+        let frame = window.global::<Frame>();
+        if self.narrow() {
+            frame.set_right_over(open);
+            if open {
+                frame.set_left_over(false);
+            }
+        } else if frame.get_right_open() != open {
+            frame.set_right_open(open);
+            self.save_side_layout();
+        } else {
+            return;
+        }
+        if !open {
+            // The panel goes with its fields, which then report nothing themselves.
+            self.heading_rename_end();
+            self.spacing_preview(false);
+        }
+        sync_canvas_size(self);
+        self.refresh_menu();
+        self.refresh_panels(true);
+    }
+
+    /// The properties' button and key.
+    pub(super) fn toggle_right(&mut self) {
+        let shown = self.properties_shown();
+        self.set_right_open(!shown);
+    }
+
+    pub fn show_properties(&mut self) {
+        if !self.properties_shown() {
+            self.set_right_open(true);
+        }
+    }
+
+    pub(super) fn resize_properties(&mut self, asked: f64) {
+        let Some(window) = self.window() else { return };
+        if asked < PROPERTIES.0 / 2.0 {
+            self.set_right_open(false);
+            return;
+        }
+        self.set_right_open(true);
+        window
+            .global::<Frame>()
+            .set_right_width(properties_width(asked) as f32);
+        sync_canvas_size(self);
+    }
+
+    pub(super) fn step_properties(&mut self, percent: f64) {
+        let Some(window) = self.window() else { return };
+        let width = f64::from(window.global::<Frame>().get_right_width());
+        let asked = width + percent / 100.0 * self.window_width();
+        self.resize_properties(if width <= PROPERTIES.0 && percent < 0.0 {
+            0.0
+        } else {
+            asked.max(PROPERTIES.0)
+        });
+        self.save_side_layout();
     }
 
     fn step_sidebar(&mut self, percent: f64) {
@@ -170,10 +353,27 @@ impl Shell {
         let storage = &mut workspace.storage;
         let (stored, chat) =
             parse_editor_layout(storage.get(EDITOR_LAYOUT_KEY).as_deref(), window_width);
+        let frame = window.global::<Frame>();
+        let places = PanelPlaces {
+            left_open: frame.get_left_open(),
+            right_open: frame.get_right_open(),
+            right_width: f64::from(frame.get_right_width()),
+        };
         // Widths closer than this are one (`WIDTH_TOLERANCE`).
-        if (stored - layers).abs() >= 0.5 {
-            let text = json!({ "layers": number(layers), "chat": number(chat) }).to_string();
-            storage.set(EDITOR_LAYOUT_KEY, &text);
+        if (stored - layers).abs() >= 0.5
+            || parse_panel_places(storage.get(EDITOR_LAYOUT_KEY).as_deref()) != places
+        {
+            let mut layout = json!({ "layers": number(layers), "chat": number(chat) });
+            if !places.left_open {
+                layout["layersOpen"] = json!(false);
+            }
+            if !places.right_open {
+                layout["propertiesOpen"] = json!(false);
+            }
+            if (places.right_width - PROPERTIES.2).abs() >= 0.5 {
+                layout["propertiesWidth"] = number(places.right_width);
+            }
+            storage.set(EDITOR_LAYOUT_KEY, &layout.to_string());
         }
         if (stored_pages_share(storage) - pages).abs() >= 1e-3 {
             let mut state = storage
@@ -194,11 +394,14 @@ pub(super) fn install(window: &MainWindow, shell: &Rc<RefCell<Shell>>) {
     {
         let shell = shell.borrow();
         let workspace = shell.workspace.borrow();
-        let (layers, _) = parse_editor_layout(
-            workspace.storage.get(EDITOR_LAYOUT_KEY).as_deref(),
-            shell.window_width(),
-        );
+        let stored = workspace.storage.get(EDITOR_LAYOUT_KEY);
+        let (layers, _) = parse_editor_layout(stored.as_deref(), shell.window_width());
         side.set_sidebar_width(layers as f32);
+        let places = parse_panel_places(stored.as_deref());
+        let frame = window.global::<Frame>();
+        frame.set_left_open(places.left_open);
+        frame.set_right_open(places.right_open);
+        frame.set_right_width(places.right_width as f32);
         side.set_pages_share(stored_pages_share(&workspace.storage) as f32);
     }
     let weak = Rc::downgrade(shell);
@@ -232,7 +435,32 @@ pub(super) fn install(window: &MainWindow, shell: &Rc<RefCell<Shell>>) {
 
 #[cfg(test)]
 mod tests {
-    use super::{pages_share, parse_editor_layout, sidebar_key_width, sidebar_width};
+    use super::{
+        PanelPlaces, pages_share, parse_editor_layout, parse_panel_places, properties_width,
+        sidebar_key_width, sidebar_width,
+    };
+
+    #[test]
+    fn folded_panels_and_the_width_of_the_properties_are_read_back() {
+        let first = PanelPlaces::default();
+        assert_eq!(parse_panel_places(None), first);
+        assert_eq!(parse_panel_places(Some("nonsense")), first);
+        assert_eq!(parse_panel_places(Some(r#"[20,60,20]"#)), first);
+        let stored = r#"{"layers":266,"chat":330,"layersOpen":false,"propertiesWidth":300}"#;
+        let read = parse_panel_places(Some(stored));
+        assert_eq!(
+            (read.left_open, read.right_open, read.right_width),
+            (false, true, 300.0)
+        );
+        assert_eq!(
+            parse_panel_places(Some(r#"{"propertiesWidth":9000}"#)).right_width,
+            480.0
+        );
+        assert_eq!(
+            (properties_width(10.0), properties_width(300.0)),
+            (240.0, 300.0)
+        );
+    }
 
     /// Results of `parseEditorLayout` (`layout-storage.ts`) for stored texts, good and broken.
     #[test]

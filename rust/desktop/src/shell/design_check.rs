@@ -15,7 +15,7 @@ use app_design_extras::design_check::format::{
 };
 use app_design_extras::design_check::issues::{highlight_for_issue, to_design_issues};
 use app_design_extras::design_check::session::parse_lint_fix_requests;
-use core_editor::e7::fixes::apply_lint_fixes;
+use core_editor::e7::fixes::{LintFix, apply_lint_fixes};
 use core_editor::e7::lint::{LintOptions, lint, read_config};
 use pairdraw_renderer::overlays::state::DesignIssueHighlight;
 use scene_graph::scene::Graph;
@@ -24,13 +24,16 @@ use scene_graph::types::{JsString, Val};
 use serde_json::{Value, json};
 use slint::{ComponentHandle as _, ModelRc, SharedString, VecModel};
 
+mod repair;
+
+use super::language::{fill as fill_slots, native, tr_count};
 use super::layer_icons::row_icon;
 use super::panels::{layer_icon, slint_color, sync_rows};
 use super::u4::parse_hex_color;
 use super::{Shell, ToastTone, text_or};
 use crate::{
     App, CheckFilterData, CheckGroupData, CheckIssueData, CheckLabels, CheckMenuItemData,
-    DesignCheck, MainWindow, Panels,
+    CheckSideData, DesignCheck, MainWindow, Panels,
 };
 
 /// `DESIGN_CHECK_PRESETS`, each with its message.
@@ -49,6 +52,8 @@ const SEVERITIES: [(&str, &str, &str); 3] = [
 const ROW_PAGE: usize = 50;
 /// `MORE_ROWS`: how many each "Show more" adds.
 const MORE_ROWS: usize = ROW_PAGE * 4;
+/// The last fixes the panel lists.
+const FIXED_SHOWN: usize = 20;
 /// `CHECK_DELAY_MS`: how long the edits must pause before the page is checked again.
 const CHECK_DELAY: Duration = Duration::from_millis(180);
 /// The same while only the severity on the panel's tab shows.
@@ -109,6 +114,12 @@ pub struct DesignCheckUiState {
     hovered: Option<String>,
     /// The opened issue, until its row is shown.
     focused: Option<String>,
+    /// The issue whose fix is drawn at its layer.
+    previewed: Option<String>,
+    /// How many problems each page held when it was first checked.
+    first: HashMap<String, usize>,
+    /// What was fixed with a press since the document opened, last first.
+    fixed: Vec<String>,
 }
 
 impl DesignCheckUiState {
@@ -290,9 +301,32 @@ fn issue_row(
             .and_then(Value::as_str)
             .unwrap_or_default()
             .into(),
-        fix: action.map(|action| action.label).unwrap_or_default().into(),
+        fix: action
+            .map(|action| action.label)
+            .or_else(|| {
+                node.and_then(|_| repair::repair(graph, issue))
+                    .map(|_| native("checkFix").to_owned())
+            })
+            .unwrap_or_default()
+            .into(),
         allow: allow.unwrap_or_default().into(),
     }
+}
+
+/// The name of a kind of problem, in the words of the design where it has some.
+fn title_of(rule: &str, messages: &DesignCheckMessages) -> String {
+    match rule {
+        "color-contrast" => native("hardToRead").to_owned(),
+        "touch-target-size" => native("tooSmallToTap").to_owned(),
+        "design-memory-colors" => native("notInYourRules").to_owned(),
+        _ => rule_title(rule, messages),
+    }
+}
+
+/// Whether a press fixes the issue: the linter's own fix, or one of `repair`'s.
+fn has_fix(graph: &Graph, found: &Found) -> bool {
+    graph.node(&found.node).is_some()
+        && (found.fix.is_some() || repair::repair(graph, &found.issue).is_some())
 }
 
 /// The requests that fix these issues, without those of deleted layers.
@@ -383,6 +417,7 @@ impl Shell {
             if state.subject != subject {
                 state.subject.clone_from(&subject);
                 state.results.clear();
+                state.previewed = None;
             }
             let key = format!("{subject} {} {}", app.editor.undo.changes(), app.mcp_edits);
             let changed = state.key != key;
@@ -405,6 +440,7 @@ impl Shell {
             self.plan_turn();
         }
         self.show_design_check();
+        self.show_check_preview();
     }
 
     /// Whether a check is planned or on its way.
@@ -508,6 +544,7 @@ impl Shell {
                     match found.try_recv() {
                         Ok((page, issues)) if current => {
                             state.fresh.insert(page.clone());
+                            state.first.entry(page.clone()).or_insert(issues.len());
                             state.results.insert(page, Rc::new(issues));
                             arrived = true;
                         }
@@ -659,10 +696,16 @@ impl Shell {
         let remembers = core_editor::Editor::design_memory(graph).is_some();
         let groups: Vec<CheckGroupData> = group_by_rule(&listed)
             .iter()
-            .map(|(rule, issues)| {
+            .enumerate()
+            .map(|(place, (rule, issues))| {
                 let rule = *rule;
                 let severity = issues[0].text("severity");
-                let open = state.open.get(rule).copied().unwrap_or(severity != "info");
+                // The worst kind is open at first, the others one press away.
+                let open = state
+                    .open
+                    .get(rule)
+                    .copied()
+                    .unwrap_or(place == 0 && severity != "info");
                 let limit = if open {
                     state.limits.get(rule).copied().unwrap_or(ROW_PAGE)
                 } else {
@@ -673,6 +716,16 @@ impl Shell {
                     .take(limit)
                     .map(|found| issue_row(&app, &found.issue, &messages, remembers))
                     .collect();
+                let layers = tr_count(
+                    "native",
+                    "toolLayerCount",
+                    issues.len(),
+                    "{count} layer",
+                    "{count} layers",
+                );
+                let raw: Vec<&Value> = issues.iter().map(|found| &found.issue).collect();
+                let summary = repair::summary(graph, &raw, &layers);
+                let fixable = issues.iter().any(|found| has_fix(graph, found));
                 let fixes = fixes(graph, issues);
                 let fix_all = if fixes.len() > 1 {
                     let (key, fallback) = if fixes.iter().all(|(_, binds)| *binds) {
@@ -692,17 +745,65 @@ impl Shell {
                 };
                 CheckGroupData {
                     rule: rule.into(),
-                    title: rule_title(rule, &messages).into(),
+                    title: title_of(rule, &messages).into(),
                     help: rule_help(rule, &messages).unwrap_or_default().into(),
                     severity: severity.into(),
                     count: issues.len() as i32,
                     open,
+                    summary: summary.into(),
+                    fixable,
                     fix_all: fix_all.into(),
                     more: more.into(),
                     issues: ModelRc::new(VecModel::from(rows)),
                 }
             })
             .collect();
+
+        let fixable = listed.iter().filter(|found| has_fix(graph, found)).count();
+        ui.set_total(i32::try_from(listed.len()).unwrap_or(i32::MAX));
+        let first = state
+            .first
+            .get(&current)
+            .copied()
+            .filter(|first| scope == "page" && *first > listed.len());
+        ui.set_total_before(
+            first
+                .map(|count| {
+                    fill_slots(native("checkWhenOpened"), &[("count", &count.to_string())])
+                })
+                .unwrap_or_default()
+                .into(),
+        );
+        ui.set_fix_everything(if fixable > 1 {
+            message("fixAll", "Fix all {count}")
+                .replace("{count}", &fixable.to_string())
+                .into()
+        } else {
+            SharedString::new()
+        });
+        let page_name = graph
+            .node(&app.editor.state.current_page_id)
+            .and_then(|page| page.name.value())
+            .map(JsString::spelled)
+            .unwrap_or_default();
+        ui.set_subject(page_name.into());
+        ui.set_fixed_label(
+            tr_count(
+                "native",
+                "checkFixed",
+                state.fixed.len(),
+                "{count} fixed",
+                "{count} fixed",
+            )
+            .into(),
+        );
+        let fixed = state
+            .fixed
+            .iter()
+            .take(FIXED_SHOWN)
+            .map(SharedString::from)
+            .collect();
+        sync_rows(ui.get_fixed(), fixed, |rows| ui.set_fixed(rows));
 
         let checking = shown.is_none() || (waiting > 0 && groups.is_empty());
         ui.set_checking(checking);
@@ -869,7 +970,11 @@ impl Shell {
         if let Some(Err(error)) = result {
             self.toast(&error, ToastTone::Error);
         }
-        self.design_check.borrow_mut().focused = Some(id.to_owned());
+        {
+            let mut state = self.design_check.borrow_mut();
+            state.focused = Some(id.to_owned());
+            state.previewed = Some(id.to_owned());
+        }
         self.after_panel_edit();
     }
 
@@ -877,29 +982,55 @@ impl Shell {
     /// of what is fixed leave at once.
     fn fix_issues(&mut self, wanted: impl Fn(&Found) -> bool) {
         let Some(app) = self.app() else { return };
-        let requests: Vec<Value> = {
+        let messages = DesignCheckMessages::new(&super::locale());
+        let (requests, titles) = {
             let state = self.design_check.borrow();
-            let issues: Vec<&Found> = state
+            let app = app.borrow();
+            let graph = app.document.graph();
+            let mut requests: Vec<(JsString, LintFix)> = Vec::new();
+            let mut titles = Vec::new();
+            for found in state
                 .results
                 .values()
                 .flat_map(|page| page.iter())
-                .filter(|found| wanted(found))
-                .collect();
-            let app = app.borrow();
-            let requests = fixes(app.document.graph(), &issues);
-            requests
-                .iter()
-                .map(|(request, _)| request.clone())
-                .collect()
+                .filter(|found| wanted(found) && graph.node(&found.node).is_some())
+            {
+                let own = found
+                    .fix
+                    .as_ref()
+                    .and_then(|(request, _)| {
+                        parse_lint_fix_requests(std::slice::from_ref(request)).ok()
+                    })
+                    .and_then(|mut fixes| fixes.pop());
+                let request = own.or_else(|| {
+                    repair::repair(graph, &found.issue).map(|fix| (found.node.clone(), fix))
+                });
+                if let Some(request) = request {
+                    requests.push(request);
+                    let name = text_at(&found.issue, "nodeName");
+                    titles.push(format!(
+                        "{}: {name}",
+                        title_of(found.text("ruleId"), &messages)
+                    ));
+                }
+            }
+            (requests, titles)
         };
+        if requests.is_empty() {
+            return;
+        }
         let result = self.with_app(|app| {
             let App {
                 document, editor, ..
             } = app;
-            let requests = parse_lint_fix_requests(&requests)?;
             apply_lint_fixes(editor, document.graph_mut(), &requests)?;
             Ok::<(), String>(())
         });
+        if matches!(result, Some(Ok(()))) {
+            let mut state = self.design_check.borrow_mut();
+            state.previewed = None;
+            state.fixed.splice(0..0, titles);
+        }
         if let Some(Err(error)) = result {
             self.toast(&error, ToastTone::Error);
         }
@@ -907,8 +1038,8 @@ impl Shell {
         self.start_check();
     }
 
-    /// Fixes the rule's issues of the scope.
-    fn fix_rule(&mut self, rule: &str) {
+    /// Fixes the scope's issues whose rule `of_rule` takes, as one step.
+    fn fix_scope(&mut self, of_rule: impl Fn(&Found) -> bool) {
         let Some(app) = self.app() else { return };
         let (scope, page) = {
             let state = self.design_check.borrow();
@@ -930,12 +1061,67 @@ impl Shell {
                 .results
                 .values()
                 .flat_map(|page| page.iter())
-                .filter(|found| found.text("ruleId") == rule)
+                .filter(|found| of_rule(found))
                 .filter(of_scope)
                 .map(|found| found.text("id").to_owned())
                 .collect::<HashSet<String>>()
         };
         self.fix_issues(|found| inside.contains(found.text("id")));
+    }
+
+    /// Draws what the open issue's fix changes, beside its layer; nothing once another layer is selected.
+    pub(super) fn show_check_preview(&self) {
+        let Some(window) = self.window() else { return };
+        let ui = window.global::<DesignCheck>();
+        let shown = (|| {
+            let id = self.design_check.borrow().previewed.clone()?;
+            if window.global::<Panels>().get_properties_tab() != "lint" {
+                return None;
+            }
+            let issue = self.found_issue(&id)?;
+            let app = self.app()?;
+            let app = app.try_borrow().ok()?;
+            let node = JsString::from(text_at(&issue, "nodeId"));
+            if app.editor.state.selected_ids != [node.clone()] {
+                return None;
+            }
+            let graph = app.document.graph();
+            let sides = repair::sides(graph, &issue)?;
+            let bounds = graph.compute_absolute_bounds(&[graph.node(&node)?]);
+            let canvas = app.active_canvas();
+            let (x, y) = app.viewport.canvas_to_screen(bounds.x, bounds.y);
+            let zoom = app.viewport.zoom;
+            let left = canvas.x + x + f64::from(window.get_canvas_x());
+            let top = canvas.y + y + crate::TOP_BAR_HEIGHT;
+            Some((sides, left, top, bounds.width * zoom, bounds.height * zoom))
+        })();
+        let Some((sides, x, y, width, height)) = shown else {
+            ui.set_preview(false);
+            return;
+        };
+        let side = |side: &repair::Side| CheckSideData {
+            text: side.text.as_str().into(),
+            note: side.note.as_str().into(),
+            coloured: side.colors.is_some(),
+            ink: side
+                .colors
+                .as_ref()
+                .map(|(ink, _)| slint_color(ink, 1.0))
+                .unwrap_or_default(),
+            paint: side
+                .colors
+                .as_ref()
+                .map(|(_, back)| slint_color(back, 1.0))
+                .unwrap_or_default(),
+        };
+        ui.set_before(side(&sides.before));
+        ui.set_after(side(&sides.after));
+        ui.set_needed(sides.needed.into());
+        ui.set_preview_x(x as f32);
+        ui.set_preview_y(y as f32);
+        ui.set_preview_width(width as f32);
+        ui.set_preview_height(height as f32);
+        ui.set_preview(true);
     }
 
     fn allow_issue(&mut self, id: &str) {
@@ -1073,15 +1259,14 @@ pub(super) fn install(window: &MainWindow, shell: &Rc<RefCell<Shell>>) {
         shell.show_design_check();
     });
     on!(on_toggle_group, |shell, rule| {
+        use slint::Model as _;
+        let shown = shell.window().and_then(|window| {
+            let groups = window.global::<DesignCheck>().get_groups();
+            groups.iter().find(|group| group.rule == rule)
+        });
+        let open = shown.is_some_and(|group| group.open);
         {
             let mut state = shell.design_check.borrow_mut();
-            let severe = state
-                .results
-                .values()
-                .flat_map(|page| page.iter())
-                .find(|found| found.text("ruleId") == rule.as_str())
-                .is_some_and(|found| found.text("severity") != "info");
-            let open = state.open.get(rule.as_str()).copied().unwrap_or(severe);
             state.open.insert(rule.to_string(), !open);
         }
         shell.show_design_check();
@@ -1107,7 +1292,12 @@ pub(super) fn install(window: &MainWindow, shell: &Rc<RefCell<Shell>>) {
     on!(on_fix_issue, |shell, id| {
         shell.fix_issues(|found| found.text("id") == id.as_str());
     });
-    on!(on_fix_all, |shell, rule| shell.fix_rule(&rule));
+    on!(on_fix_all, |shell, rule| shell
+        .fix_scope(|found| found.text("ruleId") == rule.as_str()));
+    on!(on_fix_listed, |shell| {
+        let muted = shell.design_check.borrow().muted.clone();
+        shell.fix_scope(|found| !muted.contains(found.text("severity")));
+    });
     on!(on_allow_issue, |shell, id| shell.allow_issue(&id));
     on!(on_open_menu, |shell, menu, right, y| shell
         .open_check_menu(&menu, right, y));
@@ -1119,6 +1309,9 @@ pub(super) fn install(window: &MainWindow, shell: &Rc<RefCell<Shell>>) {
 
 /// The texts that stay the same while the app runs.
 pub(super) fn apply_labels(window: &MainWindow) {
+    let ui = window.global::<DesignCheck>();
+    ui.set_fix_label(native("checkFix").into());
+    ui.set_total_label(native("checkToLookAt").into());
     let m = |key: &str, fallback: &str| SharedString::from(message(key, fallback));
     window.global::<DesignCheck>().set_labels(CheckLabels {
         scope: m("scope", "Scope"),

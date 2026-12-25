@@ -57,6 +57,8 @@ struct Around<'a> {
     render: &'a mut CanvasRender,
     /// The Reset count of the play view (`live.revision`).
     live: f64,
+    /// What floats over the stage at its top and under it.
+    margins: (f64, f64),
 }
 
 /// A Smart animation over the frame it animates into (`usePlaySmartAnimate`).
@@ -850,6 +852,8 @@ impl Play {
             return;
         };
         let bounds = around.graph.axis_aligned_world_bounds(frame);
+        let (top, bottom) = around.margins;
+        let free = (around.viewport.height - top - bottom).max(1.0);
         let area = play_fit_area(
             Rect {
                 x: bounds.x,
@@ -860,12 +864,16 @@ impl Play {
             self.overflow(around.graph),
             Stage {
                 width: around.viewport.width,
-                height: around.viewport.height,
+                height: free,
             },
         );
+        // Between the islands over the stage and the dock under it.
+        let whole = std::mem::replace(&mut around.viewport.height, free);
         around
             .viewport
             .zoom_to_area(area.x, area.y, area.x + area.width, area.y + area.height);
+        around.viewport.height = whole;
+        around.viewport.pan_y += top;
         self.repaint = true;
     }
 
@@ -880,6 +888,7 @@ impl Play {
             return;
         };
         let bounds = around.graph.axis_aligned_world_bounds(frame);
+        let (top, bottom) = around.margins;
         let view = &mut *around.viewport;
         let (dx, dy) = reveal_pan(
             Rect {
@@ -892,12 +901,12 @@ impl Play {
             self.overflow(around.graph),
             View {
                 pan_x: view.pan_x,
-                pan_y: view.pan_y,
+                pan_y: view.pan_y - top,
                 zoom: view.zoom,
             },
             Stage {
                 width: view.width,
-                height: view.height,
+                height: (view.height - top - bottom).max(1.0),
             },
         );
         if dx != 0.0 || dy != 0.0 {
@@ -1665,6 +1674,32 @@ impl App {
         self.settle_play(now)
     }
 
+    /// Puts another screen on the stage, with the one it leaves in the history, as a link without a transition would.
+    pub fn show_play_frame(&mut self, frame: &JsString, now: f64) -> Result<(), String> {
+        self.with_play(now, |play, _| {
+            let Some(current) = play.session.clone() else {
+                return Ok(());
+            };
+            if current.frame_id == *frame && current.overlays.is_empty() {
+                return Ok(());
+            }
+            play.stop_smart(None);
+            let mut history = current.history;
+            history.push(current.frame_id);
+            play.session = Some(PlaySession {
+                frame_id: frame.clone(),
+                start_frame_id: current.start_frame_id,
+                history,
+                overlays: Vec::new(),
+            });
+            play.fresh = false;
+            play.entering_ms = 0.0;
+            play.repaint = true;
+            Ok(())
+        })
+        .map(|_| ())
+    }
+
     /// Whether play has not run since it opened.
     pub(super) fn play_is_fresh(&self) -> bool {
         self.play.as_ref().is_some_and(|play| play.fresh)
@@ -1749,6 +1784,7 @@ impl App {
         play.islands.measure_with(host.clone());
         let _measurer = host.map(|host| host.install());
         play.now = now;
+        let margins = self.stage_margins();
         let result = {
             let mut around = Around {
                 graph: self.document.graph_mut(),
@@ -1757,6 +1793,7 @@ impl App {
                 viewport: &mut self.viewport,
                 render: &mut self.render,
                 live,
+                margins,
             };
             let done = run(&mut play, &mut around);
             let settled = play.settle(&mut around);

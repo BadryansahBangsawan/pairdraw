@@ -19,9 +19,15 @@ steps:
   - key: v
   - wait: 1200
   - outside: { file: disk.fig, from: disk.fig }
-  - click: { role: button, label: Ignore }
+  - web:
+      - click: { role: button, label: Ignore }
+  - native:
+      - click: { role: button, label: "Keep mine" }
   - expect: doc
   - outside: { file: disk.fig, from: disk.fig }
-  - click: { role: button, label: Reload }
+  - web:
+      - click: { role: button, label: Reload }
+  - native:
+      - click: { role: button, label: "Load theirs" }
   - wait: 800
   - expect: doc

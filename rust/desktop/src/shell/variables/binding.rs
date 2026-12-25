@@ -156,7 +156,28 @@ fn target_of(target: &str) -> Target {
     }
 }
 
-fn bound_id(node: &SceneNode, path: &str) -> Option<JsString> {
+/// Whether a field of the layer follows a variable already.
+pub(in crate::shell) fn follows_path(node: &SceneNode, path: &str) -> bool {
+    bound_id(node, path).is_some()
+}
+
+/// The first live colour variable whose value `same` takes for the colour, and its name.
+pub(in crate::shell) fn variable_with_color(
+    graph: &Graph,
+    same: &dyn Fn(&Color) -> bool,
+) -> Option<(JsString, String)> {
+    graph
+        .live_variables()
+        .iter()
+        .filter_map(|id| graph.vars().variables().get(id))
+        .filter(|variable| variable.type_ == VarType::Color)
+        .find(|variable| {
+            matches!(graph.resolve_variable(&variable.id, None, None), Some(VarValue::Color(color)) if same(&color))
+        })
+        .map(|variable| (variable.id.clone(), s_of(&variable.name)))
+}
+
+pub(in crate::shell) fn bound_id(node: &SceneNode, path: &str) -> Option<JsString> {
     node.bound_variables
         .value()?
         .0
@@ -752,7 +773,7 @@ impl Shell {
         }
     }
 
-    fn bind_selection(&mut self, target: &str, id: Option<&str>) {
+    pub(in crate::shell) fn bind_selection(&mut self, target: &str, id: Option<&str>) {
         let target = target_of(target);
         let nodes = self.selected_layer_ids();
         let id = id.map(js_str);
@@ -862,7 +883,7 @@ impl Shell {
 
     // --- Mode menu -----------------------------------------------------------------------------
 
-    pub(super) fn toggle_mode_menu(&mut self, y: f32) {
+    pub(in crate::shell) fn toggle_mode_menu(&mut self, y: f32) {
         {
             let mut st = self.vars.borrow_mut();
             st.mode_menu = match st.mode_menu {

@@ -13,6 +13,10 @@ export struct FontFeatureData {
 export struct FontRowData {
     family: string,
     source: string,
+    /// The second line: its weights and layers in this file, else where it comes from.
+    detail: string,
+    /// The first one after those of the file.
+    divided: bool,
     selected: bool,
     index: int,
 }
@@ -46,6 +50,7 @@ export global Fonts {
 
     // The font list (`FontPicker.vue`).
     in-out property <bool> open: false;
+    /// Where the field is that asked; below 0 for the one in the properties, which has the list beside the panel.
     in-out property <length> x;
     /// The top of the field it opens from.
     in-out property <length> anchor-y;
@@ -59,6 +64,17 @@ export global Fonts {
     /// The list's `content-y`, so above it is negative.
     in-out property <length> scroll;
     in-out property <string> replace-label;
+    in-out property <string> replace-short;
+    /// How high the rows may stand (`LIST_HEIGHT` in `fonts.rs`).
+    in-out property <length> list-height: 312px;
+    /// `file` (those of the file first, then all), `mac` or `online`.
+    in-out property <string> filter: "file";
+    in-out property <string> file-label;
+    in-out property <string> online-label;
+    /// `Gilroy is missing` and its layers; empty when every font is there.
+    in-out property <string> missing-name;
+    in-out property <string> missing-layers;
+    callback filter-chosen(string);
     callback query-edited(string);
     callback scrolled();
     callback hover(int);

@@ -1,0 +1,263 @@
+// The layer tree. Only the rows on the screen exist, so a page of ten thousand layers scrolls as one of ten.
+
+import { Lang } from "language.slint";
+import { Theme, Type, Radius, Agents } from "theme.slint";
+import { Panels, LayerRowData, StickyRow } from "panels-state.slint";
+import { BodyText, StrongText, Glyph, RoundButton, AgentTile, EmptyState } from "parts/all.slint";
+import { Corner } from "prop-parts.slint";
+import { DragRow, RowNameField, DropLine } from "list-parts.slint";
+
+/// One row, 32 high: its arrow, its icon, its name, and at the end the agent in it, the lock and the eye, which show
+/// under the pointer or while they are set.
+component LayerRow inherits DragRow {
+    in property <LayerRowData> layer;
+    /// Where the list ends on the right, in the row: the buttons stay there however far it scrolls sideways.
+    in property <length> edge: self.width;
+    property <length> indent: 8px + (root.layer.level - 1) * 14px;
+    property <bool> agent: root.layer.agent != "";
+    property <bool> near: root.hovered || lock.hovered || eye.hovered || arrow.has-hover;
+    property <length> ends: (root.agent ? 22px : 0px) + (root.near ? 44px : (root.layer.locked ? 22px : 0px) + (root.layer.visible ? 0px : 22px));
+    property <color> ink: root.agent && !root.layer.selected ? Agents.text(root.layer.agent) : root.layer.visible ? Theme.ink : Theme.ink-2;
+    callback rename();
+    height: 32px;
+    selected: root.layer.selected;
+    still: root.layer.editing;
+    tint: root.agent ? Agents.soft(root.layer.agent) : transparent;
+    tip: name.preferred-width > name.width ? root.layer.name : "";
+    accessible-role: list-item;
+    accessible-label: root.layer.editing ? "" : root.layer.label;
+    accessible-item-selectable: true;
+    accessible-item-selected: root.layer.selected;
+    accessible-expandable: root.layer.has-children;
+    accessible-expanded: root.layer.expanded;
+    accessible-action-default => { Panels.layer-click(root.layer.id, false, false); }
+    accessible-action-expand => { Panels.layer-toggle-expand(root.layer.id); }
+    pressed(range, add) => { Panels.layer-click(root.layer.id, range, add); }
+    double-clicked => { root.rename(); }
+    context(x, y) => { Panels.layer-context(root.layer.id, x, y); }
+    if root.layer.has-children: Rectangle {
+        x: root.indent;
+        width: 12px;
+        accessible-role: button;
+        accessible-label: root.layer.name;
+        accessible-expanded: root.layer.expanded;
+        accessible-action-default => { Panels.layer-toggle-expand(root.layer.id); }
+        Glyph {
+            size: 12px;
+            source: root.layer.expanded ? @image-url("icons/chevron-down.svg") : @image-url("icons/chevron-right.svg");
+            ink: arrow.has-hover ? Theme.ink : Theme.control;
+        }
+    }
+    arrow := TouchArea {
+        x: root.indent - 6px;
+        width: 24px;
+        enabled: root.layer.has-children;
+        mouse-cursor: pointer;
+        clicked => { Panels.layer-toggle-expand(root.layer.id); }
+    }
+    Glyph {
+        x: root.indent + 19px;
+        size: 14px;
+        source: root.layer.icon;
+        ink: root.layer.selected ? Theme.ink : root.agent ? root.ink : Theme.ink-2;
+        opacity: root.layer.visible ? 1 : 0.6;
+    }
+    name := BodyText {
+        visible: !root.layer.editing;
+        x: root.indent + 40px;
+        width: max(0px, root.edge - self.x - 6px - root.ends);
+        height: parent.height;
+        text: root.layer.name;
+        font-weight: root.layer.selected || root.agent ? Theme.weight-semibold : Theme.weight-regular;
+        color: root.ink;
+    }
+    if root.layer.editing: Rectangle {
+        x: root.indent + 34px;
+        y: 2px;
+        width: max(24px, root.edge - self.x - 4px);
+        height: parent.height - 4px;
+        border-radius: Corner.small;
+        border-width: 2px;
+        border-color: Theme.accent;
+        background: Theme.panel;
+        RowNameField {
+            x: 6px;
+            width: parent.width - 12px;
+            label: Panels.layer-name-label;
+            name: root.layer.name;
+            done(text) => { Panels.layer-rename(root.layer.id, text); }
+        }
+    }
+    if root.agent && !root.layer.editing: AgentTile {
+        x: root.edge - 26px - (root.ends - 22px);
+        y: 7px;
+        size: 18px;
+        agent: root.layer.agent;
+    }
+    lock := RoundButton {
+        x: root.edge - 26px - (root.near || !root.layer.visible ? 22px : 0px);
+        y: 5px;
+        size: 22px;
+        icon-size: 12px;
+        tab-stop: false;
+        visible: !root.layer.editing;
+        opacity: root.layer.locked || root.near ? 1 : 0;
+        label: root.layer.lock-label;
+        icon: root.layer.locked ? @image-url("icons/lock.svg") : @image-url("icons/lock-open.svg");
+        clicked => { Panels.layer-toggle-lock(root.layer.id); }
+    }
+    eye := RoundButton {
+        x: root.edge - 26px;
+        y: 5px;
+        size: 22px;
+        icon-size: 12px;
+        tab-stop: false;
+        visible: !root.layer.editing && (root.near || !root.layer.visible || !root.layer.locked);
+        opacity: !root.layer.visible || root.near ? 1 : 0;
+        label: root.layer.hide-label;
+        icon: root.layer.visible ? @image-url("icons/eye.svg") : @image-url("icons/eye-off.svg");
+        clicked => { Panels.layer-toggle-visible(root.layer.id); }
+    }
+}
+
+/// The rows, the top-level row pinned over them and the arrow keys. A row takes 34 (`ROW_HEIGHT` in
+/// `src/shell/layer_tree.rs`).
+export component LayerTree inherits Rectangle {
+    property <length> pitch: 34px;
+    property <string> dragging;
+    property <length> drag-y;
+    property <length> row-width: tree.content-width - 16px;
+    property <length> edge: tree.width - 16px - tree.content-x;
+    property <int> first: max(0, floor(-tree.content-y / root.pitch));
+    /// So many rows exist. Each keeps its layer until it leaves the screen: row `i` is drawn by slot `i mod slots`.
+    property <int> slots: ceil(self.height / root.pitch) + 2;
+    property <StickyRow> sticky: Panels.sticky-row(-tree.content-y, Panels.layers-seq);
+    property <int> reveal-request: Panels.reveal-request;
+    /// A nested row stops below the pinned one, and a deep row whose name is cut off scrolls sideways to its depth.
+    changed reveal-request => {
+        if (Panels.reveal-index < 0) { return; }
+        if (measure.preferred-width + (Panels.reveal-level - 1) * 14px + 80px > tree.width - 16px) {
+            tree.content-x = -min(max(0, Panels.reveal-level - 2) * 14px, Panels.layers-extra-width);
+        } else {
+            tree.content-x = 0px;
+        }
+        if (root.sticky.index == Panels.reveal-index) { return; }
+        self.show-row(Panels.reveal-index * root.pitch, Panels.reveal-level > 1 ? root.pitch : 0px);
+    }
+    function show-row(top: length, pinned: length) {
+        if (top - pinned < -tree.content-y) {
+            tree.content-y = -max(0px, top - pinned);
+        } else if (top + root.pitch > tree.height - tree.content-y) {
+            tree.content-y = tree.height - top - root.pitch;
+        }
+    }
+    clip: true;
+    accessible-role: AccessibleRole.tree;
+    accessible-label: Panels.layers-label;
+    measure := StrongText { visible: false; text: Panels.reveal-name; }
+    tree-keys := FocusScope {
+        width: parent.width;
+        height: parent.height;
+        focus-on-click: false;
+        key-pressed(event) => {
+            if (event.modifiers.control || event.modifiers.meta || event.modifiers.alt || event.modifiers.shift) { return reject; }
+            let key = event.text == Key.DownArrow ? 0 : event.text == Key.UpArrow ? 1
+                : event.text == Key.RightArrow ? 2 : event.text == Key.LeftArrow ? 3
+                : event.text == Key.Home ? 4 : event.text == Key.End ? 5
+                : event.text == Key.Return ? 6 : -1;
+            if (key >= 0 && Panels.layer-key(key)) { return accept; }
+            reject
+        }
+        tree := Flickable {
+            width: parent.width;
+            height: parent.height;
+            mouse-drag-pan-enabled: false;
+            content-width: self.width + Panels.layers-extra-width;
+            content-height: Panels.layers.length * root.pitch + 8px;
+            content-y <=> Panels.layers-scroll;
+            // A search or a folded layer leaves no gap at the end.
+            property <length> last: min(0px, self.height - self.content-height);
+            changed last => { if (self.content-y < self.last) { self.content-y = self.last; } }
+            content-x <=> Panels.layers-scroll-x;
+            // The menu belongs to the list, not only to its rows.
+            TouchArea {
+                x: 0;
+                y: 0;
+                width: max(tree.width, tree.content-width);
+                height: max(tree.height, tree.content-height);
+                pointer-event(event) => {
+                    if (event.kind == PointerEventKind.down && event.button == PointerEventButton.right) {
+                        Panels.layer-context("", self.absolute-position.x + self.mouse-x, self.absolute-position.y + self.mouse-y);
+                    }
+                }
+            }
+            for slot in root.slots: place := Rectangle {
+                property <int> index: root.first + mod(slot - root.first, root.slots);
+                x: 8px;
+                y: self.index * root.pitch;
+                width: root.row-width;
+                height: root.pitch;
+                if place.index < Panels.layers.length: LayerRow {
+                    x: 0px;
+                    y: 0px;
+                    // It ends at the panel's edge however far the list reaches sideways.
+                    width: root.edge;
+                    edge: root.edge;
+                    layer: Panels.layers[place.index];
+                    focused: tree-keys.has-focus && Panels.focused-layer == self.layer.id && !self.layer.selected;
+                    pressed(range, add) => {
+                        tree-keys.focus();
+                        Panels.layer-click(self.layer.id, range, add);
+                    }
+                    rename => { Panels.layer-rename-start(self.layer.id); }
+                    dragged(y) => {
+                        root.dragging = self.layer.id;
+                        root.drag-y = place.y + y;
+                    }
+                    dropped(y) => {
+                        if (root.dragging != "" && root.dragging == self.layer.id) { Panels.layer-drop(self.layer.id, (place.y + y) / 1px); }
+                        root.dragging = "";
+                    }
+                }
+            }
+            if root.dragging != "": DropLine {
+                x: 8px;
+                y: round(root.drag-y / root.pitch) * root.pitch - 2px;
+                width: root.row-width;
+            }
+        }
+        if root.sticky.index >= 0: Rectangle {
+            x: 0;
+            y: root.sticky.offset;
+            width: parent.width;
+            height: root.pitch;
+            background: Theme.panel;
+            Rectangle { y: parent.height - 1px; height: 1px; background: Theme.line; }
+            // Nothing under the pinned row takes its presses.
+            TouchArea { }
+            LayerRow {
+                x: 8px;
+                y: 0px;
+                width: parent.width - 16px;
+                layer: Panels.layers[root.sticky.index];
+                pressed(range, add) => {
+                    tree-keys.focus();
+                    Panels.layer-click(self.layer.id, range, add);
+                }
+                // The name is typed on the layer's own row, which the list scrolls back to.
+                rename => {
+                    tree.content-y = -root.sticky.index * root.pitch;
+                    Panels.layer-rename-start(self.layer.id);
+                }
+            }
+        }
+    }
+    if Panels.layers.length == 0 && Panels.layers-query != "": Rectangle {
+        y: 24px;
+        height: nothing.preferred-height;
+        nothing := EmptyState {
+            icon: @image-url("icons/search-x.svg");
+            text: Lang.t("native", "panelNoLayersFound", "No layer has that name");
+        }
+    }
+}

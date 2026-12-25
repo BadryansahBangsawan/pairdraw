@@ -164,6 +164,13 @@ fn tool_tip(tool: &str, kind: &str) -> String {
     }
 }
 
+fn options_label(tool: &str) -> String {
+    fill_slots(
+        tr("editor", "toolOptions", "{tool} options"),
+        &[("tool", tool)],
+    )
+}
+
 /// Hold threshold for spring-loaded `Z` (`src/app/shell/keyboard/zoom-tool.ts`).
 pub const ZOOM_TOOL_HOLD_MS: u128 = 250;
 
@@ -283,13 +290,15 @@ impl Shell {
                 .find(|(first, chosen)| *first == group[0] && group.contains(chosen))
                 .map_or(group[0], |(_, chosen)| *chosen)
         };
-        let groups = self.toolbar_groups();
+        let groups = self.dock_groups();
         let tools: Vec<ToolButtonData> = groups
             .iter()
             .map(|group| {
                 if app_documents::preferences::TOOLBAR_ACTIONS.contains(&group[0]) {
                     return ToolButtonData {
                         id: group[0].into(),
+                        flyout: group.len() > 1,
+                        options_label: options_label(&super::toolbar::entry_label(group[0])).into(),
                         ..ToolButtonData::default()
                     };
                 }
@@ -306,34 +315,27 @@ impl Shell {
                     },
                     active: group.contains(&tool),
                     flyout: group.len() > 1,
-                    options_label: fill_slots(
-                        tr("editor", "toolOptions", "{tool} options"),
-                        &[("tool", tool_label(group[0]))],
-                    )
-                    .into(),
+                    options_label: options_label(tool_label(group[0])).into(),
                 }
             })
             .collect();
-        // Each button is 30px with 2px between; a flyout adds its 12px chevron.
-        let above = |entry: &str| -> f32 {
-            groups
-                .iter()
-                .take_while(|group| !group.contains(&entry))
-                .map(|group| if group.len() > 1 { 44.0 } else { 32.0 })
-                .sum()
+        // How far along the dock a button starts: 6px of padding, then 42px each with 2px between. The pickers open
+        // over their button; without it over the middle of the tools.
+        let along = |entry: &str| -> f32 {
+            let at = groups.iter().position(|group| group.contains(&entry));
+            6.0 + at.map_or(groups.len() as f32 / 2.0, |at| at as f32) * 44.0
         };
-        // Without its button the picker opens over the bar and the pill above it.
-        let icon_top = if groups.iter().any(|group| group.contains(&"insert-icon")) {
-            6.0 + above("insert-icon")
-        } else {
-            -40.0
+        let bar = window.global::<crate::ToolbarUi>();
+        bar.set_insert_icon_top(along("insert-icon"));
+        bar.set_shape_top(along("SHAPE_WITH_TEXT"));
+        let keys = |id: &str, first: &str| {
+            super::keymap::label(id, Some(first.to_owned())).unwrap_or_default()
         };
-        window
-            .global::<crate::ToolbarUi>()
-            .set_insert_icon_top(icon_top);
-        window
-            .global::<crate::ToolbarUi>()
-            .set_shape_top(6.0 + above("SHAPE_WITH_TEXT"));
+        bar.set_search_keys(keys("command-palette", "⌘K").into());
+        bar.set_sheet_keys(keys("keyboard-shortcuts", "?").into());
+        let frame = window.global::<crate::Frame>();
+        frame.set_left_keys(keys("view-layers-panel", "⌥1").into());
+        frame.set_right_keys(keys("view-properties-panel", "⌥2").into());
         window.set_tools(ModelRc::new(VecModel::from(tools)));
         window.set_toolbar_label(tr("settings", "toolbar", "Toolbar").into());
         self.refresh_canvas_cursor(&window);
@@ -364,10 +366,11 @@ impl Shell {
                     g.iter()
                         .map(|member| FlyoutRow {
                             id: (*member).into(),
-                            label: tool_label(member).into(),
+                            label: super::toolbar::entry_label(member).into(),
                             shortcut: tool_shortcut(member, kind).into(),
-                            icon: tool_icon(member),
-                            checked: selection(g) == *member,
+                            icon: super::toolbar::entry_icon(member),
+                            checked: selection(g) == *member
+                                && !app_documents::preferences::TOOLBAR_ACTIONS.contains(member),
                         })
                         .collect()
                 })
@@ -375,6 +378,7 @@ impl Shell {
             window.set_flyout_rows(ModelRc::new(VecModel::from(rows)));
         }
         window.set_flyout_open(self.flyout_group.is_some());
+        self.follow_empty();
         self.refresh_sh_zoom();
     }
 
@@ -426,7 +430,7 @@ impl Shell {
             return;
         };
         self.eyedropper_dropped();
-        let groups = self.toolbar_groups();
+        let groups = self.dock_groups();
         if let Some(group) = groups.iter().find(|g| g.contains(name)) {
             self.flyout_selected.retain(|(first, _)| *first != group[0]);
             self.flyout_selected.push((group[0], name));
@@ -434,6 +438,10 @@ impl Shell {
         // Space held down gives the picked tool back, not the one before it.
         if let Some(app) = self.app() {
             app.borrow_mut().input.tool_before_space = None;
+        }
+        if *name == "COMMENT" {
+            // The notes are listed in the panel at the right.
+            self.show_properties();
         }
         self.set_tool(name);
     }
@@ -477,30 +485,16 @@ impl Shell {
 
     /// A flyout's chevron: opens its menu, or closes it when it is open.
     pub fn toggle_flyout(&mut self, tool: &str) {
-        let groups = self.toolbar_groups();
-        let group = groups
+        let groups = self.dock_groups();
+        let next = groups
             .iter()
-            .position(|g| g.contains(&tool))
-            .map(|index| (index, groups[index][0]));
-        let next = group.map(|(_, first)| first.to_owned());
+            .find(|group| group.contains(&tool))
+            .map(|group| group[0].to_owned());
         self.flyout_group = if self.flyout_group == next {
             None
         } else {
             next
         };
-        if let (Some((index, _)), Some(window)) = (group, self.window()) {
-            // Each button is 30px with 2px between; a flyout adds its 12px chevron.
-            let y = 12.0
-                + 30.0
-                + 8.0
-                + 8.0
-                + 6.0
-                + groups[..index]
-                    .iter()
-                    .map(|g| 32.0 + if g.len() > 1 { 12.0 } else { 0.0 })
-                    .sum::<f32>();
-            window.set_flyout_y(y);
-        }
         self.refresh_canvas_ui();
     }
 
@@ -825,6 +819,13 @@ impl Shell {
     /// nudge (`bindNudgeKeys`), Space holds the hand. Returns whether the key was consumed.
     pub fn canvas_key(&mut self, event: &ui_commands::KeyEvent) -> bool {
         let Some(app) = self.app() else { return false };
+        if self.replays() {
+            // The copy that plays is not edited; its bar has the keys while it has the focus.
+            if event.key == "Escape" {
+                self.stop_replay();
+            }
+            return true;
+        }
         if event.code == "AltLeft" || event.code == "AltRight" || event.key == "Alt" {
             self.alt_held = true;
             self.refresh_canvas_ui();
@@ -1039,6 +1040,7 @@ impl Shell {
             || self.escape_memory_overlay()
             || self.escape_ui5_overlay()
             || self.escape_u9p2_overlay()
+            || self.close_export_card()
             || self.escape_u9_overlay()
         {
             return true;
@@ -1053,6 +1055,9 @@ impl Shell {
             return true;
         }
         if self.escape_u4_overlay() || self.escape_covering() {
+            return true;
+        }
+        if self.close_over_canvas() {
             return true;
         }
         if self.leave_play() {

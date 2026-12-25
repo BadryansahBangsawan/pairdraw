@@ -1,0 +1,370 @@
+// The questions about a file: unsaved changes, changed on disk, kept work, a paste from another
+// document, and the notice of a failed save.
+
+import { Lang } from "language.slint";
+import { Theme, Type, Radius, Space, Shadow, BodyText, StrongText, SmallText, Glyph, Button, ButtonKind, RoundButton, Segments, TextLink,
+    PictureTile, Dialog, DialogHead, DialogButtons } from "parts/all.slint";
+
+/// What the questions name beyond their words; `src/shell/services.rs` and `home.rs` fill it.
+export global FileAsk {
+    /// The first page of the file a question is about.
+    in property <image> unsaved-picture;
+    in property <image> recovery-picture;
+    /// How much each version of a file changed on disk holds (`48 layers`); empty when it is not known.
+    in property <string> disk-yours;
+    in property <string> disk-theirs;
+    in property <bool> save-busy;
+}
+
+/// A conflicting variable collection or shared style row shown in `ClipboardImportDialog`.
+export struct ClipboardConflictRowData {
+    id: string,
+    name: string,
+    meta: string,
+    kind: string,
+    add-renamed: bool,
+    choice-label: string,
+    /// Both are one colour: what this file has, and what was copied.
+    coloured: bool,
+    here: color,
+    pasted: color,
+}
+
+/// A recovery snapshot row shown in `RecoveryDialog`.
+export struct RecoverySnapshotRowData {
+    id: string,
+    name: string,
+    subtitle: string,
+}
+
+/// The first page of a file, small; a file icon until there is one.
+export component FileThumb inherits Rectangle {
+    in property <image> picture;
+    in property <image> icon: @image-url("icons/file.svg");
+    width: 48px;
+    height: root.picture.width > 0 ? 58px : 48px;
+    border-radius: root.picture.width > 0 ? Radius.field : Radius.card;
+    background: Theme.inset;
+    clip: true;
+    accessible-role: AccessibleRole.none;
+    if root.picture.width > 0: Image {
+        width: 100%;
+        height: 100%;
+        source: root.picture;
+        image-fit: cover;
+        accessible-role: AccessibleRole.none;
+    }
+    if root.picture.width == 0: Glyph { size: 22px; source: root.icon; ink: Theme.ink; }
+}
+
+/// Unsaved changes: 0 save, 1 close without them, 2 stay.
+export component UnsavedDialog inherits Rectangle {
+    in property <string> heading;
+    in property <string> description;
+    in property <string> discard-label;
+    in property <string> cancel-label;
+    in property <string> save-label;
+    callback answer(int);
+    public function focus-save() { root.asked += 1; }
+    /// Counts the times it is to have the keys.
+    property <int> asked;
+    if root.visible: Dialog {
+        property <int> asked: root.asked;
+        changed asked => { self.take-focus(); }
+        label: root.heading;
+        dismiss => { root.answer(2); }
+        confirm => { root.answer(0); }
+        DialogHead {
+            heading: root.heading;
+            detail: root.description;
+            FileThumb { picture: FileAsk.unsaved-picture; }
+        }
+        DialogButtons {
+            buttons: [{ text: root.discard-label }, { text: root.cancel-label }, { text: root.save-label, main: true }];
+            chosen(at) => { root.answer(at == 0 ? 1 : at == 1 ? 2 : 0); }
+        }
+    }
+}
+
+component Version inherits Rectangle {
+    in property <string> title;
+    in property <string> holds;
+    height: 53px;
+    border-radius: Radius.card;
+    background: Theme.inset;
+    VerticalLayout {
+        padding: 10px;
+        spacing: 2px;
+        SmallText { text: root.title; accessible-role: AccessibleRole.text; }
+        StrongText { text: root.holds; accessible-role: AccessibleRole.text; }
+    }
+}
+
+/// The file changed outside the app: 0 load what is on disk, 1 keep what is open. Return keeps it too: loading gives up
+/// what was drawn here.
+export component DiskChangeDialog inherits Rectangle {
+    in property <string> heading;
+    in property <string> description;
+    in property <string> reload-label;
+    in property <string> ignore-label;
+    callback answer(int);
+    public function focus-ignore() { root.asked += 1; }
+    /// Counts the times it is to have the keys.
+    property <int> asked;
+    if root.visible: Dialog {
+        property <int> asked: root.asked;
+        changed asked => { self.take-focus(); }
+        label: root.heading;
+        dismiss => { root.answer(1); }
+        confirm => { root.answer(1); }
+        DialogHead {
+            heading: root.heading;
+            detail: root.description;
+            PictureTile { icon: @image-url("icons/files.svg"); }
+        }
+        if FileAsk.disk-yours != "" && FileAsk.disk-theirs != "": HorizontalLayout {
+            spacing: 8px;
+            Version { title: Lang.t("native", "versionYours", "Yours"); holds: FileAsk.disk-yours; }
+            Version { title: Lang.t("native", "versionTheirs", "Theirs"); holds: FileAsk.disk-theirs; }
+        }
+        DialogButtons {
+            buttons: [{ text: root.ignore-label }, { text: root.reload-label, main: true }];
+            chosen(at) => { root.answer(1 - at); }
+        }
+    }
+}
+
+component ColourTile inherits Rectangle {
+    in property <string> text;
+    in property <color> tint;
+    height: 48px;
+    border-radius: Radius.card;
+    background: Theme.inset;
+    HorizontalLayout {
+        padding-left: 8px;
+        padding-right: 8px;
+        spacing: 10px;
+        VerticalLayout {
+            alignment: center;
+            Rectangle { width: 32px; height: 32px; border-radius: Radius.row; background: root.tint; }
+        }
+        StrongText { text: root.text; horizontal-stretch: 1; accessible-role: AccessibleRole.text; }
+    }
+}
+
+component ConflictRow inherits Rectangle {
+    in property <ClipboardConflictRowData> conflict;
+    callback choose(string);
+    height: 52px;
+    border-radius: Radius.card;
+    background: Theme.inset;
+    HorizontalLayout {
+        padding-left: 12px;
+        padding-right: 8px;
+        spacing: 11px;
+        VerticalLayout {
+            alignment: center;
+            if root.conflict.coloured: Rectangle { width: 22px; height: 22px; border-radius: Radius.check; background: root.conflict.here; }
+            if !root.conflict.coloured: Glyph {
+                source: root.conflict.kind == "TEXT" ? @image-url("icons/type.svg")
+                    : root.conflict.kind == "EFFECT" ? @image-url("icons/sparkles.svg")
+                    : root.conflict.kind == "GRID" ? @image-url("icons/layout-grid.svg") : @image-url("icons/swatch-book.svg");
+            }
+        }
+        VerticalLayout {
+            horizontal-stretch: 1;
+            alignment: center;
+            StrongText { text: root.conflict.name; accessible-role: AccessibleRole.text; }
+            SmallText { text: root.conflict.meta; accessible-role: AccessibleRole.text; }
+        }
+        VerticalLayout {
+            alignment: center;
+            Rectangle {
+                width: 236px;
+                height: 36px;
+                border-radius: self.height / 2;
+                background: Theme.selected;
+                Segments {
+                    width: 100%;
+                    label: root.conflict.choice-label;
+                    items: [{ text: Lang.t("files", "pasteImportUseExisting", "Use existing") }, { text: Lang.t("files", "pasteImportAddRenamed", "Add renamed") }];
+                    selected: root.conflict.add-renamed ? 1 : 0;
+                    chosen(at) => { root.choose(at == 1 ? "add-renamed" : "use-existing"); }
+                }
+            }
+        }
+    }
+}
+
+/// Layers from another document bring variables and styles along: 0 cancel, 1 paste them as they look, 2 import. One name
+/// this file has too is answered with a single press; several get a row each.
+export component ClipboardImportDialog inherits Rectangle {
+    in property <[ClipboardConflictRowData]> conflicts;
+    callback answer(int);
+    callback set-resolution(string, string);
+    property <bool> one: root.conflicts.length == 1;
+    property <ClipboardConflictRowData> only: root.conflicts[0];
+    if root.visible: Dialog {
+        card-width: root.conflicts.length > 1 ? 600px : 340px;
+        label: Lang.t("files", "pasteImportHeading", "Import variables and styles?");
+        dismiss => { root.answer(0); }
+        confirm => { root.answer(2); }
+        DialogHead {
+            heading: root.one ? Lang.fill(Lang.t("native", "existsHereToo", "{name} exists here too"), ["name", root.only.name])
+                : root.conflicts.length > 1 ? Lang.t("files", "pasteImportConflicts", "Already in this document") : Lang.t("files", "pasteImportHeading", "Import variables and styles?");
+            detail: root.one ? (root.only.coloured ? Lang.t("native", "coloursDiffer", "Colours differ") : root.only.meta)
+                : root.conflicts.length > 1 ? Lang.t("files", "pasteImportConflictsHint", "Use the ones this document has, or add the copied ones under a new name.")
+                : Lang.t("files", "pasteImportDescription", "These layers use variables or styles from another document. Import them to keep the layers linked to them, or paste the layers as they look.");
+            PictureTile { icon: @image-url("icons/clipboard.svg"); }
+        }
+        if root.one && root.only.coloured: HorizontalLayout {
+            spacing: 8px;
+            ColourTile { text: Lang.t("native", "thisFile", "This file"); tint: root.only.here; }
+            ColourTile { text: Lang.t("native", "pastedOne", "Pasted"); tint: root.only.pasted; }
+        }
+        if root.conflicts.length > 1: Flickable {
+            height: min(self.content-height, max(110px, root.height - 260px));
+            content-height: rows.preferred-height;
+            rows := VerticalLayout {
+                spacing: 6px;
+                for conflict in root.conflicts: ConflictRow {
+                    conflict: conflict;
+                    choose(resolution) => { root.set-resolution(conflict.id, resolution); }
+                }
+            }
+        }
+        if root.one: DialogButtons {
+            buttons: [{ text: Lang.t("native", "useThisFile", "Use this file"), main: true }, { text: Lang.t("native", "addBoth", "Add both") }];
+            chosen(at) => {
+                root.set-resolution(root.only.id, at == 0 ? "use-existing" : "add-renamed");
+                root.answer(2);
+            }
+        }
+        if root.one: HorizontalLayout {
+            alignment: center;
+            TextLink { text: Lang.t("files", "pasteImportAsIs", "Paste as is"); clicked => { root.answer(1); } }
+        }
+        if !root.one: DialogButtons {
+            buttons: [{ text: Lang.t("common", "cancel", "Cancel") }, { text: Lang.t("files", "pasteImportAsIs", "Paste as is") }, { text: Lang.t("files", "pasteImportConfirm", "Yes, import"), main: true }];
+            chosen(at) => { root.answer(at); }
+        }
+    }
+}
+
+component KeptRow inherits Rectangle {
+    in property <RecoverySnapshotRowData> snapshot;
+    in property <string> discard-label;
+    in property <string> restore-label;
+    callback restore();
+    callback discard();
+    height: 58px;
+    border-radius: Radius.card;
+    background: Theme.inset;
+    accessible-role: groupbox;
+    accessible-label: root.snapshot.name;
+    HorizontalLayout {
+        padding-left: 14px;
+        padding-right: 10px;
+        spacing: 11px;
+        VerticalLayout { alignment: center; Glyph { source: @image-url("icons/file.svg"); } }
+        VerticalLayout {
+            horizontal-stretch: 1;
+            alignment: center;
+            StrongText { text: root.snapshot.name; accessible-role: AccessibleRole.text; }
+            SmallText { text: root.snapshot.subtitle; accessible-role: AccessibleRole.text; }
+        }
+        VerticalLayout { alignment: center; Button { text: root.discard-label; kind: ButtonKind.raised; clicked => { root.discard(); } } }
+        VerticalLayout { alignment: center; Button { text: root.restore-label; kind: ButtonKind.primary; clicked => { root.restore(); } } }
+    }
+}
+
+/// Work kept from a session that ended early. Escape leaves the copies for the next start.
+export component RecoveryDialog inherits Rectangle {
+    in property <string> heading;
+    in property <string> description;
+    in property <[RecoverySnapshotRowData]> snapshots;
+    in property <string> discard-label;
+    in property <string> restore-label;
+    in property <string> close-label;
+    callback restore(string);
+    callback discard(string);
+    callback close();
+    public function focus-dialog() { root.asked += 1; }
+    property <bool> one: root.snapshots.length == 1;
+    /// Counts the times it is to have the keys.
+    property <int> asked;
+    if root.visible: Dialog {
+        property <int> asked: root.asked;
+        changed asked => { self.take-focus(); }
+        card-width: root.one ? 340px : 600px;
+        label: root.heading;
+        dismiss => { root.close(); }
+        DialogHead {
+            heading: root.heading;
+            detail: root.one ? root.snapshots[0].name + "\n" + root.snapshots[0].subtitle : root.description;
+            FileThumb { picture: FileAsk.recovery-picture; icon: @image-url("icons/life-buoy.svg"); }
+        }
+        if !root.one: Flickable {
+            height: min(self.content-height, max(122px, root.height - 220px));
+            content-height: kept.preferred-height;
+            kept := VerticalLayout {
+                spacing: 6px;
+                for snapshot in root.snapshots: KeptRow {
+                    snapshot: snapshot;
+                    discard-label: root.discard-label;
+                    restore-label: root.restore-label;
+                    restore => { root.restore(snapshot.id); }
+                    discard => { root.discard(snapshot.id); }
+                }
+            }
+        }
+        if root.one: DialogButtons {
+            buttons: [{ text: root.discard-label }, { text: root.restore-label, main: true }];
+            chosen(at) => { if (at == 0) { root.discard(root.snapshots[0].id); } else { root.restore(root.snapshots[0].id); } }
+        }
+        if !root.one: DialogButtons {
+            buttons: [{ text: root.close-label }];
+            chosen => { root.close(); }
+        }
+    }
+}
+
+/// A save that failed: a card over the canvas that stays until the file is written, and stops nobody from drawing.
+/// 0 save somewhere else, 1 the problem log, 2 try again.
+export component SaveFailureBanner inherits Rectangle {
+    in property <string> heading;
+    in property <string> detail;
+    in property <string> save-as-label;
+    in property <string> diagnostics-label;
+    callback action(int);
+    height: content.preferred-height;
+    border-radius: Radius.dialog;
+    background: Theme.panel;
+    drop-shadow-color: Shadow.dialog-color;
+    drop-shadow-blur: Shadow.dialog-blur;
+    drop-shadow-offset-y: Shadow.dialog-y;
+    accessible-role: groupbox;
+    accessible-label: root.heading;
+    TouchArea { }
+    content := VerticalLayout {
+        padding: Space.dialog;
+        spacing: 12px;
+        HorizontalLayout {
+            spacing: 8px;
+            DialogHead {
+                horizontal-stretch: 1;
+                heading: root.heading;
+                detail: root.detail;
+                PictureTile { bad: true; icon: @image-url("icons/hard-drive.svg"); }
+            }
+            VerticalLayout {
+                alignment: start;
+                RoundButton { icon: @image-url("icons/activity.svg"); label: root.diagnostics-label; clicked => { root.action(1); } }
+            }
+        }
+        DialogButtons {
+            buttons: [{ text: root.save-as-label }, { text: Lang.t("notifications", "canvasTryAgain", "Try again"), main: true, busy: FileAsk.save-busy }];
+            chosen(at) => { root.action(at == 0 ? 0 : 2); }
+        }
+    }
+}

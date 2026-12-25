@@ -43,9 +43,8 @@ fn headless_app_scroll_pinch_resize_and_raster() {
     assert_eq!((shot.width(), shot.height()), (800, 600));
     let png = render_viewport_png().expect("render viewport png");
     let (_, image) = core_export::decode_raster(&png).expect("decode viewport png");
-    // The canvas is the region under the 44px top bar (`ShellTopBar`: `h-11`), right of the
-    // 266px left sidebar (`aside`: 10px inset, 256px wide).
-    assert_eq!((image.width, image.height), (534, 556));
+    // The canvas fills the window; the islands and panels float over it.
+    assert_eq!((image.width, image.height), (800, 600));
 
     // Slint scroll convention: delta-y negative is wheel down. DOM delta-y = -Slint delta-y =
     // +10, so the TS wheel rule pans by -2 * 10 = -20 (content moves up).
@@ -79,22 +78,22 @@ fn headless_app_scroll_pinch_resize_and_raster() {
     assert!((sx - 400.0).abs() < 1e-9 && (sy - 300.0).abs() < 1e-9);
 
     // A Slint ScaleRotateGestureHandler pinch: started, then +25% scale about canvas point
-    // (400, 300), window point (666, 344) under the top bar and right of the sidebar.
+    // (400, 300), which is the same point of the window.
     let base = app.borrow().viewport;
     let (wx, wy) = base.screen_to_canvas(400.0, 300.0);
     pinch(
         &window,
         0.0,
-        666.0,
-        344.0,
+        400.0,
+        300.0,
         i_slint_core::input::TouchPhase::Started,
     );
     i_slint_backend_testing::mock_elapsed_time(std::time::Duration::from_millis(16));
     pinch(
         &window,
         0.25,
-        666.0,
-        344.0,
+        400.0,
+        300.0,
         i_slint_core::input::TouchPhase::Moved,
     );
     i_slint_backend_testing::mock_elapsed_time(std::time::Duration::from_millis(16));
@@ -114,8 +113,8 @@ fn headless_app_scroll_pinch_resize_and_raster() {
     pinch(
         &window,
         0.0,
-        666.0,
-        344.0,
+        400.0,
+        300.0,
         i_slint_core::input::TouchPhase::Ended,
     );
     i_slint_backend_testing::mock_elapsed_time(std::time::Duration::from_millis(16));
@@ -124,8 +123,8 @@ fn headless_app_scroll_pinch_resize_and_raster() {
     pinch(
         &window,
         0.5,
-        666.0,
-        344.0,
+        400.0,
+        300.0,
         i_slint_core::input::TouchPhase::Moved,
     );
     i_slint_backend_testing::mock_elapsed_time(std::time::Duration::from_millis(16));
@@ -137,8 +136,8 @@ fn headless_app_scroll_pinch_resize_and_raster() {
         .set_size(slint::LogicalSize::new(600.0, 400.0));
     i_slint_backend_testing::mock_elapsed_time(std::time::Duration::from_millis(16));
     let resized = app.borrow().viewport;
-    assert_eq!((resized.width, resized.height), (334.0, 356.0));
+    assert_eq!((resized.width, resized.height), (600.0, 400.0));
     let png = render_viewport_png().expect("render resized viewport png");
     let (_, image) = core_export::decode_raster(&png).expect("decode resized png");
-    assert_eq!((image.width, image.height), (334, 356));
+    assert_eq!((image.width, image.height), (600, 400));
 }

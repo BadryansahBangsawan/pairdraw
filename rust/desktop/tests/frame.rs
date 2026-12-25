@@ -1,0 +1,566 @@
+//! The frame of the window: the canvas fills it, the panels and islands float over it, fold away and come back, and
+//! what they leave free is where "Fit" and split views go. Also the search for everything and what the window says.
+
+use i_slint_backend_testing::{AccessibleRole, ElementHandle, mock_elapsed_time};
+use pairdraw_desktop::storage::LocalStorage;
+use pairdraw_desktop::{
+    Frame, MainWindow, Panels, Panes, Stage, StatesUi, headless_app, headless_shell,
+    headless_window, open_headless_session,
+};
+use slint::platform::{Key, PointerEventButton, WindowEvent};
+use slint::{ComponentHandle as _, LogicalPosition, Model as _, SharedString};
+use std::rc::Rc;
+use std::time::Duration;
+use ui_theme::theme::AppTheme;
+
+fn window() -> Rc<MainWindow> {
+    headless_window().expect("window")
+}
+
+fn wait(ms: u64) {
+    mock_elapsed_time(Duration::from_millis(ms));
+}
+
+fn open_with(size: (f64, f64), storage: LocalStorage) {
+    open_headless_session(None, size.0, size.1, AppTheme::Light, storage).expect("open");
+    assert!(
+        headless_shell()
+            .expect("shell")
+            .borrow_mut()
+            .dispatch("new")
+    );
+    window().set_show_actions(true);
+    wait(20);
+}
+
+fn press(x: f32, y: f32) {
+    let position = LogicalPosition::new(x, y);
+    let window = window();
+    window
+        .window()
+        .dispatch_event(WindowEvent::PointerMoved { position });
+    window.window().dispatch_event(WindowEvent::PointerPressed {
+        position,
+        button: PointerEventButton::Left,
+    });
+}
+
+fn move_to(x: f32, y: f32) {
+    let position = LogicalPosition::new(x, y);
+    window()
+        .window()
+        .dispatch_event(WindowEvent::PointerMoved { position });
+}
+
+fn release(x: f32, y: f32) {
+    let position = LogicalPosition::new(x, y);
+    window()
+        .window()
+        .dispatch_event(WindowEvent::PointerReleased {
+            position,
+            button: PointerEventButton::Left,
+        });
+    wait(20);
+}
+
+fn click(x: f32, y: f32) {
+    press(x, y);
+    release(x, y);
+}
+
+fn key(key: impl Into<SharedString>) {
+    let text = key.into();
+    let window = window();
+    window
+        .window()
+        .dispatch_event(WindowEvent::KeyPressed { text: text.clone() });
+    window
+        .window()
+        .dispatch_event(WindowEvent::KeyReleased { text });
+    wait(20);
+}
+
+/// The box of what shows under a name: x, y, width, height.
+fn find(label: &str) -> Option<(f32, f32, f32, f32)> {
+    ElementHandle::find_by_accessible_label(&*window(), label)
+        .map(|found| (found.absolute_position(), found.size()))
+        .map(|(at, size)| (at.x, at.y, size.width, size.height))
+        .find(|found| found.2 > 0.0 && found.3 > 0.0)
+}
+
+fn click_on(label: &str) {
+    let (x, y, width, height) = find(label).unwrap_or_else(|| panic!("nothing named {label:?}"));
+    click(x + width / 2.0, y + height / 2.0);
+}
+
+fn button_shown(label: &str) -> bool {
+    ElementHandle::find_by_accessible_label(&*window(), label).any(|found| {
+        found.accessible_role() == Some(AccessibleRole::Button) && found.size().width > 0.0
+    })
+}
+
+fn dispatch(id: &str) {
+    assert!(
+        headless_shell().expect("shell").borrow_mut().dispatch(id),
+        "{id}"
+    );
+    wait(20);
+}
+
+/// Draws a layer with a tool, between two points of the window.
+fn draw(tool: &'static str, from: (f32, f32), to: (f32, f32)) {
+    headless_shell().expect("shell").borrow_mut().set_tool(tool);
+    press(from.0, from.1);
+    move_to((from.0 + to.0) / 2.0, (from.1 + to.1) / 2.0);
+    move_to(to.0, to.1);
+    release(to.0, to.1);
+}
+
+fn layers() -> usize {
+    let app = headless_app().expect("app");
+    let app = app.borrow();
+    app.document.graph().get_children(&app.page_id).len()
+}
+
+/// Where the page's layers lie in the window: left, top, right, bottom.
+fn drawing() -> (f64, f64, f64, f64) {
+    let app = headless_app().expect("app");
+    let app = app.borrow();
+    let graph = app.document.graph();
+    let mut found = (f64::MAX, f64::MAX, f64::MIN, f64::MIN);
+    for id in graph.get_children(&app.page_id) {
+        let bounds = graph.axis_aligned_world_bounds(graph.node(&id).expect("layer"));
+        let from = app.viewport.canvas_to_screen(bounds.x, bounds.y);
+        let to = (app.viewport).canvas_to_screen(bounds.x + bounds.width, bounds.y + bounds.height);
+        found = (
+            found.0.min(from.0),
+            found.1.min(from.1),
+            found.2.max(to.0),
+            found.3.max(to.1),
+        );
+    }
+    found
+}
+
+fn the_canvas_fills_the_window_and_the_floating_parts_keep_their_presses() {
+    open_with((1440.0, 900.0), LocalStorage::memory());
+    let window = window();
+    assert_eq!((window.get_canvas_x(), window.get_canvas_y()), (0.0, 0.0));
+    assert_eq!(
+        (window.get_canvas_width(), window.get_canvas_height()),
+        (1440.0, 900.0)
+    );
+    // Just beside the left panel, between the islands and right above the dock: all of it is canvas.
+    for (count, (x, y)) in [(292.0, 100.0), (420.0, 20.0), (700.0, 780.0)]
+        .into_iter()
+        .enumerate()
+    {
+        draw("RECTANGLE", (x, y), (x + 40.0, y + 30.0));
+        assert_eq!(layers(), count + 1, "at {x}, {y}");
+    }
+    // On a panel, an island and the dock nothing is drawn.
+    for (x, y) in [
+        (140.0, 700.0),
+        (1300.0, 700.0),
+        (1300.0, 860.0),
+        (720.0, 838.0),
+    ] {
+        draw("RECTANGLE", (x, y), (x + 5.0, y + 5.0));
+        assert_eq!(layers(), 3, "at {x}, {y}");
+    }
+}
+
+fn fit_uses_what_the_panels_leave_free() {
+    open_with((1440.0, 900.0), LocalStorage::memory());
+    draw("FRAME", (300.0, 100.0), (1100.0, 700.0));
+    dispatch("view.zoomFit");
+    let inside = |left: f64, right: f64| {
+        let (x, y, to_x, to_y) = drawing();
+        assert!(
+            x >= left && to_x <= right,
+            "{x} to {to_x} in {left} to {right}"
+        );
+        assert!(y >= 78.0 && to_y <= 818.0, "{y} to {to_y}");
+        assert!(
+            ((x + to_x) / 2.0 - (left + right) / 2.0).abs() < 1.0,
+            "in the middle"
+        );
+    };
+    inside(288.0, 1144.0);
+    // The drawing stays where it is when a panel folds away, and the next fit has its room.
+    let before = drawing();
+    dispatch("view-layers-panel");
+    assert_eq!(drawing(), before);
+    dispatch("view.zoomFit");
+    inside(80.0, 1144.0);
+    dispatch("view-properties-panel");
+    dispatch("view.zoomSelection");
+    inside(80.0, 1360.0);
+}
+
+fn each_panel_folds_away_and_comes_back_and_a_restart_keeps_it() {
+    let storage = LocalStorage::memory();
+    open_with((1440.0, 900.0), storage.clone());
+    let frame = || {
+        let window = window();
+        let frame = window.global::<Frame>();
+        (frame.get_left_shown(), frame.get_right_shown())
+    };
+    assert_eq!(frame(), (true, true));
+    // Their keys, ⌥1 and ⌥2.
+    let alt = |name: &str| {
+        let shell = headless_shell().expect("shell");
+        let event = ui_commands::KeyEvent {
+            key: name.to_owned(),
+            code: format!("Digit{name}"),
+            alt_key: true,
+            ..ui_commands::KeyEvent::default()
+        };
+        assert!(shell.borrow_mut().key_pressed(&event), "⌥{name}");
+    };
+    alt("2");
+    assert_eq!(frame(), (true, false));
+    alt("2");
+    alt("1");
+    assert_eq!(frame(), (false, true));
+    // Its rail brings it back with the tab that was pressed.
+    click_on("Assets");
+    assert_eq!(frame(), (true, true));
+    assert_eq!(window().global::<Panels>().get_view(), "assets");
+    dispatch("view-properties-panel");
+    assert_eq!(frame(), (true, false));
+    click_on("Toggle properties panel");
+    assert_eq!(frame(), (true, true));
+
+    // The edge of the properties: wider to the left, never past its limits, folded below half.
+    let (x, y, width, height) = find("Resize properties").expect("the edge");
+    let (x, y) = (x + width / 2.0, y + height / 2.0);
+    press(x, y);
+    move_to(x - 60.0, y);
+    assert_eq!(window().global::<Frame>().get_right_width(), 324.0);
+    move_to(x - 900.0, y);
+    assert_eq!(window().global::<Frame>().get_right_width(), 480.0);
+    move_to(1436.0, y);
+    assert!(!window().global::<Frame>().get_right_open());
+    move_to(x - 36.0, y);
+    release(x - 36.0, y);
+    assert_eq!(window().global::<Frame>().get_right_width(), 300.0);
+    assert_eq!(frame(), (true, true));
+
+    dispatch("view-layers-panel");
+    let stored = {
+        let shell = headless_shell().expect("shell");
+        let shell = shell.borrow();
+        let workspace = shell.workspace.borrow();
+        workspace
+            .storage
+            .get("pairdraw:editor-layout")
+            .expect("stored")
+    };
+    let mut again = LocalStorage::memory();
+    again.set("pairdraw:editor-layout", &stored);
+    open_with((1440.0, 900.0), again);
+    assert_eq!(frame(), (false, true), "{stored}");
+    assert_eq!(window().global::<Frame>().get_right_width(), 300.0);
+}
+
+fn a_small_window_keeps_everything_inside_and_opens_the_panels_over_the_canvas() {
+    open_with((900.0, 600.0), LocalStorage::memory());
+    let frame = || window().global::<Frame>().get_left_shown();
+    assert!(!frame(), "no panel stands beside the canvas");
+    click_on("Layers");
+    assert!(frame());
+    let (x, y, width, height) = find("Layers and assets").expect("the panel");
+    assert!(x >= 60.0 && y >= 60.0 && x + width <= 900.0 && y + height <= 600.0);
+    // The same button folds it again, and nothing of this is the choice for a wide window.
+    click(36.0, 204.0);
+    assert!(!frame());
+    assert!(window().global::<Frame>().get_left_open());
+    click_on("Toggle properties panel");
+    assert!(window().global::<Frame>().get_right_shown());
+    key(Key::Escape);
+    assert!(
+        !window().global::<Frame>().get_right_shown(),
+        "Escape folds what lies over the canvas"
+    );
+    // Every control of the frame ends inside the window.
+    let preview = window().get_preview_label();
+    for label in [
+        "Home",
+        "New file",
+        preview.as_str(),
+        "Export",
+        "More",
+        "Search or run",
+        "100%",
+        "Move",
+        "Design",
+        "Comment",
+    ] {
+        let (x, y, width, height) = find(label).unwrap_or_else(|| panic!("no {label}"));
+        assert!(
+            x >= 0.0 && y >= 0.0 && x + width <= 900.0 && y + height <= 600.0,
+            "{label}: {x} {y} {width} {height}"
+        );
+    }
+}
+
+fn split_views_stand_between_the_panels() {
+    open_with((1440.0, 900.0), LocalStorage::memory());
+    draw("RECTANGLE", (400.0, 200.0), (500.0, 300.0));
+    let before = drawing();
+    dispatch("view-split-right");
+    let panes: Vec<_> = window().global::<Panes>().get_headers().iter().collect();
+    assert_eq!(panes.len(), 2);
+    assert!(panes[0].x >= 272.0 && panes[0].y == 78.0, "{panes:?}");
+    assert!(panes[1].x + panes[1].width <= 1160.0, "{panes:?}");
+    assert_eq!(
+        panes[1].x - panes[0].x - panes[0].width,
+        8.0,
+        "a gap for the handle"
+    );
+    // The first view's drawing stayed where it was in the window.
+    let app = headless_app().expect("app");
+    let first = *app.borrow().pane_view("pane-1").expect("pane-1").1;
+    assert_eq!(f64::from(panes[0].x) + first.pan_x, 0.0);
+    assert!(before.0 > 0.0);
+    // Folding a panel gives both views its room.
+    dispatch("view-layers-panel");
+    let wider: Vec<_> = window().global::<Panes>().get_headers().iter().collect();
+    assert!(wider[0].x < 100.0 && wider[0].width > panes[0].width);
+}
+
+fn query(text: &str) -> Vec<(String, String, String)> {
+    let shell = headless_shell().expect("shell");
+    if !shell.borrow().palette_is_open() {
+        shell.borrow_mut().open_palette();
+    }
+    shell.borrow_mut().palette_query_edited(text);
+    shell.borrow().palette_found()
+}
+
+fn the_search_finds_commands_layers_and_notes_and_takes_a_value() {
+    open_with((1440.0, 900.0), LocalStorage::memory());
+    draw("RECTANGLE", (400.0, 200.0), (500.0, 300.0));
+    let app = headless_app().expect("app");
+    let selected = app.borrow().editor.state.selected_ids[0].clone();
+    // A layer by its name, and a command beside it.
+    let found = query("rect");
+    assert!(
+        found
+            .iter()
+            .any(|row| row.0 == "Rectangle 1" && row.1.starts_with("find:")),
+        "{found:?}"
+    );
+    assert!(query("zoom").iter().any(|row| row.0 == "Zoom in"));
+    // The value in the words is the row's, and Enter applies it as one step.
+    let found = query("round the corners, 20");
+    assert_eq!(
+        (found[0].0.as_str(), found[0].2.as_str()),
+        ("Round the corners", "20")
+    );
+    window().invoke_palette_run_highlighted();
+    wait(20);
+    let radius = || {
+        let app = app.borrow();
+        let node = app.document.graph().node(&selected).expect("layer");
+        node.corner_radius.value().copied()
+    };
+    assert_eq!(radius(), Some(20.0));
+    dispatch("edit.undo");
+    assert_eq!(radius().unwrap_or_default(), 0.0);
+    // Without a selection there is nothing to round.
+    headless_app()
+        .expect("app")
+        .borrow_mut()
+        .editor
+        .state
+        .selected_ids
+        .clear();
+    assert!(
+        query("round")
+            .iter()
+            .all(|row| !row.1.starts_with("value:"))
+    );
+    // A layer of the list is selected and shown.
+    let found = query("rectangle 1");
+    let at = found
+        .iter()
+        .position(|row| row.1.starts_with("find:"))
+        .expect("the layer");
+    let rows = window().get_palette_rows();
+    let index = rows
+        .iter()
+        .enumerate()
+        .filter(|(_, row)| !row.header)
+        .nth(at)
+        .expect("its row")
+        .0;
+    window().invoke_palette_run_row(index as i32);
+    wait(20);
+    assert_eq!(
+        app.borrow().editor.state.selected_ids,
+        std::slice::from_ref(&selected)
+    );
+}
+
+fn a_deleted_page_comes_back_with_the_undo_of_its_message() {
+    open_with((1440.0, 900.0), LocalStorage::memory());
+    window().global::<Panels>().invoke_add_page();
+    key(Key::Escape);
+    let pages = || window().global::<Panels>().get_pages().row_count();
+    assert_eq!(pages(), 2);
+    let second = window()
+        .global::<Panels>()
+        .get_pages()
+        .row_data(1)
+        .expect("a page")
+        .id;
+    window().global::<Panels>().invoke_delete_page(second);
+    wait(20);
+    assert_eq!(pages(), 1);
+    assert!(find("Deleted Page 2").is_some());
+    click_on("Undo");
+    assert_eq!(pages(), 2);
+    assert!(find("Deleted Page 2").is_none());
+}
+
+fn an_empty_page_says_how_to_start_and_lets_a_drag_through() {
+    open_with((1440.0, 900.0), LocalStorage::memory());
+    assert!(window().global::<StatesUi>().get_empty());
+    let (x, y, width, height) = find("Draw a frame").expect("the hint");
+    let middle = (x + width / 2.0, y + height / 2.0);
+    draw("FRAME", middle, (middle.0 + 120.0, middle.1 + 120.0));
+    assert_eq!(layers(), 1);
+    assert!(!window().global::<StatesUi>().get_empty());
+    assert!(find("Draw a frame").is_none());
+}
+
+fn a_damaged_file_says_so_and_closes() {
+    open_with((1440.0, 900.0), LocalStorage::memory());
+    let folder = std::env::temp_dir().join(format!("pairdraw-frame-{}", std::process::id()));
+    std::fs::create_dir_all(&folder).expect("a folder");
+    let file = folder.join("Kopi Senja.fig");
+    std::fs::write(&file, b"torn").expect("a file");
+    headless_shell()
+        .expect("shell")
+        .borrow_mut()
+        .open_path(&file.to_string_lossy());
+    wait(20);
+    assert_eq!(
+        window().global::<StatesUi>().get_damaged_title(),
+        "Kopi Senja.fig is damaged"
+    );
+    assert!(button_shown("Show file"));
+    click_on("Show file");
+    assert!(find("Kopi Senja.fig is damaged").is_some());
+    window().global::<StatesUi>().invoke_damaged_closed();
+    wait(20);
+    assert!(find("Kopi Senja.fig is damaged").is_none());
+    std::fs::remove_dir_all(&folder).expect("cleaned up");
+}
+
+fn the_first_steps_go_on_as_the_person_does_them() {
+    open_with((1440.0, 900.0), LocalStorage::memory());
+    let step = || window().global::<StatesUi>().get_learn_step();
+    assert_eq!(step(), 0, "only the app's own windows teach");
+    headless_shell()
+        .expect("shell")
+        .borrow_mut()
+        .start_learning();
+    assert_eq!(step(), 1);
+    draw("RECTANGLE", (400.0, 200.0), (500.0, 300.0));
+    assert_eq!(step(), 2);
+    draw("FRAME", (600.0, 200.0), (800.0, 500.0));
+    assert_eq!(step(), 3);
+    click_on("Skip the first steps");
+    assert_eq!(step(), 0);
+    headless_shell()
+        .expect("shell")
+        .borrow_mut()
+        .start_learning();
+    assert_eq!(step(), 0, "put away for good");
+}
+
+fn the_dock_of_the_preview_goes_from_screen_to_screen() {
+    open_with((1440.0, 900.0), LocalStorage::memory());
+    draw("FRAME", (900.0, 150.0), (1100.0, 500.0));
+    draw("FRAME", (400.0, 150.0), (600.0, 500.0));
+    dispatch("toggle-preview");
+    let stage = || {
+        let window = window();
+        let stage = window.global::<Stage>();
+        let names: Vec<String> = stage.get_frames().iter().map(Into::into).collect();
+        (names, stage.get_at())
+    };
+    // As they lie, from left to right; the selected frame plays.
+    assert_eq!(
+        stage(),
+        (vec!["Frame 2".to_owned(), "Frame 1".to_owned()], 0)
+    );
+    click_on("Next screen");
+    assert_eq!(stage().1, 1);
+    click_on("Frame 2");
+    assert_eq!(stage().1, 0);
+    click_on("Back to the editor");
+    assert!(!headless_shell().expect("shell").borrow().playing());
+}
+
+/// One test, because the testing backend and the window of a session belong to one thread.
+#[test]
+fn frame() {
+    let only = std::env::var("FRAME_ONLY").unwrap_or_default();
+    let cases: &[(&str, fn())] = &[
+        (
+            "the_canvas_fills_the_window_and_the_floating_parts_keep_their_presses",
+            the_canvas_fills_the_window_and_the_floating_parts_keep_their_presses,
+        ),
+        (
+            "fit_uses_what_the_panels_leave_free",
+            fit_uses_what_the_panels_leave_free,
+        ),
+        (
+            "each_panel_folds_away_and_comes_back_and_a_restart_keeps_it",
+            each_panel_folds_away_and_comes_back_and_a_restart_keeps_it,
+        ),
+        (
+            "a_small_window_keeps_everything_inside_and_opens_the_panels_over_the_canvas",
+            a_small_window_keeps_everything_inside_and_opens_the_panels_over_the_canvas,
+        ),
+        (
+            "split_views_stand_between_the_panels",
+            split_views_stand_between_the_panels,
+        ),
+        (
+            "the_search_finds_commands_layers_and_notes_and_takes_a_value",
+            the_search_finds_commands_layers_and_notes_and_takes_a_value,
+        ),
+        (
+            "a_deleted_page_comes_back_with_the_undo_of_its_message",
+            a_deleted_page_comes_back_with_the_undo_of_its_message,
+        ),
+        (
+            "an_empty_page_says_how_to_start_and_lets_a_drag_through",
+            an_empty_page_says_how_to_start_and_lets_a_drag_through,
+        ),
+        (
+            "a_damaged_file_says_so_and_closes",
+            a_damaged_file_says_so_and_closes,
+        ),
+        (
+            "the_first_steps_go_on_as_the_person_does_them",
+            the_first_steps_go_on_as_the_person_does_them,
+        ),
+        (
+            "the_dock_of_the_preview_goes_from_screen_to_screen",
+            the_dock_of_the_preview_goes_from_screen_to_screen,
+        ),
+    ];
+    let failed: Vec<&str> = cases
+        .iter()
+        .filter(|(name, _)| name.contains(&only))
+        .filter(|(_, case)| std::panic::catch_unwind(case).is_err())
+        .map(|(name, _)| *name)
+        .collect();
+    assert!(failed.is_empty(), "failed: {failed:?}");
+}

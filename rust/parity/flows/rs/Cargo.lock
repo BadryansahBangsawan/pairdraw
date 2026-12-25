@@ -240,6 +240,17 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "6c7a9e344b352bef7873e51ff425c2f90d5aa2a252db2b84289c93ff30beb3d7"
 
 [[package]]
+name = "app-agent-steps"
+version = "0.1.0"
+dependencies = [
+ "app-presence",
+ "core-editor",
+ "indexmap",
+ "pairdraw-scene-graph",
+ "serde_json",
+]
+
+[[package]]
 name = "app-browser"
 version = "0.1.0"
 dependencies = [
@@ -354,6 +365,13 @@ dependencies = [
  "js-value",
  "pairdraw-scene-graph",
  "valibot",
+]
+
+[[package]]
+name = "app-presence"
+version = "0.1.0"
+dependencies = [
+ "serde_json",
 ]
 
 [[package]]
@@ -5766,6 +5784,7 @@ dependencies = [
 name = "pairdraw-desktop"
 version = "0.1.0"
 dependencies = [
+ "app-agent-steps",
  "app-browser",
  "app-clipboard",
  "app-collab-extras",
@@ -5774,6 +5793,7 @@ dependencies = [
  "app-editor-extras",
  "app-icons",
  "app-libraries",
+ "app-presence",
  "base64 0.23.1",
  "block2 0.6.2",
  "canvas-input",
@@ -5855,6 +5875,7 @@ dependencies = [
 name = "pairdraw-desktop-ui"
 version = "0.1.0"
 dependencies = [
+ "i-slint-core",
  "slint",
  "slint-build",
  "ui-commands",
@@ -5966,6 +5987,7 @@ dependencies = [
 name = "pairdraw-mcp-server"
 version = "0.22.5"
 dependencies = [
+ "app-presence",
  "axum",
  "base64 0.22.1",
  "chrono",

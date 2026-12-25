@@ -12,7 +12,10 @@ steps:
   - expect: doc
   - menu: [Object, Create instance]
   - expect: doc
-  - click: { role: button, label: Design }
+  - web:
+      - click: { role: button, label: Design }
+  - native:
+      - click: { role: tab, label: Design }
   - click: { role: textbox, label: Fill, region: Fill }
   - key: secondary-a
   - type: FF0000

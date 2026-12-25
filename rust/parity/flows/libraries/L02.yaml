@@ -10,7 +10,10 @@ steps:
   - pointer: { drag: [[100, 100], [220, 180]] }
   - key: v
   - key: secondary-alt-k
-  - click: { role: button, label: Assets }
+  - web:
+      - click: { role: button, label: Assets }
+  - native:
+      - click: { role: tab, label: Assets }
   - click: { role: button, label: Manage libraries }
   - click: { role: button, label: Publish library }
   - click: { role: textbox, label: Library ID }
@@ -19,10 +22,16 @@ steps:
   - click: { role: textbox, label: Library name }
   - key: secondary-a
   - type: Acme UI
-  - click: { role: button, label: Publish library }
+  - web:
+      - click: { role: button, label: Publish library }
+  - native:
+      - click: { role: button, label: Publish 1 change }
   - save: { as: source.fig }
   - reopen: consumer.fig
-  - click: { role: button, label: Assets }
+  - web:
+      - click: { role: button, label: Assets }
+  - native:
+      - click: { role: tab, label: Assets }
   - click: { role: button, label: Manage libraries }
   - click: { role: button, label: Enable library, nth: 1 }
   - key: escape
@@ -32,16 +41,28 @@ steps:
   - save: { as: consumer.fig }
   - reopen: source.fig
   - pointer: { click: [160, 140] }
-  - click: { role: button, label: Design }
+  - web:
+      - click: { role: button, label: Design }
+  - native:
+      - click: { role: tab, label: Design }
   - field: { region: Layout, label: Width, value: 200 }
   - key: escape
-  - click: { role: button, label: Assets }
+  - web:
+      - click: { role: button, label: Assets }
+  - native:
+      - click: { role: tab, label: Assets }
   - click: { role: button, label: Manage libraries }
   - click: { role: button, label: Publish library }
-  - click: { role: button, label: Publish library }
+  - web:
+      - click: { role: button, label: Publish library }
+  - native:
+      - click: { role: button, label: Publish 1 change }
   - reopen: consumer.fig
   - expect: doc
-  - click: { role: button, label: Assets }
+  - web:
+      - click: { role: button, label: Assets }
+  - native:
+      - click: { role: tab, label: Assets }
   - click: { role: button, label: Manage libraries }
   - wait: 500
   - key: escape

@@ -1,10 +1,7 @@
-// The context menu of the canvas, the layers and the pages (`canvas/CanvasMenu.vue`,
-// `PagesPanel.vue`, `ui/menu/menu.ts`, `ui/menu/MenuScrollArea.vue`). `src/shell/context_menu.rs`
-// builds the entries and holds the highlight and the open submenu; this file draws and places them
-// as Reka's popper does.
+// The right-click menu of the canvas, the layers and the pages. `src/shell/context_menu.rs` builds the entries and holds
+// the highlight and the open submenu; this file draws and places them.
 
-import { Tokens } from "theme.slint";
-import { Theme } from "shell-theme.slint";
+import { Theme, Type, Radius, Space, BodyText, SmallText, Glyph, Line, FloatingCard } from "parts/all.slint";
 
 export struct ContextRowData {
     separator: bool,
@@ -14,14 +11,18 @@ export struct ContextRowData {
     /// 7 trash-2, 8 sliders, 9 arrow-up, 10 arrow-down, 11 link-2, 12 unlink-2,
     /// 13 locate-fixed, 14 circle-check, 15 rotate-ccw, 16 eye-off.
     icon: int,
+    /// The entry's own icon, before the numbered one.
+    glyph: image,
+    /// Another entry of the menu has an icon, so this one keeps the room of it.
+    room: bool,
     /// 0 no choice, 1 off, 2 on.
     check: int,
     /// Opens a submenu.
     sub: bool,
     enabled: bool,
-    /// Component purple.
+    /// It makes or changes a component.
     component: bool,
-    /// Drawn in the error colour.
+    /// It deletes.
     danger: bool,
     /// The distance from the first row.
     top: length,
@@ -66,149 +67,93 @@ export global ContextMenuUi {
     callback outside(kind: int, x: length, y: length, button: int);
 }
 
-component MenuRow inherits Rectangle {
+/// A row takes 36 px and a line between groups 11 (`ROW_HEIGHT` and `SEPARATOR_HEIGHT` in `context_menu.rs`).
+component ContextRow inherits Rectangle {
     in property <ContextRowData> data;
     in property <bool> highlighted;
     in property <int> level;
     in property <int> index;
     callback wheel(length);
-    height: root.data.separator ? 9px : 24px;
-    // An elided text asks for no more than its ellipsis, so these measure what the row needs. Slint
-    // rounds a text's width up to a whole pixel: ten times the size keeps the tenths. The widths are
-    // those of the page's weight; the thicker one macOS draws (`Theme.weight-regular`) runs a little
-    // into the space after it.
-    property <length> shortcut-width: shortcut-size.preferred-width / 10;
-    property <length> needed: 16px + label-size.preferred-width / 10
-        + (root.data.icon != 0 ? 22px : 0px)
-        + (root.data.check != 0 ? 20px : 0px)
-        + (root.data.shortcut != "" ? 24px + root.shortcut-width : 0px)
-        + (root.data.sub ? 38px : 0px);
-    min-width: root.data.separator ? 0px : min(308px, root.needed);
+    height: root.data.separator ? 11px : 36px;
+    property <bool> has-icon: root.data.icon != 0 || root.data.glyph.width > 0;
+    property <color> ink: !root.data.enabled ? Theme.disabled : root.data.danger ? Theme.danger-text : Theme.ink;
+    // An elided text asks for no more than its ellipsis, so this measures what the row needs, in the weight of the
+    // highlight, which is the wider one.
+    property <length> needed: 20px + label-size.preferred-width
+        + (root.has-icon || root.data.room ? 25px : 0px)
+        + (root.data.check != 0 ? 24px : 0px)
+        + (root.data.shortcut != "" ? 24px + shortcut-size.preferred-width : 0px)
+        + (root.data.sub ? 26px : 0px);
+    min-width: root.data.separator ? 0px : min(324px, root.needed);
     preferred-width: self.min-width;
-    label-size := Text {
-        x: 0;
-        y: 0;
-        visible: false;
-        text: root.data.label;
-        font-family: Theme.font-ui;
-        font-size: 120px;
-        font-weight: 400;
-        letter-spacing: Theme.tracking * 10;
-        accessible-role: none;
-    }
-    shortcut-size := Text {
-        x: 0;
-        y: 0;
-        visible: false;
-        text: root.data.shortcut;
-        font-family: Theme.font-ui;
-        font-size: 110px;
-        font-weight: 400;
-        letter-spacing: Theme.tracking * 10;
-        accessible-role: none;
-    }
-    if root.data.separator: Rectangle {
-        x: 4px;
-        y: 4px;
-        width: parent.width - 8px;
-        height: 1px;
-        background: Theme.border;
-    }
-    HorizontalLayout {
-        if !root.data.separator: Rectangle {
-            border-radius: Tokens.radius-md;
-            background: !root.highlighted ? transparent
-                : root.data.component ? Theme.component.with-alpha(0.12) : Theme.hover;
-            // Slint has no menu item role that takes a default action on every platform.
-            accessible-role: list-item;
-            // The name a screen reader reads from the row's text, as in the browser.
-            accessible-label: root.data.shortcut == "" ? root.data.label : root.data.label + " " + root.data.shortcut;
-            accessible-enabled: root.data.enabled;
-            accessible-item-selected: root.highlighted;
-            accessible-expandable: root.data.sub;
-            accessible-expanded: root.data.sub && root.level == 0 && ContextMenuUi.sub-row == root.index;
-            accessible-action-default => {
-                if (root.data.enabled) { ContextMenuUi.pick(root.level, root.index); }
+    label-size := BodyText { x: 0px; y: 0px; visible: false; text: root.data.label; font-weight: Theme.weight-semibold; }
+    shortcut-size := SmallText { x: 0px; y: 0px; visible: false; text: root.data.shortcut; }
+    if root.data.separator: Line { x: 10px; width: parent.width - 20px; }
+    if !root.data.separator: Rectangle {
+        y: 1px;
+        height: 34px;
+        border-radius: Radius.menu-row;
+        background: root.highlighted && root.data.enabled ? Theme.inset : transparent;
+        // Slint has no menu item role that takes a default action on every platform.
+        accessible-role: list-item;
+        accessible-label: root.data.shortcut == "" ? root.data.label : root.data.label + " " + root.data.shortcut;
+        accessible-enabled: root.data.enabled;
+        accessible-item-selected: root.highlighted;
+        accessible-expandable: root.data.sub;
+        accessible-expanded: root.data.sub && root.level == 0 && ContextMenuUi.sub-row == root.index;
+        accessible-action-default => {
+            if (root.data.enabled) { ContextMenuUi.pick(root.level, root.index); }
+        }
+        accessible-checkable: root.data.check != 0;
+        accessible-checked: root.data.check == 2;
+        HorizontalLayout {
+            padding-left: 10px;
+            padding-right: 10px;
+            spacing: 10px;
+            if root.has-icon || root.data.room: VerticalLayout {
+                alignment: center;
+                Glyph {
+                    size: 15px;
+                    source: root.data.icon == 0 ? root.data.glyph
+                        : root.data.icon == 1 ? @image-url("icons/pencil.svg")
+                        : root.data.icon == 3 ? @image-url("icons/square-check.svg")
+                        : root.data.icon == 4 ? @image-url("icons/square-dashed.svg")
+                        : root.data.icon == 5 ? @image-url("icons/copy.svg")
+                        : root.data.icon == 6 ? @image-url("icons/clock-fading.svg")
+                        : root.data.icon == 7 ? @image-url("icons/trash-2.svg")
+                        : root.data.icon == 8 ? @image-url("icons/sliders-horizontal.svg")
+                        : root.data.icon == 9 ? @image-url("icons/arrow-up.svg")
+                        : root.data.icon == 10 ? @image-url("icons/arrow-down.svg")
+                        : root.data.icon == 11 ? @image-url("icons/link-2.svg")
+                        : root.data.icon == 12 ? @image-url("icons/unlink-2.svg")
+                        : root.data.icon == 13 ? @image-url("icons/locate-fixed.svg")
+                        : root.data.icon == 14 ? @image-url("icons/circle-check.svg")
+                        : root.data.icon == 15 ? @image-url("icons/rotate-ccw.svg")
+                        : root.data.icon == 16 ? @image-url("icons/eye-off.svg")
+                        : @image-url("icons/trash.svg");
+                    ink: root.data.danger || !root.data.enabled ? root.ink : Theme.ink-2;
+                }
             }
-            accessible-checkable: root.data.check != 0;
-            accessible-checked: root.data.check == 2;
-            // `pl-7` with the check in it.
-            if root.data.check == 2: Image {
-                x: 8px;
-                y: 5px;
-                width: 14px;
-                height: 14px;
-                source: @image-url("icons/check.svg");
-                colorize: Theme.surface;
-                accessible-role: none;
+            BodyText {
+                horizontal-stretch: 1;
+                min-width: 0px;
+                text: root.data.label;
+                font-weight: root.highlighted && root.data.enabled ? Theme.weight-semibold : Theme.weight-regular;
+                color: root.ink;
             }
-            HorizontalLayout {
-                padding-left: root.data.check != 0 ? 28px : 8px;
-                padding-right: root.data.shortcut == "" && !root.data.sub ? 4px : 8px;
-                spacing: 8px;
-                if root.data.icon != 0: VerticalLayout {
-                    alignment: center;
-                    Image {
-                        width: 14px;
-                        height: 14px;
-                        source: root.data.icon == 1 ? @image-url("icons/pencil.svg")
-                            : root.data.icon == 3 ? @image-url("icons/square-check.svg")
-                            : root.data.icon == 4 ? @image-url("icons/square-dashed.svg")
-                            : root.data.icon == 5 ? @image-url("icons/copy.svg")
-                            : root.data.icon == 6 ? @image-url("icons/clock-fading.svg")
-                            : root.data.icon == 7 ? @image-url("icons/trash-2.svg")
-                            : root.data.icon == 8 ? @image-url("icons/sliders-horizontal.svg")
-                            : root.data.icon == 9 ? @image-url("icons/arrow-up.svg")
-                            : root.data.icon == 10 ? @image-url("icons/arrow-down.svg")
-                            : root.data.icon == 11 ? @image-url("icons/link-2.svg")
-                            : root.data.icon == 12 ? @image-url("icons/unlink-2.svg")
-                            : root.data.icon == 13 ? @image-url("icons/locate-fixed.svg")
-                            : root.data.icon == 14 ? @image-url("icons/circle-check.svg")
-                            : root.data.icon == 15 ? @image-url("icons/rotate-ccw.svg")
-                            : root.data.icon == 16 ? @image-url("icons/eye-off.svg")
-                            : @image-url("icons/trash.svg");
-                        colorize: root.data.danger ? Theme.error : Theme.muted;
-                        accessible-role: none;
-                    }
-                }
-                Text {
-                    horizontal-stretch: 1;
-                    text: root.data.label;
-                    vertical-alignment: center;
-                    overflow: root.needed > 308px ? elide : clip;
-                    font-family: Theme.font-ui;
-                    font-size: 12px;
-                    letter-spacing: Theme.tracking;
-                    color: root.data.component ? (root.data.enabled ? Theme.component : Theme.component.with-alpha(0.4))
-                        : root.data.danger ? Theme.error : root.data.enabled ? Theme.surface : Theme.muted.with-alpha(0.5);
-                    accessible-role: none;
-                }
-                if root.data.shortcut != "" || root.data.sub: Rectangle {
-                    // `gap-6` with the row's own 8px spacing, less what the texts may run into.
-                    width: root.data.shortcut != "" ? 2px : 4px;
-                }
-                if root.data.shortcut != "": Text {
-                    width: root.shortcut-width + 2px;
-                    horizontal-alignment: right;
-                    text: root.data.shortcut;
-                    vertical-alignment: center;
-                    font-family: Theme.font-ui;
-                    font-size: 11px;
-                    letter-spacing: Theme.tracking;
-                    color: root.data.component ? Theme.component.with-alpha(0.6) : Theme.muted;
-                    accessible-role: none;
-                }
-                if root.data.sub: VerticalLayout {
-                    horizontal-stretch: 0;
-                    alignment: center;
-                    Image {
-                        width: 14px;
-                        height: 14px;
-                        source: @image-url("icons/chevron-right.svg");
-                        colorize: Theme.muted;
-                        accessible-role: none;
-                    }
-                }
+            if root.data.shortcut != "": SmallText {
+                width: shortcut-size.preferred-width + 1px;
+                horizontal-alignment: right;
+                text: root.data.shortcut;
+                color: root.data.enabled ? Theme.ink-2 : Theme.disabled;
+            }
+            if root.data.check != 0: VerticalLayout {
+                alignment: center;
+                Glyph { size: 14px; source: @image-url("icons/check.svg"); ink: root.data.check == 2 ? Theme.ink : transparent; }
+            }
+            if root.data.sub: VerticalLayout {
+                alignment: center;
+                Glyph { size: 13px; source: @image-url("icons/chevron-right.svg"); }
             }
         }
     }
@@ -236,13 +181,7 @@ component ScrollStrip inherits Rectangle {
     callback step();
     height: 20px;
     background: Theme.panel;
-    Image {
-        width: 12px;
-        height: 12px;
-        source: root.icon;
-        colorize: Theme.muted;
-        accessible-role: none;
-    }
+    Glyph { size: 13px; source: root.icon; }
     touch := TouchArea {
         scroll-event(event) => { accept }
     }
@@ -254,7 +193,7 @@ component ScrollStrip inherits Rectangle {
     }
 }
 
-component MenuPanel inherits Rectangle {
+component MenuPanel inherits FloatingCard {
     in property <[ContextRowData]> rows;
     in property <string> label;
     in property <int> level;
@@ -265,13 +204,8 @@ component MenuPanel inherits Rectangle {
     property <length> max-scroll: max(0px, body.preferred-height - view.height);
     function scroll-to(to: length) { root.scroll = min(max(to, 0px), root.max-scroll); }
 
-    width: min(max(body.preferred-width + 12px, root.narrowest), 320px);
-    height: min(body.preferred-height + 12px, root.tallest);
-    background: Theme.panel;
-    border-radius: Tokens.radius-xl;
-    drop-shadow-color: Theme.floating-shadow-color;
-    drop-shadow-blur: Theme.floating-shadow-blur;
-    drop-shadow-offset-y: Theme.floating-shadow-y;
+    width: min(max(body.preferred-width + 16px, root.narrowest), 340px);
+    height: min(body.preferred-height + 14px, root.tallest);
     accessible-role: groupbox;
     accessible-label: root.label;
 
@@ -299,37 +233,27 @@ component MenuPanel inherits Rectangle {
             // `scroll-py-5`: a row scrolls clear of the chevron strips.
             if (root.rows[root.highlighted].top - 20px < root.scroll) {
                 root.scroll-to(root.rows[root.highlighted].top - 20px);
-            } else if (root.rows[root.highlighted].top + 44px > root.scroll + view.height) {
-                root.scroll-to(root.rows[root.highlighted].top + 44px - view.height);
+            } else if (root.rows[root.highlighted].top + 56px > root.scroll + view.height) {
+                root.scroll-to(root.rows[root.highlighted].top + 56px - view.height);
             }
         }
     }
 
-    // The ring (`ring-1 ring-border`) lies outside the surface.
-    Rectangle {
-        x: -1px;
-        y: -1px;
-        width: root.width + 2px;
-        height: root.height + 2px;
-        border-radius: root.border-radius + 1px;
-        border-width: 1px;
-        border-color: Theme.border;
-    }
     // The padding takes presses, so they do not reach the outside.
     TouchArea {
         scroll-event(event) => { accept }
     }
     view := Rectangle {
-        x: 6px;
-        y: 6px;
-        width: root.width - 12px;
-        height: root.height - 12px;
+        x: 8px;
+        y: 7px;
+        width: root.width - 16px;
+        height: root.height - 14px;
         clip: true;
         body := VerticalLayout {
             y: -root.scroll;
             width: parent.width;
             height: self.preferred-height;
-            for row[index] in root.rows: MenuRow {
+            for row[index] in root.rows: ContextRow {
                 data: row;
                 level: root.level;
                 index: index;
@@ -386,16 +310,16 @@ export component ContextMenuLayer inherits Rectangle {
         }
         // Beside its row, on the other side or from the row's bottom up when it has no room.
         property <length> row-top: ContextMenuUi.sub-row < 0 ? 0px
-            : menu.y + 6px + ContextMenuUi.rows[ContextMenuUi.sub-row].top - menu.scroll;
-        property <length> right-x: menu.x + menu.width - 6px;
-        property <length> left-x: menu.x + 6px - sub.width;
+            : menu.y + ContextMenuUi.rows[ContextMenuUi.sub-row].top - menu.scroll;
+        property <length> right-x: menu.x + menu.width + 4px;
+        property <length> left-x: menu.x - 4px - sub.width;
         sub := MenuPanel {
             visible: ContextMenuUi.sub-row >= 0;
             x: parent.right-x + self.width <= root.width || parent.left-x < 0px
                 ? min(parent.right-x, root.width - self.width) : parent.left-x;
             y: max(0px, min(root.height - self.height,
-                parent.row-top + self.height <= root.height || parent.row-top + 24px - self.height < 0px
-                    ? parent.row-top : parent.row-top + 24px - self.height));
+                parent.row-top + self.height <= root.height || parent.row-top + 50px - self.height < 0px
+                    ? parent.row-top : parent.row-top + 50px - self.height));
             level: 1;
             rows: ContextMenuUi.sub-rows;
             label: ContextMenuUi.sub-label;

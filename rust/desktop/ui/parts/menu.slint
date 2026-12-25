@@ -197,15 +197,16 @@ export component Popover inherits Rectangle {
     property <length> high: root.card-height > 0px ? root.card-height : min(content.preferred-height, root.height - 16px);
     property <length> below: root.anchor-y + root.anchor-height + root.gap;
     accessible-role: AccessibleRole.none;
-    TouchArea {
-        clicked => { root.dismiss(); }
-        scroll-event(event) => { accept }
-    }
     keys := DialogKeys {
         init => { if (!root.bare) { self.focus(); } }
         other(event) => {
             if (event.text == Key.Escape) { root.dismiss(); return accept; }
             reject
+        }
+        // Inside the key scope: under it, the scope would take the first press beside the card for itself.
+        TouchArea {
+            clicked => { root.dismiss(); }
+            scroll-event(event) => { accept }
         }
         Rectangle {
             width: root.card-width;

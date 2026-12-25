@@ -246,11 +246,34 @@ fn tooltips() {
     panels.invoke_action("effect-expand:0".into());
     vars.invoke_pick_open_for("effect-color:0".into(), 300.0);
     desk.do_item("shadow color color/brand");
-    let shadow = desk.at(TextInput, "Shadow color").expect("shadow colour");
-    let field = desk.find(TextInput, "Shadow color").expect("shadow colour");
-    let button = LogicalPosition::new(
-        field.absolute_position().x + field.size().width + 14.0,
-        shadow.y,
+    // The row shows the variable where the code stood, as a fill's row does; its button names it.
+    let middle = |element: &i_slint_backend_testing::ElementHandle| {
+        let (at, size) = (element.absolute_position(), element.size());
+        LogicalPosition::new(at.x + size.width / 2.0, at.y + size.height / 2.0)
+    };
+    // The effects stand under the fills, which follow the same variable.
+    let lowest = |role, start: &str| {
+        use i_slint_backend_testing::ElementRoot as _;
+        window
+            .root_element()
+            .query_descendants()
+            .match_accessible_role(role)
+            .find_all()
+            .iter()
+            .filter(|el| {
+                el.accessible_label()
+                    .is_some_and(|label| label.starts_with(start))
+            })
+            .map(&middle)
+            .max_by(|a, b| a.y.total_cmp(&b.y))
+            .expect("in the properties")
+    };
+    let text = i_slint_backend_testing::AccessibleRole::Text;
+    let shadow = lowest(text, "color/brand · ");
+    let button = lowest(Button, "Apply variable");
+    assert!(
+        (button.y - shadow.y).abs() < 2.0,
+        "{button:?} beside {shadow:?}"
     );
     assert_eq!(tip_at(button), "color/brand");
 
@@ -299,11 +322,15 @@ fn sidebar_views_and_windows() {
     })
     .expect("select the card");
     // The picker opens beside the button that asked for it, wherever the panel's edge is.
+    let found = desk
+        .find(Button, "Apply variable")
+        .expect("the button of a bound side");
+    let right = found.absolute_position().x + found.size().width;
     let button = desk.at(Button, "Apply variable").expect("button");
     desk.click_at(button);
     let vars = desk.vars();
     assert!(vars.get_pick_open());
-    assert_eq!(vars.get_pick_beside(), button.x + 18.0);
+    assert_eq!(vars.get_pick_beside(), right + 10.0);
     let row = desk.at(ListItem, "number card-width").expect("row");
     assert!(row.x > wide - 30.0, "{} beside {wide}", row.x);
     vars.invoke_pick_close();
@@ -354,7 +381,11 @@ fn variables_dialog_and_bindings() {
     pairdraw_desktop::open_headless(&pen.to_string_lossy(), 1280.0, 800.0).expect("open");
 
     // Each part starts from a new document; one that fails does not hide the next.
-    let parts: [(&str, fn()); 19] = [
+    let parts: [(&str, fn()); 20] = [
+        (
+            "the table and what follows a variable",
+            the_table_and_its_layers,
+        ),
         ("collections and modes", collections_and_modes),
         ("groups, search and filter", groups_search_and_filter),
         ("table rows", table_rows),
@@ -389,6 +420,46 @@ fn variables_dialog_and_bindings() {
         .collect();
     let _ = std::fs::remove_dir_all(&dir);
     assert!(failed.is_empty(), "failed: {failed:?}");
+}
+
+/// The table opens without its details; the pill counts the layers of the chosen variable and leads to them.
+fn the_table_and_its_layers() {
+    let desk = Desk::new(true);
+    desk.edit_app(bind_card).expect("a bound card");
+    let card = desk.app.borrow().editor.state.selected_ids.clone();
+    desk.edit_app(|app| {
+        app.editor.set_selected_ids(Vec::new());
+        Ok(())
+    })
+    .expect("nothing selected");
+    desk.open_table();
+    let vars = desk.vars();
+    assert!(!vars.get_details());
+    assert!(
+        desk.at(TextInput, "CSS name").is_err(),
+        "the inspector is a detail"
+    );
+    let modes: Vec<_> = vars.get_modes().iter().map(|mode| mode.icon).collect();
+    assert_eq!(modes, ["sun", "moon"]);
+
+    desk.select("label");
+    assert_eq!(vars.get_used_text(), "", "no layer follows it");
+    desk.select("brand");
+    assert_eq!(vars.get_used_text(), "Used by 1 layer");
+
+    // The rest of the window's buttons stand behind one, and the details open from there.
+    desk.do_button("More for variables");
+    desk.do_item("Details");
+    assert!(vars.get_details());
+    desk.at(TextInput, "CSS name").expect("the inspector");
+    desk.do_button("More for variables");
+    desk.do_item("Filter by type");
+    assert_eq!(vars.get_menu(), "types");
+    desk.key(Key::Escape);
+
+    desk.do_button("Show");
+    assert!(!vars.get_open(), "the layers are in sight");
+    assert_eq!(desk.app.borrow().editor.state.selected_ids, card);
 }
 
 /// Item 1: rename, delete, duplicate, default mode, condition and attribute.
@@ -688,7 +759,7 @@ fn inspector_values() {
     // The formats open over the dialog. A number typed changes the colour with each digit.
     desk.click(Combobox, "Color model").expect("formats");
     let formats: Vec<String> = panels.get_menu_items().iter().map(Into::into).collect();
-    assert_eq!(formats, ["RGB", "HSL", "HSB"]);
+    assert_eq!(formats, ["Hex", "RGB", "HSL", "HSB"]);
     desk.do_item("HSL");
     assert_eq!(paint.get_format(), "hsl");
     desk.click(Spinbox, "Hue").expect("hue");
@@ -1078,10 +1149,11 @@ fn names_that_fit() {
         .expect("kinds")
         .size()
         .width;
-    assert_eq!(width, 112.0, "as the web app has it");
+    assert_eq!(width, 288.0, "the whole width of the picker");
     desk.key(Key::Escape);
 
-    desk.shell.borrow_mut().set_language("de");
+    // The field of the redesign holds the German name whole; the French one is still cut.
+    desk.shell.borrow_mut().set_language("fr");
     panels.invoke_choose_view("assets".into());
     let field = desk
         .at(TextInput, "Search local components")
@@ -1093,7 +1165,7 @@ fn names_that_fit() {
     elapse(std::time::Duration::from_millis(600));
     let tips = window.global::<Tips>();
     assert!(tips.get_open(), "a tip over the search field");
-    assert_eq!(tips.get_label(), "Lokale Komponenten suchen");
+    assert_eq!(tips.get_label(), "Rechercher des composants locaux");
 }
 
 /// Item 5: files in, files out.
@@ -1349,11 +1421,24 @@ fn bindings() {
     desk.window
         .global::<Panels>()
         .invoke_choose_view("design".into());
+    // A side that follows nothing shows its button under the pointer.
+    let side = desk.at(Spinbox, "Width").expect("width");
+    desk.move_to(side);
+    let found = desk
+        .find(Button, "Apply variable")
+        .expect("variable button");
+    let right = found.absolute_position().x + found.size().width;
     desk.click(Button, "Apply variable")
         .expect("variable button");
     assert!(vars.get_pick_open());
-    assert!(vars.get_pick_beside() > 200.0 && vars.get_pick_beside() < 290.0);
+    assert_eq!(vars.get_pick_beside(), right + 10.0);
     vars.invoke_pick_close();
+    // The sizing list shows under the pointer the same way, and is reached there.
+    desk.move_to(side);
+    desk.click(Combobox, "Width").expect("sizing list");
+    let panels = desk.window.global::<Panels>();
+    assert!(panels.get_menu_open());
+    panels.invoke_menu_close();
     vars.invoke_pick_open_for("num:width".into(), 300.0);
     assert_eq!(vars.get_pick_items().row_count(), 3);
     desk.type_text("card");

@@ -1,11 +1,9 @@
-// The controls of the Settings window: every one takes the keyboard, shows the focus it got from
-// it and has a name.
+// The controls of the Settings window, in the look of the shared parts. They are their own because a page scrolls
+// itself to the one the keyboard reaches (`SettingsFocus`), and Rust can ask for one by name.
 
 import { Lang } from "language.slint";
-import { Theme } from "shell-theme.slint";
 import { SelectKeys } from "number-field.slint";
-import { Spinner } from "parts.slint";
-import { Tip } from "tooltip.slint";
+import { Theme, Type, Radius, Motion, Spinner, FocusEdge, Tip, FieldSurface, ButtonKind, ButtonLook } from "parts/all.slint";
 
 export global SettingsFocus {
     /// The focus came with the keyboard, so it shows.
@@ -24,6 +22,8 @@ export global SettingsFocus {
         root.height = height;
         root.moves += 1;
     }
+    /// The page scrolled that control into sight.
+    public function scrolled(by: length) { root.top += by; }
 }
 
 /// What every control here is: Tab reaches it, Return and Space press it, a pointer presses it too.
@@ -61,45 +61,43 @@ export component Pressable inherits FocusScope {
             root.pressed-now();
         }
     }
-    if root.has-focus && SettingsFocus.keyed: Rectangle {
-        x: -3px;
-        y: -3px;
-        width: root.width + 6px;
-        height: root.height + 6px;
-        border-radius: root.ring + 3px;
-        border-width: 2px;
-        border-color: Theme.panel-focus;
-    }
+    if root.has-focus && SettingsFocus.keyed: FocusEdge { corner: root.ring; }
 }
 
 export component Glyph inherits Image {
-    in property <length> size: 16px;
+    in property <length> size: 18px;
     width: self.size;
     height: self.size;
-    colorize: Theme.muted;
+    image-fit: contain;
+    colorize: Theme.ink-2;
     accessible-role: none;
 }
 
 export component Label inherits Text {
     font-family: Theme.font-ui;
-    font-size: 13px;
-    color: Theme.surface;
+    font-size: Type.body;
+    font-weight: Theme.weight-regular;
+    color: Theme.ink;
     vertical-alignment: center;
     accessible-role: none;
 }
 
-/// An outlined or an ink button of 28.
+/// A quiet or an ink button of 34; `raised` on a tinted card.
 export component SetButton inherits Pressable {
     in property <string> text;
     in property <string> name: root.text;
     in property <image> icon;
     in property <bool> has-icon;
     in property <bool> solid;
+    in property <bool> raised;
     in property <bool> busy;
+    in property <length> size: 34px;
+    property <ButtonKind> kind: root.solid ? ButtonKind.primary : root.raised ? ButtonKind.raised : ButtonKind.quiet;
+    property <color> ink: ButtonLook.ink(root.kind, false, root.can-press || root.busy);
     callback clicked();
-    ring: 8px;
+    ring: root.size / 2;
     pressed-now => { root.clicked(); }
-    height: 28px;
+    height: root.size;
     width: row.preferred-width;
     horizontal-stretch: 0;
     accessible-role: button;
@@ -107,43 +105,37 @@ export component SetButton inherits Pressable {
     accessible-enabled: root.can-press;
     accessible-action-default => { if (root.can-press) { root.clicked(); } }
     Rectangle {
-        border-radius: 8px;
-        opacity: root.can-press || root.busy ? 1 : 0.5;
-        border-width: root.solid ? 0px : 1px;
-        border-color: Theme.border;
-        background: root.solid ? (root.hovered ? Theme.surface.with-alpha(0.88) : Theme.surface)
-            : root.hovered ? Theme.hover : Theme.panel;
+        border-radius: self.height / 2;
+        background: !root.can-press && !root.busy ? ButtonLook.off(root.kind) : ButtonLook.fill(root.kind, false, root.hovered);
+        animate background { duration: Motion.press; }
         row := HorizontalLayout {
-            padding-left: root.solid ? 12px : 10px;
-            padding-right: self.padding-left;
-            spacing: 6px;
+            padding-left: root.has-icon || root.busy ? 13px : 16px;
+            padding-right: 16px;
+            spacing: 7px;
             alignment: center;
             if root.busy: VerticalLayout {
                 alignment: center;
-                Spinner { size: 14px; ink: root.solid ? Theme.panel : Theme.surface; }
+                Spinner { size: 15px; ink: root.ink; }
             }
             if root.has-icon && !root.busy: VerticalLayout {
                 alignment: center;
-                Glyph { size: 14px; source: root.icon; colorize: root.solid ? Theme.panel : Theme.surface; }
+                Glyph { size: 15px; source: root.icon; colorize: root.ink; }
             }
-            Label {
-                text: root.text;
-                font-size: 12px;
-                font-weight: Theme.weight-medium;
-                color: root.solid ? Theme.panel : Theme.surface;
-            }
+            Label { text: root.text; font-weight: Theme.weight-semibold; color: root.ink; }
         }
     }
 }
 
-/// An icon that is a button, without a box until the pointer is on it.
+/// An icon that is a button, without a surface until the pointer is on it; `quiet` has one always.
 export component SetIcon inherits Pressable {
     in property <image> icon;
     in property <string> name;
-    in property <length> size: 28px;
-    in property <length> icon-size: 14px;
-    in property <color> ink: Theme.muted;
+    in property <bool> quiet;
+    in property <length> size: 30px;
+    in property <length> icon-size: 15px;
+    in property <color> ink: Theme.ink-2;
     callback clicked();
+    ring: root.size / 2;
     pressed-now => { root.clicked(); }
     width: root.size;
     height: root.size;
@@ -153,9 +145,9 @@ export component SetIcon inherits Pressable {
     accessible-label: root.name;
     accessible-action-default => { root.clicked(); }
     Rectangle {
-        border-radius: 8px;
-        background: root.hovered ? Theme.hover : transparent;
-        Glyph { size: root.icon-size; source: root.icon; colorize: root.hovered ? Theme.surface : root.ink; }
+        border-radius: self.height / 2;
+        background: ButtonLook.fill(root.quiet ? ButtonKind.quiet : ButtonKind.bare, false, root.hovered);
+        Glyph { size: root.icon-size; source: root.icon; colorize: root.hovered || root.quiet ? Theme.ink : root.ink; }
     }
     Tip { label: root.name; hovered: root.hovered; pressed: root.held; focused: root.has-focus && SettingsFocus.keyed; }
 }
@@ -165,10 +157,11 @@ export component SetSwitch inherits Pressable {
     in property <bool> on;
     in property <bool> mixed;
     callback toggled();
-    ring: 9px;
+    property <bool> lit: (root.on || root.mixed) && root.can-press;
+    ring: 12px;
     pressed-now => { root.toggled(); }
-    width: 30px;
-    height: 18px;
+    width: 40px;
+    height: 24px;
     horizontal-stretch: 0;
     vertical-stretch: 0;
     accessible-role: switch;
@@ -179,36 +172,37 @@ export component SetSwitch inherits Pressable {
     accessible-value: root.mixed ? Lang.t("panels", "mixed", "mixed") : "";
     accessible-action-default => { if (root.can-press) { root.toggled(); } }
     Rectangle {
-        border-radius: 9px;
-        opacity: root.can-press ? 1 : 0.45;
-        background: root.on || root.mixed ? Theme.accent : Theme.muted.with-alpha(0.35);
+        border-radius: self.height / 2;
+        border-width: root.lit ? 0px : 1px;
+        border-color: root.can-press ? Theme.control : Theme.disabled;
+        background: root.lit ? Theme.ink : Theme.inset;
+        animate background { duration: Motion.press; }
         Rectangle {
-            x: root.mixed ? 8px : root.on ? 14px : 2px;
-            y: root.mixed ? 8px : 2px;
-            width: 14px;
-            height: root.mixed ? 2px : 14px;
+            x: root.mixed ? 11px : root.on ? 19px : 3px;
+            y: root.mixed ? 11px : 3px;
+            width: 18px;
+            height: root.mixed ? 2px : 18px;
             border-radius: self.height / 2;
-            background: Theme.white;
-            animate x { duration: 120ms * Theme.motion; }
+            background: root.lit ? Theme.accent : root.can-press ? Theme.control : Theme.disabled;
+            animate x { duration: Motion.press; }
         }
     }
 }
 
 /// A field that opens the window's option list over itself, and has the focus back when it closes.
-export component SetSelect inherits Rectangle {
+export component SetSelect inherits FieldSurface {
     in property <string> name;
     in property <string> value;
     in property <string> list;
     in property <bool> can-press: true;
     /// The width that shows all of its value.
-    out property <length> wanted: shown.preferred-width + 38px;
-    height: 28px;
+    out property <length> wanted: shown.preferred-width + 46px;
+    height: 38px;
     horizontal-stretch: 0;
     vertical-stretch: 0;
-    border-radius: 8px;
-    border-width: 1px;
-    border-color: Theme.border;
-    background: touch.has-hover ? Theme.panel-field-hover : Theme.panel-field;
+    enabled: root.can-press;
+    hovered: touch.has-hover;
+    focused: keys.has-focus && SettingsFocus.keyed;
     accessible-role: combobox;
     accessible-label: root.name;
     accessible-value: root.value;
@@ -229,14 +223,15 @@ export component SetSelect inherits Rectangle {
         }
     }
     shown := Label {
-        x: 10px;
-        width: parent.width - 38px;
+        x: 12px;
+        width: parent.width - 42px;
         height: 100%;
         text: root.value;
+        font-weight: Theme.weight-semibold;
         overflow: elide;
     }
     Glyph {
-        x: parent.width - 24px;
+        x: parent.width - 26px;
         size: 14px;
         source: @image-url("icons/chevron-down.svg");
     }
@@ -248,74 +243,69 @@ export component SetSelect inherits Rectangle {
             root.choose();
         }
     }
-    if keys.has-focus && SettingsFocus.keyed: Rectangle {
-        x: -3px;
-        y: -3px;
-        width: root.width + 6px;
-        height: root.height + 6px;
-        border-radius: 11px;
-        border-width: 2px;
-        border-color: Theme.panel-focus;
-    }
 }
 
 export component KeyCap inherits Rectangle {
     in property <string> text;
-    height: 22px;
-    min-width: 22px;
-    border-radius: 6px;
-    border-width: 1px;
-    border-color: Theme.border;
-    background: Theme.panel-field;
+    height: 28px;
+    min-width: 28px;
+    border-radius: Radius.key;
+    background: Theme.inset;
     HorizontalLayout {
-        padding-left: 6px;
-        padding-right: 6px;
+        padding-left: 9px;
+        padding-right: 9px;
         alignment: center;
-        Label { text: root.text; font-size: 12px; font-weight: Theme.weight-medium; }
+        Label { text: root.text; font-size: Type.small; font-weight: Theme.weight-semibold; }
     }
 }
 
-export component SearchField inherits Rectangle {
+export component SearchField inherits FieldSurface {
     in property <string> hint;
     /// It stays where it is when the page scrolls.
     in property <bool> fixed;
     in-out property <string> text <=> input.text;
+    out property <bool> typing: input.has-focus;
     callback edited(string);
-    height: 32px;
+    callback key(KeyEvent) -> bool;
+    key(event) => { return false; }
+    height: 38px;
     vertical-stretch: 0;
-    border-radius: 8px;
-    border-width: input.has-focus ? 1.5px : 1px;
-    border-color: input.has-focus ? Theme.accent : Theme.border;
-    Glyph { x: 10px; size: 14px; source: @image-url("icons/search.svg"); }
+    focused: input.has-focus;
+    hovered: field-touch.has-hover;
+    field-touch := TouchArea { mouse-cursor: MouseCursor.text; clicked => { input.focus(); } }
+    Glyph { x: 12px; size: 15px; source: @image-url("icons/search.svg"); }
     if input.text == "": Label {
-        x: 32px;
-        width: parent.width - 42px;
+        x: 36px;
+        width: parent.width - 46px;
         height: 100%;
         text: root.hint;
         overflow: elide;
-        color: Theme.faint;
+        color: Theme.ink-2;
     }
     input := TextInput {
-        x: 32px;
-        width: parent.width - 62px;
+        x: 36px;
+        width: parent.width - 72px;
         height: 100%;
         single-line: true;
         vertical-alignment: center;
         font-family: Theme.font-ui;
-        font-size: 13px;
-        color: Theme.surface;
+        font-size: Type.body;
+        font-weight: Theme.weight-semibold;
+        color: Theme.ink;
         selection-background-color: Theme.accent.with-alpha(0.35);
         accessible-role: text-input;
         accessible-label: root.hint;
         accessible-value: self.text;
         edited => { root.edited(self.text); }
+        key-pressed(event) => { if (root.key(event)) { return accept; } reject }
         changed has-focus => {
             if (self.has-focus && !root.fixed) { SettingsFocus.moved(root.absolute-position.y, root.height); }
         }
     }
     if input.text != "": SetIcon {
-        x: parent.width - 28px;
-        size: 24px;
+        x: parent.width - 34px;
+        fixed: root.fixed;
+        size: 28px;
         icon: @image-url("icons/x.svg");
         name: Lang.t("native", "clearSearch", "Clear search");
         clicked => {
@@ -325,4 +315,3 @@ export component SearchField inherits Rectangle {
         }
     }
 }
-

@@ -74,6 +74,7 @@ fn export_formats_and_options() {
             layer_names: true,
             layer_ids: false,
         },
+        solid_background: false,
         pdf_clock_millis: Some(1_767_225_600_000),
         pdf_utc_offset_minutes: Some(pairdraw_desktop::export::local_utc_offset_minutes()),
         pdf_pinned_random: None,
@@ -239,33 +240,33 @@ fn import_prompt_code_tab_and_color_models() {
     shell.borrow_mut().set_code_styling("tailwind");
     assert!(!panels.get_code_text().is_empty());
 
-    // Colour picker models match `context.ts`: fill/stroke offer RGB / HSL / HSB / OkHCL
-    // (no Hex in the menu); page background (no okhcl controls) offers RGB / HSL / HSB.
+    // The colour's code comes first since the redesign, then the models of `context.ts`: a paint offers OkHCL too, the
+    // page's background does not.
     panels.invoke_choose_view("design".into());
     shell.borrow_mut().set_properties_tab("design");
     panels.invoke_open_color("fill:0".into(), 300.0);
-    assert_eq!(paint.get_format().as_str(), "rgb");
+    assert_eq!(paint.get_format().as_str(), "hex");
     panels.invoke_open_menu("color-model".into(), 50.0, 400.0, 160.0);
     assert!(panels.get_menu_open());
     let fill_menu: Vec<String> = (0..panels.get_menu_items().row_count())
         .map(|i| panels.get_menu_items().row_data(i).unwrap().to_string())
         .collect();
-    assert_eq!(fill_menu, vec!["RGB", "HSL", "HSB", "OkHCL"]);
-    panels.invoke_menu_pick(1); // HSL
+    assert_eq!(fill_menu, vec!["Hex", "RGB", "HSL", "HSB", "OkHCL"]);
+    panels.invoke_menu_pick(2); // HSL
     assert_eq!(paint.get_format().as_str(), "hsl");
     assert_eq!(
         paint.get_channels().row_data(1).unwrap().label.as_str(),
         "Saturation"
     );
     panels.invoke_open_menu("color-model".into(), 50.0, 400.0, 160.0);
-    panels.invoke_menu_pick(2); // HSB
+    panels.invoke_menu_pick(3); // HSB
     assert_eq!(paint.get_format().as_str(), "hsb");
     assert_eq!(
         paint.get_channels().row_data(2).unwrap().label.as_str(),
         "Brightness"
     );
     panels.invoke_open_menu("color-model".into(), 50.0, 400.0, 160.0);
-    panels.invoke_menu_pick(3); // OkHCL
+    panels.invoke_menu_pick(4); // OkHCL
     assert_eq!(paint.get_format().as_str(), "okhcl");
     assert_eq!(
         paint
@@ -287,7 +288,7 @@ fn import_prompt_code_tab_and_color_models() {
     let page_menu: Vec<String> = (0..panels.get_menu_items().row_count())
         .map(|i| panels.get_menu_items().row_data(i).unwrap().to_string())
         .collect();
-    assert_eq!(page_menu, vec!["RGB", "HSL", "HSB"]);
+    assert_eq!(page_menu, vec!["Hex", "RGB", "HSL", "HSB"]);
     panels.invoke_menu_close();
     panels.invoke_open_color("fill:0".into(), 300.0);
 

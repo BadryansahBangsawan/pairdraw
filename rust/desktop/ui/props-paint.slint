@@ -1,0 +1,155 @@
+// Fill, stroke and the colours of a selection.
+
+import { Lang } from "language.slint";
+import { Space } from "theme.slint";
+import { Comp } from "components-state.slint";
+import { OverrideMark } from "components.slint";
+import { ReorderRow } from "reorder.slint";
+import { Panels, PaintRowData } from "panels-state.slint";
+import { PropSection, PropHead, PropButton, PropNumber, PropSelect, PropField, PropNote, PropPaint, PropSwitch } from "prop-parts.slint";
+import { StyleNameRow } from "props-style.slint";
+
+component PaintList inherits VerticalLayout {
+    in property <string> kind;
+    in property <string> label;
+    in property <string> remove-label;
+    in property <[PaintRowData]> paints;
+    /// Two paints or more mix with each other, which the list of blend modes sets.
+    property <bool> blends: root.kind == "fill" && root.paints.length > 1;
+    for paint in root.paints: ReorderRow {
+        list: root.kind;
+        item: paint.index;
+        VerticalLayout {
+            padding-top: 3px;
+            padding-bottom: 3px;
+            spacing: Space.field;
+            PropPaint {
+                label: root.label;
+                kind-label: paint.kind-label;
+                css: paint.swatch;
+                preview: paint.preview;
+                typed: paint.kind == 0;
+                value: paint.hex;
+                opacity-value: paint.opacity;
+                hex-id: root.kind + "-hex:" + paint.index;
+                opacity-id: root.kind + "-opacity:" + paint.index;
+                binds: paint.kind == 0 ? root.kind + ":" + paint.index : "";
+                has-eye: true;
+                shown: paint.visible;
+                remove-label: root.remove-label;
+                open(y) => { Panels.open-color(root.kind + ":" + paint.index, y); }
+                toggle-shown => { Panels.action(root.kind + "-visible:" + paint.index); }
+                remove => { Panels.action(root.kind + "-remove:" + paint.index); }
+            }
+            if root.blends || (root.kind == "fill" && paint.blend-label != "" && paint.blend-label != Lang.t("panels", "blendModeNormal", "Normal")): PropSelect {
+                label: Lang.t("panels", "blendMode", "Blend mode");
+                value: paint.blend-label;
+                menu: "fill-blend:" + paint.index;
+            }
+        }
+    }
+}
+
+/// The buttons every list of paints or effects has in its heading: a shared style, keeping this as one, and adding.
+export component ListHead inherits PropHead {
+    in property <string> kind;
+    in property <string> group;
+    in property <bool> marked;
+    in property <bool> style-offered;
+    in property <string> style-label;
+    in property <string> add-label;
+    callback add();
+    OverrideMark { group: root.group; on: root.marked; }
+    if root.style-offered: PropButton {
+        asks: true;
+        icon: @image-url("icons/swatch-book.svg");
+        label: root.style-label;
+        menu(x, y, w, h) => { Panels.open-menu("style:" + root.kind, x - 140px, y, 180px); }
+    }
+    PropButton { icon: @image-url("icons/plus.svg"); label: root.add-label; clicked => { root.add(); } }
+}
+
+export component FillSection inherits PropSection {
+    title: Lang.t("panels", "fill", "Fill");
+    ListHead {
+        title: root.title;
+        kind: "fill";
+        group: "fills";
+        marked: Comp.marks.fills;
+        style-offered: Panels.fill-style-visible && !Panels.fill-style-has;
+        style-label: Lang.t("panels", "fillStyle", "Fill style");
+        add-label: Lang.t("panels", "addFill", "Add fill");
+        add => { Panels.action("fill-add"); }
+    }
+    if Panels.creating-style-kind == "fill": StyleNameRow { }
+    if Panels.fill-style-visible && Panels.fill-style-has: PropSelect { label: Lang.t("panels", "fillStyle", "Fill style"); value: Panels.fill-style-label; menu: "style:fill"; }
+    if Panels.fills.length > 0: PaintList { kind: "fill"; label: root.title; remove-label: Lang.t("panels", "removeFill", "Remove fill"); paints: Panels.fills; }
+    if Panels.fills-mixed: PropNote { text: Lang.t("panels", "mixedFillsHelp", "Click + to replace mixed fills"); }
+}
+
+export component StrokeSection inherits PropSection {
+    title: Lang.t("panels", "stroke", "Stroke");
+    ListHead {
+        title: root.title;
+        kind: "stroke";
+        group: "strokes";
+        marked: Comp.marks.strokes;
+        style-offered: Panels.stroke-style-visible && !Panels.stroke-style-has;
+        style-label: Lang.t("panels", "strokeStyle", "Stroke style");
+        add-label: Lang.t("panels", "addStroke", "Add stroke");
+        add => { Panels.action("stroke-add"); }
+    }
+    if Panels.creating-style-kind == "stroke": StyleNameRow { }
+    if Panels.stroke-style-visible && Panels.stroke-style-has: PropSelect { label: Lang.t("panels", "strokeStyle", "Stroke style"); value: Panels.stroke-style-label; menu: "style:stroke"; }
+    if Panels.strokes.length > 0: PaintList { kind: "stroke"; label: root.title; remove-label: Lang.t("panels", "removeStroke", "Remove stroke"); paints: Panels.strokes; }
+    if Panels.strokes-mixed: PropNote { text: Lang.t("panels", "mixedStrokesHelp", "Click + to replace mixed strokes"); }
+    if Panels.strokes.length > 0: HorizontalLayout {
+        spacing: Space.field;
+        if !Panels.stroke-sides-open: PropNumber { label: Lang.t("panels", "strokeWeight", "Stroke weight"); prefix: Lang.t("panels", "width", "Width"); value: Panels.stroke-weight; field-id: "stroke-weight"; }
+        PropSelect { label: Lang.t("panels", "strokeType", "Stroke type"); value: Panels.stroke-align-label; menu: "stroke-align"; }
+    }
+    if Panels.strokes.length > 0 && Panels.stroke-sides-open: VerticalLayout {
+        spacing: Space.field;
+        HorizontalLayout {
+            spacing: Space.field;
+            PropNumber { label: Lang.t("native", "topStroke", "Top stroke weight"); prefix: "T"; value: Panels.stroke-top; field-id: "stroke-top"; }
+            PropNumber { label: Lang.t("native", "rightStroke", "Right stroke weight"); prefix: "R"; value: Panels.stroke-right; field-id: "stroke-right"; }
+        }
+        HorizontalLayout {
+            spacing: Space.field;
+            PropNumber { label: Lang.t("native", "bottomStroke", "Bottom stroke weight"); prefix: "B"; value: Panels.stroke-bottom; field-id: "stroke-bottom"; }
+            PropNumber { label: Lang.t("native", "leftStroke", "Left stroke weight"); prefix: "L"; value: Panels.stroke-left; field-id: "stroke-left"; }
+        }
+    }
+    if Panels.strokes.length > 0 && Panels.stroke-settings-open: VerticalLayout {
+        spacing: Space.field;
+        if Panels.stroke-sides-offered: PropSwitch { text: Lang.t("panels", "strokeSides", "Stroke sides"); checked: Panels.stroke-sides-open; toggled => { Panels.action("stroke-sides-toggle"); } }
+        PropSwitch { text: Lang.t("panels", "strokeDash", "Dashed stroke"); checked: Panels.stroke-dashed; toggled => { Panels.action("stroke-dash-toggle"); } }
+        if Panels.stroke-dashed: HorizontalLayout {
+            spacing: Space.field;
+            PropNumber { label: Lang.t("panels", "strokeDashLength", "Dash"); prefix: self.label; value: Panels.stroke-dash; field-id: "stroke-dash"; }
+            PropNumber { label: Lang.t("panels", "strokeDashGap", "Gap"); prefix: self.label; value: Panels.stroke-gap; field-id: "stroke-gap"; }
+        }
+        HorizontalLayout {
+            spacing: Space.field;
+            PropSelect { label: Lang.t("panels", "strokeCap", "Stroke cap"); value: Panels.stroke-cap-label; menu: "stroke-cap"; }
+            PropSelect { label: Lang.t("panels", "strokeJoin", "Stroke join"); value: Panels.stroke-join-label; menu: "stroke-join"; }
+        }
+        PropNumber { label: Lang.t("panels", "strokeMiterLimit", "Miter limit"); prefix: self.label; value: Panels.stroke-miter-limit; field-id: "stroke-miter"; }
+    }
+}
+
+/// Every colour the selected layers use, each changed in all of them at once.
+export component SelectionColorsSection inherits PropSection {
+    title: Lang.t("panels", "selectionColors", "Selection colors");
+    PropHead { title: root.title; }
+    for colour in Panels.selection-colors: PropPaint {
+        label: root.title;
+        css: colour.swatch;
+        value: colour.hex;
+        opacity-value: colour.opacity;
+        hex-id: "sel-color-hex:" + colour.index;
+        opacity-id: "sel-color-opacity:" + colour.index;
+        open(y) => { Panels.open-color("selcolor:" + colour.index, y); }
+    }
+}

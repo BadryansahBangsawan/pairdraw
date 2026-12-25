@@ -174,7 +174,8 @@ fn reactions(name: &str, scene: &Scene) -> (Vec<Reaction>, Option<&'static str>)
         "trigger-list" => (nav(), Some("proto-trigger")),
         "action-list" => (nav(), Some("proto-action")),
         "destination-list" => (nav(), Some("proto-dest")),
-        "animation-list" => (nav(), Some("proto-transition")),
+        // The three animations are the switch itself; there is no list to open.
+        "animation-list" => (nav(), None),
         "easing-list" => (animated("EASE_OUT", json!({})), Some("proto-easing")),
         "after-delay" => (
             vec![("AFTER_TIMEOUT", 1.0, vec![go("NAVIGATE", instant())])],
@@ -337,29 +338,19 @@ fn click(window: &MainWindow, position: LogicalPosition) {
     wait(20);
 }
 
-/// Scrolls the panel so that the section ends at its bottom, as `scrollIntoView` does.
+/// Scrolls the panel so that a section longer than it ends at its bottom, as `scrollIntoView` does.
 fn show_section(window: &MainWindow, panels: &Panels<'_>) -> Result<(), String> {
-    let position = LogicalPosition::new(130.0, 500.0);
-    window
-        .window()
-        .dispatch_event(WindowEvent::PointerScrolled {
-            position,
-            delta_x: 0.0,
-            delta_y: -10_000.0,
-        });
+    panels.set_design_scroll(0.0);
     wait(500);
-    let heading = || pairdraw_desktop::shot_labels::labelled(window, "Add interaction").next();
-    // A long section has its heading over the panel's top by now.
-    if heading().is_none() {
-        panels.set_design_scroll(panels.get_design_scroll() + 300.0);
-        wait(50);
-    }
-    let heading = heading().ok_or_else(|| "no Prototype section".to_owned())?;
+    let heading = pairdraw_desktop::shot_labels::labelled(window, "Add interaction")
+        .next()
+        .ok_or_else(|| "no Prototype section".to_owned())?;
     // The panel ends at 790, the section 12px under its rows, which start 26.5px under the
     // heading's button.
     let end = 790.0 - 12.0 - 26.5 - window.global::<Proto>().get_body_height();
     let by = end - heading.absolute_position().y;
-    panels.set_design_scroll(panels.get_design_scroll() + by);
+    // A section shorter than the panel stays at its top.
+    panels.set_design_scroll((panels.get_design_scroll() + by).min(0.0));
     wait(300);
     Ok(())
 }
@@ -400,17 +391,28 @@ pub fn show(shell: &Rc<RefCell<shell::Shell>>, name: &str) -> Result<Scene, Stri
         }
         return Ok(scene);
     }
+    // The section stands in the dock's Prototype mode.
+    pairdraw_desktop::shot_labels::labelled(&window, "Prototype")
+        .find(|element| element.accessible_role() == Some(AccessibleRole::Tab))
+        .ok_or_else(|| "no Prototype mode".to_owned())?
+        .invoke_accessible_default_action();
+    wait(50);
     show_section(&window, &panels)?;
     if let Some(kind) = open {
-        let label = window
+        let row = window
             .global::<Proto>()
             .get_rows()
             .iter()
             .find(|row| row.id.starts_with(kind))
-            .map(|row| row.label)
             .ok_or_else(|| format!("no {kind}"))?;
+        // The whole list of a switch stands behind the "..." of its heading.
+        let (label, role) = if row.kind == "heading" {
+            (row.value, AccessibleRole::Button)
+        } else {
+            (row.label, AccessibleRole::Combobox)
+        };
         let select = pairdraw_desktop::shot_labels::labelled(&window, &label)
-            .find(|element| element.accessible_role() == Some(AccessibleRole::Combobox))
+            .find(|element| element.accessible_role() == Some(role))
             .ok_or_else(|| format!("no select {label}"))?;
         let (at, size) = (select.absolute_position(), select.size());
         let position = LogicalPosition::new(at.x + size.width / 2.0, at.y + size.height / 2.0);

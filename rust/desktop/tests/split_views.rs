@@ -110,13 +110,13 @@ fn splits_resizes_activates_and_closes_independent_canvas_views() {
         "{split:?}"
     );
     // The new view has the page and place, not the selection; the first one's drawing stayed
-    // where it was on screen, 32 pixels up in a canvas that begins 32 pixels lower.
+    // where it was on screen: its canvas begins beside the left panel and under the islands.
     {
         let app = app.borrow();
         assert!(app.editor.state.selected_ids.is_empty());
         assert_eq!((app.viewport.pan_x, app.viewport.pan_y), (0.0, 0.0));
         let first = app.pane_view("pane-1").expect("pane-1").1;
-        assert_eq!((first.pan_x, first.pan_y), (0.0, -32.0));
+        assert_eq!((first.pan_x, first.pan_y), (-280.0, -78.0));
     }
 
     // Zooming the active view leaves the other alone.
@@ -126,11 +126,11 @@ fn splits_resizes_activates_and_closes_independent_canvas_views() {
     let place = app.borrow().viewport;
 
     // A press on the first view brings it forward with its own selection and place.
-    press_and_move(&[at(100.0, 132.0)]);
+    press_and_move(&[at(split[0].x + 100.0, 178.0)]);
     let first = headers();
     assert!(first[0].active && !first[1].active);
     assert_eq!(app.borrow().active_pane_id(), "pane-1");
-    assert_eq!(app.borrow().viewport.pan_y, -32.0);
+    assert_eq!(app.borrow().viewport.pan_y, -78.0);
     assert_eq!(
         app.borrow().pane_view("pane-2").expect("pane-2").1,
         &place,
@@ -148,14 +148,16 @@ fn splits_resizes_activates_and_closes_independent_canvas_views() {
         let at = (y * width as usize + x) * 4;
         [rgba[at], rgba[at + 1], rgba[at + 2]]
     };
-    let inside = pixel(200, 240);
-    assert_ne!(inside, pixel(20, 600), "the rectangle, not the page");
+    // Under the left panel lies the page too, but no pane.
+    let inside = pixel(300, 240);
+    assert_ne!(inside, pixel(300, 600), "the rectangle, not the page");
     let (sx, sy) = place.canvas_to_screen(230.0, 240.0);
     let second = (split[1].x as f64 + sx) as usize;
-    assert_eq!(pixel(second, (32.0 + sy) as usize), inside);
+    assert_eq!(pixel(second, (78.0 + sy) as usize), inside);
 
     // The seam: 100 pixels to the right.
-    let seam = split[1].x;
+    // It lies in the gap, 4 pixels before the second pane.
+    let seam = split[1].x - 4.0;
     press_and_move(&[
         at(seam, 400.0),
         at(seam + 50.0, 400.0),
@@ -168,12 +170,13 @@ fn splits_resizes_activates_and_closes_independent_canvas_views() {
     );
     assert!((resized[1].width - (split[1].width - 100.0)).abs() <= 1.0);
     // It stops at the splitter's smallest pane, 12%.
-    let seam = resized[1].x;
+    let seam = resized[1].x - 4.0;
     press_and_move(&[at(seam, 400.0), at(0.0, 400.0)]);
-    let total = split[0].width + split[1].width;
-    assert!((headers()[0].width - total * 0.12).abs() <= 1.0);
-    let seam = headers()[1].x;
-    press_and_move(&[at(seam, 400.0), at(split[1].x, 400.0)]);
+    // Half of the gap of 8 lies at either side of a pane.
+    let total = split[0].width + split[1].width + 16.0;
+    assert!((headers()[0].width + 8.0 - total * 0.12).abs() <= 1.0);
+    let seam = headers()[1].x - 4.0;
+    press_and_move(&[at(seam, 400.0), at(split[1].x - 4.0, 400.0)]);
 
     // The keyboard: Tab reaches the seam, the arrows along the split move it 10%, Shift, Home
     // and End as far as it goes. The arrows across the split do nothing.
@@ -184,7 +187,10 @@ fn splits_resizes_activates_and_closes_independent_canvas_views() {
         window.dispatch_event(WindowEvent::KeyPressed { text: text.clone() });
         window.dispatch_event(WindowEvent::KeyReleased { text });
     };
-    let share = || headers()[0].width / total;
+    let share = || {
+        let panes = headers();
+        (panes[0].width + 8.0) / (panes[1].x + panes[1].width - panes[0].x + 8.0)
+    };
     let before = share();
     press(slint::platform::Key::RightArrow);
     assert_eq!(share(), before, "a press on the seam did not focus it");
@@ -204,10 +210,21 @@ fn splits_resizes_activates_and_closes_independent_canvas_views() {
         position.x + size.width / 2.0,
         position.y + size.height / 2.0,
     )]);
+    // On the way the arrow also moves the edges of the panels, which gives or takes room at the panes' outer sides; the
+    // other arrow moves them back, so that it does not fold one away.
+    let outside = || {
+        let panes = headers();
+        (panes[0].x, panes[1].x + panes[1].width)
+    };
     let reached = (0..200).any(|_| {
         press(slint::platform::Key::Tab);
+        // Per press: a panel at one of its limits does not come back to the width it had.
+        let around = outside();
         press(slint::platform::Key::RightArrow);
-        share() != before
+        if outside() != around {
+            press(slint::platform::Key::LeftArrow);
+        }
+        (share() - before).abs() > 0.02
     });
     assert!(reached, "Tab never reached the seam");
     let near = |percent: f32| {
@@ -248,11 +265,11 @@ fn splits_resizes_activates_and_closes_independent_canvas_views() {
     // Each view keeps the path its pen is drawing (`penState`).
     let points = || app.borrow().editor.pen_shape().map(|(count, _, _)| count);
     let press_pen = |x: f64, y: f64| canvas_drag((x, y), (x, y));
-    let second = f64::from(headers()[1].x);
+    let (first, second) = (f64::from(headers()[0].x), f64::from(headers()[1].x));
     shell.borrow_mut().activate_pane("pane-1");
     shell.borrow_mut().set_tool("PEN");
-    press_pen(60.0, 500.0);
-    press_pen(120.0, 540.0);
+    press_pen(first + 60.0, 500.0);
+    press_pen(first + 120.0, 540.0);
     assert_eq!(points(), Some(2));
     press_pen(second + 60.0, 500.0);
     assert_eq!(app.borrow().active_pane_id(), "pane-2");
@@ -262,7 +279,7 @@ fn splits_resizes_activates_and_closes_independent_canvas_views() {
     assert_eq!(points(), Some(3));
     shell.borrow_mut().activate_pane("pane-1");
     assert_eq!(points(), Some(2), "the first view's path is as it was left");
-    press_pen(180.0, 500.0);
+    press_pen(first + 180.0, 500.0);
     assert_eq!(points(), Some(3));
     // Enter finishes the path in front.
     {

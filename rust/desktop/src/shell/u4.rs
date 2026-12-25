@@ -261,6 +261,60 @@ impl Shell {
         );
     }
 
+    /// A button of a component's own, by the name `U4.component-action` gives it.
+    pub(super) fn component_action(&mut self, id: &str) {
+        let cmd = match id {
+            "combine-as-variants" => "selection.createComponentSet",
+            "detach-instance" => "selection.detachInstance",
+            "go-to-main" => "selection.goToMainComponent",
+            "push-overrides" => "selection.pushInstanceOverrides",
+            "reset-overrides" => "selection.resetInstanceOverrides",
+            "add-variant" => {
+                if let Some(app_rc) = self.app() {
+                    let mut app = app_rc.borrow_mut();
+                    let App {
+                        document, editor, ..
+                    } = &mut *app;
+                    if let Some(nid) = editor.state.selected_ids.first().cloned() {
+                        let _ = editor.add_variant(document.graph_mut(), &nid);
+                        app.dirty = true;
+                    }
+                }
+                self.after_panel_edit();
+                return;
+            }
+            "restore-layer" => {
+                self.with_app(|app| {
+                    let App {
+                        document, editor, ..
+                    } = app;
+                    if let [id] = editor.state.selected_ids.as_slice() {
+                        let id = id.clone();
+                        let _ = editor.restore_replaced_instance_layer(document.graph_mut(), &id);
+                    }
+                });
+                self.after_panel_edit();
+                return;
+            }
+            "reset-layer-overrides" => {
+                if let Some(app_rc) = self.app() {
+                    let mut app = app_rc.borrow_mut();
+                    let App {
+                        document, editor, ..
+                    } = &mut *app;
+                    if let Some(nid) = editor.state.selected_ids.first().cloned() {
+                        let _ = editor.reset_layer_overrides(document.graph_mut(), &nid, None);
+                        app.dirty = true;
+                    }
+                }
+                self.after_panel_edit();
+                return;
+            }
+            _ => return,
+        };
+        self.dispatch(cmd);
+    }
+
     pub fn refresh_u4(&self) {
         {
             let mut st = self.u4.borrow_mut();
@@ -476,62 +530,7 @@ pub fn install(window: &MainWindow, shell: &Rc<RefCell<Shell>>) {
     // Components & Variants
     {
         let with = with.clone();
-        u4.on_component_action(move |id| {
-            with(&|s| {
-                let cmd = match id.as_str() {
-                    "combine-as-variants" => "selection.createComponentSet",
-                    "detach-instance" => "selection.detachInstance",
-                    "go-to-main" => "selection.goToMainComponent",
-                    "push-overrides" => "selection.pushInstanceOverrides",
-                    "reset-overrides" => "selection.resetInstanceOverrides",
-                    "add-variant" => {
-                        if let Some(app_rc) = s.app() {
-                            let mut app = app_rc.borrow_mut();
-                            let App {
-                                document, editor, ..
-                            } = &mut *app;
-                            if let Some(nid) = editor.state.selected_ids.first().cloned() {
-                                let _ = editor.add_variant(document.graph_mut(), &nid);
-                                app.dirty = true;
-                            }
-                        }
-                        s.after_panel_edit();
-                        return;
-                    }
-                    "restore-layer" => {
-                        s.with_app(|app| {
-                            let App {
-                                document, editor, ..
-                            } = app;
-                            if let [id] = editor.state.selected_ids.as_slice() {
-                                let id = id.clone();
-                                let _ = editor
-                                    .restore_replaced_instance_layer(document.graph_mut(), &id);
-                            }
-                        });
-                        s.after_panel_edit();
-                        return;
-                    }
-                    "reset-layer-overrides" => {
-                        if let Some(app_rc) = s.app() {
-                            let mut app = app_rc.borrow_mut();
-                            let App {
-                                document, editor, ..
-                            } = &mut *app;
-                            if let Some(nid) = editor.state.selected_ids.first().cloned() {
-                                let _ =
-                                    editor.reset_layer_overrides(document.graph_mut(), &nid, None);
-                                app.dirty = true;
-                            }
-                        }
-                        s.after_panel_edit();
-                        return;
-                    }
-                    _ => return,
-                };
-                s.dispatch(cmd);
-            });
-        });
+        u4.on_component_action(move |id| with(&|s| s.component_action(&id)));
     }
 
     // Design memory

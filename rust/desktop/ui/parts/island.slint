@@ -18,6 +18,9 @@ export component Island inherits Rectangle {
     height: root.size;
     border-radius: root.size / 2;
     background: root.dark ? Theme.dock : Theme.panel;
+    // Where nothing casts a shadow a hairline parts it from a dark page.
+    border-width: Theme.dark ? 1px : 0px;
+    border-color: Theme.line;
     drop-shadow-color: root.raised ? Shadow.bar-color : root.dark ? transparent : Shadow.island-color;
     drop-shadow-blur: root.raised ? Shadow.bar-blur : Shadow.island-blur;
     drop-shadow-offset-y: root.raised ? Shadow.bar-y : Shadow.island-y;
@@ -42,6 +45,8 @@ export component FloatingPanel inherits Rectangle {
     in property <length> spacing: 8px;
     border-radius: Radius.panel;
     background: Theme.panel;
+    border-width: Theme.dark ? 1px : 0px;
+    border-color: Theme.line;
     drop-shadow-color: Shadow.island-color;
     drop-shadow-blur: Shadow.island-blur;
     drop-shadow-offset-y: Shadow.island-y;
@@ -109,8 +114,9 @@ export component IslandTab inherits Press {
     in property <bool> on;
     in property <bool> unsaved;
     in property <length> longest: 180px;
+    in property <length> narrowest;
     label: root.text;
-    width: words.preferred-width;
+    width: max(words.preferred-width, root.narrowest);
     height: 34px;
     border-radius: self.height / 2;
     background: root.on ? Theme.inset : root.hovered ? Theme.inset.with-alpha(0.6) : transparent;

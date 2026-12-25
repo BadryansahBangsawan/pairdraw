@@ -32,6 +32,11 @@ const RECENT_LIMIT_PRESETS: [f64; 4] = [10.0, 25.0, 50.0, 100.0];
 const SMALL_NUDGE_PRESETS: [f64; 4] = [0.5, 1.0, 2.0, 4.0];
 const BIG_NUDGE_PRESETS: [f64; 5] = [5.0, 8.0, 10.0, 16.0, 20.0];
 const THEMES: [&str; 3] = ["light", "dark", "auto"];
+const ANIMATIONS: [&str; 3] = ["full", "off", "system"];
+
+/// Whether the pointers of the assistants leave a trail, and whether an assistant may ask at a layer.
+pub(crate) const AGENT_TRAILS_KEY: &str = "pairdraw:agents:trails";
+pub(crate) const ASK_ON_CANVAS_KEY: &str = "pairdraw:agents:ask-on-canvas";
 
 /// The kinds of a row, as `SettingsRowData.kind` numbers them.
 mod kind {
@@ -47,6 +52,7 @@ mod kind {
     pub const ACTIONS: i32 = 9;
     pub const ACTION: i32 = 10;
     pub const LINE: i32 = 11;
+    pub const THEME: i32 = 12;
 }
 
 /// The kinds of a group, as `SettingsGroupData.kind` numbers them.
@@ -61,6 +67,7 @@ mod part {
     pub const MORE: i32 = 7;
     pub const ACTION_SEARCH: i32 = 8;
     pub const NOTHING: i32 = 9;
+    pub const SERVER: i32 = 10;
 }
 
 /// A page of Settings; the last two open from a row and have no place in the sidebar.
@@ -145,7 +152,7 @@ impl SettingsPage {
             Self::Files => "save",
             Self::Fonts => "type",
             Self::Images => "image",
-            Self::Assistants | Self::Actions => "plug",
+            Self::Assistants | Self::Actions => "bot",
             Self::Log => "activity",
         }
     }
@@ -220,6 +227,23 @@ pub(super) fn icon(name: &str) -> slint::Image {
     let bytes = icons!(
         "activity",
         "arrow-up-down",
+        "bot",
+        "clipboard",
+        "component",
+        "copy-plus",
+        "eye",
+        "folder-open",
+        "group",
+        "languages",
+        "list-checks",
+        "message-circle-question",
+        "redo",
+        "search",
+        "square-round-corner",
+        "undo-2",
+        "wind",
+        "zoom-in",
+        "zoom-out",
         "chevrons-right",
         "circle-alert",
         "clock",
@@ -245,6 +269,7 @@ pub(super) fn icon(name: &str) -> slint::Image {
         "paintbrush",
         "palette",
         "play",
+        "pipette",
         "plug",
         "refresh-cw",
         "save",
@@ -499,7 +524,7 @@ impl Shell {
                 "log.keep" => self.log_keeps_changed(),
                 id => self.is_changed(id),
             },
-            narrow: !matches!(id, "language" | "appearance.animations"),
+            narrow: id != "language",
             ..row(id, kind::LIST, icon_name, &choices.label)
         }
     }
@@ -539,20 +564,6 @@ impl Shell {
                     })
                     .collect(),
                 current: self.workspace.borrow().preferences.locale.clone(),
-            },
-            "appearance.animations" => Choices {
-                label: tr("settings", "animations", "Animations").to_owned(),
-                options: vec![
-                    ("system".to_owned(), on_device("sameAsDevice")),
-                    (
-                        "off".to_owned(),
-                        tr("settings", "animationsOff", "Off").to_owned(),
-                    ),
-                ],
-                current: self
-                    .preference(id)
-                    .and_then(|value| value.as_str().map(str::to_owned))
-                    .unwrap_or_else(|| "system".to_owned()),
             },
             "editing.nudge.small" => {
                 self.number_choices(id, native("nudgeSmall"), &SMALL_NUDGE_PRESETS, px)
@@ -648,6 +659,7 @@ impl Shell {
     fn settings_picked(&mut self, id: &str, index: usize) {
         let value = match id {
             "theme" => THEMES.get(index).copied(),
+            "appearance.animations" => ANIMATIONS.get(index).copied(),
             _ => AccentPreset::ALL.get(index).map(|preset| preset.as_str()),
         };
         if let Some(value) = value {
@@ -663,35 +675,59 @@ impl Shell {
             options: texts([
                 tr("menu", "themeLight", "Light"),
                 tr("menu", "themeDark", "Dark"),
-                native("themeSystem"),
+                on_device("sameAsDevice").as_str(),
             ]),
             index: THEMES
                 .iter()
                 .position(|value| *value == theme)
                 .map_or(-1, |at| at as i32),
-            changed: theme != app_documents::preferences::DEFAULT_THEME,
             ..row(
                 "theme",
-                kind::SEGMENTS,
+                kind::THEME,
                 "sun-moon",
                 tr("menu", "theme", "Theme"),
             )
         };
+        let motion = self
+            .preference("appearance.animations")
+            .and_then(|value| value.as_str().map(str::to_owned))
+            .unwrap_or_else(|| "system".to_owned());
+        let animations = SettingsRowData {
+            options: texts([
+                native("motionFull"),
+                native("motionLess"),
+                on_device("sameAsDevice").as_str(),
+            ]),
+            index: ANIMATIONS
+                .iter()
+                .position(|value| *value == motion)
+                .map_or(-1, |at| at as i32),
+            changed: self.is_changed("appearance.animations"),
+            ..row(
+                "appearance.animations",
+                kind::SEGMENTS,
+                "wind",
+                tr("settings", "animations", "Animations"),
+            )
+        };
+        let trails = SettingsRowData {
+            on: self.stored_switch(AGENT_TRAILS_KEY, true),
+            ..row(
+                AGENT_TRAILS_KEY,
+                kind::SWITCH,
+                "mouse-pointer-2",
+                native("agentTrails"),
+            )
+        };
         vec![
+            Group::rows("theme", "", vec![theme_row]),
+            Group::rows("accent", native("accentGroup"), vec![self.accent_row()]),
             Group::rows(
                 "language",
                 tr("menu", "language", "Language"),
-                vec![self.list_row("language", "globe")],
+                vec![self.list_row("language", "languages")],
             ),
-            Group::rows(
-                "look",
-                native("look"),
-                vec![
-                    theme_row,
-                    self.accent_row(),
-                    self.list_row("appearance.animations", "play"),
-                ],
-            ),
+            Group::rows("motion", native("motionGroup"), vec![animations, trails]),
         ]
     }
 
@@ -902,6 +938,7 @@ impl Shell {
     pub fn refresh_settings(&self) {
         let Some(window) = self.window() else { return };
         self.apply_motion(&window);
+        self.agents_follow_settings();
         if !self.settings_open {
             return;
         }
@@ -948,10 +985,12 @@ impl Shell {
             match page {
                 SettingsPage::Toolbar if !searching => tr("code", "reset", "Reset"),
                 SettingsPage::Actions if !searching => native("allowAll"),
+                SettingsPage::Assistants if !searching => self.assistants_action(),
                 _ => "",
             }
             .into(),
         );
+        ui.set_action_busy(page == SettingsPage::Assistants && self.assistants_starting());
         if page == SettingsPage::Toolbar && !searching {
             self.refresh_toolbar_settings();
             let shown = self.toolbar_preview();
@@ -1098,7 +1137,7 @@ impl Shell {
             .map(|row| {
                 let value = match row.kind {
                     kind::SWITCH | kind::ACTION => row.on.to_string(),
-                    kind::ACCENT | kind::SEGMENTS => row.index.to_string(),
+                    kind::ACCENT | kind::SEGMENTS | kind::THEME => row.index.to_string(),
                     _ => row.value.to_string(),
                 };
                 (row.id.to_string(), row.label.to_string(), value)
@@ -1129,6 +1168,9 @@ impl Shell {
                     self.images_press(id);
                 } else if id.starts_with("log.") {
                     self.log_press(id);
+                } else if matches!(id, AGENT_TRAILS_KEY | ASK_ON_CANVAS_KEY) {
+                    let on = self.stored_switch(id, true);
+                    self.store_switch(id, !on);
                 } else if self.preference(id).is_some_and(|value| value.is_boolean()) {
                     self.toggle_preference(id);
                 } else {
@@ -1189,6 +1231,7 @@ impl Shell {
         match self.settings.page {
             SettingsPage::Toolbar => self.reset_toolbar(),
             SettingsPage::Actions => self.mcp_reset_tool_access(),
+            SettingsPage::Assistants => self.mcp_restart_server(),
             _ => {}
         }
         self.refresh_settings();

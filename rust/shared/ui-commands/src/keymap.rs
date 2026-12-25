@@ -305,6 +305,8 @@ const ASKED_BY_THE_APP: &[&str] = &[
     "command-palette",
     "vector-cut-tool",
     "vector-join",
+    "view-layers-panel",
+    "view-properties-panel",
 ];
 /// Menu items whose key is every app's, and those the native app does not have: `menu::REMOVED` of
 /// the desktop app and `save-version`.
@@ -467,6 +469,13 @@ fn catalogue(platform: KeyPlatform) -> Vec<KeyCommand> {
         }
     }
     all.add("command-palette", KeyPlace::Everywhere, &["$mod+KeyK"]);
+    // The panels at the left and at the right of the native app.
+    all.add("view-layers-panel", KeyPlace::Everywhere, &["Alt+Digit1"]);
+    all.add(
+        "view-properties-panel",
+        KeyPlace::Everywhere,
+        &["Alt+Digit2"],
+    );
     for id in COMMANDS_WITHOUT_KEYS {
         all.add(id, KeyPlace::Everywhere, &[]);
     }
@@ -856,7 +865,8 @@ mod tests {
             arrange.align-bottom ⌥S|selection.distributeHorizontal ⌃⌥H
             selection.distributeVertical ⌃⌥V|selection.tidyUp ⌃⌥T|selection.wrapInAutoLayout ⇧A
             remove-auto-layout ⌥⇧A|text.bold ⌘B|text.italic ⌘I|text.underline ⌘U
-            selection.selectParent ⇧↩ \\|vector-cut-tool X|vector-join ⌘J";
+            selection.selectParent ⇧↩ \\|vector-cut-tool X|vector-join ⌘J
+            view-layers-panel ⌥1|view-properties-panel ⌥2";
         let sorted = |mut lines: Vec<String>| {
             lines.sort_unstable();
             lines

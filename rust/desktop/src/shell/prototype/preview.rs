@@ -5,11 +5,12 @@ use std::cell::RefCell;
 use std::rc::Rc;
 use std::time::Duration;
 
-use slint::ComponentHandle as _;
+use scene_graph::types::JsString;
+use slint::{ComponentHandle as _, Model as _};
 
 use super::super::{Shell, ToastTone, text_or};
 use super::play::PlayInput;
-use crate::{App, MainWindow, PointerKind, Proto};
+use crate::{App, MainWindow, PointerKind, Proto, Stage};
 
 impl Shell {
     /// Whether the document in front plays its prototype.
@@ -28,15 +29,15 @@ impl Shell {
     /// `animationsEnabled` (`src/app/shell/motion/index.ts`).
     pub(in crate::shell) fn animates(&self) -> bool {
         let workspace = self.workspace.borrow();
-        let off = workspace
+        let wanted = workspace
             .preference(&["appearance", "animations"])
-            .and_then(serde_json::Value::as_str)
-            == Some("off");
+            .and_then(serde_json::Value::as_str);
+        let (off, full) = (wanted == Some("off"), wanted == Some("full"));
         let ultralight = workspace
             .preference(&["rendering", "ultralight"])
             .and_then(serde_json::Value::as_bool)
             == Some(true);
-        !off && !ultralight && !self.prototype.less_motion()
+        !off && !ultralight && (full || !self.prototype.less_motion())
     }
 
     /// `data-motion` (`App.vue`): the window's own animations follow the preference.
@@ -89,6 +90,12 @@ impl Shell {
         }
         if let Some(app) = self.app() {
             app.borrow_mut().close_play();
+        }
+        if self
+            .window()
+            .is_some_and(|window| window.global::<Stage>().get_full_screen())
+        {
+            self.toggle_stage_full_screen();
         }
         self.follow_play();
         self.refresh_workspace();
@@ -171,7 +178,84 @@ impl Shell {
             }
         }
         self.follow_field(&window);
+        self.follow_stage(&window);
         self.wake_play(wake);
+    }
+
+    /// The screens of the page in the preview's dock, as they lie from left to right, and the one on the stage.
+    fn follow_stage(&self, window: &MainWindow) {
+        let stage = window.global::<Stage>();
+        let (ids, names, at) = self.stage_frames();
+        let shown: Vec<slint::SharedString> = names.iter().map(Into::into).collect();
+        let model = stage.get_frames();
+        if model.row_count() != shown.len() || !model.iter().eq(shown.iter().cloned()) {
+            stage.set_frames(slint::ModelRc::new(slint::VecModel::from(shown)));
+        }
+        let at = at.and_then(|at| ids.iter().position(|id| *id == at));
+        stage.set_at(at.map_or(-1, |at| at as i32));
+    }
+
+    fn stage_frames(&self) -> (Vec<JsString>, Vec<String>, Option<JsString>) {
+        let nothing = (Vec::new(), Vec::new(), None);
+        let Some(app) = self.app() else {
+            return nothing;
+        };
+        let Ok(app) = app.try_borrow() else {
+            return nothing;
+        };
+        let Some(play) = app.play() else {
+            return nothing;
+        };
+        let graph = app.document.graph();
+        let mut frames = core_prototype::play::frames_on_page(graph, &app.page_id);
+        let place = |id: &JsString| {
+            let node = graph.node(id);
+            let read = |field: Option<&scene_graph::types::Field<f64>>| {
+                field
+                    .and_then(|field| field.value().copied())
+                    .unwrap_or(0.0)
+            };
+            (
+                read(node.map(|node| &node.x)),
+                read(node.map(|node| &node.y)),
+            )
+        };
+        frames.sort_by(|a, b| {
+            let (a, b) = (place(a), place(b));
+            a.0.total_cmp(&b.0).then(a.1.total_cmp(&b.1))
+        });
+        let names = frames
+            .iter()
+            .map(|id| {
+                graph
+                    .node(id)
+                    .and_then(|node| node.name.value())
+                    .map(JsString::spelled)
+                    .unwrap_or_default()
+            })
+            .collect();
+        let at = play
+            .session
+            .as_ref()
+            .map(|session| session.frame_id.clone());
+        (frames, names, at)
+    }
+
+    /// A screen chosen in the preview's dock.
+    pub fn show_stage_frame(&mut self, index: i32) {
+        let (ids, _, _) = self.stage_frames();
+        let Some(frame) = usize::try_from(index).ok().and_then(|at| ids.get(at)) else {
+            return;
+        };
+        self.with_play(|app, now| app.show_play_frame(frame, now));
+    }
+
+    /// The window takes the whole screen for the preview, or gives it back.
+    fn toggle_stage_full_screen(&self) {
+        let Some(window) = self.window() else { return };
+        let full = !window.window().is_fullscreen();
+        window.window().set_fullscreen(full);
+        window.global::<Stage>().set_full_screen(full);
     }
 
     /// Sets the one timer play waits on. None runs while play has nothing to do, or is closed.
@@ -362,6 +446,25 @@ pub fn install(window: &MainWindow, shell: &Rc<RefCell<Shell>>) {
             f(&mut shell);
         }
     };
+    let stage = window.global::<Stage>();
+    {
+        let with = with.clone();
+        stage.on_show(move |index| with(&|shell| shell.show_stage_frame(index)));
+    }
+    {
+        let with = with.clone();
+        stage.on_toggle_full_screen(move || with(&|shell| shell.toggle_stage_full_screen()));
+    }
+    {
+        let with = with.clone();
+        // A note belongs to the canvas: the preview ends with the comment tool in hand.
+        stage.on_note(move || {
+            with(&|shell| {
+                shell.leave_play();
+                shell.choose_tool("COMMENT");
+            });
+        });
+    }
     let proto = window.global::<Proto>();
     {
         let with = with.clone();

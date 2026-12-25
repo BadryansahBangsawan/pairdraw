@@ -1,0 +1,686 @@
+// The dialogs of the libraries: a component's details, the libraries of the file with their updates, publishing and the
+// look at an update before it is taken. `src/shell/u9.rs` fills them.
+
+import { Lang } from "language.slint";
+import { U9, AssetVariantRowData, LibrarySummaryRowData, MissingLibraryRowData, LibraryUpdateGroupRowData, PublishChangeRowData } from "u9-state.slint";
+import { DialogHost, HostedDialog } from "dialog-host.slint";
+import { Theme, Type, Radius, Shadow, BodyText, StrongText, SmallText, TitleText, Glyph, Line, Button, ButtonKind, RoundButton, TextLink, TextField,
+    SearchField, Checkbox, Switch, Segments, Slider, MenuRow, Popover, PictureTile, DialogHead, DialogButtons, EmptyState, FailureNote, Spinner,
+    PanelTabs, CheckRow, SettingRow, Press, Motion } from "parts/all.slint";
+
+component CloseButton inherits RoundButton {
+    size: 36px;
+    kind: ButtonKind.quiet;
+    icon: @image-url("icons/x.svg");
+    label: Lang.t("common", "close", "Close");
+}
+
+component Waiting inherits HorizontalLayout {
+    in property <string> text;
+    alignment: center;
+    spacing: 8px;
+    padding: 16px;
+    VerticalLayout { alignment: center; Spinner { } }
+    BodyText { text: root.text; color: Theme.ink-2; accessible-role: AccessibleRole.text; }
+}
+
+export component AssetContextMenuPopover inherits Popover {
+    label: Lang.t("panels", "viewDetails", "View details");
+    anchor-x: U9.asset-menu-x;
+    anchor-y: U9.asset-menu-y;
+    gap: 0px;
+    card-width: 230px;
+    dismiss => { U9.close-asset-menu(); }
+    if !U9.asset-menu-is-remote: MenuRow {
+        tab-stop: true;
+        icon: @image-url("icons/locate-fixed.svg");
+        text: Lang.t("commands", "goToMainComponent", "Go to main component");
+        clicked => { U9.focus-asset(U9.asset-menu-id); U9.close-asset-menu(); }
+    }
+    MenuRow {
+        tab-stop: true;
+        icon: @image-url("icons/info.svg");
+        text: Lang.t("panels", "viewDetails", "View details");
+        clicked => { U9.open-details(U9.asset-menu-id); U9.close-asset-menu(); }
+    }
+}
+
+export component InstanceUpdateMenuPopover inherits Popover {
+    label: Lang.t("panels", "libraryUpdates", "Updates");
+    anchor-x: U9.instance-update-menu-x;
+    anchor-y: U9.instance-update-menu-y;
+    gap: 0px;
+    from-end: true;
+    card-width: 250px;
+    dismiss => { U9.instance-update-close-menu(); }
+    MenuRow {
+        tab-stop: true;
+        icon: @image-url("icons/refresh-cw.svg");
+        text: Lang.t("panels", "updateSelectedInstance", "Update selected instance");
+        clicked => { U9.instance-update-selected(); }
+    }
+    MenuRow {
+        tab-stop: true;
+        icon: @image-url("icons/git-compare-arrows.svg");
+        text: Lang.t("panels", "reviewLibraryUpdate", "Review library update");
+        clicked => { U9.instance-review-selected(); }
+    }
+}
+
+component Fact inherits VerticalLayout {
+    in property <string> title;
+    in property <string> text;
+    spacing: 4px;
+    alignment: start;
+    SmallText { text: root.title; }
+    if root.text != "": BodyText { text: root.text; wrap: word-wrap; accessible-role: AccessibleRole.text; }
+    @children
+}
+
+export component AssetDetailsDialog inherits DialogHost {
+    open: U9.details-open;
+    if U9.details-open: HostedDialog {
+        card-width: 736px;
+        label: U9.details-name;
+        dismiss => { U9.close-details(); }
+        HorizontalLayout {
+            spacing: 12px;
+            DialogHead {
+                horizontal-stretch: 1;
+                heading: U9.details-name;
+                detail: U9.details-kind-label;
+                PictureTile { icon: @image-url("icons/component.svg"); }
+            }
+            VerticalLayout { alignment: start; CloseButton { clicked => { U9.close-details(); } } }
+        }
+        HorizontalLayout {
+            spacing: 18px;
+            min-height: 200px;
+            VerticalLayout {
+                horizontal-stretch: 0;
+                alignment: start;
+                Rectangle {
+                    width: 280px;
+                    height: 200px;
+                    border-radius: Radius.menu;
+                    background: Theme.inset;
+                    clip: true;
+                    if U9.details-has-preview: Image {
+                        x: 14px;
+                        y: 14px;
+                        width: parent.width - 28px;
+                        height: parent.height - 28px;
+                        source: U9.details-preview;
+                        image-fit: contain;
+                        accessible-role: image;
+                        accessible-label: U9.details-name + " " + Lang.t("panels", "exportPreview", "preview");
+                    }
+                    if !U9.details-has-preview && U9.details-preview-loading: Spinner { size: 24px; ink: Theme.ink-2; }
+                    if !U9.details-has-preview && !U9.details-preview-loading: Glyph { size: 32px; source: @image-url("icons/component.svg"); }
+                }
+            }
+            Flickable {
+                horizontal-stretch: 1;
+                preferred-height: min(facts.preferred-height, 360px);
+                content-width: self.width;
+                content-height: facts.preferred-height;
+                facts := VerticalLayout {
+                    spacing: 14px;
+                    alignment: start;
+                    if U9.details-description != "": Fact { title: Lang.t("panels", "description", "Description"); text: U9.details-description; }
+                    if U9.details-library-key != "": Fact { title: Lang.t("panels", "assetLibraryBadge", "Library"); text: U9.details-library-key; }
+                    if U9.details-docs-url != "": Fact {
+                        title: Lang.t("panels", "documentation", "Documentation");
+                        HorizontalLayout {
+                            alignment: start;
+                            Button {
+                                icon: @image-url("icons/external-link.svg");
+                                text: Lang.t("panels", "openDocs", "Open docs");
+                                clicked => { U9.open-docs(U9.details-docs-url); }
+                            }
+                        }
+                    }
+                    if U9.details-variants.length > 0: VerticalLayout {
+                        spacing: 6px;
+                        SmallText { text: Lang.t("panels", "properties", "Properties"); }
+                        for variant in U9.details-variants: Rectangle {
+                            border-radius: Radius.card;
+                            background: Theme.inset;
+                            VerticalLayout {
+                                padding: 10px;
+                                spacing: 2px;
+                                StrongText { text: variant.name; accessible-role: AccessibleRole.text; }
+                                SmallText { text: variant.values; wrap: word-wrap; accessible-role: AccessibleRole.text; }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        DialogButtons {
+            buttons: [{ text: Lang.t("panels", "insertInstance", "Insert instance"), main: true }];
+            chosen => { U9.insert-asset(U9.details-id); U9.close-details(); }
+        }
+    }
+}
+
+component LibraryRow inherits Rectangle {
+    in property <LibrarySummaryRowData> library;
+    height: 58px;
+    border-radius: Radius.card;
+    background: Theme.inset;
+    accessible-role: groupbox;
+    accessible-label: root.library.name;
+    HorizontalLayout {
+        padding-left: 14px;
+        padding-right: 12px;
+        spacing: 11px;
+        VerticalLayout { alignment: center; Glyph { source: @image-url("icons/library.svg"); } }
+        VerticalLayout {
+            horizontal-stretch: 1;
+            alignment: center;
+            StrongText { text: root.library.name; accessible-role: AccessibleRole.text; }
+            SmallText {
+                text: root.library.is-builtin ? root.library.asset-count-label + ", " + Lang.t("panels", "builtinLibrary", "Built-in") : root.library.asset-count-label;
+                accessible-role: AccessibleRole.text;
+            }
+        }
+        if root.library.enabled: VerticalLayout {
+            alignment: center;
+            RoundButton {
+                icon: @image-url("icons/star.svg");
+                label: Lang.t("panels", "preferLibrary", "Prefer this library");
+                on: root.library.priority > 0;
+                clicked => { U9.prefer-library(root.library.library-id); }
+            }
+        }
+        VerticalLayout {
+            alignment: center;
+            Button {
+                kind: ButtonKind.raised;
+                text: root.library.enabled ? Lang.t("panels", "disableLibrary", "Disable library") : Lang.t("panels", "enableLibrary", "Enable library");
+                enabled: !U9.manager-loading;
+                clicked => { U9.toggle-library(root.library.library-id); }
+            }
+        }
+    }
+}
+
+component MissingRow inherits HorizontalLayout {
+    in property <MissingLibraryRowData> library;
+    height: 44px;
+    spacing: 11px;
+    VerticalLayout { alignment: center; Glyph { source: @image-url("icons/library.svg"); ink: Theme.warning; } }
+    VerticalLayout {
+        horizontal-stretch: 1;
+        alignment: center;
+        StrongText { text: root.library.library-id; accessible-role: AccessibleRole.text; }
+        SmallText { text: root.library.usage-label; accessible-role: AccessibleRole.text; }
+    }
+    if U9.libraries.length > 0: VerticalLayout {
+        alignment: center;
+        Button {
+            kind: ButtonKind.raised;
+            text: Lang.t("panels", "relinkLibrary", "Relink to…");
+            label: root.library.relink-label;
+            enabled: U9.manager-applying == "";
+            clicked => { U9.open-relink-menu(root.library.library-id, self.absolute-position.x + self.width, self.absolute-position.y + self.height + 4px); }
+        }
+    }
+}
+
+component UpdateRow inherits Rectangle {
+    in property <LibraryUpdateGroupRowData> group;
+    height: 58px;
+    HorizontalLayout {
+        spacing: 6px;
+        Press {
+            horizontal-stretch: 1;
+            label: root.group.name;
+            tip: Lang.t("panels", "reviewLibraryUpdate", "Review library update");
+            border-radius: Radius.card;
+            background: self.hovered ? Theme.selected : Theme.inset;
+            clicked => { U9.open-review-for-group(root.group.library-id, root.group.asset-key); }
+            HorizontalLayout {
+                padding-left: 14px;
+                padding-right: 14px;
+                spacing: 11px;
+                VerticalLayout { alignment: center; Glyph { source: @image-url("icons/component.svg"); } }
+                VerticalLayout {
+                    horizontal-stretch: 1;
+                    alignment: center;
+                    StrongText { text: root.group.name; }
+                    SmallText { text: root.group.instance-count-label; }
+                }
+                VerticalLayout { alignment: center; Glyph { size: 15px; source: @image-url("icons/chevron-right.svg"); } }
+            }
+        }
+        VerticalLayout {
+            alignment: center;
+            Button {
+                text: Lang.t("panels", "updateLibraryAsset", "Update");
+                enabled: U9.manager-applying == "";
+                busy: U9.manager-applying == root.group.asset-key;
+                clicked => { U9.update-asset-group(root.group.library-id, root.group.asset-key); }
+            }
+        }
+    }
+}
+
+export component LibraryManagerDialog inherits DialogHost {
+    open: U9.manager-open;
+    if U9.manager-open: HostedDialog {
+        property <bool> browsing: U9.manager-section == "browse";
+        card-width: 640px;
+        card-height: min(root.height * 0.8, 680px);
+        spacing: 14px;
+        label: Lang.t("panels", "manageLibraries", "Manage libraries");
+        dismiss => { U9.close-manager(); }
+        HorizontalLayout {
+            spacing: 8px;
+            TitleText { horizontal-stretch: 1; text: Lang.t("panels", "manageLibraries", "Manage libraries"); accessible-role: AccessibleRole.text; }
+            Button {
+                icon: @image-url("icons/upload.svg");
+                text: Lang.t("panels", "publishLibrary", "Publish library");
+                clicked => { U9.open-publish(); }
+            }
+            CloseButton { clicked => { U9.close-manager(); } }
+        }
+        HorizontalLayout {
+            alignment: start;
+            PanelTabs {
+                label: Lang.t("panels", "manageLibraries", "Manage libraries");
+                tabs: [{ text: Lang.t("panels", "browseLibraries", "Browse libraries"), icon: @image-url("icons/library.svg") },
+                    { text: Lang.t("panels", "libraryUpdates", "Updates"), icon: @image-url("icons/refresh-cw.svg"), dot: U9.visible-update-count > 0 }];
+                selected: browsing ? 0 : 1;
+                chosen(at) => { U9.set-manager-section(at == 0 ? "browse" : "updates"); }
+            }
+        }
+        Flickable {
+            vertical-stretch: 1;
+            content-width: self.width;
+            content-height: list.preferred-height;
+            list := VerticalLayout {
+                spacing: 6px;
+                alignment: start;
+                if browsing && U9.manager-error != "": FailureNote {
+                    text: U9.manager-error;
+                    action: Lang.t("ai", "retryRequest", "Retry");
+                    act => { U9.retry-refresh(); }
+                }
+                if browsing && U9.missing-libraries.length > 0: Rectangle {
+                    border-radius: Radius.menu;
+                    background: Theme.warning-bg;
+                    VerticalLayout {
+                        padding: 14px;
+                        spacing: 6px;
+                        StrongText { text: Lang.t("panels", "missingLibraries", "Missing libraries"); accessible-role: AccessibleRole.text; }
+                        SmallText {
+                            text: U9.libraries.length > 0
+                                ? Lang.t("panels", "missingLibrariesDescription", "These libraries are unavailable on this device. Their components still work in this file but get no updates until you relink them to an available library.")
+                                : Lang.t("panels", "noLibrariesToRelink", "Publish or add a library to relink to.");
+                            color: Theme.ink;
+                            wrap: word-wrap;
+                            accessible-role: AccessibleRole.text;
+                        }
+                        for library in U9.missing-libraries: MissingRow { library: library; }
+                    }
+                }
+                if browsing: VerticalLayout {
+                    spacing: 6px;
+                    for library in U9.libraries: LibraryRow { library: library; }
+                    if U9.manager-loading && U9.libraries.length == 0: Waiting { text: Lang.t("panels", "loading", "Loading…"); }
+                    if !U9.manager-loading && U9.libraries.length == 0: EmptyState {
+                        icon: @image-url("icons/library-big.svg");
+                        text: Lang.t("panels", "noLibraries", "No published libraries");
+                    }
+                }
+                if !browsing: VerticalLayout {
+                    spacing: 6px;
+                    for group in U9.update-groups: UpdateRow { group: group; }
+                    if U9.update-groups.length == 0: EmptyState {
+                        icon: @image-url("icons/circle-check.svg");
+                        text: Lang.t("panels", "noLibraryUpdates", "No library updates");
+                    }
+                }
+            }
+        }
+        if !browsing: HorizontalLayout {
+            spacing: 12px;
+            VerticalLayout {
+                alignment: center;
+                Switch {
+                    checked: U9.show-all-pages;
+                    label: Lang.t("panels", "showUpdatesForAllPages", "Show updates for all pages");
+                    toggled => { U9.toggle-show-all-pages(); }
+                }
+            }
+            StrongText { horizontal-stretch: 1; text: Lang.t("panels", "showUpdatesForAllPages", "Show updates for all pages"); }
+            Button {
+                size: 42px;
+                kind: ButtonKind.primary;
+                text: Lang.t("panels", "updateAll", "Update all");
+                enabled: U9.update-groups.length > 0 && U9.manager-applying == "";
+                clicked => { U9.update-all-assets(); }
+            }
+        }
+    }
+    if U9.manager-open && U9.relink-menu-open: Popover {
+        label: Lang.t("panels", "relinkLibrary", "Relink to…");
+        anchor-x: U9.relink-menu-x;
+        anchor-y: U9.relink-menu-y;
+        gap: 0px;
+        from-end: true;
+        card-width: 240px;
+        dismiss => { U9.close-relink-menu(); }
+        for name[at] in U9.relink-target-names: MenuRow {
+            tab-stop: true;
+            icon: @image-url("icons/library.svg");
+            text: name;
+            clicked => { U9.relink-pick(at); }
+        }
+    }
+}
+
+component NamedField inherits VerticalLayout {
+    in property <string> title;
+    spacing: 6px;
+    SmallText { text: root.title; }
+    @children
+}
+
+/// What the library gets from this file. Its name and number stand there the first time; later they are behind the pen.
+export component PublishLibraryDialog inherits DialogHost {
+    open: U9.publish-open;
+    if U9.publish-open: HostedDialog {
+        property <bool> naming: !U9.publish-existing;
+        property <bool> ready: !U9.publish-busy && !U9.publish-loading && U9.publish-selected-count > 0 && U9.publish-library-id != "" && U9.publish-library-name != "";
+        card-width: 600px;
+        label: Lang.t("panels", "publishLibrary", "Publish library");
+        can-dismiss: !U9.publish-busy;
+        dismiss => { U9.close-publish(); }
+        confirm => { if (ready) { U9.publish-submit(); } }
+        HorizontalLayout {
+            spacing: 8px;
+            DialogHead {
+                horizontal-stretch: 1;
+                heading: U9.publish-library-name != "" ? Lang.fill(Lang.t("native", "publishNamed", "Publish {name}"), ["name", U9.publish-library-name]) : Lang.t("panels", "publishLibrary", "Publish library");
+                detail: U9.publish-loading ? Lang.t("panels", "loading", "Loading…")
+                    : U9.publish-total-count == 0 ? Lang.t("panels", "noLibraryAssetChanges", "No asset changes")
+                    : Lang.fill(Lang.count("native", "changeCount", U9.publish-total-count, U9.publish-total-count == 1 ? "{count} change" : "{count} changes"), ["count", U9.publish-total-count]);
+                PictureTile { icon: @image-url("icons/library.svg"); }
+            }
+            if U9.publish-existing: VerticalLayout {
+                alignment: start;
+                RoundButton {
+                    icon: @image-url("icons/pencil.svg");
+                    label: Lang.t("panels", "libraryName", "Library name");
+                    expandable: true;
+                    expanded: naming;
+                    clicked => { naming = !naming; }
+                }
+            }
+        }
+        if naming: HorizontalLayout {
+            spacing: 8px;
+            NamedField {
+                title: Lang.t("panels", "libraryName", "Library name");
+                TextField {
+                    label: Lang.t("panels", "libraryName", "Library name");
+                    text <=> U9.publish-library-name;
+                    edited(text) => { U9.publish-name-edited(text); }
+                }
+            }
+            NamedField {
+                title: Lang.t("panels", "libraryId", "Library ID");
+                TextField {
+                    label: Lang.t("panels", "libraryId", "Library ID");
+                    mono: true;
+                    enabled: !U9.publish-existing;
+                    text <=> U9.publish-library-id;
+                    edited(text) => { U9.publish-id-edited(text); }
+                }
+            }
+        }
+        TextField {
+            label: Lang.t("panels", "revisionDescription", "Revision description");
+            placeholder: Lang.t("panels", "revisionDescription", "Revision description");
+            text <=> U9.publish-description;
+            edited(text) => { U9.publish-description-edited(text); }
+        }
+        if U9.publish-total-count > 6 || U9.publish-query != "": SearchField {
+            label: Lang.t("panels", "searchLibraryChanges", "Search changes");
+            placeholder: Lang.t("panels", "searchLibraryChanges", "Search changes");
+            text <=> U9.publish-query;
+            edited(text) => { U9.publish-query-edited(text); }
+        }
+        if U9.publish-total-count > 1: HorizontalLayout {
+            height: 24px;
+            padding-left: 12px;
+            padding-right: 12px;
+            spacing: 11px;
+            VerticalLayout {
+                alignment: center;
+                Checkbox {
+                    label: Lang.t("panels", "libraryChanges", "Changes");
+                    checked: U9.publish-all-selected;
+                    mixed: !U9.publish-all-selected && U9.publish-selected-count > 0;
+                    toggled => { U9.publish-toggle-all(); }
+                }
+            }
+            SmallText { horizontal-stretch: 1; text: Lang.t("panels", "libraryChanges", "Changes"); }
+            SmallText { text: U9.publish-selected-count + "/" + U9.publish-total-count; }
+        }
+        if U9.publish-loading: Waiting { text: Lang.t("panels", "loading", "Loading…"); }
+        if !U9.publish-loading && U9.publish-total-count > 0 && U9.publish-changes.length == 0: BodyText {
+            height: 46px;
+            horizontal-alignment: center;
+            text: Lang.t("panels", "noLibraryChangesFound", "No matching changes");
+            color: Theme.ink-2;
+            accessible-role: AccessibleRole.text;
+        }
+        if !U9.publish-loading && U9.publish-changes.length > 0: Flickable {
+            property <length> all: U9.publish-changes.length * 52px - 6px;
+            height: min(self.all, max(98px, root.height - 420px));
+            content-width: self.width;
+            content-height: self.all;
+            for change[at] in U9.publish-changes: CheckRow {
+                y: at * 52px;
+                width: parent.width;
+                text: change.name;
+                detail: change.kind-label;
+                checked: change.selected;
+                toggled => { U9.publish-toggle-asset(change.key); }
+            }
+        }
+        if U9.publish-error != "": FailureNote { text: U9.publish-error; }
+        DialogButtons {
+            buttons: [{ text: Lang.t("panels", "cancel", "Cancel"), disabled: U9.publish-busy }, {
+                text: U9.publish-busy ? Lang.t("panels", "publishingLibrary", "Publishing…")
+                    : U9.publish-selected-count == 0 ? Lang.t("panels", "publishLibrary", "Publish library")
+                    : Lang.fill(Lang.count("native", "publishChanges", U9.publish-selected-count, U9.publish-selected-count == 1 ? "Publish {count} change" : "Publish {count} changes"), ["count", U9.publish-selected-count]),
+                main: true, busy: U9.publish-busy, disabled: !ready }];
+            chosen(at) => { if (at == 0) { U9.close-publish(); } else { U9.publish-submit(); } }
+        }
+    }
+}
+
+component Side inherits Rectangle {
+    in property <image> picture;
+    in property <bool> has-picture;
+    in property <string> text;
+    in property <bool> after;
+    horizontal-stretch: 1;
+    border-radius: Radius.menu;
+    border-width: root.after ? 2px : 0px;
+    border-color: Theme.accent;
+    background: Theme.inset;
+    VerticalLayout {
+        padding: 14px;
+        spacing: 10px;
+        Rectangle {
+            vertical-stretch: 1;
+            if root.has-picture: Image {
+                width: 100%;
+                height: 100%;
+                source: root.picture;
+                image-fit: contain;
+                accessible-role: image;
+                accessible-label: root.text;
+            }
+            if !root.has-picture: Glyph { size: 28px; source: @image-url("icons/component.svg"); }
+        }
+        StrongText { text: root.text; font-size: Type.small; horizontal-alignment: center; color: root.after ? Theme.ink : Theme.ink-2; }
+    }
+}
+
+/// What a changed component does to the layers that use it, before it is taken.
+export component LibraryUpdateReviewDialog inherits DialogHost {
+    open: U9.review-open;
+    if U9.review-open: HostedDialog {
+        property <bool> able: !U9.review-applying && !U9.review-loading && U9.review-total > 0;
+        property <bool> beside: U9.review-mode == "side-by-side";
+        property <bool> shows: !U9.review-loading && U9.review-error == "";
+        card-width: 640px;
+        label: Lang.t("panels", "reviewLibraryUpdate", "Review library update");
+        can-dismiss: !U9.review-applying;
+        dismiss => { U9.close-review(); }
+        HorizontalLayout {
+            spacing: 8px;
+            DialogHead {
+                horizontal-stretch: 1;
+                heading: U9.review-name != "" ? Lang.fill(Lang.t("native", "changedNamed", "{name} changed"), ["name", U9.review-name]) : Lang.t("panels", "reviewLibraryUpdate", "Review library update");
+                detail: Lang.fill(Lang.count("native", "usedTimesHere", U9.review-total, U9.review-total == 1 ? "Used once here" : "Used {count} times here"), ["count", U9.review-total]);
+                PictureTile { icon: @image-url("icons/refresh-cw.svg"); }
+            }
+            if U9.review-total > 1: HorizontalLayout {
+                horizontal-stretch: 0;
+                alignment: end;
+                spacing: 6px;
+                VerticalLayout {
+                    alignment: center;
+                    RoundButton {
+                        icon: @image-url("icons/chevron-left.svg");
+                        label: Lang.t("panels", "previousLibraryInstance", "Previous instance");
+                        enabled: !U9.review-applying && U9.review-index > 0;
+                        clicked => { U9.review-prev(); }
+                    }
+                }
+                StrongText { text: U9.review-position-label; accessible-role: AccessibleRole.text; }
+                VerticalLayout {
+                    alignment: center;
+                    RoundButton {
+                        icon: @image-url("icons/chevron-right.svg");
+                        label: Lang.t("panels", "nextLibraryInstance", "Next instance");
+                        enabled: !U9.review-applying && U9.review-index + 1 < U9.review-total;
+                        clicked => { U9.review-next(); }
+                    }
+                }
+            }
+        }
+        if U9.review-fallback: Rectangle {
+            border-radius: Radius.card;
+            background: Theme.warning-bg;
+            HorizontalLayout {
+                padding: 12px;
+                spacing: 10px;
+                VerticalLayout { alignment: start; Glyph { source: @image-url("icons/triangle-alert.svg"); ink: Theme.warning; } }
+                BodyText {
+                    horizontal-stretch: 1;
+                    text: Lang.t("panels", "libraryVariantFallbackWarning", "The exact variant is unavailable in the updated library. The default variant will be used.");
+                    wrap: word-wrap;
+                    accessible-role: AccessibleRole.text;
+                }
+            }
+        }
+        if U9.review-loading: Rectangle {
+            height: 220px;
+            border-radius: Radius.menu;
+            background: Theme.inset;
+            Waiting { text: Lang.t("panels", "loadingUpdatePreview", "Loading update preview…"); }
+        }
+        if !U9.review-loading && U9.review-error != "": FailureNote { text: U9.review-error; }
+        if shows && beside: HorizontalLayout {
+            height: 220px;
+            spacing: 12px;
+            Side { picture: U9.review-current-image; has-picture: U9.review-has-current; text: Lang.t("native", "versionNow", "Now"); }
+            VerticalLayout { alignment: center; Glyph { size: 20px; source: @image-url("icons/arrow-right.svg"); } }
+            Side { picture: U9.review-updated-image; has-picture: U9.review-has-updated; text: Lang.t("native", "versionAfter", "After"); after: true; }
+        }
+        if shows && !beside: Rectangle {
+            height: 220px;
+            border-radius: Radius.menu;
+            background: Theme.inset;
+            if U9.review-has-current: Image {
+                x: 14px; y: 14px; width: parent.width - 28px; height: parent.height - 28px;
+                source: U9.review-current-image;
+                image-fit: contain;
+                accessible-role: image;
+                accessible-label: Lang.t("panels", "currentVersion", "Current");
+            }
+            if U9.review-has-updated: Image {
+                x: 14px; y: 14px; width: parent.width - 28px; height: parent.height - 28px;
+                source: U9.review-updated-image;
+                image-fit: contain;
+                opacity: U9.review-opacity / 100.0;
+                accessible-role: image;
+                accessible-label: Lang.t("panels", "updatedVersion", "Updated");
+            }
+        }
+        if shows: HorizontalLayout {
+            spacing: 14px;
+            Segments {
+                width: 240px;
+                label: Lang.t("panels", "comparisonMode", "Comparison mode");
+                items: [{ text: Lang.t("panels", "sideBySide", "Side by side") }, { text: Lang.t("panels", "overlay", "Overlay") }];
+                selected: beside ? 0 : 1;
+                chosen(at) => { U9.review-set-mode(at == 0 ? "side-by-side" : "overlay"); }
+            }
+            if beside: Rectangle { horizontal-stretch: 1; }
+            if !beside: VerticalLayout {
+                horizontal-stretch: 1;
+                alignment: center;
+                Slider {
+                    label: Lang.t("panels", "overlayOpacity", "Overlay opacity");
+                    minimum: 0;
+                    maximum: 100;
+                    step: 1;
+                    value: U9.review-opacity;
+                    changing(value) => { U9.review-set-opacity(round(value)); }
+                }
+            }
+            if !beside: StrongText { width: 44px; horizontal-alignment: right; text: U9.review-opacity + "%"; }
+        }
+        DialogButtons {
+            buttons: U9.review-total > 1 ? [
+                { text: Lang.t("native", "later", "Later"), disabled: U9.review-applying },
+                { text: Lang.t("panels", "updateInstance", "Update instance"), disabled: !able },
+                { text: Lang.fill(Lang.count("native", "updatePlaces", U9.review-total, "Update {count} places"), ["count", U9.review-total]), main: true, disabled: !able, busy: U9.review-applying },
+            ] : [
+                { text: Lang.t("native", "later", "Later"), disabled: U9.review-applying },
+                { text: Lang.t("panels", "updateInstance", "Update instance"), main: true, disabled: !able, busy: U9.review-applying },
+            ];
+            chosen(at) => { if (at == 0) { U9.close-review(); } else if (at == 1) { U9.review-update-instance(); } else { U9.review-update-all(); } }
+        }
+    }
+}
+
+/// The component on its way to the canvas.
+export component AssetDragGhost inherits Rectangle {
+    visible: U9.asset-dragging;
+    x: U9.drag-x + 12px;
+    y: U9.drag-y - 12px;
+    height: 34px;
+    border-radius: self.height / 2;
+    background: Theme.panel;
+    drop-shadow-color: Shadow.bar-color;
+    drop-shadow-blur: Shadow.tag-blur;
+    drop-shadow-offset-y: Shadow.tag-y;
+    HorizontalLayout {
+        padding-left: 12px;
+        padding-right: 14px;
+        spacing: 7px;
+        VerticalLayout { alignment: center; Glyph { size: 15px; source: @image-url("icons/component.svg"); ink: Theme.accent; } }
+        StrongText { text: U9.drag-asset-name; }
+    }
+}

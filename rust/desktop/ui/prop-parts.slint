@@ -1,0 +1,322 @@
+// The parts the properties are made of: a section with its heading, the fields, the choices and the rows.
+
+import { Lang } from "language.slint";
+import { Theme, Type, Radius, Space } from "theme.slint";
+import { Typing } from "typing.slint";
+import { Vars, VarsBound } from "variables-state.slint";
+import { Tip } from "tooltip.slint";
+import { Checkerboard } from "paint-swatch.slint";
+import { Panels } from "panels-state.slint";
+import {
+    BodyText, StrongText, SmallText, Glyph, Press, RoundButton, Checkbox, FieldSurface, NumberField, SectionHead, Select, Switch, TextField, TextArea,
+} from "parts/all.slint";
+
+/// Corners inside the panels that `Radius` has no name for, as drawn.
+export global Corner {
+    /// The swatch in a paint's row.
+    out property <length> swatch: 9px;
+    /// The picture at the head, and a tile in the layout picture.
+    out property <length> tile: 12px;
+    out property <length> code: 18px;
+    out property <length> small: 8px;
+    out property <length> tiny: 5px;
+}
+
+/// A part of the panel: its heading, then its rows. The heading's buttons come with `PropHead`.
+export component PropSection inherits VerticalLayout {
+    in property <string> title;
+    spacing: 8px;
+    accessible-role: region;
+    accessible-label: root.title;
+}
+
+/// The heading of a section with its buttons, 24 high.
+export component PropHead inherits SectionHead {
+    in property <string> title;
+    text: root.title;
+}
+
+/// A small round button in a heading or beside a field.
+export component PropButton inherits RoundButton {
+    callback menu(length, length, length, length);
+    /// A menu lies under it.
+    in property <bool> asks;
+    size: 24px;
+    icon-size: 14px;
+    clicked => {
+        if (root.asks) { root.menu(root.absolute-position.x, root.absolute-position.y, root.width, root.height); }
+    }
+}
+
+/// A number of the selection, which may follow a variable. In a narrow field the variable button shows with the
+/// pointer or the caret, or once the number follows one.
+export component PropNumber inherits NumberField {
+    in property <string> binds;
+    in property <bool> narrow;
+    bind-target: root.binds != "" && (!root.narrow || root.hovered || root.editing || root.is-bound || root.bound.state != 0) ? root.binds : "";
+    bound: root.binds != "" ? Vars.bound-of(root.binds, Vars.bound-seq) : { state: 0 };
+    horizontal-stretch: 1;
+    preferred-width: 80px;
+    open-menu(menu, x, y, width) => { Panels.open-menu(menu, x, y, width); }
+    open-binding(target, x, y) => { Vars.pick-beside = x; Vars.pick-open-for(target, y); }
+}
+
+/// A padding or a gap: the canvas shows its bands while the caret or the pointer is on it.
+export component PropSpacing inherits PropNumber {
+    changed editing => { Panels.spacing-focused(self.field-id, self.editing); }
+    changed hovered => { Panels.spacing-hovered(self.field-id, self.hovered); }
+}
+
+/// A field that opens one of the panel's lists (`Panels.open-menu`).
+export component PropSelect inherits Select {
+    in property <string> menu;
+    size: 36px;
+    horizontal-stretch: 1;
+    preferred-width: 80px;
+    open(x, y, width) => { if (root.menu != "") { Panels.open-menu(root.menu, x, y, width); } }
+}
+
+/// A small label over a field, where the field's letter does not say enough.
+export component PropLabel inherits SmallText {
+    height: 16px;
+}
+
+/// A field with its small label.
+export component PropField inherits VerticalLayout {
+    in property <string> text;
+    spacing: 4px;
+    horizontal-stretch: 1;
+    preferred-width: 80px;
+    PropLabel { text: root.text; }
+    @children
+}
+
+/// A sentence about the rows above it.
+export component PropNote inherits Text {
+    font-family: Theme.font-ui;
+    font-size: Type.small;
+    font-weight: Theme.weight-regular;
+    color: Theme.ink-2;
+    wrap: word-wrap;
+    accessible-role: AccessibleRole.text;
+}
+
+/// A tick with its words; the whole row is pressed.
+export component PropCheck inherits Rectangle {
+    in property <string> text;
+    in property <bool> checked;
+    in property <bool> mixed;
+    callback toggled();
+    height: 28px;
+    HorizontalLayout {
+        spacing: 9px;
+        VerticalLayout {
+            alignment: center;
+            Checkbox { label: root.text; checked: root.checked; mixed: root.mixed; toggled => { root.toggled(); } }
+        }
+        Rectangle {
+            horizontal-stretch: 1;
+            BodyText { width: 100%; height: 100%; text: root.text; }
+            TouchArea { mouse-cursor: pointer; clicked => { root.toggled(); } }
+        }
+        @children
+    }
+}
+
+/// A name with a switch at its end.
+export component PropSwitch inherits HorizontalLayout {
+    in property <string> text;
+    in property <bool> checked;
+    callback toggled();
+    height: 34px;
+    StrongText { horizontal-stretch: 1; text: root.text; }
+    VerticalLayout { alignment: center; Switch { label: root.text; checked: root.checked; toggled => { root.toggled(); } } }
+}
+
+/// One line of text that is committed with Enter or when it loses the caret, once.
+export component PropText inherits TextField {
+    in property <string> value;
+    in property <string> field-id;
+    callback commit(string);
+    commit(text) => { Panels.field(root.field-id, text); }
+    size: 36px;
+    changed value => { if (!root.has-focus) { root.text = root.value; } }
+    init => { root.text = root.value; }
+    changed has-focus => { if (self.has-focus) { Typing.begin(root.field-id, self.text); } }
+    edited(text) => { Typing.text = text; }
+    accepted(text) => { if (text != root.value) { root.commit(text); } }
+    left(text) => { if (Typing.end(root.field-id) && text != root.value) { root.commit(text); } }
+}
+
+/// The swatch of a paint: its colour, or a picture of it, over a checkerboard. It opens the picker.
+export component PropSwatch inherits Press {
+    in property <string> kind-label;
+    in property <color> css;
+    in property <image> preview;
+    width: 30px;
+    height: 30px;
+    border-radius: Corner.swatch;
+    ring: 2px;
+    Rectangle {
+        border-radius: Corner.swatch;
+        clip: true;
+        if root.css.alpha < 255 || root.preview.width > 0: Checkerboard { rows: 8; columns: 4; }
+        Rectangle { background: root.css; }
+        if root.preview.width > 0: Image { width: 100%; height: 100%; source: root.preview; image-fit: cover; accessible-role: AccessibleRole.none; }
+    }
+    Rectangle {
+        border-radius: Corner.swatch;
+        border-width: 1px;
+        border-color: Theme.line;
+        if root.kind-label != "": Rectangle { accessible-role: image; accessible-label: root.kind-label; }
+    }
+}
+
+/// A field without a surface of its own, inside a paint's.
+component InnerNumber inherits NumberField {
+    background: transparent;
+    border-width: 0px;
+    size: 40px;
+    min-width: 0px;
+    tip: "";
+}
+
+/// A paint, 40 high as drawn: its swatch, its variable or code, and its opacity. The pointer or the keyboard brings its
+/// buttons: the variable, the eye and the minus.
+export component PropPaint inherits FieldSurface {
+    in property <string> label;
+    in property <string> swatch-label: root.label;
+    in property <string> kind-label;
+    in property <color> css;
+    in property <image> preview;
+    /// The value is a code to type (a solid colour) rather than a name.
+    in property <bool> typed: true;
+    in property <string> value;
+    in property <string> opacity-value;
+    in property <string> hex-id;
+    in property <string> opacity-id;
+    /// `fill:0`: what the variable button binds; empty for none.
+    in property <string> binds;
+    in property <bool> has-eye;
+    in property <bool> shown: true;
+    /// The name of the button that removes it; empty for none.
+    in property <string> remove-label;
+    callback open(length);
+    callback toggle-shown();
+    callback remove();
+    property <VarsBound> bound: root.binds != "" ? Vars.bound-of(root.binds, Vars.bound-seq) : { state: 0 };
+    property <bool> typing;
+    property <bool> on-value;
+    property <bool> near: area.has-hover || root.on-value || bind.hovered || eye.hovered || minus.hovered || bind.focused || eye.focused || minus.focused || root.typing;
+    property <length> minus-room: root.remove-label != "" ? 24px : 0px;
+    property <length> eye-room: root.has-eye ? 24px : 0px;
+    property <length> bind-room: root.binds != "" ? 24px : 0px;
+    // Nothing that is pressed moves when the pointer comes: only the words make room.
+    property <length> buttons: root.minus-room + root.eye-room + root.bind-room + 6px;
+    property <length> ends: root.near ? root.buttons : root.shown ? 0px : 30px;
+    property <length> percent-width: root.opacity-id == "" ? 0px : root.near ? 50px : 62px;
+    height: 40px;
+    min-width: 120px;
+    hovered: root.near;
+    focused: root.typing;
+    area := TouchArea { }
+    bind := RoundButton {
+        x: root.width - 30px - root.minus-room - root.eye-room;
+        size: 24px;
+        icon-size: 13px;
+        opacity: root.near ? 1 : 0;
+        enabled: root.binds != "";
+        visible: root.binds != "";
+        icon: root.bound.state == 1 ? @image-url("icons/diamond.svg") : @image-url("icons/diamond-plus.svg");
+        label: Lang.t("panels", "applyVariable", "Apply variable");
+        tip: root.bound.state == 1 ? root.bound.name : self.label;
+        clicked => {
+            Vars.pick-beside = self.absolute-position.x + self.width + 10px;
+            Vars.pick-open-for(root.binds, self.absolute-position.y + 1px);
+        }
+    }
+    eye := RoundButton {
+        x: root.width - 30px;
+        size: 24px;
+        icon-size: 13px;
+        opacity: root.near || !root.shown ? 1 : 0;
+        visible: root.has-eye;
+        icon: root.shown ? @image-url("icons/eye.svg") : @image-url("icons/eye-off.svg");
+        label: Lang.t("panels", "toggleVisibility", "Toggle visibility");
+        clicked => { root.toggle-shown(); }
+    }
+    minus := RoundButton {
+        x: root.width - 30px - root.eye-room;
+        size: 24px;
+        icon-size: 13px;
+        opacity: root.near ? 1 : 0;
+        visible: root.remove-label != "";
+        icon: @image-url("icons/minus.svg");
+        label: root.remove-label;
+        clicked => { root.remove(); }
+    }
+    PropSwatch {
+        x: 5px;
+        label: root.swatch-label;
+        kind-label: root.kind-label;
+        css: root.css;
+        preview: root.preview;
+        clicked => { root.open(self.absolute-position.y + 15px); }
+    }
+    if root.bound.state == 0 && root.typed: InnerNumber {
+        x: 34px;
+        // The whole code shows while the buttons are away, and just fits beside them.
+        width: max(0px, root.width - 34px - (root.near ? (root.opacity-id == "" ? 0px : 46px) + root.buttons : root.percent-width - 8px + root.ends));
+        opacity: root.shown ? 1 : 0.55;
+        label: root.label;
+        numeric: false;
+        keeps-caret: true;
+        value: root.value;
+        field-id: root.hex-id;
+        accessible-role: text-input;
+        changed editing => { root.typing = self.editing; }
+        changed hovered => { root.on-value = self.hovered; }
+    }
+    if root.bound.state != 0 || !root.typed: HorizontalLayout {
+        x: 45px;
+        width: max(0px, root.width - 45px - root.percent-width - root.ends);
+        opacity: root.shown ? 1 : 0.55;
+        spacing: 6px;
+        if root.bound.state != 0: VerticalLayout {
+            alignment: center;
+            Glyph { size: 13px; source: @image-url("icons/variable.svg"); ink: root.bound.state == 2 ? Theme.danger-text : Theme.ink-2; }
+        }
+        StrongText {
+            horizontal-stretch: 1;
+            min-width: 0px;
+            text: root.bound.state != 0 ? root.bound.name : root.value;
+            color: root.bound.state == 2 ? Theme.danger-text : Theme.ink;
+            accessible-role: AccessibleRole.text;
+            accessible-label: root.bound.state != 0 ? root.bound.name + " · " + root.bound.text : root.value;
+            // The row names the variable; the pointer tells its value.
+            if root.bound.state != 0: Tip { label: root.bound.name + " · " + root.bound.text; side: "left"; hovered: area.has-hover && !bind.hovered && !eye.hovered && !minus.hovered; }
+        }
+        if root.bound.deleted != "": VerticalLayout {
+            alignment: center;
+            Glyph { size: 14px; source: @image-url("icons/file-question-mark.svg"); accessible-role: image; accessible-label: root.bound.deleted; }
+        }
+    }
+    if root.opacity-id != "" && !root.near: SmallText {
+        x: root.width - root.ends - root.percent-width;
+        width: root.percent-width - 12px;
+        height: parent.height;
+        horizontal-alignment: right;
+        text: root.opacity-value == "Mixed" ? Lang.t("panels", "mixed", "Mixed") : root.opacity-value + "%";
+        opacity: root.shown ? 1 : 0.55;
+    }
+    if root.opacity-id != "": InnerNumber {
+        x: root.width - root.buttons - 46px;
+        width: 46px;
+        opacity: root.near ? 1 : 0;
+        label: Lang.t("panels", "opacity", "Opacity");
+        value: root.opacity-value;
+                field-id: root.opacity-id;
+        changed editing => { root.typing = self.editing; }
+        changed hovered => { root.on-value = self.hovered; }
+    }
+}

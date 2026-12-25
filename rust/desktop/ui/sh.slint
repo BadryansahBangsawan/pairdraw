@@ -1,10 +1,8 @@
-// Milestone 4 lane SH: cross-screen shell parity components
-// - ZoomDropdownPill (`src/components/editor/ZoomDropdown.vue`, `src/theme/zoom-dropdown.ts`)
+// The zoom island at the bottom right with its menu, and the state of the list of shortcuts. `src/shell/sh.rs` owns both.
 
 import { Lang } from "language.slint";
-import { Theme } from "shell-theme.slint";
-import { Tip } from "tooltip.slint";
-import { Tokens } from "theme.slint";
+import { Frame } from "frame.slint";
+import { Theme, Radius, Press, StrongText, Line, RoundButton, Island, FloatingCard, MenuRow, TextField } from "parts/all.slint";
 
 export struct ShortcutRowData {
     id: string,
@@ -65,203 +63,85 @@ export global SH {
     callback shortcuts-query-edited(string);
 }
 
-component ZoomMenuRow inherits Rectangle {
-    in property <string> label;
-    in property <string> shortcut;
-    in property <bool> checked: false;
-    callback activated();
-    min-width: name.preferred-width + 28px + (root.shortcut != "" ? 48px : 10px);
-    height: 28px;
-    border-radius: Tokens.radius-lg;
-    background: row-touch.has-hover ? Theme.hover : transparent;
-    accessible-role: list-item;
-    accessible-label: root.label;
-    accessible-item-selected: root.checked;
-    accessible-action-default => { root.activated(); }
-    if root.checked: Image {
-        x: 8px;
-        y: (parent.height - self.height) / 2;
-        width: 14px;
-        height: 14px;
-        source: @image-url("icons/check.svg");
-        colorize: Theme.accent;
-        accessible-role: none;
+/// Where the view stands and how to change it, at the bottom right: smaller, the percentage with its menu, larger. In a
+/// narrow window the percentage stands alone.
+export component ZoomIsland inherits Island {
+    /// A button of the pointer went down on it, which closes a colour picker that is open.
+    callback pressed();
+    property <bool> held: percent.down;
+    changed held => { if (self.held) { root.pressed(); } }
+    size: Frame.narrow ? 48px : 46px;
+    pad-left: Frame.narrow ? 0px : 6px;
+    pad-right: self.pad-left;
+    spacing: 2px;
+    if !Frame.narrow: RoundButton {
+        icon: @image-url("icons/minus.svg");
+        label: Lang.t("menu", "zoomOut", "Zoom out");
+        shortcut: SH.zoom-out-shortcut;
+        clicked => { root.pressed(); SH.zoom-action("zoom-out"); }
     }
-    name := Text {
-        x: 28px;
-        width: parent.width - 28px - (root.shortcut != "" ? 48px : 10px);
-        height: parent.height;
-        text: root.label;
-        vertical-alignment: center;
-        overflow: elide;
-        font-family: Theme.font-ui;
-        font-size: 12px;
-        color: Theme.surface;
-        accessible-role: none;
+    percent := Press {
+        label: SH.zoom-percent + "%";
+        tip: SH.zoom-open ? "" : Lang.t("native", "zoomOptions", "Zoom options");
+        width: Frame.narrow ? 64px : 54px;
+        height: 34px;
+        border-radius: self.height / 2;
+        background: SH.zoom-open || self.hovered ? Theme.inset : transparent;
+        accessible-expandable: true;
+        accessible-expanded: SH.zoom-open;
+        clicked => { SH.zoom-toggle(); }
+        StrongText { text: SH.zoom-percent + "%"; horizontal-alignment: center; }
     }
-    if root.shortcut != "": Text {
-        x: parent.width - self.width - 10px;
-        height: parent.height;
-        text: root.shortcut;
-        vertical-alignment: center;
-        font-family: Theme.font-ui;
-        font-size: 11px;
-        color: Theme.muted;
-        accessible-role: none;
-    }
-    row-touch := TouchArea {
-        mouse-cursor: pointer;
-        clicked => { root.activated(); }
+    if !Frame.narrow: RoundButton {
+        icon: @image-url("icons/plus.svg");
+        label: Lang.t("menu", "zoomIn", "Zoom in");
+        shortcut: SH.zoom-in-shortcut;
+        clicked => { root.pressed(); SH.zoom-action("zoom-in"); }
     }
 }
 
-/// Bottom-right zoom pill and upward dropdown menu (`ZoomDropdown.vue`).
-export component ZoomDropdownPill inherits Rectangle {
-    /// A button of the pointer went down on the pill.
-    callback pressed();
-    width: pill.width;
-    height: pill.height;
-    accessible-role: none;
+component ZoomRow inherits MenuRow {
+    in property <string> action;
+    icon-room: false;
+    clicked => { SH.zoom-action(root.action); }
+}
 
-    if SH.zoom-open: Rectangle {
-        x: pill.width - self.width;
-        y: -self.height - 6px;
-        width: max(224px, menu-col.min-width);
-        height: menu-col.preferred-height;
-        background: Theme.panel;
-        border-radius: Tokens.radius-xl;
-        border-width: 1px;
-        border-color: Theme.border;
-        drop-shadow-color: Theme.floating-shadow-color;
-        drop-shadow-blur: Theme.floating-shadow-blur;
-        drop-shadow-offset-y: Theme.floating-shadow-y;
-        accessible-role: list;
-        accessible-label: Lang.t("native", "zoomOptions", "Zoom options");
-        TouchArea {}
-        menu-col := VerticalLayout {
-            padding: 4px;
-            spacing: 0px;
-            // Editable zoom percentage field.
-            VerticalLayout {
-                padding: 4px;
-                if !SH.zoom-editing: Rectangle {
-                    height: 28px;
-                    border-radius: Tokens.radius-field;
-                    border-width: 1px;
-                    border-color: Theme.border;
-                    background: input-btn-touch.has-hover ? Theme.panel-field-hover : Theme.panel-field;
-                    accessible-role: button;
-                    accessible-label: SH.zoom-percent + "%";
-                    accessible-action-default => {
-                        SH.zoom-start-edit();
-                    }
-                    Text {
-                        x: 8px;
-                        height: parent.height;
-                        text: SH.zoom-percent + "%";
-                        vertical-alignment: center;
-                        font-family: Theme.font-ui;
-                        font-size: 12px;
-                        color: Theme.surface;
-                        accessible-role: none;
-                    }
-                    input-btn-touch := TouchArea {
-                        mouse-cursor: pointer;
-                        clicked => {
-                            SH.zoom-start-edit();
-                        }
-                    }
-                }
-                if SH.zoom-editing: Rectangle {
-                    height: 28px;
-                    border-radius: Tokens.radius-field;
-                    border-width: 1px;
-                    border-color: Theme.accent;
-                    background: Theme.panel-field;
-                    zoom-edit := TextInput {
-                        x: 8px;
-                        width: parent.width - 16px;
-                        height: parent.height;
-                        vertical-alignment: center;
-                        font-family: Theme.font-ui;
-                        font-size: 12px;
-                        color: Theme.surface;
-                        text <=> SH.zoom-input;
-                        single-line: true;
-                        accessible-role: text-input;
-                        accessible-label: Lang.t("native", "zoomPercentage", "Zoom percentage");
-                        init => { self.focus(); self.select-all(); }
-                        accepted => { SH.zoom-commit-edit(self.text); }
-                        key-pressed(event) => {
-                            if (event.text == Key.Escape) {
-                                SH.zoom-cancel-edit();
-                                return accept;
-                            }
-                            reject
-                        }
-                    }
-                }
-            }
-            Rectangle { height: 1px; background: Theme.divider; }
-            ZoomMenuRow { label: Lang.t("menu", "zoomIn", "Zoom in"); shortcut: SH.zoom-in-shortcut; activated => { SH.zoom-action("zoom-in"); } }
-            ZoomMenuRow { label: Lang.t("menu", "zoomOut", "Zoom out"); shortcut: SH.zoom-out-shortcut; activated => { SH.zoom-action("zoom-out"); } }
-            ZoomMenuRow { label: Lang.t("commands", "zoomToFit", "Zoom to fit"); shortcut: SH.zoom-fit-shortcut; activated => { SH.zoom-action("zoom-fit"); } }
-            ZoomMenuRow { label: Lang.t("commands", "zoomTo50", "Zoom to 50%"); checked: SH.zoom-preset == 1; activated => { SH.zoom-action("zoom-50"); } }
-            ZoomMenuRow { label: Lang.t("commands", "zoomTo100", "Zoom to 100%"); shortcut: SH.zoom-100-shortcut; checked: SH.zoom-preset == 2; activated => { SH.zoom-action("zoom-100"); } }
-            ZoomMenuRow { label: Lang.t("commands", "zoomTo200", "Zoom to 200%"); checked: SH.zoom-preset == 3; activated => { SH.zoom-action("zoom-200"); } }
-            Rectangle { height: 1px; background: Theme.divider; }
-            ZoomMenuRow { label: Lang.t("menu", "pixelGrid", "Pixel grid"); shortcut: SH.pixel-grid-shortcut; checked: SH.show-pixel-grid; activated => { SH.zoom-action("toggle-pixel-grid"); } }
-            ZoomMenuRow { label: Lang.t("panels", "rulers", "Rulers"); shortcut: SH.rulers-shortcut; checked: SH.show-rulers; activated => { SH.zoom-action("toggle-rulers"); } }
-            ZoomMenuRow { label: Lang.t("native", "showComments", "Show comments"); shortcut: SH.comments-shortcut; checked: SH.show-comments; activated => { SH.zoom-action("toggle-comments"); } }
+/// The menu of the zoom, over its island: a value to type, the fixed steps, and what the canvas shows.
+export component ZoomMenu inherits FloatingCard {
+    width: max(250px, rows.preferred-width);
+    height: rows.preferred-height;
+    accessible-role: list;
+    accessible-label: Lang.t("native", "zoomOptions", "Zoom options");
+    rows := VerticalLayout {
+        padding: 8px;
+        spacing: 2px;
+        if !SH.zoom-editing: value := Press {
+            label: SH.zoom-percent + "%";
+            height: 38px;
+            border-radius: Radius.field;
+            background: self.hovered ? Theme.selected : Theme.inset;
+            clicked => { SH.zoom-start-edit(); }
+            StrongText { x: 12px; text: SH.zoom-percent + "%"; }
         }
-    }
-
-    pill := Rectangle {
-        height: 30px;
-        width: pill-row.preferred-width + 16px;
-        border-radius: Tokens.radius-card;
-        border-width: 1px;
-        border-color: Theme.border;
-        background: SH.zoom-open || pill-touch.has-hover ? Theme.panel-field-hover : Theme.panel;
-        drop-shadow-color: Theme.floating-shadow-color;
-        drop-shadow-blur: Theme.floating-shadow-blur;
-        drop-shadow-offset-y: Theme.floating-shadow-y;
-        accessible-role: button;
-        accessible-label: SH.zoom-percent + "%";
-        accessible-action-default => { SH.zoom-toggle(); }
-        // `ps-2.5 pe-1.5 gap-1` (`src/theme/zoom-dropdown.ts`).
-        pill-row := HorizontalLayout {
-            x: 10px;
-            width: self.preferred-width;
-            height: parent.height;
-            spacing: 4px;
-            alignment: center;
-            Text {
-                text: SH.zoom-percent + "%";
-                vertical-alignment: center;
-                font-family: Theme.font-ui;
-                font-size: 12px;
-                font-weight: Theme.weight-medium;
-                color: Theme.surface;
-                accessible-role: none;
-            }
-            VerticalLayout {
-                alignment: center;
-                Image {
-                    width: 12px;
-                    height: 12px;
-                    source: @image-url("icons/chevron-down.svg");
-                    colorize: Theme.muted;
-                    accessible-role: none;
-                }
-            }
+        if SH.zoom-editing: TextField {
+            label: Lang.t("native", "zoomPercentage", "Zoom percentage");
+            text <=> SH.zoom-input;
+            focus-on-open: true;
+            select-all-on-focus: true;
+            takes-escape: true;
+            accepted(text) => { SH.zoom-commit-edit(text); }
+            cancelled => { SH.zoom-cancel-edit(); }
         }
-        pill-touch := TouchArea {
-            mouse-cursor: pointer;
-            pointer-event(event) => {
-                if (event.kind == PointerEventKind.down) { root.pressed(); }
-            }
-            clicked => { SH.zoom-toggle(); }
-        }
+        Rectangle { height: 4px; }
+        ZoomRow { text: Lang.t("menu", "zoomIn", "Zoom in"); shortcut: SH.zoom-in-shortcut; action: "zoom-in"; }
+        ZoomRow { text: Lang.t("menu", "zoomOut", "Zoom out"); shortcut: SH.zoom-out-shortcut; action: "zoom-out"; }
+        ZoomRow { text: Lang.t("commands", "zoomToFit", "Zoom to fit"); shortcut: SH.zoom-fit-shortcut; action: "zoom-fit"; }
+        ZoomRow { text: Lang.t("commands", "zoomTo50", "Zoom to 50%"); ticked: SH.zoom-preset == 1; action: "zoom-50"; }
+        ZoomRow { text: Lang.t("commands", "zoomTo100", "Zoom to 100%"); shortcut: SH.zoom-100-shortcut; ticked: SH.zoom-preset == 2; action: "zoom-100"; }
+        ZoomRow { text: Lang.t("commands", "zoomTo200", "Zoom to 200%"); ticked: SH.zoom-preset == 3; action: "zoom-200"; }
+        Rectangle { height: 9px; Line { x: 10px; width: parent.width - 20px; } }
+        ZoomRow { text: Lang.t("menu", "pixelGrid", "Pixel grid"); shortcut: SH.pixel-grid-shortcut; ticked: SH.show-pixel-grid; action: "toggle-pixel-grid"; }
+        ZoomRow { text: Lang.t("panels", "rulers", "Rulers"); shortcut: SH.rulers-shortcut; ticked: SH.show-rulers; action: "toggle-rulers"; }
+        ZoomRow { text: Lang.t("native", "showComments", "Show comments"); shortcut: SH.comments-shortcut; ticked: SH.show-comments; action: "toggle-comments"; }
     }
 }

@@ -1,0 +1,443 @@
+// The Agents tab of the left panel: who is connected and what each one does, its steps with an undo for each, today's
+// count, and what to do when an agent dropped out or none can connect.
+
+import { ListView } from "std-widgets.slint";
+import { Lang } from "language.slint";
+import { AgentsUi, AgentRowData, AgentStepData } from "agents-state.slint";
+import {
+    Theme, Type, Radius, Motion, Agents, Press, BodyText, StrongText, SmallText, MonoText, TitleText, Glyph, Line, Button, RoundButton,
+    ButtonKind, AgentTile, AgentLogo, Node
+} from "parts/all.slint";
+
+export global AgentIcons {
+    public pure function step(kind: string) -> image {
+        return kind == "now" ? @image-url("icons/pencil.svg") : kind == "frame" ? @image-url("icons/frame.svg")
+            : kind == "placed" ? @image-url("icons/image.svg") : kind == "wrote" ? @image-url("icons/type.svg")
+            : kind == "moved" ? @image-url("icons/move.svg") : kind == "removed" ? @image-url("icons/trash-2.svg")
+            : kind == "read" ? @image-url("icons/eye.svg") : kind == "made" ? @image-url("icons/copy.svg") : @image-url("icons/palette.svg");
+    }
+}
+
+component AgentRow inherits Press {
+    in property <AgentRowData> data;
+    in property <bool> on;
+    /// The steps of an agent are open: the word of its state stands at the end instead of a dot.
+    in property <bool> words;
+    label: root.data.name + ", " + root.data.line;
+    height: 56px;
+    border-radius: Radius.card;
+    ring-inside: true;
+    background: root.data.lost ? Theme.danger-soft : root.on || (root.data.working && !root.words && root.first) ? Agents.soft(root.data.agent)
+        : root.hovered ? Theme.inset : transparent;
+    in property <bool> first;
+    animate background { duration: Motion.press; }
+    accessible-item-selectable: true;
+    accessible-item-selected: root.on;
+    HorizontalLayout {
+        padding-left: 10px;
+        padding-right: root.data.working || root.data.waiting || root.words ? 10px : 6px;
+        spacing: root.words ? 10px : 8px;
+        VerticalLayout { alignment: center; AgentTile { agent: root.data.agent; size: 36px; lost: root.data.lost; } }
+        VerticalLayout {
+            alignment: center;
+            horizontal-stretch: 1;
+            min-width: 0px;
+            spacing: 1px;
+            StrongText {
+                text: root.data.name;
+                font-size: root.words ? Type.row : Type.body;
+                color: root.on ? Agents.text(root.data.agent) : Theme.ink;
+            }
+            SmallText {
+                text: root.words && !root.data.lost ? root.data.place : root.data.line;
+                color: root.data.lost ? Theme.danger-text : Theme.ink-2;
+            }
+        }
+        if root.data.lost: VerticalLayout {
+            alignment: center;
+            RoundButton {
+                size: 32px;
+                icon: @image-url("icons/unplug.svg");
+                label: Lang.t("native", "agentReconnect", "Reconnect");
+                clicked => { AgentsUi.reconnect(root.data.session); }
+            }
+        }
+        if !root.data.lost && root.words: VerticalLayout {
+            alignment: center;
+            SmallText {
+                text: root.data.state;
+                font-weight: Theme.weight-semibold;
+                color: root.on ? Agents.text(root.data.agent) : Theme.ink-2;
+            }
+        }
+        if !root.data.lost && !root.words && (root.data.working || root.data.waiting): VerticalLayout {
+            alignment: center;
+            Rectangle {
+                width: 10px;
+                height: 10px;
+                border-radius: self.height / 2;
+                background: root.data.waiting ? Theme.accent : root.data.paused ? Theme.disabled : Agents.dot(root.data.agent);
+            }
+        }
+        if !root.data.lost && !root.words && !root.data.working && !root.data.waiting && root.data.steps: VerticalLayout {
+            alignment: center;
+            RoundButton {
+                size: 32px;
+                kind: ButtonKind.quiet;
+                icon: @image-url("icons/rotate-ccw.svg");
+                label: Lang.t("native", "agentPlayBack", "Play back what it did");
+                clicked => { AgentsUi.play-back(root.data.session); }
+            }
+        }
+    }
+    clicked => { AgentsUi.choose(root.on ? "" : root.data.session); }
+}
+
+/// A step on the line of what an agent did.
+component AgentStep inherits Rectangle {
+    in property <AgentStepData> data;
+    in property <bool> last;
+    in property <bool> first;
+    height: 46px;
+    accessible-role: list-item;
+    accessible-label: root.data.text + (root.data.detail == "" ? "" : ", " + root.data.detail);
+    if !root.last || !root.first: Rectangle {
+        x: 17px;
+        y: root.first ? 23px : 0px;
+        width: 2px;
+        height: root.first || root.last ? 23px : 46px;
+        background: Agents.soft(AgentsUi.chosen-agent);
+    }
+    Rectangle {
+        x: 4px;
+        y: 9px;
+        width: 28px;
+        height: 28px;
+        border-radius: self.height / 2;
+        background: root.data.kind == "now" ? Agents.colour(AgentsUi.chosen-agent) : Agents.soft(AgentsUi.chosen-agent);
+        Glyph {
+            size: 14px;
+            source: AgentIcons.step(root.data.kind);
+            ink: root.data.kind == "now" ? Agents.on-colour(AgentsUi.chosen-agent) : Agents.text(AgentsUi.chosen-agent);
+        }
+    }
+    HorizontalLayout {
+        x: 42px;
+        width: root.width - 46px;
+        height: 100%;
+        spacing: 4px;
+        opacity: root.data.undone ? 0.5 : 1;
+        VerticalLayout {
+            alignment: center;
+            horizontal-stretch: 1;
+            min-width: 0px;
+            spacing: 1px;
+            BodyText {
+                text: root.data.text;
+                font-weight: root.data.kind == "now" ? Theme.weight-semibold : Theme.weight-regular;
+            }
+            if root.data.detail != "": SmallText { text: root.data.detail; }
+        }
+        if root.data.can-undo: VerticalLayout {
+            alignment: center;
+            RoundButton {
+                size: 28px;
+                icon: @image-url("icons/undo-2.svg");
+                icon-size: 14px;
+                label: Lang.fill(Lang.t("native", "agentUndoStep", "Undo: {step}"), ["step", root.data.text]);
+                clicked => { AgentsUi.undo-step(root.data.id); }
+            }
+        }
+    }
+}
+
+/// A step in the list of a session that is played back.
+component ReplayStep inherits Press {
+    in property <AgentStepData> data;
+    in property <bool> on;
+    in property <bool> passed;
+    label: root.data.text;
+    height: 54px;
+    border-radius: Radius.card;
+    ring-inside: true;
+    background: root.on ? Theme.selected : root.hovered ? Theme.inset : transparent;
+    accessible-item-selectable: true;
+    accessible-item-selected: root.on;
+    HorizontalLayout {
+        padding-left: 8px;
+        padding-right: 8px;
+        spacing: 11px;
+        VerticalLayout {
+            alignment: center;
+            Rectangle {
+                width: 36px;
+                height: 36px;
+                border-radius: Radius.menu-row;
+                background: root.on ? Theme.accent : Theme.inset;
+                Glyph { source: AgentIcons.step(root.data.kind); ink: root.on ? Theme.on-accent : root.passed ? Theme.ink : Theme.ink-2; }
+            }
+        }
+        VerticalLayout {
+            alignment: center;
+            horizontal-stretch: 1;
+            min-width: 0px;
+            StrongText { text: root.data.text; color: root.on || root.passed ? Theme.ink : Theme.ink-2; }
+            if root.data.detail != "": SmallText { text: root.data.detail; color: root.on ? Theme.ink : Theme.ink-2; }
+        }
+        VerticalLayout { alignment: center; MonoText { text: root.data.time; color: root.on ? Theme.ink : Theme.ink-2; } }
+    }
+}
+
+/// The mark's line on its way to an agent: dotted while it waits, the brand's colour once it is there.
+export component AgentCable inherits Rectangle {
+    in property <string> agent;
+    in property <bool> there;
+    in property <bool> small;
+    property <float> s: root.small ? 0.7 : 1;
+    width: 274px * root.s;
+    height: 166px * root.s;
+    accessible-role: AccessibleRole.none;
+    if root.there: Path {
+        width: 100%;
+        height: 100%;
+        viewbox-width: 274;
+        viewbox-height: 166;
+        commands: "M50 126C130 126 130 40 206 40";
+        stroke-width: 4px;
+        stroke-line-cap: round;
+        stroke: Agents.dot(root.agent);
+    }
+    if !root.there: Path {
+        width: 100%;
+        height: 100%;
+        viewbox-width: 274;
+        viewbox-height: 166;
+        commands: "M50 126C130 126 130 40 206 40";
+        stroke-width: 4px;
+        stroke-line-cap: round;
+        stroke: Theme.disabled;
+        stroke-dash-array: [2px, 10px];
+    }
+    Rectangle {
+        x: 0px;
+        y: 100px * root.s;
+        width: 56px * root.s;
+        height: self.width;
+        border-radius: Radius.menu-row * root.s;
+        border-width: 13px * root.s;
+        border-color: Theme.ink;
+        background: Theme.panel;
+    }
+    if root.there: Rectangle {
+        x: 116px * root.s;
+        y: 69px * root.s;
+        width: 26px * root.s;
+        height: self.width;
+        border-radius: self.width / 2;
+        border-width: 2px;
+        border-color: Theme.paper;
+        background: Theme.accent;
+    }
+    if root.agent == "" && !root.there: Rectangle {
+        x: 204px * root.s;
+        y: 4px * root.s;
+        width: 62px * root.s;
+        height: self.width;
+        Path {
+            width: 100%;
+            height: 100%;
+            viewbox-width: 44;
+            viewbox-height: 44;
+            commands: "M22 1A21 21 0 0 1 22 43A21 21 0 0 1 22 1Z";
+            stroke: Theme.disabled;
+            stroke-width: 2px;
+            stroke-dash-array: [4px, 5px];
+        }
+    }
+    if root.agent != "" || root.there: AgentTile { x: 202px * root.s; y: 0px; agent: root.agent; size: 72px * root.s; }
+}
+
+component Trouble inherits Rectangle {
+    border-radius: Radius.card;
+    background: Theme.danger-soft;
+    height: words.preferred-height;
+    accessible-role: groupbox;
+    accessible-label: head.text;
+    words := VerticalLayout {
+        padding: 12px;
+        spacing: 10px;
+        HorizontalLayout {
+            spacing: 8px;
+            Glyph { size: 16px; source: @image-url("icons/triangle-alert.svg"); ink: Theme.danger-text; }
+            head := StrongText { text: Lang.t("native", "agentsCannotConnect", "Agents cannot connect"); color: Theme.danger-text; }
+        }
+        BodyText { text: AgentsUi.trouble; wrap: word-wrap; accessible-role: text; accessible-label: self.text; }
+        HorizontalLayout {
+            spacing: 6px;
+            alignment: start;
+            Button { size: 32px; kind: ButtonKind.primary; busy: AgentsUi.trouble-busy; text: Lang.t("notifications", "canvasTryAgain", "Try again"); clicked => { AgentsUi.try-again(); } }
+            Button {
+                size: 32px;
+                kind: ButtonKind.raised;
+                text: AgentsUi.trouble-copied ? Lang.t("common", "copied", "Copied") : Lang.t("automation", "mcpFailureCopy", "Copy details");
+                clicked => { AgentsUi.copy-trouble(); }
+            }
+        }
+    }
+}
+
+export component AgentPanel inherits Rectangle {
+    property <bool> chosen: AgentsUi.chosen != "";
+    accessible-role: groupbox;
+    accessible-label: Lang.t("native", "agents", "Agents");
+
+    if AgentsUi.replay: VerticalLayout {
+        padding: 8px;
+        padding-top: 0px;
+        HorizontalLayout {
+            height: 40px;
+            padding-left: 6px;
+            padding-right: 7px;
+            spacing: 9px;
+            VerticalLayout { alignment: center; AgentTile { agent: AgentsUi.replay-agent; size: 24px; } }
+            StrongText {
+                horizontal-stretch: 1;
+                text: Lang.fill(Lang.count("native", "agentSteps", AgentsUi.replay-steps.length, AgentsUi.replay-steps.length == 1 ? "1 step" : "{count} steps"), ["count", AgentsUi.replay-steps.length]);
+            }
+            SmallText { text: AgentsUi.replay-span; vertical-alignment: center; }
+        }
+        ListView {
+            vertical-stretch: 1;
+            for step[index] in AgentsUi.replay-steps: Rectangle {
+                height: 56px;
+                ReplayStep {
+                    width: parent.width;
+                    height: 54px;
+                    data: step;
+                    on: index == AgentsUi.replay-at;
+                    passed: index < AgentsUi.replay-at;
+                    clicked => { AgentsUi.replay-show(index); }
+                }
+            }
+        }
+    }
+
+    if !AgentsUi.replay && AgentsUi.rows.length == 0 && AgentsUi.trouble == "": VerticalLayout {
+        alignment: center;
+        padding: 20px;
+        spacing: 16px;
+        HorizontalLayout { alignment: center; AgentCable { small: true; } }
+        StrongText { horizontal-alignment: center; font-size: Type.dialog; text: Lang.t("native", "agentsNobody", "Nobody here yet"); }
+        Button { size: 42px; wide: true; kind: ButtonKind.primary; icon: @image-url("icons/plug.svg"); text: Lang.t("native", "agentPlugIn", "Plug in an agent"); clicked => { AgentsUi.open-plug(); } }
+    }
+
+    if !AgentsUi.replay && (AgentsUi.rows.length > 0 || AgentsUi.trouble != ""): VerticalLayout {
+        padding: 8px;
+        padding-top: 0px;
+        spacing: 8px;
+        VerticalLayout {
+            spacing: root.chosen ? 2px : 8px;
+            for row[index] in AgentsUi.rows: AgentRow {
+                data: row;
+                on: row.session == AgentsUi.chosen;
+                words: root.chosen;
+                first: index == 0;
+            }
+        }
+        if AgentsUi.lost != "" && !root.chosen: HorizontalLayout {
+            padding-left: 2px;
+            padding-right: 2px;
+            spacing: 8px;
+            Button { size: 42px; wide: true; kind: ButtonKind.primary; text: AgentsUi.keep-text; clicked => { AgentsUi.keep(AgentsUi.lost); } }
+            Button { size: 42px; wide: true; text: AgentsUi.undo-lost-text; clicked => { AgentsUi.undo-all(AgentsUi.lost); } }
+        }
+        if AgentsUi.trouble != "": Trouble { }
+        if root.chosen: HorizontalLayout {
+            height: 26px;
+            padding-left: 8px;
+            padding-right: 9px;
+            StrongText { horizontal-stretch: 1; text: AgentsUi.steps-title; }
+            SmallText { text: AgentsUi.steps-span; vertical-alignment: center; }
+        }
+        if root.chosen: ListView {
+            vertical-stretch: 1;
+            accessible-role: list;
+            for step[index] in AgentsUi.steps: AgentStep {
+                width: parent.width;
+                data: step;
+                first: index == 0;
+                last: index == AgentsUi.steps.length - 1;
+            }
+        }
+        if !root.chosen && !AgentsUi.any-working && AgentsUi.today > 0: VerticalLayout {
+            alignment: start;
+            padding-left: 6px;
+            padding-right: 6px;
+            spacing: 8px;
+            Line { }
+            StrongText { text: Lang.t("native", "today", "Today"); }
+            HorizontalLayout {
+                spacing: 8px;
+                alignment: start;
+                TitleText { size: 52px; text: AgentsUi.today; letter-spacing: -2px; accessible-role: text; accessible-label: self.text + " " + drawn.text; }
+                VerticalLayout { alignment: end; padding-bottom: 9px; drawn := BodyText { color: Theme.ink-2; text: Lang.count("native", "layersDrawn", AgentsUi.today, AgentsUi.today == 1 ? "layer drawn" : "layers drawn"); } }
+            }
+            bar := Rectangle {
+                height: 10px;
+                border-radius: self.height / 2;
+                clip: true;
+                background: Theme.inset;
+                accessible-role: AccessibleRole.none;
+                for share in AgentsUi.shares: Rectangle {
+                    x: share.from * bar.width;
+                    width: max(2px, share.share * bar.width - 2px);
+                    height: 100%;
+                    background: Agents.dot(share.agent);
+                }
+            }
+            HorizontalLayout {
+                spacing: 14px;
+                alignment: start;
+                for share in AgentsUi.shares: HorizontalLayout {
+                    spacing: 6px;
+                    accessible-role: text;
+                    accessible-label: share.name + ", " + share.count;
+                    AgentLogo { agent: share.agent; size: 16px; }
+                    SmallText { text: share.count; font-weight: Theme.weight-semibold; color: Theme.ink; vertical-alignment: center; }
+                }
+            }
+        }
+        if !root.chosen: Rectangle { vertical-stretch: 1; }
+        if root.chosen && AgentsUi.undo-all-text != "": Button {
+            size: 42px;
+            wide: true;
+            icon: @image-url("icons/undo-2.svg");
+            text: AgentsUi.undo-all-text;
+            clicked => { AgentsUi.undo-all(AgentsUi.chosen); }
+        }
+        if !root.chosen && AgentsUi.any-working: HorizontalLayout {
+            spacing: 8px;
+            Button {
+                size: 42px;
+                wide: true;
+                icon: AgentsUi.all-paused ? @image-url("icons/play.svg") : @image-url("icons/pause.svg");
+                text: AgentsUi.all-paused ? Lang.t("native", "agentsGoOn", "Let all go on") : Lang.t("native", "agentsPauseAll", "Pause all");
+                clicked => { AgentsUi.pause-all(); }
+            }
+            RoundButton {
+                size: 42px;
+                kind: ButtonKind.quiet;
+                icon: @image-url("icons/plug.svg");
+                label: Lang.t("native", "agentPlugAnother", "Plug in another");
+                clicked => { AgentsUi.open-plug(); }
+            }
+        }
+        if !root.chosen && !AgentsUi.any-working: Button {
+            size: 42px;
+            wide: true;
+            icon: @image-url("icons/plug.svg");
+            text: AgentsUi.rows.length == 0 ? Lang.t("native", "agentPlugIn", "Plug in an agent") : Lang.t("native", "agentPlugAnother", "Plug in another");
+            clicked => { AgentsUi.open-plug(); }
+        }
+    }
+}

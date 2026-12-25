@@ -11,7 +11,7 @@ use std::time::Duration;
 use i_slint_backend_testing::{AccessibleRole, ElementHandle, mock_elapsed_time};
 use pairdraw_desktop::storage::LocalStorage;
 use pairdraw_desktop::{
-    App, Comp, ContextMenuUi, ContextRowData, MainWindow, Panels, Vars, headless_app,
+    App, Comp, ContextMenuUi, ContextRowData, Frame, MainWindow, Panels, Vars, headless_app,
     headless_shell, headless_window, open_headless_session,
 };
 use scene_graph::scene::Graph;
@@ -155,7 +155,7 @@ fn state() -> String {
 fn reach_nth(label: &str, index: usize) -> Bounds {
     let window = window();
     let panels = window.global::<Panels>();
-    let on_screen = |found: &Bounds| found.1 > 130.0 && found.1 < 640.0;
+    let on_screen = |found: &Bounds| found.1 > 126.0 && found.1 < 640.0;
     if let Some(found) = boxes(label).get(index).filter(|found| on_screen(found)) {
         return *found;
     }
@@ -188,6 +188,21 @@ fn choose(label: &str) {
         .last()
         .unwrap_or_else(|| panic!("nothing open has {label:?}: {}", state()));
     click_at(middle(*last));
+}
+
+/// Shows a part of the properties that stands behind the "..." menu.
+fn show_part(id: &str) {
+    let shell = headless_shell().expect("shell");
+    shell.borrow_mut().toggle_part(id);
+    wait(50);
+}
+
+/// Chooses from the "..." menu at the head of the properties.
+fn choose_more(label: &str) {
+    click_at(middle(boxes("More actions")[0]));
+    wait(50);
+    choose(label);
+    wait(50);
 }
 
 /// Replaces what a field holds, and commits it with Enter.
@@ -505,7 +520,7 @@ fn a_slot_takes_instances_and_gives_them_back() {
     let from = steps();
     click("Add instances");
     let line = window().global::<Comp>().get_picker_items().row_data(0);
-    assert_eq!(line.expect("line").label, "PREFERRED");
+    assert_eq!(line.expect("line").label, "Preferred");
     type_text("star");
     key(Key::Return);
     wait(50);
@@ -797,7 +812,7 @@ fn a_layer_follows_a_property_and_lets_go() {
     let ids = components("link", "Spare");
     let spare = &ids["Spare"];
     let from = steps();
-    click("Apply variable/property");
+    choose_more("Apply variable/property");
     choose("Caption");
     assert_eq!(followed(spare), ["1:1"]);
     assert_eq!(steps(), from + 1);
@@ -808,7 +823,7 @@ fn a_layer_follows_a_property_and_lets_go() {
     click("Detach property");
     assert!(followed(spare).is_empty());
     // It keeps the text it followed; a property made from the field takes the layer's name and text.
-    click("Apply variable/property");
+    choose_more("Apply variable/property");
     choose("Create property…");
     let made = definitions(&ids["Button"]).pop().expect("property");
     assert_eq!(made.name.spelled(), "Spare");
@@ -882,7 +897,7 @@ fn a_text_follows_a_variable_outside_a_component() {
             .spelled()
     };
     let from = steps();
-    click("Apply variable to text content");
+    choose_more("Apply variable to text content");
     choose("greeting");
     assert_eq!(shown(), "Hi there");
     let bound = node(&text).bound_variables.value().cloned().expect("bound");
@@ -991,6 +1006,7 @@ fn an_annotation_keeps_its_category_when_its_text_changes() {
         );
     });
     refresh();
+    show_part("annotations");
     let from = steps();
     click("Category");
     choose("Development");
@@ -1013,6 +1029,7 @@ fn a_description_is_kept_when_another_control_is_pressed() {
         let text = node(&ids["Card"]).symbol_description.value().cloned();
         text.map(|text| text.spelled()).unwrap_or_default()
     };
+    show_part("description");
     let from = steps();
     click("Description");
     type_text("Holds a story");
@@ -1037,10 +1054,10 @@ fn long_names_stay_inside_the_panel() {
     });
     refresh();
     let row = reach(&format!("{long}· Button"));
-    assert!(row.0 >= 0.0 && row.0 + row.2 <= 276.0, "{row:?}");
+    assert!(row.0 >= 1000.0 && row.0 + row.2 <= 1264.0, "{row:?}");
     select(&ids, "Button copy");
     let field = reach(long);
-    assert!(field.0 + field.2 <= 260.0, "{field:?}");
+    assert!(field.0 + field.2 <= 1254.0, "{field:?}");
 }
 
 // -- 11. the header, the spacing fields and the alignment menu -------------------------------------
@@ -1124,13 +1141,12 @@ fn a_spacing_field_shows_its_spacing_on_the_canvas() {
 
     // The fields can go while the pointer is on them.
     point_at("Left padding");
-    window()
-        .global::<Panels>()
-        .invoke_choose_view("file".into());
+    window().global::<Frame>().invoke_choose_mode("code".into());
+    wait(20);
     assert_eq!(spacing_shown(), None);
     window()
-        .global::<Panels>()
-        .invoke_choose_view("design".into());
+        .global::<Frame>()
+        .invoke_choose_mode("design".into());
     wait(20);
     away();
     point_at("Left padding");
@@ -1183,6 +1199,7 @@ fn a_double_click_on_the_heading_renames_the_layer() {
     assert!(boxes("Layer name").is_empty());
 
     // Another field, and another selection, keep what was typed.
+    show_part("place");
     open_heading("Spare");
     type_text("Kept");
     click("X Axis");
@@ -1220,7 +1237,8 @@ fn the_alignment_menu_arranges_and_names_its_shortcuts() {
     refresh();
     let window = window();
     let menu = window.global::<ContextMenuUi>();
-    click("More actions");
+    show_part("place");
+    click_at(middle(reach_nth("More actions", 1)));
     assert!(menu.get_open());
     let names = [
         "Tidy up",
@@ -1276,7 +1294,7 @@ fn the_alignment_menu_arranges_and_names_its_shortcuts() {
     // A press beside the menu only closes it.
     with(|app| app.editor.set_selected_ids(ids.clone()));
     refresh();
-    click("More actions");
+    click_at(middle(reach_nth("More actions", 1)));
     click_at((900.0, 600.0));
     assert!(!menu.get_open());
     assert_eq!(selected(), ids);
@@ -1318,7 +1336,7 @@ fn a_replaced_layer_gives_its_place_back() {
     let replaced = kinds();
     assert_ne!(replaced, before);
     let from = steps();
-    click("Restore component layer");
+    choose_more("Restore component layer");
     assert_eq!(kinds(), before);
     assert_eq!(selected(), std::slice::from_ref(copy));
     one_step(from, &replaced, kinds);
@@ -1330,7 +1348,7 @@ fn the_header_swaps_an_instance() {
     let chip = &ids["Chip copy"];
     let before = main(chip);
     let from = steps();
-    click("Swap instance");
+    choose_more("Swap instance");
     let window = window();
     let comp = window.global::<Comp>();
     assert_eq!(comp.get_picker_title(), "Swap instance");
@@ -1363,6 +1381,7 @@ fn a_right_click_on_the_eye_binds_the_visibility() {
     refresh();
     let visible = || node(&ids[0]).visible.value().copied();
     let from = steps();
+    show_part("look");
     let (x, y) = middle(reach("Toggle visibility"));
     press(x, y, PointerEventButton::Right);
     release(x, y, PointerEventButton::Right);
@@ -1461,7 +1480,7 @@ fn a_variable_mode_is_offered_when_there_is_a_choice() {
     })
     .expect("variable");
     let menu = || -> Vec<String> {
-        click("Apply variable mode");
+        choose_more("Apply variable mode");
         let cols = vars.get_mode_menu_cols();
         cols.iter().map(|col| col.name.to_string()).collect()
     };

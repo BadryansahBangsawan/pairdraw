@@ -113,8 +113,8 @@ fn desktop_services_end_to_end() {
             "save failure banner must show on read-only error"
         );
         assert!(
-            has_accessible(&window, AccessibleRole::Button, "Save as…"),
-            "banner must offer Save as…"
+            has_accessible(&window, AccessibleRole::Button, "Save elsewhere"),
+            "the card must offer Save elsewhere"
         );
         // Restore write permission for cleanup
         let mut perms = std::fs::metadata(&ro_file).expect("meta").permissions();
@@ -228,8 +228,12 @@ fn desktop_services_end_to_end() {
         shell.borrow_mut().advance_services_clock(1200);
         shell.borrow_mut().check_outside_change(&tab_id, true);
         assert!(shell.borrow().disk_change_open());
-        assert!(has_accessible(&window, AccessibleRole::Button, "Reload"));
-        assert!(has_accessible(&window, AccessibleRole::Button, "Ignore"));
+        assert!(has_accessible(
+            &window,
+            AccessibleRole::Button,
+            "Load theirs"
+        ));
+        assert!(has_accessible(&window, AccessibleRole::Button, "Keep mine"));
         // Ignore keeps the edit.
         shell.borrow_mut().disk_change_answer(1);
         assert!(!shell.borrow().disk_change_open());

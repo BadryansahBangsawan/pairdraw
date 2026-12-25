@@ -21,10 +21,13 @@ use slint::ComponentHandle as _;
 use ui_theme::accent::{AccentPreference, accent_base_color};
 
 use super::Shell;
+use super::contrast;
 use super::icons::icon_color;
 use super::panels::{number_text, sync_rows, typed};
 use super::variables::color::{TARGET as VARIABLE, set_variable_color, variable_color};
-use crate::{App, Paint, PaintChannelRow, PaintPointRow, PaintSliderRow, PaintStopRow, Panels};
+use crate::{
+    App, Paint, PaintChannelRow, PaintPointRow, PaintRuleRow, PaintSliderRow, PaintStopRow, Panels,
+};
 use color::Hsx;
 pub(super) use edit::write_effect;
 pub(super) use fill::{Category, paint_of_stroke};
@@ -172,6 +175,10 @@ pub(super) struct PaintState {
     image: image::ImageState,
     styles: styles::StylesState,
     doc_colors: Vec<Color>,
+    /// The colours the design memory allows, by name.
+    rules: Vec<(String, Color)>,
+    /// The variable that has the colour being edited.
+    matching: Option<JsString>,
     /// The accent the picker opened with, which Escape puts back.
     accent: Option<AccentPreference>,
 }
@@ -182,6 +189,7 @@ fn format_label(format: &str) -> &'static str {
         "hsl" => tr("panels", "colorFormatHsl", "HSL"),
         "hsb" => tr("panels", "colorFormatHsb", "HSB"),
         "okhcl" => "OkHCL",
+        "hex" => native("hexFormat"),
         _ => tr("panels", "colorFormatRgb", "RGB"),
     }
 }
@@ -213,6 +221,26 @@ fn opaque(color: &Color) -> Color {
         a: 1.0,
         ..color.clone()
     }
+}
+
+/// The colours the design memory allows, each with its name there or else its code.
+fn allowed_colors(graph: &scene_graph::scene::Graph, profile: &str) -> Vec<(String, Color)> {
+    /// Three rows of the picker.
+    const MOST: usize = 21;
+    let Ok(report) = core_editor::e7::describe_design_memory(graph, MOST) else {
+        return Vec::new();
+    };
+    let report = app_collab_extras::from_js(&report);
+    let allowed = report["colors"]["allowed"].as_array().cloned();
+    allowed
+        .unwrap_or_default()
+        .iter()
+        .filter_map(|entry| {
+            let code = entry["value"].as_str()?;
+            let name = entry["name"].as_str().unwrap_or(code);
+            Some((name.to_owned(), color::parse_hex(code, profile, 1.0)?))
+        })
+        .collect()
 }
 
 /// What the open picker shows, read from the document.
@@ -290,7 +318,7 @@ fn format_of(app: &App, state: &PaintState, target: Target, category: Category) 
             return chosen.clone();
         }
         let stored = edit::stored_okhcl(app, fills, index).is_some();
-        return if stored { "okhcl" } else { "rgb" }.to_owned();
+        return if stored { "okhcl" } else { "hex" }.to_owned();
     }
     plain_format(state)
 }
@@ -991,6 +1019,42 @@ impl Shell {
         }
     }
 
+    fn pick_rule(&mut self, index: i32) {
+        let color = usize::try_from(index)
+            .ok()
+            .and_then(|index| self.paint.borrow().rules.get(index).cloned());
+        if let Some((_, color)) = color {
+            self.change_color(&color);
+        }
+    }
+
+    /// The paint follows the variable that has its colour already.
+    fn use_matching_variable(&mut self) {
+        let Some(id) = self.paint.borrow().matching.clone() else {
+            return;
+        };
+        let name = self.paint.borrow().name.clone();
+        self.picker_close();
+        self.bind_selection(&name, Some(&id.spelled()));
+    }
+
+    /// The colour typed as a code keeps its alpha; a code nothing can parse changes nothing.
+    fn hex_field(&mut self, text: &str) {
+        let Some(color) = self.color() else { return };
+        let text = text.trim().trim_start_matches('#');
+        let long_enough =
+            matches!(text.len(), 3 | 4 | 6 | 8) && text.chars().all(|c| c.is_ascii_hexdigit());
+        let typed = long_enough
+            .then(|| color::parse_hex(text, &self.profile(), color.a))
+            .flatten();
+        match typed {
+            Some(color) => self.change_color(&color),
+            None => {
+                self.show_paint();
+            }
+        }
+    }
+
     /// A select of the picker: its name, its options and the chosen one.
     pub(super) fn paint_menu(&self, menu: &str) -> Option<Menu> {
         let (label, (options, chosen)) = match menu {
@@ -1010,7 +1074,7 @@ impl Shell {
             && self
                 .shown()
                 .is_some_and(|shown| shown.category == Category::Solid);
-        let mut formats = vec!["rgb", "hsl", "hsb"];
+        let mut formats = vec!["hex", "rgb", "hsl", "hsb"];
         if solid {
             formats.push("okhcl");
         }
@@ -1117,6 +1181,10 @@ impl Shell {
         match field {
             "slider" => {
                 self.slider_field(arg, text);
+                return true;
+            }
+            "hex-code" => {
+                self.hex_field(text);
                 return true;
             }
             "stop-hex" => {
@@ -1233,7 +1301,71 @@ impl Shell {
                 .collect::<Vec<_>>()
             })
             .unwrap_or_default();
-        self.paint.borrow_mut().doc_colors = colors;
+        let profile = self.profile();
+        let rules = self
+            .with_app(|app| allowed_colors(app.document.graph(), &profile))
+            .unwrap_or_default();
+        let mut state = self.paint.borrow_mut();
+        state.doc_colors = colors;
+        state.rules = rules;
+    }
+
+    /// The colours of the rules, the variable that has the colour already, and how it reads.
+    fn show_help(&self, ui: &Paint<'_>, target: Target, color: &Color, profile: &str) {
+        let shown = color::shown(color, profile);
+        let same = |other: &Color| color::shown(other, profile) == shown;
+        let rules = {
+            let state = self.paint.borrow();
+            let of = |(name, css): &(String, Color)| PaintRuleRow {
+                name: name.as_str().into(),
+                css: color::shown(css, profile),
+                chosen: same(css),
+            };
+            state.rules.iter().map(of).collect()
+        };
+        sync_rows(ui.get_rule_colors(), rules, |m| ui.set_rule_colors(m));
+        let solid = matches!(target, Target::Paint { .. })
+            && self
+                .shown()
+                .is_some_and(|shown| shown.category == Category::Solid);
+        let (matching, pair) = match target {
+            Target::Paint { fills, index } if solid => self
+                .with_app(|app| {
+                    let graph = app.document.graph();
+                    let node = graph.node(app.editor.state.selected_ids.first()?)?;
+                    let place = if fills { "fills" } else { "strokes" };
+                    let path = format!("{place}/{index}/color");
+                    let follows = super::variables::follows_path(node, &path);
+                    let matching = (!follows)
+                        .then(|| super::variables::variable_with_color(graph, &same))
+                        .flatten();
+                    let pair = fills
+                        .then(|| contrast::pair_of(graph, node, color))
+                        .flatten();
+                    Some((matching, pair))
+                })
+                .flatten()
+                .unwrap_or_default(),
+            _ => (None, None),
+        };
+        let (id, name) = matching.unzip();
+        ui.set_match_name(name.unwrap_or_default().into());
+        self.paint.borrow_mut().matching = id;
+        let Some(pair) = pair else {
+            ui.set_contrast(Default::default());
+            return;
+        };
+        let ratio = contrast::ratio_text(pair.ratio());
+        ui.set_contrast(fill_slots(native("contrastRatio"), &[("ratio", &ratio)]).into());
+        ui.set_contrast_good(pair.reads());
+        let verdict = if pair.reads() {
+            "easyToRead"
+        } else {
+            "hardToRead"
+        };
+        ui.set_contrast_verdict(native(verdict).into());
+        ui.set_contrast_ink(color::shown(&pair.ink, profile));
+        ui.set_contrast_back(color::shown(&pair.back, profile));
     }
 
     /// After the document changed under an open picker, such as an undo.
@@ -1283,6 +1415,14 @@ impl Shell {
         sync_rows(ui.get_doc_colors(), swatches, |m| ui.set_doc_colors(m));
         ui.set_eyedropper(shown.category != Category::Mesh && target != Target::Accent);
         self.show_color(&ui, &shown.color, &format, &profile);
+        ui.set_shown_color(color::shown(&opaque(&shown.color), &profile));
+        ui.set_hex(
+            color::hex(&shown.color, &profile)
+                .trim_start_matches('#')
+                .to_uppercase()
+                .into(),
+        );
+        self.show_help(&ui, target, &shown.color, &profile);
         true
     }
 
@@ -1564,6 +1704,7 @@ impl Shell {
                     "H hue · C chroma · L lightness · A alpha",
                 )
             }),
+            "hex" => (Vec::new(), Vec::new(), ""),
             _ => (
                 vec![
                     channel(tr("panels", "red", "Red"), color.r * 255.0),
@@ -1700,6 +1841,8 @@ pub(super) fn install(window: &crate::MainWindow, shell: &Rc<RefCell<Shell>>) {
     on!(on_stop_remove, |s, i| s.stop_remove(at(i)));
     on!(on_point_choose, |s, i| s.point_choose(at(i)));
     on!(on_pick_doc, |s, i| s.pick_doc(i));
+    on!(on_pick_rule, |s, i| s.pick_rule(i));
+    on!(on_use_match, |s| s.use_matching_variable());
     on!(on_area, |s, x, y, w, h| {
         let unit = |v: f32, size: f32| f64::from(v) / f64::from(size).max(1.0) * 100.0;
         s.area_pick(unit(x, w), 100.0 - unit(y, h));

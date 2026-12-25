@@ -1,21 +1,63 @@
-// What the window says about itself: a document still opening (`PreparationOverlay.vue`), a canvas
-// that could not start (`EditorCanvas.vue`), the wide-gamut notice (`ColorSpaceBanner.vue`) and
-// the About window. `src/shell/states.rs` fills them.
+// What the window says about itself: a document that opens, one that is damaged, an empty canvas, a canvas that could not
+// start, a folder macOS keeps shut, no internet, a new version, the first steps, a save that failed and the notice about
+// colours. `src/shell/states.rs` fills them.
 
-import { Tokens } from "theme.slint";
-import { Theme } from "shell-theme.slint";
-import { AppButton, DialogFrame } from "parts.slint";
+import { Lang } from "language.slint";
+import { Frame } from "frame.slint";
+import {
+    Theme, Type, Radius, Shadow, Motion, BodyText, StrongText, SmallText, Glyph, KeyCap, Button, RoundButton, ButtonKind, ProgressBar,
+    PictureTile, BrandMark, Node, Anchor, Island, Dialog,
+} from "parts/all.slint";
+
+/// One of the first steps: the key that does it, and what to do.
+export struct LearnStepData {
+    key: string,
+    text: string,
+}
 
 export global StatesUi {
     in-out property <bool> loading;
     in-out property <string> loading-label;
     in-out property <string> loading-detail;
+    /// How much of the document is read, 0 to 1; below 0 when that cannot be told.
+    in-out property <float> loading-progress: -1;
 
     in-out property <bool> failed;
     in-out property <string> failed-title;
     in-out property <string> failed-detail;
     in-out property <string> retry-label;
     callback retry();
+
+    /// The file in front cannot be read. Its last good copy, by the time it was kept; empty without one.
+    in-out property <string> damaged-title;
+    in-out property <string> damaged-detail;
+    in-out property <string> damaged-copy-label;
+    callback damaged-copy();
+    callback damaged-show();
+    callback damaged-closed();
+
+    /// The page has no layers, and nothing is being drawn on it.
+    in-out property <bool> empty;
+
+    /// The folder macOS did not let the app read.
+    in-out property <string> blocked-folder;
+    callback blocked-settings();
+    callback blocked-pick();
+
+    in-out property <bool> offline;
+    /// The version that waits for a restart, as `Pairdraw 0.23 is ready`.
+    in-out property <string> update-title;
+    in-out property <string> update-detail;
+    callback update-news();
+    callback update-restart();
+    callback update-later();
+
+    /// The step of the five first ones that is due, from 1; 0 when they are done or put away.
+    in-out property <int> learn-step;
+    in-out property <LearnStepData> learn-now;
+    /// Which button of the dock the step points at; below 0 the search.
+    in-out property <int> learn-at: -1;
+    callback learn-dismissed();
 
     in-out property <bool> notice;
     in-out property <string> notice-text;
@@ -29,257 +71,385 @@ export global StatesUi {
     callback about-closed();
 }
 
-export component CanvasStates inherits Rectangle {
-    if StatesUi.failed && !StatesUi.loading: Rectangle {
-        background: Theme.canvas;
-        accessible-role: groupbox;
-        accessible-label: StatesUi.failed-title;
-        TouchArea { }
-        VerticalLayout {
-            width: Tokens.spacing * 80;
-            height: self.preferred-height;
-            x: (parent.width - self.width) / 2;
-            y: (parent.height - self.height) / 2;
-            spacing: Tokens.spacing * 3;
-            Text {
-                height: 20px;
-                text: StatesUi.failed-title;
-                horizontal-alignment: center;
-                vertical-alignment: center;
-                font-family: Theme.font-ui;
-                font-size: 14px;
-                font-weight: Theme.weight-medium;
-                color: Theme.surface.with-alpha(0.8);
-                accessible-role: text;
-            }
-            Text {
-                min-height: 16px;
-                text: StatesUi.failed-detail;
-                wrap: word-wrap;
-                horizontal-alignment: center;
-                font-family: Theme.font-ui;
-                font-size: 12px;
-                color: Theme.muted;
-                accessible-role: text;
-            }
-            HorizontalLayout {
-                alignment: center;
-                retry := FocusScope {
-                    width: retry-text.preferred-width + Tokens.spacing * 6;
-                    height: Tokens.spacing * 7;
-                    accessible-role: button;
-                    accessible-label: StatesUi.retry-label;
-                    accessible-action-default => { StatesUi.retry(); }
-                    init => { self.focus(); }
-                    key-pressed(event) => {
-                        if (event.text == Key.Return || event.text == " ") { StatesUi.retry(); return accept; }
-                        reject
-                    }
-                    Rectangle {
-                        border-radius: Tokens.radius-md;
-                        background: Theme.surface.with-alpha(retry-touch.has-hover ? 0.15 : 0.1);
-                        border-width: retry.has-focus ? 2px : 0px;
-                        border-color: Theme.panel-focus;
-                    }
-                    retry-text := Text {
-                        text: StatesUi.retry-label;
-                        font-family: Theme.font-ui;
-                        font-size: 12px;
-                        font-weight: Theme.weight-medium;
-                        color: Theme.surface.with-alpha(0.75);
-                        accessible-role: none;
-                    }
-                    retry-touch := TouchArea {
-                        mouse-cursor: pointer;
-                        clicked => { StatesUi.retry(); }
-                    }
-                }
-            }
-        }
-    }
-    if StatesUi.loading: Rectangle {
-        background: Theme.canvas;
-        accessible-role: groupbox;
-        accessible-label: StatesUi.loading-label;
-        // Nothing under it takes a press.
-        TouchArea { scroll-event => { accept } }
-        VerticalLayout {
-            width: Tokens.spacing * 72;
-            height: self.preferred-height;
-            x: (parent.width - self.width) / 2;
-            y: (parent.height - self.height) / 2;
-            spacing: Tokens.spacing * 3;
-            HorizontalLayout {
-                alignment: center;
-                Image {
-                    width: Tokens.spacing * 12;
-                    height: Tokens.spacing * 12;
-                    source: @image-url("icons/app-icon.svg");
-                    accessible-role: none;
-                }
-            }
-            VerticalLayout {
-                spacing: Tokens.spacing * 1;
-                Text {
-                    height: 20px;
-                    text: StatesUi.loading-label;
-                    horizontal-alignment: center;
-                    vertical-alignment: center;
-                    font-family: Theme.font-ui;
-                    font-size: 14px;
-                    font-weight: Theme.weight-medium;
-                    color: Theme.surface.with-alpha(0.8);
-                    accessible-role: text;
-                }
-                if StatesUi.loading-detail != "": Text {
-                    height: 16px;
-                    text: StatesUi.loading-detail;
-                    horizontal-alignment: center;
-                    vertical-alignment: center;
-                    overflow: elide;
-                    font-family: Theme.font-ui;
-                    font-size: 12px;
-                    color: Theme.surface.with-alpha(0.45);
-                }
-            }
-            HorizontalLayout {
-                alignment: center;
-                // `h-0.5 w-25 bg-surface/8` with its sliding `w-2/5 bg-surface/25` part.
-                Rectangle {
-                    width: Tokens.spacing * 25;
-                    height: Tokens.spacing * 0.5;
-                    border-radius: self.height / 2;
-                    background: Theme.surface.with-alpha(0.08);
-                    clip: true;
-                    Rectangle {
-                        property <float> turn: mod(animation-tick(), 1s) / 1s;
-                        x: (self.turn * 1.4 - 0.4) * parent.width;
-                        width: parent.width * 0.4;
-                        border-radius: self.height / 2;
-                        background: Theme.surface.with-alpha(0.25);
-                    }
-                }
-            }
-        }
+/// A frame that is still on its way.
+component GhostFrame inherits Rectangle {
+    width: 70px;
+    height: 140px;
+    border-radius: Radius.field;
+    background: Theme.ink.with-alpha(0.05);
+    Path {
+        viewbox-width: 70;
+        viewbox-height: 140;
+        width: 70px;
+        height: 140px;
+        stroke: Theme.ink-2;
+        stroke-width: 1.5px;
+        commands: "M14 1H20 M26 1H32 M38 1H44 M50 1H56 M14 139H20 M26 139H32 M38 139H44 M50 139H56 M1 14V20 M1 26V32 M1 38V44 M1 50V56 M1 62V68 M1 74V80 M1 86V92 M1 98V104 M1 110V116 M1 122V127 M69 14V20 M69 26V32 M69 38V44 M69 50V56 M69 62V68 M69 74V80 M69 86V92 M69 98V104 M69 110V116 M69 122V127 M1 10Q2 3 9 1 M61 1Q68 3 69 10 M1 130Q2 137 9 139 M61 139Q68 137 69 130";
     }
 }
 
-/// `AppBanner.vue` (`src/theme/feedback/banner.ts`): `mx-2.5 mt-2.5 rounded-field border
-/// border-warning-border bg-warning-bg px-3 py-1.5 text-xs text-warning`.
-export component NoticeBanner inherits VerticalLayout {
-    /// Room for the window's own buttons, which macOS draws over it.
-    in property <length> start-room;
-    vertical-stretch: 0;
-    padding-left: Tokens.spacing * 2.5;
-    padding-right: Tokens.spacing * 2.5;
-    padding-top: Tokens.spacing * 2.5;
-    Rectangle {
-        border-radius: Tokens.radius-field;
-        border-width: 1px;
-        border-color: Theme.warning-border;
-        background: Theme.warning-bg;
-        accessible-role: text;
-        accessible-label: StatesUi.notice-text;
+/// A large document on its way: where its frames will stand, and how far it is.
+export component OpeningState inherits Rectangle {
+    background: Theme.canvas;
+    accessible-role: groupbox;
+    accessible-label: StatesUi.loading-label;
+    // Nothing under it takes a press.
+    TouchArea { scroll-event => { accept } }
+    VerticalLayout {
+        width: 300px;
+        height: self.preferred-height;
+        x: (parent.width - self.width) / 2;
+        y: (parent.height - self.height) / 2;
+        spacing: 18px;
         HorizontalLayout {
-            padding-left: Tokens.spacing * 3 + root.start-room;
-            padding-right: Tokens.spacing * 3;
-            padding-top: Tokens.spacing * 1.5;
-            padding-bottom: Tokens.spacing * 1.5;
-            spacing: Tokens.spacing * 2;
-            Text {
-                horizontal-stretch: 1;
-                text: StatesUi.notice-text;
-                wrap: word-wrap;
-                vertical-alignment: center;
-                font-family: Theme.font-ui;
-                font-size: 12px;
-                color: Theme.warning;
-                accessible-role: none;
+            alignment: center;
+            spacing: 14px;
+            for index in 3: GhostFrame {
+                opacity: Theme.motion == 0 ? 1 : 0.55 + 0.45 * abs(cos(180deg * mod(animation-tick() / 1.6s + index * 0.25, 1)));
             }
-            VerticalLayout {
-                alignment: center;
-                Rectangle {
-                    width: dismiss-text.preferred-width + Tokens.spacing * 3;
-                    height: Tokens.spacing * 5;
-                    border-radius: Tokens.radius-md;
-                    background: dismiss-touch.has-hover ? Theme.warning.with-alpha(0.2) : transparent;
-                    accessible-role: button;
-                    accessible-label: StatesUi.dismiss-label;
-                    accessible-action-default => { StatesUi.notice-dismissed(); }
-                    dismiss-text := Text {
-                        text: StatesUi.dismiss-label;
-                        font-family: Theme.font-ui;
-                        font-size: 12px;
-                        font-weight: Theme.weight-medium;
-                        color: Theme.warning;
-                        accessible-role: none;
-                    }
-                    dismiss-touch := TouchArea {
-                        mouse-cursor: pointer;
-                        clicked => { StatesUi.notice-dismissed(); }
-                    }
+        }
+        Rectangle {
+            height: 44px;
+            border-radius: self.height / 2;
+            background: Theme.dock;
+            HorizontalLayout {
+                padding-left: 16px;
+                padding-right: 16px;
+                spacing: 12px;
+                StrongText {
+                    max-width: 150px;
+                    text: StatesUi.loading-detail != "" ? StatesUi.loading-detail : StatesUi.loading-label;
+                    color: Theme.on-dock;
+                    accessible-role: AccessibleRole.text;
                 }
+                VerticalLayout { alignment: center; horizontal-stretch: 1; ProgressBar { on-dock: true; value: StatesUi.loading-progress; label: StatesUi.loading-label; } }
+                if StatesUi.loading-progress >= 0: StrongText { text: round(StatesUi.loading-progress * 100) + "%"; font-size: Type.small; color: Theme.on-dock; }
             }
         }
     }
 }
 
-/// What the system's About box shows for the TypeScript app: the icon, the name and the version.
-export component AboutDialog inherits DialogFrame {
-    box-width: Tokens.spacing * 72;
-    box-height: about-keys-column.preferred-height;
-    label: StatesUi.about-label;
-    alert: false;
-    dismiss => { StatesUi.about-closed(); }
-    init => { about-keys.focus(); }
-    about-keys := FocusScope {
-        key-pressed(event) => {
-            if (event.text == Key.Escape || event.text == Key.Return) { StatesUi.about-closed(); return accept; }
-            if (event.modifiers.control || event.modifiers.meta || event.modifiers.alt) { return accept; }
-            reject
+/// A file torn in two: what cannot be read, and the copy that can.
+component DamagedState inherits Rectangle {
+    background: Theme.canvas;
+    accessible-role: groupbox;
+    accessible-label: StatesUi.damaged-title;
+    TouchArea { scroll-event => { accept } }
+    VerticalLayout {
+        width: min(420px, parent.width - 32px);
+        height: self.preferred-height;
+        x: (parent.width - self.width) / 2;
+        y: (parent.height - self.height) / 2;
+        spacing: 14px;
+        HorizontalLayout {
+            alignment: center;
+            Rectangle {
+                width: 64px;
+                height: 76px;
+                for half in [
+                    "M10 2H42L60 18V34L48 28L38 38L26 28L14 38L4 30V6Q4 2 10 2Z",
+                    "M4 44L14 52L26 42L38 52L48 42L60 48V70Q60 74 54 74H10Q4 74 4 70Z",
+                ]: Path {
+                    viewbox-width: 64;
+                    viewbox-height: 76;
+                    width: 64px;
+                    height: 76px;
+                    fill: Theme.panel;
+                    stroke: Theme.ink;
+                    stroke-width: 3px;
+                    commands: half;
+                }
+            }
         }
-        about-keys-column := VerticalLayout {
-            padding: Tokens.spacing * 6;
-            spacing: Tokens.spacing * 3;
+        VerticalLayout {
+            spacing: 3px;
+            StrongText { text: StatesUi.damaged-title; font-size: Type.dialog; horizontal-alignment: center; wrap: word-wrap; accessible-role: AccessibleRole.text; }
+            if StatesUi.damaged-detail != "": BodyText { text: StatesUi.damaged-detail; horizontal-alignment: center; wrap: word-wrap; color: Theme.ink-2; accessible-role: AccessibleRole.text; }
+        }
+        HorizontalLayout {
+            alignment: center;
+            spacing: 8px;
+            if StatesUi.damaged-copy-label != "": Button { size: 38px; kind: ButtonKind.primary; text: StatesUi.damaged-copy-label; clicked => { StatesUi.damaged-copy(); } }
+            Button { size: 38px; kind: ButtonKind.raised; text: Lang.t("native", "showFile", "Show file"); clicked => { StatesUi.damaged-show(); } }
+            RoundButton { size: 38px; icon: @image-url("icons/x.svg"); label: Lang.t("common", "close", "Close"); clicked => { StatesUi.damaged-closed(); } }
+        }
+    }
+}
+
+/// The first frame, drawn as a wish: an empty page says how to start and takes every press itself.
+component EmptyCanvas inherits Rectangle {
+    x: Frame.free-x + (Frame.free-width - self.width) / 2;
+    y: Frame.free-y + (Frame.free-height - self.height) / 2;
+    width: 190px;
+    height: 180px;
+    Rectangle {
+        y: 0px;
+        width: 190px;
+        height: 126px;
+        for side in [{ x: 0px, y: 0px, w: 190px, h: 2px }, { x: 0px, y: 124px, w: 190px, h: 2px }]: Rectangle {
+            x: side.x; y: side.y; width: side.w; height: side.h;
+            for index in 14: Rectangle { x: index * 14px; width: min(7px, 190px - self.x); height: 2px; background: Theme.ink; }
+        }
+        for left in [0px, 188px]: Rectangle {
+            x: left; y: 0px; width: 2px; height: 126px;
+            for index in 9: Rectangle { y: index * 14px; width: 2px; height: 7px; background: Theme.ink; }
+        }
+        Node { x: -6.5px; y: -6.5px; size: 13px; }
+        Node { x: 183.5px; y: -6.5px; size: 13px; }
+        Node { x: -6.5px; y: 119.5px; size: 13px; }
+        Anchor { x: 180px; y: 116px; size: 20px; }
+        VerticalLayout {
+            alignment: center;
+            spacing: 7px;
+            StrongText { text: Lang.t("native", "emptyDrawFrame", "Draw a frame"); font-size: Type.heading; font-weight: Theme.weight-bold; horizontal-alignment: center; accessible-role: AccessibleRole.text; }
             HorizontalLayout {
                 alignment: center;
-                Image {
-                    width: Tokens.spacing * 16;
-                    height: Tokens.spacing * 16;
-                    source: @image-url("icons/app-icon.svg");
-                    accessible-role: none;
-                }
-            }
-            VerticalLayout {
-                spacing: Tokens.spacing * 1;
-                Text {
-                    text: "Pairdraw";
-                    horizontal-alignment: center;
-                    font-family: Theme.font-ui;
-                    font-size: 14px;
-                    font-weight: Theme.weight-semibold;
-                    color: Theme.surface;
-                    accessible-role: text;
-                }
-                Text {
-                    text: StatesUi.about-version;
-                    horizontal-alignment: center;
-                    font-family: Theme.font-ui;
-                    font-size: 12px;
-                    color: Theme.muted;
-                    accessible-role: text;
-                }
-            }
-            HorizontalLayout {
-                alignment: center;
-                AppButton {
-                    medium: false;
-                    variant: 1;
-                    least-width: Tokens.spacing * 18;
-                    text: StatesUi.about-close-label;
-                    clicked => { StatesUi.about-closed(); }
-                }
+                spacing: 8px;
+                KeyCap { text: "F"; on-inset: true; }
+                BodyText { text: Lang.t("native", "emptyOrPaste", "or paste"); color: Theme.ink-2; }
             }
         }
     }
+    BodyText { x: (parent.width - self.width) / 2; y: 158px; text: Lang.t("native", "emptyAskAgent", "Or ask an agent to start"); color: Theme.ink-2; accessible-role: AccessibleRole.text; }
+}
+
+/// The canvas could not start.
+component FailedState inherits Rectangle {
+    background: Theme.canvas;
+    accessible-role: groupbox;
+    accessible-label: StatesUi.failed-title;
+    TouchArea { }
+    VerticalLayout {
+        width: min(380px, parent.width - 32px);
+        height: self.preferred-height;
+        x: (parent.width - self.width) / 2;
+        y: (parent.height - self.height) / 2;
+        spacing: 14px;
+        HorizontalLayout { alignment: center; PictureTile { bad: true; icon: @image-url("icons/triangle-alert.svg"); } }
+        VerticalLayout {
+            spacing: 3px;
+            StrongText { text: StatesUi.failed-title; font-size: Type.dialog; horizontal-alignment: center; wrap: word-wrap; accessible-role: AccessibleRole.text; }
+            BodyText { text: StatesUi.failed-detail; horizontal-alignment: center; wrap: word-wrap; color: Theme.ink-2; accessible-role: AccessibleRole.text; }
+        }
+        HorizontalLayout {
+            alignment: center;
+            retry := Button {
+                size: 38px;
+                kind: ButtonKind.primary;
+                text: StatesUi.retry-label;
+                init => { self.take-focus(); }
+                clicked => { StatesUi.retry(); }
+            }
+        }
+    }
+}
+
+/// What stands in the place of the canvas, or on an empty one. It lets the pointer through where there is nothing to press.
+export component CanvasStates inherits Rectangle {
+    /// Home is in front: only a file that did not open shows over it.
+    in property <bool> home;
+    if StatesUi.empty && !root.home && !StatesUi.loading && !StatesUi.failed && StatesUi.damaged-title == "": EmptyCanvas { }
+    if StatesUi.failed && !root.home && !StatesUi.loading: FailedState { }
+    if StatesUi.damaged-title != "" && !StatesUi.loading: DamagedState { }
+    if StatesUi.loading && !root.home: OpeningState { }
+}
+
+/// A card over the canvas: a picture, what it is about, and the ways on.
+component NoticeCard inherits Rectangle {
+    in property <string> heading;
+    in property <string> detail;
+    width: min(350px, Frame.width - 32px);
+    height: content.preferred-height;
+    border-radius: Radius.dialog;
+    background: Theme.panel;
+    border-width: Theme.dark ? 1px : 0px;
+    border-color: Theme.line;
+    drop-shadow-color: Shadow.bar-color;
+    drop-shadow-blur: Shadow.bar-blur;
+    drop-shadow-offset-y: Shadow.bar-y;
+    accessible-role: groupbox;
+    accessible-label: root.heading;
+    TouchArea { }
+    content := VerticalLayout {
+        padding: 16px;
+        spacing: 14px;
+        @children
+    }
+}
+
+component NoticeWords inherits VerticalLayout {
+    in property <string> heading;
+    in property <string> detail;
+    horizontal-stretch: 1;
+    alignment: center;
+    StrongText { text: root.heading; font-size: Type.name; wrap: word-wrap; accessible-role: AccessibleRole.text; }
+    if root.detail != "": BodyText { text: root.detail; color: Theme.ink-2; wrap: word-wrap; accessible-role: AccessibleRole.text; }
+}
+
+/// A new version waits for a restart.
+export component UpdateCard inherits NoticeCard {
+    heading: StatesUi.update-title;
+    HorizontalLayout {
+        spacing: 12px;
+        PictureTile { BrandMark { size: 26px; } }
+        NoticeWords { heading: StatesUi.update-title; detail: StatesUi.update-detail; }
+        VerticalLayout { alignment: start; RoundButton { size: 28px; icon: @image-url("icons/x.svg"); label: Lang.t("native", "updateLater", "Later"); clicked => { StatesUi.update-later(); } } }
+    }
+    HorizontalLayout {
+        spacing: 8px;
+        Button { size: 42px; wide: true; text: Lang.t("native", "updateNews", "What is new"); clicked => { StatesUi.update-news(); } }
+        Button { size: 42px; wide: true; kind: ButtonKind.primary; text: Lang.t("native", "updateRestart", "Restart"); clicked => { StatesUi.update-restart(); } }
+    }
+}
+
+/// A folder macOS did not let the app read.
+export component BlockedCard inherits NoticeCard {
+    heading: Lang.t("native", "folderBlocked", "macOS blocks this folder");
+    HorizontalLayout {
+        spacing: 12px;
+        PictureTile { bad: true; icon: @image-url("icons/folder-lock.svg"); }
+        NoticeWords { heading: root.heading; detail: StatesUi.blocked-folder; }
+    }
+    HorizontalLayout {
+        spacing: 8px;
+        Button { size: 38px; wide: true; kind: ButtonKind.primary; text: Lang.t("native", "openSystemSettings", "Open System Settings"); clicked => { StatesUi.blocked-settings(); } }
+        Button { size: 38px; text: Lang.t("native", "pickAnother", "Pick another"); clicked => { StatesUi.blocked-pick(); } }
+    }
+}
+
+/// No internet: drawing goes on, and its list says what waits.
+export component OfflineIsland inherits Rectangle {
+    property <bool> open;
+    width: pill.width;
+    height: 48px;
+    pill := Island {
+        label: Lang.t("native", "offline", "Offline");
+        pad-left: 6px;
+        pad-right: 6px;
+        Button { size: 34px; kind: ButtonKind.bare; icon: @image-url("icons/wifi-off.svg"); text: Lang.t("native", "offline", "Offline"); clicked => { root.open = !root.open; } }
+    }
+    if root.open: NoticeCard {
+        x: pill.width - self.width;
+        y: 56px;
+        heading: Lang.t("native", "offline", "Offline");
+        VerticalLayout {
+            spacing: 6px;
+            for part in [
+                { icon: @image-url("icons/pencil.svg"), text: Lang.t("native", "offlineDrawing", "Drawing, saving, agents"), works: true },
+                { icon: @image-url("icons/type.svg"), text: Lang.t("native", "offlineFonts", "New fonts"), works: false },
+                { icon: @image-url("icons/image.svg"), text: Lang.t("native", "offlinePhotos", "Stock photos"), works: false },
+            ]: HorizontalLayout {
+                height: 34px;
+                spacing: 11px;
+                VerticalLayout { alignment: center; Glyph { source: part.icon; } }
+                StrongText { horizontal-stretch: 1; text: part.text; accessible-role: AccessibleRole.text; }
+                if part.works: VerticalLayout { alignment: center; Glyph { source: @image-url("icons/check.svg"); ink: Theme.ink; } }
+                if !part.works: SmallText { text: Lang.t("native", "offlineLater", "Later"); }
+            }
+        }
+    }
+}
+
+/// One of the first five steps, over the dock, with the logo's curve down to the tool it is about.
+export component LearnStep inherits Rectangle {
+    /// The middle of what the step is about.
+    in property <length> to-x;
+    // The card stands to the left of it, or to the right where the window ends.
+    property <bool> after: root.to-x < card.width + 90px;
+    property <length> from-x: root.after ? card.x : card.x + card.width;
+    card := Rectangle {
+        x: root.after ? min(root.to-x + 60px, root.width - self.width - 12px) : root.to-x - 60px - self.width;
+        y: root.height - Frame.bottom - 132px;
+        width: min(330px, root.width - 100px);
+        height: 48px;
+        border-radius: Radius.menu;
+        background: Theme.panel;
+        border-width: Theme.dark ? 1px : 0px;
+        border-color: Theme.line;
+        drop-shadow-color: Shadow.bar-color;
+        drop-shadow-blur: Shadow.bar-blur;
+        drop-shadow-offset-y: Shadow.bar-y;
+        accessible-role: groupbox;
+        accessible-label: StatesUi.learn-now.text;
+        TouchArea { }
+        HorizontalLayout {
+            padding-left: 14px;
+            padding-right: 8px;
+            spacing: 10px;
+            VerticalLayout { alignment: center; KeyCap { text: StatesUi.learn-now.key; } }
+            StrongText { horizontal-stretch: 1; text: StatesUi.learn-now.text; font-size: Type.row; accessible-role: AccessibleRole.text; }
+            SmallText { text: Lang.fill(Lang.t("native", "learnCount", "{at} of {all}"), ["at", StatesUi.learn-step, "all", "5"]); }
+            VerticalLayout { alignment: center; RoundButton { size: 28px; icon: @image-url("icons/x.svg"); label: Lang.t("native", "learnDismiss", "Skip the first steps"); clicked => { StatesUi.learn-dismissed(); } } }
+        }
+    }
+    Path {
+        property <float> run: (root.to-x - root.from-x) / 1px;
+        x: min(root.from-x, root.to-x);
+        y: card.y + 24px;
+        width: max(1px, abs(self.run) * 1px);
+        height: 92px;
+        viewbox-x: min(0, self.run);
+        viewbox-width: max(1, abs(self.run));
+        viewbox-height: 92;
+        clip: false;
+        fill: transparent;
+        stroke: Theme.accent;
+        stroke-width: 4px;
+        MoveTo { x: 0; y: 0; }
+        CubicTo { control-1-x: run * 0.6; control-1-y: 0; control-2-x: run; control-2-y: 30; x: run; y: 92; }
+    }
+    Node { x: root.from-x - 7px; y: card.y + 17px; size: 14px; }
+    Anchor { x: root.to-x - 10px; y: card.y + 106px; size: 20px; }
+}
+
+/// Something the person has to know, over the canvas under the islands: one line, and one or two ways on.
+component NoticeBar inherits Rectangle {
+    in property <string> text;
+    in property <string> detail;
+    in property <bool> bad;
+    height: row.preferred-height;
+    border-radius: Radius.panel;
+    background: Theme.panel;
+    border-width: Theme.dark ? 1px : 0px;
+    border-color: Theme.line;
+    drop-shadow-color: Shadow.bar-color;
+    drop-shadow-blur: Shadow.bar-blur;
+    drop-shadow-offset-y: Shadow.bar-y;
+    accessible-role: groupbox;
+    accessible-label: root.text;
+    TouchArea { }
+    row := HorizontalLayout {
+        padding: 10px;
+        padding-left: 14px;
+        spacing: 12px;
+        VerticalLayout { alignment: center; Glyph { size: 18px; source: root.bad ? @image-url("icons/triangle-alert.svg") : @image-url("icons/info.svg"); ink: root.bad ? Theme.danger-text : Theme.ink-2; } }
+        VerticalLayout {
+            horizontal-stretch: 1;
+            alignment: center;
+            StrongText { text: root.text; wrap: word-wrap; color: root.bad ? Theme.danger-text : Theme.ink; accessible-role: AccessibleRole.text; }
+            if root.detail != "": BodyText { text: root.detail; wrap: word-wrap; color: Theme.ink-2; accessible-role: AccessibleRole.text; }
+        }
+        @children
+    }
+}
+
+/// The colours of a wide-gamut document are shown in sRGB.
+export component NoticeBanner inherits NoticeBar {
+    text: StatesUi.notice-text;
+    VerticalLayout { alignment: center; Button { size: 34px; text: StatesUi.dismiss-label; clicked => { StatesUi.notice-dismissed(); } } }
+}
+
+/// The name and the version, as the system's About box shows them.
+export component AboutDialog inherits Dialog {
+    label: StatesUi.about-label;
+    card-width: 288px;
+    dismiss => { StatesUi.about-closed(); }
+    confirm => { StatesUi.about-closed(); }
+    HorizontalLayout { alignment: center; padding-top: 8px; BrandMark { size: 56px; } }
+    VerticalLayout {
+        spacing: 2px;
+        StrongText { text: "Pairdraw"; font-size: Type.dialog; horizontal-alignment: center; accessible-role: AccessibleRole.text; }
+        BodyText { text: StatesUi.about-version; color: Theme.ink-2; horizontal-alignment: center; accessible-role: AccessibleRole.text; }
+    }
+    Button { size: 42px; wide: true; text: StatesUi.about-close-label; clicked => { StatesUi.about-closed(); } }
 }

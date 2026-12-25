@@ -3,12 +3,10 @@
 // same rows, grouped by their page.
 
 import { Lang } from "language.slint";
-import { Theme } from "shell-theme.slint";
 import { DialogKeys } from "dialog-keys.slint";
 import { Panels } from "panels.slint";
-import { Spinner } from "parts.slint";
+import { Theme, Type, Radius, Shadow, Spinner, TitleText, AgentTile, FieldSurface, Tip, Motion } from "parts/all.slint";
 import { Glyph, KeyCap, Label, Pressable, SearchField, SetButton, SetIcon, SetSelect, SetSwitch, SettingsFocus } from "settings-parts.slint";
-import { Tip } from "tooltip.slint";
 import { ToolbarSettings } from "toolbar.slint";
 import { ShortcutResetAll, ShortcutSettings } from "shortcut-settings.slint";
 
@@ -20,7 +18,7 @@ export struct SettingsPageData {
 
 /// One row. `kind`: 0 switch, 1 list, 2 segments, 3 accent colours, 4 a value that opens something,
 /// 5 button, 6 the key of an image service, 7 the keys of a shortcut, 8 a recorded problem,
-/// 9 a group of actions, 10 an action, 11 a line of text.
+/// 9 a group of actions, 10 an action, 11 a line of text, 12 the theme, as three small windows.
 export struct SettingsRowData {
     id: string,
     kind: int,
@@ -49,6 +47,8 @@ export struct SettingsRowData {
     /// The accent that is none of `colors`.
     custom: color,
     index: int,
+    /// The brand of the assistant the row is about (`Agents`); its logo stands for the icon.
+    agent: string,
 }
 
 export struct SettingsButtonData {
@@ -61,7 +61,7 @@ export struct SettingsButtonData {
 
 /// One part of a page. `kind`: 0 a box of rows, 1 an error, 2 a note, 3 the form of a key, 4 the
 /// filters of the problem log, 5 the toolbar, 6 the shortcuts, 7 a button under a list, 8 the search
-/// of the actions, 9 nothing found.
+/// of the actions, 9 nothing found, 10 how the assistants' server is, with the logo of each connected one.
 export struct SettingsGroupData {
     id: string,
     kind: int,
@@ -85,6 +85,7 @@ export global SettingsUi {
     in property <string> title;
     in property <bool> back;
     in property <string> action;
+    in property <bool> action-busy;
     in property <[SettingsGroupData]> groups;
     in property <string> version;
     in-out property <string> search;
@@ -134,18 +135,17 @@ component SetSegments inherits Rectangle {
     in property <int> index;
     in property <string> name;
     callback picked(int);
-    height: 30px;
+    height: 36px;
     horizontal-stretch: 0;
     vertical-stretch: 0;
-    border-radius: 9px;
-    background: Theme.panel-field;
+    border-radius: self.height / 2;
+    background: Theme.inset;
     accessible-role: radio-group;
     accessible-label: root.name;
     HorizontalLayout {
-        padding: 2px;
-        spacing: 2px;
-        for option[at] in root.options: Pressable {
-            ring: 7px;
+        padding: 3px;
+        for option[at] in root.options: choice := Pressable {
+            ring: 15px;
             pressed-now => { root.picked(at); }
             accessible-role: radio-button;
             accessible-label: option;
@@ -153,27 +153,16 @@ component SetSegments inherits Rectangle {
             accessible-checked: root.index == at;
             accessible-action-default => { root.picked(at); }
             Rectangle {
-                border-radius: 7px;
-                border-width: root.index == at ? 1px : 0px;
-                border-color: Theme.border;
+                border-radius: self.height / 2;
                 background: root.index == at ? Theme.panel : transparent;
                 HorizontalLayout {
-                    padding-left: 10px;
-                    padding-right: 10px;
-                    spacing: 6px;
-                    VerticalLayout {
-                        alignment: center;
-                        Glyph {
-                            size: 14px;
-                            source: at == 0 ? @image-url("icons/sun.svg") : at == 1 ? @image-url("icons/moon.svg") : @image-url("icons/monitor.svg");
-                            colorize: root.index == at ? Theme.surface : Theme.muted;
-                        }
-                    }
+                    padding-left: 14px;
+                    padding-right: 14px;
                     Label {
                         text: option;
-                        font-size: 12px;
-                        font-weight: Theme.weight-medium;
-                        color: root.index == at ? Theme.surface : Theme.muted;
+                        font-size: Type.small;
+                        font-weight: Theme.weight-semibold;
+                        color: root.index == at || choice.hovered ? Theme.ink : Theme.ink-2;
                     }
                 }
             }
@@ -181,34 +170,103 @@ component SetSegments inherits Rectangle {
     }
 }
 
-/// The accents, and the button that picks any other colour.
+/// The colours of the window in a theme, whatever theme is on.
+global Sample {
+    out property <color> paper: #E6E5DE;
+    out property <color> paper-panel: #FFFFFF;
+    out property <color> paper-dock: #141512;
+    out property <color> night: #121310;
+    out property <color> night-panel: #1E1F1B;
+    out property <color> night-dock: #2B2C26;
+    out property <color> green: #1F3D2E;
+    out property <color> cream: #F6EFE2;
+}
+
+component Bar inherits Rectangle {
+    in property <float> place-x;
+    in property <float> place-y;
+    in property <float> wide;
+    in property <float> high;
+    /// How much narrower the small window is than drawn.
+    in property <float> by: 1;
+    x: root.place-x * root.by * 1px;
+    y: root.place-y * 1px;
+    width: root.wide * root.by * 1px;
+    height: root.high * 1px;
+}
+
+/// A theme as a small window: 0 light, 1 dark, 2 half of each.
+component ThemeCard inherits Pressable {
+    in property <int> kind;
+    in property <string> text;
+    in property <bool> chosen;
+    in property <float> by: 1;
+    property <bool> night: root.kind == 1;
+    ring: Radius.menu;
+    width: 196px * root.by;
+    height: 146px;
+    horizontal-stretch: 0;
+    accessible-role: radio-button;
+    accessible-label: root.text;
+    accessible-checkable: true;
+    accessible-checked: root.chosen;
+    accessible-action-default => { root.pressed-now(); }
+    Rectangle {
+        y: 0;
+        height: 122px;
+        border-radius: Radius.menu;
+        background: root.night ? Sample.night : Sample.paper;
+        clip: true;
+        if root.kind == 2: Bar { by: root.by; place-x: 98; wide: 98; high: 122; background: Sample.night; }
+        Bar { by: root.by; place-x: 12; place-y: 12; wide: 40; high: 98; border-radius: Radius.row; background: root.night ? Sample.night-panel : Sample.paper-panel; }
+        Bar { by: root.by; place-x: 144; place-y: 12; wide: 40; high: 98; border-radius: Radius.row; background: root.kind != 0 ? Sample.night-panel : Sample.paper-panel; }
+        Bar { by: root.by; place-x: 66; place-y: 26; wide: 30; high: 52; border-radius: Radius.key; background: Sample.green; }
+        Bar { by: root.by; place-x: 102; place-y: 26; wide: 30; high: 52; border-radius: Radius.key; background: Sample.cream; }
+        Bar { by: root.by; place-x: 72; place-y: 92; wide: 52; high: 15; border-radius: Radius.key; background: root.kind != 0 ? Sample.night-dock : Sample.paper-dock; }
+        Bar { by: root.by; place-x: 76; place-y: 95; wide: 9; high: 9; border-radius: self.width / 2; background: Theme.accent; }
+        Rectangle { border-radius: Radius.menu; border-width: root.chosen ? 3px : 1px; border-color: root.chosen ? Theme.accent : root.hovered ? Theme.control : Theme.line; }
+    }
+    Label { y: 126px; height: 20px; text: root.text; font-weight: Theme.weight-semibold; horizontal-alignment: center; }
+}
+
+/// The accents, and at the end the button that picks any other colour.
 component SetAccents inherits HorizontalLayout {
     in property <SettingsRowData> entry;
-    spacing: 6px;
-    alignment: end;
+    height: 52px;
+    padding-left: 2px;
+    spacing: 7px;
     for shade[at] in root.entry.colors: VerticalLayout {
         alignment: center;
         Pressable {
-            ring: 12px;
+            ring: 19px;
             pressed-now => { SettingsUi.pick(root.entry.id, at); }
-            width: 24px;
-            height: 24px;
+            width: 38px;
+            height: 38px;
             accessible-role: radio-button;
             accessible-label: root.entry.options[at];
             accessible-checkable: true;
             accessible-checked: root.entry.index == at;
             accessible-action-default => { SettingsUi.pick(root.entry.id, at); }
             Rectangle {
-                border-radius: 12px;
-                border-width: root.entry.index == at ? 2px : 0px;
-                border-color: Theme.surface;
+                border-radius: self.height / 2;
+                border-width: root.entry.index == at ? 3px : 0px;
+                border-color: Theme.ink;
                 Rectangle {
-                    width: 16px;
-                    height: 16px;
-                    border-radius: 8px;
+                    width: 32px;
+                    height: 32px;
+                    border-radius: self.height / 2;
                     background: shade;
                 }
             }
+        }
+    }
+    Rectangle { horizontal-stretch: 1; }
+    if root.entry.changed: VerticalLayout {
+        alignment: center;
+        SetIcon {
+            icon: @image-url("icons/rotate-ccw.svg");
+            name: Lang.t("settings", "resetToDefault", "Reset to default") + ": " + root.entry.label;
+            clicked => { SettingsUi.reset(root.entry.id); }
         }
     }
     VerticalLayout {
@@ -220,28 +278,47 @@ component SetAccents inherits HorizontalLayout {
                 Panels.picker-size = self.width;
                 Panels.open-color("accent", self.absolute-position.y + self.height / 2);
             }
-            ring: 12px;
+            ring: 20px;
             pressed-now => { self.open(); }
-            width: 24px;
-            height: 24px;
+            width: 40px;
+            height: 40px;
             accessible-role: button;
             accessible-label: root.entry.name;
             accessible-checked: self.chosen;
             accessible-action-default => { self.open(); }
             Rectangle {
-                border-radius: 12px;
-                border-width: any.chosen ? 2px : 0px;
-                border-color: Theme.surface;
+                border-radius: self.height / 2;
+                border-width: any.chosen ? 3px : 0px;
+                border-color: Theme.ink;
+                background: any.chosen ? transparent : any.hovered ? Theme.selected : Theme.inset;
                 if any.chosen: Rectangle {
-                    width: 16px;
-                    height: 16px;
-                    border-radius: 8px;
+                    width: 32px;
+                    height: 32px;
+                    border-radius: self.height / 2;
                     background: root.entry.custom;
                 }
-                if !any.chosen: Glyph { source: @image-url("icons/pipette.svg"); }
+                if !any.chosen: Glyph { source: @image-url("icons/pipette.svg"); colorize: Theme.ink; }
             }
-            Tip { label: root.entry.name; hovered: any.hovered; pressed: any.held; }
+            Tip { label: root.entry.name; hovered: any.hovered; pressed: any.held; focused: any.has-focus && SettingsFocus.keyed; }
         }
+    }
+}
+
+component ThemeRow inherits Rectangle {
+    in property <SettingsRowData> entry;
+    property <float> by: min(1, (root.width - 24px) / 588px);
+    height: 154px;
+    min-width: 300px;
+    accessible-role: radio-group;
+    accessible-label: root.entry.label;
+    for option[at] in root.entry.options: ThemeCard {
+        x: at * (root.width - self.width) / 2;
+        y: 0;
+        by: root.by;
+        kind: at;
+        text: option;
+        chosen: root.entry.index == at;
+        pressed-now => { SettingsUi.pick(root.entry.id, at); }
     }
 }
 
@@ -250,17 +327,10 @@ component SettingsRow inherits Rectangle {
     in property <bool> first;
     /// The whole row is its button.
     property <bool> opens: root.entry.kind == 4 || root.entry.kind == 9 || (root.entry.kind == 6 && root.entry.on);
-    min-height: (root.entry.detail != "" ? 51px : 44px) + (root.first ? 0px : 1px);
+    min-height: root.entry.detail != "" ? 58px : 50px;
     vertical-stretch: 0;
-    if !root.first: Rectangle {
-        y: 0;
-        height: 1px;
-        background: Theme.border;
-    }
     if root.opens: Pressable {
-        y: root.first ? 0px : 1px;
-        height: root.height - self.y;
-        ring: 8px;
+        ring: Radius.card;
         focus-name: root.entry.id;
         pressed-now => { SettingsUi.press(root.entry.id); }
         accessible-role: button;
@@ -270,19 +340,22 @@ component SettingsRow inherits Rectangle {
         accessible-expanded: root.entry.open;
         accessible-action-default => { SettingsUi.press(root.entry.id); }
         Rectangle {
-            x: 4px;
-            y: 4px;
-            width: parent.width - 8px;
-            height: parent.height - 8px;
-            border-radius: 8px;
-            background: parent.hovered ? Theme.hover : transparent;
+            x: -6px;
+            y: 2px;
+            width: parent.width + 12px;
+            height: parent.height - 4px;
+            border-radius: Radius.card;
+            background: parent.hovered ? Theme.inset : transparent;
         }
     }
     HorizontalLayout {
-        padding-left: root.entry.kind == 10 ? 42px : 14px;
-        padding-right: 14px;
-        padding-top: root.first ? 0px : 1px;
+        padding-left: root.entry.kind == 10 ? 34px : 4px;
+        padding-right: 4px;
         spacing: 12px;
+        if root.entry.agent != "": VerticalLayout {
+            alignment: center;
+            AgentTile { agent: root.entry.agent; size: 34px; label: root.entry.label; }
+        }
         if root.entry.kind == 9: VerticalLayout {
             alignment: center;
             Glyph { source: root.entry.open ? @image-url("icons/chevron-down.svg") : @image-url("icons/chevron-right.svg"); }
@@ -300,22 +373,22 @@ component SettingsRow inherits Rectangle {
             Label {
                 text: root.entry.label;
                 wrap: word-wrap;
-                font-weight: Theme.weight-medium;
-                color: root.entry.kind == 11 ? Theme.muted : Theme.surface;
+                font-size: Type.row;
+                font-weight: Theme.weight-semibold;
+                color: root.entry.kind == 11 ? Theme.ink-2 : Theme.ink;
                 accessible-role: AccessibleRole.text;
             }
             if root.entry.detail != "": Label {
                 text: root.entry.detail;
                 wrap: word-wrap;
-                font-size: 12px;
-                color: Theme.muted;
+                font-size: Type.small;
+                color: Theme.ink-2;
                 accessible-role: AccessibleRole.text;
             }
         }
         if root.entry.changed: VerticalLayout {
             alignment: center;
             SetIcon {
-                size: 24px;
                 icon: @image-url("icons/rotate-ccw.svg");
                 name: Lang.t("settings", "resetToDefault", "Reset to default") + ": " + root.entry.label;
                 clicked => { SettingsUi.reset(root.entry.id); }
@@ -334,7 +407,7 @@ component SettingsRow inherits Rectangle {
         if root.entry.kind == 1: VerticalLayout {
             alignment: center;
             SetSelect {
-                width: root.entry.narrow ? 76px : 168px;
+                width: root.entry.narrow ? 96px : 190px;
                 name: root.entry.label;
                 value: root.entry.value;
                 list: root.entry.id;
@@ -349,13 +422,12 @@ component SettingsRow inherits Rectangle {
                 picked(at) => { SettingsUi.pick(root.entry.id, at); }
             }
         }
-        if root.entry.kind == 3: SetAccents { entry: root.entry; }
         if root.entry.kind == 4: HorizontalLayout {
             spacing: 6px;
-            Label { text: root.entry.value; color: Theme.muted; }
+            Label { text: root.entry.value; color: Theme.ink-2; }
             VerticalLayout {
                 alignment: center;
-                Glyph { source: @image-url("icons/chevron-right.svg"); colorize: Theme.faint; }
+                Glyph { source: @image-url("icons/chevron-right.svg"); colorize: Theme.ink-2; }
             }
         }
         if root.entry.kind == 5 || (root.entry.kind == 6 && !root.entry.on && !root.entry.open): VerticalLayout {
@@ -377,15 +449,15 @@ component SettingsRow inherits Rectangle {
                 alignment: center;
                 Glyph { size: 14px; source: @image-url("icons/circle-check.svg"); colorize: Theme.success; }
             }
-            if !root.entry.open: Label { text: root.entry.value; color: Theme.muted; }
+            if !root.entry.open: Label { text: root.entry.value; color: Theme.ink-2; }
             VerticalLayout {
                 alignment: center;
-                Glyph { source: root.entry.open ? @image-url("icons/chevron-up.svg") : @image-url("icons/chevron-right.svg"); colorize: Theme.faint; }
+                Glyph { source: root.entry.open ? @image-url("icons/chevron-up.svg") : @image-url("icons/chevron-right.svg"); colorize: Theme.ink-2; }
             }
         }
         if root.entry.kind == 6 && !root.entry.on && root.entry.open: VerticalLayout {
             alignment: center;
-            Glyph { source: @image-url("icons/chevron-up.svg"); colorize: Theme.faint; }
+            Glyph { source: @image-url("icons/chevron-up.svg"); colorize: Theme.ink-2; }
         }
         if root.entry.kind == 7: HorizontalLayout {
             spacing: 4px;
@@ -398,13 +470,13 @@ component SettingsRow inherits Rectangle {
         }
         if root.entry.kind == 8: Label {
             text: root.entry.value;
-            font-size: 12px;
-            color: Theme.faint;
+            font-size: Type.small;
+            color: Theme.ink-2;
             accessible-role: AccessibleRole.text;
         }
         if root.entry.kind == 9: HorizontalLayout {
             spacing: 12px;
-            Label { text: root.entry.value; font-size: 12px; color: Theme.muted; }
+            Label { text: root.entry.value; font-size: Type.small; color: Theme.ink-2; }
             VerticalLayout {
                 alignment: center;
                 SetSwitch {
@@ -420,11 +492,11 @@ component SettingsRow inherits Rectangle {
 
 component FormLabel inherits Label {
     width: 96px;
-    color: Theme.muted;
+    color: Theme.ink-2;
     wrap: word-wrap;
 }
 
-component FormField inherits Rectangle {
+component FormField inherits FieldSurface {
     in-out property <string> text <=> input.text;
     in property <string> hint;
     in property <string> name;
@@ -435,30 +507,30 @@ component FormField inherits Rectangle {
     in property <bool> take-focus;
     callback edited();
     callback show();
-    height: 32px;
-    border-radius: 8px;
-    border-width: 1px;
-    border-color: root.wrong ? Theme.error : input.has-focus ? Theme.accent : Theme.border;
-    background: Theme.panel-field;
+    height: 38px;
+    on-inset: true;
+    bad: root.wrong;
+    focused: input.has-focus;
     if input.text == "": Label {
-        x: 10px;
-        width: parent.width - 20px;
+        x: 12px;
+        width: parent.width - 24px;
         height: 100%;
         text: root.hint;
         overflow: elide;
-        color: Theme.faint;
+        color: Theme.ink-2;
     }
     input := TextInput {
-        x: 10px;
-        width: parent.width - (root.can-show ? 44px : 20px);
+        x: 12px;
+        width: parent.width - (root.can-show ? 48px : 24px);
         height: 100%;
         single-line: true;
         vertical-alignment: center;
         enabled: !SettingsUi.form-busy;
         input-type: root.secret && !root.shown ? InputType.password : InputType.text;
         font-family: Theme.font-ui;
-        font-size: 13px;
-        color: Theme.surface;
+        font-size: Type.body;
+        font-weight: Theme.weight-semibold;
+        color: Theme.ink;
         selection-background-color: Theme.accent.with-alpha(0.35);
         accessible-role: text-input;
         accessible-label: root.name;
@@ -471,8 +543,8 @@ component FormField inherits Rectangle {
         }
     }
     if root.can-show && input.text != "": SetIcon {
-        x: parent.width - 28px;
-        size: 24px;
+        x: parent.width - 34px;
+        size: 28px;
         icon: root.shown ? @image-url("icons/eye-off.svg") : @image-url("icons/eye.svg");
         name: root.shown ? Lang.t("native", "hideKey", "Hide key") : Lang.t("native", "showKey", "Show key");
         clicked => { root.show(); }
@@ -483,10 +555,8 @@ component FormField inherits Rectangle {
 component KeyForm inherits Rectangle {
     property <bool> shown;
     vertical-stretch: 0;
-    border-radius: 12px;
-    border-width: 1px;
-    border-color: Theme.border;
-    background: Theme.panel-secondary;
+    border-radius: Radius.menu;
+    background: Theme.inset;
     VerticalLayout {
         padding: 14px;
         spacing: 10px;
@@ -495,7 +565,7 @@ component KeyForm inherits Rectangle {
             FormLabel { text: Lang.t("native", "service", "Service"); }
             SetSelect {
                 horizontal-stretch: 1;
-                height: 32px;
+                on-inset: true;
                 name: Lang.t("native", "service", "Service");
                 value: SettingsUi.form-service;
                 list: "form:service";
@@ -546,20 +616,21 @@ component KeyForm inherits Rectangle {
             spacing: 8px;
             VerticalLayout {
                 alignment: start;
-                Glyph { size: 14px; source: @image-url("icons/circle-alert.svg"); colorize: Theme.error; }
+                Glyph { size: 14px; source: @image-url("icons/circle-alert.svg"); colorize: Theme.danger-text; }
             }
             Label {
                 horizontal-stretch: 1;
                 text: SettingsUi.form-error;
                 wrap: word-wrap;
-                font-size: 12px;
-                color: Theme.error;
+                font-size: Type.small;
+                color: Theme.danger-text;
                 accessible-role: AccessibleRole.text;
             }
         }
         HorizontalLayout {
             spacing: 8px;
             if SettingsUi.form-has-key && SettingsUi.form-key-saved: SetButton {
+                raised: true;
                 text: Lang.t("native", "removeKey", "Remove key");
                 icon: @image-url("icons/trash-2.svg");
                 has-icon: true;
@@ -568,6 +639,7 @@ component KeyForm inherits Rectangle {
             }
             Rectangle { horizontal-stretch: 1; }
             SetButton {
+                raised: true;
                 text: Lang.t("common", "cancel", "Cancel");
                 clicked => { SettingsUi.press("form:cancel"); }
             }
@@ -587,10 +659,8 @@ component MessageCard inherits Rectangle {
     in property <SettingsGroupData> group;
     property <bool> bad: root.group.kind == 1;
     vertical-stretch: 0;
-    border-radius: 12px;
-    border-width: 1px;
-    border-color: root.bad ? Theme.error-border : Theme.border;
-    background: root.bad ? Theme.error-bg : Theme.panel-secondary;
+    border-radius: Radius.menu;
+    background: root.bad ? Theme.danger-soft : Theme.inset;
     HorizontalLayout {
         padding: 14px;
         spacing: 12px;
@@ -599,7 +669,7 @@ component MessageCard inherits Rectangle {
             Glyph {
                 size: 18px;
                 source: root.bad ? @image-url("icons/circle-alert.svg") : @image-url("icons/info.svg");
-                colorize: root.bad ? Theme.error : Theme.muted;
+                colorize: root.bad ? Theme.danger-text : Theme.ink-2;
             }
         }
         VerticalLayout {
@@ -611,7 +681,7 @@ component MessageCard inherits Rectangle {
                     text: root.group.title;
                     wrap: word-wrap;
                     font-weight: Theme.weight-semibold;
-                    color: root.bad ? Theme.error : Theme.surface;
+                    color: root.bad ? Theme.danger-text : Theme.ink;
                     accessible-role: AccessibleRole.text;
                 }
                 if root.group.hint != "": Label {
@@ -624,6 +694,7 @@ component MessageCard inherits Rectangle {
                 spacing: 8px;
                 alignment: start;
                 for button in root.group.buttons: SetButton {
+                    raised: true;
                     text: button.label;
                     icon: button.icon;
                     has-icon: button.has-icon;
@@ -643,26 +714,26 @@ component LogFilters inherits Rectangle {
     in property <SettingsGroupData> group;
     property <bool> fits: measure.preferred-width <= root.width;
     vertical-stretch: 0;
-    height: root.fits ? 28px : 64px;
+    height: root.fits ? 38px : 82px;
     measure := HorizontalLayout {
         visible: false;
         spacing: 8px;
         for row in root.group.rows: Rectangle {
-            width: max(row.narrow ? 110px : 170px, value.preferred-width + 38px);
+            width: max(row.narrow ? 120px : 180px, value.preferred-width + 46px);
             value := Label { text: row.value; }
         }
         for button in root.group.buttons: Rectangle {
-            width: label.preferred-width + 40px;
+            width: label.preferred-width + 52px;
             label := Label { text: button.label; font-weight: Theme.weight-semibold; }
         }
     }
     HorizontalLayout {
         x: 0;
         y: 0;
-        height: 28px;
+        height: 38px;
         spacing: 8px;
         for row in root.group.rows: SetSelect {
-            width: max(row.narrow ? 110px : 170px, self.wanted);
+            width: max(row.narrow ? 120px : 180px, self.wanted);
             name: row.label;
             value: row.value;
             list: row.id;
@@ -670,11 +741,12 @@ component LogFilters inherits Rectangle {
     }
     HorizontalLayout {
         x: root.fits ? root.width - self.width : 0px;
-        y: root.fits ? 0px : 36px;
-        height: 28px;
+        y: root.fits ? 0px : 44px;
+        height: 38px;
         width: self.preferred-width;
         spacing: 8px;
         for button in root.group.buttons: SetButton {
+            size: 38px;
             text: button.label;
             icon: button.icon;
             has-icon: true;
@@ -683,27 +755,52 @@ component LogFilters inherits Rectangle {
     }
 }
 
+/// Whether the assistants' server runs, and who is there now.
+component ServerState inherits Rectangle {
+    in property <SettingsGroupData> group;
+    height: 64px;
+    vertical-stretch: 0;
+    border-radius: Radius.menu;
+    background: Theme.inset;
+    accessible-role: groupbox;
+    accessible-label: root.group.title;
+    HorizontalLayout {
+        padding-left: 16px;
+        padding-right: 16px;
+        spacing: 12px;
+        VerticalLayout {
+            alignment: center;
+            if root.group.busy: Spinner { }
+            if !root.group.busy: Rectangle { width: 12px; height: 12px; border-radius: self.height / 2; background: root.group.hint-key == "on" ? Theme.success : Theme.control; }
+        }
+        Label { horizontal-stretch: 1; text: root.group.title; font-size: Type.name; font-weight: Theme.weight-semibold; overflow: elide; accessible-role: AccessibleRole.text; }
+        for row in root.group.rows: VerticalLayout {
+            alignment: center;
+            AgentTile { agent: row.agent; size: 32px; label: row.label; }
+        }
+    }
+}
+
 component SettingsGroup inherits VerticalLayout {
     in property <SettingsGroupData> group;
-    spacing: 8px;
+    spacing: 4px;
     vertical-stretch: 0;
     if root.group.title != "" && (root.group.kind == 0 || root.group.kind == 4): HorizontalLayout {
-        height: root.group.hint-key != "" ? 22px : 15px;
+        height: root.group.hint-key != "" ? 28px : 22px;
         spacing: 6px;
         Label {
             horizontal-stretch: 1;
             text: root.group.title;
             overflow: elide;
-            font-size: 12px;
             font-weight: Theme.weight-semibold;
-            color: Theme.muted;
+            color: Theme.ink-2;
             accessible-role: AccessibleRole.text;
         }
         if root.group.hint-key != "": KeyCap { text: root.group.hint-key; }
         if root.group.hint-key != "": Label {
             text: root.group.hint;
-            font-size: 12px;
-            color: Theme.faint;
+            font-size: Type.small;
+            color: Theme.ink-2;
             accessible-role: AccessibleRole.text;
         }
         if root.group.page != "": Pressable {
@@ -716,12 +813,12 @@ component SettingsGroup inherits VerticalLayout {
             go := Label {
                 height: 100%;
                 text: Lang.t("ai", "chatGoToPage", "Go to page");
-                font-size: 12px;
-                font-weight: Theme.weight-medium;
-                color: parent.hovered ? Theme.surface : Theme.muted;
+                font-size: Type.small;
+                font-weight: Theme.weight-semibold;
+                color: parent.hovered ? Theme.ink : Theme.ink-2;
             }
         }
-        if root.group.refresh != "" && root.group.busy: Spinner { y: 0px; size: 14px; ink: Theme.muted; }
+        if root.group.refresh != "" && root.group.busy: VerticalLayout { alignment: center; Spinner { size: 14px; ink: Theme.ink-2; } }
         if root.group.refresh != "" && !root.group.busy: Rectangle {
             width: 14px;
             SetIcon {
@@ -735,16 +832,14 @@ component SettingsGroup inherits VerticalLayout {
         }
     }
     if root.group.kind == 4: LogFilters { group: root.group; }
-    if root.group.kind == 0 && root.group.rows.length > 0: Rectangle {
-        vertical-stretch: 0;
-        border-radius: 12px;
-        border-width: 1px;
-        border-color: Theme.border;
-        background: Theme.panel;
-        VerticalLayout {
-            for row[at] in root.group.rows: SettingsRow { entry: row; first: at == 0; }
+    if root.group.kind == 0: VerticalLayout {
+        for row[at] in root.group.rows: VerticalLayout {
+            if row.kind == 12: ThemeRow { entry: row; }
+            if row.kind == 3: SetAccents { entry: row; }
+            if row.kind != 3 && row.kind != 12: SettingsRow { entry: row; first: at == 0; }
         }
     }
+    if root.group.kind == 10: ServerState { group: root.group; }
     if root.group.kind == 1 || root.group.kind == 2: MessageCard { group: root.group; }
     if root.group.kind == 3: KeyForm { }
     if root.group.kind == 5: ToolbarSettings {
@@ -755,14 +850,13 @@ component SettingsGroup inherits VerticalLayout {
     if root.group.kind == 7: HorizontalLayout {
         alignment: center;
         spacing: 10px;
-        Label { text: root.group.hint; font-size: 12px; color: Theme.muted; accessible-role: AccessibleRole.text; }
+        Label { text: root.group.hint; font-size: Type.small; color: Theme.ink-2; accessible-role: AccessibleRole.text; }
         for button in root.group.buttons: SetButton {
             text: button.label;
             clicked => { SettingsUi.press(button.id); }
         }
     }
     if root.group.kind == 8: SearchField {
-        background: Theme.panel-field;
         hint: Lang.t("native", "searchActions", "Search actions");
         text <=> SettingsUi.action-search;
         edited(text) => { SettingsUi.action-search-edited(text); }
@@ -779,7 +873,8 @@ component PageButton inherits Pressable {
     // One stop for Tab; the arrows go on from there.
     focus-on-tab-navigation: root.active || SettingsUi.page == "";
     pressed-now => { SettingsUi.choose-page(root.page.id); }
-    height: 32px;
+    ring: 21px;
+    height: 42px;
     accessible-role: tab;
     accessible-label: root.page.label;
     accessible-item-selectable: true;
@@ -791,25 +886,24 @@ component PageButton inherits Pressable {
         reject
     }
     Rectangle {
-        border-radius: 8px;
-        border-width: root.active ? 1px : 0px;
-        border-color: Theme.border;
-        background: root.active ? Theme.raised : root.hovered ? Theme.hover : transparent;
-        Glyph { x: 10px; source: root.page.icon; colorize: root.active ? Theme.accent : Theme.muted; }
+        border-radius: self.height / 2;
+        background: root.active ? Theme.ink : root.hovered ? Theme.selected : transparent;
+        animate background { duration: Motion.press; }
+        Glyph { x: 13px; size: 16px; source: root.page.icon; colorize: root.active ? Theme.on-ink : Theme.ink-2; }
         Label {
-            x: 36px;
-            width: parent.width - 42px;
+            x: 40px;
+            width: parent.width - 52px;
             height: 100%;
             text: root.page.label;
             overflow: elide;
-            font-weight: root.active ? Theme.weight-semibold : Theme.weight-medium;
-            color: root.active || root.hovered ? Theme.surface : Theme.muted;
+            font-weight: root.active ? Theme.weight-semibold : Theme.weight-regular;
+            color: root.active ? Theme.on-ink : Theme.ink;
         }
     }
 }
 
 export component SettingsDialog inherits Rectangle {
-    background: Theme.black.with-alpha(0.4);
+    background: Theme.scrim;
     property <int> asked: SettingsUi.focus-request;
     property <int> pages-seen: SettingsUi.page-changes;
     property <int> moves: SettingsFocus.moves;
@@ -819,22 +913,25 @@ export component SettingsDialog inherits Rectangle {
     changed moves => {
         if (SettingsFocus.keyed) { root.show(SettingsFocus.top - area.absolute-position.y, SettingsFocus.height); }
     }
+    property <length> before;
     function show(top: length, height: length) {
+        root.before = area.content-y;
         if (top < 32px) {
             area.content-y = min(0px, area.content-y + 32px - top);
         } else if (top + height > area.height - 24px) {
             area.content-y = max(area.height - area.content-height, area.content-y + area.height - 24px - top - height);
         }
+        SettingsFocus.scrolled(area.content-y - root.before);
     }
     TouchArea { clicked => { SettingsUi.close(); } }
-    Rectangle {
-        width: min(840px, root.width - 48px);
-        height: min(720px, root.height - 48px);
-        border-radius: 16px;
+    card := Rectangle {
+        width: min(960px, root.width - 48px);
+        height: min(708px, root.height - 48px);
+        border-radius: Radius.block;
         background: Theme.panel;
-        drop-shadow-color: Theme.floating-shadow-color;
-        drop-shadow-blur: 48px;
-        drop-shadow-offset-y: 16px;
+        drop-shadow-color: Shadow.dialog-color;
+        drop-shadow-blur: Shadow.dialog-blur;
+        drop-shadow-offset-y: Shadow.dialog-y;
         accessible-role: groupbox;
         accessible-label: Lang.t("settings", "title", "Settings");
         TouchArea { }
@@ -847,98 +944,96 @@ export component SettingsDialog inherits Rectangle {
                 if (event.text == Key.Escape) { SettingsUi.escaped(); }
                 accept
             }
-            Rectangle {
-                x: 0;
-                width: 208px;
-                border-top-left-radius: 16px;
-                border-bottom-left-radius: 16px;
-                background: Theme.panel-secondary;
-                Label {
-                    x: 18px;
-                    y: 21px;
-                    width: parent.width - 36px;
-                    height: 18px;
+            side := Rectangle {
+                property <length> step: min(45px, (self.height - 146px) / max(1, SettingsUi.pages.length));
+                x: 10px;
+                y: 10px;
+                width: 244px;
+                height: parent.height - 20px;
+                border-radius: Radius.panel;
+                background: Theme.inset;
+                TitleText {
+                    x: 10px;
+                    y: 8px;
+                    width: parent.width - 20px;
+                    height: 34px;
                     text: Lang.t("settings", "title", "Settings");
-                    overflow: elide;
-                    font-size: 15px;
-                    font-weight: Theme.weight-semibold;
                     accessible-role: AccessibleRole.text;
                 }
                 SearchField {
-                    x: 12px;
+                    x: 10px;
                     y: 50px;
-                    width: 184px;
+                    width: parent.width - 20px;
                     fixed: true;
-                    background: Theme.panel;
-                    hint: Lang.t("native", "searchSettings", "Search settings");
+                    on-inset: true;
+                    hint: Lang.t("native", "searchSettings", "Find a setting");
                     text <=> SettingsUi.search;
                     edited(text) => { SettingsUi.search-edited(text); }
                 }
                 Rectangle {
-                    y: 92px;
-                    height: SettingsUi.pages.length * 34px;
+                    y: 100px;
+                    height: SettingsUi.pages.length * side.step;
                     accessible-role: tab-list;
                     accessible-label: Lang.t("settings", "title", "Settings");
                     for entry[at] in SettingsUi.pages: PageButton {
-                        x: 12px;
-                        y: at * 34px;
-                        width: 184px;
+                        x: 10px;
+                        y: at * side.step;
+                        width: parent.width - 20px;
+                        height: min(42px, side.step - 2px);
                         page: entry;
                     }
                 }
                 Label {
-                    x: 22px;
-                    y: parent.height - 32px;
-                    width: parent.width - 36px;
-                    height: 15px;
+                    x: 10px;
+                    y: parent.height - 30px;
+                    width: parent.width - 20px;
+                    height: 18px;
                     text: SettingsUi.version;
-                    font-size: 12px;
-                    color: Theme.faint;
+                    font-size: Type.small;
+                    color: Theme.ink-2;
                     accessible-role: AccessibleRole.text;
                 }
             }
-            Rectangle { x: 208px; width: 1px; background: Theme.border; }
             page := Rectangle {
-                x: 209px;
-                width: parent.width - 209px;
+                x: 264px;
+                width: parent.width - 264px;
                 HorizontalLayout {
-                    y: 0;
-                    height: 60px;
-                    padding-left: 24px;
-                    padding-right: 16px;
+                    y: 20px;
+                    height: 40px;
+                    padding-left: 12px;
+                    padding-right: 24px;
                     spacing: 8px;
-                    if SettingsUi.back: Rectangle {
-                        width: 16px;
+                    if SettingsUi.back: VerticalLayout {
+                        alignment: center;
                         SetIcon {
-                            x: -6px;
-                            y: (parent.height - self.height) / 2;
                             fixed: true;
-                            icon-size: 16px;
-                            ink: Theme.surface;
+                            quiet: true;
+                            size: 36px;
+                            icon-size: 17px;
                             icon: @image-url("icons/arrow-left.svg");
                             name: Lang.t("common", "back", "Back");
                             clicked => { SettingsUi.go-back(); }
                         }
                     }
-                    Label {
+                    TitleText {
                         horizontal-stretch: 1;
                         text: SettingsUi.title;
-                        overflow: elide;
-                        font-size: 17px;
-                        font-weight: Theme.weight-semibold;
                         accessible-role: AccessibleRole.text;
                     }
                     if SettingsUi.page == "shortcuts": VerticalLayout {
                         alignment: center;
-                        ShortcutResetAll { fixed: true; }
+                        ShortcutResetAll { fixed: true; size: 36px; }
                     }
                     if SettingsUi.action != "": VerticalLayout {
                         alignment: center;
                         SetButton {
                             fixed: true;
+                            size: 36px;
                             text: SettingsUi.action;
-                            icon: @image-url("icons/rotate-ccw.svg");
+                            icon: SettingsUi.page == "assistants" && !SettingsUi.back ? @image-url("icons/refresh-cw.svg") : @image-url("icons/rotate-ccw.svg");
                             has-icon: true;
+                            busy: SettingsUi.action-busy;
+                            can-press: !SettingsUi.action-busy;
                             clicked => { SettingsUi.header-action(); }
                         }
                     }
@@ -946,8 +1041,9 @@ export component SettingsDialog inherits Rectangle {
                         alignment: center;
                         SetIcon {
                             fixed: true;
-                            size: 32px;
-                            icon-size: 18px;
+                            quiet: true;
+                            size: 36px;
+                            icon-size: 17px;
                             icon: @image-url("icons/x.svg");
                             name: Lang.t("common", "close", "Close");
                             clicked => { SettingsUi.close(); }
@@ -955,9 +1051,9 @@ export component SettingsDialog inherits Rectangle {
                     }
                 }
                 area := Flickable {
-                    y: 60px;
+                    y: 70px;
                     width: parent.width;
-                    height: parent.height - 60px;
+                    height: parent.height - 80px;
                     content-width: self.width;
                     content-height: max(self.height, column.preferred-height);
                     interactive: false;
@@ -965,20 +1061,20 @@ export component SettingsDialog inherits Rectangle {
                         y: 0;
                         width: area.width;
                         height: self.preferred-height;
-                        padding-left: 24px;
+                        padding-left: 12px;
                         padding-right: 24px;
-                        padding-top: 4px;
+                        padding-top: 8px;
                         padding-bottom: 24px;
                         for group in SettingsUi.groups: VerticalLayout {
                             // The filters stand close to the list they filter.
-                            padding-bottom: group.kind == 4 ? 9px : 18px;
+                            padding-bottom: group.kind == 4 ? 8px : 16px;
                             if group.kind != 9: SettingsGroup { group: group; }
                         }
                     }
                     for group in SettingsUi.groups: Rectangle {
                         if group.kind == 9: VerticalLayout {
                             alignment: center;
-                            spacing: 10px;
+                            spacing: 12px;
                             HorizontalLayout {
                                 alignment: center;
                                 Glyph { size: 28px; source: @image-url("icons/search-x.svg"); }
@@ -987,7 +1083,7 @@ export component SettingsDialog inherits Rectangle {
                                 text: group.title;
                                 wrap: word-wrap;
                                 horizontal-alignment: center;
-                                font-size: 15px;
+                                font-size: Type.dialog;
                                 font-weight: Theme.weight-semibold;
                                 accessible-role: AccessibleRole.text;
                             }
@@ -1003,7 +1099,5 @@ export component SettingsDialog inherits Rectangle {
                 }
             }
         }
-        // Over what the dialog holds, whose corners are square.
-        Rectangle { border-radius: 16px; border-width: 1px; border-color: Theme.border; }
     }
 }

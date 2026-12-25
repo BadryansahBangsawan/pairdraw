@@ -1,1112 +1,90 @@
-// The native shell of slice U1 (docs/specs/rust-native-ui.md): the top bar, the canvas region
-// under it, the app menu, the command palette and the toasts, ported from the Vue app at
-// `003ed1ce49`. Sizes are the Tailwind classes of the Vue sources, written as multiples of the
-// `--spacing` token (`UiThemeDark.spacing`, 4px) or as the named tokens; colours come from the
-// `Theme` global, which the app fills from `ui-theme`'s resolved tokens and accent palette.
+// The window: the canvas fills it, and the panels, islands, dock, pop-ups and dialogs float over it (`frame.slint` says
+// where). Each part has a file of its own; this one places them and passes on what `src/shell.rs` sets and hears.
 
 import { Lang } from "language.slint";
-import { Tokens } from "theme.slint";
-import { UiMotion } from "../../shared/ui-theme/ui/theme.slint";
 import { MenuModel, MenuWindow } from "pairdraw-menu.slint";
 import { Palette } from "std-widgets.slint";
-import { Theme } from "shell-theme.slint";
-import { Tip, Tips, TooltipLayer } from "tooltip.slint";
+import { Theme, Type } from "theme.slint";
+import { Tips, TooltipLayer } from "tooltip.slint";
 import { Num } from "number-field.slint";
 import { Reorder } from "reorder.slint";
 import { SideLayout, SplitHandle } from "splitter.slint";
-import { Panels, LeftPanel, SelectMenuPopover, HtmlExportPopover, PageRowData, LayerRowData, PaintRowData, EffectRowData, LayoutGridRowData, GridTrackRowData, SelectionColorRowData, VarModeAppliedRowData, FramePresetItemData, FramePresetCategoryData, FontAxisRowData, ExportRowData, StickyRow } from "panels.slint";
-import { Paint, PaintStopRow, PaintPointRow, PaintSliderRow, PaintChannelRow, PaintAdjustRow, PaintStyleRow } from "paint-state.slint";
-import { PaintPicker, StylePicker } from "paint.slint";
+import { Panels, PageRowData, LayerRowData, PaintRowData, EffectRowData, LayoutGridRowData, GridTrackRowData, SelectionColorRowData, VarModeAppliedRowData, FramePresetItemData, FramePresetCategoryData, FontAxisRowData, ExportRowData, StickyRow } from "panels.slint";
+import { SelectionBarUi } from "selection-bar.slint";
+import { PanelsLayer, ExportUi, ExportFileData, ExportState } from "export-card.slint";
+import { Props } from "props-state.slint";
+import { AssetsUi, AssetLibraryData } from "assets.slint";
+import { LeftPanel } from "panel-left.slint";
+import { Paint, PaintStopRow, PaintPointRow, PaintSliderRow, PaintChannelRow, PaintAdjustRow, PaintStyleRow, PaintRuleRow } from "paint-state.slint";
 import { Vars, VarsMenuItem, VarsCollectionRow, VarsGroupRow, VarsModeColumn, VarsCell, VarsRow, VarsModeEdit, VarsPiece, VarsLine, VarsValue, VarsScope, VarsPickItem, VarsImportRow, VarsPair, VarsReviewRow, VarsBound, VarModeMenuColData, VarModeMenuModeData } from "variables-state.slint";
-import { VariablesDialog, VariableBindingPopover, VariableModeMenuPopover } from "variables.slint";
-import { CommentPinsLayer, CommentCards, CommentDeleteDialog } from "comments.slint";
-import { U4, CommentThreadRowData, CommentPinData, CommentReplyData, CommentBlockData, CommentPersonData, CommentStrokeData, CommentEditData, CommentLabels } from "u4.slint";
+import { CommentPinsLayer } from "comments.slint";
+import { U4, CommentThreadRowData, CommentPinData, CommentReplyData, CommentBlockData, CommentPersonData, CommentStrokeData, CommentEditData, CommentLabels, CommentAgentData } from "u4.slint";
 import { Proto, ProtoRowData } from "prototype.slint";
-import { PreviewPill, PreviewRefusal } from "preview.slint";
-import { U7, BrowserToolbarPopover } from "u7.slint";
-import { U8, StockPhotoRowData, ImageAIPromptDialog, PhotoPickerPopover } from "u8.slint";
+import { PreviewPill, PreviewRefusal, Stage, PreviewActions, StageDock } from "preview.slint";
+import { U7 } from "u7.slint";
+import { U8, StockPhotoRowData } from "u8.slint";
 import { ContextMenuLayer, ContextMenuUi, ContextRowData } from "context-menu.slint";
-import { ShortcutSheetDialog } from "shortcuts.slint";
-import { KeyComboData, KeyGroupData, KeyRowData, ShortcutUi } from "shortcut-settings.slint";
-import { SH, ShortcutRowData, ShortcutGroupData, ZoomDropdownPill } from "sh.slint";
-import { U9, AssetVariantRowData, AssetItemData, AssetGridRowData, AssetGroupData, LibrarySummaryRowData, MissingLibraryRowData, LibraryUpdateGroupRowData, PublishChangeRowData, AssetDetailsDialog, LibraryManagerDialog, PublishLibraryDialog, LibraryUpdateReviewDialog, InstanceUpdateMenuPopover, AssetContextMenuPopover, AssetDragGhost } from "u9.slint";
-import { Memory, MemoryValueData, MemoryGroupData, MemoryDecisionData, MemoryExampleData, MemoryLearnData, MemoryLabels, MemoryDialog } from "memory.slint";
-import { DesignCheck, CheckIssueData, CheckGroupData, CheckFilterData, CheckMenuItemData, CheckLabels, DesignCheckMenu } from "design-check.slint";
-import { Icons, InsertIconButton, IconPickerPopover, IconEditsDialog, IconCellData, IconGroupData, IconSetRowData, IconRangeData, IconToggleData } from "icons.slint";
-import { CanvasUi, CanvasEditors, CanvasDropOverlay } from "canvas-overlays.slint";
-import { UI5, ShowUiPill, RenameSelectionDialog, TextLinkPopover, CardSurface } from "ui5.slint";
-import { U9P2, LayerTypeItemData, LayerTypeMenuPopover, ComponentToFrameDialog } from "u9p2.slint";
+import { BoardKeyData, BoardRowData, KeyComboData, KeyGroupData, KeyRowData, ShortcutUi } from "shortcut-settings.slint";
+import { SH, ShortcutRowData, ShortcutGroupData, ZoomIsland, ZoomMenu } from "sh.slint";
+import { U9, AssetVariantRowData, AssetItemData, AssetGridRowData, AssetGroupData, LibrarySummaryRowData, MissingLibraryRowData, LibraryUpdateGroupRowData, PublishChangeRowData } from "u9.slint";
+import { Memory, MemoryValueData, MemoryGroupData, MemoryDecisionData, MemoryExampleData, MemoryLearnData, MemoryLabels } from "memory.slint";
+import { DesignCheck, CheckIssueData, CheckGroupData, CheckFilterData, CheckMenuItemData, CheckLabels, CheckSideData } from "design-check.slint";
+import { Icons, IconCellData, IconGroupData, IconSetRowData, IconRangeData, IconToggleData } from "icons.slint";
+import { CanvasUi, CanvasDropOverlay } from "canvas-overlays.slint";
+import { UI5, ShowUiPill } from "ui5.slint";
+import { U9P2, LayerTypeItemData } from "u9p2.slint";
 import { Comp, CompCell, CompRow, CompItem, CompMarks, CompMenuItem } from "components-state.slint";
-import { ComponentsLayer } from "components.slint";
-import { Code, CodeRunData, CodeNumberData, CodeBandData } from "code-view.slint";
-import { Boards, BoardSwatchData, BoardSelectData, BoardShapeData, ShapePickerPopover } from "boards.slint";
-import { Fonts, FontFeatureData, FontRowData, FontIssueData, FontReplaceRowData, FontPickerPopover, FontStatusBanner, ReplaceFontsDialog } from "fonts.slint";
+import { Code, CodeValueData, CodeRunData, CodeNumberData, CodeBandData } from "code-view.slint";
+import { Boards, BoardSwatchData, BoardSelectData, BoardShapeData } from "boards.slint";
+import { Fonts, FontFeatureData, FontRowData, FontIssueData, FontReplaceRowData, FontStatusBanner } from "fonts.slint";
 import { Typing } from "typing.slint";
-import { AppButton, IconButton, DialogFrame } from "parts.slint";
-import { EditorToolbar, ToolButtonData, ToolbarRowData, ToolbarUi } from "toolbar.slint";
-import { CanvasStates, NoticeBanner, AboutDialog, StatesUi } from "states.slint";
+import { ToolButtonData, ToolbarRowData, ToolbarUi, EditorDock, DocumentActions, PanelRail, RoundIsland, SearchIsland, ToolMenu, ModeMenu, MoreMenu, FlyoutRow } from "toolbar.slint";
+import { CanvasStates, NoticeBanner, StatesUi, LearnStepData, LearnStep, UpdateCard, BlockedCard, OfflineIsland } from "states.slint";
+import { SaveFailureBanner } from "file-dialogs.slint";
 import { Toast, ToastData } from "toasts.slint";
 import { TabData, TabStrip, TabsUi } from "tabs.slint";
-import { AlertUi, AlertLayer } from "alert.slint";
-import { HomeUi, HomeView, RecentEntry } from "home.slint";
+import { AlertUi } from "alert.slint";
+import { HomeUi, HomeView, RecentEntry, HomeFrame, HomeRing, HomeFile, HomeMark, HomeSystem, HomeSample } from "home.slint";
 import { Panes, PaneHeaderData, PaneSeamData, PaneChrome, PaneMenuLayer } from "panes.slint";
 import { SettingsUi, SettingsPageData, SettingsRowData, SettingsButtonData, SettingsGroupData, SettingsDialog } from "settings.slint";
 import { SettingsFocus } from "settings-parts.slint";
-import { EyedropperLoupe } from "loupe.slint";
-import { DialogFocus, DialogKeys } from "dialog-keys.slint";
-export { Lang, Typing, KeyComboData, KeyGroupData, KeyRowData, ShortcutUi, CanvasUi, Comp, CompCell, CompRow, CompItem, CompMarks, CompMenuItem, Paint, PaintStopRow, PaintPointRow, PaintSliderRow, PaintChannelRow, PaintAdjustRow, PaintStyleRow, Proto, ProtoRowData, Icons, IconCellData, IconGroupData, IconSetRowData, IconRangeData, IconToggleData, Vars, VarsMenuItem, VarsCollectionRow, VarsGroupRow, VarsModeColumn, VarsCell, VarsRow, VarsModeEdit, VarsPiece, VarsLine, VarsValue, VarsScope, VarsPickItem, VarsImportRow, VarsPair, VarsReviewRow, VarsBound, VarModeMenuColData, VarModeMenuModeData, UI5, U9P2, LayerTypeItemData, MenuModel, Theme, Panels, PageRowData, LayerRowData, PaintRowData, EffectRowData, LayoutGridRowData, GridTrackRowData, SelectionColorRowData, VarModeAppliedRowData, FramePresetItemData, FramePresetCategoryData, FontAxisRowData, ExportRowData, FontRowData, U4, U7, U8, SH, U9, AssetVariantRowData, AssetItemData, AssetGridRowData, AssetGroupData, LibrarySummaryRowData, MissingLibraryRowData, LibraryUpdateGroupRowData, PublishChangeRowData, StockPhotoRowData, ShortcutRowData, ShortcutGroupData, CommentThreadRowData, CommentPinData, CommentReplyData, CommentBlockData, CommentPersonData, CommentStrokeData, CommentEditData, CommentLabels, ContextMenuUi, ContextRowData, Num, Reorder, SideLayout, Tips, Panes, PaneHeaderData, PaneSeamData, Memory, MemoryValueData, MemoryGroupData, MemoryDecisionData, MemoryExampleData, MemoryLearnData, MemoryLabels, DesignCheck, CheckIssueData, CheckGroupData, CheckFilterData, CheckMenuItemData, CheckLabels, Code, CodeRunData, CodeNumberData, CodeBandData, Boards, BoardSwatchData, BoardSelectData, BoardShapeData, Fonts, FontFeatureData, FontIssueData, FontReplaceRowData, HomeUi, RecentEntry, AlertUi, ToolbarUi, ToolbarRowData, ToolButtonData, StickyRow, StatesUi, ToastData, TabData, TabsUi, DialogFocus, SettingsUi, SettingsFocus, SettingsPageData, SettingsRowData, SettingsButtonData, SettingsGroupData }
+import { DialogFocus } from "dialog-keys.slint";
+import { Frame } from "frame.slint";
+import { RightPanel } from "panel-right.slint";
+import { AgentIsland } from "agents-island.slint";
+import { AgentCanvasLayer } from "agents-canvas.slint";
+import { AgentOverLayer } from "agents-over.slint";
+import { AgentsUi, AgentRowData, AgentStepData, AgentShareData, AgentMarkData, AgentOutlineData, AgentEdgeData, AgentChoiceData, AgentSaidData, AgentNodeData, AgentClientData } from "agents-state.slint";
+import { SelectionBar } from "selection-bar.slint";
+import { ToolsLayer } from "tools-layer.slint";
+import { DialogsLayer, FileAsk, ClipboardConflictRowData, RecoverySnapshotRowData } from "dialogs-layer.slint";
+import { CommandPalette, PaletteRow } from "palette.slint";
+export { AgentsUi, AgentRowData, AgentStepData, AgentShareData, AgentMarkData, AgentOutlineData, AgentEdgeData, AgentChoiceData, AgentSaidData, AgentNodeData, AgentClientData, BoardKeyData, BoardRowData, FileAsk, HomeFrame, HomeRing, HomeFile, HomeMark, HomeSystem, HomeSample, CheckSideData, CommentAgentData, PaintRuleRow, Props, SelectionBarUi, ExportUi, ExportFileData, ExportState, AssetsUi, AssetLibraryData, CodeValueData, Frame, Stage, LearnStepData, Lang, Typing, KeyComboData, KeyGroupData, KeyRowData, ShortcutUi, CanvasUi, Comp, CompCell, CompRow, CompItem, CompMarks, CompMenuItem, Paint, PaintStopRow, PaintPointRow, PaintSliderRow, PaintChannelRow, PaintAdjustRow, PaintStyleRow, Proto, ProtoRowData, Icons, IconCellData, IconGroupData, IconSetRowData, IconRangeData, IconToggleData, Vars, VarsMenuItem, VarsCollectionRow, VarsGroupRow, VarsModeColumn, VarsCell, VarsRow, VarsModeEdit, VarsPiece, VarsLine, VarsValue, VarsScope, VarsPickItem, VarsImportRow, VarsPair, VarsReviewRow, VarsBound, VarModeMenuColData, VarModeMenuModeData, UI5, U9P2, LayerTypeItemData, MenuModel, Theme, Panels, PageRowData, LayerRowData, PaintRowData, EffectRowData, LayoutGridRowData, GridTrackRowData, SelectionColorRowData, VarModeAppliedRowData, FramePresetItemData, FramePresetCategoryData, FontAxisRowData, ExportRowData, FontRowData, U4, U7, U8, SH, U9, AssetVariantRowData, AssetItemData, AssetGridRowData, AssetGroupData, LibrarySummaryRowData, MissingLibraryRowData, LibraryUpdateGroupRowData, PublishChangeRowData, StockPhotoRowData, ShortcutRowData, ShortcutGroupData, CommentThreadRowData, CommentPinData, CommentReplyData, CommentBlockData, CommentPersonData, CommentStrokeData, CommentEditData, CommentLabels, ContextMenuUi, ContextRowData, Num, Reorder, SideLayout, Tips, Panes, PaneHeaderData, PaneSeamData, Memory, MemoryValueData, MemoryGroupData, MemoryDecisionData, MemoryExampleData, MemoryLearnData, MemoryLabels, DesignCheck, CheckIssueData, CheckGroupData, CheckFilterData, CheckMenuItemData, CheckLabels, Code, CodeRunData, CodeNumberData, CodeBandData, Boards, BoardSwatchData, BoardSelectData, BoardShapeData, Fonts, FontFeatureData, FontIssueData, FontReplaceRowData, HomeUi, RecentEntry, AlertUi, ToolbarUi, ToolbarRowData, ToolButtonData, StickyRow, StatesUi, ToastData, TabData, TabsUi, DialogFocus, SettingsUi, SettingsFocus, SettingsPageData, SettingsRowData, SettingsButtonData, SettingsGroupData, FlyoutRow, PaletteRow, ClipboardConflictRowData, RecoverySnapshotRowData }
 
-/// A conflicting variable collection or shared style row shown in `ClipboardImportDialog`.
-export struct ClipboardConflictRowData {
-    id: string,
-    name: string,
-    meta: string,
-    kind: string,
-    add-renamed: bool,
-    choice-label: string,
-}
-
-/// A recovery snapshot row shown in `RecoveryDialog`.
-export struct RecoverySnapshotRowData {
-    id: string,
-    name: string,
-    subtitle: string,
-}
-
-/// A row of the command palette list: a group label or an item.
-export struct PaletteRow {
-    header: bool,
-    id: string,
-    label: string,
-    icon: image,
-    has-icon: bool,
-    keys: [string],
-    disabled: bool,
-    /// `Recent`, `Current page`: muted after the label.
-    description: string,
-    y: length,
-    height: length,
-}
-
-/// `ShellTopBar.vue` with `src/theme/top-bar.ts`: `flex h-11 items-center gap-2 bg-canvas px-2.5`;
-/// the brand (`h-8 gap-2 ps-1 pe-1.5`, a `size-6` mark and the `text-[13px] font-semibold` name),
-/// the tab bar, the spacer, then the document's actions. The desktop app has native menus, so the
-/// brand does not open them (`ShellTopBar.vue:26-29`); macOS draws the window's buttons over the
-/// bar's start (`ps-[84px]`).
-component ShellTopBar inherits Rectangle {
-    in property <bool> controls-over-bar;
-    in property <bool> show-actions;
-    in property <bool> document-in-front: true;
-    in property <string> preview-label;
-    in property <string> settings-label;
-    in property <[TabData]> tabs;
-    in property <string> new-file-label;
-    in property <string> home-label;
-    in property <string> unsaved-label;
-    in property <string> tabs-label;
-    callback preview();
-    callback settings();
-    callback drag-window();
-    callback zoom-window();
-    callback select-tab(string);
-    callback close-tab(string);
-    callback new-tab();
-    height: Tokens.spacing * 11;
-    background: Theme.canvas;
-    // The bar's empty parts move the window, and a double click zooms it, as a title bar does.
-    TouchArea {
-        pointer-event(event) => {
-            if (event.kind == PointerEventKind.down && event.button == PointerEventButton.left) {
-                root.drag-window();
-            }
-        }
-        double-clicked => { root.zoom-window(); }
+/// Tells `Frame` how large the window is and whether the editor's parts show.
+component FrameGauge inherits Rectangle {
+    in property <length> window-width;
+    in property <length> window-height;
+    in property <bool> no-parts;
+    in property <length> sidebar;
+    in property <bool> rulers;
+    property <bool> properties: Frame.right-shown;
+    width: 0px;
+    height: 0px;
+    function tell() {
+        Frame.width = root.window-width;
+        Frame.height = root.window-height;
+        Frame.bare = root.no-parts;
+        Frame.left-width = root.sidebar - 10px;
+        Frame.ruler = root.rulers ? 20px : 0px;
     }
-    HorizontalLayout {
-        padding-left: root.controls-over-bar ? 84px : Tokens.spacing * 2.5;
-        padding-right: Tokens.spacing * 2.5;
-        spacing: Tokens.spacing * 2;
-        alignment: stretch;
-        VerticalLayout {
-            alignment: center;
-            HorizontalLayout {
-                height: Tokens.spacing * 8;
-                padding-left: Tokens.spacing * 1;
-                padding-right: Tokens.spacing * 1.5;
-                spacing: Tokens.spacing * 2;
-                brand-mark := Image {
-                    width: Tokens.spacing * 6;
-                    height: Tokens.spacing * 6;
-                    y: (parent.height - self.height) / 2;
-                    source: @image-url("icons/app-icon.svg");
-                    accessible-role: image;
-                    accessible-label: "Pairdraw";
-                }
-                brand-name := Text {
-                    text: "Pairdraw";
-                    vertical-alignment: center;
-                    font-family: Theme.font-ui;
-                    font-size: 13px;
-                    font-weight: Theme.weight-semibold;
-                    letter-spacing: UiMotion.body-letter-spacing * 13px;
-                    color: Theme.surface;
-                    // `aria-hidden="true"`: the mark's alt text names the app.
-                    accessible-role: none;
-                }
-            }
-        }
-        TabStrip {
-            tabs: root.tabs;
-            new-file-label: root.new-file-label;
-            home-label: root.home-label;
-            unsaved-label: root.unsaved-label;
-            tabs-label: root.tabs-label;
-            select-tab(id) => { root.select-tab(id); }
-            close-tab(id) => { root.close-tab(id); }
-            new-tab => { root.new-tab(); }
-        }
-        // `spacer: min-w-0 flex-1`.
-        Rectangle { horizontal-stretch: 1; }
-        if root.show-actions && root.document-in-front: VerticalLayout {
-            alignment: center;
-            // `EditorWorkspaceTopBarActions.vue`: `flex items-center gap-1`; the kept actions are
-            // Preview and Settings (AI chat, Goodies and Present are dropped, ADR-002/006/007).
-            HorizontalLayout {
-                spacing: Tokens.spacing * 1;
-                IconButton {
-                    icon: @image-url("icons/globe.svg");
-                    label: Lang.t("browser", "openBrowser", "Open the browser");
-                    clicked => { U7.toggle-toolbar(); }
-                }
-                IconButton {
-                    icon: @image-url("icons/play.svg");
-                    label: root.preview-label;
-                    clicked => { root.preview(); }
-                }
-                IconButton {
-                    icon: @image-url("icons/settings.svg");
-                    label: root.settings-label;
-                    clicked => { root.settings(); }
-                }
-            }
-        }
-    }
-}
-
-/// One key chip of a palette item (`command-palette.ts` `key`): `min-w-5 rounded-md
-/// bg-panel-field px-1.5 py-0.5 font-mono text-[10px] text-muted`.
-component KeyChip inherits Rectangle {
-    in property <string> text;
-    height: chip-text.preferred-height + Tokens.spacing * 1;
-    width: max(Tokens.spacing * 5, chip-text.preferred-width + Tokens.spacing * 3);
-    border-radius: Tokens.radius-md;
-    background: Theme.panel-field;
-    chip-text := Text {
-        text: root.text;
-        font-size: 10px;
-        font-family: "Menlo";
-        color: Theme.muted;
-        horizontal-alignment: center;
-        vertical-alignment: center;
-    }
-}
-
-/// `CommandPalette.vue` in `AppDialogRoot` (`size md`, `surface floating`,
-/// `w-[min(40rem,94vw)] p-0`, overlay `bg-black/25`) with `src/theme/command-palette.ts`.
-component CommandPalette inherits Rectangle {
-    in property <[PaletteRow]> rows;
-    in property <int> highlighted: -1;
-    in property <string> placeholder;
-    in property <string> search-label;
-    in property <string> palette-label;
-    in property <string> close-label;
-    in property <string> empty-text;
-    in property <string> back-label;
-    in property <bool> nested;
-    in-out property <string> query;
-    in-out property <length> scroll-y;
-    out property <length> list-height: list-view.height;
-    callback query-edited(string);
-    callback move(int);
-    callback run-highlighted();
-    callback run-row(int);
-    callback hover-row(int);
-    callback back() -> bool;
-    callback close();
-    public function focus-search() { search.focus(); }
-
-    background: Theme.black.with-alpha(0.25);
-    // A click outside the dialog closes it.
-    TouchArea { clicked => { root.close(); } }
-    dialog := Rectangle {
-        width: min(Tokens.spacing * 160, root.width * 0.94);
-        height: min(root.height * 0.7, Tokens.spacing * 128);
-        x: (root.width - self.width) / 2;
-        y: (root.height - self.height) / 2;
-        background: Theme.panel;
-        border-radius: Tokens.radius-xl;
-        border-width: 1px;
-        border-color: Theme.border;
-        drop-shadow-color: Theme.floating-shadow-color;
-        drop-shadow-blur: Theme.floating-shadow-blur;
-        drop-shadow-offset-y: Theme.floating-shadow-y;
-        clip: true;
-        accessible-role: groupbox;
-        accessible-label: root.palette-label;
-        TouchArea { }
-        VerticalLayout {
-            // `searchWrapper`: `flex h-12 items-center border-b border-border px-2`.
-            // `h-12` with its 1px `border-b` inside.
-            HorizontalLayout {
-                height: Tokens.spacing * 12 - 1px;
-                padding-left: Tokens.spacing * 2;
-                padding-right: Tokens.spacing * 2;
-                // `Search class="mx-2 size-5 text-muted"`.
-                Rectangle {
-                    width: Tokens.spacing * 9;
-                    Image {
-                        source: @image-url("icons/search.svg");
-                        width: Tokens.spacing * 5;
-                        height: Tokens.spacing * 5;
-                        colorize: Theme.muted;
-                        accessible-role: none;
-                    }
-                }
-                Rectangle {
-                    horizontal-stretch: 1;
-                    keys := DialogKeys {
-                        other(event) => {
-                            if (event.text == Key.Escape) {
-                                if (!root.back()) { root.close(); }
-                                return accept;
-                            }
-                            if (event.text == Key.DownArrow) { root.move(1); return accept; }
-                            if (event.text == Key.UpArrow) { root.move(-1); return accept; }
-                            if (event.text == Key.Return) { root.run-highlighted(); return accept; }
-                            if (event.text == Key.Backspace && root.query == "" && root.nested) {
-                                if (root.back()) { return accept; }
-                            }
-                            reject
-                        }
-                        search := TextInput {
-                            text <=> root.query;
-                            width: 100%;
-                            height: Tokens.spacing * 8;
-                            vertical-alignment: center;
-                            font-family: Theme.font-ui;
-                            font-size: 13px;
-                            color: Theme.surface;
-                            selection-background-color: Theme.accent.with-alpha(0.35);
-                            single-line: true;
-                            accessible-role: text-input;
-                            accessible-label: root.search-label;
-                            edited => { root.query-edited(self.text); }
-                        }
-                    }
-                    if root.query == "": Text {
-                        text: root.placeholder;
-                        x: 0;
-                        width: 100%;
-                        height: 100%;
-                        vertical-alignment: center;
-                        font-family: Theme.font-ui;
-                        font-size: 13px;
-                        color: Theme.muted;
-                        accessible-role: none;
-                    }
-                }
-                VerticalLayout {
-                    alignment: center;
-                    padding-left: Tokens.spacing * 2;
-                    IconButton {
-                        size: Tokens.spacing * 8;
-                        icon-size: Tokens.spacing * 5;
-                        icon: @image-url("icons/x.svg");
-                        label: root.close-label;
-                        clicked => { root.close(); }
-                    }
-                }
-            }
-            Rectangle { height: 1px; background: Theme.border; }
-            if root.nested: HorizontalLayout {
-                // `back: px-3 pt-2 text-xs text-muted`.
-                padding-left: Tokens.spacing * 3;
-                padding-top: Tokens.spacing * 2;
-                Text {
-                    text: root.back-label;
-                    font-family: Theme.font-ui;
-                    font-size: 12px;
-                    color: Theme.muted;
-                }
-            }
-            list-view := Flickable {
-                vertical-stretch: 1;
-                content-y <=> root.scroll-y;
-                content-height: root.rows.length == 0 ? 0px : root.rows[root.rows.length - 1].y + root.rows[root.rows.length - 1].height + Tokens.spacing * 3;
-                accessible-role: list;
-                accessible-label: root.palette-label;
-                for row[index] in root.rows: Rectangle {
-                    x: Tokens.spacing * 1.5;
-                    y: Tokens.spacing * 1.5 + row.y;
-                    width: list-view.width - Tokens.spacing * 3;
-                    height: row.height;
-                    if row.header: Text {
-                        // `label: px-2 pt-2 pb-1 text-[11px] font-medium text-muted`.
-                        x: Tokens.spacing * 2;
-                        y: Tokens.spacing * 2;
-                        // The 11px label on the body's 1.5 line height.
-                        height: 16.5px;
-                        vertical-alignment: center;
-                        text: row.label;
-                        font-family: Theme.font-ui;
-                        font-size: 11px;
-                        font-weight: Theme.weight-medium;
-                        color: Theme.muted;
-                        accessible-role: text;
-                        accessible-label: row.label;
-                    }
-                    if !row.header: Rectangle {
-                        border-radius: Tokens.radius-lg;
-                        background: index == root.highlighted ? Theme.hover : transparent;
-                        accessible-role: list-item;
-                        accessible-label: row.label;
-                        accessible-enabled: !row.disabled;
-                        accessible-item-selected: index == root.highlighted;
-                        accessible-action-default => { root.run-row(index); }
-                        HorizontalLayout {
-                            // `item: flex h-8 items-center gap-2 rounded-lg px-1.5 text-[13px]`.
-                            padding-left: Tokens.spacing * 1.5;
-                            padding-right: Tokens.spacing * 1.5;
-                            spacing: Tokens.spacing * 2;
-                            Rectangle {
-                                width: Tokens.spacing * 6;
-                                opacity: row.disabled ? 0.55 : 1;
-                                if row.has-icon: Image {
-                                    source: row.icon;
-                                    width: Tokens.spacing * 4;
-                                    height: Tokens.spacing * 4;
-                                    colorize: Theme.muted;
-                                    accessible-role: none;
-                                }
-                            }
-                            Text {
-                                horizontal-stretch: 1;
-                                text: row.label;
-                                vertical-alignment: center;
-                                overflow: elide;
-                                font-family: Theme.font-ui;
-                                font-size: 13px;
-                                color: row.disabled ? Theme.muted.with-alpha(0.55) : Theme.surface;
-                                accessible-role: none;
-                            }
-                            // The item's unstyled description span (`Recent`, `Current page`).
-                            if row.description != "": Text {
-                                text: row.description;
-                                vertical-alignment: center;
-                                overflow: elide;
-                                font-family: Theme.font-ui;
-                                font-size: 13px;
-                                color: row.disabled ? Theme.muted.with-alpha(0.55) : Theme.surface;
-                                accessible-role: none;
-                            }
-                            if row.keys.length > 0: HorizontalLayout {
-                                alignment: end;
-                                spacing: Tokens.spacing * 1;
-                                opacity: row.disabled ? 0.55 : 1;
-                                for key in row.keys: VerticalLayout {
-                                    alignment: center;
-                                    KeyChip { text: key; }
-                                }
-                            }
-                        }
-                        TouchArea {
-                            mouse-cursor: row.disabled ? default : pointer;
-                            moved => { root.hover-row(index); }
-                            clicked => { root.run-row(index); }
-                        }
-                    }
-                }
-                if root.rows.length == 0: Text {
-                    // `px-4 py-8 text-center text-xs text-muted`.
-                    y: Tokens.spacing * 1.5;
-                    width: list-view.width;
-                    height: Tokens.spacing * 16 + 16px;
-                    text: root.empty-text;
-                    horizontal-alignment: center;
-                    vertical-alignment: center;
-                    font-family: Theme.font-ui;
-                    font-size: 12px;
-                    color: Theme.muted;
-                }
-            }
-        }
-    }
-}
-
-/// `UnsavedChangesDialog.vue` (`src/theme/document/close.ts`): `size sm`, header `px-5 pt-5 pb-4`,
-/// the footer `px-5 pb-5` with Don't Save (ghost, `mr-auto`), Cancel (outline) and Save (solid),
-/// the action buttons `min-w-18`.
-component UnsavedDialog inherits DialogFrame {
-    in property <string> heading;
-    in property <string> description;
-    in property <string> discard-label;
-    in property <string> cancel-label;
-    in property <string> save-label;
-    callback answer(int);
-    public function focus-save() { keys.focus(); }
-    box-width: min(Tokens.spacing * 96, self.width * 0.92);
-    box-height: column.preferred-height;
-    label: root.heading;
-    alert: true;
-    dismiss => { root.answer(2); }
-    keys := FocusScope {
-        key-pressed(event) => {
-            if (event.text == Key.Escape) { root.answer(2); return accept; }
-            if (event.text == Key.Return) { root.answer(0); return accept; }
-            reject
-        }
-        column := VerticalLayout {
-            padding: Tokens.spacing * 5;
-            spacing: 0;
-            Text {
-                text: root.heading;
-                wrap: word-wrap;
-                font-family: Theme.font-ui;
-                font-size: 14px;
-                font-weight: Theme.weight-semibold;
-                color: Theme.surface;
-                accessible-role: text;
-            }
-            // `mb-1` under the title, the description `leading-relaxed` (19.5px lines).
-            Rectangle { height: Tokens.spacing * 1; }
-            Text {
-                text: root.description;
-                wrap: word-wrap;
-                font-family: Theme.font-ui;
-                font-size: 12px;
-                min-height: 19.5px;
-                vertical-alignment: center;
-                color: Theme.muted;
-            }
-            Rectangle { height: Tokens.spacing * 5; }
-            HorizontalLayout {
-                spacing: Tokens.spacing * 2;
-                AppButton {
-                    medium: false;
-                    text: root.discard-label;
-                    clicked => { root.answer(1); }
-                }
-                Rectangle { horizontal-stretch: 1; }
-                AppButton {
-                    medium: false;
-                    variant: 1;
-                    least-width: Tokens.spacing * 18;
-                    text: root.cancel-label;
-                    clicked => { root.answer(2); }
-                }
-                AppButton {
-                    medium: false;
-                    variant: 2;
-                    least-width: Tokens.spacing * 18;
-                    text: root.save-label;
-                    clicked => { root.answer(0); }
-                }
-            }
-        }
-    }
-}
-
-/// `DiskChangeDialog.vue` (`src/theme/document/close.ts`): `size sm`, Reload (error ghost,
-/// `mr-auto`) and Ignore (primary solid, Return default). Escape answers Ignore.
-component DiskChangeDialog inherits DialogFrame {
-    in property <string> heading;
-    in property <string> description;
-    in property <string> reload-label;
-    in property <string> ignore-label;
-    callback answer(int);
-    public function focus-ignore() { keys.focus(); }
-    box-width: min(Tokens.spacing * 96, self.width * 0.92);
-    box-height: column.preferred-height;
-    label: root.heading;
-    alert: true;
-    dismiss => { root.answer(1); }
-    keys := FocusScope {
-        key-pressed(event) => {
-            if (event.text == Key.Escape || event.text == Key.Return) { root.answer(1); return accept; }
-            reject
-        }
-        column := VerticalLayout {
-            padding: Tokens.spacing * 5;
-            spacing: 0;
-            Text {
-                text: root.heading;
-                wrap: word-wrap;
-                font-family: Theme.font-ui;
-                font-size: 14px;
-                font-weight: Theme.weight-semibold;
-                color: Theme.surface;
-                accessible-role: text;
-            }
-            Rectangle { height: Tokens.spacing * 1; }
-            Text {
-                text: root.description;
-                wrap: word-wrap;
-                font-family: Theme.font-ui;
-                font-size: 12px;
-                min-height: 19.5px;
-                vertical-alignment: center;
-                color: Theme.muted;
-            }
-            Rectangle { height: Tokens.spacing * 5; }
-            HorizontalLayout {
-                spacing: Tokens.spacing * 2;
-                AppButton {
-                    medium: false;
-                    danger: true;
-                    least-width: Tokens.spacing * 18;
-                    text: root.reload-label;
-                    clicked => { root.answer(0); }
-                }
-                Rectangle { horizontal-stretch: 1; }
-                AppButton {
-                    medium: false;
-                    variant: 2;
-                    least-width: Tokens.spacing * 18;
-                    text: root.ignore-label;
-                    clicked => { root.answer(1); }
-                }
-            }
-        }
-    }
-}
-
-/// `ClipboardImportDialog.vue`: asks how layers pasted from another document bring their
-/// variables and styles (`Yes, import`, `Paste as is`, `Cancel`), with per-conflict resolution.
-component ClipboardImportDialog inherits DialogFrame {
-    in property <[ClipboardConflictRowData]> conflicts;
-    callback answer(int);
-    callback set-resolution(string, string);
-    box-width: min(root.conflicts.length == 0 ? 400px : 520px, self.width * 0.92);
-    box-height: min(column.preferred-height, self.height * 0.85);
-    label: Lang.t("files", "pasteImportHeading", "Import variables and styles?");
-    dismiss => { root.answer(0); }
-    FocusScope {
-        key-pressed(event) => {
-            if (event.text == Key.Escape) { root.answer(0); return accept; }
-            if (event.text == Key.Return) { root.answer(2); return accept; }
-            reject
-        }
-        column := VerticalLayout {
-            Rectangle {
-                height: root.conflicts.length == 0 ? 84px : 72px;
-                VerticalLayout {
-                    padding-left: 20px;
-                    padding-right: 20px;
-                    padding-top: 18px;
-                    padding-bottom: 12px;
-                    spacing: 4px;
-                    Text {
-                        text: Lang.t("files", "pasteImportHeading", "Import variables and styles?");
-                        font-family: Theme.font-ui;
-                        font-size: 14px;
-                        font-weight: Theme.weight-semibold;
-                        color: Theme.surface;
-                        accessible-role: text;
-                    }
-                    Text {
-                        text: Lang.t("files", "pasteImportDescription", "These layers use variables or styles from another document. Import them to keep the layers linked to them, or paste the layers as they look.");
-                        wrap: word-wrap;
-                        font-family: Theme.font-ui;
-                        font-size: 12px;
-                        color: Theme.muted;
-                        accessible-role: text;
-                    }
-                }
-                if root.conflicts.length > 0: Rectangle {
-                    x: parent.width - 40px;
-                    y: 14px;
-                    width: 24px;
-                    height: 24px;
-                    border-radius: 6px;
-                    background: imp-close-touch.has-hover ? Theme.hover : transparent;
-                    accessible-role: button;
-                    accessible-label: Lang.t("common", "close", "Close");
-                    accessible-action-default => { root.answer(0); }
-                    Image {
-                        x: 5px;
-                        y: 5px;
-                        width: 14px;
-                        height: 14px;
-                        source: @image-url("icons/x.svg");
-                        colorize: Theme.muted;
-                        accessible-role: none;
-                    }
-                    imp-close-touch := TouchArea {
-                        mouse-cursor: pointer;
-                        clicked => { root.answer(0); }
-                    }
-                    Tip { label: Lang.t("common", "close", "Close"); hovered: imp-close-touch.has-hover; pressed: imp-close-touch.pressed; }
-                }
-                if root.conflicts.length > 0: Rectangle {
-                    y: parent.height - 1px;
-                    height: 1px;
-                    background: Theme.divider;
-                }
-            }
-            if root.conflicts.length > 0: VerticalLayout {
-                padding: 20px;
-                spacing: 8px;
-                Text {
-                    text: Lang.t("files", "pasteImportConflicts", "Already in this document");
-                    font-size: 12px;
-                    font-weight: Theme.weight-semibold;
-                    color: Theme.surface;
-                    accessible-role: text;
-                }
-                Text {
-                    text: Lang.t("files", "pasteImportConflictsHint", "Use the ones this document has, or add the copied ones under a new name.");
-                    wrap: word-wrap;
-                    font-size: 11px;
-                    color: Theme.muted;
-                    accessible-role: text;
-                }
-                Rectangle {
-                    border-radius: 8px;
-                    border-width: 1px;
-                    border-color: Theme.border;
-                    clip: true;
-                    VerticalLayout {
-                        for conflict[i] in root.conflicts: Rectangle {
-                            height: 48px;
-                            background: transparent;
-                            HorizontalLayout {
-                                padding-left: 12px;
-                                padding-right: 12px;
-                                spacing: 10px;
-                                Image {
-                                    y: 16px;
-                                    width: 16px;
-                                    height: 16px;
-                                    source: conflict.kind == "TEXT" ? @image-url("icons/type.svg") :
-                                            conflict.kind == "EFFECT" ? @image-url("icons/sparkles.svg") :
-                                            conflict.kind == "GRID" ? @image-url("icons/layout-grid.svg") :
-                                            @image-url("icons/swatch-book.svg");
-                                    colorize: Theme.muted;
-                                    accessible-role: none;
-                                }
-                                VerticalLayout {
-                                    horizontal-stretch: 1;
-                                    alignment: center;
-                                    spacing: 1px;
-                                    Text {
-                                        text: conflict.name;
-                                        overflow: elide;
-                                        font-size: 12px;
-                                        font-weight: Theme.weight-medium;
-                                        color: Theme.surface;
-                                        accessible-role: text;
-                                    }
-                                    Text {
-                                        text: conflict.meta;
-                                        overflow: elide;
-                                        font-size: 11px;
-                                        color: Theme.muted;
-                                        accessible-role: text;
-                                    }
-                                }
-                                Rectangle {
-                                    y: 10px;
-                                    width: 184px;
-                                    height: 28px;
-                                    border-radius: 6px;
-                                    border-width: 1px;
-                                    border-color: Theme.border;
-                                    background: Theme.well;
-                                    accessible-role: groupbox;
-                                    accessible-label: conflict.choice-label;
-                                    HorizontalLayout {
-                                        padding: 2px;
-                                        spacing: 2px;
-                                        Rectangle {
-                                            horizontal-stretch: 1;
-                                            border-radius: 4px;
-                                            border-width: !conflict.add-renamed ? 1px : 0px;
-                                            border-color: Theme.border;
-                                            background: !conflict.add-renamed ? Theme.raised : transparent;
-                                            accessible-role: radio-button;
-                                            accessible-label: Lang.t("files", "pasteImportUseExisting", "Use existing");
-                                            accessible-checked: !conflict.add-renamed;
-                                            accessible-action-default => { root.set-resolution(conflict.id, "use-existing"); }
-                                            Text {
-                                                text: Lang.t("files", "pasteImportUseExisting", "Use existing");
-                                                horizontal-alignment: center;
-                                                vertical-alignment: center;
-                                                font-size: 11px;
-                                                color: !conflict.add-renamed ? Theme.surface : Theme.muted;
-                                                accessible-role: none;
-                                            }
-                                            TouchArea {
-                                                mouse-cursor: pointer;
-                                                clicked => { root.set-resolution(conflict.id, "use-existing"); }
-                                            }
-                                        }
-                                        Rectangle {
-                                            horizontal-stretch: 1;
-                                            border-radius: 4px;
-                                            border-width: conflict.add-renamed ? 1px : 0px;
-                                            border-color: Theme.border;
-                                            background: conflict.add-renamed ? Theme.raised : transparent;
-                                            accessible-role: radio-button;
-                                            accessible-label: Lang.t("files", "pasteImportAddRenamed", "Add renamed");
-                                            accessible-checked: conflict.add-renamed;
-                                            accessible-action-default => { root.set-resolution(conflict.id, "add-renamed"); }
-                                            Text {
-                                                text: Lang.t("files", "pasteImportAddRenamed", "Add renamed");
-                                                horizontal-alignment: center;
-                                                vertical-alignment: center;
-                                                font-size: 11px;
-                                                color: conflict.add-renamed ? Theme.surface : Theme.muted;
-                                                accessible-role: none;
-                                            }
-                                            TouchArea {
-                                                mouse-cursor: pointer;
-                                                clicked => { root.set-resolution(conflict.id, "add-renamed"); }
-                                            }
-                                        }
-                                    }
-                                }
-                            }
-                            if i > 0: Rectangle {
-                                y: 0;
-                                height: 1px;
-                                background: Theme.divider;
-                            }
-                        }
-                    }
-                }
-            }
-            if root.conflicts.length > 0: Rectangle {
-                height: 1px;
-                background: Theme.divider;
-            }
-            HorizontalLayout {
-                padding-left: 20px;
-                padding-right: 20px;
-                padding-top: root.conflicts.length == 0 ? 8px : 12px;
-                padding-bottom: root.conflicts.length == 0 ? 18px : 12px;
-                spacing: 8px;
-                AppButton {
-                    medium: false;
-                    variant: 0;
-                    text: Lang.t("common", "cancel", "Cancel");
-                    clicked => { root.answer(0); }
-                }
-                Rectangle { horizontal-stretch: 1; }
-                AppButton {
-                    medium: false;
-                    variant: 1;
-                    text: Lang.t("files", "pasteImportAsIs", "Paste as is");
-                    clicked => { root.answer(1); }
-                }
-                AppButton {
-                    medium: false;
-                    variant: 2;
-                    text: Lang.t("files", "pasteImportConfirm", "Yes, import");
-                    clicked => { root.answer(2); }
-                }
-            }
-        }
-    }
-}
-
-/// `RecoveryDialog.vue`: `size md`, header title with bottom border, body description and list
-/// of recoverable snapshots with Discard and Restore actions, footer Close button.
-component RecoveryDialog inherits DialogFrame {
-    in property <string> heading;
-    in property <string> description;
-    in property <[RecoverySnapshotRowData]> snapshots;
-    in property <string> discard-label;
-    in property <string> restore-label;
-    in property <string> close-label;
-    callback restore(string);
-    callback discard(string);
-    callback close();
-    public function focus-dialog() { keys.focus(); }
-    box-width: min(Tokens.spacing * 128, self.width * 0.92);
-    box-height: min(column.preferred-height, self.height * 0.85);
-    label: root.heading;
-    alert: true;
-    dismiss => { root.close(); }
-    keys := FocusScope {
-        key-pressed(event) => {
-            if (event.text == Key.Escape) { root.close(); return accept; }
-            reject
-        }
-        column := VerticalLayout {
-            HorizontalLayout {
-                padding-left: Tokens.spacing * 4;
-                padding-right: Tokens.spacing * 4;
-                padding-top: Tokens.spacing * 3;
-                padding-bottom: Tokens.spacing * 3;
-                Text {
-                    text: root.heading;
-                    font-family: Theme.font-ui;
-                    font-size: 14px;
-                    font-weight: Theme.weight-semibold;
-                    color: Theme.surface;
-                    accessible-role: text;
-                }
-            }
-            Rectangle { height: 1px; background: Theme.border; }
-            VerticalLayout {
-                padding: Tokens.spacing * 4;
-                spacing: Tokens.spacing * 3;
-                Text {
-                    text: root.description;
-                    wrap: word-wrap;
-                    font-family: Theme.font-ui;
-                    font-size: 12px;
-                    color: Theme.muted;
-                }
-                Rectangle {
-                    border-radius: Tokens.radius-xl;
-                    border-width: 1px;
-                    border-color: Theme.border;
-                    background: Theme.panel;
-                    VerticalLayout {
-                        for snapshot[index] in root.snapshots: VerticalLayout {
-                            if index > 0: Rectangle { height: 1px; background: Theme.border; }
-                            HorizontalLayout {
-                                padding: Tokens.spacing * 3;
-                                spacing: Tokens.spacing * 3;
-                                VerticalLayout {
-                                    alignment: center;
-                                    Image {
-                                        width: Tokens.spacing * 4;
-                                        height: Tokens.spacing * 4;
-                                        source: @image-url("icons/file.svg");
-                                        colorize: Theme.muted;
-                                        accessible-role: none;
-                                    }
-                                }
-                                VerticalLayout {
-                                    horizontal-stretch: 1;
-                                    spacing: Tokens.spacing * 0.5;
-                                    Text {
-                                        text: snapshot.name;
-                                        overflow: elide;
-                                        font-family: Theme.font-ui;
-                                        font-size: 12px;
-                                        font-weight: Theme.weight-medium;
-                                        color: Theme.surface;
-                                    }
-                                    Text {
-                                        text: snapshot.subtitle;
-                                        font-family: Theme.font-ui;
-                                        font-size: 11px;
-                                        color: Theme.muted;
-                                    }
-                                }
-                                VerticalLayout {
-                                    alignment: center;
-                                    AppButton {
-                                        medium: false;
-                                        danger: true;
-                                        text: root.discard-label;
-                                        clicked => { root.discard(snapshot.id); }
-                                    }
-                                }
-                                VerticalLayout {
-                                    alignment: center;
-                                    AppButton {
-                                        medium: false;
-                                        variant: 2;
-                                        text: root.restore-label;
-                                        clicked => { root.restore(snapshot.id); }
-                                    }
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-            Rectangle { height: 1px; background: Theme.border; }
-            HorizontalLayout {
-                padding-left: Tokens.spacing * 4;
-                padding-right: Tokens.spacing * 4;
-                padding-top: Tokens.spacing * 3;
-                padding-bottom: Tokens.spacing * 3;
-                alignment: end;
-                AppButton {
-                    medium: false;
-                    variant: 1;
-                    text: root.close-label;
-                    clicked => { root.close(); }
-                }
-            }
-        }
-    }
-}
-
-/// `EditorWorkspaceSaveFailure.vue`: persistent error alert above the canvas when a save fails.
-component SaveFailureBanner inherits Rectangle {
-    in property <string> heading;
-    in property <string> detail;
-    in property <string> save-as-label;
-    in property <string> diagnostics-label;
-    callback action(int);
-    border-radius: Tokens.radius-xl;
-    border-width: 1px;
-    border-color: Theme.error.with-alpha(0.45);
-    background: Theme.panel;
-    height: content.preferred-height;
-    drop-shadow-color: Theme.floating-shadow-color;
-    drop-shadow-blur: Theme.floating-shadow-blur;
-    drop-shadow-offset-y: Theme.floating-shadow-y;
-    accessible-role: groupbox;
-    accessible-label: root.heading;
-    content := HorizontalLayout {
-        padding: Tokens.spacing * 3;
-        spacing: Tokens.spacing * 3;
-        VerticalLayout {
-            alignment: center;
-            Image {
-                width: Tokens.spacing * 4;
-                height: Tokens.spacing * 4;
-                source: @image-url("icons/triangle-alert.svg");
-                colorize: Theme.error;
-                accessible-role: none;
-            }
-        }
-        VerticalLayout {
-            horizontal-stretch: 1;
-            alignment: center;
-            spacing: Tokens.spacing * 0.5;
-            Text {
-                text: root.heading;
-                wrap: word-wrap;
-                font-family: Theme.font-ui;
-                font-size: 12px;
-                font-weight: Theme.weight-medium;
-                color: Theme.error;
-            }
-            if root.detail != "": Text {
-                text: root.detail;
-                wrap: word-wrap;
-                font-family: Theme.font-ui;
-                font-size: 11px;
-                color: Theme.muted;
-            }
-        }
-        VerticalLayout {
-            alignment: center;
-            HorizontalLayout {
-                spacing: Tokens.spacing * 2;
-                AppButton {
-                    medium: false;
-                    variant: 2;
-                    text: root.save-as-label;
-                    clicked => { root.action(0); }
-                }
-                AppButton {
-                    medium: false;
-                    variant: 1;
-                    text: root.diagnostics-label;
-                    clicked => { root.action(1); }
-                }
-            }
-        }
-    }
-}
-
-/// A row of an open tool flyout (`ToolFlyout.vue`).
-export struct FlyoutRow {
-    id: string,
-    label: string,
-    shortcut: string,
-    icon: image,
-    checked: bool,
-}
-
-/// The open flyout of a toolbar group: its tools, the active one checked, with their keys.
-component ToolFlyoutMenu inherits Rectangle {
-    in property <[FlyoutRow]> rows;
-    callback chosen(string);
-    width: Tokens.spacing * 48;
-    height: root.rows.length * Tokens.spacing * 7 + Tokens.spacing * 2;
-    background: Theme.panel;
-    border-radius: Tokens.radius-xl;
-    border-width: 1px;
-    border-color: Theme.border;
-    drop-shadow-color: Theme.floating-shadow-color;
-    drop-shadow-blur: Theme.floating-shadow-blur;
-    drop-shadow-offset-y: Theme.floating-shadow-y;
-    accessible-role: list;
-    for row[index] in root.rows: Rectangle {
-        x: Tokens.spacing * 1;
-        y: Tokens.spacing * 1 + index * Tokens.spacing * 7;
-        width: parent.width - Tokens.spacing * 2;
-        height: Tokens.spacing * 7;
-        border-radius: Tokens.radius-lg;
-        background: row-touch.has-hover ? Theme.hover : transparent;
-        accessible-role: list-item;
-        accessible-label: row.label;
-        accessible-item-selected: row.checked;
-        accessible-action-default => { root.chosen(row.id); }
-        if row.checked: Image {
-            x: Tokens.spacing * 2;
-            width: Tokens.spacing * 3.5;
-            height: Tokens.spacing * 3.5;
-            source: @image-url("icons/check.svg");
-            colorize: Theme.surface;
-        }
-        Image {
-            x: Tokens.spacing * 7;
-            width: Tokens.spacing * 3.5;
-            height: Tokens.spacing * 3.5;
-            source: row.icon;
-            colorize: Theme.surface;
-            accessible-role: none;
-        }
-        Text {
-            x: Tokens.spacing * 12;
-            text: row.label;
-            color: Theme.surface;
-            font-size: 12px;
-            vertical-alignment: center;
-            accessible-role: none;
-        }
-        Text {
-            x: parent.width - self.width - Tokens.spacing * 3;
-            text: row.shortcut;
-            color: Theme.muted;
-            font-size: 12px;
-            vertical-alignment: center;
-            accessible-role: none;
-        }
-        row-touch := TouchArea {
-            mouse-cursor: pointer;
-            clicked => { root.chosen(row.id); }
-        }
-    }
-}
-
-/// The sidebar's card (`ring-1 ring-border elevation-card`): its fill, the ring outside its box and
-/// its shadow.
-component PanelCard inherits Rectangle {
-    background: Theme.panel;
-    drop-shadow-color: Theme.card-shadow-color;
-    drop-shadow-blur: Theme.card-shadow-blur;
-    drop-shadow-offset-y: Theme.card-shadow-y;
-    Rectangle {
-        x: -1px;
-        y: -1px;
-        width: parent.width + 2px;
-        height: parent.height + 2px;
-        border-radius: parent.border-radius + 1px;
-        border-width: 1px;
-        border-color: Theme.border;
-    }
+    init => { root.tell(); }
+    changed window-width => { root.tell(); }
+    changed window-height => { root.tell(); }
+    changed no-parts => { root.tell(); }
+    changed sidebar => { root.tell(); }
+    changed rulers => { root.tell(); }
+    changed properties => { if (root.properties) { Frame.right-came(); } }
 }
 
 export component MainWindow inherits MenuWindow {
@@ -1116,30 +94,15 @@ export component MainWindow inherits MenuWindow {
     preferred-height: 800px;
     background: Theme.canvas;
     default-font-family: Theme.font-ui;
-    default-font-size: UiMotion.body-font-size;
+    default-font-size: Type.body;
     default-font-weight: Theme.weight-regular;
     forward-focus: keys;
     /// A text field has the keyboard, also the one that types on the canvas.
     out property <bool> typing: TextInputInterface.text-input-focused;
     menu-typing: root.typing;
-    // `overlayHoldsKeys`: what is open over the canvas keeps the canvas's keys from acting behind
-    // it. While the eyedropper samples, the picker is out of the way.
-    property <bool> picker-over: (Panels.picker-open || Paint.styles-open) && !Paint.sampling;
-    // An open colour picker, and what else closes with a press outside it.
-    property <bool> colour-picker: Panels.picker-open && !Vars.open && !root.settings-open && !Paint.sampling;
-    property <bool> other-popover: Paint.styles-open || Fonts.open || Boards.picking || DesignCheck.menu != "" || (Panels.menu-open && !Vars.open && !root.settings-open) || Panels.html-popover-open || (Vars.pick-open && !Vars.pick-in-dialog) || Vars.mode-menu-open;
-    property <bool> dismisses: root.colour-picker || root.other-popover;
-    property <bool> canvas-beside-picker: root.colour-picker && !root.other-popover;
-    function leave-picker() {
-        if (root.canvas-beside-picker) {
-            // What is typed in the picker counts, as with a press on the canvas.
-            Num.flush();
-            keys.focus();
-            Panels.picker-close();
-        }
-    }
+    // `overlayHoldsKeys`: what is open over the canvas keeps the canvas's keys from acting behind it.
     out property <bool> history-held: root.palette-open || root.settings-open || root.unsaved-open || root.disk-change-open
-        || root.recovery-open || root.import-open || root.flyout-open
+        || root.recovery-open || root.import-open || root.flyout-open || dock.modes-open || actions.open
         || Vars.open || Vars.pick-open || Vars.mode-menu-open
         || Fonts.open || Fonts.replacing || Memory.open || Boards.picking || DesignCheck.menu != ""
         || Panels.menu-open || Panels.html-popover-open
@@ -1152,7 +115,7 @@ export component MainWindow inherits MenuWindow {
         || U8.prompt-open || U8.photo-open || U7.toolbar-open || U4.comment-delete-open
         || SH.zoom-open || SH.shortcuts-open
         || Panes.menu-pane != "" || ContextMenuUi.open;
-    out property <bool> keys-held: root.history-held || root.picker-over;
+    out property <bool> keys-held: root.history-held || tools-layer.picker-over;
     menu-history-held: root.history-held;
     menu-keys-held: root.keys-held;
 
@@ -1269,13 +232,10 @@ export component MainWindow inherits MenuWindow {
     in property <string> save-failure-diagnostics-label;
     callback save-failure-action(int);
 
-
-
-    public function focus-unsaved() { unsaved.focus-save(); }
-    public function focus-disk-change() { disk-change.focus-ignore(); }
-    public function focus-recovery() { recovery.focus-dialog(); }
+    public function focus-unsaved() { dialogs.focus-unsaved(); }
+    public function focus-disk-change() { dialogs.focus-disk-change(); }
+    public function focus-recovery() { dialogs.focus-recovery(); }
     public function focus-settings() { SettingsUi.focus-request += 1; }
-
 
     // Canvas interaction (slice U2).
     in property <[ToolButtonData]> tools;
@@ -1283,6 +243,8 @@ export component MainWindow inherits MenuWindow {
     in property <[FlyoutRow]> flyout-rows;
     in property <bool> flyout-open;
     in property <length> flyout-y;
+    /// The middle of the dock button whose menu is open.
+    property <length> flyout-x;
     /// 0 default, 1 crosshair, 2 text, 3 grab, 4 grabbing, 5 and 6 zoom, 7 ew-resize,
     /// 8 ns-resize, 9 pointer, 10 move.
     in property <int> canvas-cursor;
@@ -1317,8 +279,15 @@ export component MainWindow inherits MenuWindow {
 
     /// The canvas region inside the window, in logical pixels (the flow harness maps pointers into
     /// it and rasters only it).
+    /// The canvas where the web app has it, beside the panels and under a bar: only the flow runner asks for it, whose
+    /// flows were recorded there. Its window is 280 px wider and 118 px higher (162 less the bar of 44), for the parts that float here.
+    in property <bool> web-frame;
     out property <length> canvas-x: canvas-area.absolute-position.x;
     out property <length> canvas-y: canvas-area.absolute-position.y;
+    property <length> left-x: Frame.ruler + (Frame.narrow ? 72px : Frame.edge);
+    property <length> right-x: root.width - (Frame.narrow ? 72px : Frame.edge) - Frame.right-card;
+    /// The group whose menu was asked for.
+    property <string> flyout-asked;
     out property <length> canvas-width: canvas-area.width;
     out property <length> canvas-height: canvas-area.height;
 
@@ -1332,6 +301,9 @@ export component MainWindow inherits MenuWindow {
     callback key-released(text: string, control: bool, alt: bool, shift: bool, meta: bool) -> bool;
     callback preview();
     callback settings();
+    /// The command search, from its button.
+    callback search();
+    callback palette-value-edited(int, string);
     callback drag-window();
     callback palette-query-edited(string);
     callback palette-move(int);
@@ -1348,7 +320,6 @@ export component MainWindow inherits MenuWindow {
 
     changed canvas-width => { root.resized(canvas-area.width, canvas-area.height); }
     changed canvas-height => { root.resized(canvas-area.width, canvas-area.height); }
-
     keys := FocusScope {
         changed has-focus => {
             // No field holds the caret now, also when the one that did went away.
@@ -1395,583 +366,516 @@ export component MainWindow inherits MenuWindow {
             }
             reject
         }
-        VerticalLayout {
-            spacing: 0;
-            if StatesUi.notice: NoticeBanner { start-room: root.controls-over-bar ? 74px : 0px; }
-            top-bar := ShellTopBar {
-                controls-over-bar: root.controls-over-bar;
-                show-actions: root.show-actions && !Proto.alone;
-                preview-label: root.preview-label;
-                settings-label: root.settings-label;
-                tabs: root.tabs;
-                document-in-front: !root.show-home;
-                new-file-label: root.new-file-label;
-                home-label: root.home-label;
-                unsaved-label: root.unsaved-label;
-                tabs-label: root.tabs-label;
-                select-tab(id) => { root.select-tab(id); }
-                close-tab(id) => { root.close-tab(id); }
-                new-tab => { root.new-tab(); }
-                preview => { root.preview(); }
-                settings => { root.settings(); }
-                drag-window => { root.drag-window(); }
-                zoom-window => { MenuModel.zoom-window(); }
+
+        // The canvas fills the window; everything after it floats over it.
+        canvas-area := Rectangle {
+            x: root.web-frame && !root.show-home && Panels.open && !Proto.alone ? SideLayout.sidebar-width : 0px;
+            y: root.web-frame ? 72px : 0px;
+            width: root.width - self.x - (root.web-frame ? 280px : 0px);
+            height: root.height - self.y - (root.web-frame ? 90px : 0px);
+            clip: true;
+            Image {
+                width: 100%;
+                height: 100%;
+                source: root.canvas;
+                image-fit: fill;
+                accessible-role: none;
             }
-            if Fonts.issues.length > 0 && !root.show-home: FontStatusBanner { }
-            HorizontalLayout {
-            vertical-stretch: 1;
-            // The left sidebar (`EditorWorkspace.vue`: a `px` splitter panel holding the card
-            // and its 10px inset).
-            left-area := Rectangle {
-                width: !root.show-home && Panels.open && !Proto.alone ? SideLayout.sidebar-width : 0px;
-                visible: !root.show-home && Panels.open && !Proto.alone;
-                PanelCard {
-                    x: left-panel.x;
-                    y: left-panel.y;
-                    width: left-panel.width;
-                    height: left-panel.height;
-                    border-radius: left-panel.border-radius;
+            canvas-touch := TouchArea {
+                // What the press did to the open colour picker (`picker-press`).
+                property <int> beside-picker;
+                // The eyedropper's loupe stands in for the cursor.
+                mouse-cursor: Paint.sampling && Paint.loupe-shown ? MouseCursor.none : root.canvas-cursor-drawn ? MouseCursor.custom(root.canvas-cursor-image, root.canvas-cursor-hot-x, root.canvas-cursor-hot-y) : root.canvas-cursor == 1 ? MouseCursor.crosshair : root.canvas-cursor == 2 ? MouseCursor.text : root.canvas-cursor == 3 ? MouseCursor.grab : root.canvas-cursor == 4 ? MouseCursor.grabbing : root.canvas-cursor == 7 ? MouseCursor.ew-resize : root.canvas-cursor == 8 ? MouseCursor.ns-resize : root.canvas-cursor == 9 ? MouseCursor.pointer : root.canvas-cursor == 10 ? MouseCursor.move : MouseCursor.default;
+                changed has-hover => {
+                    if (self.has-hover) { return; }
+                    if (Proto.previewing) { Proto.left(); }
+                    root.canvas-pointer(4, 0px, 0px, 0, false, false, false, false);
                 }
-                left-panel := LeftPanel {
-                    x: 10px;
-                    y: 0px;
-                    width: parent.width - 10px;
-                    height: parent.height - 10px;
-                    open-color(target, y) => { Panels.open-color(target, y); }
-                    open-fonts(y) => { Panels.open-fonts(y); }
-                }
-            }
-            canvas-area := Rectangle {
-                horizontal-stretch: 1;
-                clip: true;
-                Image {
-                    width: 100%;
-                    height: 100%;
-                    source: root.canvas;
-                    image-fit: fill;
-                    accessible-role: none;
-                }
-                canvas-touch := TouchArea {
-                    // What the press did to the open colour picker (`picker-press`).
-                    property <int> beside-picker;
-                    // The eyedropper's loupe stands in for the cursor.
-                    mouse-cursor: Paint.sampling && Paint.loupe-shown ? MouseCursor.none : root.canvas-cursor-drawn ? MouseCursor.custom(root.canvas-cursor-image, root.canvas-cursor-hot-x, root.canvas-cursor-hot-y) : root.canvas-cursor == 1 ? MouseCursor.crosshair : root.canvas-cursor == 2 ? MouseCursor.text : root.canvas-cursor == 3 ? MouseCursor.grab : root.canvas-cursor == 4 ? MouseCursor.grabbing : root.canvas-cursor == 7 ? MouseCursor.ew-resize : root.canvas-cursor == 8 ? MouseCursor.ns-resize : root.canvas-cursor == 9 ? MouseCursor.pointer : root.canvas-cursor == 10 ? MouseCursor.move : MouseCursor.default;
-                    changed has-hover => {
-                        if (self.has-hover) { return; }
-                        if (Proto.previewing) { Proto.left(); }
-                        root.canvas-pointer(4, 0px, 0px, 0, false, false, false, false);
+                pointer-event(event) => {
+                    if (event.kind == PointerEventKind.down) {
+                        Num.flush();
+                        keys.focus();
+                        if (tools-layer.canvas-beside-picker) {
+                            self.beside-picker = root.picker-press(self.mouse-x, self.mouse-y);
+                            if (self.beside-picker == 0) { Panels.picker-close(); }
+                        }
+                        root.canvas-pointer(0, self.mouse-x, self.mouse-y, event.button == PointerEventButton.middle ? 1 : (event.button == PointerEventButton.right ? 2 : 0), event.modifiers.control, event.modifiers.alt, event.modifiers.shift, event.modifiers.meta);
+                    } else if (event.kind == PointerEventKind.up) {
+                        root.canvas-pointer(2, self.mouse-x, self.mouse-y, event.button == PointerEventButton.middle ? 1 : (event.button == PointerEventButton.right ? 2 : 0), event.modifiers.control, event.modifiers.alt, event.modifiers.shift, event.modifiers.meta);
+                    } else if (event.kind == PointerEventKind.cancel) {
+                        root.canvas-pointer(3, self.mouse-x, self.mouse-y, 0, false, false, false, false);
+                    } else if (event.kind == PointerEventKind.move) {
+                        root.canvas-pointer(1, self.mouse-x, self.mouse-y, 0, event.modifiers.control, event.modifiers.alt, event.modifiers.shift, event.modifiers.meta);
                     }
-                    pointer-event(event) => {
-                        if (event.kind == PointerEventKind.down) {
-                            Num.flush();
-                            keys.focus();
-                            if (root.canvas-beside-picker) {
-                                self.beside-picker = root.picker-press(self.mouse-x, self.mouse-y);
-                                if (self.beside-picker == 0) { Panels.picker-close(); }
-                            }
-                            root.canvas-pointer(0, self.mouse-x, self.mouse-y, event.button == PointerEventButton.middle ? 1 : (event.button == PointerEventButton.right ? 2 : 0), event.modifiers.control, event.modifiers.alt, event.modifiers.shift, event.modifiers.meta);
-                        } else if (event.kind == PointerEventKind.up) {
-                            root.canvas-pointer(2, self.mouse-x, self.mouse-y, event.button == PointerEventButton.middle ? 1 : (event.button == PointerEventButton.right ? 2 : 0), event.modifiers.control, event.modifiers.alt, event.modifiers.shift, event.modifiers.meta);
-                        } else if (event.kind == PointerEventKind.cancel) {
-                            root.canvas-pointer(3, self.mouse-x, self.mouse-y, 0, false, false, false, false);
-                        } else if (event.kind == PointerEventKind.move) {
-                            root.canvas-pointer(1, self.mouse-x, self.mouse-y, 0, event.modifiers.control, event.modifiers.alt, event.modifiers.shift, event.modifiers.meta);
-                        }
-                        if ((event.kind == PointerEventKind.up || event.kind == PointerEventKind.cancel) && self.beside-picker == 2) {
-                            self.beside-picker = 0;
-                            root.leave-picker();
-                        }
+                    if ((event.kind == PointerEventKind.up || event.kind == PointerEventKind.cancel) && self.beside-picker == 2) {
+                        self.beside-picker = 0;
+                        tools-layer.leave-picker();
                     }
-                    scroll-event(event) => {
-                        if (Proto.previewing && Proto.wheel(self.mouse-x, self.mouse-y, event.delta-x / 1px, event.delta-y / 1px, event.modifiers.control, event.modifiers.meta, event.modifiers.shift)) {
-                            return accept;
-                        }
-                        root.scroll(self.mouse-x, self.mouse-y, event.delta-x / 1px, event.delta-y / 1px, event.modifiers.control, event.modifiers.meta, event.modifiers.shift);
+                }
+                scroll-event(event) => {
+                    if (Proto.previewing && Proto.wheel(self.mouse-x, self.mouse-y, event.delta-x / 1px, event.delta-y / 1px, event.modifiers.control, event.modifiers.meta, event.modifiers.shift)) {
                         return accept;
                     }
-                }
-                pinch := ScaleRotateGestureHandler {
-                    started => { root.gesture-started(); }
-                    updated => { root.gesture-updated(pinch.scale, pinch.center.x, pinch.center.y); }
-                    ended => { root.gesture-ended(); }
-                    cancelled => { root.gesture-ended(); }
-                }
-                // The text being typed into a text layer: an invisible field at the caret takes the
-                // keys and the input method's composition (IME), and the canvas draws the text.
-                text-field := TextInput {
-                    x: root.caret-x;
-                    y: root.caret-y;
-                    width: 1px;
-                    height: 16px;
-                    color: transparent;
-                    // The canvas draws the caret (`drawTextEditOverlay`); the field's own stays hidden.
-                    text-cursor-width: 0px;
-                    selection-background-color: transparent;
-                    selection-foreground-color: transparent;
-                    text <=> root.edit-text;
-                    single-line: false;
-                    enabled: root.text-editing;
-                    accessible-role: text-input;
-                    accessible-label: Lang.t("tools", "text", "Text");
-                    edited => { root.text-edited(self.text, self.cursor-position-byte-offset, self.anchor-position-byte-offset); }
-                    cursor-position-changed(position) => { root.text-edited(self.text, self.cursor-position-byte-offset, self.anchor-position-byte-offset); }
-                }
-                PaneChrome {
-                    x: 0;
-                    y: 0;
-                    width: parent.width;
-                    height: parent.height;
-                    visible: !root.show-home;
-                }
-                if !root.show-home && !Proto.previewing: CommentPinsLayer {
-                    x: 0;
-                    y: 0;
-                    width: parent.width;
-                    height: parent.height;
-                    pressed => { root.leave-picker(); }
-                }
-                // The sidebar card's ring and shadow go on over the canvas. Drawn here and not by
-                // raising the sidebar with `z`, which would move it behind the canvas for Tab too.
-                if left-area.visible: PanelCard {
-                    x: left-panel.x - left-area.width;
-                    y: left-panel.y;
-                    width: left-panel.width;
-                    height: left-panel.height;
-                    border-radius: left-panel.border-radius;
-                }
-                toolbar := EditorToolbar {
-                    x: SH.show-rulers ? Tokens.spacing * 8 : Tokens.spacing * 3;
-                    y: SH.show-rulers ? Tokens.spacing * 8 : Tokens.spacing * 3;
-                    visible: !root.show-home && !UI5.ui-hidden && !Proto.alone;
-                    tools: root.tools;
-                    label: root.toolbar-label;
-                    choose(id) => { root.leave-picker(); root.tool-chosen(id); keys.focus(); }
-                    choose-shape => { root.leave-picker(); Boards.open-tool(); }
-                    open-flyout(id, y) => { root.leave-picker(); root.flyout-requested(id); }
-                    toggle-layers => { root.leave-picker(); Panels.open = !Panels.open; }
-                    place-image => { root.leave-picker(); root.place-image(); }
-                }
-                if !root.show-home && SH.zoom-open: TouchArea {
-                    clicked => { SH.zoom-close(); }
-                }
-                if !root.show-home && UI5.ui-hidden && !Proto.alone: ShowUiPill {
-                    x: SH.show-rulers ? 34px : 10px;
-                    y: self.x;
-                }
-                if !root.show-home && Proto.alone: PreviewPill {
-                    x: 10px;
-                    y: 10px;
-                }
-                if !root.show-home && Proto.previewing && Proto.refusal != "": PreviewRefusal {
-                    x: 16px;
-                    y: 16px;
-                    width: parent.width - 32px;
-                }
-                if !root.show-home && !UI5.ui-hidden && !Proto.alone: ZoomDropdownPill {
-                    x: parent.width - self.width - Tokens.spacing * 3;
-                    y: parent.height - self.height - Tokens.spacing * 3;
-                    pressed => { root.leave-picker(); }
-                }
-                CanvasDropOverlay {}
-                if root.save-failure-visible && !root.show-home: SaveFailureBanner {
-                    x: (parent.width - self.width) / 2;
-                    y: Tokens.spacing * 3;
-                    width: min(parent.width - Tokens.spacing * 20, Tokens.spacing * 140);
-                    heading: root.save-failure-heading;
-                    detail: root.save-failure-detail;
-                    save-as-label: root.save-failure-save-as-label;
-                    diagnostics-label: root.save-failure-diagnostics-label;
-                    action(code) => { root.save-failure-action(code); }
-                }
-                if root.flyout-open: TouchArea {
-                    clicked => { root.flyout-closed(); }
-                }
-                if root.flyout-open: ToolFlyoutMenu {
-                    x: Tokens.spacing * 3 + 30px + Tokens.spacing * 5;
-                    y: root.flyout-y;
-                    rows: root.flyout-rows;
-                    chosen(id) => { root.tool-chosen(id); root.flyout-closed(); keys.focus(); }
-                }
-                PaneMenuLayer {
-                    x: 0;
-                    y: 0;
-                    width: parent.width;
-                    height: parent.height;
-                }
-                // Home and a New file tab show Home over the canvas region.
-                HomeView {
-                    x: 0;
-                    y: 0;
-                    width: parent.width;
-                    height: parent.height;
-                    visible: root.show-home;
-                    entries: root.home-entries;
-                    has-files: root.home-has-files;
-                    grid: root.home-grid;
-                    query <=> root.home-query;
-                    sort-label: root.home-sort-label;
-                    sort-options: root.home-sort-options;
-                    sort-selected: root.home-sort-selected;
-                    no-match: root.home-no-match;
-                    open-error: root.home-open-error;
-                    places-label: root.home-places-label;
-                    recent-label: root.home-recent-label;
-                    drafts-label: root.home-drafts-label;
-                    design-systems-label: root.home-design-systems-label;
-                    settings-label: root.settings-label;
-                    title: root.home-title;
-                    description: root.home-description;
-                    search-placeholder: root.home-search-placeholder;
-                    search-label: root.home-search-label;
-                    sort-button-label: root.home-sort-button-label;
-                    grid-label: root.home-grid-label;
-                    list-label: root.home-list-label;
-                    open-label: root.home-open-label;
-                    design-label: root.home-design-label;
-                    empty-title: root.home-empty-title;
-                    empty-description: root.home-empty-description;
-                    query-edited(query) => { root.home-query-edited(query); }
-                    sort-chosen(index) => { root.home-sort-chosen(index); }
-                    view-chosen(grid) => { root.home-view-chosen(grid); }
-                    open-file => { root.open-file(); }
-                    new-design => { root.new-design(); }
-                    settings => { root.settings(); }
-                    open-entry(id) => { root.open-recent(id); }
-                }
-                CanvasStates {
-                    x: 0;
-                    y: 0;
-                    width: parent.width;
-                    height: parent.height;
-                    visible: !root.show-home;
+                    root.scroll(self.mouse-x, self.mouse-y, event.delta-x / 1px, event.delta-y / 1px, event.modifiers.control, event.modifiers.meta, event.modifiers.shift);
+                    return accept;
                 }
             }
+            pinch := ScaleRotateGestureHandler {
+                started => { root.gesture-started(); }
+                updated => { root.gesture-updated(pinch.scale, pinch.center.x, pinch.center.y); }
+                ended => { root.gesture-ended(); }
+                cancelled => { root.gesture-ended(); }
             }
+            // The text being typed into a text layer: an invisible field at the caret takes the
+            // keys and the input method's composition (IME), and the canvas draws the text.
+            text-field := TextInput {
+                x: root.caret-x;
+                y: root.caret-y;
+                width: 1px;
+                height: 16px;
+                color: transparent;
+                // The canvas draws the caret (`drawTextEditOverlay`); the field's own stays hidden.
+                text-cursor-width: 0px;
+                selection-background-color: transparent;
+                selection-foreground-color: transparent;
+                text <=> root.edit-text;
+                single-line: false;
+                enabled: root.text-editing;
+                accessible-role: text-input;
+                accessible-label: Lang.t("tools", "text", "Text");
+                edited => { root.text-edited(self.text, self.cursor-position-byte-offset, self.anchor-position-byte-offset); }
+                cursor-position-changed(position) => { root.text-edited(self.text, self.cursor-position-byte-offset, self.anchor-position-byte-offset); }
+            }
+            AgentCanvasLayer {
+                x: 0;
+                y: 0;
+                width: parent.width;
+                height: parent.height;
+                visible: !root.show-home && !Proto.previewing;
+            }
+            if !root.show-home && !Proto.previewing: CommentPinsLayer {
+                x: 0;
+                y: 0;
+                width: parent.width;
+                height: parent.height;
+                pressed => { tools-layer.leave-picker(); }
+            }
+            CanvasDropOverlay { }
+            // Home and a New file tab show Home over the canvas.
+            HomeView {
+                x: 0;
+                y: 0;
+                width: parent.width;
+                height: parent.height;
+                visible: root.show-home;
+                entries: root.home-entries;
+                has-files: root.home-has-files;
+                grid: root.home-grid;
+                query <=> root.home-query;
+                sort-label: root.home-sort-label;
+                sort-options: root.home-sort-options;
+                sort-selected: root.home-sort-selected;
+                no-match: root.home-no-match;
+                open-error: root.home-open-error;
+                places-label: root.home-places-label;
+                recent-label: root.home-recent-label;
+                drafts-label: root.home-drafts-label;
+                design-systems-label: root.home-design-systems-label;
+                settings-label: root.settings-label;
+                title: root.home-title;
+                description: root.home-description;
+                search-placeholder: root.home-search-placeholder;
+                search-label: root.home-search-label;
+                sort-button-label: root.home-sort-button-label;
+                grid-label: root.home-grid-label;
+                list-label: root.home-list-label;
+                open-label: root.home-open-label;
+                design-label: root.home-design-label;
+                empty-title: root.home-empty-title;
+                empty-description: root.home-empty-description;
+                query-edited(query) => { root.home-query-edited(query); }
+                sort-chosen(index) => { root.home-sort-chosen(index); }
+                view-chosen(grid) => { root.home-view-chosen(grid); }
+                open-file => { root.open-file(); }
+                new-design => { root.new-design(); }
+                settings => { root.settings(); }
+                open-entry(id) => { root.open-recent(id); }
+            }
+            CanvasStates {
+                x: 0;
+                y: 0;
+                width: parent.width;
+                height: parent.height;
+                home: root.show-home;
+            }
+        }
+
+        if root.controls-over-bar: TouchArea {
+            // The window moves by its top edge, above the islands, as by a title bar. With rulers that edge is the top
+            // one of them, which guides are pulled from; the start of the tab island still moves the window.
+            x: 0px;
+            y: 0px;
+            width: root.width;
+            height: Frame.ruler > 0px ? 0px : 10px;
+            pointer-event(event) => {
+                if (event.kind == PointerEventKind.down && event.button == PointerEventButton.left) { root.drag-window(); }
+            }
+            double-clicked => { MenuModel.zoom-window(); }
+        }
+
+        // --- The islands along the top.
+        if !Proto.alone: tab-island := TabStrip {
+            x: Frame.start;
+            y: Frame.island-top;
+            lead: root.controls-over-bar ? 80px : 0px;
+            // Up to the agents' island in the middle, or to the document's actions.
+            most: (!root.show-actions || root.show-home ? root.width - Frame.edge
+                : agent-island.width > 0px ? agent-island.x : actions.x) - Frame.start - 16px;
+            tabs: root.tabs;
+            new-file-label: root.new-file-label;
+            home-label: root.home-label;
+            unsaved-label: root.unsaved-label;
+            tabs-label: root.tabs-label;
+            select-tab(id) => { root.select-tab(id); }
+            close-tab(id) => { root.close-tab(id); }
+            new-tab => { root.new-tab(); }
+            drag-window => { root.drag-window(); }
+            zoom-window => { MenuModel.zoom-window(); }
+        }
+        agent-island := AgentIsland {
+            x: (root.width - self.width) / 2;
+            y: Frame.island-top;
+            visible: !Frame.bare;
+            most: Frame.narrow ? 200px : root.width - 2 * max(280px, actions.width + 2 * Frame.edge + 16px);
+        }
+        actions := DocumentActions {
+            x: root.width - self.width - Frame.edge;
+            y: Frame.island-top;
+            visible: root.show-actions && !root.show-home && !Proto.alone && !UI5.ui-hidden;
+            logos: !Frame.narrow;
+            preview-label: root.preview-label;
+            preview => { root.preview(); }
+        }
+        if !root.show-home && UI5.ui-hidden && !Proto.alone: ShowUiPill {
+            x: root.width - self.width - Frame.edge;
+            y: Frame.edge;
+        }
+        if !root.show-home && Proto.alone: PreviewPill {
+            x: Frame.start;
+            y: Frame.island-top;
+            lead: root.controls-over-bar && !Stage.full-screen ? 80px : 0px;
+        }
+        if !root.show-home && Proto.alone: PreviewActions {
+            x: root.width - self.width - Frame.edge;
+            y: Frame.island-top;
+        }
+
+        // --- The panels, or what is left of them when they are folded.
+        if Frame.left-shown: left-panel := LeftPanel {
+            // In the web app's frame the canvas begins where the sidebar ends, at its 10 px inset.
+            x: root.web-frame ? SideLayout.sidebar-width - self.width : root.left-x;
+            y: Frame.top;
+            width: Frame.left-width;
+            height: root.height - Frame.top - Frame.bottom;
+        }
+        // The panel's edge. While it is folded away the window's edge pulls it out again, also in the same drag; beside
+        // the ruler, which keeps its presses for the guides.
+        if !Frame.bare && !Frame.narrow && !root.web-frame: SplitHandle {
+            property <length> from;
+            x: Frame.left-open ? root.left-x + Frame.left-width - 2px : Frame.ruler;
+            y: Frame.top;
+            width: 8px;
+            height: root.height - Frame.top - Frame.bottom;
+            side-by-side: true;
+            label: Lang.t("native", "resizeSidebar", "Resize sidebar");
+            at-min: !Frame.left-open || SideLayout.sidebar-width <= 210px;
+            at-max: Frame.left-open && SideLayout.sidebar-width >= 490px;
+            drag-started => { self.from = Frame.left-open ? SideLayout.sidebar-width : 0px; }
+            dragged(offset) => { SideLayout.sidebar-drag((self.from + offset) / 1px); }
+            drag-ended => { SideLayout.done(); }
+            step(percent) => { SideLayout.sidebar-step(percent); }
+            fold-label: !Frame.left-open ? "" : Lang.t("editor", "toggleLayersPanel", "Toggle layers panel");
+            fold-keys: Frame.left-keys;
+            folds-left: true;
+            fold => { Frame.toggle-left(); }
+        }
+        if !Frame.bare && (Frame.narrow || !Frame.left-open): PanelRail {
+            x: Frame.start;
+            y: Frame.narrow ? max(Frame.top, min(180px, (root.height - self.height) / 2)) : Frame.top;
+            view: Panels.view;
+            open: Frame.left-shown;
+            chosen(view) => {
+                if (Frame.left-shown && Panels.view == view) {
+                    Frame.toggle-left();
+                } else {
+                    Panels.choose-view(view);
+                    if (!Frame.left-shown) { Frame.toggle-left(); }
+                }
+            }
+        }
+        if Frame.right-shown && !AgentsUi.replay: RightPanel {
+            x: root.right-x;
+            y: Frame.top;
+            width: Frame.right-card;
+            height: root.height - Frame.top - Frame.bottom;
+        }
+        if !Frame.bare && !Frame.narrow && !AgentsUi.replay && !root.web-frame: SplitHandle {
+            property <length> from;
+            x: Frame.right-open ? root.right-x - 6px : root.width - 8px;
+            y: Frame.top;
+            width: 8px;
+            height: root.height - Frame.top - Frame.bottom;
+            side-by-side: true;
+            label: Lang.t("native", "resizeProperties", "Resize properties");
+            at-min: !Frame.right-open || Frame.right-width <= 240px;
+            at-max: Frame.right-open && Frame.right-width >= 480px;
+            drag-started => { self.from = Frame.right-open ? Frame.right-card : 0px; }
+            dragged(offset) => { Frame.right-drag((self.from - offset) / 1px); }
+            drag-ended => { SideLayout.done(); }
+            step(percent) => { Frame.right-step(-percent); }
+            fold-label: !Frame.right-open ? "" : Lang.t("native", "togglePropertiesPanel", "Toggle properties panel");
+            fold-keys: Frame.right-keys;
+            fold => { Frame.toggle-right(); }
+        }
+        if !Frame.bare && !AgentsUi.replay && (Frame.narrow || !Frame.right-open): RoundIsland {
+            x: root.width - self.width - Frame.edge;
+            y: Frame.narrow ? max(Frame.top, min(180px, (root.height - self.height) / 2)) : Frame.top;
+            icon: @image-url("icons/sliders-horizontal.svg");
+            label: Lang.t("native", "togglePropertiesPanel", "Toggle properties panel");
+            shortcut: Frame.right-keys;
+            tip-side: "left";
+            on: Frame.right-shown;
+            clicked => { Frame.toggle-right(); }
+        }
+
+        // --- The row at the bottom.
+        if !Frame.bare && !Frame.narrow && !AgentsUi.replay: SearchIsland {
+            x: Frame.start;
+            y: root.height - 16px - self.height;
+            clicked => { tools-layer.leave-picker(); root.search(); }
+        }
+        if !Frame.bare && Frame.narrow && !AgentsUi.replay: RoundIsland {
+            x: Frame.start;
+            y: root.height - 16px - self.height;
+            icon: @image-url("icons/search.svg");
+            label: Lang.t("native", "searchOrRun", "Search or run");
+            shortcut: ToolbarUi.search-keys;
+            clicked => { tools-layer.leave-picker(); root.search(); }
+        }
+        dock := EditorDock {
+            x: (root.width - self.width) / 2;
+            y: root.height - 12px - self.height;
+            visible: !Frame.bare && !Proto.previewing && !AgentsUi.replay;
+            tools: root.tools;
+            flyout: root.flyout-open ? root.flyout-asked : "";
+            label: root.toolbar-label;
+            choose(id) => { tools-layer.leave-picker(); root.tool-chosen(id); keys.focus(); }
+            choose-shape => { tools-layer.leave-picker(); Boards.open-tool(); }
+            open-flyout(id, x) => { tools-layer.leave-picker(); root.flyout-x = x; root.flyout-asked = id; root.flyout-requested(id); }
+            place-image => { tools-layer.leave-picker(); root.place-image(); }
+            changed-mode => { keys.focus(); }
+        }
+        if !root.show-home && Proto.previewing && Stage.frames.length > 1: StageDock {
+            x: (root.width - self.width) / 2;
+            y: root.height - 24px - self.height;
+        }
+        if !Frame.bare && !AgentsUi.replay: zoom := ZoomIsland {
+            x: root.width - self.width - Frame.edge;
+            y: root.height - 16px - self.height;
+            pressed => { tools-layer.leave-picker(); }
+        }
+
+        // The parts of the canvas that have buttons of their own come last: from the canvas itself Tab steps through the
+        // layers, so what stands before the panels would be out of the keyboard's reach.
+        PaneChrome {
+            x: canvas-area.x;
+            y: canvas-area.y;
+            width: canvas-area.width;
+            height: canvas-area.height;
+            visible: !root.show-home;
+        }
+        SelectionBar {
+            x: 0px;
+            y: 0px;
+            width: root.width;
+            height: root.height;
+            visible: !Frame.bare && !Proto.previewing && !AgentsUi.replay;
+        }
+        // --- The agents' own over the panels: the question, playback, plugging in.
+        AgentOverLayer {
+            x: 0px;
+            y: 0px;
+            width: root.width;
+            height: root.height;
+            editor: !Frame.bare && !Proto.previewing;
         }
     }
 
-    // The sidebar's edge (`SplitterResizeHandle`): it stays at the window's edge while the sidebar
-    // is closed, to pull it open again.
-    if !root.show-home && !UI5.ui-hidden && !Proto.alone: SplitHandle {
-        property <length> from;
-        x: (Panels.open ? SideLayout.sidebar-width : 0px) - 4px;
-        y: canvas-area.absolute-position.y - root.absolute-position.y;
-        width: 8px;
-        height: canvas-area.height;
-        side-by-side: true;
-        label: Lang.t("native", "resizeSidebar", "Resize sidebar");
-        at-min: !Panels.open || SideLayout.sidebar-width <= 210px;
-        at-max: Panels.open && SideLayout.sidebar-width >= 490px;
-        drag-started => { self.from = Panels.open ? SideLayout.sidebar-width : 0px; }
-        dragged(offset) => { SideLayout.sidebar-drag((self.from + offset) / 1px); }
-        drag-ended => { SideLayout.done(); }
-        step(percent) => { SideLayout.sidebar-step(percent); }
+    // --- What the window says, over the canvas between the panels.
+    if !root.show-home: notices := VerticalLayout {
+        x: (root.width - self.width) / 2;
+        y: Frame.top;
+        width: min(560px, max(300px, Frame.free-width - 24px));
+        height: self.preferred-height;
+        spacing: 8px;
+        if StatesUi.notice: NoticeBanner { }
+        if Fonts.issues.length > 0: FontStatusBanner { }
+        if root.save-failure-visible: HorizontalLayout {
+            alignment: center;
+            SaveFailureBanner {
+                width: 340px;
+                heading: root.save-failure-heading;
+                detail: root.save-failure-detail;
+                save-as-label: root.save-failure-save-as-label;
+                diagnostics-label: root.save-failure-diagnostics-label;
+                action(code) => { root.save-failure-action(code); }
+            }
+        }
     }
-
-    if !root.show-home && !Proto.previewing: CommentCards {
+    if !root.show-home && Proto.previewing && Proto.refusal != "": PreviewRefusal {
+        x: (root.width - self.width) / 2;
+        y: Frame.top;
+    }
+    if StatesUi.offline: OfflineIsland {
+        x: root.width - self.width - Frame.edge - (Frame.right-shown && !Frame.narrow ? Frame.right-card + 16px : root.show-home ? 0px : Frame.rail + 16px);
+        y: Frame.top;
+    }
+    if StatesUi.learn-step > 0 && !Frame.bare && !Proto.previewing: LearnStep {
+        x: 0px;
+        y: 0px;
         width: root.width;
         height: root.height;
-        origin-x: root.canvas-x;
-        origin-y: root.canvas-y;
+        to-x: StatesUi.learn-at < 0 ? Frame.start + 40px : dock.x + 27px + StatesUi.learn-at * 44px;
+    }
+    if StatesUi.blocked-folder != "": BlockedCard { x: (root.width - self.width) / 2; y: root.height - Frame.bottom - self.height - 8px; }
+    if StatesUi.update-title != "" && StatesUi.blocked-folder == "": UpdateCard { x: (root.width - self.width) / 2; y: root.height - Frame.bottom - self.height - 8px; }
+
+    PanelsLayer { x: 0px; y: 0px; width: root.width; height: root.height; }
+    tools-layer := ToolsLayer {
+        x: 0px;
+        y: 0px;
+        width: root.width;
+        height: root.height;
+        settings-open: root.settings-open;
+        show-home: root.show-home;
+        canvas-left: root.canvas-x;
+        canvas-top: root.canvas-y;
+        shape-anchor: dock.shape-anchor;
+        icon-anchor: dock.insert-icon-anchor;
+        parts: [
+            { x: 0px, y: 0px, width: root.width, height: Frame.top - 8px },
+            { x: root.left-x, y: Frame.top, width: Frame.left-shown ? Frame.left-width : 0px, height: root.height - Frame.top - Frame.bottom },
+            { x: root.right-x, y: Frame.top, width: Frame.right-shown ? Frame.right-card : 0px, height: root.height - Frame.top - Frame.bottom },
+        ];
+        to-canvas => { keys.focus(); }
         shortcut(event) => {
             return root.key-pressed(event.text, event.modifiers.control, event.modifiers.alt, event.modifiers.shift, event.modifiers.meta, event.repeat);
         }
     }
 
-    // Under the pickers, which its rows open.
-    if Fonts.replacing: ReplaceFontsDialog {
-        width: root.width;
-        height: root.height;
-        open-menu(field, x, y, width) => { Panels.open-menu(field, x, y, width); }
-    }
-
-    if Memory.open: MemoryDialog {
-        width: root.width;
-        height: root.height;
-        open-menu(field, x, y, width) => { Panels.open-menu(field, x, y, width); }
-    }
-
-    // Under the select lists, which open over a popover's own fields.
-    ComponentsLayer { x: 0px; y: 0px; width: root.width; height: root.height; visible: !root.show-home; }
-
-    // The colour and font pickers float beside the sidebar; a click outside closes them.
-    // While the eyedropper samples, the canvas takes the click. Beside a colour picker alone the
-    // canvas is left free: it takes the press itself (`canvas-touch`).
-    for area in !root.dismisses ? [] : root.canvas-beside-picker ? [
-        { x: 0px, y: 0px, width: root.width, height: root.canvas-y },
-        { x: 0px, y: root.canvas-y, width: root.canvas-x, height: root.canvas-height },
-        { x: root.canvas-x + root.canvas-width, y: root.canvas-y, width: root.width - root.canvas-x - root.canvas-width, height: root.canvas-height },
-        { x: 0px, y: root.canvas-y + root.canvas-height, width: root.width, height: root.height - root.canvas-y - root.canvas-height },
-    ] : [{ x: 0px, y: 0px, width: root.width, height: root.height }]: TouchArea {
-        x: area.x;
-        y: area.y;
-        width: area.width;
-        height: area.height;
-        // A field being typed in commits as it loses the focus, before its picker is gone.
-        pointer-event(event) => {
-            if (event.kind == PointerEventKind.down && (Panels.picker-open || Paint.styles-open)) { keys.focus(); }
-        }
+    // --- The menus of the frame's own buttons.
+    if root.flyout-open || SH.zoom-open || dock.modes-open || actions.open: TouchArea {
         clicked => {
-            if (Panels.picker-open) { Panels.picker-close(); }
-            if (Paint.styles-open) { Paint.styles-close(); }
-            if (Fonts.open) { Fonts.close(); }
-            if (Boards.picking) { Boards.close-picker(); }
-            if (DesignCheck.menu != "") { DesignCheck.close-menu(); }
-            if (Panels.menu-open) { Panels.menu-close(); }
-            if (Panels.html-popover-open) { Panels.close-html-popover(); }
-            if (Vars.pick-open) { Vars.pick-close(); }
-            if (Vars.mode-menu-open) { Vars.mode-menu-close(); }
+            if (root.flyout-open) { root.flyout-closed(); }
+            if (SH.zoom-open) { SH.zoom-close(); }
+            dock.modes-open = false;
+            actions.open = false;
         }
+        scroll-event(event) => { accept }
     }
-    if Panels.html-popover-open: HtmlExportPopover {
-        x: SideLayout.sidebar-width + 24px;
-        y: min(max(root.height - self.height - 16px, 52px), root.height - self.height - 8px);
-    }
-    if Vars.pick-open && !Vars.pick-in-dialog: VariableBindingPopover { space: root.height; }
-    if Vars.mode-menu-open: VariableModeMenuPopover { space: root.height; }
-    // `side="right" align="center"` beside the swatch, kept inside the window.
-    if Panels.picker-open && !Vars.open && !root.settings-open: PaintPicker {
-        x: Memory.open ? Memory.pick-x + 32px : 48px;
-        y: max(min(Panels.picker-y - self.height / 2, root.height - self.height - 8px), 52px);
-        room: root.height - 60px;
-        shortcut(event) => {
-            Paint.flush();
-            return root.key-pressed(event.text, event.modifiers.control, event.modifiers.alt, event.modifiers.shift, event.modifiers.meta, event.repeat);
+    if root.flyout-open: ToolMenu {
+        x: clamp(root.flyout-x - 30px, 8px, max(8px, root.width - self.width - 8px));
+        y: dock.y - self.height - 8px;
+        rows: root.flyout-rows;
+        label: root.toolbar-label;
+        chosen(id) => {
+            root.flyout-closed();
+            if (id == "insert-icon") { Icons.toggle-insert(); }
+            else if (id == "place-image") { root.place-image(); }
+            else { root.tool-chosen(id); keys.focus(); }
         }
+        dismiss => { root.flyout-closed(); keys.focus(); }
     }
-    // Beside its field, level with it, kept inside the window.
-    if Paint.styles-open: StylePicker {
-        x: Paint.styles-x + 7px;
-        y: max(min(Paint.styles-y - 1px, root.height - self.height - 8px), 52px);
+    if SH.zoom-open: ZoomMenu {
+        x: root.width - self.width - Frame.edge;
+        y: max(8px, root.height - 16px - 48px - 8px - self.height);
     }
-    if Fonts.open: FontPickerPopover { space: root.height; }
-    if Boards.picking: ShapePickerPopover { space: root.height; tool: toolbar.shape-anchor; }
-    if DesignCheck.menu != "": DesignCheckMenu { space: root.height; }
-    // The chosen option sits over the field (`item-aligned`), kept inside the window.
-    // Rendered AFTER ColorPickerPopover/FontPickerPopover so dropdown menus always float above them.
-    // The variables dialog shows its own.
-    if Panels.menu-open && !Vars.open && !root.settings-open: SelectMenuPopover { space: root.height; }
-
-    // The icon picker: above the rail's button, or beside the sidebar for the selected icon.
-    if Icons.open: TouchArea {
-        clicked => { Icons.close(); }
+    if dock.modes-open: ModeMenu {
+        x: dock.x + dock.width - self.width;
+        y: dock.y - self.height - 8px;
+        chosen(mode) => { dock.choose-mode(mode); }
+        dismiss => { dock.modes-open = false; keys.focus(); }
     }
-    if Icons.open: IconPickerPopover {
-        x: Icons.swapping ? 262px : max(toolbar.insert-icon-anchor.x - self.width / 2, 8px);
-        y: max(min(Icons.swapping ? Icons.swap-y : toolbar.insert-icon-anchor.y - 8px - self.height, root.height - self.height - 8px), 8px);
-    }
-    if Icons.asking: IconEditsDialog {
-        width: root.width;
-        height: root.height;
-    }
-    VariablesDialog {
-        x: 0;
-        y: 0;
-        width: root.width;
-        height: root.height;
+    if actions.open: MoreMenu {
+        x: actions.x + actions.width - self.width;
+        y: actions.y + actions.height + 8px;
+        settings-label: root.settings-label;
+        settings => { root.settings(); }
+        closed => { actions.open = false; keys.focus(); }
     }
 
-    // `AppToaster.vue`: the viewport sits below the top bar (`fixed top-13 left-1/2 flex-col
-    // items-center gap-1.5`), so a toast never covers the tabs.
+    PaneMenuLayer { x: root.canvas-x; y: root.canvas-y; width: canvas-area.width; height: canvas-area.height; }
+
+    // --- The messages, over the dock.
     toast-viewport := VerticalLayout {
         x: (root.width - self.preferred-width) / 2;
-        y: Tokens.spacing * 13;
+        y: root.height - (root.show-home ? 110px : 82px) - self.height;
         width: self.preferred-width;
         height: self.preferred-height;
-        spacing: Tokens.spacing * 1.5;
-        alignment: start;
+        spacing: 12px;
+        alignment: end;
         accessible-role: groupbox;
         accessible-label: root.toasts-label;
         for toast in root.toasts: HorizontalLayout {
             alignment: center;
             Toast {
                 data: toast;
-                copy-label: root.copy-label;
+                copy-words: root.copy-label;
                 copied-label: root.copied-label;
                 close-label: root.close-label;
                 copy => { root.toast-copy(toast.id); }
                 dismiss => { root.toast-dismiss(toast.id); }
-                action => { root.toast-action(toast.id); }
+                action-run => { root.toast-action(toast.id); }
             }
         }
     }
 
-    if root.settings-open: SettingsDialog {
+    dialogs := DialogsLayer {
+        x: 0px;
+        y: 0px;
         width: root.width;
         height: root.height;
-    }
-    // The picker of the accent, over the dialog it opened from.
-    if root.settings-open && Panels.picker-open: Rectangle {
-        width: root.width;
-        height: root.height;
-        TouchArea {
-            clicked => { Panels.picker-close(); }
-            scroll-event(event) => { accept }
-        }
-        PaintPicker {
-            // `side="left" align="center"`, the other side without room there.
-            x: Panels.picker-x - self.width - 4px >= 8px ? Panels.picker-x - self.width - 4px
-                : min(Panels.picker-x + Panels.picker-size + 4px, root.width - self.width - 8px);
-            y: clamp(Panels.picker-y - self.height / 2, 8px, max(8px, root.height - self.height - 8px));
-            room: root.height - 16px;
-            shortcut(event) => { return true; }
-        }
-    }
-    if root.settings-open && Panels.menu-open: Rectangle {
-        width: root.width;
-        height: root.height;
-        TouchArea { clicked => { Panels.menu-close(); } }
-        SelectMenuPopover { space: root.height; }
-    }
-
-    unsaved := UnsavedDialog {
-        x: 0;
-        y: 0;
-        width: root.width;
-        height: root.height;
-        visible: root.unsaved-open;
-        heading: root.unsaved-heading;
-        description: root.unsaved-description;
-        discard-label: root.unsaved-discard-label;
-        cancel-label: root.unsaved-cancel-label;
-        save-label: root.unsaved-save-label;
-        answer(choice) => { root.unsaved-answer(choice); }
-    }
-
-    disk-change := DiskChangeDialog {
-        x: 0;
-        y: 0;
-        width: root.width;
-        height: root.height;
-        visible: root.disk-change-open;
-        heading: root.disk-change-heading;
-        description: root.disk-change-description;
-        reload-label: root.disk-change-reload-label;
-        ignore-label: root.disk-change-ignore-label;
-        answer(choice) => { root.disk-change-answer(choice); }
-    }
-
-    recovery := RecoveryDialog {
-        x: 0;
-        y: 0;
-        width: root.width;
-        height: root.height;
-        visible: root.recovery-open;
-        heading: root.recovery-title;
-        description: root.recovery-description;
-        snapshots: root.recovery-snapshots;
-        restore-label: root.recovery-restore-label;
-        discard-label: root.recovery-discard-label;
+        settings-open: root.settings-open;
         close-label: root.close-label;
-        restore(id) => { root.recovery-restore(id); }
-        discard(id) => { root.recovery-discard(id); }
-        close => { root.recovery-close(); }
+        unsaved-open: root.unsaved-open;
+        unsaved-heading: root.unsaved-heading;
+        unsaved-description: root.unsaved-description;
+        unsaved-discard-label: root.unsaved-discard-label;
+        unsaved-cancel-label: root.unsaved-cancel-label;
+        unsaved-save-label: root.unsaved-save-label;
+        disk-change-open: root.disk-change-open;
+        disk-change-heading: root.disk-change-heading;
+        disk-change-description: root.disk-change-description;
+        disk-change-reload-label: root.disk-change-reload-label;
+        disk-change-ignore-label: root.disk-change-ignore-label;
+        recovery-open: root.recovery-open;
+        recovery-title: root.recovery-title;
+        recovery-description: root.recovery-description;
+        recovery-snapshots: root.recovery-snapshots;
+        recovery-restore-label: root.recovery-restore-label;
+        recovery-discard-label: root.recovery-discard-label;
+        import-open: root.import-open;
+        import-conflicts: root.import-conflicts;
+        unsaved-answer(choice) => { root.unsaved-answer(choice); }
+        disk-change-answer(choice) => { root.disk-change-answer(choice); }
+        recovery-restore(id) => { root.recovery-restore(id); }
+        recovery-discard(id) => { root.recovery-discard(id); }
+        recovery-close => { root.recovery-close(); }
+        import-answer(choice) => { root.import-answer(choice); }
+        import-set-resolution(id, resolution) => { root.import-set-resolution(id, resolution); }
     }
 
-
-    clipboard-import := ClipboardImportDialog {
-        x: 0;
-        y: 0;
-        width: root.width;
-        height: root.height;
-        visible: root.import-open;
-        conflicts: root.import-conflicts;
-        answer(choice) => { root.import-answer(choice); }
-        set-resolution(id, res) => { root.import-set-resolution(id, res); }
-    }
-
-    if U4.comment-delete-open: CommentDeleteDialog {
-        x: 0;
-        y: 0;
-        width: root.width;
-        height: root.height;
-    }
-
-    BrowserToolbarPopover {
-        x: 0;
-        y: 0;
-        width: root.width;
-        height: root.height;
-    }
-
-    PhotoPickerPopover {
-        x: 0;
-        y: 0;
-        width: root.width;
-        height: root.height;
-    }
-
-    if StatesUi.about: AboutDialog {
-        x: 0;
-        y: 0;
-        width: parent.width;
-        height: parent.height;
-    }
-    AlertLayer {
-        x: 0;
-        y: 0;
-        width: parent.width;
-        height: parent.height;
-    }
-    ContextMenuLayer {
-        x: 0;
-        y: 0;
-        width: root.width;
-        height: root.height;
-    }
-
-    ImageAIPromptDialog {
-        x: 0;
-        y: 0;
-        width: root.width;
-        height: root.height;
-    }
-
-    ShortcutSheetDialog {
-        x: 0;
-        y: 0;
-        width: root.width;
-        height: root.height;
-    }
-
-    if U9.asset-menu-open: AssetContextMenuPopover {}
-    if U9P2.layer-type-open: LayerTypeMenuPopover {}
-    if U9P2.to-frame-open: ComponentToFrameDialog {}
-    if UI5.rename-open: RenameSelectionDialog {}
-    if UI5.link-open: TextLinkPopover {}
-    if CanvasUi.title-open || CanvasUi.value-open: CanvasEditors {}
-
-    if U9.instance-update-menu-open: InstanceUpdateMenuPopover {}
-
-    AssetDetailsDialog {
-        x: 0;
-        y: 0;
-        width: root.width;
-        height: root.height;
-    }
-
-    LibraryManagerDialog {
-        x: 0;
-        y: 0;
-        width: root.width;
-        height: root.height;
-    }
-
-    PublishLibraryDialog {
-        x: 0;
-        y: 0;
-        width: root.width;
-        height: root.height;
-    }
-
-    LibraryUpdateReviewDialog {
-        x: 0;
-        y: 0;
-        width: root.width;
-        height: root.height;
-    }
-
-    AssetDragGhost {}
+    ContextMenuLayer { x: 0px; y: 0px; width: root.width; height: root.height; }
 
     palette := CommandPalette {
         x: 0;
@@ -1997,17 +901,16 @@ export component MainWindow inherits MenuWindow {
         hover-row(index) => { root.palette-hover-row(index); }
         back => { return root.palette-back(); }
         close => { root.palette-close(); }
+        value-edited(index, text) => { root.palette-value-edited(index, text); }
     }
 
-    if Paint.sampling && Paint.loupe-shown: EyedropperLoupe {
-        x: root.canvas-x + Paint.loupe-x - 42px;
-        y: root.canvas-y + Paint.loupe-y - 42px;
-    }
+    TooltipLayer { x: 0px; y: 0px; width: root.width; height: root.height; }
 
-    TooltipLayer {
-        x: 0;
-        y: 0;
-        width: root.width;
-        height: root.height;
+    FrameGauge {
+        window-width: root.width;
+        window-height: root.height;
+        no-parts: root.show-home || Proto.alone || UI5.ui-hidden || StatesUi.loading || StatesUi.damaged-title != "";
+        sidebar: SideLayout.sidebar-width;
+        rulers: SH.show-rulers && !root.show-home && !root.web-frame;
     }
 }

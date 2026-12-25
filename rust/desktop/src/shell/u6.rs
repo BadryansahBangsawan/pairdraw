@@ -407,6 +407,16 @@ impl Shell {
 
     // -- Clipboard commands ------------------------------------------------------------------
 
+    /// Tells the clipboard what floats over the canvas, so a paste lands beside it. Nothing does in
+    /// the web app's frame.
+    fn aim_paste(&mut self, app: &crate::App) {
+        self.u6.clipboard.covered = if self.web_frame() {
+            Default::default()
+        } else {
+            self.visible_insets(app)
+        };
+    }
+
     pub fn run_clipboard(&mut self, command: ClipboardCommand, cursor: Option<Vector>) -> bool {
         // Paste here (at `cursor`) reads text alone, as the system clipboard of the TS menu does.
         if command == ClipboardCommand::Paste && cursor.is_none() && self.paste_images() {
@@ -415,6 +425,7 @@ impl Shell {
         let Some(app_rc) = self.app() else {
             return false;
         };
+        self.aim_paste(&app_rc.borrow());
         let outcome = {
             let mut app = app_rc.borrow_mut();
             run_clipboard_command(
@@ -433,6 +444,7 @@ impl Shell {
         let Some(app_rc) = self.app() else {
             return false;
         };
+        self.aim_paste(&app_rc.borrow());
         let outcome = crate::clipboard::run_paste_to_replace(
             &mut app_rc.borrow_mut(),
             &mut self.u6.clipboard,
@@ -477,6 +489,7 @@ impl Shell {
             return false;
         };
         let snapping = self.snapping();
+        self.aim_paste(&app_rc.borrow());
         let outcome = {
             let mut app = app_rc.borrow_mut();
             app.input.snapping = snapping;
@@ -491,14 +504,9 @@ impl Shell {
     }
 
     /// Matches `viewportCanvasCenter` (`packages/core/src/editor/viewport.ts:208-211`) with the
-    /// same visible-canvas insets as zoom/fit (`commands::visible_insets`, keyed on floating
-    /// chrome being shown rather than the sidebar).
+    /// same free area as zoom and fit (`Shell::visible_insets`).
     pub(super) fn viewport_canvas_center(&self, app: &crate::App) -> (f64, f64) {
-        let (left, right, bottom) = super::commands::visible_insets(self, app);
-        let area_w = (app.viewport.width - left - right).max(1.0);
-        let area_h = (app.viewport.height - bottom).max(1.0);
-        let screen_x = left + area_w / 2.0;
-        let screen_y = area_h / 2.0;
+        let (screen_x, screen_y) = super::commands::visible_center(self, app);
         (
             (screen_x - app.viewport.pan_x) / app.viewport.zoom,
             (screen_y - app.viewport.pan_y) / app.viewport.zoom,
@@ -536,6 +544,7 @@ impl Shell {
             let Some(app_rc) = self.app() else {
                 return Err("no active document".to_owned());
             };
+            self.aim_paste(&app_rc.borrow());
             let outcome = {
                 let mut app = app_rc.borrow_mut();
                 crate::clipboard::run_paste_html(&mut app, &mut self.u6.clipboard, html, None)
@@ -644,6 +653,7 @@ impl Shell {
         self.u6.import_open = false;
         self.refresh_import_prompt();
         if let Some(app_rc) = self.u6.import_app.upgrade() {
+            self.aim_paste(&app_rc.borrow());
             let mut app = app_rc.borrow_mut();
             if let Err(error) = answer_import_prompt(&mut app, &mut self.u6.clipboard, choice) {
                 self.toast(&error, ToastTone::Error);
@@ -688,6 +698,7 @@ impl Shell {
                         &[("name", &c.name)],
                     )
                     .into(),
+                    ..ClipboardConflictRowData::default()
                 }
             })
             .collect();
@@ -706,7 +717,15 @@ impl Shell {
             window
                 .global::<Panels>()
                 .set_properties_tab(self.u6.properties_tab.as_str().into());
+            self.mode_follows_tab(&window);
         }
+        if let Some(app) = self.app()
+            && let Ok(mut app) = app.try_borrow_mut()
+        {
+            app.inspecting = self.u6.properties_tab == "code";
+        }
+        self.follow_selection_bar();
+        (self.redraw)();
         if self.u6.properties_tab == "code" {
             self.refresh_code_panel();
             self.refresh_design_check();
@@ -717,7 +736,7 @@ impl Shell {
 
     pub fn set_code_source(&mut self, source: &str) {
         self.u6.code_source = match source {
-            "html-css" | "vue" | "react" => source.to_owned(),
+            "css" | "html-css" | "vue" | "react" => source.to_owned(),
             _ => "design-jsx".to_owned(),
         };
         self.u6.code_copied = false;

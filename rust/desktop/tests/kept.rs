@@ -496,10 +496,17 @@ fn scenes_are_kept_for_the_panes_in_view() {
 
     with_app(|app| app.split_pane("pane-1", SplitDirection::Horizontal)).expect("split");
     screen.frame(1.0, false);
-    assert!(
-        bytes() > one / 2 && bytes() <= one,
-        "{} for two panes",
-        bytes()
+    let panes: f64 = with_app(|app| {
+        let frames = app.pane_frames();
+        frames
+            .iter()
+            .map(|pane| pane.canvas.width * pane.canvas.height * 4.0)
+            .sum()
+    });
+    assert_eq!(
+        bytes(),
+        panes as usize,
+        "a scene for each pane, as large as it"
     );
     assert_eq!(screen.frame(1.0, false), 0, "both panes are kept");
     update("plain", r#"{"x":200}"#);

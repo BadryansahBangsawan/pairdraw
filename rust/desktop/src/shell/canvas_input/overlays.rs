@@ -69,6 +69,18 @@ impl App {
             _ => MeasurementMode::Off,
         };
         overlays.hovered_node_id = view.hovered_node_id.clone();
+        // Code mode measures to the layer under the pointer, or to the parent.
+        if self.inspecting
+            && overlays.measurement_mode == MeasurementMode::Off
+            && self.input.gesture.drag.is_none()
+        {
+            overlays.measurement_mode = MeasurementMode::Shallow;
+            let selected = &self.editor.state.selected_ids;
+            overlays.hovered_node_id = overlays
+                .hovered_node_id
+                .take()
+                .filter(|id| !selected.contains(id));
+        }
         overlays.renaming_label_id = view.renaming_label_id.clone();
         overlays.drop_target_id = view.drop_target_id.clone();
         overlays.layout_insert_indicator =

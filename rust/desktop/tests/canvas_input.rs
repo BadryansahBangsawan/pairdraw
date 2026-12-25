@@ -34,7 +34,13 @@ impl Stage {
         std::fs::create_dir_all(&dir).expect("dir");
         let pen = dir.join("doc.pen");
         std::fs::write(&pen, r#"{"version":"2.8","children":[]}"#).expect("write");
-        pairdraw_desktop::open_headless(&pen.to_string_lossy(), 1600.0, 1000.0).expect("open");
+        pairdraw_desktop::open_headless(&pen.to_string_lossy(), 1880.0, 1118.0).expect("open");
+        // The scenarios name points of the canvas where the web app had it, and what they ask holds in either frame;
+        // `tests/frame.rs` has the app's own.
+        headless_shell()
+            .expect("shell")
+            .borrow_mut()
+            .use_web_frame();
         let stage = Stage {
             window: headless_window().expect("window"),
             shell: headless_shell().expect("shell"),

@@ -1,0 +1,236 @@
+// The agents' parts with the drawings' data (Kopi Senja), for `shot.sh samples/agents.slint:<name>`. Not part of the app.
+
+import { Theme, FloatingPanel, PanelTabs, Island, BodyText, StrongText } from "../parts/all.slint";
+import { Lang } from "../language.slint";
+import { Frame } from "../frame.slint";
+import { AgentsUi, AgentRowData } from "../agents-state.slint";
+import { AgentIsland, AgentLogos } from "../agents-island.slint";
+import { AgentPanel } from "../agents-panel.slint";
+import { AgentCanvasLayer } from "../agents-canvas.slint";
+import { AgentOverLayer } from "../agents-over.slint";
+
+component Ground inherits Rectangle {
+    width: Frame.width;
+    height: Frame.height;
+    background: Theme.canvas;
+    in property <bool> panel: true;
+    // The three frames of the drawing.
+    for card in [{ x: 380, w: 250, t: "Detail" }, { x: 800, w: 250, t: "Checkout" }]: Rectangle {
+        x: card.x * 1px;
+        y: 176px;
+        width: card.w * 1px;
+        height: 520px;
+        border-radius: 32px;
+        background: #F6EFE2;
+        BodyText { x: 0px; y: -26px; text: card.t; color: Theme.ink-2; }
+    }
+    Rectangle { x: 818px; y: 402px; width: 214px; height: 72px; border-radius: 18px; background: #1F3D2E; }
+    BodyText { x: 398px; y: 575px; text: "Double shot, oat milk, less sweet"; color: #5E6058; }
+    @children
+    AgentIsland { x: (root.width - self.width) / 2; y: 14px; most: Frame.narrow ? 200px : 700px; }
+    Island { x: root.width - self.width - 16px; y: 14px; AgentLogos { init => { AgentsUi.logos = AgentsUi.rows; } } StrongText { text: "Export"; } }
+    property <int> count: AgentsUi.rows.length;
+    changed count => { AgentsUi.logos = AgentsUi.rows; }
+    if root.panel: FloatingPanel {
+        x: 16px;
+        y: 78px;
+        width: 256px;
+        height: root.height - 160px;
+        pad: 0px;
+        VerticalLayout {
+            padding: 8px;
+            PanelTabs {
+                tabs: [{ icon: @image-url("../icons/layers.svg") }, { icon: @image-url("../icons/component.svg") }, { icon: @image-url("../icons/variables.svg") }, { text: "Agents", icon: @image-url("../icons/bot.svg") }];
+                selected: 3;
+            }
+        }
+        AgentPanel { vertical-stretch: 1; }
+    }
+    init => { Frame.pan-x = 0px; Frame.pan-y = 0px; Frame.zoom = 1; }
+}
+
+component Working inherits Ground {
+    init => {
+        AgentsUi.rows = [
+            { session: "a", agent: "claude", name: "Claude Code", place: "Checkout", line: "Checkout, 4 steps", state: "Drawing", working: true, steps: true },
+            { session: "b", agent: "gemini", name: "Gemini", place: "Detail", line: "Writing in Detail", state: "Writing", working: true, steps: true },
+            { session: "c", agent: "omp", name: "omp", place: "Home", line: "Finished Home 18.04", state: "Resting", steps: true },
+        ];
+        AgentsUi.any-working = true;
+        AgentsUi.marks = [
+            { session: "a", agent: "claude", name: "Claude Code", work: "drawing", x: 1029, y: 470, trail: true, from-x: 1032, from-y: 364 },
+            { session: "b", agent: "gemini", name: "Gemini", work: "writing", x: 612, y: 594 },
+        ];
+        AgentsUi.outlines = [
+            { agent: "claude", x: 818, y: 402, width: 214, height: 72, radius: 18 },
+            { agent: "claude", x: 818, y: 488, width: 214, height: 44, radius: 16, planned: true },
+            { agent: "claude", x: 818, y: 546, width: 214, height: 54, radius: 16, planned: true },
+            { agent: "claude", x: 818, y: 622, width: 214, height: 52, radius: 20, planned: true },
+            { agent: "gemini", x: 398, y: 576, width: 214, height: 18, radius: 0, writing: true },
+        ];
+    }
+    AgentCanvasLayer { width: 100%; height: 100%; }
+}
+
+export component Follow inherits Working {
+    init => {
+        AgentsUi.chosen = "a";
+        AgentsUi.chosen-agent = "claude";
+        AgentsUi.steps-title = "What Claude Code did";
+        AgentsUi.steps-span = "6 min";
+        AgentsUi.undo-all-text = Lang.t("native", "agentUndoAll", "Undo all of its work");
+        AgentsUi.steps = [
+            { id: "6", kind: "now", text: "Drawing", detail: "Checkout, now" },
+            { id: "5", kind: "placed", text: "Placed 2 items", detail: "Checkout, 18.21", can-undo: true },
+            { id: "4", kind: "frame", text: "Made the frame Checkout", detail: "18.20", can-undo: true },
+            { id: "3", kind: "changed", text: "Changed 14 layers", detail: "Detail, 18.18", can-undo: true },
+            { id: "2", kind: "wrote", text: "Wrote Greeting", detail: "Home, 18.18", undone: true },
+            { id: "1", kind: "read", text: "Read Home and Detail", detail: "18.17" },
+        ];
+        AgentsUi.island = "follow";
+        AgentsUi.island-session = "a";
+        AgentsUi.island-agent = "claude";
+        AgentsUi.island-title = "Following Claude Code";
+        AgentsUi.island-detail = Lang.t("native", "agentFollowHint", "Move the canvas to stop");
+        AgentsUi.plan-total = 6;
+        AgentsUi.plan-done = 3;
+        AgentsUi.following = true;
+        AgentsUi.followed-agent = "claude";
+    }
+    AgentOverLayer { width: 100%; height: 100%; }
+}
+
+export component Five inherits Ground {
+    init => {
+        AgentsUi.rows = [
+            { session: "a", agent: "claude", name: "Claude Code", line: "Checkout, 4 steps", working: true },
+            { session: "b", agent: "codex", name: "Codex", line: "Reading Detail", working: true },
+            { session: "c", agent: "gemini", name: "Gemini", line: "Writing in Detail", working: true },
+            { session: "d", agent: "cursor", name: "Cursor", line: "Reading Home", working: true, paused: true },
+            { session: "e", agent: "omp", name: "omp", line: Lang.t("native", "questionWaiting", "Waiting for you"), waiting: true },
+            { session: "f", agent: "", name: "a-client-with-a-very-long-name-that-goes-on", line: "Finished 12 layers in a frame with a long name 18.04", steps: true },
+        ];
+        AgentsUi.any-working = true;
+        AgentsUi.island = "work"; AgentsUi.island-agent = "claude"; AgentsUi.island-session = "a";
+        AgentsUi.island-title = "Claude Code is building Checkout"; AgentsUi.island-detail = "Placed 2 items, 4 steps";
+        AgentsUi.marks = [
+            { session: "a", agent: "claude", name: "Claude Code", thinking: true, x: 400, y: 260 },
+            { session: "b", agent: "codex", name: "Codex", work: "reading", x: 640, y: 260 },
+            { session: "d", agent: "cursor", name: "Cursor", work: "placing", x: 840, y: 260 },
+            { session: "e", agent: "omp", name: "omp", resting: true, x: 1080, y: 260 },
+            { session: "f", agent: "claude", name: "Claude Code", lost: true, x: 600, y: 480 },
+        ];
+        AgentsUi.outlines = [{ agent: "claude", x: 450, y: 420, width: 140, height: 60, radius: 14, lost: true, planned: true }];
+        AgentsUi.edges = [{ session: "a", agent: "claude", name: "Claude Code", place: "Checkout", x: 1100px, y: 400px, angle: 0deg }, { session: "c", agent: "gemini", name: "Gemini", place: "", x: 900px, y: 790px, angle: 60deg }];
+    }
+    AgentCanvasLayer { width: 100%; height: 100%; }
+}
+
+export component Resting inherits Ground {
+    init => {
+        AgentsUi.rows = [
+            { session: "a", agent: "claude", name: "Claude Code", line: "Finished Checkout 18.04", steps: true },
+            { session: "b", agent: "gemini", name: "Gemini", line: "Finished Detail 17.51", steps: true },
+        ];
+        AgentsUi.today = 62;
+        AgentsUi.shares = [{ agent: "claude", name: "Claude Code", count: 41, from: 0, share: 0.66 }, { agent: "gemini", name: "Gemini", count: 21, from: 0.66, share: 0.34 }];
+    }
+}
+
+export component Nobody inherits Ground { }
+
+export component Lost inherits Ground {
+    init => {
+        AgentsUi.rows = [
+            { session: "a", agent: "claude", name: "Claude Code", line: "Lost at 18.03, 4 steps", lost: true },
+            { session: "b", agent: "gemini", name: "Gemini", line: "Writing in Detail", working: true },
+        ];
+        AgentsUi.any-working = true;
+        AgentsUi.lost = "a";
+        AgentsUi.keep-text = "Keep the 4";
+        AgentsUi.undo-lost-text = Lang.t("native", "agentUndoThem", "Undo them");
+        AgentsUi.trouble = "Another app already uses port 7600. Quit it, then try again.";
+        AgentsUi.island = "left"; AgentsUi.island-agent = "claude"; AgentsUi.island-title = "Claude Code left"; AgentsUi.island-detail = "";
+    }
+}
+
+export component Question inherits Ground {
+    in property <bool> words;
+    init => {
+        AgentsUi.rows = [{ session: "a", agent: "claude", name: "Claude Code", line: Lang.t("native", "questionWaiting", "Waiting for you"), waiting: true }, { session: "b", agent: "gemini", name: "Gemini", line: Lang.t("native", "questionWaiting", "Waiting for you"), waiting: true }];
+        AgentsUi.island = "wait"; AgentsUi.island-agent = "claude"; AgentsUi.island-title = "Claude Code is waiting";
+        AgentsUi.question-id = "q";
+        AgentsUi.question = "How should the total look?";
+        AgentsUi.question-agent = "claude";
+        AgentsUi.question-name = "Claude Code";
+        AgentsUi.choices = [{ label: "One line", has-picture: true, picture: @image-url("choice-a.svg") }, { label: "Big number", has-picture: true, picture: @image-url("choice-b.svg") }, { label: "With details", has-picture: true, picture: @image-url("choice-c.svg") }];
+        AgentsUi.question-placed = true;
+        AgentsUi.question-x = 418;
+        AgentsUi.question-y = 470;
+        AgentsUi.next-agent = "gemini";
+        AgentsUi.next-text = "1 more from Gemini";
+        AgentsUi.answering = true;
+        AgentsUi.asked-for = "0.42";
+        AgentsUi.wait-text = "No answer in 5 min";
+        AgentsUi.said = [{ question: "Corners", answer: "20" }, { question: "Greeting", answer: "Good evening" }];
+        AgentsUi.marks = [{ session: "a", agent: "claude", name: "Claude Code", work: "", x: 822, y: 566 }];
+        if (root.words) {
+            AgentsUi.question = "Replace the old header with this one? It is used on eleven screens, and two of them have a longer title that would wrap.";
+            AgentsUi.choices = [{ label: "Replace" }, { label: "Keep both" }];
+            AgentsUi.answering = false;
+            AgentsUi.next-text = "";
+        }
+    }
+    AgentCanvasLayer { width: 100%; height: 100%; }
+    AgentOverLayer { width: 100%; height: 100%; }
+}
+
+export component QuestionWords inherits Question { words: true; }
+
+export component Replay inherits Ground {
+    init => {
+        AgentsUi.rows = [{ session: "a", agent: "claude", name: "Claude Code", line: "Finished Checkout 18.04", steps: true }];
+        AgentsUi.replay = true;
+        AgentsUi.replay-agent = "claude";
+        AgentsUi.island = "replay"; AgentsUi.island-agent = "claude"; AgentsUi.island-title = Lang.t("native", "replayTitle", "Playing back"); AgentsUi.island-detail = "18.02 to 18.04";
+        AgentsUi.replay-span = "2 min";
+        AgentsUi.replay-steps = [
+            { id: "1", kind: "read", text: "Read Detail", detail: "", time: "0.04" },
+            { id: "2", kind: "frame", text: "Made the frame Checkout", detail: "", time: "0.21" },
+            { id: "3", kind: "made", text: "Made Pick up card", detail: "Checkout", time: "0.38" },
+            { id: "4", kind: "wrote", text: "Wrote Note", detail: "Checkout", time: "0.55" },
+            { id: "5", kind: "made", text: "Made Total", detail: "Checkout", time: "1.20" },
+            { id: "6", kind: "made", text: "Made Pay button", detail: "Checkout", time: "1.52" },
+        ];
+        AgentsUi.replay-at = 2;
+        AgentsUi.nodes = [
+            { index: 0, text: "Detail", passed: true }, { index: 1, text: "Checkout", passed: true }, { index: 2, text: "Pick up card", now: true },
+            { index: 3, text: "Note" }, { index: 4, text: "Total" }, { index: 5, text: "Pay button" },
+        ];
+        AgentsUi.playing = true; AgentsUi.speed = 2; AgentsUi.can-go-back = true;
+        AgentsUi.compare-x = 800; AgentsUi.compare-y = 696;
+        AgentsUi.marks = [{ session: "a", agent: "claude", name: "Claude Code", work: "", x: 1078, y: 432, trail: true, from-x: 1088, from-y: 300 }];
+        AgentsUi.outlines = [{ agent: "claude", x: 818, y: 402, width: 214, height: 72, radius: 18 }];
+    }
+    AgentCanvasLayer { width: 100%; height: 100%; }
+    AgentOverLayer { width: 100%; height: 100%; }
+}
+
+component Plug inherits Ground {
+    in property <int> stage: 1;
+    init => {
+        AgentsUi.clients = [
+            { id: "claude-code", agent: "claude", name: "Claude Code", detail: Lang.t("native", "plugOnThisMac", "On this Mac"), on: true },
+            { id: "codex", agent: "codex", name: "Codex", detail: Lang.t("native", "plugOnThisMac", "On this Mac") },
+            { id: "gemini", agent: "gemini", name: "Gemini", detail: Lang.t("native", "plugOnThisMac", "On this Mac"), busy: true },
+            { id: "cursor", agent: "cursor", name: "Cursor", detail: Lang.t("native", "plugNotFound", "Not found"), manual: true },
+            { id: "omp", agent: "omp", name: "omp", detail: Lang.t("native", "plugOnThisMac", "On this Mac") },
+        ];
+        AgentsUi.plug-agent = "claude"; AgentsUi.plug-name = "Claude Code"; AgentsUi.plug-prompt = Lang.t("native", "plugPrompt", "Draw a login screen");
+        AgentsUi.plug = root.stage;
+    }
+    AgentOverLayer { width: 100%; height: 100%; }
+}
+export component PlugOne inherits Plug { }
+export component PlugTwo inherits Plug { stage: 2; }
+export component PlugThree inherits Plug { stage: 3; }

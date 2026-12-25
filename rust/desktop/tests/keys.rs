@@ -565,6 +565,12 @@ fn focus_comes_home() {
         || window().global::<U7>().invoke_toggle_toolbar(),
         || window().global::<U7>().invoke_close_toolbar(),
     );
+    // The caret is in its address field.
+    over_the_canvas(
+        "the browser popover, a click beside it",
+        || window().global::<U7>().invoke_toggle_toolbar(),
+        || click(LogicalPosition::new(4.0, 400.0)),
+    );
     over_the_canvas(
         "the image prompt",
         || {
@@ -694,11 +700,12 @@ fn focus_comes_home() {
     assert!(layer_text("One").contains('7'));
     assert_canvas_has_the_keys("a number field, Enter");
     click_element(&field());
-    window()
-        .global::<Panels>()
-        .invoke_choose_view("layers".into());
+    // The layers have a panel of their own now: the field goes when its own panel folds away.
+    assert!(run("view-properties-panel"));
     settle();
-    assert_canvas_has_the_keys("another panel tab");
+    assert_canvas_has_the_keys("a folded panel");
+    assert!(run("view-properties-panel"));
+    settle();
     window()
         .global::<Panels>()
         .invoke_choose_view("design".into());
@@ -986,6 +993,10 @@ fn set_up(id: &str) {
         assert!(run("selection.createInstance"));
     };
     match id {
+        // The document opens fitted already.
+        "view.zoomFit" => {
+            run("zoom-in");
+        }
         "selection.selectChildren" => select(&["Frame"]),
         "selection.selectParent"
         | "selection.selectNextSibling"
@@ -1214,7 +1225,8 @@ fn held_space_pans() -> bool {
 
 /// The dialog shows the list, and its search narrows it.
 fn the_sheet_searches() {
-    open(TWO_LAYERS);
+    // The card is as high as 80% of the window, up to 768: enough rows of the left column in view.
+    open_tall(TWO_LAYERS, 1200.0);
     press('/', SHIFT);
     let window = window();
     let sh = window.global::<SH>();
@@ -1226,15 +1238,25 @@ fn the_sheet_searches() {
     };
     let all = rows();
     assert!(all > 80);
-    let left = element("Pan while held", AccessibleRole::Text)
+    let groups = sh.get_shortcuts_groups();
+    let first = slint::Model::row_data(&groups, 0)
+        .and_then(|group| slint::Model::row_data(&group.rows, 0))
+        .expect("a first row");
+    let left = element(&first.label, AccessibleRole::Text)
         .absolute_position()
         .x;
-    let groups = sh.get_shortcuts_groups();
-    let mut places: Vec<(f32, f32)> = slint::Model::iter(&groups)
+    // Each name once: two rows may share one, and a search for it finds both.
+    let names: std::collections::BTreeSet<SharedString> = slint::Model::iter(&groups)
         .flat_map(|group| slint::Model::iter(&group.rows).collect::<Vec<_>>())
-        .flat_map(|row| {
-            ElementHandle::find_by_accessible_label(&*window, &row.label).collect::<Vec<_>>()
+        .map(|row| row.label)
+        .collect();
+    let mut places: Vec<(f32, f32)> = names
+        .iter()
+        .flat_map(|name| {
+            ElementHandle::find_by_accessible_label(&*window, name).collect::<Vec<_>>()
         })
+        // The row; the words in it have the same name and no role.
+        .filter(|found| found.accessible_role() == Some(AccessibleRole::Text))
         .map(|found| (found.absolute_position(), found.size().height))
         .filter(|(at, _)| at.x == left)
         .map(|(at, height)| (at.y, height))
@@ -1247,6 +1269,15 @@ fn the_sheet_searches() {
             "rows overlap at {pair:?}"
         );
     }
+    for letter in "pan while".chars() {
+        plain(letter);
+    }
+    assert_eq!(rows(), 1);
+    element("Pan while held", AccessibleRole::Text);
+    for _ in 0.."pan while".len() {
+        backspace();
+    }
+    assert_eq!(rows(), all);
     for letter in "duplicate".chars() {
         plain(letter);
     }
@@ -1256,7 +1287,18 @@ fn the_sheet_searches() {
             .next()
             .is_some()
     );
+    // The first Escape empties the search, the next one closes the sheet.
     escape();
+    assert!(sh.get_shortcuts_open());
+    assert_eq!(rows(), all);
+    escape();
+    assert!(!sh.get_shortcuts_open());
+    press('/', SHIFT);
+    for letter in "duplicate".chars() {
+        plain(letter);
+    }
+    assert_eq!(rows(), 1);
+    sh.invoke_shortcuts_close();
     press('/', SHIFT);
     assert_eq!(rows(), all, "it opens without the last search");
 }

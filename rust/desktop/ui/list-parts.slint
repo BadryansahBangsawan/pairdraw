@@ -1,0 +1,93 @@
+// A row of a list that can be dragged, chosen with modifier keys and renamed in place: pages and layers.
+
+import { Theme, Type, Radius, Motion } from "theme.slint";
+import { Typing } from "typing.slint";
+import { Panels } from "panels-state.slint";
+import { Tip, BodyText, StrongText, SmallText, Glyph } from "parts/all.slint";
+
+/// The surface of a row and its pointer. The names of a rename in progress stand in `RowNameField`.
+export component DragRow inherits Rectangle {
+    in property <bool> selected;
+    /// The arrow keys are on it.
+    in property <bool> focused;
+    in property <bool> still;
+    /// The tint of a row an agent works in.
+    in property <color> tint: transparent;
+    in property <string> tip;
+    out property <bool> hovered: touch.has-hover;
+    callback pressed(bool, bool);
+    callback clicked();
+    callback double-clicked();
+    callback context(length, length);
+    /// The pointer moved with the row, at this height in it.
+    callback dragged(length);
+    callback dropped(length);
+    border-radius: Radius.row;
+    border-width: root.focused ? 2px : 0px;
+    border-color: Theme.accent;
+    background: root.selected ? Theme.selected : root.tint != transparent ? root.tint : touch.has-hover ? Theme.inset : transparent;
+    touch := TouchArea {
+        enabled: !root.still;
+        clicked => { root.clicked(); }
+        double-clicked => { root.double-clicked(); }
+        moved => {
+            if (self.pressed && abs(self.mouse-y - self.pressed-y) > 4px) { root.dragged(self.mouse-y); }
+        }
+        pointer-event(event) => {
+            if (event.kind == PointerEventKind.down && event.button == PointerEventButton.left) {
+                root.pressed(event.modifiers.shift, event.modifiers.control || event.modifiers.meta);
+            } else if (event.kind == PointerEventKind.down && event.button == PointerEventButton.right) {
+                root.context(self.absolute-position.x + self.mouse-x, self.absolute-position.y + self.mouse-y);
+            } else if (event.kind == PointerEventKind.up) {
+                root.dropped(self.mouse-y);
+            }
+        }
+    }
+    @children
+    Tip { label: root.tip; hovered: touch.has-hover; pressed: touch.pressed; side: "right"; }
+}
+
+/// The name of a row while it is typed: Enter and leaving it keep it, Escape gives it up.
+export component RowNameField inherits FocusScope {
+    in property <string> label;
+    in property <string> name;
+    callback done(string);
+    key-pressed(event) => {
+        if (event.text == Key.Escape) {
+            Panels.rename-cancel();
+            return accept;
+        }
+        reject
+    }
+    TextInput {
+        width: parent.width;
+        height: parent.height;
+        vertical-alignment: center;
+        single-line: true;
+        font-family: Theme.font-ui;
+        font-size: Type.body;
+        font-weight: Theme.weight-semibold;
+        color: Theme.ink;
+        selection-background-color: Theme.accent.with-alpha(0.35);
+        selection-foreground-color: Theme.ink;
+        accessible-role: text-input;
+        accessible-label: root.label;
+        init => {
+            self.text = root.name;
+            Typing.text = root.name;
+            self.focus();
+            self.select-all();
+        }
+        edited => { Typing.text = self.text; }
+        accepted => { root.done(self.text); }
+        changed has-focus => { if (!self.has-focus) { root.done(self.text); } }
+    }
+}
+
+/// Where a dragged row would land.
+export component DropLine inherits Rectangle {
+    height: 2px;
+    border-radius: self.height / 2;
+    background: Theme.accent;
+    accessible-role: AccessibleRole.none;
+}

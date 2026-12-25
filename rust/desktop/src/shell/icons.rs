@@ -47,9 +47,10 @@ const MAX_BYTES: usize = 64 * 1024 * 1024;
 const SET_WORKERS: usize = 4;
 /// Searches take turns, so a slow one does not hold up the next.
 const SEARCH_WORKERS: usize = 2;
-/// The grid (`grid-cols-8 gap-0.5` in 272px).
-const COLUMNS: usize = 8;
-const CELL: f32 = 34.25;
+/// The grid of `icons.slint`: four cells of 46 px with 6 between them.
+const COLUMNS: usize = 4;
+const CELL: f32 = 52.0;
+const CELL_SPACE: f32 = 6.0;
 /// A group's label (`pt-1 pb-1 text-[10px]`) and the space between it and the grid.
 const GROUP_LABEL: f32 = 23.0;
 const GROUP_GAP: f32 = 8.0;
@@ -781,7 +782,7 @@ impl Shell {
         for item in &picker.items {
             if last != Some(&item.group) {
                 if last.is_some() {
-                    y += if column > 0 { CELL } else { 0.0 } - 2.0 + GROUP_GAP;
+                    y += if column > 0 { CELL } else { 0.0 } - CELL_SPACE + GROUP_GAP;
                 }
                 column = 0;
                 if let Some(group) = &item.group {
@@ -820,7 +821,7 @@ impl Shell {
             column += 1;
         }
         if column > 0 {
-            y += CELL - 2.0;
+            y += CELL - CELL_SPACE;
         }
         ui.set_grid_height(y + 8.0);
         sync_rows(ui.get_groups(), groups, |rows| ui.set_groups(rows));
@@ -921,8 +922,8 @@ impl Shell {
                 let top = -ui.get_scroll();
                 if cell.y < top {
                     ui.set_scroll(-cell.y);
-                } else if cell.y + CELL - 2.0 > top + height {
-                    ui.set_scroll(height - (cell.y + CELL - 2.0));
+                } else if cell.y + CELL - CELL_SPACE > top + height {
+                    ui.set_scroll(height - (cell.y + CELL - CELL_SPACE));
                 }
             }
         }

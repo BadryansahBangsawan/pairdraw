@@ -3,9 +3,7 @@
 
 use pairdraw_mcp_manifest::policy::ToolDescriptor;
 
-use super::{
-    Group, SettingsPage, button, count_of, device, kind, native, on_device, part, row, tr,
-};
+use super::{Group, SettingsPage, button, count_of, device, kind, native, part, row, tr};
 use crate::mcp::{McpRuntimeStatus, default_mcp_root};
 use crate::shell::Shell;
 use crate::shell::language::fill;
@@ -21,6 +19,7 @@ const ACTION_GROUPS: [(&str, &str, &[&str]); 7] = [
         "actionsRead",
         &[
             "analyze",
+            "ask_person",
             "describe",
             "diff",
             "find_nodes",
@@ -107,6 +106,14 @@ fn action_detail(description: &str) -> &str {
     line[..end].trim_end_matches('.')
 }
 
+/// The brand of an assistant's app, as `Agents` in the markup knows it; its own id for one without a logo.
+fn brand_of(client: &str) -> &str {
+    ["claude", "codex", "gemini", "cursor", "omp"]
+        .into_iter()
+        .find(|brand| client.split('-').next() == Some(*brand))
+        .unwrap_or(client)
+}
+
 impl Shell {
     /// Reads what the page shows: the stored switches and the assistants of this computer.
     pub(super) fn prepare_assistants(&mut self) {
@@ -148,7 +155,7 @@ impl Shell {
                 ..Group::part("failure", part::ERROR)
             });
         } else {
-            groups.push(Group::rows("server", "", vec![self.server_row(starting)]));
+            groups.push(self.server_group(starting));
             if self.mcp_needs_restart() && !starting {
                 groups.push(Group {
                     hint: native("restartNotice").to_owned(),
@@ -172,26 +179,52 @@ impl Shell {
         groups
     }
 
-    fn server_row(&self, starting: bool) -> SettingsRowData {
-        let running = self.services_ui.mcp.status == McpRuntimeStatus::Running;
-        let (label, detail) = if starting {
-            (native("assistantsStarting"), String::new())
-        } else if running {
-            (native("assistantsReady"), on_device("assistantsRunning"))
+    pub(super) fn assistants_starting(&self) -> bool {
+        let mcp = &self.services_ui.mcp;
+        mcp.restarting || mcp.status == McpRuntimeStatus::Starting
+    }
+
+    /// The button in the head of the page. A failure and a pending change have a button of their own beside the reason.
+    pub(super) fn assistants_action(&self) -> &'static str {
+        let mcp = &self.services_ui.mcp;
+        if mcp.failure.is_some() || (self.mcp_needs_restart() && !self.assistants_starting()) {
+            ""
+        } else if mcp.status == McpRuntimeStatus::Running || self.assistants_starting() {
+            native("restart")
         } else {
-            (native("assistantsOff"), String::new())
-        };
-        let (value, icon) = if running || starting {
-            (native("restart"), "refresh-cw")
+            native("start")
+        }
+    }
+
+    /// Whether the assistants' server runs, with the logo of each one connected now.
+    fn server_group(&self, starting: bool) -> Group {
+        let mcp = &self.services_ui.mcp;
+        let running = mcp.status == McpRuntimeStatus::Running;
+        let connected = self.connected_agents();
+        let title = if starting {
+            native("assistantsStarting").to_owned()
+        } else if !running {
+            native("assistantsOff").to_owned()
+        } else if connected.is_empty() {
+            native("assistantsReady").to_owned()
         } else {
-            (native("start"), "play")
+            fill(
+                native("assistantsConnected"),
+                &[("count", &connected.len().to_string())],
+            )
         };
-        SettingsRowData {
-            detail: detail.into(),
-            value: value.into(),
-            button_icon: super::icon(icon),
+        Group {
+            title,
+            hint_key: if running && !starting { "on" } else { "" },
             busy: starting,
-            ..row("mcp.restart", kind::BUTTON, "plug", label)
+            rows: connected
+                .iter()
+                .map(|(brand, name)| SettingsRowData {
+                    agent: brand.as_str().into(),
+                    ..row("", kind::LINE, "", name)
+                })
+                .collect(),
+            ..Group::part("server", part::SERVER)
         }
     }
 
@@ -206,6 +239,7 @@ impl Shell {
                 detail: mcp_client_note(status).into(),
                 on: mcp_client_is_on(status),
                 off: mcp_client_is_locked(status, mcp.pending),
+                agent: brand_of(status.id.as_str()).into(),
                 ..row(
                     &format!("client.{}", status.id.as_str()),
                     kind::SWITCH,
@@ -227,7 +261,7 @@ impl Shell {
             }
             .into(),
             button_icon: super::icon("copy"),
-            ..row("mcp.copy", kind::BUTTON, "", native("anotherApp"))
+            ..row("mcp.copy", kind::BUTTON, "plug", native("anotherApp"))
         });
         Group {
             refresh: tr("automation", "mcpClientsRefresh", "Check again").to_owned(),
@@ -262,7 +296,7 @@ impl Shell {
                     ..row(
                         "actions",
                         kind::LINK,
-                        "sliders-horizontal",
+                        "list-checks",
                         SettingsPage::Actions.label(),
                     )
                 },
@@ -273,6 +307,15 @@ impl Shell {
                         kind::SWITCH,
                         "square-dashed",
                         native("onlySelected"),
+                    )
+                },
+                SettingsRowData {
+                    on: self.stored_switch(super::ASK_ON_CANVAS_KEY, true),
+                    ..row(
+                        super::ASK_ON_CANVAS_KEY,
+                        kind::SWITCH,
+                        "message-circle-question",
+                        native("askOnCanvas"),
                     )
                 },
                 SettingsRowData {
@@ -412,6 +455,13 @@ mod tests {
                 .count();
             assert_eq!(groups, 1, "{} ({})", tool.name, tool.effect);
         }
+    }
+
+    #[test]
+    fn an_app_shows_the_logo_of_its_brand() {
+        assert_eq!(brand_of("claude-code"), "claude");
+        assert_eq!(brand_of("gemini-cli"), "gemini");
+        assert_eq!(brand_of("vscode"), "vscode");
     }
 
     #[test]

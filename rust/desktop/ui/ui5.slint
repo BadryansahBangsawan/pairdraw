@@ -1,468 +1,227 @@
-// Milestone 4 slice UI5: the rename dialog for several layers (`RenameSelectionDialog.vue`), the
-// text link editor on the canvas (`TextLinkEditor.vue`) and the way back when Toggle UI hides the
-// editor's chrome (`WorkspacePill.vue`).
+// The rename dialog for several layers, the text link editor on the canvas, and the way back when Toggle UI hides
+// the editor's chrome.
 
 import { Lang } from "language.slint";
-import { Theme } from "shell-theme.slint";
-import { Tip } from "tooltip.slint";
-import { Tokens } from "theme.slint";
-import { U9Button } from "u9.slint";
 import { UI5 } from "ui5-state.slint";
+import { Num } from "number-field.slint";
 import { DialogKeys } from "dialog-keys.slint";
+import { Theme, Type, Radius, Shadow, BodyText, StrongText, SmallText, Button, ButtonKind, RoundButton, Chip, TextField, FieldMessage, FieldSurface,
+    PictureTile, Dialog, DialogHead, DialogButtons, FloatingCard, BrandMark, Island } from "parts/all.slint";
 export { UI5 }
 
-/// A text field in the look of its caller: an inset ring, or a border in the state's colour.
-component Field inherits Rectangle {
-    in property <string> label;
-    in property <string> placeholder;
-    in property <length> text-size: 12px;
-    in property <length> inset: 8px;
-    in property <bool> invalid;
-    in property <bool> select-on-open;
-    in property <InputType> kind: InputType.text;
-    in property <bool> ringed: false;
-    in-out property <string> value <=> input.text;
-    out property <int> cursor: input.cursor-position-byte-offset;
-    out property <int> anchor: input.anchor-position-byte-offset;
-    callback edited();
-    callback accepted();
-    callback cancelled();
-    public function take-focus() { input.focus(); }
-    public function place-caret(at: int) { input.focus(); input.set-selection-offsets(at, at); }
-    border-width: 1px;
-    border-color: root.invalid ? Theme.error : input.has-focus ? Theme.panel-focus : Theme.border;
-    // The app field's `ring-3 ring-inset`.
-    if root.ringed && (root.invalid || input.has-focus): Rectangle {
-        x: 1px;
-        y: 1px;
-        width: parent.width - 2px;
-        height: parent.height - 2px;
-        border-radius: root.border-radius - 1px;
-        border-width: 2px;
-        border-color: root.invalid ? Theme.error : Theme.panel-focus.with-alpha(0.3);
+/// The mark, the document's name and the button that brings the editor's chrome back.
+export component ShowUiPill inherits Island {
+    size: 44px;
+    label: UI5.document-name;
+    VerticalLayout { alignment: center; BrandMark { size: 18px; } }
+    StrongText { max-width: 320px; text: UI5.document-name; accessible-role: AccessibleRole.text; }
+    RoundButton {
+        icon: @image-url("icons/panel-left.svg");
+        label: UI5.show-ui-label;
+        clicked => { UI5.show-ui(); }
     }
-    FocusScope {
-        key-pressed(event) => {
-            if (event.text == Key.Escape) { root.cancelled(); return accept; }
-            reject
-        }
-        input := TextInput {
-            x: root.inset;
-            width: max(0px, parent.width - 2 * root.inset);
-            height: parent.height;
-            vertical-alignment: center;
-            single-line: true;
-            input-type: root.kind;
-            font-family: Theme.font-ui;
-            font-size: root.text-size;
-            letter-spacing: Theme.tracking;
-            color: Theme.surface;
-            selection-background-color: Theme.accent.with-alpha(0.35);
-            selection-foreground-color: Theme.surface;
-            accessible-role: text-input;
-            accessible-label: root.label;
-            accessible-placeholder-text: root.placeholder;
-            init => {
-                if (root.select-on-open) { self.focus(); self.select-all(); }
-            }
-            edited => { root.edited(); }
-            accepted => { root.accepted(); }
-        }
+}
+
+/// What the names become. A token goes in at the caret, which the shared field does not tell.
+component PatternField inherits FieldSurface {
+    public function insert(token: string) {
+        input.put(UI5.rename-insert(token, input.cursor-position-byte-offset, input.anchor-position-byte-offset));
     }
-    if input.text == "" && root.placeholder != "": Text {
-        x: root.inset;
-        width: max(0px, parent.width - 2 * root.inset);
+    height: 38px;
+    focused: input.has-focus;
+    hovered: touch.has-hover;
+    touch := TouchArea { mouse-cursor: text; clicked => { input.focus(); } }
+    input := TextInput {
+        public function put(at: int) { self.focus(); self.set-selection-offsets(at, at); }
+        x: 12px;
+        width: parent.width - 24px;
         height: parent.height;
-        text: root.placeholder;
         vertical-alignment: center;
-        overflow: elide;
+        single-line: true;
+        text <=> UI5.rename-replacement;
         font-family: Theme.font-ui;
-        font-size: root.text-size;
-        letter-spacing: Theme.tracking;
-        color: root.ringed ? Theme.surface.with-alpha(0.5) : Theme.muted;
-        accessible-role: none;
+        font-size: Type.body;
+        font-weight: Theme.weight-semibold;
+        color: Theme.ink;
+        selection-background-color: Theme.accent.with-alpha(0.35);
+        selection-foreground-color: Theme.ink;
+        accessible-role: text-input;
+        accessible-label: Lang.t("rename", "to", "Rename to");
+        edited => { UI5.rename-edited(); }
+        accepted => { UI5.rename-submit(); }
     }
 }
 
-/// `IconButton`: size `sm` is `size-7 rounded-lg`, size `xs` is `size-6 rounded-md`.
-component GlyphButton inherits Rectangle {
-    in property <image> icon;
-    in property <string> label;
-    in property <bool> enabled: true;
-    in property <length> size: 28px;
-    in property <length> icon-size: 14px;
-    callback clicked();
-    width: root.size;
-    height: root.size;
-    border-radius: root.size <= 24px ? Tokens.radius-md : Tokens.radius-lg;
-    background: touch.has-hover && root.enabled ? Theme.hover : transparent;
-    opacity: root.enabled ? 1 : 0.5;
-    accessible-role: button;
-    accessible-label: root.label;
-    accessible-enabled: root.enabled;
-    accessible-action-default => { if (root.enabled) { root.clicked(); } }
-    Image {
-        width: root.icon-size;
-        height: root.icon-size;
-        source: root.icon;
-        colorize: touch.has-hover && root.enabled ? Theme.surface : Theme.muted;
-        accessible-role: none;
-    }
-    touch := TouchArea {
-        enabled: root.enabled;
-        mouse-cursor: pointer;
-        clicked => { root.clicked(); }
-    }
-    Tip { label: root.label; hovered: touch.has-hover; pressed: touch.pressed; enabled: root.enabled; }
+component Labelled inherits VerticalLayout {
+    in property <string> text;
+    spacing: 6px;
+    SmallText { text: root.text; }
+    @children
 }
 
-/// `absolute start-2.5 top-2.5 rounded-xl border bg-panel py-1 ps-1.5 pe-1 gap-2 elevation-card`:
-/// the app icon, the document's name and the button that brings the editor's chrome back.
-export component ShowUiPill inherits Rectangle {
-    width: row.preferred-width;
-    height: 34px;
-    border-radius: Tokens.radius-xl;
-    border-width: 1px;
-    border-color: Theme.border;
-    background: Theme.panel;
-    drop-shadow-color: Theme.card-shadow-color;
-    drop-shadow-blur: Theme.card-shadow-blur;
-    drop-shadow-offset-y: Theme.card-shadow-y;
-    TouchArea {}
-    row := HorizontalLayout {
-        padding-left: 7px;
-        padding-right: 5px;
-        spacing: 8px;
-        VerticalLayout {
-            alignment: center;
-            Image {
-                width: 24px;
-                height: 24px;
-                source: @image-url("icons/app-icon.svg");
-                accessible-role: none;
-            }
-        }
-        Text {
-            max-width: 320px;
-            text: UI5.document-name;
-            vertical-alignment: center;
-            overflow: elide;
-            font-size: 12px;
-            letter-spacing: Theme.tracking;
-            color: Theme.surface;
-            accessible-role: text;
-        }
-        VerticalLayout {
-            alignment: center;
-            padding-left: 4px;
-            GlyphButton {
-                size: 24px;
-                icon: @image-url("icons/panel-left.svg");
-                label: UI5.show-ui-label;
-                clicked => { UI5.show-ui(); }
-            }
-        }
-    }
-}
-
-/// `AppDialogRoot size="sm"`: the names the pattern gives on the left, the pattern on the right.
+/// The pattern above, the names it gives below it.
 export component RenameSelectionDialog inherits Rectangle {
-    background: Theme.black.with-alpha(0.4);
-    TouchArea { clicked => { UI5.rename-cancel(); } }
-    card := Rectangle {
-        width: min(384px, parent.width * 0.92);
-        height: min(column.preferred-height, parent.height * 0.9);
-        x: (parent.width - self.width) / 2;
-        y: (parent.height - self.height) / 2;
-        border-radius: Tokens.radius-dialog;
-        background: Theme.panel;
-        drop-shadow-color: Theme.floating-shadow-color;
-        drop-shadow-blur: Theme.floating-shadow-blur;
-        drop-shadow-offset-y: Theme.floating-shadow-y;
-        clip: true;
-        accessible-role: groupbox;
-        accessible-label: UI5.rename-heading;
-        TouchArea {}
-        DialogKeys {
-        column := VerticalLayout {
-            HorizontalLayout {
-                padding: 12px;
-                padding-left: 16px;
-                padding-right: 16px;
-                spacing: 12px;
-                VerticalLayout {
-                    alignment: start;
-                    horizontal-stretch: 1;
-                    Text {
-                        height: 20px;
-                        text: UI5.rename-heading;
-                        vertical-alignment: center;
-                        overflow: elide;
-                        font-size: 14px;
-                        letter-spacing: Theme.tracking;
-                        font-weight: Theme.weight-semibold;
-                        color: Theme.surface;
-                        accessible-role: text;
-                    }
-                }
-                GlyphButton {
-                    icon: @image-url("icons/x.svg");
-                    icon-size: 16px;
-                    label: Lang.t("common", "close", "Close");
-                    clicked => { UI5.rename-cancel(); }
+    dialog := Dialog {
+        card-width: 440px;
+        label: UI5.rename-heading;
+        dismiss => { UI5.rename-cancel(); }
+        confirm => { if (UI5.rename-can-submit) { UI5.rename-submit(); } }
+        DialogHead {
+            heading: UI5.rename-heading;
+            PictureTile { icon: @image-url("icons/pencil.svg"); }
+        }
+        HorizontalLayout {
+            spacing: 8px;
+            Labelled {
+                text: Lang.t("rename", "match", "Match");
+                TextField {
+                    label: Lang.t("rename", "match", "Match");
+                    focus-on-open: true;
+                    select-all-on-focus: true;
+                    takes-escape: false;
+                    bad: UI5.rename-invalid;
+                    text <=> UI5.rename-match;
+                    edited => { UI5.rename-edited(); }
+                    accepted => { UI5.rename-submit(); }
                 }
             }
-            Rectangle { height: 1px; background: Theme.border; }
-            HorizontalLayout {
-                padding: 16px;
-                spacing: 16px;
-                VerticalLayout {
-                    alignment: start;
-                    width: (card.width - 48px) / 2;
-                    spacing: 6px;
-                    Text { height: 16px; text: Lang.t("rename", "preview", "Preview"); vertical-alignment: center; font-size: 12px; letter-spacing: Theme.tracking; color: Theme.muted; accessible-role: text; }
-                    names := Flickable {
-                        height: min(144px, UI5.rename-names.length * 20px - 4px);
-                        content-height: UI5.rename-names.length * 20px - 4px;
-                        content-width: self.width;
-                        accessible-role: list;
-                        accessible-label: Lang.t("rename", "preview", "Preview");
-                        for name[i] in UI5.rename-names: Text {
-                            y: i * 20px;
-                            width: names.width;
-                            height: 16px;
-                            text: name;
-                            vertical-alignment: center;
-                            overflow: elide;
-                            font-size: 12px;
-                            letter-spacing: Theme.tracking;
-                            color: Theme.surface;
-                            accessible-role: list-item;
-                            accessible-label: name;
-                        }
-                    }
-                }
-                VerticalLayout {
-                    alignment: start;
-                    width: (card.width - 48px) / 2;
-                    spacing: 8px;
-                    VerticalLayout {
-                        spacing: 4px;
-                        Text { height: 16px; text: Lang.t("rename", "match", "Match"); vertical-alignment: center; font-size: 12px; letter-spacing: Theme.tracking; color: Theme.muted; accessible-role: none; }
-                        Field {
-                            height: 32px;
-                            border-radius: 4px;
-                            background: Theme.input;
-                            text-size: 14px;
-                            inset: 9px;
-                            label: Lang.t("rename", "match", "Match");
-                            select-on-open: true;
-                            value <=> UI5.rename-match;
-                            edited => { UI5.rename-edited(); }
-                            accepted => { UI5.rename-submit(); }
-                            cancelled => { UI5.rename-cancel(); }
-                        }
-                    }
-                    VerticalLayout {
-                        spacing: 4px;
-                        Text { height: 16px; text: Lang.t("rename", "to", "Rename to"); vertical-alignment: center; font-size: 12px; letter-spacing: Theme.tracking; color: Theme.muted; accessible-role: none; }
-                        replacement := Field {
-                            height: 32px;
-                            border-radius: 4px;
-                            background: Theme.input;
-                            text-size: 14px;
-                            inset: 9px;
-                            label: Lang.t("rename", "to", "Rename to");
-                            value <=> UI5.rename-replacement;
-                            edited => { UI5.rename-edited(); }
-                            accepted => { UI5.rename-submit(); }
-                            cancelled => { UI5.rename-cancel(); }
-                            public function insert(token: string) {
-                                self.place-caret(UI5.rename-insert(token, self.cursor, self.anchor));
-                            }
-                        }
-                    }
-                    VerticalLayout {
-                        spacing: 4px;
-                        HorizontalLayout {
-                            alignment: start;
-                            spacing: 4px;
-                            U9Button { outline: true; btn-height: 24px; text: Lang.t("rename", "currentName", "Current name"); clicked => { replacement.insert("$&"); } }
-                            U9Button { outline: true; btn-height: 24px; text: Lang.t("rename", "numberAscending", "Number ↑"); clicked => { replacement.insert("$n"); } }
-                        }
-                        HorizontalLayout {
-                            alignment: start;
-                            U9Button { outline: true; btn-height: 24px; text: Lang.t("rename", "numberDescending", "Number ↓"); clicked => { replacement.insert("$N"); } }
-                        }
-                    }
-                    if UI5.rename-numbered: HorizontalLayout {
-                        spacing: 8px;
-                        Text {
-                            horizontal-stretch: 1;
-                            text: UI5.rename-descending ? Lang.t("rename", "stopDescendingAt", "Stop descending at") : Lang.t("rename", "startAscendingFrom", "Start ascending from");
-                            vertical-alignment: center;
-                            wrap: word-wrap;
-                            font-size: 12px;
-                            letter-spacing: Theme.tracking;
-                            color: Theme.muted;
-                            accessible-role: none;
-                        }
-                        Field {
-                            width: 64px;
-                            height: 32px;
-                            border-radius: 4px;
-                            background: Theme.input;
-                            text-size: 14px;
-                            inset: 9px;
-                            kind: InputType.decimal;
-                            label: UI5.rename-descending ? Lang.t("rename", "stopDescendingAt", "Stop descending at") : Lang.t("rename", "startAscendingFrom", "Start ascending from");
-                            value <=> UI5.rename-start;
-                            edited => { UI5.rename-edited(); }
-                            accepted => { UI5.rename-submit(); }
-                            cancelled => { UI5.rename-cancel(); }
-                        }
-                    }
-                    if UI5.rename-invalid: Text {
-                        text: Lang.t("rename", "invalidPattern", "Invalid regular expression");
-                        wrap: word-wrap;
-                        font-size: 12px;
-                        letter-spacing: Theme.tracking;
-                        color: Theme.error;
-                        accessible-role: text;
-                    }
-                }
+            Labelled {
+                text: Lang.t("rename", "to", "Rename to");
+                replacement := PatternField { }
             }
-            Rectangle { height: 1px; background: Theme.border; }
-            HorizontalLayout {
-                padding: 12px;
-                padding-left: 16px;
-                padding-right: 16px;
-                spacing: 8px;
-                alignment: end;
-                U9Button {
-                    btn-height: 32px;
-                    text: Lang.t("common", "cancel", "Cancel");
-                    muted: true;
-                    clicked => { UI5.rename-cancel(); }
-                }
-                U9Button {
-                    btn-height: 32px;
-                    text: Lang.t("rename", "title", "Rename");
-                    primary: true;
-                    enabled: UI5.rename-can-submit;
-                    clicked => { UI5.rename-submit(); }
+        }
+        if UI5.rename-invalid: FieldMessage { text: Lang.t("rename", "invalidPattern", "Invalid regular expression"); }
+        HorizontalLayout {
+            alignment: start;
+            spacing: 6px;
+            Chip { toggle: false; text: Lang.t("rename", "currentName", "Current name"); clicked => { replacement.insert("$&"); } }
+            Chip { toggle: false; text: Lang.t("rename", "numberAscending", "Number ↑"); clicked => { replacement.insert("$n"); } }
+            Chip { toggle: false; text: Lang.t("rename", "numberDescending", "Number ↓"); clicked => { replacement.insert("$N"); } }
+        }
+        if UI5.rename-numbered: HorizontalLayout {
+            spacing: 8px;
+            BodyText {
+                horizontal-stretch: 1;
+                text: UI5.rename-descending ? Lang.t("rename", "stopDescendingAt", "Stop descending at") : Lang.t("rename", "startAscendingFrom", "Start ascending from");
+                color: Theme.ink-2;
+            }
+            TextField {
+                width: 96px;
+                kind: InputType.decimal;
+                label: UI5.rename-descending ? Lang.t("rename", "stopDescendingAt", "Stop descending at") : Lang.t("rename", "startAscendingFrom", "Start ascending from");
+                text <=> UI5.rename-start;
+                edited => { UI5.rename-edited(); }
+                accepted => { UI5.rename-submit(); }
+            }
+        }
+        Rectangle {
+            property <length> all: UI5.rename-names.length * 24px + 16px;
+            height: min(self.all, 160px);
+            border-radius: Radius.card;
+            background: Theme.inset;
+            clip: true;
+            Flickable {
+                content-height: parent.all;
+                content-width: self.width;
+                accessible-role: list;
+                accessible-label: Lang.t("rename", "preview", "Preview");
+                for name[i] in UI5.rename-names: BodyText {
+                    x: 12px;
+                    y: 8px + i * 24px;
+                    width: parent.width - 24px;
+                    height: 24px;
+                    text: name;
+                    accessible-role: AccessibleRole.list-item;
+                    accessible-label: name;
                 }
             }
         }
+        DialogButtons {
+            buttons: [{ text: Lang.t("common", "cancel", "Cancel") }, { text: Lang.t("rename", "title", "Rename"), main: true, disabled: !UI5.rename-can-submit }];
+            chosen(at) => { if (at == 0) { UI5.rename-cancel(); } else { UI5.rename-submit(); } }
         }
     }
 }
 
-/// The link editor: a popover under the text (`side="bottom" align="start" side-offset 6
-/// collision-padding 8`) around the form (`w-72 gap-1.5 p-2`).
+/// The link editor, under the text it belongs to or above it without room there.
 export component TextLinkPopover inherits Rectangle {
     width: 100%;
     height: 100%;
     TouchArea { clicked => { UI5.link-close(); } }
     card := Rectangle {
         property <length> below: UI5.link-bottom + 6px;
-        width: 288px;
-        height: UI5.link-invalid ? 66.5px : 44px;
+        width: 340px;
+        height: UI5.link-invalid ? 80px : 54px;
         x: max(8px, min(UI5.link-x, root.width - self.width - 8px));
         y: max(8px, min(self.below + self.height + 8px <= root.height ? self.below : UI5.link-top - 6px - self.height, root.height - self.height - 8px));
-        border-radius: Tokens.radius-xl;
+        border-radius: Radius.menu;
         background: Theme.panel;
-        drop-shadow-color: Theme.floating-shadow-color;
-        drop-shadow-blur: Theme.floating-shadow-blur;
-        drop-shadow-offset-y: Theme.floating-shadow-y;
+        drop-shadow-color: Shadow.menu-color;
+        drop-shadow-blur: Shadow.menu-blur;
+        drop-shadow-offset-y: Shadow.menu-y;
         accessible-role: groupbox;
         accessible-label: Lang.t("editor", "textLink", "Link");
         TouchArea {}
-        // `ring-1 ring-border`, outside the box.
-        Rectangle {
-            x: -1px;
-            y: -1px;
-            width: parent.width + 2px;
-            height: parent.height + 2px;
-            border-radius: parent.border-radius + 1px;
-            border-width: 1px;
-            border-color: Theme.border;
-        }
         HorizontalLayout {
             x: 8px;
             y: 8px;
             width: parent.width - 16px;
-            height: 28px;
+            height: 38px;
             spacing: 4px;
-            Field {
+            TextField {
                 horizontal-stretch: 1;
-                border-radius: 8px;
-                background: Theme.panel-field-hover;
-                ringed: true;
                 label: Lang.t("editor", "textLinkAddress", "Link address");
                 placeholder: UI5.link-placeholder;
-                invalid: UI5.link-invalid;
-                select-on-open: true;
-                value <=> UI5.link-draft;
+                bad: UI5.link-invalid;
+                focus-on-open: true;
+                select-all-on-focus: true;
+                takes-escape: true;
+                text <=> UI5.link-draft;
                 edited => { UI5.link-edited(); }
                 accepted => { UI5.link-apply(); }
                 cancelled => { UI5.link-close(); }
             }
-            GlyphButton {
-                y: 2px;
-                size: 24px;
-                icon: @image-url("icons/external-link.svg");
-                label: Lang.t("editor", "openTextLink", "Open link");
-                enabled: UI5.link-followable;
-                clicked => { UI5.link-follow(); }
+            VerticalLayout {
+                alignment: center;
+                RoundButton {
+                    icon: @image-url("icons/external-link.svg");
+                    label: Lang.t("editor", "openTextLink", "Open link");
+                    enabled: UI5.link-followable;
+                    clicked => { UI5.link-follow(); }
+                }
             }
-            if UI5.link-linked: GlyphButton {
-                y: 2px;
-                size: 24px;
-                icon: @image-url("icons/unlink.svg");
-                label: Lang.t("editor", "removeTextLink", "Remove link");
-                clicked => { UI5.link-remove(); }
+            if UI5.link-linked: VerticalLayout {
+                alignment: center;
+                RoundButton {
+                    icon: @image-url("icons/unlink.svg");
+                    label: Lang.t("editor", "removeTextLink", "Remove link");
+                    clicked => { UI5.link-remove(); }
+                }
             }
             VerticalLayout {
                 alignment: center;
-                U9Button {
-                    btn-height: 24px;
+                Button {
+                    size: 34px;
+                    kind: ButtonKind.primary;
                     text: Lang.t("panels", "applyShaderPreset", "Apply");
-                    primary: true;
                     clicked => { UI5.link-apply(); }
                 }
             }
         }
-        if UI5.link-invalid: Text {
-            x: 8px;
-            y: 42px;
-            width: parent.width - 16px;
-            height: 16.5px;
+        if UI5.link-invalid: FieldMessage {
+            x: 14px;
+            y: 52px;
+            width: parent.width - 28px;
             text: Lang.t("editor", "textLinkInvalid", "Use a web address or an email address.");
-            vertical-alignment: center;
-            font-size: 11px;
-            letter-spacing: Theme.tracking;
-            color: Theme.error;
-            accessible-role: text;
         }
     }
 }
 
-/// `rounded-card bg-panel ring-1 ring-border elevation-card`: the ring falls outside the surface,
-/// over the canvas and the shadow, so it also shows in the light theme.
+/// A card that floats over the canvas.
 export component CardSurface inherits Rectangle {
     background: Theme.panel;
-    border-radius: Tokens.radius-card;
-    drop-shadow-color: Theme.card-shadow-color;
-    drop-shadow-blur: Theme.card-shadow-blur;
-    drop-shadow-offset-y: Theme.card-shadow-y;
-    Rectangle {
-        x: -1px;
-        y: -1px;
-        width: root.width + 2px;
-        height: root.height + 2px;
-        border-radius: root.border-radius + 1px;
-        border-width: 1px;
-        border-color: Theme.border;
-    }
+    border-radius: Radius.panel;
+    drop-shadow-color: Shadow.island-color;
+    drop-shadow-blur: Shadow.island-blur;
+    drop-shadow-offset-y: Shadow.island-y;
 }

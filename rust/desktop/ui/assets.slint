@@ -1,0 +1,250 @@
+// The Assets tab: the components of this file and of the libraries it uses, and the libraries themselves.
+
+import { Lang } from "language.slint";
+import { Theme, Type, Radius, Space } from "theme.slint";
+import { U9, AssetItemData, AssetGroupData } from "u9.slint";
+import {
+    Press, BodyText, StrongText, SmallText, Glyph, RoundButton, Button, ButtonKind, SearchField, SectionHead, PictureTile, Spinner, EmptyState,
+    FailureNote,
+} from "parts/all.slint";
+
+/// A library this file uses: `3 changes` with an Update, or `Up to date`.
+export struct AssetLibraryData {
+    id: string,
+    name: string,
+    detail: string,
+    changes: int,
+}
+
+/// What the tab shows beside the `U9` state; `src/shell/assets_panel.rs` fills it.
+export global AssetsUi {
+    in-out property <int> count;
+    in-out property <[AssetLibraryData]> libraries;
+    in-out property <string> updating;
+    callback update(string);
+}
+
+/// A component: pressed it opens its details, dragged it goes to the canvas, Enter puts it there.
+component AssetTile inherits Rectangle {
+    in property <AssetItemData> asset;
+    in property <bool> list;
+    property <bool> dragging;
+    property <bool> on: focus.has-focus || U9.inserting-id == root.asset.id;
+    height: root.list ? 48px : 128px;
+    min-width: 0px;
+    preferred-width: 0px;
+    horizontal-stretch: 1;
+    border-radius: Radius.card;
+    background: root.list && touch.has-hover ? Theme.inset : transparent;
+    accessible-role: button;
+    accessible-label: root.asset.name;
+    accessible-description: root.asset.variant-summary;
+    accessible-action-default => { U9.open-details(root.asset.id); }
+    focus := FocusScope {
+        focus-on-click: false;
+        key-pressed(event) => {
+            if (event.text != Key.Return && event.text != Key.Space) { return reject; }
+            if (event.modifiers.meta || event.modifiers.control) { U9.open-details(root.asset.id); } else { U9.insert-asset(root.asset.id); }
+            accept
+        }
+    }
+    picture := Rectangle {
+        x: root.list ? 6px : 0px;
+        y: root.list ? 6px : 0px;
+        width: root.list ? 36px : root.width;
+        height: root.list ? 36px : 84px;
+        border-radius: root.list ? 11px : Radius.card;
+        border-width: root.on ? 2px : 0px;
+        border-color: Theme.ink;
+        background: touch.has-hover ? Theme.selected : Theme.inset;
+        if root.asset.has-thumb: Image {
+            width: parent.width - (root.list ? 6px : 20px);
+            height: parent.height - (root.list ? 6px : 18px);
+            source: root.asset.thumb;
+            image-fit: contain;
+            accessible-role: AccessibleRole.none;
+        }
+        if !root.asset.has-thumb: Glyph { size: root.list ? 16px : 22px; source: root.asset.is-set ? @image-url("icons/layout-template.svg") : @image-url("icons/component.svg"); }
+        if root.asset.has-library-badge && !root.list: Glyph { x: parent.width - 22px; y: 8px; size: 13px; source: @image-url("icons/library.svg"); }
+    }
+    StrongText {
+        x: root.list ? 52px : 4px;
+        y: root.list ? (root.asset.variant-summary == "" ? 15px : 7px) : 91px;
+        width: root.width - self.x - (root.list ? 40px : 4px);
+        height: 17px;
+        text: root.asset.name;
+    }
+    SmallText {
+        x: root.list ? 52px : 4px;
+        y: root.list ? 24px : 108px;
+        width: root.width - self.x - (root.list ? 40px : 4px);
+        height: 16px;
+        text: root.asset.variant-summary;
+    }
+    touch := TouchArea {
+        mouse-cursor: pointer;
+        pointer-event(event) => {
+            if (event.kind == PointerEventKind.down && event.button == PointerEventButton.right) {
+                U9.open-asset-menu(root.asset.id, root.asset.is-remote, self.absolute-position.x + self.mouse-x, self.absolute-position.y + self.mouse-y);
+            } else if (event.kind == PointerEventKind.up && event.button == PointerEventButton.left) {
+                if (root.dragging) {
+                    root.dragging = false;
+                    U9.drag-end(self.absolute-position.x + self.mouse-x, self.absolute-position.y + self.mouse-y);
+                } else if (self.has-hover) {
+                    U9.open-details(root.asset.id);
+                }
+            } else if (event.kind == PointerEventKind.cancel && root.dragging) {
+                root.dragging = false;
+                U9.drag-end(-100px, -100px);
+            }
+        }
+        moved => {
+            if (!self.pressed) { return; }
+            if (!root.dragging && (abs(self.mouse-x - self.pressed-x) > 4px || abs(self.mouse-y - self.pressed-y) > 4px)) {
+                root.dragging = true;
+                U9.drag-start(root.asset.id, root.asset.name, self.absolute-position.x + self.mouse-x, self.absolute-position.y + self.mouse-y);
+            }
+            if (root.dragging) { U9.drag-move(self.absolute-position.x + self.mouse-x, self.absolute-position.y + self.mouse-y); }
+        }
+    }
+    if focus.has-focus && root.list: Rectangle { border-radius: Radius.card; border-width: 2px; border-color: Theme.accent; }
+    insert := RoundButton {
+        visible: root.list;
+        x: root.width - 34px;
+        size: 28px;
+        tab-stop: false;
+        opacity: touch.has-hover || self.hovered ? 1 : 0;
+        icon: @image-url("icons/plus.svg");
+        label: Lang.t("commands", "createInstance", "Create instance");
+        busy: U9.inserting-id == root.asset.id;
+        clicked => { U9.insert-asset(root.asset.id); }
+    }
+}
+
+export component AssetsPanel inherits VerticalLayout {
+    property <bool> searching: U9.query != "";
+    property <bool> bare: !U9.assets-loading && U9.assets-error == "" && U9.asset-groups.length == 0;
+    padding-left: Space.panel;
+    padding-right: Space.panel;
+    spacing: Space.panel;
+    accessible-role: groupbox;
+    accessible-label: Lang.t("panels", "assets", "Assets");
+    SearchField {
+        label: Lang.t("panels", "searchLocalComponents", "Search local components");
+        placeholder: AssetsUi.count > 0 ? Lang.fill(Lang.count("native", "panelSearchComponents", AssetsUi.count, "Search {count} components"), ["count", AssetsUi.count])
+            : Lang.t("panels", "searchLocalComponents", "Search local components");
+        text <=> U9.query;
+        edited(text) => { if (text == "") { U9.clear-query(); } else { U9.query-edited(text); } }
+    }
+    Flickable {
+        vertical-stretch: 1;
+        mouse-drag-pan-enabled: false;
+        content-width: self.width;
+        content-height: body.preferred-height;
+        // A search leaves no gap at the end.
+        property <length> last: min(0px, self.height - self.content-height);
+        changed last => { if (self.content-y < self.last) { self.content-y = self.last; } }
+        body := VerticalLayout {
+            width: parent.width;
+            padding-left: 2px;
+            padding-right: 2px;
+            padding-bottom: 8px;
+            spacing: 14px;
+            alignment: start;
+            if U9.assets-loading: HorizontalLayout {
+                height: 40px;
+                alignment: center;
+                spacing: 8px;
+                VerticalLayout { alignment: center; Spinner { } }
+                BodyText { text: Lang.t("panels", "loading", "Loading…"); accessible-role: AccessibleRole.text; }
+            }
+            if !U9.assets-loading && U9.assets-error != "": FailureNote {
+                text: U9.assets-error;
+                action: Lang.t("ai", "retryRequest", "Retry");
+                act => { U9.retry-refresh(); }
+            }
+            for group[at] in U9.asset-groups: VerticalLayout {
+                spacing: 10px;
+                SectionHead {
+                    text: group.page-name;
+                    if at == 0: VerticalLayout {
+                        alignment: center;
+                        RoundButton {
+                            size: 24px;
+                            icon-size: 14px;
+                            icon: U9.asset-view == "grid" ? @image-url("icons/list.svg") : @image-url("icons/layout-grid.svg");
+                            label: U9.asset-view == "grid" ? Lang.t("panels", "listView", "List view") : Lang.t("panels", "gridView", "Grid view");
+                            clicked => { U9.set-view(U9.asset-view == "grid" ? "list" : "grid"); }
+                        }
+                    }
+                    SmallText { text: group.items.length; }
+                }
+                if U9.asset-view == "grid": VerticalLayout {
+                    spacing: 6px;
+                    for row in group.grid-rows: HorizontalLayout {
+                        spacing: 8px;
+                        AssetTile { asset: row.left; }
+                        if row.has-right: AssetTile { asset: row.right; }
+                        if !row.has-right: Rectangle { horizontal-stretch: 1; preferred-width: 0px; }
+                    }
+                }
+                if U9.asset-view == "list": VerticalLayout {
+                    spacing: 2px;
+                    for item in group.items: AssetTile { list: true; asset: item; }
+                }
+            }
+            if root.bare: EmptyState {
+                icon: root.searching ? @image-url("icons/search-x.svg") : @image-url("icons/component.svg");
+                text: root.searching ? Lang.t("panels", "noComponentsFound", "No components found") : Lang.t("panels", "noLocalComponents", "No local components");
+                action: root.searching ? Lang.t("native", "clearSearch", "Clear search") : "";
+                main: false;
+                act => { U9.clear-query(); }
+            }
+            if !root.searching: VerticalLayout {
+                spacing: 8px;
+                SectionHead {
+                    text: Lang.t("native", "panelLibraries", "Libraries");
+                    VerticalLayout {
+                        alignment: center;
+                        RoundButton {
+                            size: 24px;
+                            icon-size: 14px;
+                            icon: @image-url("icons/plus.svg");
+                            label: U9.update-count > 0 ? Lang.t("panels", "reviewLibraryUpdates", "Review library updates") : Lang.t("panels", "manageLibraries", "Manage libraries");
+                            clicked => { U9.open-libraries(); }
+                        }
+                    }
+                }
+                for library in AssetsUi.libraries: Press {
+                    height: 56px;
+                    border-radius: Radius.card;
+                    background: self.hovered ? Theme.selected : Theme.inset;
+                    label: library.name + ", " + library.detail;
+                    clicked => { U9.open-libraries(); }
+                    HorizontalLayout {
+                        padding-left: 10px;
+                        padding-right: 10px;
+                        spacing: 10px;
+                        VerticalLayout { alignment: center; PictureTile { size: 36px; on-inset: true; icon: @image-url("icons/library.svg"); } }
+                        VerticalLayout {
+                            horizontal-stretch: 1;
+                            alignment: center;
+                            StrongText { min-width: 30px; text: library.name; }
+                            SmallText { min-width: 30px; text: library.detail; }
+                        }
+                        if library.changes > 0: VerticalLayout {
+                            alignment: center;
+                            Button {
+                                size: 30px;
+                                kind: ButtonKind.primary;
+                                text: Lang.t("panels", "updateLibraryAsset", "Update");
+                                busy: AssetsUi.updating == library.id;
+                                clicked => { AssetsUi.update(library.id); }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}

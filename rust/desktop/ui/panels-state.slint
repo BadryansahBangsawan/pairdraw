@@ -1,0 +1,585 @@
+// What the panels at the sides show and what their controls send; `rust/desktop/src/shell/panels.rs` owns both.
+
+import { Lang } from "language.slint";
+import { Frame } from "frame.slint";
+
+/// A page row (`PagesPanel.vue`).
+export struct PageRowData {
+    id: string,
+    name: string,
+    current: bool,
+    editing: bool,
+    /// An empty page named with dashes: a line between groups of pages.
+    divider: bool,
+    /// Where the row starts and how tall it is.
+    top: length,
+    height: length,
+}
+
+/// The top-level row pinned over the layer list, and how far the next one pushes it up.
+export struct StickyRow {
+    index: int,
+    offset: length,
+}
+
+/// A visible row of the layer tree (`visibleLayerRows`).
+export struct LayerRowData {
+    id: string,
+    name: string,
+    /// 1 for a top-level layer.
+    level: int,
+    icon: image,
+    has-children: bool,
+    expanded: bool,
+    selected: bool,
+    visible: bool,
+    locked: bool,
+    editing: bool,
+    /// The row's accessible name: the name followed by its buttons' names, as Chromium computes
+    /// a `treeitem`'s name from its content.
+    label: string,
+    lock-label: string,
+    hide-label: string,
+    /// The glyph's colour: 0 the text's, 1 a component's, 2 a slot's.
+    icon-tone: int,
+    /// The agent at work in the layer (`Agents` in `theme.slint`), or nothing.
+    agent: string,
+}
+
+/// A fill or stroke paint row (`PaintRow`).
+export struct PaintRowData {
+    index: int,
+    /// 0 solid, 1 gradient, 2 mesh, 3 image.
+    kind: int,
+    swatch: color,
+    /// A picture of a paint that is not one colour; empty for a solid one.
+    preview: image,
+    hex: string,
+    opacity: string,
+    visible: bool,
+    kind-label: string,
+    blend-label: string,
+}
+
+export struct EffectRowData {
+    index: int,
+    label: string,
+    visible: bool,
+    expanded: bool,
+    is-shadow: bool,
+    is-shader: bool,
+    is-noise: bool,
+    is-texture: bool,
+    /// 0 mono, 1 duo, 2 multi.
+    noise-type: int,
+    size: string,
+    size-y: string,
+    density: string,
+    noise-opacity: string,
+    has-second: bool,
+    second-swatch: color,
+    second-hex: string,
+    second-opacity: string,
+    /// A texture stays inside its layer's shape.
+    clips: bool,
+    blend-label: string,
+    offset-x: string,
+    offset-y: string,
+    radius: string,
+    spread: string,
+    swatch: color,
+    hex: string,
+    opacity: string,
+}
+
+export struct GridTrackRowData {
+    axis: string,
+    index: int,
+    prefix: string,
+    value: string,
+    suffix: string,
+    /// 0 FR, 1 FIXED, 2 AUTO.
+    sizing: int,
+    sizing-label: string,
+}
+
+export struct SelectionColorRowData {
+    index: int,
+    swatch: color,
+    hex: string,
+    opacity: string,
+}
+
+export struct VarModeAppliedRowData {
+    col-id: string,
+    col-name: string,
+    mode-name: string,
+}
+
+export struct FramePresetItemData {
+    id: string,
+    name: string,
+    size: string,
+}
+
+export struct FramePresetCategoryData {
+    id: string,
+    label: string,
+    open: bool,
+    presets: [FramePresetItemData],
+}
+
+export struct FontAxisRowData {
+    tag: string,
+    label: string,
+    min: float,
+    max: float,
+    step: float,
+    value: float,
+    value-text: string,
+    is-opsz: bool,
+    optical-auto: bool,
+}
+
+export struct LayoutGridRowData {
+    index: int,
+    /// 0 GRID, 1 COLUMNS, 2 ROWS.
+    pattern: int,
+    summary: string,
+    visible: bool,
+    expanded: bool,
+    count: string,
+    align-label: string,
+    is-stretch: bool,
+    section-size: string,
+    offset: string,
+    gutter: string,
+    swatch: color,
+    hex: string,
+    opacity: string,
+}
+
+export struct ExportRowData {
+    index: int,
+    scale: string,
+    format: string,
+    quality: string,
+    supports-scale: bool,
+    supports-quality: bool,
+    is-html: bool,
+}
+
+/// What the sidebar shows and what its controls send; `shell/panels.rs` owns both.
+export global Panels {
+    in-out property <bool> open <=> Frame.left-open;
+    /// The left panel's tab: "file", "assets" or "agents".
+    in-out property <string> view: "file";
+    in-out property <string> view-group-label: Lang.t("panels", "leftPanelView", "Left panel view");
+    in-out property <string> layers-label: Lang.t("panels", "layers", "Layers");
+    in-out property <string> assets-label: Lang.t("panels", "assets", "Assets");
+    in-out property <string> design-label: Lang.t("panels", "design", "Design");
+    in-out property <string> code-label: Lang.t("panels", "code", "Code");
+    in-out property <string> lint-label: Lang.t("designCheck", "tab", "Lint");
+
+    // Pages.
+    in-out property <[PageRowData]> pages;
+    in-out property <string> pages-label: Lang.t("pages", "pages", "Pages");
+    in-out property <string> add-page-label: Lang.t("panels", "addPage", "Add page");
+    in-out property <string> page-name-label: Lang.t("pages", "pageNameLabel", "Page name");
+    in-out property <string> rename-label: Lang.t("pages", "rename", "Rename");
+    in-out property <string> delete-label: Lang.t("pages", "delete", "Delete");
+
+    /// The page in front, and `3 pages`.
+    in-out property <string> page-name;
+    in-out property <string> page-count-label;
+    /// How high the rows of all pages are.
+    in-out property <length> pages-height;
+    /// The list of pages stands over the layers; folded, one row names the page in front.
+    in-out property <bool> pages-open: true;
+
+    // Layers.
+    in-out property <[LayerRowData]> layers;
+    /// Only the layers whose name holds this, with the layers they lie in.
+    in-out property <string> layers-query;
+    in-out property <bool> layers-searching;
+    callback search-layers(string);
+    in-out property <string> layer-name-label: Lang.t("rename", "layerName", "Layer name");
+    in-out property <string> expand-label: Lang.t("variables", "expand", "Expand");
+    in-out property <length> layers-scroll;
+    in-out property <length> layers-scroll-x;
+    /// Counts up with the rows, for `sticky-row`.
+    in-out property <int> layers-seq;
+    /// How far the deepest row's indent reaches past the second level.
+    in-out property <length> layers-extra-width;
+    /// Counts up to bring the row `reveal-*` names into view.
+    in-out property <int> reveal-request;
+    in-out property <int> reveal-index: -1;
+    in-out property <int> reveal-level;
+    in-out property <string> reveal-name;
+    /// The row the arrow keys are on.
+    in-out property <string> focused-layer;
+    /// `stickyTopLevelRow(rows, scrollTop, rowHeight)`; the index is -1 when nothing is pinned.
+    pure callback sticky-row(length, int) -> StickyRow;
+    /// A key of the tree: 0 down, 1 up, 2 right, 3 left, 4 first, 5 last, 6 pick. False when the
+    /// canvas should have it.
+    callback layer-key(int) -> bool;
+    /// The line a page dropped at this height would land on.
+    pure callback page-drop-line(length) -> length;
+
+    // Design panel: 0 nothing selected (page), 1 one layer, 2 several.
+    in-out property <int> design-mode;
+    in-out property <string> header-name;
+    /// Whether a variable mode can be chosen for the selection, or for the page.
+    in-out property <bool> has-mode-choices;
+    /// The one selected layer, whose name the header shows; empty for none or several.
+    in-out property <string> heading-id;
+    /// The layer whose name is open for typing in the header, and the text typed so far.
+    in-out property <string> heading-editing;
+    in-out property <string> heading-draft;
+    in-out property <string> header-type;
+    in-out property <image> header-icon;
+    in-out property <string> mask-label: Lang.t("commands", "useAsMask", "Use as mask");
+    in-out property <bool> show-position;
+    in-out property <bool> show-layout;
+    /// The selection's texts' resizing (`TextResizingControl`): 0 auto width, 1 auto height,
+    /// 2 fixed, -1 mixed; hidden without texts.
+    in-out property <bool> show-text-resize;
+    in-out property <bool> fills-mixed;
+    in-out property <bool> strokes-mixed;
+    in-out property <bool> effects-mixed;
+    in-out property <int> text-resize: -1;
+    /// Several layers: `SelectionLayoutSection`'s width and height side by side.
+    in-out property <bool> multi-layout;
+    /// `Hug` or `Fill` beside a size that follows its content or its parent, else empty.
+    in-out property <string> width-sizing;
+    in-out property <string> height-sizing;
+    in-out property <bool> show-appearance;
+    in-out property <bool> show-typography;
+    in-out property <bool> show-fill;
+    in-out property <bool> show-stroke;
+    in-out property <bool> show-effects;
+    in-out property <bool> show-radius;
+    in-out property <bool> independent-corners;
+    in-out property <bool> show-layout-grids;
+    in-out property <bool> layout-grids-mixed;
+    in-out property <[LayoutGridRowData]> layout-grids;
+    in-out property <string> x;
+    in-out property <string> y;
+    in-out property <string> rotation;
+    in-out property <string> width;
+    in-out property <string> height;
+    in-out property <bool> auto-layout;
+    /// 0 freeform, 1 vertical, 2 horizontal, 3 grid.
+    in-out property <int> layout-flow;
+    in-out property <string> gap;
+    in-out property <string> gap-label: Lang.t("panels", "verticalGap", "Vertical gap");
+    in-out property <string> pad-h;
+    in-out property <string> pad-v;
+    in-out property <bool> clip;
+    in-out property <bool> ratio-locked;
+    in-out property <bool> layer-visible: true;
+    in-out property <string> blend: Lang.t("panels", "blendModePassThrough", "Pass through");
+    in-out property <string> opacity;
+    in-out property <string> radius;
+    in-out property <string> radius-tl;
+    in-out property <string> radius-tr;
+    in-out property <string> radius-bl;
+    in-out property <string> radius-br;
+    in-out property <string> corner-smoothing;
+    in-out property <string> font-family;
+    in-out property <string> font-weight;
+    in-out property <string> font-size;
+    in-out property <string> line-height;
+    in-out property <string> letter-spacing;
+    /// 0 left, 1 center, 2 right, 3 justified.
+    in-out property <int> text-align;
+    in-out property <[PaintRowData]> fills;
+    in-out property <[PaintRowData]> strokes;
+    in-out property <string> stroke-weight;
+    in-out property <[EffectRowData]> effects;
+    in-out property <[ExportRowData]> exports;
+    in-out property <color> page-swatch;
+    in-out property <string> page-hex;
+    in-out property <string> page-opacity;
+    in-out property <length> design-scroll;
+
+    // Lane DP parity properties (frame preset, constraints, full auto layout, grid, size limits,
+    // selection layout, alignment/boolean actions, polygon/star/arc, mask, selection colors,
+    // shared styles, stroke/effect/typography extensions, variable binding states, document).
+    in-out property <string> doc-compression: Lang.t("panels", "compressionFast", "Fast");
+    in-out property <[VarModeAppliedRowData]> applied-var-modes;
+    in-out property <bool> show-frame-preset;
+    in-out property <string> frame-preset: Lang.t("panels", "framePresetCustom", "Custom");
+    in-out property <bool> show-bool-ops;
+    in-out property <bool> in-auto-layout;
+    in-out property <bool> ignores-auto-layout;
+    in-out property <bool> can-tidy;
+    in-out property <bool> show-constraints;
+    in-out property <int> constraint-h;
+    in-out property <int> constraint-v;
+    in-out property <string> constraint-h-label: Lang.t("panels", "constraintLeft", "Left");
+    in-out property <string> constraint-v-label: Lang.t("panels", "constraintTop", "Top");
+    in-out property <bool> show-flow;
+    in-out property <bool> show-clip;
+    in-out property <bool> is-flex-layout;
+    in-out property <bool> is-grid-layout;
+    in-out property <bool> layout-wrap;
+    in-out property <string> layout-dir-label: Lang.t("panels", "auto", "Auto");
+    in-out property <int> layout-align-cell;
+    in-out property <int> gap-mode;
+    in-out property <string> cross-gap;
+    in-out property <bool> first-on-top;
+    in-out property <string> wrap-align-label: Lang.t("panels", "wrapAlignAuto", "Auto");
+    in-out property <bool> individual-padding;
+    in-out property <string> pad-t;
+    in-out property <string> pad-r;
+    in-out property <string> pad-b;
+    in-out property <string> pad-l;
+    in-out property <bool> strokes-in-layout;
+    in-out property <[GridTrackRowData]> grid-cols;
+    in-out property <[GridTrackRowData]> grid-rows;
+    in-out property <string> grid-col-gap;
+    in-out property <string> grid-row-gap;
+    in-out property <bool> is-grid-child;
+    in-out property <string> grid-col-start;
+    in-out property <string> grid-row-start;
+    in-out property <string> grid-col-span;
+    in-out property <string> grid-row-span;
+    in-out property <string> grid-child-align-h: Lang.t("panels", "auto", "Auto");
+    in-out property <string> grid-child-align-v: Lang.t("panels", "auto", "Auto");
+    in-out property <bool> has-min-w;
+    in-out property <bool> has-max-w;
+    in-out property <bool> has-min-h;
+    in-out property <bool> has-max-h;
+    in-out property <string> min-w;
+    in-out property <string> max-w;
+    in-out property <string> min-h;
+    in-out property <string> max-h;
+    in-out property <bool> has-missing-limit;
+    in-out property <bool> sel-show-flow;
+    in-out property <bool> sel-show-clip;
+    in-out property <int> sel-clip-state;
+    in-out property <bool> sel-show-spacing;
+    in-out property <bool> sel-spacing-h;
+    in-out property <string> sel-spacing;
+    in-out property <bool> show-point-count;
+    in-out property <bool> show-star-ratio;
+    in-out property <string> point-count;
+    in-out property <string> star-ratio;
+    in-out property <bool> show-arc;
+    in-out property <string> arc-start;
+    in-out property <string> arc-sweep;
+    in-out property <string> arc-ratio;
+    in-out property <bool> show-mask;
+    in-out property <string> mask-type-label: Lang.t("panels", "maskTypeAlpha", "Alpha");
+    in-out property <string> stroke-align-label: Lang.t("panels", "strokeAlignCenter", "Center");
+    in-out property <bool> stroke-sides-offered;
+    in-out property <bool> stroke-sides-open;
+    in-out property <string> stroke-top;
+    in-out property <string> stroke-right;
+    in-out property <string> stroke-bottom;
+    in-out property <string> stroke-left;
+    in-out property <bool> stroke-dashed;
+    in-out property <string> stroke-dash;
+    in-out property <string> stroke-gap;
+    in-out property <string> stroke-cap-label: Lang.t("panels", "strokeCapButt", "Butt cap");
+    in-out property <string> stroke-join-label: Lang.t("panels", "strokeJoinMiter", "Miter join");
+    in-out property <string> stroke-miter-limit: "4";
+    in-out property <bool> stroke-settings-open;
+    in-out property <string> text-dir-label: Lang.t("panels", "auto", "Auto");
+    in-out property <int> text-valign;
+    in-out property <bool> text-bold;
+    in-out property <bool> text-italic;
+    in-out property <bool> text-underline;
+    in-out property <bool> text-strikethrough;
+    in-out property <string> text-case-label: Lang.t("panels", "textCaseOriginal", "Original");
+    in-out property <string> text-trunc-label: Lang.t("panels", "truncationDisabled", "Disabled");
+    in-out property <bool> text-trunc-ending;
+    in-out property <string> text-max-lines: "1";
+    in-out property <bool> text-hanging-list;
+    in-out property <string> text-list-spacing: "0";
+    in-out property <string> text-paragraph-spacing: "0";
+    in-out property <string> text-paragraph-indent: "0";
+    in-out property <string> active-tool: "SELECT";
+    in-out property <[FramePresetCategoryData]> frame-preset-categories;
+    in-out property <bool> show-scale-section;
+    in-out property <string> scale-width: "0";
+    in-out property <string> scale-height: "0";
+    in-out property <string> scale-factor: "1";
+    in-out property <int> scale-anchor: 0;
+    in-out property <bool> radius-disabled;
+    in-out property <[FontAxisRowData]> font-axes;
+    in-out property <bool> line-height-auto;
+    in-out property <int> text-list-type;
+    in-out property <bool> bound-font-family;
+    in-out property <bool> bound-line-height;
+    in-out property <bool> bound-letter-spacing;
+    in-out property <string> letter-spacing-suffix: "%";
+    in-out property <bool> fill-style-visible;
+    in-out property <bool> fill-style-has;
+    in-out property <string> fill-style-label: Lang.t("panels", "none", "None");
+    in-out property <bool> fill-style-can-create;
+    in-out property <bool> stroke-style-visible;
+    in-out property <bool> stroke-style-has;
+    in-out property <string> stroke-style-label: Lang.t("panels", "none", "None");
+    in-out property <bool> stroke-style-can-create;
+    in-out property <bool> effect-style-visible;
+    in-out property <bool> effect-style-has;
+    in-out property <string> effect-style-label: Lang.t("panels", "none", "None");
+    in-out property <bool> effect-style-can-create;
+    in-out property <bool> text-style-visible;
+    in-out property <string> text-style-label: Lang.t("panels", "none", "None");
+    in-out property <bool> text-style-can-edit;
+    in-out property <bool> text-style-can-create;
+    in-out property <bool> grid-style-visible;
+    in-out property <string> grid-style-label: Lang.t("panels", "none", "None");
+    in-out property <bool> grid-style-can-edit;
+    in-out property <bool> grid-style-can-create;
+    /// `targets.length === 1`: one layer's guides have a style field.
+    in-out property <bool> grid-style-single;
+    in-out property <string> creating-style-kind;
+    in-out property <bool> show-selection-colors;
+    in-out property <[SelectionColorRowData]> selection-colors;
+    in-out property <bool> bound-opacity;
+    in-out property <bool> bound-width;
+    in-out property <bool> bound-height;
+    in-out property <bool> bound-radius;
+    in-out property <bool> bound-radius-tl;
+    in-out property <bool> bound-radius-tr;
+    in-out property <bool> bound-radius-bl;
+    in-out property <bool> bound-radius-br;
+    /// The padding and gap fields under the pointer and with the caret
+    /// (`setLayoutSpacingPreview`). Either leaving hides the bands, but not once the next one has
+    /// them.
+    property <string> spacing-hover;
+    property <string> spacing-focus;
+    callback spacing-preview(bool);
+    /// Counts up to put the caret into the gap of the layout picture.
+    in-out property <int> spacing-request;
+    public function spacing-hovered(area: string, on: bool) {
+        if (on) {
+            root.spacing-hover = area;
+            root.spacing-preview(true);
+        } else if (root.spacing-hover == area) {
+            root.spacing-hover = "";
+            root.spacing-preview(false);
+        }
+    }
+    public function spacing-focused(field: string, on: bool) {
+        if (on) {
+            root.spacing-focus = field;
+            root.spacing-preview(true);
+        } else if (root.spacing-focus == field) {
+            root.spacing-focus = "";
+            root.spacing-preview(false);
+        }
+    }
+    in-out property <bool> bound-gap;
+    in-out property <bool> bound-cross-gap;
+    in-out property <bool> bound-pad-h;
+    in-out property <bool> bound-pad-v;
+    in-out property <bool> bound-pad-t;
+    in-out property <bool> bound-pad-r;
+    in-out property <bool> bound-pad-b;
+    in-out property <bool> bound-pad-l;
+    in-out property <bool> bound-font-size;
+    in-out property <bool> bound-min-w;
+    in-out property <bool> bound-max-w;
+    in-out property <bool> bound-min-h;
+    in-out property <bool> bound-max-h;
+
+    // Colour picker (`FillPicker`).
+    in-out property <bool> picker-open;
+    in-out property <length> picker-y;
+    /// The swatch a picker over Settings opened from.
+    in-out property <length> picker-x;
+    in-out property <length> picker-size;
+
+    // Font picker (`FontPicker`).
+    /// How far the list starts scrolled, so the chosen family shows first.
+
+    callback choose-view(string);
+    callback page-click(string);
+    callback page-rename-start(string);
+    callback page-rename(string, string);
+    callback rename-cancel();
+    callback add-page();
+    callback delete-page(string);
+    /// A page row dropped at `y` in the list's content (px from the first row's top).
+    callback page-drop(string, float);
+    /// A right click on a page or layer row, at a place in the window.
+    callback page-context(string, length, length);
+    callback layer-context(string, length, length);
+    callback layer-click(string, bool, bool);
+    callback layer-rename-start(string);
+    callback layer-rename(string, string);
+    callback heading-rename-start();
+    /// The header's name field is done: the layer, the text, and whether Enter ended it.
+    callback heading-rename(string, string, bool);
+    callback layer-toggle-expand(string);
+    callback layer-toggle-visible(string);
+    callback layer-toggle-lock(string);
+    /// A layer row dropped at `y` in the tree's content.
+    callback layer-drop(string, float);
+    /// A design field committed: its id and the text typed.
+    callback field(string, string);
+    /// A design panel button: its action id.
+    callback action(string);
+    callback open-color(string, length);
+    callback picker-close();
+
+    // Export section extras & HTML export options popover (`ExportSection.vue`).
+    in-out property <string> export-target-name;
+    in-out property <bool> export-srgb-note;
+    in-out property <bool> export-pdf-pages-note;
+    in-out property <bool> export-preview-open;
+    in-out property <bool> export-preview-ready;
+    in-out property <image> export-preview-image;
+    in-out property <bool> html-popover-open;
+    in-out property <bool> html-scaffold: true;
+    in-out property <bool> html-tailwind;
+    in-out property <bool> html-external-assets;
+    in-out property <bool> html-layer-names: true;
+    in-out property <bool> html-layer-ids;
+    callback export-now();
+    callback toggle-export-preview();
+    callback toggle-html-popover();
+    callback close-html-popover();
+    callback set-html-option(string, string);
+
+    // Properties tab & static Code panel (`CodePanel.vue`, ADR-008).
+    in-out property <string> properties-tab: "design";
+    in-out property <string> code-source: "design-jsx";
+    in-out property <string> code-source-label: Lang.t("code", "sourceDesignJSX", "Design JSX");
+    in-out property <string> code-styling: "inline";
+    in-out property <bool> code-has-selection;
+    in-out property <string> code-text;
+    in-out property <string> code-generated-label;
+    /// Said when the selected layers have export settings of their own; empty otherwise.
+    in-out property <string> export-mixed;
+    in-out property <string> code-error;
+    in-out property <bool> code-copied;
+    callback choose-properties-tab(string);
+    callback set-code-styling(string);
+    callback copy-code();
+    callback export-code-html();
+    callback open-fonts(length);
+
+    // The option menu of a select field (`AppSelect`).
+    in-out property <bool> menu-open;
+    in-out property <length> menu-x;
+    in-out property <length> menu-y;
+    in-out property <length> menu-width;
+    in-out property <string> menu-label;
+    in-out property <[string]> menu-items;
+    /// The items that cannot be chosen; empty when all can.
+    in-out property <[bool]> menu-off;
+    /// An icon for each option, or none at all.
+    in-out property <[image]> menu-icons;
+    in-out property <int> menu-current: -1;
+    callback open-menu(string, length, length, length);
+    callback menu-pick(int);
+    callback menu-close();
+    /// Keyboard focus goes back to the canvas (after a field commits or a rename ends).
+    callback focus-canvas();
+}

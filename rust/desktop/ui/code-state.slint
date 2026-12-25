@@ -37,7 +37,23 @@ export struct CodeTipData {
     text: string,
 }
 
+/// A colour or a font the shown layers use.
+export struct CodeValueData {
+    colour: bool,
+    swatch: color,
+    name: string,
+    value: string,
+    /// `Fill`, `Text`, `Stroke`.
+    usage: string,
+}
+
 export global Code {
+    in-out property <[CodeValueData]> values;
+    /// `css`, `tailwind`, `jsx` or `html`; `again` makes the same code once more.
+    callback choose-language(string);
+    /// The code with what an agent needs beside it: the layer's name, place and values.
+    callback copy-for-agent();
+
     in-out property <[CodeRunData]> runs;
     in-out property <[CodeNumberData]> numbers;
     in-out property <[CodeBandData]> bands;

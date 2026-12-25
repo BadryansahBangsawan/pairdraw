@@ -171,7 +171,7 @@ impl Hands {
         let x = if self.vars().get_open() {
             1000.0
         } else {
-            140.0
+            self.window.get_canvas_width() - 140.0
         };
         let position = LogicalPosition::new(x, 300.0);
         self.send(WindowEvent::PointerScrolled {
@@ -275,7 +275,16 @@ impl Hands {
         self.send(WindowEvent::KeyReleased { text });
     }
 
+    /// The table with its details beside it: the inspector, the CSS names and the stylesheet.
     pub fn open_dialog(&self) {
+        self.open_table();
+        if !self.vars().get_details() {
+            self.vars().invoke_action("details".into(), "".into());
+        }
+    }
+
+    /// The table as it opens.
+    pub fn open_table(&self) {
         self.window
             .global::<Panels>()
             .invoke_choose_view("design".into());
@@ -475,9 +484,19 @@ pub fn show(shell: &Rc<RefCell<Shell>>, name: &str) -> Result<(), String> {
         let all = !["dialog-one", "import-mapping"].contains(&name);
         hands.edit_app(|app| seed(app, all || name == "import-mapping", all))?;
     }
-    hands.open_dialog();
+    if name.starts_with("table") {
+        hands.open_table();
+    } else {
+        hands.open_dialog();
+    }
     let middle = |name: &str| hands.row(name);
     match name {
+        "table-edit" => {
+            hands.edit_app(bind_card)?;
+            hands.click_at(middle("brand")?);
+            hands.double_click_at(LogicalPosition::new(780.0, middle("brand")?.y));
+        }
+        "table-more" => hands.button("More for variables")?,
         "dialog-collection-menu" => hands.button("Collection actions")?,
         "dialog-mode-menu" => hands.button("Dark actions")?,
         "dialog-add-menu" => hands.button("Create variable")?,

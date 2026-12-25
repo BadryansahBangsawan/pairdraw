@@ -1,0 +1,23 @@
+// A dialog that belongs to a global: it exists while that says so, and gives the keys back when it goes.
+
+import { DialogFocus } from "dialog-keys.slint";
+import { Dialog } from "parts/all.slint";
+
+/// Fills the window. Its child is `if root.open: HostedDialog { ... }`.
+export component DialogHost inherits Rectangle {
+    in property <bool> open;
+    visible: root.open;
+    changed open => {
+        if (!self.open) {
+            DialogFocus.home();
+            DialogFocus.closed += 1;
+        }
+    }
+}
+
+/// Has the keys back when a dialog over it closes.
+export component HostedDialog inherits Dialog {
+    property <int> closed: DialogFocus.closed;
+    changed closed => { self.take-focus(); }
+    @children
+}

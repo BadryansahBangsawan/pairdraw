@@ -1,0 +1,546 @@
+// What belongs to the agents and stands over the panels: the frame of the window while the view follows one, the question
+// at its layer, the playback bar and plugging one in. As large as the window; the pointer goes through beside them.
+
+import { Lang } from "language.slint";
+import { Frame } from "frame.slint";
+import { AgentsUi, AgentNodeData, AgentClientData, AgentChoiceData } from "agents-state.slint";
+import { AgentCable } from "agents-panel.slint";
+import {
+    Theme, Type, Radius, Shadow, Motion, Agents, Press, BodyText, StrongText, SmallText, TitleText, Glyph, Spinner, Button, RoundButton,
+    ButtonKind, Segments, Switch, TextField, FloatingPanel, Dialog, SettingRow, AgentTile, Node
+} from "parts/all.slint";
+
+/// A choice with its picture. Pressing it picks it; the button beside the field sends it.
+component PictureChoice inherits Press {
+    in property <AgentChoiceData> data;
+    in property <bool> on;
+    label: root.data.label;
+    accessible-role: radio-button;
+    accessible-checkable: true;
+    accessible-checked: root.on;
+    height: 160px;
+    ring: 0px;
+    VerticalLayout {
+        spacing: 6px;
+        Rectangle {
+            height: 134px;
+            border-radius: Radius.menu;
+            border-width: root.on || root.focused ? 3px : 1px;
+            border-color: root.on || root.focused ? Theme.accent : root.hovered ? Theme.control : Theme.paper-edge;
+            background: Theme.paper;
+            Rectangle {
+                x: 3px;
+                y: 3px;
+                width: parent.width - 6px;
+                height: parent.height - 6px;
+                border-radius: Radius.menu - 3px;
+                clip: true;
+                Image { width: 100%; height: 100%; image-fit: contain; source: root.data.picture; accessible-role: none; }
+                if !root.data.has-picture: Glyph { size: 22px; source: @image-url("icons/square-dashed.svg"); ink: Theme.on-paper-2; }
+            }
+        }
+        StrongText { horizontal-alignment: center; text: root.data.label; }
+    }
+}
+
+component QuestionCard inherits Rectangle {
+    in-out property <int> picked: -1;
+    property <string> id: AgentsUi.question-id;
+    property <bool> pictures;
+    changed id => { root.picked = -1; field.text = ""; }
+    property <int> focus-asked: AgentsUi.answer-focus;
+    changed focus-asked => { field.take-focus(); }
+    pure function any-picture() -> bool {
+        return AgentsUi.choices.length > 0 && (AgentsUi.choices[0].has-picture || AgentsUi.choices[1].has-picture
+            || (AgentsUi.choices.length > 2 && AgentsUi.choices[2].has-picture) || (AgentsUi.choices.length > 3 && AgentsUi.choices[3].has-picture));
+    }
+    function send() {
+        if (field.text != "") { AgentsUi.answer-text(field.text); }
+        else if (root.picked >= 0) { AgentsUi.answer(root.picked); }
+    }
+    width: min(392px, Frame.width - 32px);
+    height: column.preferred-height;
+    border-radius: Radius.panel;
+    background: Theme.panel;
+    border-width: Theme.dark ? 1px : 0px;
+    border-color: Theme.line;
+    drop-shadow-color: Shadow.menu-color;
+    drop-shadow-blur: Shadow.menu-blur;
+    drop-shadow-offset-y: Shadow.menu-y;
+    accessible-role: groupbox;
+    accessible-label: AgentsUi.question-name + ": " + AgentsUi.question;
+    TouchArea { scroll-event(event) => { accept } }
+    column := VerticalLayout {
+        padding: 16px;
+        spacing: 14px;
+        HorizontalLayout {
+            spacing: 10px;
+            VerticalLayout { alignment: start; AgentTile { agent: AgentsUi.question-agent; size: 32px; } }
+            VerticalLayout {
+                horizontal-stretch: 1;
+                alignment: center;
+                spacing: 1px;
+                // Plain text, whatever the agent wrote: never markup.
+                StrongText { font-size: Type.name; wrap: word-wrap; text: AgentsUi.question; accessible-role: text; accessible-label: self.text; }
+                SmallText { text: AgentsUi.question-name; }
+            }
+            VerticalLayout {
+                alignment: start;
+                RoundButton {
+                    size: 32px;
+                    icon: @image-url("icons/x.svg");
+                    label: Lang.t("native", "questionClose", "Close without an answer");
+                    clicked => { AgentsUi.close-question(); }
+                }
+            }
+        }
+        if root.any-picture(): HorizontalLayout {
+            spacing: AgentsUi.choices.length > 3 ? 8px : 12px;
+            accessible-role: radio-group;
+            accessible-label: AgentsUi.question;
+            for choice[index] in AgentsUi.choices: PictureChoice {
+                horizontal-stretch: 1;
+                preferred-width: 0px;
+                min-width: 0px;
+                data: choice;
+                on: index == root.picked;
+                clicked => { if (root.picked == index) { AgentsUi.answer(index); } else { root.picked = index; } }
+                double-clicked => { AgentsUi.answer(index); }
+            }
+        }
+        if !root.any-picture(): VerticalLayout {
+            spacing: 6px;
+            for choice[index] in AgentsUi.choices: Button {
+                size: 38px;
+                wide: true;
+                kind: index == 0 ? ButtonKind.primary : ButtonKind.quiet;
+                text: choice.label;
+                clicked => { AgentsUi.answer(index); }
+            }
+        }
+        HorizontalLayout {
+            spacing: 8px;
+            field := TextField {
+                horizontal-stretch: 1;
+                size: 44px;
+                label: Lang.t("native", "questionSay", "Or say it yourself");
+                placeholder: Lang.t("native", "questionSay", "Or say it yourself");
+                takes-escape: true;
+                accepted(text) => { root.send(); }
+                cancelled => { self.text = ""; }
+            }
+            Button {
+                size: 44px;
+                kind: ButtonKind.primary;
+                enabled: field.text != "" || root.picked >= 0;
+                text: Lang.t("native", "questionSend", "Send");
+                clicked => { root.send(); }
+            }
+        }
+    }
+    // Who asks next, under the card.
+    if AgentsUi.next-text != "": Rectangle {
+        x: (root.width - self.width) / 2;
+        y: root.height + 4px;
+        width: more.preferred-width;
+        height: 40px;
+        border-radius: self.height / 2;
+        background: Theme.panel;
+        drop-shadow-color: Shadow.island-color;
+        drop-shadow-blur: Shadow.island-blur;
+        drop-shadow-offset-y: Shadow.island-y;
+        accessible-role: text;
+        accessible-label: AgentsUi.next-text;
+        more := HorizontalLayout {
+            padding-left: 6px;
+            padding-right: 14px;
+            spacing: 9px;
+            VerticalLayout { alignment: center; AgentTile { agent: AgentsUi.next-agent; size: 28px; } }
+            StrongText { max-width: 300px; text: AgentsUi.next-text; }
+        }
+    }
+}
+
+/// What is known about the question, in the place of the properties while the person answers.
+component WaitingPanel inherits FloatingPanel {
+    label: Lang.t("native", "questionWaiting", "Waiting for you");
+    pad: 14px;
+    spacing: 18px;
+    VerticalLayout {
+        alignment: start;
+        vertical-stretch: 1;
+        spacing: 18px;
+        HorizontalLayout {
+            spacing: 10px;
+            VerticalLayout { alignment: center; AgentTile { agent: AgentsUi.question-agent; size: 40px; } }
+            VerticalLayout {
+                horizontal-stretch: 1;
+                alignment: center;
+                spacing: 1px;
+                StrongText { font-size: Type.name; text: AgentsUi.question-name; }
+                SmallText { text: Lang.t("native", "questionWaiting", "Waiting for you"); }
+            }
+            VerticalLayout {
+                alignment: center;
+                RoundButton {
+                    size: 32px;
+                    icon: @image-url("icons/panel-right.svg");
+                    label: Lang.t("native", "questionProperties", "Back to the properties");
+                    clicked => { AgentsUi.answering = false; }
+                }
+            }
+        }
+        HorizontalLayout {
+            spacing: 12px;
+            alignment: start;
+            TitleText { size: Type.display; letter-spacing: -2px; text: AgentsUi.asked-for; }
+            VerticalLayout { alignment: end; padding-bottom: 10px; BodyText { color: Theme.ink-2; text: Lang.t("native", "questionSince", "since it asked"); } }
+        }
+        VerticalLayout {
+            spacing: 8px;
+            StrongText { text: AgentsUi.wait-text; }
+            Segments {
+                label: AgentsUi.wait-text;
+                items: [{ text: Lang.t("native", "questionDecides", "It decides") }, { text: Lang.t("native", "questionStops", "It stops") }];
+                selected: AgentsUi.wait-decides ? 0 : 1;
+                chosen(index) => { AgentsUi.choose-wait(index == 0); }
+            }
+        }
+        if AgentsUi.said.length > 0: VerticalLayout {
+            spacing: 6px;
+            StrongText { text: Lang.t("native", "questionSaid", "You already said"); }
+            for said in AgentsUi.said: Rectangle {
+                height: 40px;
+                border-radius: Radius.field;
+                background: Theme.inset;
+                accessible-role: text;
+                accessible-label: said.question + ": " + said.answer;
+                HorizontalLayout {
+                    padding-left: 12px;
+                    padding-right: 12px;
+                    spacing: 8px;
+                    BodyText { horizontal-stretch: 1; min-width: 40px; text: said.question; color: Theme.ink-2; }
+                    StrongText { max-width: 130px; text: said.answer; }
+                }
+            }
+        }
+    }
+    Button {
+        size: 42px;
+        wide: true;
+        icon: @image-url("icons/wand-sparkles.svg");
+        text: Lang.t("native", "questionDecide", "Let it decide");
+        clicked => { AgentsUi.let-it-decide(); }
+    }
+}
+
+/// The steps along the curve of the logo, with the anchor at the one shown.
+component StepCurve inherits Rectangle {
+    property <length> gap: AgentsUi.nodes.length > 1 ? min(116px, (root.width - 80px) / (AgentsUi.nodes.length - 1)) : 0px;
+    property <length> start: 40px;
+    pure function level(index: int) -> length { return mod(index, 2) == 0 ? 62px : 24px; }
+    accessible-role: slider;
+    accessible-label: Lang.t("native", "replaySteps", "Steps");
+    accessible-value: AgentsUi.replay-at + 1;
+    accessible-value-minimum: 1;
+    accessible-value-maximum: AgentsUi.replay-steps.length;
+    accessible-value-step: 1;
+    accessible-action-increment => { AgentsUi.replay-show(AgentsUi.replay-at + 1); }
+    accessible-action-decrement => { AgentsUi.replay-show(AgentsUi.replay-at - 1); }
+    for node[index] in AgentsUi.nodes: Rectangle {
+        x: root.start + index * root.gap;
+        y: 0px;
+        width: root.gap;
+        height: 100%;
+        if index < AgentsUi.nodes.length - 1: Path {
+            width: 100%;
+            height: 100%;
+            viewbox-width: self.width / 1px;
+            viewbox-height: self.height / 1px;
+            property <float> w: self.width / 1px;
+            property <float> a: root.level(index) / 1px;
+            property <float> b: root.level(index + 1) / 1px;
+            commands: "M0 " + self.a + "C" + self.w / 2 + " " + self.a + " " + self.w / 2 + " " + self.b + " " + self.w + " " + self.b;
+            stroke: AgentsUi.nodes[index + 1].passed || AgentsUi.nodes[index + 1].now ? Agents.colour(AgentsUi.replay-agent).mix(Theme.on-dock, AgentsUi.replay-agent == "cursor" || AgentsUi.replay-agent == "omp" || AgentsUi.replay-agent == "" ? 0 : 1) : Theme.on-dock-2.with-alpha(0.45);
+            stroke-width: 4px;
+        }
+    }
+    for node[index] in AgentsUi.nodes: Press {
+        x: root.start + index * root.gap - self.width / 2;
+        y: root.level(index) - 20px;
+        width: min(108px, max(44px, root.gap));
+        height: 58px;
+        tab-stop: false;
+        ring: 0px;
+        label: node.text;
+        clicked => { AgentsUi.replay-show(node.index); }
+        if !node.now: Node {
+            y: 12px;
+            size: 16px;
+            ink: node.passed ? (AgentsUi.replay-agent == "claude" || AgentsUi.replay-agent == "gemini" || AgentsUi.replay-agent == "codex" ? Agents.colour(AgentsUi.replay-agent) : Theme.on-dock) : Theme.on-dock-2.with-alpha(0.7);
+            fill: Theme.dock;
+        }
+        if node.now: Rectangle { y: 6px; width: 28px; height: 28px; border-radius: self.height / 2; border-width: 2px; border-color: Theme.paper; background: Theme.accent; }
+        SmallText {
+            y: 37px;
+            width: parent.width;
+            horizontal-alignment: center;
+            text: node.text;
+            font-weight: node.now ? Theme.weight-semibold : Theme.weight-regular;
+            color: node.now ? Theme.on-dock : Theme.on-dock-2;
+        }
+    }
+}
+
+component PlaybackBar inherits Rectangle {
+    property <bool> tight: root.width < 760px;
+    width: min(1048px, Frame.width - 32px);
+    height: 108px;
+    border-radius: self.height / 2;
+    background: Theme.dock;
+    accessible-role: groupbox;
+    accessible-label: Lang.t("native", "replayBar", "Playback");
+    TouchArea { scroll-event(event) => { accept } }
+    keys := FocusScope {
+        init => { self.focus(); }
+        key-pressed(event) => {
+            if (event.modifiers.meta || event.modifiers.control || event.modifiers.alt) { return reject; }
+            if (event.text == Key.Escape) { AgentsUi.replay-close(); return accept; }
+            if (event.text == " ") { AgentsUi.replay-toggle(); return accept; }
+            if (event.text == Key.LeftArrow || event.text == Key.UpArrow) { AgentsUi.replay-show(AgentsUi.replay-at - 1); return accept; }
+            if (event.text == Key.RightArrow || event.text == Key.DownArrow) { AgentsUi.replay-show(AgentsUi.replay-at + 1); return accept; }
+            if (event.text == Key.Home) { AgentsUi.replay-show(0); return accept; }
+            if (event.text == Key.End) { AgentsUi.replay-show(AgentsUi.replay-steps.length - 1); return accept; }
+            reject
+        }
+        HorizontalLayout {
+            padding-left: 16px;
+            padding-right: 16px;
+            spacing: 12px;
+            VerticalLayout {
+                alignment: center;
+                Press {
+                    width: 68px;
+                    height: 68px;
+                    border-radius: self.height / 2;
+                    background: self.hovered ? Theme.accent-hover : Theme.accent;
+                    label: AgentsUi.playing ? Lang.t("native", "replayPause", "Stop here") : Lang.t("native", "replayPlay", "Play");
+                    tip: self.label;
+                    clicked => { AgentsUi.replay-toggle(); }
+                    Glyph { size: 30px; source: AgentsUi.playing ? @image-url("icons/pause.svg") : @image-url("icons/play.svg"); ink: Theme.on-accent; }
+                }
+            }
+            VerticalLayout {
+                alignment: center;
+                Button {
+                    size: 40px;
+                    kind: ButtonKind.dock;
+                    text: AgentsUi.speed + "x";
+                    label: Lang.fill(Lang.t("native", "replaySpeed", "Speed: {count} times"), ["count", AgentsUi.speed]);
+                    clicked => { AgentsUi.replay-speed(); }
+                }
+            }
+            StepCurve { horizontal-stretch: 1; min-width: 100px; }
+            VerticalLayout {
+                alignment: center;
+                Press {
+                    width: root.tight ? 60px : back.preferred-width;
+                    height: 60px;
+                    border-radius: self.height / 2;
+                    enabled: AgentsUi.can-go-back;
+                    background: self.enabled ? Theme.paper : Theme.dock-2;
+                    label: Lang.t("native", "replayBack", "Back to here");
+                    tip: Lang.t("native", "replayBackTip", "The document becomes what it was at this step. Undo brings it back.");
+                    clicked => { AgentsUi.replay-back(); }
+                    back := HorizontalLayout {
+                        padding-left: root.tight ? 21px : 28px;
+                        padding-right: root.tight ? 21px : 28px;
+                        spacing: 9px;
+                        VerticalLayout { alignment: center; Glyph { size: 18px; source: @image-url("icons/undo-2.svg"); ink: AgentsUi.can-go-back ? Theme.on-paper : Theme.on-dock-2; } }
+                        if !root.tight: StrongText { font-size: Type.row; text: Lang.t("native", "replayBack", "Back to here"); color: AgentsUi.can-go-back ? Theme.on-paper : Theme.on-dock-2; }
+                    }
+                }
+            }
+        }
+    }
+}
+
+component ClientRow inherits Rectangle {
+    in property <AgentClientData> data;
+    height: 58px;
+    border-radius: Radius.card;
+    background: root.data.on ? Theme.selected : Theme.inset;
+    HorizontalLayout {
+        padding-left: 9px;
+        padding-right: 14px;
+        spacing: 12px;
+        VerticalLayout { alignment: center; AgentTile { agent: root.data.agent; size: 40px; } }
+        VerticalLayout {
+            alignment: center;
+            horizontal-stretch: 1;
+            min-width: 0px;
+            StrongText { font-size: Type.row; text: root.data.name; }
+            SmallText { text: root.data.detail; }
+        }
+        VerticalLayout {
+            alignment: center;
+            if root.data.manual: Button {
+                size: 32px;
+                kind: ButtonKind.raised;
+                text: root.data.copied ? Lang.t("common", "copied", "Copied") : Lang.t("native", "agentCopyCommand", "Copy command");
+                clicked => { AgentsUi.plug-copy(root.data.id); }
+            }
+            if !root.data.manual && root.data.busy: Spinner { }
+            if !root.data.manual && !root.data.busy: Switch { label: root.data.name; checked: root.data.on; toggled(on) => { AgentsUi.plug-toggled(root.data.id, on); } }
+        }
+    }
+}
+
+component PermitRow inherits Rectangle {
+    in property <image> icon;
+    in property <string> text;
+    in property <bool> on;
+    callback toggled(bool);
+    height: 48px;
+    border-radius: Radius.card;
+    background: Theme.inset;
+    HorizontalLayout {
+        padding-left: 14px;
+        padding-right: 14px;
+        spacing: 12px;
+        VerticalLayout { alignment: center; Glyph { size: 17px; source: root.icon; } }
+        StrongText { vertical-alignment: center; horizontal-stretch: 1; font-size: Type.row; text: root.text; }
+        VerticalLayout { alignment: center; Switch { label: root.text; checked: root.on; toggled(on) => { root.toggled(on); } } }
+    }
+}
+
+component PlugDialog inherits Dialog {
+    card-width: 400px;
+    card-height: 500px;
+    pad: 22px;
+    spacing: 18px;
+    corner: 32px;
+    label: heading.text;
+    dismiss => { AgentsUi.close-plug(); }
+    heading := TitleText {
+        size: 26px;
+        max-width: 356px;
+        text: AgentsUi.plug == 1 ? Lang.t("native", "agentPlugIn", "Plug in an agent")
+            : Lang.fill(AgentsUi.plug == 2 ? Lang.t("native", "agentOpenNow", "Now open {name}") : Lang.t("native", "agentIsHere", "{name} is here"), ["name", AgentsUi.plug-name]);
+    }
+    if AgentsUi.plug == 1: VerticalLayout {
+        vertical-stretch: 1;
+        spacing: 6px;
+        for client in AgentsUi.clients: ClientRow { data: client; }
+        Rectangle { vertical-stretch: 1; }
+        Press {
+            height: 48px;
+            border-radius: Radius.card;
+            background: self.hovered ? Theme.inset : transparent;
+            label: Lang.t("native", "anotherApp", "Another app");
+            clicked => { AgentsUi.plug-other(); }
+            HorizontalLayout {
+                padding-left: 9px;
+                padding-right: 9px;
+                spacing: 12px;
+                VerticalLayout { alignment: center; Glyph { size: 20px; source: @image-url("icons/plug.svg"); } }
+                StrongText { vertical-alignment: center; horizontal-stretch: 1; font-size: Type.row; text: Lang.t("native", "anotherApp", "Another app"); }
+                VerticalLayout { alignment: center; Glyph { source: @image-url("icons/chevron-right.svg"); } }
+            }
+        }
+    }
+    if AgentsUi.plug > 1: Rectangle { height: 176px; AgentCable { agent: AgentsUi.plug-agent; there: AgentsUi.plug == 3; } }
+    if AgentsUi.plug == 2: VerticalLayout {
+        vertical-stretch: 1;
+        spacing: 14px;
+        BodyText { font-size: Type.row; color: Theme.ink-2; wrap: word-wrap; text: Lang.t("native", "agentRestart", "Restart it if it is already open, then type:"); }
+        Rectangle {
+            height: 50px;
+            border-radius: Radius.card;
+            background: Theme.inset;
+            HorizontalLayout {
+                padding-left: 16px;
+                padding-right: 6px;
+                spacing: 8px;
+                StrongText { horizontal-stretch: 1; font-size: Type.row; text: AgentsUi.plug-prompt; accessible-role: text; accessible-label: self.text; }
+                VerticalLayout {
+                    alignment: center;
+                    RoundButton {
+                        size: 38px;
+                        kind: ButtonKind.raised;
+                        icon: AgentsUi.prompt-copied ? @image-url("icons/check.svg") : @image-url("icons/copy.svg");
+                        label: AgentsUi.prompt-copied ? Lang.t("common", "copied", "Copied") : Lang.t("common", "copy", "Copy");
+                        clicked => { AgentsUi.copy-prompt(); }
+                    }
+                }
+            }
+        }
+        Rectangle { vertical-stretch: 1; }
+        HorizontalLayout {
+            spacing: 10px;
+            VerticalLayout { alignment: center; Spinner { size: 18px; ink: Theme.accent; } }
+            StrongText { horizontal-stretch: 1; font-size: Type.row; text: Lang.t("native", "agentListening", "Listening"); accessible-role: text; accessible-label: self.text; }
+            Button { size: 40px; text: Lang.t("common", "back", "Back"); clicked => { AgentsUi.plug-back(); } }
+        }
+    }
+    if AgentsUi.plug == 3: VerticalLayout {
+        vertical-stretch: 1;
+        spacing: 6px;
+        PermitRow { icon: @image-url("icons/pencil.svg"); text: Lang.t("native", "agentMayDraw", "Draw and edit"); on: AgentsUi.may-draw; toggled(on) => { AgentsUi.set-may-draw(on); } }
+        PermitRow { icon: @image-url("icons/box-select.svg"); text: Lang.t("native", "agentOnlySelection", "Only layers I select"); on: AgentsUi.only-selection; toggled(on) => { AgentsUi.set-only-selection(on); } }
+        Rectangle { vertical-stretch: 1; }
+        Button { size: 48px; wide: true; kind: ButtonKind.primary; icon: @image-url("icons/eye.svg"); text: Lang.t("native", "agentWatch", "Watch it draw"); clicked => { AgentsUi.watch(); } }
+    }
+}
+
+export component AgentOverLayer inherits Rectangle {
+    /// The window shows a document with its panels.
+    in property <bool> editor: true;
+    if root.editor && AgentsUi.following && !AgentsUi.replay: Rectangle {
+        x: 4px;
+        y: 4px;
+        width: root.width - 8px;
+        height: root.height - 8px;
+        border-radius: Radius.field;
+        border-width: 4px;
+        border-color: Agents.dot(AgentsUi.followed-agent);
+    }
+    if root.editor && AgentsUi.question-id != "" && !AgentsUi.replay: card := QuestionCard {
+        property <length> at-x: Frame.pan-x + AgentsUi.question-x * Frame.zoom * 1px;
+        property <length> at-y: Frame.pan-y + AgentsUi.question-y * Frame.zoom * 1px;
+        x: clamp(AgentsUi.question-placed ? self.at-x : (root.width - self.width) / 2, Frame.free-x + 8px, max(Frame.free-x + 8px, Frame.free-x + Frame.free-width - self.width - 8px));
+        y: clamp(AgentsUi.question-placed ? self.at-y : root.height, Frame.free-y + 8px, max(Frame.free-y + 8px, Frame.free-y + Frame.free-height - self.height - (AgentsUi.next-text == "" ? 8px : 52px)));
+    }
+    if root.editor && AgentsUi.answering && AgentsUi.question-id != "" && !AgentsUi.replay && !Frame.narrow: WaitingPanel {
+        x: root.width - self.width - Frame.edge;
+        y: Frame.top;
+        width: max(264px, Frame.right-width);
+        height: root.height - Frame.top - Frame.bottom;
+    }
+    if root.editor && AgentsUi.replay: PlaybackBar {
+        x: (root.width - self.width) / 2;
+        y: root.height - self.height - 16px;
+    }
+    if root.editor && AgentsUi.replay && AgentsUi.can-go-back: Rectangle {
+        x: clamp(Frame.pan-x + AgentsUi.compare-x * Frame.zoom * 1px, Frame.free-x + 8px, max(Frame.free-x + 8px, Frame.free-x + Frame.free-width - self.width - 8px));
+        y: clamp(Frame.pan-y + AgentsUi.compare-y * Frame.zoom * 1px + 16px, Frame.free-y + 8px, max(Frame.free-y + 8px, root.height - 124px - self.height - 12px));
+        width: 212px;
+        height: 40px;
+        border-radius: self.height / 2;
+        background: Theme.panel;
+        drop-shadow-color: Shadow.island-color;
+        drop-shadow-blur: Shadow.island-blur;
+        drop-shadow-offset-y: Shadow.island-y;
+        Segments {
+            x: 2px;
+            y: 2px;
+            width: parent.width - 4px;
+            size: 36px;
+            label: Lang.t("native", "replayCompare", "What the canvas shows");
+            items: [{ text: Lang.t("native", "replayAtStep", "At this step") }, { text: Lang.t("native", "replayNow", "Now") }];
+            selected: AgentsUi.shows-now ? 1 : 0;
+            chosen(index) => { AgentsUi.replay-now(index == 1); }
+        }
+    }
+    if AgentsUi.plug > 0: PlugDialog { width: root.width; height: root.height; }
+}

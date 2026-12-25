@@ -22,8 +22,8 @@ const MAX_OUTPUT: u64 = 16 * 1024 * 1024;
 const THUMBNAIL_NAME: &[u8] = b"thumbnail.png";
 
 /// A file and when it was last used: a changed file is read again.
-type Key = (String, String);
-type Pixels = SharedPixelBuffer<Rgba8Pixel>;
+pub(super) type Key = (String, String);
+pub(super) type Pixels = SharedPixelBuffer<Rgba8Pixel>;
 
 #[derive(Default)]
 pub struct Thumbnails {
@@ -94,7 +94,7 @@ pub(super) fn bytes_thumbnail(bytes: &[u8]) -> Option<slint::Image> {
     decode(&png).map(slint::Image::from_rgba8)
 }
 
-fn decode(png: &[u8]) -> Option<Pixels> {
+pub(in crate::shell) fn decode(png: &[u8]) -> Option<Pixels> {
     if !is_usable_png(png) {
         return None;
     }
@@ -154,7 +154,7 @@ fn is_usable_png(bytes: &[u8]) -> bool {
 
 /// `extractFigThumbnailFromReader(reader)`: the archive's `thumbnail.png`, without reading the
 /// rest of the document.
-fn extract_fig_thumbnail(reader: &mut (impl Read + Seek)) -> Option<Vec<u8>> {
+pub(super) fn extract_fig_thumbnail(reader: &mut (impl Read + Seek)) -> Option<Vec<u8>> {
     let size = reader.seek(SeekFrom::End(0)).ok()?;
     let tail_size = size.min(EOCD_MIN_SIZE as u64 + MAX_ZIP_COMMENT);
     let tail = read_range(reader, size - tail_size, tail_size)?;

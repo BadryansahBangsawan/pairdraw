@@ -232,37 +232,68 @@ fn the_panels_name_things_once() {
         .invoke_choose_view("design".into());
     refresh();
     assert!(window().global::<Proto>().get_has_targets(), "two frames");
+    // The round button of the document's island, named with its keys.
+    let preview = window().get_preview_label();
+    assert!(preview.starts_with("Preview"), "{preview}");
     assert!(
-        has("Preview", AccessibleRole::Button),
+        has(&preview, AccessibleRole::Button),
         "the Prototype button"
     );
     assert!(!has("Play", AccessibleRole::Button));
     assert!(!shows("Export as video"));
+    // A part of its own now, asked for from the "..." menu at the head of the properties.
+    for label in ["More actions", "Design memory for this layer"] {
+        ElementHandle::find_by_accessible_label(&*window(), label)
+            .find(|found| found.size().height > 0.0)
+            .unwrap_or_else(|| panic!("no {label}"))
+            .invoke_accessible_default_action();
+        wait(100);
+    }
     assert!(shows("Design memory for this layer"));
 
     assert!(shell.borrow_mut().dispatch("selection.createComponent"));
     assert!(shell.borrow_mut().dispatch("selection.createInstance"));
+    // The two stand in the card of changes, which an instance has once something of its own is set.
+    let app = headless_app().expect("app");
+    {
+        let app = &mut *app.borrow_mut();
+        let instance = app.editor.state.selected_ids[0].clone();
+        let patch = scene_graph::types::decode_node_patch(r#"{"opacity":0.5}"#).expect("patch");
+        app.editor
+            .update_node_with_undo(
+                app.document.graph_mut(),
+                &instance,
+                &patch,
+                scene_graph::types::JsString::from("Opacity"),
+            )
+            .expect("opacity");
+    }
     refresh();
     assert!(shows("Push changes to main component"));
     assert!(!shows("Push overrides to main"));
     assert!(shows("Reset all changes"));
 }
 
-fn the_three_resets_have_an_icon_each() {
-    let panels = include_str!("../ui/panels.slint");
-    let icons: BTreeSet<&str> = [
-        "restoreComponentLayer",
-        "resetLayerChanges",
-        "resetAllChanges",
-    ]
-    .iter()
-    .map(|key| {
-        let at = panels.find(&format!("\"{key}\"")).expect(key);
-        let icon = panels[..at].rfind("icons/").expect("icon");
-        panels[icon..at].split('"').next().expect("name")
-    })
-    .collect();
-    assert_eq!(icons.len(), 3, "{icons:?}");
+fn the_three_resets_are_told_apart() {
+    // Two are rows of the "..." menu, each under its own words (`u14` runs one of them); the third is
+    // the button with its own sign in the card of changes.
+    let menu = include_str!("../src/shell/props.rs");
+    for (action, key) in [
+        ("restore-layer", "restoreComponentLayer"),
+        ("reset-layer-overrides", "resetLayerChanges"),
+    ] {
+        let at = menu.find(&format!("\"{action}\"")).expect(action);
+        let row = &menu[at..];
+        let row = &row[..row.find("));").expect("the end of the row")];
+        assert!(row.contains(&format!("\"{key}\"")), "{action}: {row}");
+    }
+    let card = include_str!("../ui/props-head.slint");
+    let at = card.find("\"resetAllChanges\"").expect("resetAllChanges");
+    let sign = card[..at].rfind("icons/").expect("icon");
+    assert_eq!(
+        card[sign..at].split('"').next(),
+        Some("icons/rotate-ccw.svg")
+    );
 }
 
 fn the_new_texts_follow_the_language() {
@@ -279,7 +310,7 @@ fn the_new_texts_follow_the_language() {
 
 fn home_has_no_figma_card() {
     assert!(!shows("Import from Figma"));
-    for kept in ["Open…", "Design"] {
+    for kept in ["Open…", "New"] {
         assert!(has(kept, AccessibleRole::Button), "{kept}");
     }
 }
@@ -287,7 +318,7 @@ fn home_has_no_figma_card() {
 #[test]
 fn removed_merged_and_renamed() {
     the_menu_bar_leaves_them_out_and_keeps_the_rest();
-    the_three_resets_have_an_icon_each();
+    the_three_resets_are_told_apart();
 
     open(None);
     home_has_no_figma_card();

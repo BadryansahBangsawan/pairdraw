@@ -29,7 +29,9 @@ use crate::{App, MainWindow, MenuModel, PaletteRow, Theme};
 
 pub use pairdraw_desktop_ui::menu_checked::{menu_checked_at, set_menu_checked};
 
+pub mod agents;
 mod alert;
+mod assets_panel;
 mod boards;
 mod canvas;
 pub mod canvas_input;
@@ -38,15 +40,23 @@ pub mod commands;
 mod comments;
 mod components;
 pub mod context_menu;
+mod contrast;
 mod dates;
 pub mod design_check;
 mod dp;
 mod dp2;
 mod drafts;
+mod export_card;
 mod exports;
 mod fonts;
+pub mod frame;
 mod home;
+mod home_dates;
+mod home_files;
+mod home_layout;
 pub mod home_lists;
+mod home_looks;
+mod home_place;
 mod icons;
 pub mod keymap;
 pub mod keys;
@@ -58,9 +68,12 @@ mod num;
 mod paint;
 mod panels;
 mod panes;
+pub mod props;
 pub mod prototype;
 mod recovered;
 mod reorder;
+mod search;
+mod selection_bar;
 pub mod services;
 pub mod settings;
 mod sh;
@@ -273,6 +286,11 @@ pub fn apply_theme(window: &MainWindow, theme: ResolvedTheme, accent: &AccentPre
             ),
         }),
     });
+    crate::render::set_ground(Some(crate::render::Ground {
+        instead_of: core_editor::e3::PAGE_DEFAULT_BACKGROUNDS.get(interface_theme(theme)),
+        color: scene_color(global.get_canvas()),
+        dots: scene_color(global.get_canvas_dot()),
+    }));
     crate::render::set_ruler_theme(Some(pairdraw_renderer::RulerTheme {
         background: scene_color(global.get_ruler_bg()),
         tick: scene_color(global.get_ruler_tick()),
@@ -733,9 +751,9 @@ fn shortcut_command(action: &ShortcutAction) -> Option<&'static str> {
 
 const PALETTE_RESULT_LIMIT: usize = 12;
 /// `label: pt-2 pb-1` around an 11px label on the body's 1.5 line height.
-const PALETTE_LABEL_HEIGHT: f32 = 8.0 + 16.5 + 4.0;
+const PALETTE_LABEL_HEIGHT: f32 = 34.0;
 /// `item: h-8`.
-const PALETTE_ITEM_HEIGHT: f32 = 32.0;
+const PALETTE_ITEM_HEIGHT: f32 = 48.0;
 /// `group: mb-1 last:mb-0`.
 const PALETTE_GROUP_GAP: f32 = 4.0;
 
@@ -960,7 +978,14 @@ fn icon_image(name: &str) -> Option<slint::Image> {
         "type",
         "variables",
         "zoom-in",
-        "zoom-out"
+        "zoom-out",
+        "square-round-corner",
+        "blend",
+        "move-horizontal",
+        "move-vertical",
+        "rotate-cw",
+        "between-vertical-start",
+        "message-circle"
     )?;
     slint::Image::load_from_svg_data(bytes).ok()
 }
@@ -972,6 +997,8 @@ fn icon_image(name: &str) -> Option<slint::Image> {
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum ToastTone {
     Default,
+    /// Something is finished: a tick.
+    Done,
     Warning,
     Error,
 }
@@ -1011,6 +1038,10 @@ pub struct Shell {
     pub theme_setting: AppTheme,
     pub accent: AccentPreference,
     palette_open: bool,
+    /// The list holds the layers of one page alone (`find-layers`).
+    palette_layers: bool,
+    /// What was typed into the value of a row.
+    palette_value: Option<String>,
     palette_groups: Vec<PaletteGroup>,
     palette_nav: Vec<PaletteGroup>,
     palette_rows: Vec<(bool, Option<PaletteItem>)>,
@@ -1029,6 +1060,11 @@ pub struct Shell {
     /// Why a recent file did not open (`openError`), shown above the list.
     home_open_error: String,
     home_lists: home_lists::HomeLists,
+    home_places: home_place::HomePlaces,
+    home_looks: RefCell<home_looks::Looks>,
+    home_system_looks: home_files::SystemLooks,
+    /// The file the open question would put in the Trash: its entry and its path.
+    home_trash: Option<(String, String)>,
     /// What the open question of `alert.slint` is about.
     question: Option<alert::QuestionKind>,
     recovered: recovered::Recovered,
@@ -1036,6 +1072,7 @@ pub struct Shell {
     renaming_tab: Option<String>,
     toolbar_dragged: Option<toolbar::Dragged>,
     loading_screen: bool,
+    troubles: states::Troubles,
     settings_open: bool,
     settings: settings::SettingsState,
     /// The tab whose close waits on the unsaved-changes prompt.
@@ -1074,6 +1111,9 @@ pub struct Shell {
     pub bound: variables::BoundFields,
     /// U6 export, clipboard, import prompt, and static Code panel UI state.
     pub u6: u6::U6UiState,
+    /// The "..." button of the properties: its left, top and width.
+    props_button: (f32, f32, f32),
+    export_card: export_card::ExportCard,
     /// U7 built-in browser window hub and UI state.
     pub browser: Rc<crate::browser::BrowserHub>,
     pub u7: RefCell<u7::U7UiState>,
@@ -1098,6 +1138,8 @@ pub struct Shell {
     boards: RefCell<boards::BoardsUiState>,
     memory: RefCell<memory::MemoryUiState>,
     design_check: RefCell<design_check::DesignCheckUiState>,
+    /// What the agents' parts of this window show.
+    agents: RefCell<agents::AgentsState>,
     /// The coloured code of the Code panel.
     code: RefCell<code::CodeView>,
     /// Takes the check off the button that copied the JSX reference.
@@ -1538,6 +1580,10 @@ impl Shell {
             // The colours picked so far are one step, which undo then takes back whole.
             self.flush_icon_color();
         }
+        // A command is for the open document, not for the copy that plays.
+        if self.replays() && !agents::leaves_playback_alone(id) {
+            self.stop_replay();
+        }
         self.comp_settle();
         // Edit > Delete and its key: a picked guide or path point goes before any layer.
         if id == "selection.delete"
@@ -1765,6 +1811,14 @@ impl Shell {
         if self.asks_for("command-palette", event) {
             self.open_palette();
             return true;
+        }
+        for id in ["view-layers-panel", "view-properties-panel"] {
+            if self.asks_for(id, event)
+                && !self.overlay_holds_keys().0
+                && self.workspace.borrow().registry.shows_document()
+            {
+                return self.dispatch(id);
+            }
         }
         let playing = self.playing();
         // Behind a dialog, a menu or a picker only Escape and the app's own shortcuts work.
@@ -2019,6 +2073,7 @@ impl Shell {
     }
 
     pub fn open_palette(&mut self) {
+        self.learned_search();
         self.rebuild_palette_groups();
         let groups = std::mem::take(&mut self.palette_groups);
         self.open_palette_with(groups, false);
@@ -2029,6 +2084,7 @@ impl Shell {
         self.palette_groups = groups;
         self.palette_nav.clear();
         self.palette_open = true;
+        self.palette_layers = layers;
         if let Some(window) = self.window() {
             ui5::apply_palette_labels(&window, layers);
         }
@@ -2060,7 +2116,11 @@ impl Shell {
             Some(step) => vec![step.clone()],
             None => self.palette_groups.clone(),
         };
-        let filtered = filter_palette(&current, query, nested);
+        let mut filtered = filter_palette(&current, query, nested);
+        self.palette_value = None;
+        if !nested && !self.palette_layers {
+            self.search_document(query, &mut filtered);
+        }
         let mut rows: Vec<PaletteRow> = Vec::new();
         let mut kept: Vec<(bool, Option<PaletteItem>)> = Vec::new();
         let mut y = 0.0f32;
@@ -2098,6 +2158,9 @@ impl Shell {
                     description: item.description.as_deref().unwrap_or_default().into(),
                     y,
                     height: PALETTE_ITEM_HEIGHT,
+                    takes_value: search::value_of(&item.id).is_some(),
+                    value: search::value_of(&item.id).unwrap_or_default().into(),
+                    ..PaletteRow::default()
                 });
                 kept.push((false, Some(item)));
                 y += PALETTE_ITEM_HEIGHT;
@@ -2139,6 +2202,7 @@ impl Shell {
             None => 0,
         };
         self.palette_highlighted = selectable[next];
+        self.palette_value = None;
         let Some(window) = self.window() else { return };
         window.set_palette_highlighted(self.palette_highlighted);
         // Keep the highlighted row in view.
@@ -2164,6 +2228,7 @@ impl Shell {
             .is_some_and(|(header, item)| !header && item.as_ref().is_some_and(|i| !i.disabled));
         if selectable && index != self.palette_highlighted {
             self.palette_highlighted = index;
+            self.palette_value = None;
             if let Some(window) = self.window() {
                 window.set_palette_highlighted(index);
             }
@@ -2190,6 +2255,9 @@ impl Shell {
             return;
         }
         self.close_palette();
+        if self.run_found(&item.id) {
+            return;
+        }
         if let Some(page) = item.id.strip_prefix("page:") {
             self.page_click(page);
             return;
@@ -2352,6 +2420,8 @@ pub fn install(
             theme_setting: theme,
             accent,
             palette_open: false,
+            palette_layers: false,
+            palette_value: None,
             palette_groups: Vec::new(),
             palette_nav: Vec::new(),
             palette_rows: Vec::new(),
@@ -2364,11 +2434,16 @@ pub fn install(
             home_ids: Vec::new(),
             home_open_error: String::new(),
             home_lists: home_lists::HomeLists::default(),
+            home_places: home_place::HomePlaces::default(),
+            home_looks: RefCell::default(),
+            home_system_looks: home_files::SystemLooks::default(),
+            home_trash: None,
             question: None,
             recovered: recovered::Recovered::default(),
             renaming_tab: None,
             toolbar_dragged: None,
             loading_screen: false,
+            troubles: states::Troubles::default(),
             settings_open: false,
             settings: settings::SettingsState::default(),
             pending_close: None,
@@ -2391,6 +2466,8 @@ pub fn install(
             vars: RefCell::default(),
             bound: Rc::default(),
             u6: u6::U6UiState::new(cfg!(not(test))),
+            props_button: (0.0, 0.0, 0.0),
+            export_card: export_card::ExportCard::default(),
             browser: Rc::new(crate::browser::BrowserHub::new()),
             u7: RefCell::default(),
             u8: RefCell::default(),
@@ -2406,6 +2483,7 @@ pub fn install(
             boards: RefCell::default(),
             memory: RefCell::default(),
             design_check: RefCell::default(),
+            agents: RefCell::default(),
             code: RefCell::default(),
             reference_timer: slint::Timer::default(),
             tours: Vec::new(),
@@ -2435,9 +2513,14 @@ pub fn install(
     }
     commands::install(window, &shell);
     panels::install(window, &shell);
+    props::install(window, &shell);
+    selection_bar::install(window, &shell);
+    export_card::install(window, &shell);
+    assets_panel::install(window, &shell);
     num::install(window, &shell);
     reorder::install(window, &shell);
     side_layout::install(window, &shell);
+    frame::install(window, &shell);
     u4::install(window, &shell);
     comments::install(window, &shell);
     variables::install(window, &shell);
@@ -2465,6 +2548,7 @@ pub fn install(
     boards::install(window, &shell);
     memory::install(window, &shell);
     design_check::install(window, &shell);
+    agents::install(window, &shell);
     code::install(window, &shell);
     keymap::install(window, &shell);
     let weak = Rc::downgrade(&shell);
@@ -2693,6 +2777,12 @@ pub fn install(
                 let index = shell.palette_highlighted;
                 shell.palette_run(index);
             })
+        });
+    }
+    {
+        let with = with.clone();
+        window.on_palette_value_edited(move |index, value| {
+            with(&|shell| shell.palette_value_edited(index, &value));
         });
     }
     {

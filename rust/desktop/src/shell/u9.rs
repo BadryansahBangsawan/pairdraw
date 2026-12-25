@@ -1497,6 +1497,7 @@ impl Shell {
         u9.set_asset_menu_open(st.asset_menu_open);
         u9.set_asset_menu_id(st.asset_menu_id.as_str().into());
         u9.set_asset_menu_is_remote(st.asset_menu_is_remote);
+        super::assets_panel::show(&window);
     }
 
     /// Inserts an asset instance centered in the viewport (or at an explicit canvas point).
@@ -2090,11 +2091,24 @@ impl Shell {
 
     fn update_all_visible_groups(&mut self) {
         let groups = self.u9.borrow().visible_update_groups.clone();
+        self.apply_library_updates(&groups, "all");
+    }
+
+    /// The changed components of one library, as one step.
+    pub(super) fn update_library_groups(&mut self, library_id: &str) {
+        let groups: Vec<_> = (self.u9.borrow().visible_update_groups.iter())
+            .filter(|group| group.library_id == library_id)
+            .cloned()
+            .collect();
+        self.apply_library_updates(&groups, library_id);
+    }
+
+    fn apply_library_updates(&mut self, groups: &[LibraryAssetUpdateGroup], what: &str) {
         if groups.is_empty() {
             return;
         }
         let Some(app_rc) = self.app() else { return };
-        self.u9.borrow_mut().manager_applying = "all".to_owned();
+        self.u9.borrow_mut().manager_applying = what.to_owned();
         let res = {
             let mut app = app_rc.borrow_mut();
             let mut st = self.u9.borrow_mut();
@@ -2104,7 +2118,7 @@ impl Shell {
             let r = st.service.apply_update_groups(
                 editor,
                 document.graph_mut(),
-                &groups,
+                groups,
                 Some("Update all library assets"),
             );
             if r.is_ok() {
@@ -2350,8 +2364,9 @@ pub fn install(window: &MainWindow, shell: &Rc<RefCell<Shell>>) {
                     } = &mut *app;
                     let _ = editor.select(document.graph(), std::slice::from_ref(&target), false);
                     let zoom = app.viewport.zoom;
-                    app.viewport.pan_x = app.viewport.width / 2.0 - (abs_x + width / 2.0) * zoom;
-                    app.viewport.pan_y = app.viewport.height / 2.0 - (abs_y + height / 2.0) * zoom;
+                    let (middle_x, middle_y) = super::commands::landing_place(s, &app);
+                    app.viewport.pan_x = middle_x - (abs_x + width / 2.0) * zoom;
+                    app.viewport.pan_y = middle_y - (abs_y + height / 2.0) * zoom;
                     app.dirty = true;
                 }
                 s.after_panel_edit();

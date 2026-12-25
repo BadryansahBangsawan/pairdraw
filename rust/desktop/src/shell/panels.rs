@@ -4,7 +4,7 @@
 //! side is `ui/panels.slint`; this module fills its `Panels` global from the editor and answers
 //! its callbacks with editor commands (ADR-028).
 
-use crate::shell::language::{fill as fill_slots, native, tr};
+use crate::shell::language::{fill as fill_slots, native, tr, tr_count};
 use std::cell::RefCell;
 use std::collections::HashSet;
 
@@ -27,14 +27,18 @@ use crate::{
     PaintRowData, Panels, Typing,
 };
 
-/// `LAYER_TREE_ROW_HEIGHT` (`LayerTree/geometry.ts`).
-const ROW_HEIGHT: f64 = 26.0;
+/// A row of the layer tree.
+const ROW_HEIGHT: f64 = layer_tree::ROW_HEIGHT as f64;
 
 /// What the sidebar keeps between refreshes.
 #[derive(Default)]
 pub struct PanelState {
     /// `leftPanelView`: `file` or `design`.
     pub(super) view: String,
+    /// Where a new frame lands in the canvas (`commands::landing_place`), read before an action.
+    pub(super) landing: (f64, f64),
+    /// The properties were not on the screen at the last refresh, so they show something older.
+    properties_old: bool,
     /// The layers whose children show (`expanded`).
     expanded: HashSet<String>,
     rename_page: Option<String>,
@@ -43,6 +47,8 @@ pub struct PanelState {
     rename_heading: Option<String>,
     /// `selectionAnchorId`: where a Shift-click range starts.
     pub(super) anchor: Option<String>,
+    /// What the search over the layers looks for.
+    pub(super) layers_query: String,
     /// The visible rows, top first.
     pub(super) rows: Vec<String>,
     /// The row the arrow keys are on.
@@ -161,7 +167,42 @@ pub(super) fn icon(name: &'static str) -> slint::Image {
             "trash",
             "crosshair",
             "rotate-ccw",
-            "mouse-pointer-click"
+            "mouse-pointer-click",
+            "file-image",
+            "arrow-down",
+            "arrow-up",
+            "blend",
+            "box-select",
+            "clipboard",
+            "combine",
+            "copy-plus",
+            "crop",
+            "diamond-plus",
+            "ellipsis",
+            "eraser",
+            "external-link",
+            "file",
+            "file-code",
+            "flip-horizontal-2",
+            "flip-vertical-2",
+            "layers",
+            "link",
+            "list-filter",
+            "locate-fixed",
+            "lock",
+            "maximize-2",
+            "message-circle",
+            "minimize-2",
+            "paintbrush",
+            "replace",
+            "settings-2",
+            "share",
+            "sparkles",
+            "wand-sparkles",
+            "app-window",
+            "folder-open",
+            "folder-search",
+            "pin-off"
         );
         let image = slint::Image::load_from_svg_data(bytes).unwrap_or_default();
         cache.borrow_mut().push((name, image.clone()));
@@ -761,6 +802,7 @@ impl Shell {
                 }
             })
             .collect();
+        panels.set_pages_height(top);
         sync_rows(panels.get_pages(), pages, |m| panels.set_pages(m));
 
         // Layers (`buildLayerTreeModel`, `visibleLayerRows`).
@@ -774,12 +816,14 @@ impl Shell {
         /// The rows shown and their layer ids, top first.
         type Rows = (Vec<LayerRowData>, Vec<String>);
         let mut out: Rows = (Vec::new(), Vec::new());
+        let found = layer_tree::found_layers(graph, &app.page_id, &state.layers_query);
         fn visit(
             graph: &scene_graph::scene::Graph,
             parent: &SceneNode,
             level: i32,
             state: &PanelState,
             selected: &HashSet<String>,
+            found: Option<&HashSet<String>>,
             out: &mut Rows,
         ) {
             let children = child_ids(parent);
@@ -796,8 +840,18 @@ impl Shell {
                     continue;
                 }
                 let id = id_of(node);
+                if found.is_some_and(|found| !found.contains(&id)) {
+                    continue;
+                }
                 let has_children = !child_ids(node).is_empty() && !is_generated_frame(node);
-                let expanded = has_children && state.expanded.contains(&id);
+                // A search opens the way to what it found.
+                let leads = |found: &HashSet<String>| {
+                    child_ids(node)
+                        .iter()
+                        .any(|child| found.contains(&child.spelled()))
+                };
+                let expanded =
+                    has_children && found.map_or_else(|| state.expanded.contains(&id), leads);
                 let visible = node.visible.value() != Some(&false);
                 let locked = node.locked.value() == Some(&true);
                 let name = name_of(node);
@@ -817,6 +871,7 @@ impl Shell {
                     level,
                     icon: layer_icons::row_icon(node),
                     icon_tone: layer_icons::tone(node),
+                    agent: SharedString::new(),
                     has_children,
                     expanded,
                     selected: selected.contains(&id),
@@ -829,12 +884,12 @@ impl Shell {
                 });
                 out.1.push(id);
                 if expanded {
-                    visit(graph, node, level + 1, state, selected, out);
+                    visit(graph, node, level + 1, state, selected, found, out);
                 }
             }
         }
         if let Some(page) = graph.node(&app.page_id) {
-            visit(graph, page, 1, &state, &selected, &mut out);
+            visit(graph, page, 1, &state, &selected, found.as_ref(), &mut out);
         }
         let (rows, ids) = out;
         let listed: Vec<JsString> = ids.iter().map(|id| JsString::from(id.as_str())).collect();
@@ -852,11 +907,13 @@ impl Shell {
         sync_rows(panels.get_layers(), rows, |m| panels.set_layers(m));
         layer_tree::show_rows(&panels, &mut state, deepest);
 
-        if state.view == "design" {
+        state.properties_old = !self.properties_shown();
+        if !state.properties_old {
             fill_design(&panels, &app, &mut state);
         }
         drop(app);
         drop(state);
+        self.follow_empty_page();
         self.refresh_styles();
         self.refresh_paint();
         self.refresh_u4();
@@ -867,6 +924,17 @@ impl Shell {
         self.refresh_icons();
         self.refresh_fonts();
         self.refresh_boards();
+        self.refresh_props();
+        self.refresh_selection_bar();
+    }
+
+    /// The properties came on the screen, also because the window grew: they are filled when something
+    /// changed while they were away.
+    pub(super) fn properties_came(&self) {
+        let old = self.panels_state().properties_old;
+        if old && self.properties_shown() {
+            self.refresh_panels(true);
+        }
     }
 
     /// Refreshes the design panel alone, as a picker's drag previews its changes.
@@ -875,7 +943,7 @@ impl Shell {
         let Some(app) = self.app() else { return };
         let Ok(app) = app.try_borrow() else { return };
         let mut state = self.panels_state();
-        if state.view == "design" {
+        if self.properties_shown() {
             fill_design(&window.global::<Panels>(), &app, &mut state);
         }
     }
@@ -906,12 +974,29 @@ impl Shell {
     }
 
     pub(super) fn choose_panel_view(&mut self, view: &str) {
-        if self.panels_state().view != view {
-            // The Design panel goes with its fields, which then report nothing themselves.
-            self.heading_rename_end();
-            self.spacing_preview(false);
+        // The properties are a panel of their own, at the right.
+        if view == "design" {
+            self.show_properties();
+            self.refresh_panels(true);
+            return;
         }
-        self.panels_state().view = view.to_owned();
+        match view {
+            // The variables are a table over the canvas; the list behind it stays.
+            "variables" => {
+                self.open_variables_dialog();
+                return;
+            }
+            _ => view.clone_into(&mut self.panels_state().view),
+        }
+        self.refresh_panels(true);
+    }
+
+    /// Lists only the layers whose name holds `query`, with those they lie in; an empty one lists all.
+    pub(super) fn search_layers(&mut self, query: &str) {
+        self.panels_state().layers_query = query.to_owned();
+        if let Some(window) = self.window() {
+            window.global::<Panels>().set_layers_query(query.into());
+        }
         self.refresh_panels(true);
     }
 
@@ -989,10 +1074,15 @@ impl Shell {
 
     pub(super) fn delete_page(&mut self, id: &str) {
         let page = JsString::from(id);
-        self.with_app(|app| {
-            let _ = app.delete_page(&page);
+        let deleted = self.with_app(|app| {
+            let name = app.document.graph().node(&page).map(name_of)?;
+            app.delete_page(&page).ok()?;
+            app.document.graph().node(&page).is_none().then_some(name)
         });
         self.after_panel_edit();
+        if let Some(Some(name)) = deleted {
+            self.toast_undo(&native("deletedName").replace("{name}", &name));
+        }
     }
 
     /// A page row dropped `y` px into the list (`useFlatReorderDrag` with the list-item hitbox,
@@ -1193,7 +1283,7 @@ impl Shell {
     }
 
     /// `setLayoutSpacingPreview`: the padding and gap bands of the selected layer on the canvas.
-    fn spacing_preview(&mut self, on: bool) {
+    pub(super) fn spacing_preview(&mut self, on: bool) {
         self.with_app(|app| {
             let id = match app.editor.state.selected_ids.as_slice() {
                 [id] if on => Some(id.clone()),
@@ -1366,7 +1456,9 @@ impl Shell {
         }
         let action = action.to_owned();
         self.with_app(|app| {
+            let landing = super::commands::landing_place(self, app);
             let mut state = self.panels_state();
+            state.landing = landing;
             if !super::dp2::run_dp2_action(app, &mut state, &action).unwrap_or(false)
                 && !super::dp::run_dp_action(app, &mut state, &action).unwrap_or(false)
             {
@@ -2065,9 +2157,12 @@ fn fill_design(panels: &Panels<'_>, app: &App, state: &mut PanelState) {
         panels.set_header_icon(node_icon(node));
     } else {
         panels.set_header_name(
-            fill_slots(
-                tr("panels", "selectedCount", "{count} selected"),
-                &[("count", &nodes.len().to_string())],
+            tr_count(
+                "statuses",
+                "layerCount",
+                nodes.len(),
+                "{count} layer",
+                "{count} layers",
             )
             .into(),
         );
@@ -3907,6 +4002,10 @@ pub(super) fn install(window: &crate::MainWindow, shell: &std::rc::Rc<RefCell<Sh
     {
         let with = with.clone();
         panels.on_choose_view(move |view| with(&|s| s.choose_panel_view(&view)));
+    }
+    {
+        let with = with.clone();
+        panels.on_search_layers(move |query| with(&|s| s.search_layers(&query)));
     }
     {
         let with = with.clone();

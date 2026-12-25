@@ -2,8 +2,7 @@
 // layout padding or gap (`EditorCanvas.vue`). The shell places them in the window's pixels.
 
 import { Lang } from "language.slint";
-import { Tokens } from "theme.slint";
-import { Theme, Motion } from "theme.slint";
+import { Theme, Type, Radius, Shadow, Motion } from "theme.slint";
 
 export global CanvasUi {
     in property <bool> title-open;
@@ -64,7 +63,7 @@ export component CanvasDropOverlay inherits Rectangle {
 component TitleEditor inherits Rectangle {
     property <bool> done;
     property <length> pad: CanvasUi.title-compact ? 2px : 6px;
-    property <color> ink: CanvasUi.title-dark-text ? #000000 : #ffffff;
+    property <color> ink: CanvasUi.title-dark-text ? Theme.black : Theme.white;
     width: max(4px, field.preferred-width) + 2 * root.pad;
     height: CanvasUi.title-compact ? 18px : 24px;
     border-radius: CanvasUi.title-compact ? 2px : 5px;
@@ -88,7 +87,7 @@ component TitleEditor inherits Rectangle {
         single-line: true;
         text <=> CanvasUi.title-text;
         font-family: Theme.font-ui;
-        font-size: 11px;
+        font-size: Type.small;
         font-weight: CanvasUi.title-compact ? 400 : 600;
         color: root.ink;
         selection-background-color: Theme.accent.with-alpha(0.4);
@@ -124,42 +123,24 @@ component TitleEditor inherits Rectangle {
 component ValueEditor inherits Rectangle {
     property <bool> done;
     width: 80px;
-    height: 36px;
-    border-radius: Tokens.radius-xl;
+    height: 38px;
+    border-radius: Radius.field;
     background: Theme.panel;
-    drop-shadow-color: Theme.floating-shadow-color;
-    drop-shadow-blur: Theme.floating-shadow-blur;
-    drop-shadow-offset-y: Theme.floating-shadow-y;
+    drop-shadow-color: Shadow.bar-color;
+    drop-shadow-blur: Shadow.bar-blur;
+    drop-shadow-offset-y: Shadow.bar-y;
     accessible-role: groupbox;
     accessible-label: Lang.t("native", "autoLayoutValue", "Auto layout value");
     TouchArea {}
     Rectangle {
-        x: -1px;
-        y: -1px;
-        width: parent.width + 2px;
-        height: parent.height + 2px;
-        border-radius: parent.border-radius + 1px;
-        border-width: 1px;
-        border-color: Theme.border;
-    }
-    Rectangle {
         x: 4px;
         y: 4px;
         width: parent.width - 8px;
-        height: 28px;
-        border-radius: 8px;
-        background: value.has-focus ? Theme.panel-field-hover : Theme.panel-field;
-        border-width: 1px;
-        border-color: value.has-focus ? Theme.panel-focus : Theme.border;
-        if value.has-focus: Rectangle {
-            x: 1px;
-            y: 1px;
-            width: parent.width - 2px;
-            height: parent.height - 2px;
-            border-radius: 7px;
-            border-width: 2px;
-            border-color: Theme.accent.with-alpha(0.35);
-        }
+        height: 30px;
+        border-radius: Radius.row;
+        background: Theme.inset;
+        border-width: value.has-focus ? 2px : 0px;
+        border-color: Theme.accent;
         Image {
             x: 6px;
             width: 14px;
@@ -170,7 +151,7 @@ component ValueEditor inherits Rectangle {
                 : CanvasUi.value-icon == 3 ? @image-url("icons/panel-left.svg")
                 : CanvasUi.value-icon == 4 ? @image-url("icons/align-vertical-space-between.svg")
                 : @image-url("icons/align-horizontal-space-between.svg");
-            colorize: Theme.muted;
+            colorize: Theme.ink-2;
             accessible-role: none;
         }
         value := TextInput {
@@ -182,11 +163,11 @@ component ValueEditor inherits Rectangle {
             input-type: decimal;
             text <=> CanvasUi.value-text;
             font-family: Theme.font-ui;
-            font-size: 12px;
-            letter-spacing: Theme.tracking;
-            color: Theme.surface;
+            font-size: Type.small;
+            font-weight: Theme.weight-semibold;
+            color: Theme.ink;
             selection-background-color: Theme.accent.with-alpha(0.4);
-            selection-foreground-color: Theme.surface;
+            selection-foreground-color: Theme.ink;
             accessible-role: spinbox;
             accessible-label: Lang.t("native", "autoLayoutValue", "Auto layout value");
             accessible-value: self.text;

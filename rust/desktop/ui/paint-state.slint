@@ -46,6 +46,14 @@ export struct PaintAdjustRow {
     value: float,
 }
 
+/// A colour the design's rules allow, by its name there.
+export struct PaintRuleRow {
+    name: string,
+    css: color,
+    /// It is the colour being edited.
+    chosen: bool,
+}
+
 export struct PaintStyleRow {
     id: string,
     name: string,
@@ -90,6 +98,19 @@ export global Paint {
 
     // The colour panel (`ColorPickerPanel.vue`).
     in-out property <[color]> doc-colors;
+    /// The colours of the design's rules, which stand before those of the document.
+    in-out property <[PaintRuleRow]> rule-colors;
+    /// The variable that has this colour already, when the paint does not follow it yet.
+    in-out property <string> match-name;
+    /// The colour itself: as it looks, and as its code.
+    in-out property <color> shown-color;
+    in-out property <string> hex;
+    /// How it reads with the text on it or the surface under it, as `5.6 to 1`; empty where there is no such pair.
+    in-out property <string> contrast;
+    in-out property <string> contrast-verdict;
+    in-out property <bool> contrast-good;
+    in-out property <color> contrast-ink;
+    in-out property <color> contrast-back;
     in-out property <color> area-hue;
     in-out property <float> area-x;
     in-out property <float> area-y;
@@ -113,6 +134,8 @@ export global Paint {
     in-out property <color> loupe-color;
     in-out property <string> loupe-hex;
     callback pick-doc(int);
+    callback pick-rule(int);
+    callback use-match();
     callback area(length, length, length, length);
     /// Arrow keys move the area's thumb by so many percent.
     callback area-nudge(int, int);

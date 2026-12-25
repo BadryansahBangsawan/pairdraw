@@ -5,7 +5,7 @@ use std::cell::RefCell;
 use std::rc::Rc;
 
 use i_slint_backend_testing::{AccessibleRole as Role, ElementHandle};
-use pairdraw_desktop::{MainWindow, Paint, Panels, render, shell};
+use pairdraw_desktop::{MainWindow, Paint, Panels, Props, render, shell};
 use scene_graph::types::{JsString, decode_node_patch};
 use slint::platform::WindowEvent;
 use slint::{ComponentHandle as _, LogicalPosition, Model as _};
@@ -63,6 +63,12 @@ impl Stage {
         self.click(label, Role::Button, 0)
     }
 
+    /// Takes an entry of the properties' "..." menu.
+    fn more(&self, entry: &str) -> Result<(), String> {
+        self.button("More actions")?;
+        self.click(entry, Role::ListItem, 0)
+    }
+
     /// Opens a select and takes one of its options.
     fn choose(&self, menu: &str, option: &str) -> Result<(), String> {
         self.click(menu, Role::Combobox, 0)?;
@@ -89,7 +95,7 @@ impl Stage {
         self.window
             .window()
             .dispatch_event(WindowEvent::PointerScrolled {
-                position: LogicalPosition::new(20.0, 400.0),
+                position: LogicalPosition::new(size.width - 40.0, 400.0),
                 delta_x: 0.0,
                 delta_y: size.height / 2.0 + 20.0 - middle,
             });
@@ -176,6 +182,10 @@ impl Stage {
         let a = add("RECTANGLE", "A", [420.0, 180.0, 160.0, 100.0], ORANGE)?;
         let b = add("RECTANGLE", "B", [640.0, 320.0, 160.0, 100.0], BLUE)?;
         self.select(vec![a, b])?;
+        // The part shows once it is ticked in the properties' "..." menu.
+        if !self.window.global::<Props>().get_colours() {
+            self.shell.borrow_mut().toggle_part("colours");
+        }
         pairdraw_desktop::snapshot_headless_with_overlays(1.0)?;
         self.center(&self.part("Selection colors", Role::Button, 0)?);
         Ok(())
@@ -291,14 +301,14 @@ pub fn show(shell: &Rc<RefCell<shell::Shell>>, name: &str) -> Result<(), String>
         }
         "style-fill-name" => {
             stage.card(ORANGE)?;
-            stage.button("Create style")?;
+            stage.more("Save fill as a style")?;
             stage
                 .part("Style name", Role::TextInput, 0)?
                 .set_accessible_value("Brand orange");
         }
         "style-fill-list" => {
             stage.card(ORANGE)?;
-            stage.button("Create style")?;
+            stage.more("Save fill as a style")?;
             panels.invoke_field("style-create-name".into(), "Brand orange".into());
             stage.click("Fill style", Role::Combobox, 0)?;
         }
@@ -328,7 +338,7 @@ pub fn show(shell: &Rc<RefCell<shell::Shell>>, name: &str) -> Result<(), String>
             stage.card(&format!(
                 r#"{ORANGE},"strokes":[{{"type":"SOLID","color":{{"r":0,"g":0,"b":0,"a":1}},"weight":4,"opacity":1,"visible":true,"align":"CENTER"}}]"#
             ))?;
-            stage.button("Stroke settings")?;
+            stage.more("Stroke settings")?;
             stage.click("Dashed stroke", Role::Switch, 0)?;
         }
         other => {

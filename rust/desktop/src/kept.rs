@@ -30,6 +30,8 @@ pub(crate) struct Look {
     /// Device pixels per screen pixel.
     pub dpr: f64,
     pub background: Color,
+    /// The canvas shown in place of it.
+    pub ground: Option<crate::render::Ground>,
     /// The document's, and the one the renderer last took over: fills read the first, texts the other.
     pub color_space: (JsString, ColorProfile),
     pub fonts: (u64, bool),

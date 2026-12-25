@@ -1,0 +1,97 @@
+// The bar at the selection: what a person changes most, beside the layer instead of across the window. It fills the window
+// and places itself; `src/shell/selection_bar.rs` says where the selection is and when the bar steps aside.
+
+import { Lang } from "language.slint";
+import { Theme, Type, Radius } from "theme.slint";
+import { Frame } from "frame.slint";
+import { Panels } from "panels-state.slint";
+import { Press, StrongText, Glyph, RoundButton, Button, Island } from "parts/all.slint";
+
+export global SelectionBarUi {
+    /// Off with nothing selected, while something is dragged or typed on the canvas, and in the other modes.
+    in-out property <bool> shown;
+    in-out property <bool> several;
+    in-out property <bool> text;
+    in-out property <bool> has-fill;
+    in-out property <color> fill;
+    in-out property <image> fill-preview;
+    in-out property <bool> spacing;
+    in-out property <bool> can-tidy;
+    /// The selection with its handles, in window pixels.
+    in-out property <length> x;
+    in-out property <length> y;
+    in-out property <length> width;
+    in-out property <length> height;
+    callback fill-pressed(x: length, y: length);
+    /// `type`, `spacing`, `prototype`, `note` or `tidy`.
+    callback act(string);
+}
+
+export component SelectionBar inherits Rectangle {
+    property <length> gap: 16px;
+    // Under the selection stands its size, so that side needs more room.
+    property <length> under-gap: 46px;
+    property <length> left: Frame.free-x + 8px;
+    property <length> right: Frame.free-x + Frame.free-width - 8px;
+    property <length> top: Frame.free-y + 8px;
+    property <length> bottom: Frame.free-y + Frame.free-height - 8px;
+    property <bool> above: SelectionBarUi.y - root.gap - 44px >= root.top;
+    property <bool> below: SelectionBarUi.y + SelectionBarUi.height + root.under-gap + 44px <= root.bottom;
+    /// Some of the selection shows between the panels.
+    property <bool> seen: SelectionBarUi.x < root.right && SelectionBarUi.x + SelectionBarUi.width > root.left
+        && SelectionBarUi.y < root.bottom && SelectionBarUi.y + SelectionBarUi.height > root.top;
+    if SelectionBarUi.shown && root.seen: bar := Island {
+        property <bool> beside-right: SelectionBarUi.x + SelectionBarUi.width + root.gap + self.width <= root.right;
+        property <bool> beside-left: SelectionBarUi.x - root.gap - self.width >= root.left;
+        // Over it, else under it, else beside it. A selection that leaves no side free has no bar, since it never covers.
+        visible: root.above || root.below || self.beside-right || self.beside-left;
+        x: root.above || root.below ? clamp(SelectionBarUi.x + (SelectionBarUi.width - self.width) / 2, root.left, max(root.left, root.right - self.width))
+            : self.beside-right ? SelectionBarUi.x + SelectionBarUi.width + root.gap : SelectionBarUi.x - root.gap - self.width;
+        y: root.above ? SelectionBarUi.y - root.gap - 44px : root.below ? SelectionBarUi.y + SelectionBarUi.height + root.under-gap
+            : clamp(SelectionBarUi.y, root.top, max(root.top, root.bottom - 44px));
+        size: 44px;
+        raised: true;
+        pad-left: 5px;
+        pad-right: 5px;
+        spacing: 2px;
+        label: Lang.t("native", "panelSelectionBar", "Selection");
+        if !SelectionBarUi.several && SelectionBarUi.has-fill: fill-button := Press {
+            width: 53px;
+            height: 34px;
+            border-radius: self.height / 2;
+            ring: 2px;
+            background: self.hovered ? Theme.inset : transparent;
+            label: Lang.t("panels", "fill", "Fill");
+            tip: self.label;
+            clicked => { SelectionBarUi.fill-pressed(fill-button.absolute-position.x, fill-button.absolute-position.y); }
+            Rectangle {
+                x: 6px;
+                width: 22px;
+                height: 22px;
+                border-radius: self.height / 2;
+                border-width: 1px;
+                border-color: Theme.line;
+                clip: true;
+                background: SelectionBarUi.fill;
+                if SelectionBarUi.fill-preview.width > 0: Image { width: 100%; height: 100%; source: SelectionBarUi.fill-preview; image-fit: cover; accessible-role: AccessibleRole.none; }
+            }
+            Glyph { x: 35px; size: 12px; source: @image-url("icons/chevron-down.svg"); }
+        }
+        if !SelectionBarUi.several && SelectionBarUi.text: RoundButton { icon-size: 16px; strong: true; icon: @image-url("icons/type.svg"); label: Lang.t("native", "panelEditText", "Edit text"); clicked => { SelectionBarUi.act("type"); } }
+        if !SelectionBarUi.several && SelectionBarUi.spacing: RoundButton { icon-size: 16px; strong: true; icon: @image-url("icons/move-horizontal.svg"); label: Lang.t("panels", "spacing", "Spacing"); clicked => { SelectionBarUi.act("spacing"); } }
+        if !SelectionBarUi.several: RoundButton { icon-size: 16px; strong: true; icon: @image-url("icons/mouse-pointer-click.svg"); label: Lang.t("panels", "prototype", "Prototype"); clicked => { SelectionBarUi.act("prototype"); } }
+        if SelectionBarUi.several: HorizontalLayout {
+            spacing: 2px;
+            for way in [
+                { icon: @image-url("icons/align-start-vertical.svg"), label: Lang.t("panels", "alignLeft", "Align left"), id: "align-left" },
+                { icon: @image-url("icons/align-center-vertical.svg"), label: Lang.t("panels", "alignCenterHorizontally", "Align center horizontally"), id: "align-center-h" },
+                { icon: @image-url("icons/align-end-vertical.svg"), label: Lang.t("panels", "alignRight", "Align right"), id: "align-right" },
+                { icon: @image-url("icons/align-start-horizontal.svg"), label: Lang.t("panels", "alignTop", "Align top"), id: "align-top" },
+                { icon: @image-url("icons/align-center-horizontal.svg"), label: Lang.t("panels", "alignCenterVertically", "Align center vertically"), id: "align-center-v" },
+                { icon: @image-url("icons/align-end-horizontal.svg"), label: Lang.t("panels", "alignBottom", "Align bottom"), id: "align-bottom" },
+            ]: RoundButton { icon-size: 16px; strong: true; icon: way.icon; label: way.label; clicked => { Panels.action(way.id); } }
+        }
+        if SelectionBarUi.several && SelectionBarUi.can-tidy: Button { size: 34px; icon: @image-url("icons/layout-grid.svg"); text: Lang.t("native", "panelTidyUp", "Tidy up"); clicked => { SelectionBarUi.act("tidy"); } }
+        if !SelectionBarUi.several: Button { size: 34px; icon: @image-url("icons/message-circle.svg"); text: Lang.t("native", "panelBarNoteForAgent", "Note for agent"); clicked => { SelectionBarUi.act("note"); } }
+    }
+}

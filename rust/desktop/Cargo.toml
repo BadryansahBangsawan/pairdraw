@@ -113,6 +113,8 @@ desktop-services = { path = "../shared/desktop-services", features = ["keyring"]
 pairdraw-mcp-install = { path = "../mcp/install" }
 pairdraw-mcp-manifest = { path = "../mcp/manifest" }
 pairdraw-mcp-server = { path = "../mcp/server" }
+app-presence = { path = "../shared/app-presence" }
+app-agent-steps = { path = "../shared/app-agent-steps" }
 pairdraw-mcp-host = { path = "../mcp/host" }
 tokio = { version = "1", features = ["rt-multi-thread", "sync", "time"] }
 serde = { version = "1", features = ["derive"] }

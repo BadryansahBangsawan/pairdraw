@@ -16,10 +16,13 @@ steps:
   - menu: [View, Layers panel]
   - wait: 200
   - expect: canvas
-  # Design panel: show the design view (same sidebar width), then close the sidebar.
+  # Design panel: it floats over the canvas's other side, which stays as it is; the Layers panel gives its room back.
   - menu: [View, Design panel]
   - wait: 200
   - expect: canvas
-  - menu: [View, Design panel]
+  - web:
+      - menu: [View, Design panel]
+  - native:
+      - menu: [View, Layers panel]
   - wait: 200
   - expect: canvas

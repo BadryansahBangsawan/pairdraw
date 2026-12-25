@@ -1,0 +1,144 @@
+// The list of a select field.
+
+import { Theme, Radius, Shadow } from "theme.slint";
+import { Panels } from "panels-state.slint";
+import { Glyph, MenuRow } from "parts/all.slint";
+
+/// The edge of a list that goes on: the list moves on a row every 50 ms while the
+/// pointer is on it.
+export component SelectMenuEdge inherits Rectangle {
+    in property <image> icon;
+    callback step();
+    height: 20px;
+    Glyph { size: 13px; source: root.icon; }
+    touch := TouchArea { }
+    Timer {
+        interval: 50ms;
+        running: touch.has-hover;
+        triggered => { root.step(); }
+    }
+}
+
+/// The option list of a select field. The chosen row lies
+/// over the field, as much of the list as the window has room for around it, and a chevron row
+/// stands at an edge that hides more. Without a chosen row it hangs under the field.
+/// It has the keyboard while it is open.
+export component SelectMenuPopover inherits Rectangle {
+    /// The window's height; the popover's own coordinates are the window's.
+    in property <length> space;
+    property <int> count: Panels.menu-items.length;
+    property <length> full: root.count * 34px + 16px;
+    property <bool> over: Panels.menu-current >= 0;
+    property <length> below: Panels.menu-y + 40px;
+    property <bool> under: root.below + min(root.full, 360px) <= root.space - 8px || Panels.menu-y < root.space - root.below;
+    /// How far up and down the list may reach.
+    property <length> first: root.over ? 10px : root.under ? root.below : max(8px, Panels.menu-y - 4px - min(root.full, 360px));
+    property <length> last: root.over ? root.space - 10px : root.under ? min(root.space - 8px, root.below + min(root.full, 360px)) : Panels.menu-y - 4px;
+    /// Where the whole list would begin; its rows stay there when an edge cuts it.
+    property <length> from: !root.over ? root.first
+        : max(min(Panels.menu-y - 7px, root.last - (Panels.menu-current < root.count - 1 ? 62px : 42px)), root.first + (Panels.menu-current > 0 ? 20px : 0px)) - Panels.menu-current * 34px;
+    property <length> upper: max(root.from, root.first);
+    property <length> lower: min(root.from + root.full, root.last);
+    property <bool> more-above: root.from < root.upper - 0.5px;
+    property <bool> more-below: root.from + root.full > root.lower + 0.5px;
+    /// The highlighted row: the chosen one, then the one last under the pointer or stepped to.
+    property <int> hot: Panels.menu-current;
+    pure function off(index: int) -> bool {
+        return Panels.menu-off.length > index && Panels.menu-off[index];
+    }
+    /// Moves the rows up by this much. An edge grows into free room and does not come back.
+    function scroll(by: length) {
+        root.hold(min(max(root.from - by, min(root.from, root.last - root.full)), max(root.from, root.first)));
+    }
+    function hold(to: length) {
+        root.place(to, min(root.upper, max(to, root.first)), max(root.lower, min(to + root.full, root.last)));
+    }
+    function place(from: length, upper: length, lower: length) {
+        root.from = from;
+        root.upper = upper;
+        root.lower = lower;
+    }
+    function step(by: int) {
+        root.go(root.hot + by, by);
+    }
+    function go(index: int, by: int) {
+        if (index >= 0 && index < root.count) {
+            if (root.off(index) && index + by >= 0 && index + by < root.count) {
+                root.light(index + by);
+            } else {
+                root.light(index);
+            }
+        }
+    }
+    function light(index: int) {
+        if (!root.off(index)) {
+            root.hot = index;
+            if (root.from + 8px + index * 34px < root.upper + (index > 0 ? 28px : 8px)) {
+                root.scroll(root.from + 8px + index * 34px - root.upper - (index > 0 ? 28px : 8px));
+            } else if (root.from + 42px + index * 34px > root.lower - (index < root.count - 1 ? 28px : 8px)) {
+                root.scroll(root.from + 42px + index * 34px - root.lower + (index < root.count - 1 ? 28px : 8px));
+            }
+        }
+    }
+    x: max(Panels.menu-x - (root.over ? 6px : 0px), root.over ? 10px : 8px);
+    y: root.upper;
+    width: max(Panels.menu-width, 120px) + (root.over ? 12px : 0px);
+    height: root.lower - root.upper;
+    background: Theme.panel;
+    border-radius: Radius.menu;
+    border-width: 1px;
+    border-color: Theme.line;
+    drop-shadow-color: Shadow.menu-color;
+    drop-shadow-blur: Shadow.menu-blur;
+    drop-shadow-offset-y: Shadow.menu-y;
+    accessible-role: list;
+    accessible-label: Panels.menu-label;
+    keys := FocusScope {
+        init => { self.focus(); }
+        key-pressed(event) => {
+            if (event.text == Key.Escape) { Panels.menu-close(); }
+            else if (event.text == Key.UpArrow) { root.step(-1); }
+            else if (event.text == Key.DownArrow) { root.step(1); }
+            else if (event.text == Key.Home) { root.go(0, 1); }
+            else if (event.text == Key.End) { root.go(root.count - 1, -1); }
+            else if ((event.text == Key.Return || event.text == Key.Space) && root.hot >= 0) { Panels.menu-pick(root.hot); }
+            accept
+        }
+        TouchArea {
+            scroll-event(event) => {
+                root.scroll(-event.delta-y);
+                accept
+            }
+            rows := Rectangle {
+                property <length> top: root.more-above ? 28px : 8px;
+                x: 8px;
+                y: self.top;
+                width: parent.width - 16px;
+                height: parent.height - self.top - (root.more-below ? 28px : 8px);
+                clip: root.more-above || root.more-below;
+                for item[i] in Panels.menu-items: MenuRow {
+                    y: root.from - root.upper + 8px - rows.top + i * 34px;
+                    width: parent.width;
+                    text: item;
+                    icon: i < Panels.menu-icons.length ? Panels.menu-icons[i] : @image-url("");
+                    icon-room: Panels.menu-icons.length > 0;
+                    ticked: i == Panels.menu-current;
+                    active: i == root.hot;
+                    enabled: !root.off(i);
+                    changed hovered => { if (self.hovered) { root.hot = i; } }
+                    clicked => { Panels.menu-pick(i); }
+                }
+            }
+            if root.more-above: SelectMenuEdge {
+                y: 8px;
+                icon: @image-url("icons/chevron-up.svg");
+                step => { root.scroll(-34px); }
+            }
+            if root.more-below: SelectMenuEdge {
+                y: parent.height - 28px;
+                icon: @image-url("icons/chevron-down.svg");
+                step => { root.scroll(34px); }
+            }
+        }
+    }
+}

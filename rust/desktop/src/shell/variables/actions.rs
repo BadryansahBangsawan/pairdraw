@@ -164,7 +164,7 @@ impl Shell {
         st.bulk().map_or_else(|| st.selected.clone(), <[_]>::to_vec)
     }
 
-    pub(super) fn variables_action(&mut self, id: &str, arg: &str) {
+    pub(in crate::shell) fn variables_action(&mut self, id: &str, arg: &str) {
         // What is still typed in a field is part of the document before anything else happens.
         if id != "import-skipped" {
             self.flush_variable_draft();
@@ -179,6 +179,11 @@ impl Shell {
                 let mut st = self.vars.borrow_mut();
                 st.expanded = !st.expanded;
             }
+            "details" => {
+                let mut st = self.vars.borrow_mut();
+                st.details = !st.details;
+            }
+            "show-used" => return self.show_variable_layers(),
             "collection" => self.show_collection(arg),
             "add-collection" => {
                 let collection = new_collection("New collection");
@@ -281,6 +286,30 @@ impl Shell {
             _ => return,
         }
         self.refresh_u4();
+    }
+
+    /// Selects the layers that follow the variable, on the shown page or on the first that has some, and leaves
+    /// the table so they can be seen.
+    fn show_variable_layers(&mut self) {
+        let id = js_str(&self.edited_id());
+        let shown = self.with_app(|app| {
+            let graph = app.document.graph();
+            let current = app.editor.state.current_page_id.clone();
+            let Some((page, layers)) = super::uses::on_one_page(graph, &id, &current) else {
+                return Ok(());
+            };
+            if page != current {
+                app.switch_page(&page)?;
+            }
+            app.editor.select(app.document.graph(), &layers, false)
+        });
+        if let Some(Err(error)) = shown {
+            self.variables_failed(&error);
+            return;
+        }
+        self.close_variables_dialog();
+        self.dispatch("view.zoomSelection");
+        self.after_panel_edit();
     }
 
     pub(super) fn edited_id(&self) -> String {

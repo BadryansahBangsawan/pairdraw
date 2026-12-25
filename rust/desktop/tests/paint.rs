@@ -97,6 +97,10 @@ fn click(label: &str, role: Role) {
     click_nth(label, role, 0);
 }
 
+fn panels_action(id: &str) {
+    window().global::<Panels>().invoke_action(id.into());
+}
+
 fn click_nth(label: &str, role: Role, nth: usize) {
     tap(at(&part(label, role, nth), 0.5, 0.5));
 }
@@ -300,6 +304,9 @@ fn gradient_flow() {
             "checkpoint {checkpoint}"
         );
     };
+    // Time passes once, as before a person's first press: the frame settles its layout in change
+    // handlers, and a press placed before that misses the panel.
+    mock_elapsed_time(Duration::from_millis(500));
     click("Fill", Role::Button);
     click("Linear", Role::Button);
     shown(1);
@@ -309,7 +316,8 @@ fn gradient_flow() {
     shown(3);
     let handle = part("Gradient stop 2", Role::Slider, 0);
     let from = at(&handle, 0.5, 0.5);
-    drag(from, LogicalPosition::new(from.x - 48.0, from.y));
+    // The recorded drag went 48 px on a bar of 224; the bar of the redesign is 280 wide.
+    drag(from, LogicalPosition::new(from.x - 60.0, from.y));
     shown(4);
     enter("Green", Role::Spinbox, 0, "40");
     shown(5);
@@ -427,7 +435,8 @@ fn stroke_paints() {
     );
 
     // The dash switch and its fields.
-    click("Stroke settings", Role::Button);
+    // Behind the "..." menu.
+    panels_action("stroke-settings-toggle");
     assert!(
         find("Dash", Role::Spinbox, 0).is_none(),
         "a solid line has no dash fields"
@@ -441,7 +450,8 @@ fn stroke_paints() {
     assert_eq!(stroke().dash_pattern.value(), Some(&Vec::new()));
     undo();
     assert_eq!(stroke().dash_pattern.value(), Some(&vec![1.0, 3.0]));
-    click("Stroke settings", Role::Button);
+    // Behind the "..." menu.
+    panels_action("stroke-settings-toggle");
 }
 
 struct Picks(String);
@@ -662,6 +672,16 @@ fn color_panel() {
     assert_eq!((paint.get_area_x(), paint.get_area_y()), (1.0, 1.0));
     undo();
     assert_eq!(fill(&id), before);
+    // A paint shows its code first; a code nothing can read changes nothing.
+    assert_eq!(paint.get_format(), "hex");
+    enter("Hex color", Role::TextInput, 0, "#c98a4b");
+    let coffee = fill(&id).color;
+    assert!(close_to(coffee.r, 0.788) && close_to(coffee.g, 0.541) && close_to(coffee.b, 0.294));
+    enter("Hex color", Role::TextInput, 0, "nothing");
+    assert_eq!(fill(&id).color, coffee);
+    undo();
+    assert_eq!(fill(&id), before);
+    choose("Color model", "RGB");
     // A colour from elsewhere puts the thumb at its HSL saturation; the arrows go on from there.
     enter("Red", Role::Spinbox, 0, "153");
     enter("Green", Role::Spinbox, 0, "54");
@@ -782,13 +802,13 @@ fn effect_settings() {
     assert!(close_to(noise().noise.density, 0.4));
     enter("Noise", Role::TextInput, 0, "ff0000");
     assert_eq!((noise().color.r, noise().color.a), (1.0, 0.25));
-    click("Duo", Role::Button);
+    click("Duo", Role::RadioButton);
     assert_eq!(noise().noise.noise_type, NoiseType::Duotone);
     click("Edit color", Role::Button);
     enter("Blue", Role::Spinbox, 0, "255");
     assert_eq!(noise().color.b, 1.0);
     key(Key::Escape);
-    click("Multi", Role::Button);
+    click("Multi", Role::RadioButton);
     assert!(
         find("Edit color", Role::Button, 0).is_none(),
         "many colours have no swatch"
@@ -810,7 +830,8 @@ fn effect_settings() {
         other => panic!("texture, not {other:?}"),
     };
     enter("Size", Role::Spinbox, 0, "7");
-    enter("Radius", Role::Spinbox, last("Radius", Role::Spinbox), "9");
+    // The effects stand above the corners, which have a radius of their own.
+    enter("Radius", Role::Spinbox, 0, "9");
     click("Clip to shape", Role::Checkbox);
     let now = texture();
     assert_eq!(
@@ -830,6 +851,7 @@ fn number_fields() {
     let steps = || with(|app| app.editor.undo.changes());
     let start = fill(&id);
     click("Fill", Role::Button);
+    choose("Color model", "RGB");
     let before = steps();
     let field = part("Hue", Role::Spinbox, 0);
     let from = at(&field, 0.3, 0.5);
@@ -865,6 +887,12 @@ fn number_fields() {
     assert_eq!((fill(&id).opacity, steps()), (1.0, before));
 }
 
+/// Shows a part of the properties that stands behind the "..." menu.
+fn show_part(id: &str) {
+    let shell = headless_shell().expect("shell");
+    shell.borrow_mut().toggle_part(id);
+}
+
 fn selection_colors() {
     let window = window();
     let shell = headless_shell().expect("shell");
@@ -879,6 +907,7 @@ fn selection_colors() {
         layer("RECTANGLE", 720.0, ORANGE),
         layer("RECTANGLE", 1020.0, blue),
     );
+    show_part("colours");
     select(&[&a, &b, &c]);
     let colors = || [&a, &b, &c].map(|id| fill(id).color);
     let before = colors();
@@ -907,7 +936,8 @@ fn shared_styles() {
     let panels = window.global::<Panels>();
     let paint = window.global::<Paint>();
     assert!(find("Fill style", Role::Button, 0).is_none());
-    click("Create style", Role::Button);
+    // Behind the "..." menu.
+    panels_action("style-create-start:fill");
     assert_eq!(
         part("Style name", Role::TextInput, 0)
             .accessible_value()

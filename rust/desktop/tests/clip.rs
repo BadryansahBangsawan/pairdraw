@@ -13,7 +13,7 @@ use pairdraw_desktop::clipboard::{DesktopClipboard, DesktopOsClipboard, MemoryOs
 use pairdraw_desktop::shell::Shell;
 use pairdraw_desktop::storage::LocalStorage;
 use pairdraw_desktop::{
-    App, MainWindow, headless_app, headless_shell, headless_window, open_headless_session,
+    App, Frame, MainWindow, headless_app, headless_shell, headless_window, open_headless_session,
 };
 use scene_graph::scene::Graph;
 use scene_graph::scene::variables::model::{read_collection, read_variable};
@@ -21,7 +21,7 @@ use scene_graph::scene::variables::{Collection, Mode, VarType, VarValue, Variabl
 use scene_graph::types::value::Val;
 use scene_graph::types::{Color, Field, JsString, Record, SceneNode, decode_node_patch};
 use serde_json::Value;
-use slint::Model as _;
+use slint::{ComponentHandle as _, Model as _};
 
 // -- the session ----------------------------------------------------------------------------------
 
@@ -66,6 +66,8 @@ fn another_start(name: &str) {
         LocalStorage::memory(),
     )
     .expect("open");
+    // The window is on screen, and its view fitted, before a person pastes into it.
+    mock_elapsed_time(Duration::from_millis(20));
     let shell = shell();
     let mut shell = shell.borrow_mut();
     shell.u6.os_clipboard = os;
@@ -422,6 +424,44 @@ fn a_copy_is_the_web_apps_byte_for_byte() {
 
 // -- 2. SVG and Mermaid ---------------------------------------------------------------------------
 
+/// The middle of what the panels, the islands and the dock leave free of the canvas, where the
+/// person looks.
+fn free_middle() -> (f64, f64) {
+    let window = window();
+    let frame = window.global::<Frame>();
+    (
+        f64::from(frame.get_free_x() + frame.get_free_width() / 2.0 - window.get_canvas_x()),
+        f64::from(frame.get_free_y() + frame.get_free_height() / 2.0 - window.get_canvas_y()),
+    )
+}
+
+/// A copy whose own place a panel covers is brought to where it shows.
+fn a_paste_under_a_panel_is_brought_into_view() {
+    first_start("covered");
+    let fills = solid(RED);
+    let mark = add(
+        "RECTANGLE",
+        &page(),
+        &format!(r#"{{"name":"Mark","x":0,"y":0,"width":100,"height":100,"fills":{fills}}}"#),
+    );
+    select(&[&mark]);
+    clipboard(ClipboardCommand::Copy);
+    // The layer stands 60 to 160 from the window's left edge, all of it under the left panel.
+    with(|app| {
+        (app.viewport.pan_x, app.viewport.pan_y, app.viewport.zoom) = (60.0, 300.0, 1.0);
+        app.sync_view();
+    });
+    clipboard(ClipboardCommand::Paste);
+    let pasted = node(&selected()[0]);
+    let at = |field: &Field<f64>| field.value().copied().expect("number");
+    let shown = (at(&pasted.x) + 50.0 + 60.0, at(&pasted.y) + 50.0 + 300.0);
+    let middle = free_middle();
+    assert!(
+        (shown.0 - middle.0).abs() < 1.0 && (shown.1 - middle.1).abs() < 1.0,
+        "{shown:?} is not {middle:?}"
+    );
+}
+
 /// Pastes `text` with a frame selected: one layer set in its middle, gone after one undo and back
 /// after a redo.
 fn pastes_into_the_frame(text: &str) {
@@ -442,9 +482,9 @@ fn pastes_into_the_frame(text: &str) {
             bounds[3].max(y + h),
         ];
     }
-    // The middle of the view, in the frame's own coordinates.
+    // The middle of the free canvas, in the frame's own coordinates.
+    let (width, height) = free_middle();
     let middle = with(|app| {
-        let (width, height) = (app.viewport.width / 2.0, app.viewport.height / 2.0);
         (
             (width - app.viewport.pan_x) / app.viewport.zoom - 100.0,
             (height - app.viewport.pan_y) / app.viewport.zoom - 60.0,
@@ -787,6 +827,7 @@ fn copied_layers_reach_other_windows() {
         ("unreadable", a_paste_that_cannot_be_read_says_so),
         ("svg", a_pasted_svg_is_one_undo_step_in_the_target),
         ("mermaid", a_pasted_flowchart_is_one_undo_step_in_the_target),
+        ("covered", a_paste_under_a_panel_is_brought_into_view),
         (
             "as is",
             pasted_as_is_it_keeps_its_colour_and_follows_nothing,

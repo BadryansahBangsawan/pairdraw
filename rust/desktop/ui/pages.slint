@@ -1,0 +1,138 @@
+// The pages of the document: one row that names the page in front, or the whole list.
+
+import { Lang } from "language.slint";
+import { Theme, Radius, Space } from "theme.slint";
+import { Panels, PageRowData } from "panels-state.slint";
+import { Press, BodyText, StrongText, SmallText, Glyph, RoundButton, FocusEdge } from "parts/all.slint";
+import { DragRow, RowNameField, DropLine } from "list-parts.slint";
+
+/// The page in front and how many there are; it opens the list.
+export component PageBar inherits Press {
+    in property <string> name;
+    height: 38px;
+    border-radius: Radius.field;
+    background: root.hovered ? Theme.selected : Theme.inset;
+    label: Lang.t("pages", "pages", "Pages");
+    accessible-value: root.name;
+    accessible-expandable: true;
+    accessible-expanded: false;
+    clicked => { Panels.pages-open = true; }
+    HorizontalLayout {
+        padding-left: 12px;
+        padding-right: 12px;
+        spacing: 8px;
+        VerticalLayout { alignment: center; Glyph { size: 14px; source: @image-url("icons/file.svg"); } }
+        StrongText { horizontal-stretch: 1; min-width: 20px; text: root.name; }
+        SmallText { text: Panels.page-count-label; }
+        VerticalLayout { alignment: center; Glyph { size: 13px; source: @image-url("icons/chevrons-up-down.svg"); } }
+    }
+}
+
+component PageRow inherits DragRow {
+    in property <PageRowData> page;
+    height: 34px;
+    selected: root.page.current && !root.page.editing;
+    still: root.page.editing;
+    border-width: root.page.editing ? 2px : 0px;
+    tip: name.preferred-width > name.width ? root.page.name : "";
+    accessible-role: button;
+    accessible-label: root.page.editing ? "" : root.page.name;
+    accessible-item-selected: root.page.current;
+    accessible-action-default => { Panels.page-click(root.page.id); }
+    clicked => { Panels.page-click(root.page.id); }
+    double-clicked => { Panels.page-rename-start(root.page.id); }
+    context(x, y) => { Panels.page-context(root.page.id, x, y); }
+    HorizontalLayout {
+        padding-left: 12px;
+        padding-right: 8px;
+        spacing: 9px;
+        VerticalLayout { alignment: center; Glyph { size: 14px; source: @image-url("icons/file.svg"); } }
+        name := BodyText {
+            visible: !root.page.editing;
+            horizontal-stretch: 1;
+            min-width: 20px;
+            text: root.page.name;
+            font-weight: root.page.current ? Theme.weight-semibold : Theme.weight-regular;
+        }
+    }
+    if root.page.editing: RowNameField {
+        x: 35px;
+        width: parent.width - 43px;
+        height: parent.height;
+        label: Panels.page-name-label;
+        name: root.page.name;
+        done(text) => { Panels.page-rename(root.page.id, text); }
+    }
+}
+
+/// The heading with "add a page", then the rows, 34 high and 2 apart; a page of dashes is a line. The list scrolls once it
+/// is higher than its place.
+export component PagesList inherits VerticalLayout {
+    property <string> dragging;
+    property <length> drag-y;
+    out property <length> whole: 32px + rows.preferred-height;
+    spacing: 2px;
+    HorizontalLayout {
+        height: 30px;
+        padding-left: 0px;
+        padding-right: 8px;
+        fold := Press {
+            horizontal-stretch: 1;
+            border-radius: Radius.row;
+            label: Panels.pages-label;
+            accessible-expandable: true;
+            accessible-expanded: true;
+            clicked => { Panels.pages-open = false; }
+            StrongText { x: 8px; width: parent.width - 8px; height: parent.height; text: Panels.pages-label; }
+        }
+        VerticalLayout {
+            alignment: center;
+            RoundButton {
+                size: 28px;
+                icon-size: 15px;
+                icon: @image-url("icons/plus.svg");
+                label: Panels.add-page-label;
+                clicked => { Panels.add-page(); }
+            }
+        }
+    }
+    Flickable {
+        vertical-stretch: 1;
+        mouse-drag-pan-enabled: false;
+        content-width: self.width;
+        content-height: rows.preferred-height;
+        rows := VerticalLayout {
+            width: parent.width;
+            alignment: start;
+            for page in Panels.pages: Rectangle {
+                height: page.divider && !page.editing ? 9px : 36px;
+                if page.divider && !page.editing: Rectangle {
+                    x: 10px;
+                    y: 4px;
+                    width: parent.width - 20px;
+                    height: 1px;
+                    background: Theme.line;
+                }
+                if !page.divider || page.editing: PageRow {
+                    y: 0px;
+                    page: page;
+                    dragged(y) => {
+                        root.dragging = page.id;
+                        root.drag-y = parent.y + y;
+                    }
+                    dropped(y) => {
+                        if (root.dragging == page.id) {
+                            Panels.page-drop(page.id, (parent.y + y) / 1px);
+                            root.dragging = "";
+                        }
+                    }
+                }
+            }
+        }
+        if root.dragging != "": DropLine {
+            x: 8px;
+            y: Panels.page-drop-line(root.drag-y) - 2px;
+            width: parent.width - 16px;
+        }
+    }
+}

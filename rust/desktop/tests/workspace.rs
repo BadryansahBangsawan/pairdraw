@@ -168,11 +168,8 @@ fn tabs_home_recent_files_settings_and_close_prompt() {
     press("w", &[Key::Control]);
     assert!(shell.borrow().unsaved_prompt_open());
     assert!(window.get_unsaved_open());
-    assert_eq!(
-        window.get_unsaved_heading().as_str(),
-        "Save changes to “Untitled”?"
-    );
-    for label in ["Don’t Save", "Cancel", "Save"] {
+    assert_eq!(window.get_unsaved_heading().as_str(), "Save Untitled?");
+    for label in ["Discard", "Cancel", "Save"] {
         assert!(
             roles(label).contains(&AccessibleRole::Button),
             "{label} is a button"
@@ -303,7 +300,7 @@ fn tabs_home_recent_files_settings_and_close_prompt() {
     assert!(roles("Home").contains(&AccessibleRole::Tab));
     assert!(roles("New file").contains(&AccessibleRole::Button));
     assert!(roles("Open…").contains(&AccessibleRole::Button));
-    assert!(roles("Design").contains(&AccessibleRole::Button));
+    assert!(roles("New").contains(&AccessibleRole::Button));
     assert!(roles("Import from Figma").is_empty(), "Open… does that");
     assert!(roles("Search files…").contains(&AccessibleRole::TextInput));
 

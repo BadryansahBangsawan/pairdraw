@@ -244,8 +244,7 @@ impl Shell {
         if let Some(app) = self.app() {
             let mut app = app.borrow_mut();
             let old_zoom = app.viewport.zoom.max(1e-6);
-            let cx = app.viewport.width / 2.0;
-            let cy = app.viewport.height / 2.0;
+            let (cx, cy) = super::commands::landing_place(self, &app);
             let world_x = (cx - app.viewport.pan_x) / old_zoom;
             let world_y = (cy - app.viewport.pan_y) / old_zoom;
             app.viewport.zoom = level;

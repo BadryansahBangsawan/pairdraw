@@ -1,10 +1,10 @@
 ---
 layout: page
-navbar: false
+tone: paper
 sidebar: false
 aside: false
 title: Pairdraw — графический редактор с открытым исходным кодом
-description: Открытая альтернатива Figma с поддержкой .fig, встроенным ИИ и программным доступом ко всем операциям.
+description: Pairdraw — дизайн-редактор для вас и агента для программирования, которым вы уже пользуетесь. Открытый код, файлы .fig из Figma, работа на вашем компьютере.
 ---
 
 <script setup>

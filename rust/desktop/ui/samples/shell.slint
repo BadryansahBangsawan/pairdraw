@@ -1,0 +1,93 @@
+// What the frame of the window shows in states a document cannot bring about in a picture, with the drawings' data
+// (Kopi Senja): for `ui-shot.sh samples/shell.slint:<name>`. Not part of the app.
+
+import { Theme } from "../parts/all.slint";
+import { Frame } from "../frame.slint";
+import { StatesUi, CanvasStates, UpdateCard, BlockedCard, OfflineIsland, LearnStep, NoticeBanner, AboutDialog, OpeningState } from "../states.slint";
+import { CommandPalette, PaletteRow } from "../palette.slint";
+import { Toast } from "../toasts.slint";
+import { Stage, StageDock, PreviewActions, PreviewPill } from "../preview.slint";
+import { UI5 } from "../ui5-state.slint";
+
+component Ground inherits Rectangle {
+    width: Frame.width;
+    height: Frame.height;
+    background: Theme.canvas;
+}
+
+export component Opening inherits Ground {
+    init => { StatesUi.loading-detail = "Kopi Senja"; StatesUi.loading-progress = 0.61; }
+    OpeningState { width: 100%; height: 100%; }
+}
+
+export component Damaged inherits Ground {
+    init => { StatesUi.damaged-title = "Kopi Senja.fig is damaged"; StatesUi.damaged-copy-label = "Open the copy from 18.03"; }
+    CanvasStates { width: 100%; height: 100%; }
+}
+
+export component Empty inherits Ground {
+    init => { StatesUi.empty = true; }
+    CanvasStates { width: 100%; height: 100%; }
+}
+
+export component Notices inherits Ground {
+    init => {
+        StatesUi.update-title = "Pairdraw 0.23 is ready";
+        StatesUi.update-detail = "Play back, answers on the canvas";
+        StatesUi.blocked-folder = "Documents";
+        StatesUi.learn-now = { key: "F", text: "Pull out a phone frame" };
+        StatesUi.learn-step = 2;
+        StatesUi.notice-text = "This document uses wide colours. They are shown in sRGB here.";
+        StatesUi.dismiss-label = "Dismiss";
+    }
+    UpdateCard { x: 40px; y: 60px; }
+    BlockedCard { x: 430px; y: 60px; }
+    OfflineIsland { x: 1000px; y: 60px; }
+    NoticeBanner { x: 40px; y: 260px; width: 560px; }
+    LearnStep { width: 100%; height: 100%; to-x: 860px; }
+    VerticalLayout {
+        x: 640px;
+        y: 250px;
+        width: 700px;
+        height: self.preferred-height;
+        spacing: 12px;
+        for toast in [
+            { id: 1, message: "Exported 3 files", tone: 3, action: "Show", count: 1 },
+            { id: 2, message: "Deleted Old ideas", tone: 0, action: "Undo", count: 1, icon: @image-url("../icons/trash-2.svg") },
+            { id: 3, message: "caramel is not in your rules", tone: 1, action: "Use anyway", count: 1 },
+            { id: 4, message: "The export stopped: the folder Desktop/Kopi Senja does not exist any more, so nothing was written.", tone: 2, count: 1 },
+        ]: HorizontalLayout { alignment: center; Toast { data: toast; copy-words: "Copy"; copied-label: "Copied"; close-label: "Close"; } }
+    }
+}
+
+export component Found inherits Ground {
+    CommandPalette {
+        width: 100%;
+        height: 100%;
+        query: "round";
+        close-label: "Close";
+        highlighted: 1;
+        rows: [
+            { header: true, label: "For Add to bag", y: 0px, height: 34px },
+            { label: "Round the corners", icon: @image-url("../icons/square-round-corner.svg"), has-icon: true, takes-value: true, value: "20", y: 34px, height: 48px },
+            { label: "Round to whole pixels", icon: @image-url("../icons/circle-dot.svg"), has-icon: true, y: 82px, height: 48px },
+            { header: true, label: "Layers", y: 134px, height: 34px },
+            { label: "Round button", icon: @image-url("../icons/component.svg"), has-icon: true, description: "Components", y: 168px, height: 48px },
+            { label: "Rounded card", icon: @image-url("../icons/frame.svg"), has-icon: true, description: "Old ideas", y: 216px, height: 48px },
+            { header: true, label: "Notes", y: 268px, height: 34px },
+            { label: "Make this rounder", icon: @image-url("../icons/message-circle.svg"), has-icon: true, agent: "claude", description: "Answered", y: 302px, height: 48px },
+        ];
+    }
+}
+
+export component Playing inherits Ground {
+    init => { Stage.frames = ["Home", "Detail", "Checkout"]; Stage.at = 1; UI5.document-name = "Kopi Senja"; }
+    PreviewPill { x: 16px; y: 14px; }
+    PreviewActions { x: parent.width - self.width - 16px; y: 14px; }
+    StageDock { x: (parent.width - self.width) / 2; y: parent.height - 80px; }
+}
+
+export component About inherits Ground {
+    init => { StatesUi.about-label = "About Pairdraw"; StatesUi.about-version = "Version 0.22.0"; StatesUi.about-close-label = "Close"; }
+    AboutDialog { width: 100%; height: 100%; }
+}

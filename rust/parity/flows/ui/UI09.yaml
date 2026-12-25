@@ -6,10 +6,19 @@ chrome: true
 viewport: { width: 1280, height: 800, scale: 2, pan: [0, 0], zoom: 1 }
 # The document dump holds no variables, so every state is saved as .pen and compared as a file.
 steps:
-  - click: { role: button, label: "Design" }
+  - web:
+      - click: { role: button, label: "Design" }
+  - native:
+      - click: { role: tab, label: "Design" }
   - wait: 500
   - click: { role: button, label: "Open variables" }
   - wait: 800
+  # The names, the stylesheet and the inspector are details of the table since the redesign.
+  - native:
+      - click: { role: button, label: "More for variables" }
+      - wait: 200
+      - click: { role: menuitem, label: "Details" }
+      - wait: 300
   - save: { as: s0.pen }
   - click: { role: button, label: "Add mode" }
   - wait: 300

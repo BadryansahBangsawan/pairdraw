@@ -96,20 +96,14 @@ fn u9_assets_panel_and_libraries_end_to_end() {
         ));
 
     // 1. Assets tab is enabled and exposes expected accessible roles/labels.
-    assert_eq!(find_role(&window, "Assets"), Some(AccessibleRole::Button));
+    // A window on screen has had its first frame, which tells the frame how wide it is.
+    i_slint_backend_testing::mock_elapsed_time(std::time::Duration::from_millis(20));
+    assert_eq!(find_role(&window, "Assets"), Some(AccessibleRole::Tab));
     panels.invoke_choose_view("assets".into());
     assert_eq!(panels.get_view().as_str(), "assets");
     assert_eq!(
         find_role(&window, "Search local components"),
         Some(AccessibleRole::TextInput)
-    );
-    assert_eq!(
-        find_role(&window, "Grid view"),
-        Some(AccessibleRole::Button)
-    );
-    assert_eq!(
-        find_role(&window, "List view"),
-        Some(AccessibleRole::Button)
     );
     assert_eq!(
         find_role(&window, "Manage libraries"),
@@ -156,6 +150,14 @@ fn u9_assets_panel_and_libraries_end_to_end() {
     // Remote assets from Pairdraw Basics now appear in Assets panel.
     assert!(u9.get_has_any_assets());
     assert!(u9.get_asset_groups().row_count() >= 1);
+
+    // One button over the components changes between the grid and the list, and says to which.
+    let role = Some(AccessibleRole::Button);
+    assert_eq!(find_role(&window, "List view"), role);
+    assert_eq!(find_role(&window, "Grid view"), None);
+    u9.invoke_set_view("list".into());
+    assert_eq!(find_role(&window, "Grid view"), role);
+    u9.invoke_set_view("grid".into());
 
     // Search with no match vs clear search.
     u9.invoke_query_edited("zzz-no-such-component".into());
@@ -665,6 +667,8 @@ fn library_button_counts_updates_when_the_panel_refreshes() {
             storage(),
         )
         .expect("open");
+        // Its first frame, which tells the frame how wide the window is.
+        i_slint_backend_testing::mock_elapsed_time(std::time::Duration::from_millis(20));
     };
     let button = |label: &str| {
         let window = headless_window().expect("window");

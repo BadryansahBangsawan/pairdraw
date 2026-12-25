@@ -190,8 +190,8 @@ fn open_with(name: &str, storage: LocalStorage) {
 fn open_session(path: Option<&str>, storage: LocalStorage) {
     open_headless_session(
         path,
-        1280.0,
-        1500.0,
+        1600.0,
+        1600.0,
         ui_theme::theme::AppTheme::Dark,
         storage,
     )
@@ -207,10 +207,10 @@ fn open(name: &str) {
     open_with(name, LocalStorage::memory());
 }
 
-/// The canvas at 100%, the document's corner in its corner.
+/// The canvas at 100%, the document's corner beside the left panel and under the islands.
 fn actual_size() {
     with(|app| {
-        (app.viewport.pan_x, app.viewport.pan_y, app.viewport.zoom) = (0.0, 0.0, 1.0);
+        (app.viewport.pan_x, app.viewport.pan_y, app.viewport.zoom) = (300.0, 90.0, 1.0);
         app.sync_view();
         app.dirty = true;
     });
@@ -840,6 +840,11 @@ fn the_picker_closes_with_its_document() {
     select(&[&a, &b, &c]);
     let red = fills(&first, &a);
     let steps = steps_in(&first);
+    // The colours of the selected layers stand behind the "..." menu of the properties.
+    click(button("More actions"));
+    wait(50);
+    click(centers("Selection colors", Some(AccessibleRole::ListItem))[0]);
+    wait(50);
     let panels = window();
     let panels = panels.global::<Panels>();
     let colors = panels.get_selection_colors();
@@ -1160,7 +1165,7 @@ fn knob_after_a_press() -> (f32, f32) {
     let knob = || {
         switch()
             .query_descendants()
-            .match_predicate(|part| part.size().width == 14.0)
+            .match_predicate(|part| part.size().width == 18.0)
             .find_first()
             .expect("knob")
             .absolute_position()

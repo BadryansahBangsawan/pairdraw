@@ -5,7 +5,10 @@ id_session: 7
 chrome: true
 viewport: { width: 1280, height: 800, scale: 2, pan: [0, 0], zoom: 1 }
 steps:
-  - click: { role: button, label: Layers }
+  - web:
+      - click: { role: button, label: Layers }
+  - native:
+      - click: { role: tab, label: Layers }
   - key: r
   - pointer: { drag: [[100, 100], [180, 160]] }
   - key: v

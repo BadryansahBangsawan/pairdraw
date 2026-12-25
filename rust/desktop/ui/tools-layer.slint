@@ -1,0 +1,174 @@
+// The pop-ups of the tools (lane R2C): pickers, menus of the panels, notes, the variables, and the press beside them.
+// `app.slint` places this one layer.
+
+import { Num } from "number-field.slint";
+import { Panels, SelectMenuPopover, HtmlExportPopover } from "panels.slint";
+import { Paint } from "paint-state.slint";
+import { PaintPicker, StylePicker } from "paint.slint";
+import { Vars } from "variables-state.slint";
+import { VariablesDialog, VariableBindingPopover, VariableModeMenuPopover } from "variables.slint";
+import { CommentCards } from "comments.slint";
+import { Proto } from "prototype.slint";
+import { BrowserToolbarPopover } from "u7.slint";
+import { U9, InstanceUpdateMenuPopover, AssetContextMenuPopover, AssetDragGhost } from "u9.slint";
+import { Memory, MemoryDialog } from "memory.slint";
+import { DesignCheck, DesignCheckMenu, CheckPreview } from "design-check.slint";
+import { Icons, IconPickerPopover, IconEditsDialog } from "icons.slint";
+import { CanvasUi, CanvasEditors } from "canvas-overlays.slint";
+import { UI5, TextLinkPopover } from "ui5.slint";
+import { U9P2, LayerTypeMenuPopover } from "u9p2.slint";
+import { ComponentsLayer } from "components.slint";
+import { Boards, ShapePickerPopover } from "boards.slint";
+import { Fonts, FontPickerPopover, ReplaceFontsDialog } from "fonts.slint";
+import { EyedropperLoupe } from "loupe.slint";
+import { Frame } from "frame.slint";
+
+/// A floating part of the window, where a press closes a pop-up instead of reaching the part.
+export struct FramePart {
+    x: length,
+    y: length,
+    width: length,
+    height: length,
+}
+
+/// What opens over the canvas and its panels, below the dialogs. It is as large as the window.
+export component ToolsLayer inherits Rectangle {
+    in property <bool> settings-open;
+    in property <bool> show-home;
+    /// Where the canvas starts in the window, and the parts that float over it.
+    in property <length> canvas-left;
+    in property <length> canvas-top;
+    in property <[FramePart]> parts;
+    /// The middle of the top edge of the dock's shape and icon buttons.
+    in property <Point> shape-anchor;
+    in property <Point> icon-anchor;
+    /// The canvas gets the keyboard.
+    callback to-canvas();
+    /// A key no field here has a use for; whether the app took it.
+    callback shortcut(event: KeyEvent) -> bool;
+    // While the eyedropper samples, the picker is out of the way.
+    out property <bool> picker-over: (Panels.picker-open || Paint.styles-open) && !Paint.sampling;
+    // An open colour picker, and what else closes with a press outside it.
+    property <bool> colour-picker: Panels.picker-open && !Vars.open && !root.settings-open && !Paint.sampling;
+    property <bool> other-popover: Paint.styles-open || Fonts.open || Boards.picking || DesignCheck.menu != "" || (Panels.menu-open && !Vars.open && !root.settings-open) || Panels.html-popover-open || (Vars.pick-open && !Vars.pick-in-dialog) || Vars.mode-menu-open;
+    out property <bool> dismisses: root.colour-picker || root.other-popover;
+    /// Only a colour picker is open: the canvas takes its presses itself.
+    out property <bool> canvas-beside-picker: root.colour-picker && !root.other-popover;
+    public function leave-picker() {
+        if (root.canvas-beside-picker) {
+            // What is typed in the picker counts, as with a press on the canvas.
+            Num.flush();
+            root.to-canvas();
+            Panels.picker-close();
+        }
+    }
+
+    if !root.show-home && !Proto.previewing: CommentCards {
+        width: root.width;
+        height: root.height;
+        origin-x: root.canvas-left;
+        origin-y: root.canvas-top;
+        shortcut(event) => {
+            return root.shortcut(event);
+        }
+    }
+
+    // Under the pickers, which its rows open.
+    if Fonts.replacing: ReplaceFontsDialog {
+        width: root.width;
+        height: root.height;
+        open-menu(field, x, y, width) => { Panels.open-menu(field, x, y, width); }
+    }
+
+    if Memory.open: MemoryDialog {
+        width: root.width;
+        height: root.height;
+        open-menu(field, x, y, width) => { Panels.open-menu(field, x, y, width); }
+    }
+
+    // Under the select lists, which open over a popover's own fields.
+    ComponentsLayer { x: 0px; y: 0px; width: root.width; height: root.height; visible: !root.show-home; }
+
+    // The colour and font pickers float beside the sidebar; a click outside closes them.
+    // While the eyedropper samples, the canvas takes the click. Beside a colour picker alone the
+    // canvas is left free: it takes the press itself (`canvas-touch`).
+    for area in !root.dismisses ? [] : root.canvas-beside-picker ? root.parts : [{ x: 0px, y: 0px, width: root.width, height: root.height }]: TouchArea {
+        x: area.x;
+        y: area.y;
+        width: area.width;
+        height: area.height;
+        // A field being typed in commits as it loses the focus, before its picker is gone.
+        pointer-event(event) => {
+            if (event.kind == PointerEventKind.down && (Panels.picker-open || Paint.styles-open)) { root.to-canvas(); }
+        }
+        clicked => {
+            if (Panels.picker-open) { Panels.picker-close(); }
+            if (Paint.styles-open) { Paint.styles-close(); }
+            if (Fonts.open) { Fonts.close(); }
+            if (Boards.picking) { Boards.close-picker(); }
+            if (DesignCheck.menu != "") { DesignCheck.close-menu(); }
+            if (Panels.menu-open) { Panels.menu-close(); }
+            if (Panels.html-popover-open) { Panels.close-html-popover(); }
+            if (Vars.pick-open) { Vars.pick-close(); }
+            if (Vars.mode-menu-open) { Vars.mode-menu-close(); }
+        }
+    }
+    if Vars.pick-open && !Vars.pick-in-dialog: VariableBindingPopover { space: root.height; }
+    if Vars.mode-menu-open: VariableModeMenuPopover { space: root.height; }
+    // `side="right" align="center"` beside the swatch, kept inside the window.
+    if Panels.picker-open && !Vars.open && !root.settings-open: PaintPicker {
+        x: Memory.open ? Memory.pick-x + 32px : Frame.beside-right(self.width);
+        y: max(min(Panels.picker-y - self.height / 2, root.height - self.height - 8px), 52px);
+        room: root.height - 60px;
+        shortcut(event) => {
+            Paint.flush();
+            return root.shortcut(event);
+        }
+    }
+    // Beside its field, level with it, kept inside the window.
+    if Paint.styles-open: StylePicker {
+        x: Paint.styles-x + 7px + self.width + 8px <= root.width ? Paint.styles-x + 7px : Frame.beside-right(self.width);
+        y: max(min(Paint.styles-y - 1px, root.height - self.height - 8px), 52px);
+    }
+    if Fonts.open: FontPickerPopover { space: root.height; }
+    if Boards.picking: ShapePickerPopover { space: root.height; tool: root.shape-anchor; }
+    if DesignCheck.preview && !Vars.open && !root.settings-open: CheckPreview { }
+    if DesignCheck.menu != "": DesignCheckMenu { space: root.height; }
+    // The chosen option sits over the field (`item-aligned`), kept inside the window.
+    // Rendered AFTER ColorPickerPopover/FontPickerPopover so dropdown menus always float above them.
+    // The variables dialog shows its own.
+    if Panels.menu-open && !Vars.open && !root.settings-open: SelectMenuPopover { space: root.height; }
+
+    // The icon picker: above the rail's button, or beside the sidebar for the selected icon.
+    if Icons.open: TouchArea {
+        clicked => { Icons.close(); }
+    }
+    if Icons.open: IconPickerPopover {
+        x: Icons.swapping ? Frame.beside-right(self.width) : max(root.icon-anchor.x - self.width / 2, 8px);
+        y: max(min(Icons.swapping ? Icons.swap-y : root.icon-anchor.y - 8px - self.height, root.height - self.height - 8px), 8px);
+    }
+    if Icons.asking: IconEditsDialog {
+        width: root.width;
+        height: root.height;
+    }
+    VariablesDialog {
+        x: 0;
+        y: 0;
+        width: root.width;
+        height: root.height;
+    }
+
+
+    BrowserToolbarPopover { x: 0; y: 0; width: root.width; height: root.height; }
+    if U9.asset-menu-open: AssetContextMenuPopover {}
+    if U9P2.layer-type-open: LayerTypeMenuPopover {}
+    if UI5.link-open: TextLinkPopover {}
+    if CanvasUi.title-open || CanvasUi.value-open: CanvasEditors {}
+    if U9.instance-update-menu-open: InstanceUpdateMenuPopover {}
+    AssetDragGhost {}
+
+    if Paint.sampling && Paint.loupe-shown: EyedropperLoupe {
+        x: root.canvas-left + Paint.loupe-x - 42px;
+        y: root.canvas-top + Paint.loupe-y - 42px;
+    }
+}

@@ -15,6 +15,7 @@ use ui_commands::{KeyEvent, MenuLabels as _};
 
 use super::comments::CommentAction;
 use super::home_lists::EntryAction;
+use super::language::native;
 use super::toolbar::ToolbarAction;
 use super::{Labels, Shell, ToastTone, commands, keymap, shortcut_platform, text_or};
 use crate::clipboard::ClipboardAction;
@@ -23,8 +24,9 @@ use crate::export::{
 };
 use crate::{App, ContextMenuUi, ContextRowData, MainWindow, Modifiers, PointerKind};
 
-const ROW_HEIGHT: f32 = 24.0;
-const SEPARATOR_HEIGHT: f32 = 9.0;
+/// With the space around them, as `context-menu.slint` draws them.
+const ROW_HEIGHT: f32 = 36.0;
+const SEPARATOR_HEIGHT: f32 = 11.0;
 /// Reka's `MenuSubTrigger`: how long the pointer rests on a row before its submenu opens.
 const SUB_OPEN_DELAY: Duration = Duration::from_millis(100);
 /// How long the pointer may cross other rows on its way to an open submenu.
@@ -61,6 +63,8 @@ pub enum MenuAction {
     CopyAsCode(&'static str, &'static str),
     CopyNodeId,
     CopyXPath,
+    /// Starts a note at the point the menu opened at.
+    Note,
     RenamePage,
     DeletePage,
     /// An entry on Home.
@@ -68,6 +72,8 @@ pub enum MenuAction {
     /// The toolbar's own menu, and the options of a row of its page.
     Toolbar(super::toolbar::ToolbarAction),
     Comment(CommentAction),
+    /// An entry of the "..." menu of the properties.
+    Props(super::props::PropsAction),
 }
 
 /// One row of a menu: a separator, an action, or a submenu.
@@ -293,6 +299,207 @@ fn mask_target_is_mask(app: &App) -> bool {
         })
         .unwrap_or(first);
     target.is_mask.value() == Some(&true)
+}
+
+/// The entries as the menu shows them: what is used most in the first row of sight, the rest one step away. The order
+/// of the layers, the ways to copy and paste, and the less used changes each have a submenu; Delete stands last.
+fn arranged(entries: Vec<MenuEntry>, note: MenuEntry) -> Vec<MenuEntry> {
+    const ORDER: [&str; 4] = [
+        "selection.bringForward",
+        "selection.bringToFront",
+        "selection.sendBackward",
+        "selection.sendToBack",
+    ];
+    const MORE: [&str; 6] = [
+        "selection.toggleMask",
+        "selection.flatten",
+        "selection.outlineText",
+        "selection.outlineStroke",
+        "selection.flipHorizontal",
+        "selection.flipVertical",
+    ];
+    if entries
+        .iter()
+        .any(|entry| entry.action == Some(MenuAction::RemoveGuide))
+    {
+        return entries;
+    }
+    let is = |entry: &MenuEntry, ids: &[&str]| matches!(entry.action, Some(MenuAction::Command(id)) if ids.contains(&id));
+    let copies = label("copyPasteAs");
+    let (mut order, mut more, mut pastes, mut last) =
+        (Vec::new(), Vec::new(), Vec::new(), Vec::new());
+    let mut kept: Vec<MenuEntry> = Vec::new();
+    let mut note = Some(note);
+    for entry in entries {
+        if is(&entry, &ORDER) {
+            if order.is_empty() {
+                // Its place in the menu; the submenu goes in below.
+                kept.push(MenuEntry::submenu(
+                    native("menuOrder").to_owned(),
+                    Vec::new(),
+                ));
+            }
+            order.push(entry);
+        } else if is(&entry, &MORE) {
+            more.push(entry);
+        } else if matches!(
+            entry.action,
+            Some(MenuAction::PasteAsCode | MenuAction::PasteAsText)
+        ) || is(&entry, &["paste-to-replace"])
+        {
+            pastes.push(entry);
+        } else if is(&entry, &["selection.delete"]) {
+            last.push(entry);
+            kept.push(MenuEntry::submenu(copies.clone(), Vec::new()));
+            kept.push(MenuEntry::separator());
+            kept.extend(note.take());
+        } else if entry.label == copies && !entry.sub.is_empty() {
+            let mut sub = entry.sub;
+            sub.push(MenuEntry::separator());
+            sub.append(&mut pastes);
+            pastes = sub;
+        } else {
+            kept.push(entry);
+        }
+    }
+    for entry in &mut kept {
+        if entry.sub.is_empty() && entry.action.is_none() && !entry.label.is_empty() {
+            let copy = entry.label == copies;
+            entry.sub = std::mem::take(if copy { &mut pastes } else { &mut order });
+        }
+    }
+    if !more.is_empty() {
+        kept.push(MenuEntry::separator());
+        kept.push(MenuEntry::submenu(
+            text_or("comments", "moreActions", "More actions"),
+            more,
+        ));
+    }
+    if !last.is_empty() {
+        kept.push(MenuEntry::separator());
+        kept.append(&mut last);
+    }
+    // What changes the layer is one group, from the note to the links.
+    if let Some(from) = kept
+        .iter()
+        .position(|entry| entry.action == Some(MenuAction::Note))
+    {
+        let link = |entry: &MenuEntry| matches!(entry.action, Some(MenuAction::EditLink));
+        let until = kept.iter().position(link).map_or(kept.len(), |at| at - 1);
+        let last = kept
+            .iter()
+            .rposition(MenuEntry::is_separator)
+            .unwrap_or(until);
+        let mut at = 0;
+        kept.retain(|entry| {
+            at += 1;
+            let inside = at - 1 > from + 1 && at - 1 < until.min(last);
+            !(inside && entry.is_separator())
+        });
+    }
+    // No line at the start, at the end or after another.
+    let mut tidy: Vec<MenuEntry> = Vec::new();
+    for entry in kept {
+        if entry.is_separator() && tidy.last().is_none_or(MenuEntry::is_separator) {
+            continue;
+        }
+        tidy.push(entry);
+    }
+    while tidy.last().is_some_and(MenuEntry::is_separator) {
+        tidy.pop();
+    }
+    tidy
+}
+
+/// The icon of an entry of the canvas's menu.
+fn glyph_of(entry: &MenuEntry) -> &'static str {
+    if entry.is_separator() {
+        return "";
+    }
+    if !entry.sub.is_empty() {
+        let holds = |id: &str| {
+            entry
+                .sub
+                .iter()
+                .any(|sub| matches!(sub.action, Some(MenuAction::Command(own)) if own == id))
+        };
+        return if holds("copy-as-png") || holds("paste-to-replace") {
+            "share"
+        } else if holds("selection.bringForward") {
+            "layers"
+        } else if holds("selection.arrangeSpread") {
+            "layout-grid"
+        } else if entry
+            .sub
+            .iter()
+            .all(|sub| matches!(sub.action, Some(MenuAction::MoveToPage(_))))
+        {
+            "file"
+        } else {
+            "ellipsis"
+        };
+    }
+    match &entry.action {
+        Some(MenuAction::PasteHere | MenuAction::PasteAsText) => "clipboard",
+        Some(MenuAction::PasteAsCode) => "code",
+        Some(MenuAction::Note) => "message-circle",
+        Some(MenuAction::MoveToPage(_)) => "file",
+        Some(MenuAction::EditLink | MenuAction::CopyNodeId | MenuAction::CopyXPath) => "link",
+        Some(MenuAction::OpenLink) => "external-link",
+        Some(MenuAction::RemoveLink) => "unlink",
+        Some(MenuAction::Vectorize) => "spline",
+        Some(MenuAction::RemoveBackground) => "eraser",
+        Some(MenuAction::ReplaceBackground) => "wand-sparkles",
+        Some(MenuAction::GenerateImageFill) => "sparkles",
+        Some(MenuAction::CopyAsText) => "type",
+        Some(MenuAction::CopyAsCode(format, _)) => match *format {
+            "svg" => "pen-tool",
+            "jsx" => "braces",
+            _ => "code",
+        },
+        Some(MenuAction::Entry(action)) => match action {
+            EntryAction::Open => "folder-open",
+            EntryAction::OpenWindow => "app-window",
+            EntryAction::Duplicate => "copy",
+            EntryAction::Pin => "pin",
+            EntryAction::Unpin => "pin-off",
+            EntryAction::Reveal => "folder-search",
+            EntryAction::Trash => "trash-2",
+            _ => "",
+        },
+        Some(MenuAction::Command(id)) => match *id {
+            "copy" | "copy-properties" => "copy",
+            "cut" => "square-dashed",
+            "copy-as-png" => "image",
+            "paste-to-replace" | "replace-in-instance" => "replace",
+            "paste-properties" => "paintbrush",
+            "selection.duplicate" => "copy-plus",
+            "selection.delete" => "trash-2",
+            "selection.group" => "group",
+            "selection.ungroup" => "box-select",
+            "selection.frameSelection" | "selection.convertToFrame" => "frame",
+            "selection.wrapInAutoLayout" => "rows-3",
+            "selection.toggleMask" => "blend",
+            "selection.flatten" => "combine",
+            "selection.outlineText" | "selection.outlineStroke" => "spline",
+            "selection.createComponent" | "selection.createInstance" => "component",
+            "selection.createComponentSet" => "diamond-plus",
+            "selection.createSlot" => "square-dashed",
+            "selection.pushInstanceOverrides" => "arrow-up-from-line",
+            "selection.resetInstanceOverrides" => "rotate-ccw",
+            "selection.goToMainComponent" => "locate-fixed",
+            "selection.detachInstance" | "selection.detachIcon" => "unlink",
+            "selection.toggleVisibility" => "eye",
+            "selection.toggleLock" => "lock",
+            "selection.flipHorizontal" => "flip-horizontal-2",
+            "selection.flipVertical" => "flip-vertical-2",
+            "selection.cropImage" => "crop",
+            "selection.bringForward" | "selection.bringToFront" => "arrow-up",
+            "selection.sendBackward" | "selection.sendToBack" => "arrow-down",
+            _ => "",
+        },
+        _ => "",
+    }
 }
 
 impl Shell {
@@ -606,6 +813,8 @@ impl Shell {
 
 fn rows(entries: &[MenuEntry]) -> ModelRc<ContextRowData> {
     let mut top = 0.0;
+    // One entry with an icon gives all of them the room of one, so the words line up.
+    let room = entries.iter().any(|entry| !glyph_of(entry).is_empty());
     let rows: Vec<ContextRowData> = entries
         .iter()
         .map(|entry| {
@@ -623,6 +832,7 @@ fn rows(entries: &[MenuEntry]) -> ModelRc<ContextRowData> {
                         EntryAction::SaveAs => 5,
                         EntryAction::RemoveRecent => 6,
                         EntryAction::DeleteDraft => 7,
+                        _ => 0,
                     },
                     Some(MenuAction::Toolbar(action)) => match action {
                         ToolbarAction::Customize => 8,
@@ -650,7 +860,20 @@ fn rows(entries: &[MenuEntry]) -> ModelRc<ContextRowData> {
                 sub: !entry.sub.is_empty(),
                 enabled: entry.selectable(),
                 component: entry.component,
-                danger: entry.action == Some(MenuAction::Entry(EntryAction::DeleteDraft)),
+                danger: matches!(
+                    entry.action,
+                    Some(
+                        MenuAction::Entry(EntryAction::DeleteDraft | EntryAction::Trash)
+                            | MenuAction::DeletePage
+                            | MenuAction::Comment(CommentAction::Delete(_))
+                            | MenuAction::Command("selection.delete")
+                    )
+                ),
+                glyph: match glyph_of(entry) {
+                    "" => slint::Image::default(),
+                    name => super::panels::icon(name),
+                },
+                room,
                 top,
             };
             top += if separator {
@@ -718,6 +941,11 @@ fn typed_row(entries: &[MenuEntry], from: Option<usize>, typed: &str) -> Option<
 }
 
 impl Shell {
+    /// The entries of the open menu, with those of its submenus.
+    pub fn context_menu_entries(&self) -> Vec<MenuEntry> {
+        self.context_menu.borrow().entries.clone()
+    }
+
     pub fn context_menu_open(&self) -> bool {
         self.context_menu.borrow().kind.is_some()
     }
@@ -731,7 +959,7 @@ impl Shell {
         });
         let pane = self.active_canvas();
         let at_x = pane.x + x + f64::from(window.get_canvas_x());
-        let at_y = pane.y + y + crate::TOP_BAR_HEIGHT;
+        let at_y = pane.y + y + f64::from(window.get_canvas_y());
         self.open_context_menu(MenuKind::Canvas, at_x, at_y, cursor);
     }
 
@@ -782,7 +1010,11 @@ impl Shell {
             MenuKind::Entry(id) => (self.home_menu_entries(id), ENTRY_MENU_WIDTH as f32),
             MenuKind::Toolbar => (self.toolbar_menu_entries(), 192.0),
             MenuKind::ToolbarRow(id) => (self.toolbar_row_entries(id), ENTRY_MENU_WIDTH as f32),
-            MenuKind::Canvas => (self.canvas_menu_entries(), 224.0),
+            MenuKind::Canvas => {
+                let note = MenuEntry::new(native("noteForAgent").to_owned(), MenuAction::Note)
+                    .shortcut(keymap::label("tool-COMMENT", Some("C".to_owned())));
+                (arranged(self.canvas_menu_entries(), note), 236.0)
+            }
             // `open_list_menu` brings its own entries.
             MenuKind::List | MenuKind::Dropdown => return,
         };
@@ -799,6 +1031,11 @@ impl Shell {
             ..ContextMenuState::default()
         };
         self.open_context_rows(state, &label, place);
+    }
+
+    /// Opens the entries of a panel's button under it.
+    pub(super) fn open_dropdown(&mut self, entries: Vec<MenuEntry>, place: ListPlace) {
+        self.open_menu_under(MenuKind::Dropdown, entries, place);
     }
 
     /// Opens a menu of entries another part of the window built.
@@ -1189,7 +1426,8 @@ impl Shell {
             return;
         };
         let canvas_x = f64::from(window.get_canvas_x());
-        let on_canvas = |x: f64, y: f64| (x - canvas_x, y - crate::TOP_BAR_HEIGHT);
+        let canvas_y = f64::from(window.get_canvas_y());
+        let on_canvas = |x: f64, y: f64| (x - canvas_x, y - canvas_y);
         if kind == 1 {
             let (left, top) = on_canvas(from.0, from.1);
             let over_canvas = (0.0..f64::from(window.get_canvas_width())).contains(&left)
@@ -1330,6 +1568,7 @@ impl Shell {
         match action {
             MenuAction::RemoveGuide => self.remove_selected_guide(),
             MenuAction::Comment(action) => self.run_comment_action(action),
+            MenuAction::Props(action) => self.run_props_action(action),
             MenuAction::Command(id) => {
                 self.dispatch(id);
             }
@@ -1370,6 +1609,17 @@ impl Shell {
                     Some(if name.is_empty() { id.spelled() } else { name })
                 });
                 self.copy_menu_text(Some(text.join("\n")), "text".to_owned());
+            }
+            MenuAction::Note => {
+                self.set_tool("COMMENT");
+                let middle = self.with_app(|app| {
+                    let canvas = app.active_canvas();
+                    app.viewport
+                        .screen_to_canvas(canvas.width / 2.0, canvas.height / 2.0)
+                });
+                if let Some(at) = cursor.map(|at| (at.x, at.y)).or(middle) {
+                    self.start_note(at);
+                }
             }
             MenuAction::CopyAsCode(format, label) => self.copy_as_code(format, label),
             MenuAction::CopyNodeId => {

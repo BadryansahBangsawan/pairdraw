@@ -1,0 +1,101 @@
+// The Code mode: the selected layers as CSS, Tailwind, JSX or HTML, the values they use, and copying for a person or an agent.
+
+import { Lang } from "language.slint";
+import { Theme, Type, Radius, Space } from "theme.slint";
+import { Panels } from "panels-state.slint";
+import { Props } from "props-state.slint";
+import { Code, CodeView } from "code-view.slint";
+import { Corner, PropButton, PropSelect, PropField, PropNote } from "prop-parts.slint";
+import { SectionHead, Segments, Button, ButtonKind, StrongText, SmallText, MonoText, Glyph, EmptyState, FailureNote, RoundButton } from "parts/all.slint";
+
+/// The languages of the switch; Vue and React stand in the "..." menu.
+export component CodeLanguages inherits Segments {
+    property <bool> html: Panels.code-source == "html-css";
+    label: Lang.t("code", "source", "Source");
+    items: [{ text: "CSS" }, { text: "Tailwind" }, { text: "JSX" }, { text: "HTML" }];
+    selected: Panels.code-source == "css" ? 0 : root.html && Panels.code-styling == "tailwind" ? 1 : Panels.code-source == "design-jsx" ? 2 : root.html ? 3 : -1;
+    chosen(index) => { Code.choose-language(index == 0 ? "css" : index == 1 ? "tailwind" : index == 2 ? "jsx" : "html"); }
+}
+
+component ValueRow inherits Rectangle {
+    in property <image> icon;
+    in property <color> swatch;
+    in property <bool> has-swatch;
+    in property <string> name;
+    in property <string> value;
+    in property <string> use;
+    height: 40px;
+    border-radius: Radius.field;
+    background: Theme.inset;
+    accessible-role: AccessibleRole.text;
+    accessible-label: root.name + ", " + root.value + (root.use == "" ? "" : ", " + root.use);
+    if root.has-swatch: Rectangle { x: 5px; width: 30px; height: 30px; border-radius: Corner.swatch; border-width: 1px; border-color: Theme.line; background: root.swatch; }
+    HorizontalLayout {
+        padding-left: root.has-swatch ? 45px : 12px;
+        padding-right: 12px;
+        spacing: 10px;
+        if !root.has-swatch: VerticalLayout { alignment: center; Glyph { size: 15px; source: root.icon; } }
+        StrongText { min-width: root.has-swatch ? 90px : 40px; horizontal-stretch: root.has-swatch ? 0 : 1; text: root.name; }
+        MonoText { font-size: Type.small; color: Theme.ink-2; horizontal-stretch: root.has-swatch ? 1 : 0; text: root.value; }
+        if root.use != "": SmallText { text: root.use; }
+    }
+}
+
+export component CodePanel inherits VerticalLayout {
+    spacing: Space.block;
+    accessible-role: tab-panel;
+    accessible-label: Panels.code-label;
+    CodeLanguages { }
+    if Panels.code-source == "vue" || Panels.code-source == "react": HorizontalLayout {
+        spacing: Space.field;
+        PropSelect { label: Lang.t("code", "source", "Source"); value: Panels.code-source-label; menu: "code-source"; }
+        if Code.components: PropSelect { label: Code.icons-label; value: Code.icons; menu: "code-icons"; }
+    }
+    if Panels.code-source == "vue" || Panels.code-source == "react": Segments {
+        label: Lang.t("code", "styling", "Styling");
+        items: [{ text: Lang.t("code", "stylingCSS", "CSS") }, { text: Lang.t("code", "stylingTailwind", "Tailwind") }];
+        selected: Panels.code-styling == "tailwind" ? 1 : 0;
+        chosen(index) => { Panels.set-code-styling(index == 1 ? "tailwind" : "inline"); }
+    }
+    if !Panels.code-has-selection: EmptyState {
+        vertical-stretch: 1;
+        icon: @image-url("icons/code.svg");
+        text: Code.empty-label;
+        detail: Code.empty-detail;
+    }
+    if Panels.code-has-selection && Panels.code-error == "": Rectangle {
+        vertical-stretch: 1;
+        min-height: 120px;
+        // As high as the code while there is room, so the values stand right under it.
+        max-height: max(120px, Code.lines * 24px + 28px);
+        preferred-height: self.max-height;
+        border-radius: Corner.code;
+        background: Theme.inset;
+        clip: true;
+        CodeView { text: Panels.code-text; }
+    }
+    if Panels.code-error != "": FailureNote {
+        text: Lang.t("native", "panelCodeFailed", "This layer could not be written as code");
+        detail: Panels.code-error;
+        action: Lang.t("notifications", "canvasTryAgain", "Try again");
+        act => { Code.choose-language("again"); }
+    }
+    if Panels.code-has-selection && Code.values.length > 0: VerticalLayout {
+        spacing: Space.field;
+        SectionHead { text: Lang.t("native", "panelValuesInUse", "Values in use"); }
+        for value in Code.values: ValueRow {
+            has-swatch: value.colour;
+            swatch: value.swatch;
+            icon: @image-url("icons/type.svg");
+            name: value.name;
+            value: value.value;
+            use: value.usage;
+        }
+    }
+    if Panels.code-has-selection: Rectangle { vertical-stretch: 0.001; }
+    if Panels.code-has-selection: HorizontalLayout {
+        spacing: 8px;
+        Button { wide: true; size: 42px; icon: @image-url("icons/bot.svg"); text: Lang.t("native", "panelCopyForAgent", "Copy for an agent"); clicked => { Code.copy-for-agent(); } }
+        exporting := Button { wide: true; size: 42px; icon: @image-url("icons/download.svg"); text: Lang.t("panels", "export", "Export"); clicked => { Props.export(exporting.absolute-position.x, exporting.absolute-position.y, exporting.width); } }
+    }
+}

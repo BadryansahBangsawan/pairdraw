@@ -47,7 +47,10 @@ impl Shell {
     /// The pane headers and seams of the document in front.
     pub fn refresh_panes(&self) {
         self.follow_comments();
+        self.follow_selection_bar();
+        self.show_check_preview();
         let Some(window) = self.window() else { return };
+        self.follow_camera(&window);
         let ui = window.global::<Panes>();
         let app = self.app();
         let app = app.as_ref().map(|app| app.borrow());
@@ -88,6 +91,8 @@ impl Shell {
                     x: pane.frame.x as f32,
                     y: pane.frame.y as f32,
                     width: pane.frame.width as f32,
+                    height: pane.frame.height as f32,
+                    framed: !self.web_frame(),
                 }
             })
             .collect();
@@ -163,6 +168,7 @@ impl Shell {
         change: impl FnOnce(&mut crate::App) -> Result<bool, String>,
     ) -> bool {
         let Some(app) = self.app() else { return false };
+        self.follow_frame();
         // The canvas's place before the change is where its drawing stays.
         self.workspace.borrow_mut().carry_pane_origins();
         let result = change(&mut app.borrow_mut());
@@ -450,7 +456,11 @@ pub(super) fn install(window: &MainWindow, shell: &std::rc::Rc<std::cell::RefCel
                     .borrow_mut()
                     .set_canvas_size(f64::from(width), f64::from(height));
             }
-            with(&|shell| shell.refresh_panes());
+            with(&|shell| {
+                shell.follow_window_size();
+                shell.workspace.borrow_mut().carry_pane_origins();
+                shell.refresh_panes();
+            });
         });
     }
     {

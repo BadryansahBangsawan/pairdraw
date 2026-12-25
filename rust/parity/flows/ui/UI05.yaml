@@ -18,6 +18,9 @@ steps:
   - expect: [doc, canvas]
   - pointer: { click: [101, 101], button: right }
   - wait: 300
+  # The order of the layers has a submenu since the redesign.
+  - native:
+      - click: { role: menuitem, label: "Order" }
   - click: { role: menuitem, label: "Bring to front ]" }
   - wait: 300
   - expect: [doc, canvas]

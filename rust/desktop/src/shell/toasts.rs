@@ -1,10 +1,10 @@
-//! Toasts (`src/app/shell/ui.ts`, `AppToaster.vue`): short notices that stack under the top bar,
+//! Toasts (`src/app/shell/ui.ts`, `AppToaster.vue`): short notices that stack over the dock,
 //! some with a button and some with a bar for work that is still running.
 
 use std::rc::Rc;
 use std::time::Duration;
 
-use super::{Shell, ToastTone, copy_to_clipboard};
+use super::{Shell, ToastTone, copy_to_clipboard, text_or};
 use crate::ToastData;
 
 /// `TOAST_STACK_LIMIT`.
@@ -36,6 +36,9 @@ pub(super) struct Toast {
     copied: bool,
     action: Option<ToastAction>,
     progress: Option<ToastProgress>,
+    /// It offers the way back from the edit that left the document at this count of changes.
+    undoes: Option<u64>,
+    icon: slint::Image,
     timer: slint::Timer,
 }
 
@@ -61,6 +64,44 @@ impl Shell {
     /// `toast.info/error(message, action)`.
     pub fn toast_with_action(&mut self, message: &str, tone: ToastTone, action: ToastAction) {
         self.push_toast(message, tone, Some(action));
+    }
+
+    /// Says what the last edit took away and offers it back, for as long as nothing else was changed.
+    pub fn toast_undo(&mut self, message: &str) {
+        let Some(changes) = self.document_changes() else {
+            return;
+        };
+        let action = ToastAction {
+            label: text_or("commands", "undo", "Undo"),
+            run: Rc::new(|shell: &mut Shell| {
+                shell.dispatch("edit.undo");
+            }),
+        };
+        let id = self.add_toast(message, ToastTone::Default, Some(action), None);
+        if let Some(toast) = self.toasts.iter_mut().find(|toast| toast.id == id) {
+            toast.undoes = Some(changes);
+            toast.icon = super::settings::icon("trash-2");
+        }
+        self.time_toast(id);
+        self.sync_toasts();
+    }
+
+    fn document_changes(&self) -> Option<u64> {
+        Some(self.app()?.try_borrow().ok()?.editor.undo.changes())
+    }
+
+    /// Another edit came after it: its Undo would take back something else.
+    pub(super) fn drop_stale_undo(&mut self) {
+        if self.toasts.iter().all(|toast| toast.undoes.is_none()) {
+            return;
+        }
+        let now = self.document_changes();
+        let before = self.toasts.len();
+        self.toasts
+            .retain(|toast| toast.undoes.is_none() || toast.undoes == now);
+        if self.toasts.len() != before {
+            self.sync_toasts();
+        }
     }
 
     fn push_toast(&mut self, message: &str, tone: ToastTone, action: Option<ToastAction>) {
@@ -95,6 +136,8 @@ impl Shell {
             copied: false,
             action,
             progress,
+            undoes: None,
+            icon: slint::Image::default(),
             timer: slint::Timer::default(),
         });
         while self.toasts.len() > TOAST_LIMIT {
@@ -193,9 +236,11 @@ impl Shell {
                         ToastTone::Default => 0,
                         ToastTone::Warning => 1,
                         ToastTone::Error => 2,
+                        ToastTone::Done => 3,
                     },
                     count: toast.count,
                     copied: toast.copied,
+                    icon: toast.icon.clone(),
                     action: toast
                         .action
                         .as_ref()

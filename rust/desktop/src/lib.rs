@@ -32,6 +32,7 @@ pub mod styler;
 #[cfg(target_os = "macos")]
 pub mod terminate;
 pub mod web_fonts;
+pub mod window_buttons;
 pub mod workspace;
 pub use core_editor::e3::viewport;
 
@@ -131,10 +132,16 @@ pub struct App {
     pub canvas_cursor: Option<(f64, f64)>,
     /// Whether layout grids are shown (`store.state.showLayoutGrids !== false`).
     pub show_layout_grids: bool,
+    /// Code mode: the canvas shows the selection's distances without a key held.
+    pub inspecting: bool,
     /// The split views of the canvas area.
     panes: panes::Panes,
     /// The playing prototype, while this document shows it instead of the editor.
     pub play: Option<Box<shell::prototype::play::Play>>,
+    /// What agents did here, and where they stand.
+    pub agents: shell::agents::DocAgents,
+    /// The steps of an agent played back in place of the document.
+    pub replay: Option<Box<shell::agents::Replay>>,
 }
 
 /// The text a composition replaces: the text, range and caret when it started.
@@ -330,6 +337,20 @@ impl App {
         App::with_document(Document::open_fig(bytes)?, width, height, theme)
     }
 
+    /// A document from `.pen` text the app carries, with no file of its own.
+    pub fn open_pen_text(
+        name: &str,
+        text: &str,
+        width: f64,
+        height: f64,
+        theme: Option<core_editor::e3::InterfaceTheme>,
+    ) -> Result<App, String> {
+        let document = Document::open_pen(&format!("{name}.pen"), text)?;
+        let mut app = App::with_document(document, width, height, theme)?;
+        app.name = Some(name.to_owned());
+        Ok(app)
+    }
+
     /// Restores a recovery copy from its `.fig` bytes as an unsaved document.
     pub fn open_recovery_bytes(
         snapshot_id: &str,
@@ -425,8 +446,11 @@ impl App {
             selected_guide: None,
             canvas_cursor: None,
             show_layout_grids: true,
+            inspecting: false,
             panes: panes::Panes::new(width, height),
             play: None,
+            agents: shell::agents::DocAgents::default(),
+            replay: None,
         };
         app.recent_pages.push(app.page_id.clone());
         app.prepared_pages.insert(app.page_id.clone());
@@ -757,7 +781,7 @@ impl App {
             zoom: self.viewport.zoom,
             show_rulers: self.show_rulers,
             edit_handles: self.editor.profile().edits,
-            page_color: pairdraw_renderer::export::page_color(graph, &self.page_id),
+            page_color: render::shown_page_color(graph, &self.page_id),
             ruler_theme: self.show_rulers.then(render::ruler_theme).flatten(),
             selection_theme: render::selection_theme(),
             playing: self.playing(),
@@ -1205,16 +1229,14 @@ impl App {
             page_id,
             viewport,
             play,
+            replay,
             ..
         } = self;
-        render.raster_stage(
-            document.graph(),
-            page_id,
-            viewport,
-            pixel_scale,
-            None,
-            play.as_deref(),
-        )
+        let (graph, render) = match replay {
+            Some(replay) => replay.picture(),
+            None => (document.graph(), render),
+        };
+        render.raster_stage(graph, page_id, viewport, pixel_scale, None, play.as_deref())
     }
 
     /// The renderer's raster path for the viewport (the headless canvas raster): the canvas's
@@ -1436,12 +1458,11 @@ fn build_headless_window(
     window
         .window()
         .set_size(slint::LogicalSize::new(width as f32, height as f32));
-    let canvas_height = (height - TOP_BAR_HEIGHT).max(1.0);
     let interface_theme = shell::interface_theme(shell::resolve_theme(theme, &window));
     let workspace = Rc::new(RefCell::new(open_workspace(
         storage,
         path,
-        (width, canvas_height),
+        (width, height),
         interface_theme,
     )?));
     let redraw: Rc<dyn Fn()> = {
@@ -1464,13 +1485,13 @@ fn build_headless_window(
     shell.borrow_mut().u6.os_clipboard = Box::new(clipboard::MemoryOsClipboard::new());
     // Nor the icon services: they answer through the HTTP source a session was given.
     shell.borrow().icons.borrow_mut().offline = true;
-    // The canvas region is what the top bar and the left sidebar leave of the window.
     if let Some(app) = workspace.borrow().active_app() {
         app.borrow_mut().set_size(
             f64::from(window.get_canvas_width()),
             f64::from(window.get_canvas_height()),
         );
     }
+    shell.borrow().refresh_frame();
     window.invoke_focus_canvas();
     Ok(shell::windows::EditorWindow {
         label: label.to_owned(),
@@ -1615,16 +1636,15 @@ pub fn snapshot_headless_with_overlays(scale: f32) -> Result<Vec<u8>, String> {
                 page_id,
                 viewport,
                 play,
+                replay,
                 ..
             } = &mut *app;
-            render.raster_stage(
-                document.graph(),
-                page_id,
-                viewport,
-                dpr,
-                Some(&screen),
-                play.as_deref(),
-            )?
+            let screen = replay.is_none().then_some(&screen);
+            let (graph, render) = match replay {
+                Some(replay) => replay.picture(),
+                None => (document.graph(), render),
+            };
+            render.raster_stage(graph, page_id, viewport, dpr, screen, play.as_deref())?
         }
     };
     window.set_canvas(raster_image(&rgba, width, height));

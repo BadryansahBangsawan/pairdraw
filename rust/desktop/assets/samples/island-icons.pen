@@ -1,0 +1,260 @@
+{
+ "version": "2.8",
+ "children": [
+  {
+   "type": "frame",
+   "id": "icons",
+   "name": "Island icons",
+   "x": 0,
+   "y": 0,
+   "width": 500,
+   "height": 500,
+   "fill": "#DDE7F7",
+   "cornerRadius": 0,
+   "layout": "none",
+   "clip": true,
+   "children": [
+    {
+     "type": "frame",
+     "id": "i0",
+     "name": "Icon 1",
+     "x": 40,
+     "y": 40,
+     "width": 120,
+     "height": 120,
+     "fill": "#FFFFFF",
+     "cornerRadius": 34,
+     "layout": "none",
+     "clip": true,
+     "children": [
+      {
+       "type": "ellipse",
+       "id": "s0",
+       "name": "Dot",
+       "x": 36,
+       "y": 36,
+       "width": 48,
+       "height": 48,
+       "fill": "#1B3A6B"
+      }
+     ]
+    },
+    {
+     "type": "frame",
+     "id": "i1",
+     "name": "Icon 2",
+     "x": 190,
+     "y": 40,
+     "width": 120,
+     "height": 120,
+     "fill": "#FFFFFF",
+     "cornerRadius": 34,
+     "layout": "none",
+     "clip": true,
+     "children": [
+      {
+       "type": "rectangle",
+       "id": "s1",
+       "name": "Tile",
+       "x": 36,
+       "y": 36,
+       "width": 48,
+       "height": 48,
+       "fill": "#3186FF",
+       "cornerRadius": 12
+      }
+     ]
+    },
+    {
+     "type": "frame",
+     "id": "i2",
+     "name": "Icon 3",
+     "x": 340,
+     "y": 40,
+     "width": 120,
+     "height": 120,
+     "fill": "#FFFFFF",
+     "cornerRadius": 34,
+     "layout": "none",
+     "clip": true,
+     "children": [
+      {
+       "type": "ellipse",
+       "id": "s2",
+       "name": "Ring",
+       "x": 36,
+       "y": 36,
+       "width": 48,
+       "height": 48,
+       "stroke": {
+        "fill": "#EFC781",
+        "thickness": 9,
+        "align": "inside"
+       }
+      }
+     ]
+    },
+    {
+     "type": "frame",
+     "id": "i3",
+     "name": "Icon 4",
+     "x": 40,
+     "y": 190,
+     "width": 120,
+     "height": 120,
+     "fill": "#FFFFFF",
+     "cornerRadius": 34,
+     "layout": "none",
+     "clip": true,
+     "children": [
+      {
+       "type": "ellipse",
+       "id": "s3",
+       "name": "Dot",
+       "x": 36,
+       "y": 36,
+       "width": 48,
+       "height": 48,
+       "fill": "#7E9C4F"
+      }
+     ]
+    },
+    {
+     "type": "frame",
+     "id": "i4",
+     "name": "Icon 5",
+     "x": 190,
+     "y": 190,
+     "width": 120,
+     "height": 120,
+     "fill": "#FFFFFF",
+     "cornerRadius": 34,
+     "layout": "none",
+     "clip": true,
+     "children": [
+      {
+       "type": "rectangle",
+       "id": "s4",
+       "name": "Tile",
+       "x": 36,
+       "y": 36,
+       "width": 48,
+       "height": 48,
+       "fill": "#D9482B",
+       "cornerRadius": 12
+      }
+     ]
+    },
+    {
+     "type": "frame",
+     "id": "i5",
+     "name": "Icon 6",
+     "x": 340,
+     "y": 190,
+     "width": 120,
+     "height": 120,
+     "fill": "#FFFFFF",
+     "cornerRadius": 34,
+     "layout": "none",
+     "clip": true,
+     "children": [
+      {
+       "type": "ellipse",
+       "id": "s5",
+       "name": "Ring",
+       "x": 36,
+       "y": 36,
+       "width": 48,
+       "height": 48,
+       "stroke": {
+        "fill": "#1F3D2E",
+        "thickness": 9,
+        "align": "inside"
+       }
+      }
+     ]
+    },
+    {
+     "type": "frame",
+     "id": "i6",
+     "name": "Icon 7",
+     "x": 40,
+     "y": 340,
+     "width": 120,
+     "height": 120,
+     "fill": "#FFFFFF",
+     "cornerRadius": 34,
+     "layout": "none",
+     "clip": true,
+     "children": [
+      {
+       "type": "ellipse",
+       "id": "s6",
+       "name": "Dot",
+       "x": 36,
+       "y": 36,
+       "width": 48,
+       "height": 48,
+       "fill": "#C98A4B"
+      }
+     ]
+    },
+    {
+     "type": "frame",
+     "id": "i7",
+     "name": "Icon 8",
+     "x": 190,
+     "y": 340,
+     "width": 120,
+     "height": 120,
+     "fill": "#FFFFFF",
+     "cornerRadius": 34,
+     "layout": "none",
+     "clip": true,
+     "children": [
+      {
+       "type": "rectangle",
+       "id": "s7",
+       "name": "Tile",
+       "x": 36,
+       "y": 36,
+       "width": 48,
+       "height": 48,
+       "fill": "#5B6BFF",
+       "cornerRadius": 12
+      }
+     ]
+    },
+    {
+     "type": "frame",
+     "id": "i8",
+     "name": "Icon 9",
+     "x": 340,
+     "y": 340,
+     "width": 120,
+     "height": 120,
+     "fill": "#FFFFFF",
+     "cornerRadius": 34,
+     "layout": "none",
+     "clip": true,
+     "children": [
+      {
+       "type": "ellipse",
+       "id": "s8",
+       "name": "Ring",
+       "x": 36,
+       "y": 36,
+       "width": 48,
+       "height": 48,
+       "stroke": {
+        "fill": "#22201C",
+        "thickness": 9,
+        "align": "inside"
+       }
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}

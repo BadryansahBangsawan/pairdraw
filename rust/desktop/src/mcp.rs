@@ -121,6 +121,10 @@ impl ToolHost for DesktopToolHost {
     fn is_connected(&self) -> bool {
         self.connected.load(Ordering::Acquire)
     }
+
+    fn questions(&self) -> Option<Arc<pairdraw_mcp_server::ask::Questions>> {
+        Some(crate::shell::agents::questions())
+    }
 }
 
 /// Owns the running `pairdraw-mcp-server` handle and its Tokio runtime.
@@ -349,6 +353,12 @@ impl DesktopMcpBridge {
         let display = format!("{}doc-{}", self.id_prefix, self.next_display);
         self.next_display += 1;
         self.display_ids.insert(tab_id.to_owned(), display.clone());
+        let window = if self.id_prefix.is_empty() {
+            "main:"
+        } else {
+            &self.id_prefix
+        };
+        crate::shell::agents::document_shown_as(format!("{window}{tab_id}"), &display);
         self.display_reverse
             .insert(display.clone(), tab_id.to_owned());
         display
@@ -965,7 +975,11 @@ impl DesktopMcpBridge {
 
     /// Executes one RPC/MCP request against the real window's `Shell` and open `App`s.
     pub fn handle_request(&mut self, shell: &mut Shell, req: ToolCallRequest) -> ToolCallReply {
+        if let Some(refused) = shell.agent_calls(&req) {
+            return refused;
+        }
         let mut reply = self.answer(shell, req);
+        shell.agent_call_over();
         name_images_page(&mut reply);
         reply
     }
@@ -1109,6 +1123,7 @@ impl DesktopMcpBridge {
         };
         let is_browser_tool = req.command == "tool"
             && req.args.get("name").and_then(Value::as_str) == Some("browser");
+        let undo_before = crate::shell::agents::before_call(&mut app_rc.borrow_mut());
         let call_result = if is_browser_tool {
             let edited_flag = Arc::new(AtomicBool::new(false));
             let mut target_json = self.target_json(shell, &target_tab_id);
@@ -1209,6 +1224,7 @@ impl DesktopMcpBridge {
         };
 
         let failed = pairdraw_mcp_host::reply_call_failed(&call_result.reply);
+        shell.agent_worked(&app_rc, &target_tab_id, &call_result.reply, undo_before);
         if opened_for_call && failed {
             shell.workspace.borrow_mut().remove_tab(&target_tab_id);
             shell.refresh_after_mcp_change();

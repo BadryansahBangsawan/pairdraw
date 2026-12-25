@@ -5,10 +5,23 @@
 //! - Comments generated guest author identity, card order, and reply count.
 //! - Design check (Lint) tab switching and severity filtering.
 
+use i_slint_backend_testing::{AccessibleRole, ElementHandle};
 use pairdraw_desktop::{
     Comp, Panels, PointerKind, Proto, U4, Vars, headless_app, headless_shell, headless_window,
 };
 use slint::{ComponentHandle as _, Model as _};
+
+/// Presses the control with this name and role, as a click on it does.
+fn press(window: &pairdraw_desktop::MainWindow, label: &str, role: AccessibleRole) {
+    // A frame first, in which Slint makes what stands there now.
+    i_slint_backend_testing::mock_elapsed_time(std::time::Duration::from_millis(20));
+    ElementHandle::find_by_accessible_label(window, label)
+        .find(|found| found.accessible_role() == Some(role))
+        .unwrap_or_else(|| panic!("no {role:?} named {label}"))
+        .invoke_accessible_default_action();
+    // A frame, in which Slint makes what the press opened.
+    i_slint_backend_testing::mock_elapsed_time(std::time::Duration::from_millis(20));
+}
 
 #[test]
 fn u4_pass2_behaviors_end_to_end() {
@@ -111,6 +124,10 @@ fn u4_pass2_behaviors_end_to_end() {
     assert!(!u4.get_comp_doc_link_invalid());
     assert_eq!(u4.get_comp_doc_link().as_str(), "https://example.com/docs");
     let comp = window.global::<Comp>();
+    // Annotations stand behind the "..." menu of the properties until the layer has one.
+    assert!(!comp.get_show_annotations());
+    press(&window, "More actions", AccessibleRole::Button);
+    press(&window, "Annotations", AccessibleRole::ListItem);
     assert!(comp.get_show_annotations());
     let note = || comp.get_annotation_rows().row_data(0).expect("note").value;
     comp.invoke_typed("annotation".into(), "Check spacing".into());

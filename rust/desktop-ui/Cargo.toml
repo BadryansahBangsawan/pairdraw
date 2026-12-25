@@ -17,6 +17,8 @@ live = ["slint/live-preview"]
 
 [dependencies]
 slint = { version = "=1.19.1", default-features = false, features = ["std", "compat-1-2", "accessibility"] }
+# The generated code decodes the pictures it holds; in the app a renderer turns this on.
+i-slint-core = { version = "=1.19.1", default-features = false, features = ["image-decoders", "svg"] }
 
 [build-dependencies]
 slint-build = "=1.19.1"

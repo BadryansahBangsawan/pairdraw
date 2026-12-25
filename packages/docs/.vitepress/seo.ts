@@ -31,20 +31,18 @@ const SOFTWARE_APPLICATION = {
   '@type': 'SoftwareApplication',
   name: 'Pairdraw',
   applicationCategory: 'DesignApplication',
-  operatingSystem: 'Windows, macOS, Linux, Web',
+  operatingSystem: 'Windows, macOS, Linux',
   offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },
   url: REPOSITORY_URL,
   description:
-    'Open-source design editor that opens Figma .fig files, runs locally, and is programmable by you or your AI agent.',
+    'Open-source design editor that opens Figma .fig files, runs on your computer, and lets the coding agent you already use draw with you.',
   softwareVersion: version,
   license: 'https://opensource.org/licenses/MIT',
   ...(SITE_URL ? { screenshot: `${SITE_URL}/screenshot.png` } : {}),
   downloadUrl: `${REPOSITORY_URL}/releases/latest`,
   featureList: [
     'Opens and saves Figma .fig files',
-    'AI agents that design on the canvas with your own provider keys',
-    'MCP server for AI coding agents',
-    'Real-time collaboration with people and agents',
+    'Coding agents that design on the canvas, over MCP',
     'Headless CLI for inspection, linting, and export',
     'Desktop app for macOS, Windows, and Linux',
     'Vue SDK for embedding the editor'
@@ -63,7 +61,9 @@ const LOCALES: Record<string, { hreflang: string; ogLocale: string; prefix: stri
   ru: { hreflang: 'ru', ogLocale: 'ru_RU', prefix: '/ru' }
 }
 
-export const siteHead: [string, Record<string, string>][] = [
+export const siteHead: HeadConfig[] = [
+  // What a page without scripts shows open or leaves out hangs on this.
+  ['script', {}, "document.documentElement.classList.add('js')"],
   ['link', { rel: 'icon', href: '/favicon.ico', sizes: 'any' }],
   ['link', { rel: 'icon', type: 'image/png', href: '/brand/favicon-96x96.png', sizes: '96x96' }],
   ['link', { rel: 'icon', type: 'image/svg+xml', href: '/brand/favicon.svg' }],

@@ -1,0 +1,210 @@
+// The dialogs of the window: Settings with its pickers, the prompts about files, and the libraries.
+// `app.slint` places this one layer; Rust sets the prompts through the window.
+
+import { Panels, SelectMenuPopover } from "panels.slint";
+import { PaintPicker } from "paint.slint";
+import { CommentDeleteDialog } from "comments.slint";
+import { U4 } from "u4.slint";
+import { ImageAIPromptDialog, PhotoPickerPopover } from "u8.slint";
+import { ShortcutSheetDialog } from "shortcuts.slint";
+import { AssetDetailsDialog, LibraryManagerDialog, PublishLibraryDialog, LibraryUpdateReviewDialog } from "u9.slint";
+import { UI5, RenameSelectionDialog } from "ui5.slint";
+import { U9P2, ComponentToFrameDialog } from "u9p2.slint";
+import { AboutDialog, StatesUi } from "states.slint";
+import { AlertLayer } from "alert.slint";
+import { SettingsDialog } from "settings.slint";
+import { FileAsk, ClipboardConflictRowData, RecoverySnapshotRowData, UnsavedDialog, DiskChangeDialog, ClipboardImportDialog, RecoveryDialog } from "file-dialogs.slint";
+export { FileAsk, ClipboardConflictRowData, RecoverySnapshotRowData }
+
+export component DialogsLayer inherits Rectangle {
+    in property <bool> settings-open;
+    in property <string> close-label;
+
+    in property <bool> unsaved-open;
+    in property <string> unsaved-heading;
+    in property <string> unsaved-description;
+    in property <string> unsaved-discard-label;
+    in property <string> unsaved-cancel-label;
+    in property <string> unsaved-save-label;
+    callback unsaved-answer(int);
+
+    in property <bool> disk-change-open;
+    in property <string> disk-change-heading;
+    in property <string> disk-change-description;
+    in property <string> disk-change-reload-label;
+    in property <string> disk-change-ignore-label;
+    callback disk-change-answer(int);
+
+    in property <bool> recovery-open;
+    in property <string> recovery-title;
+    in property <string> recovery-description;
+    in property <[RecoverySnapshotRowData]> recovery-snapshots;
+    in property <string> recovery-restore-label;
+    in property <string> recovery-discard-label;
+    callback recovery-restore(string);
+    callback recovery-discard(string);
+    callback recovery-close();
+
+    in property <bool> import-open;
+    in property <[ClipboardConflictRowData]> import-conflicts;
+    callback import-answer(int);
+    callback import-set-resolution(string, string);
+
+    public function focus-unsaved() { unsaved.focus-save(); }
+    public function focus-disk-change() { disk-change.focus-ignore(); }
+    public function focus-recovery() { recovery.focus-dialog(); }
+
+    if root.settings-open: SettingsDialog {
+        width: root.width;
+        height: root.height;
+    }
+    // The picker of the accent, over the dialog it opened from.
+    if root.settings-open && Panels.picker-open: Rectangle {
+        width: root.width;
+        height: root.height;
+        TouchArea {
+            clicked => { Panels.picker-close(); }
+            scroll-event(event) => { accept }
+        }
+        PaintPicker {
+            // Before the swatch, or behind it without room there.
+            x: Panels.picker-x - self.width - 4px >= 8px ? Panels.picker-x - self.width - 4px
+                : min(Panels.picker-x + Panels.picker-size + 4px, root.width - self.width - 8px);
+            y: clamp(Panels.picker-y - self.height / 2, 8px, max(8px, root.height - self.height - 8px));
+            room: root.height - 16px;
+            shortcut(event) => { return true; }
+        }
+    }
+    if root.settings-open && Panels.menu-open: Rectangle {
+        width: root.width;
+        height: root.height;
+        TouchArea { clicked => { Panels.menu-close(); } }
+        SelectMenuPopover { space: root.height; }
+    }
+
+    unsaved := UnsavedDialog {
+        x: 0;
+        y: 0;
+        width: root.width;
+        height: root.height;
+        visible: root.unsaved-open;
+        heading: root.unsaved-heading;
+        description: root.unsaved-description;
+        discard-label: root.unsaved-discard-label;
+        cancel-label: root.unsaved-cancel-label;
+        save-label: root.unsaved-save-label;
+        answer(choice) => { root.unsaved-answer(choice); }
+    }
+
+    disk-change := DiskChangeDialog {
+        x: 0;
+        y: 0;
+        width: root.width;
+        height: root.height;
+        visible: root.disk-change-open;
+        heading: root.disk-change-heading;
+        description: root.disk-change-description;
+        reload-label: root.disk-change-reload-label;
+        ignore-label: root.disk-change-ignore-label;
+        answer(choice) => { root.disk-change-answer(choice); }
+    }
+
+    recovery := RecoveryDialog {
+        x: 0;
+        y: 0;
+        width: root.width;
+        height: root.height;
+        visible: root.recovery-open;
+        heading: root.recovery-title;
+        description: root.recovery-description;
+        snapshots: root.recovery-snapshots;
+        restore-label: root.recovery-restore-label;
+        discard-label: root.recovery-discard-label;
+        close-label: root.close-label;
+        restore(id) => { root.recovery-restore(id); }
+        discard(id) => { root.recovery-discard(id); }
+        close => { root.recovery-close(); }
+    }
+
+
+    clipboard-import := ClipboardImportDialog {
+        x: 0;
+        y: 0;
+        width: root.width;
+        height: root.height;
+        visible: root.import-open;
+        conflicts: root.import-conflicts;
+        answer(choice) => { root.import-answer(choice); }
+        set-resolution(id, res) => { root.import-set-resolution(id, res); }
+    }
+
+    if U4.comment-delete-open: CommentDeleteDialog {
+        x: 0;
+        y: 0;
+        width: root.width;
+        height: root.height;
+    }
+
+    PhotoPickerPopover {
+        x: 0;
+        y: 0;
+        width: root.width;
+        height: root.height;
+    }
+
+    if StatesUi.about: AboutDialog {
+        x: 0;
+        y: 0;
+        width: parent.width;
+        height: parent.height;
+    }
+    AlertLayer {
+        x: 0;
+        y: 0;
+        width: parent.width;
+        height: parent.height;
+    }
+    ImageAIPromptDialog {
+        x: 0;
+        y: 0;
+        width: root.width;
+        height: root.height;
+    }
+
+    ShortcutSheetDialog {
+        x: 0;
+        y: 0;
+        width: root.width;
+        height: root.height;
+    }
+
+    if U9P2.to-frame-open: ComponentToFrameDialog {}
+    if UI5.rename-open: RenameSelectionDialog {}
+    AssetDetailsDialog {
+        x: 0;
+        y: 0;
+        width: root.width;
+        height: root.height;
+    }
+
+    LibraryManagerDialog {
+        x: 0;
+        y: 0;
+        width: root.width;
+        height: root.height;
+    }
+
+    PublishLibraryDialog {
+        x: 0;
+        y: 0;
+        width: root.width;
+        height: root.height;
+    }
+
+    LibraryUpdateReviewDialog {
+        x: 0;
+        y: 0;
+        width: root.width;
+        height: root.height;
+    }
+}

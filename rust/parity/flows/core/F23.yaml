@@ -83,7 +83,10 @@ steps:
   - key: r
   - pointer: { drag: [[100, 600], [220, 700]] }
   - key: v
-  - click: { role: button, label: Design }
+  - web:
+      - click: { role: button, label: Design }
+  - native:
+      - click: { role: tab, label: Design }
   - click: { role: button, label: Fill, region: Fill }
   - click: { role: button, label: Image }
   - click: { role: button, label: Stock photo }

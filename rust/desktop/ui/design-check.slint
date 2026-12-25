@@ -1,149 +1,57 @@
-// The design check panel (`design-check/DesignCheckPanel.vue` and its parts): the issues of the
-// page, the selection or the document by rule, with their fixes, and the menus of the rules.
+// The design check: how many problems there are, a card per kind with its fix, and what a fix changes, drawn at the
+// layer. The scope, the severities and the rules stand behind the buttons of its head.
 
-import { Theme } from "shell-theme.slint";
-import { Tokens } from "theme.slint";
+import {
+    Theme, Type, Radius, Space, Shadow, Press, BodyText, StrongText, SmallText, TitleText, Glyph, Line, Button, ButtonKind, RoundButton,
+    TextLink, Segments, Chip, FloatingCard, PanelHead, EmptyState, Spinner, MenuRow
+} from "parts/all.slint";
 import { Tip } from "tooltip.slint";
-import { KitIconButton } from "kit.slint";
-import { DesignCheck, CheckIssueData, CheckGroupData, CheckFilterData, CheckMenuItemData, CheckLabels } from "design-check-state.slint";
-export { DesignCheck, CheckIssueData, CheckGroupData, CheckFilterData, CheckMenuItemData, CheckLabels }
+import { Lang } from "language.slint";
+import { Frame } from "frame.slint";
+import { DesignCheck, CheckIssueData, CheckGroupData, CheckFilterData, CheckMenuItemData, CheckLabels, CheckSideData } from "design-check-state.slint";
+export { DesignCheck, CheckIssueData, CheckGroupData, CheckFilterData, CheckMenuItemData, CheckLabels, CheckSideData }
 
-component Words inherits Text {
-    vertical-alignment: center;
-    font-size: 11px;
-    letter-spacing: Theme.tracking;
-    color: Theme.surface;
-    accessible-role: none;
-}
-
-component SeverityIcon inherits Image {
+component SeverityIcon inherits Glyph {
     in property <string> severity;
-    width: 12px;
-    height: 12px;
+    size: 14px;
     source: root.severity == "error" ? @image-url("icons/circle-alert.svg")
         : root.severity == "warning" ? @image-url("icons/triangle-alert.svg")
         : @image-url("icons/lightbulb.svg");
-    colorize: root.severity == "error" ? Theme.error : root.severity == "warning" ? Theme.warning : Theme.muted;
-    accessible-role: none;
 }
 
-/// `AppButton color="primary" size="xs"`.
-component SmallButton inherits Rectangle {
-    in property <string> text;
-    callback clicked();
-    height: 24px;
-    border-radius: 6px;
-    background: touch.has-hover ? Theme.hover : transparent;
-    accessible-role: button;
-    accessible-label: root.text;
-    accessible-action-default => { root.clicked(); }
-    HorizontalLayout {
-        padding-left: 6px;
-        padding-right: 6px;
-        Text {
-            text: root.text;
-            vertical-alignment: center;
-            horizontal-alignment: center;
-            font-size: 10px;
-            letter-spacing: -0.03px;
-            font-weight: Theme.weight-medium;
-            color: Theme.primary;
-            accessible-role: none;
-        }
-    }
-    touch := TouchArea { mouse-cursor: pointer; clicked => { root.clicked(); } }
-}
-
-component ScopeTab inherits Rectangle {
-    in property <string> id;
-    in property <string> text;
-    property <bool> active: DesignCheck.scope == root.id;
-    preferred-width: label.preferred-width + 20px;
-    horizontal-stretch: 1;
-    accessible-role: button;
-    accessible-label: root.text;
-    accessible-checked: root.active;
-    accessible-action-default => { DesignCheck.set-scope(root.id); }
-    if root.active: Rectangle {
-        x: -1px;
-        y: -1px;
-        width: root.width + 2px;
-        height: root.height + 2px;
-        border-radius: 7px;
-        border-width: 1px;
-        border-color: Theme.border;
-        background: Theme.raised;
-    }
-    label := Text {
-        text: root.text;
-        horizontal-alignment: center;
-        vertical-alignment: center;
-        font-size: 12px;
-        letter-spacing: Theme.tracking;
-        color: root.active || touch.has-hover ? Theme.surface : Theme.muted;
-        accessible-role: none;
-    }
-    touch := TouchArea { clicked => { DesignCheck.set-scope(root.id); } }
-}
-
-component Filter inherits Rectangle {
+/// A severity that is listed or left out, with its count.
+component Filter inherits Press {
     in property <CheckFilterData> filter;
-    height: 24px;
-    border-radius: 4px;
-    background: touch.has-hover ? Theme.hover : transparent;
-    accessible-role: button;
-    accessible-label: root.filter.label;
+    label: root.filter.label;
+    tip: root.filter.tip;
+    width: words.preferred-width;
+    height: 32px;
+    border-radius: self.height / 2;
+    background: root.filter.on ? (root.hovered ? Theme.ink-hover : Theme.ink) : root.hovered ? Theme.selected : Theme.inset;
+    accessible-checkable: true;
     accessible-checked: root.filter.on;
-    accessible-action-default => { DesignCheck.toggle-filter(root.filter.severity); }
-    HorizontalLayout {
-        padding-left: 6px;
-        padding-right: 6px;
-        spacing: 4px;
-        VerticalLayout {
-            alignment: center;
-            SeverityIcon { severity: root.filter.severity; opacity: root.filter.on ? 1 : 0.5; }
-        }
-        Words { text: root.filter.count; color: root.filter.on ? Theme.surface : Theme.muted; }
+    clicked => { DesignCheck.toggle-filter(root.filter.severity); }
+    words := HorizontalLayout {
+        padding-left: 11px;
+        padding-right: 13px;
+        spacing: 6px;
+        VerticalLayout { alignment: center; SeverityIcon { severity: root.filter.severity; ink: root.filter.on ? Theme.on-ink : Theme.ink-2; } }
+        StrongText { text: root.filter.count; font-size: Type.small; color: root.filter.on ? Theme.on-ink : Theme.ink-2; }
     }
-    touch := TouchArea { mouse-cursor: pointer; clicked => { DesignCheck.toggle-filter(root.filter.severity); } }
-    Tip { label: root.filter.tip; hovered: touch.has-hover; pressed: touch.pressed; }
 }
 
-/// A small button at the end of a row, shown while the row is hovered.
-component RowAction inherits Rectangle {
-    in property <string> label;
-    in property <image> icon;
-    callback clicked();
-    width: 24px;
-    height: 20px;
-    border-radius: 4px;
-    border-width: 1px;
-    border-color: Theme.border;
-    background: touch.has-hover ? Theme.hover : Theme.panel;
-    accessible-role: button;
-    accessible-label: root.label;
-    accessible-action-default => { root.clicked(); }
-    Image {
-        width: 12px;
-        height: 12px;
-        source: root.icon;
-        colorize: Theme.primary;
-        accessible-role: none;
-    }
-    touch := TouchArea { mouse-cursor: pointer; clicked => { root.clicked(); } }
-    Tip { label: root.label; hovered: touch.has-hover; pressed: touch.pressed; }
-}
-
-component IssueRow inherits Rectangle {
+/// One layer with the problem, under its card.
+component IssueRow inherits Press {
     in property <CheckIssueData> issue;
-    property <color> quiet: root.issue.selected ? Theme.surface : Theme.muted;
-    height: 28px;
-    background: root.issue.selected ? Theme.panel-selected-muted : touch.has-hover ? Theme.hover : transparent;
-    accessible-role: button;
-    accessible-label: root.issue.missing ? DesignCheck.labels.missing : root.issue.name;
+    height: 40px;
+    border-radius: Radius.row;
+    ring-inside: true;
+    background: root.issue.selected ? Theme.selected : root.hovered ? Theme.inset : transparent;
+    label: root.issue.missing ? DesignCheck.labels.missing : root.issue.name;
     accessible-description: root.issue.detail;
     accessible-checked: root.issue.selected;
-    accessible-action-default => { DesignCheck.open-issue(root.issue.id); }
+    clicked => { DesignCheck.open-issue(root.issue.id); }
+    changed hovered => { if (self.hovered) { DesignCheck.hover(root.issue.id); } else { DesignCheck.leave(root.issue.id); } }
     // The row may be new, so it is looked for once it is laid out.
     Timer {
         interval: 16ms;
@@ -154,288 +62,271 @@ component IssueRow inherits Rectangle {
             DesignCheck.reveals += 1;
         }
     }
-    // The buttons sit inside the area, so the row stays hovered over them.
-    touch := TouchArea {
-        clicked => { DesignCheck.open-issue(root.issue.id); }
-        changed has-hover => {
-            if (self.has-hover) { DesignCheck.hover(root.issue.id); } else { DesignCheck.leave(root.issue.id); }
-        }
-        HorizontalLayout {
-            x: 0px;
-            width: root.width;
-            height: root.height;
-            padding-left: 28px;
-            padding-right: 8px;
-            spacing: 8px;
-            VerticalLayout {
-                alignment: center;
-                Image {
-                    width: 12px;
-                    height: 12px;
-                    source: root.issue.icon;
-                    colorize: Theme.muted;
-                    accessible-role: none;
-                }
-            }
-            Words {
-                horizontal-stretch: 1;
-                min-width: 0px;
-                text: root.issue.missing ? DesignCheck.labels.missing : root.issue.name;
-                overflow: elide;
-                color: root.issue.missing ? Theme.muted : Theme.surface;
-            }
-            if root.issue.hidden: Words { text: DesignCheck.labels.hidden; font-size: 10px; color: root.quiet; }
-            if root.issue.page != "": Words {
-                max-width: 90px;
-                overflow: elide;
-                text: root.issue.page;
-                font-size: 10px;
-                color: root.quiet;
-            }
-            if root.issue.detail != "": HorizontalLayout {
-                max-width: root.width / 2;
-                spacing: 6px;
+    HorizontalLayout {
+        padding-left: 12px;
+        padding-right: 4px;
+        spacing: 9px;
+        VerticalLayout { alignment: center; Glyph { size: 14px; source: root.issue.icon; } }
+        VerticalLayout {
+            horizontal-stretch: 1;
+            min-width: 0px;
+            alignment: center;
+            BodyText { text: root.label; color: root.issue.missing ? Theme.ink-2 : Theme.ink; }
+            if root.issue.detail != "" || root.issue.page != "" || root.issue.hidden: HorizontalLayout {
+                spacing: 5px;
                 if root.issue.swatch == "color": VerticalLayout {
                     alignment: center;
-                    Rectangle {
-                        width: 10px;
-                        height: 10px;
-                        border-radius: 3px;
-                        border-width: 1px;
-                        border-color: Theme.black.with-alpha(0.12);
-                        background: root.issue.paint;
-                    }
+                    Rectangle { width: 12px; height: 12px; border-radius: self.width / 3; border-width: 1px; border-color: Theme.line; background: root.issue.paint; }
                 }
                 if root.issue.swatch == "contrast": VerticalLayout {
                     alignment: center;
                     Rectangle {
-                        height: 14px;
-                        width: sample.preferred-width + 6px;
-                        border-radius: 3px;
+                        width: 24px;
+                        height: 16px;
+                        border-radius: Radius.key;
                         border-width: 1px;
-                        border-color: Theme.black.with-alpha(0.12);
+                        border-color: Theme.line;
                         background: root.issue.paint;
-                        sample := Text {
-                            text: "Aa";
-                            font-size: 9px;
-                            font-weight: Theme.weight-semibold;
-                            color: root.issue.ink;
-                            accessible-role: none;
-                        }
+                        StrongText { text: "Aa"; font-size: Type.small; color: root.issue.ink; }
                     }
                 }
-                Words { text: root.issue.detail; overflow: elide; color: root.quiet; }
-            }
-        }
-        if touch.has-hover && root.issue.fix != "": RowAction {
-            x: root.width - 6px - self.width;
-            label: root.issue.fix;
-            icon: root.issue.fix-kind == "bind-variable" ? @image-url("icons/link.svg")
-                : root.issue.fix-kind == "convert-to-frame" ? @image-url("icons/frame.svg")
-                : root.issue.fix-kind == "delete" ? @image-url("icons/trash-2.svg")
-                : @image-url("icons/wand-sparkles.svg");
-            clicked => { DesignCheck.fix-issue(root.issue.id); }
-        }
-        if touch.has-hover && root.issue.allow != "": RowAction {
-            x: root.width - 6px - self.width;
-            label: root.issue.allow;
-            icon: @image-url("icons/check.svg");
-            clicked => { DesignCheck.allow-issue(root.issue.id); }
-        }
-    }
-}
-
-component IssueGroup inherits VerticalLayout {
-    in property <CheckGroupData> group;
-    in property <bool> last;
-    header := TouchArea {
-        height: 32px;
-        property <bool> busy: self.has-hover || DesignCheck.menu == root.group.rule;
-        clicked => { DesignCheck.toggle-group(root.group.rule); }
-        title := Rectangle {
-            x: 6px;
-            width: parent.width - 14px;
-            height: 28px;
-            accessible-role: button;
-            accessible-label: root.group.title;
-            accessible-description: root.group.count;
-            accessible-expandable: true;
-            accessible-expanded: root.group.open;
-            accessible-action-default => { DesignCheck.toggle-group(root.group.rule); }
-            HorizontalLayout {
-                padding-right: 8px;
-                spacing: 6px;
-                VerticalLayout {
-                    alignment: center;
-                    Image {
-                        width: 12px;
-                        height: 12px;
-                        source: root.group.open ? @image-url("icons/chevron-down.svg") : @image-url("icons/chevron-right.svg");
-                        colorize: Theme.muted;
-                        accessible-role: none;
-                    }
-                }
-                VerticalLayout { alignment: center; SeverityIcon { severity: root.group.severity; } }
-                Words {
+                SmallText {
                     horizontal-stretch: 1;
                     min-width: 0px;
-                    text: root.group.title;
-                    overflow: elide;
-                    font-weight: Theme.weight-semibold;
-                }
-                if !header.busy: Words { text: root.group.count; color: Theme.muted; }
-            }
-            Tip { side: "left"; label: root.group.help; hovered: header.has-hover && header.mouse-x < header.width - 100px; pressed: header.pressed; }
-        }
-        if header.busy: HorizontalLayout {
-            x: parent.width - 6px - self.width;
-            width: self.preferred-width;
-            height: 24px;
-            spacing: 2px;
-            if root.group.fix-all != "": SmallButton {
-                text: root.group.fix-all;
-                clicked => { DesignCheck.fix-all(root.group.rule); }
-            }
-            actions := KitIconButton {
-                size: 24px;
-                icon-size: 14px;
-                icon: @image-url("icons/ellipsis.svg");
-                label: DesignCheck.labels.rule-actions;
-                expandable: true;
-                expanded: DesignCheck.menu == root.group.rule;
-                clicked => {
-                    DesignCheck.open-menu(root.group.rule, self.absolute-position.x + self.width, self.absolute-position.y + self.height);
+                    text: root.issue.detail + (root.issue.detail != "" && root.issue.page != "" ? ", " : "") + root.issue.page
+                        + (root.issue.hidden ? (root.issue.detail != "" || root.issue.page != "" ? ", " : "") + DesignCheck.labels.hidden : "");
                 }
             }
         }
+        if root.issue.allow != "": VerticalLayout {
+            alignment: center;
+            RoundButton { size: 30px; icon: @image-url("icons/check.svg"); label: root.issue.allow; clicked => { DesignCheck.allow-issue(root.issue.id); } }
+        }
+        if root.issue.fix != "": VerticalLayout {
+            alignment: center;
+            RoundButton {
+                size: 30px;
+                label: root.issue.fix;
+                icon: root.issue.fix-kind == "bind-variable" ? @image-url("icons/link.svg")
+                    : root.issue.fix-kind == "convert-to-frame" ? @image-url("icons/frame.svg")
+                    : root.issue.fix-kind == "delete" ? @image-url("icons/trash-2.svg")
+                    : @image-url("icons/wand-sparkles.svg");
+                clicked => { DesignCheck.fix-issue(root.issue.id); }
+            }
+        }
+    }
+}
+
+/// A kind of problem: what is wrong, where, and the fix. A press opens its layers.
+component IssueGroup inherits VerticalLayout {
+    in property <CheckGroupData> group;
+    property <bool> lit: root.group.open;
+    spacing: 2px;
+    card := Press {
+        height: 58px;
+        border-radius: Radius.card;
+        background: root.lit ? Theme.selected : self.hovered ? Theme.selected.mix(Theme.inset, 0.5) : Theme.inset;
+        label: root.group.title;
+        accessible-description: root.group.count;
+        accessible-expandable: true;
+        accessible-expanded: root.group.open;
+        clicked => { DesignCheck.toggle-group(root.group.rule); }
+        HorizontalLayout {
+            padding-left: 8px;
+            padding-right: 8px;
+            spacing: 10px;
+            VerticalLayout {
+                alignment: center;
+                Rectangle {
+                    width: 38px;
+                    height: 38px;
+                    border-radius: Radius.field;
+                    background: Theme.panel;
+                    Glyph {
+                        size: 17px;
+                        ink: Theme.ink;
+                        source: root.group.rule == "color-contrast" ? @image-url("icons/contrast.svg")
+                            : root.group.rule == "touch-target-size" ? @image-url("icons/pointer.svg")
+                            : root.group.rule == "text-style-required" || root.group.rule == "min-text-size" || root.group.rule == "design-memory-fonts" || root.group.rule == "design-memory-font-sizes" ? @image-url("icons/type.svg")
+                            : root.group.rule == "no-hardcoded-colors" || root.group.rule == "design-memory-colors" ? @image-url("icons/palette.svg")
+                            : root.group.rule == "consistent-radius" || root.group.rule == "design-memory-radius" ? @image-url("icons/square-round-corner.svg")
+                            : root.group.rule == "consistent-spacing" || root.group.rule == "design-memory-spacing" ? @image-url("icons/between-vertical-start.svg")
+                            : root.group.severity == "error" ? @image-url("icons/circle-alert.svg")
+                            : root.group.severity == "warning" ? @image-url("icons/triangle-alert.svg") : @image-url("icons/lightbulb.svg");
+                    }
+                }
+            }
+            VerticalLayout {
+                horizontal-stretch: 1;
+                min-width: 0px;
+                alignment: center;
+                StrongText { text: root.group.title; }
+                SmallText { text: root.group.summary; }
+            }
+            VerticalLayout {
+                alignment: center;
+                more := RoundButton {
+                    size: card.hovered || self.hovered || self.focused || self.expanded ? 28px : 0px;
+                    clip: true;
+                    icon: @image-url("icons/ellipsis.svg");
+                    icon-size: 15px;
+                    label: DesignCheck.labels.rule-actions;
+                    expandable: true;
+                    expanded: DesignCheck.menu == root.group.rule;
+                    clicked => { DesignCheck.open-menu(root.group.rule, self.absolute-position.x + self.width, self.absolute-position.y + self.height); }
+                }
+            }
+            if root.group.fixable: VerticalLayout {
+                alignment: center;
+                Button {
+                    size: 30px;
+                    kind: root.lit ? ButtonKind.primary : ButtonKind.raised;
+                    text: DesignCheck.fix-label;
+                    accessible-label: root.group.fix-all != "" ? root.group.fix-all : DesignCheck.fix-label + ": " + root.group.title;
+                    clicked => { DesignCheck.fix-all(root.group.rule); }
+                }
+            }
+        }
+        Tip { side: "left"; label: root.group.help; hovered: card.hovered && !more.hovered; pressed: card.down; }
     }
     if root.group.open: VerticalLayout {
-        padding-bottom: 4px;
+        spacing: 2px;
         for issue in root.group.issues: IssueRow { issue: issue; }
         if root.group.more != "": HorizontalLayout {
-            padding-left: 24px;
+            padding-left: 12px;
             alignment: start;
-            SmallButton { text: root.group.more; clicked => { DesignCheck.show-more(root.group.rule); } }
+            TextLink { text: root.group.more; clicked => { DesignCheck.show-more(root.group.rule); } }
         }
-    }
-    if !root.last: Rectangle { height: 1px; background: Theme.border.transparentize(0.4); }
-}
-
-component Empty inherits VerticalLayout {
-    padding-top: 40px;
-    spacing: 4px;
-    alignment: start;
-    HorizontalLayout {
-        alignment: center;
-        Rectangle {
-            width: 40px;
-            height: 40px;
-            border-radius: 20px;
-            background: Theme.panel-field;
-            Image {
-                width: 16px;
-                height: 16px;
-                source: DesignCheck.empty == "clean" ? @image-url("icons/circle-check.svg")
-                    : DesignCheck.empty == "filtered" ? @image-url("icons/list-filter.svg")
-                    : @image-url("icons/mouse-pointer-2.svg");
-                colorize: DesignCheck.empty == "clean" ? Theme.success : Theme.muted;
-                accessible-role: none;
-            }
-        }
-    }
-    Rectangle { height: 4px; }
-    Text {
-        text: DesignCheck.empty-label;
-        horizontal-alignment: center;
-        font-size: 12px;
-        letter-spacing: Theme.tracking;
-        font-weight: Theme.weight-medium;
-        color: Theme.surface;
-        accessible-role: AccessibleRole.text;
-    }
-    if DesignCheck.empty-detail != "": HorizontalLayout {
-        padding-top: 3px;
-        padding-left: 16px;
-        padding-right: 16px;
-        Text {
-            text: DesignCheck.empty-detail;
-            horizontal-alignment: center;
-            wrap: word-wrap;
-            font-size: 12px;
-            letter-spacing: Theme.tracking;
-            color: Theme.muted;
-            accessible-role: AccessibleRole.text;
-        }
-    }
-    if DesignCheck.empty == "filtered": HorizontalLayout {
-        alignment: center;
-        SmallButton { text: DesignCheck.labels.clear; clicked => { DesignCheck.clear-filters(); } }
     }
 }
 
-/// A line about the check itself.
-component Status inherits HorizontalLayout {
-    in property <string> text;
-    padding-left: 14px;
-    padding-right: 14px;
-    padding-top: 12px;
-    padding-bottom: 12px;
-    Text {
-        text: root.text;
-        wrap: word-wrap;
-        font-size: 12px;
-        letter-spacing: Theme.tracking;
-        color: Theme.muted;
-        accessible-role: AccessibleRole.text;
-    }
-}
-
-export component DesignCheckPanel inherits VerticalLayout {
-    VerticalLayout {
-        padding-left: 14px;
-        padding-right: 14px;
-        padding-top: 10px;
-        padding-bottom: 10px;
-        spacing: 8px;
-        Rectangle {
-            height: 28px;
-            border-radius: 8px;
-            border-width: 1px;
-            border-color: Theme.border;
-            background: Theme.well;
-            accessible-role: groupbox;
-            accessible-label: DesignCheck.labels.scope;
-            HorizontalLayout {
-                padding: 2px;
-                ScopeTab { id: "page"; text: DesignCheck.labels.page; }
-                ScopeTab { id: "selection"; text: DesignCheck.labels.selection; }
-                ScopeTab { id: "document"; text: DesignCheck.labels.document; }
-            }
-        }
+/// What was fixed in this file since it opened.
+component Fixed inherits VerticalLayout {
+    head := Press {
+        height: 40px;
+        border-radius: Radius.row;
+        ring-inside: true;
+        background: self.hovered ? Theme.inset : transparent;
+        label: DesignCheck.fixed-label;
+        accessible-expandable: true;
+        accessible-expanded: DesignCheck.fixed-open;
+        clicked => { DesignCheck.fixed-open = !DesignCheck.fixed-open; }
         HorizontalLayout {
-            height: 24px;
-            spacing: 2px;
-            for filter in DesignCheck.filters: Filter { filter: filter; }
-            Rectangle { horizontal-stretch: 1; }
-            rules := KitIconButton {
-                size: 24px;
-                icon-size: 14px;
-                icon: @image-url("icons/settings-2.svg");
+            padding-left: 8px;
+            padding-right: 8px;
+            spacing: 9px;
+            VerticalLayout { alignment: center; Glyph { source: @image-url("icons/circle-check.svg"); } }
+            BodyText { horizontal-stretch: 1; text: DesignCheck.fixed-label; color: Theme.ink-2; }
+            VerticalLayout { alignment: center; Glyph { size: 14px; source: DesignCheck.fixed-open ? @image-url("icons/chevron-up.svg") : @image-url("icons/chevron-down.svg"); } }
+        }
+    }
+    if DesignCheck.fixed-open: VerticalLayout {
+        padding-left: 33px;
+        for line in DesignCheck.fixed: SmallText { height: 24px; text: line; accessible-role: AccessibleRole.text; }
+    }
+}
+
+/// The panel. Its owner gives the place and the height; the padding is its own.
+export component DesignCheckPanel inherits VerticalLayout {
+    property <bool> tools: DesignCheck.tools-open || DesignCheck.scope != "page" || DesignCheck.empty == "filtered";
+    padding: Space.properties;
+    spacing: 12px;
+    PanelHead {
+        icon: @image-url("icons/scan-search.svg");
+        text: Lang.t("native", "designCheckTitle", "Design check");
+        detail: DesignCheck.subject;
+        HorizontalLayout {
+            RoundButton {
+                size: 32px;
+                icon: @image-url("icons/list-filter.svg");
+                label: DesignCheck.labels.filters;
+                on: root.tools;
+                expandable: true;
+                expanded: root.tools;
+                clicked => { DesignCheck.tools-open = !root.tools; }
+            }
+            RoundButton {
+                size: 32px;
+                icon: @image-url("icons/ellipsis.svg");
                 label: DesignCheck.labels.rules;
                 expandable: true;
                 expanded: DesignCheck.menu == "rules";
-                clicked => {
-                    DesignCheck.open-menu("rules", self.absolute-position.x + self.width, self.absolute-position.y + self.height);
+                clicked => { DesignCheck.open-menu("rules", self.absolute-position.x + self.width, self.absolute-position.y + self.height); }
+            }
+        }
+    }
+    if root.tools: Rectangle {
+        height: 34px;
+        border-radius: self.height / 2;
+        background: Theme.inset;
+        accessible-role: groupbox;
+        accessible-label: DesignCheck.labels.scope;
+        HorizontalLayout {
+            padding: 3px;
+            for scope in [
+                { id: "page", text: DesignCheck.labels.page },
+                { id: "selection", text: DesignCheck.labels.selection },
+                { id: "document", text: DesignCheck.labels.document },
+            ]: Press {
+                property <bool> on: DesignCheck.scope == scope.id;
+                horizontal-stretch: 1;
+                preferred-width: 0px;
+                min-width: 0px;
+                border-radius: self.height / 2;
+                background: self.on ? Theme.panel : transparent;
+                label: scope.text;
+                accessible-checked: self.on;
+                clicked => { DesignCheck.set-scope(scope.id); }
+                StrongText {
+                    width: parent.width - 6px;
+                    horizontal-alignment: center;
+                    text: scope.text;
+                    font-size: Type.small;
+                    color: parent.on || parent.hovered ? Theme.ink : Theme.ink-2;
                 }
             }
         }
     }
-    Rectangle { height: 1px; background: Theme.border; }
-    if DesignCheck.note != "": Status { text: DesignCheck.note; }
-    if DesignCheck.checking: Status { text: DesignCheck.labels.checking; }
-    if DesignCheck.empty != "": Empty { }
-    if DesignCheck.empty == "" && !DesignCheck.checking: area := Flickable {
+    if root.tools: HorizontalLayout {
+        spacing: 6px;
+        alignment: start;
+        for filter in DesignCheck.filters: Filter { filter: filter; }
+    }
+    if DesignCheck.checking: HorizontalLayout {
+        height: 56px;
+        spacing: 10px;
+        VerticalLayout { alignment: center; Spinner { } }
+        BodyText { horizontal-stretch: 1; text: DesignCheck.labels.checking; color: Theme.ink-2; accessible-role: AccessibleRole.text; }
+    }
+    if DesignCheck.empty == "" && !DesignCheck.checking: HorizontalLayout {
+        spacing: 12px;
+        accessible-role: AccessibleRole.text;
+        accessible-label: DesignCheck.total + " " + DesignCheck.total-label;
+        number := TitleText { text: DesignCheck.total; size: Type.display; height: 60px; }
+        VerticalLayout {
+            horizontal-stretch: 1;
+            alignment: end;
+            padding-bottom: 7px;
+            StrongText { text: DesignCheck.total-label; }
+            if DesignCheck.total-before != "": SmallText { text: DesignCheck.total-before; accessible-role: AccessibleRole.text; }
+        }
+    }
+    if DesignCheck.note != "": SmallText { text: DesignCheck.note; wrap: word-wrap; overflow: clip; accessible-role: AccessibleRole.text; }
+    if DesignCheck.empty != "": VerticalLayout {
+        padding-top: 24px;
+        EmptyState {
+            icon: DesignCheck.empty == "clean" ? @image-url("icons/circle-check.svg")
+                : DesignCheck.empty == "filtered" ? @image-url("icons/list-filter.svg") : @image-url("icons/mouse-pointer-2.svg");
+            text: DesignCheck.empty-label;
+            detail: DesignCheck.empty-detail;
+            action: DesignCheck.empty == "filtered" ? DesignCheck.labels.clear : "";
+            main: false;
+            act => { DesignCheck.clear-filters(); }
+        }
+    }
+    area := Flickable {
         vertical-stretch: 1;
+        min-height: 0px;
         content-width: self.width;
         content-height: list.preferred-height;
         mouse-drag-pan-enabled: false;
@@ -446,79 +337,106 @@ export component DesignCheckPanel inherits VerticalLayout {
         list := VerticalLayout {
             width: area.width;
             alignment: start;
-            padding-bottom: 8px;
-            for group[i] in DesignCheck.groups: IssueGroup {
-                group: group;
-                last: i == DesignCheck.groups.length - 1;
+            spacing: 6px;
+            if DesignCheck.empty == "" && !DesignCheck.checking: VerticalLayout {
+                spacing: 6px;
+                for group in DesignCheck.groups: IssueGroup { group: group; }
             }
+            if DesignCheck.fixed.length > 0: Fixed { }
         }
     }
-    if DesignCheck.empty != "" || DesignCheck.checking: Rectangle { vertical-stretch: 1; }
+    if DesignCheck.fix-everything != "" && DesignCheck.empty == "": HorizontalLayout {
+        Button {
+            wide: true;
+            size: 42px;
+            kind: ButtonKind.primary;
+            icon: @image-url("icons/wand-sparkles.svg");
+            text: DesignCheck.fix-everything;
+            clicked => { DesignCheck.fix-listed(); }
+        }
+    }
+}
+
+component Side inherits Rectangle {
+    in property <CheckSideData> side;
+    in property <bool> chosen;
+    horizontal-stretch: 1;
+    preferred-width: 0px;
+    height: 52px;
+    border-radius: Radius.field;
+    border-width: root.chosen ? 2px : 1px;
+    border-color: root.chosen ? Theme.ink : Theme.line;
+    background: root.side.coloured ? root.side.paint : Theme.inset;
+    StrongText {
+        width: parent.width - 16px;
+        horizontal-alignment: center;
+        text: root.side.text;
+        font-size: Type.row;
+        color: root.side.coloured ? root.side.ink : Theme.ink;
+    }
+}
+
+/// Before and after of the open problem, beside its layer. It lets the pointer through: it only shows.
+export component CheckPreview inherits Rectangle {
+    width: 262px;
+    height: body.preferred-height;
+    x: max(8px, DesignCheck.preview-x + DesignCheck.preview-width + 18px + self.width <= Frame.width - 8px
+        ? DesignCheck.preview-x + DesignCheck.preview-width + 18px : DesignCheck.preview-x - self.width - 18px);
+    y: Frame.level(DesignCheck.preview-y + DesignCheck.preview-height / 2 - self.height / 2, self.height);
+    border-radius: Radius.menu;
+    border-width: 1px;
+    border-color: Theme.line;
+    background: Theme.panel;
+    drop-shadow-color: Shadow.menu-color;
+    drop-shadow-blur: Shadow.menu-blur;
+    drop-shadow-offset-y: Shadow.menu-y;
+    accessible-role: AccessibleRole.text;
+    accessible-label: DesignCheck.before.text + " " + DesignCheck.before.note + " → " + DesignCheck.after.text + " " + DesignCheck.after.note;
+    body := VerticalLayout {
+        padding: 12px;
+        spacing: 10px;
+        HorizontalLayout {
+            spacing: 8px;
+            Side { side: DesignCheck.before; }
+            VerticalLayout { alignment: center; Glyph { source: @image-url("icons/arrow-right.svg"); } }
+            Side { side: DesignCheck.after; chosen: true; }
+        }
+        if DesignCheck.before.note != "" || DesignCheck.after.note != "": HorizontalLayout {
+            padding-left: 4px;
+            padding-right: 4px;
+            StrongText { text: DesignCheck.before.note; font-size: Type.small; color: Theme.danger-text; }
+            SmallText { horizontal-stretch: 1; horizontal-alignment: center; text: DesignCheck.needed; }
+            StrongText { text: DesignCheck.after.note; font-size: Type.small; }
+        }
+    }
 }
 
 /// The rules menu, and a rule's own.
-export component DesignCheckMenu inherits Rectangle {
+export component DesignCheckMenu inherits FloatingCard {
     in property <length> space;
     property <bool> presets: DesignCheck.menu == "rules";
-    width: root.presets ? 224px : 160px;
-    x: max(4px, DesignCheck.menu-right - self.width);
-    y: min(DesignCheck.menu-y + 4px, root.space - self.height - 8px);
+    width: max(root.presets ? 240px : 190px, rows.preferred-width);
+    x: max(8px, DesignCheck.menu-right - self.width);
+    y: max(8px, min(DesignCheck.menu-y + 4px, root.space - self.height - 8px));
     height: rows.preferred-height;
     accessible-role: list;
     accessible-label: DesignCheck.menu-title;
-    border-radius: 12px;
-    background: Theme.panel;
-    drop-shadow-color: Theme.floating-shadow-color;
-    drop-shadow-blur: Theme.floating-shadow-blur;
-    drop-shadow-offset-y: Theme.floating-shadow-y;
-    Rectangle {
-        x: -1px;
-        y: -1px;
-        width: parent.width + 2px;
-        height: parent.height + 2px;
-        border-radius: 13px;
-        border-width: 1px;
-        border-color: Theme.border;
-    }
-    TouchArea { }
     rows := VerticalLayout {
-        padding: 6px;
+        padding: Space.menu;
+        spacing: Space.row;
         if root.presets: HorizontalLayout {
-            padding-left: 8px;
-            Words { height: 27px; text: DesignCheck.menu-title; color: Theme.muted; }
+            height: 26px;
+            padding-left: 10px;
+            SmallText { text: DesignCheck.menu-title; font-weight: Theme.weight-semibold; }
         }
         for item in DesignCheck.menu-items: VerticalLayout {
-            if item.separated: Rectangle {
-                height: 9px;
-                Rectangle { height: 1px; background: Theme.border; }
-            }
-            Rectangle {
-                height: 24px;
-                border-radius: 6px;
-                background: item-touch.has-hover ? Theme.hover : transparent;
-                accessible-role: list-item;
-                accessible-label: item.text;
-                accessible-item-selected: item.checked;
-                accessible-action-default => { DesignCheck.pick(item.id); }
-                if item.checked || !root.presets: Image {
-                    x: 8px;
-                    width: 14px;
-                    height: 14px;
-                    source: root.presets ? @image-url("icons/check.svg") : @image-url("icons/eye-off.svg");
-                    colorize: root.presets ? Theme.surface : Theme.muted;
-                    accessible-role: none;
-                }
-                Text {
-                    x: 28px;
-                    width: parent.width - 34px;
-                    text: item.text;
-                    overflow: elide;
-                    font-size: 12px;
-                    letter-spacing: Theme.tracking;
-                    color: Theme.surface;
-                    accessible-role: none;
-                }
-                item-touch := TouchArea { mouse-cursor: pointer; clicked => { DesignCheck.pick(item.id); } }
+            if item.separated: Rectangle { height: 9px; Line { x: 10px; width: parent.width - 20px; } }
+            MenuRow {
+                text: item.text;
+                icon: root.presets ? @image-url("") : @image-url("icons/eye-off.svg");
+                icon-room: !root.presets;
+                ticked: item.checked;
+                clicked => { DesignCheck.pick(item.id); }
             }
         }
     }

@@ -1,0 +1,801 @@
+// The parts of Home: a file with its own frames, the time line, the dock with its search, a design system, and what
+// a person sees the first time.
+
+import { Lang } from "language.slint";
+import { HomeUi, HomeFile, HomeMark, HomeSystem, HomeSample } from "home-state.slint";
+import { Theme, Type, Radius, Shadow, Motion, Agents, Press, FocusEdge, BodyText, StrongText, SmallText, TitleText, Glyph, KeyCap, Button, ButtonKind,
+    RoundButton, TextField, Dock, DockLine, DockMode, Island, AgentTile, AgentPointer, AgentLabel, Node, Anchor, PictureTile, Spinner } from "parts/all.slint";
+
+/// A dashed edge in the look of the canvas; Slint draws no dashes, so its sides are cut into pieces.
+export component Dashes inherits Rectangle {
+    in property <length> corner: Radius.block;
+    in property <color> ink: Theme.ink-2;
+    property <length> r: min(root.corner, min(root.width, root.height) / 2);
+    for side in 2: Rectangle {
+        x: root.r;
+        y: side == 0 ? 0px : root.height - 2px;
+        width: root.width - 2 * root.r;
+        height: 2px;
+        clip: true;
+        for at in ceil(self.width / 14px): Rectangle { x: at * 14px; width: 8px; background: root.ink; }
+    }
+    for side in 2: Rectangle {
+        x: side == 0 ? 0px : root.width - 2px;
+        y: root.r;
+        width: 2px;
+        height: root.height - 2 * root.r;
+        clip: true;
+        for at in ceil(self.height / 14px): Rectangle { y: at * 14px; height: 8px; background: root.ink; }
+    }
+    for corner in 4: Rectangle {
+        x: mod(corner, 2) == 0 ? 0px : root.width - root.r;
+        y: corner < 2 ? 0px : root.height - root.r;
+        width: root.r;
+        height: root.r;
+        clip: true;
+        Rectangle {
+            x: mod(corner, 2) == 0 ? 0px : -root.r;
+            y: corner < 2 ? 0px : -root.r;
+            width: 2 * root.r;
+            height: 2 * root.r;
+            border-radius: root.r;
+            border-width: 2px;
+            border-color: root.ink;
+        }
+    }
+    @children
+}
+
+/// A file that is not where it was.
+component MissingFile inherits Dashes {
+    in property <HomeFile> file;
+    corner: Radius.dialog;
+    VerticalLayout {
+        alignment: center;
+        padding: 18px;
+        spacing: 12px;
+        HorizontalLayout {
+            spacing: 12px;
+            PictureTile { size: 44px; on-inset: true; icon: @image-url("icons/file-question-mark.svg"); }
+            VerticalLayout {
+                horizontal-stretch: 1;
+                alignment: center;
+                StrongText { text: Lang.fill(Lang.t("native", "fileMoved", "{name} moved"), ["name", root.file.name]); font-size: Type.name; accessible-role: AccessibleRole.text; }
+                BodyText { text: root.file.detail; color: Theme.ink-2; accessible-role: AccessibleRole.text; }
+            }
+            VerticalLayout {
+                alignment: start;
+                RoundButton {
+                    icon: @image-url("icons/ellipsis.svg");
+                    label: root.file.actions-label;
+                    clicked => { HomeUi.entry-menu(root.file.id, true, self.absolute-position.x + self.width, self.absolute-position.y + self.height); }
+                }
+            }
+        }
+        HorizontalLayout {
+            alignment: start;
+            spacing: 8px;
+            Button { size: 38px; kind: ButtonKind.primary; text: Lang.t("native", "findFile", "Find it"); clicked => { HomeUi.quick(root.file.id, 2); } }
+            Button { size: 38px; kind: ButtonKind.raised; text: Lang.t("native", "forgetFile", "Forget it"); clicked => { HomeUi.quick(root.file.id, 3); } }
+        }
+    }
+}
+
+/// A file as it lies on Home: its own frames, its name, and under the pointer or the keyboard what can be done with it.
+export component FileOnHome inherits Rectangle {
+    in property <HomeFile> file;
+    /// The window's edges, where the bar must stay inside.
+    in property <length> view-left;
+    in property <length> view-width;
+    callback open();
+    callback zoom(x: length, y: length, width: length, height: length);
+    out property <bool> pointed: touch.has-hover || bar-area.has-hover || keys.has-focus || quick.busy;
+    property <bool> plain: !root.file.missing && !root.file.dim;
+    function press(control: bool, meta: bool, shift: bool, x: length, y: length) {
+        if (HomeUi.zooms && !root.file.missing && Theme.motion > 0 && !control && !meta && !shift && HomeUi.selected-count == 0) {
+            root.zoom(root.absolute-position.x, root.absolute-position.y, root.width, root.height);
+            return;
+        }
+        HomeUi.entry-clicked(root.file.id, control, meta, shift, x, y);
+    }
+    x: root.file.x;
+    y: root.file.y;
+    width: root.file.width;
+    height: root.file.height;
+    accessible-role: button;
+    accessible-label: root.file.label;
+    accessible-description: root.file.selected ? root.file.date + ", " + HomeUi.selected-state-label : root.file.date;
+    accessible-item-selected: root.file.selected;
+    accessible-action-default => { root.open(); }
+
+    if !root.file.missing && !root.file.tile && !root.file.named-below: name := VerticalLayout {
+        x: 0;
+        y: root.file.large ? -108px : -60px;
+        width: root.file.large ? max(root.width, 300px) : root.width;
+        height: root.file.large ? 74px : 50px;
+        opacity: root.file.dim ? 0.35 : 1;
+        TitleText { text: root.file.name; size: root.file.large ? Type.headline : 22px; }
+        BodyText { text: root.file.at-work != "" ? root.file.at-work : root.file.detail; font-size: root.file.large ? Type.name : Type.row; color: Theme.ink-2; }
+    }
+    if !root.file.missing && root.file.named-below: StrongText {
+        y: root.height + 10px;
+        width: root.width;
+        height: 20px;
+        text: root.file.name;
+        font-size: Type.name;
+        opacity: root.file.dim ? 0.35 : 1;
+    }
+
+    if !root.file.missing || root.file.tile: pictures := Rectangle {
+        opacity: root.file.dim ? 0.25 : 1;
+        animate opacity { duration: Motion.panel; }
+        for frame in root.file.frames: Rectangle {
+            x: frame.x;
+            y: frame.y;
+            width: frame.width;
+            height: frame.height;
+            border-radius: root.file.tile ? Radius.row : 0px;
+            clip: true;
+            background: frame.picture.width == 0 ? Theme.panel : transparent;
+            if frame.picture.width > 0: Image {
+                width: 100%;
+                height: 100%;
+                source: frame.picture;
+                image-fit: cover;
+                vertical-alignment: top;
+                accessible-role: AccessibleRole.none;
+            }
+            if frame.picture.width == 0: Glyph {
+                size: root.file.tile ? 18px : 28px;
+                source: root.file.missing ? @image-url("icons/file-question-mark.svg") : @image-url("icons/file.svg");
+                ink: Theme.disabled;
+            }
+        }
+    }
+    for ring in root.file.rings: Rectangle {
+        x: ring.x - 6px;
+        y: ring.y - 4px;
+        width: ring.width + 12px;
+        height: ring.height + 8px;
+        border-radius: Radius.row;
+        border-width: ring.current ? 4px : 3px;
+        border-color: Theme.accent;
+    }
+
+    // Who works in it now: the pointer at the last frame, and the name beside it.
+    if root.file.agent != "" && !root.file.tile && !root.file.dim: AgentPointer { x: root.width - 60px; y: root.height * 0.55; agent: root.file.agent; }
+    if root.file.agent != "" && !root.file.tile && !root.file.dim: AgentLabel { x: root.width - 42px; y: root.height * 0.55 + 26px; agent: root.file.agent; name: Agents.name(root.file.agent); }
+
+    // Picked: an edge with the handles of a selection. Under the pointer: the edge alone.
+    if (root.pointed && root.plain) || root.file.selected: Rectangle {
+        x: -6px;
+        y: -6px;
+        width: root.width + 12px;
+        height: root.height + 12px;
+        border-width: root.file.tile && !root.file.selected ? 0px : 2px;
+        border-color: Theme.ink;
+        if root.file.selected && !root.file.tile: Rectangle {
+            for corner in 4: Node { x: mod(corner, 2) == 0 ? -5px : parent.width - 7px; y: corner < 2 ? -5px : parent.height - 7px; fill: Theme.panel; }
+        }
+    }
+    if root.file.pinned && !root.file.tile && !root.file.missing: Rectangle {
+        x: 10px;
+        y: 10px;
+        width: 28px;
+        height: 28px;
+        border-radius: self.height / 2;
+        background: Theme.panel;
+        Glyph { size: 14px; source: @image-url("icons/pin.svg"); ink: Theme.ink; }
+    }
+    if keys.has-focus: FocusEdge { x: -6px; y: -6px; width: root.width + 12px; height: root.height + 12px; corner: Radius.node; }
+
+    touch := TouchArea {
+        mouse-cursor: pointer;
+        property <bool> pressed-here;
+        pointer-event(event) => {
+            if (event.kind == PointerEventKind.down) {
+                self.pressed-here = event.button == PointerEventButton.left;
+                if (event.button == PointerEventButton.right) {
+                    HomeUi.entry-menu(root.file.id, false, self.absolute-position.x + self.mouse-x, self.absolute-position.y + self.mouse-y);
+                }
+            } else if (event.kind == PointerEventKind.up && self.pressed-here) {
+                self.pressed-here = false;
+                if (self.has-hover) {
+                    root.press(event.modifiers.control, event.modifiers.meta, event.modifiers.shift,
+                        self.absolute-position.x + self.mouse-x, self.absolute-position.y + self.mouse-y);
+                }
+            } else if (event.kind == PointerEventKind.cancel) {
+                self.pressed-here = false;
+            }
+        }
+    }
+    keys := FocusScope {
+        focus-on-click: false;
+        key-pressed(event) => {
+            if (event.modifiers.control || event.modifiers.meta || event.modifiers.alt) { return reject; }
+            if (event.text == Key.Return) { root.press(false, false, false, root.absolute-position.x, root.absolute-position.y); return accept; }
+            if (event.text == Key.Space) { root.press(true, true, false, root.absolute-position.x, root.absolute-position.y); return accept; }
+            if (event.text == Key.Menu) { HomeUi.entry-menu(root.file.id, false, root.absolute-position.x + 20px, root.absolute-position.y + 20px); return accept; }
+            reject
+        }
+    }
+
+    // Its buttons lie over the area a click picks it with.
+    if root.file.missing && !root.file.tile: MissingFile { width: 100%; height: 100%; file: root.file; opacity: root.file.dim ? 0.35 : 1; }
+
+    // The bar with what is done most, at the foot of the picture; a tile gets a card with the picture and the name.
+    bar-area := TouchArea {
+        property <length> want: root.file.tile ? 266px : quick.preferred-width;
+        visible: root.pointed && root.plain && HomeUi.selected-count == 0;
+        width: self.want;
+        height: root.file.tile ? 238px : 48px;
+        x: clamp((root.width - self.width) / 2, root.view-left - root.x + 12px, root.view-left + root.view-width - root.x - self.width - 12px);
+        y: root.file.tile ? (root.y > 420px ? 8px - self.height : root.height - 8px) : root.height - 24px;
+        card := Rectangle {
+            border-radius: root.file.tile ? Radius.dialog : self.height / 2;
+            background: Theme.panel;
+            drop-shadow-color: Shadow.bar-color;
+            drop-shadow-blur: Shadow.bar-blur;
+            drop-shadow-offset-y: Shadow.bar-y;
+        }
+        if root.file.tile: Rectangle {
+            x: 8px;
+            y: 8px;
+            width: parent.width - 16px;
+            height: 170px;
+            border-radius: Radius.menu;
+            clip: true;
+            background: Theme.inset;
+            if root.file.frames.length > 0 && root.file.frames[0].picture.width > 0: Image {
+                width: 100%;
+                height: 100%;
+                source: root.file.frames[0].picture;
+                image-fit: cover;
+                vertical-alignment: top;
+                accessible-role: AccessibleRole.none;
+            }
+        }
+        if root.file.tile: VerticalLayout {
+            x: 16px;
+            y: 186px;
+            width: parent.width - quick.preferred-width - 20px;
+            height: 40px;
+            alignment: center;
+            StrongText { text: root.file.name; font-size: Type.name; }
+            SmallText { text: root.file.date; }
+        }
+        quick := HorizontalLayout {
+            out property <bool> busy: open-button.focused || copy.focused || pin.focused || more.focused;
+            x: root.file.tile ? parent.width - self.preferred-width - 6px : 0px;
+            y: root.file.tile ? 184px : 0px;
+            width: self.preferred-width;
+            height: 48px;
+            padding: 5px;
+            spacing: 2px;
+            open-button := Button {
+                size: 38px;
+                kind: ButtonKind.primary;
+                text: Lang.t("browser", "open", "Open");
+                label: self.text + " " + root.file.name;
+                clicked => { root.press(false, false, false, root.absolute-position.x, root.absolute-position.y); }
+            }
+            copy := RoundButton {
+                visible: !root.file.tile;
+                size: root.file.tile ? 1px : 38px;
+                strong: true;
+                icon: @image-url("icons/copy.svg");
+                label: Lang.t("commands", "duplicate", "Duplicate");
+                clicked => { HomeUi.quick(root.file.id, 0); }
+            }
+            pin := RoundButton {
+                visible: !root.file.tile;
+                size: root.file.tile ? 1px : 38px;
+                strong: true;
+                on: root.file.pinned;
+                icon: root.file.pinned ? @image-url("icons/pin-off.svg") : @image-url("icons/pin.svg");
+                label: root.file.pinned ? Lang.t("native", "unpin", "Unpin") : Lang.t("native", "pin", "Pin");
+                clicked => { HomeUi.quick(root.file.id, 1); }
+            }
+            more := RoundButton {
+                size: 38px;
+                strong: true;
+                icon: @image-url("icons/ellipsis.svg");
+                label: root.file.actions-label;
+                clicked => { HomeUi.entry-menu(root.file.id, true, self.absolute-position.x + self.width, self.absolute-position.y + self.height); }
+            }
+        }
+    }
+}
+
+/// Time runs to the right. The orange anchor says where in it the window looks; dragging it goes back.
+export component TimeLine inherits Rectangle {
+    in property <[HomeMark]> marks;
+    in property <length> offset;
+    /// How far the files reach beyond the window; 0 when all of them are in sight.
+    in property <length> beyond;
+    callback go(length);
+    height: 30px;
+    // It starts behind the first day's name.
+    property <length> track: root.width - 304px;
+    property <length> at: root.beyond > 0px ? 240px + root.track * clamp(root.offset / root.beyond, 0, 1) : 0px;
+    Rectangle {
+        y: 7px;
+        height: 2px;
+        clip: true;
+        Image {
+            width: 100%;
+            height: 2px;
+            source: @image-url("icons/dash.svg");
+            horizontal-tiling: repeat;
+            colorize: Theme.control;
+            accessible-role: AccessibleRole.none;
+        }
+    }
+    for mark in root.marks: Rectangle {
+        x: mark.x - root.offset - 6px;
+        y: 0;
+        width: day.preferred-width + 34px;
+        height: 18px;
+        background: Theme.canvas;
+        Node { x: 6px; y: 2px; size: 11px; fill: Theme.canvas; }
+        day := StrongText { x: 24px; height: 100%; text: mark.text; accessible-role: AccessibleRole.text; }
+    }
+    if root.beyond > 0px: handle := Rectangle {
+        x: root.at - 22px;
+        y: -14px;
+        width: 44px;
+        height: 44px;
+        accessible-role: slider;
+        accessible-label: Lang.t("native", "goBackInTime", "Go back in time");
+        accessible-value: round(root.offset / root.beyond * 100);
+        accessible-value-minimum: 0;
+        accessible-value-maximum: 100;
+        accessible-value-step: 10;
+        accessible-action-increment => { root.go(min(root.beyond, root.offset + root.beyond / 10)); }
+        accessible-action-decrement => { root.go(max(0px, root.offset - root.beyond / 10)); }
+        Anchor { size: drag.pressed || drag.has-hover ? 20px : 16px; }
+        if scope.has-focus: FocusEdge { x: 11px; y: 11px; width: 22px; height: 22px; corner: 11px; }
+        scope := FocusScope {
+            focus-on-click: false;
+            key-pressed(event) => {
+                if (event.text == Key.RightArrow) { root.go(min(root.beyond, root.offset + 300px)); return accept; }
+                if (event.text == Key.LeftArrow) { root.go(max(0px, root.offset - 300px)); return accept; }
+                if (event.text == Key.Home) { root.go(0px); return accept; }
+                if (event.text == Key.End) { root.go(root.beyond); return accept; }
+                reject
+            }
+        }
+        drag := TouchArea {
+            mouse-cursor: self.pressed ? grabbing : grab;
+            moved => { root.go(clamp((root.at + self.mouse-x - self.pressed-x - 240px) / root.track, 0, 1) * root.beyond); }
+        }
+    }
+}
+
+/// A size to start with: a click makes the design, dragging it out of the dock shows the frame on its way.
+component SizeButton inherits Press {
+    in property <int> size-index;
+    in property <length> shape-width;
+    in property <length> shape-height;
+    in property <string> text;
+    callback dragged(x: length, y: length);
+    callback dropped(x: length, y: length);
+    label: root.text;
+    ring: 2px;
+    width: max(62px, words.preferred-width + 8px);
+    height: 62px;
+    border-radius: Radius.card;
+    background: drag.has-hover || drag.moving ? Theme.dock-2.with-alpha(0.6) : transparent;
+    clicked => { if (!drag.moving) { HomeUi.new-frame(root.size-index); } }
+    Rectangle {
+        y: 36px - self.height;
+        width: root.shape-width;
+        height: root.shape-height;
+        border-radius: Radius.node * 2;
+        border-width: 2px;
+        border-color: Theme.on-dock;
+    }
+    words := StrongText { y: 42px; height: 14px; text: root.text; font-size: Type.small; color: drag.has-hover ? Theme.on-dock : Theme.on-dock-2; }
+    drag := TouchArea {
+        property <bool> moving;
+        mouse-cursor: self.moving ? grabbing : pointer;
+        moved => {
+            if (self.moving || abs(self.mouse-x - self.pressed-x) + abs(self.mouse-y - self.pressed-y) > 6px) {
+                self.moving = true;
+                root.dragged(self.absolute-position.x + self.mouse-x, self.absolute-position.y + self.mouse-y);
+            }
+        }
+        pointer-event(event) => {
+            if (event.kind == PointerEventKind.up || event.kind == PointerEventKind.cancel) {
+                if (self.moving) {
+                    root.dropped(self.absolute-position.x + self.mouse-x, self.absolute-position.y + self.mouse-y);
+                } else if (event.kind == PointerEventKind.up && event.button == PointerEventButton.left && self.has-hover) {
+                    HomeUi.new-frame(root.size-index);
+                }
+                self.moving = false;
+            }
+        }
+    }
+}
+
+/// The dock of Home: a new design, the sizes, the three places and the search.
+export component HomeDock inherits Dock {
+    in property <string> new-label;
+    in property <string> places-label;
+    in property <[string]> places;
+    in property <bool> narrow;
+    callback new-design();
+    callback dragged(size: int, x: length, y: length);
+    callback dropped(size: int, x: length, y: length);
+    callback search();
+    size: 74px;
+    spacing: 6px;
+    label: Lang.t("native", "homeDock", "Start and find");
+    Press {
+        label: Lang.t("native", "newDesign", "New");
+        tip: root.new-label;
+        width: new-words.preferred-width;
+        height: 62px;
+        border-radius: self.height / 2;
+        background: self.hovered ? Theme.accent-hover : Theme.accent;
+        clicked => { root.new-design(); }
+        new-words := HorizontalLayout {
+            padding-left: 20px;
+            padding-right: 24px;
+            spacing: 10px;
+            VerticalLayout { alignment: center; Glyph { size: 20px; source: @image-url("icons/plus.svg"); ink: Theme.on-accent; } }
+            StrongText { text: Lang.t("native", "newDesign", "New"); font-size: Type.dialog; font-weight: Theme.weight-bold; color: Theme.on-accent; }
+        }
+    }
+    for shape[at] in root.narrow ? [] : [
+        { text: Lang.t("native", "sizePhone", "Phone"), width: 15px, height: 26px },
+        { text: Lang.t("native", "sizeDesktop", "Desktop"), width: 34px, height: 23px },
+        { text: Lang.t("native", "sizePoster", "Poster"), width: 20px, height: 26px },
+        { text: Lang.t("native", "sizeSquare", "Square"), width: 23px, height: 23px }]: SizeButton {
+        text: shape.text;
+        shape-width: shape.width;
+        shape-height: shape.height;
+        size-index: at;
+        dragged(x, y) => { root.dragged(at, x, y); }
+        dropped(x, y) => { root.dropped(at, x, y); }
+    }
+    DockLine { long: 30px; }
+    HorizontalLayout {
+        spacing: 2px;
+        accessible-role: tab-list;
+        accessible-label: root.places-label;
+        for place[at] in root.places: DockMode {
+            size: 46px;
+            text: at == 2 ? Lang.t("native", "placeSystems", "Systems") : place;
+            label: place;
+            on: HomeUi.place == at;
+            clicked => { HomeUi.place-chosen(at); }
+        }
+    }
+    Press {
+        label: Lang.t("files", "searchFiles", "Search files…");
+        tip: self.label;
+        width: 92px;
+        height: 62px;
+        border-radius: self.height / 2;
+        background: self.hovered ? Theme.dock-2.with-alpha(0.6) : transparent;
+        clicked => { root.search(); }
+        HorizontalLayout {
+            alignment: center;
+            spacing: 10px;
+            VerticalLayout { alignment: center; Glyph { size: 18px; source: @image-url("icons/search.svg"); ink: Theme.on-dock; } }
+            VerticalLayout { alignment: center; KeyCap { on-dock: true; text: "⌘F"; } }
+        }
+    }
+}
+
+/// What several picked files can do together, in the place of the dock.
+export component SelectionDock inherits Dock {
+    size: 74px;
+    spacing: 6px;
+    label: HomeUi.selection-label;
+    Press {
+        label: HomeUi.open-selected-label;
+        width: open-words.preferred-width;
+        height: 62px;
+        border-radius: self.height / 2;
+        background: self.hovered ? Theme.accent-hover : Theme.accent;
+        clicked => { HomeUi.selection-action(0); }
+        open-words := HorizontalLayout {
+            padding-left: 28px;
+            padding-right: 28px;
+            StrongText { text: Lang.fill(Lang.t("native", "openCount", "Open {count}"), ["count", HomeUi.selected-count]); font-size: Type.dialog; font-weight: Theme.weight-bold; color: Theme.on-accent; }
+        }
+    }
+    for action in [
+        { id: 4, text: Lang.t("commands", "duplicate", "Duplicate"), icon: @image-url("icons/copy.svg"), shown: true },
+        { id: 5, text: Lang.t("native", "makeSystem", "Make system"), icon: @image-url("icons/library.svg"), shown: HomeUi.selected-count == 1 },
+        { id: 1, text: HomeUi.remove-selected-label, icon: HomeUi.place == 1 ? @image-url("icons/trash-2.svg") : @image-url("icons/clock-fading.svg"), shown: true },
+        { id: 2, text: HomeUi.select-all-label, icon: @image-url("icons/list-checks.svg"), shown: !HomeUi.all-selected }]: VerticalLayout {
+        alignment: center;
+        if action.shown: Press {
+            label: action.text;
+            width: words.preferred-width;
+            height: 46px;
+            border-radius: self.height / 2;
+            background: self.hovered ? Theme.dock-2 : transparent;
+            clicked => { HomeUi.selection-action(action.id); }
+            words := HorizontalLayout {
+                padding-left: 16px;
+                padding-right: 18px;
+                spacing: 9px;
+                VerticalLayout { alignment: center; Glyph { size: 18px; source: action.icon; ink: Theme.on-dock; } }
+                StrongText { text: action.text; font-size: Type.row; color: Theme.on-dock; }
+            }
+        }
+    }
+    VerticalLayout {
+        alignment: center;
+        RoundButton { size: 54px; kind: ButtonKind.dock; icon-size: 20px; icon: @image-url("icons/x.svg"); label: HomeUi.clear-label; clicked => { HomeUi.selection-action(3); } }
+    }
+}
+
+/// The search in the place of the dock. The field itself is `HomeView`'s, which types into it at any time.
+export component SearchDock inherits Rectangle {
+    in property <bool> focused;
+    callback close();
+    width: 804px;
+    height: 74px;
+    border-radius: self.height / 2;
+    background: Theme.dock;
+    TouchArea { }
+    HorizontalLayout {
+        padding: 6px;
+        spacing: 8px;
+        Rectangle {
+            horizontal-stretch: 1;
+            border-radius: self.height / 2;
+            border-width: root.focused ? 2px : 0px;
+            border-color: Theme.accent;
+            background: Theme.dock-2;
+            Glyph { x: 22px; size: 20px; source: @image-url("icons/search.svg"); ink: Theme.on-dock; }
+            HorizontalLayout {
+                x: parent.width - self.preferred-width - 22px;
+                width: self.preferred-width;
+                spacing: 8px;
+                if HomeUi.still-reading: VerticalLayout { alignment: center; Spinner { size: 14px; ink: Theme.on-dock-2; } }
+                BodyText { text: HomeUi.found-text; font-size: Type.row; color: Theme.on-dock-2; accessible-role: AccessibleRole.text; }
+            }
+        }
+        for scope[at] in [Lang.t("native", "scopeFiles", "Files"), Lang.t("native", "scopeLayers", "Layers"), Lang.t("native", "scopeNotes", "Notes")]: VerticalLayout {
+            alignment: center;
+            Press {
+                property <bool> on: HomeUi.scope == at;
+                label: scope;
+                width: words.preferred-width;
+                height: 46px;
+                ring: 2px;
+                border-radius: self.height / 2;
+                background: self.on ? Theme.accent : self.hovered ? Theme.dock-2 : transparent;
+                accessible-role: AccessibleRole.tab;
+                accessible-item-selectable: true;
+                accessible-item-selected: self.on;
+                clicked => { HomeUi.scope-chosen(at); }
+                words := HorizontalLayout {
+                    padding-left: 18px;
+                    padding-right: 18px;
+                    StrongText { text: scope; font-size: Type.row; color: HomeUi.scope == at ? Theme.on-accent : Theme.on-dock-2; }
+                }
+            }
+        }
+        VerticalLayout {
+            alignment: center;
+            RoundButton { size: 54px; kind: ButtonKind.dock; icon-size: 20px; icon: @image-url("icons/x.svg"); label: Lang.t("native", "clearSearch", "Clear search"); clicked => { root.close(); } }
+        }
+    }
+}
+
+/// A design system as a card of its own colours and type.
+export component SystemCard inherits Rectangle {
+    in property <HomeSystem> system;
+    border-radius: Radius.block;
+    background: root.system.ground;
+    clip: true;
+    accessible-role: groupbox;
+    accessible-label: root.system.name;
+    Text {
+        x: 32px;
+        y: 24px;
+        text: "Aa";
+        font-family: root.system.font;
+        font-size: min(180px, root.height * 0.3);
+        font-weight: Theme.weight-bold;
+        color: root.system.ink;
+        accessible-role: AccessibleRole.none;
+    }
+    VerticalLayout {
+        x: 32px;
+        y: root.height * 0.38;
+        width: parent.width - 64px;
+        height: self.preferred-height;
+        spacing: 2px;
+        TitleText { text: root.system.name; size: Type.section; color: root.system.ink; accessible-role: AccessibleRole.text; }
+        BodyText { text: root.system.detail; font-size: Type.name; color: root.system.ink; accessible-role: AccessibleRole.text; }
+        HorizontalLayout {
+            padding-top: 24px;
+            alignment: start;
+            for colour in root.system.colours: Rectangle {
+                width: 60px;
+                height: 64px;
+                Rectangle { x: -4px; width: 68px; height: 68px; border-radius: self.height / 2; background: root.system.ground; }
+                Rectangle { x: 0; width: 60px; height: 60px; border-radius: self.height / 2; background: colour; }
+            }
+        }
+    }
+    if root.system.picture.width > 0: Image {
+        x: 32px;
+        y: root.height - 200px;
+        width: parent.width - 64px;
+        height: 76px;
+        source: root.system.picture;
+        image-fit: contain;
+        horizontal-alignment: left;
+        accessible-role: AccessibleRole.none;
+    }
+    Rectangle {
+        x: 14px;
+        y: parent.height - 88px;
+        width: parent.width - 28px;
+        height: 74px;
+        border-radius: Radius.dialog;
+        background: Theme.panel;
+        HorizontalLayout {
+            padding-left: 20px;
+            padding-right: 12px;
+            spacing: 12px;
+            VerticalLayout {
+                horizontal-stretch: 1;
+                alignment: center;
+                StrongText { text: root.system.published; font-size: Type.row; accessible-role: AccessibleRole.text; }
+            }
+            VerticalLayout {
+                alignment: center;
+                Button {
+                    size: 48px;
+                    kind: ButtonKind.primary;
+                    text: Lang.t("native", "useSystem", "Use it");
+                    label: root.system.label;
+                    clicked => { HomeUi.entry-clicked(root.system.id, false, false, false, 0px, 0px); }
+                }
+            }
+        }
+    }
+}
+
+/// A new design system, from a website, a folder or the file that is open.
+export component NewSystemCard inherits Dashes {
+    VerticalLayout {
+        padding: 32px;
+        spacing: 12px;
+        alignment: center;
+        Text {
+            text: Lang.t("native", "systemFrom", "Make one from a site or a folder");
+            wrap: word-wrap;
+            font-family: Theme.font-title;
+            font-size: Type.section;
+            font-weight: Theme.weight-bold;
+            color: Theme.ink;
+            accessible-role: AccessibleRole.text;
+        }
+        HorizontalLayout {
+            spacing: 6px;
+            site := TextField {
+                horizontal-stretch: 1;
+                size: 48px;
+                icon: @image-url("icons/link-2.svg");
+                label: Lang.t("browser", "address", "Address");
+                placeholder: Lang.t("browser", "addressPlaceholder", "example.com");
+                accepted(text) => { HomeUi.system-from-site(text); }
+            }
+            RoundButton {
+                size: 48px;
+                kind: ButtonKind.accent;
+                icon: @image-url("icons/arrow-right.svg");
+                label: Lang.t("browser", "open", "Open");
+                enabled: site.text != "";
+                clicked => { HomeUi.system-from-site(site.text); }
+            }
+        }
+        HorizontalLayout {
+            spacing: 8px;
+            alignment: start;
+            Button { size: 42px; kind: ButtonKind.raised; icon: @image-url("icons/folder-code.svg"); text: Lang.t("native", "pickFolder", "Pick a folder"); clicked => { HomeUi.system-from-folder(); } }
+            if HomeUi.front-file != "": Button { size: 42px; kind: ButtonKind.raised; icon: @image-url("icons/file.svg"); text: Lang.fill(Lang.t("native", "fromFile", "From {name}"), ["name", HomeUi.front-file]); clicked => { HomeUi.system-from-file(); } }
+        }
+    }
+}
+
+component StartCard inherits Press {
+    in property <image> icon;
+    in property <string> text;
+    in property <string> detail;
+    label: root.text;
+    height: 92px;
+    border-radius: Radius.dialog;
+    background: root.hovered ? Theme.inset : Theme.panel;
+    drop-shadow-color: Shadow.island-color;
+    drop-shadow-blur: Shadow.island-blur;
+    drop-shadow-offset-y: Shadow.island-y;
+    HorizontalLayout {
+        padding: 18px;
+        spacing: 18px;
+        PictureTile { size: 56px; icon: root.icon; }
+        VerticalLayout {
+            horizontal-stretch: 1;
+            alignment: center;
+            spacing: 2px;
+            StrongText { text: root.text; font-size: Type.heading; }
+            BodyText { text: root.detail; font-size: Type.row; color: Theme.ink-2; }
+        }
+        VerticalLayout { alignment: center; Glyph { size: 18px; source: @image-url("icons/arrow-right.svg"); } }
+    }
+}
+
+/// The first time: three ways in, a frame to begin with, and examples to take apart.
+export component FirstUse inherits Rectangle {
+    callback open-file();
+    property <bool> wide: root.width >= 1240px;
+    property <length> tall: root.height - 482px;
+    TitleText {
+        x: 64px;
+        y: root.wide ? 110px : 84px;
+        width: parent.width - 128px;
+        text: Lang.t("native", "whatAreWeDrawing", "What are we drawing?");
+        size: root.wide ? Type.hero : Type.headline;
+        accessible-role: AccessibleRole.text;
+    }
+    VerticalLayout {
+        x: 64px;
+        y: root.wide ? 252px : 150px;
+        width: min(420px, parent.width - 128px);
+        height: self.preferred-height;
+        spacing: 12px;
+        StartCard { icon: @image-url("icons/plug.svg"); text: Lang.t("native", "plugInAgent", "Plug in an agent"); detail: "Claude Code, Codex, Gemini, Cursor, omp"; clicked => { HomeUi.start(0); } }
+        StartCard { icon: @image-url("icons/folder-open.svg"); text: Lang.t("native", "openAFile", "Open a file"); detail: ".fig, .pen"; clicked => { root.open-file(); } }
+        StartCard { icon: @image-url("icons/clipboard.svg"); text: Lang.t("native", "pasteAnything", "Paste anything"); detail: Lang.t("native", "pasteWhat", "A screen, HTML, an SVG"); clicked => { HomeUi.start(1); } }
+    }
+    if root.width >= 1000px: Press {
+        x: root.wide ? 640px : 540px;
+        y: root.wide ? 252px : 150px;
+        width: 206px;
+        height: min(420px, root.height - self.y - 150px);
+        label: Lang.t("native", "sizePhone", "Phone") + ", 390 × 844";
+        border-radius: Radius.block;
+        border-width: 2px;
+        border-color: Theme.ink;
+        background: self.hovered ? Theme.inset : Theme.panel;
+        clicked => { HomeUi.new-frame(0); }
+        Glyph { size: 26px; source: @image-url("icons/plus.svg"); ink: Theme.ink-2; }
+        for corner in 3: Node { x: mod(corner, 2) == 0 ? -5px : parent.width - 7px; y: corner < 2 ? -5px : parent.height - 7px; fill: Theme.panel; }
+        Anchor { x: parent.width - 12px; y: parent.height - 12px; }
+        Rectangle {
+            y: parent.height + 16px;
+            width: 80px;
+            height: 28px;
+            border-radius: self.height / 2;
+            background: Theme.dock;
+            StrongText { text: "390 × 844"; font-size: Type.small; color: Theme.on-dock; }
+        }
+    }
+    if root.wide && HomeUi.samples.length > 0: StrongText { x: 934px; y: 222px; text: Lang.t("native", "takeOneApart", "Or take one apart"); font-size: Type.dialog; color: Theme.ink-2; accessible-role: AccessibleRole.text; }
+    for sample[at] in root.wide ? HomeUi.samples : []: Press {
+        x: at == 0 ? 930px : 1196px;
+        y: at < 2 ? 252px : 470px;
+        width: at == 0 ? 250px : 204px;
+        height: at == 0 ? 420px : 202px;
+        label: sample.name;
+        tip: sample.name;
+        border-radius: Radius.dialog;
+        clip: true;
+        ring-inside: true;
+        background: Theme.panel;
+        clicked => { HomeUi.open-sample(sample.id); }
+        Image { width: 100%; height: 100%; source: sample.picture; image-fit: cover; vertical-alignment: top; accessible-role: AccessibleRole.none; }
+        if self.hovered: Rectangle { border-radius: Radius.dialog; border-width: 2px; border-color: Theme.ink; }
+    }
+}

@@ -1,0 +1,72 @@
+// The questions about a file with the data of the drawing (Kopi Senja), to look at.
+
+import { Theme } from "../theme.slint";
+import { UnsavedDialog, DiskChangeDialog, ClipboardImportDialog, RecoveryDialog, SaveFailureBanner, FileAsk } from "../file-dialogs.slint";
+
+export component Unsaved inherits UnsavedDialog {
+    width: 420px; height: 230px;
+    heading: "Save Kopi Senja?"; description: "12 changes since 18.04";
+    discard-label: "Discard"; cancel-label: "Cancel"; save-label: "Save";
+}
+export component Disk inherits DiskChangeDialog {
+    width: 420px; height: 270px;
+    heading: "Changed outside Pairdraw"; description: "Kopi Senja.fig, 18.10"; reload-label: "Load theirs"; ignore-label: "Keep mine";
+}
+export component Clash inherits ClipboardImportDialog {
+    width: 420px; height: 300px;
+    conflicts: [{ id: "a", name: "caramel", kind: "COLOR", coloured: true, here: #C98A4B, pasted: #D9A066 }];
+}
+export component NoClash inherits ClipboardImportDialog { width: 420px; height: 300px; }
+export component Clashes inherits ClipboardImportDialog {
+    width: 700px; height: 440px;
+    conflicts: [{ id: "a", name: "caramel", meta: "1 variable", kind: "COLOR", coloured: true, here: #C98A4B, pasted: #D9A066, choice-label: "caramel" },
+        { id: "b", name: "Heading of the very long page that has eighty characters in its name, no less than", meta: "Text style", kind: "TEXT", add-renamed: true, choice-label: "Heading" },
+        { id: "c", name: "Soft shadow", meta: "Effect style", kind: "EFFECT", choice-label: "Shadow" }];
+}
+export component Kept inherits RecoveryDialog {
+    width: 420px; height: 230px;
+    heading: "We kept your work"; discard-label: "Delete copy"; restore-label: "Open it"; close-label: "Close";
+    snapshots: [{ id: "a", name: "Kopi Senja", subtitle: "Dec 20, 2026, 6:03 PM · 1.2 MB" }];
+}
+export component KeptMany inherits RecoveryDialog {
+    width: 700px; height: 400px;
+    heading: "We kept your work"; description: "Pairdraw closed before these were saved."; discard-label: "Delete copy"; restore-label: "Open it"; close-label: "Close";
+    snapshots: [{ id: "a", name: "Kopi Senja", subtitle: "Dec 20, 2026, 6:03 PM · 1.2 MB" }, { id: "b", name: "A name of eighty characters that goes on and on until it does not fit in the row at all", subtitle: "Dec 20, 2026, 6:03 PM · 1.2 MB" }];
+}
+export component NotSaved inherits Rectangle {
+    width: 420px; height: 230px; background: Theme.canvas;
+    SaveFailureBanner { width: 340px; heading: "Not saved"; detail: "The disk is full, 0 MB left"; save-as-label: "Save elsewhere"; diagnostics-label: "Problem log"; }
+}
+
+export component Questions inherits Rectangle {
+    width: 1140px; height: 1480px; background: Theme.canvas;
+    Unsaved { x: 0px; y: 0px; } Disk { x: 0px; y: 240px; } Clash { x: 0px; y: 520px; } Kept { x: 0px; y: 830px; }  NotSaved { x: 0px; y: 1070px; }
+    NoClash { x: 430px; y: 0px; } Clashes { x: 430px; y: 310px; } KeptMany { x: 430px; y: 760px; }
+}
+
+import { ShortcutSheetDialog } from "../shortcuts.slint";
+import { RenameSelectionDialog, TextLinkPopover } from "../ui5.slint";
+import { ComponentToFrameDialog, LayerTypeMenuPopover } from "../u9p2.slint";
+import { ImageAIPromptDialog, PhotoPickerPopover, U8 } from "../u8.slint";
+import { AlertLayer, AlertUi } from "../alert.slint";
+import { UI5 } from "../ui5-state.slint";
+import { U9P2 } from "../u9p2.slint";
+import { SH } from "../sh.slint";
+
+export component Small inherits Rectangle {
+    width: 1440px; height: 1100px; background: Theme.canvas;
+    init => {
+        U8.prompt-open = true; U8.photo-open = true;
+        AlertUi.open = true; AlertUi.heading = "Delete the draft “Pasar Malam”?"; AlertUi.description = "It is deleted for good."; AlertUi.cancel-label = "Cancel"; AlertUi.confirm-label = "Delete draft"; AlertUi.danger = true;
+        UI5.rename-heading = "Rename 3 layers"; UI5.rename-names = ["Card 1", "Card 2", "Card 3"]; UI5.rename-numbered = true; UI5.rename-can-submit = true; UI5.link-x = 20px; UI5.link-bottom = 20px; UI5.link-linked = true; UI5.link-draft = "kopisenja.id"; UI5.link-followable = true;
+        U9P2.to-frame-description = "Its 4 instances stay as they are.";
+        U9P2.layer-type-items = [{ label: "Frame", value: "f", icon: @image-url("../icons/frame.svg"), enabled: true, current: true }, { label: "Group", value: "g", icon: @image-url("../icons/group.svg"), enabled: false }];
+    }
+    Rectangle { x: 0; y: 0; width: 480px; height: 540px; RenameSelectionDialog { width: 100%; height: 100%; } }
+    Rectangle { x: 490px; y: 0; width: 480px; height: 540px; ImageAIPromptDialog { width: 100%; height: 100%; } }
+    Rectangle { x: 980px; y: 0; width: 460px; height: 260px; AlertLayer { width: 100%; height: 100%; } }
+    Rectangle { x: 980px; y: 270px; width: 460px; height: 270px; ComponentToFrameDialog { width: 100%; height: 100%; } }
+    Rectangle { x: 0; y: 560px; width: 480px; height: 500px; PhotoPickerPopover { width: 100%; height: 100%; } }
+    Rectangle { x: 490px; y: 560px; width: 480px; height: 200px; TextLinkPopover { } }
+    Rectangle { x: 490px; y: 760px; width: 480px; height: 200px; LayerTypeMenuPopover { width: 100%; height: 100%; } }
+}

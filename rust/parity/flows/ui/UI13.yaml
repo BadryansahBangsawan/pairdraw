@@ -6,7 +6,10 @@ chrome: true
 # The Typeface select is left out: the other faces need a download, which recordings block, so it changes nothing.
 viewport: { width: 1280, height: 800, scale: 2, pan: [0, 0], zoom: 1 }
 steps:
-  - click: { role: button, label: "Design" }
+  - web:
+      - click: { role: button, label: "Design" }
+  - native:
+      - click: { role: tab, label: "Design" }
   - wait: 500
   - pointer: { click: [200, 350] }
   - wait: 500

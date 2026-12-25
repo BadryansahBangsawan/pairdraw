@@ -12,7 +12,7 @@ pub const AVAILABLE_LOCALES: [&str; 10] = [
     "en", "de", "es", "fr", "id", "it", "ja", "pl", "ru", "zh-CN",
 ];
 pub const DEFAULT_LOCALE: &str = "en";
-pub const ANIMATION_PREFERENCES: [&str; 2] = ["system", "off"];
+pub const ANIMATION_PREFERENCES: [&str; 3] = ["system", "off", "full"];
 pub const REASONING_DISPLAYS: [&str; 3] = ["collapsed", "while-thinking", "expanded"];
 pub const CHANGE_PREVIEW_SIZES: [&str; 4] = ["off", "small", "medium", "large"];
 pub const CANVAS_RENDERING_MODES: [&str; 2] = ["retained", "tiled"];

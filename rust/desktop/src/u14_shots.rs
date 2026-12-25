@@ -213,7 +213,10 @@ pub fn show(
         }
         "slot-settings" => pointer.click("Slot settings")?,
         "value-list" => pointer.click("Type· Primary, Secondary")?,
-        "link-menu" => pointer.click("Apply variable/property")?,
+        "link-menu" => {
+            pointer.click("More actions")?;
+            pointer.choose("Apply variable/property")?;
+        }
         "behaviour-add" => pointer.click("Add behaviour")?,
         "behaviour-switch"
         | "behaviour-slider"

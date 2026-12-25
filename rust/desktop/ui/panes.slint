@@ -7,7 +7,8 @@
 import { Lang } from "language.slint";
 import "fonts/InstrumentSansTabular-Variable.ttf";
 import { Theme } from "shell-theme.slint";
-import { Tokens } from "theme.slint";
+import { Tokens, Radius, Shadow } from "theme.slint";
+import { StrongText, RoundButton, Menu } from "parts/all.slint";
 import { UiMotion } from "../../shared/ui-theme/ui/theme.slint";
 
 export struct PaneHeaderData {
@@ -20,6 +21,9 @@ export struct PaneHeaderData {
     x: length,
     y: length,
     width: length,
+    height: length,
+    /// It stands apart from the others, with an outline and a pill for its name, instead of under a bar.
+    framed: bool,
 }
 
 export struct PaneSeamData {
@@ -194,82 +198,71 @@ component PaneHeader inherits Rectangle {
     }
 }
 
-component SplitMenuRow inherits Rectangle {
-    in property <image> icon;
-    in property <string> label;
-    in property <bool> enabled: true;
-    callback chosen();
-    // `text-xs` (16px line) with `py-1`.
-    height: Tokens.spacing * 6;
-    border-radius: Tokens.radius-md;
-    background: root.enabled && touch.has-hover ? Theme.hover : transparent;
-    accessible-role: list-item;
-    accessible-label: root.label;
-    accessible-enabled: root.enabled;
-    accessible-action-default => { if (root.enabled) { root.chosen(); } }
-    Image {
-        x: Tokens.spacing * 2;
-        width: Tokens.spacing * 3.5;
-        height: Tokens.spacing * 3.5;
-        source: root.icon;
-        colorize: Theme.muted;
-        accessible-role: none;
+/// A pane that stands apart: its outline, stronger for the one in front, and the pill with its page and its buttons.
+/// The pointer goes through the outline to the canvas.
+component PaneFrame inherits Rectangle {
+    in property <PaneHeaderData> data;
+    Rectangle {
+        border-radius: Radius.panel;
+        border-width: root.data.active ? 2px : 1px;
+        border-color: root.data.active ? Theme.ink : Theme.control;
     }
-    Text {
-        x: Tokens.spacing * 2 + Tokens.spacing * 3.5 + Tokens.spacing * 2;
-        text: root.label;
-        vertical-alignment: center;
-        font-size: 12px;
-        letter-spacing: UiMotion.body-letter-spacing * 12px;
-        color: root.enabled ? Theme.surface : Theme.muted.with-alpha(0.5);
-        accessible-role: none;
-    }
-    touch := TouchArea {
-        enabled: root.enabled;
-        mouse-cursor: pointer;
-        clicked => { root.chosen(); }
-    }
-}
-
-/// `DropdownMenuContent` with `min-w-40 p-1.5` on the floating surface.
-component SplitMenu inherits Rectangle {
-    in property <string> pane;
-    width: Tokens.spacing * 40;
-    height: Tokens.spacing * 6 * 2 + Tokens.spacing * 1.5 * 2;
-    background: Theme.panel;
-    border-radius: Tokens.radius-xl;
-    border-width: 1px;
-    border-color: Theme.border;
-    drop-shadow-color: Theme.floating-shadow-color;
-    drop-shadow-blur: Theme.floating-shadow-blur;
-    drop-shadow-offset-y: Theme.floating-shadow-y;
-    accessible-role: list;
-    accessible-label: Panes.split-menu-label;
-    // The menu's own face takes the clicks between its rows.
-    TouchArea { }
-    SplitMenuRow {
-        x: Tokens.spacing * 1.5;
-        y: Tokens.spacing * 1.5;
-        width: parent.width - Tokens.spacing * 3;
-        icon: @image-url("icons/columns-2.svg");
-        label: Panes.split-right-label;
-        enabled: Panes.can-split;
-        chosen => { Panes.menu-pane = ""; Panes.split(root.pane, false); }
-    }
-    SplitMenuRow {
-        x: Tokens.spacing * 1.5;
-        y: Tokens.spacing * 1.5 + Tokens.spacing * 6;
-        width: parent.width - Tokens.spacing * 3;
-        icon: @image-url("icons/rows-2.svg");
-        label: Panes.split-down-label;
-        enabled: Panes.can-split;
-        chosen => { Panes.menu-pane = ""; Panes.split(root.pane, true); }
+    Rectangle {
+        x: 14px;
+        y: 14px;
+        width: min(row.preferred-width, max(60px, root.width - 28px));
+        height: 34px;
+        border-radius: self.height / 2;
+        background: Theme.panel;
+        drop-shadow-color: Shadow.island-color;
+        drop-shadow-blur: Shadow.tag-blur;
+        drop-shadow-offset-y: Shadow.tag-y;
+        accessible-role: groupbox;
+        accessible-label: root.data.title;
+        accessible-item-selected: root.data.active;
+        TouchArea {
+            pointer-event(event) => {
+                if (event.kind == PointerEventKind.down) { Panes.activate(root.data.id); }
+            }
+        }
+        row := HorizontalLayout {
+            padding-left: 13px;
+            padding-right: 5px;
+            spacing: 2px;
+            StrongText { horizontal-stretch: 1; min-width: 0px; max-width: 220px; text: root.data.title; color: root.data.active ? Theme.ink : Theme.ink-2; }
+            Rectangle { width: 6px; }
+            VerticalLayout {
+                alignment: center;
+                RoundButton {
+                    size: 26px;
+                    icon-size: 14px;
+                    icon: @image-url("icons/columns-2.svg");
+                    label: Panes.split-label;
+                    tip-side: "bottom";
+                    expandable: true;
+                    expanded: Panes.menu-pane == root.data.id;
+                    clicked => { Panes.activate(root.data.id); Panes.menu-pane = Panes.menu-pane == root.data.id ? "" : root.data.id; }
+                }
+            }
+            VerticalLayout {
+                alignment: center;
+                RoundButton { size: 26px; icon-size: 14px; icon: @image-url("icons/x.svg"); label: Panes.close-label; tip-side: "bottom"; clicked => { Panes.activate(root.data.id); Panes.close(root.data.id); } }
+            }
+        }
     }
 }
 
 /// The headers and seams over the canvas image.
 export component PaneChrome inherits Rectangle {
+    for header in Panes.headers: Rectangle {
+        x: header.x;
+        y: header.y;
+        width: header.width;
+        height: header.height;
+        if header.framed: PaneFrame { data: header; }
+    }
     for header in Panes.headers: PaneHeader {
+        visible: !header.framed;
         x: header.x;
         y: header.y;
         width: header.width;
@@ -288,10 +281,12 @@ export component PaneChrome inherits Rectangle {
         accessible-value-maximum: 88;
         accessible-action-increment => { Panes.seam-stepped(index, 10); }
         accessible-action-decrement => { Panes.seam-stepped(index, -10); }
+        // A short handle in the middle of the gap; the accent while it is held.
         Rectangle {
-            width: seam.horizontal ? 1px : parent.width;
-            height: seam.horizontal ? parent.height : 1px;
-            background: touch.has-hover || touch.pressed || keys.has-focus ? Theme.accent : transparent;
+            width: seam.horizontal ? 4px : 48px;
+            height: seam.horizontal ? 48px : 4px;
+            border-radius: 2px;
+            background: touch.has-hover || touch.pressed || keys.has-focus ? Theme.accent : Theme.ink-2;
             animate background { duration: 150ms * Theme.motion; easing: ease-in-out; }
         }
         // `focus-visible:ring-1 ring-panel-focus`, just outside the handle.
@@ -332,13 +327,21 @@ export component PaneMenuLayer inherits Rectangle {
         clicked => { Panes.menu-pane = ""; }
     }
     for header in Panes.headers: Rectangle {
-        // `side="bottom" align="end"` under the split button, which the close button follows.
-        x: max(0px, header.x + header.width - Tokens.spacing * 2 - Tokens.spacing * 6 - Tokens.spacing * 0.5 - self.width);
-        y: header.y + (Tokens.spacing * 8 - 1px + Tokens.spacing * 6) / 2 + 3px;
-        width: Tokens.spacing * 40;
-        height: Tokens.spacing * 15;
-        if Panes.menu-pane == header.id: SplitMenu {
-            pane: header.id;
+        x: header.framed ? header.x + 14px : max(0px, header.x + header.width - self.width - 8px);
+        y: header.y + (header.framed ? 54px : 36px);
+        width: 200px;
+        height: 1px;
+        if Panes.menu-pane == header.id: Menu {
+            x: 0px;
+            y: 0px;
+            label: Panes.split-menu-label;
+            card-width: 200px;
+            items: [
+                { text: Panes.split-right-label, icon: @image-url("icons/columns-2.svg"), disabled: !Panes.can-split },
+                { text: Panes.split-down-label, icon: @image-url("icons/rows-2.svg"), disabled: !Panes.can-split },
+            ];
+            chosen(index) => { Panes.menu-pane = ""; Panes.split(header.id, index == 1); }
+            dismiss => { Panes.menu-pane = ""; }
         }
     }
 }

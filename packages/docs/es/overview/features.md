@@ -23,10 +23,10 @@ Pairdraw abre y guarda archivos `.fig` directamente. La importación y exportaci
 
 ## Disposición del editor
 
-El editor se abre solo con el lienzo. Las herramientas están a la izquierda del lienzo, con el botón del panel **Capas** encima, y el zoom está en la esquina inferior derecha. El panel de propiedades aparece al seleccionar una capa y se va con la selección; un panel abierto con su botón se queda abierto. Mientras el chat con AI está cerrado, un campo en la parte inferior del lienzo le envía lo que escribes. La aplicación arranca con el tema oscuro; **Ajustes → General → Tema** ofrece también Claro y Automático.
+El editor se abre solo con el lienzo. Las herramientas están a la izquierda del lienzo, con el botón del panel **Capas** encima, y el zoom está en la esquina inferior derecha. El panel de propiedades aparece al seleccionar una capa y se va con la selección; un panel abierto con su botón se queda abierto. La aplicación arranca con el tema oscuro; **Ajustes → General → Tema** ofrece también Claro y Automático.
 
 - **Buscar capas:** <kbd>⌘</kbd><kbd>F</kbd> busca por nombre entre las capas de la página mostrada, selecciona la que eliges y la lleva a la vista.
-- **Extras:** el botón del regalo de la barra superior reúne puntos de partida: estilos para fijar en el chat con AI, sistemas de diseño para activar, scripts que se colocan como capas de código y shaders listos para usar.
+- **Extras:** el botón del regalo de la barra superior reúne puntos de partida: sistemas de diseño para activar, scripts que se colocan como capas de código y shaders listos para usar.
 
 ## Panel de propiedades
 
@@ -81,21 +81,13 @@ Se pueden abrir varios documentos en pestañas: <kbd>⌘</kbd><kbd>T</kbd> abre 
 pairdraw export design.fig -f jsx --style tailwind
 ```
 
-## Chat con AI
+## Trabajar con tu agente de programación
 
-<kbd>⌘</kbd><kbd>J</kbd> abre el asistente en su propia columna junto al panel de propiedades; también puedes escribir en el campo de la parte inferior del lienzo o en **Inicio**. Si no hay ningún modelo configurado, el chat usa un agente de programación ya instalado en este ordenador: Claude Code, Codex, Gemini CLI o agy. 142 herramientas crean formas, modifican estilos y disposiciones, trabajan con componentes y variables, ejecutan operaciones booleanas, analizan variables de diseño y exportan recursos. Admite Anthropic, OpenAI, Google AI, OpenRouter, cualquier extremo compatible o la AI que ofrezca tu servidor de [Pairdraw Cloud](/user-guide/pairdraw-cloud#ai-on-cloud). Cada proveedor, modelo y agente muestra el logotipo de su creador.
-
-Las llamadas a herramientas aparecen en una cronología plegable. Para verificar visualmente los cambios, el asistente renderiza el resultado y lo compara con la solicitud. Todas las modificaciones realizadas por AI se pueden deshacer.
-
-Puedes ver cómo dibuja un agente: cada capa que añade se traza una tras otra, los marcos en los que trabaja brillan y, cuando termina, un aviso cuenta lo que añadió y cambió. **Animar las ediciones de la IA** en Ajustes lo desactiva ([Ver dibujar al asistente](/es/programmable/ai-chat#watching-the-assistant-draw)).
-
-Consulta [Chat con AI](/es/programmable/ai-chat) para la configuración y los detalles de cada proveedor.
+Pairdraw no tiene chat propio. El agente de programación que ya usas, como Claude Code, Codex, Gemini, Cursor u omp, dibuja en el documento abierto a través del servidor MCP descrito más abajo. Todos sus cambios se pueden deshacer y sus capas aparecen en el lienzo a medida que las añade. Cada agente trae su propio modelo y su propia clave.
 
 ## Navegador integrado
 
-Las páginas `http` y `https` se abren en una ventana propia de la aplicación de escritorio que no comparte nada con el editor, y se pueden llevar al lienzo: importa la página entera o un elemento elegido como capas, o coloca una captura de la vista, de la página o de un elemento. El chat puede leer la página, marcar un elemento en su respuesta y hacer clic, escribir, pulsar una tecla, desplazarse o esperar en ella, y pregunta antes cuando los ajustes piden confirmación antes de los cambios.
-
-En un tablero que ya tengas, el mismo navegador se vuelve investigación (Pairdraw no ofrece tableros nuevos): el chat cita la página en una nota adhesiva que conserva su dirección, título, cita y hora de lectura ([Investigación en un tablero](/user-guide/research)).
+Las páginas `http` y `https` se abren en una ventana propia de la aplicación de escritorio que no comparte nada con el editor, y se pueden llevar al lienzo: importa la página entera o un elemento elegido como capas, o coloca una captura de la vista, de la página o de un elemento.
 
 ## Servidor MCP
 
@@ -139,22 +131,13 @@ pairdraw export -f png            # Captura del lienzo
 
 Todos los comandos admiten `--json`. Instalación: `npm install -g @pairdraw/cli` o `bun add -g @pairdraw/cli`.
 
-## Colaboración
+## Seguir a un agente
 
-Pairdraw no tiene salas en directo de igual a igual: no hay enlace para compartir un documento local, ni unión mediante un ID de sala, ni llamadas de voz. Los documentos de un servidor de [Pairdraw Cloud](/user-guide/pairdraw-cloud) se comparten a través de ese servidor, y todas las personas que abren uno lo editan en vivo ([Colaboración](/es/programmable/collaboration)).
+Cada agente tiene su propio puntero en el lienzo, con su color y su nombre. Haz clic en un agente para seguir su vista. Los documentos se quedan en tu ordenador: no hay salas compartidas ni cuentas.
 
-- Cursores en vivo con flechas de color y etiquetas con el nombre, para las personas de un documento de Cloud y para los agentes de IA.
-- Avatares de presencia; el tuyo aparece en la barra superior solo mientras muestra tus agentes de IA o alguien más tiene abierto el documento de Cloud.
-- Modo de seguimiento: haz clic en una persona o un agente para seguir su vista.
-- **Ver → Cursores multijugador** (<kbd>⌥</kbd><kbd>⌘</kbd><kbd>\\</kbd>) oculta y muestra los cursores.
+## Escritorio
 
-## Escritorio y web
-
-**Escritorio:** Tauri v2, con un instalador de unos 20 MB en macOS. Las versiones preparadas se publican para macOS con Apple Silicon; Windows, Linux y los Mac con Intel se compilan desde el código fuente. Menús nativos, uso sin conexión y guardado automático.
-
-**Web:** en el navegador, desde tu propia compilación (`bun run dev` o un despliegue que alojes tú) o un servidor de Pairdraw Cloud; no hay una versión alojada. Instalable como PWA en móviles, con una interfaz adaptada a pantallas táctiles.
-
-**VS Code:** Un editor propio para documentos `.fig` y `.pen` que ejecuta el editor web en una vista web y guarda lo que este muestra. No está publicado en ningún mercado, así que se compila desde el repositorio ([Extensión de VS Code](/programmable/vscode)).
+Una app para macOS 13 o posterior, Windows 10 o posterior y Linux con WebKitGTK 2.40 o posterior. Funciona sin conexión, guarda automáticamente y usa los menús del sistema. Todos los instaladores están en la [página de descarga](/es/download).
 
 ## Complementos
 

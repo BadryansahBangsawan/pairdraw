@@ -253,7 +253,8 @@ fn look_and_language() {
         window().global::<pairdraw_desktop::Theme>().get_panel(),
         ground
     );
-    use_control("System", AccessibleRole::RadioButton);
+    // The animations have a choice of that name too, further down.
+    found("Same as Mac", AccessibleRole::RadioButton)[0].invoke_accessible_default_action();
     assert_eq!(shell().borrow().theme_setting, AppTheme::Auto);
     use_control("Dark", AccessibleRole::RadioButton);
 
@@ -267,7 +268,7 @@ fn look_and_language() {
 
     let motion = || window().global::<pairdraw_desktop::Theme>().get_motion();
     assert!(motion() > 0.0);
-    choose("Animations", "Off");
+    use_control("Less", AccessibleRole::RadioButton);
     assert_eq!(preference("appearance.animations"), "off");
     assert_eq!(motion(), 0.0);
     reset("Animations");
@@ -920,7 +921,7 @@ fn the_keys_reach_everything() {
         ];
         let dialog = control("Settings", AccessibleRole::Groupbox);
         // Those of the window itself stay where they are.
-        let fixed = ["Close", "Back", "Reset", "Allow all"];
+        let fixed = ["Close", "Back", "Reset", "Allow all", "Start"];
         let controls = || -> Vec<(String, String)> {
             dialog
                 .query_descendants()
@@ -939,6 +940,7 @@ fn the_keys_reach_everything() {
                 .collect()
         };
         let controls: HashSet<_> = along_the_page(controls, |_| false).into_iter().collect();
+        scroll(5000.0);
         let window = window();
         let focus = window.global::<pairdraw_desktop::SettingsFocus>();
         // From the page's first stop to its last.
@@ -955,7 +957,7 @@ fn the_keys_reach_everything() {
             stops += 1;
             let y = focus.get_top() + focus.get_height() / 2.0;
             assert!(
-                y > 90.0 + 60.0 && y < 810.0,
+                y > 166.0 && y < 794.0,
                 "{page:?}: the focus is in sight, not at {y}"
             );
         }
@@ -1041,7 +1043,7 @@ fn nothing_is_cut_off() {
                     .record_diagnostic("error", "mcp", "MCP connection failed");
                 shell().borrow_mut().open_settings_at(page);
                 wait(50);
-                let edge = (width as f32 + (width as f32 - 48.0).min(840.0)) / 2.0;
+                let edge = (width as f32 + (width as f32 - 48.0).min(960.0)) / 2.0;
                 let window = window();
                 // The last one: Home behind it has groups of its own.
                 let dialog = ElementQuery::from_root(&*window)

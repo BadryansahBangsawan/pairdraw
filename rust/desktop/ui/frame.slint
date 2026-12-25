@@ -1,0 +1,79 @@
+// Where everything stands in the window: the canvas fills it, and the panels, islands and the dock float over it. The
+// window (`app.slint`) says how large it is, `src/shell/side_layout.rs` keeps what is open and how wide, and every
+// other part reads its place here.
+
+export global Frame {
+    // --- The window; `app.slint` gives its size.
+    in-out property <length> width: 1280px;
+    in-out property <length> height: 800px;
+    /// Too narrow for the panels beside the canvas: they become buttons and open over it.
+    out property <bool> narrow: root.width < 1100px;
+    /// From the window's edge to an island or a panel.
+    out property <length> edge: root.narrow ? 12px : 16px;
+    /// The rulers along the window's top and left edge; everything at those edges stands beside them. `app.slint` says it.
+    in-out property <length> ruler;
+    /// The left edge of what stands at the left, and the top edge of the islands.
+    out property <length> start: root.edge + root.ruler;
+    out property <length> island-top: (root.narrow ? 12px : 14px) + root.ruler;
+    /// What the islands take at the top, and the dock at the bottom.
+    out property <length> top: (root.narrow ? 72px : 78px) + root.ruler;
+    out property <length> bottom: root.narrow ? 76px : 82px;
+    /// The place of a round button or the rail of a folded panel, and the panel's beside it.
+    out property <length> rail: 48px;
+
+    // --- The panels: what the person chose, which a restart keeps.
+    in-out property <bool> left-open: true;
+    in-out property <bool> right-open: true;
+    in-out property <length> left-width: 256px;
+    in-out property <length> right-width: 264px;
+    /// The card itself: the code has lines to show, so it is wider.
+    out property <length> right-card: root.mode == "code" ? max(420px, root.right-width) : root.right-width;
+    /// Open over the canvas in a narrow window; not kept.
+    in-out property <bool> left-over;
+    in-out property <bool> right-over;
+    /// Home, a playing prototype or a hidden interface: no panels, dock or islands of the editor.
+    in-out property <bool> bare;
+    out property <bool> left-shown: !root.bare && (root.narrow ? root.left-over : root.left-open);
+    out property <bool> right-shown: !root.bare && (root.narrow ? root.right-over : root.right-open);
+    /// Folds a panel away or brings it back, in either kind of window.
+    callback toggle-left();
+    callback toggle-right();
+    /// The right panel is on the screen now: opened, or the window grew.
+    callback right-came();
+    /// Their keys, for the tooltips.
+    in-out property <string> left-keys: "⌥1";
+    in-out property <string> right-keys: "⌥2";
+    /// The right panel's edge: the width a drag or a key asks for.
+    callback right-drag(width: float);
+    callback right-step(percent: float);
+
+    // --- What is free of panels, islands and the dock, in window pixels.
+    out property <length> free-x: root.bare ? 0px : root.ruler + (root.narrow ? 72px : root.left-open ? 2 * root.edge + root.left-width : 2 * root.edge + root.rail);
+    out property <length> free-y: root.bare ? 0px : root.top;
+    out property <length> free-width: max(1px, root.width - root.free-x
+        - (root.bare ? 0px : root.narrow ? 72px : root.right-open ? 2 * root.edge + root.right-card : 2 * root.edge + root.rail));
+    out property <length> free-height: max(1px, root.height - root.free-y - (root.bare ? 0px : root.bottom));
+
+    // --- The mode the dock shows: "design", "prototype" or "code".
+    in-out property <string> mode: "design";
+    callback choose-mode(string);
+    /// The Export button of the document, at its place in the window.
+    callback export(x: length, y: length, width: length, height: length);
+
+    // --- The camera of the canvas in front, in window pixels: x = pan-x + document x * zoom.
+    in-out property <float> zoom: 1;
+    in-out property <length> pan-x;
+    in-out property <length> pan-y;
+
+    /// A card `w` wide beside the left or the right panel, kept inside the window.
+    public pure function beside-left(w: length) -> length {
+        return max(8px, min(root.left-shown ? root.ruler + (root.narrow ? 72px : root.edge) + root.left-width + 8px : root.start + root.rail + 8px, root.width - w - 8px));
+    }
+    public pure function beside-right(w: length) -> length {
+        return max(8px, root.width - w - 8px - (root.right-shown ? (root.narrow ? 72px : root.edge) + root.right-card : root.edge + root.rail));
+    }
+    /// The y of a card `h` high beside a row at `y`, kept inside the window.
+    public pure function level(y: length, h: length) -> length {
+        return max(8px, min(y, root.height - h - 8px));
+    }
+}

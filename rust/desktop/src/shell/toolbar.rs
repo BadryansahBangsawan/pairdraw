@@ -22,6 +22,20 @@ pub(super) struct Layout {
     pub hidden: Vec<Entry>,
 }
 
+/// The dock as it is drawn, for whoever has not changed it: one button for each kind of thing.
+const DOCK: [&[Entry]; 10] = [
+    &["SELECT", "SCALE", "HAND", "ZOOM"],
+    &["FRAME", "SECTION", "SLICE"],
+    &["RECTANGLE", "LINE", "ELLIPSE", "POLYGON", "STAR"],
+    &["PEN", "PENCIL"],
+    &["TEXT", "STICKY"],
+    &["place-image"],
+    &["insert-icon"],
+    &["COMMENT"],
+    &["SHAPE_WITH_TEXT"],
+    &["CONNECTOR"],
+];
+
 fn known(name: &str) -> Option<Entry> {
     RUNNABLE_TOOLS
         .iter()
@@ -69,6 +83,14 @@ impl Layout {
                 .collect(),
             hidden: hidden.iter().filter_map(|entry| known(entry)).collect(),
         }
+    }
+
+    /// The dock's own order in place of the web app's, until the person changes the toolbar.
+    fn or_dock(mut self) -> Layout {
+        if self == Layout::read(None) {
+            self.groups = DOCK.iter().map(|group| group.to_vec()).collect();
+        }
+        self
     }
 
     /// `toolbarItems`: the groups without their hidden entries.
@@ -268,7 +290,7 @@ fn s(key: &str, fallback: &str) -> String {
     text_or("settings", key, fallback)
 }
 
-fn entry_label(entry: Entry) -> String {
+pub(super) fn entry_label(entry: Entry) -> String {
     match entry {
         "place-image" => text_or("menu", "placeImage", "Place image…"),
         "insert-icon" => text_or("panels", "insertIcon", "Insert icon"),
@@ -276,7 +298,7 @@ fn entry_label(entry: Entry) -> String {
     }
 }
 
-fn entry_icon(entry: Entry) -> slint::Image {
+pub(super) fn entry_icon(entry: Entry) -> slint::Image {
     match entry {
         "place-image" => super::settings::icon("image-plus"),
         "insert-icon" => super::settings::icon("smile-plus"),
@@ -300,7 +322,20 @@ fn tops(layout: &Layout) -> Vec<f32> {
 
 impl Shell {
     pub(super) fn toolbar_layout(&self) -> Layout {
-        Layout::read(self.workspace.borrow().preference(&["toolbar"]))
+        Layout::read(self.workspace.borrow().preference(&["toolbar"])).or_dock()
+    }
+
+    /// The groups as the dock shows them: the two commands that place something share a button while they stand
+    /// side by side.
+    pub(super) fn dock_groups(&self) -> Vec<Vec<Entry>> {
+        let mut groups: Vec<Vec<Entry>> = Vec::new();
+        for group in self.toolbar_groups() {
+            match groups.last_mut() {
+                Some(last) if is_action(last[0]) && is_action(group[0]) => last.extend(group),
+                _ => groups.push(group),
+            }
+        }
+        groups
     }
 
     /// The bar's groups for the document in front.
@@ -308,7 +343,13 @@ impl Shell {
         let tools = self
             .app()
             .and_then(|app| app.borrow().editor.profile().tools);
-        self.toolbar_layout().offering(tools.as_deref()).shown()
+        // A board has its own few tools, each with a button.
+        let layout = if tools.is_some() {
+            Layout::read(self.workspace.borrow().preference(&["toolbar"]))
+        } else {
+            self.toolbar_layout()
+        };
+        layout.offering(tools.as_deref()).shown()
     }
 
     fn change_toolbar(&mut self, change: impl FnOnce(&mut Layout)) {

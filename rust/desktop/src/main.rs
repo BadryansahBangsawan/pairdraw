@@ -7,6 +7,7 @@
 
 mod ctx_shots;
 mod file_drag;
+mod home_shots;
 mod icon_shots;
 mod icon_stub;
 mod paint_shots;
@@ -124,17 +125,23 @@ impl Shared {
                 page_id,
                 viewport,
                 play,
+                replay,
                 ..
             } = &mut *app;
+            let screen = replay.is_none().then_some(&screen);
+            let (graph, render) = match replay {
+                Some(replay) => replay.picture(),
+                None => (document.graph(), render),
+            };
             gpu.render(
                 render,
-                document.graph(),
+                graph,
                 page_id,
                 viewport,
                 dpr,
                 pairdraw_desktop::render::Over {
                     pane: &pane,
-                    overlays: Some(&screen),
+                    overlays: screen,
                     play: play.as_deref(),
                 },
             )
@@ -657,6 +664,7 @@ fn run_shot(options: &Options, out: &str, state: &str) -> Result<(), String> {
         "home-recent" | "home-empty" | "settings" | "recovery" | "ui5-home"
     ) || state.starts_with("win-")
         || state.starts_with("set-")
+        || state.starts_with("lie-")
         || state
             .strip_prefix("u18-")
             .is_some_and(u18a_shots::starts_at_home);
@@ -668,6 +676,9 @@ fn run_shot(options: &Options, out: &str, state: &str) -> Result<(), String> {
     }
     if state.starts_with("u18-") && state != "u18-home-empty" {
         u18a_shots::use_demo_recents(&mut storage);
+    }
+    if let Some(lie) = state.strip_prefix("lie-") {
+        home_shots::prepare(&mut storage, lie)?;
     }
     let file = if home_state {
         None
@@ -702,6 +713,7 @@ fn run_shot(options: &Options, out: &str, state: &str) -> Result<(), String> {
         "tabs" => _ = shell.borrow_mut().dispatch("new"),
         "home-recent" | "home-empty" => {}
         "settings" => _ = shell.borrow_mut().dispatch("settings"),
+        lie if lie.starts_with("lie-") => home_shots::show(&shell, &lie[4..])?,
         set if set.starts_with("set-") => settings_shots::show(&shell, &set[4..])?,
         // A new design with a rectangle drawn, then its close button.
         "unsaved" => {
@@ -2475,7 +2487,7 @@ fn build_gui_window(
     let workspace = Rc::new(RefCell::new(pairdraw_desktop::open_workspace(
         storage,
         file,
-        (size.0, (size.1 - pairdraw_desktop::TOP_BAR_HEIGHT).max(1.0)),
+        size,
         interface_theme,
     )?));
     if let Some(stores) = stores {
@@ -2601,6 +2613,7 @@ fn build_gui_window(
         });
     }
     shell.borrow_mut().set_loading_screen(true);
+    shell.borrow_mut().start_learning();
 
     // A display's backing scale can change without a logical resize (moving between monitors):
     // Slint's winit adapter exposes the winit event before it handles it, so the texture is
@@ -2623,6 +2636,15 @@ fn build_gui_window(
             }
             if let Some(ui) = ui_weak.upgrade() {
                 shell::tooltip_window_event(&ui, event);
+                if pairdraw_desktop::window_buttons::moved_by(event) {
+                    // Once the system is done with the event itself.
+                    let ui = ui.as_weak();
+                    slint::Timer::single_shot(std::time::Duration::ZERO, move || {
+                        if let Some(ui) = ui.upgrade() {
+                            pairdraw_desktop::window_buttons::place(&ui);
+                        }
+                    });
+                }
             }
             if let winit::event::WindowEvent::ModifiersChanged(modifiers) = event
                 && let Some(shell) = shell.upgrade()

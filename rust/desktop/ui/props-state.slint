@@ -1,0 +1,36 @@
+// What the properties say beside the values of `Panels`: where the selected layer comes from, which parts the person asked
+// for in the "..." menu, and what the page links to. `src/shell/props.rs` owns it.
+
+import { Lang } from "language.slint";
+
+export global Props {
+    /// Under the name: `Button / Primary`, `Text in Detail`, `3 frames`.
+    in-out property <string> detail;
+    /// The parts the drawings leave out, each shown when it was asked for or holds something set (`Shown` in `props.rs`).
+    in-out property <bool> place;
+    in-out property <bool> constraints;
+    in-out property <bool> layout-details;
+    in-out property <bool> look;
+    in-out property <bool> corners;
+    in-out property <bool> guides;
+    in-out property <bool> colours;
+    in-out property <bool> text-details;
+    in-out property <bool> description;
+    in-out property <bool> rules;
+    in-out property <bool> document;
+    in-out property <bool> exports;
+    in-out property <bool> preset;
+    /// `Label, colour`: what an instance changes.
+    in-out property <string> changes;
+    in-out property <int> change-count;
+    in-out property <int> component-count;
+    in-out property <int> variable-groups;
+    /// The largest radius that still changes the shape.
+    in-out property <float> radius-most: 100;
+    /// Opens the "..." menu under its button.
+    callback more(x: length, y: length, width: length);
+    /// Opens the export card for the selection, or for the page.
+    callback export(x: length, y: length, width: length);
+    /// The design check in the place of the properties, and back.
+    callback check(bool);
+}

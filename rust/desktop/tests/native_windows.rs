@@ -83,6 +83,8 @@ fn second_editor_window_takes_the_next_label() {
     assert_eq!((pages("main"), pages("editor-2")), (0, 1));
 
     // Settings are the app's: theme, language and preferences follow in every window.
+    // Until its first turn of the loop a new window still takes itself for a narrow one.
+    i_slint_backend_testing::mock_elapsed_time(std::time::Duration::from_millis(16));
     second.shell.borrow_mut().set_theme(AppTheme::Light);
     second
         .workspace

@@ -29,10 +29,14 @@ fn drag_tool(
     s.choose_tool("SELECT");
 }
 
-fn find_role(window: &pairdraw_desktop::MainWindow, label: &str) -> Option<AccessibleRole> {
+/// Presses the control with this name and role, as a click on it does.
+fn press(window: &pairdraw_desktop::MainWindow, label: &str, role: AccessibleRole) {
     i_slint_backend_testing::ElementHandle::find_by_accessible_label(window, label)
-        .filter_map(|el| el.accessible_role())
-        .find(|r| *r != AccessibleRole::None)
+        .find(|found| found.accessible_role() == Some(role))
+        .unwrap_or_else(|| panic!("no {role:?} named {label}"))
+        .invoke_accessible_default_action();
+    // A frame, in which Slint makes what the press opened.
+    i_slint_backend_testing::mock_elapsed_time(std::time::Duration::from_millis(20));
 }
 
 fn write_text(app: &mut pairdraw_desktop::App, id: &JsString, text: &str) {
@@ -427,10 +431,24 @@ fn lane_dp_design_panel_sections_end_to_end() {
     }
     shell.borrow_mut().refresh_panels(true);
     assert!(panels.get_show_bool_ops());
+    // Boolean operations stand in the "..." menu of the properties, which opens their list.
+    press(&window, "More actions", AccessibleRole::Button);
+    press(&window, "Boolean operations", AccessibleRole::ListItem);
+    assert!(panels.get_menu_open());
+    let offered: Vec<String> = (panels.get_menu_items().iter())
+        .map(|item| item.to_string())
+        .collect();
     assert_eq!(
-        find_role(&window, "Boolean operations"),
-        Some(AccessibleRole::Button)
+        offered,
+        [
+            "Union selection",
+            "Subtract selection",
+            "Intersect selection",
+            "Exclude selection",
+            "Flatten"
+        ]
     );
+    panels.invoke_menu_close();
     assert!(panels.get_sel_show_spacing());
     panels.invoke_field("sel-spacing".into(), "48".into());
     // Multi-selection shows Radius even when an ellipse is included (`helpers.ts:89`).
@@ -576,24 +594,28 @@ fn lane_dp_design_panel_sections_end_to_end() {
     // 22. Pass 2: Prototype play button gating (`proto-has-targets`).
     assert!(window.global::<Proto>().get_has_targets());
 
-    // 23. CE4 integration: STICKY top-level, ZOOM in HAND flyout, Z spring-loaded, zoom glide.
+    // 23. CE4 integration: the dock has one button for each kind of thing, so STICKY stands in Text's
+    // menu and Hand and Zoom in Move's; Z spring-loaded, zoom glide.
     let tool_ids: Vec<String> = (0..window.get_tools().row_count())
         .filter_map(|i| window.get_tools().row_data(i).map(|t| t.id.to_string()))
         .collect();
-    assert!(tool_ids.iter().any(|t| t == "STICKY"));
-    assert!(tool_ids.iter().any(|t| t == "HAND"));
-    // Open HAND flyout and confirm ZOOM is in it.
-    shell.borrow_mut().toggle_flyout("HAND");
-    let flyout_ids: Vec<String> = (0..window.get_flyout_rows().row_count())
-        .filter_map(|i| {
-            window
-                .get_flyout_rows()
-                .row_data(i)
-                .map(|r| r.id.to_string())
-        })
-        .collect();
-    assert!(flyout_ids.iter().any(|t| t == "ZOOM"));
-    shell.borrow_mut().close_flyout();
+    assert!(tool_ids.iter().any(|t| t == "TEXT"), "{tool_ids:?}");
+    assert!(tool_ids.iter().any(|t| t == "SELECT"), "{tool_ids:?}");
+    let menu_of = |button: &str| -> Vec<String> {
+        shell.borrow_mut().toggle_flyout(button);
+        let rows = window.get_flyout_rows();
+        let ids = (0..rows.row_count())
+            .filter_map(|i| rows.row_data(i).map(|r| r.id.to_string()))
+            .collect();
+        shell.borrow_mut().close_flyout();
+        ids
+    };
+    assert!(menu_of("TEXT").iter().any(|t| t == "STICKY"));
+    let moves = menu_of("SELECT");
+    assert!(
+        moves.iter().any(|t| t == "HAND") && moves.iter().any(|t| t == "ZOOM"),
+        "{moves:?}"
+    );
     // STICKY click places a 240x240 sticky and enters text editing.
     {
         let mut s = shell.borrow_mut();

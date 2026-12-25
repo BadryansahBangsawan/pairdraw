@@ -12,6 +12,7 @@ use pairdraw_desktop::{
     snapshot_headless,
 };
 use slint::ComponentHandle as _;
+use slint::platform::WindowEvent;
 use ui_theme::locales_data::LOCALE_MESSAGES;
 use ui_theme::messages::{MessageValue, Translation};
 use ui_theme::native_messages::NATIVE_MESSAGES;
@@ -58,6 +59,13 @@ fn the_open_design_panel_follows_each_change_of_language() {
         .expect("layer");
     let shell = headless_shell().expect("shell");
     shell.borrow_mut().refresh_workspace();
+    // The hand shares the dock's first button, which shows the tool in use.
+    for event in [
+        WindowEvent::KeyPressed { text: "h".into() },
+        WindowEvent::KeyReleased { text: "h".into() },
+    ] {
+        window().window().dispatch_event(event);
+    }
     // A text of the panel's file, and one that Rust sends.
     for (code, opacity, hand) in [
         ("en", "Opacity", "Hand"),
@@ -185,33 +193,51 @@ fn fits(text: &str, pieces: &[&str]) -> bool {
 /// Content that reads like a message, by the start of the places that show it: what the scenes name
 /// their layers, properties, files and variables, and the styles of a font.
 const CONTENT: &[(&str, &[&str])] = &[
-    ("ctx-", &["Archive", "Toolbar"]),
-    ("dp-", &["Regular", "Slice"]),
+    ("ctx-", &["Archive", "Button", "Regular", "Toolbar"]),
+    ("dp-", &["Regular", "Slice", "Text"]),
     ("recovery", &["Design tokens", "Landing page"]),
     // The names of the actions are the agent's, in English.
     ("set-actions", &["Export"]),
-    ("u13-", &["Title"]),
+    ("u13-", &["Regular", "Title"]),
     (
         "u14-",
         &[
-            "Action", "Button", "Content", "Icon", "Size", "Small", "Type",
+            "Action", "Button", "Content", "Icon", "Regular", "Size", "Small", "Switch", "Type",
         ],
     ),
     (
         "u15-",
-        &["Dark", "Default", "Light", "Sign in", "Theme", "tokens"],
+        &[
+            "Dark", "Default", "Light", "Sign in", "Theme", "label", "tokens",
+        ],
     ),
-    ("u16-", &["Home"]),
-    ("u17-", &["Regular", "Sticky", "Title"]),
+    ("u16-", &["Button", "Home", "List"]),
+    ("u17-", &["Medium", "Regular", "Sticky", "Title"]),
     (
         "u3-",
         &[
-            "Black", "Bold", "Frame", "Light", "Medium", "Regular", "Thin",
+            "Black", "Bold", "Frame", "Light", "Medium", "Regular", "Thin", "Title",
         ],
     ),
     ("u4-", &["New collection"]),
     ("u9-", &["Button"]),
     ("ui5-", &["Regular", "https://example.com/docs"]),
+    ("ui5-home", &["Mobile app"]),
+    (
+        "ui5-layers-kinds",
+        &[
+            "Component",
+            "Group",
+            "Hidden",
+            "Line",
+            "Mask",
+            "Section",
+            "Star",
+            "Text",
+            "Triangle",
+            "Vector",
+        ],
+    ),
 ];
 
 /// Panels, menus and dialogs, by the shot state that opens each.
@@ -532,6 +558,11 @@ fn sources(folder: &std::path::Path, extension: &str, found: &mut Vec<std::path:
     for entry in std::fs::read_dir(folder).expect("folder") {
         let path = entry.expect("entry").path();
         let name = path.file_name().unwrap_or_default().to_string_lossy();
+        // `gallery.slint` and `samples/` draw the parts with the drawings' words for `ui-shot.sh`;
+        // the app shows neither.
+        if name == "gallery.slint" || name == "samples" {
+            continue;
+        }
         if path.is_dir() {
             sources(&path, extension, found);
         } else if path.extension().is_some_and(|held| held == extension)

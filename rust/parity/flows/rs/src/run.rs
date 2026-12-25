@@ -83,8 +83,8 @@ pub fn run_flow(flow: &Flow, flows_root: &Path, out_dir: &Path) -> Result<RunSum
         // without importing a `.pen` (reading `.empty.pen` consumes an extra id for the page).
         pairdraw_desktop::open_headless_session(
             None,
-            flow.viewport.width,
-            flow.viewport.height,
+            window_size(flow).0,
+            window_size(flow).1,
             ui_theme::theme::AppTheme::Dark,
             pairdraw_desktop::storage::LocalStorage::memory(),
         )
@@ -100,8 +100,8 @@ pub fn run_flow(flow: &Flow, flows_root: &Path, out_dir: &Path) -> Result<RunSum
         let fixture_path = fixtures.join(&flow.fixture);
         open_headless(
             &fixture_path.to_string_lossy(),
-            flow.viewport.width,
-            flow.viewport.height,
+            window_size(flow).0,
+            window_size(flow).1,
         )
     };
     open_result.map_err(|error| RunError::setup(format!("open headless: {error}")))?;
@@ -164,6 +164,12 @@ pub fn run_flow(flow: &Flow, flows_root: &Path, out_dir: &Path) -> Result<RunSum
         canvases: counts.canvas,
         files: written,
     })
+}
+
+/// The window of a flow: the web app's, and the room the native app's floating parts take beside its canvas
+/// (`MainWindow.web-frame`).
+fn window_size(flow: &Flow) -> (f64, f64) {
+    (flow.viewport.width + 280.0, flow.viewport.height + 118.0)
 }
 
 /// `useLightPage` (`ts/interpreter.ts`): the app runs in its dark theme, where a fresh document
@@ -406,6 +412,7 @@ fn execute_step(
                 scale: scale.unwrap_or(1.0),
                 quality: None,
                 html,
+                solid_background: false,
                 pdf_clock_millis: Some(1_767_225_600_000),
                 pdf_utc_offset_minutes: utc_offset_minutes,
                 pdf_pinned_random: None,
@@ -856,6 +863,10 @@ fn find_target_by_text(
 fn click_at(position: LogicalPosition, double: bool) -> Result<(), String> {
     let button = PointerEventButton::Left;
     dispatch(WindowEvent::PointerMoved { position })?;
+    // A person's pointer does not arrive in one jump: a paint's code lies over its hidden buttons, makes
+    // room for them a frame after the pointer comes, and the next move finds the button.
+    mock_elapsed_time(Duration::from_millis(16));
+    dispatch(WindowEvent::PointerMoved { position })?;
     for index in 0..if double { 2 } else { 1 } {
         if index > 0 {
             mock_elapsed_time(Duration::from_millis(16));
@@ -1002,10 +1013,10 @@ fn scope_matches_at(
 /// The Design panel Flickable's real minimum scroll (`viewport - content`, negative), or none.
 fn design_scroll_end() -> Option<f32> {
     let window = headless_window()?;
-    let flick = ElementHandle::find_by_element_id(&*window, "DesignPanel::flick").next()?;
-    let body = ElementHandle::find_by_element_id(&*window, "DesignPanel::body").next()?;
-    // `content-height: body.preferred-height + 16px` in panels.slint.
-    Some(flick.size().height - body.size().height - 16.0)
+    let flick = ElementHandle::find_by_element_id(&*window, "RightPanel::flick").next()?;
+    let body = ElementHandle::find_by_element_id(&*window, "RightPanel::body").next()?;
+    // `content-height: body.height` in panel-right.slint.
+    Some(flick.size().height - body.size().height)
 }
 
 /// Scroll offsets from the top to the Flickable's content end, at most 3/4 viewport apart.
@@ -1352,10 +1363,22 @@ fn apply_flow_chrome(flow: &Flow) {
         window
             .global::<pairdraw_desktop::Panels>()
             .set_open(flow.chrome);
+        window
+            .global::<pairdraw_desktop::Frame>()
+            .set_right_open(flow.chrome);
+        window
+            .global::<pairdraw_desktop::UI5>()
+            .set_ui_hidden(!flow.chrome);
         if flow.chrome {
             window.set_show_actions(true);
         }
     }
+    if let Some(shell) = headless_shell() {
+        shell.borrow_mut().use_web_frame();
+    }
+    // A new window tells `Frame` its size from a change handler, which runs with the first frame:
+    // until then it counts as narrow and shows no panels, so a first click would miss them.
+    mock_elapsed_time(Duration::from_millis(16));
 }
 
 fn run_reopen(flow: &Flow, out_dir: &Path, name: &str) -> Result<(), String> {
@@ -1365,8 +1388,8 @@ fn run_reopen(flow: &Flow, out_dir: &Path, name: &str) -> Result<(), String> {
     let storage = carried_storage();
     pairdraw_desktop::open_headless_session(
         Some(&path.to_string_lossy()),
-        flow.viewport.width,
-        flow.viewport.height,
+        window_size(flow).0,
+        window_size(flow).1,
         ui_theme::theme::AppTheme::Dark,
         storage,
     )?;

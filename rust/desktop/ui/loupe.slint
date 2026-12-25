@@ -1,5 +1,4 @@
-import { Tokens } from "theme.slint";
-import { Theme } from "shell-theme.slint";
+import { Theme, Type, Radius, Shadow, MonoText } from "parts/all.slint";
 import { Paint } from "paint-state.slint";
 
 /// `CanvasEyedropperLoupe.vue`: nine canvas pixels a side at 8 px each inside 6 px of padding, the
@@ -8,11 +7,11 @@ import { Paint } from "paint-state.slint";
 export component EyedropperLoupe inherits Rectangle {
     width: 84px;
     height: 106px;
-    border-radius: Tokens.radius-lg;
+    border-radius: Radius.card;
     background: Theme.panel;
-    drop-shadow-offset-y: 8px;
-    drop-shadow-blur: 30px;
-    drop-shadow-color: #00000066;
+    drop-shadow-offset-y: Shadow.menu-y;
+    drop-shadow-blur: Shadow.menu-blur;
+    drop-shadow-color: Shadow.menu-color;
     accessible-role: groupbox;
     accessible-label: Paint.loupe-hex;
     Rectangle {
@@ -22,14 +21,14 @@ export component EyedropperLoupe inherits Rectangle {
         height: root.height + 2px;
         border-radius: root.border-radius + 1px;
         border-width: 1px;
-        border-color: Theme.border;
+        border-color: Theme.line;
     }
     Rectangle {
         x: 6px;
         y: 6px;
         width: 72px;
         height: 72px;
-        border-radius: Tokens.radius-md;
+        border-radius: Radius.row;
         clip: true;
         Image {
             width: 100%;
@@ -42,12 +41,12 @@ export component EyedropperLoupe inherits Rectangle {
         for line in 9: Rectangle {
             x: line * 8px;
             width: 1px;
-            background: #0000001f;
+            background: Theme.black.with-alpha(0.12);
         }
         for line in 9: Rectangle {
             y: line * 8px;
             height: 1px;
-            background: #0000001f;
+            background: Theme.black.with-alpha(0.12);
         }
         Rectangle {
             x: 30px;
@@ -55,14 +54,14 @@ export component EyedropperLoupe inherits Rectangle {
             width: 12px;
             height: 12px;
             border-width: 1px;
-            border-color: white;
+            border-color: Theme.white;
             Rectangle {
                 x: 1px;
                 y: 1px;
                 width: 10px;
                 height: 10px;
                 border-width: 1px;
-                border-color: black;
+                border-color: Theme.black;
             }
         }
     }
@@ -71,21 +70,16 @@ export component EyedropperLoupe inherits Rectangle {
         y: 86px;
         width: 12px;
         height: 12px;
-        border-radius: Tokens.radius-sm;
+        border-radius: self.width / 3;
         background: Paint.loupe-color;
         border-width: 1px;
-        border-color: #00000026;
+        border-color: Theme.line;
     }
-    Text {
+    MonoText {
         x: 26px;
         y: 84px;
         height: 16px;
         text: Paint.loupe-hex;
-        vertical-alignment: center;
-        font-family: Theme.font-mono;
-        font-size: 10px;
-        letter-spacing: Theme.tracking;
-        color: Theme.surface;
-        accessible-role: none;
+        font-size: Type.small;
     }
 }

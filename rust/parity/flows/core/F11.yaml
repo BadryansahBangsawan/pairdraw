@@ -10,8 +10,13 @@ steps:
   - key: f
   - pointer: { drag: [[400, 100], [620, 260]] }
   - key: v
-  - click: { role: button, label: Design }
+  - web:
+      - click: { role: button, label: Design }
+  - native:
+      - click: { role: tab, label: Design }
   - pointer: { click: [210, 180] }
+  - native:
+      - click: { role: button, label: Prototype }
   - click: { role: button, label: Add interaction, region: Prototype, nth: 0 }
   - expect: doc
   - click: { role: combobox, label: Destination, region: Prototype }

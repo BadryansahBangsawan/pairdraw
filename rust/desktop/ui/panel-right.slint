@@ -1,0 +1,229 @@
+// The panel at the right: the properties of what is selected, its prototype, its code, or the design check. The frame places
+// it (`frame.slint`); `Frame.mode` and `Panels.properties-tab` say which.
+
+import { Lang } from "language.slint";
+import { Theme, Space } from "theme.slint";
+import { Frame } from "frame.slint";
+import { U4 } from "u4.slint";
+import { U9 } from "u9.slint";
+import { Proto } from "prototype.slint";
+import { Comp } from "components-state.slint";
+import { BoundContentBand, ComponentSections, InstancePropertiesSection } from "components.slint";
+import { U7, BrowserNodeSection } from "u7.slint";
+import { Icons } from "icons.slint";
+import { Boards, BoardControls } from "boards.slint";
+import { CommentsPanel } from "comments.slint";
+import { DesignCheckPanel } from "design-check.slint";
+import { Panels } from "panels-state.slint";
+import { Props } from "props-state.slint";
+import { PropsHead, MoreButton, InstanceChanges, DescriptionSection, IconSection } from "props-head.slint";
+import { SizeSection, PlaceSection, ConstraintsSection, FramePresetSection, ScaleSection } from "props-size.slint";
+import { LayoutSection, LayoutDetailsSection } from "props-layout.slint";
+import { FillSection, StrokeSection, SelectionColorsSection } from "props-paint.slint";
+import { EffectsSection } from "props-effects.slint";
+import { CornersSection, ShapeSection, AppearanceSection, MaskSection, GuidesSection } from "props-look.slint";
+import { FontSection, TextAlignSection, TextStyleSection, TextDetailsSection } from "props-text.slint";
+import { PageSection, FileLinks, DocumentSection, LayerRulesSection, FramePresetsSection } from "props-page.slint";
+import { PrototypeSection } from "props-prototype.slint";
+import { ExportSection } from "props-export.slint";
+import { CodePanel } from "code-panel.slint";
+import { PropSection, PropHead } from "prop-parts.slint";
+import { FloatingPanel, Button, ButtonKind, RoundButton, Chip, EmptyState } from "parts/all.slint";
+
+/// The properties someone can still add to the layer, as pills at the foot of the panel.
+component AddChips inherits VerticalLayout {
+    property <bool> stroke: Panels.show-stroke && Panels.strokes.length == 0 && !Panels.strokes-mixed;
+    property <bool> effect: Panels.show-effects && Panels.effects.length == 0 && !Panels.effects-mixed;
+    spacing: Space.field;
+    if root.stroke || root.effect: HorizontalLayout {
+        alignment: start;
+        spacing: Space.field;
+        if root.stroke: Chip { toggle: false; text: Lang.t("panels", "stroke", "Stroke"); label: Lang.t("panels", "addStroke", "Add stroke"); icon: @image-url("icons/square-dashed.svg"); clicked => { Panels.action("stroke-add"); } }
+        if root.effect: Chip { toggle: false; text: Lang.t("native", "panelEffect", "Effect"); label: Lang.t("panels", "addEffect", "Add effect"); icon: @image-url("icons/sparkle.svg"); clicked => { Panels.action("effect-add"); } }
+    }
+    HorizontalLayout {
+        alignment: start;
+        spacing: Space.field;
+        Chip { toggle: false; text: Lang.t("panels", "prototype", "Prototype"); icon: @image-url("icons/mouse-pointer-click.svg"); clicked => { Frame.choose-mode("prototype"); } }
+        Chip { toggle: false; text: Lang.t("panels", "export", "Export"); icon: @image-url("icons/download.svg"); clicked => { Props.export(self.absolute-position.x, self.absolute-position.y, self.width); } }
+    }
+}
+
+/// Nothing is selected: the page.
+component PageProps inherits VerticalLayout {
+    spacing: Space.block;
+    if Panels.active-tool == "FRAME": FramePresetsSection { }
+    PageSection { }
+    FileLinks { }
+    if Props.document: DocumentSection { }
+    if Props.exports: ExportSection { }
+    Rectangle { vertical-stretch: 1; }
+    exporting := Button {
+        wide: true;
+        size: 42px;
+        icon: @image-url("icons/download.svg");
+        text: Lang.t("native", "panelExportPage", "Export page");
+        clicked => { Props.export(exporting.absolute-position.x, exporting.absolute-position.y, exporting.width); }
+    }
+}
+
+/// One layer or several.
+component LayerProps inherits VerticalLayout {
+    property <bool> text: Panels.show-typography;
+    spacing: Space.block;
+    if Panels.active-tool == "FRAME": FramePresetsSection { }
+    if Panels.active-tool == "SCALE" && Panels.show-scale-section: ScaleSection { }
+    if Comp.content-rows.length > 0: BoundContentBand { }
+    if Comp.show-instance: InstancePropertiesSection { }
+    if U4.is-instance && Props.change-count > 0: InstanceChanges { }
+    if Icons.show-section: IconSection { }
+    if Boards.showing != "": PropSection {
+        title: Boards.title;
+        PropHead { title: Boards.title; }
+        BoardControls { open-menu(field, x, y, w) => { Panels.open-menu(field, x, y, w); } }
+    }
+    if Panels.show-position && (!root.text || Panels.multi-layout || Props.place): SizeSection { }
+    if Props.place && Panels.show-position: PlaceSection { }
+    if Props.preset && Panels.show-frame-preset: FramePresetSection { }
+    if Props.constraints && Panels.show-constraints: ConstraintsSection { }
+    if Panels.show-layout && (Panels.show-flow || Panels.sel-show-flow || Panels.auto-layout || Panels.sel-show-spacing): LayoutSection { }
+    if Props.layout-details && Panels.show-layout: LayoutDetailsSection { }
+    if root.text: FontSection { }
+    if root.text: TextAlignSection { }
+    if Props.text-details && root.text: TextDetailsSection { }
+    if Panels.show-fill: FillSection { }
+    if root.text && Panels.text-style-visible: TextStyleSection { }
+    if Panels.show-stroke && (Panels.strokes.length > 0 || Panels.strokes-mixed || Panels.creating-style-kind == "stroke"): StrokeSection { }
+    if Panels.show-effects && (Panels.effects.length > 0 || Panels.effects-mixed || Panels.creating-style-kind == "effect"): EffectsSection { }
+    if Panels.show-point-count || Panels.show-star-ratio || Panels.show-arc: ShapeSection { }
+    if Panels.show-radius && !Panels.radius-disabled && !root.text: CornersSection { }
+    if Props.look && Panels.show-appearance: AppearanceSection { }
+    if Panels.show-mask: MaskSection { }
+    if Props.colours && Panels.show-selection-colors: SelectionColorsSection { }
+    if Props.guides && Panels.show-layout-grids: GuidesSection { }
+    if Props.description && U4.comp-show-docs: DescriptionSection { }
+    ComponentSections { }
+    if Props.rules && U4.dm-show-selection: LayerRulesSection { }
+    if Props.exports: ExportSection { }
+    if U7.node-visible: BrowserNodeSection { }
+    Rectangle { vertical-stretch: 1; }
+    AddChips { }
+    if U4.is-instance: Button {
+        wide: true;
+        size: 42px;
+        kind: ButtonKind.primary;
+        icon: @image-url("icons/component.svg");
+        text: Lang.t("panels", "goToMainComponent", "Go to main component");
+        clicked => { U4.component-action("go-to-main"); }
+    }
+    if U4.is-instance: Button {
+        wide: true;
+        size: 42px;
+        icon: @image-url("icons/unlink.svg");
+        text: Lang.t("native", "panelDetach", "Detach");
+        label: Lang.t("commands", "detachInstance", "Detach instance");
+        clicked => { U4.component-action("detach-instance"); }
+    }
+}
+
+component PrototypeProps inherits VerticalLayout {
+    spacing: Space.block;
+    if Proto.show: PrototypeSection { }
+    if !Proto.show: EmptyState {
+        icon: @image-url("icons/mouse-pointer-click.svg");
+        text: Lang.t("native", "panelPrototypePick", "Pick a layer to link it to another frame");
+    }
+    Rectangle { vertical-stretch: 1; }
+    if Proto.has-targets: Button {
+        wide: true;
+        size: 42px;
+        kind: ButtonKind.primary;
+        icon: @image-url("icons/play.svg");
+        text: Lang.t("native", "panelTryFromHere", "Try from here");
+        clicked => { Proto.play(); }
+    }
+    if Proto.only != "": Button {
+        wide: true;
+        size: 42px;
+        icon: @image-url("icons/unlink.svg");
+        text: Lang.t("editor", "removeTextLink", "Remove link");
+        clicked => { Proto.action("remove:" + Proto.only); }
+    }
+}
+
+export component RightPanel inherits FloatingPanel {
+    /// The notes stand here while the Note tool is in hand.
+    property <bool> notes: U4.comment-mode;
+    property <bool> code: !root.notes && Panels.properties-tab == "code";
+    property <bool> lint: !root.notes && Panels.properties-tab == "lint";
+    property <bool> prototype: !root.notes && !root.code && !root.lint && Frame.mode == "prototype";
+    property <bool> renaming: Panels.heading-editing != "" && Panels.heading-editing == Panels.heading-id;
+    /// The fields that show the paddings and the gap on the canvas are here.
+    property <bool> has-spacing: !root.notes && !root.code && !root.lint && !root.prototype && (Panels.is-flex-layout || Panels.is-grid-layout);
+    label: Lang.t("panels", "properties", "Properties");
+    accessible-role: region;
+    pad: 0px;
+    spacing: 0px;
+    // Another selection takes the field away before it loses the caret.
+    changed renaming => {
+        if (!self.renaming && Panels.heading-editing != "") { Panels.heading-rename(Panels.heading-editing, Panels.heading-draft, false); }
+    }
+    changed has-spacing => { if (!self.has-spacing) { Panels.spacing-preview(false); } }
+    if root.notes: CommentsPanel { vertical-stretch: 1; }
+    if !root.notes && !root.lint: HorizontalLayout {
+        padding: Space.properties;
+        // What scrolls ends short of the head.
+        padding-bottom: 8px;
+        PropsHead {
+            horizontal-stretch: 1;
+            icon: Panels.design-mode == 0 ? @image-url("icons/file.svg") : Panels.design-mode == 2 ? @image-url("icons/copy.svg") : Panels.header-icon;
+            name: Panels.design-mode == 0 ? Panels.page-name : Panels.header-name;
+            detail: Props.detail;
+            renaming: root.renaming;
+            can-rename: Panels.heading-id != "";
+            HorizontalLayout {
+                spacing: 4px;
+                if root.code && Panels.code-has-selection: Button {
+                    size: 34px;
+                    kind: ButtonKind.primary;
+                    icon: Panels.code-copied ? @image-url("icons/check.svg") : @image-url("icons/copy.svg");
+                    text: Panels.code-copied ? Lang.t("common", "copied", "Copied") : Lang.t("common", "copy", "Copy");
+                    clicked => { Panels.copy-code(); }
+                }
+                VerticalLayout { alignment: center; MoreButton { } }
+            }
+        }
+    }
+    if root.lint: DesignCheckPanel { vertical-stretch: 1; }
+    if root.code: VerticalLayout {
+        vertical-stretch: 1;
+        padding: Space.properties;
+        padding-top: Space.block - 8px;
+        CodePanel { }
+    }
+    if !root.notes && !root.lint && !root.code: flick := Flickable {
+        vertical-stretch: 1;
+        // A drag scrubs a field or moves a row; only the wheel scrolls.
+        mouse-drag-pan-enabled: false;
+        content-width: self.width;
+        content-height: body.height;
+        content-y <=> Panels.design-scroll;
+        // Shorter content than before leaves no gap at its end.
+        property <length> last: min(0px, self.height - self.content-height);
+        changed last => { if (self.content-y < self.last) { self.content-y = self.last; } }
+        changed content-y => { if (self.content-y < self.last) { self.content-y = self.last; } }
+        accessible-role: tab-panel;
+        accessible-label: root.prototype ? Lang.t("panels", "prototype", "Prototype") : Panels.design-label;
+        body := VerticalLayout {
+            y: 0px;
+            width: flick.width;
+            // As high as the panel, so what stands at the foot stands there.
+            height: max(self.preferred-height, flick.height);
+            padding: Space.properties;
+            padding-top: Space.block - 8px;
+            if root.prototype: PrototypeProps { vertical-stretch: 1; }
+            if !root.prototype && Panels.design-mode == 0: PageProps { vertical-stretch: 1; }
+            if !root.prototype && Panels.design-mode != 0: LayerProps { vertical-stretch: 1; }
+        }
+    }
+}

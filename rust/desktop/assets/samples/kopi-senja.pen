@@ -1,0 +1,599 @@
+{
+ "version": "2.8",
+ "children": [
+  {
+   "type": "frame",
+   "id": "home",
+   "name": "Home",
+   "x": 0,
+   "y": 0,
+   "width": 250,
+   "height": 520,
+   "fill": "#F6EFE2",
+   "cornerRadius": 32,
+   "layout": "none",
+   "clip": true,
+   "children": [
+    {
+     "type": "text",
+     "id": "h1",
+     "name": "Good evening",
+     "x": 18,
+     "y": 26,
+     "content": "Good evening",
+     "fontSize": 12,
+     "fontWeight": "500",
+     "fontFamily": "Instrument Sans",
+     "fill": "#6A6458"
+    },
+    {
+     "type": "text",
+     "id": "h2",
+     "name": "Kopi Senja",
+     "x": 18,
+     "y": 40,
+     "content": "Kopi Senja",
+     "fontSize": 20,
+     "fontWeight": "700",
+     "fontFamily": "Bricolage Grotesque",
+     "fill": "#1F3D2E"
+    },
+    {
+     "type": "frame",
+     "id": "hero",
+     "name": "Palm sugar latte",
+     "x": 18,
+     "y": 82,
+     "width": 214,
+     "height": 122,
+     "fill": "#1F3D2E",
+     "cornerRadius": 20,
+     "layout": "none",
+     "clip": true,
+     "children": [
+      {
+       "type": "text",
+       "id": "h3",
+       "name": "Palm sugar",
+       "x": 16,
+       "y": 20,
+       "content": "Palm sugar",
+       "fontSize": 16,
+       "fontWeight": "600",
+       "fontFamily": "Instrument Sans",
+       "fill": "#F6EFE2"
+      },
+      {
+       "type": "text",
+       "id": "h4",
+       "name": "latte",
+       "x": 16,
+       "y": 40,
+       "content": "latte",
+       "fontSize": 16,
+       "fontWeight": "600",
+       "fontFamily": "Instrument Sans",
+       "fill": "#F6EFE2"
+      },
+      {
+       "type": "ellipse",
+       "id": "hs",
+       "name": "Saucer",
+       "x": 122,
+       "y": 18,
+       "width": 104,
+       "height": 104,
+       "fill": "#E9DFCB"
+      },
+      {
+       "type": "ellipse",
+       "id": "hw",
+       "name": "Cup",
+       "x": 135,
+       "y": 31,
+       "width": 78,
+       "height": 78,
+       "fill": "#FFFFFF"
+      },
+      {
+       "type": "ellipse",
+       "id": "hc",
+       "name": "Coffee",
+       "x": 143,
+       "y": 39,
+       "width": 62,
+       "height": 62,
+       "fill": "#6B4226"
+      },
+      {
+       "type": "frame",
+       "id": "hp",
+       "name": "Price",
+       "x": 16,
+       "y": 78,
+       "width": 84,
+       "height": 28,
+       "fill": "#C98A4B",
+       "cornerRadius": 14,
+       "layout": "none",
+       "clip": true,
+       "children": [
+        {
+         "type": "text",
+         "id": "hpt",
+         "name": "Rp 28.000",
+         "x": 12,
+         "y": 6,
+         "content": "Rp 28.000",
+         "fontSize": 12,
+         "fontWeight": "700",
+         "fontFamily": "Instrument Sans",
+         "fill": "#22201C"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "type": "text",
+     "id": "h5",
+     "name": "Popular",
+     "x": 18,
+     "y": 220,
+     "content": "Popular",
+     "fontSize": 14,
+     "fontWeight": "700",
+     "fontFamily": "Instrument Sans",
+     "fill": "#22201C"
+    },
+    {
+     "type": "frame",
+     "id": "d1",
+     "name": "Americano",
+     "x": 18,
+     "y": 248,
+     "width": 105,
+     "height": 142,
+     "fill": "#FFFFFF",
+     "cornerRadius": 18,
+     "layout": "none",
+     "clip": true,
+     "children": [
+      {
+       "type": "ellipse",
+       "id": "d1a",
+       "name": "Saucer",
+       "x": 20,
+       "y": 12,
+       "width": 65,
+       "height": 65,
+       "fill": "#E9DFCB"
+      },
+      {
+       "type": "ellipse",
+       "id": "d1b",
+       "name": "Cup",
+       "x": 29,
+       "y": 21,
+       "width": 47,
+       "height": 47,
+       "fill": "#FFFFFF"
+      },
+      {
+       "type": "ellipse",
+       "id": "d1c",
+       "name": "Coffee",
+       "x": 33,
+       "y": 25,
+       "width": 39,
+       "height": 39,
+       "fill": "#3A2116"
+      },
+      {
+       "type": "text",
+       "id": "d1n",
+       "name": "Americano",
+       "x": 12,
+       "y": 86,
+       "content": "Americano",
+       "fontSize": 12,
+       "fontWeight": "600",
+       "fontFamily": "Instrument Sans",
+       "fill": "#22201C"
+      },
+      {
+       "type": "text",
+       "id": "d1p",
+       "name": "Rp 22.000",
+       "x": 12,
+       "y": 110,
+       "content": "Rp 22.000",
+       "fontSize": 12,
+       "fontWeight": "500",
+       "fontFamily": "Instrument Sans",
+       "fill": "#6A6458"
+      }
+     ]
+    },
+    {
+     "type": "frame",
+     "id": "d2",
+     "name": "Cappuccino",
+     "x": 127,
+     "y": 248,
+     "width": 105,
+     "height": 142,
+     "fill": "#FFFFFF",
+     "cornerRadius": 18,
+     "layout": "none",
+     "clip": true,
+     "children": [
+      {
+       "type": "ellipse",
+       "id": "d2a",
+       "name": "Saucer",
+       "x": 20,
+       "y": 12,
+       "width": 65,
+       "height": 65,
+       "fill": "#E9DFCB"
+      },
+      {
+       "type": "ellipse",
+       "id": "d2b",
+       "name": "Cup",
+       "x": 29,
+       "y": 21,
+       "width": 47,
+       "height": 47,
+       "fill": "#FFFFFF"
+      },
+      {
+       "type": "ellipse",
+       "id": "d2c",
+       "name": "Coffee",
+       "x": 33,
+       "y": 25,
+       "width": 39,
+       "height": 39,
+       "fill": "#6B4226"
+      },
+      {
+       "type": "text",
+       "id": "d2n",
+       "name": "Cappuccino",
+       "x": 12,
+       "y": 86,
+       "content": "Cappuccino",
+       "fontSize": 12,
+       "fontWeight": "600",
+       "fontFamily": "Instrument Sans",
+       "fill": "#22201C"
+      },
+      {
+       "type": "text",
+       "id": "d2p",
+       "name": "Rp 26.000",
+       "x": 12,
+       "y": 110,
+       "content": "Rp 26.000",
+       "fontSize": 12,
+       "fontWeight": "500",
+       "fontFamily": "Instrument Sans",
+       "fill": "#6A6458"
+      }
+     ]
+    },
+    {
+     "type": "frame",
+     "id": "d3",
+     "name": "Matcha",
+     "x": 18,
+     "y": 400,
+     "width": 105,
+     "height": 142,
+     "fill": "#FFFFFF",
+     "cornerRadius": 18,
+     "layout": "none",
+     "clip": true,
+     "children": [
+      {
+       "type": "ellipse",
+       "id": "d3a",
+       "name": "Saucer",
+       "x": 20,
+       "y": 12,
+       "width": 65,
+       "height": 65,
+       "fill": "#E9DFCB"
+      },
+      {
+       "type": "ellipse",
+       "id": "d3b",
+       "name": "Cup",
+       "x": 29,
+       "y": 21,
+       "width": 47,
+       "height": 47,
+       "fill": "#FFFFFF"
+      },
+      {
+       "type": "ellipse",
+       "id": "d3c",
+       "name": "Coffee",
+       "x": 33,
+       "y": 25,
+       "width": 39,
+       "height": 39,
+       "fill": "#7E9C4F"
+      },
+      {
+       "type": "text",
+       "id": "d3n",
+       "name": "Matcha",
+       "x": 12,
+       "y": 86,
+       "content": "Matcha",
+       "fontSize": 12,
+       "fontWeight": "600",
+       "fontFamily": "Instrument Sans",
+       "fill": "#22201C"
+      },
+      {
+       "type": "text",
+       "id": "d3p",
+       "name": "Rp 30.000",
+       "x": 12,
+       "y": 110,
+       "content": "Rp 30.000",
+       "fontSize": 12,
+       "fontWeight": "500",
+       "fontFamily": "Instrument Sans",
+       "fill": "#6A6458"
+      }
+     ]
+    },
+    {
+     "type": "frame",
+     "id": "d4",
+     "name": "Mocha",
+     "x": 127,
+     "y": 400,
+     "width": 105,
+     "height": 142,
+     "fill": "#FFFFFF",
+     "cornerRadius": 18,
+     "layout": "none",
+     "clip": true,
+     "children": [
+      {
+       "type": "ellipse",
+       "id": "d4a",
+       "name": "Saucer",
+       "x": 20,
+       "y": 12,
+       "width": 65,
+       "height": 65,
+       "fill": "#E9DFCB"
+      },
+      {
+       "type": "ellipse",
+       "id": "d4b",
+       "name": "Cup",
+       "x": 29,
+       "y": 21,
+       "width": 47,
+       "height": 47,
+       "fill": "#FFFFFF"
+      },
+      {
+       "type": "ellipse",
+       "id": "d4c",
+       "name": "Coffee",
+       "x": 33,
+       "y": 25,
+       "width": 39,
+       "height": 39,
+       "fill": "#4E2C1C"
+      },
+      {
+       "type": "text",
+       "id": "d4n",
+       "name": "Mocha",
+       "x": 12,
+       "y": 86,
+       "content": "Mocha",
+       "fontSize": 12,
+       "fontWeight": "600",
+       "fontFamily": "Instrument Sans",
+       "fill": "#22201C"
+      },
+      {
+       "type": "text",
+       "id": "d4p",
+       "name": "Rp 29.000",
+       "x": 12,
+       "y": 110,
+       "content": "Rp 29.000",
+       "fontSize": 12,
+       "fontWeight": "500",
+       "fontFamily": "Instrument Sans",
+       "fill": "#6A6458"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "type": "frame",
+   "id": "bag",
+   "name": "Your bag",
+   "x": 264,
+   "y": 0,
+   "width": 250,
+   "height": 520,
+   "fill": "#F6EFE2",
+   "cornerRadius": 32,
+   "layout": "none",
+   "clip": true,
+   "children": [
+    {
+     "type": "text",
+     "id": "b0",
+     "name": "Your bag",
+     "x": 18,
+     "y": 28,
+     "content": "Your bag",
+     "fontSize": 20,
+     "fontWeight": "700",
+     "fontFamily": "Bricolage Grotesque",
+     "fill": "#22201C"
+    },
+    {
+     "type": "frame",
+     "id": "b1",
+     "name": "Palm sugar latte",
+     "x": 18,
+     "y": 82,
+     "width": 214,
+     "height": 64,
+     "fill": "#FFFFFF",
+     "cornerRadius": 18,
+     "layout": "none",
+     "clip": true,
+     "children": [
+      {
+       "type": "text",
+       "id": "b1n",
+       "name": "Palm sugar latte",
+       "x": 16,
+       "y": 14,
+       "content": "Palm sugar latte",
+       "fontSize": 13,
+       "fontWeight": "600",
+       "fontFamily": "Instrument Sans",
+       "fill": "#22201C"
+      },
+      {
+       "type": "text",
+       "id": "b1p",
+       "name": "Rp 28.000",
+       "x": 16,
+       "y": 34,
+       "content": "Rp 28.000",
+       "fontSize": 12,
+       "fontWeight": "500",
+       "fontFamily": "Instrument Sans",
+       "fill": "#6A6458"
+      }
+     ]
+    },
+    {
+     "type": "frame",
+     "id": "b2",
+     "name": "Matcha",
+     "x": 18,
+     "y": 154,
+     "width": 214,
+     "height": 64,
+     "fill": "#FFFFFF",
+     "cornerRadius": 18,
+     "layout": "none",
+     "clip": true,
+     "children": [
+      {
+       "type": "text",
+       "id": "b2n",
+       "name": "Matcha",
+       "x": 16,
+       "y": 14,
+       "content": "Matcha",
+       "fontSize": 13,
+       "fontWeight": "600",
+       "fontFamily": "Instrument Sans",
+       "fill": "#22201C"
+      },
+      {
+       "type": "text",
+       "id": "b2p",
+       "name": "Rp 30.000",
+       "x": 16,
+       "y": 34,
+       "content": "Rp 30.000",
+       "fontSize": 12,
+       "fontWeight": "500",
+       "fontFamily": "Instrument Sans",
+       "fill": "#6A6458"
+      }
+     ]
+    },
+    {
+     "type": "frame",
+     "id": "b3",
+     "name": "Pick up",
+     "x": 18,
+     "y": 226,
+     "width": 214,
+     "height": 72,
+     "fill": "#1F3D2E",
+     "cornerRadius": 18,
+     "layout": "none",
+     "clip": true,
+     "children": [
+      {
+       "type": "text",
+       "id": "b3n",
+       "name": "Pick up at",
+       "x": 16,
+       "y": 14,
+       "content": "Pick up at",
+       "fontSize": 12,
+       "fontWeight": "500",
+       "fontFamily": "Instrument Sans",
+       "fill": "#D9CDB8"
+      },
+      {
+       "type": "text",
+       "id": "b3p",
+       "name": "Serui, 18.30",
+       "x": 16,
+       "y": 34,
+       "content": "Serui, 18.30",
+       "fontSize": 15,
+       "fontWeight": "700",
+       "fontFamily": "Instrument Sans",
+       "fill": "#F6EFE2"
+      }
+     ]
+    },
+    {
+     "type": "frame",
+     "id": "b4",
+     "name": "Pay",
+     "x": 18,
+     "y": 446,
+     "width": 214,
+     "height": 52,
+     "fill": "#C98A4B",
+     "cornerRadius": 20,
+     "layout": "none",
+     "clip": true,
+     "children": [
+      {
+       "type": "text",
+       "id": "b4n",
+       "name": "Pay Rp 58.000",
+       "x": 58,
+       "y": 16,
+       "content": "Pay Rp 58.000",
+       "fontSize": 14,
+       "fontWeight": "700",
+       "fontFamily": "Instrument Sans",
+       "fill": "#22201C"
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}

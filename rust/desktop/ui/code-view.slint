@@ -1,12 +1,12 @@
-// The generated code of the Code panel, as CodeMirror draws it (`code-editor/CodeEditor.vue`,
-// `theme/code/editor.ts`): line numbers, the line last clicked, colours and wrapped lines.
+// The generated code of the Code panel: line numbers, the line last clicked, colours and wrapped lines.
 
 import { Lang } from "language.slint";
-import { Theme } from "shell-theme.slint";
-import { Code, CodeRunData, CodeNumberData, CodeBandData, CodeMarkData, CodeTipData } from "code-state.slint";
-export { Code, CodeRunData, CodeNumberData, CodeBandData, CodeMarkData, CodeTipData }
+import { Theme, Type, Radius, Shadow } from "theme.slint";
+import { Glyph, SmallText } from "parts/all.slint";
+import { Code, CodeRunData, CodeNumberData, CodeBandData, CodeMarkData, CodeTipData, CodeValueData } from "code-state.slint";
+export { Code, CodeRunData, CodeNumberData, CodeBandData, CodeMarkData, CodeTipData, CodeValueData }
 
-/// The arrow beside a line that folds (`foldGutter`): `1` folds it, `2` opens it.
+/// The arrow beside a line that folds: `1` folds it, `2` opens it.
 export component FoldArrow inherits Rectangle {
     in property <int> fold;
     in property <bool> active;
@@ -15,20 +15,16 @@ export component FoldArrow inherits Rectangle {
     accessible-role: button;
     accessible-label: root.fold == 2 ? Lang.t("native", "unfoldLine", "Unfold line") : Lang.t("native", "foldLine", "Fold line");
     accessible-action-default => { root.toggled(); }
-    Text {
-        x: 3px;
-        height: root.height;
-        text: root.fold == 2 ? "›" : "⌄";
-        vertical-alignment: center;
-        font-family: Theme.font-mono;
-        font-size: 12px;
-        color: root.active ? Theme.surface : Theme.muted;
-        accessible-role: none;
+    Glyph {
+        x: 1px;
+        size: 11px;
+        source: root.fold == 2 ? @image-url("icons/chevron-right.svg") : @image-url("icons/chevron-down.svg");
+        ink: root.active ? Theme.ink : Theme.ink-2;
     }
     TouchArea { mouse-cursor: pointer; clicked => { root.toggled(); } }
 }
 
-/// What stands for a folded part (`.cm-foldPlaceholder`).
+/// What stands for a folded part.
 export component FoldedPart inherits Rectangle {
     callback toggled();
     accessible-role: button;
@@ -38,15 +34,13 @@ export component FoldedPart inherits Rectangle {
         x: 1px;
         width: parent.width - 2px;
         height: 16px;
-        border-radius: 2.4px;
-        border-width: 1px;
-        border-color: #dddddd;
-        background: #eeeeee;
+        border-radius: Radius.node;
+        background: Theme.selected;
         Text {
             text: "…";
             font-family: Theme.font-mono;
-            font-size: 12px;
-            color: #888888;
+            font-size: Type.small;
+            color: Theme.ink-2;
             accessible-role: none;
         }
     }
@@ -55,7 +49,8 @@ export component FoldedPart inherits Rectangle {
 
 export component CodeView inherits Rectangle {
     in property <string> text;
-    property <length> line-height: 19.8px;
+    /// `LINE_HEIGHT` of `src/shell/code.rs`.
+    property <length> line-height: 24px;
     property <length> char-width: probe.preferred-width / 20;
     property <length> left: Code.gutter + 12.5px + 8px;
     property <string> measure: "\{self.width / 1px} \{self.height / 1px} \{self.char-width / 1px}";
@@ -96,7 +91,7 @@ export component CodeView inherits Rectangle {
         visible: false;
         text: "00000000000000000000";
         font-family: Theme.font-mono;
-        font-size: 12px;
+        font-size: Type.small;
         accessible-role: none;
     }
     keys := FocusScope {
@@ -110,18 +105,21 @@ export component CodeView inherits Rectangle {
             content-width: self.width;
             content-height: max(self.height, Code.lines * root.line-height + 20px);
             changed content-y => { root.report(); }
+            // The line last clicked shows while the code has the keyboard.
             Rectangle {
+                visible: keys.has-focus;
                 x: 0px;
                 y: 10px + Code.active-line * root.line-height;
                 height: Code.active-lines * root.line-height;
-                background: Theme.hover.transparentize(0.55);
+                background: Theme.selected.transparentize(0.6);
             }
             Rectangle {
+                visible: keys.has-focus;
                 x: 0px;
                 y: 10px + Code.active-line * root.line-height;
                 width: Code.gutter + 12.5px;
                 height: Code.active-lines * root.line-height;
-                background: Theme.hover;
+                background: Theme.selected.transparentize(0.6);
             }
             for band in Code.bands: Rectangle {
                 x: root.left + band.column * root.char-width;
@@ -139,13 +137,13 @@ export component CodeView inherits Rectangle {
                 horizontal-alignment: right;
                 vertical-alignment: center;
                 font-family: Theme.font-mono;
-                font-size: 12px;
-                color: number.active ? Theme.surface : Theme.muted;
+                font-size: Type.small;
+                color: number.active ? Theme.ink : Theme.ink-2;
                 accessible-role: none;
             }
             for mark in Code.marks: Rectangle {
                 x: root.left + mark.column * root.char-width;
-                y: 10px + mark.line * root.line-height + 14.5px;
+                y: 10px + mark.line * root.line-height + 18px;
                 width: mark.columns * root.char-width;
                 height: 3px;
                 clip: true;
@@ -165,15 +163,15 @@ export component CodeView inherits Rectangle {
                 wrap: no-wrap;
                 vertical-alignment: center;
                 font-family: Theme.font-mono;
-                font-size: 12px;
+                font-size: Type.small;
                 font-italic: run.kind == 5;
                 color: run.kind == 1 ? Theme.code-keyword
                     : run.kind == 2 ? Theme.code-tag
                     : run.kind == 3 ? Theme.code-string
                     : run.kind == 4 ? Theme.code-number
                     : run.kind == 5 ? Theme.code-comment
-                    : run.kind == 6 ? Theme.muted
-                    : Theme.surface;
+                    : run.kind == 6 ? Theme.ink-2
+                    : Theme.ink;
                 accessible-role: none;
             }
             touch := TouchArea {
@@ -222,9 +220,9 @@ export component CodeView inherits Rectangle {
         y: view.content-y + 10px + (root.tip-line + 1) * root.line-height;
         width: min(rows.preferred-width + 2px, root.width - 8px);
         height: rows.preferred-height + 2px;
-        border-radius: 6px;
+        border-radius: Radius.row;
         border-width: 1px;
-        border-color: Theme.border;
+        border-color: Theme.line;
         background: Theme.panel;
         clip: true;
         rows := VerticalLayout {
@@ -232,7 +230,7 @@ export component CodeView inherits Rectangle {
             y: 1px;
             width: parent.width - 2px;
             for tip in Code.tips: HorizontalLayout {
-                Rectangle { width: 5px; background: tip.error ? #dd1111 : #ffa500; }
+                Rectangle { width: 5px; background: tip.error ? Theme.danger : Theme.warning; }
                 HorizontalLayout {
                     padding-left: 8px;
                     padding-right: 6px;
@@ -241,9 +239,8 @@ export component CodeView inherits Rectangle {
                     Text {
                         text: tip.text;
                         wrap: word-wrap;
-                        font-size: 12px;
-                        letter-spacing: Theme.tracking;
-                        color: Theme.surface;
+                        font-size: Type.small;
+                        color: Theme.ink;
                         accessible-role: AccessibleRole.text;
                     }
                 }

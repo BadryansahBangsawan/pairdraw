@@ -1,10 +1,10 @@
 ---
 layout: page
-navbar: false
+tone: paper
 sidebar: false
 aside: false
 title: Pairdraw — Éditeur de design open source
-description: Une alternative open source à Figma, compatible avec les fichiers .fig, avec AI intégrée et automatisation complète.
+description: Pairdraw est un éditeur de design pour vous et l’agent de code que vous utilisez déjà. Open source, il ouvre les fichiers .fig de Figma et tourne sur votre ordinateur.
 ---
 
 <script setup>

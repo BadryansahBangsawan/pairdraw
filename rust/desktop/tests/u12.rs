@@ -115,6 +115,13 @@ fn center(label: &str) -> (f32, f32) {
     find(label).0
 }
 
+/// Shows a part of the properties that stands behind the "..." menu.
+fn show_part(id: &str) {
+    let shell = headless_shell().expect("shell");
+    shell.borrow_mut().toggle_part(id);
+    wait(50);
+}
+
 /// The boxes of the controls with this label that are on screen: left, top, width, height.
 fn boxes(label: &str) -> Vec<(f32, f32, f32, f32)> {
     let window = headless_window().expect("window");
@@ -213,13 +220,13 @@ fn undo() {
 fn tooltips_open_hop_and_close() {
     let window = open("tips");
     let tips = window.global::<Tips>();
-    let (first, second) = (center("Settings"), center("New file"));
+    let (first, second) = (center("Home"), center("New file"));
     move_to(first.0, first.1);
     wait(380);
     assert!(!tips.get_open(), "a tooltip waits 400 ms");
     wait(40);
     assert!(tips.get_open());
-    assert_eq!(tips.get_label(), "Settings");
+    assert_eq!(tips.get_label(), "Home");
 
     // A neighbour's opens at once.
     move_to(second.0, second.1);
@@ -362,11 +369,12 @@ fn number_fields_scrub_step_and_restore() {
 
     // Limits: opacity stops at 100 and 0.
     // The field, not the text over it.
+    show_part("look");
     window.global::<Panels>().set_design_scroll(-200.0);
     wait(20);
     let field = boxes("Opacity")
         .into_iter()
-        .find(|found| found.3 == 28.0)
+        .find(|found| found.3 == 36.0)
         .expect("opacity field");
     let (ox, oy) = (field.0 + 40.0, field.1 + 14.0);
     press(ox, oy);
@@ -584,12 +592,17 @@ fn the_sidebar_and_the_pages_split_resize() {
     let pan = || app.borrow().viewport.pan_x;
     let start = pan();
     let ((x, _), (thick, _)) = find("Resize sidebar");
-    assert_eq!((x, thick), (266.0, 8.0));
+    // The edge of the card, 16 px from the window and 256 wide.
+    assert_eq!((x, thick), (274.0, 8.0));
     let y = 400.0;
     press(x, y);
     move_to(x + 60.0, y);
     assert_eq!(side.get_sidebar_width(), 326.0);
-    assert_eq!(pan(), start - 60.0, "the drawing stays where it is");
+    assert_eq!(
+        pan(),
+        start,
+        "the canvas lies under the panel and does not move"
+    );
     move_to(x + 500.0, y);
     assert_eq!(side.get_sidebar_width(), 490.0);
     move_to(170.0, y);
@@ -598,9 +611,9 @@ fn the_sidebar_and_the_pages_split_resize() {
     // Below half the smallest width it closes, and the same drag opens it again.
     move_to(60.0, y);
     assert!(!panels.get_open());
-    move_to(320.0, y);
+    move_to(328.0, y);
     assert!(panels.get_open());
-    release(320.0, y);
+    release(328.0, y);
     assert_eq!(side.get_sidebar_width(), 320.0);
     let stored = |key: &str| {
         headless_shell()
@@ -617,10 +630,10 @@ fn the_sidebar_and_the_pages_split_resize() {
         r#"{"layers":320,"chat":330}"#
     );
 
-    // Another window closes and opens it: the canvas gives and takes its width, not the default.
+    // Another window closes and opens it, and the drawing stays.
     let pan_open = pan();
     let shell = headless_shell().expect("shell");
-    for (open, moved) in [(false, 320.0), (true, 0.0)] {
+    for open in [false, true] {
         let mut shell = shell.borrow_mut();
         {
             let mut workspace = shell.workspace.borrow_mut();
@@ -633,17 +646,21 @@ fn the_sidebar_and_the_pages_split_resize() {
         shell.reload_shared_settings();
         drop(shell);
         assert_eq!(panels.get_open(), open);
-        assert_eq!(pan(), pan_open + moved);
+        assert_eq!(pan(), pan_open);
     }
 
     // At its narrowest the Design panel's controls still end inside the card.
-    panels.invoke_choose_view("design".into());
-    let handle = find("Resize sidebar").0.0;
+    let handle = find("Resize properties").0.0;
     press(handle, y);
-    move_to(190.0, y);
-    release(190.0, y);
-    assert_eq!(side.get_sidebar_width(), 210.0);
+    move_to(handle + 60.0, y);
+    release(handle + 60.0, y);
+    let frame = window.global::<pairdraw_desktop::Frame>();
+    assert_eq!(frame.get_right_width(), 240.0);
+    let card = (1280.0 - 16.0 - 240.0, 1280.0 - 16.0);
     panels.invoke_action("fill-add".into());
+    for part in ["place", "look"] {
+        show_part(part);
+    }
     for label in ["Rotation", "Width", "Opacity", "Remove fill"] {
         let mut seen = 0;
         for page in 0_u8..20 {
@@ -652,7 +669,7 @@ fn the_sidebar_and_the_pages_split_resize() {
             for (left, _, width, _) in boxes(label) {
                 seen += 1;
                 assert!(
-                    left >= 10.0 && left + width <= 198.5,
+                    left >= card.0 && left + width <= card.1,
                     "{label} spans {left} to {}",
                     left + width
                 );
@@ -668,8 +685,12 @@ fn the_sidebar_and_the_pages_split_resize() {
     assert_eq!(side.get_pages_share(), 30.0);
     let ((px, py), _) = find("Resize pages and layers");
     press(px, py);
+    // One page takes less than its share: the drag starts where the handle stands.
+    let start = side.get_pages_share();
     move_to(px, py + 50.0);
-    assert!(side.get_pages_share() > 35.0);
+    let one = side.get_pages_share();
+    move_to(px, py + 100.0);
+    assert!(one < start && side.get_pages_share() > one + 5.0);
     move_to(px, py + 700.0);
     assert_eq!(side.get_pages_share(), 60.0);
     release(px, py + 700.0);
@@ -704,6 +725,7 @@ fn arrow_keys_move_in_the_alignment_grid() {
                 .map(|a| a.as_str().to_owned()),
         )
     };
+    show_part("layout");
     let first = scroll_to("Align top, Align left", 1)[0];
     click(first.0 + first.2 / 2.0, first.1 + first.3 / 2.0);
     assert_eq!(panels.get_layout_align_cell(), 0);

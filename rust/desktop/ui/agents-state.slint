@@ -1,0 +1,243 @@
+// What the agents' parts show and what a person does with them: `src/shell/agents/` fills it from the engine
+// (`app-presence`, `app-agent-steps`). Places are in the document (`x`, `y` in its pixels) unless a name says otherwise.
+
+/// An agent in the panel. `agent` is its brand's id (`Agents`), empty for an unknown client.
+export struct AgentRowData {
+    session: string,
+    agent: string,
+    name: string,
+    /// Where it works, and how many steps it made.
+    place: string,
+    /// The same as one line: "Writing in Detail", "Finished Checkout 18.04".
+    line: string,
+    /// What it does, in one word.
+    state: string,
+    working: bool,
+    waiting: bool,
+    lost: bool,
+    paused: bool,
+    /// Its steps can be played back.
+    steps: bool,
+}
+
+export struct AgentStepData {
+    id: string,
+    /// "made", "placed", "wrote", "changed", "moved", "removed", "read", "frame" or "now".
+    kind: string,
+    text: string,
+    detail: string,
+    /// In playback, the time since its first step.
+    time: string,
+    can-undo: bool,
+    undone: bool,
+}
+
+/// How much of today's layers an agent drew: `from` and `share` of the bar, 0 to 1.
+export struct AgentShareData {
+    agent: string,
+    name: string,
+    count: int,
+    from: float,
+    share: float,
+}
+
+/// A pointer on the canvas.
+export struct AgentMarkData {
+    session: string,
+    agent: string,
+    name: string,
+    work: string,
+    thinking: bool,
+    resting: bool,
+    lost: bool,
+    x: float,
+    y: float,
+    trail: bool,
+    from-x: float,
+    from-y: float,
+}
+
+/// A layer an agent works at: dashed while it only heads there.
+export struct AgentOutlineData {
+    agent: string,
+    x: float,
+    y: float,
+    width: float,
+    height: float,
+    radius: float,
+    planned: bool,
+    writing: bool,
+    lost: bool,
+}
+
+/// An agent that works out of view, at its place in the window.
+export struct AgentEdgeData {
+    session: string,
+    agent: string,
+    name: string,
+    place: string,
+    x: length,
+    y: length,
+    angle: angle,
+}
+
+export struct AgentChoiceData {
+    label: string,
+    picture: image,
+    has-picture: bool,
+}
+
+export struct AgentSaidData {
+    question: string,
+    answer: string,
+}
+
+/// A step on the curve of the playback bar.
+export struct AgentNodeData {
+    index: int,
+    text: string,
+    passed: bool,
+    now: bool,
+}
+
+/// An agent that can be plugged in.
+export struct AgentClientData {
+    id: string,
+    agent: string,
+    name: string,
+    detail: string,
+    on: bool,
+    busy: bool,
+    /// It is not on this Mac or its file is the person's own: a command to copy instead of a switch.
+    manual: bool,
+    copied: bool,
+}
+
+export global AgentsUi {
+    // --- The panel.
+    in-out property <[AgentRowData]> rows;
+    /// The first three of them, beside the document's actions.
+    in-out property <[AgentRowData]> logos;
+    /// The session whose steps are shown; empty for none.
+    in-out property <string> chosen;
+    in-out property <string> chosen-agent;
+    in-out property <string> steps-title;
+    in-out property <string> steps-span;
+    in-out property <[AgentStepData]> steps;
+    in-out property <string> undo-all-text;
+    in-out property <bool> any-working;
+    in-out property <bool> all-paused;
+    in-out property <int> today;
+    in-out property <[AgentShareData]> shares;
+    /// The session that dropped out with steps to keep or to undo, and the words of both buttons.
+    in-out property <string> lost;
+    in-out property <string> keep-text;
+    in-out property <string> undo-lost-text;
+    /// Why agents cannot connect; empty when they can.
+    in-out property <string> trouble;
+    in-out property <bool> trouble-copied;
+    in-out property <bool> trouble-busy;
+
+    callback choose(/* session */ string);
+    callback undo-step(/* id */ string);
+    callback undo-all(/* session */ string);
+    callback keep(/* session */ string);
+    callback pause(/* session */ string);
+    callback pause-all();
+    callback play-back(/* session */ string);
+    callback reconnect(/* session */ string);
+    callback try-again();
+    callback copy-trouble();
+
+    // --- The island: "work", "follow", "wait", "left", "replay" or nothing.
+    in-out property <string> island;
+    in-out property <string> island-session;
+    in-out property <string> island-agent;
+    in-out property <string> island-title;
+    in-out property <string> island-detail;
+    in-out property <bool> island-paused;
+    /// The steps it said it will make; 0 when it did not say.
+    in-out property <int> plan-total;
+    in-out property <int> plan-done;
+    callback follow(/* session */ string);
+    callback stop-following();
+
+    // --- On the canvas.
+    in-out property <[AgentMarkData]> marks;
+    in-out property <[AgentOutlineData]> outlines;
+    in-out property <[AgentEdgeData]> edges;
+    /// The brand of the agent the view follows; `following` is off when there is none.
+    in-out property <bool> following;
+    in-out property <string> followed-agent;
+    callback fly-to(/* session */ string);
+
+    // --- The question.
+    in-out property <string> question;
+    in-out property <string> question-id;
+    in-out property <string> question-agent;
+    in-out property <string> question-name;
+    in-out property <[AgentChoiceData]> choices;
+    in-out property <float> question-x;
+    in-out property <float> question-y;
+    /// It is about a layer: the card stands beside `question-x`, `question-y`; else in the middle.
+    in-out property <bool> question-placed;
+    in-out property <string> asked-for;
+    in-out property <string> wait-text;
+    in-out property <bool> wait-decides: true;
+    in-out property <[AgentSaidData]> said;
+    in-out property <string> next-agent;
+    in-out property <string> next-text;
+    /// The person turned to it: its card at the right is open, and the answer has the keys.
+    in-out property <bool> answering;
+    /// Counts up to give the answer field the keys.
+    in-out property <int> answer-focus;
+    callback turn-to-question();
+    callback answer(/* choice */ int);
+    callback answer-text(string);
+    callback let-it-decide();
+    callback close-question();
+    callback choose-wait(/* it decides */ bool);
+
+    // --- Playback.
+    in-out property <bool> replay;
+    in-out property <string> replay-agent;
+    in-out property <string> replay-title;
+    in-out property <string> replay-range;
+    in-out property <string> replay-span;
+    in-out property <[AgentStepData]> replay-steps;
+    in-out property <[AgentNodeData]> nodes;
+    in-out property <int> replay-at;
+    in-out property <bool> playing;
+    in-out property <int> speed: 1;
+    in-out property <bool> shows-now;
+    in-out property <float> compare-x;
+    in-out property <float> compare-y;
+    in-out property <bool> can-go-back;
+    callback replay-show(/* index */ int);
+    callback replay-toggle();
+    callback replay-speed();
+    callback replay-now(bool);
+    callback replay-back();
+    callback replay-close();
+    callback replay-pan(length, length);
+
+    // --- Plugging in: 0 closed, 1 choose, 2 waiting for it, 3 it is here.
+    in-out property <int> plug;
+    in-out property <[AgentClientData]> clients;
+    in-out property <string> plug-agent;
+    in-out property <string> plug-name;
+    in-out property <string> plug-prompt;
+    in-out property <bool> prompt-copied;
+    in-out property <bool> may-draw: true;
+    in-out property <bool> only-selection;
+    callback open-plug();
+    callback close-plug();
+    callback plug-toggled(/* id */ string, bool);
+    callback plug-copy(/* id */ string);
+    callback plug-other();
+    callback copy-prompt();
+    callback plug-back();
+    callback set-may-draw(bool);
+    callback set-only-selection(bool);
+    callback watch();
+}

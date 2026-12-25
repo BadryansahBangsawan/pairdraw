@@ -15,7 +15,7 @@ use scene_graph::types::{
 };
 use slint::{ComponentHandle as _, SharedString};
 
-use super::language::native;
+use super::language::{native, tr_count};
 use super::panels::{num, selected_texts, shared, sync_rows};
 use super::{Shell, locale, text_or};
 use crate::web_fonts;
@@ -41,8 +41,11 @@ const DEFAULT_STYLES: [&str; 6] = [
     "Italic",
     "Bold Italic",
 ];
-const ROW_HEIGHT: f32 = 36.0;
-const LIST_HEIGHT: f32 = 288.0;
+/// A row of the font list and how high the list may stand, as `fonts.slint` draws them.
+const ROW_HEIGHT: f32 = 52.0;
+const LIST_HEIGHT: f32 = 312.0;
+/// Beside the properties, not at a field.
+const BESIDE_PANEL: f32 = -1.0;
 
 // -- faces ----------------------------------------------------------------------------------------
 
@@ -174,6 +177,106 @@ struct Issue {
     layers: Vec<JsString>,
 }
 
+/// How a family is used in the document: its weights and the layers that hold it.
+#[derive(Clone, Debug, Default, PartialEq)]
+struct FileFont {
+    family: String,
+    weights: Vec<(i64, bool)>,
+    layers: usize,
+}
+
+/// The families the document's texts use, the most used first.
+fn file_fonts(graph: &scene_graph::scene::Graph) -> Vec<FileFont> {
+    let mut found: Vec<FileFont> = Vec::new();
+    let is_text = |node: &&SceneNode| {
+        node.type_
+            .value()
+            .is_some_and(|kind| kind.as_str() == "TEXT")
+    };
+    for node in graph.nodes().filter(is_text) {
+        let own = family_of(node);
+        let weight = node.font_weight.value().copied().unwrap_or(400.0);
+        let italic = node.italic.value().copied().unwrap_or(false);
+        let mut faces = vec![(own.clone(), weight, italic)];
+        for run in node.style_runs.value().into_iter().flatten() {
+            faces.push((
+                run.style
+                    .font_family
+                    .value()
+                    .map_or_else(|| own.clone(), JsString::spelled),
+                run.style.font_weight.value().copied().unwrap_or(weight),
+                run.style.italic.value().copied().unwrap_or(italic),
+            ));
+        }
+        let mut counted: Vec<String> = Vec::new();
+        for (family, weight, italic) in faces {
+            let at = found
+                .iter()
+                .position(|font| font.family == family)
+                .unwrap_or_else(|| {
+                    found.push(FileFont {
+                        family: family.clone(),
+                        ..FileFont::default()
+                    });
+                    found.len() - 1
+                });
+            let face = (weight as i64, italic);
+            if !found[at].weights.contains(&face) {
+                found[at].weights.push(face);
+            }
+            if !counted.contains(&family) {
+                found[at].layers += 1;
+                counted.push(family);
+            }
+        }
+    }
+    found.sort_by(|a, b| {
+        b.layers
+            .cmp(&a.layers)
+            .then_with(|| a.family.cmp(&b.family))
+    });
+    found
+}
+
+/// The families the list shows: what the filter and the search leave. Those of the file stand first in `file`; a
+/// search puts the one it names first, then those it begins.
+fn listed_fonts(
+    families: &[(String, String)],
+    in_file: &[FileFont],
+    filter: &str,
+    query: &str,
+) -> Vec<(String, String)> {
+    let term = query.trim().to_lowercase();
+    let mut listed: Vec<(String, String)> = families
+        .iter()
+        .filter(|(family, _)| family.to_lowercase().contains(&term))
+        .filter(|(_, source)| match filter {
+            "mac" => source == "LOCAL",
+            "online" => source != "LOCAL" && source != "BUNDLED",
+            _ => true,
+        })
+        .cloned()
+        .collect();
+    let of_file = |family: &str| in_file.iter().position(|font| font.family == family);
+    if term.is_empty() {
+        if filter == "file" {
+            listed.sort_by_key(|(family, _)| of_file(family).unwrap_or(usize::MAX));
+        }
+    } else {
+        listed.sort_by_key(|(family, _)| {
+            let family = family.to_lowercase();
+            if family == term {
+                0
+            } else if family.starts_with(&term) {
+                1
+            } else {
+                2
+            }
+        });
+    }
+    listed
+}
+
 /// The state of the font controls (`shell/fonts.rs`).
 #[derive(Default)]
 pub struct FontsUiState {
@@ -181,6 +284,9 @@ pub struct FontsUiState {
     features: HashMap<(String, u64), Option<Vec<String>>>,
     pick_for: PickFor,
     families: Vec<(String, String)>,
+    in_file: Vec<FileFont>,
+    /// `file`, `mac` or `online`.
+    filter: String,
     query: String,
     listed: Vec<(String, String)>,
     highlighted: Option<usize>,
@@ -657,6 +763,19 @@ fn counted(one: &str, many: &str, fallback_one: &str, fallback_many: &str, count
     }
 }
 
+fn counted_native(key: &str, count: usize, one: &str, many: &str) -> String {
+    tr_count("native", key, count, one, many)
+}
+
+/// Where a family that the file does not use comes from.
+fn source_name(source: &str) -> &'static str {
+    match source {
+        "LOCAL" => "Mac",
+        "BUNDLED" => "Pairdraw",
+        _ => native("fontsOnline"),
+    }
+}
+
 fn say(key: &str, fallback: &str) -> SharedString {
     text_or("fonts", key, fallback).into()
 }
@@ -1015,17 +1134,22 @@ impl Shell {
     // -- the font list --------------------------------------------------------------------------
 
     pub(super) fn open_fonts(&mut self, y: f32) {
-        self.open_font_list(PickFor::Selection, 22.0, y);
+        self.open_font_list(PickFor::Selection, BESIDE_PANEL, y);
     }
 
     fn open_font_list(&mut self, pick_for: PickFor, x: f32, y: f32) {
         let Some(window) = self.window() else { return };
         web_fonts::ask_catalogs();
         let families = font_families();
+        let in_file = self
+            .with_app(|app| file_fonts(app.document.graph()))
+            .unwrap_or_default();
         {
             let mut state = self.fonts.borrow_mut();
             state.pick_for = pick_for;
             state.families = families;
+            state.in_file = in_file;
+            "file".clone_into(&mut state.filter);
             state.query.clear();
         }
         let ui = window.global::<Fonts>();
@@ -1101,25 +1225,7 @@ impl Shell {
     /// The families the search leaves: the one it names, then those it begins, then the rest.
     fn list_fonts(&self) {
         let mut state = self.fonts.borrow_mut();
-        let term = state.query.trim().to_lowercase();
-        let mut listed: Vec<(String, String)> = state
-            .families
-            .iter()
-            .filter(|(family, _)| family.to_lowercase().contains(&term))
-            .cloned()
-            .collect();
-        if !term.is_empty() {
-            listed.sort_by_key(|(family, _)| {
-                let family = family.to_lowercase();
-                if family == term {
-                    0
-                } else if family.starts_with(&term) {
-                    1
-                } else {
-                    2
-                }
-            });
-        }
+        let listed = listed_fonts(&state.families, &state.in_file, &state.filter, &state.query);
         state.listed = listed;
     }
 
@@ -1129,20 +1235,88 @@ impl Shell {
         let state = self.fonts.borrow();
         let current = self.chosen_family(&state);
         let first = (-ui.get_scroll() / ROW_HEIGHT).floor().max(1.0) as usize - 1;
+        let used = |family: &str| state.in_file.iter().find(|font| font.family == family);
+        // The line under the file's own; a list without any has none.
+        let first_other = (state.filter == "file" && state.query.trim().is_empty())
+            .then(|| {
+                state
+                    .listed
+                    .iter()
+                    .position(|(family, _)| used(family).is_none())
+            })
+            .flatten()
+            .filter(|at| *at > 0);
         let rows: Vec<FontRowData> = state
             .listed
             .iter()
             .enumerate()
             .skip(first)
-            .take(11)
+            .take((LIST_HEIGHT / ROW_HEIGHT) as usize + 3)
             .map(|(index, (family, source))| FontRowData {
                 family: family.into(),
                 source: source.into(),
+                detail: match used(family).filter(|_| state.filter == "file") {
+                    Some(font) => {
+                        let weights = counted_native(
+                            "fontWeights",
+                            font.weights.len(),
+                            "{count} weight",
+                            "{count} weights",
+                        );
+                        let layers = counted_native(
+                            "toolLayerCount",
+                            font.layers,
+                            "{count} layer",
+                            "{count} layers",
+                        );
+                        format!("{weights}, {layers}")
+                    }
+                    None => source_name(source).to_owned(),
+                }
+                .into(),
+                divided: first_other == Some(index),
                 selected: *family == current,
                 index: i32::try_from(index).unwrap_or(i32::MAX),
             })
             .collect();
         ui.set_total(i32::try_from(state.listed.len()).unwrap_or(i32::MAX));
+        ui.set_filter(state.filter.as_str().into());
+        let families =
+            app_design_extras::text::format_number(state.families.len() as f64, &locale());
+        ui.set_search_label(
+            native("searchFontsCount")
+                .replace("{count}", &families)
+                .into(),
+        );
+        let mut missing: Vec<&str> = Vec::new();
+        for issue in &state.issues {
+            if !missing.contains(&issue.family.as_str()) {
+                missing.push(&issue.family);
+            }
+        }
+        ui.set_missing_name(match missing.as_slice() {
+            [] => SharedString::new(),
+            [one] => native("fontIsMissing").replace("{font}", one).into(),
+            many => native("fontsAreMissing")
+                .replace("{count}", &many.len().to_string())
+                .into(),
+        });
+        let mut layers: Vec<&JsString> = state
+            .issues
+            .iter()
+            .flat_map(|issue| &issue.layers)
+            .collect();
+        layers.sort();
+        layers.dedup();
+        ui.set_missing_layers(
+            counted_native(
+                "toolLayerCount",
+                layers.len(),
+                "{count} layer",
+                "{count} layers",
+            )
+            .into(),
+        );
         ui.set_highlighted(state.highlighted.map_or(-1, |at| at as i32));
         let none = state.families.is_empty();
         ui.set_empty_label(
@@ -1179,6 +1353,25 @@ impl Shell {
             let mut state = self.fonts.borrow_mut();
             state.highlighted = (!state.listed.is_empty()).then_some(0);
         }
+        if let Some(window) = self.window() {
+            window.global::<Fonts>().set_scroll(0.0);
+        }
+        self.show_font_rows();
+    }
+
+    fn filter_fonts(&mut self, filter: &str) {
+        {
+            let mut state = self.fonts.borrow_mut();
+            // The filter that is on goes off to the usual list.
+            let next = if state.filter == filter {
+                "file"
+            } else {
+                filter
+            };
+            next.clone_into(&mut state.filter);
+        }
+        self.list_fonts();
+        self.fonts.borrow_mut().highlighted = None;
         if let Some(window) = self.window() {
             window.global::<Fonts>().set_scroll(0.0);
         }
@@ -1689,6 +1882,8 @@ pub(super) fn install(window: &MainWindow, shell: &Rc<RefCell<Shell>>) {
         .set_font_feature(&tag, on));
     on!(on_query_edited, |shell, query| shell
         .font_query_edited(&query));
+    on!(on_filter_chosen, |shell, filter| shell
+        .filter_fonts(&filter));
     on!(on_scrolled, |shell| shell.show_font_rows());
     on!(on_hover, |shell, index| shell.hover_font(index));
     on!(on_move, |shell, step| shell.move_font(step));
@@ -1712,6 +1907,9 @@ pub(super) fn apply_labels(window: &MainWindow) {
     ui.set_more_label(text_or("panels", "moreFontFeatures", "More font features").into());
     ui.set_search_label(text_or("panels", "searchFonts", "Search fonts…").into());
     ui.set_replace_label(say("replaceFonts", "Replace fonts"));
+    ui.set_replace_short(native("fontReplaceShort").into());
+    ui.set_file_label(text_or("panels", "iconsInFile", "In this file").into());
+    ui.set_online_label(native("fontsOnline").into());
     ui.set_select_label(say("selectAffectedLayers", "Select layers"));
     ui.set_retry_label(say("retry", "Retry fonts"));
     ui.set_expand_label(say("expandIssues", "Show font issues"));
@@ -1770,5 +1968,37 @@ mod tests {
         let tags = font_feature_tags(inter.data).expect("GSUB");
         assert!(tags.iter().any(|tag| tag == "TNUM"), "{tags:?}");
         assert_eq!(font_feature_tags(b"not a font"), None);
+    }
+
+    fn family(name: &str, source: &str) -> (String, String) {
+        (name.to_owned(), source.to_owned())
+    }
+
+    #[test]
+    fn the_list_starts_with_the_fonts_of_the_file() {
+        let families = [
+            family("Arial", "LOCAL"),
+            family("Geist Mono", "GOOGLE"),
+            family("Inter", "BUNDLED"),
+        ];
+        let in_file = [FileFont {
+            family: "Inter".to_owned(),
+            ..FileFont::default()
+        }];
+        let names = |filter: &str, query: &str| -> Vec<String> {
+            listed_fonts(&families, &in_file, filter, query)
+                .into_iter()
+                .map(|(name, _)| name)
+                .collect()
+        };
+        assert_eq!(names("file", ""), ["Inter", "Arial", "Geist Mono"]);
+        assert_eq!(names("mac", ""), ["Arial"]);
+        assert_eq!(names("online", ""), ["Geist Mono"]);
+        assert_eq!(
+            names("file", "i"),
+            ["Inter", "Arial", "Geist Mono"],
+            "a search looks everywhere"
+        );
+        assert!(names("mac", "geist").is_empty());
     }
 }

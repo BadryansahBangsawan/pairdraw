@@ -5,7 +5,7 @@ use std::cell::RefCell;
 use std::rc::Rc;
 use std::time::Duration;
 
-use pairdraw_desktop::{App, ContextMenuUi, MainWindow, Panels, shell};
+use pairdraw_desktop::{App, ContextMenuUi, Frame, MainWindow, Panels, shell};
 use scene_graph::types::{JsString, NodePatch, decode_node_patch};
 use slint::platform::{PointerEventButton, WindowEvent};
 use slint::{ComponentHandle as _, LogicalPosition, Model as _};
@@ -49,6 +49,10 @@ fn stage(app: &mut App, name: &str) -> Result<(Vec<JsString>, (f32, f32)), Strin
             .add_page(&JsString::from("Archive"))
             .map(|_| ())
     };
+    // The canvas fills the window now: the view is moved by where it started before (266, 44), so that
+    // every layer of a state lies where the menu is asked for, between the panels.
+    (app.viewport.pan_x, app.viewport.pan_y) = (266.0, 44.0);
+    app.sync_view();
     let mut selected = Vec::new();
     let at = match name {
         "empty" => (566.0, 344.0),
@@ -226,11 +230,20 @@ pub fn row_middle(window: &MainWindow, label: &str) -> Option<(f32, f32)> {
         .find(|row| said.contains(&row.label.to_string()))?;
     Some((
         ui.get_menu_x() + ui.get_menu_width() / 2.0,
-        ui.get_menu_y() + 6.0 + row.top + 12.0,
+        ui.get_menu_y() + 7.0 + row.top + 18.0,
     ))
 }
 
-pub fn show(shell: &Rc<RefCell<shell::Shell>>, name: &str) -> Result<(), String> {
+/// Where a row of the left panel stands, at the given place across.
+fn row_of(window: &MainWindow, x: f32, label: &str) -> Result<(f32, f32), String> {
+    let row = pairdraw_desktop::shot_labels::labelled(window, label)
+        .find(|row| row.size().height > 0.0)
+        .ok_or_else(|| format!("no row {label}"))?;
+    Ok((x, row.absolute_position().y + row.size().height / 2.0))
+}
+
+/// Opens the menu of a state; gives where the right button went down.
+pub fn show(shell: &Rc<RefCell<shell::Shell>>, name: &str) -> Result<(f32, f32), String> {
     let window = pairdraw_desktop::headless_window().ok_or_else(|| "no window".to_owned())?;
     let app = pairdraw_desktop::headless_app().ok_or_else(|| "no app".to_owned())?;
     window.set_show_actions(true);
@@ -238,8 +251,19 @@ pub fn show(shell: &Rc<RefCell<shell::Shell>>, name: &str) -> Result<(), String>
     let (selected, at) = stage(&mut app.borrow_mut(), name)?;
     app.borrow_mut().editor.set_selected_ids(selected);
     shell.borrow_mut().refresh_panels(true);
+    // The properties stand over the window's lower right corner: that state folds them away.
+    let frame = window.global::<Frame>();
+    if frame.get_right_open() == matches!(name, "corner" | "corner-sub") {
+        frame.invoke_toggle_right();
+    }
     wait(20);
+    let at = match name {
+        "layers" | "layers-three" => row_of(&window, at.0, "Card background")?,
+        "pages" | "pages-two" | "pages-hover" => row_of(&window, at.0, "Page 1")?,
+        _ => at,
+    };
     click(&window, at, PointerEventButton::Right);
+    let pointer = at;
     let over = match name {
         "sub-copy-paste-as" | "corner-sub" => Some("Copy/Paste as"),
         "sub-move-to-page" => Some("Move to page"),
@@ -255,5 +279,5 @@ pub fn show(shell: &Rc<RefCell<shell::Shell>>, name: &str) -> Result<(), String>
         hover(&window, at);
         wait(150);
     }
-    Ok(())
+    Ok(pointer)
 }

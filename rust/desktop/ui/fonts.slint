@@ -1,591 +1,373 @@
-// The font controls: the OpenType switches of Typography (`TypographySection.vue`), the font list
-// (`font-picker/FontPicker.vue`), the banner of missing fonts (`font-status/FontStatusBanner.vue`)
-// and Replace fonts (`fonts/ReplaceFontsDialog.vue`).
+// The font controls: the OpenType switches of Typography, the font list with its samples, the notice of missing fonts
+// and Replace fonts. `src/shell/fonts.rs` fills them.
 
 import { Lang } from "language.slint";
-import { Theme } from "shell-theme.slint";
-import { Tokens } from "theme.slint";
+import {
+    Theme, Type, Radius, Space, Shadow, Press, BodyText, StrongText, SmallText, Glyph, Line, Button, ButtonKind, RoundButton, TextLink,
+    SearchField, Switch, Checkbox, Chip, FloatingCard, Select, Dialog, DialogHead, DialogButtons, PictureTile
+} from "parts/all.slint";
 import { Tip } from "tooltip.slint";
-import { U9Button } from "u9.slint";
-import { KitCheckbox, KitDialog, KitRule, KitSelect, KitSwitch } from "kit.slint";
+import { Frame } from "frame.slint";
 import { Fonts, FontFeatureData, FontRowData, FontIssueData, FontReplaceRowData } from "fonts-state.slint";
 export { Fonts, FontFeatureData, FontRowData, FontIssueData, FontReplaceRowData }
 
 component FeatureRow inherits Rectangle {
     in property <FontFeatureData> feature;
-    height: 16.5px;
-    Text {
-        x: 0px;
-        width: parent.width - 34px;
-        height: 100%;
-        text: root.feature.label;
-        vertical-alignment: center;
-        overflow: elide;
-        font-size: 11px;
-        letter-spacing: Theme.tracking;
-        color: Theme.muted;
-        accessible-role: none;
-    }
-    touch := TouchArea {
+    height: 32px;
+    TouchArea {
         mouse-cursor: pointer;
         clicked => { Fonts.set-feature(root.feature.tag, root.feature.state != 1); }
     }
-    KitSwitch {
-        x: parent.width - self.width;
-        y: 0px;
-        label: root.feature.label;
-        state: root.feature.state;
-        hovered: touch.has-hover;
-        toggled(on) => { Fonts.set-feature(root.feature.tag, on); }
+    HorizontalLayout {
+        spacing: 8px;
+        BodyText { horizontal-stretch: 1; text: root.feature.label; }
+        VerticalLayout {
+            alignment: center;
+            Switch {
+                label: root.feature.label;
+                checked: root.feature.state == 1;
+                mixed: root.feature.state == 2;
+                toggled(on) => { Fonts.set-feature(root.feature.tag, on); }
+            }
+        }
     }
 }
 
 /// The switches under Typography: the common ones, then the font's own once unfolded.
 export component FontFeatures inherits VerticalLayout {
-    spacing: 10px;
-    // `pt-3` under the rule: 2 px more than the rows' spacing.
-    Rectangle {
-        height: 3px;
-        Rectangle { y: 0px; height: 1px; background: Theme.border; }
-    }
+    spacing: 2px;
     for feature in Fonts.common: FeatureRow { feature: feature; }
-    if Fonts.own.length > 0: more := Rectangle {
-        height: 16.5px;
-        accessible-role: button;
-        accessible-label: Fonts.more-label;
+    if Fonts.own.length > 0: more := Press {
+        height: 32px;
+        border-radius: Radius.row;
+        label: Fonts.more-label;
         accessible-expandable: true;
         accessible-expanded: Fonts.own-open;
-        accessible-action-default => { Fonts.own-open = !Fonts.own-open; }
-        Text {
-            x: 0px;
-            height: 100%;
-            text: Fonts.more-label;
-            vertical-alignment: center;
-            font-size: 11px;
-            letter-spacing: Theme.tracking;
-            color: Theme.muted;
-            accessible-role: none;
-        }
-        Image {
-            x: parent.width - self.width;
-            width: 12px;
-            height: 12px;
-            source: Fonts.own-open ? @image-url("icons/chevron-up.svg") : @image-url("icons/chevron-down.svg");
-            colorize: Theme.muted;
-            accessible-role: none;
-        }
-        TouchArea {
-            mouse-cursor: pointer;
-            clicked => { Fonts.own-open = !Fonts.own-open; }
+        clicked => { Fonts.own-open = !Fonts.own-open; }
+        HorizontalLayout {
+            BodyText { horizontal-stretch: 1; text: Fonts.more-label; color: more.hovered ? Theme.ink : Theme.ink-2; }
+            VerticalLayout { alignment: center; Glyph { size: 14px; source: Fonts.own-open ? @image-url("icons/chevron-up.svg") : @image-url("icons/chevron-down.svg"); } }
         }
     }
     if Fonts.own-open: VerticalLayout {
-        spacing: 10px;
+        spacing: 2px;
         for feature in Fonts.own: FeatureRow { feature: feature; }
     }
 }
 
 /// The mark beside the family when a text's font is not there.
 export component MissingFontMark inherits Rectangle {
-    width: 14px;
+    width: 15px;
     accessible-role: image;
     accessible-label: Fonts.missing-label;
-    Image {
-        width: 14px;
-        height: 14px;
-        source: @image-url("icons/triangle-alert.svg");
-        colorize: Theme.warning-action;
-        accessible-role: none;
-    }
+    Glyph { size: 15px; source: @image-url("icons/triangle-alert.svg"); ink: Theme.danger-text; }
     touch := TouchArea { }
     Tip { label: Fonts.missing-label; hovered: touch.has-hover; }
 }
 
-/// The font list: a search field over the families the app can draw, the chosen one checked, each
-/// with where it comes from, and Replace fonts under them.
-export component FontPickerPopover inherits Rectangle {
-    property <length> list-height: Fonts.total == 0 ? (Fonts.empty-hint == "" ? 40px : empty.preferred-height) : min(Fonts.total * 36px, 288px);
+/// The font list: every family written in itself, those of the file first, a filter by where they come from, and at its
+/// foot the missing fonts with the way to replace them. A row is 52 high (`ROW_HEIGHT` in `fonts.rs`).
+export component FontPickerPopover inherits FloatingCard {
     in property <length> space;
-    width: 224px;
-    height: 37px + root.list-height + 33px;
-    x: Fonts.x;
-    // Under the field, or over it when the window has no room below.
-    y: Fonts.anchor-y + 30px + self.height + 8px <= root.space ? Fonts.anchor-y + 30px
-        : Fonts.anchor-y - self.height - 2px >= 8px ? Fonts.anchor-y - self.height - 2px
-        : root.space - self.height - 8px;
+    property <length> row-height: 52px;
+    property <length> list-height: Fonts.total == 0 ? 96px : min(Fonts.total * root.row-height, Fonts.list-height);
+    width: 280px;
+    height: column.preferred-height;
+    // Beside the panel for the selected text; under the field that asked in Replace fonts.
+    x: Fonts.x < 0px ? Frame.beside-right(self.width) : clamp(Fonts.x, 8px, max(8px, Frame.width - self.width - 8px));
+    y: Fonts.x < 0px ? Frame.level(Fonts.anchor-y - 60px, self.height)
+        : Fonts.anchor-y + 40px + self.height + 8px <= root.space ? Fonts.anchor-y + 40px
+        : max(8px, Fonts.anchor-y - self.height - 4px >= 8px ? Fonts.anchor-y - self.height - 4px : root.space - self.height - 8px);
     accessible-role: groupbox;
     accessible-label: Lang.t("designMemory", "fonts", "Fonts");
-    Rectangle {
-        x: -1px;
-        y: -1px;
-        width: parent.width + 2px;
-        height: parent.height + 2px;
-        border-radius: 13px;
-        background: Theme.border;
-        drop-shadow-color: Theme.floating-shadow-color;
-        drop-shadow-blur: Theme.floating-shadow-blur;
-        drop-shadow-offset-y: Theme.floating-shadow-y;
-    }
     FocusScope {
+        focus-on-tab-navigation: false;
         capture-key-pressed(event) => {
             if (event.text == Key.DownArrow) { Fonts.move(1); return accept; }
             if (event.text == Key.UpArrow) { Fonts.move(-1); return accept; }
             if (event.text == Key.Home) { Fonts.move(-9999); return accept; }
             if (event.text == Key.End) { Fonts.move(9999); return accept; }
-            if (event.text == Key.Return) { Fonts.pick-highlighted(); return accept; }
             if (event.text == Key.Escape) { Fonts.close(); return accept; }
             reject
         }
-        Rectangle {
-            background: Theme.panel;
-            border-radius: 12px;
-            clip: true;
-            TouchArea { }
-            search := TextInput {
-                x: 12px;
-                y: 0px;
-                width: parent.width - 24px;
-                height: 36px;
-                vertical-alignment: center;
-                single-line: true;
-                font-size: 14px;
-                letter-spacing: -0.042px;
-                color: Theme.surface;
-                text: Fonts.query;
-                accessible-role: text-input;
-                accessible-label: Lang.t("panels", "searchFonts", "Search fonts");
-                init => { self.focus(); }
-                edited => { Fonts.query-edited(self.text); }
+        column := VerticalLayout {
+            padding: Space.menu;
+            spacing: 8px;
+            SearchField {
+                label: Lang.t("panels", "searchFonts", "Search fonts");
+                placeholder: Fonts.search-label;
+                takes-escape: false;
+                init => { self.text = Fonts.query; self.take-focus(); }
+                edited(text) => { Fonts.query-edited(text); }
+                accepted => { Fonts.pick-highlighted(); }
             }
-            if search.text == "": Text {
-                x: 12px;
-                y: 0px;
-                height: 36px;
-                text: Fonts.search-label;
-                vertical-alignment: center;
-                font-size: 14px;
-                letter-spacing: -0.042px;
-                color: Theme.muted;
-                accessible-role: none;
-            }
-            KitRule { y: 36px; }
-            list := Flickable {
-                y: 37px;
-                height: root.list-height;
-                content-width: self.width;
-                content-height: Fonts.total * 36px;
-                content-y <=> Fonts.scroll;
-                mouse-drag-pan-enabled: false;
-                changed content-y => { Fonts.scrolled(); }
-                for font in Fonts.rows: Rectangle {
-                    x: 0px;
-                    y: font.index * 36px;
-                    width: parent.width;
-                    height: 36px;
-                    background: Fonts.highlighted == font.index ? Theme.hover : transparent;
-                    accessible-role: list-item;
-                    accessible-label: font.family;
-                    accessible-item-selected: font.selected;
-                    accessible-action-default => { Fonts.pick(font.family); }
-                    if font.selected: Image {
-                        x: 12px;
-                        width: 12px;
-                        height: 12px;
-                        source: @image-url("icons/check.svg");
-                        colorize: Theme.primary;
-                        accessible-role: none;
-                    }
-                    Text {
-                        x: 32px;
-                        width: max(0px, parent.width - 32px - 12px - tag.width - 8px);
-                        height: 36px;
-                        text: font.family;
-                        vertical-alignment: center;
-                        overflow: elide;
-                        font-family: font.family;
-                        font-size: 14px;
-                        letter-spacing: -0.042px;
-                        color: Theme.surface;
-                        accessible-role: none;
-                    }
-                    tag := Rectangle {
-                        x: parent.width - 12px - self.width;
-                        width: tag-text.preferred-width + 12px;
-                        height: 17.5px;
-                        border-radius: 4px;
-                        background: Theme.input;
-                        tag-text := Text {
-                            text: font.source;
-                            font-size: 9px;
-                            letter-spacing: -0.027px;
-                            color: Theme.muted;
-                            accessible-role: none;
-                        }
-                    }
-                    font-touch := TouchArea {
-                        moved => { Fonts.hover(font.index); }
-                        changed has-hover => { if (self.has-hover) { Fonts.hover(font.index); } }
-                        clicked => { Fonts.pick(font.family); }
-                    }
-                }
-            }
-            if Fonts.total > 8: Rectangle {
-                x: parent.width - 8px;
-                y: 37px + (-Fonts.scroll / (Fonts.total * 36px)) * root.list-height;
-                width: 5px;
-                height: max(24px, root.list-height * root.list-height / (Fonts.total * 36px));
-                border-radius: 2.5px;
-                background: Theme.muted.with-alpha(0.35);
-            }
-            empty := VerticalLayout {
-                y: 37px;
-                width: parent.width;
-                height: root.list-height;
-                visible: Fonts.total == 0;
-                padding: 12px;
-                padding-left: 8px;
-                padding-right: 8px;
-                spacing: 4px;
-                Text {
-                    text: Fonts.total == 0 ? Fonts.empty-label : "";
-                    wrap: word-wrap;
-                    horizontal-alignment: center;
-                    font-size: 12px;
-                    letter-spacing: Theme.tracking;
-                    color: Theme.muted;
-                    accessible-role: AccessibleRole.text;
-                }
-                if Fonts.empty-hint != "": Text {
-                    text: Fonts.empty-hint;
-                    wrap: word-wrap;
-                    horizontal-alignment: center;
-                    font-size: 12px;
-                    letter-spacing: Theme.tracking;
-                    color: Theme.muted;
-                    accessible-role: AccessibleRole.text;
-                }
+            HorizontalLayout {
+                spacing: 6px;
+                alignment: start;
+                Chip { text: Fonts.file-label; on: Fonts.filter == "file"; clicked => { Fonts.filter-chosen("file"); } }
+                Chip { text: "Mac"; on: Fonts.filter == "mac"; clicked => { Fonts.filter-chosen("mac"); } }
+                Chip { text: Fonts.online-label; on: Fonts.filter == "online"; clicked => { Fonts.filter-chosen("online"); } }
             }
             Rectangle {
-                y: 37px + root.list-height;
-                height: 33px;
-                background: replace-touch.has-hover ? Theme.panel-field : transparent;
-                accessible-role: button;
-                accessible-label: Fonts.replace-label;
-                accessible-action-default => { Fonts.open-replace(); }
-                KitRule { y: 0px; }
-                Image {
-                    x: 12px;
-                    y: 10px;
-                    width: 14px;
-                    height: 14px;
-                    source: @image-url("icons/replace.svg");
-                    colorize: Theme.muted;
-                    accessible-role: none;
+                height: root.list-height;
+                clip: true;
+                list := Flickable {
+                    content-width: self.width;
+                    content-height: Fonts.total * root.row-height;
+                    content-y <=> Fonts.scroll;
+                    mouse-drag-pan-enabled: false;
+                    changed content-y => { Fonts.scrolled(); }
+                    for font in Fonts.rows: Rectangle {
+                        x: 0px;
+                        y: font.index * root.row-height;
+                        width: parent.width;
+                        height: root.row-height;
+                        accessible-role: list-item;
+                        accessible-label: font.family;
+                        accessible-item-selected: font.selected;
+                        accessible-action-default => { Fonts.pick(font.family); }
+                        Rectangle {
+                            y: 1px;
+                            height: parent.height - 2px;
+                            border-radius: Radius.field;
+                            background: font.selected || Fonts.highlighted == font.index ? Theme.inset : transparent;
+                        }
+                        // Those of the file end here.
+                        if font.divided: Rectangle { x: 10px; y: 0px; width: parent.width - 20px; height: 1px; background: Theme.line; }
+                        HorizontalLayout {
+                            padding-left: 12px;
+                            padding-right: 12px;
+                            spacing: 8px;
+                            VerticalLayout {
+                                horizontal-stretch: 1;
+                                min-width: 0px;
+                                alignment: center;
+                                sample := StrongText { text: font.family; font-family: font.family; font-size: Type.dialog; }
+                                SmallText { text: font.detail; }
+                            }
+                            if font.selected: VerticalLayout { alignment: center; Glyph { source: @image-url("icons/check.svg"); ink: Theme.ink; } }
+                        }
+                        font-touch := TouchArea {
+                            mouse-cursor: pointer;
+                            moved => { Fonts.hover(font.index); }
+                            changed has-hover => { if (self.has-hover) { Fonts.hover(font.index); } }
+                            clicked => { Fonts.pick(font.family); }
+                        }
+                        Tip { label: sample.preferred-width > sample.width ? font.family : ""; hovered: font-touch.has-hover; pressed: font-touch.pressed; }
+                    }
                 }
-                Text {
-                    x: 34px;
-                    y: 1px;
-                    height: 32px;
-                    text: Fonts.replace-label;
-                    vertical-alignment: center;
-                    font-size: 12px;
-                    letter-spacing: Theme.tracking;
-                    color: Theme.surface;
-                    accessible-role: none;
+                if Fonts.total * root.row-height > root.list-height: Rectangle {
+                    x: parent.width - 4px;
+                    y: (-Fonts.scroll / (Fonts.total * root.row-height)) * root.list-height;
+                    width: 4px;
+                    height: max(24px, root.list-height * root.list-height / (Fonts.total * root.row-height));
+                    border-radius: self.width / 2;
+                    background: Theme.ink.with-alpha(0.18);
                 }
-                replace-touch := TouchArea {
-                    mouse-cursor: pointer;
-                    clicked => { Fonts.open-replace(); }
+                if Fonts.total == 0: VerticalLayout {
+                    alignment: center;
+                    padding: 12px;
+                    spacing: 4px;
+                    StrongText { text: Fonts.empty-label; horizontal-alignment: center; wrap: word-wrap; overflow: clip; accessible-role: AccessibleRole.text; }
+                    if Fonts.empty-hint != "": SmallText { text: Fonts.empty-hint; horizontal-alignment: center; wrap: word-wrap; overflow: clip; accessible-role: AccessibleRole.text; }
+                }
+            }
+            if Fonts.missing-name != "" && !Fonts.replacing: Rectangle {
+                height: 58px;
+                border-radius: Radius.card;
+                background: Theme.danger-soft;
+                accessible-role: groupbox;
+                accessible-label: Fonts.missing-name;
+                HorizontalLayout {
+                    padding-left: 12px;
+                    padding-right: 12px;
+                    spacing: 10px;
+                    VerticalLayout { alignment: center; Glyph { source: @image-url("icons/triangle-alert.svg"); ink: Theme.danger-text; } }
+                    VerticalLayout {
+                        horizontal-stretch: 1;
+                        min-width: 0px;
+                        alignment: center;
+                        StrongText { text: Fonts.missing-name; accessible-role: AccessibleRole.text; }
+                        SmallText { text: Fonts.missing-layers; color: Theme.ink; accessible-role: AccessibleRole.text; }
+                    }
+                    VerticalLayout {
+                        alignment: center;
+                        Button { size: 30px; kind: ButtonKind.primary; text: Fonts.replace-short; accessible-label: Fonts.replace-label; clicked => { Fonts.open-replace(); } }
+                    }
+                }
+            }
+            if Fonts.missing-name == "" && !Fonts.replacing: replace := Press {
+                height: 34px;
+                border-radius: Radius.menu-row;
+                ring-inside: true;
+                background: self.hovered ? Theme.inset : transparent;
+                label: Fonts.replace-label;
+                clicked => { Fonts.open-replace(); }
+                HorizontalLayout {
+                    padding-left: 12px;
+                    padding-right: 12px;
+                    spacing: 10px;
+                    VerticalLayout { alignment: center; Glyph { size: 15px; source: @image-url("icons/replace.svg"); } }
+                    BodyText { horizontal-stretch: 1; text: Fonts.replace-label; }
                 }
             }
         }
     }
 }
 
-component BannerAction inherits Rectangle {
-    in property <string> text;
-    in property <bool> enabled: true;
-    callback clicked();
-    height: 20px;
-    border-radius: 6px;
-    background: touch.has-hover && root.enabled ? Theme.warning.with-alpha(0.2) : transparent;
-    opacity: root.enabled ? 1 : 0.5;
-    accessible-role: button;
-    accessible-label: root.text;
-    accessible-enabled: root.enabled;
-    accessible-action-default => { if (root.enabled) { root.clicked(); } }
-    HorizontalLayout {
-        padding-left: 6px;
-        padding-right: 6px;
-        Text {
-            text: root.text;
-            vertical-alignment: center;
-            font-size: 12px;
-            letter-spacing: Theme.tracking;
-            font-weight: Theme.weight-medium;
-            color: Theme.warning-action;
-            accessible-role: none;
-        }
-    }
-    touch := TouchArea {
-        enabled: root.enabled;
-        mouse-cursor: pointer;
-        clicked => { root.clicked(); }
-    }
-}
-
-/// The strip under the top bar when the page draws in a face it does not have.
+/// What the page draws in a face it does not have, as a card among the notices: the count, and unfolded each face with
+/// the one that stands in for it.
 export component FontStatusBanner inherits Rectangle {
-    height: 10px + strip.height;
+    preferred-width: 420px;
+    height: strip.preferred-height;
     vertical-stretch: 0;
-    strip := Rectangle {
-        x: 10px;
-        y: 10px;
-        width: parent.width - 20px;
-        height: 34px + (Fonts.issues-open ? 1px + 16px + Fonts.issues.length * 20px - 4px : 0px);
-        border-radius: Tokens.radius-field;
-        border-width: 1px;
-        border-color: Theme.warning-border;
-        background: Theme.warning-bg;
-        clip: true;
-        accessible-role: groupbox;
-        accessible-label: Fonts.issues-label;
-        Image {
-            x: 13px;
-            y: 10px;
-            width: 14px;
-            height: 14px;
-            source: @image-url("icons/triangle-alert.svg");
-            colorize: Theme.warning;
-            accessible-role: none;
-        }
-        Rectangle {
-            x: 35px;
-            y: 1px;
-            width: max(0px, actions.x - 35px);
-            height: 32px;
-            accessible-role: button;
-            accessible-label: Fonts.issues-label;
+    border-radius: Radius.card;
+    background: Theme.panel;
+    drop-shadow-color: Shadow.menu-color;
+    drop-shadow-blur: Shadow.menu-blur;
+    drop-shadow-offset-y: Shadow.menu-y;
+    accessible-role: groupbox;
+    accessible-label: Fonts.issues-label;
+    TouchArea { }
+    strip := VerticalLayout {
+        padding: 8px;
+        spacing: 6px;
+        head := Press {
+            height: 34px;
+            border-radius: Radius.row;
+            background: self.hovered ? Theme.inset : transparent;
+            label: Fonts.issues-open ? Fonts.collapse-label : Fonts.expand-label;
+            tip: self.label;
             accessible-expandable: true;
             accessible-expanded: Fonts.issues-open;
-            accessible-action-default => { Fonts.issues-open = !Fonts.issues-open; }
-            Text {
-                width: 100%;
-                height: 100%;
-                text: Fonts.issues-label;
-                vertical-alignment: center;
-                overflow: elide;
-                font-size: 12px;
-                letter-spacing: Theme.tracking;
-                font-weight: Theme.weight-medium;
-                color: Theme.warning;
-                accessible-role: none;
-            }
-            TouchArea {
-                mouse-cursor: pointer;
-                clicked => { Fonts.issues-open = !Fonts.issues-open; }
+            clicked => { Fonts.issues-open = !Fonts.issues-open; }
+            HorizontalLayout {
+                padding-left: 8px;
+                padding-right: 8px;
+                spacing: 10px;
+                VerticalLayout { alignment: center; Glyph { source: @image-url("icons/triangle-alert.svg"); ink: Theme.danger-text; } }
+                StrongText { horizontal-stretch: 1; min-width: 0px; text: Fonts.issues-label; }
+                VerticalLayout { alignment: center; Glyph { size: 14px; source: Fonts.issues-open ? @image-url("icons/chevron-up.svg") : @image-url("icons/chevron-down.svg"); } }
             }
         }
-        actions := HorizontalLayout {
-            x: parent.width - self.width - 13px;
-            y: 7px;
-            width: self.preferred-width;
-            height: 20px;
-            spacing: 8px;
-            BannerAction { text: Fonts.replace-label; clicked => { Fonts.open-replace(); } }
-            BannerAction { text: Fonts.select-label; clicked => { Fonts.select-affected(); } }
-            BannerAction { text: Fonts.retry-label; enabled: !Fonts.retrying; clicked => { Fonts.retry(); } }
-            toggle := Rectangle {
-                width: 20px;
-                border-radius: 6px;
-                background: toggle-touch.has-hover ? Theme.warning.with-alpha(0.2) : transparent;
-                accessible-role: button;
-                accessible-label: Fonts.issues-open ? Fonts.collapse-label : Fonts.expand-label;
-                accessible-action-default => { Fonts.issues-open = !Fonts.issues-open; }
-                Image {
-                    width: 14px;
-                    height: 14px;
-                    source: Fonts.issues-open ? @image-url("icons/chevron-up.svg") : @image-url("icons/chevron-down.svg");
-                    colorize: Theme.warning;
-                    accessible-role: none;
-                }
-                toggle-touch := TouchArea {
-                    mouse-cursor: pointer;
-                    clicked => { Fonts.issues-open = !Fonts.issues-open; }
-                }
-            }
-        }
-        if Fonts.issues-open: Rectangle { x: 1px; y: 33px; width: parent.width - 2px; height: 1px; background: Theme.warning-border; }
-        if Fonts.issues-open: VerticalLayout {
-            x: 13px;
-            y: 42px;
-            width: parent.width - 26px;
-            spacing: 4px;
-            for issue in Fonts.issues: Rectangle {
-                height: 16px;
-                accessible-role: list-item;
-                accessible-label: issue.name;
-                accessible-description: issue.substitute + " " + issue.note + " " + issue.layers;
-                HorizontalLayout {
-                    spacing: 8px;
+        if Fonts.issues-open: issue-list := Flickable {
+            height: min(200px, issue-rows.preferred-height);
+            content-height: issue-rows.preferred-height;
+            issue-rows := VerticalLayout {
+                for issue in Fonts.issues: Rectangle {
+                    height: 44px;
+                    accessible-role: list-item;
+                    accessible-label: issue.name;
+                    accessible-description: issue.substitute + " " + issue.note + " " + issue.layers;
                     HorizontalLayout {
-                        horizontal-stretch: 1;
-                        alignment: start;
-                        Text {
-                            text: issue.name;
-                            vertical-alignment: center;
-                            font-size: 12px;
-                            letter-spacing: Theme.tracking;
-                            font-weight: 700;
-                            color: Theme.warning;
-                            accessible-role: none;
+                        padding-left: 34px;
+                        padding-right: 8px;
+                        spacing: 8px;
+                        VerticalLayout {
+                            horizontal-stretch: 1;
+                            min-width: 0px;
+                            alignment: center;
+                            StrongText { text: issue.name; }
+                            SmallText {
+                                text: (issue.substitute == "" ? Fonts.no-substitute-label : "→ " + issue.substitute) + (issue.note == "" ? "" : ", " + issue.note);
+                            }
                         }
-                        Text {
-                            text: issue.substitute == "" ? " — " + Fonts.no-substitute-label : " → " + issue.substitute;
-                            vertical-alignment: center;
-                            overflow: elide;
-                            font-size: 12px;
-                            letter-spacing: Theme.tracking;
-                            color: Theme.warning;
-                            accessible-role: none;
-                        }
-                        if issue.note != "": Text {
-                            text: " · " + issue.note;
-                            vertical-alignment: center;
-                            font-size: 12px;
-                            letter-spacing: Theme.tracking;
-                            color: Theme.warning;
-                            opacity: 0.75;
-                            accessible-role: none;
-                        }
-                    }
-                    Text {
-                        text: issue.layers;
-                        vertical-alignment: center;
-                        font-size: 10px;
-                        letter-spacing: -0.03px;
-                        color: Theme.warning;
-                        opacity: 0.75;
-                        accessible-role: none;
+                        SmallText { text: issue.layers; }
                     }
                 }
             }
+        }
+        HorizontalLayout {
+            spacing: 6px;
+            Button { wide: true; size: 34px; kind: ButtonKind.primary; text: Fonts.replace-label; clicked => { Fonts.open-replace(); } }
+            Button { wide: true; size: 34px; text: Fonts.select-label; clicked => { Fonts.select-affected(); } }
+            Button { wide: true; size: 34px; text: Fonts.retry-label; enabled: !Fonts.retrying; busy: Fonts.retrying; clicked => { Fonts.retry(); } }
         }
     }
 }
 
-/// Replace fonts: every face the document uses, the missing ones chosen, each with the face that
-/// takes its place.
-export component ReplaceFontsDialog inherits KitDialog {
+/// Replace fonts: every face the document uses, the missing ones chosen, each with the face that takes its place.
+export component ReplaceFontsDialog inherits Dialog {
     callback open-menu(string, length, length, length);
-    property <length> list-height: Fonts.replace-rows.length == 0 ? 64px : Fonts.replace-rows.length * 44px - 4px;
-    card-width: 736px;
-    // The header, the rows with their inset, the footer.
-    card-height: 63px + 32px + root.list-height + (Fonts.needs-choice ? 24px : 0px) + 53px;
-    heading: Fonts.replace-label;
-    description: Fonts.replace-description;
-    close-label: Fonts.cancel-label;
+    label: Fonts.replace-label;
+    card-width: 720px;
     dismiss => { Fonts.close-replace(); }
-    body := Rectangle {
-        vertical-stretch: 1;
-        clip: true;
-        if Fonts.replace-rows.length == 0: Text {
-            text: Fonts.nothing-label;
-            horizontal-alignment: center;
-            vertical-alignment: center;
-            font-size: 12px;
-            letter-spacing: Theme.tracking;
-            color: Theme.muted;
-            accessible-role: AccessibleRole.text;
+    HorizontalLayout {
+        spacing: 12px;
+        DialogHead {
+            horizontal-stretch: 1;
+            heading: Fonts.replace-label;
+            detail: Fonts.replace-description;
+            PictureTile { icon: @image-url("icons/replace.svg"); }
         }
-        Flickable {
-            x: 16px;
-            y: 0px;
-            width: parent.width - 32px;
-            height: parent.height;
-            content-width: self.width;
-            content-height: root.list-height + 32px + (Fonts.needs-choice ? 24px : 0px);
-            mouse-drag-pan-enabled: false;
+        VerticalLayout { alignment: start; RoundButton { icon: @image-url("icons/x.svg"); label: Lang.t("common", "close", "Close"); clicked => { Fonts.close-replace(); } } }
+    }
+    if Fonts.replace-rows.length == 0: BodyText {
+        height: 64px;
+        text: Fonts.nothing-label;
+        horizontal-alignment: center;
+        color: Theme.ink-2;
+        accessible-role: AccessibleRole.text;
+    }
+    rows-flick := Flickable {
+        height: min(root.height - 260px, Fonts.replace-rows.length * 56px);
+        content-width: self.width;
+        content-height: Fonts.replace-rows.length * 56px;
+        mouse-drag-pan-enabled: false;
+        VerticalLayout {
+            alignment: start;
             for row[i] in Fonts.replace-rows: Rectangle {
-                y: 16px + i * 44px;
-                width: parent.width;
-                height: 40px;
-                border-radius: 6px;
-                background: row-touch.has-hover ? Theme.panel-field : transparent;
+                height: 56px;
                 accessible-role: list-item;
                 accessible-label: row.name;
                 accessible-description: row.layers;
-                row-touch := TouchArea { }
+                Rectangle {
+                    y: 1px;
+                    height: 54px;
+                    border-radius: Radius.card;
+                    background: row.missing ? Theme.danger-soft : Theme.inset;
+                }
                 HorizontalLayout {
-                    padding-left: 8px;
+                    padding-left: 12px;
                     padding-right: 8px;
-                    spacing: 8px;
+                    spacing: 11px;
                     VerticalLayout {
                         alignment: center;
-                        KitCheckbox {
-                            label: row.name;
-                            checked: row.chosen;
-                            toggled => { Fonts.toggle-row(i); }
-                        }
+                        Checkbox { label: row.name; checked: row.chosen; toggled => { Fonts.toggle-row(i); } }
                     }
-                    HorizontalLayout {
+                    VerticalLayout {
                         horizontal-stretch: 1;
-                        alignment: start;
-                        spacing: 8px;
-                        Text {
-                            max-width: max(40px, root.card-width - 440px - (row.missing ? 110px : 50px));
+                        min-width: 0px;
+                        alignment: center;
+                        row-name := StrongText {
                             text: row.name;
-                            vertical-alignment: center;
-                            overflow: elide;
-                            font-size: 12px;
-                            letter-spacing: Theme.tracking;
-                            font-weight: Theme.weight-medium;
-                            color: Theme.surface;
-                            accessible-role: none;
+                            row-touch := TouchArea { }
+                            Tip { label: row-name.preferred-width > row-name.width ? row.name : ""; hovered: row-touch.has-hover; }
                         }
-                        if row.missing: VerticalLayout {
-                            alignment: center;
-                            Rectangle {
-                                height: 19px;
-                                border-radius: 4px;
-                                background: Theme.warning.with-alpha(0.15);
-                                HorizontalLayout {
-                                    padding-left: 6px;
-                                    padding-right: 6px;
-                                    Text {
-                                        text: Fonts.missing-tag;
-                                        vertical-alignment: center;
-                                        font-size: 10px;
-                                        letter-spacing: -0.03px;
-                                        font-weight: Theme.weight-medium;
-                                        color: Theme.warning;
-                                        accessible-role: AccessibleRole.text;
-                                    }
-                                }
-                            }
-                        }
-                        Text {
-                            text: row.layers;
-                            vertical-alignment: center;
-                            font-size: 10px;
-                            letter-spacing: -0.03px;
-                            color: Theme.muted;
-                            accessible-role: none;
+                        HorizontalLayout {
+                            alignment: start;
+                            spacing: 6px;
+                            if row.missing: SmallText { text: Fonts.missing-tag; font-weight: Theme.weight-semibold; color: Theme.danger-text; accessible-role: AccessibleRole.text; }
+                            SmallText { text: row.layers; color: row.missing ? Theme.ink : Theme.ink-2; }
                         }
                     }
+                    VerticalLayout { alignment: center; Glyph { size: 14px; source: @image-url("icons/arrow-right.svg"); } }
                     VerticalLayout {
-                        width: 160px;
+                        width: 180px;
                         alignment: center;
-                        KitSelect {
+                        Select {
+                            on-inset: true;
                             label: Fonts.replace-with-label;
                             value: row.family;
+                            face: row.family;
                             open(x, y, width) => { Fonts.open-row-fonts(i, x, y); }
                         }
                     }
                     VerticalLayout {
-                        width: 136px;
+                        width: 130px;
                         alignment: center;
-                        KitSelect {
+                        Select {
+                            on-inset: true;
                             label: Fonts.style-label;
                             value: row.style;
                             open(x, y, width) => { root.open-menu("replace-style:" + i, x, y, width); }
@@ -593,37 +375,14 @@ export component ReplaceFontsDialog inherits KitDialog {
                     }
                 }
             }
-            if Fonts.needs-choice: Text {
-                x: 8px;
-                y: 16px + root.list-height + 8px;
-                height: 16px;
-                text: Fonts.choose-label;
-                vertical-alignment: center;
-                font-size: 12px;
-                letter-spacing: Theme.tracking;
-                color: Theme.warning;
-                accessible-role: AccessibleRole.text;
-            }
         }
     }
-    KitRule { }
-    HorizontalLayout {
-        vertical-stretch: 0;
-        padding: 12px;
-        padding-left: 16px;
-        padding-right: 16px;
-        spacing: 8px;
-        alignment: end;
-        U9Button {
-            text: Fonts.cancel-label;
-            muted: true;
-            clicked => { Fonts.close-replace(); }
-        }
-        U9Button {
-            text: Fonts.apply-label;
-            muted: true;
-            enabled: Fonts.replace-rows.length > 0;
-            clicked => { Fonts.apply(); }
-        }
+    if Fonts.needs-choice: SmallText { text: Fonts.choose-label; color: Theme.danger-text; accessible-role: AccessibleRole.text; }
+    DialogButtons {
+        buttons: [
+            { text: Fonts.cancel-label },
+            { text: Fonts.apply-label, main: true, disabled: Fonts.replace-rows.length == 0 },
+        ];
+        chosen(index) => { if (index == 0) { Fonts.close-replace(); } else { Fonts.apply(); } }
     }
 }

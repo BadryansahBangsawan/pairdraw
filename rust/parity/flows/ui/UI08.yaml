@@ -8,7 +8,10 @@ steps:
   - key: r
   - pointer: { drag: [[400, 160], [640, 320]] }
   - key: v
-  - click: { role: button, label: "Design" }
+  - web:
+      - click: { role: button, label: "Design" }
+  - native:
+      - click: { role: tab, label: "Design" }
   - wait: 500
   - click: { role: button, label: "Fill" }
   - wait: 300
@@ -25,7 +28,11 @@ steps:
   - wait: 300
   - expect: [doc, canvas]
   # The added stop is the second of three; move it on the bar.
-  - scrub: { role: slider, label: "Gradient stop 2", dx: -48 }
+  # 48 px on the bar of 224 it was recorded on; the redesign draws it 280 wide.
+  - web:
+      - scrub: { role: slider, label: "Gradient stop 2", dx: -48 }
+  - native:
+      - scrub: { role: slider, label: "Gradient stop 2", dx: -60 }
   - wait: 300
   - expect: [doc, canvas]
   # It stays selected: the colour panel below edits it.

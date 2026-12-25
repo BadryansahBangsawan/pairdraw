@@ -1,0 +1,205 @@
+// What agents draw over the canvas: pointer, trail and name, the outline of the layer they work at, and the mark at the
+// edge for one out of view (milestone R3). It is as large as the window and lets the pointer through; the camera is
+// `Frame.zoom`, `Frame.pan-x` and `Frame.pan-y`.
+
+import { Lang } from "language.slint";
+import { Frame } from "frame.slint";
+import { AgentsUi, AgentMarkData, AgentOutlineData, AgentEdgeData } from "agents-state.slint";
+import {
+    Theme, Type, Radius, Shadow, Motion, Agents, Press, StrongText, Glyph, Button, ButtonKind, Island, AgentLogo, AgentTile, AgentPointer, AgentLabel
+} from "parts/all.slint";
+
+component Outline inherits Rectangle {
+    in property <AgentOutlineData> data;
+    property <color> ink: root.data.lost ? Theme.lost : Agents.colour(root.data.agent);
+    property <length> pad: root.data.writing ? 4px : 0px;
+    property <length> corner: min(root.data.writing ? 8px : root.data.radius * Frame.zoom * 1px, self.width / 2, self.height / 2);
+    x: Frame.pan-x + root.data.x * Frame.zoom * 1px - root.pad;
+    y: Frame.pan-y + root.data.y * Frame.zoom * 1px - root.pad;
+    width: root.data.width * Frame.zoom * 1px + 2 * root.pad;
+    height: root.data.height * Frame.zoom * 1px + 2 * root.pad;
+    border-radius: root.corner;
+    background: root.data.writing && !root.data.planned ? root.ink.with-alpha(0.12) : transparent;
+    border-width: root.data.planned ? 0px : root.data.writing ? 1.5px : 2px;
+    border-color: root.ink;
+    if root.data.planned: Path {
+        width: 100%;
+        height: 100%;
+        viewbox-width: self.width / 1px;
+        viewbox-height: self.height / 1px;
+        property <float> w: root.width / 1px;
+        property <float> h: root.height / 1px;
+        property <float> r: max(0, root.corner / 1px);
+        commands: "M" + self.r + " 0H" + (self.w - self.r) + "A" + self.r + " " + self.r + " 0 0 1 " + self.w + " " + self.r
+            + "V" + (self.h - self.r) + "A" + self.r + " " + self.r + " 0 0 1 " + (self.w - self.r) + " " + self.h
+            + "H" + self.r + "A" + self.r + " " + self.r + " 0 0 1 0 " + (self.h - self.r)
+            + "V" + self.r + "A" + self.r + " " + self.r + " 0 0 1 " + self.r + " 0Z";
+        fill: root.ink.with-alpha(0.08);
+        stroke: root.ink;
+        stroke-width: 1.5px;
+        stroke-dash-array: [5px, 4px];
+    }
+    // The typing line has the agent's colour, so two of them are not mixed up.
+    if root.data.writing && !root.data.planned: Rectangle {
+        x: root.width - 12px;
+        y: 4px;
+        width: 2px;
+        height: root.height - 8px;
+        background: root.ink;
+    }
+}
+
+/// From where the agent was to where it is, along the curve of the logo.
+component Trail inherits Rectangle {
+    in property <AgentMarkData> data;
+    property <float> dx: (root.data.x - root.data.from-x) * Frame.zoom;
+    property <float> dy: (root.data.y - root.data.from-y) * Frame.zoom;
+    property <float> bow: clamp((abs(root.dx) + abs(root.dy)) * 0.4, 24, 90);
+    property <float> right: max(root.dx, 0) + root.bow + 4;
+    property <float> left: min(root.dx, 0) - 4;
+    property <float> top: min(root.dy, 0) - 4;
+    property <float> high: abs(root.dy) + 8;
+    x: Frame.pan-x + root.data.from-x * Frame.zoom * 1px + root.left * 1px;
+    y: Frame.pan-y + root.data.from-y * Frame.zoom * 1px + root.top * 1px;
+    width: (root.right - root.left) * 1px;
+    height: root.high * 1px;
+    Path {
+        width: 100%;
+        height: 100%;
+        viewbox-x: root.left;
+        viewbox-y: root.top;
+        viewbox-width: root.right - root.left;
+        viewbox-height: root.high;
+        commands: "M0 0C" + (max(root.dx, 0) + root.bow) + " " + (root.dy * 0.02) + " " + (max(root.dx, 0) + root.bow * 0.9) + " "
+            + (root.dy * 0.94) + " " + root.dx + " " + root.dy;
+        stroke: root.data.lost ? Theme.lost : Agents.colour(root.data.agent);
+        stroke-width: 2px;
+        stroke-line-cap: round;
+    }
+    Rectangle {
+        x: -root.left * 1px - 5px;
+        y: -root.top * 1px - 5px;
+        width: 10px;
+        height: 10px;
+        border-radius: Radius.node;
+        border-width: 2.5px;
+        border-color: root.data.lost ? Theme.lost : Agents.colour(root.data.agent);
+        background: Theme.paper;
+    }
+}
+
+component Mark inherits Rectangle {
+    in property <AgentMarkData> data;
+    x: Frame.pan-x + root.data.x * Frame.zoom * 1px;
+    y: Frame.pan-y + root.data.y * Frame.zoom * 1px;
+    width: 0px;
+    height: 0px;
+    AgentPointer { x: 0px; y: 0px; agent: root.data.agent; lost: root.data.lost; }
+    if !root.data.resting && !root.data.lost: AgentLabel {
+        x: 18px;
+        y: 26px;
+        agent: root.data.agent;
+        name: root.data.name;
+        work: root.data.work;
+        thinking: root.data.thinking;
+    }
+    // At rest only the logo stays, so the canvas is free.
+    if root.data.resting && !root.data.lost: AgentTile { x: 22px; y: 24px; agent: root.data.agent; size: 32px; label: root.data.name; }
+    if root.data.lost: Island {
+        x: 14px;
+        y: 30px;
+        size: 46px;
+        dark: true;
+        pad-left: 14px;
+        pad-right: 6px;
+        spacing: 10px;
+        label: gone.text;
+        VerticalLayout { alignment: center; Glyph { size: 16px; source: @image-url("icons/unplug.svg"); ink: Theme.on-dock-2; } }
+        gone := StrongText {
+            max-width: 220px;
+            text: Lang.fill(Lang.t("native", "agentLeft", "{name} left"), ["name", root.data.name]);
+            color: Theme.on-dock;
+        }
+        Button { size: 34px; kind: ButtonKind.dock; text: Lang.t("native", "agentReconnect", "Reconnect"); clicked => { AgentsUi.reconnect(root.data.session); } }
+    }
+}
+
+/// The mark at the edge: the logo, the frame it works in, and an arrow that flies there.
+component Edge inherits Press {
+    in property <AgentEdgeData> data;
+    property <bool> tinted: root.data.agent == "claude" || root.data.agent == "gemini" || root.data.agent == "codex";
+    x: clamp(root.data.x - self.width / 2, Frame.free-x + 8px, Frame.free-x + Frame.free-width - self.width - 8px);
+    y: clamp(root.data.y - self.height / 2, Frame.free-y + 8px, Frame.free-y + Frame.free-height - self.height - 8px);
+    width: row.preferred-width;
+    height: 56px;
+    border-radius: self.height / 2;
+    background: Theme.paper;
+    drop-shadow-color: Shadow.bar-color;
+    drop-shadow-blur: Shadow.bar-blur;
+    drop-shadow-offset-y: Shadow.bar-y;
+    label: Lang.fill(Lang.t("native", "agentFly", "Go to {name}"), ["name", root.data.name]);
+    tip: self.label;
+    tip-side: "bottom";
+    clicked => { AgentsUi.fly-to(root.data.session); }
+    row := HorizontalLayout {
+        padding-left: 7px;
+        padding-right: 8px;
+        spacing: 10px;
+        VerticalLayout { alignment: center; AgentLogo { agent: root.data.agent; size: 40px; } }
+        StrongText { max-width: 160px; font-size: Type.row; text: root.data.place != "" ? root.data.place : root.data.name; color: Theme.on-paper; }
+        VerticalLayout {
+            alignment: center;
+            Rectangle {
+                width: 40px;
+                height: 40px;
+                border-radius: self.height / 2;
+                background: Agents.colour(root.data.agent);
+                // Drawn, not turned: a picture cannot be turned by every renderer.
+                Path {
+                    width: 18px;
+                    height: 18px;
+                    viewbox-x: -9;
+                    viewbox-y: -9;
+                    viewbox-width: 18;
+                    viewbox-height: 18;
+                    property <float> c: cos(root.data.angle) * 6;
+                    property <float> s: sin(root.data.angle) * 6;
+                    commands: "M" + -self.c + " " + -self.s + "L" + self.c + " " + self.s
+                        + "M" + -self.s * 0.8 + " " + self.c * 0.8 + "L" + self.c + " " + self.s + "L" + self.s * 0.8 + " " + -self.c * 0.8;
+                    stroke: Agents.on-colour(root.data.agent);
+                    stroke-width: 1.8px;
+                    stroke-line-cap: round;
+                }
+            }
+        }
+    }
+}
+
+export component AgentCanvasLayer inherits Rectangle {
+    clip: true;
+    // While steps are played back the copy is looked at, not edited: a drag moves the view, the wheel goes on to the canvas.
+    if AgentsUi.replay: shield := TouchArea {
+        property <length> at-x;
+        property <length> at-y;
+        mouse-cursor: self.pressed ? grabbing : grab;
+        pointer-event(event) => {
+            if (event.kind == PointerEventKind.down) { self.at-x = self.mouse-x; self.at-y = self.mouse-y; }
+        }
+        moved => {
+            AgentsUi.replay-pan(self.mouse-x - self.at-x, self.mouse-y - self.at-y);
+            self.at-x = self.mouse-x;
+            self.at-y = self.mouse-y;
+        }
+        scroll-event(event) => { reject }
+    }
+    for outline in AgentsUi.outlines: Outline { data: outline; }
+    for mark in AgentsUi.marks: Rectangle {
+        x: 0px;
+        y: 0px;
+        width: 0px;
+        height: 0px;
+        if mark.trail: Trail { data: mark; }
+    }
+    for mark in AgentsUi.marks: Mark { data: mark; }
+    for edge in AgentsUi.edges: Edge { data: edge; }
+}

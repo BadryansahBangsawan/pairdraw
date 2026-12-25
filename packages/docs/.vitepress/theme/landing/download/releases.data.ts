@@ -1,5 +1,4 @@
 import * as v from 'valibot'
-import { createMarkdownRenderer } from 'vitepress'
 
 import { classifyAsset, latestReleases, type Release, type Releases } from './releases'
 
@@ -15,7 +14,6 @@ const ReleaseSchema = v.object({
   published_at: v.nullable(v.string()),
   draft: v.boolean(),
   prerelease: v.boolean(),
-  body: v.nullable(v.string()),
   assets: v.array(
     v.object({ name: v.string(), browser_download_url: v.string(), size: v.number() })
   )
@@ -64,11 +62,7 @@ export default {
         !release.draft && release.published_at !== null
     )
     const { stable, beta } = latestReleases(published)
-    const markdown = await createMarkdownRenderer(process.cwd())
-    const toRelease = (
-      release: GitHubRelease & { published_at: string },
-      notes = false
-    ): Release => ({
+    const toRelease = (release: GitHubRelease & { published_at: string }): Release => ({
       version: release.tag_name.replace(/^v/, ''),
       date: release.published_at,
       url: release.html_url,
@@ -81,13 +75,11 @@ export default {
         return file ? [file] : []
       }),
       checksums:
-        release.assets.find((asset) => asset.name === 'SHA256SUMS')?.browser_download_url ?? null,
-      // Only the beta shows its notes; the stable release links to them on GitHub.
-      notes: notes ? markdown.render(release.body ?? '') : ''
+        release.assets.find((asset) => asset.name === 'SHA256SUMS')?.browser_download_url ?? null
     })
     return {
       stable: stable ? toRelease(stable) : null,
-      beta: beta ? toRelease(beta, true) : null
+      beta: beta ? toRelease(beta) : null
     }
   }
 }

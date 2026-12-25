@@ -1,0 +1,90 @@
+// What a layer is exported as every time: its own list of sizes and formats, and the options of an HTML file.
+
+import { Lang } from "language.slint";
+import { Theme, Radius, Space } from "theme.slint";
+import { Panels } from "panels-state.slint";
+import { PropSection, PropHead, PropButton, PropNumber, PropSelect, PropNote, PropSwitch } from "prop-parts.slint";
+import { ExportScaleField } from "exports.slint";
+import { FloatingCard, Button, ButtonKind, StrongText, Segments, Spinner } from "parts/all.slint";
+
+export component ExportSection inherits PropSection {
+    title: Lang.t("panels", "export", "Export");
+    PropHead {
+        title: root.title;
+        PropButton { icon: @image-url("icons/plus.svg"); label: Lang.t("panels", "addExport", "Add export"); clicked => { Panels.action("export-add"); } }
+    }
+    if Panels.export-mixed != "": PropNote { text: Panels.export-mixed; }
+    for export in Panels.exports: HorizontalLayout {
+        spacing: Space.field;
+        if export.supports-scale: ExportScaleField {
+            label: Lang.t("panels", "exportScale", "Export scale");
+            value: export.scale;
+            field-id: "export-scale:" + export.index;
+            commit(text) => { Panels.field("export-scale:" + export.index, text); }
+            open-presets(x, y, w) => { Panels.open-menu("export-scale:" + export.index, x, y, w); }
+        }
+        PropSelect { label: Lang.t("panels", "exportFormat", "Export format"); value: export.format; menu: "export-format:" + export.index; }
+        if export.supports-quality: PropNumber { max-width: 52px; label: Lang.t("panels", "exportQuality", "Quality"); value: export.quality; field-id: "export-quality:" + export.index; }
+        if export.is-html: VerticalLayout {
+            alignment: center;
+            PropButton { icon: @image-url("icons/sliders-horizontal.svg"); label: Lang.t("panels", "exportHTMLOptions", "HTML export options"); on: Panels.html-popover-open; clicked => { Panels.toggle-html-popover(); } }
+        }
+        VerticalLayout {
+            alignment: center;
+            PropButton { icon: @image-url("icons/minus.svg"); label: Lang.t("panels", "removeExport", "Remove export"); clicked => { Panels.action("export-remove:" + export.index); } }
+        }
+    }
+    if Panels.export-srgb-note: PropNote { text: Lang.t("panels", "exportColorSpaceNote", "Exported in sRGB: a Display P3 document's colors are mapped into it."); }
+    if Panels.export-pdf-pages-note: PropNote { text: Lang.t("panels", "exportPDFPages", "One PDF, a page per layer in selection order"); }
+    if Panels.exports.length > 0: HorizontalLayout {
+        spacing: Space.field;
+        Button { wide: true; size: 38px; text: Lang.t("panels", "export", "Export") + " " + Panels.export-target-name; clicked => { Panels.export-now(); } }
+        VerticalLayout {
+            alignment: center;
+            PropButton {
+                size: 32px;
+                icon: Panels.export-preview-open ? @image-url("icons/eye-off.svg") : @image-url("icons/eye.svg");
+                label: Lang.t("panels", "toggleExportPreview", "Toggle export preview");
+                on: Panels.export-preview-open;
+                clicked => { Panels.toggle-export-preview(); }
+            }
+        }
+    }
+    if Panels.exports.length > 0 && Panels.export-preview-open: Rectangle {
+        height: 140px;
+        border-radius: Radius.card;
+        background: Theme.inset;
+        clip: true;
+        if Panels.export-preview-ready: Image { width: 100%; height: 100%; source: @image-url("icons/checkerboard.svg"); image-fit: fill; image-rendering: pixelated; accessible-role: AccessibleRole.none; }
+        if Panels.export-preview-ready: Image { width: 100%; height: 100%; source: Panels.export-preview-image; image-fit: contain; accessible-role: image; accessible-label: Lang.t("panels", "exportPreview", "Export preview"); }
+        if !Panels.export-preview-ready: Spinner { accessible-role: AccessibleRole.text; accessible-label: Lang.t("panels", "exportRenderingPreview", "Rendering preview…"); }
+    }
+}
+
+/// The options of an HTML file, on a card beside the panel.
+export component HtmlExportPopover inherits FloatingCard {
+    width: 288px;
+    height: body.preferred-height;
+    accessible-role: groupbox;
+    accessible-label: Lang.t("panels", "exportHTMLOptions", "HTML export options");
+    body := VerticalLayout {
+        padding: 14px;
+        spacing: 10px;
+        StrongText { text: Lang.t("panels", "exportHTMLOptions", "HTML export options"); accessible-role: AccessibleRole.text; }
+        Segments {
+            label: Lang.t("code", "styling", "Styling");
+            items: [{ text: Lang.t("code", "stylingCSS", "CSS") }, { text: Lang.t("code", "stylingTailwind", "Tailwind") }];
+            selected: Panels.html-tailwind ? 1 : 0;
+            chosen(index) => { Panels.set-html-option("style", index == 1 ? "tailwind" : "inline"); }
+        }
+        Segments {
+            label: Lang.t("panels", "exportHTMLImages", "Images");
+            items: [{ text: Lang.t("panels", "exportHTMLImagesEmbedded", "Embedded") }, { text: Lang.t("panels", "exportHTMLImagesSeparate", "Separate files") }];
+            selected: Panels.html-external-assets ? 1 : 0;
+            chosen(index) => { Panels.set-html-option("assets", index == 1 ? "external" : "inline"); }
+        }
+        PropSwitch { text: Lang.t("panels", "exportHTMLScaffold", "Include HTML scaffold"); checked: Panels.html-scaffold; toggled => { Panels.set-html-option("html", Panels.html-scaffold ? "fragment" : "standalone"); } }
+        PropSwitch { text: Lang.t("panels", "exportHTMLLayerNames", "Layer names as attributes"); checked: Panels.html-layer-names; toggled => { Panels.set-html-option("layerNames", Panels.html-layer-names ? "false" : "true"); } }
+        PropSwitch { text: Lang.t("panels", "exportHTMLLayerIds", "Layer IDs as attributes"); checked: Panels.html-layer-ids; toggled => { Panels.set-html-option("layerIds", Panels.html-layer-ids ? "false" : "true"); } }
+    }
+}

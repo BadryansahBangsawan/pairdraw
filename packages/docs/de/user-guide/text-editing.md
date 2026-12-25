@@ -1,11 +1,14 @@
 ---
 title: Text bearbeiten
 description: Text in Pairdraw mit Formatierung, Schriften und Bearbeitung direkt auf der Arbeitsfläche erstellen und bearbeiten.
+play: text
 ---
 
 # Text bearbeiten
 
 Erstellen Sie Textobjekte und bearbeiten Sie sie direkt auf der Arbeitsfläche, mit voller Unterstützung für formatierten Text.
+
+<PlayCanvas />
 
 ## Text erstellen
 

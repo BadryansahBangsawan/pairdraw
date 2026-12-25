@@ -2,8 +2,8 @@
 //! `src/app/editor/prototype/use.ts`): the rows it shows, their menus, and each edit as one undo
 //! step. The setters are `app_collab_extras::prototype::reactions`.
 
-use crate::shell::language::{tr, tr_count};
-use std::cell::RefCell;
+use crate::shell::language::{native, tr, tr_count};
+use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 
 use app_collab_extras::prototype::destinations::{
@@ -36,10 +36,16 @@ pub type MenuSpec = (&'static str, Vec<(String, String)>, Option<String>);
 type Options = Vec<(String, String)>;
 
 /// The width of a panel section's content.
-const WIDTH: f32 = 232.0;
-const FIELD: f32 = 28.0;
-/// `leading` of the section's 11 px text.
-const TEXT: f32 = 16.5;
+const WIDTH: f32 = 236.0;
+const FIELD: f32 = 36.0;
+/// A heading and what stands under it, a part and the next.
+const HEAD: f32 = 24.0;
+const UNDER: f32 = 8.0;
+const PART: f32 = 16.0;
+const DESTINATION: f32 = 64.0;
+const CURVE: f32 = 112.0;
+/// The height of a line of small text.
+const TEXT: f32 = 17.0;
 
 fn triggers() -> Vec<(&'static str, &'static str)> {
     vec![
@@ -620,6 +626,26 @@ impl<'a> ValuePlace<'a> {
     }
 }
 
+/// The triggers and the motions that stand as words side by side; the others are in the lists.
+const WHEN: [&str; 3] = ["ON_CLICK", "ON_HOVER", "AFTER_TIMEOUT"];
+const MOTION: [&str; 3] = ["INSTANT", "DISSOLVE", "SMART_ANIMATE"];
+
+/// The two handles of the picture of an easing. A spring has none; its picture is a curve that swings over its end.
+fn curve_of(easing: &str, custom: Option<&Value>) -> [f32; 4] {
+    match easing {
+        "LINEAR" => [0.0, 0.0, 1.0, 1.0],
+        "EASE_IN" => [0.42, 0.0, 1.0, 1.0],
+        "EASE_IN_AND_OUT" => [0.42, 0.0, 0.58, 1.0],
+        "EASE_IN_BACK" => [0.3, -0.05, 0.7, -0.5],
+        "EASE_OUT_BACK" => [0.45, 1.45, 0.8, 1.0],
+        "EASE_IN_AND_OUT_BACK" => [0.7, -0.4, 0.4, 1.4],
+        "GENTLE" | "QUICK" | "BOUNCY" | "SLOW" | "CUSTOM_SPRING" => [0.2, 1.35, 0.5, 1.0],
+        "CUSTOM_CUBIC_BEZIER" => ["x1", "y1", "x2", "y2"]
+            .map(|key| custom.and_then(|curve| num_at(curve, key)).unwrap_or(0.0) as f32),
+        _ => [0.0, 0.0, 0.58, 1.0],
+    }
+}
+
 /// `index/interaction`, the id of a condition's own controls.
 fn block_place(rest: &str) -> Option<(usize, &str)> {
     let (index, reaction) = rest.split_once('/')?;
@@ -672,7 +698,22 @@ impl Rows {
             label: label.into(),
             value: value.into(),
             suffix: suffix.into(),
+            ..ProtoRowData::default()
         });
+    }
+
+    /// A heading with the list behind its "..." (`menu` and what it is called) and the action of its minus.
+    fn heading(&mut self, title: &str, menu: Option<(String, &str)>, remove: String) {
+        let (id, name) = menu.unwrap_or_default();
+        self.put_value(
+            "heading",
+            id,
+            [0.0, WIDTH, HEAD],
+            title,
+            name.to_owned(),
+            &remove,
+        );
+        self.y += HEAD + UNDER;
     }
 
     /// A select showing `current`'s label, or `placeholder` when the options lack it.
@@ -893,49 +934,67 @@ impl Rows {
     fn node_action(&mut self, action: &Value, reaction: &str, offers: &Offers) {
         let row = FIELD + 6.0;
         let (options, placeholder) = offers.destinations(action);
-        self.select(
+        let target = str_at(action, "nodeId").unwrap_or("");
+        let name = options
+            .iter()
+            .find(|(value, _)| value == target)
+            .map(|(_, label)| label.as_str());
+        self.put_value(
+            "dest",
             format!("proto-dest:{reaction}"),
-            [0.0, WIDTH],
+            [0.0, WIDTH, DESTINATION],
             tr("panels", "prototypeDestination", "Destination"),
-            options,
-            str_at(action, "nodeId").unwrap_or(""),
-            placeholder,
+            name.unwrap_or(placeholder).to_owned(),
+            // Nothing to go to yet: no button that shows it.
+            name.map_or("", |_| target),
         );
-        self.y += row;
+        self.y += DESTINATION + PART;
         let none = Value::Null;
         let transition = action.get("transition").unwrap_or(&none);
         let kind = str_at(transition, "type").unwrap_or("INSTANT");
         let animates = kind != "INSTANT";
-        // The select and the number field share the row; the field's own padding makes the select
-        // 16 px the wider.
-        let field = (WIDTH - 6.0 - 16.0) / 2.0;
-        let width = if animates { field + 16.0 } else { WIDTH };
-        self.select(
-            format!("proto-transition:{reaction}"),
-            [0.0, width],
-            tr("panels", "prototypeAnimation", "Animation"),
-            &owned(&transitions()),
-            kind,
-            "",
+        let easing_name = tr("panels", "prototypeEasing", "Easing");
+        self.heading(
+            native("panelMotion"),
+            animates.then(|| (format!("proto-easing:{reaction}"), easing_name)),
+            String::new(),
         );
-        if animates {
-            self.number(
-                format!("proto-duration:{reaction}"),
-                [WIDTH - field, field],
-                tr("panels", "prototypeDuration", "Duration"),
-                num_at(transition, "duration").unwrap_or(0.3),
-                "s",
-            );
-            self.y += row;
-            let easing = str_at(transition, "easing").unwrap_or("EASE_OUT");
-            self.select(
-                format!("proto-easing:{reaction}"),
-                [0.0, WIDTH],
-                tr("panels", "prototypeEasing", "Easing"),
-                &owned(&easings()),
-                easing,
+        let animation = tr("panels", "prototypeAnimation", "Animation");
+        match MOTION.iter().position(|known| *known == kind) {
+            Some(index) => self.put_value(
+                "motion",
+                reaction.to_owned(),
+                [0.0, WIDTH, FIELD],
+                animation,
+                index.to_string(),
                 "",
+            ),
+            None => self.select(
+                format!("proto-transition:{reaction}"),
+                [0.0, WIDTH],
+                animation,
+                &owned(&transitions()),
+                kind,
+                "",
+            ),
+        }
+        if animates {
+            let easing = str_at(transition, "easing").unwrap_or("EASE_OUT");
+            self.y += FIELD + 6.0;
+            let duration = num_at(transition, "duration").unwrap_or(0.3) * 1000.0;
+            self.put_value(
+                "curve",
+                format!("proto-ms:{reaction}"),
+                [0.0, WIDTH, CURVE],
+                tr("panels", "prototypeDuration", "Duration"),
+                easing.to_owned(),
+                &number_text(duration.round()),
             );
+            if let Some(row) = self.rows.last_mut() {
+                let curve = curve_of(easing, transition.get("easingCurve"));
+                row.curve = ModelRc::new(VecModel::from(curve.to_vec()));
+            }
+            self.y += CURVE - FIELD;
             let (key, fields): (&str, &[(&str, &str)]) = match easing {
                 "CUSTOM_CUBIC_BEZIER" => (
                     "easingCurve",
@@ -974,47 +1033,61 @@ impl Rows {
         self.y += FIELD;
     }
 
-    fn reaction(&mut self, reaction: &Value, last: bool, offers: &Offers) {
-        let row = FIELD + 6.0;
+    fn reaction(&mut self, reaction: &Value, last: bool, alone: bool, offers: &Offers) {
         let id = str_at(reaction, "id").unwrap_or("");
         let trigger = reaction
             .get("trigger")
             .and_then(|trigger| str_at(trigger, "type"))
             .unwrap_or("ON_CLICK");
-        self.y += 6.0;
-        let open = WIDTH - 30.0;
-        let delayed = trigger_has_delay(trigger);
-        let field = (open - 6.0 - 16.0) / 2.0;
-        let width = if delayed { field + 16.0 } else { open };
-        self.select(
-            format!("proto-trigger:{id}"),
-            [0.0, width],
-            tr("panels", "prototypeTrigger", "Trigger"),
-            &owned(&triggers()),
-            trigger,
-            "",
+        let named = tr("panels", "prototypeTrigger", "Trigger");
+        // Alone, the interaction goes with the button at the foot of the panel.
+        let remove = if alone {
+            String::new()
+        } else {
+            format!("remove:{id}")
+        };
+        self.heading(
+            native("panelWhen"),
+            Some((format!("proto-trigger:{id}"), named)),
+            remove,
         );
-        if delayed {
+        match WHEN.iter().position(|known| *known == trigger) {
+            Some(index) => self.put_value(
+                "when",
+                id.to_owned(),
+                [0.0, WIDTH, FIELD],
+                named,
+                index.to_string(),
+                "",
+            ),
+            None => self.select(
+                format!("proto-trigger:{id}"),
+                [0.0, WIDTH],
+                named,
+                &owned(&triggers()),
+                trigger,
+                "",
+            ),
+        }
+        self.y += FIELD;
+        if trigger_has_delay(trigger) {
             let delay = reaction
                 .get("trigger")
                 .and_then(|trigger| num_at(trigger, "delay"))
                 .unwrap_or(0.0);
+            self.y += 6.0;
             self.number(
                 format!("proto-delay:{id}"),
-                [open - field, field],
+                [0.0, WIDTH],
                 tr("panels", "prototypeDelay", "Delay"),
                 delay,
                 "s",
             );
+            self.y += FIELD;
         }
-        self.y += 2.0;
-        self.put(
-            "minus",
-            format!("remove:{id}"),
-            [WIDTH - 24.0, 24.0, 24.0],
-            tr("panels", "prototypeRemoveInteraction", "Remove interaction"),
-        );
-        self.y += row - 2.0;
+        self.y += PART;
+        self.heading(native("panelThen"), None, String::new());
+        let row = FIELD + 6.0;
 
         let choice = action_choice(reaction).ok().flatten().unwrap_or_default();
         self.select(
@@ -1100,12 +1173,12 @@ impl Rows {
                 self.put_value(
                     "link",
                     format!("add-condition:{id}"),
-                    [0.0, WIDTH, 24.5],
+                    [0.0, WIDTH, 32.0],
                     tr("panels", "prototypeAddCondition", "Add condition"),
                     String::new(),
                     "",
                 );
-                self.y += 24.5;
+                self.y += 32.0;
             }
             Some("NODE") => {
                 self.y += row;
@@ -1113,10 +1186,10 @@ impl Rows {
             }
             _ => self.y += FIELD,
         }
-        self.y += 6.0;
+        self.y += PART;
         if !last {
             self.put("line", String::new(), [0.0, WIDTH, 1.0], "");
-            self.y += 1.0;
+            self.y += 1.0 + PART;
         }
     }
 }
@@ -1193,7 +1266,7 @@ fn section_rows(
         rows.put_value(
             "link",
             "select-main".to_owned(),
-            [0.0, 0.0, 24.5],
+            [0.0, 0.0, 32.0],
             &tr_count(
                 "panels",
                 "prototypeInheritedInteractions",
@@ -1204,13 +1277,18 @@ fn section_rows(
             "component".to_owned(),
             "",
         );
-        rows.y += 24.5;
+        rows.y += 32.0;
     }
     let reactions = reactions_json(node);
     if !reactions.is_empty() {
         let offers = Offers::of(graph, page_id, node_id);
         for (index, reaction) in reactions.iter().enumerate() {
-            rows.reaction(reaction, index + 1 == reactions.len(), &offers);
+            rows.reaction(
+                reaction,
+                index + 1 == reactions.len(),
+                reactions.len() == 1,
+                &offers,
+            );
         }
     }
     if !has_frames {
@@ -1221,14 +1299,15 @@ fn section_rows(
         ));
         rows.y += 6.0;
     }
-    if reactions.is_empty() {
+    // Without a frame to go to, the first interaction can still set a variable or go back.
+    if has_frames || reactions.is_empty() {
         rows.put(
             "link",
             "add".to_owned(),
-            [0.0, 0.0, 28.5],
+            [0.0, 0.0, 32.0],
             tr("panels", "prototypeAddInteraction", "Add interaction"),
         );
-        rows.y += 28.5;
+        rows.y += 32.0;
     }
     rows
 }
@@ -1251,9 +1330,36 @@ fn scroll_needs_clip(graph: &Graph, node: &SceneNode) -> bool {
 #[derive(Default)]
 pub struct PrototypeSection {
     rows: Rc<VecModel<ProtoRowData>>,
+    /// The pictures of the frames the interactions lead to, as the document was when they were drawn.
+    pictures: RefCell<Vec<(String, u64, slint::Image)>>,
+    /// The window holds `rows`.
+    handed: Cell<bool>,
 }
 
 impl PrototypeSection {
+    /// Gives each destination the picture of its frame, drawn anew after a change of the document.
+    fn add_pictures(&self, app: &App, rows: &mut [ProtoRowData]) {
+        let changes = app.editor.undo.changes();
+        let mut held = self.pictures.borrow_mut();
+        held.retain(|(_, at, _)| *at == changes);
+        for row in rows
+            .iter_mut()
+            .filter(|row| row.kind == "dest" && !row.suffix.is_empty())
+        {
+            if let Some((_, _, picture)) = held.iter().find(|(id, _, _)| *id == row.suffix.as_str())
+            {
+                row.picture = picture.clone();
+                continue;
+            }
+            let id = JsString::from(row.suffix.as_str());
+            let picture =
+                super::super::u9::render_node_thumbnail(app.document.graph(), &id, 96.0, Some(1.0))
+                    .unwrap_or_default();
+            held.push((row.suffix.to_string(), changes, picture.clone()));
+            row.picture = picture;
+        }
+    }
+
     pub fn refresh(&self, window: &MainWindow, app: Option<&App>) {
         let proto = window.global::<Proto>();
         let shown = app.and_then(|app| {
@@ -1268,14 +1374,26 @@ impl PrototypeSection {
             let page_id = &app.editor.state.current_page_id;
             let has_frames = !frames_on_page(graph, page_id).is_empty();
             let rows = section_rows(graph, node, id, page_id, has_frames);
-            Some((rows, has_frames))
+            let only = match reactions_json(node).as_slice() {
+                [one] => str_at(one, "id").unwrap_or_default().to_owned(),
+                _ => String::new(),
+            };
+            Some((rows, has_frames, only))
         });
-        let Some((rows, targets)) = shown else {
+        let Some((mut rows, targets, only)) = shown else {
+            proto.set_only("".into());
             proto.set_show(false);
             proto.set_has_targets(false);
             self.rows.clear();
             return;
         };
+        // They cost a drawing each, so only while they can be seen.
+        if let Some(app) = app
+            && window.global::<crate::Frame>().get_mode() == "prototype"
+        {
+            self.add_pictures(app, &mut rows.rows);
+        }
+        proto.set_only(only.into());
         for (index, row) in rows.rows.iter().enumerate() {
             match self.rows.row_data(index) {
                 Some(current) if current == *row => {}
@@ -1286,7 +1404,11 @@ impl PrototypeSection {
         while self.rows.row_count() > rows.rows.len() {
             self.rows.remove(self.rows.row_count() - 1);
         }
-        proto.set_rows(ModelRc::from(Rc::clone(&self.rows)));
+        // Handed over once: where the markup is read at run time, handing the same rows over again
+        // builds them anew, and the field being typed in loses its caret.
+        if !self.handed.replace(true) {
+            proto.set_rows(ModelRc::from(Rc::clone(&self.rows)));
+        }
         proto.set_body_height(rows.y);
         proto.set_has_targets(targets);
         proto.set_show(true);
@@ -1606,6 +1728,11 @@ fn number_field(app: &App, kind: &str, rest: &str) -> Option<(f64, f64, f64)> {
             0.0,
             NONE,
         ),
+        "proto-ms" => (
+            num_at(&transition(rest)?, "duration").unwrap_or(0.3) * 1000.0,
+            0.0,
+            NONE,
+        ),
         "proto-duration" => (
             num_at(&transition(rest)?, "duration").unwrap_or(0.3),
             0.0,
@@ -1649,6 +1776,9 @@ pub fn commit(app: &mut App, kind: &str, rest: &str, typed: &str) -> Result<(), 
     let value = normalize_number_value(clamp_number_value(value, min, max));
     match kind {
         "proto-delay" => edit(app, rest, |reaction| set_delay(reaction, value)),
+        "proto-ms" => edit(app, rest, |reaction| {
+            set_transition_duration(reaction, value / 1000.0)
+        }),
         "proto-duration" => edit(app, rest, |reaction| {
             set_transition_duration(reaction, value)
         }),
@@ -1699,6 +1829,29 @@ fn act(app: &mut App, action: &str) -> Result<(), String> {
     let (kind, rest) = action.split_once(':').unwrap_or((action, ""));
     match kind {
         "add" => add(app),
+        // A word of the switches: `when:1:<interaction>`.
+        "when" | "motion" => {
+            let (index, id) = rest.split_once(':').ok_or("no such choice")?;
+            let known = if kind == "when" { WHEN } else { MOTION };
+            let value = index
+                .parse::<usize>()
+                .ok()
+                .and_then(|index| known.get(index))
+                .ok_or("no such choice")?;
+            let field = if kind == "when" {
+                "proto-trigger"
+            } else {
+                "proto-transition"
+            };
+            pick(app, field, id, value)
+        }
+        "show" => {
+            let target = JsString::from(rest);
+            app.editor
+                .reveal_nodes(app.document.graph(), &[target], 48.0);
+            app.sync_view();
+            Ok(())
+        }
         "remove" => {
             let node = selected(app)
                 .and_then(|id| app.document.graph().node(id))

@@ -100,6 +100,13 @@ impl CanvasRender {
         self.kept.retain(|pane, _| panes.contains(&pane.as_str()));
     }
 
+    /// The document became another one under the same ids, as a step of a playback does.
+    pub(crate) fn forget_document(&mut self) {
+        self.kept.clear();
+        self.state.forget_all_layers();
+        self.overlay_state.forget_all_layers();
+    }
+
     /// Frees every kept scene: the next frame is a full draw.
     pub fn forget_scenes(&mut self) {
         self.kept.clear();
@@ -234,6 +241,7 @@ impl CanvasRender {
             viewport: *viewport,
             dpr,
             background: page_color(graph, page_id),
+            ground: ground_of(graph, page_id),
             color_space: (
                 graph.document_color_space.clone(),
                 self.state.document_color_space,
@@ -258,7 +266,7 @@ impl CanvasRender {
         viewport: &Viewport,
         dpr: f64,
     ) {
-        clear_page(canvas, graph, page_id);
+        draw_ground(canvas, graph, page_id, viewport, dpr);
         canvas.save();
         apply_view(canvas, viewport, dpr);
         let overlays = RenderOverlays::default();
@@ -276,7 +284,7 @@ impl CanvasRender {
         layers: &[&JsString],
         seen: pairdraw_renderer::Viewport,
     ) {
-        clear_page(canvas, graph, &look.page_id);
+        draw_ground(canvas, graph, &look.page_id, &look.viewport, look.dpr);
         canvas.save();
         apply_view(canvas, &look.viewport, look.dpr);
         let state = &mut self.state;
@@ -457,10 +465,75 @@ pub fn raster(
     Ok((out, width, height))
 }
 
+fn opaque(color: &scene_graph::types::Color) -> Color4f {
+    Color4f::new(color.r as f32, color.g as f32, color.b as f32, 1.0)
+}
+
 /// The page background the canvas clears to (`state.pageColor` in `renderFromEditorState`).
 fn clear_page(canvas: &Canvas, graph: &Graph, page_id: &JsString) {
-    let bg = page_color(graph, page_id);
-    canvas.clear(Color4f::new(bg.r as f32, bg.g as f32, bg.b as f32, 1.0));
+    canvas.clear(opaque(&shown_page_color(graph, page_id)));
+}
+
+/// What a page that has no colour of its own stands on in the window: the canvas of the design with its dots. The
+/// document, its exports and thumbnails and what an agent reads keep the page's colour.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Ground {
+    /// The colour a new page gets in the theme in effect, which this stands for.
+    pub instead_of: scene_graph::types::Color,
+    pub color: scene_graph::types::Color,
+    pub dots: scene_graph::types::Color,
+}
+
+/// Dots stand this far apart on the screen, up to twice as far while the view is zoomed between two steps.
+const DOT_STEP: f64 = 24.0;
+const DOT_SIZE: f64 = 2.0;
+
+fn ground_of(graph: &Graph, page_id: &JsString) -> Option<Ground> {
+    let own = page_color(graph, page_id);
+    // As a file stores it, in 8 bits.
+    let same = |a: f64, b: f64| (a - b).abs() < 1.0 / 512.0;
+    GROUND.with(|slot| slot.borrow().clone()).filter(|ground| {
+        let default = &ground.instead_of;
+        same(own.r, default.r) && same(own.g, default.g) && same(own.b, default.b)
+    })
+}
+
+/// The colour the window shows behind the page's layers.
+pub fn shown_page_color(graph: &Graph, page_id: &JsString) -> scene_graph::types::Color {
+    ground_of(graph, page_id).map_or_else(|| page_color(graph, page_id), |ground| ground.color)
+}
+
+/// How far apart the dots stand at a zoom: the step grows with the zoom and starts over at twice its size.
+fn dot_step(zoom: f64) -> f64 {
+    let grown = zoom.max(1e-6).log2().rem_euclid(1.0);
+    DOT_STEP * grown.exp2()
+}
+
+/// The page's colour, or the design's canvas with its dots, which move with the view.
+fn draw_ground(canvas: &Canvas, graph: &Graph, page_id: &JsString, viewport: &Viewport, dpr: f64) {
+    let Some(ground) = ground_of(graph, page_id) else {
+        clear_page(canvas, graph, page_id);
+        return;
+    };
+    canvas.clear(opaque(&ground.color));
+    let size = canvas.image_info().dimensions();
+    let step = dot_step(viewport.zoom);
+    let mut dots = skia_safe::PathBuilder::new();
+    let along = |pan: f64, length: i32| {
+        let first = pan.rem_euclid(step);
+        let count = ((f64::from(length) / dpr - first) / step).ceil().max(0.0) as usize;
+        // On whole device pixels, so that all of them look alike.
+        (0..count).map(move |at| ((first + at as f64 * step) * dpr).round() as f32)
+    };
+    let side = (DOT_SIZE * dpr).round().max(1.0) as f32;
+    for y in along(viewport.pan_y, size.height) {
+        for x in along(viewport.pan_x, size.width) {
+            dots.add_rect(skia_safe::Rect::from_xywh(x, y, side, side), None, None);
+        }
+    }
+    let mut paint = skia_safe::Paint::new(opaque(&ground.dots), None);
+    paint.set_anti_alias(false);
+    canvas.draw_path(&dots.detach(), &paint);
 }
 
 /// The scene-to-screen viewport matrix: `translate(panX, panY) * scale(zoom)` (`viewportMatrix`,
@@ -775,6 +848,16 @@ thread_local! {
     /// The canvas ruler colours of the current interface theme (`store.state.rulerTheme`).
     static RULER_THEME: std::cell::RefCell<Option<pairdraw_renderer::RulerTheme>> =
         const { std::cell::RefCell::new(None) };
+}
+
+thread_local! {
+    /// The canvas a page without a colour of its own is shown on, set when the theme changes.
+    static GROUND: std::cell::RefCell<Option<Ground>> = const { std::cell::RefCell::new(None) };
+}
+
+/// Sets what a page without a colour of its own is shown on; `None` shows every page in its own colour.
+pub fn set_ground(ground: Option<Ground>) {
+    GROUND.with(|slot| *slot.borrow_mut() = ground);
 }
 
 /// Sets the selection colours the overlays draw with.

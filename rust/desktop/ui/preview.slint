@@ -1,172 +1,119 @@
-// What stands over the canvas while a prototype plays: the pill that resets and leaves the preview
-// (`WorkspacePill.vue` in its preview mode) and the note a variable action leaves when it cannot run
-// (`EditorCanvas.vue`). The stage itself is drawn by `shell/prototype/draw.rs`.
+// What floats over the canvas while a prototype plays: where it is and the way back, its actions, and the dock of the
+// screens; and the note a variable action leaves when it cannot run. The stage itself is drawn by
+// `shell/prototype/draw.rs`; `shell/prototype/preview.rs` fills `Stage`.
 
-import { Theme } from "shell-theme.slint";
-import { Tokens } from "theme.slint";
+import { Lang } from "language.slint";
+import { Theme, BodyText, StrongText, SmallText, Glyph, Island, Dock, RoundButton, ButtonKind, Press, Motion, Shadow, Radius } from "parts/all.slint";
+import { Frame } from "frame.slint";
 import { Proto } from "prototype.slint";
 import { UI5 } from "ui5-state.slint";
 
-/// A 24px button of the pill: an icon, with its words when it has any.
-component PillButton inherits Rectangle {
-    in property <image> icon;
-    in property <length> icon-size: 14px;
-    in property <string> label;
-    in property <string> words;
-    in property <brush> fill: transparent;
-    in property <brush> hover-fill: Theme.hover;
-    in property <color> ink: Theme.muted;
-    callback clicked();
-    width: root.words == "" ? 24px : content.preferred-width;
-    height: 24px;
-    border-radius: Tokens.radius-md;
-    background: touch.has-hover ? root.hover-fill : root.fill;
-    accessible-role: button;
-    accessible-label: root.label;
-    accessible-action-default => { root.clicked(); }
-    content := HorizontalLayout {
-        padding-left: root.words == "" ? 5px : 6px;
-        padding-right: self.padding-left;
-        spacing: 6px;
-        VerticalLayout {
-            alignment: center;
-            Image {
-                width: root.icon-size;
-                height: root.icon-size;
-                source: root.icon;
-                colorize: touch.has-hover ? Theme.surface : root.ink;
-                accessible-role: none;
-            }
-        }
-        if root.words != "": Text {
-            text: root.words;
-            vertical-alignment: center;
-            font-size: 10px;
-            font-weight: Theme.weight-medium;
-            letter-spacing: Theme.tracking;
-            color: Theme.surface;
-            accessible-role: none;
-        }
-    }
-    touch := TouchArea {
-        mouse-cursor: pointer;
-        clicked => { root.clicked(); }
+export global Stage {
+    /// The screens of the page, in the order they lie there, and the one on the stage.
+    in-out property <[string]> frames;
+    in-out property <int> at: -1;
+    /// Goes to a screen, as if the prototype had led there.
+    callback show(int);
+    in-out property <bool> full-screen;
+    callback toggle-full-screen();
+    /// Leaves the preview with the comment tool in hand.
+    callback note();
+}
+
+/// Back to the editor, the document and the screen, at the top left; `lead` is macOS's room for the window's buttons.
+export component PreviewPill inherits Island {
+    in property <length> lead;
+    label: Proto.previewing-label;
+    pad-left: 7px + root.lead;
+    pad-right: 18px;
+    spacing: 10px;
+    RoundButton { kind: ButtonKind.quiet; icon: @image-url("icons/arrow-left.svg"); label: Lang.t("native", "backToEditor", "Back to the editor"); tip-side: "bottom"; clicked => { Proto.leave(); } }
+    StrongText { max-width: 260px; text: UI5.document-name; accessible-role: AccessibleRole.text; }
+    if Stage.at >= 0 && Stage.at < Stage.frames.length: BodyText { max-width: 200px; text: Stage.frames[Stage.at]; color: Theme.ink-2; accessible-role: AccessibleRole.text; }
+}
+
+export component PreviewActions inherits Island {
+    label: Proto.previewing-label;
+    RoundButton { kind: ButtonKind.quiet; icon: @image-url("icons/rotate-ccw.svg"); label: Proto.reset-label; tip-side: "bottom"; clicked => { Proto.reset(); } }
+    RoundButton { kind: ButtonKind.quiet; icon: Stage.full-screen ? @image-url("icons/minimize-2.svg") : @image-url("icons/maximize.svg"); label: Stage.full-screen ? Lang.t("native", "leaveFullScreen", "Leave full screen") : Lang.t("native", "fullScreen", "Full screen"); tip-side: "bottom"; clicked => { Stage.toggle-full-screen(); } }
+    RoundButton { kind: ButtonKind.quiet; icon: @image-url("icons/message-circle.svg"); label: Lang.t("native", "leaveNote", "Leave a note"); tip-side: "bottom"; clicked => { Stage.note(); } }
+    RoundButton { kind: ButtonKind.primary; icon: @image-url("icons/x.svg"); label: Proto.leave-label; tip-side: "bottom"; clicked => { Proto.leave(); } }
+}
+
+component FramePill inherits Press {
+    in property <string> text;
+    in property <bool> on;
+    label: root.text;
+    ring: 2px;
+    width: min(160px, words.preferred-width + 28px);
+    height: 36px;
+    border-radius: self.height / 2;
+    background: root.on ? Theme.accent : root.hovered ? Theme.dock-2 : transparent;
+    accessible-role: AccessibleRole.tab;
+    accessible-item-selectable: true;
+    accessible-item-selected: root.on;
+    animate background { duration: Motion.press; }
+    words := BodyText {
+        x: 14px;
+        width: parent.width - 28px;
+        text: root.text;
+        horizontal-alignment: center;
+        font-weight: root.on ? Theme.weight-semibold : Theme.weight-regular;
+        color: root.on ? Theme.on-accent : root.hovered ? Theme.on-dock : Theme.on-dock-2;
     }
 }
 
-export component PreviewPill inherits Rectangle {
-    width: row.preferred-width;
-    height: 34px;
-    border-radius: Tokens.radius-xl;
-    border-width: 1px;
-    border-color: Theme.border;
-    background: Theme.panel;
-    drop-shadow-color: Theme.card-shadow-color;
-    drop-shadow-blur: Theme.card-shadow-blur;
-    drop-shadow-offset-y: Theme.card-shadow-y;
-    // The pill keeps its presses and wheels from the stage.
-    TouchArea {
-        scroll-event(event) => { accept }
-    }
-    row := HorizontalLayout {
-        padding-left: 7px;
-        padding-right: 5px;
-        spacing: 8px;
-        VerticalLayout {
-            alignment: center;
-            Image {
-                width: 24px;
-                height: 24px;
-                source: @image-url("icons/app-icon.svg");
-                accessible-role: none;
-            }
-        }
-        Text {
-            max-width: 320px;
-            text: UI5.document-name;
-            vertical-alignment: center;
-            overflow: elide;
-            font-size: 12px;
-            letter-spacing: Theme.tracking;
-            color: Theme.surface;
-            accessible-role: text;
-        }
-        VerticalLayout {
-            alignment: center;
-            padding-left: 4px;
-            Rectangle {
-                width: badge.preferred-width;
-                height: 20px;
-                border-radius: Tokens.radius-md;
-                background: Theme.accent.with-alpha(0.15);
-                badge := HorizontalLayout {
-                    padding-left: 6px;
-                    padding-right: 6px;
-                    spacing: 4px;
-                    VerticalLayout {
-                        alignment: center;
-                        Image {
-                            width: 12px;
-                            height: 12px;
-                            source: @image-url("icons/play.svg");
-                            colorize: Theme.primary;
-                            accessible-role: none;
-                        }
+/// The screens of the prototype, with one step back and one on. The row keeps the screen on the stage in the middle.
+export component StageDock inherits Dock {
+    size: 56px;
+    label: Lang.t("native", "stageScreens", "Screens");
+    property <length> most: min(396px, Frame.width - 160px);
+    property <bool> long: row.preferred-width > root.most;
+    RoundButton { size: 44px; icon-size: 18px; kind: ButtonKind.dock; enabled: Stage.at > 0; icon: @image-url("icons/chevron-left.svg"); label: Lang.t("native", "previousScreen", "Previous screen"); clicked => { Stage.show(Stage.at - 1); } }
+    Rectangle {
+        width: max(180px, min(root.most, row.preferred-width));
+        clip: true;
+        accessible-role: tab-list;
+        accessible-label: root.label;
+        flick := Flickable {
+            content-width: max(self.width, row.preferred-width);
+            row := HorizontalLayout {
+                alignment: center;
+                spacing: 10px;
+                padding-left: 14px;
+                padding-right: 14px;
+                for frame[index] in Stage.frames: VerticalLayout {
+                    property <bool> on: index == Stage.at;
+                    alignment: center;
+                    changed on => {
+                        if (self.on) { flick.content-x = -clamp(self.x + self.width / 2 - flick.width / 2, 0px, max(0px, flick.content-width - flick.width)); }
                     }
-                    Text {
-                        text: Proto.previewing-label;
-                        vertical-alignment: center;
-                        font-size: 10px;
-                        font-weight: Theme.weight-medium;
-                        letter-spacing: Theme.tracking;
-                        color: Theme.surface;
-                        accessible-role: text;
-                    }
+                    FramePill { text: frame; on: parent.on; clicked => { Stage.show(index); } }
                 }
             }
         }
-        VerticalLayout {
-            alignment: center;
-            PillButton {
-                icon: @image-url("icons/rotate-ccw.svg");
-                icon-size: 12px;
-                label: Proto.reset-label;
-                words: Proto.reset-label;
-                fill: Theme.hover;
-                ink: Theme.surface;
-                clicked => { Proto.reset(); }
-            }
-        }
-        VerticalLayout {
-            alignment: center;
-            PillButton {
-                icon: @image-url("icons/x.svg");
-                label: Proto.leave-label;
-                clicked => { Proto.leave(); }
-            }
-        }
     }
+    RoundButton { size: 44px; icon-size: 18px; kind: ButtonKind.dock; enabled: Stage.at + 1 < Stage.frames.length; icon: @image-url("icons/chevron-right.svg"); label: Lang.t("native", "nextScreen", "Next screen"); clicked => { Stage.show(Stage.at + 1); } }
 }
 
-/// `rounded bg-surface px-3 py-2 text-xs text-error shadow`, which lets the pointer through.
+/// Why the last variable action could not run. It lets the pointer through.
 export component PreviewRefusal inherits Rectangle {
-    height: words.preferred-height + 16px;
-    border-radius: 4px;
-    background: Theme.surface;
-    drop-shadow-color: Theme.black.with-alpha(0.1);
-    drop-shadow-blur: 3px;
-    drop-shadow-offset-y: 1px;
-    accessible-role: text;
+    width: min(words.preferred-width + 62px, Frame.width - 32px);
+    height: max(48px, words.preferred-height + 24px);
+    border-radius: Radius.panel;
+    background: Theme.dock;
+    drop-shadow-color: Shadow.bar-color;
+    drop-shadow-blur: Shadow.bar-blur;
+    drop-shadow-offset-y: Shadow.bar-y;
+    accessible-role: AccessibleRole.text;
     accessible-label: Proto.refusal;
-    words := Text {
-        x: 12px;
-        y: 8px;
-        width: parent.width - 24px;
+    Glyph { x: 14px; size: 18px; source: @image-url("icons/triangle-alert.svg"); ink: Theme.on-dock-danger; }
+    words := StrongText {
+        x: 42px;
+        width: parent.width - 60px;
         text: Proto.refusal;
         wrap: word-wrap;
-        font-size: 12px;
-        letter-spacing: Theme.tracking;
-        color: Theme.error;
-        accessible-role: none;
+        overflow: clip;
+        color: Theme.on-dock;
     }
 }

@@ -169,12 +169,17 @@ fn temp_dir() -> PathBuf {
 fn open(path: &str) {
     open_headless_session(
         Some(path),
-        1280.0,
-        1500.0,
+        1560.0,
+        1618.0,
         ui_theme::theme::AppTheme::Dark,
         LocalStorage::memory(),
     )
     .expect("open");
+    // The scenes name points of the canvas where the web app had it.
+    headless_shell()
+        .expect("shell")
+        .borrow_mut()
+        .use_web_frame();
     window().set_show_actions(true);
     window()
         .global::<Panels>()

@@ -14,6 +14,13 @@ fn note(node: &SceneNode) -> Option<&Annotation> {
     node.annotations.value().and_then(|notes| notes.first())
 }
 
+impl View<'_> {
+    /// Whether the selected layer has a note.
+    pub(super) fn has_annotations(&self) -> bool {
+        self.single().is_some_and(|node| note(node).is_some())
+    }
+}
+
 /// A layer inside an instance keeps its component's note.
 fn locked(view: &View<'_>, node: &SceneNode) -> bool {
     parent_id(node)

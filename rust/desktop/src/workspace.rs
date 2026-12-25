@@ -465,6 +465,21 @@ impl Workspace {
         Ok(id)
     }
 
+    /// Opens an example the app carries as `.pen` text: a document with a name and no file.
+    pub fn open_pen_text(&mut self, name: &str, text: &str) -> Result<String, String> {
+        let (width, height) = self.canvas_size;
+        let mut app = App::open_pen_text(name, text, width, height, self.theme)?;
+        self.seed_view_preferences(&mut app);
+        let id = self.registry.create_tab(true);
+        if let Some(tab) = self.registry.get_tab_mut(&id) {
+            tab.name = name.to_owned();
+        }
+        self.apps.insert(id.clone(), Rc::new(RefCell::new(app)));
+        self.sync_tabs();
+        self.show_active();
+        Ok(id)
+    }
+
     pub fn switch_tab(&mut self, tab_id: &str) -> bool {
         let switched = self.registry.switch_tab(tab_id);
         if switched {
@@ -504,7 +519,9 @@ impl Workspace {
 
     /// `removeTab`: the tab and its editor go; a neighbour (or a new Home) comes to the front.
     pub fn remove_tab(&mut self, tab_id: &str) {
+        let key = self.registry.window_document_id(tab_id);
         if self.registry.close_tab(tab_id) {
+            crate::shell::agents::document_closed(&key);
             self.apps.remove(tab_id);
             self.show_active();
         }

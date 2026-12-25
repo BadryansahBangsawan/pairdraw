@@ -11,6 +11,8 @@ pub(super) enum QuestionKind {
     RecoveredChanges,
     ClearLog,
     ResetShortcuts,
+    /// A file of Home goes to the Trash.
+    TrashFile,
 }
 
 pub(super) struct Question {
@@ -46,6 +48,13 @@ impl Shell {
         ui.set_cancel_label(question.cancel.into());
         ui.set_confirm_label(question.confirm.into());
         ui.set_danger(question.danger);
+        ui.set_icon(super::settings::icon(match question.kind {
+            QuestionKind::DeleteDrafts | QuestionKind::TrashFile | QuestionKind::ClearLog => {
+                "trash-2"
+            }
+            QuestionKind::RecoveredChanges => "life-buoy",
+            QuestionKind::ResetShortcuts => "keyboard",
+        }));
         ui.set_close_like(question.close_like);
         ui.set_open(true);
         ui.set_focus_request(ui.get_focus_request().wrapping_add(1));
@@ -69,6 +78,7 @@ impl Shell {
             QuestionKind::RecoveredChanges => self.answer_recovered(answer),
             QuestionKind::ClearLog if answer == Answer::Confirm => self.clear_log(),
             QuestionKind::ClearLog => {}
+            QuestionKind::TrashFile => self.answer_trash(answer == Answer::Confirm),
             QuestionKind::ResetShortcuts => self.answer_reset_shortcuts(answer == Answer::Confirm),
         }
     }

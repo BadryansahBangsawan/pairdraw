@@ -169,6 +169,13 @@ fn find_layers_links_rename_and_show_ui() {
     window
         .global::<Panels>()
         .invoke_choose_view("design".into());
+    // The link's button stands with the text's details, behind the "..." menu of the properties.
+    let frame = || i_slint_backend_testing::mock_elapsed_time(std::time::Duration::from_millis(20));
+    assert!(find(&window, "Add link", AccessibleRole::Button).is_none());
+    press(&window, "More actions", AccessibleRole::Button);
+    frame();
+    press(&window, "Text details", AccessibleRole::ListItem);
+    frame();
     press(&window, "Add link", AccessibleRole::Button);
     assert!(ui.get_link_open());
     assert!(!ui.get_link_linked() && !ui.get_link_followable());
@@ -212,8 +219,16 @@ fn find_layers_links_rename_and_show_ui() {
     press(&window, "Remove link", AccessibleRole::Button);
     assert!(!ui.get_link_open());
     assert!(links(&app.borrow(), &text).is_empty());
+    // Given up again, the details go with the link; a text that has one shows them by itself.
+    press(&window, "More actions", AccessibleRole::Button);
+    frame();
+    press(&window, "Text details", AccessibleRole::ListItem);
+    frame();
+    assert!(find(&window, "Add link", AccessibleRole::Button).is_none());
     assert!(run("edit.undo"));
     assert_eq!(links(&app.borrow(), &text).len(), 1);
+    frame();
+    assert!(find(&window, "Edit link", AccessibleRole::Button).is_some());
 
     // Several texts with different links; a new selection or Escape closes the editor.
     select(vec![text.clone(), nested.clone()]);

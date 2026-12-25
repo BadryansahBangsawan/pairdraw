@@ -34,7 +34,10 @@ steps:
   - pointer: { click: [400, 250] }
   - pointer: { click: [370, 170] }
   - expect: doc
-  - click: { role: button, label: Design }
+  - web:
+      - click: { role: button, label: Design }
+  - native:
+      - click: { role: tab, label: Design }
   - click: { role: textbox, label: Fill, region: Fill }
   - key: secondary-a
   - type: FF0000
@@ -88,7 +91,10 @@ steps:
   - pointer: { drag: [[400, 480], [460, 540]] }
   - key: v
   - pointer: { click: [430, 510] }
-  - click: { role: button, label: Layers }
+  - web:
+      - click: { role: button, label: Layers }
+  - native:
+      - click: { role: tab, label: Layers }
   - click: { role: button, label: Add page }
   - type: Beta
   - key: enter

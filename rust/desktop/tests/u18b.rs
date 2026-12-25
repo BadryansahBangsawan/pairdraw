@@ -216,8 +216,18 @@ fn previews(window: &Window) -> Vec<String> {
         .collect()
 }
 
+/// The row of the list in the right panel. The pin on the canvas has the same name.
 fn row_at(preview: &str) -> (f32, f32) {
-    center(&format!("{AUTHOR}: {preview}"))
+    let label = format!("{AUTHOR}: {preview}");
+    let window = headless_window().expect("window");
+    let list = ElementHandle::find_by_accessible_label(&*window, "Comments")
+        .find(|found| found.size().height > 200.0)
+        .expect("the list of notes");
+    let left = list.absolute_position().x;
+    all(&label)
+        .into_iter()
+        .find(|(x, _)| *x > left)
+        .unwrap_or_else(|| panic!("no row of {label}"))
 }
 
 /// The document's threads as stored.
@@ -332,6 +342,37 @@ fn the_list_filters_sorts_and_searches() {
     assert_eq!(previews(&window), ["Second"]);
     key(Key::Escape);
     assert_eq!(previews(&window).len(), 3, "Escape empties the search");
+}
+
+fn notes_have_numbers_tabs_and_an_agent() {
+    let window = open("notes");
+    let u4 = window.global::<U4>();
+    comment(&window, 600.0, 200.0, "First");
+    comment(&window, 700.0, 300.0, "Second");
+    assert_eq!(u4.get_comments_count(), "2 open");
+    let numbers: Vec<_> = u4.get_comment_pins().iter().map(|pin| pin.number).collect();
+    assert_eq!(numbers, ["1", "2"]);
+
+    // The open note is for the agent chosen in its composer.
+    let first = rows(&window).last().expect("First").id.clone();
+    u4.invoke_comment_select_thread(first.clone());
+    u4.invoke_comment_choose_agent("claude".into());
+    assert_eq!(u4.get_comment_agent_name(), "Claude Code");
+    u4.invoke_comment_choose_tab("agents".into());
+    assert_eq!(previews(&window), ["First"]);
+    let row = &rows(&window)[0];
+    assert_eq!(
+        (row.agent.as_str(), row.status.as_str()),
+        ("claude", "For Claude Code")
+    );
+
+    u4.invoke_comment_choose_tab("done".into());
+    assert_eq!(u4.get_comments_empty_label(), "Nothing done yet.");
+    u4.invoke_comment_set_resolved(first, true);
+    assert_eq!(previews(&window), ["First"]);
+    assert_eq!(u4.get_comments_count(), "1 open");
+    u4.invoke_comment_choose_tab("open".into());
+    assert_eq!(previews(&window), ["Second"]);
 }
 
 fn add_page() {
@@ -652,7 +693,11 @@ fn settings_pick_any_accent() {
 /// document, and all of them run so one failure does not hide the next.
 #[test]
 fn comments_and_the_accent_answer_the_pointer_and_the_keys() {
-    let scenarios: [(&str, fn()); 6] = [
+    let scenarios: [(&str, fn()); 7] = [
+        (
+            "notes_have_numbers_tabs_and_an_agent",
+            notes_have_numbers_tabs_and_an_agent,
+        ),
         (
             "the_list_filters_sorts_and_searches",
             the_list_filters_sorts_and_searches,

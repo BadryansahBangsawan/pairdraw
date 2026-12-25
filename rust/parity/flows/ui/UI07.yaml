@@ -8,7 +8,10 @@ steps:
   - key: r
   - pointer: { drag: [[300, 120], [460, 220]] }
   - key: v
-  - click: { role: button, label: "Design" }
+  - web:
+      - click: { role: button, label: "Design" }
+  - native:
+      - click: { role: tab, label: "Design" }
   - wait: 500
   - expect: [doc, canvas]
   # Scrub: press the field's middle, move 50 px to the right, release. One undo step.

@@ -1,0 +1,250 @@
+// Corners, opacity and blending, masks and layout guides.
+
+import { Lang } from "language.slint";
+import { Space } from "theme.slint";
+import { Num } from "number-field.slint";
+import { Vars } from "variables-state.slint";
+import { Comp } from "components-state.slint";
+import { OverrideMark, CompLinkButton, BoundVisibleRows } from "components.slint";
+import { Panels, LayoutGridRowData } from "panels-state.slint";
+import { Props } from "props-state.slint";
+import { PictureNumber } from "layout-picture.slint";
+import { PropSection, PropHead, PropButton, PropNumber, PropSelect, PropField, PropNote, PropPaint } from "prop-parts.slint";
+import { StyleField, StyleNameRow } from "props-style.slint";
+import { BodyText, SmallText, StrongText, Slider } from "parts/all.slint";
+
+/// The radius as a number in the heading and as a slider; the "..." menu brings one for each corner.
+export component CornersSection inherits PropSection {
+    property <bool> sliding;
+    title: Lang.t("native", "panelCorners", "Corners");
+    PropHead {
+        title: root.title;
+        OverrideMark { group: "corners"; on: Comp.marks.corners; }
+        if !Panels.independent-corners: VerticalLayout {
+            alignment: center;
+            PictureNumber {
+                label: Lang.t("panels", "radius", "Radius");
+                field-id: "radius";
+                value: Panels.radius;
+                enabled: !Panels.radius-disabled;
+            }
+        }
+    }
+    if !Panels.independent-corners && !Panels.multi-layout: Slider {
+        label: Lang.t("panels", "radius", "Radius");
+        maximum: max(Props.radius-most, Panels.radius.to-float());
+        value: Panels.radius.to-float();
+        enabled: !Panels.radius-disabled;
+        // A drag shows every value on the way and leaves one undo step.
+        changing(value) => {
+            if (!root.sliding) {
+                root.sliding = true;
+                Num.begin("radius", Panels.radius, "");
+            }
+            Num.typed("radius", value);
+        }
+        settled(value) => {
+            if (root.sliding) {
+                root.sliding = false;
+                Num.commit("radius", value);
+            } else {
+                Num.set-value("radius", value);
+            }
+        }
+    }
+    if Panels.independent-corners: VerticalLayout {
+        spacing: Space.field;
+        HorizontalLayout {
+            spacing: Space.field;
+            PropNumber { narrow: true; label: "TL"; prefix: "TL"; value: Panels.radius-tl; field-id: "radius-tl"; binds: "num:topLeftRadius"; is-bound: Panels.bound-radius-tl; }
+            PropNumber { narrow: true; label: "TR"; prefix: "TR"; value: Panels.radius-tr; field-id: "radius-tr"; binds: "num:topRightRadius"; is-bound: Panels.bound-radius-tr; }
+        }
+        HorizontalLayout {
+            spacing: Space.field;
+            PropNumber { narrow: true; label: "BL"; prefix: "BL"; value: Panels.radius-bl; field-id: "radius-bl"; binds: "num:bottomLeftRadius"; is-bound: Panels.bound-radius-bl; }
+            PropNumber { narrow: true; label: "BR"; prefix: "BR"; value: Panels.radius-br; field-id: "radius-br"; binds: "num:bottomRightRadius"; is-bound: Panels.bound-radius-br; }
+        }
+    }
+    if Props.corners || Panels.bound-radius: HorizontalLayout {
+        spacing: Space.field;
+        if !Panels.independent-corners: PropNumber {
+            narrow: false;
+            label: Lang.t("panels", "radius", "Radius");
+            icon: @image-url("icons/square-round-corner.svg");
+            value: Panels.radius;
+            field-id: "radius";
+            enabled: !Panels.radius-disabled;
+            binds: Panels.radius-disabled || Panels.multi-layout ? "" : "num:cornerRadius";
+            is-bound: Panels.bound-radius;
+        }
+        if !Panels.radius-disabled: PropNumber { label: Lang.t("panels", "cornerSmoothing", "Corner smoothing"); icon: @image-url("icons/squircle.svg"); value: Panels.corner-smoothing; suffix: "%"; field-id: "corner-smoothing"; }
+        if !Panels.show-point-count: VerticalLayout {
+            alignment: center;
+            PropButton {
+                icon: @image-url("icons/square-round-corner.svg");
+                label: Lang.t("panels", "independentCornerRadii", "Independent corner radii");
+                enabled: !Panels.radius-disabled;
+                on: Panels.independent-corners;
+                clicked => { Panels.action("toggle-independent-corners"); }
+            }
+        }
+    }
+}
+
+/// What a star, a polygon or an arc has beside its size.
+export component ShapeSection inherits HorizontalLayout {
+    spacing: Space.field;
+    if Panels.show-point-count: PropNumber { label: Lang.t("panels", "pointCount", "Count"); icon: @image-url("icons/asterisk.svg"); value: Panels.point-count; field-id: "point-count"; }
+    if Panels.show-star-ratio: PropNumber { label: Lang.t("panels", "starRatio", "Ratio"); icon: @image-url("icons/star.svg"); value: Panels.star-ratio; suffix: "%"; field-id: "star-ratio"; }
+    if Panels.show-arc: PropField { text: Lang.t("editor", "arcStart", "Start"); PropNumber { label: Lang.t("editor", "arcStart", "Start"); value: Panels.arc-start; suffix: "°"; field-id: "arc-start"; } }
+    if Panels.show-arc: PropField { text: Lang.t("editor", "arcSweep", "Sweep"); PropNumber { label: Lang.t("editor", "arcSweep", "Sweep"); value: Panels.arc-sweep; suffix: "%"; field-id: "arc-sweep"; } }
+    if Panels.show-arc: PropField { text: Lang.t("panels", "starRatio", "Ratio"); PropNumber { label: Lang.t("panels", "starRatio", "Ratio"); value: Panels.arc-ratio; suffix: "%"; field-id: "arc-ratio"; } }
+}
+
+/// The variable modes set here, each with a minus.
+export component ModeRows inherits VerticalLayout {
+    for mode in Panels.applied-var-modes: HorizontalLayout {
+        height: 28px;
+        spacing: 6px;
+        SmallText { horizontal-stretch: 1; min-width: 20px; text: mode.col-name; }
+        StrongText { text: mode.mode-name; accessible-role: AccessibleRole.text; }
+        VerticalLayout {
+            alignment: center;
+            PropButton {
+                icon: @image-url("icons/minus.svg");
+                label: Lang.fill(Lang.t("panels", "removeVariableMode", "Remove {collection} mode"), ["collection", mode.col-name]);
+                clicked => { Panels.action("var-mode-remove:" + mode.col-id); }
+            }
+        }
+    }
+}
+
+export component AppearanceSection inherits PropSection {
+    title: Lang.t("panels", "appearance", "Appearance");
+    PropHead {
+        title: root.title;
+        OverrideMark { group: "appearance"; on: Comp.marks.appearance; }
+        OverrideMark { group: "opacity"; on: Comp.marks.opacity; }
+        if Panels.has-mode-choices: PropButton {
+            icon: @image-url("icons/swatch-book.svg");
+            label: Lang.t("panels", "applyVariableMode", "Apply variable mode");
+            clicked => { Vars.mode-menu-toggle(self.absolute-position.y + 12px); }
+        }
+        if Comp.can-link-visible: CompLinkButton { field: "VISIBLE"; label: Comp.link-content-label; enabled: Comp.link-editable; }
+        PropButton {
+            icon: Panels.layer-visible ? @image-url("icons/eye.svg") : @image-url("icons/eye-off.svg");
+            label: Lang.t("panels", "toggleVisibility", "Toggle visibility");
+            enabled: !Comp.visible-followed;
+            // Outside a component the eye itself opens the list of variables.
+            context(x, y) => {
+                if (!Comp.can-link-visible && !Panels.multi-layout) {
+                    Comp.open("link\u{1f}VISIBLE", self.absolute-position.x, self.absolute-position.y, self.width, self.height);
+                }
+            }
+            clicked => { Panels.action("toggle-visible"); }
+        }
+    }
+    if Comp.visible-rows.length > 0: BoundVisibleRows { }
+    HorizontalLayout {
+        spacing: Space.field;
+        PropSelect { label: Lang.t("panels", "blendMode", "Blend mode"); value: Panels.blend; menu: "blend"; }
+        PropNumber {
+            narrow: true;
+            label: Lang.t("panels", "opacity", "Opacity");
+            icon: @image-url("icons/blend.svg");
+            value: Panels.opacity;
+            suffix: "%";
+            field-id: "opacity";
+            binds: Panels.multi-layout ? "" : "num:opacity";
+            is-bound: Panels.bound-opacity;
+        }
+    }
+    if Panels.applied-var-modes.length > 0: ModeRows { }
+}
+
+export component MaskSection inherits PropSection {
+    title: Lang.t("panels", "mask", "Mask");
+    PropHead { title: root.title; }
+    PropSelect { label: Lang.t("panels", "maskType", "Mask type"); value: Panels.mask-type-label; menu: "mask-type"; }
+}
+
+component GuideValues inherits VerticalLayout {
+    in property <LayoutGridRowData> grid;
+    property <string> at: root.grid.index;
+    property <bool> rows: root.grid.pattern == 2;
+    spacing: Space.field;
+    if root.grid.pattern == 0: PropNumber { label: Lang.t("panels", "gridSize", "Size"); prefix: self.label; value: root.grid.section-size; field-id: "grid-size:" + root.at; binds: "num:layoutGrids/" + root.at + "/sectionSize"; }
+    if root.grid.pattern != 0: HorizontalLayout {
+        spacing: Space.field;
+        PropNumber { narrow: true; label: Lang.t("panels", "gridCount", "Count"); icon: @image-url("icons/hash.svg"); value: root.grid.count; field-id: "grid-count:" + root.at; binds: "num:layoutGrids/" + root.at + "/count"; }
+        PropSelect { label: Lang.t("panels", "gridType", "Type"); value: root.grid.align-label; menu: "grid-type:" + root.at; }
+    }
+    if root.grid.pattern != 0: HorizontalLayout {
+        spacing: Space.field;
+        PropNumber {
+            narrow: true;
+            label: root.rows ? Lang.t("panels", "gridHeight", "Height") : Lang.t("panels", "gridWidth", "Width");
+            icon: root.rows ? @image-url("icons/move-vertical.svg") : @image-url("icons/move-horizontal.svg");
+            value: root.grid.is-stretch ? "Auto" : root.grid.section-size;
+            auto-text: Lang.t("panels", "gridAuto", "Auto");
+            enabled: !root.grid.is-stretch;
+            field-id: "grid-size:" + root.at;
+            binds: "num:layoutGrids/" + root.at + "/sectionSize";
+        }
+        PropNumber {
+            narrow: true;
+            label: root.rows ? Lang.t("panels", "gridOffset", "Offset") : Lang.t("panels", "gridMargin", "Margin");
+            icon: root.rows ? @image-url("icons/arrow-down-to-line.svg") : @image-url("icons/arrow-right-to-line.svg");
+            value: root.grid.offset;
+            field-id: "grid-offset:" + root.at;
+            binds: "num:layoutGrids/" + root.at + "/offset";
+        }
+    }
+    if root.grid.pattern != 0: PropNumber {
+        label: Lang.t("panels", "gridGutter", "Gutter");
+        prefix: self.label;
+        value: root.grid.gutter;
+        field-id: "grid-gutter:" + root.at;
+        binds: "num:layoutGrids/" + root.at + "/gutterSize";
+    }
+    PropPaint {
+        label: Lang.t("panels", "gridColor", "Color");
+        typed: false;
+        css: root.grid.swatch;
+        value: root.grid.hex;
+        opacity-value: root.grid.opacity;
+        opacity-id: "grid-opacity:" + root.at;
+        open(y) => { Panels.open-color("grid:" + root.at, y); }
+    }
+}
+
+/// Columns, rows and squares to line layers up with.
+export component GuidesSection inherits PropSection {
+    title: Lang.t("panels", "layoutGrids", "Layout guide");
+    PropHead {
+        title: root.title;
+        OverrideMark { group: "layoutGrids"; on: Comp.marks.layout-grids; }
+        if Panels.grid-style-can-create: PropButton { icon: @image-url("icons/bookmark-plus.svg"); label: Lang.t("panels", "createStyle", "Create style"); clicked => { Panels.action("style-create-start:grid"); } }
+        PropButton { icon: @image-url("icons/plus.svg"); label: Lang.t("panels", "addLayoutGrid", "Add layout guide"); clicked => { Panels.action("grid-add"); } }
+    }
+    if Panels.creating-style-kind == "grid" && !(Panels.grid-style-single && Panels.grid-style-visible): StyleNameRow { }
+    if Panels.grid-style-visible && Panels.grid-style-single: StyleField {
+        kind: "grid";
+        label: Lang.t("panels", "gridStyle", "Grid style");
+        value: Panels.grid-style-label;
+        can-edit: Panels.grid-style-can-edit;
+        can-create: Panels.grid-style-can-create;
+    }
+    for grid in Panels.layout-grids: VerticalLayout {
+        spacing: Space.field;
+        HorizontalLayout {
+            spacing: 2px;
+            PropSelect { label: Lang.t("panels", "layoutGrids", "Layout guide"); value: grid.summary; menu: "grid-pattern:" + grid.index; }
+            VerticalLayout { alignment: center; PropButton { icon: @image-url("icons/sliders-horizontal.svg"); label: Lang.t("panels", "gridSettings", "Grid settings"); on: grid.expanded; clicked => { Panels.action("grid-expand:" + grid.index); } } }
+            VerticalLayout { alignment: center; PropButton { icon: grid.visible ? @image-url("icons/eye.svg") : @image-url("icons/eye-off.svg"); label: Lang.t("panels", "toggleVisibility", "Toggle visibility"); clicked => { Panels.action("grid-visible:" + grid.index); } } }
+            VerticalLayout { alignment: center; PropButton { icon: @image-url("icons/minus.svg"); label: Lang.t("panels", "removeLayoutGrid", "Remove layout guide"); clicked => { Panels.action("grid-remove:" + grid.index); } } }
+        }
+        if grid.expanded: GuideValues { grid: grid; }
+    }
+    if Panels.layout-grids-mixed: PropNote { text: Lang.t("native", "mixedGuidesHelp", "Click + to replace mixed guides"); }
+}

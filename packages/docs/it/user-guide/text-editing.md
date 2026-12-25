@@ -1,11 +1,14 @@
 ---
 title: Modificare testo
 description: Creare e modificare testo con formattazione avanzata, font e modifica diretta nell’area di lavoro.
+play: text
 ---
 
 # Modificare testo
 
 Crea oggetti di testo e modificali direttamente nell’area di lavoro, con pieno supporto al testo formattato.
+
+<PlayCanvas />
 
 ## Creare testo
 

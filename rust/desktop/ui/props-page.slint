@@ -1,0 +1,122 @@
+// The properties with nothing selected: the page's colour and what belongs to the file. Also the sizes the Frame tool offers.
+
+import { Lang } from "language.slint";
+import { Theme, Space } from "theme.slint";
+import { U4 } from "u4.slint";
+import { Vars } from "variables-state.slint";
+import { Memory } from "memory-state.slint";
+import { DesignCheck } from "design-check.slint";
+import { Panels } from "panels-state.slint";
+import { Props } from "props-state.slint";
+import { ModeRows } from "props-look.slint";
+import { PropSection, PropHead, PropButton, PropSelect, PropPaint } from "prop-parts.slint";
+import { LinkRow, ListRow } from "parts/all.slint";
+
+export component PageSection inherits PropSection {
+    title: Lang.t("panels", "page", "Page");
+    PropHead {
+        text: Lang.t("native", "panelCanvasHeading", "Canvas");
+        if Panels.has-mode-choices: PropButton {
+            icon: @image-url("icons/swatch-book.svg");
+            label: Lang.t("panels", "applyVariableMode", "Apply variable mode");
+            clicked => { Vars.mode-menu-toggle(self.absolute-position.y + 12px); }
+        }
+    }
+    PropPaint {
+        label: Lang.t("panels", "pageBackground", "Background");
+        kind-label: Lang.t("native", "solidFill", "solid fill");
+        css: Panels.page-swatch;
+        value: Panels.page-hex;
+        opacity-value: Panels.page-opacity;
+        hex-id: "page-hex:0";
+        opacity-id: "page-opacity:0";
+        open(y) => { Panels.open-color("page", y); }
+    }
+    if Panels.applied-var-modes.length > 0: ModeRows { }
+}
+
+/// What the file holds, each a way to its own place.
+export component FileLinks inherits VerticalLayout {
+    spacing: Space.field;
+    LinkRow {
+        text: Lang.t("panels", "variables", "Variables");
+        label: Lang.t("panels", "openVariables", "Open variables");
+        accessible-description: self.detail;
+        icon: @image-url("icons/variable.svg");
+        detail: U4.var-count == 0 ? Lang.t("panels", "noLocalVariables", "No local variables")
+            : Lang.fill(Lang.count("native", "panelInGroups", Props.variable-groups, "{count} in {groups} groups"), ["count", U4.var-count, "groups", Props.variable-groups]);
+        clicked => { U4.variables-open-dialog(); }
+    }
+    LinkRow {
+        text: Lang.t("native", "panelComponents", "Components");
+        icon: @image-url("icons/component.svg");
+        detail: Props.component-count == 0 ? Lang.t("native", "panelNoneYet", "None yet") : Lang.fill(Lang.count("native", "panelInThisFile", Props.component-count, "{count} in this file"), ["count", Props.component-count]);
+        clicked => { Panels.choose-view("assets"); }
+    }
+    LinkRow {
+        text: Lang.t("native", "panelDesignRules", "Design rules");
+        label: U4.dm-exists ? Lang.t("designMemory", "editDesignMemory", "Edit design memory") : Lang.t("designMemory", "createFromDocument", "Create from this document");
+        accessible-description: self.detail;
+        icon: @image-url("icons/shield-check.svg");
+        detail: U4.dm-exists ? U4.dm-summary-colors + ", " + U4.dm-summary-fonts : Lang.t("native", "panelNoneYet", "None yet");
+        clicked => { if (U4.dm-exists) { U4.dm-open-dialog(); } else { U4.dm-create-from-doc(); } }
+    }
+    LinkRow {
+        text: Lang.t("native", "panelDesignCheck", "Design check");
+        icon: @image-url("icons/scan-search.svg");
+        detail: DesignCheck.problems == 0 ? Lang.t("native", "panelNothingToLookAt", "Nothing to look at") : Lang.fill(Lang.count("native", "panelToLookAt", DesignCheck.problems, "{count} to look at"), ["count", DesignCheck.problems]);
+        clicked => { Props.check(true); }
+    }
+}
+
+export component DocumentSection inherits PropSection {
+    title: Lang.t("panels", "document", "Document");
+    PropHead { title: root.title; }
+    PropSelect { label: Lang.t("panels", "compression", "Compression"); value: Panels.doc-compression; menu: "doc-compression"; }
+}
+
+/// What the design rules know of the selected layer.
+export component LayerRulesSection inherits PropSection {
+    title: Lang.t("native", "designMemoryForLayer", "Design memory for this layer");
+    PropHead {
+        title: root.title;
+        if U4.dm-exists: PropButton {
+            icon: U4.dm-selection-pinned ? @image-url("icons/pin-off.svg") : @image-url("icons/pin.svg");
+            label: U4.dm-selection-pinned ? Memory.labels.unpin : Memory.labels.pin;
+            on: U4.dm-selection-pinned;
+            clicked => { U4.dm-pin-toggle(); }
+        }
+        PropButton { icon: @image-url("icons/wand-sparkles.svg"); label: Lang.t("designMemory", "learn", "Learn from selection"); clicked => { U4.dm-learn-selection(); } }
+    }
+}
+
+/// Devices and papers, by kind: a press makes a frame of that size.
+export component FramePresetsSection inherits PropSection {
+    title: Lang.t("panels", "frame", "Frame");
+    PropHead { title: root.title; }
+    for group in Panels.frame-preset-categories: VerticalLayout {
+        ListRow {
+            tree: true;
+            expandable: true;
+            expanded: group.open;
+            tab-stop: true;
+            ring-inside: true;
+            text: group.label;
+            accessible-role: button;
+            clicked => { Panels.action("preset-cat-toggle:" + group.id); }
+            toggled => { Panels.action("preset-cat-toggle:" + group.id); }
+        }
+        if group.open: VerticalLayout {
+            for preset in group.presets: ListRow {
+                tree: true;
+                depth: 1;
+                tab-stop: true;
+                ring-inside: true;
+                text: preset.name;
+                detail: preset.size;
+                accessible-role: button;
+                clicked => { Panels.action("preset-create:" + preset.id); }
+            }
+        }
+    }
+}

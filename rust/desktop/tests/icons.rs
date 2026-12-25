@@ -123,8 +123,10 @@ fn insert_swap_draw_colour_reset_and_detach() {
             .collect()
     };
 
-    // -- The picker: a hint first, then results with their sets; both ways to open it.
-    press(&window, "Insert icon", AccessibleRole::Button);
+    // -- The picker: a hint first, then results with their sets; both ways to open it. In the dock it
+    // shares the button of Place image, behind that button's mark.
+    press(&window, "Place image… options", AccessibleRole::Button);
+    press(&window, "Insert icon", AccessibleRole::ListItem);
     assert!(ui.get_inserting());
     assert_eq!(
         ui.get_empty_label(),
@@ -251,8 +253,8 @@ fn insert_swap_draw_colour_reset_and_detach() {
     // The formats of a colour alone, and a number typed beside a slider.
     press(&window, "Color model", AccessibleRole::Combobox);
     let formats: Vec<String> = fields.get_menu_items().iter().map(Into::into).collect();
-    assert_eq!(formats, ["RGB", "HSL", "HSB"]);
-    fields.invoke_menu_pick(1);
+    assert_eq!(formats, ["Hex", "RGB", "HSL", "HSB"]);
+    fields.invoke_menu_pick(2);
     assert_eq!(paint.get_format(), "hsl");
     fields.invoke_field("paint-slider:hue".into(), "120".into());
     assert_eq!(ui.get_color_hex(), "80FF80");

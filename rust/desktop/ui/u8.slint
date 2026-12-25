@@ -1,14 +1,9 @@
-// Milestone 4 slice U8 UI components:
-// - Image AI prompt dialog (`ImageAIPromptDialog.vue`)
-// - Stock photo picker popover (`PhotoPicker.vue`)
-// - Image fill picker body (`ImageFillPicker.vue`, `ImageFillPickerAIActions.vue`)
-// - Canvas context menu (`CanvasMenu.vue`: `AI image` submenu + `Convert to vector`)
-// Every label matches `packages/vue/src/i18n/messages/{media,panels,settings,credentials}.ts` (ADR-061).
+// What asks for a picture: the prompt of the image service and the picker of stock photos.
 
 import { Lang } from "language.slint";
-import { Theme } from "shell-theme.slint";
+import { Theme, Type, Radius, Space, Press, BodyText, StrongText, SmallText, Glyph, Button, ButtonKind, RoundButton, TextLink, SearchField, TextArea,
+    Segments, CheckRow, Select, MenuRow, FloatingCard, PictureTile, Dialog, DialogHead, DialogButtons, EmptyState, FailureNote, Spinner, Popover } from "parts/all.slint";
 import { Tip } from "tooltip.slint";
-import { NumberBox } from "number-field.slint";
 import { Tokens } from "theme.slint";
 
 export struct StockPhotoRowData {
@@ -82,757 +77,187 @@ export global U8 {
     callback drain-events();
 }
 
-export component MediaBtn inherits Rectangle {
-    in property <string> label;
-    in property <bool> enabled: true;
+/// A small button of the fill picker.
+export component MediaBtn inherits Button {
     in property <bool> primary: false;
     in property <bool> ghost: false;
-    in property <length> btn-height: 28px;
+    in property <length> btn-height: 30px;
     in property <length> pad-x: 10px;
-    in property <image> icon;
     in property <bool> has-icon: false;
     in property <bool> icon-trailing: false;
-    in property <brush> rest: Theme.panel-field;
-    out property <bool> hovered: touch.has-hover;
-    callback clicked();
-
-    height: root.btn-height;
-    preferred-width: row.preferred-width + root.pad-x * 2;
-    min-width: row.preferred-width + root.pad-x * 2;
-    border-radius: Tokens.radius-lg;
-    border-width: root.primary || root.ghost ? 0px : 1px;
-    border-color: Theme.border;
-    background: root.primary
-        ? (root.enabled && touch.has-hover ? Theme.surface.with-alpha(0.88) : Theme.surface)
-        : root.ghost
-            ? (root.enabled && touch.has-hover ? Theme.hover : transparent)
-            : (root.enabled && touch.has-hover ? Theme.hover : root.rest);
-    opacity: root.enabled ? 1 : 0.45;
-    accessible-role: button;
-    accessible-label: root.label;
-    accessible-enabled: root.enabled;
-    accessible-action-default => {
-        if (root.enabled) {
-            root.clicked();
-        }
-    }
-    row := HorizontalLayout {
-        x: root.pad-x;
-        width: parent.width - root.pad-x * 2;
-        height: parent.height;
-        spacing: 5px;
-        alignment: center;
-        if root.has-icon && !root.icon-trailing: VerticalLayout {
-            alignment: center;
-            Image {
-                width: 13px;
-                height: 13px;
-                source: root.icon;
-                colorize: root.primary ? Theme.on-accent : Theme.surface;
-                accessible-role: none;
-            }
-        }
-        Text {
-            text: root.label;
-            font-family: Theme.font-ui;
-            font-size: 12px;
-            font-weight: Theme.weight-medium;
-            color: root.primary
-                ? Theme.panel
-                : root.ghost
-                    ? (root.enabled && touch.has-hover ? Theme.surface : Theme.muted)
-                    : Theme.surface;
-            vertical-alignment: center;
-            accessible-role: none;
-        }
-        if root.has-icon && root.icon-trailing: VerticalLayout {
-            alignment: center;
-            Image {
-                width: 13px;
-                height: 13px;
-                source: root.icon;
-                colorize: Theme.muted;
-                accessible-role: none;
-            }
-        }
-    }
-    touch := TouchArea {
-        enabled: root.enabled;
-        mouse-cursor: root.enabled ? pointer : default;
-        clicked => { root.clicked(); }
-    }
+    in property <brush> rest;
+    text: root.label;
+    size: root.btn-height;
+    kind: root.primary ? ButtonKind.primary : root.ghost ? ButtonKind.bare : ButtonKind.quiet;
+    icon-after: root.icon-trailing;
 }
 
-export component MediaIconBtn inherits Rectangle {
-    in property <image> icon;
-    in property <string> label;
-    in property <bool> enabled: true;
-    in property <length> btn-size: 26px;
-    callback clicked();
-
-    width: root.btn-size;
-    height: root.btn-size;
-    border-radius: Tokens.radius-lg;
-    background: root.enabled && touch.has-hover ? Theme.hover : transparent;
-    opacity: root.enabled ? 1 : 0.45;
-    accessible-role: button;
-    accessible-label: root.label;
-    accessible-enabled: root.enabled;
-    accessible-action-default => {
-        if (root.enabled) {
-            root.clicked();
-        }
-    }
-    Image {
-        source: root.icon;
-        width: 14px;
-        height: 14px;
-        colorize: root.enabled && touch.has-hover ? Theme.surface : Theme.muted;
-        accessible-role: none;
-    }
-    touch := TouchArea {
-        enabled: root.enabled;
-        mouse-cursor: root.enabled ? pointer : default;
-        clicked => { root.clicked(); }
-    }
-    Tip { label: root.label; hovered: touch.has-hover; pressed: touch.pressed; enabled: root.enabled; }
+export component MediaIconBtn inherits RoundButton {
+    in property <length> btn-size: 28px;
+    size: root.btn-size;
 }
 
-/// Image AI prompt dialog (`ImageAIPromptDialog.vue`).
+/// What the image service is asked for. The service and the key it uses stand under the words.
 export component ImageAIPromptDialog inherits Rectangle {
     visible: U8.prompt-open;
-    background: #00000066;
-
-    TouchArea {
-        clicked => { U8.prompt-close(); }
-    }
-
-    FocusScope {
-        key-pressed(event) => {
-            if (event.text == Key.Escape) {
-                U8.prompt-close();
-                return accept;
-            }
-            if (event.text == Key.Return && (event.modifiers.meta || event.modifiers.control)) {
-                U8.prompt-submit();
-                return accept;
-            }
-            return reject;
+    if U8.prompt-open: Dialog {
+        card-width: 440px;
+        label: U8.prompt-title;
+        dismiss => { U8.prompt-close(); }
+        key(event) => {
+            if (event.text == Key.Return && (event.modifiers.meta || event.modifiers.control)) { U8.prompt-submit(); return accept; }
+            reject
         }
-    }
-
-    card := Rectangle {
-        width: min(384px, root.width - 32px);
-        height: body.preferred-height;
-        x: (root.width - self.width) / 2;
-        y: (root.height - self.height) / 2;
-        background: Theme.panel;
-        border-radius: Tokens.radius-2xl;
-        border-width: 1px;
-        border-color: Theme.border;
-        drop-shadow-color: Theme.floating-shadow-color;
-        drop-shadow-blur: Theme.floating-shadow-blur;
-        drop-shadow-offset-y: Theme.floating-shadow-y;
-        accessible-role: groupbox;
-        accessible-label: U8.prompt-title;
-
-        TouchArea {}
-
-        body := VerticalLayout {
-            // Header
-            HorizontalLayout {
-                padding-left: Tokens.spacing * 5;
-                padding-right: Tokens.spacing * 3;
-                padding-top: Tokens.spacing * 3.5;
-                padding-bottom: Tokens.spacing * 2;
-                Text {
-                    horizontal-stretch: 1;
-                    text: U8.prompt-title;
-                    font-family: Theme.font-ui;
-                    font-size: 14px;
-                    font-weight: Theme.weight-semibold;
-                    color: Theme.surface;
-                    vertical-alignment: center;
-                    accessible-role: text;
-                }
-                MediaIconBtn {
-                    icon: @image-url("icons/x.svg");
-                    label: Lang.t("common", "close", "Close");
-                    clicked => { U8.prompt-close(); }
-                }
-            }
-
-            // Body
-            VerticalLayout {
-                padding-left: Tokens.spacing * 5;
-                padding-right: Tokens.spacing * 5;
-                padding-top: Tokens.spacing * 2;
-                padding-bottom: Tokens.spacing * 4;
-                spacing: 12px;
-
-                Text {
-                    text: Lang.t("media", "imagePrompt", "Prompt");
-                    font-family: Theme.font-ui;
-                    font-size: 12px;
-                    font-weight: Theme.weight-medium;
-                    color: Theme.surface;
-                    accessible-role: text;
-                }
-                Rectangle {
-                    height: 82px;
-                    border-radius: Tokens.radius-field;
-                    border-width: 1px;
-                    border-color: prompt-input.has-focus ? Theme.accent : Theme.border;
-                    background: Theme.panel-field;
-                    if U8.prompt-text == "": Text {
-                        x: 10px;
-                        y: 8px;
-                        width: parent.width - 20px;
-                        text: U8.prompt-placeholder;
-                        wrap: word-wrap;
-                        font-family: Theme.font-ui;
-                        font-size: 12px;
-                        color: Theme.muted;
-                        accessible-role: none;
-                    }
-                    prompt-input := TextInput {
-                        x: 10px;
-                        y: 8px;
-                        width: parent.width - 20px;
-                        height: parent.height - 16px;
-                        text <=> U8.prompt-text;
-                        single-line: false;
-                        wrap: word-wrap;
-                        font-family: Theme.font-ui;
-                        font-size: 12px;
-                        color: Theme.surface;
-                        accessible-role: text-input;
-                        accessible-label: Lang.t("media", "imagePrompt", "Prompt");
-                        edited => { U8.prompt-edited(self.text); }
-                    }
-                }
-
-                if U8.prompt-mode == "generate-image": HorizontalLayout {
-                    spacing: 12px;
-                    Text {
-                        horizontal-stretch: 1;
-                        text: Lang.t("media", "imageOrientation", "Shape");
-                        font-family: Theme.font-ui;
-                        font-size: 12px;
-                        color: Theme.surface;
-                        vertical-alignment: center;
-                    }
-                    Rectangle {
-                        height: 28px;
-                        border-radius: Tokens.radius-lg;
-                        background: Theme.well;
-                        border-width: 1px;
-                        border-color: Theme.border;
-                        HorizontalLayout {
-                            padding: 2px;
-                            spacing: 2px;
-                            for opt[i] in [Lang.t("media", "imageOrientationSquare", "Square"), Lang.t("media", "imageOrientationLandscape", "Landscape"), Lang.t("media", "imageOrientationPortrait", "Portrait")]: Rectangle {
-                                preferred-width: lbl.preferred-width + 16px;
-                                border-radius: Tokens.radius-md;
-                                background: U8.prompt-orientation == i ? Theme.panel-field : transparent;
-                                border-width: U8.prompt-orientation == i ? 1px : 0px;
-                                border-color: Theme.border;
-                                accessible-role: radio-button;
-                                accessible-label: opt;
-                                accessible-checked: U8.prompt-orientation == i;
-                                accessible-action-default => { U8.prompt-set-orientation(i); }
-                                lbl := Text {
-                                    text: opt;
-                                    font-family: Theme.font-ui;
-                                    font-size: 11px;
-                                    font-weight: Theme.weight-medium;
-                                    color: U8.prompt-orientation == i ? Theme.surface : Theme.muted;
-                                    horizontal-alignment: center;
-                                    vertical-alignment: center;
-                                    accessible-role: none;
-                                }
-                                TouchArea {
-                                    mouse-cursor: pointer;
-                                    clicked => { U8.prompt-set-orientation(i); }
-                                }
-                            }
-                        }
-                    }
-                }
-
-                if U8.prompt-mode == "generate-image": HorizontalLayout {
-                    spacing: 8px;
-                    alignment: start;
-                    Rectangle {
-                        width: 16px;
-                        height: 16px;
-                        border-radius: 4px;
-                        border-width: 1px;
-                        border-color: U8.prompt-transparent ? Theme.accent : Theme.border;
-                        background: U8.prompt-transparent ? Theme.accent : Theme.input;
-                        accessible-role: checkbox;
-                        accessible-label: Lang.t("media", "transparentBackground", "Transparent background");
-                        accessible-checked: U8.prompt-transparent;
-                        accessible-action-default => { U8.prompt-toggle-transparent(); }
-                        if U8.prompt-transparent: Image {
-                            width: 11px;
-                            height: 11px;
-                            source: @image-url("icons/check.svg");
-                            colorize: Theme.on-accent;
-                            accessible-role: none;
-                        }
-                        TouchArea {
-                            mouse-cursor: pointer;
-                            clicked => { U8.prompt-toggle-transparent(); }
-                        }
-                    }
-                    Text {
-                        text: Lang.t("media", "transparentBackground", "Transparent background");
-                        font-family: Theme.font-ui;
-                        font-size: 12px;
-                        color: Theme.surface;
-                        vertical-alignment: center;
-                        accessible-role: none;
-                        TouchArea {
-                            mouse-cursor: pointer;
-                            clicked => { U8.prompt-toggle-transparent(); }
-                        }
-                    }
-                }
-
-                Text {
-                    text: U8.prompt-note;
-                    wrap: word-wrap;
-                    font-family: Theme.font-ui;
-                    font-size: 11px;
-                    color: Theme.muted;
-                }
-            }
-
-            Rectangle { height: 1px; background: Theme.border; }
-
-            // Footer
-            HorizontalLayout {
-                padding-left: Tokens.spacing * 4;
-                padding-right: Tokens.spacing * 4;
-                padding-top: Tokens.spacing * 3;
-                padding-bottom: Tokens.spacing * 3;
-                spacing: 8px;
-                alignment: end;
-                MediaBtn {
-                    label: Lang.t("common", "cancel", "Cancel");
-                    ghost: true;
-                    btn-height: 30px;
-                    pad-x: 12px;
-                    clicked => { U8.prompt-close(); }
-                }
-                MediaBtn {
-                    label: U8.prompt-submit-label;
-                    primary: true;
-                    btn-height: 30px;
-                    pad-x: 12px;
-                    enabled: U8.prompt-can-submit;
-                    clicked => { U8.prompt-submit(); }
-                }
-            }
+        DialogHead {
+            heading: U8.prompt-title;
+            detail: U8.prompt-note;
+            PictureTile { icon: @image-url("icons/wand-sparkles.svg"); }
+        }
+        TextArea {
+            label: Lang.t("media", "imagePrompt", "Prompt");
+            placeholder: U8.prompt-placeholder;
+            min-height: 96px;
+            text <=> U8.prompt-text;
+            init => { self.take-focus(); }
+            edited(text) => { U8.prompt-edited(text); }
+        }
+        if U8.prompt-mode == "generate-image": Segments {
+            label: Lang.t("media", "imageOrientation", "Shape");
+            items: [{ text: Lang.t("media", "imageOrientationSquare", "Square") }, { text: Lang.t("media", "imageOrientationLandscape", "Landscape") },
+                { text: Lang.t("media", "imageOrientationPortrait", "Portrait") }];
+            selected: U8.prompt-orientation;
+            chosen(at) => { U8.prompt-set-orientation(at); }
+        }
+        if U8.prompt-mode == "generate-image": CheckRow {
+            text: Lang.t("media", "transparentBackground", "Transparent background");
+            checked: U8.prompt-transparent;
+            toggled => { U8.prompt-toggle-transparent(); }
+        }
+        DialogButtons {
+            buttons: [{ text: Lang.t("common", "cancel", "Cancel") }, { text: U8.prompt-submit-label, main: true, disabled: !U8.prompt-can-submit }];
+            chosen(at) => { if (at == 0) { U8.prompt-close(); } else { U8.prompt-submit(); } }
         }
     }
 }
 
-/// Stock photo picker popover (`PhotoPicker.vue`).
+component PhotoCell inherits Press {
+    in property <StockPhotoRowData> photo;
+    in property <int> at;
+    label: root.photo.label;
+    border-radius: Radius.row;
+    background: Theme.inset;
+    clip: true;
+    ring-inside: true;
+    accessible-role: list-item;
+    clicked => { U8.photo-select(root.photo.id); }
+    changed hovered => {
+        if (self.hovered) { U8.photo-hovered = root.at; } else if (U8.photo-hovered == root.at) { U8.photo-hovered = -1; }
+    }
+    if root.photo.has-thumbnail: Image {
+        width: 100%;
+        height: 100%;
+        source: root.photo.thumbnail;
+        image-fit: cover;
+        accessible-role: AccessibleRole.none;
+    }
+    if !root.photo.has-thumbnail: SmallText { x: 6px; width: parent.width - 12px; text: root.photo.photographer; horizontal-alignment: center; }
+    if root.hovered: Rectangle { border-radius: Radius.row; border-width: 2px; border-color: Theme.accent; }
+}
+
+/// Free photos, beside the fill they go into.
 export component PhotoPickerPopover inherits Rectangle {
     visible: U8.photo-open;
-    background: transparent;
-
-    TouchArea {
-        clicked => { U8.photo-close(); }
-    }
-
-    card := Rectangle {
-        width: 368px;
-        height: U8.photo-has-key ? 420px : body.preferred-height;
-        x: min(max(U8.photo-anchor-x + 6px, 8px), root.width - self.width - 8px);
-        y: min(max(U8.photo-anchor-y - 16px, 52px), root.height - self.height - 8px);
-        background: Theme.panel;
-        border-radius: 10px;
-        border-width: 1px;
-        border-color: Theme.border;
-        drop-shadow-color: Theme.floating-shadow-color;
-        drop-shadow-blur: Theme.floating-shadow-blur;
-        drop-shadow-offset-y: Theme.floating-shadow-y;
-        accessible-role: groupbox;
-        accessible-label: Lang.t("panels", "stockPhoto", "Stock photo");
-
-        TouchArea {}
-
-        body := VerticalLayout {
-            height: parent.height;
-            // Header: title + Photo service combobox + close
-            HorizontalLayout {
-                padding-left: 10px;
-                padding-right: 6px;
-                padding-top: 6px;
-                padding-bottom: 6px;
-                spacing: 4px;
-                Text {
-                    horizontal-stretch: 1;
-                    text: Lang.t("panels", "stockPhoto", "Stock photo");
-                    font-family: Theme.font-ui;
-                    font-size: 12px;
-                    font-weight: Theme.weight-semibold;
-                    color: Theme.surface;
-                    vertical-alignment: center;
-                }
-                Rectangle {
-                    horizontal-stretch: 0;
-                    width: svc-row.preferred-width + 16px;
-                    height: 24px;
-                    border-radius: 6px;
-                    border-width: 1px;
-                    border-color: Theme.border;
-                    background: svc-touch.has-hover || U8.photo-service-menu-open ? Theme.hover : Theme.panel-field;
-                    accessible-role: combobox;
-                    accessible-label: Lang.t("panels", "photoService", "Photo service");
-                    accessible-value: U8.photo-service-label;
-                    accessible-action-default => { U8.photo-service-menu-open = !U8.photo-service-menu-open; }
-                    svc-row := HorizontalLayout {
-                        x: 6px;
-                        width: parent.width - 12px;
-                        spacing: 3px;
-                        alignment: center;
-                        Text {
-                            text: U8.photo-service-label;
-                            font-family: Theme.font-ui;
-                            font-size: 11px;
-                            color: Theme.muted;
-                            vertical-alignment: center;
-                            accessible-role: none;
-                        }
-                        VerticalLayout {
-                            alignment: center;
-                            Image {
-                                width: 12px;
-                                height: 12px;
-                                source: @image-url("icons/chevron-down.svg");
-                                colorize: Theme.muted;
-                                accessible-role: none;
-                            }
-                        }
-                    }
-                    svc-touch := TouchArea {
-                        mouse-cursor: pointer;
-                        clicked => { U8.photo-service-menu-open = !U8.photo-service-menu-open; }
-                    }
-                }
-                MediaIconBtn {
-                    icon: @image-url("icons/x.svg");
-                    label: Lang.t("common", "close", "Close");
-                    btn-size: 24px;
-                    clicked => { U8.photo-close(); }
-                }
-            }
-            Rectangle { height: 1px; background: Theme.border; }
-
-            if U8.photo-has-key: VerticalLayout {
-                vertical-stretch: 1;
-                padding: 8px;
-                spacing: 8px;
-
-                // Search input
-                Rectangle {
-                    height: 28px;
-                    border-radius: 6px;
-                    border-width: 1px;
-                    border-color: psearch.has-focus ? Theme.accent : Theme.border;
-                    background: Theme.well;
-                    HorizontalLayout {
-                        padding-left: 8px;
-                        padding-right: 8px;
-                        spacing: 6px;
-                        VerticalLayout {
-                            alignment: center;
-                            Image {
-                                width: 13px;
-                                height: 13px;
-                                source: @image-url("icons/search.svg");
-                                colorize: Theme.muted;
-                                accessible-role: none;
-                            }
-                        }
-                        Rectangle {
-                            horizontal-stretch: 1;
-                            if U8.photo-query == "": Text {
-                                width: parent.width;
-                                height: parent.height;
-                                text: Lang.t("panels", "searchPhotos", "Search photos...");
-                                font-family: Theme.font-ui;
-                                font-size: 12px;
-                                color: Theme.muted;
-                                vertical-alignment: center;
-                                accessible-role: none;
-                            }
-                            psearch := TextInput {
-                                width: parent.width;
-                                height: parent.height;
-                                text <=> U8.photo-query;
-                                single-line: true;
-                                font-family: Theme.font-ui;
-                                font-size: 12px;
-                                color: Theme.surface;
-                                vertical-alignment: center;
-                                accessible-role: text-input;
-                                accessible-label: Lang.t("panels", "searchPhotos", "Search photos...");
-                                edited => { U8.photo-query-edited(self.text); }
-                            }
-                        }
-                    }
-                }
-
-                // Results gallery (3 columns) or empty/loading/error message
-                if U8.photo-items.length == 0: VerticalLayout {
-                    vertical-stretch: 1;
-                    alignment: center;
-                    padding: 16px;
-                    Text {
-                        text: U8.photo-empty-label;
-                        wrap: word-wrap;
-                        horizontal-alignment: center;
-                        font-family: Theme.font-ui;
-                        font-size: 12px;
-                        color: U8.photo-failed ? Theme.error : Theme.muted;
-                        accessible-role: text;
-                    }
-                }
-
-                if U8.photo-items.length > 0: Flickable {
-                    vertical-stretch: 1;
-                    content-height: grid-wrap.preferred-height;
-                    grid-wrap := VerticalLayout {
-                        spacing: 4px;
-                        for row-idx in Math.ceil(U8.photo-items.length / 3): HorizontalLayout {
-                            spacing: 4px;
-                            for col-idx in 3: Rectangle {
-                                property <int> idx: row-idx * 3 + col-idx;
-                                property <bool> present: self.idx < U8.photo-items.length;
-                                horizontal-stretch: 1;
-                                height: 84px;
-                                border-radius: 4px;
-                                border-width: self.present && cell-touch.has-hover ? 1.5px : 1px;
-                                border-color: !self.present ? transparent : cell-touch.has-hover ? Theme.accent : Theme.border;
-                                background: !self.present ? transparent : Theme.well;
-                                clip: true;
-                                accessible-role: list-item;
-                                accessible-label: self.present ? U8.photo-items[self.idx].label : "";
-                                accessible-action-default => {
-                                    if (self.present) {
-                                        U8.photo-select(U8.photo-items[self.idx].id);
-                                    }
-                                }
-                                if self.present && U8.photo-items[self.idx].has-thumbnail: Image {
-                                    width: parent.width;
-                                    height: parent.height;
-                                    source: U8.photo-items[parent.idx].thumbnail;
-                                    image-fit: cover;
-                                    accessible-role: none;
-                                }
-                                if self.present && !U8.photo-items[self.idx].has-thumbnail: Text {
-                                    text: U8.photo-items[parent.idx].photographer;
-                                    font-family: Theme.font-ui;
-                                    font-size: 10px;
-                                    color: Theme.muted;
-                                    horizontal-alignment: center;
-                                    vertical-alignment: center;
-                                    overflow: elide;
-                                    accessible-role: none;
-                                }
-                                cell-touch := TouchArea {
-                                    enabled: parent.present;
-                                    mouse-cursor: parent.present ? pointer : default;
-                                    changed has-hover => {
-                                        if (self.has-hover && parent.present) {
-                                            U8.photo-hovered = parent.idx;
-                                        } else if (U8.photo-hovered == parent.idx) {
-                                            U8.photo-hovered = -1;
-                                        }
-                                    }
-                                    clicked => {
-                                        U8.photo-select(U8.photo-items[parent.idx].id);
-                                    }
-                                }
-                            }
-                        }
-                        if U8.photo-has-more: HorizontalLayout {
-                            alignment: center;
-                            padding-top: 4px;
-                            MediaBtn {
-                                label: U8.photo-loading ? Lang.t("panels", "searchingIcons", "Searching…") : Lang.t("diagnostics", "showMore", "Show more");
-                                ghost: true;
-                                enabled: !U8.photo-loading;
-                                clicked => { U8.photo-load-more(); }
-                            }
-                        }
-                    }
-                }
-            }
-
-            // Missing key state (`AppPlaceholder`)
-            if !U8.photo-has-key: VerticalLayout {
-                padding: 20px;
-                spacing: 10px;
-                alignment: center;
-                HorizontalLayout {
-                    alignment: center;
-                    Image {
-                        width: 22px;
-                        height: 22px;
-                        source: @image-url("icons/key-round.svg");
-                        colorize: Theme.muted;
-                        accessible-role: none;
-                    }
-                }
-                Text {
-                    text: U8.photo-key-heading;
-                    horizontal-alignment: center;
-                    font-family: Theme.font-ui;
-                    font-size: 13px;
-                    font-weight: Theme.weight-semibold;
-                    color: Theme.surface;
-                }
-                Text {
-                    text: U8.photo-key-description;
-                    wrap: word-wrap;
-                    horizontal-alignment: center;
-                    font-family: Theme.font-ui;
-                    font-size: 11px;
-                    color: Theme.muted;
-                }
-                HorizontalLayout {
-                    alignment: center;
-                    padding-top: 4px;
-                    MediaBtn {
-                        label: Lang.t("panels", "photoKeyAction", "Open Settings");
-                        primary: true;
-                        clicked => { U8.photo-open-settings(); }
-                    }
-                }
-            }
-
-        }
-
-        // Pinned footer credit bar anchored directly to the bottom edge of `card`.
-        if U8.photo-has-key: Rectangle {
-            x: 0;
-            y: card.height - 30px;
-            width: card.width;
-            height: 30px;
-            background: Theme.panel;
-            border-radius: 10px;
-            Rectangle {
-                x: 0;
-                y: 0;
-                width: parent.width;
-                height: 1px;
-                background: Theme.border;
-            }
-            HorizontalLayout {
-                x: 0;
-                y: 1px;
-                width: parent.width;
-                height: parent.height - 1px;
-                padding-left: 10px;
-                padding-right: 10px;
-                spacing: 4px;
-                alignment: start;
-                VerticalLayout {
-                    alignment: center;
-                    spacing: 1px;
-                    foot-txt := Text {
-                        text: U8.photo-footer-label;
-                        font-family: Theme.font-ui;
-                        font-size: 11px;
-                        color: Theme.surface;
-                        accessible-role: text;
-                    }
-                    Rectangle {
-                        height: 1px;
-                        width: foot-txt.preferred-width;
-                        background: Theme.surface.with-alpha(0.75);
-                    }
-                }
-                VerticalLayout {
-                    alignment: center;
-                    Image {
-                        width: 11px;
-                        height: 11px;
-                        source: @image-url("icons/square-arrow-out-up-right.svg");
-                        colorize: Theme.muted;
-                        accessible-role: none;
-                    }
-                }
-            }
-        }
-
-        // Service dropdown menu floating inside card header
-        if U8.photo-service-menu-open: Rectangle {
-            x: card.width - 134px;
-            y: 36px;
-            width: 116px;
-            border-radius: Tokens.radius-lg;
-            border-width: 1px;
-            border-color: Theme.border;
-            background: Theme.panel;
-            drop-shadow-color: Theme.floating-shadow-color;
-            drop-shadow-blur: Theme.floating-shadow-blur;
-            drop-shadow-offset-y: Theme.floating-shadow-y;
+    if U8.photo-open: Popover {
+        label: Lang.t("panels", "stockPhoto", "Stock photo");
+        anchor-x: U8.photo-anchor-x;
+        anchor-y: U8.photo-anchor-y - 16px;
+        beside: true;
+        gap: 6px;
+        card-width: 380px;
+        card-height: U8.photo-has-key ? min(460px, root.height - 16px) : 0px;
+        pad: 12px;
+        spacing: 10px;
+        dismiss => { U8.photo-close(); }
+        HorizontalLayout {
+            spacing: 6px;
+            StrongText { horizontal-stretch: 1; text: Lang.t("panels", "stockPhoto", "Stock photo"); font-size: Type.name; accessible-role: AccessibleRole.text; }
             VerticalLayout {
-                padding: 4px;
-                spacing: 2px;
-                for svc in [
-                    { id: "unsplash", label: "Unsplash" },
-                    { id: "pexels", label: "Pexels" },
-                ]: Rectangle {
-                    height: 26px;
-                    border-radius: Tokens.radius-md;
-                    background: U8.photo-service == svc.id ? Theme.hover : s-touch.has-hover ? Theme.hover : transparent;
-                    accessible-role: list-item;
-                    accessible-label: svc.label;
-                    accessible-item-selected: U8.photo-service == svc.id;
-                    accessible-action-default => {
-                        U8.photo-service-menu-open = false;
-                        U8.photo-service-chosen(svc.id);
-                    }
-                    HorizontalLayout {
-                        padding-left: 8px;
-                        padding-right: 8px;
-                        Text {
-                            horizontal-stretch: 1;
-                            text: svc.label;
-                            font-family: Theme.font-ui;
-                            font-size: 12px;
-                            color: Theme.surface;
-                            vertical-alignment: center;
-                            accessible-role: none;
-                        }
-                        if U8.photo-service == svc.id: VerticalLayout {
-                            alignment: center;
-                            Image {
-                                width: 12px;
-                                height: 12px;
-                                source: @image-url("icons/check.svg");
-                                colorize: Theme.accent;
-                                accessible-role: none;
-                            }
-                        }
-                    }
-                    s-touch := TouchArea {
-                        mouse-cursor: pointer;
-                        clicked => {
-                            U8.photo-service-menu-open = false;
-                            U8.photo-service-chosen(svc.id);
-                        }
-                    }
+                alignment: center;
+                Select {
+                    width: 140px;
+                    size: 34px;
+                    label: Lang.t("panels", "photoService", "Photo service");
+                    value: U8.photo-service-label;
+                    expanded: U8.photo-service-menu-open;
+                    open => { U8.photo-service-menu-open = !U8.photo-service-menu-open; }
                 }
             }
+            RoundButton { icon: @image-url("icons/x.svg"); label: Lang.t("common", "close", "Close"); clicked => { U8.photo-close(); } }
+        }
+        if U8.photo-service-menu-open: VerticalLayout {
+            accessible-role: list;
+            accessible-label: Lang.t("panels", "photoService", "Photo service");
+            for service in [{ id: "unsplash", label: "Unsplash" }, { id: "pexels", label: "Pexels" }]: MenuRow {
+                tab-stop: true;
+                icon-room: false;
+                text: service.label;
+                ticked: U8.photo-service == service.id;
+                clicked => {
+                    U8.photo-service-menu-open = false;
+                    U8.photo-service-chosen(service.id);
+                }
+            }
+        }
+        if U8.photo-has-key: SearchField {
+            label: Lang.t("panels", "searchPhotos", "Search photos...");
+            placeholder: Lang.t("panels", "searchPhotos", "Search photos...");
+            focus-on-open: true;
+            text <=> U8.photo-query;
+            edited(text) => { U8.photo-query-edited(text); }
+        }
+        if U8.photo-has-key && U8.photo-items.length == 0: VerticalLayout {
+            vertical-stretch: 1;
+            alignment: center;
+            if U8.photo-loading: HorizontalLayout { alignment: center; Spinner { size: 20px; } }
+            if !U8.photo-loading: EmptyState {
+                icon: U8.photo-failed ? @image-url("icons/circle-alert.svg") : @image-url("icons/image.svg");
+                text: U8.photo-empty-label;
+            }
+        }
+        if U8.photo-has-key && U8.photo-items.length > 0: gallery := Flickable {
+            property <length> cell: (self.width - 12px) / 3;
+            property <length> rows: ceil(U8.photo-items.length / 3) * 96px;
+            vertical-stretch: 1;
+            content-width: self.width;
+            content-height: self.rows + (U8.photo-has-more ? 44px : 0px);
+            for photo[at] in U8.photo-items: PhotoCell {
+                x: mod(at, 3) * (gallery.cell + 6px);
+                y: floor(at / 3) * 96px;
+                width: gallery.cell;
+                height: 90px;
+                photo: photo;
+                at: at;
+            }
+            if U8.photo-has-more: HorizontalLayout {
+                y: gallery.rows;
+                width: gallery.width;
+                height: 36px;
+                alignment: center;
+                Button {
+                    text: U8.photo-loading ? Lang.t("panels", "searchingIcons", "Searching…") : Lang.t("diagnostics", "showMore", "Show more");
+                    busy: U8.photo-loading;
+                    enabled: !U8.photo-loading;
+                    clicked => { U8.photo-load-more(); }
+                }
+            }
+        }
+        if U8.photo-has-key: SmallText { height: 18px; text: U8.photo-footer-label; accessible-role: AccessibleRole.text; }
+        if !U8.photo-has-key: EmptyState {
+            icon: @image-url("icons/key-round.svg");
+            text: U8.photo-key-heading;
+            detail: U8.photo-key-description;
+            action: Lang.t("panels", "photoKeyAction", "Open Settings");
+            act => { U8.photo-open-settings(); }
         }
     }
 }

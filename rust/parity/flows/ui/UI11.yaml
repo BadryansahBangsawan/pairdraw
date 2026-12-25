@@ -5,7 +5,10 @@ id_session: 7
 chrome: true
 viewport: { width: 1280, height: 800, scale: 2, pan: [0, 0], zoom: 1 }
 steps:
-  - click: { role: button, label: "Design" }
+  - web:
+      - click: { role: button, label: "Design" }
+  - native:
+      - click: { role: tab, label: "Design" }
   - wait: 500
   # A marquee around the whole component set selects it.
   - pointer: { drag: [[180, 140], [560, 280]] }

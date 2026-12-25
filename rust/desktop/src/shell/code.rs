@@ -10,19 +10,21 @@ use std::rc::Rc;
 use app_design_extras::design_check::format::{DesignCheckMessages, issue_detail, rule_title};
 use dom_css_components::icons::{icon_packages_for, is_icon_package};
 use scene_graph::scene::Graph;
-use scene_graph::types::JsString;
+use scene_graph::types::{Color, JsString};
 use serde_json::Value;
 use slint::ComponentHandle as _;
 
+use super::language::{native, tr};
 use super::panels::sync_rows;
 use super::{Shell, ToastTone, text_or};
 use crate::{
-    Code, CodeBandData, CodeMarkData, CodeNumberData, CodeRunData, CodeTipData, MainWindow, Panels,
+    Code, CodeBandData, CodeMarkData, CodeNumberData, CodeRunData, CodeTipData, CodeValueData,
+    MainWindow, Panels,
 };
 
 /// `useLocalStorage('pairdraw:code-icon-package')`.
 const ICON_PACKAGE_KEY: &str = "pairdraw:code-icon-package";
-const LINE_HEIGHT: f32 = 19.8;
+const LINE_HEIGHT: f32 = 24.0;
 /// Lines drawn beyond the view on either side, so a scroll shows no gap.
 const MARGIN: usize = 12;
 /// Stands for a folded part in the shown code: a private character the code itself never holds.
@@ -50,6 +52,7 @@ enum Kind {
 enum Language {
     Script,
     Markup,
+    Style,
 }
 
 const KEYWORDS: [&str; 45] = [
@@ -738,6 +741,7 @@ fn read(code: &[char], language: Language) -> Reader<'_> {
     match language {
         Language::Script => reader.script(None),
         Language::Markup => reader.markup(),
+        Language::Style => reader.style(None),
     }
     reader
 }
@@ -1402,6 +1406,131 @@ fn icon_package_label(package: &str) -> &'static str {
     }
 }
 
+/// A value the shown layers use: a colour or a font.
+#[derive(Clone, Debug, PartialEq)]
+struct UsedValue {
+    color: Option<slint::Color>,
+    name: String,
+    value: String,
+    usage: &'static str,
+}
+
+/// So many layers are looked through, and so many values listed.
+const MOST_LAYERS: usize = 400;
+const MOST_VALUES: usize = 8;
+
+/// The colours and fonts of `ids` and the layers in them, each once, in the order they come.
+fn used_values(graph: &Graph, ids: &[JsString]) -> Vec<UsedValue> {
+    use super::panels::{hex, kind, num, number_text, slint_color};
+    let mut found: Vec<UsedValue> = Vec::new();
+    let mut left = MOST_LAYERS;
+    let mut waiting: Vec<&JsString> = ids.iter().rev().collect();
+    while let Some(id) = waiting.pop() {
+        let Some(node) = graph.node(id) else { continue };
+        if left == 0 || found.len() >= MOST_VALUES {
+            break;
+        }
+        left -= 1;
+        if node.visible.value() == Some(&false) {
+            continue;
+        }
+        let is_text = kind(node) == "TEXT";
+        let named = |path: String| {
+            let id = super::variables::binding::bound_id(node, &path)?;
+            Some(graph.vars().variables().get(&id)?.name.spelled())
+        };
+        let mut add = |value: UsedValue| {
+            if !found.contains(&value) {
+                found.push(value);
+            }
+        };
+        let mut color =
+            |path: &str, index: usize, color: &Color, opacity: f64, usage: &'static str| {
+                let code = format!("#{}", hex(color));
+                add(UsedValue {
+                    color: Some(slint_color(color, opacity)),
+                    name: named(format!("{path}/{index}/color")).unwrap_or_else(|| code.clone()),
+                    value: code,
+                    usage,
+                });
+            };
+        for (index, fill) in node.fills.value().into_iter().flatten().enumerate() {
+            if fill.visible && fill.type_.as_str() == "SOLID" {
+                let usage = if is_text {
+                    tr("tools", "text", "Text")
+                } else {
+                    tr("panels", "fill", "Fill")
+                };
+                color("fills", index, &fill.color, fill.opacity, usage);
+            }
+        }
+        for (index, stroke) in node.strokes.value().into_iter().flatten().enumerate() {
+            if stroke.visible {
+                let usage = tr("panels", "stroke", "Stroke");
+                color("strokes", index, &stroke.color, stroke.opacity, usage);
+            }
+        }
+        if is_text && let Some(family) = node.font_family.value() {
+            add(UsedValue {
+                color: None,
+                name: family.spelled(),
+                value: format!(
+                    "{}, {} px",
+                    number_text(num(&node.font_weight)),
+                    number_text(num(&node.font_size))
+                ),
+                usage: "",
+            });
+        }
+        waiting.extend(node.child_ids.value().into_iter().flatten().rev());
+    }
+    // Colours first, as the panel lists them.
+    found.sort_by_key(|value| value.color.is_none());
+    found.truncate(MOST_VALUES);
+    found
+}
+
+/// What an agent gets: which layer this is, the values it uses by name, then the code.
+fn for_agent(
+    graph: &Graph,
+    page: &str,
+    ids: &[JsString],
+    values: &[UsedValue],
+    language: &str,
+    code: &str,
+) -> String {
+    use super::panels::{name_of, num, number_text};
+    let mut out = String::from("Pairdraw layers:\n");
+    for id in ids {
+        if let Some(node) = graph.node(id) {
+            out.push_str(&format!(
+                "- \"{}\" (id {}, {} x {}), page \"{page}\"\n",
+                name_of(node),
+                id.spelled(),
+                number_text(num(&node.width).round()),
+                number_text(num(&node.height).round()),
+            ));
+        }
+    }
+    if !values.is_empty() {
+        out.push_str("\nValues in use:\n");
+        for value in values {
+            let usage = if value.usage.is_empty() {
+                String::new()
+            } else {
+                format!(" ({})", value.usage)
+            };
+            if value.name == value.value {
+                out.push_str(&format!("- {}{usage}\n", value.value));
+            } else {
+                out.push_str(&format!("- {}: {}{usage}\n", value.name, value.value));
+            }
+        }
+    }
+    out.push_str(&format!("\n```{language}\n{}\n```\n", code.trim_end()));
+    out
+}
+
 /// The sources of the panel, with their messages (`sourceOptions`).
 pub(super) fn code_sources() -> Vec<(String, String)> {
     [
@@ -1432,12 +1561,15 @@ pub(super) fn layer_code(
         }
         .to_owned(),
     );
-    if source == "html-css" {
+    if source == "html-css" || source == "css" {
         let options = dom_css_layers::MarkupOptions {
             styling,
             ..dom_css_layers::MarkupOptions::default()
         };
         let markup = dom_css_layers::layer_markup(graph, &ids, &options)?;
+        if source == "css" {
+            return Ok((markup.css, Vec::new()));
+        }
         // The stylesheet's own element comes first and draws no layer.
         let style = (!markup.css.is_empty()).then_some(None);
         let layers = style.into_iter().chain(markup.layer_ids).collect();
@@ -1534,6 +1666,7 @@ impl Shell {
         );
         ui.set_label(label.into());
         let language = match source {
+            "css" => Language::Style,
             "html-css" | "vue" => Language::Markup,
             _ => Language::Script,
         };
@@ -1550,6 +1683,7 @@ impl Shell {
             .global::<Panels>()
             .set_code_generated_label(status.into());
         self.show_code_issues();
+        self.show_code_values();
     }
 
     /// Underlines the code whose layers have design issues, while it shows.
@@ -1568,7 +1702,7 @@ impl Shell {
     }
 
     /// `copyReference(JSX_REFERENCE)`: its button shows a check for two seconds.
-    fn copy_jsx_reference(&mut self) {
+    pub(super) fn copy_jsx_reference(&mut self) {
         let Some(window) = self.window() else { return };
         let text = JSX_REFERENCE_FILE
             .split_once("-->\n\n")
@@ -1590,6 +1724,77 @@ impl Shell {
                 }
             },
         );
+    }
+
+    /// A word of the language switch: `css`, `tailwind`, `jsx`, `html`, or `again`.
+    fn choose_code_language(&mut self, language: &str) {
+        let (source, styling) = match language {
+            "css" => ("css", "inline"),
+            "tailwind" => ("html-css", "tailwind"),
+            "jsx" => ("design-jsx", "inline"),
+            "html" => ("html-css", "inline"),
+            _ => {
+                self.refresh_code_panel();
+                return;
+            }
+        };
+        styling.clone_into(&mut self.u6.code_styling);
+        self.set_code_source(source);
+    }
+
+    fn show_code_values(&self) {
+        let (Some(window), Some(app)) = (self.window(), self.app()) else {
+            return;
+        };
+        let app = app.borrow();
+        let rows = used_values(app.document.graph(), &app.editor.state.selected_ids)
+            .into_iter()
+            .map(|value| CodeValueData {
+                colour: value.color.is_some(),
+                swatch: value.color.unwrap_or_default(),
+                name: value.name.into(),
+                value: value.value.into(),
+                usage: value.usage.into(),
+            })
+            .collect();
+        let ui = window.global::<Code>();
+        sync_rows(ui.get_values(), rows, |rows| ui.set_values(rows));
+    }
+
+    /// Copies the code with the layer's name, place and values, ready for an agent to build from.
+    fn copy_code_for_agent(&mut self) {
+        let text = {
+            let Some(app) = self.app() else { return };
+            let app = app.borrow();
+            let graph = app.document.graph();
+            let ids = &app.editor.state.selected_ids;
+            let page = graph
+                .node(&app.editor.state.current_page_id)
+                .map(super::panels::name_of)
+                .unwrap_or_default();
+            let language = match self.u6.code_source.as_str() {
+                "css" => "css",
+                "html-css" => "html",
+                "vue" => "vue",
+                _ => "jsx",
+            };
+            for_agent(
+                graph,
+                &page,
+                ids,
+                &used_values(graph, ids),
+                language,
+                &self.u6.code_text,
+            )
+        };
+        match self.u6.os_clipboard.write_text(&text) {
+            Ok(()) => self.toast(native("panelCopiedForAgent"), ToastTone::Default),
+            Err(error) => {
+                let message = text_or("code", "copyFailed", "Could not copy: {error}")
+                    .replace("{error}", &error.message);
+                self.toast(&message, ToastTone::Error);
+            }
+        }
     }
 
     fn with_code_view(&self, change: impl FnOnce(&mut CodeView)) {
@@ -1679,6 +1884,14 @@ pub(super) fn install(window: &MainWindow, shell: &Rc<RefCell<Shell>>) {
     {
         let with = with.clone();
         ui.on_copy_reference(move || with(&|shell| shell.copy_jsx_reference()));
+    }
+    {
+        let with = with.clone();
+        ui.on_choose_language(move |language| with(&|shell| shell.choose_code_language(&language)));
+    }
+    {
+        let with = with.clone();
+        ui.on_copy_for_agent(move || with(&|shell| shell.copy_code_for_agent()));
     }
     ui.on_copy(move || with(&|shell| shell.copy_code_selection()));
 }

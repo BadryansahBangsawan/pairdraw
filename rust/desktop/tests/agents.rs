@@ -1,0 +1,799 @@
+//! Agents on the canvas, through the app's own MCP bridge into a real window: who is there, where
+//! they work, following, pausing, taking steps back and playing them back.
+
+use std::rc::Rc;
+use std::sync::Arc;
+use std::sync::atomic::AtomicBool;
+use std::time::Duration;
+
+use i_slint_backend_testing::mock_elapsed_time;
+use pairdraw_desktop::mcp::DesktopMcpBridge;
+use pairdraw_desktop::shell::agents::{forget_everyone, set_clock};
+use pairdraw_desktop::storage::LocalStorage;
+use pairdraw_desktop::{
+    AgentsUi, MainWindow, headless_app, headless_shell, headless_window, open_headless_session,
+    scroll_headless,
+};
+use pairdraw_mcp_server::{ToolCallReply, ToolCallRequest};
+use serde_json::{Value, json};
+use slint::{ComponentHandle as _, Model as _};
+use ui_theme::theme::AppTheme;
+
+struct Desk {
+    bridge: DesktopMcpBridge,
+    now: f64,
+}
+
+fn window() -> Rc<MainWindow> {
+    headless_window().expect("window")
+}
+
+fn ui<T>(look: impl FnOnce(AgentsUi<'_>) -> T) -> T {
+    look(window().global::<AgentsUi>())
+}
+
+impl Desk {
+    /// A new document in a window, with a clock that stands still until [`Desk::pass`].
+    fn open() -> Self {
+        forget_everyone();
+        set_clock(Some(1000.0));
+        open_headless_session(None, 1440.0, 900.0, AppTheme::Light, LocalStorage::memory())
+            .expect("open");
+        assert!(
+            headless_shell()
+                .expect("shell")
+                .borrow_mut()
+                .dispatch("new")
+        );
+        window().set_show_actions(true);
+        mock_elapsed_time(Duration::from_millis(20));
+        Desk {
+            bridge: DesktopMcpBridge::default(),
+            now: 1000.0,
+        }
+    }
+
+    fn pass(&mut self, ms: f64) {
+        self.now += ms;
+        set_clock(Some(self.now));
+        mock_elapsed_time(Duration::from_millis(ms as u64));
+    }
+
+    fn request(&mut self, command: &str, args: Value) -> ToolCallReply {
+        let shell = headless_shell().expect("shell");
+        let mut shell = shell.borrow_mut();
+        self.bridge.handle_request(
+            &mut shell,
+            ToolCallRequest {
+                command: command.to_owned(),
+                args,
+                cancelled: Arc::new(AtomicBool::new(false)),
+            },
+        )
+    }
+
+    fn comes(&mut self, session: &str, client: &str) {
+        self.request(
+            "agent_session_opened",
+            json!({ "session": session, "kind": "mcp", "client": client }),
+        );
+    }
+
+    fn call(&mut self, session: &str, tool: &str, args: Value) -> ToolCallReply {
+        let agent = json!({ "session": session, "kind": "mcp", "client": "claude-code" });
+        self.request(
+            "tool",
+            json!({ "name": tool, "args": args, "agent": agent }),
+        )
+    }
+
+    /// The agent draws a frame at a place; its id.
+    fn draws(&mut self, session: &str, name: &str, x: f64, y: f64) -> String {
+        let jsx =
+            format!("<Frame name=\"{name}\" w={{200}} h={{100}} bg=\"#1F3D2E\" rounded={{18}} />");
+        let reply = self.call(session, "render", json!({ "jsx": jsx, "x": x, "y": y }));
+        assert!(reply.ok, "{:?}", reply.error);
+        let result = reply.result.expect("a result");
+        result["id"].as_str().expect("an id").to_owned()
+    }
+}
+
+/// With `AGENT_SHOTS` set, a picture of the window as it stands, for the eye.
+fn shot(name: &str) {
+    if let Ok(folder) = std::env::var("AGENT_SHOTS") {
+        let png = pairdraw_desktop::snapshot_headless_with_overlays(1.0).expect("a picture");
+        std::fs::write(format!("{folder}/{name}.png"), png).expect("is written");
+    }
+}
+
+fn island() -> (String, String, String) {
+    ui(|ui| {
+        (
+            ui.get_island().to_string(),
+            ui.get_island_title().to_string(),
+            ui.get_island_detail().to_string(),
+        )
+    })
+}
+
+fn lines() -> Vec<String> {
+    ui(|ui| {
+        ui.get_rows()
+            .iter()
+            .map(|row| format!("{}: {}", row.name, row.line))
+            .collect()
+    })
+}
+
+fn steps() -> Vec<String> {
+    ui(|ui| {
+        ui.get_steps()
+            .iter()
+            .map(|step| step.text.to_string())
+            .collect()
+    })
+}
+
+fn has_layer(name: &str) -> bool {
+    let app = headless_app().expect("app");
+    let app = app.borrow();
+    app.graph()
+        .nodes()
+        .any(|node| node.name.value().is_some_and(|one| *one == *name))
+}
+
+fn view() -> (f64, f64, f64) {
+    let app = headless_app().expect("app");
+    let app = app.borrow();
+    (app.viewport.pan_x, app.viewport.pan_y, app.viewport.zoom)
+}
+
+fn an_agent_shows_where_it_works_and_each_step_can_be_taken_back() {
+    let mut desk = Desk::open();
+    assert_eq!(island().0, "");
+    desk.comes("a", "claude-code");
+    assert_eq!(lines(), ["Claude Code: Connected"]);
+    assert_eq!(ui(|ui| ui.get_logos().row_count()), 1);
+
+    desk.draws("a", "Checkout", 300.0, 200.0);
+    assert_eq!(
+        island(),
+        (
+            "work".to_owned(),
+            "Claude Code is building Checkout".to_owned(),
+            "Made the frame Checkout, 1 step".to_owned()
+        )
+    );
+    assert_eq!(ui(|ui| ui.get_plan_total()), 0, "no total nobody gave");
+    let mark = ui(|ui| ui.get_marks().row_data(0)).expect("a pointer");
+    assert_eq!(
+        (mark.agent.as_str(), mark.x, mark.y),
+        ("claude", 500.0, 300.0)
+    );
+    assert!(mark.thinking && !mark.trail);
+    let outline = ui(|ui| ui.get_outlines().row_data(0)).expect("an outline");
+    assert_eq!(
+        (outline.x, outline.width, outline.radius),
+        (300.0, 200.0, 18.0)
+    );
+
+    desk.draws("a", "Detail", 700.0, 200.0);
+    headless_shell()
+        .expect("shell")
+        .borrow_mut()
+        .choose_agent("a");
+    assert_eq!(
+        steps(),
+        [
+            "Thinking",
+            "Made the frame Detail",
+            "Made the frame Checkout"
+        ]
+    );
+
+    headless_shell()
+        .expect("shell")
+        .borrow_mut()
+        .show_panel_view("agents");
+    shot("steps");
+    let first = ui(|ui| ui.get_steps().row_data(2)).expect("the first step");
+    assert!(first.can_undo);
+    ui(|ui| ui.invoke_undo_step(first.id));
+    assert!(!has_layer("Checkout") && has_layer("Detail"));
+    assert!(ui(|ui| ui.get_steps().row_data(2)).is_some_and(|step| step.undone));
+    // The person can take that back in turn.
+    assert!(
+        headless_shell()
+            .expect("shell")
+            .borrow_mut()
+            .dispatch("edit.undo")
+    );
+    assert!(has_layer("Checkout"));
+    assert!(ui(|ui| ui.get_steps().row_data(2)).is_some_and(|step| step.can_undo));
+
+    ui(|ui| ui.invoke_undo_all("a".into()));
+    assert!(!has_layer("Checkout") && !has_layer("Detail"));
+}
+
+fn what_the_person_changed_stays_and_is_named() {
+    let mut desk = Desk::open();
+    let id = desk.draws("a", "Card", 300.0, 200.0);
+    let reply = desk.call("a", "update_node", json!({ "id": id, "opacity": 0.5 }));
+    assert!(reply.ok, "{:?}", reply.error);
+    {
+        let app = headless_app().expect("app");
+        let mut app = app.borrow_mut();
+        let field = scene_graph::types::NodeField::Opacity(scene_graph::types::Slot::Value(0.9));
+        let id = scene_graph::types::JsString::from(id.as_str());
+        app.document
+            .graph_mut()
+            .update_node(&id, scene_graph::types::NodePatch(vec![field]))
+            .expect("changes");
+    }
+    headless_shell()
+        .expect("shell")
+        .borrow_mut()
+        .choose_agent("a");
+    let step = ui(|ui| ui.get_steps().row_data(1)).expect("the change");
+    assert_eq!(step.text, "Changed Card");
+    ui(|ui| ui.invoke_undo_step(step.id));
+    let toasts = window().get_toasts();
+    let said: Vec<String> = toasts
+        .iter()
+        .map(|toast| toast.message.to_string())
+        .collect();
+    assert_eq!(said, ["Card stayed as is: changed since"]);
+}
+
+fn pointers_glide_and_the_layer_is_dashed_until_they_arrive() {
+    let mut desk = Desk::open();
+    desk.draws("a", "One", 300.0, 200.0);
+    desk.pass(2000.0);
+    desk.draws("a", "Two", 300.0, 600.0);
+    let mark = ui(|ui| ui.get_marks().row_data(0)).expect("a pointer");
+    assert!(mark.trail && mark.y < 700.0, "it is on its way: {}", mark.y);
+    assert!(ui(|ui| ui.get_outlines().row_data(0)).is_some_and(|one| one.planned));
+    desk.pass(90.0);
+    shot("glide");
+    let halfway = ui(|ui| ui.get_marks().row_data(0)).expect("a pointer").y;
+    assert!(halfway > 300.0 && halfway < 700.0, "{halfway}");
+    desk.pass(200.0);
+    assert_eq!(
+        ui(|ui| ui.get_marks().row_data(0)).map(|one| one.y),
+        Some(700.0)
+    );
+    assert!(ui(|ui| ui.get_outlines().row_data(0)).is_some_and(|one| !one.planned));
+
+    // Twenty seconds later it rests: only its logo stays, and no outline.
+    desk.pass(20_100.0);
+    assert!(ui(|ui| ui.get_marks().row_data(0)).is_some_and(|one| one.resting));
+    assert_eq!(ui(|ui| ui.get_outlines().row_count()), 0);
+    assert_eq!(island().0, "");
+    assert!(
+        lines()[0].starts_with("Claude Code: Finished Two "),
+        "{:?}",
+        lines()
+    );
+}
+
+fn with_reduced_motion_pointers_are_there_at_once() {
+    let mut desk = Desk::open();
+    desk.draws("a", "One", 300.0, 200.0);
+    desk.pass(2000.0);
+    headless_shell()
+        .expect("shell")
+        .borrow()
+        .set_less_motion(true);
+    desk.draws("a", "Two", 300.0, 600.0);
+    let mark = ui(|ui| ui.get_marks().row_data(0)).expect("a pointer");
+    assert_eq!(mark.y, 700.0);
+    assert!(ui(|ui| ui.get_outlines().row_data(0)).is_some_and(|one| !one.planned));
+}
+
+fn following_keeps_the_agent_in_the_middle_until_the_person_pans() {
+    let mut desk = Desk::open();
+    headless_shell()
+        .expect("shell")
+        .borrow()
+        .set_less_motion(true);
+    desk.draws("a", "One", 300.0, 200.0);
+    let before = view();
+    ui(|ui| ui.invoke_follow("a".into()));
+    assert_eq!(island().0, "follow");
+    assert!(ui(|ui| ui.get_following()));
+    desk.draws("a", "Far", 9000.0, 5000.0);
+    let (x, y, zoom) = view();
+    // The middle of what the panels leave free: 288 to 1144 and 78 to 818.
+    let at = (9200.0 * zoom + x, 5100.0 * zoom + y);
+    assert!(
+        (at.0 - 716.0).abs() < 2.0 && (at.1 - 448.0).abs() < 2.0,
+        "{at:?}"
+    );
+    assert_eq!(ui(|ui| ui.get_edges().row_count()), 0);
+    shot("follow");
+
+    ui(|ui| ui.invoke_stop_following());
+    assert_eq!(view(), before, "Stop gives the view back");
+    assert_eq!(
+        ui(|ui| ui.get_edges().row_count()),
+        1,
+        "it is out of view now"
+    );
+    let edge = ui(|ui| ui.get_edges().row_data(0)).expect("the mark at the edge");
+    assert_eq!(edge.place, "Far");
+    shot("edge");
+
+    ui(|ui| ui.invoke_follow("a".into()));
+    let followed = view();
+    scroll_headless(700.0, 400.0, 0.0, 40.0, false, false, false).expect("scrolls");
+    headless_shell().expect("shell").borrow().refresh_panes();
+    assert_ne!(view(), followed);
+    assert_eq!(island().0, "work", "the person took the canvas back");
+    let kept = view();
+    desk.draws("a", "Further", 20_000.0, 5000.0);
+    assert_eq!(view(), kept);
+
+    ui(|ui| ui.invoke_fly_to("a".into()));
+    assert_ne!(view(), kept);
+    assert_eq!(island().0, "work", "flying there is not following");
+}
+
+fn a_paused_agent_is_refused_until_it_may_go_on() {
+    let mut desk = Desk::open();
+    desk.draws("a", "One", 300.0, 200.0);
+    ui(|ui| ui.invoke_pause("a".into()));
+    let refused = desk.call(
+        "a",
+        "render",
+        json!({ "jsx": "<Frame name=\"No\" w={9} h={9} />" }),
+    );
+    assert!(!refused.ok);
+    assert!(refused.error.is_some_and(|why| why.contains("paused you")));
+    assert!(!has_layer("No"));
+    assert_eq!(lines(), ["Claude Code: Paused"]);
+    // Another agent works on.
+    desk.comes("b", "gemini-cli-mcp-client");
+    desk.draws("b", "Two", 600.0, 200.0);
+    ui(|ui| ui.invoke_pause("a".into()));
+    desk.draws("a", "Three", 900.0, 200.0);
+
+    ui(|ui| ui.invoke_pause_all());
+    assert!(ui(|ui| ui.get_all_paused()));
+    ui(|ui| ui.invoke_pause_all());
+    assert!(!ui(|ui| ui.get_all_paused()));
+}
+
+fn an_agent_that_left_offers_its_work_to_keep_or_to_undo() {
+    let mut desk = Desk::open();
+    desk.comes("a", "claude-code");
+    desk.draws("a", "One", 300.0, 200.0);
+    desk.request("agent_session_closed", json!({ "session": "a" }));
+    assert_eq!(island().1, "Claude Code left");
+    assert!(ui(|ui| ui.get_marks().row_data(0)).is_some_and(|mark| mark.lost));
+    assert_eq!(ui(|ui| ui.get_lost()), "a");
+    assert_eq!(ui(|ui| ui.get_keep_text()), "Keep it");
+    shot("left");
+    ui(|ui| ui.invoke_keep("a".into()));
+    assert_eq!(
+        (island().0.as_str(), ui(|ui| ui.get_lost()).as_str()),
+        ("", "")
+    );
+    assert!(has_layer("One"));
+
+    // It comes back under the name it had.
+    ui(|ui| ui.invoke_reconnect("a".into()));
+    assert_eq!(ui(|ui| ui.get_plug()), 2);
+    desk.comes("b", "claude-code");
+    assert_eq!(ui(|ui| ui.get_plug()), 3);
+    assert_eq!(ui(|ui| ui.get_rows().row_count()), 1);
+    ui(|ui| ui.invoke_watch());
+    assert_eq!(ui(|ui| ui.get_plug()), 0);
+}
+
+fn playback_shows_a_copy_and_back_to_here_is_one_undo_step() {
+    let mut desk = Desk::open();
+    desk.draws("a", "One", 300.0, 200.0);
+    desk.pass(4000.0);
+    desk.draws("a", "Two", 600.0, 200.0);
+    desk.pass(4000.0);
+    desk.draws("a", "Three", 300.0, 400.0);
+    let picture = || {
+        let app = headless_app().expect("app");
+        app.borrow_mut().render_canvas_rgba().expect("draws").0
+    };
+    let now = picture();
+    let revision = headless_app().expect("app").borrow().revision();
+
+    ui(|ui| ui.invoke_play_back("a".into()));
+    assert!(ui(|ui| ui.get_replay()));
+    assert_eq!(island().0, "replay");
+    assert_eq!(ui(|ui| ui.get_replay_steps().row_count()), 3);
+    let first = picture();
+    assert!(first != now, "the first step is another picture");
+    shot("replay");
+    ui(|ui| ui.invoke_replay_now(true));
+    assert!(picture() == now, "now is the open document");
+    ui(|ui| ui.invoke_replay_now(false));
+    assert!(picture() == first);
+    // It plays on by itself, a step at a time, and stops at the end.
+    ui(|ui| ui.invoke_replay_toggle());
+    for _ in 0..4 {
+        desk.pass(1500.0);
+    }
+    assert_eq!(ui(|ui| ui.get_replay_at()), 2);
+    assert!(!ui(|ui| ui.get_playing()));
+    assert!(picture() == now);
+    assert_eq!(headless_app().expect("app").borrow().revision(), revision);
+
+    ui(|ui| ui.invoke_replay_show(0));
+    ui(|ui| ui.invoke_replay_back());
+    assert!(!ui(|ui| ui.get_replay()));
+    assert!(has_layer("One") && !has_layer("Two") && !has_layer("Three"));
+    assert!(
+        headless_shell()
+            .expect("shell")
+            .borrow_mut()
+            .dispatch("edit.undo")
+    );
+    assert!(has_layer("Two") && has_layer("Three"));
+
+    // A command for the document leaves playback first.
+    ui(|ui| ui.invoke_play_back("a".into()));
+    headless_shell()
+        .expect("shell")
+        .borrow_mut()
+        .dispatch("edit.selectAll");
+    assert!(!ui(|ui| ui.get_replay()));
+}
+
+fn nothing_of_the_agents_moves_while_a_person_drags() {
+    let mut desk = Desk::open();
+    let mut at = 0.0;
+    for (session, client) in [
+        ("a", "claude-code"),
+        ("b", "codex-mcp-client"),
+        ("c", "cursor-vscode"),
+    ] {
+        desk.comes(session, client);
+        desk.draws(session, session, 300.0 + at, 200.0);
+        at += 250.0;
+    }
+    desk.pass(2000.0);
+    let shell = headless_shell().expect("shell");
+    // The person draws a rectangle; the button stays down.
+    {
+        use pairdraw_desktop::PointerKind;
+        let mut shell = shell.borrow_mut();
+        shell.set_tool("RECTANGLE");
+        shell.canvas_pointer(PointerKind::Down, 700.0, 500.0, 0, Default::default());
+        shell.canvas_pointer(PointerKind::Move, 740.0, 540.0, 0, Default::default());
+    }
+    for session in ["a", "b", "c"] {
+        desk.draws(session, "More", 300.0, 700.0);
+    }
+    let places = || {
+        ui(|ui| {
+            ui.get_marks()
+                .iter()
+                .map(|mark| (mark.x, mark.y))
+                .collect::<Vec<_>>()
+        })
+    };
+    let held = places();
+    desk.pass(100.0);
+    assert_eq!(places(), held);
+    shell.borrow_mut().canvas_pointer(
+        pairdraw_desktop::PointerKind::Up,
+        740.0,
+        540.0,
+        0,
+        Default::default(),
+    );
+    desk.pass(130.0);
+    desk.pass(500.0);
+    assert!(
+        places().iter().all(|place| *place == (500.0, 800.0)),
+        "{:?}",
+        places()
+    );
+}
+
+fn a_port_that_is_taken_is_said_in_the_panel() {
+    let _desk = Desk::open();
+    let shell = headless_shell().expect("shell");
+    let other = std::net::TcpListener::bind("127.0.0.1:0").expect("another app");
+    let port = other.local_addr().expect("its address").port();
+    let folder = std::env::temp_dir().join(format!("pairdraw-agents-{}", std::process::id()));
+    std::fs::create_dir_all(&folder).expect("a folder");
+    {
+        let mut shell = shell.borrow_mut();
+        let mcp = &mut shell.services_ui.mcp;
+        mcp.port_override = Some(port);
+        mcp.socket_override = Some(folder.join("mcp.sock"));
+        mcp.discovery_override = Some(folder.join("mcp.json"));
+        assert!(shell.start_local_mcp_server().is_err());
+    }
+    assert_eq!(
+        ui(|ui| ui.get_trouble()),
+        format!("Another app already uses port {port}. Quit it, then try again.")
+    );
+    // The other app quits: "Try again" is enough.
+    drop(other);
+    ui(|ui| ui.invoke_try_again());
+    assert_eq!(ui(|ui| ui.get_trouble()), "");
+    shell.borrow_mut().stop_local_mcp_server();
+    std::fs::remove_dir_all(&folder).expect("cleans up");
+}
+
+fn todays_layers_are_counted_by_brand_and_kept() {
+    let mut desk = Desk::open();
+    desk.comes("a", "claude-code");
+    desk.comes("b", "claude-code");
+    desk.comes("c", "codex-mcp-client");
+    desk.draws("a", "One", 300.0, 200.0);
+    desk.draws("b", "Two", 300.0, 200.0);
+    desk.draws("c", "Three", 300.0, 200.0);
+    let shares = ui(|ui| {
+        ui.get_shares()
+            .iter()
+            .map(|one| (one.agent.to_string(), one.count))
+            .collect::<Vec<_>>()
+    });
+    assert_eq!(ui(|ui| ui.get_today()), 3);
+    assert_eq!(shares, [("claude".to_owned(), 2), ("codex".to_owned(), 1)]);
+    let shell = headless_shell().expect("shell");
+    let kept = shell
+        .borrow()
+        .workspace
+        .borrow()
+        .storage
+        .get("pairdraw:agents:today");
+    assert!(kept.is_some_and(|text| text.contains("[\"claude\",\"Claude Code\",2]")));
+}
+
+fn work_in_a_document_nobody_looks_at_is_news() {
+    let mut desk = Desk::open();
+    desk.draws("a", "One", 300.0, 200.0);
+    let shell = headless_shell().expect("shell");
+    let news = || shell.borrow().agents_news();
+    assert_eq!(news(), None, "it was drawn before the person's eyes");
+    assert_eq!(
+        shell.borrow().connected_agents(),
+        [("claude".to_owned(), "Claude Code".to_owned())]
+    );
+    let first = shell
+        .borrow()
+        .workspace
+        .borrow()
+        .registry
+        .active_tab_id()
+        .to_owned();
+    assert!(shell.borrow_mut().dispatch("new"));
+    desk.draws("a", "Two", 600.0, 200.0);
+    assert_eq!(
+        news(),
+        Some(("1 new layer since you left".to_owned(), "claude".to_owned()))
+    );
+    shell.borrow_mut().play_back_news();
+    assert_eq!(
+        shell.borrow().workspace.borrow().registry.active_tab_id(),
+        first
+    );
+    assert!(ui(|ui| ui.get_replay()));
+    assert_eq!(news(), None);
+}
+
+fn key(key: impl Into<slint::SharedString>) {
+    let text = key.into();
+    let window = window();
+    for event in [
+        slint::platform::WindowEvent::KeyPressed { text: text.clone() },
+        slint::platform::WindowEvent::KeyReleased { text },
+    ] {
+        window.window().dispatch_event(event);
+    }
+    mock_elapsed_time(Duration::from_millis(20));
+}
+
+fn playback_is_driven_by_the_keys() {
+    let mut desk = Desk::open();
+    for (name, x) in [("One", 300.0), ("Two", 600.0), ("Three", 900.0)] {
+        desk.draws("a", name, x, 200.0);
+    }
+    window()
+        .window()
+        .dispatch_event(slint::platform::WindowEvent::WindowActiveChanged(true));
+    ui(|ui| ui.invoke_play_back("a".into()));
+    mock_elapsed_time(Duration::from_millis(20));
+    let at = || ui(|ui| (ui.get_replay_at(), ui.get_playing()));
+    assert_eq!(at(), (0, true));
+    key(" ");
+    assert_eq!(at(), (0, false));
+    key(slint::platform::Key::RightArrow);
+    assert_eq!(at().0, 1);
+    key(slint::platform::Key::End);
+    assert_eq!(at().0, 2);
+    key(slint::platform::Key::LeftArrow);
+    assert_eq!(at().0, 1);
+    // A letter that picks a tool does nothing here.
+    key("r");
+    assert!(ui(|ui| ui.get_replay()));
+    key(slint::platform::Key::Escape);
+    assert!(!ui(|ui| ui.get_replay()));
+}
+
+fn it_all_fits_a_small_dark_window() {
+    let mut desk = Desk::open();
+    open_headless_session(None, 900.0, 600.0, AppTheme::Dark, LocalStorage::memory())
+        .expect("open");
+    assert!(
+        headless_shell()
+            .expect("shell")
+            .borrow_mut()
+            .dispatch("new")
+    );
+    window().set_show_actions(true);
+    desk.bridge = DesktopMcpBridge::default();
+    let long = "A frame with a name that is far longer than any island or panel has room for";
+    desk.comes("a", "claude-code");
+    desk.comes("b", "codex-mcp-client");
+    desk.draws("b", "Detail", 120.0, 120.0);
+    for at in 0..9 {
+        desk.draws(
+            "a",
+            &format!("{long} {at}"),
+            380.0,
+            100.0 + f64::from(at) * 20.0,
+        );
+    }
+    desk.pass(500.0);
+    shot("small-work");
+    headless_shell()
+        .expect("shell")
+        .borrow_mut()
+        .choose_agent("a");
+    headless_shell()
+        .expect("shell")
+        .borrow_mut()
+        .show_panel_view("agents");
+    window()
+        .global::<pairdraw_desktop::Frame>()
+        .set_left_over(true);
+    shot("small-panel");
+    ui(|ui| ui.invoke_play_back("a".into()));
+    desk.pass(500.0);
+    shot("small-replay");
+    ui(|ui| ui.invoke_replay_close());
+    ui(|ui| ui.invoke_open_plug());
+    desk.pass(300.0);
+    shot("small-plug");
+    ui(|ui| ui.invoke_close_plug());
+}
+
+/// The time a drag takes with and without three agents at work, for the lane's report; it says
+/// nothing of the graphics card. `AGENT_COST=1` runs it.
+fn three_agents_cost_a_drag_nothing() {
+    if std::env::var("AGENT_COST").is_err() {
+        return;
+    }
+    let mut costs = Vec::new();
+    for agents in [0, 3, 0, 3] {
+        let mut desk = Desk::open();
+        for at in 0..agents {
+            let session = format!("s{at}");
+            desk.draws(&session, &session, 300.0 + 220.0 * f64::from(at), 200.0);
+        }
+        desk.pass(1000.0);
+        let shell = headless_shell().expect("shell");
+        shell.borrow_mut().set_tool("RECTANGLE");
+        let point = |kind, x: f64, y: f64| {
+            shell
+                .borrow_mut()
+                .canvas_pointer(kind, x, y, 0, Default::default());
+        };
+        point(pairdraw_desktop::PointerKind::Down, 400.0, 450.0);
+        let mut taken: Vec<f64> = (0..300)
+            .map(|step| {
+                let at = 410.0 + f64::from(step);
+                let start = std::time::Instant::now();
+                point(
+                    pairdraw_desktop::PointerKind::Move,
+                    at,
+                    450.0 + f64::from(step % 90),
+                );
+                shell.borrow().refresh_panes();
+                slint::platform::update_timers_and_animations();
+                start.elapsed().as_secs_f64() * 1000.0
+            })
+            .collect();
+        point(pairdraw_desktop::PointerKind::Up, 700.0, 500.0);
+        taken.sort_by(f64::total_cmp);
+        eprintln!(
+            "COST {agents} agents: a move of the pointer {:.3} ms in the middle, {:.3} ms at p95",
+            taken[150], taken[285]
+        );
+        costs.push(taken[150]);
+    }
+    let (without, with) = (costs[0].min(costs[2]), costs[1].min(costs[3]));
+    assert!(
+        with < without + 1.0,
+        "{with} ms with agents, {without} ms without"
+    );
+}
+
+/// One test, because Slint keeps to the thread it started on; every scene runs, and the failed
+/// ones are named.
+#[test]
+fn agents_on_the_canvas() {
+    let scenes: &[(&str, fn())] = &[
+        (
+            "an_agent_shows_where_it_works_and_each_step_can_be_taken_back",
+            an_agent_shows_where_it_works_and_each_step_can_be_taken_back,
+        ),
+        (
+            "what_the_person_changed_stays_and_is_named",
+            what_the_person_changed_stays_and_is_named,
+        ),
+        (
+            "pointers_glide_and_the_layer_is_dashed_until_they_arrive",
+            pointers_glide_and_the_layer_is_dashed_until_they_arrive,
+        ),
+        (
+            "with_reduced_motion_pointers_are_there_at_once",
+            with_reduced_motion_pointers_are_there_at_once,
+        ),
+        (
+            "following_keeps_the_agent_in_the_middle_until_the_person_pans",
+            following_keeps_the_agent_in_the_middle_until_the_person_pans,
+        ),
+        (
+            "a_paused_agent_is_refused_until_it_may_go_on",
+            a_paused_agent_is_refused_until_it_may_go_on,
+        ),
+        (
+            "an_agent_that_left_offers_its_work_to_keep_or_to_undo",
+            an_agent_that_left_offers_its_work_to_keep_or_to_undo,
+        ),
+        (
+            "playback_shows_a_copy_and_back_to_here_is_one_undo_step",
+            playback_shows_a_copy_and_back_to_here_is_one_undo_step,
+        ),
+        (
+            "nothing_of_the_agents_moves_while_a_person_drags",
+            nothing_of_the_agents_moves_while_a_person_drags,
+        ),
+        (
+            "a_port_that_is_taken_is_said_in_the_panel",
+            a_port_that_is_taken_is_said_in_the_panel,
+        ),
+        (
+            "todays_layers_are_counted_by_brand_and_kept",
+            todays_layers_are_counted_by_brand_and_kept,
+        ),
+        (
+            "playback_is_driven_by_the_keys",
+            playback_is_driven_by_the_keys,
+        ),
+        (
+            "it_all_fits_a_small_dark_window",
+            it_all_fits_a_small_dark_window,
+        ),
+        (
+            "three_agents_cost_a_drag_nothing",
+            three_agents_cost_a_drag_nothing,
+        ),
+        (
+            "work_in_a_document_nobody_looks_at_is_news",
+            work_in_a_document_nobody_looks_at_is_news,
+        ),
+    ];
+    let failed: Vec<&str> = scenes
+        .iter()
+        .filter(|(name, scene)| {
+            eprintln!("scene {name}");
+            std::panic::catch_unwind(*scene).is_err()
+        })
+        .map(|(name, _)| *name)
+        .collect();
+    assert_eq!(failed, Vec::<&str>::new());
+}

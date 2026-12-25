@@ -1,6 +1,8 @@
 //! The pages list's dividers and the layer tree's pinned row, reveal and arrow keys
 //! (`PAGE_DIVIDER_PATTERN`, `stickyTopLevelRow`, `scrollToNode`, Reka's tree keys).
 
+use std::collections::HashSet;
+
 use scene_graph::scene::Graph;
 use scene_graph::types::JsString;
 use slint::{ComponentHandle as _, Model as _};
@@ -9,12 +11,14 @@ use super::Shell;
 use super::panels::PanelState;
 use crate::{LayerRowData, MainWindow, PageRowData, Panels, StickyRow};
 
-/// `LAYER_TREE_ROW_HEIGHT`.
-const ROW_HEIGHT: f32 = 26.0;
+/// A row 32 high and the 2 under it (`pitch` in `ui/layer-tree.slint`).
+pub(super) const ROW_HEIGHT: f32 = 34.0;
+/// The same of a page (`ui/pages.slint`).
+const PAGE_HEIGHT: f32 = 36.0;
 /// `divider: my-1` around `dividerLine: h-px`.
 const DIVIDER_HEIGHT: f32 = 9.0;
 /// `LAYER_TREE_INDENT`.
-const INDENT: f32 = 16.0;
+const INDENT: f32 = 14.0;
 
 /// `PAGE_DIVIDER_PATTERN`: only dashes, asterisks and spaces.
 pub(super) fn names_divider(name: &str) -> bool {
@@ -30,7 +34,42 @@ pub(super) fn is_divider(graph: &Graph, id: &JsString, name: &str) -> bool {
 }
 
 pub(super) fn page_row_height(divider: bool) -> f32 {
-    if divider { DIVIDER_HEIGHT } else { ROW_HEIGHT }
+    if divider { DIVIDER_HEIGHT } else { PAGE_HEIGHT }
+}
+
+/// The layers of a page whose name holds `query`, and every layer around them; `None` without a query.
+pub(super) fn found_layers(graph: &Graph, page: &JsString, query: &str) -> Option<HashSet<String>> {
+    fn visit(graph: &Graph, id: &JsString, query: &str, found: &mut HashSet<String>) -> bool {
+        let Some(node) = graph.node(id) else {
+            return false;
+        };
+        let named = node
+            .name
+            .value()
+            .is_some_and(|name| name.spelled().to_lowercase().contains(query));
+        let mut leads = false;
+        for child in node.child_ids.value().into_iter().flatten() {
+            leads |= visit(graph, child, query, found);
+        }
+        if named || leads {
+            found.insert(id.spelled());
+        }
+        named || leads
+    }
+    let query = query.trim().to_lowercase();
+    if query.is_empty() {
+        return None;
+    }
+    let mut found = HashSet::new();
+    for id in graph
+        .node(page)
+        .and_then(|page| page.child_ids.value())
+        .into_iter()
+        .flatten()
+    {
+        visit(graph, id, &query, &mut found);
+    }
+    Some(found)
 }
 
 /// The row at `y` in the pages list, and whether `y` is in its lower half.
@@ -212,8 +251,8 @@ mod tests {
         let levels = [1, 2, 2, 1, 1];
         assert_eq!(sticky_row(&levels, 0.0), None);
         assert_eq!(sticky_row(&levels, 10.0), Some((0, 0.0)));
-        assert_eq!(sticky_row(&levels, 60.0), Some((0, -8.0)));
-        assert_eq!(sticky_row(&levels, 78.0), None);
+        assert_eq!(sticky_row(&levels, 76.0), Some((0, -8.0)));
+        assert_eq!(sticky_row(&levels, 102.0), None);
         assert_eq!(sticky_row(&[1, 1], 10.0), None);
     }
 

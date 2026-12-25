@@ -24,12 +24,14 @@ use slint::{ComponentHandle as _, Model as _, ModelRc, SharedString, StyledText,
 
 use super::context_menu::{ListPlace, MenuAction, MenuEntry};
 use super::dates::relative_time;
+use super::language::{fill, native, tr_count};
 use super::panels::sync_rows;
 use super::u4::{js_str, now_iso, read_bool, read_f64, read_str, s_of, slint_color};
 use super::{Shell, ToastTone, locale, text_or};
 use crate::{
-    App, CommentBlockData, CommentEditData, CommentLabels, CommentPersonData, CommentPinData,
-    CommentReplyData, CommentStrokeData, CommentThreadRowData, MainWindow, PointerKind, U4,
+    App, CommentAgentData, CommentBlockData, CommentEditData, CommentLabels, CommentPersonData,
+    CommentPinData, CommentReplyData, CommentStrokeData, CommentThreadRowData, MainWindow,
+    PointerKind, U4,
 };
 
 /// How far a press must travel, in screen pixels, before it draws a region.
@@ -104,6 +106,39 @@ pub(super) struct CommentsState {
     reply_focus: i32,
     author: String,
     color: Color,
+    /// Which notes the list shows: `open`, `agents` or `done`; empty for the first.
+    tab: String,
+    /// The agent the next note or answer is for; empty for nobody.
+    agent: String,
+}
+
+/// The agents a note can be for, by the brand the interface knows them by.
+const AGENTS: [(&str, &str); 5] = [
+    ("claude", "Claude Code"),
+    ("codex", "Codex"),
+    ("gemini", "Gemini"),
+    ("cursor", "Cursor"),
+    ("omp", "omp"),
+];
+
+/// The brand of whoever wrote, when it is an agent: they sign with their own name, as `Claude Code`.
+fn agent_of(author: &str) -> &'static str {
+    let author = author.to_lowercase();
+    let first = author
+        .split([' ', '-', '_', '/'])
+        .next()
+        .unwrap_or_default();
+    AGENTS
+        .iter()
+        .find(|(id, _)| *id == first)
+        .map_or("", |(id, _)| id)
+}
+
+fn agent_name(id: &str) -> &'static str {
+    AGENTS
+        .iter()
+        .find(|(known, _)| *known == id)
+        .map_or("", |(_, name)| name)
 }
 
 impl CommentsState {
@@ -133,6 +168,8 @@ impl Default for CommentsState {
                 GUEST_ANIMALS[second % GUEST_ANIMALS.len()]
             ),
             color: PEER_COLORS[first.wrapping_add(second) % PEER_COLORS.len()].clone(),
+            tab: String::new(),
+            agent: String::new(),
         }
     }
 }
@@ -266,6 +303,8 @@ struct Thread {
     created: String,
     resolved: bool,
     deleted: bool,
+    /// The agent the note is for (`agent`, a brand's id); empty for none.
+    agent: String,
     /// Without the deleted ones.
     replies: Vec<Reply>,
 }
@@ -316,6 +355,7 @@ impl Thread {
             created: text(thread, "createdAt"),
             resolved: read_bool(thread, "resolved"),
             deleted: read_bool(thread, "deleted"),
+            agent: text(thread, "agent"),
             replies,
         })
     }
@@ -323,6 +363,27 @@ impl Thread {
     /// `takesPartInThread`.
     fn has_part_of(&self, author: &str) -> bool {
         self.author == author || self.replies.iter().any(|reply| reply.author == author)
+    }
+
+    /// The agent it is for, or else the last one that wrote in it.
+    fn agent(&self) -> &str {
+        if !self.agent.is_empty() {
+            return &self.agent;
+        }
+        self.replies
+            .iter()
+            .rev()
+            .map(|reply| agent_of(&reply.author))
+            .chain([agent_of(&self.author)])
+            .find(|agent| !agent.is_empty())
+            .unwrap_or_default()
+    }
+
+    /// When an agent answered, if nobody wrote after it.
+    fn answered(&self) -> Option<&Reply> {
+        self.replies
+            .last()
+            .filter(|reply| !agent_of(&reply.author).is_empty())
     }
 
     fn matches(&self, query: &str) -> bool {
@@ -346,6 +407,15 @@ fn view_of(app: &App) -> [f64; 5] {
     [view.pan_x, view.pan_y, view.zoom, canvas.x, canvas.y]
 }
 
+/// Who a note is for, beside what the note already holds; other readers of the file leave it as it is.
+fn set_agent(thread: &mut JsObject, agent: &str) {
+    if agent.is_empty() {
+        thread.remove("agent");
+    } else {
+        thread.insert("agent", string_value(agent));
+    }
+}
+
 /// The document's threads as stored.
 fn stored(graph: &Graph) -> Vec<JsValue> {
     match graph.read_comments() {
@@ -358,6 +428,32 @@ fn threads_of(graph: &Graph) -> Vec<Thread> {
     stored(graph).iter().filter_map(Thread::read).collect()
 }
 
+/// Whether anybody left a note in the document.
+pub(super) fn has_notes(graph: &Graph) -> bool {
+    !stored(graph).is_empty()
+}
+
+/// The notes that say `query`: id, first line and whether they are done, the open ones first.
+pub(super) fn notes_matching(
+    graph: &Graph,
+    query: &str,
+    limit: usize,
+) -> Vec<(String, String, bool)> {
+    let mut found: Vec<Thread> = threads_of(graph)
+        .into_iter()
+        .filter(|thread| !thread.deleted && thread.matches(query))
+        .collect();
+    found.sort_by_key(|thread| thread.resolved);
+    found
+        .into_iter()
+        .take(limit)
+        .map(|thread| {
+            let line = thread.text.lines().next().unwrap_or_default().to_owned();
+            (thread.id, line, thread.resolved)
+        })
+        .collect()
+}
+
 /// The list's search, filters and order (`listCommentThreads`).
 struct Filters {
     query: String,
@@ -365,6 +461,7 @@ struct Filters {
     only_page: bool,
     only_mine: bool,
     newest: bool,
+    tab: String,
 }
 
 impl Filters {
@@ -379,7 +476,11 @@ impl Filters {
             .iter()
             .filter(|thread| {
                 !thread.deleted
-                    && (self.show_resolved || !thread.resolved)
+                    && match self.tab.as_str() {
+                        "done" => thread.resolved,
+                        "agents" => !thread.resolved && !thread.agent().is_empty(),
+                        _ => self.show_resolved || !thread.resolved,
+                    }
                     && (!self.only_page || thread.page == page)
                     && (!self.only_mine || (!author.is_empty() && thread.has_part_of(author)))
                     && (self.query.is_empty() || thread.matches(&self.query))
@@ -529,6 +630,15 @@ pub(super) fn apply_labels(window: &MainWindow) {
         filter: label("filterAndSort", "Filter and sort"),
         close: text_or("common", "close", "Close").into(),
         cancel: text_or("common", "cancel", "Cancel").into(),
+        notes: native("notes").into(),
+        tab_open: native("notesTabOpen").into(),
+        tab_agents: native("notesTabAgents").into(),
+        tab_done: native("notesTabDone").into(),
+        show_pins: native("notesShow").into(),
+        hide_pins: native("notesHide").into(),
+        you: native("noteYou").into(),
+        choose_agent: native("noteChooseAgent").into(),
+        nobody: native("noteNobody").into(),
     });
 }
 
@@ -549,6 +659,7 @@ impl Shell {
         };
         Filters {
             query: self.comments.borrow().query.trim().to_lowercase(),
+            tab: self.comments.borrow().tab.clone(),
             show_resolved: on("showResolved"),
             only_page: on("onlyPage"),
             only_mine: on("onlyMine"),
@@ -642,6 +753,13 @@ impl Shell {
         let threads = threads_of(app.document.graph());
         let mut numbered: Vec<&Thread> = threads.iter().collect();
         numbered.sort_by(|a, b| a.created.cmp(&b.created));
+        let state_author = state.author.clone();
+        let number_of = |id: &str| {
+            numbered
+                .iter()
+                .position(|other| other.id == id)
+                .map_or(0, |at| at + 1)
+        };
         let person = |name: &str, color: &Color| {
             let name = if name.is_empty() { &someone } else { name };
             CommentPersonData {
@@ -649,6 +767,8 @@ impl Shell {
                 initials: initials(name).into(),
                 color: slint_color(color),
                 ink: readable(color),
+                agent: agent_of(name).into(),
+                me: name == state_author,
             }
         };
 
@@ -670,10 +790,27 @@ impl Shell {
                     .node(&js_str(&thread.page))
                     .and_then(|node| node.name.value())
                     .map_or_else(|| thread.page_name.clone(), JsString::spelled);
-                let number = numbered
-                    .iter()
-                    .position(|other| other.id == thread.id)
-                    .map_or(0, |at| at + 1);
+                let number = number_of(&thread.id);
+                let status = match thread.answered() {
+                    Some(reply) => fill(
+                        native("noteAnswered"),
+                        &[("time", &relative_time(&reply.created, now, &locale()))],
+                    ),
+                    None if !thread.agent.is_empty() => fill(
+                        native("noteForName"),
+                        &[("name", agent_name(&thread.agent))],
+                    ),
+                    None => {
+                        let name = if thread.author == state_author {
+                            native("noteYou")
+                        } else if thread.author.is_empty() {
+                            &someone
+                        } else {
+                            &thread.author
+                        };
+                        format!("{name}, {}", relative_time(&thread.created, now, &locale()))
+                    }
+                };
                 let replies = thread.replies.len();
                 CommentThreadRowData {
                     id: thread.id.as_str().into(),
@@ -699,6 +836,9 @@ impl Shell {
                     },
                     resolved: thread.resolved,
                     active: state.active.as_deref() == Some(thread.id.as_str()),
+                    number: number.to_string().into(),
+                    agent: thread.agent().into(),
+                    status: status.into(),
                 }
             })
             .collect();
@@ -742,6 +882,7 @@ impl Shell {
             }
             pins.push(CommentPinData {
                 id: thread.id.as_str().into(),
+                number: number_of(&thread.id).to_string().into(),
                 label: format!("{}: {}", author.name, thread.text).into(),
                 author,
                 preview: comment_preview(&thread.text).into(),
@@ -781,10 +922,44 @@ impl Shell {
         u4.set_comment_mode(commenting);
         u4.set_comments_query(state.query.as_str().into());
         u4.set_comments_filtered(filters.narrow());
+        let open = threads
+            .iter()
+            .filter(|thread| !thread.deleted && !thread.resolved)
+            .count();
+        u4.set_comments_count(
+            tr_count("native", "notesOpen", open, "{count} open", "{count} open").into(),
+        );
+        u4.set_comments_tab(
+            if filters.tab.is_empty() {
+                "open"
+            } else {
+                &filters.tab
+            }
+            .into(),
+        );
+        u4.set_comments_shown(self.comments_on_canvas());
+        let agents = std::iter::once(CommentAgentData {
+            id: SharedString::new(),
+            name: native("noteNobody").into(),
+        })
+        .chain(AGENTS.iter().map(|(id, name)| CommentAgentData {
+            id: (*id).into(),
+            name: (*name).into(),
+        }))
+        .collect();
+        sync_rows(u4.get_comment_agents(), agents, |m| {
+            u4.set_comment_agents(m)
+        });
+        u4.set_comment_agent(state.agent.as_str().into());
+        u4.set_comment_agent_name(agent_name(&state.agent).into());
         let empty = if !rows.is_empty() {
             String::new()
         } else if filters.narrow() {
             text_or("comments", "noMatches", "No comments match.")
+        } else if filters.tab == "agents" {
+            native("notesNoneForAgents").to_owned()
+        } else if filters.tab == "done" {
+            native("notesNoneDone").to_owned()
         } else if threads
             .iter()
             .any(|thread| !thread.deleted && thread.resolved)
@@ -816,6 +991,7 @@ impl Shell {
             u4.set_comment_card_id(thread.id.as_str().into());
             u4.set_comment_card_author(author.name.clone());
             u4.set_comment_card_person(author);
+            u4.set_comment_card_place(thread.node_name.as_str().into());
             u4.set_comment_card_text(thread.text.as_str().into());
             u4.set_comment_card_blocks(blocks(&thread.text));
             u4.set_comment_card_time(relative_time(&thread.created, now, &locale()).into());
@@ -846,12 +1022,41 @@ impl Shell {
 
     // -- the open card ------------------------------------------------------------------------------
 
+    fn choose_note_tab(&mut self, tab: &str) {
+        tab.clone_into(&mut self.comments.borrow_mut().tab);
+        self.refresh_comments();
+    }
+
+    /// The agent the next note is for. An open note is for it from now on.
+    fn choose_note_agent(&mut self, agent: &str) {
+        let active = {
+            let mut state = self.comments.borrow_mut();
+            agent.clone_into(&mut state.agent);
+            state.active.clone()
+        };
+        match active {
+            Some(id) => self.update_comment(&id, |thread| set_agent(thread, agent)),
+            None => self.refresh_comments(),
+        }
+    }
+
     /// Shows a thread's card; the reply box starts empty and takes the keys.
     fn open_comment(&mut self, id: &str) {
+        let agent = self
+            .with_app(|app| {
+                threads_of(app.document.graph())
+                    .into_iter()
+                    .find(|thread| thread.id == id)
+                    .map(|thread| thread.agent().to_owned())
+            })
+            .flatten()
+            .unwrap_or_default();
         let other = {
             let mut state = self.comments.borrow_mut();
             state.draft = None;
             state.reply_focus += 1;
+            // The answer goes to whom the note is for.
+            state.agent = agent;
             state.active.replace(id.to_owned()).as_deref() != Some(id)
         };
         if other && let Some(window) = self.window() {
@@ -886,7 +1091,7 @@ impl Shell {
     }
 
     /// `focusThread`: the thread's page, centred on its pin, with its card open.
-    fn focus_comment(&mut self, id: &str) {
+    pub(super) fn focus_comment(&mut self, id: &str) {
         let Some(app) = self.app() else { return };
         let turned = {
             let mut borrowed = app.borrow_mut();
@@ -906,11 +1111,10 @@ impl Shell {
                 return;
             }
             let (x, y) = thread.position(app.document.graph_mut());
-            let (left, right, bottom) = super::commands::visible_insets(self, app);
-            let canvas = app.active_canvas();
+            let (middle_x, middle_y) = super::commands::visible_center(self, app);
             let zoom = app.viewport.zoom;
-            let pan_x = left + (canvas.width - left - right) / 2.0 - x * zoom;
-            let pan_y = (canvas.height - bottom) / 2.0 - y * zoom;
+            let pan_x = middle_x - x * zoom;
+            let pan_y = middle_y - y * zoom;
             if pan_x.is_finite() && pan_y.is_finite() {
                 app.viewport.pan_x = pan_x;
                 app.viewport.pan_y = pan_y;
@@ -1021,6 +1225,28 @@ impl Shell {
             }
         }
         true
+    }
+
+    /// Opens an empty note at a point of the page, as a click with the Comment tool does.
+    pub(super) fn start_note(&mut self, at: (f64, f64)) {
+        let Some(app) = self.app() else { return };
+        let page = s_of(&app.borrow().editor.state.current_page_id);
+        {
+            let mut state = self.comments.borrow_mut();
+            state.active = None;
+            state.draft = Some(Draft {
+                page,
+                at,
+                region: None,
+            });
+            state.draft_focus += 1;
+        }
+        if let Some(window) = self.window() {
+            window
+                .global::<U4>()
+                .set_comment_draft_text(SharedString::new());
+        }
+        self.refresh_comments();
     }
 
     /// Takes back a stroke being drawn; true when there was one.
@@ -1141,6 +1367,7 @@ impl Shell {
         if text.is_empty() {
             return;
         }
+        let agent = self.comments.borrow().agent.clone();
         let Some((draft, author, color)) = ({
             let mut state = self.comments.borrow_mut();
             state
@@ -1177,6 +1404,13 @@ impl Shell {
                     },
                 )
                 .map_err(|error| error.to_string())?;
+            let thread = match thread {
+                JsValue::Object(mut fields) => {
+                    set_agent(&mut fields, &agent);
+                    JsValue::Object(fields)
+                }
+                other => other,
+            };
             let mut next = stored(graph);
             next.push(thread);
             Ok(next)
@@ -1485,6 +1719,9 @@ pub(super) fn install(window: &MainWindow, shell: &Rc<RefCell<Shell>>) {
         s.comments.borrow_mut().query = text.to_string();
         s.refresh_comments();
     });
+    on!(on_comment_choose_tab, |s, tab| s.choose_note_tab(&tab));
+    on!(on_comment_toggle_pins, |s| s.dispatch("view-comments"));
+    on!(on_comment_choose_agent, |s, id| s.choose_note_agent(&id));
     on!(on_comment_select_thread, |s, id| s.focus_comment(&id));
     on!(on_comment_toggle_thread, |s, id| s.toggle_comment(&id));
     on!(on_comment_close_card, |s| s.close_comment());
@@ -1574,6 +1811,27 @@ mod tests {
         for formatted in ["- a\n\n- b", "1. a\n\n2. b", "```\na\n\nb\n```", "> a\n\nb"] {
             assert_eq!(shown(formatted), [(false, String::new())], "{formatted}");
         }
+    }
+
+    #[test]
+    fn an_agent_is_known_by_the_name_it_signs_with() {
+        assert_eq!(agent_of("Claude Code"), "claude");
+        assert_eq!(agent_of("gemini-cli"), "gemini");
+        assert_eq!(agent_of("Claudette"), "");
+        assert_eq!(agent_of("Coral Fox"), "");
+        assert_eq!(agent_name("codex"), "Codex");
+    }
+
+    #[test]
+    fn a_note_keeps_who_it_is_for_and_loses_it_again() {
+        let mut thread = JsObject::new();
+        thread.insert("id", string_value("c1"));
+        set_agent(&mut thread, "claude");
+        let read =
+            |thread: &JsObject| Thread::read(&JsValue::Object(thread.clone())).expect("a thread");
+        assert_eq!(read(&thread).agent(), "claude");
+        set_agent(&mut thread, "");
+        assert_eq!(read(&thread).agent(), "");
     }
 
     #[test]

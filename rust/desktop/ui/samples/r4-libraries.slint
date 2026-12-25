@@ -1,0 +1,23 @@
+// The dialogs of the libraries with the data of the drawing, to look at.
+
+import { Theme } from "../theme.slint";
+import { U9 } from "../u9-state.slint";
+import { AssetDetailsDialog, LibraryManagerDialog, PublishLibraryDialog, LibraryUpdateReviewDialog } from "../libraries.slint";
+
+export component Libraries inherits Rectangle {
+    width: 1440px; height: 1300px; background: Theme.canvas;
+    init => {
+        U9.publish-open = true; U9.publish-existing = true; U9.publish-library-id = "kopi-senja"; U9.publish-library-name = "Kopi Senja UI"; U9.publish-total-count = 3; U9.publish-selected-count = 2;
+        U9.publish-changes = [{ key: "a", name: "Button", kind-label: "Changed", selected: true }, { key: "b", name: "caramel", kind-label: "Added", selected: true }, { key: "c", name: "Old card", kind-label: "Removed" }];
+        U9.review-open = true; U9.review-name = "Kopi Senja UI"; U9.review-total = 11; U9.review-position-label = "1 of 11";
+        U9.manager-open = true; U9.visible-update-count = 2;
+        U9.libraries = [{ library-id: "a", name: "Kopi Senja UI", asset-count-label: "6 components", enabled: true, priority: 1 }, { library-id: "b", name: "Island icons", asset-count-label: "48 components", is-builtin: true }];
+        U9.missing-libraries = [{ library-id: "old-kit", usage-label: "Used by 4 layers", relink-label: "Relink old-kit" }];
+        U9.details-open = true; U9.details-name = "Button"; U9.details-description = "The main action."; U9.details-library-key = "Kopi Senja UI"; U9.details-docs-url = "https://kopisenja.id";
+        U9.details-variants = [{ name: "Size", values: "Small, Medium, Large" }];
+    }
+    Rectangle { x: 0; y: 0; width: 715px; height: 640px; PublishLibraryDialog { width: 100%; height: 100%; } }
+    Rectangle { x: 725px; y: 0; width: 715px; height: 640px; LibraryUpdateReviewDialog { width: 100%; height: 100%; } }
+    Rectangle { x: 0; y: 650px; width: 715px; height: 650px; LibraryManagerDialog { width: 100%; height: 100%; } }
+    Rectangle { x: 725px; y: 650px; width: 715px; height: 650px; AssetDetailsDialog { width: 100%; height: 100%; } }
+}

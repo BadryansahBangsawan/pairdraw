@@ -756,7 +756,7 @@ fn style_display_name(graph: &Graph, nodes: &[&SceneNode], kind: &str) -> (bool,
     (visible, has_style, label)
 }
 
-fn is_bound(node: &SceneNode, path: &str) -> bool {
+pub(super) fn is_bound(node: &SceneNode, path: &str) -> bool {
     node.bound_variables
         .value()
         .is_some_and(|r| r.0.iter().any(|(k, _)| k.spelled() == path))

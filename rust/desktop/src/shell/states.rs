@@ -1,6 +1,7 @@
 //! What the window says about itself: a large document still opening (`PreparationOverlay.vue`), a
-//! canvas that could not start (`EditorCanvas.vue`), the wide-gamut notice
-//! (`ColorSpaceBanner.vue`) and the About window.
+//! canvas that could not start (`EditorCanvas.vue`), a file that is damaged or that macOS keeps shut, an empty
+//! page, the first steps, no internet, a new version, the wide-gamut notice (`ColorSpaceBanner.vue`) and the
+//! About window.
 
 use std::time::Duration;
 
@@ -16,6 +17,122 @@ const LARGE_FILE_BYTES: u64 = 1024 * 1024;
 const LOADING_FRAME: Duration = Duration::from_millis(50);
 /// `storage-key` of `ColorSpaceBanner.vue`.
 const NOTICE_STORAGE_KEY: &str = "wide-gamut-banner-dismissed";
+
+/// Under this name the first five steps are remembered as done.
+const LEARN_STORAGE_KEY: &str = "pairdraw:first-steps";
+/// How often the app looks whether it has a way out to the internet.
+const NETWORK_LOOK: Duration = Duration::from_secs(5);
+
+/// One of the first steps: its key, the tool of the dock it points at (none for the search), its words, and whether
+/// the document has it.
+struct LearnStep {
+    shortcut: &'static str,
+    tool: &'static str,
+    words: &'static str,
+    done: fn(&crate::App) -> bool,
+}
+
+/// Whether the page holds a layer of one of these types, or of any type when none is named.
+fn page_holds(app: &crate::App, kinds: &[&str]) -> bool {
+    let graph = app.document.graph();
+    graph.get_children(&app.page_id).iter().any(|id| {
+        graph.node(id).is_some_and(|node| {
+            kinds.is_empty()
+                || node
+                    .type_
+                    .value()
+                    .is_some_and(|kind| kinds.contains(&kind.as_str()))
+        })
+    })
+}
+
+const LEARN: [LearnStep; 5] = [
+    LearnStep {
+        shortcut: "R",
+        tool: "RECTANGLE",
+        words: "learnBox",
+        done: |app| page_holds(app, &["RECTANGLE", "ELLIPSE", "LINE", "POLYGON", "STAR"]),
+    },
+    LearnStep {
+        shortcut: "F",
+        tool: "FRAME",
+        words: "learnFrame",
+        done: |app| page_holds(app, &["FRAME"]),
+    },
+    LearnStep {
+        shortcut: "T",
+        tool: "TEXT",
+        words: "learnText",
+        done: |app| {
+            let graph = app.document.graph();
+            page_holds(app, &["TEXT"])
+                || graph.get_children(&app.page_id).iter().any(|frame| {
+                    graph.get_children(frame).iter().any(|id| {
+                        graph.node(id).is_some_and(|node| {
+                            node.type_
+                                .value()
+                                .is_some_and(|kind| kind.as_str() == "TEXT")
+                        })
+                    })
+                })
+        },
+    },
+    LearnStep {
+        shortcut: "C",
+        tool: "COMMENT",
+        words: "learnNote",
+        done: |app| super::comments::has_notes(app.document.graph()),
+    },
+    LearnStep {
+        shortcut: "⌘K",
+        tool: "",
+        words: "learnSearch",
+        done: |_| false,
+    },
+];
+
+/// What keeps a file shut.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Unopened {
+    /// The system does not let the app read there.
+    Blocked,
+    /// It is there and can be read, but it is no document any more.
+    Damaged,
+    /// It is gone, or something else is in the way.
+    Other,
+}
+
+/// Why `path` could not be opened, from the file itself: the reader's message is for people.
+pub fn why_unopened(path: &str) -> Unopened {
+    use std::io::Read as _;
+    let mut first = [0u8; 1];
+    match std::fs::File::open(path).and_then(|mut file| file.read(&mut first)) {
+        Ok(_) if std::path::Path::new(path).is_file() => Unopened::Damaged,
+        Err(error) if error.kind() == std::io::ErrorKind::PermissionDenied => Unopened::Blocked,
+        _ => Unopened::Other,
+    }
+}
+
+/// Whether the machine has a way out to the internet. Nothing is sent: a UDP socket only asks the system for the way
+/// to an address that is kept for examples.
+fn has_way_out() -> bool {
+    let reaches = |from: &str, to: &str| {
+        std::net::UdpSocket::bind(from).is_ok_and(|socket| socket.connect(to).is_ok())
+    };
+    reaches("0.0.0.0:0", "192.0.2.1:9") || reaches("[::]:0", "[2001:db8::1]:9")
+}
+
+/// A file that would not open, until the person chose a way on.
+#[derive(Default)]
+pub(super) struct Troubles {
+    damaged: Option<(
+        String,
+        Option<desktop_services::recovery::RecoverySnapshotMeta>,
+    )>,
+    looked: Option<std::time::Instant>,
+    /// The step of the first five that is due, from 0; none once they are done.
+    learning: Option<usize>,
+}
 
 fn notification(key: &str, fallback: &str) -> String {
     text_or("notifications", key, fallback)
@@ -71,10 +188,215 @@ impl Shell {
                         self.workspace.borrow_mut().forget_recent(&[id.to_owned()]);
                         self.home_open_error = error;
                     }
+                    None if self.explain_unopened(path) => {}
                     None => self.toast(&error, ToastTone::Error),
                 }
                 self.after_tab_change();
             }
+        }
+    }
+
+    /// Says over the canvas why a file did not open: damaged, with the way to its last good copy, or in a folder macOS
+    /// keeps shut. `false` for anything else, which the caller says itself.
+    pub(super) fn explain_unopened(&mut self, path: &str) -> bool {
+        let Some(window) = self.window() else {
+            return false;
+        };
+        let ui = window.global::<StatesUi>();
+        match why_unopened(path) {
+            Unopened::Other => return false,
+            Unopened::Blocked => {
+                let folder = std::path::Path::new(path)
+                    .parent()
+                    .and_then(|folder| folder.file_name())
+                    .map(|name| name.to_string_lossy().into_owned())
+                    .unwrap_or_else(|| path.to_owned());
+                ui.set_blocked_folder(folder.into());
+            }
+            Unopened::Damaged => {
+                let identity = crate::services::source_identity_for_path(path);
+                let copy = self
+                    .workspace
+                    .borrow_mut()
+                    .recovery_store
+                    .take_file_backup(&identity);
+                let name = std::path::Path::new(path)
+                    .file_name()
+                    .map(|name| name.to_string_lossy().into_owned())
+                    .unwrap_or_default();
+                ui.set_damaged_title(native("damagedTitle").replace("{name}", &name).into());
+                ui.set_damaged_copy_label(
+                    copy.as_ref()
+                        .map(|copy| {
+                            let time = super::home::format_date_time(&copy.updated_at);
+                            native("damagedCopy").replace("{time}", &time)
+                        })
+                        .unwrap_or_default()
+                        .into(),
+                );
+                ui.set_damaged_detail(
+                    if copy.is_some() {
+                        ""
+                    } else {
+                        native("damagedNoCopy")
+                    }
+                    .into(),
+                );
+                self.troubles.damaged = Some((path.to_owned(), copy));
+            }
+        }
+        true
+    }
+
+    pub(super) fn close_damaged(&mut self) {
+        self.troubles.damaged = None;
+        if let Some(window) = self.window() {
+            window.global::<StatesUi>().set_damaged_title("".into());
+        }
+    }
+
+    /// The last good copy of the damaged file, as a document of its own: the file on disk stays as it is.
+    fn open_damaged_copy(&mut self) {
+        let Some((_, Some(copy))) = self.troubles.damaged.take() else {
+            return;
+        };
+        self.close_damaged();
+        let read = self
+            .workspace
+            .borrow_mut()
+            .recovery_store
+            .read(&copy.id)
+            .map_err(|error| error.to_string());
+        let opened = match read {
+            Ok(Some(snapshot)) => self
+                .workspace
+                .borrow_mut()
+                .restore_recovery(&copy.id, &copy.document_name, &snapshot.fig_bytes)
+                .map(|_| ()),
+            Ok(None) => Err(text_or(
+                "recovery",
+                "backupUnavailable",
+                "The backup of these changes is no longer available.",
+            )),
+            Err(error) => Err(error),
+        };
+        if let Err(error) = opened {
+            self.toast(&error, ToastTone::Error);
+        }
+        self.after_tab_change();
+    }
+
+    /// Hands something to the system's `open`; only the app's own windows do.
+    fn open_with_system(&self, arguments: &[&str]) {
+        if self.loading_screen && cfg!(target_os = "macos") {
+            let _ = std::process::Command::new("/usr/bin/open")
+                .args(arguments)
+                .spawn();
+        }
+    }
+
+    /// Whether the page in front is empty and nothing is being made on it.
+    pub(super) fn follow_empty_page(&self) {
+        let Some(window) = self.window() else { return };
+        let app = self.app();
+        let Some(app) = app.as_ref().and_then(|app| app.try_borrow().ok()) else {
+            return;
+        };
+        let empty = !page_holds(&app, &[])
+            && !app.input.dragging()
+            && app.input.text.is_none()
+            && !app.playing()
+            && app.visible_pane_count() == 1;
+        let ui = window.global::<StatesUi>();
+        if ui.get_empty() != empty {
+            ui.set_empty(empty);
+        }
+    }
+
+    /// The canvas changed: the hint of an empty page, the Undo of a message, and which of the first steps is due.
+    pub(super) fn follow_empty(&mut self) {
+        self.drop_stale_undo();
+        self.follow_empty_page();
+        let Some(step) = self.troubles.learning else {
+            return;
+        };
+        let app = self.app();
+        let Some(app) = app.as_ref().and_then(|app| app.try_borrow().ok()) else {
+            return;
+        };
+        let next = (step..LEARN.len()).find(|at| !(LEARN[*at].done)(&app));
+        drop(app);
+        self.show_learn_step(next);
+    }
+
+    /// Shows a step, or puts them away for good.
+    fn show_learn_step(&mut self, step: Option<usize>) {
+        let Some(window) = self.window() else { return };
+        let ui = window.global::<StatesUi>();
+        if self.troubles.learning.is_some() && step.is_none() {
+            self.workspace.borrow_mut().store(LEARN_STORAGE_KEY, "true");
+        }
+        self.troubles.learning = step;
+        let Some(step) = step else {
+            ui.set_learn_step(0);
+            return;
+        };
+        let due = &LEARN[step];
+        let place = self
+            .dock_groups()
+            .iter()
+            .position(|group| group.contains(&due.tool))
+            .map_or(-1, |at| at as i32);
+        ui.set_learn_now(crate::LearnStepData {
+            key: due.shortcut.into(),
+            text: native(due.words).into(),
+        });
+        ui.set_learn_at(place);
+        ui.set_learn_step(step as i32 + 1);
+    }
+
+    /// The first five steps, for whoever has not done them.
+    pub fn start_learning(&mut self) {
+        let known = self.workspace.borrow().stored(LEARN_STORAGE_KEY).is_some();
+        if !known {
+            self.show_learn_step(Some(0));
+            self.follow_empty();
+        }
+    }
+
+    /// The last step is done by opening the search.
+    pub(super) fn learned_search(&mut self) {
+        if self.troubles.learning == Some(LEARN.len() - 1) {
+            self.show_learn_step(None);
+        }
+    }
+
+    /// Looks now and then whether there is internet; drawing goes on without it.
+    pub(super) fn follow_network(&mut self) {
+        let now = std::time::Instant::now();
+        let recent = |then: std::time::Instant| now.duration_since(then) < NETWORK_LOOK;
+        if !self.loading_screen || self.troubles.looked.is_some_and(recent) {
+            return;
+        }
+        self.troubles.looked = Some(now);
+        self.set_offline(!has_way_out());
+    }
+
+    pub fn set_offline(&self, offline: bool) {
+        if let Some(window) = self.window() {
+            let ui = window.global::<StatesUi>();
+            if ui.get_offline() != offline {
+                ui.set_offline(offline);
+            }
+        }
+    }
+
+    /// A new version is on the disk and waits for a restart. The updater calls this once the app has one.
+    pub fn offer_update(&self, version: &str, news: &str) {
+        if let Some(window) = self.window() {
+            let ui = window.global::<StatesUi>();
+            ui.set_update_title(native("updateReady").replace("{version}", version).into());
+            ui.set_update_detail(news.into());
         }
     }
 
@@ -84,6 +406,14 @@ impl Shell {
         let ui = window.global::<StatesUi>();
         let workspace = self.workspace.borrow();
         ui.set_loading(workspace.is_loading(workspace.registry.active_tab_id()));
+        ui.set_loading_detail(
+            workspace
+                .registry
+                .active_tab()
+                .map(|tab| tab.name.as_str())
+                .unwrap_or_default()
+                .into(),
+        );
         // The canvas is always drawn in sRGB here, whatever the display shows.
         let wide = workspace.active_app().is_some_and(|app| {
             app.try_borrow().is_ok_and(|app| {
@@ -92,6 +422,18 @@ impl Shell {
             })
         });
         ui.set_notice(wide && workspace.stored(NOTICE_STORAGE_KEY).as_deref() != Some("true"));
+    }
+
+    fn close_blocked(&self) {
+        if let Some(window) = self.window() {
+            window.global::<StatesUi>().set_blocked_folder("".into());
+        }
+    }
+
+    fn close_update(&self) {
+        if let Some(window) = self.window() {
+            window.global::<StatesUi>().set_update_title("".into());
+        }
     }
 
     /// `AppBanner`'s dismiss button: the notice stays away for good.
@@ -206,5 +548,76 @@ pub(super) fn install(window: &MainWindow, shell: &std::rc::Rc<std::cell::RefCel
         let with = with.clone();
         ui.on_notice_dismissed(move || with(&|s| s.dismiss_notice()));
     }
+    {
+        let with = with.clone();
+        ui.on_damaged_copy(move || with(&|s| s.open_damaged_copy()));
+    }
+    {
+        let with = with.clone();
+        ui.on_damaged_show(move || {
+            with(&|s| {
+                if let Some((path, _)) = &s.troubles.damaged {
+                    s.open_with_system(&["-R", path]);
+                }
+            });
+        });
+    }
+    {
+        let with = with.clone();
+        ui.on_damaged_closed(move || with(&|s| s.close_damaged()));
+    }
+    {
+        let with = with.clone();
+        ui.on_blocked_settings(move || {
+            with(&|s| {
+                s.open_with_system(&[
+                    "x-apple.systempreferences:com.apple.preference.security?Privacy_FilesAndFolders",
+                ]);
+                s.close_blocked();
+            });
+        });
+    }
+    {
+        let with = with.clone();
+        ui.on_blocked_pick(move || {
+            with(&|s| {
+                s.close_blocked();
+                s.open_file_dialog();
+            });
+        });
+    }
+    {
+        let with = with.clone();
+        ui.on_learn_dismissed(move || with(&|s| s.show_learn_step(None)));
+    }
+    {
+        let with = with.clone();
+        ui.on_update_later(move || with(&|s| s.close_update()));
+    }
     ui.on_about_closed(move || with(&|s| s.close_about()));
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{Unopened, why_unopened};
+
+    #[test]
+    fn a_file_says_itself_why_it_does_not_open() {
+        let folder = std::env::temp_dir().join(format!("pairdraw-unopened-{}", std::process::id()));
+        std::fs::create_dir_all(&folder).expect("a folder");
+        let damaged = folder.join("damaged.fig");
+        std::fs::write(&damaged, b"no design").expect("a file");
+        let why = |path: &std::path::Path| why_unopened(&path.to_string_lossy());
+        assert_eq!(why(&damaged), Unopened::Damaged);
+        assert_eq!(why(&folder.join("gone.fig")), Unopened::Other);
+        assert_eq!(why(&folder), Unopened::Other);
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::PermissionsExt as _;
+            let shut = std::fs::Permissions::from_mode(0o000);
+            std::fs::set_permissions(&damaged, shut).expect("no rights");
+            assert_eq!(why(&damaged), Unopened::Blocked);
+        }
+        std::fs::remove_dir_all(&folder).expect("cleaned up");
+    }
 }

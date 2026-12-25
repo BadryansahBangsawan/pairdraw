@@ -192,7 +192,13 @@ const config: KnipConfig = {
     },
     'packages/docs': {
       // Pages, their VitePress data loaders, and scripts the pages include as code samples.
-      entry: ['**/*.md', '**/*.data.ts', 'public/**/*.js'],
+      entry: [
+        '**/*.md',
+        '**/*.data.ts',
+        'public/**/*.js',
+        // `.vitepress/config.ts` puts these in the place of the theme's own parts.
+        '.vitepress/theme/landing/site/{SiteHeader,DocsBar,NoFooter}.vue'
+      ],
       ignoreDependencies: [
         // unplugin-icons reads this set for the landing's `~icons/simple-icons/*`.
         '@iconify-json/simple-icons',

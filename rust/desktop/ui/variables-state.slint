@@ -25,6 +25,8 @@ export struct VarsCollectionRow {
     count: string,
     active: bool,
     library: bool,
+    /// The type most of its variables have; empty for a mix or none.
+    kind: string,
 }
 
 export struct VarsGroupRow {
@@ -41,6 +43,8 @@ export struct VarsModeColumn {
     name: string,
     condition: string,
     condition-code: bool,
+    /// `sun` or `moon` for a mode of day or night; empty for any other.
+    icon: string,
 }
 
 export struct VarsCell {
@@ -225,6 +229,11 @@ export global Vars {
 
     in-out property <bool> open;
     in-out property <bool> expanded;
+    /// The details beside the table: the inspector, the CSS names and the stylesheet.
+    in-out property <bool> details;
+    /// `Used by 14 layers`, for the one variable that is selected; empty when no layer follows it.
+    in-out property <string> used-text;
+    in-out property <string> used-show;
     /// CSS names have their own column; under the tokens' names otherwise.
     in-out property <bool> css-column;
     /// The panel changed between its layouts.

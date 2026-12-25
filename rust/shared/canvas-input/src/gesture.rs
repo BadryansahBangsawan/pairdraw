@@ -6,7 +6,7 @@
 //! events are passed through to it.
 
 use core_editor::canvas_input::{
-    CanvasInput, Drag, LAYER_HIT_PAD, MoveDrag, Pointer, ROTATION_SNAP_DEGREES,
+    CanvasInput, Drag, Handle, LAYER_HIT_PAD, MoveDrag, Pointer, ROTATION_SNAP_DEGREES,
 };
 use core_editor::e5::connectors::AttachModifiers;
 use core_editor::view::{AutoLayoutHover as ViewHover, InsertIndicator};
@@ -788,6 +788,20 @@ impl Gesture {
     /// `state.connectorTarget`: the layer and magnet a connector end would attach to.
     pub fn connector_target(&self) -> Option<(JsString, String)> {
         self.connector_target.clone()
+    }
+
+    /// Where the pointer is, in canvas coordinates, while it drags a corner of the selection.
+    pub fn held_corner(&self) -> Option<(f64, f64)> {
+        let Some(GestureDrag::Resize(drag)) = &self.drag else {
+            return None;
+        };
+        matches!(
+            drag.handle,
+            Handle::Nw | Handle::Ne | Handle::Se | Handle::Sw
+        )
+        .then_some(self.last_pointer)
+        .flatten()
+        .map(|pointer| (pointer.cx, pointer.cy))
     }
 
     pub(crate) fn sync_connector_target(&mut self, editor: &Editor) {

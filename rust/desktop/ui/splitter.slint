@@ -2,7 +2,7 @@
 // `LayersPanel.vue`, reka-ui's `SplitterResizeHandle`, `src/theme/splitter.ts`). The limits and
 // what is remembered are Rust's (`src/shell/side_layout.rs`).
 
-import { Theme } from "shell-theme.slint";
+import { Theme, Motion } from "theme.slint";
 
 export global SideLayout {
     /// The sidebar with the 10px that keep its card off the window's edge.
@@ -46,7 +46,7 @@ export component SplitHandle inherits Rectangle {
         width: root.side-by-side ? 1px : parent.width;
         height: root.side-by-side ? parent.height - 20px : 1px;
         background: root.lit ? Theme.accent : transparent;
-        animate background { duration: 150ms * Theme.motion; }
+        animate background { duration: Motion.press; }
     }
     scope := FocusScope {
         focus-on-click: false;

@@ -439,6 +439,7 @@ impl OverlayFile {
                 .map_or_else(SelectionTheme::default, |theme| SelectionTheme {
                     color: color(&theme.color),
                     foreground: color(&theme.foreground),
+                    look: None,
                 });
         ScreenState {
             page_id: id(&self.page_id),
@@ -715,6 +716,7 @@ impl OverlayFile {
                         magnet: target.magnet.clone(),
                     }
                 }),
+                held_corner: None,
             },
         }
     }

@@ -147,7 +147,7 @@ pub fn draw_prototype_connections(
     state
         .paints
         .aux_stroke
-        .set_color4f(state.sel_color(1.0), None);
+        .set_color4f(state.accent_color(1.0), None);
     for ((from_x, from_y), (to_x, to_y)) in &connections {
         canvas.draw_line(
             (*from_x as f32, *from_y as f32),
@@ -161,7 +161,7 @@ pub fn draw_prototype_connections(
     state
         .paints
         .aux_fill
-        .set_color4f(state.sel_color(1.0), None);
+        .set_color4f(state.accent_color(1.0), None);
     for ((from_x, from_y), (to_x, to_y)) in &connections {
         let angle = (to_y - from_y).atan2(to_x - from_x);
         let mut head = PathBuilder::new();

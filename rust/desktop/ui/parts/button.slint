@@ -1,0 +1,151 @@
+// Buttons: with words, or an icon alone.
+
+import { Theme, Type, Radius, Motion } from "../theme.slint";
+import { Press, StrongText, Glyph, Spinner } from "base.slint";
+
+/// What a button is for. One `primary` per dialog or bar.
+export enum ButtonKind {
+    /// The one main action: ink.
+    primary,
+    /// The accent, for what a person starts with: Open, New.
+    accent,
+    /// Everything else: the tint of a field.
+    quiet,
+    /// The same on a tinted surface: white on `inset`.
+    raised,
+    /// Words alone, a tint under the pointer.
+    bare,
+    /// Deletes for good, or stops.
+    danger,
+    /// On the dock, an island of agents or a toast.
+    dock,
+}
+
+/// The colours of each kind; `on` is a button that is switched on (`Bold`, `Following`).
+export global ButtonLook {
+    public pure function fill(kind: ButtonKind, on: bool, hovered: bool) -> color {
+        return kind == ButtonKind.danger ? (hovered ? Theme.danger-hover : Theme.danger)
+            : kind == ButtonKind.accent ? (hovered ? Theme.accent-hover : Theme.accent)
+            : on || kind == ButtonKind.primary ? (hovered ? Theme.ink-hover : Theme.ink)
+            : kind == ButtonKind.dock ? (hovered ? Theme.dock-3 : Theme.dock-2)
+            : kind == ButtonKind.quiet ? (hovered ? Theme.selected : Theme.inset)
+            : kind == ButtonKind.raised ? (hovered ? Theme.selected : Theme.panel)
+            : hovered ? Theme.inset : transparent;
+    }
+    public pure function ink(kind: ButtonKind, on: bool, enabled: bool) -> color {
+        return !enabled ? (kind == ButtonKind.dock ? Theme.on-dock-2.with-alpha(0.6) : Theme.disabled)
+            : kind == ButtonKind.danger ? Theme.on-danger
+            : kind == ButtonKind.accent ? Theme.on-accent
+            : on || kind == ButtonKind.primary ? Theme.on-ink
+            : kind == ButtonKind.dock ? Theme.on-dock : Theme.ink;
+    }
+    /// A button that is off loses its colour.
+    public pure function off(kind: ButtonKind) -> color {
+        return kind == ButtonKind.bare ? transparent : kind == ButtonKind.dock ? Theme.dock-2 : Theme.inset;
+    }
+}
+
+/// A pill with words, and an icon before them when it has one. Heights as drawn: 30 in a card, 34 in an island, 36
+/// in a panel's head, 38 and 40 in a window, 42 in a dialog or across a panel (`wide`).
+/// Place it in a layout, which gives it its own width.
+export component Button inherits Press {
+    in property <string> text;
+    in property <image> icon;
+    /// The icon after the words instead of before them.
+    in property <bool> icon-after;
+    in property <ButtonKind> kind: ButtonKind.quiet;
+    in property <bool> on;
+    /// The work it started still runs: a spinner stands for the icon and a second press does nothing.
+    in property <bool> busy;
+    in property <length> size: 36px;
+    /// It shares the width of its layout evenly with the others there; words that do not fit end in an ellipsis
+    /// and show whole in the tip.
+    in property <bool> wide;
+    /// A colour of its own with the ink on it, for a brand (`Agents.colour`); transparent for the kind's.
+    in property <color> tint: transparent;
+    in property <color> on-tint: Theme.on-paper;
+    property <bool> tinted: root.tint != transparent && root.enabled;
+    property <color> ink: root.tinted ? root.on-tint : ButtonLook.ink(root.kind, root.on, root.enabled || root.busy);
+    property <bool> has-icon: root.busy || root.icon.width > 0;
+    property <length> mark: max(13px, min(16px, round(root.size / 1px * 0.45) * 1px));
+    label: root.text;
+    min-width: root.size;
+    preferred-width: root.wide ? 0px : words.preferred-width;
+    max-width: root.wide ? 100000px : words.preferred-width;
+    tip: root.wide && root.width < words.preferred-width - 1px ? root.text : "";
+    horizontal-stretch: root.wide ? 1 : 0;
+    height: root.size;
+    border-radius: root.height / 2;
+    background: root.tinted ? (root.hovered ? root.tint.mix(Theme.ink, 0.92) : root.tint)
+        : !root.enabled && !root.busy ? ButtonLook.off(root.kind) : ButtonLook.fill(root.kind, root.on, root.hovered);
+    accessible-checked: root.on;
+    animate background { duration: Motion.press; }
+    words := HorizontalLayout {
+        padding-left: root.wide ? 8px : root.has-icon && !root.icon-after ? root.size * 0.38 : root.size * 0.45;
+        padding-right: root.wide ? 8px : root.has-icon && root.icon-after ? root.size * 0.38 : root.size * 0.45;
+        spacing: root.size < 40px ? 7px : 8px;
+        alignment: center;
+        if root.has-icon && !root.icon-after: VerticalLayout {
+            alignment: center;
+            if root.busy: Spinner { size: root.mark; ink: root.ink; }
+            if !root.busy: Glyph { size: root.mark; source: root.icon; ink: root.ink; }
+        }
+        StrongText {
+            text: root.text;
+            font-size: root.size > 44px ? Type.dialog : Type.body;
+            color: root.ink;
+        }
+        if root.has-icon && root.icon-after: VerticalLayout {
+            alignment: center;
+            if root.busy: Spinner { size: root.mark; ink: root.ink; }
+            if !root.busy: Glyph { size: root.mark; source: root.icon; ink: root.ink; }
+        }
+    }
+}
+
+/// An icon alone, in a circle. Its `label` is its name and its tooltip.
+export component RoundButton inherits Press {
+    in property <image> icon;
+    in property <ButtonKind> kind: ButtonKind.bare;
+    in property <bool> on;
+    in property <bool> busy;
+    in property <length> size: 34px;
+    in property <length> icon-size: max(12px, round(root.size / 1px * 0.48) * 1px);
+    /// Quiet icons are `ink-2` on a bare button and turn to ink under the pointer.
+    in property <bool> strong;
+    /// It opens something, and that is open.
+    in property <bool> expandable;
+    in property <bool> expanded;
+    in property <string> shortcut;
+    property <color> ink: root.kind == ButtonKind.bare && root.enabled && !root.on && !root.strong && !root.hovered && !root.expanded
+        ? Theme.ink-2 : ButtonLook.ink(root.kind, root.on, root.enabled || root.busy);
+    tip: root.shortcut == "" ? root.label : root.label + "  " + root.shortcut;
+    width: root.size;
+    height: root.size;
+    border-radius: root.size / 2;
+    background: !root.enabled && !root.busy ? ButtonLook.off(root.kind)
+        : ButtonLook.fill(root.kind, root.on, root.hovered || root.expanded);
+    accessible-checked: root.on;
+    accessible-expandable: root.expandable;
+    accessible-expanded: root.expanded;
+    animate background { duration: Motion.press; }
+    if root.busy: Spinner { size: root.icon-size; ink: root.ink; }
+    if !root.busy: Glyph { size: root.icon-size; source: root.icon; ink: root.ink; }
+}
+
+/// Words that lead somewhere, without a surface: `Show all`.
+export component TextLink inherits Press {
+    in property <string> text;
+    in property <color> ink: Theme.ink-2;
+    in property <length> text-size: Type.small;
+    label: root.text;
+    width: words.preferred-width;
+    height: max(20px, words.preferred-height);
+    border-radius: Radius.key;
+    ring: 2px;
+    words := StrongText {
+        text: root.text;
+        font-size: root.text-size;
+        color: root.hovered ? Theme.ink : root.ink;
+    }
+}

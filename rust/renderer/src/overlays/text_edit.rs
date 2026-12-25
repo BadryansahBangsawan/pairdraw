@@ -91,7 +91,7 @@ pub fn draw_text_edit_overlay(
         state
             .paints
             .aux_fill
-            .set_color4f(state.sel_color(TEXT_SELECTION_ALPHA), None);
+            .set_color4f(state.accent_color(TEXT_SELECTION_ALPHA), None);
         for selection in &editor.selection_rects {
             canvas.draw_rect(
                 Rect::new(
@@ -176,7 +176,7 @@ fn draw_path_text_caret(
         state
             .paints
             .aux_fill
-            .set_color4f(state.sel_color(TEXT_SELECTION_ALPHA), None);
+            .set_color4f(state.accent_color(TEXT_SELECTION_ALPHA), None);
         canvas.draw_path(&path, &state.paints.aux_fill);
     }
 

@@ -1746,11 +1746,41 @@ fn token_files_start_the_import(stage: &Stage) {
     assert!(!vars.get_open());
 }
 
+/// The corner a person drags is the orange anchor, on the canvas too; before and after it is the square node.
+fn the_dragged_corner_is_the_anchor(stage: &Stage) {
+    let id = stage.add("RECTANGLE", "Box", [400.0, 200.0, 200.0, 120.0], None);
+    stage.select(&[&id]);
+    let colour = |x: usize, y: usize| {
+        let mut app = stage.app.borrow_mut();
+        let (pixels, width, _) = app.render_panes_rgba(1.0, true).expect("raster");
+        let scale = f64::from(width) / app.viewport.width;
+        let at = |part: usize| (part as f64 * scale) as usize;
+        let index = (at(y) * width as usize + at(x)) * 4;
+        [pixels[index], pixels[index + 1], pixels[index + 2]]
+    };
+    assert_eq!(stage.overlays().held_corner, None);
+    assert_eq!(colour(600, 320), [255, 255, 255], "a node is hollow");
+    stage.drag_with((600.0, 320.0), (640.0, 360.0), || {
+        assert!(stage.overlays().held_corner.is_some());
+        assert_eq!(colour(640, 360), [255, 91, 46], "the anchor");
+        assert_eq!(colour(400, 200), [255, 255, 255], "the opposite corner");
+    });
+    assert_eq!(stage.overlays().held_corner, None);
+    // An edge has no corner to show.
+    stage.drag_with((400.0, 280.0), (380.0, 280.0), || {
+        assert_eq!(stage.overlays().held_corner, None);
+    });
+}
+
 /// Every scenario runs, so one failure does not hide the next.
 #[test]
 fn canvas_input() {
     let stage = Stage::open();
     let scenarios: &[Scenario] = &[
+        (
+            "the_dragged_corner_is_the_anchor",
+            the_dragged_corner_is_the_anchor,
+        ),
         (
             "double_click_enters_and_edits",
             double_click_enters_and_edits,

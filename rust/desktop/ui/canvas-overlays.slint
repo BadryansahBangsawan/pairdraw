@@ -2,8 +2,8 @@
 // layout padding or gap (`EditorCanvas.vue`). The shell places them in the window's pixels.
 
 import { Lang } from "language.slint";
-import { UiThemeDark as Tokens } from "../../shared/ui-theme/ui/theme.slint";
-import { Theme } from "shell-theme.slint";
+import { Tokens } from "theme.slint";
+import { Theme, Motion } from "theme.slint";
 
 export global CanvasUi {
     in property <bool> title-open;
@@ -46,7 +46,7 @@ export component CanvasDropOverlay inherits Rectangle {
     opacity: CanvasUi.drop-shown ? 1 : 0;
     visible: self.opacity > 0;
     background: Theme.accent.with-alpha(0.05);
-    animate opacity { duration: 150ms * Theme.motion; easing: cubic-bezier(0.4, 0, 0.2, 1); }
+    animate opacity { duration: Motion.press; easing: cubic-bezier(0.4, 0, 0.2, 1); }
     Path {
         width: 100%;
         height: 100%;

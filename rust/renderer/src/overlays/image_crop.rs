@@ -343,10 +343,7 @@ fn draw_image_handles(state: &mut SkiaState, canvas: &Canvas, image: &Quad, colo
     state.paints.aux_stroke.set_stroke_width(1.0);
     state.paints.aux_stroke.set_color4f(color, None);
     for point in image {
-        state
-            .paints
-            .aux_fill
-            .set_color4f(Color4f::new(1.0, 1.0, 1.0, 1.0), None);
+        state.paints.aux_fill.set_color4f(state.handle_fill(), None);
         canvas.draw_circle(
             (point.x as f32, point.y as f32),
             IMAGE_HANDLE_RADIUS,

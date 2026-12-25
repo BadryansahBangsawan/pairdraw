@@ -1,0 +1,211 @@
+// Agents and people: a brand's logo, the pointers on the canvas and what they say, and Pairdraw's own mark.
+
+import { Theme, Type, Radius, Shadow, Agents } from "../theme.slint";
+import { BodyText, StrongText, SmallText, Glyph } from "base.slint";
+
+/// The brand's logo by itself, on white only. An unknown client has a plug.
+export component AgentLogo inherits Image {
+    in property <string> agent;
+    in property <length> size: 19px;
+    width: root.size;
+    height: root.size;
+    image-fit: contain;
+    source: Agents.logo(root.agent);
+    accessible-role: AccessibleRole.none;
+}
+
+/// The logo on a white tile, as an app icon: 18 in a row, 30 in an island, 36 in the panel, 48 in a dialog. `lost` is an
+/// agent that dropped out. Without a `label` it says nothing to assistive technology: the row around it does.
+export component AgentTile inherits Rectangle {
+    in property <string> agent;
+    in property <string> label;
+    in property <length> size: 24px;
+    in property <bool> lost;
+    width: root.size;
+    height: root.size;
+    border-radius: root.size * 0.3;
+    border-width: 1px;
+    border-color: Theme.paper-edge;
+    background: Theme.paper;
+    opacity: root.lost ? 0.55 : 1;
+    if root.label != "": Rectangle { accessible-role: image; accessible-label: root.label; }
+    AgentLogo { agent: root.agent; size: round(root.size / 1px * 0.66) * 1px; }
+}
+
+/// The arrow of an agent, its tip at the top left corner of the part. Grey when the agent is lost.
+export component AgentPointer inherits Rectangle {
+    in property <string> agent;
+    in property <bool> lost;
+    width: 26px;
+    height: 26px;
+    accessible-role: AccessibleRole.none;
+    Path {
+        width: 100%;
+        height: 100%;
+        viewbox-width: 26;
+        viewbox-height: 26;
+        commands: "M2.4 1.2L22 8.6C23.8 9.3 23.7 11.8 21.9 12.4L14.6 14.6L12.4 21.9C11.8 23.7 9.3 23.8 8.6 22L1.2 2.4C0.9 1.6 1.6 0.9 2.4 1.2Z";
+        fill: Theme.paper;
+        stroke: Theme.paper;
+        stroke-width: 4px;
+        stroke-line-join: round;
+    }
+    Path {
+        width: 100%;
+        height: 100%;
+        viewbox-width: 26;
+        viewbox-height: 26;
+        commands: "M2.4 1.2L22 8.6C23.8 9.3 23.7 11.8 21.9 12.4L14.6 14.6L12.4 21.9C11.8 23.7 9.3 23.8 8.6 22L1.2 2.4C0.9 1.6 1.6 0.9 2.4 1.2Z";
+        fill: root.lost ? Theme.lost : Agents.colour(root.agent);
+    }
+}
+
+/// The arrow of a person: Pairdraw's orange, or the colour of someone else.
+export component PersonPointer inherits Rectangle {
+    in property <color> ink: Theme.accent;
+    width: 26px;
+    height: 26px;
+    accessible-role: AccessibleRole.none;
+    Path {
+        width: 100%;
+        height: 100%;
+        viewbox-width: 26;
+        viewbox-height: 26;
+        commands: "M2 1L24 9L14 13L10 23Z";
+        fill: Theme.paper;
+        stroke: Theme.paper;
+        stroke-width: 4px;
+        stroke-line-join: round;
+    }
+    Path {
+        width: 100%;
+        height: 100%;
+        viewbox-width: 26;
+        viewbox-height: 26;
+        commands: "M2 1L24 9L14 13L10 23Z";
+        fill: root.ink;
+    }
+}
+
+/// The label at an agent's pointer: logo, name and what it does. `thinking` shows three dots that breathe. Its place
+/// is 18 px right and 26 px below the tip of the pointer.
+export component AgentLabel inherits Rectangle {
+    in property <string> agent;
+    /// The name; empty for the brand's own.
+    in property <string> name;
+    in property <string> work;
+    in property <bool> thinking;
+    property <string> shown: root.name != "" ? root.name : Agents.name(root.agent);
+    width: row.preferred-width;
+    height: 34px;
+    border-top-left-radius: Radius.key;
+    border-top-right-radius: self.height / 2;
+    border-bottom-left-radius: self.height / 2;
+    border-bottom-right-radius: self.height / 2;
+    background: Theme.paper;
+    drop-shadow-color: Shadow.bar-color;
+    drop-shadow-blur: Shadow.tag-blur;
+    drop-shadow-offset-y: Shadow.tag-y;
+    accessible-role: AccessibleRole.text;
+    accessible-label: root.work == "" ? root.shown : root.shown + ", " + root.work;
+    row := HorizontalLayout {
+        padding-left: 8px;
+        padding-right: 13px;
+        spacing: 7px;
+        VerticalLayout { alignment: center; AgentLogo { agent: root.agent; } }
+        StrongText { max-width: 200px; text: root.shown; color: Theme.on-paper; }
+        if root.work != "": BodyText { max-width: 200px; text: root.work; color: Theme.on-paper-2; }
+        if root.thinking: HorizontalLayout {
+            spacing: 4px;
+            for step in 3: VerticalLayout {
+                alignment: center;
+                Rectangle {
+                    width: 6px;
+                    height: 6px;
+                    border-radius: self.height / 2;
+                    background: Agents.colour(root.agent);
+                    opacity: Theme.motion == 0 ? 1 - step * 0.35
+                        : 0.3 + 0.7 * abs(cos(180deg * mod(animation-tick() + step * 200ms, 1.2s) / 1.2s));
+                }
+            }
+        }
+    }
+}
+
+/// The label at a person's pointer, in their colour.
+export component PersonLabel inherits Rectangle {
+    in property <string> name;
+    in property <color> fill: Theme.accent;
+    in property <color> ink: Theme.on-accent;
+    width: words.preferred-width + 30px;
+    height: 34px;
+    border-top-left-radius: Radius.key;
+    border-top-right-radius: self.height / 2;
+    border-bottom-left-radius: self.height / 2;
+    border-bottom-right-radius: self.height / 2;
+    background: root.fill;
+    accessible-role: AccessibleRole.text;
+    accessible-label: root.name;
+    words := StrongText { text: root.name; color: root.ink; }
+}
+
+/// Pairdraw's mark: the square node, the curve, and the orange anchor.
+export component BrandMark inherits Rectangle {
+    in property <length> size: 26px;
+    in property <color> ink: Theme.ink;
+    width: root.size;
+    height: root.size;
+    accessible-role: AccessibleRole.none;
+    Path {
+        width: 100%;
+        height: 100%;
+        viewbox-width: 208;
+        viewbox-height: 208;
+        fill-rule: evenodd;
+        commands: "M2 136H74V208H2ZM26 160V184H50V160Z";
+        fill: root.ink;
+    }
+    Path {
+        width: 100%;
+        height: 100%;
+        viewbox-width: 208;
+        viewbox-height: 208;
+        commands: "M26 136A108 108 0 0 1 134 28V52A84 84 0 0 0 50 136Z";
+        fill: root.ink;
+    }
+    // The anchor stays orange with any accent: it is the brand.
+    Rectangle {
+        x: root.size * 126 / 208;
+        y: 0px;
+        width: root.size * 80 / 208;
+        height: self.width;
+        border-radius: self.width / 2;
+        background: Theme.brand;
+    }
+}
+
+/// The square node of the logo: a handle of the selection, the start of a line.
+export component Node inherits Rectangle {
+    in property <color> ink: Theme.ink;
+    in property <color> fill: Theme.panel;
+    in property <length> size: 12px;
+    width: root.size;
+    height: root.size;
+    border-radius: Radius.node;
+    border-width: 3px;
+    border-color: root.ink;
+    background: root.fill;
+    accessible-role: AccessibleRole.none;
+}
+
+/// The orange anchor of the logo: what a person holds.
+export component Anchor inherits Rectangle {
+    in property <length> size: 18px;
+    width: root.size + 4px;
+    height: self.width;
+    border-radius: self.width / 2;
+    border-width: 2px;
+    border-color: Theme.paper;
+    background: Theme.accent;
+    accessible-role: AccessibleRole.none;
+}

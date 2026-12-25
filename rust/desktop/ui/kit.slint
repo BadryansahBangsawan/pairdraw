@@ -2,8 +2,8 @@
 // dialog card (`src/theme/toggle`, `src/theme/dialog`).
 
 import { Lang } from "language.slint";
-import { Theme } from "shell-theme.slint";
-import { UiThemeDark as Tokens } from "../../shared/ui-theme/ui/theme.slint";
+import { Theme, Motion } from "theme.slint";
+import { Tokens } from "theme.slint";
 import { Tip } from "tooltip.slint";
 import { FieldRing, FocusRing, Num, SelectKeys } from "number-field.slint";
 import { DialogKeys } from "dialog-keys.slint";
@@ -58,7 +58,7 @@ export component KitSwitch inherits Rectangle {
         height: 12px;
         border-radius: 6px;
         background: root.state == 1 ? Theme.white : root.state == 2 ? Theme.accent : Theme.muted;
-        animate x { duration: 150ms * Theme.motion; }
+        animate x { duration: Motion.press; }
     }
     touch := TouchArea {
         enabled: root.enabled;

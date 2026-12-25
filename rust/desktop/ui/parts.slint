@@ -1,8 +1,8 @@
 // The buttons, the option menu and the dialog box the window's screens share (`AppButton`,
 // `IconButton`, `DropdownMenuContent`, `AppDialogRoot`).
 
-import { UiThemeDark as Tokens } from "../../shared/ui-theme/ui/theme.slint";
-import { Theme } from "shell-theme.slint";
+import { Tokens } from "theme.slint";
+import { Theme } from "theme.slint";
 import { Tip } from "tooltip.slint";
 import { DialogKeys } from "dialog-keys.slint";
 
@@ -205,43 +205,7 @@ export component Spinner inherits Rectangle {
         height: root.size;
         source: @image-url("icons/loader-2.svg");
         colorize: root.ink;
-        transform-rotation: 360deg * mod(animation-tick(), 1s) / 1s;
+        transform-rotation: Theme.motion > 0 ? 360deg * mod(animation-tick(), 1s) / 1s : 0deg;
         accessible-role: none;
-    }
-}
-
-/// `AppSwitch`: a `h-4 w-7` track, the accent fill when on, a `size-3` thumb.
-export component SwitchToggle inherits Rectangle {
-    in property <bool> checked;
-    in property <bool> mixed: false;
-    in property <bool> enabled: true;
-    in property <string> label;
-    callback toggled();
-    width: Tokens.spacing * 7;
-    height: Tokens.spacing * 4;
-    border-radius: self.height / 2;
-    opacity: root.enabled ? 1 : 0.45;
-    background: root.checked || root.mixed ? Theme.accent : Theme.muted.with-alpha(0.35);
-    border-width: root.checked || root.mixed ? 0px : 1px;
-    border-color: Theme.muted.with-alpha(0.45);
-    accessible-role: switch;
-    accessible-label: root.label;
-    accessible-enabled: root.enabled;
-    accessible-checkable: true;
-    accessible-checked: root.checked;
-    accessible-action-default => { if (root.enabled) { root.toggled(); } }
-    Rectangle {
-        x: root.mixed ? (parent.width - self.width) / 2 : (root.checked ? parent.width - self.width - Tokens.spacing * 0.5 : Tokens.spacing * 0.5);
-        y: (parent.height - self.height) / 2;
-        width: Tokens.spacing * 3;
-        height: root.mixed ? Tokens.spacing * 1.25 : Tokens.spacing * 3;
-        border-radius: self.height / 2;
-        background: Theme.white;
-        animate x { duration: 120ms * Theme.motion; }
-    }
-    TouchArea {
-        enabled: root.enabled;
-        mouse-cursor: root.enabled ? pointer : default;
-        clicked => { root.toggled(); }
     }
 }

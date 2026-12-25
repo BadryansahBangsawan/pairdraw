@@ -1,0 +1,215 @@
+// What the app says by itself: a toast, a bar of progress, something that is empty, something that failed.
+
+import { Theme, Type, Radius, Shadow, Motion } from "../theme.slint";
+import { BodyText, StrongText, SmallText, Glyph, Spinner } from "base.slint";
+import { Button, RoundButton, ButtonKind } from "button.slint";
+
+/// How far something is; below 0 when that cannot be told. The owner says the number beside it.
+export component ProgressBar inherits Rectangle {
+    /// 0 to 1.
+    in property <float> value;
+    in property <string> label;
+    in property <bool> on-dock;
+    in property <color> ink: Theme.accent;
+    height: 6px;
+    min-width: 40px;
+    border-radius: self.height / 2;
+    background: root.on-dock ? Theme.dock-2 : Theme.inset;
+    clip: true;
+    accessible-role: progress-indicator;
+    accessible-label: root.label;
+    accessible-value: root.value < 0 ? "" : round(root.value * 100);
+    accessible-value-minimum: 0;
+    accessible-value-maximum: 100;
+    Rectangle {
+        x: root.value >= 0 || Theme.motion == 0 ? 0px : (parent.width + self.width) * mod(animation-tick(), 1.4s) / 1.4s - self.width;
+        width: root.value < 0 ? parent.width / 3 : parent.width * min(root.value, 1);
+        border-radius: self.height / 2;
+        background: root.ink;
+        animate width { duration: Motion.press; easing: ease-out; }
+    }
+}
+
+export enum ToastTone {
+    done,
+    /// Something to know or to undo; the owner gives its icon.
+    plain,
+    warning,
+    error,
+}
+
+/// A message over the canvas. It says one thing and offers at most one way on; `closable` adds a cross, for a message
+/// that stays until it is read. Long text wraps at 420 px.
+export component Toast inherits Rectangle {
+    in property <string> text;
+    in property <ToastTone> tone: ToastTone.plain;
+    in property <image> icon;
+    /// How often it was said; shown from 2.
+    in property <int> count: 1;
+    in property <string> action;
+    in property <bool> closable;
+    in property <string> close-label;
+    /// Work behind it still runs: a spinner, and a bar when `progress` is 0 or more.
+    in property <bool> working;
+    in property <float> progress: -1;
+    in property <string> progress-label;
+    /// Copies an error; no button when empty.
+    in property <string> copy-label;
+    in property <bool> copied;
+    callback act();
+    callback copy();
+    callback close();
+    property <string> said: root.count > 1 ? root.text + "  ×" + root.count : root.text;
+    property <bool> several: measure.preferred-width > 420px;
+    width: row.preferred-width;
+    height: max(48px, row.preferred-height);
+    border-radius: min(24px, self.height / 2);
+    background: Theme.dock;
+    drop-shadow-color: Shadow.bar-color;
+    drop-shadow-blur: Shadow.bar-blur;
+    drop-shadow-offset-y: Shadow.bar-y;
+    accessible-role: AccessibleRole.text;
+    accessible-label: root.text;
+    measure := StrongText { visible: false; text: root.said; overflow: clip; }
+    TouchArea { }
+    row := HorizontalLayout {
+        padding-left: 14px;
+        padding-right: root.action != "" || root.closable || root.copy-label != "" ? 7px : 18px;
+        padding-top: root.several ? 10px : 7px;
+        padding-bottom: self.padding-top;
+        spacing: 10px;
+        VerticalLayout {
+            alignment: center;
+            if root.working: Spinner { size: 18px; ink: Theme.on-dock; }
+            if !root.working: Glyph {
+                size: 18px;
+                source: root.icon.width > 0 ? root.icon : root.tone == ToastTone.done ? @image-url("../icons/circle-check.svg")
+                    : root.tone == ToastTone.plain ? @image-url("../icons/info.svg") : @image-url("../icons/triangle-alert.svg");
+                ink: root.tone == ToastTone.plain ? Theme.on-dock : root.tone == ToastTone.error ? Theme.on-dock-danger : Theme.accent;
+            }
+        }
+        VerticalLayout {
+            alignment: center;
+            spacing: 6px;
+            StrongText {
+                width: min(measure.preferred-width + 1px, 420px);
+                text: root.said;
+                wrap: word-wrap;
+                overflow: clip;
+                color: Theme.on-dock;
+            }
+            if root.working && root.progress >= 0: ProgressBar { value: root.progress; label: root.progress-label != "" ? root.progress-label : root.text; on-dock: true; min-width: 160px; }
+            if root.working && root.progress-label != "": SmallText { text: root.progress-label; color: Theme.on-dock-2; }
+        }
+        if root.action != "": VerticalLayout {
+            alignment: center;
+            Button { size: 34px; kind: ButtonKind.dock; text: root.action; clicked => { root.act(); } }
+        }
+        if root.copy-label != "": VerticalLayout {
+            alignment: center;
+            RoundButton {
+                kind: ButtonKind.dock;
+                icon: root.copied ? @image-url("../icons/check.svg") : @image-url("../icons/copy.svg");
+                label: root.copy-label;
+                clicked => { root.copy(); }
+            }
+        }
+        if root.closable: VerticalLayout {
+            alignment: center;
+            RoundButton { kind: ButtonKind.dock; icon: @image-url("../icons/x.svg"); label: root.close-label; clicked => { root.close(); } }
+        }
+    }
+}
+
+/// Nothing here yet, or nothing found: a picture, one line, and at most one button. Children stand between the words
+/// and the button.
+export component EmptyState inherits VerticalLayout {
+    in property <image> icon;
+    in property <string> text;
+    in property <string> detail;
+    in property <string> action;
+    in property <image> action-icon;
+    /// The button is the way on; off when it only leads back (`Clear search`).
+    in property <bool> main: true;
+    callback act();
+    alignment: center;
+    spacing: 12px;
+    padding: 16px;
+    if root.icon.width > 0: HorizontalLayout {
+        alignment: center;
+        Rectangle {
+            width: 56px;
+            height: 56px;
+            border-radius: self.height / 2;
+            background: Theme.inset;
+            Glyph { size: 24px; source: root.icon; ink: Theme.ink; }
+        }
+    }
+    VerticalLayout {
+        spacing: 3px;
+        Text {
+            text: root.text;
+            horizontal-alignment: center;
+            wrap: word-wrap;
+            font-family: Theme.font-ui;
+            font-size: Type.dialog;
+            font-weight: Theme.weight-semibold;
+            color: Theme.ink;
+            accessible-role: AccessibleRole.text;
+        }
+        if root.detail != "": Text {
+            text: root.detail;
+            horizontal-alignment: center;
+            wrap: word-wrap;
+            font-family: Theme.font-ui;
+            font-size: Type.body;
+            font-weight: Theme.weight-regular;
+            color: Theme.ink-2;
+            accessible-role: AccessibleRole.text;
+        }
+    }
+    @children
+    if root.action != "": HorizontalLayout {
+        alignment: center;
+        Button { size: 38px; kind: root.main ? ButtonKind.primary : ButtonKind.quiet; icon: root.action-icon; text: root.action; clicked => { root.act(); } }
+    }
+}
+
+/// Something failed, where it failed: what happened, what still holds, and the way on.
+export component FailureNote inherits Rectangle {
+    in property <string> text;
+    in property <string> detail;
+    in property <string> action;
+    in property <bool> busy;
+    callback act();
+    border-radius: Radius.card;
+    background: Theme.inset;
+    min-height: row.preferred-height;
+    accessible-role: groupbox;
+    accessible-label: root.text;
+    row := HorizontalLayout {
+        padding: 12px;
+        spacing: 12px;
+        VerticalLayout {
+            alignment: center;
+            Rectangle {
+                width: 36px;
+                height: 36px;
+                border-radius: self.height / 2;
+                background: Theme.danger;
+                Glyph { size: 17px; source: @image-url("../icons/triangle-alert.svg"); ink: Theme.on-danger; }
+            }
+        }
+        VerticalLayout {
+            alignment: center;
+            horizontal-stretch: 1;
+            spacing: 2px;
+            StrongText { text: root.text; font-size: Type.row; wrap: word-wrap; overflow: clip; accessible-role: AccessibleRole.text; }
+            if root.detail != "": BodyText { text: root.detail; color: Theme.ink-2; wrap: word-wrap; overflow: clip; accessible-role: AccessibleRole.text; }
+        }
+        if root.action != "": VerticalLayout {
+            alignment: center;
+            Button { kind: ButtonKind.primary; text: root.action; busy: root.busy; clicked => { root.act(); } }
+        }
+    }
+}

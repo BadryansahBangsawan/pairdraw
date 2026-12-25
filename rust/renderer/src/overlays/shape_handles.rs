@@ -9,7 +9,7 @@ use scene_graph::scene::Graph;
 use scene_graph::scene::polygon::polygon_corners;
 use scene_graph::scene::values::{bool_truthy, num};
 use scene_graph::types::{ArcData, JsString, SceneNode};
-use skia_safe::{Canvas, Color4f, RRect, Rect};
+use skia_safe::{Canvas, RRect, Rect};
 
 use crate::SkiaState;
 use crate::labels::paragraph::{build_label_paragraph, draw_label_paragraph};
@@ -55,7 +55,7 @@ fn has_shape_handles(node: &SceneNode) -> bool {
 }
 
 /// `cornerRadii(node)` (`handles/shape.ts:75`).
-fn corner_radii(node: &SceneNode) -> [(&'static str, f64); 4] {
+pub(crate) fn corner_radii(node: &SceneNode) -> [(&'static str, f64); 4] {
     if !bool_truthy(&node.independent_corners) {
         let radius = num(&node.corner_radius);
         return [
@@ -377,8 +377,9 @@ pub fn draw_shape_handles(
     state.paints.aux_stroke.set_path_effect(None);
     state.paints.aux_stroke.set_stroke_width(1.0);
     state.paints.aux_stroke.set_color4f(color, None);
+    let middle = state.handle_fill();
     for (handle, point) in &handles {
-        state.paints.aux_fill.set_color(skia_safe::Color::WHITE);
+        state.paints.aux_fill.set_color4f(middle, None);
         let center = (point.0 as f32, point.1 as f32);
         canvas.draw_circle(center, HANDLE_HALF_SIZE as f32, &state.paints.aux_fill);
         canvas.draw_circle(center, HANDLE_HALF_SIZE as f32, &state.paints.aux_stroke);
@@ -400,14 +401,13 @@ pub fn draw_shape_handles(
     };
     // A paragraph rather than the size label's single font, so every script has a fallback face.
     let text = format!("{} {}", hover.label, value);
-    let white = Color4f::new(1.0, 1.0, 1.0, 1.0);
     let units: Vec<u16> = text.encode_utf16().collect();
     let Ok(measured) = build_label_paragraph(
         host.faces(),
         &units,
         SIZE_FONT_SIZE,
         f64::INFINITY,
-        white,
+        middle,
         400.0,
     ) else {
         return;

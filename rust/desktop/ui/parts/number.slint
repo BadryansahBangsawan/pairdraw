@@ -1,0 +1,229 @@
+// The number field: a click edits it, a drag sideways scrubs it, the arrow keys step it. It reports to the `Num`
+// global as the first one does (`number-field.slint`), which `src/shell/num.rs` answers.
+
+import { Theme, Type, Radius, Motion } from "../theme.slint";
+import { Lang } from "../language.slint";
+import { Tip } from "../tooltip.slint";
+import { Num } from "../number-field.slint";
+import { Vars, VarsBound } from "../variables-state.slint";
+import { BodyText, StrongText, SmallText, Glyph } from "base.slint";
+import { FieldSurface } from "field.slint";
+import { RoundButton } from "button.slint";
+
+/// A number with the letter or icon that names it before it, and a unit after it.
+export component NumberField inherits FieldSurface {
+    in property <string> label;
+    /// As the shell sends it; `Mixed` and `Auto` are said in the language in effect.
+    in property <string> value;
+    in property <string> prefix;
+    in property <image> icon;
+    in property <string> suffix;
+    in property <string> field-id;
+    in property <string> tip: root.numeric ? root.label : "";
+    /// A trailing choice (`Hug`, `Fill`): the menu it opens and its short word.
+    in property <string> menu;
+    in property <string> menu-label;
+    /// What the variable button binds, as `num:opacity`; empty hides it.
+    in property <string> bind-target;
+    in property <bool> is-bound;
+    in property <VarsBound> bound;
+    /// Off for a field that holds text, as a hex colour: no scrubbing, no steps, committed as typed.
+    in property <bool> numeric: true;
+    /// Enter commits and the caret stays.
+    in property <bool> keeps-caret;
+    in property <bool> mono;
+    in property <string> auto-text: Lang.t("panels", "auto", "Auto");
+    in property <length> size: 36px;
+    callback open-menu(string, length, length, length);
+    callback open-binding(string, length, length);
+    out property <bool> editing;
+    property <bool> on-button;
+    property <bool> on-mark;
+    property <bool> committed;
+    property <string> settled;
+    /// The drag: 0 none, 1 pressed, 2 scrubbing.
+    property <int> drag;
+    property <length> last-x;
+    property <bool> live: root.drag == 2 && Num.scrubbing;
+    property <bool> unresolved: root.bound.state == 2;
+    height: root.size;
+    min-width: 48px;
+    focused: root.editing;
+    hovered: touch.has-hover || root.on-button;
+    bad: root.unresolved && !root.editing;
+    accessible-role: spinbox;
+    accessible-label: root.label;
+    accessible-value: root.shown(root.value);
+    accessible-enabled: root.enabled;
+    accessible-action-set-value(text) => { Num.set-value(root.field-id, text); }
+    pure function shown(value: string) -> string {
+        return value == "Mixed" ? Lang.t("panels", "mixed", "Mixed") : value == "Auto" ? root.auto-text : value;
+    }
+    function edit() {
+        if (root.enabled && !root.editing) {
+            root.committed = false;
+            root.editing = true;
+            Num.editing = true;
+        }
+    }
+    function settle(text: string) {
+        if (text != root.settled) {
+            root.settled = text;
+            Num.set-value(root.field-id, text);
+        }
+    }
+    function finish(text: string, refocus: bool) {
+        if (!root.committed) {
+            root.committed = true;
+            root.editing = false;
+            Num.editing = false;
+            if (root.numeric) { Num.commit(root.field-id, text); } else { root.settle(text); }
+            if (refocus) { Num.focus-canvas(); }
+        }
+    }
+    // Reached with Tab, the field opens at once.
+    FocusScope {
+        enabled: root.enabled && !root.editing;
+        focus-on-click: false;
+        changed has-focus => { if (self.has-focus) { root.edit(); } }
+    }
+    touch := TouchArea {
+        enabled: root.enabled && !root.editing;
+        mouse-cursor: root.numeric ? ew-resize : text;
+        pointer-event(event) => {
+            if (event.kind == PointerEventKind.down && event.button == PointerEventButton.left) {
+                Num.press();
+                root.drag = 1;
+                root.last-x = self.mouse-x;
+            } else if (event.kind == PointerEventKind.up && event.button == PointerEventButton.left) {
+                if (root.drag == 1) { root.edit(); } else if (root.drag == 2) { Num.scrub-end(); }
+                root.drag = 0;
+            } else if (event.kind == PointerEventKind.cancel) {
+                if (root.drag == 2) { Num.scrub-cancel(); }
+                root.drag = 0;
+            }
+        }
+        moved => {
+            if (root.drag == 1 && root.numeric && abs(self.mouse-x - self.pressed-x) > 2px) {
+                root.drag = 2;
+                Num.scrub-start(root.field-id, root.value, root.suffix);
+            }
+            if (root.drag == 2) { Num.scrub((self.mouse-x - root.last-x) / 1px); }
+            root.last-x = self.mouse-x;
+        }
+    }
+    HorizontalLayout {
+        padding-left: 11px;
+        padding-right: root.bind-target != "" ? 6px : root.menu != "" ? 4px : 11px;
+        spacing: 8px;
+        if root.icon.width > 0: VerticalLayout {
+            alignment: center;
+            Glyph { size: 13px; source: root.icon; }
+        }
+        if root.prefix != "": SmallText { text: root.prefix; }
+        Rectangle {
+            horizontal-stretch: 1;
+            min-width: 14px;
+            if !root.editing: StrongText {
+                width: 100%;
+                height: 100%;
+                text: root.live ? Num.scrub-text : root.unresolved ? root.bound.name : root.shown(root.value);
+                font-family: root.mono ? Theme.font-mono : Theme.font-ui;
+                color: !root.enabled ? Theme.disabled : root.bad ? Theme.danger-text
+                    : root.value == "Mixed" && !root.live ? Theme.ink-2 : Theme.ink;
+            }
+            if root.editing: TextInput {
+                width: 100%;
+                height: 100%;
+                vertical-alignment: center;
+                single-line: true;
+                font-family: root.mono ? Theme.font-mono : Theme.font-ui;
+                font-size: Type.body;
+                font-weight: Theme.weight-semibold;
+                color: Theme.ink;
+                selection-background-color: Theme.accent.with-alpha(0.35);
+                selection-foreground-color: Theme.ink;
+                // The field itself carries the role, the name and the value.
+                accessible-role: AccessibleRole.none;
+                init => {
+                    self.text = root.numeric ? Num.begin(root.field-id, root.value, root.suffix)
+                        : root.value == "Mixed" ? "" : root.value;
+                    root.settled = self.text;
+                    self.focus();
+                    self.select-all();
+                }
+                edited => { if (root.numeric) { Num.typed(root.field-id, self.text); } }
+                key-pressed(event) => {
+                    if (event.text == Key.Escape) {
+                        root.committed = true;
+                        root.editing = false;
+                        Num.editing = false;
+                        if (root.numeric) { Num.cancel(root.field-id); }
+                        Num.focus-canvas();
+                        return accept;
+                    }
+                    if (root.numeric && (event.text == Key.UpArrow || event.text == Key.DownArrow)) {
+                        self.text = Num.step(root.field-id, self.text, event.text == Key.UpArrow, event.modifiers.shift, event.modifiers.alt);
+                        return accept;
+                    }
+                    reject
+                }
+                accepted => { if (root.keeps-caret) { root.settle(self.text); } else { root.finish(self.text, true); } }
+                changed has-focus => { if (!self.has-focus) { root.finish(self.text, false); } }
+            }
+        }
+        if root.suffix != "": SmallText { text: root.suffix; }
+        if root.bound.deleted != "": VerticalLayout {
+            alignment: center;
+            Glyph {
+                property <length> pointer: touch.has-hover ? touch.absolute-position.x + touch.mouse-x - self.absolute-position.x : -1px;
+                property <bool> pointed: self.pointer >= 0px && self.pointer < self.width;
+                size: 14px;
+                source: @image-url("../icons/file-question-mark.svg");
+                accessible-role: image;
+                accessible-label: root.bound.deleted;
+                changed pointed => { root.on-mark = self.pointed; }
+                Tip { label: root.bound.deleted; hovered: parent.pointed; pressed: touch.pressed; }
+            }
+        }
+        if root.menu != "": menu-button := Rectangle {
+            width: menu-row.preferred-width;
+            border-radius: self.height / 2;
+            accessible-role: combobox;
+            accessible-label: root.label;
+            accessible-value: root.menu-label;
+            accessible-action-default => { self.open(); }
+            function open() { root.open-menu(root.menu, root.absolute-position.x, root.absolute-position.y, root.width); }
+            menu-row := HorizontalLayout {
+                padding: 4px;
+                spacing: 4px;
+                if root.menu-label != "": SmallText { text: root.menu-label; }
+                VerticalLayout { alignment: center; Glyph { size: 13px; source: @image-url("../icons/chevron-down.svg"); } }
+            }
+            TouchArea {
+                changed has-hover => { root.on-button = self.has-hover; }
+                clicked => { menu-button.open(); }
+            }
+        }
+        if root.bind-target != "": VerticalLayout {
+            alignment: center;
+            RoundButton {
+                size: 22px;
+                icon-size: 13px;
+                strong: root.is-bound || root.bound.state == 1;
+                icon: root.bound.state == 1 || (root.is-bound && !root.unresolved) ? @image-url("../icons/diamond.svg") : @image-url("../icons/diamond-plus.svg");
+                label: Lang.t("panels", "applyVariable", "Apply variable");
+                tip: root.bound.state == 1 ? root.bound.name : self.label;
+                tab-stop: false;
+                changed hovered => { root.on-button = self.hovered; }
+                clicked => { root.open-binding(root.bind-target, self.absolute-position.x + self.width + 10px, self.absolute-position.y + 1px); }
+            }
+        }
+    }
+    Tip {
+        label: root.unresolved ? Vars.t("panels.unresolvedVariable") : root.on-mark ? "" : root.tip;
+        hovered: touch.has-hover;
+        pressed: touch.pressed;
+        focused: false;
+    }
+}

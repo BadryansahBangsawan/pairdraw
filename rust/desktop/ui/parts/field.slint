@@ -1,0 +1,216 @@
+// Fields a person types in: a line of text, a search, several lines, and the message under a field that is wrong.
+
+import { Theme, Type, Radius, Motion } from "../theme.slint";
+import { Lang } from "../language.slint";
+import { BodyText, SmallText, Glyph, KeyCap } from "base.slint";
+import { RoundButton } from "button.slint";
+
+/// The surface and the edge every field shares: a tint, the accent's edge while the caret is in it, the danger's
+/// while it holds something wrong.
+export component FieldSurface inherits Rectangle {
+    in property <bool> focused;
+    in property <bool> bad;
+    in property <bool> hovered;
+    in property <bool> enabled: true;
+    /// On `inset` itself, as the search in the settings: white.
+    in property <bool> on-inset;
+    border-radius: Radius.field;
+    background: root.bad ? Theme.danger-soft
+        : root.hovered && root.enabled && !root.focused ? Theme.selected : root.on-inset ? Theme.panel : Theme.inset;
+    border-width: root.focused || root.bad ? 2px : 0px;
+    border-color: root.bad ? Theme.danger-edge : Theme.accent;
+    accessible-role: AccessibleRole.none;
+    animate background { duration: Motion.press; }
+}
+
+/// One line of text. Enter says `accepted`, Escape `cancelled`, leaving it `left`; `text` is the draft.
+export component TextField inherits FieldSurface {
+    in property <string> label;
+    in property <string> placeholder;
+    in property <image> icon;
+    /// A word before the value (`Line`), or a unit after it.
+    in property <string> prefix;
+    in property <string> suffix;
+    in-out property <string> text <=> input.text;
+    in property <InputType> kind: InputType.text;
+    in property <bool> read-only;
+    /// A hex colour, a command, an address.
+    in property <bool> mono;
+    /// Its whole text is selected when the caret comes with a click or Tab.
+    in property <bool> select-all-on-focus;
+    /// Takes the caret as soon as it is there.
+    in property <bool> focus-on-open;
+    in property <length> size: 38px;
+    /// What Escape does is the owner's: off, the key goes on to the dialog around it.
+    in property <bool> takes-escape;
+    out property <bool> has-focus: input.has-focus;
+    callback edited(string);
+    callback accepted(string);
+    callback cancelled();
+    callback left(string);
+    /// A key the field has no use for: the arrows of a list under a search.
+    callback key(KeyEvent) -> EventResult;
+    key(event) => { reject }
+    public function take-focus() { input.focus(); }
+    public function select-all() { input.select-all(); }
+    height: root.size;
+    min-width: 60px;
+    focused: input.has-focus && !root.read-only;
+    hovered: touch.has-hover;
+    touch := TouchArea {
+        enabled: root.enabled;
+        mouse-cursor: MouseCursor.text;
+        clicked => { input.focus(); }
+    }
+    HorizontalLayout {
+        padding-left: 12px;
+        padding-right: 12px;
+        spacing: 9px;
+        if root.icon.width > 0: VerticalLayout {
+            alignment: center;
+            Glyph { size: 15px; source: root.icon; ink: root.bad ? Theme.danger-text : Theme.ink-2; }
+        }
+        if root.prefix != "": SmallText { text: root.prefix; }
+        Rectangle {
+            horizontal-stretch: 1;
+            clip: true;
+            if input.text == "" && root.placeholder != "": BodyText {
+                width: 100%;
+                height: 100%;
+                text: root.placeholder;
+                color: Theme.ink-2;
+            }
+            input := TextInput {
+                width: 100%;
+                height: 100%;
+                enabled: root.enabled;
+                read-only: root.read-only;
+                single-line: true;
+                input-type: root.kind;
+                vertical-alignment: center;
+                font-family: root.mono ? Theme.font-mono : Theme.font-ui;
+                font-size: Type.body;
+                font-weight: Theme.weight-semibold;
+                color: !root.enabled ? Theme.disabled : root.bad ? Theme.danger-text : Theme.ink;
+                selection-background-color: Theme.accent.with-alpha(0.35);
+                selection-foreground-color: Theme.ink;
+                accessible-role: text-input;
+                accessible-label: root.label;
+                accessible-value: self.text;
+                accessible-placeholder-text: root.placeholder;
+                accessible-enabled: root.enabled;
+                accessible-read-only: root.read-only;
+                init => { if (root.focus-on-open) { self.focus(); self.select-all(); } }
+                edited => { root.edited(self.text); }
+                accepted => { root.accepted(self.text); }
+                key-pressed(event) => {
+                    if (event.text == Key.Escape && root.takes-escape) { root.cancelled(); return accept; }
+                    root.key(event)
+                }
+                changed has-focus => {
+                    if (self.has-focus) {
+                        if (root.select-all-on-focus) { self.select-all(); }
+                    } else {
+                        root.left(self.text);
+                    }
+                }
+            }
+        }
+        if root.suffix != "": SmallText { text: root.suffix; }
+        @children
+    }
+}
+
+/// A search: the glass before it, a cross that empties it once something is typed. Escape empties it first and
+/// then goes on to what is around it.
+export component SearchField inherits TextField {
+    /// The keys that open it, shown while it is empty.
+    in property <string> shortcut;
+    icon: @image-url("../icons/search.svg");
+    takes-escape: root.text != "";
+    cancelled => { root.clear(); }
+    public function clear() {
+        root.text = "";
+        root.edited("");
+    }
+    if root.text == "" && root.shortcut != "": VerticalLayout {
+        alignment: center;
+        KeyCap { text: root.shortcut; on-inset: !root.on-inset; }
+    }
+    if root.text != "": VerticalLayout {
+        alignment: center;
+        RoundButton {
+            size: 22px;
+            icon-size: 13px;
+            icon: @image-url("../icons/x.svg");
+            label: Lang.t("common", "clear", "Clear");
+            tab-stop: false;
+            clicked => { root.clear(); root.take-focus(); }
+        }
+    }
+}
+
+/// Several lines; it grows with its text up to `max-lines`. `enter-sends`: Enter says `accepted`, with Shift it breaks the line.
+export component TextArea inherits FieldSurface {
+    in property <string> label;
+    in property <string> placeholder;
+    in property <bool> enter-sends;
+    in property <bool> takes-escape;
+    in-out property <string> text <=> input.text;
+    out property <bool> has-focus: input.has-focus;
+    callback edited(string);
+    callback accepted(string);
+    callback cancelled();
+    callback left(string);
+    public function take-focus() { input.focus(); }
+    min-height: 62px;
+    preferred-height: max(62px, input.preferred-height + 22px);
+    focused: input.has-focus;
+    hovered: touch.has-hover;
+    clip: true;
+    touch := TouchArea { enabled: root.enabled; mouse-cursor: MouseCursor.text; clicked => { input.focus(); } }
+    if input.text == "": BodyText {
+        x: 12px;
+        y: 11px;
+        width: parent.width - 24px;
+        text: root.placeholder;
+        color: Theme.ink-2;
+    }
+    input := TextInput {
+        x: 12px;
+        y: 11px;
+        width: parent.width - 24px;
+        height: parent.height - 22px;
+        enabled: root.enabled;
+        single-line: false;
+        wrap: word-wrap;
+        font-family: Theme.font-ui;
+        font-size: Type.body;
+        font-weight: Theme.weight-regular;
+        color: root.enabled ? Theme.ink : Theme.disabled;
+        selection-background-color: Theme.accent.with-alpha(0.35);
+        selection-foreground-color: Theme.ink;
+        accessible-role: text-input;
+        accessible-label: root.label;
+        accessible-value: self.text;
+        accessible-placeholder-text: root.placeholder;
+        accessible-enabled: root.enabled;
+        edited => { root.edited(self.text); }
+        key-pressed(event) => {
+            if (root.enter-sends && event.text == Key.Return && !event.modifiers.shift) { root.accepted(self.text); return accept; }
+            if (root.takes-escape && event.text == Key.Escape) { root.cancelled(); return accept; }
+            reject
+        }
+        changed has-focus => { if (!self.has-focus) { root.left(self.text); } }
+    }
+}
+
+/// What is wrong with the field above it and how to put it right.
+export component FieldMessage inherits Text {
+    font-family: Theme.font-ui;
+    font-size: Type.body;
+    font-weight: Theme.weight-regular;
+    color: Theme.danger-text;
+    wrap: word-wrap;
+    accessible-role: AccessibleRole.text;
+}

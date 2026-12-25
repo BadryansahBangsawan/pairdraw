@@ -62,20 +62,30 @@ fn fill_paint(color: Color4f) -> Paint {
 }
 
 impl NodeEditPaints {
-    fn new() -> Self {
-        let white = Color4f::new(1.0, 1.0, 1.0, 1.0);
+    fn new(state: &SkiaState) -> Self {
+        let white = state.handle_fill();
+        // The own look has no blue: ink for a point, the accent for the one that is held or pointed at.
+        let (edge, held, hover) = if state.selection_theme.look.is_some() {
+            (
+                state.sel_color(1.0),
+                state.accent_color(1.0),
+                state.accent_color(1.0),
+            )
+        } else {
+            (BLUE, BLUE, LIGHT_BLUE)
+        };
         NodeEditPaints {
             handle_line: stroke_paint(Color4f::new(0.6, 0.6, 0.6, 1.0), 1.0),
-            handle_line_selected: stroke_paint(BLUE, 1.0),
-            handle_line_hover: stroke_paint(LIGHT_BLUE, 1.0),
-            vertex_stroke: stroke_paint(BLUE, 1.0),
-            vertex_selected_fill: fill_paint(BLUE),
-            handle_selected_fill: fill_paint(BLUE),
+            handle_line_selected: stroke_paint(held, 1.0),
+            handle_line_hover: stroke_paint(hover, 1.0),
+            vertex_stroke: stroke_paint(edge, 1.0),
+            vertex_selected_fill: fill_paint(held),
+            handle_selected_fill: fill_paint(held),
             handle_selected_stroke: stroke_paint(white, 3.0),
-            handle_hover_fill: fill_paint(LIGHT_BLUE),
+            handle_hover_fill: fill_paint(hover),
             handle_hover_stroke: stroke_paint(white, 3.0),
             tech_stroke: stroke_paint(Color4f::new(0.698, 0.698, 0.698, 1.0), 1.0),
-            segment_selected: stroke_paint(BLUE, 2.0),
+            segment_selected: stroke_paint(held, 2.0),
         }
     }
 }
@@ -512,7 +522,7 @@ fn draw_transform_box(state: &mut SkiaState, canvas: &Canvas, edit: &NodeEditSta
         HANDLE_HALF_SIZE,
         HANDLE_HALF_SIZE,
     );
-    state.paints.aux_fill.set_color(skia_safe::Color::WHITE);
+    state.paints.aux_fill.set_color4f(state.handle_fill(), None);
     for corner in &screen {
         canvas.save();
         canvas.translate(*corner);
@@ -576,7 +586,7 @@ pub fn draw_node_edit_overlay(
     if edit.vertices.is_empty() {
         return;
     }
-    let mut paints = NodeEditPaints::new();
+    let mut paints = NodeEditPaints::new(state);
     let visible = handle_visible_vertices(
         &edit.selected_vertex_indices,
         &edit.selected_handles,

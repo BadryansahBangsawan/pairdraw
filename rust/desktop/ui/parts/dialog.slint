@@ -1,0 +1,152 @@
+// Dialogs: the card over the dimmed window, its head and its buttons.
+
+import { Theme, Type, Radius, Space, Shadow } from "../theme.slint";
+import { Num } from "../number-field.slint";
+import { DialogKeys } from "../dialog-keys.slint";
+import { StrongText, BodyText, Glyph } from "base.slint";
+import { Button, ButtonKind } from "button.slint";
+
+/// The picture at the head of a dialog or a card: an icon on a tint of its own. `bad` for something that failed. The
+/// owner may put a picture in it instead of an icon.
+export component PictureTile inherits Rectangle {
+    in property <image> icon;
+    in property <bool> bad;
+    in property <length> size: 48px;
+    in property <bool> on-inset;
+    width: root.size;
+    height: root.size;
+    border-radius: root.size >= 48px ? Radius.card : root.size >= 36px ? 12px : Radius.row;
+    background: root.bad ? Theme.danger-soft : root.on-inset ? Theme.panel : Theme.inset;
+    clip: true;
+    accessible-role: AccessibleRole.none;
+    if root.icon.width > 0: Glyph {
+        size: round(root.size / 1px * 0.46) * 1px;
+        source: root.icon;
+        ink: root.bad ? Theme.danger-text : Theme.ink;
+    }
+    @children
+}
+
+/// The card over the dimmed window. Its children stand below each other, 12 px apart; the owner puts a `DialogHead`
+/// first and a `DialogButtons` last. Tab goes round inside it; Escape and a click beside it say `dismiss`, which is
+/// always the safe choice. `confirm` is Enter where no field or button took it.
+export component Dialog inherits Rectangle {
+    in property <string> label;
+    in property <length> card-width: 340px;
+    /// 0 for as high as its content, up to the window less 32 px.
+    in property <length> card-height;
+    in property <length> pad: Space.dialog;
+    in property <length> spacing: 12px;
+    in property <length> corner: Radius.dialog;
+    /// Off while its work runs: Escape and a click beside it do nothing.
+    in property <bool> can-dismiss: true;
+    callback dismiss();
+    callback confirm();
+    /// Keys the dialog has a use for of its own, asked first.
+    callback key(KeyEvent) -> EventResult;
+    key(event) => { reject }
+    public function take-focus() { keys.focus(); }
+    background: Theme.scrim;
+    accessible-role: AccessibleRole.none;
+    TouchArea {
+        clicked => { if (root.can-dismiss) { root.dismiss(); } }
+        scroll-event(event) => { accept }
+    }
+    keys := DialogKeys {
+        property <int> asked: Num.dialog-focus;
+        changed asked => { self.focus(); }
+        init => { self.focus(); }
+        other(event) => {
+            if (event.text == Key.Escape) {
+                if (root.can-dismiss) { root.dismiss(); }
+                return accept;
+            }
+            if (event.text == Key.Return && !event.repeat) { root.confirm(); return accept; }
+            root.key(event);
+            accept
+        }
+        card := Rectangle {
+            width: min(root.card-width, root.width - 32px);
+            height: min(root.card-height > 0px ? root.card-height : column.preferred-height, root.height - 32px);
+            x: (parent.width - self.width) / 2;
+            y: (parent.height - self.height) / 2;
+            accessible-role: groupbox;
+            accessible-label: root.label;
+            Rectangle {
+                border-radius: root.corner;
+                background: Theme.panel;
+                drop-shadow-color: Shadow.dialog-color;
+                drop-shadow-blur: Shadow.dialog-blur;
+                drop-shadow-offset-y: Shadow.dialog-y;
+            }
+            TouchArea { }
+            Rectangle {
+                border-radius: root.corner;
+                clip: true;
+                column := VerticalLayout {
+                    padding: root.pad;
+                    spacing: root.spacing;
+                    @children
+                }
+            }
+        }
+    }
+}
+
+/// A picture, the question or the name, and a line that carries a fact. The children are the picture, usually a
+/// `PictureTile` or an `AgentTile`.
+export component DialogHead inherits HorizontalLayout {
+    in property <string> heading;
+    in property <string> detail;
+    spacing: 12px;
+    VerticalLayout { alignment: center; horizontal-stretch: 0; @children }
+    VerticalLayout {
+        alignment: center;
+        horizontal-stretch: 1;
+        spacing: 2px;
+        Text {
+            text: root.heading;
+            wrap: word-wrap;
+            font-family: Theme.font-ui;
+            font-size: Type.dialog;
+            font-weight: Theme.weight-semibold;
+            color: Theme.ink;
+            accessible-role: AccessibleRole.text;
+        }
+        if root.detail != "": Text {
+            text: root.detail;
+            wrap: word-wrap;
+            font-family: Theme.font-ui;
+            font-size: Type.body;
+            font-weight: Theme.weight-regular;
+            color: Theme.ink-2;
+            accessible-role: AccessibleRole.text;
+        }
+    }
+}
+
+export struct DialogButtonData {
+    text: string,
+    /// The main one, last in the row; at most one.
+    main: bool,
+    /// It deletes for good.
+    danger: bool,
+    disabled: bool,
+    busy: bool,
+}
+
+/// The buttons at the foot, sharing the width, the safe choice first and the main one last. Its words name what it does.
+export component DialogButtons inherits HorizontalLayout {
+    in property <[DialogButtonData]> buttons;
+    callback chosen(int);
+    spacing: 8px;
+    for button[index] in root.buttons: Button {
+        wide: true;
+        size: 42px;
+        text: button.text;
+        kind: button.danger ? ButtonKind.danger : button.main ? ButtonKind.primary : ButtonKind.quiet;
+        enabled: !button.disabled && !button.busy;
+        busy: button.busy;
+        clicked => { root.chosen(index); }
+    }
+}

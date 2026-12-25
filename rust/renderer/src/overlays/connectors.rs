@@ -61,7 +61,7 @@ fn draw_dot(state: &mut SkiaState, canvas: &Canvas, point: (f64, f64), radius: f
     let color = if filled {
         state.sel_color(1.0)
     } else {
-        skia_safe::Color4f::new(1.0, 1.0, 1.0, 1.0)
+        state.handle_fill()
     };
     state.paints.aux_fill.set_color4f(color, None);
     canvas.draw_circle(

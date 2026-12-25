@@ -15,6 +15,7 @@ pub mod issues;
 pub mod layout_outlines;
 pub mod measurement;
 pub mod node_edit;
+pub mod node_look;
 pub mod outline;
 pub mod pen;
 pub mod pixel_grid;
@@ -55,7 +56,9 @@ pub fn render_overlays_layer(
     state.show_rulers = screen.show_rulers;
     state.edit_handles = screen.edit_handles;
     state.page_color = screen.page_color.clone();
-    state.selection_theme = screen.selection_theme.clone();
+    state.selection_theme = screen.selection_theme.clone().on_page(&screen.page_color);
+    let handle_fill = state.handle_fill();
+    state.paints.pen_vertex_fill.set_color4f(handle_fill, None);
     state.ruler_theme = screen.ruler_theme.clone();
     state.use_document_color_space(Some(&graph.document_color_space));
     state.world_viewport = crate::Viewport {

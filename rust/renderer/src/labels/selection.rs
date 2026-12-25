@@ -36,6 +36,10 @@ fn draw_size_pill(
     color: Color4f,
     text_color: Color4f,
 ) {
+    if state.selection_theme.look.is_some() {
+        crate::overlays::node_look::draw_pill(state, canvas, text, x, y);
+        return;
+    }
     let Some(font) = size_font(state) else {
         return;
     };

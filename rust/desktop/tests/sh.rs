@@ -35,9 +35,20 @@ fn lane_sh_shell_parity_end_to_end() {
     );
     let sel = pairdraw_desktop::render::selection_theme();
     assert!(
-        sel.color.r > 0.95 && sel.color.g < 0.45 && sel.color.b < 0.25,
-        "canvas selection outline must use Pairdraw orange, got {:?}",
+        sel.color.r < 0.1 && sel.color.g < 0.1 && sel.color.b < 0.1,
+        "the selection on a light page is ink, got {:?}",
         sel.color
+    );
+    let look = sel.look.expect("the own look of the selection");
+    assert!(
+        look.on_dark.0.r > 0.9,
+        "and light on a dark page, got {:?}",
+        look.on_dark.0
+    );
+    let held = look.accent;
+    assert!(
+        held.r > 0.95 && held.g < 0.45 && held.b < 0.25,
+        "the point a person holds must use Pairdraw orange, got {held:?}"
     );
 
     // 2. Slides tab is absent (ADR-007).

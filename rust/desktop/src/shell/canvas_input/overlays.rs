@@ -39,6 +39,7 @@ impl App {
             .editor
             .image_edit_state()
             .map(|(node_id, index)| ImageEdit { node_id, index });
+        overlays.held_corner = gesture.held_corner().map(|(x, y)| Vec2 { x, y });
         overlays.connector_target = gesture
             .connector_target()
             .map(|(node_id, magnet)| ConnectorTarget { node_id, magnet });

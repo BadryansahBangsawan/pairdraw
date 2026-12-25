@@ -13,6 +13,7 @@ use scene_graph::types::{JsString, SceneNode};
 use skia_safe::{Canvas, Rect};
 
 use crate::SkiaState;
+use crate::overlays::node_look;
 use crate::overlays::outline::{viewport_matrix, with_screen_stroke};
 use crate::overlays::state::ScreenOverlays;
 
@@ -115,7 +116,7 @@ fn rotation_handle_layout(
 /// `drawHandle` (`selection.ts:404`): a white square with the selection stroke around it, half
 /// `HANDLE_HALF_SIZE` wide in node space.
 pub fn draw_handle(state: &mut SkiaState, canvas: &Canvas, x: f64, y: f64) {
-    state.paints.aux_fill.set_color(skia_safe::Color::WHITE);
+    state.paints.aux_fill.set_color4f(state.handle_fill(), None);
     let s = HANDLE_HALF_SIZE / state.zoom;
     let rect = Rect::new(
         (x - s) as f32,
@@ -129,7 +130,7 @@ pub fn draw_handle(state: &mut SkiaState, canvas: &Canvas, x: f64, y: f64) {
 
 /// `drawHandleScreenSpace` (`selection.ts:412`): the same square, its size in screen pixels.
 fn draw_handle_screen_space(state: &mut SkiaState, canvas: &Canvas, x: f64, y: f64) {
-    state.paints.aux_fill.set_color(skia_safe::Color::WHITE);
+    state.paints.aux_fill.set_color4f(state.handle_fill(), None);
     let rect = Rect::new(
         (x - HANDLE_HALF_SIZE) as f32,
         (y - HANDLE_HALF_SIZE) as f32,
@@ -209,6 +210,13 @@ fn with_node_bounds(
     canvas.restore();
 }
 
+/// The own look's outline of a layer.
+fn draw_own_outline(state: &SkiaState, canvas: &Canvas, node: &SceneNode, matrix: &[f64; 9]) {
+    with_node_bounds(canvas, matrix, node, |_, _, width, height| {
+        node_look::draw_outline(state, canvas, width, height, node_look::outline_radii(node));
+    });
+}
+
 /// `drawNodeSelection(r, canvas, node, rotation, graph, preview)` (`selection.ts:326`).
 pub fn draw_node_selection(
     state: &mut SkiaState,
@@ -216,6 +224,7 @@ pub fn draw_node_selection(
     node: &SceneNode,
     graph: &Graph,
     preview: Option<crate::RotationPreview<'_>>,
+    held: Option<(f64, f64)>,
 ) {
     let matrix = crate::overlays::outline::screen_matrix(
         graph,
@@ -225,6 +234,20 @@ pub fn draw_node_selection(
         state.pan_y,
         state.zoom,
     );
+    if state.selection_theme.look.is_some() {
+        draw_own_outline(state, canvas, node, &matrix);
+        let id = node.id.value();
+        let (width, height) = (num(&node.width), num(&node.height));
+        if state.edit_handles
+            && id.is_some_and(|id| graph.takes_own_size(id))
+            && has_transform_handles(width * state.zoom, height * state.zoom)
+        {
+            let points = [(0.0, 0.0), (width, 0.0), (width, height), (0.0, height)]
+                .map(|(x, y)| map_point(&matrix, x, y));
+            node_look::draw_nodes(state, canvas, &points, &matrix, held);
+        }
+        return;
+    }
     with_node_bounds(canvas, &matrix, node, |x1, y1, x2, y2| {
         canvas.draw_rect(
             Rect::new(x1 as f32, y1 as f32, x2 as f32, y2 as f32),
@@ -265,6 +288,10 @@ pub fn draw_node_outline(
         state.pan_y,
         state.zoom,
     );
+    if state.selection_theme.look.is_some() {
+        draw_own_outline(state, canvas, node, &matrix);
+        return;
+    }
     with_node_bounds(canvas, &matrix, node, |x1, y1, x2, y2| {
         canvas.draw_rect(
             Rect::new(x1 as f32, y1 as f32, x2 as f32, y2 as f32),
@@ -284,7 +311,7 @@ fn draw_text_path_selection(
     preview: Option<crate::RotationPreview<'_>>,
 ) {
     let Some((box_, sampled, start_arc)) = crate::text_path::selection_path(node) else {
-        draw_node_selection(state, canvas, node, graph, preview);
+        draw_node_selection(state, canvas, node, graph, preview, None);
         return;
     };
     let matrix = crate::overlays::outline::screen_matrix(
@@ -365,6 +392,15 @@ fn draw_text_path_selection(
     canvas.restore();
 }
 
+/// The held corner on the screen.
+fn held_point(state: &SkiaState, overlays: &ScreenOverlays) -> Option<(f64, f64)> {
+    let view = viewport_matrix(state.pan_x, state.pan_y, state.zoom);
+    overlays
+        .held_corner
+        .as_ref()
+        .map(|point| map_point(&view, point.x, point.y))
+}
+
 /// `drawGroupBounds(r, canvas, nodes, graph, preview)` (`selection.ts:367`).
 pub fn draw_group_bounds(
     state: &mut SkiaState,
@@ -372,6 +408,7 @@ pub fn draw_group_bounds(
     nodes: &[&SceneNode],
     graph: &Graph,
     preview: Option<crate::RotationPreview<'_>>,
+    held: Option<(f64, f64)>,
 ) {
     let bounds: Vec<Bounds> = nodes
         .iter()
@@ -381,6 +418,19 @@ pub fn draw_group_bounds(
     let view = viewport_matrix(state.pan_x, state.pan_y, state.zoom);
     let (min_x, min_y) = map_point(&view, union.x, union.y);
     let (max_x, max_y) = map_point(&view, union.x + union.width, union.y + union.height);
+    // The own look has no box around the layers: their outlines and the four nodes say it.
+    if state.selection_theme.look.is_some() {
+        if has_transform_handles(max_x - min_x, max_y - min_y) {
+            let points = [
+                (min_x, min_y),
+                (max_x, min_y),
+                (max_x, max_y),
+                (min_x, max_y),
+            ];
+            node_look::draw_nodes(state, canvas, &points, &view, held);
+        }
+        return;
+    }
     let color = state.sel_color(SELECTION_DASH_ALPHA);
     state.paints.aux_stroke.set_stroke_width(1.0);
     state.paints.aux_stroke.set_color4f(color, None);
@@ -447,7 +497,8 @@ fn draw_single_selection(
             );
         }
     } else {
-        draw_node_selection(state, canvas, node, graph, preview);
+        let held = held_point(state, overlays);
+        draw_node_selection(state, canvas, node, graph, preview, held);
         crate::labels::selection::draw_selection_labels(
             state,
             canvas,
@@ -512,7 +563,8 @@ pub fn draw_selection(
     if nodes.is_empty() {
         return;
     }
-    draw_group_bounds(state, canvas, &nodes, graph, preview);
+    let held = held_point(state, overlays);
+    draw_group_bounds(state, canvas, &nodes, graph, preview, held);
     crate::labels::selection::draw_selection_labels(
         state,
         canvas,

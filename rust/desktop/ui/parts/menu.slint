@@ -1,0 +1,293 @@
+// What opens over the rest: the card of a menu or a popover, a menu with its rows, and the field that opens one.
+
+import { Theme, Type, Radius, Space, Shadow, Motion } from "../theme.slint";
+import { Num, SelectKeys } from "../number-field.slint";
+import { DialogKeys } from "../dialog-keys.slint";
+import { Press, BodyText, StrongText, SmallText, Glyph, Line } from "base.slint";
+import { FieldSurface } from "field.slint";
+
+/// The surface of a menu, a popover and a tooltip with content. It stops the pointer, so nothing under it reacts.
+export component FloatingCard inherits Rectangle {
+    border-radius: Radius.menu;
+    border-width: 1px;
+    border-color: Theme.line;
+    background: Theme.panel;
+    drop-shadow-color: Shadow.menu-color;
+    drop-shadow-blur: Shadow.menu-blur;
+    drop-shadow-offset-y: Shadow.menu-y;
+    TouchArea { }
+    @children
+}
+
+/// One row of a menu. In a `Menu` the menu makes them; alone it fits a popover's own list.
+export component MenuRow inherits Press {
+    in property <string> text;
+    in property <image> icon;
+    in property <string> shortcut;
+    /// A tick after the row: this is the one that holds.
+    in property <bool> ticked;
+    /// It opens another menu.
+    in property <bool> submenu;
+    in property <bool> danger;
+    /// The keyboard is on it, or its submenu is open.
+    in property <bool> active;
+    /// Rows without an icon keep the room of one, so the words of a menu line up.
+    in property <bool> icon-room: true;
+    property <color> ink: !root.enabled ? Theme.disabled : root.danger ? Theme.danger-text : Theme.ink;
+    label: root.text;
+    tab-stop: false;
+    height: 34px;
+    min-width: 120px;
+    preferred-width: words.preferred-width;
+    border-radius: Radius.menu-row;
+    background: (root.hovered || root.active) && root.enabled ? Theme.inset : transparent;
+    accessible-role: list-item;
+    accessible-item-selected: root.ticked;
+    accessible-expandable: root.submenu;
+    words := HorizontalLayout {
+        padding-left: 10px;
+        padding-right: 10px;
+        spacing: 10px;
+        if root.icon.width > 0 || root.icon-room: VerticalLayout {
+            alignment: center;
+            Glyph { size: 15px; source: root.icon; ink: root.danger || !root.enabled ? root.ink : Theme.ink-2; }
+        }
+        BodyText {
+            horizontal-stretch: 1;
+            text: root.text;
+            font-weight: (root.hovered || root.active) && root.enabled ? Theme.weight-semibold : Theme.weight-regular;
+            color: root.ink;
+        }
+        if root.shortcut != "": SmallText { text: root.shortcut; color: root.enabled ? Theme.ink-2 : Theme.disabled; }
+        if root.ticked: VerticalLayout { alignment: center; Glyph { size: 14px; source: @image-url("../icons/check.svg"); ink: root.ink; } }
+        if root.submenu: VerticalLayout { alignment: center; Glyph { size: 13px; source: @image-url("../icons/chevron-right.svg"); } }
+    }
+}
+
+export struct MenuItemData {
+    text: string,
+    icon: image,
+    shortcut: string,
+    ticked: bool,
+    submenu: bool,
+    danger: bool,
+    disabled: bool,
+    /// A line instead of a row; everything else is empty.
+    separator: bool,
+}
+
+/// A menu of rows. It takes the keyboard when it opens: the arrows go round, Enter chooses, Right opens a submenu and
+/// Escape or Left says `dismiss`. The owner places it, for example in a `Popover` with `bare`.
+export component Menu inherits FloatingCard {
+    in property <[MenuItemData]> items;
+    in property <string> label;
+    /// 0 for as wide as its longest row.
+    in property <length> card-width;
+    in property <length> least-width: 180px;
+    in property <bool> takes-focus: true;
+    /// No row has an icon.
+    in property <bool> no-icons;
+    /// Its submenu is open at this row.
+    in property <int> open-row: -1;
+    /// The row the keyboard or the pointer is on.
+    in-out property <int> current: -1;
+    callback chosen(int);
+    /// The row's submenu is wanted, at the row's right edge.
+    callback open-submenu(int, length, length);
+    callback dismiss();
+    public function take-focus() { keys.focus(); }
+    pure function free(index: int) -> bool {
+        return index >= 0 && index < root.items.length && !root.items[index].separator && !root.items[index].disabled;
+    }
+    /// The next row that can be chosen; a menu has at most three in a row that cannot.
+    function move(by: int) {
+        root.current = root.next(root.current < 0 && by < 0 ? root.items.length : root.current, by, 0);
+    }
+    pure function next(from: int, by: int, tried: int) -> int {
+        return root.free(root.wrap(from + by)) ? root.wrap(from + by)
+            : root.free(root.wrap(from + 2 * by)) ? root.wrap(from + 2 * by)
+            : root.free(root.wrap(from + 3 * by)) ? root.wrap(from + 3 * by)
+            : root.free(root.wrap(from + 4 * by)) ? root.wrap(from + 4 * by) : max(0, min(from, root.items.length - 1));
+    }
+    pure function wrap(index: int) -> int {
+        return root.items.length == 0 ? -1 : mod(index + root.items.length * 4, root.items.length);
+    }
+    width: root.card-width > 0px ? root.card-width : max(root.least-width, rows.preferred-width);
+    height: rows.preferred-height;
+    accessible-role: list;
+    accessible-label: root.label;
+    keys := FocusScope {
+        focus-on-click: false;
+        init => { if (root.takes-focus) { self.focus(); } }
+        key-pressed(event) => {
+            if (event.text == Key.DownArrow) { root.move(1); return accept; }
+            if (event.text == Key.UpArrow) { root.move(-1); return accept; }
+            if (event.text == Key.Home) { root.current = root.next(-1, 1, 0); return accept; }
+            if (event.text == Key.End) { root.current = root.next(root.items.length, -1, 0); return accept; }
+            if (event.text == Key.Return || event.text == Key.Space || event.text == Key.RightArrow) {
+                if (root.free(root.current)) {
+                    if (root.items[root.current].submenu) {
+                        root.open-submenu(root.current, root.absolute-position.x + root.width, root.absolute-position.y);
+                    } else if (event.text != Key.RightArrow) {
+                        root.chosen(root.current);
+                    }
+                }
+                return accept;
+            }
+            if (event.text == Key.Escape || event.text == Key.LeftArrow || event.text == Key.Tab || event.text == Key.Backtab) { root.dismiss(); return accept; }
+            reject
+        }
+    }
+    rows := VerticalLayout {
+        padding: Space.menu;
+        spacing: Space.row;
+        for item[index] in root.items: Rectangle {
+            height: item.separator ? 9px : 34px;
+            if item.separator: Line { x: 10px; width: parent.width - 20px; }
+            if !item.separator: row := MenuRow {
+                text: item.text;
+                icon: item.icon;
+                icon-room: !root.no-icons;
+                shortcut: item.shortcut;
+                ticked: item.ticked;
+                submenu: item.submenu;
+                danger: item.danger;
+                enabled: !item.disabled;
+                active: index == root.current || index == root.open-row;
+                changed hovered => {
+                    if (self.hovered) {
+                        root.current = index;
+                        if (item.submenu) { root.open-submenu(index, root.absolute-position.x + root.width, self.absolute-position.y); }
+                    }
+                }
+                clicked => {
+                    if (item.submenu) {
+                        root.open-submenu(index, root.absolute-position.x + root.width, self.absolute-position.y);
+                    } else {
+                        root.chosen(index);
+                    }
+                }
+            }
+        }
+    }
+}
+
+/// A card that opens at a control and stays inside the window: under it, or over it where there is no room. It fills
+/// the window; a click beside the card and Escape say `dismiss`. `bare` leaves the card to the content, as with a `Menu`.
+export component Popover inherits Rectangle {
+    in property <string> label;
+    /// The control it belongs to, in window coordinates; a width and height of 0 is a point (a context menu).
+    in property <length> anchor-x;
+    in property <length> anchor-y;
+    in property <length> anchor-width;
+    in property <length> anchor-height;
+    /// Beside the control, to the left: from the properties panel.
+    in property <bool> beside;
+    /// Lined up with the control's right edge.
+    in property <bool> from-end;
+    in property <length> card-width: 280px;
+    /// 0 for as high as its content.
+    in property <length> card-height;
+    in property <bool> bare;
+    in property <length> gap: 8px;
+    in property <length> pad: Space.menu;
+    in property <length> spacing: Space.row;
+    callback dismiss();
+    public function take-focus() { keys.focus(); }
+    property <length> high: root.card-height > 0px ? root.card-height : min(content.preferred-height, root.height - 16px);
+    property <length> below: root.anchor-y + root.anchor-height + root.gap;
+    accessible-role: AccessibleRole.none;
+    TouchArea {
+        clicked => { root.dismiss(); }
+        scroll-event(event) => { accept }
+    }
+    keys := DialogKeys {
+        init => { if (!root.bare) { self.focus(); } }
+        other(event) => {
+            if (event.text == Key.Escape) { root.dismiss(); return accept; }
+            reject
+        }
+        Rectangle {
+            width: root.card-width;
+            height: root.high;
+            x: clamp(root.beside ? root.anchor-x - self.width - root.gap : root.from-end ? root.anchor-x + root.anchor-width - self.width : root.anchor-x,
+                8px, max(8px, root.width - self.width - 8px));
+            y: root.beside ? clamp(root.anchor-y, 8px, max(8px, root.height - self.height - 8px))
+                : root.below + self.height <= root.height - 8px ? root.below
+                : root.anchor-y - root.gap - self.height >= 8px ? root.anchor-y - root.gap - self.height
+                : max(8px, root.height - self.height - 8px);
+            accessible-role: groupbox;
+            accessible-label: root.label;
+            if !root.bare: FloatingCard { }
+            content := VerticalLayout {
+                padding: root.bare ? 0px : root.pad;
+                spacing: root.spacing;
+                @children
+            }
+        }
+    }
+}
+
+/// The field that opens a list: the value and an arrow. `open` gives its place in the window; the shell's menu or a
+/// `Popover` answers. Enter, Space and the arrows open it, and it takes the focus back when the list closes.
+export component Select inherits FieldSurface {
+    in property <string> label;
+    in property <string> value;
+    in property <image> icon;
+    /// The value is none the list offers.
+    in property <bool> placeholder;
+    /// The list is open.
+    in property <bool> expanded;
+    /// The value in its own font face, for a font.
+    in property <string> face: Theme.font-ui;
+    in property <length> size: 38px;
+    callback open(length, length, length);
+    height: root.size;
+    min-width: 60px;
+    focused: root.expanded || keys.has-focus || tab.has-focus;
+    hovered: touch.has-hover;
+    accessible-role: combobox;
+    accessible-label: root.label;
+    accessible-value: root.value;
+    accessible-enabled: root.enabled;
+    accessible-expandable: true;
+    accessible-expanded: root.expanded;
+    accessible-action-default => { root.choose(); }
+    function choose() {
+        if (root.enabled) {
+            root.open(root.absolute-position.x, root.absolute-position.y, root.width);
+            keys.asked();
+        }
+    }
+    keys := SelectKeys { open => { root.choose(); } }
+    tab := FocusScope {
+        enabled: root.enabled;
+        focus-on-click: false;
+        key-pressed(event) => {
+            if (event.modifiers.control || event.modifiers.meta || event.modifiers.alt) { return reject; }
+            if (event.text == Key.Return || event.text == Key.Space || event.text == Key.UpArrow || event.text == Key.DownArrow) {
+                root.choose();
+                return accept;
+            }
+            reject
+        }
+    }
+    HorizontalLayout {
+        padding-left: 12px;
+        padding-right: 12px;
+        spacing: 9px;
+        if root.icon.width > 0: VerticalLayout { alignment: center; Glyph { size: 15px; source: root.icon; } }
+        StrongText {
+            horizontal-stretch: 1;
+            text: root.value;
+            font-family: root.face;
+            color: !root.enabled ? Theme.disabled : root.placeholder ? Theme.ink-2 : Theme.ink;
+        }
+        VerticalLayout { alignment: center; Glyph { size: 14px; source: @image-url("../icons/chevron-down.svg"); ink: root.enabled ? Theme.ink-2 : Theme.disabled; } }
+    }
+    touch := TouchArea {
+        enabled: root.enabled;
+        mouse-cursor: pointer;
+        clicked => { root.choose(); }
+    }
+}

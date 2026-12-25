@@ -1,0 +1,222 @@
+// What floats over the canvas: islands along the top and the bottom, panels at the sides, and the dock of tools.
+
+import { Theme, Type, Radius, Space, Shadow, Motion } from "../theme.slint";
+import { Press, BodyText, StrongText, SmallText, Glyph, Line } from "base.slint";
+
+/// A pill over the canvas: tabs, document actions, search, zoom. Its children stand in a row, centred. `dark` is
+/// the agents' island. It stops the pointer, so the canvas under it does not react.
+export component Island inherits Rectangle {
+    in property <bool> dark;
+    in property <string> label;
+    in property <length> size: 48px;
+    in property <length> pad-left: 8px;
+    in property <length> pad-right: 8px;
+    in property <length> spacing: 6px;
+    /// The bar at the selection: a deeper shadow, 44 high.
+    in property <bool> raised;
+    width: row.preferred-width;
+    height: root.size;
+    border-radius: root.size / 2;
+    background: root.dark ? Theme.dock : Theme.panel;
+    drop-shadow-color: root.raised ? Shadow.bar-color : root.dark ? transparent : Shadow.island-color;
+    drop-shadow-blur: root.raised ? Shadow.bar-blur : Shadow.island-blur;
+    drop-shadow-offset-y: root.raised ? Shadow.bar-y : Shadow.island-y;
+    accessible-role: groupbox;
+    accessible-label: root.label;
+    TouchArea { }
+    row := HorizontalLayout {
+        padding-left: root.pad-left;
+        padding-right: root.pad-right;
+        padding-top: (root.size - 34px) / 2;
+        padding-bottom: self.padding-top;
+        spacing: root.spacing;
+        @children
+    }
+}
+
+/// A panel over the canvas, as high as its owner says. `pad` is 8 for lists and 14 for properties; content that
+/// scrolls gives `pad: 0px` and brings its own.
+export component FloatingPanel inherits Rectangle {
+    in property <string> label;
+    in property <length> pad: Space.panel;
+    in property <length> spacing: 8px;
+    border-radius: Radius.panel;
+    background: Theme.panel;
+    drop-shadow-color: Shadow.island-color;
+    drop-shadow-blur: Shadow.island-blur;
+    drop-shadow-offset-y: Shadow.island-y;
+    accessible-role: groupbox;
+    accessible-label: root.label;
+    TouchArea { scroll-event(event) => { accept } }
+    Rectangle {
+        border-radius: Radius.panel;
+        clip: true;
+        VerticalLayout {
+            padding: root.pad;
+            spacing: root.spacing;
+            @children
+        }
+    }
+}
+
+export struct PanelTabData {
+    text: string,
+    icon: image,
+    /// Something new is behind it.
+    dot: bool,
+}
+
+/// The tabs of the left panel: icons, and the chosen one with its word. The arrows go from one to the next.
+export component PanelTabs inherits HorizontalLayout {
+    in property <[PanelTabData]> tabs;
+    in property <int> selected;
+    in property <string> label;
+    callback chosen(int);
+    height: 34px;
+    alignment: space-between;
+    accessible-role: tab-list;
+    accessible-label: root.label;
+    for tab[index] in root.tabs: entry := Press {
+        property <bool> on: index == root.selected;
+        label: tab.text;
+        tip: self.on ? "" : tab.text;
+        tip-side: "bottom";
+        ring: 2px;
+        width: self.on ? words.preferred-width : 34px;
+        border-radius: self.height / 2;
+        background: self.on ? Theme.ink : self.hovered ? Theme.inset : transparent;
+        accessible-role: AccessibleRole.tab;
+        accessible-item-selectable: true;
+        accessible-item-selected: self.on;
+        accessible-item-index: index;
+        accessible-item-count: root.tabs.length;
+        clicked => { root.chosen(index); }
+        words := HorizontalLayout {
+            x: 0px;
+            padding-left: entry.on ? 11px : 9px;
+            padding-right: entry.on ? 13px : 9px;
+            spacing: 7px;
+            VerticalLayout { alignment: center; Glyph { size: 16px; source: tab.icon; ink: entry.on ? Theme.on-ink : entry.hovered ? Theme.ink : Theme.ink-2; } }
+            if entry.on: StrongText { text: tab.text; color: Theme.on-ink; }
+        }
+        if tab.dot && !entry.on: Rectangle { x: 23px; y: 6px; width: 7px; height: 7px; border-radius: self.height / 2; background: Theme.accent; }
+    }
+}
+
+/// A tab in the island of documents, 34 high; `unsaved` is the accent's dot after the name.
+export component IslandTab inherits Press {
+    in property <string> text;
+    in property <bool> on;
+    in property <bool> unsaved;
+    in property <length> longest: 180px;
+    label: root.text;
+    width: words.preferred-width;
+    height: 34px;
+    border-radius: self.height / 2;
+    background: root.on ? Theme.inset : root.hovered ? Theme.inset.with-alpha(0.6) : transparent;
+    accessible-role: AccessibleRole.tab;
+    accessible-item-selectable: true;
+    accessible-item-selected: root.on;
+    words := HorizontalLayout {
+        padding-left: 12px;
+        padding-right: root.unsaved ? 10px : 12px;
+        spacing: 8px;
+        BodyText {
+            max-width: root.longest;
+            text: root.text;
+            font-weight: root.on ? Theme.weight-semibold : Theme.weight-regular;
+            color: root.on || root.hovered ? Theme.ink : Theme.ink-2;
+        }
+        if root.unsaved: VerticalLayout { alignment: center; Rectangle { width: 7px; height: 7px; border-radius: self.height / 2; background: Theme.accent; } }
+        @children
+    }
+}
+
+/// The dock of tools, dark in both themes: `DockButton`s, a `DockLine`, then `DockMode`s. 54 high in the editor, 74 on the
+/// home screen (`size`).
+export component Dock inherits Rectangle {
+    in property <string> label;
+    in property <length> size: 54px;
+    in property <length> spacing: 2px;
+    width: row.preferred-width;
+    height: root.size;
+    border-radius: root.size / 2;
+    background: Theme.dock;
+    accessible-role: groupbox;
+    accessible-label: root.label;
+    TouchArea { }
+    row := HorizontalLayout {
+        padding: 6px;
+        spacing: root.spacing;
+        @children
+    }
+}
+
+/// A tool: 42 round, the accent when it is the active one. `has-more` marks a tool with others behind it, which
+/// a long press or the secondary button asks for with `more`.
+export component DockButton inherits Press {
+    in property <image> icon;
+    in property <bool> on;
+    in property <string> shortcut;
+    in property <bool> has-more;
+    callback more(length, length);
+    tip: root.shortcut == "" ? root.label : root.label + "  " + root.shortcut;
+    width: 42px;
+    height: 42px;
+    border-radius: self.height / 2;
+    ring: 2px;
+    background: !root.enabled ? transparent : root.on ? Theme.accent : root.hovered ? Theme.dock-2 : transparent;
+    accessible-checkable: true;
+    accessible-checked: root.on;
+    context(x, y) => { if (root.has-more) { root.more(root.absolute-position.x, root.absolute-position.y); } }
+    animate background { duration: Motion.press; }
+    Glyph { size: 19px; source: root.icon; ink: !root.enabled ? Theme.on-dock-2.with-alpha(0.5) : root.on ? Theme.on-accent : Theme.on-dock; }
+    if root.has-more: Rectangle { x: 32px; y: 32px; width: 4px; height: 4px; border-radius: self.height / 2; background: root.on ? Theme.on-accent : Theme.on-dock-2; }
+    Timer {
+        interval: 450ms;
+        running: root.has-more && root.down;
+        triggered => { self.running = false; root.more(root.absolute-position.x, root.absolute-position.y); }
+    }
+}
+
+/// The line between the tools and the modes.
+export component DockLine inherits VerticalLayout {
+    in property <length> long: 24px;
+    width: 18px;
+    alignment: center;
+    HorizontalLayout { alignment: center; Rectangle { width: 1px; height: root.long; background: Theme.dock-line; } }
+}
+
+/// A mode of the editor (`Design`, `Prototype`, `Code`) or a view of the home screen (`Recent`): words on the dock.
+export component DockMode inherits Press {
+    in property <string> text;
+    in property <bool> on;
+    in property <length> size: 38px;
+    label: root.text;
+    ring: 2px;
+    preferred-width: words.preferred-width;
+    max-width: words.preferred-width;
+    min-height: root.size;
+    border-radius: root.size / 2;
+    accessible-role: AccessibleRole.tab;
+    accessible-item-selectable: true;
+    accessible-item-selected: root.on;
+    // The dock gives it the height of a tool; the pill keeps its own in the middle of that.
+    Rectangle {
+        height: root.size;
+        border-radius: self.height / 2;
+        background: root.on ? Theme.dock-2 : root.hovered ? Theme.dock-2.with-alpha(0.5) : transparent;
+        animate background { duration: Motion.press; }
+    }
+    words := HorizontalLayout {
+        padding-left: root.size > 40px ? 17px : 12px;
+        padding-right: self.padding-left;
+        BodyText {
+            text: root.text;
+            horizontal-alignment: center;
+            font-size: root.size > 40px ? Type.row : Type.body;
+            font-weight: root.on ? Theme.weight-semibold : Theme.weight-regular;
+            color: root.on || root.hovered ? Theme.on-dock : Theme.on-dock-2;
+        }
+    }
+}

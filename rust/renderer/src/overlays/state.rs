@@ -287,6 +287,8 @@ pub struct ScreenOverlays {
     pub layout_spacing: Option<LayoutSpacing>,
     pub shape_handle_hover: Option<ShapeHandleHover>,
     pub connector_target: Option<ConnectorTarget>,
+    /// Where the pointer is while it drags a corner of the selection, in canvas coordinates; only the own look shows it.
+    pub held_corner: Option<Vec2>,
 }
 
 impl ScreenOverlays {

@@ -1,0 +1,240 @@
+// Choices: a switch, a checkbox, segments, chips and the slider.
+
+import { Theme, Type, Radius, Motion } from "../theme.slint";
+import { Press, StrongText, Glyph, FocusEdge } from "base.slint";
+
+/// On or off at once: ink with the accent's knob when on. `mixed` stands for several layers that differ. The words
+/// stand beside it; `label` is its name.
+export component Switch inherits Press {
+    in property <bool> checked;
+    in property <bool> mixed;
+    callback toggled(bool);
+    width: 40px;
+    height: 24px;
+    border-radius: self.height / 2;
+    border-width: root.checked && root.enabled ? 0px : 1px;
+    border-color: root.enabled ? Theme.control : Theme.line;
+    background: !root.enabled ? Theme.inset : root.checked ? Theme.ink : Theme.inset;
+    accessible-role: switch;
+    accessible-checkable: true;
+    accessible-checked: root.checked;
+    accessible-value: root.mixed ? "mixed" : "";
+    clicked => { root.toggled(!root.checked || root.mixed); }
+    animate background { duration: Motion.press; }
+    Rectangle {
+        x: root.mixed ? 11px : root.checked ? 19px : 3px;
+        y: root.mixed ? 10px : 3px;
+        width: 18px;
+        height: root.mixed ? 4px : 18px;
+        border-radius: self.height / 2;
+        background: !root.enabled ? Theme.disabled : root.checked && !root.mixed ? Theme.accent : root.hovered ? Theme.ink-2 : Theme.control;
+        accessible-role: AccessibleRole.none;
+        animate x { duration: Motion.press; easing: ease-out; }
+    }
+}
+
+/// The tick alone. A row that is pressed as a whole is a `CheckRow`.
+export component Checkbox inherits Press {
+    in property <bool> checked;
+    in property <bool> mixed;
+    callback toggled(bool);
+    width: 22px;
+    height: 22px;
+    border-radius: Radius.check;
+    border-width: (root.checked || root.mixed) && root.enabled ? 0px : 2px;
+    border-color: root.enabled ? Theme.control : Theme.disabled;
+    background: root.enabled && (root.checked || root.mixed) ? Theme.ink : root.hovered ? Theme.selected : transparent;
+    accessible-role: checkbox;
+    accessible-checkable: true;
+    accessible-checked: root.checked;
+    clicked => { root.toggled(!root.checked); }
+    if root.checked || root.mixed: Glyph {
+        size: 14px;
+        source: root.mixed ? @image-url("../icons/minus.svg") : @image-url("../icons/check.svg");
+        ink: root.enabled ? Theme.on-ink : Theme.disabled;
+    }
+}
+
+/// One choice of a `Segments`: words, or an icon with its name.
+export struct SegmentData {
+    text: string,
+    icon: image,
+    /// The name of an icon; the words say it themselves.
+    label: string,
+    disabled: bool,
+}
+
+/// Two to four choices of which one holds. The arrows move the choice; Tab reaches the whole of it once.
+export component Segments inherits Rectangle {
+    in property <[SegmentData]> items;
+    /// The one that holds; -1 for none, as with several layers that differ.
+    in property <int> selected;
+    in property <string> label;
+    in property <bool> enabled: true;
+    /// 36 in a panel, 34 and 28 beside a heading.
+    in property <length> size: 36px;
+    /// Each choice as wide as it is high, for icons beside a heading; off they share the width.
+    in property <bool> compact;
+    callback chosen(int);
+    height: root.size;
+    min-width: root.items.length * (root.compact ? root.size - 6px : 30px) + 6px;
+    preferred-width: root.compact ? self.min-width : 200px;
+    max-width: root.compact ? self.min-width : 100000px;
+    border-radius: root.size / 2;
+    background: Theme.inset;
+    accessible-role: radio-group;
+    accessible-label: root.label;
+    function move(by: int) {
+        root.pick(clamp(root.selected + by, 0, root.items.length - 1));
+    }
+    function pick(index: int) {
+        if (root.enabled && index != root.selected && index >= 0 && !root.items[index].disabled) { root.chosen(index); }
+    }
+    keys := FocusScope {
+        enabled: root.enabled;
+        focus-on-click: false;
+        key-pressed(event) => {
+            if (event.modifiers.control || event.modifiers.meta || event.modifiers.alt) { return reject; }
+            if (event.text == Key.LeftArrow || event.text == Key.UpArrow) { root.move(-1); return accept; }
+            if (event.text == Key.RightArrow || event.text == Key.DownArrow) { root.move(1); return accept; }
+            reject
+        }
+    }
+    HorizontalLayout {
+        padding: 3px;
+        for item[index] in root.items: choice := Press {
+            property <bool> on: index == root.selected;
+            horizontal-stretch: 1;
+            min-width: 0px;
+            preferred-width: 0px;
+            enabled: root.enabled && !item.disabled;
+            tab-stop: false;
+            label: item.label != "" ? item.label : item.text;
+            tip: item.icon.width > 0 ? item.label : "";
+            border-radius: self.height / 2;
+            background: self.on ? Theme.panel : transparent;
+            accessible-role: radio-button;
+            accessible-checkable: true;
+            accessible-checked: self.on;
+            clicked => { root.pick(index); }
+            if item.icon.width > 0: Glyph {
+                size: root.size > 30px ? 15px : 13px;
+                source: item.icon;
+                ink: !choice.enabled ? Theme.disabled : choice.on || choice.hovered ? Theme.ink : Theme.ink-2;
+            }
+            if item.icon.width <= 0: StrongText {
+                width: parent.width - 8px;
+                text: item.text;
+                horizontal-alignment: center;
+                font-size: Type.small;
+                color: !choice.enabled ? Theme.disabled : choice.on || choice.hovered ? Theme.ink : Theme.ink-2;
+            }
+        }
+    }
+    if keys.has-focus: FocusEdge { corner: root.border-radius; }
+}
+
+/// A filter, or a property to add (`Stroke`, `Effect`): a small pill. `on` fills it with ink.
+export component Chip inherits Press {
+    in property <string> text;
+    in property <image> icon;
+    in property <bool> on;
+    /// It is a filter that stays on, not a button.
+    in property <bool> toggle: true;
+    in property <string> count;
+    property <color> ink: !root.enabled ? Theme.disabled : root.on ? Theme.on-ink : Theme.ink;
+    label: root.text;
+    width: words.preferred-width;
+    height: 32px;
+    border-radius: self.height / 2;
+    background: root.on ? (root.hovered ? Theme.ink-hover : Theme.ink) : root.hovered ? Theme.selected : Theme.inset;
+    accessible-role: button;
+    accessible-checkable: root.toggle;
+    accessible-checked: root.on;
+    animate background { duration: Motion.press; }
+    words := HorizontalLayout {
+        padding-left: root.icon.width > 0 ? 10px : 13px;
+        padding-right: 13px;
+        spacing: 6px;
+        if root.icon.width > 0: VerticalLayout {
+            alignment: center;
+            Glyph { size: 13px; source: root.icon; ink: root.on || !root.enabled ? root.ink : Theme.ink-2; }
+        }
+        StrongText { text: root.text; font-size: Type.small; color: root.ink; }
+        if root.count != "": StrongText { text: root.count; font-size: Type.small; color: root.on ? root.ink : Theme.ink-2; }
+    }
+}
+
+/// A value along a line. The arrows move it by `step`, with Shift by ten; `changing` says every value on the way,
+/// `settled` the one it was let go at.
+export component Slider inherits Rectangle {
+    in property <float> value;
+    in property <float> minimum: 0;
+    in property <float> maximum: 100;
+    in property <float> step: 1;
+    in property <string> label;
+    in property <bool> enabled: true;
+    callback changing(float);
+    callback settled(float);
+    property <float> part: root.maximum <= root.minimum ? 0 : clamp((root.value - root.minimum) / (root.maximum - root.minimum), 0, 1);
+    property <float> pointed;
+    min-width: 60px;
+    height: 20px;
+    accessible-role: slider;
+    accessible-label: root.label;
+    accessible-value: root.value;
+    accessible-value-minimum: root.minimum;
+    accessible-value-maximum: root.maximum;
+    accessible-value-step: root.step;
+    accessible-enabled: root.enabled;
+    accessible-action-increment => { root.nudge(root.step); }
+    accessible-action-decrement => { root.nudge(-root.step); }
+    accessible-action-set-value(text) => { if (root.enabled && text.is-float()) { root.settled(root.held(text.to-float())); } }
+    pure function held(value: float) -> float { return clamp(round(value / root.step) * root.step, root.minimum, root.maximum); }
+    function nudge(by: float) { if (root.enabled) { root.settled(root.held(root.value + by)); } }
+    pure function at(x: length) -> float {
+        return root.held(root.minimum + clamp((x - 10px) / max(1px, root.width - 20px), 0, 1) * (root.maximum - root.minimum));
+    }
+    keys := FocusScope {
+        enabled: root.enabled;
+        focus-on-click: false;
+        key-pressed(event) => {
+            if (event.modifiers.control || event.modifiers.meta || event.modifiers.alt) { return reject; }
+            if (event.text == Key.LeftArrow || event.text == Key.DownArrow) { root.nudge(event.modifiers.shift ? -10 * root.step : -root.step); return accept; }
+            if (event.text == Key.RightArrow || event.text == Key.UpArrow) { root.nudge(event.modifiers.shift ? 10 * root.step : root.step); return accept; }
+            if (event.text == Key.Home) { root.settled(root.minimum); return accept; }
+            if (event.text == Key.End) { root.settled(root.maximum); return accept; }
+            reject
+        }
+    }
+    Rectangle { x: 0px; width: 100%; height: 4px; border-radius: self.height / 2; background: Theme.inset; }
+    Rectangle { x: 0px; width: knob.x + 10px; height: 4px; border-radius: self.height / 2; background: root.enabled ? Theme.accent : Theme.disabled; }
+    knob := Rectangle {
+        x: root.part * (root.width - 20px);
+        width: 20px;
+        height: 20px;
+        border-radius: self.height / 2;
+        background: Theme.panel;
+        border-width: 3px;
+        border-color: root.enabled ? Theme.accent : Theme.disabled;
+        if keys.has-focus: FocusEdge { corner: 10px; thickness: 2px; }
+    }
+    touch := TouchArea {
+        enabled: root.enabled;
+        mouse-cursor: pointer;
+        pointer-event(event) => {
+            if (event.button == PointerEventButton.left && event.kind == PointerEventKind.down) {
+                root.pointed = root.at(self.mouse-x);
+                root.changing(root.pointed);
+            } else if (event.button == PointerEventButton.left && event.kind == PointerEventKind.up) {
+                root.settled(root.pointed);
+            }
+        }
+        moved => {
+            if (self.pressed) {
+                root.pointed = root.at(self.mouse-x);
+                root.changing(root.pointed);
+            }
+        }
+    }
+}

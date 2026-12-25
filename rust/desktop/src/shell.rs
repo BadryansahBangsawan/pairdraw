@@ -12,7 +12,7 @@ use ui_commands::{
     MenuLabels, ShortcutAction, ShortcutPlatform, ShortcutState, app_menu_schema, menu_checked,
     menu_disabled, platform_shortcut, profile_facts, resolve_shortcuts_with,
 };
-use ui_theme::accent::{AccentPreference, AccentTheme, resolve_accent_palette};
+use ui_theme::accent::{AccentPreference, AccentTheme, DEFAULT_ACCENT, resolve_accent_palette};
 use ui_theme::messages::{MessageValue, message};
 use ui_theme::theme::{AppTheme, ResolvedTheme};
 
@@ -228,40 +228,6 @@ pub fn parse_css_color(value: &str) -> Option<slint::Color> {
     ))
 }
 
-/// The outer layer with the widest blur of a CSS `box-shadow` list: `(color, y, blur)`.
-/// Slint draws one drop shadow, so the elevation keeps its dominant layer.
-pub fn dominant_shadow(value: &str) -> Option<(slint::Color, f32, f32)> {
-    let mut layers: Vec<String> = Vec::new();
-    let mut depth = 0;
-    let mut current = String::new();
-    for ch in value.chars() {
-        match ch {
-            '(' => depth += 1,
-            ')' => depth -= 1,
-            ',' if depth == 0 => {
-                layers.push(std::mem::take(&mut current));
-                continue;
-            }
-            _ => {}
-        }
-        current.push(ch);
-    }
-    layers.push(current);
-    layers
-        .iter()
-        .filter(|layer| !layer.trim_start().starts_with("inset"))
-        .filter_map(|layer| {
-            let color_at = layer.find("rgb").or_else(|| layer.find('#'))?;
-            let color = parse_css_color(&layer[color_at..])?;
-            let lengths: Vec<f32> = layer[..color_at]
-                .split_whitespace()
-                .filter_map(|part| part.trim_end_matches("px").parse::<f32>().ok())
-                .collect();
-            Some((color, *lengths.get(1)?, *lengths.get(2)?))
-        })
-        .max_by(|a, b| a.2.total_cmp(&b.2))
-}
-
 fn resolved_accent_theme(theme: ResolvedTheme) -> AccentTheme {
     match theme {
         ResolvedTheme::Dark => AccentTheme::Dark,
@@ -269,128 +235,49 @@ fn resolved_accent_theme(theme: ResolvedTheme) -> AccentTheme {
     }
 }
 
-/// Fills the window's `Theme` global from `ui-theme`'s tokens for `theme` and the accent.
+/// Tells the window's `Theme` global which theme and accent hold; the colours themselves are in
+/// `ui/theme.slint`. The canvas selection and the rulers follow.
 pub fn apply_theme(window: &MainWindow, theme: ResolvedTheme, accent: &AccentPreference) {
+    let global = window.global::<Theme>();
+    global.set_dark(theme == ResolvedTheme::Dark);
     let palette = resolve_accent_palette(accent, resolved_accent_theme(theme)).ok();
-    let token = |name: &str| -> slint::Color {
-        let accent_value = palette.as_ref().and_then(|palette| {
+    global.set_brand_accent(*accent == DEFAULT_ACCENT || palette.is_none());
+    if let Some(palette) = &palette {
+        let token = |name: &str| -> slint::Color {
             palette
                 .tokens
                 .iter()
                 .find(|(candidate, _)| *candidate == name)
-                .map(|(_, value)| value.clone())
-        });
-        accent_value
-            .as_deref()
-            .or_else(|| ui_theme::tokens::token(theme, name))
-            .and_then(parse_css_color)
-            .unwrap_or_default()
-    };
-    if let Some(palette) = &palette {
-        let color = |c: ui_theme::accent::Color| scene_graph::types::Color {
-            r: c.r,
-            g: c.g,
-            b: c.b,
-            a: c.a,
+                .and_then(|(_, value)| parse_css_color(value))
+                .unwrap_or_default()
         };
-        crate::render::set_selection_theme(pairdraw_renderer::SelectionTheme {
-            color: color(palette.selection.color),
-            foreground: color(palette.selection.foreground),
-        });
+        global.set_own_accent(token("--color-accent"));
+        global.set_own_accent_soft(token("--color-panel-selected-muted"));
+        global.set_own_accent_text(token("--color-primary"));
+        global.set_own_on_accent(token("--color-on-accent"));
     }
-    let sg_token = |name: &str| -> Option<scene_graph::types::Color> {
-        let c = ui_theme::tokens::token(theme, name).and_then(parse_css_color)?;
-        Some(scene_graph::types::Color {
-            r: f64::from(c.red()) / 255.0,
-            g: f64::from(c.green()) / 255.0,
-            b: f64::from(c.blue()) / 255.0,
-            a: f64::from(c.alpha()) / 255.0,
-        })
+    let scene_color = |c: slint::Color| scene_graph::types::Color {
+        r: f64::from(c.red()) / 255.0,
+        g: f64::from(c.green()) / 255.0,
+        b: f64::from(c.blue()) / 255.0,
+        a: f64::from(c.alpha()) / 255.0,
     };
-    if let (Some(background), Some(tick), Some(text)) = (
-        sg_token("--color-ruler-bg"),
-        sg_token("--color-ruler-tick"),
-        sg_token("--color-ruler-text"),
-    ) {
-        crate::render::set_ruler_theme(Some(pairdraw_renderer::RulerTheme {
-            background,
-            tick,
-            text,
-        }));
-    }
-    let global = window.global::<Theme>();
-    global.set_canvas(token("--color-canvas"));
-    global.set_panel(token("--color-panel"));
-    global.set_panel_field(token("--color-panel-field"));
-    global.set_well(token("--color-well"));
-    global.set_faint(token("--color-faint"));
-    global.set_error(token("--color-error"));
-    global.set_error_bg(token("--color-error-bg"));
-    global.set_error_border(token("--color-error-border"));
-    global.set_success(token("--color-success"));
-    global.set_code_comment(token("--color-code-comment"));
-    global.set_raised(token("--color-raised"));
-    global.set_surface(token("--color-surface"));
-    global.set_muted(token("--color-muted"));
-    global.set_hover(token("--color-hover"));
-    global.set_border(token("--color-border"));
-    global.set_accent(token("--color-accent"));
-    global.set_panel_focus(token("--color-panel-focus"));
-    global.set_panel_selected(token("--color-panel-selected"));
-    global.set_panel_selected_muted(token("--color-panel-selected-muted"));
-    global.set_divider(token("--color-divider"));
-    global.set_panel_field_hover(token("--color-panel-field-hover"));
-    global.set_input(token("--color-input"));
-    global.set_on_accent(token("--color-on-accent"));
-    global.set_primary(token("--color-primary"));
-    global.set_on_primary(token("--color-on-primary"));
-    global.set_panel_secondary(token("--color-panel-secondary"));
-    global.set_component(token("--color-component"));
-    global.set_slot(token("--color-slot"));
-    global.set_code_keyword(token("--color-code-keyword"));
-    global.set_code_tag(token("--color-code-tag"));
-    global.set_code_string(token("--color-code-string"));
-    global.set_code_number(token("--color-code-number"));
-    global.set_checkerboard(token("--color-checkerboard"));
-    global.set_checkerboard_muted(token("--color-checkerboard-muted"));
-    global.set_warning(token("--color-warning"));
-    global.set_warning_bg(token("--color-warning-bg"));
-    global.set_warning_border(token("--color-warning-border"));
-    global.set_warning_action(token("--color-warning-action"));
-    global.set_error_fill(token("--color-error-fill"));
-    global.set_white(token("--color-white"));
-    global.set_black(token("--color-black"));
-    if let Some((color, y, blur)) =
-        ui_theme::tokens::token(theme, "--elevation-floating").and_then(dominant_shadow)
-    {
-        global.set_floating_shadow_color(color);
-        global.set_floating_shadow_y(y);
-        global.set_floating_shadow_blur(blur);
-    }
-    if let Some((color, y, blur)) =
-        ui_theme::tokens::token(theme, "--elevation-card").and_then(dominant_shadow)
-    {
-        global.set_card_shadow_color(color);
-        global.set_card_shadow_y(y);
-        global.set_card_shadow_blur(blur);
-    }
-    let extra = glyph_weight_extra(theme);
-    global.set_weight_regular(400 + extra);
-    global.set_weight_medium(500 + extra);
-    global.set_weight_semibold(600 + extra);
-}
-
-/// What the macOS web view's font smoothing adds to a glyph's weight, measured as ink on the
-/// panel labels of the Vue app (dark text gains less than light text). The native renderer draws
-/// the outlines as they are, and so does the web view elsewhere.
-fn glyph_weight_extra(theme: ResolvedTheme) -> i32 {
-    if !cfg!(target_os = "macos") {
-        return 0;
-    }
-    match theme {
-        ResolvedTheme::Light => 75,
-        ResolvedTheme::Dark => 100,
-    }
+    crate::render::set_selection_theme(pairdraw_renderer::SelectionTheme {
+        color: scene_color(global.get_selection_on_light()),
+        foreground: scene_color(global.get_selection_on_light_2()),
+        look: Some(pairdraw_renderer::SelectionLook {
+            accent: scene_color(global.get_accent()),
+            on_dark: (
+                scene_color(global.get_selection_on_dark()),
+                scene_color(global.get_selection_on_dark_2()),
+            ),
+        }),
+    });
+    crate::render::set_ruler_theme(Some(pairdraw_renderer::RulerTheme {
+        background: scene_color(global.get_ruler_bg()),
+        tick: scene_color(global.get_ruler_tick()),
+        text: scene_color(global.get_ruler_text()),
+    }));
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -2865,17 +2752,6 @@ mod tests {
         assert_eq!(
             parse_css_color("rgb(255 255 255 / 0.075)"),
             Some(slint::Color::from_argb_u8(19, 255, 255, 255))
-        );
-    }
-
-    #[test]
-    fn floating_elevation_keeps_its_widest_outer_layer() {
-        let shadow = dominant_shadow(
-            "inset 0 1px 0 rgb(255 255 255 / 0.045), 0 2px 6px rgb(0 0 0 / 0.4), 0 16px 40px rgb(0 0 0 / 0.45)",
-        );
-        assert_eq!(
-            shadow,
-            Some((slint::Color::from_argb_u8(115, 0, 0, 0), 16.0, 40.0))
         );
     }
 

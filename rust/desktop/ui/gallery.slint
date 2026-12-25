@@ -1,0 +1,303 @@
+// Every shared part in every state, next to each other: for looking at them beside the drawing "Design system". The
+// app does not show it; `rust/tools/ui-shot.sh gallery.slint:Gallery` draws it. `Gallery` holds what is in a screen, `GalleryOver` what opens over one.
+
+import { Theme, Type, Radius, Space, Agents, BodyText, StrongText, SmallText, MonoText, TitleText, Glyph, KeyCap, Line, Spinner, FocusEdge,
+    Button, ButtonKind, RoundButton, TextLink, TextField, SearchField, TextArea, FieldMessage, NumberField, FieldSurface,
+    Switch, Checkbox, Segments, Chip, Slider, Select, Menu, MenuRow, FloatingCard, Popover, Dialog, DialogHead, DialogButtons, PictureTile,
+    Toast, ToastTone, ProgressBar, EmptyState, FailureNote, Island, FloatingPanel, PanelTabs, IslandTab, Dock, DockButton, DockLine, DockMode,
+    ListRow, LinkRow, CheckRow, SettingRow, SectionHead, PanelHead,
+    AgentLogo, AgentTile, AgentPointer, PersonPointer, AgentLabel, PersonLabel, BrandMark, Node, Anchor } from "parts/all.slint";
+
+component Block inherits Rectangle {
+    in property <string> title;
+    border-radius: Radius.block;
+    background: Theme.panel;
+    VerticalLayout {
+        padding: 28px;
+        spacing: 16px;
+        alignment: start;
+        StrongText { text: root.title; font-size: Type.heading; }
+        @children
+    }
+}
+
+component Row inherits HorizontalLayout {
+    spacing: 8px;
+    alignment: start;
+}
+
+/// What the keyboard's ring looks like, on parts that cannot hold the focus in a picture.
+component Focused inherits Rectangle {
+    in property <length> corner;
+    HorizontalLayout { @children }
+    FocusEdge { corner: root.corner; }
+}
+
+component Swatch inherits VerticalLayout {
+    in property <color> fill;
+    in property <string> name;
+    spacing: 6px;
+    Rectangle { width: 124px; height: 56px; border-radius: Radius.card; background: root.fill; border-width: 1px; border-color: Theme.line; }
+    SmallText { text: root.name; }
+}
+
+export component Gallery inherits Rectangle {
+    width: 1480px;
+    height: 1810px;
+    background: Theme.canvas;
+    VerticalLayout {
+        padding: 40px;
+        spacing: 20px;
+        alignment: start;
+        HorizontalLayout {
+            spacing: 18px;
+            alignment: start;
+            BrandMark { size: 64px; }
+            TitleText { text: "Pairdraw"; size: 64px; }
+        }
+        HorizontalLayout {
+            spacing: 9px;
+            Swatch { fill: Theme.canvas; name: "canvas"; }
+            Swatch { fill: Theme.panel; name: "panel"; }
+            Swatch { fill: Theme.inset; name: "inset"; }
+            Swatch { fill: Theme.selected; name: "selected"; }
+            Swatch { fill: Theme.ink; name: "ink"; }
+            Swatch { fill: Theme.ink-2; name: "ink-2"; }
+            Swatch { fill: Theme.accent; name: "accent"; }
+            Swatch { fill: Theme.accent-soft; name: "accent-soft"; }
+            Swatch { fill: Theme.danger; name: "danger"; }
+            Swatch { fill: Theme.dock; name: "dock"; }
+        }
+        HorizontalLayout {
+            spacing: 20px;
+            Block {
+                title: "Type";
+                TitleText { text: "Kopi Senja"; size: Type.display; }
+                StrongText { text: "Agents"; font-size: Type.section; }
+                StrongText { text: "Add to bag"; font-size: Type.name; }
+                BodyText { text: "Card 4 of 6: pick-up time"; }
+                SmallText { text: "Button / Primary"; }
+                MonoText { text: "pairdraw-mcp"; font-size: Type.dialog; }
+            }
+            Block {
+                title: "Buttons";
+                Row {
+                    Button { text: "Export"; kind: ButtonKind.primary; size: 40px; }
+                    Button { text: "Open"; kind: ButtonKind.accent; size: 40px; }
+                    Button { text: "Following"; tint: Agents.colour("claude"); icon: @image-url("icons/eye.svg"); size: 40px; }
+                }
+                Row {
+                    Button { text: "See what changed"; size: 40px; }
+                    Button { text: "Delete frame"; kind: ButtonKind.danger; icon: @image-url("icons/trash-2.svg"); size: 40px; }
+                    Button { text: "Bare"; kind: ButtonKind.bare; size: 40px; }
+                }
+                Row {
+                    Focused { corner: 20px; Button { text: "Focus"; kind: ButtonKind.primary; size: 40px; } }
+                    Button { text: "Exporting"; kind: ButtonKind.primary; busy: true; size: 40px; }
+                    Button { text: "Disabled"; enabled: false; size: 40px; }
+                }
+                Row {
+                    RoundButton { label: "Add"; icon: @image-url("icons/plus.svg"); }
+                    RoundButton { label: "Play"; kind: ButtonKind.quiet; icon: @image-url("icons/play.svg"); }
+                    RoundButton { label: "Bold"; on: true; icon: @image-url("icons/bold.svg"); }
+                    RoundButton { label: "More"; expanded: true; icon: @image-url("icons/ellipsis.svg"); }
+                    RoundButton { label: "Off"; enabled: false; icon: @image-url("icons/lock.svg"); }
+                    RoundButton { label: "Busy"; busy: true; kind: ButtonKind.quiet; }
+                    VerticalLayout { alignment: center; TextLink { text: "Show all"; } }
+                }
+                Button { text: "Export page"; wide: true; size: 42px; icon: @image-url("icons/download.svg"); }
+            }
+            Block {
+                title: "Fields";
+                HorizontalLayout {
+                    spacing: 8px;
+                    NumberField { prefix: "W"; value: "214"; }
+                    FieldSurface { min-width: 96px; focused: true; HorizontalLayout { padding-left: 11px; spacing: 8px; SmallText { text: "H"; } StrongText { text: "52"; } } }
+                    NumberField { prefix: "X"; value: "Mixed"; }
+                    NumberField { prefix: "Y"; value: "40"; enabled: false; }
+                }
+                TextField { text: "52px+"; bad: true; prefix: "H"; }
+                FieldMessage { text: "Type a number, or a sum like 52+8"; }
+                SearchField { placeholder: "Search 48 components"; shortcut: "⌘F"; }
+                SearchField { text: "latte"; }
+                HorizontalLayout {
+                    spacing: 8px;
+                    Select { value: "Instrument Sans"; }
+                    NumberField { icon: @image-url("icons/blend.svg"); value: "100"; suffix: "%"; bind-target: "num:opacity"; }
+                }
+                TextArea { placeholder: "Note for an agent"; }
+            }
+        }
+        HorizontalLayout {
+            spacing: 20px;
+            Block {
+                title: "Choices";
+                Row {
+                    Switch { checked: true; }
+                    Switch { }
+                    Switch { mixed: true; }
+                    Switch { checked: true; enabled: false; }
+                    Checkbox { checked: true; }
+                    Checkbox { }
+                    Checkbox { mixed: true; }
+                    Checkbox { checked: true; enabled: false; }
+                    KeyCap { text: "⌘"; }
+                    KeyCap { text: "K"; }
+                }
+                Segments { items: [{ text: "Solid" }, { text: "Gradient" }, { text: "Image" }, { text: "Video", disabled: true }]; selected: 0; }
+                Row {
+                    Segments { compact: true; size: 34px; items: [{ icon: @image-url("icons/arrow-right.svg"), label: "Row" }, { icon: @image-url("icons/arrow-down.svg"), label: "Column" }, { icon: @image-url("icons/layout-grid.svg"), label: "Grid" }]; selected: 0; }
+                }
+                Row {
+                    Chip { text: "In this file"; on: true; }
+                    Chip { text: "Mac"; }
+                    Chip { text: "Stroke"; icon: @image-url("icons/square-dashed.svg"); toggle: false; }
+                    Chip { text: "Open"; count: "3"; }
+                }
+                Slider { value: 38; }
+                Slider { value: 60; enabled: false; }
+                ProgressBar { value: 0.61; }
+            }
+            Block {
+                title: "Rows";
+                VerticalLayout {
+                    spacing: 2px;
+                    ListRow { text: "Checkout"; tree: true; expandable: true; expanded: true; icon: @image-url("icons/frame.svg"); tint: Agents.soft("claude"); tint-ink: Agents.text("claude"); VerticalLayout { alignment: center; AgentTile { agent: "claude"; size: 18px; } } }
+                    ListRow { text: "Palm sugar latte with voucher, tip and split bill, version 4"; tree: true; depth: 1; expandable: true; icon: @image-url("icons/rows-3.svg"); }
+                    ListRow { text: "Add to bag"; tree: true; depth: 1; selected: true; icon: @image-url("icons/component.svg"); }
+                    ListRow { text: "Hidden layer"; tree: true; depth: 1; dimmed: true; icon: @image-url("icons/square.svg"); VerticalLayout { alignment: center; Glyph { size: 14px; source: @image-url("icons/eye-off.svg"); } } }
+                    ListRow { text: "Order flow"; detail: "3 pages"; icon: @image-url("icons/file.svg"); }
+                }
+                LinkRow { text: "Variables"; detail: "24 in 3 groups"; icon: @image-url("icons/variable.svg"); }
+                CheckRow { text: "Button"; detail: "New size"; checked: true; }
+                CheckRow { text: "Old card"; detail: "Removed"; }
+            }
+            Block {
+                title: "Panel";
+                PanelHead { icon: @image-url("icons/component.svg"); text: "Add to bag"; detail: "Button / Primary"; RoundButton { label: "More"; size: 32px; icon: @image-url("icons/ellipsis.svg"); } }
+                SectionHead { text: "Fill"; RoundButton { label: "Add a fill"; size: 24px; icon: @image-url("icons/plus.svg"); } }
+                SectionHead { text: "Motion"; quiet: true; }
+                SettingRow { icon: @image-url("icons/wind.svg"); text: "Animations"; Switch { checked: true; } }
+                SettingRow { icon: @image-url("icons/plug.svg"); text: "Some client"; detail: "http://127.0.0.1:7600/mcp"; Button { size: 34px; text: "Copy the link"; icon: @image-url("icons/copy.svg"); } }
+                FailureNote { text: "Not saved. The disk is full."; detail: "Your work is still open."; action: "Try again"; }
+            }
+        }
+        HorizontalLayout {
+            spacing: 20px;
+            Block {
+                title: "Agents";
+                Row {
+                    AgentTile { agent: "claude"; size: 48px; }
+                    AgentTile { agent: "codex"; size: 48px; }
+                    AgentTile { agent: "gemini"; size: 48px; }
+                    AgentTile { agent: "cursor"; size: 48px; }
+                    AgentTile { agent: "omp"; size: 48px; }
+                    AgentTile { agent: "my-script"; size: 48px; }
+                    AgentTile { agent: "claude"; size: 48px; lost: true; }
+                }
+                for agent in ["claude", "codex", "gemini", "omp"]: Rectangle {
+                    height: 62px;
+                    AgentPointer { x: 0px; y: 0px; agent: agent; }
+                    AgentLabel { x: 18px; y: 26px; agent: agent; work: agent == "omp" ? "" : "drawing"; thinking: agent == "omp"; }
+                    if agent == "codex": PersonPointer { x: 230px; y: 0px; }
+                    if agent == "codex": PersonLabel { x: 248px; y: 26px; name: "You"; }
+                    if agent == "gemini": Node { x: 240px; y: 20px; }
+                    if agent == "gemini": Anchor { x: 270px; y: 16px; }
+                }
+            }
+            Block {
+                title: "Empty";
+                EmptyState { icon: @image-url("icons/plug.svg"); text: "No agent here yet"; action: "Connect one"; }
+                EmptyState { text: "Nothing called latte"; detail: "The nearest is Late night"; action: "Show everything"; main: false; }
+            }
+            VerticalLayout {
+                spacing: 14px;
+                alignment: start;
+                Toast { tone: ToastTone.done; text: "Exported 3 files"; action: "Show"; }
+                Toast { icon: @image-url("icons/trash-2.svg"); text: "Deleted Old ideas"; action: "Undo"; }
+                Toast { tone: ToastTone.warning; text: "caramel is not in your rules"; action: "Use anyway"; }
+                Toast { tone: ToastTone.error; text: "The export stopped: the folder Desktop/Kopi Senja does not exist any more, so nothing was written."; closable: true; close-label: "Close"; copy-label: "Copy"; }
+                Toast { working: true; progress: 0.61; progress-label: "61%"; text: "Exporting Kopi Senja"; action: "Stop"; }
+            }
+        }
+        HorizontalLayout {
+            spacing: 14px;
+            alignment: start;
+            Island {
+                IslandTab { text: "Kopi Senja"; on: true; unsaved: true; }
+                IslandTab { text: "Icons"; }
+                RoundButton { label: "New"; icon: @image-url("icons/plus.svg"); }
+            }
+            Island { dark: true; pad-left: 9px; pad-right: 16px; AgentTile { agent: "claude"; size: 34px; } AgentTile { agent: "gemini"; size: 34px; } StrongText { text: "Both resting"; color: Theme.on-dock; } }
+            Island { AgentTile { agent: "claude"; size: 34px; } RoundButton { label: "Play"; kind: ButtonKind.quiet; icon: @image-url("icons/play.svg"); } Button { text: "Export"; kind: ButtonKind.primary; size: 34px; } }
+            Island { raised: true; size: 44px; pad-left: 5px; pad-right: 5px; spacing: 2px; RoundButton { label: "Text"; strong: true; icon: @image-url("icons/type.svg"); } Button { size: 34px; text: "Note for agent"; icon: @image-url("icons/message-circle.svg"); } }
+        }
+        HorizontalLayout {
+            spacing: 14px;
+            alignment: start;
+            Dock {
+                DockButton { label: "Select"; on: true; icon: @image-url("icons/mouse-pointer-2.svg"); }
+                DockButton { label: "Frame"; icon: @image-url("icons/frame.svg"); }
+                DockButton { label: "Rectangle"; has-more: true; icon: @image-url("icons/square.svg"); }
+                DockButton { label: "Text"; enabled: false; icon: @image-url("icons/type.svg"); }
+                DockLine { }
+                DockMode { text: "Design"; on: true; }
+                DockMode { text: "Prototype"; }
+                DockMode { text: "Code"; }
+            }
+            FloatingPanel {
+                width: 256px;
+                PanelTabs { selected: 0; tabs: [{ text: "Layers", icon: @image-url("icons/layers.svg") }, { text: "Assets", icon: @image-url("icons/component.svg") }, { text: "Variables", icon: @image-url("icons/variable.svg") }, { text: "Agents", icon: @image-url("icons/bot.svg"), dot: true }]; }
+            }
+        }
+    }
+}
+
+export component GalleryOver inherits Rectangle {
+    in property <bool> dialogs: true;
+    width: 1200px;
+    height: 620px;
+    background: Theme.canvas;
+    Popover {
+        width: 100%;
+        height: 100%;
+        anchor-x: 330px;
+        anchor-y: 40px;
+        anchor-height: 34px;
+        SearchField { placeholder: "Search 1,842 fonts"; }
+        MenuRow { text: "Rectangle"; shortcut: "R"; ticked: true; icon: @image-url("icons/square.svg"); }
+        MenuRow { text: "Ellipse"; shortcut: "O"; active: true; icon: @image-url("icons/circle.svg"); }
+    }
+    Menu {
+        x: 40px;
+        y: 40px;
+        card-width: 236px;
+        current: 2;
+        items: [
+            { text: "Copy", icon: @image-url("icons/copy.svg"), shortcut: "⌘C" },
+            { text: "Paste here", icon: @image-url("icons/clipboard.svg"), shortcut: "⌘V" },
+            { text: "Copy as", icon: @image-url("icons/share.svg"), submenu: true },
+            { separator: true },
+            { text: "Group", icon: @image-url("icons/group.svg"), shortcut: "⌘G", disabled: true },
+            { text: "Hide", icon: @image-url("icons/eye.svg"), ticked: true },
+            { separator: true },
+            { text: "Delete", icon: @image-url("icons/trash-2.svg"), shortcut: "⌫", danger: true },
+        ];
+    }
+    for at in [0, 1]: Dialog {
+        x: 640px;
+        y: at * 300px;
+        width: 560px;
+        height: at == 0 ? 300px : 320px;
+        DialogHead {
+            heading: at == 0 ? "Delete caramel?" : "Claude Code wants to run a script";
+            detail: at == 0 ? "14 layers keep the colour itself" : "Rename 48 layers";
+            if at == 0: PictureTile { bad: true; icon: @image-url("icons/hard-drive.svg"); }
+            if at == 1: AgentTile { agent: "claude"; size: 48px; }
+        }
+        DialogButtons {
+            buttons: at == 0 ? [{ text: "Cancel" }, { text: "Delete caramel", danger: true }]
+                : [{ text: "Not now" }, { text: "Always allow", disabled: true }, { text: "Allow once", main: true }];
+        }
+    }
+}

@@ -262,6 +262,44 @@ impl Default for Viewport {
 pub struct SelectionTheme {
     pub color: scene_graph::types::Color,
     pub foreground: scene_graph::types::Color,
+    /// Pairdraw's own look of the selection (`overlays/node_look.rs`): `color` is its ink on a light page and
+    /// `foreground` what is written on that. Without it the overlays are the ported ones.
+    pub look: Option<SelectionLook>,
+}
+
+/// What the own look adds to a [`SelectionTheme`].
+#[derive(Clone, Debug, PartialEq)]
+pub struct SelectionLook {
+    /// The point a person holds, selected text and prototype links.
+    pub accent: scene_graph::types::Color,
+    /// `color` and `foreground` on a dark page: the page decides, not the theme of the window around it.
+    pub on_dark: (scene_graph::types::Color, scene_graph::types::Color),
+}
+
+impl SelectionTheme {
+    /// The theme as a page of the colour `page` needs it.
+    pub(crate) fn on_page(mut self, page: &scene_graph::types::Color) -> Self {
+        if let Some(look) = &self.look
+            && relative_luminance(page) < DARK_PAGE
+        {
+            (self.color, self.foreground) = look.on_dark.clone();
+        }
+        self
+    }
+}
+
+/// The luminance at which black and white have the same contrast.
+const DARK_PAGE: f64 = 0.179;
+
+fn relative_luminance(color: &scene_graph::types::Color) -> f64 {
+    let line = |c: f64| {
+        if c <= 0.04045 {
+            c / 12.92
+        } else {
+            ((c + 0.055) / 1.055).powf(2.4)
+        }
+    };
+    0.2126 * line(color.r) + 0.7152 * line(color.g) + 0.0722 * line(color.b)
 }
 
 impl Default for SelectionTheme {
@@ -279,6 +317,7 @@ impl Default for SelectionTheme {
                 b: 1.0,
                 a: 1.0,
             },
+            look: None,
         }
     }
 }
@@ -595,6 +634,31 @@ impl SkiaState {
         )
     }
 
+    /// The accent of the own look; the selection's colour without one.
+    pub fn accent_color(&self, alpha: f64) -> skia_safe::Color4f {
+        self.selection_theme.look.as_ref().map_or_else(
+            || self.sel_color(alpha),
+            |look| {
+                skia_safe::Color4f::new(
+                    look.accent.r as f32,
+                    look.accent.g as f32,
+                    look.accent.b as f32,
+                    alpha as f32,
+                )
+            },
+        )
+    }
+
+    /// What fills a handle inside its edge: white, and in the own look what is written on the selection, so that a
+    /// light edge on a dark page still shows on a light layer.
+    pub fn handle_fill(&self) -> skia_safe::Color4f {
+        if self.selection_theme.look.is_some() {
+            self.selection_foreground()
+        } else {
+            skia_safe::Color4f::new(1.0, 1.0, 1.0, 1.0)
+        }
+    }
+
     /// `selForegroundColor()` (`renderer.ts:415`).
     pub fn selection_foreground(&self) -> skia_safe::Color4f {
         skia_safe::Color4f::new(
@@ -646,6 +710,10 @@ impl SkiaState {
         node: &scene_graph::types::SceneNode,
         graph: &scene_graph::scene::Graph,
     ) -> skia_safe::Color4f {
+        // The own look has one colour for every layer.
+        if self.selection_theme.look.is_some() {
+            return self.sel_color(1.0);
+        }
         if scene_graph::scene::slots::slot_property_id(node).is_some() {
             return self.slot_color(1.0);
         }
@@ -662,8 +730,9 @@ impl SkiaState {
         node: &scene_graph::types::SceneNode,
         graph: &scene_graph::scene::Graph,
     ) -> skia_safe::Color4f {
-        if scene_graph::scene::slots::slot_property_id(node).is_some()
-            || self.is_in_component(node, graph)
+        if self.selection_theme.look.is_none()
+            && (scene_graph::scene::slots::slot_property_id(node).is_some()
+                || self.is_in_component(node, graph))
         {
             return skia_safe::Color4f::new(1.0, 1.0, 1.0, 1.0);
         }

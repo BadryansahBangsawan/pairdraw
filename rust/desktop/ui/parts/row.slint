@@ -1,0 +1,185 @@
+// Rows and headings inside panels and windows.
+
+import { Theme, Type, Radius, Motion } from "../theme.slint";
+import { Press, BodyText, StrongText, SmallText, Glyph } from "base.slint";
+import { PictureTile } from "dialog.slint";
+import { Checkbox } from "choice.slint";
+
+/// A row of a list or a tree: pages, layers, groups. An arrow when it can open, its icon, its name, a second word, and
+/// what the owner puts at the end (buttons, an `AgentTile`). Long names end in an ellipsis and show whole in the tip.
+export component ListRow inherits Press {
+    in property <string> text;
+    in property <string> detail;
+    in property <image> icon;
+    in property <bool> selected;
+    /// The keyboard or a drag is on it.
+    in property <bool> active;
+    /// Hidden or locked: quieter.
+    in property <bool> dimmed;
+    in property <int> depth;
+    in property <bool> tree;
+    in property <bool> expandable;
+    in property <bool> expanded;
+    /// The row of something an agent works in: its tint and its text (`Agents.soft`, `Agents.text`).
+    in property <color> tint: transparent;
+    in property <color> tint-ink: Theme.ink;
+    in property <length> size: 34px;
+    callback toggled();
+    property <bool> tinted: root.tint != transparent && !root.selected;
+    property <color> ink: !root.enabled ? Theme.disabled : root.dimmed ? Theme.ink-2 : root.tinted ? root.tint-ink : Theme.ink;
+    label: root.text;
+    tip: name.preferred-width > name.width ? root.text : "";
+    tab-stop: false;
+    height: root.size;
+    min-width: 60px;
+    border-radius: Radius.row;
+    background: root.selected ? Theme.selected : root.tinted ? root.tint : root.hovered || root.active ? Theme.inset : transparent;
+    accessible-role: list-item;
+    accessible-item-selectable: true;
+    accessible-item-selected: root.selected;
+    accessible-expandable: root.expandable;
+    accessible-expanded: root.expanded;
+    accessible-action-expand => { root.toggled(); }
+    HorizontalLayout {
+        padding-left: (root.tree ? 8px : 12px) + root.depth * 14px;
+        padding-right: 8px;
+        spacing: root.tree ? 7px : 9px;
+        if root.tree: Rectangle {
+            width: 12px;
+            if root.expandable: Glyph {
+                size: 12px;
+                source: root.expanded ? @image-url("../icons/chevron-down.svg") : @image-url("../icons/chevron-right.svg");
+                ink: arrow.has-hover ? Theme.ink : Theme.control;
+            }
+            arrow := TouchArea {
+                x: -6px;
+                width: 24px;
+                enabled: root.expandable;
+                mouse-cursor: pointer;
+                clicked => { root.toggled(); }
+            }
+        }
+        if root.icon.width > 0: VerticalLayout {
+            alignment: center;
+            Glyph { size: 14px; source: root.icon; ink: root.selected ? Theme.ink : root.tinted ? root.tint-ink : Theme.ink-2; }
+        }
+        name := BodyText {
+            horizontal-stretch: 1;
+            min-width: 20px;
+            text: root.text;
+            font-weight: root.selected || root.tinted ? Theme.weight-semibold : Theme.weight-regular;
+            color: root.ink;
+        }
+        if root.detail != "": SmallText { text: root.detail; color: root.tinted ? root.tint-ink : Theme.ink-2; }
+        @children
+    }
+}
+
+/// A card that leads somewhere: `Variables`, `24 in 3 groups`, an arrow. The children replace the arrow.
+export component LinkRow inherits Press {
+    in property <string> text;
+    in property <string> detail;
+    in property <image> icon;
+    in property <bool> arrow: true;
+    in property <length> size: 52px;
+    label: root.detail == "" ? root.text : root.text + ", " + root.detail;
+    height: root.size;
+    min-width: 120px;
+    border-radius: Radius.card;
+    background: root.hovered ? Theme.selected : Theme.inset;
+    animate background { duration: Motion.press; }
+    HorizontalLayout {
+        padding-left: 8px;
+        padding-right: 12px;
+        spacing: 11px;
+        if root.icon.width > 0: VerticalLayout { alignment: center; PictureTile { size: 36px; on-inset: true; icon: root.icon; } }
+        VerticalLayout {
+            alignment: center;
+            horizontal-stretch: 1;
+            StrongText { text: root.text; }
+            if root.detail != "": SmallText { text: root.detail; }
+        }
+        @children
+        if root.arrow: VerticalLayout { alignment: center; Glyph { size: 15px; source: @image-url("../icons/chevron-right.svg"); } }
+    }
+}
+
+/// A row that is ticked as a whole, as what a library publishes.
+export component CheckRow inherits Press {
+    in property <string> text;
+    in property <string> detail;
+    in property <bool> checked;
+    callback toggled(bool);
+    label: root.text;
+    height: 46px;
+    min-width: 120px;
+    border-radius: Radius.card;
+    background: root.hovered ? Theme.selected : Theme.inset;
+    accessible-role: checkbox;
+    accessible-checkable: true;
+    accessible-checked: root.checked;
+    clicked => { root.toggled(!root.checked); }
+    HorizontalLayout {
+        padding-left: 12px;
+        padding-right: 12px;
+        spacing: 11px;
+        VerticalLayout {
+            alignment: center;
+            Checkbox { checked: root.checked; enabled: root.enabled; tab-stop: false; accessible-role: AccessibleRole.none; toggled(on) => { root.toggled(on); } }
+        }
+        StrongText { horizontal-stretch: 1; text: root.text; color: root.enabled ? Theme.ink : Theme.disabled; }
+        if root.detail != "": SmallText { text: root.detail; }
+    }
+}
+
+/// A setting: its picture, its name, a line of facts, and its control as the children. The control carries the name for
+/// assistive technology.
+export component SettingRow inherits Rectangle {
+    in property <image> icon;
+    in property <string> text;
+    in property <string> detail;
+    height: root.detail == "" ? 50px : 58px;
+    HorizontalLayout {
+        padding-left: 4px;
+        padding-right: 4px;
+        spacing: 12px;
+        if root.icon.width > 0: VerticalLayout { alignment: center; Glyph { size: 18px; source: root.icon; } }
+        VerticalLayout {
+            alignment: center;
+            horizontal-stretch: 1;
+            StrongText { text: root.text; font-size: Type.row; accessible-role: AccessibleRole.text; }
+            if root.detail != "": SmallText { text: root.detail; accessible-role: AccessibleRole.text; }
+        }
+        HorizontalLayout { spacing: 8px; VerticalLayout { alignment: center; @children } }
+    }
+}
+
+/// The heading of a part of a panel, with its buttons or its value at the end as the children.
+export component SectionHead inherits HorizontalLayout {
+    in property <string> text;
+    /// `Accent`, `Language`: a heading in a window of settings is quiet.
+    in property <bool> quiet;
+    height: 24px;
+    spacing: 4px;
+    StrongText { horizontal-stretch: 1; text: root.text; color: root.quiet ? Theme.ink-2 : Theme.ink; accessible-role: AccessibleRole.text; }
+    @children
+}
+
+/// What is selected, at the head of the properties: a tile, its name, and where it comes from. The children are the
+/// buttons after it.
+export component PanelHead inherits HorizontalLayout {
+    in property <image> icon;
+    in property <string> text;
+    in property <string> detail;
+    height: 36px;
+    spacing: 10px;
+    PictureTile { size: 36px; icon: root.icon; }
+    VerticalLayout {
+        alignment: center;
+        horizontal-stretch: 1;
+        spacing: 1px;
+        StrongText { text: root.text; font-size: Type.name; accessible-role: AccessibleRole.text; }
+        if root.detail != "": SmallText { text: root.detail; accessible-role: AccessibleRole.text; }
+    }
+    VerticalLayout { alignment: center; @children }
+}

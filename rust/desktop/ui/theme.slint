@@ -1,0 +1,298 @@
+// The look of the interface, in one place: colour, type, corners, spacing, shadows and motion of the approved
+// design (`docs/specs/pairdraw-redesign.fig`, page "Design system"). No other file holds a colour, a font size
+// or a radius of its own; paint data, the colour picker's gradients and the brands' logos are not interface.
+
+import "fonts/InstrumentSans-Variable.ttf";
+import "fonts/BricolageGrotesque-Variable.ttf";
+import "fonts/GeistMono-Variable.ttf";
+
+/// Colour, one job per name. `shell.rs` says whether it is dark and which accent the person chose.
+export global Theme {
+    in property <bool> dark: true;
+    /// Off when the person chose an accent of their own; then the `own-` colours hold (`ui-theme`'s palette).
+    in property <bool> brand-accent: true;
+    in property <color> own-accent;
+    in property <color> own-accent-soft;
+    in property <color> own-accent-text;
+    in property <color> own-on-accent;
+    /// What every animation multiplies its duration by: 0 with animations off (`data-motion`).
+    in-out property <float> motion: 1;
+
+    // --- Surfaces, from the back to the front.
+    /// Behind everything.
+    out property <color> canvas: root.dark ? #121310 : #E6E5DE;
+    /// The dots of the canvas.
+    out property <color> canvas-dot: root.dark ? #2A2B25 : #CFCEC4;
+    /// Islands, panels, menus and dialogs.
+    out property <color> panel: root.dark ? #1E1F1B : #FFFFFF;
+    /// Fields, quiet buttons, a row under the pointer.
+    out property <color> inset: root.dark ? #2B2C26 : #F2F1EC;
+    /// The chosen row, and a field or quiet button under the pointer.
+    out property <color> selected: root.dark ? #3A3B34 : #E4E3DB;
+    /// Lines between things.
+    out property <color> line: root.dark ? #34352E : #E7E6DF;
+    /// The page behind a dialog.
+    out property <color> scrim: #14151266;
+
+    // --- Ink.
+    /// Text, the main button, the chosen tab.
+    out property <color> ink: root.dark ? #F2F1EC : #141512;
+    /// Text and icons on `ink`.
+    out property <color> on-ink: root.dark ? #141512 : #FFFFFF;
+    out property <color> ink-hover: root.dark ? #DAD9D2 : #33342E;
+    /// Second text, labels and quiet icons: still 4.5:1 on every surface.
+    out property <color> ink-2: root.dark ? #A9ABA1 : #5E6058;
+    /// Only what is switched off.
+    out property <color> disabled: root.dark ? #7C7E75 : #9C9E95;
+    /// The edge of an empty checkbox and of a switch that is off, and arrows: 3:1 on `inset`.
+    out property <color> control: root.dark ? #85877E : #8A8C83;
+
+    // --- The accent: the person, the active tool, the point being dragged, the keyboard focus.
+    out property <color> accent: root.brand-accent ? root.brand : root.own-accent;
+    out property <color> accent-hover: root.accent.mix(root.dark ? #FFFFFF : #141512, 0.9);
+    out property <color> on-accent: root.brand-accent ? #141512 : root.own-on-accent;
+    /// A tint behind something that asks for attention, and the text on it.
+    out property <color> accent-soft: root.brand-accent ? (root.dark ? #4A2417 : #FFE7DF) : root.own-accent-soft;
+    out property <color> accent-text: root.brand-accent ? (root.dark ? #FF9468 : #B5360E) : root.own-accent-text;
+
+    // --- Danger, warning, success.
+    out property <color> danger: #B82E24;
+    out property <color> danger-hover: #A0261D;
+    out property <color> on-danger: #FFFFFF;
+    out property <color> danger-soft: root.dark ? #4A1E1A : #FBE5E3;
+    out property <color> danger-text: root.dark ? #FFB4AC : #B82E24;
+    /// The edge of a field that holds something wrong.
+    out property <color> danger-edge: root.dark ? #D9483C : #B82E24;
+    out property <color> warning: root.dark ? #FF9468 : #B5360E;
+    out property <color> warning-bg: root.dark ? #4A2417 : #FFE7DF;
+    out property <color> success: root.dark ? #6FBF7F : #2F7A40;
+
+    // --- The dock, the agents' island and toasts: dark in both themes.
+    out property <color> dock: root.dark ? #2B2C26 : #141512;
+    /// A button on the dock, and the same under the pointer.
+    out property <color> dock-2: root.dark ? #3A3B34 : #2B2C26;
+    out property <color> dock-3: root.dark ? #4A4C44 : #3A3B34;
+    out property <color> on-dock: #F2F1EC;
+    out property <color> on-dock-2: #A9ABA1;
+    out property <color> on-dock-danger: #FFB4AC;
+    out property <color> dock-line: root.dark ? #4A4C44 : #3A3B34;
+
+    // --- On white in both themes: an agent's logo tile and pointer label.
+    out property <color> paper: #FFFFFF;
+    out property <color> on-paper: #141512;
+    out property <color> on-paper-2: #5E6058;
+    out property <color> paper-edge: #1415121F;
+    /// Pairdraw's own orange, in its mark, whatever the accent is.
+    out property <color> brand: #FF5B2E;
+    /// The pointer of an agent that dropped out.
+    out property <color> lost: #7C7E75;
+
+    // --- Code, and the canvas's own drawings.
+    out property <color> code-keyword: root.dark ? #FF9468 : #A83A10;
+    out property <color> code-tag: root.dark ? #FF9468 : #A83A10;
+    out property <color> code-string: root.dark ? #A5C275 : #47661E;
+    out property <color> code-number: root.dark ? #8FB4FF : #1F55B5;
+    out property <color> code-comment: root.ink-2;
+    out property <color> checkerboard: root.selected;
+    out property <color> checkerboard-muted: root.inset;
+    out property <color> ruler-bg: root.panel;
+    out property <color> ruler-tick: root.control;
+    out property <color> ruler-text: root.ink-2;
+    /// The selection on the canvas and what is written on it: the page's own colour decides which pair, for a light
+    /// page can lie in a dark window.
+    out property <color> selection-on-light: #141512;
+    out property <color> selection-on-light-2: #FFFFFF;
+    out property <color> selection-on-dark: #F2F1EC;
+    out property <color> selection-on-dark-2: #1E1F1B;
+    out property <color> white: #FFFFFF;
+    out property <color> black: #000000;
+
+    // --- Type faces and weights.
+    out property <string> font-ui: "Instrument Sans";
+    out property <string> font-title: "Bricolage Grotesque";
+    out property <string> font-mono: "Geist Mono";
+    out property <int> weight-regular: 500;
+    out property <int> weight-medium: 600;
+    out property <int> weight-semibold: 600;
+    out property <int> weight-bold: 700;
+
+    // --- The names of the first native look, each on the colour with the same job. New code uses the names
+    // above; these go away with the screens that still use them (milestones R2 and R4).
+    out property <color> surface: root.ink;
+    out property <color> muted: root.ink-2;
+    out property <color> faint: root.ink-2;
+    out property <color> panel-field: root.inset;
+    out property <color> panel-field-hover: root.selected;
+    out property <color> panel-secondary: root.inset;
+    out property <color> well: root.inset;
+    out property <color> input: root.inset;
+    out property <color> raised: root.panel;
+    out property <color> hover: root.inset;
+    out property <color> border: root.line;
+    out property <color> divider: root.line;
+    out property <color> primary: root.accent-text;
+    out property <color> on-primary: root.on-ink;
+    out property <color> panel-focus: root.accent;
+    out property <color> panel-selected: root.accent;
+    out property <color> panel-selected-muted: root.selected;
+    out property <color> component: root.ink;
+    out property <color> slot: root.ink-2;
+    out property <color> error: root.danger-text;
+    out property <color> error-bg: root.danger-soft;
+    out property <color> error-border: root.danger-edge;
+    out property <color> error-fill: root.danger;
+    out property <color> warning-border: root.warning-bg;
+    out property <color> warning-action: root.warning;
+    out property <length> tracking: 0px;
+    out property <color> floating-shadow-color: Shadow.menu-color;
+    out property <length> floating-shadow-blur: Shadow.menu-blur;
+    out property <length> floating-shadow-y: Shadow.menu-y;
+    out property <color> card-shadow-color: Shadow.island-color;
+    out property <length> card-shadow-blur: Shadow.island-blur;
+    out property <length> card-shadow-y: Shadow.island-y;
+}
+
+/// The sizes of type, by role. Nothing is smaller than `small`.
+export global Type {
+    /// Shortcuts, counts, second lines, small labels.
+    out property <length> small: 12px;
+    /// Everything else in panels, buttons, menus and fields.
+    out property <length> body: 13px;
+    /// A row that stands alone: a setting, an agent, a message.
+    out property <length> row: 14px;
+    /// The name of what is selected.
+    out property <length> name: 15px;
+    /// The title of a dialog, a large button.
+    out property <length> dialog: 16px;
+    /// A heading inside a panel or a window.
+    out property <length> heading: 18px;
+    /// The title of a page or a large window, in the title face.
+    out property <length> title: 24px;
+    out property <length> section: 26px;
+    /// The name of a design on the home screen.
+    out property <length> headline: 40px;
+    out property <length> display: 56px;
+    /// The question on the first home screen.
+    out property <length> hero: 80px;
+    /// The letter spacing of the title face: tighter as it grows.
+    public pure function title-tracking(size: length) -> length { return size * (size > 30px ? -0.03 : -0.025); }
+}
+
+/// Corners, by what they belong to. A pill is half its own height.
+export global Radius {
+    /// The square node of the logo: a handle.
+    out property <length> node: 2px;
+    out property <length> check: 7px;
+    out property <length> key: 6px;
+    out property <length> row: 10px;
+    out property <length> menu-row: 11px;
+    out property <length> field: 13px;
+    out property <length> card: 16px;
+    out property <length> menu: 22px;
+    out property <length> panel: 24px;
+    out property <length> dialog: 28px;
+    out property <length> block: 32px;
+}
+
+/// Distances.
+export global Space {
+    /// Between an icon and its word.
+    out property <length> icon: 8px;
+    /// Between rows of a list, fields of a group, blocks of a panel.
+    out property <length> row: 2px;
+    out property <length> field: 6px;
+    out property <length> block: 16px;
+    /// Inside a menu, a panel with a list, a panel with properties, a dialog.
+    out property <length> menu: 8px;
+    out property <length> panel: 8px;
+    out property <length> properties: 14px;
+    out property <length> dialog: 18px;
+    /// From the window's edge to an island, and between an island and the panel under it.
+    out property <length> edge: 16px;
+}
+
+/// The one drop shadow each kind of surface has. Dark islands and panels lie flat; what opens over them does not.
+export global Shadow {
+    out property <color> island-color: Theme.dark ? transparent : #1415121A;
+    out property <length> island-blur: 24px;
+    out property <length> island-y: 6px;
+    /// The bar at the selection and an agent's label.
+    out property <color> bar-color: #14151233;
+    out property <length> bar-blur: 28px;
+    out property <length> bar-y: 8px;
+    out property <length> tag-blur: 16px;
+    out property <length> tag-y: 4px;
+    out property <color> menu-color: #14151240;
+    out property <length> menu-blur: 48px;
+    out property <length> menu-y: 16px;
+    out property <color> dialog-color: #14151233;
+    out property <length> dialog-blur: 44px;
+    out property <length> dialog-y: 14px;
+}
+
+/// How long things take. All of them are 0 with animations off; nothing at all moves while a person drags or types.
+export global Motion {
+    /// Pressing and hovering.
+    out property <duration> press: 120ms * Theme.motion;
+    /// A panel or a bar comes and goes.
+    out property <duration> panel: 200ms * Theme.motion;
+    /// An agent's pointer glides.
+    out property <duration> glide: 360ms * Theme.motion;
+    /// A layer is drawn.
+    out property <duration> draw: 480ms * Theme.motion;
+}
+
+/// The agents and their brands: colour, name, logo and the tints made from the colour. The id is the brand
+/// (`claude`, `codex`, `gemini`, `cursor`, `omp`); any other id is an unknown client, with a plug and ink.
+export global Agents {
+    public pure function known(id: string) -> bool {
+        return id == "claude" || id == "codex" || id == "gemini" || id == "cursor" || id == "omp";
+    }
+    /// The brand's own colour: the pointer, the trail, the outline of what it draws.
+    public pure function colour(id: string) -> color {
+        return id == "claude" ? #D97757 : id == "gemini" ? #3186FF : id == "codex" ? #5B6BFF : #141512;
+    }
+    /// The same as a dot or a bar on a panel, where a black brand turns light on dark.
+    public pure function dot(id: string) -> color {
+        return id == "claude" || id == "gemini" || id == "codex" ? root.colour(id) : Theme.ink;
+    }
+    /// The tint of the agent's row while it works, and the text on it.
+    public pure function soft(id: string) -> color {
+        return id == "claude" ? (Theme.dark ? #3E261C : #FBEDE6)
+            : id == "gemini" ? (Theme.dark ? #1B2A45 : #E6EFFF)
+            : id == "codex" ? (Theme.dark ? #26284A : #EBEDFF) : Theme.inset;
+    }
+    public pure function text(id: string) -> color {
+        return id == "claude" ? (Theme.dark ? #F0A98E : #A0452A)
+            : id == "gemini" ? (Theme.dark ? #8FB4FF : #1F55B5)
+            : id == "codex" ? (Theme.dark ? #B3BBFF : #3F4BC4) : Theme.ink;
+    }
+    /// Text on `colour`.
+    public pure function on-colour(id: string) -> color {
+        // Black on Codex's blue: neither the ink nor white has 4.5:1 there.
+        return id == "claude" || id == "gemini" ? #141512 : id == "codex" ? #000000 : #FFFFFF;
+    }
+    public pure function name(id: string) -> string {
+        return id == "claude" ? "Claude Code" : id == "gemini" ? "Gemini" : id == "codex" ? "Codex" : id == "cursor" ? "Cursor" : id;
+    }
+    public pure function logo(id: string) -> image {
+        return id == "claude" ? @image-url("icons/agent-claude.svg") : id == "gemini" ? @image-url("icons/agent-gemini.svg")
+            : id == "codex" ? @image-url("icons/agent-codex.svg") : id == "cursor" ? @image-url("icons/agent-cursor.svg")
+            : id == "omp" ? @image-url("icons/agent-omp.svg") : @image-url("icons/plug.svg");
+    }
+}
+
+/// The spacing unit and the radii of the first native look, on the new corners. New code uses `Radius` and `Space`.
+export global Tokens {
+    out property <length> spacing: 4px;
+    out property <length> container-sm: 384px;
+    out property <length> radius-sm: 6px;
+    out property <length> radius-md: 8px;
+    out property <length> radius-chip: 8px;
+    out property <length> radius-lg: Radius.row;
+    out property <length> radius-field: Radius.field;
+    out property <length> radius-xl: Radius.card;
+    out property <length> radius-card: Radius.card;
+    out property <length> radius-2xl: Radius.panel;
+    out property <length> radius-dialog: Radius.dialog;
+}

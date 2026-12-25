@@ -1,0 +1,176 @@
+// What every part is made of: the words in their roles, an icon, the ring of the keyboard focus and the
+// behaviour of something that can be pressed.
+
+import { Theme, Type, Radius, Motion } from "../theme.slint";
+import { Tip } from "../tooltip.slint";
+
+/// The usual text of the interface. The control around it carries the name for assistive technology.
+export component BodyText inherits Text {
+    font-family: Theme.font-ui;
+    font-size: Type.body;
+    font-weight: Theme.weight-regular;
+    color: Theme.ink;
+    vertical-alignment: center;
+    overflow: elide;
+    accessible-role: AccessibleRole.none;
+}
+
+/// A name, a label, the words of a button.
+export component StrongText inherits BodyText {
+    font-weight: Theme.weight-semibold;
+}
+
+/// A second line, a count, a shortcut.
+export component SmallText inherits BodyText {
+    font-size: Type.small;
+    color: Theme.ink-2;
+}
+
+/// Code, commands, addresses, hex values.
+export component MonoText inherits BodyText {
+    font-family: Theme.font-mono;
+}
+
+/// A page or window title in the title face; `size` is one of `Type.title` to `Type.hero`.
+export component TitleText inherits BodyText {
+    in property <length> size: Type.title;
+    font-family: Theme.font-title;
+    font-size: root.size;
+    font-weight: Theme.weight-bold;
+    letter-spacing: Type.title-tracking(root.size);
+}
+
+/// An icon in one colour, centred in what holds it.
+export component Glyph inherits Image {
+    in property <length> size: 16px;
+    in property <color> ink: Theme.ink-2;
+    width: root.size;
+    height: root.size;
+    image-fit: contain;
+    colorize: root.ink;
+    accessible-role: AccessibleRole.none;
+}
+
+/// The ring around a control the keyboard is on; it fills its parent. The ring lies outside it: a parent that clips
+/// needs `inside`.
+export component FocusEdge inherits Rectangle {
+    in property <length> corner;
+    in property <length> thickness: 3px;
+    in property <bool> inside;
+    property <length> out-by: root.inside ? 0px : root.thickness;
+    accessible-role: AccessibleRole.none;
+    Rectangle {
+        x: -root.out-by;
+        y: -root.out-by;
+        width: root.width + 2 * root.out-by;
+        height: root.height + 2 * root.out-by;
+        border-radius: root.corner + root.out-by;
+        border-width: root.thickness;
+        border-color: Theme.accent;
+    }
+}
+
+/// Something that can be pressed, with the pointer, with Space or Enter, and by assistive technology. It has no
+/// look of its own: the part around it reads `hovered`, `down` and `focused`. The keyboard focus comes with
+/// Tab only, so a click never draws the ring.
+export component Press inherits Rectangle {
+    in property <string> label;
+    /// The tooltip; an icon without words shows its name.
+    in property <string> tip;
+    in property <string> tip-side: "top";
+    in property <bool> enabled: true;
+    /// Reached with Tab. Off for rows that share one focus.
+    in property <bool> tab-stop: true;
+    in property <bool> ring-inside;
+    in property <length> ring: 3px;
+    out property <bool> hovered: touch.has-hover && root.enabled;
+    out property <bool> down: touch.pressed && root.enabled;
+    out property <bool> focused: keys.has-focus;
+    callback clicked();
+    callback double-clicked();
+    /// The secondary button, at a point of the window.
+    callback context(length, length);
+    public function take-focus() { keys.focus(); }
+    accessible-role: button;
+    accessible-label: root.label;
+    accessible-enabled: root.enabled;
+    accessible-action-default => { if (root.enabled) { root.clicked(); } }
+    touch := TouchArea {
+        enabled: root.enabled;
+        mouse-cursor: pointer;
+        clicked => { root.clicked(); }
+        double-clicked => { root.double-clicked(); }
+        pointer-event(event) => {
+            if (event.kind == PointerEventKind.down && event.button == PointerEventButton.right) {
+                root.context(self.absolute-position.x + self.mouse-x, self.absolute-position.y + self.mouse-y);
+            }
+        }
+    }
+    keys := FocusScope {
+        enabled: root.enabled && root.tab-stop;
+        focus-on-click: false;
+        key-pressed(event) => {
+            if (event.modifiers.control || event.modifiers.meta || event.modifiers.alt) { return reject; }
+            if (event.text == Key.Return || event.text == Key.Space) {
+                if (!event.repeat) { root.clicked(); }
+                return accept;
+            }
+            reject
+        }
+    }
+    @children
+    if keys.has-focus: FocusEdge { corner: root.border-radius; inside: root.ring-inside; thickness: root.ring; }
+    Tip { label: root.tip; side: root.tip-side; hovered: touch.has-hover; pressed: touch.pressed; focused: keys.has-focus; enabled: root.enabled; }
+}
+
+/// One turn a second; it stands still with animations off.
+export component Spinner inherits Rectangle {
+    in property <length> size: 16px;
+    in property <color> ink: Theme.ink;
+    width: root.size;
+    height: root.size;
+    accessible-role: AccessibleRole.none;
+    Image {
+        width: root.size;
+        height: root.size;
+        source: @image-url("../icons/loader-2.svg");
+        colorize: root.ink;
+        transform-rotation: Theme.motion > 0 ? 360deg * mod(animation-tick(), 1s) / 1s : 0deg;
+        accessible-role: AccessibleRole.none;
+    }
+}
+
+/// A key of a shortcut, as `⌘K` or `F`. On the dock it takes the dock's colours; `large` in the list of shortcuts.
+export component KeyCap inherits Rectangle {
+    in property <string> text;
+    in property <bool> on-dock;
+    /// On a field, which has the colour a key has on a panel.
+    in property <bool> on-inset;
+    in property <bool> large;
+    width: max(self.height, words.preferred-width + (root.large ? 18px : 12px));
+    height: root.large ? 28px : 20px;
+    border-radius: Radius.key;
+    background: root.on-dock ? Theme.dock-2 : root.on-inset ? Theme.panel : Theme.inset;
+    accessible-role: AccessibleRole.none;
+    words := StrongText {
+        text: root.text;
+        font-size: Type.small;
+        color: root.on-dock ? Theme.on-dock : Theme.ink;
+    }
+}
+
+/// A thin line between groups, in the middle of the room it gets.
+export component Line inherits Rectangle {
+    in property <bool> vertical;
+    in property <color> ink: Theme.line;
+    max-width: root.vertical ? 1px : 100000px;
+    max-height: root.vertical ? 100000px : 1px;
+    preferred-width: 1px;
+    preferred-height: 1px;
+    accessible-role: AccessibleRole.none;
+    Rectangle {
+        width: root.vertical ? 1px : root.width;
+        height: root.vertical ? root.height : 1px;
+        background: root.ink;
+    }
+}

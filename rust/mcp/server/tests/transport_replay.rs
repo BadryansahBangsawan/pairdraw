@@ -130,7 +130,7 @@ async fn replay_ts_http_server_cases() {
         assert_eq!(status, expected_status, "case {name}: status");
 
         if name == "health_unauth" || name == "health_auth" {
-            // The approved spec changes /health (38 consolidated descriptors and the Rust
+            // The approved spec changes /health (39 consolidated descriptors and the Rust
             // install command), so its expected body is the one recorded from the shim.
             let rust_cases: Value = serde_json::from_str(include_str!(
                 "../../../mcp-cases/transport/http_server_rust.json"
@@ -145,7 +145,7 @@ async fn replay_ts_http_server_cases() {
             );
             if name == "health_auth" {
                 let v: Value = serde_json::from_str(&body).expect("json");
-                assert_eq!(v["tools"].as_array().map(|a| a.len()), Some(38));
+                assert_eq!(v["tools"].as_array().map(|a| a.len()), Some(39));
             } else {
                 let v: Value = serde_json::from_str(&body).expect("json");
                 assert!(v.get("tools").is_none());
@@ -375,6 +375,15 @@ fn session_id(headers: &[(String, String)]) -> String {
         .expect("mcp-session-id")
 }
 
+/// The server tells the app when a client comes and goes, as the TS server does; the tests below
+/// count the tool calls that reach it.
+fn is_session_event(req: &pairdraw_mcp_server::ToolCallRequest) -> bool {
+    matches!(
+        req.command.as_str(),
+        "agent_session_opened" | "agent_session_closed"
+    )
+}
+
 #[tokio::test]
 async fn mcp_selection_scope_checks_the_action_and_forwards_the_real_path() {
     let dir = tempfile::tempdir().expect("tempdir");
@@ -382,7 +391,9 @@ async fn mcp_selection_scope_checks_the_action_and_forwards_the_real_path() {
     let calls = Arc::new(Mutex::new(Vec::<Value>::new()));
     let recorded = Arc::clone(&calls);
     let host = Arc::new(MockToolHost::new(move |req| {
-        recorded.lock().expect("lock").push(req.args.clone());
+        if !is_session_event(req) {
+            recorded.lock().expect("lock").push(req.args.clone());
+        }
         ToolCallReply::ok(json!({ "ok": true }))
     }));
     let mut cfg = ServerConfig::new(host);
@@ -459,7 +470,9 @@ async fn mcp_selection_scope_checks_the_action_and_forwards_the_real_path() {
     let forwarded = Arc::new(Mutex::new(Vec::<Value>::new()));
     let recorded = Arc::clone(&forwarded);
     let host = Arc::new(MockToolHost::new(move |req| {
-        recorded.lock().expect("lock").push(req.args.clone());
+        if !is_session_event(req) {
+            recorded.lock().expect("lock").push(req.args.clone());
+        }
         ToolCallReply::ok(json!({ "opened": true }))
     }));
     let token = "ccccddddeeeeffff0000111122223333".to_owned();
@@ -547,8 +560,10 @@ async fn mcp_refuses_bad_arguments_locally_and_admits_localhost_names() {
     let token = "eeeeffff000011112222333344445555".to_owned();
     let calls = Arc::new(Mutex::new(0usize));
     let recorded = Arc::clone(&calls);
-    let host = Arc::new(MockToolHost::new(move |_| {
-        *recorded.lock().expect("lock") += 1;
+    let host = Arc::new(MockToolHost::new(move |req| {
+        if !is_session_event(req) {
+            *recorded.lock().expect("lock") += 1;
+        }
         ToolCallReply::ok(json!({ "jsx": "ok" }))
     }));
     let mut cfg = ServerConfig::new(host);

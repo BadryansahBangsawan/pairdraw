@@ -132,6 +132,12 @@ pub fn comment_threads_schema(value: &JsValue) -> Option<JsValue> {
             if let Some(r) = member(item, "region").and_then(region) {
                 out.insert("region", r);
             }
+            // The agent the note is for, which only the native app writes.
+            if let Some(agent @ JsValue::String(id)) = member(item, "agent")
+                && !id.is_empty()
+            {
+                out.insert("agent", agent.clone());
+            }
             Some(JsValue::Object(out))
         })
         .collect();

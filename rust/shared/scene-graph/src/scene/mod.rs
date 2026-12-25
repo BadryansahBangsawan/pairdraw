@@ -623,7 +623,7 @@ impl Graph {
         self.nodes.get(id)
     }
     /// Every node in map order (`getAllNodes`, `nodes.values()`).
-    pub fn nodes(&self) -> impl Iterator<Item = &SceneNode> {
+    pub fn nodes(&self) -> impl ExactSizeIterator<Item = &SceneNode> {
         self.nodes.values()
     }
     pub fn position_preview_version(&self) -> f64 {

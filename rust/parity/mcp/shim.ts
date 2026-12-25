@@ -1879,6 +1879,71 @@ export const CONSOLIDATED_TOOLS: readonly ConsolidatedToolSpec[] = [
       }
       return actionCoreDispatch('image_ai', map[action], omitUndefined(payload), runtime)
     }
+  },
+  {
+    // Rust only (milestone R3): the TS app has no question card, so this shim declares the tool
+    // for the manifest and never runs it.
+    name: 'ask_person',
+    description:
+      'Ask the person at the canvas one question and wait for the answer. Use it only for a choice that is theirs to make, such as which of several layouts to keep; decide small things yourself. Give a question and 2 to 4 choices; the person can always answer in their own words instead. When the answer is "waiting", call again with only question_id to go on waiting. Any other answer is final and its message says what to do next.',
+    effect: 'read',
+    capabilities: ['document:read'],
+    inputSchema: () =>
+      v.strictObject({
+        question: v.optional(
+          v.pipe(
+            v.string(),
+            v.minLength(1),
+            v.maxLength(500),
+            v.description('The question, one or two plain sentences. Required unless question_id is given')
+          )
+        ),
+        choices: v.optional(
+          v.pipe(
+            v.array(
+              v.strictObject({
+                label: v.pipe(
+                  v.string(),
+                  v.minLength(1),
+                  v.maxLength(80),
+                  v.description('The choice in a few words')
+                ),
+                layer_id: v.optional(
+                  v.pipe(
+                    v.string(),
+                    v.maxLength(128),
+                    v.description('Layer to show as a small picture of the choice')
+                  )
+                ),
+                svg: v.optional(
+                  v.pipe(
+                    v.string(),
+                    v.maxLength(20000),
+                    v.description(
+                      'Small SVG picture of the choice, plain shapes only: no text, styles, images or links'
+                    )
+                  )
+                )
+              })
+            ),
+            v.minLength(2),
+            v.maxLength(4),
+            v.description('2 to 4 choices. Required unless question_id is given')
+          )
+        ),
+        id: v.optional(
+          v.pipe(v.string(), v.maxLength(128), v.description('Layer the question is about'))
+        ),
+        question_id: v.optional(
+          v.pipe(
+            v.string(),
+            v.maxLength(64),
+            v.description('A question of yours that still waits, from an earlier "waiting" answer')
+          )
+        ),
+        ...automationTargetSchema
+      }),
+    execute: async () => fail(new Error('Asking the person needs the Pairdraw app'))
   }
 ]
 

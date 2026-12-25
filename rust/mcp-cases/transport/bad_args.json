@@ -274,6 +274,13 @@
       "text": "Invalid arguments for image_ai:\n× Missing required argument \"action\"\n  → at action\n× Unknown argument \"__unknown__\". Accepted: action, prompt, id, orientation, transparent, width, name, parent_id, x, y, requests, document_id, page_id\n  → at __unknown__"
     },
     {
+      "tool": "ask_person",
+      "arguments": {
+        "__unknown__": true
+      },
+      "text": "Invalid arguments for ask_person:\n× Unknown argument \"__unknown__\". Accepted: question, choices, id, question_id, document_id, page_id\n  → at __unknown__"
+    },
+    {
       "tool": "document",
       "arguments": {
         "action": "bogus"

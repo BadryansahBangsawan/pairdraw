@@ -528,7 +528,7 @@ pub async fn start_server(config: ServerConfig) -> Result<ServerHandle, String> 
         allowed_origins,
         rpc_timeout: config.rpc_timeout,
         version: config.version.clone(),
-        host: serialized_host,
+        host: Arc::new(crate::ask::QuestionHost::new(serialized_host)),
         cancel: cancel.clone(),
         session_manager: Arc::clone(&session_manager),
     });

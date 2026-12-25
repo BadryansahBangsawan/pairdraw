@@ -79,6 +79,11 @@ pub trait ToolHost: Send + Sync + 'static {
     fn is_connected(&self) -> bool {
         true
     }
+
+    /// The questions agents ask the person; `None` when nobody can show them.
+    fn questions(&self) -> Option<Arc<crate::ask::Questions>> {
+        None
+    }
 }
 
 /// Actor wrapper that guarantees calls reach an inner `ToolHost` strictly one at a time
@@ -124,6 +129,10 @@ impl<H: ToolHost + ?Sized> ToolHost for SerializedToolHost<H> {
 
     fn is_connected(&self) -> bool {
         self.inner.is_connected()
+    }
+
+    fn questions(&self) -> Option<Arc<crate::ask::Questions>> {
+        self.inner.questions()
     }
 }
 

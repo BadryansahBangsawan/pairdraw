@@ -186,9 +186,12 @@ pub enum Side {
     After,
 }
 
+/// A document at one moment: the layer an id names.
+pub type Look<'f, 'a> = &'f dyn Fn(&JsString) -> Option<&'a SceneNode>;
+
 /// The `parentId` chain depth of a layer in `nodes` (`depthIn`): the layers above it that have a
 /// parent.
-fn depth_in(nodes: &dyn Fn(&JsString) -> Option<SceneNode>, id: &JsString, size: usize) -> usize {
+fn depth_in<'a>(nodes: Look<'_, 'a>, id: &JsString, size: usize) -> usize {
     let mut depth = 0;
     let mut node = nodes(id);
     let mut steps = 0;
@@ -196,7 +199,7 @@ fn depth_in(nodes: &dyn Fn(&JsString) -> Option<SceneNode>, id: &JsString, size:
         if steps >= size {
             break;
         }
-        if let Some(parent) = truthy_parent(&n) {
+        if let Some(parent) = truthy_parent(n) {
             depth += 1;
             node = nodes(parent);
         } else {
@@ -208,21 +211,17 @@ fn depth_in(nodes: &dyn Fn(&JsString) -> Option<SceneNode>, id: &JsString, size:
 }
 
 /// The page a layer is on in `nodes` (`pageOf`).
-fn page_in(
-    nodes: &dyn Fn(&JsString) -> Option<SceneNode>,
-    id: &JsString,
-    size: usize,
-) -> Option<JsString> {
+fn page_in<'a>(nodes: Look<'_, 'a>, id: &JsString, size: usize) -> Option<JsString> {
     let mut node = nodes(id);
     let mut steps = 0;
     while let Some(n) = node {
         if steps >= size {
             break;
         }
-        if kind(&n) == "CANVAS" {
-            return Some(node_id(&n));
+        if kind(n) == "CANVAS" {
+            return Some(node_id(n));
         }
-        node = truthy_parent(&n).and_then(nodes);
+        node = truthy_parent(n).and_then(nodes);
         steps += 1;
     }
     None
@@ -360,12 +359,6 @@ impl Recording {
         let impact = OPEN
             .with(|open| open.borrow_mut().pop())
             .unwrap_or_default();
-        let mut change = Change::default();
-        let size_before = self.nodes.len();
-        let size_after = g.nodes().count();
-        let before = |id: &JsString| self.nodes.get(id).cloned();
-        let after = |id: &JsString| g.node(id).cloned();
-        let mut touched: Vec<JsString> = Vec::new();
         // The layers the edit's events touched, in the order they came; a layer changed without
         // telling observers has no state to go back to.
         let mut ids: Vec<JsString> = Vec::new();
@@ -377,8 +370,24 @@ impl Recording {
         {
             add(&mut ids, id);
         }
+        let size = self.nodes.len().max(g.nodes().len());
+        Change::between(ids, &|id| self.nodes.get(id), &|id| g.node(id), size)
+    }
+}
+
+impl Change {
+    /// What differs between two moments of a document on the layers `ids`. `size` is at least the
+    /// number of layers of either.
+    pub fn between(
+        ids: impl IntoIterator<Item = JsString>,
+        before: Look<'_, '_>,
+        after: Look<'_, '_>,
+        size: usize,
+    ) -> Change {
+        let mut change = Change::default();
+        let mut touched: Vec<JsString> = Vec::new();
         for id in ids {
-            let (previous, current) = (self.nodes.get(&id), g.node(&id));
+            let (previous, current) = (before(&id), after(&id));
             let differs = match (previous, current) {
                 (None, None) => false,
                 (Some(a), Some(b)) => a != b,
@@ -415,12 +424,9 @@ impl Recording {
         }
         let mut pages: Vec<JsString> = Vec::new();
         for id in &touched {
-            for page in [
-                page_in(&before, id, size_before),
-                page_in(&after, id, size_after),
-            ]
-            .into_iter()
-            .flatten()
+            for page in [page_in(before, id, size), page_in(after, id, size)]
+                .into_iter()
+                .flatten()
             {
                 if !pages.contains(&page) {
                     pages.push(page);
@@ -428,8 +434,8 @@ impl Recording {
             }
         }
         change.page_ids = pages;
-        let depth_after = |id: &JsString| depth_in(&after, id, size_after);
-        let depth_before = |id: &JsString| depth_in(&before, id, size_before);
+        let depth_after = |id: &JsString| depth_in(after, id, size);
+        let depth_before = |id: &JsString| depth_in(before, id, size);
         change.created.sort_by_key(|n| depth_after(&node_id(n)));
         change.children_after.sort_by_key(|(id, _)| depth_after(id));
         change.deleted.sort_by_key(|n| depth_before(&node_id(n)));
@@ -627,6 +633,33 @@ impl Editor {
         let (forward, inverse) = (step(after, Side::After), step(before, Side::Before));
         self.push_own_step(g, &JsString::from(label), forward, inverse);
         true
+    }
+
+    /// Makes a change that was worked out on paper ([`Change::between`]) to the document, with
+    /// the variables it goes with, as one undo step. Returns whether the document changed; when
+    /// it fails the document is as it was.
+    pub fn make_change(
+        &mut self,
+        g: &mut Graph,
+        label: &str,
+        change: &Change,
+        variables: Option<&Tables>,
+    ) -> R<bool> {
+        let variables_before = g.vars().clone();
+        let recording = Recording::start(g);
+        let made = match variables {
+            Some(tables) => self.put_back_variables(g, tables),
+            None => Ok(()),
+        }
+        .and_then(|()| self.restore_document_change(g, change, Side::After, true));
+        // What layout moved along with it belongs to the step too.
+        let change = recording.finish(g);
+        if let Err(error) = made {
+            self.put_back_variables(g, &variables_before)?;
+            self.roll_back_change(g, &change)?;
+            return Err(error);
+        }
+        Ok(self.push_recorded_edit(g, label, change, variables_before))
     }
 
     /// `restoreRecords` of the variables and collections; the modes chosen since stay, and the

@@ -7,6 +7,7 @@ publish.workspace = true
 description = "In-app Pairdraw MCP and RPC server over Unix domain socket and TCP"
 
 [dependencies]
+app-presence = { path = "../../shared/app-presence" }
 axum = "0.8"
 base64 = "0.22"
 chrono = { version = "0.4", default-features = false, features = ["clock"] }
@@ -33,6 +34,7 @@ rustix = { version = "1", features = ["process"] }
 
 [dev-dependencies]
 tempfile = "3"
+tokio = { version = "1", features = ["test-util"] }
 
 [lints]
 workspace = true

@@ -373,6 +373,8 @@ async fn main() {
         caller,
     );
 
+    let events = handler.events();
+
     // Outgoing lines are rewritten to the TS SDK's key order so transcripts compare byte for byte.
     let transport = (
         tokio::io::stdin(),
@@ -381,6 +383,7 @@ async fn main() {
     match handler.serve(transport).await {
         Ok(running) => {
             let _ = running.waiting().await;
+            events.close().await;
         }
         Err(err) => {
             eprintln!("Fatal: MCP connect failed — {err}");

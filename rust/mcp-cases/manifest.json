@@ -3676,6 +3676,82 @@
           "network:access"
         ]
       }
+    },
+    {
+      "name": "ask_person",
+      "description": "Ask the person at the canvas one question and wait for the answer. Use it only for a choice that is theirs to make, such as which of several layouts to keep; decide small things yourself. Give a question and 2 to 4 choices; the person can always answer in their own words instead. When the answer is \"waiting\", call again with only question_id to go on waiting. Any other answer is final and its message says what to do next.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "question": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 500,
+            "description": "The question, one or two plain sentences. Required unless question_id is given"
+          },
+          "choices": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "label": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 80,
+                  "description": "The choice in a few words"
+                },
+                "layer_id": {
+                  "type": "string",
+                  "maxLength": 128,
+                  "description": "Layer to show as a small picture of the choice"
+                },
+                "svg": {
+                  "type": "string",
+                  "maxLength": 20000,
+                  "description": "Small SVG picture of the choice, plain shapes only: no text, styles, images or links"
+                }
+              },
+              "required": [
+                "label"
+              ],
+              "additionalProperties": false
+            },
+            "minItems": 2,
+            "maxItems": 4,
+            "description": "2 to 4 choices. Required unless question_id is given"
+          },
+          "id": {
+            "type": "string",
+            "maxLength": 128,
+            "description": "Layer the question is about"
+          },
+          "question_id": {
+            "type": "string",
+            "maxLength": 64,
+            "description": "A question of yours that still waits, from an earlier \"waiting\" answer"
+          },
+          "document_id": {
+            "type": "string",
+            "description": "Optional Pairdraw document/tab ID to target"
+          },
+          "page_id": {
+            "type": "string",
+            "description": "Optional page ID to target within the document"
+          }
+        },
+        "required": [],
+        "additionalProperties": false,
+        "$schema": "https://json-schema.org/draft/2020-12/schema"
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false
+      },
+      "_meta": {
+        "pairdraw/capabilities": [
+          "document:read"
+        ]
+      }
     }
   ]
 }

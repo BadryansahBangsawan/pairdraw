@@ -1,6 +1,7 @@
 //! A copy of a graph another thread can read. A [`Graph`] holds listeners and stays on the thread
 //! that made it; the copy takes the layers and variables alone, a slice of them at a time.
 
+use std::collections::HashSet;
 use std::time::{Duration, Instant};
 
 use super::Graph;
@@ -55,6 +56,30 @@ impl ReadingCopy {
             document_color_space: self.document_color_space,
             ..Graph::placeholder()
         }
+    }
+}
+
+impl Graph {
+    /// Puts layers into a copy as another moment of the document had them: `None` takes one out.
+    /// Nothing is delivered or recorded; the lists of instances and connectors are read again.
+    pub fn put_layers(&mut self, layers: impl IntoIterator<Item = (JsString, Option<SceneNode>)>) {
+        let mut gone = HashSet::new();
+        for (id, layer) in layers {
+            match layer {
+                Some(layer) => {
+                    gone.remove(&id);
+                    self.nodes.insert(id, layer);
+                }
+                None => {
+                    gone.insert(id);
+                }
+            }
+        }
+        let mut nodes = std::mem::take(&mut self.nodes);
+        if !gone.is_empty() {
+            nodes.retain(|id, _| !gone.contains(id));
+        }
+        self.replace_nodes(nodes, self.root_id.clone());
     }
 }
 

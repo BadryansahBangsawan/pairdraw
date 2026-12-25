@@ -60,6 +60,57 @@ impl Tables {
         &self.active_mode
     }
 
+    /// These tables with one earlier change (`before` to `after`) taken back and everything done
+    /// since left as it is. The answer also names the variables and collections of the change that
+    /// stay because somebody changed them since: a variable on its own, and the whole change when
+    /// the collections or a variable it made or removed are not as it left them.
+    pub fn without_change(&self, before: &Tables, after: &Tables) -> (Tables, Vec<JsString>) {
+        let changed: Vec<&JsString> = before
+            .variables
+            .keys()
+            .chain(
+                after
+                    .variables
+                    .keys()
+                    .filter(|id| !before.variables.contains_key(*id)),
+            )
+            .filter(|id| before.variables.get(*id) != after.variables.get(*id))
+            .collect();
+        let whole = self.collections == after.collections
+            && changed.iter().all(|id| {
+                (before.variables.contains_key(*id) && after.variables.contains_key(*id))
+                    || self.variables.get(*id) == after.variables.get(*id)
+            });
+        if !whole {
+            let collections = after
+                .collections
+                .iter()
+                .filter(|(id, one)| before.collections.get(*id) != Some(*one))
+                .map(|(id, _)| id.clone());
+            let kept = changed.into_iter().cloned().chain(collections).collect();
+            return (self.clone(), kept);
+        }
+        let mut tables = self.clone();
+        let mut kept = Vec::new();
+        for id in changed {
+            match before.variables.get(id) {
+                None => {
+                    tables.variables.shift_remove(id);
+                }
+                Some(was) if self.variables.get(id) == after.variables.get(id) => {
+                    tables.variables.insert(id.clone(), was.clone());
+                }
+                Some(_) => kept.push(id.clone()),
+            }
+        }
+        tables.collections = before.collections.clone();
+        let collections = &tables.collections;
+        tables
+            .active_mode
+            .retain(|collection, _| collections.contains_key(collection));
+        (tables, kept)
+    }
+
     /// `entityIdCount()` beyond the nodes (graph.ts:481).
     pub(super) fn entity_count(&self) -> usize {
         self.variables.len()

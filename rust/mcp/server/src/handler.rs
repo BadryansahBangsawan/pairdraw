@@ -39,6 +39,7 @@ use crate::result::{
     MAX_RESULT_BYTES, fail_message, fail_raw_text, image_result, ok_json, ok_text,
     result_too_large_message,
 };
+use crate::session_events::SessionEvents;
 
 /// Abstraction over how `PairdrawMcpHandler` executes an `/rpc` command:
 /// in-app server dispatches to `ToolHost`; `pairdraw-mcp` stdio POSTs to `/rpc`.
@@ -94,6 +95,7 @@ pub struct PairdrawMcpHandler {
     agent_kind: AgentKind,
     caller: Arc<dyn RpcCaller>,
     client_name: Arc<RwLock<Option<String>>>,
+    events: Arc<SessionEvents>,
 }
 
 impl PairdrawMcpHandler {
@@ -104,7 +106,9 @@ impl PairdrawMcpHandler {
         agent_kind: AgentKind,
         caller: Arc<dyn RpcCaller>,
     ) -> Self {
+        let events = SessionEvents::new(agent_session_id.clone(), Arc::clone(&caller));
         Self {
+            events: Arc::new(events),
             policy,
             mcp_root,
             agent_session_id,
@@ -112,6 +116,11 @@ impl PairdrawMcpHandler {
             caller,
             client_name: Arc::new(RwLock::new(None)),
         }
+    }
+
+    /// What the app hears of this session's start and end.
+    pub fn events(&self) -> Arc<SessionEvents> {
+        Arc::clone(&self.events)
     }
 
     fn filesystem_enabled(&self) -> bool {
@@ -258,6 +267,7 @@ impl ServerHandler for PairdrawMcpHandler {
         if let Ok(mut guard) = self.client_name.write() {
             *guard = Some(request.client_info.name.clone());
         }
+        self.events.opened(self.agent_object());
         context.peer.set_peer_info(request.clone());
         let negotiated = negotiate_protocol_version(request.protocol_version.as_str());
         let mut info = self.get_info();
@@ -424,6 +434,14 @@ impl ServerHandler for PairdrawMcpHandler {
             && let Err(message) = crate::args::validate_tool_args(name, schema, &args)
         {
             return Ok(fail_raw_text(&message).into());
+        }
+
+        if name == app_presence::tools::ASK_TOOL {
+            return Ok(
+                crate::ask::call(&*self.caller, self.agent_object(), &args, &context)
+                    .await
+                    .into(),
+            );
         }
 
         // `history` is the app's undo/redo: the shim sends the action as the command, not a tool.

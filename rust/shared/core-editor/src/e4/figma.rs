@@ -310,6 +310,36 @@ fn property_driven(node: &SceneNode) -> Vec<&'static str> {
 }
 
 impl Editor {
+    /// The fields an instance and its layers have of their own, those `instance_has_overrides` counts, one for each
+    /// layer and field.
+    pub fn instance_override_fields(&self, g: &Graph, id: &JsString) -> Vec<String> {
+        fn visit(g: &Graph, node: &SceneNode, root: &SceneNode, found: &mut Vec<String>) {
+            let layer = node_id(node);
+            let in_slot = truthy_parent(node)
+                .is_some_and(|p| matches!(g.slot_scope(p), SlotScope::Slot { .. }));
+            if !in_slot {
+                let mut skipped = property_driven(node);
+                if layer != node_id(root) {
+                    skipped.extend(["width", "height"]);
+                }
+                let fields = edited_fields(g, node, root);
+                found.extend(
+                    fields
+                        .into_iter()
+                        .filter(|f| !skipped.contains(&f.as_str()) && figma_lists(f)),
+                );
+            }
+            for child in child_ids(node).iter().filter_map(|c| g.node(c)) {
+                visit(g, child, root, found);
+            }
+        }
+        let mut found = Vec::new();
+        if let Some(root) = g.node(id).filter(|root| kind(root) == "INSTANCE") {
+            visit(g, root, root, &mut found);
+        }
+        found
+    }
+
     /// `instanceHasOverrides(id)` (instances.ts:151): whether `id` is an instance holding any edit
     /// of its own, slot content apart.
     pub fn instance_has_overrides(&self, g: &Graph, id: &JsString) -> bool {

@@ -1,4 +1,5 @@
 pub mod args;
+pub mod ask;
 pub mod auth;
 pub mod discovery;
 pub mod handler;
@@ -10,6 +11,7 @@ pub mod paths;
 pub mod result;
 pub mod scope;
 pub mod server;
+pub mod session_events;
 
 pub use handler::{HostRpcCaller, PairdrawMcpHandler, RpcCaller};
 pub use host::{

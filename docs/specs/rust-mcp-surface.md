@@ -32,5 +32,6 @@ Status: **approved by the owner** (2026-12-11, ADR-033). Row 2.4 builds on it (A
 ## Done
 
 `pairdraw-mcp` and the in-app server replay every recorded transcript of the shim, the approved
-failure cases pass, `rust-anything gate` passes for each MCP crate, and the CLI's app mode works
-against the Rust `/rpc`.
+failure cases pass, and `rust-anything gate` passes for each MCP crate. Open: the Rust CLI has no app
+mode yet, and the app's `/rpc` answers "Unported" to `info`, `tree`, `find` and the other commands of
+the old CLI (`rust/HANDOFF.md`, state on 2026-12-26).

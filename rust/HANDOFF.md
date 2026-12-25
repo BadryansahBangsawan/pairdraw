@@ -56,6 +56,38 @@ panel stands does not.
   real macOS window. With rulers on, the window buttons stay at their height while the tabs move 20 px
   down. A setting changed in one window folds the left panel of another that never folded its own.
 
+### Fixes of the audit
+
+An audit of milestones 0 to 3 found places where the port differed from the web app. Rules that come
+with the fixes:
+
+- **Scene graph.** `graph.images` is `scene_graph::scene::images::Images`: a checkpoint shares the
+  images instead of copying them. A step of the MCP host's history is pushed with
+  `SessionHistory::record`, which keeps the last 200.
+- **Nested layers.** The CLI runs on a 1 GB stack and refuses a file nested too deep as the web app
+  does. The desktop app and the MCP host open a `.pen` on their own stack; a very deep file was not
+  tried there.
+- **Real clock.** `PdfExportOptions::live` gives a PDF its real date and identifier in every shipped
+  program and `None` where no random source is installed (`use_random_uuids`), so a replay keeps the
+  recorded clock. The MCP host still pins `core_editor::e10::set_now` for real sessions, so a token
+  sync writes a false `syncedAt`.
+- **Path operations.** The outlines of the SVG and PDF export come from the renderer. `path-ops` has
+  31 cases.
+- **MCP server.** `origin_guard` stands in front of every route; `/rpc` checks the token before it
+  reads the body. A call of a server that shares only the selection is limited in the host
+  (`mcp/host/src/selection_scope.rs`); which argument names a merged tool's action is known in one
+  place, `policy::is_selection_scope_call`. An old tool name in the disabled list switches off the
+  action that replaced it (`policy::MERGED_TOOLS`). A read may take 20 s, an edit 120 s. The agent's
+  selection and the person's are one.
+- **Files the CLI writes.** `fsx::write_file_atomic` follows a link and keeps the file's mode.
+- **What the Rust CLI lacks.** `analyze` as text, `lint --rule`, `design-memory`, parts of `check`,
+  `diff`, `tokens --project`, `import --tailwind`, Tailwind in `export html`, every command on the
+  running app, and 51 of the tools `tool list` names. No recorded case covers them, so the replay
+  passes (809 of 809) without them.
+- **Known differences.** One text layer of the audit (`text-7.2`, at most 34 levels), the script tables of
+  Thai, Devanagari, Arabic, Hebrew, Hangul and Han in `core-font-host/src/prepare.rs`, the wording of
+  a JSON error in a damaged `.pen`, and the renderer's caches, which have no limit yet.
+
 ## State on 2026-12-24 (milestone 4 built, waiting for the owner)
 
 - **Counts.** MCP transcripts 1027 match / 2 differ of 1029 (the lossy `export_image/rand_5` and
@@ -244,7 +276,7 @@ panel stands does not.
 
 - **Counts.** MCP transcripts 890 match / 2 differ / 85 unported of 977 (the 2: lossy
   encodes `rand_5`/`rand_10`; the SVG import cases match since 2026-12-16); CLI Rust-only replay 708/708; renderer parity (ADR-042) scene 55/55 and overlays 35/35 played exact, 55/55 scene
-  PNGs byte-identical; path-ops 21/21; web fonts 20/20; `pdf-parity` 20/20.
+  PNGs byte-identical; path-ops 21/21 (31/31 since 2026-12-26); web fonts 20/20; `pdf-parity` 20/20.
   Drivers E2 1040, E5 1959, E6 821, E9 5588, E10 1845, fig-graph 3004, fig-patch 503 diff exact.
 - **New crates.** `shared/core-export` (render nodes, `prepare_for_export`: settles only the
   faces of the `prepareIds` nodes, faces demanded while drawing settle for later renders in the

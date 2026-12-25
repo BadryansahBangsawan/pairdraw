@@ -100,6 +100,7 @@ product.
 | 065 | Every `.fig` writer shapes new text through `core_export::fig_write_runtime` |
 | 066 | The native app's menus, Settings and shortcuts follow the owner, not the web app |
 | 067 | The window downloads fonts on a thread of its own and sends no text |
+| 068 | The native app gets its own look: the approved drawings rule, not the web app |
 
 ## Work, by milestone
 
@@ -185,6 +186,11 @@ is `shared/core-editor`. Slices chain E1's ops (recipe in HANDOFF). TS lines are
 
 The UI is rewritten, not ported unit by unit (`src/`, `packages/vue`: 602 units, mostly `keep` in
 `plan.md`). It is proven by `parity/flows.md` and render parity, not by `diff`.
+
+### Redesign of the app and the website
+
+Milestones R1 to R5 with a check per item: `../docs/specs/pairdraw-redesign.md`, drawings next to it (ADR-068). Approved
+2026-12-25; being built.
 
 ### After the milestones
 

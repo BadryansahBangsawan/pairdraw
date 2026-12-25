@@ -1085,3 +1085,23 @@ ADR that supersedes the old one; old ADRs stay. Evidence lives in `rust/research
   never the text. An agent's call, the CLI and the MCP server wait for the font as before.
 - Consequences: a family with many characters (Chinese, Japanese) costs more bytes than on the web. A
   program that does not call `defer_downloads` keeps the old way.
+
+## ADR-068: the native app gets its own look; the drawings rule, not the web app
+
+- Status: Accepted, 2026-12-25 (decided by the owner: `docs/specs/pairdraw-redesign.md` and its drawings)
+- Context: the native interface was built to look like the web app and was proven against it, screen by
+  screen (ADR-061). The owner wants a new layout, look and way of working for the app and the website, and
+  agents that a person can see, follow, step back and answer.
+- Decision:
+  - From milestone R1 on, the drawings in `docs/specs/pairdraw-redesign.fig` are what a screen is compared
+    with. What a control does, its accessible role and its label stay as the flows know them; a flow
+    changes only where the drawing changes the words or the way to the control.
+  - Colours, type, radii and motion live in one theme, light and dark. The generated tokens of the web app
+    (`ui-theme`) stay as they are and still prove the port; the native theme no longer reads its look from them.
+  - Agents show their brand's real logo, colour and name. The port of `src/app/presence` keeps its motion
+    and its states, not its invented names.
+  - Playback of an agent's work and asking the person on the canvas are new: the web app has neither, so
+    their own tests prove them. The MCP server offers one tool more than the web app's.
+  - The website reads a dropped `.fig` with the Rust reader as WebAssembly, in the tab.
+- Consequences: the pictures of the web app stop being a reference for the native interface. The engine, the
+  files, the CLI and the canvas pixels keep following the web app.

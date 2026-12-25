@@ -1147,6 +1147,11 @@ impl DesktopMcpBridge {
             step_history(&mut app_rc.borrow_mut(), req.command == "redo")
         } else {
             let mut app = app_rc.borrow_mut();
+            // `preparePageNodes(target.pageId)`: a page not shown yet has no layers before.
+            let target_page = scene_graph::types::JsString::from(target_page_id.as_str());
+            if let Err(message) = app.prepare_page(&target_page) {
+                return ToolCallReply::err(message);
+            }
             let real_graph = app.document.swap_graph(placeholder_graph);
             let real_editor = std::mem::replace(&mut app.editor, placeholder_editor);
             let mut session = HostCallSession::new();

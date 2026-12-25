@@ -657,6 +657,9 @@ impl App {
     /// its page again, or the first page when that is gone, and nothing is selected.
     pub(crate) fn adopt_panes(&mut self, mut panes: Panes) {
         for view in panes.others.values_mut() {
+            if let Err(error) = self.prepare_page(&view.page_id) {
+                eprintln!("Could not read the page: {error}");
+            }
             view.selected_ids.clear();
             view.entered_container_id = None;
             view.pen = None;

@@ -392,7 +392,7 @@ fn compare_files(flow: &Flow, ts_dir: &Path, rs_dir: &Path) -> Result<(), Differ
 }
 
 /// Compares two `.fig` archives:
-/// 1. Decoded canonical document dump must be byte-identical (ADR-014).
+/// 1. Decoded canonical document dump of every page must be byte-identical (ADR-014).
 /// 2. Embedded `thumbnail.png` must decode with equal dimensions and max channel diff <= 2 (ADR-040).
 /// 3. `meta.json` `thumbnail_size`, `render_coordinates`, and `background_color` must match
 ///    (`exported_at` is noted separately because `core-editor`'s `PINNED_NOW_MS` is `pub(crate)`).
@@ -436,14 +436,25 @@ fn compare_fig_documents(ts: &[u8], rs: &[u8]) -> Result<(), String> {
     Ok(())
 }
 
+/// The canonical dump of every page the file holds, in their order.
 fn dump_fig_bytes(bytes: &[u8]) -> Result<String, String> {
-    let (session, _info) = core_editor::e9::open_session_with_info(
-        bytes,
-        pairdraw_desktop::fig_populate_first_page(),
-    )?;
-    let graph = &session.graph;
-    let tree =
-        core_editor::e11::rpc::execute(graph, "tree", &core_editor::e11::rpc::Args::default())?;
+    let (session, _info) =
+        core_editor::e9::open_session_with_info(bytes, fig_session::Populate::All)?;
+    session
+        .graph
+        .get_pages(false)
+        .iter()
+        .map(|page| dump_page(&session.graph, page))
+        .collect()
+}
+
+fn dump_page(
+    graph: &scene_graph::scene::Graph,
+    page: &scene_graph::types::JsString,
+) -> Result<String, String> {
+    let mut shown = core_editor::e11::rpc::Args::default();
+    shown.text.push(("page_id", page.clone()));
+    let tree = core_editor::e11::rpc::execute(graph, "tree", &shown)?;
     let page = crate::dump::json_from_v(&tree.get("page"));
     let tree_json = crate::dump::json_from_v(&tree.get("children"));
     let mut ids = Vec::new();
@@ -526,5 +537,19 @@ mod tests {
         assert!(detail.contains("line 2"), "{detail}");
         assert!(detail.contains("\"b\""), "{detail}");
         assert!(detail.contains("\"c\""), "{detail}");
+    }
+
+    #[test]
+    fn a_page_missing_from_a_file_is_a_difference() {
+        let recorded = include_bytes!("../../recordings/core/F25/files/first-page.fig");
+        assert_eq!(compare_fig_documents(recorded, recorded), Ok(()));
+        let (mut session, _info) =
+            core_editor::e9::open_session_with_info(recorded, fig_session::Populate::FirstPage)
+                .expect("open");
+        let (first_page_only, _warnings) =
+            core_editor::e9::write_document_bytes(&mut session.graph, "fig", Some("first-page"))
+                .expect("write");
+        let detail = compare_fig_documents(recorded, &first_page_only).expect_err("a lost page");
+        assert!(detail.contains("line "), "{detail}");
     }
 }

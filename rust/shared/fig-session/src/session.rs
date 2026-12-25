@@ -148,7 +148,7 @@ impl Session {
             loaded: Vec::new(),
             pages: Vec::new(),
         };
-        assemble::materialize_reader(&mut session, &[])?;
+        assemble::materialize_reader(&mut session, &[], false)?;
         session.graph.fig_kiwi_version = Some(fig_kiwi_version);
         session.graph.document_kind = JsString::from(kind.as_str());
         session.graph.fig_schema_deflated = Some(fig_schema_deflated);
@@ -169,12 +169,18 @@ impl Session {
         Ok(session)
     }
 
-    /// `session.loadPage(id)`.
+    /// `session.loadPage(id)` into a graph no one has edited since it was opened.
     pub fn load_page(&mut self, id: &str) -> R<()> {
+        self.load_page_with(id, false)
+    }
+
+    /// `session.loadPage(id)`. In an `edited` graph the page's new instances take what changed in
+    /// their components since the file was opened.
+    pub fn load_page_with(&mut self, id: &str, edited: bool) -> R<()> {
         if self.loaded.iter().any(|loaded| loaded == id) {
             return Ok(());
         }
-        assemble::materialize_reader(self, &[id.to_owned()])?;
+        assemble::materialize_reader(self, &[id.to_owned()], edited)?;
         self.loaded.push(id.to_owned());
         Ok(())
     }

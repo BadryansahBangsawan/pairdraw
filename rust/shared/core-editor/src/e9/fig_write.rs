@@ -1429,6 +1429,7 @@ pub(crate) fn write_fig_file_with_archive_with_preview<'a>(
     original_archive: Option<&[u8]>,
     shape_text: Option<&'a fig_graph::export::context::ShapeTextFn<'a>>,
     mut preview: Option<&mut PreviewFn<'_>>,
+    fonts: &[FontInput],
 ) -> R<(Vec<u8>, &'static str)> {
     let message = build_fig_message(g, options, unread, original_archive, shape_text)?;
     let png: Option<Vec<u8>> = match preview.as_mut() {
@@ -1445,7 +1446,7 @@ pub(crate) fn write_fig_file_with_archive_with_preview<'a>(
         options,
         png.as_deref(),
         preview_meta_size(drew, options.headless_thumbnail.as_ref()),
-        &[],
+        fonts,
     )
 }
 
@@ -1458,7 +1459,7 @@ pub fn export_fig_file_with_preview<'a>(
     shape_text: Option<&'a fig_graph::export::context::ShapeTextFn<'a>>,
     preview: &mut PreviewFn<'_>,
 ) -> R<(Vec<u8>, &'static str)> {
-    write_fig_file_with_archive_with_preview(g, options, &[], None, shape_text, Some(preview))
+    write_fig_file_with_archive_with_preview(g, options, &[], None, shape_text, Some(preview), &[])
 }
 
 /// A `.fig` preview renderer (`renderFigThumbnailPNG`): the page preview's PNG, drawn on the

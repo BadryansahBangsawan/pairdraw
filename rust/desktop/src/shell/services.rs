@@ -572,8 +572,8 @@ impl Shell {
             AutosaveDiskCheck::Proceed => {}
         }
         let result = {
-            let mut app = app.borrow_mut();
-            let encoded = crate::encode_document_for_path(&mut app.document, &path);
+            let app = &mut *app.borrow_mut();
+            let encoded = crate::encode_document_for_path(&mut app.document, &path, &app.page_id);
             match encoded {
                 Ok(bytes) => {
                     app.services.note_write_started();

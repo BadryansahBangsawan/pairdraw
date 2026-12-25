@@ -914,15 +914,16 @@ impl Graph {
         let node = Box::new(node.clone());
         let token = self.fresh_identity();
         self.value_identities.insert(id.clone(), token);
-        for observer in self.change_observers.clone() {
-            if let Some(announced) = self.before_hooks.get(&observer) {
+        let mut before = Delivery::Before { observer: 0, node };
+        for each in self.change_observers.clone() {
+            if let Some(announced) = self.before_hooks.get(&each) {
                 announced.borrow_mut().insert(id.clone());
                 continue;
             }
-            self.deliver(&Delivery::Before {
-                observer,
-                node: node.clone(),
-            })?;
+            if let Delivery::Before { observer, .. } = &mut before {
+                *observer = each;
+            }
+            self.deliver(&before)?;
         }
         Ok(())
     }

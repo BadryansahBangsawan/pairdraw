@@ -22,6 +22,7 @@ app-browser = { path = "../../../shared/app-browser" }
 core-editor = { path = "../../../shared/core-editor" }
 core-export = { path = "../../../shared/core-export" }
 fig-kiwi = { path = "../../../shared/fig-kiwi" }
+fig-session = { path = "../../../shared/fig-session" }
 ui-theme = { path = "../../../shared/ui-theme" }
 core-font-host = { path = "../../../shared/core-font-host" }
 js-json = { path = "../../../shared/js-json" }

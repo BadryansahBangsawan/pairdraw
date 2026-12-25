@@ -1,6 +1,6 @@
 //! `materializeReader`, `createAssemblyState` and `materializeReaderInto` of
-//! `packages/fig/src/document/materialize.ts`, for a fresh open and for page loads into a graph
-//! no one has edited (`edited` is false).
+//! `packages/fig/src/document/materialize.ts`, for a fresh open and for page loads, also into a
+//! graph someone has edited since (`edited`).
 
 use std::cell::RefCell;
 use std::collections::{HashMap, HashSet};
@@ -14,7 +14,7 @@ use fig_graph::interpret::closure::{to_occ, to_occurrence};
 use fig_graph::interpret::index::id_of;
 use fig_graph::interpret::val::{get, guid_string, str_of};
 use fig_graph::interpret::{Sink, Tree};
-use fig_graph::live_edits::sync_source_layers;
+use fig_graph::live_edits::{reconcile_live_component_edits, sync_source_layers};
 use fig_graph::materialize::{Occ, Options as MaterializeOptions, materialize_instance, patch_of};
 use fig_graph::metadata::apply_document_metadata;
 use fig_graph::occurrence::{ComponentOccurrence, Occurrence};
@@ -23,6 +23,7 @@ use fig_graph::replaced_layers::{REPLACED_LAYERS, sync_instances_of_replacing_co
 use fig_graph::resolved_bindings::{apply_document_layout_bindings, apply_document_value_bindings};
 use fig_graph::source_children::{
     link_instance_source_children, map_instance_source_children, map_materialized_component_nodes,
+    reconcile_occurrence_structure,
 };
 use fig_graph::variable_resources::{
     ReportKind, VariableResourceReporters, VariableResourceReports, holds_only_modelable_values,
@@ -200,8 +201,13 @@ fn object_value(object: &JsObject) -> R<Value> {
     serde_json::from_str(&text).map_err(|e| e.to_string())
 }
 
-/// `materializeReader(reader, blobs, options, previous)` for the pages `page_ids` select.
-pub(crate) fn materialize_reader(session: &mut Session, page_ids: &[String]) -> R<()> {
+/// `materializeReader(reader, blobs, options, previous, { edited })` for the pages `page_ids`
+/// select.
+pub(crate) fn materialize_reader(
+    session: &mut Session,
+    page_ids: &[String],
+    edited: bool,
+) -> R<()> {
     let scoped = session.reader.scope(Some(page_ids)).map_err(error_text)?;
     for diagnostic in &session.reader.binding_diagnostics {
         session.diagnostics.report("binding", diagnostic.to_json());
@@ -258,7 +264,7 @@ pub(crate) fn materialize_reader(session: &mut Session, page_ids: &[String]) -> 
     let generator = imported_generator(&state.mint);
     let transaction = Transaction::begin(graph, state, &scoped.closure);
     let result = graph.apply_imported_state_during(Some(generator), |g| {
-        materialize_into(g, state, blobs, &trees, scoped.pages.len(), &plan)
+        materialize_into(g, state, blobs, &trees, scoped.pages.len(), &plan, edited)
     });
     if result.is_err() {
         transaction.roll_back(graph, state);
@@ -399,6 +405,10 @@ struct Pass<'a> {
     layout_scales: IndexMap<JsString, f64>,
     derived_sizes: IndexMap<JsString, (f64, f64)>,
     linked: Vec<(JsString, Value)>,
+    /// The graph may hold edits made since the file loaded, which new instances must take.
+    edited: bool,
+    /// The new instances to sync with their components, which may have changed since.
+    resync: IndexSet<JsString>,
 }
 
 impl Pass<'_> {
@@ -537,6 +547,18 @@ impl Pass<'_> {
                     &nodes,
                     &self.state.components,
                 )?;
+                if self.edited {
+                    let layers: Vec<JsString> = built.nodes.values().cloned().collect();
+                    reconcile_live_component_edits(self.graph, &layers)?;
+                    let has_component = self
+                        .graph
+                        .node(&built.root)
+                        .and_then(|node| node.component_id.value().cloned().flatten())
+                        .is_some_and(|id| !id.0.is_empty());
+                    if has_component {
+                        self.resync.insert(built.root.clone());
+                    }
+                }
                 self.state
                     .sources
                     .insert(child_source.clone(), built.root.clone());
@@ -708,7 +730,22 @@ fn seed_definition_types(graph: &Graph) -> IndexMap<JsString, ComponentPropertyT
     types
 }
 
-/// `materializeReaderInto(pages, plan, blobs, state, load)` with `edited` false.
+/// Gives `occ` the children `light` kept, in its order: both are the same tree, of which
+/// `reconcile_occurrence_structure` changes only the light one.
+fn follow_structure(occ: &mut Occ, light: &Occurrence) {
+    let mut children: HashMap<usize, Occ> = std::mem::take(&mut occ.children)
+        .into_iter()
+        .map(|child| (child.index, child))
+        .collect();
+    for kept in &light.children {
+        if let Some(mut child) = children.remove(&kept.index) {
+            follow_structure(&mut child, kept);
+            occ.children.push(child);
+        }
+    }
+}
+
+/// `materializeReaderInto(pages, plan, blobs, state, load)`.
 fn materialize_into(
     graph: &mut Graph,
     state: &mut State,
@@ -716,6 +753,7 @@ fn materialize_into(
     trees: &[Tree],
     page_count: usize,
     plan: &[fig_document::reader::Construction],
+    edited: bool,
 ) -> R<()> {
     let existing_node_ids: HashSet<JsString> = graph
         .nodes()
@@ -730,11 +768,13 @@ fn materialize_into(
         layout_scales: IndexMap::new(),
         derived_sizes: IndexMap::new(),
         linked: Vec::new(),
+        edited,
+        resync: IndexSet::new(),
     };
-    let page_occs: Vec<Occ> = (0..page_count)
+    let mut page_occs: Vec<Occ> = (0..page_count)
         .map(|i| to_occ(&trees[i].arena, trees[i].root))
         .collect();
-    let page_lights: Vec<Occurrence> = (0..page_count)
+    let mut page_lights: Vec<Occurrence> = (0..page_count)
         .map(|i| to_occurrence(&trees[i].arena, trees[i].root))
         .collect();
     for page in &page_occs {
@@ -801,8 +841,22 @@ fn materialize_into(
             .insert(item.source_id.clone(), built.root.clone());
         pass.state.sources.insert(source, built.root);
     }
+    if edited {
+        for (page, light) in page_occs.iter_mut().zip(&mut page_lights) {
+            for child in &mut light.children {
+                reconcile_occurrence_structure(child, pass.graph, &pass.state.components)?;
+            }
+            follow_structure(page, light);
+        }
+    }
     for (page, light) in page_occs.iter().zip(&page_lights) {
         pass.populate(page, light)?;
+    }
+    if !pass.resync.is_empty() {
+        for instance in std::mem::take(&mut pass.resync) {
+            pass.graph.sync_instance(&instance)?;
+        }
+        restore_derived_sizes(pass.graph, &pass.derived_sizes)?;
     }
     let page_nodes = pass.collect_added();
     apply_stored_replaced_layers(pass.graph, pass.blobs, &pass.state.sources, &page_nodes)?;

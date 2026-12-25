@@ -1,0 +1,609 @@
+{
+  "page": {
+    "id": "n1",
+    "name": "Page 1"
+  },
+  "tree": [
+    {
+      "children": [
+        {
+          "height": 15,
+          "id": "n2",
+          "name": "Label",
+          "type": "TEXT",
+          "width": 24,
+          "x": 0,
+          "y": 0
+        }
+      ],
+      "height": 40,
+      "id": "n4",
+      "name": "C",
+      "type": "COMPONENT",
+      "width": 200,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "children": [
+        {
+          "children": [
+            {
+              "height": 15,
+              "id": "n3",
+              "name": "Label",
+              "type": "TEXT",
+              "width": 37,
+              "x": 0,
+              "y": 0
+            }
+          ],
+          "height": 40,
+          "id": "n7",
+          "name": "C",
+          "type": "INSTANCE",
+          "width": 200,
+          "x": 0,
+          "y": 0
+        }
+      ],
+      "height": 60,
+      "id": "n10",
+      "name": "W",
+      "type": "COMPONENT",
+      "width": 220,
+      "x": 300,
+      "y": 0
+    },
+    {
+      "children": [
+        {
+          "height": 15,
+          "id": "n5",
+          "name": "Label",
+          "type": "TEXT",
+          "width": 37,
+          "x": 0,
+          "y": 0
+        }
+      ],
+      "height": 40,
+      "id": "n11",
+      "name": "direct",
+      "type": "INSTANCE",
+      "width": 200,
+      "x": 0,
+      "y": 120
+    },
+    {
+      "children": [
+        {
+          "children": [
+            {
+              "height": 15,
+              "id": "n9",
+              "name": "Label",
+              "type": "TEXT",
+              "width": 41,
+              "x": 0,
+              "y": 0
+            }
+          ],
+          "height": 40,
+          "id": "n8",
+          "name": "C",
+          "type": "INSTANCE",
+          "width": 200,
+          "x": 0,
+          "y": 0
+        }
+      ],
+      "height": 60,
+      "id": "n12",
+      "name": "placed",
+      "type": "INSTANCE",
+      "width": 220,
+      "x": 300,
+      "y": 120
+    },
+    {
+      "height": 80,
+      "id": "n6",
+      "name": "Rectangle 1",
+      "type": "RECTANGLE",
+      "width": 100,
+      "x": 900,
+      "y": 500
+    }
+  ],
+  "nodes": [
+    {
+      "blendMode": "PASS_THROUGH",
+      "boundVariables": {
+        "text": "Label"
+      },
+      "children": 0,
+      "effects": [],
+      "fills": [
+        {
+          "blendMode": "NORMAL",
+          "color": {
+            "a": 1,
+            "b": 0,
+            "g": 0,
+            "r": 0
+          },
+          "opacity": 1,
+          "type": "SOLID",
+          "visible": true
+        }
+      ],
+      "fontFamily": "Inter",
+      "fontSize": 12,
+      "fontWeight": 400,
+      "height": 15,
+      "id": "n2",
+      "layoutDirection": "AUTO",
+      "layoutMode": "NONE",
+      "locked": false,
+      "name": "Label",
+      "opacity": 1,
+      "parent": {
+        "id": "n4",
+        "name": "C",
+        "type": "COMPONENT"
+      },
+      "rotation": 0,
+      "strokes": [],
+      "text": "VAR",
+      "textDirection": "AUTO",
+      "type": "TEXT",
+      "visible": true,
+      "width": 24,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "blendMode": "PASS_THROUGH",
+      "boundVariables": {},
+      "children": 0,
+      "effects": [],
+      "fills": [
+        {
+          "blendMode": "NORMAL",
+          "color": {
+            "a": 1,
+            "b": 0,
+            "g": 0,
+            "r": 0
+          },
+          "opacity": 1,
+          "type": "SOLID",
+          "visible": true
+        }
+      ],
+      "fontFamily": "Inter",
+      "fontSize": 12,
+      "fontWeight": 400,
+      "height": 15,
+      "id": "n3",
+      "layoutDirection": "AUTO",
+      "layoutMode": "NONE",
+      "locked": false,
+      "name": "Label",
+      "opacity": 1,
+      "parent": {
+        "id": "n7",
+        "name": "C",
+        "type": "INSTANCE"
+      },
+      "rotation": 0,
+      "strokes": [],
+      "text": "INNER",
+      "textDirection": "AUTO",
+      "type": "TEXT",
+      "visible": true,
+      "width": 37,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "blendMode": "PASS_THROUGH",
+      "boundVariables": {},
+      "children": 1,
+      "effects": [],
+      "fills": [
+        {
+          "blendMode": "NORMAL",
+          "color": {
+            "a": 1,
+            "b": 1,
+            "g": 1,
+            "r": 1
+          },
+          "opacity": 1,
+          "type": "SOLID",
+          "visible": false
+        }
+      ],
+      "fontFamily": "Inter",
+      "fontSize": 14,
+      "fontWeight": 400,
+      "height": 40,
+      "id": "n4",
+      "layoutDirection": "AUTO",
+      "layoutMode": "NONE",
+      "locked": false,
+      "name": "C",
+      "opacity": 1,
+      "parent": {
+        "id": "n1",
+        "name": "Page 1",
+        "type": "CANVAS"
+      },
+      "rotation": 0,
+      "strokes": [],
+      "text": null,
+      "textDirection": "AUTO",
+      "type": "COMPONENT",
+      "visible": true,
+      "width": 200,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "blendMode": "PASS_THROUGH",
+      "boundVariables": {},
+      "children": 0,
+      "effects": [],
+      "fills": [
+        {
+          "blendMode": "NORMAL",
+          "color": {
+            "a": 1,
+            "b": 0,
+            "g": 0,
+            "r": 0
+          },
+          "opacity": 1,
+          "type": "SOLID",
+          "visible": true
+        }
+      ],
+      "fontFamily": "Inter",
+      "fontSize": 12,
+      "fontWeight": 400,
+      "height": 15,
+      "id": "n5",
+      "layoutDirection": "AUTO",
+      "layoutMode": "NONE",
+      "locked": false,
+      "name": "Label",
+      "opacity": 1,
+      "parent": {
+        "id": "n11",
+        "name": "direct",
+        "type": "INSTANCE"
+      },
+      "rotation": 0,
+      "strokes": [],
+      "text": "INNER",
+      "textDirection": "AUTO",
+      "type": "TEXT",
+      "visible": true,
+      "width": 37,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "blendMode": "PASS_THROUGH",
+      "boundVariables": {},
+      "children": 0,
+      "effects": [],
+      "fills": [
+        {
+          "color": {
+            "a": 1,
+            "b": 0.851,
+            "g": 0.851,
+            "r": 0.851
+          },
+          "opacity": 1,
+          "type": "SOLID",
+          "visible": true
+        }
+      ],
+      "fontFamily": "Inter",
+      "fontSize": 14,
+      "fontWeight": 400,
+      "height": 80,
+      "id": "n6",
+      "layoutDirection": "AUTO",
+      "layoutMode": "NONE",
+      "locked": false,
+      "name": "Rectangle 1",
+      "opacity": 1,
+      "parent": {
+        "id": "n1",
+        "name": "Page 1",
+        "type": "CANVAS"
+      },
+      "rotation": 0,
+      "strokes": [],
+      "text": null,
+      "textDirection": "AUTO",
+      "type": "RECTANGLE",
+      "visible": true,
+      "width": 100,
+      "x": 900,
+      "y": 500
+    },
+    {
+      "blendMode": "PASS_THROUGH",
+      "boundVariables": {},
+      "children": 1,
+      "effects": [],
+      "fills": [
+        {
+          "blendMode": "NORMAL",
+          "color": {
+            "a": 1,
+            "b": 1,
+            "g": 1,
+            "r": 1
+          },
+          "opacity": 1,
+          "type": "SOLID",
+          "visible": false
+        }
+      ],
+      "fontFamily": "Inter",
+      "fontSize": 14,
+      "fontWeight": 400,
+      "height": 40,
+      "id": "n7",
+      "layoutDirection": "AUTO",
+      "layoutMode": "NONE",
+      "locked": false,
+      "name": "C",
+      "opacity": 1,
+      "parent": {
+        "id": "n10",
+        "name": "W",
+        "type": "COMPONENT"
+      },
+      "rotation": 0,
+      "strokes": [],
+      "text": null,
+      "textDirection": "AUTO",
+      "type": "INSTANCE",
+      "visible": true,
+      "width": 200,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "blendMode": "PASS_THROUGH",
+      "boundVariables": {},
+      "children": 1,
+      "effects": [],
+      "fills": [
+        {
+          "blendMode": "NORMAL",
+          "color": {
+            "a": 1,
+            "b": 1,
+            "g": 1,
+            "r": 1
+          },
+          "opacity": 1,
+          "type": "SOLID",
+          "visible": false
+        }
+      ],
+      "fontFamily": "Inter",
+      "fontSize": 14,
+      "fontWeight": 400,
+      "height": 40,
+      "id": "n8",
+      "layoutDirection": "AUTO",
+      "layoutMode": "NONE",
+      "locked": false,
+      "name": "C",
+      "opacity": 1,
+      "parent": {
+        "id": "n12",
+        "name": "placed",
+        "type": "INSTANCE"
+      },
+      "rotation": 0,
+      "strokes": [],
+      "text": null,
+      "textDirection": "AUTO",
+      "type": "INSTANCE",
+      "visible": true,
+      "width": 200,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "blendMode": "PASS_THROUGH",
+      "boundVariables": {},
+      "children": 0,
+      "effects": [],
+      "fills": [
+        {
+          "blendMode": "NORMAL",
+          "color": {
+            "a": 1,
+            "b": 0,
+            "g": 0,
+            "r": 0
+          },
+          "opacity": 1,
+          "type": "SOLID",
+          "visible": true
+        }
+      ],
+      "fontFamily": "Inter",
+      "fontSize": 12,
+      "fontWeight": 400,
+      "height": 15,
+      "id": "n9",
+      "layoutDirection": "AUTO",
+      "layoutMode": "NONE",
+      "locked": false,
+      "name": "Label",
+      "opacity": 1,
+      "parent": {
+        "id": "n8",
+        "name": "C",
+        "type": "INSTANCE"
+      },
+      "rotation": 0,
+      "strokes": [],
+      "text": "OUTER",
+      "textDirection": "AUTO",
+      "type": "TEXT",
+      "visible": true,
+      "width": 41,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "blendMode": "PASS_THROUGH",
+      "boundVariables": {},
+      "children": 1,
+      "effects": [],
+      "fills": [
+        {
+          "blendMode": "NORMAL",
+          "color": {
+            "a": 1,
+            "b": 1,
+            "g": 1,
+            "r": 1
+          },
+          "opacity": 1,
+          "type": "SOLID",
+          "visible": false
+        }
+      ],
+      "fontFamily": "Inter",
+      "fontSize": 14,
+      "fontWeight": 400,
+      "height": 60,
+      "id": "n10",
+      "layoutDirection": "AUTO",
+      "layoutMode": "NONE",
+      "locked": false,
+      "name": "W",
+      "opacity": 1,
+      "parent": {
+        "id": "n1",
+        "name": "Page 1",
+        "type": "CANVAS"
+      },
+      "rotation": 0,
+      "strokes": [],
+      "text": null,
+      "textDirection": "AUTO",
+      "type": "COMPONENT",
+      "visible": true,
+      "width": 220,
+      "x": 300,
+      "y": 0
+    },
+    {
+      "blendMode": "PASS_THROUGH",
+      "boundVariables": {},
+      "children": 1,
+      "effects": [],
+      "fills": [
+        {
+          "blendMode": "NORMAL",
+          "color": {
+            "a": 1,
+            "b": 1,
+            "g": 1,
+            "r": 1
+          },
+          "opacity": 1,
+          "type": "SOLID",
+          "visible": false
+        }
+      ],
+      "fontFamily": "Inter",
+      "fontSize": 14,
+      "fontWeight": 400,
+      "height": 40,
+      "id": "n11",
+      "layoutDirection": "AUTO",
+      "layoutMode": "NONE",
+      "locked": false,
+      "name": "direct",
+      "opacity": 1,
+      "parent": {
+        "id": "n1",
+        "name": "Page 1",
+        "type": "CANVAS"
+      },
+      "rotation": 0,
+      "strokes": [],
+      "text": null,
+      "textDirection": "AUTO",
+      "type": "INSTANCE",
+      "visible": true,
+      "width": 200,
+      "x": 0,
+      "y": 120
+    },
+    {
+      "blendMode": "PASS_THROUGH",
+      "boundVariables": {},
+      "children": 1,
+      "effects": [],
+      "fills": [
+        {
+          "blendMode": "NORMAL",
+          "color": {
+            "a": 1,
+            "b": 1,
+            "g": 1,
+            "r": 1
+          },
+          "opacity": 1,
+          "type": "SOLID",
+          "visible": false
+        }
+      ],
+      "fontFamily": "Inter",
+      "fontSize": 14,
+      "fontWeight": 400,
+      "height": 60,
+      "id": "n12",
+      "layoutDirection": "AUTO",
+      "layoutMode": "NONE",
+      "locked": false,
+      "name": "placed",
+      "opacity": 1,
+      "parent": {
+        "id": "n1",
+        "name": "Page 1",
+        "type": "CANVAS"
+      },
+      "rotation": 0,
+      "strokes": [],
+      "text": null,
+      "textDirection": "AUTO",
+      "type": "INSTANCE",
+      "visible": true,
+      "width": 220,
+      "x": 300,
+      "y": 120
+    }
+  ],
+  "selection": [
+    "n6"
+  ]
+}

@@ -3495,28 +3495,15 @@ fn write_document_file(
     write_graph_file(doc.graph_mut(), file, format, document_name, None, out)
 }
 
-/// The frame a `.fig` preview reports (`thumbnailFrame`), read before the preview draws: the
-/// 512-wide page rectangle the archive's `thumbnail_size` and `render_coordinates` name.
+/// The frame a `.fig` preview reports, read before the preview draws.
 fn fig_thumbnail_meta(
     graph: &mut scene_graph::scene::Graph,
     page: &scene_graph::types::JsString,
 ) -> Option<core_editor::e9::HeadlessThumbnail> {
-    let frame = pairdraw_renderer::export::thumbnail_frame(
-        graph,
-        page,
-        core_export::THUMBNAIL_WIDTH,
-        core_export::THUMBNAIL_HEIGHT,
-    )
-    .ok()??;
-    Some(core_editor::e9::HeadlessThumbnail {
-        png: Vec::new(),
-        size: [f64::from(frame.width), f64::from(frame.height)],
-        region: [
-            frame.bounds.min_x,
-            frame.bounds.min_y,
-            frame.bounds.max_x - frame.bounds.min_x,
-            frame.bounds.max_y - frame.bounds.min_y,
-        ],
+    core_export::fig_thumbnail_frame(graph, page).map(|frame| core_editor::e9::HeadlessThumbnail {
+        png: frame.png,
+        size: frame.size,
+        region: frame.region,
     })
 }
 

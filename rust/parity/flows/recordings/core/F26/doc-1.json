@@ -1,0 +1,4631 @@
+{
+  "page": {
+    "id": "n1",
+    "name": "Slots fixture"
+  },
+  "tree": [
+    {
+      "children": [
+        {
+          "height": 15,
+          "id": "n11",
+          "name": "Card title",
+          "type": "TEXT",
+          "width": 53,
+          "x": 16,
+          "y": 16
+        },
+        {
+          "height": 100,
+          "id": "n13",
+          "name": "Content",
+          "type": "FRAME",
+          "width": 208,
+          "x": 16,
+          "y": 39
+        }
+      ],
+      "height": 155,
+      "id": "n9",
+      "name": "Card empty slot",
+      "type": "COMPONENT",
+      "width": 240,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "children": [
+        {
+          "height": 15,
+          "id": "n17",
+          "name": "Card title",
+          "type": "TEXT",
+          "width": 53,
+          "x": 16,
+          "y": 16
+        },
+        {
+          "children": [
+            {
+              "height": 15,
+              "id": "n21",
+              "name": "Default body",
+              "type": "TEXT",
+              "width": 73,
+              "x": 0,
+              "y": 0
+            },
+            {
+              "height": 40,
+              "id": "n23",
+              "name": "Default image",
+              "type": "ROUNDED_RECTANGLE",
+              "width": 208,
+              "x": 0,
+              "y": 19
+            }
+          ],
+          "height": 59,
+          "id": "n19",
+          "name": "Body",
+          "type": "FRAME",
+          "width": 208,
+          "x": 16,
+          "y": 39
+        }
+      ],
+      "height": 114,
+      "id": "n15",
+      "name": "Card default content",
+      "type": "COMPONENT",
+      "width": 240,
+      "x": 320,
+      "y": 0
+    },
+    {
+      "children": [
+        {
+          "height": 15,
+          "id": "n27",
+          "name": "Item",
+          "type": "TEXT",
+          "width": 25,
+          "x": 16,
+          "y": 6
+        }
+      ],
+      "height": 32,
+      "id": "n25",
+      "name": "Item",
+      "type": "COMPONENT",
+      "width": 208,
+      "x": 640,
+      "y": 0
+    },
+    {
+      "children": [
+        {
+          "height": 15,
+          "id": "n31",
+          "name": "List",
+          "type": "TEXT",
+          "width": 21,
+          "x": 16,
+          "y": 16
+        },
+        {
+          "height": 100,
+          "id": "n33",
+          "name": "Items",
+          "type": "FRAME",
+          "width": 208,
+          "x": 16,
+          "y": 39
+        }
+      ],
+      "height": 155,
+      "id": "n29",
+      "name": "List",
+      "type": "COMPONENT",
+      "width": 240,
+      "x": 960,
+      "y": 0
+    },
+    {
+      "children": [
+        {
+          "children": [
+            {
+              "height": 15,
+              "id": "n37",
+              "name": "Small panel",
+              "type": "TEXT",
+              "width": 65,
+              "x": 16,
+              "y": 16
+            },
+            {
+              "height": 100,
+              "id": "n39",
+              "name": "Content",
+              "type": "FRAME",
+              "width": 208,
+              "x": 16,
+              "y": 39
+            }
+          ],
+          "height": 155,
+          "id": "n35",
+          "name": "Size=Small",
+          "type": "COMPONENT",
+          "width": 240,
+          "x": 0,
+          "y": 0
+        },
+        {
+          "children": [
+            {
+              "height": 15,
+              "id": "n43",
+              "name": "Large panel",
+              "type": "TEXT",
+              "width": 67,
+              "x": 16,
+              "y": 16
+            },
+            {
+              "height": 100,
+              "id": "n45",
+              "name": "Content",
+              "type": "FRAME",
+              "width": 288,
+              "x": 16,
+              "y": 39
+            }
+          ],
+          "height": 155,
+          "id": "n41",
+          "name": "Size=Large",
+          "type": "COMPONENT",
+          "width": 320,
+          "x": 0,
+          "y": 160
+        }
+      ],
+      "height": 315,
+      "id": "n47",
+      "name": "Panel",
+      "type": "COMPONENT_SET",
+      "width": 320,
+      "x": 0,
+      "y": 400
+    },
+    {
+      "children": [
+        {
+          "height": 15,
+          "id": "n2",
+          "name": "Card title",
+          "type": "TEXT",
+          "width": 53,
+          "x": 16,
+          "y": 16
+        },
+        {
+          "height": 100,
+          "id": "n3",
+          "name": "Content",
+          "type": "FRAME",
+          "width": 208,
+          "x": 16,
+          "y": 39
+        }
+      ],
+      "height": 155,
+      "id": "n49",
+      "name": "A untouched",
+      "type": "INSTANCE",
+      "width": 240,
+      "x": 0,
+      "y": 800
+    },
+    {
+      "children": [
+        {
+          "height": 15,
+          "id": "n4",
+          "name": "Card title",
+          "type": "TEXT",
+          "width": 53,
+          "x": 16,
+          "y": 16
+        },
+        {
+          "children": [
+            {
+              "height": 15,
+              "id": "n6",
+              "name": "Added text",
+              "type": "TEXT",
+              "width": 63,
+              "x": 0,
+              "y": 0
+            },
+            {
+              "height": 24,
+              "id": "n7",
+              "name": "Added rectangle",
+              "type": "ROUNDED_RECTANGLE",
+              "width": 120,
+              "x": 0,
+              "y": 19
+            }
+          ],
+          "height": 43,
+          "id": "n5",
+          "name": "Content",
+          "type": "FRAME",
+          "width": 208,
+          "x": 16,
+          "y": 39
+        }
+      ],
+      "height": 98,
+      "id": "n53",
+      "name": "A filled",
+      "type": "INSTANCE",
+      "width": 240,
+      "x": 0,
+      "y": 1000
+    },
+    {
+      "children": [
+        {
+          "height": 15,
+          "id": "n8",
+          "name": "Card title",
+          "type": "TEXT",
+          "width": 53,
+          "x": 16,
+          "y": 16
+        },
+        {
+          "children": [
+            {
+              "height": 15,
+              "id": "n12",
+              "name": "Default body",
+              "type": "TEXT",
+              "width": 73,
+              "x": 0,
+              "y": 0
+            },
+            {
+              "height": 40,
+              "id": "n14",
+              "name": "Default image",
+              "type": "ROUNDED_RECTANGLE",
+              "width": 208,
+              "x": 0,
+              "y": 19
+            }
+          ],
+          "height": 59,
+          "id": "n10",
+          "name": "Body",
+          "type": "FRAME",
+          "width": 208,
+          "x": 16,
+          "y": 39
+        }
+      ],
+      "height": 114,
+      "id": "n62",
+      "name": "B untouched",
+      "type": "INSTANCE",
+      "width": 240,
+      "x": 320,
+      "y": 800
+    },
+    {
+      "children": [
+        {
+          "height": 15,
+          "id": "n16",
+          "name": "Card title",
+          "type": "TEXT",
+          "width": 53,
+          "x": 16,
+          "y": 16
+        },
+        {
+          "children": [
+            {
+              "height": 16,
+              "id": "n20",
+              "name": "Inserted first",
+              "type": "ROUNDED_RECTANGLE",
+              "width": 100,
+              "x": 0,
+              "y": 0
+            },
+            {
+              "height": 40,
+              "id": "n22",
+              "name": "Default image",
+              "type": "ROUNDED_RECTANGLE",
+              "width": 208,
+              "x": 0,
+              "y": 20
+            },
+            {
+              "height": 15,
+              "id": "n24",
+              "name": "Added after default",
+              "type": "TEXT",
+              "width": 111,
+              "x": 0,
+              "y": 64
+            }
+          ],
+          "height": 79,
+          "id": "n18",
+          "name": "Body",
+          "type": "FRAME",
+          "width": 208,
+          "x": 16,
+          "y": 39
+        }
+      ],
+      "height": 134,
+      "id": "n68",
+      "name": "B modified",
+      "type": "INSTANCE",
+      "width": 240,
+      "x": 320,
+      "y": 1000
+    },
+    {
+      "children": [
+        {
+          "height": 15,
+          "id": "n26",
+          "name": "Card title",
+          "type": "TEXT",
+          "width": 53,
+          "x": 16,
+          "y": 16
+        },
+        {
+          "height": 59,
+          "id": "n28",
+          "name": "Body",
+          "type": "FRAME",
+          "width": 208,
+          "x": 16,
+          "y": 39
+        }
+      ],
+      "height": 114,
+      "id": "n80",
+      "name": "B cleared",
+      "type": "INSTANCE",
+      "width": 240,
+      "x": 320,
+      "y": 1200
+    },
+    {
+      "children": [
+        {
+          "height": 15,
+          "id": "n30",
+          "name": "Card title",
+          "type": "TEXT",
+          "width": 53,
+          "x": 16,
+          "y": 16
+        },
+        {
+          "children": [
+            {
+              "height": 15,
+              "id": "n34",
+              "name": "Default body",
+              "type": "TEXT",
+              "width": 73,
+              "x": 0,
+              "y": 0
+            },
+            {
+              "height": 40,
+              "id": "n36",
+              "name": "Default image",
+              "type": "ROUNDED_RECTANGLE",
+              "width": 208,
+              "x": 0,
+              "y": 19
+            }
+          ],
+          "height": 59,
+          "id": "n32",
+          "name": "Body",
+          "type": "FRAME",
+          "width": 208,
+          "x": 16,
+          "y": 39
+        }
+      ],
+      "height": 114,
+      "id": "n81",
+      "name": "B reset",
+      "type": "INSTANCE",
+      "width": 240,
+      "x": 320,
+      "y": 1320
+    },
+    {
+      "children": [
+        {
+          "height": 15,
+          "id": "n38",
+          "name": "List",
+          "type": "TEXT",
+          "width": 21,
+          "x": 16,
+          "y": 16
+        },
+        {
+          "height": 100,
+          "id": "n40",
+          "name": "Items",
+          "type": "FRAME",
+          "width": 208,
+          "x": 16,
+          "y": 39
+        }
+      ],
+      "height": 155,
+      "id": "n82",
+      "name": "D untouched",
+      "type": "INSTANCE",
+      "width": 240,
+      "x": 960,
+      "y": 800
+    },
+    {
+      "children": [
+        {
+          "height": 15,
+          "id": "n42",
+          "name": "List",
+          "type": "TEXT",
+          "width": 21,
+          "x": 16,
+          "y": 16
+        },
+        {
+          "children": [
+            {
+              "children": [
+                {
+                  "height": 15,
+                  "id": "n48",
+                  "name": "Item",
+                  "type": "TEXT",
+                  "width": 25,
+                  "x": 16,
+                  "y": 6
+                }
+              ],
+              "height": 32,
+              "id": "n46",
+              "name": "Item",
+              "type": "INSTANCE",
+              "width": 208,
+              "x": 0,
+              "y": 0
+            },
+            {
+              "children": [
+                {
+                  "height": 15,
+                  "id": "n51",
+                  "name": "Item",
+                  "type": "TEXT",
+                  "width": 25,
+                  "x": 16,
+                  "y": 6
+                }
+              ],
+              "height": 32,
+              "id": "n50",
+              "name": "Item",
+              "type": "INSTANCE",
+              "width": 208,
+              "x": 0,
+              "y": 36
+            }
+          ],
+          "height": 68,
+          "id": "n44",
+          "name": "Items",
+          "type": "FRAME",
+          "width": 208,
+          "x": 16,
+          "y": 39
+        }
+      ],
+      "height": 123,
+      "id": "n83",
+      "name": "D two items",
+      "type": "INSTANCE",
+      "width": 240,
+      "x": 960,
+      "y": 1000
+    },
+    {
+      "children": [
+        {
+          "height": 15,
+          "id": "n52",
+          "name": "List",
+          "type": "TEXT",
+          "width": 21,
+          "x": 16,
+          "y": 16
+        },
+        {
+          "children": [
+            {
+              "children": [
+                {
+                  "height": 15,
+                  "id": "n56",
+                  "name": "Item",
+                  "type": "TEXT",
+                  "width": 25,
+                  "x": 16,
+                  "y": 6
+                }
+              ],
+              "height": 32,
+              "id": "n55",
+              "name": "Item",
+              "type": "INSTANCE",
+              "width": 208,
+              "x": 0,
+              "y": 0
+            },
+            {
+              "children": [
+                {
+                  "height": 15,
+                  "id": "n58",
+                  "name": "Item",
+                  "type": "TEXT",
+                  "width": 25,
+                  "x": 16,
+                  "y": 6
+                }
+              ],
+              "height": 32,
+              "id": "n57",
+              "name": "Item",
+              "type": "INSTANCE",
+              "width": 208,
+              "x": 0,
+              "y": 36
+            },
+            {
+              "children": [
+                {
+                  "height": 15,
+                  "id": "n60",
+                  "name": "Item",
+                  "type": "TEXT",
+                  "width": 25,
+                  "x": 16,
+                  "y": 6
+                }
+              ],
+              "height": 32,
+              "id": "n59",
+              "name": "Item",
+              "type": "INSTANCE",
+              "width": 208,
+              "x": 0,
+              "y": 72
+            },
+            {
+              "children": [
+                {
+                  "height": 15,
+                  "id": "n63",
+                  "name": "Item",
+                  "type": "TEXT",
+                  "width": 25,
+                  "x": 16,
+                  "y": 6
+                }
+              ],
+              "height": 32,
+              "id": "n61",
+              "name": "Item",
+              "type": "INSTANCE",
+              "width": 208,
+              "x": 0,
+              "y": 108
+            },
+            {
+              "height": 16,
+              "id": "n64",
+              "name": "Not preferred",
+              "type": "ROUNDED_RECTANGLE",
+              "width": 208,
+              "x": 0,
+              "y": 144
+            }
+          ],
+          "height": 160,
+          "id": "n54",
+          "name": "Items",
+          "type": "FRAME",
+          "width": 208,
+          "x": 16,
+          "y": 39
+        }
+      ],
+      "height": 215,
+      "id": "n84",
+      "name": "D violations",
+      "type": "INSTANCE",
+      "width": 240,
+      "x": 960,
+      "y": 1200
+    },
+    {
+      "children": [
+        {
+          "height": 15,
+          "id": "n65",
+          "name": "Small panel",
+          "type": "TEXT",
+          "width": 65,
+          "x": 16,
+          "y": 16
+        },
+        {
+          "children": [
+            {
+              "height": 15,
+              "id": "n67",
+              "name": "Slot content",
+              "type": "TEXT",
+              "width": 69,
+              "x": 0,
+              "y": 0
+            }
+          ],
+          "height": 15,
+          "id": "n66",
+          "name": "Content",
+          "type": "FRAME",
+          "width": 208,
+          "x": 16,
+          "y": 39
+        }
+      ],
+      "height": 70,
+      "id": "n85",
+      "name": "Panel small filled",
+      "type": "INSTANCE",
+      "width": 240,
+      "x": 640,
+      "y": 800
+    },
+    {
+      "children": [
+        {
+          "height": 15,
+          "id": "n69",
+          "name": "Large panel",
+          "type": "TEXT",
+          "width": 67,
+          "x": 16,
+          "y": 16
+        },
+        {
+          "children": [
+            {
+              "height": 15,
+              "id": "n71",
+              "name": "Survives variant switch?",
+              "type": "TEXT",
+              "width": 137,
+              "x": 0,
+              "y": 0
+            }
+          ],
+          "height": 15,
+          "id": "n70",
+          "name": "Content",
+          "type": "FRAME",
+          "width": 288,
+          "x": 16,
+          "y": 39
+        }
+      ],
+      "height": 70,
+      "id": "n86",
+      "name": "Panel switched to large",
+      "type": "INSTANCE",
+      "width": 320,
+      "x": 640,
+      "y": 1000
+    },
+    {
+      "children": [
+        {
+          "height": 15,
+          "id": "n72",
+          "name": "Card title",
+          "type": "TEXT",
+          "width": 53,
+          "x": 16,
+          "y": 16
+        },
+        {
+          "children": [
+            {
+              "children": [
+                {
+                  "height": 15,
+                  "id": "n75",
+                  "name": "Card title",
+                  "type": "TEXT",
+                  "width": 53,
+                  "x": 16,
+                  "y": 16
+                },
+                {
+                  "children": [
+                    {
+                      "height": 15,
+                      "id": "n77",
+                      "name": "Default body",
+                      "type": "TEXT",
+                      "width": 73,
+                      "x": 0,
+                      "y": 0
+                    },
+                    {
+                      "height": 40,
+                      "id": "n78",
+                      "name": "Default image",
+                      "type": "ROUNDED_RECTANGLE",
+                      "width": 208,
+                      "x": 0,
+                      "y": 19
+                    },
+                    {
+                      "height": 15,
+                      "id": "n79",
+                      "name": "Inner added",
+                      "type": "TEXT",
+                      "width": 69,
+                      "x": 0,
+                      "y": 63
+                    }
+                  ],
+                  "height": 78,
+                  "id": "n76",
+                  "name": "Body",
+                  "type": "FRAME",
+                  "width": 208,
+                  "x": 16,
+                  "y": 39
+                }
+              ],
+              "height": 133,
+              "id": "n74",
+              "name": "Card default content",
+              "type": "INSTANCE",
+              "width": 240,
+              "x": 0,
+              "y": 0
+            }
+          ],
+          "height": 133,
+          "id": "n73",
+          "name": "Content",
+          "type": "FRAME",
+          "width": 208,
+          "x": 16,
+          "y": 39
+        }
+      ],
+      "height": 188,
+      "id": "n87",
+      "name": "A nested",
+      "type": "INSTANCE",
+      "width": 240,
+      "x": 0,
+      "y": 1200
+    }
+  ],
+  "nodes": [
+    {
+      "blendMode": "PASS_THROUGH",
+      "boundVariables": {},
+      "children": 0,
+      "effects": [],
+      "fills": [
+        {
+          "blendMode": "NORMAL",
+          "color": {
+            "a": 1,
+            "b": 0,
+            "g": 0,
+            "r": 0
+          },
+          "opacity": 1,
+          "type": "SOLID",
+          "visible": true
+        }
+      ],
+      "fontFamily": "Inter",
+      "fontSize": 12,
+      "fontWeight": 400,
+      "height": 15,
+      "id": "n2",
+      "layoutDirection": "AUTO",
+      "layoutMode": "NONE",
+      "locked": false,
+      "name": "Card title",
+      "opacity": 1,
+      "parent": {
+        "id": "n49",
+        "name": "A untouched",
+        "type": "INSTANCE"
+      },
+      "rotation": 0,
+      "strokes": [],
+      "text": "Card title",
+      "textDirection": "AUTO",
+      "type": "TEXT",
+      "visible": true,
+      "width": 53,
+      "x": 16,
+      "y": 16
+    },
+    {
+      "blendMode": "PASS_THROUGH",
+      "boundVariables": {},
+      "children": 0,
+      "effects": [],
+      "fills": [
+        {
+          "blendMode": "NORMAL",
+          "color": {
+            "a": 1,
+            "b": 1,
+            "g": 1,
+            "r": 1
+          },
+          "opacity": 1,
+          "type": "SOLID",
+          "visible": true
+        }
+      ],
+      "fontFamily": "Inter",
+      "fontSize": 14,
+      "fontWeight": 400,
+      "height": 100,
+      "id": "n3",
+      "layoutDirection": "AUTO",
+      "layoutMode": "VERTICAL",
+      "locked": false,
+      "name": "Content",
+      "opacity": 1,
+      "parent": {
+        "id": "n49",
+        "name": "A untouched",
+        "type": "INSTANCE"
+      },
+      "rotation": 0,
+      "strokes": [],
+      "text": null,
+      "textDirection": "AUTO",
+      "type": "FRAME",
+      "visible": true,
+      "width": 208,
+      "x": 16,
+      "y": 39
+    },
+    {
+      "blendMode": "PASS_THROUGH",
+      "boundVariables": {},
+      "children": 0,
+      "effects": [],
+      "fills": [
+        {
+          "blendMode": "NORMAL",
+          "color": {
+            "a": 1,
+            "b": 0,
+            "g": 0,
+            "r": 0
+          },
+          "opacity": 1,
+          "type": "SOLID",
+          "visible": true
+        }
+      ],
+      "fontFamily": "Inter",
+      "fontSize": 12,
+      "fontWeight": 400,
+      "height": 15,
+      "id": "n4",
+      "layoutDirection": "AUTO",
+      "layoutMode": "NONE",
+      "locked": false,
+      "name": "Card title",
+      "opacity": 1,
+      "parent": {
+        "id": "n53",
+        "name": "A filled",
+        "type": "INSTANCE"
+      },
+      "rotation": 0,
+      "strokes": [],
+      "text": "Card title",
+      "textDirection": "AUTO",
+      "type": "TEXT",
+      "visible": true,
+      "width": 53,
+      "x": 16,
+      "y": 16
+    },
+    {
+      "blendMode": "PASS_THROUGH",
+      "boundVariables": {},
+      "children": 2,
+      "effects": [],
+      "fills": [
+        {
+          "blendMode": "NORMAL",
+          "color": {
+            "a": 1,
+            "b": 1,
+            "g": 1,
+            "r": 1
+          },
+          "opacity": 1,
+          "type": "SOLID",
+          "visible": true
+        }
+      ],
+      "fontFamily": "Inter",
+      "fontSize": 14,
+      "fontWeight": 400,
+      "height": 43,
+      "id": "n5",
+      "layoutDirection": "AUTO",
+      "layoutMode": "VERTICAL",
+      "locked": false,
+      "name": "Content",
+      "opacity": 1,
+      "parent": {
+        "id": "n53",
+        "name": "A filled",
+        "type": "INSTANCE"
+      },
+      "rotation": 0,
+      "strokes": [],
+      "text": null,
+      "textDirection": "AUTO",
+      "type": "FRAME",
+      "visible": true,
+      "width": 208,
+      "x": 16,
+      "y": 39
+    },
+    {
+      "blendMode": "PASS_THROUGH",
+      "boundVariables": {},
+      "children": 0,
+      "effects": [],
+      "fills": [
+        {
+          "blendMode": "NORMAL",
+          "color": {
+            "a": 1,
+            "b": 0,
+            "g": 0,
+            "r": 0
+          },
+          "opacity": 1,
+          "type": "SOLID",
+          "visible": true
+        }
+      ],
+      "fontFamily": "Inter",
+      "fontSize": 12,
+      "fontWeight": 400,
+      "height": 15,
+      "id": "n6",
+      "layoutDirection": "AUTO",
+      "layoutMode": "NONE",
+      "locked": false,
+      "name": "Added text",
+      "opacity": 1,
+      "parent": {
+        "id": "n5",
+        "name": "Content",
+        "type": "FRAME"
+      },
+      "rotation": 0,
+      "strokes": [],
+      "text": "Added text",
+      "textDirection": "AUTO",
+      "type": "TEXT",
+      "visible": true,
+      "width": 63,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "blendMode": "PASS_THROUGH",
+      "boundVariables": {},
+      "children": 0,
+      "effects": [],
+      "fills": [
+        {
+          "blendMode": "NORMAL",
+          "color": {
+            "a": 1,
+            "b": 0.9,
+            "g": 0.7,
+            "r": 0.6
+          },
+          "opacity": 1,
+          "type": "SOLID",
+          "visible": true
+        }
+      ],
+      "fontFamily": "Inter",
+      "fontSize": 14,
+      "fontWeight": 400,
+      "height": 24,
+      "id": "n7",
+      "layoutDirection": "AUTO",
+      "layoutMode": "NONE",
+      "locked": false,
+      "name": "Added rectangle",
+      "opacity": 1,
+      "parent": {
+        "id": "n5",
+        "name": "Content",
+        "type": "FRAME"
+      },
+      "rotation": 0,
+      "strokes": [],
+      "text": null,
+      "textDirection": "AUTO",
+      "type": "ROUNDED_RECTANGLE",
+      "visible": true,
+      "width": 120,
+      "x": 0,
+      "y": 19
+    },
+    {
+      "blendMode": "PASS_THROUGH",
+      "boundVariables": {},
+      "children": 0,
+      "effects": [],
+      "fills": [
+        {
+          "blendMode": "NORMAL",
+          "color": {
+            "a": 1,
+            "b": 0,
+            "g": 0,
+            "r": 0
+          },
+          "opacity": 1,
+          "type": "SOLID",
+          "visible": true
+        }
+      ],
+      "fontFamily": "Inter",
+      "fontSize": 12,
+      "fontWeight": 400,
+      "height": 15,
+      "id": "n8",
+      "layoutDirection": "AUTO",
+      "layoutMode": "NONE",
+      "locked": false,
+      "name": "Card title",
+      "opacity": 1,
+      "parent": {
+        "id": "n62",
+        "name": "B untouched",
+        "type": "INSTANCE"
+      },
+      "rotation": 0,
+      "strokes": [],
+      "text": "Card title",
+      "textDirection": "AUTO",
+      "type": "TEXT",
+      "visible": true,
+      "width": 53,
+      "x": 16,
+      "y": 16
+    },
+    {
+      "blendMode": "PASS_THROUGH",
+      "boundVariables": {},
+      "children": 2,
+      "effects": [],
+      "fills": [
+        {
+          "blendMode": "NORMAL",
+          "color": {
+            "a": 1,
+            "b": 1,
+            "g": 1,
+            "r": 1
+          },
+          "opacity": 1,
+          "type": "SOLID",
+          "visible": true
+        }
+      ],
+      "fontFamily": "Inter",
+      "fontSize": 14,
+      "fontWeight": 400,
+      "height": 155,
+      "id": "n9",
+      "layoutDirection": "AUTO",
+      "layoutMode": "VERTICAL",
+      "locked": false,
+      "name": "Card empty slot",
+      "opacity": 1,
+      "parent": {
+        "id": "n1",
+        "name": "Slots fixture",
+        "type": "CANVAS"
+      },
+      "rotation": 0,
+      "strokes": [],
+      "text": null,
+      "textDirection": "AUTO",
+      "type": "COMPONENT",
+      "visible": true,
+      "width": 240,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "blendMode": "PASS_THROUGH",
+      "boundVariables": {},
+      "children": 2,
+      "effects": [],
+      "fills": [
+        {
+          "blendMode": "NORMAL",
+          "color": {
+            "a": 1,
+            "b": 1,
+            "g": 1,
+            "r": 1
+          },
+          "opacity": 1,
+          "type": "SOLID",
+          "visible": true
+        }
+      ],
+      "fontFamily": "Inter",
+      "fontSize": 14,
+      "fontWeight": 400,
+      "height": 59,
+      "id": "n10",
+      "layoutDirection": "AUTO",
+      "layoutMode": "VERTICAL",
+      "locked": false,
+      "name": "Body",
+      "opacity": 1,
+      "parent": {
+        "id": "n62",
+        "name": "B untouched",
+        "type": "INSTANCE"
+      },
+      "rotation": 0,
+      "strokes": [],
+      "text": null,
+      "textDirection": "AUTO",
+      "type": "FRAME",
+      "visible": true,
+      "width": 208,
+      "x": 16,
+      "y": 39
+    },
+    {
+      "blendMode": "PASS_THROUGH",
+      "boundVariables": {},
+      "children": 0,
+      "effects": [],
+      "fills": [
+        {
+          "blendMode": "NORMAL",
+          "color": {
+            "a": 1,
+            "b": 0,
+            "g": 0,
+            "r": 0
+          },
+          "opacity": 1,
+          "type": "SOLID",
+          "visible": true
+        }
+      ],
+      "fontFamily": "Inter",
+      "fontSize": 12,
+      "fontWeight": 400,
+      "height": 15,
+      "id": "n11",
+      "layoutDirection": "AUTO",
+      "layoutMode": "NONE",
+      "locked": false,
+      "name": "Card title",
+      "opacity": 1,
+      "parent": {
+        "id": "n9",
+        "name": "Card empty slot",
+        "type": "COMPONENT"
+      },
+      "rotation": 0,
+      "strokes": [],
+      "text": "Card title",
+      "textDirection": "AUTO",
+      "type": "TEXT",
+      "visible": true,
+      "width": 53,
+      "x": 16,
+      "y": 16
+    },
+    {
+      "blendMode": "PASS_THROUGH",
+      "boundVariables": {},
+      "children": 0,
+      "effects": [],
+      "fills": [
+        {
+          "blendMode": "NORMAL",
+          "color": {
+            "a": 1,
+            "b": 0,
+            "g": 0,
+            "r": 0
+          },
+          "opacity": 1,
+          "type": "SOLID",
+          "visible": true
+        }
+      ],
+      "fontFamily": "Inter",
+      "fontSize": 12,
+      "fontWeight": 400,
+      "height": 15,
+      "id": "n12",
+      "layoutDirection": "AUTO",
+      "layoutMode": "NONE",
+      "locked": false,
+      "name": "Default body",
+      "opacity": 1,
+      "parent": {
+        "id": "n10",
+        "name": "Body",
+        "type": "FRAME"
+      },
+      "rotation": 0,
+      "strokes": [],
+      "text": "Default body",
+      "textDirection": "AUTO",
+      "type": "TEXT",
+      "visible": true,
+      "width": 73,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "blendMode": "PASS_THROUGH",
+      "boundVariables": {},
+      "children": 0,
+      "effects": [],
+      "fills": [
+        {
+          "blendMode": "NORMAL",
+          "color": {
+            "a": 1,
+            "b": 1,
+            "g": 1,
+            "r": 1
+          },
+          "opacity": 1,
+          "type": "SOLID",
+          "visible": true
+        }
+      ],
+      "fontFamily": "Inter",
+      "fontSize": 14,
+      "fontWeight": 400,
+      "height": 100,
+      "id": "n13",
+      "layoutDirection": "AUTO",
+      "layoutMode": "VERTICAL",
+      "locked": false,
+      "name": "Content",
+      "opacity": 1,
+      "parent": {
+        "id": "n9",
+        "name": "Card empty slot",
+        "type": "COMPONENT"
+      },
+      "rotation": 0,
+      "strokes": [],
+      "text": null,
+      "textDirection": "AUTO",
+      "type": "FRAME",
+      "visible": true,
+      "width": 208,
+      "x": 16,
+      "y": 39
+    },
+    {
+      "blendMode": "PASS_THROUGH",
+      "boundVariables": {},
+      "children": 0,
+      "effects": [],
+      "fills": [
+        {
+          "blendMode": "NORMAL",
+          "color": {
+            "a": 1,
+            "b": 0.851,
+            "g": 0.851,
+            "r": 0.851
+          },
+          "opacity": 1,
+          "type": "SOLID",
+          "visible": true
+        }
+      ],
+      "fontFamily": "Inter",
+      "fontSize": 14,
+      "fontWeight": 400,
+      "height": 40,
+      "id": "n14",
+      "layoutDirection": "AUTO",
+      "layoutMode": "NONE",
+      "locked": false,
+      "name": "Default image",
+      "opacity": 1,
+      "parent": {
+        "id": "n10",
+        "name": "Body",
+        "type": "FRAME"
+      },
+      "rotation": 0,
+      "strokes": [],
+      "text": null,
+      "textDirection": "AUTO",
+      "type": "ROUNDED_RECTANGLE",
+      "visible": true,
+      "width": 208,
+      "x": 0,
+      "y": 19
+    },
+    {
+      "blendMode": "PASS_THROUGH",
+      "boundVariables": {},
+      "children": 2,
+      "effects": [],
+      "fills": [
+        {
+          "blendMode": "NORMAL",
+          "color": {
+            "a": 1,
+            "b": 1,
+            "g": 1,
+            "r": 1
+          },
+          "opacity": 1,
+          "type": "SOLID",
+          "visible": true
+        }
+      ],
+      "fontFamily": "Inter",
+      "fontSize": 14,
+      "fontWeight": 400,
+      "height": 114,
+      "id": "n15",
+      "layoutDirection": "AUTO",
+      "layoutMode": "VERTICAL",
+      "locked": false,
+      "name": "Card default content",
+      "opacity": 1,
+      "parent": {
+        "id": "n1",
+        "name": "Slots fixture",
+        "type": "CANVAS"
+      },
+      "rotation": 0,
+      "strokes": [],
+      "text": null,
+      "textDirection": "AUTO",
+      "type": "COMPONENT",
+      "visible": true,
+      "width": 240,
+      "x": 320,
+      "y": 0
+    },
+    {
+      "blendMode": "PASS_THROUGH",
+      "boundVariables": {},
+      "children": 0,
+      "effects": [],
+      "fills": [
+        {
+          "blendMode": "NORMAL",
+          "color": {
+            "a": 1,
+            "b": 0,
+            "g": 0,
+            "r": 0
+          },
+          "opacity": 1,
+          "type": "SOLID",
+          "visible": true
+        }
+      ],
+      "fontFamily": "Inter",
+      "fontSize": 12,
+      "fontWeight": 400,
+      "height": 15,
+      "id": "n16",
+      "layoutDirection": "AUTO",
+      "layoutMode": "NONE",
+      "locked": false,
+      "name": "Card title",
+      "opacity": 1,
+      "parent": {
+        "id": "n68",
+        "name": "B modified",
+        "type": "INSTANCE"
+      },
+      "rotation": 0,
+      "strokes": [],
+      "text": "Card title",
+      "textDirection": "AUTO",
+      "type": "TEXT",
+      "visible": true,
+      "width": 53,
+      "x": 16,
+      "y": 16
+    },
+    {
+      "blendMode": "PASS_THROUGH",
+      "boundVariables": {},
+      "children": 0,
+      "effects": [],
+      "fills": [
+        {
+          "blendMode": "NORMAL",
+          "color": {
+            "a": 1,
+            "b": 0,
+            "g": 0,
+            "r": 0
+          },
+          "opacity": 1,
+          "type": "SOLID",
+          "visible": true
+        }
+      ],
+      "fontFamily": "Inter",
+      "fontSize": 12,
+      "fontWeight": 400,
+      "height": 15,
+      "id": "n17",
+      "layoutDirection": "AUTO",
+      "layoutMode": "NONE",
+      "locked": false,
+      "name": "Card title",
+      "opacity": 1,
+      "parent": {
+        "id": "n15",
+        "name": "Card default content",
+        "type": "COMPONENT"
+      },
+      "rotation": 0,
+      "strokes": [],
+      "text": "Card title",
+      "textDirection": "AUTO",
+      "type": "TEXT",
+      "visible": true,
+      "width": 53,
+      "x": 16,
+      "y": 16
+    },
+    {
+      "blendMode": "PASS_THROUGH",
+      "boundVariables": {},
+      "children": 3,
+      "effects": [],
+      "fills": [
+        {
+          "blendMode": "NORMAL",
+          "color": {
+            "a": 1,
+            "b": 1,
+            "g": 1,
+            "r": 1
+          },
+          "opacity": 1,
+          "type": "SOLID",
+          "visible": true
+        }
+      ],
+      "fontFamily": "Inter",
+      "fontSize": 14,
+      "fontWeight": 400,
+      "height": 79,
+      "id": "n18",
+      "layoutDirection": "AUTO",
+      "layoutMode": "VERTICAL",
+      "locked": false,
+      "name": "Body",
+      "opacity": 1,
+      "parent": {
+        "id": "n68",
+        "name": "B modified",
+        "type": "INSTANCE"
+      },
+      "rotation": 0,
+      "strokes": [],
+      "text": null,
+      "textDirection": "AUTO",
+      "type": "FRAME",
+      "visible": true,
+      "width": 208,
+      "x": 16,
+      "y": 39
+    },
+    {
+      "blendMode": "PASS_THROUGH",
+      "boundVariables": {},
+      "children": 2,
+      "effects": [],
+      "fills": [
+        {
+          "blendMode": "NORMAL",
+          "color": {
+            "a": 1,
+            "b": 1,
+            "g": 1,
+            "r": 1
+          },
+          "opacity": 1,
+          "type": "SOLID",
+          "visible": true
+        }
+      ],
+      "fontFamily": "Inter",
+      "fontSize": 14,
+      "fontWeight": 400,
+      "height": 59,
+      "id": "n19",
+      "layoutDirection": "AUTO",
+      "layoutMode": "VERTICAL",
+      "locked": false,
+      "name": "Body",
+      "opacity": 1,
+      "parent": {
+        "id": "n15",
+        "name": "Card default content",
+        "type": "COMPONENT"
+      },
+      "rotation": 0,
+      "strokes": [],
+      "text": null,
+      "textDirection": "AUTO",
+      "type": "FRAME",
+      "visible": true,
+      "width": 208,
+      "x": 16,
+      "y": 39
+    },
+    {
+      "blendMode": "PASS_THROUGH",
+      "boundVariables": {},
+      "children": 0,
+      "effects": [],
+      "fills": [
+        {
+          "blendMode": "NORMAL",
+          "color": {
+            "a": 1,
+            "b": 0.9,
+            "g": 0.7,
+            "r": 0.6
+          },
+          "opacity": 1,
+          "type": "SOLID",
+          "visible": true
+        }
+      ],
+      "fontFamily": "Inter",
+      "fontSize": 14,
+      "fontWeight": 400,
+      "height": 16,
+      "id": "n20",
+      "layoutDirection": "AUTO",
+      "layoutMode": "NONE",
+      "locked": false,
+      "name": "Inserted first",
+      "opacity": 1,
+      "parent": {
+        "id": "n18",
+        "name": "Body",
+        "type": "FRAME"
+      },
+      "rotation": 0,
+      "strokes": [],
+      "text": null,
+      "textDirection": "AUTO",
+      "type": "ROUNDED_RECTANGLE",
+      "visible": true,
+      "width": 100,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "blendMode": "PASS_THROUGH",
+      "boundVariables": {},
+      "children": 0,
+      "effects": [],
+      "fills": [
+        {
+          "blendMode": "NORMAL",
+          "color": {
+            "a": 1,
+            "b": 0,
+            "g": 0,
+            "r": 0
+          },
+          "opacity": 1,
+          "type": "SOLID",
+          "visible": true
+        }
+      ],
+      "fontFamily": "Inter",
+      "fontSize": 12,
+      "fontWeight": 400,
+      "height": 15,
+      "id": "n21",
+      "layoutDirection": "AUTO",
+      "layoutMode": "NONE",
+      "locked": false,
+      "name": "Default body",
+      "opacity": 1,
+      "parent": {
+        "id": "n19",
+        "name": "Body",
+        "type": "FRAME"
+      },
+      "rotation": 0,
+      "strokes": [],
+      "text": "Default body",
+      "textDirection": "AUTO",
+      "type": "TEXT",
+      "visible": true,
+      "width": 73,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "blendMode": "PASS_THROUGH",
+      "boundVariables": {},
+      "children": 0,
+      "effects": [],
+      "fills": [
+        {
+          "blendMode": "NORMAL",
+          "color": {
+            "a": 1,
+            "b": 0.9,
+            "g": 0.7,
+            "r": 0.6
+          },
+          "opacity": 1,
+          "type": "SOLID",
+          "visible": true
+        }
+      ],
+      "fontFamily": "Inter",
+      "fontSize": 14,
+      "fontWeight": 400,
+      "height": 40,
+      "id": "n22",
+      "layoutDirection": "AUTO",
+      "layoutMode": "NONE",
+      "locked": false,
+      "name": "Default image",
+      "opacity": 1,
+      "parent": {
+        "id": "n18",
+        "name": "Body",
+        "type": "FRAME"
+      },
+      "rotation": 0,
+      "strokes": [],
+      "text": null,
+      "textDirection": "AUTO",
+      "type": "ROUNDED_RECTANGLE",
+      "visible": true,
+      "width": 208,
+      "x": 0,
+      "y": 20
+    },
+    {
+      "blendMode": "PASS_THROUGH",
+      "boundVariables": {},
+      "children": 0,
+      "effects": [],
+      "fills": [
+        {
+          "blendMode": "NORMAL",
+          "color": {
+            "a": 1,
+            "b": 0.851,
+            "g": 0.851,
+            "r": 0.851
+          },
+          "opacity": 1,
+          "type": "SOLID",
+          "visible": true
+        }
+      ],
+      "fontFamily": "Inter",
+      "fontSize": 14,
+      "fontWeight": 400,
+      "height": 40,
+      "id": "n23",
+      "layoutDirection": "AUTO",
+      "layoutMode": "NONE",
+      "locked": false,
+      "name": "Default image",
+      "opacity": 1,
+      "parent": {
+        "id": "n19",
+        "name": "Body",
+        "type": "FRAME"
+      },
+      "rotation": 0,
+      "strokes": [],
+      "text": null,
+      "textDirection": "AUTO",
+      "type": "ROUNDED_RECTANGLE",
+      "visible": true,
+      "width": 208,
+      "x": 0,
+      "y": 19
+    },
+    {
+      "blendMode": "PASS_THROUGH",
+      "boundVariables": {},
+      "children": 0,
+      "effects": [],
+      "fills": [
+        {
+          "blendMode": "NORMAL",
+          "color": {
+            "a": 1,
+            "b": 0,
+            "g": 0,
+            "r": 0
+          },
+          "opacity": 1,
+          "type": "SOLID",
+          "visible": true
+        }
+      ],
+      "fontFamily": "Inter",
+      "fontSize": 12,
+      "fontWeight": 400,
+      "height": 15,
+      "id": "n24",
+      "layoutDirection": "AUTO",
+      "layoutMode": "NONE",
+      "locked": false,
+      "name": "Added after default",
+      "opacity": 1,
+      "parent": {
+        "id": "n18",
+        "name": "Body",
+        "type": "FRAME"
+      },
+      "rotation": 0,
+      "strokes": [],
+      "text": "Added after default",
+      "textDirection": "AUTO",
+      "type": "TEXT",
+      "visible": true,
+      "width": 111,
+      "x": 0,
+      "y": 64
+    },
+    {
+      "blendMode": "PASS_THROUGH",
+      "boundVariables": {},
+      "children": 1,
+      "effects": [],
+      "fills": [
+        {
+          "blendMode": "NORMAL",
+          "color": {
+            "a": 1,
+            "b": 0.851,
+            "g": 0.851,
+            "r": 0.851
+          },
+          "opacity": 1,
+          "type": "SOLID",
+          "visible": true
+        }
+      ],
+      "fontFamily": "Inter",
+      "fontSize": 14,
+      "fontWeight": 400,
+      "height": 32,
+      "id": "n25",
+      "layoutDirection": "AUTO",
+      "layoutMode": "VERTICAL",
+      "locked": false,
+      "name": "Item",
+      "opacity": 1,
+      "parent": {
+        "id": "n1",
+        "name": "Slots fixture",
+        "type": "CANVAS"
+      },
+      "rotation": 0,
+      "strokes": [],
+      "text": null,
+      "textDirection": "AUTO",
+      "type": "COMPONENT",
+      "visible": true,
+      "width": 208,
+      "x": 640,
+      "y": 0
+    },
+    {
+      "blendMode": "PASS_THROUGH",
+      "boundVariables": {},
+      "children": 0,
+      "effects": [],
+      "fills": [
+        {
+          "blendMode": "NORMAL",
+          "color": {
+            "a": 1,
+            "b": 0,
+            "g": 0,
+            "r": 0
+          },
+          "opacity": 1,
+          "type": "SOLID",
+          "visible": true
+        }
+      ],
+      "fontFamily": "Inter",
+      "fontSize": 12,
+      "fontWeight": 400,
+      "height": 15,
+      "id": "n26",
+      "layoutDirection": "AUTO",
+      "layoutMode": "NONE",
+      "locked": false,
+      "name": "Card title",
+      "opacity": 1,
+      "parent": {
+        "id": "n80",
+        "name": "B cleared",
+        "type": "INSTANCE"
+      },
+      "rotation": 0,
+      "strokes": [],
+      "text": "Card title",
+      "textDirection": "AUTO",
+      "type": "TEXT",
+      "visible": true,
+      "width": 53,
+      "x": 16,
+      "y": 16
+    },
+    {
+      "blendMode": "PASS_THROUGH",
+      "boundVariables": {},
+      "children": 0,
+      "effects": [],
+      "fills": [
+        {
+          "blendMode": "NORMAL",
+          "color": {
+            "a": 1,
+            "b": 0,
+            "g": 0,
+            "r": 0
+          },
+          "opacity": 1,
+          "type": "SOLID",
+          "visible": true
+        }
+      ],
+      "fontFamily": "Inter",
+      "fontSize": 12,
+      "fontWeight": 400,
+      "height": 15,
+      "id": "n27",
+      "layoutDirection": "AUTO",
+      "layoutMode": "NONE",
+      "locked": false,
+      "name": "Item",
+      "opacity": 1,
+      "parent": {
+        "id": "n25",
+        "name": "Item",
+        "type": "COMPONENT"
+      },
+      "rotation": 0,
+      "strokes": [],
+      "text": "Item",
+      "textDirection": "AUTO",
+      "type": "TEXT",
+      "visible": true,
+      "width": 25,
+      "x": 16,
+      "y": 6
+    },
+    {
+      "blendMode": "PASS_THROUGH",
+      "boundVariables": {},
+      "children": 0,
+      "effects": [],
+      "fills": [
+        {
+          "blendMode": "NORMAL",
+          "color": {
+            "a": 1,
+            "b": 1,
+            "g": 1,
+            "r": 1
+          },
+          "opacity": 1,
+          "type": "SOLID",
+          "visible": true
+        }
+      ],
+      "fontFamily": "Inter",
+      "fontSize": 14,
+      "fontWeight": 400,
+      "height": 59,
+      "id": "n28",
+      "layoutDirection": "AUTO",
+      "layoutMode": "VERTICAL",
+      "locked": false,
+      "name": "Body",
+      "opacity": 1,
+      "parent": {
+        "id": "n80",
+        "name": "B cleared",
+        "type": "INSTANCE"
+      },
+      "rotation": 0,
+      "strokes": [],
+      "text": null,
+      "textDirection": "AUTO",
+      "type": "FRAME",
+      "visible": true,
+      "width": 208,
+      "x": 16,
+      "y": 39
+    },
+    {
+      "blendMode": "PASS_THROUGH",
+      "boundVariables": {},
+      "children": 2,
+      "effects": [],
+      "fills": [
+        {
+          "blendMode": "NORMAL",
+          "color": {
+            "a": 1,
+            "b": 1,
+            "g": 1,
+            "r": 1
+          },
+          "opacity": 1,
+          "type": "SOLID",
+          "visible": true
+        }
+      ],
+      "fontFamily": "Inter",
+      "fontSize": 14,
+      "fontWeight": 400,
+      "height": 155,
+      "id": "n29",
+      "layoutDirection": "AUTO",
+      "layoutMode": "VERTICAL",
+      "locked": false,
+      "name": "List",
+      "opacity": 1,
+      "parent": {
+        "id": "n1",
+        "name": "Slots fixture",
+        "type": "CANVAS"
+      },
+      "rotation": 0,
+      "strokes": [],
+      "text": null,
+      "textDirection": "AUTO",
+      "type": "COMPONENT",
+      "visible": true,
+      "width": 240,
+      "x": 960,
+      "y": 0
+    },
+    {
+      "blendMode": "PASS_THROUGH",
+      "boundVariables": {},
+      "children": 0,
+      "effects": [],
+      "fills": [
+        {
+          "blendMode": "NORMAL",
+          "color": {
+            "a": 1,
+            "b": 0,
+            "g": 0,
+            "r": 0
+          },
+          "opacity": 1,
+          "type": "SOLID",
+          "visible": true
+        }
+      ],
+      "fontFamily": "Inter",
+      "fontSize": 12,
+      "fontWeight": 400,
+      "height": 15,
+      "id": "n30",
+      "layoutDirection": "AUTO",
+      "layoutMode": "NONE",
+      "locked": false,
+      "name": "Card title",
+      "opacity": 1,
+      "parent": {
+        "id": "n81",
+        "name": "B reset",
+        "type": "INSTANCE"
+      },
+      "rotation": 0,
+      "strokes": [],
+      "text": "Card title",
+      "textDirection": "AUTO",
+      "type": "TEXT",
+      "visible": true,
+      "width": 53,
+      "x": 16,
+      "y": 16
+    },
+    {
+      "blendMode": "PASS_THROUGH",
+      "boundVariables": {},
+      "children": 0,
+      "effects": [],
+      "fills": [
+        {
+          "blendMode": "NORMAL",
+          "color": {
+            "a": 1,
+            "b": 0,
+            "g": 0,
+            "r": 0
+          },
+          "opacity": 1,
+          "type": "SOLID",
+          "visible": true
+        }
+      ],
+      "fontFamily": "Inter",
+      "fontSize": 12,
+      "fontWeight": 400,
+      "height": 15,
+      "id": "n31",
+      "layoutDirection": "AUTO",
+      "layoutMode": "NONE",
+      "locked": false,
+      "name": "List",
+      "opacity": 1,
+      "parent": {
+        "id": "n29",
+        "name": "List",
+        "type": "COMPONENT"
+      },
+      "rotation": 0,
+      "strokes": [],
+      "text": "List",
+      "textDirection": "AUTO",
+      "type": "TEXT",
+      "visible": true,
+      "width": 21,
+      "x": 16,
+      "y": 16
+    },
+    {
+      "blendMode": "PASS_THROUGH",
+      "boundVariables": {},
+      "children": 2,
+      "effects": [],
+      "fills": [
+        {
+          "blendMode": "NORMAL",
+          "color": {
+            "a": 1,
+            "b": 1,
+            "g": 1,
+            "r": 1
+          },
+          "opacity": 1,
+          "type": "SOLID",
+          "visible": true
+        }
+      ],
+      "fontFamily": "Inter",
+      "fontSize": 14,
+      "fontWeight": 400,
+      "height": 59,
+      "id": "n32",
+      "layoutDirection": "AUTO",
+      "layoutMode": "VERTICAL",
+      "locked": false,
+      "name": "Body",
+      "opacity": 1,
+      "parent": {
+        "id": "n81",
+        "name": "B reset",
+        "type": "INSTANCE"
+      },
+      "rotation": 0,
+      "strokes": [],
+      "text": null,
+      "textDirection": "AUTO",
+      "type": "FRAME",
+      "visible": true,
+      "width": 208,
+      "x": 16,
+      "y": 39
+    },
+    {
+      "blendMode": "PASS_THROUGH",
+      "boundVariables": {},
+      "children": 0,
+      "effects": [],
+      "fills": [
+        {
+          "blendMode": "NORMAL",
+          "color": {
+            "a": 1,
+            "b": 1,
+            "g": 1,
+            "r": 1
+          },
+          "opacity": 1,
+          "type": "SOLID",
+          "visible": true
+        }
+      ],
+      "fontFamily": "Inter",
+      "fontSize": 14,
+      "fontWeight": 400,
+      "height": 100,
+      "id": "n33",
+      "layoutDirection": "AUTO",
+      "layoutMode": "VERTICAL",
+      "locked": false,
+      "name": "Items",
+      "opacity": 1,
+      "parent": {
+        "id": "n29",
+        "name": "List",
+        "type": "COMPONENT"
+      },
+      "rotation": 0,
+      "strokes": [],
+      "text": null,
+      "textDirection": "AUTO",
+      "type": "FRAME",
+      "visible": true,
+      "width": 208,
+      "x": 16,
+      "y": 39
+    },
+    {
+      "blendMode": "PASS_THROUGH",
+      "boundVariables": {},
+      "children": 0,
+      "effects": [],
+      "fills": [
+        {
+          "blendMode": "NORMAL",
+          "color": {
+            "a": 1,
+            "b": 0,
+            "g": 0,
+            "r": 0
+          },
+          "opacity": 1,
+          "type": "SOLID",
+          "visible": true
+        }
+      ],
+      "fontFamily": "Inter",
+      "fontSize": 12,
+      "fontWeight": 400,
+      "height": 15,
+      "id": "n34",
+      "layoutDirection": "AUTO",
+      "layoutMode": "NONE",
+      "locked": false,
+      "name": "Default body",
+      "opacity": 1,
+      "parent": {
+        "id": "n32",
+        "name": "Body",
+        "type": "FRAME"
+      },
+      "rotation": 0,
+      "strokes": [],
+      "text": "Default body",
+      "textDirection": "AUTO",
+      "type": "TEXT",
+      "visible": true,
+      "width": 73,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "blendMode": "PASS_THROUGH",
+      "boundVariables": {},
+      "children": 2,
+      "effects": [],
+      "fills": [
+        {
+          "blendMode": "NORMAL",
+          "color": {
+            "a": 1,
+            "b": 1,
+            "g": 1,
+            "r": 1
+          },
+          "opacity": 1,
+          "type": "SOLID",
+          "visible": true
+        }
+      ],
+      "fontFamily": "Inter",
+      "fontSize": 14,
+      "fontWeight": 400,
+      "height": 155,
+      "id": "n35",
+      "layoutDirection": "AUTO",
+      "layoutMode": "VERTICAL",
+      "locked": false,
+      "name": "Size=Small",
+      "opacity": 1,
+      "parent": {
+        "id": "n47",
+        "name": "Panel",
+        "type": "COMPONENT_SET"
+      },
+      "rotation": 0,
+      "strokes": [],
+      "text": null,
+      "textDirection": "AUTO",
+      "type": "COMPONENT",
+      "visible": true,
+      "width": 240,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "blendMode": "PASS_THROUGH",
+      "boundVariables": {},
+      "children": 0,
+      "effects": [],
+      "fills": [
+        {
+          "blendMode": "NORMAL",
+          "color": {
+            "a": 1,
+            "b": 0.851,
+            "g": 0.851,
+            "r": 0.851
+          },
+          "opacity": 1,
+          "type": "SOLID",
+          "visible": true
+        }
+      ],
+      "fontFamily": "Inter",
+      "fontSize": 14,
+      "fontWeight": 400,
+      "height": 40,
+      "id": "n36",
+      "layoutDirection": "AUTO",
+      "layoutMode": "NONE",
+      "locked": false,
+      "name": "Default image",
+      "opacity": 1,
+      "parent": {
+        "id": "n32",
+        "name": "Body",
+        "type": "FRAME"
+      },
+      "rotation": 0,
+      "strokes": [],
+      "text": null,
+      "textDirection": "AUTO",
+      "type": "ROUNDED_RECTANGLE",
+      "visible": true,
+      "width": 208,
+      "x": 0,
+      "y": 19
+    },
+    {
+      "blendMode": "PASS_THROUGH",
+      "boundVariables": {},
+      "children": 0,
+      "effects": [],
+      "fills": [
+        {
+          "blendMode": "NORMAL",
+          "color": {
+            "a": 1,
+            "b": 0,
+            "g": 0,
+            "r": 0
+          },
+          "opacity": 1,
+          "type": "SOLID",
+          "visible": true
+        }
+      ],
+      "fontFamily": "Inter",
+      "fontSize": 12,
+      "fontWeight": 400,
+      "height": 15,
+      "id": "n37",
+      "layoutDirection": "AUTO",
+      "layoutMode": "NONE",
+      "locked": false,
+      "name": "Small panel",
+      "opacity": 1,
+      "parent": {
+        "id": "n35",
+        "name": "Size=Small",
+        "type": "COMPONENT"
+      },
+      "rotation": 0,
+      "strokes": [],
+      "text": "Small panel",
+      "textDirection": "AUTO",
+      "type": "TEXT",
+      "visible": true,
+      "width": 65,
+      "x": 16,
+      "y": 16
+    },
+    {
+      "blendMode": "PASS_THROUGH",
+      "boundVariables": {},
+      "children": 0,
+      "effects": [],
+      "fills": [
+        {
+          "blendMode": "NORMAL",
+          "color": {
+            "a": 1,
+            "b": 0,
+            "g": 0,
+            "r": 0
+          },
+          "opacity": 1,
+          "type": "SOLID",
+          "visible": true
+        }
+      ],
+      "fontFamily": "Inter",
+      "fontSize": 12,
+      "fontWeight": 400,
+      "height": 15,
+      "id": "n38",
+      "layoutDirection": "AUTO",
+      "layoutMode": "NONE",
+      "locked": false,
+      "name": "List",
+      "opacity": 1,
+      "parent": {
+        "id": "n82",
+        "name": "D untouched",
+        "type": "INSTANCE"
+      },
+      "rotation": 0,
+      "strokes": [],
+      "text": "List",
+      "textDirection": "AUTO",
+      "type": "TEXT",
+      "visible": true,
+      "width": 21,
+      "x": 16,
+      "y": 16
+    },
+    {
+      "blendMode": "PASS_THROUGH",
+      "boundVariables": {},
+      "children": 0,
+      "effects": [],
+      "fills": [
+        {
+          "blendMode": "NORMAL",
+          "color": {
+            "a": 1,
+            "b": 1,
+            "g": 1,
+            "r": 1
+          },
+          "opacity": 1,
+          "type": "SOLID",
+          "visible": true
+        }
+      ],
+      "fontFamily": "Inter",
+      "fontSize": 14,
+      "fontWeight": 400,
+      "height": 100,
+      "id": "n39",
+      "layoutDirection": "AUTO",
+      "layoutMode": "VERTICAL",
+      "locked": false,
+      "name": "Content",
+      "opacity": 1,
+      "parent": {
+        "id": "n35",
+        "name": "Size=Small",
+        "type": "COMPONENT"
+      },
+      "rotation": 0,
+      "strokes": [],
+      "text": null,
+      "textDirection": "AUTO",
+      "type": "FRAME",
+      "visible": true,
+      "width": 208,
+      "x": 16,
+      "y": 39
+    },
+    {
+      "blendMode": "PASS_THROUGH",
+      "boundVariables": {},
+      "children": 0,
+      "effects": [],
+      "fills": [
+        {
+          "blendMode": "NORMAL",
+          "color": {
+            "a": 1,
+            "b": 1,
+            "g": 1,
+            "r": 1
+          },
+          "opacity": 1,
+          "type": "SOLID",
+          "visible": true
+        }
+      ],
+      "fontFamily": "Inter",
+      "fontSize": 14,
+      "fontWeight": 400,
+      "height": 100,
+      "id": "n40",
+      "layoutDirection": "AUTO",
+      "layoutMode": "VERTICAL",
+      "locked": false,
+      "name": "Items",
+      "opacity": 1,
+      "parent": {
+        "id": "n82",
+        "name": "D untouched",
+        "type": "INSTANCE"
+      },
+      "rotation": 0,
+      "strokes": [],
+      "text": null,
+      "textDirection": "AUTO",
+      "type": "FRAME",
+      "visible": true,
+      "width": 208,
+      "x": 16,
+      "y": 39
+    },
+    {
+      "blendMode": "PASS_THROUGH",
+      "boundVariables": {},
+      "children": 2,
+      "effects": [],
+      "fills": [
+        {
+          "blendMode": "NORMAL",
+          "color": {
+            "a": 1,
+            "b": 1,
+            "g": 1,
+            "r": 1
+          },
+          "opacity": 1,
+          "type": "SOLID",
+          "visible": true
+        }
+      ],
+      "fontFamily": "Inter",
+      "fontSize": 14,
+      "fontWeight": 400,
+      "height": 155,
+      "id": "n41",
+      "layoutDirection": "AUTO",
+      "layoutMode": "VERTICAL",
+      "locked": false,
+      "name": "Size=Large",
+      "opacity": 1,
+      "parent": {
+        "id": "n47",
+        "name": "Panel",
+        "type": "COMPONENT_SET"
+      },
+      "rotation": 0,
+      "strokes": [],
+      "text": null,
+      "textDirection": "AUTO",
+      "type": "COMPONENT",
+      "visible": true,
+      "width": 320,
+      "x": 0,
+      "y": 160
+    },
+    {
+      "blendMode": "PASS_THROUGH",
+      "boundVariables": {},
+      "children": 0,
+      "effects": [],
+      "fills": [
+        {
+          "blendMode": "NORMAL",
+          "color": {
+            "a": 1,
+            "b": 0,
+            "g": 0,
+            "r": 0
+          },
+          "opacity": 1,
+          "type": "SOLID",
+          "visible": true
+        }
+      ],
+      "fontFamily": "Inter",
+      "fontSize": 12,
+      "fontWeight": 400,
+      "height": 15,
+      "id": "n42",
+      "layoutDirection": "AUTO",
+      "layoutMode": "NONE",
+      "locked": false,
+      "name": "List",
+      "opacity": 1,
+      "parent": {
+        "id": "n83",
+        "name": "D two items",
+        "type": "INSTANCE"
+      },
+      "rotation": 0,
+      "strokes": [],
+      "text": "List",
+      "textDirection": "AUTO",
+      "type": "TEXT",
+      "visible": true,
+      "width": 21,
+      "x": 16,
+      "y": 16
+    },
+    {
+      "blendMode": "PASS_THROUGH",
+      "boundVariables": {},
+      "children": 0,
+      "effects": [],
+      "fills": [
+        {
+          "blendMode": "NORMAL",
+          "color": {
+            "a": 1,
+            "b": 0,
+            "g": 0,
+            "r": 0
+          },
+          "opacity": 1,
+          "type": "SOLID",
+          "visible": true
+        }
+      ],
+      "fontFamily": "Inter",
+      "fontSize": 12,
+      "fontWeight": 400,
+      "height": 15,
+      "id": "n43",
+      "layoutDirection": "AUTO",
+      "layoutMode": "NONE",
+      "locked": false,
+      "name": "Large panel",
+      "opacity": 1,
+      "parent": {
+        "id": "n41",
+        "name": "Size=Large",
+        "type": "COMPONENT"
+      },
+      "rotation": 0,
+      "strokes": [],
+      "text": "Large panel",
+      "textDirection": "AUTO",
+      "type": "TEXT",
+      "visible": true,
+      "width": 67,
+      "x": 16,
+      "y": 16
+    },
+    {
+      "blendMode": "PASS_THROUGH",
+      "boundVariables": {},
+      "children": 2,
+      "effects": [],
+      "fills": [
+        {
+          "blendMode": "NORMAL",
+          "color": {
+            "a": 1,
+            "b": 1,
+            "g": 1,
+            "r": 1
+          },
+          "opacity": 1,
+          "type": "SOLID",
+          "visible": true
+        }
+      ],
+      "fontFamily": "Inter",
+      "fontSize": 14,
+      "fontWeight": 400,
+      "height": 68,
+      "id": "n44",
+      "layoutDirection": "AUTO",
+      "layoutMode": "VERTICAL",
+      "locked": false,
+      "name": "Items",
+      "opacity": 1,
+      "parent": {
+        "id": "n83",
+        "name": "D two items",
+        "type": "INSTANCE"
+      },
+      "rotation": 0,
+      "strokes": [],
+      "text": null,
+      "textDirection": "AUTO",
+      "type": "FRAME",
+      "visible": true,
+      "width": 208,
+      "x": 16,
+      "y": 39
+    },
+    {
+      "blendMode": "PASS_THROUGH",
+      "boundVariables": {},
+      "children": 0,
+      "effects": [],
+      "fills": [
+        {
+          "blendMode": "NORMAL",
+          "color": {
+            "a": 1,
+            "b": 1,
+            "g": 1,
+            "r": 1
+          },
+          "opacity": 1,
+          "type": "SOLID",
+          "visible": true
+        }
+      ],
+      "fontFamily": "Inter",
+      "fontSize": 14,
+      "fontWeight": 400,
+      "height": 100,
+      "id": "n45",
+      "layoutDirection": "AUTO",
+      "layoutMode": "VERTICAL",
+      "locked": false,
+      "name": "Content",
+      "opacity": 1,
+      "parent": {
+        "id": "n41",
+        "name": "Size=Large",
+        "type": "COMPONENT"
+      },
+      "rotation": 0,
+      "strokes": [],
+      "text": null,
+      "textDirection": "AUTO",
+      "type": "FRAME",
+      "visible": true,
+      "width": 288,
+      "x": 16,
+      "y": 39
+    },
+    {
+      "blendMode": "PASS_THROUGH",
+      "boundVariables": {},
+      "children": 1,
+      "effects": [],
+      "fills": [
+        {
+          "blendMode": "NORMAL",
+          "color": {
+            "a": 1,
+            "b": 0.851,
+            "g": 0.851,
+            "r": 0.851
+          },
+          "opacity": 1,
+          "type": "SOLID",
+          "visible": true
+        }
+      ],
+      "fontFamily": "Inter",
+      "fontSize": 14,
+      "fontWeight": 400,
+      "height": 32,
+      "id": "n46",
+      "layoutDirection": "AUTO",
+      "layoutMode": "VERTICAL",
+      "locked": false,
+      "name": "Item",
+      "opacity": 1,
+      "parent": {
+        "id": "n44",
+        "name": "Items",
+        "type": "FRAME"
+      },
+      "rotation": 0,
+      "strokes": [],
+      "text": null,
+      "textDirection": "AUTO",
+      "type": "INSTANCE",
+      "visible": true,
+      "width": 208,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "blendMode": "PASS_THROUGH",
+      "boundVariables": {},
+      "children": 2,
+      "cornerRadius": 5,
+      "effects": [],
+      "fills": [],
+      "fontFamily": "Inter",
+      "fontSize": 14,
+      "fontWeight": 400,
+      "height": 315,
+      "id": "n47",
+      "layoutDirection": "AUTO",
+      "layoutMode": "NONE",
+      "locked": false,
+      "name": "Panel",
+      "opacity": 1,
+      "parent": {
+        "id": "n1",
+        "name": "Slots fixture",
+        "type": "CANVAS"
+      },
+      "rotation": 0,
+      "strokes": [],
+      "text": null,
+      "textDirection": "AUTO",
+      "type": "COMPONENT_SET",
+      "visible": true,
+      "width": 320,
+      "x": 0,
+      "y": 400
+    },
+    {
+      "blendMode": "PASS_THROUGH",
+      "boundVariables": {},
+      "children": 0,
+      "effects": [],
+      "fills": [
+        {
+          "blendMode": "NORMAL",
+          "color": {
+            "a": 1,
+            "b": 0,
+            "g": 0,
+            "r": 0
+          },
+          "opacity": 1,
+          "type": "SOLID",
+          "visible": true
+        }
+      ],
+      "fontFamily": "Inter",
+      "fontSize": 12,
+      "fontWeight": 400,
+      "height": 15,
+      "id": "n48",
+      "layoutDirection": "AUTO",
+      "layoutMode": "NONE",
+      "locked": false,
+      "name": "Item",
+      "opacity": 1,
+      "parent": {
+        "id": "n46",
+        "name": "Item",
+        "type": "INSTANCE"
+      },
+      "rotation": 0,
+      "strokes": [],
+      "text": "Item",
+      "textDirection": "AUTO",
+      "type": "TEXT",
+      "visible": true,
+      "width": 25,
+      "x": 16,
+      "y": 6
+    },
+    {
+      "blendMode": "PASS_THROUGH",
+      "boundVariables": {},
+      "children": 2,
+      "effects": [],
+      "fills": [
+        {
+          "blendMode": "NORMAL",
+          "color": {
+            "a": 1,
+            "b": 1,
+            "g": 1,
+            "r": 1
+          },
+          "opacity": 1,
+          "type": "SOLID",
+          "visible": true
+        }
+      ],
+      "fontFamily": "Inter",
+      "fontSize": 14,
+      "fontWeight": 400,
+      "height": 155,
+      "id": "n49",
+      "layoutDirection": "AUTO",
+      "layoutMode": "VERTICAL",
+      "locked": false,
+      "name": "A untouched",
+      "opacity": 1,
+      "parent": {
+        "id": "n1",
+        "name": "Slots fixture",
+        "type": "CANVAS"
+      },
+      "rotation": 0,
+      "strokes": [],
+      "text": null,
+      "textDirection": "AUTO",
+      "type": "INSTANCE",
+      "visible": true,
+      "width": 240,
+      "x": 0,
+      "y": 800
+    },
+    {
+      "blendMode": "PASS_THROUGH",
+      "boundVariables": {},
+      "children": 1,
+      "effects": [],
+      "fills": [
+        {
+          "blendMode": "NORMAL",
+          "color": {
+            "a": 1,
+            "b": 0.851,
+            "g": 0.851,
+            "r": 0.851
+          },
+          "opacity": 1,
+          "type": "SOLID",
+          "visible": true
+        }
+      ],
+      "fontFamily": "Inter",
+      "fontSize": 14,
+      "fontWeight": 400,
+      "height": 32,
+      "id": "n50",
+      "layoutDirection": "AUTO",
+      "layoutMode": "VERTICAL",
+      "locked": false,
+      "name": "Item",
+      "opacity": 1,
+      "parent": {
+        "id": "n44",
+        "name": "Items",
+        "type": "FRAME"
+      },
+      "rotation": 0,
+      "strokes": [],
+      "text": null,
+      "textDirection": "AUTO",
+      "type": "INSTANCE",
+      "visible": true,
+      "width": 208,
+      "x": 0,
+      "y": 36
+    },
+    {
+      "blendMode": "PASS_THROUGH",
+      "boundVariables": {},
+      "children": 0,
+      "effects": [],
+      "fills": [
+        {
+          "blendMode": "NORMAL",
+          "color": {
+            "a": 1,
+            "b": 0,
+            "g": 0,
+            "r": 0
+          },
+          "opacity": 1,
+          "type": "SOLID",
+          "visible": true
+        }
+      ],
+      "fontFamily": "Inter",
+      "fontSize": 12,
+      "fontWeight": 400,
+      "height": 15,
+      "id": "n51",
+      "layoutDirection": "AUTO",
+      "layoutMode": "NONE",
+      "locked": false,
+      "name": "Item",
+      "opacity": 1,
+      "parent": {
+        "id": "n50",
+        "name": "Item",
+        "type": "INSTANCE"
+      },
+      "rotation": 0,
+      "strokes": [],
+      "text": "Item",
+      "textDirection": "AUTO",
+      "type": "TEXT",
+      "visible": true,
+      "width": 25,
+      "x": 16,
+      "y": 6
+    },
+    {
+      "blendMode": "PASS_THROUGH",
+      "boundVariables": {},
+      "children": 0,
+      "effects": [],
+      "fills": [
+        {
+          "blendMode": "NORMAL",
+          "color": {
+            "a": 1,
+            "b": 0,
+            "g": 0,
+            "r": 0
+          },
+          "opacity": 1,
+          "type": "SOLID",
+          "visible": true
+        }
+      ],
+      "fontFamily": "Inter",
+      "fontSize": 12,
+      "fontWeight": 400,
+      "height": 15,
+      "id": "n52",
+      "layoutDirection": "AUTO",
+      "layoutMode": "NONE",
+      "locked": false,
+      "name": "List",
+      "opacity": 1,
+      "parent": {
+        "id": "n84",
+        "name": "D violations",
+        "type": "INSTANCE"
+      },
+      "rotation": 0,
+      "strokes": [],
+      "text": "List",
+      "textDirection": "AUTO",
+      "type": "TEXT",
+      "visible": true,
+      "width": 21,
+      "x": 16,
+      "y": 16
+    },
+    {
+      "blendMode": "PASS_THROUGH",
+      "boundVariables": {},
+      "children": 2,
+      "effects": [],
+      "fills": [
+        {
+          "blendMode": "NORMAL",
+          "color": {
+            "a": 1,
+            "b": 1,
+            "g": 1,
+            "r": 1
+          },
+          "opacity": 1,
+          "type": "SOLID",
+          "visible": true
+        }
+      ],
+      "fontFamily": "Inter",
+      "fontSize": 14,
+      "fontWeight": 400,
+      "height": 98,
+      "id": "n53",
+      "layoutDirection": "AUTO",
+      "layoutMode": "VERTICAL",
+      "locked": false,
+      "name": "A filled",
+      "opacity": 1,
+      "parent": {
+        "id": "n1",
+        "name": "Slots fixture",
+        "type": "CANVAS"
+      },
+      "rotation": 0,
+      "strokes": [],
+      "text": null,
+      "textDirection": "AUTO",
+      "type": "INSTANCE",
+      "visible": true,
+      "width": 240,
+      "x": 0,
+      "y": 1000
+    },
+    {
+      "blendMode": "PASS_THROUGH",
+      "boundVariables": {},
+      "children": 5,
+      "effects": [],
+      "fills": [
+        {
+          "blendMode": "NORMAL",
+          "color": {
+            "a": 1,
+            "b": 1,
+            "g": 1,
+            "r": 1
+          },
+          "opacity": 1,
+          "type": "SOLID",
+          "visible": true
+        }
+      ],
+      "fontFamily": "Inter",
+      "fontSize": 14,
+      "fontWeight": 400,
+      "height": 160,
+      "id": "n54",
+      "layoutDirection": "AUTO",
+      "layoutMode": "VERTICAL",
+      "locked": false,
+      "name": "Items",
+      "opacity": 1,
+      "parent": {
+        "id": "n84",
+        "name": "D violations",
+        "type": "INSTANCE"
+      },
+      "rotation": 0,
+      "strokes": [],
+      "text": null,
+      "textDirection": "AUTO",
+      "type": "FRAME",
+      "visible": true,
+      "width": 208,
+      "x": 16,
+      "y": 39
+    },
+    {
+      "blendMode": "PASS_THROUGH",
+      "boundVariables": {},
+      "children": 1,
+      "effects": [],
+      "fills": [
+        {
+          "blendMode": "NORMAL",
+          "color": {
+            "a": 1,
+            "b": 0.851,
+            "g": 0.851,
+            "r": 0.851
+          },
+          "opacity": 1,
+          "type": "SOLID",
+          "visible": true
+        }
+      ],
+      "fontFamily": "Inter",
+      "fontSize": 14,
+      "fontWeight": 400,
+      "height": 32,
+      "id": "n55",
+      "layoutDirection": "AUTO",
+      "layoutMode": "VERTICAL",
+      "locked": false,
+      "name": "Item",
+      "opacity": 1,
+      "parent": {
+        "id": "n54",
+        "name": "Items",
+        "type": "FRAME"
+      },
+      "rotation": 0,
+      "strokes": [],
+      "text": null,
+      "textDirection": "AUTO",
+      "type": "INSTANCE",
+      "visible": true,
+      "width": 208,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "blendMode": "PASS_THROUGH",
+      "boundVariables": {},
+      "children": 0,
+      "effects": [],
+      "fills": [
+        {
+          "blendMode": "NORMAL",
+          "color": {
+            "a": 1,
+            "b": 0,
+            "g": 0,
+            "r": 0
+          },
+          "opacity": 1,
+          "type": "SOLID",
+          "visible": true
+        }
+      ],
+      "fontFamily": "Inter",
+      "fontSize": 12,
+      "fontWeight": 400,
+      "height": 15,
+      "id": "n56",
+      "layoutDirection": "AUTO",
+      "layoutMode": "NONE",
+      "locked": false,
+      "name": "Item",
+      "opacity": 1,
+      "parent": {
+        "id": "n55",
+        "name": "Item",
+        "type": "INSTANCE"
+      },
+      "rotation": 0,
+      "strokes": [],
+      "text": "Item",
+      "textDirection": "AUTO",
+      "type": "TEXT",
+      "visible": true,
+      "width": 25,
+      "x": 16,
+      "y": 6
+    },
+    {
+      "blendMode": "PASS_THROUGH",
+      "boundVariables": {},
+      "children": 1,
+      "effects": [],
+      "fills": [
+        {
+          "blendMode": "NORMAL",
+          "color": {
+            "a": 1,
+            "b": 0.851,
+            "g": 0.851,
+            "r": 0.851
+          },
+          "opacity": 1,
+          "type": "SOLID",
+          "visible": true
+        }
+      ],
+      "fontFamily": "Inter",
+      "fontSize": 14,
+      "fontWeight": 400,
+      "height": 32,
+      "id": "n57",
+      "layoutDirection": "AUTO",
+      "layoutMode": "VERTICAL",
+      "locked": false,
+      "name": "Item",
+      "opacity": 1,
+      "parent": {
+        "id": "n54",
+        "name": "Items",
+        "type": "FRAME"
+      },
+      "rotation": 0,
+      "strokes": [],
+      "text": null,
+      "textDirection": "AUTO",
+      "type": "INSTANCE",
+      "visible": true,
+      "width": 208,
+      "x": 0,
+      "y": 36
+    },
+    {
+      "blendMode": "PASS_THROUGH",
+      "boundVariables": {},
+      "children": 0,
+      "effects": [],
+      "fills": [
+        {
+          "blendMode": "NORMAL",
+          "color": {
+            "a": 1,
+            "b": 0,
+            "g": 0,
+            "r": 0
+          },
+          "opacity": 1,
+          "type": "SOLID",
+          "visible": true
+        }
+      ],
+      "fontFamily": "Inter",
+      "fontSize": 12,
+      "fontWeight": 400,
+      "height": 15,
+      "id": "n58",
+      "layoutDirection": "AUTO",
+      "layoutMode": "NONE",
+      "locked": false,
+      "name": "Item",
+      "opacity": 1,
+      "parent": {
+        "id": "n57",
+        "name": "Item",
+        "type": "INSTANCE"
+      },
+      "rotation": 0,
+      "strokes": [],
+      "text": "Item",
+      "textDirection": "AUTO",
+      "type": "TEXT",
+      "visible": true,
+      "width": 25,
+      "x": 16,
+      "y": 6
+    },
+    {
+      "blendMode": "PASS_THROUGH",
+      "boundVariables": {},
+      "children": 1,
+      "effects": [],
+      "fills": [
+        {
+          "blendMode": "NORMAL",
+          "color": {
+            "a": 1,
+            "b": 0.851,
+            "g": 0.851,
+            "r": 0.851
+          },
+          "opacity": 1,
+          "type": "SOLID",
+          "visible": true
+        }
+      ],
+      "fontFamily": "Inter",
+      "fontSize": 14,
+      "fontWeight": 400,
+      "height": 32,
+      "id": "n59",
+      "layoutDirection": "AUTO",
+      "layoutMode": "VERTICAL",
+      "locked": false,
+      "name": "Item",
+      "opacity": 1,
+      "parent": {
+        "id": "n54",
+        "name": "Items",
+        "type": "FRAME"
+      },
+      "rotation": 0,
+      "strokes": [],
+      "text": null,
+      "textDirection": "AUTO",
+      "type": "INSTANCE",
+      "visible": true,
+      "width": 208,
+      "x": 0,
+      "y": 72
+    },
+    {
+      "blendMode": "PASS_THROUGH",
+      "boundVariables": {},
+      "children": 0,
+      "effects": [],
+      "fills": [
+        {
+          "blendMode": "NORMAL",
+          "color": {
+            "a": 1,
+            "b": 0,
+            "g": 0,
+            "r": 0
+          },
+          "opacity": 1,
+          "type": "SOLID",
+          "visible": true
+        }
+      ],
+      "fontFamily": "Inter",
+      "fontSize": 12,
+      "fontWeight": 400,
+      "height": 15,
+      "id": "n60",
+      "layoutDirection": "AUTO",
+      "layoutMode": "NONE",
+      "locked": false,
+      "name": "Item",
+      "opacity": 1,
+      "parent": {
+        "id": "n59",
+        "name": "Item",
+        "type": "INSTANCE"
+      },
+      "rotation": 0,
+      "strokes": [],
+      "text": "Item",
+      "textDirection": "AUTO",
+      "type": "TEXT",
+      "visible": true,
+      "width": 25,
+      "x": 16,
+      "y": 6
+    },
+    {
+      "blendMode": "PASS_THROUGH",
+      "boundVariables": {},
+      "children": 1,
+      "effects": [],
+      "fills": [
+        {
+          "blendMode": "NORMAL",
+          "color": {
+            "a": 1,
+            "b": 0.851,
+            "g": 0.851,
+            "r": 0.851
+          },
+          "opacity": 1,
+          "type": "SOLID",
+          "visible": true
+        }
+      ],
+      "fontFamily": "Inter",
+      "fontSize": 14,
+      "fontWeight": 400,
+      "height": 32,
+      "id": "n61",
+      "layoutDirection": "AUTO",
+      "layoutMode": "VERTICAL",
+      "locked": false,
+      "name": "Item",
+      "opacity": 1,
+      "parent": {
+        "id": "n54",
+        "name": "Items",
+        "type": "FRAME"
+      },
+      "rotation": 0,
+      "strokes": [],
+      "text": null,
+      "textDirection": "AUTO",
+      "type": "INSTANCE",
+      "visible": true,
+      "width": 208,
+      "x": 0,
+      "y": 108
+    },
+    {
+      "blendMode": "PASS_THROUGH",
+      "boundVariables": {},
+      "children": 2,
+      "effects": [],
+      "fills": [
+        {
+          "blendMode": "NORMAL",
+          "color": {
+            "a": 1,
+            "b": 1,
+            "g": 1,
+            "r": 1
+          },
+          "opacity": 1,
+          "type": "SOLID",
+          "visible": true
+        }
+      ],
+      "fontFamily": "Inter",
+      "fontSize": 14,
+      "fontWeight": 400,
+      "height": 114,
+      "id": "n62",
+      "layoutDirection": "AUTO",
+      "layoutMode": "VERTICAL",
+      "locked": false,
+      "name": "B untouched",
+      "opacity": 1,
+      "parent": {
+        "id": "n1",
+        "name": "Slots fixture",
+        "type": "CANVAS"
+      },
+      "rotation": 0,
+      "strokes": [],
+      "text": null,
+      "textDirection": "AUTO",
+      "type": "INSTANCE",
+      "visible": true,
+      "width": 240,
+      "x": 320,
+      "y": 800
+    },
+    {
+      "blendMode": "PASS_THROUGH",
+      "boundVariables": {},
+      "children": 0,
+      "effects": [],
+      "fills": [
+        {
+          "blendMode": "NORMAL",
+          "color": {
+            "a": 1,
+            "b": 0,
+            "g": 0,
+            "r": 0
+          },
+          "opacity": 1,
+          "type": "SOLID",
+          "visible": true
+        }
+      ],
+      "fontFamily": "Inter",
+      "fontSize": 12,
+      "fontWeight": 400,
+      "height": 15,
+      "id": "n63",
+      "layoutDirection": "AUTO",
+      "layoutMode": "NONE",
+      "locked": false,
+      "name": "Item",
+      "opacity": 1,
+      "parent": {
+        "id": "n61",
+        "name": "Item",
+        "type": "INSTANCE"
+      },
+      "rotation": 0,
+      "strokes": [],
+      "text": "Item",
+      "textDirection": "AUTO",
+      "type": "TEXT",
+      "visible": true,
+      "width": 25,
+      "x": 16,
+      "y": 6
+    },
+    {
+      "blendMode": "PASS_THROUGH",
+      "boundVariables": {},
+      "children": 0,
+      "effects": [],
+      "fills": [
+        {
+          "blendMode": "NORMAL",
+          "color": {
+            "a": 1,
+            "b": 0.9,
+            "g": 0.7,
+            "r": 0.6
+          },
+          "opacity": 1,
+          "type": "SOLID",
+          "visible": true
+        }
+      ],
+      "fontFamily": "Inter",
+      "fontSize": 14,
+      "fontWeight": 400,
+      "height": 16,
+      "id": "n64",
+      "layoutDirection": "AUTO",
+      "layoutMode": "NONE",
+      "locked": false,
+      "name": "Not preferred",
+      "opacity": 1,
+      "parent": {
+        "id": "n54",
+        "name": "Items",
+        "type": "FRAME"
+      },
+      "rotation": 0,
+      "strokes": [],
+      "text": null,
+      "textDirection": "AUTO",
+      "type": "ROUNDED_RECTANGLE",
+      "visible": true,
+      "width": 208,
+      "x": 0,
+      "y": 144
+    },
+    {
+      "blendMode": "PASS_THROUGH",
+      "boundVariables": {},
+      "children": 0,
+      "effects": [],
+      "fills": [
+        {
+          "blendMode": "NORMAL",
+          "color": {
+            "a": 1,
+            "b": 0,
+            "g": 0,
+            "r": 0
+          },
+          "opacity": 1,
+          "type": "SOLID",
+          "visible": true
+        }
+      ],
+      "fontFamily": "Inter",
+      "fontSize": 12,
+      "fontWeight": 400,
+      "height": 15,
+      "id": "n65",
+      "layoutDirection": "AUTO",
+      "layoutMode": "NONE",
+      "locked": false,
+      "name": "Small panel",
+      "opacity": 1,
+      "parent": {
+        "id": "n85",
+        "name": "Panel small filled",
+        "type": "INSTANCE"
+      },
+      "rotation": 0,
+      "strokes": [],
+      "text": "Small panel",
+      "textDirection": "AUTO",
+      "type": "TEXT",
+      "visible": true,
+      "width": 65,
+      "x": 16,
+      "y": 16
+    },
+    {
+      "blendMode": "PASS_THROUGH",
+      "boundVariables": {},
+      "children": 1,
+      "effects": [],
+      "fills": [
+        {
+          "blendMode": "NORMAL",
+          "color": {
+            "a": 1,
+            "b": 1,
+            "g": 1,
+            "r": 1
+          },
+          "opacity": 1,
+          "type": "SOLID",
+          "visible": true
+        }
+      ],
+      "fontFamily": "Inter",
+      "fontSize": 14,
+      "fontWeight": 400,
+      "height": 15,
+      "id": "n66",
+      "layoutDirection": "AUTO",
+      "layoutMode": "VERTICAL",
+      "locked": false,
+      "name": "Content",
+      "opacity": 1,
+      "parent": {
+        "id": "n85",
+        "name": "Panel small filled",
+        "type": "INSTANCE"
+      },
+      "rotation": 0,
+      "strokes": [],
+      "text": null,
+      "textDirection": "AUTO",
+      "type": "FRAME",
+      "visible": true,
+      "width": 208,
+      "x": 16,
+      "y": 39
+    },
+    {
+      "blendMode": "PASS_THROUGH",
+      "boundVariables": {},
+      "children": 0,
+      "effects": [],
+      "fills": [
+        {
+          "blendMode": "NORMAL",
+          "color": {
+            "a": 1,
+            "b": 0,
+            "g": 0,
+            "r": 0
+          },
+          "opacity": 1,
+          "type": "SOLID",
+          "visible": true
+        }
+      ],
+      "fontFamily": "Inter",
+      "fontSize": 12,
+      "fontWeight": 400,
+      "height": 15,
+      "id": "n67",
+      "layoutDirection": "AUTO",
+      "layoutMode": "NONE",
+      "locked": false,
+      "name": "Slot content",
+      "opacity": 1,
+      "parent": {
+        "id": "n66",
+        "name": "Content",
+        "type": "FRAME"
+      },
+      "rotation": 0,
+      "strokes": [],
+      "text": "Slot content",
+      "textDirection": "AUTO",
+      "type": "TEXT",
+      "visible": true,
+      "width": 69,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "blendMode": "PASS_THROUGH",
+      "boundVariables": {},
+      "children": 2,
+      "effects": [],
+      "fills": [
+        {
+          "blendMode": "NORMAL",
+          "color": {
+            "a": 1,
+            "b": 1,
+            "g": 1,
+            "r": 1
+          },
+          "opacity": 1,
+          "type": "SOLID",
+          "visible": true
+        }
+      ],
+      "fontFamily": "Inter",
+      "fontSize": 14,
+      "fontWeight": 400,
+      "height": 134,
+      "id": "n68",
+      "layoutDirection": "AUTO",
+      "layoutMode": "VERTICAL",
+      "locked": false,
+      "name": "B modified",
+      "opacity": 1,
+      "parent": {
+        "id": "n1",
+        "name": "Slots fixture",
+        "type": "CANVAS"
+      },
+      "rotation": 0,
+      "strokes": [],
+      "text": null,
+      "textDirection": "AUTO",
+      "type": "INSTANCE",
+      "visible": true,
+      "width": 240,
+      "x": 320,
+      "y": 1000
+    },
+    {
+      "blendMode": "PASS_THROUGH",
+      "boundVariables": {},
+      "children": 0,
+      "effects": [],
+      "fills": [
+        {
+          "blendMode": "NORMAL",
+          "color": {
+            "a": 1,
+            "b": 0,
+            "g": 0,
+            "r": 0
+          },
+          "opacity": 1,
+          "type": "SOLID",
+          "visible": true
+        }
+      ],
+      "fontFamily": "Inter",
+      "fontSize": 12,
+      "fontWeight": 400,
+      "height": 15,
+      "id": "n69",
+      "layoutDirection": "AUTO",
+      "layoutMode": "NONE",
+      "locked": false,
+      "name": "Large panel",
+      "opacity": 1,
+      "parent": {
+        "id": "n86",
+        "name": "Panel switched to large",
+        "type": "INSTANCE"
+      },
+      "rotation": 0,
+      "strokes": [],
+      "text": "Large panel",
+      "textDirection": "AUTO",
+      "type": "TEXT",
+      "visible": true,
+      "width": 67,
+      "x": 16,
+      "y": 16
+    },
+    {
+      "blendMode": "PASS_THROUGH",
+      "boundVariables": {},
+      "children": 1,
+      "effects": [],
+      "fills": [
+        {
+          "blendMode": "NORMAL",
+          "color": {
+            "a": 1,
+            "b": 1,
+            "g": 1,
+            "r": 1
+          },
+          "opacity": 1,
+          "type": "SOLID",
+          "visible": true
+        }
+      ],
+      "fontFamily": "Inter",
+      "fontSize": 14,
+      "fontWeight": 400,
+      "height": 15,
+      "id": "n70",
+      "layoutDirection": "AUTO",
+      "layoutMode": "VERTICAL",
+      "locked": false,
+      "name": "Content",
+      "opacity": 1,
+      "parent": {
+        "id": "n86",
+        "name": "Panel switched to large",
+        "type": "INSTANCE"
+      },
+      "rotation": 0,
+      "strokes": [],
+      "text": null,
+      "textDirection": "AUTO",
+      "type": "FRAME",
+      "visible": true,
+      "width": 288,
+      "x": 16,
+      "y": 39
+    },
+    {
+      "blendMode": "PASS_THROUGH",
+      "boundVariables": {},
+      "children": 0,
+      "effects": [],
+      "fills": [
+        {
+          "blendMode": "NORMAL",
+          "color": {
+            "a": 1,
+            "b": 0,
+            "g": 0,
+            "r": 0
+          },
+          "opacity": 1,
+          "type": "SOLID",
+          "visible": true
+        }
+      ],
+      "fontFamily": "Inter",
+      "fontSize": 12,
+      "fontWeight": 400,
+      "height": 15,
+      "id": "n71",
+      "layoutDirection": "AUTO",
+      "layoutMode": "NONE",
+      "locked": false,
+      "name": "Survives variant switch?",
+      "opacity": 1,
+      "parent": {
+        "id": "n70",
+        "name": "Content",
+        "type": "FRAME"
+      },
+      "rotation": 0,
+      "strokes": [],
+      "text": "Survives variant switch?",
+      "textDirection": "AUTO",
+      "type": "TEXT",
+      "visible": true,
+      "width": 137,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "blendMode": "PASS_THROUGH",
+      "boundVariables": {},
+      "children": 0,
+      "effects": [],
+      "fills": [
+        {
+          "blendMode": "NORMAL",
+          "color": {
+            "a": 1,
+            "b": 0,
+            "g": 0,
+            "r": 0
+          },
+          "opacity": 1,
+          "type": "SOLID",
+          "visible": true
+        }
+      ],
+      "fontFamily": "Inter",
+      "fontSize": 12,
+      "fontWeight": 400,
+      "height": 15,
+      "id": "n72",
+      "layoutDirection": "AUTO",
+      "layoutMode": "NONE",
+      "locked": false,
+      "name": "Card title",
+      "opacity": 1,
+      "parent": {
+        "id": "n87",
+        "name": "A nested",
+        "type": "INSTANCE"
+      },
+      "rotation": 0,
+      "strokes": [],
+      "text": "Card title",
+      "textDirection": "AUTO",
+      "type": "TEXT",
+      "visible": true,
+      "width": 53,
+      "x": 16,
+      "y": 16
+    },
+    {
+      "blendMode": "PASS_THROUGH",
+      "boundVariables": {},
+      "children": 1,
+      "effects": [],
+      "fills": [
+        {
+          "blendMode": "NORMAL",
+          "color": {
+            "a": 1,
+            "b": 1,
+            "g": 1,
+            "r": 1
+          },
+          "opacity": 1,
+          "type": "SOLID",
+          "visible": true
+        }
+      ],
+      "fontFamily": "Inter",
+      "fontSize": 14,
+      "fontWeight": 400,
+      "height": 133,
+      "id": "n73",
+      "layoutDirection": "AUTO",
+      "layoutMode": "VERTICAL",
+      "locked": false,
+      "name": "Content",
+      "opacity": 1,
+      "parent": {
+        "id": "n87",
+        "name": "A nested",
+        "type": "INSTANCE"
+      },
+      "rotation": 0,
+      "strokes": [],
+      "text": null,
+      "textDirection": "AUTO",
+      "type": "FRAME",
+      "visible": true,
+      "width": 208,
+      "x": 16,
+      "y": 39
+    },
+    {
+      "blendMode": "PASS_THROUGH",
+      "boundVariables": {},
+      "children": 2,
+      "effects": [],
+      "fills": [
+        {
+          "blendMode": "NORMAL",
+          "color": {
+            "a": 1,
+            "b": 1,
+            "g": 1,
+            "r": 1
+          },
+          "opacity": 1,
+          "type": "SOLID",
+          "visible": true
+        }
+      ],
+      "fontFamily": "Inter",
+      "fontSize": 14,
+      "fontWeight": 400,
+      "height": 133,
+      "id": "n74",
+      "layoutDirection": "AUTO",
+      "layoutMode": "VERTICAL",
+      "locked": false,
+      "name": "Card default content",
+      "opacity": 1,
+      "parent": {
+        "id": "n73",
+        "name": "Content",
+        "type": "FRAME"
+      },
+      "rotation": 0,
+      "strokes": [],
+      "text": null,
+      "textDirection": "AUTO",
+      "type": "INSTANCE",
+      "visible": true,
+      "width": 240,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "blendMode": "PASS_THROUGH",
+      "boundVariables": {},
+      "children": 0,
+      "effects": [],
+      "fills": [
+        {
+          "blendMode": "NORMAL",
+          "color": {
+            "a": 1,
+            "b": 0,
+            "g": 0,
+            "r": 0
+          },
+          "opacity": 1,
+          "type": "SOLID",
+          "visible": true
+        }
+      ],
+      "fontFamily": "Inter",
+      "fontSize": 12,
+      "fontWeight": 400,
+      "height": 15,
+      "id": "n75",
+      "layoutDirection": "AUTO",
+      "layoutMode": "NONE",
+      "locked": false,
+      "name": "Card title",
+      "opacity": 1,
+      "parent": {
+        "id": "n74",
+        "name": "Card default content",
+        "type": "INSTANCE"
+      },
+      "rotation": 0,
+      "strokes": [],
+      "text": "Card title",
+      "textDirection": "AUTO",
+      "type": "TEXT",
+      "visible": true,
+      "width": 53,
+      "x": 16,
+      "y": 16
+    },
+    {
+      "blendMode": "PASS_THROUGH",
+      "boundVariables": {},
+      "children": 3,
+      "effects": [],
+      "fills": [
+        {
+          "blendMode": "NORMAL",
+          "color": {
+            "a": 1,
+            "b": 1,
+            "g": 1,
+            "r": 1
+          },
+          "opacity": 1,
+          "type": "SOLID",
+          "visible": true
+        }
+      ],
+      "fontFamily": "Inter",
+      "fontSize": 14,
+      "fontWeight": 400,
+      "height": 78,
+      "id": "n76",
+      "layoutDirection": "AUTO",
+      "layoutMode": "VERTICAL",
+      "locked": false,
+      "name": "Body",
+      "opacity": 1,
+      "parent": {
+        "id": "n74",
+        "name": "Card default content",
+        "type": "INSTANCE"
+      },
+      "rotation": 0,
+      "strokes": [],
+      "text": null,
+      "textDirection": "AUTO",
+      "type": "FRAME",
+      "visible": true,
+      "width": 208,
+      "x": 16,
+      "y": 39
+    },
+    {
+      "blendMode": "PASS_THROUGH",
+      "boundVariables": {},
+      "children": 0,
+      "effects": [],
+      "fills": [
+        {
+          "blendMode": "NORMAL",
+          "color": {
+            "a": 1,
+            "b": 0,
+            "g": 0,
+            "r": 0
+          },
+          "opacity": 1,
+          "type": "SOLID",
+          "visible": true
+        }
+      ],
+      "fontFamily": "Inter",
+      "fontSize": 12,
+      "fontWeight": 400,
+      "height": 15,
+      "id": "n77",
+      "layoutDirection": "AUTO",
+      "layoutMode": "NONE",
+      "locked": false,
+      "name": "Default body",
+      "opacity": 1,
+      "parent": {
+        "id": "n76",
+        "name": "Body",
+        "type": "FRAME"
+      },
+      "rotation": 0,
+      "strokes": [],
+      "text": "Default body",
+      "textDirection": "AUTO",
+      "type": "TEXT",
+      "visible": true,
+      "width": 73,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "blendMode": "PASS_THROUGH",
+      "boundVariables": {},
+      "children": 0,
+      "effects": [],
+      "fills": [
+        {
+          "blendMode": "NORMAL",
+          "color": {
+            "a": 1,
+            "b": 0.851,
+            "g": 0.851,
+            "r": 0.851
+          },
+          "opacity": 1,
+          "type": "SOLID",
+          "visible": true
+        }
+      ],
+      "fontFamily": "Inter",
+      "fontSize": 14,
+      "fontWeight": 400,
+      "height": 40,
+      "id": "n78",
+      "layoutDirection": "AUTO",
+      "layoutMode": "NONE",
+      "locked": false,
+      "name": "Default image",
+      "opacity": 1,
+      "parent": {
+        "id": "n76",
+        "name": "Body",
+        "type": "FRAME"
+      },
+      "rotation": 0,
+      "strokes": [],
+      "text": null,
+      "textDirection": "AUTO",
+      "type": "ROUNDED_RECTANGLE",
+      "visible": true,
+      "width": 208,
+      "x": 0,
+      "y": 19
+    },
+    {
+      "blendMode": "PASS_THROUGH",
+      "boundVariables": {},
+      "children": 0,
+      "effects": [],
+      "fills": [
+        {
+          "blendMode": "NORMAL",
+          "color": {
+            "a": 1,
+            "b": 0,
+            "g": 0,
+            "r": 0
+          },
+          "opacity": 1,
+          "type": "SOLID",
+          "visible": true
+        }
+      ],
+      "fontFamily": "Inter",
+      "fontSize": 12,
+      "fontWeight": 400,
+      "height": 15,
+      "id": "n79",
+      "layoutDirection": "AUTO",
+      "layoutMode": "NONE",
+      "locked": false,
+      "name": "Inner added",
+      "opacity": 1,
+      "parent": {
+        "id": "n76",
+        "name": "Body",
+        "type": "FRAME"
+      },
+      "rotation": 0,
+      "strokes": [],
+      "text": "Inner added",
+      "textDirection": "AUTO",
+      "type": "TEXT",
+      "visible": true,
+      "width": 69,
+      "x": 0,
+      "y": 63
+    },
+    {
+      "blendMode": "PASS_THROUGH",
+      "boundVariables": {},
+      "children": 2,
+      "effects": [],
+      "fills": [
+        {
+          "blendMode": "NORMAL",
+          "color": {
+            "a": 1,
+            "b": 1,
+            "g": 1,
+            "r": 1
+          },
+          "opacity": 1,
+          "type": "SOLID",
+          "visible": true
+        }
+      ],
+      "fontFamily": "Inter",
+      "fontSize": 14,
+      "fontWeight": 400,
+      "height": 114,
+      "id": "n80",
+      "layoutDirection": "AUTO",
+      "layoutMode": "VERTICAL",
+      "locked": false,
+      "name": "B cleared",
+      "opacity": 1,
+      "parent": {
+        "id": "n1",
+        "name": "Slots fixture",
+        "type": "CANVAS"
+      },
+      "rotation": 0,
+      "strokes": [],
+      "text": null,
+      "textDirection": "AUTO",
+      "type": "INSTANCE",
+      "visible": true,
+      "width": 240,
+      "x": 320,
+      "y": 1200
+    },
+    {
+      "blendMode": "PASS_THROUGH",
+      "boundVariables": {},
+      "children": 2,
+      "effects": [],
+      "fills": [
+        {
+          "blendMode": "NORMAL",
+          "color": {
+            "a": 1,
+            "b": 1,
+            "g": 1,
+            "r": 1
+          },
+          "opacity": 1,
+          "type": "SOLID",
+          "visible": true
+        }
+      ],
+      "fontFamily": "Inter",
+      "fontSize": 14,
+      "fontWeight": 400,
+      "height": 114,
+      "id": "n81",
+      "layoutDirection": "AUTO",
+      "layoutMode": "VERTICAL",
+      "locked": false,
+      "name": "B reset",
+      "opacity": 1,
+      "parent": {
+        "id": "n1",
+        "name": "Slots fixture",
+        "type": "CANVAS"
+      },
+      "rotation": 0,
+      "strokes": [],
+      "text": null,
+      "textDirection": "AUTO",
+      "type": "INSTANCE",
+      "visible": true,
+      "width": 240,
+      "x": 320,
+      "y": 1320
+    },
+    {
+      "blendMode": "PASS_THROUGH",
+      "boundVariables": {},
+      "children": 2,
+      "effects": [],
+      "fills": [
+        {
+          "blendMode": "NORMAL",
+          "color": {
+            "a": 1,
+            "b": 1,
+            "g": 1,
+            "r": 1
+          },
+          "opacity": 1,
+          "type": "SOLID",
+          "visible": true
+        }
+      ],
+      "fontFamily": "Inter",
+      "fontSize": 14,
+      "fontWeight": 400,
+      "height": 155,
+      "id": "n82",
+      "layoutDirection": "AUTO",
+      "layoutMode": "VERTICAL",
+      "locked": false,
+      "name": "D untouched",
+      "opacity": 1,
+      "parent": {
+        "id": "n1",
+        "name": "Slots fixture",
+        "type": "CANVAS"
+      },
+      "rotation": 0,
+      "strokes": [],
+      "text": null,
+      "textDirection": "AUTO",
+      "type": "INSTANCE",
+      "visible": true,
+      "width": 240,
+      "x": 960,
+      "y": 800
+    },
+    {
+      "blendMode": "PASS_THROUGH",
+      "boundVariables": {},
+      "children": 2,
+      "effects": [],
+      "fills": [
+        {
+          "blendMode": "NORMAL",
+          "color": {
+            "a": 1,
+            "b": 1,
+            "g": 1,
+            "r": 1
+          },
+          "opacity": 1,
+          "type": "SOLID",
+          "visible": true
+        }
+      ],
+      "fontFamily": "Inter",
+      "fontSize": 14,
+      "fontWeight": 400,
+      "height": 123,
+      "id": "n83",
+      "layoutDirection": "AUTO",
+      "layoutMode": "VERTICAL",
+      "locked": false,
+      "name": "D two items",
+      "opacity": 1,
+      "parent": {
+        "id": "n1",
+        "name": "Slots fixture",
+        "type": "CANVAS"
+      },
+      "rotation": 0,
+      "strokes": [],
+      "text": null,
+      "textDirection": "AUTO",
+      "type": "INSTANCE",
+      "visible": true,
+      "width": 240,
+      "x": 960,
+      "y": 1000
+    },
+    {
+      "blendMode": "PASS_THROUGH",
+      "boundVariables": {},
+      "children": 2,
+      "effects": [],
+      "fills": [
+        {
+          "blendMode": "NORMAL",
+          "color": {
+            "a": 1,
+            "b": 1,
+            "g": 1,
+            "r": 1
+          },
+          "opacity": 1,
+          "type": "SOLID",
+          "visible": true
+        }
+      ],
+      "fontFamily": "Inter",
+      "fontSize": 14,
+      "fontWeight": 400,
+      "height": 215,
+      "id": "n84",
+      "layoutDirection": "AUTO",
+      "layoutMode": "VERTICAL",
+      "locked": false,
+      "name": "D violations",
+      "opacity": 1,
+      "parent": {
+        "id": "n1",
+        "name": "Slots fixture",
+        "type": "CANVAS"
+      },
+      "rotation": 0,
+      "strokes": [],
+      "text": null,
+      "textDirection": "AUTO",
+      "type": "INSTANCE",
+      "visible": true,
+      "width": 240,
+      "x": 960,
+      "y": 1200
+    },
+    {
+      "blendMode": "PASS_THROUGH",
+      "boundVariables": {},
+      "children": 2,
+      "effects": [],
+      "fills": [
+        {
+          "blendMode": "NORMAL",
+          "color": {
+            "a": 1,
+            "b": 1,
+            "g": 1,
+            "r": 1
+          },
+          "opacity": 1,
+          "type": "SOLID",
+          "visible": true
+        }
+      ],
+      "fontFamily": "Inter",
+      "fontSize": 14,
+      "fontWeight": 400,
+      "height": 70,
+      "id": "n85",
+      "layoutDirection": "AUTO",
+      "layoutMode": "VERTICAL",
+      "locked": false,
+      "name": "Panel small filled",
+      "opacity": 1,
+      "parent": {
+        "id": "n1",
+        "name": "Slots fixture",
+        "type": "CANVAS"
+      },
+      "rotation": 0,
+      "strokes": [],
+      "text": null,
+      "textDirection": "AUTO",
+      "type": "INSTANCE",
+      "visible": true,
+      "width": 240,
+      "x": 640,
+      "y": 800
+    },
+    {
+      "blendMode": "PASS_THROUGH",
+      "boundVariables": {},
+      "children": 2,
+      "effects": [],
+      "fills": [
+        {
+          "blendMode": "NORMAL",
+          "color": {
+            "a": 1,
+            "b": 1,
+            "g": 1,
+            "r": 1
+          },
+          "opacity": 1,
+          "type": "SOLID",
+          "visible": true
+        }
+      ],
+      "fontFamily": "Inter",
+      "fontSize": 14,
+      "fontWeight": 400,
+      "height": 70,
+      "id": "n86",
+      "layoutDirection": "AUTO",
+      "layoutMode": "VERTICAL",
+      "locked": false,
+      "name": "Panel switched to large",
+      "opacity": 1,
+      "parent": {
+        "id": "n1",
+        "name": "Slots fixture",
+        "type": "CANVAS"
+      },
+      "rotation": 0,
+      "strokes": [],
+      "text": null,
+      "textDirection": "AUTO",
+      "type": "INSTANCE",
+      "visible": true,
+      "width": 320,
+      "x": 640,
+      "y": 1000
+    },
+    {
+      "blendMode": "PASS_THROUGH",
+      "boundVariables": {},
+      "children": 2,
+      "effects": [],
+      "fills": [
+        {
+          "blendMode": "NORMAL",
+          "color": {
+            "a": 1,
+            "b": 1,
+            "g": 1,
+            "r": 1
+          },
+          "opacity": 1,
+          "type": "SOLID",
+          "visible": true
+        }
+      ],
+      "fontFamily": "Inter",
+      "fontSize": 14,
+      "fontWeight": 400,
+      "height": 188,
+      "id": "n87",
+      "layoutDirection": "AUTO",
+      "layoutMode": "VERTICAL",
+      "locked": false,
+      "name": "A nested",
+      "opacity": 1,
+      "parent": {
+        "id": "n1",
+        "name": "Slots fixture",
+        "type": "CANVAS"
+      },
+      "rotation": 0,
+      "strokes": [],
+      "text": null,
+      "textDirection": "AUTO",
+      "type": "INSTANCE",
+      "visible": true,
+      "width": 240,
+      "x": 0,
+      "y": 1200
+    }
+  ],
+  "selection": []
+}

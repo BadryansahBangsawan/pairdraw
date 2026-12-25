@@ -592,6 +592,24 @@ pub fn fig_thumbnail(
     )
 }
 
+/// The frame a `.fig` preview reports (`thumbnailFrame`), read before the preview draws: the
+/// 512-wide page rectangle the archive's `thumbnail_size` and `render_coordinates` name. It holds
+/// no picture yet.
+pub fn fig_thumbnail_frame(graph: &mut Graph, page_id: &JsString) -> Option<FigThumbnail> {
+    let frame =
+        export::thumbnail_frame(graph, page_id, THUMBNAIL_WIDTH, THUMBNAIL_HEIGHT).ok()??;
+    Some(FigThumbnail {
+        png: Vec::new(),
+        size: [f64::from(frame.width), f64::from(frame.height)],
+        region: [
+            frame.bounds.min_x,
+            frame.bounds.min_y,
+            frame.bounds.max_x - frame.bounds.min_x,
+            frame.bounds.max_y - frame.bounds.min_y,
+        ],
+    })
+}
+
 /// `figThumbnailPageId(pages)` (`io/formats/fig/thumbnail-page.ts`): the Cover page, else the
 /// first page.
 pub fn fig_thumbnail_page(graph: &Graph, pages: &[JsString]) -> Option<JsString> {

@@ -683,7 +683,10 @@ fn a_document_that_cannot_be_written_says_so() {
     rename("Box", "Bo\0x");
     with(|app| {
         app.add_rectangle(5.0, 5.0, 10.0, 10.0).expect("rectangle");
-        assert!(pairdraw_desktop::encode_document_for_path(&mut app.document, &path).is_err());
+        let page = app.page_id.clone();
+        assert!(
+            pairdraw_desktop::encode_document_for_path(&mut app.document, &path, &page).is_err()
+        );
     });
     later(LATER);
     assert!(

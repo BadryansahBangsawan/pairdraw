@@ -36,6 +36,7 @@ pub mod workspace;
 pub use core_editor::e3::viewport;
 
 use std::cell::RefCell;
+use std::collections::HashSet;
 use std::rc::Rc;
 
 use document::Document;
@@ -47,9 +48,15 @@ use viewport::{Viewport, WheelInput, WheelStepper};
 
 slint::include_modules!();
 
-/// Encodes a document for `path` (`.pen` or `.fig`), rendering a real 512×512 `.fig` thumbnail
-/// through `pairdraw_renderer` (`core_export::fig_thumbnail`), matching TS `fig/export/setup.ts`.
-pub fn encode_document_for_path(document: &mut Document, path: &str) -> Result<Vec<u8>, String> {
+/// Encodes a document for `path` (`.pen` or `.fig`) with every page it has, rendering a real
+/// 512×512 `.fig` thumbnail through `pairdraw_renderer` (`core_export::fig_thumbnail`), matching TS
+/// `fig/export/setup.ts`. The preview shows `shown`, the page in front (`buildFigFile` passes
+/// `state.currentPageId`).
+pub fn encode_document_for_path(
+    document: &mut Document,
+    path: &str,
+    shown: &JsString,
+) -> Result<Vec<u8>, String> {
     let format = if path.to_ascii_lowercase().ends_with(".pen") {
         "pen"
     } else {
@@ -57,29 +64,12 @@ pub fn encode_document_for_path(document: &mut Document, path: &str) -> Result<V
     };
     let name = app_documents::files::document_name_from_fig_path(path);
     if format == "pen" {
+        document.load_all_pages()?;
         let (bytes, _warnings) =
             core_editor::e9::write_document_bytes(document.graph_mut(), format, Some(&name))?;
         return Ok(bytes);
     }
-    let graph = document.graph_mut();
-    let pages = graph.get_pages(false);
-    let thumbnail = core_export::fig_thumbnail_page(graph, &pages).and_then(|page_id| {
-        let (thumb, warning) = core_export::fig_thumbnail(graph, &page_id);
-        if let Some(warning) = warning {
-            eprintln!("[.fig] Could not draw the file preview: {warning}");
-        }
-        thumb.map(|thumb| core_editor::e9::HeadlessThumbnail {
-            png: thumb.png,
-            size: thumb.size,
-            region: thumb.region,
-        })
-    });
-    document.fig_bytes(&name, thumbnail)
-}
-
-/// The document's first page populate mode for `.fig` archives.
-pub fn fig_populate_first_page() -> fig_session::Populate {
-    fig_session::Populate::FirstPage
+    document.fig_bytes(&name, Some(shown))
 }
 
 /// The top bar's height (`ShellTopBar`: `h-11`), above the canvas region.
@@ -121,6 +111,8 @@ pub struct App {
     /// `createRecentPages`: visited pages, most recent first, the current one leading; at most
     /// eight. May name deleted pages.
     pub recent_pages: Vec<JsString>,
+    /// The pages of an opened `.fig` that were read, and laid out with their fonts.
+    prepared_pages: HashSet<JsString>,
     /// Per-document desktop services: autosave, recovery, outside-change watch, and save failures.
     pub services: services::DocumentServices,
     /// The stylesheet the document's variables follow.
@@ -393,11 +385,10 @@ impl App {
         if let Some(host) = render.font_host() {
             let measurer = host.install();
             let mut layout_state = core_editor::layout::State::default();
-            let _ = core_editor::layout::compute_all_layouts(
-                &mut layout_state,
-                document.graph_mut(),
-                Some(&page_id),
-            );
+            // Derived, so opening a file is no edit of it.
+            let _ = document.graph_mut().apply_derived_layout_during(|graph| {
+                core_editor::layout::compute_all_layouts(&mut layout_state, graph, Some(&page_id))
+            });
             drop(measurer);
         }
         let mut editor = core_editor::Editor::new(document.graph_mut())?;
@@ -424,6 +415,7 @@ impl App {
             frame: std::cell::Cell::new(0),
             ime: None,
             recent_pages: Vec::new(),
+            prepared_pages: HashSet::new(),
             services: services::DocumentServices::new_blank(0, true, true),
             token_css: shell::variables::TokenCssSession::default(),
             show_rulers: false,
@@ -437,6 +429,7 @@ impl App {
             play: None,
         };
         app.recent_pages.push(app.page_id.clone());
+        app.prepared_pages.insert(app.page_id.clone());
         app.saved_revision = app.revision();
         app.services = services::DocumentServices::new_blank(app.saved_revision, true, true);
         app.sync_editor_view();
@@ -587,7 +580,7 @@ impl App {
     /// Writes the document to `path` as a `.fig` (or `.pen` for a `.pen` path) through
     /// `desktop-services`' atomic writer, and marks it saved.
     pub fn save_to(&mut self, path: &str) -> Result<(), String> {
-        let bytes = match encode_document_for_path(&mut self.document, path) {
+        let bytes = match encode_document_for_path(&mut self.document, path, &self.page_id) {
             Ok(bytes) => bytes,
             Err(error) => {
                 self.services.note_encode_failed(&error);
@@ -1007,12 +1000,39 @@ impl App {
         Ok(true)
     }
 
+    /// `preparePageNodes(pageId)`: a page of an opened `.fig` is read out of the file, and laid out
+    /// with its fonts, the first time something needs its layers.
+    pub fn prepare_page(&mut self, page: &JsString) -> Result<(), String> {
+        if self.prepared_pages.contains(page) || !self.document.load_page(page)? {
+            return Ok(());
+        }
+        self.render.prepare(self.document.graph(), page)?;
+        let measurer = self.render.font_host().map(|host| host.install());
+        let laid_out = self.document.layout(Some(page));
+        drop(measurer);
+        laid_out?;
+        self.prepared_pages.insert(page.clone());
+        Ok(())
+    }
+
+    /// `deletePage(pageId)`: its layers come back with an undo, so they are read before they go.
+    pub fn delete_page(&mut self, page: &JsString) -> Result<(), String> {
+        self.prepare_page(page)?;
+        let App {
+            document, editor, ..
+        } = self;
+        editor.delete_page(document.graph_mut(), page)
+    }
+
     /// Shows the page the editor has in front when an edit or its undo switched pages: the
     /// canvas takes that page's saved view (`restorePageViewport`) and prepares its fonts.
     pub fn follow_page(&mut self) {
         let current = self.editor.state.current_page_id.clone();
         if current == self.page_id || self.document.graph().node(&current).is_none() {
             return;
+        }
+        if let Err(error) = self.prepare_page(&current) {
+            eprintln!("Could not read the page: {error}");
         }
         self.recent_pages.retain(|id| *id != current);
         self.recent_pages.insert(0, current.clone());
@@ -1028,6 +1048,7 @@ impl App {
 
     /// `switchPage(pageId)`: the current view is saved for the page it leaves.
     pub fn switch_page(&mut self, page: &JsString) -> Result<bool, String> {
+        self.prepare_page(page)?;
         self.sync_editor_view();
         let App {
             document, editor, ..

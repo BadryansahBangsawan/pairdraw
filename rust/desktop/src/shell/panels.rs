@@ -990,10 +990,7 @@ impl Shell {
     pub(super) fn delete_page(&mut self, id: &str) {
         let page = JsString::from(id);
         self.with_app(|app| {
-            let App {
-                document, editor, ..
-            } = app;
-            let _ = editor.delete_page(document.graph_mut(), &page);
+            let _ = app.delete_page(&page);
         });
         self.after_panel_edit();
     }

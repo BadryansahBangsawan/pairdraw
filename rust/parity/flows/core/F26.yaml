@@ -1,0 +1,15 @@
+id: core/F26
+description: The second page of a .fig is read when it is shown - its layers are there, one is drawn on it, and the save keeps both pages.
+fixture: slots.fig
+id_session: 7
+viewport: { width: 1280, height: 800, scale: 2, pan: [0, 0], zoom: 1 }
+steps:
+  - key: pagedown
+  - wait: 1000
+  - expect: [doc, canvas]
+  - key: r
+  - pointer: { drag: [[900, 500], [1000, 580]] }
+  - key: v
+  - expect: doc
+  - save: { as: second-page.fig }
+  - expect: file

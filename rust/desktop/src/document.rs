@@ -1,6 +1,7 @@
 //! Opening a `.fig` or `.pen` document through `shared/core-editor`, the same load path the Rust
 //! CLI uses (`rust/app/src/doc.rs`): `open_session_with_info` for `.fig`, `fresh_pen_graph` +
-//! `read_pen_document` + `compute_all_layouts` for `.pen`.
+//! `read_pen_document` + `compute_all_layouts` for `.pen`. A `.fig` keeps the archive it was opened
+//! from: a page is read out of it when it is needed, and a save changes only what was edited.
 
 use std::cell::RefCell;
 use std::rc::Rc;
@@ -8,6 +9,7 @@ use std::rc::Rc;
 use app_editor_extras::fonts::document::{
     DocumentFontInput, DocumentFonts, register_document_fonts,
 };
+use core_editor::e9::{ArchiveTracker, FontInput, HeadlessThumbnail};
 use fig_session::{Populate, Session};
 use scene_graph::scene::{Delivery, Flags, Graph};
 use scene_graph::types::JsString;
@@ -15,12 +17,17 @@ use scene_graph::types::JsString;
 /// An opened document: a `.fig` session, or the graph another reader made, plus its layout state.
 pub struct Document {
     session: Option<Session>,
+    /// What changed since the `.fig` session's archive was read, for a save. The graph's sink feeds
+    /// it, so it knows of every edit whoever makes it.
+    tracker: SharedTracker,
     read: Option<Graph>,
     layout: core_editor::layout::State,
     /// The fonts the document carries (`documentFontsOf`): the ones its file holds and the ones
     /// dropped on it.
     pub fonts: DocumentFonts,
 }
+
+type SharedTracker = Rc<RefCell<Option<ArchiveTracker>>>;
 
 /// Whether `path` is `folder` or below it.
 fn within(folder: &str, path: &str) -> bool {
@@ -37,9 +44,20 @@ fn realpath(path: &str) -> Option<String> {
 /// A graph whose events also reach the canvases, which draw a changed layer anew, and the edits the
 /// editor has open (`recordSceneMutations`). An
 /// edit recorded that way (`record_edit`: a component turned into a frame, a swap, variations)
-/// leaves no undo step on a graph that does not feed them.
-fn recorded_graph(ids: scene_graph::scene::IdGen) -> Result<Graph, String> {
-    let sink: scene_graph::scene::Sink = Box::new(|delivery: &Delivery, _flags: Flags| {
+/// leaves no undo step on a graph that does not feed them. `tracker` hears every change too; one
+/// made while a save holds it waits in the graph's journal, which the save reads.
+fn recorded_graph(ids: scene_graph::scene::IdGen, tracker: SharedTracker) -> Result<Graph, String> {
+    let journal: Rc<RefCell<Vec<(Delivery, Flags)>>> = Rc::default();
+    let waiting = Rc::clone(&journal);
+    let sink: scene_graph::scene::Sink = Box::new(move |delivery: &Delivery, flags: Flags| {
+        match tracker.try_borrow_mut() {
+            Ok(mut tracker) => {
+                if let Some(tracker) = tracker.as_mut() {
+                    tracker.process(delivery, flags);
+                }
+            }
+            Err(_) => waiting.borrow_mut().push((delivery.clone(), flags)),
+        }
         if let Delivery::Node(event) = delivery {
             crate::stale::note_event(event);
             core_editor::e4::note_event(event)?;
@@ -47,14 +65,32 @@ fn recorded_graph(ids: scene_graph::scene::IdGen) -> Result<Graph, String> {
         Ok(())
     });
     crate::stale::note_other_graph();
-    Graph::with_events_sink(ids, sink)
+    Graph::with_sink(ids, sink, journal)
 }
 
 /// `e9::fresh_pen_graph` (`createDocumentGraph`), recorded.
 fn recorded_pen_graph() -> Result<Graph, String> {
-    recorded_graph(Rc::new(RefCell::new(|_: &Graph| {
-        pen::read::ids::generate_id()
-    })))
+    recorded_graph(
+        Rc::new(RefCell::new(|_: &Graph| pen::read::ids::generate_id())),
+        SharedTracker::default(),
+    )
+}
+
+fn headless_thumbnail(thumbnail: core_export::FigThumbnail) -> HeadlessThumbnail {
+    HeadlessThumbnail {
+        png: thumbnail.png,
+        size: thumbnail.size,
+        region: thumbnail.region,
+    }
+}
+
+/// The preview picture of a `.fig`; one that cannot be drawn is left out of the file.
+fn draw_thumbnail(graph: &mut Graph, page: &JsString) -> Option<HeadlessThumbnail> {
+    let (thumbnail, warning) = core_export::fig_thumbnail(graph, page);
+    if let Some(warning) = warning {
+        eprintln!("[.fig] Could not draw the file preview: {warning}");
+    }
+    thumbnail.map(headless_thumbnail)
 }
 
 impl Document {
@@ -80,6 +116,7 @@ impl Document {
         let graph = recorded_pen_graph()?;
         Ok(Document {
             session: None,
+            tracker: SharedTracker::default(),
             read: Some(graph),
             layout: core_editor::layout::State::default(),
             fonts: DocumentFonts::new(),
@@ -89,7 +126,8 @@ impl Document {
     /// The `.fig` reader of `readDocument`: the first page loaded and laid out.
     pub fn open_fig(bytes: &[u8]) -> Result<Document, String> {
         seed_pen_session();
-        let (mut session, _info, archived) =
+        let tracker = SharedTracker::default();
+        let (mut session, info, archived) =
             core_editor::e9::open_session_with_fonts(bytes, Populate::FirstPage)?;
         // `createImportedGraph` mints later layers from the process's `generateId` and the
         // headless graph feeds `e4::note_event` for the design-memory guard, as the CLI opens it.
@@ -109,12 +147,16 @@ impl Document {
                     pen::read::ids::generate_id()
                 }
             }));
-            let mut rebuilt = recorded_graph(ids)?;
+            let mut rebuilt = recorded_graph(ids, Rc::clone(&tracker))?;
             checkpoint.restore(&mut rebuilt)?;
             session.graph = rebuilt;
         }
+        // `parseFigFileMainThread` registers the archive once its first page is read.
+        let attached = ArchiveTracker::attach(&mut session.graph, bytes.to_vec(), info, false);
+        *tracker.borrow_mut() = Some(attached);
         let mut doc = Document {
             session: Some(session),
+            tracker,
             read: None,
             layout: core_editor::layout::State::default(),
             fonts: DocumentFonts::new(),
@@ -144,17 +186,51 @@ impl Document {
         Ok(out.skipped)
     }
 
-    /// The document as `.fig` bytes, with its fonts.
-    pub fn fig_bytes(
-        &self,
-        name: &str,
-        thumbnail: Option<core_editor::e9::HeadlessThumbnail>,
-    ) -> Result<Vec<u8>, String> {
-        let fonts: Vec<core_editor::e9::FontInput> = self
+    /// The session's name for the graph page `page`, when the opened archive holds it.
+    fn source_of(&self, page: &JsString) -> Option<String> {
+        let session = self.session.as_ref()?;
+        session.pages.iter().find_map(|source| {
+            (session.graph_page_id(&source.id).as_ref() == Some(page)).then(|| source.id.clone())
+        })
+    }
+
+    /// `loadPageNodes(pageId)`: reads the layers of a page of the opened archive, which are not in
+    /// the graph before. Returns whether the page comes from the archive; its layout is left to the
+    /// caller.
+    pub fn load_page(&mut self, page: &JsString) -> Result<bool, String> {
+        let Some(source) = self.source_of(page) else {
+            return Ok(false);
+        };
+        let edited = self
+            .tracker
+            .borrow()
+            .as_ref()
+            .is_some_and(ArchiveTracker::edited);
+        if let Some(session) = &mut self.session {
+            session.load_page_with(&source, edited)?;
+        }
+        Ok(true)
+    }
+
+    /// `populateAllFigPages`: for a format that is written from the whole graph.
+    pub fn load_all_pages(&mut self) -> Result<(), String> {
+        for page in self.graph().get_pages(false) {
+            if self.load_page(&page)? {
+                self.layout(Some(&page))?;
+            }
+        }
+        Ok(())
+    }
+
+    /// The document as `.fig` bytes, with its fonts and the preview of the page `preview`. One
+    /// opened from a `.fig` is that archive with only its changed records rewritten
+    /// (`exportFigFile`), so what was never shown stays as it was.
+    pub fn fig_bytes(&mut self, name: &str, preview: Option<&JsString>) -> Result<Vec<u8>, String> {
+        let fonts: Vec<FontInput> = self
             .fonts
             .values()
             .into_iter()
-            .map(|font| core_editor::e9::FontInput {
+            .map(|font| FontInput {
                 family: font.family,
                 style: font.style,
                 data: font.data,
@@ -162,14 +238,54 @@ impl Document {
             .collect();
         let (shape_text, digests) =
             core_export::fig_write_runtime(Some(core_font_host::process_host()?));
-        core_editor::e9::write_fig_bytes_with_fonts(
-            self.graph(),
-            name,
-            thumbnail,
-            &fonts,
-            &*shape_text,
-            digests(self.graph()),
-        )
+        if self.session.is_none() {
+            let thumbnail = preview.and_then(|page| draw_thumbnail(self.graph_mut(), page));
+            return core_editor::e9::write_fig_bytes_with_fonts(
+                self.graph(),
+                name,
+                thumbnail,
+                &fonts,
+                &*shape_text,
+                digests(self.graph()),
+            );
+        }
+        if let Some(page) = preview
+            && self.load_page(page)?
+        {
+            self.layout(Some(page))?;
+        }
+        let shared = Rc::clone(&self.tracker);
+        let mut tracker = shared.borrow_mut();
+        let (Some(session), Some(tracker)) = (&mut self.session, tracker.as_mut()) else {
+            return Err("The document has no archive to save.".to_owned());
+        };
+        tracker.fonts = fonts;
+        // The frame is read before the preview draws, and the preview draws after the records are
+        // encoded, so its layout never reaches them.
+        let thumbnail = preview
+            .and_then(|page| core_export::fig_thumbnail_frame(&mut session.graph, page))
+            .map(headless_thumbnail);
+        let options = core_editor::e9::FigWriteOptions {
+            document_name: Some(JsString(name.encode_utf16().collect())),
+            thumbnail_page_id: None,
+            headless_thumbnail: thumbnail,
+            font_digest_map: None,
+        };
+        let mut draw = |graph: &mut Graph| {
+            preview
+                .and_then(|page| draw_thumbnail(graph, page))
+                .map(|thumbnail| thumbnail.png)
+        };
+        let written = core_editor::e9::export_fig_file_with_archive_with_provider(
+            session,
+            tracker,
+            &options,
+            Some(&*shape_text),
+            Some(digests.as_ref()),
+            Some(&mut draw),
+        );
+        tracker.drain_events(&mut session.graph);
+        written.map(|(bytes, _)| bytes)
     }
 
     /// The `.pen` reader of `readDocument`, then `computeAllLayouts`. The read's host reads
@@ -225,6 +341,7 @@ impl Document {
         )?;
         let mut doc = Document {
             session: None,
+            tracker: SharedTracker::default(),
             read: Some(graph),
             layout: core_editor::layout::State::default(),
             fonts: DocumentFonts::new(),

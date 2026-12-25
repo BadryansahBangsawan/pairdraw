@@ -1,0 +1,12 @@
+id: core/F25
+description: A .fig with two pages keeps both - a layer drawn on the first, saved while the second was never shown.
+fixture: slots.fig
+id_session: 7
+viewport: { width: 1280, height: 800, scale: 2, pan: [0, 0], zoom: 1 }
+steps:
+  - key: r
+  - pointer: { drag: [[900, 500], [1000, 580]] }
+  - key: v
+  - expect: doc
+  - save: { as: first-page.fig }
+  - expect: file

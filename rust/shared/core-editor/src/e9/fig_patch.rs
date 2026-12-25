@@ -7,7 +7,9 @@ use std::cell::RefCell;
 use std::collections::{HashMap, HashSet};
 use std::rc::Rc;
 
-use fig_graph::fonts::{FontInput, resolve_fig_fonts};
+use fig_graph::fonts::{
+    FigFontEntry, FontInput, fig_font_entries, fig_fonts_manifest, resolve_fig_fonts,
+};
 use fig_graph::guid::{Guid, guid_to_string, string_to_guid};
 use fig_kiwi::canvas::parse_fig_buffer;
 use fig_kiwi::container::Kind;
@@ -299,6 +301,9 @@ pub struct ArchiveTracker {
     settings: SettingsSnapshot,
     /// Pages loaded from the archive so far (by source page id).
     pub complete: bool,
+    /// The fonts the document carries now (`documentFontsOf(graph)`), which a save adds to the
+    /// archive's.
+    pub fonts: Vec<FontInput>,
 }
 
 impl ArchiveTracker {
@@ -342,7 +347,13 @@ impl ArchiveTracker {
             collections,
             settings,
             complete,
+            fonts: Vec::new(),
         }
+    }
+
+    /// Whether the graph may hold edits made since the file loaded (`watchGraphEdits`).
+    pub fn edited(&self) -> bool {
+        !self.before.is_empty() || !self.created.is_empty()
     }
 
     /// Process all pending graph events into the tracker.
@@ -360,7 +371,8 @@ impl ArchiveTracker {
         }
     }
 
-    fn process(&mut self, delivery: &Delivery, flags: Flags) {
+    /// Takes one delivery of the graph.
+    pub fn process(&mut self, delivery: &Delivery, flags: Flags) {
         let edits = !flags.imported_state && !flags.derived_layout;
         match delivery {
             Delivery::Before { observer, node } if *observer == self.observer_id => {
@@ -1370,7 +1382,7 @@ fn load_component_use_pages(
             session
                 .graph
                 .apply_imported_state_during(None, |_| Ok::<(), String>(()))?;
-            session.load_page(&page_guid)?;
+            session.load_page_with(&page_guid, tracker.edited())?;
             tracker.drain_events(&mut session.graph);
             loaded = true;
         }
@@ -1438,6 +1450,30 @@ fn build_patch<'a>(
         removed: plan.removed,
         replace_variables: plan.replace_variables,
     }))
+}
+
+/// `patchedFonts(graph, original)`: the archive's fonts with the ones the document adds
+/// (`mergeArchiveFonts`), or `None` when it adds none and the archive's entries stay.
+fn patched_fonts(tracker: &ArchiveTracker) -> R<Option<Vec<FigFontEntry>>> {
+    if tracker.fonts.is_empty() {
+        return Ok(None);
+    }
+    let parts = fig_kiwi::archive::read_fig_archive_parts(&tracker.bytes).map_err(script_error)?;
+    let mut merged = parts
+        .fonts_json
+        .as_deref()
+        .map(|manifest| resolve_fig_fonts(manifest, &parts.fonts))
+        .unwrap_or_default();
+    let archived = merged.len();
+    for font in &tracker.fonts {
+        let known = merged[..archived]
+            .iter()
+            .any(|kept| kept.family == font.family && kept.style == font.style);
+        if !known {
+            merged.push(font.clone());
+        }
+    }
+    Ok((merged.len() > archived).then(|| fig_font_entries(&merged)))
 }
 
 /// `withFigExportRuntime`'s `shapeText` installed for text
@@ -1542,6 +1578,7 @@ pub fn export_fig_file_with_archive_with_provider<'a>(
                 .as_deref()
                 .filter(|png| !png.is_empty())
                 .unwrap_or(&THUMBNAIL_1X1);
+            let fonts = patched_fonts(tracker)?;
             let patched = patch_fig_archive(
                 &tracker.bytes,
                 &patch,
@@ -1549,8 +1586,13 @@ pub fn export_fig_file_with_archive_with_provider<'a>(
                     thumbnail_png,
                     meta_json: &meta,
                     images,
-                    fonts: None,
-                    fonts_json: None,
+                    fonts_json: fonts.as_deref().map(fig_fonts_manifest).as_deref(),
+                    fonts: fonts.map(|fonts| {
+                        fonts
+                            .into_iter()
+                            .map(|entry| (entry.name, entry.data))
+                            .collect()
+                    }),
                     compression_level: level,
                     kind: Some(if board { Kind::Board } else { Kind::Design }),
                 },
@@ -1563,7 +1605,7 @@ pub fn export_fig_file_with_archive_with_provider<'a>(
     if !tracker.complete {
         let page_ids: Vec<String> = session.pages.iter().map(|p| p.id.clone()).collect();
         for pid in page_ids {
-            session.load_page(&pid)?;
+            session.load_page_with(&pid, tracker.edited())?;
         }
         tracker.complete = true;
     }
@@ -1578,6 +1620,7 @@ pub fn export_fig_file_with_archive_with_provider<'a>(
         Some(&tracker.bytes),
         shape_text,
         preview,
+        &tracker.fonts,
     )
 }
 
@@ -1806,7 +1849,8 @@ pub fn edit_patchable(script: &mut Script, op: Op<'_>) -> R<String> {
                             .checkpoint()?
                             .loaded_page_ids
                             .contains(&source_id);
-                        doc.1.session.load_page(&source_id)?;
+                        let edited = doc.1.tracker.edited();
+                        doc.1.session.load_page_with(&source_id, edited)?;
                         doc.1.tracker.drain_events(&mut doc.1.session.graph);
                         enc(&JsValue::Bool(!loaded_before))
                     }

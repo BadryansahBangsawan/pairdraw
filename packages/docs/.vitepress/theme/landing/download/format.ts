@@ -1,11 +1,12 @@
+import { fill } from '../content/messages/fill'
 import type { LandingMessages } from '../content/messages/types'
-import type { Arch, FileFormat, Platform } from './releases'
+import type { Arch, FileFormat, Platform, Release } from './releases'
 
-type DownloadMessages = Pick<LandingMessages['download'], 'arch'>
+type DownloadMessages = LandingMessages['download']
 
 /** Platform names are product names, the same in every language. */
 export const PLATFORM_NAMES: Record<Platform, string> = {
-  mac: 'Mac',
+  mac: 'macOS',
   windows: 'Windows',
   linux: 'Linux'
 }
@@ -29,4 +30,12 @@ export function formatSize(bytes: number, lang: string): string {
     unit: 'megabyte',
     maximumFractionDigits: megabytes < 10 ? 1 : 0
   }).format(megabytes)
+}
+
+function formatDate(iso: string, lang: string): string {
+  return new Intl.DateTimeFormat(lang, { dateStyle: 'long', timeZone: 'UTC' }).format(new Date(iso))
+}
+
+export function versionLine(messages: DownloadMessages, release: Release, lang: string): string {
+  return fill(messages.version, { version: release.version, date: formatDate(release.date, lang) })
 }

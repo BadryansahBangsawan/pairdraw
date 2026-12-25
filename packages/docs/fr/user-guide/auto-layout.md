@@ -1,14 +1,11 @@
 ---
 title: Disposition automatique
 description: Disposition flex et en grille dans Pairdraw — direction, espacement, marges intérieures, alignement, dimensionnement des enfants et pistes CSS Grid.
-play: auto-layout
 ---
 
 # Disposition automatique
 
 La disposition automatique place les objets enfants automatiquement dans un cadre. Elle propose deux modes : **flex** (flux horizontal ou vertical) et **grille** (lignes et colonnes avec dimensionnement des pistes).
-
-<PlayCanvas />
 
 ## Activer la disposition automatique
 

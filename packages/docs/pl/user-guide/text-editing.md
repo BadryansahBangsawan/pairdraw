@@ -1,14 +1,11 @@
 ---
 title: Edycja tekstu
 description: Tworzenie i edytowanie tekstu, formatowanie oraz zarządzanie czcionkami w Pairdraw.
-play: text
 ---
 
 # Edycja tekstu
 
 Pairdraw pozwala tworzyć obiekty tekstowe i edytować sformatowany tekst bezpośrednio na obszarze roboczym.
-
-<PlayCanvas />
 
 ## Tworzenie tekstu
 

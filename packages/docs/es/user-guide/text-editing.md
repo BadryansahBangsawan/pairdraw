@@ -1,14 +1,11 @@
 ---
 title: Edición de texto
 description: Crear y editar texto con formato enriquecido, fuentes y edición directa en Pairdraw.
-play: text
 ---
 
 # Edición de texto
 
 Crea objetos de texto y edítalos directamente en el lienzo con soporte completo de texto enriquecido.
-
-<PlayCanvas />
 
 ## Crear texto
 

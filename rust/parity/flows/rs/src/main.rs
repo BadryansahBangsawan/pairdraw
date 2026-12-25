@@ -3,6 +3,8 @@
 //!
 //! Usage: `pairdraw-flows-rs [flow-id ...] [--out DIR] [--recordings DIR] [--flows DIR]`
 //!        `pairdraw-flows-rs --dump <fixture>` prints the canonical document dump of a fixture.
+//!        `pairdraw-flows-rs <flow-id> --shot <out.png> [--theme light|dark] [--size WxH]` runs a flow
+//!        and writes the window as it ends, without comparing (`rust/tools/ui-shot.sh`).
 //!
 //! One line per flow: `<id>: pass` or `<id>: fail: <first differing checkpoint> ...`.
 
@@ -16,6 +18,8 @@ use pairdraw_flows_rs::compare::{compare_flow, describe_step};
 use pairdraw_flows_rs::dump::canonical_dump;
 use pairdraw_flows_rs::flow::Flow;
 use pairdraw_flows_rs::run::{document_snapshot, run_flow};
+use slint::ComponentHandle as _;
+use ui_theme::theme::AppTheme;
 
 struct Options {
     out: PathBuf,
@@ -23,6 +27,14 @@ struct Options {
     flows: PathBuf,
     wanted: Vec<String>,
     dump: Option<PathBuf>,
+    shot: Option<Shot>,
+}
+
+/// The picture of the window at the end of a flow.
+struct Shot {
+    out: PathBuf,
+    theme: AppTheme,
+    size: Option<(f32, f32)>,
 }
 
 fn repo_root() -> PathBuf {
@@ -41,7 +53,9 @@ fn parse_args() -> Result<Options, String> {
         flows,
         wanted: Vec::new(),
         dump: None,
+        shot: None,
     };
+    let (mut theme, mut size) = (AppTheme::Dark, None);
     let mut args = std::env::args().skip(1);
     while let Some(arg) = args.next() {
         match arg.as_str() {
@@ -69,6 +83,31 @@ fn parse_args() -> Result<Options, String> {
                         .ok_or_else(|| "--dump needs a fixture path".to_owned())?,
                 ));
             }
+            "--shot" => {
+                let out = args
+                    .next()
+                    .ok_or_else(|| "--shot needs an output path".to_owned())?;
+                options.shot = Some(Shot {
+                    out: PathBuf::from(out),
+                    theme: AppTheme::Dark,
+                    size: None,
+                });
+            }
+            "--theme" => {
+                theme = args
+                    .next()
+                    .and_then(|name| AppTheme::from_name(&name))
+                    .ok_or_else(|| "--theme needs light or dark".to_owned())?;
+            }
+            "--size" => {
+                size = args.next().and_then(|value| {
+                    let (width, height) = value.split_once('x')?;
+                    Some((width.parse().ok()?, height.parse().ok()?))
+                });
+                if size.is_none() {
+                    return Err("--size needs WxH".to_owned());
+                }
+            }
             "-h" | "--help" => {
                 println!(
                     "usage: pairdraw-flows-rs [flow-id ...] [--out DIR] [--recordings DIR] [--flows DIR]"
@@ -82,7 +121,28 @@ fn parse_args() -> Result<Options, String> {
             other => options.wanted.push(other.to_owned()),
         }
     }
+    if let Some(shot) = &mut options.shot {
+        (shot.theme, shot.size) = (theme, size);
+    }
     Ok(options)
+}
+
+/// Writes the window as the flow left it, at 2x with the overlays, like `pairdraw-desktop --shot`.
+fn write_shot(shot: &Shot) -> Result<(), String> {
+    let shell = pairdraw_desktop::headless_shell().ok_or_else(|| "no window".to_owned())?;
+    shell.borrow_mut().set_theme(shot.theme);
+    if let (Some((width, height)), Some(window)) = (shot.size, pairdraw_desktop::headless_window())
+    {
+        window
+            .window()
+            .set_size(slint::LogicalSize::new(width, height));
+    }
+    let png = if pairdraw_desktop::headless_app().is_some() {
+        pairdraw_desktop::snapshot_headless_with_overlays(2.0)?
+    } else {
+        pairdraw_desktop::snapshot_headless(2.0)?
+    };
+    fs::write(&shot.out, png).map_err(|error| format!("write {}: {error}", shot.out.display()))
 }
 
 /// A flow file and its parse: a file that does not parse fails on its own when it is run, and
@@ -180,7 +240,15 @@ fn run(options: Options) -> Result<bool, String> {
         };
         let out_dir = options.out.join(&flow.id);
         let ts_dir = options.recordings.join(&flow.id);
-        match run_flow(flow, &options.flows, &out_dir) {
+        let ran = run_flow(flow, &options.flows, &out_dir);
+        if let Some(shot) = &options.shot {
+            write_shot(shot)?;
+            if ran.is_ok() {
+                println!("{}: picture {}", flow.id, shot.out.display());
+                continue;
+            }
+        }
+        match ran {
             Err(error) => {
                 all_pass = false;
                 if error.step_index == 0 {

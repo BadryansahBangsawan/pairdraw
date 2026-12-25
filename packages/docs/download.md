@@ -1,10 +1,10 @@
 ---
 layout: page
-tone: orange
+landing: true
 sidebar: false
 aside: false
 title: Download Pairdraw
-description: Download Pairdraw for Mac, Windows and Linux. Free, open source, and no account.
+description: Download the Pairdraw desktop app for macOS on Apple Silicon.
 ---
 
 <script setup>

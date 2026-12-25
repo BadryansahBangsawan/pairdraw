@@ -10,11 +10,13 @@ import llmstxt from 'vitepress-plugin-llms'
 
 import { ensureBrandAssets } from '@pairdraw/brand-tools'
 import { ensureDemoDocument } from '@pairdraw/demo-tools'
+import { landingPosterFingerprint } from '@pairdraw/landing-posters-tools/fingerprint'
 import { appSourceConfig } from '@pairdraw/vite-config/app-source'
 
-import { pageHead } from './landing-head.ts'
+import { landingPreloads } from './landing-head.ts'
 import { docsLocales } from './locales.ts'
 import { rootThemeConfig } from './root-theme.ts'
+import { pageTree, writeSiteFiles } from './site-files.ts'
 import {
   LOCALE_PREFIXES,
   SITE_URL,
@@ -22,7 +24,6 @@ import {
   siteHead,
   withAlternateSitemapLinks
 } from './seo.ts'
-import { pageTree, writeSiteFiles } from './site-files.ts'
 
 await Promise.all([ensureBrandAssets(['docs']), ensureDemoDocument()])
 
@@ -31,14 +32,13 @@ const configDir = dirname(fileURLToPath(import.meta.url))
 const docsRoot = dirname(configDir)
 const packagesRoot = dirname(docsRoot)
 const repoRoot = dirname(packagesRoot)
-// The pages of the SDK mount its components, compiled from source.
+// The landing page mounts the app's own components, compiled from source.
 const appSource = appSourceConfig()
-const REPLACED_PARTS = {
-  VPNav: 'SiteHeader.vue',
-  VPLocalNav: 'DocsBar.vue',
-  VPFooter: 'NoFooter.vue'
-}
 const fastBuild = process.env.PAIRDRAW_DOCS_FAST_BUILD === '1'
+// Production builds show stills of the landing's stages until they are live. The build names
+// the stills by this fingerprint, and `tools/generate/landing-posters` captures them afterwards.
+const posterFingerprint =
+  process.env.PAIRDRAW_LANDING_POSTERS === '1' ? await landingPosterFingerprint(repoRoot) : null
 
 const llmsPlugin = llmstxt({
   ...(SITE_URL ? { domain: SITE_URL } : {}),
@@ -50,7 +50,7 @@ const llmsPlugin = llmstxt({
   customTemplateVariables: {
     title: 'Pairdraw',
     description:
-      'Open-source design editor for you and the coding agent you already use. Opens Figma .fig files and gives agents an MCP server, a CLI, and a programmable scene graph.',
+      'Open-source, AI-native design editor and toolkit. Opens Figma .fig files, provides a programmable scene graph, CLI, MCP server, and Vue SDK for custom editor shells.',
     details:
       'Use this file as the compact map for agents. For complete Markdown content, fetch llms-full.txt beside it.'
   }
@@ -59,10 +59,10 @@ const llmsPlugin = llmstxt({
 export default defineConfig({
   title: 'Pairdraw',
   description:
-    'Open-source design editor for you and the coding agent you already use. Reads and saves Figma .fig files.',
+    'Open-source, AI-native design editor. Figma alternative built from scratch with full .fig file compatibility.',
   cleanUrls: true,
   lastUpdated: true,
-  appearance: true,
+  appearance: 'dark',
 
   // A sitemap names absolute addresses, so only a site published at `SITE_URL` has one.
   ...(SITE_URL
@@ -71,8 +71,13 @@ export default defineConfig({
 
   head: siteHead,
 
-  transformPageData: applyPageSeo,
-  transformHead: pageHead,
+  transformPageData(pageData) {
+    applyPageSeo(pageData)
+    if (posterFingerprint && pageData.frontmatter.landing === true) {
+      pageData.frontmatter.posters = posterFingerprint
+    }
+  },
+  transformHead: landingPreloads,
 
   // The language switcher links every locale from every page, so a page without a translation
   // gets a 302 to its English text; robots.txt exists only for the published site.
@@ -115,11 +120,6 @@ export default defineConfig({
       alias: [
         { find: '#docs-api', replacement: resolve(docsRoot, 'programmable/sdk/api') },
         { find: '#docs', replacement: configDir },
-        // The theme's own parts that the site replaces, the way VitePress documents it.
-        ...Object.entries(REPLACED_PARTS).map(([part, ours]) => ({
-          find: new RegExp(`^.*/${part}\\.vue$`),
-          replacement: resolve(configDir, 'theme/landing/site', ours)
-        })),
         ...appSource.alias
       ]
     },

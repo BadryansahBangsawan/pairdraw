@@ -1,14 +1,11 @@
 ---
 title: Kształty
 description: Tworzenie prostokątów, elips, linii, ramek, sekcji, wielokątów i gwiazd w Pairdraw.
-play: shapes
 ---
 
 # Kształty
 
 Pasek narzędzi po lewej stronie obszaru roboczego zawiera narzędzia do tworzenia kształtów, ramek i sekcji. Wybierz narzędzie, a następnie kliknij i przeciągnij wskaźnik po obszarze roboczym.
-
-<PlayCanvas />
 
 ## Narzędzia
 

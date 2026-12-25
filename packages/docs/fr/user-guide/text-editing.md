@@ -1,14 +1,11 @@
 ---
 title: Modifier du texte
 description: Créer et modifier du texte avec mise en forme enrichie, polices et édition directe dans Pairdraw.
-play: text
 ---
 
 # Modifier du texte
 
 Créez des objets texte et modifiez-les directement sur la zone de travail, avec une prise en charge complète du texte enrichi.
-
-<PlayCanvas />
 
 ## Créer du texte
 

@@ -27,7 +27,7 @@ use crate::menu::{
 use crate::workspace::Workspace;
 use crate::{App, MainWindow, MenuModel, PaletteRow, Theme};
 
-include!(concat!(env!("OUT_DIR"), "/menu-ui/menu_checked.rs"));
+pub use pairdraw_desktop_ui::menu_checked::{menu_checked_at, set_menu_checked};
 
 mod alert;
 mod boards;

@@ -1,10 +1,10 @@
 ---
 layout: page
-tone: paper
+navbar: false
 sidebar: false
 aside: false
 title: Pairdraw — edytor graficzny open source
-description: Pairdraw to edytor graficzny dla Ciebie i agenta kodującego, którego już używasz. Otwarty kod, otwiera pliki .fig z Figmy, działa na Twoim komputerze.
+description: Otwarta alternatywa dla Figmy z obsługą .fig, wbudowanym AI i programowym dostępem do wszystkich operacji.
 ---
 
 <script setup>

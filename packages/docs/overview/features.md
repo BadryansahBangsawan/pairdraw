@@ -23,10 +23,10 @@ Open and save native Figma files directly. The import/export pipeline uses the s
 
 ## Editor Layout
 
-The editor opens on the canvas alone. The tools stand at the canvas's left, with the layers panel's toggle above them, and the zoom sits in the bottom right corner. The sidebar's tabs show Layers, Assets, Slides, and Design; the Design tab holds the properties panel, which follows the selection but never opens itself. The app starts in the dark theme; **Settings → General → Theme** also offers Light and Auto.
+The editor opens on the canvas alone. The tools stand at the canvas's left, with the layers panel's toggle above them, and the zoom sits in the bottom right corner. The sidebar's tabs show Layers, Assets, Slides, and Design; the Design tab holds the properties panel, which follows the selection but never opens itself. While the AI chat is closed, a prompt at the bottom of the canvas sends what you write to it. The app starts in the dark theme; **Settings → General → Theme** also offers Light and Auto.
 
 - **Find layers** — <kbd>⌘</kbd><kbd>F</kbd> searches the shown page's layers by name, selects the one you pick, and brings it into view
-- **Goodies** — the gift button in the top bar gathers things to start from: design systems to enable, scripts placed as code layers, and ready-made shaders
+- **Goodies** — the gift button in the top bar gathers things to start from: styles to pin to the AI chat, design systems to enable, scripts placed as code layers, and ready-made shaders
 
 ## Properties Panel
 
@@ -79,13 +79,23 @@ Open multiple documents in tabs. <kbd>⌘</kbd><kbd>T</kbd> new tab, <kbd>⌘</k
 
 CLI: `pairdraw export design.fig -f jsx --style tailwind`
 
-## Work with Your Coding Agent
+## AI Chat
 
-Pairdraw has no chat of its own. The coding agent you already use, such as Claude Code, Codex, Gemini, Cursor, or omp, draws in the document you have open through the MCP server below. Every change it makes can be undone, and its layers appear on the canvas as it adds them. Agents bring their own model and their own key.
+Press <kbd>⌘</kbd><kbd>J</kbd> to open the AI assistant in its own column beside the canvas, or write in the prompt at the bottom of the canvas or on Home. With no model set up, the chat uses a coding agent already installed on this computer: Claude Code, Codex, Gemini CLI, agy, or omp. 157 tools can create shapes, set styles, manage layout, work with components and variables, run boolean operations, analyze design tokens, and export assets. Connect Anthropic, OpenAI, Google AI, OpenRouter, any compatible endpoint, or the AI your [Pairdraw Cloud](/user-guide/pairdraw-cloud#ai-on-cloud) server offers. Each provider, model, and agent shows its maker's logo.
+
+Tool calls display as collapsible timeline entries. Visual verification — the assistant renders its work and checks it against your request. Full undo support for all AI mutations.
+
+You can watch an agent draw: each layer it adds traces in, one after another, the frames it works in shimmer, and a notice counts what it added and changed once it stops. **Animate AI edits** in Settings turns this off ([Watching the assistant draw](/programmable/ai-chat#watching-the-assistant-draw)).
+
+Long chats compact themselves into a summary before the context window fills, and `/compact` does it on demand; the transcript keeps every message with a divider that opens the summary. A model assigned to **Fast tasks** names each conversation after its first reply and writes those summaries. `/review` asks the **Review** model to review the selection or page, with attached images as references; its findings arrive as a card with **Fix these**, and each AI edit's change preview offers **Review this change**. **Settings → Prompts** holds your own instructions for the chat and your own templates for reviews, titles, and summaries.
+
+See [AI Chat](/programmable/ai-chat) for setup and provider details.
 
 ## Built-in Browser
 
-Open `http` and `https` pages in their own desktop window, which shares nothing with the editor, and bring them onto the canvas: import the whole page or one picked element as layers, or place a screenshot of the view, the page, or an element.
+Open `http` and `https` pages in their own desktop window, which shares nothing with the editor, and bring them onto the canvas: import the whole page or one picked element as layers, or place a screenshot of the view, the page, or an element. The chat can read the page, mark an element in its reply, and click, type, press a key, scroll, or wait on it.
+
+On a board you already have, the same browser becomes research: the chat quotes the page into a sticky note that keeps its address, title, quote, and read time ([Research on a board](/user-guide/research)). Pairdraw does not create new boards.
 
 ## MCP Server
 
@@ -129,13 +139,22 @@ pairdraw export -f png            # Screenshot canvas
 
 All commands support `--json`. Install: `npm install -g @pairdraw/cli` (or `bun add -g @pairdraw/cli`).
 
-## Follow an Agent
+## Collaboration
 
-Each agent has its own pointer on the canvas, in its colour and with its name. Click an agent to follow its view. Documents stay on your computer: there are no shared rooms and no accounts.
+Pairdraw has no live peer-to-peer rooms: there is no Share link for a local document, no joining by room ID, and no voice call. Documents on a [Pairdraw Cloud](/user-guide/pairdraw-cloud) server share through that server, and everyone who opens one edits it live.
 
-## Desktop
+- Live cursors with colored arrows and name pills, for people in a Cloud document and for AI agents
+- Presence avatars; your own shows in the top bar only while it lists your AI agents or someone else has the Cloud document open
+- Follow mode — click a person or an agent to follow their viewport
+- **View → Multiplayer cursors** (<kbd>⌥</kbd><kbd>⌘</kbd><kbd>\\</kbd>) hides and shows the cursors
 
-An app for macOS 13 or later, Windows 10 or later, and Linux with WebKitGTK 2.40 or later. It works offline, saves automatically, and uses the system's own menus. Every installer is on the [download page](/download).
+## Desktop & Web
+
+**Desktop** — Tauri v2, with a macOS installer of about 20 MB. Release builds are published for macOS on Apple Silicon; Windows, Linux, and Intel Macs build from source. Native menus, offline, autosave.
+
+**Web** — runs in the browser from your own build (`bun run dev`, or a deployment you host) or a Pairdraw Cloud server; there is no hosted copy. Installable as a PWA on mobile with touch-optimized UI.
+
+**VS Code** — a custom editor for `.fig` and `.pen` documents that runs the web editor in a webview and saves what it shows; it is not published to a marketplace, so build it from the repository ([VS Code extension](/programmable/vscode)).
 
 ## Plugins
 

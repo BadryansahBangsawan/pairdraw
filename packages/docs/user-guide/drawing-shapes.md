@@ -1,15 +1,11 @@
 ---
 title: Drawing Shapes
 description: Creating rectangles, ellipses, lines, frames, sections, polygons, and stars in Pairdraw.
-play: shapes
 ---
 
 # Drawing Shapes
 
 The toolbar at the canvas's left provides tools for creating shapes, frames, and sections. Select a tool, then click and drag on the canvas to draw.
-
-<PlayCanvas />
-
 ## Toolbar Tools
 
 | Tool | Shortcut | Description |

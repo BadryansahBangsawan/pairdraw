@@ -1,0 +1,23 @@
+[package]
+name = "pairdraw-desktop-ui"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.97"
+publish = false
+description = "The code Slint generates from rust/desktop/ui, apart from the app so a change in the app does not compile it again"
+
+[lib]
+name = "pairdraw_desktop_ui"
+path = "src/lib.rs"
+doctest = false
+
+[features]
+# Reads the markup at run time instead of compiling it (rust/tools/ui-shot.sh); never in a shipped app.
+live = ["slint/live-preview"]
+
+[dependencies]
+slint = { version = "=1.19.1", default-features = false, features = ["std", "compat-1-2", "accessibility"] }
+
+[build-dependencies]
+slint-build = "=1.19.1"
+ui-commands = { path = "../shared/ui-commands" }

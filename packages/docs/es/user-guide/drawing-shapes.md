@@ -1,14 +1,11 @@
 ---
 title: Dibujar formas
 description: Crear rectángulos, elipses, líneas, marcos, secciones, polígonos y estrellas en Pairdraw.
-play: shapes
 ---
 
 # Dibujar formas
 
 La barra de herramientas a la izquierda del lienzo contiene herramientas para crear formas, marcos y secciones. Selecciona una herramienta y haz clic y arrastra sobre el lienzo para dibujar.
-
-<PlayCanvas />
 
 ## Herramientas
 

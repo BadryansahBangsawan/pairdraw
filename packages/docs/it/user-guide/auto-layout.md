@@ -1,14 +1,11 @@
 ---
 title: Disposizione automatica
 description: Flexbox e CSS Grid in Pairdraw — direzione, spaziatura, margini interni, allineamento, dimensionamento dei figli e tracce della griglia.
-play: auto-layout
 ---
 
 # Disposizione automatica
 
 La disposizione automatica (**Auto-layout** nel pannello delle proprietà) posiziona automaticamente gli oggetti figli all’interno di un frame. Ha due modalità: **flex** (flusso orizzontale o verticale) e **grid** (righe e colonne con dimensionamento delle tracce).
-
-<PlayCanvas />
 
 ## Attivare la disposizione automatica
 

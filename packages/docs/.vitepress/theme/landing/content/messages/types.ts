@@ -1,145 +1,246 @@
-import type { Role, Swatch } from '#docs/theme/landing/demo/palette'
-import type { Platform } from '#docs/theme/landing/download/releases'
+import type { FileFormat, Platform } from '#docs/theme/landing/download/releases'
 
-/** A question pinned to the canvas, and the answer it opens to. */
-export interface NoteMessages {
-  question: string
-  answer: string
+import type { FeatureTab } from '../features'
+
+interface TitledDetail {
+  title: string
+  detail: string
+}
+
+/** A layer row in the hero's layers strip: its name, and what is happening to it. */
+interface LayerRowMessages {
+  name: string
+  detail: string
 }
 
 /**
- * Everything the landing and the download page say. English (`en.ts`) is the source; every
- * other catalog is typed against this interface, so a missing or extra string fails
- * type-checking. Words in braces are replaced by the page.
+ * Everything the landing page says. English (`en.ts`) is the source; every other catalog is
+ * typed against this interface, so a missing or extra string fails type-checking. `{agent}`
+ * and `{human}` are replaced with the names of the people on the canvas, which stay the same
+ * in every language.
  */
 export interface LandingMessages {
-  /** The stops' short names, on the map and in the phone's menu. */
-  stops: [string, string, string, string, string, string]
-  /** Accessible name of the small map. */
-  map: string
-  dock: {
-    /** Accessible name of the row of tools. */
+  /** The page's own toolbar, which stands in for the docs navigation on the landing. */
+  nav: {
+    /** Accessible name of the toolbar's landmark. */
     label: string
-    move: string
-    box: string
-    text: string
-    colour: string
-    note: string
-    previous: string
-    next: string
-    /** What a new text, and a new note, ask for. */
-    writeText: string
-    writeNote: string
-    remove: string
+    /** Accessible name of the logo, which links to the top of the page. */
+    home: string
+    howItWorks: string
+    features: string
+    agents: string
+    scripting: string
+    faq: string
+    docs: string
+    github: string
+    download: string
   }
-  /** Accessible name of the row of agents. */
-  agents: string
-  draw: {
+  hero: {
+    /** The frame's name, shown above it as on the canvas. */
+    frame: string
+    kicker: string
     title: string
     lede: string
-    /** Says that no real agent works in the page. */
-    scripted: string
-    /** The button that draws a box without dragging. */
-    draw: string
-    /** What the agent's pointer says: before, while, and after it draws. */
-    idea: string
-    drawing: string
-    done: string
-    you: string
-    take: string
-    again: string
-    failed: string
+    /** The main button for the visitor's system; `{platform}` is replaced. */
+    download: string
+    /** The main button when the browser does not say which system it runs on. */
+    downloadAny: string
+    github: string
+    finePrint: string
+    comment: string
+    reply: string
+    /** When the comment was written. */
+    now: string
+    /** The size label under the headline, in the frame's units. */
+    measure: string
+    /** Accessible name of the layers strip under the hero. */
+    layers: string
+    layer: {
+      frame: LayerRowMessages
+      heading: LayerRowMessages
+      comment: LayerRowMessages
+      lead: LayerRowMessages
+    }
+    /** The button that stops and restarts the scene. */
+    pause: string
+    play: string
   }
-  rewind: {
-    title: string
-    /** What the agent added in each of its four steps. */
-    steps: [string, string, string, string]
-    /** `{step}`, `{total}` and `{name}` are replaced. */
-    at: string
-    /** The same without the name, where the name stands beside it. */
-    count: string
-    /** Accessible name of the knob. */
-    knob: string
-  }
-  colour: {
-    title: string
-    lede: string
-    names: Record<Swatch, string>
-    /** Names the choice of where a colour goes; `{colour}` is replaced. */
-    where: string
-    roles: Record<Role, string>
-    /** `{colour}` and `{role}` are replaced. */
-    changed: string
-    /** `{colour}` and `{ratio}` are replaced. */
-    refused: string
-  }
-  plug: {
-    title: string
-    /** Accessible name of the plug at the end of the cable. */
-    cable: string
-    /** `{file}` is replaced. */
-    file: string
-    copy: string
-    copied: string
-    connected: string
-  }
-  files: {
+  how: {
     title: string
     lede: string
-    /** The button that opens the file picker. */
-    pick: string
-    /** Under the button, while files cannot be opened in the page. */
-    notYet: string
-    getApp: string
-    notes: [NoteMessages, NoteMessages, NoteMessages, NoteMessages, NoteMessages]
-  }
-  get: {
-    title: string
-    action: string
-    /** What the visitor's system needs; `any` when the browser does not say which it is. */
-    needs: Record<Platform | 'any', string>
-    bend: string
-    /** Accessible name of the logo's handle. */
-    handle: string
-    /** On a phone, which cannot run the app. */
+    steps: [TitledDetail, TitledDetail, TitledDetail]
+    /** Each step's frame name, above it as on the canvas. */
+    frames: [string, string, string]
+    request: string
+    reading: string
+    placeholder: string
+    /** Accessible name of the composer's send button. */
     send: string
-    sent: string
+    card: {
+      title: string
+      amount: string
+      saved: string
+      goals: [TitledDetail, TitledDetail, TitledDetail]
+    }
+    /** `{count}` and `{total}` are replaced. */
+    progress: string
+    props: { title: string; ring: string; size: string }
+    /** `{count}` is replaced. */
+    toast: string
+    undo: string
   }
-  footer: {
-    label: string
-    privacy: string
-    changelog: string
-    licence: string
-    language: string
+  features: {
+    title: string
+    lede: string
+    frame: string
+    /** The tab list's heading, as the layers panel names itself. */
+    list: string
+    /** In the AI tab's detail, `{count}` is replaced with the number of tools the MCP server exposes. */
+    tabs: Record<FeatureTab, TitledDetail & { label: string }>
+    ai: {
+      prompt: string
+      settings: string
+      alerts: string
+      summary: string
+      signIn: string
+      signOut: string
+    }
+    browser: { url: string; import: string; imported: string }
+    controls: {
+      period: string
+      monthly: string
+      yearly: string
+      limit: string
+      roundUp: string
+      notify: string
+    }
+    prototypes: { overview: string; budgets: string; action: string; back: string }
+    /** The alignment grid's cells are named "{vertical}, {horizontal}", as the app names them. */
+    layout: {
+      alignment: string
+      vertical: [string, string, string]
+      horizontal: [string, string, string]
+    }
   }
-  download: {
+  agents: {
+    title: string
+    lede: string
+    frame: string
+    report: string
+    month: string
+    server: string
+    /** Around the command that connects an agent. */
+    connect: { before: string; after: string }
+  }
+  scripting: {
+    title: string
+    lede: string
+    items: [TitledDetail, TitledDetail, TitledDetail]
+    /** Accessible name of the terminal. */
+    terminal: string
+  }
+  privacy: {
+    frame: string
+    title: string
+    lede: string
+    link: string
+    items: [TitledDetail, TitledDetail, TitledDetail]
+  }
+  faq: {
+    title: string
+    /** `{docs}` and `{github}` are replaced with links named by `docs` and `github`. */
+    lede: string
+    docs: string
+    github: string
+    items: { question: string; answer: string }[]
+  }
+  closing: {
+    frame: string
+    title: string
+    you: string
+    platforms: Record<Platform, string>
+    updates: string
+  }
+  /** The download dialog the page's download buttons open. */
+  overlay: {
     title: string
     /** `{version}` is replaced. */
-    lede: string
-    needs: Record<Platform, string>
-    /** The visitor's own system, by its name; `{platform}` is replaced. */
-    yours: string
-    arch: Record<'appleSilicon' | 'intel' | 'x64' | 'arm', string>
-    /** `{file}` and `{platform}` are replaced. */
-    get: string
-    /** A system without a file in the release. */
-    fromSource: string
-    beta: string
-    /** There is no beta newer than the stable release. */
-    noBeta: string
-    /** The beta's caveat. */
-    betaNote: string
-    notes: string
-    checksums: string
+    version: string
+    close: string
+    platforms: Record<Platform, string>
+    note: string
+    /** Links to the download page, which explains every file. */
     allFiles: string
+    /** Shown when the site was built without the release list. */
     unavailable: string
+  }
+  footer: {
+    tagline: string
+    product: string
+    roadmap: string
+    changelog: string
+    cloud: string
+    docs: string
+    gettingStarted: string
+    cli: string
+    mcp: string
+    sdk: string
+    community: string
+    issues: string
+    security: string
+    legal: string
+    mit: string
+    apache: string
+    privacy: string
+    license: string
+    language: string
+  }
+  /** Accessible label of the placeholder shown before the editor code arrives. */
+  loading: string
+  /** A copy button's label, and what it says once it copied. */
+  clipboard: {
+    copy: string
+    copied: string
+  }
+  /** Strings shown on the download page's live stage. */
+  stage: {
+    /** Starts a stage from its still on a touch screen, where stages wait to be asked. */
+    activate: string
+  }
+  /** The download page, which shares the landing's catalog. */
+  download: {
+    title: string
+    lede: string
+    /** `{version}` and `{date}` are replaced. */
+    version: string
+    /** The main button for the visitor's system; `{platform}` is replaced. */
+    forPlatform: string
+    /** Opens the menu of every installer for the platform; `{platform}` is replaced. */
+    moreFiles: string
+    releaseNotes: string
+    /** Marks the visitor's platform in the list of downloads. */
+    yourSystem: string
+    arch: Record<'appleSilicon' | 'intel' | 'x64' | 'arm', string>
+    /** What each kind of file is for. */
+    formats: Record<FileFormat, string>
+    requirements: string
+    allTitle: string
+    checksums: string
     onGitHub: string
-    phone: {
+    /** Shown when the site was built without the release list. */
+    unavailable: string
+    others: {
       title: string
-      send: string
-      share: string
-      copy: string
-      copied: string
+      cli: TitledDetail
+      source: TitledDetail & { action: string }
+    }
+    beta: {
+      badge: string
+      title: string
+      lede: string
+      /** What to know before installing a beta. */
+      caveats: string[]
+      notes: string
     }
   }
 }

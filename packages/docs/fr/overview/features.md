@@ -23,10 +23,10 @@ Pairdraw ouvre et enregistre directement les fichiers Figma natifs. L’import e
 
 ## Disposition de l’éditeur
 
-L’éditeur s’ouvre sur la zone de travail seule. Les outils se trouvent à gauche de la zone de travail, avec au-dessus le bouton du panneau des calques, et le zoom se trouve dans le coin inférieur droit. Le panneau de propriétés apparaît quand un calque est sélectionné et disparaît avec la sélection ; un panneau ouvert depuis son bouton reste ouvert. L’application démarre avec le thème sombre ; **Paramètres → Général → Thème** propose aussi Clair et Automatique.
+L’éditeur s’ouvre sur la zone de travail seule. Les outils se trouvent à gauche de la zone de travail, avec au-dessus le bouton du panneau des calques, et le zoom se trouve dans le coin inférieur droit. Le panneau de propriétés apparaît quand un calque est sélectionné et disparaît avec la sélection ; un panneau ouvert depuis son bouton reste ouvert. Tant que le chat avec l’IA est fermé, un champ en bas de la zone de travail lui envoie ce que vous écrivez. L’application démarre avec le thème sombre ; **Paramètres → Général → Thème** propose aussi Clair et Automatique.
 
 - **Rechercher des calques :** <kbd>⌘</kbd><kbd>F</kbd> cherche les calques de la page affichée par leur nom, sélectionne celui que vous choisissez et l’amène dans la vue.
-- **Bonus :** le bouton cadeau de la barre supérieure rassemble des points de départ : des systèmes de design à activer, des scripts placés comme calques de code et des shaders prêts à l’emploi.
+- **Bonus :** le bouton cadeau de la barre supérieure rassemble des points de départ : des styles à épingler au chat avec l’IA, des systèmes de design à activer, des scripts placés comme calques de code et des shaders prêts à l’emploi.
 
 ## Panneau de propriétés
 
@@ -83,13 +83,21 @@ CLI :
 pairdraw export design.fig -f jsx --style tailwind
 ```
 
-## Travailler avec votre agent de code
+## Chat avec l’IA
 
-Pairdraw n’a pas de chat intégré. L’agent de code que vous utilisez déjà, comme Claude Code, Codex, Gemini, Cursor ou omp, dessine dans le document ouvert par le serveur MCP décrit plus bas. Chacune de ses modifications peut être annulée, et ses calques apparaissent sur le canevas à mesure qu’il les ajoute. Les agents apportent leur propre modèle et leur propre clé.
+<kbd>⌘</kbd><kbd>J</kbd> ouvre l’assistant dans sa propre colonne, à côté du panneau de propriétés ; vous pouvez aussi écrire dans le champ en bas de la zone de travail ou sur l’Accueil. Sans modèle configuré, le chat utilise un agent de code déjà installé sur l’ordinateur : Claude Code, Codex, Gemini CLI ou agy. 142 outils créent des formes, modifient styles et dispositions, travaillent avec les composants et variables, exécutent des opérations booléennes, analysent les jetons de design et exportent des ressources. Connectez Anthropic, OpenAI, Google AI, OpenRouter, tout point d’accès compatible ou l’IA proposée par votre serveur [Pairdraw Cloud](/user-guide/pairdraw-cloud#ai-on-cloud). Chaque fournisseur, modèle et agent affiche le logo de son éditeur.
+
+Les appels d’outils apparaissent sur une chronologie repliable. Vérification visuelle : l’assistant rend son travail et le compare à votre demande. Toutes les modifications réalisées par l’IA peuvent être annulées.
+
+Vous pouvez regarder un agent dessiner : chaque calque qu’il ajoute se dessine l’un après l’autre, les cadres où il travaille scintillent et, une fois qu’il a fini, un avis compte ce qu’il a ajouté et modifié. **Animer les modifications de l’IA** dans les Paramètres le désactive ([Regarder l’assistant dessiner](/fr/programmable/ai-chat#watching-the-assistant-draw)).
+
+Voir [Chat avec l’IA](/fr/programmable/ai-chat) pour la configuration et les fournisseurs.
 
 ## Navigateur intégré
 
-Les pages `http` et `https` s’ouvrent dans une fenêtre propre à l’application de bureau, qui ne partage rien avec l’éditeur, et peuvent être amenées sur la zone de travail : importez la page entière ou un élément choisi sous forme de calques, ou placez une capture de la vue, de la page ou d’un élément.
+Les pages `http` et `https` s’ouvrent dans une fenêtre propre à l’application de bureau, qui ne partage rien avec l’éditeur, et peuvent être amenées sur la zone de travail : importez la page entière ou un élément choisi sous forme de calques, ou placez une capture de la vue, de la page ou d’un élément. Le chat peut lire la page, marquer un élément dans sa réponse et cliquer, saisir du texte, appuyer sur une touche, faire défiler ou attendre dessus ; il demande d’abord quand les paramètres demandent une confirmation avant les modifications.
+
+Sur un tableau existant, le même navigateur devient de la recherche : le chat cite la page dans une note autocollante qui conserve son adresse, son titre, sa citation et l’heure de lecture ([Recherche sur un tableau](/user-guide/research)). Pairdraw ne crée pas de nouveaux tableaux.
 
 ## Serveur MCP
 
@@ -133,13 +141,22 @@ pairdraw export -f png            # Capture de la zone de travail
 
 Toutes les commandes acceptent `--json`. Installation : `npm install -g @pairdraw/cli` ou `bun add -g @pairdraw/cli`.
 
-## Suivre un agent
+## Collaboration
 
-Chaque agent a son propre pointeur sur le canevas, avec sa couleur et son nom. Cliquez sur un agent pour suivre sa vue. Les documents restent sur votre ordinateur : pas de salles partagées ni de comptes.
+Pairdraw n’a pas de salles pair à pair en direct : pas de lien de partage pour un document local, pas d’accès par identifiant de salle et pas d’appel vocal. Les documents d’un serveur [Pairdraw Cloud](/user-guide/pairdraw-cloud) se partagent via ce serveur, et toutes les personnes qui en ouvrent un le modifient en direct ([Collaboration](/fr/programmable/collaboration)).
 
-## Bureau
+- Curseurs en direct avec flèches colorées et pastilles de nom, pour les personnes d’un document Cloud et pour les agents IA.
+- Avatars de présence ; le vôtre n’apparaît dans la barre supérieure que lorsqu’il liste vos agents IA ou que quelqu’un d’autre a ouvert le document Cloud.
+- Mode suivi : cliquez sur une personne ou un agent pour suivre sa vue.
+- **Affichage → Curseurs multijoueurs** (<kbd>⌥</kbd><kbd>⌘</kbd><kbd>\\</kbd>) masque et affiche les curseurs.
 
-Une app pour macOS 13 ou ultérieur, Windows 10 ou ultérieur et Linux avec WebKitGTK 2.40 ou ultérieur. Elle fonctionne hors ligne, enregistre automatiquement et utilise les menus du système. Tous les installateurs sont sur la [page de téléchargement](/fr/download).
+## Bureau et Web
+
+**Bureau :** Tauri v2, avec un programme d’installation d’environ 20 Mo sous macOS. Les versions prêtes à l’emploi sont publiées pour macOS sur Apple Silicon ; Windows, Linux et les Mac Intel se compilent à partir des sources. Menus natifs, fonctionnement hors ligne et enregistrement automatique.
+
+**Web :** fonctionne dans le navigateur depuis votre propre build (`bun run dev`, ou un déploiement que vous hébergez) ou depuis un serveur Pairdraw Cloud ; aucune version n’est hébergée. Installable comme PWA sur mobile, avec une interface adaptée aux écrans tactiles.
+
+**VS Code :** un éditeur dédié aux documents `.fig` et `.pen` qui exécute l’éditeur web dans une webview et enregistre ce qu’il affiche. Il n’est publié sur aucune place de marché et se compile donc depuis le dépôt ([Extension VS Code](/programmable/vscode)).
 
 ## Extensions
 

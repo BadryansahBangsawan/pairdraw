@@ -2,13 +2,14 @@
 # Runs a command once one of three build slots is free, so parallel lanes never run more than
 # three Rust builds at once on this 16 GB Mac (owner's limit since 2026-12-10; two before). Slots are folders under rust/target/slots (git-ignored);
 # a slot is freed when the command exits.
-# At most two of the three build the desktop app, first come first served; rustc-queue.sh lets only one of them
-# compile its library (5 to 8 GB) at a time, so one can run its tests meanwhile. A waiting build renews its
+# All three may build the desktop app, first come first served; rustc-queue.sh lets only one of them
+# compile the generated interface at a time. A waiting build renews its
 # ticket under slots/desk-queue; one not renewed for a minute is dead.
 # BUILD_FIRST=1 goes to the front of that queue: for the lead's merge checks, which every lane waits for.
 # Usage, from the worktree root: sh rust/tools/build-slot.sh sh rust/ra.sh <args>
 ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
-LOCKS="$ROOT/rust/target/slots"
+# A lane's worktree lies in rust/target of the main tree and shares its slots.
+LOCKS="${ROOT%%/rust/target/*}/rust/target/slots"
 mkdir -p "$LOCKS"
 DESK=""
 SLOT=""
@@ -28,7 +29,7 @@ case "$PWD $*" in
       touch "$TICKET"
       find "$LOCKS/desk-queue" -type f -mmin +1 -delete 2>/dev/null
       if [ "$(ls "$LOCKS/desk-queue" | head -1)" = "$(basename "$TICKET")" ]; then
-        for d in 1 2; do
+        for d in 1 2 3; do
           if mkdir "$LOCKS/desk$d" 2>/dev/null; then DESK="desk$d"; break; fi
         done
       fi
@@ -49,5 +50,6 @@ while :; do
       exit $?
     fi
   done
-  sleep 15
+  # A build of the app that waits here holds up the others of its queue: it looks more often.
+  if [ -n "$DESK" ]; then sleep 1; else sleep 15; fi
 done

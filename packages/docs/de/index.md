@@ -1,10 +1,10 @@
 ---
 layout: page
-tone: paper
+navbar: false
 sidebar: false
 aside: false
 title: Pairdraw — Open-Source-Design-Editor
-description: Pairdraw ist ein Design-Editor für dich und den Coding-Agenten, den du schon nutzt. Quelloffen, öffnet .fig-Dateien aus Figma, läuft auf deinem Computer.
+description: Open-Source-Alternative zu Figma mit .fig-Unterstützung, integrierter KI und umfassender Automatisierung.
 ---
 
 <script setup>

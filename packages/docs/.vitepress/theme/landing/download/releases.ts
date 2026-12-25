@@ -26,6 +26,8 @@ export interface Release {
   files: ReleaseFile[]
   /** `SHA256SUMS`, when the release has it. */
   checksums: string | null
+  /** The release notes, the changelog section of the version, as HTML; empty when not shown. */
+  notes: string
 }
 
 export interface Releases {

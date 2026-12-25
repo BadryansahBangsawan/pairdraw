@@ -46,7 +46,7 @@ use scene_graph::scene::extra::paragraph_styles_after_text_change;
 use scene_graph::types::{JsString, StyleRun, TextParagraphStyle};
 use viewport::{Viewport, WheelInput, WheelStepper};
 
-slint::include_modules!();
+pub use pairdraw_desktop_ui::*;
 
 /// Encodes a document for `path` (`.pen` or `.fig`) with every page it has, rendering a real
 /// 512×512 `.fig` thumbnail through `pairdraw_renderer` (`core_export::fig_thumbnail`), matching TS

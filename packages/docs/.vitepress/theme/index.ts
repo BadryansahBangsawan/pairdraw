@@ -1,5 +1,5 @@
 import TwoslashFloatingVue from '@shikijs/vitepress-twoslash/client'
-import DefaultTheme from 'vitepress/theme-without-fonts'
+import DefaultTheme from 'vitepress/theme'
 
 import '@shikijs/vitepress-twoslash/style.css'
 
@@ -13,20 +13,14 @@ import SdkFieldGroup from './components/SdkFieldGroup.vue'
 import SdkPropsTable from './components/SdkPropsTable.vue'
 import SdkRelatedLinks from './components/SdkRelatedLinks.vue'
 import SdkSlotsTable from './components/SdkSlotsTable.vue'
-import PlayCanvas from './landing/playable/PlayCanvas.vue'
-import SiteLayout from './landing/site/SiteLayout.vue'
 
-import './fonts.css'
 import './tailwind.css'
-import './site.css'
-import './docs.css'
+import './vars.css'
 
 export default {
   extends: DefaultTheme,
-  Layout: SiteLayout,
   enhanceApp({ app }) {
     app.use(TwoslashFloatingVue)
-    app.component('PlayCanvas', PlayCanvas)
     app.component('SdkCard', SdkCard)
     app.component('SdkCardGroup', SdkCardGroup)
     app.component('SdkComponentAPI', SdkComponentAPI)

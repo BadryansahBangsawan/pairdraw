@@ -1,6 +1,5 @@
+import type { ProgrammableLabels, SidebarLabels } from './labels.ts'
 import type { DefaultTheme } from 'vitepress'
-
-import type { ProgrammableLabels, SidebarLabels, SiteGroups } from './labels.ts'
 
 export const guideSidebar = (prefix: string, labels: SidebarLabels): DefaultTheme.SidebarItem[] => [
   {
@@ -14,14 +13,14 @@ export const guideSidebar = (prefix: string, labels: SidebarLabels): DefaultThem
       { text: 'vs Figma', link: '/overview/comparison-figma' },
       { text: 'vs pen.dev', link: '/overview/comparison-pen-dev' },
       { text: 'Open by design', link: '/overview/open-by-design' },
-      { text: labels.privacy, link: '/overview/privacy' }
-    ]
-  }
+      { text: labels.privacy, link: '/overview/privacy' },
+    ],
+  },
 ]
 
 export const userGuideSidebar = (
   prefix: string,
-  labels: SidebarLabels
+  labels: SidebarLabels,
 ): DefaultTheme.SidebarItem[] => [
   {
     text: labels.gettingAround,
@@ -31,8 +30,8 @@ export const userGuideSidebar = (
       { text: labels.selection, link: `${prefix}/user-guide/selection-and-manipulation` },
       { text: labels.contextMenu, link: `${prefix}/user-guide/context-menu` },
       { text: labels.windows, link: '/user-guide/windows' },
-      { text: 'Settings', link: '/user-guide/settings' }
-    ]
+      { text: 'Settings', link: '/user-guide/settings' },
+    ],
   },
   {
     text: labels.creatingContent,
@@ -49,8 +48,8 @@ export const userGuideSidebar = (
       { text: labels.snapshot, link: '/user-guide/page-snapshots' },
       { text: labels.variations, link: '/user-guide/variations' },
       { text: 'Slides', link: '/user-guide/slides' },
-      { text: 'Shader Mode', link: '/user-guide/shader-mode' }
-    ]
+      { text: 'Shader Mode', link: '/user-guide/shader-mode' },
+    ],
   },
   {
     text: labels.organizing,
@@ -59,8 +58,8 @@ export const userGuideSidebar = (
       { text: labels.exporting, link: `${prefix}/user-guide/exporting` },
       // English only until translated; locales link to the canonical page.
       { text: labels.pairdrawCloud, link: '/user-guide/pairdraw-cloud' },
-      { text: labels.cloudStorage, link: '/user-guide/cloud-storage' }
-    ]
+      { text: labels.cloudStorage, link: '/user-guide/cloud-storage' },
+    ],
   },
   {
     text: labels.advanced,
@@ -76,14 +75,14 @@ export const userGuideSidebar = (
       { text: 'Agent notes', link: '/user-guide/agent-notes' },
       { text: labels.research, link: '/user-guide/research' },
       { text: labels.prototype, link: '/user-guide/playing-a-prototype' },
-      { text: labels.plugins, link: '/user-guide/plugins' }
-    ]
-  }
+      { text: labels.plugins, link: '/user-guide/plugins' },
+    ],
+  },
 ]
 
 export const programmableSidebar = (
   prefix: string,
-  labels: ProgrammableLabels
+  labels: ProgrammableLabels,
 ): DefaultTheme.SidebarItem[] => [
   {
     text: labels.overview,
@@ -113,19 +112,19 @@ export const programmableSidebar = (
             { text: 'VS Code extension', link: '/programmable/vscode' },
             {
               text: 'BYOK Compatibility',
-              link: '/programmable/byok-provider-compatibility'
-            }
+              link: '/programmable/byok-provider-compatibility',
+            },
           ]
         : []),
-      { text: labels.collaboration, link: `${prefix}/programmable/collaboration` }
-    ]
-  }
+      { text: labels.collaboration, link: `${prefix}/programmable/collaboration` },
+    ],
+  },
 ]
 
 export const referenceSidebar = (
   prefix: string,
   label: string,
-  labels: SidebarLabels
+  labels: SidebarLabels,
 ): DefaultTheme.SidebarItem[] => [
   {
     text: label,
@@ -137,15 +136,15 @@ export const referenceSidebar = (
       { text: labels.figmaMatrix, link: `${prefix}/reference/figma-compatibility` },
       ...(!prefix ? [{ text: 'DOM/CSS Mapping', link: '/reference/dom-css-mapping' }] : []),
       { text: 'File Format', link: '/reference/file-format' },
-      { text: 'Self-hosting Cloud', link: '/reference/self-hosting-cloud' }
-    ]
-  }
+      { text: 'Self-hosting Cloud', link: '/reference/self-hosting-cloud' },
+    ],
+  },
 ]
 
 export const developmentSidebar = (
   prefix: string,
   label: string,
-  labels: SidebarLabels
+  labels: SidebarLabels,
 ): DefaultTheme.SidebarItem[] => [
   {
     text: label,
@@ -165,141 +164,9 @@ export const developmentSidebar = (
             { text: 'Navigation Performance', link: '/development/navigation-performance' },
             { text: 'Renderer Lifecycle', link: '/development/renderer-lifecycle' },
             { text: 'Renderer Profiler', link: '/development/renderer-profiler' },
-            { text: 'Vector Conversion', link: '/development/vector-conversion' }
+            { text: 'Vector Conversion', link: '/development/vector-conversion' },
           ]
-        : [])
-    ]
-  }
+        : []),
+    ],
+  },
 ]
-
-/** The pages of each group, in order, without the language's prefix. */
-const GROUP_PAGES: Record<
-  Exclude<keyof SiteGroups, 'sdk' | 'reference' | 'development'>,
-  readonly string[]
-> = {
-  start: [
-    '/getting-started',
-    '/overview/features',
-    '/user-guide/home',
-    '/user-guide/canvas-navigation',
-    '/user-guide/selection-and-manipulation',
-    '/user-guide/context-menu',
-    '/user-guide/windows',
-    '/user-guide/settings',
-    '/overview/privacy'
-  ],
-  draw: [
-    '/user-guide/drawing-shapes',
-    '/user-guide/text-editing',
-    '/user-guide/auto-layout',
-    '/user-guide/components',
-    '/user-guide/variables',
-    '/user-guide/pen-tool',
-    '/user-guide/vector-edit',
-    '/user-guide/icons',
-    '/user-guide/photos',
-    '/user-guide/layers-and-pages',
-    '/user-guide/design-system',
-    '/user-guide/checking-designs',
-    '/user-guide/variations',
-    '/user-guide/slides',
-    '/user-guide/shader-mode',
-    '/user-guide/script-layers',
-    '/user-guide/page-snapshots',
-    '/user-guide/browser',
-    '/user-guide/plugins'
-  ],
-  agent: [
-    '/programmable/mcp-server',
-    '/programmable/coding-agents',
-    '/programmable/browser-agents',
-    '/user-guide/agent-notes',
-    '/user-guide/research',
-    '/reference/design-authoring',
-    '/programmable/vscode',
-    '/programmable/ai-chat',
-    '/programmable/byok-provider-compatibility'
-  ],
-  prototype: [
-    '/user-guide/playing-a-prototype',
-    '/user-guide/comments',
-    '/user-guide/statuses',
-    '/programmable/collaboration'
-  ],
-  files: [
-    '/user-guide/exporting',
-    '/programmable/web-capture',
-    '/user-guide/pairdraw-cloud',
-    '/user-guide/cloud-storage'
-  ],
-  cli: [
-    '/programmable/',
-    '/reference/cli',
-    '/programmable/cli/inspecting',
-    '/programmable/cli/exporting',
-    '/programmable/cli/analyzing',
-    '/programmable/cli/check',
-    '/programmable/cli/comparing',
-    '/programmable/cli/git',
-    '/programmable/cli/app-control',
-    '/programmable/cli/scripting',
-    '/programmable/cli/agents',
-    '/programmable/jsx-renderer',
-    '/programmable/native-api',
-    '/programmable/embed'
-  ],
-  compare: [
-    '/overview/comparison',
-    '/overview/comparison-paper',
-    '/overview/comparison-figma',
-    '/overview/comparison-pen-dev',
-    '/overview/open-by-design'
-  ]
-}
-
-const flatten = (items: DefaultTheme.SidebarItem[]): DefaultTheme.SidebarItem[] =>
-  items.flatMap((item) => [...(item.link ? [item] : []), ...flatten(item.items ?? [])])
-
-/**
- * One sidebar for every page, grouped by what a reader wants to do. A page that no group names
- * is listed under Reference, so adding one to a sidebar above never hides it.
- */
-export function siteSidebar(
-  prefix: string,
-  labels: SidebarLabels,
-  prog: ProgrammableLabels,
-  groups: SiteGroups,
-  sdk: DefaultTheme.SidebarItem[]
-): DefaultTheme.SidebarItem[] {
-  const development = flatten(developmentSidebar('', groups.development, labels))
-  const sdkLinks = new Set(flatten(sdk).map((item) => item.link))
-  const pages = new Map<string, DefaultTheme.SidebarItem>()
-  for (const item of flatten([
-    ...guideSidebar(prefix, labels),
-    ...userGuideSidebar(prefix, labels),
-    ...programmableSidebar(prefix, prog),
-    ...referenceSidebar(prefix, groups.reference, labels)
-  ])) {
-    if (item.link && !sdkLinks.has(item.link) && !pages.has(item.link)) pages.set(item.link, item)
-  }
-  const take = (page: string): DefaultTheme.SidebarItem[] => {
-    const link = pages.has(`${prefix}${page}`) ? `${prefix}${page}` : page
-    const item = pages.get(link)
-    pages.delete(link)
-    return item ? [item] : []
-  }
-  const group = (text: string, items: DefaultTheme.SidebarItem[]): DefaultTheme.SidebarItem => ({
-    text,
-    collapsed: true,
-    items
-  })
-  const named = (['start', 'draw', 'agent', 'prototype', 'files', 'cli', 'compare'] as const).map(
-    (key) => group(groups[key], GROUP_PAGES[key].flatMap(take))
-  )
-  return [
-    ...named,
-    group(groups.sdk, sdk),
-    group(groups.reference, [...pages.values()]),
-    group(groups.development, development)
-  ]
-}

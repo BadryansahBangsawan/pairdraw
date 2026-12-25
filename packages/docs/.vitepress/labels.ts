@@ -56,6 +56,15 @@ export interface ProgrammableLabels {
   ci: string
 }
 
+export interface NavLabels {
+  overview: string
+  userGuide: string
+  programmable: string
+  sdk: string
+  reference: string
+  development: string
+}
+
 export const EN_PROG: ProgrammableLabels = {
   overview: 'Overview',
   cli: 'CLI',
@@ -448,105 +457,4 @@ export const RU: SidebarLabels = {
   comparison: 'Сравнение',
   privacy: 'Конфиденциальность',
   figmaMatrix: 'Матрица функций Figma'
-}
-
-/** The groups of the one sidebar every page of the docs has. */
-export interface SiteGroups {
-  start: string
-  draw: string
-  agent: string
-  prototype: string
-  files: string
-  cli: string
-  compare: string
-  sdk: string
-  reference: string
-  development: string
-}
-
-export const SITE_GROUPS: Record<'en' | 'de' | 'it' | 'fr' | 'es' | 'pl' | 'ru', SiteGroups> = {
-  en: {
-    start: 'Getting started',
-    draw: 'Draw',
-    agent: 'Work with an agent',
-    prototype: 'Prototype',
-    files: 'Files and export',
-    cli: 'Command line',
-    compare: 'Compare',
-    sdk: 'SDK',
-    reference: 'Reference',
-    development: 'Development'
-  },
-  de: {
-    start: 'Erste Schritte',
-    draw: 'Zeichnen',
-    agent: 'Mit einem Agenten arbeiten',
-    prototype: 'Prototyp',
-    files: 'Dateien und Export',
-    cli: 'Kommandozeile',
-    compare: 'Vergleichen',
-    sdk: 'SDK',
-    reference: 'Referenz',
-    development: 'Entwicklung'
-  },
-  it: {
-    start: 'Per iniziare',
-    draw: 'Disegnare',
-    agent: 'Lavorare con un agente',
-    prototype: 'Prototipo',
-    files: 'File ed esportazione',
-    cli: 'Riga di comando',
-    compare: 'Confronto',
-    sdk: 'SDK',
-    reference: 'Riferimento',
-    development: 'Sviluppo'
-  },
-  fr: {
-    start: 'Premiers pas',
-    draw: 'Dessiner',
-    agent: 'Travailler avec un agent',
-    prototype: 'Prototype',
-    files: 'Fichiers et export',
-    cli: 'Ligne de commande',
-    compare: 'Comparer',
-    sdk: 'SDK',
-    reference: 'Référence',
-    development: 'Développement'
-  },
-  es: {
-    start: 'Primeros pasos',
-    draw: 'Dibujar',
-    agent: 'Trabajar con un agente',
-    prototype: 'Prototipo',
-    files: 'Archivos y exportación',
-    cli: 'Línea de comandos',
-    compare: 'Comparar',
-    sdk: 'SDK',
-    reference: 'Referencia',
-    development: 'Desarrollo'
-  },
-  pl: {
-    start: 'Pierwsze kroki',
-    draw: 'Rysowanie',
-    agent: 'Praca z agentem',
-    prototype: 'Prototyp',
-    files: 'Pliki i eksport',
-    cli: 'Wiersz poleceń',
-    compare: 'Porównanie',
-    sdk: 'SDK',
-    reference: 'Referencja',
-    development: 'Rozwój'
-  },
-  ru: {
-    start: 'Начало работы',
-    draw: 'Рисование',
-    agent: 'Работа с агентом',
-    prototype: 'Прототип',
-    files: 'Файлы и экспорт',
-    cli: 'Командная строка',
-    compare: 'Сравнение',
-    sdk: 'SDK',
-    reference: 'Справочник',
-    development: 'Разработка'
-  }
 }

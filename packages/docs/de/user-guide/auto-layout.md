@@ -1,14 +1,11 @@
 ---
 title: Auto-Layout
 description: Flex- und Grid-Layout in Pairdraw — Richtung, Abstand, Innenabstand, Ausrichtung, Größenmodi der Kinder und CSS-Grid-Spuren.
-play: auto-layout
 ---
 
 # Auto-Layout
 
 Auto-Layout positioniert die untergeordneten Objekte eines Rahmens automatisch. Es gibt zwei Modi: **Flex** (horizontaler oder vertikaler Verlauf) und **Grid** (Zeilen und Spalten mit einstellbaren Spurgrößen).
-
-<PlayCanvas />
 
 ## Auto-Layout aktivieren
 

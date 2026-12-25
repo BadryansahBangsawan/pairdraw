@@ -11,49 +11,120 @@ import {
   PL_PROG,
   RU,
   RU_PROG,
-  SITE_GROUPS
 } from './labels.ts'
 import { localeThemeConfig } from './locale-theme.ts'
 
 export const docsLocales = {
   root: {
     label: 'English',
-    lang: 'en'
+    lang: 'en',
   },
   de: {
     label: 'Deutsch',
     lang: 'de',
-    description: 'Quelloffener Design-Editor für dich und deinen Coding-Agenten.',
-    themeConfig: localeThemeConfig('/de', DE, DE_PROG, SITE_GROUPS.de)
+    description: 'Open-Source, KI-nativer Design-Editor. Figma-Alternative.',
+    themeConfig: localeThemeConfig(
+      '/de',
+      {
+        overview: 'Überblick',
+        userGuide: 'Benutzerhandbuch',
+        programmable: 'Automation',
+        sdk: 'SDK',
+        reference: 'Referenz',
+        development: 'Entwicklung',
+      },
+      DE,
+      DE_PROG,
+    ),
   },
   it: {
     label: 'Italiano',
     lang: 'it',
-    description: 'Editor di design open source per te e il tuo agente di programmazione.',
-    themeConfig: localeThemeConfig('/it', IT, IT_PROG, SITE_GROUPS.it)
+    description: 'Editor di design open-source, IA-nativo. Alternativa a Figma.',
+    themeConfig: localeThemeConfig(
+      '/it',
+      {
+        overview: 'Panoramica',
+        userGuide: 'Guida utente',
+        programmable: 'Automation',
+        sdk: 'SDK',
+        reference: 'Riferimento',
+        development: 'Sviluppo',
+      },
+      IT,
+      IT_PROG,
+    ),
   },
   fr: {
     label: 'Français',
     lang: 'fr',
-    description: 'Éditeur de design open source pour vous et votre agent de code.',
-    themeConfig: localeThemeConfig('/fr', FR, FR_PROG, SITE_GROUPS.fr)
+    description: 'Éditeur de design open-source, IA-natif. Alternative à Figma.',
+    themeConfig: localeThemeConfig(
+      '/fr',
+      {
+        overview: 'Vue d’ensemble',
+        userGuide: 'Guide utilisateur',
+        programmable: 'Automation',
+        sdk: 'SDK',
+        reference: 'Référence',
+        development: 'Développement',
+      },
+      FR,
+      FR_PROG,
+    ),
   },
   es: {
     label: 'Español',
     lang: 'es',
-    description: 'Editor de diseño de código abierto para ti y tu agente de programación.',
-    themeConfig: localeThemeConfig('/es', ES, ES_PROG, SITE_GROUPS.es)
+    description: 'Editor de diseño open-source, IA-nativo. Alternativa a Figma.',
+    themeConfig: localeThemeConfig(
+      '/es',
+      {
+        overview: 'Resumen',
+        userGuide: 'Guía del usuario',
+        programmable: 'Automation',
+        sdk: 'SDK',
+        reference: 'Referencia',
+        development: 'Desarrollo',
+      },
+      ES,
+      ES_PROG,
+    ),
   },
   pl: {
     label: 'Polski',
     lang: 'pl',
-    description: 'Edytor graficzny z otwartym kodem dla Ciebie i Twojego agenta kodującego.',
-    themeConfig: localeThemeConfig('/pl', PL, PL_PROG, SITE_GROUPS.pl)
+    description: "Open-source'owy edytor graficzny z natywnym AI. Alternatywa dla Figmy.",
+    themeConfig: localeThemeConfig(
+      '/pl',
+      {
+        overview: 'Przegląd',
+        userGuide: 'Podręcznik',
+        programmable: 'Automation',
+        sdk: 'SDK',
+        reference: 'Referencja',
+        development: 'Rozwój',
+      },
+      PL,
+      PL_PROG,
+    ),
   },
   ru: {
     label: 'Русский',
     lang: 'ru',
-    description: 'Дизайн-редактор с открытым кодом для вас и вашего агента для программирования.',
-    themeConfig: localeThemeConfig('/ru', RU, RU_PROG, SITE_GROUPS.ru)
-  }
+    description: 'Дизайн-редактор с открытым исходным кодом. Альтернатива Figma с встроенным ИИ.',
+    themeConfig: localeThemeConfig(
+      '/ru',
+      {
+        overview: 'Обзор',
+        userGuide: 'Руководство',
+        programmable: 'Automation',
+        sdk: 'SDK',
+        reference: 'Справочник',
+        development: 'Разработка',
+      },
+      RU,
+      RU_PROG,
+    ),
+  },
 }

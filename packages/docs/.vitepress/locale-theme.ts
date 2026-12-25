@@ -1,17 +1,39 @@
-import type { DefaultTheme } from 'vitepress'
-
-import type { ProgrammableLabels, SidebarLabels, SiteGroups } from './labels.ts'
 import { sdkSidebar } from './sdk-sidebar.ts'
-import { siteSidebar } from './sidebars.ts'
+import {
+  developmentSidebar,
+  guideSidebar,
+  programmableSidebar,
+  referenceSidebar,
+  userGuideSidebar,
+} from './sidebars.ts'
+
+import type { NavLabels, ProgrammableLabels, SidebarLabels } from './labels.ts'
+import type { DefaultTheme } from 'vitepress'
 
 export const localeThemeConfig = (
   prefix: string,
+  nav: NavLabels,
   sidebar: SidebarLabels,
   prog: ProgrammableLabels,
-  groups: SiteGroups
 ): DefaultTheme.Config => ({
   // Not every canonical page has a maintained translation. Locale switches return
   // to the locale home instead of inventing a corresponding URL that may 404.
   i18nRouting: false,
-  sidebar: siteSidebar(prefix, sidebar, prog, groups, sdkSidebar(prefix))
+  nav: [
+    { text: nav.overview, link: `${prefix}/getting-started` },
+    { text: nav.userGuide, link: `${prefix}/user-guide/` },
+    { text: nav.programmable, link: `${prefix}/programmable/` },
+    { text: nav.sdk, link: `${prefix}/programmable/sdk/` },
+    // No locale translates the shortcuts page, so the canonical one is linked.
+    { text: nav.reference, link: '/reference/keyboard-shortcuts' },
+    { text: nav.development, link: '/development/contributing' },
+  ],
+  sidebar: {
+    [`${prefix}/user-guide/`]: userGuideSidebar(prefix, sidebar),
+    [`${prefix}/programmable/sdk/`]: sdkSidebar(prefix),
+    [`${prefix}/programmable/`]: programmableSidebar(prefix, prog),
+    [`${prefix}/reference/`]: referenceSidebar(prefix, nav.reference, sidebar),
+    [`${prefix}/development/`]: developmentSidebar('', nav.development, sidebar),
+    [`${prefix}/`]: guideSidebar(prefix, sidebar),
+  },
 })

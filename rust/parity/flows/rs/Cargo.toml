@@ -14,6 +14,10 @@ path = "src/lib.rs"
 name = "pairdraw-flows-rs"
 path = "src/main.rs"
 
+[features]
+# See rust/desktop/Cargo.toml.
+live = ["pairdraw-desktop/live"]
+
 [dependencies]
 pairdraw-desktop = { path = "../../../desktop" }
 desktop-media = { path = "../../../shared/desktop-media" }

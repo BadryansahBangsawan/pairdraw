@@ -44,7 +44,12 @@ name = "browser_wry"
 path = "tests/browser_wry.rs"
 harness = false
 
+[features]
+# The interface read from the .slint files at run time (rust/tools/ui-shot.sh); never in a shipped app.
+live = ["pairdraw-desktop-ui/live"]
+
 [dependencies]
+pairdraw-desktop-ui = { path = "../desktop-ui" }
 slint = { version = "=1.19.1", default-features = false, features = ["std", "compat-1-2", "accessibility", "backend-winit", "renderer-femtovg-wgpu", "unstable-wgpu-30", "unstable-winit-030"] }
 i-slint-core = { version = "=1.19.1", default-features = false }
 i-slint-backend-testing = { version = "=1.19.1", features = ["renderer-software"] }
@@ -129,10 +134,6 @@ objc2-app-kit = { version = "0.3.2", default-features = false, features = ["std"
 objc2-core-foundation = { version = "0.3.2", default-features = false, features = ["std", "CFCGTypes", "CFDate", "CFRunLoop", "CFString"] }
 objc2-foundation = { version = "0.3.2", default-features = false, features = ["std", "NSArray", "NSData", "NSDictionary", "NSError", "NSGeometry", "NSObjCRuntime", "NSString", "NSURL", "objc2-core-foundation"] }
 objc2-web-kit = { version = "0.3.2", default-features = false, features = ["std", "WKSnapshotConfiguration", "WKWebView", "block2", "objc2-app-kit", "objc2-core-foundation"] }
-
-[build-dependencies]
-slint-build = "=1.19.1"
-ui-commands = { path = "../shared/ui-commands" }
 
 [patch.crates-io]
 i-slint-renderer-skia = { path = "no-slint-skia" }

@@ -1,14 +1,11 @@
 ---
 title: Disegnare forme
 description: Creare rettangoli, ellissi, linee, frame, sezioni, poligoni e stelle.
-play: shapes
 ---
 
 # Disegnare forme
 
 La barra degli strumenti a sinistra dell’area di lavoro contiene gli strumenti per creare forme, frame e sezioni. Selezionane uno, poi fai clic e trascina nell’area di lavoro.
-
-<PlayCanvas />
 
 ## Strumenti
 

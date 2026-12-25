@@ -1,14 +1,11 @@
 ---
 title: Text Editing
 description: Creating and editing text with rich formatting, fonts, and inline editing in Pairdraw.
-play: text
 ---
 
 # Text Editing
 
 Create text nodes and edit them directly on the canvas with full rich text support.
-
-<PlayCanvas />
 
 ## Creating Text
 

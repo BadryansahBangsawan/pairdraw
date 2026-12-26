@@ -6,3 +6,6 @@
 {"fn": "readFigContainer", "args": ["x"]}
 {"fn": "writeFigContainer", "args": [{"schemaDeflated": {"$bytes": [1, 2]}, "dataRaw": {"$bytes": [3, 4, 5]}}, {}]}
 {"fn": "writeFigContainer", "args": [{"schemaDeflated": {"$bytes": [1, 2]}, "dataRaw": {"$bytes": [3, 4, 5]}}, {"version": 7}]}
+{"fn": "readFigContainer", "args": [{"$bytes": [102, 105, 103, 45, 107, 105, 119, 105, 101, 0, 0, 0, 2, 0, 0, 0, 1, 2, 5, 0, 0, 0, 99, 102, 97, 5, 0]}]}
+{"fn": "readFigContainer", "args": [{"$bytes": [102, 105, 103, 45, 107, 105, 119, 105, 101, 0, 0, 0, 2, 0, 0, 0, 1, 2, 5, 0, 0, 0, 99, 102, 97, 5, 0]}, {"fileName": "src/a/b.fig"}]}
+{"fn": "readFigContainer", "args": [{"$bytes": [102, 105, 103, 45, 107, 105, 119, 105, 101, 0, 0, 0, 2, 0, 0, 0, 1, 2, 5, 0, 0, 0, 99, 102, 97, 5]}]}

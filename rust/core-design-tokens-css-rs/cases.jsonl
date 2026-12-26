@@ -1,3 +1,41 @@
+{"fn":"formatCSSColor","args":[{"r":0,"g":0.4,"b":0.8,"a":1},"oklch","srgb"],"ok":"oklch(0.522 0.1771 255.83)","post":true}
+{"fn":"formatCSSColor","args":[{"r":1,"g":0,"b":0,"a":1},"hex","srgb"],"ok":"#ff0000","post":true}
+{"fn":"namesFont","args":["brand"],"ok":false,"post":true}
+{"fn":"namesFont","args":["gap"],"ok":false,"post":true}
+{"fn":"namesFont","args":["web"],"ok":false,"post":true}
+{"fn":"namesFont","args":["admin"],"ok":false,"post":true}
+{"fn":"namesFont","args":["background"],"ok":false,"post":true}
+{"fn":"namesFont","args":["foreground"],"ok":false,"post":true}
+{"fn":"namesFont","args":["radius"],"ok":false,"post":true}
+{"fn":"namesFont","args":["surface"],"ok":false,"post":true}
+{"fn":"namesFont","args":["color-brand"],"ok":false,"post":true}
+{"fn":"namesFont","args":["spacing-4"],"ok":false,"post":true}
+{"fn":"namesFont","args":["opacity-muted"],"ok":false,"post":true}
+{"fn":"namesFont","args":["duration-fast"],"ok":false,"post":true}
+{"fn":"namesFont","args":["font-sans"],"ok":true,"post":true}
+{"fn":"namesFont","args":["label"],"ok":false,"post":true}
+{"fn":"namesFont","args":["shadow-card"],"ok":false,"post":true}
+{"fn":"namesFont","args":["legacy-muted"],"ok":false,"post":true}
+{"fn":"namesFont","args":["primary"],"ok":false,"post":true}
+{"fn":"namesFont","args":["ring"],"ok":false,"post":true}
+{"fn":"namesFont","args":["accent"],"ok":false,"post":true}
+{"fn":"namesFont","args":["space"],"ok":false,"post":true}
+{"fn":"namesFont","args":["gutter"],"ok":false,"post":true}
+{"fn":"namesFont","args":["a"],"ok":false,"post":true}
+{"fn":"namesFont","args":["b"],"ok":false,"post":true}
+{"fn":"namesFont","args":["color-background"],"ok":false,"post":true}
+{"fn":"namesFont","args":["color-accent"],"ok":false,"post":true}
+{"fn":"namesFont","args":["spacing-gutter"],"ok":false,"post":true}
+{"fn":"namesFont","args":["color-blue-500"],"ok":false,"post":true}
+{"fn":"namesFont","args":["chart-1"],"ok":false,"post":true}
+{"fn":"namesFont","args":["color-primary"],"ok":false,"post":true}
+{"fn":"namesFont","args":["other"],"ok":false,"post":true}
+{"fn":"formatCSSColor","args":[{"r":"0.5","g":0,"b":0,"a":1},"hsl",null],"ok":"hsl(300 100% 25%)","post":true}
+{"fn":"formatCSSColor","args":[{"r":true,"g":0,"b":0,"a":1},"hwb",null],"ok":"hwb(300 0% 0%)","post":true}
+{"fn":"formatCSSColor","args":[{"r":null,"g":0,"b":0,"a":1},"lab",null],"ok":"lab(0 0 0)","post":true}
+{"fn":"formatCSSColor","args":[{"r":{},"g":0,"b":0,"a":1},"lch",null],"ok":"lch(NaN NaN 0)","post":true}
+{"fn":"formatCSSColor","args":[{"r":0,"g":0,"b":0,"a":"0.5"},"rgb",null],"error":"(value ?? 0).toFixed is not a function","error_type":"TypeError","post":true}
+{"fn":"formatCSSColor","args":[{"r":[0.5],"g":0,"b":0,"a":1},"oklab",null],"ok":"oklab(0.3756 0.1345 0.0753)","post":true}
 {"fn":"namesFont","args":["key_name-1"],"ok":false,"post":true}
 {"fn":"namesFont","args":["hellosrc/a/b.ts"],"ok":false,"post":true}
 {"fn":"namesFont","args":[""],"ok":false,"post":true}
@@ -8,7 +46,6 @@
 {"fn":"namesFont","args":["hello"],"ok":false,"post":true}
 {"fn":"namesFont","args":["tab\tseparated"],"ok":false,"post":true}
 {"fn":"namesFont","args":["straße"],"ok":false,"post":true}
-{"fn":"namesFont","args":["a"],"ok":false,"post":true}
 {"fn":"namesFont","args":["日本語のテキスト😀"],"ok":false,"post":true}
 {"fn":"namesFont","args":["a.b.c"],"ok":false,"post":true}
 {"fn":"namesFont","args":["a.b.cİstanbul"],"ok":false,"post":true}

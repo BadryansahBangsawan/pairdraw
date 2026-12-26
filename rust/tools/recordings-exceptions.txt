@@ -1,0 +1,5 @@
+# crate, then a function or an inputs file name, then the reason. Read by recordings-check.py.
+dom-css-tokens-rs parseWithBrowser it needs the browser's CSSStyleSheet, which node has not; the app uses the parser it falls back to
+sg-random-rs inputs.jsonl five inputs ask for 4 GB of random bytes; recording them could take the Mac down
+core-editor-e10-rs inputs.jsonl one input the recorder drops (HANDOFF: --allow-dropped 1)
+arrange-boxes-rs inputs.jsonl three `network` layouts never finish in the TS (the recorder's time limit); the answer cannot be recorded

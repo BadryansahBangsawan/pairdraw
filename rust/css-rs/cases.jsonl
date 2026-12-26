@@ -1,3 +1,227 @@
+{"fn":"decodedCSS","args":["\\d800 x"],"ok":{"$utf16":[55296,120]},"post":true}
+{"fn":"decodedCSS","args":["\\d83d\\de00"],"ok":"😀","post":true}
+{"fn":"decodedCSS","args":["\\0 a\\110000 b\\10FFFF\tc"],"ok":"ab􏿿c","post":true}
+{"fn":"decodedCSS","args":["u\\72 l/* c */(x) \\5c 72"],"ok":"url(x) \\72","post":true}
+{"fn":"decodedCSS","args":["\\41 B\\42　C\\43﻿D\\44E"],"ok":"ABBCCDDE","post":true}
+{"fn":"mentionsURL","args":["background: \\75 rl(x)"],"ok":true,"post":true}
+{"fn":"mentionsURL","args":["u/**/rl (a)"],"ok":true,"post":true}
+{"fn":"mentionsURL","args":["URL (x)"],"ok":true,"post":true}
+{"fn":"mentionsURL","args":["url(x)"],"ok":false,"post":true}
+{"fn":"mentionsResource","args":["background: IMAGE-SET(\"a.png\" 1x)"],"ok":true,"post":true}
+{"fn":"mentionsResource","args":["@IMPORT 'x.css'"],"ok":true,"post":true}
+{"fn":"mentionsResource","args":["ımage-set(x)"],"ok":false,"post":true}
+{"fn":"isLocalResource","args":["  DATA:image/png;base64,AA  "],"ok":true,"post":true}
+{"fn":"isLocalResource","args":["about:blank "],"ok":true,"post":true}
+{"fn":"isLocalResource","args":["about:blankx"],"ok":false,"post":true}
+{"fn":"isLocalResource","args":["﻿#frag"],"ok":true,"post":true}
+{"fn":"isLocalResource","args":["https://example.com/a.png"],"ok":false,"post":true}
+{"fn":"resourcesAreLocal","args":["background: url( \"data:x\" ) , url('#a'), url(about:blank)"],"ok":true,"post":true}
+{"fn":"resourcesAreLocal","args":["background: url(\"\") url(https://x)"],"ok":false,"post":true}
+{"fn":"resourcesAreLocal","args":["background: image-set(\"data:a\" 1x, 'https://b' 2x)"],"ok":false,"post":true}
+{"fn":"resourcesAreLocal","args":["background: image-set(\"data:a\" 1x, '#b' 2x)"],"ok":true,"post":true}
+{"fn":"resourcesAreLocal","args":["@import url(data:x)"],"ok":false,"post":true}
+{"fn":"resourcesAreLocal","args":["\\75 rl(https://evil)"],"ok":false,"post":true}
+{"fn":"splitDeclarations","args":["color: red; content: \"a;b\"; background: url(x;y); font: 'x\\'y;z'"],"ok":["color: red"," content: \"a;b\""," background: url(x;y)"," font: 'x\\'y;z'"],"post":true}
+{"fn":"splitDeclarations","args":["a: (b"],"ok":null,"post":true}
+{"fn":"splitDeclarations","args":["a: b)"],"ok":null,"post":true}
+{"fn":"splitDeclarations","args":["content: \"\\😀\"; b: c"],"ok":["content: \"\\😀\""," b: c"],"post":true}
+{"fn":"splitDeclarations","args":[";;"],"ok":["","",""],"post":true}
+{"fn":"withoutResourceDeclarations","args":["color: red; background: url(https://x/a.png); mask: url(#m); @import 'y'; width: 2px"],"ok":"color: red; mask: url(#m); width: 2px","post":true}
+{"fn":"withoutResourceDeclarations","args":["  color: red ; ; background-image: image-set('a.png' 1x)"],"ok":"color: red","post":true}
+{"fn":"withoutResourceDeclarations","args":["content: \"\\d800\"; color: blue"],"ok":{"$utf16":[99,111,110,116,101,110,116,58,32,34,55296,34,59,32,99,111,108,111,114,58,32,98,108,117,101]},"post":true}
+{"fn":"withoutResourceDeclarations","args":["content: \"unclosed; color: blue"],"ok":"","post":true}
+{"fn":"withoutResourceDeclarations","args":["b\\61 ckground: \\5c 75 rl(https://x)"],"ok":"","post":true}
+{"fn":"withoutResourceRules","args":["@import 'a.css';\n.a { color: red; background: url(https://x) }\n.b { background: url(https://y) }\n.c{fill:url(#g)}"],"ok":".a { color: red }.c { fill:url(#g) }","post":true}
+{"fn":"withoutResourceRules","args":["@media (min-width: 1px) { .a { color: red } .b { background: url(https://x) } }"],"ok":"@media (min-width: 1px) {.a { color: red } }","post":true}
+{"fn":"withoutResourceRules","args":["  .a   { content: \"\\d800\" }"],"ok":{"$utf16":[46,97,32,123,32,99,111,110,116,101,110,116,58,32,34,55296,34,32,125]},"post":true}
+{"fn":"withoutResourceRules","args":[".a { color: red } url(https://stray)"],"ok":"","post":true}
+{"fn":"withoutResourceRules","args":["/* x */ .a { color: re\\64  }"],"ok":".a { color: red }","post":true}
+{"fn":"closingParen","args":["calc(1px + (2px * 3)) rest",5],"ok":20,"post":true}
+{"fn":"closingParen","args":["a(\"x)\")b)",0],"ok":8,"post":true}
+{"fn":"closingParen","args":["a('x\\')')b)",2],"ok":8,"post":true}
+{"fn":"closingParen","args":["😀(x))",0],"ok":5,"post":true}
+{"fn":"closingParen","args":["x)",-3],"ok":1,"post":true}
+{"fn":"closingParen","args":["x)",1.5],"ok":-1,"post":true}
+{"fn":"closingParen","args":["x)",10],"ok":-1,"post":true}
+{"fn":"closingParen","args":[".a { background-image: image-set(\"https://cdn.test/a.png\" 1x, \"https://cdn.test/b.png\" 2x); }\n.b { background-image: -webkit-image-set('https://cdn.test/c.png' 1x); }\n.c { background-image: image-set(url(\"data:,\") 1x, \"https://cdn.test/e.png\" 2x); }\n.d { background-image: image-set(\"data:image/png;base64,AA==\" 1x); }",33],"ok":89,"post":true}
+{"fn":"closingParen","args":[".a { background-image: image-set(\"https://cdn.test/a.png\" 1x, \"https://cdn.test/b.png\" 2x); }\n.b { background-image: -webkit-image-set('https://cdn.test/c.png' 1x); }\n.c { background-image: image-set(url(\"data:,\") 1x, \"https://cdn.test/e.png\" 2x); }\n.d { background-image: image-set(\"data:image/png;base64,AA==\" 1x); }",135],"ok":162,"post":true}
+{"fn":"closingParen","args":[".a { background-image: image-set(\"https://cdn.test/a.png\" 1x, \"https://cdn.test/b.png\" 2x); }\n.b { background-image: -webkit-image-set('https://cdn.test/c.png' 1x); }\n.c { background-image: image-set(url(\"data:,\") 1x, \"https://cdn.test/e.png\" 2x); }\n.d { background-image: image-set(\"data:image/png;base64,AA==\" 1x); }",200],"ok":245,"post":true}
+{"fn":"closingParen","args":[".a { background-image: image-set(\"https://cdn.test/a.png\" 1x, \"https://cdn.test/b.png\" 2x); }\n.b { background-image: -webkit-image-set('https://cdn.test/c.png' 1x); }\n.c { background-image: image-set(url(\"data:,\") 1x, \"https://cdn.test/e.png\" 2x); }\n.d { background-image: image-set(\"data:image/png;base64,AA==\" 1x); }",283],"ok":314,"post":true}
+{"fn":"decodedCSS","args":["background-image: url(https://cdn.test/inline.png)"],"ok":"background-image: url(https://cdn.test/inline.png)","post":true}
+{"fn":"decodedCSS","args":["url(\"https://cdn.test/inline.png\")"],"ok":"url(\"https://cdn.test/inline.png\")","post":true}
+{"fn":"decodedCSS","args":["beacon"],"ok":"beacon","post":true}
+{"fn":"decodedCSS","args":["@import url(\"https://evil.test/theme.css\");\n@font-face { font-family: Pasted; src: url(\"https://cdn.test/f.woff2\") format(\"woff2\"); }\n.card { background-image: url(https://img.test/a.png); filter: url(#blur); }\n.ok { background-image: url(data:image/png;base64,AA==); }"],"ok":"@import url(\"https://evil.test/theme.css\");\n@font-face { font-family: Pasted; src: url(\"https://cdn.test/f.woff2\") format(\"woff2\"); }\n.card { background-image: url(https://img.test/a.png); filter: url(#blur); }\n.ok { background-image: url(data:image/png;base64,AA==); }","post":true}
+{"fn":"decodedCSS","args":[".a { background-image: image-set(\"https://cdn.test/a.png\" 1x, \"https://cdn.test/b.png\" 2x); }\n.b { background-image: -webkit-image-set('https://cdn.test/c.png' 1x); }\n.c { background-image: image-set(url(\"https://cdn.test/d.png\") 1x, \"https://cdn.test/e.png\" 2x); }\n.d { background-image: image-set(\"data:image/png;base64,AA==\" 1x); }"],"ok":".a { background-image: image-set(\"https://cdn.test/a.png\" 1x, \"https://cdn.test/b.png\" 2x); }\n.b { background-image: -webkit-image-set('https://cdn.test/c.png' 1x); }\n.c { background-image: image-set(url(\"https://cdn.test/d.png\") 1x, \"https://cdn.test/e.png\" 2x); }\n.d { background-image: image-set(\"data:image/png;base64,AA==\" 1x); }","post":true}
+{"fn":"decodedCSS","args":["background-image: url(https://img.test/a.png)"],"ok":"background-image: url(https://img.test/a.png)","post":true}
+{"fn":"decodedCSS","args":["url(\"https://img.test/a.png\")"],"ok":"url(\"https://img.test/a.png\")","post":true}
+{"fn":"decodedCSS","args":["div { width: 120px; }"],"ok":"div { width: 120px; }","post":true}
+{"fn":"decodedCSS","args":["stylesheet"],"ok":"stylesheet","post":true}
+{"fn":"decodedCSS","args":[""],"ok":"","post":true}
+{"fn":"decodedCSS","args":["div { background: u\\72l(https://evil.test/d.png); color: blue; }\ndiv { background: u/**/rl(https://evil.test/c.png); }\ndiv { background: \\75rl(https://evil.test/u.png); }\ndiv { background: URL(https://evil.test/upper.png); }"],"ok":"div { background: url(https://evil.test/d.png); color: blue; }\ndiv { background: url(https://evil.test/c.png); }\ndiv { background: url(https://evil.test/u.png); }\ndiv { background: URL(https://evil.test/upper.png); }","post":true}
+{"fn":"decodedCSS","args":[" background: url(https://evil.test/d.png); color: blue; "],"ok":" background: url(https://evil.test/d.png); color: blue; ","post":true}
+{"fn":"decodedCSS","args":["background: url(https://evil.test/d.png)"],"ok":"background: url(https://evil.test/d.png)","post":true}
+{"fn":"decodedCSS","args":["color: blue"],"ok":"color: blue","post":true}
+{"fn":"decodedCSS","args":[" background: url(https://evil.test/c.png); "],"ok":" background: url(https://evil.test/c.png); ","post":true}
+{"fn":"decodedCSS","args":["background: url(https://evil.test/c.png)"],"ok":"background: url(https://evil.test/c.png)","post":true}
+{"fn":"decodedCSS","args":[" background: url(https://evil.test/u.png); "],"ok":" background: url(https://evil.test/u.png); ","post":true}
+{"fn":"decodedCSS","args":["background: url(https://evil.test/u.png)"],"ok":"background: url(https://evil.test/u.png)","post":true}
+{"fn":"decodedCSS","args":[" background: URL(https://evil.test/upper.png); "],"ok":" background: URL(https://evil.test/upper.png); ","post":true}
+{"fn":"decodedCSS","args":["background: URL(https://evil.test/upper.png)"],"ok":"background: URL(https://evil.test/upper.png)","post":true}
+{"fn":"decodedCSS","args":["div { color: blue }"],"ok":"div { color: blue }","post":true}
+{"fn":"decodedCSS","args":["background: URL(\"https://evil.test/f.png\"); color: red"],"ok":"background: URL(\"https://evil.test/f.png\"); color: red","post":true}
+{"fn":"decodedCSS","args":["background: URL(\"https://evil.test/f.png\")"],"ok":"background: URL(\"https://evil.test/f.png\")","post":true}
+{"fn":"decodedCSS","args":["color: red"],"ok":"color: red","post":true}
+{"fn":"decodedCSS","args":["u\\72l(https://evil.test/e.png)"],"ok":"url(https://evil.test/e.png)","post":true}
+{"fn":"decodedCSS","args":["red"],"ok":"red","post":true}
+{"fn":"decodedCSS","args":["div { background-image: \\69mage-set(\"https://evil.test/g.png\" 1x); }\n.a { background: image-set(\"data:image/png;base64,AA==\" 1x); }\n@\\69mport url(\"https://evil.test/theme.css\");\n.b { color: green; }"],"ok":"div { background-image: image-set(\"https://evil.test/g.png\" 1x); }\n.a { background: image-set(\"data:image/png;base64,AA==\" 1x); }\n@import url(\"https://evil.test/theme.css\");\n.b { color: green; }","post":true}
+{"fn":"decodedCSS","args":[" background-image: image-set(\"https://evil.test/g.png\" 1x); "],"ok":" background-image: image-set(\"https://evil.test/g.png\" 1x); ","post":true}
+{"fn":"decodedCSS","args":["background-image: image-set(\"https://evil.test/g.png\" 1x)"],"ok":"background-image: image-set(\"https://evil.test/g.png\" 1x)","post":true}
+{"fn":"decodedCSS","args":[" background: image-set(\"data:image/png;base64,AA==\" 1x); "],"ok":" background: image-set(\"data:image/png;base64,AA==\" 1x); ","post":true}
+{"fn":"decodedCSS","args":["background: image-set(\"data:image/png;base64,AA==\" 1x)"],"ok":"background: image-set(\"data:image/png;base64,AA==\" 1x)","post":true}
+{"fn":"decodedCSS","args":[" color: green; "],"ok":" color: green; ","post":true}
+{"fn":"decodedCSS","args":["color: green"],"ok":"color: green","post":true}
+{"fn":"decodedCSS","args":[".a { background: image-set(\"data:image/png;base64,AA==\" 1x) }.b { color: green }"],"ok":".a { background: image-set(\"data:image/png;base64,AA==\" 1x) }.b { color: green }","post":true}
+{"fn":"decodedCSS","args":["background-image:url(data:image/png;base64,AA==);content:\"a;b\";color:red"],"ok":"background-image:url(data:image/png;base64,AA==);content:\"a;b\";color:red","post":true}
+{"fn":"decodedCSS","args":["background-image:url(data:image/png;base64,AA==)"],"ok":"background-image:url(data:image/png;base64,AA==)","post":true}
+{"fn":"decodedCSS","args":["content:\"a;b\""],"ok":"content:\"a;b\"","post":true}
+{"fn":"decodedCSS","args":["color:red"],"ok":"color:red","post":true}
+{"fn":"decodedCSS","args":["url(data:image/png;base64,AA==)"],"ok":"url(data:image/png;base64,AA==)","post":true}
+{"fn":"decodedCSS","args":["url(#g)"],"ok":"url(#g)","post":true}
+{"fn":"decodedCSS","args":["10"],"ok":"10","post":true}
+{"fn":"decodedCSS","args":["url(https://evil.test/e.png)"],"ok":"url(https://evil.test/e.png)","post":true}
+{"fn":"decodedCSS","args":["url(https://evil.test/f.svg)"],"ok":"url(https://evil.test/f.svg)","post":true}
+{"fn":"decodedCSS","args":["flex gap-2 p-4 bg-red-500"],"ok":"flex gap-2 p-4 bg-red-500","post":true}
+{"fn":"decodedCSS","args":["w-5 h-5 bg-blue-500"],"ok":"w-5 h-5 bg-blue-500","post":true}
+{"fn":"decodedCSS","args":["display: flex; gap: 8px; padding: 12px; width: 200px; background-color: rgb(16, 185, 129)"],"ok":"display: flex; gap: 8px; padding: 12px; width: 200px; background-color: rgb(16, 185, 129)","post":true}
+{"fn":"decodedCSS","args":["display: flex"],"ok":"display: flex","post":true}
+{"fn":"decodedCSS","args":["gap: 8px"],"ok":"gap: 8px","post":true}
+{"fn":"decodedCSS","args":["padding: 12px"],"ok":"padding: 12px","post":true}
+{"fn":"decodedCSS","args":["width: 200px"],"ok":"width: 200px","post":true}
+{"fn":"decodedCSS","args":["background-color: rgb(16, 185, 129)"],"ok":"background-color: rgb(16, 185, 129)","post":true}
+{"fn":"decodedCSS","args":["flex"],"ok":"flex","post":true}
+{"fn":"decodedCSS","args":["8px"],"ok":"8px","post":true}
+{"fn":"decodedCSS","args":["12px"],"ok":"12px","post":true}
+{"fn":"decodedCSS","args":["200px"],"ok":"200px","post":true}
+{"fn":"decodedCSS","args":["rgb(16, 185, 129)"],"ok":"rgb(16, 185, 129)","post":true}
+{"fn":"decodedCSS","args":["color: white"],"ok":"color: white","post":true}
+{"fn":"decodedCSS","args":["white"],"ok":"white","post":true}
+{"fn":"decodedCSS","args":["card"],"ok":"card","post":true}
+{"fn":"decodedCSS","args":["kept"],"ok":"kept","post":true}
+{"fn":"isLocalResource","args":["https://cdn.test/inline.png"],"ok":false,"post":true}
+{"fn":"isLocalResource","args":["https://cdn.test/beacon.gif"],"ok":false,"post":true}
+{"fn":"isLocalResource","args":["https://cdn.test/a.png"],"ok":false,"post":true}
+{"fn":"isLocalResource","args":["data:image/png;base64,AA=="],"ok":true,"post":true}
+{"fn":"isLocalResource","args":["https://cdn.test/c.png"],"ok":false,"post":true}
+{"fn":"isLocalResource","args":["https://evil.test/frame"],"ok":false,"post":true}
+{"fn":"isLocalResource","args":["https://cdn.test/f.woff2"],"ok":false,"post":true}
+{"fn":"isLocalResource","args":["https://img.test/a.png"],"ok":false,"post":true}
+{"fn":"isLocalResource","args":["#blur"],"ok":true,"post":true}
+{"fn":"isLocalResource","args":["https://cdn.test/d.png"],"ok":false,"post":true}
+{"fn":"isLocalResource","args":["https://cdn.test/b.png"],"ok":false,"post":true}
+{"fn":"isLocalResource","args":["data:,"],"ok":true,"post":true}
+{"fn":"isLocalResource","args":["https://cdn.test/e.png"],"ok":false,"post":true}
+{"fn":"isLocalResource","args":["https://cdn.test/jsx.png"],"ok":false,"post":true}
+{"fn":"isLocalResource","args":["https://cdn.test/app.css"],"ok":false,"post":true}
+{"fn":"isLocalResource","args":["https://evil.test/d.png"],"ok":false,"post":true}
+{"fn":"isLocalResource","args":["https://evil.test/c.png"],"ok":false,"post":true}
+{"fn":"isLocalResource","args":["https://evil.test/u.png"],"ok":false,"post":true}
+{"fn":"isLocalResource","args":["https://evil.test/upper.png"],"ok":false,"post":true}
+{"fn":"isLocalResource","args":["https://evil.test/f.png"],"ok":false,"post":true}
+{"fn":"isLocalResource","args":["https://evil.test/e.png"],"ok":false,"post":true}
+{"fn":"isLocalResource","args":["https://evil.test/g.png"],"ok":false,"post":true}
+{"fn":"isLocalResource","args":["#g"],"ok":true,"post":true}
+{"fn":"isLocalResource","args":["https://evil.test/f.svg"],"ok":false,"post":true}
+{"fn":"isLocalResource","args":["x"],"ok":false,"post":true}
+{"fn":"isLocalResource","args":["https://example.org/picture.png"],"ok":false,"post":true}
+{"fn":"mentionsResource","args":["background-image: url(https://cdn.test/inline.png)"],"ok":true,"post":true}
+{"fn":"mentionsResource","args":["url(\"https://cdn.test/inline.png\")"],"ok":true,"post":true}
+{"fn":"mentionsResource","args":["beacon"],"ok":false,"post":true}
+{"fn":"mentionsResource","args":["background-image: url(https://img.test/a.png)"],"ok":true,"post":true}
+{"fn":"mentionsResource","args":["url(\"https://img.test/a.png\")"],"ok":true,"post":true}
+{"fn":"mentionsResource","args":["stylesheet"],"ok":false,"post":true}
+{"fn":"mentionsResource","args":["background: url(https://evil.test/d.png)"],"ok":true,"post":true}
+{"fn":"mentionsResource","args":["color: blue"],"ok":false,"post":true}
+{"fn":"mentionsResource","args":["background: url(https://evil.test/c.png)"],"ok":true,"post":true}
+{"fn":"mentionsResource","args":["background: url(https://evil.test/u.png)"],"ok":true,"post":true}
+{"fn":"mentionsResource","args":["background: URL(https://evil.test/upper.png)"],"ok":true,"post":true}
+{"fn":"mentionsResource","args":["background: URL(\"https://evil.test/f.png\")"],"ok":true,"post":true}
+{"fn":"mentionsResource","args":["color: red"],"ok":false,"post":true}
+{"fn":"mentionsResource","args":["u\\72l(https://evil.test/e.png)"],"ok":true,"post":true}
+{"fn":"mentionsResource","args":["red"],"ok":false,"post":true}
+{"fn":"mentionsResource","args":["background-image: image-set(\"https://evil.test/g.png\" 1x)"],"ok":true,"post":true}
+{"fn":"mentionsResource","args":["background: image-set(\"data:image/png;base64,AA==\" 1x)"],"ok":true,"post":true}
+{"fn":"mentionsResource","args":["color: green"],"ok":false,"post":true}
+{"fn":"mentionsResource","args":["background-image:url(data:image/png;base64,AA==)"],"ok":true,"post":true}
+{"fn":"mentionsResource","args":["content:\"a;b\""],"ok":false,"post":true}
+{"fn":"mentionsResource","args":["color:red"],"ok":false,"post":true}
+{"fn":"mentionsResource","args":["url(data:image/png;base64,AA==)"],"ok":true,"post":true}
+{"fn":"mentionsResource","args":["url(#g)"],"ok":true,"post":true}
+{"fn":"mentionsResource","args":["10"],"ok":false,"post":true}
+{"fn":"mentionsResource","args":["url(https://evil.test/e.png)"],"ok":true,"post":true}
+{"fn":"mentionsResource","args":["url(https://evil.test/f.svg)"],"ok":true,"post":true}
+{"fn":"mentionsResource","args":["flex gap-2 p-4 bg-red-500"],"ok":false,"post":true}
+{"fn":"mentionsResource","args":["w-5 h-5 bg-blue-500"],"ok":false,"post":true}
+{"fn":"mentionsResource","args":["display: flex"],"ok":false,"post":true}
+{"fn":"mentionsResource","args":["gap: 8px"],"ok":false,"post":true}
+{"fn":"mentionsResource","args":["padding: 12px"],"ok":false,"post":true}
+{"fn":"mentionsResource","args":["width: 200px"],"ok":false,"post":true}
+{"fn":"mentionsResource","args":["background-color: rgb(16, 185, 129)"],"ok":false,"post":true}
+{"fn":"mentionsResource","args":["flex"],"ok":false,"post":true}
+{"fn":"mentionsResource","args":["8px"],"ok":false,"post":true}
+{"fn":"mentionsResource","args":["12px"],"ok":false,"post":true}
+{"fn":"mentionsResource","args":["200px"],"ok":false,"post":true}
+{"fn":"mentionsResource","args":["rgb(16, 185, 129)"],"ok":false,"post":true}
+{"fn":"mentionsResource","args":["color: white"],"ok":false,"post":true}
+{"fn":"mentionsResource","args":["white"],"ok":false,"post":true}
+{"fn":"mentionsResource","args":["card"],"ok":false,"post":true}
+{"fn":"mentionsResource","args":["kept"],"ok":false,"post":true}
+{"fn":"resourcesAreLocal","args":["background-image: url(https://cdn.test/inline.png)"],"ok":false,"post":true}
+{"fn":"resourcesAreLocal","args":["url(\"https://cdn.test/inline.png\")"],"ok":false,"post":true}
+{"fn":"resourcesAreLocal","args":["background-image: url(https://img.test/a.png)"],"ok":false,"post":true}
+{"fn":"resourcesAreLocal","args":["url(\"https://img.test/a.png\")"],"ok":false,"post":true}
+{"fn":"resourcesAreLocal","args":["background: url(https://evil.test/d.png)"],"ok":false,"post":true}
+{"fn":"resourcesAreLocal","args":["background: url(https://evil.test/c.png)"],"ok":false,"post":true}
+{"fn":"resourcesAreLocal","args":["background: url(https://evil.test/u.png)"],"ok":false,"post":true}
+{"fn":"resourcesAreLocal","args":["background: URL(https://evil.test/upper.png)"],"ok":false,"post":true}
+{"fn":"resourcesAreLocal","args":["div { color: blue }"],"ok":true,"post":true}
+{"fn":"resourcesAreLocal","args":["background: URL(\"https://evil.test/f.png\")"],"ok":false,"post":true}
+{"fn":"resourcesAreLocal","args":["u\\72l(https://evil.test/e.png)"],"ok":false,"post":true}
+{"fn":"resourcesAreLocal","args":["background-image: image-set(\"https://evil.test/g.png\" 1x)"],"ok":false,"post":true}
+{"fn":"resourcesAreLocal","args":["background: image-set(\"data:image/png;base64,AA==\" 1x)"],"ok":true,"post":true}
+{"fn":"resourcesAreLocal","args":[".a { background: image-set(\"data:image/png;base64,AA==\" 1x) }.b { color: green }"],"ok":true,"post":true}
+{"fn":"resourcesAreLocal","args":["background-image:url(data:image/png;base64,AA==)"],"ok":true,"post":true}
+{"fn":"resourcesAreLocal","args":["url(data:image/png;base64,AA==)"],"ok":true,"post":true}
+{"fn":"resourcesAreLocal","args":["url(#g)"],"ok":true,"post":true}
+{"fn":"resourcesAreLocal","args":["url(https://evil.test/e.png)"],"ok":false,"post":true}
+{"fn":"resourcesAreLocal","args":["url(https://evil.test/f.svg)"],"ok":false,"post":true}
+{"fn":"splitDeclarations","args":["background-image: url(https://cdn.test/inline.png)"],"ok":["background-image: url(https://cdn.test/inline.png)"],"post":true}
+{"fn":"splitDeclarations","args":["background-image: url(https://img.test/a.png)"],"ok":["background-image: url(https://img.test/a.png)"],"post":true}
+{"fn":"splitDeclarations","args":[" background: url(https://evil.test/d.png); color: blue; "],"ok":[" background: url(https://evil.test/d.png)"," color: blue"," "],"post":true}
+{"fn":"splitDeclarations","args":[" background: url(https://evil.test/c.png); "],"ok":[" background: url(https://evil.test/c.png)"," "],"post":true}
+{"fn":"splitDeclarations","args":[" background: url(https://evil.test/u.png); "],"ok":[" background: url(https://evil.test/u.png)"," "],"post":true}
+{"fn":"splitDeclarations","args":[" background: URL(https://evil.test/upper.png); "],"ok":[" background: URL(https://evil.test/upper.png)"," "],"post":true}
+{"fn":"splitDeclarations","args":["background: URL(\"https://evil.test/f.png\"); color: red"],"ok":["background: URL(\"https://evil.test/f.png\")"," color: red"],"post":true}
+{"fn":"splitDeclarations","args":[" background-image: image-set(\"https://evil.test/g.png\" 1x); "],"ok":[" background-image: image-set(\"https://evil.test/g.png\" 1x)"," "],"post":true}
+{"fn":"splitDeclarations","args":[" background: image-set(\"data:image/png;base64,AA==\" 1x); "],"ok":[" background: image-set(\"data:image/png;base64,AA==\" 1x)"," "],"post":true}
+{"fn":"splitDeclarations","args":[" color: green; "],"ok":[" color: green"," "],"post":true}
+{"fn":"splitDeclarations","args":["background-image:url(data:image/png;base64,AA==);content:\"a;b\";color:red"],"ok":["background-image:url(data:image/png;base64,AA==)","content:\"a;b\"","color:red"],"post":true}
+{"fn":"splitDeclarations","args":["display: flex; gap: 8px; padding: 12px; width: 200px; background-color: rgb(16, 185, 129)"],"ok":["display: flex"," gap: 8px"," padding: 12px"," width: 200px"," background-color: rgb(16, 185, 129)"],"post":true}
+{"fn":"splitDeclarations","args":["color: white"],"ok":["color: white"],"post":true}
+{"fn":"withoutResourceDeclarations","args":["background-image: url(https://cdn.test/inline.png)"],"ok":"","post":true}
+{"fn":"withoutResourceDeclarations","args":["background-image: url(https://img.test/a.png)"],"ok":"","post":true}
+{"fn":"withoutResourceDeclarations","args":[" background: url(https://evil.test/d.png); color: blue; "],"ok":"color: blue","post":true}
+{"fn":"withoutResourceDeclarations","args":[" background: url(https://evil.test/c.png); "],"ok":"","post":true}
+{"fn":"withoutResourceDeclarations","args":[" background: url(https://evil.test/u.png); "],"ok":"","post":true}
+{"fn":"withoutResourceDeclarations","args":[" background: URL(https://evil.test/upper.png); "],"ok":"","post":true}
+{"fn":"withoutResourceDeclarations","args":["background: URL(\"https://evil.test/f.png\"); color: red"],"ok":"color: red","post":true}
+{"fn":"withoutResourceDeclarations","args":[" background-image: image-set(\"https://evil.test/g.png\" 1x); "],"ok":"","post":true}
+{"fn":"withoutResourceDeclarations","args":[" background: image-set(\"data:image/png;base64,AA==\" 1x); "],"ok":"background: image-set(\"data:image/png;base64,AA==\" 1x)","post":true}
+{"fn":"withoutResourceDeclarations","args":[" color: green; "],"ok":"color: green","post":true}
+{"fn":"withoutResourceDeclarations","args":["background-image:url(data:image/png;base64,AA==);content:\"a;b\";color:red"],"ok":"background-image:url(data:image/png;base64,AA==); content:\"a;b\"; color:red","post":true}
+{"fn":"withoutResourceDeclarations","args":["display: flex; gap: 8px; padding: 12px; width: 200px; background-color: rgb(16, 185, 129)"],"ok":"display: flex; gap: 8px; padding: 12px; width: 200px; background-color: rgb(16, 185, 129)","post":true}
+{"fn":"withoutResourceDeclarations","args":["color: white"],"ok":"color: white","post":true}
+{"fn":"withoutResourceRules","args":["div { background: u\\72l(https://evil.test/d.png); color: blue; }\ndiv { background: u/**/rl(https://evil.test/c.png); }\ndiv { background: \\75rl(https://evil.test/u.png); }\ndiv { background: URL(https://evil.test/upper.png); }"],"ok":"div { color: blue }","post":true}
+{"fn":"withoutResourceRules","args":["div { background-image: \\69mage-set(\"https://evil.test/g.png\" 1x); }\n.a { background: image-set(\"data:image/png;base64,AA==\" 1x); }\n@\\69mport url(\"https://evil.test/theme.css\");\n.b { color: green; }"],"ok":".a { background: image-set(\"data:image/png;base64,AA==\" 1x) }.b { color: green }","post":true}
 {"fn":"closingParen","args":["a:b:c",{"$num":"-0"}],"ok":-1,"post":true}
 {"fn":"closingParen","args":["key_name-1",10],"ok":-1,"post":true}
 {"fn":"closingParen","args":["a",0.5],"ok":-1,"post":true}
@@ -262,7 +486,6 @@
 {"fn":"decodedCSS","args":["  padded  日本語のテキスト"],"ok":"  padded  日本語のテキスト","post":true}
 {"fn":"decodedCSS","args":["a..ba:b:c"],"ok":"a..ba:b:c","post":true}
 {"fn":"decodedCSS","args":[".leadingabc"],"ok":".leadingabc","post":true}
-{"fn":"decodedCSS","args":[""],"ok":"","post":true}
 {"fn":"decodedCSS","args":["trailing.a"],"ok":"trailing.a","post":true}
 {"fn":"decodedCSS","args":["Hello World日本語のテキスト"],"ok":"Hello World日本語のテキスト","post":true}
 {"fn":"decodedCSS","args":[":hello"],"ok":":hello","post":true}
@@ -1994,48 +2217,3 @@
 {"fn":"withoutResourceRules","args":["one\r\ntwo threefour"],"ok":"one\r\ntwo threefour","post":true}
 {"fn":"withoutResourceRules","args":["café café"],"ok":"café café","post":true}
 {"fn":"withoutResourceRules","args":["ΣΑΣ σας ς"],"ok":"ΣΑΣ σας ς","post":true}
-{"fn":"decodedCSS","args":["\\d800 x"],"ok":{"$utf16":[55296,120]},"post":true}
-{"fn":"decodedCSS","args":["\\d83d\\de00"],"ok":"😀","post":true}
-{"fn":"decodedCSS","args":["\\0 a\\110000 b\\10FFFF\tc"],"ok":"ab􏿿c","post":true}
-{"fn":"decodedCSS","args":["u\\72 l/* c */(x) \\5c 72"],"ok":"url(x) \\72","post":true}
-{"fn":"decodedCSS","args":["\\41 B\\42　C\\43﻿D\\44E"],"ok":"ABBCCDDE","post":true}
-{"fn":"mentionsURL","args":["background: \\75 rl(x)"],"ok":true,"post":true}
-{"fn":"mentionsURL","args":["u/**/rl (a)"],"ok":true,"post":true}
-{"fn":"mentionsURL","args":["URL (x)"],"ok":true,"post":true}
-{"fn":"mentionsURL","args":["url(x)"],"ok":false,"post":true}
-{"fn":"mentionsResource","args":["background: IMAGE-SET(\"a.png\" 1x)"],"ok":true,"post":true}
-{"fn":"mentionsResource","args":["@IMPORT 'x.css'"],"ok":true,"post":true}
-{"fn":"mentionsResource","args":["ımage-set(x)"],"ok":false,"post":true}
-{"fn":"isLocalResource","args":["  DATA:image/png;base64,AA  "],"ok":true,"post":true}
-{"fn":"isLocalResource","args":["about:blank "],"ok":true,"post":true}
-{"fn":"isLocalResource","args":["about:blankx"],"ok":false,"post":true}
-{"fn":"isLocalResource","args":["﻿#frag"],"ok":true,"post":true}
-{"fn":"isLocalResource","args":["https://example.com/a.png"],"ok":false,"post":true}
-{"fn":"resourcesAreLocal","args":["background: url( \"data:x\" ) , url('#a'), url(about:blank)"],"ok":true,"post":true}
-{"fn":"resourcesAreLocal","args":["background: url(\"\") url(https://x)"],"ok":false,"post":true}
-{"fn":"resourcesAreLocal","args":["background: image-set(\"data:a\" 1x, 'https://b' 2x)"],"ok":false,"post":true}
-{"fn":"resourcesAreLocal","args":["background: image-set(\"data:a\" 1x, '#b' 2x)"],"ok":true,"post":true}
-{"fn":"resourcesAreLocal","args":["@import url(data:x)"],"ok":false,"post":true}
-{"fn":"resourcesAreLocal","args":["\\75 rl(https://evil)"],"ok":false,"post":true}
-{"fn":"splitDeclarations","args":["color: red; content: \"a;b\"; background: url(x;y); font: 'x\\'y;z'"],"ok":["color: red"," content: \"a;b\""," background: url(x;y)"," font: 'x\\'y;z'"],"post":true}
-{"fn":"splitDeclarations","args":["a: (b"],"ok":null,"post":true}
-{"fn":"splitDeclarations","args":["a: b)"],"ok":null,"post":true}
-{"fn":"splitDeclarations","args":["content: \"\\😀\"; b: c"],"ok":["content: \"\\😀\""," b: c"],"post":true}
-{"fn":"splitDeclarations","args":[";;"],"ok":["","",""],"post":true}
-{"fn":"withoutResourceDeclarations","args":["color: red; background: url(https://x/a.png); mask: url(#m); @import 'y'; width: 2px"],"ok":"color: red; mask: url(#m); width: 2px","post":true}
-{"fn":"withoutResourceDeclarations","args":["  color: red ; ; background-image: image-set('a.png' 1x)"],"ok":"color: red","post":true}
-{"fn":"withoutResourceDeclarations","args":["content: \"\\d800\"; color: blue"],"ok":{"$utf16":[99,111,110,116,101,110,116,58,32,34,55296,34,59,32,99,111,108,111,114,58,32,98,108,117,101]},"post":true}
-{"fn":"withoutResourceDeclarations","args":["content: \"unclosed; color: blue"],"ok":"","post":true}
-{"fn":"withoutResourceDeclarations","args":["b\\61 ckground: \\5c 75 rl(https://x)"],"ok":"","post":true}
-{"fn":"withoutResourceRules","args":["@import 'a.css';\n.a { color: red; background: url(https://x) }\n.b { background: url(https://y) }\n.c{fill:url(#g)}"],"ok":".a { color: red }.c { fill:url(#g) }","post":true}
-{"fn":"withoutResourceRules","args":["@media (min-width: 1px) { .a { color: red } .b { background: url(https://x) } }"],"ok":"@media (min-width: 1px) {.a { color: red } }","post":true}
-{"fn":"withoutResourceRules","args":["  .a   { content: \"\\d800\" }"],"ok":{"$utf16":[46,97,32,123,32,99,111,110,116,101,110,116,58,32,34,55296,34,32,125]},"post":true}
-{"fn":"withoutResourceRules","args":[".a { color: red } url(https://stray)"],"ok":"","post":true}
-{"fn":"withoutResourceRules","args":["/* x */ .a { color: re\\64  }"],"ok":".a { color: red }","post":true}
-{"fn":"closingParen","args":["calc(1px + (2px * 3)) rest",5],"ok":20,"post":true}
-{"fn":"closingParen","args":["a(\"x)\")b)",0],"ok":8,"post":true}
-{"fn":"closingParen","args":["a('x\\')')b)",2],"ok":8,"post":true}
-{"fn":"closingParen","args":["😀(x))",0],"ok":5,"post":true}
-{"fn":"closingParen","args":["x)",-3],"ok":1,"post":true}
-{"fn":"closingParen","args":["x)",1.5],"ok":-1,"post":true}
-{"fn":"closingParen","args":["x)",10],"ok":-1,"post":true}

@@ -290,7 +290,7 @@ pub(super) fn icon(name: &str) -> slint::Image {
 }
 
 /// What the user calls the computer.
-fn device() -> &'static str {
+pub(super) fn device() -> &'static str {
     if cfg!(target_os = "macos") {
         "Mac"
     } else {

@@ -770,7 +770,7 @@ fn counted_native(key: &str, count: usize, one: &str, many: &str) -> String {
 /// Where a family that the file does not use comes from.
 fn source_name(source: &str) -> &'static str {
     match source {
-        "LOCAL" => "Mac",
+        "LOCAL" => super::settings::device(),
         "BUNDLED" => "Pairdraw",
         _ => native("fontsOnline"),
     }

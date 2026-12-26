@@ -78,7 +78,7 @@ fn copy_path(path: &Path, word: &str, taken: impl Fn(&Path) -> bool) -> PathBuf 
 }
 
 /// Shows the file in the system's file manager.
-fn reveal(path: &str) -> std::io::Result<()> {
+pub(super) fn reveal(path: &str) -> std::io::Result<()> {
     let mut command = if cfg!(target_os = "macos") {
         let mut command = std::process::Command::new("open");
         command.arg("-R").arg(path);

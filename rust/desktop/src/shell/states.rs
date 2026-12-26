@@ -295,6 +295,13 @@ impl Shell {
         }
     }
 
+    /// Shows a file in the system's file manager; only the app's own windows do.
+    fn show_in_folder(&self, path: &str) {
+        if self.loading_screen {
+            let _ = super::home_files::reveal(path);
+        }
+    }
+
     /// Whether the page in front is empty and nothing is being made on it.
     pub(super) fn follow_empty_page(&self) {
         let Some(window) = self.window() else { return };
@@ -348,7 +355,7 @@ impl Shell {
             .position(|group| group.contains(&due.tool))
             .map_or(-1, |at| at as i32);
         ui.set_learn_now(crate::LearnStepData {
-            key: due.shortcut.into(),
+            key: super::keymap::in_system_words(due.shortcut, super::shortcut_platform()).into(),
             text: native(due.words).into(),
         });
         ui.set_learn_at(place);
@@ -557,7 +564,7 @@ pub(super) fn install(window: &MainWindow, shell: &std::rc::Rc<std::cell::RefCel
         ui.on_damaged_show(move || {
             with(&|s| {
                 if let Some((path, _)) = &s.troubles.damaged {
-                    s.open_with_system(&["-R", path]);
+                    s.show_in_folder(path);
                 }
             });
         });

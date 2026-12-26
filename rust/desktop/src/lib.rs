@@ -41,6 +41,8 @@ pub mod terminate;
 pub mod web_fonts;
 #[cfg(not(target_os = "macos"))]
 mod webview_host;
+#[cfg(target_os = "windows")]
+mod wheel_windows;
 pub mod window_buttons;
 pub mod workspace;
 pub use core_editor::e3::viewport;

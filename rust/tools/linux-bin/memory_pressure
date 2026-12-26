@@ -1,0 +1,4 @@
+#!/bin/sh
+# The line of `memory_pressure -Q` that rustc-queue.sh reads, from what Linux says is available.
+awk '/^MemTotal:/ { total = $2 } /^MemAvailable:/ { free = $2 }
+  END { printf "System-wide memory free percentage: %d%%\n", free * 100 / total }' /proc/meminfo

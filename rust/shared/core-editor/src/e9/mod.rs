@@ -164,16 +164,11 @@ pub fn write_document_bytes_with_preview<'a>(
 /// `drawioFormat.readDocument`: a draw.io text file, or a PNG/SVG export that embeds one, as the
 /// layers it describes.
 pub fn read_drawio_document(bytes: &[u8]) -> R<Graph> {
-    let file = match std::str::from_utf8(bytes) {
-        Ok(source) if source.trim_start().starts_with('<') => {
-            let mut budget = serde_json::json!({ "remaining": 32.0 * 1024.0 * 1024.0 });
-            drawio_read::parse_draw_io_file(source.to_owned(), &mut budget)?
-        }
-        _ => drawio_read::embedded::read_draw_io_bytes(bytes)?,
-    };
+    let file = drawio_read::embedded::read_draw_io_bytes(bytes)?;
     if file.is_null() {
         return Err("Error: This file holds no draw.io diagram".to_owned());
     }
+    drawio::check_pages(&file)?;
     let mut graph = drawio::drawio_to_scene_graph(&file)?;
     let pages: Vec<JsString> = graph.get_pages(false);
     layout::layout_authored_nodes(&mut graph, &pages)?;

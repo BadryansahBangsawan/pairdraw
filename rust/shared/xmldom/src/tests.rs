@@ -112,3 +112,17 @@ fn normalizes_line_endings() {
     let text = crate::normalize_line_endings("a\r\nb\r\u{85}c\rd\u{85}e\u{2028}f\u{2029}g");
     assert_eq!(text, "a\nb\nc\nd\ne\nf\ng");
 }
+
+#[test]
+fn reads_the_text_of_deeply_nested_elements() {
+    let depth = 200_000;
+    let source = format!(
+        "{}b{}",
+        "<e>a".repeat(depth),
+        "</e>c".repeat(depth - 1) + "</e>"
+    );
+    let doc = parse_from_string(&source).expect("well-formed");
+    let text = doc.text_content(doc.document_element().expect("root"));
+    let expected = "a".repeat(depth) + "b" + &"c".repeat(depth - 1);
+    assert_eq!(String::from_utf16_lossy(&text), expected);
+}

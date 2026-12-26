@@ -7,6 +7,7 @@
 use std::collections::{HashMap, HashSet};
 
 use core_drawio_style::{dash_of, is_known_shape, label_format, line_color};
+use emit::js;
 use html_dom::Node;
 use js_json::Json;
 use scene_graph::matrix::{self, Mat3};
@@ -421,8 +422,53 @@ fn is_space(c: char) -> bool {
 
 /// A cell's label as text and style runs (`readLabel`, `label.ts:150`).
 struct Label {
+    /// Lone surrogates, which no Rust `String` holds, stand here as private-use characters.
     text: String,
     runs: Vec<Value>,
+    /// Where the private-use characters standing for the surrogates from U+D800 start.
+    stand_ins: Option<u16>,
+}
+
+impl Label {
+    /// `text`, or a name made from it, as the JS string it is.
+    fn json(&self, text: &str) -> Value {
+        let Some(base) = self.stand_ins else {
+            return json!(text);
+        };
+        let units: Vec<u16> = text
+            .encode_utf16()
+            .map(|u| match u.checked_sub(base) {
+                Some(at) if at < SURROGATES => 0xD800 + at,
+                _ => u,
+            })
+            .collect();
+        js::utf16_string(&units)
+    }
+}
+
+/// How many surrogates there are.
+const SURROGATES: u16 = 0x800;
+
+/// A label's value with its lone surrogates as private-use characters, one code unit each as
+/// before, from a block the value itself does not use.
+fn label_value(value: &Value) -> (String, Option<u16>) {
+    let units = js::string_units(value).unwrap_or_default();
+    if let Ok(text) = String::from_utf16(&units) {
+        return (text, None);
+    }
+    let base = [0xE000, 0xE800, 0xF000]
+        .into_iter()
+        .find(|&base| !units.iter().any(|u| (base..base + SURROGATES).contains(u)))
+        .unwrap_or(0xE000);
+    let text = char::decode_utf16(units)
+        .map(|c| {
+            c.unwrap_or_else(|lone| {
+                let unit = lone.unpaired_surrogate() - 0xD800 + base;
+                char::from_u32(unit.into()).unwrap_or(char::REPLACEMENT_CHARACTER)
+            })
+        })
+        .collect();
+    (text, Some(base))
 }
 
 fn read_label(value: &str, html: bool, base: &LabelFormat) -> Label {
@@ -430,6 +476,7 @@ fn read_label(value: &str, html: bool, base: &LabelFormat) -> Label {
         return Label {
             text: value.to_owned(),
             runs: Vec::new(),
+            stand_ins: None,
         };
     }
     let mut text: Vec<u16> = Vec::new();
@@ -529,6 +576,7 @@ fn read_label(value: &str, html: bool, base: &LabelFormat) -> Label {
     Label {
         text: String::from_utf16_lossy(&text),
         runs,
+        stand_ins: None,
     }
 }
 
@@ -1174,11 +1222,11 @@ fn read_label_of(cell: &Value) -> Label {
         color: black(),
         family: DEFAULT_FONT_FAMILY.to_owned(),
     });
-    read_label(
-        text_of(cell, "value").unwrap_or(""),
-        style_value(style, "html") == Some("1"),
-        &format,
-    )
+    let (value, stand_ins) = label_value(get(cell, "value").unwrap_or(&Value::Null));
+    Label {
+        stand_ins,
+        ..read_label(&value, style_value(style, "html") == Some("1"), &format)
+    }
 }
 
 fn label_of(cell: &Value) -> (Label, Value) {
@@ -1250,11 +1298,12 @@ fn bind_edge(
         ("connectorEnd", endpoint_json(&end)),
     ]);
     graph.update_node(&pending.connector, json_patch(&patch)?)?;
-    let own: Vec<&Value> = if text_of(&pending.edge, "value").is_some_and(|v| !v.is_empty()) {
-        vec![&pending.edge]
-    } else {
-        Vec::new()
-    };
+    let own: Vec<&Value> =
+        if get(&pending.edge, "value").is_some_and(|v| !label_value(v).0.is_empty()) {
+            vec![&pending.edge]
+        } else {
+            Vec::new()
+        };
     let all: Vec<&Value> = own.iter().copied().chain(pending.labels.iter()).collect();
     let style = get(&pending.edge, "style").unwrap_or(&Value::Null);
     let parts = graph.connector_sublayers(&connector);
@@ -1265,7 +1314,7 @@ fn bind_edge(
     if let (Some(label), Some(parts)) = (all.first(), &parts) {
         let (read, fields) = label_of(label);
         let mut patch = fields;
-        patch["text"] = json!(read.text);
+        patch["text"] = read.json(&read.text);
         patch["styleRuns"] = Value::Array(read.runs.clone());
         graph.update_node(&parts.label, json_patch(&patch)?)?;
         let at = if get(label, "id") == get(&pending.edge, "id") {
@@ -1522,8 +1571,8 @@ impl<'a, 'g> PageBuilder<'a, 'g> {
                     visible,
                 );
                 merge(&mut patch, fields);
-                patch["name"] = json!(layer_name(style, &label.text, "Text"));
-                patch["text"] = json!(label.text);
+                patch["name"] = label.json(&layer_name(style, &label.text, "Text"));
+                patch["text"] = label.json(&label.text);
                 patch["styleRuns"] = Value::Array(label.runs);
                 patch["textAutoResize"] = json!("NONE");
                 self.graph
@@ -1539,7 +1588,7 @@ impl<'a, 'g> PageBuilder<'a, 'g> {
                     visible,
                 );
                 merge(&mut patch, shape_paint(style)?);
-                patch["name"] = json!(layer_name(style, &label.text, "Frame"));
+                patch["name"] = label.json(&layer_name(style, &label.text, "Frame"));
                 self.graph
                     .create_node("FRAME", parent_id, &json_patch(&patch)?)?
             }
@@ -1556,7 +1605,7 @@ impl<'a, 'g> PageBuilder<'a, 'g> {
                 if let Some(radius) = corner_radius(style) {
                     patch["cornerRadius"] = json!(radius);
                 }
-                patch["name"] = json!(layer_name(style, &label.text, "Rectangle"));
+                patch["name"] = label.json(&layer_name(style, &label.text, "Rectangle"));
                 self.graph
                     .create_node("RECTANGLE", parent_id, &json_patch(&patch)?)?
             }
@@ -1570,7 +1619,7 @@ impl<'a, 'g> PageBuilder<'a, 'g> {
                     visible,
                 );
                 merge(&mut patch, shape_paint(style)?);
-                patch["name"] = json!(layer_name(style, &label.text, "Ellipse"));
+                patch["name"] = label.json(&layer_name(style, &label.text, "Ellipse"));
                 self.graph
                     .create_node("ELLIPSE", parent_id, &json_patch(&patch)?)?
             }
@@ -1584,7 +1633,7 @@ impl<'a, 'g> PageBuilder<'a, 'g> {
                     visible,
                 );
                 merge(&mut patch, shape_paint(style)?);
-                patch["name"] = json!(name_of(&label.text, "Section"));
+                patch["name"] = label.json(&name_of(&label.text, "Section"));
                 self.graph
                     .create_node("SECTION", parent_id, &json_patch(&patch)?)?
             }
@@ -1597,7 +1646,7 @@ impl<'a, 'g> PageBuilder<'a, 'g> {
                     placement_of(style, false),
                     visible,
                 );
-                patch["name"] = json!(layer_name(style, &label.text, "Group"));
+                patch["name"] = label.json(&layer_name(style, &label.text, "Group"));
                 let group = self
                     .graph
                     .create_node("GROUP", parent_id, &json_patch(&patch)?)?;
@@ -1632,13 +1681,13 @@ impl<'a, 'g> PageBuilder<'a, 'g> {
                 patch["shapeWithTextType"] = json!(shape);
                 patch["shapeTruncates"] = json!(true);
                 merge(&mut patch, shape_paint(style)?);
-                patch["name"] = json!(if *stencil {
+                patch["name"] = label.json(&if *stencil {
                     shape_name_of(style)
                 } else {
                     layer_name(style, &label.text, "Shape with text")
                 });
                 let mut label_patch = fields;
-                label_patch["text"] = json!(label.text);
+                label_patch["text"] = label.json(&label.text);
                 label_patch["styleRuns"] = Value::Array(label.runs);
                 self.graph.create_shape_with_text(
                     parent_id,
@@ -1677,8 +1726,8 @@ impl<'a, 'g> PageBuilder<'a, 'g> {
                 .and_then(Value::as_bool)
                 .unwrap_or(true)
         );
-        fields["name"] = json!(name_of(&label.text, "Text"));
-        fields["text"] = json!(label.text);
+        fields["name"] = label.json(&name_of(&label.text, "Text"));
+        fields["text"] = label.json(&label.text);
         fields["styleRuns"] = Value::Array(label.runs);
         fields["textAutoResize"] = json!("WIDTH_AND_HEIGHT");
         self.graph
@@ -1746,6 +1795,19 @@ fn unreadable_names(file: &Value) -> Vec<String> {
         .unwrap_or_default()
 }
 
+/// `readDocument`'s check of the parsed file: a page it could not read fails the whole read
+/// (`packages/core/src/io/formats.ts:273`).
+pub(super) fn check_pages(file: &Value) -> R<()> {
+    let unreadable = unreadable_names(file);
+    if unreadable.is_empty() {
+        return Ok(());
+    }
+    Err(format!(
+        "Error: Could not read the draw.io pages {}",
+        unreadable.join(", ")
+    ))
+}
+
 /// The driver's `drawioRead` operation (`data`: the draw.io file's text). TS parses the file and
 /// checks it before `deferHtml`; only the graph build and its ids are deferred.
 pub fn drawio_read(_script: &mut Script, op: Op<'_>) -> R<String> {
@@ -1780,12 +1842,6 @@ fn parse_draw_io_op(op: Op<'_>) -> R<Value> {
     if file.is_null() {
         return Err(invalid("\"data\" is not a draw.io file"));
     }
-    let unreadable = unreadable_names(&file);
-    if !unreadable.is_empty() {
-        return Err(format!(
-            "Error: Could not read the draw.io pages {}",
-            unreadable.join(", ")
-        ));
-    }
+    check_pages(&file)?;
     Ok(file)
 }

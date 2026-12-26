@@ -22,8 +22,20 @@ fn is_png(bytes: &[u8]) -> bool {
     }
 }
 
+/// `new TextDecoder('latin1')`, which is windows-1252: the bytes 0x80 to 0x9F are these characters.
+const WINDOWS_1252: [char; 32] = [
+    '\u{20ac}', '\u{81}', '\u{201a}', '\u{192}', '\u{201e}', '\u{2026}', '\u{2020}', '\u{2021}',
+    '\u{2c6}', '\u{2030}', '\u{160}', '\u{2039}', '\u{152}', '\u{8d}', '\u{17d}', '\u{8f}',
+    '\u{90}', '\u{2018}', '\u{2019}', '\u{201c}', '\u{201d}', '\u{2022}', '\u{2013}', '\u{2014}',
+    '\u{2dc}', '\u{2122}', '\u{161}', '\u{203a}', '\u{153}', '\u{9d}', '\u{17e}', '\u{178}',
+];
+
 fn latin1_decode(bytes: &[u8]) -> String {
-    bytes.iter().map(|&b| char::from(b)).collect()
+    let decode = |&b: &u8| match b {
+        0x80..=0x9F => WINDOWS_1252[usize::from(b - 0x80)],
+        _ => char::from(b),
+    };
+    bytes.iter().map(decode).collect()
 }
 
 fn utf8_decode(bytes: &[u8]) -> String {
@@ -398,6 +410,22 @@ mod tests {
         assert!(
             read_draw_io_root_from_bytes(cut_png, &mut budget)
                 .is_err_and(|e| e.contains("cut short"))
+        );
+    }
+
+    #[test]
+    fn reads_raw_png_text_as_windows_1252() {
+        let text = b"mxfile\0<mxfile><diagram name=\"\x93a\x94 \x80 \xe9\"><mxGraphModel><root><mxCell id=\"0\"/></root></mxGraphModel></diagram></mxfile>";
+        let mut png =
+            b"\x89PNG\r\n\x1a\n\0\0\0\x0dIHDR\0\0\0\x01\0\0\0\x01\x08\x06\0\0\0\0\0\0\0".to_vec();
+        png.extend((text.len() as u32).to_be_bytes());
+        png.extend(b"tEXt");
+        png.extend(text);
+        png.extend([0; 4]);
+        let file = read_draw_io_bytes(&png).unwrap_or_default();
+        assert_eq!(
+            file["pages"][0]["name"],
+            json!("\u{201c}a\u{201d} \u{20ac} \u{e9}")
         );
     }
 }

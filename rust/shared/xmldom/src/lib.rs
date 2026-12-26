@@ -145,18 +145,18 @@ impl Document {
     /// `textContent` of an element: its text and CDATA descendants, in document order.
     pub fn text_content(&self, id: NodeId) -> Vec<u16> {
         let mut out = Vec::new();
-        self.collect_text(id, &mut out);
-        out
-    }
-
-    fn collect_text(&self, id: NodeId, out: &mut Vec<u16>) {
-        for &child in self.children(id) {
-            match self.nodes.get(child).map(|n| &n.kind) {
+        // Holds the nodes still to visit instead of recursing: a file chooses its own depth.
+        let mut pending: Vec<NodeId> = self.children(id).iter().rev().copied().collect();
+        while let Some(node) = pending.pop() {
+            match self.nodes.get(node).map(|n| &n.kind) {
                 Some(NodeKind::Text(t) | NodeKind::CData(t)) => out.extend_from_slice(t),
-                Some(NodeKind::Element(_)) => self.collect_text(child, out),
+                Some(NodeKind::Element(_)) => {
+                    pending.extend(self.children(node).iter().rev().copied());
+                }
                 _ => {}
             }
         }
+        out
     }
 
     /// `parent.appendChild(node)` with the pre-insertion checks a parse can reach; a failed

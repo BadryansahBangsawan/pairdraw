@@ -518,7 +518,7 @@ mod tests {
             config.display_path,
             format!(
                 "~{MAIN_SEPARATOR}{}",
-                Path::new(".cursor/mcp.json").display()
+                Path::new(".cursor").join("mcp.json").display()
             )
         );
         fs::create_dir_all(scratch.0.join(".cursor")).expect("dir");
@@ -632,7 +632,7 @@ mod tests {
             ONE_SERVER,
             Some(NO_SERVER),
         );
-        let backup = scratch.0.join(".gemini/settings.json.pairdraw.bak");
+        let backup = scratch.0.join(".gemini").join("settings.json.pairdraw.bak");
         assert_eq!(
             first,
             Ok(McpClientWrite {

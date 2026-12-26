@@ -94,7 +94,7 @@ fn replace_recorded_root_in(value: &mut Value, actual_root: &str) {
                     break;
                 }
                 let recorded = &text[start..end];
-                *text = text.replace(recorded, actual_root);
+                *text = pairdraw_mcp_host::parity_compare::with_root(text, recorded, actual_root);
             }
         }
         Value::Array(items) => {
@@ -196,6 +196,8 @@ async fn run_case(
     cfg.socket_path = Some(socket.clone());
     cfg.discovery_path = Some(discovery.clone());
     cfg.with_tcp = false;
+    // Where there are no Unix sockets the server takes a port all the same, and eight run at once.
+    cfg.http_port = 0;
     cfg.auth_token = Some(None);
     cfg.mcp_root = case
         .use_mcp_root

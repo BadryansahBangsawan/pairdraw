@@ -220,16 +220,22 @@ async fn live_socket_refuses_overwrite_and_rpc_is_fifo_and_scoped() {
     let handle = start_server(cfg).await.expect("start_server");
     let port = handle.http_port;
 
-    // Live socket check: starting a second server on the same socket must fail with EADDRINUSE
+    // Live socket check: starting a second server on the same socket must fail with EADDRINUSE. Where there are no
+    // Unix sockets, one on the same port must.
+    let (second_port, refusal) = if cfg!(unix) {
+        (0, "EADDRINUSE")
+    } else {
+        (port, "Failed to bind TCP")
+    };
     let mut cfg2 = ServerConfig::new(Arc::new(MockToolHost::disconnected()));
     cfg2.socket_path = Some(socket_path.clone());
     cfg2.with_tcp = true;
-    cfg2.http_port = 0;
+    cfg2.http_port = second_port;
     let err = match start_server(cfg2).await {
-        Ok(_) => panic!("expected EADDRINUSE"),
+        Ok(_) => panic!("expected {refusal}"),
         Err(e) => e,
     };
-    assert!(err.contains("EADDRINUSE"), "unexpected err: {err}");
+    assert!(err.contains(refusal), "unexpected err: {err}");
 
     // Selection scope refuses delete_node and allows get_node
     let auth_hdr = format!("Bearer {token}");

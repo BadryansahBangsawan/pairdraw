@@ -236,6 +236,8 @@ async fn recent_documents_outside_the_root_stay_hidden() {
     let inside = entry(root.join("mine.fig").to_string_lossy().into_owned());
     #[cfg(unix)]
     std::os::unix::fs::symlink(outside.path(), root.join("link")).expect("symlink");
+    #[cfg(windows)]
+    std::os::windows::fs::symlink_dir(outside.path(), root.join("link")).expect("symlink");
     *files.lock().expect("lock") = vec![
         entry(secret),
         inside.clone(),

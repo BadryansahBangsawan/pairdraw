@@ -4,6 +4,7 @@ name: Native app on Windows
 on:
   push:
     branches: [native/linux-windows]
+    paths-ignore: ['docs/**']
 
 permissions:
   contents: read
@@ -63,7 +64,9 @@ jobs:
         with:
           path: D:\sccache
           key: native-windows-${{ matrix.name }}-${{ github.run_id }}-${{ github.run_attempt }}
-          restore-keys: native-windows-${{ matrix.name }}-
+          restore-keys: |
+            native-windows-${{ matrix.name }}-
+            native-windows-
 
       - name: Tools
         run: |
@@ -80,6 +83,8 @@ jobs:
           rm llvm.exe llvm.log
           echo 'LLVM_HOME=D:\llvm' >> "$GITHUB_ENV"
           echo 'LIBCLANG_PATH=D:\llvm\bin' >> "$GITHUB_ENV"
+          echo 'CLANG_PATH=D:\llvm\bin\clang.exe' >> "$GITHUB_ENV"
+          echo 'D:\llvm\bin' >> "$GITHUB_PATH"
           /d/llvm/bin/clang-cl.exe --version
           (cd rust && (rustup show active-toolchain || rustup toolchain install) && cargo --version)
           ninja --version

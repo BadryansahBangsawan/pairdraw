@@ -5,6 +5,7 @@
 
 #![forbid(unsafe_code)]
 
+#[cfg(not(windows))]
 use std::path::PathBuf;
 
 const WEEKDAYS: [&str; 7] = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
@@ -91,6 +92,7 @@ fn civil_from_days(days: i64) -> (i64, u32, u32) {
     )
 }
 
+#[cfg(not(windows))]
 fn zone_path() -> PathBuf {
     if let Some(tz) = std::env::var_os("TZ")
         && !tz.is_empty()
@@ -118,6 +120,7 @@ pub fn local_offset_minutes(time: f64) -> i32 {
 /// The zone's offset in seconds east of UTC at `time` and its standard offset, read from its
 /// TZif file. The standard offset is the zone's modern standard time: the last type the file
 /// lists that is not a DST type.
+#[cfg(not(windows))]
 fn local_offsets_seconds(time: f64) -> (i64, i64) {
     std::fs::read(zone_path())
         .ok()
@@ -125,11 +128,18 @@ fn local_offsets_seconds(time: f64) -> (i64, i64) {
         .unwrap_or((0, 0))
 }
 
+#[cfg(windows)]
+fn local_offsets_seconds(time: f64) -> (i64, i64) {
+    crate::windows_zone::offsets_seconds(time).unwrap_or((0, 0))
+}
+
+#[cfg(not(windows))]
 fn be32(bytes: &[u8], at: usize) -> Option<u32> {
     let slice = bytes.get(at..at + 4)?;
     Some(u32::from_be_bytes([slice[0], slice[1], slice[2], slice[3]]))
 }
 
+#[cfg(not(windows))]
 fn be64(bytes: &[u8], at: usize) -> Option<i64> {
     let slice = bytes.get(at..at + 8)?;
     Some(i64::from_be_bytes([
@@ -137,6 +147,7 @@ fn be64(bytes: &[u8], at: usize) -> Option<i64> {
     ]))
 }
 
+#[cfg(not(windows))]
 struct Header {
     time_count: usize,
     type_count: usize,
@@ -146,6 +157,7 @@ struct Header {
     ut_count: usize,
 }
 
+#[cfg(not(windows))]
 impl Header {
     fn parse(bytes: &[u8], at: usize) -> Option<Self> {
         if bytes.get(at..at + 4)? != b"TZif" {
@@ -175,6 +187,7 @@ impl Header {
     }
 }
 
+#[cfg(not(windows))]
 fn tzif_offsets(bytes: &[u8], time: f64) -> Option<(i64, i64)> {
     let first = Header::parse(bytes, 0)?;
     let version = *bytes.get(4)?;
@@ -249,6 +262,27 @@ mod tests {
             "Wed Dec 31 1969 16:00:00 GMT-0800 (GMT-08:00)"
         );
         assert_eq!(date_text("Invalid"), "Invalid Date");
+    }
+
+    #[cfg(windows)]
+    #[test]
+    fn asks_the_system_for_the_zone() {
+        // Read by name in a process of its own, because `TZ` belongs to the whole program.
+        if std::env::var("PAIRDRAW_ZONE_TEST").is_ok() {
+            assert_eq!(
+                local_offsets_seconds(1_717_243_200_000.0),
+                (-14_400, -18_000)
+            );
+            assert_eq!(local_offset_minutes(1_704_067_200_000.0), -300);
+            return;
+        }
+        let run = std::process::Command::new(std::env::current_exe().expect("the test program"))
+            .arg("asks_the_system_for_the_zone")
+            .env("PAIRDRAW_ZONE_TEST", "1")
+            .env("TZ", "America/New_York")
+            .status()
+            .expect("it starts");
+        assert!(run.success());
     }
 
     #[test]

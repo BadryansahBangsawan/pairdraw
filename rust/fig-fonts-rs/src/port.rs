@@ -88,8 +88,16 @@ fn stringify(v: &Value) -> Result<Option<String>, String> {
 
 /// `entry.key` after destructuring, which throws on `null` and `undefined`.
 fn read(entry: &Value, key: &str) -> Result<Value, String> {
-    if entry.is_null() || js::is_undefined(entry) {
-        return Err("TypeError: Cannot destructure an entry of null or undefined".into());
+    let nothing = |what: &str, is: &str| {
+        Err(format!(
+            "TypeError: Cannot destructure property '{key}' of '{what}' as it is {is}."
+        ))
+    };
+    if entry.is_null() {
+        return nothing("object null", "null");
+    }
+    if js::is_undefined(entry) {
+        return nothing("undefined", "undefined");
     }
     let own = match entry.as_object() {
         Some(o) => match marker(o) {
@@ -152,6 +160,12 @@ fn valid_entry(item: &Value) -> Option<(&str, &str, &str)> {
 
 /// `files.get(key)` on a `Map`; a `TypeError` for any other value.
 fn map_get<'a>(files: &'a Value, key: &str) -> Result<Option<&'a Value>, String> {
+    if files.is_null() || js::is_undefined(files) {
+        let is = if files.is_null() { "null" } else { "undefined" };
+        return Err(format!(
+            "TypeError: Cannot read properties of {is} (reading 'get')"
+        ));
+    }
     let entries = match files.as_object().and_then(marker) {
         Some(("$map", entries)) => entries.as_array(),
         _ => return Err("TypeError: files.get is not a function".into()),

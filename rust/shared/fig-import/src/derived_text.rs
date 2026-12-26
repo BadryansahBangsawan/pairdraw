@@ -134,7 +134,7 @@ fn is_unshaped(data: &Value, characters: &Value) -> Result<bool, String> {
     let baseline_y = jsv::get_value(Some(&position), "y")?;
     let glyphs = or(jsv::get_value(d, "glyphs")?, json!([]));
     if jsv::kind(&glyphs) != Kind::Arr {
-        return Err("TypeError: (intermediate value).every is not a function".to_owned());
+        return Err("TypeError: (derivedTextData.glyphs ?? []).every is not a function".to_owned());
     }
     for glyph in glyphs.as_array().into_iter().flatten() {
         let rotation = or(jsv::get_value(Some(glyph), "rotation")?, json!(0));

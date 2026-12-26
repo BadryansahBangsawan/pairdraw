@@ -49,8 +49,18 @@ fn optional<'a>(v: Option<&'a Value>, key: &str) -> Result<Option<&'a Value>, St
     }
 }
 
-/// What `for (const x of v ?? [])` visits.
-fn iterate(v: Option<&Value>, name: &str) -> Result<Vec<Value>, String> {
+/// V8's text for `for (const x of v ?? [])` over a value that is not iterable.
+fn not_iterable(v: &Value) -> String {
+    let what = match (v, js::as_number(v)) {
+        (Value::Bool(b), _) => format!("boolean {b}"),
+        (_, Some(n)) => format!("number {}", js::number_to_string(n)),
+        _ => "object".to_owned(),
+    };
+    format!("{what} is not iterable (cannot read property Symbol(Symbol.iterator))")
+}
+
+/// What `for (const x of v ?? [])` visits; `refused` names a value that is not iterable.
+fn iterate(v: Option<&Value>, refused: impl Fn(&Value) -> String) -> Result<Vec<Value>, String> {
     match v {
         None | Some(Value::Null) => Ok(Vec::new()),
         Some(Value::Array(items)) => Ok(items.clone()),
@@ -59,9 +69,12 @@ fn iterate(v: Option<&Value>, name: &str) -> Result<Vec<Value>, String> {
             Some(("$set" | "$map" | "$bytes" | "$buffer", items)) => {
                 Ok(items.as_array().cloned().unwrap_or_default())
             }
-            _ => Err(format!("TypeError: {name} is not iterable")),
+            _ => Err(format!(
+                "TypeError: {}",
+                v.map(&refused).unwrap_or_default()
+            )),
         },
-        Some(_) => Err(format!("TypeError: {name} is not iterable")),
+        Some(v) => Err(format!("TypeError: {}", refused(v))),
     }
 }
 
@@ -121,7 +134,7 @@ fn is_unset_guid(guid: Option<&Value>) -> Result<bool, String> {
 /// the body of `slotContentDependencies`.
 fn visit(record: Option<&Value>, dependencies: &mut Vec<String>) -> Result<(), String> {
     let assignments = prop(record, "componentPropAssignments")?;
-    for value in iterate(assignments, "source.componentPropAssignments")? {
+    for value in iterate(assignments, not_iterable)? {
         let slot_value = optional(prop(defined(&value), "varValue")?, "value")?;
         let guid = optional(optional(slot_value, "slotContentIdValue")?, "guid")?;
         if !truthy(guid) || is_unset_guid(guid)? {
@@ -137,7 +150,9 @@ fn visit(record: Option<&Value>, dependencies: &mut Vec<String>) -> Result<(), S
         }
     }
     let overrides = optional(prop(record, "symbolData")?, "symbolOverrides")?;
-    for nested in iterate(overrides, "symbolOverrides")? {
+    for nested in iterate(overrides, |_| {
+        "symbolOverridesOf is not a function or its return value is not iterable".to_owned()
+    })? {
         visit(defined(&nested), dependencies)?;
     }
     Ok(())

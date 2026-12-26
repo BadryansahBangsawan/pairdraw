@@ -186,13 +186,13 @@ const RELAUNCH_OUT: [(&str, &str); 4] = [
 /// Port of `extractPluginData` (`packages/fig/src/node-change/plugin-data.ts:299`).
 pub fn extract_plugin_data(nc: Value) -> Result<Vec<Value>, String> {
     let list = or_empty(jsv::get_value(Some(&nc), "pluginData")?);
-    rename_entries(&list, "pluginData", &PLUGIN_DATA_IN)
+    rename_entries(&list, "(nc.pluginData ?? [])", &PLUGIN_DATA_IN)
 }
 
 /// Port of `extractPluginRelaunchData` (`packages/fig/src/node-change/plugin-data.ts:315`).
 pub fn extract_plugin_relaunch_data(nc: Value) -> Result<Vec<Value>, String> {
     let list = or_empty(jsv::get_value(Some(&nc), "pluginRelaunchData")?);
-    rename_entries(&list, "pluginRelaunchData", &RELAUNCH_IN)
+    rename_entries(&list, "(nc.pluginRelaunchData ?? [])", &RELAUNCH_IN)
 }
 
 /// Port of `mergePluginData` (`packages/fig/src/node-change/plugin-data.ts:324`).

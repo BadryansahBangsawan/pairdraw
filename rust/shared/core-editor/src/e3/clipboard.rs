@@ -1339,7 +1339,7 @@ impl Editor {
     ) -> R<Vec<JsString>> {
         let content = text.replace("\r\n", "\n").replace('\r', "\n");
         let name = text_layer_name(&content);
-        if name.is_empty() {
+        if name.0.is_empty() {
             return Ok(Vec::new());
         }
         let _ = (cx, cy);
@@ -1351,7 +1351,7 @@ impl Editor {
             "TEXT",
             &parent,
             &NodePatch(vec![
-                NodeField::Name(Slot::Value(JsString::from(name.as_str()))),
+                NodeField::Name(Slot::Value(name)),
                 NodeField::Text(Slot::Value(JsString::from(content.as_str()))),
                 NodeField::Textautoresize(Slot::Value(
                     scene_graph::types::TextAutoResize::WidthAndHeight,
@@ -1368,14 +1368,14 @@ impl Editor {
 }
 
 /// The name Figma gives pasted text: its first line, at most 64 characters.
-fn text_layer_name(text: &str) -> String {
-    let first = text.split('\n').next().unwrap_or("").trim();
-    let units: Vec<u16> = first.encode_utf16().collect();
-    if units.len() > 64 {
-        format!("{}…", String::from_utf16_lossy(&units[..63]))
-    } else {
-        String::from_utf16_lossy(&units)
+fn text_layer_name(text: &str) -> JsString {
+    let first = text.split('\n').next().unwrap_or("");
+    let mut name = JsString::from(first.trim_matches(js_value::ops::is_js_space));
+    if name.0.len() > 64 {
+        name.0.truncate(63);
+        name.0.push(0x2026);
     }
+    name
 }
 
 /// `computeBounds(items)` of nodes: the smallest box holding their own boxes.
@@ -1496,4 +1496,30 @@ pub(crate) fn design_document(value: &js_json::Json) -> R<dom_css_import::Design
             .map(|(index, child)| design_node(child, &format!("styled.children[{index}]")))
             .collect::<Result<Vec<_>, _>>()?,
     })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::text_layer_name;
+
+    /// Names TS `pastePlainText` gives (`packages/core/src/editor/clipboard.ts`, `textLayerName`).
+    #[test]
+    fn pasted_text_is_named_as_in_the_original() {
+        let units = |text: &str| text.encode_utf16().collect::<Vec<u16>>();
+        assert_eq!(text_layer_name("\u{feff}Hi\u{feff}\nyou").0, units("Hi"));
+        assert_eq!(text_layer_name("\u{feff}").0, units(""));
+        assert_eq!(text_layer_name("\u{85}Hi").0, units("\u{85}Hi"));
+    }
+
+    /// The cut falls inside an emoji: its first half stays, as `slice(0, 63)` leaves it.
+    #[test]
+    fn a_long_pasted_name_is_cut_by_utf16_unit() {
+        let units = |text: &str| text.encode_utf16().collect::<Vec<u16>>();
+        let mut cut = units(&"x".repeat(62));
+        cut.extend([0xd83d, 0x2026]);
+        assert_eq!(
+            text_layer_name(&format!("{}\u{1f600}yz", "x".repeat(62))).0,
+            cut
+        );
+    }
 }

@@ -70,11 +70,12 @@ fn require_prop_read(v: &Value, key: &str) -> Res<()> {
     Ok(())
 }
 
+/// What `String.prototype.trim` removes: Unicode's white space without U+0085, and U+FEFF.
 fn is_js_space(c: char) -> bool {
-    c.is_whitespace() || c == '\u{feff}'
+    (c.is_whitespace() && c != '\u{85}') || c == '\u{feff}'
 }
 
-fn js_trim(s: &str) -> &str {
+pub(crate) fn js_trim(s: &str) -> &str {
     s.trim_matches(is_js_space)
 }
 

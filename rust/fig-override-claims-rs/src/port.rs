@@ -43,6 +43,9 @@ fn iterate(v: Option<&Value>, name: &str) -> Res<Vec<Value>> {
     }
 }
 
+/// How V8 names the list `[...(map?.entries ?? [])]` spreads.
+const SPREAD: &str = "((intermediate value) ?? [])";
+
 /// `[...(map?.entries ?? [])]`: arrays, maps, sets and typed arrays have an `entries` method,
 /// which is not iterable.
 fn spread_entries(map: Option<&Value>) -> Res<Vec<Value>> {
@@ -57,11 +60,11 @@ fn spread_entries(map: Option<&Value>) -> Res<Vec<Value>> {
         _ => false,
     };
     if has_method {
-        return Err("TypeError: entries is not iterable".into());
+        return Err(format!("TypeError: {SPREAD} is not iterable"));
     }
     match optional(map, "entries")? {
         None | Some(Value::Null) => Ok(Vec::new()),
-        entries => iterate(entries.as_ref(), "entries"),
+        entries => iterate(entries.as_ref(), SPREAD),
     }
 }
 

@@ -66,8 +66,12 @@ pub fn numeric_variable_binding_scales(
         layout_scale,
         decl_ref,
     );
-    if !out.is_empty() && declaration_scales.is_null() {
-        return Err("TypeError: Cannot read properties of null".into());
+    if declaration_scales.is_null()
+        && let Some(field) = out.keys().next()
+    {
+        return Err(format!(
+            "TypeError: Cannot read properties of null (reading '{field}')"
+        ));
     }
     Ok(Value::Object(out))
 }

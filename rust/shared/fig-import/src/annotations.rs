@@ -91,15 +91,16 @@ fn or_falsy(a: Value, b: Value) -> Value {
     if jsv::truthy(&a) { a } else { b }
 }
 
-/// `list.map(f)`, throwing as V8 does for a value without `map`.
+/// `list.map(f)`, throwing as V8 does for a value without `map`; `source` is the list as the TS spells it.
 fn map_array<T>(
     list: &Value,
+    source: &str,
     f: impl FnMut(&Value) -> Result<T, String>,
 ) -> Result<Vec<T>, String> {
     match jsv::kind(list) {
         Kind::Arr => list.as_array().into_iter().flatten().map(f).collect(),
         Kind::Undefined | Kind::Null => Err(jsv::read_error(Some(list), "map")),
-        _ => Err("TypeError: list.map is not a function".to_owned()),
+        _ => Err(format!("TypeError: {source}.map is not a function")),
     }
 }
 
@@ -121,7 +122,7 @@ pub fn annotation_from_change(change: Value) -> Result<Value, String> {
     let label = or_nullish(jsv::get_value(c, "label")?, json!(""));
     let markdown = or_nullish(jsv::get_value(c, "labelV2")?, json!(""));
     let properties = or_nullish(jsv::get_value(c, "properties")?, json!([]));
-    let names = map_array(&properties, |property| {
+    let names = map_array(&properties, "(change.properties ?? [])", |property| {
         let kind = jsv::get_value(Some(property), "type")?;
         if !jsv::truthy(&kind) || jsv::kind(&kind) != Kind::Str {
             return Ok(None);
@@ -158,10 +159,14 @@ pub fn annotation_to_change(annotation: Value) -> Result<Value, String> {
     } else {
         (first, true)
     };
-    let properties = map_array(&jsv::get_value(a, "properties")?, |kind| {
-        let kiwi = lookup(&PROPERTIES, kind, |(name, _)| name).map(|(_, kiwi)| json!(kiwi));
-        Ok(json!({ "type": kiwi.unwrap_or_else(js::undefined) }))
-    })?;
+    let properties = map_array(
+        &jsv::get_value(a, "properties")?,
+        "annotation.properties",
+        |kind| {
+            let kiwi = lookup(&PROPERTIES, kind, |(name, _)| name).map(|(_, kiwi)| json!(kiwi));
+            Ok(json!({ "type": kiwi.unwrap_or_else(js::undefined) }))
+        },
+    )?;
     let mut change = Map::new();
     change.insert("label".into(), label.clone());
     change.insert("properties".into(), Value::Array(properties));

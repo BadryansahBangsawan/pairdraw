@@ -63,7 +63,7 @@ fn list_of(v: Option<Value>, name: &str) -> Res<Vec<Value>> {
 
 fn visit(record: Option<&Value>, ids: &mut Vec<String>) -> Res<()> {
     let assignments = prop(record, "componentPropAssignments")?;
-    for assignment in list_of(assignments, "assignments")? {
+    for assignment in list_of(assignments, "(assignments ?? [])")? {
         let assignment = defined(&assignment);
         let variable = optional(prop(assignment, "varValue")?.as_ref(), "value")?;
         let guid = match assigned_slot_content(variable.as_ref())? {
@@ -81,7 +81,10 @@ fn visit(record: Option<&Value>, ids: &mut Vec<String>) -> Res<()> {
         }
     }
     let overrides = optional(prop(record, "symbolData")?.as_ref(), "symbolOverrides")?;
-    for nested in list_of(overrides, "symbolOverridesOf(record)")? {
+    for nested in list_of(
+        overrides,
+        "symbolOverridesOf is not a function or its return value",
+    )? {
         visit(defined(&nested), ids)?;
     }
     Ok(())

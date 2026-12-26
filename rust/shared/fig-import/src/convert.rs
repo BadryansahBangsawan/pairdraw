@@ -8,6 +8,7 @@ use scene_graph::scene::coordinate::Placement;
 use serde_json::{Map, Value, json};
 
 use crate::js;
+use crate::plugin_data_keep::js_trim;
 use crate::prototype::Placements;
 use crate::rec::{self, Res, chain, clamp, finite, get, gn, js_max, js_min, list, n, num, truthy};
 use crate::{effects, guides, meta, path_text, plugin_data, prototype, text, variable};
@@ -1288,9 +1289,13 @@ fn variant_prop_specs(nc: &Value) -> Res<Vec<(String, Value)>> {
 
 fn parse_variant_name(name: &str) -> Map<String, Value> {
     let mut values = Map::new();
-    for part in name.split(',').map(str::trim) {
+    for part in name.split(',').map(js_trim) {
         if let Some((key, value)) = part.split_once('=') {
-            values.insert(key.trim().to_owned(), json!(value.trim()));
+            let key = js_trim(key);
+            // `values.__proto__ = text` sets nothing on a plain object.
+            if key != "__proto__" {
+                values.insert(key.to_owned(), json!(js_trim(value)));
+            }
         }
     }
     rec::js_key_order(values)
@@ -1718,4 +1723,23 @@ pub fn node_change_to_props(
         props.insert("measurements".into(), Value::Array(out));
     }
     Ok(props)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::parse_variant_name;
+
+    /// Results of TS `parseVariantName` (`packages/scene-graph/src/variant-name.ts`).
+    #[test]
+    fn variant_names_trim_as_javascript() {
+        for (name, expected) in [
+            ("Size=Large", r#"{"Size":"Large"}"#),
+            ("\u{feff}Size = Large\u{feff}", r#"{"Size":"Large"}"#),
+            ("Size\u{85}=\u{85}Large", "{\"Size\u{85}\":\"\u{85}Large\"}"),
+            ("__proto__=x, Size=L", r#"{"Size":"L"}"#),
+        ] {
+            let values = serde_json::Value::Object(parse_variant_name(name));
+            assert_eq!(values.to_string(), expected, "{name:?}");
+        }
+    }
 }

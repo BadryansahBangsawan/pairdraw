@@ -48,10 +48,15 @@ pub struct ResolvedWebFont {
     pub provider: ProviderId,
 }
 
-/// `normalizedCoverageText`: the distinct characters, sorted.
+/// `normalizedCoverageText`: the distinct characters, sorted by UTF-16 unit as JavaScript's `sort`
+/// does, so an emoji comes before U+E000 to U+FFFF.
 pub fn normalized_coverage_text(text: &str) -> String {
     let mut characters: Vec<char> = text.chars().collect();
-    characters.sort_unstable();
+    characters.sort_unstable_by_key(|character| {
+        let mut units = [0; 2];
+        character.encode_utf16(&mut units);
+        units
+    });
     characters.dedup();
     characters.into_iter().collect()
 }
@@ -592,5 +597,20 @@ impl WebFontFetch for TimeoutTrackingFetch<'_> {
 
     fn set_download_deadline(&mut self, deadline: Option<Instant>) {
         self.inner.set_download_deadline(deadline);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::normalized_coverage_text;
+
+    /// Results of TS `normalizedCoverageText` (`packages/core/src/text/web-font/resolver.ts`).
+    #[test]
+    fn coverage_text_sorts_by_utf16_unit() {
+        assert_eq!(normalized_coverage_text("cab a"), " abc");
+        assert_eq!(
+            normalized_coverage_text("\u{fe0f}\u{1f600}\u{e000}z"),
+            "z\u{1f600}\u{e000}\u{fe0f}"
+        );
     }
 }

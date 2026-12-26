@@ -118,7 +118,7 @@ pub fn instance_bindings(
         let previous = &result[index];
         let mut superseded = match prop(Some(previous), "superseded")? {
             None | Some(Value::Null) => Vec::new(),
-            s => iterate(s.as_ref(), "previous.superseded")?,
+            s => iterate(s.as_ref(), "(previous.superseded ?? [])")?,
         };
         superseded.push(prop(Some(previous), "value")?.unwrap_or_else(js::undefined));
         binding.insert("superseded".into(), Value::Array(superseded));

@@ -48,6 +48,15 @@ fn modifier_display(platform: ShortcutPlatform, modifier: &str) -> Option<&'stat
     }
 }
 
+/// `CTRL` beside `MOD`, which is Ctrl itself off macOS: the key of the system's own.
+pub(crate) fn second_control(platform: ShortcutPlatform) -> Option<&'static str> {
+    match platform {
+        ShortcutPlatform::Mac => None,
+        ShortcutPlatform::Windows => Some("Win"),
+        ShortcutPlatform::Linux => Some("Super"),
+    }
+}
+
 fn key_display(key: &str) -> &str {
     match key {
         "⌫" => "Backspace",
@@ -96,7 +105,11 @@ pub fn format_shortcut(shortcut: Option<&str>, platform: ShortcutPlatform) -> Op
             let separator = if platform.is_mac() { "" } else { "+" };
             let mut pieces: Vec<String> = modifiers
                 .iter()
-                .filter_map(|modifier| modifier_display(platform, modifier).map(str::to_owned))
+                .filter_map(|modifier| match second_control(platform) {
+                    Some(name) if *modifier == "CTRL" && modifiers.contains(&"MOD") => Some(name),
+                    _ => modifier_display(platform, modifier),
+                })
+                .map(str::to_owned)
                 .collect();
             pieces.extend(keys);
             pieces.join(separator)

@@ -1088,7 +1088,7 @@ fn set_up(id: &str) {
     settle();
 }
 
-/// Presses one combination as the sheet prints it (`⌥⇧⌘S`).
+/// Presses one combination as the sheet prints it (`⌥⇧⌘S`, `Ctrl+Alt+Shift+S`).
 fn press_shown(shown: &str) {
     let mut held = NONE;
     let mut rest = shown;
@@ -1103,15 +1103,25 @@ fn press_shown(shown: &str) {
         }
         rest = chars.as_str();
     }
+    while let Some((name, key)) = rest.split_once('+').filter(|(name, _)| !name.is_empty()) {
+        match name {
+            "Ctrl" => held.command = true,
+            "Alt" => held.option = true,
+            "Shift" => held.shift = true,
+            "Super" | "Win" => held.control = true,
+            _ => panic!("which modifier is {name:?} in {shown:?}"),
+        }
+        rest = key;
+    }
     let named = |key, code| press_named(key, code, held);
     match rest {
-        "⌫" => named(Key::Backspace, KeyCode::Backspace),
-        "⌦" => named(Key::Delete, KeyCode::Delete),
-        "↵" | "↩" => named(Key::Return, KeyCode::Enter),
-        "⇥" => named(Key::Tab, KeyCode::Tab),
+        "⌫" | "Backspace" => named(Key::Backspace, KeyCode::Backspace),
+        "⌦" | "Delete" => named(Key::Delete, KeyCode::Delete),
+        "↵" | "↩" | "Enter" => named(Key::Return, KeyCode::Enter),
+        "⇥" | "Tab" => named(Key::Tab, KeyCode::Tab),
         "Esc" => named(Key::Escape, KeyCode::Escape),
-        "⇞" => named(Key::PageUp, KeyCode::PageUp),
-        "⇟" => named(Key::PageDown, KeyCode::PageDown),
+        "⇞" | "PageUp" => named(Key::PageUp, KeyCode::PageUp),
+        "⇟" | "PageDown" => named(Key::PageDown, KeyCode::PageDown),
         "←" => named(Key::LeftArrow, KeyCode::ArrowLeft),
         "→" => named(Key::RightArrow, KeyCode::ArrowRight),
         "↑" => named(Key::UpArrow, KeyCode::ArrowUp),
@@ -1155,10 +1165,6 @@ fn combinations(shortcut: &str) -> Vec<String> {
 }
 
 fn every_key_of_the_sheet_works() {
-    if !MAC {
-        // The combinations below are read in the notation of macOS.
-        return;
-    }
     open(MANY_LAYERS);
     let sections = headless_shell()
         .expect("shell")

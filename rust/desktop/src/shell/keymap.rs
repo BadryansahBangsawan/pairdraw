@@ -7,7 +7,7 @@ use std::rc::Rc;
 use slint::{ComponentHandle as _, Model as _, ModelRc, SharedString, VecModel};
 use ui_commands::{
     KeyCombo, KeyEvent, KeyMap, KeyPlace, KeyRefusal, MenuLabels as _, ShortcutPlatform,
-    ShortcutSheetEntry, format_shortcut, key_commands,
+    ShortcutSheetEntry, format_shortcut, key_commands, normalize_shortcut_token,
 };
 
 use super::alert::{Question, QuestionKind};
@@ -61,10 +61,17 @@ pub(super) fn all_keys(map: &KeyMap, id: &str) -> Option<String> {
     (!keys.is_empty()).then(|| spoken(keys))
 }
 
+/// What stands on the key of a Mac, and of other keyboards.
+const ENTER: &str = if cfg!(target_os = "macos") {
+    "Return"
+} else {
+    "Enter"
+};
+
 /// The keys whose sign no font of the interface has, by what stands on them.
 const WORDS: [(&str, &str); 7] = [
-    ("↩", "Return"),
-    ("↵", "Return"),
+    ("↩", ENTER),
+    ("↵", ENTER),
     ("⇥", "Tab"),
     ("⇞", "Page Up"),
     ("⇟", "Page Down"),
@@ -90,20 +97,24 @@ pub(super) fn in_system_words(keys: &str, platform: ShortcutPlatform) -> String 
         token.push_str(name);
         rest = &rest[sign.len_utf8()..];
     }
-    if token.is_empty() || platform == ShortcutPlatform::Mac {
+    if platform == ShortcutPlatform::Mac {
         return keys.to_owned();
+    }
+    if token.is_empty() {
+        return normalize_shortcut_token(keys);
     }
     token.push_str(rest);
     format_shortcut(Some(&token), platform).unwrap_or_default()
 }
 
-/// The name of a menu item as this system shows it, from its name on a Mac: `Duplicate ⌘D` is `Duplicate Ctrl+D` here.
-/// The flows name the items as they were recorded.
-pub fn item_name_here(name: &str) -> String {
-    match name.rsplit_once(' ') {
-        Some((words, keys)) => format!("{words} {}", in_system_words(keys, shortcut_platform())),
-        None => name.to_owned(),
-    }
+/// `text` with its keys as this system shows them, from how a Mac does: `Duplicate ⌘D` is `Duplicate Ctrl+D` here. The
+/// recordings and the tests name them as a Mac.
+pub fn as_shown_here(text: &str) -> String {
+    let words: Vec<String> = text
+        .split(' ')
+        .map(|word| in_system_words(word, shortcut_platform()))
+        .collect();
+    words.join(" ")
 }
 
 const MODIFIER_SIGNS: [(char, &str); 4] = [
@@ -1004,9 +1015,15 @@ impl Shell {
         let refused = match &key {
             None => native("keyUnknown").to_owned(),
             Some(key) => {
-                let shown = printed(key);
+                // Alone, the Super or Windows key is the desktop's.
+                let desktop = !cfg!(target_os = "macos") && key.control && !key.command;
+                let shown = if desktop {
+                    key.caps(shortcut_platform()).join("+")
+                } else {
+                    printed(key)
+                };
                 let slots = [("keys", shown.as_str())];
-                match key.refusal() {
+                match key.refusal().or(desktop.then_some(KeyRefusal::System)) {
                     Some(KeyRefusal::System) => fill(native("keyOfSystem"), &slots),
                     Some(KeyRefusal::Typing) => fill(native("keyOfTyping"), &slots),
                     None => String::new(),
@@ -1293,6 +1310,7 @@ mod tests {
             ("⌘-", "Ctrl+-"),
             ("⇧'", "Shift+'"),
             ("V", "V"),
+            ("⌫", "Backspace"),
             ("Ctrl+Alt+Enter", "Ctrl+Alt+Enter"),
         ] {
             assert_eq!(in_system_words(mac, ShortcutPlatform::Linux), linux);

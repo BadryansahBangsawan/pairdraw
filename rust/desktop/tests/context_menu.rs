@@ -6,6 +6,7 @@
 mod ctx_shots;
 
 use i_slint_backend_testing::{AccessibleRole, ElementHandle};
+use pairdraw_desktop::shell::keymap::as_shown_here as here;
 use pairdraw_desktop::{
     ContextMenuUi, ContextRowData, MainWindow, Panels, U8, UI5, headless_app, headless_shell,
     headless_window, shell::commands,
@@ -73,8 +74,12 @@ fn expected_rows(rows: &Value) -> Vec<Value> {
             continue;
         }
         let mut row = row.clone();
-        if row.get(1).and_then(Value::as_str) == Some("↵") {
-            row[1] = "Return".into();
+        if let Some(keys) = row.get(1).and_then(Value::as_str) {
+            row[1] = match keys {
+                "↵" if cfg!(target_os = "macos") => "Return".into(),
+                "↵" => "Enter".into(),
+                keys => here(keys).into(),
+            };
         }
         kept.push(row);
     }
@@ -645,7 +650,7 @@ fn states_without_a_shot() {
     let edit = edit.expect("Edit link");
     assert_eq!(shown[edit + 1..edit + 3], ["Open link", "Remove link"]);
     // A screen reader hears the shortcut with the name, as in the browser.
-    let duplicate = ElementHandle::find_by_accessible_label(&*window, "Duplicate ⌘D")
+    let duplicate = ElementHandle::find_by_accessible_label(&*window, &here("Duplicate ⌘D"))
         .find(|row| row.accessible_role() == Some(AccessibleRole::ListItem));
     assert!(duplicate.is_some());
     press_key(Key::Escape);

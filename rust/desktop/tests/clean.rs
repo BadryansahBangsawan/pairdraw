@@ -7,6 +7,7 @@ use std::time::Duration;
 
 use i_slint_backend_testing::{AccessibleRole, ElementHandle, mock_elapsed_time};
 use pairdraw_desktop::menu::{NATIVE_FEATURES, is_removed, native_entries, native_groups};
+use pairdraw_desktop::shell::keymap::as_shown_here as here;
 use pairdraw_desktop::storage::LocalStorage;
 use pairdraw_desktop::{
     MainWindow, Modifiers, Panels, PointerKind, Proto, SH, headless_app, headless_shell,
@@ -169,7 +170,9 @@ fn the_shortcut_sheet_names_no_removed_key() {
         assert!(!entries.iter().any(|entry| entry.id == id), "{id}");
     }
     assert!(
-        !entries.iter().any(|entry| entry.shortcut.contains("⌥⌘\\")),
+        !entries
+            .iter()
+            .any(|entry| entry.shortcut.contains(&here("⌥⌘\\"))),
         "the key of the multiplayer cursors"
     );
     let preview = entries

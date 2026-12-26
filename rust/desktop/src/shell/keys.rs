@@ -205,8 +205,8 @@ pub fn before_key(window: &MainWindow, shell: &RefCell<Shell>, key: &KeyInput) -
     }
     if key.pressed && command && !option && !shift && !control && !listening {
         match letter {
-            // The field's own redo is ⇧⌘Z on macOS; the text editor takes ⌘Y as well.
-            Some('y') if typing && cfg!(target_os = "macos") => {
+            // The field's own redo is ⇧⌘Z, except on Windows; the text editor takes ⌘Y as well.
+            Some('y') if typing && cfg!(not(windows)) => {
                 let press = |text: SharedString| WindowEvent::KeyPressed { text };
                 let release = |text: SharedString| WindowEvent::KeyReleased { text };
                 for event in [
@@ -221,6 +221,31 @@ pub fn before_key(window: &MainWindow, shell: &RefCell<Shell>, key: &KeyInput) -
             }
             _ => {}
         }
+    }
+    // There it is Ctrl+Y, and the text editor takes Ctrl+Shift+Z as well.
+    if cfg!(windows)
+        && key.pressed
+        && typing
+        && !listening
+        && command
+        && shift
+        && !option
+        && !control
+        && letter == Some('z')
+    {
+        for event in [
+            WindowEvent::KeyReleased {
+                text: Key::Shift.into(),
+            },
+            WindowEvent::KeyPressed { text: "y".into() },
+            WindowEvent::KeyReleased { text: "y".into() },
+            WindowEvent::KeyPressed {
+                text: Key::Shift.into(),
+            },
+        ] {
+            window.window().dispatch_event(event);
+        }
+        return true;
     }
     if key.pressed
         && key.types.as_deref() == Some("?")
@@ -642,7 +667,7 @@ fn key_token(keys: &str) -> String {
         "$mod" | "Meta" => "MOD".to_owned(),
         "Control" => "CTRL".to_owned(),
         "Shift" | "Alt" => part.to_uppercase(),
-        "Enter" => "↵".to_owned(),
+        "Enter" => "↩".to_owned(),
         "Tab" => "⇥".to_owned(),
         "Escape" => "Esc".to_owned(),
         "PageUp" => "⇞".to_owned(),
@@ -698,7 +723,7 @@ fn add_other_keys(
             let Some(shown) = format_shortcut(Some(key_token(key).as_str()), platform) else {
                 continue;
             };
-            let listed = row.shortcut.replace('↩', "↵");
+            let listed = row.shortcut.replace('↵', "↩");
             if !listed.split(", ").any(|listed| listed == shown) {
                 row.shortcut = format!("{}, {shown}", row.shortcut);
             }

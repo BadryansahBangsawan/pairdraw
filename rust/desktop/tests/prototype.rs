@@ -539,7 +539,12 @@ fn the_stage_has_the_canvas_to_itself() {
     assert!(idle(), "a prototype that waits for a click runs nothing");
     // Reset and leaving, by the pill's buttons.
     assert!(says("Previewing"));
-    for name in ["Reset", "Leave preview (⌥⌘Return)"] {
+    let leave = if cfg!(target_os = "macos") {
+        "Leave preview (⌥⌘Return)"
+    } else {
+        "Leave preview (Ctrl+Alt+Enter)"
+    };
+    for name in ["Reset", leave] {
         let element = ElementHandle::find_by_accessible_label(&*window, name)
             .find(|element| element.accessible_role() == Some(AccessibleRole::Button));
         click(middle(&element.unwrap_or_else(|| panic!("no {name}"))));

@@ -5,13 +5,13 @@ description: Дерево объектов, поиск по имени и тип
 
 # Просмотр документов
 
-CLI позволяет изучать документы дизайна без запуска редактора. Все команды работают и с открытым настольным приложением — достаточно не указывать файл.
+CLI позволяет изучать документы дизайна без запуска редактора.
 
 ::: tip Установка
 
 ```sh
 npm install -g @pairdraw/cli
-# или
+# or
 bun add -g @pairdraw/cli
 ```
 
@@ -34,10 +34,9 @@ pairdraw info design.fig
 ```sh
 pairdraw fonts design.fig
 pairdraw fonts design.fig --json
-pairdraw fonts --document-id tab-123 --page-id 0:1
 ```
 
-В режиме файла проверяются все страницы документа по шрифтам, доступным на компьютере с CLI, без загрузки онлайн-шрифтов. В режиме приложения проверяются выбранные документ и страница приложения, и загруженные там шрифты могут отличаться от шрифтов компьютера с CLI. Начертания получают статус `available`, `substituted` или `unresolved`; вывод JSON содержит `faithful`, `faces` и `issues`.
+Команда проверяет все страницы документа по шрифтам, доступным на компьютере с CLI, без загрузки онлайн-шрифтов. Начертания получают статус `available`, `substituted` или `unresolved`; вывод JSON содержит `faithful`, `faces` и `issues`.
 
 [Политики шрифтов при экспорте](./exporting#font-substitution-policy) позволяют предупреждать о заменах или отклонять их при растровом экспорте и экспорте в PDF из файла.
 
@@ -87,34 +86,34 @@ pairdraw query design.fig "//FRAME"
 **По типу:**
 
 ```sh
-pairdraw query design.fig "//TEXT"                    # Все текстовые объекты
-pairdraw query design.fig "//COMPONENT"               # Все компоненты
-pairdraw query design.fig "//INSTANCE"                # Все экземпляры
+pairdraw query design.fig "//TEXT"                    # All text nodes
+pairdraw query design.fig "//COMPONENT"               # All components
+pairdraw query design.fig "//INSTANCE"                # All instances
 ```
 
 **По атрибутам:**
 
 ```sh
-pairdraw query design.fig "//FRAME[@width < 300]"                # Фреймы уже 300 пикселей
-pairdraw query design.fig "//*[@cornerRadius > 0]"               # Скруглённые углы
-pairdraw query design.fig "//*[@visible = false]"                # Скрытые объекты
-pairdraw query design.fig "//TEXT[@fontSize >= 24]"              # Крупный текст
-pairdraw query design.fig "//*[@opacity < 1]"                    # Полупрозрачные объекты
+pairdraw query design.fig "//FRAME[@width < 300]"                # Frames under 300px wide
+pairdraw query design.fig "//*[@cornerRadius > 0]"               # Rounded corners
+pairdraw query design.fig "//*[@visible = false]"                # Hidden nodes
+pairdraw query design.fig "//TEXT[@fontSize >= 24]"              # Large text
+pairdraw query design.fig "//*[@opacity < 1]"                    # Semi-transparent nodes
 ```
 
 **По имени и текстовому содержимому:**
 
 ```sh
-pairdraw query design.fig "//TEXT[contains(@name, 'Button')]"    # Имя содержит 'Button'
-pairdraw query design.fig "//TEXT[contains(@text, 'Hello')]"     # Текст содержит 'Hello'
+pairdraw query design.fig "//TEXT[contains(@name, 'Button')]"    # Name contains 'Button'
+pairdraw query design.fig "//TEXT[contains(@text, 'Hello')]"     # Text content contains 'Hello'
 ```
 
 **По иерархии:**
 
 ```sh
-pairdraw query design.fig "//SECTION//TEXT"            # Текст внутри секций
-pairdraw query design.fig "//FRAME/TEXT"               # Непосредственные текстовые потомки фреймов
-pairdraw query design.fig "//COMPONENT_SET//INSTANCE"  # Экземпляры внутри наборов компонентов
+pairdraw query design.fig "//SECTION//TEXT"            # Text inside sections
+pairdraw query design.fig "//FRAME/TEXT"               # Direct text children of frames
+pairdraw query design.fig "//COMPONENT_SET//INSTANCE"  # Instances inside component sets
 ```
 
 ### Доступные атрибуты
@@ -149,7 +148,12 @@ pairdraw node design.fig --id 1:23
 pairdraw pages design.fig
 ```
 
-Команды, работающие с одной страницей — `tree`, `find`, `query`, `analyze overlaps`, `export`, `eval`, `tool call` и команды `diff`, сравнивающие слои, — принимают её как `--page` с именем или `--page-id` с идентификатором из `pairdraw pages`, но не оба сразу. Оба варианта означают одно и то же для файла и для запущенного приложения:
+Команды, работающие с одной страницей — `tree`, `find`, `query`, `analyze overlaps`, `export`, `eval`, `tool call` и команды `diff`, сравнивающие слои, — принимают её как `--page` с именем или `--page-id` с идентификатором из `pairdraw pages`, но не оба сразу. Например:
+
+```sh
+pairdraw tree design.fig --page "Components"
+pairdraw find design.fig --page-id 0:46566 --type TEXT
+```
 
 ## Переменные
 
@@ -159,18 +163,9 @@ pairdraw pages design.fig
 pairdraw variables design.fig
 ```
 
-## Работа с открытым приложением
+## Запущенное приложение
 
-Если настольное приложение запущено, не указывайте файл: CLI подключится по RPC и будет работать с открытым холстом:
-
-```sh
-pairdraw documents list    # список ID открытых документов и страниц
-pairdraw tree              # просмотр активного документа в приложении
-pairdraw tree --document-id tab-123 --page-id 0:1
-pairdraw eval --document-id tab-123 --page-id 0:1 -c "..."
-```
-
-В процессах с агентами сначала вызовите `pairdraw documents list --json`, а затем явно передавайте `--document-id` и `--page-id`, не полагаясь на видимую активную вкладку или страницу. Как открывать, сохранять, переключать и закрывать документы, отменять изменения, менять настройки и вызывать любые инструменты редактора, описано в разделе [Управление приложением](/programmable/cli/app-control).
+Эти команды читают файлы. О работе с документом, открытым в приложении, см. [Управление приложением](/programmable/cli/app-control).
 
 ## Проверка качества
 

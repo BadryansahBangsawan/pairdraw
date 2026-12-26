@@ -16,9 +16,7 @@ Pulsa <kbd>T</kbd> para activar la herramienta Texto y haz clic en el lienzo. Ap
 
 ## Edición directa
 
-Haz doble clic en un objeto de texto existente para entrar en el modo de edición. Un contorno azul alrededor del texto indica el modo de edición. Haz clic fuera del objeto de texto para guardar y salir.
-
-El texto se dibuja directamente en el lienzo; no aparece un campo superpuesto independiente.
+Haz doble clic en un objeto de texto existente para entrar en el modo de edición, o selecciónalo y pulsa <kbd>Enter</kbd>. Haz clic fuera del objeto de texto, o pulsa <kbd>Escape</kbd>, para guardar y salir.
 
 ## Mover el cursor
 
@@ -48,17 +46,17 @@ Aplica formato al texto seleccionado o, si no hay nada seleccionado, cambia el e
 | Cursiva | <kbd>⌘</kbd><kbd>I</kbd> | <kbd>Ctrl</kbd> + <kbd>I</kbd> |
 | Subrayado | <kbd>⌘</kbd><kbd>U</kbd> | <kbd>Ctrl</kbd> + <kbd>U</kbd> |
 
-El tachado se aplica con el botón **S** de la sección **Tipografía** del panel de propiedades (no tiene atajo de teclado: <kbd>⌘</kbd><kbd>S</kbd> es Guardar).
+El tachado no tiene atajo de teclado; usa el botón **S**.
 
-El formato se aplica por carácter. Si escribes entre un tramo en negrita y otro normal, el texto nuevo hereda el estilo del tramo anterior.
+El formato se aplica por carácter.
 
-Los botones **B / I / U / S** de la sección **Tipografía** del panel de propiedades también aplican formato. Los estilos parciales se guardan como intervalos y participan en deshacer y rehacer.
+Los botones **B / I / U / S** están en **Detalles del texto**, en el panel de propiedades. Añade **Detalles del texto** desde el menú **…** del panel si está oculto.
 
 ## Enlaces
 
-El texto puede enlazar a una página web o a una dirección de correo, en el texto entero o en los caracteres seleccionados. Con la capa seleccionada, elige **Añadir enlace** en la sección **Tipografía** del panel de propiedades, en **Texto → Añadir enlace** en la barra de menús o en el menú contextual del lienzo. El editor de enlaces se abre bajo el texto: escribe una dirección — un dominio sin más o `nombre@host` gana su `https://` o `mailto:` — y pulsa <kbd>Enter</kbd> para aplicarlo, o <kbd>Escape</kbd> para cerrar sin cambios. El editor también edita el enlace más adelante y lo elimina.
+El texto puede enlazar a una página web o a una dirección de correo, en el texto entero o en los caracteres seleccionados. Con la capa seleccionada, elige **Añadir enlace** en **Detalles del texto** del panel de propiedades, o en el menú del lienzo. El editor de enlaces se abre bajo el texto: escribe una dirección — un dominio sin más o `nombre@host` gana su `https://` o `mailto:` — y pulsa <kbd>Enter</kbd> para aplicarlo, o <kbd>Escape</kbd> para cerrar sin cambios. El editor también edita el enlace más adelante y lo elimina.
 
-⌘-clic (Ctrl-clic en Windows y Linux) sobre un enlace en el lienzo lo abre, igual que hacer clic en él en la **Vista previa**.
+⌘-clic (Ctrl-clic en Windows y Linux) sobre un enlace en el lienzo lo abre.
 
 ## Operaciones de edición
 
@@ -72,61 +70,64 @@ El texto puede enlazar a una página web o a una dirección de correo, en el tex
 
 ## Redimensionado y truncamiento
 
-El control **Redimensionado** de la sección **Diseño** define cómo el cuadro de texto sigue a su contenido:
+El control **Redimensionado** (**Crecer**, **Ajustar**, **Fijo**) define cómo el cuadro de texto sigue a su contenido:
 
-- **Anchura automática**: el cuadro crece para que cada línea quepa en una sola línea (el autoajuste de anchura y altura de Figma).
-- **Altura automática**: la anchura queda fija y el cuadro crece a lo alto cuando el texto salta de línea.
-- **Fijo**: el cuadro conserva el tamaño que le des.
+- **Anchura automática:** el cuadro crece para que cada línea quepa en una sola línea (el autoajuste de anchura y altura de Figma).
+- **Altura automática:** la anchura queda fija y el cuadro crece a lo alto cuando el texto salta de línea.
+- **Fijo:** el cuadro conserva el tamaño que le des.
 
-**Truncamiento** en la sección **Tipografía** recorta el texto que desborda el cuadro: **Puntos suspensivos finales** añade una elipsis, y **Líneas máximas** limita cuántas líneas se dibujan antes de truncar. Un texto truncado conserva su cuadro dentro de la disposición automática, así que un marco que se ajusta al contenido se dimensiona a ese cuadro en lugar de reducirse a cero.
+**Truncamiento**, en **Detalles del texto**, recorta el texto que desborda el cuadro: **Ending** añade una elipsis, y **Líneas máximas** limita cuántas líneas se dibujan antes de truncar.
 
 ## Selector de fuentes
 
-Abre el selector de fuentes en la sección **Tipografía** del panel de propiedades para cambiar la familia tipográfica. El selector ofrece:
+Abre el selector de fuentes en la sección **Fuente** del panel de propiedades para cambiar la familia tipográfica. El selector ofrece:
 
 - **Filtro de búsqueda:** escribe para acotar la lista de fuentes.
 - **Vista previa:** cada nombre de fuente se dibuja con su propia tipografía.
-- **Desplazamiento virtual:** maneja con eficiencia listas de fuentes grandes.
-- **Desplazamiento a la actual:** la fuente actual aparece resaltada al abrir el selector.
+- **Filtros:** muestra las fuentes del archivo, las del ordenador o las fuentes en línea.
+- **Fuente actual:** aparece marcada con una señal de verificación.
 
 ## Variables de familia tipográfica
 
-Una familia tipográfica puede venir de una variable de texto. En la sección **Tipografía**, elige **Aplicar variable a la familia tipográfica** junto a la familia y escoge una variable cuyo valor sea el nombre de una familia. El texto sigue entonces a la variable: cambiar el modo de la variable o su valor cambia la familia, y el editor carga las fuentes de la nueva familia. Elegir una fuente en el selector desvincula la variable y aplica esa fuente directamente.
+Una familia tipográfica puede venir de una variable de texto. En la sección **Fuente**, elige **Aplicar variable** y escoge una variable cuyo valor sea el nombre de una familia. El texto sigue entonces a la variable: cambiar el modo de la variable o su valor cambia la familia, y el editor carga las fuentes de la nueva familia.
 
 ## Texto sobre una ruta
 
-Las capas de texto sobre ruta importadas de Figma conservan la disposición curva de sus glifos. Puedes editar su texto y su tipografía, redimensionarlas y seleccionarlas, y guardar o exportar el resultado conservando la disposición sobre la ruta. Se trata de soporte para capas de texto sobre ruta ya importadas, no de una herramienta de dibujo para colocar cualquier texto sobre una ruta nueva.
+Las capas de texto sobre ruta importadas de Figma conservan la disposición curva de sus glifos. Se trata de soporte para capas de texto sobre ruta ya importadas, no de una herramienta de dibujo para colocar texto sobre una ruta nueva.
 
 ## Peso de la fuente
 
-Cambia el peso de la fuente en la sección **Tipografía** del panel de propiedades. Los pesos disponibles dependen de la familia elegida (por ejemplo, Regular, Medium, Bold, Black).
+Cambia el peso de la fuente en la sección **Fuente** del panel de propiedades. Los pesos disponibles dependen de la familia elegida (por ejemplo, Regular, Medium, Bold, Black).
 
 ## Fuentes variables
 
-Cuando la fuente del texto es variable, como Inter, la sección **Tipografía** muestra sus ejes (peso, tamaño óptico, anchura y otros que tenga la fuente) con el valor con que se dibuja cada uno. Escribe o arrastra un valor para fijarlo; elegir un peso, una inclinación o una familia devuelve los ejes a los del estilo. El tamaño óptico muestra **Auto** mientras sigue al tamaño de fuente; escribe un valor o elige **Fijo** en su menú para fijarlo, y **Auto** para que vuelva a seguir el tamaño.
+Cuando la fuente del texto es variable, como Inter, **Detalles del texto** muestra sus ejes (peso, tamaño óptico, anchura y otros que tenga la fuente). Escribe o arrastra un valor para fijarlo. El tamaño óptico muestra **Auto** mientras sigue al tamaño de fuente; escribe un valor o elige **Fijo** para mantenerlo.
 
 ## Origen de las fuentes
 
-- **Fuente predeterminada:** Inter se carga automáticamente.
-- **Aplicación de escritorio:** fuentes del sistema más los catálogos activados de Google Fonts, Fontsource, Bunny Fonts y Fontshare.
-- **Navegador:** las fuentes del sistema están disponibles en Chrome y Edge con el permiso de fuentes locales. Los proveedores activados de Fontsource, Bunny Fonts y Fontshare pueden cargar fuentes en línea, sujetos al acceso a la red y a las reglas CORS del navegador; Google Fonts está desactivado en la aplicación web de Pairdraw.
-- **Fuentes descargadas:** la aplicación de escritorio guarda en caché las fuentes descargadas para reutilizarlas en el mismo equipo.
+- **Fuente predeterminada:** Inter viene con la aplicación.
+- **Fuentes del sistema:** las fuentes instaladas en tu ordenador.
+- **Fuentes en línea:** Google Fonts, Fontsource, Bunny Fonts y Fontshare.
 
-Permite el acceso a las fuentes del sistema y elige los proveedores en línea en **Ajustes › Fuentes**, que se abre con el engranaje junto a la familia tipográfica; en la aplicación de escritorio también gestiona las fuentes descargadas y los paquetes de respaldo.
+Activa o desactiva **Descargar las fuentes que faltan**, y elige los proveedores, en **Ajustes → Fuentes**, que se abre con el engranaje de la sección **Fuente**.
 
 ## Fuentes del documento
 
-Suelta un archivo TTF, OTF, WOFF o WOFF2 sobre el lienzo para añadir su familia al propio documento: aparece en el selector de fuentes, viaja dentro del archivo `.fig` y se incluye en las exportaciones web y de Storybook. Las fuentes que lleva el documento no necesitan instalación ni proveedor.
+Suelta un archivo TTF, OTF, WOFF o WOFF2 sobre el lienzo para añadir su familia al propio documento: aparece en el selector de fuentes y viaja dentro del archivo `.fig`. Las fuentes que lleva el documento no necesitan instalación ni proveedor.
 
 ## Fuentes que faltan y sustituciones
 
-Cuando una familia o un estilo solicitado no se puede cargar, Pairdraw muestra un aviso encima del editor en lugar de tratar en silencio el renderizado alternativo como si fuera la tipografía fiel.
+Cuando una familia o un estilo solicitado no se puede cargar, Pairdraw muestra un aviso en lugar de dibujar en silencio una fuente alternativa.
 
-Despliega el aviso para ver cada fuente afectada y su sustituta activa. Usa **Seleccionar capas** para localizar todos los objetos de texto afectados, o **Reintentar fuentes** después de cambiar el acceso a la red, el permiso de fuentes locales o los ajustes de los proveedores. Un estilo puede sintetizarse a partir de otra fuente cargada de la misma familia; una familia que falta recurre a Inter cuando está disponible.
+Despliega el aviso para ver cada fuente afectada y su sustituta activa. Usa **Seleccionar capas** para localizar todos los objetos de texto afectados, **Reemplazar fuentes** para cambiar una fuente por otra disponible, o **Reintentar fuentes** después de cambiar el acceso a la red o los ajustes de los proveedores.
+
+## Reemplazar fuentes
+
+**Reemplazar fuentes** se abre desde el aviso de fuentes que faltan y desde el pie de cualquier menú de familias tipográficas. Lista todas las familias y estilos que usa el documento, con las fuentes que faltan primero y el número de capas de texto que dibujan con cada una. Las que faltan están seleccionadas de forma predeterminada y apuntan a Inter Regular; cualquier fila se puede desmarcar o apuntar a otra familia y estilo.
+
+Al aplicar los reemplazos se cambian todos los lugares donde aparece la fuente de origen (la fuente propia de cada capa de texto, cada rango de caracteres que la sustituye y los estilos de texto) en un solo paso que se puede deshacer. Las demás fuentes conservan sus rangos de caracteres.
 
 ## Consejos
 
-- La lista de fuentes se precarga al arrancar para que el selector se abra sin espera.
-- La entrada por IME (chino, japonés, coreano) está totalmente admitida.
 - El formato de texto enriquecido se conserva al abrir y guardar archivos `.fig`.
 - Consulta [Componentes](./components) para ver cómo funcionan las sustituciones de texto en las instancias.

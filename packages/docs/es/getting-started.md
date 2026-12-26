@@ -1,43 +1,27 @@
 # Primeros pasos
 
-## Versión web
+## Descargar la aplicación de escritorio
 
-Pairdraw también funciona en el navegador, pero no hay una versión alojada: ejecuta la app web desde una copia del repositorio como se describe en [Compilación desde el código fuente](#building-from-source), o [descarga la aplicación de escritorio](/es/download).
+La [página de descargas](/es/download) muestra los archivos de la última versión, con tu propio sistema en primer lugar.
 
-Si quieres crear un producto basado en Pairdraw en lugar de limitarte a la aplicación predeterminada, consulta la sección [Automatización](/programmable/) y la documentación del [Vue SDK](/programmable/sdk/).
+La versión de macOS todavía no está firmada ni notarizada, así que macOS bloquea el primer inicio: haz clic derecho en Pairdraw en Aplicaciones y elige **Abrir**, o permítelo en **Ajustes del Sistema → Privacidad y seguridad**. Cada versión incluye un archivo `SHA256SUMS` para comprobar las descargas.
 
-## Aplicación de escritorio
-
-La [página de descargas](/es/download) muestra los archivos de la última versión. Pairdraw 0.18.0 se publica para macOS con Apple Silicon:
-
-| Plataforma            | Archivo                   |
-| --------------------- | ------------------------- |
-| macOS (Apple Silicon) | `.dmg` / `.zip` (aarch64) |
-
-Windows, Linux y los Mac con Intel aún no tienen versión preparada; compílala desde el código fuente como se describe más abajo. La versión de macOS todavía no está firmada ni notarizada, así que macOS bloquea el primer inicio: haz clic derecho en Pairdraw en Aplicaciones y elige **Abrir**, o permítelo en **Ajustes del Sistema → Privacidad y seguridad**. Cada versión incluye un archivo `SHA256SUMS` para comprobar las descargas.
-
-Para buscar una versión más reciente de la aplicación de escritorio, elige **Check for Updates…** en el menú **Help** en Windows y Linux, o en el menú de la aplicación en macOS. La opción **About** de al lado muestra la versión instalada. Solo una versión publicada que indique un canal de actualizaciones busca actualizaciones, y solo cuando eliges esa opción; una versión compilada desde el código fuente indica que las actualizaciones no están configuradas. Pairdraw 0.18.0 no indica ningún canal de actualizaciones, así que instala la siguiente versión a mano desde la página de descargas.
+El elemento **About**, en el menú de la aplicación en macOS, muestra la versión instalada. Instala una versión más reciente desde la página de descargas.
 
 ## Requisitos del sistema {#system-requirements}
 
-Pairdraw dibuja con CanvasKit sobre WebGL y usa funciones recientes de la plataforma web, por lo que necesita un motor de navegador actual. La versión web admite Chrome 111, Edge 111, Firefox 128 y Safari 16.4 o posteriores; los navegadores basados en Chromium, como Brave u Opera, siguen la versión de Chrome en la que se basan. La aplicación de escritorio dibuja en el WebView del sistema, así que el mínimo depende del motor del sistema operativo:
-
-| Plataforma | Requisito                                                                                                                   |
-| ---------- | --------------------------------------------------------------------------------------------------------------------------- |
-| macOS      | macOS 13 Ventura o posterior con las actualizaciones actuales de Safari instaladas (Safari 16.4 se incluyó con macOS 13.3). |
-| Windows    | Windows 10 o posterior con el runtime Evergreen de Microsoft Edge WebView2, que se actualiza solo.                          |
-| Linux      | WebKitGTK 2.40 o posterior (`webkit2gtk-4.1`).                                                                              |
-
-Si el motor es demasiado antiguo, Pairdraw muestra qué debes actualizar en lugar de una ventana en blanco. Si ves ese aviso en un sistema que cumple los requisitos, usa su enlace «Report a problem», que rellena de antemano los datos del navegador y del motor.
+| Plataforma | Requisito                    |
+| ---------- | ---------------------------- |
+| macOS      | macOS 13 Ventura o posterior |
 
 ## Compilación desde el código fuente {#building-from-source}
 
 ### Requisitos
 
-- [Bun](https://bun.sh/) como runtime y package manager;
-- [Rust](https://rustup.rs/) solo para la aplicación Tauri.
+- [Bun](https://bun.sh/) (gestor de paquetes y runtime)
+- [Rust](https://rustup.rs/) (solo para la aplicación de escritorio)
 
-### Instalación
+## Instalación
 
 ```sh
 git clone https://github.com/BadryansahBangsawan/pairdraw.git
@@ -45,71 +29,36 @@ cd pairdraw
 bun install
 ```
 
-### Servidor de desarrollo
+## Servidor de desarrollo
 
 ```sh
 bun run dev
 ```
 
-El editor estará disponible en `http://localhost:1420`.
+Abre el editor web, de cuyo código sale el SDK de Vue, en `http://localhost:1420`.
 
-### Comandos
+## Comandos disponibles
 
-| Comando                         | Finalidad                                                                             |
-| ------------------------------- | ------------------------------------------------------------------------------------- |
-| `bun run dev`                   | Inicia el servidor de desarrollo con HMR                                              |
-| `bun run build`                 | Genera la versión de producción                                                       |
-| `bun run check`                 | Ejecuta oxlint y comprueba los tipos con TypeScript 7                                 |
-| `bun run test`                  | Ejecuta las pruebas E2E y de regresión visual con Playwright                          |
-| `bun run test:update`           | Actualiza las capturas de referencia                                                  |
-| `bun run test:unit`             | Ejecuta las pruebas unitarias con bun:test                                            |
-| `bun run docs:dev`              | Inicia el servidor de desarrollo de la documentación                                  |
-| `bun run docs:build`            | Genera rápidamente la documentación para verificarla en local                         |
-| `bun run docs:build:production` | Genera la documentación completa para su publicación, incluidos los archivos para LLM |
+| Comando                         | Descripción                                                              |
+| ------------------------------- | ------------------------------------------------------------------------ |
+| `bun run dev`                   | Servidor de desarrollo con HMR                                           |
+| `bun run build`                 | Versión de producción                                                    |
+| `bun run check`                 | Lint (oxlint) y comprobación de tipos (TypeScript 7)                     |
+| `bun run test`                  | Regresión visual E2E (Playwright)                                        |
+| `bun run test:update`           | Regenerar las capturas de referencia                                     |
+| `bun run test:unit`             | Pruebas unitarias (bun:test)                                             |
+| `bun run docs:dev`              | Servidor de desarrollo de la documentación                               |
+| `bun run docs:build`            | Generar la documentación en local (compilación rápida de validación)     |
+| `bun run docs:build:production` | Generar la documentación para publicarla, incluidos los archivos para LLM |
 
-## Aplicación Tauri
+## Aplicación de escritorio
 
-Para compilar la aplicación Tauri se necesitan Rust y los componentes del sistema correspondientes a cada plataforma.
-
-### macOS
+La aplicación de escritorio está escrita en Rust, con una interfaz Slint y dibujo con Skia nativo; su código fuente está en `rust/`. Se compila contra una copia de rust-skia en `rust/target/skia-src`, que un clon recién hecho no tiene.
 
 ```sh
-xcode-select --install
-cargo install tauri-cli --version "^2"
-bun run tauri dev
+cargo test --release --manifest-path rust/desktop/Cargo.toml   # Tests
+bun run generate:icons --target desktop                        # App icons, needed once
+sh rust/desktop/packaging/macos/bundle.sh <built program> <folder>
 ```
 
-### Windows
-
-1. Instala [Rust](https://rustup.rs/) con el toolchain `stable-msvc`:
-   ```sh
-   rustup default stable-msvc
-   ```
-2. Instala [Visual Studio Build Tools](https://visualstudio.microsoft.com/visual-cpp-build-tools/) y selecciona el workload **Desktop development with C++**.
-3. WebView2 ya está incluido en Windows 10 a partir de la versión 1803 y en Windows 11.
-4. Ejecuta:
-   ```sh
-   bun run tauri dev
-   ```
-
-### Linux
-
-En Debian o Ubuntu, instala las dependencias del sistema:
-
-```sh
-sudo apt install libwebkit2gtk-4.1-dev build-essential curl wget file \
-  libxdo-dev libssl-dev libayatana-appindicator3-dev librsvg2-dev
-```
-
-Después, ejecuta:
-
-```sh
-bun run tauri dev
-```
-
-### Generar un paquete de instalación
-
-```sh
-bun run tauri build                                    # Plataforma actual
-bun run tauri build --target universal-apple-darwin    # Universal Binary para macOS
-```
+El último comando coloca un programa compilado en **Pairdraw Native.app** dentro de `<folder>`, con una firma ad hoc.

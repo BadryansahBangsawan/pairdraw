@@ -21,11 +21,11 @@ Dodawaj kolejne punkty, aby budować ścieżkę segment po segmencie. Linia podg
 
 ## Zamknięta ścieżka
 
-Kliknij pierwszy punkt ścieżki, aby ją zamknąć. Zamknięta ścieżka może mieć wypełnienie.
+Kliknij pierwszy punkt ścieżki, aby ją zamknąć. Zamknięta ścieżka może mieć wypełnienie. Wraca wtedy narzędzie Przesuń.
 
 ## Otwarta ścieżka
 
-Naciśnij <kbd>Escape</kbd>, aby zakończyć ścieżkę bez zamykania. Otwarta ścieżka jest wyświetlana tylko jako obrys — nie ma wypełnienia.
+Naciśnij <kbd>Enter</kbd> lub <kbd>Escape</kbd>, aby zatwierdzić bieżącą ścieżkę jako otwartą. Przełączenie na inne narzędzie też ją kończy. Otwarte ścieżki nie mają wypełnienia.
 
 ## Sieci wektorowe
 
@@ -41,24 +41,16 @@ Naciśnij <kbd>⇧</kbd><kbd>P</kbd> albo wybierz Ołówek z menu narzędzia Pi�
 - Pociągnięcie trafia do ramki, która mieści je w całości, a w przeciwnym razie na stronę.
 - Nowe pociągnięcia kontrastują z tym, na czym są rysowane. Zmień obrys ostatniego narysowanego, a ołówek zachowa ten styl.
 
-## Edycja istniejącej ścieżki
-
-Przy aktywnym Piórze:
-
-- kliknij punkt końcowy otwartej ścieżki, aby kontynuować rysowanie;
-- kliknij segment, aby dodać punkt;
-- przytrzymaj <kbd>Option</kbd> albo <kbd>Alt</kbd> i kliknij punkt, aby go usunąć, jeśli pozwala na to topologia.
-
 ## Skróty klawiaturowe
 
 | Działanie | macOS | Windows / Linux |
 |-----------|-------|-----------------|
 | Pióro | <kbd>P</kbd> | <kbd>P</kbd> |
 | Ołówek | <kbd>⇧</kbd><kbd>P</kbd> | <kbd>Shift</kbd> + <kbd>P</kbd> |
-| Zakończ otwartą ścieżkę | <kbd>Escape</kbd> | <kbd>Escape</kbd> |
+| Zakończ otwartą ścieżkę | <kbd>Enter</kbd> lub <kbd>Escape</kbd> | <kbd>Enter</kbd> lub <kbd>Escape</kbd> |
 
 ## Wskazówki
 
-- Linia podglądu zawsze zaczyna się w ostatnim dodanym punkcie — nie przeskakuje do (0,0).
+- Podczas przeciągania przytrzymaj <kbd>⌘</kbd>/<kbd>Ctrl</kbd>, aby uchwyty pozostały w jednej linii, lub <kbd>Option</kbd>/<kbd>Alt</kbd>, aby przesuwać jeden uchwyt osobno.
 - Im dalej przeciągniesz wskaźnik podczas tworzenia punktu krzywej, tym dłuższe będą uchwyty Béziera.
 - Po utworzeniu ścieżki dostosuj jej wypełnienie, obrys i efekty w panelu właściwości.

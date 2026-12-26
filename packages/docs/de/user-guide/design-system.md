@@ -13,7 +13,7 @@ Dieses Tutorial baut ein kleines Designsystem von Grund auf: Farb- und Größent
 
 Token sind Variablen, die jede Komponente liest. So ändert sich ein Theme an einer einzigen Stelle.
 
-1. Öffnen Sie **Ansicht → Variablen…**.
+1. Öffnen Sie **Ansicht → Variablen…** und schalten Sie in dessen Menü **⋯** die **Details** ein.
 2. Klicken Sie auf **+** neben **Sammlungen** und nennen Sie die Sammlung `Theme`. Benennen Sie ihren ersten Modus in `Light` um, klicken Sie dann auf **+** neben **Modi** und nennen Sie den neuen Modus `Dark`.
 3. Klicken Sie auf **Variable erstellen**, wählen Sie **Farbe** und legen Sie diese Variablen mit einem Wert pro Modus an. Ein Schrägstrich im Namen gruppiert Variablen, `color/primary` erscheint also als *primary* unter *color*.
 
@@ -65,18 +65,7 @@ Die Slot-Einstellungen beschreiben einen Slot, begrenzen, wie viele Ebenen er au
 
 ## 5. Wie es weitergeht
 
-- **Als Bibliothek veröffentlichen.** Öffnen Sie **Elemente → Bibliotheken verwalten → Bibliothek veröffentlichen**, damit andere Dateien Button und Card verwenden und Aktualisierungen übernehmen können, wenn Sie sie ändern ([Komponentenbibliotheken](./components#component-libraries)).
+- **Als Bibliothek veröffentlichen.** Öffnen Sie **Elemente → Bibliotheken verwalten → Bibliothek veröffentlichen**, damit andere Dateien auf diesem Computer Button und Card verwenden und Aktualisierungen übernehmen können, wenn Sie sie ändern ([Komponentenbibliotheken](./components#component-libraries)).
 - **Die Token an den Code übergeben.** `pairdraw tokens design-system.fig` gibt die Variablen als CSS Custom Properties aus, `--format tailwind` als Tailwind-v4-Theme und `--format dtcg --out tokens/` als W3C-Design-Token-Dateien. Der HTML-Export schreibt gebundene Werte als `var()`-Verweise auf dieselben Properties ([Exportieren](./exporting)).
 - **Prüfen.** [Designs prüfen](/user-guide/checking-designs) und `pairdraw lint design-system.fig --fix -o fixed.fig` finden Farben, die einem Token entsprechen, aber nicht daran gebunden sind, und binden sie.
 - **Änderungen verfolgen.** Legen Sie die Datei in Git ab und prüfen Sie Änderungen mit [`pairdraw diff files`](/de/programmable/cli/git).
-
-## Das Beispiel per Skript erstellen
-
-Die Beispieldatei wird von diesem Skript erzeugt, das dieselbe [Figma-kompatible Plugin-API](/de/programmable/cli/scripting) wie `pairdraw eval` verwendet. Führen Sie es aus, um die Datei selbst zu erstellen, oder ändern Sie es, um eigene Token auszuprobieren:
-
-```sh
-echo '{"children":[]}' > empty.pen
-pairdraw eval empty.pen --stdin -o design-system.fig < design-system.js
-```
-
-<<< @/public/examples/design-system.js

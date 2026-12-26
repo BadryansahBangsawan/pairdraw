@@ -7,7 +7,7 @@ description: Exportar el contenido de un documento a imágenes, PDF, PowerPoint,
 
 Exporta diseños desde el terminal: imágenes raster, vectores, PDF, PowerPoint editable, diagramas de draw.io, subconjuntos `.fig`, código JSX, HTML, historias de Storybook o un vídeo de un prototipo.
 
-La aplicación de las compilaciones de Pairdraw ya no ofrece la exportación a PowerPoint ni a draw.io; la CLI sigue escribiendo ambos formatos.
+Las exportaciones a PowerPoint, draw.io, Storybook y vídeo solo las escribe la CLI.
 
 ## Exportar imágenes
 
@@ -33,8 +33,6 @@ Opciones:
 - `--page`: nombre de la página, o `--page-id`: ID de la página
 - `--node`: ID de un objeto concreto
 
-SVG conserva la geometría vectorial y resulta útil para iconos, revisión y edición posterior.
-
 ## Exportar vídeo {#video-export}
 
 Graba el prototipo de la página como vídeo: se reproduce desde un marco de nivel superior, sigue cada interacción «Después de un retraso» y su transición Disolver o Smart animate con su propio reloj en vez de en tiempo real, y escribe todos los fotogramas, así que el clip es igual en cada ejecución.
@@ -42,11 +40,10 @@ Graba el prototipo de la página como vídeo: se reproduce desde un marco de niv
 ```sh
 pairdraw export flow.fig -f gif --start "Hero 1"                 # flow.gif beside the file
 pairdraw export flow.fig -f mp4 --start "Hero 1" -o hero.mp4     # needs ffmpeg from a file
-pairdraw export -f mp4 --start "Hero 1" -o hero.mp4              # the running app encodes it
 pairdraw export app.fig -f gif --click 1.5:"Buy button" --click 3:Close
 ```
 
-- `--start` — nombre o ID del marco de nivel superior desde el que reproducir (predeterminado: el marco seleccionado o el primero de la página)
+- `--start` — nombre o ID del marco de nivel superior desde el que reproducir (predeterminado: el primer marco de la página)
 - `--fps` — fotogramas por segundo (predeterminado: `30`, o `15` para GIF, que reproduce como máximo `50`)
 - `-s` — tamaño del marco inicial en el vídeo (predeterminado: `1`); `--max-edge` — el lado más largo en píxeles (predeterminado: `1920`; un GIF como máximo `960`)
 - `--max-duration` — segundos máximos que puede durar el clip (predeterminado: `30`, como máximo `120`)
@@ -55,7 +52,7 @@ pairdraw export app.fig -f gif --click 1.5:"Buy button" --click 3:Close
 
 El clip termina cuando la reproducción vuelve al marco inicial (un GIF se repite), cuando no pasa nada más o al llegar a `--max-duration`; el comando imprime cada paso que grabó. Un marco posterior de otra forma se centra en el color de la página; una superposición aparece sobre su marco tras un velo.
 
-GIF funciona en todas partes. MP4 (H.264) y WebM (VP9) los codifica la aplicación en ejecución con WebCodecs; desde un archivo, la CLI los codifica con `ffmpeg` cuando está en el PATH con `libx264` y `libvpx-vp9`, y si no, indica qué formatos funcionan. Define `PAIRDRAW_FFMPEG` para indicar otro binario de ffmpeg; un valor vacío o solo con espacios recurre a `ffmpeg` del PATH. Los agentes graban el mismo vídeo con la herramienta MCP `export_video`.
+GIF funciona en todas partes. MP4 (H.264) y WebM (VP9) necesitan `ffmpeg` en el PATH con `libx264` y `libvpx-vp9`; sin él, el comando indica qué formatos funcionan. Define `PAIRDRAW_FFMPEG` para indicar otro binario de ffmpeg; un valor vacío o solo con espacios recurre a `ffmpeg` del PATH.
 
 ## Política de sustitución de fuentes {#font-substitution-policy}
 
@@ -76,7 +73,7 @@ Ejecuta antes [`pairdraw fonts`](./inspecting#font-diagnostics) para inspecciona
 
 `convert` carga las fuentes de los archivos `.pen`, draw.io y Mermaid, que guardan la intención de la disposición en lugar de los tamaños: los vuelve a maquetar con su texto medido en sus propias fuentes antes de escribir, así que `strict` lo detiene antes de que se escriba nada. Un diagrama de flujo de Mermaid (`.mmd` o `.mermaid`) se maqueta al leerlo, con su texto medido en las fuentes con que se dibuja.
 
-Esta política no se aplica a las exportaciones desde la aplicación en ejecución ni a las exportaciones SVG, PowerPoint, JSX, HTML y `.fig`. Comprueba la resolución de las fuentes, no la equivalencia visual completa con Figma.
+Esta política no se aplica a las exportaciones SVG, PowerPoint, JSX, HTML y `.fig`. Comprueba la resolución de las fuentes, no la equivalencia visual completa con Figma.
 
 ## Exportar JSX
 
@@ -154,7 +151,7 @@ El modo predeterminado de cada colección va en `:root`. Cada uno de los demás 
 
 `--format tailwind` coloca en `@theme` los tokens con un espacio de nombres de Tailwind v4 (`--color-*`, `--spacing-*`, `--radius-*`, `--text-*`, …), para que funcionen `bg-primary` y `rounded-card`, y añade un `@custom-variant` por modo, para que `dark:bg-surface` siga la misma condición. Importa el archivo después de `@import "tailwindcss";`. Los nombres salen de la sintaxis de código de la variable cuando nombra una propiedad personalizada (`--x` o `var(--x)`); si no, de su nombre y su tipo: `Blue/500` como color es `--color-blue-500`.
 
-Los tokens que no se pueden escribir, como las variables booleanas o una condición que no es un selector ni una consulta, se enumeran en stderr y se omiten. El comando funciona en el modo archivo y con la aplicación en ejecución.
+Los tokens que no se pueden escribir, como las variables booleanas o una condición que no es un selector ni una consulta, se enumeran en stderr y se omiten.
 
 ### Tokens de diseño del W3C
 
@@ -262,23 +259,6 @@ Sus historias renderizan el componente, y una función play hace clic en el cont
 
 Las historias incluyen entradas `parameters.design` para [`@storybook/addon-designs`](https://github.com/storybookjs/addon-designs):
 
-- **Pairdraw**: cuando la ruta del documento está dentro del directorio actual, un [enlace `pairdraw://`](../index#url-scheme) que abre el documento en la aplicación de escritorio y selecciona la variante, o su conjunto de componentes cuando otra capa comparte el nombre de la variante. El esquema direcciona las capas por nombre, así que una historia cuyos nombres de variante y de componente comparten otras capas no recibe enlace.
 - **Design**: un PNG a 2× de la variante, escrito en `<Name>.design/` junto a la historia y referenciado con `new URL(…, import.meta.url)`, de modo que Vite lo empaqueta. Copia el parámetro a la historia de tu propio componente para comparar la implementación con el diseño. `--no-design-images` omite el renderizado; la sustitución de fuentes sigue `--font-policy`, como en la exportación raster.
 
 `-o` indica el directorio de salida. Allí, un manifiesto `.pairdraw-stories.json` registra qué documento, como ruta relativa al directorio de salida, y qué página generó cada historia e imagen de diseño; súbelo al repositorio junto con las historias. Una exportación reemplaza los archivos que generó antes una exportación del mismo documento, incluidos los de componentes eliminados o renombrados desde entonces; con `--page`, solo los de esa página. Antes de cambiar nada, se niega a sobrescribir cualquier otro archivo: una historia escrita a mano, la de otro documento o una imagen suelta. Una exportación de una sola página cuyos nombres de archivo han pasado a historias de otra página pide una exportación completa. Sin el manifiesto, las historias existentes se consideran ajenas, así que elimínalas antes de volver a exportar. `--watch` mantiene el comando en ejecución y reexporta cada vez que se guarda el documento, de modo que la recarga en caliente de Storybook sigue al diseño; un guardado que no se puede leer se notifica y la vigilancia continúa. Un `--page` inexistente o una sustitución con `--font-policy strict` sí terminan el comando.
-
-## Modo con la aplicación en ejecución
-
-Omite el archivo para exportar desde la aplicación en ejecución:
-
-```sh
-pairdraw export -f png                       # export the selection in the active document
-pairdraw export --page "Components" -f png   # export every layer of a page
-pairdraw export --node 1:23 -f png           # export one layer, on any page
-```
-
-`--page` toma el nombre de una página y `--page-id` el ID de una página de `pairdraw documents list`; ambas exportan esa página sin cambiar la aplicación a ella. Añade `--document-id` para exportar desde un documento distinto del activo.
-
-Este modo admite PNG, JPG, WEBP, SVG y PDF. Las exportaciones a PowerPoint, JSX, HTML, Storybook y `.fig` requieren un archivo como argumento. La exportación de miniaturas en modo archivo aún no es compatible.
-
-Consulta `pairdraw export --help` para ver los formatos y opciones disponibles en la versión instalada.

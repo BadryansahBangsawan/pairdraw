@@ -101,16 +101,6 @@ Skrypt `.fig` ładuje każdą stronę przed uruchomieniem, co przy pliku z dzies
 pairdraw eval design.fig --page "Components" -c "return figma.currentPage.children.length"
 ```
 
-## Praca z uruchomioną aplikacją
-
-Pomiń ścieżkę pliku, aby wykonać skrypt na dokumencie otwartym w aplikacji na komputer:
-
-```sh
-pairdraw eval -c "return figma.currentPage.name"
-```
-
-Aplikacja na komputer musi być uruchomiona i mieć otwarty dokument.
-
 ## Wyjście
 
 Gdy wyjście nie jest terminalem, domyślnie ma format JSON. `--json` wymusza wyjście JSON:
@@ -123,7 +113,7 @@ pairdraw eval design.fig -c "return figma.currentPage.children.map((n) => n.name
 
 ## API `pairdraw`
 
-Oprócz `figma` skrypty otrzymują `pairdraw`: to, co Pairdraw dodaje do Figma Plugin API, w tym samym stylu. Ten sam obiekt globalny jest dostępny w narzędziu `eval` i w automatyzacji uruchomionej aplikacji.
+Oprócz `figma` skrypty otrzymują `pairdraw`: to, co Pairdraw dodaje do Figma Plugin API, w tym samym stylu.
 
 Główny komponent lub zestaw komponentów może [działać jak kontrolka Reka UI](/pl/user-guide/components#behaviours-and-preview). Powiąż go według nazw jego własnych właściwości i slotów:
 
@@ -266,7 +256,7 @@ Typowe właściwości obiektów można odczytywać i zapisywać przez pośrednik
 - `figma.mixed`
 - `figma.util.rgb(color)`, `figma.util.rgba(color, alphaOverride?)` i `figma.util.solidPaint(color, overrides?)` odczytują kolor zapisany szesnastkowo lub jako ciąg CSS (`rgb()`, `hsl()`, `lab()`, `oklab()`, `oklch()`, `color(display-p3 …)` albo nazwa), przycięty do sRGB, albo obiekt `{ r, g, b, a? }` z kanałami od 0 do 1; `solidPaint` bierze kolor i krycie z `color`, a pozostałe właściwości z `overrides`, na przykład z istniejącej farby
 - `figma.createImage(data)` przyjmuje PNG, JPEG lub GIF o boku do 4096 pikseli i zwraca `Image` z Figmy: jego `hash`, `getBytesAsync()` i `getSizeAsync()`; `figma.getImageByHash(hash)` zwraca zapisany obraz
-- `figma.createImageAsync(url)` wczytuje adres `http(s)://` albo URI data. Aplikacja na komputer pobiera go przez natywne proxy, tak jak Figma pobiera przez swoje serwery; w przeglądarce host obrazu musi zezwalać na żądania z innych domen
+- `figma.createImageAsync(url)` wczytuje adres `http(s)://` albo URI data.
 - `figma.loadFontAsync(fontName)` wczytuje czcionkę, aby tekst był nią mierzony i rysowany; rodzina podana bez stylu wczytuje wszystkie swoje style, a rodzina zmienna także nazwane style. Czcionka, której nie da się wczytać, kończy się odrzuceniem z komunikatem Figmy `The font "Family Style" could not be loaded`
 - Tak jak w Figmie zmiana, która ponownie rozmieszcza tekst, zgłasza `Cannot write to node with unloaded font`, dopóki nie zostaną wczytane wszystkie czcionki używane przez tekst: `characters`, `insertCharacters`, `deleteCharacters`, `fontSize`, odstępy, wielkość liter, dekoracja, wyrównanie, `textAutoResize`, obcinanie i odpowiadające im metody `setRange…`. Nowy `fontName` również trzeba wczytać, ale zastępuje on czcionkę tekstu, więc tekst w brakującej czcionce może przyjąć wczytaną. Farby, linki, rozmiar i przekształcenia nie wymagają czcionki
 - `figma.getFontFamilyVariationAxes(family)` wymienia tagi osi rodziny zmiennej albo zwraca `null` dla statycznej; w przeciwieństwie do Figmy rodzinę trzeba najpierw wczytać

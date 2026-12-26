@@ -9,16 +9,16 @@ Les variables stockent des tokens de design réutilisables, comme des couleurs, 
 
 ## Ouvrir la boîte de dialogue des variables
 
-Ouvrez-la depuis **Affichage → Variables…**, en recherchant « Variables » dans la palette de commandes ou, lorsqu’aucun objet n’est sélectionné, depuis la section Variables de l’onglet **Design**. **Développer**, dans le coin de la boîte de dialogue, lui donne la majeure partie de la fenêtre.
+Ouvrez-la depuis **Affichage → Variables…**, depuis l’onglet **Variables** du panneau de gauche, en recherchant « Variables » avec <kbd>⌘</kbd><kbd>K</kbd> (<kbd>Ctrl</kbd> + <kbd>K</kbd>) ou, quand aucun calque n’est sélectionné, depuis **Variables** dans le panneau des propriétés. Le menu **⋯** (**Plus pour les variables**) propose **Développer**, qui donne à la boîte de dialogue la majeure partie de la fenêtre.
 
-La boîte de dialogue liste à gauche les variables de la collection active, modifie à droite la variable sélectionnée ou la collection, et affiche en dessous la feuille de style qu’elles produisent. Dans une fenêtre étroite ou sur téléphone, elle n’affiche qu’un mode à la fois, et une variable, les paramètres de la collection ou la feuille de style s’ouvrent par-dessus la liste avec un bouton de retour.
+La boîte de dialogue liste les variables de la collection active. Activez **Détails** dans le menu **⋯** pour modifier à droite la variable sélectionnée ou la collection et voir en dessous la feuille de style qu’elles produisent. Dans une fenêtre étroite, elle n’affiche qu’un mode à la fois.
 
 ## Collections
 
-Les variables sont organisées en collections. Dans une boîte de dialogue large, elles sont listées dans une barre latérale avec le nombre de variables de chacune ; plus étroite, elles s’affichent sous forme d’onglets, ou d’un menu sur un téléphone.
+Les variables sont organisées en collections. Dans une boîte de dialogue large, elles sont listées dans une barre latérale avec le nombre de variables de chacune ; dans une boîte plus étroite, elles quittent la barre latérale.
 
 - **Changer de collection :** cliquez dessus dans la barre latérale ou sur son onglet
-- **Créer une collection :** cliquez sur **+** à côté de **Collections**, ou sur le bouton en forme de dossier dans la barre d’outils (**Créer une collection**)
+- **Créer une collection :** cliquez sur **+** à côté de **Collections**
 - **Renommer ou supprimer :** sans variable sélectionnée, la partie droite modifie la collection : changez son nom, ou supprimez-la depuis le menu **⋯** à côté du nom (**Supprimer la collection**)
 - **Attribut de bascule :** l’attribut qui active les modes activés manuellement, `data-theme` par défaut pour une collection nommée Theme ; saisissez un autre nom, comme `data-color-scheme`, pour correspondre à un code existant
 
@@ -61,13 +61,11 @@ Le résultat suit les modes de variables de chaque calque et met à jour les cal
 
 Dans la feuille de style, une formule numérique s’écrit sous forme de `calc()` sur les variables qu’elle utilise, par exemple `calc(var(--spacing-md) * 2 - var(--spacing-base))`, et est déclarée de nouveau dans chaque mode qui change l’une d’elles. Les formules qui utilisent `if()`, du texte ou des valeurs vrai/faux n’ont pas de forme CSS et sont omises de la feuille de style. Une **Expression CSS** remplace la valeur dans le CSS seulement. Les fichiers de design tokens contiennent le résultat de chaque formule, avec la formule sous `$extensions`. Les formules survivent au copier-coller, au partage, à l’annulation et aux enregistrements `.fig`, et les expressions de couleur et d’opacité de Figma conservent leurs références de variables.
 
-### Liste des variables {#variable-list}
-
 Les variables sont regroupées selon les dossiers de leurs noms (`Brand/Primary` apparaît comme *Primary* sous *Brand*), avec leur nom CSS et une valeur par mode.
 
 - **Créer une variable :** cliquez sur **Créer une variable** (ou sur **+**) et choisissez un type ; la nouvelle variable s’ouvre pour modification
 - **Sélectionner :** cliquez sur une ligne, ou déplacez-vous avec les flèches et appuyez sur Entrée. Maj-clic sélectionne une plage, et Cmd-clic (Ctrl-clic sous Windows et Linux) ajoute ou retire une ligne
-- **Filtrer :** saisissez du texte dans la barre de recherche pour filtrer par nom, nom CSS, description ou valeur, comme `--color-brand`, une couleur hexadécimale ou la variable visée par un alias, en tolérant les fautes de frappe comme la palette de commandes ; cliquez sur un groupe dans la barre latérale pour n’afficher que ce groupe et ceux qu’il contient, ou utilisez le bouton de filtre (**Filtrer par type**) pour n’afficher que certains types
+- **Filtrer :** saisissez du texte dans la barre de recherche pour filtrer par nom, nom CSS, description ou valeur, comme `--color-brand`, une couleur hexadécimale ou la variable visée par un alias, en tolérant les fautes de frappe comme la palette de commandes ; cliquez sur un groupe dans la barre latérale pour n’afficher que ce groupe et ceux qu’il contient, ou utilisez **Filtrer par type** dans le menu **⋯** pour n’afficher que certains types
 - **Renommer ou modifier sur place :** double-cliquez sur un nom, ou sur une valeur numérique ou textuelle, dans la liste
 - **Clic droit :** renommer, dupliquer (**Dupliquer**), déplacer vers un groupe ou un nouveau groupe (**Déplacer vers le groupe**, **Nouveau groupe…**) ou supprimer (**Supprimer les variables**) les variables sélectionnées ; Delete ou Backspace les supprime aussi
 - **Réorganiser :** faites glisser une ligne ; l’ordre est conservé dans le fichier
@@ -86,27 +84,25 @@ La sélection d’une variable permet de modifier :
 
 ## Feuille de style
 
-Le bas de la boîte de dialogue affiche la collection active sous forme de propriétés personnalisées CSS. Le bouton de copie (**Copier toutes les variables en CSS**) copie les variables de tout le document en CSS ou sous forme de thème Tailwind v4 (**Copier toutes les variables en thème Tailwind**), de sorte que les alias vers d’autres collections sont résolus.
+Quand **Détails** est activé, le bas de la boîte de dialogue affiche la collection active sous forme de propriétés personnalisées CSS. **Export** copie les variables de tout le document en CSS ou sous forme de thème Tailwind v4, de sorte que les alias vers d’autres collections sont résolus.
 
 ## Importer et exporter des design tokens
 
 Les variables et les styles circulent entre Pairdraw, Figma et le code sous forme de [design tokens W3C](https://www.designtokens.org/) :
 
-- **Exporter :** dans le menu de copie de la feuille de style, choisissez **Exporter en design tokens**. Le zip contient un fichier par mode de collection, que Figma importe comme un mode ; les styles de texte et d’effet en tokens de typographie et d’ombre ; et un resolver qui les combine pour des outils comme Style Dictionary
-- **Importer :** cliquez sur **Importer des design tokens** dans la barre d’outils et choisissez des fichiers de tokens ou un zip. Les fichiers de Figma, un resolver avec les fichiers qu’il nomme et les thèmes Tokens Studio fonctionnent
-- **Ligne de commande :** `pairdraw tokens app.fig --import theme.css --write` lit les propriétés personnalisées d’une feuille locale sans ouvrir l’app ; `:root` porte les valeurs par défaut et les autres sélecteurs deviennent des modes
-- **Dossier du projet :** `pairdraw tokens app.fig --project ./app --write` importe les variables CSS d’un projet local, y compris un `@theme` Tailwind v4 et la paire `:root` / `.dark` de shadcn/ui comme modes Light et Dark. Une configuration JavaScript telle que `tailwind.config.js` est signalée et n’est pas exécutée
+- **Exporter :** dans le menu **Export**, choisissez **Exporter en design tokens**. Le zip contient un fichier par mode de collection, que Figma importe comme un mode ; les styles de texte et d’effet en tokens de typographie et d’ombre ; et un resolver qui les combine pour des outils comme Style Dictionary
+- **Importer :** cliquez sur **Importer** et choisissez des fichiers de tokens ou un zip. Les fichiers de Figma, un resolver avec les fichiers qu’il nomme et les thèmes Tokens Studio fonctionnent
 - **Choisir la destination :** avant tout changement, la boîte de dialogue montre chaque collection et chaque mode trouvés et où ils vont : dans une nouvelle collection ou un nouveau mode, dans un existant, ou nulle part. Les variables et les styles de même nom sont mis à jour et le reste est ajouté ; rien n’est supprimé. Elle compte ce qui sera ajouté, mis à jour et ignoré, et indique pourquoi chaque token ignoré a été écarté
 - L’import est une seule étape : **Annuler** le reprend en entier
 
 ## Synchroniser avec une feuille de style
 
-Les propriétés personnalisées d’un fichier CSS deviennent des variables, et les variables y retournent. Cliquez sur **Synchroniser avec le CSS** dans la barre des variables :
+Les propriétés personnalisées d’un fichier CSS deviennent des variables, et les variables y retournent. Choisissez **Synchroniser avec le CSS**, un bouton ou un élément du menu **⋯** :
 
 - **Importer des variables CSS…** lit un fichier `.css`. `:root`, `html` et le `@theme` de Tailwind contiennent les valeurs par défaut de chaque collection ; `[data-theme="dark"]`, une classe comme `.dark` et les blocs `:root` dans `@media`, `@supports` ou `@container` deviennent des modes avec cette condition. Les couleurs, longueurs en `px` ou `rem`, durées, nombres, textes entre guillemets et listes de polices deviennent des variables, `var(--name)` un alias, et `calc()` ou `clamp()` garde son CSS comme expression CSS. La même boîte d’import montre où va chaque collection et chaque mode avant tout changement
 - **Récupérer depuis** relit le fichier lié et montre ce qui a changé. Une feuille de style exportée du document revient sur les mêmes variables et modes
-- **Envoyer vers** écrit les variables dans le fichier lié lui-même : les valeurs modifiées sont réécrites dans leur notation, celles qui manquent sont ajoutées à leur bloc, et les commentaires, les autres règles et les propriétés sans variable restent tels quels. Rien n’est supprimé. Si le navigateur ne peut pas écrire le fichier, une copie est enregistrée
-- **Récupérer quand le fichier change** importe chaque enregistrement du fichier lié, sur ordinateur et dans les navigateurs qui donnent accès aux fichiers, en une étape d’annulation chacun
+- **Envoyer vers** écrit les variables dans le fichier lié lui-même : les valeurs modifiées sont réécrites dans leur notation, celles qui manquent sont ajoutées à leur bloc, et les commentaires, les autres règles et les propriétés sans variable restent tels quels. Rien n’est supprimé.
+- **Récupérer quand le fichier change** importe chaque enregistrement du fichier lié, en une étape d’annulation chacun
 
 ## Coller entre documents
 
@@ -120,10 +116,10 @@ Le collage est une seule étape : **Annuler** retire les calques et tout ce qui 
 
 ## Lier des variables aux remplissages
 
-Dans la section Remplissage du panneau des propriétés, utilisez le sélecteur de variables pour lier une variable de couleur au remplissage d’un objet.
+Dans la section Remplissage du panneau des propriétés, utilisez **Appliquer la variable** pour lier une variable de couleur au remplissage d’un objet.
 
-- **Lier :** choisissez une variable de couleur dans le sélecteur. Le remplissage affiche une pastille violette avec le nom de la variable.
-- **Détacher :** cliquez sur le bouton de détachement de la pastille pour supprimer le lien. Le remplissage revient à la valeur de couleur résolue.
+- **Lier :** choisissez une variable de couleur dans le sélecteur. Le remplissage affiche le nom de la variable.
+- **Détacher :** rouvrez le sélecteur et choisissez **Détacher la variable** pour supprimer le lien. Le remplissage conserve la valeur de couleur résolue.
 
 Lorsque la valeur de la variable change (ou lors d’un changement de mode), tous les remplissages liés sont mis à jour automatiquement.
 

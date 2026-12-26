@@ -9,9 +9,9 @@ Komponent jest elementem projektu przeznaczonym do ponownego użycia. Po zmianie
 
 ## Przeglądanie komponentów
 
-Otwórz kartę **Zasoby** w lewym panelu, aby przeglądać lokalne komponenty i włączone biblioteki. Dostępne są widok siatki i lista, wyszukiwanie według nazwy komponentu, a po zaznaczeniu komponentu — jego szczegóły. Zasób można wstawić kliknięciem, klawiszem <kbd>Enter</kbd> lub przeciągnięciem na obszar roboczy.
+Otwórz kartę **Zasoby** w lewym panelu, aby przeglądać lokalne komponenty i włączone biblioteki. Dostępne są widok siatki i lista oraz wyszukiwanie według nazwy komponentu. Kliknij komponent, aby zobaczyć jego szczegóły. Lokalny komponent wstawisz, przeciągając go na obszar roboczy albo zaznaczając i naciskając <kbd>Enter</kbd>; komponent biblioteki wstawia się klawiszem <kbd>Enter</kbd> lub z jego szczegółów.
 
-Zasoby lokalne są pogrupowane według strony źródłowej. Zasoby opublikowanych bibliotek pozostają dostępne, jeśli ich wersja została pobrana, także gdy zdalny dostawca jest chwilowo niedostępny.
+Komponenty lokalne są pogrupowane według strony źródłowej.
 
 ## Tworzenie komponentu
 
@@ -23,7 +23,7 @@ Nad komponentami wyświetla się fioletowa etykieta z ikoną rombu.
 
 ## Zestawy komponentów i warianty
 
-Zaznacz co najmniej dwa komponenty i wybierz **Utwórz zestaw komponentów** z menu kontekstowego, aby połączyć je w zestaw komponentów — kontener z fioletową przerywaną ramką i wypełnieniem 20 px wokół elementów, jak w Figmie. Zestawy tworzone przez skrypty poleceniem `figma.combineAsVariants()` obejmują swoje komponenty dokładnie, tak jak w API wtyczek Figmy.
+Zaznacz co najmniej dwa komponenty i wybierz **Połącz jako warianty** z menu kontekstowego, aby połączyć je w zestaw komponentów — kontener z fioletową przerywaną ramką i wypełnieniem 20 px wokół elementów, jak w Figmie.
 
 Każdy komponent w zestawie może określać wartości w kilku wymiarach wariantu, na przykład `Size=Small`, `State=Hover` i `Theme=Dark`. Pairdraw obsługuje niepełne kombinacje, więc zestaw nie musi zawierać wszystkich możliwych kombinacji. Wariant w lewym górnym rogu jest domyślny i służy jako zamiennik, gdy aktualizacja nie zawiera już dokładnej kombinacji.
 
@@ -55,7 +55,7 @@ Sekcja wymienia, czego kontrolka potrzebuje:
 
 Wiersze wymagane przez kontrolkę są na początku; pozostałe znajdują się w **Więcej opcji**. Gdy komponent nie ma jeszcze nic do powiązania, wiersz proponuje utworzenie tego: warstwy tekstu i właściwości tekstowej, wariantów Off i On albo slotu, a **Stany** oferuje **Dodaj warianty stanów**, które dodaje warianty komponentu Default, Hover, Pressed, Focus i Disabled. Samodzielny główny komponent, który dostaje w ten sposób warianty, staje się zestawem komponentów, a slot dodany do zestawu pojawia się w każdym wariancie. Dopóki kontrolka nie działa, wiersz pod jej nazwą mówi, czego jeszcze brakuje; kliknięcie go prowadzi w to miejsce.
 
-Naciśnij <kbd>⌥</kbd><kbd>⌘</kbd><kbd>↩</kbd> (<kbd>Ctrl</kbd> + <kbd>Alt</kbd> + <kbd>Enter</kbd>), wybierz **Widok → Preview** albo użyj przycisku ▶ Preview na górnym pasku, aby obejrzeć podgląd obszaru roboczego. Każda warstwa najwyższego poziomu zawierająca kontrolki działa jako komponenty Reka UI na żywo nad obszarem roboczym, rysowane wariantami komponentu: przełączniki się przełączają, suwaki dają się przeciągać, karty i akordeony się otwierają, a pola tekstowe są prawdziwymi polami z kursorem, zaznaczaniem i wklejaniem przeglądarki. Podgląd nigdy nie zmienia dokumentu ani jego historii. **Resetuj** przywraca wszystkie kontrolki do zaprojektowanego stanu, a <kbd>Esc</kbd> lub przycisk zamknięcia na etykiecie wraca do edycji. W widoku podzielonym każdy obszar roboczy ma własny podgląd.
+Naciśnij <kbd>⌥</kbd><kbd>⌘</kbd><kbd>↩</kbd> (<kbd>Ctrl</kbd> + <kbd>Alt</kbd> + <kbd>Enter</kbd>), wybierz **Widok → Podgląd** albo użyj przycisku Podgląd w prawym górnym rogu, aby obejrzeć podgląd obszaru roboczego. Każda warstwa najwyższego poziomu zawierająca kontrolki działa jako kontrolki na żywo na obszarze roboczym, rysowane wariantami komponentu: przełączniki się przełączają, suwaki dają się przeciągać, karty i akordeony się otwierają, a pola tekstowe przyjmują pisanie, zaznaczanie i wklejanie. Podgląd nigdy nie zmienia dokumentu ani jego historii. **Resetuj** przywraca wszystkie kontrolki do zaprojektowanego stanu, a <kbd>Esc</kbd> lub **Leave preview** wraca do edycji. W widoku podzielonym każdy obszar roboczy ma własny podgląd.
 
 Zachowania są zapisywane w plikach `.fig` i publikowane razem z komponentami bibliotek.
 
@@ -63,52 +63,45 @@ Zachowania są zapisywane w plikach `.fig` i publikowane razem z komponentami bi
 
 Biblioteka komponentów publikuje komponenty wielokrotnego użytku jako niezmienną wersję. Każdy opublikowany zasób ma stałe identyfikatory biblioteki, zasobu i wersji, dlatego różne instancje mogą pozostać na różnych wersjach, dopóki ich jawnie nie zaktualizujesz.
 
-**Pairdraw Basics** to wbudowany oryginalny zestaw: komponenty przycisku, pola, plakietki, karty i awatara, opublikowane jako `pairdraw-basics`. Jest w panelu Zasoby bez katalogu: włącz go tam, aby wstawiać jego komponenty, także offline, i zostaje po ponownym załadowaniu. `pairdraw libraries seed --root ./catalog` nadal publikuje ten sam zestaw do katalogu plików.
+**Pairdraw Basics** to wbudowany oryginalny zestaw: komponenty przycisku, pola, plakietki, karty i awatara, opublikowane jako `pairdraw-basics`. Włącz go w menedżerze bibliotek, aby wstawiać jego komponenty, także offline, i pozostaje włączony. `pairdraw libraries seed --root ./catalog` publikuje ten sam zestaw do katalogu plików.
 
 ### Publikowanie biblioteki
 
 1. Utwórz komponenty i zestawy komponentów, które chcesz udostępnić.
 2. Otwórz **Zasoby** i wybierz **Zarządzaj bibliotekami**.
 3. Wybierz **Publikuj bibliotekę**.
-4. Podaj stały identyfikator biblioteki i nazwę wyświetlaną. Identyfikator biblioteki zostaje zablokowany po pierwszej publikacji.
-5. Opcjonalnie przeszukaj listę zmian i wpisz opis wersji.
+4. Podaj nazwę biblioteki i jej identyfikator. Identyfikator biblioteki zostaje zablokowany po pierwszej publikacji.
+5. Opcjonalnie wpisz opis wersji. Gdy zmian jest więcej niż sześć, listę można przeszukiwać.
 6. Wybierz dodane, zmienione, przemianowane lub usunięte zasoby, które mają zostać uwzględnione.
-7. Potwierdź miejsce docelowe i wybierz **Publikuj bibliotekę**.
+7. Wybierz **Publish changes**.
 
 Przy kolejnych publikacjach niewybrane zmiany pozostają oczekujące. Niezmienione zasoby zachowują poprzednio opublikowane definicje, a usunięte definicje pozostają dostępne, dopóki dokumenty odwołują się do ich historycznej wersji.
 
 ### Włączanie i wstawianie zasobów biblioteki
 
-Otwórz **Zasoby → Zarządzaj bibliotekami**, aby włączyć opublikowaną bibliotekę. Jej komponenty pojawią się w panelu Zasoby obok lokalnych. Wstaw komponent kliknięciem, klawiaturą lub przeciągnięciem na obszar roboczy.
+Otwórz **Zasoby → Zarządzaj bibliotekami** i w sekcji **Przeglądaj biblioteki** włącz opublikowaną bibliotekę. Jej komponenty pojawią się w panelu Zasoby obok lokalnych. Zaznacz komponent i naciśnij <kbd>Enter</kbd> albo kliknij go i wybierz **Wstaw instancję**.
 
 Opublikowane definicje są tylko do odczytu w dokumentach, które z nich korzystają. Aby zmienić definicję, edytuj dokument źródłowy i opublikuj kolejną wersję. Instancje powiązane z tymi definicjami można nadal edytować przez ich właściwości komponentu i nadpisania.
 
 ### Przeglądanie i przyjmowanie aktualizacji
 
-Otwórz **Zarządzaj bibliotekami → Aktualizacje**, aby znaleźć nowsze wersje. Wyszukiwanie nie zmienia dokumentu. Możesz porównać bieżącą i zaktualizowaną instancję obok siebie, przechodzić między instancjami, których to dotyczy, a następnie zaktualizować:
+Otwórz **Zarządzaj bibliotekami → Aktualizacje**, aby znaleźć nowsze wersje; sekcja **Biblioteki** w panelu Zasoby pokazuje też, ile zmian ma każda biblioteka. Wyszukiwanie nie zmienia dokumentu. Możesz porównać bieżącą i zaktualizowaną instancję obok siebie lub jako nakładkę, przechodzić między instancjami, których to dotyczy, a następnie zaktualizować jedną instancję albo wszystkie miejsca, które jej używają. **Zaktualizuj wszystko** przyjmuje każdą oczekującą aktualizację.
 
-- zaznaczoną instancję;
-- wszystkie instancje jednego zasobu;
-- instancje na bieżącej stronie;
-- instancje na wszystkich stronach.
+Pairdraw zachowuje zgodne przypisania tekstu, widoczności i zamiany instancji. Jeśli dokładny wariant już nie istnieje, przegląd informuje, że zostanie użyty wariant domyślny, zanim go zaakceptujesz. Zastosowanie aktualizacji tworzy wpis w historii cofania.
 
-Pairdraw zachowuje zgodne przypisania tekstu, widoczności i zamiany instancji. Jeśli dokładny wariant już nie istnieje, przegląd wskazuje zamiennik z lewego górnego rogu, zanim go zaakceptujesz. Zastosowanie aktualizacji tworzy wpis w historii cofania.
+### Przechowywanie i praca bez sieci {#local-storage-and-offline-use}
 
-### Praca lokalna, z pamięcią i bez sieci
-
-Biblioteki mogą korzystać z lokalnego katalogu przeglądarki albo ze skonfigurowanego dostawcy pamięci. Publikacja zdalna używa niezmiennych obiektów wersji i warunkowego wskaźnika najnowszej wersji, dzięki czemu dwie publikujące osoby nie nadpiszą się nawzajem bez ostrzeżenia.
-
-Pobrane wersje są przechowywane lokalnie w pamięci podręcznej. Dokument może bez sieci nadal renderować i wstawiać pobrane definicje. Błędy integralności są zgłaszane, a nie ukrywane przez dane z pamięci podręcznej.
+Opublikowane biblioteki są przechowywane na tym komputerze, więc mogą z nich korzystać inne pliki, które tu otwierasz, także bez sieci.
 
 ### Zapisywanie dokumentów korzystających z bibliotek
 
-Powiązania z włączonymi bibliotekami i potrzebne definicje są zapisywane w dokumentach `.fig`. Ponowne otwarcie takiego pliku zachowuje jego powiązane instancje i identyfikatory wersji, nawet gdy zdalna biblioteka jest niedostępna.
+Powiązania z włączonymi bibliotekami i potrzebne definicje są zapisywane w dokumentach `.fig`. Ponowne otwarcie takiego pliku zachowuje jego powiązane instancje i identyfikatory wersji, nawet gdy biblioteka jest niedostępna.
 
 ## Tworzenie instancji
 
 Kliknij komponent prawym przyciskiem i wybierz **Utwórz instancję** z menu kontekstowego. Instancja pojawia się 40 px na prawo od komponentu źródłowego i wygląda identycznie.
 
-Instancje można tworzyć tylko z menu kontekstowego — na pasku narzędzi nie ma takiego przycisku.
+**Obiekt → Utwórz instancję** robi to samo.
 
 ## Odłączanie instancji
 

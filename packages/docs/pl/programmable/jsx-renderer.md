@@ -9,9 +9,9 @@ Projektowy JSX w Pairdraw tworzy obiekty sceny, a nie DOM przeglądarki. Do budo
 
 ## Tworzenie projektów
 
-Narzędzie `render` przyjmuje ciągi JSX w czacie AI i MCP. W kodzie aplikacji lub bibliotece działającej bez interfejsu zaimportuj `Frame`, `Text` i pozostałe elementy do tworzenia projektu z `@pairdraw/design-jsx`, a potem twórz obiekty przez `renderTree` lub `renderJSX` z `@pairdraw/core/design-jsx`, które dodają ikony, konwersję SVG i układ. Aby zapisywać drzewa jako TSX, ustaw w `tsconfig.json` `"jsxImportSource": "@pairdraw/design-jsx"` wraz z `"jsx": "react-jsx"` albo dodaj do pliku komentarz `/** @jsxImportSource @pairdraw/design-jsx */`. Środowisko skryptowe określa, które API są dostępne w `eval`; eksporty pakietów nie są tam automatycznie zmiennymi globalnymi.
+Narzędzie `render` przyjmuje ciągi JSX przez [MCP](/programmable/mcp-server). W kodzie aplikacji lub bibliotece działającej bez interfejsu zaimportuj `Frame`, `Text` i pozostałe elementy do tworzenia projektu z `@pairdraw/design-jsx`, a potem twórz obiekty przez `renderTree` lub `renderJSX` z `@pairdraw/core/design-jsx`, które dodają ikony, konwersję SVG i układ. Aby zapisywać drzewa jako TSX, ustaw w `tsconfig.json` `"jsxImportSource": "@pairdraw/design-jsx"` wraz z `"jsx": "react-jsx"` albo dodaj do pliku komentarz `/** @jsxImportSource @pairdraw/design-jsx */`.
 
-[Wspólna dokumentacja tworzenia projektów](/reference/design-authoring) zawiera wykonywalne przykłady, wskazówki dotyczące układu i spis obsługiwanej składni. Jest generowana z tego samego źródła, z którego korzystają czat, ACP, prompty generowania kodu i instalowalna umiejętność agenta.
+[Wspólna dokumentacja tworzenia projektów](/reference/design-authoring) zawiera wykonywalne przykłady, wskazówki dotyczące układu i spis obsługiwanej składni. Jest generowana z tego samego źródła, z którego korzystają prompty generowania kodu i instalowalna umiejętność agenta.
 
 ## Elementy
 
@@ -28,8 +28,8 @@ pairdraw export design.fig -f jsx                   # Pairdraw format
 pairdraw export design.fig -f jsx --style tailwind  # Tailwind classes
 ```
 
-Wyeksportowany JSX Pairdraw można edytować i ponownie wyrenderować w dokumencie. Eksport zapisuje ukryte i zablokowane warstwy, ograniczenia, limity rozmiaru, wielowarstwowe, gradientowe i obrazowe wypełnienia, obwiednie, efekty, maski oraz powiązania ze zmiennymi, więc renderowanie eksportu je odtwarza, a `diff_jsx` pokazuje zmiany każdego z nich. Tekst sformatowany wieloma stylami, ścieżki wektorowe, siatki układu, style współdzielone i definicje właściwości komponentów nie są jeszcze zapisywane. Instancje są zapisywane jako ramki z zawartością, dzięki czemu wyeksportowany JSX jest samodzielny. Zobacz [eksport w CLI](./cli/exporting).
+Wyeksportowany JSX Pairdraw można edytować i ponownie wyrenderować w dokumencie. Eksport zapisuje ukryte i zablokowane warstwy, ograniczenia, limity rozmiaru, wielowarstwowe, gradientowe i obrazowe wypełnienia, obwiednie, efekty, maski oraz powiązania ze zmiennymi, więc renderowanie eksportu je odtwarza, a `pairdraw diff jsx` pokazuje zmiany każdego z nich. Tekst sformatowany wieloma stylami, ścieżki wektorowe, siatki układu, style współdzielone i definicje właściwości komponentów nie są jeszcze zapisywane. Instancje są zapisywane jako ramki z zawartością, dzięki czemu wyeksportowany JSX jest samodzielny. Zobacz [eksport w CLI](./cli/exporting).
 
 ## Porównywanie wizualne
 
-JSX pozwala przeglądać strukturalne zmiany projektu jak kod. Użyj `get_jsx` i `diff_jsx`, aby sprawdzić zmiany, a potem zweryfikuj faktycznie wyrenderowany wynik; czysta różnica strukturalna nie dowodzi równoważności wizualnej.
+JSX pozwala przeglądać strukturalne zmiany projektu jak kod. Użyj `pairdraw diff jsx`, aby sprawdzić zmiany, a potem zweryfikuj faktycznie wyrenderowany wynik; czysta różnica strukturalna nie dowodzi równoważności wizualnej.

@@ -9,9 +9,9 @@ Les composants sont des éléments de design réutilisables. Modifiez le composa
 
 ## Parcourir les composants {#browse-components}
 
-Ouvrez l’onglet **Ressources** du panneau de gauche pour parcourir les composants locaux et les bibliothèques activées. Utilisez la vue en grille ou en liste, cherchez par nom de composant et sélectionnez un composant pour voir ses détails. Insérez une ressource en cliquant dessus, en appuyant sur <kbd>Enter</kbd> ou en la faisant glisser sur la zone de travail.
+Ouvrez l’onglet **Ressources** du panneau de gauche pour parcourir les composants locaux et les bibliothèques activées. Utilisez la vue en grille ou en liste, et cherchez par nom de composant. Cliquez sur un composant pour voir ses détails. Insérez un composant local en le faisant glisser sur le canevas, ou sélectionnez-le et appuyez sur <kbd>Enter</kbd> ; un composant de bibliothèque s’insère avec <kbd>Enter</kbd> ou depuis ses détails.
 
-Les ressources locales sont regroupées par page d’origine. Les ressources de bibliothèques publiées restent disponibles quand leur révision a été téléchargée, y compris lorsque le fournisseur distant est temporairement hors ligne.
+Les composants locaux sont regroupés par page d’origine.
 
 ## Créer un composant {#creating-a-component}
 
@@ -23,7 +23,7 @@ Les composants affichent au-dessus d’eux une étiquette violette avec une icô
 
 ## Jeux de composants et variantes {#component-sets-and-variants}
 
-Sélectionnez deux composants ou plus et choisissez **Créer un jeu de composants** dans le menu contextuel pour les combiner en un jeu de composants : un conteneur avec une bordure violette en pointillés et 20 px de marge intérieure autour de ses enfants, comme dans Figma. Les jeux créés par des scripts avec `figma.combineAsVariants()` enveloppent exactement leurs composants, comme le fait l’API de plugins de Figma.
+Sélectionnez deux composants ou plus et choisissez **Combiner en variantes** dans le menu contextuel pour les combiner en un jeu de composants : un conteneur avec une bordure violette en pointillés et 20 px de marge intérieure autour de ses enfants, comme dans Figma.
 
 Chaque composant d’un jeu peut définir des valeurs sur plusieurs dimensions de variante, comme `Size=Small`, `State=Hover` et `Theme=Dark`. Pairdraw accepte les combinaisons éparses : un jeu n’a pas besoin de toutes les combinaisons possibles. La variante située en haut à gauche est celle par défaut et sert de repli quand une mise à jour ne contient plus une combinaison exacte.
 
@@ -55,7 +55,7 @@ La section liste ce dont le contrôle a besoin :
 
 Les lignes requises par le contrôle viennent en premier ; les autres sont sous **Plus d’options**. Quand un composant n’a encore rien à lier, une ligne propose de le créer : un calque de texte et une propriété de texte, des variantes Off et On, ou un slot, et **États** propose **Ajouter des variantes d’état**, qui ajoute des variantes Default, Hover, Pressed, Focus et Disabled du composant. Un composant principal seul qui reçoit ainsi des variantes devient un jeu de composants, et un slot ajouté à un jeu apparaît dans chaque variante. Tant que le contrôle ne fonctionne pas, une ligne sous son nom indique ce qui manque encore ; un clic y mène.
 
-Appuyez sur <kbd>⌥</kbd><kbd>⌘</kbd><kbd>↩</kbd> (<kbd>Ctrl</kbd> + <kbd>Alt</kbd> + <kbd>Enter</kbd>), choisissez **Affichage → Aperçu** ou utilisez le bouton ▶ Aperçu de la barre supérieure pour prévisualiser la zone de travail. Chaque calque de premier niveau contenant des contrôles s’exécute sous forme de composants Reka UI en direct au-dessus de la zone de travail, dessinés par les variantes du composant : les interrupteurs basculent, les curseurs glissent, les onglets et accordéons s’ouvrent, et les champs de texte sont de vrais champs avec le point d’insertion, la sélection et le collage du navigateur. L’aperçu ne modifie jamais le document ni son historique. **Réinitialiser** remet chaque contrôle dans son état de conception, et <kbd>Échap</kbd> ou le bouton de fermeture de la pastille revient à l’édition. En vue partagée, chaque zone de travail se prévisualise séparément.
+Appuyez sur <kbd>⌥</kbd><kbd>⌘</kbd><kbd>↩</kbd> (<kbd>Ctrl</kbd> + <kbd>Alt</kbd> + <kbd>Enter</kbd>), choisissez **Affichage → Aperçu** ou utilisez le bouton Aperçu en haut à droite pour prévisualiser la zone de travail. Chaque calque de premier niveau contenant des contrôles s’exécute sous forme de contrôles en direct sur le canevas, dessinés par les variantes du composant : les interrupteurs basculent, les curseurs glissent, les onglets et accordéons s’ouvrent, et les champs de texte acceptent la saisie, la sélection et le collage. L’aperçu ne modifie jamais le document ni son historique. **Réinitialiser** remet chaque contrôle dans son état de conception, et <kbd>Esc</kbd> ou **Quitter l’aperçu** revient à l’édition. En vue partagée, chaque zone de travail se prévisualise séparément.
 
 Les comportements sont enregistrés dans les fichiers `.fig` et publiés avec les composants de bibliothèque.
 
@@ -63,52 +63,45 @@ Les comportements sont enregistrés dans les fichiers `.fig` et publiés avec le
 
 Une bibliothèque de composants publie des composants réutilisables sous forme de révision immuable. Chaque ressource publiée a une identité stable de bibliothèque, de ressource et de révision : des instances différentes peuvent donc rester sur des révisions différentes jusqu’à ce que vous les mettiez à jour explicitement.
 
-**Pairdraw Basics** est le jeu original inclus : des composants bouton, champ, badge, carte et avatar, publiés comme `pairdraw-basics`. Il est dans le panneau Ressources sans catalogue : activez-le pour insérer ses composants, y compris hors ligne, et il reste après un rechargement. `pairdraw libraries seed --root ./catalog` publie toujours ce même jeu dans un catalogue de fichiers.
+**Pairdraw Basics** est le jeu original inclus : des composants bouton, champ, badge, carte et avatar, publiés comme `pairdraw-basics`. Activez-le dans le gestionnaire de bibliothèques pour insérer ses composants, y compris hors ligne, et il reste activé. `pairdraw libraries seed --root ./catalog` publie ce même jeu dans un catalogue de fichiers.
 
 ### Publier une bibliothèque {#publish-a-library}
 
 1. Créez les composants et jeux de composants que vous voulez partager.
 2. Ouvrez **Ressources**, puis choisissez **Gérer les bibliothèques**.
 3. Choisissez **Publier la bibliothèque**.
-4. Saisissez un identifiant de bibliothèque stable et un nom d’affichage. L’identifiant est verrouillé après la première publication.
-5. Si vous le souhaitez, cherchez dans la liste des changements et saisissez une description de révision.
+4. Saisissez un nom de bibliothèque et un identifiant. L’identifiant est verrouillé après la première publication.
+5. Si vous le souhaitez, saisissez une description de révision. Au-delà de six changements, vous pouvez chercher dans la liste.
 6. Sélectionnez les ressources ajoutées, modifiées, renommées ou supprimées à inclure.
-7. Confirmez la destination et choisissez **Publier la bibliothèque**.
+7. Choisissez **Publier les changements**.
 
 Lors des publications suivantes, les changements non cochés restent en attente. Les ressources inchangées gardent leur définition publiée précédente, et les définitions supprimées restent disponibles tant que des documents font référence à leur révision historique.
 
 ### Activer et insérer des ressources de bibliothèque {#enable-and-insert-library-assets}
 
-Ouvrez **Ressources → Gérer les bibliothèques** pour activer une bibliothèque publiée. Ses composants apparaissent dans le panneau Ressources à côté des composants locaux. Insérez-en un en cliquant dessus, au clavier ou en le faisant glisser sur la zone de travail.
+Ouvrez **Ressources → Gérer les bibliothèques** et, sous **Parcourir les bibliothèques**, activez une bibliothèque publiée. Ses composants apparaissent dans le panneau Ressources à côté des composants locaux. Sélectionnez-en un et appuyez sur <kbd>Enter</kbd>, ou cliquez dessus et choisissez **Insérer une instance**.
 
 Les définitions publiées sont en lecture seule dans les documents qui les utilisent. Modifiez le document source et publiez une nouvelle révision pour changer une définition. Les instances liées à ces définitions restent modifiables par leurs propriétés de composant et leurs surcharges.
 
 ### Examiner et accepter les mises à jour {#review-and-accept-updates}
 
-Ouvrez **Gérer les bibliothèques → Mises à jour** pour découvrir les révisions plus récentes. Cette découverte ne modifie pas le document. Vous pouvez comparer côte à côte l’instance actuelle et l’instance mise à jour, passer d’une instance concernée à l’autre, puis mettre à jour :
+Ouvrez **Gérer les bibliothèques → Mises à jour** pour découvrir les révisions plus récentes ; la section **Bibliothèques** du panneau Ressources indique aussi combien de changements a chaque bibliothèque. Cette découverte ne modifie pas le document. Vous pouvez comparer l’instance actuelle et l’instance mise à jour côte à côte ou en superposition, passer d’une instance concernée à l’autre, puis mettre à jour une instance ou tous les endroits qui l’utilisent. **Tout mettre à jour** prend toutes les mises à jour en attente.
 
-- l’instance sélectionnée ;
-- toutes les instances d’une ressource ;
-- les instances de la page actuelle ;
-- les instances de toutes les pages.
+Pairdraw conserve les affectations compatibles de texte, de visibilité et de permutation d’instance. Si une variante exacte n’existe plus, l’examen indique que la variante par défaut sera utilisée avant que vous acceptiez. Appliquer une mise à jour crée une entrée d’annulation.
 
-Pairdraw conserve les affectations compatibles de texte, de visibilité et de permutation d’instance. Si une variante exacte n’existe plus, l’examen indique la variante de repli en haut à gauche avant que vous acceptiez. Appliquer une mise à jour crée une entrée d’annulation.
+### Stockage et hors ligne {#local-storage-and-offline-use}
 
-### Usage local, stockage et hors ligne {#local-storage-and-offline-use}
-
-Les bibliothèques peuvent utiliser le catalogue local du navigateur ou un fournisseur de stockage configuré. La publication distante utilise des objets de révision immuables et un pointeur conditionnel vers la dernière révision, ce qui empêche deux personnes qui publient de s’écraser mutuellement sans le savoir.
-
-Les révisions téléchargées sont mises en cache localement. Un document peut continuer à afficher et à insérer les définitions téléchargées hors ligne. Les erreurs d’intégrité sont signalées au lieu d’être masquées par les données en cache.
+Les bibliothèques publiées sont conservées sur cet ordinateur : les autres fichiers que vous ouvrez ici peuvent donc les utiliser, même hors ligne.
 
 ### Enregistrer les documents qui utilisent une bibliothèque {#saving-consumer-documents}
 
-Les liaisons aux bibliothèques activées et les définitions matérialisées sont enregistrées avec les documents `.fig`. Rouvrir un fichier qui utilise une bibliothèque conserve ses instances liées et l’identité de leurs révisions, même quand sa bibliothèque distante est indisponible.
+Les liaisons aux bibliothèques activées et les définitions matérialisées sont enregistrées avec les documents `.fig`. Rouvrir un fichier qui utilise une bibliothèque conserve ses instances liées et l’identité de leurs révisions, même quand la bibliothèque est indisponible.
 
 ## Créer des instances {#creating-instances}
 
-Faites un clic droit sur un composant et choisissez **Créer une instance** dans le menu contextuel. L’instance apparaît 40 px à droite du composant source, visuellement identique. Vous pouvez aussi insérer le composant depuis Ressources.
+Faites un clic droit sur un composant et choisissez **Créer une instance** dans le menu contextuel. L’instance apparaît 40 px à droite du composant source, visuellement identique.
 
-La création d’instance passe uniquement par le menu contextuel : il n’y a pas de bouton dans la barre d’outils.
+**Objet → Créer une instance** fait la même chose.
 
 ## Détacher une instance {#detaching-an-instance}
 
@@ -136,7 +129,7 @@ Les instances peuvent surcharger certaines propriétés sans rompre le lien de s
 
 ### Propriétés surchargeables {#overridable-properties}
 
-Un calque dans une instance peut surcharger son nom, son texte, ses plages de style et sa police, toutes les propriétés visuelles et textuelles listées plus haut, sa taille, ainsi que sa visibilité et son verrouillage. Sa position, sa rotation, ses retournements, ses contraintes et son masque ne peuvent pas être surchargés : ils viennent toujours du composant. Les scripts qui règlent sa position, sa rotation, ses contraintes ou son masque reçoivent l’erreur de Figma. Le contenu des slots appartient à l’instance et reste modifiable.
+Un calque dans une instance peut surcharger son nom, son texte, ses plages de style et sa police, toutes les propriétés visuelles et textuelles listées plus haut, sa taille, ainsi que sa visibilité et son verrouillage. Sa position, sa rotation, ses retournements, ses contraintes et son masque ne peuvent pas être surchargés : ils viennent toujours du composant. Le contenu des slots appartient à l’instance et reste modifiable.
 
 Les surcharges d’un fichier `.fig` reviennent comme surcharges à son ouverture, et sont enregistrées comme Figma les écrit.
 

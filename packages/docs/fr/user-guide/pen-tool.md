@@ -21,15 +21,11 @@ Cliquez plusieurs points pour construire le tracé segment par segment. Une lign
 
 ## Fermer un tracé
 
-Cliquez sur le **premier point** du tracé pour le fermer en boucle. Les tracés fermés peuvent être remplis.
+Cliquez sur le **premier point** du tracé pour le fermer en boucle. Les tracés fermés peuvent être remplis. L’outil Déplacer revient.
 
 ## Tracés ouverts
 
-Appuyez sur <kbd>Escape</kbd> (ou <kbd>Enter</kbd>) pour valider le tracé actuel comme tracé ouvert. Les tracés ouverts ne s’affichent qu’avec leur contour : ils ne sont pas remplis.
-
-## Continuer un tracé
-
-Sélectionnez un tracé ouvert et activez Plume. Cliquez sur l’une de ses extrémités pour poursuivre depuis celle-ci (voir [Édition vectorielle](./vector-edit#using-the-pen-tool-in-edit-mode)).
+Appuyez sur <kbd>Enter</kbd> ou <kbd>Escape</kbd> pour valider le tracé actuel comme tracé ouvert. Passer à un autre outil le termine aussi. Les tracés ouverts ne sont pas remplis.
 
 ## Réseaux vectoriels
 
@@ -37,7 +33,7 @@ Les tracés de Pairdraw utilisent des réseaux vectoriels, un modèle plus soupl
 
 ## Crayon
 
-Appuyez sur <kbd>⇧</kbd><kbd>P</kbd>, ou choisissez Crayon dans le menu de l’outil Plume de la barre d’outils, pour dessiner à main levée. Chaque trait devient son propre calque vectoriel, lissé en courbes que vous pouvez modifier comme n’importe quel autre tracé, et le Crayon reste actif pour le trait suivant.
+Appuyez sur <kbd>⇧</kbd><kbd>P</kbd>, ou choisissez Crayon dans le menu de l’outil Plume du dock, pour dessiner à main levée. Chaque trait devient son propre calque vectoriel, lissé en courbes que vous pouvez modifier comme n’importe quel autre tracé, et le Crayon reste actif pour le trait suivant.
 
 - Zoomez pour conserver plus de détails : la courbe suit votre trait à quelques pixels d’écran près.
 - Maintenez <kbd>Shift</kbd> pour tracer droit, horizontalement ou verticalement, à partir de l’endroit où vous l’avez enfoncée.
@@ -51,10 +47,10 @@ Appuyez sur <kbd>⇧</kbd><kbd>P</kbd>, ou choisissez Crayon dans le menu de l�
 |--------|-----|-----------------|
 | Outil Plume | <kbd>P</kbd> | <kbd>P</kbd> |
 | Crayon | <kbd>⇧</kbd><kbd>P</kbd> | <kbd>Shift</kbd>+<kbd>P</kbd> |
-| Valider un tracé ouvert | <kbd>Escape</kbd> | <kbd>Escape</kbd> |
+| Valider un tracé ouvert | <kbd>Enter</kbd> ou <kbd>Escape</kbd> | <kbd>Enter</kbd> ou <kbd>Escape</kbd> |
 
 ## Conseils
 
-- La ligne d’aperçu part toujours du dernier point placé : elle ne saute jamais en (0,0).
+- Pendant le glissement, maintenez <kbd>⌘</kbd>/<kbd>Ctrl</kbd> pour garder les poignées alignées, ou <kbd>Option</kbd>/<kbd>Alt</kbd> pour déplacer une poignée seule.
 - Faites un glissement plus long en plaçant un point de courbe pour élargir la courbe.
-- Après avoir créé un tracé, réglez son remplissage, son contour et ses effets dans le panneau des propriétés. En [édition vectorielle](./vector-edit), les poignées peuvent être déplacées ensemble ou séparément.
+- Après avoir créé un tracé, réglez son remplissage, son contour et ses effets dans le panneau des propriétés.

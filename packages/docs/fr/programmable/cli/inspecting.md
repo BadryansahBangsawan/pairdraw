@@ -5,7 +5,7 @@ description: Parcourir l’arbre des objets, chercher par nom ou par type et con
 
 # Examiner des fichiers avec la CLI
 
-La CLI permet d’explorer des documents de design sans ouvrir l’éditeur. Chaque commande fonctionne aussi sur l’application en cours d’exécution : il suffit d’omettre le fichier.
+La CLI permet d’explorer des documents de design sans ouvrir l’éditeur.
 
 ::: tip Installation
 
@@ -34,10 +34,9 @@ Indique les styles de police demandés, les sources disponibles, les substitutio
 ```sh
 pairdraw fonts design.fig
 pairdraw fonts design.fig --json
-pairdraw fonts --document-id tab-123 --page-id 0:1
 ```
 
-En mode fichier, toutes les pages du document sont vérifiées avec les polices disponibles sur la machine qui exécute la CLI, sans télécharger de polices en ligne. En mode direct, le rapport porte sur le document et la page ciblés dans l’application, dont les polices chargées peuvent différer de celles de la machine qui exécute la CLI. Chaque style est signalé comme `available`, `substituted` ou `unresolved` ; la sortie JSON contient `faithful`, `faces` et `issues`.
+La commande vérifie toutes les pages du document avec les polices disponibles sur la machine qui exécute la CLI, sans télécharger de polices en ligne. Chaque style est signalé comme `available`, `substituted` ou `unresolved` ; la sortie JSON contient `faithful`, `faces` et `issues`.
 
 Utilisez les [règles de substitution de police à l’export](./exporting#font-substitution-policy) pour signaler ou refuser les substitutions lors des exports raster et PDF à partir d’un fichier.
 
@@ -57,8 +56,6 @@ pairdraw tree design.fig
         [0] [frame] "Introduction Card" (0:46570)
           [0] [frame] "Guidance" (0:46571)
 ```
-
-`--page` choisit la page par son nom (la première par défaut) et `--depth` limite la profondeur affichée.
 
 ## Rechercher des objets
 
@@ -151,7 +148,12 @@ Listez toutes les pages du document :
 pairdraw pages design.fig
 ```
 
-Les commandes qui travaillent sur une page — `tree`, `find`, `query`, `analyze overlaps`, `export`, `eval`, `tool call` et les commandes `diff` qui comparent des calques — la prennent avec `--page` et son nom, ou `--page-id` et son identifiant donné par `pairdraw pages`, mais pas les deux. Les deux veulent dire la même chose avec un fichier et avec l’application en cours :
+Les commandes qui travaillent sur une page — `tree`, `find`, `query`, `analyze overlaps`, `export`, `eval`, `tool call` et les commandes `diff` qui comparent des calques — la prennent avec `--page` et son nom, ou `--page-id` et son identifiant donné par `pairdraw pages`, mais pas les deux. Par exemple :
+
+```sh
+pairdraw tree design.fig --page "Components"
+pairdraw find design.fig --page-id 0:46566 --type TEXT
+```
 
 ## Variables
 
@@ -161,22 +163,9 @@ Listez les variables de design et leurs collections :
 pairdraw variables design.fig
 ```
 
-## Formats
+## L’application en cours d’exécution {#running-app}
 
-`pairdraw formats` liste les formats de document et d’export pris en charge, avec leurs capacités de lecture et d’écriture.
-
-## Mode application en direct
-
-Lorsque l’application de bureau est lancée, omettez le fichier : la CLI se connecte via RPC et agit sur le canevas en direct :
-
-```sh
-pairdraw documents list    # list open document/page IDs
-pairdraw tree              # inspect the active live document
-pairdraw tree --document-id tab-123 --page-id 0:1
-pairdraw eval --document-id tab-123 --page-id 0:1 -c "..."
-```
-
-Dans les workflows d’agents, utilisez `pairdraw documents list --json`, puis passez explicitement `--document-id` et `--page-id` au lieu de vous fier à l’onglet ou à la page visibles. Pour ouvrir, enregistrer, changer et fermer des documents, annuler, modifier les réglages ou appeler un outil de l’éditeur, consultez [Piloter l’application](/programmable/cli/app-control).
+Ces commandes lisent des fichiers. Pour travailler sur un document ouvert dans l’application, consultez [Contrôler l’application](/programmable/cli/app-control).
 
 ## Vérifier les designs
 
@@ -207,5 +196,3 @@ Toutes les commandes acceptent `--json` pour une sortie exploitable par une mach
 ```sh
 pairdraw tree design.fig --json | jq '.[] | .name'
 ```
-
-Utilisez `pairdraw --help`, ou ajoutez `--help` à une sous-commande, pour voir toutes les options.

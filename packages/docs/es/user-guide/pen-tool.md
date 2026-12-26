@@ -21,21 +21,15 @@ Haz clic en varios puntos para construir la ruta segmento a segmento. Mientras m
 
 ## Cerrar una ruta
 
-Haz clic en el **primer punto** de la ruta para cerrarla en un bucle. Las rutas cerradas se pueden rellenar.
+Haz clic en el **primer punto** de la ruta para cerrarla en un bucle. Las rutas cerradas se pueden rellenar. Vuelve la herramienta Mover.
 
 ## Rutas abiertas
 
-Pulsa <kbd>Escape</kbd> (o <kbd>Enter</kbd>) para terminar la ruta actual como ruta abierta. Las rutas abiertas solo se dibujan como trazo; no se rellenan.
-
-## Continuar una ruta
-
-Selecciona una ruta abierta y activa Pluma. Haz clic en uno de sus extremos para seguir dibujando desde él.
+Pulsa <kbd>Enter</kbd> o <kbd>Escape</kbd> para terminar la ruta actual como ruta abierta. Cambiar a otra herramienta también la termina. Las rutas abiertas no se rellenan.
 
 ## Redes vectoriales
 
 Las rutas de Pairdraw usan redes vectoriales, un modelo más flexible que las simples listas de puntos que admite rutas ramificadas y topologías complejas. Es el mismo modelo que usa Figma, así que las rutas se conservan intactas en los archivos `.fig`.
-
-Al arrastrar un punto aparecen dos tiradores opuestos que generan una curva suave. Durante la [edición vectorial](./vector-edit) puedes moverlos juntos o separarlos.
 
 ## Lápiz
 
@@ -53,10 +47,10 @@ Pulsa <kbd>⇧</kbd><kbd>P</kbd>, o elige **Lápiz** en el menú de la herramien
 |--------|-----|-----------------|
 | Herramienta Pluma | <kbd>P</kbd> | <kbd>P</kbd> |
 | Lápiz | <kbd>⇧</kbd><kbd>P</kbd> | <kbd>Shift</kbd>+<kbd>P</kbd> |
-| Terminar la ruta abierta | <kbd>Escape</kbd> | <kbd>Escape</kbd> |
+| Terminar la ruta abierta | <kbd>Enter</kbd> o <kbd>Escape</kbd> | <kbd>Enter</kbd> o <kbd>Escape</kbd> |
 
 ## Consejos
 
-- La línea de vista previa siempre empieza en el último punto colocado; no salta a (0,0).
+- Mientras arrastras, mantén <kbd>⌘</kbd>/<kbd>Ctrl</kbd> para conservar los tiradores en una línea, o <kbd>Option</kbd>/<kbd>Alt</kbd> para mover un solo tirador.
 - Arrastra más al colocar un punto de curva para que la curva sea más amplia.
 - Después de crear una ruta, ajusta su relleno, trazo y efectos en el panel de propiedades.

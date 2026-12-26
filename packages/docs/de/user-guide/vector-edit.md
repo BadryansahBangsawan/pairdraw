@@ -10,8 +10,8 @@ In diesem Modus bearbeiten Sie den Pfad selbst, nicht die üblichen Transformati
 
 ## Bearbeitungsmodus öffnen
 
-- Wählen Sie ein Vektorobjekt mit dem Auswahlwerkzeug aus.
-- **Doppelklicken Sie auf die Kurve**.
+- Wählen Sie ein Vektorobjekt mit dem Werkzeug „Verschieben“ aus.
+- **Doppelklicken Sie auf die Kurve** oder drücken Sie <kbd>Enter</kbd>.
 
 Damit wird die Geometriebearbeitung für den ausgewählten Vektor aktiviert.
 
@@ -19,7 +19,7 @@ Damit wird die Geometriebearbeitung für den ausgewählten Vektor aktiviert.
 
 - Drücken Sie <kbd>Escape</kbd>.
 - Klicken Sie auf eine freie Stelle der Arbeitsfläche.
-- Oder wechseln Sie in einen anderen Bearbeitungskontext.
+- Oder wechseln Sie zu einem anderen Werkzeug.
 
 ## Was sich in diesem Modus ändert
 
@@ -79,9 +79,9 @@ Damit wird die Geometriebearbeitung für den ausgewählten Vektor aktiviert.
 - **Schneidewerkzeug:** Drücken Sie <kbd>X</kbd> und klicken Sie auf ein Segment, um es dort zu schneiden, oder auf einen Punkt, um die Segmente zu trennen, die sich dort treffen. Kurven behalten ihre Form, und eine geschnittene geschlossene Form wird nicht mehr gefüllt. <kbd>X</kbd>, <kbd>Escape</kbd> oder eine andere Werkzeugtaste legt es wieder ab.
 - **Glatt oder Ecke:** Doppelklicken Sie auf einen Eckpunkt, um ihm Griffe entlang der Linie zwischen seinen Nachbarn zu geben, und doppelklicken Sie auf einen glatten Punkt, um seine Griffe zu entfernen.
 - **Begradigen:** <kbd>Cmd</kbd>/<kbd>Strg</kbd> + Doppelklick auf ein gekrümmtes Segment entfernt beide Griffe.
-- **Verbinden:** Wählen Sie zwei Endpunkte aus und drücken Sie <kbd>Cmd</kbd>/<kbd>Strg</kbd> + <kbd>J</kbd>. Punkte an derselben Stelle werden zu einem Punkt; auseinanderliegende Punkte werden durch ein gerades Segment verbunden. Verbinden Sie die beiden Enden eines Pfads, wird er geschlossen und gefüllt. Während ein Pfad bearbeitet wird, verbindet dieses Kürzel Punkte, statt den Chat zu öffnen.
+- **Verbinden:** Wählen Sie zwei Endpunkte aus und drücken Sie <kbd>Cmd</kbd>/<kbd>Strg</kbd> + <kbd>J</kbd>. Punkte an derselben Stelle werden zu einem Punkt; auseinanderliegende Punkte werden durch ein gerades Segment verbunden. Verbinden Sie die beiden Enden eines Pfads, wird er geschlossen und gefüllt.
 - **Duplizieren:** Halten Sie <kbd>Option</kbd>/<kbd>Alt</kbd> und ziehen Sie ausgewählte Punkte oder Segmente, um eine Kopie zu ziehen. Die Kopie eines einzelnen Punkts bleibt mit ihm verbunden, sodass das Ziehen den Pfad verlängert.
-- **Verschieben:** Die Pfeiltasten verschieben die ausgewählten Punkte um den Schritt aus Einstellungen → Editor, <kbd>Shift</kbd> + Pfeiltaste um den großen Schritt.
+- **Verschieben:** Die Pfeiltasten verschieben die ausgewählten Punkte um den unter **Einstellungen → Arbeitsfläche → Pfeiltasten** festgelegten Abstand, <kbd>Shift</kbd> + Pfeiltaste um den für Shift festgelegten.
 - **Biegen:** <kbd>Cmd</kbd>/<kbd>Strg</kbd> + Ziehen an einem Segment biegt es so, dass die gegriffene Stelle dem Zeiger folgt. Ein glatter Endpunkt bleibt glatt, und sein anderer Griff dreht sich mit. Nehmen Sie <kbd>Option</kbd>/<kbd>Alt</kbd> hinzu, bleiben die Griffe der Nachbarsegmente stehen; die Endpunkte werden dann zu Eckpunkten.
 
 ## Ausgewählte Punkte transformieren {#transform-selected-points}

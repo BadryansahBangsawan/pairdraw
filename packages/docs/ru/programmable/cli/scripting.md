@@ -101,16 +101,6 @@ cat transform.js | pairdraw eval design.fig --stdin --write
 pairdraw eval design.fig --page "Components" -c "return figma.currentPage.children.length"
 ```
 
-## Открытое приложение
-
-Не указывайте файл, чтобы выполнить сценарий для текущего документа в настольном приложении:
-
-```sh
-pairdraw eval -c "return figma.currentPage.name"
-```
-
-Настольное приложение должно быть запущено, и в нём должен быть открыт документ.
-
 ## Вывод
 
 Если вывод не идёт в терминал, по умолчанию используется JSON. Параметр `--json` включает JSON принудительно:
@@ -123,7 +113,7 @@ pairdraw eval design.fig -c "return figma.currentPage.children.map((n) => n.name
 
 ## API `pairdraw`
 
-Помимо `figma`, сценарии получают `pairdraw` — то, что Pairdraw добавляет к Figma Plugin API, в том же стиле. Тот же глобальный объект доступен инструменту `eval` и автоматизации запущенного приложения.
+Помимо `figma`, сценарии получают `pairdraw` — то, что Pairdraw добавляет к Figma Plugin API, в том же стиле.
 
 Основной компонент или набор компонентов может [вести себя как элемент управления Reka UI](/ru/user-guide/components#behaviours-and-preview). Привяжите поведение по собственным именам свойств и слотов компонента:
 
@@ -266,18 +256,18 @@ API намеренно близок к Figma Plugin API, но работает �
 - `figma.mixed`
 - `figma.util.rgb(color)`, `figma.util.rgba(color, alphaOverride?)` и `figma.util.solidPaint(color, overrides?)` принимают шестнадцатеричную или CSS-строку цвета (`rgb()`, `hsl()`, `lab()`, `oklab()`, `oklch()`, `color(display-p3 …)` или имя), обрезанную до sRGB, либо объект `{ r, g, b, a? }` с каналами от 0 до 1; `solidPaint` берёт цвет и прозрачность из `color`, а остальные свойства — из `overrides`, например из существующей заливки
 - `figma.createImage(data)` принимает PNG, JPEG или GIF до 4096 пикселей по стороне и возвращает `Image` Figma: его `hash`, `getBytesAsync()` и `getSizeAsync()`; `figma.getImageByHash(hash)` возвращает сохранённое изображение
-- `figma.createImageAsync(url)` загружает URL `http(s)://` или data URI. Настольное приложение загружает через собственный прокси, как Figma загружает через свои серверы; в браузере сервер изображения должен разрешать запросы с другого источника
+- `figma.createImageAsync(url)` загружает URL `http(s)://` или data URI.
 - `figma.loadFontAsync(fontName)` загружает шрифт, чтобы текст измерялся и рисовался им; семейство без указанного начертания загружается со всеми начертаниями, а вариативное — ещё и с именованными стилями. Шрифт, который не удаётся загрузить, отклоняется с ошибкой Figma `The font "Family Style" could not be loaded`
 - Как в Figma, правка, после которой текст раскладывается заново, вызывает `Cannot write to node with unloaded font`, пока не загружены все шрифты текста: `characters`, `insertCharacters`, `deleteCharacters`, `fontSize`, интервалы, регистр, оформление, выравнивание, `textAutoResize`, усечение и соответствующие методы `setRange…`. Новый `fontName` тоже нужно загрузить, но он заменяет собственный шрифт текста, поэтому текст с отсутствующим шрифтом может получить загруженный. Заливкам, ссылкам, размеру и трансформациям шрифт не нужен
 - `figma.getFontFamilyVariationAxes(family)` перечисляет теги осей вариативного семейства или возвращает `null` для статического; в отличие от Figma, семейство сначала нужно загрузить
 - Шрифт, заданный через `variationSettings` без начертания в `fontName` или `setRangeFontName`, получает ближайший именованный стиль, а ось, которой нет у семейства, вызывает ошибку Figma
 - Функции OpenType: `text.openTypeFeatures` и `text.getRangeOpenTypeFeatures(start, end)` читают явно заданные функции как карту тегов в логические значения. В API плагинов Figma нет сеттера; `pairdraw.setFontFeatures(text, { TNUM: true, LIGA: false })` добавляет переключатели в функции всего текста, а `pairdraw.setRangeFontFeatures(text, start, end, { SMCP: true })` — в функции диапазона, сохраняя не указанные теги. Действуют только функции, которые есть в шрифте; панель текста перечисляет их.
-- `figma.listAvailableFontsAsync()` возвращает шрифты, предоставленные средой, когда они доступны
+- `figma.listAvailableFontsAsync()` перечисляет все начертания установленных и встроенных семейств, а также онлайн-семейств после загрузки одного из их шрифтов; ещё не запрошенное онлайн-семейство значится как `Regular`
 - `figma.getNodeByIdAsync(id)` и `instance.getMainComponentAsync()` возвращают те же объекты, что `figma.getNodeById(id)` и `instance.mainComponent`, — для сценариев, написанных под режим динамических страниц Figma
 - `figma.setCurrentPageAsync(page)` переключает страницу так же, как присваивание `figma.currentPage`, а `page.loadAsync()` завершается сразу, потому что все страницы уже загружены, — для сценариев, написанных под режим динамических страниц Figma
 - `figma.notify(message)` записывает предупреждение в режиме без интерфейса
 - `figma.ui` и `figma.showUI(html?, options?)` существуют в режиме без интерфейса как no-op’ы Figma: `ui.postMessage`, `ui.resize`, `ui.show`, `ui.hide` и `ui.close` ничего не делают, `ui.onmessage` можно присвоить, но он никогда не срабатывает, а `showUI` ничего не показывает. Сценарий, отправляющий в UI, выполняется без ошибок
-- `figma.closePlugin(message?)` и `figma.loadAllPagesAsync()` позволяют запустить сценарий, написанный как плагин Figma: ничего закрывать или загружать не нужно, а `closePlugin` передаёт сообщение в `figma.notify`. Figma отклоняет все вызовы после `closePlugin`, а здесь сценарий продолжает выполняться, поэтому, как в документации Figma, ставьте после него `return`
+- `figma.closePlugin(message?)` позволяет запустить сценарий, написанный как плагин Figma: ничего закрывать не нужно, а `closePlugin` передаёт своё сообщение в `figma.notify`. Figma отклоняет все вызовы после `closePlugin`, а здесь сценарий продолжает выполняться, поэтому, как в документации Figma, ставьте после него `return`. `figma.loadAllPagesAsync()` загружает слои всех страниц, которые файл `.fig`, открытый на первой странице, ещё не прочитал
 - `instance.swapComponent(component)` переключает экземпляр на другой компонент
 - Слой внутри экземпляра отклоняет `x`, `y`, `rotation`, `relativeTransform`, `constraints`, `isMask` и `maskType` с ошибкой Figma, например `in set_x: This property cannot be overridden in an instance: relative-transform`; эти свойства всегда следуют за компонентом. Содержимое слота их сохраняет, а установка такого свойства у содержимого слота по умолчанию делает слот собственностью экземпляра
 - `component.createSlot()` добавляет фрейм слота и его свойство `SLOT`; фреймы слотов читаются как `type: 'SLOT'`, `resetSlot()` возвращает слоту экземпляра содержимое компонента, а `limitViolations` перечисляет ограничения, которые нарушает слот экземпляра. `addComponentProperty` и `editComponentProperty` принимают `description`, а для слотов — `slotSettings`

@@ -9,16 +9,16 @@ Le variabili memorizzano token di design riutilizzabili, come colori, spaziature
 
 ## Aprire la finestra delle variabili
 
-Aprila da **Visualizza → Variabili…**, cercando «Variabili» nella palette dei comandi oppure, quando non è selezionato alcun oggetto, dalla sezione Variabili della scheda **Design**. **Espandi**, nell’angolo della finestra, le dà gran parte dello spazio disponibile.
+Aprila da **Visualizza → Variabili…**, dalla scheda **Variabili** del pannello sinistro, cercando «Variabili» con <kbd>⌘</kbd><kbd>K</kbd> (<kbd>Ctrl</kbd> + <kbd>K</kbd>) oppure, quando non è selezionato alcun livello, da **Variabili** nel pannello delle proprietà. Il menu **⋯** (**Altro per le variabili**) contiene **Espandi**, che dà alla finestra gran parte dello spazio disponibile.
 
-La finestra elenca a sinistra le variabili della raccolta attiva, modifica a destra la variabile selezionata o la raccolta e mostra sotto il foglio di stile che producono. In una finestra stretta o su telefono mostra una modalità alla volta, e una variabile, le impostazioni della raccolta o il foglio di stile si aprono sopra l’elenco con un pulsante per tornare indietro.
+La finestra elenca le variabili della raccolta attiva. Attiva **Dettagli** nel menu **⋯** per modificare a destra la variabile selezionata o la raccolta e vedere sotto il foglio di stile che producono. In una finestra stretta mostra una modalità alla volta.
 
 ## Raccolte
 
-Le variabili sono organizzate in raccolte. In una finestra larga sono elencate in una barra laterale con il numero di variabili di ciascuna; più stretta, diventano schede, oppure un menu su telefono.
+Le variabili sono organizzate in raccolte. In una finestra larga sono elencate in una barra laterale con il numero di variabili di ciascuna; in una più stretta escono dalla barra laterale.
 
-- **Cambiare raccolta:** fai clic su di essa nella barra laterale o sulla sua scheda
-- **Creare una raccolta:** fai clic su **+** accanto a **Raccolte**, oppure sul pulsante a forma di cartella nella barra degli strumenti (**Crea raccolta**)
+- **Cambiare raccolta:** fai clic su di essa
+- **Creare una raccolta:** fai clic su **+** accanto a **Raccolte**
 - **Rinominare o eliminare:** senza alcuna variabile selezionata, la parte destra modifica la raccolta: cambia il nome, oppure eliminala dal menu **⋯** accanto al nome (**Elimina raccolta**)
 - **Attributo di attivazione:** l’attributo che attiva le modalità attivate manualmente, `data-theme` per impostazione predefinita per una raccolta chiamata Theme; scrivi un altro nome, come `data-color-scheme`, per adattarlo a un codice esistente
 
@@ -61,13 +61,11 @@ Il risultato segue le modalità delle variabili di ciascun livello e aggiorna i 
 
 Nel foglio di stile, una formula numerica si scrive come `calc()` sulle variabili che usa, per esempio `calc(var(--spacing-md) * 2 - var(--spacing-base))`, e viene dichiarata di nuovo in ogni modalità che ne cambia una. Le formule che usano `if()`, testo o valori vero/falso non hanno una forma CSS e restano fuori dal foglio di stile. Un’**Espressione CSS** sostituisce il valore solo nel CSS. I file di design token contengono il risultato di ogni formula, con la formula sotto `$extensions`. Le formule sopravvivono a copia e incolla, condivisione, annullamento e salvataggi `.fig`, e le espressioni di colore e opacità di Figma mantengono i riferimenti alle variabili.
 
-### Elenco delle variabili
-
 Le variabili sono raggruppate in base alle cartelle nei loro nomi (`Brand/Primary` compare come *Primary* sotto *Brand*), con il nome CSS e un valore per modalità.
 
 - **Creare una variabile:** fai clic su **Crea variabile** (o su **+**) e scegli un tipo; la nuova variabile si apre per la modifica
 - **Selezionare:** fai clic su una riga, oppure spostati con le frecce e premi Invio. Maiusc-clic seleziona un intervallo, e Cmd-clic (Ctrl-clic su Windows e Linux) aggiunge o rimuove una riga
-- **Filtrare:** digita nella barra di ricerca per filtrare per nome, nome CSS, descrizione o valore, come `--color-brand`, un colore esadecimale o la variabile a cui punta un alias, tollerando gli errori di battitura come la tavolozza dei comandi; fai clic su un gruppo nella barra laterale per mostrare solo quel gruppo e quelli al suo interno, oppure usa il pulsante del filtro (**Filtra per tipo**) per mostrare solo alcuni tipi
+- **Filtrare:** digita nella barra di ricerca per filtrare per nome, nome CSS, descrizione o valore, come `--color-brand`, un colore esadecimale o la variabile a cui punta un alias, tollerando gli errori di battitura come la tavolozza dei comandi; fai clic su un gruppo nella barra laterale per mostrare solo quel gruppo e quelli al suo interno, oppure usa **Filtra per tipo** nel menu **⋯** per mostrare solo alcuni tipi
 - **Rinominare o modificare sul posto:** fai doppio clic su un nome, o su un valore numerico o di testo, nell’elenco
 - **Clic destro:** rinomina, duplica (**Duplica**), sposta in un gruppo o in uno nuovo (**Sposta nel gruppo**, **Nuovo gruppo…**) oppure elimina (**Elimina variabili**) le variabili selezionate; anche Delete o Backspace le elimina
 - **Riordinare:** trascina una riga; l’ordine viene conservato nel file
@@ -86,27 +84,25 @@ La selezione di una variabile permette di modificare:
 
 ## Foglio di stile
 
-La parte inferiore della finestra mostra la raccolta attiva come proprietà personalizzate CSS. Il pulsante di copia (**Copia tutte le variabili come CSS**) copia le variabili dell’intero documento come CSS o come tema Tailwind v4 (**Copia tutte le variabili come tema Tailwind**), così gli alias verso altre raccolte vengono risolti.
+Con **Dettagli** attivo, la parte inferiore della finestra mostra la raccolta attiva come proprietà personalizzate CSS. **Esporta** copia le variabili dell’intero documento come CSS o come tema Tailwind v4, così gli alias verso altre raccolte vengono risolti.
 
 ## Importare ed esportare design token
 
 Variabili e stili passano tra Pairdraw, Figma e il codice come [design token W3C](https://www.designtokens.org/):
 
-- **Esportare:** nel menu di copia del foglio di stile scegli **Esporta come design token**. Lo zip contiene un file per ogni modalità di raccolta, che Figma importa come modalità; gli stili di testo ed effetto come token di tipografia e ombra; e un resolver che li combina per strumenti come Style Dictionary
-- **Importare:** fai clic su **Importa design token** nella barra degli strumenti e scegli file di token o uno zip. Funzionano i file di Figma, un resolver con i file che nomina e i temi di Tokens Studio
+- **Esportare:** nel menu **Esporta** scegli **Esporta come design token**. Lo zip contiene un file per ogni modalità di raccolta, che Figma importa come modalità; gli stili di testo ed effetto come token di tipografia e ombra; e un resolver che li combina per strumenti come Style Dictionary
+- **Importare:** fai clic su **Import** e scegli file di token o uno zip. Funzionano i file di Figma, un resolver con i file che nomina e i temi di Tokens Studio
 - **Scegliere la destinazione:** prima che cambi qualcosa, la finestra mostra ogni raccolta e modalità trovata e dove va: in una nuova raccolta o modalità, in una esistente o da nessuna parte. Variabili e stili con lo stesso nome vengono aggiornati e il resto viene aggiunto; nulla viene eliminato. Conta cosa verrà aggiunto, aggiornato e saltato, e spiega perché ogni token saltato è stato escluso
 - L’importazione è un solo passaggio: **Annulla** la ritira tutta
-- **Riga di comando:** `pairdraw tokens app.fig --import theme.css --write` importa le proprietà personalizzate di un foglio locale senza aprire l’app; `:root` tiene i valori predefiniti e gli altri selettori diventano modalità
-- **Cartella del progetto:** `pairdraw tokens app.fig --project ./app --write` importa le variabili CSS di un progetto locale, compreso un `@theme` di Tailwind v4 e la coppia `:root` / `.dark` di shadcn/ui come modalità Light e Dark. Una configurazione JavaScript come `tailwind.config.js` viene segnalata e non eseguita
 
 ## Sincronizzare con un foglio di stile
 
-Le proprietà personalizzate di un file CSS diventano variabili, e le variabili ci tornano. Fai clic su **Sincronizza con CSS** nella barra delle variabili:
+Le proprietà personalizzate di un file CSS diventano variabili, e le variabili ci tornano. Scegli **Sincronizza con CSS**, un pulsante o una voce del menu **⋯**:
 
 - **Importa variabili CSS…** legge un file `.css`. `:root`, `html` e il `@theme` di Tailwind contengono i valori predefiniti di ogni raccolta; `[data-theme="dark"]`, una classe come `.dark` e i blocchi `:root` dentro `@media`, `@supports` o `@container` diventano modalità con quella condizione. Colori, lunghezze in `px` o `rem`, durate, numeri, testo tra virgolette ed elenchi di font diventano variabili, `var(--name)` un alias, e `calc()` o `clamp()` mantiene il suo CSS come espressione CSS. La stessa finestra di importazione mostra dove va ogni raccolta e modalità prima che cambi qualcosa
 - **Recupera da** rilegge il file collegato e mostra cosa è cambiato. Un foglio di stile esportato dal documento torna sulle stesse variabili e modalità
-- **Invia a** scrive le variabili direttamente nel file collegato: i valori cambiati vengono riscritti nella loro notazione, quelli mancanti aggiunti al loro blocco, e commenti, altre regole e proprietà senza variabile restano come sono. Non viene rimosso nulla. Se il browser non può scrivere il file, ne salva una copia
-- **Recupera quando il file cambia** importa ogni salvataggio del file collegato, su desktop e nei browser che danno accesso ai file, come un unico passo di annullamento
+- **Invia a** scrive le variabili direttamente nel file collegato: i valori cambiati vengono riscritti nella loro notazione, quelli mancanti aggiunti al loro blocco, e commenti, altre regole e proprietà senza variabile restano come sono. Non viene rimosso nulla.
+- **Recupera quando il file cambia** importa ogni salvataggio del file collegato, come un passo di annullamento per ciascuno
 
 ## Incollare tra documenti
 
@@ -120,10 +116,10 @@ Incollare è un solo passaggio: **Annulla** rimuove i livelli e tutto ciò che �
 
 ## Collegare le variabili ai riempimenti
 
-Nella sezione Riempimento del pannello delle proprietà, usa il selettore delle variabili per collegare una variabile colore al riempimento di un oggetto.
+Nella sezione Riempimento del pannello delle proprietà, usa **Applica variabile** per collegare una variabile colore al riempimento di un livello.
 
-- **Collegare:** scegli una variabile colore dal selettore. Il riempimento mostra un’etichetta viola con il nome della variabile.
-- **Scollegare:** fai clic sul pulsante di scollegamento sull’etichetta per rimuovere il collegamento. Il riempimento torna al valore di colore risolto.
+- **Collegare:** scegli una variabile colore dal selettore. Il riempimento mostra il nome della variabile.
+- **Scollegare:** apri di nuovo il selettore e scegli **Scollega variabile** per rimuovere il collegamento. Il riempimento mantiene il valore di colore risolto.
 
 Quando il valore della variabile cambia (o si cambia modalità), tutti i riempimenti collegati si aggiornano automaticamente.
 

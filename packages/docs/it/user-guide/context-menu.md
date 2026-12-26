@@ -1,15 +1,15 @@
 ---
 title: Menu contestuale
-description: Azioni del menu contestuale in Pairdraw — appunti, ordine di sovrapposizione, gruppi, componenti e altro.
+description: Azioni del menu contestuale in Pairdraw — appunti, ordine, raggruppamento, componenti e altro.
 ---
 
 # Menu contestuale
 
-Fai clic con il pulsante destro nell’area di lavoro per aprire il menu contestuale. Se il puntatore è su un oggetto, Pairdraw lo seleziona prima; un clic destro in un’area libera annulla la selezione.
+Fai clic destro sull’area di lavoro o su un livello nell’elenco dei livelli per aprire il menu contestuale. Se fai clic destro su un nodo, viene prima selezionato. Le azioni che richiedono una selezione sono disattivate quando non è selezionato nulla.
 
 ## Copia/Incolla come
 
-Il sottomenu **Copia/Incolla come** offre altri formati degli appunti per gli oggetti selezionati:
+Il sottomenu **Copia/Incolla come** offre altri formati per gli appunti e altri modi di incollare:
 
 | Azione | Scorciatoia (Mac) | Scorciatoia (Win/Linux) |
 |--------|-------------------|-------------------------|
@@ -18,76 +18,77 @@ Il sottomenu **Copia/Incolla come** offre altri formati degli appunti per gli og
 | Copia come PNG | <kbd>⇧</kbd><kbd>⌘</kbd><kbd>C</kbd> | <kbd>Shift</kbd> + <kbd>Ctrl</kbd> + <kbd>C</kbd> |
 | Copia come JSX | — | — |
 | Copia come HTML | — | — |
+| Copia ID nodo | — | — |
+| Copia XPath | — | — |
+| Copia proprietà | <kbd>⌥</kbd><kbd>⌘</kbd><kbd>C</kbd> | <kbd>Alt</kbd> + <kbd>Ctrl</kbd> + <kbd>C</kbd> |
+| Incolla proprietà | <kbd>⌥</kbd><kbd>⌘</kbd><kbd>V</kbd> | <kbd>Alt</kbd> + <kbd>Ctrl</kbd> + <kbd>V</kbd> |
+| Incolla per sostituire | <kbd>⇧</kbd><kbd>⌘</kbd><kbd>R</kbd> | <kbd>Shift</kbd> + <kbd>Ctrl</kbd> + <kbd>R</kbd> |
+| Incolla come codice | — | — |
+| Incolla come testo | — | — |
 
-- **Copia come testo**: copia il contenuto testuale visibile della selezione.
-- **Copia come SVG**: copia l’albero degli oggetti come markup SVG.
-- **Copia come PNG**: esegue il rendering a 2× e lo mette negli appunti di sistema (da incollare in Slack, Notion e simili).
-- **Copia come JSX**: copia la rappresentazione Pairdraw JSX da usare con `renderJSX()`.
-- **Copia come HTML**: copia un frammento HTML con stili in linea e immagini incorporate, pronto da incollare in una pagina o in un’email; funziona anche nei documenti di sola lettura.
+- **Copia come PNG:** esegue il rendering a 2× e mette l’immagine negli appunti di sistema
 
-## Esegui la nota come prompt
-
-Quando sono selezionate solo note adesive e almeno una contiene testo, **Esegui la nota come prompt** invia il loro testo alla [chat con AI](../programmable/ai-chat) del documento, con un riferimento a ciascuna nota perché l’assistente sappia da quali note proviene. Compare solo nei documenti che puoi modificare. Se non hai ancora configurato un modello, Pairdraw cerca prima un agente di programmazione sul tuo computer e, se non ne trova, apre la configurazione guidata; poi invia il prompt.
-
-## Appunti
+## Azioni degli appunti
 
 | Azione | Scorciatoia (Mac) | Scorciatoia (Win/Linux) |
 |--------|-------------------|-------------------------|
 | Copia | <kbd>⌘</kbd><kbd>C</kbd> | <kbd>Ctrl</kbd> + <kbd>C</kbd> |
 | Taglia | <kbd>⌘</kbd><kbd>X</kbd> | <kbd>Ctrl</kbd> + <kbd>X</kbd> |
-| Incolla qui | <kbd>⌘</kbd><kbd>V</kbd> | <kbd>Ctrl</kbd> + <kbd>V</kbd> |
+| Incolla qui | — | — |
 | Duplica | <kbd>⌘</kbd><kbd>D</kbd> | <kbd>Ctrl</kbd> + <kbd>D</kbd> |
-| Elimina | ⌫ | <kbd>Backspace</kbd> / Canc |
+| Elimina | ⌫ | <kbd>Backspace</kbd> / Delete |
 
-Le azioni degli appunti sono disattivate quando non è selezionato nulla (tranne Incolla, disponibile quando gli appunti hanno un contenuto).
+**Incolla qui** incolla al puntatore, centrato su di esso.
 
 ## Copiare e incollare le proprietà
 
+Entrambe le voci sono nel sottomenu **Copia/Incolla come**.
+
+- **Copia proprietà** mette il livello selezionato negli appunti di sistema.
+- **Incolla proprietà** applica l’aspetto del livello copiato a tutti i livelli selezionati.
+
+## Nota per l’agente
+
+**Nota per l’agente** (<kbd>C</kbd>) inizia una nota sulla selezione. Vedi [Commenti](/user-guide/comments).
+
+## Ordine
+
+Il sottomenu **Ordine** sposta i nodi selezionati all’interno del loro genitore.
+
 | Azione | Scorciatoia (Mac) | Scorciatoia (Win/Linux) |
 |--------|-------------------|-------------------------|
-| Copia proprietà | <kbd>⌥</kbd><kbd>⌘</kbd><kbd>C</kbd> | <kbd>Alt</kbd> + <kbd>Ctrl</kbd> + <kbd>C</kbd> |
-| Incolla proprietà | <kbd>⌥</kbd><kbd>⌘</kbd><kbd>V</kbd> | <kbd>Alt</kbd> + <kbd>Ctrl</kbd> + <kbd>V</kbd> |
+| Porta avanti | <kbd>⌘</kbd><kbd>]</kbd> | <kbd>Ctrl</kbd> + <kbd>]</kbd> |
+| Porta in primo piano | ] | ] |
+| Porta indietro | <kbd>⌘</kbd><kbd>[</kbd> | <kbd>Ctrl</kbd> + <kbd>[</kbd> |
+| Porta in secondo piano | [ | [ |
 
-Entrambe si trovano nel sottomenu **Copia/Incolla come**.
-
-- **Copia proprietà** mette il livello selezionato negli appunti di sistema come fa Figma, contrassegnato in modo che un normale Incolla lo ignori.
-- **Incolla proprietà** applica l’aspetto dell’unico livello negli appunti a ogni livello selezionato, compresi quelli bloccati, in un solo passo di annullamento. Legge una copia fatta con Copia proprietà o con un normale Copia, qui o in Figma.
-- L’aspetto comprende riempimenti, contorni, effetti, opacità, metodo di fusione, raggio degli angoli, stili e variabili collegati. Tra frame include disposizione automatica e griglie di layout, e tra livelli di testo lo stile del testo. Posizione, dimensioni, rotazione, nome e contenuto non cambiano mai, e le proprietà che un livello di testo varia da un carattere all’altro restano intatte.
-
-## Ordine di sovrapposizione
-
-| Azione | Scorciatoia |
-|--------|-------------|
-| Porta in primo piano | ] |
-| Porta in secondo piano | [ |
-
-Sposta l’oggetto selezionato in cima o in fondo all’elenco dei figli del suo genitore. Il menu offre anche **Porta avanti** e **Porta indietro** per spostarlo di un solo livello.
-
-## Raggruppare
+## Raggruppamento
 
 | Azione | Scorciatoia (Mac) | Scorciatoia (Win/Linux) |
 |--------|-------------------|-------------------------|
 | Raggruppa | <kbd>⌘</kbd><kbd>G</kbd> | <kbd>Ctrl</kbd> + <kbd>G</kbd> |
+| Inserisci selezione in cornice | <kbd>⌥</kbd><kbd>⌘</kbd><kbd>G</kbd> | <kbd>Ctrl</kbd> + <kbd>Alt</kbd> + <kbd>G</kbd> |
 | Separa | <kbd>⇧</kbd><kbd>⌘</kbd><kbd>G</kbd> | <kbd>Shift</kbd> + <kbd>Ctrl</kbd> + <kbd>G</kbd> |
 | Aggiungi auto-layout | <kbd>⇧</kbd><kbd>A</kbd> | <kbd>Shift</kbd> + <kbd>A</kbd> |
 
-- **Raggruppa** richiede 2 o più oggetti selezionati.
-- **Separa** compare quando è selezionato un gruppo: i figli passano al genitore del gruppo.
-- **Aggiungi auto-layout** racchiude la selezione in un nuovo frame con [disposizione automatica](./auto-layout).
+- **Separa** compare quando è selezionato un solo gruppo
+- **Aggiungi auto-layout** racchiude la selezione in una nuova cornice con [auto-layout](./auto-layout)
 
-## Azioni dei componenti
+## Azioni sui componenti
 
-Le azioni dei componenti appaiono in viola, come il colore dei componenti.
+Le azioni sui componenti sono mostrate in viola, in linea con il colore dei componenti.
 
-| Azione | Scorciatoia (Mac) | Scorciatoia (Win/Linux) | Disponibile su |
-|--------|-------------------|-------------------------|----------------|
-| Crea componente | <kbd>⌥</kbd><kbd>⌘</kbd><kbd>K</kbd> | <kbd>Ctrl</kbd> + <kbd>Alt</kbd> + <kbd>K</kbd> | Qualsiasi selezione |
-| Crea set di componenti | — | — | 2+ componenti selezionati |
-| Crea istanza | — | — | Componenti (senza scorciatoia) |
+| Azione | Scorciatoia (Mac) | Scorciatoia (Win/Linux) | Disponibile per |
+|--------|-------------------|-------------------------|-----------------|
+| Crea componente | <kbd>⌥</kbd><kbd>⌘</kbd><kbd>K</kbd> | <kbd>Ctrl</kbd> + <kbd>Alt</kbd> + <kbd>K</kbd> | Una selezione diversa da un singolo componente |
+| Combina come varianti | — | — | Componenti selezionati |
+| Crea istanza | — | — | Un singolo componente |
 | Vai al componente principale | — | — | Istanze |
+| Invia le modifiche al componente principale | — | — | Istanze con modifiche |
+| Ripristina tutte le modifiche | — | — | Istanze con modifiche |
 | Scollega istanza | <kbd>⌥</kbd><kbd>⌘</kbd><kbd>B</kbd> | <kbd>Ctrl</kbd> + <kbd>Alt</kbd> + <kbd>B</kbd> | Istanze |
 
-Vedi [Componenti](./components) per i dettagli sul lavoro con i componenti.
+Vedi [Componenti](./components) per i dettagli su come lavorare con i componenti.
 
 ## Visibilità e blocco
 
@@ -96,14 +97,27 @@ Vedi [Componenti](./components) per i dettagli sul lavoro con i componenti.
 | Nascondi / Mostra | <kbd>⇧</kbd><kbd>⌘</kbd><kbd>H</kbd> | <kbd>Shift</kbd> + <kbd>Ctrl</kbd> + <kbd>H</kbd> |
 | Blocca / Sblocca | <kbd>⇧</kbd><kbd>⌘</kbd><kbd>L</kbd> | <kbd>Shift</kbd> + <kbd>Ctrl</kbd> + <kbd>L</kbd> |
 
-L’etichetta cambia in base allo stato attuale dell’oggetto (per esempio «Nascondi» per un oggetto visibile, «Mostra» per uno nascosto). Il blocco impedisce le modifiche accidentali.
+L’etichetta cambia secondo lo stato attuale del nodo (per esempio «Nascondi» per un nodo visibile, «Mostra» per uno nascosto).
 
-## Spostare in un’altra pagina
+## Spostare in una pagina
 
-Il sottomenu **Sposta nella pagina** elenca tutte le pagine tranne quella corrente. Scegli una pagina per trasferire gli oggetti selezionati nella sua area di lavoro, conservandone la geometria.
+Il sottomenu **Sposta nella pagina** elenca tutte le pagine tranne quella corrente. Compare quando il documento ha più di una pagina. Scegli una pagina per spostarvi i nodi selezionati.
+
+## Altre voci
+
+Queste compaiono quando si adattano alla selezione:
+
+- **Ritaglia immagine:** su un livello la cui immagine si può ritagliare
+- **Disponi automaticamente:** Distanzia, Distanzia e compatta, Compatta in righe e i layout a flusso, ad albero, radiale e a rete
+- **Aggiungi link**, **Modifica link**, **Apri link**, **Rimuovi link:** sul testo
+- **Converti in vettore:** su un riempimento immagine
+- **Immagine IA:** **Rimuovi sfondo**, **Sostituisci sfondo**, **Genera riempimento immagine**
+- **Altre azioni:** **Usa come maschera**, **Appiattisci**, **Converti testo in tracciato**, **Converti traccia in contorno**, **Rifletti orizzontalmente**, **Rifletti verticalmente**
+
+Facendo clic destro su una guida selezionata compare **Rimuovi guida**.
 
 ## Suggerimenti
 
-- Un clic destro su un’area libera dà accesso a Incolla: utile per inserire contenuto in un punto preciso.
-- Le azioni dei componenti compaiono solo quando servono (per esempio «Crea istanza» solo per i componenti).
-- Il menu contestuale riporta le scorciatoie da tastiera: è un buon modo per scoprire quelle che non conosci ancora.
+- Il clic destro su un’area vuota dà accesso a **Incolla qui**, utile per mettere il contenuto in un punto preciso.
+- Le azioni sui componenti compaiono solo quando servono (per esempio «Crea istanza» solo sui componenti).
+- Il menu contestuale mostra i tasti dei suoi comandi: è un buon modo per scoprire le scorciatoie che non conosci ancora.

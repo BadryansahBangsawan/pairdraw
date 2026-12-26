@@ -2,98 +2,90 @@
 
 ## Fichiers Figma .fig
 
-Pairdraw ouvre et enregistre directement les fichiers Figma natifs. L’import et l’export utilisent le même codec binaire Kiwi que Figma : 605 définitions de schéma et environ 590 champs par objet. Enregistrer : <kbd>⌘</kbd><kbd>S</kbd>. Enregistrer sous : <kbd>⇧</kbd><kbd>⌘</kbd><kbd>S</kbd>.
+Ouvrez et enregistrez directement les fichiers Figma natifs. L’import et l’export utilisent le même codec binaire Kiwi que Figma. Enregistrer avec <kbd>⌘</kbd><kbd>S</kbd>, Enregistrer sous avec <kbd>⇧</kbd><kbd>⌘</kbd><kbd>S</kbd>.
 
-**Copier et coller avec Figma :** sélectionnez des objets dans Figma, appuyez sur <kbd>⌘</kbd><kbd>C</kbd>, passez à Pairdraw puis utilisez <kbd>⌘</kbd><kbd>V</kbd>. Remplissages, contours, disposition automatique, texte, effets, rayons des coins et réseaux vectoriels sont conservés, dans les deux sens.
+**Copier et coller avec Figma :** sélectionnez des objets dans Figma, <kbd>⌘</kbd><kbd>C</kbd>, passez à Pairdraw, <kbd>⌘</kbd><kbd>V</kbd>. Remplissages, contours, auto-layout, texte, effets, rayons des coins et réseaux vectoriels sont conservés. Cela fonctionne dans les deux sens.
 
 ## Dessin et édition
 
-- **Formes :** rectangle (<kbd>R</kbd>), ellipse (<kbd>O</kbd>), ligne (<kbd>L</kbd>), polygone et étoile.
-- **Plume :** réseaux vectoriels (et non de simples tracés), courbes de Bézier avec poignées tangentes.
-- **Crayon** (<kbd>⇧</kbd><kbd>P</kbd>) : traits à main levée lissés en courbes modifiables.
-- **Texte :** édition directe sur la zone de travail avec prise en charge des IME ; double-cliquez pour passer en mode édition.
-- **Texte enrichi :** gras (<kbd>⌘</kbd><kbd>B</kbd>), italique (<kbd>⌘</kbd><kbd>I</kbd>), souligné (<kbd>⌘</kbd><kbd>U</kbd>) et barré, caractère par caractère.
-- **Disposition automatique :** Flexbox et CSS Grid via Yoga WASM, avec direction, espacement, marges internes, distribution, alignement, dimensionnement des enfants et pistes de grille. <kbd>⇧</kbd><kbd>A</kbd> l’active ou la désactive.
-- **Composants :** création (<kbd>⌥</kbd><kbd>⌘</kbd><kbd>K</kbd>), ensembles de composants, instances avec substitutions, slots et synchronisation en direct.
-- **Comportements et aperçu :** faites fonctionner des composants comme des contrôles Reka UI (interrupteur, curseur, onglets, champ de texte, accordéon…) et essayez-les en direct au-dessus de la zone de travail avec <kbd>⌥</kbd><kbd>⌘</kbd><kbd>↩</kbd> ([Composants](/fr/user-guide/components#behaviours-and-preview)).
-- **Calques de script :** le contenu d’un calque est dessiné par un programme JavaScript enregistré dans le document. Les contrôles `@input` se lient à des variables ; un changement du code, des entrées ou de la taille relance l’exécution, et le résultat se convertit en calques ordinaires en une étape ([Calques de script](/user-guide/script-layers)).
-- **Prototypes :** des interactions au clic, au survol, à l’appui, à l’entrée ou à la sortie de la souris ou après un délai mènent à un cadre, ouvrent ou ferment une superposition, reviennent en arrière, changent la variante d’un composant ou font défiler jusqu’à un calque, avec des cadres qui défilent ; elles se lisent sur la zone de travail avec une transition instantanée, en fondu ou en animation intelligente ([Lire un prototype](/user-guide/playing-a-prototype)).
-- **Variables :** jetons de design organisés en collections et modes (Light/Dark), avec les types Color, Float, String et Boolean et des liaisons de variables.
-- **Sections :** conteneurs d’organisation qui intègrent automatiquement les objets superposés et affichent leur titre dans une pastille.
+- **Formes :** rectangle (<kbd>R</kbd>), ellipse (<kbd>O</kbd>), ligne (<kbd>L</kbd>), polygone, étoile
+- **Plume :** réseaux vectoriels (et non de simples tracés), courbes de Bézier avec poignées tangentes
+- **Crayon** (<kbd>⇧</kbd><kbd>P</kbd>) : traits à main levée lissés en courbes modifiables
+- **Texte :** édition directe sur le canevas avec prise en charge des IME ; double-cliquez pour passer en mode édition
+- **Texte enrichi :** gras (<kbd>⌘</kbd><kbd>B</kbd>), italique (<kbd>⌘</kbd><kbd>I</kbd>), souligné (<kbd>⌘</kbd><kbd>U</kbd>) et barré, caractère par caractère
+- **Auto-layout :** flexbox et CSS Grid avec direction, espacement, marges internes, distribution, alignement, dimensionnement des enfants et pistes de grille. <kbd>⇧</kbd><kbd>A</kbd> enveloppe dans un auto-layout, <kbd>⌥</kbd><kbd>⇧</kbd><kbd>A</kbd> le retire
+- **Composants :** création (<kbd>⌥</kbd><kbd>⌘</kbd><kbd>K</kbd>), ensembles de composants, instances avec substitutions, slots, synchronisation en direct
+- **Comportements et aperçu :** faites fonctionner des composants comme des contrôles (interrupteur, curseur, onglets…) et essayez-les en Aperçu avec <kbd>⌥</kbd><kbd>⌘</kbd><kbd>↩</kbd> ([Composants](/fr/user-guide/components#behaviours-and-preview))
+- **Prototypes :** des interactions au clic, au survol, à l’appui, à l’entrée ou à la sortie de la souris, ou après un délai, posées sur un calque, qui mènent à un cadre, ouvrent une superposition, changent la variante d’un composant, font défiler jusqu’à un calque ou définissent une variable, avec des cadres qui défilent et des transitions instantanées, en fondu ou en animation intelligente ([Lire un prototype](/user-guide/playing-a-prototype))
+- **Variables :** jetons de design avec collections, modes (Light/Dark), types color/float/string/boolean et liaisons de variables
+- **Sections :** conteneurs d’organisation qui adoptent automatiquement les enfants et affichent leur titre dans une pastille
 
 ## Disposition de l’éditeur
 
-L’éditeur s’ouvre sur la zone de travail seule. Les outils se trouvent à gauche de la zone de travail, avec au-dessus le bouton du panneau des calques, et le zoom se trouve dans le coin inférieur droit. Le panneau de propriétés apparaît quand un calque est sélectionné et disparaît avec la sélection ; un panneau ouvert depuis son bouton reste ouvert. L’application démarre avec le thème sombre ; **Paramètres → Général → Thème** propose aussi Clair et Automatique.
+Le canevas remplit la fenêtre et tout le reste flotte au-dessus. Le panneau de gauche a les onglets Calques, Ressources, Variables et Agents ; le panneau de propriétés est à droite ; le dock d’outils, en bas, bascule entre Design, Prototype et Code ; le zoom se trouve dans le coin inférieur droit. Une barre près de la sélection rassemble ses actions les plus utilisées. L’application démarre avec le thème sombre ; **Paramètres → Apparence et langue → Thème** propose aussi le thème clair et celui du système.
 
-- **Rechercher des calques :** <kbd>⌘</kbd><kbd>F</kbd> cherche les calques de la page affichée par leur nom, sélectionne celui que vous choisissez et l’amène dans la vue.
-- **Bonus :** le bouton cadeau de la barre supérieure rassemble des points de départ : des systèmes de design à activer, des scripts placés comme calques de code et des shaders prêts à l’emploi.
+- **Rechercher ou lancer :** <kbd>⌘</kbd><kbd>K</kbd> trouve les commandes, les calques et les notes au même endroit
+- **Rechercher des calques :** <kbd>⌘</kbd><kbd>F</kbd> cherche les calques par leur nom
 
 ## Panneau de propriétés
 
-Les onglets Design et Code s’adaptent à la sélection, avec l’onglet Vérifier à côté :
+Le panneau suit la sélection :
 
-- **Apparence :** opacité, rayon des coins (uniforme ou par coin) et visibilité.
-- **Remplissage :** couleur unie, dégradé (linéaire, radial, angulaire, diamant, maillé) et image.
-- **Contour :** couleur, épaisseur, alignement (intérieur, centré, extérieur), épaisseur par côté, extrémités, jointures et tirets.
-- **Effets :** ombre portée, ombre intérieure, flou de calque, flou d’arrière-plan et flou de premier plan.
-- **Typographie :** choix de police avec défilement virtuel et recherche, graisse, taille, alignement et boutons de style.
-- **Disposition :** réglages de la disposition automatique lorsqu’elle est activée.
-- **Export :** échelle, format (PNG, JPG, WEBP, SVG, PDF, HTML), qualité et aperçu en direct.
-- **Code :** Design JSX, HTML et composants Vue et React pour la sélection, stylés en CSS ou avec Tailwind, avec édition bidirectionnelle en direct du Design JSX qui met à jour votre code à mesure que les calques changent ; l’élément situé sous le curseur met en évidence son calque sur la zone de travail, et les problèmes de design sont soulignés sur la propriété qui les cause.
-- **Vérifier :** analyse de design en direct pour la page ou la sélection : contraste insuffisant, cibles tactiles trop petites, couleurs non liées, espacements hors échelle, vérifiée tant que l’onglet est ouvert, avec une liaison à une variable en un clic ([Checking Designs](/user-guide/checking-designs)).
+- **Apparence :** opacité, rayon des coins (uniforme ou par coin), visibilité
+- **Remplissage :** uni, dégradé (linéaire, radial, angulaire, diamant), maillé, image
+- **Contour :** couleur, épaisseur, alignement, épaisseurs par côté, extrémité, jointure, tirets
+- **Effets :** ombre portée, ombre intérieure, flou de calque, flou d’arrière-plan, flou de premier plan
+- **Typographie :** choix de police avec recherche, graisse, taille, alignement, boutons de style
+- **Disposition :** réglages de l’auto-layout lorsqu’il est activé
+- **Export :** échelle, format (PNG, JPG, WEBP, SVG, PDF, JSX, HTML), qualité, aperçu
+- **Code :** la sélection en HTML, JSX, Vue ou React, stylée en CSS ou avec Tailwind
+- **Vérification du design :** contraste faible, cibles tactiles trop petites, couleurs non liées, espacements hors échelle, chacun avec sa propre correction ([Vérifier un design](/user-guide/checking-designs))
 
 ## Rendu
 
-Pairdraw utilise Skia via CanvasKit WASM, le même moteur graphique que Figma :
+Skia natif :
 
-- dégradés linéaires, radiaux, angulaires et diamant ;
-- remplissages d’image avec modes d’échelle et réglages (exposition, contraste, saturation, température, teinte, hautes lumières, ombres) ;
-- effets avec cache par objet ;
-- données d’arc (ellipses partielles, anneaux) ;
-- exclusion des objets hors champ et réutilisation des peintures ;
-- guides d’accrochage avec alignement tenant compte de la rotation ;
-- règles avec badges de sélection ;
-- surbrillance au survol qui suit la géométrie réelle.
+- Remplissages dégradés (linéaire, radial, angulaire, diamant)
+- Remplissages d’image avec modes d’échelle et réglages
+- Données d’arc (ellipses partielles, anneaux)
+- Repères d’accrochage
+- Règles du canevas
+- Surbrillance au survol qui suit la géométrie réelle
 
 ## Annuler et rétablir
 
-Toutes les opérations peuvent être annulées : création, suppression, déplacements, redimensionnements, changements de propriétés, changements de parent, changements de disposition et opérations sur les variables. Pairdraw utilise un modèle de commandes inverses. Raccourcis : <kbd>⌘</kbd><kbd>Z</kbd> et <kbd>⇧</kbd><kbd>⌘</kbd><kbd>Z</kbd>.
+Toutes les opérations peuvent être annulées : création, suppression, déplacements, redimensionnements, changements de propriétés, changements de parent, changements de disposition, opérations sur les variables. <kbd>⌘</kbd><kbd>Z</kbd> / <kbd>⇧</kbd><kbd>⌘</kbd><kbd>Z</kbd>.
 
 ## Documents multipages
 
-Vous pouvez ajouter, supprimer et renommer des pages ; chacune conserve son propre état d’affichage. Double-cliquez sur une page pour la renommer sur place.
+Ajoutez, supprimez et renommez des pages. Chaque page a son propre état d’affichage. Double-cliquez pour renommer sur place.
 
 ## Onglets multifichiers
 
-Plusieurs documents peuvent être ouverts dans des onglets. <kbd>⌘</kbd><kbd>T</kbd> ouvre un nouvel onglet, <kbd>⌘</kbd><kbd>W</kbd> le ferme et <kbd>⌘</kbd><kbd>O</kbd> ouvre un fichier.
+Ouvrez plusieurs documents dans des onglets. <kbd>⌘</kbd><kbd>T</kbd> nouvel onglet, <kbd>⌘</kbd><kbd>W</kbd> fermer, <kbd>⌘</kbd><kbd>O</kbd> ouvrir un fichier.
 
 ## Export
 
-- **Images :** PNG, JPG et WEBP à une échelle réglable (0,5× à 4×), depuis le panneau, le menu contextuel ou avec <kbd>⇧</kbd><kbd>⌘</kbd><kbd>E</kbd>.
-- **SVG :** formes, texte avec plages de style, dégradés, effets et modes de fusion.
-- **PDF :** un calque par page, ou **Fichier → Exporter les cadres en PDF…** pour les cadres de la page.
-- **HTML :** une page ou un fragment avec du CSS simple ou des classes Tailwind.
-- **React et JSX :** le code source d’un composant avec des classes Tailwind ou des styles en ligne, lu sans l’exécuter.
-- **Tailwind JSX :** HTML avec classes utilitaires Tailwind v4, prêt pour React ou Vue.
-- **Copier comme :** texte, SVG, PNG (<kbd>⇧</kbd><kbd>⌘</kbd><kbd>C</kbd>) ou JSX depuis le menu contextuel.
+- **Image :** PNG, JPG, WEBP à l’échelle choisie (0,5× à 4×). Depuis le panneau, le menu contextuel ou avec <kbd>⇧</kbd><kbd>⌘</kbd><kbd>E</kbd>
+- **SVG :** formes, texte avec plages de style, dégradés, effets, modes de fusion
+- **PDF :** un calque par page, ou **Fichier → Exporter les cadres en PDF…** pour les cadres de la page
+- **HTML :** un calque ou une page avec du CSS simple ou des classes Tailwind
+- **React et JSX :** le code de la sélection, avec des classes CSS ou Tailwind
+- **Copier comme :** texte, SVG, PNG (<kbd>⇧</kbd><kbd>⌘</kbd><kbd>C</kbd>), JSX ou HTML
 
-CLI :
-
-```sh
-pairdraw export design.fig -f jsx --style tailwind
-```
+CLI : `pairdraw export design.fig -f jsx --style tailwind`
 
 ## Travailler avec votre agent de code
 
-Pairdraw n’a pas de chat intégré. L’agent de code que vous utilisez déjà, comme Claude Code, Codex, Gemini, Cursor ou omp, dessine dans le document ouvert par le serveur MCP décrit plus bas. Chacune de ses modifications peut être annulée, et ses calques apparaissent sur le canevas à mesure qu’il les ajoute. Les agents apportent leur propre modèle et leur propre clé.
+Pairdraw n’a pas de chat intégré. L’agent de code que vous utilisez déjà, comme Claude Code, Codex, Gemini, Cursor ou omp, dessine dans le document ouvert par le serveur MCP décrit plus bas. Ses modifications peuvent être annulées, et ses calques apparaissent sur le canevas à mesure qu’il les ajoute. Les agents apportent leur propre modèle et leur propre clé.
 
 ## Navigateur intégré
 
-Les pages `http` et `https` s’ouvrent dans une fenêtre propre à l’application de bureau, qui ne partage rien avec l’éditeur, et peuvent être amenées sur la zone de travail : importez la page entière ou un élément choisi sous forme de calques, ou placez une capture de la vue, de la page ou d’un élément.
+Ouvrez des pages web dans leur propre fenêtre et amenez-les sur le canevas : importez la page entière ou un élément choisi sous forme de calques, ou placez une capture de la vue, de la page ou d’un élément.
 
 ## Serveur MCP
 
-Claude Code, Cursor, Windsurf et tout autre client MCP peuvent lire et modifier des fichiers `.fig` sans interface ou le document ouvert dans l’éditeur en cours d’exécution grâce à 142 outils. Deux transports sont disponibles : stdio et HTTP.
+Connectez Claude Code, Codex, Cursor ou tout client MCP aux documents ouverts dans l’application. Il propose 39 outils, en stdio et HTTP.
 
 ```sh
 npm install -g @pairdraw/mcp
@@ -113,38 +105,26 @@ Voir la [référence des outils MCP](/programmable/mcp-server) pour la liste com
 
 ## CLI
 
-La CLI examine, exporte et analyse les fichiers `.fig` depuis le terminal :
+Examinez, exportez et analysez des fichiers `.fig` depuis le terminal :
 
 ```sh
-pairdraw tree design.fig              # Arbre du document
+pairdraw tree design.fig              # Arbre des nœuds
 pairdraw find design.fig --type TEXT  # Recherche
-pairdraw export design.fig -f png     # Export
-pairdraw analyze colors design.fig    # Analyse des couleurs
-pairdraw analyze clusters design.fig  # Structures répétées
-pairdraw eval design.fig -c "..."     # Figma Plugin API
+pairdraw export design.fig -f png     # Rendu
+pairdraw analyze colors design.fig    # Audit des couleurs
+pairdraw analyze clusters design.fig  # Motifs répétés
 ```
 
-Lorsque l’application de bureau est lancée, omettez le fichier pour piloter l’éditeur en direct via RPC :
-
-```sh
-pairdraw tree                     # Document ouvert
-pairdraw export -f png            # Capture de la zone de travail
-```
-
-Toutes les commandes acceptent `--json`. Installation : `npm install -g @pairdraw/cli` ou `bun add -g @pairdraw/cli`.
+`pairdraw documents`, `undo`, `redo` et `settings` agissent sur l’application en cours d’exécution ([Contrôler l’application](/programmable/cli/app-control)). Voir la [référence CLI](/reference/cli).
 
 ## Suivre un agent
 
-Chaque agent a son propre pointeur sur le canevas, avec sa couleur et son nom. Cliquez sur un agent pour suivre sa vue. Les documents restent sur votre ordinateur : pas de salles partagées ni de comptes.
+Chaque agent a son propre pointeur sur le canevas, avec sa couleur et son nom. Choisissez **Suivre** pour que la vue se déplace avec lui. Les documents restent sur votre ordinateur : pas de salles partagées ni de comptes.
 
 ## Bureau
 
-Une app pour macOS 13 ou ultérieur, Windows 10 ou ultérieur et Linux avec WebKitGTK 2.40 ou ultérieur. Elle fonctionne hors ligne, enregistre automatiquement et utilise les menus du système. Tous les installateurs sont sur la [page de téléchargement](/fr/download).
+Une application pour macOS 13 ou ultérieur. Elle fonctionne hors ligne, enregistre automatiquement et utilise les menus du système. Tous les installateurs sont sur la [page de téléchargement](/fr/download).
 
-## Extensions
+## Polices en ligne
 
-Dans **Paramètres → Application → Extensions**, installez des manifestes d’extension ; la commande d’une extension s’exécute depuis la palette de commandes sur le document ouvert, après avoir demandé ce qu’elle peut faire. Une seule extension s’exécute à la fois et l’accès réseau est refusé ([Extensions](/user-guide/plugins)).
-
-## Chargement de secours depuis Google Fonts
-
-Si une police n’est pas disponible localement, Pairdraw la télécharge automatiquement depuis Google Fonts. Aucune installation manuelle n’est nécessaire pour ouvrir des fichiers `.fig` qui utilisent des polices inconnues.
+Lorsqu’une police utilisée par un document n’est pas installée, Pairdraw la télécharge depuis les services de polices en ligne laissés activés dans **Paramètres → Polices**, dont Google Fonts.

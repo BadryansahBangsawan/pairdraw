@@ -22,21 +22,18 @@ Verschiebt den sichtbaren Bereich der Arbeitsfläche, ohne Objekte zu verändern
 
 ## Zoom
 
-Der Zoom richtet sich nach der Position des Mauszeigers:
+Der Zoom richtet sich nach der Position des Mauszeigers.
 
 - <kbd>Strg</kbd> + Scrollen (auf dem Mac <kbd>⌘</kbd> + Scrollen): nach oben scrollen vergrößert, nach unten verkleinert.
-- **Zwei-Finger-Zoom** auf dem Trackpad.
+- **Zwei-Finger-Zoom:** auf dem Trackpad die Finger zusammen- oder auseinanderziehen.
 - **Tastenkürzel:** siehe Tabelle unten.
+- **Zoomsteuerung:** Die Zoomstufe unten rechts hat Schaltflächen zum Vergrößern und Verkleinern und ein Menü.
 
-Für eine Maus schalten Sie **Mit dem Mausrad zoomen** unter **Einstellungen → Editor → Navigation** ein, um nur mit dem Rad zu zoomen; <kbd>Shift</kbd> + Mausrad verschiebt weiterhin seitwärts. **Zoomrichtung umkehren** dreht die Zoomrichtung des Mausrads um, während der Zwei-Finger-Zoom auf dem Trackpad seine eigene Richtung behält.
-
-Zwei-Finger-Zoom über den Panels (Ebenen, Eigenschaften) wird unterbunden, damit er nicht versehentlich den Zoom des Browsers ändert.
+Für eine Maus schalten Sie **Mit dem Scrollrad ohne ⌘/Strg zoomen** unter **Einstellungen → Arbeitsfläche → Zoomen** ein, um nur mit dem Rad zu zoomen; <kbd>Shift</kbd> + Mausrad verschiebt weiterhin seitwärts. **Richtung umkehren** dreht die Zoomrichtung des Mausrads um.
 
 ## Zoomwerkzeug
 
-Halten Sie <kbd>Z</kbd> gedrückt und klicken Sie, um am Zeiger hineinzuzoomen, oder klicken Sie mit <kbd>Option</kbd>/<kbd>Alt</kbd>, um herauszuzoomen; ziehen Sie einen Bereich auf, um auf ihn zu zoomen. Beim Loslassen von <kbd>Z</kbd> kehrt das vorherige Werkzeug zurück. Ein kurzes Tippen auf <kbd>Z</kbd> lässt das Zoomwerkzeug aktiv; es steht auch im Menü des Handwerkzeugs in der Werkzeugleiste.
-
-Zoom auf alles, auf die Auswahl und auf 100 %, die Stufen des Zoommenüs und der nächste oder vorherige Rahmen gleiten in ihre Ansicht, statt zu springen. Sie springen, wenn Animationen ausgeschaltet sind, der Ultralight-Modus aktiv ist oder das System reduzierte Bewegung verlangt.
+Halten Sie <kbd>Z</kbd> gedrückt und klicken Sie, um am Zeiger hineinzuzoomen, oder klicken Sie mit <kbd>Option</kbd>/<kbd>Alt</kbd>, um herauszuzoomen; ziehen Sie einen Bereich auf, um auf ihn zu zoomen. Beim Loslassen von <kbd>Z</kbd> kehrt das vorherige Werkzeug zurück. Ein kurzes Tippen auf <kbd>Z</kbd> lässt das Zoomwerkzeug aktiv.
 
 ## Tastenkürzel
 
@@ -45,36 +42,32 @@ Zoom auf alles, auf die Auswahl und auf 100 %, die Stufen des Zoommenüs und der
 | Ansicht verschieben | <kbd>Space</kbd> + Ziehen | <kbd>Space</kbd> + Ziehen |
 | Handwerkzeug | <kbd>H</kbd> | <kbd>H</kbd> |
 | Zoomwerkzeug | <kbd>Z</kbd> | <kbd>Z</kbd> |
-| Vergrößern | <kbd>⌘</kbd><kbd>+</kbd> | <kbd>Strg</kbd> + <kbd>+</kbd> |
-| Verkleinern | <kbd>⌘</kbd><kbd>−</kbd> | <kbd>Strg</kbd> + <kbd>−</kbd> |
-| Vergrößern / Verkleinern | <kbd>+</kbd> / <kbd>−</kbd> | <kbd>+</kbd> / <kbd>−</kbd> |
+| Vergrößern | <kbd>⌘</kbd><kbd>=</kbd> oder <kbd>⇧</kbd><kbd>=</kbd> | <kbd>Strg</kbd> + <kbd>=</kbd> oder <kbd>Shift</kbd> + <kbd>=</kbd> |
+| Verkleinern | <kbd>⌘</kbd><kbd>-</kbd> oder <kbd>-</kbd> | <kbd>Strg</kbd> + <kbd>-</kbd> oder <kbd>-</kbd> |
 | Zoom auf 100 % | <kbd>⇧</kbd><kbd>0</kbd> oder <kbd>⌘</kbd><kbd>0</kbd> | <kbd>Shift</kbd> + <kbd>0</kbd> oder <kbd>Strg</kbd> + <kbd>0</kbd> |
-| Alles einpassen | <kbd>⇧</kbd><kbd>1</kbd> | <kbd>Shift</kbd> + <kbd>1</kbd> |
-| Auf Auswahl zoomen | <kbd>⇧</kbd><kbd>2</kbd> | <kbd>Shift</kbd> + <kbd>2</kbd> |
+| Alles einpassen | <kbd>⇧</kbd><kbd>1</kbd> oder <kbd>⌘</kbd><kbd>1</kbd> | <kbd>Shift</kbd> + <kbd>1</kbd> oder <kbd>Strg</kbd> + <kbd>1</kbd> |
+| Auf Auswahl zoomen | <kbd>⇧</kbd><kbd>2</kbd> oder <kbd>⌘</kbd><kbd>2</kbd> | <kbd>Shift</kbd> + <kbd>2</kbd> oder <kbd>Strg</kbd> + <kbd>2</kbd> |
 | Auf nächsten / vorherigen Rahmen zoomen | <kbd>N</kbd> / <kbd>⇧</kbd><kbd>N</kbd> | <kbd>N</kbd> / <kbd>Shift</kbd> + <kbd>N</kbd> |
 | Nächste / vorherige Seite | <kbd>Page Down</kbd> / <kbd>Page Up</kbd> | <kbd>Page Down</kbd> / <kbd>Page Up</kbd> |
 | Pixelraster | <kbd>⇧</kbd><kbd>'</kbd> | <kbd>Shift</kbd> + <kbd>'</kbd> |
 | Am Pixelraster ausrichten | <kbd>⇧</kbd><kbd>⌘</kbd><kbd>'</kbd> | <kbd>Shift</kbd> + <kbd>Strg</kbd> + <kbd>'</kbd> |
 | Lineale | <kbd>⇧</kbd><kbd>R</kbd> | <kbd>Shift</kbd> + <kbd>R</kbd> |
-| Multiplayer-Cursor | <kbd>⌥</kbd><kbd>⌘</kbd><kbd>\\</kbd> | <kbd>Alt</kbd> + <kbd>Strg</kbd> + <kbd>\\</kbd> |
 
 ## Rahmen und Seiten
 
 <kbd>N</kbd> wählt den nächsten Rahmen der obersten Ebene auf der Seite aus und zoomt auf ihn; <kbd>Shift</kbd> + <kbd>N</kbd> geht zurück. Rahmen in Sektionen zählen mit, ausgeblendete nicht. Die Reihenfolge läuft von links nach rechts, dann von oben nach unten, und beginnt an den Enden von vorn. Ist eine Ebene innerhalb eines Rahmens ausgewählt, beginnt der Schritt bei diesem Rahmen.
 
-<kbd>Page Down</kbd> und <kbd>Page Up</kbd> öffnen die nächste und vorherige Seite in der Reihenfolge des Seiten-Panels.
+<kbd>Page Down</kbd> und <kbd>Page Up</kbd> öffnen die nächste und vorherige Seite in der Reihenfolge der Seitenliste.
 
 ## Pixelraster
 
-Ist so weit hineingezoomt, dass ein Dokumentpixel acht Bildschirmpixel abdeckt (800 % auf einem Standarddisplay, 400 % auf einem Retina-Display), zeigt die Arbeitsfläche wie Figma an jedem Pixel eine Linie. Ein- und ausschalten lässt es sich mit **Ansicht → Pixelraster**, <kbd>Shift</kbd> + <kbd>'</kbd> oder **Pixelraster anzeigen** unter **Einstellungen → Editor**; die Wahl gilt für alle geöffneten Dokumente und bleibt zwischen Sitzungen erhalten.
+Ist so weit hineingezoomt, dass ein Dokumentpixel acht Bildschirmpixel abdeckt (800 % auf einem Standarddisplay, 400 % auf einem Retina-Display), zeigt die Arbeitsfläche an jedem Pixel eine Linie. Ein- und ausschalten lässt es sich mit **Ansicht → Pixelraster**, <kbd>Shift</kbd> + <kbd>'</kbd> oder **Pixelraster beim Heranzoomen zeigen** unter **Einstellungen → Arbeitsfläche**.
 
 ## Seitenleisten {#side-panels}
 
-Der Schalter des Ebenen-Panels sitzt über den Werkzeugen am linken Rand der Arbeitsfläche und öffnet die Seitenleiste, deren Registerkarten Ebenen, Elemente, Folien und Design zeigen. Die Registerkarte Design enthält das Eigenschaften-Panel, das der Auswahl folgt, solange es sichtbar ist, sich aber nie selbst öffnet: Wenn Sie eine Ebene auswählen, bleibt die Seitenleiste auf der Registerkarte, die Sie zuletzt hatten. Die Seitenleiste bleibt offen oder geschlossen, in der Ansicht, die Sie gewählt haben, bis Sie sie ändern, und die Arbeitsfläche nimmt den Platz einer geschlossenen Seitenleiste ein, die sich in ihrer vorherigen Breite wieder öffnet. **Ansicht → Ebenenbereich** und **Ansicht → Designbereich** bewirken dasselbe. <kbd>⌘</kbd><kbd>&#92;</kbd> (<kbd>Strg</kbd> + <kbd>&#92;</kbd>) blendet weiterhin alle Panels auf einmal aus. Die Kommentarliste und der Versionsverlauf erscheinen in der Registerkarte Design; die Kommentarfunktion und der Versionsverlauf wechseln also dorthin, während Sie sie verwenden, und schließen sie danach wieder.
+Das linke Panel hat die Registerkarten **Ebenen**, **Elemente**, **Variablen** und **Agenten**. Das Eigenschaften-Panel ist rechts. Die Werkzeuge sitzen in einem Dock am unteren Rand der Arbeitsfläche, **Suchen oder ausführen** unten links und der Zoom unten rechts.
 
-## Ultralight-Modus
-
-Auf einem langsamen oder akkubetriebenen Computer schalten Sie **Ultralight-Modus** unter **Einstellungen → Editor → Darstellung** ein. Er schaltet Animationen der Oberfläche sofort aus und rendert die Arbeitsfläche nach einem Neuladen in Kacheln mit einem Gerätepixel pro Bildschirmpixel, lässt Hintergrundunschärfe und Rauschen weg und zeichnet Schatten beim Hineinzoomen mit geringerer Auflösung. Progressives Rendering bleibt an, solange der Ultralight-Modus an ist. Exportierte Bilder behalten alle Effekte.
+Die Panels lassen sich einklappen und auf eine andere Breite ziehen. <kbd>⌥</kbd><kbd>1</kbd> (<kbd>Alt</kbd> + <kbd>1</kbd>) blendet das Ebenen-Panel ein oder aus, <kbd>⌥</kbd><kbd>2</kbd> (<kbd>Alt</kbd> + <kbd>2</kbd>) das Eigenschaften-Panel, und <kbd>⌘</kbd><kbd>\\</kbd> (<kbd>Strg</kbd> + <kbd>\\</kbd>) blendet die gesamte Oberfläche aus. In einem schmalen Fenster werden die Panels zu Schaltflächen und öffnen sich über der Arbeitsfläche.
 
 ## Lineale und Hilfslinien
 
@@ -82,22 +75,15 @@ Lineale sind ausgeblendet, bis Sie sie mit **Ansicht → Lineale** oder <kbd>Shi
 
 - Klicken Sie auf eine Hilfslinie, um sie auszuwählen; ziehen Sie sie, um sie neu zu positionieren oder zwischen der Seite und einem Rahmen zu übertragen.
 - Halten Sie beim Ziehen einer vorhandenen Hilfslinie <kbd>Option</kbd> / <kbd>Alt</kbd>, um sie zu duplizieren.
-- Ziehen Sie eine Hilfslinie zurück auf ein Lineal, um sie zu entfernen, oder wählen Sie in ihrem Kontextmenü **Hilfslinie entfernen**.
-- Änderungen an Hilfslinien lassen sich rückgängig machen und wiederholen und bleiben in `.fig`-Dateien erhalten.
+- Ziehen Sie eine Hilfslinie zurück auf ein Lineal, um sie zu entfernen, drücken Sie bei ausgewählter Hilfslinie <kbd>Delete</kbd> oder wählen Sie in ihrem Kontextmenü **Hilfslinie entfernen**.
 
 ## Ausrichten
 
-Unter **Ansicht → Einstellungen** schalten Sie **An Geometrie ausrichten**, **An Objekten ausrichten** und **Am Pixelraster ausrichten** unabhängig voneinander ein. Die Einstellungen bleiben zwischen Sitzungen erhalten.
+Unter **Einstellungen → Arbeitsfläche → Einrasten** schalten Sie **An anderen Ebenen einrasten**, **Punkte an anderen Punkten im Pfad einrasten** und **An ganzen Pixeln einrasten** unabhängig voneinander ein oder aus. Schalten Sie **Auch halbe Pixel erlauben** ein, damit das Einrasten an Pixeln auch auf halben Pixeln landen kann.
 
-Geometrie- und Objekt-Ausrichten hilft, Vektorpunkte, verschobene Ebenen und vergrößerte Kanten an naher Geometrie, Objekten, Hilfslinien und Rahmenrändern auszurichten. Für diese Ziele erscheinen Ausrichtungslinien; die Pixelraster-Rundung zeichnet nicht für jedes Pixel eine Ausrichtungslinie.
+Eine verschobene Ebene rastet auch beim gleichen Abstand zu ihren Nachbarn ein.
 
-Mit eingeschaltetem **An Objekten ausrichten** richtet eine verschobene Ebene sich auch am gleichen Abstand aus: Sie zentriert sich zwischen ihren beiden Nachbarn oder landet so weit von einem Nachbarn entfernt, wie zwei andere Nachbarn derselben Reihe oder Spalte auseinanderliegen. Jeder Abstand dieser Größe zeigt einen rosa Indikator mit seiner Größe. Beim Vergrößern wird nicht auf Abstände ausgerichtet.
-
-Mit eingeschaltetem **Am Pixelraster ausrichten** landen verschobene Ebenen, vergrößerte Kanten und gezeichnete Ebenen bei jeder Vergrößerung auf ganzen Pixeln, auch wenn sie zwischen Pixeln begannen. Ein Ausrichten an einem Objekt oder einer Hilfslinie gewinnt gegen das Raster. Pfeiltasten-Verschiebungen und im Eigenschaften-Panel getippte Werte behalten ihre Nachkommastellen.
-
-Schalten Sie **An halben Pixeln ausrichten** unter **Einstellungen → Editor** ein, damit die Pixelraster-Ausrichtung auch auf halben Pixeln landen kann, sodass eine Kontur von 1 px mittig auf einer Pixelkante sitzen kann. Ein Board behält sein Raster von 16 Einheiten.
-
-Halten Sie während des Ziehens einer Ebene <kbd>Control</kbd> gedrückt, um das Objekt- und Pixel-Ausrichten vorübergehend zu umgehen — auch unter macOS, wo dies Control ist, nicht Command.
+Halten Sie während des Ziehens einer Ebene <kbd>Control</kbd> gedrückt, um das Einrasten vorübergehend auszusetzen — auch unter macOS, wo dies Control ist, nicht Command.
 
 ## Abstandsmessung
 
@@ -105,9 +91,11 @@ Wählen Sie eine Ebene aus, halten Sie <kbd>Option</kbd> unter macOS oder <kbd>A
 
 ## Befehlspalette
 
-<kbd>⌘</kbd><kbd>K</kbd> unter macOS beziehungsweise <kbd>Strg</kbd> + <kbd>K</kbd> unter Windows und Linux durchsucht Aktionen des Editors und der Anwendung. Ein Treffer wird mit Auswahl ausgeführt; nicht verfügbare Aktionen bleiben von der aktuellen Auswahl und dem Dokumentzustand abhängig.
+Drücken Sie <kbd>⌘</kbd><kbd>K</kbd> unter macOS oder <kbd>Strg</kbd> + <kbd>K</kbd> unter Windows und Linux, oder klicken Sie unten links auf **Suchen oder ausführen**, um Befehle und Ebenen zu durchsuchen. Wählen Sie einen Treffer, um ihn auszuführen.
 
-Die Palette wechselt auch zwischen Seiten. Vor der Eingabe listet sie die in diesem Tab zuletzt besuchten Seiten, die neueste zuerst, und **Zu Seite wechseln…** öffnet eine Liste aller Seiten. Auch die Eingabe eines Seitennamens findet sie. Seiten, auf denen Mitarbeitende oder AI-Agenten arbeiten, nennen deren Namen; das Seiten-Panel markiert dieselben Seiten mit ihren Farben.
+Die Suche wechselt auch zwischen Seiten. Sie listet die zuletzt besuchten Seiten, **Zu Seite wechseln…** öffnet eine Liste aller Seiten, und auch die Eingabe eines Seitennamens findet sie.
+
+Ist eine Ebene ausgewählt, können Sie direkt einen Wert eintippen, etwa „round the corners, 20“.
 
 ## Tipps
 

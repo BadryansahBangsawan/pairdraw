@@ -11,16 +11,16 @@ Exporta objetos sueltos como imágenes o subconjuntos `.fig`, y abre documentos 
 
 Selecciona un objeto y usa la sección **Exportar** del panel de propiedades.
 
+El botón **Exportar**, arriba a la derecha, abre una tarjeta que escribe un archivo por cada capa seleccionada, o por cada marco de la página cuando no hay nada seleccionado. Elige PNG, JPG, WEBP, SVG, PDF, HTML o JSX, y una escala de 1× a 4× (2× al principio) para PNG, JPG y WEBP. Un PNG puede tener fondo transparente o el color de la página. Con varios archivos eliges una carpeta, y un archivo que falla se puede volver a intentar.
+
 ### Ajustes de exportación
 
-- **Escala:** 0,5×, 0,75×, 1×, 1,5×, 2×, 3× o 4× (oculta para SVG: los vectores no dependen de la resolución).
+- **Escala:** 0,5×, 0,75×, 1×, 1,5×, 2×, 3× o 4× (solo PNG, JPG y WEBP).
 - **Formato:** PNG (fondo transparente), JPG (fondo blanco), WEBP (fondo transparente), SVG (vectorial), PDF o HTML.
 
 **Archivo → Exportar selección…** exporta la selección como PNG, SVG o `.fig`, y <kbd>⇧</kbd><kbd>⌘</kbd><kbd>E</kbd> la exporta directamente como PNG.
 
-La aplicación no ofrece exportación a PowerPoint (`.pptx`) ni a draw.io. La [CLI](/reference/cli#export) sigue exportando ambos: `pairdraw export design.fig -f pptx` o `-f drawio`.
-
-Puedes añadir varios ajustes de exportación para exportar el mismo objeto a distintas escalas o formatos de una vez. Una vista previa en vivo sobre un fondo de tablero muestra lo que se va a exportar.
+Puedes añadir varios ajustes de exportación para exportar el mismo objeto a distintas escalas o formatos de una vez. El botón del ojo muestra una vista previa sobre un fondo de tablero.
 
 ### Formas de exportar
 
@@ -28,16 +28,17 @@ Puedes añadir varios ajustes de exportación para exportar el mismo objeto a di
 |--------|-----|-----------------|
 | Atajo de teclado (PNG) | <kbd>⇧</kbd><kbd>⌘</kbd><kbd>E</kbd> | <kbd>Shift</kbd> + <kbd>Ctrl</kbd> + <kbd>E</kbd> |
 | Menú Archivo | **Archivo → Exportar selección** (PNG, SVG o `.fig`) | **Archivo → Exportar selección** (PNG, SVG o `.fig`) |
-| Panel de propiedades | Botón «Exportar» | Botón «Exportar» |
+| Panel de propiedades | Botón **Exportar** de la sección | Botón **Exportar** de la sección |
+| Arriba a la derecha | **Exportar** | **Exportar** |
 
-El archivo exportado se guarda mediante un diálogo nativo (escritorio) o una descarga del navegador.
+Un diálogo nativo pregunta dónde guardar el archivo.
 
 ## HTML, PDF y calidad
 
 - **Las filas JPG y WEBP** tienen un campo de calidad de 1 a 100 (90 si no se cambia), que se guarda con la capa.
 - **PDF** con varias capas seleccionadas crea un único PDF con una página por capa, en el orden en que las seleccionaste, cada una del tamaño de su capa.
 - **Archivo › Exportar marcos a PDF…** guarda los marcos de la página en un solo PDF, con una página por marco en el orden de capas, cada una del tamaño de su marco. Cuentan los marcos dentro de secciones; las formas, textos y grupos sueltos no. Con capas seleccionadas, solo se exportan esas.
-- **HTML** escribe la capa como una página web. El botón de opciones junto al formato elige si incluir la estructura HTML (una página completa o un fragmento para pegar en otra), estilos CSS o Tailwind, imágenes incrustadas o en archivos separados (guardados juntos en un `.zip`) y si los nombres de capa (`data-name`, activado por defecto) y los ID de capa (`data-pairdraw-node-id`, desactivado por defecto) se escriben como atributos. La vista HTML del panel de código exporta igual, con los estilos que muestra.
+- **HTML** escribe la capa como una página web. El botón de opciones junto al formato elige si incluir la estructura HTML (una página completa o un fragmento para pegar en otra), estilos CSS o Tailwind, imágenes incrustadas o en archivos separados (en una carpeta `.assets` junto al archivo) y si los nombres de capa (`data-name`, activado por defecto) y los ID de capa (`data-pairdraw-node-id`, desactivado por defecto) se escriben como atributos.
 - La exportación HTML lleva el modo de fusión de una capa como `mix-blend-mode`, como ya hacía la exportación SVG. «Sobreexponer lineal» pasa a `plus-lighter`; «Subexponer lineal» se exporta plano, porque Chrome, Edge y Firefox no implementan `plus-darker`. «Normal» y «Pasar a través» no añaden modo de fusión.
 - En el panel de código, los componentes Vue y React pueden tomar los iconos de Lucide, Heroicons o Font Awesome en lugar de Iconify, y los componentes React también de React Icons; un icono que el paquete no tiene sigue con Iconify.
 
@@ -51,11 +52,13 @@ Además de exportar a archivo, puedes copiar la selección al portapapeles en va
 | Copiar como SVG | — | — |
 | Copiar como PNG | <kbd>⇧</kbd><kbd>⌘</kbd><kbd>C</kbd> | <kbd>Shift</kbd> + <kbd>Ctrl</kbd> + <kbd>C</kbd> |
 | Copiar como JSX | — | — |
+| Copiar como HTML | — | — |
 
 - **Copiar como texto:** copia el contenido de texto visible de la selección.
 - **Copiar como SVG:** copia la selección como marcado SVG (para pegarlo en editores de código, Inkscape, etc.).
 - **Copiar como PNG:** la renderiza a 2× y la copia al portapapeles (lista para pegar en Slack, Notion, etc.).
 - **Copiar como JSX:** copia la representación Pairdraw JSX (compatible con `renderJSX()`).
+- **Copiar como HTML:** copia la selección como marcado HTML.
 
 ## Operaciones con archivos `.fig`
 
@@ -67,11 +70,11 @@ Pairdraw usa el formato `.fig` para los documentos completos: el mismo formato b
 |--------|-----|-----------------|
 | Abrir archivo | <kbd>⌘</kbd><kbd>O</kbd> | <kbd>Ctrl</kbd> + <kbd>O</kbd> |
 
-Se abre un selector de archivos filtrado para archivos `.fig` y `.pen`. En la aplicación de escritorio se usa el diálogo nativo del sistema.
+Se abre un selector de archivos filtrado para archivos `.fig`, `.jam` y `.pen`.
 
-También puedes arrastrar a la ventana un archivo `.fig`, `.pen` u otro documento admitido; se abre en una pestaña nueva. Las imágenes y los archivos SVG que sueltas en el lienzo se colocan en el documento, y cualquier otro archivo indica que no se puede abrir.
+También puedes arrastrar a la ventana un archivo `.fig`, `.pen` u otro documento admitido; se abre en una pestaña nueva. Las imágenes y los archivos SVG que sueltas en el lienzo se colocan en el documento.
 
-Al guardar, Pairdraw vuelve a escribir esas importaciones, de modo que un archivo reabierto enlaza las mismas bibliotecas. Un documento `.pen` que importa bibliotecas `.pen` se abre con los componentes de biblioteca que usa, leídos de los archivos que nombra con rutas relativas a él. En el documento son componentes de biblioteca de solo lectura; cámbialos en la biblioteca. Un navegador no puede leer archivos situados junto a un documento, así que ahí esos componentes aparecen como marcadores discontinuos y un mensaje nombra las bibliotecas; abre el archivo en la aplicación de escritorio o en la CLI para cargarlas. La aplicación de escritorio lee bibliotecas hasta dos carpetas por encima del documento, pero nunca desde tu carpeta personal ni por encima de ella, ni a través de enlaces; un archivo soltado en la ventana no lee ninguna, así que ábrelo con **Archivo > Abrir…**. La CLI lee las bibliotecas que hay dentro del directorio de trabajo. Los nodos de script y de navegador, que Pairdraw no ejecuta, también se abren como marcadores que conservan su archivo de script o la dirección de su página.
+Un documento `.pen` que importa bibliotecas `.pen` se abre con los componentes de biblioteca que usa, leídos de los archivos que nombra con rutas relativas a él, y al guardar se vuelven a escribir esas importaciones, de modo que un archivo reabierto enlaza las mismas bibliotecas. En el documento son componentes de biblioteca de solo lectura; cámbialos en la biblioteca. Los componentes cuya biblioteca no se puede leer aparecen como marcadores discontinuos. La aplicación lee bibliotecas de la carpeta del documento y de las carpetas que hay dentro. La CLI lee las bibliotecas que hay dentro del directorio de trabajo. Los nodos de script y de navegador, que Pairdraw no ejecuta, también se abren como marcadores que conservan su archivo de script o la dirección de su página.
 
 ### Guardar archivos
 
@@ -81,15 +84,15 @@ Al guardar, Pairdraw vuelve a escribir esas importaciones, de modo que un archiv
 | Guardar como | <kbd>⇧</kbd><kbd>⌘</kbd><kbd>S</kbd> | <kbd>Shift</kbd> + <kbd>Ctrl</kbd> + <kbd>S</kbd> |
 
 - **Guardar** sobrescribe el archivo abierto sin mostrar ningún diálogo.
-- **Guardar como…** abre un diálogo para elegir una ubicación nueva.
+- **Guardar como…** abre un diálogo para elegir una ubicación nueva, como `.fig` o `.pen`.
 
-En Tauri se usan diálogos nativos; Chrome y Edge pueden usar File System Access API; otros navegadores descargan el archivo. Los archivos guardados van comprimidos e incluyen una miniatura para la vista previa en los exploradores de archivos.
+Los archivos guardados van comprimidos e incluyen una miniatura para la vista previa en los exploradores de archivos.
 
-Sin nada seleccionado, la sección **Documento** del panel Diseño fija el nivel de compresión del documento. **Rápida** coincide con los guardados del propio Figma. **Menor** y **Mínima** reducen el archivo y tardan más en guardar, algo que se nota sobre todo en documentos grandes y menos en archivos formados sobre todo por imágenes. La elección se guarda en el archivo, y Figma abre las tres.
+Sin nada seleccionado, la sección **Documento** del panel de propiedades fija el nivel de compresión del documento. **Rápida** coincide con los guardados del propio Figma. **Menor** y **Mínima** reducen el archivo y tardan más en guardar, algo que se nota sobre todo en documentos grandes y menos en archivos formados sobre todo por imágenes. La elección se guarda en el archivo, y Figma abre las tres.
 
 ### Compatibilidad de ida y vuelta
 
-Los archivos exportados desde Pairdraw se pueden abrir en Figma, y viceversa. El formato `.fig` conserva todos los tipos de objeto, propiedades, rellenos, trazos, efectos, datos vectoriales y ajustes de disposición; los componentes y conjuntos se conservan para volver a abrir el archivo en Figma.
+Los archivos guardados con Pairdraw se pueden abrir en Figma, y viceversa. Algunos documentos complejos pierden fidelidad visual; consulta [Formato de archivo](/reference/file-format).
 
 ## Atajos de teclado
 

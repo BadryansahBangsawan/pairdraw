@@ -63,7 +63,7 @@ pairdraw design-memory design.fig
 pairdraw design-memory design.fig --json
 ```
 
-`pairdraw lint` zgłasza warstwy, których wartości ją naruszają. Ponieważ CLI uruchamia człowiek, `pairdraw tool call` i `pairdraw eval` nigdy nie cofają edycji z powodu pamięci: wartości spoza niej wracają jako ostrzeżenia `design_memory` (dla `eval` na stderr), a polecenie kończy się kodem 0. Dodaj `--enforce-design-memory`, aby wywołanie zakończyło się błędem i niczego nie zapisało, gdy używa koloru lub czcionki odrzucanej przez pamięć, jak w kontroli CI. Uruchomienia `pairdraw agent` odrzucają takie edycje, tak jak agenci w aplikacji.
+`pairdraw lint` zgłasza warstwy, których wartości ją naruszają. Ponieważ CLI uruchamia człowiek, `pairdraw tool call` i `pairdraw eval` nigdy nie cofają edycji z powodu pamięci: wartości spoza niej wracają jako ostrzeżenia `design_memory` (dla `eval` na stderr), a polecenie kończy się kodem 0. Dodaj `--enforce-design-memory`, aby wywołanie zakończyło się błędem i niczego nie zapisało, gdy używa koloru lub czcionki odrzucanej przez pamięć, jak w kontroli CI. Aplikacja odrzuca takie edycje od agentów.
 
 ## Wyjście JSON
 

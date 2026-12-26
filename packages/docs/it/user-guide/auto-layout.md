@@ -19,7 +19,7 @@ Quando racchiudi una selezione, gli oggetti vengono ordinati per posizione visiv
 
 ## Direzione
 
-Scegli come disporre i figli:
+Scegli come disporre i figli con **Flusso** nella sezione Layout, e attiva l’andata a capo con **Layout a capo** in **Dettagli layout**:
 
 - **Orizzontale**: i figli scorrono da sinistra a destra.
 - **Verticale**: i figli scorrono dall’alto in basso.
@@ -39,22 +39,23 @@ La distanza tra il bordo del frame e i suoi figli. Imposta un valore uniforme pe
 
 ### Distribuzione (asse principale)
 
-Controlla come si distribuiscono i figli lungo la direzione della disposizione:
+Controlla come si distribuiscono i figli lungo la direzione della disposizione. Si imposta con la griglia **Allineamento** in **Dettagli layout**:
 
 - **Inizio**: i figli si raccolgono all’inizio.
 - **Centro**: i figli sono centrati.
 - **Fine**: i figli si raccolgono alla fine.
-- **Spazio tra gli elementi**: i figli si distribuiscono con lo stesso spazio tra loro.
+- **Spazio tra gli elementi**: i figli si distribuiscono con lo stesso spazio tra loro; scegli **Auto** dal menu del campo di spaziatura.
 - **Spazio attorno**: ogni figlio riceve una parte uguale dello spazio libero, metà per lato, oltre allo spazio; si sceglie dal menu del campo di spaziatura.
 
 ### Allineamento (asse trasversale)
 
-Controlla come si posizionano i figli in perpendicolare alla direzione della disposizione:
+La stessa griglia controlla come si posizionano i figli in perpendicolare alla direzione della disposizione:
 
 - **Inizio**: i figli si allineano all’inizio.
 - **Centro**: i figli sono centrati.
 - **Fine**: i figli si allineano alla fine.
-- **Estensione**: i figli si estendono per riempire l’asse trasversale.
+
+Per estendere un figlio lungo l’asse trasversale, imposta la sua dimensione su quell’asse su **Riempi**.
 
 ## Dimensionamento dei figli
 
@@ -64,11 +65,9 @@ Ogni figlio di un frame con disposizione automatica può avere la propria modali
 - **Riempi**: si estende per riempire lo spazio disponibile nel genitore.
 - **Adatta al contenuto**: si riduce per contenere esattamente il contenuto del figlio.
 
-La prima modifica reale di una dimensione rende fisso solo quell’asse. Portare il focus sul campo non cambia la modalità.
-
 ## Includere i contorni nel layout
 
-Per impostazione predefinita un frame con disposizione automatica dispone il contenuto come se nessun livello avesse un contorno, come fa Figma. Attiva **Includi i contorni nel layout** nella sezione Layout per fare spazio ai contorni: il contorno del frame spinge il contenuto verso l’interno, e i contorni esterni dei figli occupano spazio tra di loro.
+Per impostazione predefinita un frame con disposizione automatica dispone il contenuto come se nessun livello avesse un contorno, come fa Figma. Attiva **Includi i contorni nel layout** in **Dettagli layout** per fare spazio ai contorni: il contorno del frame spinge il contenuto verso l’interno, e i contorni esterni dei figli occupano spazio tra di loro.
 
 Un frame con disposizione automatica fissa non è mai più piccolo dello spazio occupato dai suoi margini interni, più i contorni interni che conta quando **Includi i contorni nel layout** è attivo. Impostarlo più piccolo lo fa crescere fino a quello spazio, come in Figma. Un frame salvato più piccolo dei suoi margini interni prima di questa modifica mantiene la sua dimensione salvata all’apertura del file, e cresce fino ai suoi margini interni alla modifica successiva.
 
@@ -80,7 +79,16 @@ Tieni premuto <kbd>⌃</kbd> (<kbd>Ctrl</kbd> su Windows e Linux) durante il tra
 
 ## Pannello delle proprietà
 
-Quando è selezionato un frame con disposizione automatica, la sezione Layout del pannello delle proprietà mostra tutti i controlli: direzione, spazio, margini interni, distribuzione e allineamento.
+Quando è selezionato un frame con disposizione automatica, la sezione Layout del pannello delle proprietà mostra il flusso e uno schema dei margini interni e dello spazio. **Dettagli layout** contiene i limiti di dimensione, l’allineamento, lo spazio, i margini interni, l’andata a capo e le tracce della griglia; attivalo nel menu **⋯** del pannello se non è visibile.
+
+## Maniglie sull’area di lavoro
+
+Seleziona un solo frame flex e l’area di lavoro mostra le maniglie dei margini interni e dello spazio, come in Figma. Passa il mouse su un margine interno o sullo spazio tra due figli per colorarlo; fai doppio clic su un valore colorato per modificarlo.
+
+- Trascina un margine interno per cambiare quel lato. Tieni premuto <kbd>⇧</kbd> (<kbd>Shift</kbd>) per muovere il valore a passi di 10. Tieni premuto <kbd>⌥</kbd> (<kbd>Alt</kbd>) per cambiare il lato opposto sullo stesso asse, oppure <kbd>⌥</kbd><kbd>⇧</kbd> (<kbd>Alt</kbd> + <kbd>Shift</kbd>) per cambiare tutti e quattro.
+- Trascina lo spazio tra i figli per cambiare la **Item spacing**. Con **A capo** attivo, lo spazio tra le righe a capo modifica la **Counter axis spacing**.
+- Tieni premuto <kbd>⇧</kbd> mentre trascini uno spazio per muoverlo con gli stessi passi.
+- Le maniglie si nascondono quando un valore è zero, quando lo spazio è **Spazio tra gli elementi** e sui frame generati. Un’istanza può modificare i propri margini e spaziature, registrati come sostituzione dell’istanza. Un trascinamento mostra l’anteprima sull’area di lavoro e diventa un solo passaggio di annullamento.
 
 ## Scorciatoie da tastiera
 
@@ -94,15 +102,15 @@ La disposizione a griglia distribuisce i figli in righe e colonne con un dimensi
 
 ### Attivare la griglia
 
-Seleziona un frame con disposizione automatica e fai clic sull’icona della griglia nella barra del layout per passare da flex a griglia.
+Seleziona un frame e scegli **Layout a griglia** nel controllo **Flusso** della sezione Layout per passare da flex a griglia.
 
 ### Dimensionamento delle tracce
 
 Definisci le tracce di colonne e righe con tre modalità:
 
-- **fr**: unità frazionaria, divide lo spazio disponibile in proporzione.
-- **px**: dimensione fissa in pixel.
-- **auto**: si adatta al contenuto.
+- **Riempi (fr)**: unità frazionaria, divide lo spazio disponibile in proporzione.
+- **Fisso (px)**: dimensione fissa in pixel.
+- **Auto**: si adatta al contenuto.
 
 Esempio: tre colonne `1fr 200px 1fr` creano un layout con una colonna centrale fissa e lati flessibili.
 

@@ -5,7 +5,7 @@ description: Esplorare l'albero dei nodi, cercare per nome o tipo e analizzare l
 
 # Esaminare i file
 
-La CLI ti permette di esplorare i documenti di design senza aprire l'editor. Ogni comando funziona anche sull'app in esecuzione: basta omettere l'argomento del file.
+La CLI ti permette di esplorare i documenti di design senza aprire l'editor.
 
 ::: tip Installazione
 
@@ -34,10 +34,9 @@ Riporta gli stili dei font richiesti, le fonti disponibili, le sostituzioni e i 
 ```sh
 pairdraw fonts design.fig
 pairdraw fonts design.fig --json
-pairdraw fonts --document-id tab-123 --page-id 0:1
 ```
 
-In modalità file vengono controllate tutte le pagine del documento usando i font disponibili sull'host della CLI, senza scaricare font online. In modalità app viene riportato il documento o la pagina dell'app indicati, i cui font caricati possono essere diversi da quelli dell'host della CLI. Gli stili vengono riportati come `available`, `substituted` o `unresolved`; l'output JSON include `faithful`, `faces` e `issues`.
+Il comando controlla tutte le pagine del documento usando i font disponibili sull'host della CLI, senza scaricare font online. Gli stili vengono riportati come `available`, `substituted` o `unresolved`; l'output JSON include `faithful`, `faces` e `issues`.
 
 Usa le [regole sui font nell'esportazione](./exporting#font-substitution-policy) per ricevere un avviso o rifiutare le sostituzioni durante le esportazioni raster e PDF basate su file.
 
@@ -149,7 +148,12 @@ Elenca tutte le pagine del documento:
 pairdraw pages design.fig
 ```
 
-I comandi che lavorano su una pagina — `tree`, `find`, `query`, `analyze overlaps`, `export`, `eval`, `tool call` e i comandi `diff` che confrontano livelli — la ricevono con `--page` e il suo nome oppure `--page-id` e il suo ID da `pairdraw pages`, ma non entrambi. Entrambi significano la stessa cosa con un file e con l’app in esecuzione:
+I comandi che lavorano su una pagina — `tree`, `find`, `query`, `analyze overlaps`, `export`, `eval`, `tool call` e i comandi `diff` che confrontano livelli — la ricevono con `--page` e il suo nome oppure `--page-id` e il suo ID da `pairdraw pages`, ma non entrambi. Per esempio:
+
+```sh
+pairdraw tree design.fig --page "Components"
+pairdraw find design.fig --page-id 0:46566 --type TEXT
+```
 
 ## Variabili
 
@@ -159,20 +163,9 @@ Elenca le variabili di design e le relative raccolte:
 pairdraw variables design.fig
 ```
 
-`pairdraw formats` mostra invece i formati di file registrati e le relative capacità di lettura e scrittura.
+## L’app in esecuzione
 
-## Modalità app in esecuzione
-
-Quando l'app desktop è in esecuzione, ometti l'argomento del file: la CLI si collega tramite RPC e lavora sull'area di lavoro attiva.
-
-```sh
-pairdraw documents list    # list open document/page IDs
-pairdraw tree              # inspect the active live document
-pairdraw tree --document-id tab-123 --page-id 0:1
-pairdraw eval --document-id tab-123 --page-id 0:1 -c "..."
-```
-
-Nei flussi di lavoro con agenti usa `pairdraw documents list --json`, poi passa esplicitamente `--document-id` e `--page-id` invece di affidarti alla scheda o alla pagina attiva visibile. Per aprire, salvare, cambiare e chiudere documenti, annullare, modificare le impostazioni o chiamare qualsiasi strumento dell'editor, vedi [Controllare l'app](/programmable/cli/app-control).
+Questi comandi leggono i file. Per lavorare su un documento aperto nell’app, vedi [Controllare l'app](/programmable/cli/app-control).
 
 ## Lint dei design
 
@@ -203,5 +196,3 @@ Tutti i comandi supportano `--json` per un output leggibile dalle macchine: pass
 ```sh
 pairdraw tree design.fig --json | jq '.[] | .name'
 ```
-
-Usa `pairdraw --help`, o aggiungi `--help` a un sottocomando, per vedere tutte le opzioni.

@@ -8,49 +8,31 @@ Inne porównania, z faktami sprawdzonymi 25.11.2026: [Pairdraw a Paper](/overvie
 Penpot 2.x zawiera renderer Rust/Skia WASM `render-wasm/v1`, włączany opcjami serwera albo parametrem `?wasm=true`. Domyślnie nadal działa stary renderer SVG. Poniżej uwzględniono oba warianty.
 :::
 
-## 1. Skala i rozmiar bazy kodu
-
-| Wskaźnik            | Pairdraw                                                                           | Penpot                                              |
-| ------------------- | ---------------------------------------------------------------------------------- | --------------------------------------------------- |
-| Wiersze kodu        | **około 437 000**                                                                  | **około 299 000**                                   |
-| Pliki źródłowe      | około 4 200                                                                        | około 2 900                                         |
-| Języki              | TypeScript, Vue, Rust                                                              | Clojure, ClojureScript, Rust, JavaScript, SQL, SCSS |
-| Silnik renderowania | około 2 500 wierszy (TypeScript, 14 plików w `packages/core/src/canvas/renderer/`) | 22 000 wierszy (Rust/Skia WASM)                     |
-| Interfejs           | około 173 000 wierszy (`src/`)                                                     | około 175 000 wierszy (CLJS i SCSS)                 |
-| Część serwerowa     | Opcjonalny serwer Cloud (TypeScript)                                               | 32 600 wierszy i 151 plików SQL                     |
-| Stosunek            | **1,5×**                                                                           | **1×**                                              |
-
-Klient Pairdraw ma rozmiar zbliżony do klienta Penpota i mieści cały edytor w jednym procesie: bez bazy danych, bez floty usług i z opcjonalnym backendem dla zespołów, które go chcą.
-
-## 2. Architektura
+## 1. Architektura
 
 ### Pairdraw: monolityczny klient
 
 ```
 ┌─────────────────────────────────┐
-│         Tauri (native shell)    │
+│        Pairdraw (Rust)          │
 │  ┌───────────────────────────┐  │
-│  │  Vue 3 + TypeScript       │  │
-│  │  ┌─────────┐ ┌──────────┐│  │
-│  │  │  Editor  │ │  Kiwi    ││  │
-│  │  │  Store   │ │  Codec   ││  │
-│  │  └────┬─────┘ └──────────┘│  │
-│  │       │                    │  │
+│  │  Slint interface          │  │
+│  │  ┌─────────┐ ┌──────────┐ │  │
+│  │  │ Editor  │ │  Kiwi    │ │  │
+│  │  │         │ │  Codec   │ │  │
+│  │  └────┬────┘ └──────────┘ │  │
 │  │  ┌────▼────────────────┐  │  │
-│  │  │  Scene Graph (TS)    │  │  │
-│  │  │  Map<string, Node>   │  │  │
+│  │  │  Scene graph        │  │  │
 │  │  └────┬────────────────┘  │  │
-│  │       │                    │  │
-│  │  ┌────▼────┐ ┌──────────┐│  │
-│  │  │  Skia   │ │  Yoga    ││  │
-│  │  │CanvasKit│ │  Layout  ││  │
-│  │  │  (WASM) │ │  (WASM)  ││  │
-│  │  └─────────┘ └──────────┘│  │
+│  │  ┌────▼────┐ ┌──────────┐ │  │
+│  │  │  Skia   │ │  taffy   │ │  │
+│  │  │ (native)│ │  layout  │ │  │
+│  │  └─────────┘ └──────────┘ │  │
 │  └───────────────────────────┘  │
 └─────────────────────────────────┘
 ```
 
-**Wszystko w jednym procesie.** Bez serwera, bazy danych i Dockera. SceneGraph to płaska mapa `Map<string, SceneNode>` w TypeScript. Renderowanie wywołuje Skia CanvasKit bezpośrednio z TypeScript, a układ oblicza synchronicznie Yoga WASM.
+**Wszystko w jednym procesie.** Bez serwera, bazy danych i Dockera. Graf sceny to struktura Rust w pamięci, rysowana natywną Skia i układana przez taffy.
 
 ### Penpot: rozproszona architektura klient-serwer
 
@@ -85,22 +67,12 @@ Architektura Pairdraw działająca w jednym procesie eliminuje:
 
 Architektura Penpota jest zoptymalizowana pod **wieloosobowe wdrożenia hostowane na serwerze**. Pairdraw jest zoptymalizowany pod **natychmiastową wydajność lokalną**.
 
-## 3. Potok renderowania
+## 2. Potok renderowania
 
-### Pairdraw: TypeScript → CanvasKit WASM (bezpośrednio)
+### Pairdraw: Rust → natywna Skia
 
-```typescript
-// renderer.ts — direct CanvasKit calls from TypeScript
-renderSceneToCanvas(canvas, graph, pageId) {
-  // Iterate nodes, build Skia paths/paints, draw
-  this.fillPaint.setColor(...)
-  canvas.drawRRect(rrect, this.fillPaint)
-}
-```
-
-- **Jedno przejście granicy:** TypeScript → WASM (CanvasKit).
-- SceneGraph pozostaje w pamięci JavaScript i nie jest serializowany przed renderowaniem.
-- Renderer liczy około 2 500 wierszy podzielonych na wyspecjalizowane moduły w `packages/core/src/canvas/renderer/`
+- Renderer wywołuje Skia z Rust i rysuje do tekstury GPU, którą pokazuje interfejs.
+- Bez granicy JavaScript ani WebAssembly i bez serializacji przed renderowaniem.
 
 ### Penpot: JS (skompilowany z CLJS) → Rust WASM → Skia
 
@@ -116,7 +88,7 @@ ClojureScript (compiled to JS)
 
 Gdy renderer jest wyłączony (domyślnie), kształty są renderowane jako drzewo SVG DOM przez React/Reagent — każdy kształt to element DOM.
 
-- **Jedno przejście granicy** (JS → WASM), tak jak w Pairdraw, ale z wyraźnym kosztem serializacji: identyfikatory UUID dzielone na 4×u32, transformacje na 6×f32, wypełnienia i obrysy pakowane binarnie, a podstawowe właściwości zbierane w 104-bajtową strukturę dla każdego kształtu.
+- **Jedno przejście granicy** (JS → WASM) z wyraźnym kosztem serializacji: identyfikatory UUID dzielone na 4×u32, transformacje na 6×f32, wypełnienia i obrysy pakowane binarnie, a podstawowe właściwości zbierane w 104-bajtową strukturę dla każdego kształtu.
 - Renderowanie kafelkowe z obszarami zainteresowania.
 - 11 osobnych powierzchni renderowania (wypełnienia, obrysy, cienie itd.).
 - Globalny zmienny stan według wzorca `unsafe { STATE.as_mut() }`.
@@ -124,33 +96,15 @@ Gdy renderer jest wyłączony (domyślnie), kształty są renderowane jako drzew
 
 System kafelków Penpota (`TileViewbox`, `TileTextureCache`, `TILE_SIZE_MULTIPLIER`) renderuje z wyprzedzeniem kafelki wokół widoku i przechowuje tekstury w pamięci podręcznej (do 1024 wpisów).
 
-Pairdraw przerysowuje cały widok w każdej klatce, ponieważ CanvasKit wywoływany bezpośrednio z TypeScript jest na tyle szybki, że kafelki nie są potrzebne.
-
 ### Werdykt: renderowanie
 
-| Aspekt                     | Pairdraw                            | Penpot                                                             |
-| -------------------------- | ----------------------------------- | ------------------------------------------------------------------ |
-| Granica JS → WASM          | Bezpośrednio (obiekty TypeScript)   | Pakowanie binarne (104-bajtowa struktura podstawowych właściwości) |
-| Model renderowania         | Natychmiastowy, pełne przerysowanie | Pamięć podręczna kafelków                                          |
-| Zarządzanie powierzchniami | 1 powierzchnia                      | 11 powierzchni                                                     |
-| Narzut pamięci             | Niski (bez pamięci kafelków)        | Wysoki (pamięć 1024 kafelków)                                      |
-| Złożoność kodu             | około 2 500 wierszy (14 plików)     | 22 000 wierszy                                                     |
-| Kod niebezpieczny          | Brak                                | Stan globalny przez `unsafe`                                       |
+Oba projekty rysują za pomocą Skia. Pairdraw wywołuje ją natywnie z Rust. Penpot rozkłada dane ClojureScript na binarnie spakowane struktury, zapisuje je w pamięci liniowej WASM i renderuje przez silnik Rust liczący 22 000 wierszy. Gdy WASM jest wyłączony (domyślnie), Penpot renderuje kształty jako drzewo SVG DOM. System kafelków Penpota może wygrać na bardzo dużych obszarach roboczych (ponad 100 000 kształtów), gdy widoczny jest tylko niewielki fragment — ale jego narzut jest znaczny.
 
-Gdy renderer WASM Penpota jest włączony, oba projekty używają Skia przez JS → WASM. Pairdraw wywołuje CanvasKit bezpośrednio z obiektami TypeScript. Penpot rozkłada dane ClojureScript na binarnie spakowane struktury, zapisuje je w pamięci liniowej WASM i renderuje przez silnik Rust liczący 22 000 wierszy. Gdy WASM jest wyłączony (domyślnie), Penpot renderuje kształty jako drzewo SVG DOM. W małych i średnich dokumentach bezpośrednia ścieżka CanvasKit jest szybsza. System kafelków Penpota może wygrać na bardzo dużych obszarach roboczych (ponad 100 000 kształtów), gdy widoczny jest tylko niewielki fragment — ale jego narzut jest znaczny.
-
-## 4. SceneGraph i model danych
+## 3. SceneGraph i model danych
 
 ### **Pairdraw**
 
-```typescript
-// Flat map, O(1) lookup
-nodes: Map<string, SceneNode>
-// 64 node types in Figma's Kiwi schema; the engine builds 20
-// NodeChange carries about 290 Figma-compatible fields
-```
-
-- Interfejsy TypeScript ze ścisłymi typami.
+- Graf sceny w Rust indeksowany identyfikatorami obiektów.
 - Identyfikatory GUID w formacie Figma `sessionID:localID`.
 - Bezpośredni dostęp do właściwości — bez warstw pośrednich.
 
@@ -170,22 +124,13 @@ nodes: Map<string, SceneNode>
 
 ### Werdykt: model danych
 
-Pairdraw używa sprawdzonego schematu Figmy (605 definicje Kiwi) bezpośrednio w TypeScript — bez żadnego tłumaczenia. Penpot utrzymuje własny system typów w Clojure, ClojureScript i Rust, który trzeba ręcznie synchronizować między wszystkimi trzema językami.
+Pairdraw bezpośrednio odczytuje i zapisuje schemat Kiwi Figmy. Penpot utrzymuje własny system typów w Clojure, ClojureScript i Rust, który trzeba ręcznie synchronizować między wszystkimi trzema językami.
 
-## 5. Silnik układu
+## 4. Silnik układu
 
-### Pairdraw: Yoga WASM (314 wierszy)
+### Pairdraw: taffy
 
-```typescript
-import Yoga from 'yoga-layout'
-// Direct mapping: Figma stack* fields → Yoga flex properties
-const root = Yoga.Node.create()
-root.setFlexDirection(FlexDirection.Row)
-root.calculateLayout()
-applyYogaLayout(graph, frame, yogaRoot)
-```
-
-Łącznie 314 wierszy. Synchronicznie, w tym samym procesie.
+Flexbox i CSS Grid przez bibliotekę taffy, w tym samym procesie.
 
 ### Penpot: dwie implementacje
 
@@ -196,14 +141,14 @@ Penpot utrzymuje **dwa niezależne silniki układu** (CLJS i Rust), które musz�
 
 ### Werdykt: układ
 
-Pairdraw w 314 wierszach deleguje obliczenia do sprawdzonej biblioteki (Yoga, używanej przez React Native na miliardach urządzeń). Penpot utrzymuje ponad 3 000 wierszy własnego kodu układu, zduplikowanego w dwóch językach.
+Pairdraw deleguje układ do biblioteki (taffy). Penpot utrzymuje ponad 3 000 wierszy własnego kodu układu, zduplikowanego w dwóch językach.
 
-## 6. Format plików i zgodność z Figmą
+## 5. Format plików i zgodność z Figmą
 
 ### **Pairdraw**
 
 - **Natywny binarny format Kiwi** — ta sama serializacja, której Figma używa wewnętrznie.
-- Bezpośredni import plików `.fig` przez kodek Kiwi (schemat w `packages/kiwi/src/fig/schema/fig.kiwi`, kodowanie w `codec.ts`).
+- Bezpośredni import i eksport plików `.fig` przez kodek Kiwi.
 - Wklejanie ze schowka Figmy (odczyt binarnych danych Kiwi Figmy ze schowka).
 - Kodek Kiwi obejmuje schemat wiadomości współpracy Figmy (Pairdraw nie łączy się z serwerami Figmy).
 
@@ -218,25 +163,11 @@ Pairdraw w 314 wierszach deleguje obliczenia do sprawdzonej biblioteki (Yoga, u�
 
 Pairdraw ma tu znaczną przewagę — natywnie odczytuje pliki Figmy, a nawet wkleja dane ze schowka Figmy. Penpot wymaga ręcznego eksportu i importu i nie otwiera plików `.fig`.
 
-## 7. Zarządzanie stanem i cofanie
+## 6. Zarządzanie stanem i cofanie
 
 ### **Pairdraw**
 
-```typescript
-// Inverse-command pattern (`packages/scene-graph/src/undo.ts`)
-class UndoManager {
-  apply(entry: UndoEntry) {
-    entry.forward()
-    this.undoStack.push(entry)
-  }
-  undo() {
-    entry.inverse()
-    this.redoStack.push(entry)
-  }
-}
-```
-
-Domknięcia wykonania i cofnięcia przechowują minimalny stan. Obsługa partii dla operacji wieloetapowych.
+Cofanie oparte na poleceniach odwrotnych: każdy wpis przechowuje to, co potrzebne do zastosowania i odwrócenia jednej zmiany. Obsługa partii dla operacji wieloetapowych.
 
 ### Penpot
 
@@ -246,56 +177,50 @@ Zarządzanie stanem korzysta z Potok (biblioteki podobnej do Redux dla atomów C
 
 Podejście Pairdraw jest prostsze i ma mniejszy narzut. Podejście Penpota lepiej nadaje się do współpracy (zmiany można serializować), ale kosztem złożoności.
 
-## 8. Wygoda programowania
+## 7. Wygoda programowania
 
-| Wskaźnik                 | Pairdraw                                    | Penpot                                           |
-| ------------------------ | ------------------------------------------- | ------------------------------------------------ |
-| Przygotowanie środowiska | `bun install && bun dev`                    | Docker Compose, JVM, Node i zestaw narzędzi Rust |
-| Szybkie odświeżanie      | Vite HMR                                    | shadow-cljs                                      |
-| Sprawdzanie typów        | TypeScript (tryb ścisły)                    | Podczas działania (schematy Malli)               |
-| Budowanie                | Vite i Cargo                                | Start JVM, kompilacja CLJS i Rust WASM           |
-| Próg pierwszego wkładu   | Niski (TypeScript/Vue)                      | Wysoki (Clojure, Rust i Docker)                  |
-| Aplikacja komputerowa    | Tauri v2 (instalator dla macOS około 20 MB) | Brak (tylko przeglądarka)                        |
-| Dostępność programistów  | Ogromna (programiści TypeScript/Vue)        | Bardzo mała (ClojureScript i Rust)               |
+| Wskaźnik                 | Pairdraw                             | Penpot                                           |
+| ------------------------ | ------------------------------------ | ------------------------------------------------ |
+| Przygotowanie środowiska | Zestaw narzędzi Rust i kopia rust-skia | Docker Compose, JVM, Node i zestaw narzędzi Rust |
+| Sprawdzanie typów        | Kompilator Rust                      | Podczas działania (schematy Malli)               |
+| Budowanie                | Cargo                                | Start JVM, kompilacja CLJS i Rust WASM           |
+| Aplikacja komputerowa    | Natywna aplikacja (Rust, Slint)      | Brak (tylko przeglądarka)                        |
 
-## 9. Charakterystyka wydajności
+## 8. Charakterystyka wydajności
 
 To różnice w budowie, nie pomiary: żadnego z edytorów nie zmierzono obok drugiego.
 
-| Scenariusz                    | Pairdraw                                          | Penpot                               |
-| ----------------------------- | ------------------------------------------------- | ------------------------------------ |
-| Zimny start                   | Wczytanie modułów WASM                            | Start serwera, potem klienta i WASM  |
-| Droga operacji                | W tym samym procesie                              | Wymiana sieciowa z serwerem          |
-| Klatka                        | Bezpośrednie wywołanie Skia                       | CLJS → JS → WASM FFI → Skia          |
-| Uruchomione procesy           | Jedna karta przeglądarki lub aplikacja desktopowa | JVM, Postgres, Valkey i przeglądarka |
-| Praca bez sieci               | Pełna (architektura lokalna)                      | Brak (zależność od serwera)          |
-| Renderowanie 10 000 kształtów | Jedno przejście, bez pamięci podręcznej           | Kafelki i 11 powierzchni             |
+| Scenariusz          | Pairdraw                    | Penpot                              |
+| ------------------- | --------------------------- | ----------------------------------- |
+| Zimny start         | Uruchomienie aplikacji      | Start serwera, potem klienta i WASM |
+| Droga operacji      | W tym samym procesie        | Wymiana sieciowa z serwerem         |
+| Klatka              | Bezpośrednie wywołanie Skia | CLJS → JS → WASM FFI → Skia         |
+| Uruchomione procesy | Aplikacja na komputer       | JVM, Postgres, Valkey i przeglądarka |
+| Praca bez sieci     | Pełna (architektura lokalna) | Brak (zależność od serwera)        |
 
-## 10. W czym Penpot jest lepszy
+## 9. W czym Penpot jest lepszy
 
-1. **Współpraca po stronie serwera** — scentralizowana edycja wieloosobowa przez WebSockets, z kontami użytkowników i kontrolą dostępu, sprawdzona na dużą skalę (Pairdraw pozwala edytować wspólnie tylko przez opcjonalny, samodzielnie hostowany serwer Pairdraw Cloud i nie ma pokoi peer-to-peer).
-2. **System wtyczek** — pełne API wtyczek z wykonaniem w izolacji i ekosystemem wtyczek (wtyczki Pairdraw działają pojedynczo i bez dostępu do sieci).
-3. **Układ CSS Grid** — własna implementacja (Pairdraw używa odmiany Yoga z obsługą Grid).
-4. **Samodzielne wdrożenie** — wdrożenie zespołowe oparte na Dockerze (Pairdraw Cloud to jeden proces Node i jest nowszy).
-5. **Dojrzałość** — lata użycia produkcyjnego, sprawdzony na dużą skalę.
+1. **Współpraca po stronie serwera** — scentralizowana edycja wieloosobowa przez WebSockets, z kontami użytkowników i kontrolą dostępu, sprawdzona na dużą skalę (Pairdraw nie ma współpracy na żywo).
+2. **System wtyczek** — pełne API wtyczek z wykonaniem w izolacji i ekosystemem wtyczek (Pairdraw nie ma wtyczek).
+3. **Samodzielne wdrożenie** — wdrożenie zespołowe oparte na Dockerze (Pairdraw nie ma serwera).
+4. **Dojrzałość** — lata użycia produkcyjnego, sprawdzony na dużą skalę.
 
-## 11. Skrypty i rozszerzanie
+## 10. Skrypty i rozszerzanie
 
-Pairdraw zawiera [polecenie `eval`](/pl/programmable/cli/scripting), które udostępnia API wtyczek zgodne z Figmą do skryptów bez interfejsu — operacje grupowe, automatyczne testy i zmiany wprowadzane przez AI działają bez GUI. Do tego **142 narzędzia AI** są dostępne przez wbudowany czat, serwer MCP (stdio i HTTP) oraz CLI — obejmują odczyt, tworzenie, modyfikację, strukturę, zmienne, ścieżki wektorowe, analizę (kolory, typografia, odstępy, powtarzające się struktury), różnice, operacje logiczne i rozmieszczanie. Penpot ma system wtyczek z wykonaniem w izolacji, ale nie ma API do skryptów bez interfejsu ani integracji MCP.
+Serwer MCP Pairdraw daje Twojemu agentowi programistycznemu **39 narzędzi** do dokumentów otwartych w aplikacji, przez stdio i HTTP, a CLI przegląda i eksportuje pliki z terminala. Penpot ma system wtyczek z wykonaniem w izolacji, ale nie ma API do skryptów bez interfejsu ani integracji MCP.
 
 ## Podsumowanie
 
-| Obszar                            | Przewaga     | Powód                                                                                                                                                                  |
-| --------------------------------- | ------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Prostota architektury**         | **Pairdraw** | Jeden proces zamiast co najmniej 5 usług                                                                                                                               |
-| **Wydajność renderowania**        | **Pairdraw** | Bezpośrednio CanvasKit zamiast SVG DOM (domyślnie) lub binarnie pakowanego WASM                                                                                        |
-| **Łatwość utrzymania kodu**       | **Pairdraw** | Jeden proces i jedna typowana baza kodu zamiast usług w co najmniej 4 językach                                                                                         |
-| **Zgodność z Figmą**              | **Pairdraw** | Natywny kodek Kiwi zamiast braku obsługi `.fig`                                                                                                                        |
-| **Wdrożenie nowych programistów** | **Pairdraw** | TypeScript/Vue zamiast Clojure/Rust/Docker                                                                                                                             |
-| **Aplikacja komputerowa**         | **Pairdraw** | Natywne Tauri zamiast tylko przeglądarki                                                                                                                               |
-| **Silnik układu**                 | **Pairdraw** | Sprawdzona Yoga zamiast dwóch własnych implementacji                                                                                                                   |
-| **Współpraca**                    | Penpot       | Oba oparte na serwerze z kontrolą dostępu; samodzielnie hostowany serwer Cloud w Pairdraw jest opcjonalny i nowszy, a dokumenty lokalne nie mają udostępniania na żywo |
-| **Samodzielne wdrożenie**         | Penpot       | Gotowy do Dockera zamiast nowszego serwera Cloud działającego w jednym procesie                                                                                        |
-| **Dojrzałość ekosystemu**         | Penpot       | Lata użycia produkcyjnego zamiast wczesnego etapu rozwoju                                                                                                              |
+| Obszar                      | Przewaga     | Powód                                                              |
+| --------------------------- | ------------ | ------------------------------------------------------------------ |
+| **Prostota architektury**   | **Pairdraw** | Jeden proces zamiast co najmniej 5 usług                           |
+| **Wydajność renderowania**  | **Pairdraw** | Natywna Skia zamiast SVG DOM (domyślnie) lub binarnie pakowanego WASM |
+| **Łatwość utrzymania kodu** | **Pairdraw** | Jeden proces zamiast usług w co najmniej 4 językach                |
+| **Zgodność z Figmą**        | **Pairdraw** | Natywny kodek Kiwi zamiast braku obsługi `.fig`                    |
+| **Aplikacja komputerowa**   | **Pairdraw** | Natywna aplikacja zamiast tylko przeglądarki                       |
+| **Silnik układu**           | **Pairdraw** | Biblioteka (taffy) zamiast dwóch własnych implementacji            |
+| **Współpraca**              | Penpot       | Oparta na serwerze z kontrolą dostępu; Pairdraw jej nie ma         |
+| **Samodzielne wdrożenie**   | Penpot       | Gotowy do Dockera; Pairdraw nie ma serwera                         |
+| **Dojrzałość ekosystemu**   | Penpot       | Lata użycia produkcyjnego zamiast wczesnego etapu rozwoju          |
 
-Pairdraw ma oszczędniejszą architekturę — renderer CanvasKit działający w jednym procesie, TypeScript i zgodność z Figmą od podstaw. Penpot to pełna platforma z około 299 tys. wierszy w Clojure, ClojureScript, Rust i SCSS oraz flotą usług Docker. Oba oferują współpracę w czasie rzeczywistym przez serwer, który w Pairdraw jest opcjonalny. Penpot ma ekosystem wtyczek; **Pairdraw** ma skrypty bez interfejsu zgodne z Figmą, **142 narzędzia AI/MCP**, eksport SVG i PDF oraz natywną aplikację na komputer.
+Pairdraw ma oszczędniejszą architekturę — jeden natywny proces i zgodność z Figmą od podstaw. Penpot to pełna platforma z około 299 tys. wierszy w Clojure, ClojureScript, Rust i SCSS oraz flotą usług Docker, współpracą w czasie rzeczywistym i ekosystemem wtyczek; **Pairdraw** ma **39 narzędzi MCP** dla Twojego agenta programistycznego, eksport SVG i PDF oraz natywną aplikację na komputer.

@@ -7,21 +7,21 @@ description: Экспорт содержимого документа в изо�
 
 CLI экспортирует дизайн из терминала: растровые изображения, векторную графику, PDF, редактируемые презентации PowerPoint, диаграммы draw.io, отдельные документы `.fig`, код JSX, HTML, истории Storybook или видео прототипа.
 
-Приложение в сборках Pairdraw больше не предлагает экспорт в PowerPoint и draw.io; CLI по-прежнему записывает оба формата.
+Экспорт в PowerPoint, draw.io, Storybook и видео выполняет только CLI.
 
 ## Экспорт изображений
 
 ```sh
-pairdraw export design.fig                           # PNG по умолчанию
-pairdraw export design.fig -f jpg -s 2 -q 90        # JPG, масштаб 2×, качество 90
-pairdraw export design.fig -f webp -s 3             # WEBP, масштаб 3×
-pairdraw export design.fig -f svg                   # векторный SVG
+pairdraw export design.fig                           # PNG (default)
+pairdraw export design.fig -f jpg -s 2 -q 90        # JPG at 2×, quality 90
+pairdraw export design.fig -f webp -s 3             # WEBP at 3×
+pairdraw export design.fig -f svg                   # SVG vector
 pairdraw export design.fig -f pdf                   # PDF
-pairdraw export design.fig -f pptx                  # редактируемый PowerPoint
-pairdraw export design.fig -f drawio                # диаграмма draw.io
-pairdraw export design.fig -f fig --page "Page 1"   # одна страница в отдельном .fig
-pairdraw export design.fig -f fig --node 1:23        # один объект в отдельном .fig
-pairdraw export design.fig -f html --css tailwind    # фрагмент HTML с классами Tailwind
+pairdraw export design.fig -f pptx                  # editable PowerPoint
+pairdraw export design.fig -f drawio                # draw.io diagram
+pairdraw export design.fig -f fig --page "Page 1"   # export one page as .fig
+pairdraw export design.fig -f fig --node 1:23        # export one node as .fig
+pairdraw export design.fig -f html --css tailwind    # export an HTML fragment with Tailwind classes
 ```
 
 Параметры:
@@ -40,11 +40,10 @@ pairdraw export design.fig -f html --css tailwind    # фрагмент HTML с 
 ```sh
 pairdraw export flow.fig -f gif --start "Hero 1"                 # flow.gif beside the file
 pairdraw export flow.fig -f mp4 --start "Hero 1" -o hero.mp4     # needs ffmpeg from a file
-pairdraw export -f mp4 --start "Hero 1" -o hero.mp4              # the running app encodes it
 pairdraw export app.fig -f gif --click 1.5:"Buy button" --click 3:Close
 ```
 
-- `--start` — имя или ID фрейма верхнего уровня, с которого начинать (по умолчанию: выбранный фрейм или первый фрейм страницы)
+- `--start` — имя или ID фрейма верхнего уровня, с которого начать (по умолчанию первый фрейм страницы)
 - `--fps` — кадров в секунду (по умолчанию: `30` или `15` для GIF, который проигрывает не больше `50`)
 - `-s` — размер начального фрейма в видео (по умолчанию: `1`); `--max-edge` — самая длинная сторона в пикселях (по умолчанию: `1920`; GIF не больше `960`)
 - `--max-duration` — максимальная длительность клипа в секундах (по умолчанию: `30`, не больше `120`)
@@ -53,7 +52,7 @@ pairdraw export app.fig -f gif --click 1.5:"Buy button" --click 3:Close
 
 Клип заканчивается, когда воспроизведение возвращается к начальному фрейму (GIF тогда зацикливается), когда больше ничего не происходит или при `--max-duration`; команда печатает каждый записанный шаг. Более поздний фрейм другой формы центрируется на цвете страницы; оверлей появляется над его фреймом за затемнением.
 
-GIF работает везде. MP4 (H.264) и WebM (VP9) кодирует запущенное приложение через WebCodecs; из файла CLI кодирует их через `ffmpeg`, когда он есть в PATH с `libx264` и `libvpx-vp9`, иначе сообщает, какие форматы работают. Задайте `PAIRDRAW_FFMPEG`, чтобы указать другой бинарник ffmpeg; пустое значение или только пробелы возвращаются к `ffmpeg` из PATH. Агенты записывают то же видео через инструмент MCP `export_video`.
+GIF работает везде. Для MP4 (H.264) и WebM (VP9) нужен `ffmpeg` в пути с `libx264` и `libvpx-vp9`; без него команда сообщает, какие форматы работают. Переменная `PAIRDRAW_FFMPEG` задаёт другой исполняемый файл ffmpeg; пустое значение или значение из одних пробелов означает `ffmpeg` из пути.
 
 ## Политика замены шрифтов {#font-substitution-policy}
 
@@ -74,14 +73,14 @@ pairdraw convert design.pen --font-policy strict
 
 `convert` загружает шрифты для файлов `.pen`, draw.io и Mermaid, которые хранят замысел компоновки, а не размеры: перед записью он раскладывает их заново, измеряя текст собственными шрифтами, поэтому `strict` останавливает команду до того, как что-либо записано. Блок-схема Mermaid (`.mmd` или `.mermaid`) раскладывается при чтении, а её текст измеряется шрифтами, которыми он рисуется.
 
-Эта политика не действует при экспорте из запущенного приложения, а также для SVG, PowerPoint, JSX, HTML и `.fig`. Она проверяет подбор шрифтов, а не полное визуальное совпадение с Figma.
+Эта политика не действует при экспорте в SVG, PowerPoint, JSX, HTML и `.fig`. Она проверяет подбор шрифтов, а не полное визуальное совпадение с Figma.
 
 ## Экспорт JSX
 
 Экспорт в JSX со служебными классами Tailwind:
 
 ```sh
-pairdraw export design.fig -f tailwind-jsx    # или: -f jsx --style tailwind
+pairdraw export design.fig -f tailwind-jsx    # or: -f jsx --style tailwind
 ```
 
 Результат:
@@ -152,7 +151,7 @@ pairdraw tokens design.fig --collection Theme --type COLOR
 
 `--format tailwind` помещает токены с пространством имён Tailwind v4 (`--color-*`, `--spacing-*`, `--radius-*`, `--text-*`, …) в `@theme`, чтобы работали `bg-primary` и `rounded-card`, и добавляет `@custom-variant` для каждого режима, чтобы `dark:bg-surface` следовал тому же условию. Импортируйте файл после `@import "tailwindcss";`. Имена берутся из синтаксиса кода переменной, если он называет пользовательское свойство (`--x` или `var(--x)`), иначе — из имени и типа: цвет `Blue/500` становится `--color-blue-500`.
 
-Токены, которые нельзя записать, например логические переменные или условие, которое не является селектором или запросом, перечисляются в stderr и пропускаются. Команда работает в режиме файла и с запущенным приложением.
+Токены, которые нельзя записать, например логические переменные или условие, которое не является селектором или запросом, перечисляются в stderr и пропускаются.
 
 ### Дизайн-токены W3C
 
@@ -199,13 +198,13 @@ pairdraw tokens design.fig --sync src/app.css --conflicts code --write
 Команда создаёт по одному файлу CSF3 `.stories.ts` для каждого набора компонентов или компонента:
 
 ```sh
-pairdraw export design.fig -f storybook                      # истории React в ./design-stories/
+pairdraw export design.fig -f storybook                      # React stories in ./design-stories/
 pairdraw export design.fig -f storybook --framework vue -o src/stories
-pairdraw export design.fig -f storybook --css tailwind     # компоненты со стилями Tailwind
+pairdraw export design.fig -f storybook --css tailwind     # components styled with Tailwind
 pairdraw export design.fig -f storybook --framework html --page "Components"
-pairdraw export design.pen -f storybook -o src/stories --watch  # повторный экспорт при каждом сохранении
-pairdraw export 'src/**/*.pen' -f storybook --beside --watch    # истории рядом с каждым дизайном
-pairdraw export design.fig -f storybook --rules stories.json    # истории и заголовки по правилам
+pairdraw export design.pen -f storybook -o src/stories --watch  # re-export on every save
+pairdraw export 'src/**/*.pen' -f storybook --beside --watch    # stories next to each design
+pairdraw export design.fig -f storybook --rules stories.json    # stories and titles by rule
 ```
 
 ### Меньше историй на боковой панели
@@ -260,21 +259,6 @@ Tabs принимают открытую вкладку как `value` (`v-model
 
 В историях есть записи `parameters.design` для [`@storybook/addon-designs`](https://github.com/storybookjs/addon-designs):
 
-- **Pairdraw:** если документ находится внутри текущей папки, это [ссылка `pairdraw://`](../index#url-scheme), которая открывает документ в настольном приложении и выделяет вариант или его набор компонентов, когда другой слой носит то же имя, что и вариант. Схема обращается к слоям по имени, поэтому история, у которой имена варианта и компонента повторяются у других слоёв, ссылки не получает.
 - **Design:** PNG варианта в масштабе 2×, записанный в `<Name>.design/` рядом с историей и подключённый через `new URL(…, import.meta.url)`, чтобы Vite включил его в сборку. Скопируйте параметр в историю собственного компонента, чтобы сравнить реализацию с дизайном. `--no-design-images` пропускает отрисовку; замена шрифтов подчиняется `--font-policy`, как при растровом экспорте.
 
 `-o` задаёт папку вывода. Манифест `.pairdraw-stories.json` в ней записывает, какой документ (путь относительно папки вывода) и какая страница создали каждую историю и изображение дизайна; сохраняйте его в репозитории вместе с историями. Экспорт заменяет файлы, созданные предыдущим экспортом того же документа в этой папке, включая файлы удалённых или переименованных компонентов; с `--page` — только файлы этой страницы. Прежде чем что-либо менять, команда откажется перезаписывать любой другой файл: написанную вручную историю, историю другого документа или постороннее изображение. Если при экспорте одной страницы имена файлов сместились на истории другой страницы, потребуется полный экспорт. Без манифеста существующие истории считаются чужими, поэтому перед повторным экспортом удалите их. `--watch` оставляет команду запущенной и повторяет экспорт при каждом сохранении документа, так что горячая перезагрузка Storybook следует за дизайном; если сохранённый файл прочитать не удалось, команда сообщает об этом и продолжает следить. Отсутствующая `--page` или замена шрифта при `--font-policy strict` по-прежнему завершают команду.
-
-## Экспорт из запущенного приложения
-
-Не указывайте файл, чтобы экспортировать из запущенного приложения:
-
-```sh
-pairdraw export -f png                       # выделение в активном документе
-pairdraw export --page "Components" -f png   # все слои страницы
-pairdraw export --node 1:23 -f png           # один слой на любой странице
-```
-
-`--page` принимает имя страницы, а `--page-id` — ID страницы из `pairdraw documents list`; любой из параметров экспортирует страницу, не переключая на неё приложение. Добавьте `--document-id`, чтобы экспортировать из документа, который не является активным.
-
-В режиме запущенного приложения поддерживаются PNG, JPG, WEBP, SVG и PDF. Для PowerPoint, JSX, HTML, Storybook и `.fig` нужно указать файл. Экспорт миниатюр в режиме файла пока не поддерживается.

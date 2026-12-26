@@ -3,44 +3,30 @@
 [![MIT license](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
 [![npm](https://img.shields.io/npm/v/@pairdraw/cli?label=%40pairdraw%2Fcli)](https://www.npmjs.com/package/@pairdraw/cli)
 
-Open-source design editor. Opens `.fig` and `.pen` design files, includes built-in AI, and ships as a programmable toolkit with a headless Vue SDK for building custom editors.
+Open-source design editor for the desktop. Opens `.fig` and `.pen` design files, and lets the coding agent you already use draw with you on the canvas.
 
 > **Status:** Active development. Usable today, with some rough edges as features evolve.
 
 **[Download](https://github.com/BadryansahBangsawan/pairdraw/releases/latest)** · [Documentation](https://pairdraw.dev) · [Roadmap](packages/docs/development/roadmap.md)
 
-![Pairdraw editor: the Tour demo's Hero artboard at 80% with the Player card selected, its appearance and effects in the Design panel, and the AI chat reporting the shadow, base, and height changes it made](packages/docs/public/screenshot.png)
-
 ## Installation
 
-Download the desktop app for macOS on Apple Silicon (`.dmg` or `.zip`) from the [releases page](https://github.com/BadryansahBangsawan/pairdraw/releases/latest). The build is not signed or notarized yet, so open it the first time with right-click → **Open**. Windows, Linux, and Intel Macs build from source (see [Building from source](packages/docs/getting-started.md#building-from-source)), and the web app runs from a checkout of this repository with `bun install` and `bun run dev` (see [CONTRIBUTING.md](CONTRIBUTING.md)). There is no hosted web app.
-
-Requires macOS 13 or later with current Safari updates, Windows 10 or later, or Linux with WebKitGTK 2.40+; the web app needs Chrome 111, Edge 111, Firefox 128, or Safari 16.4 or later. See [system requirements](packages/docs/getting-started.md#system-requirements).
+Download Pairdraw for macOS from the [releases page](https://github.com/BadryansahBangsawan/pairdraw/releases/latest). It needs macOS 13 or later ([system requirements](packages/docs/getting-started.md#system-requirements)). The build is not signed or notarized yet, so macOS blocks its first launch: allow it in **System Settings → Privacy & Security**.
 
 Pairdraw sends no usage data: no daily ping, analytics, or usage statistics. The [privacy page](packages/docs/overview/privacy.md) lists what the app connects to and when.
 
 ## What it does
 
-- **Opens `.fig` and `.pen` files** — read and write native Figma files, open supported Pencil documents from the app or OS file browser, copy & paste nodes between apps
-- **AI builds designs** — describe what you want in chat, on Home, or in the prompt at the bottom of the canvas, and 100+ tools create and modify nodes. Bring your own key for the major providers or any compatible endpoint, or let the chat use a coding agent already on your computer
-- **Watch the AI draw** — layers an agent adds trace in one after another, the frames it works in shimmer, and a notice counts what it added and changed once it stops; turn it off in Settings ([Watching the assistant draw](packages/docs/programmable/ai-chat.md#watching-the-assistant-draw))
-- **Goodies** — styles, design systems, scripts, and shaders to start from, one click from the top bar
-- **Built-in browser** — open `http` and `https` pages in a separate desktop window that shares nothing with the editor, import the whole page or one picked element as layers, place a screenshot on the canvas, and let the chat read the page, mark an element, and click, type, or scroll on it with approval
-- **Research on a board** — on a board you already have (Pairdraw does not create new ones), quote the page open in the built-in browser as a sticky note that keeps its address, title, quote, and read time ([Research on a board](packages/docs/user-guide/research.md))
-- **Fully programmable** — headless CLI, XPath queries, Figma Plugin API plus a `pairdraw` API via `eval`, MCP server for AI agents, and agent integrations for Claude Code, Codex, Gemini CLI, agy, omp, and Pi in the desktop app and, through a local companion, the browser
-- **Lint, convert, and extract tokens** — inspect documents, lint naming/layout/accessibility, convert between supported formats, analyze colors/typography/spacing/clusters, and extract design tokens
-- **Components and variants** — create reusable components, group variants into component sets, insert local assets as instances, and switch variants from the inspector
-- **Working controls** — give a component a Reka UI behaviour (switch, slider, tabs, text field, …) and preview it live over the canvas, with real inputs, focus, and keyboard
-- **Script layers** — draw a layer's contents from a JavaScript program stored in the document, with `@input` controls bindable to variables, live re-runs, and one step to convert the result into ordinary layers ([Script layers](packages/docs/user-guide/script-layers.md))
-- **Prototypes** — link frames with click or after-delay interactions that navigate, open or close an overlay, or go back, then play them on the canvas with instant, dissolve, or Smart animate transitions ([Playing a prototype](packages/docs/user-guide/playing-a-prototype.md))
-- **Image vectorization** — convert image layers into editable vector layers with Recraft or fal.ai
-- **Design-to-code export** — export selections as JSX/Tailwind, generate token outputs, and map designs into component-oriented code workflows
-- **VS Code extension** — open and save `.fig` and `.pen` files in a VS Code custom editor that runs the web editor; it is not published to a marketplace, so build it from the repository ([VS Code extension](packages/docs/programmable/vscode.md))
-- **Vue SDK for custom editors** — headless components and composables for embedding Pairdraw into other apps or building workflow-specific editing surfaces. [Read the SDK docs →](packages/docs/programmable/sdk/index.md)
-- **Optional Cloud** — keep documents on your team's own [Pairdraw Cloud](packages/docs/user-guide/pairdraw-cloud.md) server, share them by invitation or link, and edit them together with cursors, presence, and follow mode
-- **Plugins** — install plugin manifests, run a plugin's command from the command palette on the open document, and grant only the permissions it needs; one plugin runs at a time, and network access is refused ([Plugins](packages/docs/user-guide/plugins.md))
-- **Auto layout & CSS Grid** — flex and grid layout via Yoga WASM, with gap, padding, alignment, track sizing
-- **Small desktop app** — Tauri v2 for macOS, Windows, and Linux, with a macOS installer of about 20 MB; release builds are published for macOS on Apple Silicon so far. Also runs in the browser as a PWA
+- **Opens `.fig` and `.pen` files** — read and write native Figma files, open Pencil documents, and copy and paste layers between Figma and Pairdraw
+- **Your coding agent draws with you** — Claude Code, Codex, Gemini, Cursor, omp, or any MCP client works in the document you have open, with its own pointer on the canvas. Follow it, answer its questions, pause it, and undo any step ([Coding agents](packages/docs/programmable/coding-agents.md))
+- **Components, variants, and variables** — reusable components with instances and overrides, slots, and design tokens with modes
+- **Auto layout and CSS Grid** — gap, padding, alignment, and track sizing
+- **Prototypes** — interactions that navigate, open overlays, or set variables, with instant, dissolve, or Smart animate transitions ([Playing a prototype](packages/docs/user-guide/playing-a-prototype.md))
+- **Design check** — low contrast, small touch targets, unbound colors, and off-scale spacing, each with its fix ([Checking designs](packages/docs/user-guide/checking-designs.md))
+- **Built-in browser** — import a web page or one element of it as layers, or place a screenshot on the canvas ([Browser](packages/docs/user-guide/browser.md))
+- **Design to code** — the selection as HTML, JSX, React, or Vue, with CSS or Tailwind
+- **A native app** — written in Rust, drawn with Skia, and works offline
+- **CLI and Vue SDK** — inspect, lint, export, convert, and script design files from the terminal, or build your own editor on the web ([SDK docs](packages/docs/programmable/sdk/index.md))
 
 ## CLI
 
@@ -119,44 +105,29 @@ pairdraw eval design.fig -c "figma.currentPage.selection.forEach(n => n.opacity 
 
 ### Control the running app
 
-Omit the file argument and the CLI works on the document open in the editor:
+These commands act on the app while it is open:
 
 ```sh
-pairdraw tree                                 # Inspect the live document
 pairdraw documents list                       # Also open, new, save, close, activate
-pairdraw tool call get_selection              # Run any MCP tool
 pairdraw undo                                 # Undo the newest automation change
 pairdraw settings set appearance.theme light  # Change editor settings
 ```
 
 Every command supports `--json`. See the [CLI reference](packages/docs/reference/cli.md) for all commands and options.
 
-## AI & MCP
+## Agents & MCP
 
-### Built-in chat
-
-Press <kbd>⌘</kbd><kbd>J</kbd> (<kbd>Ctrl</kbd><kbd>J</kbd> on Windows and Linux) to open the AI chat in its own column beside the canvas. It has more than 130 tools that can create shapes, set fills and strokes, manage auto-layout, work with components and variables, run boolean operations, analyze design tokens, and export assets. Bring your own API key for OpenRouter, Anthropic, OpenAI, ChatGPT, Google AI, DeepSeek, Z.ai, MiniMax, xAI, Meta, Kimi For Coding, Moonshot AI, Together AI, Fireworks AI, OpenCode Zen and Go, Amazon Bedrock, Google Vertex AI, or an OpenAI- or Anthropic-compatible endpoint. No backend, no account.
-
-Not every provider works in the browser, and not every model streams tool calls correctly. See [BYOK provider & model compatibility](packages/docs/programmable/byok-provider-compatibility.md) for measured results — contributions welcome.
-
-### Coding agents
-
-Use Claude Code, Codex, Gemini CLI, agy, omp, or Pi as the design agent in the chat panel. It runs with your own subscription and reaches the canvas through the editor's MCP server. The desktop app runs them itself; in the web app, run `npx -p @pairdraw/mcp pairdraw-connect` and open the link it prints so a companion on your computer runs Claude Code, Codex, Gemini CLI, agy, or omp ([Coding agents in the browser](packages/docs/programmable/browser-agents.md)).
-
-When no model is set up, the chat uses Claude Code, Codex, Gemini CLI, agy, or omp if one is already installed, and offers a sign-in or its connector with one button when the agent needs one. In the desktop app, **Connect** installs the agent's adapter and Pairdraw's MCP server, signs the agent in, and checks that it reaches Pairdraw's tools, showing each step; **Retry** continues from a step that failed. Pi runs through the `@pairdraw/harness` companion. See [Coding agents](packages/docs/programmable/coding-agents.md) for each agent's install command.
-
-### MCP server
-
-Connect Claude Code, Cursor, Windsurf, or any MCP client to inspect, modify, and export the document open in the running editor. [Full docs →](packages/docs/programmable/mcp-server.md)
-
-**Stdio** (Claude Code, Cursor, Windsurf):
+Pairdraw has no chat of its own: the agent you already use draws in the app, under your own subscription. Install the program it starts, then choose **Agents → Plug in an agent** in the left panel:
 
 ```sh
 npm install -g @pairdraw/mcp
-claude mcp add --scope user pairdraw -- pairdraw-mcp
 ```
 
-For other MCP clients:
+To set one up by hand:
+
+```sh
+claude mcp add --scope user pairdraw -- pairdraw-mcp
+```
 
 ```json
 {
@@ -168,13 +139,7 @@ For other MCP clients:
 }
 ```
 
-**HTTP** (scripts, CI):
-
-```sh
-pairdraw-mcp-http   # Unix socket on macOS/Linux + http://127.0.0.1:7600/mcp
-```
-
-Set `PAIRDRAW_MCP_ROOT` to limit file access to one directory; it defaults to the current working directory (the home directory on Windows).
+[MCP server](packages/docs/programmable/mcp-server.md) lists the 39 tools, the setup of each client, and what agents may do.
 
 ### [AI agent skill](skills/pairdraw/SKILL.md)
 
@@ -188,15 +153,11 @@ Works with Claude Code, Cursor, Windsurf, Codex, and any agent that supports [sk
 
 For documentation-aware agents, building the VitePress docs in `packages/docs` generates `llms.txt`, `llms-full.txt`, and per-page Markdown files.
 
-## Collaboration
-
-Pairdraw has no live peer-to-peer rooms: local documents have no Share link, and there is no joining by room link and no voice call. To edit together, keep the document on a [Pairdraw Cloud](packages/docs/user-guide/pairdraw-cloud.md) server your team runs ([self-hosting guide](packages/docs/reference/self-hosting-cloud.md)); everyone who opens it sees each other's cursors and edits live and can follow each other's view. AI agents show their cursors on the canvas in any document.
-
 ## Why
 
 Figma is a closed platform that resists programmatic access: its MCP server still only offers a beta that writes to the canvas through `use_figma`, and automation outside the Plugin API breaks when it ships a point release. Your design files are in a proprietary binary format that only its software can fully read.
 
-Pairdraw is the alternative: open source (MIT), local-first, no seat or usage-based billing, works with any agent, reads `.fig` files natively, and every operation is scriptable — on files you own.
+Pairdraw is the alternative: open source (MIT), local-first, no seat or usage-based billing, works with any MCP client, and reads and writes `.fig` files you own.
 
 See the [roadmap](packages/docs/development/roadmap.md) for product direction and current Figma compatibility gaps.
 
@@ -208,23 +169,20 @@ See the [roadmap](packages/docs/development/roadmap.md) for product direction an
 
 ```sh
 bun install
-bun run dev:portless  # Web editor at https://pairdraw.localhost
-bun run tauri dev     # Desktop app (requires Rust)
+cargo test --release --manifest-path rust/desktop/Cargo.toml  # Desktop app
 ```
 
-[CONTRIBUTING.md](CONTRIBUTING.md) covers setup, quality gates, pull requests, and commits. [AGENTS.md](AGENTS.md) maps the repository and links the guide inside each package. Desktop builds need [Rust](https://rustup.rs/) and the [Tauri v2 prerequisites](https://v2.tauri.app/start/prerequisites/); run `bun run tauri build`.
+[CONTRIBUTING.md](CONTRIBUTING.md) covers setup, quality gates, pull requests, and commits. [AGENTS.md](AGENTS.md) maps the repository and links the guide inside each package. [Getting started](packages/docs/getting-started.md#desktop-app) says what the desktop app needs to build.
 
 ### Tech stack
 
-| Layer         | Tech                                               |
-| ------------- | -------------------------------------------------- |
-| Rendering     | Skia (CanvasKit WASM)                              |
-| Layout        | Yoga WASM (flex and CSS Grid, from a Yoga fork)    |
-| UI            | Vue 3, Reka UI, Tailwind CSS 4                     |
-| File format   | Kiwi binary + Zstd + ZIP                           |
-| Collaboration | Yjs (CRDT), synced through a Pairdraw Cloud server |
-| Desktop       | Tauri v2                                           |
-| AI/MCP        | Vercel AI SDK (multi-provider BYOK), MCP SDK, Hono |
+| Part        | Tech                                           |
+| ----------- | ---------------------------------------------- |
+| Desktop app | Rust, Slint, Skia, taffy (flex and CSS Grid)   |
+| File format | Kiwi binary + Zstd + ZIP                       |
+| CLI         | TypeScript, with CanvasKit and Yoga as WASM    |
+| Vue SDK     | Vue 3, Reka UI                                 |
+| MCP         | A Rust server in the app, an npm stdio program |
 
 ## License
 

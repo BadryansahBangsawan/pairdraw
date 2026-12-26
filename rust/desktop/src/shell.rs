@@ -795,6 +795,8 @@ fn shortcut_keys(token: &str, platform: ShortcutPlatform) -> Vec<String> {
                 "ALT" if mac => "⌥",
                 "ALT" => "Alt",
                 "CTRL" if mac => "⌃",
+                "CTRL" => "Ctrl",
+                "↩" | "↵" if mac => "Return",
                 other => return keymap::in_words(other),
             }
             .to_owned()

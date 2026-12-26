@@ -145,10 +145,10 @@ webkit2gtk = { version = "=2.0.2", features = ["v2_38"] }
 x11rb = "0.13"
 # OpenGL needs a connection of Xlib; winit loads the same library.
 x11-dl = "2.21"
+skia-safe = { path = "../target/skia-src/rust-skia/skia-safe", features = ["vulkan"] }
 
 [target.'cfg(not(target_os = "macos"))'.dependencies]
 trash = "5.4"
-skia-safe = { path = "../target/skia-src/rust-skia/skia-safe", features = ["vulkan"] }
 
 [target.'cfg(target_os = "macos")'.dependencies]
 skia-safe = { path = "../target/skia-src/rust-skia/skia-safe", features = ["metal"] }

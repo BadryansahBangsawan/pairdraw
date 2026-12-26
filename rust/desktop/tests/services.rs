@@ -123,6 +123,10 @@ fn desktop_services_end_to_end() {
             use std::os::unix::fs::PermissionsExt as _;
             perms.set_mode(0o644);
         }
+        #[cfg(not(unix))]
+        #[expect(clippy::permissions_set_readonly_false)]
+        // It warns of what Unix makes of it.
+        perms.set_readonly(false);
         let _ = std::fs::set_permissions(&ro_file, perms);
     }
 

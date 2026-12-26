@@ -287,6 +287,31 @@ pub fn before_key(window: &MainWindow, shell: &RefCell<Shell>, key: &KeyInput) -
     false
 }
 
+/// Sends the window an event as the window system would. On Windows a key also says what it types alone: without that
+/// the toolkit takes Ctrl+Alt with a key that is no letter or digit for AltGr and drops both modifiers.
+pub fn send_event(window: &MainWindow, event: WindowEvent) {
+    #[cfg(windows)]
+    {
+        use i_slint_core::input::{InternalKeyEvent, KeyEventType};
+        let (event_type, repeat, text) = match &event {
+            WindowEvent::KeyPressed { text } => (KeyEventType::KeyPressed, false, text),
+            WindowEvent::KeyPressRepeated { text } => (KeyEventType::KeyPressed, true, text),
+            WindowEvent::KeyReleased { text } => (KeyEventType::KeyReleased, false, text),
+            _ => return window.window().dispatch_event(event),
+        };
+        let mut key = InternalKeyEvent {
+            event_type,
+            text_without_modifiers: text.clone(),
+            ..Default::default()
+        };
+        key.key_event.text = text.clone();
+        key.key_event.repeat = repeat;
+        window.window().dispatch_event(WindowEvent::internal(key));
+    }
+    #[cfg(not(windows))]
+    window.window().dispatch_event(event);
+}
+
 /// The browser listens for keys on the window, so an element that goes away hands them back to
 /// the page. Slint delivers no key once the focused item was removed or hidden: the canvas takes
 /// the focus then, whatever closed.

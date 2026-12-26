@@ -549,7 +549,11 @@ mod tests {
     #[test]
     fn webview_data_the_fs_plugin_denies_is_refused() {
         let scratch = Scratch::new();
-        let roots = scratch.roots();
+        // As in `desktop/src/files/write.rs`: on Linux the real folder is hidden, which refuses `notes.fig` too.
+        let roots = WriteRoots {
+            local_data: scratch.0.join("local"),
+            ..scratch.roots()
+        };
         let root = roots.local_data.join(BUNDLE_IDENTIFIER);
         let cookies = root.join("cookies");
         let nested = root.join("EBWebView").join("Default").join("design.fig");

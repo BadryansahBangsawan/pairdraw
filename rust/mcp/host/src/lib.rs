@@ -4,6 +4,7 @@ mod dump;
 mod font_host;
 mod host;
 mod image_ai;
+mod notes;
 #[doc(hidden)]
 pub mod parity_compare;
 mod schemas;

@@ -8,6 +8,7 @@ description = "ToolHost implementation on the Rust core-editor for the Pairdraw 
 
 [dependencies]
 app-documents = { path = "../../shared/app-documents" }
+app-presence = { path = "../../shared/app-presence" }
 core-editor = { path = "../../shared/core-editor" }
 core-export = { path = "../../shared/core-export" }
 core-svg-export = { path = "../../shared/core-svg-export" }

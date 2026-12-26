@@ -46,6 +46,19 @@ impl Brand {
         }
     }
 
+    /// The short word the app stores and draws the brand by, as in the notes left for an agent;
+    /// empty for a client Pairdraw does not know.
+    pub fn id(self) -> &'static str {
+        match self {
+            Brand::ClaudeCode => "claude",
+            Brand::Codex => "codex",
+            Brand::Gemini => "gemini",
+            Brand::Cursor => "cursor",
+            Brand::Omp => "omp",
+            Brand::Other => "",
+        }
+    }
+
     /// The brand's colour as `0xRRGGBB` (the approved boards); `None` for the neutral plug.
     pub fn color(self) -> Option<u32> {
         match self {

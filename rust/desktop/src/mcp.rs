@@ -1200,7 +1200,18 @@ impl DesktopMcpBridge {
             };
             // `recordEdit`: what the tool changed is one step of the history the agent shares with
             // the person.
-            let step = pairdraw_mcp_host::write_call_label(&req).map(|label| {
+            // Undo leaves the document's comments alone but for the ones an agent wrote with
+            // `notes`, which are steps of another kind.
+            let label = pairdraw_mcp_host::write_call_label(&req);
+            let writes_note = req.command == "tool"
+                && req.args.get("name").and_then(Value::as_str) == Some("notes");
+            let (note, label) = if writes_note {
+                (label, None)
+            } else {
+                (None, label)
+            };
+            let note = note.map(|label| (label, real_graph.comment_threads()));
+            let step = label.map(|label| {
                 let variables = real_graph.vars().clone();
                 (label, variables, Recording::start(&real_graph))
             });
@@ -1209,6 +1220,9 @@ impl DesktopMcpBridge {
             if let Some((label, variables, recording)) = step {
                 let change = recording.finish(&real_graph);
                 real_editor.push_recorded_edit(&mut real_graph, &label, change, variables);
+            }
+            if let Some((label, before)) = note {
+                real_editor.push_comment_edit(&mut real_graph, &label, before);
             }
             selection_changed = selected != real_editor.state.selected_ids;
             app.editor = real_editor;

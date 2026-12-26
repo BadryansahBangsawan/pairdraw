@@ -177,6 +177,81 @@ fn js_or_null(text: Option<&JsString>) -> JsValue {
     text.map_or(JsValue::Null, js)
 }
 
+/// The entries of a thread's `replies`.
+fn replies_of(thread: &JsValue) -> &[JsValue] {
+    match member(thread, "replies") {
+        Some(JsValue::Array(replies)) => replies,
+        _ => &[],
+    }
+}
+
+fn with_id<'t>(list: &'t [JsValue], id: Option<&JsValue>) -> Option<&'t JsValue> {
+    list.iter().find(|one| member(one, "id") == id)
+}
+
+/// The threads a document node holds.
+pub fn comment_threads_of(root: &SceneNode) -> Vec<JsValue> {
+    match read_plugin_data(root.plugin_data.value().map(Vec::as_slice), &COMMENTS) {
+        Some(JsValue::Array(threads)) => threads,
+        _ => Vec::new(),
+    }
+}
+
+/// The threads `now` with the edit that made `from` out of `to` taken back; the two the other way
+/// round make it again. Only what the edit changed moves: the replies it wrote, and whether a
+/// thread is resolved while nobody changed that since. Every other thread and reply stays.
+pub fn put_back_comments(now: &[JsValue], from: &[JsValue], to: &[JsValue]) -> Vec<JsValue> {
+    let put_back = |thread: &JsValue| -> Option<JsValue> {
+        let id = member(thread, "id");
+        let (was, goal) = (with_id(from, id)?, with_id(to, id)?);
+        let JsValue::Object(fields) = thread else {
+            return None;
+        };
+        if was == goal {
+            return None;
+        }
+        let mut fields = fields.clone();
+        let (old, new) = (replies_of(was), replies_of(goal));
+        let mut replies: Vec<JsValue> = replies_of(thread)
+            .iter()
+            .filter(|reply| {
+                let id = member(reply, "id");
+                with_id(old, id).is_none() || with_id(new, id).is_some()
+            })
+            .cloned()
+            .collect();
+        for reply in new {
+            let id = member(reply, "id");
+            if with_id(old, id).is_none() && with_id(&replies, id).is_none() {
+                replies.push(reply.clone());
+            }
+        }
+        fields.insert("replies", JsValue::Array(replies));
+        let same = |key: &str| member(thread, key) == member(was, key);
+        let mut keys = Vec::new();
+        if same("resolved") && same("resolvedAt") {
+            keys.extend(["resolved", "resolvedAt"]);
+        }
+        if same("updatedAt") {
+            keys.push("updatedAt");
+        }
+        for key in keys {
+            match member(goal, key) {
+                Some(value) => {
+                    fields.insert(key, value.clone());
+                }
+                None => {
+                    fields.remove(key);
+                }
+            }
+        }
+        Some(JsValue::Object(fields))
+    };
+    now.iter()
+        .map(|thread| put_back(thread).unwrap_or_else(|| thread.clone()))
+        .collect()
+}
+
 /// Whether a value is truthy, as `region ? … : …` reads it.
 fn truthy(value: &JsValue) -> bool {
     match value {
@@ -193,6 +268,13 @@ impl Graph {
     pub fn read_comments(&self) -> JsValue {
         read_plugin_data(self.root_entries(), &COMMENTS)
             .unwrap_or_else(|| JsValue::Array(Vec::new()))
+    }
+
+    /// The threads of [`Graph::read_comments`] as a list.
+    pub fn comment_threads(&self) -> Vec<JsValue> {
+        self.node(self.root_id())
+            .map(comment_threads_of)
+            .unwrap_or_default()
     }
 
     /// `writeComments(graph, threads)` (document.ts:27): stores the threads on the document

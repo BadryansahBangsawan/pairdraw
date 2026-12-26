@@ -12,7 +12,7 @@ mod fig_open;
 mod fig_patch;
 pub(crate) mod fig_write;
 pub use fig_clipboard::build_figma_clipboard_html;
-pub use fig_write::{HeadlessThumbnail, PreviewFn, png_with_size};
+pub use fig_write::{HeadlessThumbnail, PreviewFn, iso_now, png_with_size};
 mod code;
 mod html;
 mod layout;

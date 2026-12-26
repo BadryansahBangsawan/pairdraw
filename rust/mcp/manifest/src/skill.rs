@@ -171,6 +171,12 @@ fn usage_paragraph(
                 .to_owned(),
         );
     }
+    if exposed.contains("notes") {
+        parts.push(
+            "Read the notes people left for you with notes(action: \"list\") when you start working in a document."
+                .to_owned(),
+        );
+    }
     parts.join(" ")
 }
 

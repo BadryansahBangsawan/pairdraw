@@ -16,6 +16,7 @@ use ui_commands::{KeyEvent, MenuLabels as _};
 use super::comments::CommentAction;
 use super::home_lists::EntryAction;
 use super::language::native;
+use super::selection_bar::note_place;
 use super::toolbar::ToolbarAction;
 use super::{Labels, Shell, ToastTone, commands, keymap, shortcut_platform, text_or};
 use crate::clipboard::ClipboardAction;
@@ -1611,13 +1612,15 @@ impl Shell {
                 self.copy_menu_text(Some(text.join("\n")), "text".to_owned());
             }
             MenuAction::Note => {
-                self.set_tool("COMMENT");
-                let middle = self.with_app(|app| {
+                let cursor = cursor.map(|at| (at.x, at.y));
+                let at = self.with_app(|app| {
                     let canvas = app.active_canvas();
-                    app.viewport
-                        .screen_to_canvas(canvas.width / 2.0, canvas.height / 2.0)
+                    note_place(app, cursor).or(cursor).unwrap_or_else(|| {
+                        app.viewport
+                            .screen_to_canvas(canvas.width / 2.0, canvas.height / 2.0)
+                    })
                 });
-                if let Some(at) = cursor.map(|at| (at.x, at.y)).or(middle) {
+                if let Some(at) = at {
                     self.start_note(at);
                 }
             }

@@ -1944,6 +1944,29 @@ export const CONSOLIDATED_TOOLS: readonly ConsolidatedToolSpec[] = [
         ...automationTargetSchema
       }),
     execute: async () => fail(new Error('Asking the person needs the Pairdraw app'))
+  },
+  {
+    // Rust only: the TS app's comments name no agent, so this shim declares the tool for the
+    // manifest and never runs it.
+    name: 'notes',
+    description:
+      'Read the notes people left on the canvas for you, answer them and mark them done. list gives the open notes for you, oldest first, each with its text, its replies, the layer and page it is on, and its state: "open", or "answered" while an agent wrote last. Do what a note asks, then call done with its note_id; text is an optional last reply. Use reply to ask back or say how it goes. Both sign with your name, and history(action: "undo") takes one back.',
+    effect: 'write',
+    capabilities: ['document:read', 'document:write'],
+    inputSchema: () =>
+      v.strictObject({
+        action: v.pipe(v.picklist(['list', 'reply', 'done']), v.description('Notes action')),
+        note_id: v.optional(v.pipe(v.string(), v.description('The note, for reply and done'))),
+        text: v.optional(v.pipe(v.string(), v.description('Your reply; optional for done'))),
+        all: v.optional(
+          v.pipe(
+            v.boolean(),
+            v.description('For list: also the notes for nobody and for other agents')
+          )
+        ),
+        ...automationTargetSchema
+      }),
+    execute: async () => fail(new Error('Notes for agents need the Pairdraw app'))
   }
 ]
 

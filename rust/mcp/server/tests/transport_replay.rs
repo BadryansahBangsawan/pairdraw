@@ -130,7 +130,7 @@ async fn replay_ts_http_server_cases() {
         assert_eq!(status, expected_status, "case {name}: status");
 
         if name == "health_unauth" || name == "health_auth" {
-            // The approved spec changes /health (39 consolidated descriptors and the Rust
+            // The approved spec changes /health (40 consolidated descriptors and the Rust
             // install command), so its expected body is the one recorded from the shim.
             let rust_cases: Value = serde_json::from_str(include_str!(
                 "../../../mcp-cases/transport/http_server_rust.json"
@@ -145,7 +145,7 @@ async fn replay_ts_http_server_cases() {
             );
             if name == "health_auth" {
                 let v: Value = serde_json::from_str(&body).expect("json");
-                assert_eq!(v["tools"].as_array().map(|a| a.len()), Some(39));
+                assert_eq!(v["tools"].as_array().map(|a| a.len()), Some(40));
             } else {
                 let v: Value = serde_json::from_str(&body).expect("json");
                 assert!(v.get("tools").is_none());

@@ -1290,7 +1290,7 @@ pub(crate) fn set_pinned_now(millis: Option<i64>) {
 }
 
 /// `new Date().toISOString()`.
-pub(crate) fn iso_now() -> String {
+pub fn iso_now() -> String {
     let pinned = PINNED_NOW_MS.load(std::sync::atomic::Ordering::Relaxed);
     if pinned != i64::MIN {
         return iso_from_millis(pinned);

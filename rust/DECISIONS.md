@@ -1146,3 +1146,16 @@ ADR that supersedes the old one; old ADRs stay. Evidence lives in `rust/research
   `core-editor/src/e9/fig_patch.rs`), size and transform included (`fig-graph/src/export/generated.rs`).
 - Consequences: the bytes of such a save differ from the web app's on purpose. A route whose box and bends
   come out the same as before is still not written.
+
+## ADR-072: agents get their notes with a tool of their own, and undo takes back their answers
+
+- Status: Accepted, 2026-12-26 (decided by the agent under the owner's standing delegation)
+- Context: a person can leave a note for an agent, but no tool read comments, so it reached nobody. The web
+  app's `get_comments`, `reply_to_comment` and `resolve_comment` know no agent, and no comment there is an undo
+  step.
+- Decision: one tool, `notes` (`list`, `reply`, `done`), beside the 38 of the web app and `ask_person`. An agent
+  gets the notes for its brand; a client Pairdraw does not know gets all that are for an agent. `list` counts the
+  others. An answer is one undo step that takes back only what the agent wrote; what a person writes is still no
+  step. While only the selection is shared the tool is not offered.
+- Consequences: a note with no agent is only counted, so **Note for agent** picks a connected agent from the
+  start. Saved lists of switched-off tools that name the three old ones switch off the matching action.

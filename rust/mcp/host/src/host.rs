@@ -2743,6 +2743,10 @@ pub fn write_call_label(req: &ToolCallRequest) -> Option<String> {
     if name == "record_design_decision" || (name == "design_memory" && memory_record) {
         return Some("Agent: record_design_decision".to_owned());
     }
+    if name == "notes" {
+        let action = req.args.get("args")?.get("action")?.as_str()?;
+        return crate::notes::write_label(action).map(str::to_owned);
+    }
     let tool = tools().into_iter().find(|t| t.name == old)?;
     matches!(tool.execution.1, "document" | "properties").then(|| format!("Agent: {old}"))
 }
@@ -3210,6 +3214,14 @@ fn handle_request(
             let payload = omit_keys_and_undefined(&rest, &["action"]);
             action_core_dispatch(script, g, &tools_list, "tokens", old_tool, payload)
         }
+        "notes" => {
+            let agent = req.args.get("agent").and_then(read_agent_session);
+            let client = agent.and_then(|agent| agent.client).unwrap_or_default();
+            let Value::Object(args) = js_value_to_json(&validated) else {
+                return ToolCallReply::err("Invalid arguments for notes");
+            };
+            scoped_tool_reply_result(script, g, |_, g| Ok(crate::notes::run(g, &args, &client)))
+        }
         "browser" => run_browser_tool(history, &validated),
         "image_ai" => run_image_ai(script, g, &rest, history),
         "variables" => {
@@ -3568,7 +3580,7 @@ fn record_design_decision(
         (list("decisions"), list("examples"))
     };
     let (decisions_before, _) = counted(&memory);
-    let id = decision_id();
+    let id = random_hex();
     let mut memory = scene_graph::scene::extra::add_design_decision(&memory, text, "agent", &id);
     let (decisions, examples_before) = counted(&memory);
     if decisions == decisions_before {
@@ -3600,7 +3612,7 @@ fn record_design_decision(
 }
 
 /// `randomHex(8)` (`random.ts`): eight entropy bytes, each hex.
-fn decision_id() -> String {
+pub(crate) fn random_hex() -> String {
     use std::sync::atomic::{AtomicU64, Ordering};
     static COUNTER: AtomicU64 = AtomicU64::new(0);
     let nanos = std::time::SystemTime::now()

@@ -2,8 +2,12 @@
 
 mod common;
 
-use app_agent_steps::{By, Kept, Undone, What, undo_steps};
+use app_agent_steps::{By, Call, Kept, Undone, What, undo_steps};
 use common::*;
+use js_value::{JsObject, JsValue};
+use scene_graph::scene::Graph;
+use scene_graph::scene::comments::NewCommentThread;
+use scene_graph::scene::extra::edit_comment_thread;
 use scene_graph::types::{JsString, NodeField, Slot};
 use serde_json::json;
 
@@ -273,4 +277,98 @@ fn the_document_is_whole_after_an_undo_over_the_persons_own_work() {
             assert_eq!(times, 1, "{id} in its parent");
         }
     }
+}
+
+/// The replies of the only comment thread, by who wrote them.
+fn who_replied(g: &Graph) -> Vec<String> {
+    let threads = g.comment_threads();
+    let Some(JsValue::Object(thread)) = threads.first() else {
+        panic!("a thread")
+    };
+    let Some(JsValue::Array(replies)) = thread.get("replies") else {
+        panic!("its replies")
+    };
+    replies
+        .iter()
+        .map(|reply| match reply {
+            JsValue::Object(reply) => match reply.get("author") {
+                Some(JsValue::String(author)) => String::from_utf16_lossy(author),
+                _ => String::new(),
+            },
+            _ => String::new(),
+        })
+        .collect()
+}
+
+fn reply(g: &mut Graph, author: &str) {
+    let threads = edit_comment_thread(&g.comment_threads(), "note", "2", |thread| {
+        let JsValue::Object(mut thread) = thread.clone() else {
+            panic!("a thread")
+        };
+        let mut reply = JsObject::new();
+        reply.insert("id", JsValue::string(author));
+        reply.insert("author", JsValue::string(author));
+        if let Some(JsValue::Array(replies)) = thread.get_mut("replies") {
+            replies.push(JsValue::Object(reply));
+        }
+        JsValue::Object(thread)
+    });
+    g.write_comments(&threads).expect("writes");
+}
+
+#[test]
+fn an_answer_to_a_note_goes_and_the_persons_answers_stay() {
+    let (mut doc, page, card) = with_card();
+    let note = NewCommentThread {
+        page_id: page,
+        at: (5.0, 5.0),
+        node: Some(card),
+        region: None,
+        author: JsString::from("Person"),
+        author_color: None,
+        text: JsString::from("Look"),
+        now: JsString::from("1"),
+    };
+    let note = doc.g.create_comment_thread(JsString::from("note"), note);
+    doc.g
+        .write_comments(&[note.expect("a note")])
+        .expect("writes");
+
+    doc.log.begin(&doc.g);
+    let before = doc.g.comment_threads();
+    reply(&mut doc.g, "Agent");
+    let pushed = doc
+        .editor
+        .push_comment_edit(&mut doc.g, "Agent: reply_to_comment", before);
+    assert!(pushed);
+    let entry = doc.editor.undo.peek_undo(0.0).map(|entry| entry.id);
+    let call = Call {
+        session: "claude",
+        tool: "notes",
+        args: &json!({ "action": "reply" }),
+        result: None,
+        at: 1.0,
+    };
+    let step = doc.log.finish(&doc.g, call, entry).expect("a step");
+    reply(&mut doc.g, "Person");
+
+    // The history of the document takes back the agent's answer alone, and makes it again.
+    doc.editor.undo_or_redo(&mut doc.g, false).expect("undoes");
+    assert_eq!(who_replied(&doc.g), ["Person"]);
+    doc.editor.undo_or_redo(&mut doc.g, true).expect("redoes");
+    assert_eq!(who_replied(&doc.g), ["Person", "Agent"]);
+
+    // So does the list of steps, which has nothing to say about what stayed.
+    assert_eq!(
+        undo(&mut doc, &[step]),
+        Undone {
+            changed: true,
+            kept: vec![]
+        }
+    );
+    assert_eq!(who_replied(&doc.g), ["Person"]);
+    doc.editor
+        .undo_or_redo(&mut doc.g, false)
+        .expect("undoes that");
+    assert_eq!(who_replied(&doc.g), ["Person", "Agent"]);
 }

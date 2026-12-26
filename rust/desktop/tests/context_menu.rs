@@ -6,8 +6,9 @@
 mod ctx_shots;
 
 use i_slint_backend_testing::{AccessibleRole, ElementHandle};
+use js_value::JsValue;
 use pairdraw_desktop::{
-    ContextMenuUi, ContextRowData, MainWindow, Panels, U8, UI5, headless_app, headless_shell,
+    ContextMenuUi, ContextRowData, MainWindow, Panels, U4, U8, UI5, headless_app, headless_shell,
     headless_window, shell::commands,
 };
 use scene_graph::types::{JsString, SceneNode};
@@ -629,6 +630,31 @@ fn states_without_a_shot() {
     right_click((98.0, 700.0));
     assert_eq!(app.borrow().editor.state.selected_ids.len(), 3);
     assert!(labels().iter().any(|label| label == "Copy/Paste as"));
+    press_key(Key::Escape);
+
+    // A note from there is about the selected layer and stands on it.
+    let selected = app.borrow().editor.state.selected_ids[0].clone();
+    app.borrow_mut()
+        .editor
+        .set_selected_ids(vec![selected.clone()]);
+    right_click((98.0, 700.0));
+    pick(&["Note for agent"]);
+    let shown = window();
+    let u4 = shown.global::<U4>();
+    assert!(u4.get_comment_draft_open());
+    u4.invoke_comment_submit_draft("Look".into());
+    let app = app.borrow();
+    let graph = app.document.graph();
+    let JsValue::Object(note) = &graph.comment_threads()[0] else {
+        panic!("a note is an object")
+    };
+    let id = JsValue::string(&selected.spelled());
+    assert_eq!(note.get("nodeId"), Some(&id));
+    let width = graph
+        .node(&selected)
+        .and_then(|node| node.width.value().copied());
+    assert_eq!(note.get("offsetX"), width.map(JsValue::Number).as_ref());
+    drop(app);
     press_key(Key::Escape);
 
     show("text");

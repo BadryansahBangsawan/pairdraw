@@ -246,6 +246,7 @@ dependencies = [
  "app-presence",
  "core-editor",
  "indexmap",
+ "js-value",
  "pairdraw-scene-graph",
  "serde_json",
 ]
@@ -5862,6 +5863,7 @@ version = "0.22.5"
 dependencies = [
  "app-browser",
  "app-documents",
+ "app-presence",
  "base64 0.22.1",
  "core-editor",
  "core-export",

@@ -13,6 +13,7 @@ crate-type = ["rlib"]
 app-presence = { path = "../app-presence" }
 core-editor = { path = "../core-editor" }
 indexmap = "2"
+js-value = { path = "../js-value" }
 scene-graph = { package = "pairdraw-scene-graph", path = "../scene-graph" }
 serde_json = { version = "1", features = ["preserve_order", "float_roundtrip", "unbounded_depth"] }
 

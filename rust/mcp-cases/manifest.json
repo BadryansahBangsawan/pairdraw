@@ -16,7 +16,7 @@
       "name": "pairdraw",
       "version": "0.22.5"
     },
-    "instructions": "Pairdraw is a design editor. These tools read and edit the documents open in its running app.\n\nBefore you design, read the pairdraw skill: call read_skill for SKILL.md, then read_skill with path \"references/design-authoring.md\" before you use render. Clients without that tool can read the same files as the resources pairdraw://skills/pairdraw/SKILL.md and pairdraw://skills/pairdraw/references/design-authoring.md.\n\nWhen several documents may be open, call list_documents first and pass its document_id and page_id to later calls. Each session keeps the document it edits. Home is not a document. Closing without document_id only closes a document this session opened. After that document is closed, pass document_id from list_documents, or call document(action: \"new\") or document(action: \"open\"). Check visual changes with export_image. history(action: \"undo\") and history(action: \"redo\") step back only your own changes. Call get_codegen_prompt before turning a design into frontend code. Call design_memory(action: \"get\") before designing in a document: an edit with a color or font its design memory does not allow is undone, and the error names the allowed values to use instead."
+    "instructions": "Pairdraw is a design editor. These tools read and edit the documents open in its running app.\n\nBefore you design, read the pairdraw skill: call read_skill for SKILL.md, then read_skill with path \"references/design-authoring.md\" before you use render. Clients without that tool can read the same files as the resources pairdraw://skills/pairdraw/SKILL.md and pairdraw://skills/pairdraw/references/design-authoring.md.\n\nWhen several documents may be open, call list_documents first and pass its document_id and page_id to later calls. Each session keeps the document it edits. Home is not a document. Closing without document_id only closes a document this session opened. After that document is closed, pass document_id from list_documents, or call document(action: \"new\") or document(action: \"open\"). Check visual changes with export_image. history(action: \"undo\") and history(action: \"redo\") step back only your own changes. Call get_codegen_prompt before turning a design into frontend code. Call design_memory(action: \"get\") before designing in a document: an edit with a color or font its design memory does not allow is undone, and the error names the allowed values to use instead. Read the notes people left for you with notes(action: \"list\") when you start working in a document."
   },
   "tools": [
     {
@@ -3750,6 +3750,59 @@
       "_meta": {
         "pairdraw/capabilities": [
           "document:read"
+        ]
+      }
+    },
+    {
+      "name": "notes",
+      "description": "Read the notes people left on the canvas for you, answer them and mark them done. list gives the open notes for you, oldest first, each with its text, its replies, the layer and page it is on, and its state: \"open\", or \"answered\" while an agent wrote last. Do what a note asks, then call done with its note_id; text is an optional last reply. Use reply to ask back or say how it goes. Both sign with your name, and history(action: \"undo\") takes one back.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "action": {
+            "enum": [
+              "list",
+              "reply",
+              "done"
+            ],
+            "type": "string",
+            "description": "Notes action"
+          },
+          "note_id": {
+            "type": "string",
+            "description": "The note, for reply and done"
+          },
+          "text": {
+            "type": "string",
+            "description": "Your reply; optional for done"
+          },
+          "all": {
+            "type": "boolean",
+            "description": "For list: also the notes for nobody and for other agents"
+          },
+          "document_id": {
+            "type": "string",
+            "description": "Optional Pairdraw document/tab ID to target"
+          },
+          "page_id": {
+            "type": "string",
+            "description": "Optional page ID to target within the document"
+          }
+        },
+        "required": [
+          "action"
+        ],
+        "additionalProperties": false,
+        "$schema": "https://json-schema.org/draft/2020-12/schema"
+      },
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": true
+      },
+      "_meta": {
+        "pairdraw/capabilities": [
+          "document:read",
+          "document:write"
         ]
       }
     }

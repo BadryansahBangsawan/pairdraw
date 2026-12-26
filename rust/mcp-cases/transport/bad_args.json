@@ -281,6 +281,13 @@
       "text": "Invalid arguments for ask_person:\n× Unknown argument \"__unknown__\". Accepted: question, choices, id, question_id, document_id, page_id\n  → at __unknown__"
     },
     {
+      "tool": "notes",
+      "arguments": {
+        "__unknown__": true
+      },
+      "text": "Invalid arguments for notes:\n× Missing required argument \"action\"\n  → at action\n× Unknown argument \"__unknown__\". Accepted: action, note_id, text, all, document_id, page_id\n  → at __unknown__"
+    },
+    {
       "tool": "document",
       "arguments": {
         "action": "bogus"

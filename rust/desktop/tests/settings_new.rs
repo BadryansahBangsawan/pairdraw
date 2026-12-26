@@ -723,6 +723,15 @@ fn assistants() {
     };
     look_for("export image");
     assert_eq!(labels(), ["Export files", "Export image"]);
+    look_for("notes");
+    assert_eq!(labels(), ["Change layers", "Notes"]);
+    assert!(shows(
+        "Reads the notes you leave for it, answers them and marks them done"
+    ));
+    turn("Notes");
+    assert_eq!(disabled(), ["notes"]);
+    turn("Notes");
+    assert!(disabled().is_empty());
     look_for("bluetooth");
     assert!(shows("No action called “bluetooth”"));
     look_for("");

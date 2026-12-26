@@ -11,14 +11,7 @@ use crate::shell::locale;
 
 /// The id `Agents` of `theme.slint` knows a brand by; empty for the plug.
 pub(super) fn brand_id(brand: Brand) -> &'static str {
-    match brand {
-        Brand::ClaudeCode => "claude",
-        Brand::Codex => "codex",
-        Brand::Gemini => "gemini",
-        Brand::Cursor => "cursor",
-        Brand::Omp => "omp",
-        Brand::Other => "",
-    }
+    brand.id()
 }
 
 /// A time of the day as the language writes it; `at` is in milliseconds of the calendar.
@@ -146,6 +139,7 @@ fn what(subject: &Subject) -> String {
 pub(super) fn step(step: &Step) -> String {
     let frame = step.subject.kind == Some("FRAME") && step.subject.count == 1;
     let text = match step.verb {
+        _ if step.tool == "notes" => return native("stepNote").to_owned(),
         _ if step.subject.count == 0 => return native("stepSettings").to_owned(),
         Verb::Made if frame => native("stepMadeFrame"),
         Verb::Made => native("stepMade"),
@@ -161,7 +155,9 @@ pub(super) fn step(step: &Step) -> String {
 
 /// The same in a word or two, for a node of the playback bar.
 pub(super) fn step_short(step: &Step) -> String {
-    if step.subject.count == 0 {
+    if step.tool == "notes" {
+        native("stepNote").to_owned()
+    } else if step.subject.count == 0 {
         native("stepSettings").to_owned()
     } else {
         what(&step.subject)

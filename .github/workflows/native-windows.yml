@@ -104,18 +104,48 @@ jobs:
         working-directory: ${{ matrix.path }}
         run: cargo clippy --locked --all-targets -- -D warnings
 
-      # For checking the Windows code on another system.
-      - uses: actions/upload-artifact@v7
-        if: ${{ !cancelled() && matrix.name == 'desktop' }}
-        with:
-          name: skia-bindings
-          path: D:\t\debug\build\skia-bindings-*\out\skia\bindings.rs
-          retention-days: 7
+      # For checking the Windows code on another system, from the log.
+      - name: Skia's bindings
+        if: ${{ !cancelled() && matrix.name == 'flows' }}
+        run: |
+          set -- /d/t/debug/build/skia-bindings-*/out/skia/bindings.rs
+          xz -9e < "$1" | base64 -w 200 | sed 's/^/BINDINGS /'
 
       - name: Tests
         if: ${{ !cancelled() && steps.skia.outcome == 'success' && matrix.name != 'flows' }}
         working-directory: ${{ matrix.path }}
         run: cargo $QUICK test --release --locked --no-fail-fast
+
+      - name: Window
+        if: ${{ !cancelled() && steps.skia.outcome == 'success' && matrix.name == 'desktop' }}
+        working-directory: rust/desktop
+        run: |
+          cargo $QUICK build --release --locked
+          for canvas in gpu cpu; do
+            mkdir -p "/d/check/$canvas"
+            cp ../parity/fixtures/gold-preview.fig "/d/check/$canvas/"
+            echo "== $canvas"
+            PAIRDRAW_CANVAS=$canvas PAIRDRAW_DESKTOP_CHECK="D:\\check\\$canvas" PAIRDRAW_DESKTOP_FRAMES=60 \
+              /d/t/release/pairdraw-desktop.exe --size 1100x700 "D:\\check\\$canvas\\gold-preview.fig" 2>&1 | cat
+          done
+        timeout-minutes: 90
+
+      - name: Flows
+        if: ${{ !cancelled() && steps.skia.outcome == 'success' && matrix.name == 'flows' }}
+        working-directory: rust/parity/flows/rs
+        run: |
+          cargo $QUICK build --release --locked
+          /d/t/release/pairdraw-flows-rs.exe --out 'D:\flows'
+
+      - uses: actions/upload-artifact@v7
+        if: ${{ !cancelled() }}
+        with:
+          name: results-${{ matrix.name }}
+          path: |
+            D:\check
+            D:\flows
+          if-no-files-found: ignore
+          retention-days: 7
 
       # Also after a failure: the next run then has Skia at once.
       - uses: actions/cache/save@v6

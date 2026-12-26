@@ -13,6 +13,7 @@ use serde_json::{Map, Value, json};
 use crate::js;
 use figguid::guid_to_string;
 use jsv::Kind;
+use valibot::Schema;
 
 const MAX_EXPRESSION_DEPTH: f64 = 64.0;
 
@@ -332,216 +333,68 @@ pub fn resolve_variable_consumption_entry(entry: Value) -> Result<Option<Value>,
 }
 
 // ---------------------------------------------------------------------------------------------
-// `dataSchema` (`unsupported.ts`) as Valibot 1.5 checks and copies it: every object is loose,
-// keeping its schema's keys in the schema's order and then the other own keys.
+// `dataSchema` (`unsupported.ts`).
 
-type Check = fn(&Value) -> Option<Value>;
-
-fn is_object(v: &Value) -> bool {
-    matches!(jsv::kind(v), Kind::Obj | Kind::Arr | Kind::Other)
-}
-
-/// `v.looseObject(entries)`: each entry `(key, required, check)`.
-fn loose(input: &Value, entries: &[(&str, bool, Check)]) -> Option<Value> {
-    if !is_object(input) {
-        return None;
-    }
-    let own: Vec<(String, Value)> = match input {
-        Value::Object(o) if jsv::kind(input) == Kind::Obj => {
-            o.iter().map(|(k, v)| (k.clone(), v.clone())).collect()
-        }
-        Value::Array(items) => items
-            .iter()
-            .enumerate()
-            .map(|(i, v)| (i.to_string(), v.clone()))
-            .collect(),
-        _ => Vec::new(),
+fn data_schema() -> Schema {
+    use valibot::{
+        array, boolean, integer, lazy, loose_object, min_value, number, optional, pipe, string,
     };
-    let mut out = Map::new();
-    let mut ok = true;
-    for (key, required, check) in entries {
-        match own.iter().find(|(k, _)| k == key) {
-            Some((_, value)) => match check(value) {
-                Some(copy) => {
-                    out.insert((*key).to_owned(), copy);
-                }
-                None => ok = false,
-            },
-            None if *required => ok = false,
-            None => {}
-        }
-    }
-    for (key, value) in own {
-        let skip = ["__proto__", "prototype", "constructor"].contains(&key.as_str())
-            || entries.iter().any(|(k, _, _)| *k == key);
-        if !skip {
-            out.insert(key, value);
-        }
-    }
-    ok.then(|| Value::Object(jsv::js_order(out)))
-}
-
-/// `v.optional(schema)`: `undefined` passes as it is.
-fn optional(v: &Value, check: Check) -> Option<Value> {
-    if jsv::kind(v) == Kind::Undefined {
-        Some(v.clone())
-    } else {
-        check(v)
-    }
-}
-
-fn array(v: &Value, item: Check) -> Option<Value> {
-    let items = v.as_array().filter(|_| jsv::kind(v) == Kind::Arr)?;
-    let copies: Option<Vec<Value>> = items.iter().map(item).collect();
-    copies.map(Value::Array)
-}
-
-fn string(v: &Value) -> Option<Value> {
-    (jsv::kind(v) == Kind::Str).then(|| v.clone())
-}
-
-fn number(v: &Value) -> Option<Value> {
-    js::as_number(v).filter(|n| !n.is_nan() && jsv::kind(v) == Kind::Num)?;
-    Some(v.clone())
-}
-
-fn index(v: &Value) -> Option<Value> {
-    number(v)
-        .filter(|_| js::as_number(v).is_some_and(|n| n.is_finite() && n.fract() == 0.0 && n >= 0.0))
-}
-
-fn guid(v: &Value) -> Option<Value> {
-    loose(v, &[("sessionID", true, index), ("localID", true, index)])
-}
-
-fn reference(v: &Value) -> Option<Value> {
-    fn asset(v: &Value) -> Option<Value> {
-        loose(
-            v,
-            &[
-                ("key", true, string),
-                ("version", false, |v| optional(v, string)),
-            ],
-        )
-    }
-    loose(
-        v,
-        &[
-            ("guid", false, |v| optional(v, guid)),
-            ("assetRef", false, |v| optional(v, asset)),
-        ],
-    )
-}
-
-/// Valibot's `getReceived` text for a value its `looseObject` schema refused.
-fn valibot_received(v: &Value) -> String {
-    match v {
-        Value::Null => "null".into(),
-        value if jsv::is_undef(Some(value)) => "undefined".into(),
-        Value::Bool(b) => b.to_string(),
-        Value::Number(n) => js_json::number_to_string(n.as_f64().unwrap_or(f64::NAN)),
-        Value::String(text) => format!("\"{text}\""),
-        other => other.as_str().unwrap_or("Object").to_owned(),
-    }
-}
-
-fn data(v: &Value) -> Option<Value> {
-    loose(
-        v,
-        &[
-            ("dataType", false, |v| optional(v, string)),
-            ("resolvedDataType", false, |v| optional(v, string)),
-            ("value", false, |v| optional(v, data_value)),
-        ],
-    )
-}
-
-fn opt_data(v: &Value) -> Option<Value> {
-    optional(v, data)
-}
-
-fn data_value(v: &Value) -> Option<Value> {
-    fn map_item(v: &Value) -> Option<Value> {
-        loose(
-            v,
-            &[
-                ("key", false, |v| optional(v, string)),
-                ("guidKey", false, |v| optional(v, guid)),
-                ("value", false, opt_data),
-            ],
-        )
-    }
-    fn map_value(v: &Value) -> Option<Value> {
-        loose(
-            v,
-            &[("values", false, |v| optional(v, |v| array(v, map_item)))],
-        )
-    }
-    fn colors(v: &Value) -> Option<Value> {
-        loose(v, &[("colors", false, |v| optional(v, |v| array(v, data)))])
-    }
-    fn font_style(v: &Value) -> Option<Value> {
-        loose(
-            v,
-            &[
-                ("asString", false, opt_data),
-                ("asFloat", false, opt_data),
-                ("asVariations", false, opt_data),
-            ],
-        )
-    }
-    fn color(v: &Value) -> Option<Value> {
-        loose(
-            v,
-            &[
-                ("r", true, number),
-                ("g", true, number),
-                ("b", true, number),
-                ("a", true, number),
-            ],
-        )
-    }
-    fn expression(v: &Value) -> Option<Value> {
-        loose(
-            v,
-            &[
-                ("expressionFunction", true, string),
-                ("expressionArguments", false, |v| {
-                    optional(v, |v| array(v, data))
-                }),
-            ],
-        )
-    }
-    fn boolean(v: &Value) -> Option<Value> {
-        (jsv::kind(v) == Kind::Bool).then(|| v.clone())
-    }
-    loose(
-        v,
-        &[
-            ("alias", false, |v| optional(v, reference)),
-            ("mapValue", false, |v| optional(v, map_value)),
-            ("colorArrayValue", false, |v| optional(v, colors)),
-            ("fontStyleValue", false, |v| optional(v, font_style)),
-            ("boolValue", false, |v| optional(v, boolean)),
-            ("floatValue", false, |v| optional(v, number)),
-            ("textValue", false, |v| optional(v, string)),
-            ("colorValue", false, |v| optional(v, color)),
-            ("expressionValue", false, |v| optional(v, expression)),
-        ],
-    )
+    let index = || pipe(number(), [integer().into(), min_value(0.0).into()]);
+    let guid = move || loose_object([("sessionID", index()), ("localID", index())]);
+    let reference = move || {
+        let asset = loose_object([("key", string()), ("version", optional(string()))]);
+        loose_object([("guid", optional(guid())), ("assetRef", optional(asset))])
+    };
+    lazy(move |_| {
+        let data = || optional(data_schema());
+        let list = || optional(array(data_schema()));
+        let map_item = loose_object([
+            ("key", optional(string())),
+            ("guidKey", optional(guid())),
+            ("value", data()),
+        ]);
+        let map = loose_object([("values", optional(array(map_item)))]);
+        let font_style = loose_object([
+            ("asString", data()),
+            ("asFloat", data()),
+            ("asVariations", data()),
+        ]);
+        let color = loose_object(["r", "g", "b", "a"].map(|channel| (channel, number())));
+        let expression = loose_object([
+            ("expressionFunction", string()),
+            ("expressionArguments", list()),
+        ]);
+        let value = loose_object([
+            ("alias", optional(reference())),
+            ("mapValue", optional(map)),
+            (
+                "colorArrayValue",
+                optional(loose_object([("colors", list())])),
+            ),
+            ("fontStyleValue", optional(font_style)),
+            ("boolValue", optional(boolean())),
+            ("floatValue", optional(number())),
+            ("textValue", optional(string())),
+            ("colorValue", optional(color)),
+            ("expressionValue", optional(expression)),
+        ]);
+        loose_object([
+            ("dataType", optional(string())),
+            ("resolvedDataType", optional(string())),
+            ("value", optional(value)),
+        ])
+    })
 }
 
 /// Port of `unsupportedExpressionData` (`packages/fig/src/node-change/variable/unsupported.ts:93`).
 pub fn unsupported_expression_data(raw: Value) -> Result<Value, String> {
-    let parsed = match data(&raw) {
-        Some(parsed) => parsed,
-        None => {
-            return Err(err(&format!(
-                "ValiError: Invalid type: Expected Object but received {}",
-                valibot_received(&raw)
-            )));
-        }
-    };
+    let input = js_value::from_marker_json(&raw.to_string())?;
+    let read = valibot::try_safe_parse(&data_schema(), input)?;
+    if let Some(issue) = read.issues.as_ref().and_then(|issues| issues.first()) {
+        return Err(err(&format!("ValiError: {}", issue.message)));
+    }
+    let parsed: Value = serde_json::from_str(&js_value::to_marker_json(&read.output))
+        .map_err(|error| error.to_string())?;
     if parsed.get("dataType").and_then(Value::as_str) != Some("EXPRESSION")
         || !jsv::truthy(&opt_get(&opt_get(&parsed, "value"), "expressionValue"))
     {

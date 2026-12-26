@@ -195,9 +195,11 @@ dependencies = [
  "fig-style-runs",
  "fig-vector",
  "js-json",
+ "js-value",
  "pairdraw-scene-graph",
  "serde_json",
  "url",
+ "valibot",
 ]
 
 [[package]]

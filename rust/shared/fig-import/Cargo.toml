@@ -11,6 +11,8 @@ crate-type = ["rlib"]
 
 [dependencies]
 js-json = { path = "../js-json" }
+js-value = { path = "../js-value" }
+valibot = { path = "../valibot" }
 emit = { path = "../emit" }
 fig-font = { path = "../fig-font" }
 fig-paint = { path = "../fig-paint" }

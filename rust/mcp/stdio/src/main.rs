@@ -21,7 +21,9 @@ use pairdraw_mcp_manifest::policy::{
 };
 use pairdraw_mcp_manifest::skill::AgentKind;
 use pairdraw_mcp_server::discovery::read_discovery_file;
-use pairdraw_mcp_server::paths::{get_socket_path, platform_has_unix_sockets, resolve_mcp_root};
+#[cfg(unix)]
+use pairdraw_mcp_server::paths::get_socket_path;
+use pairdraw_mcp_server::paths::{platform_has_unix_sockets, resolve_mcp_root};
 use pairdraw_mcp_server::{
     BRIDGE_RPC_TIMEOUT, DISCONNECTED_MESSAGE, PairdrawMcpHandler, RpcCaller, ToolCallReply,
 };

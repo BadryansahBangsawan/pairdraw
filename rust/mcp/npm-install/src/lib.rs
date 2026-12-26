@@ -266,6 +266,7 @@ mod tests {
     }
 
     #[derive(Clone)]
+    #[cfg_attr(not(unix), expect(dead_code))]
     enum FakeOutcome {
         Success,
         Fail,

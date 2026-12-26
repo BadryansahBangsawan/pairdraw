@@ -533,6 +533,7 @@ mod tests {
         "{\"mcpServers\":{\"pairdraw\":{\"command\":\"pairdraw-mcp\",\"args\":[]}}}\n";
     const ONE_SERVER: &str = "{\"mcpServers\":{\"pairdraw\":{\"command\":\"pairdraw-mcp\"}}}";
     const NO_SERVER: &str = "{\"mcpServers\":{}}";
+    #[cfg(unix)]
     const CODEX_ADDED: &str = "a = 1\n\n[mcp_servers.pairdraw]\ncommand = \"pairdraw-mcp\"\n";
 
     #[test]

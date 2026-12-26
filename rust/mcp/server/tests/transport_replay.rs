@@ -1,4 +1,3 @@
-use std::fs;
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
@@ -171,6 +170,7 @@ async fn replay_ts_http_server_cases() {
     // Verify 0600 permissions on socket and discovery file on Unix
     #[cfg(unix)]
     {
+        use std::fs;
         use std::os::unix::fs::PermissionsExt;
         let sock_mode = fs::metadata(&socket_path)
             .expect("sock meta")

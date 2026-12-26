@@ -41,6 +41,7 @@ fn build_command(command: &NpmCommand) -> Result<Command, RunnerError> {
     // SPAWNS: the original starts npm with child_process.spawn
     #[cfg(windows)]
     let mut built = {
+        use std::os::windows::process::CommandExt as _;
         let name = command
             .program
             .file_name()
@@ -72,13 +73,18 @@ fn build_command(command: &NpmCommand) -> Result<Command, RunnerError> {
             cmd.creation_flags(0x0800_0000);
             cmd
         } else {
-            Command::new(&command.program)
+            let mut cmd = Command::new(&command.program);
+            cmd.args(&command.args);
+            cmd
         }
     };
     #[cfg(not(windows))]
-    let mut built = Command::new(&command.program);
+    let mut built = {
+        let mut cmd = Command::new(&command.program);
+        cmd.args(&command.args);
+        cmd
+    };
     built
-        .args(&command.args)
         .current_dir(&command.cwd)
         .stdin(Stdio::null())
         .stdout(Stdio::null())
@@ -130,10 +136,14 @@ pub fn install_with_std_npm_for(
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[cfg(unix)]
     use pairdraw_mcp_npm_install::{INSTALL_TIMEOUT_MS, agent_search_path};
     use std::fs;
-    use std::path::{Path, PathBuf};
+    #[cfg(unix)]
+    use std::path::Path;
+    use std::path::PathBuf;
     use std::sync::atomic::{AtomicUsize, Ordering};
+    #[cfg(unix)]
     use std::time::Instant;
 
     static NEXT: AtomicUsize = AtomicUsize::new(0);

@@ -46,7 +46,7 @@ panel stands does not.
     folder that several worktrees used, run `cargo clean -p pairdraw-mcp-manifest -p
     pairdraw-mcp-server` first, or the server is tested with another tree's tool list.
   - A test program of the desktop app takes 620 MB, all of them 41 GB.
-- **MCP.** The server offers 39 tools: the web app's 38 and `ask_person`. It tells the app when a
+- **MCP.** The server offers 40 tools: the web app's 38, `ask_person` and `notes` (ADR-072). It tells the app when a
   client connects and leaves.
 - **The website's viewer.** `rust/site-viewer` (ADR-070) reads page by page; the app's
   `open_session_with_info` reads the whole file and took 6.5 GB for `material3.fig` (57 MB) and 2.4 GB for a
@@ -114,7 +114,7 @@ with the fixes:
 ## State on 2026-12-24 (milestone 4 built, waiting for the owner)
 
 - **Counts.** MCP transcripts 1027 match / 2 differ of 1029 (the lossy `export_image/rand_5` and
-  `rand_10`; in the stdio test 5 match and `rand_5` differs), nothing unported. Editor drivers E1
+  `rand_10`, in the stdio test too), nothing unported. Editor drivers E1
   1016, E2 1649, E3 1611, E4 1020, E5 1980, E6 1440, E7 1506, E8 897, E9 5659, E10 1959, E11 1654;
   `core-vector-rs` 10,395, `canvas-input-rs` 699, `core-library-revision-rs` 724,
   `app-design-extras-rs` 545, `app-icons-rs` 430. Interaction flows 53 of 53 (`parity/flows`: core

@@ -38,7 +38,11 @@ As soon as the agent calls a tool, Pairdraw shows that it is connected. [MCP ser
 
 An agent can ask you one question at the layer it is about, with two to four choices that may carry small pictures. Pick one, write your own answer, or choose **Let it decide**. When nobody answers within five minutes, the agent decides for itself or stops, as you set it in the question. **Settings → AI assistants → Ask me on the canvas** turns these questions off.
 
-You can also start the talk: leave a [comment](/user-guide/comments) on a layer and choose which agent it is for.
+## Leave it a note
+
+Select a layer and choose **Note for agent** in the bar at the selection. Write what you want and pick the agent; one that is connected is already picked. Agents are told to read their notes when they start working in a document, so if yours is already busy, ask it to read them.
+
+The agent answers in the same [thread](/user-guide/comments) and marks the note done. **Undo** takes back what it wrote there, not what you wrote. While agents may only see the layers you select, they get no notes.
 
 ## Limit what it may do
 

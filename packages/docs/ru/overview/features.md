@@ -85,7 +85,7 @@ CLI: `pairdraw export design.fig -f jsx --style tailwind`
 
 ## Сервер MCP
 
-Подключите Claude Code, Codex, Cursor или любой клиент MCP к документам, открытым в приложении. Сервер предлагает 39 инструментов через stdio и HTTP.
+Подключите Claude Code, Codex, Cursor или любой клиент MCP к документам, открытым в приложении. Сервер предлагает 40 инструментов через stdio и HTTP.
 
 ```sh
 npm install -g @pairdraw/mcp

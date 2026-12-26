@@ -85,7 +85,7 @@ Apri le pagine web in una finestra propria e portale nell’area di lavoro: impo
 
 ## Server MCP
 
-Collega Claude Code, Codex, Cursor o qualsiasi client MCP ai documenti aperti nell’app. Offre 39 strumenti, tramite stdio e HTTP.
+Collega Claude Code, Codex, Cursor o qualsiasi client MCP ai documenti aperti nell’app. Offre 40 strumenti, tramite stdio e HTTP.
 
 ```sh
 npm install -g @pairdraw/mcp

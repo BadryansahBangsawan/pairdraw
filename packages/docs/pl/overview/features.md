@@ -85,7 +85,7 @@ Otwieraj strony internetowe w ich własnym oknie i przenoś je na obszar roboczy
 
 ## Serwer MCP
 
-Podłącz Claude Code, Codex, Cursor lub dowolnego klienta MCP do dokumentów otwartych w aplikacji. Serwer udostępnia 39 narzędzi, przez stdio i HTTP.
+Podłącz Claude Code, Codex, Cursor lub dowolnego klienta MCP do dokumentów otwartych w aplikacji. Serwer udostępnia 40 narzędzi, przez stdio i HTTP.
 
 ```sh
 npm install -g @pairdraw/mcp

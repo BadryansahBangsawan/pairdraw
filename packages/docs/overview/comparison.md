@@ -207,7 +207,7 @@ These are structural differences, not benchmarks: neither editor has been measur
 
 ## 10. Scripting & Extensibility
 
-Pairdraw's MCP server gives your coding agent **39 tools** for the documents open in the app, over stdio and HTTP, and a CLI inspects and exports files from the terminal. Penpot has a plugin system with sandboxed execution but no headless scripting API or MCP integration.
+Pairdraw's MCP server gives your coding agent **40 tools** for the documents open in the app, over stdio and HTTP, and a CLI inspects and exports files from the terminal. Penpot has a plugin system with sandboxed execution but no headless scripting API or MCP integration.
 
 ## Summary
 

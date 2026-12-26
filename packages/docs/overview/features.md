@@ -85,7 +85,7 @@ Open web pages in their own window and bring them onto the canvas: import the wh
 
 ## MCP Server
 
-Connect Claude Code, Codex, Cursor, or any MCP client to the documents open in the app. It offers 39 tools, over stdio and HTTP.
+Connect Claude Code, Codex, Cursor, or any MCP client to the documents open in the app. It offers 40 tools, over stdio and HTTP.
 
 ```sh
 npm install -g @pairdraw/mcp

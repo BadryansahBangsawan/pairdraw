@@ -207,7 +207,7 @@ To różnice w budowie, nie pomiary: żadnego z edytorów nie zmierzono obok dru
 
 ## 10. Skrypty i rozszerzanie
 
-Serwer MCP Pairdraw daje Twojemu agentowi programistycznemu **39 narzędzi** do dokumentów otwartych w aplikacji, przez stdio i HTTP, a CLI przegląda i eksportuje pliki z terminala. Penpot ma system wtyczek z wykonaniem w izolacji, ale nie ma API do skryptów bez interfejsu ani integracji MCP.
+Serwer MCP Pairdraw daje Twojemu agentowi programistycznemu **40 narzędzi** do dokumentów otwartych w aplikacji, przez stdio i HTTP, a CLI przegląda i eksportuje pliki z terminala. Penpot ma system wtyczek z wykonaniem w izolacji, ale nie ma API do skryptów bez interfejsu ani integracji MCP.
 
 ## Podsumowanie
 
@@ -223,4 +223,4 @@ Serwer MCP Pairdraw daje Twojemu agentowi programistycznemu **39 narzędzi** do 
 | **Samodzielne wdrożenie**   | Penpot       | Gotowy do Dockera; Pairdraw nie ma serwera                         |
 | **Dojrzałość ekosystemu**   | Penpot       | Lata użycia produkcyjnego zamiast wczesnego etapu rozwoju          |
 
-Pairdraw ma oszczędniejszą architekturę — jeden natywny proces i zgodność z Figmą od podstaw. Penpot to pełna platforma z około 299 tys. wierszy w Clojure, ClojureScript, Rust i SCSS oraz flotą usług Docker, współpracą w czasie rzeczywistym i ekosystemem wtyczek; **Pairdraw** ma **39 narzędzi MCP** dla Twojego agenta programistycznego, eksport SVG i PDF oraz natywną aplikację na komputer.
+Pairdraw ma oszczędniejszą architekturę — jeden natywny proces i zgodność z Figmą od podstaw. Penpot to pełna platforma z około 299 tys. wierszy w Clojure, ClojureScript, Rust i SCSS oraz flotą usług Docker, współpracą w czasie rzeczywistym i ekosystemem wtyczek; **Pairdraw** ma **40 narzędzi MCP** dla Twojego agenta programistycznego, eksport SVG i PDF oraz natywną aplikację na komputer.

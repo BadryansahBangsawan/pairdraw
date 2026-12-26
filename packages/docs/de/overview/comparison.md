@@ -207,7 +207,7 @@ Das sind strukturelle Unterschiede, keine Benchmarks: Beide Editoren wurden nich
 
 ## 10. Skripte und Erweiterbarkeit
 
-Der MCP-Server von Pairdraw gibt Ihrem Coding-Agenten **39 Werkzeuge** für die in der App geöffneten Dokumente, über stdio und HTTP, und eine CLI untersucht und exportiert Dateien im Terminal. Penpot hat ein Plugin-System mit isolierter Ausführung, aber keine Skript-API ohne Oberfläche und keine MCP-Integration.
+Der MCP-Server von Pairdraw gibt Ihrem Coding-Agenten **40 Werkzeuge** für die in der App geöffneten Dokumente, über stdio und HTTP, und eine CLI untersucht und exportiert Dateien im Terminal. Penpot hat ein Plugin-System mit isolierter Ausführung, aber keine Skript-API ohne Oberfläche und keine MCP-Integration.
 
 ## Zusammenfassung
 

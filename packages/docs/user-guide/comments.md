@@ -18,7 +18,11 @@ comment pins.
 
 Select one layer and choose **Note for agent** in the bar at the selection or in the canvas menu to start a
 note on it. **For which agent** on a note picks **No agent**, **Claude Code**, **Codex**, **Gemini**,
-**Cursor**, or **omp**, and changing it on an open note reassigns it.
+**Cursor**, or **omp**, and changing it on an open note reassigns it. When one of them is connected, it is
+picked from the start.
+
+The agent reads its notes with the [`notes` tool](/programmable/mcp-server), answers in the thread, and marks
+the note done. A note with **No agent** is for nobody: agents only learn that there is one.
 
 ## Read and reply
 

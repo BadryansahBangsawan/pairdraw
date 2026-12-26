@@ -46,7 +46,7 @@ CLI łączy się też z uruchomioną aplikacją, więc podczas pracy możesz otw
 
 ## Serwer MCP
 
-Podłącz do Pairdraw Claude Code, Cursor, Windsurf lub dowolnego klienta zgodnego z MCP. Serwer działa wewnątrz aplikacji i udostępnia 39 narzędzi do odczytu, tworzenia i zmieniania projektów, przez stdio lub HTTP.
+Podłącz do Pairdraw Claude Code, Cursor, Windsurf lub dowolnego klienta zgodnego z MCP. Serwer działa wewnątrz aplikacji i udostępnia 40 narzędzi do odczytu, tworzenia i zmieniania projektów, przez stdio lub HTTP.
 
 [Serwer MCP →](/programmable/mcp-server)
 

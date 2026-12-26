@@ -46,7 +46,7 @@ La CLI atteint aussi l’application en cours d’exécution : vous pouvez ouvri
 
 ## Serveur MCP
 
-Connectez Claude Code, Cursor, Windsurf ou tout client compatible MCP à Pairdraw. Le serveur fonctionne dans l’application et propose 39 outils pour lire, créer et modifier des designs, en stdio ou HTTP.
+Connectez Claude Code, Cursor, Windsurf ou tout client compatible MCP à Pairdraw. Le serveur fonctionne dans l’application et propose 40 outils pour lire, créer et modifier des designs, en stdio ou HTTP.
 
 [Serveur MCP →](/programmable/mcp-server)
 

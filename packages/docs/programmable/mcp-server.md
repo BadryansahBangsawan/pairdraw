@@ -221,7 +221,7 @@ Clients that cannot install skills read the same skill from the server, which ho
 
 ## Tools
 
-The app offers 39 tools. A tool with several actions takes the action as an argument.
+The app offers 40 tools. A tool with several actions takes the action as an argument.
 
 ### Documents
 
@@ -301,3 +301,4 @@ The app offers 39 tools. A tool with several actions takes the action as an argu
 | `browser` | Load a page in the [built-in browser](/user-guide/browser), read it, or bring it onto the canvas |
 | `image_ai` | Generate or edit images with your own key, vectorize one, or find a [stock photo](/user-guide/photos) |
 | `ask_person` | Ask the person one question [on the canvas](./coding-agents#answer-on-the-canvas) and wait for the answer |
+| `notes` | List the [notes left for the agent](./coding-agents#leave-it-a-note), `reply` to one, or mark it `done` |

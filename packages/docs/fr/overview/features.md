@@ -85,7 +85,7 @@ Ouvrez des pages web dans leur propre fenêtre et amenez-les sur le canevas : im
 
 ## Serveur MCP
 
-Connectez Claude Code, Codex, Cursor ou tout client MCP aux documents ouverts dans l’application. Il propose 39 outils, en stdio et HTTP.
+Connectez Claude Code, Codex, Cursor ou tout client MCP aux documents ouverts dans l’application. Il propose 40 outils, en stdio et HTTP.
 
 ```sh
 npm install -g @pairdraw/mcp

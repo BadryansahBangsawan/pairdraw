@@ -207,7 +207,7 @@ Son diferencias de estructura, no mediciones: ningún editor se ha medido frente
 
 ## 10. Scripts y extensibilidad
 
-El servidor MCP de Pairdraw da a tu agente de programación **39 herramientas** para los documentos abiertos en la aplicación, por stdio y HTTP, y una CLI examina y exporta archivos desde la terminal. Penpot tiene un sistema de plugins con ejecución aislada, pero no una API de scripts sin interfaz ni integración MCP.
+El servidor MCP de Pairdraw da a tu agente de programación **40 herramientas** para los documentos abiertos en la aplicación, por stdio y HTTP, y una CLI examina y exporta archivos desde la terminal. Penpot tiene un sistema de plugins con ejecución aislada, pero no una API de scripts sin interfaz ni integración MCP.
 
 ## Resumen
 
@@ -223,4 +223,4 @@ El servidor MCP de Pairdraw da a tu agente de programación **39 herramientas** 
 | **Alojamiento propio**             | Penpot       | Listo para Docker; Pairdraw no tiene servidor                        |
 | **Madurez del ecosistema**         | Penpot       | Años de producción frente a una fase temprana                        |
 
-Pairdraw es más ligero en su arquitectura: un solo proceso nativo, compatible con Figma por diseño. Penpot es una plataforma completa con unas 299.000 líneas en Clojure, ClojureScript, Rust y SCSS, además de una flota de servicios Docker, colaboración en tiempo real y un ecosistema de plugins; **Pairdraw** tiene **39 herramientas MCP** para tu propio agente de programación, exportación SVG y PDF, y una aplicación de escritorio nativa.
+Pairdraw es más ligero en su arquitectura: un solo proceso nativo, compatible con Figma por diseño. Penpot es una plataforma completa con unas 299.000 líneas en Clojure, ClojureScript, Rust y SCSS, además de una flota de servicios Docker, colaboración en tiempo real y un ecosistema de plugins; **Pairdraw** tiene **40 herramientas MCP** para tu propio agente de programación, exportación SVG y PDF, y una aplicación de escritorio nativa.

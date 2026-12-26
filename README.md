@@ -139,7 +139,7 @@ claude mcp add --scope user pairdraw -- pairdraw-mcp
 }
 ```
 
-[MCP server](packages/docs/programmable/mcp-server.md) lists the 39 tools, the setup of each client, and what agents may do.
+[MCP server](packages/docs/programmable/mcp-server.md) lists the 40 tools, the setup of each client, and what agents may do.
 
 ### [AI agent skill](skills/pairdraw/SKILL.md)
 

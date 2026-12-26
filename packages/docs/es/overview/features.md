@@ -85,7 +85,7 @@ Abre páginas web en su propia ventana y llévalas al lienzo: importa la página
 
 ## Servidor MCP
 
-Conecta Claude Code, Codex, Cursor o cualquier cliente MCP a los documentos abiertos en la aplicación. Ofrece 39 herramientas, por stdio y HTTP.
+Conecta Claude Code, Codex, Cursor o cualquier cliente MCP a los documentos abiertos en la aplicación. Ofrece 40 herramientas, por stdio y HTTP.
 
 ```sh
 npm install -g @pairdraw/mcp

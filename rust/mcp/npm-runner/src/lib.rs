@@ -278,7 +278,8 @@ mod tests {
         let work = scratch.0.join("work");
         fs::create_dir_all(&bin).expect("dir");
         fs::create_dir_all(&work).expect("dir");
-        script(&bin, "npm", "sleep 5");
+        // The folder with `npm` is all of its PATH.
+        script(&bin, "npm", "exec /bin/sleep 5");
         let search = bin.display().to_string();
         let started = Instant::now();
         let error =

@@ -63,7 +63,7 @@ pairdraw design-memory design.fig
 pairdraw design-memory design.fig --json
 ```
 
-`pairdraw lint` reports layers whose values break it. A person runs the CLI, so `pairdraw tool call` and `pairdraw eval` never undo an edit for the memory: values outside it come back as `design_memory` warnings (for `eval`, on stderr), and the command exits 0. Pass `--enforce-design-memory` to fail the call and write nothing when it uses a color or font the memory refuses, as in a CI check. `pairdraw agent` runs refuse such edits, as agents in the app are refused.
+`pairdraw lint` reports layers whose values break it. A person runs the CLI, so `pairdraw tool call` and `pairdraw eval` never undo an edit for the memory: values outside it come back as `design_memory` warnings (for `eval`, on stderr), and the command exits 0. Pass `--enforce-design-memory` to fail the call and write nothing when it uses a color or font the memory refuses, as in a CI check. The app refuses such edits from agents.
 
 ## JSON Output
 

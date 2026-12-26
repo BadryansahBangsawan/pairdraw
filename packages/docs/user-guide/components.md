@@ -9,9 +9,9 @@ Components are reusable design elements. Edit the main component and all its ins
 
 ## Browse Components
 
-Open the **Assets** tab in the left panel to browse local components and enabled libraries. Use grid or list view, search by component name, and select a component to see its details. You can insert an asset by clicking it, pressing <kbd>Enter</kbd>, or dragging it onto the canvas.
+Open the **Assets** tab in the left panel to browse local components and enabled libraries. Use grid or list view and search by component name. Click a component to see its details. Insert a local component by dragging it onto the canvas, or select it and press <kbd>Enter</kbd>; a library component is inserted with <kbd>Enter</kbd> or from its details.
 
-Local assets are grouped by source page. Published library assets remain available when their revision has been downloaded, including when the remote provider is temporarily offline.
+Local components are grouped by source page.
 
 ## Creating a Component
 
@@ -23,7 +23,7 @@ Components display a purple label with a diamond icon above them.
 
 ## Component Sets and Variants
 
-Select two or more components and choose **Create component set** from the context menu to combine them into a component set — a container with a dashed purple border and 20 px padding around its children, as in Figma. Sets made by scripts with `figma.combineAsVariants()` wrap their components exactly, as Figma's plugin API does.
+Select two or more components and choose **Combine as variants** from the context menu to combine them into a component set — a container with a dashed purple border and 20 px padding around its children, as in Figma.
 
 Each component in a set can define values across multiple variant dimensions, such as `Size=Small`, `State=Hover`, and `Theme=Dark`. Pairdraw supports sparse combinations, so a set does not need every possible combination. The top-left variant is the default and is used as the fallback when an update no longer contains an exact combination.
 
@@ -55,7 +55,7 @@ The section lists what the control needs:
 
 Rows the control requires come first; the rest are under **More options**. When a component has nothing to bind yet, a row offers to create it: a text layer and text property, Off and On variants, or a slot, and **States** offers **Add state variants**, which adds a Default, Hover, Pressed, Focus, and Disabled variant of the component. A lone main component that gets variants this way becomes a component set, and a slot added to a set appears in every variant. Until the control works, a line under its name says what is still needed; clicking it goes there.
 
-Press <kbd>⌥</kbd><kbd>⌘</kbd><kbd>↩</kbd> (<kbd>Ctrl</kbd> + <kbd>Alt</kbd> + <kbd>Enter</kbd>), choose **View → Preview**, or use the ▶ Preview button in the top bar to preview the canvas. Each top-level layer holding controls runs as live Reka UI components over the canvas, drawn by the component's variants: switches flip, sliders drag, tabs and accordions open, and text fields are real inputs with the browser's caret, selection, and paste. Preview never changes the document or its history. **Reset** puts every control back as designed, and <kbd>Esc</kbd> or the pill's close button returns to editing. In split view, each canvas previews on its own.
+Press <kbd>⌥</kbd><kbd>⌘</kbd><kbd>↩</kbd> (<kbd>Ctrl</kbd> + <kbd>Alt</kbd> + <kbd>Enter</kbd>), choose **View → Preview**, or use the Preview button at the top right to preview the canvas. Each top-level layer holding controls runs as live controls on the canvas, drawn by the component's variants: switches flip, sliders drag, tabs and accordions open, and text fields take typing, selection, and paste. Preview never changes the document or its history. **Reset** puts every control back as designed, and <kbd>Esc</kbd> or **Leave preview** returns to editing. In split view, each canvas previews on its own.
 
 Behaviours are saved in `.fig` files and published with library components.
 
@@ -63,52 +63,45 @@ Behaviours are saved in `.fig` files and published with library components.
 
 A component library publishes reusable components as an immutable revision. Each published asset has stable library, asset, and revision identity, so different instances can remain on different revisions until you explicitly update them.
 
-**Pairdraw Basics** is the built-in original set: button, input, badge, card, and avatar components, published as `pairdraw-basics`. It is in the Assets panel without a catalog: enable it there to insert its components, including offline, and it stays after a reload. `pairdraw libraries seed --root ./catalog` still publishes that same set into a filesystem catalog.
+**Pairdraw Basics** is the built-in original set: button, input, badge, card, and avatar components, published as `pairdraw-basics`. Enable it in the library manager to insert its components, including offline, and it stays enabled. `pairdraw libraries seed --root ./catalog` publishes that same set into a filesystem catalog.
 
 ### Publish a Library
 
 1. Create the components and component sets you want to share.
 2. Open **Assets**, then select **Manage libraries**.
 3. Select **Publish library**.
-4. Enter a stable library ID and display name. The library ID is locked after the first publication.
-5. Optionally search the change list and enter a revision description.
+4. Enter a library name and a library ID. The library ID is locked after the first publication.
+5. Optionally enter a revision description. With more than six changes, you can search the list.
 6. Select the added, modified, renamed, or removed assets to include.
-7. Confirm the destination and select **Publish library**.
+7. Select **Publish changes**.
 
 On later publications, unchecked changes remain pending. Unchanged assets keep their previous published definitions, and removed definitions remain available while documents still reference their historical revision.
 
 ### Enable and Insert Library Assets
 
-Open **Assets → Manage libraries** to enable a published library. Its components appear in the Assets panel alongside local components. Insert one by clicking it, using the keyboard, or dragging it onto the canvas.
+Open **Assets → Manage libraries** and, under **Browse libraries**, enable a published library. Its components appear in the Assets panel alongside local components. Select one and press <kbd>Enter</kbd>, or click it and choose **Insert instance**.
 
 Published definitions are read-only in consuming documents. Edit the source document and publish another revision to change a definition. Instances linked to those definitions remain editable through their component properties and overrides.
 
 ### Review and Accept Updates
 
-Open **Manage libraries → Updates** to discover newer revisions. Discovery does not modify the document. You can review the current and updated instance side by side, navigate between affected instances, and then update:
+Open **Manage libraries → Updates** to discover newer revisions; the **Libraries** section of the Assets panel also shows how many changes each library has. Discovery does not modify the document. You can review the current and updated instance side by side or as an overlay, step through the affected instances, and then update one instance or all the places that use it. **Update all** takes every pending update.
 
-- The selected instance
-- All instances of one asset
-- Instances on the current page
-- Instances across all pages
+Pairdraw preserves compatible text, visibility, and instance-swap assignments. If an exact variant no longer exists, the review says that the default variant will be used before you accept it. Applying an update creates an undo entry.
 
-Pairdraw preserves compatible text, visibility, and instance-swap assignments. If an exact variant no longer exists, the review identifies the top-left fallback before you accept it. Applying an update creates an undo entry.
+### Storage and Offline Use {#local-storage-and-offline-use}
 
-### Local, Storage, and Offline Use
-
-Libraries can use the local browser catalog or a configured storage provider. Remote publication uses immutable revision objects and a conditional latest pointer, preventing two publishers from silently overwriting each other.
-
-Downloaded revisions are cached locally. A document can continue rendering and inserting downloaded definitions while offline. Integrity failures are reported instead of being hidden by cached data.
+Published libraries are kept on this computer, so other files you open here can use them, also offline.
 
 ### Saving Consumer Documents
 
-Enabled-library bindings and materialized definitions are saved with `.fig` documents. Reopening a consumer file preserves its linked instances and revision identities, even when its remote library is unavailable.
+Enabled-library bindings and materialized definitions are saved with `.fig` documents. Reopening a consumer file preserves its linked instances and revision identities, even when the library is unavailable.
 
 ## Creating Instances
 
 Right-click a component and select **Create instance** from the context menu. The instance appears 40 px to the right of the source component, visually identical.
 
-Instance creation is available only through the context menu — there's no toolbar button.
+**Object → Create Instance** does the same.
 
 ## Detaching an Instance
 
@@ -136,7 +129,7 @@ Instances can override specific properties without breaking the sync link. When 
 
 ### Overridable Properties
 
-A layer inside an instance can override its name, text, styled ranges, and font, every visual and text property listed above, its size, and whether it is visible or locked. Its position, rotation, flips, constraints, and mask cannot be overridden: they always come from the component. Scripts that set its position, rotation, constraints, or mask get Figma's error. Slot content is the instance's own and stays editable.
+A layer inside an instance can override its name, text, styled ranges, and font, every visual and text property listed above, its size, and whether it is visible or locked. Its position, rotation, flips, constraints, and mask cannot be overridden: they always come from the component. Slot content is the instance's own and stays editable.
 
 Overrides in a `.fig` file come back as overrides when you open it, and are saved the way Figma writes them.
 

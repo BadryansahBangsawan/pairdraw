@@ -10,15 +10,15 @@ Pairdraw is moving toward production-grade Figma compatibility while keeping des
 ## Current focus
 
 - Improve `.fig` import/export fidelity against real Figma files and Figma's own rendering.
-- Make saves, recovery, storage synchronization, and automation resilient to crashes, interrupted writes, expired credentials, and temporary provider failures.
-- Keep large design systems responsive in the browser and desktop app.
+- Make saves, recovery, and automation resilient to crashes and interrupted writes.
+- Keep large design systems responsive.
 - Make international text reliable across platforms, starting with non-Latin font discovery, Arabic/Persian shaping, RTL layout, and broader CJK fixtures.
 - Treat the scene graph as a programmable design document: every important read, write, export, diff, and validation operation should be reachable through UI, CLI, MCP, and SDK surfaces.
-- Keep local files and local-first workflows first-class while making an optional Pairdraw Cloud backend and self-hosted deployments practical.
+- Finish the native Rust desktop app, which replaces the web-based one: macOS first, then Windows and Linux.
 
 ## Recently delivered
 
-Releases since v0.16.0, from the changelog:
+Releases since v0.16.0, from the changelog. They describe the web-based app; the native one leaves out its chat, plugins, script layers, slides, and Cloud:
 
 - **0.17.0** — Imported HTML, `.fig`, `.pen`, draw.io, and Mermaid files open more faithfully; damaged files
   fail with an error instead of freezing the app; rotated layers measure, align, and snap where they are
@@ -41,9 +41,7 @@ Releases since v0.16.0, from the changelog:
 - **0.21.1** — Saving or exporting lists what the chosen format could not hold (for example, draw.io's missing
   variables and Pencil.dev's merged pages).
 
-Pairdraw builds also leave out peer-to-peer rooms, new boards, PowerPoint and draw.io export in the app, design issue marks on the canvas and beside layers and pages, and every usage ping or statistic.
-
-See [AI chat](../programmable/ai-chat), [exporting](../user-guide/exporting), and [components and libraries](../user-guide/components).
+See [coding agents](../programmable/coding-agents), [exporting](../user-guide/exporting), and [components and libraries](../user-guide/components).
 
 ## Near-term work
 
@@ -71,26 +69,11 @@ See [AI chat](../programmable/ai-chat), [exporting](../user-guide/exporting), an
 - Prevent non-Latin font discovery and rendering crashes across platforms; add Arabic/Persian shaping and RTL layout, then broaden CJK and mixed-script visual fixtures.
 - Build a portable-font strategy for reproducible documents across machines on top of existing substitution visibility and agent-readable font status, including curated redistributable fonts, embedded or linked document fonts, and licensing metadata ([#502](https://github.com/BadryansahBangsawan/pairdraw/issues/502), [#503](https://github.com/BadryansahBangsawan/pairdraw/issues/503)).
 
-### Cloud and self-hosting
-
-- Provide an optional Pairdraw Cloud backend for account-based workspace sync, sharing, collaboration, comments, and managed team libraries without making cloud accounts mandatory for the editor.
-- Support organizations and teams with invitations, viewer/editor/admin roles, link-sharing policies, service accounts, API tokens, and enterprise identity through standard OIDC/SSO integrations.
-- Publish documented backend APIs and webhooks for workspace, document, membership, comment, version, and automation events so Cloud and self-hosted deployments integrate with existing developer workflows.
-- Add workspace organization for projects, folders, templates, search, indexing, and server-generated previews while preserving stable document identity.
-- Extend Cloud version history, which already keeps autosaves and named versions with restore, with retention controls and an auditable record of important document and membership changes.
-- Provide a durable collaboration relay for deterministic initial sync, presence, reconnects, and restricted-network environments while keeping direct local/P2P workflows available where practical.
-- Publish a production-ready self-hosted deployment for teams that need their own storage, identity, network boundary, data location, and retention policy.
-- Make self-hosting maintainable with guided deployment, upgrades, backups, health monitoring, observability, and documented recovery procedures.
-- Provide explicit data-governance controls for export, deletion, encryption, retention, auditability, and deployment-region or residency requirements.
-- Keep AI and media capabilities BYOK so Cloud and self-hosted users connect and control their own model and provider credentials.
-- Let documents move between device-only, Pairdraw Cloud, self-hosted, and user-owned storage without losing identity or history.
-- Add explicit conflict, offline, sync-health, migration, backup, quota, and recovery UX for every remote deployment mode.
-
 ### Agent workflows
 
 - Polish the official `SKILL.md` guidance for Pairdraw so agents use the full inspect → act → render/measure → compare → iterate loop instead of relying on one-shot prompting.
 - Publish tested AI workflow recipes for common tasks: create from prompt, edit a selected design, compare against a screenshot or Figma reference, fix visual regressions, extract tokens, and batch-migrate files.
-- Accept screenshots and reference images as first-class agent inputs, and return selection/page/viewport renders as native image content to vision-capable MCP and chat clients.
+- Accept screenshots and reference images as first-class agent inputs, and return selection/page/viewport renders as native image content to vision-capable MCP clients.
 - Support opt-in web retrieval, external MCP connectors, and sandboxed code execution through explicit capability and permission boundaries rather than granting every model ambient access.
 - Make structured node-tree diffs a first-class, Git-friendly review artifact for UI, CLI, MCP, SDK, and CI edits instead of relying only on screenshot comparisons.
 - Expand design lint findings with expected/actual evidence and safe autofixes; measure rule precision before enabling lint rules as blocking gates.
@@ -106,7 +89,7 @@ See [AI chat](../programmable/ai-chat), [exporting](../user-guide/exporting), an
 - Improve deterministic CLI/MCP export and comparison tools for CI.
 - Add more design linting and migration helpers for batch `.fig` and `.pen` workflows.
 - Make `.pen` a first-class editable save target across app, CLI, MCP, and SDK workflows rather than an import-only or automation-specific format.
-- Extend HTML, CSS, Tailwind, and JSX support from editable import and web capture (the Chrome extension, the capturer SDK, plain web HTML paste, and the desktop app's built-in browser; `programmable/web-capture.md`) toward direct JSX paste/edit workflows, and component-aware design↔code updates that preserve intentional code structure instead of regenerating whole files.
+- Extend HTML, CSS, Tailwind, and JSX support from editable import and web capture (the capturer SDK, plain web HTML paste, and the built-in browser; `programmable/web-capture.md`) toward direct JSX paste/edit workflows, and component-aware design↔code updates that preserve intentional code structure instead of regenerating whole files.
 - Provide an adapter contract for additional design sources such as Stitch and Pixso, prioritizing formats with documented or testable semantics over brittle UI scraping.
 - Package desktop-side MCP integration so local agent workflows do not require global installs.
 
@@ -116,21 +99,12 @@ See [AI chat](../programmable/ai-chat), [exporting](../user-guide/exporting), an
 - Better renderer profiling surfaces for slow nodes, effects, masks, and imported files.
 - Smarter raster/retained caching that preserves fidelity during zoom and pan.
 
-### Interactive shader layers
-
-- Add Unicorn Studio-style shader scenes as first-class design layers: animated gradients, particles, noise fields, metaballs, lighting, displacement, and pointer-reactive backgrounds.
-- Keep the preset gallery in front for common generative visuals, beside the GLSL editor that shader fills and effects already offer.
-- Support timeline and interaction inputs such as time, pointer position, scroll, layer bounds, colors, variables, and imported image textures.
-- Render shader layers through CanvasKit/WebGL while keeping deterministic raster export for PNG/JPG/WEBP and thumbnails.
-- Store shader layer configuration in Pairdraw documents and export graceful fallbacks when a target format cannot preserve the live effect.
-
 ## Later
 
 ### SDK and embedded editor
 
 - Expand the documented Vue SDK and core package platform with complete example applications for custom editor shells, embedded design surfaces, and automation-specific UIs.
 - Provide maintained examples for read-only previews, editable canvases, design review surfaces, and agent-controlled editors.
-- Grow the VS Code extension (`extensions/vscode`, [VS Code](../programmable/vscode)), which opens `.fig` and `.pen` documents in a custom editor, toward connecting to the running editor, invoking CLI/MCP workflows, handing selections between code and canvas, and navigating between generated code and design nodes. Reuse the app, SDK, and automation bridge rather than implementing a second editor inside the extension.
 - Define public API stability and migration expectations across the reusable npm packages.
 - Keep the renderer, editor core, and tool registry framework-agnostic enough for headless and embedded use.
 
@@ -141,13 +115,12 @@ See [AI chat](../programmable/ai-chat), [exporting](../user-guide/exporting), an
 - Tables and data grids: structured rows, columns, headers, resizing, merged cells, and normal scene nodes inside cells instead of drawing tables as unrelated rectangles.
 - Extend shared libraries beyond the existing component publish/consume/update workflow to broader style management and governance.
 - Platform asset libraries: use licensed system-native and third-party icon sources, including SF Symbols where platform and redistribution rules allow, alongside the existing Iconify/Lucide workflow.
-- Figma Slides (`.deck`) interoperability: import/export, slide editing, presentation, speaker notes, and filmstrip workflows. This ranks below core Figma Design fidelity, reliability, Cloud/self-hosting, and international-text work.
-- Platform polish: Windows code signing, PWA support, packaged updater improvements, and desktop-side MCP bundling.
+- Platform polish: code signing, a packaged updater, and desktop-side MCP bundling.
 
 ## Non-goals
 
-- Mandatory accounts or a cloud-only document model. Pairdraw Cloud, self-hosted backends, and user-owned remote storage must remain optional alongside local files.
-- A hosted service that requires Pairdraw to proxy users' AI provider keys; AI and media integrations remain BYOK even when a backend provides identity, sync, or collaboration.
+- Mandatory accounts or a cloud-only document model. Local files stay the way documents are kept.
+- A hosted service that requires Pairdraw to proxy users' AI provider keys; AI and media integrations remain BYOK.
 - Read-only automation surfaces that cannot modify documents.
 - Feature work that sacrifices `.fig` import/export fidelity for convenience.
 
@@ -250,8 +223,8 @@ Figma's design documentation groups features into these areas:
 | Dev Mode inspect / measurements / annotations | — | ◐ | ◐ | — | ◐ | Pairdraw models annotations (Markdown note, category, pinned properties), annotations categories, and measurements, shows them from View › Annotations, edits notes in the properties panel, and round-trips them through `.fig` and the plugin API; Figma's full Dev Mode UI is still out of scope. |
 | Code Connect / dev resources / ready-for-dev | ↩ | — | ◐ | ↩ | ◐ | Figma’s `devStatus` (Ready for dev, Completed) maps to Pairdraw statuses and is set through the plugin API and status actions; Code Connect and dev resource links are not modeled; annotations are (see the row above). |
 | Comments | — | ✅ | ✅ | — | ✅ | Pairdraw's own comment threads, kept in its plugin data on the document node so they travel in the `.fig` file; Figma's comments are not in `.fig` files. |
-| Version history / branches | — | — | ◐ | — | — | Pairdraw Cloud keeps versions of Cloud documents; Figma's version history and branches are not read. |
-| Real-time collaboration | — | ✅ | ✅ | — | — | Pairdraw's own CRDT sync for Cloud documents and agent presence, not Figma-compatible metadata; peer-to-peer rooms are off in Pairdraw builds. |
+| Version history / branches | — | — | — | — | — | Not read from Figma; use Git for the file's own history. |
+| Real-time collaboration | — | — | — | — | — | Agents show their presence on the canvas; there is no live editing with other people. |
 
 ## Raw Kiwi metadata coverage
 

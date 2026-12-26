@@ -9,16 +9,16 @@ Variables store reusable design tokens — colors, spacing values, and other pro
 
 ## Opening the Variables Dialog
 
-Open it from **View → Variables…**, by searching "Variables" in the command palette, or, with no nodes selected, from the Variables section of the Design tab. **Expand** in the dialog's corner gives it most of the window.
+Open it from **View → Variables…**, from the **Variables** tab of the left panel, by searching "Variables" with <kbd>⌘</kbd><kbd>K</kbd> (<kbd>Ctrl</kbd> + <kbd>K</kbd>), or, with no layers selected, from **Variables** in the properties panel. The **⋯** menu (**More for variables**) has **Expand**, which gives the dialog most of the window.
 
-The dialog lists the active collection's variables on the left, edits the selected variable or the collection on the right, and shows the stylesheet they produce below. In a narrow window or on a phone it shows one mode at a time, and a variable, the collection settings, or the stylesheet opens over the list with a back button.
+The dialog lists the active collection's variables. Turn on **Details** in the **⋯** menu to edit the selected variable or the collection on the right and see the stylesheet they produce below. In a narrow window it shows one mode at a time.
 
 ## Collections
 
-Variables are organized into collections. In a wide dialog they are listed in a sidebar with how many variables each holds; narrower, they are tabs, or a menu on a phone.
+Variables are organized into collections. In a wide dialog they are listed in a sidebar with how many variables each holds; in a narrower one they move out of the sidebar.
 
 - **Switch collection** — click it in the sidebar or its tab
-- **Create collection** — click **+** next to Collections, or the folder button in the toolbar
+- **Create collection** — click **+** next to Collections
 - **Rename or delete** — with no variable selected, the right side edits the collection: change its name, or delete it from the **⋯** menu next to the name
 - **Switch attribute** — the attribute that turns manually switched modes on, `data-theme` by default for a collection named Theme; type another name, such as `data-color-scheme`, to match an existing codebase
 
@@ -65,7 +65,7 @@ Variables are grouped by the folders in their names (`Brand/Primary` appears as 
 
 - **Create variable** — click **Create variable** (or **+**) and pick a type; the new variable opens for editing
 - **Select** — click a row, or move with the arrow keys and press Enter. Shift-click selects a range, and Cmd-click (Ctrl-click on Windows and Linux) adds or removes one
-- **Filter** — type in the search bar to filter by name, CSS name, description, or value, such as `--color-brand`, a hex color, or the variable an alias points at, forgiving typos as the command palette does; click a group in the sidebar to show only that group and the groups inside it, or use the filter button to show only some types
+- **Filter** — type in the search bar to filter by name, CSS name, description, or value, such as `--color-brand`, a hex color, or the variable an alias points at, forgiving typos as the command palette does; click a group in the sidebar to show only that group and the groups inside it, or use **Filter by type** in the **⋯** menu to show only some types
 - **Rename or edit in place** — double-click a name, or a number or text value, in the list
 - **Right-click** — rename, duplicate, move to a group (or a new one), or delete the selected variables; Delete or Backspace deletes them too
 - **Reorder** — drag a row; the order is kept in the file
@@ -84,27 +84,24 @@ Selecting a variable edits:
 
 ## Stylesheet
 
-The bottom of the dialog shows the active collection as CSS custom properties. The copy button copies the whole document's variables as CSS or as a Tailwind v4 theme, so aliases to other collections resolve.
+With **Details** on, the bottom of the dialog shows the active collection as CSS custom properties. **Export** copies the whole document's variables as CSS or as a Tailwind v4 theme, so aliases to other collections resolve.
 
 ## Importing and Exporting Design Tokens
 
 Variables and styles move between Pairdraw, Figma, and code as [W3C design tokens](https://www.designtokens.org/):
 
-- **Export:** in the stylesheet's copy menu, choose **Export as design tokens**. The zip holds one file per collection mode, which Figma imports as a mode; text and effect styles as typography and shadow tokens; and a resolver that combines them for tools such as Style Dictionary
-- **Import:** click **Import design tokens** in the toolbar and pick token files or a zip. Files from Figma, a resolver with the files it names, and Tokens Studio themes all work
+- **Export:** in the **Export** menu, choose **Export as design tokens**. The zip holds one file per collection mode, which Figma imports as a mode; text and effect styles as typography and shadow tokens; and a resolver that combines them for tools such as Style Dictionary
+- **Import:** click **Import** and pick token files or a zip. Files from Figma, a resolver with the files it names, and Tokens Studio themes all work
 - **Choose where it goes:** before anything changes, the dialog shows each collection and mode it found and where it goes: a new collection or mode, an existing one, or nowhere. Variables and styles with the same name are updated and the rest is added; nothing is deleted. It counts what will be added, updated, and skipped, and lists why each skipped token was left out
 - The import is one step: **Undo** takes it all back
-- **Command line:** `pairdraw tokens app.fig --import theme.css --write` imports a local stylesheet's custom properties without opening the app; `:root` holds default values and other selectors become modes
-- **Project folder:** `pairdraw tokens app.fig --project ./app --write` imports CSS variables from a local project folder, including a Tailwind v4 `@theme` and a shadcn/ui `:root` / `.dark` pair as Light and Dark modes. JavaScript config such as `tailwind.config.js` is reported and not run
-
 ## Syncing With a Stylesheet
 
-Custom properties in a CSS file become variables, and variables go back into it. Click the **Sync with CSS** button in the variables toolbar:
+Custom properties in a CSS file become variables, and variables go back into it. Choose **Sync with CSS**, a button or an item of the **⋯** menu:
 
 - **Import CSS variables…** reads a `.css` file. `:root`, `html` and Tailwind's `@theme` hold each collection's default values; `[data-theme="dark"]`, a class such as `.dark`, and `:root` blocks inside `@media`, `@supports` or `@container` become modes with that condition. Colors, lengths in `px` or `rem`, durations, numbers, quoted text and font lists become variables, `var(--name)` becomes an alias, and `calc()` or `clamp()` keeps its CSS as a CSS expression. The same import dialog shows where each collection and mode goes before anything changes
 - **Pull from** reads the linked file again and shows what changed. A stylesheet exported from the document maps back onto the same variables and modes
-- **Push to** writes the variables into the linked file in place: changed values are rewritten in their own notation, missing ones are added to their block, and comments, other rules and properties without a variable stay as they are. Nothing is removed. Where the browser cannot write the file, a copy is saved instead
-- **Pull when the file changes** imports every save of the linked file, on desktop and in browsers that grant file access, as one undo step each
+- **Push to** writes the variables into the linked file in place: changed values are rewritten in their own notation, missing ones are added to their block, and comments, other rules and properties without a variable stay as they are. Nothing is removed
+- **Pull when the file changes** imports every save of the linked file, as one undo step each
 
 ## Pasting Between Documents
 
@@ -118,10 +115,10 @@ The paste is one step: **Undo** removes the layers and everything it added. **Pa
 
 ## Binding Variables to Fills
 
-In the Fill section of the properties panel, use the variable picker to bind a color variable to a node's fill.
+In the Fill section of the properties panel, use **Apply variable** to bind a color variable to a layer's fill.
 
-- **Bind** — select a color variable from the picker. The fill shows a purple badge with the variable name.
-- **Detach** — click the detach button on the badge to remove the binding. The fill reverts to the resolved color value.
+- **Bind** — select a color variable from the picker. The fill shows the variable's name.
+- **Detach** — open the picker again and choose **Detach variable** to remove the binding. The fill keeps the resolved color value.
 
 When the variable's value changes (or when switching modes), all bound fills update automatically.
 

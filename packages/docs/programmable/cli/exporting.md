@@ -7,7 +7,7 @@ description: Export document content to images, PDF, PowerPoint, draw.io, `.fig`
 
 Export designs from the terminal — raster images, vectors, PDF, editable PowerPoint, draw.io diagrams, `.fig` subsets, JSX code, HTML, Storybook stories, or a video of a prototype.
 
-The app in Pairdraw builds no longer offers PowerPoint or draw.io export; the CLI still writes both.
+PowerPoint, draw.io, Storybook and video exports are written by the CLI only.
 
 ## Image Export
 
@@ -40,11 +40,10 @@ Record the page's prototype as a video: it plays from a top-level frame, follows
 ```sh
 pairdraw export flow.fig -f gif --start "Hero 1"                 # flow.gif beside the file
 pairdraw export flow.fig -f mp4 --start "Hero 1" -o hero.mp4     # needs ffmpeg from a file
-pairdraw export -f mp4 --start "Hero 1" -o hero.mp4              # the running app encodes it
 pairdraw export app.fig -f gif --click 1.5:"Buy button" --click 3:Close
 ```
 
-- `--start` — top-level frame name or ID to play from (default: the selected frame, or the page's first frame)
+- `--start` — top-level frame name or ID to play from (default: the page's first frame)
 - `--fps` — frames per second (default: `30`, or `15` for GIF, which plays at most `50`)
 - `-s` — the start frame's size in the video (default: `1`); `--max-edge` — the longest side in pixels (default: `1920`; a GIF is at most `960`)
 - `--max-duration` — seconds the clip may last at most (default: `30`, at most `120`)
@@ -53,7 +52,7 @@ pairdraw export app.fig -f gif --click 1.5:"Buy button" --click 3:Close
 
 The clip ends when play returns to the start frame (a GIF then loops), when nothing else happens, or at `--max-duration`, and the command prints each step it recorded. A later frame of another shape is centred on the page color; an overlay shows over its frame behind a scrim.
 
-GIF works everywhere. MP4 (H.264) and WebM (VP9) are encoded with WebCodecs by the running app; from a file the CLI encodes them with `ffmpeg` when it is on the path with `libx264` and `libvpx-vp9`, and otherwise says which formats work. Set `PAIRDRAW_FFMPEG` to name a different ffmpeg binary; an empty or whitespace-only value falls back to `ffmpeg` from the path. Agents record the same video through the MCP `export_video` tool.
+GIF works everywhere. MP4 (H.264) and WebM (VP9) need `ffmpeg` on the path with `libx264` and `libvpx-vp9`; without it the command says which formats work. Set `PAIRDRAW_FFMPEG` to name a different ffmpeg binary; an empty or whitespace-only value falls back to `ffmpeg` from the path.
 
 ## Font Substitution Policy
 
@@ -74,7 +73,7 @@ Run [`pairdraw fonts`](./inspecting#font-diagnostics) first to inspect affected 
 
 `convert` loads fonts for `.pen`, draw.io, and Mermaid files, which store layout intent rather than sizes: it lays them out again with their text measured in their own fonts before writing, so `strict` stops it before anything is written. A Mermaid flowchart (`.mmd` or `.mermaid`) is laid out as it is read, its text measured in the fonts it is drawn in.
 
-This policy does not apply to exports from the running app, or to SVG, PowerPoint, JSX, HTML, and `.fig` exports. It checks font resolution, not complete visual equivalence with Figma.
+This policy does not apply to SVG, PowerPoint, JSX, HTML, and `.fig` exports. It checks font resolution, not complete visual equivalence with Figma.
 
 ## JSX Export
 
@@ -152,7 +151,7 @@ Each collection's default mode goes in `:root`. Every other mode overrides the v
 
 `--format tailwind` puts tokens with a Tailwind v4 namespace (`--color-*`, `--spacing-*`, `--radius-*`, `--text-*`, …) in `@theme`, so `bg-primary` and `rounded-card` work, and adds a `@custom-variant` per mode, so `dark:bg-surface` follows the same condition. Import the file after `@import "tailwindcss";`. Names come from the variable's code syntax when it names a custom property (`--x` or `var(--x)`), otherwise from its name and type: `Blue/500` as a color is `--color-blue-500`.
 
-Tokens that cannot be written, such as boolean variables or a condition that is not a selector or query, are listed on stderr and left out. The command works in file mode and against the running app.
+Tokens that cannot be written, such as boolean variables or a condition that is not a selector or query, are listed on stderr and left out.
 
 ### W3C design tokens
 
@@ -260,21 +259,6 @@ Its stories render the component, and a play function clicks the control and che
 
 Stories carry `parameters.design` entries for [`@storybook/addon-designs`](https://github.com/storybookjs/addon-designs):
 
-- **Pairdraw** — when the document path is inside the current directory, an [`pairdraw://` link](../index#url-scheme) that opens the document in the desktop app and selects the variant, or its component set when another layer shares the variant's name. The scheme addresses layers by name, so a story whose variant and component names are both shared by other layers gets no link.
 - **Design** — a 2× PNG of the variant, written to `<Name>.design/` next to the story and referenced with `new URL(…, import.meta.url)`, so Vite bundles it. Copy the parameter onto the story of your own component to compare the implementation with the design. `--no-design-images` skips rendering; font substitution follows `--font-policy` as in raster export.
 
 `-o` names the output directory. A `.pairdraw-stories.json` manifest there records which document, as a path relative to the output directory, and which page generated each story and design image; commit it with the stories. An export replaces the files that a previous export of the same document generated there, including those of components since deleted or renamed; with `--page`, only that page's. It refuses, before changing anything, to overwrite any other file — a hand-written story, another document's, or a stray image. A one-page export whose file names shifted onto another page's stories asks for a full export instead. Without the manifest, existing stories count as someone else's, so remove them before exporting again. `--watch` keeps the command running and re-exports whenever the document is saved, so Storybook's hot reload follows the design; a save that cannot be read is reported and the watch continues. A missing `--page` or a `--font-policy strict` substitution still ends the command.
-
-## Live App Mode
-
-Omit the file to export from the running app:
-
-```sh
-pairdraw export -f png                       # export the selection in the active document
-pairdraw export --page "Components" -f png   # export every layer of a page
-pairdraw export --node 1:23 -f png           # export one layer, on any page
-```
-
-`--page` takes a page name and `--page-id` a page ID from `pairdraw pages`; either exports that page without switching the app to it. Add `--document-id` to export from a document other than the active one.
-
-Live app mode supports PNG, JPG, WEBP, SVG, and PDF. PowerPoint, JSX, HTML, Storybook, and `.fig` exports require a file argument. File-mode thumbnail export is not currently supported.

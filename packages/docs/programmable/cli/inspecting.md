@@ -5,7 +5,7 @@ description: Browse node trees, search by name or type, and dig into properties 
 
 # Inspecting Files
 
-The CLI lets you explore design documents without opening the editor. Every command also works on the live app — just omit the file argument.
+The CLI lets you explore design documents without opening the editor.
 
 ::: tip Install
 
@@ -34,10 +34,9 @@ Report requested font faces, available sources, substitutions, and affected laye
 ```sh
 pairdraw fonts design.fig
 pairdraw fonts design.fig --json
-pairdraw fonts --document-id tab-123 --page-id 0:1
 ```
 
-File mode checks all document pages using the CLI host's available fonts without downloading online fonts. Live mode reports the targeted app document/page, whose loaded fonts may differ from the CLI host. Faces are reported as `available`, `substituted`, or `unresolved`; JSON output includes `faithful`, `faces`, and `issues`.
+The command checks all document pages using the CLI host's available fonts without downloading online fonts. Faces are reported as `available`, `substituted`, or `unresolved`; JSON output includes `faithful`, `faces`, and `issues`.
 
 Use [export font policies](./exporting#font-substitution-policy) to warn about or reject substitutions during file-backed raster and PDF exports.
 
@@ -149,7 +148,7 @@ List all pages in the document:
 pairdraw pages design.fig
 ```
 
-Commands that work on one page — `tree`, `find`, `query`, `analyze overlaps`, `export`, `eval`, `tool call`, and the `diff` commands that compare layers — take it as `--page` with its name or `--page-id` with its ID from `pairdraw pages`, but not both. Both mean the same with a file and with the running app:
+Commands that work on one page — `tree`, `find`, `query`, `analyze overlaps`, `export`, `eval`, `tool call`, and the `diff` commands that compare layers — take it as `--page` with its name or `--page-id` with its ID from `pairdraw pages`, but not both. For example:
 
 ```sh
 pairdraw tree design.fig --page "Components"
@@ -164,18 +163,9 @@ List design variables and their collections:
 pairdraw variables design.fig
 ```
 
-## Live App Mode
+## The running app
 
-When the desktop app is running, omit the file argument — the CLI connects via RPC and operates on the live canvas:
-
-```sh
-pairdraw documents list    # list open document/page IDs
-pairdraw tree              # inspect the active live document
-pairdraw tree --document-id tab-123 --page-id 0:1
-pairdraw eval --document-id tab-123 --page-id 0:1 -c "..."
-```
-
-Use `pairdraw documents list --json` in agent workflows, then pass `--document-id` and `--page-id` explicitly instead of relying on the visible active tab/page. To open, save, switch, and close documents, undo, change settings, or call any editor tool, see [Controlling the App](/programmable/cli/app-control).
+These commands read files. To work on a document that is open in the app, see [Controlling the App](/programmable/cli/app-control).
 
 ## Lint Designs
 

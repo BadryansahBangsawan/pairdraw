@@ -101,16 +101,6 @@ A `.fig` script loads every page before it runs, which takes a while for a file 
 pairdraw eval design.fig --page "Components" -c "return figma.currentPage.children.length"
 ```
 
-## Live app mode
-
-Omit the file path to run against the currently open document in the desktop app:
-
-```sh
-pairdraw eval -c "return figma.currentPage.name"
-```
-
-The desktop app must be running with a document open.
-
 ## Output
 
 By default, non-TTY output is JSON. Use `--json` to force JSON output:
@@ -123,7 +113,7 @@ Use `--quiet` / `-q` to suppress output when only writing a file.
 
 ## The `pairdraw` API
 
-Next to `figma`, scripts get `pairdraw`: what Pairdraw adds to the Figma Plugin API, in the same style. The same global is available to the `eval` tool and the running app's automation.
+Next to `figma`, scripts get `pairdraw`: what Pairdraw adds to the Figma Plugin API, in the same style.
 
 A main component or component set can [behave as a Reka UI control](/user-guide/components#behaviours-and-preview). Bind it by its own property and slot names:
 
@@ -265,7 +255,7 @@ Common node properties are readable/writable through the proxy, including:
 - `figma.mixed`
 - `figma.util.rgb(color)`, `figma.util.rgba(color, alphaOverride?)`, and `figma.util.solidPaint(color, overrides?)` read a hex or CSS color string (`rgb()`, `hsl()`, `lab()`, `oklab()`, `oklch()`, `color(display-p3 …)`, or a name), clipped to sRGB, or an `{ r, g, b, a? }` object with channels from 0 to 1; `solidPaint` takes its color and opacity from `color` and its other properties from `overrides`, such as an existing paint
 - `figma.createImage(data)` takes a PNG, JPEG, or GIF up to 4096 pixels a side and gives Figma's `Image`: its `hash`, `getBytesAsync()`, and `getSizeAsync()`; `figma.getImageByHash(hash)` gives a stored image back
-- `figma.createImageAsync(url)` loads an `http(s)://` URL or a data URI. The desktop app fetches through its native proxy, as Figma fetches through its servers; in the browser, the image's host must allow cross-origin requests
+- `figma.createImageAsync(url)` loads an `http(s)://` URL or a data URI.
 - `figma.loadFontAsync(fontName)` loads the font so text measures and draws with it; a family named without a style loads every style it has, and a variable family its named styles too. A font that cannot load rejects with Figma's `The font "Family Style" could not be loaded`
 - As in Figma, an edit that lays text out again throws `Cannot write to node with unloaded font` until every font the text uses is loaded: `characters`, `insertCharacters`, `deleteCharacters`, `fontSize`, spacing, case, decoration, alignment, `textAutoResize`, truncation, and the matching `setRange…` methods. A new `fontName` has to be loaded too, but it replaces the text's own, so text in a missing font can take a loaded one. Paints, links, size, and transforms need no font
 - `figma.getFontFamilyVariationAxes(family)` lists a variable family's axis tags, or `null` for a static one; unlike Figma, the family has to be loaded first

@@ -1,7 +1,7 @@
 # Docs pages for the native app
 
-**Goal:** the website goes live together with the native app, so a reader finds only what that app does. **Status:** in work
-since 2026-12-26 on `rust/rewrite`. The landing and the download page were done with the redesign.
+**Goal:** the website goes live together with the native app, so a reader finds only what that app does. **Status:** done
+2026-12-26 on `rust/rewrite`. The landing and the download page were done with the redesign.
 
 Sources: ADR-002 to ADR-008 and ADR-066 (`rust/DECISIONS.md`), `menu::REMOVED` (`rust/desktop/src/menu.rs`), the shortcut
 catalogue (`rust/shared/ui-commands/src/keymap.rs`), Settings (`rust/desktop/src/shell/settings.rs`), the tools
@@ -30,13 +30,13 @@ Each gets a redirect in `packages/docs/public/_redirects`, for English and every
 
 ## Pages that change
 
-- [ ] Overview: `getting-started`, `overview/*`
-- [ ] User guide, around the app: `index`, `home`, `settings`, `windows`, `canvas-navigation`, `selection-and-manipulation`, `context-menu`, `layers-and-pages`
-- [ ] User guide, drawing: `drawing-shapes`, `text-editing`, `pen-tool`, `vector-edit`, `auto-layout`, `icons`, `photos`, `browser`, `page-snapshots`
-- [ ] User guide, systems: `components`, `variables`, `design-system`, `checking-designs`, `comments`, `playing-a-prototype`, `exporting`
-- [ ] Reference: `keyboard-shortcuts`, `figma-compatibility`, `file-format`, `node-types`, `scene-graph`, `dom-css-mapping`
-- [ ] Programmable: `index`, `coding-agents`, `mcp-server`, `web-capture`, `jsx-renderer`, `native-api`, `cli/*`, `reference/cli`
-- [ ] Translations (de, es, fr, it, pl, ru) no longer promise what is gone
+- [x] Overview: `getting-started`, `overview/*`
+- [x] User guide, around the app: `index`, `home`, `settings`, `windows`, `canvas-navigation`, `selection-and-manipulation`, `context-menu`, `layers-and-pages`
+- [x] User guide, drawing: `drawing-shapes`, `text-editing`, `pen-tool`, `vector-edit`, `auto-layout`, `icons`, `photos`, `browser`, `page-snapshots`
+- [x] User guide, systems: `components`, `variables`, `design-system`, `checking-designs`, `comments`, `playing-a-prototype`, `exporting`
+- [x] Reference: `keyboard-shortcuts`, `figma-compatibility`, `file-format`, `node-types`, `scene-graph`, `dom-css-mapping`
+- [x] Programmable: `index`, `coding-agents`, `mcp-server`, `web-capture`, `jsx-renderer`, `native-api`, `cli/*`, `reference/cli`
+- [x] Translations (de, es, fr, it, pl, ru) no longer promise what is gone
 
 ## Pages that stay
 
@@ -46,6 +46,6 @@ Each gets a redirect in `packages/docs/public/_redirects`, for English and every
 
 ## Done when
 
-- [ ] No page of the lists above names a dropped feature as present, and no link to a removed page stays
-- [ ] Every shortcut and every Settings path in the guide exists in the native app (checked by script)
-- [ ] `check:docs`, `docs:build`, `lint` and the docs tests pass
+- [x] No page of the lists above names a dropped feature as present, and no link to a removed page stays
+- [x] Every shortcut and every Settings path in the guide exists in the native app (checked by script)
+- [x] `check:docs`, `docs:build`, `lint` and the docs tests pass

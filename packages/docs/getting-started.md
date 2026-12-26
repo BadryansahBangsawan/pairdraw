@@ -1,37 +1,25 @@
 # Getting Started
 
-## Web App
-
-Pairdraw also runs in the browser, but there is no hosted copy: run the web app from a checkout as described in [Building from Source](#building-from-source), or [download the desktop app](/download).
-
-If you want to build on top of it instead of only using the default app, see the [Programmable](/programmable/) section and the [Vue SDK](/programmable/sdk/).
-
 ## Download Desktop App
 
-The [download page](/download) lists the files of the latest release for macOS, Windows and Linux, with your own system in front.
+The [download page](/download) lists the files of the latest release, with your own system in front.
 
 The macOS build is not signed or notarized yet, so macOS blocks its first launch: right-click Pairdraw in Applications and choose **Open**, or allow it in **System Settings → Privacy & Security**. Each release lists a `SHA256SUMS` file to check downloads against.
 
-To check for a newer version of the desktop app, choose **Check for Updates…** in the **Help** menu on Windows and Linux, or in the application menu on macOS. The **About** item next to it shows the installed version. Only a release build that names an update feed checks for updates, and only when you choose the item; a build from source says updates aren't set up. Pairdraw 0.22.5 names no update feed, so install the next release from the download page by hand.
+The **About** item, in the application menu on macOS, shows the installed version. Install a newer release from the download page.
 
 ## System Requirements
 
-Pairdraw renders with CanvasKit on WebGL and relies on current web platform features, so it needs a recent browser engine. The web app supports Chrome 111, Edge 111, Firefox 128, and Safari 16.4 or later; Chromium-based browsers such as Brave and Opera follow their Chrome version. The desktop app renders in the system WebView, so its floor is the operating system's engine:
-
-| Platform | Requirement                                                                                                |
-| -------- | ---------------------------------------------------------------------------------------------------------- |
-| macOS    | macOS 13 Ventura or later with the current Safari updates installed (Safari 16.4 shipped with macOS 13.3). |
-| Windows  | Windows 10 or later with the Microsoft Edge WebView2 Evergreen runtime, which updates itself.              |
-| Linux    | WebKitGTK 2.40 or later (`webkit2gtk-4.1`).                                                                |
-
-When the engine is too old, Pairdraw shows what to update instead of a blank window. If you see that notice on a system that meets the requirements, use its "Report a problem" link, which prefills the browser and engine details.
+| Platform | Requirement               |
+| -------- | ------------------------- |
+| macOS    | macOS 13 Ventura or later |
 
 ## Building from Source
 
 ### Prerequisites
 
 - [Bun](https://bun.sh/) (package manager and runtime)
-- [Rust](https://rustup.rs/) (for desktop app only)
+- [Rust](https://rustup.rs/) (for the desktop app only)
 
 ## Installation
 
@@ -47,7 +35,7 @@ bun install
 bun run dev
 ```
 
-Opens the editor at `http://localhost:1420`.
+Opens the web-based editor, whose code the Vue SDK is built from, at `http://localhost:1420`.
 
 ## Available Scripts
 
@@ -63,49 +51,14 @@ Opens the editor at `http://localhost:1420`.
 | `bun run docs:build`            | Build documentation locally (fast validation build) |
 | `bun run docs:build:production` | Build deployable documentation, including LLM files |
 
-## Desktop App (Tauri)
+## Desktop App
 
-The desktop app requires Rust and platform-specific prerequisites.
-
-### macOS
+The desktop app is written in Rust, with a Slint interface and native Skia drawing; its source is in `rust/`. It builds against a rust-skia checkout in `rust/target/skia-src`, which a fresh clone does not have.
 
 ```sh
-xcode-select --install
-cargo install tauri-cli --version "^2"
-bun run tauri dev
+cargo test --release --manifest-path rust/desktop/Cargo.toml   # Tests
+bun run generate:icons --target desktop                        # App icons, needed once
+sh rust/desktop/packaging/macos/bundle.sh <built program> <folder>
 ```
 
-### Windows
-
-1. Install [Rust](https://rustup.rs/) with `stable-msvc` toolchain:
-   ```sh
-   rustup default stable-msvc
-   ```
-2. Install [Visual Studio Build Tools](https://visualstudio.microsoft.com/visual-cpp-build-tools/) with "Desktop development with C++" workload
-3. WebView2 is pre-installed on Windows 10 (1803+) and Windows 11
-4. Run:
-   ```sh
-   bun run tauri dev
-   ```
-
-### Linux
-
-Install system dependencies (Debian/Ubuntu):
-
-```sh
-sudo apt install libwebkit2gtk-4.1-dev build-essential curl wget file \
-  libxdo-dev libssl-dev libayatana-appindicator3-dev librsvg2-dev
-```
-
-Then:
-
-```sh
-bun run tauri dev
-```
-
-### Build for Distribution
-
-```sh
-bun run tauri build                                    # Current platform
-bun run tauri build --target universal-apple-darwin    # macOS universal
-```
+The last command puts a built program into **Pairdraw Native.app** in `<folder>`, with an ad-hoc signature.

@@ -45,21 +45,14 @@ export const userGuideSidebar = (
       { text: labels.icons, link: '/user-guide/icons' },
       { text: labels.photos, link: '/user-guide/photos' },
       { text: labels.browser, link: '/user-guide/browser' },
-      { text: labels.script, link: '/user-guide/script-layers' },
-      { text: labels.snapshot, link: '/user-guide/page-snapshots' },
-      { text: labels.variations, link: '/user-guide/variations' },
-      { text: 'Slides', link: '/user-guide/slides' },
-      { text: 'Shader Mode', link: '/user-guide/shader-mode' }
+      { text: labels.snapshot, link: '/user-guide/page-snapshots' }
     ]
   },
   {
     text: labels.organizing,
     items: [
       { text: labels.layers, link: `${prefix}/user-guide/layers-and-pages` },
-      { text: labels.exporting, link: `${prefix}/user-guide/exporting` },
-      // English only until translated; locales link to the canonical page.
-      { text: labels.pairdrawCloud, link: '/user-guide/pairdraw-cloud' },
-      { text: labels.cloudStorage, link: '/user-guide/cloud-storage' }
+      { text: labels.exporting, link: `${prefix}/user-guide/exporting` }
     ]
   },
   {
@@ -72,11 +65,7 @@ export const userGuideSidebar = (
       // English only until translated; locales link to the canonical page.
       { text: labels.checkingDesigns, link: '/user-guide/checking-designs' },
       { text: 'Comments', link: '/user-guide/comments' },
-      { text: 'Statuses', link: '/user-guide/statuses' },
-      { text: 'Agent notes', link: '/user-guide/agent-notes' },
-      { text: labels.research, link: '/user-guide/research' },
-      { text: labels.prototype, link: '/user-guide/playing-a-prototype' },
-      { text: labels.plugins, link: '/user-guide/plugins' }
+      { text: labels.prototype, link: '/user-guide/playing-a-prototype' }
     ]
   }
 ]
@@ -98,26 +87,16 @@ export const programmableSidebar = (
       { text: labels.git, link: `${prefix}/programmable/cli/git` },
       { text: labels.appControl, link: '/programmable/cli/app-control' },
       { text: labels.scripting, link: `${prefix}/programmable/cli/scripting` },
-      { text: 'Headless agents', link: '/programmable/cli/agents' },
       { text: labels.jsxRenderer, link: `${prefix}/programmable/jsx-renderer` },
       { text: 'Native JavaScript APIs', link: '/programmable/native-api' },
       { text: 'Design authoring reference', link: '/reference/design-authoring' },
       { text: labels.mcpServer, link: '/programmable/mcp-server' },
-      { text: labels.aiChat, link: `${prefix}/programmable/ai-chat` },
       ...(!prefix
         ? [
             { text: 'Coding agents', link: '/programmable/coding-agents' },
-            { text: 'Coding agents in the browser', link: '/programmable/browser-agents' },
-            { text: 'Embedding the editor', link: '/programmable/embed' },
-            { text: 'Web capture', link: '/programmable/web-capture' },
-            { text: 'VS Code extension', link: '/programmable/vscode' },
-            {
-              text: 'BYOK Compatibility',
-              link: '/programmable/byok-provider-compatibility'
-            }
+            { text: 'Web capture', link: '/programmable/web-capture' }
           ]
-        : []),
-      { text: labels.collaboration, link: `${prefix}/programmable/collaboration` }
+        : [])
     ]
   }
 ]
@@ -136,8 +115,7 @@ export const referenceSidebar = (
       { text: 'Scene Graph', link: '/reference/scene-graph' },
       { text: labels.figmaMatrix, link: `${prefix}/reference/figma-compatibility` },
       ...(!prefix ? [{ text: 'DOM/CSS Mapping', link: '/reference/dom-css-mapping' }] : []),
-      { text: 'File Format', link: '/reference/file-format' },
-      { text: 'Self-hosting Cloud', link: '/reference/self-hosting-cloud' }
+      { text: 'File Format', link: '/reference/file-format' }
     ]
   }
 ]
@@ -201,37 +179,12 @@ const GROUP_PAGES: Record<
     '/user-guide/layers-and-pages',
     '/user-guide/design-system',
     '/user-guide/checking-designs',
-    '/user-guide/variations',
-    '/user-guide/slides',
-    '/user-guide/shader-mode',
-    '/user-guide/script-layers',
     '/user-guide/page-snapshots',
-    '/user-guide/browser',
-    '/user-guide/plugins'
+    '/user-guide/browser'
   ],
-  agent: [
-    '/programmable/mcp-server',
-    '/programmable/coding-agents',
-    '/programmable/browser-agents',
-    '/user-guide/agent-notes',
-    '/user-guide/research',
-    '/reference/design-authoring',
-    '/programmable/vscode',
-    '/programmable/ai-chat',
-    '/programmable/byok-provider-compatibility'
-  ],
-  prototype: [
-    '/user-guide/playing-a-prototype',
-    '/user-guide/comments',
-    '/user-guide/statuses',
-    '/programmable/collaboration'
-  ],
-  files: [
-    '/user-guide/exporting',
-    '/programmable/web-capture',
-    '/user-guide/pairdraw-cloud',
-    '/user-guide/cloud-storage'
-  ],
+  agent: ['/programmable/mcp-server', '/programmable/coding-agents', '/reference/design-authoring'],
+  prototype: ['/user-guide/playing-a-prototype', '/user-guide/comments'],
+  files: ['/user-guide/exporting', '/programmable/web-capture'],
   cli: [
     '/programmable/',
     '/reference/cli',
@@ -243,10 +196,8 @@ const GROUP_PAGES: Record<
     '/programmable/cli/git',
     '/programmable/cli/app-control',
     '/programmable/cli/scripting',
-    '/programmable/cli/agents',
     '/programmable/jsx-renderer',
-    '/programmable/native-api',
-    '/programmable/embed'
+    '/programmable/native-api'
   ],
   compare: [
     '/overview/comparison',

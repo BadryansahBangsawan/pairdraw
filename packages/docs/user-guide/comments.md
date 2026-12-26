@@ -1,18 +1,24 @@
 ---
 title: Comments
-description: Leave comments pinned to the canvas, reply, resolve, and hand a marked area to an agent.
+description: Leave comments pinned to the canvas, reply, resolve, and mark a note for an agent.
 ---
 
 # Comments
 
-Comments are threads pinned to the canvas and saved in the document, so they travel with the file and are
-readable by scripts, the AI chat, and MCP clients.
+Comments are threads pinned to the canvas and saved in the document, so they travel with the file.
 
 ## Leave a comment
 
-Choose the **Comment** tool (<kbd>C</kbd>) and click the canvas to pin a thread, or drag a ring around an
-area. Write the comment and send it. The left sidebar becomes the comments list while the tool is active, with
-the document's threads; **Only current page** narrows the list.
+Choose the **Comment** tool (<kbd>C</kbd>) and click the canvas to pin a note, or drag a ring around an
+area. Write the note and press <kbd>Enter</kbd>; <kbd>Shift</kbd> + <kbd>Enter</kbd> starts a new line. While
+the tool is active, the right panel lists the document's **Notes**. <kbd>⇧</kbd><kbd>C</kbd> shows or hides
+comment pins.
+
+## Note for agent
+
+Select one layer and choose **Note for agent** in the bar at the selection or in the canvas menu to start a
+note on it. **For which agent** on a note picks **No agent**, **Claude Code**, **Codex**, **Gemini**,
+**Cursor**, or **omp**, and changing it on an open note reassigns it.
 
 ## Read and reply
 
@@ -20,14 +26,6 @@ Each thread shows its replies and who wrote them. **Reply** adds to the thread; 
 open list until **Show resolved comments** is on; **Reopen** puts it back. A comment can be deleted with its
 replies, after a confirmation. **Go to comment** brings its layer and spot into view.
 
-**Filter and sort** narrows the list: only the current page, only your threads, resolved comments, and newest
-or oldest first. **Search comments** finds threads by their text.
-
-## Fix with agent
-
-A thread on a marked area offers **Fix with agent**: the area, the layers inside it, and a crop of the area go
-to the active agent, which changes what is circled, replies to the thread, and resolves it.
-**Apply open comments with AI** sends the open threads together.
-
-Comments can be left on the canvas, beside layers, and in a board's research notes; the
-[AI chat guide](/programmable/ai-chat) covers the agent side.
+The list's **Open**, **For agents**, and **Done** filters and **Filter and sort** narrow it: only the current
+page, only your threads, resolved comments, and newest or oldest first. **Search comments** finds threads by
+their text.

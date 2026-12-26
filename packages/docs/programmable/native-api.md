@@ -5,7 +5,7 @@ description: Find Pairdraw's public document, editor, layout, and design-authori
 
 # Native JavaScript APIs
 
-Pairdraw's native APIs are the ordinary JavaScript libraries used by the editor itself. There is no separate RPC-style authoring language or parallel agent implementation.
+Pairdraw publishes ordinary JavaScript libraries for documents, editing, layout, and design authoring.
 
 | Responsibility | Public entry point | Start here |
 | --- | --- | --- |
@@ -24,6 +24,6 @@ Graph operations are low-level document mutations. They do not automatically con
 
 ## Agent access
 
-Library imports, agent tools, and the `eval` scripting environment are distinct entry points. The installed execution environment determines which objects and functions an agent can access. Do not assume `graph`, `editor`, or arbitrary package imports are available in `eval` simply because those APIs exist in the library. Existing Figma-compatible scripting remains supported.
+Library imports and agent tools are distinct entry points. An agent connected to the app works through its [MCP tools](./mcp-server), not through package imports.
 
-Shared authoring guidance is maintained in Core and composed into chat/codegen prompts and the installable skill. Examples belong with their implementation and should be exercised against the public API.
+Shared authoring guidance is maintained in Core and composed into codegen prompts and the installable skill. Examples belong with their implementation and should be exercised against the public API.

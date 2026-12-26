@@ -6,6 +6,7 @@ description: Drawing vector paths with bezier curves using the pen tool in Paird
 # Pen Tool
 
 The pen tool creates vector paths using a vector network data model, compatible with Figma's .fig format.
+
 ## Activating
 
 Press <kbd>P</kbd> to activate the pen tool.
@@ -20,11 +21,11 @@ Click multiple points to build a path segment by segment. A preview line extends
 
 ## Closing a Path
 
-Click on the **first point** of the path to close it into a loop. Closed paths can be filled.
+Click on the **first point** of the path to close it into a loop. Closed paths can be filled. The Move tool comes back.
 
 ## Open Paths
 
-Press <kbd>Escape</kbd> to commit the current path as an open path. Open paths render as strokes only — they're not filled.
+Press <kbd>Enter</kbd> or <kbd>Escape</kbd> to commit the current path as an open path. Switching to another tool also finishes it. Open paths are not filled.
 
 ## Vector Networks
 
@@ -32,7 +33,7 @@ Paths in Pairdraw use vector networks — a more flexible model than simple poin
 
 ## Pencil
 
-Press <kbd>⇧</kbd><kbd>P</kbd>, or pick Pencil from the pen tool's menu in the toolbar, to draw freehand. Each stroke becomes its own vector layer, smoothed into curves you can edit like any other path, and the pencil stays active for the next stroke.
+Press <kbd>⇧</kbd><kbd>P</kbd>, or pick Pencil from the Pen tool's menu in the dock, to draw freehand. Each stroke becomes its own vector layer, smoothed into curves you can edit like any other path, and the pencil stays active for the next stroke.
 
 - Zoom in to keep more detail: the curve follows your stroke to within a few screen pixels.
 - Hold <kbd>Shift</kbd> to draw straight, horizontally or vertically, from where you pressed it.
@@ -46,10 +47,10 @@ Press <kbd>⇧</kbd><kbd>P</kbd>, or pick Pencil from the pen tool's menu in the
 |--------|-----|-----------------|
 | Pen tool | <kbd>P</kbd> | <kbd>P</kbd> |
 | Pencil | <kbd>⇧</kbd><kbd>P</kbd> | <kbd>Shift</kbd>+<kbd>P</kbd> |
-| Commit open path | <kbd>Escape</kbd> | Escape |
+| Commit open path | <kbd>Enter</kbd> or <kbd>Escape</kbd> | <kbd>Enter</kbd> or <kbd>Escape</kbd> |
 
 ## Tips
 
-- The preview line always starts from the last placed point — it won't jump to (0,0).
+- While you drag, hold <kbd>⌘</kbd>/<kbd>Ctrl</kbd> to keep the handles in one line, or <kbd>Option</kbd>/<kbd>Alt</kbd> to move one handle alone.
 - Drag longer when placing a curve point to make the curve wider.
 - After creating a path, use the properties panel to adjust its fill, stroke, and effects.

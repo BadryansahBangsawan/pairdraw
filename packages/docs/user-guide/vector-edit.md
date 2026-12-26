@@ -5,13 +5,13 @@ description: 'How to edit vector path geometry: anchors, bezier handles, modifie
 
 # Vector Object Editing
 
-Vector Object Editing mode lets you change a curve's **geometry**: anchor positions, segment shape, and bezier handles.  
+Vector Object Editing mode lets you change a curve's **geometry**: anchor positions, segment shape, and bezier handles.
 In this mode, you edit the path itself, not standard object transforms.
 
 ## Entering the Mode
 
-- Select a vector object with the Select tool.
-- **Double-click the curve**.
+- Select a vector object with the Move tool.
+- **Double-click the curve**, or press <kbd>Enter</kbd>.
 
 This activates geometry editing for the selected vector.
 
@@ -19,7 +19,7 @@ This activates geometry editing for the selected vector.
 
 - Press <kbd>Escape</kbd>.
 - Click empty space on the canvas.
-- Or switch to another editing context.
+- Or switch to another tool.
 
 ## What Changes in This Mode
 
@@ -79,9 +79,9 @@ This activates geometry editing for the selected vector.
 - **Cut tool:** press <kbd>X</kbd>, then click a segment to cut it there, or click a point to separate the segments that meet at it. Curves keep their shape, and a closed shape that is cut stops filling. Press <kbd>X</kbd> again, <kbd>Escape</kbd>, or another tool key to put it down.
 - **Smooth or corner:** double-click a corner point to give it handles along the line between its neighbours, and double-click a smooth point to remove its handles.
 - **Straighten:** <kbd>Cmd</kbd>/<kbd>Ctrl</kbd> + double-click a curved segment to remove both of its handles.
-- **Join:** select two end points and press <kbd>Cmd</kbd>/<kbd>Ctrl</kbd> + <kbd>J</kbd>. Points in the same place become one point; points apart are joined by a straight segment. Joining the two ends of one path closes and fills it. While a path is being edited, this shortcut joins points instead of opening the chat.
+- **Join:** select two end points and press <kbd>Cmd</kbd>/<kbd>Ctrl</kbd> + <kbd>J</kbd>. Points in the same place become one point; points apart are joined by a straight segment. Joining the two ends of one path closes and fills it.
 - **Duplicate:** hold <kbd>Option</kbd>/<kbd>Alt</kbd> and drag selected points or segments to drag a copy. A single point's copy stays joined to it, so the drag extends the path.
-- **Nudge:** the arrow keys move the selected points by the nudge distance set in Settings → Editor, and <kbd>Shift</kbd> + arrow by the large nudge distance.
+- **Nudge:** the arrow keys move the selected points by the distance set in **Settings → Canvas → Arrow keys**, and <kbd>Shift</kbd> + arrow by the distance set for Shift.
 - **Bend:** <kbd>Cmd</kbd>/<kbd>Ctrl</kbd> + drag a segment to bend it so the place you grabbed follows the pointer. A smooth end point stays smooth and its other handle turns with it. Add <kbd>Option</kbd>/<kbd>Alt</kbd> to leave the handles of the neighbouring segments where they are; the end points then become corners.
 
 ## Transform Selected Points

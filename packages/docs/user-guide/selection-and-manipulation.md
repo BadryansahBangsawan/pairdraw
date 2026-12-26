@@ -6,16 +6,16 @@ description: Selecting, moving, resizing, rotating, duplicating, and organizing 
 # Selection & Manipulation
 
 Select objects to move, resize, rotate, duplicate, and organize them on the canvas.
+
 ## Selecting
 
-- **Click** a node to select it (deselects everything else). As in Figma, a click inside a top-level frame selects that frame's direct child, such as a nested frame or a group, rather than the deepest layer; click a top-level frame by its title, anywhere when it is empty, or by its gaps and padding when it has auto layout
-- **Hover** an auto layout frame to see its direct children outlined with dotted lines; while a single layer is selected, the border of its auto layout parent is dotted
-- **Double-click** to go one level deeper, or click again inside a selected frame, component, or instance; once a layer is selected, clicks reach its siblings and cousins directly
-- <kbd>⌘</kbd> + click (<kbd>Ctrl</kbd> + click on Windows and Linux) selects the deepest layer under the cursor; holding <kbd>⌘</kbd> highlights that layer before you click
-- <kbd>Shift</kbd> + click to add or remove a node from the current selection. A layer and its own parent or child are never selected together, so Shift-clicking one replaces the other
+- **Click** a node to select it (deselects everything else). A click inside a top-level frame selects that frame's direct child, such as a nested frame or a group, rather than the deepest layer; click a top-level frame by its title, anywhere when it is empty, or by its gaps and padding when it has auto layout
+- **Double-click** to go one level deeper, or click again inside a selected frame, component, or instance
+- <kbd>⌘</kbd> + click (<kbd>Ctrl</kbd> + click on Windows and Linux) selects the deepest layer under the cursor
+- <kbd>Shift</kbd> + click to add or remove a node from the current selection
 - **Double-click a frame's or component's name** above it on the canvas to rename it in place
 - **Marquee drag** — drag on empty canvas to draw a selection rectangle; intersecting nodes are selected on release. Started inside a top-level frame without auto layout or a section, it selects that container's layers; from the page, a frame or section that holds layers is selected only when fully enclosed
-- <kbd>⌘</kbd> + drag (<kbd>Ctrl</kbd> + drag on Windows and Linux) draws a marquee that selects the deepest nested layers it touches. It starts where a plain marquee does, on empty canvas or the empty background of a top-level frame or a section; from a layer, or the background of a nested frame, component, or instance, <kbd>⌘</kbd> + drag selects that layer and moves it. Press or release <kbd>⌘</kbd> mid-drag to switch between the deep and the plain marquee
+- <kbd>⌘</kbd> + drag (<kbd>Ctrl</kbd> + drag on Windows and Linux) draws a marquee that selects the deepest nested layers it touches
 - <kbd>⌘</kbd><kbd>A</kbd> — select all nodes on the current page
 - <kbd>Enter</kbd> — select the children of the selected layers; on a vector it edits the path and on text it edits the text
 - <kbd>Shift</kbd> + <kbd>Enter</kbd> or <kbd>\\</kbd> — select the parent of the selected layers
@@ -28,7 +28,7 @@ Select objects to move, resize, rotate, duplicate, and organize them on the canv
 - **Arrow keys** — nudge selected nodes by the small nudge, 1 px unless changed
 - <kbd>Shift</kbd> + arrow keys — nudge by the big nudge, 10 px unless changed
 
-Set both distances under **Settings → Editor → Nudge**.
+Set both distances under **Settings → Canvas → Arrow keys**.
 
 ## Resizing
 
@@ -38,19 +38,17 @@ Selected nodes show 8 resize handles (4 corners + 4 edge midpoints). Drag any ha
 
 ## Scale Tool
 
-Press <kbd>K</kbd>, or pick **Scale** from the Move tool's toolbar menu, to scale layers with everything in them: text sizes, strokes, effects, corner radii, and auto layout spacing grow and shrink with the layer, as with Figma's Scale tool. Drag a selection handle to scale from the opposite side, or hold <kbd>Option</kbd>/<kbd>Alt</kbd> to scale from the center; several selected layers scale together around their joint bounds.
+Press <kbd>K</kbd>, or pick **Scale** from the Move tool's menu in the dock, to scale layers with everything in them: text sizes, strokes, effects, corner radii, and auto layout spacing grow and shrink with the layer.
 
-While the Scale tool is on, the Design panel shows the selection's width and height, a scale factor, and an anchor grid. Typing a width or height scales the selection proportionally to it; the factor takes `2`, `2x`, or `200%`. The anchor grid picks the point that stays in place. Each scale is one undo step.
+While the Scale tool is on, the properties panel shows the selection's width and height, a scale factor, and an anchor grid. Typing a width or height scales the selection proportionally to it; the factor takes `2`, `2x`, or `200%`. The anchor grid picks the point that stays in place. Each scale is one undo step.
 
 ## Moving into and out of frames
 
-A dragged node lands in the frame under the cursor when you release it, however little of it is inside, and leaves its frame as soon as the cursor does. Groups and locked frames never take dropped nodes, and a component set takes back only its own variants; a node inside a group stays in it unless you drop it on a different frame, and the group resizes to fit what it holds. A group whose last node leaves is removed. Pressing inside a selected frame, group, or component set drags it rather than the node under the cursor.
+A dragged node lands in the frame under the cursor when you release it, and leaves its frame when you drop it outside.
 
 - <kbd>Shift</kbd> + drag — lock the move to one axis
 - Hold <kbd>Space</kbd> while dragging — keep the nodes in their current parents
 - <kbd>⌃</kbd> + drag (<kbd>Ctrl</kbd> + drag on Windows and Linux) — turn off snapping; dropped into an auto-layout frame, the node is positioned absolutely
-
-Locked nodes in a selection stay where they are when the rest of it moves.
 
 ## Rotating
 
@@ -93,10 +91,10 @@ Move selected nodes to a different page via the [context menu](./context-menu). 
 
 With several layers selected, the properties panel shows what they have in common and reads **Mixed** where they differ; an edit changes all of them in one undo step.
 
-- **Layout** shows their sizes, text resizing when text is selected, flow when every layer is a frame, and clip content for the frames among them. When the layers form one row or column, **Spacing** shows the gap between them; typing a value spaces them evenly from the first layer.
-- **Typography** appears whenever text is selected and changes only the text.
-- **Stroke** shows the stroke of the layers that have one; editing it strokes every selected layer.
-- **Selection colors** lists every fill and stroke colour in the selection, including inside frames and groups, most used first. Changing one recolours it everywhere it is used.
+- When the layers form one row or column, **Spacing** shows the gap between them; typing a value spaces them evenly from the first layer.
+- **Selection colors** lists the colors used in the selection. Changing one recolors it everywhere it is used in the selection.
+
+With several layers selected, a bar at the selection has buttons to align them and **Tidy up**.
 
 ## Sections
 

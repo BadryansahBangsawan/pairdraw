@@ -9,10 +9,11 @@
 mod system;
 
 use std::cell::RefCell;
+use std::mem::ManuallyDrop;
 use std::rc::{Rc, Weak};
 
 use skia_safe::gpu::{self, DirectContext};
-use skia_safe::{AlphaType, ColorType, ImageInfo, Surface};
+use skia_safe::{AlphaType, ColorType, ConditionallySend as _, ImageInfo, Surface};
 use slint::wgpu_30::wgpu;
 
 /// Asks for the canvas on the processor when it is `cpu`.
@@ -36,8 +37,22 @@ pub struct Context {
 impl Drop for Context {
     fn drop(&mut self) {
         // Scenes a pane keeps can outlive the window; what they hold goes now, while the device is still there.
-        self.skia.get_mut().release_resources_and_abandon();
+        let skia = self.skia.get_mut();
+        skia.release_resources_and_abandon();
+        // Such a scene still holds the context, whose end calls the system's graphics library once more.
+        OUTLIVED.with(|outlived| {
+            let mut outlived = outlived.borrow_mut();
+            outlived.retain(|(skia, _)| !skia.can_send());
+            outlived.push((skia.clone(), self.device.clone()));
+        });
     }
+}
+
+thread_local! {
+    /// Contexts a scene may still hold, each with its device. The end of the thread does not drop them, as the scenes
+    /// may go after them.
+    static OUTLIVED: ManuallyDrop<RefCell<Vec<(DirectContext, wgpu::Device)>>> =
+        const { ManuallyDrop::new(RefCell::new(Vec::new())) };
 }
 
 thread_local! {

@@ -1134,3 +1134,15 @@ ADR that supersedes the old one; old ADRs stay. Evidence lives in `rust/research
   commit. The reader may take 1 GB; a file that needs more is refused ("Too big for a tab"), as `nuxtui.fig`
   (86 MB) is. Text without saved outlines is drawn in Inter, without list markers, ellipsis, OpenType features
   or right-to-left layout.
+
+## ADR-071: a connector's route is saved whole
+
+- Status: Accepted, 2026-12-26 (decided by the agent under the owner's standing delegation)
+- Context: a `.fig` is saved by patching the record of each changed layer with the fields that differ from the
+  document before the edit. For a connector that document may already hold a new route: that of the drag before
+  the drop, or of a connector routed as its page opened. The web app then writes one part of the route and
+  leaves an old one beside it, and the reopened file draws the line somewhere else.
+- Decision: when one part of a connector's route changed, the patch holds all of it (`ROUTE_FIELDS` in
+  `core-editor/src/e9/fig_patch.rs`), size and transform included (`fig-graph/src/export/generated.rs`).
+- Consequences: the bytes of such a save differ from the web app's on purpose. A route whose box and bends
+  come out the same as before is still not written.

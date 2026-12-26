@@ -79,6 +79,28 @@ with the fixes:
   place, `policy::is_selection_scope_call`. An old tool name in the disabled list switches off the
   action that replaced it (`policy::MERGED_TOOLS`). A read may take 20 s, an edit 120 s. The agent's
   selection and the person's are one.
+- **After an edit.** Instances follow their component and connectors stay routed once an edit is over
+  (`core-editor/src/follow.rs`, `Editor::follow_edits`), as the web app does in a microtask. In the desktop
+  app every path that edits, saves, draws or undoes reaches `App::catch_up`; one that does not saves an
+  old route. A connector's route is saved whole (ADR-071). `desktop/tests/save_parts.rs` with the fixture
+  `parity/fixtures/save-parts.fig` compares what a save keeps with the web app.
+- **draw.io.** A page that cannot be read fails the whole read (`e9::read_drawio_document`), and every
+  file goes through `read_draw_io_bytes`, so an exported `.drawio.svg` or `.drawio.png` opens too.
+- **Big `.pen` files.** `will_change_node` copies a layer only for an observer that takes the copy.
+  20,000 layers load in 3.2 s instead of 231 s. The CLI still needs 4.7 s for `info` where the web app
+  needs 0.5: each layer passes through marker JSON twice.
+- **Quitting.** The app ends with `desktop::end::end_process`, never with `std::process::exit` or a
+  return from `main`: their C++ destructors crash a thread that still uses Skia
+  (`desktop/tests/quit.rs`).
+- **Recordings.** `sh rust/tools/recordings.sh check` fails when an input is missing from its recording
+  or a function never succeeds in it; run it after `check-shared.sh` and before the gates.
+  `tools/recordings-exceptions.txt` holds the exceptions with their reasons. One `cases.jsonl` stays under
+  512 MB, the longest string node reads. `sg-features-inputs-rs` (426 cases) and `fig-graph-inputs-rs`
+  (1588) hold the rest of their sister crates' inputs for that reason. Both match every case; their gates
+  fail, because their port is the sister crate's file and because of one ill-formed or impossible held-out
+  input each. `design-jsx-graph-rs` differs in 8 of 1628 cases, the key order of a colour that only the
+  inputs hold.
+- **Time zone.** The flows are recorded and run at +09:00, whatever the Mac's zone is.
 - **Files the CLI writes.** `fsx::write_file_atomic` follows a link and keeps the file's mode.
 - **What the Rust CLI lacks.** `analyze` as text, `lint --rule`, `design-memory`, parts of `check`,
   `diff`, `tokens --project`, `import --tailwind`, Tailwind in `export html`, every command on the
@@ -86,7 +108,8 @@ with the fixes:
   passes (809 of 809) without them.
 - **Known differences.** One text layer of the audit (`text-7.2`, at most 34 levels), the script tables of
   Thai, Devanagari, Arabic, Hebrew, Hangul and Han in `core-font-host/src/prepare.rs`, the wording of
-  a JSON error in a damaged `.pen`, and the renderer's caches, which have no limit yet.
+  a JSON error in a damaged `.pen`, a draw.io label with a lone surrogate (its y is 18, the web app's 21),
+  and the renderer's caches, which have no limit yet.
 
 ## State on 2026-12-24 (milestone 4 built, waiting for the owner)
 
@@ -643,8 +666,8 @@ been written, and nothing is wired or enabled.
 
 | Crate | Unit | In Rust | Still TS | Evidence |
 |---|---|---|---|---|
-| `schema-runtime-rs` | `packages/kiwi/src/schema-runtime/` | `parseSchema`, `encodeBinarySchema`, `quote`, `findDefinition`, `findField`, `validateSchema`, `expectFieldNumber`, `expectEnumValue` (port in `shared/kiwi-text-schema`; `index.cjs` block hand-written, re-append after a refresh) | decoder (in Rust through `kiwi-decode-rs`); `ByteBuffer`, `compileSchemaRuntime` (returns functions; its tables are proven by `kiwi-decode-rs`), `error` | `diff` 1912/1912; `gate` passed with no escape hatch; held-out 270 inputs (seed 479720260) |
-| `kiwi-decode-rs` | `rust/parity/kiwi/decode.ts` (own root, a data-only seam over the unchanged TS decoder) | `decodeSchema`, `decodeMessage` (with `decodeWhole` of each header-decoded part): `ByteBuffer`, `decodeBinarySchema`, the compiled decoder, in `shared/kiwi`; ops `schemaTables` (compiled tables) and `pageManifest` (`extractFigPageManifest`), hand-written in `index.cjs` | — | 2356/2356; two gate runs passed; `cases.jsonl` and `inputs.jsonl` are `.gz`; `--dyn` wire patch; inputs from `parity/kiwi/build-inputs.ts` plus the kiwi tests' decoder calls caught by `capture-preload.ts` |
+| `schema-runtime-rs` | `packages/kiwi/src/schema-runtime/` | `parseSchema`, `encodeBinarySchema`, `quote`, `findDefinition`, `findField`, `validateSchema`, `expectFieldNumber`, `expectEnumValue` (port in `shared/kiwi-text-schema`; `index.cjs` block hand-written, re-append after a refresh) | decoder (in Rust through `kiwi-decode-rs`); `ByteBuffer`, `compileSchemaRuntime` (returns functions; its tables are proven by `kiwi-decode-rs`), `error` | `diff` 1918/1918; `gate` passed with no escape hatch; held-out 270 inputs (seed 479720260) |
+| `kiwi-decode-rs` | `rust/parity/kiwi/decode.ts` (own root, a data-only seam over the unchanged TS decoder) | `decodeSchema`, `decodeMessage` (with `decodeWhole` of each header-decoded part): `ByteBuffer`, `decodeBinarySchema`, the compiled decoder, in `shared/kiwi`; ops `schemaTables` (compiled tables) and `pageManifest` (`extractFigPageManifest`), hand-written in `index.cjs` | — | 5409/5409; two gate runs passed; `cases.jsonl` and `inputs.jsonl` are `.gz`; `--dyn` wire patch; inputs from `parity/kiwi/build-inputs.ts` plus the kiwi tests' decoder calls caught by `capture-preload.ts` |
 | `order-keys-rs` | `scene-graph/src/order-keys.ts` | `compareOrderKeys`, `fractionalPosition`, `orderKeyBetween`, `hasOrderKeyBetween` | none (`siblingOrderKeys` through `sg-sibling-keys-rs`) | 1757/1757; gate passed; order-key code in `shared/sg-order-keys` |
 | `font-style-rs` | `scene-graph/src/font-style.ts` | 9 exports (`parseFontStyle`, `styleToWeight`, ...) | `FONT_WEIGHT_NAMES` constant | 1825/1825; gate passed; thin napi layer over `shared/sg-font-style` |
 | `variant-name-rs` | `scene-graph/src/variant-name.ts` | `parseVariantName`, `buildVariantName` | none | 411/411; gate passed |
@@ -666,9 +689,9 @@ been written, and nothing is wired or enabled.
 | `paints-rs` | `pen/src/paints.ts` | `mapBlendMode`, `strokeFields` | `convertPaints`, `applyStroke` | 1466/1466; gate passed; open difference below |
 | `style-rs` | `drawio/src/style.ts` | all exports | none | 977/977; gate passed |
 | `embedded-rs` | `drawio/src/embedded.ts` | all but `drawioRoot` | none (`drawioRoot` through `drawio-root-rs`) | 231/231; gate passed |
-| `estree-rs` | `emit/src/estree.ts` | node builders, `fill`, `printModule`, `printExpression`, `parseModule`, `parseExpression`, `parseType` (on `shared/emit`, `shared/esrap`, `shared/acorn`; `index.cjs` parse block hand-written) | `OMIT` is a JS symbol no input can hold | 3699/3699; gate passed |
+| `estree-rs` | `emit/src/estree.ts` | node builders, `fill`, `printModule`, `printExpression`, `parseModule`, `parseExpression`, `parseType` (on `shared/emit`, `shared/esrap`, `shared/acorn`; `index.cjs` parse block hand-written) | `OMIT` is a JS symbol no input can hold | 3850/3850; gate passed |
 | `emit-jsx-rs` | `emit/src/jsx.ts` | JSX node builders, `printJSX`, `printModule` (on `shared/emit` and `shared/esrap`) | — | 2850/2850; gate passed; recording is `cases.jsonl.gz` (ADR-023) |
-| `dom-css-react-rs` | `dom-css/src/export/components/react/` | bridged exports (on `shared/emit`) | `reactComponent`, `NUMBER_STATE`, `reactImport` (acorn/esrap) | 1057/1057; gate passed |
+| `dom-css-react-rs` | `dom-css/src/export/components/react/` | bridged exports (on `shared/emit`) | `reactComponent`, `NUMBER_STATE`, `reactImport` (acorn/esrap) | 1772/1772; gate passed |
 | `emit-vue-rs` | `emit/src/vue.ts` | helpers, `printTemplate`, `componentElements`, `printComponent` (on `shared/emit` and `shared/esrap`) | — | 2363/2363; gate passed |
 | `design-jsx-definitions-rs` | `design-jsx/src/definitions.ts` | all exports | none | 604/604; gate passed |
 | `design-jsx-effects-rs` | `design-jsx/src/effects.ts` | all 7 exports (shadows and `noise` on `shared/sg-color`) | none | 1100/1100; gate passed; `?raw` loader and `--conditions=bun`; `--dyn` wire patch |
@@ -678,23 +701,23 @@ been written, and nothing is wired or enabled.
 | `design-jsx-variables-rs` | `design-jsx/src/variables/` | pure helpers; `isVariableInput` in `shared/design-jsx/src/variable_input.rs` (driver op in `design-jsx-extra-ops-rs`; a handle is a Rust value) | `graph.ts` (SceneGraph, as `design-jsx-graph-rs` ops) | 31/31; gate passed; held-out tried nothing new |
 | `design-jsx-overrides-rs` | `design-jsx/src/overrides/` | pure helpers and `fillFromValue` | builders that take a `SceneNode` or a callback; `applyEffectOverrides` also needs `parseCSSShadows` (not in `shared/sg-css`) | 452/452 (record and diff with `TZ=Asia/Jakarta`: three pre-1900 Date cases); gate passed; `?raw` loader and `--conditions=bun`; `--dyn` wire patch |
 | `design-jsx-props-overrides-rs` | `design-jsx/src/props-overrides.ts` | `normalizeStyleProps` | `applySizeOverrides`, `shapeOverrides`, `propsToOverrides` (`SceneNode`) | 234/234; gate passed; `?raw` loader and `--conditions=bun`; `--dyn` wire patch |
-| `css-rs` | `dom-css/src/runtime/css/` | bridged exports | per bridge | 2041/2041; gate passed |
+| `css-rs` | `dom-css/src/runtime/css/` | bridged exports | per bridge | 2219/2219; gate passed |
 | `dom-css-states-rs` | `dom-css/src/behaviours/states/` | bridged exports | per bridge | 783/783; gate passed |
 | `dom-css-behaviours-rs` | `dom-css/src/behaviours/` | bridged exports (`controlRoles` returns a `Map`: wire patch) | per bridge | 724/724; gate passed |
 | `dom-css-tokens-rs` | `dom-css/src/tokens/` | 11 exports | `parseFeatureCondition`, `modeConditionName`, `readCustomProperties`, `modeConditionKey` (css-tree 3.2.1; kept by the lane with `--keep`, owner to confirm) | 2698/2698; gate passed |
 | `node-classification-rs` | `fig/src/node-classification.ts` | bridged exports | per bridge | 474/474; gate passed |
 | `source-metadata-rs` | `fig/src/source-metadata.ts` | bridged exports (wire patch) | per bridge | 302/302; gate passed |
 | `thumbnail-rs` | `fig/src/thumbnail.ts` | bridged exports | per bridge | 287/287; gate passed |
-| `fig-path-rs` | `fig/src/node-change/path/` | bridged exports (wire patch) | per bridge | 1163/1163; gate passed |
-| `fig-component-rs` | `fig/src/document/component/` | bridged exports (wire patch) | per bridge | 408/408; gate passed; held-out tried nothing new |
-| `fig-fonts-rs` | `fig/src/fonts.ts` | bridged exports (wire patch) | per bridge | 614/614; gate passed |
-| `fig-vector-rs` | `fig/src/node-change/vector/` | bridged exports (wire patch) | none (`resolveVectorStyleOverrideFills`, `resolveGeometryPaths` through `fig-vector-fills-rs`) | 1977/1977; gate passed; vector code in `shared/fig-vector` |
+| `fig-path-rs` | `fig/src/node-change/path/` | bridged exports (wire patch) | per bridge | 1925/1925; gate passed |
+| `fig-component-rs` | `fig/src/document/component/` | bridged exports (wire patch) | per bridge | 606/606; gate passed; held-out tried nothing new |
+| `fig-fonts-rs` | `fig/src/fonts.ts` | bridged exports (wire patch) | per bridge | 662/662; gate passed |
+| `fig-vector-rs` | `fig/src/node-change/vector/` | bridged exports (wire patch) | none (`resolveVectorStyleOverrideFills`, `resolveGeometryPaths` through `fig-vector-fills-rs`) | 2175/2175; gate passed; vector code in `shared/fig-vector` |
 | `fig-style-rs` | `fig/src/node-change/style/` | bridged exports | `importStyleRuns` (not started: needs `fig-font-rs` helpers in a shared crate and `textRunVariableBindings`); `resolveStyleOverrideFills` lives in `vector/geometry.ts` and runs through `fig-style-fills-rs` | 95/95; gate passed; held-out tried nothing new; needs the `?raw` loader |
-| `fig-text-rs` | `fig/src/node-change/text/` | bridged exports | `importStyleRuns` (`--keep`: calls `convertFills`, text values, variable bindings) | 1199/1199; gate passed; needs the `?raw` loader |
+| `fig-text-rs` | `fig/src/node-change/text/` | bridged exports | `importStyleRuns` (`--keep`: calls `convertFills`, text values, variable bindings) | 5949/5949; gate passed; needs the `?raw` loader |
 | `sg-gradient-rs` | `scene-graph/src/gradient.ts` | bridged exports | `defaultMeshGrid`, `resampleMeshPoints` (`--keep`: generated grid sizes made an 80 MB recording) | 2476/2476; gate passed; thin napi layer over `shared/sg-gradient` |
 | `sg-effects-rs` | `scene-graph/src/effects.ts` | bridged exports | per bridge | 623/623; gate passed |
 | `sg-clipping-rs` | `scene-graph/src/clipping.ts` | bridged exports | per bridge | 564/564; gate passed |
-| `sg-css-rs` | `scene-graph/src/css/` | all 16 function exports | none | 3893/3893; gate passed; a thin layer over `shared/sg-css` (postcss-value-parser; culori and fdlibm `cbrt` from `shared/culori`) |
+| `sg-css-rs` | `scene-graph/src/css/` | all 16 function exports | none | 3996/3996; gate passed; a thin layer over `shared/sg-css` (postcss-value-parser; culori and fdlibm `cbrt` from `shared/culori`) |
 | `sg-color-rs` | `scene-graph/src/color/` | 32 exports | 9 okhcl/node functions (`SceneNode`); `fitIntoProfile` is in Rust through `sg-color-fit-rs` | 8043/8043; gate passed; thin napi layer over `shared/sg-color` |
 | `sg-parse-path-rs` | `scene-graph/src/parse-path.ts` | `parseSVGPath`, `parseSVGPathData`, `parsePluginVectorPath` | none | 1690/1690; gate passed; a thin layer over `shared/sg-parse-path` (on `shared/svgpath`) |
 | `read-rs` | `drawio/src/read.ts` | `parseDrawIOFile` (on `shared/xmldom`, `shared/fflate`) | none (`readDrawIORoot` through `drawio-root-rs`) | 511/511; gate passed; reader in `shared/drawio-read` |
@@ -715,10 +738,10 @@ been written, and nothing is wired or enabled.
 | `pen-graph-rs` | `rust/parity/pen/graph.ts` (own root) | `runPenScript`, chained with `instanceOps` and S3's `variableOps`: `parsePen`, `readPen`, `writePen` (on `shared/pen`) | `readPen`'s `fonts` and `imports` options, `createLibraryRoots`, writing components resolved through imports (no recorded script reaches them) | 1678/1678 (969 parse scripts, 690 read scripts, 7 instance-op scripts on a read graph, broken-JSON, surrogate and CJK inputs); three gate runs passed; gate needs `--node-arg=--conditions=bun`, the tsx loader and the ids hook (`rust/parity/ids/load.mjs`, see the crate README); `cases.jsonl` (43.8 MB) is not packed |
 | `sg-color-fit-rs` | `rust/parity/scene-graph/color-fit.ts` (own root: plain culori color objects) | `fitColorIntoProfile` (`fitIntoProfile`) | — | 389/389; gate passed; object-marker wire patch |
 | `core-gradient-css-rs` | `rust/parity/core/gradient.ts` (own root: wires core's `parseToolColor`) | `parseCSSGradientFill` (`gradientFillFromCSS`) on `shared/core-tool-color` and `shared/sg-gradient` | — | 359/359; gate passed; `--conditions=bun`; object-marker wire patch |
-| `fig-rs` | `kiwi/src/fig/` | pure parts (on `shared/fflate`) | per bridge | 4421/4421; gate passed; `?raw` loader; wire patch; decodes through `shared/kiwi`; `src/port/schema.rs` holds `fig.kiwi` byte for byte: regenerate it if the schema changes |
-| `fig-images-rs` | `fig/src/node-change/images.ts` | the pure helpers, with the shader-paint schema on `shared/valibot` | none (`forEachImageReference` through `fig-image-refs-rs`) | 427/427; gate passed (344 lines, limit 368); `?raw` loader; errors compared by class (recorded before messages); shader schema from `shared/sg-shaders` |
+| `fig-rs` | `kiwi/src/fig/` | pure parts (on `shared/fflate`) | per bridge | 4510/4510; gate passed; `?raw` loader; wire patch; decodes through `shared/kiwi`; `src/port/schema.rs` holds `fig.kiwi` byte for byte: regenerate it if the schema changes |
+| `fig-images-rs` | `fig/src/node-change/images.ts` | the pure helpers, with the shader-paint schema on `shared/valibot` | none (`forEachImageReference` through `fig-image-refs-rs`) | 454/454; gate passed (344 lines, limit 368); `?raw` loader; errors compared by class (recorded before messages); shader schema from `shared/sg-shaders` |
 | `inflate-rs` | `drawio/src/inflate.ts` | `inflateBudget`, `boundedInflate`, `percentDecoded` (on `shared/fflate`) | none | 825/825; gate passed; wire patch; recording is `cases.jsonl.gz` |
-| `fig-font-rs` | `fig/src/node-change/font/` | 7 exports (on `shared/js-object`) | none (`figmaStyleName` through `fig-style-name-rs`) | 1508/1508; gate passed; `?raw` loader |
+| `fig-font-rs` | `fig/src/node-change/font/` | 7 exports (on `shared/js-object`) | none (`figmaStyleName` through `fig-style-name-rs`) | 8075/8075; gate passed; `?raw` loader |
 | `assets-rs` | `pen/src/assets.ts` | `iconName`, `iconOptions`, `isDocumentAssetPath`, `isDataURL`, `parseImportedImageURL` (on `shared/js-object`) | `penAssets` (`InferOutput`) | 1346/1346; gate passed; icon helpers in `shared/pen` |
 | `sg-layout-rs` | `scene-graph/src/layout/` | 9 pure helpers | per bridge | 1549/1549; gate passed |
 | `sg-connectors-rs` | `scene-graph/src/connectors/` | all 32 exports | none | 10910/10910; gate passed; object-marker wire patch |
@@ -741,23 +764,23 @@ been written, and nothing is wired or enabled.
 | `sg-resize-rs` | `scene-graph/src/resize.ts` | bridged exports | per bridge | 722/722; gate passed |
 | `sg-geometry-rs` | `scene-graph/src/geometry.ts` | bridged exports | `polygonVertices` (`--keep`: 2^31 point counts crash the original; owner to confirm) | 3751/3751; gate passed; object-marker wire patch |
 | `pen-annotations-rs` | `pen/src/annotations.ts` | bridged exports | per bridge | 44/44; gate passed; held-out tried nothing new |
-| `fig-paint-rs` | `fig/src/node-change/paint.ts` | bridged exports | none (`convertFills`, `convertStrokes` through `fig-convert-paints-rs`) | 1034/1034; gate passed; wire patch; paint code in `shared/fig-paint` |
-| `fig-annotations-rs` | `fig/src/node-change/annotations.ts` | bridged exports | per bridge | 1048/1048; gate passed |
-| `fig-variable-rs` | `fig/src/node-change/variable/` | bridged exports | 8 exports (`--keep`: call unported plugin-data and binding helpers) | 1302/1302; gate passed |
-| `fig-plugin-data-rs` | `fig/src/node-change/plugin-data.ts` | bridged exports | 4 exports (`--keep`: call unported scene-graph plugin data and variables) | 1225/1225; gate passed |
-| `fig-archive-rs` | `fig/src/archive.ts` | bridged exports | `readFigArchiveMeta`, `renameFigArchive` (`--keep`: V8 JSON error text, fflate deflate bytes) | 201/201; gate passed |
-| `fig-generated-rs` | `fig/src/node-change/generated/` | bridged exports | per bridge | 676/676; gate passed; `?raw` loader; wire patch |
-| `fig-derived-text-rs` | `fig/src/node-change/derived-text/` | bridged exports | per bridge | 508/508; gate passed; `?raw` loader; wire patch |
-| `fig-fragment-rs` | `fig/src/document/fragment.ts` | bridged exports | per bridge | 233/233; gate passed; `?raw` loader |
+| `fig-paint-rs` | `fig/src/node-change/paint.ts` | bridged exports | none (`convertFills`, `convertStrokes` through `fig-convert-paints-rs`) | 1068/1068; gate passed; wire patch; paint code in `shared/fig-paint` |
+| `fig-annotations-rs` | `fig/src/node-change/annotations.ts` | bridged exports | per bridge | 1098/1098; gate passed |
+| `fig-variable-rs` | `fig/src/node-change/variable/` | bridged exports | 8 exports (`--keep`: call unported plugin-data and binding helpers) | 29046/29046; gate passed |
+| `fig-plugin-data-rs` | `fig/src/node-change/plugin-data.ts` | bridged exports | 4 exports (`--keep`: call unported scene-graph plugin data and variables) | 2061/2061; gate passed |
+| `fig-archive-rs` | `fig/src/archive.ts` | bridged exports | `readFigArchiveMeta`, `renameFigArchive` (`--keep`: V8 JSON error text, fflate deflate bytes) | 285/285; gate passed |
+| `fig-generated-rs` | `fig/src/node-change/generated/` | bridged exports | per bridge | 2101/2101; gate passed; `?raw` loader; wire patch |
+| `fig-derived-text-rs` | `fig/src/node-change/derived-text/` | bridged exports | per bridge | 615/615; gate passed; `?raw` loader; wire patch |
+| `fig-fragment-rs` | `fig/src/document/fragment.ts` | bridged exports | per bridge | 265/265; gate passed; `?raw` loader |
 | `fig-document-variables-rs` | `fig/src/document/variables.ts` | bridged exports | per bridge | 34/34; gate passed; `?raw` loader |
-| `fig-source-index-rs` | `fig/src/instance-overrides/source-index.ts` | bridged exports | per bridge | 1524/1524; wire patch; gate passed; `?raw` loader |
-| `fig-binding-properties-rs` | `fig/src/instance-overrides/bindings/properties.ts` | bridged exports | per bridge | 441/441; gate passed; `?raw` loader |
-| `fig-export-slots-rs` | `fig/src/node-change/export/slots.ts` | bridged exports | per bridge | 212/212; gate passed; `?raw` loader |
-| `fig-export-context-rs` | `fig/src/node-change/export/context.ts` | bridged exports | per bridge | 255/255; gate passed; `?raw` loader |
-| `fig-override-claims-rs` | `fig/src/node-change/export/override-claims.ts` | bridged exports | per bridge | 221/221; gate passed; `?raw` loader |
-| `fig-slot-content-rs` | `fig/src/record-patch/slot-content.ts` | bridged exports | per bridge | 214/214; gate passed; `?raw` loader |
-| `fig-clipboard-import-rs` | `fig/src/clipboard/import.ts` | bridged exports | per bridge | 249/249; gate passed; `?raw` loader |
-| `fig-record-pages-rs` | `fig/src/record-patch/record-pages.ts` | bridged exports | `figArchiveRecordPages` (`--keep`: module cache, decodes through TS units; owner to confirm) | 682/682; gate passed; `?raw` loader; wire patch |
+| `fig-source-index-rs` | `fig/src/instance-overrides/source-index.ts` | bridged exports | per bridge | 10786/10786; wire patch; gate passed; `?raw` loader |
+| `fig-binding-properties-rs` | `fig/src/instance-overrides/bindings/properties.ts` | bridged exports | per bridge | 481/481; gate passed; `?raw` loader |
+| `fig-export-slots-rs` | `fig/src/node-change/export/slots.ts` | bridged exports | per bridge | 223/223; gate passed; `?raw` loader |
+| `fig-export-context-rs` | `fig/src/node-change/export/context.ts` | bridged exports | per bridge | 309/309; gate passed; `?raw` loader |
+| `fig-override-claims-rs` | `fig/src/node-change/export/override-claims.ts` | bridged exports | per bridge | 241/241; gate passed; `?raw` loader |
+| `fig-slot-content-rs` | `fig/src/record-patch/slot-content.ts` | bridged exports | per bridge | 226/226; gate passed; `?raw` loader |
+| `fig-clipboard-import-rs` | `fig/src/clipboard/import.ts` | bridged exports | per bridge | 648/648; gate passed; `?raw` loader |
+| `fig-record-pages-rs` | `fig/src/record-patch/record-pages.ts` | bridged exports | `figArchiveRecordPages` (`--keep`: module cache, decodes through TS units; owner to confirm) | 765/765; gate passed; `?raw` loader; wire patch |
 | `core-geometry-rs` | `core/src/geometry/` | 23 exports (`panelNumber`, `figmaRotation`, `gradientHandles`, `moveGradientHandle`, ...) | connector and panel-change helpers (`SceneNode`, functions) | 10002/10002; gate passed; on `shared/scene-graph` and `shared/sg-gradient`; object-marker wire patch; `figmaRotation` and the line-end snap use `ferrigura_jsmath::node::atan2` |
 | `core-geometry-handles-rs` | `core/src/geometry/handles/` | 6 exports (`isWholeArc`, `arcFieldValue`, `arcWithField`, ...) | arc, corner and star handle helpers (`SceneNode`) | 908/908; gate passed |
 | `core-alignment-rs` | `core/src/editor/alignment/` | `tidyPositions`, `packPositions` | `createArrangeActions`, `createFlipRotateActions` (editor) | 751/751; gate passed; both wire patches |
@@ -782,12 +805,12 @@ been written, and nothing is wired or enabled.
 | `core-layout-rs` | `core/src/layout/` | `hitAutoLayoutHandle`, `autoLayoutDragValue` | Yoga layout and auto-layout changes (`SceneGraph`, Yoga) | 3313/3313; gate passed |
 | `core-svg-rs` | `core/src/io/formats/svg/` | 11 exports (`formatColor`, `formatSolidColor`, `solidFillOpacity`, `parseSVGViewBox`, ...) | SVG document readers and renderers (`SceneGraph`) | 3731/3731; gate passed; on `shared/xmldom` and `shared/sg-color` |
 | `core-design-tokens-rs` | `core/src/io/formats/design-tokens/` | 20 exports (`referencePath`, `decodeColor`, `colorTokenValue`, `shadowTokenValue`, ...) | token import/export (`SceneGraph`) | 4160/4160 with messages; gate passed; on `shared/valibot` and `shared/sg-color`; record and gate with the `?raw` loader and `--node-arg=--conditions=bun`; `tokenTree` keeps JS object identity, so a group that is also a placed token changes the caller's token as in TS |
-| `core-design-tokens-css-rs` | `core/src/io/formats/design-tokens/css/` | `namesFont`, `formatCSSColor` (on `shared/culori`) | stylesheet readers and patchers (css-tree) | 473/473; gate passed; record and gate with `--node-arg=--conditions=bun`; object-marker wire patch |
-| `core-icons-rs` | `core/src/icons/` | `createPathStroke`, `parseIconName`, `isSVGPathShown`, `scalePathInfos`, `extractPathsFromElements`, `extractSVGContent`, `extractPaths` (on `shared/svgpath` and `shared/core-svg-element`) | icon providers, placement and recolor (network, `SceneGraph`), `pathStrokeLineStyle`, `buildIconData` | 2400/2400; gate passed; record and gate with `--node-arg=--conditions=bun`; object-marker wire patch |
+| `core-design-tokens-css-rs` | `core/src/io/formats/design-tokens/css/` | `namesFont`, `formatCSSColor` (on `shared/culori`) | stylesheet readers and patchers (css-tree) | 676/678: `formatCSSColor` with channels that are strings or booleans, which the app never holds, differs twice, so its gate fails on the new recording; record and gate with `--node-arg=--conditions=bun`; object-marker wire patch |
+| `core-icons-rs` | `core/src/icons/` | `createPathStroke`, `parseIconName`, `isSVGPathShown`, `scalePathInfos`, `extractPathsFromElements`, `extractSVGContent`, `extractPaths` (on `shared/svgpath` and `shared/core-svg-element`) | icon providers, placement and recolor (network, `SceneGraph`), `pathStrokeLineStyle`, `buildIconData` | 5157/5157; gate passed; record and gate with `--node-arg=--conditions=bun`; object-marker wire patch |
 | `core-library-rs` | `core/src/library/` | 7 exports (`canonicalJSONString`, `contentHash`, `isValidLibraryId`, ...) | library publishing and manifest diffs (`SceneGraph`) | 2034/2034; gate passed; `contentHash` on sha2; both wire patches plus a local `read_dyn` patch that escapes marker-shaped plain-object arguments (re-apply after `refresh`) |
 | `core-fig-export-rs` | `core/src/io/formats/fig/export/` | `encodeFigFilePayload` | `.fig` export and record preparation (`SceneGraph`) | 203/203; gate passed; both wire patches; errors compared by class |
 | `core-history-rs` | `core/src/editor/history/` | `diffFields`, `writeRecord` | document change capture and replay (`SceneGraph`, editor) | 599/599; gate passed; bridged with `--as-json T`; errors compared by class |
-| `core-web-font-rs` | `core/src/text/web-font/` | `normalizedCoverageText`, `webFontSubsetsForText` | `exportWebFontFaceAssets` (prints), `createProviderUnifont`, `isRemoteFontSource`, `WebFontResolver` (async) | 526/526; gate passed; `regex` script tables may be older than Node 26's Unicode 18 (unchecked) |
+| `core-web-font-rs` | `core/src/text/web-font/` | `normalizedCoverageText`, `webFontSubsetsForText` | `exportWebFontFaceAssets` (prints), `createProviderUnifont`, `isRemoteFontSource`, `WebFontResolver` (async) | 1126/1126; gate passed; `regex` script tables may be older than Node 26's Unicode 18 (unchecked) |
 | `core-figma-accessors-text-rs` | `core/src/figma-api/accessors/text/` | `invalid`, `received`, `numberProblem` | text node proxy accessors (proxy internals) | 520/520; gate passed |
 | `core-figma-variables-rs` | `core/src/figma-api/variables/` | `variableAlias` | variable binding API (`SceneNode`, classes) | 235/235; gate passed |
 | `core-drawio-rs` | `core/src/io/formats/drawio/` | `labelPositionOf`, `dashOf`, `shapeName`, `lineColor`, `labelFormat` | draw.io scene conversion (`SceneGraph`); the export side is dropped (ADR-002/003) | 1220/1220; gate passed; record and gate with `--node-arg=--conditions=bun`; object-marker wire patch; local JS `parseFloat` |
@@ -804,8 +827,8 @@ been written, and nothing is wired or enabled.
 | `design-jsx-elements-rs` | `design-jsx/src/elements.ts` | `elementNodeType`, `elementTag`, `elementBindings`, `elementProps`, `elementPropsByName`, `elementSchema`, `elementOwnLayer` (tables generated by `parity/design-jsx/build-element-data.ts` into `src/data.rs`) | — | 1344/1344; gate passed; on `shared/js-object`; object-marker wire patch |
 | `design-jsx-behaviours-rs` | `design-jsx/src/behaviours/` | `containerPart`, `namesComponent` | Reka behaviour rendering (functions, `SceneNode`) | 426/426; gate passed; object-marker wire patch |
 | `design-jsx-text-content-rs` | `design-jsx/src/text-content.ts` | `isTextContent` | `textContentFields` | 281/281; gate passed |
-| `design-jsx-streaming-rs` | `design-jsx/src/streaming/` | `readLiteral` | none needed: `createStreamingJSXParser` and `projectPreview` serve only the AI chat preview, dropped by ADR-002 | 510/510; gate passed; identifier and letter classes come from Rust Unicode tables, not V8 or acorn |
-| `core-vector-rs` | `core/src/vector/` | 46 exports (`bendSegment`, `splitSegmentAt`, `removeVertex`, ...) | vector editing that takes a `SceneNode` or the editor | 9400/9400; gate passed; both wire patches; `clippy.toml` allows nine arguments (`evalCubic`, also in the generated bindings) |
+| `design-jsx-streaming-rs` | `design-jsx/src/streaming/` | `readLiteral` | none needed: `createStreamingJSXParser` and `projectPreview` serve only the AI chat preview, dropped by ADR-002 | 748/748; gate passed; identifier and letter classes come from Rust Unicode tables, not V8 or acorn |
+| `core-vector-rs` | `core/src/vector/` | 46 exports (`bendSegment`, `splitSegmentAt`, `removeVertex`, ...) | vector editing that takes a `SceneNode` or the editor | 10514/10514; gate passed; both wire patches; `clippy.toml` allows nine arguments (`evalCubic`, also in the generated bindings) |
 | `core-prototype-rs` | `core/src/prototype/` | 13 exports (`easingAt`, `easingCSS`, `pathChanges`, ...) | `asInstanceEdit` (`--keep`: advances the module-level id counter), flows on the graph | 5698/5698; gate passed; on `shared/scene-graph` (`PrototypeEasingType`); recording and test inputs are `.gz`; gate needs `--node-arg=--conditions=bun` and `--node-arg=--import=$(sh rust/parity/node-tools.sh)` (with only the first, node's strip-only mode refuses a parameter property during held-out) |
 | `core-design-memory-rs` | `core/src/design-memory/` | `isColor` | design memory on the graph | 29/29; gate passed |
 | `core-lint-rs` | `core/src/lint/` | 7 exports (`safeFixes`, `isDefaultName`, `nameWords`, ...) | `createLinter` (returns a class over a `SceneGraph`), the rules | 1622/1622; gate passed |

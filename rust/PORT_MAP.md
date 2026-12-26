@@ -1,13 +1,179 @@
 # Port map: rust-rewrite
 
-2 of 1213 units have a Rust port; no original changed since it was recorded.
+167 of 1221 units have a Rust port; no original changed since it was recorded.
 
 ## Ports
 
 | Unit | Crate | In Rust | Kept in the original | Cases | Last diff | Original | Last change |
 | --- | --- | --- | --- | ---: | ---: | --- | --- |
-| `packages/kiwi/src/schema-runtime/` | `rust/schema-runtime-rs` | `encodeBinarySchema`, `parseSchema`, `quote`, `findDefinition`, `findField` | `ByteBuffer`, `decodeBinarySchema`, `decodeWhole`, `compileSchemaTables`, `compileSchemaRuntime`, `error`, `expectFieldNumber`, `expectEnumValue`, `validateSchema` | 1101 | not run | unchanged | none |
-| `packages/scene-graph/src/order-keys.ts` | `rust/order-keys-rs` | `compareOrderKeys`, `fractionalPosition`, `orderKeyBetween`, `hasOrderKeyBetween` | `siblingOrderKeys` | 1757 | not run | unchanged | none |
+| `packages/core/src/canvas/` | `rust/canvas-root-rs` | `needsIsolatedBlendLayer`, `isHardwareRenderer`, `isSoftwareRenderer`, `computeHandleVisibleVertices`, `separatedBadgeCenters`, `rulerEdgeLabel`, `rulerLabel`, `normalizeDashPattern` | `figmaBlendModeToSkia`, `setPaintBlendMode`, `canMakeBooleanSourcePath`, `canMakeBooleanSourceNode`, `makeFlattenPath`, `baseShapePath`, `nodeHasVisibleFill`, `nodeHasVisibleStroke`, `strokeAreaPath`, `canContainFlattenableChildren`, `makeBooleanSourcePath`, `placedPath`, `windingRuleOf`, `makeBooleanOperationPath`, `booleanResultBounds`, `groupFitOptions`, `paintBooleanOperation`, `renderBooleanOperation`, `rendererName`, `hasFloatRenderTarget`, `supportsFloatRenderTarget`, `getCachedDropShadow`, `getCachedBlur`, `getCachedDecalBlur`, `getCachedMaskBlur`, `applyClippedBlur`, `hasReducibleEffects`, `renderNoiseEffects`, `paintFills`, `drawVectorMultiStyleFills`, `drawNodeFill`, `applyFill`, `patternTileLayout`, `applyMeshFill`, `applyGradientFill`, `applyImageFill`, `flattenLayerToVectorProps`, `flattenNodesToVectorProps`, `ensureFlashPaint`, `nodeScreenBox`, `drawNodeHighlightRect`, `layoutGridsVisible`, `drawLayoutGrids`, `renderMaskedChildIds`, `drawNodeEditOverlay`, `canOutlineStroke`, `outlineStrokeLayer`, `layersToOutline`, `drawPencilOverlay`, `drawPenOverlay`, `drawRegionHatch`, `SkiaRenderer`, `drawRulers`, `drawRulerBadge`, `rulerStep`, `renderChildIds`, `renderNodeSelf`, `renderNode`, `renderSection`, `renderComponentSet`, `renderShape`, `renderShapeUncached`, `paintShapeContent`, `renderText`, `isolatesInnerShadows`, `renderEffects`, `renderLayerShadows`, `nodeHasRadius`, `nodeHasSmoothCorners`, `makeSmoothRRectPath`, `withNodeOutline`, `drawOutline`, `makeNodeShapePath`, `makePolygonPath`, `makeShapeWithTextDetailsPath`, `makeRRect`, `makeRRectWithSpread`, `clipNodeShape`, `getVectorPaths`, `getFillGeometry`, `getStrokeGeometry`, `makeArcPath`, `getStrokeCapEntity`, `getStrokeJoinEntity`, `drawDashedRRectWithSolidCorners`, `arrowHeadPath`, `drawArrowHeads`, `applyStrokeShader`, `setStrokeBlendMode`, `configureStrokePaint`, `drawStyledRRectStroke`, `drawNodeStroke`, `drawStrokeWithAlign`, `drawRRectStrokeWithAlign`, `strokeNodeShape`, `textureDisplacementTile`, `textureEffectOf`, `withTextureEffect` | 1252 | 1252/1252 | unchanged | none |
+| `packages/core/src/canvas/guides/` | `rust/canvas-guides-rs` | `distanceToGuideSegment`, `createGuideOverlayState` | `drawGuides`, `getGuideScreenSegment`, `hitTestGuides`, `computeGuideRedline` | 225 | 225/225 | unchanged | none |
+| `packages/core/src/canvas/images/` | `rust/canvas-images-rs` | `hasImageAdjustments` | `releaseImageAdjustments`, `adjustedImageShader`, `createImageCache`, `ImagePreviewCache`, `needsImagePreviews`, `previewEdge`, `landsOnOutputPixels`, `drawOffOutputGrid`, `makeImageShader` | 205 | 205/205 | unchanged | none |
+| `packages/core/src/canvas/labels/` | `rust/canvas-labels-rs` | `canvasLabelForeground`, `labelViewport`, `hitTestStatusLabels`, `statusDotCenter`, `statusDotHitRect` | `LabelCache`, `drawSectionTitles`, `drawComponentLabels`, `drawFrameTitles`, `hasFrameTitle`, `pillLayout`, `labelLayout`, `LabelParagraphCache`, `measureGlyphWidth`, `drawSingleSelectionSize`, `drawSelectionLabels`, `placeStatusLabel`, `sectionStatusPill`, `drawSectionStatus`, `drawStatusDot`, `sectionLabelColors`, `frameTitleColor`, `measureLabel`, `labelHitOptions`, `measureLabelText`, `ellipsizeLabelText`, `labelTransform`, `frameLabelPlacement`, `labelScreenMatrix`, `labelLocalPoint` | 1081 | 1081/1081 | unchanged | none |
+| `packages/core/src/canvas/noise/` | `rust/canvas-noise-rs` | `noiseContrast`, `noiseCell`, `noiseTileInputs`, `noiseUniformValues`, `noiseLevelShares`, `noiseMeanLevel`, `cellValue` | `noiseGrainEffect`, `releaseNoiseGrainEffect`, `renderFigmaNoiseEffects`, `packNoiseUniforms`, `noiseLevelTile`, `noiseColorTile` | 936 | 936/936 | unchanged | none |
+| `packages/core/src/canvas/overlays/` | `rust/canvas-overlays-rs` | `computeMeasurementSegments`, `pixelGridVisible`, `nextFocus`, `focusOutlines`, `edgePoint`, `spacingGuideLabel` | `annotationMarker`, `measurementLine`, `drawAnnotationOverlays`, `autoLayoutSpacingBands`, `drawAutoLayoutSpacing`, `drawAutoLayoutHover`, `drawComponentSetBorders`, `drawConnectorHover`, `drawConnectorSelection`, `drawConnectorTarget`, `drawSnapGuides`, `drawSnapMarks`, `drawMarquee`, `drawFlashes`, `drawLayoutInsertIndicator`, `drawDropTarget`, `drawEditingText`, `drawGradientHandles`, `drawImageCrop`, `strokeLayoutOutlines`, `strokeLayoutChildren`, `drawLayoutOutlines`, `measurementParentId`, `drawPill`, `drawMeasurementSegment`, `drawMeasurements`, `withScreenStroke`, `inNodeSpace`, `outlineNode`, `polyline`, `drawPixelGrid`, `drawPresenceCursors`, `prototypeConnections`, `drawPrototypeConnections`, `drawHoverHighlight`, `drawCodeFocus`, `drawSelection`, `drawNodeSelection`, `drawNodeOutline`, `drawGroupBounds`, `getRotatedCorners`, `drawHandle`, `drawShapeHandles`, `drawSlotOutlines`, `guideScreenLine`, `drawSpacingGuide`, `textCaretColor`, `drawTextEditOverlay` | 1253 | 1253/1253 | unchanged | none |
+| `packages/core/src/canvas/renderer/` | `rust/canvas-renderer-rs` | `effectRasterScale`, `effectRasterScaleMatches`, `canCacheEffectRaster` | `rendererNow`, `skColorSpace`, `documentImageInfo`, `drawnColor`, `resolveFillColorInfo`, `resolveFillColor`, `resolveFillColorInDocumentSpace`, `resolveStrokeColorInfo`, `resolveStrokeColor`, `boundPaintKey`, `documentSurfaceFor`, `presentDocumentSurface`, `releaseDocumentSurface`, `EffectRasterCache`, `waitForFonts`, `settleFontWaiters`, `resolveLabelFontCoverage`, `syncFontGeneration`, `trackFontDemand`, `isTextPictureCurrent`, `getFontProvider`, `loadFonts`, `prepareForExport`, `releaseLiveImages`, `destroyRenderer`, `installRendererDomainMethods`, `drawLabelPass`, `drawOverlayPass`, `drawChromePass`, `initializeRendererPaints`, `initializeSelectionPaintColors`, `withWorldViewport`, `recordNodePicture`, `recordWorldPicture`, `renderSceneToCanvas`, `renderFromEditorState`, `render`, `playSceneGraph`, `computeRetainedSubtreeBounds`, `renderSceneBacking`, `invalidateScenePicture`, `clearSubtreePictureCache`, `getNodePicturePaintKey`, `setNodePicturePaintKey`, `deleteNodePicturePaintKey`, `clearNodePicturePaintKeys`, `invalidateAllPictures`, `invalidateNodePicture`, `flashNode`, `aiMarkActive`, `aiMarkDone`, `aiFlashDone`, `aiEnter`, `aiClearAll`, `hasActiveFlashes`, `hasTransientPreviews`, `renderPageWithPreviews`, `mapVisualBounds`, `worldNodeVisualBounds`, `subtreeVisualBounds` | 480 | 480/480 | unchanged | none |
+| `packages/core/src/canvas/renderer/retained-backing/` | `rust/canvas-retained-backing-rs` | `clamp`, `smoothAverage` | `updateSceneBackingPreviewState` | 432 | 432/432 | unchanged | none |
+| `packages/core/src/canvas/shaders/` | `rust/canvas-shaders-rs` | `translateShader` | `boundUniformValues`, `packShaderUniforms`, `shaderSamplers`, `compileShader`, `drawUserShaderFill`, `drawShaderEffectChain`, `drawShaderEffectLayer`, `makeSdfImage`, `sdfShader` | 236 | 236/236 | unchanged | none |
+| `packages/core/src/canvas/shadows/` | `rust/canvas-shadows-rs` | `strokeGrowsOutline`, `paintCastsShadow`, `strokeOutset` | `castsFromOwnShape`, `castsOwnShapeDropShadow`, `regularStrokeOutline`, `drawShapeDropShadow`, `drawOutlineDropShadow`, `drawRingDropShadow`, `clipOutShapeKnockout`, `drawShapeInnerShadow`, `isLayerContainer`, `fillsCastShadow`, `paintsCastShadow`, `hasDrawnChildren`, `drawSilhouette`, `paintsOverKnockout`, `silhouetteBounds`, `shadowIncludesChildren`, `separateShadowChildren` | 610 | 610/610 | unchanged | none |
+| `packages/core/src/canvas/strokes/` | `rust/canvas-strokes-rs` | `strokeAlignShare`, `fittedDashPattern` | `lineStrokePath`, `drawLineStroke`, `makeLineStrokeOutline`, `drawOutlinedDashes`, `strokeSideWeights`, `sideStrokeRRects`, `drawIndividualSideStrokes`, `sideDashSpans`, `strokeDashesByOutline`, `drawDashedRectStroke` | 226 | 226/226 | unchanged | none |
+| `packages/core/src/canvas/text/` | `rust/canvas-text-rs` | `snapDerivedGlyphBaseline`, `drawnFontVariations`, `paragraphSourceFamilies`, `resolveParagraphFontFamilies`, `savedGlyphInk`, `laidOutText`, `utf8Length` | `hasDecoration`, `textDecorationRects`, `savedDecoratedGlyphs`, `laidOutDecoratedGlyphs`, `drawTextDecorations`, `savedTextDecorationRects`, `drawTextLayout`, `createDerivedGlyphPathCache`, `createGlyphSilhouetteCache`, `hasRotatedDerivedGlyphs`, `isReflowedPathText`, `applyGlyphTransform`, `drawReflowedPathTextSilhouettes`, `canDrawSavedText`, `drawsSavedText`, `drawDerivedText`, `drawnFontAxes`, `loadedFace`, `nodeFontReadiness`, `isNodeFontLoaded`, `measureTextNode`, `buildTextPicture`, `outlineInk`, `keycapFrame`, `drawKeycapFrame`, `appendOutlineCommand`, `textGlyphPaths`, `textNodeToOutlinePath`, `pushParagraphStyle`, `characterFace`, `characterFamily`, `laidOutGlyphs`, `connectorLabelPlaceholderNode`, `stickyPlaceholderNode`, `shapeText`, `withTextShaper`, `withFigExportRuntime`, `utf16IndicesByUtf8` | 1323 | 1323/1323 | unchanged | none |
+| `packages/core/src/canvas/text/layout/` | `rust/canvas-text-layout-rs` | `allSame` | `buildParagraph`, `TextLayout`, `figmaLineBox`, `shapedLinesByLine`, `placeLines` | 205 | 205/205 | unchanged | none |
+| `packages/core/src/design-memory/` | `rust/core-design-memory-rs` | `isColor` | `designViolations`, `checkDesignEdit`, `checkDesignValues`, `describeDesignMemory`, `distilDesignValues`, `proposesValue`, `currentDesignRules`, `createDesignGuard`, `DesignMemoryRefusalError`, `describeDesignViolation`, `describeDesignWarnings`, `variableValues`, `styleValues`, `isStyleNode`, `resolveDesignRules`, `nearestColor`, `nearestNumber`, `designValues`, `designValueKey`, `copiedValueKey` | 29 | 29/29 | unchanged | none |
+| `packages/core/src/editor/` | `rust/core-editor-rs` | `scenePixelColor`, `opacityFromBuffer` | `createAlignmentActions`, `ReadOnlyLibraryDefinitionError`, `getNodeEditCapability`, `assertNodeEditable`, `duplicateNode`, `createClipboardActions`, `createColorSpaceActions`, `syncComponentsHolding`, `syncEditedComponents`, `createComponentSyncScheduler`, `createComponentActions`, `createEditor`, `createDesignMemoryActions`, `createDesignTokenActions`, `documentColors`, `createDocumentGraph`, `createDocumentSettingsActions`, `sampleScenePixels`, `sampleSceneColor`, `eyedropperChanges`, `applySampledColor`, `createFigCompressionActions`, `createFontActions`, `editedGradient`, `editedGradientLayout`, `rendererInvalidationForChanges`, `createGraphEventSubscription`, `createGraphReadActions`, `createGuideActions`, `createIconActions`, `loadBoundIcons`, `editableImageFillIndex`, `imageEditCrops`, `imageCropTransform`, `editedImage`, `editedImageLayout`, `imageEditChanges`, `hasEditableImage`, `createImageEditActions`, `createDesignIssueActions`, `createLayoutModeActions`, `createLineEndActions`, `createNodePreviewActions`, `createNodeActions`, `createNudgeActions`, `createPageViewportStore`, `componentSetsUsed`, `createPageActions`, `createRenderRequests`, `createSelectionActions`, `createShapeActions`, `createStatusActions`, `createStickyActions`, `createStructureActions`, `createStyleNode`, `supportsStyleKind`, `createStyleActions`, `createTextActions`, `pushCreatedSubtreesUndo`, `createUndoActions`, `createVariableBindingActions`, `createVariableActions`, `createVariationActions`, `createVectorizeActions`, `visibleCanvas`, `createViewportActions` | 527 | 527/527 | unchanged | none |
+| `packages/core/src/editor/alignment/` | `rust/core-alignment-rs` | `tidyPositions`, `packPositions` | `createArrangeActions`, `createFlipRotateActions` | 751 | 751/751 | unchanged | none |
+| `packages/core/src/editor/clipboard/` | `rust/core-clipboard-rs` | `addsRenamed`, `clipboardImportHasDependencies`, `clipboardImportHasConflicts` | `createClipboardAssetActions`, `createCodePasteActions`, `matchClipboardComponents`, `matchClipboardCollections`, `matchClipboardStyles`, `planClipboardImport`, `createClipboardCopyActions`, `importClipboardDependenciesWithUndo`, `importClipboardDependencies`, `resolvedClipboardBindings`, `detachClipboardNode`, `applyExistingStyles`, `createClipboardExportActions`, `createClipboardFontActions`, `recreateSnapshots`, `deleteIds`, `restoreDeletedEntries`, `clipboardPlacement`, `translateOnCanvas`, `createClipboardPlacementActions`, `captureClipboardSnapshot`, `createStyledPasteActions`, `captureClipboardVariables`, `importClipboardVariables`, `remapClipboardVariableBindings` | 781 | 781/781 | unchanged | none |
+| `packages/core/src/editor/connectors/` | `rust/core-connectors-rs` | `magnetAt` | `connectorAttachment`, `createConnectorDrawActions`, `createConnectorEndpointActions`, `fitEmptyLabelToPlaceholder`, `createConnectorLineActions`, `createConnectorRouting`, `createConnectorStyleActions` | 265 | 265/265 | unchanged | none |
+| `packages/core/src/editor/history/` | `rust/core-history-rs` | `diffFields`, `writeRecord` | `executeAtomicTool`, `captureNode`, `recordDocumentChange`, `captureDocumentChange`, `touchedTopLevelIds`, `isEmptyDocumentChange`, `applyDocumentChange`, `restoreDocumentChange`, `withOpenEditsPaused`, `recordEdit`, `recordEditAsync`, `collectNodePositions`, `pushPositionUndo`, `commitPositionChange`, `captureSources`, `restoreSources`, `collectSubtrees`, `snapshotSubtree`, `restoreSubtree` | 599 | 599/599 | unchanged | none |
+| `packages/core/src/editor/scale/` | `rust/core-scale-rs` | `scaleAroundPoint`, `scaleFactorForSize`, `parseScaleFactor` | `createScaleActions`, `isScaleAnchor`, `scaleAnchorFraction`, `scaleAnchorPoint`, `scaledBounds`, `rescaleRoots`, `rescaleBounds`, `captureRescale`, `rescaleChanges`, `rescaleNodes` | 676 | 676/676 | unchanged | none |
+| `packages/core/src/editor/views/` | `rust/core-editor-views-rs` | `presentationViewport` | `createCanvasViewActions`, `currentPlace`, `returnToPlace`, `createPresentationActions`, `resolveEditorProfile`, `offeredTool`, `findShaderModeTarget`, `createShaderModeActions` | 316 | 316/316 | unchanged | none |
+| `packages/core/src/figma-api/` | `rust/core-figma-api-rs` | `firstTextureOnly`, `parseFigmaEffects`, `tryParseFigmaEffects`, `invalidSetterValue`, `finiteNumber`, `finiteOrNull`, `layoutGrowChoice`, `dashPatternValues`, `finiteTransform`, `overrideRecordedKeys`, `isOverrideMarkerField`, `parseFigmaPaints`, `mergeSlotSettings`, `figmaSlotSettings`, `withFigmaRotation`, `withOrigin` | `nodeId`, `graph`, `raw`, `strokeOwner`, `assertProxyEditable`, `prepareFollowedFieldEdit`, `fitGroupsAround`, `hostFitOptions`, `updateNode`, `editNode`, `assertComponentSourceScope`, `exposeInstanceSwap`, `installComponentPropertyAccessors`, `componentFromNode`, `installDevStatusAccessors`, `issuePath`, `toFigmaEffect`, `flattenSceneNodes`, `freshRead`, `freshReadGraph`, `registerFreshGraph`, `underlyingGraph`, `ImageTooLargeError`, `storeImage`, `createImage`, `imageByHash`, `readBoundedImage`, `fetchImage`, `FigmaAPI`, `instanceOverrides`, `canPushInstanceOverrides`, `pushInstanceOverrides`, `resetInstanceOverrideFields`, `resetInstanceOverrides`, `installInstanceOverrideAccessors`, `getPageBackgrounds`, `getPageColor`, `hasStoredBackground`, `setDefaultPageBackground`, `setPageBackgrounds`, `toFigmaPaint`, `startPendingLayout`, `flushPendingLayout`, `flushPendingLayoutBefore`, `startPendingComponentSync`, `flushPendingComponentSync`, `isPairdrawPluginData`, `getPluginData`, `setPluginData`, `getPluginDataKeys`, `getSharedPluginData`, `setSharedPluginData`, `getSharedPluginDataKeys`, `installPluginDataMethods`, `FigmaNodeProxy`, `setPageHost`, `loadPage`, `pageOfNode`, `toFigmaReaction`, `parseFigmaReactions`, `computeAbsoluteRenderBounds`, `nodeProxyToJSON`, `shapeDetailFields`, `newShapeWithText`, `installShapeWithTextAccessors`, `assertSlotSettings`, `prepareSlotMove`, `prepareSlotInsertion`, `prepareNodeClone`, `prepareSlotRemoval`, `installSlotAccessors`, `setStrokeWeight`, `setStrokeAlign`, `setDashPattern`, `setIndependentStrokeWeight`, `containerTransform`, `setContainerTransform`, `findAll`, `findOne`, `findChild`, `findChildren`, `findAllWithCriteria`, `combineComponentsAsVariants`, `switchVariant`, `addVariantAxis`, `editVariantAxis`, `variantPropertiesOf`, `syncVariantName` | 3788 | 3788/3788 | unchanged | none |
+| `packages/core/src/figma-api/accessors/text/` | `rust/core-figma-accessors-text-rs` | `invalid`, `received`, `numberProblem` | `hyperlinkTarget`, `installTextNodeProxyAccessors`, `openTypeFeaturesPatch`, `fontNameStyle`, `installTextRangeMethods`, `installTextReferenceMethods` | 520 | 520/520 | unchanged | none |
+| `packages/core/src/figma-api/text/` | `rust/core-figma-text-rs` | `lineHeightValue`, `letterSpacingValue`, `spacingProblem` | `rangeSharedStylePatch`, `assertTextBindableField`, `rangeBindingChanges`, `getRangeBoundVariable`, `styleRunsForCharacters`, `insertCharacters`, `deleteCharacters`, `getRangeListOptions`, `setRangeListOptions`, `getRangeIndentation`, `setRangeIndentation`, `getRangeParagraphSpacing`, `setRangeParagraphSpacing`, `getParagraphSpacing`, `paragraphStylesForCharacters`, `assertTextRange`, `getRangeTextStyle`, `getTextStyle`, `getStyledTextSegments`, `rangeHasUnderline` | 136 | 136/136 | unchanged | none |
+| `packages/core/src/figma-api/variables/` | `rust/core-figma-variables-rs` | `variableAlias` | `isTextBindableField`, `assertBindableField`, `bindingVariable`, `hasBindableField`, `setLayerBinding`, `setEmptyTextBinding`, `paintBindings`, `setPaintBindings`, `figmaBoundVariables`, `FigmaVariablesAPI`, `figmaVariableValue`, `storedVariableValue`, `FigmaVariable`, `FigmaVariableCollection`, `assertVariableName`, `writeVariableValue` | 235 | 235/235 | unchanged | none |
+| `packages/core/src/geometry/` | `rust/core-geometry-rs` | `panelNumber`, `figmaRotation`, `gradientHandles`, `gradientStopPoint`, `gradientStopPosition`, `moveGradientHandle`, `hitTestGradientHandles`, `imageTransformFromLocalMatrix`, `imageCropQuad`, `coveringImageBounds`, `croppedImageTransform`, `pannedImageTransform`, `scaledImageTransform`, `resizedCropRect`, `imageCropHandles`, `quadContains`, `hitTestImageCrop`, `imageCropHitDirection`, `draggedLineEnds`, `viewportMatrix`, `hasTransformHandles`, `transformZoneAt`, `pressesTinyLayer` | `connectorScreenEnds`, `connectorRouteHandles`, `connectorScreenLabel`, `panelPosition`, `panelRotation`, `panelPositionChange`, `panelRotationChange`, `gradientHandleLayout`, `imageCropLayout`, `isLineLike`, `lineEndPoints`, `lineWorldEnds`, `aimLine`, `projectedNode`, `nodeOrientationMatrix`, `nodeScreenBounds`, `createSceneGeometry`, `selectionPath`, `selectionHandleRect`, `rotationHandleLayout` | 10002 | 10002/10002 | unchanged | none |
+| `packages/core/src/geometry/handles/` | `rust/core-geometry-handles-rs` | `isWholeArc`, `arcFieldValue`, `arcWithField`, `hitTestShapeHandles`, `isArcHandle`, `isRadiusHandle` | `arcOf`, `arcHandles`, `unitOffset`, `arcAtPoint`, `arcHandleValue`, `arcChanges`, `hasShapeHandles`, `cornerRadii`, `cornerRadiusOf`, `dragsSingleCorner`, `shapeHandleLayout`, `shapeHandleValue`, `pointCountAtPoint`, `starRatioAtPoint`, `cornerRadiusAtPoint`, `cornerRadiusChanges` | 908 | 908/908 | unchanged | none |
+| `packages/core/src/icons/` | `rust/core-icons-rs` | `createPathStroke`, `parseIconName`, `extractPathsFromElements`, `extractSVGContent`, `isSVGPathShown`, `extractPaths`, `scalePathInfos`, `buildIconData` | `createIconifyAPIClient`, `createIconProvider`, `pathStrokeLineStyle`, `createIconifyProvider`, `placeIcon`, `drawIcon`, `detachIcon`, `iconColor`, `recolorIcon`, `swapIcon`, `createIconSetsProvider` | 5157 | 4941/4941 | unchanged | none |
+| `packages/core/src/icons/svg/` | `rust/core-icons-svg-rs` | `presentationVisible`, `opacityValue`, `normalizeSVGPaint` | `isElement`, `inlineStyles`, `presentationFor`, `num`, `combinedTransform`, `elementLayer`, `collectTextPieces`, `textInfo` | 683 | 683/683 | unchanged | none |
+| `packages/core/src/io/formats/code/` | `rust/core-code-rs` | `detectCodeText`, `codeStylesheet` | `detectCode`, `readCodeDocument` | 526 | 526/526 | unchanged | none |
+| `packages/core/src/io/formats/design-tokens/` | `rust/core-design-tokens-rs` | `referencePath`, `decodeColor`, `decodeFontWeight`, `decodeFontFamily`, `variableTypeOf`, `tokenPath`, `pathName`, `fileSegment`, `tokenTree`, `tokenReference`, `confinedDesignSystemPath`, `documentTokens`, `readDesignTokens`, `isShadow`, `shadowTokenValue`, `withOriginalName`, `designTokenIssueMessage`, `trimNumber`, `colorTokenValue`, `dimensionTokenValue` | `applyTokenImport`, `styleNodeProps`, `styleNodeType`, `importTokensIntoGraph`, `decodeDimension`, `decodeVariableToken`, `exportDesignTokens`, `placeTokens`, `designSystemStylesheets`, `readDesignSystemStylesheet`, `importDesignSystemFiles`, `typographyValue`, `styleTokens`, `variableTokenType`, `literalTokenValue` | 4160 | 4160/4160 | unchanged | none |
+| `packages/core/src/io/formats/design-tokens/css/` | `rust/core-design-tokens-css-rs` | `namesFont`, `formatCSSColor` | `knownTokens`, `readCSSDesignTokens`, `patchTokenStylesheet`, `syncTokenStylesheet`, `readCSSTokenValue`, `sameCSSTokenValue`, `rewriteCSSTokenValue` | 678 | 641/641 | unchanged | none |
+| `packages/core/src/io/formats/design-tokens/sync/` | `rust/core-token-sync-rs` | `driftNeedsChoice` | `syncedTokenSources`, `syncTokensIntoGraph`, `tokenSourceForFiles`, `syncTokenFiles`, `tokenValueSignature`, `planTokenSync`, `trackTokenDrift`, `tokenSnapshot`, `readTokenSourceFiles` | 213 | 213/213 | unchanged | none |
+| `packages/core/src/io/formats/drawio/` | `rust/core-drawio-rs` | `labelPositionOf`, `dashOf`, `lineColor`, `shapeName`, `labelFormat` | `createEdge`, `bindEdge`, `keptEdge`, `sceneGraphToDrawIO`, `drawioToSceneGraph`, `readLabel`, `labelTextHTML`, `shapePaint`, `paintOpacity`, `labelFields`, `round`, `placed`, `placedValues`, `isDrawioCellNode`, `endpointPagePoint`, `placedEndpoint`, `vertexKind`, `drawioShapeValues`, `drawioWriteWarnings`, `drawioWriteWarningText` | 1220 | 1220/1220 | unchanged | none |
+| `packages/core/src/io/formats/fig/export/` | `rust/core-fig-export-rs` | `encodeFigFilePayload` | `exportFigFile`, `compressFigData`, `firstUnclaimedLocalId`, `layerSourceGuids`, `collectComponentPropertyIds`, `exportSchema`, `prepareFigExport`, `figExportRecordOptions`, `figFileExtras`, `assignVariableGuid`, `assignVariableGuids`, `assignSharedStyleGuids`, `sequentialPositions`, `appendVariableNodeChanges` | 203 | 203/203 | unchanged | none |
+| `packages/core/src/io/formats/html/` | `rust/core-html-rs` | `htmlClassNames`, `htmlElementCount` | `readHTMLDocument`, `headlessHTMLStyler`, `renderNodesToHTML`, `sceneGraphFromStyledHTML`, `sceneGraphFromStyledHTMLAsync`, `vectorElement` | 511 | 511/511 | unchanged | none |
+| `packages/core/src/io/formats/raster/` | `rust/core-raster-rs` | `exportRenderScale` | `hasAdjustedImagePaints`, `bakeAdjustedImages`, `comparePNGs`, `initCanvasKit`, `headlessRenderer`, `headlessRenderNodes`, `headlessRenderThumbnail`, `createCanvasKitRasterCodec`, `renderRegionToImage`, `assertExportSize`, `computeContentBounds`, `prepareSelectionRenderGraph`, `selectionRenderGraph`, `renderNodesToImage`, `thumbnailFrame`, `renderThumbnail`, `sliceRegion`, `drawRegionToImage` | 222 | 222/222 | unchanged | none |
+| `packages/core/src/io/formats/svg/` | `rust/core-svg-rs` | `formatColor`, `formatSolidColor`, `solidFillOpacity`, `noiseDensityTable`, `parseSVGViewBox`, `parseSVGSize`, `svgRootId`, `isSVGMarkup`, `renderSVGNode`, `round`, `geometryBlobToSVGPath` | `openPathElements`, `arrowHeadElements`, `vectorArrowHeads`, `nextDefId`, `resolveFill`, `parseSVGDocument`, `parseSVGFragment`, `createFilterDef`, `renderRegionSVG`, `renderNodesToSVG`, `renderNodeSVGElement`, `FilterBuilder`, `floodColor`, `noiseFilter`, `textureFilter`, `prepareSVGImport`, `createSVGNodesFromImport`, `createSVGNodes`, `svg`, `roundedPolygonPath`, `makePolygonPoints`, `roundedRectPath`, `arcPath`, `svgPathSink`, `boxOutlinePath`, `nodeOutlinePath`, `shapeWithTextOutlinePath`, `shapeWithTextDetailsPath`, `alignedStroke`, `alignedStrokeElement`, `shapeWithTextDetailElements` | 4049 | 4049/4049 | unchanged | none |
+| `packages/core/src/layout/` | `rust/core-layout-rs` | `hitAutoLayoutHandle`, `autoLayoutDragValue` | `restoredHuggedSize`, `applyYogaLayout`, `measureAutoLayoutHandles`, `autoLayoutDragChanges`, `asLaidOutIn`, `asFlatLeaf`, `heldHugAxis`, `fillKeepsSizeInHuggingParent`, `ownAxisSizing`, `setMainAxisSizing`, `setCrossAxisSizing`, `markFlowChanged`, `keepsSavedLayout`, `usesDetachedDerivedLayout`, `keepsSavedFrameSize`, `applyEffectiveGeneratedTextLayout`, `primaryAxisGap`, `siblingOverlap`, `setFlexFlow`, `insertFlowBox`, `laidOutFlowBox`, `setFlowEdges`, `gridTracksForAxis`, `createGridChildNode`, `gridChildBox`, `buildGridTree`, `createLayoutRunner`, `shapeWithTextFit`, `shapeWithTextWidthFor`, `fitShapeWithTextFrame`, `applyContentInsets`, `contentInsetsSize`, `applyStrokeMargins`, `strokeRoom`, `hasTextAutoResizeChange`, `textAutoResizeChanges`, `sizeAutoResizingText`, `estimateTextSize`, `autoWidthWrapWidth`, `getTextMeasurer`, `setTextMeasurer`, `measureTextForLayout`, `measureAutoWidthText`, `installTextMeasurer`, `withTextMeasurer`, `reconcileVariableLayouts`, `liveYogaNodeCount`, `yogaNodeCreationCount`, `createYogaNode`, `configureAbsoluteChild`, `configureNonTextLeaf`, `applyLockedAspectRatio`, `applyMinMaxConstraints`, `mapGridTrack`, `freeYogaTree`, `mapJustify`, `mapAlign`, `mapAlignSelf`, `parentStretchedAxis` | 3313 | 3313/3313 | unchanged | none |
+| `packages/core/src/library/` | `rust/core-library-rs` | `canonicalJSONString`, `contentHash`, `isValidLibraryId`, `isValidLibraryAssetKey`, `libraryAssetIdentityKey`, `decodeStoredLibraryValue`, `libraryUpdateImpact` | `publishableLibraryRoots`, `existingAssetKey`, `ensureLibraryAssetKeys`, `duplicateLibraryAssetKeys`, `remapCopiedReferences`, `findLibraryDefinition`, `diffLibraryManifests`, `assertLibraryId`, `assertLibraryAssetKey`, `libraryAssetKeyForComponent`, `planOutdatedLibraryInstances`, `libraryDependencyRoots`, `copyLibraryTree`, `materializeLibraryAsset`, `createLibraryUpdatePreview`, `MemoryLibraryCatalog`, `createLibraryRevision`, `discoverPublishableLibraryChanges`, `createSelectiveLibraryRevision`, `serializeLibraryRevision`, `encodeStoredLibraryRevision`, `deserializeLibraryRevision`, `extractLibrarySnapshot`, `canonicalLibraryNode`, `describeSnapshotAssets`, `readSourceLibraryPublication`, `writeSourceLibraryPublication`, `summarizeLibraryUpdate`, `planLibraryInstanceUpdates`, `LibraryRevisionIntegrityError`, `LibraryRevisionNotFoundError`, `isLibraryRevisionIntegrityError`, `isLibraryRevisionNotFoundError`, `validateLibraryRevision` | 2034 | 2034/2034 | unchanged | none |
+| `packages/core/src/lint/` | `rust/core-lint-rs` | `safeFixes`, `isDefaultName`, `nameWords`, `isMultipleOf`, `getNodePath`, `ownsComponentTree`, `inComponentTree` | `graphFixTarget`, `applyLintFixes`, `Linter`, `createLinter`, `defineRule`, `nearestValue` | 1622 | 1622/1622 | unchanged | none |
+| `packages/core/src/profiler/frame/` | `rust/core-profiler-frame-rs` | `toSpeedscopeJSON` | `CaptureStack`, `FrameStats` | 235 | 235/235 | unchanged | none |
+| `packages/core/src/prototype/` | `rust/core-prototype-rs` | `easingAt`, `easingCSS`, `pathChanges`, `pointerLeftTrigger`, `sameReaction`, `primaryAction`, `startSession`, `shownFrame`, `restartSession`, `transitionMs`, `animationFor`, `dissolveEasing`, `sessionDrawKey`, `runCorePrototypeScript` | `framesOnPage`, `playHitTest`, `pointerPath`, `hasPointerTriggers`, `pointerReactions`, `revertFor`, `effectiveReactions`, `reactionsWithInherited`, `componentLayer`, `componentLayerResolver`, `withoutInheritedCopies`, `asInstanceEdit`, `changeTarget`, `createPlayScene`, `createPlayScenes`, `scrollsInPlay`, `scrollRange`, `scrollAlong`, `clampScroll`, `scrollIntoView`, `scrollShiftX`, `scrollShiftY`, `liftedChildIds`, `startFrame`, `topFrameOf`, `reactionAt`, `step`, `timeoutReactions`, `snapshotPlayFrame`, `TimelineError`, `planTimeline`, `frameAt`, `evaluateVariable` | 6186 | 6186/6186 | unchanged | none |
+| `packages/core/src/text/` | `rust/core-text-rs` | `transformTextCase`, `textHasFallbackScript`, `emojiText`, `mayHoldEmoji`, `fallbackDrawsCharacter`, `isTraditionalOnlyHan`, `fontFallbackScriptForCharacter`, `cjkFallbackScriptForLanguage`, `cjkLocalFallbackFamilies`, `fontFallbackManifest`, `nextGraphemeBoundary`, `previousGraphemeBoundary`, `normalizeLinkURL`, `isOpenableLinkURL` | `textCaseSegments`, `shownTextSlice`, `shownText`, `shownCharacters`, `nodeStyle`, `characterStyles`, `styleRunsWithPatch`, `textStyleChanges`, `layerTextStyleChanges`, `mixedTextStyleKeys`, `shownTextStyle`, `textNeedsFallbackScript`, `textFallbackScriptsWithoutCoverage`, `textNeededFallbackScripts`, `TextEditor`, `canDrawPlatformEmoji`, `savedEmojiCharacters`, `fontFallbackEntry`, `hyperlinkSpans`, `hyperlinkSpanAt`, `hyperlinkInRange`, `styleRunsWithHyperlink`, `getTextOutlineSupport`, `textNodeToOutlineLayout`, `resolveFontReadiness`, `listDocumentFonts`, `replaceDocumentFonts`, `getStyleAt`, `applyStyleToRange`, `removeStyleFromRange`, `selectionHasStyle`, `insertedStyleAt`, `insertRunsWithStyle`, `adjustRunsForDelete`, `runsAfterTyping`, `toggleBoldInRange`, `toggleItalicInRange`, `toggleDecorationInRange` | 5268 | 5268/5268 | unchanged | none |
+| `packages/core/src/text/font/` | `rust/core-text-font-rs` | `isDocumentFontFileName`, `facesFromStyles`, `standardFace`, `standardFaces`, `hasFamilyFace`, `nearestFamilyFace`, `fontFaceFromFigmaFontName`, `fontFaceRenderFamily`, `fontWeightMatchOrder`, `chooseLocalFontMatch`, `findLocalFont` | `createFontFaceBatch`, `BundledFonts`, `FamilyFaceCatalog`, `makeParagraphBuilder`, `resetFontCollection`, `documentFontsOf`, `registerDocumentFonts`, `prepareDocumentFonts`, `mergeArchiveFonts`, `documentFontData`, `browserFaceDescriptors`, `fontFeatureTags`, `shardCovers`, `glyphIndex`, `hasGlyphOutlines`, `measureTextWithFont`, `fontDecorationMetricsSync`, `fontVerticalMetricsSync`, `fontGlyphCoverageSync`, `fontHasGlyphSync`, `getGlyphOutlineMetricsSync`, `shapedAdvancesSync`, `glyphOutlineSourceSync`, `shardOutlineSources`, `glyphAdvanceSync`, `probeGlyphOutlineCommands`, `isHarfBuzzLoaded`, `loadHarfBuzz`, `setHarfBuzzSubsetLocator`, `loadHarfBuzzSubsetter`, `harfBuzzFont`, `fontInstance`, `glyphCommands`, `shapeText`, `fontInstanceVariations`, `staticFontInstance`, `LocalFonts`, `FontManager`, `faceStyleName`, `textStyleName`, `faceForStyle`, `textFaceName`, `collectNamedNodeFontFaces`, `leaseFontProvider`, `readFontReadiness`, `SharedReads`, `sameFontFile`, `withHarfBuzz`, `UnsupportedFontFormatError`, `fontTableView`, `isVariableFont`, `hasTrueTypeOutlines`, `fontAxes`, `hasNamedInstance`, `namedInstances`, `namedInstanceVariations`, `sfntFontName`, `sfntFamilyNames`, `isWOFF2`, `sfntFont` | 2069 | 2069/2069 | unchanged | none |
+| `packages/core/src/text/path/` | `rust/core-text-path-rs` | `pathTextIndexAt`, `pathTextSelectionQuads`, `fitTextPathBoxToGlyphs`, `calibratePathTextLayout`, `layoutPathTextFromAdvances`, `reflowPathTextGlyphs`, `pointAtArc`, `nearestArcPoint`, `textPathStartDistance`, `textPathStartArc` | `pathTextCaret`, `getTextPathData`, `sampleTextPath` | 5029 | 5029/5029 | unchanged | none |
+| `packages/core/src/text/resolver/` | `rust/core-text-resolver-rs` | `fontFaceDemand`, `fontRemoteCoverageDemand` | `missingGlyphsByScript`, `missingGlyphOccurrences`, `missingGlyphCharacters`, `missingGlyphScripts`, `fontCoverageDemand`, `FontResolver` | 545 | 545/545 | unchanged | none |
+| `packages/core/src/text/web-font/` | `rust/core-web-font-rs` | `normalizedCoverageText`, `webFontSubsetsForText` | `exportWebFontFaceAssets`, `createProviderUnifont`, `isRemoteFontSource`, `WebFontResolver` | 1126 | 1046/1046 | unchanged | none |
+| `packages/core/src/tools/` | `rust/core-tools-rs` | `buildDebugLog`, `nodeNotFound`, `parseToolColor`, `parseOptionalToolColor` | `toolsToAI`, `registerComponentCatalog`, `getComponentCatalog`, `registerHTMLToolHost`, `getHTMLToolHost`, `NodeNotFoundError`, `defineTool`, `parseToolArgs`, `toolChangesDocument`, `isToolExposed`, `isAtomicTool`, `requireNode`, `requireNodes`, `toolFailure`, `getRawNodeOrError`, `nodeToResult`, `nodeSummary`, `nodeTraversalInput`, `toolNumber`, `nodeIdsField`, `textRangeError`, `registerVideoEncoder`, `getVideoEncoder` | 1118 | 1118/1118 | unchanged | none |
+| `packages/core/src/tools/analyze/` | `rust/core-analyze-rs` | `calcClusterConfidence` | - | 220 | 220/220 | unchanged | none |
+| `packages/core/src/tools/analyze/diff/` | `rust/core-diff-rs` | `formatOperations`, `parseOperations`, `jsxPatch` | `planOperations`, `applyOperations`, `diffDocuments`, `diffPageLayersJSX`, `deltaOperations`, `projectTree`, `diffProjections` | 953 | 953/953 | unchanged | none |
+| `packages/core/src/tools/analyze/eval/` | `rust/core-eval-rs` | `wrapEvalCode` | `compileScript` | 388 | 388/388 | unchanged | none |
+| `packages/core/src/tools/analyze/overlaps/` | `rust/core-overlaps-rs` | `parseNodeTypes`, `matchesParentOverflowScope`, `scoredSeverity`, `passesThresholds`, `parseOverlapScope`, `parseOverlapCategories`, `parseOverlapSeverity` | `visualBoundsArea`, `boundsToRect`, `toNodeSummary`, `isEffectivelyHidden`, `isEffectivelyLocked`, `findPageId`, `findPageIdByName`, `pairRelationship`, `matchesScope`, `filterNodes`, `computeNodeBounds`, `buildParentOverflowResult`, `buildSiblingOverlapResult`, `computeOverlaps` | 2383 | 2383/2383 | unchanged | none |
+| `packages/core/src/tools/analyze/responsive/` | `rust/core-responsive-rs` | `widthVariants` | `layoutFrameAtWidth` | 42 | 42/42 | unchanged | none |
+| `packages/core/src/tools/css/` | `rust/core-tools-css-rs` | `parseLengthShorthand` | `gradientFillFromCSS`, `lengthShorthandInput` | 245 | 245/245 | unchanged | none |
+| `packages/core/src/tools/image-ai/` | `rust/core-image-ai-rs` | `layerNameFromPrompt`, `imageFill` | `canHoldImageFill`, `orientationFor`, `swapLayerImage`, `placeBesideSiblings`, `registerImageAIService`, `getImageAIService` | 509 | 509/509 | unchanged | none |
+| `packages/core/src/tools/read/` | `rust/core-tools-read-rs` | `rectsOverlap` | `findEmptySpace`, `childBoxes`, `spaceBesideContent` | 227 | 227/227 | unchanged | none |
+| `packages/core/src/tools/stock-photo/` | `rust/core-stock-photo-rs` | `parsePhotoRequests` | `applyPhoto`, `registerStockPhotoProvider`, `setActiveStockPhotoProvider`, `getStockPhotoProviders`, `getActiveProvider`, `setPexelsAPIKey`, `setUnsplashAccessKey`, `getStockPhotoProvider`, `checkStockPhotoKey` | 244 | 244/244 | unchanged | none |
+| `packages/core/src/tools/vector/` | `rust/core-tools-vector-rs` | `boundedRasterScale`, `parseVectorNetworkJSON` | `registerImageVectorizer`, `getImageVectorizer` | 724 | 724/724 | unchanged | none |
+| `packages/core/src/vector/` | `rust/core-vector-rs` | `bendSegment`, `splitSegmentAt`, `removeVertex`, `deleteVertex`, `mirrorHandle`, `findOppositeHandle`, `findAllHandles`, `fitCircleArc`, `isClosedThinCrescent`, `findConnectedComponents`, `extractSubNetwork`, `isOpenVectorNetwork`, `evalCubic`, `splitCubicAt`, `segmentToAbsolute`, `isLineSegment`, `cubicExtrema`, `computeAccurateBounds`, `nearestPointOnCubic`, `nearestPointOnNetwork`, `cutAtVertex`, `breakAtVertex`, `cutSegmentAt`, `joinEndpoints`, `straightenSegment`, `isSmoothVertex`, `toggleVertexSmooth`, `regenerateFillGeometry`, `simplifyFreehand`, `freehandNetwork`, `vectorHandleId`, `vectorHandleParts`, `findChainStart`, `buildChains`, `strokeRuns`, `transformBoxPoints`, `vectorPointsBox`, `boxCorners`, `rotationAbout`, `rotateBoxMatrix`, `rebaseVectorNetwork`, `regionAtPoint`, `regionVertexIndices`, `regionHatchPeriod`, `remapRegions`, `reindexRegionLoops`, `transformVectorPoints`, `scalesBox`, `scaleBoxMatrix`, `deleteVectorParts`, `duplicateVectorParts` | `vectorNetworkToCenterlinePath`, `vectorNetworkToPath`, `geometryBlobToPath`, `addSegmentDirected`, `addLoopToPath`, `addOpenSegmentsToPath`, `addStrokeRunToPath`, `vectorChangesFromPagePath`, `selectedVectorPoints` | 10514 | 10395/10395 | unchanged | none |
+| `packages/core/src/vector/vectorize/svg/` | `rust/core-vectorize-svg-rs` | `parseSVGGradients`, `resolveSVGViewportMapping`, `transformSVGPoint` | `resolveGradientFill`, `svgToVectorPaths`, `mapSVGPathToViewport`, `mapSVGPointToViewport`, `applySVGTransformToPath` | 1078 | 1078/1078 | unchanged | none |
+| `packages/design-jsx/src/behaviours/` | `rust/design-jsx-behaviours-rs` | `containerPart`, `namesComponent` | - | 426 | 426/426 | unchanged | none |
+| `packages/design-jsx/src/connectors.ts` | `rust/design-jsx-connectors-rs` | `connectorRefDeclarations` | - | 211 | 211/211 | unchanged | none |
+| `packages/design-jsx/src/definitions.ts` | `rust/design-jsx-definitions-rs` | `designJSXPropertyNames`, `designJSXProp` | - | 604 | 604/604 | unchanged | none |
+| `packages/design-jsx/src/effects.ts` | `rust/design-jsx-effects-rs` | `dropShadow`, `innerShadow`, `layerBlur`, `backgroundBlur`, `foregroundBlur`, `noise`, `texture` | - | 1100 | 1100/1100 | unchanged | none |
+| `packages/design-jsx/src/elements.ts` | `rust/design-jsx-elements-rs` | `elementNodeType`, `elementTag`, `elementBindings`, `elementProps`, `elementPropsByName`, `elementSchema`, `elementOwnLayer` | - | 1344 | 1344/1344 | unchanged | none |
+| `packages/design-jsx/src/overrides/` | `rust/design-jsx-overrides-rs` | `isColor`, `isFillValue`, `fillFromValue`, `isStrokeValue`, `textLengthProp`, `textLengthJSX` | - | 452 | 452/452 | unchanged | none |
+| `packages/design-jsx/src/paints.ts` | `rust/design-jsx-paints-rs` | `isShaderFill`, `solid`, `linearGradient`, `radialGradient`, `angularGradient`, `diamondGradient`, `gradient` | - | 1644 | 1644/1644 | unchanged | none |
+| `packages/design-jsx/src/props-overrides.ts` | `rust/design-jsx-props-overrides-rs` | `normalizeStyleProps` | - | 234 | 234/234 | unchanged | none |
+| `packages/design-jsx/src/streaming/` | `rust/design-jsx-streaming-rs` | `readLiteral` | `createStreamingJSXParser`, `projectPreview` | 748 | 611/611 | unchanged | none |
+| `packages/design-jsx/src/text-content.ts` | `rust/design-jsx-text-content-rs` | `isTextContent` | - | 281 | 281/281 | unchanged | none |
+| `packages/design-jsx/src/tree.ts` | `rust/design-jsx-tree-rs` | `plainTextOf`, `isTreeNode` | - | 500 | 500/500 | unchanged | none |
+| `packages/design-jsx/src/variables/` | `rust/design-jsx-variables-rs` | `scalarProps`, `paintProps` | - | 31 | 31/31 | unchanged | none |
+| `packages/dom-css/src/behaviours/` | `rust/dom-css-behaviours-rs` | `booleanOf`, `controlRoles`, `groupOf` | - | 727 | 727/727 | unchanged | none |
+| `packages/dom-css/src/behaviours/states/` | `rust/dom-css-states-rs` | `conditionSelector`, `cssName`, `propAttribute` | - | 783 | 783/783 | unchanged | none |
+| `packages/dom-css/src/export/components/react/` | `rust/dom-css-react-rs` | `PRIMITIVE`, `defaultOf`, `moduleClass`, `numeric`, `classValue`, `NUMBER_STATE`, `reactImport` | - | 1772 | 1581/1581 | unchanged | none |
+| `packages/dom-css/src/runtime/css/` | `rust/css-rs` | `closingParen`, `decodedCSS`, `mentionsURL`, `mentionsResource`, `isLocalResource`, `resourcesAreLocal`, `splitDeclarations`, `withoutResourceDeclarations`, `withoutResourceRules` | - | 2219 | 2041/2041 | unchanged | none |
+| `packages/dom-css/src/tokens/` | `rust/dom-css-tokens-rs` | `parseFeatureCondition`, `featureConditionCSS`, `modeConditionName`, `readCustomProperties`, `modeConditionKey`, `cssValueTokens`, `cssTokenProperty`, `tokenSlug`, `parseCSSName`, `cssNameCodeSyntax`, `cssNameVariableName`, `defaultModeAttributeName`, `modeAttribute`, `defaultModeCondition`, `parseWithBrowser` | - | 3581 | 3581/3581 | unchanged | none |
+| `packages/drawio/src/embedded.ts` | `rust/embedded-rs` | `isDrawIOExportFileName` | - | 231 | 231/231 | unchanged | none |
+| `packages/drawio/src/inflate.ts` | `rust/inflate-rs` | `inflateBudget`, `boundedInflate`, `percentDecoded` | - | 825 | 825/825 | unchanged | none |
+| `packages/drawio/src/read.ts` | `rust/read-rs` | `parseDrawIOFile` | - | 511 | 511/511 | unchanged | none |
+| `packages/drawio/src/style.ts` | `rust/style-rs` | `parseStyle`, `formatStyle`, `styleNumber`, `styleFlag` | - | 977 | 977/977 | unchanged | none |
+| `packages/emit/src/estree.ts` | `rust/estree-rs` | `isNode`, `child`, `children`, `identifier`, `string`, `number`, `isIdentifierName`, `object`, `array`, `member`, `json`, `call`, `stringUnionType`, `objectType`, `fill`, `printModule`, `printExpression`, `parseModule`, `parseExpression`, `parseType` | - | 3850 | 3699/3699 | unchanged | none |
+| `packages/emit/src/jsx.ts` | `rust/emit-jsx-rs` | `identifier`, `literal`, `container`, `whitespace`, `stringValue`, `spread`, `attribute`, `text`, `inlineText`, `element`, `fragment`, `printJSX`, `printModule` | - | 2850 | 2850/2850 | unchanged | none |
+| `packages/emit/src/vue.ts` | `rust/emit-vue-rs` | `attribute`, `bound`, `model`, `renderIf`, `spread`, `element`, `text`, `interpolation`, `printTemplate`, `componentElements`, `printComponent` | - | 2363 | 2363/2363 | unchanged | none |
+| `packages/fig/src/archive.ts` | `rust/fig-archive-rs` | `figArchiveMetaJSON`, `parseFigBuffer`, `readFigArchiveParts`, `renameFigArchive`, `writeFigArchive`, `compressFigDataSync`, `readFigArchiveMeta` | - | 285 | 284/284 | unchanged | none |
+| `packages/fig/src/clipboard/encode.ts` | `rust/fig-clipboard-encode` | `encodeFigmaClipboard` | - | 38 | 38/38 | unchanged | none |
+| `packages/fig/src/clipboard/import.ts` | `rust/fig-clipboard-import-rs` | `figmaClipboardPayload`, `figmaNodesBounds` | - | 648 | 623/623 | unchanged | none |
+| `packages/fig/src/document/component/` | `rust/fig-component-rs` | `slotContentDependencies` | - | 606 | 408/408 | unchanged | none |
+| `packages/fig/src/document/fragment.ts` | `rust/fig-fragment-rs` | `normalizeFigFragment` | - | 265 | 233/233 | unchanged | none |
+| `packages/fig/src/document/variables.ts` | `rust/fig-document-variables-rs` | `isModeledVariableType` | - | 34 | 34/34 | unchanged | none |
+| `packages/fig/src/fonts.ts` | `rust/fig-fonts-rs` | `figFontsManifest`, `resolveFigFonts` | - | 662 | 626/626 | unchanged | none |
+| `packages/fig/src/index.ts` | `rust/fig-container` | `readFigContainer`, `writeFigContainer` | - | 73 | 70/70 | unchanged | none |
+| `packages/fig/src/instance-overrides/bindings/properties.ts` | `rust/fig-binding-properties-rs` | `instanceBindings`, `componentBindings` | - | 481 | 451/451 | unchanged | none |
+| `packages/fig/src/instance-overrides/source-index.ts` | `rust/fig-source-index-rs` | `idOf`, `parentIdOf`, `indexRecords`, `bySavedPosition`, `isActiveRecord`, `sameGuid`, `readOverrideKey`, `recordMatches` | - | 10786 | 10680/10680 | unchanged | none |
+| `packages/fig/src/node-change/annotations.ts` | `rust/fig-annotations-rs` | `annotationFromChange`, `annotationToChange`, `measurementFromChange`, `categoryFromChange`, `categoryToChange` | - | 1098 | 1050/1050 | unchanged | none |
+| `packages/fig/src/node-change/derived-text/` | `rust/fig-derived-text-rs` | `emojiGlyphFields`, `convertFigmaDerivedTextGlyphs` | - | 615 | 524/524 | unchanged | none |
+| `packages/fig/src/node-change/export/context.ts` | `rust/fig-export-context-rs` | `parseGuidOrNull` | - | 309 | 278/278 | unchanged | none |
+| `packages/fig/src/node-change/export/override-claims.ts` | `rust/fig-override-claims-rs` | `mergeOverrides` | - | 241 | 221/221 | unchanged | none |
+| `packages/fig/src/node-change/export/slots.ts` | `rust/fig-export-slots-rs` | `slotDefinitionFields` | - | 223 | 212/212 | unchanged | none |
+| `packages/fig/src/node-change/font/` | `rust/fig-font-rs` | `convertFontFeatures`, `applyFontFeaturesToKiwi`, `standardStyleNamer`, `savedFace`, `figmaAxisTagToString`, `stringToFigmaAxisTag`, `convertFontVariations` | - | 8075 | 7834/7834 | unchanged | none |
+| `packages/fig/src/node-change/generated/` | `rust/fig-generated-rs` | `sublayerRecord`, `generatedSlotPath`, `generationOverridesOf`, `derivedFrameEntriesOf` | - | 2101 | 2069/2069 | unchanged | none |
+| `packages/fig/src/node-change/images.ts` | `rust/fig-images-rs` | `nameImagesForFigma`, `figImageEntries` | - | 454 | 428/428 | unchanged | none |
+| `packages/fig/src/node-change/paint.ts` | `rust/fig-paint-rs` | `safeColor`, `fillToKiwiPaint`, `convertStrokeAlign`, `modeledEffectType`, `modeledEffectIndexes` | - | 1068 | 1057/1057 | unchanged | none |
+| `packages/fig/src/node-change/path/` | `rust/fig-path-rs` | `encodePathCommandsBlob`, `bakeGlyphScale` | - | 1925 | 1201/1201 | unchanged | none |
+| `packages/fig/src/node-change/plugin-data.ts` | `rust/fig-plugin-data-rs` | `applyTextPathBoxPluginData`, `extractTextPathBox`, `extractMeshFills`, `remapEffectBindings`, `remapEffectBindingsToRaw`, `extractBoundVariables`, `extractPluginData`, `extractPluginRelaunchData`, `mergePluginData`, `serializePluginRelaunchData` | - | 2061 | 2030/2030 | unchanged | none |
+| `packages/fig/src/node-change/style/` | `rust/fig-style-rs` | `styleRefId`, `importHyperlink` | - | 95 | 95/95 | unchanged | none |
+| `packages/fig/src/node-change/text/` | `rust/fig-text-rs` | `importParagraphStyles`, `mapTextDecoration`, `isFigmaAutoLineHeight`, `convertLineHeight`, `convertLetterSpacing`, `figmaLineHeight`, `figmaLetterSpacing` | - | 5949 | 5870/5870 | unchanged | none |
+| `packages/fig/src/node-change/variable/` | `rust/fig-variable-rs` | `referencesVariable`, `variableConsumptionEntries`, `mergeVariableConsumptionMaps`, `resolveVariableConsumptionEntry`, `sourceVariableBindingScales`, `numericVariableAssignmentScales`, `numericVariableBindingScales`, `linearVariableExpression`, `pluginDataNodeChange`, `withoutTokenPluginData`, `readModeConditions`, `readModeAttribute`, `modeAttributePluginData`, `unsupportedExpressionData` | - | 29046 | 28751/28751 | unchanged | none |
+| `packages/fig/src/node-change/vector/` | `rust/fig-vector-rs` | `toKiwiWindingRule`, `fromKiwiWindingRule`, `alignGeometryWindingRules`, `resolveVectorNetwork`, `resolveStyleOverrideFills`, `resolveVectorStyleOverrideFills`, `resolveGeometryPaths`, `decodeVectorNetworkBlob`, `buildStyleOverrideTable`, `encodeVectorNetworkBlob`, `textPathStartSegment` | - | 2175 | 1884/1884 | unchanged | none |
+| `packages/fig/src/node-classification.ts` | `rust/node-classification-rs` | `isUnsupportedFigFragmentType`, `isFigClipboardVisualType` | - | 474 | 474/474 | unchanged | none |
+| `packages/fig/src/record-patch/record-pages.ts` | `rust/fig-record-pages-rs` | `nearestOfType`, `recordsById`, `figRecordPages` | - | 765 | 719/719 | unchanged | none |
+| `packages/fig/src/record-patch/slot-content.ts` | `rust/fig-slot-content-rs` | `assignedSlotContentIds` | - | 226 | 214/214 | unchanged | none |
+| `packages/fig/src/source-metadata.ts` | `rust/fig-source-metadata-rs` | `staleFigmaRawFields`, `effectiveFigmaRawNodeFields`, `effectiveFigmaSourcePayload`, `readEffectiveFigmaRawField` | - | 133 | 133/133 | unchanged | none |
+| `packages/fig/src/source-metadata.ts` | `rust/source-metadata-rs` | `staleFigmaRawFields` | - | 302 | 302/302 | unchanged | none |
+| `packages/fig/src/thumbnail.ts` | `rust/thumbnail-rs` | `isPNG` | - | 287 | 287/287 | unchanged | none |
+| `packages/fig/src/zip.ts` | `rust/fig-zip-rs` | `readVerifiedArchive` | - | 52 | 52/52 | unchanged | none |
+| `packages/kiwi/src/fig/` | `rust/fig-rs` | `getSchemaBytes`, `isCodecReady`, `compress`, `decompress`, `encodeMessage`, `decodeMessage`, `peekMessageType`, `createNodeChangesMessage`, `createNodeChange`, `defaultFigDataCompressor`, `parseFigKiwiChunks`, `decompressFigKiwiData`, `decompressFigKiwiDataAsync`, `isUnsetGuid`, `guidToString`, `stringToGuid`, `parseVarint`, `isKiwiMessage`, `getKiwiMessageType`, `isZstdCompressed`, `hasFigWireHeader`, `skipFigWireHeader`, `buildMultiplayerURL`, `parseVariableId` | - | 4510 | 4426/4426 | unchanged | none |
+| `packages/kiwi/src/schema-runtime/` | `rust/schema-runtime-rs` | `encodeBinarySchema`, `parseSchema`, `quote`, `findDefinition`, `findField`, `validateSchema`, `expectFieldNumber`, `expectEnumValue` | - | 1918 | 1912/1912 | unchanged | none |
+| `packages/pen/src/annotations.ts` | `rust/pen-annotations-rs` | `isAnnotation` | - | 44 | 44/44 | unchanged | none |
+| `packages/pen/src/assets.ts` | `rust/assets-rs` | `iconName`, `iconOptions`, `isDocumentAssetPath`, `isDataURL`, `parseImportedImageURL` | - | 1346 | 1346/1346 | unchanged | none |
+| `packages/pen/src/geometry.ts` | `rust/geometry-rs` | `pathNetwork`, `lineNetwork`, `networkToSVGPath` | - | 839 | 839/839 | unchanged | none |
+| `packages/pen/src/images.ts` | `rust/images-rs` | `penCropTransform` | - | 224 | 224/224 | unchanged | none |
+| `packages/pen/src/jsonc.ts` | `rust/jsonc-rs` | `stripJSONComments` | - | 440 | 440/440 | unchanged | none |
+| `packages/pen/src/layout.ts` | `rust/layout-rs` | `mapLayoutMode`, `mapJustifyContent`, `mapAlignItems` | - | 1513 | 1513/1513 | unchanged | none |
+| `packages/pen/src/paints.ts` | `rust/paints-rs` | `mapBlendMode`, `strokeFields` | - | 1466 | 1466/1466 | unchanged | none |
+| `packages/pen/src/placeholders.ts` | `rust/placeholders-rs` | `isPlaceholder`, `placeholderLabel` | - | 2090 | 2090/2090 | unchanged | none |
+| `packages/pen/src/placement.ts` | `rust/placement-rs` | `isPlain` | - | 384 | 384/384 | unchanged | none |
+| `packages/pen/src/plugin-data.ts` | `rust/plugin-data-rs` | `unresolvedRef` | - | 259 | 259/259 | unchanged | none |
+| `packages/pen/src/variables.ts` | `rust/variables-rs` | `isVarRef` | - | 86 | 86/86 | unchanged | none |
+| `packages/pen/src/write.ts` | `rust/pen-write-rs` | `penWriteWarningText` | - | 217 | 217/217 | unchanged | none |
+| `packages/scene-graph/src/ancestor-turn.ts` | `rust/ancestor-turn-rs` | `degToRad`, `rotatePoint`, `isTurned`, `transformLocalPoint`, `unturnedTopLeft`, `childrenTurn`, `turnedLocalPoint`, `transformedLocalBounds` | - | 7525 | 7525/7525 | unchanged | none |
+| `packages/scene-graph/src/arrow-caps.ts` | `rust/arrow-caps-rs` | `isArrowCap`, `arrowCapOverflow`, `collectArrowEndpoints`, `equilateralArrowPoints`, `arrowLinesSegments`, `triangleCapPoints`, `diamondCapPoints`, `circleCapRadius`, `hasTrimmedShaft`, `trimArrowShafts`, `lineStrokeEnds` | - | 2928 | 2928/2928 | unchanged | none |
+| `packages/scene-graph/src/asset-keys.ts` | `rust/asset-keys-rs` | `derivedAssetKey`, `derivedAssetVersion` | - | 422 | 422/422 | unchanged | none |
+| `packages/scene-graph/src/behaviours/` | `rust/sg-behaviours-rs` | `isNumberRange`, `guessOnOff`, `booleanBinding`, `numberSettings` | - | 847 | 847/847 | unchanged | none |
+| `packages/scene-graph/src/clipping.ts` | `rust/sg-clipping-rs` | `clipPolygon`, `clipBoundsToPolygon` | - | 564 | 564/564 | unchanged | none |
+| `packages/scene-graph/src/color/` | `rust/sg-color-rs` | `compositeOver`, `contrastRatio`, `darkenForContrast`, `readableForeground`, `tryParseColor`, `parseColor`, `colorToHex`, `colorToHex8`, `colorToHexRaw`, `colorToRgba255`, `colorToCSS`, `colorToCSSCompact`, `colorToDocumentCSS`, `colorToPreviewCSS`, `rgba255ToColor`, `colorToFill`, `colorDistance`, `resolveOkHCLForPreview`, `parseDisplayableColor`, `resolveRGBAForPreview`, `colorToDisplayCSS`, `getDefaultRenderColorSpace`, `normalizeColor`, `okhclToRGBA`, `rgbaToOkHCL`, `serializeOkHCLPayload`, `parseOkHCLPayload`, `fitsGamut`, `convertColor`, `colorToProfileCSS`, `linearSRGBMatrix`, `toExtendedSRGB` | - | 8173 | 8173/8173 | unchanged | none |
+| `packages/scene-graph/src/comments/` | `rust/sg-comments-rs` | `withLiveComments`, `commentThreadNumbers`, `mergeCommentThreads`, `hasNewerComments`, `byCreatedAt`, `liveReplies`, `takesPartInThread`, `findLiveCommentThread`, `replyToCommentThread`, `resolveCommentThread`, `deleteCommentThread`, `deleteCommentReply`, `commentTimestamp`, `createCommentReply` | - | 2726 | 2726/2726 | unchanged | none |
+| `packages/scene-graph/src/connectors/` | `rust/sg-connectors-rs` | `controlledElbowRoute`, `controlledCurveRoute`, `elbowControlPoints`, `elbowJoints`, `dragElbowSegment`, `curveControlPoints`, `curveMidpoint`, `dragCurve`, `simplify`, `elbowRoute`, `connectorEndGap`, `connectorLabelPositionAt`, `placeConnectorLabel`, `along`, `isStraight`, `straightPieces`, `pieceLength`, `pointAt`, `subPiece`, `exitPoint`, `piecesBounds`, `connectorNetwork`, `routeConnector`, `sideMidpoint`, `opposite`, `sidesFor`, `attachment`, `connectorSides`, `connectorDash`, `connectorStroke`, `freeEndpoint`, `boundEndpoint` | - | 10916 | 10916/10916 | unchanged | none |
+| `packages/scene-graph/src/coordinate.ts` | `rust/sg-coordinate-rs` | `isTranslationOnly` | - | 214 | 214/214 | unchanged | none |
+| `packages/scene-graph/src/css/` | `rust/sg-css-rs` | `parseCSSBackgroundImages`, `parseCSSGridTracks`, `parseCSSFlexDirection`, `parseCSSJustifyContent`, `parseCSSAlignItems`, `parseCSSAlignSelf`, `parseCSSFontFamily`, `formatCSSFontFamily`, `parseCSSFontFamilies`, `isGenericFontFamily`, `genericFontFamilyClass`, `parseCSSLineHeight`, `parseCSSLetterSpacing`, `parseCSSNumber`, `parseCSSColor`, `splitCSSValue` | - | 3996 | 3897/3897 | unchanged | none |
+| `packages/scene-graph/src/effects.ts` | `rust/sg-effects-rs` | `isShadowEffect`, `effectSupportsBinding`, `normalizeEffects` | - | 623 | 623/623 | unchanged | none |
+| `packages/scene-graph/src/export-format.ts` | `rust/export-format-rs` | `clampExportQuality`, `isExportFormatId` | - | 49 | 49/49 | unchanged | none |
+| `packages/scene-graph/src/export-scale.ts` | `rust/export-scale-rs` | `clampExportScale`, `isValidExportScale` | - | 50 | 50/50 | unchanged | none |
+| `packages/scene-graph/src/figjam/` | `rust/sg-figjam-rs` | `figJamFillMode`, `isFigJamTypeface` | - | 222 | 222/222 | unchanged | none |
+| `packages/scene-graph/src/font-style.ts` | `rust/font-style-rs` | `parseFontStyle`, `namesWidth`, `styleToWeight`, `normalizeFontFamily`, `faceLoadKey`, `standardStyleName`, `styleSpelling`, `namesWeight`, `faceStyleKey` | - | 1825 | 1825/1825 | unchanged | none |
+| `packages/scene-graph/src/generated/` | `rust/sg-generated-rs` | `stickyShadows`, `stickyWidth`, `layerStrokesAndEffects` | - | 60 | 60/60 | unchanged | none |
+| `packages/scene-graph/src/geometry.ts` | `rust/sg-geometry-rs` | `radToDeg`, `rotatedCorners`, `rotatedBBox`, `strokeOverflow`, `blurSigma`, `blurRadiusForSigma`, `unionVisualBounds`, `intersectVisualBounds`, `geometryCommandCoordCount`, `geometryBlobBounds`, `geometryBlobPolylines` | - | 4324 | 4324/4324 | unchanged | none |
+| `packages/scene-graph/src/gradient.ts` | `rust/sg-gradient-rs` | `meshPointCount`, `isMeshFill`, `defaultMeshPoints`, `isGradientFill`, `gradientTransformRows`, `defaultGradientStops`, `isIdentityGradientTransform`, `invertGradientTransform`, `applyGradientTransform`, `gradientPoint`, `linearGradientTransformFromAxes`, `linearGradientTransform`, `ellipticalGradientTransform` | - | 2476 | 2476/2476 | unchanged | none |
+| `packages/scene-graph/src/icons/` | `rust/sg-icons-rs` | `iconLayerName`, `isPlacedIconName`, `isNamedIcon` | - | 458 | 458/458 | unchanged | none |
+| `packages/scene-graph/src/images.ts` | `rust/sg-images-rs` | `computeImageHash`, `isSVGFile`, `imageHeader`, `imageMimeType`, `imageSize` | - | 1168 | 1168/1168 | unchanged | none |
+| `packages/scene-graph/src/instances/overrides.ts` | `rust/sg-instances-rs` | `bindingOverrideField`, `overriddenBindingField`, `variableModeOverrideField`, `overriddenVariableModeCollection`, `assignmentOverrideField`, `overriddenAssignmentId`, `isLayerReferenceOverride`, `createInstanceOverrideState`, `isEmptyInstanceOverrideState`, `serializeInstanceOverrideState`, `deserializeInstanceOverrideState`, `cloneInstanceOverrideState`, `getInstanceOverride`, `copiedComponentLayerId`, `hasInstanceOverride`, `deleteInstanceOverride` | - | 3291 | 3291/3291 | unchanged | none |
+| `packages/scene-graph/src/layout/` | `rust/sg-layout-rs` | `lockedAspectRatioTarget`, `sizeKeepingAspectRatio`, `isAutoGridCount`, `layoutGridCount`, `parseAutoLayoutDirection`, `parsePrimaryAxisAlign`, `parseCounterAxisAlign`, `parseLayoutAlignSelf`, `textAutoResizeFor`, `paddingFromShorthand`, `autoLayoutSizingFields` | - | 2013 | 2013/2013 | unchanged | none |
+| `packages/scene-graph/src/mutation-impact.ts` | `rust/sg-mutation-impact-rs` | `createSceneMutationImpact`, `mutationLayoutScopeIds` | - | 215 | 215/215 | unchanged | none |
+| `packages/scene-graph/src/node-defaults.ts` | `rust/sg-node-defaults-rs` | `createDefaultSourceMetadata`, `defaultNodeName`, `textLayerName` | - | 471 | 471/471 | unchanged | none |
+| `packages/scene-graph/src/order-keys.ts` | `rust/order-keys-rs` | `compareOrderKeys`, `fractionalPosition`, `orderKeyBetween`, `hasOrderKeyBetween` | - | 1758 | 1758/1758 | unchanged | none |
+| `packages/scene-graph/src/parse-path.ts` | `rust/sg-parse-path-rs` | `parseSVGPath`, `parseSVGPathData`, `parsePluginVectorPath` | - | 1690 | 1690/1690 | unchanged | none |
+| `packages/scene-graph/src/plugin-data/` | `rust/sg-plugin-data-rs` | `isPluginDataEntry`, `hasPluginData`, `withoutPluginData` | - | 685 | 685/685 | unchanged | none |
+| `packages/scene-graph/src/resize.ts` | `rust/sg-resize-rs` | `resizedChildRect`, `scaledChildRect`, `scaleVectorNetworkForResize` | - | 824 | 824/824 | unchanged | none |
+| `packages/scene-graph/src/shaders/` | `rust/sg-shaders-rs` | `parseShaderUniforms`, `shaderSourceKey`, `shaderFramePixels`, `shaderFrameEncoding` | - | 682 | 682/682 | unchanged | none |
+| `packages/scene-graph/src/shape-with-text/` | `rust/sg-shape-with-text-rs` | `databaseCap`, `parallelogramSlant`, `shapeWithTextGeometry` | - | 679 | 679/679 | unchanged | none |
+| `packages/scene-graph/src/shared-styles.ts` | `rust/shared-styles-rs` | `sharedStyleTypeForKind` | - | 151 | 151/151 | unchanged | none |
+| `packages/scene-graph/src/snap.ts` | `rust/sg-snap-rs` | `computeSpacingSnap`, `computeSpacingGuides` | - | 775 | 775/775 | unchanged | none |
+| `packages/scene-graph/src/transfer/` | `rust/sg-transfer-rs` | `requireTransferReference` | - | 284 | 284/284 | unchanged | none |
+| `packages/scene-graph/src/variables/` | `rust/sg-variables-rs` | `boundNumberValue`, `listBindingsAfterEdit`, `effectColorBindingTarget`, `effectBindingTarget`, `layoutGridBindingTarget`, `isNumericVariableBindingField`, `paintBindingTarget`, `uniformBindingTarget`, `modesDefaultFirst`, `modesInListedOrder`, `tokenNumberFromUnit`, `tokenNumberInUnit`, `runBindingScale` | - | 2933 | 2933/2933 | unchanged | none |
+| `packages/scene-graph/src/variables/formula/` | `rust/sg-formula-rs` | `formulaValueType`, `readFormulaToken`, `formulaTokens`, `formulaTokenName`, `isFormulaOperation`, `isFormulaReference`, `formulaOverloads` | - | 2289 | 2289/2289 | unchanged | none |
+| `packages/scene-graph/src/variant-name.ts` | `rust/variant-name-rs` | `parseVariantName`, `buildVariantName` | - | 411 | 411/411 | unchanged | none |
+| `packages/scene-graph/src/vector-network.ts` | `rust/vector-network-rs` | `mergeVectorNetworks`, `transformVectorNetwork`, `vectorNetworksEqual`, `cloneVectorNetwork`, `validateVectorNetwork`, `normalizeVectorNetwork`, `vectorNetworkToSVGPaths`, `regionSVGPaths`, `looseSegments`, `vectorNetworkPaths` | - | 1934 | 1934/1934 | unchanged | none |
 
 ## Not ported yet
 
@@ -17,14 +183,10 @@ In the order `analyze` suggests.
 | --- | --- | ---: | ---: | ---: |
 | `packages/scene-graph/src/group-bounds.ts` | ready | 142 | 6 | 89 |
 | `tools/checks/type-shapes/src/files.ts` | ready | 26 | 2 | 100 |
-| `packages/scene-graph/src/snap.ts` | ready | 286 | 5 | 100 |
-| `packages/scene-graph/src/clipping.ts` | ready | 72 | 2 | 100 |
-| `packages/core/src/editor/alignment/` | ready | 191 | 4 | 87 |
 | `tools/checks/test-homes/src/homes.ts` | ready | 66 | 5 | 97 |
 | `tools/generate/emoji-metrics/src/cmap.ts` | ready | 94 | 2 | 95 |
 | `tools/checks/docs/src/guides.ts` | ready | 48 | 2 | 93 |
 | `packages/core/src/canvas/overlays/ai/` | ready | 140 | 4 | 100 |
-| `packages/scene-graph/src/gradient.ts` | ready | 202 | 15 | 100 |
 | `packages/scene-graph/src/naming.ts` | caution | 7 | 1 | 100 |
 | `packages/core/src/kiwi/fig/node-change/font/` | caution | 58 | 2 | 93 |
 | `packages/pen/src/written-nodes.ts` | caution | 12 | 1 | 100 |
@@ -44,8 +206,6 @@ In the order `analyze` suggests.
 | `extensions/chrome/src/picker.ts` | caution | 118 | 1 | 100 |
 | `packages/design-jsx/src/scalar-bindings.ts` | caution | 31 | 1 | 95 |
 | `packages/fig/src/document/bindings/` | ready | 176 | 5 | 89 |
-| `packages/pen/src/geometry.ts` | ready | 139 | 4 | 92 |
-| `packages/scene-graph/src/ancestor-turn.ts` | ready | 130 | 9 | 100 |
 | `packages/scene-graph/src/random.ts` | ready | 24 | 3 | 87 |
 | `packages/scene-graph/src/token-sources/` | caution | 114 | 3 | 92 |
 | `packages/vue/src/controls/node-preview/` | keep | 58 | 1 | 98 |
@@ -54,9 +214,7 @@ In the order `analyze` suggests.
 | `src/app/collab/tree/` | ready | 235 | 4 | 79 |
 | `tools/generate/emoji-metrics/src/sfnt.ts` | ready | 54 | 2 | 91 |
 | `packages/core/src/canvas/renderer/chunks/` | caution | 370 | 7 | 88 |
-| `packages/fig/src/document/component/` | ready | 187 | 6 | 84 |
 | `packages/fig/src/instance-overrides/scale/` | ready | 135 | 3 | 96 |
-| `packages/scene-graph/src/arrow-caps.ts` | ready | 283 | 11 | 96 |
 | `packages/vue/src/canvas/scale/` | ready | 130 | 6 | 100 |
 | `packages/vue/src/controls/constraints/` | keep | 105 | 4 | 100 |
 | `packages/vue/src/controls/shared-style/` | keep | 110 | 3 | 100 |
@@ -67,11 +225,9 @@ In the order `analyze` suggests.
 | `src/app/editor/pages/` | keep | 103 | 2 | 99 |
 | `src/app/editor/pen/` | ready | 122 | 5 | 100 |
 | `src/app/shell/wheel/` | caution | 60 | 2 | 96 |
-| `packages/core/src/canvas/noise/` | ready | 340 | 13 | 92 |
 | `packages/design-jsx/src/reconcile.ts` | caution | 108 | 1 | 83 |
 | `packages/drawio/src/write.ts` | ready | 91 | 1 | 91 |
 | `packages/scene-graph/src/hit-test.ts` | caution | 379 | 7 | 92 |
-| `packages/scene-graph/src/shared-styles.ts` | ready | 109 | 6 | 91 |
 | `packages/vue/src/canvas/viewport/` | ready | 101 | 6 | 97 |
 | `packages/vue/src/document/export/` | keep | 240 | 5 | 100 |
 | `packages/vue/src/shared/input/move/` | caution | 419 | 4 | 90 |
@@ -80,13 +236,10 @@ In the order `analyze` suggests.
 | `tools/checks/cloud-off/src/modules.ts` | caution | 28 | 1 | 100 |
 | `tools/checks/secret-scan/src/scan.ts` | ready | 25 | 2 | 100 |
 | `tools/generate/mermaid-sources/src/generate.ts` | ready | 106 | 0 | 88 |
-| `packages/core/src/canvas/guides/` | ready | 314 | 6 | 94 |
 | `packages/core/src/canvas/text/emoji/` | caution | 177 | 5 | 96 |
 | `packages/core/src/clipboard.ts` | caution | 246 | 3 | 83 |
-| `packages/core/src/text/path/` | ready | 491 | 13 | 89 |
 | `packages/core/src/text/requirements/` | caution | 99 | 5 | 82 |
 | `packages/core/src/tools/variables/` | ready | 279 | 0 | 99 |
-| `packages/fig/src/index.ts` | ready | 124 | 2 | 100 |
 | `packages/pen/src/icons.ts` | caution | 134 | 4 | 97 |
 | `packages/pen/src/library.ts` | caution | 128 | 4 | 81 |
 | `packages/scene-graph/src/polygon.ts` | caution | 178 | 3 | 96 |
@@ -104,7 +257,6 @@ In the order `analyze` suggests.
 | `packages/fig/src/node-change/instance/` | caution | 92 | 3 | 91 |
 | `packages/scene-graph/src/scaling/` | caution | 265 | 6 | 89 |
 | `packages/scene-graph/src/statuses/` | caution | 186 | 10 | 96 |
-| `packages/scene-graph/src/vector-network.ts` | ready | 416 | 10 | 81 |
 | `packages/vue/src/canvas/tools/` | keep | 134 | 2 | 99 |
 | `packages/vue/src/controls/number-variable-binding/` | ready | 72 | 6 | 100 |
 | `packages/web-capture/src/sanitize.ts` | caution | 98 | 2 | 96 |
@@ -118,9 +270,7 @@ In the order `analyze` suggests.
 | `packages/core/src/editor/play/` | caution | 109 | 3 | 93 |
 | `packages/dom-css/src/index.ts` | ready | 60 | 0 | 100 |
 | `packages/fig/src/node-change/instance/linkage/` | caution | 76 | 1 | 97 |
-| `packages/fig/src/node-change/vector/` | ready | 317 | 11 | 88 |
 | `packages/harness/src/protocol.ts` | caution | 176 | 1 | 96 |
-| `packages/pen/src/placement.ts` | ready | 64 | 2 | 96 |
 | `packages/scene-graph/src/fields/` | ready | 169 | 0 | 96 |
 | `packages/scene-graph/src/matrix.ts` | ready | 92 | 0 | 87 |
 | `packages/scene-graph/src/script/` | ready | 44 | 2 | 95 |
@@ -139,8 +289,6 @@ In the order `analyze` suggests.
 | `packages/dom-css/src/browser.ts` | caution | 125 | 8 | 94 |
 | `packages/drawio/src/xml.ts` | caution | 32 | 3 | 95 |
 | `packages/scene-graph/src/agent-notes/` | ready | 52 | 4 | 100 |
-| `packages/scene-graph/src/font-style.ts` | ready | 117 | 9 | 93 |
-| `packages/scene-graph/src/parse-path.ts` | ready | 198 | 3 | 94 |
 | `packages/vue/src/canvas/drop/` | keep | 94 | 4 | 93 |
 | `packages/vue/src/canvas/vector-input/` | keep | 259 | 6 | 90 |
 | `packages/vue/src/canvas/zoom/` | ready | 59 | 2 | 100 |
@@ -159,17 +307,12 @@ In the order `analyze` suggests.
 | `tools/generate/authoring-reference/src/artifacts.ts` | caution | 27 | 2 | 92 |
 | `extensions/chrome/build.ts` | ready | 41 | 0 | 97 |
 | `packages/cloud/src/server/api/` | caution | 146 | 2 | 93 |
-| `packages/core/src/tools/analyze/responsive/` | ready | 269 | 2 | 82 |
 | `packages/design-jsx/src/index.ts` | ready | 153 | 0 | 91 |
-| `packages/dom-css/src/behaviours/` | ready | 325 | 5 | 80 |
 | `packages/mcp/src/result.ts` | ready | 45 | 5 | 100 |
 | `packages/mcp/src/skill/` | caution | 157 | 3 | 90 |
-| `packages/pen/src/assets.ts` | ready | 159 | 6 | 77 |
 | `packages/pen/src/instances.ts` | caution | 215 | 2 | 81 |
 | `packages/scene-graph/src/components/` | ready | 356 | 19 | 83 |
 | `packages/scene-graph/src/constants.ts` | ready | 81 | 0 | 93 |
-| `packages/scene-graph/src/coordinate.ts` | ready | 229 | 15 | 86 |
-| `packages/scene-graph/src/mutation-impact.ts` | ready | 75 | 4 | 92 |
 | `src/app/ai/chat/context-window/` | keep | 134 | 9 | 90 |
 | `src/app/ai/explore/` | keep | 190 | 9 | 93 |
 | `src/app/ai/models/settings/` | keep | 205 | 4 | 92 |
@@ -181,15 +324,12 @@ In the order `analyze` suggests.
 | `src/app/settings/navigation/` | keep | 86 | 3 | 92 |
 | `vite/automation.ts` | ready | 47 | 4 | 100 |
 | `packages/core/src/canvas/paths/` | caution | 456 | 4 | 85 |
-| `packages/core/src/canvas/shadows/` | ready | 560 | 20 | 87 |
 | `packages/core/src/canvas/text/preparation/` | caution | 240 | 3 | 88 |
 | `packages/core/src/editor/pages/` | caution | 39 | 1 | 100 |
 | `packages/core/src/io/formats/` | caution | 117 | 3 | 89 |
 | `packages/design-jsx/src/order.ts` | ready | 84 | 1 | 96 |
-| `packages/design-jsx/src/props-overrides.ts` | ready | 430 | 4 | 89 |
 | `packages/scene-graph/src/design-memory/` | caution | 171 | 9 | 90 |
 | `packages/scene-graph/src/events.ts` | caution | 18 | 1 | 99 |
-| `packages/scene-graph/src/resize.ts` | ready | 424 | 10 | 88 |
 | `packages/scene-graph/src/slots/` | caution | 562 | 27 | 71 |
 | `packages/vue/src/canvas/eyedropper/` | keep | 133 | 7 | 90 |
 | `packages/vue/src/canvas/labels/` | keep | 43 | 1 | 100 |
@@ -215,14 +355,12 @@ In the order `analyze` suggests.
 | `packages/core/src/editor/history/snapshot/` | caution | 142 | 5 | 86 |
 | `packages/core/src/editor/read-only/` | caution | 227 | 4 | 87 |
 | `packages/core/src/tools/calc/` | caution | 113 | 2 | 88 |
-| `packages/core/src/tools/css/` | ready | 173 | 3 | 76 |
 | `packages/dom-css/src/cssom/` | caution | 51 | 1 | 95 |
 | `packages/mermaid/src/label.ts` | ready | 26 | 1 | 86 |
 | `packages/pen/src/index.ts` | ready | 30 | 0 | 100 |
 | `packages/pen/src/read.ts` | caution | 129 | 4 | 84 |
 | `packages/scene-graph/src/source-metadata.ts` | caution | 18 | 1 | 97 |
 | `packages/scene-graph/src/undo.ts` | caution | 265 | 1 | 80 |
-| `packages/scene-graph/src/variant-name.ts` | ready | 14 | 2 | 90 |
 | `packages/vue/src/canvas/auto-layout/` | keep | 73 | 1 | 99 |
 | `packages/vue/src/shared/font-status/` | keep | 19 | 1 | 98 |
 | `packages/vue/src/shared/input/auto-layout/` | caution | 457 | 8 | 84 |
@@ -242,21 +380,16 @@ In the order `analyze` suggests.
 | `extensions/chrome/src/i18n.ts` | caution | 23 | 2 | 100 |
 | `packages/cli/src/tool-data.ts` | caution | 121 | 5 | 86 |
 | `packages/cloud/src/runtime/postgres/` | caution | 24 | 1 | 100 |
-| `packages/core/src/canvas/images/` | ready | 381 | 10 | 82 |
 | `packages/core/src/canvas/text/paragraph/` | caution | 381 | 9 | 85 |
 | `packages/core/src/design-jsx/` | caution | 134 | 3 | 83 |
 | `packages/core/src/icons/sf-symbols/` | caution | 193 | 2 | 79 |
 | `packages/design-jsx/src/components.ts` | caution | 90 | 15 | 100 |
 | `packages/drawio/src/index.ts` | ready | 23 | 1 | 100 |
-| `packages/fig/src/instance-overrides/bindings/` | ready | 189 | 8 | 93 |
 | `packages/harness/src/index.ts` | ready | 24 | 0 | 100 |
 | `packages/harness/src/service.ts` | caution | 109 | 1 | 86 |
 | `packages/mcp/src/stdio/` | caution | 315 | 1 | 85 |
-| `packages/pen/src/layout.ts` | ready | 110 | 6 | 94 |
 | `packages/pen/src/text.ts` | caution | 89 | 1 | 100 |
 | `packages/scene-graph/src/browser-node/` | ready | 64 | 3 | 90 |
-| `packages/scene-graph/src/export-format.ts` | ready | 21 | 2 | 100 |
-| `packages/scene-graph/src/figjam/` | ready | 319 | 13 | 86 |
 | `packages/scene-graph/src/primitives/` | ready | 48 | 0 | 94 |
 | `packages/vue/src/canvas/pencil/` | caution | 23 | 3 | 100 |
 | `packages/vue/src/controls/selection-colors/` | keep | 44 | 1 | 100 |
@@ -294,21 +427,13 @@ In the order `analyze` suggests.
 | `extensions/vscode/src/embed/` | caution | 224 | 2 | 80 |
 | `packages/cloud/src/contract/admin/` | ready | 158 | 0 | 99 |
 | `packages/cloud/src/runtime/node/entitlements/` | caution | 47 | 1 | 93 |
-| `packages/core/src/canvas/renderer/retained-backing/` | ready | 91 | 3 | 98 |
-| `packages/core/src/profiler/frame/` | ready | 225 | 3 | 93 |
 | `packages/design-jsx/src/enums.ts` | caution | 153 | 1 | 84 |
 | `packages/design-jsx/src/schema.ts` | caution | 205 | 5 | 82 |
-| `packages/design-jsx/src/text-content.ts` | ready | 192 | 2 | 91 |
 | `packages/design-jsx/src/transform.ts` | ready | 56 | 2 | 90 |
-| `packages/fig/src/node-change/path/` | ready | 185 | 3 | 94 |
 | `packages/mcp/src/auth.ts` | ready | 17 | 3 | 99 |
 | `packages/mcp/src/browser-rpc.ts` | ready | 404 | 2 | 75 |
 | `packages/mcp/src/http-options.ts` | ready | 17 | 0 | 100 |
 | `packages/mermaid/src/index.ts` | ready | 13 | 0 | 100 |
-| `packages/pen/src/jsonc.ts` | ready | 65 | 1 | 84 |
-| `packages/scene-graph/src/images.ts` | ready | 127 | 7 | 80 |
-| `packages/scene-graph/src/layout/` | ready | 395 | 24 | 79 |
-| `packages/scene-graph/src/transfer/` | ready | 641 | 11 | 65 |
 | `packages/scene-graph/src/variations/` | caution | 481 | 17 | 71 |
 | `packages/vue/src/controls/component-props/` | keep | 474 | 9 | 81 |
 | `packages/vue/src/controls/connector/` | keep | 72 | 1 | 100 |
@@ -343,21 +468,12 @@ In the order `analyze` suggests.
 | `packages/core/src/editor/state/` | caution | 101 | 5 | 94 |
 | `packages/core/src/io/formats/svg/text/` | caution | 559 | 7 | 74 |
 | `packages/core/src/library/builtin/` | caution | 129 | 2 | 97 |
-| `packages/core/src/tools/analyze/eval/` | ready | 54 | 2 | 89 |
 | `packages/core/src/tools/codegen/` | caution | 378 | 1 | 74 |
 | `packages/core/src/tools/styles/` | caution | 209 | 2 | 94 |
-| `packages/design-jsx/src/effects.ts` | ready | 129 | 7 | 98 |
-| `packages/design-jsx/src/elements.ts` | ready | 263 | 7 | 82 |
-| `packages/design-jsx/src/tree.ts` | ready | 225 | 4 | 80 |
 | `packages/dom-css/src/import/jsx/` | caution | 201 | 7 | 75 |
-| `packages/drawio/src/inflate.ts` | ready | 46 | 3 | 89 |
 | `packages/emit/src/index.ts` | ready | 4 | 0 | 100 |
-| `packages/fig/src/zip.ts` | caution | 190 | 1 | 82 |
 | `packages/mcp/src/root.ts` | caution | 4 | 1 | 100 |
-| `packages/pen/src/annotations.ts` | ready | 99 | 3 | 98 |
 | `packages/scene-graph/src/canvas-layout.ts` | caution | 57 | 4 | 96 |
-| `packages/scene-graph/src/comments/` | ready | 314 | 21 | 77 |
-| `packages/scene-graph/src/geometry.ts` | ready | 572 | 19 | 67 |
 | `packages/vue/src/controls/undo-batch/` | keep | 45 | 1 | 91 |
 | `src/app/ai/attachment/` | caution | 10 | 2 | 100 |
 | `src/app/cloud/integration/` | caution | 50 | 1 | 90 |
@@ -393,7 +509,6 @@ In the order `analyze` suggests.
 | `packages/pen/src/effects.ts` | caution | 57 | 1 | 100 |
 | `packages/pen/src/imports.ts` | caution | 127 | 2 | 80 |
 | `packages/pen/src/nodes.ts` | caution | 355 | 4 | 78 |
-| `packages/pen/src/placeholders.ts` | ready | 61 | 3 | 99 |
 | `packages/scene-graph/src/copy.ts` | ready | 296 | 18 | 77 |
 | `packages/scene-graph/src/empty-values.ts` | caution | 83 | 1 | 86 |
 | `packages/scene-graph/src/variant-properties.ts` | caution | 111 | 4 | 85 |
@@ -425,14 +540,8 @@ In the order `analyze` suggests.
 | `packages/core/src/canvas/issues/` | caution | 57 | 1 | 98 |
 | `packages/core/src/editor/clipboard/paste/` | caution | 418 | 11 | 68 |
 | `packages/core/src/prototype/smart-animate/` | caution | 262 | 2 | 80 |
-| `packages/design-jsx/src/connectors.ts` | ready | 256 | 8 | 83 |
 | `packages/design-jsx/src/shapes-with-text.ts` | caution | 59 | 3 | 99 |
 | `packages/design-jsx/src/stickies.ts` | caution | 60 | 3 | 97 |
-| `packages/drawio/src/read.ts` | ready | 155 | 2 | 86 |
-| `packages/fig/src/fonts.ts` | ready | 65 | 4 | 90 |
-| `packages/fig/src/node-change/style/` | ready | 275 | 9 | 84 |
-| `packages/fig/src/source-metadata.ts` | ready | 129 | 4 | 92 |
-| `packages/scene-graph/src/generated/` | ready | 352 | 23 | 79 |
 | `packages/scene-graph/src/paints/` | ready | 57 | 0 | 99 |
 | `packages/vue/src/canvas/pointer/` | keep | 176 | 2 | 93 |
 | `packages/vue/src/controls/color-variable-binding/` | ready | 59 | 1 | 99 |
@@ -460,16 +569,11 @@ In the order `analyze` suggests.
 | `packages/cli/src/shell/` | ready | 199 | 3 | 75 |
 | `packages/cloud/src/admin/operations/` | caution | 67 | 1 | 94 |
 | `packages/cloud/src/email/templates/` | keep | 181 | 2 | 91 |
-| `packages/core/src/canvas/strokes/` | ready | 618 | 12 | 78 |
 | `packages/core/src/editor/structure/group/` | caution | 88 | 4 | 86 |
 | `packages/core/src/index.ts` | ready | 1 | 0 | 95 |
 | `packages/core/src/io/formats/fig/export/patch/` | caution | 588 | 3 | 57 |
 | `packages/core/src/kiwi/fig/session/archive/` | caution | 334 | 10 | 68 |
 | `packages/design-jsx/src/jsx-runtime.ts` | ready | 44 | 2 | 99 |
-| `packages/drawio/src/style.ts` | ready | 25 | 4 | 88 |
-| `packages/emit/src/vue.ts` | ready | 115 | 11 | 91 |
-| `packages/pen/src/paints.ts` | ready | 354 | 4 | 87 |
-| `packages/scene-graph/src/icons/` | ready | 142 | 11 | 70 |
 | `packages/scene-graph/src/index.ts` | ready | 4 | 0 | 95 |
 | `packages/scene-graph/src/preview.ts` | caution | 82 | 1 | 91 |
 | `packages/vue/src/canvas/links/` | keep | 65 | 1 | 95 |
@@ -526,22 +630,13 @@ In the order `analyze` suggests.
 | `packages/core/src/canvas/gradients/` | caution | 36 | 1 | 100 |
 | `packages/core/src/clipboard/` | caution | 308 | 3 | 67 |
 | `packages/core/src/design-jsx/preview/` | caution | 181 | 2 | 82 |
-| `packages/core/src/geometry/handles/` | ready | 336 | 22 | 89 |
 | `packages/core/src/icons/material-symbols/` | caution | 309 | 8 | 59 |
 | `packages/design-jsx/src/helpers.ts` | ready | 134 | 1 | 87 |
-| `packages/design-jsx/src/paints.ts` | ready | 188 | 9 | 89 |
 | `packages/design-jsx/src/reference/` | ready | 46 | 0 | 97 |
-| `packages/dom-css/src/runtime/css/` | ready | 96 | 10 | 73 |
 | `packages/drawio/src/model.ts` | ready | 49 | 0 | 97 |
-| `packages/emit/src/jsx.ts` | ready | 100 | 13 | 86 |
 | `packages/fig/src/node-change/export/assignments/` | caution | 218 | 4 | 87 |
-| `packages/fig/src/node-change/font/` | ready | 195 | 8 | 73 |
-| `packages/fig/src/thumbnail.ts` | ready | 131 | 2 | 83 |
 | `packages/mcp/src/stdio.ts` | ready | 109 | 0 | 89 |
-| `packages/pen/src/images.ts` | ready | 95 | 3 | 89 |
-| `packages/pen/src/plugin-data.ts` | ready | 78 | 4 | 90 |
 | `packages/scene-graph/src/buffered-events.ts` | caution | 53 | 2 | 88 |
-| `packages/scene-graph/src/effects.ts` | ready | 81 | 3 | 84 |
 | `packages/scene-graph/src/grid-values.ts` | caution | 35 | 1 | 100 |
 | `packages/scene-graph/src/hit-test/` | caution | 290 | 8 | 86 |
 | `packages/vue/src/primitives/AppearanceControls/` | keep | 60 | 0 | 94 |
@@ -581,12 +676,9 @@ In the order `analyze` suggests.
 | `packages/core/src/tools/script/` | caution | 48 | 2 | 95 |
 | `packages/design-jsx/src/fields.ts` | caution | 28 | 1 | 100 |
 | `packages/design-jsx/src/figjam-text.ts` | caution | 29 | 2 | 100 |
-| `packages/drawio/src/embedded.ts` | ready | 77 | 2 | 84 |
-| `packages/fig/src/node-change/derived-text/` | ready | 334 | 4 | 80 |
 | `packages/harness/src/backends/` | caution | 188 | 1 | 71 |
 | `packages/mcp/src/server.ts` | caution | 396 | 1 | 72 |
 | `packages/pen/src/slots.ts` | caution | 29 | 2 | 100 |
-| `packages/scene-graph/src/node-defaults.ts` | ready | 268 | 6 | 72 |
 | `packages/vue/example/src/` | keep | 29 | 0 | 99 |
 | `packages/vue/src/canvas/overlays/` | keep | 29 | 1 | 100 |
 | `packages/vue/src/primitives/ConstraintsControl/` | keep | 42 | 0 | 96 |
@@ -629,13 +721,8 @@ In the order `analyze` suggests.
 | `packages/cloud/src/ai-relay/db/` | caution | 48 | 2 | 93 |
 | `packages/core/src/canvas/renderer/tiles/` | ready | 985 | 18 | 73 |
 | `packages/core/src/editor/bridges/` | caution | 280 | 8 | 84 |
-| `packages/core/src/editor/scale/` | ready | 247 | 13 | 78 |
 | `packages/core/src/layout.ts` | caution | 599 | 4 | 63 |
 | `packages/core/src/node/` | caution | 398 | 4 | 67 |
-| `packages/core/src/tools/stock-photo/` | ready | 359 | 10 | 70 |
-| `packages/design-jsx/src/overrides/` | ready | 484 | 11 | 69 |
-| `packages/fig/src/node-change/text/` | ready | 283 | 13 | 77 |
-| `packages/fig/src/node-classification.ts` | ready | 28 | 2 | 97 |
 | `packages/pen/src/document-libraries.ts` | caution | 36 | 3 | 96 |
 | `packages/scene-graph/src/yield.ts` | caution | 16 | 1 | 100 |
 | `packages/vue/src/canvas/islands/controls/` | keep | 352 | 7 | 84 |
@@ -681,22 +768,19 @@ In the order `analyze` suggests.
 | `tools/generate/landing-posters/src/generate.ts` | ready | 70 | 0 | 88 |
 | `tools/release/package-artifacts/src/tarball.ts` | ready | 96 | 8 | 73 |
 | `vite/cloud-site.ts` | caution | 17 | 1 | 100 |
-| `knip.ts` | ready | 190 | 0 | 80 |
+| `knip.ts` | ready | 192 | 0 | 79 |
 | `packages/cli/src/index.ts` | ready | 153 | 1 | 64 |
 | `packages/cli/src/options.ts` | ready | 34 | 5 | 94 |
 | `packages/cloud/src/admin/` | ready | 98 | 10 | 84 |
 | `packages/core/src/canvaskit.ts` | caution | 21 | 2 | 82 |
 | `packages/core/src/tools/structure/` | ready | 620 | 0 | 76 |
-| `packages/design-jsx/src/definitions.ts` | ready | 249 | 2 | 82 |
 | `packages/design-jsx/src/reference.ts` | ready | 15 | 0 | 100 |
 | `packages/docs/programmable/sdk/api/components/` | ready | 76 | 0 | 98 |
-| `packages/fig/src/clipboard/` | ready | 156 | 5 | 76 |
 | `packages/fig/src/schema.ts` | ready | 30 | 0 | 95 |
 | `packages/harness/src/stdio.ts` | ready | 140 | 0 | 80 |
 | `packages/harness/src/typescript-dependencies.ts` | caution | 21 | 1 | 98 |
 | `packages/mermaid/src/source.ts` | ready | 37 | 1 | 93 |
 | `packages/scene-graph/src/bindings.ts` | caution | 18 | 1 | 99 |
-| `packages/scene-graph/src/export-scale.ts` | ready | 8 | 2 | 100 |
 | `packages/vue/src/controls/fill/` | ready | 10 | 1 | 100 |
 | `public/oauth/` | ready | 11 | 0 | 100 |
 | `src/App.vue` | keep | 74 | 0 | 85 |
@@ -749,7 +833,6 @@ In the order `analyze` suggests.
 | `packages/cloud/src/server/pictures/` | ready | 248 | 6 | 62 |
 | `packages/cloud/src/server/quota/` | caution | 215 | 3 | 78 |
 | `packages/core/src/editor/selection/` | caution | 380 | 8 | 76 |
-| `packages/core/src/icons/svg/` | ready | 288 | 11 | 78 |
 | `packages/core/src/kiwi/fig/` | ready | 1 | 0 | 100 |
 | `packages/core/src/kiwi/fig/node-change/` | ready | 1 | 0 | 100 |
 | `packages/core/src/tools/prompts/` | ready | 3 | 0 | 100 |
@@ -763,8 +846,6 @@ In the order `analyze` suggests.
 | `packages/mcp/src/connect.ts` | ready | 144 | 0 | 80 |
 | `packages/mcp/src/rpc-types.ts` | ready | 5 | 0 | 99 |
 | `packages/pen/src/schema.ts` | ready | 311 | 0 | 81 |
-| `packages/scene-graph/src/asset-keys.ts` | ready | 10 | 2 | 99 |
-| `packages/scene-graph/src/behaviours/` | ready | 627 | 21 | 69 |
 | `packages/scene-graph/src/fig-compression.ts` | ready | 3 | 0 | 100 |
 | `packages/scene-graph/src/ids.ts` | ready | 19 | 2 | 97 |
 | `packages/vue/src/canvas/` | keep | 576 | 1 | 65 |
@@ -816,10 +897,8 @@ In the order `analyze` suggests.
 | `vite/node-process.ts` | ready | 2 | 0 | 100 |
 | `extensions/chrome/src/worker.ts` | ready | 26 | 0 | 92 |
 | `packages/cloud/src/admin/api/` | ready | 220 | 2 | 78 |
-| `packages/core/src/editor/views/` | ready | 478 | 9 | 76 |
 | `packages/design-jsx/src/services.ts` | ready | 21 | 0 | 94 |
 | `packages/mermaid/src/detect.ts` | ready | 6 | 1 | 98 |
-| `packages/scene-graph/src/plugin-data/` | ready | 382 | 13 | 64 |
 | `packages/scene-graph/src/text/` | ready | 488 | 40 | 52 |
 | `packages/vue/src/canvas/context/` | keep | 19 | 2 | 94 |
 | `packages/vue/src/editor/inline-rename/` | keep | 69 | 1 | 83 |
@@ -844,13 +923,10 @@ In the order `analyze` suggests.
 | `packages/cloud/src/client/portal/` | caution | 412 | 6 | 77 |
 | `packages/core/src/editor/shaders/` | caution | 362 | 2 | 69 |
 | `packages/core/src/figma-api/fonts/` | ready | 254 | 10 | 75 |
-| `packages/core/src/io/formats/code/` | ready | 346 | 7 | 55 |
 | `packages/core/src/kiwi/fig/population/` | caution | 704 | 13 | 55 |
 | `packages/core/src/profiler/` | ready | 671 | 11 | 68 |
 | `packages/core/src/vector/vectorize/` | caution | 473 | 7 | 74 |
-| `packages/design-jsx/src/variables/` | ready | 371 | 16 | 64 |
 | `packages/mcp/src/index.ts` | ready | 157 | 0 | 76 |
-| `packages/scene-graph/src/shape-with-text/` | ready | 658 | 7 | 70 |
 | `packages/vue/src/primitives/PropertySection/` | keep | 190 | 0 | 76 |
 | `packages/web-capture/src/format.ts` | ready | 9 | 0 | 95 |
 | `packages/web-capture/src/limits.ts` | ready | 8 | 0 | 95 |
@@ -880,17 +956,11 @@ In the order `analyze` suggests.
 | `packages/cloud/src/admin/users/` | caution | 339 | 1 | 76 |
 | `packages/cloud/src/runtime/node/ai-relay/` | caution | 86 | 1 | 76 |
 | `packages/core/src/ai/` | ready | 671 | 0 | 86 |
-| `packages/core/src/canvas/shaders/` | caution | 567 | 10 | 48 |
-| `packages/core/src/text/resolver/` | caution | 376 | 8 | 50 |
-| `packages/core/src/tools/analyze/` | ready | 476 | 1 | 66 |
-| `packages/core/src/tools/analyze/overlaps/` | ready | 915 | 21 | 65 |
 | `packages/core/src/tools/styles/archetypes/` | ready | 679 | 0 | 86 |
 | `packages/design-jsx/src/attributes.ts` | ready | 23 | 1 | 90 |
-| `packages/design-jsx/src/behaviours/` | ready | 361 | 9 | 58 |
 | `packages/design-jsx/src/cooperative.ts` | caution | 33 | 1 | 87 |
 | `packages/design-jsx/src/refs.ts` | caution | 33 | 3 | 87 |
 | `packages/dom-css/src/runtime/headless/` | caution | 476 | 2 | 46 |
-| `packages/emit/src/estree.ts` | ready | 154 | 20 | 72 |
 | `packages/fig/src/instance-overrides/occurrence/` | ready | 268 | 10 | 69 |
 | `packages/vue/src/i18n/` | keep | 424 | 44 | 59 |
 | `packages/vue/src/primitives/PropertyList/` | keep | 308 | 3 | 76 |
@@ -917,10 +987,7 @@ In the order `analyze` suggests.
 | `packages/cli/src/library/` | caution | 136 | 1 | 73 |
 | `packages/cloud/src/server/invitations/` | caution | 82 | 2 | 73 |
 | `packages/cloud/src/server/sharing/invitations/` | caution | 298 | 1 | 73 |
-| `packages/core/src/canvas/text/layout/` | ready | 1030 | 6 | 53 |
-| `packages/core/src/editor/connectors/` | ready | 769 | 8 | 65 |
 | `packages/core/src/io/formats/fig/` | caution | 275 | 8 | 58 |
-| `packages/core/src/io/formats/html/` | ready | 219 | 8 | 54 |
 | `packages/mcp/src/transport/` | ready | 324 | 20 | 57 |
 | `packages/web-capture/src/urls.ts` | ready | 21 | 2 | 89 |
 | `src/app/ai/agents/acp/session/` | keep | 457 | 17 | 56 |
@@ -939,7 +1006,6 @@ In the order `analyze` suggests.
 | `tools/ci/policy/src/verified-tree/` | ready | 99 | 3 | 73 |
 | `tools/release/release-packages/src/version.ts` | ready | 13 | 2 | 90 |
 | `packages/cloud/src/server/sharing/capabilities/` | caution | 305 | 1 | 71 |
-| `packages/scene-graph/src/color/` | ready | 629 | 42 | 65 |
 | `packages/vue/src/controls/binding-provider/` | keep | 435 | 15 | 54 |
 | `src/app/ai/chat/compaction/` | keep | 513 | 20 | 50 |
 | `src/app/ai/chat/submission/` | keep | 458 | 11 | 55 |
@@ -998,11 +1064,7 @@ In the order `analyze` suggests.
 | `tools/dev/navigation-benchmark/src/cli.ts` | ready | 202 | 0 | 67 |
 | `packages/cloud/src/server/account/` | caution | 354 | 2 | 66 |
 | `packages/core/src/editor/components/authoring/` | caution | 603 | 12 | 70 |
-| `packages/core/src/tools/image-ai/` | ready | 359 | 8 | 65 |
 | `packages/design-jsx/src/render.ts` | blocked | 223 | 2 | 57 |
-| `packages/pen/src/variables.ts` | ready | 306 | 9 | 55 |
-| `packages/pen/src/write.ts` | ready | 1003 | 4 | 55 |
-| `packages/scene-graph/src/css/` | ready | 733 | 19 | 55 |
 | `src/app/ai/chat/references/` | caution | 355 | 25 | 43 |
 | `src/app/cloud/connect/` | keep | 266 | 13 | 65 |
 | `src/app/embed/` | keep | 662 | 7 | 58 |
@@ -1016,10 +1078,7 @@ In the order `analyze` suggests.
 | `tools/generate/demo/src/document/` | keep | 545 | 12 | 64 |
 | `packages/cli/src/agent/` | caution | 469 | 12 | 44 |
 | `packages/cloud/src/server/db/migrations/` | caution | 1147 | 61 | 55 |
-| `packages/core/src/geometry/` | ready | 1184 | 43 | 54 |
 | `packages/core/src/io/formats/design-tokens/plan/` | caution | 723 | 5 | 64 |
-| `packages/design-jsx/src/streaming/` | ready | 281 | 3 | 56 |
-| `packages/fig/src/archive.ts` | ready | 269 | 7 | 58 |
 | `src/app/ai/chat/trace/` | caution | 297 | 6 | 47 |
 | `src/app/collab/transport/` | caution | 530 | 5 | 43 |
 | `src/app/integrations/storage/` | caution | 400 | 21 | 48 |
@@ -1030,12 +1089,7 @@ In the order `analyze` suggests.
 | `packages/cli/src/check/` | caution | 796 | 14 | 42 |
 | `packages/cloud/src/admin/enrollment/` | ready | 361 | 4 | 61 |
 | `packages/cloud/src/server/` | ready | 748 | 6 | 56 |
-| `packages/core/src/canvas/labels/` | ready | 1413 | 30 | 52 |
 | `packages/core/src/io/formats/pen/` | caution | 332 | 4 | 58 |
-| `packages/core/src/tools/vector/` | ready | 924 | 4 | 53 |
-| `packages/core/src/vector/vectorize/svg/` | ready | 504 | 8 | 58 |
-| `packages/dom-css/src/behaviours/states/` | caution | 658 | 18 | 42 |
-| `packages/fig/src/node-change/generated/` | ready | 718 | 9 | 69 |
 | `packages/vue/src/controls/typography/` | keep | 768 | 8 | 46 |
 | `src/app/ai/models/settings/profile-editor/` | keep | 873 | 12 | 56 |
 | `src/app/ai/providers/chatgpt/` | caution | 461 | 16 | 45 |
@@ -1049,11 +1103,8 @@ In the order `analyze` suggests.
 | `packages/cloud/src/ai-relay/` | caution | 486 | 9 | 39 |
 | `packages/cloud/src/client/auth/` | ready | 247 | 10 | 60 |
 | `packages/core/src/editor/components/` | caution | 657 | 14 | 63 |
-| `packages/core/src/editor/history/` | caution | 938 | 21 | 34 |
 | `packages/core/src/io/formats/pptx/` | caution | 773 | 24 | 49 |
 | `packages/core/src/io/formats/video/` | caution | 609 | 16 | 48 |
-| `packages/dom-css/src/export/components/react/` | ready | 674 | 17 | 67 |
-| `packages/fig/src/record-patch/` | caution | 798 | 18 | 50 |
 | `packages/scene-graph/src/graph.ts` | caution | 894 | 1 | 43 |
 | `src/app/ai/tools/changes/` | keep | 668 | 20 | 46 |
 | `src/app/code/script/` | caution | 569 | 16 | 38 |
@@ -1062,8 +1113,6 @@ In the order `analyze` suggests.
 | `src/app/settings/preferences/` | keep | 641 | 36 | 51 |
 | `src/components/collab-panel/` | keep | 318 | 2 | 59 |
 | `src/components/ui/panel/` | keep | 311 | 0 | 57 |
-| `packages/core/src/io/formats/design-tokens/sync/` | ready | 625 | 10 | 57 |
-| `packages/fig/src/node-change/variable/` | ready | 679 | 31 | 62 |
 | `src/app/recent-files/` | keep | 364 | 22 | 40 |
 | `src/app/storage/local-store/` | caution | 482 | 10 | 41 |
 | `src/components/chat/context/` | keep | 472 | 0 | 56 |
@@ -1076,23 +1125,17 @@ In the order `analyze` suggests.
 | `packages/core/src/editor/components/variants/` | caution | 1069 | 33 | 58 |
 | `packages/core/src/tools/describe/` | caution | 1145 | 11 | 38 |
 | `packages/dom-css/src/export/storybook/` | caution | 1147 | 10 | 40 |
-| `packages/scene-graph/src/connectors/` | caution | 1402 | 45 | 40 |
 | `src/components/fill-picker/` | keep | 545 | 1 | 53 |
 | `src/components/fill-picker/shader/` | keep | 552 | 0 | 52 |
 | `src/components/settings/mcp/` | keep | 1191 | 2 | 48 |
 | `tools/checks/architecture/src/steiger-rules/` | caution | 1013 | 15 | 37 |
-| `packages/core/src/design-memory/` | caution | 1021 | 21 | 35 |
-| `packages/core/src/editor/clipboard/` | caution | 1462 | 28 | 29 |
-| `packages/core/src/lint/` | caution | 780 | 13 | 33 |
 | `packages/core/src/tools/create/` | caution | 1164 | 3 | 46 |
-| `packages/scene-graph/src/shaders/` | caution | 511 | 16 | 32 |
 | `packages/vue/src/canvas/text-edit/` | keep | 953 | 17 | 46 |
 | `packages/vue/src/controls/shader/` | caution | 894 | 19 | 45 |
 | `src/app/document/export/` | keep | 406 | 12 | 32 |
 | `packages/cli/src/commands/analyze/` | ready | 614 | 0 | 56 |
 | `packages/cloud/src/server/config/` | caution | 737 | 7 | 59 |
 | `packages/cloud/src/server/email/` | caution | 411 | 6 | 48 |
-| `packages/core/src/io/formats/raster/` | caution | 767 | 19 | 39 |
 | `packages/core/src/kiwi/fig/session/` | caution | 677 | 27 | 38 |
 | `packages/design-jsx/src/renderer.ts` | caution | 646 | 5 | 49 |
 | `src/app/comments/` | keep | 684 | 13 | 38 |
@@ -1100,9 +1143,6 @@ In the order `analyze` suggests.
 | `src/components/chat/composer/` | keep | 362 | 6 | 48 |
 | `src/components/cloud-portal/console/` | keep | 1031 | 0 | 59 |
 | `packages/core/src/editor/shapes/` | caution | 784 | 7 | 55 |
-| `packages/core/src/figma-api/text/` | ready | 650 | 23 | 54 |
-| `packages/core/src/text/web-font/` | caution | 624 | 6 | 35 |
-| `packages/scene-graph/src/variables/formula/` | caution | 897 | 29 | 37 |
 | `packages/vue/src/canvas/surface/shader/` | keep | 888 | 14 | 36 |
 | `src/app/libraries/` | keep | 984 | 15 | 33 |
 | `src/components/cloud-portal/sections/` | keep | 616 | 4 | 56 |
@@ -1114,8 +1154,6 @@ In the order `analyze` suggests.
 | `src/components/home/` | keep | 490 | 0 | 44 |
 | `src/components/home/cloud/` | keep | 550 | 0 | 44 |
 | `src/components/ui/feedback/` | keep | 600 | 2 | 55 |
-| `packages/core/src/figma-api/accessors/text/` | caution | 880 | 9 | 50 |
-| `packages/core/src/figma-api/variables/` | caution | 717 | 17 | 48 |
 | `packages/vue/src/primitives/BindableValue/` | keep | 415 | 3 | 36 |
 | `src/app/cloud-portal/` | keep | 675 | 26 | 38 |
 | `src/app/cloud/sessions/` | keep | 633 | 25 | 35 |
@@ -1125,21 +1163,15 @@ In the order `analyze` suggests.
 | `src/app/tabs/` | keep | 808 | 39 | 37 |
 | `packages/cloud/src/server/cleanup/` | caution | 704 | 8 | 46 |
 | `packages/core/src/io/` | caution | 1173 | 5 | 27 |
-| `packages/core/src/tools/read/` | caution | 1224 | 4 | 32 |
 | `packages/web-capture/src/capturer/` | caution | 729 | 10 | 32 |
 | `src/app/ai/models/settings/onboarding/` | keep | 1071 | 24 | 34 |
 | `src/app/editor/prototype/` | keep | 1492 | 37 | 30 |
 | `src/app/presence/` | keep | 1095 | 34 | 32 |
 | `packages/cloud/src/server/collaboration/relay/` | caution | 797 | 7 | 41 |
-| `packages/core/src/canvas/overlays/` | caution | 2454 | 54 | 26 |
 | `packages/scene-graph/src/types.ts` | caution | 1085 | 2 | 49 |
 | `src/components/settings/prompts/` | keep | 275 | 1 | 40 |
 | `packages/cloud/src/server/sharing/` | caution | 757 | 25 | 32 |
-| `packages/core/src/io/formats/design-tokens/css/` | caution | 802 | 9 | 33 |
-| `packages/core/src/io/formats/fig/export/` | caution | 1179 | 15 | 21 |
 | `packages/cloud/src/client/` | caution | 1163 | 15 | 29 |
-| `packages/core/src/tools/analyze/diff/` | caution | 982 | 10 | 23 |
-| `packages/fig/src/instance-overrides/` | caution | 1584 | 37 | 18 |
 | `packages/mcp/src/server/` | caution | 916 | 16 | 27 |
 | `packages/vue/src/canvas/surface/` | keep | 1050 | 18 | 30 |
 | `src/app/shell/support/` | caution | 873 | 19 | 29 |
@@ -1147,7 +1179,6 @@ In the order `analyze` suggests.
 | `src/components/comments/` | keep | 756 | 2 | 44 |
 | `src/components/presence/` | keep | 459 | 3 | 33 |
 | `packages/core/src/editor/structure/` | caution | 1052 | 20 | 30 |
-| `packages/core/src/vector/` | caution | 2207 | 60 | 11 |
 | `src/app/document/recovery/` | keep | 686 | 21 | 26 |
 | `src/app/storage/sync/` | keep | 692 | 25 | 27 |
 | `packages/core/src/io/formats/pdf/` | blocked | 747 | 15 | 20 |
@@ -1155,7 +1186,6 @@ In the order `analyze` suggests.
 | `src/app/ai/skills/` | keep | 503 | 20 | 10 |
 | `src/app/ai/transports/` | caution | 1261 | 11 | 20 |
 | `src/components/settings/ai-setup/` | keep | 1080 | 1 | 39 |
-| `packages/kiwi/src/fig/` | caution | 1226 | 37 | 18 |
 | `src/app/settings/credentials/` | keep | 835 | 30 | 20 |
 | `src/components/chat/tool/` | keep | 603 | 5 | 22 |
 | `packages/dom-css/src/export/components/` | caution | 1964 | 44 | 13 |
@@ -1163,46 +1193,28 @@ In the order `analyze` suggests.
 | `src/components/chat/agent/` | keep | 978 | 2 | 33 |
 | `src/components/properties/` | keep | 997 | 1 | 34 |
 | `tools/generate/visual-oracles/src/operations/` | caution | 957 | 0 | 30 |
-| `packages/core/src/io/formats/drawio/` | caution | 1622 | 25 | 14 |
-| `packages/core/src/prototype/` | caution | 1847 | 46 | 10 |
-| `packages/core/src/tools/` | caution | 1234 | 27 | 14 |
 | `src/components/code-editor/layers/` | caution | 981 | 14 | 22 |
 | `packages/cloud/src/server/workspaces/` | caution | 836 | 14 | 30 |
-| `packages/core/src/icons/` | caution | 1045 | 19 | 7 |
 | `src/components/code-editor/` | keep | 551 | 7 | 3 |
 | `tools/generate/visual-oracles/src/operations/compare/` | caution | 815 | 0 | 21 |
-| `packages/core/src/io/formats/design-tokens/` | caution | 1688 | 35 | 5 |
 | `packages/mcp/src/tool/` | caution | 1257 | 22 | 12 |
 | `tools/checks/lint/src/rules/quality/` | caution | 1293 | 0 | 22 |
 | `tools/release/release-packages/src/native/` | caution | 793 | 16 | 23 |
 | `packages/cloud/src/server/documents/` | caution | 1493 | 24 | 10 |
-| `packages/core/src/canvas/text/` | caution | 1843 | 45 | 0 |
-| `packages/scene-graph/src/instances/` | caution | 2279 | 86 | 0 |
 | `src/app/browser/` | keep | 833 | 53 | 12 |
 | `src/app/collab/` | keep | 1836 | 30 | 0 |
 | `src/app/shell/keyboard/` | keep | 1362 | 31 | 9 |
-| `packages/core/src/library/` | caution | 1457 | 41 | 0 |
-| `packages/core/src/text/` | caution | 2356 | 52 | 0 |
 | `packages/core/src/tools/modify/` | caution | 1925 | 4 | 7 |
 | `packages/design-jsx/src/export/` | caution | 1812 | 36 | 2 |
-| `packages/scene-graph/src/variables/` | caution | 1983 | 88 | 0 |
 | `src/app/ai/models/` | keep | 1246 | 47 | 9 |
 | `src/app/diagnostics/` | keep | 1065 | 19 | 0 |
 | `src/app/integrations/storage/s3/` | caution | 861 | 23 | 8 |
-| `packages/core/src/editor/` | caution | 7018 | 68 | 0 |
 | `packages/core/src/figma-api/accessors/` | caution | 1797 | 13 | 22 |
-| `packages/core/src/text/font/` | caution | 2519 | 71 | 0 |
-| `packages/dom-css/src/tokens/` | caution | 1209 | 29 | 0 |
 | `packages/mcp/src/agents/` | caution | 1147 | 28 | 5 |
 | `src/app/ai/chat/history/` | keep | 1098 | 21 | 6 |
 | `src/app/document/io/` | keep | 1172 | 38 | 7 |
 | `src/components/ui/select/` | keep | 699 | 1 | 22 |
-| `packages/core/src/canvas/` | caution | 6023 | 106 | 0 |
-| `packages/core/src/layout/` | caution | 2015 | 61 | 0 |
 | `tools/checks/lint/src/rules/` | caution | 1639 | 0 | 19 |
-| `packages/core/src/canvas/renderer/` | caution | 2582 | 63 | 1 |
-| `packages/core/src/figma-api/` | caution | 5780 | 104 | 0 |
-| `packages/core/src/io/formats/svg/` | caution | 2598 | 42 | 0 |
 | `packages/dom-css/src/export/` | caution | 2041 | 41 | 0 |
 | `packages/dom-css/src/import/` | caution | 2116 | 32 | 0 |
 | `packages/mermaid/src/upstream/` | caution | 1095 | 7 | 14 |
@@ -1210,9 +1222,6 @@ In the order `analyze` suggests.
 | `src/app/editor/image-ai/` | keep | 1320 | 50 | 4 |
 | `packages/cli/src/commands/` | caution | 2462 | 1 | 0 |
 | `packages/cloud/src/contract/` | caution | 1644 | 65 | 0 |
-| `packages/fig/src/document/` | caution | 1936 | 23 | 0 |
-| `packages/fig/src/node-change/` | caution | 3873 | 64 | 0 |
-| `packages/fig/src/node-change/export/` | caution | 1786 | 26 | 12 |
 | `src/app/ai/chat/` | keep | 1668 | 69 | 0 |
 | `src/app/automation/bridge/` | caution | 1899 | 52 | 0 |
 | `src/app/automation/mcp/` | keep | 1116 | 23 | 0 |
@@ -1227,7 +1236,7 @@ In the order `analyze` suggests.
 | `packages/vue/src/i18n/messages/` | caution | 3568 | 0 | 6 |
 | `src/components/variables/` | keep | 2284 | 4 | 0 |
 
-421 of these units have no port on purpose (8 blocked, 413 kept in the original), so 790 units are left to port:
+421 of these units have no port on purpose (8 blocked, 413 kept in the original), so 633 units are left to port:
 
 - `packages/vue/src/controls/selection-layout/`: keep, UI code: keep in the original language
 - `src/app/editor/shader-clock/`: keep, UI code: keep in the original language

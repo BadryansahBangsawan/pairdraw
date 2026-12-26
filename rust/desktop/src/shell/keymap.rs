@@ -6,8 +6,8 @@ use std::rc::Rc;
 
 use slint::{ComponentHandle as _, Model as _, ModelRc, SharedString, VecModel};
 use ui_commands::{
-    KeyCombo, KeyEvent, KeyMap, KeyPlace, KeyRefusal, MenuLabels as _, ShortcutSheetEntry,
-    format_shortcut, key_commands,
+    KeyCombo, KeyEvent, KeyMap, KeyPlace, KeyRefusal, MenuLabels as _, ShortcutPlatform,
+    ShortcutSheetEntry, format_shortcut, key_commands,
 };
 
 use super::alert::{Question, QuestionKind};
@@ -50,7 +50,7 @@ pub(super) fn read(storage: &LocalStorage) {
 pub(super) fn label(id: &str, default: Option<String>) -> Option<String> {
     let map = current();
     if !map.changed(id) {
-        return default;
+        return default.map(|keys| in_system_words(&keys, shortcut_platform()));
     }
     map.keys(id).first().map(printed)
 }
@@ -78,6 +78,40 @@ pub(super) fn in_words(text: &str) -> String {
         text.replace(sign, word)
     })
 }
+
+/// A key written with the signs of a Mac (`⇧⌘K`) as `platform` writes it (`Ctrl+Shift+K`).
+pub(super) fn in_system_words(keys: &str, platform: ShortcutPlatform) -> String {
+    let mut token = String::new();
+    let mut rest = keys;
+    while let Some((sign, name)) = MODIFIER_SIGNS
+        .iter()
+        .find(|(sign, _)| rest.starts_with(*sign))
+    {
+        token.push_str(name);
+        rest = &rest[sign.len_utf8()..];
+    }
+    if token.is_empty() || platform == ShortcutPlatform::Mac {
+        return keys.to_owned();
+    }
+    token.push_str(rest);
+    format_shortcut(Some(&token), platform).unwrap_or_default()
+}
+
+/// The name of a menu item as this system shows it, from its name on a Mac: `Duplicate ⌘D` is `Duplicate Ctrl+D` here.
+/// The flows name the items as they were recorded.
+pub fn item_name_here(name: &str) -> String {
+    match name.rsplit_once(' ') {
+        Some((words, keys)) => format!("{words} {}", in_system_words(keys, shortcut_platform())),
+        None => name.to_owned(),
+    }
+}
+
+const MODIFIER_SIGNS: [(char, &str); 4] = [
+    ('⌘', "MOD+"),
+    ('⇧', "SHIFT+"),
+    ('⌥', "ALT+"),
+    ('⌃', "CTRL+"),
+];
 
 /// `key` as the lists print it.
 fn printed(key: &KeyCombo) -> String {
@@ -343,6 +377,11 @@ const NOT_LISTED: [&str; 2] = ["export-png", "about"];
 /// between two), what goes with them.
 fn fixed_rows() -> Vec<Row> {
     let platform = shortcut_platform();
+    let between = if platform == ShortcutPlatform::Mac {
+        ""
+    } else {
+        "+"
+    };
     let row = |label: String, keys: &str, gesture: &str| {
         let combos: Vec<Vec<String>> = keys
             .split(", ")
@@ -353,7 +392,7 @@ fn fixed_rows() -> Vec<Row> {
                     .collect()
             })
             .collect();
-        let spoken: Vec<String> = combos.iter().map(|caps| caps.concat()).collect();
+        let spoken: Vec<String> = combos.iter().map(|caps| caps.join(between)).collect();
         Row {
             label,
             spoken: format!("{} {gesture}", spoken.join(", ")).trim().to_owned(),
@@ -1244,6 +1283,22 @@ pub(super) fn install(window: &MainWindow, shell: &Rc<RefCell<Shell>>) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn keys_written_for_a_mac_are_written_as_the_system_does() {
+        for (mac, linux) in [
+            ("⌘K", "Ctrl+K"),
+            ("⇧⌘K", "Ctrl+Shift+K"),
+            ("⌥1", "Alt+1"),
+            ("⌘-", "Ctrl+-"),
+            ("⇧'", "Shift+'"),
+            ("V", "V"),
+            ("Ctrl+Alt+Enter", "Ctrl+Alt+Enter"),
+        ] {
+            assert_eq!(in_system_words(mac, ShortcutPlatform::Linux), linux);
+            assert_eq!(in_system_words(mac, ShortcutPlatform::Mac), mac);
+        }
+    }
 
     #[test]
     fn the_drawn_keyboard_knows_the_taken_keys() {

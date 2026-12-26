@@ -746,6 +746,8 @@ fn find_target(
     region: Option<&str>,
 ) -> Result<ElementHandle, String> {
     let window = window()?;
+    // A recorded name carries the shortcut as a Mac writes it.
+    let label = &pairdraw_desktop::shell::keymap::item_name_here(label);
     let wanted_role = accessible_role(role)?;
     let shown = |element: &ElementHandle| {
         let size = element.size();

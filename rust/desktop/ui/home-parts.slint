@@ -484,7 +484,7 @@ export component HomeDock inherits Dock {
             alignment: center;
             spacing: 10px;
             VerticalLayout { alignment: center; Glyph { size: 18px; source: @image-url("icons/search.svg"); ink: Theme.on-dock; } }
-            VerticalLayout { alignment: center; KeyCap { on-dock: true; text: "⌘F"; } }
+            VerticalLayout { alignment: center; KeyCap { on-dock: true; text: Platform.os == OperatingSystemType.macos ? "⌘F" : "Ctrl+F"; } }
         }
     }
 }

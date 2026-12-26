@@ -11,7 +11,8 @@ and what only a person with a real computer can judge. Work happens on `native/l
 2. `sh rust/tools/fetch-skia.sh` puts the pinned Skia source in place. The first build of a workspace then fetches
    Skia's own dependencies from `googlesource.com` and `chrome-infra-packages.appspot.com`.
 3. `rust/app`, `rust/mcp`, `rust/desktop` and `rust/parity/flows/rs` are four workspaces that each build Skia, once per
-   profile. `ccache` in front of `clang` on the `PATH` makes all but the first quick.
+   profile. `ccache` in front of `clang` on the `PATH` helps.
+4. The interface needs more than 10 GB of memory to compile. With 16 GB, set `CARGO_INCREMENTAL=0` and add 8 GB of swap.
 
 The four workspaces use the toolchain in `rust/rust-toolchain.toml` (1.99.1).
 
@@ -21,31 +22,52 @@ Ubuntu 24.04, x86-64, Rust 1.99.1.
 
 | Workspace | `cargo clippy --locked --all-targets -- -D warnings` | Tests |
 |---|---|---|
-| `rust/app` | passes | not run yet |
-| `rust/mcp` | not run yet | not run yet |
-| `rust/desktop` | not run yet | milestone 3 |
-| `rust/parity/flows/rs` | not run yet | milestone 3 |
+| `rust/app` | passes | 12 of 12 pass (`--release`, as a normal user) |
+| `rust/mcp` | passes | 145 pass, 2 fail (`--release`): both on the same 6 recorded pictures, see below |
+| `rust/desktop` | passes | milestone 3 |
+| `rust/parity/flows/rs` | passes | milestone 3 |
+
+The recorded MCP cases need the Git LFS files (`git lfs pull`) and a release build. One test in `rust/app` and two in
+`shared/desktop-services` check that a folder without permission is refused, so they fail as root.
+
+### Pictures that differ from the recordings: 6 of 1,029 cases, for the owner to decide
+
+First 31 cases differed. The recordings are not tied to the Mac: the TypeScript recorder, run on this Linux machine,
+wrote all 22 `export_image` pictures byte for byte as committed. The cause was in our code. Skia's fast CPU path takes
+only surfaces in the system's own channel order, which is RGBA on macOS and in CanvasKit but BGRA on Linux and Windows.
+We always asked for RGBA, so Skia used another path there. With `ColorType::N32` 25 of the 31 cases pass and no PNG is
+off by more than 1.
+
+What is left is one document (`circle-text.fig`) saved as JPEG or WebP. Pixels that are off by 1 before compression
+grow in it, which ADR-046 foresaw. The WebP encoder is not the cause: given the recorded pixels it writes the recorded
+bytes. For JPEG the same holds by inference only: a JPEG whose picture has no such pixels (`rand_19`) is byte-identical.
+The limit is 2; it was not changed.
+
+| Case | File | Largest difference | Channel values over 2 |
+|---|---|---|---|
+| `export_image/rand_5` | WebP 1214×1214 | 10 | 2,700 of 5.9 million |
+| `export_image/rand_6`, `rand_16`, `rand_17`, `rand_18` | JPEG 607×607 | 3 | 1 of 1.5 million |
+| `export_image/rand_10` | JPEG 304×304 | 5 | 36 of 370,000 |
 
 What had to change:
 
 - Skia's Metal backend was on for every system. macOS keeps it; Windows gets Direct3D, the others Vulkan. `cargo tree
   --target aarch64-apple-darwin` is the same before and after for the app, the MCP server, the desktop app, the flows
   and the renderer.
+- Layer thumbnails copied the raw bytes of a CPU surface, which are BGRA on Linux and Windows: red and blue would have
+  been swapped.
 - The build queue (`build-slot.sh`, `rustc-queue.sh`) calls `lockf` and `memory_pressure`, which Linux lacks. Two small
   programs in `rust/tools/linux-bin` stand in for them; macOS does not see them.
 - A real bug: the app's data folder is under `~/.local/share`, and the check for hidden folders refused it, so recovery
   copies and drafts were never written. The app's own folder is allowed now, on Linux only.
 
-The tests of `shared/desktop-services` must not run as root: two of them check that a folder without permission is
-refused, and root has every permission.
-
 ## 2. Linux draws
 
-Open. Code is written but has not been compiled in the app or run yet.
+Open. The code compiles but has not run yet.
 
 ## 3. Linux behaves
 
-Open. Code is written but has not been compiled in the app or run yet.
+Open. The code compiles but has not run yet.
 
 ## 4. Windows
 

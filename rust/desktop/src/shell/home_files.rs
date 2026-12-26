@@ -79,19 +79,26 @@ fn copy_path(path: &Path, word: &str, taken: impl Fn(&Path) -> bool) -> PathBuf 
 
 /// Shows the file in the system's file manager.
 pub(super) fn reveal(path: &str) -> std::io::Result<()> {
+    #[cfg(windows)]
+    {
+        use std::os::windows::process::CommandExt as _;
+        // Explorer wants the quotes around the path alone, and no name holds one.
+        std::process::Command::new("explorer")
+            .raw_arg(format!("/select,\"{path}\""))
+            .spawn()
+            .map(drop)
+    }
+    #[cfg(not(windows))]
     let mut command = if cfg!(target_os = "macos") {
         let mut command = std::process::Command::new("open");
         command.arg("-R").arg(path);
-        command
-    } else if cfg!(target_os = "windows") {
-        let mut command = std::process::Command::new("explorer");
-        command.arg(format!("/select,{path}"));
         command
     } else {
         let mut command = std::process::Command::new("xdg-open");
         command.arg(Path::new(path).parent().unwrap_or(Path::new("/")));
         command
     };
+    #[cfg(not(windows))]
     command.spawn().map(drop)
 }
 

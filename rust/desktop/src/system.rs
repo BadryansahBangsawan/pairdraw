@@ -7,4 +7,4 @@ mod windows;
 #[cfg(target_os = "linux")]
 pub use linux::{choose_display, pointer, wants_less_motion};
 #[cfg(windows)]
-pub use windows::{pointer, wants_less_motion};
+pub use windows::{open_address, pointer, wants_less_motion};

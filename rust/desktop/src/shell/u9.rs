@@ -813,9 +813,7 @@ pub(super) fn open_external_url(url: &str) {
     #[cfg(target_os = "linux")]
     let _ = std::process::Command::new("xdg-open").arg(trimmed).spawn();
     #[cfg(target_os = "windows")]
-    let _ = std::process::Command::new("cmd")
-        .args(["/C", "start", "", trimmed])
-        .spawn();
+    crate::system::open_address(trimmed);
 }
 
 fn change_kind_label(kind: &str) -> &'static str {

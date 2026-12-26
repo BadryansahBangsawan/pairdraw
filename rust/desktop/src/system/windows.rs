@@ -4,11 +4,28 @@ use raw_window_handle::{HasWindowHandle as _, RawWindowHandle};
 use slint::winit_030::winit;
 use windows::Win32::Foundation::{HWND, POINT};
 use windows::Win32::Graphics::Gdi::ScreenToClient;
+use windows::Win32::UI::Shell::ShellExecuteW;
 use windows::Win32::UI::WindowsAndMessaging::{
-    GetCursorPos, SPI_GETCLIENTAREAANIMATION, SYSTEM_PARAMETERS_INFO_UPDATE_FLAGS,
+    GetCursorPos, SPI_GETCLIENTAREAANIMATION, SW_SHOWNORMAL, SYSTEM_PARAMETERS_INFO_UPDATE_FLAGS,
     SystemParametersInfoW,
 };
-use windows::core::BOOL;
+use windows::core::{BOOL, HSTRING, w};
+
+/// Opens a web address in the person's browser. Not through `cmd /C start`, where an `&` in the address ends it and
+/// starts what follows as a command.
+pub fn open_address(address: &str) {
+    // SAFETY: the texts outlive the call.
+    unsafe {
+        ShellExecuteW(
+            None,
+            w!("open"),
+            &HSTRING::from(address),
+            None,
+            None,
+            SW_SHOWNORMAL,
+        )
+    };
+}
 
 /// Where the pointer is over the window, in its pixels, also while another app drags files over it.
 pub fn pointer(window: &winit::window::Window) -> Option<(f64, f64)> {

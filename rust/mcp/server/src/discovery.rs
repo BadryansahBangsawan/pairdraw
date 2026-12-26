@@ -1,7 +1,6 @@
 use std::fs::{self, OpenOptions};
 use std::io::{self, Write};
 use std::path::Path;
-use std::time::Duration;
 
 use pairdraw_mcp_manifest::policy::ToolScope;
 use serde::{Deserialize, Serialize};
@@ -199,7 +198,7 @@ pub async fn probe_socket_live(socket_path: &Path) -> bool {
     #[cfg(unix)]
     {
         match tokio::time::timeout(
-            Duration::from_millis(500),
+            std::time::Duration::from_millis(500),
             tokio::net::UnixStream::connect(socket_path),
         )
         .await
@@ -235,6 +234,7 @@ pub async fn remove_stale_socket(socket_path_override: Option<&Path>) -> io::Res
         }
     };
 
+    #[cfg_attr(not(unix), expect(unused_variables))]
     let meta = match fs::symlink_metadata(socket_path) {
         Ok(m) => m,
         Err(e) if e.kind() == io::ErrorKind::NotFound => return Ok(()),

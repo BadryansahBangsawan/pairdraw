@@ -63,7 +63,26 @@ What had to change:
 
 ## 2. Linux draws
 
-Open. The code compiles but has not run yet.
+Done. Under Xvfb with openbox and Mesa's software drivers, `bash rust/desktop/check.sh` and its window check
+(`PAIRDRAW_DESKTOP_CHECK`) end with `CHECK ok` in all three ways. A screenshot of the X screen shows the window drawn
+with Vulkan and with OpenGL; the two differ in 0.7 % of the pixels.
+
+| Way | How it was forced | Window | Canvas | Frame p50 |
+|---|---|---|---|---|
+| Normal | nothing | Vulkan | Vulkan, no copy | 7.9 ms |
+| Canvas on the processor | `PAIRDRAW_CANVAS=cpu` | Vulkan | processor, copied | 10.5 ms |
+| No Vulkan | `VK_DRIVER_FILES` names no file | OpenGL | processor, copied | 10.3 ms |
+
+`check.sh` also compares the canvas with the CLI's export for three documents: every channel is within 2. The frame
+times are those of a software driver on 4 virtual processors, with the interface compiled without optimization; they say
+nothing about a real card.
+
+- The app chooses the first driver with a graphics card, Vulkan before OpenGL, and takes a software driver only when
+  there is no card. `WGPU_BACKEND` overrules it.
+- Slint cannot use OpenGL on X11 by itself (it opens it without naming the X server), so the app opens it and hands it
+  over. A computer with neither Vulkan nor OpenGL cannot show the window.
+- Opening `gold-preview.fig` takes 5 to 6 seconds here, in the optimized CLI too. The time goes into copying data in the
+  shared `.fig` reader, not into anything that is Linux only.
 
 ## 3. Linux behaves
 

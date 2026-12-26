@@ -86,7 +86,74 @@ nothing about a real card.
 
 ## 3. Linux behaves
 
-Open. The code compiles but has not run yet.
+Done, except for two flows that need a decision. Ubuntu 24.04 under Xvfb with openbox, as a normal user.
+
+| Check | Result |
+|---|---|
+| `cargo clippy --locked --all-targets -- -D warnings`, all four workspaces | passes |
+| `cargo test --release --locked` in `rust/desktop`, one test program at a time | all 70 programs pass |
+| `cargo test --release` in `rust/shared/ui-commands` | 20 of 20 pass |
+| The flow player over all 53 flows | 51 pass, `core/F06` and `menu/M06` fail |
+
+The desktop crate and the interface were compiled without optimization, as `rust/tools/cargo-dev.sh` does, and the flows
+with the same settings rather than through `run-rust.sh`. The programs need a display: without one the web view is
+missing and `core/F19` fails too. Three tests carry an `#[ignore]` from before this work and did not run: `native_browser` (it wants the
+Mac's web view on the main thread), one in `native_help_menu` (an item of the Mac's own menu) and one in `language` that
+only prints times.
+
+### Two flows for the owner to decide
+
+- **`core/F06`: the rocket emoji.** The largest channel difference is 245, in 535 pixels within a box of about 27×28. All
+  its three document recordings are identical. The text falls back to the system's emoji font: Apple Color Emoji in the
+  recording, Noto Color Emoji here.
+- **`menu/M06`: Ctrl+Alt+V has two meanings.** From `doc-8` on, a layer has `y` 140 instead of 220. Off macOS both
+  "Distribute vertical" and "Paste properties" have this key, in the web app too, and paste wins. With the menu item in
+  place of the key the whole flow passes. One of the two needs another key.
+
+### What was checked in the running window
+
+- The palette (Ctrl+K), undo and redo, drawing, zoom with Ctrl and the wheel, Settings (Ctrl+,).
+- Open and Save As through the system's portal: a typed `kopi` becomes `kopi.fig`.
+- "Show in folder" opens the folder in the file manager. "Move to Trash" puts the file and its info file in the trash.
+- A picture dragged from a file manager lands centred under the pointer.
+- Copy as PNG, copy of layers and paste of outside text, with another program on the other side.
+- The built-in browser opens a page in a window of its own (ADR-018), takes typing, and its screenshot lands on the
+  canvas.
+- The window's title bar and buttons are the window manager's. The app menu opens from a button.
+
+Two were checked beside the window. The keyring code wrote, read and removed an entry in a real gnome-keyring, and says
+"unavailable" when there is none; saving a key in Settings asks the provider first, which this network does not allow.
+The reduced-motion check answers yes with GTK's animations off and no with them on.
+
+### What had to change
+
+- **A crash.** A scene could outlive the canvas and then called into the unloaded Vulkan library. The device now stays as
+  long as something holds it.
+- **No menu was in sight.** Slint hands the menu bar to the system on macOS and Windows only. A button beside "More" now
+  opens the same menus, on Linux only.
+- **Ctrl and the wheel** zoomed 2.3 times per notch, as it was taken for a pinch.
+- **Names of keys.** Shortcuts read `Ctrl+Shift+K` instead of `⇧⌘K`. The other key of "Use as mask" was read as Ctrl+M
+  and listed as `Ctrl+Ctrl+M`; it is `Ctrl+Super+M`. The words "Mac" and "this Mac" became "PC".
+- **Web pages** are measured as in other browsers: the default font and the hinting of WebKitGTK differed.
+- **File dialogs** also show upper-case endings, add a missing ending and do not overwrite silently.
+- **Tests.** They named keys, a font (Menlo) and "Same as Mac" as a Mac has them; they now ask for the system's own. The
+  test of the shortcut list returned at once off macOS; it now presses every key here too. The test programs end as the
+  app does, without Skia's destructors, which crashed threads that still drew. The kept scene is compared in the channel
+  order of the full draw, because Skia rounds gradients by it (one level of 255); the comparison is still exact.
+
+### Seen and left alone
+
+- The percentage in the zoom island does not follow the wheel. The code is shared with macOS, so it should be the same
+  there; this was read, not seen on a Mac.
+- Dialogs of the portal have no parent window, so a window manager may put them beside the app.
+- Google Fonts and Fontsource are closed in this environment. No test depended on them.
+
+### Only a person with a Linux computer can check
+
+- Speed and smoothness on a real graphics card, and sharpness on a screen with 125 % or 200 % scaling.
+- Typing Japanese, Chinese or accents with an input method (IBus, Fcitx).
+- Dragging files from GNOME Files or Dolphin, and the whole app under a Wayland desktop.
+- The keyring's own password prompt, and saving a real key in Settings.
 
 ## 4. Windows
 

@@ -2,6 +2,7 @@
 //! the native menu's state, the keyboard path through the `ui-commands` registry, the command
 //! palette and the toasts, all driving the editor through one command dispatcher.
 
+use crate::shell::file_dialog::Files as _;
 use crate::shell::language::{native, tr};
 use std::cell::RefCell;
 use std::rc::{Rc, Weak};
@@ -48,6 +49,7 @@ mod dp2;
 mod drafts;
 mod export_card;
 mod exports;
+mod file_dialog;
 mod fonts;
 pub mod frame;
 mod home;
@@ -1266,14 +1268,14 @@ pub struct SystemFilePicker;
 impl FilePicker for SystemFilePicker {
     fn pick_open(&mut self) -> Option<String> {
         rfd::FileDialog::new()
-            .add_filter(native("designFiles"), &["fig", "jam", "pen"])
+            .files(native("designFiles"), &["fig", "jam", "pen"])
             .pick_file()
             .map(|path| path.to_string_lossy().into_owned())
     }
 
     fn pick_image(&mut self) -> Option<String> {
         rfd::FileDialog::new()
-            .add_filter(
+            .files(
                 text_or("menu", "imageFiles", "Images"),
                 &["png", "jpg", "jpeg", "webp"],
             )
@@ -1283,7 +1285,7 @@ impl FilePicker for SystemFilePicker {
 
     fn pick_images(&mut self) -> Vec<String> {
         rfd::FileDialog::new()
-            .add_filter(
+            .files(
                 text_or("menu", "imageFiles", "Images"),
                 &PLACE_IMAGE_EXTENSIONS,
             )
@@ -1297,18 +1299,18 @@ impl FilePicker for SystemFilePicker {
     fn pick_save(&mut self, name: &str) -> Option<String> {
         let (label, extension) = save_filter(name);
         rfd::FileDialog::new()
-            .add_filter(label, &[extension])
+            .files(label, &[&extension])
             .set_file_name(name)
-            .save_file()
+            .save_as(&[&extension])
             .map(|path| path.to_string_lossy().into_owned())
     }
 
     fn pick_save_document(&mut self, name: &str) -> Option<String> {
         rfd::FileDialog::new()
-            .add_filter(native("figmaDesign"), &["fig"])
-            .add_filter(native("pencilFile"), &["pen"])
+            .files(native("figmaDesign"), &["fig"])
+            .files(native("pencilFile"), &["pen"])
             .set_file_name(name)
-            .save_file()
+            .save_as(&["fig", "pen"])
             .map(|path| path.to_string_lossy().into_owned())
     }
 
@@ -1320,7 +1322,7 @@ impl FilePicker for SystemFilePicker {
 
     fn pick_token_files(&mut self) -> Vec<String> {
         rfd::FileDialog::new()
-            .add_filter(native("designTokens"), &["json", "tokens", "zip"])
+            .files(native("designTokens"), &["json", "tokens", "zip"])
             .pick_files()
             .unwrap_or_default()
             .iter()
@@ -1330,16 +1332,16 @@ impl FilePicker for SystemFilePicker {
 
     fn pick_css(&mut self) -> Option<String> {
         rfd::FileDialog::new()
-            .add_filter("CSS", &["css"])
+            .files("CSS", &["css"])
             .pick_file()
             .map(|path| path.to_string_lossy().into_owned())
     }
 
     fn pick_export(&mut self, name: &str, label: &str, extension: &str) -> Option<String> {
         rfd::FileDialog::new()
-            .add_filter(label, &[extension])
+            .files(label, &[extension])
             .set_file_name(name)
-            .save_file()
+            .save_as(&[extension])
             .map(|path| path.to_string_lossy().into_owned())
     }
 }

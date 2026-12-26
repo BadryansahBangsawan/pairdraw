@@ -910,12 +910,28 @@ impl Graph {
 
     /// `willChangeNode(node)` (graph.ts:196).
     pub fn will_change_node(&mut self, id: &JsString) -> GraphResult<()> {
+        if !self.nodes.contains_key(id) {
+            return Ok(());
+        }
+        let token = self.fresh_identity();
+        self.value_identities.insert(id.clone(), token);
+        // The copy is for observers that are handed the layer. Without one it is left out: a page
+        // changes once per layer added to it, and copying its child ids each time is quadratic.
+        let hooks: Option<Vec<_>> = self
+            .change_observers
+            .iter()
+            .map(|each| self.before_hooks.get(each))
+            .collect();
+        if let Some(hooks) = hooks {
+            for announced in hooks {
+                announced.borrow_mut().insert(id.clone());
+            }
+            return Ok(());
+        }
         let Some(node) = self.nodes.get(id) else {
             return Ok(());
         };
         let node = Box::new(node.clone());
-        let token = self.fresh_identity();
-        self.value_identities.insert(id.clone(), token);
         let mut before = Delivery::Before { observer: 0, node };
         for each in self.change_observers.clone() {
             if let Some(announced) = self.before_hooks.get(&each) {

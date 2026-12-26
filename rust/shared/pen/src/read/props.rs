@@ -1576,9 +1576,6 @@ pub fn apply_pen_properties(
         apply_placeholder_look(node, pen);
     }
     apply_pen_plugin_data(node, pen);
-    match build.effective.iter_mut().find(|(k, _)| *k == id) {
-        Some(entry) => entry.1 = own_fields(pen),
-        None => build.effective.push((id, own_fields(pen))),
-    }
+    build.effective.insert(id, own_fields(pen));
     Ok(())
 }

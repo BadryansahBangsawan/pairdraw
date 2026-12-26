@@ -365,7 +365,7 @@ fn ensure_build<'a>(state: &'a mut Option<Build>, g: &mut Graph) -> Result<&'a m
         let empty_doc = obj(vec![("children", JsValue::Array(Vec::new()))]);
         *state = Some(Build {
             ctx: pen::read::vars::VarContext::build(g, &empty_doc)?,
-            effective: Vec::new(),
+            effective: Default::default(),
             placements: Vec::new(),
             group_ids: Vec::new(),
             components: Vec::new(),

@@ -19,6 +19,7 @@ pub mod vars;
 
 use std::borrow::Cow;
 
+use indexmap::IndexMap;
 use js_value::JsValue;
 use scene_graph::matrix::{IDENTITY, Mat3, multiply, rotated, scaled};
 use scene_graph::scene::Graph;
@@ -65,7 +66,8 @@ pub struct ReadPenOptions {
 /// What reading one document builds up (`Build`).
 pub struct Build {
     pub ctx: VarContext,
-    pub effective: Vec<(String, JsValue)>,
+    /// A map, as in TS: every layer looks its own fields up here.
+    pub effective: IndexMap<String, JsValue>,
     pub placements: Vec<(String, Placement)>,
     pub group_ids: Vec<String>,
     /// Reusable nodes by their pen.dev id.
@@ -186,7 +188,25 @@ pub fn store(g: &mut Graph, node: &JsValue) -> Result<(), String> {
 }
 
 pub fn layout_mode_of(g: &Graph, id: &str) -> Result<String, String> {
-    Ok(text_at(&load(g, id)?, "layoutMode").unwrap_or_else(|| "NONE".into()))
+    // Read from the layer itself: encoding a parent, with all its child ids, for every one of its
+    // children takes time that grows with their square.
+    let node = g
+        .node(&crate::read::js::key(id))
+        .ok_or_else(|| format!("TypeError: no node {id}"))?;
+    let mode = node
+        .layout_mode
+        .value()
+        .map_or("NONE", |mode| mode.as_str());
+    Ok(mode.to_owned())
+}
+
+/// `node.parentId`, read from the layer itself as [`layout_mode_of`] reads its field.
+pub fn parent_id_of(g: &Graph, id: &str) -> Result<Option<String>, String> {
+    let node = g
+        .node(&crate::read::js::key(id))
+        .ok_or_else(|| format!("TypeError: no node {id}"))?;
+    let parent = node.parent_id.value().and_then(Option::as_ref);
+    Ok(parent.map(|parent| crate::read::js::units_text(&parent.0)))
 }
 
 fn scene_type(pen: &JsValue, ctx: &mut VarContext) -> &'static str {
@@ -535,7 +555,18 @@ fn line_network(width: f64, height: f64) -> JsValue {
 
 /// `drawAtFinalSize(build, false)`.
 fn draw_at_final_size(g: &mut Graph, build: &mut Build, laid_out: bool) -> Result<(), String> {
-    let entries: Vec<(String, JsValue)> = build.effective.clone();
+    // Only these kinds are drawn again; the other layers are neither copied nor read.
+    let entries: Vec<(String, JsValue)> = build
+        .effective
+        .iter()
+        .filter(|(_, pen)| {
+            matches!(
+                text_at(pen, "type").as_deref(),
+                Some("path" | "line" | "icon")
+            )
+        })
+        .map(|(id, pen)| (id.clone(), pen.clone()))
+        .collect();
     for (id, pen) in &entries {
         if g.node(&crate::read::js::key(id.as_str())).is_none() {
             continue;
@@ -874,7 +905,7 @@ fn read_pen_inner(
     let merged_doc = crate::imports::with_imports(doc, &options.imports);
     let mut build = Build {
         ctx: VarContext::build(g, &merged_doc)?,
-        effective: Vec::new(),
+        effective: IndexMap::new(),
         placements: Vec::new(),
         group_ids: Vec::new(),
         components: Vec::new(),

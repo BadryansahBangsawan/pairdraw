@@ -6,7 +6,7 @@ use js_value::JsValue;
 use scene_graph::instance_fields::INSTANCE_SYNC_PROPS;
 use scene_graph::scene::Graph;
 use scene_graph::scene::instances::CloneMode;
-use scene_graph::types::{JsString, decode_node_patch};
+use scene_graph::types::{JsString, NodeType, decode_node_patch};
 
 use super::js::{get, js_string, n, number_at, obj, s, set, stringify, text_at};
 use super::vars::{VarContext, is_var_ref, resolve_optional_number};
@@ -40,17 +40,16 @@ fn patch(value: &JsValue) -> Result<scene_graph::types::NodePatch, String> {
 pub fn inside_component(g: &Graph, parent_id: &str) -> Result<bool, String> {
     let mut current = Some(parent_id.to_owned());
     while let Some(id) = current {
-        if g.node(&js(&id)).is_none() {
+        let Some(node) = g.node(&js(&id)) else {
             return Ok(false);
-        }
-        let node = load(g, &id)?;
+        };
         if matches!(
-            text_at(&node, "type").as_deref(),
-            Some("COMPONENT" | "COMPONENT_SET")
+            node.type_.value(),
+            Some(NodeType::Component | NodeType::ComponentSet)
         ) {
             return Ok(true);
         }
-        current = text_at(&node, "parentId");
+        current = super::parent_id_of(g, &id)?;
     }
     Ok(false)
 }

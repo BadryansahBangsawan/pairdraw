@@ -11,7 +11,7 @@ use scene_graph::types::JsString;
 use super::js::{entries, get, given, obj, s, text_at};
 use super::props::fields_set_by;
 use super::vars::theme_of;
-use super::{Build, apply_properties, layout_mode_of, load, store};
+use super::{Build, apply_properties, layout_mode_of, load, parent_id_of, store};
 
 fn js(id: &str) -> JsString {
     crate::read::js::key(id)
@@ -46,11 +46,7 @@ fn sources(g: &Graph, id: &str) -> Result<Vec<String>, String> {
 }
 
 fn effective_of<'a>(build: &'a Build, id: &str) -> Option<&'a JsValue> {
-    build
-        .effective
-        .iter()
-        .find(|(k, _)| k == id)
-        .map(|(_, v)| v)
+    build.effective.get(id)
 }
 
 fn find_copy(g: &Graph, build: &Build, root: &str, source: &str) -> Result<Option<String>, String> {
@@ -128,7 +124,7 @@ fn inherit_copy_fields(g: &Graph, build: &mut Build, root: &str) -> Result<(), S
         let copy = copies[index].clone();
         if let Some(source) = component_id(g, &copy)? {
             if let Some(fields) = effective_of(build, &source).cloned() {
-                super::set_entry(&mut build.effective, &copy, fields);
+                build.effective.insert(copy.clone(), fields);
             }
             if let Some((_, placement)) = build.placements.iter().find(|(k, _)| *k == source) {
                 let placement = *placement;
@@ -152,7 +148,7 @@ fn enter_ancestor_themes(
     target: &str,
 ) -> Result<Vec<super::vars::Theme>, String> {
     let mut chain = Vec::new();
-    let mut parent = text_at(&load(g, target)?, "parentId");
+    let mut parent = parent_id_of(g, target)?;
     while let Some(id) = parent {
         if let Some(theme) = effective_of(build, &id).and_then(|p| get(p, "theme"))
             && js_value::ops::truthy(theme)
@@ -160,7 +156,7 @@ fn enter_ancestor_themes(
             chain.insert(0, theme_of(theme));
         }
         parent = if g.node(&js(&id)).is_some() {
-            text_at(&load(g, &id)?, "parentId")
+            parent_id_of(g, &id)?
         } else {
             None
         };
@@ -341,7 +337,7 @@ fn swap_layer(
         }
     }
     super::js::set(&mut fields, "id", s(target));
-    super::set_entry(&mut build.effective, target, fields);
+    build.effective.insert(target.to_owned(), fields);
     inherit_copy_fields(g, build, target)?;
     let mut own = obj(vec![]);
     for (key, value) in entries(replacement) {
@@ -500,7 +496,7 @@ fn ancestor_theme_chain(
     node_id: &str,
 ) -> Result<Vec<super::vars::Theme>, String> {
     let mut chain = Vec::new();
-    let mut current = text_at(&load(g, node_id)?, "parentId");
+    let mut current = parent_id_of(g, node_id)?;
     while let Some(id) = current {
         if let Some(theme) = effective_of(build, &id)
             .and_then(|pen| get(pen, "theme"))
@@ -509,7 +505,7 @@ fn ancestor_theme_chain(
             chain.push(theme_of(theme));
         }
         current = if g.node(&js(&id)).is_some() {
-            text_at(&load(g, &id)?, "parentId")
+            parent_id_of(g, &id)?
         } else {
             None
         };

@@ -11,7 +11,7 @@ use scene_graph::scene::sticky::{
 use super::js::{get, given, n, number_at, obj, s, set, text_at};
 use super::props::{apply_pen_plugin_data, bind_if_var, parse_size};
 use super::vars::{resolve_boolean, resolve_number};
-use super::{Build, load, set_entry, store};
+use super::{Build, load, store};
 
 const MIN_SCALE: f64 = 0.25;
 const MAX_SCALE: f64 = 4.0;
@@ -191,6 +191,6 @@ pub fn apply_annotation(
         }
     }
     apply_pen_plugin_data(node, pen);
-    set_entry(&mut build.effective, &id, pen.clone());
+    build.effective.insert(id, pen.clone());
     Ok(())
 }

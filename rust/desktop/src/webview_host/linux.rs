@@ -7,7 +7,7 @@ use std::time::{Duration, Instant};
 
 use gtk::prelude::*;
 use skia_safe::{AlphaType, ColorType, ImageInfo};
-use webkit2gtk::{SnapshotOptions, SnapshotRegion, WebViewExt as _};
+use webkit2gtk::{SettingsExt as _, SnapshotOptions, SnapshotRegion, WebViewExt};
 use wry::{WebView, WebViewBuilder, WebViewBuilderExtUnix as _, WebViewExtUnix as _};
 
 use super::Shot;
@@ -27,6 +27,11 @@ pub fn start() -> Result<(), String> {
         return Err("GTK runs on another thread.".to_owned());
     }
     gtk::init().map_err(|_| "GTK could not start: there is no display.".to_owned())?;
+    // Full hinting makes every letter whole pixels wide, and pages taken into a design would measure otherwise than in
+    // other browsers. This one leaves the widths alone.
+    if let Some(settings) = gtk::Settings::default() {
+        settings.set_gtk_xft_hintstyle(Some("hintslight"));
+    }
     // GTK takes over the person's language for the whole process; numbers in files keep their point.
     // SAFETY: the name is a C string, and this runs on the window's thread before a webview starts others.
     unsafe { libc::setlocale(libc::LC_NUMERIC, c"C".as_ptr()) };
@@ -79,6 +84,11 @@ impl Host {
         let webview = builder
             .build_gtk(&self.window)
             .map_err(|error| error.to_string())?;
+        // The font of a page that names none. WebKitGTK takes a sans-serif; Chrome and Firefox take this one here,
+        // which measures as the Times of a Mac does.
+        if let Some(settings) = WebViewExt::settings(&webview.webview()) {
+            settings.set_default_font_family("Times New Roman");
+        }
         self.window.show_all();
         Ok(webview)
     }

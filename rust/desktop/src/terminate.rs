@@ -5,9 +5,8 @@
 use objc2::runtime::{AnyObject, Imp, Sel};
 use objc2::sel;
 
-/// `NSTerminateCancel` and `NSTerminateNow` (`NSApplicationTerminateReply`).
+/// `NSTerminateCancel` (`NSApplicationTerminateReply`).
 const CANCEL: usize = 0;
-const NOW: usize = 1;
 
 extern "C-unwind" fn should_terminate(
     _delegate: *mut AnyObject,
@@ -17,9 +16,9 @@ extern "C-unwind" fn should_terminate(
     if !crate::shell::windows::may_terminate() {
         return CANCEL;
     }
-    // The event loop does not come back from here.
+    // The event loop does not come back from here, and AppKit's own way out is `exit`.
     crate::shell::stop_mcp_server();
-    NOW
+    crate::end::end_process(0)
 }
 
 /// Answers `applicationShouldTerminate:`. Call once the event loop runs. Returns whether it is in

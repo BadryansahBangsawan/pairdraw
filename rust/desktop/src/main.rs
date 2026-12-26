@@ -2793,6 +2793,7 @@ fn main() {
     };
     if let Err(error) = result {
         eprintln!("{error}");
-        std::process::exit(1);
+        pairdraw_desktop::end::end_process(1);
     }
+    pairdraw_desktop::end::end_process(0)
 }

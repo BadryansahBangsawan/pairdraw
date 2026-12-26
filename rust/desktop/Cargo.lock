@@ -5786,6 +5786,7 @@ dependencies = [
  "indexmap",
  "js-json",
  "js-value",
+ "libc",
  "mermaid",
  "notify",
  "notify-debouncer-full",

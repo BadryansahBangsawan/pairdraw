@@ -8,6 +8,7 @@ pub mod clipboard;
 mod command_labels;
 pub mod diagnostics_events;
 pub mod document;
+pub mod end;
 pub mod export;
 pub mod fuzzy;
 mod kept;

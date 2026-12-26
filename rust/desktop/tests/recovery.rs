@@ -114,7 +114,8 @@ fn f15_kill_and_relaunch_offers_and_restores_recovery_snapshot() {
             "relaunch" => run_child_relauncher(dir),
             other => panic!("unknown role {other}"),
         }
-        return;
+        // As the app ends: Home may still be reading files.
+        pairdraw_desktop::end::end_process(0);
     }
 
     let recovery_dir = temp_dir("sigkill");

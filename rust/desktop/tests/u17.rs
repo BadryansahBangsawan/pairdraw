@@ -204,6 +204,15 @@ fn opentype_features_and_styles_of_a_text() {
     assert_eq!(spacing(), Some(("PIXELS", 4.0)));
 }
 
+/// A font the system has and the app does not bring.
+const SYSTEM_FONT: &str = if cfg!(target_os = "macos") {
+    "Menlo"
+} else if cfg!(windows) {
+    "Consolas"
+} else {
+    "DejaVu Sans Mono"
+};
+
 fn the_font_list_by_keyboard() {
     let scene = open("font-list");
     let window = &*scene.window;
@@ -224,11 +233,14 @@ fn the_font_list_by_keyboard() {
     for _ in 0.."zzqqxx".len() {
         key(window, Key::Backspace);
     }
-    write(window, "menlo");
-    assert_eq!(ui.get_rows().row_data(0).expect("a match").family, "Menlo");
+    write(window, &SYSTEM_FONT.to_lowercase());
+    assert_eq!(
+        ui.get_rows().row_data(0).expect("a match").family,
+        SYSTEM_FONT
+    );
     key(window, Key::Return);
     assert!(!ui.get_open());
-    assert_eq!(family(&scene, &id), "Menlo");
+    assert_eq!(family(&scene, &id), SYSTEM_FONT);
     undo(&scene);
     assert_eq!(family(&scene, &id), "Inter", "one undo step");
 
@@ -289,13 +301,13 @@ fn a_missing_font_is_told_and_replaced() {
     assert!(ui.get_needs_choice());
     click(window, &row.name, Checkbox);
     click(window, "Replace with", Combobox);
-    write(window, "menlo");
+    write(window, &SYSTEM_FONT.to_lowercase());
     key(window, Key::Return);
     let before = undo_steps(&scene);
     click(window, "Replace selected", Button);
     assert!(!ui.get_replacing());
-    assert_eq!(family(&scene, &first), "Menlo");
-    assert_eq!(family(&scene, &second), "Menlo");
+    assert_eq!(family(&scene, &first), SYSTEM_FONT);
+    assert_eq!(family(&scene, &second), SYSTEM_FONT);
     assert_eq!(undo_steps(&scene), before + 1);
     assert_eq!(ui.get_issues().row_count(), 0);
     undo(&scene);

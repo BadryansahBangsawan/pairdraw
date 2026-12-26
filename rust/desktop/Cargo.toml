@@ -54,7 +54,7 @@ slint = { version = "=1.19.1", default-features = false, features = ["std", "com
 i-slint-core = { version = "=1.19.1", default-features = false }
 i-slint-backend-testing = { version = "=1.19.1", features = ["renderer-software"] }
 wgpu = "30"
-skia-safe = { path = "../target/skia-src/rust-skia/skia-safe", features = ["textlayout", "svg", "webp", "embed-freetype", "freetype-woff2", "freetype-alongside-native", "ganesh", "metal"] }
+skia-safe = { path = "../target/skia-src/rust-skia/skia-safe", features = ["textlayout", "svg", "webp", "embed-freetype", "freetype-woff2", "freetype-alongside-native", "ganesh"] }
 core-editor = { path = "../shared/core-editor" }
 canvas-input = { path = "../shared/canvas-input" }
 core-font-host = { path = "../shared/core-font-host" }
@@ -130,7 +130,15 @@ wry = "=0.57.0"
 raw-window-handle = "0.6"
 libc = "0.2"
 
+# One graphics interface per system. Every crate names the same ones, so that they share one build of Skia.
+[target.'cfg(windows)'.dependencies]
+skia-safe = { path = "../target/skia-src/rust-skia/skia-safe", features = ["d3d"] }
+
+[target.'cfg(not(any(target_os = "macos", windows)))'.dependencies]
+skia-safe = { path = "../target/skia-src/rust-skia/skia-safe", features = ["vulkan"] }
+
 [target.'cfg(target_os = "macos")'.dependencies]
+skia-safe = { path = "../target/skia-src/rust-skia/skia-safe", features = ["metal"] }
 objc2 = "0.6.4"
 block2 = "0.6"
 objc2-app-kit = { version = "0.3.2", default-features = false, features = ["std", "NSAccessibility", "NSBitmapImageRep", "NSEvent", "NSGraphics", "NSImage", "NSImageRep", "NSResponder", "NSView", "NSWindow", "NSWorkspace", "objc2-core-foundation"] }

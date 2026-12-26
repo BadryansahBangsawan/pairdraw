@@ -15,7 +15,17 @@ cc = "1"
 [dev-dependencies]
 # Only so the test binary links the HarfBuzz symbols `src/shim.cpp` calls; the ADR-013 pin and
 # feature list are the shared Skia build in rust/target/ra.
-skia-safe = { path = "../../target/skia-src/rust-skia/skia-safe", features = ["textlayout", "svg", "webp", "embed-freetype", "freetype-woff2", "freetype-alongside-native", "ganesh", "metal"] }
+skia-safe = { path = "../../target/skia-src/rust-skia/skia-safe", features = ["textlayout", "svg", "webp", "embed-freetype", "freetype-woff2", "freetype-alongside-native", "ganesh"] }
+
+# One graphics interface per system. Every crate names the same ones, so that they share one build of Skia.
+[target.'cfg(target_os = "macos")'.dev-dependencies]
+skia-safe = { path = "../../target/skia-src/rust-skia/skia-safe", features = ["metal"] }
+
+[target.'cfg(windows)'.dev-dependencies]
+skia-safe = { path = "../../target/skia-src/rust-skia/skia-safe", features = ["d3d"] }
+
+[target.'cfg(not(any(target_os = "macos", windows)))'.dev-dependencies]
+skia-safe = { path = "../../target/skia-src/rust-skia/skia-safe", features = ["vulkan"] }
 
 [lints.clippy]
 all = { level = "warn", priority = -1 }

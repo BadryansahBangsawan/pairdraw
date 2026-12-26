@@ -11,12 +11,22 @@ crate-type = ["rlib"]
 
 [dependencies]
 # The pin and features of ADR-013, so this shares the calibration build of Skia.
-skia-safe = { path = "../../target/skia-src/rust-skia/skia-safe", features = ["textlayout", "svg", "webp", "embed-freetype", "freetype-woff2", "freetype-alongside-native", "ganesh", "metal"] }
+skia-safe = { path = "../../target/skia-src/rust-skia/skia-safe", features = ["textlayout", "svg", "webp", "embed-freetype", "freetype-woff2", "freetype-alongside-native", "ganesh"] }
 pairdraw-scene-graph = { path = "../scene-graph" }
 sg-parse-path = { path = "../sg-parse-path" }
 sg-vector-network = { path = "../sg-vector-network" }
 serde_json = { version = "1", features = ["preserve_order", "float_roundtrip", "unbounded_depth"] }
 ferrigura-jsmath = "0.11"
+
+# One graphics interface per system. Every crate names the same ones, so that they share one build of Skia.
+[target.'cfg(target_os = "macos")'.dependencies]
+skia-safe = { path = "../../target/skia-src/rust-skia/skia-safe", features = ["metal"] }
+
+[target.'cfg(windows)'.dependencies]
+skia-safe = { path = "../../target/skia-src/rust-skia/skia-safe", features = ["d3d"] }
+
+[target.'cfg(not(any(target_os = "macos", windows)))'.dependencies]
+skia-safe = { path = "../../target/skia-src/rust-skia/skia-safe", features = ["vulkan"] }
 
 [workspace]
 

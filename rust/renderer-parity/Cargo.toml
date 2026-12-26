@@ -8,13 +8,23 @@ description = "Plays each captured SkPicture and compares the Rust renderer's pi
 
 [dependencies]
 # The pin and features of ADR-013: the picture plays on the same Skia the renderer draws with.
-skia-safe = { path = "../target/skia-src/rust-skia/skia-safe", features = ["textlayout", "svg", "webp", "embed-freetype", "freetype-woff2", "freetype-alongside-native", "ganesh", "metal"] }
+skia-safe = { path = "../target/skia-src/rust-skia/skia-safe", features = ["textlayout", "svg", "webp", "embed-freetype", "freetype-woff2", "freetype-alongside-native", "ganesh"] }
 core-raster-export = { path = "../shared/core-raster-export" }
 pairdraw-renderer = { path = "../renderer" }
 pairdraw-scene-graph = { path = "../shared/scene-graph" }
 sg-script = { path = "../shared/sg-script" }
 serde = { version = "1", features = ["derive"] }
 serde_json = { version = "1", features = ["preserve_order", "float_roundtrip"] }
+
+# One graphics interface per system. Every crate names the same ones, so that they share one build of Skia.
+[target.'cfg(target_os = "macos")'.dependencies]
+skia-safe = { path = "../target/skia-src/rust-skia/skia-safe", features = ["metal"] }
+
+[target.'cfg(windows)'.dependencies]
+skia-safe = { path = "../target/skia-src/rust-skia/skia-safe", features = ["d3d"] }
+
+[target.'cfg(not(any(target_os = "macos", windows)))'.dependencies]
+skia-safe = { path = "../target/skia-src/rust-skia/skia-safe", features = ["vulkan"] }
 
 [build-dependencies]
 cc = "1"

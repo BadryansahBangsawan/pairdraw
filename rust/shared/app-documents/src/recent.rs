@@ -454,13 +454,16 @@ pub fn storage_document_id(provider_id: &str, profile_id: &str, document_id: &st
     }
 }
 
+/// What stands between the folders of a path.
+const SEPARATORS: &[char] = if cfg!(windows) { &['/', '\\'] } else { &['/'] };
+
 /// `fileName`: `basename(path) || path`.
 pub fn file_name(path: &str) -> String {
-    let trimmed = path.trim_end_matches('/');
+    let trimmed = path.trim_end_matches(SEPARATORS);
     if trimmed.is_empty() {
         return path.to_owned();
     }
-    match trimmed.rsplit('/').next() {
+    match trimmed.rsplit(SEPARATORS).next() {
         Some(name) if !name.is_empty() => name.to_owned(),
         _ => path.to_owned(),
     }

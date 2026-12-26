@@ -39,8 +39,9 @@ fn type_by_extension(extension: &str) -> Option<&'static str> {
 
 /// `pathe.basename(path)`: trailing slashes dropped, then the last segment.
 fn basename(path: &str) -> &str {
-    let trimmed = path.trim_end_matches('/');
-    trimmed.rsplit('/').next().unwrap_or(trimmed)
+    let separators: &[char] = if cfg!(windows) { &['/', '\\'] } else { &['/'] };
+    let trimmed = path.trim_end_matches(separators);
+    trimmed.rsplit(separators).next().unwrap_or(trimmed)
 }
 
 /// `pathe.extname(name)`: from the last dot, none for a leading dot or no dot.

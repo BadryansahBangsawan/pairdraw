@@ -8,6 +8,7 @@ use std::rc::Rc;
 use std::time::Duration;
 
 use i_slint_backend_testing::{AccessibleRole, ElementHandle};
+use pairdraw_desktop::shell::keys::send_event;
 use pairdraw_desktop::{
     App, MainWindow, Panels, Proto, headless_app, headless_shell, headless_window,
 };
@@ -73,28 +74,20 @@ fn click(at: (f32, f32)) {
 fn key(key: impl Into<SharedString>) {
     let text: SharedString = key.into();
     let window = window();
-    window
-        .window()
-        .dispatch_event(WindowEvent::KeyPressed { text: text.clone() });
-    window
-        .window()
-        .dispatch_event(WindowEvent::KeyReleased { text });
+    send_event(&window, WindowEvent::KeyPressed { text: text.clone() });
+    send_event(&window, WindowEvent::KeyReleased { text });
 }
 
 fn chord(modifiers: &[Key], pressed: impl Into<SharedString>) {
     let window = window();
     for modifier in modifiers {
         let text = SharedString::from(*modifier);
-        window
-            .window()
-            .dispatch_event(WindowEvent::KeyPressed { text });
+        send_event(&window, WindowEvent::KeyPressed { text });
     }
     key(pressed);
     for modifier in modifiers {
         let text = SharedString::from(*modifier);
-        window
-            .window()
-            .dispatch_event(WindowEvent::KeyReleased { text });
+        send_event(&window, WindowEvent::KeyReleased { text });
     }
     wait(20);
 }

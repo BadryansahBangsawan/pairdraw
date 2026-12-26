@@ -52,7 +52,7 @@ fn has(label: &str, role: AccessibleRole) -> bool {
 }
 
 fn chord(held: &[Key], key: Key) {
-    let send = |event| window().window().dispatch_event(event);
+    let send = |event| pairdraw_desktop::shell::keys::send_event(&window(), event);
     for &down in held {
         send(WindowEvent::KeyPressed { text: down.into() });
     }

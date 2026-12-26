@@ -10,7 +10,7 @@ use std::rc::Rc;
 use app_clipboard::{OsClipboard, Thrown};
 use i_slint_backend_testing::{AccessibleRole, ElementHandle};
 use pairdraw_desktop::shell::FilePicker;
-use pairdraw_desktop::shell::keys::{Held, KeyInput, before_key};
+use pairdraw_desktop::shell::keys::{Held, KeyInput, before_key, send_event};
 use pairdraw_desktop::{
     AlertUi, App, Boards, DesignCheck, Fonts, MainWindow, Memory, MenuModel, Modifiers, Panels,
     PointerKind, SH, U7, U8, U9, UI5, headless_app, headless_shell, headless_window,
@@ -150,9 +150,7 @@ fn strike(text: Option<SharedString>, physical: PhysicalKey, held: Held) {
     let window = window();
     shell.borrow_mut().follow_modifiers(held);
     for text in &modifiers {
-        window
-            .window()
-            .dispatch_event(WindowEvent::KeyPressed { text: text.clone() });
+        send_event(&window, WindowEvent::KeyPressed { text: text.clone() });
     }
     let types = text
         .as_ref()
@@ -169,17 +167,18 @@ fn strike(text: Option<SharedString>, physical: PhysicalKey, held: Held) {
             continue;
         }
         let Some(text) = text.clone() else { continue };
-        window.window().dispatch_event(if pressed {
-            WindowEvent::KeyPressed { text }
-        } else {
-            WindowEvent::KeyReleased { text }
-        });
+        send_event(
+            &window,
+            if pressed {
+                WindowEvent::KeyPressed { text }
+            } else {
+                WindowEvent::KeyReleased { text }
+            },
+        );
     }
     shell.borrow_mut().follow_modifiers(Held::default());
     for text in modifiers.into_iter().rev() {
-        window
-            .window()
-            .dispatch_event(WindowEvent::KeyReleased { text });
+        send_event(&window, WindowEvent::KeyReleased { text });
     }
     settle();
 }
@@ -1219,13 +1218,9 @@ fn held_space_pans() -> bool {
     };
     let before = tool();
     let text = SharedString::from(" ");
-    window
-        .window()
-        .dispatch_event(WindowEvent::KeyPressed { text: text.clone() });
+    send_event(&window, WindowEvent::KeyPressed { text: text.clone() });
     let held = tool();
-    window
-        .window()
-        .dispatch_event(WindowEvent::KeyReleased { text });
+    send_event(&window, WindowEvent::KeyReleased { text });
     before != "HAND" && held == "HAND" && tool() == before
 }
 

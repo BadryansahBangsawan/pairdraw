@@ -65,7 +65,7 @@ pub fn prepare(storage: &mut LocalStorage, state: &str) -> Result<(), String> {
         let path = path.to_string_lossy();
         recents.push(serde_json::json!({
             "id": format!("local:{path}"), "kind": "local", "path": path,
-            "name": path.rsplit('/').next(), "updatedAt": used.to_string(), "createdAt": used.to_string(),
+            "name": app_documents::recent::file_name(&path), "updatedAt": used.to_string(), "createdAt": used.to_string(),
         }));
     }
     storage.set(

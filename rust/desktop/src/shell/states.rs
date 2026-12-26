@@ -108,6 +108,8 @@ pub fn why_unopened(path: &str) -> Unopened {
     let mut first = [0u8; 1];
     match std::fs::File::open(path).and_then(|mut file| file.read(&mut first)) {
         Ok(_) if std::path::Path::new(path).is_file() => Unopened::Damaged,
+        // Windows refuses to open a folder as if a right were missing.
+        Err(_) if cfg!(windows) && std::path::Path::new(path).is_dir() => Unopened::Other,
         Err(error) if error.kind() == std::io::ErrorKind::PermissionDenied => Unopened::Blocked,
         _ => Unopened::Other,
     }

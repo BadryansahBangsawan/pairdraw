@@ -2,6 +2,7 @@
 // finds an old one. `src/shell/home.rs` lists the recent files and gives them their places, `home_lists.rs` the rest.
 
 import { Lang } from "language.slint";
+import { Frame } from "frame.slint";
 import { HomeUi, RecentEntry, HomeFrame, HomeRing, HomeFile, HomeMark, HomeSystem, HomeSample } from "home-state.slint";
 import { FileOnHome, TimeLine, HomeDock, SelectionDock, SearchDock, SystemCard, NewSystemCard, FirstUse } from "home-parts.slint";
 import { Theme, Type, Radius, Shadow, Motion, BodyText, StrongText, SmallText, TitleText, Glyph, Button, ButtonKind, RoundButton, Island, AgentTile,
@@ -278,6 +279,14 @@ export component HomeView inherits Rectangle {
         x: root.width - self.width - root.edge;
         y: root.narrow ? 12px : 14px;
         RoundButton { icon: @image-url("icons/settings.svg"); icon-size: 17px; label: root.settings-label; tip-side: "bottom"; clicked => { root.settings(); } }
+        if Frame.has-app-menu: RoundButton {
+            icon: @image-url("icons/menu.svg");
+            icon-size: 17px;
+            label: Lang.t("native", "menu", "Menu");
+            tip-side: "bottom";
+            expandable: true;
+            clicked => { Frame.app-menu(self.absolute-position.x, self.absolute-position.y, self.width); }
+        }
         if !root.first: RoundButton {
             icon: @image-url("icons/ellipsis.svg");
             icon-size: 17px;

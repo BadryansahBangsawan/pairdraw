@@ -230,6 +230,10 @@ pub(super) fn install(window: &MainWindow, shell: &Rc<RefCell<Shell>>) {
     };
     {
         let with = with.clone();
+        frame.on_app_menu(move |x, y, size| with(&|shell| shell.open_app_menu(x, y, size)));
+    }
+    {
+        let with = with.clone();
         frame.on_choose_mode(move |mode| with(&|shell| shell.choose_mode(&mode)));
     }
     {

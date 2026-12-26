@@ -32,6 +32,7 @@ pub use pairdraw_desktop_ui::menu_checked::{menu_checked_at, set_menu_checked};
 
 pub mod agents;
 mod alert;
+mod app_menu;
 mod assets_panel;
 mod boards;
 mod canvas;

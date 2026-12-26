@@ -294,6 +294,14 @@ export component DocumentActions inherits Island {
         text: Lang.t("panels", "export", "Export");
         clicked => { Frame.export(self.absolute-position.x, self.absolute-position.y, self.width, self.height); }
     }
+    if Frame.has-app-menu: RoundButton {
+        icon: @image-url("icons/menu.svg");
+        icon-size: 17px;
+        label: Lang.t("native", "menu", "Menu");
+        tip-side: "bottom";
+        expandable: true;
+        clicked => { Frame.app-menu(self.absolute-position.x, self.absolute-position.y, self.width); }
+    }
     more := RoundButton {
         icon: @image-url("icons/ellipsis.svg");
         label: Lang.t("native", "moreActions", "More");

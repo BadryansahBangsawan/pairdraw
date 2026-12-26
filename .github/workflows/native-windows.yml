@@ -90,6 +90,8 @@ jobs:
           ninja --version
           python --version
           df -h
+          # One test sets TZ to Tokyo, which Windows does not look at.
+          tzutil //s 'Tokyo Standard Time'
         env:
           V: v0.10.0
           LLVM: 22.1.8
@@ -101,6 +103,14 @@ jobs:
       - name: Clippy
         working-directory: ${{ matrix.path }}
         run: cargo clippy --locked --all-targets -- -D warnings
+
+      # For checking the Windows code on another system.
+      - uses: actions/upload-artifact@v7
+        if: ${{ !cancelled() && matrix.name == 'desktop' }}
+        with:
+          name: skia-bindings
+          path: D:\t\debug\build\skia-bindings-*\out\skia\bindings.rs
+          retention-days: 7
 
       - name: Tests
         if: ${{ !cancelled() && steps.skia.outcome == 'success' && matrix.name != 'flows' }}

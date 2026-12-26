@@ -139,7 +139,7 @@ pub fn make(
             Err(error) => say_once(&error),
         }
     }
-    let info = ImageInfo::new(size, ColorType::RGBA8888, AlphaType::Premul, None);
+    let info = ImageInfo::new(size, ColorType::N32, AlphaType::Premul, None);
     let surface = skia_safe::surfaces::raster(&info, None, None)
         .ok_or("Skia could not make a canvas on the processor")?;
     Ok(Made {
@@ -237,20 +237,14 @@ fn hand_to_skia(device: &wgpu::Device, queue: &wgpu::Queue, texture: &wgpu::Text
 }
 
 fn copy(surface: &mut Surface, queue: &wgpu::Queue, texture: &wgpu::Texture) -> Result<(), String> {
-    let pixels = surface
-        .peek_pixels()
-        .ok_or("the canvas on the processor has no pixels")?;
-    let bytes = pixels
-        .bytes()
-        .ok_or("the canvas on the processor has no pixels")?;
+    let pixels =
+        crate::render::rgba_pixels(surface).ok_or("the canvas on the processor has no pixels")?;
     queue.write_texture(
         texture.as_image_copy(),
-        bytes,
+        &pixels,
         wgpu::TexelCopyBufferLayout {
             offset: 0,
-            bytes_per_row: Some(
-                u32::try_from(pixels.row_bytes()).map_err(|_| "canvas row too long".to_owned())?,
-            ),
+            bytes_per_row: Some(texture.width() * 4),
             rows_per_image: None,
         },
         texture.size(),

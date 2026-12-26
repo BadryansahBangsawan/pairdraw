@@ -403,15 +403,7 @@ pub(super) fn render_node_thumbnail(
         parent_y,
         false,
     );
-    let pixmap = surface.canvas().peek_pixels()?;
-    let row_bytes = pixmap.row_bytes();
-    let bytes = pixmap.bytes()?;
-    let row_len = usize::try_from(out_w).ok()? * 4;
-    let rows = usize::try_from(out_h).ok()?;
-    let mut rgba = Vec::with_capacity(row_len * rows);
-    for row in 0..rows {
-        rgba.extend_from_slice(&bytes[row * row_bytes..row * row_bytes + row_len]);
-    }
+    let rgba = crate::render::rgba_pixels(&mut surface)?;
     let buf = SharedPixelBuffer::<slint::Rgba8Pixel>::clone_from_slice(
         &rgba,
         u32::try_from(out_w).ok()?,

@@ -440,29 +440,25 @@ pub fn raster(
 ) -> Result<(Vec<u8>, u32, u32), String> {
     let columns = i32::try_from(width).map_err(|_| "canvas width out of range".to_owned())?;
     let rows = i32::try_from(height).map_err(|_| "canvas height out of range".to_owned())?;
-    let info = ImageInfo::new(
-        (columns, rows),
-        ColorType::RGBA8888,
-        AlphaType::Premul,
-        None,
-    );
+    let info = ImageInfo::new((columns, rows), ColorType::N32, AlphaType::Premul, None);
     let mut surface = surfaces::raster(&info, None, None)
         .ok_or_else(|| format!("could not allocate a {width}×{height} raster surface"))?;
     draw(surface.canvas());
-    let pixmap = surface
-        .canvas()
-        .peek_pixels()
+    let pixels = rgba_pixels(&mut surface)
         .ok_or_else(|| "the raster surface has no readable pixels".to_owned())?;
-    let row_bytes = pixmap.row_bytes();
-    let bytes = pixmap
-        .bytes()
-        .ok_or_else(|| "the raster surface has no readable pixels".to_owned())?;
-    let row_len = usize::try_from(width).unwrap_or(0) * 4;
-    let mut out = Vec::with_capacity(row_len * usize::try_from(height).unwrap_or(0));
-    for row in 0..usize::try_from(height).unwrap_or(0) {
-        out.extend_from_slice(&bytes[row * row_bytes..row * row_bytes + row_len]);
-    }
-    Ok((out, width, height))
+    Ok((pixels, width, height))
+}
+
+/// A surface's pixels as premultiplied RGBA8888 without gaps between the rows. A CPU surface holds
+/// them in the system's own channel order (`ColorType::N32`): RGBA on macOS, BGRA on Linux and Windows.
+pub fn rgba_pixels(surface: &mut skia_safe::Surface) -> Option<Vec<u8>> {
+    let size = (surface.width(), surface.height());
+    let info = ImageInfo::new(size, ColorType::RGBA8888, AlphaType::Premul, None);
+    let row_bytes = info.min_row_bytes();
+    let mut pixels = vec![0; row_bytes * usize::try_from(size.1).ok()?];
+    surface
+        .read_pixels(&info, &mut pixels, row_bytes, (0, 0))
+        .then_some(pixels)
 }
 
 fn opaque(color: &scene_graph::types::Color) -> Color4f {

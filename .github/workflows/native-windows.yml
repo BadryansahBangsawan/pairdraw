@@ -1,6 +1,7 @@
 name: Native app on Windows
 
-# The native app (rust/desktop) on Windows; see docs/specs/native-linux-windows.md.
+# The native app (rust/desktop) on Windows, and the downloads for Windows and Linux; see
+# docs/specs/native-linux-windows.md.
 on:
   push:
     branches: [native/linux-windows]
@@ -33,8 +34,24 @@ defaults:
     shell: bash
 
 jobs:
+  icons:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: ./.github/actions/setup-bun
+
+      - run: bun run generate:icons --target desktop
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: icons
+          path: desktop/icons
+          retention-days: 7
+
   workspace:
     name: ${{ matrix.name }}
+    needs: icons
     runs-on: windows-latest
     timeout-minutes: 350
     strategy:
@@ -45,6 +62,7 @@ jobs:
           - { name: mcp, path: rust/mcp }
           - { name: desktop, path: rust/desktop }
           - { name: flows, path: rust/parity/flows/rs }
+          - { name: download, path: rust/desktop }
     steps:
       # The recordings are compared byte for byte.
       - run: |
@@ -90,8 +108,6 @@ jobs:
           ninja --version
           python --version
           df -h
-          # One test sets TZ to Tokyo, which Windows does not look at.
-          tzutil //s 'Tokyo Standard Time'
         env:
           V: v0.10.0
           LLVM: 22.1.8
@@ -101,18 +117,12 @@ jobs:
         run: sh rust/tools/fetch-skia.sh
 
       - name: Clippy
+        if: matrix.name != 'download'
         working-directory: ${{ matrix.path }}
         run: cargo clippy --locked --all-targets -- -D warnings
 
-      # For checking the Windows code on another system, from the log.
-      - name: Skia's bindings
-        if: ${{ !cancelled() && matrix.name == 'flows' }}
-        run: |
-          set -- /d/t/debug/build/skia-bindings-*/out/skia/bindings.rs
-          xz -9e < "$1" | base64 -w 200 | sed 's/^/BINDINGS /'
-
       - name: Tests
-        if: ${{ !cancelled() && steps.skia.outcome == 'success' && matrix.name != 'flows' }}
+        if: ${{ !cancelled() && steps.skia.outcome == 'success' && matrix.name != 'flows' && matrix.name != 'download' }}
         working-directory: ${{ matrix.path }}
         run: cargo $QUICK test --release --locked --no-fail-fast
 
@@ -130,20 +140,91 @@ jobs:
           done
         timeout-minutes: 90
 
+      # What a person sees, with the frame and the menu that Windows draws. Into the log, a picture at a time.
+      - name: Screen
+        if: ${{ !cancelled() && steps.skia.outcome == 'success' && matrix.name == 'desktop' }}
+        shell: pwsh
+        timeout-minutes: 10
+        run: |
+          Add-Type -AssemblyName System.Windows.Forms, System.Drawing
+          function Show-Screen($name) {
+            $area = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
+            $picture = New-Object System.Drawing.Bitmap $area.Width, $area.Height
+            [System.Drawing.Graphics]::FromImage($picture).CopyFromScreen($area.Location, [System.Drawing.Point]::Empty, $area.Size)
+            $file = "D:\check\screen-$name.jpg"
+            $picture.Save($file, [System.Drawing.Imaging.ImageFormat]::Jpeg)
+            $text = [Convert]::ToBase64String([IO.File]::ReadAllBytes($file))
+            for ($at = 0; $at -lt $text.Length; $at += 4000) {
+              "PICTURE $name " + $text.Substring($at, [Math]::Min(4000, $text.Length - $at))
+            }
+          }
+          Copy-Item rust/parity/fixtures/gold-preview.fig D:\check\open.fig
+          $app = Start-Process D:\t\release\pairdraw-desktop.exe D:\check\open.fig -PassThru -RedirectStandardError D:\check\err.txt
+          Start-Sleep 40
+          Show-Screen window
+          $shell = New-Object -ComObject WScript.Shell
+          "activated: $($shell.AppActivate($app.Id))"
+          foreach ($keys in @(@('palette', '^k'), @('closed', '{ESC}'), @('all', '^a'), @('settings', '^,'))) {
+            [System.Windows.Forms.SendKeys]::SendWait($keys[1])
+            Start-Sleep 4
+            Show-Screen $keys[0]
+          }
+          "still running: $(-not $app.HasExited)"
+          Get-Content D:\check\err.txt
+          if ($app.HasExited) { exit 1 }
+          Stop-Process $app
+
       - name: Flows
         if: ${{ !cancelled() && steps.skia.outcome == 'success' && matrix.name == 'flows' }}
         working-directory: rust/parity/flows/rs
         run: |
           cargo $QUICK build --release --locked
-          /d/t/release/pairdraw-flows-rs.exe --out 'D:\flows'
+          status=0
+          /d/t/release/pairdraw-flows-rs.exe --out 'D:\flows' || status=$?
+          for flow in core/F19 core/F24; do
+            for doc in /d/flows/$flow/doc-*.json; do
+              diff "../recordings/$flow/$(basename "$doc")" "$doc" || true
+            done
+          done
+          for flow in core/F06/canvas-1 core/F24/canvas-7; do
+            base64 -w 4000 < /d/flows/$flow.png | sed "s|^|PICTURE $flow |"
+          done
+          exit $status
+
+      - uses: actions/download-artifact@v8
+        if: matrix.name == 'download'
+        with:
+          name: icons
+          path: desktop/icons
+
+      - name: Download
+        if: matrix.name == 'download'
+        run: sh rust/desktop/packaging/windows/zip.sh /d/download
+
+      # As someone who downloads it would: from the .zip, in a folder of its own.
+      - name: Download runs
+        if: matrix.name == 'download'
+        run: |
+          mkdir -p /d/unpacked /d/check/download
+          7z x -y '-oD:\unpacked' /d/download/*.zip > /dev/null
+          ls -la /d/download '/d/unpacked/Pairdraw Native'
+          cp rust/parity/fixtures/gold-preview.fig /d/check/download/
+          cd /d/unpacked
+          PATH=/c/Windows/System32:/c/Windows:/usr/bin PAIRDRAW_DESKTOP_CHECK='D:\check\download' PAIRDRAW_DESKTOP_FRAMES=60 \
+            '/d/unpacked/Pairdraw Native/Pairdraw Native.exe' --size 1100x700 'D:\check\download\gold-preview.fig' 2>&1 | cat
+
+      - uses: actions/upload-artifact@v7
+        if: matrix.name == 'download'
+        with:
+          name: pairdraw-native-windows
+          path: D:\download\*.zip
+          retention-days: 30
 
       - uses: actions/upload-artifact@v7
         if: ${{ !cancelled() }}
         with:
           name: results-${{ matrix.name }}
-          path: |
-            D:\check
-            D:\flows
+          path: D:\check
           if-no-files-found: ignore
           retention-days: 7
 
@@ -153,3 +234,81 @@ jobs:
         with:
           path: D:\sccache
           key: native-windows-${{ matrix.name }}-${{ github.run_id }}-${{ github.run_attempt }}
+
+  linux:
+    name: download (Linux)
+    needs: icons
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    env:
+      CARGO_TARGET_DIR: ${{ github.workspace }}/../t
+      SCCACHE_DIR: ${{ github.workspace }}/../sccache
+      LLVM_HOME: ''
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/cache@v6
+        with:
+          path: .git/lfs
+          key: native-lfs-${{ hashFiles('.gitattributes') }}
+
+      - run: git lfs pull
+
+      - uses: actions/cache/restore@v6
+        with:
+          path: ${{ env.SCCACHE_DIR }}
+          key: native-linux-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: native-linux-
+
+      - name: Tools
+        run: |
+          url="https://github.com/mozilla/sccache/releases/download/$V/sccache-$V-x86_64-unknown-linux-musl.tar.gz"
+          curl -fsSL -o /tmp/sccache.tar.gz "$url"
+          echo "$(curl -fsSL "$url.sha256" | cut -c1-64)  /tmp/sccache.tar.gz" | sha256sum -c
+          sudo tar xzf /tmp/sccache.tar.gz -C /usr/local/bin --strip-components 1 --wildcards '*/sccache'
+          sudo apt-get update -q
+          sudo apt-get install -qy clang ninja-build generate-ninja python3 pkg-config dpkg-dev \
+            libgtk-3-dev libwebkit2gtk-4.1-dev libfontconfig-dev libfreetype-dev libxkbcommon-dev libdbus-1-dev \
+            mesa-vulkan-drivers libvulkan1 xvfb openbox dbus-x11 imagemagick > /tmp/apt.log || { tail /tmp/apt.log; exit 1; }
+          (cd rust && (rustup show active-toolchain || rustup toolchain install) && cargo --version)
+          df -h .
+          free -g
+        env:
+          V: v0.10.0
+
+      - id: skia
+        run: sh rust/tools/fetch-skia.sh
+
+      - uses: actions/download-artifact@v8
+        with:
+          name: icons
+          path: desktop/icons
+
+      - name: Download
+        working-directory: rust/desktop
+        run: |
+          cargo build --release --locked
+          sh packaging/linux/deb.sh "$CARGO_TARGET_DIR/release/pairdraw-desktop" "$RUNNER_TEMP/download"
+
+      # As someone who downloads it would: installed, from the folder of nobody.
+      - name: Download runs
+        run: |
+          sudo apt-get install -qy "$RUNNER_TEMP"/download/*.deb > /tmp/install.log || { tail -20 /tmp/install.log; exit 1; }
+          mkdir -p "$RUNNER_TEMP/check"
+          cp rust/parity/fixtures/gold-preview.fig "$RUNNER_TEMP/check/"
+          cd /
+          PAIRDRAW_DESKTOP_CHECK="$RUNNER_TEMP/check" PAIRDRAW_DESKTOP_FRAMES=60 \
+            dbus-run-session -- xvfb-run -a -s '-screen 0 1600x1000x24' \
+            pairdraw-native --size 1100x700 "$RUNNER_TEMP/check/gold-preview.fig"
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: pairdraw-native-linux
+          path: ${{ runner.temp }}/download/*.deb
+          retention-days: 30
+
+      - uses: actions/cache/save@v6
+        if: ${{ always() && steps.skia.outcome == 'success' }}
+        with:
+          path: ${{ env.SCCACHE_DIR }}
+          key: native-linux-${{ github.run_id }}-${{ github.run_attempt }}

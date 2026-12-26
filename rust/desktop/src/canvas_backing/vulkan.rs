@@ -114,7 +114,7 @@ pub fn flush(
 ) -> Result<(), String> {
     // Skia may have read the texture back while it drew. wgpu is told nothing of that, so it must find the texture as
     // it left it.
-    let left = gpu::mutable_texture_states::new_vulkan(LAYOUT, family(device)?);
+    let left = gpu::vk::mutable_texture_states::new_vulkan(LAYOUT, family(device)?);
     skia.flush_surface_with_texture_state(surface, &gpu::FlushInfo::default(), Some(&left))
         .map(drop)
         .map_err(|error| format!("Skia flush failed: {error:?}"))

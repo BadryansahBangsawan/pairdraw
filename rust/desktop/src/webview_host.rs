@@ -15,6 +15,7 @@ use std::path::PathBuf;
 use std::sync::mpsc;
 use std::time::{Duration, Instant};
 
+use skia_safe::image::RequiredProperties;
 use skia_safe::{EncodedImageFormat, IRect, Image};
 
 use crate::browser::ShotRect;
@@ -75,7 +76,7 @@ fn part_as_png(image: &Image, part: ShotRect, scale: (f64, f64)) -> Result<Vec<u
         &IRect::from_wh(image.width(), image.height()),
     )
     .ok_or_else(nothing)?;
-    let image = image.make_subset(None, part, None).ok_or_else(nothing)?;
+    let image = image.make_subset(None, part, RequiredProperties::default()).ok_or_else(nothing)?;
     let png = image
         .encode(None, EncodedImageFormat::PNG, None)
         .ok_or("The picture could not be saved as PNG")?;

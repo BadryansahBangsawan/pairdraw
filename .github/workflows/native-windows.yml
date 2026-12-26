@@ -1,0 +1,94 @@
+name: Native app on Windows
+
+# The native app (rust/desktop) on Windows; see docs/specs/native-linux-windows.md.
+on:
+  push:
+    branches: [native/linux-windows]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: native-windows-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  # The path of the build folder is part of every path below it, and Skia's are long.
+  CARGO_TARGET_DIR: D:\t
+  CARGO_INCREMENTAL: '0'
+  CARGO_BUILD_JOBS: '2'
+  CARGO_TERM_COLOR: never
+  SCCACHE_DIR: D:\sccache
+  SCCACHE_CACHE_SIZE: 2G
+  SKIA_GN_ARGS: cc_wrapper="sccache"
+  # The interface and its crate unoptimized, as in rust/tools/cargo-dev.sh.
+  QUICK: >-
+    --config profile.release.package.pairdraw-desktop.opt-level=0
+    --config profile.release.package.pairdraw-desktop-ui.opt-level=0
+    --config profile.release.package.pairdraw-desktop-ui.codegen-units=1
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  workspace:
+    name: ${{ matrix.name }}
+    runs-on: windows-latest
+    timeout-minutes: 350
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: app, path: rust/app }
+          - { name: mcp, path: rust/mcp }
+          - { name: desktop, path: rust/desktop }
+          - { name: flows, path: rust/parity/flows/rs }
+    steps:
+      # The recordings are compared byte for byte.
+      - run: git config --global core.autocrlf false
+
+      - uses: actions/checkout@v7
+
+      - uses: actions/cache@v6
+        with:
+          path: .git/lfs
+          key: native-lfs-${{ hashFiles('.gitattributes') }}
+
+      - run: git lfs pull
+
+      - uses: actions/cache@v6
+        with:
+          path: D:\sccache
+          key: native-windows-${{ matrix.name }}-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: native-windows-${{ matrix.name }}-
+
+      - name: Tools
+        run: |
+          url="https://github.com/mozilla/sccache/releases/download/$V/sccache-$V-x86_64-pc-windows-msvc.zip"
+          curl -fsSL -o sccache.zip "$url"
+          echo "$(curl -fsSL "$url.sha256" | cut -c1-64)  sccache.zip" | sha256sum -c
+          mkdir -p /d/bin
+          unzip -jq sccache.zip '*/sccache.exe' -d /d/bin
+          rm sccache.zip
+          echo 'D:\bin' >> "$GITHUB_PATH"
+          vc="$("/c/Program Files (x86)/Microsoft Visual Studio/Installer/vswhere.exe" -latest -property installationPath)"
+          echo "VCINSTALLDIR=$vc\\VC" >> "$GITHUB_ENV"
+          (cd rust && (rustup show active-toolchain || rustup toolchain install) && cargo --version)
+          "/c/Program Files/LLVM/bin/clang-cl.exe" --version
+          ninja --version
+          python --version
+          df -h
+        env:
+          V: v0.10.0
+
+      - run: sh rust/tools/fetch-skia.sh
+
+      - name: Clippy
+        working-directory: ${{ matrix.path }}
+        run: cargo clippy --locked --all-targets -- -D warnings
+
+      - name: Tests
+        if: ${{ !cancelled() && matrix.name != 'flows' }}
+        working-directory: ${{ matrix.path }}
+        run: cargo $QUICK test --release --locked --no-fail-fast

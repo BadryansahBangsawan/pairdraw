@@ -5,6 +5,9 @@
 //! snapshot, prints the frame times and quits. `--headless-raster <out.png>` runs the same app
 //! on Slint's testing backend and writes the canvas's CPU raster.
 
+// A program of the console would open one beside its window.
+#![cfg_attr(windows, windows_subsystem = "windows")]
+
 mod ctx_shots;
 mod file_drag;
 mod home_shots;

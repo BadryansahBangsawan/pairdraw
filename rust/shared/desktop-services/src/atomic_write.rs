@@ -78,7 +78,7 @@ fn replace_path(from: &Path, to: &Path) -> io::Result<()> {
     {
         // `std::fs::rename` fails on Windows when `to` already exists.
         use std::os::windows::ffi::OsStrExt;
-        extern "system" {
+        unsafe extern "system" {
             fn MoveFileExW(existing: *const u16, new: *const u16, flags: u32) -> i32;
         }
         const MOVEFILE_REPLACE_EXISTING: u32 = 1;

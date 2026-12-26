@@ -7,6 +7,9 @@
 //! grant, no popups, and an `http:`/`https:` navigation policy. Pure DOM scripts are reused
 //! verbatim from `desktop/src/system/browser-*.js`.
 
+#[cfg(not(target_os = "macos"))]
+mod portable;
+
 use std::cell::RefCell;
 use std::rc::Rc;
 use std::sync::Arc;
@@ -36,7 +39,7 @@ use url::Url;
 use crate::App;
 use crate::clipboard::{DesktopClipboard, run_paste_html};
 
-/// The browser window's own website data store: sixteen bytes, persistent, and not the editor's.
+/// On macOS, the browser window's own website data store: sixteen bytes, persistent, and not the editor's.
 pub const BROWSER_DATA_STORE: [u8; 16] = *b"pairdraw-browser";
 
 /// Default browser content size, restored when returning to the `desktop` device preset.
@@ -140,6 +143,7 @@ pub fn in_points(rect: ShotRect, zoom: f64) -> ShotRect {
     }
 }
 
+#[cfg_attr(not(target_os = "macos"), allow(dead_code))]
 pub fn grown_frame(shown_width: f64, shown_height: f64, page: PageSize) -> (f64, f64, ShotRect) {
     let width = page.width.max(shown_width);
     let unused = (shown_height - page.viewport).max(0.0);
@@ -464,7 +468,7 @@ impl BrowserHub {
     }
 }
 
-/// Returns the default platform webview (`WryBrowserWebview` on macOS, stub elsewhere).
+/// Returns the platform webview.
 #[cfg(target_os = "macos")]
 fn default_webview() -> Rc<dyn Webview> {
     Rc::new(macos::WryBrowserWebview::new())
@@ -472,54 +476,7 @@ fn default_webview() -> Rc<dyn Webview> {
 
 #[cfg(not(target_os = "macos"))]
 fn default_webview() -> Rc<dyn Webview> {
-    Rc::new(UnsupportedWebview)
-}
-
-#[cfg(not(target_os = "macos"))]
-struct UnsupportedWebview;
-
-#[cfg(not(target_os = "macos"))]
-impl Webview for UnsupportedWebview {
-    fn open(&self, _url: &str) -> Result<(), String> {
-        Err("The built-in browser webview is only implemented on macOS in this build.".to_owned())
-    }
-    fn navigate(&self, _url: &str) -> Result<(), String> {
-        Err("The built-in browser webview is only implemented on macOS in this build.".to_owned())
-    }
-    fn back(&self) -> Result<(), String> {
-        Err("The browser window is not open".to_owned())
-    }
-    fn forward(&self) -> Result<(), String> {
-        Err("The browser window is not open".to_owned())
-    }
-    fn reload(&self) -> Result<(), String> {
-        Err("The browser window is not open".to_owned())
-    }
-    fn set_zoom(&self, _percent: f64) -> Result<(), String> {
-        Err("The browser window is not open".to_owned())
-    }
-    fn set_device(&self, _width: f64, _height: f64) -> Result<(), String> {
-        Err("The browser window is not open".to_owned())
-    }
-    fn close(&self) -> Result<(), String> {
-        Err("The browser window is not open".to_owned())
-    }
-    fn evaluate(&self, _request: &ScriptRequest) -> Result<Value, String> {
-        Err("The browser window is not open".to_owned())
-    }
-    fn screenshot(&self, _kind: &str) -> Result<Value, String> {
-        Err("The browser window is not open".to_owned())
-    }
-    fn listen(
-        &self,
-        _channel: WebviewChannel,
-        _handler: Box<dyn FnMut(Value) + 'static>,
-    ) -> Result<Box<dyn FnOnce()>, String> {
-        Ok(Box::new(|| {}))
-    }
-    fn schedule(&self, _ms: f64, _on_time: Box<dyn FnOnce() + 'static>) -> Box<dyn FnOnce()> {
-        Box::new(|| {})
-    }
+    Rc::new(portable::PortableBrowserWebview::new())
 }
 
 /// Converts a `scene_graph` `PluginDataEntry` slice to `app_browser`'s shape.

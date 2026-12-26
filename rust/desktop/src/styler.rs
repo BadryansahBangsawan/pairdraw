@@ -7,6 +7,9 @@
 //!
 //! Headless `dom-css-import` remains the styler for CLI/MCP, which have no GUI webview.
 
+#[cfg(not(target_os = "macos"))]
+mod portable;
+
 use std::time::Duration;
 
 use serde_json::{Value, json};
@@ -86,6 +89,8 @@ pub fn style_code_html(
 pub fn shutdown_styler() {
     #[cfg(target_os = "macos")]
     macos::shutdown();
+    #[cfg(not(target_os = "macos"))]
+    portable::shutdown();
 }
 
 fn run_request(req: Value) -> Result<StylerOutput, StylerError> {
@@ -95,11 +100,7 @@ fn run_request(req: Value) -> Result<StylerOutput, StylerError> {
     }
     #[cfg(not(target_os = "macos"))]
     {
-        let _ = req;
-        Err(StylerError {
-            too_large: false,
-            message: "Hidden webview styler is only implemented on macOS in this build.".to_owned(),
-        })
+        portable::run_request(req)
     }
 }
 

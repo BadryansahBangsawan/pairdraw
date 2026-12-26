@@ -393,7 +393,7 @@ const WORKSPACE_COMMANDS: &[&str] = &[
 
 /// The schema items with a native accelerator or palette entry that this build cannot run yet.
 pub fn unsupported_menu_ids() -> Vec<String> {
-    native_entries(ShortcutPlatform::Mac, &NATIVE_FEATURES)
+    native_entries(shortcut_platform(), &NATIVE_FEATURES)
         .into_iter()
         .filter(|entry| matches!(entry.kind, NativeKind::Item | NativeKind::Checkbox))
         .filter(|entry| !commands::is_supported(&entry.id))
@@ -1471,7 +1471,7 @@ impl Shell {
         let Some(window) = self.window() else { return };
         let state = self.menu_state();
         let model = window.global::<MenuModel>();
-        let platform = ShortcutPlatform::Mac;
+        let platform = shortcut_platform();
         // The titles follow the interface language; English keeps the native labels.
         let english = LOCALE.with(|current| current.borrow().as_str() == "en");
         let titles: Vec<SharedString> = self
@@ -2306,12 +2306,21 @@ impl Shell {
     // -- toasts -------------------------------------------------------------------------------
 }
 
+/// `navigator.clipboard.writeText` outside macOS.
+#[cfg(not(target_os = "macos"))]
+pub(super) fn copy_to_clipboard(text: &str) -> bool {
+    use app_clipboard::OsClipboard as _;
+    // On X11 the app that copied holds the text, so this stays.
+    thread_local! {
+        static SYSTEM: RefCell<crate::clipboard::SystemOsClipboard> = RefCell::default();
+    }
+    SYSTEM.with_borrow_mut(|system| system.write_text(text).is_ok())
+}
+
 /// `navigator.clipboard.writeText`: the macOS pasteboard through `pbcopy`.
+#[cfg(target_os = "macos")]
 pub(super) fn copy_to_clipboard(text: &str) -> bool {
     use std::io::Write as _;
-    if !cfg!(target_os = "macos") {
-        return false;
-    }
     let Ok(mut child) = std::process::Command::new("pbcopy")
         .stdin(std::process::Stdio::piped())
         .spawn()
@@ -2420,7 +2429,7 @@ pub fn install(
             workspace,
             window: window.as_weak(),
             redraw,
-            entries: native_entries(ShortcutPlatform::Mac, &NATIVE_FEATURES),
+            entries: native_entries(shortcut_platform(), &NATIVE_FEATURES),
             theme_setting: theme,
             accent,
             palette_open: false,

@@ -574,11 +574,15 @@ pub fn encode_rgba_png(rgba: &[u8], width: u32, height: u32) -> Result<Vec<u8>, 
 
 /// The Skia canvas drawn into Slint's wgpu texture on Metal. Skia and Slint submit on the same
 /// wgpu queue, so their work is ordered without fences and no pixel leaves the GPU.
+/// Outside macOS `canvas_backing` holds what differs.
 ///
 /// Fields drop in order: Skia's surface and context before the wgpu objects they draw into.
 pub struct GpuCanvas {
     surface: skia_safe::Surface,
+    #[cfg(target_os = "macos")]
     skia: skia_safe::gpu::DirectContext,
+    #[cfg(not(target_os = "macos"))]
+    backing: crate::canvas_backing::Backing,
     texture: slint::wgpu_30::wgpu::Texture,
     queue: slint::wgpu_30::wgpu::Queue,
     device: slint::wgpu_30::wgpu::Device,
@@ -675,16 +679,32 @@ impl GpuCanvas {
         }
         #[cfg(not(target_os = "macos"))]
         {
-            let _ = (device, queue, width, height);
-            Err(
-                "the GPU canvas is implemented for Metal only (D3D12 and Vulkan are parked)"
-                    .to_owned(),
-            )
+            let crate::canvas_backing::Made {
+                surface,
+                texture,
+                backing,
+            } = crate::canvas_backing::make(&device, &queue, width, height)?;
+            Ok(Self {
+                surface,
+                backing,
+                texture,
+                queue,
+                device,
+                width,
+                height,
+                spans: [0.0; 3],
+            })
         }
     }
 
     pub fn size(&self) -> (u32, u32) {
         (self.width, self.height)
+    }
+
+    /// What draws the canvas, for the window check.
+    #[cfg(not(target_os = "macos"))]
+    pub fn drawn_with(&self) -> &'static str {
+        self.backing.name()
     }
 
     pub fn device(&self) -> slint::wgpu_30::wgpu::Device {
@@ -710,6 +730,8 @@ impl GpuCanvas {
         }: Over<'_>,
     ) -> Result<(), String> {
         let start = std::time::Instant::now();
+        #[cfg(not(target_os = "macos"))]
+        self.backing.begin(&self.device, &self.queue, &self.texture);
         let canvas = self.surface.canvas();
         let size = (self.width as i32, self.height as i32);
         render.keep_only(&[pane]);
@@ -726,6 +748,8 @@ impl GpuCanvas {
     /// Draws a document's split views into the texture, one after another.
     pub fn render_panes(&mut self, app: &mut crate::App, dpr: f64) -> Result<(), String> {
         let start = std::time::Instant::now();
+        #[cfg(not(target_os = "macos"))]
+        self.backing.begin(&self.device, &self.queue, &self.texture);
         app.draw_panes(self.surface.canvas(), dpr, true);
         self.spans[0] = start.elapsed().as_secs_f64() * 1000.0;
         self.spans[1] = 0.0;
@@ -734,6 +758,11 @@ impl GpuCanvas {
 
     fn submit(&mut self) -> Result<(), String> {
         let start = std::time::Instant::now();
+        #[cfg(not(target_os = "macos"))]
+        let result = self
+            .backing
+            .submit(&mut self.surface, &self.queue, &self.texture);
+        #[cfg(target_os = "macos")]
         let result = self
             .skia
             .flush_and_submit()

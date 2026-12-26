@@ -516,7 +516,7 @@ fn canvas_text_keeps_the_layer_keys() {
 
 fn delete_item() -> (usize, bool) {
     let index = pairdraw_desktop::menu::native_entries(
-        ui_commands::ShortcutPlatform::Mac,
+        pairdraw_desktop::menu::platform_of(std::env::consts::OS),
         &pairdraw_desktop::menu::NATIVE_FEATURES,
     )
     .into_iter()

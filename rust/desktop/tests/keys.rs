@@ -492,7 +492,7 @@ fn menu_items_stay_enabled() {
     open(TWO_LAYERS);
     run("selection.selectAll");
     let index = pairdraw_desktop::menu::native_entries(
-        ui_commands::ShortcutPlatform::Mac,
+        pairdraw_desktop::menu::platform_of(std::env::consts::OS),
         &pairdraw_desktop::menu::NATIVE_FEATURES,
     )
     .into_iter()

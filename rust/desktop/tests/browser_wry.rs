@@ -61,7 +61,7 @@ fn start_server() -> (String, Arc<AtomicBool>, std::thread::JoinHandle<()>) {
     (format!("http://127.0.0.1:{}/", addr.port()), stop, handle)
 }
 
-#[cfg(target_os = "macos")]
+#[cfg(any(target_os = "macos", target_os = "linux"))]
 fn run_test() {
     let (url, stop, thread) = start_server();
     open_headless_session(None, 1280.0, 800.0, AppTheme::Dark, LocalStorage::memory())
@@ -197,9 +197,9 @@ fn run_test() {
     println!("test browser_wry_real_webview ... ok ({w}x{h}, rgb=({r},{g},{b}))");
 }
 
-#[cfg(not(target_os = "macos"))]
+#[cfg(not(any(target_os = "macos", target_os = "linux")))]
 fn run_test() {
-    println!("test browser_wry_real_webview ... skipped (macOS only)");
+    println!("test browser_wry_real_webview ... skipped (macOS and Linux only)");
 }
 
 fn main() {

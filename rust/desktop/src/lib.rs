@@ -4,6 +4,8 @@
 //! Slint's testing backend with a CPU raster of the canvas (`render_viewport_png`).
 
 pub mod browser;
+#[cfg(not(target_os = "macos"))]
+mod canvas_backing;
 pub mod clipboard;
 mod command_labels;
 pub mod diagnostics_events;
@@ -11,6 +13,8 @@ pub mod document;
 pub mod end;
 pub mod export;
 pub mod fuzzy;
+#[cfg(not(target_os = "macos"))]
+pub mod graphics;
 mod kept;
 pub mod mcp;
 pub mod media;
@@ -30,9 +34,13 @@ pub mod shot_labels;
 mod stale;
 pub mod storage;
 pub mod styler;
+#[cfg(not(target_os = "macos"))]
+pub mod system;
 #[cfg(target_os = "macos")]
 pub mod terminate;
 pub mod web_fonts;
+#[cfg(not(target_os = "macos"))]
+mod webview_host;
 pub mod window_buttons;
 pub mod workspace;
 pub use core_editor::e3::viewport;

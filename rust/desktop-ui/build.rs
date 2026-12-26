@@ -17,7 +17,9 @@ fn main() {
     let out = std::path::PathBuf::from(std::env::var_os("OUT_DIR").expect("OUT_DIR"));
     let generated = out.join("menu-ui");
     std::fs::create_dir_all(&generated).expect("create menu-ui");
-    let source = menu::generated_menu_source();
+    let target = std::env::var("CARGO_CFG_TARGET_OS").expect("CARGO_CFG_TARGET_OS");
+    let platform = menu::platform_of(&target);
+    let source = menu::menu_source_for(platform);
     let path = generated.join("pairdraw-menu.slint");
     if std::fs::read_to_string(&path).ok().as_deref() != Some(source.as_str()) {
         std::fs::write(&path, source).expect("write pairdraw-menu.slint");
@@ -29,10 +31,8 @@ fn main() {
             .and_then(|file| file.set_modified(std::time::SystemTime::UNIX_EPOCH))
             .expect("date pairdraw-menu.slint");
     }
-    let accessors = menu::checked_accessors_source(&menu::native_entries(
-        ui_commands::ShortcutPlatform::Mac,
-        &menu::NATIVE_FEATURES,
-    ));
+    let accessors =
+        menu::checked_accessors_source(&menu::native_entries(platform, &menu::NATIVE_FEATURES));
     std::fs::write(generated.join("menu_checked.rs"), accessors).expect("write menu_checked.rs");
     println!("cargo:rerun-if-changed=build.rs");
     println!("cargo:rerun-if-changed=../desktop/src/menu.rs");

@@ -2003,11 +2003,16 @@ fn run_gui(options: &Options) -> Result<(), String> {
     if check_dir.is_some() && options.file.is_none() {
         return Err("the window check needs a document".to_owned());
     }
-    slint::BackendSelector::new()
+    let backend = slint::BackendSelector::new()
         .backend_name("winit".into())
         .renderer_name("femtovg-wgpu".into())
         .require_wgpu_30(slint::wgpu_30::WGPUConfiguration::default())
-        .with_winit_window_attributes_hook(window_attributes)
+        .with_winit_window_attributes_hook(window_attributes);
+    #[cfg(not(target_os = "macos"))]
+    let backend = pairdraw_desktop::graphics::configure(backend);
+    #[cfg(target_os = "linux")]
+    let backend = pairdraw_desktop::system::choose_display(backend);
+    backend
         .select()
         .map_err(|error| format!("winit backend: {error}"))?;
     pairdraw_desktop::install_system_fonts();
@@ -2185,6 +2190,8 @@ fn run_gui(options: &Options) -> Result<(), String> {
                     let cpu = canvas_pixel(&logical_rgba, width, logical_x, logical_y);
                     let mut sorted = state.times.clone();
                     sorted.sort_by(f64::total_cmp);
+                    #[cfg(not(target_os = "macos"))]
+                    println!("canvas drawn with: {}", gpu.drawn_with());
                     println!(
                         "texture ({}x{}) pixel ({texel_x},{texel_y}) = {readback:?}, cpu raster = {cpu:?}",
                         gpu_size.0, gpu_size.1

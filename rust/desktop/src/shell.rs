@@ -438,6 +438,7 @@ fn run_on_app(app: &mut App, id: &str) -> bool {
     match id {
         "edit.undo" | "edit.redo" if app.undo_path(id == "edit.redo") => {}
         "edit.undo" | "edit.redo" => {
+            app.catch_up();
             let App {
                 document, editor, ..
             } = app;
@@ -1848,6 +1849,9 @@ impl Shell {
             return true;
         }
         if !playing && (!covered || event.code == "Escape") && self.canvas_key(event) {
+            if let Some(app) = self.app() {
+                app.borrow_mut().catch_up();
+            }
             return true;
         }
         if covered && event.code == "Escape" {

@@ -743,10 +743,13 @@ fn has_moved(d: &MoveState, g: &Graph) -> bool {
     })
 }
 
-fn restore_original_positions(d: &MoveState, g: &mut Graph) -> R<()> {
+fn restore_original_positions(d: &MoveState, editor: &mut Editor, g: &mut Graph) -> R<()> {
     for orig in &d.originals {
         g.update_node_position_preview(&orig.id, orig.x, orig.y)
             .map_err(|e| e.to_string())?;
+        // `carryFreeEnds` runs on the restored `x`/`y` preview: a connector's free ends follow
+        // the line back to where it was drawn before the move.
+        editor.carry_free_ends(g, &orig.id, false)?;
     }
     Ok(())
 }
@@ -2278,7 +2281,7 @@ impl Gesture {
                 }
                 g.update_node_position_preview(&orig.id, preview_x, preview_y)
                     .map_err(|e| e.to_string())?;
-                handle_drags::carry_free_connector(g, &orig.id)?;
+                editor.carry_free_ends(g, &orig.id, false)?;
             }
             if let Some((ax, ay)) = first_applied {
                 d.applied_dx = ax;
@@ -2325,7 +2328,7 @@ impl Gesture {
         for orig in &d.originals {
             g.update_node_position_preview(&orig.id, orig.x + dx, orig.y + dy)
                 .map_err(|e| e.to_string())?;
-            handle_drags::carry_free_connector(g, &orig.id)?;
+            editor.carry_free_ends(g, &orig.id, false)?;
         }
         editor.set_overlay_id(
             "setDropTarget",
@@ -2628,7 +2631,7 @@ impl Gesture {
         editor.run_batch(g, &label, |e, g| {
             if moved {
                 Self::ignore_target_auto_layout(&d, e, g)?;
-                restore_original_positions(&d, g)?;
+                restore_original_positions(&d, e, g)?;
                 Self::apply_final_positions(&d, e, g)?;
                 if !d.keep_parents {
                     Self::drop_moved_nodes(&d, e, g)?;
@@ -2659,12 +2662,7 @@ impl Gesture {
             }
             editor.select(g, &d.duplicated_previous_selection, false)?;
         } else {
-            restore_original_positions(d, g)?;
-            // `carryFreeEnds` runs on the restored `x`/`y` preview: a connector's free ends
-            // follow the line back to where it was drawn before the move.
-            for orig in &d.originals {
-                handle_drags::carry_free_connector(g, &orig.id)?;
-            }
+            restore_original_positions(d, editor, g)?;
         }
         editor.set_overlay_id("setDropTarget", None);
         editor.request_render();

@@ -108,13 +108,9 @@ fn drain_microtasks(script: &mut Script, g: &mut Graph) {
     };
     flush(script);
     let synced = crate::driver::with_editor(script, |e| {
-        let pending = !e.e4.pending.is_empty();
-        if pending {
-            // A sync that throws in a microtask is the host's uncaught error; its edits stay
-            // scheduled, as `flushComponentSync` leaves them.
-            let _ = e.flush_component_sync(g);
-        }
-        Ok(pending)
+        // A sync that throws in a microtask is the host's uncaught error; its edits stay
+        // scheduled, as `flushComponentSync` leaves them.
+        Ok(e.follow_edits(g).unwrap_or(true))
     });
     if synced.unwrap_or(false) {
         crate::driver::settle(script, g);

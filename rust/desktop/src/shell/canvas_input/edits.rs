@@ -153,9 +153,23 @@ impl App {
         Ok(true)
     }
 
+    /// Once an edit is over, the instances and connectors it touches follow it, as TS's microtask
+    /// has them do before anything is drawn, saved or undone.
+    pub(crate) fn catch_up(&mut self) {
+        if !self.editor.has_edits() {
+            return;
+        }
+        let _measurer = self.render.font_host().map(|host| host.install());
+        match self.editor.follow_edits(self.document.graph_mut()) {
+            Ok(changed) => self.dirty |= changed,
+            Err(error) => eprintln!("Could not bring the document in line with an edit: {error}"),
+        }
+    }
+
     /// What an edit or an undo changed for the canvas input (`node:updated`): the cropped layer may
     /// have no image to crop any more, and the last pencil stroke may look different.
     pub(crate) fn follow_edit(&mut self) {
+        self.catch_up();
         let graph = self.document.graph();
         self.editor.sync_image_edit(graph);
         self.input.restyled_pencil.tell(&mut self.editor, graph);

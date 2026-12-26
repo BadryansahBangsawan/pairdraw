@@ -1189,6 +1189,7 @@ impl Shell {
                     document, editor, ..
                 } = app;
                 let _ = editor.flush_nudge(document.graph_mut());
+                app.catch_up();
             }
             shell.refresh_menu();
         });

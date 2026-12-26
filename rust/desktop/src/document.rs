@@ -10,6 +10,7 @@ use app_editor_extras::fonts::document::{
     DocumentFontInput, DocumentFonts, register_document_fonts,
 };
 use core_editor::e9::{ArchiveTracker, FontInput, HeadlessThumbnail};
+use core_editor::follow::EditLog;
 use fig_session::{Populate, Session};
 use scene_graph::scene::{Delivery, Flags, Graph};
 use scene_graph::types::JsString;
@@ -20,6 +21,8 @@ pub struct Document {
     /// What changed since the `.fig` session's archive was read, for a save. The graph's sink feeds
     /// it, so it knows of every edit whoever makes it.
     tracker: SharedTracker,
+    /// The edits the editor has still to follow, fed by the graph's sink.
+    pub edits: EditLog,
     read: Option<Graph>,
     layout: core_editor::layout::State,
     /// The fonts the document carries (`documentFontsOf`): the ones its file holds and the ones
@@ -46,9 +49,14 @@ fn realpath(path: &str) -> Option<String> {
 /// edit recorded that way (`record_edit`: a component turned into a frame, a swap, variations)
 /// leaves no undo step on a graph that does not feed them. `tracker` hears every change too; one
 /// made while a save holds it waits in the graph's journal, which the save reads.
-fn recorded_graph(ids: scene_graph::scene::IdGen, tracker: SharedTracker) -> Result<Graph, String> {
+fn recorded_graph(
+    ids: scene_graph::scene::IdGen,
+    tracker: SharedTracker,
+    edits: EditLog,
+) -> Result<Graph, String> {
     let journal: Rc<RefCell<Vec<(Delivery, Flags)>>> = Rc::default();
     let waiting = Rc::clone(&journal);
+    let heard = edits.clone();
     let sink: scene_graph::scene::Sink = Box::new(move |delivery: &Delivery, flags: Flags| {
         match tracker.try_borrow_mut() {
             Ok(mut tracker) => {
@@ -60,19 +68,23 @@ fn recorded_graph(ids: scene_graph::scene::IdGen, tracker: SharedTracker) -> Res
         }
         if let Delivery::Node(event) = delivery {
             crate::stale::note_event(event);
+            heard.note(event, flags);
             core_editor::e4::note_event(event)?;
         }
         Ok(())
     });
     crate::stale::note_other_graph();
-    Graph::with_sink(ids, sink, journal)
+    let graph = Graph::with_sink(ids, sink, journal)?;
+    core_editor::layout::follow_flows(&graph, edits);
+    Ok(graph)
 }
 
 /// `e9::fresh_pen_graph` (`createDocumentGraph`), recorded.
-fn recorded_pen_graph() -> Result<Graph, String> {
+fn recorded_pen_graph(edits: EditLog) -> Result<Graph, String> {
     recorded_graph(
         Rc::new(RefCell::new(|_: &Graph| pen::read::ids::generate_id())),
         SharedTracker::default(),
+        edits,
     )
 }
 
@@ -113,10 +125,12 @@ impl Document {
     /// `createDocumentGraph`: an empty design with its first page, as a new tab starts.
     pub fn blank() -> Result<Document, String> {
         seed_pen_session();
-        let graph = recorded_pen_graph()?;
+        let edits = EditLog::default();
+        let graph = recorded_pen_graph(edits.clone())?;
         Ok(Document {
             session: None,
             tracker: SharedTracker::default(),
+            edits,
             read: Some(graph),
             layout: core_editor::layout::State::default(),
             fonts: DocumentFonts::new(),
@@ -127,6 +141,7 @@ impl Document {
     pub fn open_fig(bytes: &[u8]) -> Result<Document, String> {
         seed_pen_session();
         let tracker = SharedTracker::default();
+        let edits = EditLog::default();
         let (mut session, info, archived) =
             core_editor::e9::open_session_with_fonts(bytes, Populate::FirstPage)?;
         // `createImportedGraph` mints later layers from the process's `generateId` and the
@@ -147,8 +162,10 @@ impl Document {
                     pen::read::ids::generate_id()
                 }
             }));
-            let mut rebuilt = recorded_graph(ids, Rc::clone(&tracker))?;
+            let mut rebuilt = recorded_graph(ids, Rc::clone(&tracker), edits.clone())?;
             checkpoint.restore(&mut rebuilt)?;
+            // Reading the file is no edit of it.
+            edits.clear();
             session.graph = rebuilt;
         }
         // `parseFigFileMainThread` registers the archive once its first page is read.
@@ -157,6 +174,7 @@ impl Document {
         let mut doc = Document {
             session: Some(session),
             tracker,
+            edits,
             read: None,
             layout: core_editor::layout::State::default(),
             fonts: DocumentFonts::new(),
@@ -295,7 +313,8 @@ impl Document {
         core_font_host::install_shared()?;
         seed_pen_session();
         let _pen_read = core_font_host::begin_pen_read_demands();
-        let mut graph = recorded_pen_graph()?;
+        let edits = EditLog::default();
+        let mut graph = recorded_pen_graph(edits.clone())?;
         let folder = realpath(
             &std::path::Path::new(name)
                 .parent()
@@ -339,9 +358,11 @@ impl Document {
             &mut read_asset,
             &mut open_import,
         )?;
+        edits.clear();
         let mut doc = Document {
             session: None,
             tracker: SharedTracker::default(),
+            edits,
             read: Some(graph),
             layout: core_editor::layout::State::default(),
             fonts: DocumentFonts::new(),

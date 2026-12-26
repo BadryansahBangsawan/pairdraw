@@ -105,6 +105,10 @@ fn is_variable_type_str(value: Option<&JsValue>) -> bool {
     }
 }
 
+fn is_type(record: &JsObject, name: &str) -> bool {
+    matches!(record.get("type"), Some(JsValue::String(u)) if String::from_utf16_lossy(u) == name)
+}
+
 fn guid_of_record(rec: &JsObject) -> Option<Guid> {
     match rec.get("guid") {
         Some(JsValue::Object(o)) => Guid::from_js_object(o),
@@ -691,6 +695,18 @@ fn patch_entry_list(
     false
 }
 
+/// Where a connector's record keeps its route. TS writes only those that differ from the document
+/// before the edit, which already has the route of the drag before the drop, and of a connector
+/// routed as its page opened: the file then keeps part of an old route beside the new one. A
+/// route is written whole here.
+const ROUTE_FIELDS: [&str; 5] = [
+    "transform",
+    "size",
+    "connectorControlPoints",
+    "connectorBezierControlPoints",
+    "derivedImmutableFrameData",
+];
+
 /// `changedFields(saved, record)` (`export/patch/fields.ts:159`).
 fn changed_fields(saved: &JsObject, record: &JsObject) -> Option<FigRecordFieldPatch> {
     let guid = guid_of_record(record)?;
@@ -719,6 +735,13 @@ fn changed_fields(saved: &JsObject, record: &JsObject) -> Option<FigRecordFieldP
         let name = String::from_utf16_lossy(key);
         if !patch_entry_list(&name, saved, record, &mut patch) {
             patch.set.insert(key, rec_val.clone());
+        }
+    }
+    if is_type(record, "CONNECTOR") && ROUTE_FIELDS.iter().any(|f| patch.set.get(*f).is_some()) {
+        for field in ROUTE_FIELDS {
+            if let Some(value) = record.get(field) {
+                patch.set.insert(field, value.clone());
+            }
         }
     }
     let changed = !patch.set.is_empty()

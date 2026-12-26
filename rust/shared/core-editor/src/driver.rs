@@ -717,7 +717,8 @@ pub(crate) fn settle(script: &mut Script, g: &mut Graph) {
     let flags = g.flags();
     script.with_slice_state(|_, s: &mut Slot| {
         if let Some(editor) = s.editor.as_mut() {
-            editor.schedule_component_syncs(&recorded);
+            let _ = editor.read_edits(g);
+            editor.note_step(g);
             editor.observe_pencil_style(&recorded);
             let _ = editor.observe_page_color(g, &recorded);
             editor.observe_image_edit(g, &recorded);
@@ -785,6 +786,18 @@ fn editor_ops_inner(
             editor
                 .layout
                 .observe_flow_events(script.recorder_log(flow_events));
+            let edits = script.record_node_events(
+                &[
+                    "created",
+                    "updated",
+                    "previewUpdated",
+                    "deleted",
+                    "reparented",
+                    "reordered",
+                ],
+                crate::layout::keep_flow_event,
+            );
+            editor.observe_recorded_edits(script.recorder_log(edits));
             script.with_slice_state(|_, s: &mut Slot| {
                 s.editor = Some(editor);
                 s.recorder = Some(recorder);

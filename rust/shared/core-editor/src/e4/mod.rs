@@ -23,6 +23,7 @@ pub(crate) mod variations;
 
 use std::rc::Rc;
 
+use indexmap::IndexSet;
 use js_json::Json;
 use scene_graph::scene::Graph;
 use scene_graph::scene::slots::{SlotPropertyPatch, SlotSettingsPatch};
@@ -119,10 +120,7 @@ pub struct State {
     /// Property ids minted so far (`createComponentPropertyId`'s deterministic stand-in).
     pub minted: u64,
     /// Layers the component sync still has to look at.
-    pub pending: Vec<JsString>,
-    /// Whether the next batch of graph events came from a sync's own writes, which are results,
-    /// not edits, so they schedule nothing.
-    pub skip_drain: bool,
+    pub pending: IndexSet<JsString>,
 }
 
 impl Editor {

@@ -312,6 +312,7 @@ fn stepped(app: &mut crate::App, redo: bool) -> ToolCallReply {
             "The {change}{named} was made in the editor, not through automation; {direction} it there"
         ));
     }
+    let _ = editor.follow_edits(document.graph_mut());
     if let Err(error) = editor.undo_or_redo(document.graph_mut(), redo) {
         return ToolCallReply::err(error);
     }
@@ -1222,6 +1223,7 @@ impl DesktopMcpBridge {
                 }
             }
             if res.edited {
+                app.catch_up();
                 app.mark_changed();
                 app.dirty = true;
                 let crate::App {

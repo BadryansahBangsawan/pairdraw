@@ -17,6 +17,7 @@ use super::build::Axis;
 use super::build::own_axis_sizing;
 use super::{State, children_of, kind, mode, num};
 use crate::R;
+use crate::follow::EditLog;
 
 /// `LAYOUT_EDIT_FIELDS`: `LAYOUT_AFFECTING_KEYS`, `visible` and `derivedLayout`.
 const LAYOUT_EDIT_FIELDS: [&str; 39] = [
@@ -72,35 +73,42 @@ pub(crate) struct Flows {
     reflowed: HashSet<JsString>,
     /// The editor's graph events not read yet, for `markFlowChanged` (`graph-events.ts`).
     events: Option<Rc<RecorderLog>>,
+    /// The same events, kept for the app's editor.
+    edits: Option<EditLog>,
+}
+
+/// The parents whose flow `event` changed (`graph-events.ts` `flowChanged`).
+pub(crate) fn changed_flows(event: &NodeEvent, flags: Flags) -> Vec<JsString> {
+    if flags.imported_state || flags.layout {
+        return Vec::new();
+    }
+    let parent = |p: &ParentArg| p.value().cloned().flatten();
+    let parents = match event {
+        NodeEvent::Created(node) => vec![parent(&node.parent_id)],
+        NodeEvent::Deleted(_, p) => vec![parent(p)],
+        NodeEvent::Reparented(_, old, new) => vec![parent(old), Some(new.clone())],
+        NodeEvent::Reordered(_, current, _, previous) => {
+            vec![Some(current.clone()), parent(previous)]
+        }
+        _ => Vec::new(),
+    };
+    let named = parents.into_iter().flatten();
+    named.filter(|id| !id.0.is_empty()).collect()
 }
 
 impl Flows {
     /// `markFlowChanged(graph, parentId)` (`graph-events.ts`): loading a page and laying out are
     /// not edits, so their events leave the frame keeping its saved geometry.
     fn mark_event(&mut self, event: &NodeEvent, flags: Flags) {
-        if flags.imported_state || flags.layout {
-            return;
-        }
-        let parent = |p: &ParentArg| p.value().cloned().flatten();
-        let parents = match event {
-            NodeEvent::Created(node) => vec![parent(&node.parent_id)],
-            NodeEvent::Deleted(_, p) => vec![parent(p)],
-            NodeEvent::Reparented(_, old, new) => vec![parent(old), Some(new.clone())],
-            NodeEvent::Reordered(_, current, _, previous) => {
-                vec![Some(current.clone()), parent(previous)]
-            }
-            _ => Vec::new(),
-        };
-        for id in parents.into_iter().flatten() {
-            if !id.0.is_empty() {
-                self.restructured.insert(id);
-            }
-        }
+        self.restructured.extend(changed_flows(event, flags));
     }
 
     /// `flowChanged(parentId)` of `graph-events.ts` for every event delivered since the last
     /// read: loading and laying out are not edits.
     fn read_events(&mut self) {
+        if let Some(log) = &self.edits {
+            self.restructured.extend(log.take_flows());
+        }
         let Some(log) = &self.events else {
             return;
         };
@@ -121,6 +129,11 @@ impl State {
 /// The recorder check of [`State::observe_flow_events`]'s log: every event is kept.
 pub fn keep_flow_event(_: &NodeEvent) -> R<()> {
     Ok(())
+}
+
+/// [`State::observe_flow_events`] for a graph whose sink feeds an [`EditLog`].
+pub fn follow_flows(g: &Graph, log: EditLog) {
+    g.extension::<Flows, _>(|flows| flows.edits = Some(log));
 }
 
 /// Ends a dropped graph's flow memory? The memory lives in the graph's extension table and is

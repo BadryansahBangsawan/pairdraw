@@ -930,17 +930,27 @@ impl Editor {
                 }
         };
         let moved = finite("x") || finite("y");
+        let flags = g.flags();
         if kind(&connector) != "CONNECTOR"
             || !moved
             || ROUTE_FIELDS.iter().any(|f| changes.has(f))
-            || self.undo.is_replaying()
+            || flags.imported_state
+            || flags.layout
         {
             return Ok(());
         }
-        let flags = g.flags();
-        if flags.imported_state || flags.layout {
+        self.carry_free_ends(g, id, true)
+    }
+
+    /// `carryFreeEnds(connector, committed)` (routing.ts:145). A layer of another kind has none.
+    pub fn carry_free_ends(&mut self, g: &mut Graph, id: &JsString, committed: bool) -> R<()> {
+        // Undo and redo put the ends back with the step that recorded them.
+        if self.undo.is_replaying() {
             return Ok(());
         }
+        let Some(connector) = g.node(id).filter(|n| kind(n) == "CONNECTOR").cloned() else {
+            return Ok(());
+        };
         let Some((start, end)) = route_ends(g, &connector) else {
             return Ok(());
         };
@@ -956,8 +966,11 @@ impl Editor {
         if !self.e5.unrecorded.iter().any(|(i, _)| i == id) {
             self.e5.unrecorded.push((id.clone(), before));
         }
-        // `graph.withLayoutMutations(() => graph.updateNode(connector.id, carried))` (committed).
-        g.with_layout_mutations(|g| g.update_node(id, ends_patch(&after)))?;
+        if committed {
+            g.with_layout_mutations(|g| g.update_node(id, ends_patch(&after)))?;
+        } else {
+            g.update_node_preview(id, ends_patch(&after))?;
+        }
         Ok(())
     }
 

@@ -11,7 +11,7 @@ use scene_graph::types::{
 };
 
 use crate::export::context::{
-    SceneNodeToKiwiContext, UNSET_GUID, create_fill_paints, create_stroke_paints,
+    SceneNodeToKiwiContext, UNSET_GUID, create_fill_paints, create_stroke_paints, matrix_to_js,
     set_plugin_data_raw, vector_to_js,
 };
 use crate::export::layout::serialize_geometry;
@@ -596,6 +596,16 @@ fn write_connector(
         );
         difd.insert("version", JsValue::Number(1.0));
         record.insert("derivedImmutableFrameData", JsValue::Object(difd));
+        // The route is placed in the box the connector has now. TS writes it beside the box the
+        // file had, which moves a line that was routed as the file opened.
+        let number = |field: &Field<f64>| field.value().copied().unwrap_or(0.0);
+        let size = Vector {
+            x: number(&node.width),
+            y: number(&node.height),
+        };
+        record.insert("size", JsValue::Object(vector_to_js(&size)));
+        let transform = super::node::compute_export_transform(node);
+        record.insert("transform", JsValue::Object(matrix_to_js(&transform)));
     }
     Ok(record)
 }

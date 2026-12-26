@@ -1037,50 +1037,6 @@ pub fn refresh_connector_routing(
     apply_connector_routing(editor, g, connector_id, true, true)
 }
 
-/// `carryFreeEnds` for a connector preview-moved by x/y: its free ends follow where the line
-/// now draws. Attached ends follow their layers.
-pub fn carry_free_connector(g: &mut Graph, id: &JsString) -> R<()> {
-    let Some(node) = g.node(id).cloned() else {
-        return Ok(());
-    };
-    if crate::world::kind_of(&node) != "CONNECTOR" {
-        return Ok(());
-    }
-    let Some((start, end)) = g.connector_route_ends(&node) else {
-        return Ok(());
-    };
-    let free = |endpoint: Option<&scene_graph::types::ConnectorEndpoint>,
-                at: scene_graph::scene::connectors::Pt| {
-        match endpoint {
-            Some(e) if e.node_id.is_none() => Some(scene_graph::types::ConnectorEndpoint {
-                magnet: scene_graph::types::ConnectorMagnet::None,
-                node_id: None,
-                position: scene_graph::types::Vector { x: at.x, y: at.y },
-            }),
-            other => other.cloned(),
-        }
-    };
-    let before_start = node.connector_start.value().and_then(Option::as_ref);
-    let before_end = node.connector_end.value().and_then(Option::as_ref);
-    let after_start = free(before_start, start);
-    let after_end = free(before_end, end);
-    if after_start.as_ref() == before_start && after_end.as_ref() == before_end {
-        return Ok(());
-    }
-    let mut fields = Vec::new();
-    if after_start.as_ref() != before_start {
-        fields.push(NodeField::Connectorstart(Slot::Value(after_start)));
-    }
-    if after_end.as_ref() != before_end {
-        fields.push(NodeField::Connectorend(Slot::Value(after_end)));
-    }
-    if fields.is_empty() {
-        return Ok(());
-    }
-    g.update_node_preview(id, NodePatch(fields))
-        .map_err(|e| e.to_string())
-}
-
 /// The cursor over a selected connector's line handles (`connectorLineCursor`).
 pub fn connector_line_cursor(
     gesture: &Gesture,

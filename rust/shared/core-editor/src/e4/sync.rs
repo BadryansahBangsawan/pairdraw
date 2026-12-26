@@ -3,9 +3,8 @@
 //! a script sees a sync only where it calls `flushComponentSync`.
 
 use indexmap::IndexMap;
-use scene_graph::scene::{Graph, NodeEvent};
+use scene_graph::scene::Graph;
 use scene_graph::types::JsString;
-use sg_script::RecordedEvent;
 
 use crate::{Editor, R, kind};
 
@@ -143,50 +142,9 @@ pub(crate) fn sync_edited_components(
 }
 
 impl Editor {
-    /// `scheduleComponentSync` for the events of the last operation, as the graph-event
-    /// subscription calls it. Layout's writes and imported state are results, not edits.
-    pub(crate) fn schedule_component_syncs(&mut self, events: &[RecordedEvent]) {
-        if std::mem::take(&mut self.e4.skip_drain) {
-            return;
-        }
-        for recorded in events {
-            if recorded.flags.layout || recorded.flags.imported_state {
-                continue;
-            }
-            let pending = &mut self.e4.pending;
-            let parent = |p: &scene_graph::scene::ParentArg| {
-                p.value().cloned().flatten().filter(|p| !p.0.is_empty())
-            };
-            match &recorded.event {
-                NodeEvent::Updated(id, _) => push_unique(pending, id),
-                NodeEvent::Created(node) => {
-                    if let Some(id) = node.id.value() {
-                        push_unique(pending, id);
-                    }
-                }
-                NodeEvent::Deleted(id, p) => {
-                    push_unique(pending, id);
-                    if let Some(p) = parent(p) {
-                        push_unique(pending, &p);
-                    }
-                }
-                NodeEvent::Reparented(id, old, _) => {
-                    push_unique(pending, id);
-                    if let Some(old) = parent(old) {
-                        push_unique(pending, &old);
-                    }
-                }
-                NodeEvent::Reordered(id, current, _, previous) => {
-                    push_unique(pending, id);
-                    if let Some(previous) = parent(previous)
-                        && previous != *current
-                    {
-                        push_unique(pending, &previous);
-                    }
-                }
-                NodeEvent::PreviewUpdated(..) => {}
-            }
-        }
+    /// `scheduleComponentSync(nodeId)`.
+    pub(crate) fn schedule_component_sync(&mut self, id: &JsString) {
+        self.e4.pending.insert(id.clone());
     }
 
     /// `syncEditedComponents(graph, editedIds)`: whether any component was synced.
@@ -197,21 +155,22 @@ impl Editor {
     /// `flushComponentSync()`: brings the instances in line with the component edits scheduled so
     /// far. A sync that throws leaves its edits scheduled.
     pub fn flush_component_sync(&mut self, g: &mut Graph) -> R<()> {
+        self.read_edits(g)?;
         if self.e4.pending.is_empty() {
             return Ok(());
         }
-        let ids = std::mem::take(&mut self.e4.pending);
-        // What the sync writes is its result, not an edit: the next drain of events is not
-        // scheduled.
-        self.e4.skip_drain = true;
-        match self.sync_edited_components(g, &ids) {
+        let ids: Vec<JsString> = std::mem::take(&mut self.e4.pending).into_iter().collect();
+        let synced = self.sync_edited_components(g, &ids);
+        // What the sync writes is its result, not an edit, so it schedules no sync.
+        self.read_synced(g)?;
+        match synced {
             Ok(true) => {
                 self.request_render();
                 Ok(())
             }
             Ok(false) => Ok(()),
             Err(error) => {
-                self.e4.pending = ids;
+                self.e4.pending = ids.into_iter().collect();
                 Err(error)
             }
         }

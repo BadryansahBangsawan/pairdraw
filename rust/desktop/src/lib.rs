@@ -413,6 +413,7 @@ impl App {
             drop(measurer);
         }
         let mut editor = core_editor::Editor::new(document.graph_mut())?;
+        editor.observe_edits(document.edits.clone());
         editor.state.theme = theme;
         editor.set_viewport_motion(true);
         let mut viewport = Viewport::new(width, height);
@@ -563,6 +564,7 @@ impl App {
 
     /// Exports `.fig` bytes without modifying `path` or the saved revision (for recovery snapshots).
     pub fn export_recovery_fig_bytes(&mut self) -> Result<Vec<u8>, String> {
+        self.catch_up();
         let name = self.document_name();
         self.document.fig_bytes(&format!("{name}.fig"), None)
     }
@@ -604,6 +606,7 @@ impl App {
     /// Writes the document to `path` as a `.fig` (or `.pen` for a `.pen` path) through
     /// `desktop-services`' atomic writer, and marks it saved.
     pub fn save_to(&mut self, path: &str) -> Result<(), String> {
+        self.catch_up();
         let bytes = match encode_document_for_path(&mut self.document, path, &self.page_id) {
             Ok(bytes) => bytes,
             Err(error) => {
@@ -664,6 +667,7 @@ impl App {
         let measurer = self.render.font_host().map(|host| host.install());
         let result = self.drive_pointer(kind, pointer);
         drop(measurer);
+        self.catch_up();
         // A pan drag moves the editor's view; the canvas follows it.
         let place = self.editor.view.place;
         if place.pan_x != self.viewport.pan_x || place.pan_y != self.viewport.pan_y {
@@ -827,6 +831,7 @@ impl App {
         // The layer's style runs follow what was typed, pasted or deleted.
         let changed = input.text_typed(editor, document.graph_mut(), typed, cursor, anchor)?;
         self.dirty |= changed;
+        self.catch_up();
         Ok(changed)
     }
 
@@ -1021,6 +1026,7 @@ impl App {
         input.commit_text(editor, document.graph_mut())?;
         self.typed = None;
         self.dirty = true;
+        self.catch_up();
         Ok(true)
     }
 

@@ -39,6 +39,7 @@ pub mod e8;
 pub mod e9;
 pub mod edit_scope;
 pub mod error;
+pub mod follow;
 pub mod layer_type;
 mod layers;
 pub mod layout;
@@ -167,6 +168,8 @@ pub struct Editor {
     pub e7: e7::State,
     /// Slice E8's state: the script's Figma plugin API.
     pub e8: e8::State,
+    /// The graph events the editor follows: component sync and connector routing.
+    pub follow: follow::State,
     /// Slice E3's state: page viewports, page switches.
     pub e3: e3::State,
     /// Slice E10's state: the reaction ids `set_reactions` mints.
@@ -298,6 +301,7 @@ impl Editor {
             e5: Default::default(),
             e7: Default::default(),
             e8: Default::default(),
+            follow: Default::default(),
             e3: Default::default(),
             e10: Default::default(),
             live_wraps: Vec::new(),
@@ -459,13 +463,13 @@ impl Editor {
         forward: Program<Act>,
         inverse: Program<Act>,
     ) {
+        // TS hears of a connector the edit moved as it moves, before the step is recorded.
+        let _ = self.read_edits(g);
         let entry = self.undo.entry(label.clone(), forward, inverse, None);
         let marks = self.undo.uses_marks().then(|| g.take_source_marks());
         self.undo.record(entry, marks);
         // `history:changed`: the ends connectors were carried to join this step (slice E5).
-        if !self.undo.is_batching() {
-            self.record_carried_ends(g, true);
-        }
+        self.note_step(g);
     }
 
     /// `pushUndoEntry({label, forward, inverse})` (`undo.ts:297`): records a step whose forward
@@ -505,12 +509,11 @@ impl Editor {
         forward: Program<Act>,
         inverse: Program<Act>,
     ) {
+        let _ = self.read_edits(g);
         let entry = self.undo.entry(label.clone(), forward, inverse, None);
         self.undo.push_step(entry);
         // `history:changed`: the ends connectors were carried to join this step (slice E5).
-        if !self.undo.is_batching() {
-            self.record_carried_ends(g, true);
-        }
+        self.note_step(g);
     }
 
     /// `ctx.undo.runBatch(label, run)`: one undo step for everything `run` pushes; a failure
@@ -524,7 +527,9 @@ impl Editor {
         self.undo.begin_batch(label.clone(), None);
         match run(self, g) {
             Ok(value) => {
+                let _ = self.read_edits(g);
                 self.undo.commit_batch();
+                self.note_step(g);
                 Ok(value)
             }
             Err(error) => {
@@ -594,6 +599,7 @@ impl Editor {
     /// `undoAction()` (`true`) or `redoAction()` (`false`) (undo.ts:259, :267).
     pub fn undo_or_redo(&mut self, g: &mut Graph, redo: bool) -> R<()> {
         self.flush_nudge(g)?;
+        self.read_edits(g)?;
         let entry: Option<Entry> = if redo {
             self.undo.begin_redo()
         } else {
@@ -606,6 +612,8 @@ impl Editor {
                 entry.inverse.clone()
             };
             let ran = self.exec(g, &program);
+            // Read while the step replays: its connectors take their ends from the step.
+            let _ = self.read_edits(g);
             if redo {
                 self.undo.finish_redo(entry, ran.is_ok());
             } else {

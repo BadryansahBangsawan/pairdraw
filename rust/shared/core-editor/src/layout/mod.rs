@@ -22,7 +22,8 @@ mod update;
 mod wrap;
 mod yoga;
 
-pub use derived::{keep_flow_event, note_flow_event};
+pub(crate) use derived::changed_flows;
+pub use derived::{follow_flows, keep_flow_event, note_flow_event};
 
 pub use modes::{PlacementPatch, TrackProp};
 pub use preview::PreviewStep;

@@ -747,6 +747,7 @@ impl App {
 
     /// Draws every pane into the canvas area's surface at `dpr`, each in its own rectangle.
     pub fn draw_panes(&mut self, canvas: &Canvas, dpr: f64, overlays: bool) {
+        self.catch_up();
         let frames = self.pane_frames();
         let shown: Vec<&str> = frames.iter().map(|pane| pane.id.as_str()).collect();
         self.render.keep_only(&shown);

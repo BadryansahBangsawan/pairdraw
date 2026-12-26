@@ -73,7 +73,7 @@ pub fn map_to_figma_type(t: NodeType) -> &'static str {
     }
 }
 
-fn compute_export_transform(node: &SceneNode) -> Matrix {
+pub(super) fn compute_export_transform(node: &SceneNode) -> Matrix {
     let m = node_local_matrix(node);
     Matrix {
         m00: m[0],

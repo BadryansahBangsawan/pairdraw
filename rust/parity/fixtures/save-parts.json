@@ -1,0 +1,654 @@
+{
+ "opened": {
+  "before": [
+   "/Star COMPONENT 0,400 20x20",
+   "/Star/Star dot RECTANGLE 2,2 10x10",
+   "/Heart COMPONENT 40,400 20x20",
+   "/Heart/Heart dot RECTANGLE 4,4 12x12",
+   "/Main COMPONENT 0,0 100x60",
+   "/Main holds Back, Label, Icon",
+   "/Main/Back RECTANGLE 0,0 100x60",
+   "/Main/Label TEXT 10,20 40x20 \"Go\"",
+   "/Main/Icon INSTANCE 70,10 20x20 of Star",
+   "/Main/Icon/Star dot RECTANGLE 2,2 10x10",
+   "/Copy INSTANCE 0,100 100x60 of Main",
+   "/Copy holds Back, Label, Icon",
+   "/Copy/Back RECTANGLE 0,0 100x60",
+   "/Copy/Label TEXT 10,20 40x20 \"Go\"",
+   "/Copy/Icon INSTANCE 70,10 20x20 of Star",
+   "/Copy/Icon/Star dot RECTANGLE 2,2 10x10",
+   "/Overridden INSTANCE 0,200 100x60 of Main",
+   "/Overridden holds Back, Label, Icon",
+   "/Overridden/Back RECTANGLE 0,0 100x60",
+   "/Overridden/Label TEXT 10,20 40x20 \"Mine\"",
+   "/Overridden/Icon INSTANCE 70,10 20x20 of Star",
+   "/Overridden/Icon/Star dot RECTANGLE 2,2 10x10",
+   "/Swapped INSTANCE 0,300 100x60 of Main",
+   "/Swapped holds Back, Label, Icon",
+   "/Swapped/Back RECTANGLE 0,0 100x60",
+   "/Swapped/Label TEXT 10,20 40x20 \"Go\"",
+   "/Swapped/Icon INSTANCE 70,10 20x20 of Star",
+   "/Swapped/Icon/Star dot RECTANGLE 2,2 10x10",
+   "/Stack FRAME 200,400 60x50",
+   "/Stack holds One, Two",
+   "/Stack/One RECTANGLE 0,0 60x20",
+   "/Stack/Two RECTANGLE 0,30 60x20",
+   "/P RECTANGLE 300,0 50x50",
+   "/Q RECTANGLE 600,0 50x50",
+   "/R RECTANGLE 600,500 50x50",
+   "/Plain CONNECTOR 0,0@ 0,0@",
+   "/Plain/Line 356,25 237.5x0",
+   "/Said CONNECTOR 0,0@ 0,0@",
+   "/Said/Line 625,56 0x437.5",
+   "/Said/Label centre 625,274.75 \"Yes\"",
+   "/Bent CONNECTOR 0,0@ 0,0@",
+   "/Bent/Line 325,56 300x437.5",
+   "/Kept CONNECTOR 0,0@ 0,0@ 200,200",
+   "/Kept/Line 325,56 300x437.5",
+   "/Loose CONNECTOR 420,420 520,450",
+   "/Loose/Line 420,420 100x30"
+  ],
+  "main": {
+   "edited": [
+    "+ /Copy/Back RECTANGLE 0,0 80x60",
+    "+ /Main/Back RECTANGLE 0,0 80x60",
+    "+ /Overridden/Back RECTANGLE 0,0 80x60",
+    "+ /Swapped/Back RECTANGLE 0,0 80x60",
+    "- /Copy/Back RECTANGLE 0,0 100x60",
+    "- /Main/Back RECTANGLE 0,0 100x60",
+    "- /Overridden/Back RECTANGLE 0,0 100x60",
+    "- /Swapped/Back RECTANGLE 0,0 100x60"
+   ],
+   "saved": [
+    "+ /Far INSTANCE 0,0 100x60 of Main",
+    "+ /Far holds Back, Label, Icon",
+    "+ /Far/Back RECTANGLE 0,0 80x60",
+    "+ /Far/Icon INSTANCE 70,10 20x20 of Star",
+    "+ /Far/Icon/Star dot RECTANGLE 2,2 10x10",
+    "+ /Far/Label TEXT 10,20 40x20 \"Go\""
+   ]
+  },
+  "label": {
+   "edited": [
+    "+ /Copy holds Back, Stop, Icon",
+    "+ /Copy/Stop TEXT 10,20 40x20 \"Stop\"",
+    "+ /Main holds Back, Stop, Icon",
+    "+ /Main/Stop TEXT 10,20 40x20 \"Stop\"",
+    "+ /Overridden holds Back, Stop, Icon",
+    "+ /Overridden/Stop TEXT 10,20 40x20 \"Mine\"",
+    "+ /Swapped holds Back, Stop, Icon",
+    "+ /Swapped/Stop TEXT 10,20 40x20 \"Stop\"",
+    "- /Copy holds Back, Label, Icon",
+    "- /Copy/Label TEXT 10,20 40x20 \"Go\"",
+    "- /Main holds Back, Label, Icon",
+    "- /Main/Label TEXT 10,20 40x20 \"Go\"",
+    "- /Overridden holds Back, Label, Icon",
+    "- /Overridden/Label TEXT 10,20 40x20 \"Mine\"",
+    "- /Swapped holds Back, Label, Icon",
+    "- /Swapped/Label TEXT 10,20 40x20 \"Go\""
+   ],
+   "saved": [
+    "+ /Far INSTANCE 0,0 100x60 of Main",
+    "+ /Far holds Back, Stop, Icon",
+    "+ /Far/Back RECTANGLE 0,0 100x60",
+    "+ /Far/Icon INSTANCE 70,10 20x20 of Star",
+    "+ /Far/Icon/Star dot RECTANGLE 2,2 10x10",
+    "+ /Far/Stop TEXT 10,20 40x20 \"Stop\""
+   ]
+  },
+  "nested": {
+   "edited": [
+    "+ /Copy/Icon/Star dot RECTANGLE 2,2 16x10",
+    "+ /Main/Icon/Star dot RECTANGLE 2,2 16x10",
+    "+ /Overridden/Icon/Star dot RECTANGLE 2,2 16x10",
+    "+ /Star/Star dot RECTANGLE 2,2 16x10",
+    "+ /Swapped/Icon/Star dot RECTANGLE 2,2 16x10",
+    "- /Copy/Icon/Star dot RECTANGLE 2,2 10x10",
+    "- /Main/Icon/Star dot RECTANGLE 2,2 10x10",
+    "- /Overridden/Icon/Star dot RECTANGLE 2,2 10x10",
+    "- /Star/Star dot RECTANGLE 2,2 10x10",
+    "- /Swapped/Icon/Star dot RECTANGLE 2,2 10x10"
+   ],
+   "saved": [
+    "+ /Far INSTANCE 0,0 100x60 of Main",
+    "+ /Far holds Back, Label, Icon",
+    "+ /Far/Back RECTANGLE 0,0 100x60",
+    "+ /Far/Icon INSTANCE 70,10 20x20 of Star",
+    "+ /Far/Icon/Star dot RECTANGLE 2,2 16x10",
+    "+ /Far/Label TEXT 10,20 40x20 \"Go\""
+   ]
+  },
+  "added": {
+   "edited": [
+    "+ /Copy holds Back, Back, Label, Icon",
+    "+ /Copy/Back RECTANGLE 0,0 100x60",
+    "+ /Main holds Back, Back, Label, Icon",
+    "+ /Main/Back RECTANGLE 0,0 100x60",
+    "+ /Overridden holds Back, Back, Label, Icon",
+    "+ /Overridden/Back RECTANGLE 0,0 100x60",
+    "+ /Swapped holds Back, Back, Label, Icon",
+    "+ /Swapped/Back RECTANGLE 0,0 100x60",
+    "- /Copy holds Back, Label, Icon",
+    "- /Main holds Back, Label, Icon",
+    "- /Overridden holds Back, Label, Icon",
+    "- /Swapped holds Back, Label, Icon"
+   ],
+   "saved": [
+    "+ /Far INSTANCE 0,0 100x60 of Main",
+    "+ /Far holds Back, Back, Label, Icon",
+    "+ /Far/Back RECTANGLE 0,0 100x60",
+    "+ /Far/Back RECTANGLE 0,0 100x60",
+    "+ /Far/Icon INSTANCE 70,10 20x20 of Star",
+    "+ /Far/Icon/Star dot RECTANGLE 2,2 10x10",
+    "+ /Far/Label TEXT 10,20 40x20 \"Go\""
+   ]
+  },
+  "gone": {
+   "edited": [
+    "+ /Copy holds Label, Icon",
+    "+ /Main holds Label, Icon",
+    "+ /Overridden holds Label, Icon",
+    "+ /Swapped holds Label, Icon",
+    "- /Copy holds Back, Label, Icon",
+    "- /Copy/Back RECTANGLE 0,0 100x60",
+    "- /Main holds Back, Label, Icon",
+    "- /Main/Back RECTANGLE 0,0 100x60",
+    "- /Overridden holds Back, Label, Icon",
+    "- /Overridden/Back RECTANGLE 0,0 100x60",
+    "- /Swapped holds Back, Label, Icon",
+    "- /Swapped/Back RECTANGLE 0,0 100x60"
+   ],
+   "saved": [
+    "+ /Far INSTANCE 0,0 100x60 of Main",
+    "+ /Far holds Label, Icon",
+    "+ /Far/Icon INSTANCE 70,10 20x20 of Star",
+    "+ /Far/Icon/Star dot RECTANGLE 2,2 10x10",
+    "+ /Far/Label TEXT 10,20 40x20 \"Go\""
+   ]
+  },
+  "swap": {
+   "edited": [
+    "+ /Swapped/Icon INSTANCE 70,10 20x20 of Heart",
+    "+ /Swapped/Icon/Heart dot RECTANGLE 4,4 12x12",
+    "- /Swapped/Icon INSTANCE 70,10 20x20 of Star",
+    "- /Swapped/Icon/Star dot RECTANGLE 2,2 10x10"
+   ],
+   "saved": [
+    "+ /Far INSTANCE 0,0 100x60 of Main",
+    "+ /Far holds Back, Label, Icon",
+    "+ /Far/Back RECTANGLE 0,0 100x60",
+    "+ /Far/Icon INSTANCE 70,10 20x20 of Star",
+    "+ /Far/Icon/Star dot RECTANGLE 2,2 10x10",
+    "+ /Far/Label TEXT 10,20 40x20 \"Go\"",
+    "+ /Swapped holds Back, Label, Heart",
+    "+ /Swapped/Heart INSTANCE 70,10 20x20 of Heart",
+    "+ /Swapped/Heart/Heart dot RECTANGLE 4,4 12x12",
+    "- /Swapped holds Back, Label, Icon",
+    "- /Swapped/Icon INSTANCE 70,10 20x20 of Heart",
+    "- /Swapped/Icon/Heart dot RECTANGLE 4,4 12x12"
+   ]
+  },
+  "drag": {
+   "edited": [
+    "+ /Plain/Line 356,25 237.5x130",
+    "+ /Q RECTANGLE 600,130 50x50",
+    "+ /Said/Label centre 625,339.75 \"Yes\"",
+    "+ /Said/Line 625,186 0x307.5",
+    "- /Plain/Line 356,25 237.5x0",
+    "- /Q RECTANGLE 600,0 50x50",
+    "- /Said/Label centre 625,274.75 \"Yes\"",
+    "- /Said/Line 625,56 0x437.5"
+   ],
+   "saved": [
+    "+ /Far INSTANCE 0,0 100x60 of Main",
+    "+ /Far holds Back, Label, Icon",
+    "+ /Far/Back RECTANGLE 0,0 100x60",
+    "+ /Far/Icon INSTANCE 70,10 20x20 of Star",
+    "+ /Far/Icon/Star dot RECTANGLE 2,2 10x10",
+    "+ /Far/Label TEXT 10,20 40x20 \"Go\""
+   ]
+  },
+  "nudge": {
+   "edited": [
+    "+ /Bent/Line 325,56 360x437.5",
+    "+ /Kept/Line 325,56 360x437.5",
+    "+ /R RECTANGLE 660,500 50x50",
+    "+ /Said/Label centre 625,165.5 \"Yes\"",
+    "+ /Said/Line 625,56 60x437.5",
+    "- /Bent/Line 325,56 300x437.5",
+    "- /Kept/Line 325,56 300x437.5",
+    "- /R RECTANGLE 600,500 50x50",
+    "- /Said/Label centre 625,274.75 \"Yes\"",
+    "- /Said/Line 625,56 0x437.5"
+   ],
+   "saved": [
+    "+ /Far INSTANCE 0,0 100x60 of Main",
+    "+ /Far holds Back, Label, Icon",
+    "+ /Far/Back RECTANGLE 0,0 100x60",
+    "+ /Far/Icon INSTANCE 70,10 20x20 of Star",
+    "+ /Far/Icon/Star dot RECTANGLE 2,2 10x10",
+    "+ /Far/Label TEXT 10,20 40x20 \"Go\""
+   ]
+  },
+  "size": {
+   "edited": [
+    "+ /Bent/Line 396,25 229x468.5",
+    "+ /Kept CONNECTOR 0,0@ 0,0@ 129,213.5 179,427",
+    "+ /Kept/Line 396,25 229x468.5",
+    "+ /P RECTANGLE 300,0 90x50",
+    "+ /Plain/Line 396,25 197.5x0",
+    "- /Bent/Line 325,56 300x437.5",
+    "- /Kept CONNECTOR 0,0@ 0,0@ 200,200",
+    "- /Kept/Line 325,56 300x437.5",
+    "- /P RECTANGLE 300,0 50x50",
+    "- /Plain/Line 356,25 237.5x0"
+   ],
+   "saved": [
+    "+ /Far INSTANCE 0,0 100x60 of Main",
+    "+ /Far holds Back, Label, Icon",
+    "+ /Far/Back RECTANGLE 0,0 100x60",
+    "+ /Far/Icon INSTANCE 70,10 20x20 of Star",
+    "+ /Far/Icon/Star dot RECTANGLE 2,2 10x10",
+    "+ /Far/Label TEXT 10,20 40x20 \"Go\""
+   ]
+  },
+  "loose": {
+   "edited": [
+    "+ /Loose CONNECTOR 420,470 520,500",
+    "+ /Loose/Line 420,470 100x30",
+    "- /Loose CONNECTOR 420,420 520,450",
+    "- /Loose/Line 420,420 100x30"
+   ],
+   "saved": [
+    "+ /Far INSTANCE 0,0 100x60 of Main",
+    "+ /Far holds Back, Label, Icon",
+    "+ /Far/Back RECTANGLE 0,0 100x60",
+    "+ /Far/Icon INSTANCE 70,10 20x20 of Star",
+    "+ /Far/Icon/Star dot RECTANGLE 2,2 10x10",
+    "+ /Far/Label TEXT 10,20 40x20 \"Go\""
+   ]
+  },
+  "dragLoose": {
+   "edited": [
+    "+ /Loose CONNECTOR 460,450 560,480",
+    "+ /Loose/Line 460,450 100x30",
+    "- /Loose CONNECTOR 420,420 520,450",
+    "- /Loose/Line 420,420 100x30"
+   ],
+   "saved": [
+    "+ /Far INSTANCE 0,0 100x60 of Main",
+    "+ /Far holds Back, Label, Icon",
+    "+ /Far/Back RECTANGLE 0,0 100x60",
+    "+ /Far/Icon INSTANCE 70,10 20x20 of Star",
+    "+ /Far/Icon/Star dot RECTANGLE 2,2 10x10",
+    "+ /Far/Label TEXT 10,20 40x20 \"Go\""
+   ]
+  },
+  "align": {
+   "edited": [
+    "+ /Bent/Line 325,56 300x357.5",
+    "+ /Kept CONNECTOR 0,0@ 0,0@ 100,42 200,179 250,316",
+    "+ /Kept/Line 325,56 300x357.5",
+    "+ /R RECTANGLE 600,420 50x50",
+    "+ /Said/Label centre 625,234.75 \"Yes\"",
+    "+ /Said/Line 625,56 0x357.5",
+    "- /Bent/Line 325,56 300x437.5",
+    "- /Kept CONNECTOR 0,0@ 0,0@ 200,200",
+    "- /Kept/Line 325,56 300x437.5",
+    "- /R RECTANGLE 600,500 50x50",
+    "- /Said/Label centre 625,274.75 \"Yes\"",
+    "- /Said/Line 625,56 0x437.5"
+   ],
+   "saved": [
+    "+ /Far INSTANCE 0,0 100x60 of Main",
+    "+ /Far holds Back, Label, Icon",
+    "+ /Far/Back RECTANGLE 0,0 100x60",
+    "+ /Far/Icon INSTANCE 70,10 20x20 of Star",
+    "+ /Far/Icon/Star dot RECTANGLE 2,2 10x10",
+    "+ /Far/Label TEXT 10,20 40x20 \"Go\""
+   ]
+  },
+  "stack": {
+   "edited": [
+    "+ /Stack FRAME 200,400 60x80",
+    "+ /Stack holds One, One, Two",
+    "+ /Stack/One RECTANGLE 0,30 60x20",
+    "+ /Stack/Two RECTANGLE 0,60 60x20",
+    "- /Stack FRAME 200,400 60x50",
+    "- /Stack holds One, Two",
+    "- /Stack/Two RECTANGLE 0,30 60x20"
+   ],
+   "saved": [
+    "+ /Far INSTANCE 0,0 100x60 of Main",
+    "+ /Far holds Back, Label, Icon",
+    "+ /Far/Back RECTANGLE 0,0 100x60",
+    "+ /Far/Icon INSTANCE 70,10 20x20 of Star",
+    "+ /Far/Icon/Star dot RECTANGLE 2,2 10x10",
+    "+ /Far/Label TEXT 10,20 40x20 \"Go\""
+   ]
+  }
+ },
+ "new": {
+  "before": [
+   "/Star COMPONENT 0,400 20x20",
+   "/Star/Star dot RECTANGLE 2,2 10x10",
+   "/Heart COMPONENT 40,400 20x20",
+   "/Heart/Heart dot RECTANGLE 4,4 12x12",
+   "/Main COMPONENT 0,0 100x60",
+   "/Main holds Back, Label, Icon",
+   "/Main/Back RECTANGLE 0,0 100x60",
+   "/Main/Label TEXT 10,20 40x20 \"Go\"",
+   "/Main/Icon INSTANCE 70,10 20x20 of Star",
+   "/Main/Icon/Star dot RECTANGLE 2,2 10x10",
+   "/Copy INSTANCE 0,100 100x60 of Main",
+   "/Copy holds Back, Label, Icon",
+   "/Copy/Back RECTANGLE 0,0 100x60",
+   "/Copy/Label TEXT 10,20 40x20 \"Go\"",
+   "/Copy/Icon INSTANCE 70,10 20x20 of Icon",
+   "/Copy/Icon/Star dot RECTANGLE 2,2 10x10",
+   "/Overridden INSTANCE 0,200 100x60 of Main",
+   "/Overridden holds Back, Label, Icon",
+   "/Overridden/Back RECTANGLE 0,0 100x60",
+   "/Overridden/Label TEXT 10,20 40x20 \"Mine\"",
+   "/Overridden/Icon INSTANCE 70,10 20x20 of Icon",
+   "/Overridden/Icon/Star dot RECTANGLE 2,2 10x10",
+   "/Swapped INSTANCE 0,300 100x60 of Main",
+   "/Swapped holds Back, Label, Icon",
+   "/Swapped/Back RECTANGLE 0,0 100x60",
+   "/Swapped/Label TEXT 10,20 40x20 \"Go\"",
+   "/Swapped/Icon INSTANCE 70,10 20x20 of Icon",
+   "/Swapped/Icon/Star dot RECTANGLE 2,2 10x10",
+   "/Stack FRAME 200,400 60x50",
+   "/Stack holds One, Two",
+   "/Stack/One RECTANGLE 0,0 60x20",
+   "/Stack/Two RECTANGLE 0,30 60x20",
+   "/P RECTANGLE 300,0 50x50",
+   "/Q RECTANGLE 600,0 50x50",
+   "/R RECTANGLE 600,500 50x50",
+   "/Plain CONNECTOR 0,0@ 0,0@",
+   "/Plain/Line 356,25 237.5x0",
+   "/Said CONNECTOR 0,0@ 0,0@",
+   "/Said/Line 625,56 0x437.5",
+   "/Said/Label centre 625,274.75 \"Yes\"",
+   "/Bent CONNECTOR 0,0@ 0,0@",
+   "/Bent/Line 325,56 300x437.5",
+   "/Kept CONNECTOR 0,0@ 0,0@ 200,200",
+   "/Kept/Line 325,56 300x437.5",
+   "/Loose CONNECTOR 420,420 520,450",
+   "/Loose/Line 420,420 100x30"
+  ],
+  "main": {
+   "edited": [
+    "+ /Copy/Back RECTANGLE 0,0 80x60",
+    "+ /Main/Back RECTANGLE 0,0 80x60",
+    "+ /Overridden/Back RECTANGLE 0,0 80x60",
+    "+ /Swapped/Back RECTANGLE 0,0 80x60",
+    "- /Copy/Back RECTANGLE 0,0 100x60",
+    "- /Main/Back RECTANGLE 0,0 100x60",
+    "- /Overridden/Back RECTANGLE 0,0 100x60",
+    "- /Swapped/Back RECTANGLE 0,0 100x60"
+   ],
+   "saved": [
+    "+ /Copy/Icon INSTANCE 70,10 20x20 of Star",
+    "+ /Overridden/Icon INSTANCE 70,10 20x20 of Star",
+    "+ /Swapped/Icon INSTANCE 70,10 20x20 of Star",
+    "- /Copy/Icon INSTANCE 70,10 20x20 of Icon",
+    "- /Overridden/Icon INSTANCE 70,10 20x20 of Icon",
+    "- /Swapped/Icon INSTANCE 70,10 20x20 of Icon"
+   ]
+  },
+  "label": {
+   "edited": [
+    "+ /Copy holds Back, Stop, Icon",
+    "+ /Copy/Stop TEXT 10,20 40x20 \"Stop\"",
+    "+ /Main holds Back, Stop, Icon",
+    "+ /Main/Stop TEXT 10,20 40x20 \"Stop\"",
+    "+ /Overridden holds Back, Stop, Icon",
+    "+ /Overridden/Stop TEXT 10,20 40x20 \"Mine\"",
+    "+ /Swapped holds Back, Stop, Icon",
+    "+ /Swapped/Stop TEXT 10,20 40x20 \"Stop\"",
+    "- /Copy holds Back, Label, Icon",
+    "- /Copy/Label TEXT 10,20 40x20 \"Go\"",
+    "- /Main holds Back, Label, Icon",
+    "- /Main/Label TEXT 10,20 40x20 \"Go\"",
+    "- /Overridden holds Back, Label, Icon",
+    "- /Overridden/Label TEXT 10,20 40x20 \"Mine\"",
+    "- /Swapped holds Back, Label, Icon",
+    "- /Swapped/Label TEXT 10,20 40x20 \"Go\""
+   ],
+   "saved": [
+    "+ /Copy/Icon INSTANCE 70,10 20x20 of Star",
+    "+ /Overridden/Icon INSTANCE 70,10 20x20 of Star",
+    "+ /Swapped/Icon INSTANCE 70,10 20x20 of Star",
+    "- /Copy/Icon INSTANCE 70,10 20x20 of Icon",
+    "- /Overridden/Icon INSTANCE 70,10 20x20 of Icon",
+    "- /Swapped/Icon INSTANCE 70,10 20x20 of Icon"
+   ]
+  },
+  "nested": {
+   "edited": [
+    "+ /Copy/Icon/Star dot RECTANGLE 2,2 16x10",
+    "+ /Main/Icon/Star dot RECTANGLE 2,2 16x10",
+    "+ /Overridden/Icon/Star dot RECTANGLE 2,2 16x10",
+    "+ /Star/Star dot RECTANGLE 2,2 16x10",
+    "+ /Swapped/Icon/Star dot RECTANGLE 2,2 16x10",
+    "- /Copy/Icon/Star dot RECTANGLE 2,2 10x10",
+    "- /Main/Icon/Star dot RECTANGLE 2,2 10x10",
+    "- /Overridden/Icon/Star dot RECTANGLE 2,2 10x10",
+    "- /Star/Star dot RECTANGLE 2,2 10x10",
+    "- /Swapped/Icon/Star dot RECTANGLE 2,2 10x10"
+   ],
+   "saved": [
+    "+ /Copy/Icon INSTANCE 70,10 20x20 of Star",
+    "+ /Overridden/Icon INSTANCE 70,10 20x20 of Star",
+    "+ /Swapped/Icon INSTANCE 70,10 20x20 of Star",
+    "- /Copy/Icon INSTANCE 70,10 20x20 of Icon",
+    "- /Overridden/Icon INSTANCE 70,10 20x20 of Icon",
+    "- /Swapped/Icon INSTANCE 70,10 20x20 of Icon"
+   ]
+  },
+  "added": {
+   "edited": [
+    "+ /Copy holds Back, Back, Label, Icon",
+    "+ /Copy/Back RECTANGLE 0,0 100x60",
+    "+ /Main holds Back, Back, Label, Icon",
+    "+ /Main/Back RECTANGLE 0,0 100x60",
+    "+ /Overridden holds Back, Back, Label, Icon",
+    "+ /Overridden/Back RECTANGLE 0,0 100x60",
+    "+ /Swapped holds Back, Back, Label, Icon",
+    "+ /Swapped/Back RECTANGLE 0,0 100x60",
+    "- /Copy holds Back, Label, Icon",
+    "- /Main holds Back, Label, Icon",
+    "- /Overridden holds Back, Label, Icon",
+    "- /Swapped holds Back, Label, Icon"
+   ],
+   "saved": [
+    "+ /Copy/Icon INSTANCE 70,10 20x20 of Star",
+    "+ /Overridden/Icon INSTANCE 70,10 20x20 of Star",
+    "+ /Swapped/Icon INSTANCE 70,10 20x20 of Star",
+    "- /Copy/Icon INSTANCE 70,10 20x20 of Icon",
+    "- /Overridden/Icon INSTANCE 70,10 20x20 of Icon",
+    "- /Swapped/Icon INSTANCE 70,10 20x20 of Icon"
+   ]
+  },
+  "gone": {
+   "edited": [
+    "+ /Copy holds Label, Icon",
+    "+ /Main holds Label, Icon",
+    "+ /Overridden holds Label, Icon",
+    "+ /Swapped holds Label, Icon",
+    "- /Copy holds Back, Label, Icon",
+    "- /Copy/Back RECTANGLE 0,0 100x60",
+    "- /Main holds Back, Label, Icon",
+    "- /Main/Back RECTANGLE 0,0 100x60",
+    "- /Overridden holds Back, Label, Icon",
+    "- /Overridden/Back RECTANGLE 0,0 100x60",
+    "- /Swapped holds Back, Label, Icon",
+    "- /Swapped/Back RECTANGLE 0,0 100x60"
+   ],
+   "saved": [
+    "+ /Copy/Icon INSTANCE 70,10 20x20 of Star",
+    "+ /Overridden/Icon INSTANCE 70,10 20x20 of Star",
+    "+ /Swapped/Icon INSTANCE 70,10 20x20 of Star",
+    "- /Copy/Icon INSTANCE 70,10 20x20 of Icon",
+    "- /Overridden/Icon INSTANCE 70,10 20x20 of Icon",
+    "- /Swapped/Icon INSTANCE 70,10 20x20 of Icon"
+   ]
+  },
+  "swap": {
+   "edited": [
+    "+ /Swapped holds Back, Label, Heart",
+    "+ /Swapped/Heart INSTANCE 70,10 20x20 of Heart",
+    "+ /Swapped/Heart/Heart dot RECTANGLE 4,4 12x12",
+    "- /Swapped holds Back, Label, Icon",
+    "- /Swapped/Icon INSTANCE 70,10 20x20 of Icon",
+    "- /Swapped/Icon/Star dot RECTANGLE 2,2 10x10"
+   ],
+   "saved": [
+    "+ /Copy/Icon INSTANCE 70,10 20x20 of Star",
+    "+ /Overridden/Icon INSTANCE 70,10 20x20 of Star",
+    "- /Copy/Icon INSTANCE 70,10 20x20 of Icon",
+    "- /Overridden/Icon INSTANCE 70,10 20x20 of Icon"
+   ]
+  },
+  "drag": {
+   "edited": [
+    "+ /Plain/Line 356,25 237.5x130",
+    "+ /Q RECTANGLE 600,130 50x50",
+    "+ /Said/Label centre 625,339.75 \"Yes\"",
+    "+ /Said/Line 625,186 0x307.5",
+    "- /Plain/Line 356,25 237.5x0",
+    "- /Q RECTANGLE 600,0 50x50",
+    "- /Said/Label centre 625,274.75 \"Yes\"",
+    "- /Said/Line 625,56 0x437.5"
+   ],
+   "saved": [
+    "+ /Copy/Icon INSTANCE 70,10 20x20 of Star",
+    "+ /Overridden/Icon INSTANCE 70,10 20x20 of Star",
+    "+ /Swapped/Icon INSTANCE 70,10 20x20 of Star",
+    "- /Copy/Icon INSTANCE 70,10 20x20 of Icon",
+    "- /Overridden/Icon INSTANCE 70,10 20x20 of Icon",
+    "- /Swapped/Icon INSTANCE 70,10 20x20 of Icon"
+   ]
+  },
+  "nudge": {
+   "edited": [
+    "+ /Bent/Line 325,56 360x437.5",
+    "+ /Kept/Line 325,56 360x437.5",
+    "+ /R RECTANGLE 660,500 50x50",
+    "+ /Said/Label centre 625,165.5 \"Yes\"",
+    "+ /Said/Line 625,56 60x437.5",
+    "- /Bent/Line 325,56 300x437.5",
+    "- /Kept/Line 325,56 300x437.5",
+    "- /R RECTANGLE 600,500 50x50",
+    "- /Said/Label centre 625,274.75 \"Yes\"",
+    "- /Said/Line 625,56 0x437.5"
+   ],
+   "saved": [
+    "+ /Copy/Icon INSTANCE 70,10 20x20 of Star",
+    "+ /Overridden/Icon INSTANCE 70,10 20x20 of Star",
+    "+ /Swapped/Icon INSTANCE 70,10 20x20 of Star",
+    "- /Copy/Icon INSTANCE 70,10 20x20 of Icon",
+    "- /Overridden/Icon INSTANCE 70,10 20x20 of Icon",
+    "- /Swapped/Icon INSTANCE 70,10 20x20 of Icon"
+   ]
+  },
+  "size": {
+   "edited": [
+    "+ /Bent/Line 396,25 229x468.5",
+    "+ /Kept CONNECTOR 0,0@ 0,0@ 129,213.5 179,427",
+    "+ /Kept/Line 396,25 229x468.5",
+    "+ /P RECTANGLE 300,0 90x50",
+    "+ /Plain/Line 396,25 197.5x0",
+    "- /Bent/Line 325,56 300x437.5",
+    "- /Kept CONNECTOR 0,0@ 0,0@ 200,200",
+    "- /Kept/Line 325,56 300x437.5",
+    "- /P RECTANGLE 300,0 50x50",
+    "- /Plain/Line 356,25 237.5x0"
+   ],
+   "saved": [
+    "+ /Copy/Icon INSTANCE 70,10 20x20 of Star",
+    "+ /Overridden/Icon INSTANCE 70,10 20x20 of Star",
+    "+ /Swapped/Icon INSTANCE 70,10 20x20 of Star",
+    "- /Copy/Icon INSTANCE 70,10 20x20 of Icon",
+    "- /Overridden/Icon INSTANCE 70,10 20x20 of Icon",
+    "- /Swapped/Icon INSTANCE 70,10 20x20 of Icon"
+   ]
+  },
+  "loose": {
+   "edited": [
+    "+ /Loose CONNECTOR 420,470 520,500",
+    "+ /Loose/Line 420,470 100x30",
+    "- /Loose CONNECTOR 420,420 520,450",
+    "- /Loose/Line 420,420 100x30"
+   ],
+   "saved": [
+    "+ /Copy/Icon INSTANCE 70,10 20x20 of Star",
+    "+ /Overridden/Icon INSTANCE 70,10 20x20 of Star",
+    "+ /Swapped/Icon INSTANCE 70,10 20x20 of Star",
+    "- /Copy/Icon INSTANCE 70,10 20x20 of Icon",
+    "- /Overridden/Icon INSTANCE 70,10 20x20 of Icon",
+    "- /Swapped/Icon INSTANCE 70,10 20x20 of Icon"
+   ]
+  },
+  "dragLoose": {
+   "edited": [
+    "+ /Loose CONNECTOR 460,450 560,480",
+    "+ /Loose/Line 460,450 100x30",
+    "- /Loose CONNECTOR 420,420 520,450",
+    "- /Loose/Line 420,420 100x30"
+   ],
+   "saved": [
+    "+ /Copy/Icon INSTANCE 70,10 20x20 of Star",
+    "+ /Overridden/Icon INSTANCE 70,10 20x20 of Star",
+    "+ /Swapped/Icon INSTANCE 70,10 20x20 of Star",
+    "- /Copy/Icon INSTANCE 70,10 20x20 of Icon",
+    "- /Overridden/Icon INSTANCE 70,10 20x20 of Icon",
+    "- /Swapped/Icon INSTANCE 70,10 20x20 of Icon"
+   ]
+  },
+  "align": {
+   "edited": [
+    "+ /Bent/Line 325,56 300x357.5",
+    "+ /Kept CONNECTOR 0,0@ 0,0@ 100,42 200,179 250,316",
+    "+ /Kept/Line 325,56 300x357.5",
+    "+ /R RECTANGLE 600,420 50x50",
+    "+ /Said/Label centre 625,234.75 \"Yes\"",
+    "+ /Said/Line 625,56 0x357.5",
+    "- /Bent/Line 325,56 300x437.5",
+    "- /Kept CONNECTOR 0,0@ 0,0@ 200,200",
+    "- /Kept/Line 325,56 300x437.5",
+    "- /R RECTANGLE 600,500 50x50",
+    "- /Said/Label centre 625,274.75 \"Yes\"",
+    "- /Said/Line 625,56 0x437.5"
+   ],
+   "saved": [
+    "+ /Copy/Icon INSTANCE 70,10 20x20 of Star",
+    "+ /Overridden/Icon INSTANCE 70,10 20x20 of Star",
+    "+ /Swapped/Icon INSTANCE 70,10 20x20 of Star",
+    "- /Copy/Icon INSTANCE 70,10 20x20 of Icon",
+    "- /Overridden/Icon INSTANCE 70,10 20x20 of Icon",
+    "- /Swapped/Icon INSTANCE 70,10 20x20 of Icon"
+   ]
+  },
+  "stack": {
+   "edited": [
+    "+ /Stack FRAME 200,400 60x80",
+    "+ /Stack holds One, One, Two",
+    "+ /Stack/One RECTANGLE 0,30 60x20",
+    "+ /Stack/Two RECTANGLE 0,60 60x20",
+    "- /Stack FRAME 200,400 60x50",
+    "- /Stack holds One, Two",
+    "- /Stack/Two RECTANGLE 0,30 60x20"
+   ],
+   "saved": [
+    "+ /Copy/Icon INSTANCE 70,10 20x20 of Star",
+    "+ /Overridden/Icon INSTANCE 70,10 20x20 of Star",
+    "+ /Swapped/Icon INSTANCE 70,10 20x20 of Star",
+    "- /Copy/Icon INSTANCE 70,10 20x20 of Icon",
+    "- /Overridden/Icon INSTANCE 70,10 20x20 of Icon",
+    "- /Swapped/Icon INSTANCE 70,10 20x20 of Icon"
+   ]
+  }
+ }
+}

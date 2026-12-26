@@ -1336,6 +1336,8 @@ thread_local! {
 /// Installs Slint's testing backend with the software renderer (once per process).
 fn init_testing_backend() -> Result<(), String> {
     use std::sync::LazyLock;
+    #[cfg(all(target_os = "linux", target_env = "gnu"))]
+    end::exit_as_the_app();
     static INIT: LazyLock<Result<(), String>> = LazyLock::new(|| {
         let options = i_slint_backend_testing::TestingBackendOptions {
             renderer_name: Some("software".into()),

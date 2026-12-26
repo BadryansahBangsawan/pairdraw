@@ -46,7 +46,9 @@ jobs:
           - { name: flows, path: rust/parity/flows/rs }
     steps:
       # The recordings are compared byte for byte.
-      - run: git config --global core.autocrlf false
+      - run: |
+          git config --global core.autocrlf false
+          git config --global core.longpaths true
 
       - uses: actions/checkout@v7
 
@@ -72,13 +74,20 @@ jobs:
           7z e -y '-oD:\bin' sccache.zip '*/sccache.exe'
           rm sccache.zip
           echo 'D:\bin' >> "$GITHUB_PATH"
+          # The headers of the runner's Visual Studio want a newer Clang than the runner's own.
+          curl -fsSL -o llvm.exe "https://github.com/llvm/llvm-project/releases/download/llvmorg-$LLVM/LLVM-$LLVM-win64.exe"
+          7z x -y '-oD:\llvm' llvm.exe bin lib/clang > llvm.log || { tail llvm.log; exit 1; }
+          rm llvm.exe llvm.log
+          echo 'LLVM_HOME=D:\llvm' >> "$GITHUB_ENV"
+          echo 'LIBCLANG_PATH=D:\llvm\bin' >> "$GITHUB_ENV"
+          /d/llvm/bin/clang-cl.exe --version
           (cd rust && (rustup show active-toolchain || rustup toolchain install) && cargo --version)
-          "/c/Program Files/LLVM/bin/clang-cl.exe" --version
           ninja --version
           python --version
           df -h
         env:
           V: v0.10.0
+          LLVM: 22.1.8
 
       - name: Skia's source
         id: skia

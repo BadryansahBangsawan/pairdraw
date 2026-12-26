@@ -57,7 +57,7 @@ jobs:
 
       - run: git lfs pull
 
-      - uses: actions/cache@v6
+      - uses: actions/cache/restore@v6
         with:
           path: D:\sccache
           key: native-windows-${{ matrix.name }}-${{ github.run_id }}-${{ github.run_attempt }}
@@ -69,7 +69,7 @@ jobs:
           curl -fsSL -o sccache.zip "$url"
           echo "$(curl -fsSL "$url.sha256" | cut -c1-64)  sccache.zip" | sha256sum -c
           mkdir -p /d/bin
-          unzip -jq sccache.zip '*/sccache.exe' -d /d/bin
+          7z e -y '-oD:\bin' sccache.zip '*/sccache.exe'
           rm sccache.zip
           echo 'D:\bin' >> "$GITHUB_PATH"
           vc="$("/c/Program Files (x86)/Microsoft Visual Studio/Installer/vswhere.exe" -latest -property installationPath)"
@@ -82,13 +82,22 @@ jobs:
         env:
           V: v0.10.0
 
-      - run: sh rust/tools/fetch-skia.sh
+      - name: Skia's source
+        id: skia
+        run: sh rust/tools/fetch-skia.sh
 
       - name: Clippy
         working-directory: ${{ matrix.path }}
         run: cargo clippy --locked --all-targets -- -D warnings
 
       - name: Tests
-        if: ${{ !cancelled() && matrix.name != 'flows' }}
+        if: ${{ !cancelled() && steps.skia.outcome == 'success' && matrix.name != 'flows' }}
         working-directory: ${{ matrix.path }}
         run: cargo $QUICK test --release --locked --no-fail-fast
+
+      # Also after a failure: the next run then has Skia at once.
+      - uses: actions/cache/save@v6
+        if: ${{ always() && steps.skia.outcome == 'success' }}
+        with:
+          path: D:\sccache
+          key: native-windows-${{ matrix.name }}-${{ github.run_id }}-${{ github.run_attempt }}

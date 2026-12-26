@@ -15,10 +15,10 @@ use fig_kiwi::canvas::parse_fig_buffer;
 use fig_kiwi::container::Kind;
 use fig_patch::{
     FigArchiveRecordInfo, FigEntryListPatch, FigEntryPatch, FigFileEntry, FigFilePayloadParts,
-    FigPatchedArchiveInput, FigRecordFieldPatch, FigRecordPatch, Guid as PatchGuid,
+    FigPatchedArchiveInput, FigRecordFieldPatch, FigRecordPatch, Guid as PatchGuid, RecordInfo,
     append_fig_record_bytes, encode_fig_file_payload, entry_path_key,
-    fig_archive_component_use_pages, fig_archive_record_info, fig_component_use_pages,
-    fig_record_bytes, patch_fig_archive, patch_fig_message, patch_fig_records, rename_fig_archive,
+    fig_archive_component_use_pages, fig_component_use_pages, fig_record_bytes, patch_fig_archive,
+    patch_fig_message, patch_fig_records, rename_fig_archive,
 };
 use fig_session::{Archive, Checkpoint, Populate, Session};
 use indexmap::{IndexMap, IndexSet};
@@ -1689,29 +1689,28 @@ pub fn open_session_with_fonts(
     bytes: &[u8],
     populate: Populate,
 ) -> R<(Session, FigArchiveRecordInfo, Vec<FontInput>)> {
-    let parsed = parse_fig_buffer(bytes, None).map_err(script_error)?;
-    let mut all_js_objects = Vec::with_capacity(parsed.canvas.node_changes.len());
+    let mut parsed = parse_fig_buffer(bytes, None).map_err(script_error)?;
+    // Each record goes as soon as its value is made: all of them in every form took 6.4 GB for a
+    // file of 57 MB.
+    let records = std::mem::take(&mut parsed.canvas.node_changes);
+    let mut info = RecordInfo::default();
     let mut resources = Vec::new();
-    let mut records_json = Vec::with_capacity(parsed.canvas.node_changes.len());
-    for record in &parsed.canvas.node_changes {
+    let mut records_json = Vec::with_capacity(records.len());
+    for record in records {
         let js = record.to_js();
+        drop(record);
         records_json.push(record_value(&js)?);
         if let JsValue::Object(o) = js {
-            let is_res = is_variable_type_str(o.get("type"));
-            if is_res {
-                resources.push(o.clone());
+            info.add(&o);
+            if is_variable_type_str(o.get("type")) {
+                resources.push(o);
             }
-            all_js_objects.push(o);
         }
     }
     let image_hashes: Vec<String> = parsed.images.iter().map(|(h, _)| h.clone()).collect();
-    let info = fig_archive_record_info(
-        &all_js_objects,
-        &resources,
-        parsed.canvas.blobs.len(),
-        &image_hashes,
-    )
-    .map_err(script_error)?;
+    let info = info
+        .finish(&resources, parsed.canvas.blobs.len(), image_hashes)
+        .map_err(script_error)?;
     let blobs = parsed
         .canvas
         .blobs

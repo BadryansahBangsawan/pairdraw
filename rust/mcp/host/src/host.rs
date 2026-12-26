@@ -1020,10 +1020,12 @@ fn init_from_checkpoint(
 }
 
 fn archive_of(bytes: &[u8]) -> Result<Archive, String> {
-    let parsed = parse_fig_buffer(bytes, None)?;
+    let mut parsed = parse_fig_buffer(bytes, None)?;
     let mut records = Vec::new();
-    for record in &parsed.canvas.node_changes {
+    // Each record goes as soon as its value is made.
+    for record in std::mem::take(&mut parsed.canvas.node_changes) {
         let encoded = pen::encode(&record.to_js());
+        drop(record);
         let mut reader = serde_json::Deserializer::from_str(&encoded);
         reader.disable_recursion_limit();
         let val =

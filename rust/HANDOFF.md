@@ -48,9 +48,14 @@ panel stands does not.
   - A test program of the desktop app takes 620 MB, all of them 41 GB.
 - **MCP.** The server offers 40 tools: the web app's 38, `ask_person` and `notes` (ADR-072). It tells the app when a
   client connects and leaves.
-- **The website's viewer.** `rust/site-viewer` (ADR-070) reads page by page; the app's
-  `open_session_with_info` reads the whole file and took 6.5 GB for `material3.fig` (57 MB) and 2.4 GB for a
-  1.2 MB file, which is open. The viewer was tried in Chromium only.
+- **The website's viewer.** `rust/site-viewer` (ADR-070) reads page by page. It was tried in Chromium
+  only.
+- **Opening a large `.fig`.** `open_session_with_fonts` reads every record at once. Measured on 2026-12-27
+  on the 16 GB Mac: `material3.fig` (57 MB, 87,237 records) 6 s and 3.6 GB at its peak (6.4 GB before the
+  records were read one at a time); `nuxtui.fig` (86 MB, 315,274 records) 140 s and 38.7 GB, mostly swap,
+  so it is not usable. TS keeps record headers and decodes a record when something reads it
+  (`fig-document/src/reader.rs` holds them whole); `Compiled::wholes` can do the same here, as the viewer
+  does. The blob table also takes 72 bytes for each byte (`{"$bytes": [..]}` as `serde_json::Value`).
 - **Known limits.** No client says how many steps it plans, so an agent shows the steps done, and
   outlines of layers that do not exist yet are not drawn. Nothing was tried with a real agent or in a
   real macOS window. With rulers on, the window buttons stay at their height while the tabs move 20 px

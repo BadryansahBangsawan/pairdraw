@@ -19,7 +19,7 @@ pub use fields::{
     is_unset_guid, patched_record, string_to_guid,
 };
 pub use merge::{
-    FigArchiveRecordInfo, FigPatchedArchiveInput, FigRecordPatch, FigUnreadVariable,
+    FigArchiveRecordInfo, FigPatchedArchiveInput, FigRecordPatch, FigUnreadVariable, RecordInfo,
     fig_archive_component_use_pages, fig_archive_record_info, fig_component_use_pages,
     patch_fig_archive, patch_fig_message, patch_fig_records,
 };

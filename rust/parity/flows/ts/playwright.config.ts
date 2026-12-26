@@ -23,6 +23,7 @@ export default defineConfig({
     viewport: { width: 1280, height: 800 },
     deviceScaleFactor: 2,
     colorScheme: 'dark',
+    timezoneId: 'Asia/Jayapura',
     testIdAttribute: 'data-test-id',
     actionTimeout: 10_000,
     storageState: flowStorageState(origin)

@@ -407,14 +407,14 @@ fn execute_step(
                 layer_names: true,
                 layer_ids: false,
             };
-            let utc_offset_minutes = Some(pairdraw_desktop::export::local_utc_offset_minutes());
             let options = pairdraw_desktop::export::ExportRequestOptions {
                 scale: scale.unwrap_or(1.0),
                 quality: None,
                 html,
                 solid_background: false,
                 pdf_clock_millis: Some(1_767_225_600_000),
-                pdf_utc_offset_minutes: utc_offset_minutes,
+                // The zone of the recordings (`timezoneId` in `ts/playwright.config.ts`), not this Mac's.
+                pdf_utc_offset_minutes: Some(9 * 60),
                 pdf_pinned_random: None,
                 pdf_random_seed: None,
                 pdf_random_lcg_seed: Some(1),

@@ -29,6 +29,7 @@ use crate::handles::{
     corner_radius_at_point, corner_radius_changes, move_cursor, point_count_at_point,
     screen_to_local, shape_handle_layout, star_ratio_at_point, transform_zone_at,
 };
+use crate::scale_drag::{self, ScaleDrag};
 use crate::world::{f64_field, is_generated_frame, kind_of};
 use scene_graph::matrix::invert;
 use scene_graph::matrix::map_point;
@@ -458,7 +459,7 @@ fn is_wide_sticky(g: &Graph, node: &SceneNode) -> bool {
     n(&node.width) > ((STICKY_SIZE + STICKY_WIDE_WIDTH) / 2.0) * scale
 }
 
-fn handle_from_name(name: &str) -> Option<Handle> {
+pub(crate) fn handle_from_name(name: &str) -> Option<Handle> {
     Some(match name {
         "nw" => Handle::Nw,
         "n" => Handle::N,
@@ -620,6 +621,7 @@ pub enum Handled {
     ImageCrop(Box<ImageCropDrag>),
     ConnectorEnd(Box<ConnectorEndDrag>),
     ConnectorLine(Box<ConnectorLineDrag>),
+    Scale(Box<ScaleDrag>),
 }
 
 impl Handled {
@@ -633,6 +635,7 @@ impl Handled {
             Handled::ImageCrop(_) => "image-crop",
             Handled::ConnectorEnd(_) => "connector-end",
             Handled::ConnectorLine(_) => "connector-line",
+            Handled::Scale(_) => "scale",
         }
     }
 
@@ -644,12 +647,13 @@ impl Handled {
                 | Handled::ImageCrop(_)
                 | Handled::ConnectorEnd(_)
                 | Handled::ConnectorLine(_)
+                | Handled::Scale(_)
         )
     }
 }
 
 fn editor_accepts_handles(editor: &Editor) -> bool {
-    editor.view.active_tool == "SELECT"
+    matches!(editor.view.active_tool, "SELECT" | "SCALE")
         && !editor.view.host.read_only
         && editor.e6.editing_text_id.is_none()
         && editor.pen_shape().is_none()
@@ -1083,7 +1087,7 @@ fn try_start_shape(
     g: &mut Graph,
     p: &Pointer,
 ) -> R<Option<ShapeHandleDrag>> {
-    if editor.state.selected_ids.len() != 1 {
+    if editor.view.active_tool != "SELECT" || editor.state.selected_ids.len() != 1 {
         return Ok(None);
     }
     let id = editor.state.selected_ids[0].clone();
@@ -1321,6 +1325,7 @@ pub fn update(
         }
         Handled::LineEnd(_) => editor.line_end_drag(g, p.cx, p.cy, p.shift, p.alt),
         Handled::Sticky(drag) => apply_sticky_scale(editor, g, drag, p.cx, p.cy),
+        Handled::Scale(drag) => scale_drag::update(drag, editor, g, p),
         Handled::Gradient(drag) => gradient_drag_update(editor, g, drag, p),
         Handled::ImageCrop(drag) => image_crop_drag_update(editor, g, drag, p),
         Handled::ConnectorEnd(drag) => {
@@ -1475,6 +1480,7 @@ pub fn commit(
     match handled {
         Handled::Shape(_) | Handled::AutoLayout(_) => editor.commit_preview(g),
         Handled::LineEnd(_) => editor.line_end_commit(g),
+        Handled::Scale(_) => editor.scale_commit(g),
         Handled::Gradient(_) | Handled::ImageCrop(_) => editor.commit_preview(g),
         Handled::ConnectorEnd(drag) => {
             editor.connector_endpoint_commit(g)?;
@@ -1513,6 +1519,7 @@ pub fn cancel(
     match handled {
         Handled::Shape(_) | Handled::AutoLayout(_) => editor.cancel_preview(g),
         Handled::LineEnd(_) => editor.line_end_cancel(g),
+        Handled::Scale(_) => editor.scale_cancel(g),
         Handled::Gradient(drag) => {
             editor.cancel_preview(g)?;
             editor.set_gradient_edit_stop(drag.original_stop);

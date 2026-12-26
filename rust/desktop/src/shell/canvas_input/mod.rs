@@ -326,7 +326,7 @@ impl Input {
         self.second_press = None;
         self.link = None;
         if pointer.button == 0
-            && editor.view.active_tool == "SELECT"
+            && matches!(editor.view.active_tool, "SELECT" | "SCALE")
             && !editor.view.host.read_only
             && self.gesture.node_edit.is_none()
             && let Some(title) = self.pressed_title(editor, graph, &pointer, titles)?

@@ -34,6 +34,7 @@ use crate::moving::{
     lock_to_axis, stays_in_auto_layout,
 };
 use crate::resize_drag::{self, ResizeState};
+use crate::scale_drag;
 use crate::snap::{js_round, snap_grid_step};
 use crate::vector_engine::{self, NodeEditState};
 use crate::vector_gesture::{self, Mods, VectorDrag};
@@ -795,16 +796,18 @@ impl Gesture {
 
     /// Where the pointer is, in canvas coordinates, while it drags a corner of the selection.
     pub fn held_corner(&self) -> Option<(f64, f64)> {
-        let Some(GestureDrag::Resize(drag)) = &self.drag else {
-            return None;
+        let handle = match &self.drag {
+            Some(GestureDrag::Resize(drag)) => drag.handle,
+            Some(GestureDrag::Handled(handled)) => match &**handled {
+                Handled::Scale(drag) => drag.handle,
+                _ => return None,
+            },
+            _ => return None,
         };
-        matches!(
-            drag.handle,
-            Handle::Nw | Handle::Ne | Handle::Se | Handle::Sw
-        )
-        .then_some(self.last_pointer)
-        .flatten()
-        .map(|pointer| (pointer.cx, pointer.cy))
+        matches!(handle, Handle::Nw | Handle::Ne | Handle::Se | Handle::Sw)
+            .then_some(self.last_pointer)
+            .flatten()
+            .map(|pointer| (pointer.cx, pointer.cy))
     }
 
     pub(crate) fn sync_connector_target(&mut self, editor: &Editor) {
@@ -915,7 +918,23 @@ impl Gesture {
             editor.set_transforming(false);
             return Ok(true);
         }
-        if editor.view.active_tool == "SELECT" && self.node_edit.is_some() {
+        if editor.view.active_tool == "SCALE" && p.button != 1 {
+            if let Some((drag, cursor)) = scale_drag::try_start(self, editor, g, &p)? {
+                editor.stop_viewport_tween(false);
+                self.drag = Some(GestureDrag::Handled(Box::new(Handled::Scale(Box::new(
+                    drag,
+                )))));
+                self.cursor = Some(cursor);
+                editor.set_transforming(false);
+                return Ok(true);
+            }
+            if scale_drag::on_selection_handle(self, editor, g, &p) {
+                return Ok(false);
+            }
+        }
+        // Away from the handles the Scale tool's press is the Move tool's (`tools/registry.ts`).
+        let selects = matches!(editor.view.active_tool, "SELECT" | "SCALE");
+        if selects && self.node_edit.is_some() {
             let mods = Mods {
                 shift: p.shift,
                 alt: p.alt,
@@ -930,28 +949,25 @@ impl Gesture {
             vector_gesture::pen_press(self, editor, g, p.cx, p.cy, p.alt)?;
             return Ok(false);
         }
-        if editor.view.active_tool == "SELECT" && editor.e6.editing_text_id.is_some() {
+        if selects && editor.e6.editing_text_id.is_some() {
             let handled = self.handle_text_edit_click(editor, g, p.cx, p.cy, p.shift)?;
             if handled {
                 editor.set_transforming(is_transforming_drag(self.drag_kind()));
                 return Ok(self.drag.is_some());
             }
         }
-        if editor.view.active_tool == "SELECT"
-            && let Some(handled) = handle_drags::try_start(self, editor, g, &p)?
-        {
+        if selects && let Some(handled) = handle_drags::try_start(self, editor, g, &p)? {
             self.drag = Some(GestureDrag::Handled(Box::new(handled)));
             editor.set_transforming(false);
             return Ok(true);
         }
-        let core_pointer = if editor.view.active_tool == "SELECT" && p.button == 2 {
+        let core_pointer = if selects && p.button == 2 {
             // The Select tool treats a right press as a left one (`handleSelectDown`).
             Pointer { button: 0, ..p }
         } else {
             p
         };
-        let suppress_handles =
-            editor.view.active_tool == "SELECT" && handle_drags::handles_suppressed(editor, g);
+        let suppress_handles = selects && handle_drags::handles_suppressed(editor, g);
         let mut started = false;
         if suppress_handles {
             // TS `tryStartHandleDrag` stops before the layer's resize and rotation handles.
@@ -1065,6 +1081,13 @@ impl Gesture {
                     .filter(|id| !editor.state.selected_ids.contains(id));
                 editor.set_overlay_id("setHoveredNode", hovered);
                 self.cursor = self.hover_cursor(editor, g, p);
+            }
+            if editor.view.active_tool == "SCALE" {
+                if let Some(cursor) = scale_drag::hover_cursor(self, editor, g, p) {
+                    self.cursor = Some(cursor);
+                } else if scale_drag::on_selection_handle(self, editor, g, p) {
+                    self.cursor = None;
+                }
             }
         }
         let alt_key = if refresh { self.alt_held } else { p.alt };
@@ -1960,7 +1983,7 @@ impl Gesture {
         }
     }
 
-    fn projected_node(&self, node: &SceneNode) -> SceneNode {
+    pub(crate) fn projected_node(&self, node: &SceneNode) -> SceneNode {
         let mut projected = node.clone();
         if let Some((id, angle)) = &self.canvas.rotation_preview
             && node.id.value() == Some(id)
@@ -1975,7 +1998,13 @@ impl Gesture {
         (m[0] * x + m[1] * y, m[3] * x + m[4] * y)
     }
 
-    fn local_point(&self, g: &Graph, node: &SceneNode, cx: f64, cy: f64) -> Option<(f64, f64)> {
+    pub(crate) fn local_point(
+        &self,
+        g: &Graph,
+        node: &SceneNode,
+        cx: f64,
+        cy: f64,
+    ) -> Option<(f64, f64)> {
         let m = g.world_matrix_of(&self.projected_node(node));
         invert(&m).map(|inverse| map_point(&inverse, cx, cy))
     }

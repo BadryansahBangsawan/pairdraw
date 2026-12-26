@@ -265,7 +265,14 @@ impl Input {
                 .gesture
                 .shape_handle_hover
                 .as_ref()
-                .is_some_and(|hover| hover.handle.is_some());
+                .is_some_and(|hover| hover.handle.is_some())
+            || (editor.view.active_tool == "SCALE"
+                && canvas_input::scale_drag::on_selection_handle(
+                    &self.gesture,
+                    editor,
+                    graph,
+                    pointer,
+                ));
         Ok((!ruler && !handle).then_some(title))
     }
 

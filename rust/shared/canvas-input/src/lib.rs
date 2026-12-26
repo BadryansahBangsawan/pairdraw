@@ -20,6 +20,7 @@ pub mod moving;
 pub mod paragraphs;
 pub mod pencil;
 pub mod resize_drag;
+pub mod scale_drag;
 pub mod snap;
 pub mod text_keys;
 pub mod vector_edit;

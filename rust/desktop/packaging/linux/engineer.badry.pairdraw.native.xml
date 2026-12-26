@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- The types desktop/tauri.conf.json names, those the native app can read. -->
+<mime-info xmlns="http://www.freedesktop.org/standards/shared-mime-info">
+	<mime-type type="application/x-figma">
+		<comment>Figma design file</comment>
+		<glob pattern="*.fig"/>
+	</mime-type>
+	<mime-type type="application/x-figjam">
+		<comment>FigJam board</comment>
+		<glob pattern="*.jam"/>
+	</mime-type>
+	<mime-type type="application/x-pencil-pen">
+		<comment>Pencil design file</comment>
+		<glob pattern="*.pen"/>
+	</mime-type>
+</mime-info>

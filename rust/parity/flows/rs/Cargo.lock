@@ -5879,6 +5879,7 @@ dependencies = [
  "wgpu",
  "windows",
  "wry",
+ "x11-dl",
  "x11rb",
 ]
 

@@ -10,6 +10,9 @@ use slint::BackendSelector;
 use slint::wgpu_30::{WGPUConfiguration, WGPUSettings, wgpu};
 use wgpu::{Backends, DeviceType};
 
+#[cfg(target_os = "linux")]
+mod opengl;
+
 /// The system's own interface, and OpenGL, which old cards and virtual machines may have alone.
 #[cfg(windows)]
 const PREFERRED: [Backends; 3] = [Backends::DX12, Backends::VULKAN, Backends::GL];
@@ -43,17 +46,18 @@ fn drivers(backends: Backends, settings: &WGPUSettings) -> Vec<DeviceType> {
         memory_budget_thresholds: settings.instance_memory_budget_thresholds,
         display: None,
     });
-    let mut listing = pin!(instance.enumerate_adapters(backends));
-    // Outside the web it is ready at once.
-    match listing
-        .as_mut()
-        .poll(&mut Context::from_waker(Waker::noop()))
-    {
-        Poll::Ready(adapters) => adapters
-            .iter()
-            .map(|adapter| adapter.get_info().device_type)
-            .collect(),
-        Poll::Pending => Vec::new(),
+    at_once(instance.enumerate_adapters(backends))
+        .unwrap_or_default()
+        .iter()
+        .map(|adapter| adapter.get_info().device_type)
+        .collect()
+}
+
+/// The answer of a question to wgpu; outside the web it is there at once.
+fn at_once<T>(asked: impl Future<Output = T>) -> Option<T> {
+    match pin!(asked).poll(&mut Context::from_waker(Waker::noop())) {
+        Poll::Ready(answer) => Some(answer),
+        Poll::Pending => None,
     }
 }
 
@@ -82,6 +86,12 @@ pub fn configure(selector: BackendSelector) -> BackendSelector {
         if !card {
             // SAFETY: the app has started no thread yet.
             unsafe { std::env::set_var(SLINT_TAKES_CPU, "1") };
+        }
+        #[cfg(target_os = "linux")]
+        if backends == Backends::GL
+            && let Some(opened) = opengl::configuration(&settings)
+        {
+            return selector.require_wgpu_30(opened);
         }
     }
     selector.require_wgpu_30(WGPUConfiguration::Automatic(settings))

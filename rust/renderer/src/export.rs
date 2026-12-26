@@ -122,7 +122,9 @@ pub fn render_to_surface(
         .ok_or_else(allocate_error)?;
     let info = ImageInfo::new(
         (columns, rows),
-        ColorType::RGBA8888,
+        // Skia's fast CPU path takes the system's own channel order only: RGBA on macOS and in
+        // CanvasKit, BGRA on Linux and Windows. With RGBA there, edges come out up to 3 levels off.
+        ColorType::N32,
         AlphaType::Premul,
         Some(document_space.to_skia()),
     );

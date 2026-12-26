@@ -488,7 +488,7 @@ pub fn render_shape(
                 (width * scale).ceil() as i32,
                 (height * scale).ceil() as i32,
             ),
-            skia_safe::ColorType::RGBA8888,
+            skia_safe::ColorType::N32,
             skia_safe::AlphaType::Premul,
             Some(crate::noise::sk_color_space(state.document_color_space)),
         );

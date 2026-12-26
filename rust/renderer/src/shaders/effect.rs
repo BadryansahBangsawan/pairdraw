@@ -96,7 +96,7 @@ fn draw_shader_effect_layer(
 
     let info = ImageInfo::new(
         (snapshot_w as i32, snapshot_h as i32),
-        ColorType::RGBA8888,
+        ColorType::N32,
         AlphaType::Premul,
         Some(surface_color_space(state.document_color_space)),
     );

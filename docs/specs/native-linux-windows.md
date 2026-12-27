@@ -380,6 +380,21 @@ Pictures on the same runner type, packages of `d1a6e26b`
 The longest pause while typing in 10,000 layers is the recovery copy, which the web app also writes from the thread of
 the window.
 
+### Windows after the repairs
+
+The package of `dbd7e2d7`, same runner type as in the baseline, drawn by WARP on the processor
+([run 52173993112](https://github.com/badryansahbangsawan/pairdraw/actions/runs/52173993112)). Median / worst of five.
+
+| File         | First page visible, ms | Own memory, MB | Saved, ms     | PNG, ms     | SVG, ms   | PDF, ms         |
+| ------------ | ---------------------- | -------------- | ------------- | ----------- | --------- | --------------- |
+| none (start) | 1,300 / 6,642          | 276 / 276      | —             | —           | —         | —               |
+| small        | 1,615 / 1,784          | 350 / 352      | 58 / 60       | 277 / 285   | 270 / 353 | 1,434 / 1,500   |
+| gold-preview | 6,051 / 6,148          | 452 / 460      | 206 / 208     | 967 / 1,072 | 379 / 588 | 2,479 / 3,490   |
+| material3    | 7,641 / 7,857          | 1,169 / 1,198  | 2,926 / 2,966 | 789 / 809   | 572 / 745 | 14,087 / 15,588 |
+
+`nuxtui.fig` and the web app were not measured on Windows. The times of pictures from this run are left out: the driver
+was behind, so they say when the app handed a picture over and not when it was drawn.
+
 ### macOS
 
 The package of `34499a74` on a GitHub runner, a virtual Apple M1 with 3 processors, 7.5 GB and Apple's own graphics

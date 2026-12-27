@@ -141,9 +141,13 @@ export component Menu inherits FloatingCard {
     rows := VerticalLayout {
         padding: Space.menu;
         spacing: Space.row;
-        for item[index] in root.items: Rectangle {
+        // A layout, so that the row's preferred width reaches the menu's.
+        for item[index] in root.items: VerticalLayout {
             height: item.separator ? 9px : 34px;
-            if item.separator: Line { x: 10px; width: parent.width - 20px; }
+            padding-left: item.separator ? 10px : 0px;
+            padding-right: item.separator ? 10px : 0px;
+            alignment: center;
+            if item.separator: Line { }
             if !item.separator: row := MenuRow {
                 text: item.text;
                 icon: item.icon;

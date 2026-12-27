@@ -1,0 +1,50 @@
+name: Prepare the native app's build on macOS
+description: Git LFS files, the tools, the build cache and Skia's source.
+inputs:
+  cache:
+    description: The name of this job's build cache.
+    required: true
+runs:
+  using: composite
+  steps:
+    - uses: actions/cache@v6
+      with:
+        path: .git/lfs
+        key: native-lfs-${{ hashFiles('.gitattributes') }}
+
+    - run: git lfs pull
+      shell: bash
+
+    - uses: actions/cache/restore@v6
+      with:
+        path: ${{ env.SCCACHE_DIR }}
+        key: native-macos-${{ inputs.cache }}-${{ github.run_id }}-${{ github.run_attempt }}
+        restore-keys: |
+          native-macos-${{ inputs.cache }}-
+          native-macos-
+
+    - name: Machine
+      shell: bash
+      run: |
+        sw_vers
+        sysctl -n machdep.cpu.brand_string hw.ncpu hw.memsize
+        df -h /
+
+    - name: Tools
+      shell: bash
+      run: |
+        name="sccache-$V-$(uname -m | sed s/arm64/aarch64/)-apple-darwin"
+        curl -fsSL -o "$RUNNER_TEMP/sccache.tar.gz" "https://github.com/mozilla/sccache/releases/download/$V/$name.tar.gz"
+        echo "$(curl -fsSL "https://github.com/mozilla/sccache/releases/download/$V/$name.tar.gz.sha256" | cut -c1-64)  $RUNNER_TEMP/sccache.tar.gz" | shasum -a 256 -c
+        mkdir -p "$RUNNER_TEMP/bin"
+        tar xzf "$RUNNER_TEMP/sccache.tar.gz" -C "$RUNNER_TEMP/bin" --strip-components 1
+        echo "$RUNNER_TEMP/bin" >> "$GITHUB_PATH"
+        which ninja || brew install -q ninja
+        (cd rust && (rustup show active-toolchain || rustup toolchain install) && cargo --version)
+        echo 'RUSTC_WRAPPER=sccache' >> "$GITHUB_ENV"
+      env:
+        V: v0.10.0
+
+    - name: Skia's source
+      shell: bash
+      run: sh rust/tools/fetch-skia.sh

@@ -1,0 +1,80 @@
+name: Native app on macOS
+
+# The tests of the native app and its flows on GitHub's Mac, beside what the owner runs on their own. The recordings
+# were made on a Mac, so nothing is accepted here: every test and all 53 flows have to pass as they are.
+on:
+  push:
+    branches: [native/linux-windows]
+    paths:
+      - 'rust/**'
+      - '!rust/parity/window/**'
+      - .github/workflows/native-macos.yml
+      - .github/actions/native-macos/**
+
+permissions:
+  contents: read
+
+concurrency:
+  group: native-macos-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  CARGO_TARGET_DIR: /Users/runner/t
+  CARGO_INCREMENTAL: '0'
+  CARGO_BUILD_JOBS: '2'
+  CARGO_TERM_COLOR: never
+  SCCACHE_DIR: /Users/runner/sccache
+  # Together with the caches of Linux and Windows below the 10 GB a repository gets.
+  SCCACHE_CACHE_SIZE: 450M
+  SCCACHE_IDLE_TIMEOUT: 0
+  SKIA_GN_ARGS: cc_wrapper="sccache"
+  # The interface and its crate unoptimized, as in rust/tools/cargo-dev.sh: the runner has 7 GB of memory.
+  QUICK: >-
+    --config profile.release.package.pairdraw-desktop.opt-level=0
+    --config profile.release.package.pairdraw-desktop-ui.opt-level=0
+    --config profile.release.package.pairdraw-desktop-ui.codegen-units=1
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  macos:
+    name: ${{ matrix.name }} (macos)
+    runs-on: macos-15
+    timeout-minutes: 350
+    strategy:
+      fail-fast: false
+      matrix:
+        name: [mcp, desktop, flows]
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: ./.github/actions/native-macos
+        id: ready
+        with:
+          cache: ${{ matrix.name }}
+
+      - name: Tests
+        if: matrix.name != 'flows'
+        working-directory: rust/${{ matrix.name }}
+        run: cargo $QUICK test --release --locked --no-fail-fast
+
+      - name: Flows
+        if: matrix.name == 'flows'
+        run: |
+          (cd rust/parity/flows/rs && cargo $QUICK build --release --locked)
+          "$CARGO_TARGET_DIR/release/pairdraw-flows-rs" --out "$RUNNER_TEMP/flows"
+
+      - name: Room and cache
+        if: ${{ always() && steps.ready.outcome == 'success' }}
+        run: |
+          sccache --show-stats
+          df -h /
+          sysctl vm.swapusage
+
+      - uses: actions/cache/save@v6
+        if: ${{ always() && steps.ready.outcome == 'success' }}
+        with:
+          path: ${{ env.SCCACHE_DIR }}
+          key: native-macos-${{ matrix.name }}-${{ github.run_id }}-${{ github.run_attempt }}

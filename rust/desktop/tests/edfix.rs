@@ -1181,7 +1181,10 @@ fn knob_after_a_press() -> (f32, f32) {
 /// Second review 8: with animations off nothing slides.
 fn animations_off_stops_every_animation() {
     open("motion");
+    // Whatever the machine of this test asks for.
+    shell().borrow().set_less_motion(false);
     shell().borrow_mut().open_settings();
+    shell().borrow_mut().refresh_settings();
     shell().borrow_mut().show_settings_page(SettingsPage::Fonts);
     wait(200);
     let (at_once, rest) = knob_after_a_press();

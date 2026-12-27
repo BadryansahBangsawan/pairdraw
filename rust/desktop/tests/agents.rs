@@ -39,12 +39,10 @@ impl Desk {
         set_clock(Some(1000.0));
         open_headless_session(None, 1440.0, 900.0, AppTheme::Light, LocalStorage::memory())
             .expect("open");
-        assert!(
-            headless_shell()
-                .expect("shell")
-                .borrow_mut()
-                .dispatch("new")
-        );
+        let shell = headless_shell().expect("shell");
+        // Whatever the machine of this test asks for.
+        shell.borrow().set_less_motion(false);
+        assert!(shell.borrow_mut().dispatch("new"));
         window().set_show_actions(true);
         mock_elapsed_time(Duration::from_millis(20));
         Desk {

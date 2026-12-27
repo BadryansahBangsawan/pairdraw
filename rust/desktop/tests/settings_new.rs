@@ -271,6 +271,9 @@ fn look_and_language() {
     reset("Accent color");
     assert_eq!(accent(), before);
 
+    // Whatever the machine of this test asks for.
+    shell().borrow().set_less_motion(false);
+    shell().borrow_mut().refresh_settings();
     let motion = || window().global::<pairdraw_desktop::Theme>().get_motion();
     assert!(motion() > 0.0);
     use_control("Less", AccessibleRole::RadioButton);

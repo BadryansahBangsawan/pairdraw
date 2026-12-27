@@ -174,6 +174,9 @@ pub fn solid_stroke(color: Color, weight: f64, align: SceneNodeStrokeAlign) -> S
         vertical_alignment: Field::Absent,
         visible: true,
         weight,
+        key_order: KeyOrder(vec![
+            "type", "color", "weight", "opacity", "visible", "align",
+        ]),
     }
 }
 

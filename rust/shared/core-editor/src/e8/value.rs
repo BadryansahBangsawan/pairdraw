@@ -5,7 +5,7 @@
 use js_json::Json;
 use scene_graph::types::{
     CharacterStyleOverride, Effect, Fill, FontFeature, GradientStop, JsString, NodePatch,
-    SceneNode, Slot, StyleRun, TextBoundVariablesEntry, decode_node_patch, encode_node,
+    SceneNode, Slot, Stroke, StyleRun, TextBoundVariablesEntry, decode_node_patch, encode_node,
 };
 use sg_script::encode::{UNDEFINED, enc_num, enc_units};
 
@@ -583,6 +583,30 @@ fn order_gradient_stop(value: V, stop: &GradientStop) -> V {
 
 fn order_fill(value: V, fill: &Fill) -> V {
     let value = reorder(value, &static_order(&fill.key_order.0, &FILL_ORDER));
+    order_paint_members(value, fill.gradient_stops.value())
+}
+
+/// A stroke is its paint, then the keys of its line.
+fn order_stroke(value: V, stroke: &Stroke) -> V {
+    let mut order = FILL_ORDER.to_vec();
+    order.extend(["weight", "align", "cap", "join", "dashPattern"]);
+    let value = reorder(value, &static_order(&stroke.key_order.0, &order));
+    order_paint_members(value, stroke.gradient_stops.value())
+}
+
+fn order_strokes(value: V, strokes: Option<&[Stroke]>) -> V {
+    let V::Arr(mut items) = value else {
+        return value;
+    };
+    for (item, stroke) in items.iter_mut().zip(strokes.unwrap_or_default()) {
+        let inner = std::mem::replace(item, V::Undef);
+        *item = order_stroke(inner, stroke);
+    }
+    V::Arr(items)
+}
+
+/// The objects a fill's or a stroke's paint holds, in their own orders.
+fn order_paint_members(value: V, stops: Option<&Vec<GradientStop>>) -> V {
     let V::Obj(mut fields) = value else {
         return value;
     };
@@ -594,7 +618,7 @@ fn order_fill(value: V, fill: &Fill) -> V {
                 *slot = order_color_object(inner);
             }
             "gradientStops" => {
-                if let (V::Arr(items), Some(stops)) = (&mut *slot, fill.gradient_stops.value()) {
+                if let (V::Arr(items), Some(stops)) = (&mut *slot, stops) {
                     for (item, stop) in items.iter_mut().zip(stops.iter()) {
                         let inner = std::mem::replace(item, V::Undef);
                         *item = order_gradient_stop(inner, stop);
@@ -827,6 +851,10 @@ fn order_node_value(value: &mut V, node: &SceneNode) {
                 let inner = std::mem::replace(slot, V::Undef);
                 *slot = order_fill_list(inner, node.fills.value().map(Vec::as_slice));
             }
+            "strokes" => {
+                let inner = std::mem::replace(slot, V::Undef);
+                *slot = order_strokes(inner, node.strokes.value().map(Vec::as_slice));
+            }
             "textDecorationFills" => {
                 let inner = std::mem::replace(slot, V::Undef);
                 *slot =
@@ -893,6 +921,11 @@ pub fn from_patch(patch: &NodePatch) -> V {
             scene_graph::types::NodeField::Fills(Slot::Value(fills)) => {
                 transform_field(&mut value, "fills", |v| {
                     order_fill_list(v, Some(fills.as_slice()))
+                });
+            }
+            scene_graph::types::NodeField::Strokes(Slot::Value(strokes)) => {
+                transform_field(&mut value, "strokes", |v| {
+                    order_strokes(v, Some(strokes.as_slice()))
                 });
             }
             scene_graph::types::NodeField::Textdecorationfills(Slot::Value(fills)) => {

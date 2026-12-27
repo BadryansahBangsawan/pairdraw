@@ -792,6 +792,7 @@ fn stroke_from_fill(fill: &Fill) -> Stroke {
         vertical_alignment: fill.vertical_alignment.clone(),
         visible: fill.visible,
         weight: 0.0,
+        key_order: fill.key_order.clone(),
     }
 }
 

@@ -5955,6 +5955,8 @@ pub struct Stroke {
     pub vertical_alignment: Field<PatternAlignment>,
     pub visible: bool,
     pub weight: f64,
+    /// The order its keys were stored in.
+    pub key_order: KeyOrder,
 }
 
 fn decode_stroke(v: Val, p: &Path<'_>, desc: &str) -> Result<Stroke, String> {
@@ -5992,10 +5994,12 @@ fn decode_stroke(v: Val, p: &Path<'_>, desc: &str) -> Result<Stroke, String> {
     let mut f_vertical_alignment = Field::Absent;
     let mut f_visible = None;
     let mut f_weight = None;
+    let mut key_order = KeyOrder::default();
     for (key, value) in entries {
         let at = Path::Member(p, &key);
         match key_text(&key).as_deref() {
             Some("align") => {
+                key_order.saw("align");
                 f_align = Some(dec_enum::<SceneNodeStrokeAlign>(
                     value,
                     &at,
@@ -6003,66 +6007,130 @@ fn decode_stroke(v: Val, p: &Path<'_>, desc: &str) -> Result<Stroke, String> {
                 )?)
             }
             Some("blendMode") => {
+                key_order.saw("blendMode");
                 f_blend_mode = dec_field(value, &at, "BlendMode", dec_enum::<BlendMode>)?
             }
-            Some("cap") => f_cap = dec_field(value, &at, "StrokeCap", dec_enum::<StrokeCap>)?,
-            Some("color") => f_color = Some(decode_color(value, &at, "Color")?),
+            Some("cap") => {
+                key_order.saw("cap");
+                f_cap = dec_field(value, &at, "StrokeCap", dec_enum::<StrokeCap>)?
+            }
+            Some("color") => {
+                key_order.saw("color");
+                f_color = Some(decode_color(value, &at, "Color")?)
+            }
             Some("customEffectId") => {
+                key_order.saw("customEffectId");
                 f_custom_effect_id = dec_field(value, &at, "string", dec_str)?
             }
-            Some("dashPattern") => f_dash_pattern = dec_field(value, &at, "number[]", d_vec_num)?,
-            Some("density") => f_density = dec_field(value, &at, "number", dec_num)?,
+            Some("dashPattern") => {
+                key_order.saw("dashPattern");
+                f_dash_pattern = dec_field(value, &at, "number[]", d_vec_num)?
+            }
+            Some("density") => {
+                key_order.saw("density");
+                f_density = dec_field(value, &at, "number", dec_num)?
+            }
             Some("filters") => {
+                key_order.saw("filters");
                 f_filters = dec_field(value, &at, "ImageFilters", decode_image_filters)?
             }
             Some("gradientStops") => {
+                key_order.saw("gradientStops");
                 f_gradient_stops = dec_field(value, &at, "GradientStop[]", d_vec_gradient_stop)?
             }
             Some("gradientTransform") => {
+                key_order.saw("gradientTransform");
                 f_gradient_transform = dec_field(value, &at, "Matrix", decode_matrix)?
             }
             Some("horizontalAlignment") => {
+                key_order.saw("horizontalAlignment");
                 f_horizontal_alignment =
                     dec_field(value, &at, "PatternAlignment", dec_enum::<PatternAlignment>)?
             }
-            Some("imageHash") => f_image_hash = dec_field(value, &at, "string", dec_str)?,
-            Some("imageRotation") => f_image_rotation = dec_field(value, &at, "number", dec_num)?,
+            Some("imageHash") => {
+                key_order.saw("imageHash");
+                f_image_hash = dec_field(value, &at, "string", dec_str)?
+            }
+            Some("imageRotation") => {
+                key_order.saw("imageRotation");
+                f_image_rotation = dec_field(value, &at, "number", dec_num)?
+            }
             Some("imageScaleMode") => {
+                key_order.saw("imageScaleMode");
                 f_image_scale_mode =
                     dec_field(value, &at, "ImageScaleMode", dec_enum::<ImageScaleMode>)?
             }
             Some("imageTransform") => {
+                key_order.saw("imageTransform");
                 f_image_transform = dec_field(value, &at, "Matrix", decode_matrix)?
             }
-            Some("join") => f_join = dec_field(value, &at, "StrokeJoin", dec_enum::<StrokeJoin>)?,
-            Some("meshColumns") => f_mesh_columns = dec_field(value, &at, "number", dec_num)?,
+            Some("join") => {
+                key_order.saw("join");
+                f_join = dec_field(value, &at, "StrokeJoin", dec_enum::<StrokeJoin>)?
+            }
+            Some("meshColumns") => {
+                key_order.saw("meshColumns");
+                f_mesh_columns = dec_field(value, &at, "number", dec_num)?
+            }
             Some("meshPoints") => {
+                key_order.saw("meshPoints");
                 f_mesh_points =
                     dec_field(value, &at, "MeshGradientPoint[]", d_vec_mesh_gradient_point)?
             }
-            Some("meshRows") => f_mesh_rows = dec_field(value, &at, "number", dec_num)?,
-            Some("noiseSize") => f_noise_size = dec_field(value, &at, "Vector", decode_vector)?,
+            Some("meshRows") => {
+                key_order.saw("meshRows");
+                f_mesh_rows = dec_field(value, &at, "number", dec_num)?
+            }
+            Some("noiseSize") => {
+                key_order.saw("noiseSize");
+                f_noise_size = dec_field(value, &at, "Vector", decode_vector)?
+            }
             Some("noiseType") => {
+                key_order.saw("noiseType");
                 f_noise_type = dec_field(value, &at, "NoiseType", dec_enum::<NoiseType>)?
             }
-            Some("opacity") => f_opacity = Some(dec_num(value, &at, "number")?),
+            Some("opacity") => {
+                key_order.saw("opacity");
+                f_opacity = Some(dec_num(value, &at, "number")?)
+            }
             Some("patternSpacing") => {
+                key_order.saw("patternSpacing");
                 f_pattern_spacing = dec_field(value, &at, "Vector", decode_vector)?
             }
             Some("patternTileType") => {
+                key_order.saw("patternTileType");
                 f_pattern_tile_type =
                     dec_field(value, &at, "PatternTileType", dec_enum::<PatternTileType>)?
             }
-            Some("scale") => f_scale = dec_field(value, &at, "number", dec_num)?,
-            Some("sourceNodeId") => f_source_node_id = dec_field(value, &at, "string", dec_str)?,
-            Some("spacing") => f_spacing = dec_field(value, &at, "number", dec_num)?,
-            Some("type") => f_type_ = Some(dec_enum::<FillType>(value, &at, "FillType")?),
+            Some("scale") => {
+                key_order.saw("scale");
+                f_scale = dec_field(value, &at, "number", dec_num)?
+            }
+            Some("sourceNodeId") => {
+                key_order.saw("sourceNodeId");
+                f_source_node_id = dec_field(value, &at, "string", dec_str)?
+            }
+            Some("spacing") => {
+                key_order.saw("spacing");
+                f_spacing = dec_field(value, &at, "number", dec_num)?
+            }
+            Some("type") => {
+                key_order.saw("type");
+                f_type_ = Some(dec_enum::<FillType>(value, &at, "FillType")?)
+            }
             Some("verticalAlignment") => {
+                key_order.saw("verticalAlignment");
                 f_vertical_alignment =
                     dec_field(value, &at, "PatternAlignment", dec_enum::<PatternAlignment>)?
             }
-            Some("visible") => f_visible = Some(dec_bool(value, &at, "boolean")?),
-            Some("weight") => f_weight = Some(dec_num(value, &at, "number")?),
+            Some("visible") => {
+                key_order.saw("visible");
+                f_visible = Some(dec_bool(value, &at, "boolean")?)
+            }
+            Some("weight") => {
+                key_order.saw("weight");
+                f_weight = Some(dec_num(value, &at, "number")?)
+            }
             _ => return Err(unknown_field(&at)),
         }
     }
@@ -6104,6 +6172,7 @@ fn decode_stroke(v: Val, p: &Path<'_>, desc: &str) -> Result<Stroke, String> {
         vertical_alignment: f_vertical_alignment,
         visible: f_visible,
         weight: f_weight,
+        key_order,
     })
 }
 

@@ -164,6 +164,7 @@ pub(super) fn stroke_with(stroke: &Stroke, paint: &Fill) -> Stroke {
         type_: p.type_,
         vertical_alignment: p.vertical_alignment,
         visible: p.visible,
+        key_order: p.key_order,
     }
 }
 

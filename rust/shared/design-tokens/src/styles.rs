@@ -5,7 +5,7 @@ use std::collections::HashMap;
 
 use scene_graph::types::SceneNode;
 use scene_graph::types::{
-    BlendMode, Effect, ShadowEffect, SharedStyleType, TextLength, TextLengthUnit,
+    BlendMode, Effect, KeyOrder, ShadowEffect, SharedStyleType, TextLength, TextLengthUnit,
 };
 use serde_json::{Map, Value, json};
 
@@ -149,8 +149,8 @@ fn typography_token(
             "fontWeight": node.font_weight.value().cloned().unwrap_or(400.0),
             "italic": node.italic.value().cloned().unwrap_or(false),
             "fontSize": node.font_size.value().cloned().unwrap_or(0.0),
-            "lineHeight": node.line_height.value().cloned().flatten().map(|l| json!({"unit": unit_name(&l.unit), "value": l.value})),
-            "letterSpacing": node.letter_spacing.value().cloned().map(|l| json!({"unit": unit_name(&l.unit), "value": l.value})),
+            "lineHeight": node.line_height.value().cloned().flatten().map(|l| stored_length(&l, &node.text_length_orders.line_height)),
+            "letterSpacing": node.letter_spacing.value().map(|l| stored_length(l, &node.text_length_orders.letter_spacing)),
             "textDecoration": node.text_decoration.value().map(|t| format!("{t:?}").to_uppercase()),
             "textCase": node.text_case.value().map(|t| format!("{t:?}").to_uppercase()),
         }),
@@ -162,6 +162,18 @@ fn typography_token(
     }
     let extensions = json!({ PAIRDRAW_EXTENSION: pairdraw });
     json!({ "$type": "typography", "$value": typography_value(node, &bound), "$extensions": extensions })
+}
+
+/// A text length as the node holds it, its keys in the order they were stored in.
+fn stored_length(length: &TextLength, order: &KeyOrder) -> Value {
+    let unit = ("unit".to_owned(), Value::from(unit_name(&length.unit)));
+    let value = ("value".to_owned(), json!(length.value));
+    let members = if order.0.first() == Some(&"unit") {
+        [unit, value]
+    } else {
+        [value, unit]
+    };
+    Value::Object(members.into_iter().collect())
 }
 
 fn unit_name(unit: &TextLengthUnit) -> &'static str {

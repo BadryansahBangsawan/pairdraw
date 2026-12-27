@@ -302,6 +302,7 @@ const LENGTH_ORDER_TYPES = new Set([ROOT, 'CharacterStyleOverride'])
 const STORED_ORDER = new Set([
   'VectorRegion',
   'Fill',
+  'Stroke',
   'GradientStop',
   'FontFeature',
   'CharacterStyleOverride',

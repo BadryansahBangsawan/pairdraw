@@ -651,3 +651,20 @@ fn lines_of_different_heights_are_drawn_where_they_are_placed() {
     let layout = host.layout(&node, &options).expect("the text lays out");
     assert_eq!(ink_bands(&layout), vec![(10, 55), (60, 86), (94, 114)]);
 }
+
+#[test]
+fn a_dropped_thread_state_lets_its_measurer_go() {
+    struct Probe;
+    impl core_text::measure::TextMeasurer for Probe {
+        fn measure(&self, _: &SceneNode, _: Option<f64>) -> Option<core_text::measure::TextSize> {
+            None
+        }
+    }
+    let measurer: Rc<dyn core_text::measure::TextMeasurer> = Rc::new(Probe);
+    let held = Rc::downgrade(&measurer);
+    drop(SharedState {
+        host: None,
+        guard: Some(core_text::measure::install(measurer)),
+    });
+    assert!(held.upgrade().is_none());
+}

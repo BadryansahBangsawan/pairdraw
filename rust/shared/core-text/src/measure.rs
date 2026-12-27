@@ -67,7 +67,9 @@ pub struct Installed {
 
 impl Drop for Installed {
     fn drop(&mut self) {
-        INSTALLED.with(|list| {
+        // At the end of a thread the list may be gone, and its share of the measurer with it. The
+        // guard's own share still goes: a guard that is forgotten keeps a whole font host.
+        let _ = INSTALLED.try_with(|list| {
             let mut list = list.borrow_mut();
             if let Some(index) = list.iter().rposition(|m| Rc::ptr_eq(m, &self.measurer)) {
                 list.remove(index);

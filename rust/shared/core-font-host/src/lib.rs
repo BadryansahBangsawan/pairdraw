@@ -484,15 +484,6 @@ impl SharedState {
     }
 }
 
-impl Drop for SharedState {
-    fn drop(&mut self) {
-        if let Some(guard) = self.guard.take() {
-            // On thread exit the measurer's thread local may already be gone; never touch it.
-            std::mem::forget(guard);
-        }
-    }
-}
-
 thread_local! {
     /// The measuring host this thread installed (`measureTextHeadlessly`), with its guard.
     static SHARED: std::cell::RefCell<SharedState> =

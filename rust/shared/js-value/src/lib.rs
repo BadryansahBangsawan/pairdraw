@@ -75,7 +75,9 @@ pub trait Key {
 
 impl Key for str {
     fn is_key(&self, units: &[u16]) -> bool {
-        self.encode_utf16().eq(units.iter().copied())
+        // UTF-8 takes one to three bytes for a UTF-16 unit.
+        (units.len()..=units.len() * 3).contains(&self.len())
+            && self.encode_utf16().eq(units.iter().copied())
     }
     fn to_units(&self) -> Vec<u16> {
         units(self)

@@ -28,6 +28,8 @@ struct CDef {
     name: String,
     kind: Kind,
     fields: Vec<CField>,
+    /// The place of each field by the UTF-16 units of its name, unless two share one.
+    places: Option<HashMap<Vec<u16>, usize>>,
     /// An enum's values by member name.
     values: HashMap<String, u32>,
 }
@@ -165,9 +167,15 @@ impl Encoder {
                     ty,
                 });
             }
+            let places: HashMap<Vec<u16>, usize> = fields
+                .iter()
+                .enumerate()
+                .map(|(place, field)| (js_value::units(&field.name), place))
+                .collect();
             defs.push(CDef {
                 name: definition.name.clone(),
                 kind,
+                places: Some(places).filter(|places| places.len() == fields.len()),
                 fields,
                 values,
             });
@@ -193,6 +201,24 @@ impl Encoder {
             JsValue::Object(object) => Some(object),
             _ => None,
         };
+        // A node's message has hundreds of fields and an object a few of them, so the object's own
+        // keys are looked up instead of every field.
+        if is_message && let Some(places) = &target.places {
+            let mut present: Vec<(usize, &JsValue)> = object
+                .into_iter()
+                .flat_map(JsObject::iter)
+                .filter(|(_, value)| !matches!(value, JsValue::Undefined | JsValue::Null))
+                .filter_map(|(key, value)| Some((*places.get(key)?, value)))
+                .collect();
+            present.sort_unstable_by_key(|(place, _)| *place);
+            for (place, value) in present {
+                let field = &target.fields[place];
+                push_var_uint(out, field.id);
+                self.write(field, value, out)?;
+            }
+            out.push(0);
+            return Ok(());
+        }
         for field in &target.fields {
             let value = object.and_then(|o| o.get(field.name.as_str()));
             match value {

@@ -7,7 +7,20 @@
       "run": "stable.py --only hours --minutes 120",
       "minutes": 170,
       "files": true
+    },
+    {
+      "name": "killed",
+      "run": "stable.py --only kill",
+      "minutes": 90,
+      "files": true
     }
   ],
-  "macos": []
+  "macos": [
+    {
+      "name": "measured",
+      "run": "measure.py --only start,files,frames",
+      "minutes": 180,
+      "files": true
+    }
+  ]
 }

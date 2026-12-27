@@ -100,9 +100,10 @@ def killed_file(program, options, folder, file):
     took = took[0]
     print(f"{file.name}: a save takes {1000 * took:.0f} ms", flush=True)
     before, kept, renewed, cut = "Round w2", 0, 0, 0
+    # The file changes near `edge`, which follows what the kills find: most of them fall while it is written.
+    edge, chance = took, random.Random(1)
     for number in range(options.rounds):
-        # The moments spread evenly over the save and a little past its end.
-        moment = 1.5 * took * ((number * 7) % options.rounds) / options.rounds
+        moment = edge * chance.uniform(0.6, 1.4)
         name = f"Round {number}"
         with App(program, file, home=folder) as app:
             app.quiet(0.5, limit=180)
@@ -131,14 +132,17 @@ def killed_file(program, options, folder, file):
             saving.join()
         if file.read_bytes() == old:
             kept += 1
+            edge = max(edge, moment) * 1.05
         else:
             renewed += 1
+            edge = min(edge, moment) * 0.95
     with App(program, file, home=folder) as app:
         app.quiet(0.5, limit=180)
         last = mark(app, document_of(app, file))
     good = last in (before, f"Round {options.rounds - 1}")
     check(f"{file.name}: whole after {options.rounds} kills", good, f"{before} became {last}")
-    print(f"     {cut} kills before the answer; {kept} times the old version stayed, {renewed} times the new one was there")
+    print(f"     {cut} kills before the answer; {kept} times the old version stayed, {renewed} times the new one was there; "
+          f"it changes about {1000 * edge:.0f} ms after the call")
     check(f"{file.name}: kills hit both sides of the save", kept > 0 and renewed > 0, f"{kept} and {renewed}")
     beside = sorted(one.name for one in file.parent.iterdir() if one != file)
     check(f"{file.name}: nothing is left beside it", not beside, ", ".join(beside[:6]))
@@ -349,6 +353,8 @@ def one_round(app, folder, number):
     for step in range(8):
         desk.wheel(1 if step % 4 < 2 else -1)
     desk.hold("ctrl", False)
+    # An undo that still waits its turn would take back what the agent draws.
+    app.quiet(0.3)
     drawn = app.tool("render", jsx='<Frame name="Card" w={200} flex="col" p={12} gap={8} bg="#fff"><Text>Title</Text><Text>Words</Text></Frame>', x=0, y=-300)
     card = card_of(app, "render", drawn)
     made = app.tool("component", action="create", ids=[card])

@@ -182,13 +182,13 @@ def typing(app, name, x, y):
     desk.key("esc")
     desk.key("t")
     desk.click(x, y)
-    app.quiet(0.5)
+    app.quiet(0.5, blinks=True)
     pressed = []
     for letter in "the quick brown fox jumps over the lazy dog and runs" * 2:
         pressed.append(time.perf_counter())
         desk.key("space" if letter == " " else letter)
         time.sleep(max(0, pressed[-1] + 0.12 - time.perf_counter()))
-    last = app.quiet(0.4)
+    last = app.quiet(0.4, limit=120, blinks=True)
     seen = desk.frame_times(pressed[0], last)
     waits = [1000 * (next((at for at in seen if at > press), last) - press) for press in pressed]
     for part, value in (("p50", 0.5), ("p95", 0.95), ("p99", 0.99)):

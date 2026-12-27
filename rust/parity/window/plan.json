@@ -2,8 +2,13 @@
   "linux": [],
   "windows": [
     {
-      "name": "frames-try",
-      "run": "measure.py --only frames --layers 100 --runs 1",
+      "name": "frames",
+      "run": "measure.py --only frames",
+      "minutes": 75
+    },
+    {
+      "name": "windows-dialogs",
+      "run": "windows.py --only dialogs,home",
       "minutes": 15
     }
   ]

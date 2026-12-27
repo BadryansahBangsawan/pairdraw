@@ -53,6 +53,8 @@ class App:
             for name, folder in {"APPDATA": "Roaming", "LOCALAPPDATA": "Local"}.items():
                 (self.home / folder).mkdir(exist_ok=True)
                 own[name] = str(self.home / folder)
+            for name in ("Desktop", "Documents", "Downloads"):
+                (self.home / name).mkdir(exist_ok=True)
             own["USERPROFILE"] = str(self.home)
         own.update(env or {})
         self.env = own
@@ -178,9 +180,9 @@ class App:
         time.sleep(seconds)
         return 100 * (sum(self.proc.cpu_times()[:2]) - before) / seconds
 
-    def quiet(self, still=0.4, limit=60):
+    def quiet(self, still=0.4, limit=60, blinks=False):
         """Waits until the window has not changed for that long from now on and the program rests, as one that is
-        behind with its work shows nothing either. Returns the time of the last change."""
+        behind with its work shows nothing either. With a caret that `blinks`, only the rest counts. Returns the time of the last change."""
         began = time.perf_counter()
         still += self.desk.late
         used = [(began, self.used())]
@@ -192,7 +194,7 @@ class App:
                 used.pop(0)
             last = self.desk.last_change()
             rests = now - used[0][0] >= still and used[-1][1] - used[0][1] < 0.3 * (now - used[0][0])
-            if last and now - last >= still and rests:
+            if last and (blinks or now - last >= still) and rests:
                 return last
             time.sleep(0.01)
         raise Lost(f"the app was busy for {limit} s")

@@ -25,6 +25,18 @@ def check(name, ok, seen=""):
         FAILED.append(name)
 
 
+def show(name):
+    """A small copy of a picture in the log, for whoever cannot fetch the artifact."""
+    import base64
+    import io
+
+    from PIL import Image
+
+    kept = io.BytesIO()
+    Image.open(SAID / name).convert("RGB").resize((840, 525)).save(kept, "JPEG", quality=45)
+    print(f"PICTURE {name} {base64.b64encode(kept.getvalue()).decode()}", flush=True)
+
+
 def powershell(command):
     said = subprocess.run(["powershell", "-NoProfile", "-Command", command], capture_output=True, timeout=60)
     return said.stdout.decode(errors="replace").strip()
@@ -157,7 +169,10 @@ def home(program):
         shown = until(lambda: (lambda now: now if now and now[1] else None)(explorer_window(folder)), 10) or shown
         app.desk.shot(SAID / "shown-in-folder.png")
         check("Show in folder opens the folder", shown, folder)
-        check("Show in folder selects the file", shown and "kept, once" in shown[1], shown)
+        selected = shown and "kept, once" in shown[1]
+        check("Show in folder selects the file", selected, shown)
+        if not selected:
+            show("shown-in-folder.png")
         close_explorer()
         app.desk.move_window(app.window, 0, 0, 1280, 800)
         app.desk.raise_window(app.window)

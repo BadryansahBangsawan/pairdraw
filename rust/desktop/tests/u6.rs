@@ -369,6 +369,8 @@ fn a_pdf_carries_its_own_moment_and_identifier() {
     let now = || {
         let now = chrono::Local::now().format("%Y%m%d%H%M%S%z").to_string();
         let (zone, minutes) = now.split_at(now.len() - 2);
+        // jsPDF writes the zone from `getTimezoneOffset()`, and puts a minus before zero.
+        let zone = zone.replace("+00", "-00");
         format!("{zone}'{minutes}'")
     };
     let before = now();

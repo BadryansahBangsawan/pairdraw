@@ -194,13 +194,27 @@ fn faces_ready(faces: &Faces, node: &SceneNode) -> bool {
     !exhausted || faces.has_default_regular()
 }
 
-/// Whether a laid-out text shapes any glyph the loaded faces lack, as `missingGlyphOccurrences`
-/// asks of the shaped lines.
-fn has_missing_glyphs(layout: &mut TextLayout) -> bool {
-    layout
+/// Whether a laid-out text still waits for the font of a script (`observedGlyphReadiness`): it has
+/// a character of one that no loaded face draws. Any other character without a glyph keeps the
+/// missing-glyph box, for no font is asked for it.
+fn waits_for_script(layout: &mut TextLayout, node: &SceneNode) -> bool {
+    let missing: Vec<usize> = layout
         .shaped_lines()
         .iter()
-        .any(|line| line.runs.iter().any(|run| run.glyphs.contains(&0)))
+        .flat_map(|line| &line.runs)
+        .flat_map(|run| run.glyphs.iter().zip(&run.utf8_starts))
+        .filter(|(glyph, _)| **glyph == 0)
+        .map(|(_, start)| *start)
+        .collect();
+    if missing.is_empty() {
+        return false;
+    }
+    let text = shown_text(node);
+    missing.iter().any(|start| {
+        text.get(*start..)
+            .and_then(|rest| rest.chars().next())
+            .is_some_and(crate::prepare::awaits_script)
+    })
 }
 
 /// The text's size as `measureTextNode` gives it, or `None` where the TS keeps the estimate.
@@ -221,7 +235,7 @@ pub fn measure_text(
     let width = layout_width(node, max_width);
     let mut layout = build_paragraph(faces, node, &ParagraphOptions::default())?;
     layout.layout(faces, width)?;
-    if has_missing_glyphs(&mut layout) {
+    if waits_for_script(&mut layout, node) {
         return Ok(None);
     }
     Ok(Some(TextSize {

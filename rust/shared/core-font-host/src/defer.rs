@@ -20,8 +20,12 @@ pub struct WantedFont {
 /// Told of every face this thread would have downloaded. The font host is borrowed meanwhile.
 type Ask = Rc<dyn Fn(WantedFont)>;
 
+/// Whether the font of a family that stands in for a script is known not to come.
+type Lost = Rc<dyn Fn(&str) -> bool>;
+
 thread_local! {
     static ASK: RefCell<Option<Ask>> = const { RefCell::new(None) };
+    static LOST: RefCell<Option<Lost>> = const { RefCell::new(None) };
     static HERE: Cell<usize> = const { Cell::new(0) };
     static CATALOGS: RefCell<HashMap<ProviderId, Vec<String>>> = RefCell::default();
 }
@@ -30,6 +34,17 @@ thread_local! {
 /// through [`crate::FontHost::accept_web_font`].
 pub fn defer_downloads(ask: impl Fn(WantedFont) + 'static) {
     ASK.with(|held| *held.borrow_mut() = Some(Rc::new(ask)));
+}
+
+/// A text whose script waits for a font has no size yet. Once `lost` says that none will come, it
+/// is measured with the boxes that stand for its characters, as the web app's `substituted` text.
+pub fn know_lost_fonts(lost: impl Fn(&str) -> bool + 'static) {
+    LOST.with(|held| *held.borrow_mut() = Some(Rc::new(lost)));
+}
+
+pub(crate) fn is_lost(family: &str) -> bool {
+    let lost = LOST.with(|held| held.borrow().clone());
+    lost.is_some_and(|lost| lost(family))
 }
 
 /// Downloads on this thread again until it drops.

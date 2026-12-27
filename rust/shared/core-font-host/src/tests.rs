@@ -159,6 +159,25 @@ fn measures_a_right_to_left_text() {
     assert!(measured.width > 0.0 && measured.height > 0.0);
 }
 
+/// No font is asked for a character of no script that has a fallback, so its box stays and the text
+/// has a size. A character that waits for the font of its script leaves the text unmeasured.
+#[test]
+fn measures_a_text_with_a_character_no_font_has() {
+    let host = host();
+    for text in ["a\u{FFFD}b", "a\u{13000}b", "a\u{FFFF}\nb"] {
+        assert!(
+            host.measure_text(&text_node(text, 14.0), None).is_some(),
+            "{text:?}"
+        );
+    }
+    let thai = text_node("a\u{FFFD}\u{0E01}", 14.0);
+    assert!(host.measure_text(&thai, None).is_none());
+    crate::know_lost_fonts(|family| family == "Noto Sans Hebrew");
+    assert!(host.measure_text(&thai, None).is_none());
+    crate::know_lost_fonts(|family| family == "Noto Sans Thai");
+    assert!(host.measure_text(&thai, None).is_some());
+}
+
 #[test]
 fn a_non_text_layer_measures_nothing() {
     let mut node = text_node("Hello", 14.0);

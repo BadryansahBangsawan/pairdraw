@@ -694,6 +694,24 @@ fn without_a_network_the_substitute_stays() {
     assert_eq!(net.here(), 0);
 }
 
+/// A text waits for the font of its script, and takes the size of the boxes it shows once that font
+/// is known not to come.
+fn a_script_whose_font_does_not_come_is_measured() {
+    let net = online();
+    net.broken.store(true, Ordering::Relaxed);
+    open(
+        "no-script",
+        &[text_json("Thai", 100.0, "Inter", "400", "สวัสดีชาวโลก")],
+    );
+    let text = named("Thai");
+    let host = with(|app| app.render.font_host()).expect("fonts");
+    until("the size of the boxes", || {
+        host.measure_text(&node(&text), None)
+            .is_some_and(|size| size.width > 0.0 && size_of(&text).0 == size.width)
+    });
+    assert_eq!(net.here(), 0);
+}
+
 /// Online fonts off, or one provider off: it hears nothing, from the first document on.
 fn a_switch_that_is_off_asks_nobody() {
     let net = online();
@@ -1010,7 +1028,7 @@ fn online_fonts_and_typed_fields() {
     // An agent's first call sets up fonts from the web; here nothing leaves the computer.
     pairdraw_mcp_host::configure_product_fonts().expect("fonts");
     core_font_host::reset_web_font_config_for_tests();
-    let scenes: [(&str, fn()); 16] = [
+    let scenes: [(&str, fn()); 17] = [
         ("page name", a_page_name_stays_in_its_document),
         ("layer name", a_layer_name_stays_in_its_document),
         ("export scale", an_export_scale_stays_in_its_document),
@@ -1026,6 +1044,7 @@ fn online_fonts_and_typed_fields() {
         ("chosen style", a_chosen_style_is_set_when_it_is_here),
         ("paste", a_pasted_font_arrives),
         ("offline", without_a_network_the_substitute_stays),
+        ("no-script", a_script_whose_font_does_not_come_is_measured),
         ("switch", a_switch_that_is_off_asks_nobody),
         ("list", the_font_list_fills_by_itself),
         ("replace", replaced_fonts_are_set_when_they_are_here),

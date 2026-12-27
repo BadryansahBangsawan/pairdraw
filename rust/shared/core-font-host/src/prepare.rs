@@ -495,6 +495,16 @@ fn cjk_fallback_script_for_language(language: &str) -> Option<FallbackScript> {
     }
 }
 
+/// Whether a character no loaded face draws may still get the font of its script.
+pub fn awaits_script(character: char) -> bool {
+    fallback_script_for_character(character, None).is_some_and(|script| {
+        !script
+            .remote_families()
+            .iter()
+            .all(|family| crate::defer::is_lost(family))
+    })
+}
+
 fn fallback_script_for_character(
     character: char,
     language: Option<&str>,

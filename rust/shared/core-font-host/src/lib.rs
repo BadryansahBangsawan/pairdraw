@@ -33,7 +33,9 @@ pub use core_web_font::{
     FetchError, FetchInit, FetchResponse, ProviderId, ResolvedWebFont, WebFontFetch,
     configure_process_fetch_offline, process_web_font_fetch,
 };
-pub use defer::{DownloadHere, WantedFont, defer_downloads, download_here, keep_catalog};
+pub use defer::{
+    DownloadHere, WantedFont, defer_downloads, download_here, keep_catalog, know_lost_fonts,
+};
 pub use emoji::{may_hold_emoji, may_hold_emoji_char};
 pub use fonts::{
     DEFAULT_FONT_FAMILY, DEFAULT_FONT_SIZE, EMOJI_METRICS_FAMILY, Faces, Family, FontData,

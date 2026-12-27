@@ -256,6 +256,16 @@ pub(crate) fn start(storage: &crate::storage::LocalStorage) {
     core_font_host::defer_downloads(|wanted| {
         ONLINE.with(|online| online.borrow_mut().want(wanted));
     });
+    core_font_host::know_lost_fonts(|family| {
+        ONLINE.with(|online| {
+            online.try_borrow().is_ok_and(|online| {
+                !online.is_on()
+                    || online
+                        .failed
+                        .contains_key(&(family.to_owned(), "Regular".to_owned()))
+            })
+        })
+    });
     follow_settings(storage);
 }
 
@@ -463,7 +473,9 @@ pub fn deliver() {
             }),
             Found::Catalog(provider, families) => core_font_host::keep_catalog(provider, families),
             Found::Font(wanted, resolved) => {
-                if take_font(&wanted, resolved) {
+                // A text that waited for the font of a script is measured without it once that font
+                // is known not to come.
+                if take_font(&wanted, resolved) || stands_in(&wanted.family) {
                     arrived.insert(wanted.family);
                 }
             }
@@ -543,6 +555,11 @@ pub(crate) fn faces_of(node: &SceneNode) -> Vec<Face> {
     faces
 }
 
+/// Whether a family stands in for a script or emoji. Those are Noto's; no text names them.
+fn stands_in(family: &str) -> bool {
+    family.starts_with("Noto ")
+}
+
 /// `relayoutSubstituted`: the texts that were drawn in a substitute take the size they have in
 /// their own font, and the page is laid out as when it opened.
 fn lay_out_again(app: &mut App, arrived: &HashSet<String>) {
@@ -553,8 +570,7 @@ fn lay_out_again(app: &mut App, arrived: &HashSet<String>) {
             .filter(|page| **page != app.page_id)
             .cloned(),
     );
-    // The families that stand in for a script or emoji are Noto's; no text names them.
-    let stands_in = arrived.iter().any(|family| family.starts_with("Noto "));
+    let any_text = arrived.iter().any(|family| stands_in(family));
     let graph = app.document.graph();
     let affected: Vec<(JsString, Vec<JsString>)> = pages
         .into_iter()
@@ -562,7 +578,7 @@ fn lay_out_again(app: &mut App, arrived: &HashSet<String>) {
             let texts: Vec<JsString> = texts_of(graph, &page)
                 .into_iter()
                 .filter(|id| {
-                    stands_in
+                    any_text
                         || graph.node(id).is_some_and(|node| {
                             faces_of(node)
                                 .iter()

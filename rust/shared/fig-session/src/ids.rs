@@ -6,7 +6,7 @@ use std::cell::{Cell, RefCell};
 use std::collections::HashSet;
 use std::rc::Rc;
 
-use scene_graph::scene::{Graph, IdGen};
+use scene_graph::scene::{Graph, IdGen, Sink};
 
 /// The id session the parity runs mint in (`rust/parity/ids/load.mjs`, `reset(2)`).
 const GENERATED_SESSION: u32 = 2;
@@ -54,10 +54,13 @@ pub fn imported_generator(mint: &Rc<RefCell<Mint>>) -> IdGen {
 }
 
 /// `createImportedGraph(rootId, recordIds)`: the root takes `root_id` when there is one, the
-/// first page an imported id, every later entity the production allocator's.
+/// first page an imported id, every later entity the production allocator's. Its journal takes the
+/// events of the graph while `opened` says so: nothing listens to a document that is being opened,
+/// and each event holds a copy of its layer.
 pub fn imported_graph(
     root_id: Option<String>,
     record_ids: HashSet<String>,
+    opened: Rc<Cell<bool>>,
 ) -> Result<(Graph, Rc<RefCell<Mint>>), String> {
     let mint = Rc::new(RefCell::new(Mint {
         next: 1,
@@ -78,7 +81,15 @@ pub fn imported_graph(
             }
         }))
     };
-    let graph = Graph::new(generator)?;
+    let journal = Rc::new(RefCell::new(Vec::new()));
+    let log = Rc::clone(&journal);
+    let sink: Sink = Box::new(move |delivery, flags| {
+        if opened.get() {
+            log.borrow_mut().push((delivery.clone(), flags));
+        }
+        Ok(())
+    });
+    let graph = Graph::with_sink(generator, sink, journal)?;
     initializing.set(false);
     Ok((graph, mint))
 }

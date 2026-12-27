@@ -8,6 +8,7 @@ use std::rc::Rc;
 use serde_json::Value;
 
 use super::E;
+use super::props::Props;
 use super::val::{get, guid_string, opt, read_override_key, same_guid, str_of, truthy};
 
 /// Reads a record whole, by its place among the records an index was made of.
@@ -18,6 +19,8 @@ struct Source {
     /// The record, or its header where the index reads records whole on demand.
     head: Rc<Value>,
     whole: OnceCell<Rc<Value>>,
+    /// `{...record}`, which every occurrence of the record starts from.
+    props: OnceCell<Props>,
 }
 
 pub struct SourceIndex {
@@ -78,6 +81,7 @@ impl SourceIndex {
                 at,
                 head: change,
                 whole: OnceCell::new(),
+                props: OnceCell::new(),
             };
             sources.insert(id, source);
         }
@@ -111,7 +115,7 @@ impl SourceIndex {
     }
 
     /// The whole record. One that cannot be read is none, and [`Self::failure`] says why.
-    pub fn source(&self, id: &str) -> Option<&Value> {
+    pub fn source(&self, id: &str) -> Option<&Rc<Value>> {
         let source = self.sources.get(id)?;
         let Some(load) = &self.load else {
             return Some(&source.head);
@@ -125,7 +129,18 @@ impl SourceIndex {
                 }
             }
         }
-        source.whole.get().map(|record| &**record)
+        source.whole.get()
+    }
+
+    /// `{...source(id)}`.
+    pub fn props(&self, id: &str) -> Option<&Props> {
+        let record = self.source(id)?;
+        Some(
+            self.sources
+                .get(id)?
+                .props
+                .get_or_init(|| Props::of(record)),
+        )
     }
 
     pub fn has(&self, id: &str) -> bool {
@@ -154,7 +169,7 @@ impl SourceIndex {
         is_text.then_some(style)
     }
 
-    fn referenced_style(&self, reference: Option<&Value>) -> Option<&Value> {
+    fn referenced_style(&self, reference: Option<&Value>) -> Option<&Rc<Value>> {
         let reference = reference.filter(|r| !r.is_null() && !super::val::is_undef(r))?;
         if let Some(guid) = get(reference, "guid").filter(|g| truthy(Some(g))) {
             return self.source(&guid_string(guid));
@@ -188,7 +203,10 @@ impl SourceIndex {
         find_within_boundary(
             self.child_ids(parent_id).to_vec(),
             &|id: &String| self.child_ids(id).to_vec(),
-            &|id: &String| self.source(id).is_some_and(Self::is_instance),
+            &|id: &String| {
+                self.source(id)
+                    .is_some_and(|record| Self::is_instance(record))
+            },
             &|id: &String| {
                 self.sources
                     .get(id)

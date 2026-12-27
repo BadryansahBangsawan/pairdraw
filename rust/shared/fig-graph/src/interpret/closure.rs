@@ -11,9 +11,7 @@ use scene_graph::types::JsString;
 use serde_json::Value;
 
 use crate::component_values::link_component_property_values;
-use crate::materialize::{
-    Claim, Materialized, Occ, Options as MaterializeOptions, materialize_instance,
-};
+use crate::materialize::{Materialized, Occ, Options as MaterializeOptions, materialize_instance};
 use crate::occurrence::{ComponentOccurrence, Occurrence};
 use crate::source_children::{link_instance_source_children, map_instance_source_children};
 
@@ -139,6 +137,13 @@ fn visit_record(
     }
 }
 
+/// The fields [`component_dependencies`] reads.
+const DEPENDENCY_FIELDS: [&str; 3] = [
+    "symbolData",
+    "componentPropDefs",
+    "componentPropAssignments",
+];
+
 /// `componentDependencies(node, resolveReference, reportExternalPreferred)`.
 pub fn component_dependencies(
     node: &Value,
@@ -171,16 +176,9 @@ pub fn to_occ(arena: &Arena, root: usize) -> Occ {
             main_component_override_key: n.main_component_override_key.clone(),
             source_component_override_key: n.source_component_override_key.clone(),
             source_component_id: n.source_component_id.clone(),
-            properties: Value::Object(n.properties.clone()),
+            properties: n.properties.clone(),
             children,
-            property_claims: n
-                .property_claims
-                .iter()
-                .map(|c| Claim {
-                    path: c.path.clone(),
-                    properties: Value::Object(c.properties.clone()),
-                })
-                .collect(),
+            property_claims: n.property_claims.clone(),
             binding_claims: n
                 .binding_claims
                 .iter()
@@ -246,7 +244,7 @@ impl Run<'_> {
     fn visit(&mut self, arena: &Arena, root: usize) -> Result<(), E> {
         for at in arena.walk(root) {
             let node = &arena.nodes[at];
-            let props = Value::Object(node.properties.clone());
+            let props = node.properties.pick(|key| DEPENDENCY_FIELDS.contains(&key));
             for dependency in component_dependencies(&props, &self.resolver, &mut self.external) {
                 if !self.property_dependencies.contains(&dependency) {
                     self.property_dependencies.push(dependency);
@@ -276,18 +274,15 @@ impl Run<'_> {
         let occurrence = to_occurrence(&tree.arena, tree.root);
         let source_children =
             map_instance_source_children(&occurrence, &self.components).map_err(E::Err)?;
-        let ids: HashMap<String, JsString> = self
-            .ids
-            .iter()
-            .map(|(k, v)| (k.spelled(), v.clone()))
-            .collect();
         let options = MaterializeOptions {
             blobs: std::rc::Rc::clone(&self.blobs),
             source_children: source_children.into_iter().collect(),
             ..MaterializeOptions::default()
         };
+        let ids = &self.ids;
+        let components = |main: &str| ids.get(&JsString::from(main)).cloned();
         let Materialized { root, nodes } =
-            materialize_instance(self.graph, self.parent_id, &occ, &ids, &options)
+            materialize_instance(self.graph, self.parent_id, &occ, &components, &options)
                 .map_err(E::Err)?;
         let node_map: HashMap<usize, JsString> =
             nodes.iter().map(|(k, v)| (*k, v.clone())).collect();
@@ -390,7 +385,7 @@ pub fn arena_from_occ(root: &Occ) -> Arena {
             has_own_name: false,
             binding_claims: Vec::new(),
             override_key: occ.override_key.clone(),
-            properties: occ.properties.as_object().cloned().unwrap_or_default(),
+            properties: occ.properties.clone(),
             children: Vec::new(),
             default_instance_name: super::val::undef(),
             slot_content_id: occ.slot_content_id.clone(),

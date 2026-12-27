@@ -5,7 +5,7 @@ use std::collections::HashSet;
 use js_value::JsValue;
 use scene_graph::scene::Graph;
 use scene_graph::scene::instances::set_instance_override;
-use scene_graph::types::{JsString, NodeField, NodePatch, NodeType, Slot};
+use scene_graph::types::{Field, JsString, NodeField, NodePatch, NodeType, Slot};
 
 fn link_subtree(
     graph: &mut Graph,
@@ -114,21 +114,17 @@ fn link_subtree(
             .node(&inst_id)
             .is_some_and(|n| matches!(n.type_.value(), Some(NodeType::Instance)));
         if inst_is_instance {
-            if let Some(mut overrides) = graph
-                .node(inst_root_id)
-                .and_then(|r| r.instance_overrides.value().cloned())
+            if let Some(Field::Value(overrides)) = graph
+                .node_mut(inst_root_id)
+                .map(|root| &mut root.instance_overrides)
             {
                 set_instance_override(
-                    &mut overrides,
+                    overrides,
                     inst_root_id,
                     &inst_id,
                     &JsString::from("sourceComponentId"),
                     JsValue::String(comp_id.0.clone()),
                 );
-                graph.assign_in_place(
-                    inst_root_id,
-                    &NodePatch(vec![NodeField::Instanceoverrides(Slot::Value(overrides))]),
-                )?;
             }
         } else {
             let has_comp_id = graph

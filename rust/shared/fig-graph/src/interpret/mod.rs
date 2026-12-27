@@ -11,6 +11,7 @@ pub mod bind;
 pub mod closure;
 pub mod index;
 pub mod occ;
+pub mod props;
 pub mod scale;
 pub mod style;
 pub mod val;
@@ -29,10 +30,9 @@ use bind::{
 };
 use index::{Load, SourceIndex, id_of, is_active_record, record_matches};
 use occ::{Arena, BClaim, Late, Node, PClaim};
+use props::Props;
 use scale::uniform_scale_of;
-use val::{
-    Obj, assign, get, guid_string, is_undef, opt, same_guid, set, spread, str_of, truthy, undef,
-};
+use val::{Obj, get, guid_string, is_undef, opt, same_guid, set, spread, str_of, truthy, undef};
 
 /// A thrown error: `SegmentError` and `InstancePathError` carry their data.
 #[derive(Debug)]
@@ -197,7 +197,7 @@ struct Layer {
 
 struct PLayer {
     path: Vec<Value>,
-    props: Obj,
+    props: Props,
 }
 
 struct Group {
@@ -218,8 +218,17 @@ struct Subtree {
     dangling: bool,
 }
 
+/// What an occurrence is finished with: its record, that record as bound, and its component.
+struct Placed<'a> {
+    raw: &'a Rc<Value>,
+    source: &'a Props,
+    base: Option<usize>,
+    /// Whether the saved derived records of its layers apply.
+    derived: bool,
+}
+
 struct Bound {
-    source: Value,
+    source: Props,
     claims: Vec<BClaim>,
     bound: HashMap<String, i64>,
     superseded: Vec<Value>,
@@ -422,12 +431,12 @@ impl Run<'_> {
     fn resolve_root(
         &self,
         raw: &Value,
-        source: &Value,
+        source: &Props,
         superseded: &[Value],
         structural: &[Layer],
         rank: i64,
     ) -> Result<RootResolution, E> {
-        let mut effective = opt(get(source, "symbolData"), "symbolID")
+        let mut effective = opt(source.at("symbolData"), "symbolID")
             .filter(|g| truthy(Some(g)))
             .cloned();
         let mut replaced = Self::binding_history(raw, effective.as_ref(), superseded);
@@ -435,7 +444,7 @@ impl Run<'_> {
         let mut keys = component_keys(self.index_ref(), original);
         keys.extend(component_keys(self.index_ref(), effective.as_ref()));
         let mut groups = vec![Group {
-            assignments: val::list(get(source, "componentPropAssignments")).to_vec(),
+            assignments: val::list(source.at("componentPropAssignments")).to_vec(),
             rank,
         }];
         let mut descendant = Vec::new();
@@ -486,8 +495,13 @@ impl Run<'_> {
     }
 
     /// `bindRecord(raw, bindings)`.
-    fn bind_record(&mut self, raw: &Value, bindings: &[Binding]) -> Result<Bound, E> {
-        let (source, claims) = bind_source_properties(raw, bindings);
+    fn bind_record(
+        &mut self,
+        raw: &Value,
+        props: &Props,
+        bindings: &[Binding],
+    ) -> Result<Bound, E> {
+        let (source, claims) = bind_source_properties(props, bindings);
         let mut out = Vec::new();
         let mut bound = HashMap::new();
         let mut superseded = Vec::new();
@@ -534,29 +548,31 @@ impl Run<'_> {
         })
     }
 
-    /// `ownLayers(source, owner)`.
-    fn own_layers(source: &Value, owner: &Owner) -> (Vec<Layer>, Vec<PLayer>) {
+    /// `ownLayers(source, owner)`. Bindings leave the overrides of `raw` as they are.
+    fn own_layers(raw: &Rc<Value>, source: &Props, owner: &Owner) -> (Vec<Layer>, Vec<PLayer>) {
         let mut structural = Vec::new();
         let mut claims = Vec::new();
-        let symbol = opt(get(source, "symbolData"), "symbolID").filter(|g| truthy(Some(g)));
-        if str_of(get(source, "type")) == Some("INSTANCE")
+        let symbol = opt(source.at("symbolData"), "symbolID").filter(|g| truthy(Some(g)));
+        if str_of(source.at("type")) == Some("INSTANCE")
             && let (Some(symbol), Some(modes)) = (
                 symbol,
-                get(source, "variableModeBySetMap").filter(|m| truthy(Some(m))),
+                source
+                    .at("variableModeBySetMap")
+                    .filter(|m| truthy(Some(m))),
             )
         {
-            let mut props = Obj::new();
-            props.insert("variableModeBySetMap".into(), modes.clone());
+            let mut props = Props::default();
+            props.set("variableModeBySetMap", modes.clone());
             claims.push(PLayer {
                 path: vec![symbol.clone()],
                 props,
             });
         }
-        for over in val::list(opt(get(source, "symbolData"), "symbolOverrides")) {
-            let mut props = spread(Some(over));
-            let guid_path = props.shift_remove("guidPath");
-            let swap = props.shift_remove("overriddenSymbolID");
-            let assignments = props.shift_remove("componentPropAssignments");
+        for at in 0..props::overrides(raw).len() {
+            let mut props = Props::of_override(raw, at);
+            let guid_path = props.take("guidPath");
+            let swap = props.take("overriddenSymbolID");
+            let assignments = props.take("componentPropAssignments");
             let path: Vec<Value> = val::list(
                 guid_path
                     .as_ref()
@@ -599,10 +615,10 @@ impl Run<'_> {
         }
         self.sink.progress += 1;
         let index = self.index;
-        let Some(raw) = index.source(id) else {
+        let (Some(raw), Some(props)) = (index.source(id), index.props(id)) else {
             return err(format!("Missing source node {id}"));
         };
-        let record = self.bind_record(raw, bindings)?;
+        let record = self.bind_record(raw, props, bindings)?;
         self.expanding.insert(id.to_owned());
         let result = self.expand_inner(id, raw, record, bindings, layers, rank);
         self.expanding.remove(id);
@@ -612,7 +628,7 @@ impl Run<'_> {
     fn expand_inner(
         &mut self,
         id: &str,
-        raw: &Value,
+        raw: &Rc<Value>,
         record: Bound,
         bindings: &[Binding],
         layers: &[Layer],
@@ -625,7 +641,7 @@ impl Run<'_> {
             main: Rc::new(RefCell::new(None)),
             unresolved: Rc::new(RefCell::new(Vec::new())),
         };
-        let (own_structural, own_claims) = Self::own_layers(&source, &owner);
+        let (own_structural, own_claims) = Self::own_layers(raw, &source, &owner);
         let mut structural: Vec<Layer> = own_structural;
         structural.extend(layers.iter().cloned());
         structural.sort_by_key(|a| std::cmp::Reverse(a.owner.rank));
@@ -650,7 +666,7 @@ impl Run<'_> {
         }
         declare_variable_binding_units(
             &mut self.arena.nodes[at],
-            &source,
+            &source.consumption(),
             uniform_scale_of(&source),
         )?;
         let claims: Vec<PLayer> = if subtree.dangling {
@@ -661,7 +677,13 @@ impl Run<'_> {
         } else {
             own_claims
         };
-        self.finish_occurrence(at, subtree.base, &source, &claims, rank, !subtree.dangling)?;
+        let placed = Placed {
+            raw,
+            source: &source,
+            base: subtree.base,
+            derived: !subtree.dangling,
+        };
+        self.finish_occurrence(at, &placed, &claims, rank)?;
         let main = self.arena.nodes[at].main_component_id.clone();
         for diagnostic in owner.unresolved.borrow().iter() {
             let mut d = diagnostic.clone();
@@ -739,13 +761,13 @@ impl Run<'_> {
     fn expand_children(
         &mut self,
         id: &str,
-        source: &Value,
+        source: &Props,
         bindings: &[Binding],
         groups: &[Group],
         descendant: &[Layer],
         rank: i64,
     ) -> Result<Subtree, E> {
-        let scoped: Vec<Binding> = if str_of(get(source, "type")) == Some("SYMBOL") {
+        let scoped: Vec<Binding> = if str_of(source.at("type")) == Some("SYMBOL") {
             groups
                 .iter()
                 .fold(component_bindings(source), |result, group| {
@@ -793,7 +815,7 @@ impl Run<'_> {
     }
 
     /// `defaultInstanceName(occurrence)`.
-    fn default_instance_name(&self, properties: &Obj, source_id: &str) -> Value {
+    fn default_instance_name(&self, properties: &Props, source_id: &str) -> Value {
         let name = || properties.get("name").cloned().unwrap_or_else(undef);
         let source = self.index.source(source_id);
         if str_of(source.and_then(|s| get(s, "type"))) == Some("INSTANCE") {
@@ -815,7 +837,7 @@ impl Run<'_> {
         &mut self,
         id: &str,
         raw: &Value,
-        source: &Value,
+        source: &Props,
         root: &RootResolution,
         subtree: &Subtree,
         binding_claims: Vec<BClaim>,
@@ -823,41 +845,37 @@ impl Run<'_> {
         let original = opt(get(raw, "symbolData"), "symbolID").filter(|g| truthy(Some(g)));
         let source_component_override_key = component_keys(self.index, original).get(1).cloned();
         let effective = root.effective.as_ref();
-        let is_instance = str_of(get(source, "type")) == Some("INSTANCE");
+        let is_instance = str_of(source.at("type")) == Some("INSTANCE");
         let base = subtree.base;
         let swapped =
             base.is_some() && effective.is_some_and(|e| !same_guid(original, e)) && is_instance;
-        let mut placed = spread(Some(source));
+        let mut placed = source.clone();
         if swapped {
-            val::remove(&mut placed, "fillPaints");
-            val::remove(&mut placed, "styleIdForFill");
+            placed.remove("fillPaints");
+            placed.remove("styleIdForFill");
         }
         // The component's look carries over; its identity and its place in its own parent do not.
-        let mut properties = Obj::new();
-        if let Some(b) = base {
+        let mut properties = base.map_or_else(Props::default, |b| {
             let mut inherited = self.arena.nodes[b].properties.clone();
-            for field in UNINHERITED_COMPONENT_FIELDS {
-                val::remove(&mut inherited, field);
-            }
-            assign(&mut properties, &inherited);
-        }
-        assign(&mut properties, &placed);
+            inherited.retain(|field| !UNINHERITED_COMPONENT_FIELDS.contains(&field));
+            inherited
+        });
+        properties.assign(&placed);
         if let (Some(effective), Some(data)) = (
             effective,
-            get(source, "symbolData").filter(|d| truthy(Some(d))),
-        ) {
+            source.at("symbolData").filter(|d| truthy(Some(d))),
+        ) && get(data, "symbolID") != Some(effective)
+        {
             let mut next = spread(Some(data));
             set(&mut next, "symbolID", effective.clone());
-            set(&mut properties, "symbolData", Value::Object(next));
+            properties.set("symbolData", Value::Object(next));
         }
         let base_props = base.map_or_else(
             || Value::Object(Obj::new()),
-            |b| Value::Object(self.arena.nodes[b].properties.clone()),
+            |b| self.arena.nodes[b].properties.consumption(),
         );
-        let merged = merge_variable_consumption_maps(base_props, source.clone())?;
-        if let Value::Object(m) = &merged {
-            assign(&mut properties, m);
-        }
+        let merged = merge_variable_consumption_maps(base_props, source.consumption())?;
+        properties.assign_value(merged);
         let (main, main_key, claims, scales, has_own_name) = match base {
             None => (None, None, Vec::new(), Vec::new(), false),
             Some(b) => {
@@ -887,11 +905,7 @@ impl Run<'_> {
                 .filter(|a| !self.names_missing_slot_content(a))
                 .cloned()
                 .collect();
-            set(
-                &mut properties,
-                "componentPropAssignments",
-                Value::Array(list),
-            );
+            properties.set("componentPropAssignments", Value::Array(list));
         }
         if let Some(b) = base
             && !root.replaced.is_empty()
@@ -903,7 +917,7 @@ impl Run<'_> {
             } else {
                 n.default_instance_name.clone()
             };
-            set(&mut properties, "name", name);
+            properties.set("name", name);
         }
         let default_name = self.default_instance_name(&properties, id);
         let mut node = Node {
@@ -916,7 +930,7 @@ impl Run<'_> {
             variable_binding_scales: scales,
             has_own_name,
             binding_claims,
-            override_key: val::read_override_key(get(source, "overrideKey")),
+            override_key: val::read_override_key(source.at("overrideKey")),
             properties,
             children: subtree.children.clone(),
             default_instance_name: default_name,
@@ -935,25 +949,24 @@ impl Run<'_> {
     fn finish_occurrence(
         &mut self,
         at: usize,
-        base: Option<usize>,
-        source: &Value,
+        placed: &Placed<'_>,
         claims: &[PLayer],
         rank: i64,
-        derived: bool,
     ) -> Result<(), E> {
+        let source = placed.source;
         self.apply_property_claims(at, rank, claims)?;
         self.arena.apply_instance_layout_scale(at, source)?;
-        self.arena.apply_placed_constraints(at, base, source);
-        if str_of(get(source, "type")) == Some("INSTANCE")
-            && let Some(size) = get(source, "size").filter(|s| truthy(Some(s)))
+        self.arena.apply_placed_constraints(at, placed.base, source);
+        if str_of(source.at("type")) == Some("INSTANCE")
+            && let Some(size) = source.at("size").filter(|s| truthy(Some(s)))
         {
             let node = &mut self.arena.nodes[at];
-            set(&mut node.properties, "size", size.clone());
+            node.properties.set("size", size.clone());
             node.derived_size = Some(size.clone());
             node.mark(Late::DerivedSize);
         }
-        if derived {
-            self.apply_derived_bounds(at, source)?;
+        if placed.derived {
+            self.apply_derived_bounds(at, placed.raw)?;
         }
         Ok(())
     }
@@ -1044,53 +1057,47 @@ impl Run<'_> {
     ) -> Result<(), E> {
         let bound = self.assigned.get(&target);
         // An outer owner's assignment supersedes this owner's explicit value for the same field.
-        let mut retained: Obj = layer
-            .props
-            .iter()
-            .filter(|(field, _)| {
-                bound
-                    .and_then(|b| b.get(*field))
-                    .is_none_or(|rank| *rank >= owner_rank)
-            })
-            .map(|(k, v)| (k.clone(), v.clone()))
-            .collect();
+        let mut retained = layer.props.clone();
+        retained.retain(|field| {
+            bound
+                .and_then(|b| b.get(field))
+                .is_none_or(|rank| *rank >= owner_rank)
+        });
         let index = self.index;
         style::yield_to_inherited_text_style(&mut self.arena.nodes[target], &mut retained, index)?;
         if retained.is_empty() {
             return Ok(());
         }
         let node = &mut self.arena.nodes[target];
-        let own_source = index.source(&node.source_id);
+        let own_source = index.source(&node.source_id).map(|record| &**record);
         style::complete_cleared_style_claim(node, &mut retained, own_source);
-        declare_variable_binding_units(node, &Value::Object(retained.clone()), 1.0)?;
+        declare_variable_binding_units(node, &retained.consumption(), 1.0)?;
         style::invalidate_inherited_text_data(&mut node.properties, &retained);
         style::invalidate_inherited_plugin_data(&mut node.properties, &retained);
-        let merged = merge_variable_consumption_maps(
-            Value::Object(node.properties.clone()),
-            Value::Object(retained.clone()),
-        )?;
-        assign(&mut node.properties, &retained);
-        if let Value::Object(m) = &merged {
-            assign(&mut node.properties, m);
-        }
+        let merged =
+            merge_variable_consumption_maps(node.properties.consumption(), retained.consumption())?;
+        node.properties.assign(&retained);
+        node.properties.assign_value(merged);
         if retained.contains_key("name") {
             node.has_own_name = true;
         }
         let declared_by = self.arena.nodes[owner].source_id.clone();
-        self.arena.nodes[owner].property_claims.push(PClaim {
-            declared_by,
-            path: layer.path.clone(),
-            properties: retained,
-        });
+        self.arena.nodes[owner]
+            .property_claims
+            .push(Rc::new(PClaim {
+                declared_by,
+                path: layer.path.clone(),
+                properties: retained,
+            }));
         Ok(())
     }
 
     /// `applyDerivedBounds(context, owner, source)`.
-    fn apply_derived_bounds(&mut self, owner: usize, source: &Value) -> Result<(), E> {
+    fn apply_derived_bounds(&mut self, owner: usize, record: &Rc<Value>) -> Result<(), E> {
         if !self.options.derived_bounds {
             return Ok(());
         }
-        for entry in val::list(get(source, "derivedSymbolData")) {
+        for (at, entry) in props::derived(record).iter().enumerate() {
             let path: Vec<Value> = val::list(opt(get(entry, "guidPath"), "guids")).to_vec();
             if path.is_empty() {
                 continue;
@@ -1101,7 +1108,7 @@ impl Run<'_> {
             if target == owner {
                 continue;
             }
-            self.arena.apply_derived_entry(target, entry);
+            self.arena.apply_derived_entry(target, record, at);
         }
         Ok(())
     }

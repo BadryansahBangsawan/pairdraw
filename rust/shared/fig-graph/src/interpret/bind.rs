@@ -8,7 +8,8 @@ use fig_import::variable::{
 };
 
 use super::occ::{BClaim, Node};
-use super::val::{Obj, get, is_undef, opt, same_guid, set, spread, str_of, truthy, undef};
+use super::props::Props;
+use super::val::{Obj, get, opt, same_guid, set, spread, str_of, truthy, undef};
 
 /// `PropertyBinding`: values belong to one component expansion.
 #[derive(Clone, Debug)]
@@ -92,8 +93,8 @@ pub fn instance_bindings(
 }
 
 /// `componentBindings(source)`.
-pub fn component_bindings(source: &Value) -> Vec<Binding> {
-    super::val::list(get(source, "componentPropDefs"))
+pub fn component_bindings(source: &Props) -> Vec<Binding> {
+    super::val::list(source.at("componentPropDefs"))
         .iter()
         .filter_map(|definition| {
             let id = get(definition, "id").filter(|d| truthy(Some(d)))?;
@@ -112,12 +113,12 @@ pub fn component_bindings(source: &Value) -> Vec<Binding> {
 /// `bindSourceProperties(source, bindings, record)`: the record with its bound fields, and each
 /// claim with the binding that made it.
 pub fn bind_source_properties(
-    source: &Value,
+    source: &Props,
     bindings: &[Binding],
-) -> (Value, Vec<(BClaim, Binding)>) {
-    let mut result = spread(Some(source));
+) -> (Props, Vec<(BClaim, Binding)>) {
+    let mut result = source.clone();
     let mut claims = Vec::new();
-    for reference in super::val::list(get(source, "componentPropRefs")) {
+    for reference in super::val::list(source.at("componentPropRefs")) {
         let Some(def_id) = get(reference, "defID").filter(|d| truthy(Some(d))) else {
             continue;
         };
@@ -148,8 +149,7 @@ pub fn bind_source_properties(
         };
         match str_of(get(reference, "componentPropNodeField")) {
             Some("VISIBLE") if get(value, "boolValue").is_some() => {
-                set(
-                    &mut result,
+                result.set(
                     "visible",
                     get(value, "boolValue").cloned().unwrap_or_else(undef),
                 );
@@ -164,16 +164,13 @@ pub fn bind_source_properties(
                         .cloned(),
                 };
                 if let Some(text) = text {
-                    let current = opt(
-                        result.get("textData").filter(|v| !is_undef(v)),
-                        "characters",
-                    );
+                    let current = opt(result.at("textData"), "characters");
                     if current != Some(&text) {
-                        set(&mut result, "derivedTextData", undef());
+                        result.set("derivedTextData", undef());
                     }
                     let mut data = spread(result.get("textData"));
                     set(&mut data, "characters", text);
-                    set(&mut result, "textData", Value::Object(data));
+                    result.set("textData", Value::Object(data));
                     claim("textData");
                 }
             }
@@ -184,7 +181,7 @@ pub fn bind_source_properties(
                     "symbolID",
                     get(value, "guidValue").cloned().unwrap_or_else(undef),
                 );
-                set(&mut result, "symbolData", Value::Object(data));
+                result.set("symbolData", Value::Object(data));
                 claim("symbolData");
             }
             Some("SLOT_CONTENT_ID") if truthy(get(value, "slotContentIdValue")) => {
@@ -193,7 +190,7 @@ pub fn bind_source_properties(
             _ => {}
         }
     }
-    (Value::Object(result), claims)
+    (result, claims)
 }
 
 /// `declareVariableBindingUnits(target, patch, ownScale)`.

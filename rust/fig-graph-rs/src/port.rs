@@ -1005,7 +1005,13 @@ fn fig_ops(script: &mut Script, g: &mut Graph, name: &str, op: Op<'_>) -> Option
                 existing_nodes,
                 record_ids: record_ids.into_iter().collect(),
             };
-            let done = materialize_instance(g, &parent, &occ, &components, &options)?;
+            let done = materialize_instance(
+                g,
+                &parent,
+                &occ,
+                &|main| components.get(main).cloned(),
+                &options,
+            )?;
             let mut out = JsObject::new();
             out.insert("root", JsValue::String(done.root.0));
             out.insert(

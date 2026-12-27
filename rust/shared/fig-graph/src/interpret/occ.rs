@@ -1,9 +1,12 @@
 //! `InstanceOccurrence` (`occurrence/types.ts`) as an arena node, with the path search of
 //! `occurrence/path.ts`. TS tells occurrences apart by object identity; here each is an index.
 
+use std::rc::Rc;
+
 use serde_json::Value;
 
 use super::index::find_within_boundary;
+use super::props::Props;
 use super::val::{Obj, guid_string, num, opt, same_guid, undef};
 
 /// Keys an occurrence gains after its literal is built, in the order they are first set.
@@ -16,11 +19,12 @@ pub enum Late {
     InheritedOutlineScale,
 }
 
-#[derive(Clone, Debug)]
+/// An explicit claim: a path from the owner to a layer and the record fields claimed there.
+#[derive(Clone, Debug, Default)]
 pub struct PClaim {
     pub declared_by: String,
     pub path: Vec<Value>,
-    pub properties: Obj,
+    pub properties: Props,
 }
 
 #[derive(Clone, Debug)]
@@ -37,12 +41,12 @@ pub struct Node {
     pub source_component_override_key: Option<Value>,
     pub main_component_id: Option<String>,
     pub main_component_override_key: Option<Value>,
-    pub property_claims: Vec<PClaim>,
+    pub property_claims: Vec<Rc<PClaim>>,
     pub variable_binding_scales: Vec<(String, f64)>,
     pub has_own_name: bool,
     pub binding_claims: Vec<BClaim>,
     pub override_key: Option<Value>,
-    pub properties: Obj,
+    pub properties: Props,
     pub children: Vec<usize>,
     pub default_instance_name: Value,
     pub slot_content_id: Option<String>,
@@ -91,15 +95,8 @@ impl Arena {
     /// `isRootGuid(owner, guid)`.
     pub fn is_root_guid(&self, owner: usize, guid: &Value) -> bool {
         let n = &self.nodes[owner];
-        same_guid(
-            opt(
-                n.properties
-                    .get("symbolData")
-                    .filter(|v| !super::val::is_undef(v)),
-                "symbolID",
-            ),
-            guid,
-        ) || same_guid(n.main_component_override_key.as_ref(), guid)
+        same_guid(opt(n.properties.at("symbolData"), "symbolID"), guid)
+            || same_guid(n.main_component_override_key.as_ref(), guid)
             || same_guid(n.source_component_override_key.as_ref(), guid)
             || same_guid(n.source_component_id.as_ref(), guid)
     }
@@ -164,7 +161,7 @@ impl Arena {
                         let mut m = Obj::new();
                         m.insert("declaredBy".into(), Value::String(c.declared_by.clone()));
                         m.insert("path".into(), Value::Array(c.path.clone()));
-                        m.insert("properties".into(), Value::Object(c.properties.clone()));
+                        m.insert("properties".into(), c.properties.to_value());
                         Value::Object(m)
                     })
                     .collect(),
@@ -191,7 +188,7 @@ impl Arena {
             ),
         );
         o.insert("overrideKey".into(), guid(&n.override_key));
-        o.insert("properties".into(), Value::Object(n.properties.clone()));
+        o.insert("properties".into(), n.properties.to_value());
         o.insert(
             "children".into(),
             Value::Array(n.children.iter().map(|&c| self.to_json(c)).collect()),

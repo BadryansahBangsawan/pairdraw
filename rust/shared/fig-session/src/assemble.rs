@@ -12,6 +12,7 @@ use fig_graph::component_values::{
 };
 use fig_graph::interpret::closure::{to_occ, to_occurrence};
 use fig_graph::interpret::index::id_of;
+use fig_graph::interpret::props::{Props, grid_position};
 use fig_graph::interpret::val::{get, guid_string, str_of};
 use fig_graph::interpret::{Sink, Tree};
 use fig_graph::live_edits::{reconcile_live_component_edits, sync_source_layers};
@@ -30,7 +31,7 @@ use fig_graph::variable_resources::{
     materialize_variable_resources,
 };
 use fig_import::blobs::Blobs;
-use fig_import::convert::{grid_position_from_anchors, map_grid_child_align, node_change_to_props};
+use fig_import::convert::{map_grid_child_align, node_change_to_props};
 use fig_import::prototype::overlay_position_from_figma;
 use indexmap::{IndexMap, IndexSet};
 use js_value::{JsObject, JsValue};
@@ -68,7 +69,7 @@ fn js(text: &str) -> JsString {
 }
 
 fn type_of(occ: &Occ) -> Option<&str> {
-    str_of(get(&occ.properties, "type"))
+    str_of(occ.properties.at("type"))
 }
 
 /// The value of a Pairdraw plugin-data entry on a record, when it is stored.
@@ -130,7 +131,7 @@ fn create_state(session: &mut Session) -> R<()> {
     let root = document
         .as_ref()
         .and_then(|d| document_root_id(d, &record_ids));
-    let (mut graph, mint) = imported_graph(root, record_ids)?;
+    let (mut graph, mint) = imported_graph(root, record_ids, Rc::clone(&session.opened))?;
     let document_object = match &document {
         Some(record) => Some(js_object(record)?),
         None => None,
@@ -359,14 +360,6 @@ fn record_ids(graph: &Graph, root: &Occ) -> HashMap<usize, JsString> {
         .collect()
 }
 
-fn component_id_map(state: &State) -> HashMap<String, JsString> {
-    state
-        .component_ids
-        .iter()
-        .map(|(k, v)| (k.clone(), v.clone()))
-        .collect()
-}
-
 /// `rememberDerivedSizes(nodes)`.
 fn remember_derived_sizes(
     graph: &Graph,
@@ -378,8 +371,9 @@ fn remember_derived_sizes(
 ) {
     let mut all = Vec::new();
     root.walk(&mut all);
+    let by_index: HashMap<usize, &Occ> = all.iter().map(|occ| (occ.index, *occ)).collect();
     for (index, id) in nodes {
-        let Some(occ) = all.iter().find(|o| o.index == *index) else {
+        let Some(occ) = by_index.get(index) else {
             continue;
         };
         if occ.derived_size.is_some() {
@@ -419,9 +413,9 @@ impl Pass<'_> {
     fn collect_overlay_placements(&mut self, occ: &Occ) {
         let record = &occ.properties;
         let placement =
-            str_of(get(record, "overlayPositionType")).and_then(overlay_position_from_figma);
+            str_of(record.at("overlayPositionType")).and_then(overlay_position_from_figma);
         if let (Some(guid), Some(placement)) = (
-            get(record, "guid").filter(|g| fig_import::rec::truthy(g)),
+            record.at("guid").filter(|g| fig_import::rec::truthy(g)),
             placement,
         ) {
             self.placements
@@ -437,7 +431,7 @@ impl Pass<'_> {
         &mut self,
         occ: &Occ,
         parent_id: &JsString,
-        parent_record: Option<&Value>,
+        parent_record: Option<&Props>,
     ) -> R<()> {
         if occ.main_component_id.is_some() {
             return Ok(());
@@ -449,7 +443,7 @@ impl Pass<'_> {
             }
             return Ok(());
         }
-        let record = &occ.properties;
+        let record = &occ.properties.to_value();
         let mut props = self
             .blobs
             .with(record, |blobs| {
@@ -464,14 +458,14 @@ impl Pass<'_> {
             return Err(format!("Error: Unsupported scene type {node_type}"));
         }
         if let Some(parent) = parent_record
-            && let Some(position) = grid_position_from_anchors(&occ.properties, parent)
-                .map_err(fig_import::rec::thrown)?
+            && let Some(position) =
+                grid_position(&occ.properties, parent).map_err(fig_import::rec::thrown)?
             && fig_import::rec::truthy(&position)
         {
             props.insert("gridPosition".into(), position);
         }
         for key in ["gridChildHorizontalAlign", "gridChildVerticalAlign"] {
-            if let Some(value) = get(&occ.properties, key) {
+            if let Some(value) = occ.properties.at(key) {
                 props.insert(
                     key.into(),
                     Value::String(map_grid_child_align(value).to_owned()),
@@ -496,9 +490,9 @@ impl Pass<'_> {
             node_type.as_str(),
             "SHAPE_WITH_TEXT" | "STICKY" | "CONNECTOR"
         ) {
-            crate::codecs::read(self.graph, &node, &node_type, &occ.properties, self.blobs)?;
+            crate::codecs::read(self.graph, &node, &node_type, record, self.blobs)?;
             if node_type == "CONNECTOR" {
-                self.linked.push((node.clone(), occ.properties.clone()));
+                self.linked.push((node.clone(), record.clone()));
             }
         }
         for child in &occ.children {
@@ -532,9 +526,10 @@ impl Pass<'_> {
                     existing_nodes: IndexMap::new(),
                     record_ids: record_ids(self.graph, child),
                 };
-                let component_ids = component_id_map(self.state);
+                let ids = &self.state.component_ids;
+                let components = |main: &str| ids.get(main).cloned();
                 let built =
-                    materialize_instance(self.graph, &parent_id, child, &component_ids, &options)?;
+                    materialize_instance(self.graph, &parent_id, child, &components, &options)?;
                 remember_derived_sizes(
                     self.graph,
                     self.state,
@@ -813,8 +808,9 @@ fn materialize_into(
             existing_nodes,
             record_ids: record_ids(pass.graph, &occ),
         };
-        let component_ids = component_id_map(pass.state);
-        let built = materialize_instance(pass.graph, &parent_id, &occ, &component_ids, &options)?;
+        let ids = &pass.state.component_ids;
+        let components = |main: &str| ids.get(main).cloned();
+        let built = materialize_instance(pass.graph, &parent_id, &occ, &components, &options)?;
         remember_derived_sizes(
             pass.graph,
             pass.state,

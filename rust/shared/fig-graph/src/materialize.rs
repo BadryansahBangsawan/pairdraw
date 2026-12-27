@@ -10,18 +10,21 @@
 //! Values here are copies, so the swap changes nothing a reader can see.
 
 use std::collections::HashMap;
+use std::rc::Rc;
 
 use indexmap::IndexMap;
 use js_value::{JsObject, JsValue};
 use scene_graph::scene::Graph;
 use scene_graph::scene::instances::set_instance_override;
 use scene_graph::types::{
-    JsString, NodeField, NodePatch, SceneNode, Slot, decode_node_patch, encode_node_patch,
+    Field, JsString, NodeField, NodePatch, SceneNode, Slot, decode_node_patch, encode_node_patch,
 };
 use serde_json::{Map, Value, json};
 
+use crate::interpret::occ::PClaim;
+use crate::interpret::props::{Props, grid_position};
 use fig_import::blobs::Blobs;
-use fig_import::convert::{grid_position_from_anchors, map_grid_child_align, node_change_to_props};
+use fig_import::convert::{map_grid_child_align, node_change_to_props};
 use fig_import::path_text::scale_geometry_paths;
 use fig_import::rec::{chain, get, gn, n, strict_eq, thrown, truthy};
 use fig_import::scales::{numeric_variable_assignment_scales, numeric_variable_binding_scales};
@@ -37,13 +40,6 @@ fn invalid<T>(message: String) -> R<T> {
     Err(format!("InvalidOp: {message}"))
 }
 
-/// An explicit claim: a path from the owner to a layer and the record fields claimed there.
-#[derive(Clone, Debug)]
-pub struct Claim {
-    pub path: Vec<Value>,
-    pub properties: Value,
-}
-
 /// `InstanceOccurrence`, with what materializing reads.
 #[derive(Clone, Debug)]
 pub struct Occ {
@@ -54,9 +50,9 @@ pub struct Occ {
     pub main_component_override_key: Option<Value>,
     pub source_component_override_key: Option<Value>,
     pub source_component_id: Option<Value>,
-    pub properties: Value,
+    pub properties: Props,
     pub children: Vec<Occ>,
-    pub property_claims: Vec<Claim>,
+    pub property_claims: Vec<Rc<PClaim>>,
     /// `(origin, field)` of each binding claim.
     pub binding_claims: Vec<(String, String)>,
     pub derived_size: Option<(f64, f64)>,
@@ -95,7 +91,7 @@ fn optional<'a>(o: &'a JsObject, key: &str) -> Option<&'a JsValue> {
     o.get(key).filter(|v| !matches!(v, JsValue::Undefined))
 }
 
-fn read_claims(o: &JsObject, label: &str) -> R<Vec<Claim>> {
+fn read_claims(o: &JsObject, label: &str) -> R<Vec<Rc<PClaim>>> {
     let claims: &[JsValue] = match optional(o, "propertyClaims") {
         None => &[],
         Some(JsValue::Array(list)) => list,
@@ -116,10 +112,11 @@ fn read_claims(o: &JsObject, label: &str) -> R<Vec<Claim>> {
         else {
             return bad();
         };
-        out.push(Claim {
+        out.push(Rc::new(PClaim {
             path: path.iter().map(marker).collect::<R<Vec<_>>>()?,
-            properties: marker(props)?,
-        });
+            properties: Props::from_value(marker(props)?),
+            ..PClaim::default()
+        }));
     }
     Ok(out)
 }
@@ -233,7 +230,7 @@ impl Occ {
                 main_component_override_key,
                 source_component_override_key,
                 source_component_id,
-                properties: marker(properties)?,
+                properties: Props::from_value(marker(properties)?),
                 children,
                 property_claims,
                 binding_claims,
@@ -292,22 +289,11 @@ pub(crate) fn set_override(
     field: &JsString,
     value: JsValue,
 ) -> R<()> {
-    let Some(mut state) = graph
-        .node(owner)
-        .and_then(|n| n.instance_overrides.value().cloned())
-    else {
+    let Some(Field::Value(state)) = graph.node_mut(owner).map(|n| &mut n.instance_overrides) else {
         return Err("TypeError: Cannot read properties of undefined (reading 'self')".to_owned());
     };
-    let value = if matches!(value, JsValue::Undefined) {
-        JsValue::Bool(true)
-    } else {
-        value
-    };
-    set_instance_override(&mut state, owner, node, field, value);
-    graph.assign_in_place(
-        owner,
-        &NodePatch(vec![NodeField::Instanceoverrides(Slot::Value(state))]),
-    )
+    set_instance_override(state, owner, node, field, value);
+    Ok(())
 }
 
 /// The key order JavaScript gives a value: `template`'s keys first (the object the layer was
@@ -423,7 +409,7 @@ fn assert_materializable(node_type: &str) -> R<()> {
 struct Run<'a> {
     graph: &'a mut Graph,
     root: &'a Occ,
-    components: &'a HashMap<String, JsString>,
+    components: &'a dyn Fn(&str) -> Option<JsString>,
     options: &'a Options,
     prepared: HashMap<usize, Map<String, Value>>,
     /// The props each layer was last written with, by layer id.
@@ -442,15 +428,12 @@ fn node_type_of(props: &Map<String, Value>) -> String {
 /// `occurrenceMetadata(current, converted)`.
 fn metadata(current: &Occ, converted: &Map<String, Value>) -> Value {
     let mut source = converted.get("source").cloned().unwrap_or(Value::Null);
-    let order = chain(Some(&current.properties), &["parentIndex", "position"])
+    let order = chain(current.properties.at("parentIndex"), &["position"])
         .cloned()
         .unwrap_or(Value::Null);
-    let uniform = chain(
-        Some(&current.properties),
-        &["symbolData", "uniformScaleFactor"],
-    )
-    .cloned()
-    .unwrap_or(Value::Null);
+    let uniform = chain(current.properties.at("symbolData"), &["uniformScaleFactor"])
+        .cloned()
+        .unwrap_or(Value::Null);
     if let Value::Object(map) = &mut source {
         map.insert("orderKey".into(), order);
         if let Some(Value::Object(fig)) = map.get_mut("fig") {
@@ -461,15 +444,15 @@ fn metadata(current: &Occ, converted: &Map<String, Value>) -> Value {
 }
 
 /// `gridCell(occurrence, parent)`.
-fn grid_cell(current: &Occ, parent: Option<&Value>) -> R<Map<String, Value>> {
+fn grid_cell(current: &Occ, parent: Option<&Props>) -> R<Map<String, Value>> {
     let mut cell = Map::new();
     let Some(parent) = parent else {
         return Ok(cell);
     };
-    let position = grid_position_from_anchors(&current.properties, parent).map_err(thrown)?;
+    let position = grid_position(&current.properties, parent).map_err(thrown)?;
     let mut aligns = Map::new();
     for key in ["gridChildHorizontalAlign", "gridChildVerticalAlign"] {
-        if let Some(value) = get(&current.properties, key) {
+        if let Some(value) = current.properties.at(key) {
             aligns.insert(key.into(), json!(map_grid_child_align(value)));
         }
     }
@@ -485,11 +468,12 @@ impl Run<'_> {
         if self.prepared.contains_key(&current.index) {
             return err("Repeated or cyclic instance occurrence");
         }
+        let record = current.properties.to_value();
         let mut converted = self
             .options
             .blobs
-            .with(&current.properties, |blobs| {
-                node_change_to_props(&current.properties, blobs, "occurrence", None)
+            .with(&record, |blobs| {
+                node_change_to_props(&record, blobs, "occurrence", None)
             })
             .map_err(thrown)?;
         scale_inherited_outlines(&mut converted, current)?;
@@ -522,8 +506,8 @@ impl Run<'_> {
             return err(format!("Invalid source child for {}", current.source_id));
         }
         if let Some(main) = &current.main_component_id {
-            let id = self.components.get(main);
-            if id.is_none_or(|id| type_name(self.graph, id) != Some("COMPONENT")) {
+            let id = (self.components)(main);
+            if id.is_none_or(|id| type_name(self.graph, &id) != Some("COMPONENT")) {
                 return err(format!("Missing materialized component {main}"));
             }
         }
@@ -538,7 +522,7 @@ impl Run<'_> {
         &self,
         current: &Occ,
         converted: Map<String, Value>,
-        parent_record: Option<&Value>,
+        parent_record: Option<&Props>,
     ) -> R<Map<String, Value>> {
         let source = metadata(current, &converted);
         let mut props = converted;
@@ -570,9 +554,7 @@ impl Run<'_> {
                 .source_children
                 .get(&current.index)
                 .map_or(Value::Null, |id| json!(id.spelled())),
-            Some(main) => self
-                .components
-                .get(main)
+            Some(main) => (self.components)(main)
                 .map_or_else(fig_import::js::undefined, |id| json!(id.spelled())),
         };
         props.insert("componentId".into(), component_id);
@@ -585,9 +567,9 @@ impl Run<'_> {
         current: &Occ,
         parent: &JsString,
         owner: Option<&JsString>,
-        parent_record: Option<&Value>,
+        parent_record: Option<&Props>,
     ) -> R<JsString> {
-        let Some(converted) = self.prepared.get(&current.index).cloned() else {
+        let Some(converted) = self.prepared.remove(&current.index) else {
             return err("Missing prepared occurrence");
         };
         let node_type = node_type_of(&converted);
@@ -704,7 +686,7 @@ pub fn materialize_instance(
     graph: &mut Graph,
     parent_id: &JsString,
     occurrence: &Occ,
-    components: &HashMap<String, JsString>,
+    components: &dyn Fn(&str) -> Option<JsString>,
     options: &Options,
 ) -> R<Materialized> {
     if graph.node(parent_id).is_none() {
@@ -901,7 +883,7 @@ fn same_guid(left: Option<&Value>, right: &Value) -> R<bool> {
 }
 
 fn is_root_guid(owner: &Occ, guid: &Value) -> R<bool> {
-    let symbol = chain(Some(&owner.properties), &["symbolData", "symbolID"]);
+    let symbol = chain(owner.properties.at("symbolData"), &["symbolID"]);
     Ok(same_guid(symbol, guid)?
         || same_guid(owner.main_component_override_key.as_ref(), guid)?
         || same_guid(owner.source_component_override_key.as_ref(), guid)?
@@ -1067,10 +1049,7 @@ fn record_property_claims(run: &mut Run<'_>, root: &Occ) -> R<()> {
                 return err("Unmaterialized property claim target");
             };
             for (raw, scenes, kind) in OVERRIDE_FIELDS {
-                let Value::Object(properties) = &claim.properties else {
-                    continue;
-                };
-                let Some(value) = properties.get(*raw) else {
+                let Some(value) = claim.properties.get(raw) else {
                     continue;
                 };
                 if !claim_applies(kind, value, run.graph, &target) {
@@ -1088,7 +1067,12 @@ fn record_property_claims(run: &mut Run<'_>, root: &Occ) -> R<()> {
                     record_paint_binding_claims(run.graph, &owner, &target, scenes[0], value)?;
                 }
             }
-            record_variable_binding_claims(run.graph, &owner, &target, &claim.properties)?;
+            record_variable_binding_claims(
+                run.graph,
+                &owner,
+                &target,
+                &claim.properties.consumption(),
+            )?;
         }
     }
     Ok(())

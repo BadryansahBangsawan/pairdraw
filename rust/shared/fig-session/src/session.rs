@@ -2,6 +2,7 @@
 //! `packages/core/src/kiwi/fig/session/reader.ts` that opens it: its diagnostics sink and populate
 //! modes.
 
+use std::cell::Cell;
 use std::collections::HashSet;
 use std::rc::Rc;
 
@@ -123,6 +124,8 @@ pub struct Session {
     pub(crate) diagnostics: Diagnostics,
     pub(crate) archive_images: Vec<(String, Vec<u8>)>,
     loaded: Vec<String>,
+    /// Whether [`Session::open`] is over: from then on the graph keeps its events to be drained.
+    pub(crate) opened: Rc<Cell<bool>>,
     pub pages: Vec<Page>,
 }
 
@@ -147,6 +150,7 @@ impl Session {
             diagnostics: Diagnostics::default(),
             archive_images: images,
             loaded: Vec::new(),
+            opened: Rc::default(),
             pages: Vec::new(),
         };
         assemble::materialize_reader(&mut session, &[], false)?;
@@ -167,6 +171,7 @@ impl Session {
             }
             Populate::None => {}
         }
+        session.opened.set(true);
         Ok(session)
     }
 
@@ -230,5 +235,5 @@ impl Session {
 
 /// A graph to stand in until the first read builds the real one.
 fn placeholder_graph() -> R<Graph> {
-    crate::ids::imported_graph(None, HashSet::new()).map(|(graph, _)| graph)
+    crate::ids::imported_graph(None, HashSet::new(), Rc::default()).map(|(graph, _)| graph)
 }

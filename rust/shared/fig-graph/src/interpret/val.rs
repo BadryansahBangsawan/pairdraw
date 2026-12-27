@@ -7,6 +7,20 @@ use fig_import::{js, rec};
 
 pub type Obj = Map<String, Value>;
 
+/// The fields `variableConsumptionEntries` reads.
+pub const CONSUMPTION_MAPS: [&str; 2] = ["parameterConsumptionMap", "variableConsumptionMap"];
+
+/// What `variableConsumptionEntries` reads of a record.
+pub fn consumption(record: &Value) -> Value {
+    let mut o = Obj::new();
+    for key in CONSUMPTION_MAPS {
+        if let Some(value) = record.as_object().and_then(|r| r.get(key)) {
+            o.insert(key.to_owned(), value.clone());
+        }
+    }
+    Value::Object(o)
+}
+
 pub fn undef() -> Value {
     js::undefined()
 }
@@ -196,9 +210,11 @@ pub fn assign(target: &mut Obj, source: &Obj) {
 
 /// es-toolkit `isEqual`.
 pub fn is_equal(a: Option<&Value>, b: Option<&Value>) -> bool {
-    let a = a.cloned().unwrap_or_else(undef);
-    let b = b.cloned().unwrap_or_else(undef);
-    deep_equal(&a, &b)
+    match (a.filter(|v| !is_undef(v)), b.filter(|v| !is_undef(v))) {
+        (None, None) => true,
+        (Some(a), Some(b)) => deep_equal(a, b),
+        _ => false,
+    }
 }
 
 fn deep_equal(a: &Value, b: &Value) -> bool {

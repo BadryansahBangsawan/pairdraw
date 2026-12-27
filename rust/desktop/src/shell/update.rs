@@ -358,12 +358,18 @@ fn act() {
             }
         }
         Step::Downloading(release, _) => {
-            with(|updates| {
-                updates.stop.store(true, Ordering::Relaxed);
+            let stopped = with(|updates| {
+                // The thread took the word for itself: it installs already, and the card is about to say so.
+                if updates.stop.swap(true, Ordering::SeqCst) {
+                    return false;
+                }
                 updates.attempt += 1;
                 updates.step = Step::Available(release);
+                true
             });
-            show_cards();
+            if stopped {
+                show_cards();
+            }
         }
         Step::Installed(_) => restart(),
         Step::Idle | Step::Installing(_) => {}
@@ -386,14 +392,14 @@ fn install(release: Release) {
                 shown = progress.downloaded / step;
                 tell(Event::Progress(progress));
             }
-            !stop.load(Ordering::Relaxed)
+            !stop.load(Ordering::SeqCst)
         });
         let package = match package {
             Ok(package) => package,
             Err(error) => return tell(Event::Failed("downloadFailed", error)),
         };
-        // Past this point there is no way back, so a Cancel that came this late still counts.
-        if stop.load(Ordering::Relaxed) {
+        // Past this point there is no way back: a Cancel came before, or it does nothing any more.
+        if stop.swap(true, Ordering::SeqCst) {
             return;
         }
         tell(Event::Downloaded);

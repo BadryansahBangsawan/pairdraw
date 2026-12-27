@@ -1,6 +1,9 @@
 //! Check for Updates… and the card that installs a newer version, with a server and an app that
-//! only this test has.
+//! only this test has. Slint keeps to the thread it started in, so one test runs every part.
+//!
+//! `UPDATE_SHOTS=<folder>` keeps pictures of the card, light and dark.
 
+use std::path::Path;
 use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 use std::sync::{Arc, Condvar, Mutex};
 use std::time::{Duration, Instant};
@@ -36,6 +39,9 @@ struct Fake {
     /// Holds the download half way.
     half: Gate,
     refuse_install: AtomicBool,
+    /// Holds the installation, when a picture of it is wanted.
+    hold_install: AtomicBool,
+    install: Gate,
     checks: AtomicUsize,
     installed: AtomicUsize,
     stopped: AtomicUsize,
@@ -49,6 +55,8 @@ impl Fake {
             installs: true,
             half: Gate::default(),
             refuse_install: AtomicBool::new(false),
+            hold_install: AtomicBool::new(false),
+            install: Gate::default(),
             checks: AtomicUsize::new(0),
             installed: AtomicUsize::new(0),
             stopped: AtomicUsize::new(0),
@@ -83,6 +91,9 @@ impl Versions for Fake {
         Err(UpdateError::Cancelled)
     }
     fn install(&self, _package: &[u8]) -> Result<(), UpdateError> {
+        if self.hold_install.load(Ordering::SeqCst) {
+            self.install.pass();
+        }
         if self.refuse_install.load(Ordering::SeqCst) {
             return Err(UpdateError::Install("the disk is full".to_owned()));
         }
@@ -105,8 +116,11 @@ fn newer() -> Result<Option<Release>, UpdateError> {
 }
 
 fn start(versions: &Arc<Fake>) -> EditorWindow {
-    open_headless_session(None, 1280.0, 800.0, AppTheme::Dark, LocalStorage::memory())
-        .expect("open");
+    start_in(AppTheme::Dark, versions)
+}
+
+fn start_in(theme: AppTheme, versions: &Arc<Fake>) -> EditorWindow {
+    open_headless_session(None, 1280.0, 800.0, theme, LocalStorage::memory()).expect("open");
     allow_headless_windows(true);
     update::reset(Some(Arc::clone(versions) as Arc<dyn Versions>));
     windows::get("main").expect("main")
@@ -157,7 +171,6 @@ fn ask(window: &EditorWindow) {
     assert!(shell.dispatch("check-updates"));
 }
 
-#[test]
 fn the_menu_says_what_the_check_found() {
     let versions = Fake::new(Ok(None));
     let main = start(&versions);
@@ -177,11 +190,10 @@ fn the_menu_says_what_the_check_found() {
     update::reset(None);
     ask(&main);
     let last = toasts(&main).pop().expect("a toast");
-    assert_eq!(last, "Updates are not set up for this build of Pairdraw.");
+    assert_eq!(last, "Updates aren’t set up for this build of Pairdraw.");
     assert_eq!(versions.checks.load(Ordering::SeqCst), 2);
 }
 
-#[test]
 fn an_update_downloads_installs_and_restarts_once_the_documents_agree() {
     let versions = Fake::new(newer());
     let main = start(&versions);
@@ -233,7 +245,6 @@ fn an_update_downloads_installs_and_restarts_once_the_documents_agree() {
     assert_eq!(versions.opened_again.load(Ordering::SeqCst), 1);
 }
 
-#[test]
 fn a_plain_quit_does_not_open_the_app_again() {
     let versions = Fake::new(newer());
     let main = start(&versions);
@@ -242,7 +253,6 @@ fn a_plain_quit_does_not_open_the_app_again() {
     assert_eq!(versions.opened_again.load(Ordering::SeqCst), 0);
 }
 
-#[test]
 fn a_cancelled_download_is_offered_again_and_a_failed_one_can_be_repeated() {
     let versions = Fake::new(newer());
     let main = start(&versions);
@@ -275,7 +285,6 @@ fn a_cancelled_download_is_offered_again_and_a_failed_one_can_be_repeated() {
 }
 
 #[cfg(target_os = "macos")]
-#[test]
 fn the_application_menu_gets_the_entry_once() {
     use objc2::runtime::AnyObject;
     use objc2::{class, msg_send};
@@ -311,4 +320,55 @@ fn the_application_menu_gets_the_entry_once() {
         titles(menu),
         ["About Pairdraw", "Nach Updates suchen …", "Settings…"]
     );
+}
+
+/// The five faces of the card, for a person to look at.
+fn pictures(folder: &Path) {
+    std::fs::create_dir_all(folder).expect("a folder");
+    for (theme, name) in [(AppTheme::Dark, "dark"), (AppTheme::Light, "light")] {
+        let shot = |face: &str| {
+            i_slint_backend_testing::mock_elapsed_time(Duration::from_millis(400));
+            let png = pairdraw_desktop::snapshot_headless_with_overlays(2.0).expect("a picture");
+            std::fs::write(folder.join(format!("update-{face}-{name}.png")), png).expect("write");
+        };
+        let versions = Fake::new(newer());
+        let main = start_in(theme, &versions);
+        assert!(main.shell.borrow_mut().dispatch("new"));
+        ask(&main);
+        until("the offer", || !title(&main).is_empty());
+        shot("1-offered");
+        press_main(&main);
+        until("half of it", || progress(&main) == 0.5);
+        shot("2-downloading");
+        versions.refuse_install.store(true, Ordering::SeqCst);
+        versions.hold_install.store(true, Ordering::SeqCst);
+        versions.half.open();
+        until("installing", || progress(&main) == -1.0);
+        shot("3-installing");
+        versions.install.open();
+        until("a failure", || main_button(&main) == "Try Again");
+        shot("4-failed");
+        versions.refuse_install.store(false, Ordering::SeqCst);
+        press_main(&main);
+        until("installed", || title(&main) == "Pairdraw 9.8.7 is ready");
+        shot("5-ready");
+    }
+}
+
+#[test]
+fn updates() {
+    let parts: &[fn()] = &[
+        the_menu_says_what_the_check_found,
+        an_update_downloads_installs_and_restarts_once_the_documents_agree,
+        a_plain_quit_does_not_open_the_app_again,
+        a_cancelled_download_is_offered_again_and_a_failed_one_can_be_repeated,
+    ];
+    for part in parts {
+        part();
+    }
+    #[cfg(target_os = "macos")]
+    the_application_menu_gets_the_entry_once();
+    if let Some(folder) = std::env::var_os("UPDATE_SHOTS") {
+        pictures(Path::new(&folder));
+    }
 }

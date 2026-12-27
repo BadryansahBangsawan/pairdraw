@@ -6,6 +6,9 @@ description: Right-click context menu actions in Pairdraw — clipboard, z-order
 # Context Menu
 
 Right-click on the canvas to open the context menu. If you right-click on a node, it is selected first. Right-clicking on empty canvas clears the selection.
+
+What you use most comes first, and **Delete** last. The rest is in submenus: **Order** moves a layer in front of or behind the others, **Copy/Paste as** holds the other clipboard formats, and **More** holds mask, flatten, outline, and flip.
+
 ## Copy/Paste as
 
 The **Copy/Paste as** submenu offers additional clipboard formats for the selected node(s):
@@ -22,11 +25,13 @@ The **Copy/Paste as** submenu offers additional clipboard formats for the select
 - **Copy as SVG** — copies the node tree as SVG markup
 - **Copy as PNG** — renders at 2× and places on the system clipboard (paste into Slack, Notion, etc.)
 - **Copy as JSX** — copies the Pairdraw JSX representation for use with `renderJSX()`
-- **Copy as HTML** — copies an HTML fragment with inline styles and images inlined, ready to paste into a page or an email; it also works in read-only documents
+- **Copy as HTML** — copies an HTML fragment with inline styles and images inlined, ready to paste into a page or an email
 
-## Run sticky as prompt
+**Paste as code** turns HTML, JSX, or SVG text on the clipboard into layers, and **Paste as text** pastes it as a text layer.
 
-When only sticky notes are selected and at least one has text, **Run sticky as prompt** sends their text to the document's [AI chat](../programmable/ai-chat), with a reference to each note so the assistant knows which notes it came from. It appears only in documents you can edit. When no model is set up yet, Pairdraw looks for a coding agent on your computer first and opens guided setup when none is found, then sends the prompt.
+## Note for agent
+
+**Note for agent** (<kbd>C</kbd>) leaves a [note](./comments) on the selected layer for the agent you choose.
 
 ## Clipboard Actions
 
@@ -76,8 +81,6 @@ Moves the selected node to the top or bottom of its parent's child list.
 
 ## Component Actions
 
-Component actions are displayed in purple to match the component color theme.
-
 | Action | Shortcut (Mac) | Shortcut (Win/Linux) | Available on |
 |--------|----------------|----------------------|--------------|
 | Create component | <kbd>⌥</kbd><kbd>⌘</kbd><kbd>K</kbd> | <kbd>Ctrl</kbd> + <kbd>Alt</kbd> + <kbd>K</kbd> | Any selection |
@@ -102,6 +105,10 @@ The label toggles based on the node's current state (e.g., "Hide" for a visible 
 ## Move to Page
 
 The **Move to page** submenu lists all pages except the current one. Select a page to reparent the selected nodes under that page's canvas.
+
+## Images
+
+A layer with an image offers **Convert to vector**, which traces the image into paths in a new frame beside it, and **Remove background** and **Replace background**. A layer with no image offers **Generate image fill**. They use the services set up in [**Settings → Images**](./photos#generating-images-with-ai).
 
 ## Tips
 

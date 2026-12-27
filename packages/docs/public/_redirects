@@ -66,3 +66,37 @@
 /ru/programmable/sdk/api/composables/use-variables-editor /ru/programmable/sdk/api/advanced/use-variables 301
 /ru/programmable/sdk/api/advanced/use-variables-dialog-state /ru/programmable/sdk/api/advanced/use-variables 301
 /ru/programmable/sdk/api/advanced/use-variables-table /ru/programmable/sdk/api/advanced/use-variables 301
+
+# Pages about features the native app does not have
+/user-guide/agent-notes /user-guide/design-system 301
+/user-guide/statuses /user-guide/layers-and-pages 301
+/user-guide/variations /user-guide/components 301
+/user-guide/slides /user-guide/playing-a-prototype 301
+/user-guide/shader-mode /user-guide/drawing-shapes 301
+/user-guide/script-layers /programmable/cli/scripting 301
+/user-guide/plugins /programmable/mcp-server 301
+/user-guide/research /user-guide/browser 301
+/user-guide/pairdraw-cloud /overview/privacy 301
+/user-guide/cloud-storage /user-guide/home 301
+/programmable/ai-chat /programmable/mcp-server 301
+/programmable/coding-agents /programmable/mcp-server 301
+/programmable/browser-agents /programmable/mcp-server 301
+/programmable/byok-provider-compatibility /programmable/mcp-server 301
+/programmable/collaboration /programmable/mcp-server 301
+/programmable/embed /programmable/sdk/ 301
+/programmable/vscode /programmable/mcp-server 301
+/programmable/web-capture /user-guide/browser 301
+/programmable/cli/agents /programmable/mcp-server 301
+/reference/self-hosting-cloud /overview/privacy 301
+/de/programmable/ai-chat /programmable/mcp-server 301
+/es/programmable/ai-chat /programmable/mcp-server 301
+/fr/programmable/ai-chat /programmable/mcp-server 301
+/it/programmable/ai-chat /programmable/mcp-server 301
+/pl/programmable/ai-chat /programmable/mcp-server 301
+/ru/programmable/ai-chat /programmable/mcp-server 301
+/de/programmable/collaboration /programmable/mcp-server 301
+/es/programmable/collaboration /programmable/mcp-server 301
+/fr/programmable/collaboration /programmable/mcp-server 301
+/it/programmable/collaboration /programmable/mcp-server 301
+/pl/programmable/collaboration /programmable/mcp-server 301
+/ru/programmable/collaboration /programmable/mcp-server 301

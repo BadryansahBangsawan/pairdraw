@@ -28,15 +28,13 @@ Zoom in and out centered on your cursor position.
 - **Pinch gesture** — pinch on a trackpad to zoom in/out
 - **Keyboard shortcuts** — see table below
 
-For a mouse, turn on **Zoom with scroll wheel** in **Settings → Editor → Navigation** to zoom with the wheel alone; <kbd>Shift</kbd> + wheel still pans sideways. **Invert zoom direction** swaps which way the wheel zooms, while a trackpad pinch keeps its own direction.
-
-Pinch-to-zoom on UI panels (layers, properties) is prevented so it doesn't accidentally change the browser zoom level.
+For a mouse, turn on **Scroll wheel zooms without ⌘** in **Settings → Canvas** to zoom with the wheel alone; <kbd>Shift</kbd> + wheel still pans sideways. **Reverse direction** swaps which way the wheel zooms, while a trackpad pinch keeps its own direction.
 
 ## Zoom Tool
 
-Hold <kbd>Z</kbd> and click to zoom in on the pointer, or <kbd>Option</kbd>/<kbd>Alt</kbd> + click to zoom out; drag to zoom to the area you frame. Releasing <kbd>Z</kbd> brings back the tool you had. A quick tap of <kbd>Z</kbd> keeps the zoom tool on, and the Hand tool's toolbar menu offers it too.
+Hold <kbd>Z</kbd> and click to zoom in on the pointer, or <kbd>Option</kbd>/<kbd>Alt</kbd> + click to zoom out; drag to zoom to the area you frame. Releasing <kbd>Z</kbd> brings back the tool you had. A quick tap of <kbd>Z</kbd> keeps the zoom tool on, and the Move tool's menu in the dock offers it too.
 
-Zoom to fit, to selection, and to 100%, the zoom menu's levels, and the next or previous frame glide to their view instead of jumping. They jump when animations are off, Ultralight mode is on, or the system asks for reduced motion.
+Zoom to fit, to selection, and to 100%, the zoom menu's levels, and the next or previous frame glide to their view instead of jumping. They jump when animations are turned down in **Settings → Look and language** or the system asks for reduced motion.
 
 ## Keyboard Shortcuts
 
@@ -56,7 +54,8 @@ Zoom to fit, to selection, and to 100%, the zoom menu's levels, and the next or 
 | Pixel grid | <kbd>⇧</kbd><kbd>'</kbd> | <kbd>Shift</kbd> + <kbd>'</kbd> |
 | Snap to pixel grid | <kbd>⇧</kbd><kbd>⌘</kbd><kbd>'</kbd> | <kbd>Shift</kbd> + <kbd>Ctrl</kbd> + <kbd>'</kbd> |
 | Rulers | <kbd>⇧</kbd><kbd>R</kbd> | <kbd>Shift</kbd> + <kbd>R</kbd> |
-| Multiplayer cursors | <kbd>⌥</kbd><kbd>⌘</kbd><kbd>\\</kbd> | <kbd>Alt</kbd> + <kbd>Ctrl</kbd> + <kbd>\\</kbd> |
+| Layers panel | <kbd>⌥</kbd><kbd>1</kbd> | <kbd>Alt</kbd> + <kbd>1</kbd> |
+| Properties panel | <kbd>⌥</kbd><kbd>2</kbd> | <kbd>Alt</kbd> + <kbd>2</kbd> |
 
 ## Frames and Pages
 
@@ -66,15 +65,13 @@ Zoom to fit, to selection, and to 100%, the zoom menu's levels, and the next or 
 
 ## Pixel Grid
 
-Zoomed in far enough that each document pixel covers eight screen pixels (800% on a standard display, 400% on a Retina one), the canvas shows a line at every pixel, as in Figma. Turn it off or on with **View → Pixel Grid**, <kbd>Shift</kbd> + <kbd>'</kbd>, or **Show pixel grid** in **Settings → Editor**; the choice applies to every open document and is kept between sessions.
+Zoomed in far enough that each document pixel covers eight screen pixels (800% on a standard display, 400% on a Retina one), the canvas shows a line at every pixel, as in Figma. Turn it off or on with **View → Pixel Grid**, <kbd>Shift</kbd> + <kbd>'</kbd>, or **Show the pixel grid when zoomed in** in **Settings → Canvas**; the choice applies to every open document and is kept between sessions.
 
 ## Side Panels
 
-The layers panel's toggle sits above the tools at the canvas's left and opens the sidebar, whose tabs show Layers, Assets, Slides, and Design. The Design tab holds the properties panel, which follows the selection while it is showing but never opens itself: selecting a layer leaves the sidebar's tab as you left it. The sidebar stays open or closed, on the view you chose, until you change it, and the canvas takes the room of a closed sidebar, which reopens at the width it had. **View → Layers Panel** and **View → Design Panel** do the same. <kbd>⌘</kbd><kbd>\\</kbd> (<kbd>Ctrl</kbd> + <kbd>\\</kbd>) still hides every panel at once. The comments list and version history show in the Design tab, so the comment tool and version history switch to it while you use them.
+The canvas fills the window, and everything else floats over it. Layers and assets are in the panel on the left, properties in the panel on the right, and the tools in the dock at the bottom. Fold either panel away with its button, **View → Layers Panel** and **View → Design Panel**, or <kbd>⌥</kbd><kbd>1</kbd> and <kbd>⌥</kbd><kbd>2</kbd> (<kbd>Alt</kbd>); it stays the way you left it. <kbd>⌘</kbd><kbd>\\</kbd> (<kbd>Ctrl</kbd> + <kbd>\\</kbd>) hides everything but the canvas.
 
-## Ultralight Mode
-
-On a slow or battery-powered computer, turn on **Ultralight mode** in **Settings → Editor → Rendering**. It turns off interface animations at once and, after a reload, renders the canvas in tiles at one device pixel per screen pixel and leaves out background blurs and noise, drawing shadows at a lower resolution when zoomed in. Progressive rendering stays on while Ultralight is on. Exported images keep every effect.
+**View → Split Right** and **View → Split Down** show the document in a second view with its own place and zoom.
 
 ## Ruler Guides
 
@@ -95,7 +92,7 @@ With **Snap to Objects** on, a moved layer also snaps to equal spacing: it cente
 
 With **Snap to Pixel Grid** on, moved layers, resized edges, and drawn layers land on whole pixels at any zoom, even when they started between pixels. A snap to an object or guide wins over the grid. Arrow-key nudges and values typed in the properties panel keep their fractions.
 
-Turn on **Snap to half pixels** in **Settings → Editor** to let the pixel grid snap land on half pixels as well, so a 1 px stroke can sit centered on a pixel edge. A board keeps its 16-unit grid.
+Turn on **Also allow half pixels** in **Settings → Canvas** to let the pixel grid snap land on half pixels as well, so a 1 px stroke can sit centered on a pixel edge. A board keeps its 16-unit grid.
 
 Hold <kbd>Control</kbd> during a layer drag to temporarily bypass object and pixel snapping, including on macOS where this is Control, not Command.
 
@@ -103,11 +100,11 @@ Hold <kbd>Control</kbd> during a layer drag to temporarily bypass object and pix
 
 Select a layer, hold <kbd>Option</kbd> on macOS or <kbd>Alt</kbd> on Windows/Linux, and hover another layer to see temporary distance measurements. Releasing the modifier clears the overlay; it does not add guides or change the document.
 
-## Command Palette
+## Search or Run
 
-Press <kbd>⌘</kbd><kbd>K</kbd> on macOS or <kbd>Ctrl</kbd> + <kbd>K</kbd> on Windows/Linux to search editor and application actions. Select a result to run it; unavailable actions remain subject to the current selection and document state.
+Press <kbd>⌘</kbd><kbd>K</kbd> on macOS or <kbd>Ctrl</kbd> + <kbd>K</kbd> on Windows/Linux, or click **Search or run** in the corner, to find commands, pages, layers, and notes. Select a result to run it or go to it.
 
-The palette also moves between pages. Before you type, it lists the pages you visited recently in this tab, most recent first, and **Go to page…** opens a list of every page. Typing a page name finds it too. Pages where collaborators or AI agents are working list their names; the Pages panel marks the same pages with their colors.
+With a layer selected it also sets values: type a property and a number, such as `round the corners, 20`, `opacity 50`, or `gap 8`, and press <kbd>Enter</kbd>. Corner radius, opacity, width, height, rotation, and gap work this way.
 
 ## Tips
 

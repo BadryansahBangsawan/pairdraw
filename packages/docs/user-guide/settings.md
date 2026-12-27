@@ -1,41 +1,57 @@
 ---
 title: Settings
-description: The Settings window, its tabs, and where appearance, the editor, fonts, storage, AI, and diagnostics live.
+description: The Settings window and its eight pages.
 ---
 
 # Settings
 
-Open Settings with <kbd>⌘</kbd><kbd>,</kbd> (<kbd>Ctrl</kbd>+<kbd>,</kbd>) or from the app menu and the gear
-beside Home. The window groups its tabs as the app does:
+Open Settings with <kbd>⌘</kbd><kbd>,</kbd> (<kbd>Ctrl</kbd>+<kbd>,</kbd>), from the app menu or **File** menu, or with
+the gear on Home. It has eight pages and one search field that finds a setting on any of them.
 
-## App
+## Look and language
 
-- **General** — interface language, appearance (light, dark, or auto) and the accent colour, Recovery and its
-  drafts, the number of recent files kept, and the name other people see in a shared document.
-- **Editor** — snapping, arrow-key nudging, canvas navigation, and canvas rendering.
-- **Plugins** — plugin manifests and their permissions; see [Plugins](/user-guide/plugins).
-- **Fonts** — system font access, online font providers, and downloaded fonts and fallback packs (desktop);
-  see [Text editing](/user-guide/text-editing).
-- **Storage** — the S3-compatible bucket used for storage documents and libraries; see
-  [Cloud Storage](/user-guide/cloud-storage).
-- **Notifications** — notices while an agent works, such as when it needs an answer, and the browser
-  notification permission.
-- **Cloud** — the Pairdraw Cloud server Home shows, and which server that is when more than one is
-  connected; see [Pairdraw Cloud](/user-guide/pairdraw-cloud).
+The theme (light, dark, or the same as your device), the accent colour, the language of the app, and motion: how much
+Pairdraw animates and whether agents leave a trail on the canvas.
 
-## AI
+## Canvas
 
-- **Models** — the model profiles, the Design and Fast tasks, and reasoning and limit settings.
-- **Tool access** — which tools the built-in AI may call.
-- **Skills** — uploaded, folder, shared, and built-in skills and their switches, each with the files it reads;
-  see [AI chat](/programmable/ai-chat).
-- **Prompts** — the prompts and reviews added to the chat.
-- **Image services** — the image generation, background removal, and vectorize services and their keys.
-- **MCP** — the local MCP server and its tools, its authentication, and the browser-native WebMCP mode; see
-  [MCP server](/programmable/mcp-server).
-- **Usage** — token and cost totals, when usage is shown.
+- **Snapping** — to other layers, to other points in a path, to whole pixels, and to half pixels, and the pixel grid
+  shown when you zoom in. Hold <kbd>⌃</kbd> (<kbd>Ctrl</kbd>) while dragging to pause snapping.
+- **Arrow keys** — how far one press moves a layer, and how far with <kbd>⇧</kbd> held.
+- **Zoom** — its speed, whether the scroll wheel zooms without <kbd>⌘</kbd>/<kbd>Ctrl</kbd>, and its direction.
+- **Toolbar** — which tools the dock shows and in which order. A right-click on the dock opens the same page.
 
-## Data & privacy
+## Shortcuts
 
-- **Diagnostics** — the app's diagnostics report, logs, and environment details to attach to a bug report.
-  [Privacy](/overview/privacy) lists what the app connects to and when.
+Every command and its key. Type a name, or press the keys themselves to find what they do; **Changed** and **Without
+keys** narrow the list. Click a shortcut and press the new keys: <kbd>Esc</kbd> cancels and <kbd>⌫</kbd> removes the
+shortcut. When the keys are taken, Pairdraw shows by what, and you choose which command keeps them. **Reset all** brings
+the original keys back. See [Keyboard Shortcuts](/reference/keyboard-shortcuts).
+
+## Files and recovery
+
+- **Save changes automatically** — for documents that already have a file.
+- **Keep a recovery copy of unsaved work** — see [Documents and Recovery](./layers-and-pages#documents-and-recovery).
+- How many files Home shows in Recents.
+
+## Fonts
+
+Whether Pairdraw downloads fonts a document needs and your computer does not have, and from where: Google Fonts,
+Fontsource, Bunny Fonts, or Fontshare. See [Text editing](./text-editing).
+
+## Images
+
+Services that need a key of your own: free stock photos, removing a background, turning an image into vectors, and
+creating and editing images. **Test and save** tries a key before it keeps it in the system's keychain. See
+[Photos](./photos).
+
+## AI assistants
+
+Whether agents can reach Pairdraw, which apps on this computer use it, what they may do, which folder they can open and
+save in, and whether they need a secret token. See [MCP server](/programmable/mcp-server#client-setup).
+
+## Problem log
+
+Records problems on this device, so you can attach them to a report. You choose how many to keep, and copy, save, or
+clear them. Nothing leaves the device unless you copy or save it; [Privacy](/overview/privacy) lists what the app
+connects to and when.

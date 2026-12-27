@@ -12,7 +12,6 @@ export interface SidebarLabels {
   icons: string
   photos: string
   browser: string
-  script: string
   layers: string
   contextMenu: string
   windows: string
@@ -21,14 +20,9 @@ export interface SidebarLabels {
   components: string
   variables: string
   checkingDesigns: string
-  research: string
   prototype: string
-  plugins: string
   snapshot: string
-  variations: string
   designSystem: string
-  pairdrawCloud: string
-  cloudStorage: string
   overview: string
   gettingStarted: string
   features: string
@@ -51,8 +45,6 @@ export interface ProgrammableLabels {
   scripting: string
   jsxRenderer: string
   mcpServer: string
-  aiChat: string
-  collaboration: string
   ci: string
 }
 
@@ -68,8 +60,6 @@ export const EN_PROG: ProgrammableLabels = {
   scripting: 'Scripting',
   jsxRenderer: 'JSX Renderer',
   mcpServer: 'MCP Server',
-  aiChat: 'AI Chat',
-  collaboration: 'Collaboration',
   ci: 'CI checks'
 }
 export const DE_PROG: ProgrammableLabels = {
@@ -84,8 +74,6 @@ export const DE_PROG: ProgrammableLabels = {
   scripting: 'Skripte',
   jsxRenderer: 'JSX-Renderer',
   mcpServer: 'MCP-Server',
-  aiChat: 'KI-Chat',
-  collaboration: 'Zusammenarbeit',
   ci: 'CI-Prüfungen'
 }
 export const IT_PROG: ProgrammableLabels = {
@@ -100,8 +88,6 @@ export const IT_PROG: ProgrammableLabels = {
   scripting: 'Scripting',
   jsxRenderer: 'Renderer JSX',
   mcpServer: 'Server MCP',
-  aiChat: 'Chat IA',
-  collaboration: 'Collaborazione',
   ci: 'Controlli CI'
 }
 export const FR_PROG: ProgrammableLabels = {
@@ -116,8 +102,6 @@ export const FR_PROG: ProgrammableLabels = {
   scripting: 'Scripts',
   jsxRenderer: 'Moteur JSX',
   mcpServer: 'Serveur MCP',
-  aiChat: 'Chat IA',
-  collaboration: 'Collaboration',
   ci: 'Vérifications CI'
 }
 export const ES_PROG: ProgrammableLabels = {
@@ -132,8 +116,6 @@ export const ES_PROG: ProgrammableLabels = {
   scripting: 'Scripts',
   jsxRenderer: 'Renderizador JSX',
   mcpServer: 'Servidor MCP',
-  aiChat: 'Chat IA',
-  collaboration: 'Colaboración',
   ci: 'Comprobaciones CI'
 }
 export const PL_PROG: ProgrammableLabels = {
@@ -148,8 +130,6 @@ export const PL_PROG: ProgrammableLabels = {
   scripting: 'Skrypty',
   jsxRenderer: 'Renderer JSX',
   mcpServer: 'Serwer MCP',
-  aiChat: 'Czat AI',
-  collaboration: 'Współpraca',
   ci: 'Kontrole CI'
 }
 export const RU_PROG: ProgrammableLabels = {
@@ -164,8 +144,6 @@ export const RU_PROG: ProgrammableLabels = {
   scripting: 'Скрипты',
   jsxRenderer: 'JSX-рендерер',
   mcpServer: 'MCP-сервер',
-  aiChat: 'ИИ-чат',
-  collaboration: 'Совместная работа',
   ci: 'Проверки CI'
 }
 
@@ -188,18 +166,12 @@ export const EN: SidebarLabels = {
   components: 'Components',
   variables: 'Variables',
   checkingDesigns: 'Checking Designs',
-  research: 'Research on a Board',
   prototype: 'Playing a Prototype',
-  plugins: 'Plugins',
   snapshot: 'Page Snapshots',
-  variations: 'Variations',
   designSystem: 'Building a Design System',
-  pairdrawCloud: 'Pairdraw Cloud',
-  cloudStorage: 'Cloud Storage',
   icons: 'Icons',
   photos: 'Photos',
   browser: 'Built-in Browser',
-  script: 'Script Layers',
   overview: 'Overview',
   gettingStarted: 'Getting Started',
   features: 'Features',
@@ -228,18 +200,12 @@ export const DE: SidebarLabels = {
   components: 'Komponenten',
   variables: 'Variablen',
   checkingDesigns: 'Designs prüfen',
-  research: 'Recherche auf einem Board',
   prototype: 'Prototyp abspielen',
-  plugins: 'Plugins',
   snapshot: 'Seiten-Snapshots',
-  variations: 'Variationen',
   designSystem: 'Ein Designsystem aufbauen',
-  pairdrawCloud: 'Pairdraw Cloud',
-  cloudStorage: 'Cloud-Speicher',
   icons: 'Symbole',
   photos: 'Fotos',
   browser: 'Integrierter Browser',
-  script: 'Skript-Ebenen',
   overview: 'Überblick',
   gettingStarted: 'Erste Schritte',
   features: 'Funktionen',
@@ -268,18 +234,12 @@ export const IT: SidebarLabels = {
   components: 'Componenti',
   variables: 'Variabili',
   checkingDesigns: 'Verificare i design',
-  research: 'Ricerca su una board',
   prototype: 'Riprodurre un prototipo',
-  plugins: 'Plugin',
   snapshot: 'Istantanee di pagina',
-  variations: 'Variazioni',
   designSystem: 'Creare un design system',
-  pairdrawCloud: 'Pairdraw Cloud',
-  cloudStorage: 'Archiviazione cloud',
   icons: 'Icone',
   photos: 'Foto',
   browser: 'Browser integrato',
-  script: 'Livelli script',
   overview: 'Panoramica',
   gettingStarted: 'Per iniziare',
   features: 'Funzionalità',
@@ -308,18 +268,12 @@ export const FR: SidebarLabels = {
   components: 'Composants',
   variables: 'Variables',
   checkingDesigns: 'Vérifier les designs',
-  research: 'Recherche sur un tableau',
   prototype: 'Lire un prototype',
-  plugins: 'Extensions',
   snapshot: 'Captures de page',
-  variations: 'Variations',
   designSystem: 'Créer un design system',
-  pairdrawCloud: 'Pairdraw Cloud',
-  cloudStorage: 'Stockage cloud',
   icons: 'Icônes',
   photos: 'Photos',
   browser: 'Navigateur intégré',
-  script: 'Calques de script',
   overview: 'Vue d’ensemble',
   gettingStarted: 'Premiers pas',
   features: 'Fonctionnalités',
@@ -348,18 +302,12 @@ export const ES: SidebarLabels = {
   components: 'Componentes',
   variables: 'Variables',
   checkingDesigns: 'Revisar diseños',
-  research: 'Investigación en un tablero',
   prototype: 'Reproducir un prototipo',
-  plugins: 'Complementos',
   snapshot: 'Capturas de página',
-  variations: 'Variaciones',
   designSystem: 'Crear un sistema de diseño',
-  pairdrawCloud: 'Pairdraw Cloud',
-  cloudStorage: 'Almacenamiento en la nube',
   icons: 'Iconos',
   photos: 'Fotos',
   browser: 'Navegador integrado',
-  script: 'Capas de script',
   overview: 'Resumen',
   gettingStarted: 'Primeros pasos',
   features: 'Características',
@@ -388,18 +336,12 @@ export const PL: SidebarLabels = {
   components: 'Komponenty',
   variables: 'Zmienne',
   checkingDesigns: 'Sprawdzanie projektów',
-  research: 'Badanie na tablicy',
   prototype: 'Odtwarzanie prototypu',
-  plugins: 'Wtyczki',
   snapshot: 'Zrzuty stron',
-  variations: 'Wariacje',
   designSystem: 'Budowanie design systemu',
-  pairdrawCloud: 'Pairdraw Cloud',
-  cloudStorage: 'Przechowywanie w chmurze',
   icons: 'Ikony',
   photos: 'Zdjęcia',
   browser: 'Wbudowana przeglądarka',
-  script: 'Warstwy skryptów',
   overview: 'Przegląd',
   gettingStarted: 'Rozpoczęcie pracy',
   features: 'Funkcje',
@@ -428,18 +370,12 @@ export const RU: SidebarLabels = {
   components: 'Компоненты',
   variables: 'Переменные',
   checkingDesigns: 'Проверка дизайна',
-  research: 'Исследование на доске',
   prototype: 'Воспроизведение прототипа',
-  plugins: 'Плагины',
   snapshot: 'Снимки страниц',
-  variations: 'Вариации',
   designSystem: 'Создание дизайн-системы',
-  pairdrawCloud: 'Pairdraw Cloud',
-  cloudStorage: 'Облачное хранилище',
   icons: 'Иконки',
   photos: 'Фото',
   browser: 'Встроенный браузер',
-  script: 'Слои скриптов',
   overview: 'Обзор',
   gettingStarted: 'Начало работы',
   features: 'Возможности',

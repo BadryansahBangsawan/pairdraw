@@ -74,11 +74,11 @@ Each gets a line in `packages/docs/public/_redirects` (translated copies too) an
 | `programmable/cli/app-control` | commands the app does not answer, `models` | shorten | `rust/desktop/src/mcp.rs`, `host.rs` ("Unported") |
 | `programmable/cli/{inspecting,exporting,analyzing,scripting,comparing}` | "omit the file" for the running app, chat | shorten | as above |
 | `reference/cli` | the same, `models` | shorten | as above |
-| `reference/keyboard-shortcuts` | removed keys, fixed keys | rewrite | Menus and keys; `shell/settings/shortcuts.rs` |
+| `reference/keyboard-shortcuts` | removed keys, fixed keys | rewrite | Menus and keys; `shell/settings.rs` |
 | `reference/figma-compatibility` | chat, Cloud, Present, old settings names | shorten | ADR-002, ADR-003, ADR-007 |
 | `reference/design-authoring` | generated from Core | keep | `bun run generate` output; names no dropped screen |
 | `development/ai-chat`, `development/cloud` | inside of the TypeScript app | keep, with a line that says so | brief, point 4 |
-| `development/{architecture,tech-stack,roadmap}` | inside of the TypeScript app | keep; correct what is false, fix links | brief, point 4; ADR-001 |
+| `development/{architecture,tech-stack,roadmap}` | inside of the TypeScript app | keep; correct what is false, fix links | brief, point 4 |
 | `download`, `index` | landing page | keep, not part of this work | brief, limits |
 
 Pages not named here (`user-guide/pen-tool`, `user-guide/vector-edit`, `programmable/cli/{check,git}`, `reference/{node-types,scene-graph,dom-css-mapping,file-format}`,

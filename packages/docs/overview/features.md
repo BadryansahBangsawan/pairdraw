@@ -2,7 +2,7 @@
 
 ## Figma .fig Files
 
-Open and save native Figma files directly. The import/export pipeline uses the same Kiwi binary codec as Figma — 605 schema definitions, ~590 fields per node. Save with <kbd>⌘</kbd><kbd>S</kbd>, Save As with <kbd>⇧</kbd><kbd>⌘</kbd><kbd>S</kbd>.
+Open and save native Figma files directly. The import/export pipeline uses the same Kiwi binary codec as Figma — 605 schema definitions, ~590 fields per node. Save with <kbd>⌘</kbd><kbd>S</kbd>, Save As with <kbd>⇧</kbd><kbd>⌘</kbd><kbd>S</kbd>. `.pen` files from Pencil open and save too.
 
 **Copy & paste with Figma** — select nodes in Figma, <kbd>⌘</kbd><kbd>C</kbd>, switch to Pairdraw, <kbd>⌘</kbd><kbd>V</kbd>. Fills, strokes, auto-layout, text, effects, corner radii, and vector networks are preserved. Works both ways.
 
@@ -13,51 +13,46 @@ Open and save native Figma files directly. The import/export pipeline uses the s
 - **Pencil** (<kbd>⇧</kbd><kbd>P</kbd>) — freehand strokes smoothed into editable curves
 - **Text** — canvas-native editing with IME support, double-click to enter edit mode
 - **Rich text** — per-character bold (<kbd>⌘</kbd><kbd>B</kbd>), italic (<kbd>⌘</kbd><kbd>I</kbd>), underline (<kbd>⌘</kbd><kbd>U</kbd>), strikethrough
-- **Auto-layout** — flexbox and CSS Grid via Yoga WASM: direction, gap, padding, justify, align, child sizing, grid tracks. <kbd>⇧</kbd><kbd>A</kbd> to toggle
+- **Auto-layout** — flexbox and CSS Grid: direction, gap, padding, justify, align, child sizing, grid tracks. <kbd>⇧</kbd><kbd>A</kbd> to toggle
 - **Components** — create (<kbd>⌥</kbd><kbd>⌘</kbd><kbd>K</kbd>), component sets, instances with override support, slots, live sync
-- **Behaviours and preview** — make components work as Reka UI controls (switch, slider, tabs, text field, accordion, …) and try them live over the canvas with <kbd>⌥</kbd><kbd>⌘</kbd><kbd>↩</kbd> ([Components](/user-guide/components#behaviours-and-preview))
-- **Script layers** — a layer's contents drawn by a JavaScript program stored in the document, with `@input` controls you can bind to variables, a live re-run when the code, inputs, or size change, and one step to convert the result into ordinary layers ([Script layers](/user-guide/script-layers))
+- **Behaviours and preview** — make components work as controls (switch, slider, tabs, text field, accordion, …) and try them live with <kbd>⌥</kbd><kbd>⌘</kbd><kbd>↩</kbd> ([Components](/user-guide/components#behaviours-and-preview))
 - **Prototypes** — click, hover, press, mouse enter and leave, and after-delay interactions on a layer that navigate to a frame, open or close an overlay, go back, switch a component's variant, or scroll to a layer, with frames that scroll, played on the canvas with instant, dissolve, or Smart animate transitions ([Playing a prototype](/user-guide/playing-a-prototype))
 - **Variables** — design tokens with collections, modes (Light/Dark), color/float/string/boolean types, variable binding
 - **Sections** — organizational containers with auto-adopting children and title pills
 
 ## Editor Layout
 
-The editor opens on the canvas alone. The tools stand at the canvas's left, with the layers panel's toggle above them, and the zoom sits in the bottom right corner. The sidebar's tabs show Layers, Assets, Slides, and Design; the Design tab holds the properties panel, which follows the selection but never opens itself. The app starts in the dark theme; **Settings → General → Theme** also offers Light and Auto.
+The canvas fills the window and everything else floats over it. The dock at the bottom holds the tools and the **Design**, **Prototype**, and **Code** modes. Layers and assets are in the panel on the left, properties in the panel on the right; <kbd>⌥</kbd><kbd>1</kbd> and <kbd>⌥</kbd><kbd>2</kbd> fold them away. A small bar at the selection holds what you change most.
 
+- **Search or run** — <kbd>⌘</kbd><kbd>K</kbd> finds commands, pages, layers, and notes, and sets values in place: type `radius 12` and press <kbd>↩</kbd>
 - **Find layers** — <kbd>⌘</kbd><kbd>F</kbd> searches the shown page's layers by name, selects the one you pick, and brings it into view
-- **Goodies** — the gift button in the top bar gathers things to start from: design systems to enable, scripts placed as code layers, and ready-made shaders
 
-## Properties Panel
-
-Context-sensitive Design and Code tabs, with Lint beside them:
+## Properties
 
 - **Appearance** — opacity, corner radius (uniform or per-corner), visibility
 - **Fill** — solid, gradient (linear/radial/angular/diamond/mesh), image
 - **Stroke** — color, weight, align (inside/center/outside), per-side weights, cap, join, dash
 - **Effects** — drop shadow, inner shadow, layer blur, background blur, foreground blur
-- **Typography** — font picker with virtual scroll and search, weight, size, alignment, style buttons
+- **Typography** — font picker with search, weight, size, alignment, style buttons
 - **Layout** — auto-layout controls when enabled
-- **Export** — scale, format (PNG, JPG, WEBP, SVG, PDF, HTML), quality, live preview
-- **Code** — Design JSX, HTML, and Vue and React components for the selection, styled with CSS or Tailwind, with live two-way Design JSX editing that patches your code as layers change; the element around the cursor outlines its layer on the canvas, and design issues are underlined on the property that causes them
-- **Lint** — live design lint for the page or selection: low contrast, small touch targets, unbound colors, off-scale spacing, checked while the tab is open, with one-click variable binding ([Checking Designs](/user-guide/checking-designs))
+- **Export** — scale, format (PNG, JPG, WEBP, SVG, PDF, HTML), quality
+
+**Code** mode shows the selection as CSS, Tailwind, design JSX, or HTML, and as Vue and React components, to read and copy. **Design check** lists low contrast, small touch targets, unbound colors, and off-scale spacing, with a fix beside each finding ([Checking Designs](/user-guide/checking-designs)).
 
 ## Rendering
 
-Skia (CanvasKit WASM) — the same rendering engine as Figma:
+Skia, drawn natively on the graphics card:
 
 - Gradient fills (linear, radial, angular, diamond)
 - Image fills with scale modes and adjustments (exposure, contrast, saturation, temperature, tint, highlights, shadows)
-- Effects with per-node caching
 - Arc data (partial ellipses, donuts)
-- Viewport culling and paint reuse
 - Snap guides with rotation-aware alignment
 - Canvas rulers with selection badges
 - Hover highlight that follows actual geometry
 
 ## Undo/Redo
 
-Every operation is undoable — creation, deletion, moves, resizes, property changes, reparenting, layout changes, variable operations. Uses an inverse-command pattern. <kbd>⌘</kbd><kbd>Z</kbd> / <kbd>⇧</kbd><kbd>⌘</kbd><kbd>Z</kbd>.
+Every operation is undoable — creation, deletion, moves, resizes, property changes, reparenting, layout changes, variable operations. <kbd>⌘</kbd><kbd>Z</kbd> / <kbd>⇧</kbd><kbd>⌘</kbd><kbd>Z</kbd>.
 
 ## Multi-Page Documents
 
@@ -73,9 +68,7 @@ Open multiple documents in tabs. <kbd>⌘</kbd><kbd>T</kbd> new tab, <kbd>⌘</k
 - **SVG** — shapes, text with style runs, gradients, effects, blend modes
 - **PDF** — one layer per page, or **File → Export Frames to PDF…** for the page's frames
 - **HTML** — a page or fragment with plain CSS or Tailwind classes
-- **React and JSX** — a component's source with Tailwind classes or inline styles, read without running it
-- **Tailwind JSX** — HTML with Tailwind v4 utility classes, ready for React or Vue
-- **Copy as** — text, SVG, PNG (<kbd>⇧</kbd><kbd>⌘</kbd><kbd>C</kbd>), or JSX via context menu
+- **Copy as** — text, SVG, PNG (<kbd>⇧</kbd><kbd>⌘</kbd><kbd>C</kbd>), JSX, or HTML via context menu
 
 CLI: `pairdraw export design.fig -f jsx --style tailwind`
 
@@ -83,13 +76,11 @@ CLI: `pairdraw export design.fig -f jsx --style tailwind`
 
 Pairdraw has no chat of its own. The coding agent you already use, such as Claude Code, Codex, Gemini, Cursor, or omp, draws in the document you have open through the MCP server below. Every change it makes can be undone, and its layers appear on the canvas as it adds them. Agents bring their own model and their own key.
 
-## Built-in Browser
-
-Open `http` and `https` pages in their own desktop window, which shares nothing with the editor, and bring them onto the canvas: import the whole page or one picked element as layers, or place a screenshot of the view, the page, or an element.
+Each agent has its own pointer on the canvas, in its colour and with its name. The Agents panel lists its steps, pauses it, follows its view, and plays back what it did. Documents stay on your computer: there are no shared rooms and no accounts.
 
 ## MCP Server
 
-Connect Claude Code, Cursor, Windsurf, or any MCP client to read and write `.fig` files headlessly, or the document open in the running editor. 157 shared tools plus 20 MCP-only (177 in total). Two transports: stdio and HTTP.
+The app runs an MCP server on your computer with 39 tools that read and change the open documents. **Plug in an agent** writes the setup for the agents it knows; any other MCP client can be set up by hand:
 
 ```sh
 npm install -g @pairdraw/mcp
@@ -105,7 +96,11 @@ npm install -g @pairdraw/mcp
 }
 ```
 
-See [MCP Tools reference](/programmable/mcp-server) for the full tool list.
+See the [MCP server](/programmable/mcp-server) for setup and the full tool list.
+
+## Built-in Browser
+
+On macOS, open `http` and `https` pages in their own window, which shares nothing with the editor, and bring them onto the canvas: import the whole page or one picked element as layers, or place a screenshot of the view, the page, or an element.
 
 ## CLI
 
@@ -120,27 +115,12 @@ pairdraw analyze clusters design.fig  # Repeated patterns
 pairdraw eval design.fig -c "..."     # Figma Plugin API
 ```
 
-When the desktop app is running, omit the file to control the live editor via RPC:
-
-```sh
-pairdraw tree                     # Live document
-pairdraw export -f png            # Screenshot canvas
-```
-
 All commands support `--json`. Install: `npm install -g @pairdraw/cli` (or `bun add -g @pairdraw/cli`).
-
-## Follow an Agent
-
-Each agent has its own pointer on the canvas, in its colour and with its name. Click an agent to follow its view. Documents stay on your computer: there are no shared rooms and no accounts.
 
 ## Desktop
 
-An app for macOS 13 or later, Windows 10 or later, and Linux with WebKitGTK 2.40 or later. It works offline, saves automatically, and uses the system's own menus. Every installer is on the [download page](/download).
+An app for macOS, Windows, and Linux. It works offline, saves automatically once a document has a file, and uses the system's own menus. Every installer is on the [download page](/download).
 
-## Plugins
+## Web Fonts
 
-Install plugin manifests in **Settings → App → Plugins** and run a plugin's command from the command palette, where it works on the open document after asking what it may do. One plugin runs at a time, and network access is refused ([Plugins](/user-guide/plugins)).
-
-## Google Fonts Fallback
-
-When a font isn't available locally, Pairdraw fetches it from Google Fonts automatically. No manual installation needed when opening .fig files with unfamiliar fonts.
+When a document uses a font your computer does not have, Pairdraw downloads it from Google Fonts, Fontsource, Bunny Fonts, or Fontshare. Turn it off or choose the sources in **Settings → Fonts**.

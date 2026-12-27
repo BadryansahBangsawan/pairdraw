@@ -2501,7 +2501,7 @@ fn fill_design(panels: &Panels<'_>, app: &App, state: &mut PanelState) {
         .unwrap_or_default();
     let strokes = if strokes_mixed { Vec::new() } else { strokes };
     sync_rows(panels.get_strokes(), strokes, |m| panels.set_strokes(m));
-    panels.set_stroke_weight(field(&|n| num(&n.stroke_weight)));
+    panels.set_stroke_weight(field(&drawn_stroke_weight));
     let effects: Vec<EffectRowData> = effect_node
         .effects
         .value()
@@ -2644,6 +2644,13 @@ fn single(field: NodeField) -> NodePatch {
     NodePatch(vec![field])
 }
 
+/// The stroke weight the canvas draws, `strokes[0].weight`. A `.pen` file gives a layer that weight alone and leaves
+/// `strokeWeight` at 1.
+pub(super) fn drawn_stroke_weight(node: &SceneNode) -> f64 {
+    let first = node.strokes.value().and_then(|strokes| strokes.first());
+    first.map_or_else(|| num(&node.stroke_weight), |stroke| stroke.weight)
+}
+
 /// A field committed in the Design panel: its preview and commit as the TS control does.
 fn commit_field(app: &mut App, id: &str, text: &str) -> Result<(), String> {
     let nodes = selected_nodes(app);
@@ -2764,7 +2771,7 @@ fn commit_field(app: &mut App, id: &str, text: &str) -> Result<(), String> {
                 "radius-bl" => graph_value(&|n, _| num(&n.bottom_left_radius)),
                 "radius-br" => graph_value(&|n, _| num(&n.bottom_right_radius)),
                 "corner-smoothing" => graph_value(&|n, _| num(&n.corner_smoothing) * 100.0),
-                _ => graph_value(&|n, _| num(&n.stroke_weight)),
+                _ => graph_value(&|n, _| drawn_stroke_weight(n)),
             };
             let Some(value) = typed(text, &current) else {
                 return Ok(());

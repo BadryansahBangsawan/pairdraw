@@ -408,6 +408,8 @@ fn stroke_paints() {
     assert_eq!(stroke().type_.as_str(), "GRADIENT_LINEAR");
     assert_eq!(stroke().gradient_stops.value().map(Vec::len), Some(2));
     assert_eq!(stroke().weight, 12.0);
+    // The field shows the weight that is drawn, though `strokeWeight` of the layer is still 1.
+    assert_eq!(window().global::<Panels>().get_stroke_weight(), "12");
     assert!(
         !headless_shell()
             .expect("shell")

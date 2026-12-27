@@ -3123,7 +3123,7 @@ pub(super) fn run_dp_action(
             editor.run_batch(g, &label, |editor, g| {
                 for id in &ids {
                     let Some(node) = g.node(id) else { continue };
-                    let w = num(&node.stroke_weight);
+                    let w = super::panels::drawn_stroke_weight(node);
                     let mut fields = vec![NodeField::Independentstrokeweights(Slot::Value(next))];
                     if next && node.independent_stroke_weights.value() != Some(&true) {
                         fields.push(NodeField::Bordertopweight(Slot::Value(w)));

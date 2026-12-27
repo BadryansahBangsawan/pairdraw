@@ -469,7 +469,7 @@ async fn replays_recorded_image_ai_provider_cases() {
         .prefix("pairdraw-image-ai-")
         .tempdir()
         .expect("tempdir");
-    let mcp_root = fs::canonicalize(mcp_root_dir.path())
+    let mcp_root = dunce::canonicalize(mcp_root_dir.path())
         .expect("canonical root")
         .to_string_lossy()
         .into_owned();

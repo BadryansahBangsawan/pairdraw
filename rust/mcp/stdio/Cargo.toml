@@ -24,6 +24,7 @@ tokio = { version = "1", features = ["full"] }
 uuid = { version = "1", features = ["v4"] }
 
 [dev-dependencies]
+dunce = "1.0.5"
 pairdraw-mcp-host = { path = "../host" }
 serde = { version = "1", features = ["derive"] }
 tempfile = "3"

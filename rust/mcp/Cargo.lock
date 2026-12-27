@@ -2122,6 +2122,7 @@ dependencies = [
  "desktop-media",
  "desktop-services",
  "dom-css-code-import",
+ "dunce",
  "fig-kiwi",
  "fig-session",
  "js-json",
@@ -2210,6 +2211,7 @@ dependencies = [
 name = "pairdraw-mcp-stdio"
 version = "0.22.5"
 dependencies = [
+ "dunce",
  "getrandom 0.3.4",
  "http-body-util",
  "hyper",

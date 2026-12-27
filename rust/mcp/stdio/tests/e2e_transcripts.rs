@@ -424,7 +424,7 @@ fn replay_worker(repo: &Path, cases: Vec<(String, String)>, worker: usize) -> Co
             .expect("tempdir");
         let mcp_root = dir.path().join("root");
         fs::create_dir_all(&mcp_root).expect("mkdir");
-        let mcp_root = fs::canonicalize(&mcp_root).expect("canonical root");
+        let mcp_root = dunce::canonicalize(&mcp_root).expect("canonical root");
         let socket = dir.path().join("mcp.sock");
         let discovery = dir.path().join("mcp.json");
         // `start_session` blocks until the runner's previous session ends; bound it so a stuck

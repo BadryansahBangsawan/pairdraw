@@ -383,7 +383,7 @@ async fn replay_all_mcp_transcripts() {
         .prefix("pairdraw-mcp-")
         .tempdir()
         .expect("tempdir");
-    let mcp_root = std::fs::canonicalize(mcp_root_dir.path())
+    let mcp_root = dunce::canonicalize(mcp_root_dir.path())
         .expect("canonical root")
         .to_string_lossy()
         .into_owned();

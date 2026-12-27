@@ -472,7 +472,7 @@ async fn mcp_selection_scope_checks_the_action_and_forwards_the_real_path() {
 
     // Document scope: `document(action: "open")` forwards the canonical path, not the raw one.
     let second_dir = tempfile::tempdir().expect("tempdir");
-    let root = std::fs::canonicalize(second_dir.path()).expect("canonical root");
+    let root = dunce::canonicalize(second_dir.path()).expect("canonical root");
     let forwarded = Arc::new(Mutex::new(Vec::<Value>::new()));
     let recorded = Arc::clone(&forwarded);
     let host = Arc::new(MockToolHost::new(move |req| {

@@ -44,6 +44,7 @@ js-sandbox = { path = "../../shared/js-sandbox" }
 design-jsx = { package = "pairdraw-design-jsx", path = "../../shared/design-jsx" }
 
 [dev-dependencies]
+dunce = "1.0.5"
 rmcp = { version = "=3.12.1", default-features = false, features = ["server", "transport-io"] }
 tempfile = "3"
 tokio = { version = "1", features = ["io-util", "macros", "rt-multi-thread"] }

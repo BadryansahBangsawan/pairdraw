@@ -1,0 +1,43 @@
+name: Native updater
+
+# rust/shared/app-update by itself: the feed, the download, the proof of a package and its installation. It is a
+# crate of its own without Skia, so this takes minutes on all three systems.
+on:
+  push:
+    branches: [native/linux-windows]
+    paths: ['rust/shared/app-update/**', '.github/workflows/native-update.yml']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: native-update-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  update:
+    name: updater (${{ matrix.system }})
+    runs-on: ${{ matrix.system }}
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        system: [macos-15, ubuntu-24.04, windows-latest]
+    defaults:
+      run:
+        shell: bash
+        working-directory: rust/shared/app-update
+    steps:
+      # The packages of the tests are compared byte for byte.
+      - run: git config --global core.autocrlf false
+        working-directory: .
+
+      - uses: actions/checkout@v7
+
+      - run: rustup show active-toolchain || rustup toolchain install
+        working-directory: rust
+
+      - run: cargo clippy --locked --all-targets -- -D warnings
+
+      - if: ${{ !cancelled() }}
+        run: cargo test --locked

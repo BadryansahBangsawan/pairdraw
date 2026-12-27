@@ -1,4 +1,17 @@
 {
+  "from": 52050730185,
   "linux": [],
-  "windows": [{ "name": "select-try", "run": "select_try.py", "minutes": 10 }]
+  "windows": [
+    {
+      "name": "start-and-files",
+      "run": "measure.py --only start,files",
+      "files": true,
+      "minutes": 60
+    },
+    {
+      "name": "windows-home",
+      "run": "windows.py --only home",
+      "minutes": 15
+    }
+  ]
 }

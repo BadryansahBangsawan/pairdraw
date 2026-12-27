@@ -1,7 +1,7 @@
 name: Native app in its window
 
 # The packages of the newest run of native-windows.yml that has both, installed on machines that built nothing and
-# driven through their real windows (rust/parity/window). `plan.json` there says what runs.
+# driven through their real windows (rust/parity/window). `plan.json` there says what runs, and can name another run.
 on:
   push:
     branches: [native/linux-windows]
@@ -35,6 +35,12 @@ jobs:
           for system in linux windows; do
             echo "$system=$(jq -c ".$system" rust/parity/window/plan.json)" >> "$GITHUB_OUTPUT"
           done
+          from=$(jq -r '.from // empty' rust/parity/window/plan.json)
+          if [ -n "$from" ]; then
+            echo "run=$from" >> "$GITHUB_OUTPUT"
+            echo "packages of run $from, as plan.json asks"
+            exit 0
+          fi
           for run in $(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/native-windows.yml/runs?branch=$GITHUB_REF_NAME&per_page=15" --jq '.workflow_runs[].id'); do
             both=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$run/artifacts?per_page=100" \
               --jq '[.artifacts[]|select(.expired|not)|.name|select(. == "pairdraw-native-linux" or . == "pairdraw-native-windows")]|unique|length')

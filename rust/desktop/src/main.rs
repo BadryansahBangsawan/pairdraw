@@ -2027,6 +2027,22 @@ fn run_gui(options: &Options) -> Result<(), String> {
     if check_dir.is_some() && options.file.is_none() {
         return Err("the window check needs a document".to_owned());
     }
+    // One app at a time: a second start gives its file to the first and ends.
+    #[cfg(not(target_os = "macos"))]
+    let running = {
+        use pairdraw_desktop::single_instance::{Start, start, system_folder};
+        let files: Vec<std::path::PathBuf> = options.file.iter().map(Into::into).collect();
+        let folder = system_folder().filter(|_| check_dir.is_none());
+        match folder.map(|folder| start(&folder, &files)) {
+            Some(Start::HandedOver) => return Ok(()),
+            Some(Start::First(running)) => Some(running),
+            Some(Start::Unknown(why)) => {
+                eprintln!("Cannot tell whether the app runs already: {why}");
+                None
+            }
+            None => None,
+        }
+    };
     let backend = slint::BackendSelector::new()
         .backend_name("winit".into())
         .renderer_name("femtovg-wgpu".into())
@@ -2067,6 +2083,12 @@ fn run_gui(options: &Options) -> Result<(), String> {
     windows::register(main);
     if check_dir.is_none() {
         shell.borrow_mut().open_at_start(options.file.as_deref());
+    }
+    #[cfg(not(target_os = "macos"))]
+    if let Some(running) = running {
+        running.listen(|files| {
+            let _ = slint::invoke_from_event_loop(move || windows::open_files(&files));
+        });
     }
     if let Ok(port_str) = std::env::var("PAIRDRAW_MCP_PORT")
         && let Ok(port) = port_str.trim().parse::<u16>()

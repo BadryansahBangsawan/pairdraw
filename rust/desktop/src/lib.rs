@@ -31,6 +31,8 @@ pub mod reopen;
 pub mod services;
 pub mod shell;
 pub mod shot_labels;
+#[cfg(not(target_os = "macos"))]
+pub mod single_instance;
 mod stale;
 pub mod storage;
 pub mod styler;

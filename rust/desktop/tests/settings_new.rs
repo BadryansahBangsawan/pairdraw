@@ -254,7 +254,12 @@ fn look_and_language() {
         ground
     );
     // The animations have a choice of that name too, further down.
-    found("Same as Mac", AccessibleRole::RadioButton)[0].invoke_accessible_default_action();
+    let same = if cfg!(target_os = "macos") {
+        "Same as Mac"
+    } else {
+        "Same as PC"
+    };
+    found(same, AccessibleRole::RadioButton)[0].invoke_accessible_default_action();
     assert_eq!(shell().borrow().theme_setting, AppTheme::Auto);
     use_control("Dark", AccessibleRole::RadioButton);
 

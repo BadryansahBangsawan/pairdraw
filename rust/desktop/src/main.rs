@@ -5,6 +5,9 @@
 //! snapshot, prints the frame times and quits. `--headless-raster <out.png>` runs the same app
 //! on Slint's testing backend and writes the canvas's CPU raster.
 
+// A program of the console would open one beside its window.
+#![cfg_attr(windows, windows_subsystem = "windows")]
+
 mod ctx_shots;
 mod file_drag;
 mod home_shots;
@@ -695,6 +698,10 @@ fn run_shot(options: &Options, out: &str, state: &str) -> Result<(), String> {
     let shell = pairdraw_desktop::headless_shell().ok_or_else(|| "no shell".to_owned())?;
     if let Some(code) = &options.locale {
         shell.borrow_mut().set_language(code);
+    }
+    // A picture taken before a slow machine has read the files shows them as if they were there.
+    if matches!(state, "home-recent" | "ui5-home") || state.starts_with("u18-home-") {
+        home_shots::wait_until_read(false)?;
     }
     match state {
         "topbar" => {}
@@ -2003,11 +2010,16 @@ fn run_gui(options: &Options) -> Result<(), String> {
     if check_dir.is_some() && options.file.is_none() {
         return Err("the window check needs a document".to_owned());
     }
-    slint::BackendSelector::new()
+    let backend = slint::BackendSelector::new()
         .backend_name("winit".into())
         .renderer_name("femtovg-wgpu".into())
         .require_wgpu_30(slint::wgpu_30::WGPUConfiguration::default())
-        .with_winit_window_attributes_hook(window_attributes)
+        .with_winit_window_attributes_hook(window_attributes);
+    #[cfg(not(target_os = "macos"))]
+    let backend = pairdraw_desktop::graphics::configure(backend);
+    #[cfg(target_os = "linux")]
+    let backend = pairdraw_desktop::system::choose_display(backend);
+    backend
         .select()
         .map_err(|error| format!("winit backend: {error}"))?;
     pairdraw_desktop::install_system_fonts();
@@ -2185,6 +2197,8 @@ fn run_gui(options: &Options) -> Result<(), String> {
                     let cpu = canvas_pixel(&logical_rgba, width, logical_x, logical_y);
                     let mut sorted = state.times.clone();
                     sorted.sort_by(f64::total_cmp);
+                    #[cfg(not(target_os = "macos"))]
+                    println!("canvas drawn with: {}", gpu.drawn_with());
                     println!(
                         "texture ({}x{}) pixel ({texel_x},{texel_y}) = {readback:?}, cpu raster = {cpu:?}",
                         gpu_size.0, gpu_size.1

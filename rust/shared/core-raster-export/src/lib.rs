@@ -453,7 +453,7 @@ pub fn finish_raster_export_from_image(
     let row_bytes = checked_row_bytes(output_width)?;
     let dst_info = ImageInfo::new(
         (out_w_i32, out_h_i32),
-        ColorType::RGBA8888,
+        ColorType::N32,
         AlphaType::Premul,
         Some(color_space.to_skia()),
     );

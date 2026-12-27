@@ -1528,7 +1528,7 @@ pub fn sync_recent_menu(shell: &Shell, model: &MenuModel) {
 }
 
 /// Reopens the recent entry at `index` (the native submenu's callback).
-fn open_recent_index(shell: &mut Shell, index: usize) {
+pub(super) fn open_recent_index(shell: &mut Shell, index: usize) {
     let path = shell
         .workspace
         .borrow()

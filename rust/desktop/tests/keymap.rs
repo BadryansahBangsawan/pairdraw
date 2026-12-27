@@ -6,7 +6,7 @@
 use std::rc::Rc;
 
 use i_slint_backend_testing::{AccessibleRole, ElementHandle};
-use pairdraw_desktop::shell::keymap::STORAGE_KEY;
+use pairdraw_desktop::shell::keymap::{STORAGE_KEY, as_shown_here as here};
 use pairdraw_desktop::shell::keys::{Held, KeyInput, before_key};
 use pairdraw_desktop::shell::windows;
 use pairdraw_desktop::storage::LocalStorage;
@@ -500,7 +500,7 @@ fn a_menu_command_gets_other_keys() {
     assert_eq!(layers(), 2, "⌘D is free");
     press('e', COMMAND);
     assert_eq!(layers(), 3);
-    assert_eq!(sheet_row("Duplicate").as_deref(), Some("⌘E"));
+    assert_eq!(sheet_row("Duplicate").as_deref(), Some(here("⌘E").as_str()));
 }
 
 fn a_command_loses_its_key() {
@@ -511,7 +511,7 @@ fn a_command_loses_its_key() {
     assert_eq!(layers(), 2);
     assert_eq!(sheet_row("Duplicate"), None);
     open_page();
-    assert_eq!(row("Duplicate"), (String::new(), "Changed from ⌘D".into()));
+    assert_eq!(row("Duplicate"), (String::new(), here("Changed from ⌘D")));
     // By mouse it still runs.
     close_page();
     assert!(run("selection.duplicate"));
@@ -524,23 +524,23 @@ fn two_commands_swap_their_keys() {
     record("Duplicate");
     press('g', COMMAND);
     let detail = row("Duplicate").1;
-    assert_eq!(detail, "⌘G already belongs to Group selection");
+    assert_eq!(detail, here("⌘G already belongs to Group selection"));
     // Nothing changed yet; Keep leaves all as it was.
     assert_eq!(stored(), None);
-    button("Keep ⌘D");
-    assert_eq!(row("Duplicate"), ("⌘D".into(), String::new()));
+    button(&here("Keep ⌘D"));
+    assert_eq!(row("Duplicate"), (here("⌘D"), String::new()));
     assert_eq!(stored(), None);
     // The focus is back on the keys: Return asks for new ones.
     enter();
     assert!(waiting("Duplicate"));
     press('g', COMMAND);
-    button("Use ⌘G here");
-    assert_eq!(row("Duplicate").0, "⌘G");
+    button(&here("Use ⌘G here"));
+    assert_eq!(row("Duplicate").0, here("⌘G"));
     record("Group selection");
     press('d', COMMAND);
     assert_eq!(
         row("Group selection"),
-        ("⌘D".into(), "Changed from ⌘G".into())
+        (here("⌘D"), here("Changed from ⌘G"))
     );
     close_page();
 
@@ -562,7 +562,7 @@ fn a_command_whose_key_went_shows_none() {
     search("group selection");
     assert_eq!(
         row("Group selection"),
-        (String::new(), "Changed from ⌘G".into())
+        (String::new(), here("Changed from ⌘G"))
     );
     close_page();
     select(&["One", "Two"]);
@@ -604,14 +604,17 @@ fn a_reset_asks_for_a_taken_key() {
     open_page();
     record("Duplicate");
     press('g', COMMAND);
-    button("Use ⌘G here");
+    button(&here("Use ⌘G here"));
     search("group selection");
     button("Reset to default: Group selection");
-    assert_eq!(row("Group selection").1, "⌘G already belongs to Duplicate");
-    button("Use ⌘G here");
-    assert_eq!(row("Group selection"), ("⌘G".into(), String::new()));
+    assert_eq!(
+        row("Group selection").1,
+        here("⌘G already belongs to Duplicate")
+    );
+    button(&here("Use ⌘G here"));
+    assert_eq!(row("Group selection"), (here("⌘G"), String::new()));
     search("duplicate");
-    assert_eq!(row("Duplicate"), (String::new(), "Changed from ⌘D".into()));
+    assert_eq!(row("Duplicate"), (String::new(), here("Changed from ⌘D")));
 }
 
 fn keys_others_need_are_refused() {
@@ -619,14 +622,17 @@ fn keys_others_need_are_refused() {
     open_page();
     record("Duplicate");
     press('q', COMMAND);
-    let system = "The system needs ⌘Q. Press other keys.";
+    let system = here("The system needs ⌘Q. Press other keys.");
     assert_eq!(row("Duplicate").1, system);
     assert!(waiting("Duplicate"));
     press(',', COMMAND);
     assert_eq!(row("Duplicate").1, system.replace('Q', ","));
     enter();
     let typing = "is needed to type and move around. Press other keys.";
-    assert_eq!(row("Duplicate").1, format!("Return {typing}"));
+    assert_eq!(
+        row("Duplicate").1,
+        format!("{} {typing}", if MAC { "Return" } else { "Enter" })
+    );
     press_named(Key::Tab, KeyCode::Tab, NONE);
     assert_eq!(row("Duplicate").1, format!("Tab {typing}"));
     press_named(Key::LeftArrow, KeyCode::ArrowLeft, NONE);
@@ -635,7 +641,7 @@ fn keys_others_need_are_refused() {
     escape();
     assert!(!waiting("Duplicate"));
     assert!(settings_open());
-    assert_eq!(row("Duplicate"), ("⌘D".into(), String::new()));
+    assert_eq!(row("Duplicate"), (here("⌘D"), String::new()));
     assert_eq!(stored(), None);
     escape();
     assert!(!settings_open());
@@ -670,7 +676,7 @@ fn the_page_is_searched_by_name_and_by_keys() {
     search("");
     press('g', COMMAND);
     assert_eq!(names(), ["Group selection"]);
-    assert_eq!(window().global::<ShortcutUi>().get_query(), "⌘G");
+    assert_eq!(window().global::<ShortcutUi>().get_query(), here("⌘G"));
     press('s', COMMAND);
     assert_eq!(names(), ["Save"]);
     press('k', COMMAND);
@@ -718,9 +724,12 @@ fn a_command_without_a_key_gets_one() {
     change("Star", || press('8', SHIFT));
     press('8', SHIFT);
     assert_eq!(tool(), "STAR");
-    assert_eq!(sheet_row("Star").as_deref(), Some("⇧8"));
+    assert_eq!(sheet_row("Star").as_deref(), Some(here("⇧8").as_str()));
     change("Copy as SVG", || press('l', COMMAND));
-    assert_eq!(sheet_row("Copy as SVG").as_deref(), Some("⌘L"));
+    assert_eq!(
+        sheet_row("Copy as SVG").as_deref(),
+        Some(here("⌘L").as_str())
+    );
     change("Theme: Dark", || press('9', COMMAND));
     press('9', COMMAND);
     let shell = headless_shell().expect("shell");
@@ -736,8 +745,11 @@ fn gestures_are_listed_to_read() {
     assert!(last.rows.iter().all(|row| row.fixed));
     let text = |name: &str| row(name).0;
     assert_eq!(text("Pan while held"), "Space hold");
-    assert_eq!(text("Duplicate layers"), "⌥ drag");
-    assert_eq!(text("Settings"), "⌘,");
+    assert_eq!(
+        text("Duplicate layers"),
+        if MAC { "⌥ drag" } else { "Alt drag" }
+    );
+    assert_eq!(text("Settings"), here("⌘,"));
 }
 
 /// A key without ⌘ is a letter while the caret is in text, also when a menu item has it.
@@ -788,13 +800,20 @@ fn the_auto_layout_switch_keeps_switching() {
 fn labels_name_the_keys_in_effect() {
     open(TWO_LAYERS);
     let rulers = || window().global::<SH>().get_rulers_shortcut();
-    assert_eq!(rulers(), "⇧R");
-    assert!(window().get_preview_label().contains("⌘⌥Return"));
+    assert_eq!(rulers(), here("⇧R"));
+    assert!(window().get_preview_label().contains(if MAC {
+        "⌘⌥Return"
+    } else {
+        "Ctrl+Alt+Enter"
+    }));
     change("Rulers", || press('9', SHIFT));
     change("Place image…", || press('i', COMMAND_SHIFT));
     change("Preview", backspace);
-    assert_eq!(rulers(), "⇧9");
-    assert_eq!(window().global::<SH>().get_place_image_tip(), " (⇧⌘I)");
+    assert_eq!(rulers(), here("⇧9"));
+    assert_eq!(
+        window().global::<SH>().get_place_image_tip(),
+        format!(" ({})", here("⇧⌘I"))
+    );
     assert_eq!(window().get_preview_label(), "Preview");
     assert!(tool_tips().iter().any(|tip| tip == "Text (T)"));
     change("Text", || plain('y'));
@@ -850,7 +869,7 @@ fn a_second_window_follows_at_once() {
     change("Ellipse", || plain('e'));
     assert_eq!(windows::front().expect("front").label, "main");
     let sh = second.window.global::<SH>();
-    assert_eq!(sh.get_rulers_shortcut(), "⇧9");
+    assert_eq!(sh.get_rulers_shortcut(), here("⇧9"));
     let event = pairdraw_desktop::shell::key_event("e", false, false, false, false, false);
     assert!(second.shell.borrow_mut().key_pressed(&event));
     let app = second.workspace.borrow().active_app().expect("a document");

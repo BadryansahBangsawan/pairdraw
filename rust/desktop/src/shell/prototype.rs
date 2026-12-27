@@ -77,5 +77,5 @@ fn system_wants_less_motion() -> bool {
 
 #[cfg(not(target_os = "macos"))]
 fn system_wants_less_motion() -> bool {
-    false
+    crate::system::wants_less_motion()
 }

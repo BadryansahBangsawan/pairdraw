@@ -334,9 +334,13 @@ fn splits_resizes_activates_and_closes_independent_canvas_views() {
     window.global::<Panes>().invoke_seam_stepped(0, -10.0);
     let view = app.borrow().active_canvas();
     let (over_x, over_y) = (view.x as f32 + 200.0, view.y as f32 + 200.0);
-    // The wheel pans two pixels for each of its own (`PAN_SCALE`).
+    // The wheel pans two pixels for each of its own (`PAN_SCALE`). On Windows this is half a notch, 50 pixels of a page.
     window.invoke_scroll(over_x, over_y, 0.0, 30.0, false, false, false);
-    assert_eq!((ui.get_link_x(), ui.get_link_top()), (x + 40.0, y + 120.0));
+    let panned = if cfg!(windows) { 100.0 } else { 60.0 };
+    assert_eq!(
+        (ui.get_link_x(), ui.get_link_top()),
+        (x + 40.0, y + 60.0 + panned)
+    );
     window.invoke_scroll(over_x, over_y, 0.0, -30.0, false, false, false);
     ui.invoke_link_close();
     let view = app.borrow().active_canvas();

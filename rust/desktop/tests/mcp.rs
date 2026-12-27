@@ -584,8 +584,8 @@ fn settings_and_app_only_commands_act_on_real_window() {
     let (st, _, body) = run_mcp_http(
         Some(&session_id),
         &format!(
-            r#"{{"jsonrpc":"2.0","id":7,"method":"tools/call","params":{{"name":"document","arguments":{{"action":"open","path":"{}"}}}}}}"#,
-            save_path.to_str().unwrap()
+            r#"{{"jsonrpc":"2.0","id":7,"method":"tools/call","params":{{"name":"document","arguments":{{"action":"open","path":{}}}}}}}"#,
+            json!(save_path)
         ),
     );
     assert_eq!(st, 200);
@@ -794,7 +794,7 @@ fn server_enforces_auth_selection_scope_disabled_tools_and_cleans_up() {
     assert_eq!(token.len(), 32);
     assert_eq!(srv.version, MCP_VERSION);
     assert!(dir.join("mcp.json").exists());
-    assert!(dir.join("mcp.sock").exists());
+    assert_eq!(dir.join("mcp.sock").exists(), cfg!(unix));
 
     let (st, body) = http_request(srv.http_port, "GET", "/health", None, &[], None);
     assert_eq!(st, 200);

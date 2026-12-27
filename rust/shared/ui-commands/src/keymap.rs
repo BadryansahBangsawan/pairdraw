@@ -13,7 +13,7 @@ use super::registry::{
     profile_facts, shortcut_code, shortcut_definitions,
 };
 use super::schema::{MenuEntry, app_menu_schema};
-use super::tokens::{ShortcutPlatform, format_shortcut, platform_shortcut};
+use super::tokens::{ShortcutPlatform, format_shortcut, platform_shortcut, second_control};
 
 /// One key with the modifiers held, by their macOS names; `command` is Ctrl elsewhere.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
@@ -99,10 +99,16 @@ impl KeyCombo {
     pub fn parse(text: &str, platform: KeyPlatform) -> Option<Self> {
         let (modifiers, key) = text.rsplit_once('+').unwrap_or(("", text));
         let mut combo = Self::default();
+        let mac = platform == KeyPlatform::Mac;
+        // Ctrl is the command key off macOS; beside it `Control` is how this type spells the Super or Windows key.
+        let both = modifiers
+            .split('+')
+            .any(|part| matches!(part, "$mod" | "MOD" | "CmdOrCtrl"));
         for modifier in modifiers.split('+').filter(|part| !part.is_empty()) {
             match modifier {
+                "Meta" if !mac => combo.control = true,
                 "$mod" | "MOD" | "CmdOrCtrl" | "Meta" => combo.command = true,
-                "Control" | "CTRL" | "Ctrl" if platform == KeyPlatform::Mac => combo.control = true,
+                "Control" | "CTRL" | "Ctrl" if mac || both => combo.control = true,
                 "Control" | "CTRL" | "Ctrl" => combo.command = true,
                 "Alt" | "ALT" => combo.option = true,
                 "Shift" | "SHIFT" => combo.shift = true,
@@ -210,7 +216,10 @@ impl KeyCombo {
             .filter(|(held, _)| *held)
             .map(|(_, modifier)| modifier)
             .chain([self.glyph()])
-            .filter_map(|part| format_shortcut(Some(part), platform))
+            .filter_map(|part| match second_control(platform) {
+                Some(name) if part == "CTRL" => Some(name.to_owned()),
+                _ => format_shortcut(Some(part), platform),
+            })
             .collect()
     }
 
@@ -812,6 +821,18 @@ mod tests {
             combo("$mod+Shift+Control+KeyK").caps(ShortcutPlatform::Mac),
             ["⌃", "⇧", "⌘", "K"]
         );
+        // Off macOS the key beside Ctrl is the system's own.
+        let mask = KeyCombo::parse("Control+Meta+KeyM", KeyPlatform::Other).expect("a key");
+        assert!(mask.command && mask.control);
+        assert_eq!(mask.shown(ShortcutPlatform::Linux), "Ctrl+Super+M");
+        assert_eq!(mask.shown(ShortcutPlatform::Windows), "Ctrl+Win+M");
+        assert_eq!(mask.caps(ShortcutPlatform::Linux), ["Ctrl", "Super", "M"]);
+        for text in [mask.binding(), mask.token()] {
+            assert_eq!(
+                KeyCombo::parse(&text, KeyPlatform::Other),
+                Some(mask.clone())
+            );
+        }
         for bad in ["", "KeyÉ", "é", "Hyper+KeyA", "F99", "$mod+", "Digit12"] {
             assert_eq!(KeyCombo::parse(bad, MAC), None, "{bad:?}");
         }

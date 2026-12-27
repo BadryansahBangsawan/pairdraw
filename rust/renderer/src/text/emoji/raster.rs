@@ -94,7 +94,7 @@ pub fn rasterize_platform_emoji(text: &str) -> Result<Image, String> {
     // premultiplied and read back unpremultiplied.
     let surface_info = ImageInfo::new(
         (EMOJI_IMAGE_SIZE, EMOJI_IMAGE_SIZE),
-        ColorType::RGBA8888,
+        ColorType::N32,
         AlphaType::Premul,
         Some(ColorSpace::new_srgb()),
     );

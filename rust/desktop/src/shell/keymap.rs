@@ -6,8 +6,8 @@ use std::rc::Rc;
 
 use slint::{ComponentHandle as _, Model as _, ModelRc, SharedString, VecModel};
 use ui_commands::{
-    KeyCombo, KeyEvent, KeyMap, KeyPlace, KeyRefusal, MenuLabels as _, ShortcutSheetEntry,
-    format_shortcut, key_commands,
+    KeyCombo, KeyEvent, KeyMap, KeyPlace, KeyRefusal, MenuLabels as _, ShortcutPlatform,
+    ShortcutSheetEntry, format_shortcut, key_commands, normalize_shortcut_token,
 };
 
 use super::alert::{Question, QuestionKind};
@@ -50,7 +50,7 @@ pub(super) fn read(storage: &LocalStorage) {
 pub(super) fn label(id: &str, default: Option<String>) -> Option<String> {
     let map = current();
     if !map.changed(id) {
-        return default;
+        return default.map(|keys| in_system_words(&keys, shortcut_platform()));
     }
     map.keys(id).first().map(printed)
 }
@@ -61,10 +61,17 @@ pub(super) fn all_keys(map: &KeyMap, id: &str) -> Option<String> {
     (!keys.is_empty()).then(|| spoken(keys))
 }
 
+/// What stands on the key of a Mac, and of other keyboards.
+const ENTER: &str = if cfg!(target_os = "macos") {
+    "Return"
+} else {
+    "Enter"
+};
+
 /// The keys whose sign no font of the interface has, by what stands on them.
 const WORDS: [(&str, &str); 7] = [
-    ("↩", "Return"),
-    ("↵", "Return"),
+    ("↩", ENTER),
+    ("↵", ENTER),
     ("⇥", "Tab"),
     ("⇞", "Page Up"),
     ("⇟", "Page Down"),
@@ -78,6 +85,44 @@ pub(super) fn in_words(text: &str) -> String {
         text.replace(sign, word)
     })
 }
+
+/// A key written with the signs of a Mac (`⇧⌘K`) as `platform` writes it (`Ctrl+Shift+K`).
+pub(super) fn in_system_words(keys: &str, platform: ShortcutPlatform) -> String {
+    let mut token = String::new();
+    let mut rest = keys;
+    while let Some((sign, name)) = MODIFIER_SIGNS
+        .iter()
+        .find(|(sign, _)| rest.starts_with(*sign))
+    {
+        token.push_str(name);
+        rest = &rest[sign.len_utf8()..];
+    }
+    if platform == ShortcutPlatform::Mac {
+        return keys.to_owned();
+    }
+    if token.is_empty() {
+        return normalize_shortcut_token(keys);
+    }
+    token.push_str(rest);
+    format_shortcut(Some(&token), platform).unwrap_or_default()
+}
+
+/// `text` with its keys as this system shows them, from how a Mac does: `Duplicate ⌘D` is `Duplicate Ctrl+D` here. The
+/// recordings and the tests name them as a Mac.
+pub fn as_shown_here(text: &str) -> String {
+    let words: Vec<String> = text
+        .split(' ')
+        .map(|word| in_system_words(word, shortcut_platform()))
+        .collect();
+    words.join(" ")
+}
+
+const MODIFIER_SIGNS: [(char, &str); 4] = [
+    ('⌘', "MOD+"),
+    ('⇧', "SHIFT+"),
+    ('⌥', "ALT+"),
+    ('⌃', "CTRL+"),
+];
 
 /// `key` as the lists print it.
 fn printed(key: &KeyCombo) -> String {
@@ -343,6 +388,11 @@ const NOT_LISTED: [&str; 2] = ["export-png", "about"];
 /// between two), what goes with them.
 fn fixed_rows() -> Vec<Row> {
     let platform = shortcut_platform();
+    let between = if platform == ShortcutPlatform::Mac {
+        ""
+    } else {
+        "+"
+    };
     let row = |label: String, keys: &str, gesture: &str| {
         let combos: Vec<Vec<String>> = keys
             .split(", ")
@@ -353,7 +403,7 @@ fn fixed_rows() -> Vec<Row> {
                     .collect()
             })
             .collect();
-        let spoken: Vec<String> = combos.iter().map(|caps| caps.concat()).collect();
+        let spoken: Vec<String> = combos.iter().map(|caps| caps.join(between)).collect();
         Row {
             label,
             spoken: format!("{} {gesture}", spoken.join(", ")).trim().to_owned(),
@@ -965,9 +1015,15 @@ impl Shell {
         let refused = match &key {
             None => native("keyUnknown").to_owned(),
             Some(key) => {
-                let shown = printed(key);
+                // Alone, the Super or Windows key is the desktop's.
+                let desktop = !cfg!(target_os = "macos") && key.control && !key.command;
+                let shown = if desktop {
+                    key.caps(shortcut_platform()).join("+")
+                } else {
+                    printed(key)
+                };
                 let slots = [("keys", shown.as_str())];
-                match key.refusal() {
+                match key.refusal().or(desktop.then_some(KeyRefusal::System)) {
                     Some(KeyRefusal::System) => fill(native("keyOfSystem"), &slots),
                     Some(KeyRefusal::Typing) => fill(native("keyOfTyping"), &slots),
                     None => String::new(),
@@ -1244,6 +1300,23 @@ pub(super) fn install(window: &MainWindow, shell: &Rc<RefCell<Shell>>) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn keys_written_for_a_mac_are_written_as_the_system_does() {
+        for (mac, linux) in [
+            ("⌘K", "Ctrl+K"),
+            ("⇧⌘K", "Ctrl+Shift+K"),
+            ("⌥1", "Alt+1"),
+            ("⌘-", "Ctrl+-"),
+            ("⇧'", "Shift+'"),
+            ("V", "V"),
+            ("⌫", "Backspace"),
+            ("Ctrl+Alt+Enter", "Ctrl+Alt+Enter"),
+        ] {
+            assert_eq!(in_system_words(mac, ShortcutPlatform::Linux), linux);
+            assert_eq!(in_system_words(mac, ShortcutPlatform::Mac), mac);
+        }
+    }
 
     #[test]
     fn the_drawn_keyboard_knows_the_taken_keys() {

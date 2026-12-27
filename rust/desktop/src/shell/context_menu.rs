@@ -70,6 +70,9 @@ pub enum MenuAction {
     DeletePage,
     /// An entry on Home.
     Entry(super::home_lists::EntryAction),
+    /// An item of the app menu, by its index, and a file of its recent ones.
+    Native(usize),
+    Recent(usize),
     /// The toolbar's own menu, and the options of a row of its page.
     Toolbar(super::toolbar::ToolbarAction),
     Comment(CommentAction),
@@ -108,7 +111,7 @@ impl MenuEntry {
         }
     }
 
-    fn submenu(label: String, sub: Vec<MenuEntry>) -> Self {
+    pub(super) fn submenu(label: String, sub: Vec<MenuEntry>) -> Self {
         Self {
             label,
             sub,
@@ -1573,6 +1576,8 @@ impl Shell {
             MenuAction::Command(id) => {
                 self.dispatch(id);
             }
+            MenuAction::Native(index) => self.menu_activated(*index),
+            MenuAction::Recent(index) => commands::open_recent_index(self, *index),
             MenuAction::PasteHere => {
                 self.run_clipboard(app_clipboard::ClipboardCommand::Paste, cursor);
             }

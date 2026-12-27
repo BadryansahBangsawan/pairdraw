@@ -956,7 +956,10 @@ fn an_agent_does_not_open_a_file_twice() {
     allow_headless_windows(true);
     open_poster(&dir);
     let link = temp_dir().join("agent-open-link");
+    #[cfg(unix)]
     std::os::unix::fs::symlink(&dir, &link).expect("link");
+    #[cfg(windows)]
+    std::os::windows::fs::symlink_dir(&dir, &link).expect("link");
     let other_spelling = link.join("Poster.pen");
     let mut agent = Agent::default();
     agent.done("open_file", json!({ "path": other_spelling }));

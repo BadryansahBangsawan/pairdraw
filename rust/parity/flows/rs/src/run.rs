@@ -10,7 +10,7 @@ use std::time::Duration;
 
 use core_editor::e11::rpc::{self, Args};
 use i_slint_backend_testing::{AccessibleRole, ElementHandle, ElementQuery, mock_elapsed_time};
-use pairdraw_desktop::shell::keys::focus_home;
+use pairdraw_desktop::shell::keys::{focus_home, send_event};
 use pairdraw_desktop::viewport::Viewport;
 use pairdraw_desktop::{
     App, headless_app, headless_canvas_region, headless_shell, headless_window, open_headless,
@@ -538,7 +538,7 @@ fn dispatch(event: WindowEvent) -> Result<(), String> {
     {
         focus_home(&window, &shell);
     }
-    window.window().dispatch_event(event);
+    send_event(&window, event);
     Ok(())
 }
 
@@ -746,6 +746,8 @@ fn find_target(
     region: Option<&str>,
 ) -> Result<ElementHandle, String> {
     let window = window()?;
+    // A recorded name carries the shortcut as a Mac writes it.
+    let label = &pairdraw_desktop::shell::keymap::as_shown_here(label);
     let wanted_role = accessible_role(role)?;
     let shown = |element: &ElementHandle| {
         let size = element.size();

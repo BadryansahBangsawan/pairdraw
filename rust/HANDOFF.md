@@ -56,6 +56,17 @@ panel stands does not.
   so it is not usable. TS keeps record headers and decodes a record when something reads it
   (`fig-document/src/reader.rs` holds them whole); `Compiled::wholes` can do the same here, as the viewer
   does. The blob table also takes 72 bytes for each byte (`{"$bytes": [..]}` as `serde_json::Value`).
+- **Linux and Windows.** Both build, draw and are packaged; `docs/specs/native-linux-windows.md` holds the
+  build steps, every result and what only a person can check. ADR-073 lists what may differ from the
+  recordings there. Rules a change must keep:
+  - A CPU surface is made with `ColorType::N32` and read with `render::rgba_pixels`; its raw bytes are BGRA
+    off macOS.
+  - Keys that code or a test writes the Mac's way go through `keymap::as_shown_here`; a test sends keys with
+    `keys::send_event`.
+  - An address opens with `u9::open_external_url`, on Windows never through `cmd`. A path's name comes from
+    `app_documents::recent::file_name`.
+  - `skia-safe` names one graphics interface per system, the same in every crate, so that they share one build.
+  - The packages come from `.github/workflows/native-windows.yml`, which runs on `native/linux-windows` only.
 - **Known limits.** No client says how many steps it plans, so an agent shows the steps done, and
   outlines of layers that do not exist yet are not drawn. Nothing was tried with a real agent or in a
   real macOS window. With rulers on, the window buttons stay at their height while the tabs move 20 px
@@ -240,8 +251,8 @@ with the fixes:
 - **Open.** The owner's: an update service with its signing key (Check for Updates), an SF Symbols
   provider, the tour (ADR-006 amendment). Not tried by hand: a file dragged from Finder, two windows
   on a screen, the keyboard checks in `rust/target/lanes/{lane-KEYS,u20-keys}.md`, online fonts from
-  the real services, the menu bar in another language. Windows and Linux: no machine yet; a dropped
-  image lands in the middle of the canvas there.
+  the real services, the menu bar in another language. Windows and Linux: see
+  `docs/specs/native-linux-windows.md`.
 - **Broken in the web app too:** a radio or toggle group freshly placed as an instance does not
   react while a prototype plays; its items name the layer they copy, so `behaviourControls`
   (`packages/scene-graph`, and its port) does not list them.

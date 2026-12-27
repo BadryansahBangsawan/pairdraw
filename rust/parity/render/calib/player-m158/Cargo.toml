@@ -9,7 +9,17 @@ description = "Plays the calibration SkPictures with Skia m158 (row 3.1, ADR-020
 # The pin and features of ADR-013, so milestone 3 reuses this Skia build.
 # rust-skia at c3c2677c, shallow-cloned into rust/target/skia-src (the network here is too slow for
 # cargo's full-history git fetch of Skia).
-skia-safe = { path = "../../../../target/skia-src/rust-skia/skia-safe", features = ["textlayout", "svg", "webp", "embed-freetype", "freetype-woff2", "freetype-alongside-native", "ganesh", "metal"] }
+skia-safe = { path = "../../../../target/skia-src/rust-skia/skia-safe", features = ["textlayout", "svg", "webp", "embed-freetype", "freetype-woff2", "freetype-alongside-native", "ganesh"] }
+
+# One graphics interface per system. Every crate names the same ones, so that they share one build of Skia.
+[target.'cfg(target_os = "macos")'.dependencies]
+skia-safe = { path = "../../../../target/skia-src/rust-skia/skia-safe", features = ["metal"] }
+
+[target.'cfg(windows)'.dependencies]
+skia-safe = { path = "../../../../target/skia-src/rust-skia/skia-safe", features = ["d3d"] }
+
+[target.'cfg(not(any(target_os = "macos", windows)))'.dependencies]
+skia-safe = { path = "../../../../target/skia-src/rust-skia/skia-safe", features = ["vulkan"] }
 
 [build-dependencies]
 cc = "1"

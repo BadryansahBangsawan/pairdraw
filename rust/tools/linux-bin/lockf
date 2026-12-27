@@ -1,0 +1,16 @@
+#!/bin/sh
+# lockf(1) of macOS for Linux, as far as rustc-queue.sh uses it: lockf [-k] [-s] [-t <seconds>] <file> <command>.
+# Ends with 75 when another process holds the lock, as lockf does. The lock goes when the process dies.
+wait=""
+while :; do
+  case "$1" in
+    -k | -s) shift ;;
+    -t) wait="$2"; shift 2 ;;
+    *) break ;;
+  esac
+done
+case "$wait" in
+  "") exec flock "$@" ;;
+  0) exec flock -n -E 75 "$@" ;;
+  *) exec flock -w "$wait" -E 75 "$@" ;;
+esac

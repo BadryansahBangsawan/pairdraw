@@ -13,4 +13,14 @@ core-font-host = { path = "../../shared/core-font-host" }
 core-skia-paths = { path = "../../shared/core-skia-paths" }
 pairdraw-scene-graph = { path = "../../shared/scene-graph" }
 serde_json = { version = "1", features = ["preserve_order", "float_roundtrip", "unbounded_depth"] }
-skia-safe = { path = "../../target/skia-src/rust-skia/skia-safe", features = ["textlayout", "svg", "webp", "embed-freetype", "freetype-woff2", "freetype-alongside-native", "ganesh", "metal"] }
+skia-safe = { path = "../../target/skia-src/rust-skia/skia-safe", features = ["textlayout", "svg", "webp", "embed-freetype", "freetype-woff2", "freetype-alongside-native", "ganesh"] }
+
+# One graphics interface per system. Every crate names the same ones, so that they share one build of Skia.
+[target.'cfg(target_os = "macos")'.dependencies]
+skia-safe = { path = "../../target/skia-src/rust-skia/skia-safe", features = ["metal"] }
+
+[target.'cfg(windows)'.dependencies]
+skia-safe = { path = "../../target/skia-src/rust-skia/skia-safe", features = ["d3d"] }
+
+[target.'cfg(not(any(target_os = "macos", windows)))'.dependencies]
+skia-safe = { path = "../../target/skia-src/rust-skia/skia-safe", features = ["vulkan"] }

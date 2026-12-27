@@ -230,7 +230,7 @@ impl PlayCanvas {
         }
         let info = ImageInfo::new(
             (width as i32, height as i32),
-            ColorType::RGBA8888,
+            ColorType::N32,
             AlphaType::Premul,
             None,
         );

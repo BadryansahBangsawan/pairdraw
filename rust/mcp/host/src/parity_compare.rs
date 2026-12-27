@@ -422,6 +422,33 @@ pub fn compare_reply_with_written_files(
     compare_value_adr044(expected, actual, path)
 }
 
+/// The recorded text with the recorder's root folder turned into the replay's.
+pub fn with_root(text: &str, recorded: &str, root: &str) -> String {
+    if cfg!(windows) {
+        with_windows_root(text, recorded, root)
+    } else {
+        text.replace(recorded, root)
+    }
+}
+
+/// On Windows the path after the root has backslashes too, and a text that is JSON holds each of them twice.
+fn with_windows_root(text: &str, recorded: &str, root: &str) -> String {
+    let is_json = serde_json::from_str::<Value>(text).is_ok();
+    let mut parts = text.split(recorded);
+    let mut out = parts.next().unwrap_or_default().to_owned();
+    for part in parts {
+        let end = part.find(['"', '\n', ')']).unwrap_or(part.len());
+        let path = format!("{root}{}", part[..end].replace('/', "\\"));
+        if is_json {
+            out.push_str(&path.replace('\\', "\\\\"));
+        } else {
+            out.push_str(&path);
+        }
+        out.push_str(&part[end..]);
+    }
+    out
+}
+
 /// Normalizes the recorded document reply's nondeterministic current page identity to the
 /// constants the real-app recorder writes (`app-record.ts` `normaliseDocumentLine`). Replay
 /// harnesses call this on replies; production replies keep the host's actual page.
@@ -448,4 +475,20 @@ fn replace_quoted_field(text: &mut String, key: &str, value: &str) {
         return;
     };
     text.replace_range(start..start + end_offset, value);
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_recorded_path_is_spelled_the_windows_way() {
+        let turned = |text: &str| with_windows_root(text, "/r/root", r"C:\a");
+        assert_eq!(
+            turned(r#"{"written":"/r/root/out/x.png","n":1}"#),
+            r#"{"written":"C:\\a\\out\\x.png","n":1}"#
+        );
+        assert_eq!(turned("outside /r/root"), r"outside C:\a");
+        assert_eq!(turned("a/b"), "a/b");
+    }
 }

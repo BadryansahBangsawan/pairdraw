@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=Pairdraw Native
+GenericName=Design Editor
+Comment=Open and edit .fig and .pen design files
+Exec=pairdraw-native %f
+Icon=engineer.badry.pairdraw.native
+Terminal=false
+Categories=Graphics;VectorGraphics;
+MimeType=application/x-figma;application/x-figjam;application/x-pencil-pen;
+StartupWMClass=pairdraw-native

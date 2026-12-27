@@ -57,6 +57,9 @@ export global Frame {
     // --- The mode the dock shows: "design", "prototype" or "code".
     in-out property <string> mode: "design";
     callback choose-mode(string);
+    /// The app menu, on a system without a bar for it, under its button.
+    callback app-menu(x: length, y: length, size: length);
+    out property <bool> has-app-menu: Platform.os == OperatingSystemType.linux;
     /// The Export button of the document, at its place in the window.
     callback export(x: length, y: length, width: length, height: length);
 

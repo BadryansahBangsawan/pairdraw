@@ -105,7 +105,7 @@ export component FontPickerPopover inherits FloatingCard {
                 spacing: 6px;
                 alignment: start;
                 Chip { text: Fonts.file-label; on: Fonts.filter == "file"; clicked => { Fonts.filter-chosen("file"); } }
-                Chip { text: "Mac"; on: Fonts.filter == "mac"; clicked => { Fonts.filter-chosen("mac"); } }
+                Chip { text: Platform.os == OperatingSystemType.macos ? "Mac" : "PC"; on: Fonts.filter == "mac"; clicked => { Fonts.filter-chosen("mac"); } }
                 Chip { text: Fonts.online-label; on: Fonts.filter == "online"; clicked => { Fonts.filter-chosen("online"); } }
             }
             Rectangle {

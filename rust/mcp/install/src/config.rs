@@ -518,7 +518,7 @@ mod tests {
             config.display_path,
             format!(
                 "~{MAIN_SEPARATOR}{}",
-                Path::new(".cursor/mcp.json").display()
+                Path::new(".cursor").join("mcp.json").display()
             )
         );
         fs::create_dir_all(scratch.0.join(".cursor")).expect("dir");
@@ -533,6 +533,7 @@ mod tests {
         "{\"mcpServers\":{\"pairdraw\":{\"command\":\"pairdraw-mcp\",\"args\":[]}}}\n";
     const ONE_SERVER: &str = "{\"mcpServers\":{\"pairdraw\":{\"command\":\"pairdraw-mcp\"}}}";
     const NO_SERVER: &str = "{\"mcpServers\":{}}";
+    #[cfg(unix)]
     const CODEX_ADDED: &str = "a = 1\n\n[mcp_servers.pairdraw]\ncommand = \"pairdraw-mcp\"\n";
 
     #[test]
@@ -631,7 +632,7 @@ mod tests {
             ONE_SERVER,
             Some(NO_SERVER),
         );
-        let backup = scratch.0.join(".gemini/settings.json.pairdraw.bak");
+        let backup = scratch.0.join(".gemini").join("settings.json.pairdraw.bak");
         assert_eq!(
             first,
             Ok(McpClientWrite {

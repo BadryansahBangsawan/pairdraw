@@ -1159,3 +1159,19 @@ ADR that supersedes the old one; old ADRs stay. Evidence lives in `rust/research
   step. While only the selection is shared the tool is not offered.
 - Consequences: a note with no agent is only counted, so **Note for agent** picks a connected agent from the
   start. Saved lists of switched-off tools that name the three old ones switch off the matching action.
+
+## ADR-073: what may differ from the recordings on Windows and Linux
+
+- Status: Accepted, 2026-12-27 (decided by the owner)
+- Context: the recordings were made on a Mac. On GitHub's Windows machine 49 of the 53 flows match and on Linux 51;
+  of the 1,029 recorded MCP cases 6 differ on both.
+- Decision: these differences are right as they are, on Windows and Linux only:
+  - `core/F06`: the rocket is the system's own emoji.
+  - `core/F19` on Windows: a page that names no font gets `Times New Roman`, not Safari's `-webkit-standard`.
+  - `core/F24` on Windows: a notch of the wheel zooms by the web app's own rule for Windows.
+  - `menu/M06`: Ctrl+Alt+V pastes properties and does not distribute, as in the web app.
+  - `export_image/rand_5`, `6`, `10`, `16`, `17` and `18`: `circle-text.fig` as JPEG or WebP, off by at most 10
+    where the limit is 2.
+- Consequences: the limits, the recordings and the tests stay as they are, so these cases still fail there, and
+  a run is read against this list: anything else that fails is a fault. macOS keeps every check; `rand_5` and
+  `rand_10` fail there too and are not accepted by this. Distributing needs a key of its own off macOS.

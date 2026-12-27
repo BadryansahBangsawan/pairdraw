@@ -133,7 +133,8 @@ async fn the_answer_starts_at_once_and_a_closed_session_takes_its_question_along
 
     let _waiting = send(port, "POST", &session, &ask(3)).await;
     front(&questions).await;
-    send(port, "DELETE", &session, "").await;
+    // A client that hangs up before the answer may take its request back with it.
+    let _closing = send(port, "DELETE", &session, "").await;
     let gone = async {
         while questions.read(|desk, _| desk.front().is_some()) {
             tokio::time::sleep(Duration::from_millis(20)).await;

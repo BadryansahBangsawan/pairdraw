@@ -101,7 +101,12 @@ impl Shell {
                         None => native("plugLooking").to_owned(),
                         Some(_) if !installed => native("plugNotFound").to_owned(),
                         Some(status) if own => crate::shell::services::mcp_client_note(status),
-                        Some(_) => native("plugOnThisMac").to_owned(),
+                        Some(_) => native(if cfg!(target_os = "macos") {
+                            "plugOnThisMac"
+                        } else {
+                            "plugOnThisPc"
+                        })
+                        .to_owned(),
                     }
                     .into(),
                     on: entry == Some(&MCPClientState::Entry(MCPClientEntryState::Added)),

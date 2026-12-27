@@ -78,25 +78,32 @@ fn copy_path(path: &Path, word: &str, taken: impl Fn(&Path) -> bool) -> PathBuf 
 }
 
 /// Shows the file in the system's file manager.
-fn reveal(path: &str) -> std::io::Result<()> {
+pub(super) fn reveal(path: &str) -> std::io::Result<()> {
+    #[cfg(windows)]
+    {
+        use std::os::windows::process::CommandExt as _;
+        // Explorer wants the quotes around the path alone, and no name holds one.
+        std::process::Command::new("explorer")
+            .raw_arg(format!("/select,\"{path}\""))
+            .spawn()
+            .map(drop)
+    }
+    #[cfg(not(windows))]
     let mut command = if cfg!(target_os = "macos") {
         let mut command = std::process::Command::new("open");
         command.arg("-R").arg(path);
-        command
-    } else if cfg!(target_os = "windows") {
-        let mut command = std::process::Command::new("explorer");
-        command.arg(format!("/select,{path}"));
         command
     } else {
         let mut command = std::process::Command::new("xdg-open");
         command.arg(Path::new(path).parent().unwrap_or(Path::new("/")));
         command
     };
+    #[cfg(not(windows))]
     command.spawn().map(drop)
 }
 
 /// Whether this system has a Trash the app can put a file in.
-pub(super) const HAS_TRASH: bool = cfg!(target_os = "macos");
+pub(super) const HAS_TRASH: bool = cfg!(any(target_os = "macos", target_os = "linux", windows));
 
 #[cfg(target_os = "macos")]
 fn trash(path: &str) -> Result<(), String> {
@@ -131,8 +138,8 @@ fn trash(path: &str) -> Result<(), String> {
 }
 
 #[cfg(not(target_os = "macos"))]
-fn trash(_path: &str) -> Result<(), String> {
-    Err(String::new())
+fn trash(path: &str) -> Result<(), String> {
+    trash::delete(path).map_err(|error| error.to_string())
 }
 
 /// The colours and the text faces a design system holds.

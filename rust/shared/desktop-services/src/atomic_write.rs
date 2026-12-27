@@ -78,7 +78,7 @@ fn replace_path(from: &Path, to: &Path) -> io::Result<()> {
     {
         // `std::fs::rename` fails on Windows when `to` already exists.
         use std::os::windows::ffi::OsStrExt;
-        extern "system" {
+        unsafe extern "system" {
             fn MoveFileExW(existing: *const u16, new: *const u16, flags: u32) -> i32;
         }
         const MOVEFILE_REPLACE_EXISTING: u32 = 1;
@@ -549,7 +549,11 @@ mod tests {
     #[test]
     fn webview_data_the_fs_plugin_denies_is_refused() {
         let scratch = Scratch::new();
-        let roots = scratch.roots();
+        // As in `desktop/src/files/write.rs`: on Linux the real folder is hidden, which refuses `notes.fig` too.
+        let roots = WriteRoots {
+            local_data: scratch.0.join("local"),
+            ..scratch.roots()
+        };
         let root = roots.local_data.join(BUNDLE_IDENTIFIER);
         let cookies = root.join("cookies");
         let nested = root.join("EBWebView").join("Default").join("design.fig");

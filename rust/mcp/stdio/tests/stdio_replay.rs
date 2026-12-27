@@ -202,13 +202,16 @@ fn replay_stdio_app_absent_local_tools_and_path_checks() {
         let actual_line = line_for_id(&actual, id);
         assert_eq!(actual_line, expected_line, "app-absent case id {id}");
     }
-    let path_expected = ts_resps
-        .iter()
-        .find(|r| r["id"].as_u64() == Some(9))
-        .expect("ts path response")["result"]["content"][0]["text"]
-        .as_str()
-        .unwrap()
-        .replace("<MCP_ROOT>", root_str);
+    let path_expected = pairdraw_mcp_host::parity_compare::with_root(
+        ts_resps
+            .iter()
+            .find(|r| r["id"].as_u64() == Some(9))
+            .expect("ts path response")["result"]["content"][0]["text"]
+            .as_str()
+            .unwrap(),
+        "<MCP_ROOT>",
+        root_str,
+    );
     let path_actual = line_for_id(&actual, 9);
     let path_value: Value = serde_json::from_str(&path_actual).unwrap();
     assert_eq!(

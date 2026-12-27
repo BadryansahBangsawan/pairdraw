@@ -30,8 +30,8 @@ use pairdraw_mcp_manifest::{MCP_VERSION, tool_descriptors_for_policy};
 
 use crate::auth::{bearer_token, generate_token, is_authorized, mcp_request_token};
 use crate::discovery::{
-    DiscoveryInfo, cleanup_discovery, cleanup_discovery_at, remove_stale_socket,
-    write_discovery_file, write_discovery_file_to,
+    DiscoveryInfo, cleanup_discovery, cleanup_discovery_at, write_discovery_file,
+    write_discovery_file_to,
 };
 use crate::handler::{HostRpcCaller, PairdrawMcpHandler};
 use crate::host::{
@@ -40,7 +40,7 @@ use crate::host::{
 };
 use crate::origins::{admitted_origins, is_allowed_origin, is_loopback_host};
 use crate::output::MAX_REQUEST_BODY_BYTES;
-use crate::paths::{get_socket_dir, get_socket_path, platform_has_unix_sockets};
+use crate::paths::platform_has_unix_sockets;
 use crate::scope::enforce_rpc_scope;
 use crate::sessions::SessionUse;
 
@@ -518,6 +518,15 @@ pub fn build_router(params: RouterParams) -> (Router, Arc<AtomicBool>) {
     (router, shutting_down)
 }
 
+/// Windows serves over TCP alone, so there is no listener to hold.
+#[cfg(not(unix))]
+async fn bind_unix_socket(
+    _socket_path_override: Option<&PathBuf>,
+) -> Result<(Option<std::convert::Infallible>, Option<PathBuf>), String> {
+    Ok((None, None))
+}
+
+#[cfg(unix)]
 async fn bind_unix_socket(
     socket_path_override: Option<&PathBuf>,
 ) -> Result<(Option<tokio::net::UnixListener>, Option<PathBuf>), String> {
@@ -525,8 +534,9 @@ async fn bind_unix_socket(
         return Ok((None, None));
     }
 
-    #[cfg(unix)]
     {
+        use crate::discovery::remove_stale_socket;
+        use crate::paths::{get_socket_dir, get_socket_path};
         use std::os::unix::fs::PermissionsExt;
 
         let resolved = match socket_path_override {
@@ -565,12 +575,6 @@ async fn bind_unix_socket(
         }
         Ok((Some(listener), Some(resolved)))
     }
-
-    #[cfg(not(unix))]
-    {
-        let _ = socket_path_override;
-        Ok((None, None))
-    }
 }
 
 pub async fn start_server(config: ServerConfig) -> Result<ServerHandle, String> {
@@ -601,6 +605,7 @@ pub async fn start_server(config: ServerConfig) -> Result<ServerHandle, String> 
         session_manager: Arc::clone(&session_manager),
     });
 
+    #[cfg_attr(not(unix), expect(unused_variables))]
     let (unix_listener, resolved_socket_path) =
         bind_unix_socket(config.socket_path.as_ref()).await?;
 

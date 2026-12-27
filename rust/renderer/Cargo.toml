@@ -11,7 +11,7 @@ name = "pairdraw_renderer"
 
 [dependencies]
 # The pin and features of ADR-013, so the renderer shares the calibration build of Skia.
-skia-safe = { path = "../target/skia-src/rust-skia/skia-safe", features = ["textlayout", "svg", "webp", "embed-freetype", "freetype-woff2", "freetype-alongside-native", "ganesh", "metal"] }
+skia-safe = { path = "../target/skia-src/rust-skia/skia-safe", features = ["textlayout", "svg", "webp", "embed-freetype", "freetype-woff2", "freetype-alongside-native", "ganesh"] }
 canvas-pure = { path = "../shared/canvas-pure" }
 core-font-host = { path = "../shared/core-font-host" }
 core-text = { path = "../shared/core-text" }
@@ -28,6 +28,16 @@ sg-color = { path = "../shared/sg-color" }
 sg-gradient = { path = "../shared/sg-gradient" }
 sg-parse-path = { path = "../shared/sg-parse-path" }
 sg-shaders = { path = "../shared/sg-shaders" }
+
+# One graphics interface per system. Every crate names the same ones, so that they share one build of Skia.
+[target.'cfg(target_os = "macos")'.dependencies]
+skia-safe = { path = "../target/skia-src/rust-skia/skia-safe", features = ["metal"] }
+
+[target.'cfg(windows)'.dependencies]
+skia-safe = { path = "../target/skia-src/rust-skia/skia-safe", features = ["d3d"] }
+
+[target.'cfg(not(any(target_os = "macos", windows)))'.dependencies]
+skia-safe = { path = "../target/skia-src/rust-skia/skia-safe", features = ["vulkan"] }
 
 [lints.clippy]
 all = { level = "warn", priority = -1 }

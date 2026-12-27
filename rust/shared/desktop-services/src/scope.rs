@@ -126,6 +126,18 @@ fn has_hidden_component(path: &Path) -> bool {
     })
 }
 
+/// Whether a normalized path has a hidden name in it. On Linux the app's own data lies under `~/.local/share`, which
+/// the web app's shell allows by name: there only what follows the app's folder counts. Nothing else under `.local`
+/// is let in, as launchers and services live there.
+fn is_hidden(path: &Path, roots: &WriteRoots, own: &str) -> bool {
+    if cfg!(target_os = "linux")
+        && let Ok(inside) = path.strip_prefix(normalized(&roots.data.join(own)))
+    {
+        return has_hidden_component(inside);
+    }
+    has_hidden_component(path)
+}
+
 fn is_within(root: &Path, path: &Path) -> bool {
     path == root || path.starts_with(root)
 }
@@ -225,7 +237,7 @@ pub fn ensure_allowed(path: &Path, roots: &WriteRoots) -> io::Result<()> {
 
 fn ensure_allowed_for(path: &Path, roots: &WriteRoots, own: &str) -> io::Result<()> {
     let path = normalized(path);
-    let hidden = has_hidden_component(&path);
+    let hidden = is_hidden(&path, roots, own);
     let discovery = is_discovery_file(&path, roots, own);
     let denied = denied_directories(roots)
         .iter()
@@ -289,5 +301,35 @@ mod tests {
         }
         let notes = roots.local_data.join("notes.fig");
         assert!(ensure_allowed_for(&notes, &roots, own).is_ok());
+    }
+
+    #[cfg(target_os = "linux")]
+    #[test]
+    fn of_the_hidden_data_folder_only_the_apps_own_is_open() {
+        let own = bundle_identifier(None);
+        let mut roots = roots();
+        roots.data = roots.home.join(".local/share");
+        roots.local_data = roots.data.clone();
+        let data = roots.data.join(own);
+        for allowed in [data.join("drafts/a.json"), data.join("recovery/b/copy.fig")] {
+            assert!(
+                ensure_allowed_for(&allowed, &roots, own).is_ok(),
+                "{allowed:?}"
+            );
+        }
+        for refused in [
+            data.join(".hidden/a.json"),
+            data.join("cookies"),
+            roots.data.join("applications/pairdraw.desktop"),
+            roots.data.join("systemd/user/a.service"),
+            roots.data.join(format!("{own}.other/a.json")),
+            roots.home.join(".config/autostart/a.desktop"),
+            roots.home.join(".bashrc"),
+        ] {
+            assert!(
+                ensure_allowed_for(&refused, &roots, own).is_err(),
+                "{refused:?}"
+            );
+        }
     }
 }

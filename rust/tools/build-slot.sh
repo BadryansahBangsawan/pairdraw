@@ -10,6 +10,8 @@
 ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
 # A lane's worktree lies in rust/target of the main tree and shares its slots.
 LOCKS="${ROOT%%/rust/target/*}/rust/target/slots"
+# Linux has no lockf and no memory_pressure, which rustc-queue.sh calls.
+[ "$(uname)" = Linux ] && export PATH="$ROOT/rust/tools/linux-bin:$PATH"
 mkdir -p "$LOCKS"
 DESK=""
 SLOT=""

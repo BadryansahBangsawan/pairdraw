@@ -65,7 +65,7 @@ pub fn prepare(storage: &mut LocalStorage, state: &str) -> Result<(), String> {
         let path = path.to_string_lossy();
         recents.push(serde_json::json!({
             "id": format!("local:{path}"), "kind": "local", "path": path,
-            "name": path.rsplit('/').next(), "updatedAt": used.to_string(), "createdAt": used.to_string(),
+            "name": app_documents::recent::file_name(&path), "updatedAt": used.to_string(), "createdAt": used.to_string(),
         }));
     }
     storage.set(
@@ -76,6 +76,30 @@ pub fn prepare(storage: &mut LocalStorage, state: &str) -> Result<(), String> {
         "pairdraw:preferences:v1",
         r#"{"files":{"recentLimit":100}}"#,
     );
+    Ok(())
+}
+
+/// Waits until Home knows of each of its files what it shows, or that it is gone, and has its samples.
+pub fn wait_until_read(samples: bool) -> Result<(), String> {
+    let window = headless_window().ok_or_else(|| "no window".to_owned())?;
+    let ui = window.global::<HomeUi>();
+    // The worker reads the files meanwhile.
+    for _ in 0..3000 {
+        window.global::<UI5>().invoke_thumbnails_read();
+        mock_elapsed_time(Duration::from_millis(10));
+        let read = ui.get_files().iter().all(|file| {
+            file.missing
+                || file
+                    .frames
+                    .iter()
+                    .any(|frame| frame.picture.size().width > 0)
+        });
+        let shown = !samples || ui.get_samples().row_count() == 3;
+        if read && shown {
+            break;
+        }
+        std::thread::sleep(Duration::from_millis(20));
+    }
     Ok(())
 }
 
@@ -112,23 +136,7 @@ pub fn show(shell: &Rc<RefCell<Shell>>, state: &str) -> Result<(), String> {
         "systems" => shell.borrow_mut().home_place_chosen(2),
         _ => {}
     }
-    // The worker reads the files meanwhile.
-    for _ in 0..3000 {
-        window.global::<UI5>().invoke_thumbnails_read();
-        settle(10);
-        let read = ui.get_files().iter().all(|file| {
-            file.missing
-                || file
-                    .frames
-                    .iter()
-                    .any(|frame| frame.picture.size().width > 0)
-        });
-        let samples = state != "first" || ui.get_samples().row_count() == 3;
-        if read && samples {
-            break;
-        }
-        std::thread::sleep(Duration::from_millis(20));
-    }
+    wait_until_read(state == "first")?;
     match state {
         "search" => {
             window.set_home_query("latte".into());

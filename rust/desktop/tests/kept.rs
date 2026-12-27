@@ -66,14 +66,15 @@ fn open(name: &str, page: &str) {
     });
 }
 
-/// The canvas of a window: it stays while the frames on it change.
+/// The canvas of a window: it stays while the frames on it change. Its channels lie as in the full draw it is compared
+/// with, as Skia rounds a gradient by their order.
 struct Screen(Surface);
 
 impl Screen {
     fn new(scale: i32) -> Self {
         let info = ImageInfo::new(
             (WIDTH * scale, HEIGHT * scale),
-            ColorType::RGBA8888,
+            ColorType::N32,
             AlphaType::Premul,
             None,
         );
@@ -90,8 +91,7 @@ impl Screen {
     }
 
     fn pixels(&mut self) -> Vec<u8> {
-        let map = self.0.canvas().peek_pixels().expect("pixels");
-        map.bytes().expect("bytes").to_vec()
+        pairdraw_desktop::render::rgba_pixels(&mut self.0).expect("pixels")
     }
 
     /// Draws a frame, compares it with a full draw and returns how many layers it drew.

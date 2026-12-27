@@ -19,10 +19,14 @@
 //! argument list are distinct unless the caller passed the same object twice. Conversion
 //! recurses, so nesting is bounded by the stack (thousands of levels), unlike [`js_json`].
 
-#![forbid(unsafe_code)]
+#![cfg_attr(not(windows), forbid(unsafe_code))]
+#![cfg_attr(windows, deny(unsafe_code))]
 
 pub mod date_text;
 pub mod ops;
+#[cfg(windows)]
+#[expect(unsafe_code)]
+mod windows_zone;
 
 use js_json::Json;
 

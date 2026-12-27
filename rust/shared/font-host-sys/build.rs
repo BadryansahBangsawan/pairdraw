@@ -43,8 +43,16 @@ fn main() {
         .file(&shim_cc);
 
     // MSVC has none of these flags and needs none: the namespace and `HB_EXTERN static` do the
-    // isolation, not visibility.
-    if env::var("CARGO_CFG_TARGET_ENV").unwrap_or_default() != "msvc" {
+    // isolation, not visibility. Its own compiler refuses the functions of the C API that the subsetter
+    // declares and leaves out; Clang, which Skia is built with there too, takes them as elsewhere.
+    if env::var("CARGO_CFG_TARGET_ENV").unwrap_or_default() == "msvc" {
+        println!("cargo:rerun-if-env-changed=LLVM_HOME");
+        let clang = env::var("LLVM_HOME").map_or_else(
+            |_| PathBuf::from("clang-cl"),
+            |home| PathBuf::from(home).join("bin/clang-cl.exe"),
+        );
+        sub.compiler(clang);
+    } else {
         sub.flag("-fno-exceptions")
             .flag("-fno-rtti")
             .flag("-fno-threadsafe-statics")

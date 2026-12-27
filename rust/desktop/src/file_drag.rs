@@ -125,6 +125,13 @@ fn pointer(window: &MainWindow) -> Option<(f32, f32)> {
 }
 
 #[cfg(not(target_os = "macos"))]
-fn pointer(_window: &MainWindow) -> Option<(f32, f32)> {
-    None
+fn pointer(window: &MainWindow) -> Option<(f32, f32)> {
+    window
+        .window()
+        .with_winit_window(|window| {
+            let (x, y) = pairdraw_desktop::system::pointer(window)?;
+            let scale = window.scale_factor();
+            Some(((x / scale) as f32, (y / scale) as f32))
+        })
+        .flatten()
 }

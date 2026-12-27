@@ -229,23 +229,21 @@ mod tests {
     fn tab_identity_follows_symlinked_spellings_but_backups_match_exact_paths() {
         let scratch = Scratch::new();
         let real = scratch.0.join("real.fig");
-        let link = scratch.0.join("link.fig");
         fs::write(&real, b"DOCUMENT").unwrap();
-        #[cfg(unix)]
-        std::os::unix::fs::symlink(&real, &link).unwrap();
 
         let real_str = real.to_string_lossy().into_owned();
-        let link_str = link.to_string_lossy().into_owned();
         let first = DocumentSourceIdentity {
             path: Some(real_str.clone()),
             handle_name: None,
         };
-        let second = DocumentSourceIdentity {
-            path: Some(link_str.clone()),
-            handle_name: None,
-        };
         #[cfg(unix)]
         {
+            let link = scratch.0.join("link.fig");
+            std::os::unix::fs::symlink(&real, &link).unwrap();
+            let second = DocumentSourceIdentity {
+                path: Some(link.to_string_lossy().into_owned()),
+                handle_name: None,
+            };
             assert!(file_identities_match(&first, &second));
             assert!(!stored_identity_matches_file(&first, &second));
         }

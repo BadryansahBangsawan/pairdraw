@@ -341,7 +341,7 @@ fn replace_recorded_root(value: &mut Value, actual_root: &str) {
                 start += 1;
             }
             let recorded = &text[start..end];
-            *text = text.replace(recorded, actual_root);
+            *text = pairdraw_mcp_host::parity_compare::with_root(text, recorded, actual_root);
         }
         Value::Array(items) => {
             for item in items {
@@ -754,17 +754,18 @@ fn written_files_adr044_raster_and_exact_non_raster() {
         .to_string_lossy()
         .into_owned();
     assert!(verified.contains(&full_img));
+    let shown = serde_json::to_string(&full_img).expect("json");
 
     let exp_reply = json!({
         "content": [{
             "type": "text",
-            "text": format!("{{\n  \"written\": \"{full_img}\",\n  \"byteLength\": {len_exp}\n}}")
+            "text": format!("{{\n  \"written\": {shown},\n  \"byteLength\": {len_exp}\n}}")
         }]
     });
     let act_reply = json!({
         "content": [{
             "type": "text",
-            "text": format!("{{\n  \"written\": \"{full_img}\",\n  \"byteLength\": {}\n}}", len_ok + 9)
+            "text": format!("{{\n  \"written\": {shown},\n  \"byteLength\": {}\n}}", len_ok + 9)
         }]
     });
     assert_eq!(

@@ -4,6 +4,8 @@
 //! Slint's testing backend with a CPU raster of the canvas (`render_viewport_png`).
 
 pub mod browser;
+#[cfg(not(target_os = "macos"))]
+mod canvas_backing;
 pub mod clipboard;
 mod command_labels;
 pub mod diagnostics_events;
@@ -11,6 +13,8 @@ pub mod document;
 pub mod end;
 pub mod export;
 pub mod fuzzy;
+#[cfg(not(target_os = "macos"))]
+pub mod graphics;
 mod kept;
 pub mod mcp;
 pub mod media;
@@ -30,9 +34,15 @@ pub mod shot_labels;
 mod stale;
 pub mod storage;
 pub mod styler;
+#[cfg(not(target_os = "macos"))]
+pub mod system;
 #[cfg(target_os = "macos")]
 pub mod terminate;
 pub mod web_fonts;
+#[cfg(not(target_os = "macos"))]
+mod webview_host;
+#[cfg(target_os = "windows")]
+mod wheel_windows;
 pub mod window_buttons;
 pub mod workspace;
 pub use core_editor::e3::viewport;
@@ -1133,11 +1143,9 @@ impl App {
         meta: bool,
         shift: bool,
     ) {
-        let (ctrl_key, meta_key) = if cfg!(target_os = "macos") {
-            (meta, control)
-        } else {
-            (control, meta)
-        };
+        // Slint's `control` is ⌘ on macOS. Elsewhere it is Ctrl, which a browser also sets for a pinch; here a pinch
+        // has events of its own, so the wheel always zooms as a wheel.
+        let (ctrl_key, meta_key) = (meta, control);
         let event = WheelInput {
             delta_x,
             delta_y,
@@ -1330,6 +1338,8 @@ thread_local! {
 /// Installs Slint's testing backend with the software renderer (once per process).
 fn init_testing_backend() -> Result<(), String> {
     use std::sync::LazyLock;
+    #[cfg(any(windows, all(target_os = "linux", target_env = "gnu")))]
+    end::exit_as_the_app();
     static INIT: LazyLock<Result<(), String>> = LazyLock::new(|| {
         let options = i_slint_backend_testing::TestingBackendOptions {
             renderer_name: Some("software".into()),

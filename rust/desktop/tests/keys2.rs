@@ -6,6 +6,7 @@
 use std::rc::Rc;
 
 use i_slint_backend_testing::{AccessibleRole, ElementHandle};
+use pairdraw_desktop::shell::keymap::as_shown_here as here;
 use pairdraw_desktop::shell::keys::{Held, KeyInput, before_key};
 use pairdraw_desktop::{
     App, MainWindow, MenuModel, Modifiers, Panels, PointerKind, UI5, headless_app, headless_shell,
@@ -516,7 +517,7 @@ fn canvas_text_keeps_the_layer_keys() {
 
 fn delete_item() -> (usize, bool) {
     let index = pairdraw_desktop::menu::native_entries(
-        ui_commands::ShortcutPlatform::Mac,
+        pairdraw_desktop::menu::platform_of(std::env::consts::OS),
         &pairdraw_desktop::menu::NATIVE_FEATURES,
     )
     .into_iter()
@@ -716,7 +717,7 @@ fn the_sheet_lists_the_path_keys() {
         ("vector-nudge", "←→↑↓"),
         ("vector-nudge-further", "⇧←→↑↓"),
     ] {
-        assert_eq!(sheet_keys(id).as_deref(), Some(key), "{id}");
+        assert_eq!(sheet_keys(id), Some(here(key)), "{id}");
     }
 }
 

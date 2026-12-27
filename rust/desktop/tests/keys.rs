@@ -10,7 +10,7 @@ use std::rc::Rc;
 use app_clipboard::{OsClipboard, Thrown};
 use i_slint_backend_testing::{AccessibleRole, ElementHandle};
 use pairdraw_desktop::shell::FilePicker;
-use pairdraw_desktop::shell::keys::{Held, KeyInput, before_key};
+use pairdraw_desktop::shell::keys::{Held, KeyInput, before_key, send_event};
 use pairdraw_desktop::{
     AlertUi, App, Boards, DesignCheck, Fonts, MainWindow, Memory, MenuModel, Modifiers, Panels,
     PointerKind, SH, U7, U8, U9, UI5, headless_app, headless_shell, headless_window,
@@ -150,9 +150,7 @@ fn strike(text: Option<SharedString>, physical: PhysicalKey, held: Held) {
     let window = window();
     shell.borrow_mut().follow_modifiers(held);
     for text in &modifiers {
-        window
-            .window()
-            .dispatch_event(WindowEvent::KeyPressed { text: text.clone() });
+        send_event(&window, WindowEvent::KeyPressed { text: text.clone() });
     }
     let types = text
         .as_ref()
@@ -169,17 +167,18 @@ fn strike(text: Option<SharedString>, physical: PhysicalKey, held: Held) {
             continue;
         }
         let Some(text) = text.clone() else { continue };
-        window.window().dispatch_event(if pressed {
-            WindowEvent::KeyPressed { text }
-        } else {
-            WindowEvent::KeyReleased { text }
-        });
+        send_event(
+            &window,
+            if pressed {
+                WindowEvent::KeyPressed { text }
+            } else {
+                WindowEvent::KeyReleased { text }
+            },
+        );
     }
     shell.borrow_mut().follow_modifiers(Held::default());
     for text in modifiers.into_iter().rev() {
-        window
-            .window()
-            .dispatch_event(WindowEvent::KeyReleased { text });
+        send_event(&window, WindowEvent::KeyReleased { text });
     }
     settle();
 }
@@ -492,7 +491,7 @@ fn menu_items_stay_enabled() {
     open(TWO_LAYERS);
     run("selection.selectAll");
     let index = pairdraw_desktop::menu::native_entries(
-        ui_commands::ShortcutPlatform::Mac,
+        pairdraw_desktop::menu::platform_of(std::env::consts::OS),
         &pairdraw_desktop::menu::NATIVE_FEATURES,
     )
     .into_iter()
@@ -1088,7 +1087,7 @@ fn set_up(id: &str) {
     settle();
 }
 
-/// Presses one combination as the sheet prints it (`⌥⇧⌘S`).
+/// Presses one combination as the sheet prints it (`⌥⇧⌘S`, `Ctrl+Alt+Shift+S`).
 fn press_shown(shown: &str) {
     let mut held = NONE;
     let mut rest = shown;
@@ -1103,15 +1102,25 @@ fn press_shown(shown: &str) {
         }
         rest = chars.as_str();
     }
+    while let Some((name, key)) = rest.split_once('+').filter(|(name, _)| !name.is_empty()) {
+        match name {
+            "Ctrl" => held.command = true,
+            "Alt" => held.option = true,
+            "Shift" => held.shift = true,
+            "Super" | "Win" => held.control = true,
+            _ => panic!("which modifier is {name:?} in {shown:?}"),
+        }
+        rest = key;
+    }
     let named = |key, code| press_named(key, code, held);
     match rest {
-        "⌫" => named(Key::Backspace, KeyCode::Backspace),
-        "⌦" => named(Key::Delete, KeyCode::Delete),
-        "↵" | "↩" => named(Key::Return, KeyCode::Enter),
-        "⇥" => named(Key::Tab, KeyCode::Tab),
+        "⌫" | "Backspace" => named(Key::Backspace, KeyCode::Backspace),
+        "⌦" | "Delete" => named(Key::Delete, KeyCode::Delete),
+        "↵" | "↩" | "Enter" => named(Key::Return, KeyCode::Enter),
+        "⇥" | "Tab" => named(Key::Tab, KeyCode::Tab),
         "Esc" => named(Key::Escape, KeyCode::Escape),
-        "⇞" => named(Key::PageUp, KeyCode::PageUp),
-        "⇟" => named(Key::PageDown, KeyCode::PageDown),
+        "⇞" | "PageUp" => named(Key::PageUp, KeyCode::PageUp),
+        "⇟" | "PageDown" => named(Key::PageDown, KeyCode::PageDown),
         "←" => named(Key::LeftArrow, KeyCode::ArrowLeft),
         "→" => named(Key::RightArrow, KeyCode::ArrowRight),
         "↑" => named(Key::UpArrow, KeyCode::ArrowUp),
@@ -1155,10 +1164,6 @@ fn combinations(shortcut: &str) -> Vec<String> {
 }
 
 fn every_key_of_the_sheet_works() {
-    if !MAC {
-        // The combinations below are read in the notation of macOS.
-        return;
-    }
     open(MANY_LAYERS);
     let sections = headless_shell()
         .expect("shell")
@@ -1213,13 +1218,9 @@ fn held_space_pans() -> bool {
     };
     let before = tool();
     let text = SharedString::from(" ");
-    window
-        .window()
-        .dispatch_event(WindowEvent::KeyPressed { text: text.clone() });
+    send_event(&window, WindowEvent::KeyPressed { text: text.clone() });
     let held = tool();
-    window
-        .window()
-        .dispatch_event(WindowEvent::KeyReleased { text });
+    send_event(&window, WindowEvent::KeyReleased { text });
     before != "HAND" && held == "HAND" && tool() == before
 }
 

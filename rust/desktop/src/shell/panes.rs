@@ -390,6 +390,14 @@ pub(super) fn install(window: &MainWindow, shell: &std::rc::Rc<std::cell::RefCel
                 }
                 shell.apply_wheel_preferences();
                 if let Some(app) = shell.app() {
+                    #[cfg(target_os = "windows")]
+                    app.borrow_mut().wheel_turned(
+                        (x, y),
+                        f64::from(dx),
+                        f64::from(dy),
+                        (control, meta, shift),
+                    );
+                    #[cfg(not(target_os = "windows"))]
                     app.borrow_mut().scroll_event(
                         x,
                         y,

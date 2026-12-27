@@ -302,9 +302,10 @@ export component UpdateCard inherits NoticeCard {
     }
 }
 
-/// A folder macOS did not let the app read.
+/// A folder the system did not let the app read. Only macOS has a setting for it.
 export component BlockedCard inherits NoticeCard {
-    heading: Lang.t("native", "folderBlocked", "macOS blocks this folder");
+    property <bool> mac: Platform.os == OperatingSystemType.macos;
+    heading: mac ? Lang.t("native", "folderBlocked", "macOS blocks this folder") : Lang.t("native", "folderShut", "You may not open this folder");
     HorizontalLayout {
         spacing: 12px;
         PictureTile { bad: true; icon: @image-url("icons/folder-lock.svg"); }
@@ -312,8 +313,8 @@ export component BlockedCard inherits NoticeCard {
     }
     HorizontalLayout {
         spacing: 8px;
-        Button { size: 38px; wide: true; kind: ButtonKind.primary; text: Lang.t("native", "openSystemSettings", "Open System Settings"); clicked => { StatesUi.blocked-settings(); } }
-        Button { size: 38px; text: Lang.t("native", "pickAnother", "Pick another"); clicked => { StatesUi.blocked-pick(); } }
+        if root.mac: Button { size: 38px; wide: true; kind: ButtonKind.primary; text: Lang.t("native", "openSystemSettings", "Open System Settings"); clicked => { StatesUi.blocked-settings(); } }
+        Button { size: 38px; wide: !root.mac; text: Lang.t("native", "pickAnother", "Pick another"); clicked => { StatesUi.blocked-pick(); } }
     }
 }
 

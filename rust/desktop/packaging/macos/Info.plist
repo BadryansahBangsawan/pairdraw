@@ -1,7 +1,8 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <!--
-  Template of the native app's Info.plist. `bundle.sh` fills @EXECUTABLE@ and @VERSION@.
+  Template of the native app's Info.plist. `bundle.sh` fills @EXECUTABLE@, @VERSION@ and
+  @BUILD@: 1.0.0 and 1.0.0.2 for 1.0.0-beta.2.
 
   The name and identifier differ from the Tauri app's, so both can be installed. The data folder
   and keychain service are compiled into the program and are not separated by this file.
@@ -31,7 +32,7 @@
 	<key>CFBundleShortVersionString</key>
 	<string>@VERSION@</string>
 	<key>CFBundleVersion</key>
-	<string>@VERSION@</string>
+	<string>@BUILD@</string>
 	<key>LSMinimumSystemVersion</key>
 	<string>13.0</string>
 	<key>NSHighResolutionCapable</key>

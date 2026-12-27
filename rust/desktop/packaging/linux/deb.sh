@@ -18,17 +18,14 @@ output=$2
 
 here=$(CDPATH='' cd -- "$(dirname -- "$0")" && pwd)
 root=$(CDPATH='' cd -- "$here/../../../.." && pwd)
-manifest=$root/rust/desktop/Cargo.toml
 icons=${PAIRDRAW_ICONS:-$root/desktop/icons}
 # The Tauri app is `pairdraw`; both can be installed.
 name=pairdraw-native
 identifier=engineer.badry.pairdraw.native
 
 [ -f "$program" ] && [ -x "$program" ] || die "not an executable file: $program"
-version=$(sed -n '/^\[package\]/,/^\[[^p]/s/^version *= *"\([^"]*\)".*/\1/p' "$manifest")
-case $version in
-    '' | *[!0-9.]*) die "no plain version in $manifest: '$version'" ;;
-esac
+# `~` sorts a pre-release before the release it leads to; `-` would sort it after.
+version=$(sh "$here/../version.sh" | sed 's/-beta/~beta/')
 architecture=$(dpkg --print-architecture)
 
 mkdir -p -- "$output"

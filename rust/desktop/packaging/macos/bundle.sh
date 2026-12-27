@@ -18,13 +18,11 @@ program=$1
 output=$2
 
 here=$(CDPATH='' cd -- "$(dirname -- "$0")" && pwd)
-manifest=$here/../../Cargo.toml
 template=$here/Info.plist
 icon=${PAIRDRAW_ICON:-$here/../../../../desktop/icons/icon.icns}
 identifier=engineer.badry.pairdraw.native
 
 [ -f "$program" ] && [ -x "$program" ] || die "not an executable file: $program"
-[ -f "$manifest" ] || die "no Cargo.toml at $manifest"
 [ -f "$template" ] || die "no Info.plist at $template"
 [ -f "$icon" ] || die "no icon at $icon (run: bun run generate:icons --target desktop)"
 
@@ -33,10 +31,9 @@ case $name in
     *[!A-Za-z0-9._-]*) die "unexpected program name: $name" ;;
 esac
 
-version=$(sed -n '/^\[package\]/,/^\[[^p]/s/^version *= *"\([^"]*\)".*/\1/p' "$manifest")
-case $version in
-    '' | *[!0-9.]*) die "no plain version in $manifest: '$version'" ;;
-esac
+# macOS takes only numbers in both; the app itself says the whole version.
+version=$(sh "$here/../version.sh" plain)
+build=$(sh "$here/../version.sh" build)
 
 mkdir -p -- "$output"
 output=$(CDPATH='' cd -- "$output" && pwd)
@@ -65,7 +62,7 @@ LC_ALL=C grep -aqF "$identifier" "$contents/MacOS/$name" ||
 cp -- "$icon" "$contents/Resources/icon.icns"
 chmod 644 "$contents/Resources/icon.icns"
 sed -e "s/<string>@EXECUTABLE@</<string>$name</" -e "s/<string>@VERSION@</<string>$version</" \
-    "$template" >"$contents/Info.plist"
+    -e "s/<string>@BUILD@</<string>$build</" "$template" >"$contents/Info.plist"
 
 plutil -lint -s "$contents/Info.plist"
 codesign --force --sign - "$work/bundle"

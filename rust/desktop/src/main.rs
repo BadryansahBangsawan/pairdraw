@@ -722,7 +722,7 @@ fn run_shot(options: &Options, out: &str, state: &str) -> Result<(), String> {
         shell.borrow_mut().set_language(code);
     }
     // A picture taken before a slow machine has read the files shows them as if they were there.
-    if matches!(state, "home-recent" | "ui5-home") || state.starts_with("u18-home-") {
+    if matches!(state, "home-recent" | "settings" | "ui5-home") || state.starts_with("u18-home-") {
         home_shots::wait_until_read(false)?;
     }
     match state {

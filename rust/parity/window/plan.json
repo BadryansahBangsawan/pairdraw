@@ -1,0 +1,33 @@
+{
+  "linux": [
+    {
+      "name": "start-and-files",
+      "run": "measure.py --only start,files,big",
+      "files": true,
+      "minutes": 60
+    },
+    {
+      "name": "frames",
+      "run": "measure.py --only frames",
+      "minutes": 60
+    }
+  ],
+  "windows": [
+    {
+      "name": "start-and-files",
+      "run": "measure.py --only start,files,big",
+      "files": true,
+      "minutes": 60
+    },
+    {
+      "name": "frames",
+      "run": "measure.py --only frames",
+      "minutes": 60
+    },
+    {
+      "name": "windows-only",
+      "run": "windows.py",
+      "minutes": 30
+    }
+  ]
+}

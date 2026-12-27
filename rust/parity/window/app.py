@@ -1,0 +1,223 @@
+"""The built native app in its real window, driven from outside as a person would: mouse and keyboard events
+go through the system, controls are found by the names the app gives to screen readers, and the document is
+read through the app's own MCP server. Nothing in the app knows that it is being driven.
+
+`desk_linux.py` (X11) and `desk_windows.py` hold what each system needs; both offer the same `Desk`.
+"""
+
+import json
+import os
+import socket
+import subprocess
+import sys
+import tempfile
+import time
+import urllib.request
+from pathlib import Path
+
+import psutil
+
+WINDOWS = sys.platform == "win32"
+if WINDOWS:
+    from desk_windows import Desk
+else:
+    from desk_linux import Desk
+
+ROOT = Path(__file__).resolve().parents[3]
+
+
+class Lost(Exception):
+    """The app ended, or did not answer, or a control is not there."""
+
+
+def free_port():
+    with socket.socket() as asked:
+        asked.bind(("127.0.0.1", 0))
+        return asked.getsockname()[1]
+
+
+class App:
+    """One run of the program with a home folder of its own."""
+
+    def __init__(self, program, *files, home=None, size=(1280, 800), port=None, env=None, wait=90):
+        self.program = Path(program)
+        self.home = Path(home or tempfile.mkdtemp(prefix="pdwin-"))
+        self.home.mkdir(parents=True, exist_ok=True)
+        self.port = port = port or free_port()
+        self.desk = Desk()
+        self.said = self.home / "said.log"
+        own = dict(os.environ, HOME=str(self.home), PAIRDRAW_MCP_PORT=str(port), RUST_BACKTRACE="1")
+        own["PAIRDRAW_MCP_DISCOVERY_PATH"] = str(self.home / "mcp.json")
+        own["PAIRDRAW_MCP_SOCKET"] = str(self.home / "mcp.sock")
+        if WINDOWS:
+            for name, folder in {"APPDATA": "Roaming", "LOCALAPPDATA": "Local"}.items():
+                (self.home / folder).mkdir(exist_ok=True)
+                own[name] = str(self.home / folder)
+            own["USERPROFILE"] = str(self.home)
+        own.update(env or {})
+        self.env = own
+        arguments = [str(program), "--size", f"{size[0]}x{size[1]}", *map(str, files)]
+        self.started = time.perf_counter()
+        with open(self.said, "ab") as said:
+            self.process = subprocess.Popen(arguments, stdout=said, stderr=said, env=own, cwd=self.home)
+        self.proc = psutil.Process(self.process.pid)
+        self.window = None
+        self.asked = 0
+        self.session = None
+        if wait:
+            self.wait_window(wait)
+
+    # -- the window
+    def wait_window(self, limit=90):
+        end = time.perf_counter() + limit
+        while time.perf_counter() < end:
+            self.check_alive()
+            self.window = self.desk.window_of(self.process.pid)
+            if self.window:
+                self.desk.watch(self.window)
+                self.first = time.perf_counter() - self.started
+                return self.first
+            time.sleep(0.01)
+        raise Lost(f"no window within {limit} s")
+
+    def check_alive(self):
+        code = self.process.poll()
+        if code is not None:
+            raise Lost(f"the app ended with {code}: {self.last_words()}")
+
+    def last_words(self, lines=12):
+        return "\n".join(self.said.read_text(errors="replace").splitlines()[-lines:])
+
+    def shot(self, path):
+        self.desk.shot(path)
+
+    # -- controls
+    def tree(self):
+        self.check_alive()
+        return self.desk.tree(self.window, self.process.pid)
+
+    def find(self, name, role=None, within=None, wait=10, exact=True, visible=True):
+        """The first control of that name; `within` is a rectangle to look in."""
+        end = time.perf_counter() + wait
+        while True:
+            for control in self.tree():
+                same = control.name == name if exact else name.lower() in control.name.lower()
+                if not same or (role and control.role != role) or (visible and control.w <= 0):
+                    continue
+                if within and not (within[0] <= control.cx <= within[2] and within[1] <= control.cy <= within[3]):
+                    continue
+                return control
+            if time.perf_counter() > end:
+                raise Lost(f"no {role or 'control'} {name!r}")
+            time.sleep(0.1)
+
+    def has(self, name, role=None, exact=True, wait=0):
+        try:
+            return self.find(name, role, wait=wait, exact=exact)
+        except Lost:
+            return None
+
+    def press(self, name, role=None, **how):
+        control = self.find(name, role, **how)
+        self.desk.click(control.cx, control.cy)
+        return control
+
+    # -- the document, through MCP
+    def rpc(self, method, params, timeout=130):
+        self.check_alive()
+        said = json.loads(Path(self.env["PAIRDRAW_MCP_DISCOVERY_PATH"]).read_text())
+        head = {"Content-Type": "application/json", "Accept": "application/json, text/event-stream"}
+        token = said.get("authToken") or said.get("token")
+        if token:
+            head["Authorization"] = f"Bearer {token}"
+        if self.session:
+            head["Mcp-Session-Id"] = self.session
+        self.asked += 1
+        body = {"jsonrpc": "2.0", "id": self.asked, "method": method, "params": params}
+        if method.startswith("notifications/"):
+            del body["id"]
+        ask = urllib.request.Request(f"http://127.0.0.1:{self.port}/mcp", json.dumps(body).encode(), head)
+        with urllib.request.urlopen(ask, timeout=timeout) as answer:
+            self.session = answer.headers.get("Mcp-Session-Id") or self.session
+            text = answer.read().decode()
+        for line in text.splitlines():
+            if line.startswith("data:") and '"id"' in line:
+                text = line[5:]
+        return json.loads(text) if text.strip() else None
+
+    def connect(self, name="window-check"):
+        self.session = None
+        self.rpc("initialize", {"protocolVersion": "2025-06-18", "capabilities": {}, "clientInfo": {"name": name, "version": "1"}})
+        self.rpc("notifications/initialized", {})
+
+    def tool(self, tool, **arguments):
+        if not self.session:
+            self.connect()
+        reply = self.rpc("tools/call", {"name": tool, "arguments": arguments})
+        if "error" in reply:
+            raise Lost(f"{tool}: {reply['error']}")
+        text = "\n".join(part.get("text", "") for part in reply["result"]["content"])
+        if reply["result"].get("isError"):
+            raise Lost(f"{tool}: {text}")
+        try:
+            return json.loads(text)
+        except ValueError:
+            return text
+
+    # -- what it costs
+    def memory_mb(self):
+        return self.proc.memory_info().rss / 1e6
+
+    def private_mb(self):
+        """What the app alone holds: private bytes on Windows, the proportional share on Linux."""
+        return (self.proc.memory_info().private if WINDOWS else self.proc.memory_full_info().pss) / 1e6
+
+    def processor(self, seconds):
+        """The share of one core used over that time, in percent."""
+        before = sum(self.proc.cpu_times()[:2])
+        time.sleep(seconds)
+        return 100 * (sum(self.proc.cpu_times()[:2]) - before) / seconds
+
+    def quiet(self, still=0.4, limit=60):
+        """Waits until the window has not changed for that long from now on and the program rests, as one that is
+        behind with its work shows nothing either. Returns the time of the last change."""
+        began = time.perf_counter()
+        still += self.desk.late
+        used = [(began, self.used())]
+        while time.perf_counter() - began < limit:
+            self.check_alive()
+            now = time.perf_counter()
+            used.append((now, self.used()))
+            while len(used) > 2 and now - used[1][0] >= still:
+                used.pop(0)
+            last = self.desk.last_change()
+            rests = now - used[0][0] >= still and used[-1][1] - used[0][1] < 0.3 * (now - used[0][0])
+            if last and now - last >= still and rests:
+                return last
+            time.sleep(0.01)
+        raise Lost(f"the app was busy for {limit} s")
+
+    def used(self):
+        return sum(self.proc.cpu_times()[:2])
+
+    def screen(self):
+        """The size of the screen."""
+        from PIL import Image
+
+        with tempfile.TemporaryDirectory() as folder:
+            self.desk.shot(f"{folder}/screen.png")
+            with Image.open(f"{folder}/screen.png") as picture:
+                return picture.size
+
+    # -- the end
+    def kill(self):
+        if self.process.poll() is None:
+            self.process.kill()
+        self.process.wait(20)
+        self.desk.close()
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *_):
+        self.kill()

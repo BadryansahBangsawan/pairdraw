@@ -9,9 +9,15 @@
 mod feed;
 #[cfg(target_os = "macos")]
 mod install;
+#[cfg(target_os = "linux")]
+mod linux;
 mod package;
+mod place;
+#[cfg(windows)]
+mod windows;
 
 pub use feed::{Feed, Release, UpdateError, check, platform};
 #[cfg(target_os = "macos")]
 pub use install::{Installed, app_of, install, open_after};
 pub use package::{Progress, download, prove};
+pub use place::{Place, Rest};

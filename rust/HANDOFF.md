@@ -15,6 +15,10 @@ system; the workflow `native-parity.yml` does it for all of them on a Mac.
 **Updates.** `shared/app-update` finds, proves and installs a version; `desktop/src/shell/update.rs` holds the one update
 of the process and its card, `desktop/src/update_menu.rs` the entry in the macOS application menu. A build looks for
 updates only when `PAIRDRAW_UPDATE_ENDPOINT` and `PAIRDRAW_UPDATE_PUBLIC_KEY` were set while compiling.
+`place.rs` finds out how the running copy was installed, takes the release's package of that kind and replaces it: the
+bundle or the AppImage itself, a `.deb` or `.rpm` through the package manager (`pkexec` asks for the password), and on
+Windows the setup or MSI, which runs once the app has ended. A copy that nothing installed only gets the page of the
+release. `native-update.yml` replaces the released 0.22.4 by 0.22.5 with it.
 
 ## State on 2026-12-26 (the app redesigned, waiting for the owner's hand check)
 

@@ -2,17 +2,16 @@
 //! card that offers, downloads and installs a newer version and then waits for a restart.
 //!
 //! One update per process, on the UI thread; every window shows the same card. The work runs in
-//! threads of its own and answers through a queue. Installing is there for macOS; elsewhere the
-//! card leads to the page of the release.
+//! threads of its own and answers through a queue. A copy that nothing installed, such as an
+//! unpacked archive, cannot replace itself: its card leads to the page of the release.
 
 use std::cell::RefCell;
-use std::path::PathBuf;
 use std::rc::{Rc, Weak};
 use std::sync::atomic::{AtomicBool, Ordering};
-use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
+use std::sync::{Arc, Mutex, MutexGuard, OnceLock, PoisonError};
 use std::time::Duration;
 
-use app_update::{Feed, Progress, Release, UpdateError};
+use app_update::{Feed, Place, Progress, Release, Rest, UpdateError};
 use slint::{ComponentHandle as _, Global as _};
 
 use super::language::native;
@@ -39,15 +38,22 @@ pub trait Versions: Send + Sync {
     ) -> Result<Vec<u8>, UpdateError>;
     /// Puts the package in the app's place; it runs from the next start on.
     fn install(&self, package: &[u8]) -> Result<(), UpdateError>;
-    /// Opens the app again once this process is gone.
+    /// The app ends with a version installed: opens the app again once this process is gone.
     fn open_again(&self) -> std::io::Result<()>;
+    /// The app ends with a version installed, for good.
+    fn leave(&self) -> std::io::Result<()> {
+        Ok(())
+    }
 }
 
 /// The feed a release build is made with. The feed of `tauri.conf.json` was filled in the same
 /// way: a build without one never looks for updates.
 struct Published {
     feed: Feed,
-    app: Option<PathBuf>,
+    /// Looked up by the first check, in its thread: the package manager may take its time.
+    place: OnceLock<Option<Place>>,
+    /// What the last installation left to do.
+    rest: Mutex<Option<Rest>>,
 }
 
 impl Published {
@@ -56,27 +62,30 @@ impl Published {
             option_env!("PAIRDRAW_UPDATE_ENDPOINT"),
             option_env!("PAIRDRAW_UPDATE_PUBLIC_KEY"),
         )?;
-        #[cfg(target_os = "macos")]
-        let app = std::env::current_exe()
-            .ok()
-            .and_then(|program| app_update::app_of(&program));
-        #[cfg(not(target_os = "macos"))]
-        let app = None;
-        Some(Self { feed, app })
+        Some(Self {
+            feed,
+            place: OnceLock::new(),
+            rest: Mutex::new(None),
+        })
+    }
+
+    fn finish(&self, again: bool) -> std::io::Result<()> {
+        let rest = self.rest.lock().unwrap_or_else(PoisonError::into_inner);
+        rest.as_ref().map_or(Ok(()), |rest| rest.finish(again))
     }
 }
 
 impl Versions for Published {
     fn newer(&self) -> Result<Option<Release>, UpdateError> {
-        app_update::check(
-            &self.feed,
-            env!("CARGO_PKG_VERSION"),
-            &app_update::platform(),
-        )
+        let place = self.place.get_or_init(Place::of_this_app);
+        let package = place
+            .as_ref()
+            .map_or_else(app_update::platform, Place::platform);
+        app_update::check(&self.feed, env!("CARGO_PKG_VERSION"), &package)
     }
 
     fn installs(&self) -> bool {
-        self.app.is_some()
+        self.place.get().is_some_and(Option::is_some)
     }
 
     fn download(
@@ -94,32 +103,23 @@ impl Versions for Published {
         Ok(package)
     }
 
-    #[cfg(target_os = "macos")]
     fn install(&self, package: &[u8]) -> Result<(), UpdateError> {
-        match &self.app {
-            Some(app) => app_update::install(package, app).map(|_| ()),
-            None => Err(UpdateError::Install("this copy is no app".to_owned())),
-        }
-    }
-
-    #[cfg(not(target_os = "macos"))]
-    fn install(&self, _package: &[u8]) -> Result<(), UpdateError> {
-        Err(UpdateError::Install(
-            "this copy cannot replace itself".to_owned(),
-        ))
-    }
-
-    #[cfg(target_os = "macos")]
-    fn open_again(&self) -> std::io::Result<()> {
-        match &self.app {
-            Some(app) => app_update::open_after(std::process::id(), app),
-            None => Ok(()),
-        }
-    }
-
-    #[cfg(not(target_os = "macos"))]
-    fn open_again(&self) -> std::io::Result<()> {
+        let Some(place) = self.place.get().and_then(Option::as_ref) else {
+            return Err(UpdateError::Install(
+                "this copy cannot replace itself".to_owned(),
+            ));
+        };
+        let rest = place.install(package)?;
+        *self.rest.lock().unwrap_or_else(PoisonError::into_inner) = Some(rest);
         Ok(())
+    }
+
+    fn open_again(&self) -> std::io::Result<()> {
+        self.finish(true)
+    }
+
+    fn leave(&self) -> std::io::Result<()> {
+        self.finish(false)
     }
 }
 
@@ -435,12 +435,20 @@ pub fn restarts() -> bool {
 
 /// The app ends now.
 pub(super) fn ends() {
-    if !with(|updates| std::mem::take(&mut updates.restart)) {
-        return;
-    }
-    let versions = with(|updates| updates.versions.clone());
-    if let Some(Err(error)) = versions.map(|versions| versions.open_again()) {
-        eprintln!("Pairdraw does not open again by itself: {error}");
+    let (versions, again, installed) = with(|updates| {
+        (
+            updates.versions.clone(),
+            std::mem::take(&mut updates.restart),
+            matches!(updates.step, Step::Installed(_)),
+        )
+    });
+    let done = match versions {
+        Some(versions) if again => versions.open_again(),
+        Some(versions) if installed => versions.leave(),
+        _ => return,
+    };
+    if let Err(error) = done {
+        eprintln!("The update is not finished: {error}");
     }
 }
 

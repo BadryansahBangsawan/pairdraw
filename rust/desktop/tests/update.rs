@@ -46,6 +46,7 @@ struct Fake {
     installed: AtomicUsize,
     stopped: AtomicUsize,
     opened_again: AtomicUsize,
+    left: AtomicUsize,
 }
 
 impl Fake {
@@ -61,6 +62,7 @@ impl Fake {
             installed: AtomicUsize::new(0),
             stopped: AtomicUsize::new(0),
             opened_again: AtomicUsize::new(0),
+            left: AtomicUsize::new(0),
         })
     }
 }
@@ -102,6 +104,10 @@ impl Versions for Fake {
     }
     fn open_again(&self) -> std::io::Result<()> {
         self.opened_again.fetch_add(1, Ordering::SeqCst);
+        Ok(())
+    }
+    fn leave(&self) -> std::io::Result<()> {
+        self.left.fetch_add(1, Ordering::SeqCst);
         Ok(())
     }
 }
@@ -251,6 +257,21 @@ fn a_plain_quit_does_not_open_the_app_again() {
     main.shell.borrow_mut().dispatch("quit");
     assert!(headless_exited());
     assert_eq!(versions.opened_again.load(Ordering::SeqCst), 0);
+    assert_eq!(versions.left.load(Ordering::SeqCst), 0);
+}
+
+fn a_plain_quit_finishes_an_update_that_is_ready() {
+    let versions = Fake::new(newer());
+    versions.half.open();
+    let main = start(&versions);
+    ask(&main);
+    until("the offer", || !title(&main).is_empty());
+    press_main(&main);
+    until("installed", || title(&main) == "Pairdraw 9.8.7 is ready");
+    main.shell.borrow_mut().dispatch("quit");
+    assert!(headless_exited());
+    assert_eq!(versions.left.load(Ordering::SeqCst), 1);
+    assert_eq!(versions.opened_again.load(Ordering::SeqCst), 0);
 }
 
 fn a_cancelled_download_is_offered_again_and_a_failed_one_can_be_repeated() {
@@ -361,6 +382,7 @@ fn updates() {
         the_menu_says_what_the_check_found,
         an_update_downloads_installs_and_restarts_once_the_documents_agree,
         a_plain_quit_does_not_open_the_app_again,
+        a_plain_quit_finishes_an_update_that_is_ready,
         a_cancelled_download_is_offered_again_and_a_failed_one_can_be_repeated,
     ];
     for part in parts {

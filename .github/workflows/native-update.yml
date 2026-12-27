@@ -41,3 +41,66 @@ jobs:
 
       - if: ${{ !cancelled() }}
         run: cargo test --locked
+
+      # A real installed app is replaced: the released 0.22.4 by the released 0.22.5.
+      - name: Fetch two releases
+        if: ${{ !cancelled() && runner.os != 'macOS' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          for version in 0.22.4 0.22.5; do
+            gh release download "v$version" --repo "$GITHUB_REPOSITORY" --dir "$RUNNER_TEMP/releases" \
+              --pattern "Pairdraw_${version}_${{ runner.os == 'Windows' && 'x64[-_]*' || 'amd64.deb' }}" \
+              --pattern "Pairdraw-$version-1.${{ runner.os == 'Windows' && 'none' || 'x86_64.rpm' }}"
+          done
+          ls -l "$RUNNER_TEMP/releases"
+
+      - name: Replace an installed setup and an installed MSI
+        if: ${{ !cancelled() && runner.os == 'Windows' }}
+        shell: pwsh
+        run: |
+          $releases = "$env:RUNNER_TEMP\releases"
+          function Test-Update($program, $package, $kind) {
+            $env:INSTALLED = $program
+            $env:PACKAGE = $package
+            $env:KIND = $kind
+            cargo test --locked --test installed -- --ignored
+            if ($LASTEXITCODE) { throw "The $kind was not replaced" }
+            $version = (Get-Item $program).VersionInfo.ProductVersion
+            if ($version -notlike '0.22.5*') { throw "The $kind is $version" }
+          }
+          $setup = "$env:RUNNER_TEMP\setup"
+          Start-Process "$releases\Pairdraw_0.22.4_x64-setup.exe" "/S /D=$setup" -Wait
+          Test-Update "$setup\Pairdraw.exe" "$releases\Pairdraw_0.22.5_x64-setup.exe" nsis
+          Start-Process "$setup\uninstall.exe" '/S' -Wait
+          Start-Sleep 5
+          $msi = "$env:RUNNER_TEMP\msi"
+          Start-Process msiexec "/i $releases\Pairdraw_0.22.4_x64_en-US.msi /quiet INSTALLDIR=$msi" -Wait
+          Test-Update "$msi\Pairdraw.exe" "$releases\Pairdraw_0.22.5_x64_en-US.msi" msi
+
+      - name: Replace an installed Debian package
+        if: ${{ !cancelled() && runner.os == 'Linux' }}
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y pkexec "$RUNNER_TEMP/releases/Pairdraw_0.22.4_amd64.deb"
+          package="$(dpkg-deb -f "$RUNNER_TEMP/releases/Pairdraw_0.22.4_amd64.deb" Package)"
+          program="$(dpkg -L "$package" | grep '^/usr/bin/')"
+          test="$(cargo test --locked --test installed --no-run 2>&1 | sed -n 's/.*(\(.*\))$/\1/p')"
+          sudo INSTALLED="$program" PACKAGE="$RUNNER_TEMP/releases/Pairdraw_0.22.5_amd64.deb" KIND=deb \
+            "$PWD/${test#"$PWD/"}" --ignored
+          test "$(dpkg-query -W -f '${Version}' "$package")" = 0.22.5
+
+      # A container has nobody to ask for a password: its pkexec only runs the command, as root.
+      - name: Replace an installed rpm package
+        if: ${{ !cancelled() && runner.os == 'Linux' }}
+        run: |
+          test="$(cargo test --locked --test installed --no-run 2>&1 | sed -n 's/.*(\(.*\))$/\1/p')"
+          cp "$test" "$RUNNER_TEMP/releases/installed"
+          docker run --rm -v "$RUNNER_TEMP/releases:/releases" fedora:42 bash -euxc '
+            printf "#!/bin/sh\nexec \"\$@\"\n" > /usr/bin/pkexec
+            chmod +x /usr/bin/pkexec
+            dnf install -y /releases/Pairdraw-0.22.4-1.x86_64.rpm
+            package="$(rpm -qp --qf "%{NAME}" /releases/Pairdraw-0.22.5-1.x86_64.rpm)"
+            program="$(rpm -ql "$package" | grep "^/usr/bin/")"
+            INSTALLED="$program" PACKAGE=/releases/Pairdraw-0.22.5-1.x86_64.rpm KIND=rpm /releases/installed --ignored
+            test "$(rpm -q --qf "%{VERSION}" "$package")" = 0.22.5'

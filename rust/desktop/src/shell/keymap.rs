@@ -381,8 +381,8 @@ fn command_icon(id: &str) -> slint::Image {
     })
 }
 
-/// A menu item whose command another row has, and one of the app menu, which has no key.
-const NOT_LISTED: [&str; 2] = ["export-png", "about"];
+/// A menu item whose command another row has, and those of the app menu that have no key.
+const NOT_LISTED: [&str; 3] = ["export-png", "about", "check-updates"];
 
 /// The keys of gestures and of the page's own rows, which stay as they are: label, keys (`, `
 /// between two), what goes with them.

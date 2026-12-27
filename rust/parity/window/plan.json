@@ -1,11 +1,52 @@
 {
-  "linux": [],
-  "windows": [],
-  "macos": [
+  "from": 52148313491,
+  "linux": [
     {
-      "name": "as-a-user",
-      "run": "mac.py",
-      "minutes": 20
+      "name": "against-web-files",
+      "run": "measure.py --only start,files,big",
+      "files": true,
+      "minutes": 350,
+      "web": "--only start,files,big --runs 5"
+    },
+    {
+      "name": "against-web-frames",
+      "run": "measure.py --only frames",
+      "files": true,
+      "minutes": 200,
+      "web": "--only frames --runs 5"
+    },
+    {
+      "name": "break-it",
+      "run": "stable.py --only kill,damaged",
+      "minutes": 150,
+      "files": true
+    },
+    {
+      "name": "two-hours",
+      "run": "stable.py --only hours --minutes 120",
+      "minutes": 170,
+      "files": true
     }
-  ]
+  ],
+  "windows": [
+    {
+      "name": "frames",
+      "run": "measure.py --only start,frames",
+      "files": true,
+      "minutes": 200
+    },
+    {
+      "name": "break-it",
+      "run": "stable.py --only kill,damaged",
+      "minutes": 150,
+      "files": true
+    },
+    {
+      "name": "two-hours",
+      "run": "stable.py --only hours --minutes 120",
+      "minutes": 170,
+      "files": true
+    }
+  ],
+  "macos": []
 }

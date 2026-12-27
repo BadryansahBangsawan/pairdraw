@@ -219,10 +219,18 @@ class App:
                 used.pop(0)
             last = self.desk.last_change()
             rests = now - used[0][0] >= still and used[-1][1] - used[0][1] < 0.3 * (now - used[0][0])
+            # Drawing on the processor, a caret alone takes more than that; its pictures come in its own time.
+            rests = rests or (blinks and now - began >= still + 1 and self.only_blinks())
             if last and (blinks or now - last >= still) and rests:
                 return last
             time.sleep(0.01)
         raise Lost(f"the app was busy for {limit} s")
+
+    def only_blinks(self):
+        frames = list(self.desk.frames)[-4:]
+        frames = [one if isinstance(one, float) else one[1] for one in frames]
+        gaps = [b - a for a, b in zip(frames, frames[1:])]
+        return len(gaps) == 3 and all(0.35 < gap < 0.75 for gap in gaps) and time.perf_counter() - frames[-1] < 2
 
     def used(self):
         return sum(self.proc.cpu_times()[:2])

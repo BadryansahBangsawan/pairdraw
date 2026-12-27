@@ -144,6 +144,16 @@ def killed_file(program, options, folder, file):
     print(f"     {cut} kills before the answer; {kept} times the old version stayed, {renewed} times the new one was there; "
           f"it changes about {1000 * edge:.0f} ms after the call")
     check(f"{file.name}: kills hit both sides of the save", kept > 0 and renewed > 0, f"{kept} and {renewed}")
+    # A kill between writing and renaming leaves the new file; a save ten minutes later takes it away.
+    beside = [one for one in file.parent.iterdir() if one != file]
+    print(f"     {len(beside)} of the kills left a file beside it")
+    for one in beside:
+        os.utime(one, (time.time() - 3600,) * 2)
+    with App(program, file, home=folder) as app:
+        app.quiet(0.5, limit=180)
+        document = document_of(app, file)
+        mark(app, document, "Round last")
+        app.tool("document", action="save", document_id=document)
     beside = sorted(one.name for one in file.parent.iterdir() if one != file)
     check(f"{file.name}: nothing is left beside it", not beside, ", ".join(beside[:6]))
 

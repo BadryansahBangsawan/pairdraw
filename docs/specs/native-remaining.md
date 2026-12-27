@@ -48,8 +48,11 @@ There is no deadline. The owner wants everything finished and stable first.
       unit test only proves that the entry is added once.
       **Proof:** run [52125634939](https://github.com/badryansahbangsawan/pairdraw/actions/runs/52125634939) asked the system for the open menu of the packed app
       (`rust/parity/window/mac.py`): About Pairdraw, then Check for Updates…
-- [ ] Installing on Windows and Linux. There the card only opens the page of the release today; the web-based app
-      installs by itself.
+- [x] Installing on Windows and Linux. There the card only opened the page of the release; the web-based app installs by
+      itself.
+      **Proof:** `native-update.yml` installs the released 0.22.4 and lets the updater replace it by the released 0.22.5 on
+      Windows (setup and MSI), Linux (`.deb`, `.rpm`) and macOS:
+      [52161188976](https://github.com/badryansahbangsawan/pairdraw/actions/runs/52161188976).
 
 ### 2. A Mac app the owner can open
 
@@ -66,7 +69,9 @@ There is no deadline. The owner wants everything finished and stable first.
 
 ### 3. Large files and 10,000 layers
 
-- [ ] `nuxtui.fig` opens under 8,000 MB; `material3.fig` exports to PDF within the 20 s of the MCP server.
+- [x] `nuxtui.fig` opens under 8,000 MB; `material3.fig` exports to PDF within the 20 s of the MCP server.
+      **Proof:** 7,039 MB at its peak (one run); the first layer as PDF in 5.5 s (median of five) on GitHub's Linux
+      ([52156452085](https://github.com/badryansahbangsawan/pairdraw/actions/runs/52156452085)).
 - [ ] Opening, peak memory, pan and zoom are no slower and no bigger than in the web-based app 0.22.5 on the same runner.
 - [ ] The comparisons with the web app stay exact, above all `core-editor-e9-rs` and `fig-patch-rs`.
 

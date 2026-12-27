@@ -317,6 +317,90 @@ Linux, ms between two pictures (typing: from the key to the picture), median / w
 at a limit of 8,000 MB after about 10 seconds, before a page was visible. In one of five runs with 100 and with 10,000
 layers on Linux the app was still busy after 60 seconds.
 
+### After the repairs, beside the web app 0.22.5
+
+Linux: the package of commit `dbd7e2d7` and the web app 0.22.5 in Chrome, one after the other on the same GitHub runner,
+Ubuntu 24.04, 4 processors, 16 GB, both drawn by Mesa on the processor
+([run 52173993112](https://github.com/badryansahbangsawan/pairdraw/actions/runs/52173993112)). Median / worst of five,
+`nuxtui.fig` once. Both keep the driver's compiled shaders from one start to the next, as on a person's computer; the
+worst start of the native app is the first one, without them. "Own" memory of the web app is its page and its graphics
+process.
+
+| Median / worst                       | Native        | Web app 0.22.5 |
+| ------------------------------------ | ------------- | -------------- |
+| start: usable, ms                    | 1,072 / 6,579 | 1,917 / 3,179  |
+| idle: memory of its own, MB          | 515 / 519     | 334 / 337      |
+| small: first page visible, ms        | 1,132 / 2,704 | 2,723 / 3,479  |
+| small: memory of its own, MB         | 532 / 556     | 621 / 623      |
+| small: saved, ms                     | 51 / 56       | 101 / 140      |
+| small: first layer as PNG, ms        | 106 / 131     | 94 / 102       |
+| small: first layer as SVG, ms        | 172 / 670     | 39 / 73        |
+| small: first layer as PDF, ms        | 477 / 532     | 156 / 180      |
+| gold-preview: first page visible, ms | 2,568 / 3,767 | 4,454 / 7,317  |
+| gold-preview: memory of its own, MB  | 632 / 636     | 854 / 856      |
+| gold-preview: saved, ms              | 260 / 285     | 474 / 503      |
+| gold-preview: first layer as PNG, ms | 387 / 389     | 1,750 / 1,804  |
+| gold-preview: first layer as SVG, ms | 207 / 212     | 157 / 171      |
+| gold-preview: first layer as PDF, ms | 793 / 824     | 919 / 927      |
+| material3: first page visible, ms    | 3,974 / 4,364 | 7,087 / 7,725  |
+| material3: memory of its own, MB     | 1,334 / 1,350 | 1,158 / 1,164  |
+| material3: saved, ms                 | 3,111 / 3,490 | 3,713 / 3,985  |
+| material3: first layer as PNG, ms    | 336 / 341     | 6,876 / 6,952  |
+| material3: first layer as SVG, ms    | 293 / 353     | 392 / 493      |
+| material3: first layer as PDF, ms    | 4,456 / 4,510 | 7,541 / 7,689  |
+| nuxtui: first page visible, ms       | 76,979        | 46,394         |
+| nuxtui: most memory in use, MB       | 7,036         | 4,790          |
+
+**Not reached:** `nuxtui.fig` (86 MB, 315,274 records) still opens slower than in the web app and takes more memory. A
+later commit converts records on several threads, which took 103 s down to 94 s on the machine it was written on. What
+is left is spread evenly over the layers' values, which are held as JSON. The first exports of a small file and the
+memory of an idle window are also larger than in the web app on Linux.
+
+Pictures on the same runner type, packages of `d1a6e26b`
+([run 52156452085](https://github.com/badryansahbangsawan/pairdraw/actions/runs/52156452085)): p50 / p95 / longest in ms.
+
+|                       | Native           | Web app 0.22.5   |
+| --------------------- | ---------------- | ---------------- |
+| 100 layers, pan       | 18.6 / 20.9 / 24 | 33 / 33 / 50     |
+| 100 layers, zoom      | 19 / 35 / 97     | 17 / 50 / 50     |
+| 100 layers, drag      | 25 / 28 / 63     | 17 / 33 / 66     |
+| 100 layers, resize    | 42 / 44 / 52     | 17 / 33 / 33     |
+| 100 layers, typing    | 22 / 24 / 26     | 34 / 42 / 46     |
+| 1,000 layers, pan     | 19.5 / 23.5 / 26 | 33 / 33 / 67     |
+| 1,000 layers, zoom    | 19.9 / 35.7 / 60 | 16.7 / 48 / 50   |
+| 1,000 layers, drag    | 27.5 / 29.8 / 59 | 50 / 67 / 96     |
+| 1,000 layers, resize  | 44 / 47 / 98     | 50 / 67 / 83     |
+| 1,000 layers, typing  | 22.8 / 24 / 28   | 62 / 72 / 208    |
+| 10,000 layers, pan    | 31.5 / 45 / 61   | 33 / 83 / 367    |
+| 10,000 layers, zoom   | 22.6 / 86 / 101  | 16.7 / 117 / 133 |
+| 10,000 layers, drag   | 51 / 55 / 92     | 383 / 417 / 417  |
+| 10,000 layers, resize | 76 / 83 / 552    | 383 / 433 / 433  |
+| 10,000 layers, typing | 26.5 / 31 / 461  | 257 / 491 / 533  |
+
+The longest pause while typing in 10,000 layers is the recovery copy, which the web app also writes from the thread of
+the window.
+
+### macOS
+
+The package of `34499a74` on a GitHub runner, a virtual Apple M1 with 3 processors, 7.5 GB and Apple's own graphics
+driver, macOS 15.8.3 ([run 52161188930](https://github.com/badryansahbangsawan/pairdraw/actions/runs/52161188930)).
+Median of five.
+
+| File         | First page visible, ms | Own memory, MB | Saved, ms | PNG, ms | SVG, ms | PDF, ms |
+| ------------ | ---------------------- | -------------- | --------- | ------- | ------- | ------- |
+| none (start) | 1,017                  | 89             | —         | —       | —       | —       |
+| small        | 1,636                  | 119            | 163       | 111     | 86      | 435     |
+| gold-preview | 4,424 (first run)      | 159            | 338       | 455     | 125     | 777     |
+| material3    | 6,242                  | 691            | 3,678     | 308     | 148     | 4,465   |
+
+| p50 / p95, ms | 100 layers  | 10,000 layers            |
+| ------------- | ----------- | ------------------------ |
+| pan           | 16.8 / 35.2 | 17.2 / 37.5              |
+| zoom          | 17.6 / 51.1 | 19.1 / 52.1              |
+| drag          | 16.7 / 20.1 | 34.8 / 65.5              |
+| resize        | 16.7 / 21.3 | 49.6 / 97.1, longest 837 |
+| typing        | 25 / 40     | 34 / 426, longest 1,108  |
+
 ### Found and repaired
 
 One commit each, most with a test that failed before. The code is shared, so macOS gets them too unless a system is named.
@@ -335,15 +419,24 @@ One commit each, most with a test that failed before. The code is shared, so mac
 - **Memory.** One typeface for each font file and one preview for each saved file; fonts go when their thread ends; the
   renderer's caches keep the web app's limits; the app brings an allocator of its own (ADR-075).
 - **Speed.** One drawing for each picture instead of each input; laid-out texts are kept; `.fig` records are read when
-  something asks for them and shared between the layers made from them; a save reads the document once; a `.pen` of 20,000
+  something asks for them and shared between the layers made from them, and turned into layers on several threads; a
+  save reads the document once; a `.pen` of 20,000
   layers is read in 4.0 s instead of 9.9 s; the images of a PDF are packed outside the sandbox.
 
 ### Broken on purpose
 
 `stable.py` in the same folder. Linux: Ubuntu 24.04, the installed package of commit `d1a6e26b`
-([run 52156452085](https://github.com/badryansahbangsawan/pairdraw/actions/runs/52156452085)). Windows is still running.
+([run 52156452085](https://github.com/badryansahbangsawan/pairdraw/actions/runs/52156452085)). Windows: Server 2025, the
+package of `dbd7e2d7` ([run 52173993112](https://github.com/badryansahbangsawan/pairdraw/actions/runs/52173993112)), the
+damaged files with that of `d1a6e26b`.
 
-- **Killed while saving.** 60 kills each on `gold-preview.fig` and on a file with 2,000 layers. The file was whole every
-  time: 9 and 7 times the old version, 51 and 53 times the new one. Nothing was left beside it.
-- **Damaged files.** 133 cut, altered and hostile files: 23 opened and 110 were refused with words, the slowest answer
-  after 2.3 s. No crash, and no file wrote outside its folder.
+- **Killed while saving.** 60 kills each on `gold-preview.fig` and on a file with 2,000 layers, on each system. The file
+  was whole every time. On Linux it was 9 and 7 times the old version and 51 and 53 times the new one, on Windows 28 and
+  34 times the old and 32 and 26 times the new. Windows left 6 and 10 temporary files; the next save removes them.
+- **Damaged files.** 133 cut, altered and hostile files. Linux opened 23 and refused 110 with words, the slowest answer
+  after 2.3 s; Windows opened 21 and refused 112. No crash, and no file wrote outside its folder.
+- **Two hours of editing on Linux.** 278 rounds of opening, drawing, typing, copying, undoing, zooming, an agent's work,
+  exporting, saving and closing. 36 handles and 23 threads all along, 26 s a round from the first to the last. Memory went
+  from 840 MB in the second quarter to 873 MB in the last.
+- **Two hours on Windows and macOS.** Not passed yet. On Windows without a graphics card the pictures of an animation
+  piled up in the driver, and the app showed what had happened a minute before; repaired in `929543df`.

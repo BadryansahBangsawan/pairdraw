@@ -7,7 +7,19 @@ Read `MAP.md` first. This file says where the last session stopped; the next ses
 
 What is left before 1.0.0, in order, is in `docs/specs/native-remaining.md`; the owner's list for trying the app is in
 `docs/specs/native-hand-check.md`. The interface took 21.5 GB to compile on the Mac; divided into nine crates (ADR-074) the
-largest takes 3.4 GB.
+largest takes 1.8 GB there and 3.5 GB on Linux.
+
+**The packaged app from outside.** `rust/parity/window` starts the installed app and drives it with real mouse and
+keys: `measure.py` (time, memory, pictures a second), `web.mjs` (the same for the web app 0.22.5 in Chromium),
+`stable.py` (killed while saving, damaged files, two hours of editing), `tour.py`. A push that changes `plan.json` there
+runs what it names on GitHub's machines (`native-window.yml`).
+
+**The release.** `build.yml` builds the native packages through `native-packages.yml` and publishes them for a `v*`
+tag. `native-release.yml` runs the same without publishing, with a key that it throws away. How a release is built and
+named is in `tools/release/release-packages/src/native`.
+
+**On GitHub.** `native-windows.yml` tests and packages Linux and Windows and cancels its older run when something is
+pushed; `native-macos.yml` waits its turn. Both carry the app a person downloads as `pairdraw-native-<system>`.
 
 **Comparisons.** `node rust/parity/replay/replay.mjs <crate>...` replays recordings without the recording tool, on any
 system; the workflow `native-parity.yml` does it for all of them on a Mac.
@@ -67,12 +79,12 @@ panel stands does not.
   client connects and leaves.
 - **The website's viewer.** `rust/site-viewer` (ADR-070) reads page by page. It was tried in Chromium
   only.
-- **Opening a large `.fig`.** `open_session_with_fonts` reads every record at once. Measured on 2026-12-27
-  on the 16 GB Mac: `material3.fig` (57 MB, 87,237 records) 6 s and 3.6 GB at its peak (6.4 GB before the
-  records were read one at a time); `nuxtui.fig` (86 MB, 315,274 records) 140 s and 38.7 GB, mostly swap,
-  so it is not usable. TS keeps record headers and decodes a record when something reads it
-  (`fig-document/src/reader.rs` holds them whole); `Compiled::wholes` can do the same here, as the viewer
-  does. The blob table also takes 72 bytes for each byte (`{"$bytes": [..]}` as `serde_json::Value`).
+- **Opening a large `.fig`.** The archive stays inflated in memory; a record is decoded when something reads it
+  (`fig-session/src/records.rs`), a layer made from one shares its values (`fig-graph/src/interpret/props.rs`), and
+  blobs stay bytes (`fig-import/src/blobs.rs`). Two parts run on several threads, in the order of the records: the
+  first look at every record's bindings (`SideBySide`) and the conversion of records to layer properties
+  (`Blobs::read_all`). `nuxtui.fig` (86 MB, 315,274 records) takes 7 GB at its peak. What is left is spread evenly over
+  values as JSON; the numbers are in `docs/specs/native-linux-windows.md`.
 - **Linux and Windows.** Both build, draw and are packaged; `docs/specs/native-linux-windows.md` holds the
   build steps, every result and what only a person can check. ADR-073 lists what may differ from the
   recordings there. Rules a change must keep:

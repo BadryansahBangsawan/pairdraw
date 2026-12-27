@@ -221,6 +221,42 @@ fn only_the_selection_is_shared(
     }
 }
 
+/// A target that is not there is an error for the agent; the app goes on and answers the next call.
+fn a_target_that_is_not_there_is_an_error(
+    bridge: &mut DesktopMcpBridge,
+    shell: &mut pairdraw_desktop::shell::Shell,
+) {
+    let mut call = |args: Value| {
+        let mut rpc = json!({
+            "name": "get_page_tree", "args": {}, "agent": { "session": "s1", "kind": "mcp" }
+        });
+        for (key, value) in args.as_object().expect("an object") {
+            rpc[key] = value.clone();
+        }
+        bridge.handle_request(
+            shell,
+            ToolCallRequest {
+                command: "tool".to_owned(),
+                args: rpc,
+                cancelled: Arc::new(std::sync::atomic::AtomicBool::new(false)),
+            },
+        )
+    };
+    for wrong in [
+        json!({ "page_id": "nope" }),
+        json!({ "document_id": "nope" }),
+    ] {
+        let reply = call(wrong.clone());
+        assert!(!reply.ok, "{wrong}");
+        assert!(
+            reply.error.is_some_and(|error| !error.is_empty()),
+            "{wrong}"
+        );
+    }
+    let next = call(json!({}));
+    assert!(next.ok, "{:?}", next.error);
+}
+
 #[test]
 fn settings_and_app_only_commands_act_on_real_window() {
     assert_eq!(MCP_AUTH_KEY, "pairdraw:mcp:authentication-enabled");
@@ -423,6 +459,7 @@ fn settings_and_app_only_commands_act_on_real_window() {
     assert_eq!(reopened_path.as_deref(), save_path.to_str());
 
     only_the_selection_is_shared(&mut bridge, &mut shell.borrow_mut());
+    a_target_that_is_not_there_is_an_error(&mut bridge, &mut shell.borrow_mut());
 
     // Real Streamable HTTP MCP client session (`initialize`, `tools/list`, `list_documents`,
     // `get_page_tree`, `create_shape`, `get_page_tree`, and visible pixels in the rendered canvas).

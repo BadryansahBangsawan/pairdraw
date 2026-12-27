@@ -1056,12 +1056,13 @@ impl DesktopMcpBridge {
             .iter()
             .map(|tab| tab.id.clone())
             .collect();
-        let resolved = match shell
+        // Not in the `match`: it would keep the workspace borrowed for the arms, and one reads it.
+        let resolved = shell
             .workspace
             .borrow_mut()
             .registry
-            .resolve_automation_target(document_id.as_deref(), page_id, &options)
-        {
+            .resolve_automation_target(document_id.as_deref(), page_id, &options);
+        let resolved = match resolved {
             Ok(target) => target,
             Err(message) => {
                 let created: Vec<String> = shell

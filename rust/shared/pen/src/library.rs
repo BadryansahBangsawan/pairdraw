@@ -5,7 +5,7 @@ use std::collections::{HashMap, HashSet};
 
 use js_value::JsValue;
 use scene_graph::scene::Graph;
-use scene_graph::types::{decode_node, encode_node};
+use scene_graph::types::{decode_node_json, encode_node};
 
 use crate::imports::{PenImport, with_imports};
 use crate::read::Build;
@@ -278,7 +278,7 @@ pub fn mark_library_roots(g: &mut Graph, roots: &[LibraryRoot]) -> Result<(), St
                         ("readOnly", JsValue::Bool(true)),
                     ]),
                 );
-                g.replace_in_place(decode_node(&js_value::to_marker_json(&node))?)?;
+                g.replace_in_place(decode_node_json(js_value::to_json(&node))?)?;
             }
             for child_key in g.get_children(&current_key) {
                 queue.push(units_text(&child_key.0));
@@ -287,7 +287,7 @@ pub fn mark_library_roots(g: &mut Graph, roots: &[LibraryRoot]) -> Result<(), St
         if let Some(root_ref) = g.node(&root_key) {
             let mut root = js_value::from_marker_json(&encode_node(root_ref))?;
             set(&mut root, "locked", JsValue::Bool(true));
-            g.replace_in_place(decode_node(&js_value::to_marker_json(&root))?)?;
+            g.replace_in_place(decode_node_json(js_value::to_json(&root))?)?;
         }
     }
     Ok(())

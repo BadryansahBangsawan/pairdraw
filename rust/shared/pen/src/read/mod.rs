@@ -24,7 +24,7 @@ use js_value::JsValue;
 use scene_graph::matrix::{IDENTITY, Mat3, multiply, rotated, scaled};
 use scene_graph::scene::Graph;
 use scene_graph::scene::coordinate::local_transform_from_world;
-use scene_graph::types::{JsString, decode_node, decode_node_patch, encode_node};
+use scene_graph::types::{JsString, decode_node_json, decode_node_patch_json, encode_node};
 
 use js::{array_at, get, given, n, number_at, obj, s, set, text_at};
 use vars::{VarContext, theme_of};
@@ -74,6 +74,8 @@ pub struct Build {
     pub components: Vec<(String, JsValue)>,
     /// Instances in reading order, with the `ref` node that made each.
     pub instances: Vec<(String, JsValue)>,
+    /// What a new layer of each kind holds, but for its id and its parent's.
+    pub new_layers: Vec<(&'static str, JsValue)>,
     /// The components icons in components are instances of, by glyph and size.
     pub icon_components: Vec<(String, String)>,
     /// The page those components are on, added with the first one.
@@ -183,8 +185,29 @@ pub fn load(g: &Graph, id: &str) -> Result<JsValue, String> {
     js_value::from_marker_json(&encode_node(node))
 }
 
+/// [`load`] of a layer that was just created with nothing but an id: all of one kind hold the same,
+/// so only the first is read from the graph.
+fn load_new(
+    g: &Graph,
+    id: &str,
+    kind: &'static str,
+    parent_id: &str,
+    build: &mut Build,
+) -> Result<JsValue, String> {
+    if let Some((_, first)) = build.new_layers.iter().find(|(k, _)| *k == kind) {
+        let mut node = first.clone();
+        set(&mut node, "id", s(id));
+        set(&mut node, "parentId", s(parent_id));
+        debug_assert_eq!(node, load(g, id)?, "a new {kind} differs from the first");
+        return Ok(node);
+    }
+    let node = load(g, id)?;
+    build.new_layers.push((kind, node.clone()));
+    Ok(node)
+}
+
 pub fn store(g: &mut Graph, node: &JsValue) -> Result<(), String> {
-    g.replace_in_place(decode_node(&js_value::to_marker_json(node))?)
+    g.replace_in_place(decode_node_json(js_value::to_json(node))?)
 }
 
 pub fn layout_mode_of(g: &Graph, id: &str) -> Result<String, String> {
@@ -315,16 +338,19 @@ fn create_in_theme(
     } else {
         pen_id
     };
-    let created = if kind == "STICKY" {
-        annotations::create_annotation(g, fields, &id, parent_id, build)?
+    let (created, mut node) = if kind == "STICKY" {
+        let created = annotations::create_annotation(g, fields, &id, parent_id, build)?;
+        let node = load(g, &created)?;
+        (created, node)
     } else {
-        let patch = decode_node_patch(&js_value::to_marker_json(&obj(vec![("id", s(&id))])))?;
-        crate::read::js::units_text(
+        let patch = decode_node_patch_json(js_value::to_json(&obj(vec![("id", s(&id))])))?;
+        let created = crate::read::js::units_text(
             &g.create_node(kind, &crate::read::js::key(parent_id), &patch)?
                 .0,
-        )
+        );
+        let node = load_new(g, &created, kind, parent_id, build)?;
+        (created, node)
     };
-    let mut node = load(g, &created)?;
     // `(node.parentId && …) || 'NONE'`: the layer's own parent id, empty naming no parent.
     let parent_layout = match text_at(&node, "parentId") {
         Some(pid) if !pid.is_empty() && g.node(&crate::read::js::key(&pid)).is_some() => {
@@ -650,7 +676,7 @@ fn place(g: &mut Graph, id: &str, placement: Placement, offset: (f64, f64)) -> R
     );
     let mut node = load(g, id)?;
     set(&mut node, "flipX", JsValue::Bool(placement.flip_x));
-    let typed = decode_node(&js_value::to_marker_json(&node))?;
+    let typed = decode_node_json(js_value::to_json(&node))?;
     let Some(local) = local_transform_from_world(&typed, &world, &IDENTITY) else {
         return Ok(());
     };
@@ -682,7 +708,7 @@ fn place(g: &mut Graph, id: &str, placement: Placement, offset: (f64, f64)) -> R
     ]);
     g.update_node(
         &crate::read::js::key(id),
-        decode_node_patch(&js_value::to_marker_json(&patch))?,
+        decode_node_patch_json(js_value::to_json(&patch))?,
     )
 }
 
@@ -833,7 +859,7 @@ pub fn write_library_links(g: &mut Graph, doc: &JsValue) -> Result<(), String> {
         let patch = obj(vec![("pluginData", JsValue::Array(entries))]);
         g.update_node(
             &crate::read::js::key(root_id.as_str()),
-            decode_node_patch(&js_value::to_marker_json(&patch))?,
+            decode_node_patch_json(js_value::to_json(&patch))?,
         )?;
     }
     if let Some(bindings) = array_at(doc, "enabledLibraries") {
@@ -904,6 +930,7 @@ fn read_pen_inner(
     }
     let merged_doc = crate::imports::with_imports(doc, &options.imports);
     let mut build = Build {
+        new_layers: Vec::new(),
         ctx: VarContext::build(g, &merged_doc)?,
         effective: IndexMap::new(),
         placements: Vec::new(),
@@ -975,7 +1002,7 @@ fn read_pen_inner(
             })
             .collect();
         let patch = obj(vec![("pluginData", JsValue::Array(list))]);
-        g.update_node(&root, decode_node_patch(&js_value::to_marker_json(&patch))?)?;
+        g.update_node(&root, decode_node_patch_json(js_value::to_json(&patch))?)?;
     }
     if let Some(memory) = get(doc, "designMemory").filter(|m| js_value::ops::truthy(m)) {
         g.write_design_memory(Some(memory))?;

@@ -45,6 +45,11 @@ pub fn decode_node(text: &str) -> Result<SceneNode, String> {
     generated::decode_node(Val::parse(text)?)
 }
 
+/// [`decode_node`] of marker JSON already in memory.
+pub fn decode_node_json(json: js_json::Json) -> Result<SceneNode, String> {
+    generated::decode_node(Val::revive(json))
+}
+
 /// A partial node from marker JSON text, as `checkNodeFields` accepts it.
 pub fn decode_node_patch(text: &str) -> Result<NodePatch, String> {
     generated::decode_node_patch(Val::parse(text)?)

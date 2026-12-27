@@ -95,7 +95,7 @@ impl Key for String {
 
 impl Key for [u16] {
     fn is_key(&self, units: &[u16]) -> bool {
-        self == units
+        js_json::same_key(self, units)
     }
     fn to_units(&self) -> Vec<u16> {
         self.to_vec()
@@ -104,7 +104,7 @@ impl Key for [u16] {
 
 impl Key for Vec<u16> {
     fn is_key(&self, units: &[u16]) -> bool {
-        self.as_slice() == units
+        js_json::same_key(self, units)
     }
     fn to_units(&self) -> Vec<u16> {
         self.clone()

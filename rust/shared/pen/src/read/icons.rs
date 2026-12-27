@@ -6,7 +6,7 @@ use js_value::JsValue;
 use scene_graph::instance_fields::INSTANCE_SYNC_PROPS;
 use scene_graph::scene::Graph;
 use scene_graph::scene::instances::CloneMode;
-use scene_graph::types::{JsString, NodeType, decode_node_patch};
+use scene_graph::types::{JsString, NodeType, decode_node_patch_json};
 
 use super::js::{get, js_string, n, number_at, obj, s, set, stringify, text_at};
 use super::vars::{VarContext, is_var_ref, resolve_optional_number};
@@ -33,7 +33,7 @@ fn js_max(a: f64, b: f64) -> f64 {
 }
 
 fn patch(value: &JsValue) -> Result<scene_graph::types::NodePatch, String> {
-    decode_node_patch(&js_value::to_marker_json(value))
+    decode_node_patch_json(js_value::to_json(value))
 }
 
 /// `insideComponent(graph, parentId)`.

@@ -78,9 +78,15 @@ pub fn array_index(key: &[u16]) -> Option<u32> {
     u32::try_from(n).ok().filter(|&n| n != u32::MAX)
 }
 
+/// Whether two keys are the same. The keys of an object often have the same length and seldom the
+/// same end, so most pairs are told apart without comparing them whole.
+pub fn same_key(a: &[u16], b: &[u16]) -> bool {
+    a.len() == b.len() && a.last() == b.last() && a == b
+}
+
 /// `object[key] = value` on a plain object, keeping JavaScript's key order.
 pub fn set_key(entries: &mut Vec<(Vec<u16>, Json)>, key: Vec<u16>, value: Json) {
-    if let Some(slot) = entries.iter_mut().find(|(k, _)| *k == key) {
+    if let Some(slot) = entries.iter_mut().find(|(k, _)| same_key(k, &key)) {
         slot.1 = value;
         return;
     }

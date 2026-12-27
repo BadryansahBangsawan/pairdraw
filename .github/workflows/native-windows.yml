@@ -134,6 +134,39 @@ jobs:
         working-directory: ${{ matrix.path }}
         run: cargo $QUICK test --release --locked --no-fail-fast
 
+      # `services` once crashed after its last test. A dump of every crash, and the stacks of the first.
+      - name: Crashes on the way out
+        if: ${{ !cancelled() && steps.skia.outcome == 'success' && matrix.name == 'desktop' }}
+        shell: pwsh
+        timeout-minutes: 30
+        run: |
+          $key = 'HKLM:\SOFTWARE\Microsoft\Windows\Windows Error Reporting\LocalDumps'
+          New-Item $key -Force | Out-Null
+          New-ItemProperty $key DumpFolder -Value D:\dumps -PropertyType ExpandString -Force | Out-Null
+          New-ItemProperty $key DumpType -Value 1 -PropertyType DWord -Force | Out-Null
+          New-Item D:\dumps -ItemType Directory -Force | Out-Null
+          $crashed = 0
+          foreach ($name in 'services', 'u18a', 'safe', 'settings_new') {
+            $program = Get-ChildItem "D:\t\release\deps\$name-*.exe" | Sort-Object LastWriteTime | Select-Object -Last 1
+            $turns = if ($name -eq 'services') { 60 } else { 8 }
+            for ($turn = 1; $turn -le $turns; $turn++) {
+              $run = Start-Process $program -Wait -PassThru -NoNewWindow -WorkingDirectory rust\desktop -RedirectStandardOutput D:\out.txt -RedirectStandardError D:\err.txt
+              if ($run.ExitCode -ne 0) {
+                $crashed++
+                "$name, turn ${turn}: $('{0:x}' -f $run.ExitCode)"
+                Get-Content D:\out.txt -Tail 4
+              }
+            }
+          }
+          "crashed: $crashed"
+          Get-ChildItem D:\dumps
+          $debugger = 'C:\Program Files (x86)\Windows Kits\10\Debuggers\x64\cdb.exe'
+          "debugger: $(Test-Path $debugger)"
+          foreach ($dump in Get-ChildItem D:\dumps | Select-Object -First 3) {
+            & $debugger -z $dump.FullName -y D:\t\release\deps -c '.ecxr; k 40; ~*k 25; q' | Select-Object -First 400
+          }
+          if ($crashed) { exit 1 }
+
       - name: Window
         if: ${{ !cancelled() && steps.skia.outcome == 'success' && matrix.name == 'desktop' }}
         working-directory: rust/desktop

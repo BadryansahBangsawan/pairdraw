@@ -101,14 +101,19 @@ their choosing a new app, and nothing of theirs may be lost.
 
 ### 5. The release path
 
-- [ ] `build.yml` and `tools/release` build the native app instead of the web-based one: macOS on both chips, Windows and
+- [x] `build.yml` and `tools/release` build the native app instead of the web-based one: macOS on both chips, Windows and
       Linux with the kinds of package 0.22.5 has, and the same `latest.json`.
+      **Proof:** the rehearsal [52173993134](https://github.com/badryansahbangsawan/pairdraw/actions/runs/52173993134) runs the same steps without publishing. It made the 33 files of the
+      release 0.22.5, by the same names, and a `latest.json` with the same 18 entries and addresses. Apple's notarization
+      and the real key can only show at a release.
 - [x] A release build gets `PAIRDRAW_UPDATE_ENDPOINT` and `PAIRDRAW_UPDATE_PUBLIC_KEY`. The key is the repository variable
       `UPDATER_PUBLIC_KEY`, not `desktop/updater.key.pub`: that file is an upstream key that nothing uses.
       **Proof:** `tools/release/release-packages/tests/native/{updater,program}.test.ts`: a build without the feed or with
       the upstream key stops.
-- [ ] The trusted comment of each signature names the version, as `version:1.0.0`. The native updater refuses a package
+- [x] The trusted comment of each signature names the version, as `version:1.0.0`. The native updater refuses a package
       without it. The macOS package holds one `.app` and no `._` files.
+      **Proof:** the same run checks every signature with `minisign` and its version (`assemble.ts`), and lists the macOS
+      archives of both chips ("Check the macOS app").
 - [x] A pre-release never becomes `releases/latest`; the tool passes `--latest=false` today.
       **Proof:** `tests/native/draft.test.ts` beside it.
 - [x] Version numbers are one: 0.22.5 stands in about 25 places, the native app says 0.1.0. The owner chose

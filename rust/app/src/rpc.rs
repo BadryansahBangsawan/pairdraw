@@ -866,7 +866,7 @@ fn run_tool_script(doc: &mut Doc, ops: &[Value]) -> Result<Vec<Value>, String> {
         }
     });
     let output = run_result?;
-    let parsed: Value = serde_json::from_str(&output).map_err(|error| error.to_string())?;
+    let parsed: Value = crate::jsjson::parse(&output).map_err(|error| error.to_string())?;
     let mut results: Vec<Value> = parsed["results"].as_array().cloned().unwrap_or_default();
     // The internal `syncHostFonts` op sits before the calls; keep the caller's result indices.
     if results.len() > 3 {
@@ -895,7 +895,7 @@ pub fn run_lint_fixes(doc: &mut Doc, requests: &Value) -> Result<f64, String> {
         }
     });
     let output = run_result?;
-    let parsed: Value = serde_json::from_str(&output).map_err(|error| error.to_string())?;
+    let parsed: Value = crate::jsjson::parse(&output).map_err(|error| error.to_string())?;
     let results = parsed["results"].as_array().cloned().unwrap_or_default();
     let result = results.get(2).cloned().unwrap_or(Value::Null);
     if let Some(error) = result.get("error").and_then(Value::as_str) {
@@ -1048,7 +1048,7 @@ pub fn query(
         });
         let output = run_result.map_err(QueryFailure::Decline)?;
         let parsed: Value =
-            serde_json::from_str(&output).map_err(|e| QueryFailure::Decline(e.to_string()))?;
+            crate::jsjson::parse(&output).map_err(|e| QueryFailure::Decline(e.to_string()))?;
         let results = parsed["results"].as_array().map_or(&[][..], Vec::as_slice);
         let graph = doc.graph();
         let end = results.len().saturating_sub(1);

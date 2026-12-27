@@ -12,6 +12,35 @@ pub fn number(n: f64) -> String {
     js_json::number_to_string(n)
 }
 
+/// JSON the engine wrote. Rust text holds no half of a surrogate pair, which a text of a document
+/// may: it is read as U+FFFD, as the web app's command line prints it to a terminal.
+pub fn parse(text: &str) -> Result<Value, String> {
+    match serde_json::from_str(text) {
+        Ok(value) => Ok(value),
+        Err(error) => js_json::parse(&text.encode_utf16().collect::<Vec<u16>>())
+            .as_ref()
+            .map(value_of)
+            .ok_or_else(|| error.to_string()),
+    }
+}
+
+fn value_of(json: &js_json::Json) -> Value {
+    use js_json::Json;
+    match json {
+        Json::Null => Value::Null,
+        Json::Bool(value) => Value::Bool(*value),
+        Json::Num(value) => Value::from(*value),
+        Json::Str(units) => Value::String(String::from_utf16_lossy(units)),
+        Json::Arr(items) => Value::Array(items.iter().map(value_of).collect()),
+        Json::Obj(entries) => Value::Object(
+            entries
+                .iter()
+                .map(|(key, value)| (String::from_utf16_lossy(key), value_of(value)))
+                .collect(),
+        ),
+    }
+}
+
 fn string(s: &str, out: &mut String) {
     out.push('"');
     for c in s.chars() {
@@ -90,7 +119,15 @@ pub fn pretty(value: &Value) -> String {
 
 #[cfg(test)]
 mod tests {
-    use super::number;
+    use super::{number, parse};
+
+    #[test]
+    fn half_a_character_is_read() {
+        let value = parse(r#"{"name":"a\ud800b","y":21}"#).expect("a value");
+        assert_eq!(value["name"], "a\u{FFFD}b");
+        assert_eq!(value["y"].as_f64(), Some(21.0));
+        assert!(parse("{").is_err());
+    }
 
     #[test]
     fn js_number_spelling() {

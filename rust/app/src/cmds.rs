@@ -455,7 +455,7 @@ fn fonts(ctx: &Ctx, out: &mut Out, file: &str) -> R {
     let data = core_font_readiness::font_readiness_with(graph, &roots, &source)
         .map_err(|e| Error::Decline(format!("fonts: {e}")))?
         .json();
-    let data: Value = serde_json::from_str(&data).map_err(|e| Error::Decline(e.to_string()))?;
+    let data: Value = crate::jsjson::parse(&data).map_err(|e| Error::Decline(e.to_string()))?;
     if ctx.flag("json") {
         out.json(&data);
         return Ok(Outcome::Exit(0));
@@ -554,7 +554,7 @@ fn analyze_overlaps(ctx: &Ctx, out: &mut Out) -> R {
     let text = core_overlaps_graph::compute_overlaps_for_cli(doc.graph(), &args)
         .map_err(|e| Error::Decline(format!("overlaps: {e}")))?
         .json();
-    let value: Value = serde_json::from_str(&text).map_err(|e| Error::Decline(e.to_string()))?;
+    let value: Value = crate::jsjson::parse(&text).map_err(|e| Error::Decline(e.to_string()))?;
     out.json(&value);
     Ok(Outcome::Exit(0))
 }
@@ -1126,7 +1126,7 @@ fn tokens(ctx: &Ctx, out: &mut Out) -> R {
     )
     .map_err(|e| Error::Decline(format!("tokens: {e}")))?
     .json();
-    let data: Value = serde_json::from_str(&data).map_err(|e| Error::Decline(e.to_string()))?;
+    let data: Value = crate::jsjson::parse(&data).map_err(|e| Error::Decline(e.to_string()))?;
     if ctx.flag("json") {
         out.json(&data);
         return Ok(Outcome::Exit(0));
@@ -2383,7 +2383,7 @@ fn with_seeded(value: &Value, seeded: bool) -> Value {
 
 /// A plain JS value as serde JSON; every value the catalog writes is plain.
 fn js_to_serde(value: &JsValue) -> Value {
-    serde_json::from_str(&js_value::to_marker_json(value)).unwrap_or(Value::Null)
+    crate::jsjson::parse(&js_value::to_marker_json(value)).unwrap_or(Value::Null)
 }
 
 /// `JSON.stringify(value)`'s shape for the plain values a catalog writes: an `undefined` object
@@ -2948,7 +2948,7 @@ fn lint(ctx: &Ctx, out: &mut Out) -> R {
         Err(error) => return decline(format!("lint: {error}")),
     };
     let mut result: Value =
-        serde_json::from_str(&encoded).map_err(|e| Error::Decline(format!("lint: {e}")))?;
+        crate::jsjson::parse(&encoded).map_err(|e| Error::Decline(format!("lint: {e}")))?;
     if ctx.flag("fix") {
         // `safeFixes`: every message's fix, applied as one step, then the document is laid out
         // again and written before the issues are reported again.
@@ -2982,7 +2982,7 @@ fn lint(ctx: &Ctx, out: &mut Out) -> R {
             Err(error) => return decline(format!("lint: {error}")),
         };
         result =
-            serde_json::from_str(&encoded).map_err(|e| Error::Decline(format!("lint: {e}")))?;
+            crate::jsjson::parse(&encoded).map_err(|e| Error::Decline(format!("lint: {e}")))?;
     }
     let result = &result;
     let errors = result["errorCount"].as_f64().unwrap_or(0.0);

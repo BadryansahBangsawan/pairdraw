@@ -410,9 +410,24 @@ impl Faces {
         }
     }
 
+    /// One typeface for each font file on a thread: Skia and HarfBuzz keep what they read of a
+    /// typeface for as long as the process runs, so a new one for every canvas and every export
+    /// would keep one more copy of the file each time.
     fn typeface_from(&self, data: &FontData) -> Option<Typeface> {
-        self.manager
-            .new_from_data(Data::new_copy(data.bytes()), None)
+        thread_local! {
+            static MADE: RefCell<Vec<(FontData, Typeface)>> = const { RefCell::new(Vec::new()) };
+        }
+        MADE.with(|made| {
+            let mut made = made.borrow_mut();
+            if let Some((_, typeface)) = made.iter().find(|(file, _)| file.same_identity(data)) {
+                return Some(typeface.clone());
+            }
+            let typeface = self
+                .manager
+                .new_from_data(Data::new_copy(data.bytes()), None)?;
+            made.push((data.clone(), typeface.clone()));
+            Some(typeface)
+        })
     }
 
     pub fn register_data(

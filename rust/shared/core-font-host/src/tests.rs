@@ -668,3 +668,12 @@ fn a_dropped_thread_state_lets_its_measurer_go() {
     });
     assert!(held.upgrade().is_none());
 }
+
+#[test]
+fn a_font_file_has_one_typeface_on_a_thread() {
+    let id = || {
+        let host = host();
+        host.faces().families[0].typefaces[0].1.unique_id()
+    };
+    assert_eq!(id(), id());
+}

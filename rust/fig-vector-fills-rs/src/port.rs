@@ -9,7 +9,7 @@ pub fn resolve_vector_style_override_fills_with(
     source: Value,
     colors: Value,
 ) -> Result<Value, String> {
-    fig_vector::resolve_vector_style_override_fills_with(source, colors)
+    fig_vector::resolve_vector_style_override_fills_with(&source, colors)
 }
 
 /// Port of `resolveGeometryPathsWith` (`rust/parity/fig/vector-fills.ts:22`).

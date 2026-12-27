@@ -50,7 +50,7 @@ fn style_default(field: &str) -> Option<Value> {
 }
 
 fn bound_variable_fields(holder: &Value) -> Result<HashSet<String>, String> {
-    Ok(variable_consumption_entries(consumption(holder))?
+    Ok(variable_consumption_entries(&consumption(holder))?
         .iter()
         .filter_map(|e| get(e, "variableField"))
         .filter_map(|f| f.as_str().map(str::to_owned))
@@ -95,7 +95,7 @@ fn adopt_style_bindings(
     style: &Value,
     fields: &HashSet<String>,
 ) -> Result<(), String> {
-    let style_bindings: Vec<Value> = variable_consumption_entries(consumption(style))?
+    let style_bindings: Vec<Value> = variable_consumption_entries(&consumption(style))?
         .into_iter()
         .filter(|e| matches!(get(e, "variableField"), Some(Value::String(f)) if fields.contains(f)))
         .collect();

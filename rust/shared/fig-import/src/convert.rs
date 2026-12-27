@@ -645,7 +645,7 @@ fn put_text_props(props: &mut Map<String, Value>, nc: &Value, blobs: &Value) -> 
     );
     props.insert(
         "fontVariations".into(),
-        Value::Array(fig_font::convert_font_variations(nc.clone())?),
+        Value::Array(fig_font::convert_font_variations(nc)?),
     );
     props.insert(
         "opticalSizeFromFontSize".into(),
@@ -653,7 +653,7 @@ fn put_text_props(props: &mut Map<String, Value>, nc: &Value, blobs: &Value) -> 
     );
     props.insert(
         "fontFeatures".into(),
-        Value::Array(fig_font::convert_font_features(nc.clone())?),
+        Value::Array(fig_font::convert_font_features(nc)?),
     );
     props.insert(
         "textTruncation".into(),
@@ -916,7 +916,7 @@ fn put_vector_props(props: &mut Map<String, Value>, nc: &Value, blobs: &Value) -
     });
     let join = join.unwrap_or_else(|| json!("MITER"));
     let override_fills =
-        fig_vector::resolve_vector_style_override_fills_with(nc.clone(), Value::Null)?;
+        fig_vector::resolve_vector_style_override_fills_with(nc, Value::Null)?;
     let fill = fig_vector::resolve_geometry_paths_ref(
         or_undefined(nc, "fillGeometry"),
         blobs,
@@ -1076,7 +1076,7 @@ fn is_numeric_binding_field(field: &str) -> bool {
 
 fn source_variable_binding_scales(nc: &Value) -> Res<Value> {
     let mut scales = Map::new();
-    for entry in variable::variable_consumption_entries(nc.clone())? {
+    for entry in variable::variable_consumption_entries(nc)? {
         let Some(binding) = variable::resolve_variable_consumption_entry(entry)? else {
             continue;
         };

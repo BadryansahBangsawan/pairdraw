@@ -199,7 +199,7 @@ pub fn declare_variable_binding_units(
     patch: &Value,
     own_scale: f64,
 ) -> Result<(), String> {
-    for entry in variable_consumption_entries(patch.clone())? {
+    for entry in variable_consumption_entries(patch)? {
         let Some(field) = get(&entry, "variableField")
             .and_then(Value::as_str)
             .and_then(scene_field_for)

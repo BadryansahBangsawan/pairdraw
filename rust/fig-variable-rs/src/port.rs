@@ -17,11 +17,11 @@ pub fn references_variable(data_type: Option<String>) -> Result<bool, String> {
 }
 
 pub fn variable_consumption_entries(node: Value) -> Result<Vec<Value>, String> {
-    fig_import::variable::variable_consumption_entries(node)
+    fig_import::variable::variable_consumption_entries(&node)
 }
 
 pub fn merge_variable_consumption_maps(base: Value, patch: Value) -> Result<Value, String> {
-    fig_import::variable::merge_variable_consumption_maps(base, patch)
+    fig_import::variable::merge_variable_consumption_maps(&base, &patch)
 }
 
 pub fn linear_variable_expression(

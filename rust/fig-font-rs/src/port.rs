@@ -6,7 +6,7 @@ use serde_json::Value;
 
 /// Port of `convertFontFeatures` (`packages/fig/src/node-change/font/features.ts:70`).
 pub fn convert_font_features(nc: Value) -> Result<Vec<Value>, String> {
-    fig_font::convert_font_features(nc)
+    fig_font::convert_font_features(&nc)
 }
 
 /// Port of `applyFontFeaturesToKiwi` (`packages/fig/src/node-change/font/features.ts:122`).
@@ -38,7 +38,7 @@ pub fn string_to_figma_axis_tag(axis: String) -> Result<Option<f64>, String> {
 
 /// Port of `convertFontVariations` (`packages/fig/src/node-change/font/variations.ts:24`).
 pub fn convert_font_variations(nc: Value) -> Result<Vec<Value>, String> {
-    fig_font::convert_font_variations(nc)
+    fig_font::convert_font_variations(&nc)
 }
 
 #[cfg(test)]

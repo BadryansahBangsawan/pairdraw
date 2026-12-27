@@ -50,6 +50,11 @@ pub fn decode_node_patch(text: &str) -> Result<NodePatch, String> {
     generated::decode_node_patch(Val::parse(text)?)
 }
 
+/// [`decode_node_patch`] of a value `JSON.parse` gave, or one built as it builds them.
+pub fn decode_node_patch_json(json: js_json::Json) -> Result<NodePatch, String> {
+    generated::decode_node_patch(Val::revive(json))
+}
+
 /// The escaped JSON text of a string, as the generated encoder writes it.
 fn quoted_string(text: &str) -> String {
     let mut out = Vec::new();

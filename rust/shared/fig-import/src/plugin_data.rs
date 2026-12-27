@@ -436,7 +436,7 @@ pub fn bound_variables(nc: &Value) -> Res<Value> {
         None => false,
     };
     bindings.retain(|field, _| !decided(field));
-    for entry in variable::variable_consumption_entries(nc.clone())? {
+    for entry in variable::variable_consumption_entries(nc)? {
         let resolved = variable::resolve_variable_consumption_entry(entry.clone())?;
         if let Some(binding) = resolved {
             let field = get(&binding, "field")

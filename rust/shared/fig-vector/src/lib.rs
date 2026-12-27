@@ -603,10 +603,10 @@ pub fn resolve_style_override_fills_with(
 
 /// Port of `resolveVectorStyleOverrideFills` (`packages/fig/src/node-change/vector/geometry.ts:97`).
 pub fn resolve_vector_style_override_fills_with(
-    source: Value,
+    source: &Value,
     colors: Value,
 ) -> Result<Value, String> {
-    let vd = prop(defined(&source), "vectorData")?;
+    let vd = prop(defined(source), "vectorData")?;
     let table = if nullish(vd.as_ref()) {
         js::undefined()
     } else {

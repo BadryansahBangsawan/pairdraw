@@ -67,7 +67,7 @@ pub fn resolve_style_override_fills(style_override_table: Option<Value>) -> Resu
 
 /// Port of `resolveVectorStyleOverrideFills` (`packages/fig/src/node-change/vector/geometry.ts:97`).
 pub fn resolve_vector_style_override_fills(source: Value) -> Result<Value, String> {
-    fig_vector::resolve_vector_style_override_fills_with(source, Value::Null)
+    fig_vector::resolve_vector_style_override_fills_with(&source, Value::Null)
 }
 
 /// Port of `resolveGeometryPaths` (`packages/fig/src/node-change/vector/geometry.ts:104`).

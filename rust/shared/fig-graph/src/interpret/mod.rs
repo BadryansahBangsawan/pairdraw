@@ -874,7 +874,7 @@ impl Run<'_> {
             || Value::Object(Obj::new()),
             |b| self.arena.nodes[b].properties.consumption(),
         );
-        let merged = merge_variable_consumption_maps(base_props, source.consumption())?;
+        let merged = merge_variable_consumption_maps(&base_props, &source.consumption())?;
         properties.assign_value(merged);
         let (main, main_key, claims, scales, has_own_name) = match base {
             None => (None, None, Vec::new(), Vec::new(), false),
@@ -1074,8 +1074,10 @@ impl Run<'_> {
         declare_variable_binding_units(node, &retained.consumption(), 1.0)?;
         style::invalidate_inherited_text_data(&mut node.properties, &retained);
         style::invalidate_inherited_plugin_data(&mut node.properties, &retained);
-        let merged =
-            merge_variable_consumption_maps(node.properties.consumption(), retained.consumption())?;
+        let merged = merge_variable_consumption_maps(
+            &node.properties.consumption(),
+            &retained.consumption(),
+        )?;
         node.properties.assign(&retained);
         node.properties.assign_value(merged);
         if retained.contains_key("name") {

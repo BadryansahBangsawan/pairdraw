@@ -210,7 +210,7 @@ fn strip_markers_for_json(v: &Value) -> Res<Value> {
 /// Port of `sourceVariableBindingScales` (`packages/fig/src/node-change/variable/bindings.ts:338`).
 pub fn source_variable_binding_scales(source: Value) -> Res<Value> {
     let mut scales = Map::new();
-    for entry in variable::variable_consumption_entries(source)? {
+    for entry in variable::variable_consumption_entries(&source)? {
         if let Some(binding) = variable::resolve_variable_consumption_entry(entry)? {
             let field = get(&binding, "field")
                 .and_then(Value::as_str)

@@ -13,11 +13,13 @@ use std::collections::HashMap;
 use std::rc::Rc;
 
 use indexmap::IndexMap;
+use js_json::Json;
 use js_value::{JsObject, JsValue};
 use scene_graph::scene::Graph;
 use scene_graph::scene::instances::set_instance_override;
 use scene_graph::types::{
-    Field, JsString, NodeField, NodePatch, SceneNode, Slot, decode_node_patch, encode_node_patch,
+    Field, JsString, NodeField, NodePatch, SceneNode, Slot, decode_node_patch_json,
+    encode_node_patch,
 };
 use serde_json::{Map, Value, json};
 
@@ -379,7 +381,36 @@ fn node_field_value(node: &SceneNode, name: &str, template: Option<&Value>) -> R
 }
 
 pub fn patch_of(props: &Map<String, Value>) -> R<NodePatch> {
-    decode_node_patch(&serde_json::to_string(props).map_err(|e| e.to_string())?)
+    decode_node_patch_json(parsed_object(props))
+}
+
+/// `JSON.parse(JSON.stringify(value))`, without the text.
+fn parsed(value: &Value) -> Json {
+    match value {
+        Value::Null => Json::Null,
+        Value::Bool(value) => Json::Bool(*value),
+        Value::Number(number) => Json::Num(
+            number
+                .as_f64()
+                .unwrap_or_else(|| number.to_string().parse().unwrap_or(f64::NAN)),
+        ),
+        Value::String(text) => Json::Str(text.encode_utf16().collect()),
+        Value::Array(items) => Json::Arr(items.iter().map(parsed).collect()),
+        Value::Object(fields) => parsed_object(fields),
+    }
+}
+
+fn parsed_object(fields: &Map<String, Value>) -> Json {
+    let named = |(key, value): (&String, &Value)| (key.encode_utf16().collect(), parsed(value));
+    let indexed = |key: &String| key.starts_with(|c: char| c.is_ascii_digit());
+    if !fields.keys().any(indexed) {
+        return Json::Obj(fields.iter().map(named).collect());
+    }
+    let mut entries = Vec::with_capacity(fields.len());
+    for (key, value) in fields.iter().map(named) {
+        js_json::set_key(&mut entries, key, value);
+    }
+    Json::Obj(entries)
 }
 
 /// `scaleInheritedOutlines(converted, occurrence)`.
@@ -992,7 +1023,7 @@ fn record_variable_binding_claims(
     target: &JsString,
     patch: &Value,
 ) -> R<()> {
-    for entry in variable_consumption_entries(patch.clone())? {
+    for entry in variable_consumption_entries(patch)? {
         if let Some(data) = get(&entry, "variableData").filter(|d| truthy(d)) {
             let data_type = gn(data, "dataType").and_then(Value::as_str).unwrap_or("");
             if data_type != "ALIAS" && data_type != "EXPRESSION" {
@@ -1076,4 +1107,26 @@ fn record_property_claims(run: &mut Run<'_>, root: &Occ) -> R<()> {
         }
     }
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_value_is_read_as_its_json_text_is() {
+        let value: Value = serde_json::from_str(
+            r#"{"b":{"12":1,"b":[{"$num":"NaN"},{"$bytes":[0,255]}],"3":2,"01":3,"4294967295":4},
+                "a":"é😀\u0000","n":[-0.0,0.1,1e-7,9007199254740993,18446744073709551615,-5,1e21],
+                "7":null,"__proto__":true}"#,
+        )
+        .expect("JSON");
+        let text: Vec<u16> = value.to_string().encode_utf16().collect();
+        let read = js_json::parse(&text).expect("JSON");
+        assert_eq!(parsed(&value), read);
+        assert_eq!(
+            js_json::stringify(&parsed(&value)),
+            js_json::stringify(&read)
+        );
+    }
 }

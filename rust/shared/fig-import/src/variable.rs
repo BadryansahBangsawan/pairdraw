@@ -81,7 +81,10 @@ fn strictly_equal(a: &Value, b: &Value) -> bool {
 
 /// `[...(map?.entries ?? [])]`: arrays, maps, sets and typed arrays have an `entries` method,
 /// which is not iterable.
-fn spread_entries(map: &Value) -> Result<Vec<Value>, String> {
+fn spread_entries(map: Option<&Value>) -> Result<Vec<Value>, String> {
+    let Some(map) = map.filter(|map| !jsv::is_nullish(Some(map))) else {
+        return Ok(Vec::new());
+    };
     let has_method = match jsv::kind(map) {
         Kind::Arr => true,
         Kind::Other => map.as_object().is_some_and(|o| {
@@ -95,11 +98,11 @@ fn spread_entries(map: &Value) -> Result<Vec<Value>, String> {
     if has_method {
         return Err(NOT_ITERABLE.into());
     }
-    let entries = opt_get(map, "entries");
-    if jsv::is_nullish(Some(&entries)) {
+    let entries = jsv::get(Some(map), "entries").unwrap_or_default();
+    let Some(entries) = entries.filter(|entries| !jsv::is_nullish(Some(entries))) else {
         return Ok(Vec::new());
-    }
-    jsv::iterate(&entries, "entries").map_err(|_| NOT_ITERABLE.into())
+    };
+    jsv::iterate(entries, "entries").map_err(|_| NOT_ITERABLE.into())
 }
 
 /// Port of `referencesVariable` (`packages/fig/src/node-change/variable/bindings.ts:78`).
@@ -108,11 +111,11 @@ pub fn references_variable(data_type: Option<String>) -> Result<bool, String> {
 }
 
 /// Port of `variableConsumptionEntries` (`packages/fig/src/node-change/variable/bindings.ts:82`).
-pub fn variable_consumption_entries(node: Value) -> Result<Vec<Value>, String> {
-    let n = Some(&node);
-    let parameters = jsv::get_value(n, "parameterConsumptionMap")?;
-    let mut all = spread_entries(&jsv::get_value(n, "variableConsumptionMap")?)?;
-    all.extend(spread_entries(&parameters)?);
+pub fn variable_consumption_entries(node: &Value) -> Result<Vec<Value>, String> {
+    let n = Some(node);
+    let parameters = jsv::get(n, "parameterConsumptionMap")?;
+    let mut all = spread_entries(jsv::get(n, "variableConsumptionMap")?)?;
+    all.extend(spread_entries(parameters)?);
     let mut unkeyed = Vec::new();
     let mut fields: Vec<(Value, Value)> = Vec::new();
     for entry in all {
@@ -132,7 +135,7 @@ pub fn variable_consumption_entries(node: Value) -> Result<Vec<Value>, String> {
 }
 
 /// Port of `mergeVariableConsumptionMaps` (`packages/fig/src/node-change/variable/bindings.ts:100`).
-pub fn merge_variable_consumption_maps(base: Value, patch: Value) -> Result<Value, String> {
+pub fn merge_variable_consumption_maps(base: &Value, patch: &Value) -> Result<Value, String> {
     let incoming = variable_consumption_entries(patch)?;
     if incoming.is_empty() {
         return Ok(json!({}));

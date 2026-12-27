@@ -364,8 +364,8 @@ fn add_feature(features: &mut Vec<Value>, tag: Option<&Value>, enabled: Value) -
 }
 
 /// Port of `convertFontFeatures` (`packages/fig/src/node-change/font/features.ts:70`).
-pub fn convert_font_features(nc: Value) -> Result<Vec<Value>, String> {
-    let nc = defined(&nc);
+pub fn convert_font_features(nc: &Value) -> Result<Vec<Value>, String> {
+    let nc = defined(nc);
     let mut features = Vec::new();
     for (field, tag) in BOOLEAN_FEATURES {
         if let Some(enabled) = prop(nc, field)? {
@@ -683,8 +683,8 @@ pub fn string_to_figma_axis_tag(axis: String) -> Result<Option<f64>, String> {
 }
 
 /// Port of `convertFontVariations` (`packages/fig/src/node-change/font/variations.ts:24`).
-pub fn convert_font_variations(nc: Value) -> Result<Vec<Value>, String> {
-    let list = match prop(defined(&nc), "fontVariations")? {
+pub fn convert_font_variations(nc: &Value) -> Result<Vec<Value>, String> {
+    let list = match prop(defined(nc), "fontVariations")? {
         None | Some(Value::Null) => Vec::new(),
         list => iterate(list, "")?,
     };
@@ -715,7 +715,7 @@ mod tests {
     fn features_round_trip() {
         let nc = json!({ "fontVariantCaps": "ALL_SMALL", "fontVariantCommonLigatures": false,
             "toggledOnOTFeatures": ["ss01", "SMCP"] });
-        let features = convert_font_features(nc).unwrap_or_default();
+        let features = convert_font_features(&nc).unwrap_or_default();
         assert_eq!(
             features,
             vec![
@@ -726,7 +726,7 @@ mod tests {
             ]
         );
         for key in js_object::OBJECT_PROTOTYPE_KEYS {
-            assert!(convert_font_features(json!({ "fontVariantCaps": key })).is_err());
+            assert!(convert_font_features(&json!({ "fontVariantCaps": key })).is_err());
         }
         let mut out = json!({});
         let tags = json!([{ "tag": "pnum", "enabled": false }, { "tag": "tnum", "enabled": true },

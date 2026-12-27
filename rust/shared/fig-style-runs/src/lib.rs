@@ -488,7 +488,7 @@ fn convert_style_override(over: &Value, text: &Value, colors: &Value) -> Res<Sty
     if let Some(size) = prop(Some(over), "fontSize")? {
         style.insert("fontSize".into(), size.clone());
     }
-    let variations = fig_font::convert_font_variations(over.clone())?;
+    let variations = fig_font::convert_font_variations(over)?;
     if !variations.is_empty() {
         style.insert("fontVariations".into(), Value::Array(variations));
     }
@@ -499,7 +499,7 @@ fn convert_style_override(over: &Value, text: &Value, colors: &Value) -> Res<Sty
             json!(!truthy(Some(detach))),
         );
     }
-    let features = fig_font::convert_font_features(over.clone())?;
+    let features = fig_font::convert_font_features(over)?;
     if !features.is_empty() {
         style.insert("fontFeatures".into(), Value::Array(features));
     }

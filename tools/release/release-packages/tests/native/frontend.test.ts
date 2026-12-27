@@ -24,6 +24,39 @@ function updaterEnvironment(scenario: string): NodeJS.ProcessEnv {
   return { UPDATER_PUBLIC_KEY: pubkey }
 }
 
+/** What the bundler and the build of the native app are told, by the version. */
+const NATIVE_INPUTS = {
+  '0.15.0': {
+    config: {
+      productName: 'Pairdraw',
+      identifier: 'engineer.badry.pairdraw',
+      mainBinaryName: 'Pairdraw'
+    },
+    build: '0.15.0',
+    wix: undefined,
+    environment: [
+      'PRODUCT_NAME=Pairdraw',
+      'PRODUCT_PROGRAM=Pairdraw',
+      `PAIRDRAW_UPDATE_ENDPOINT=${updater.endpoints[0]}`,
+      `PAIRDRAW_UPDATE_PUBLIC_KEY=${pubkey}`
+    ]
+  },
+  '0.16.0-beta.2': {
+    config: {
+      productName: 'Pairdraw Native',
+      identifier: 'engineer.badry.pairdraw.native',
+      mainBinaryName: 'pairdraw-native'
+    },
+    build: '0.16.0.2',
+    wix: { version: '0.16.0.2' },
+    environment: [
+      'PRODUCT_NAME=Pairdraw Native',
+      'PRODUCT_PROGRAM=pairdraw-native',
+      'PAIRDRAW_DATA_ID=engineer.badry.pairdraw.native'
+    ]
+  }
+}
+
 test.each([
   'valid',
   'beta',
@@ -69,30 +102,33 @@ test.each([
 
     if (scenario === 'digest') await writeFile(archive, 'changed archive')
 
-    const operation = prepareSharedFrontend(context, commands, updaterEnvironment(scenario))
+    const exported = join(root, 'github-env')
+    const operation = prepareSharedFrontend(context, commands, {
+      ...updaterEnvironment(scenario),
+      GITHUB_ENV: exported
+    })
     const config = join(root, 'release-build-config.json')
 
-    if (scenario === 'valid') {
+    if (scenario === 'valid' || scenario === 'beta') {
       await operation
-      expect(JSON.parse(await readFile(config, 'utf8'))).toEqual({
-        build: { beforeBuildCommand: null },
-        bundle: { createUpdaterArtifacts: true, macOS: { signingIdentity: '-' } },
-        plugins: { updater }
-      })
-    } else if (scenario === 'beta') {
-      await operation
-      expect(JSON.parse(await readFile(config, 'utf8'))).toEqual({
+      const wanted = NATIVE_INPUTS[version]
+      expect(JSON.parse(await readFile(config, 'utf8'))).toMatchObject({
+        ...wanted.config,
         build: { beforeBuildCommand: null },
         bundle: {
           createUpdaterArtifacts: true,
-          macOS: { signingIdentity: '-' },
-          windows: { wix: { version: '0.16.0.2' } }
+          macOS: { signingIdentity: '-', entitlements: null, bundleVersion: wanted.build },
+          windows: { bundleVCRuntime: true, ...(wanted.wix && { wix: wanted.wix }) }
         },
-        plugins: { updater }
+        plugins: { updater, 'deep-link': null }
       })
+      const plist = await readFile(join(root, 'release-info.plist'), 'utf8')
+      expect(plist).toContain(`<string>${version.replace('-beta.2', '')}</string>`)
+      expect((await readFile(exported, 'utf8')).trimEnd().split('\n')).toEqual(wanted.environment)
     } else {
       await expect(operation).rejects.toThrow()
       expect(await Bun.file(config).exists()).toBe(false)
+      expect(await Bun.file(exported).exists()).toBe(false)
     }
   } finally {
     await rm(root, { recursive: true, force: true })

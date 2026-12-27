@@ -266,7 +266,7 @@ jobs:
     # (tools/ci/policy/src/policy.ts, ICON_GUARD_INPUTS), so a manifest Xcode cannot compile fails
     # here instead of in a release build. A verified tree already passed it.
     if: needs.changes.outputs.icon == 'true' && needs.changes.outputs.scope != 'verified'
-    # The release build's macOS image (build.yml native matrix, macos-latest = macos-26).
+    # The image whose Xcode knows Icon Composer icons; the release build picks an Xcode 26 on macos-15 (build.yml).
     runs-on: macos-26
     timeout-minutes: 15
     steps:

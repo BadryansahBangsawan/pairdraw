@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name={{name}}
+GenericName=Design Editor
+Comment=Open and edit .fig and .pen design files
+Exec={{exec}} %f
+Icon={{icon}}
+Terminal=false
+Categories=Graphics;VectorGraphics;
+MimeType={{mime_type}};
+StartupWMClass={{exec}}

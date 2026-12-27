@@ -49,6 +49,17 @@ export function releaseCommands(cwd: string, execute = runCommand) {
     })
   }
 
+  /** Drops the symbols, as the packaging tools of the distributions do. */
+  async function stripSymbols(program: string) {
+    await execute({
+      command: 'strip',
+      args: ['--strip-unneeded', program],
+      cwd,
+      output: 'inherit',
+      timeoutMs: ARCHIVE_PACK_TIMEOUT_MS
+    })
+  }
+
   /** GNU tar, with owners cleared so the archive does not record the build user. */
   async function tarDirectory(parent: string, entry: string, archive: string) {
     await execute({
@@ -60,5 +71,5 @@ export function releaseCommands(cwd: string, execute = runCommand) {
     })
   }
 
-  return { git, github, verifySignature, zipApp, extractDebian, tarDirectory }
+  return { git, github, verifySignature, zipApp, extractDebian, stripSymbols, tarDirectory }
 }

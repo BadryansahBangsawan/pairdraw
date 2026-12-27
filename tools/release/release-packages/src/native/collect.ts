@@ -3,7 +3,8 @@ import { join } from 'node:path'
 
 import * as v from 'valibot'
 
-import { resolveReportedAssets } from './artifacts.ts'
+import { bundlePaths, resolveReportedAssets } from './artifacts.ts'
+import { bundlerDirectory } from './bundle.ts'
 import { desktopAssets, desktopTargets } from './catalog.ts'
 import { releaseCommands } from './commands.ts'
 import { createReleaseContext } from './context.ts'
@@ -12,11 +13,12 @@ import { packAsset } from './pack.ts'
 
 const { identity, paths, version } = createReleaseContext()
 const target = v.parse(v.picklist(desktopTargets), process.env.RELEASE_TARGET)
-const reported = v.parse(
-  v.pipe(v.string(), v.parseJson(), v.array(v.string())),
-  process.env.TAURI_ARTIFACT_PATHS
+const expected = desktopAssets(target, version)
+const assets = await resolveReportedAssets(
+  bundlePaths(expected, bundlerDirectory(paths.root, target)),
+  expected,
+  paths.root
 )
-const assets = await resolveReportedAssets(reported, desktopAssets(target, version), paths.root)
 const commands = releaseCommands(paths.root)
 
 await mkdir(paths.nativeOutput, { recursive: true })
@@ -35,4 +37,4 @@ const files = await Promise.all(
 const manifest = v.parse(targetManifestSchema, { ...identity, target, files })
 
 await writeFile(join(paths.nativeOutput, 'manifest.json'), JSON.stringify(manifest, null, 2))
-console.log(`Collected ${files.length} reported and packed files for ${target}`)
+console.log(`Collected ${files.length} bundled and packed files for ${target}`)

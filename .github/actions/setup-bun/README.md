@@ -5,14 +5,14 @@ This action installs the manifest-selected Bun version, restores its package dow
 - `cache-scope` separates independent workflow groups; the default is `workspace`.
 - Keys include the runner OS and host architecture, not the cross-compilation target, plus `bun.lock`. Fallbacks preserve scope, OS and architecture.
 - `cache-save: 'false'` makes a consumer restore-only. A writer saves immediately after successful installation, using the restore action's primary key, only on an exact-key miss. No dependency cache post-step runs after a long build.
-- The desktop matrix designates one writer per host platform. The macOS Intel cross-build and Windows ARM64 cross-build are readers; package publication also reads the desktop Linux cache. This assumes both macOS entries use the same host architecture, as configured with `macos-latest`; revisit writer selection if runner labels change.
+- The desktop matrix designates one writer per host platform. The Windows ARM64 cross-build is a reader; package publication also reads the desktop Linux cache. Each macOS chip is built on its own kind of runner, so each writes its own cache; revisit writer selection if runner labels change.
 - Bun executable caching is disabled explicitly. Dependency caching remains enabled, avoiding a separate executable cache upload lifecycle.
 
-Rust release caching uses `desktop -> target`: `target` is relative to the Cargo workspace. The Rust action retains compiler/environment keys and the explicit target key; different target artifacts must not be mixed.
+The release's Rust and Skia builds are cached apart from this, by sccache under `native-<system>-release-<label>-` (`.github/actions/native-*`), saved also after a failure.
 
 ## Limits
 
-GitHub isolates caches by ref. One release tag cannot restore another tag's caches. The corrected Rust path benefits retries and compatible caches from the default branch, but does not alone make every future release warm. To seed caches for later tags, manually run the existing Build workflow on `main` with the same toolchain/targets. That dispatch does not publish npm packages or create a tagged release; it does run the full desktop build matrix. This change does not schedule or launch such a warm-up automatically.
+GitHub isolates caches by ref. One release tag cannot restore another tag's caches. Another attempt at a tag starts from that tag's caches, and any release from those the default branch saved.
 
 Other callers retain the default writer behavior. Concurrent writers in the general `workspace` scope may still race; the single-writer policy here is specifically for the desktop release matrix, not a repository-wide cache scheduler.
 

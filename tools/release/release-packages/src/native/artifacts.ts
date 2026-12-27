@@ -1,6 +1,7 @@
 import { realpath, stat } from 'node:fs/promises'
-import { basename, isAbsolute, relative, resolve, sep } from 'node:path'
+import { basename, isAbsolute, join, relative, resolve, sep } from 'node:path'
 
+import { uniq } from 'es-toolkit'
 import * as v from 'valibot'
 
 import type { ArchiveFormat, DesktopAsset } from './catalog.ts'
@@ -17,7 +18,17 @@ interface WantedAsset {
   pack?: ArchiveFormat
 }
 
-/** Consume tauri-action's artifactPaths output, never search for plausible build files. */
+/** Where Tauri's bundler puts the bundles of a target, and the signatures it writes beside them. */
+export function bundlePaths(assets: readonly DesktopAsset[], outDirectory: string): string[] {
+  return uniq(
+    assets.flatMap((asset) => {
+      const path = join(outDirectory, 'bundle', asset.folder, asset.source)
+      return asset.signed ? [path, `${path}.sig`] : [path]
+    })
+  )
+}
+
+/** Takes the named bundles, never searches for plausible build files. */
 export async function resolveReportedAssets(
   input: unknown,
   expected: readonly DesktopAsset[],
@@ -52,7 +63,7 @@ export async function resolveReportedAssets(
     const assets = wanted.get(basename(source))
 
     if (info.isDirectory() && source.endsWith('.app')) {
-      // tauri-action also reports the macOS .app directory; only a packed archive is made from it.
+      // The macOS app is a directory; only a packed archive is made from it.
       if (!assets?.every((asset) => asset.pack)) continue
     } else if (!info.isFile()) {
       throw new Error(`Not an artifact file: ${path}`)

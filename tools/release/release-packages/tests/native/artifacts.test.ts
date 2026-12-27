@@ -3,12 +3,12 @@ import { mkdir, mkdtemp, rm, symlink, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 
-import { resolveReportedAssets } from '#release/native/artifacts'
+import { bundlePaths, resolveReportedAssets } from '#release/native/artifacts'
 import { desktopAssets, type DesktopAsset } from '#release/native/catalog'
 
 const expected = desktopAssets('aarch64-apple-darwin', '0.15.0')
 
-/** Writes what tauri-action reports: each bundle once, the macOS app as a directory. */
+/** Writes what the bundler leaves: each bundle once, the macOS app as a directory. */
 async function withArtifacts(
   run: (root: string, reported: string[]) => Promise<void>,
   assets: readonly DesktopAsset[] = expected
@@ -37,6 +37,24 @@ async function withArtifacts(
     await rm(root, { recursive: true, force: true })
   }
 }
+
+test('names each bundle once in the folder of its kind, with the signatures of the signed ones', () => {
+  const linux = desktopAssets('x86_64-unknown-linux-gnu', '1.0.0-beta.1')
+  expect(bundlePaths(linux, '/release')).toEqual([
+    join('/release/bundle/appimage/Pairdraw Native_1.0.0-beta.1_amd64.AppImage'),
+    join('/release/bundle/appimage/Pairdraw Native_1.0.0-beta.1_amd64.AppImage.sig'),
+    join('/release/bundle/deb/Pairdraw Native_1.0.0-beta.1_amd64.deb'),
+    join('/release/bundle/deb/Pairdraw Native_1.0.0-beta.1_amd64.deb.sig'),
+    join('/release/bundle/rpm/Pairdraw Native-1.0.0-beta.1-1.x86_64.rpm'),
+    join('/release/bundle/rpm/Pairdraw Native-1.0.0-beta.1-1.x86_64.rpm.sig')
+  ])
+  expect(bundlePaths(expected, '/release')).toEqual([
+    join('/release/bundle/dmg/Pairdraw_0.15.0_aarch64.dmg'),
+    join('/release/bundle/macos/Pairdraw.app'),
+    join('/release/bundle/macos/Pairdraw.app.tar.gz'),
+    join('/release/bundle/macos/Pairdraw.app.tar.gz.sig')
+  ])
+})
 
 test('uses reported paths and packs the reported macOS app as a zip', () =>
   withArtifacts(async (root, reported) => {
@@ -102,7 +120,7 @@ test('ignores a reported app directory no archive is packed from', async () => {
   }, windows)
 })
 
-test('does not discover an existing signature missing from the action output', () =>
+test('does not discover an existing signature missing from the named paths', () =>
   withArtifacts(async (root, reported) => {
     await expect(
       resolveReportedAssets(

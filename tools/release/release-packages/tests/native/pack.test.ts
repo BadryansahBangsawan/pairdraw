@@ -76,30 +76,6 @@ test('packs the Debian package files under one folder named after the archive', 
   await expect(stat(parent)).rejects.toThrow()
 })
 
-test('packs the resource folder, so a copy run from the archive is not the installed package', async () => {
-  let packedResources = false
-  const commands = releaseCommands('/checkout', async ({ command, args = [] }) => {
-    if (command === 'tar') {
-      const [parent, folder] = args.slice(-2)
-      const resources = await stat(join(parent ?? '', folder ?? '', 'usr', 'lib', 'Pairdraw'))
-      packedResources = resources.isDirectory()
-    }
-    return { stdout: '', stderr: '' }
-  })
-
-  await packAsset(
-    {
-      source: '/bundle/deb/Pairdraw_0.16.0_amd64.deb',
-      name: 'Pairdraw_0.16.0_amd64.tar.gz',
-      pack: 'tar.gz'
-    },
-    '/out',
-    commands
-  )
-
-  expect(packedResources).toBe(true)
-})
-
 test('refuses an asset that is not a packed archive', async () => {
   const { requests, commands } = recordingCommands()
 

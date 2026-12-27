@@ -1,6 +1,11 @@
 import { expect, test } from 'bun:test'
 
-import { desktopAssets, desktopBuilds, desktopTargets } from '#release/native/catalog'
+import {
+  desktopAssets,
+  desktopBuilds,
+  desktopProduct,
+  desktopTargets
+} from '#release/native/catalog'
 
 const VERSION = '0.16.0'
 const published = desktopTargets.flatMap((target) => desktopAssets(target, VERSION))
@@ -10,6 +15,7 @@ test('builds Linux on ARM64 as well as x64', () => {
     target: 'aarch64-unknown-linux-gnu',
     platform: 'ubuntu-22.04-arm',
     label: 'linux-arm64',
+    folder: '/home/runner/',
     saveBunCache: true
   })
 })
@@ -20,6 +26,32 @@ test('reads and publishes every file under the Pairdraw name', () => {
     expect(asset.source).toStartWith('Pairdraw')
   }
   expect(new Set(published.map((asset) => asset.name)).size).toBe(published.length)
+})
+
+test('a stable release is the app 0.22.5 is, and its updater can start it again', () => {
+  expect(desktopProduct('1.0.0')).toEqual({
+    name: 'Pairdraw',
+    identifier: 'engineer.badry.pairdraw',
+    program: 'Pairdraw'
+  })
+})
+
+test('a pre-release stands beside it: no name, program or data in common', () => {
+  const stable = desktopProduct('1.0.0')
+  const beta = desktopProduct('1.0.0-beta.1')
+  expect(beta.name).not.toBe(stable.name)
+  expect(beta.identifier).not.toBe(stable.identifier)
+  expect(beta.program.toLowerCase()).not.toBe(stable.program.toLowerCase())
+  expect(beta.dataId).toBe(beta.identifier)
+})
+
+test('a pre-release is published under the Pairdraw name, whatever the bundles are called', () => {
+  const assets = desktopTargets.flatMap((target) => desktopAssets(target, '1.0.0-beta.1'))
+  for (const asset of assets) {
+    expect(asset.source).toStartWith('Pairdraw Native')
+    expect(asset.name).toMatch(/^Pairdraw[_-]/)
+    expect(asset.name).not.toContain(' ')
+  }
 })
 
 test('Linux ARM64 ships an AppImage, Debian and RPM packages, and a tar.gz', () => {

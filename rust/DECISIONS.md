@@ -1175,3 +1175,17 @@ ADR that supersedes the old one; old ADRs stay. Evidence lives in `rust/research
 - Consequences: the limits, the recordings and the tests stay as they are, so these cases still fail there, and
   a run is read against this list: anything else that fails is a fault. macOS keeps every check; `rand_5` and
   `rand_10` fail there too and are not accepted by this. Distributing needs a key of its own off macOS.
+
+## ADR-074: the generated interface is compiled in nine crates
+
+- Status: Accepted, 2026-12-27 (decided by the agent under the owner's standing delegation; amends ADR-069)
+- Context: the redesigned interface is 156 MB of generated Rust, 1.8 million lines. rustc keeps a crate in memory until
+  it is checked: 6.4 GB as syntax, 9.3 GB with types, 13.6 GB with the borrow check, before any machine code. On the
+  Mac that was 21.5 GB, and macOS stopped it. No optimization setting changes those figures.
+- Decision: the build script divides the code. Slint writes each component as a module of its own, after the ones it
+  uses. `rust/desktop-ui/code` compiles the markup and holds the types and globals, `part-1` to `part-7` the components in
+  their order, `pairdraw-desktop-ui` the window. Slint's `as_library` makes the fields of the globals public; the script
+  makes the rest public. No code is dropped or changed otherwise.
+- Consequences: the largest rustc takes 3.4 GB, all of them together 5.4 GB, optimized as shipped. A new version of
+  Slint may write its code in another shape; then the script or the compiler stops the build. When a part grows too
+  large, add a `part-` crate, raise `PARTS`, and name it in `rust/tools/quick.toml`.

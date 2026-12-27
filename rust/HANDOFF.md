@@ -6,7 +6,11 @@ Read `MAP.md` first. This file says where the last session stopped; the next ses
 ## State on 2026-12-27 (all work moves to the cloud session)
 
 What is left before 1.0.0, in order, is in `docs/specs/native-remaining.md`; the owner's list for trying the app is in
-`docs/specs/native-hand-check.md`. The Mac no longer builds the app: rustc takes 21.5 GB for `pairdraw-desktop-ui`.
+`docs/specs/native-hand-check.md`. The interface took 21.5 GB to compile on the Mac; divided into nine crates (ADR-074) the
+largest takes 3.4 GB.
+
+**Comparisons.** `node rust/parity/replay/replay.mjs <crate>...` replays recordings without the recording tool, on any
+system; the workflow `native-parity.yml` does it for all of them on a Mac.
 
 **Updates.** `shared/app-update` finds, proves and installs a version; `desktop/src/shell/update.rs` holds the one update
 of the process and its card, `desktop/src/update_menu.rs` the entry in the macOS application menu. A build looks for

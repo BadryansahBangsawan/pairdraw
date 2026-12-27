@@ -1,0 +1,14 @@
+# For tests: the app and its generated interface (rust/desktop-ui) unoptimized, everything they depend on optimized. It
+# compiles in a third of the time; it looks and answers the same, and a frame costs about a tenth more.
+# Usage: cargo --config <path of this file> test --release
+[profile.release.package]
+pairdraw-desktop.opt-level = 0
+pairdraw-desktop-ui = { opt-level = 0, codegen-units = 1 }
+pairdraw-desktop-ui-code = { opt-level = 0, codegen-units = 1 }
+pairdraw-desktop-ui-part-1 = { opt-level = 0, codegen-units = 1 }
+pairdraw-desktop-ui-part-2 = { opt-level = 0, codegen-units = 1 }
+pairdraw-desktop-ui-part-3 = { opt-level = 0, codegen-units = 1 }
+pairdraw-desktop-ui-part-4 = { opt-level = 0, codegen-units = 1 }
+pairdraw-desktop-ui-part-5 = { opt-level = 0, codegen-units = 1 }
+pairdraw-desktop-ui-part-6 = { opt-level = 0, codegen-units = 1 }
+pairdraw-desktop-ui-part-7 = { opt-level = 0, codegen-units = 1 }

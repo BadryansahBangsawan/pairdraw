@@ -1,6 +1,6 @@
 #!/bin/sh
 # RUSTC_WRAPPER for the builds of the desktop app on this 16 GB Mac. Compiling or checking the code Slint
-# generates (rust/desktop-ui) takes several GB in one rustc or clippy-driver, so only one of those runs at a
+# generates (rust/desktop-ui) takes several GB in a rustc or clippy-driver, so only one of those runs at a
 # time; of the app crate two at most. None starts while memory is short. (A check has no `link` in --emit; two
 # of them beside one compile took the Mac down on 2026-12-25.) Everything else goes through; a link of the app
 # waits 3 minutes at most. Set by build-slot.sh; cargo calls it as <rustc> <args>.
@@ -29,7 +29,7 @@ wait_free() {
 kind=""
 case "$name" in
   # With `live` the interface is a thin stub.
-  pairdraw_desktop_ui) [ -n "$live" ] || kind=big ;;
+  pairdraw_desktop_ui | pairdraw_desktop_ui_part_*) [ -n "$live" ] || kind=big ;;
   # Without the interface crate it is a tree from before the split, which compiles both in one.
   pairdraw_desktop) if [ -z "$uses" ]; then kind=big; [ -z "$split" ] || kind=app; fi ;;
 esac

@@ -4,6 +4,7 @@ version = "0.1.0"
 edition = "2024"
 rust-version = "1.97"
 publish = false
+build = "part.rs"
 description = "The code Slint generates from rust/desktop/ui, apart from the app so a change in the app does not compile it again"
 
 [lib]
@@ -13,13 +14,9 @@ doctest = false
 
 [features]
 # Reads the markup at run time instead of compiling it (rust/tools/ui-shot.sh); never in a shipped app.
-live = ["slint/live-preview"]
+live = ["pairdraw-desktop-ui-code/live"]
 
 [dependencies]
 slint = { version = "=1.19.1", default-features = false, features = ["std", "compat-1-2", "accessibility"] }
-# The generated code decodes the pictures it holds; in the app a renderer turns this on.
-i-slint-core = { version = "=1.19.1", default-features = false, features = ["image-decoders", "svg"] }
-
-[build-dependencies]
-slint-build = "=1.19.1"
-ui-commands = { path = "../shared/ui-commands" }
+pairdraw-desktop-ui-code = { path = "code" }
+pairdraw-desktop-ui-part-7 = { path = "part-7" }

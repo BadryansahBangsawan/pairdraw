@@ -5860,10 +5860,81 @@ dependencies = [
 name = "pairdraw-desktop-ui"
 version = "0.1.0"
 dependencies = [
+ "pairdraw-desktop-ui-code",
+ "pairdraw-desktop-ui-part-7",
+ "slint",
+]
+
+[[package]]
+name = "pairdraw-desktop-ui-code"
+version = "0.1.0"
+dependencies = [
  "i-slint-core",
  "slint",
  "slint-build",
  "ui-commands",
+]
+
+[[package]]
+name = "pairdraw-desktop-ui-part-1"
+version = "0.1.0"
+dependencies = [
+ "pairdraw-desktop-ui-code",
+ "slint",
+]
+
+[[package]]
+name = "pairdraw-desktop-ui-part-2"
+version = "0.1.0"
+dependencies = [
+ "pairdraw-desktop-ui-code",
+ "pairdraw-desktop-ui-part-1",
+ "slint",
+]
+
+[[package]]
+name = "pairdraw-desktop-ui-part-3"
+version = "0.1.0"
+dependencies = [
+ "pairdraw-desktop-ui-code",
+ "pairdraw-desktop-ui-part-2",
+ "slint",
+]
+
+[[package]]
+name = "pairdraw-desktop-ui-part-4"
+version = "0.1.0"
+dependencies = [
+ "pairdraw-desktop-ui-code",
+ "pairdraw-desktop-ui-part-3",
+ "slint",
+]
+
+[[package]]
+name = "pairdraw-desktop-ui-part-5"
+version = "0.1.0"
+dependencies = [
+ "pairdraw-desktop-ui-code",
+ "pairdraw-desktop-ui-part-4",
+ "slint",
+]
+
+[[package]]
+name = "pairdraw-desktop-ui-part-6"
+version = "0.1.0"
+dependencies = [
+ "pairdraw-desktop-ui-code",
+ "pairdraw-desktop-ui-part-5",
+ "slint",
+]
+
+[[package]]
+name = "pairdraw-desktop-ui-part-7"
+version = "0.1.0"
+dependencies = [
+ "pairdraw-desktop-ui-code",
+ "pairdraw-desktop-ui-part-6",
+ "slint",
 ]
 
 [[package]]

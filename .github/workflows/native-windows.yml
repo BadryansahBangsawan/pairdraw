@@ -28,11 +28,7 @@ env:
   # Its server leaves after ten minutes without a request; compiling the interface alone can take longer.
   SCCACHE_IDLE_TIMEOUT: 0
   SKIA_GN_ARGS: cc_wrapper="sccache"
-  # The interface and its crate unoptimized, as in rust/tools/cargo-dev.sh.
-  QUICK: >-
-    --config profile.release.package.pairdraw-desktop.opt-level=0
-    --config profile.release.package.pairdraw-desktop-ui.opt-level=0
-    --config profile.release.package.pairdraw-desktop-ui.codegen-units=1
+  QUICK: --config ${{ github.workspace }}/rust/tools/quick.toml
 
 defaults:
   run:

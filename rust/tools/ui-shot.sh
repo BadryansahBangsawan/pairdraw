@@ -53,7 +53,7 @@ if [ -n "$flow" ]; then bin=pairdraw-flows-rs crate=rust/parity/flows/rs; else b
 release="$CARGO_TARGET_DIR/release"
 live="$release/$bin-live"
 if [ "${UI_SHOT_BUILD:-1}" = 1 ] && { [ ! -x "$live" ] || [ -n "$(find "$ROOT/rust/desktop/src" "$ROOT/rust/desktop/Cargo.toml" \
-  "$ROOT/rust/desktop-ui/src" "$ROOT/rust/desktop-ui/build.rs" "$ROOT/rust/desktop-ui/Cargo.toml" "$ROOT/rust/shared" \
+  "$ROOT/rust/desktop-ui" "$ROOT/rust/shared" \
   "$ROOT/rust/renderer/src" "$ROOT/rust/mcp" "$ROOT/$crate" -name target -prune -o -type f \( -name '*.rs' -o -name Cargo.toml \) \
   \
   -newer "$live" -print | head -1)" ]; }; then

@@ -28,11 +28,7 @@ env:
   SCCACHE_CACHE_SIZE: 450M
   SCCACHE_IDLE_TIMEOUT: 0
   SKIA_GN_ARGS: cc_wrapper="sccache"
-  # The interface and its crate unoptimized, as in rust/tools/cargo-dev.sh: the runner has 7 GB of memory.
-  QUICK: >-
-    --config profile.release.package.pairdraw-desktop.opt-level=0
-    --config profile.release.package.pairdraw-desktop-ui.opt-level=0
-    --config profile.release.package.pairdraw-desktop-ui.codegen-units=1
+  QUICK: --config ${{ github.workspace }}/rust/tools/quick.toml
 
 defaults:
   run:
@@ -76,7 +72,7 @@ jobs:
           name: icons
           path: desktop/icons
 
-      # The interface first and by itself: it takes the most memory of the whole build.
+      # The interface first and by itself: it takes the most memory of the whole build, the figure of the largest rustc.
       - name: Build
         working-directory: rust/desktop
         run: |

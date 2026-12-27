@@ -104,6 +104,9 @@ product.
 | 069 | The interface Slint generates is a crate of its own (`rust/desktop-ui`) |
 | 070 | The website's file viewer draws SVG with the shared crates; its WebAssembly is committed |
 | 071 | A connector's route is saved whole, on purpose different from the web app |
+| 072 | Agents get their notes with a tool of their own, and undo takes back their answers |
+| 073 | What may differ from the recordings on Windows and Linux |
+| 074 | The generated interface is compiled in nine crates |
 
 ## Work, by milestone
 

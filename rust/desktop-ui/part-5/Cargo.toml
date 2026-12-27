@@ -1,0 +1,16 @@
+[package]
+name = "pairdraw-desktop-ui-part-5"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.97"
+publish = false
+description = "Some of the components of the generated interface (rust/desktop-ui/build.rs)"
+build = "../part.rs"
+
+[lib]
+doctest = false
+
+[dependencies]
+slint = { version = "=1.19.1", default-features = false, features = ["std", "compat-1-2", "accessibility"] }
+pairdraw-desktop-ui-code = { path = "../code" }
+pairdraw-desktop-ui-part-4 = { path = "../part-4" }

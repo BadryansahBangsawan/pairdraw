@@ -3,12 +3,14 @@
 //! The file is written to a hidden temp file beside the target, flushed, and renamed over the
 //! target; the parent folder is synced best-effort. A failed write removes the temp file and
 //! leaves the existing document untouched; a process killed between create and rename leaves the
-//! hidden temp file behind, as the TS app does (persistence.md T7).
+//! hidden temp file behind, as the TS app does (persistence.md T7). A later save of the same
+//! document removes it: Windows hides no file for a dot in front of its name.
 
 use std::fs::{self, File, OpenOptions};
 use std::io::{self, ErrorKind, Write};
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU64, Ordering};
+use std::time::Duration;
 
 use serde::{Deserialize, Serialize};
 
@@ -51,19 +53,48 @@ fn resolve_target(path: &Path) -> io::Result<PathBuf> {
 /// UTF-16 units), and the name gets a process id, a number and an ending as well.
 const TEMP_NAME_BYTES: usize = 180;
 
-fn temporary_path(target: &Path) -> io::Result<PathBuf> {
+/// How a temp name of `target` begins; a process id, a number and `.tmp` follow.
+fn temporary_start(target: &Path) -> io::Result<String> {
     let name = target
         .file_name()
         .ok_or_else(|| io::Error::new(ErrorKind::InvalidInput, "The file has no name."))?;
-    let seq = TEMP_SEQ.fetch_add(1, Ordering::Relaxed);
     let name = name.to_string_lossy();
-    let temp = format!(
-        ".{}.{}.{}.tmp",
-        &name[..name.floor_char_boundary(TEMP_NAME_BYTES)],
-        std::process::id(),
-        seq
-    );
-    Ok(target.with_file_name(temp))
+    Ok(format!(
+        ".{}.",
+        &name[..name.floor_char_boundary(TEMP_NAME_BYTES)]
+    ))
+}
+
+fn temporary_path(target: &Path) -> io::Result<PathBuf> {
+    let start = temporary_start(target)?;
+    let seq = TEMP_SEQ.fetch_add(1, Ordering::Relaxed);
+    Ok(target.with_file_name(format!("{start}{}.{seq}.tmp", std::process::id())))
+}
+
+/// No save takes this long, so a temp file as old is of a process that ended before its rename.
+const LEFT_BEHIND: Duration = Duration::from_secs(600);
+
+/// Removes the temp files of `target` that nobody will rename any more, as far as that goes.
+fn remove_left_behind(target: &Path) {
+    let (Ok(start), Some(folder)) = (temporary_start(target), target.parent()) else {
+        return;
+    };
+    let number = |text: &str| !text.is_empty() && text.bytes().all(|byte| byte.is_ascii_digit());
+    for entry in fs::read_dir(folder).into_iter().flatten().flatten() {
+        let name = entry.file_name();
+        let of_target = name
+            .to_str()
+            .and_then(|name| name.strip_prefix(start.as_str())?.strip_suffix(".tmp"))
+            .and_then(|numbers| numbers.split_once('.'))
+            .is_some_and(|(process, seq)| number(process) && number(seq));
+        let old = || {
+            let metadata = entry.metadata().ok()?;
+            Some(metadata.is_file() && metadata.modified().ok()?.elapsed().ok()? > LEFT_BEHIND)
+        };
+        if of_target && old().unwrap_or(false) {
+            let _ = fs::remove_file(entry.path());
+        }
+    }
 }
 
 fn create_exclusive(path: &Path) -> io::Result<File> {
@@ -195,6 +226,8 @@ pub fn commit(
     })();
     if published.is_err() {
         let _ = fs::remove_file(&temporary);
+    } else {
+        remove_left_behind(&target);
     }
     published
 }
@@ -374,6 +407,35 @@ mod tests {
 
         assert_eq!(fs::read(&path).unwrap(), b"NEXT");
         assert_eq!(entry_names(&scratch.0), ["design.fig"]);
+    }
+
+    #[test]
+    fn a_save_removes_what_an_ended_process_left_of_the_same_file() {
+        let scratch = Scratch::new();
+        let path = scratch.0.join("design.fig");
+        let old = std::time::SystemTime::now() - Duration::from_secs(3600);
+        let names = [
+            ("design.fig", true),
+            (".design.fig.812.0.tmp", true),
+            // Of a save that may still run, of another document, and of somebody else.
+            (".design.fig.813.4.tmp", false),
+            (".other.fig.812.0.tmp", true),
+            (".design.fig.notes.tmp", true),
+            (".design.fig.812.0.tmp.fig", true),
+        ];
+        for (name, is_old) in names {
+            let file = File::create(scratch.0.join(name)).unwrap();
+            if is_old {
+                file.set_modified(old).unwrap();
+            }
+        }
+
+        commit(&path, &scratch.roots(), |file| file.write_all(b"NEXT")).unwrap();
+
+        let mut kept: Vec<&str> = names.iter().map(|(name, _)| *name).collect();
+        kept.retain(|name| *name != ".design.fig.812.0.tmp");
+        kept.sort_unstable();
+        assert_eq!(entry_names(&scratch.0), kept);
     }
 
     #[cfg(unix)]

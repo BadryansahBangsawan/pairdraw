@@ -15,6 +15,9 @@ fn spec() -> &'static Value {
     })
 }
 
+/// Commands of the web app's CLI that this app does not have (ADR-002, ADR-004).
+const REMOVED: &[&str] = &["agent", "eval", "models"];
+
 /// The root `pairdraw` command.
 pub fn root() -> Cmd {
     Cmd(&spec()["commands"])
@@ -68,9 +71,11 @@ impl Cmd {
     /// `None` when the command declares no `subCommands` at all.
     pub fn subcommands(self) -> Option<Vec<(&'static str, Cmd)>> {
         let subs = self.0["subCommands"].as_array()?;
+        let root = std::ptr::eq(self.0, root().0);
         Some(
             subs.iter()
                 .map(|sub| (sub["key"].as_str().unwrap_or(""), Cmd(sub)))
+                .filter(|(key, _)| !(root && REMOVED.contains(key)))
                 .collect(),
         )
     }

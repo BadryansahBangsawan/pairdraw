@@ -6,8 +6,12 @@ name: Native app on Windows
 on:
   push:
     branches: [native/linux-windows]
-    # The checks in the window have a workflow of their own.
-    paths-ignore: ['docs/**', 'rust/parity/window/**', '.github/workflows/native-window.yml']
+    # The checks in the window and the installs of the updater have workflows of their own.
+    paths-ignore:
+      - 'docs/**'
+      - 'rust/parity/window/**'
+      - .github/workflows/native-window.yml
+      - .github/workflows/native-update.yml
 
 permissions:
   contents: read

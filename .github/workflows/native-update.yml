@@ -49,9 +49,10 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           for version in 0.22.4 0.22.5; do
-            gh release download "v$version" --repo "$GITHUB_REPOSITORY" --dir "$RUNNER_TEMP/releases" \
-              --pattern "Pairdraw_${version}_${{ runner.os == 'Windows' && 'x64[-_]*' || 'amd64.deb' }}" \
-              --pattern "Pairdraw-$version-1.${{ runner.os == 'Windows' && 'none' || 'x86_64.rpm' }}"
+            for package in ${{ runner.os == 'Windows' && '_x64-setup.exe _x64_en-US.msi' || '_amd64.deb -1.x86_64.rpm' }}; do
+              gh release download "v$version" --repo "$GITHUB_REPOSITORY" --dir "$RUNNER_TEMP/releases" \
+                --pattern "Pairdraw?$version$package"
+            done
           done
           ls -l "$RUNNER_TEMP/releases"
 
@@ -87,7 +88,7 @@ jobs:
           program="$(dpkg -L "$package" | grep '^/usr/bin/')"
           test="$(cargo test --locked --test installed --no-run 2>&1 | sed -n 's/.*(\(.*\))$/\1/p')"
           sudo INSTALLED="$program" PACKAGE="$RUNNER_TEMP/releases/Pairdraw_0.22.5_amd64.deb" KIND=deb \
-            "$PWD/${test#"$PWD/"}" --ignored
+            "$(realpath "$test")" --ignored
           test "$(dpkg-query -W -f '${Version}' "$package")" = 0.22.5
 
       # A container has nobody to ask for a password: its pkexec only runs the command, as root.
@@ -97,9 +98,9 @@ jobs:
           test="$(cargo test --locked --test installed --no-run 2>&1 | sed -n 's/.*(\(.*\))$/\1/p')"
           cp "$test" "$RUNNER_TEMP/releases/installed"
           docker run --rm -v "$RUNNER_TEMP/releases:/releases" fedora:42 bash -euxc '
+            dnf install -y /releases/Pairdraw-0.22.4-1.x86_64.rpm
             printf "#!/bin/sh\nexec \"\$@\"\n" > /usr/bin/pkexec
             chmod +x /usr/bin/pkexec
-            dnf install -y /releases/Pairdraw-0.22.4-1.x86_64.rpm
             package="$(rpm -qp --qf "%{NAME}" /releases/Pairdraw-0.22.5-1.x86_64.rpm)"
             program="$(rpm -ql "$package" | grep "^/usr/bin/")"
             INSTALLED="$program" PACKAGE=/releases/Pairdraw-0.22.5-1.x86_64.rpm KIND=rpm /releases/installed --ignored

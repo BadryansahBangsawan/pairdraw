@@ -1811,7 +1811,8 @@ component VMenuRow inherits Rectangle {
             Glyph {
                 size: 15px;
                 source: root.item.has-icon ? root.item.icon : @image-url("icons/check.svg");
-                ink: root.item.danger ? Theme.danger-text : root.item.disabled ? Theme.disabled : root.item.has-icon ? Theme.ink-2 : root.item.checked ? Theme.ink : transparent;
+                ink: root.item.danger ? Theme.danger-text : root.item.disabled ? Theme.disabled : root.item.has-icon ? Theme.ink-2 : Theme.ink;
+                visible: root.item.has-icon || root.item.checked;
             }
         }
         VerticalLayout {
@@ -1829,7 +1830,7 @@ component VMenuRow inherits Rectangle {
         }
         if root.item.checkable && root.item.has-icon: VerticalLayout {
             alignment: center;
-            Glyph { size: 14px; source: @image-url("icons/check.svg"); ink: root.item.checked ? Theme.ink : transparent; }
+            Glyph { size: 14px; source: @image-url("icons/check.svg"); ink: Theme.ink; visible: root.item.checked; }
         }
         if root.item.submenu: VerticalLayout {
             alignment: center;

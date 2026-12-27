@@ -5,7 +5,12 @@ use crate::types::{JsString, SceneNode};
 /// `drawnChildIds(parent)` (layout/draw-order.ts:8): back to front, reversed for an auto layout
 /// frame with Figma's "Reverse Z-index".
 pub fn drawn_child_ids(parent: &SceneNode) -> Vec<JsString> {
-    let ids = parent.child_ids.value().cloned().unwrap_or_default();
+    drawn_children(parent).into_iter().cloned().collect()
+}
+
+/// [`drawn_child_ids`] without copying the ids.
+pub fn drawn_children(parent: &SceneNode) -> Vec<&JsString> {
+    let ids = parent.child_ids.value().map_or(&[][..], Vec::as_slice);
     let none = parent
         .layout_mode
         .value()
@@ -17,7 +22,7 @@ pub fn drawn_child_ids(parent: &SceneNode) -> Vec<JsString> {
             .copied()
             .unwrap_or(false)
     {
-        return ids;
+        return ids.iter().collect();
     }
-    ids.into_iter().rev().collect()
+    ids.iter().rev().collect()
 }

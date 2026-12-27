@@ -9,7 +9,7 @@ use indexmap::IndexSet;
 
 use super::connectors::hits_connector_line_in;
 use super::coordinate::{Bounds, Spatial, axis_aligned_bounds_at, js_max, js_min};
-use super::draw_order::drawn_child_ids;
+use super::draw_order::drawn_children;
 use super::geometry::{compute_bounds, geometry_blob_polylines, polygon_vertices};
 use super::values::{bool_truthy, num};
 use super::{Graph, GraphResult, kind_of, truthy_id};
@@ -18,7 +18,9 @@ use crate::types::{Color, Field, GradientStop, JsString, SceneNode};
 
 use super::coordinate::node_local_matrix;
 
-type TransformCache = HashMap<JsString, bool>;
+/// Which layers lie in something turned or flipped, by where the layer is in the table: the walk borrows the table,
+/// so no layer moves while it lasts.
+type TransformCache = HashMap<*const SceneNode, bool>;
 
 const CONTAINER_TYPES: [&str; 7] = [
     "CANVAS",
@@ -99,8 +101,7 @@ fn is_visible_mask(node: Option<&SceneNode>) -> bool {
 }
 
 /// `clippingMasks(graph, childIds)` (hit-test/masks.ts:15), as mask ids per child.
-fn clipping_masks_in(s: &Spatial<'_>, ids: &[JsString]) -> Vec<Vec<JsString>> {
-    let children: Vec<Option<&SceneNode>> = ids.iter().map(|id| s.node(id)).collect();
+fn clipping_masks_in(children: &[Option<&SceneNode>]) -> Vec<Vec<JsString>> {
     if !children.iter().any(|c| is_visible_mask(*c)) {
         return Vec::new();
     }
@@ -259,6 +260,14 @@ impl DropRules<'_> {
 }
 
 impl<'a> Spatial<'a> {
+    /// `drawnChildIds(parent)`, each looked up in the table once.
+    fn drawn(&self, parent: &SceneNode) -> Vec<Option<&'a SceneNode>> {
+        drawn_children(parent)
+            .into_iter()
+            .map(|id| self.node(id))
+            .collect()
+    }
+
     /// `hasTransformedAncestor` (hit-test/geometry.ts:15); a parent cycle with nothing turned on
     /// it recurses until the stack runs out, as in TS.
     fn has_transformed_ancestor(
@@ -270,12 +279,12 @@ impl<'a> Spatial<'a> {
         let mut current = Some(node);
         let mut result = false;
         while let Some(n) = current {
-            if let Some(cached) = cache.get(&key(n)) {
+            if let Some(cached) = cache.get(&std::ptr::from_ref(n)) {
                 result = *cached;
                 break;
             }
             if rotation_not_zero(n) || bool_truthy(&n.flip_x) || bool_truthy(&n.flip_y) {
-                cache.insert(key(n), true);
+                cache.insert(n, true);
                 result = true;
                 break;
             }
@@ -285,8 +294,9 @@ impl<'a> Spatial<'a> {
             chain.push(n);
             current = truthy_id(&n.parent_id).and_then(|id| self.node(id));
         }
-        for n in chain.iter().rev() {
-            cache.insert(key(n), result);
+        // The layer itself is not worth keeping: its answer is one step from its parent's.
+        for n in chain.iter().skip(1) {
+            cache.insert(*n, result);
         }
         Ok(result)
     }
@@ -300,7 +310,10 @@ impl<'a> Spatial<'a> {
         cache: &mut TransformCache,
     ) -> GraphResult<Option<(f64, f64)>> {
         if !self.has_transformed_ancestor(node, cache)? {
-            let (x, y) = self.absolute_position(&key(node));
+            let (x, y) = match node.id.value() {
+                Some(id) => self.absolute_position(id),
+                None => self.absolute_position(&JsString::default()),
+            };
             return Ok(Some((px - x, py - y)));
         }
         Ok(invert(&self.world_matrix(node)).map(|inv| map_point(&inv, px, py)))
@@ -538,10 +551,9 @@ impl<'a> Spatial<'a> {
         if bool_truthy(&parent.clips_content) && !self.contains_point(px, py, parent, cache, 0.0)? {
             return Ok(None);
         }
-        let drawn = drawn_child_ids(parent);
-        let masks = clipping_masks_in(self, &drawn);
-        for (i, child_id) in drawn.iter().enumerate().rev() {
-            let child = self.node(child_id);
+        let drawn = self.drawn(parent);
+        let masks = clipping_masks_in(&drawn);
+        for (i, child) in drawn.into_iter().enumerate().rev() {
             let mask = masks.get(i).map(Vec::as_slice);
             if !self.takes_click(px, py, child, mask, o.locked, cache)? {
                 continue;
@@ -577,10 +589,10 @@ impl<'a> Spatial<'a> {
         locked: bool,
     ) -> GraphResult<Option<JsString>> {
         let mut cache = TransformCache::new();
-        let drawn = drawn_child_ids(container);
-        let masks = clipping_masks_in(self, &drawn);
-        for (i, child_id) in drawn.iter().enumerate().rev() {
-            let Some(child) = self.node(child_id).filter(|c| kind_of(c) == "FRAME") else {
+        let drawn = self.drawn(container);
+        let masks = clipping_masks_in(&drawn);
+        for (i, child) in drawn.into_iter().enumerate().rev() {
+            let Some(child) = child.filter(|c| kind_of(c) == "FRAME") else {
                 continue;
             };
             let mask = masks.get(i).map(Vec::as_slice);
@@ -658,11 +670,11 @@ impl<'a> Spatial<'a> {
             Some(*rect)
         };
         let Some(area) = area else { return };
-        let drawn = drawn_child_ids(parent);
-        let masks = clipping_masks_in(self, &drawn);
+        let drawn = self.drawn(parent);
+        let masks = clipping_masks_in(&drawn);
         let mut mask_bounds: HashMap<JsString, Bounds> = HashMap::new();
-        for (i, child_id) in drawn.iter().enumerate() {
-            let Some(child) = self.node(child_id) else {
+        for (i, child) in drawn.into_iter().enumerate() {
+            let Some(child) = child else {
                 continue;
             };
             if bool_truthy(&child.internal_only)
@@ -756,7 +768,9 @@ impl<'a> Spatial<'a> {
 impl Graph {
     /// `clippingMasks(graph, childIds)` (hit-test/masks.ts:15), as mask ids per child.
     pub fn clipping_masks(&mut self, ids: &[JsString]) -> Vec<Vec<JsString>> {
-        clipping_masks_in(&self.spatial(), ids)
+        let s = self.spatial();
+        let children: Vec<Option<&SceneNode>> = ids.iter().map(|id| s.node(id)).collect();
+        clipping_masks_in(&children)
     }
 
     /// `isPointMaskedOut(graph, masks, px, py)` (hit-test/masks.ts:50); masks the graph lacks are

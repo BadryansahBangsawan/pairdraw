@@ -43,8 +43,27 @@ pub type Unknown = JsValue;
 pub type JsMap<K, V> = Vec<(K, V)>;
 
 /// A JavaScript string: UTF-16 code units, lone surrogates included.
-#[derive(Clone, Debug, Default, PartialEq, Eq, Hash, PartialOrd, Ord)]
+#[derive(Clone, Debug, Default, PartialEq, Eq, PartialOrd, Ord)]
 pub struct JsString(pub Vec<u16>);
+
+/// Four code units at a time into one word, which is all the map's own hasher then has to take: a walk over a page
+/// looks up every layer by its id, and hashing the ids was a large part of it.
+impl std::hash::Hash for JsString {
+    fn hash<H: std::hash::Hasher>(&self, state: &mut H) {
+        let mix = |hash: u64, word: u64| {
+            let wide = u128::from(hash ^ word) * 0x9e37_79b9_7f4a_7c15_f39c_c060_5ced_c835;
+            (wide as u64) ^ ((wide >> 64) as u64)
+        };
+        let mut hash = self.0.len() as u64 ^ 0xa076_1d64_78bd_642f;
+        for units in self.0.chunks(4) {
+            let word = units
+                .iter()
+                .fold(0_u64, |word, unit| (word << 16) | u64::from(*unit));
+            hash = mix(hash, word);
+        }
+        state.write_u64(hash);
+    }
+}
 
 impl JsString {
     /// The text, when it holds no lone surrogate.

@@ -5,7 +5,9 @@ and what only a person with a real computer can judge. Work happens on `native/l
 
 **Decided by the owner on 2026-12-27.** Every difference from the recordings listed below is accepted: `core/F06`,
 `core/F19`, `core/F24`, `menu/M06` and the six pictures of `circle-text.fig`. Ctrl+Alt+V stays "Paste properties".
-The recordings, limits and tests are unchanged, so these checks still fail, and the workflow with them.
+The recordings, limits and tests are unchanged and still fail on them. `rust/parity/accepted/check.py` then compares
+what they say with the lists beside it, in full: the workflow passes only when the differences are exactly the accepted
+ones, and fails for a new one as for one that is gone. The Mac has no such list.
 
 ## How to build on Linux
 

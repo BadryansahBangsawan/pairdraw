@@ -1,6 +1,7 @@
 name: Native app on Windows
 
-# The native app (rust/desktop) on Windows, and the downloads for Windows and Linux; see
+# The native app (rust/desktop) on Windows and Linux: clippy, tests, flows and the downloads. What differs from the
+# Mac's recordings and is accepted stands in rust/parity/accepted; anything else fails. See
 # docs/specs/native-linux-windows.md.
 on:
   push:
@@ -21,7 +22,8 @@ env:
   CARGO_BUILD_JOBS: '2'
   CARGO_TERM_COLOR: never
   SCCACHE_DIR: D:\sccache
-  SCCACHE_CACHE_SIZE: 2G
+  # All jobs together have to stay below the 10 GB a repository gets.
+  SCCACHE_CACHE_SIZE: 700M
   SKIA_GN_ARGS: cc_wrapper="sccache"
   # The interface and its crate unoptimized, as in rust/tools/cargo-dev.sh.
   QUICK: >-
@@ -49,8 +51,73 @@ jobs:
           path: desktop/icons
           retention-days: 7
 
+  clippy:
+    name: clippy (windows)
+    needs: icons
+    runs-on: windows-latest
+    timeout-minutes: 200
+    steps:
+      # The recordings are compared byte for byte.
+      - run: |
+          git config --global core.autocrlf false
+          git config --global core.longpaths true
+
+      - uses: actions/checkout@v7
+
+      - uses: ./.github/actions/native-windows
+        with:
+          cache: clippy
+
+      - name: Clippy
+        run: |
+          status=0
+          for workspace in app mcp desktop parity/flows/rs; do
+            echo "== rust/$workspace"
+            (cd "rust/$workspace" && cargo clippy --locked --all-targets -- -D warnings) || status=1
+          done
+          sccache --show-stats
+          exit $status
+
+      - uses: actions/cache/save@v6
+        if: ${{ always() && env.RUSTC_WRAPPER != '' }}
+        with:
+          path: D:\sccache
+          key: native-windows-clippy-${{ github.run_id }}-${{ github.run_attempt }}
+
+  clippy-linux:
+    name: clippy (linux)
+    needs: icons
+    runs-on: ubuntu-24.04
+    timeout-minutes: 200
+    env:
+      CARGO_TARGET_DIR: /home/runner/t
+      SCCACHE_DIR: /home/runner/sccache
+      LLVM_HOME: ''
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: ./.github/actions/native-linux
+        with:
+          cache: clippy
+
+      - name: Clippy
+        run: |
+          status=0
+          for workspace in app mcp desktop parity/flows/rs; do
+            echo "== rust/$workspace"
+            (cd "rust/$workspace" && cargo clippy --locked --all-targets -- -D warnings) || status=1
+          done
+          sccache --show-stats
+          exit $status
+
+      - uses: actions/cache/save@v6
+        if: ${{ always() && env.RUSTC_WRAPPER != '' }}
+        with:
+          path: ${{ env.SCCACHE_DIR }}
+          key: native-linux-clippy-${{ github.run_id }}-${{ github.run_attempt }}
+
   workspace:
-    name: ${{ matrix.name }}
+    name: ${{ matrix.name }} (windows)
     needs: icons
     runs-on: windows-latest
     timeout-minutes: 350
@@ -64,62 +131,16 @@ jobs:
           - { name: flows, path: rust/parity/flows/rs }
           - { name: download, path: rust/desktop }
     steps:
-      # The recordings are compared byte for byte.
       - run: |
           git config --global core.autocrlf false
           git config --global core.longpaths true
 
       - uses: actions/checkout@v7
 
-      - uses: actions/cache@v6
+      - uses: ./.github/actions/native-windows
+        id: ready
         with:
-          path: .git/lfs
-          key: native-lfs-${{ hashFiles('.gitattributes') }}
-
-      - run: git lfs pull
-
-      - uses: actions/cache/restore@v6
-        with:
-          path: D:\sccache
-          key: native-windows-${{ matrix.name }}-${{ github.run_id }}-${{ github.run_attempt }}
-          restore-keys: |
-            native-windows-${{ matrix.name }}-
-            native-windows-
-
-      - name: Tools
-        run: |
-          url="https://github.com/mozilla/sccache/releases/download/$V/sccache-$V-x86_64-pc-windows-msvc.zip"
-          curl -fsSL -o sccache.zip "$url"
-          echo "$(curl -fsSL "$url.sha256" | cut -c1-64)  sccache.zip" | sha256sum -c
-          mkdir -p /d/bin
-          7z e -y '-oD:\bin' sccache.zip '*/sccache.exe'
-          rm sccache.zip
-          echo 'D:\bin' >> "$GITHUB_PATH"
-          # The headers of the runner's Visual Studio want a newer Clang than the runner's own.
-          curl -fsSL -o llvm.exe "https://github.com/llvm/llvm-project/releases/download/llvmorg-$LLVM/LLVM-$LLVM-win64.exe"
-          7z x -y '-oD:\llvm' llvm.exe bin lib/clang > llvm.log || { tail llvm.log; exit 1; }
-          rm llvm.exe llvm.log
-          echo 'LLVM_HOME=D:\llvm' >> "$GITHUB_ENV"
-          echo 'LIBCLANG_PATH=D:\llvm\bin' >> "$GITHUB_ENV"
-          echo 'CLANG_PATH=D:\llvm\bin\clang.exe' >> "$GITHUB_ENV"
-          echo 'D:\llvm\bin' >> "$GITHUB_PATH"
-          /d/llvm/bin/clang-cl.exe --version
-          (cd rust && (rustup show active-toolchain || rustup toolchain install) && cargo --version)
-          ninja --version
-          python --version
-          df -h
-        env:
-          V: v0.10.0
-          LLVM: 22.1.8
-
-      - name: Skia's source
-        id: skia
-        run: sh rust/tools/fetch-skia.sh
-
-      - name: Clippy
-        if: matrix.name != 'download'
-        working-directory: ${{ matrix.path }}
-        run: cargo clippy --locked --all-targets -- -D warnings
+          cache: ${{ matrix.name }}
 
       # Windows Server turns animations off, the app follows it, and some tests watch things move.
       - name: Animations as on a PC
@@ -130,13 +151,19 @@ jobs:
           if (-not [Win.Api]::SystemParametersInfo(0x1043, 0, [System.IntPtr]1, 3)) { throw 'not set' }
 
       - name: Tests
-        if: ${{ !cancelled() && steps.skia.outcome == 'success' && matrix.name != 'flows' && matrix.name != 'download' }}
+        if: ${{ !cancelled() && steps.ready.outcome == 'success' && (matrix.name == 'app' || matrix.name == 'desktop') }}
         working-directory: ${{ matrix.path }}
         run: cargo $QUICK test --release --locked --no-fail-fast
 
+      - name: Tests against the recordings
+        if: ${{ !cancelled() && steps.ready.outcome == 'success' && matrix.name == 'mcp' }}
+        run: |
+          (cd rust/mcp && cargo $QUICK test --release --locked --no-fail-fast) 2>&1 | tee said.log || true
+          python rust/parity/accepted/check.py mcp said.log
+
       # They end while threads still draw; twenty of sixty runs of `services` crashed there once.
       - name: Test programs end well
-        if: ${{ !cancelled() && steps.skia.outcome == 'success' && matrix.name == 'desktop' }}
+        if: ${{ !cancelled() && steps.ready.outcome == 'success' && matrix.name == 'desktop' }}
         shell: pwsh
         timeout-minutes: 15
         run: |
@@ -166,7 +193,7 @@ jobs:
           }
 
       - name: Window
-        if: ${{ !cancelled() && steps.skia.outcome == 'success' && matrix.name == 'desktop' }}
+        if: ${{ !cancelled() && steps.ready.outcome == 'success' && matrix.name == 'desktop' }}
         working-directory: rust/desktop
         run: |
           cargo $QUICK build --release --locked
@@ -181,7 +208,7 @@ jobs:
 
       # What a person sees, with the frame and the menu that Windows draws. Into the log, a picture at a time.
       - name: Screen
-        if: ${{ !cancelled() && steps.skia.outcome == 'success' && matrix.name == 'desktop' }}
+        if: ${{ !cancelled() && steps.ready.outcome == 'success' && matrix.name == 'desktop' }}
         shell: pwsh
         timeout-minutes: 10
         run: |
@@ -214,21 +241,12 @@ jobs:
           Stop-Process $app
 
       - name: Flows
-        if: ${{ !cancelled() && steps.skia.outcome == 'success' && matrix.name == 'flows' }}
-        working-directory: rust/parity/flows/rs
+        if: ${{ !cancelled() && steps.ready.outcome == 'success' && matrix.name == 'flows' }}
         run: |
-          cargo $QUICK build --release --locked
-          status=0
-          /d/t/release/pairdraw-flows-rs.exe --out 'D:\flows' || status=$?
-          for flow in core/F19 core/F24; do
-            for doc in /d/flows/$flow/doc-*.json; do
-              diff "../recordings/$flow/$(basename "$doc")" "$doc" || true
-            done
-          done
-          for flow in core/F06/canvas-1 core/F24/canvas-7; do
-            base64 -w 4000 < /d/flows/$flow.png | sed "s|^|PICTURE $flow |"
-          done
-          exit $status
+          (cd rust/parity/flows/rs && cargo $QUICK build --release --locked)
+          python -m pip install -q numpy pillow
+          /d/t/release/pairdraw-flows-rs.exe --out 'D:\flows' 2>&1 | tee said.log || true
+          python rust/parity/accepted/check.py flows windows said.log 'D:\flows'
 
       - uses: actions/download-artifact@v8
         if: matrix.name == 'download'
@@ -269,17 +287,25 @@ jobs:
 
       # Also after a failure: the next run then has Skia at once.
       - uses: actions/cache/save@v6
-        if: ${{ always() && steps.skia.outcome == 'success' }}
+        if: ${{ always() && steps.ready.outcome == 'success' }}
         with:
           path: D:\sccache
           key: native-windows-${{ matrix.name }}-${{ github.run_id }}-${{ github.run_attempt }}
 
+      - name: Build cache
+        if: ${{ always() && steps.ready.outcome == 'success' }}
+        run: sccache --show-stats
+
   linux:
-    name: download (Linux)
+    name: ${{ matrix.name }} (linux)
     needs: icons
     # The package asks for the libraries of the system it was built on, or newer ones.
     runs-on: ubuntu-24.04
     timeout-minutes: 350
+    strategy:
+      fail-fast: false
+      matrix:
+        name: [app, mcp, desktop, flows, download]
     env:
       CARGO_TARGET_DIR: /home/runner/t
       SCCACHE_DIR: /home/runner/sccache
@@ -287,68 +313,84 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
-      - uses: actions/cache@v6
+      - uses: ./.github/actions/native-linux
+        id: ready
         with:
-          path: .git/lfs
-          key: native-lfs-${{ hashFiles('.gitattributes') }}
+          cache: ${{ matrix.name }}
 
-      - run: git lfs pull
-
-      - uses: actions/cache/restore@v6
-        with:
-          path: ${{ env.SCCACHE_DIR }}
-          key: native-linux-${{ github.run_id }}-${{ github.run_attempt }}
-          restore-keys: native-linux-
-
-      - name: Tools
+      # The tests and the flows open windows and ask the session for the keyring.
+      - name: A screen
         run: |
-          url="https://github.com/mozilla/sccache/releases/download/$V/sccache-$V-x86_64-unknown-linux-musl.tar.gz"
-          curl -fsSL -o /tmp/sccache.tar.gz "$url"
-          echo "$(curl -fsSL "$url.sha256" | cut -c1-64)  /tmp/sccache.tar.gz" | sha256sum -c
-          sudo tar xzf /tmp/sccache.tar.gz -C /usr/local/bin --strip-components 1 --wildcards '*/sccache'
-          sudo apt-get update -q
-          sudo apt-get install -qy clang ninja-build generate-ninja python3 pkg-config dpkg-dev \
-            libgtk-3-dev libwebkit2gtk-4.1-dev libfontconfig-dev libfreetype-dev libxkbcommon-dev libdbus-1-dev \
-            mesa-vulkan-drivers libvulkan1 xvfb openbox dbus-x11 imagemagick > /tmp/apt.log || { tail /tmp/apt.log; exit 1; }
-          (cd rust && (rustup show active-toolchain || rustup toolchain install) && cargo --version)
-          df -h .
-          free -g
-        env:
-          V: v0.10.0
+          Xvfb :99 -screen 0 1600x1000x24 > /dev/null 2>&1 &
+          sleep 2
+          DISPLAY=:99 openbox > /dev/null 2>&1 &
+          echo DISPLAY=:99 >> "$GITHUB_ENV"
 
-      - id: skia
-        run: sh rust/tools/fetch-skia.sh
+      - name: Tests
+        if: matrix.name == 'app' || matrix.name == 'desktop'
+        working-directory: rust/${{ matrix.name }}
+        run: dbus-run-session -- cargo $QUICK test --release --locked --no-fail-fast
+
+      - name: Tests against the recordings
+        if: matrix.name == 'mcp'
+        run: |
+          (cd rust/mcp && cargo $QUICK test --release --locked --no-fail-fast) 2>&1 | tee said.log || true
+          python3 rust/parity/accepted/check.py mcp said.log
+
+      - name: Window
+        if: ${{ !cancelled() && steps.ready.outcome == 'success' && matrix.name == 'desktop' }}
+        working-directory: rust/desktop
+        run: |
+          cargo $QUICK build --release --locked
+          for canvas in gpu cpu; do
+            mkdir -p "$RUNNER_TEMP/check/$canvas"
+            cp ../parity/fixtures/gold-preview.fig "$RUNNER_TEMP/check/$canvas/"
+            echo "== $canvas"
+            PAIRDRAW_CANVAS=$canvas PAIRDRAW_DESKTOP_CHECK="$RUNNER_TEMP/check/$canvas" PAIRDRAW_DESKTOP_FRAMES=60 \
+              dbus-run-session -- "$CARGO_TARGET_DIR/release/pairdraw-desktop" --size 1100x700 \
+              "$RUNNER_TEMP/check/$canvas/gold-preview.fig" 2>&1 | cat
+          done
+        timeout-minutes: 90
+
+      - name: Flows
+        if: matrix.name == 'flows'
+        run: |
+          (cd rust/parity/flows/rs && cargo $QUICK build --release --locked)
+          python3 -m venv "$RUNNER_TEMP/py"
+          "$RUNNER_TEMP/py/bin/pip" install -q numpy pillow
+          dbus-run-session -- "$CARGO_TARGET_DIR/release/pairdraw-flows-rs" --out "$RUNNER_TEMP/flows" 2>&1 | tee said.log || true
+          "$RUNNER_TEMP/py/bin/python" rust/parity/accepted/check.py flows linux said.log "$RUNNER_TEMP/flows"
 
       - uses: actions/download-artifact@v8
+        if: matrix.name == 'download'
         with:
           name: icons
           path: desktop/icons
 
-      # The optimized interface takes more than the runner's 16 GB.
-      - name: More memory
-        run: |
-          df -h / /mnt || true
-          at=/swap-more; if [ "$(df --output=avail /mnt | tail -1)" -gt "$(df --output=avail / | tail -1)" ]; then at=/mnt/swap-more; fi
-          sudo fallocate -l 16G $at && sudo chmod 600 $at && sudo mkswap $at && sudo swapon $at
-          free -g
-
       - name: Download
+        if: matrix.name == 'download'
         working-directory: rust/desktop
         run: |
           cargo build --release --locked
           sh packaging/linux/deb.sh "$CARGO_TARGET_DIR/release/pairdraw-desktop" "$RUNNER_TEMP/download"
 
       - uses: actions/upload-artifact@v7
+        if: matrix.name == 'download'
         with:
           name: pairdraw-native-linux
           path: ${{ runner.temp }}/download/*.deb
           retention-days: 30
 
+      - name: Build cache
+        if: ${{ always() && steps.ready.outcome == 'success' }}
+        run: sccache --show-stats
+
+      # Also after a failure: the next run then has Skia at once.
       - uses: actions/cache/save@v6
-        if: ${{ always() && steps.skia.outcome == 'success' }}
+        if: ${{ always() && steps.ready.outcome == 'success' }}
         with:
           path: ${{ env.SCCACHE_DIR }}
-          key: native-linux-${{ github.run_id }}-${{ github.run_attempt }}
+          key: native-linux-${{ matrix.name }}-${{ github.run_id }}-${{ github.run_attempt }}
 
   # As someone who downloads it would: installed, on a machine that built nothing, from the folder of nobody.
   linux-runs:

@@ -653,6 +653,10 @@ impl Shell {
             Ok(()) => {
                 self.after_save(&app, &path);
                 self.refresh_workspace();
+                let warnings = std::mem::take(&mut app.borrow_mut().write_warnings);
+                if let Some(told) = super::write_warnings::told(&warnings) {
+                    self.toast(&told, ToastTone::Warning);
+                }
                 true
             }
             Err(error) => {

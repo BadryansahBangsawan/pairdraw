@@ -55,6 +55,7 @@ use std::collections::HashSet;
 use std::rc::Rc;
 
 use document::Document;
+use js_value::JsValue;
 use render::{CanvasRender, encode_rgba_png};
 use scene_graph::scene::Graph;
 use scene_graph::scene::extra::paragraph_styles_after_text_change;
@@ -72,19 +73,33 @@ pub fn encode_document_for_path(
     path: &str,
     shown: &JsString,
 ) -> Result<Vec<u8>, String> {
-    let format = if path.to_ascii_lowercase().ends_with(".pen") {
-        "pen"
-    } else {
-        "fig"
-    };
-    let name = app_documents::files::document_name_from_fig_path(path);
-    if format == "pen" {
-        document.load_all_pages()?;
-        let (bytes, _warnings) =
-            core_editor::e9::write_document_bytes(document.graph_mut(), format, Some(&name))?;
-        return Ok(bytes);
+    encode_with_warnings(document, path, shown).map(|(bytes, _)| bytes)
+}
+
+/// [`encode_document_for_path`], and what the format could not hold (`ExportResult.warningDetails`).
+fn encode_with_warnings(
+    document: &mut Document,
+    path: &str,
+    shown: &JsString,
+) -> Result<(Vec<u8>, Vec<JsValue>), String> {
+    if !path.to_ascii_lowercase().ends_with(".pen") {
+        let name = app_documents::files::document_name_from_fig_path(path);
+        return Ok((document.fig_bytes(&name, Some(shown))?, Vec::new()));
     }
-    document.fig_bytes(&name, Some(shown))
+    document.load_all_pages()?;
+    let written = core_editor::e9::write_pen_document(document.graph_mut())?;
+    let JsValue::Object(mut written) = written else {
+        return Err("Error: the .pen writer returned no document".to_owned());
+    };
+    let text = match written.remove("data") {
+        Some(JsValue::String(units)) => String::from_utf16_lossy(&units),
+        _ => String::new(),
+    };
+    let warnings = match written.remove("warningDetails") {
+        Some(JsValue::Array(details)) => details,
+        _ => Vec::new(),
+    };
+    Ok((text.into_bytes(), warnings))
 }
 
 /// The top bar's height (`ShellTopBar`: `h-11`), above the canvas region.
@@ -114,6 +129,8 @@ pub struct App {
     saved_revision: u64,
     /// The changes the history does not hold: an agent's, typing, a new name.
     pub mcp_edits: u64,
+    /// What the last save could not put in its file; the shell takes it to say so.
+    pub(crate) write_warnings: Vec<JsValue>,
     /// The layer being typed into and its text when that was last counted as a change.
     typed: Option<(JsString, Vec<u16>)>,
     /// The canvas pointer input (tools, drags, text typing).
@@ -445,6 +462,7 @@ impl App {
             path: None,
             saved_revision: 0,
             mcp_edits: 0,
+            write_warnings: Vec::new(),
             name: None,
             typed: None,
             input: shell::canvas_input::Input::default(),
@@ -621,8 +639,10 @@ impl App {
     /// `desktop-services`' atomic writer, and marks it saved.
     pub fn save_to(&mut self, path: &str) -> Result<(), String> {
         self.catch_up();
-        let bytes = match encode_document_for_path(&mut self.document, path, &self.page_id) {
-            Ok(bytes) => bytes,
+        self.write_warnings.clear();
+        let encoded = encode_with_warnings(&mut self.document, path, &self.page_id);
+        let (bytes, warnings) = match encoded {
+            Ok(encoded) => encoded,
             Err(error) => {
                 self.services.note_encode_failed(&error);
                 return Err(error);
@@ -635,6 +655,7 @@ impl App {
                     self.name = None;
                 }
                 self.path = Some(path.to_owned());
+                self.write_warnings = warnings;
                 self.mark_saved();
                 let _ = self.services.note_saved(path, self.saved_revision);
                 Ok(())

@@ -14,7 +14,7 @@ use pairdraw_desktop::shell::settings::SettingsPage;
 use pairdraw_desktop::shell::{FilePicker, QueuedFilePicker};
 use pairdraw_desktop::storage::LocalStorage;
 use pairdraw_desktop::{
-    SettingsUi, headless_app, headless_shell, headless_window, open_headless_session,
+    Panels, SettingsUi, headless_app, headless_shell, headless_window, open_headless_session,
 };
 use pairdraw_mcp_install::McpClientId;
 use slint::{ComponentHandle as _, Model as _};
@@ -122,6 +122,25 @@ fn desktop_services_end_to_end() {
         shell.borrow_mut().dispatch("save-as");
         app.borrow_mut().path = path;
         assert_eq!(*asked.borrow(), ["design.jam", "design.fig", "design.pen"]);
+
+        // A `.pen` holds one page: a save of two says so (`reportWriteWarnings`).
+        window.global::<Panels>().invoke_add_page();
+        let mut picker = QueuedFilePicker::default();
+        for name in ["design.pen", "design.fig"] {
+            let path = dir.join(name).to_string_lossy().into_owned();
+            picker.save_queue.push_back(path);
+        }
+        shell.borrow_mut().file_picker = Box::new(picker);
+        shell.borrow_mut().dispatch("save-as");
+        let told = "Pencil.dev files hold one page; 2 pages were merged into";
+        assert!(
+            window
+                .get_toasts()
+                .iter()
+                .any(|toast| toast.message.contains(told)),
+            "the save tells that the pages were merged"
+        );
+        shell.borrow_mut().dispatch("save-as");
 
         // Save failure on a read-only file shows the persistent banner
         let ro_file = dir.join("readonly.fig");

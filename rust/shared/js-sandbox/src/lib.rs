@@ -593,6 +593,10 @@ fn patch_math<'js>(ctx: &Ctx<'js>) -> rquickjs::Result<()> {
 
 fn caught_message(ctx: &Ctx<'_>) -> String {
     let value = ctx.catch();
+    // Without the memory for an error to say so, QuickJS throws null.
+    if value.is_null() {
+        return "out of memory".to_owned();
+    }
     if let Some(exception) = value.as_exception() {
         return exception
             .message()

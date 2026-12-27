@@ -1,0 +1,66 @@
+name: Native parity
+
+# Every recorded comparison of a ported crate with the web app (`cases.jsonl` beside it), replayed on the system it was
+# recorded on. A case that differs fails; nothing is accepted here.
+on:
+  push:
+    branches: [native/linux-windows]
+    paths: ['rust/parity/replay/**', '.github/workflows/native-parity.yml']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: native-parity-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  CARGO_TARGET_DIR: /Users/runner/t
+  CARGO_INCREMENTAL: '0'
+  CARGO_TERM_COLOR: never
+  PARTS: 4
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  replay:
+    name: replay ${{ matrix.part }} (macos)
+    runs-on: macos-15
+    timeout-minutes: 350
+    strategy:
+      fail-fast: false
+      max-parallel: 2
+      matrix:
+        part: [1, 2, 3, 4]
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: oven-sh/setup-bun@v2
+
+      - run: rustup show active-toolchain || rustup toolchain install
+        working-directory: rust
+
+      - name: Replay
+        run: |
+          at=0
+          failed=0
+          for crate in rust/*/rust-anything.json; do
+            crate=$(dirname "$crate")
+            ls "$crate"/cases.jsonl* > /dev/null 2>&1 || { echo "$crate: no recordings"; continue; }
+            at=$((at + 1))
+            [ $((at % PARTS + 1)) -eq ${{ matrix.part }} ] || continue
+            if bun rust/parity/replay/replay.mjs "$crate" > said.log 2>&1; then
+              tail -1 said.log
+            else
+              failed=$((failed + 1))
+              echo "FAILED $crate"
+              grep -v '^ *Compiling\|^ *Finished' said.log | tail -40 | cut -c1-1500
+            fi
+            # A crate's own library is used once; the crates below it are shared.
+            rm -rf "$TMPDIR"/replay-*
+          done
+          df -h /
+          echo "failed crates: $failed"
+          [ "$failed" -eq 0 ]

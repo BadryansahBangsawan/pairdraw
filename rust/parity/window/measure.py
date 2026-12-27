@@ -250,6 +250,9 @@ def main():
         print("screen:", set_screen(1600, 1000))
     elif not MAC:
         screen_reader_on()
+    # A driver keeps the shaders it compiled for the next start, and so it does for the browser of `web.mjs`: the home
+    # folder is new in each run, this one is not. The first run shows the cost without it.
+    os.environ["MESA_SHADER_CACHE_DIR"] = tempfile.mkdtemp(prefix="pdshaders-")
     parts = options.only.split(",")
     failed = []
     jobs = []

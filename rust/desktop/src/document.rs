@@ -34,12 +34,12 @@ type SharedTracker = Rc<RefCell<Option<ArchiveTracker>>>;
 
 /// Whether `path` is `folder` or below it.
 fn within(folder: &str, path: &str) -> bool {
-    path == folder || path.starts_with(&format!("{folder}/"))
+    std::path::Path::new(path).starts_with(folder)
 }
 
-/// `std::fs::canonicalize` with the path as a UTF-8 string.
+/// The real path as a UTF-8 string, on Windows without the `\\?\` before it as in Node.
 fn realpath(path: &str) -> Option<String> {
-    std::fs::canonicalize(path)
+    dunce::canonicalize(path)
         .ok()
         .map(|resolved| resolved.to_string_lossy().into_owned())
 }
@@ -338,12 +338,8 @@ impl Document {
             folder.clone()
         };
         let resolve = |path: &str| -> Option<String> {
-            let joined = if std::path::Path::new(path).is_absolute() {
-                path.to_owned()
-            } else {
-                format!("{folder}/{path}")
-            };
-            realpath(&joined)
+            let joined = std::path::Path::new(&folder).join(path);
+            realpath(&joined.to_string_lossy())
         };
         let mut read_asset = |path: &str| -> Option<Vec<u8>> {
             let target = resolve(path)?;
@@ -455,4 +451,38 @@ pub fn seed_pen_session() {
     std::hash::Hasher::write_u64(&mut hasher, 0);
     let session = 2 + std::hash::Hasher::finish(&hasher) % 0x7fff_fffe;
     pen::read::ids::reset(session);
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_pen_document_brings_the_library_beside_it() {
+        let folder = std::env::temp_dir().join(format!("pairdraw-beside-{}", std::process::id()));
+        std::fs::create_dir_all(folder.join("library")).expect("mkdir");
+        std::fs::write(
+            folder.join("library/ui.pen"),
+            r##"{"version":"2.8","children":[{"type":"frame","id":"button","name":"Library button","reusable":true,"width":50,"height":20,"fill":"#00ff00"}]}"##,
+        )
+        .expect("write");
+        let file = folder.join("in.pen");
+        std::fs::write(
+            &file,
+            r##"{"version":"2.21","imports":{"ui":"./library/ui.pen"},"children":[{"type":"ref","id":"a","ref":"ui:button","x":0,"y":0}]}"##,
+        )
+        .expect("write");
+        let document = Document::open(&file.to_string_lossy()).expect("open");
+        let page = document.first_page().expect("a page");
+        let names: Vec<String> = document
+            .graph()
+            .get_children(&page)
+            .iter()
+            .filter_map(|id| document.graph().node(id))
+            .filter_map(|layer| layer.name.value())
+            .map(ToString::to_string)
+            .collect();
+        std::fs::remove_dir_all(&folder).expect("remove");
+        assert_eq!(names, ["Library button"]);
+    }
 }

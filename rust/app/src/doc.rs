@@ -32,7 +32,7 @@ pub struct Doc {
 
 /// Whether `path` is `folder` or below it.
 fn within(folder: &str, path: &str) -> bool {
-    path == folder || path.starts_with(&format!("{folder}/"))
+    std::path::Path::new(path).starts_with(folder)
 }
 
 impl Doc {
@@ -233,12 +233,8 @@ impl Doc {
             folder.clone()
         };
         let resolve = |path: &str| -> Option<String> {
-            let joined = if std::path::Path::new(path).is_absolute() {
-                path.to_owned()
-            } else {
-                format!("{folder}/{path}")
-            };
-            fsx::realpath(&joined)
+            let joined = std::path::Path::new(&folder).join(path);
+            fsx::realpath(&joined.to_string_lossy())
         };
         let mut read_asset = |path: &str| -> Option<Vec<u8>> {
             let target = resolve(path)?;

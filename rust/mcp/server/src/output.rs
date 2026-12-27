@@ -84,7 +84,7 @@ fn resolve_real_ancestor(p: &Path) -> Result<(PathBuf, Vec<std::ffi::OsString>),
     let mut current = lexical_resolve(None, p);
     let mut remainder: Vec<std::ffi::OsString> = Vec::new();
     for _ in 0..MAX_ANCESTOR_DEPTH {
-        match fs::canonicalize(&current) {
+        match dunce::canonicalize(&current) {
             Ok(real) => {
                 remainder.reverse();
                 return Ok((real, remainder));
@@ -136,14 +136,14 @@ fn assert_no_symlinks_in_remainder(
 }
 
 fn resolve_real_path(p: &Path) -> Result<PathBuf, String> {
-    match fs::canonicalize(p) {
+    match dunce::canonicalize(p) {
         Ok(real) => Ok(real),
         Err(e) if is_missing_path_error(&e) => {
             let parent_dir = p.parent().unwrap_or_else(|| Path::new("/"));
             let base_name = p
                 .file_name()
                 .ok_or_else(|| format!("Invalid path: {}", p.display()))?;
-            match fs::canonicalize(parent_dir) {
+            match dunce::canonicalize(parent_dir) {
                 Ok(real_parent) => Ok(real_parent.join(base_name)),
                 Err(e2) if is_missing_path_error(&e2) => {
                     let (real_ancestor, remainder) = resolve_real_ancestor(parent_dir)?;
@@ -215,7 +215,7 @@ fn resolve_safe_path_internal(
         Some(r) => r,
         None => {
             assert_narrow_root(Path::new(root), root)?;
-            let rr = match fs::canonicalize(root) {
+            let rr = match dunce::canonicalize(root) {
                 Ok(r) => r,
                 Err(e) if is_missing_path_error(&e) => {
                     let (anc, rem) = resolve_real_ancestor(Path::new(root))?;
@@ -233,7 +233,7 @@ fn resolve_safe_path_internal(
         }
     };
 
-    let real_path = match fs::canonicalize(&resolved) {
+    let real_path = match dunce::canonicalize(&resolved) {
         Ok(rp) => rp,
         Err(e) if is_missing_path_error(&e) => {
             if let Some(sym_real) =
@@ -374,5 +374,17 @@ mod tests {
         assert_eq!(res["byteLength"].as_u64(), Some(6));
         let content = fs::read_to_string(dir.path().join("sub/out.svg")).expect("read");
         assert_eq!(content, "<svg/>");
+    }
+
+    /// Windows writes a real path as `\\?\C:\…`, which no agent and no list of files should show.
+    #[test]
+    fn a_real_path_is_written_as_a_person_writes_it() {
+        let dir = tempfile::tempdir().expect("tempdir");
+        let root = dir.path().to_string_lossy().into_owned();
+        fs::write(dir.path().join("there.fig"), "").expect("write");
+        for name in ["there.fig", "new.fig"] {
+            let found = resolve_safe_path(name, &root).expect("inside").real_path;
+            assert!(!found.to_string_lossy().starts_with(r"\\?\"), "{found:?}");
+        }
     }
 }

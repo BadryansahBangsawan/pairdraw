@@ -1579,6 +1579,7 @@ dependencies = [
  "dom-css-jsx-source",
  "dom-css-project",
  "dom-css-tailwind-jsx",
+ "dunce",
  "fig-kiwi",
  "fig-session",
  "getrandom 0.4.4",

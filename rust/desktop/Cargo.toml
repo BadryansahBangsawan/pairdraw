@@ -49,6 +49,7 @@ harness = false
 live = ["pairdraw-desktop-ui/live"]
 
 [dependencies]
+dunce = "1.0.5"
 sys-locale = "0.3"
 mimalloc = { version = "0.1.52", default-features = false }
 pairdraw-desktop-ui = { path = "../desktop-ui" }

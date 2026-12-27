@@ -86,9 +86,9 @@ pub fn read_stdin() -> Result<Vec<u8>, FsError> {
     Ok(bytes)
 }
 
-/// `realpath(path)` as an absolute path string.
+/// `realpath(path)` as an absolute path string, on Windows without the `\\?\` before it as in Node.
 pub fn realpath(path: &str) -> Option<String> {
-    std::fs::canonicalize(path)
+    dunce::canonicalize(path)
         .ok()
         .map(|p: PathBuf| p.to_string_lossy().into_owned())
 }

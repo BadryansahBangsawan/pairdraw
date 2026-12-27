@@ -88,6 +88,44 @@ fn an_import_writes_the_format_its_output_name_asks_for() {
 }
 
 #[test]
+fn a_pen_document_brings_the_files_beside_it() {
+    let dir = folder("beside");
+    std::fs::create_dir(dir.path().join("library")).expect("mkdir");
+    std::fs::copy(
+        dir.path().join("in.pen"),
+        dir.path().join("library/photo.png"),
+    )
+    .expect("copy");
+    std::fs::write(
+        dir.path().join("library/ui.pen"),
+        r##"{"version":"2.8","children":[{"type":"frame","id":"button","name":"Library button","reusable":true,"width":50,"height":20,"fill":"#00ff00"}]}"##,
+    )
+    .expect("write");
+    std::fs::write(
+        dir.path().join("in.pen"),
+        r##"{"version":"2.21","imports":{"ui":"./library/ui.pen","no":"./library/none.pen"},"children":[
+            {"type":"ref","id":"a","ref":"ui:button","x":0,"y":0},
+            {"type":"ref","id":"b","ref":"no:button","x":0,"y":30},
+            {"type":"rectangle","id":"p","x":0,"y":60,"width":9,"height":9,
+             "fill":{"type":"image","url":"./library/photo.png","mode":"fill"}},
+            {"type":"rectangle","id":"q","x":0,"y":90,"width":9,"height":9,
+             "fill":{"type":"image","url":"./library/gone.png","mode":"fill"}}]}"##,
+    )
+    .expect("write");
+    let output = pairdraw(dir.path(), &["tree", "in.pen"]);
+    done(&output);
+    let shown = String::from_utf8_lossy(&output.stdout);
+    assert!(shown.contains("Library button"), "{shown}");
+    let said = String::from_utf8_lossy(&output.stderr);
+    for missing in [
+        "the libraries it imports (./library/none.pen)",
+        "image files it cannot read (./library/gone.png)",
+    ] {
+        assert!(said.contains(missing), "{said}");
+    }
+}
+
+#[test]
 fn a_document_that_cannot_be_read_fails_with_the_reason() {
     let dir = folder("damaged");
     std::fs::create_dir(dir.path().join("folder")).expect("mkdir");

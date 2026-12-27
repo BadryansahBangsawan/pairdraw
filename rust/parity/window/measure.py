@@ -19,12 +19,12 @@ from pathlib import Path
 import psutil
 
 import scenes
-from app import ROOT, WINDOWS, App, Lost
+from app import MAC, ROOT, WINDOWS, App, Lost
 
-if not WINDOWS:
-    from desk_linux import screen_reader_on
-else:
+if WINDOWS:
     from desk_windows import set_screen
+elif not MAC:
+    from desk_linux import screen_reader_on
 
 FILES = {
     "small": ROOT / "tests/fixtures/circle-text.fig",
@@ -246,10 +246,10 @@ def main():
     asked.add_argument("--files", default=",".join(FILES))
     asked.add_argument("--limit-mb", type=int, default=8000)
     options = asked.parse_args()
-    if not WINDOWS:
-        screen_reader_on()
-    else:
+    if WINDOWS:
         print("screen:", set_screen(1600, 1000))
+    elif not MAC:
+        screen_reader_on()
     parts = options.only.split(",")
     failed = []
     jobs = []

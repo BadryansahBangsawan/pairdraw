@@ -2,11 +2,12 @@
 go through the system, controls are found by the names the app gives to screen readers, and the document is
 read through the app's own MCP server. Nothing in the app knows that it is being driven.
 
-`desk_linux.py` (X11) and `desk_windows.py` hold what each system needs; both offer the same `Desk`.
+`desk_linux.py` (X11), `desk_windows.py` and `desk_mac.py` hold what each system needs; all offer the same `Desk`.
 """
 
 import json
 import os
+import plistlib
 import socket
 import subprocess
 import sys
@@ -18,8 +19,11 @@ from pathlib import Path
 import psutil
 
 WINDOWS = sys.platform == "win32"
+MAC = sys.platform == "darwin"
 if WINDOWS:
     from desk_windows import Desk
+elif MAC:
+    from desk_mac import Desk, footprint
 else:
     from desk_linux import Desk
 
@@ -36,11 +40,21 @@ def free_port():
         return asked.getsockname()[1]
 
 
+def inside(program):
+    """The program itself; on macOS from the app or the folder it lies in."""
+    program = Path(program)
+    app = next(program.glob("*.app"), program) if MAC and program.suffix != ".app" else program
+    if app.suffix != ".app":
+        return app
+    about = plistlib.loads((app / "Contents/Info.plist").read_bytes())
+    return app / "Contents/MacOS" / about["CFBundleExecutable"]
+
+
 class App:
     """One run of the program with a home folder of its own."""
 
     def __init__(self, program, *files, home=None, size=(1280, 800), port=None, env=None, wait=90):
-        self.program = Path(program)
+        self.program = inside(program)
         self.home = Path(home or tempfile.mkdtemp(prefix="pdwin-"))
         self.home.mkdir(parents=True, exist_ok=True)
         self.port = port = port or free_port()
@@ -58,7 +72,7 @@ class App:
             own["USERPROFILE"] = str(self.home)
         own.update(env or {})
         self.env = own
-        arguments = [str(program), "--size", f"{size[0]}x{size[1]}", *map(str, files)]
+        arguments = [str(self.program), "--size", f"{size[0]}x{size[1]}", *map(str, files)]
         self.started = time.perf_counter()
         with open(self.said, "ab") as said:
             self.process = subprocess.Popen(arguments, stdout=said, stderr=said, env=own, cwd=self.home)
@@ -171,6 +185,8 @@ class App:
         """The most that was in use since the start, as the system kept it."""
         if WINDOWS:
             return self.proc.memory_info().peak_wset / 1e6
+        if MAC:
+            return footprint(self.process.pid)[1] / 1e6
         status = Path(f"/proc/{self.process.pid}/status").read_text()
         return int(status.split("VmHWM:")[1].split()[0]) * 1024 / 1e6
 
@@ -178,7 +194,9 @@ class App:
         return self.proc.memory_info().rss / 1e6
 
     def private_mb(self):
-        """What the app alone holds: private bytes on Windows, the proportional share on Linux."""
+        """What the app alone holds: private bytes on Windows, the footprint on macOS, the proportional share on Linux."""
+        if MAC:
+            return footprint(self.process.pid)[0] / 1e6
         return (self.proc.memory_info().private if WINDOWS else self.proc.memory_full_info().pss) / 1e6
 
     def processor(self, seconds):

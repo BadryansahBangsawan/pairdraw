@@ -223,12 +223,15 @@ jobs:
           ditto -x -k "$RUNNER_TEMP"/package/*.zip "$RUNNER_TEMP/unpacked"
           sysctl -n machdep.cpu.brand_string hw.ncpu hw.memsize
           sw_vers
+          python3 -m venv "$RUNNER_TEMP/python"
+          "$RUNNER_TEMP/python/bin/pip" install -q psutil numpy pillow \
+            pyobjc-framework-Quartz pyobjc-framework-ScreenCaptureKit pyobjc-framework-ApplicationServices
 
       - name: ${{ matrix.check.name }}
         working-directory: rust/parity/window
         run: |
           mkdir -p "$RUNNER_TEMP/said"
-          SAID="$RUNNER_TEMP/said" SHOW=1 python3 ${{ matrix.check.run }} "$RUNNER_TEMP/unpacked"
+          SAID="$RUNNER_TEMP/said" SHOW=1 "$RUNNER_TEMP/python/bin/python" ${{ matrix.check.run }} "$RUNNER_TEMP/unpacked"
 
       - uses: actions/upload-artifact@v7
         if: ${{ !cancelled() }}

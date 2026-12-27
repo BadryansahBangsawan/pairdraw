@@ -7,6 +7,7 @@
 //! formula and text/effect style tokens included. `info` counts the reader diagnostics the driver
 //! registered for the graph (`registerReaderSession`), so a graph built by ops reports none.
 
+use core_font_readiness::FontStatusSource;
 use js_json::{Json, number_to_string};
 use scene_graph::scene::Graph;
 use scene_graph::scene::variables::VarValue;
@@ -22,6 +23,9 @@ pub struct Args {
     pub text: Vec<(&'static str, JsString)>,
     pub nums: Vec<(&'static str, f64)>,
     pub flags: Vec<(&'static str, bool)>,
+    /// The ids and page names given as another type, which equal no layer's, with their
+    /// truthiness; `text` holds `String(value)` for the message.
+    pub untyped: Vec<(&'static str, bool)>,
 }
 
 impl Args {
@@ -34,9 +38,20 @@ impl Args {
     fn flag(&self, key: &str) -> Option<bool> {
         self.flags.iter().find(|(k, _)| *k == key).map(|(_, v)| *v)
     }
+    fn untyped(&self, key: &str) -> Option<bool> {
+        self.untyped
+            .iter()
+            .find(|(k, _)| *k == key)
+            .map(|(_, v)| *v)
+    }
     /// A text argument as JS truthiness reads it: absent and `""` are both falsy.
     fn truthy_text(&self, key: &str) -> Option<&JsString> {
-        self.text(key).filter(|t| !t.0.is_empty())
+        self.text(key)
+            .filter(|t| self.untyped(key).unwrap_or(!t.0.is_empty()))
+    }
+    /// `value === args[key]` for a string value.
+    fn equals(&self, key: &str, value: &JsString) -> bool {
+        self.untyped(key).is_none() && self.text(key) == Some(value)
     }
 }
 
@@ -174,13 +189,16 @@ fn page_id(page: &SceneNode) -> JsString {
 /// `pickedPages(graph, args, fallback)`.
 fn picked<'a>(g: &'a Graph, args: &Args, fallback: Vec<&'a SceneNode>) -> Vec<&'a SceneNode> {
     let pages = pages_of(g);
-    if let Some(id) = args.truthy_text("page_id") {
-        return pages.into_iter().filter(|p| page_id(p) == *id).collect();
-    }
-    if let Some(name) = args.truthy_text("page") {
+    if args.truthy_text("page_id").is_some() {
         return pages
             .into_iter()
-            .filter(|p| page_name(p) == *name)
+            .filter(|p| args.equals("page_id", &page_id(p)))
+            .collect();
+    }
+    if args.truthy_text("page").is_some() {
+        return pages
+            .into_iter()
+            .filter(|p| args.equals("page", &page_name(p)))
             .take(1)
             .collect();
     }
@@ -259,7 +277,11 @@ fn info(g: &Graph) -> R<V> {
                 true
             });
         }
-        put(&mut page_counts, page_name(page).0, count(total - before));
+        // Assigning a number to `pageCounts.__proto__` keeps nothing.
+        let name = page_name(page).0;
+        if name != units("__proto__") {
+            put(&mut page_counts, name, count(total - before));
+        }
     }
     fonts.sort();
     Ok(object(vec![
@@ -543,12 +565,22 @@ fn from_out(value: js_out::V) -> V {
     }
 }
 
-fn font_status(g: &Graph) -> R<V> {
+/// The pages `font-status` reads, or the root of a document without pages.
+fn font_roots(g: &Graph) -> Vec<JsString> {
     let mut ids: Vec<JsString> = g.get_pages(false);
     if ids.is_empty() {
         ids.push(g.root_id().clone());
     }
-    core_font_readiness::font_readiness(g, &ids).map(from_out)
+    ids
+}
+
+fn font_status(g: &Graph) -> R<V> {
+    core_font_readiness::font_readiness(g, &font_roots(g)).map(from_out)
+}
+
+/// `font-status` as an app with a live font manager answers it, once it loaded the faces.
+pub fn font_status_with(g: &Graph, fonts: &dyn FontStatusSource) -> R<V> {
+    core_font_readiness::font_readiness_with(g, &font_roots(g), fonts).map(from_out)
 }
 
 fn count_descendants(g: &Graph, id: &JsString) -> usize {
@@ -738,7 +770,8 @@ const ELLIPSIS: u16 = 0x2026;
 
 fn node(g: &Graph, args: &Args) -> V {
     let id = args.text("id");
-    let Some(node) = id.and_then(|id| g.node(id)) else {
+    let known = id.filter(|_| args.untyped("id").is_none());
+    let Some(node) = known.and_then(|id| g.node(id)) else {
         let label = id.map_or_else(|| units("undefined"), |t| t.0.clone());
         return object(vec![(
             "error",
@@ -1433,17 +1466,15 @@ fn query_command(g: &Graph, args: &Args) -> R<V> {
         .map(|text| String::from_utf16_lossy(&text.0))
         .unwrap_or_default();
     let limit = args.num("limit").unwrap_or(1000.0);
-    // `pageId` takes precedence over `page`; both narrow the search to those pages' names.
-    let page_name: Vec<u16> = match (args.truthy_text("page_id"), args.truthy_text("page")) {
-        (Some(id), _) => match g.node(id).and_then(|node| node.name.value()) {
-            Some(name) => name.0.clone(),
-            // The page is gone: `queryByXPath` finds no page and returns nothing.
-            None => return Ok(V::Arr(Vec::new())),
-        },
-        (None, Some(name)) => name.0.clone(),
-        (None, None) => Vec::new(),
-    };
-    let ids = match crate::e10::query_ids(g, &selector, &page_name, limit) {
+    // `pageId` takes precedence over `page`; a name keeps every page that has it.
+    let mut pages = pages_of(g);
+    if args.truthy_text("page_id").is_some() {
+        pages.retain(|page| args.equals("page_id", &page_id(page)));
+    } else if args.truthy_text("page").is_some() {
+        pages.retain(|page| args.equals("page", &page_name(page)));
+    }
+    let pages: Vec<JsString> = pages.into_iter().map(page_id).collect();
+    let ids = match crate::e10::query_ids(g, &selector, &pages, limit) {
         Ok(ids) => ids,
         Err(message) => {
             let mut text = units("XPath error: ");

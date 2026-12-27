@@ -567,7 +567,8 @@ with the fixes:
   `vector-network-rs` are now thin layers), `kiwi` (the Kiwi decoder: binary schemas, compiled message decoding, `decodeWhole`), `jsdiff` (jsdiff 8.0.4: line diffs and unified patches for `jsxPatch`), `sg-shaders` (the shader paint schemas and the pure model
   helpers `fig-images-rs`, `sg-shaders-rs` and `design-jsx-paints-rs` share), `sg-variable-ops`
   (the S3 driver ops, chained by later slice drivers), `sg-instance-ops` (the S4 and S6 driver
-  ops, chained the same way), `fig-image-walk` (the image-reference walk of `fig-images-rs`),
+  ops, chained the same way), `core-rpc` (the read commands of `/rpc` on JSON arguments and answers, over
+  `core-editor`'s; `tests/record.ts` records the TS answers its test replays), `fig-image-walk` (the image-reference walk of `fig-images-rs`),
   `sg-order-keys` (the order-key code of `order-keys-rs`), `drawio-read` (the reader of
   `read-rs`), `fig-paint` (the paint conversion of `fig-paint-rs`), `fig-vector` (the vector code
   of `fig-vector-rs`), `core-tool-color` (`parseToolColor` and

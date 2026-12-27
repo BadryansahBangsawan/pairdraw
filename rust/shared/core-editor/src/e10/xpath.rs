@@ -595,8 +595,9 @@ fn evaluate(tree: &Tree<'_>, selector: &str, expr: &Expr) -> Q<Vec<Node>> {
     tree.sort(nodes)
 }
 
-fn query(graph: &Graph, selector: &str, page_name: &[u16], limit: f64) -> Q<Vec<JsString>> {
-    let pages: Vec<JsString> = graph
+/// The pages named `page_name`, or every page for an empty name.
+fn pages_named(graph: &Graph, page_name: &[u16]) -> Vec<JsString> {
+    graph
         .get_pages(false)
         .into_iter()
         .filter(|id| {
@@ -605,7 +606,10 @@ fn query(graph: &Graph, selector: &str, page_name: &[u16], limit: f64) -> Q<Vec<
                     .node(id)
                     .is_some_and(|n| n.name.value().is_some_and(|name| name.0 == page_name))
         })
-        .collect();
+        .collect()
+}
+
+fn query(graph: &Graph, selector: &str, pages: &[JsString], limit: f64) -> Q<Vec<JsString>> {
     if pages.is_empty() {
         return Ok(Vec::new());
     }
@@ -617,7 +621,7 @@ fn query(graph: &Graph, selector: &str, page_name: &[u16], limit: f64) -> Q<Vec<
     }
     let expr = parse(selector)?;
     let mut results: Vec<JsString> = Vec::new();
-    for page in &pages {
+    for page in pages {
         let tree = Tree::new(graph, page);
         for node in evaluate(&tree, selector, &expr)? {
             if results.len() as f64 >= limit {
@@ -644,14 +648,15 @@ fn query(graph: &Graph, selector: &str, page_name: &[u16], limit: f64) -> Q<Vec<
     Ok(results)
 }
 
-/// The evaluator for the RPC's `query` command: node ids, or the error text the app would throw.
+/// The evaluator for the RPC's `query` command over `pages`: node ids, or the error text the app
+/// would throw.
 pub(crate) fn query_ids(
     g: &Graph,
     selector: &str,
-    page_name: &[u16],
+    pages: &[JsString],
     limit: f64,
 ) -> Result<Vec<JsString>, String> {
-    query(g, selector, page_name, limit).map_err(|failure| match failure {
+    query(g, selector, pages, limit).map_err(|failure| match failure {
         Failure::Query(message) | Failure::Other(message) => message,
         // Unreachable: every `parser::parse` caller maps `Failure::Syntax` to fontoxpath's text.
         Failure::Syntax => "XPath syntax was not reported by the parser (internal)".to_owned(),
@@ -671,7 +676,8 @@ pub fn query_nodes(host: &mut Host<'_>, input: &JsValue) -> R<V> {
     };
     host.fresh()?;
     let wanted = page.clone().unwrap_or(current_name);
-    let found = query(host.g, &String::from_utf16_lossy(&selector), &wanted, limit);
+    let pages = pages_named(host.g, &wanted);
+    let found = query(host.g, &String::from_utf16_lossy(&selector), &pages, limit);
     match found {
         Ok(ids) => {
             let mut nodes = Vec::new();

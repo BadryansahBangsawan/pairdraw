@@ -408,6 +408,15 @@ pub fn reset_script_state() {
     READER_DIAGNOSTICS.with(|d| d.borrow_mut().take());
 }
 
+/// Runs `read` with `diagnostics` as the reader diagnostics `info` counts: the entries TS keeps
+/// for the graph (`readerDiagnostics`), `{ kind, diagnostic }` each.
+pub fn with_reader_diagnostics<T>(diagnostics: Vec<Json>, read: impl FnOnce() -> T) -> T {
+    let before = READER_DIAGNOSTICS.with(|d| d.borrow_mut().replace(diagnostics));
+    let result = read();
+    READER_DIAGNOSTICS.with(|d| *d.borrow_mut() = before);
+    result
+}
+
 /// The reader diagnostics registered for this script, in order (`readerDiagnostics` order).
 pub(crate) fn registered_reader_diagnostics() -> Vec<Json> {
     READER_DIAGNOSTICS.with(|d| d.borrow().clone().unwrap_or_default())

@@ -47,14 +47,19 @@ fn resolve_target(path: &Path) -> io::Result<PathBuf> {
     }
 }
 
+/// The longest part of the target's name a temp name carries. File systems stop at 255 bytes (or
+/// UTF-16 units), and the name gets a process id, a number and an ending as well.
+const TEMP_NAME_BYTES: usize = 180;
+
 fn temporary_path(target: &Path) -> io::Result<PathBuf> {
     let name = target
         .file_name()
         .ok_or_else(|| io::Error::new(ErrorKind::InvalidInput, "The file has no name."))?;
     let seq = TEMP_SEQ.fetch_add(1, Ordering::Relaxed);
+    let name = name.to_string_lossy();
     let temp = format!(
         ".{}.{}.{}.tmp",
-        name.to_string_lossy(),
+        &name[..name.floor_char_boundary(TEMP_NAME_BYTES)],
         std::process::id(),
         seq
     );
@@ -441,6 +446,22 @@ mod tests {
         assert!(error.to_string().contains("read-only"), "{error}");
         assert_eq!(fs::read(&path).unwrap(), b"ORIGINAL");
         assert_eq!(entry_names(&scratch.0), ["design.fig"]);
+    }
+
+    #[test]
+    fn a_name_as_long_as_the_file_system_allows_is_written() {
+        let scratch = Scratch::new();
+        for name in [
+            format!("{}.pen", "n".repeat(251)),
+            format!("{}.pen", "\u{8a2d}".repeat(83)),
+        ] {
+            let path = scratch.0.join(&name);
+            fs::write(&path, b"ORIGINAL").unwrap();
+
+            commit(&path, &scratch.roots(), |file| file.write_all(b"NEXT")).unwrap();
+
+            assert_eq!(fs::read(&path).unwrap(), b"NEXT");
+        }
     }
 
     #[test]

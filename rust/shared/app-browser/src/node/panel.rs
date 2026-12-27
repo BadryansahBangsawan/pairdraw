@@ -122,10 +122,31 @@ pub fn open_browser_node_page(
 /// `new Intl.DateTimeFormat(undefined, {year:'numeric', month:'short', day:'numeric',
 /// hour:'2-digit', minute:'2-digit', hourCycle:'h23'}).format(new Date(iso))`.
 pub fn browser_node_refreshed_time(iso: &str) -> String {
+    refreshed_time_of(iso, default_locale())
+}
+
+/// [`browser_node_refreshed_time`] as `language` writes it. An app opened from the Dock or the
+/// Start menu has no language in its environment; its caller asks the system.
+pub fn browser_node_refreshed_time_in(iso: &str, language: &str) -> String {
+    refreshed_time_of(
+        iso,
+        locale_of(language)
+            .or_else(|| locale_of("en-US"))
+            .unwrap_or(Locale::UNKNOWN),
+    )
+}
+
+fn refreshed_time_of(iso: &str, locale: Locale) -> String {
     let Some(instant) = parse_js_date(iso) else {
         return iso.to_owned();
     };
-    format_refreshed(instant)
+    format_refreshed(instant, locale)
+}
+
+/// The locale of `id_ID.UTF-8` or `id-ID`.
+fn locale_of(name: &str) -> Option<Locale> {
+    let base = name.split(['.', '@']).next().unwrap_or(name);
+    Locale::try_from_str(&base.replace('_', "-")).ok()
 }
 
 /// The default locale the environment names, as `Intl.DateTimeFormat` resolves `undefined`.
@@ -138,16 +159,14 @@ fn default_locale() -> Locale {
         if value.is_empty() || value == "C" || value == "POSIX" {
             continue;
         }
-        let base = value.split(['.', '@']).next().unwrap_or(value);
-        let tag = base.replace('_', "-");
-        if let Ok(locale) = Locale::try_from_str(&tag) {
+        if let Some(locale) = locale_of(value) {
             return locale;
         }
     }
     Locale::UNKNOWN
 }
 
-fn format_refreshed(instant: NaiveDateTime) -> String {
+fn format_refreshed(instant: NaiveDateTime, locale: Locale) -> String {
     let utc = instant.and_utc();
     let offset = Local
         .offset_from_utc_datetime(&instant)
@@ -177,7 +196,6 @@ fn format_refreshed(instant: NaiveDateTime) -> String {
     };
     let utc_ms = local_naive.and_utc().timestamp_millis();
     let zoned = ZonedDateTime::from_epoch_milliseconds_and_utc_offset(utc_ms, utc_offset);
-    let locale = default_locale();
     let mut preferences: DateTimeFormatterPreferences = locale.into();
     preferences.hour_cycle = Some(HourCycle::H23);
     let Ok(formatter) = DateTimeFormatter::try_new(
@@ -349,6 +367,14 @@ mod tests {
     #[test]
     fn invalid_instants_stay_as_written() {
         assert_eq!(browser_node_refreshed_time("not-a-date"), "not-a-date");
+    }
+
+    #[test]
+    fn an_instant_reads_as_its_language_writes_it() {
+        // Noon, so that the day is the same almost everywhere.
+        let day = |language| browser_node_refreshed_time_in("2026-11-13T12:00:00.000Z", language);
+        assert!(day("en-US").starts_with("Nov 1"), "{}", day("en-US"));
+        assert!(day("id_ID.UTF-8").contains(" Nov 2026"), "{}", day("id"));
     }
 
     #[test]

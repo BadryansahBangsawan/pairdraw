@@ -14,7 +14,7 @@ use app_browser::node::failure::{
     code as failure_code,
 };
 use app_browser::node::panel::{
-    browser_node_refreshed_time, open_browser_node_page, save_browser_node_address,
+    browser_node_refreshed_time_in, open_browser_node_page, save_browser_node_address,
     save_browser_node_preset,
 };
 use app_browser::node::session::BrowserNodeOutcome;
@@ -753,7 +753,8 @@ impl Shell {
                 u7.set_node_url(SharedString::from(record.url));
                 u7.set_node_preset_index(device_index(&record.preset));
                 u7.set_node_preset_label(SharedString::from(device_label(&record.preset)));
-                let time = browser_node_refreshed_time(&record.refreshed_at);
+                let language = sys_locale::get_locale().unwrap_or_else(|| "en-US".to_owned());
+                let time = browser_node_refreshed_time_in(&record.refreshed_at, &language);
                 u7.set_node_refreshed_label(SharedString::from(fill_slots(
                     tr("browser", "snapshotRefreshed", "Last refreshed {time}"),
                     &[("time", &time)],

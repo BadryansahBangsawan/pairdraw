@@ -248,3 +248,72 @@ then has to be started again from the page of the run.
   The built-in browser and page import need WebView2, which Windows 11 has.
 - **Not signed.** SmartScreen will warn at the first start ("More info", "Run anyway"). Only a person can see that, and
   how the icon looks in Explorer and in the taskbar.
+
+## 6. Tested, measured, repaired
+
+`rust/parity/window` drives the packaged app from outside, with real mouse and keyboard events of the system, and reads
+the screen, the accessibility tree and the app's MCP server. The workflow "Native app in its window" installs the
+packages the main workflow built on a clean runner and runs what `plan.json` there names.
+
+### The baseline, before any repair
+
+Packages of commit `2aeccd8f`, optimized as shipped, five runs each
+([run 52070997793](https://github.com/badryansahbangsawan/pairdraw/actions/runs/52070997793)). **Both machines draw
+with the processor, not with a graphics card. These numbers compare one build with the next; they are not the speed a
+person sees.**
+
+- Linux: GitHub runner, Ubuntu 24.04, AMD EPYC 7763, 4 processors, 16 GB, Mesa lavapipe and llvmpipe. The package is
+  49,820 KB, installed 224,580 KB.
+- Windows: GitHub runner, Server 2025 (10.0.26100), AMD EPYC 9V74, 4 processors, 16 GB, Microsoft Hyper-V Video
+  10.0.26100.1150, Direct3D drawn by WARP. The package is 77,257 KB, unpacked 243,288 KB.
+
+Start on Linux: first picture after 4,086 ms (worst 5,921), usable after 4,163 ms (worst 6,036). About 60 % of that is
+Mesa's software driver compiling shaders with an empty cache.
+
+| Median / worst | Linux | Windows |
+| --- | --- | --- |
+| idle: processor, % of a core | 0.0 / 0.0 | 0.0 / 0.2 |
+| idle: memory of its own, MB | 463 / 469 | 276 / 278 |
+| idle: memory in use, MB | 494 / 500 | 227 / 229 |
+| small: first page visible after a start with it, ms | 6,480 / 6,706 | 1,058 / 1,080 |
+| small: memory of its own when open, MB | 540 / 541 | 318 / 319 |
+| small: saved, ms | 56.4 / 56.5 | 48.0 / 48.6 |
+| small: first layer as PNG, ms | 135 / 137 | 196 / 418 |
+| small: first layer as SVG, ms | 801 / 824 | 409 / 868 |
+| small: first layer as PDF, ms | 738 / 915 | 1,833 / 2,081 |
+| gold-preview: first page visible after a start with it, ms | 13,446 / 13,715 | 5,456 / 5,736 |
+| gold-preview: memory of its own when open, MB | 1,387 / 1,387 | 807 / 810 |
+| gold-preview: saved, ms | 178 / 184 | 183 / 185 |
+| gold-preview: first layer as PNG, ms | 421 / 434 | 761 / 804 |
+| gold-preview: first layer as SVG, ms | 892 / 906 | 210 / 299 |
+| gold-preview: first layer as PDF, ms | 1,391 / 1,439 | 2,844 / 2,877 |
+| material3: first page visible after a start with it, ms | 27,318 / 27,585 | 18,918 / 19,577 |
+| material3: memory of its own when open, MB | 7,265 / 7,294 | 4,352 / 4,358 |
+| material3: saved, ms | 2,138 / 2,213 | 2,516 / 3,689 |
+| material3: first layer as PNG, ms | 408 / 456 | 764 / 1,253 |
+| material3: first layer as SVG, ms | 1,024 / 1,122 | 572 / 2,087 |
+| nuxtui: most memory in use, MB | 8,015 / 8,015 | 8,010 / 8,010 |
+
+Linux, ms between two pictures (typing: from the key to the picture), median / worst run:
+
+| | pictures a second | p50 | p95 | p99 | longest |
+| --- | --- | --- | --- | --- | --- |
+| 100 layers, pan | 31.3 / 31.0 | 32.0 / 32.0 | 34.9 / 37.1 | 38.0 / 40.2 | 38.0 / 40.2 |
+| 100 layers, zoom | 20.7 / 20.7 | 47.8 / 48.0 | 60.0 / 62.5 | 75.5 / 77.4 | 75.5 / 77.4 |
+| 100 layers, drag | 30.0 / 28.7 | 33.3 / 35.1 | 37.9 / 38.8 | 72.6 / 79.7 | 72.6 / 79.7 |
+| 100 layers, resize | 19.3 / 19.0 | 52.0 / 53.0 | 56.0 / 56.3 | 78.3 / 85.0 | 78.3 / 85.0 |
+| 1,000 layers, pan | 27.3 / 25.3 | 33.0 / 34.2 | 66.7 / 83.6 | 96.6 / 100 | 96.6 / 100 |
+| 1,000 layers, zoom | 20.7 / 20.3 | 47.6 / 48.0 | 57.1 / 58.0 | 79.4 / 91.8 | 79.4 / 91.8 |
+| 1,000 layers, drag | 21.3 / 19.3 | 45.8 / 51.1 | 50.9 / 54.3 | 79.3 / 83.6 | 79.3 / 83.6 |
+| 1,000 layers, resize | 14.3 / 13.7 | 63.9 / 67.2 | 69.9 / 71.1 | 312 / 329 | 312 / 329 |
+| 1,000 layers, typing | — | 24.0 / 24.1 | 25.4 / 25.6 | 28.3 / 28.9 | 45.8 / 138 |
+| 10,000 layers, pan | 0.0 / 0.0 | 15,204 / 15,378 | 15,204 / 15,378 | 15,204 / 15,378 | 15,204 / 15,378 |
+| 10,000 layers, zoom | 0.0 / 0.0 | 10,360 / 10,478 | 10,360 / 10,478 | 10,360 / 10,478 | 10,360 / 10,478 |
+| 10,000 layers, drag | 4.7 / 4.3 | 222 / 226 | 259 / 262 | 259 / 262 | 259 / 262 |
+| 10,000 layers, resize | 4.3 / 4.3 | 221 / 232 | 231 / 242 | 231 / 242 | 231 / 242 |
+| 10,000 layers, typing | — | 31.8 / 32.7 | 944 / 995 | 1,424 / 1,475 | 1,544 / 1,595 |
+| 100 layers, typing | — | 22.7 / 22.9 | 24.0 / 24.3 | 25.3 / 26.9 | 27.0 / 27.2 |
+
+`material3.fig` as PDF takes longer than the 20 seconds the MCP server allows, on both systems. `nuxtui.fig` was stopped
+at a limit of 8,000 MB after about 10 seconds, before a page was visible. In one of five runs with 100 and with 10,000
+layers on Linux the app was still busy after 60 seconds.

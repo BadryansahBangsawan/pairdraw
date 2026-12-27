@@ -45,6 +45,7 @@ const ACTION_GROUPS: [(&str, &str, &[&str]); 7] = [
             "history",
             "import",
             "lint",
+            "notes",
             "page",
             "render",
             "reparent_node",
@@ -97,6 +98,18 @@ fn action_label(name: &str) -> String {
     letters.next().map_or_else(String::new, |first| {
         first.to_uppercase().collect::<String>() + letters.as_str()
     })
+}
+
+/// What the page calls an action and says of it. The notes are a part of the app with words of its
+/// own; the other actions are told as the assistant is told.
+fn action_words(tool: &ToolDescriptor) -> (String, String) {
+    if tool.name == "notes" {
+        return (native("notes").to_owned(), native("actionNotes").to_owned());
+    }
+    (
+        action_label(&tool.name),
+        action_detail(&tool.description).to_owned(),
+    )
 }
 
 /// The first sentence of what the assistant is told about the action.
@@ -353,7 +366,7 @@ impl Shell {
             let whole = label.to_lowercase().contains(&query);
             let found: Vec<&&ToolDescriptor> = members
                 .iter()
-                .filter(|tool| whole || action_label(&tool.name).to_lowercase().contains(&query))
+                .filter(|tool| whole || action_words(tool).0.to_lowercase().contains(&query))
                 .collect();
             if found.is_empty() {
                 continue;
@@ -372,15 +385,13 @@ impl Shell {
                 ..row(id, kind::ACTIONS, "", label)
             });
             if open {
-                rows.extend(found.into_iter().map(|tool| SettingsRowData {
-                    detail: action_detail(&tool.description).into(),
-                    on: !disabled.contains(&tool.name),
-                    ..row(
-                        &format!("tool.{}", tool.name),
-                        kind::ACTION,
-                        "",
-                        &action_label(&tool.name),
-                    )
+                rows.extend(found.into_iter().map(|tool| {
+                    let (label, detail) = action_words(tool);
+                    SettingsRowData {
+                        detail: detail.into(),
+                        on: !disabled.contains(&tool.name),
+                        ..row(&format!("tool.{}", tool.name), kind::ACTION, "", &label)
+                    }
                 }));
             }
         }

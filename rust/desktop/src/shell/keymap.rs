@@ -7,7 +7,7 @@ use std::rc::Rc;
 use slint::{ComponentHandle as _, Model as _, ModelRc, SharedString, VecModel};
 use ui_commands::{
     KeyCombo, KeyEvent, KeyMap, KeyPlace, KeyRefusal, MenuLabels as _, ShortcutPlatform,
-    ShortcutSheetEntry, format_shortcut, key_commands, normalize_shortcut_token,
+    ShortcutSheetEntry, key_commands, normalize_shortcut_token, shown_shortcut,
 };
 
 use super::alert::{Question, QuestionKind};
@@ -104,7 +104,7 @@ pub(super) fn in_system_words(keys: &str, platform: ShortcutPlatform) -> String 
         return normalize_shortcut_token(keys);
     }
     token.push_str(rest);
-    format_shortcut(Some(&token), platform).unwrap_or_default()
+    shown_shortcut(Some(&token), platform).unwrap_or_default()
 }
 
 /// `text` with its keys as this system shows them, from how a Mac does: `Duplicate ⌘D` is `Duplicate Ctrl+D` here. The
@@ -398,7 +398,7 @@ fn fixed_rows() -> Vec<Row> {
             .split(", ")
             .map(|keys| {
                 keys.split('+')
-                    .filter_map(|key| format_shortcut(Some(key), platform))
+                    .filter_map(|key| shown_shortcut(Some(key), platform))
                     .map(|key| in_words(&key))
                     .collect()
             })

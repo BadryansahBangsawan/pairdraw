@@ -9,22 +9,22 @@ Zmienne przechowują tokeny projektu przeznaczone do ponownego użycia: kolory, 
 
 ## Otwieranie okna zmiennych
 
-Otwórz je z **Widok → Zmienne…**, wyszukując „Zmienne” w palecie poleceń albo, gdy żaden obiekt nie jest zaznaczony, z sekcji „Zmienne” na karcie „Design”. Przycisk **Rozwiń** w rogu okna daje mu większą część okna aplikacji.
+Otwórz je z **Widok → Zmienne…**, z karty **Zmienne** w lewym panelu, wyszukując „Zmienne” skrótem <kbd>⌘</kbd><kbd>K</kbd> (<kbd>Ctrl</kbd> + <kbd>K</kbd>) albo, gdy żadna warstwa nie jest zaznaczona, z sekcji **Zmienne** w panelu właściwości. Menu **⋯** (**Więcej o zmiennych**) zawiera **Rozwiń**, które daje oknu większą część okna aplikacji.
 
-Okno wyświetla po lewej zmienne aktywnej kolekcji, po prawej umożliwia edycję zaznaczonej zmiennej lub kolekcji, a poniżej pokazuje arkusz stylów, który z nich powstaje. W wąskim oknie lub na telefonie pokazuje jeden tryb naraz, a zmienna, ustawienia kolekcji albo arkusz stylów otwierają się nad listą z przyciskiem powrotu.
+Okno wymienia zmienne aktywnej kolekcji. Włącz **Szczegóły** w menu **⋯**, aby po prawej edytować zaznaczoną zmienną lub kolekcję, a poniżej widzieć arkusz stylów, który z nich powstaje. W wąskim oknie pokazuje jeden tryb naraz.
 
 ## Kolekcje
 
-Zmienne są łączone w kolekcje. W szerokim oknie są wypisane na pasku bocznym wraz z liczbą zmiennych w każdej; w węższym są kartami, a na telefonie menu.
+Zmienne są łączone w kolekcje. W szerokim oknie są wypisane na pasku bocznym wraz z liczbą zmiennych w każdej; w węższym znikają z paska bocznego.
 
 - **Przejście do kolekcji:** kliknij ją na pasku bocznym lub jej kartę
-- **Tworzenie kolekcji:** kliknij **+** obok **Kolekcje** albo przycisk z folderem na pasku narzędzi (**Utwórz kolekcję**)
-- **Zmiana nazwy lub usuwanie:** gdy żadna zmienna nie jest zaznaczona, prawa strona edytuje kolekcję: zmień jej nazwę albo usuń ją z menu **⋯** obok nazwy (**Usuń kolekcję**)
+- **Tworzenie kolekcji:** kliknij **+** obok **Kolekcje**
+- **Zmiana nazwy lub usuwanie:** gdy żadna zmienna nie jest zaznaczona, prawa strona edytuje kolekcję: zmień jej nazwę albo usuń ją z menu **⋯** obok nazwy
 - **Atrybut przełączania:** atrybut, który włącza tryby przełączane ręcznie, domyślnie `data-theme` dla kolekcji o nazwie Theme; wpisz inną nazwę, np. `data-color-scheme`, aby dopasować go do istniejącego kodu
 
 ## Tryby
 
-Każda kolekcja może zawierać kilka trybów (na przykład Light i Dark). Tryby są wyświetlane na liście jako kolumny wartości, a zmienna ma wartość dla każdego trybu. Zarządza się nimi w sekcji **Ustawienia kolekcji**:
+Każda kolekcja może zawierać kilka trybów (na przykład Light i Dark). Tryby są wyświetlane na liście jako kolumny wartości, a zmienna ma wartość dla każdego trybu. Zarządza się nimi w ustawieniach kolekcji:
 
 - **Dodawanie trybu:** kliknij **+** obok pozycji **Tryby**
 - **Zmiana nazwy:** edytuj nazwę trybu
@@ -42,7 +42,7 @@ Tryb domyślny jest **Zawsze włączony** i trafia do `:root`. Każdy inny tryb 
 | **kontener jest węższy niż** / **kontener jest szerszy niż** szerokość | `@container (max-width: 640px)` / `min-width` |
 | **Własny CSS** | dowolny selektor albo zapytanie `@media`, `@supports` lub `@container` |
 
-Na płótnie warstwa pokazuje tryb, gdy ustawisz ją na ten tryb, niezależnie od warunku. W wyeksportowanym kodzie tryb przełączany ręcznie włącza się przez dodanie jego atrybutu do elementu, więc warstwy ustawione na ten tryb są eksportowane z tym atrybutem. Warstwy ustawione na tryb z dowolnym innym warunkiem, także z własnymi selektorami, są eksportowane z wartościami dosłownymi zamiast tokenów, ponieważ o tym, kiedy tryb obowiązuje, decyduje arkusz stylów, a nie warstwa.
+Na obszarze roboczym warstwa pokazuje tryb, gdy ustawisz ją na ten tryb, niezależnie od warunku. W wyeksportowanym kodzie tryb przełączany ręcznie włącza się przez dodanie jego atrybutu do elementu, więc warstwy ustawione na ten tryb są eksportowane z tym atrybutem. Warstwy ustawione na tryb z dowolnym innym warunkiem, także z własnymi selektorami, są eksportowane z wartościami dosłownymi zamiast tokenów, ponieważ o tym, kiedy tryb obowiązuje, decyduje arkusz stylów, a nie warstwa.
 
 ## Praca ze zmiennymi
 
@@ -65,46 +65,44 @@ Zmienne są grupowane według folderów w ich nazwach (`Brand/Primary` jest wido
 
 - **Tworzenie zmiennej:** kliknij **Utwórz zmienną** (lub **+**) i wybierz typ; nowa zmienna otworzy się do edycji
 - **Zaznaczanie:** kliknij wiersz albo poruszaj się strzałkami i naciśnij Enter. Kliknięcie z Shift zaznacza zakres, a kliknięcie z Cmd (Ctrl w Windows i Linuksie) dodaje wiersz lub usuwa go z zaznaczenia
-- **Filtrowanie:** wpisz tekst w pasku wyszukiwania, aby filtrować według nazwy, nazwy CSS, opisu lub wartości, np. `--color-brand`, koloru szesnastkowego albo zmiennej, na którą wskazuje alias, z tolerancją literówek jak w palecie poleceń; kliknij grupę na pasku bocznym, aby pokazać tylko ją i grupy w niej zawarte, albo użyj przycisku filtra (**Filtruj według typu**), aby pokazać tylko niektóre typy
+- **Filtrowanie:** wpisz tekst w pasku wyszukiwania, aby filtrować według nazwy, nazwy CSS, opisu lub wartości, np. `--color-brand`, koloru szesnastkowego albo zmiennej, na którą wskazuje alias, z tolerancją literówek jak w palecie poleceń; kliknij grupę na pasku bocznym, aby pokazać tylko ją i grupy w niej zawarte, albo użyj **Filtruj według typu** w menu **⋯**, aby pokazać tylko niektóre typy
 - **Zmiana nazwy lub edycja w miejscu:** kliknij dwukrotnie nazwę albo wartość liczbową lub tekstową na liście
 - **Prawy przycisk myszy:** zmień nazwę, zduplikuj (**Duplikuj**), przenieś do grupy lub nowej grupy (**Przenieś do grupy**, **Nowa grupa…**) albo usuń (**Usuń zmienne**) zaznaczone zmienne; usuwa je też Delete lub Backspace
 - **Zmiana kolejności:** przeciągnij wiersz; kolejność jest zapisywana w pliku
 - **Zaznaczonych kilka:** prawa strona przenosi je do grupy, duplikuje albo usuwa
-- **Cofnij i ponów:** Cmd+Z oraz Cmd+Shift+Z lub Cmd+Y (Ctrl w systemach Windows i Linux) działają w oknie tak jak na kanwie, jeden krok na zmianę. Enter zatwierdza pole i wraca do listy; dopóki pole zawiera niezatwierdzony tekst, Cmd+Z cofa wpisywanie
+- **Cofnij i ponów:** Cmd+Z oraz Cmd+Shift+Z lub Cmd+Y (Ctrl w systemach Windows i Linux) działają w oknie tak jak na obszarze roboczym, jeden krok na zmianę. Enter zatwierdza pole i wraca do listy; dopóki pole zawiera niezatwierdzony tekst, Cmd+Z cofa wpisywanie
 
 Zaznaczenie zmiennej pozwala edytować:
 
 - **Nazwa** i **Nazwa CSS:** pozostaw nazwę CSS pustą, aby utworzyć ją z nazwy i zakresów, na przykład `--color-brand-primary`. Wpisz nazwę bez `--`; nazwa, której CSS nie może użyć, jest oznaczana i nie jest zapisywana
 - **Jednostka:** dla liczb `px`, `rem`, `%`, `ms`, `s`, `deg` albo brak; wartości wpisuje się w tej jednostce
 - **Wartość** lub **Wartości:** po jednej dla każdego trybu; kolor otwiera wybór koloru. Przycisk zmiennej (**Użyj zmiennej**) obok wartości kieruje ją do innej zmiennej tego samego typu, czyli aliasu, który podąża za tą zmienną; **Odłącz zmienną** przywraca wartość, którą pokazywał
-- **Wyrażenie CSS:** dla liczb wybierz **Dodaj wyrażenie CSS** w menu **⋯** wartości, aby zamiast wartości zapisać CSS, np. `clamp(1rem, 4vw, var(--spacing-md))`, podczas gdy kanwa nadal rysuje wartość. Nazwy tokenów uzupełniają się jako `var(--name)` i są pokazywane jako etykiety, przycisk zmiennej wstawia jedną z nich, a niezamknięta funkcja, nieznany token lub wartość, której jednostka tokenu nie przyjmuje, są zgłaszane po opuszczeniu pola. Wyrażenie pozostaje, gdy wartość zmienia się między liczbą, zmienną i formułą; usuniesz je z tego samego menu
+- **Wyrażenie CSS:** dla liczb wybierz **Dodaj wyrażenie CSS** w menu **⋯** wartości, aby zamiast wartości zapisać CSS, np. `clamp(1rem, 4vw, var(--spacing-md))`, podczas gdy obszar roboczy nadal rysuje wartość. Nazwy tokenów uzupełniają się jako `var(--name)` i są pokazywane jako etykiety, przycisk zmiennej wstawia jedną z nich, a niezamknięta funkcja, nieznany token lub wartość, której jednostka tokenu nie przyjmuje, są zgłaszane po opuszczeniu pola. Wyrażenie pozostaje, gdy wartość zmienia się między liczbą, zmienną i formułą; usuniesz je z tego samego menu
 - **Zakresy:** dla jakich właściwości zmienna jest proponowana
 - **Opis**
 - **Ukryj przy publikowaniu:** pliki, które używają tego jako biblioteki, nie widzą zmiennej
 
 ## Arkusz stylów
 
-Dół okna pokazuje aktywną kolekcję jako właściwości niestandardowe CSS. Przycisk kopiowania (**Kopiuj wszystkie zmienne jako CSS**) kopiuje zmienne całego dokumentu jako CSS albo motyw Tailwind v4 (**Kopiuj wszystkie zmienne jako motyw Tailwind**), dzięki czemu aliasy do innych kolekcji są rozwiązywane.
+Gdy włączone są **Szczegóły**, dół okna pokazuje aktywną kolekcję jako właściwości niestandardowe CSS. **Eksportuj** kopiuje zmienne całego dokumentu jako CSS albo motyw Tailwind v4, dzięki czemu aliasy do innych kolekcji są rozwiązywane.
 
 ## Import i eksport tokenów projektowych
 
 Zmienne i style przechodzą między Pairdraw, Figmą i kodem jako [tokeny projektowe W3C](https://www.designtokens.org/):
 
-- **Eksport:** w menu kopiowania arkusza stylów wybierz **Eksportuj jako tokeny projektowe**. Archiwum zip zawiera po jednym pliku na każdy tryb kolekcji, który Figma importuje jako tryb; style tekstu i efektów jako tokeny typografii i cieni; oraz resolver, który łączy je dla narzędzi takich jak Style Dictionary
-- **Import:** kliknij **Importuj tokeny projektowe** na pasku narzędzi i wybierz pliki tokenów lub zip. Działają pliki z Figmy, resolver z plikami, które wskazuje, oraz motywy Tokens Studio
+- **Eksport:** w menu **Eksportuj** wybierz **Eksportuj jako tokeny projektowe**. Archiwum zip zawiera po jednym pliku na każdy tryb kolekcji, który Figma importuje jako tryb; style tekstu i efektów jako tokeny typografii i cieni; oraz resolver, który łączy je dla narzędzi takich jak Style Dictionary
+- **Import:** kliknij **Importuj** i wybierz pliki tokenów lub zip. Działają pliki z Figmy, resolver z plikami, które wskazuje, oraz motywy Tokens Studio
 - **Wybór miejsca:** zanim cokolwiek się zmieni, okno pokazuje każdą znalezioną kolekcję i tryb oraz to, dokąd trafią: do nowej kolekcji lub trybu, do istniejącego albo nigdzie. Zmienne i style o tej samej nazwie są aktualizowane, a reszta dodawana; nic nie jest usuwane. Okno podaje, co zostanie dodane, zaktualizowane i pominięte, oraz dlaczego pominięto każdy token
 - Import to jeden krok: **Cofnij** wycofuje go w całości
-- **Wiersz poleceń:** `pairdraw tokens app.fig --import theme.css --write` importuje właściwości niestandardowe lokalnego arkusza bez otwierania aplikacji; `:root` przechowuje wartości domyślne, a pozostałe selektory stają się trybami
-- **Folder projektu:** `pairdraw tokens app.fig --project ./app --write` importuje zmienne CSS z lokalnego projektu, w tym `@theme` Tailwinda v4 oraz parę `:root` / `.dark` shadcn/ui jako tryby Light i Dark. Konfiguracja JavaScript, taka jak `tailwind.config.js`, jest zgłaszana i nie jest uruchamiana
 
 ## Synchronizacja z arkuszem stylów
 
-Właściwości niestandardowe z pliku CSS stają się zmiennymi, a zmienne wracają do pliku. Kliknij **Synchronizuj z CSS** na pasku zmiennych:
+Właściwości niestandardowe z pliku CSS stają się zmiennymi, a zmienne wracają do pliku. Wybierz **Synchronizuj z CSS**, przycisk lub pozycję menu **⋯**:
 
 - **Importuj zmienne CSS…** wczytuje plik `.css`. `:root`, `html` i `@theme` z Tailwinda zawierają domyślne wartości każdej kolekcji; `[data-theme="dark"]`, klasa taka jak `.dark` oraz bloki `:root` w `@media`, `@supports` lub `@container` stają się trybami z tym warunkiem. Kolory, długości w `px` lub `rem`, czasy trwania, liczby, tekst w cudzysłowie i listy fontów stają się zmiennymi, `var(--name)` aliasem, a `calc()` lub `clamp()` zachowuje swój CSS jako wyrażenie CSS. To samo okno importu pokazuje, dokąd trafi każda kolekcja i tryb, zanim cokolwiek się zmieni
 - **Pobierz z** ponownie wczytuje połączony plik i pokazuje, co się zmieniło. Arkusz wyeksportowany z dokumentu wraca na te same zmienne i tryby
-- **Zapisz do** zapisuje zmienne bezpośrednio w połączonym pliku: zmienione wartości są przepisywane w ich własnym zapisie, brakujące dopisywane do ich bloku, a komentarze, inne reguły i właściwości bez zmiennej zostają bez zmian. Nic nie jest usuwane. Gdy przeglądarka nie może zapisać pliku, zapisuje kopię
-- **Pobieraj, gdy plik się zmieni** importuje każdy zapis połączonego pliku, na komputerze i w przeglądarkach z dostępem do plików, jako jeden krok cofania
+- **Zapisz do** zapisuje zmienne bezpośrednio w połączonym pliku: zmienione wartości są przepisywane w ich własnym zapisie, brakujące dopisywane do ich bloku, a komentarze, inne reguły i właściwości bez zmiennej zostają bez zmian. Nic nie jest usuwane.
+- **Pobieraj, gdy plik się zmieni** importuje każdy zapis połączonego pliku, jako jeden krok cofania
 
 ## Wklejanie między dokumentami
 
@@ -118,10 +116,10 @@ Wklejenie to jeden krok: **Cofnij** usuwa warstwy i wszystko, co zostało dodane
 
 ## Powiązywanie zmiennych z wypełnieniami
 
-W sekcji „Wypełnienie” panelu właściwości użyj wyboru zmiennej, aby powiązać zmienną koloru z wypełnieniem obiektu.
+W sekcji „Wypełnienie” panelu właściwości użyj **Zastosuj zmienną**, aby powiązać zmienną koloru z wypełnieniem warstwy.
 
-- **Powiązanie:** wybierz zmienną koloru z listy. Wypełnienie pokazuje fioletową etykietę z nazwą zmiennej.
-- **Odłączenie:** kliknij przycisk odłączania na etykiecie, aby usunąć powiązanie. Wypełnienie wraca do obliczonej wartości koloru.
+- **Powiązanie:** wybierz zmienną koloru z listy. Wypełnienie pokazuje nazwę zmiennej.
+- **Odłączenie:** otwórz listę ponownie i wybierz **Odłącz zmienną**, aby usunąć powiązanie. Wypełnienie zachowuje obliczoną wartość koloru.
 
 Gdy wartość zmiennej się zmienia (albo po przełączeniu trybu), wszystkie powiązane wypełnienia aktualizują się automatycznie.
 

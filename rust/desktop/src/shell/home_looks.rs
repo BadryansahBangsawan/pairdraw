@@ -139,11 +139,7 @@ impl Shell {
                 }
             }
         };
-        // As much stack as the window has: what a tab can open, Home can read.
-        let started = std::thread::Builder::new()
-            .stack_size(crate::stack::BYTES)
-            .spawn(work);
-        if started.is_err()
+        if crate::end::spawn_drawing(work).is_err()
             && let Ok(mut queue) = looks.queue.lock()
         {
             queue.running = false;
@@ -154,7 +150,7 @@ impl Shell {
 /// The next file to read; without one the worker has stopped.
 fn next(queue: &Mutex<Queue>) -> Option<(Key, bool)> {
     let mut queue = queue.lock().ok()?;
-    let next = queue.files.pop_front();
+    let next = queue.files.pop_front().filter(|_| !crate::end::ending());
     queue.running = next.is_some();
     next
 }

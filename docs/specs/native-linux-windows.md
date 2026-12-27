@@ -1,7 +1,8 @@
 # The native app on Linux and Windows
 
 `rust/desktop` was built on a Mac. This page says what works on the other two systems, how it was proved, what is open,
-and what only a person with a real computer can judge. Work happens on `native/linux-windows`; macOS does not change.
+and what only a person with a real computer can judge. Work happens on `native/linux-windows` and is merged into
+`rust/rewrite`; macOS does not change. The owner accepted every difference listed here on 2026-12-27 (ADR-073).
 
 **Decided by the owner on 2026-12-27.** Every difference from the recordings listed below is accepted: `core/F06`,
 `core/F19`, `core/F24`, `menu/M06` and the six pictures of `circle-text.fig`. Ctrl+Alt+V stays "Paste properties".

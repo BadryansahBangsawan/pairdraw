@@ -46,11 +46,27 @@ panel stands does not.
     folder that several worktrees used, run `cargo clean -p pairdraw-mcp-manifest -p
     pairdraw-mcp-server` first, or the server is tested with another tree's tool list.
   - A test program of the desktop app takes 620 MB, all of them 41 GB.
-- **MCP.** The server offers 39 tools: the web app's 38 and `ask_person`. It tells the app when a
+- **MCP.** The server offers 40 tools: the web app's 38, `ask_person` and `notes` (ADR-072). It tells the app when a
   client connects and leaves.
-- **The website's viewer.** `rust/site-viewer` (ADR-070) reads page by page; the app's
-  `open_session_with_info` reads the whole file and took 6.5 GB for `material3.fig` (57 MB) and 2.4 GB for a
-  1.2 MB file, which is open. The viewer was tried in Chromium only.
+- **The website's viewer.** `rust/site-viewer` (ADR-070) reads page by page. It was tried in Chromium
+  only.
+- **Opening a large `.fig`.** `open_session_with_fonts` reads every record at once. Measured on 2026-12-27
+  on the 16 GB Mac: `material3.fig` (57 MB, 87,237 records) 6 s and 3.6 GB at its peak (6.4 GB before the
+  records were read one at a time); `nuxtui.fig` (86 MB, 315,274 records) 140 s and 38.7 GB, mostly swap,
+  so it is not usable. TS keeps record headers and decodes a record when something reads it
+  (`fig-document/src/reader.rs` holds them whole); `Compiled::wholes` can do the same here, as the viewer
+  does. The blob table also takes 72 bytes for each byte (`{"$bytes": [..]}` as `serde_json::Value`).
+- **Linux and Windows.** Both build, draw and are packaged; `docs/specs/native-linux-windows.md` holds the
+  build steps, every result and what only a person can check. ADR-073 lists what may differ from the
+  recordings there. Rules a change must keep:
+  - A CPU surface is made with `ColorType::N32` and read with `render::rgba_pixels`; its raw bytes are BGRA
+    off macOS.
+  - Keys that code or a test writes the Mac's way go through `keymap::as_shown_here`; a test sends keys with
+    `keys::send_event`.
+  - An address opens with `u9::open_external_url`, on Windows never through `cmd`. A path's name comes from
+    `app_documents::recent::file_name`.
+  - `skia-safe` names one graphics interface per system, the same in every crate, so that they share one build.
+  - The packages come from `.github/workflows/native-windows.yml`, which runs on `native/linux-windows` only.
 - **Known limits.** No client says how many steps it plans, so an agent shows the steps done, and
   outlines of layers that do not exist yet are not drawn. Nothing was tried with a real agent or in a
   real macOS window. With rulers on, the window buttons stay at their height while the tabs move 20 px
@@ -114,7 +130,7 @@ with the fixes:
 ## State on 2026-12-24 (milestone 4 built, waiting for the owner)
 
 - **Counts.** MCP transcripts 1027 match / 2 differ of 1029 (the lossy `export_image/rand_5` and
-  `rand_10`; in the stdio test 5 match and `rand_5` differs), nothing unported. Editor drivers E1
+  `rand_10`, in the stdio test too), nothing unported. Editor drivers E1
   1016, E2 1649, E3 1611, E4 1020, E5 1980, E6 1440, E7 1506, E8 897, E9 5659, E10 1959, E11 1654;
   `core-vector-rs` 10,395, `canvas-input-rs` 699, `core-library-revision-rs` 724,
   `app-design-extras-rs` 545, `app-icons-rs` 430. Interaction flows 53 of 53 (`parity/flows`: core
@@ -235,8 +251,8 @@ with the fixes:
 - **Open.** The owner's: an update service with its signing key (Check for Updates), an SF Symbols
   provider, the tour (ADR-006 amendment). Not tried by hand: a file dragged from Finder, two windows
   on a screen, the keyboard checks in `rust/target/lanes/{lane-KEYS,u20-keys}.md`, online fonts from
-  the real services, the menu bar in another language. Windows and Linux: no machine yet; a dropped
-  image lands in the middle of the canvas there.
+  the real services, the menu bar in another language. Windows and Linux: see
+  `docs/specs/native-linux-windows.md`.
 - **Broken in the web app too:** a radio or toggle group freshly placed as an instance does not
   react while a prototype plays; its items name the layer they copy, so `behaviourControls`
   (`packages/scene-graph`, and its port) does not list them.

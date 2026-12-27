@@ -7,7 +7,7 @@ description: Eksport zawartości dokumentu do obrazów, PDF, PowerPoint, draw.io
 
 Eksportuj projekty z terminala — do obrazów rastrowych, grafiki wektorowej, PDF, edytowalnych prezentacji PowerPoint, diagramów draw.io, wycinków `.fig`, kodu JSX, HTML, historyjek Storybook lub wideo prototypu.
 
-Aplikacja w kompilacjach Pairdraw nie oferuje już eksportu do PowerPoint ani draw.io; CLI nadal zapisuje oba formaty.
+Eksport do PowerPoint, draw.io, Storybook i wideo zapisuje tylko CLI.
 
 ## Eksport obrazów
 
@@ -40,11 +40,10 @@ Nagraj prototyp strony jako wideo: odtwarza się od ramki najwyższego poziomu, 
 ```sh
 pairdraw export flow.fig -f gif --start "Hero 1"                 # flow.gif beside the file
 pairdraw export flow.fig -f mp4 --start "Hero 1" -o hero.mp4     # needs ffmpeg from a file
-pairdraw export -f mp4 --start "Hero 1" -o hero.mp4              # the running app encodes it
 pairdraw export app.fig -f gif --click 1.5:"Buy button" --click 3:Close
 ```
 
-- `--start` — nazwa lub ID ramki najwyższego poziomu, od której zacząć (domyślnie: zaznaczona ramka albo pierwsza ramka strony)
+- `--start` — nazwa lub ID ramki najwyższego poziomu, od której zacząć (domyślnie: pierwsza ramka strony)
 - `--fps` — klatki na sekundę (domyślnie: `30` lub `15` dla GIF-a, który odtwarza najwyżej `50`)
 - `-s` — rozmiar ramki początkowej w wideo (domyślnie: `1`); `--max-edge` — najdłuższy bok w pikselach (domyślnie: `1920`; GIF najwyżej `960`)
 - `--max-duration` — maksymalna długość klipu w sekundach (domyślnie: `30`, najwyżej `120`)
@@ -53,7 +52,7 @@ pairdraw export app.fig -f gif --click 1.5:"Buy button" --click 3:Close
 
 Klip kończy się, gdy odtwarzanie wraca do ramki początkowej (GIF się wtedy zapętla), gdy nic więcej się nie dzieje lub przy `--max-duration`; polecenie wypisuje każdy zapisany krok. Późniejsza ramka innego kształtu jest wyśrodkowana na kolorze strony; nakładka pojawia się nad jej ramką za mgłą.
 
-GIF działa wszędzie. MP4 (H.264) i WebM (VP9) koduje uruchomiona aplikacja przez WebCodecs; z pliku CLI koduje je przez `ffmpeg`, gdy jest w PATH z `libx264` i `libvpx-vp9`, a w przeciwnym razie mówi, które formaty działają. Ustaw `PAIRDRAW_FFMPEG`, aby wskazać inny plik ffmpeg; pusta wartość lub same spacje wracają do `ffmpeg` z PATH. Agenci nagrywają to samo wideo przez narzędzie MCP `export_video`.
+GIF działa wszędzie. MP4 (H.264) i WebM (VP9) wymagają `ffmpeg` w PATH z `libx264` i `libvpx-vp9`; bez niego polecenie mówi, które formaty działają. Ustaw `PAIRDRAW_FFMPEG`, aby wskazać inny plik ffmpeg; pusta wartość lub same spacje wracają do `ffmpeg` z PATH.
 
 ## Zasady zastępowania czcionek {#font-substitution-policy}
 
@@ -74,7 +73,7 @@ Najpierw uruchom [`pairdraw fonts`](./inspecting#font-diagnostics), aby sprawdzi
 
 `convert` wczytuje czcionki dla plików `.pen`, draw.io i Mermaid, które przechowują intencję układu zamiast rozmiarów: przed zapisem rozmieszcza je ponownie, mierząc tekst w ich własnych czcionkach, więc `strict` zatrzymuje polecenie, zanim cokolwiek zostanie zapisane. Schemat blokowy Mermaid (`.mmd` lub `.mermaid`) jest rozmieszczany podczas odczytu, a jego tekst mierzony w czcionkach, którymi jest rysowany.
 
-Te zasady nie dotyczą eksportu z uruchomionej aplikacji ani eksportu do SVG, PowerPoint, JSX, HTML i `.fig`. Sprawdzają odnalezienie czcionek, a nie pełną równoważność wizualną z Figmą.
+Te zasady nie dotyczą eksportu do SVG, PowerPoint, JSX, HTML i `.fig`. Sprawdzają odnalezienie czcionek, a nie pełną równoważność wizualną z Figmą.
 
 ## Eksport do JSX
 
@@ -152,7 +151,7 @@ Domyślny tryb każdej kolekcji trafia do `:root`. Każdy inny tryb nadpisuje r�
 
 `--format tailwind` umieszcza tokeny z przestrzenią nazw Tailwind v4 (`--color-*`, `--spacing-*`, `--radius-*`, `--text-*`, …) w `@theme`, dzięki czemu działają `bg-primary` i `rounded-card`, oraz dodaje `@custom-variant` dla każdego trybu, więc `dark:bg-surface` podąża za tym samym warunkiem. Zaimportuj plik po `@import "tailwindcss";`. Nazwy pochodzą ze składni kodu zmiennej, gdy wskazuje ona niestandardową właściwość (`--x` lub `var(--x)`), a w przeciwnym razie z nazwy i typu zmiennej: `Blue/500` jako kolor to `--color-blue-500`.
 
-Tokeny, których nie da się zapisać, na przykład zmienne logiczne albo warunek niebędący selektorem ani zapytaniem, są wypisywane na stderr i pomijane. Polecenie działa w trybie plikowym i z uruchomioną aplikacją.
+Tokeny, których nie da się zapisać, na przykład zmienne logiczne albo warunek niebędący selektorem ani zapytaniem, są wypisywane na stderr i pomijane.
 
 ### Tokeny projektu W3C
 
@@ -260,21 +259,6 @@ Historyjki renderują komponent, a funkcja `play` klika kontrolkę i sprawdza je
 
 Historyjki zawierają wpisy `parameters.design` dla [`@storybook/addon-designs`](https://github.com/storybookjs/addon-designs):
 
-- **Pairdraw** — gdy ścieżka dokumentu leży w bieżącym katalogu, [odnośnik `pairdraw://`](../index#url-scheme), który otwiera dokument w aplikacji na komputer i zaznacza wariant albo jego zestaw komponentów, gdy inna warstwa ma taką samą nazwę jak wariant. Schemat adresuje warstwy po nazwie, więc historyjka, której nazwy wariantu i komponentu są współdzielone z innymi warstwami, nie dostaje odnośnika.
 - **Design** — obraz PNG wariantu w skali 2×, zapisany w `<Name>.design/` obok historyjki i wskazany przez `new URL(…, import.meta.url)`, dzięki czemu Vite dołącza go do paczki. Skopiuj ten parametr do historyjki własnego komponentu, aby porównać implementację z projektem. `--no-design-images` pomija renderowanie; zastępowanie czcionek podlega `--font-policy`, tak jak w eksporcie rastrowym.
 
 `-o` wskazuje katalog wyjściowy. Znajdujący się tam manifest `.pairdraw-stories.json` zapisuje, który dokument (jako ścieżkę względną względem katalogu wyjściowego) i która strona wygenerowały każdą historyjkę i obraz projektu; zatwierdzaj go razem z historyjkami. Eksport zastępuje pliki wygenerowane tam wcześniej z tego samego dokumentu, także dla komponentów usuniętych lub przemianowanych od tego czasu; z `--page` tylko pliki tej strony. Przed jakąkolwiek zmianą odmawia nadpisania każdego innego pliku — ręcznie napisanej historyjki, historyjki innego dokumentu lub zbłąkanego obrazu. Eksport jednej strony, w którym nazwy plików przesunęły się na historyjki innej strony, wymaga pełnego eksportu. Bez manifestu istniejące historyjki są traktowane jak cudze, więc usuń je przed ponownym eksportem. `--watch` utrzymuje działanie polecenia i ponawia eksport po każdym zapisie dokumentu, dzięki czemu gorące przeładowanie Storybooka podąża za projektem; zapis, którego nie da się odczytać, jest zgłaszany, a obserwacja trwa dalej. Brakująca strona z `--page` lub zamiennik czcionki przy `--font-policy strict` nadal kończą polecenie.
-
-## Eksport z uruchomionej aplikacji
-
-Pomiń plik, aby eksportować z uruchomionej aplikacji:
-
-```sh
-pairdraw export -f png                       # export the selection in the active document
-pairdraw export --page "Components" -f png   # export every layer of a page
-pairdraw export --node 1:23 -f png           # export one layer, on any page
-```
-
-`--page` przyjmuje nazwę strony, a `--page-id` identyfikator strony z `pairdraw documents list`; oba eksportują tę stronę bez przełączania na nią aplikacji. Dodaj `--document-id`, aby eksportować z dokumentu innego niż aktywny.
-
-Tryb pracy z aplikacją obsługuje PNG, JPG, WEBP, SVG i PDF. Eksport do PowerPoint, JSX, HTML, Storybook i `.fig` wymaga podania pliku. Eksport miniatury w trybie plikowym nie jest obecnie obsługiwany.

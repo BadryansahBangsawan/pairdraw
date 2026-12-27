@@ -63,7 +63,7 @@ pairdraw design-memory design.fig
 pairdraw design-memory design.fig --json
 ```
 
-`pairdraw lint` segnala i livelli i cui valori la violano. Poiché la CLI viene eseguita da una persona, `pairdraw tool call` e `pairdraw eval` non annullano mai una modifica per la memoria: i valori al di fuori di essa tornano come avvisi `design_memory` (per `eval`, su stderr), e il comando termina con 0. Passa `--enforce-design-memory` per far fallire la chiamata e non scrivere nulla quando usa un colore o un font che la memoria rifiuta, come in un controllo CI. Le esecuzioni di `pairdraw agent` rifiutano queste modifiche, come vengono rifiutati gli agenti nell’app.
+`pairdraw lint` segnala i livelli i cui valori la violano. Poiché la CLI viene eseguita da una persona, `pairdraw tool call` e `pairdraw eval` non annullano mai una modifica per la memoria: i valori al di fuori di essa tornano come avvisi `design_memory` (per `eval`, su stderr), e il comando termina con 0. Passa `--enforce-design-memory` per far fallire la chiamata e non scrivere nulla quando usa un colore o un font che la memoria rifiuta, come in un controllo CI. L’app rifiuta queste modifiche quando vengono dagli agenti.
 
 ## Output JSON
 

@@ -6,12 +6,12 @@ use std::sync::Arc;
 use std::sync::atomic::AtomicBool;
 use std::time::Duration;
 
-use i_slint_backend_testing::mock_elapsed_time;
+use i_slint_backend_testing::{ElementHandle, mock_elapsed_time};
 use pairdraw_desktop::mcp::DesktopMcpBridge;
 use pairdraw_desktop::shell::agents::{forget_everyone, set_clock};
 use pairdraw_desktop::storage::LocalStorage;
 use pairdraw_desktop::{
-    AgentsUi, MainWindow, headless_app, headless_shell, headless_window, open_headless_session,
+    AgentsUi, MainWindow, U4, headless_app, headless_shell, headless_window, open_headless_session,
     scroll_headless,
 };
 use pairdraw_mcp_server::{ToolCallReply, ToolCallRequest};
@@ -721,6 +721,109 @@ fn three_agents_cost_a_drag_nothing() {
     );
 }
 
+/// The rows of the notes list: the agent's logo, the line under the note, and its replies.
+fn note_rows() -> Vec<(String, String, i32)> {
+    let rows = window().global::<U4>().get_comment_threads();
+    rows.iter()
+        .map(|row| {
+            (
+                row.agent.to_string(),
+                row.status.to_string(),
+                row.reply_count,
+            )
+        })
+        .collect()
+}
+
+fn pins() -> usize {
+    window().global::<U4>().get_comment_pins().row_count()
+}
+
+fn a_note_left_with_the_button_reaches_its_agent_and_its_answer_shows() {
+    let mut desk = Desk::open();
+    desk.comes("a", "claude-code");
+    let card = desk.draws("a", "Card", 300.0, 200.0);
+    {
+        let app = headless_app().expect("app");
+        let id = scene_graph::types::JsString::from(card.as_str());
+        app.borrow_mut().editor.set_selected_ids(vec![id]);
+        let shell = headless_shell().expect("shell");
+        shell.borrow().refresh_panels(true);
+        shell.borrow().follow_selection_bar();
+    }
+    desk.pass(50.0);
+    let window = window();
+    ElementHandle::find_by_accessible_label(&*window, "Note for agent")
+        .next()
+        .expect("the button of the selection bar")
+        .invoke_accessible_default_action();
+    let u4 = window.global::<U4>();
+    assert!(u4.get_comment_draft_open(), "the button opens a note");
+    // Nobody chose an agent: it is for the one that is connected.
+    assert_eq!(u4.get_comment_agent(), "claude");
+    u4.invoke_comment_submit_draft("Make it green".into());
+    assert_eq!(
+        note_rows(),
+        [("claude".to_owned(), "For Claude Code".to_owned(), 0)]
+    );
+    assert_eq!(pins(), 1);
+
+    // It reaches Claude Code and nobody else.
+    let list = json!({ "action": "list" });
+    let found = desk.call("a", "notes", list.clone());
+    let note = found.result.expect("notes")["notes"][0].clone();
+    assert_eq!(note["text"], "Make it green");
+    assert_eq!(note["layer_id"], card.as_str());
+    assert_eq!(note["state"], "open");
+    let codex = json!({ "session": "c", "kind": "mcp", "client": "codex-mcp-client" });
+    let others = desk.request(
+        "tool",
+        json!({ "name": "notes", "args": list, "agent": codex }),
+    );
+    assert_eq!(others.result.expect("notes")["notes"], json!([]));
+
+    // Its answer is in the list at once.
+    let id = note["id"].as_str().expect("an id");
+    let reply = json!({ "action": "reply", "note_id": id, "text": "On it" });
+    assert!(desk.call("a", "notes", reply).ok);
+    let answered = note_rows();
+    assert_eq!((answered[0].0.as_str(), answered[0].2), ("claude", 1));
+    assert!(answered[0].1.starts_with("Answered"), "{answered:?}");
+
+    // Done takes it off the list and the canvas, and one undo brings it back.
+    let done = json!({ "action": "done", "note_id": id, "text": "It is green" });
+    assert!(desk.call("a", "notes", done).ok);
+    assert_eq!((note_rows().len(), pins()), (0, 0));
+    let undo = || {
+        let shell = headless_shell().expect("shell");
+        assert!(shell.borrow_mut().dispatch("edit.undo"));
+    };
+    undo();
+    assert_eq!((note_rows()[0].2, pins()), (1, 1));
+    // The next takes back the first answer alone: what the person wrote since stays.
+    u4.invoke_comment_submit_reply(id.into(), "Thanks".into());
+    assert_eq!(note_rows()[0].2, 2);
+    undo();
+    assert_eq!(note_rows()[0].2, 1);
+    assert!(has_layer("Card"), "each answer is a step of its own");
+
+    // The list of steps names an answer, and takes it back too.
+    let reply = json!({ "action": "reply", "note_id": id, "text": "Anything else?" });
+    assert!(desk.call("a", "notes", reply).ok);
+    assert_eq!(note_rows()[0].2, 2);
+    headless_shell()
+        .expect("shell")
+        .borrow_mut()
+        .choose_agent("a");
+    let step = ui(|ui| ui.get_steps().row_data(1)).expect("the step");
+    assert_eq!(
+        (step.text.as_str(), step.can_undo),
+        ("Answered a note", true)
+    );
+    ui(|ui| ui.invoke_undo_step(step.id));
+    assert_eq!(note_rows()[0].2, 1);
+}
+
 /// One test, because Slint keeps to the thread it started on; every scene runs, and the failed
 /// ones are named.
 #[test]
@@ -785,6 +888,10 @@ fn agents_on_the_canvas() {
         (
             "work_in_a_document_nobody_looks_at_is_news",
             work_in_a_document_nobody_looks_at_is_news,
+        ),
+        (
+            "a_note_left_with_the_button_reaches_its_agent_and_its_answer_shows",
+            a_note_left_with_the_button_reaches_its_agent_and_its_answer_shows,
         ),
     ];
     let failed: Vec<&str> = scenes

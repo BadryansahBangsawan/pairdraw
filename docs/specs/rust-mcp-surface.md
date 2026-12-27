@@ -5,6 +5,8 @@ Status: **approved by the owner** (2026-12-11, ADR-033). Row 2.4 builds on it (A
 - **Goal:** the Rust app serves 38 v1 MCP tools (15 unchanged, 20 action families, 3 compositions; first counted as 37, which missed `update_node`) that replace the 84 old tools in v1 scope (71
   audit set, 7 `browser_*`, 6 image AI), with 6 later families for the 78 later tools. The table is
   `research/mcp-rust.md`, "Draft consolidated surface".
+- **Since then:** two tools the web app never had, `ask_person` and `notes` (ADR-072), make 40. `notes` also takes over
+  `get_comments`, `reply_to_comment` and `resolve_comment`.
 - **Proof:** every new tool is defined as old TS tool calls. A TS shim over `ALL_TOOLS` (Valibot
   schemas for the new tools plus a dispatch table) records transcripts at `003ed1ce49`; the Rust
   server must match them byte for byte (`tools/list`, results, argument-error text). The three

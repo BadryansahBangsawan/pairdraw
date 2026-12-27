@@ -12,7 +12,6 @@ export const LINKS = {
     'https://github.com/BadryansahBangsawan/pairdraw/blob/main/LICENSES/Apache-2.0.txt',
   docs: '/getting-started',
   roadmap: '/development/roadmap',
-  cloud: '/user-guide/pairdraw-cloud',
   cli: '/reference/cli',
   mcp: '/programmable/mcp-server',
   sdk: '/programmable/sdk/',

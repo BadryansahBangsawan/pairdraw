@@ -317,6 +317,28 @@ pub fn consolidated_schema(tools_list: &[Tool], name: &str) -> Option<S> {
             }
             entries.extend(automation_target_entries());
         }
+        "notes" => {
+            entries.push((
+                "action",
+                described(S::Pick(vec!["list", "reply", "done"]), "Notes action"),
+            ));
+            entries.push((
+                "note_id",
+                opt(described(S::Str, "The note, for reply and done")),
+            ));
+            entries.push((
+                "text",
+                opt(described(S::Str, "Your reply; optional for done")),
+            ));
+            entries.push((
+                "all",
+                opt(described(
+                    S::Bool,
+                    "For list: also the notes for nobody and for other agents",
+                )),
+            ));
+            entries.extend(automation_target_entries());
+        }
         "browser" => {
             entries.push((
                 "action",

@@ -66,3 +66,35 @@
 /ru/programmable/sdk/api/composables/use-variables-editor /ru/programmable/sdk/api/advanced/use-variables 301
 /ru/programmable/sdk/api/advanced/use-variables-dialog-state /ru/programmable/sdk/api/advanced/use-variables 301
 /ru/programmable/sdk/api/advanced/use-variables-table /ru/programmable/sdk/api/advanced/use-variables 301
+
+# Pages about parts the native app does not have
+/programmable/ai-chat /programmable/coding-agents 301
+/de/programmable/ai-chat /programmable/coding-agents 301
+/es/programmable/ai-chat /programmable/coding-agents 301
+/fr/programmable/ai-chat /programmable/coding-agents 301
+/it/programmable/ai-chat /programmable/coding-agents 301
+/pl/programmable/ai-chat /programmable/coding-agents 301
+/ru/programmable/ai-chat /programmable/coding-agents 301
+/programmable/byok-provider-compatibility /programmable/coding-agents 301
+/programmable/collaboration /programmable/coding-agents 301
+/de/programmable/collaboration /programmable/coding-agents 301
+/es/programmable/collaboration /programmable/coding-agents 301
+/fr/programmable/collaboration /programmable/coding-agents 301
+/it/programmable/collaboration /programmable/coding-agents 301
+/pl/programmable/collaboration /programmable/coding-agents 301
+/ru/programmable/collaboration /programmable/coding-agents 301
+/programmable/cli/agents /programmable/coding-agents 301
+/programmable/browser-agents /programmable/mcp-server 301
+/programmable/embed /programmable/sdk/ 301
+/programmable/vscode /programmable/coding-agents 301
+/user-guide/pairdraw-cloud /overview/open-by-design 301
+/reference/self-hosting-cloud /overview/open-by-design 301
+/user-guide/cloud-storage /user-guide/home 301
+/user-guide/plugins /programmable/ 301
+/user-guide/script-layers /overview/features 301
+/user-guide/slides /overview/features 301
+/user-guide/shader-mode /overview/features 301
+/user-guide/statuses /overview/features 301
+/user-guide/variations /overview/features 301
+/user-guide/agent-notes /user-guide/comments 301
+/user-guide/research /user-guide/browser 301

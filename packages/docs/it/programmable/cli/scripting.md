@@ -101,16 +101,6 @@ Uno script `.fig` carica tutte le pagine prima di essere eseguito, il che richie
 pairdraw eval design.fig --page "Components" -c "return figma.currentPage.children.length"
 ```
 
-## Modalità app in esecuzione
-
-Ometti il percorso del file per eseguire lo script sul documento aperto nell'app desktop:
-
-```sh
-pairdraw eval -c "return figma.currentPage.name"
-```
-
-L'app desktop deve essere in esecuzione con un documento aperto.
-
 ## Output
 
 Per impostazione predefinita, l'output fuori da un terminale interattivo è JSON. Usa `--json` per forzare l'output JSON:
@@ -123,9 +113,9 @@ Usa `--quiet` / `-q` per nascondere l'output quando scrivi soltanto un file.
 
 ## L'API `pairdraw`
 
-Accanto a `figma`, gli script ricevono `pairdraw`: ciò che Pairdraw aggiunge alla Figma Plugin API, nello stesso stile. Lo stesso oggetto globale è disponibile per lo strumento `eval` e per l'automazione dell'app in esecuzione.
+Accanto a `figma`, gli script ricevono `pairdraw`: ciò che Pairdraw aggiunge alla Figma Plugin API, nello stesso stile.
 
-Un componente principale o un set di componenti può [comportarsi come un controllo Reka UI](/it/user-guide/components#comportamenti-e-anteprima). Collegalo usando i nomi delle sue proprietà e dei suoi slot:
+Un componente principale o un set di componenti può [comportarsi come un controllo Reka UI](/it/user-guide/components#behaviours-and-preview). Collegalo usando i nomi delle sue proprietà e dei suoi slot:
 
 ```sh
 pairdraw eval design.fig -w -c '
@@ -266,7 +256,7 @@ Le proprietà più comuni dei nodi sono leggibili e scrivibili tramite il proxy,
 - `figma.mixed`
 - `figma.util.rgb(color)`, `figma.util.rgba(color, alphaOverride?)` e `figma.util.solidPaint(color, overrides?)` leggono una stringa di colore esadecimale o CSS (`rgb()`, `hsl()`, `lab()`, `oklab()`, `oklch()`, `color(display-p3 …)` o un nome), ridotta a sRGB, oppure un oggetto `{ r, g, b, a? }` con canali da 0 a 1; `solidPaint` prende colore e opacità da `color` e le altre proprietà da `overrides`, per esempio una pittura esistente
 - `figma.createImage(data)` accetta un PNG, JPEG o GIF fino a 4096 pixel per lato e restituisce l'`Image` di Figma: il suo `hash`, `getBytesAsync()` e `getSizeAsync()`; `figma.getImageByHash(hash)` restituisce un'immagine salvata
-- `figma.createImageAsync(url)` carica un URL `http(s)://` o un data URI. L'app desktop scarica tramite il proprio proxy nativo, come Figma scarica tramite i propri server; nel browser l'host dell'immagine deve consentire le richieste cross-origin
+- `figma.createImageAsync(url)` carica un URL `http(s)://` o un data URI
 - `figma.loadFontAsync(fontName)` carica il font in modo che il testo venga misurato e disegnato con esso; una famiglia indicata senza stile carica tutti i suoi stili, e una famiglia variabile anche i suoi stili con nome. Un font che non può essere caricato viene rifiutato con il messaggio di Figma `The font "Family Style" could not be loaded`
 - Come in Figma, una modifica che ridispone il testo genera `Cannot write to node with unloaded font` finché tutti i font usati dal testo non sono caricati: `characters`, `insertCharacters`, `deleteCharacters`, `fontSize`, spaziatura, maiuscole/minuscole, decorazione, allineamento, `textAutoResize`, troncamento e i metodi `setRange…` corrispondenti. Anche un nuovo `fontName` deve essere caricato, ma sostituisce quello del testo, quindi un testo con un font mancante può ricevere un font caricato. Pitture, link, dimensione e trasformazioni non richiedono alcun font
 - `figma.getFontFamilyVariationAxes(family)` elenca i tag degli assi di una famiglia variabile, oppure `null` per una famiglia statica; a differenza di Figma, la famiglia deve essere caricata prima

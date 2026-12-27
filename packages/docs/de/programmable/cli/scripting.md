@@ -101,16 +101,6 @@ Ein `.fig`-Skript lädt jede Seite, bevor es läuft, was bei einer Datei mit Dut
 pairdraw eval design.fig --page "Components" -c "return figma.currentPage.children.length"
 ```
 
-## Geöffnetes Dokument
-
-Ohne Dateipfad läuft das Skript gegen das aktuell geöffnete Dokument der Desktop-App:
-
-```sh
-pairdraw eval -c "return figma.currentPage.name"
-```
-
-Die Desktop-App muss dafür laufen und ein Dokument geöffnet haben.
-
 ## Ausgabe
 
 Nicht interaktive Ausgabe (kein TTY) verwendet standardmäßig JSON. `--json` erzwingt JSON-Ausgabe:
@@ -123,7 +113,7 @@ pairdraw eval design.fig -c "return figma.currentPage.children.map((n) => n.name
 
 ## Die `pairdraw`-API
 
-Neben `figma` erhalten Skripte `pairdraw`: das, was Pairdraw der Figma Plugin API hinzufügt, im selben Stil. Dasselbe globale Objekt steht dem Werkzeug `eval` und der Automatisierung der laufenden App zur Verfügung.
+Neben `figma` erhalten Skripte `pairdraw`: das, was Pairdraw der Figma Plugin API hinzufügt, im selben Stil.
 
 Eine Hauptkomponente oder ein Komponentensatz kann sich [wie ein Reka-UI-Control verhalten](/de/user-guide/components#behaviours-and-preview). Gebunden wird über die eigenen Eigenschafts- und Slot-Namen der Komponente:
 
@@ -266,7 +256,7 @@ Häufige Objekteigenschaften lassen sich über den Proxy lesen und schreiben, da
 - `figma.mixed`
 - `figma.util.rgb(color)`, `figma.util.rgba(color, alphaOverride?)` und `figma.util.solidPaint(color, overrides?)` lesen einen Hex- oder CSS-Farbwert (`rgb()`, `hsl()`, `lab()`, `oklab()`, `oklch()`, `color(display-p3 …)` oder einen Namen), auf sRGB beschnitten, oder ein Objekt `{ r, g, b, a? }` mit Kanälen von 0 bis 1; `solidPaint` übernimmt Farbe und Deckkraft aus `color` und seine übrigen Eigenschaften aus `overrides`, etwa einer vorhandenen Füllung
 - `figma.createImage(data)` nimmt ein PNG, JPEG oder GIF bis 4096 Pixel pro Seite und liefert Figmas `Image`: sein `hash`, `getBytesAsync()` und `getSizeAsync()`; `figma.getImageByHash(hash)` gibt ein gespeichertes Bild zurück
-- `figma.createImageAsync(url)` lädt eine `http(s)://`-URL oder einen Data-URI. Die Desktop-App lädt über ihren nativen Proxy, so wie Figma über seine Server lädt; im Browser muss der Host des Bildes Cross-Origin-Anfragen erlauben
+- `figma.createImageAsync(url)` lädt eine `http(s)://`-URL oder einen Data-URI.
 - `figma.loadFontAsync(fontName)` lädt die Schrift, sodass Text mit ihr gemessen und gezeichnet wird; eine Familie ohne Schnitt lädt alle ihre Schnitte, eine variable Familie auch ihre benannten Schnitte. Eine Schrift, die nicht geladen werden kann, wird mit Figmas `The font "Family Style" could not be loaded` abgewiesen
 - Wie in Figma wirft eine Änderung, die Text neu umbricht, `Cannot write to node with unloaded font`, bis jede Schrift des Textes geladen ist: `characters`, `insertCharacters`, `deleteCharacters`, `fontSize`, Abstände, Groß-/Kleinschreibung, Dekoration, Ausrichtung, `textAutoResize`, Kürzung und die entsprechenden `setRange…`-Methoden. Ein neuer `fontName` muss ebenfalls geladen sein, ersetzt aber die bisherige Schrift des Textes, sodass Text in einer fehlenden Schrift eine geladene erhalten kann. Füllungen, Links, Größe und Transformationen brauchen keine Schrift
 - `figma.getFontFamilyVariationAxes(family)` listet die Achsenkennungen einer variablen Familie, oder `null` für eine statische; anders als in Figma muss die Familie zuerst geladen sein

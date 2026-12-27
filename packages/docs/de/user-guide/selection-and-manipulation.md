@@ -9,14 +9,13 @@ Wählen Sie Objekte aus, um sie auf der Arbeitsfläche zu verschieben, in der Gr
 
 ## Auswählen
 
-- **Klicken** wählt ein Objekt aus (und hebt jede andere Auswahl auf). Wie in Figma wählt ein Klick innerhalb eines Rahmens der obersten Ebene dessen direktes Kind aus, etwa einen verschachtelten Rahmen oder eine Gruppe, nicht die tiefste Ebene; einen Rahmen der obersten Ebene klicken Sie über seinen Titel an, überall, wenn er leer ist, oder über seine Abstände und Innenabstände, wenn er Auto-Layout hat.
-- **Fahren Sie über** einen Auto-Layout-Rahmen, werden seine direkten Kinder gepunktet umrandet; solange eine einzelne Ebene ausgewählt ist, ist der Rand ihres übergeordneten Auto-Layout-Rahmens gepunktet.
-- **Doppelklicken** geht eine Ebene tiefer, ebenso ein weiterer Klick in einen ausgewählten Rahmen, eine Komponente oder eine Instanz; sobald eine Ebene ausgewählt ist, erreichen Klicks ihre Geschwister und Cousins direkt.
-- <kbd>⌘</kbd> + Klick (<kbd>Strg</kbd> + Klick unter Windows und Linux) wählt die tiefste Ebene unter dem Cursor aus; halten Sie <kbd>⌘</kbd>, wird diese Ebene vor dem Klick hervorgehoben.
-- <kbd>Shift</kbd> + Klick fügt ein Objekt der Auswahl hinzu oder entfernt es. Eine Ebene und ihr eigenes übergeordnetes oder untergeordnetes Objekt werden nie gemeinsam ausgewählt; ein Shift-Klick auf das eine ersetzt daher das andere.
+- **Klicken** wählt ein Objekt aus (und hebt jede andere Auswahl auf). Ein Klick innerhalb eines Rahmens der obersten Ebene wählt dessen direktes Kind aus, etwa einen verschachtelten Rahmen oder eine Gruppe, nicht die tiefste Ebene; einen Rahmen der obersten Ebene klicken Sie über seinen Titel an, überall, wenn er leer ist, oder über seine Abstände und Innenabstände, wenn er Auto-Layout hat.
+- **Doppelklicken** geht eine Ebene tiefer, ebenso ein weiterer Klick in einen ausgewählten Rahmen, eine Komponente oder eine Instanz.
+- <kbd>⌘</kbd> + Klick (<kbd>Strg</kbd> + Klick unter Windows und Linux) wählt die tiefste Ebene unter dem Cursor aus.
+- <kbd>Shift</kbd> + Klick fügt ein Objekt der Auswahl hinzu oder entfernt es.
 - **Doppelklicken Sie auf den Namen** eines Rahmens oder einer Komponente über dem Objekt auf der Arbeitsfläche, um ihn direkt umzubenennen.
 - **Rahmenauswahl:** Ziehen Sie auf einer freien Stelle der Arbeitsfläche ein Auswahlrechteck auf; beim Loslassen werden alle geschnittenen Objekte ausgewählt. Beginnt sie innerhalb eines Rahmens der obersten Ebene ohne Auto-Layout oder in einer Sektion, wählt sie die Ebenen dieses Containers aus; von der Seite aus wird ein Rahmen oder eine Sektion mit Ebenen nur ausgewählt, wenn sie vollständig umschlossen ist.
-- <kbd>⌘</kbd> + Ziehen (<kbd>Strg</kbd> + Ziehen unter Windows und Linux) erstellt eine Rahmenauswahl, die die tiefsten verschachtelten Ebenen auswählt, die sie berührt. Sie beginnt dort, wo auch eine normale Rahmenauswahl beginnt: auf leerer Arbeitsfläche oder dem leeren Hintergrund eines Rahmens der obersten Ebene oder einer Sektion. Auf einer Ebene oder dem Hintergrund eines verschachtelten Rahmens, einer Komponente oder einer Instanz wählt <kbd>⌘</kbd> + Ziehen dieses Objekt aus und verschiebt es. Drücken oder lösen Sie <kbd>⌘</kbd> während des Ziehens, wechselt die Auswahl zwischen tiefer und normaler Rahmenauswahl.
+- <kbd>⌘</kbd> + Ziehen (<kbd>Strg</kbd> + Ziehen unter Windows und Linux) zieht eine Rahmenauswahl auf, die die tiefsten verschachtelten Ebenen auswählt, die sie berührt.
 - <kbd>⌘</kbd><kbd>A</kbd> wählt alle Objekte der aktuellen Seite aus.
 - <kbd>Enter</kbd> wählt die Kinder der ausgewählten Ebenen aus; bei einem Vektor bearbeitet es den Pfad, bei Text den Text.
 - <kbd>Shift</kbd> + <kbd>Enter</kbd> oder <kbd>\\</kbd> wählt das übergeordnete Objekt der ausgewählten Ebenen aus.
@@ -29,7 +28,7 @@ Wählen Sie Objekte aus, um sie auf der Arbeitsfläche zu verschieben, in der Gr
 - **Pfeiltasten** verschieben die Auswahl um den kleinen Schritt, standardmäßig 1 px.
 - <kbd>Shift</kbd> + Pfeiltasten verschieben um den großen Schritt, standardmäßig 10 px.
 
-Beide Abstände stellen Sie unter **Einstellungen → Editor → Pfeiltasten** ein.
+Beide Abstände stellen Sie unter **Einstellungen → Arbeitsfläche → Pfeiltasten** ein.
 
 ## Größe ändern
 
@@ -39,19 +38,17 @@ Ausgewählte Objekte zeigen acht Griffe: vier an den Ecken und vier in der Mitte
 
 ## Skalierwerkzeug
 
-Drücken Sie <kbd>K</kbd> oder wählen Sie **Skalieren** im Menü des Werkzeugs „Verschieben“ in der Werkzeugleiste, um Ebenen mit ihrem gesamten Inhalt zu skalieren: Schriftgrößen, Konturen, Effekte, Eckenradien und Auto-Layout-Abstände wachsen und schrumpfen mit der Ebene, wie mit Figmas Skalierwerkzeug. Ziehen Sie einen Auswahlgriff, um von der gegenüberliegenden Seite aus zu skalieren, oder halten Sie <kbd>Option</kbd>/<kbd>Alt</kbd> gedrückt, um von der Mitte aus zu skalieren; mehrere ausgewählte Ebenen skalieren gemeinsam um ihre gemeinsame Begrenzung.
+Drücken Sie <kbd>K</kbd> oder wählen Sie **Skalieren** im Menü des Werkzeugs „Verschieben“ im Dock, um Ebenen mit ihrem gesamten Inhalt zu skalieren: Schriftgrößen, Konturen, Effekte, Eckenradien und Auto-Layout-Abstände wachsen und schrumpfen mit der Ebene.
 
-Solange das Skalierwerkzeug aktiv ist, zeigt das Design-Panel Breite und Höhe der Auswahl, einen Skalierungsfaktor und ein Ankerraster. Eine eingegebene Breite oder Höhe skaliert die Auswahl proportional darauf; der Faktor nimmt `2`, `2x` oder `200%` an. Das Ankerraster legt fest, welcher Punkt an seinem Platz bleibt. Jede Skalierung ist ein Rückgängig-Schritt.
+Solange das Skalierwerkzeug aktiv ist, zeigt das Eigenschaften-Panel Breite und Höhe der Auswahl, einen Skalierungsfaktor und ein Ankerraster. Eine eingegebene Breite oder Höhe skaliert die Auswahl proportional darauf; der Faktor nimmt `2`, `2x` oder `200%` an. Das Ankerraster legt fest, welcher Punkt an seinem Platz bleibt. Jede Skalierung ist ein Rückgängig-Schritt.
 
 ## In Rahmen hinein und aus Rahmen heraus
 
-Ein gezogenes Objekt landet beim Loslassen im Rahmen unter dem Cursor, egal wie wenig davon darin liegt, und verlässt seinen Rahmen, sobald der Cursor ihn verlässt. Gruppen und gesperrte Rahmen nehmen keine abgelegten Objekte auf, und ein Komponentensatz nimmt nur seine eigenen Varianten zurück; ein Objekt in einer Gruppe bleibt darin, sofern Sie es nicht auf einem anderen Rahmen ablegen, und die Gruppe passt ihre Größe an ihren Inhalt an. Eine Gruppe, die ihr letztes Objekt verliert, wird entfernt. Drücken Sie innerhalb eines ausgewählten Rahmens, einer Gruppe oder eines Komponentensatzes, ziehen Sie diesen und nicht das Objekt unter dem Cursor.
+Ein gezogenes Objekt landet beim Loslassen im Rahmen unter dem Cursor und verlässt seinen Rahmen, wenn Sie es außerhalb ablegen.
 
 - <kbd>Shift</kbd> + Ziehen beschränkt die Bewegung auf eine Achse.
 - <kbd>Space</kbd> beim Ziehen halten lässt die Objekte in ihren aktuellen übergeordneten Objekten.
 - <kbd>⌃</kbd> + Ziehen (<kbd>Strg</kbd> + Ziehen unter Windows und Linux) schaltet das Ausrichten aus; in einen Auto-Layout-Rahmen abgelegt, wird das Objekt absolut positioniert.
-
-Gesperrte Objekte in einer Auswahl bleiben an ihrem Platz, wenn sich der Rest bewegt.
 
 ## Drehen
 
@@ -94,10 +91,10 @@ Duplikate behalten ihre Namen. Duplizieren Sie eine Hauptkomponente auf diese We
 
 Sind mehrere Ebenen ausgewählt, zeigt das Eigenschaften-Panel ihre Gemeinsamkeiten und **Gemischt**, wo sie sich unterscheiden; eine Änderung wirkt auf alle in einem Rückgängig-Schritt.
 
-- **Layout** zeigt ihre Größen, die Größenanpassung von Text, wenn Text ausgewählt ist, den Fluss, wenn jede Ebene ein Rahmen ist, und „Inhalt zuschneiden“ für die Rahmen darunter. Bilden die Ebenen eine Reihe oder Spalte, zeigt **Abstand** den Abstand zwischen ihnen; ein eingegebener Wert verteilt sie gleichmäßig ab der ersten Ebene.
-- **Typografie** erscheint, sobald Text ausgewählt ist, und ändert nur den Text.
-- **Kontur** zeigt die Kontur der Ebenen, die eine haben; eine Änderung versieht jede ausgewählte Ebene mit einer Kontur.
-- **Auswahlfarben** listet jede Füll- und Konturfarbe der Auswahl, auch innerhalb von Rahmen und Gruppen, die häufigste zuerst. Ändern Sie eine, wird sie überall umgefärbt, wo sie verwendet wird.
+- Bilden die Ebenen eine Reihe oder Spalte, zeigt **Abstand** den Abstand zwischen ihnen; ein eingegebener Wert verteilt sie gleichmäßig ab der ersten Ebene.
+- **Auswahlfarben** listet die in der Auswahl verwendeten Farben. Ändern Sie eine, wird sie überall in der Auswahl umgefärbt, wo sie verwendet wird.
+
+Sind mehrere Ebenen ausgewählt, hat eine Leiste an der Auswahl Schaltflächen zum Ausrichten und **Aufräumen**.
 
 ## Sektionen
 

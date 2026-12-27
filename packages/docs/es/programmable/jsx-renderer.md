@@ -9,9 +9,9 @@ El JSX de diseño de Pairdraw crea objetos de la escena, no DOM del navegador. P
 
 ## Crear diseños
 
-La herramienta `render` acepta cadenas JSX en el chat con AI y en MCP. En código de aplicación o de biblioteca sin interfaz, importa `Frame`, `Text` y el resto de exportaciones de autoría desde `@pairdraw/design-jsx` y crea los objetos con `renderTree` o `renderJSX` de `@pairdraw/core/design-jsx`, que añaden iconos, conversión de SVG y disposición. Para escribir los árboles como TSX, define `"jsxImportSource": "@pairdraw/design-jsx"` con `"jsx": "react-jsx"` en `tsconfig.json`, o añade al archivo el comentario `/** @jsxImportSource @pairdraw/design-jsx */`. El entorno de scripting determina qué API se exponen a `eval`; allí las exportaciones de los paquetes no son globales automáticamente.
+La herramienta `render` acepta cadenas JSX a través de [MCP](/programmable/mcp-server). En código de aplicación o de biblioteca sin interfaz, importa `Frame`, `Text` y el resto de exportaciones de autoría desde `@pairdraw/design-jsx` y crea los objetos con `renderTree` o `renderJSX` de `@pairdraw/core/design-jsx`, que añaden iconos, conversión de SVG y disposición. Para escribir los árboles como TSX, define `"jsxImportSource": "@pairdraw/design-jsx"` con `"jsx": "react-jsx"` en `tsconfig.json`, o añade al archivo el comentario `/** @jsxImportSource @pairdraw/design-jsx */`.
 
-La [referencia compartida de autoría de diseños](/reference/design-authoring) contiene ejemplos ejecutables, pautas de disposición y el inventario de la sintaxis admitida. Se genera a partir de la misma fuente que usan el chat, ACP, los prompts de generación de código y la habilidad de agente instalable.
+La [referencia compartida de autoría de diseños](/reference/design-authoring) contiene ejemplos ejecutables, pautas de disposición y el inventario de la sintaxis admitida. Se genera a partir de la misma fuente que usan los prompts de generación de código y la habilidad de agente instalable.
 
 ## Elementos
 
@@ -21,8 +21,6 @@ Usa marcos y texto para la composición, objetos de forma para las ilustraciones
 
 Usa Hug/Fill y flex o grid para los tamaños que dependen del contenido. Vincula variables semánticas en lugar de copiar valores. Consulta [composición y disposición](/reference/design-authoring#composition-and-layout), [pintura y texto](/reference/design-authoring#paint-text-and-artwork) y [variables y componentes](/reference/design-authoring#variables-and-components).
 
-Los nombres de las propiedades se mantienen en inglés porque forman parte de la API JSX. Los eventos DOM no se ejecutan: el resultado es un documento de diseño, no una aplicación web.
-
 ## Exportar a JSX
 
 ```sh
@@ -30,8 +28,8 @@ pairdraw export design.fig -f jsx                   # Pairdraw format
 pairdraw export design.fig -f jsx --style tailwind  # Tailwind classes
 ```
 
-El JSX de Pairdraw exportado se puede editar y volver a renderizar en el documento. La exportación escribe las capas ocultas y bloqueadas, las restricciones, los límites de tamaño, los rellenos apilados, de degradado y de imagen, los trazos, los efectos, las máscaras y los vínculos de variables, así que al renderizar una exportación se reproducen y `diff_jsx` muestra los cambios en cualquiera de ellos. Aún no se escriben el texto enriquecido con estilos mixtos, los trazados vectoriales, las cuadrículas de diseño, los estilos compartidos ni las definiciones de propiedades de componentes. Las instancias se escriben como marcos con su contenido, de modo que el JSX exportado se sostiene por sí solo. Consulta [Exportar desde la CLI](./cli/exporting).
+El JSX de Pairdraw exportado se puede editar y volver a renderizar en el documento. La exportación escribe las capas ocultas y bloqueadas, las restricciones, los límites de tamaño, los rellenos apilados, de degradado y de imagen, los trazos, los efectos, las máscaras y los vínculos de variables, así que al renderizar una exportación se reproducen y `pairdraw diff jsx` muestra los cambios en cualquiera de ellos. Aún no se escriben el texto enriquecido con estilos mixtos, los trazados vectoriales, las cuadrículas de diseño, los estilos compartidos ni las definiciones de propiedades de componentes. Las instancias se escriben como marcos con su contenido, de modo que el JSX exportado se sostiene por sí solo. Consulta [Exportar desde la CLI](./cli/exporting).
 
 ## Diferencias visuales
 
-JSX permite revisar como código los cambios estructurales de un diseño. Usa `get_jsx` y `diff_jsx` para examinar los cambios y luego comprueba el resultado renderizado real; una diferencia estructural limpia no demuestra la equivalencia visual.
+JSX permite revisar como código los cambios estructurales de un diseño. Usa `pairdraw diff jsx` para examinar los cambios y luego comprueba el resultado renderizado real; una diferencia estructural limpia no demuestra la equivalencia visual.

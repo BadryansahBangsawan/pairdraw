@@ -241,6 +241,7 @@ fn call_kind(request: &ToolCallRequest) -> CallKind {
         | ("page", Some("list" | "switch" | "bounds"))
         | ("variables", Some("list" | "list_collections"))
         | ("design_memory", Some("get" | "check"))
+        | ("notes", Some("list"))
         | ("browser", Some("load" | "screenshot" | "read_element" | "read_outline")) => {
             CallKind::Ordinary
         }

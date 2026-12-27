@@ -5,7 +5,7 @@ description: Objektbäume durchsuchen, nach Name oder Typ suchen und Eigenschaft
 
 # Dateien untersuchen
 
-Mit der CLI erkunden Sie Designdokumente, ohne den Editor zu öffnen. Jeder Befehl funktioniert auch mit der laufenden App: Lassen Sie dazu einfach das Dateiargument weg.
+Mit der CLI erkunden Sie Designdokumente, ohne den Editor zu öffnen.
 
 ::: tip Installation
 
@@ -34,10 +34,9 @@ Meldet angeforderte Schriftschnitte, verfügbare Quellen, Ersetzungen und betrof
 ```sh
 pairdraw fonts design.fig
 pairdraw fonts design.fig --json
-pairdraw fonts --document-id tab-123 --page-id 0:1
 ```
 
-Im Dateimodus werden alle Seiten des Dokuments mit den auf dem CLI-Host verfügbaren Schriften geprüft, ohne Online-Schriften herunterzuladen. Mit der laufenden App wird das angesprochene Dokument bzw. die angesprochene Seite gemeldet, deren geladene Schriften von denen des CLI-Hosts abweichen können. Schnitte werden als `available`, `substituted` oder `unresolved` gemeldet; die JSON-Ausgabe enthält `faithful`, `faces` und `issues`.
+Der Befehl prüft alle Seiten des Dokuments mit den auf dem CLI-Host verfügbaren Schriften, ohne Online-Schriften herunterzuladen. Schnitte werden als `available`, `substituted` oder `unresolved` gemeldet; die JSON-Ausgabe enthält `faithful`, `faces` und `issues`.
 
 Mit den [Regeln zur Schriftersetzung beim Export](./exporting#font-substitution-policy) warnen Sie bei dateibasierten Raster- und PDF-Exporten vor Ersetzungen oder lehnen sie ab.
 
@@ -151,7 +150,12 @@ Alle Seiten des Dokuments auflisten:
 pairdraw pages design.fig
 ```
 
-Befehle, die auf einer Seite arbeiten — `tree`, `find`, `query`, `analyze overlaps`, `export`, `eval`, `tool call` und die `diff`-Befehle, die Ebenen vergleichen — nehmen sie als `--page` mit ihrem Namen oder `--page-id` mit ihrer ID aus `pairdraw pages`, aber nicht beides. Beides bedeutet dasselbe bei einer Datei und bei der laufenden App:
+Befehle, die auf einer Seite arbeiten — `tree`, `find`, `query`, `analyze overlaps`, `export`, `eval`, `tool call` und die `diff`-Befehle, die Ebenen vergleichen — nehmen sie als `--page` mit ihrem Namen oder `--page-id` mit ihrer ID aus `pairdraw pages`, aber nicht beides. Zum Beispiel:
+
+```sh
+pairdraw tree design.fig --page "Components"
+pairdraw find design.fig --page-id 0:46566 --type TEXT
+```
 
 ## Variablen
 
@@ -161,18 +165,9 @@ Designvariablen und ihre Sammlungen auflisten:
 pairdraw variables design.fig
 ```
 
-## Laufende App
+## Die laufende App
 
-Läuft die Desktop-App, lassen Sie das Dateiargument weg: Die CLI verbindet sich über RPC und arbeitet mit der geöffneten Arbeitsfläche:
-
-```sh
-pairdraw documents list    # IDs der geöffneten Dokumente und Seiten auflisten
-pairdraw tree              # das aktive Dokument untersuchen
-pairdraw tree --document-id tab-123 --page-id 0:1
-pairdraw eval --document-id tab-123 --page-id 0:1 -c "..."
-```
-
-Rufen Sie in Agenten-Abläufen zuerst `pairdraw documents list --json` auf und übergeben Sie anschließend `--document-id` und `--page-id` ausdrücklich, statt sich auf den sichtbaren aktiven Tab bzw. die sichtbare Seite zu verlassen. Dokumente öffnen, speichern, wechseln und schließen, Rückgängig machen, Einstellungen ändern und beliebige Editor-Werkzeuge aufrufen: siehe [Controlling the App](/programmable/cli/app-control).
+Diese Befehle lesen Dateien. Um an einem in der App geöffneten Dokument zu arbeiten, siehe [Die App steuern](/programmable/cli/app-control).
 
 ## Designs prüfen
 

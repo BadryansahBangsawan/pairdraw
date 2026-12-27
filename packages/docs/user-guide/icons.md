@@ -13,9 +13,9 @@ Searching and placing icons needs a network connection to the Iconify API.
 
 Open the icon picker in any of these ways:
 
-- Click the **Insert icon** button at the end of the toolbar
+- Click the **Insert icon** button in the tool dock
 - Choose **Object → Insert Icon…**
-- Search for **Insert Icon** in the command palette (<kbd>⌘</kbd><kbd>K</kbd>)
+- Search for **Insert Icon** with <kbd>⌘</kbd><kbd>K</kbd> (<kbd>Ctrl</kbd> + <kbd>K</kbd>)
 
 Before you type, the picker shows the icons already placed in this file and the ones you picked lately. Type what you're looking for, such as `arrow` or `heart`, to search every set; each result shows a preview and the set it comes from.
 
@@ -29,18 +29,18 @@ With a set chosen, the picker shows the whole set, loading more as you scroll, a
 
 ## The Icon Section
 
-Selecting a placed icon adds an **Icon** section to the Design panel.
+Selecting a placed icon adds an **Icon** section to the properties panel.
 
 - **Swap icon** opens the picker and draws the chosen icon in place of the current one. The icon keeps its size, position, and color.
 - **Icon color** changes the color of the icon's own paths. Icons drawn in several fixed colors, such as brand logos, keep those colors and don't show this field.
 
-Material Symbols icons (outlined, rounded, and sharp) also show their font axes: **Weight**, **Filled**, **Grade**, and **Optical size**; a Material Symbols icon keeps them when you swap it. SF Symbols, in the desktop app on macOS 14 or later, show **Weight** from Ultralight to Black, **Scale** (Small, Medium, or Large), and **Rendering** (Monochrome or Hierarchical).
+Material Symbols icons (outlined, rounded, and sharp) also show their font axes: **Weight**, **Filled**, **Grade**, and **Optical size**; a Material Symbols icon keeps them when you swap it.
 
 Each swap or color change is one undo step; dragging in the color picker undoes as a single change.
 
 An icon's glyph can follow a text variable: bind one and switching the variable's mode swaps the drawn icon. The icon redraws on the mode change as one undo step.
 
-An icon is a frame of vector paths, named after the icon, such as `cat`, and marked with a smiley in the layer tree. Unlike other frames on the page, it has no title on the canvas, and resizing it scales its paths. Its layers, constraints, effects, and the rest of the Design panel work as they do for any frame.
+An icon is a frame of vector paths, named after the icon, such as `cat`, and marked with a smiley in the layer tree. Unlike other frames on the page, it has no title on the canvas, and resizing it scales its paths. Its layers, constraints, effects, and the rest of the properties panel work as they do for any frame.
 
 ## Editing an Icon's Paths
 

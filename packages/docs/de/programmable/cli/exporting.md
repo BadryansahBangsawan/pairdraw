@@ -7,7 +7,7 @@ description: Dokumentinhalte als Bilder, PDF, PowerPoint, draw.io, `.fig`, JSX, 
 
 Die CLI exportiert Designs aus dem Terminal: Rasterbilder, Vektoren, PDF, bearbeitbares PowerPoint, draw.io-Diagramme, Teile eines Dokuments als `.fig`, JSX-Code, HTML, Storybook-Stories oder ein Video eines Prototyps.
 
-Die App in Pairdraw-Builds bietet keinen Export nach PowerPoint oder draw.io mehr an; die CLI schreibt beide Formate weiterhin.
+PowerPoint-, draw.io-, Storybook- und Videoexporte schreibt nur die CLI.
 
 ## Bildexport
 
@@ -40,11 +40,10 @@ Zeichnen Sie den Prototyp der Seite als Video auf: Er spielt von einem Frame der
 ```sh
 pairdraw export flow.fig -f gif --start "Hero 1"                 # flow.gif beside the file
 pairdraw export flow.fig -f mp4 --start "Hero 1" -o hero.mp4     # needs ffmpeg from a file
-pairdraw export -f mp4 --start "Hero 1" -o hero.mp4              # the running app encodes it
 pairdraw export app.fig -f gif --click 1.5:"Buy button" --click 3:Close
 ```
 
-- `--start` — Name oder ID des Frames der obersten Ebene, von dem aus gespielt wird (Standard: der ausgewählte Frame oder der erste Frame der Seite)
+- `--start` — Name oder ID des Frames der obersten Ebene, von dem aus gespielt wird (Standard: der erste Frame der Seite)
 - `--fps` — Bilder pro Sekunde (Standard: `30` oder `15` für GIF, das höchstens `50` spielt)
 - `-s` — Größe des Startframes im Video (Standard: `1`); `--max-edge` — die längste Seite in Pixeln (Standard: `1920`; ein GIF höchstens `960`)
 - `--max-duration` — Sekunden, die der Clip höchstens dauern darf (Standard: `30`, höchstens `120`)
@@ -53,7 +52,7 @@ pairdraw export app.fig -f gif --click 1.5:"Buy button" --click 3:Close
 
 Der Clip endet, wenn die Wiedergabe zum Startframe zurückkehrt (ein GIF läuft dann in einer Schleife), wenn nichts mehr passiert oder bei `--max-duration`; der Befehl gibt jeden aufgezeichneten Schritt aus. Ein späterer Frame einer anderen Form wird auf der Seitenfarbe zentriert; ein Overlay erscheint über seinem Frame hinter einem Schleier.
 
-GIF funktioniert überall. MP4 (H.264) und WebM (VP9) kodiert die laufende App mit WebCodecs; aus einer Datei kodiert die CLI sie mit `ffmpeg`, wenn es mit `libx264` und `libvpx-vp9` im Pfad liegt, und sagt sonst, welche Formate funktionieren. Setzen Sie `PAIRDRAW_FFMPEG` auf eine andere ffmpeg-Binärdatei; ein leerer oder nur aus Leerzeichen bestehender Wert fällt auf `ffmpeg` aus dem Pfad zurück. Agenten zeichnen dasselbe Video über das MCP-Tool `export_video` auf.
+GIF funktioniert überall. MP4 (H.264) und WebM (VP9) benötigen `ffmpeg` mit `libx264` und `libvpx-vp9` im Pfad; ohne es sagt der Befehl, welche Formate funktionieren. Setzen Sie `PAIRDRAW_FFMPEG` auf eine andere ffmpeg-Binärdatei; ein leerer oder nur aus Leerzeichen bestehender Wert fällt auf `ffmpeg` aus dem Pfad zurück.
 
 ## Regeln zur Schriftersetzung {#font-substitution-policy}
 
@@ -74,7 +73,7 @@ Prüfen Sie die betroffenen Schnitte zuerst mit [`pairdraw fonts`](./inspecting#
 
 `convert` lädt Schriften für `.pen`-, draw.io- und Mermaid-Dateien, die die Absicht des Layouts statt fester Größen speichern: Es ordnet sie vor dem Schreiben neu an und misst ihren Text dabei in den eigenen Schriften, sodass `strict` es abbricht, bevor etwas geschrieben wird. Ein Mermaid-Flussdiagramm (`.mmd` oder `.mermaid`) wird beim Einlesen angeordnet, sein Text in den Schriften gemessen, in denen es gezeichnet wird.
 
-Diese Regeln gelten nicht für Exporte aus der laufenden App und nicht für SVG-, PowerPoint-, JSX-, HTML- und `.fig`-Exporte. Sie prüfen die Auflösung der Schriften, nicht die vollständige visuelle Übereinstimmung mit Figma.
+Diese Regeln gelten nicht für SVG-, PowerPoint-, JSX-, HTML- und `.fig`-Exporte. Sie prüfen die Auflösung der Schriften, nicht die vollständige visuelle Übereinstimmung mit Figma.
 
 ## JSX-Export
 
@@ -152,7 +151,7 @@ Der Standardmodus jeder Sammlung kommt in `:root`. Jeder andere Modus überschre
 
 `--format tailwind` legt Tokens mit einem Tailwind-v4-Namensraum (`--color-*`, `--spacing-*`, `--radius-*`, `--text-*`, …) in `@theme`, sodass `bg-primary` und `rounded-card` funktionieren, und ergänzt pro Modus eine `@custom-variant`, sodass `dark:bg-surface` derselben Bedingung folgt. Importieren Sie die Datei nach `@import "tailwindcss";`. Die Namen stammen aus der Code-Syntax der Variablen, wenn diese eine Custom Property nennt (`--x` oder `var(--x)`), sonst aus Name und Typ: `Blue/500` als Farbe wird zu `--color-blue-500`.
 
-Tokens, die sich nicht schreiben lassen, etwa boolesche Variablen oder eine Bedingung, die weder Selektor noch Abfrage ist, werden auf stderr aufgelistet und ausgelassen. Der Befehl funktioniert im Dateimodus und mit der laufenden App.
+Tokens, die sich nicht schreiben lassen, etwa boolesche Variablen oder eine Bedingung, die weder Selektor noch Abfrage ist, werden auf stderr aufgelistet und ausgelassen.
 
 ### W3C-Design-Tokens
 
@@ -260,21 +259,6 @@ Ihre Stories rendern die Komponente, und eine Play-Funktion klickt das Control a
 
 Die Stories enthalten `parameters.design`-Einträge für [`@storybook/addon-designs`](https://github.com/storybookjs/addon-designs):
 
-- **Pairdraw:** Liegt der Dokumentpfad im aktuellen Verzeichnis, ein [`pairdraw://`-Link](../index#url-scheme), der das Dokument in der Desktop-App öffnet und die Variante auswählt, oder ihren Komponentensatz, wenn eine andere Ebene den Namen der Variante trägt. Das Schema adressiert Ebenen über ihren Namen; eine Story, deren Varianten- und Komponentenname beide von anderen Ebenen geteilt werden, erhält keinen Link.
 - **Design:** ein PNG der Variante in 2×, das neben der Story in `<Name>.design/` abgelegt und mit `new URL(…, import.meta.url)` referenziert wird, sodass Vite es bündelt. Kopieren Sie den Parameter in die Story Ihrer eigenen Komponente, um die Implementierung mit dem Design zu vergleichen. `--no-design-images` überspringt das Rendern; die Schriftersetzung folgt wie beim Rasterexport `--font-policy`.
 
 `-o` benennt das Ausgabeverzeichnis. Ein dortiges Manifest `.pairdraw-stories.json` hält fest, welches Dokument (als Pfad relativ zum Ausgabeverzeichnis) und welche Seite jede Story und jedes Designbild erzeugt hat; checken Sie es zusammen mit den Stories ein. Ein Export ersetzt die Dateien, die ein früherer Export desselben Dokuments dort erzeugt hat, auch die inzwischen gelöschter oder umbenannter Komponenten; mit `--page` nur die dieser Seite. Er weigert sich, bevor etwas geändert wird, jede andere Datei zu überschreiben – eine handgeschriebene Story, die eines anderen Dokuments oder ein verirrtes Bild. Ein Export einer einzelnen Seite, dessen Dateinamen auf die Stories einer anderen Seite verschoben wurden, verlangt stattdessen einen vollständigen Export. Ohne das Manifest gelten vorhandene Stories als fremd, entfernen Sie sie daher vor einem erneuten Export. `--watch` hält den Befehl am Laufen und exportiert bei jedem Speichern des Dokuments neu, sodass das Hot Reload von Storybook dem Design folgt; ein Speicherstand, der nicht gelesen werden kann, wird gemeldet, und die Beobachtung läuft weiter. Ein fehlendes `--page` oder eine Ersetzung bei `--font-policy strict` beendet den Befehl dennoch.
-
-## Laufende App
-
-Ohne Dateiargument exportiert die CLI aus der laufenden App:
-
-```sh
-pairdraw export -f png                       # Auswahl im aktiven Dokument exportieren
-pairdraw export --page "Components" -f png   # alle Ebenen einer Seite exportieren
-pairdraw export --node 1:23 -f png           # eine Ebene auf einer beliebigen Seite exportieren
-```
-
-`--page` nimmt einen Seitennamen und `--page-id` eine Seiten-ID aus `pairdraw documents list`; beide exportieren diese Seite, ohne die App zu ihr wechseln zu lassen. Mit `--document-id` exportieren Sie aus einem anderen als dem aktiven Dokument.
-
-Dieser Modus unterstützt PNG, JPG, WEBP, SVG und PDF. PowerPoint, JSX, HTML, Storybook und `.fig` erfordern ein Dateiargument. Der Export von Vorschaubildern im Dateimodus wird derzeit nicht unterstützt.

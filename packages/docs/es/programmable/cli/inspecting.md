@@ -5,7 +5,7 @@ description: Recorrer árboles de objetos, buscar por nombre o tipo y examinar p
 
 # Examinar archivos con la CLI
 
-La CLI permite explorar documentos de diseño sin abrir el editor. Todos los comandos funcionan también con la aplicación en ejecución: basta con omitir el argumento del archivo.
+La CLI permite explorar documentos de diseño sin abrir el editor.
 
 ::: tip Instalación
 
@@ -34,10 +34,9 @@ Informa de las variantes tipográficas solicitadas, las fuentes disponibles, las
 ```sh
 pairdraw fonts design.fig
 pairdraw fonts design.fig --json
-pairdraw fonts --document-id tab-123 --page-id 0:1
 ```
 
-El modo archivo comprueba todas las páginas del documento con las fuentes disponibles en el equipo donde se ejecuta la CLI, sin descargar fuentes en línea. El modo con la aplicación en ejecución informa sobre el documento y la página de la aplicación indicados, cuyas fuentes cargadas pueden diferir de las del equipo de la CLI. Las variantes se notifican como `available`, `substituted` o `unresolved`; la salida JSON incluye `faithful`, `faces` e `issues`.
+El comando comprueba todas las páginas del documento con las fuentes disponibles en el equipo donde se ejecuta la CLI, sin descargar fuentes en línea. Las variantes se notifican como `available`, `substituted` o `unresolved`; la salida JSON incluye `faithful`, `faces` e `issues`.
 
 Usa las [políticas de fuentes de la exportación](./exporting#font-substitution-policy) para avisar de las sustituciones o rechazarlas en las exportaciones raster y PDF a partir de un archivo.
 
@@ -57,8 +56,6 @@ pairdraw tree design.fig
         [0] [frame] "Introduction Card" (0:46570)
           [0] [frame] "Guidance" (0:46571)
 ```
-
-`--page` elige la página y `--depth` limita la profundidad.
 
 ## Buscar objetos
 
@@ -151,7 +148,12 @@ Enumera todas las páginas del documento:
 pairdraw pages design.fig
 ```
 
-Los comandos que trabajan sobre una página — `tree`, `find`, `query`, `analyze overlaps`, `export`, `eval`, `tool call` y los comandos `diff` que comparan capas — la reciben como `--page` con su nombre o `--page-id` con su ID de `pairdraw pages`, pero no ambos. Ambos significan lo mismo con un archivo y con la aplicación en ejecución:
+Los comandos que trabajan sobre una página — `tree`, `find`, `query`, `analyze overlaps`, `export`, `eval`, `tool call` y los comandos `diff` que comparan capas — la reciben como `--page` con su nombre o `--page-id` con su ID de `pairdraw pages`, pero no ambos. Por ejemplo:
+
+```sh
+pairdraw tree design.fig --page "Components"
+pairdraw find design.fig --page-id 0:46566 --type TEXT
+```
 
 ## Variables
 
@@ -161,22 +163,9 @@ Enumera las variables de diseño y sus colecciones:
 pairdraw variables design.fig
 ```
 
-## Formatos
+## La aplicación en ejecución
 
-`pairdraw formats` enumera los formatos de documento y de exportación admitidos.
-
-## Modo con la aplicación en ejecución
-
-Cuando la aplicación de escritorio está abierta, omite el argumento del archivo: la CLI se conecta por RPC y opera sobre el lienzo en vivo:
-
-```sh
-pairdraw documents list    # list open document/page IDs
-pairdraw tree              # inspect the active live document
-pairdraw tree --document-id tab-123 --page-id 0:1
-pairdraw eval --document-id tab-123 --page-id 0:1 -c "..."
-```
-
-En flujos con agentes, usa `pairdraw documents list --json` y luego pasa `--document-id` y `--page-id` de forma explícita en lugar de depender de la pestaña o página activa visible. Para abrir, guardar, cambiar y cerrar documentos, deshacer, modificar ajustes o llamar a cualquier herramienta del editor, consulta [Controlar la aplicación](/programmable/cli/app-control).
+Estos comandos leen archivos. Para trabajar con un documento que está abierto en la aplicación, consulta [Controlar la aplicación](/programmable/cli/app-control).
 
 ## Revisar diseños con lint
 
@@ -207,5 +196,3 @@ Todos los comandos admiten `--json` para obtener una salida legible por máquina
 ```sh
 pairdraw tree design.fig --json | jq '.[] | .name'
 ```
-
-Usa `pairdraw --help` o añade `--help` a un subcomando para ver todas las opciones.

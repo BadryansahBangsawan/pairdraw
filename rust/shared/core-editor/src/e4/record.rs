@@ -13,8 +13,9 @@
 use std::rc::Rc;
 
 use indexmap::IndexMap;
+use js_value::JsValue;
 use scene_graph::scene::Graph;
-use scene_graph::scene::comments::COMMENTS;
+use scene_graph::scene::comments::{COMMENTS, put_back_comments};
 use scene_graph::scene::fields::{FIELD_NAMES, PatchExt, get, to_patch, undefined_field};
 use scene_graph::scene::plugin_data::{is_plugin_data_entry, without_plugin_data};
 use scene_graph::scene::undo::Program;
@@ -612,9 +613,36 @@ impl Editor {
         change: Change,
         variables: Tables,
     ) -> bool {
+        self.push_agent_step(g, label, change, variables, None)
+    }
+
+    /// An agent's edit of the document's comments, which ran already, as one undo step: `before`
+    /// are the threads it started from. Undoing it takes back what it wrote and nothing else
+    /// ([`put_back_comments`]); a person's own comments are no steps. Returns whether there was
+    /// anything to record.
+    pub fn push_comment_edit(&mut self, g: &mut Graph, label: &str, before: Vec<JsValue>) -> bool {
+        let (variables, after) = (g.vars().clone(), g.comment_threads());
+        self.push_agent_step(
+            g,
+            label,
+            Change::default(),
+            variables,
+            Some((before, after)),
+        )
+    }
+
+    fn push_agent_step(
+        &mut self,
+        g: &mut Graph,
+        label: &str,
+        change: Change,
+        variables: Tables,
+        comments: Option<(Vec<JsValue>, Vec<JsValue>)>,
+    ) -> bool {
+        let comments = comments.filter(|(before, after)| before != after);
         let changed_variables = variables.variables() != g.vars().variables()
             || variables.collections() != g.vars().collections();
-        if change.is_empty() && !changed_variables {
+        if change.is_empty() && !changed_variables && comments.is_none() {
             return false;
         }
         let tables = changed_variables.then(|| (variables, g.vars().clone()));
@@ -622,13 +650,27 @@ impl Editor {
         let change = Rc::new(change);
         let mut step = |tables: Option<Tables>, side| {
             let layers = Program::Run(Act::E4(super::Act::Change(change.clone(), side)));
-            match tables {
-                Some(tables) => Program::Seq(vec![
+            let mut parts = Vec::new();
+            if let Some(tables) = tables {
+                parts.push(
                     self.custom_action(move |editor, g| editor.put_back_variables(g, &tables)),
-                    layers,
-                ]),
-                None => layers,
+                );
             }
+            if let Some((before, after)) = comments.clone() {
+                let (from, to) = match side {
+                    Side::Before => (after, before),
+                    Side::After => (before, after),
+                };
+                parts.push(self.custom_action(move |_, g| {
+                    let threads = put_back_comments(&g.comment_threads(), &from, &to);
+                    g.write_comments(&threads)
+                }));
+            }
+            if parts.is_empty() {
+                return layers;
+            }
+            parts.push(layers);
+            Program::Seq(parts)
         };
         let (forward, inverse) = (step(after, Side::After), step(before, Side::Before));
         self.push_own_step(g, &JsString::from(label), forward, inverse);
@@ -636,16 +678,18 @@ impl Editor {
     }
 
     /// Makes a change that was worked out on paper ([`Change::between`]) to the document, with
-    /// the variables it goes with, as one undo step. Returns whether the document changed; when
-    /// it fails the document is as it was.
+    /// the variables and comment threads it goes with, as one undo step. Returns whether the
+    /// document changed; when it fails the document is as it was.
     pub fn make_change(
         &mut self,
         g: &mut Graph,
         label: &str,
         change: &Change,
         variables: Option<&Tables>,
+        comments: Option<&[JsValue]>,
     ) -> R<bool> {
         let variables_before = g.vars().clone();
+        let comments_before = g.comment_threads();
         let recording = Recording::start(g);
         let made = match variables {
             Some(tables) => self.put_back_variables(g, tables),
@@ -659,7 +703,14 @@ impl Editor {
             self.roll_back_change(g, &change)?;
             return Err(error);
         }
-        Ok(self.push_recorded_edit(g, label, change, variables_before))
+        let comments = match comments {
+            Some(threads) => {
+                g.write_comments(threads)?;
+                Some((comments_before, threads.to_vec()))
+            }
+            None => None,
+        };
+        Ok(self.push_agent_step(g, label, change, variables_before, comments))
     }
 
     /// `restoreRecords` of the variables and collections; the modes chosen since stay, and the

@@ -1,41 +1,26 @@
 ---
 title: Settings
-description: The Settings window, its tabs, and where appearance, the editor, fonts, storage, AI, and diagnostics live.
+description: The Settings window and its pages, where appearance, the canvas, shortcuts, files, fonts, images, AI assistants, and the problem log live.
 ---
 
 # Settings
 
-Open Settings with <kbd>⌘</kbd><kbd>,</kbd> (<kbd>Ctrl</kbd>+<kbd>,</kbd>) or from the app menu and the gear
-beside Home. The window groups its tabs as the app does:
+Open Settings with <kbd>⌘</kbd><kbd>,</kbd>, from the app menu, or from the gear on Home. **Find a setting**
+searches every page at once. The window has eight pages:
 
-## App
-
-- **General** — interface language, appearance (light, dark, or auto) and the accent colour, Recovery and its
-  drafts, the number of recent files kept, and the name other people see in a shared document.
-- **Editor** — snapping, arrow-key nudging, canvas navigation, and canvas rendering.
-- **Plugins** — plugin manifests and their permissions; see [Plugins](/user-guide/plugins).
-- **Fonts** — system font access, online font providers, and downloaded fonts and fallback packs (desktop);
-  see [Text editing](/user-guide/text-editing).
-- **Storage** — the S3-compatible bucket used for storage documents and libraries; see
-  [Cloud Storage](/user-guide/cloud-storage).
-- **Notifications** — notices while an agent works, such as when it needs an answer, and the browser
-  notification permission.
-- **Cloud** — the Pairdraw Cloud server Home shows, and which server that is when more than one is
-  connected; see [Pairdraw Cloud](/user-guide/pairdraw-cloud).
-
-## AI
-
-- **Models** — the model profiles, the Design and Fast tasks, and reasoning and limit settings.
-- **Tool access** — which tools the built-in AI may call.
-- **Skills** — uploaded, folder, shared, and built-in skills and their switches, each with the files it reads;
-  see [AI chat](/programmable/ai-chat).
-- **Prompts** — the prompts and reviews added to the chat.
-- **Image services** — the image generation, background removal, and vectorize services and their keys.
-- **MCP** — the local MCP server and its tools, its authentication, and the browser-native WebMCP mode; see
-  [MCP server](/programmable/mcp-server).
-- **Usage** — token and cost totals, when usage is shown.
-
-## Data & privacy
-
-- **Diagnostics** — the app's diagnostics report, logs, and environment details to attach to a bug report.
+- **Look and language** — theme (light, dark, or the same as your Mac), accent color, app language, animations,
+  and the trails agents leave on the canvas.
+- **Canvas** — snapping and the pixel grid, how far the arrow keys move a layer, zooming, and the toolbar.
+- **Shortcuts** — a drawn keyboard that shows which keys are taken. Search by name or by pressing the keys,
+  change them, or reset them; see [Keyboard shortcuts](/reference/keyboard-shortcuts).
+- **Files and recovery** — saving changes automatically (files you have saved once), the recovery copy of
+  unsaved work, and how many recent files Home shows.
+- **Fonts** — whether missing fonts are downloaded, and from which services; see
+  [Text editing](/user-guide/text-editing).
+- **Images** — your keys for free stock photos (Pexels, Unsplash) and for paid image tools: removing a
+  background, converting an image to vector, and creating and editing images.
+- **AI assistants** — the local server your coding agent connects to, the assistants on this Mac, and what they
+  may do: allowed actions, only the layers you select, questions on the canvas, the folder they can open and save
+  in, and a secret token; see [MCP server](/programmable/mcp-server).
+- **Problem log** — the problems recorded on this Mac, to copy or save for a bug report.
   [Privacy](/overview/privacy) lists what the app connects to and when.

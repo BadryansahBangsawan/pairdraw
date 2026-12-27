@@ -13,7 +13,7 @@ Ten samouczek buduje od zera mały design system: tokeny kolorów i rozmiarów z
 
 Tokeny to zmienne, które odczytuje każdy komponent, więc zmiana motywu odbywa się w jednym miejscu.
 
-1. Otwórz **Widok → Zmienne…**.
+1. Otwórz **Widok → Zmienne…** i włącz **Szczegóły** w menu **⋯**.
 2. Kliknij **+** obok **Kolekcje** i nazwij kolekcję `Theme`. Zmień nazwę jej pierwszego trybu na `Light`, a następnie kliknij **+** obok **Tryby** i nazwij nowy tryb `Dark`.
 3. Kliknij **Utwórz zmienną**, wybierz **Kolor** i dodaj te zmienne z wartością dla każdego trybu. Ukośnik w nazwie grupuje zmienne, więc `color/primary` pojawia się jako *primary* w grupie *color*.
 
@@ -65,18 +65,7 @@ Teraz zmień token lub komponent główny, na przykład `radius/card` albo margi
 
 ## 5. Co dalej
 
-- **Opublikuj go jako bibliotekę.** Otwórz **Zasoby → Zarządzaj bibliotekami → Publikuj bibliotekę**, aby inne pliki mogły używać Button i Card oraz przyjmować aktualizacje, gdy je zmienisz ([Biblioteki komponentów](./components#component-libraries)).
+- **Opublikuj go jako bibliotekę.** Otwórz **Zasoby → Zarządzaj bibliotekami → Publikuj bibliotekę**, aby inne pliki na tym komputerze mogły używać Button i Card oraz przyjmować aktualizacje, gdy je zmienisz ([Biblioteki komponentów](./components#component-libraries)).
 - **Przekaż tokeny do kodu.** `pairdraw tokens design-system.fig` wypisuje zmienne jako niestandardowe właściwości CSS, `--format tailwind` jako motyw Tailwind v4, a `--format dtcg --out tokens/` jako pliki tokenów projektowych W3C. Eksport HTML zapisuje powiązane wartości jako odwołania `var()` do tych samych właściwości ([Eksport](./exporting)).
 - **Sprawdź go.** [Sprawdzanie projektów](/user-guide/checking-designs) i `pairdraw lint design-system.fig --fix -o fixed.fig` znajdują kolory, które odpowiadają tokenowi, ale nie są z nim powiązane, i je wiążą.
 - **Śledź zmiany.** Trzymaj plik w Git i przeglądaj zmiany za pomocą [`pairdraw diff files`](/pl/programmable/cli/git).
-
-## Zbuduj przykład skryptem
-
-Plik przykładowy jest generowany przez ten skrypt, który korzysta z tego samego [API wtyczek zgodnego z Figmą](/pl/programmable/cli/scripting) co `pairdraw eval`. Uruchom go, aby samodzielnie zbudować plik, albo zmień go, aby wypróbować własne tokeny:
-
-```sh
-echo '{"children":[]}' > empty.pen
-pairdraw eval empty.pen --stdin -o design-system.fig < design-system.js
-```
-
-<<< @/public/examples/design-system.js

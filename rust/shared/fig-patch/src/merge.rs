@@ -105,21 +105,6 @@ fn highest_local_id_value(value: &JsValue, highest: &mut f64) {
     }
 }
 
-fn highest_local_id(records: &[JsObject]) -> f64 {
-    let mut highest = 0.0f64;
-    for rec in records {
-        if let Some(guid) = Guid::from_js_object(rec)
-            && (guid.session_id == 0.0 || guid.session_id == 1.0)
-        {
-            highest = highest.max(guid.local_id);
-        }
-        for (_, v) in rec.iter() {
-            highest_local_id_value(v, &mut highest);
-        }
-    }
-    highest
-}
-
 /// `createResourceResolver(resources)` (`packages/fig/src/document/resource-reference.ts`).
 fn build_resource_resolver(
     resources: &[JsObject],
@@ -195,6 +180,54 @@ fn unread_variables(resources: &[JsObject]) -> Result<Vec<FigUnreadVariable>, St
     Ok(out)
 }
 
+/// [`fig_archive_record_info`] of records that are read one at a time, so that a caller need not
+/// hold them all.
+#[derive(Default)]
+pub struct RecordInfo {
+    record_ids: Vec<String>,
+    document_id: Option<String>,
+    has_document: bool,
+    highest: f64,
+}
+
+impl RecordInfo {
+    pub fn add(&mut self, record: &JsObject) {
+        let id = record
+            .get("guid")
+            .and_then(Guid::from_js)
+            .map(|guid| guid_to_string(&guid));
+        if !self.has_document && string_field(record, "type").as_deref() == Some("DOCUMENT") {
+            self.has_document = true;
+            self.document_id.clone_from(&id);
+        }
+        self.record_ids.extend(id);
+        if let Some(guid) = Guid::from_js_object(record)
+            && (guid.session_id == 0.0 || guid.session_id == 1.0)
+        {
+            self.highest = self.highest.max(guid.local_id);
+        }
+        for (_, value) in record.iter() {
+            highest_local_id_value(value, &mut self.highest);
+        }
+    }
+
+    pub fn finish(
+        self,
+        resources: &[JsObject],
+        blob_count: usize,
+        image_hashes: Vec<String>,
+    ) -> Result<FigArchiveRecordInfo, String> {
+        Ok(FigArchiveRecordInfo {
+            record_ids: self.record_ids,
+            blob_count,
+            next_local_id: self.highest + 1.0,
+            image_hashes,
+            document_id: self.document_id,
+            unread_variables: unread_variables(resources)?,
+        })
+    }
+}
+
 /// `figArchiveRecordInfo(archive)`.
 pub fn fig_archive_record_info(
     records: &[JsObject],
@@ -202,27 +235,11 @@ pub fn fig_archive_record_info(
     blob_count: usize,
     image_hashes: &[String],
 ) -> Result<FigArchiveRecordInfo, String> {
-    let record_ids: Vec<String> = records
-        .iter()
-        .filter_map(|r| {
-            r.get("guid")
-                .and_then(Guid::from_js)
-                .map(|g| guid_to_string(&g))
-        })
-        .collect();
-    let document_id = records
-        .iter()
-        .find(|r| string_field(r, "type").as_deref() == Some("DOCUMENT"))
-        .and_then(|r| r.get("guid").and_then(Guid::from_js))
-        .map(|g| guid_to_string(&g));
-    Ok(FigArchiveRecordInfo {
-        record_ids,
-        blob_count,
-        next_local_id: highest_local_id(records) + 1.0,
-        image_hashes: image_hashes.to_vec(),
-        document_id,
-        unread_variables: unread_variables(resources)?,
-    })
+    let mut info = RecordInfo::default();
+    for record in records {
+        info.add(record);
+    }
+    info.finish(resources, blob_count, image_hashes.to_vec())
 }
 
 /// Record entry as merging sees it.

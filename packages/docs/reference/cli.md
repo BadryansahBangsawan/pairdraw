@@ -5,7 +5,7 @@ description: Complete reference for all pairdraw commands, options, and flags.
 
 # CLI Reference
 
-Document commands accept a `.fig` file as a positional argument. When omitted, the CLI connects to the running desktop app via RPC. `documents`, `undo`, `redo`, and `settings` always act on the running app.
+Document commands read the `.fig` file named as the positional argument. `documents`, `undo`, `redo`, and `settings` act on the running app, and so does `tool call` without a file; see [Controlling the App](/programmable/cli/app-control).
 
 A user error — a bad flag, a missing file, a refused combination — prints its message and exits 1 without a stack trace. Set `PAIRDRAW_DEBUG=1` to print the stack as well, which a crash needs to be read.
 
@@ -14,7 +14,7 @@ A user error — a bad flag, a missing file, a refused combination — prints it
 Show document info — pages, node counts, fonts, file size.
 
 ```sh
-pairdraw info [file] [--json]
+pairdraw info <file> [--json]
 ```
 
 | Option | Description |
@@ -26,7 +26,7 @@ pairdraw info [file] [--json]
 Print the node hierarchy.
 
 ```sh
-pairdraw tree [file] [options]
+pairdraw tree <file> [options]
 ```
 
 | Option | Description |
@@ -40,7 +40,7 @@ pairdraw tree [file] [options]
 Search nodes by name or type.
 
 ```sh
-pairdraw find [file] [options]
+pairdraw find <file> [options]
 ```
 
 | Option | Description |
@@ -56,7 +56,7 @@ pairdraw find [file] [options]
 Show detailed properties of a node.
 
 ```sh
-pairdraw node [file] --id <id> [--json]
+pairdraw node <file> --id <id> [--json]
 ```
 
 | Option | Description |
@@ -71,7 +71,7 @@ pairdraw node [file] --id <id> [--json]
 List all pages in the document.
 
 ```sh
-pairdraw pages [file] [--json]
+pairdraw pages <file> [--json]
 ```
 
 | Option | Description |
@@ -83,7 +83,7 @@ pairdraw pages [file] [--json]
 List design variables and collections.
 
 ```sh
-pairdraw variables [file] [options]
+pairdraw variables <file> [options]
 ```
 
 | Option | Description |
@@ -97,7 +97,7 @@ pairdraw variables [file] [options]
 Print design variables as a stylesheet of CSS custom properties. Default mode values go in `:root`; every other mode overrides them under its condition, `[data-<collection>="<mode>"]` unless the mode names a selector or `@media` query. Aliases stay `var()` references. Tokens or modes that cannot be written are listed on stderr.
 
 ```sh
-pairdraw tokens [file] [options]
+pairdraw tokens <file> [options]
 ```
 
 | Option | Description |
@@ -163,7 +163,7 @@ Exit codes: `0` pass, `1` findings at the configured level, `2` the check could 
 Export to PNG, JPG, WEBP, SVG, PDF, PowerPoint, draw.io, JSX, HTML, `.fig`, or Storybook stories, or record the page's prototype as an MP4, GIF, or WebM video. The app does not offer PowerPoint or draw.io export; the CLI does.
 
 ```sh
-pairdraw export [file] [options]
+pairdraw export <file> [options]
 ```
 
 | Option | Alias | Description |
@@ -186,18 +186,17 @@ pairdraw export [file] [options]
 | `--thumbnail` | | Export a page thumbnail fitted to `--width` and `--height`; PNG, JPG, or WEBP. Cannot combine with `--node` (a thumbnail is a whole page) |
 | `--width` | | Thumbnail width (default: 1920) |
 | `--height` | | Thumbnail height (default: 1080) |
-| `--start` | | Video: top-level frame name or ID to play from (default: the selected or the page's first frame) |
+| `--start` | | Video: top-level frame name or ID to play from (default: the page's first frame) |
 | `--fps` | | Video: frames per second (default: 30, or 15 for GIF; GIF plays at most 50) |
 | `--max-edge` | | Video: longest width or height in pixels (default: 1920, or 960 for GIF); `--scale` sets the start frame's size below it |
 | `--max-duration` | | Video: seconds the clip may last at most (default: 30, at most 120) |
 | `--tail` | | Video: seconds the last frame stays when the flow ends (default: 1) |
 | `--click` | | Video: a click to run, `<seconds>:<layer name or ID>`; repeat it for more clicks |
 
-A video plays the prototype from its start frame as Play does, following each After delay and its Dissolve or Smart animate on a virtual clock rather than in real time, so the clip is the same on every run. It ends when play returns to the start frame (the GIF then loops), when nothing else happens, or at `--max-duration`. The command prints each step it recorded. MP4 (H.264) and WebM (VP9) are encoded with WebCodecs in the running app; from a file the CLI encodes them with `ffmpeg` when it is on the path (with `libx264` and `libvpx-vp9`), and otherwise records only GIF:
+A video plays the prototype from its start frame as Play does, following each After delay and its Dissolve or Smart animate on a virtual clock rather than in real time, so the clip is the same on every run. It ends when play returns to the start frame (the GIF then loops), when nothing else happens, or at `--max-duration`. The command prints each step it recorded. MP4 (H.264) and WebM (VP9) need `ffmpeg` on the path, with `libx264` and `libvpx-vp9`; without it the CLI records only GIF:
 
 ```sh
 pairdraw export hero.fig -f gif --start "Hero 1" -o hero.gif
-pairdraw export -f mp4 --start "Hero 1" -o hero.mp4      # app mode
 pairdraw export app.fig -f gif --click 1.5:"Buy button" --click 3:Close
 ```
 
@@ -248,7 +247,7 @@ pairdraw import card.html --tailwind "flex flex-col gap-3 w-80 p-6 rounded-xl bg
 Execute JavaScript with the Figma Plugin API.
 
 ```sh
-pairdraw eval [file] [options]
+pairdraw eval <file> [options]
 ```
 
 | Option | Alias | Description |
@@ -267,7 +266,7 @@ pairdraw eval [file] [options]
 Show the document's design memory: the colors, fonts, font sizes, spacing, and corner radii agents may use and how each is enforced, its decisions, and its examples. See [Analyzing Designs](/programmable/cli/analyzing#design-memory).
 
 ```sh
-pairdraw design-memory [file] [--json]
+pairdraw design-memory <file> [--json]
 ```
 
 ## analyze colors
@@ -275,7 +274,7 @@ pairdraw design-memory [file] [--json]
 Analyze color palette usage across the document.
 
 ```sh
-pairdraw analyze colors [file] [options]
+pairdraw analyze colors <file> [options]
 ```
 
 | Option | Description |
@@ -290,7 +289,7 @@ pairdraw analyze colors [file] [options]
 Analyze font family, size, and weight distribution.
 
 ```sh
-pairdraw analyze typography [file] [options]
+pairdraw analyze typography <file> [options]
 ```
 
 | Option | Description |
@@ -304,7 +303,7 @@ pairdraw analyze typography [file] [options]
 Analyze gap and padding values across auto-layout frames.
 
 ```sh
-pairdraw analyze spacing [file] [options]
+pairdraw analyze spacing <file> [options]
 ```
 
 | Option | Description |
@@ -317,7 +316,7 @@ pairdraw analyze spacing [file] [options]
 Find repeated node patterns — potential components.
 
 ```sh
-pairdraw analyze clusters [file] [options]
+pairdraw analyze clusters <file> [options]
 ```
 
 | Option | Description |
@@ -332,7 +331,7 @@ pairdraw analyze clusters [file] [options]
 Patch that turns one node tree into another, as JSX attribute changes plus moved, added, and removed children. Children match by name; see [Comparing designs](/programmable/cli/comparing) for the format.
 
 ```sh
-pairdraw diff create [file] --from <id> --to <id> [options]
+pairdraw diff create <file> --from <id> --to <id> [options]
 ```
 
 | Option | Description |
@@ -347,7 +346,7 @@ pairdraw diff create [file] --from <id> --to <id> [options]
 Structural diff between two nodes as design JSX.
 
 ```sh
-pairdraw diff jsx [file] --from <id> --to <id> [--json]
+pairdraw diff jsx <file> --from <id> --to <id> [--json]
 ```
 
 ## diff show
@@ -355,7 +354,7 @@ pairdraw diff jsx [file] --from <id> --to <id> [--json]
 Preview the patch that setting JSX attributes on a node would produce, without changing it.
 
 ```sh
-pairdraw diff show <id> [file] --attributes '<jsx attributes>' [--json]
+pairdraw diff show <id> <file> --attributes '<jsx attributes>' [--json]
 ```
 
 `--attributes` takes attributes as the JSX export writes them, such as `'w={200} bg="#FF0000"'`.
@@ -365,7 +364,7 @@ pairdraw diff show <id> [file] --attributes '<jsx attributes>' [--json]
 Apply a patch from `diff create`, `diff show`, or `diff files`. Every node must still match the patch's old values unless `--force` is set, and nothing changes unless every hunk applies.
 
 ```sh
-pairdraw diff apply <patch> [file] [options]
+pairdraw diff apply <patch> <file> [options]
 ```
 
 | Option | Alias | Description |
@@ -383,7 +382,7 @@ Pass `-` as the patch path to read it from stdin.
 Pixel diff between two rendered nodes, written as a PNG with changed pixels in red.
 
 ```sh
-pairdraw diff visual [file] --from <id> --to <id> --output <png> [options]
+pairdraw diff visual <file> --from <id> --to <id> --output <png> [options]
 ```
 
 | Option | Alias | Description |
@@ -452,7 +451,7 @@ See [Controlling the App](/programmable/cli/app-control#settings) for the availa
 
 ## tool
 
-List, describe, and call the editor tools that the MCP server exposes.
+List, describe, and call the editor tools.
 
 ```sh
 pairdraw tool list [--json]
@@ -489,45 +488,16 @@ pairdraw shell [file] [options]
 | `--document-id` | | App: target document |
 | `--page-id` | | App: target page |
 
-## models
-
-List the AI providers and models the chat can use, and the ACP agents.
-
-```sh
-pairdraw models [--provider <id>] [--json]
-```
-
-| Option | Alias | Description |
-|--------|-------|-------------|
-| `--provider` | `-p` | Only this provider or ACP agent, by ID (for example `openrouter` or `acp:codex`) |
-| `--json` | | Output as JSON |
-
 ## fonts
 
 Report fonts used by a document.
 
 ```sh
-pairdraw fonts [file] [options]
+pairdraw fonts <file> [options]
 ```
 
 | Option | Description |
 |--------|-------------|
-| `--document-id` | Target Pairdraw document/tab ID when connected to the running app |
-| `--page-id` | Target page ID when connected to the running app |
-| `--json` | Output as JSON |
-
-## selection
-
-Get current selection from the running app.
-
-```sh
-pairdraw selection [options]
-```
-
-| Option | Description |
-|--------|-------------|
-| `--document-id` | Target Pairdraw document/tab ID when connected to the running app |
-| `--page-id` | Target page ID when connected to the running app |
 | `--json` | Output as JSON |
 
 ## formats
@@ -577,22 +547,6 @@ pairdraw lint design.fig --preset strict --json
 pairdraw lint design.fig --fix -o design.fixed.fig
 ```
 
-## agent
-
-Drive a document from a model: run, and see which tools it may call.
-
-```sh
-pairdraw agent run [file] [--model <id>] [--json]
-pairdraw agent tools [--json]
-pairdraw agent list [--json]
-```
-
-| Subcommand | Description |
-|------------|-------------|
-| `run` | Run a design agent on a document through an OpenAI-compatible model |
-| `tools` | List the tools an agent run can call by default |
-| `list` | List the named agents a run can put in a team |
-
 ## query
 
 Query nodes using XPath selectors. A selector's tag is a node type, spelled as `find --type` spells
@@ -602,7 +556,7 @@ it: `CANVAS`, `FRAME`, `RECTANGLE`, `ROUNDED_RECTANGLE`, `ELLIPSE`, `TEXT`, `LIN
 rectangles; `//RECT` matches nothing.
 
 ```sh
-pairdraw query [file] [selector] [options]
+pairdraw query <file> [selector] [options]
 ```
 
 | Option | Description |
@@ -610,6 +564,4 @@ pairdraw query [file] [selector] [options]
 | `selector` | XPath selector (e.g. `//FRAME[@width < 300]`, `//TEXT[contains(@name, "Label")]`) |
 | `--page` | Page name (default: all pages) |
 | `--limit` | Max results (default: 1000); a positive integer, other values are refused |
-| `--document-id` | Target Pairdraw document/tab ID when connected to the running app |
-| `--page-id` | Target page ID when connected to the running app |
 | `--json` | Output as JSON |

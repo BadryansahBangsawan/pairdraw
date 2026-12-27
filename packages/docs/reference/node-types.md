@@ -5,7 +5,7 @@ description: Reference for Pairdraw scene graph node types, Figma Kiwi schema ma
 
 # Node Types
 
-The scene graph supports 64 node types from Figma's Kiwi schema. Each node is identified by a GUID (`sessionID:localID`) and has a parent reference via `parentIndex`. The Pairdraw engine's `NodeType` union currently uses 20 of these types plus one of its own.
+The scene graph supports 64 node types from Figma's Kiwi schema. Each node is identified by a GUID (`sessionID:localID`) and has a parent reference via `parentIndex`. The Pairdraw engine's `NodeType` union currently uses 20 of these types plus one of its own, `SCRIPT`.
 
 ## Type Table
 
@@ -43,7 +43,7 @@ The types below map 1:1 to Kiwi `NodeType` IDs up to `VARIABLE` (28), plus the s
 | `VARIABLE`          | 28  | Variable definition node                                  |        |
 | `COMPONENT_SET`     | —   | Variant group container (synthetic, mapped from `SYMBOL`) | ✅     |
 
-### Engine NodeType Union (20 types)
+### Engine NodeType Union (21 types) {#engine-nodetype-union-20-types}
 
 The engine's `NodeType` uses simplified names. Some differ from the Kiwi schema:
 
@@ -72,6 +72,7 @@ type NodeType =
   | 'CONNECTOR'
   | 'SHAPE_WITH_TEXT'
   | 'STICKY'
+  | 'SLICE'
   | 'SCRIPT'
 ```
 
@@ -188,6 +189,7 @@ interface Fill {
     | 'GRADIENT_RADIAL'
     | 'GRADIENT_ANGULAR'
     | 'GRADIENT_DIAMOND'
+    | 'MESH'
     | 'IMAGE'
   color: Color // {r, g, b, a} 0–1 floats
   opacity: number // 0–1

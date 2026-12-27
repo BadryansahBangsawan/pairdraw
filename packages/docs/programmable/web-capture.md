@@ -7,25 +7,9 @@ description: Copy a live web page or one of its elements, with the styles the br
 
 A web capture is a page, or one element of it, recorded with the styles the browser computed for every box: colors, borders, radii, shadows, fonts, spacing, and flex layout, plus its images. Pasting a capture into the canvas builds editable layers from it, in one undo step, in a frame named after the page.
 
-Captures come from the Chrome extension in `extensions/chrome` or from your own code through `@pairdraw/web-capture`. Plain HTML copied from any page pastes as styled layers too, without a capture: the editor styles the fragment the clipboard holds, after removing scripts, event handlers, frames, and script links.
+Captures come from the [built-in browser](/user-guide/browser)'s **Import page** and **Import element**, or from your own code through `@pairdraw/web-capture`. Plain HTML copied from any page pastes as styled layers too, without a capture: the editor styles the fragment the clipboard holds, after removing scripts, event handlers, frames, and script links.
 
 The HTML Pairdraw puts on the clipboard for other apps, such as document editors and email, is the layout the import uses: grids come out as placed boxes and tables and list items as plain blocks. It looks the same in a browser but keeps no table structure.
-
-## The Chrome extension
-
-The extension is not in the Chrome Web Store. Build it and load it unpacked:
-
-```sh
-bun extensions/chrome/build.ts
-```
-
-Open `chrome://extensions`, turn on **Developer mode**, choose **Load unpacked**, and select `extensions/chrome/dist`.
-
-- **Copy page** captures the whole page at its full scroll height, with up to 32 MB of images. A page whose copy would still be too large for the browser to hand over is copied without its images, and the paste says part of it was left out.
-- **Select an element** outlines the element under the pointer, starting from the focused element so it works without a mouse. ↑ selects its parent, ↓ its first child, a click or Enter copies it, and Esc cancels.
-- **Include images from other sites** asks for access to all sites, so images a page loads from another domain without CORS headers are copied too. Without it those images keep their address and paste as empty image layers.
-
-The extension asks only for `activeTab` and `scripting`: the capture script runs in the current tab when you click the toolbar button, and nowhere else. It works on pages served over HTTPS, since the browser offers the clipboard only there.
 
 ## Capturing from your own code
 

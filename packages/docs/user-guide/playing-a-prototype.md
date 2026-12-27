@@ -9,31 +9,31 @@ A prototype is the interactions you attach to layers: a click that goes to anoth
 
 ## Adding Interactions
 
-Select a layer. The design panel's **Prototype** section lists its interactions; choose the plus (**Add interaction**) to add one. Each interaction has:
+Choose **Prototype** in the tool dock and select a layer. The right panel lists its interactions; choose **Add interaction** to add one. Each interaction has:
 
-- **Trigger** — **On click**, **While hovering**, **While pressing**, **Mouse enter**, **Mouse leave**, or **After delay**. After delay, Mouse enter, and Mouse leave have a **Delay** in seconds; a new After delay starts at 1 second, a new Mouse enter or Mouse leave at none.
-- **Action** — **Navigate to**, **Open overlay**, **Change to**, **Scroll to**, **Back**, or **Close overlay**. Change to is offered on a variant, an instance of a variant, or a layer inside one; Scroll to on a screen that has something to scroll.
-- **Destination** — a top-level frame on the same page for Navigate to and Open overlay; another variant of the set for Change to, named by the value that tells it apart; a layer inside a scrolling frame for Scroll to.
-- **Animation** — **Instant**, **Dissolve**, or **Smart animate**. Dissolve and Smart animate add a **Duration**, 0.3 seconds for a new interaction, and an **Easing**: **Ease out**, which a new one starts with, **Ease in**, **Ease in and out**, or **Linear**.
+- **When** — **Tap** (On click), **Hover** (While hovering), or **Wait** (After delay). The **…** menu's **Trigger** also has **While pressing**, **Mouse enter**, and **Mouse leave**. After delay, Mouse enter, and Mouse leave have a **Delay** in seconds.
+- **Then** — the action: **Navigate to**, **Open overlay**, **Change to**, **Scroll to**, **Set variable**, **Change mode**, **Conditional**, **Back**, or **Close overlay**. Change to and Scroll to are offered when there is something to name.
+- **Destination** — a top-level frame on the same page for Navigate to and Open overlay; another variant of the set for Change to; a layer inside a scrolling frame for Scroll to. **Show on the canvas** brings it into view. **Set variable** takes a variable and a value, **Change mode** a collection and a mode, and **Conditional** has If, Else if, and Else blocks.
+- **Motion** — **None** (instant), **Fade** (dissolve), or **Smart** (Smart animate). Fade and Smart add a duration in milliseconds, 300 for a new interaction, and an **Easing** in the **…** menu: ease, back, spring, and custom curves, starting at **Ease out**.
 
-The minus removes an interaction. Every change is an undo step of its own.
+The minus removes one of several interactions, and **Remove link** removes a single one. Every change is an undo step of its own.
 
-A page with no frame says **Add a frame to this page to link to.**, and its Play button stays hidden.
+A page with no frame says **Add a frame to this page to link to.**
 
 ## Interactive Components
 
 Add the interactions to the variants of a component set, once: on the Default variant, **While hovering** → **Change to** Hover, and **On click** → **Change to** Selected. Every instance of the set then reacts in play by the variant it shows, so tabs, toggles, accordions, and hover states need no frame per state.
 
-An instance runs its main component's interactions. An interaction you add to the instance itself replaces the main component's interaction of the same trigger. The Prototype section of an instance shows how many interactions it takes from its main component; choose the line to select the main component and edit them.
+An instance runs its main component's interactions. An interaction you add to the instance itself replaces the main component's interaction of the same trigger. The Prototype panel of an instance shows how many interactions it takes from its main component; choose the line to select the main component and edit them.
 
 An **After delay** on a variant runs on each instance once it shows that variant, so a Loading variant can turn into Done by itself.
 
 ## Scrolling Frames
 
-Select a frame, component, or instance, and set **Overflow scrolling** in the Prototype section to **Vertical**, **Horizontal**, or **Both directions**.
+Select a frame, component, or instance, and set **Overflow scrolling** in the Prototype panel to **Vertical**, **Horizontal**, or **Both directions**.
 
-- A frame inside a screen scrolls when its content reaches past its edge and it clips its content. With **Clip content** off, the section says so.
-- A layer inside a scrolling frame has **Position when scrolling** in the Prototype section: **Scroll with parent** (the default), **Fixed** to stay in the frame, or **Sticky** to scroll until it reaches the frame's top or left edge and stay there. A layer in an instance can carry its own behavior as an override.
+- A frame inside a screen scrolls when its content reaches past its edge and it clips its content. With **Clip content** off, the panel says so.
+- A layer inside a scrolling frame has **Position when scrolling** in the Prototype panel: **Scroll with parent** (the default), **Fixed** to stay in the frame, or **Sticky** to scroll until it reaches the frame's top or left edge and stay there. A layer in an instance can carry its own behavior as an override.
 - A screen that scrolls vertically and is taller than the window plays fitted to its width, and the canvas pans through the rest; one that scrolls sideways and is wider plays fitted to its height.
 
 In play the wheel, or a drag, scrolls the innermost frame under the pointer that can move that way, then the next one out; what none of them can take pans the canvas. A drag that scrolled runs no click. Ctrl or ⌘ with the wheel still zooms.
@@ -42,7 +42,7 @@ In play the wheel, or a drag, scrolls the innermost frame under the pointer that
 
 ## Starting Play
 
-Choose **Play** in the Prototype section's header, or toggle **Preview** from the View menu (`⌘⌥↩` on macOS, `Ctrl+Alt+Enter` elsewhere). Play starts from:
+Press the Preview button at the top right, choose **Try from here** in the Prototype panel, or choose **View → Preview** (`⌘⌥↩` on macOS, `Ctrl+Alt+Enter` elsewhere). Play starts from:
 
 - the selected top-level frame,
 - else the frame that holds the selected layer,
@@ -50,7 +50,7 @@ Choose **Play** in the Prototype section's header, or toggle **Preview** from th
 
 The canvas then shows that frame alone: fitted to the window on its tighter axis, with the area around it in the page's color. The panels hide, and the canvas pans but does not select or edit.
 
-A pill at the top of the canvas shows **Previewing**, **Reset**, and **Leave preview**. **Reset** begins again from the frame play started on, puts every switched variant and scrolled frame back as designed, and puts every live control back as it was designed. **Leave preview**, or Escape, returns to editing with the view you had before preview started.
+**Back to the editor** and **Leave preview**, or Escape, return to editing with the view you had before preview started. **Reset** begins again from the frame play started on, puts every switched variant and scrolled frame back as designed, and puts every live control back as it was designed. **Full screen** fills the screen, **Leave a note** leaves preview with the Comment tool, and with more than one frame, **Previous screen** and **Next screen** move between them.
 
 ## Clicking and Hovering Through
 
@@ -76,12 +76,12 @@ Smart animate moves layers from one frame to the next instead of crossfading the
 - moves each matching layer from its position, size, rotation, opacity, corner radius, and solid fill colors in the first frame to those in the second, over the **Duration** along the **Easing**. The destination frame's own fill blends too; its place and size do not change.
 - fades out the first frame's layers that have no match, where they were, and fades in the second frame's, where they are. A layer hidden in either frame, a layer of another kind, and text whose characters differ crossfade the same way instead of moving.
 
-Opening an overlay, or navigating while one is open, crossfades instead, as Figma has no Smart animate for overlays. With animations turned off in Settings, reduced motion on, or Ultralight mode, Smart animate cuts.
+Opening an overlay, or navigating while one is open, crossfades instead, as Figma has no Smart animate for overlays. With animations reduced in **Settings → Look and language**, or reduced motion on in macOS, Smart animate cuts.
 
 ## What Play Does Not Do
 
 - An interaction runs its first action only, and the panel edits that one action. A file that carries more actions keeps them, but play runs only the first.
-- There is no drag or key trigger, and no Swap overlay, Open link, or variable action.
+- There is no drag or key trigger, and no Swap overlay or Open link action.
 - An overlay always opens fitted to the window, like a frame. The panel offers no corner position, and play ignores the position a file stores.
 - A While hovering or While pressing that opens an overlay or navigates is not undone: the overlay stays open until it is closed, and the frame stays until Back, as the new frame covers the layer the pointer would leave.
 - Instant, Dissolve, and Smart animate are the animations; Figma's slide, push, and move play as a cut, and Figma's animated scroll on a Scroll to plays eased. Each is kept when the file is saved. A Scroll to set to Dissolve in Pairdraw eases in play but is saved to `.fig` as instant, since which animation Figma reads for one is not confirmed.
@@ -89,20 +89,6 @@ Opening an overlay, or navigating while one is open, crossfades instead, as Figm
 - Scroll to ignores the offset a Figma file stores.
 - A frame that holds live controls is drawn by Preview, so a Change to or scrolling inside it does not show.
 - Navigating to the frame already shown, or opening it as an overlay over itself, does nothing.
-
-## Exporting a Video
-
-**File › Export Prototype as Video…**, or the clapperboard in the Prototype section's header, records what Play shows as a file, without recording the screen. Choose:
-
-- **Start frame** — the frame play starts from, chosen as Play chooses it.
-- **Format** — **MP4** (H.264), **GIF**, or **WebM** (VP9). MP4 and WebM are encoded by the browser, so a browser that cannot encode one, such as Firefox before 130, offers GIF; the dialog names the formats it can record.
-- **Size** — the start frame at its own size or double, or fitted so its long edge is 1920 or 1280 pixels. A later frame of another shape sits centred on the page color, as Play fits it.
-- **Frame rate** — 24, 30, or 60 frames a second, or 10, 15, or 25 for a GIF.
-- **Max length** — where the video stops if the flow goes on, up to 120 seconds.
-
-The recording follows the start frame's After delay interactions on a clock of its own, so the video is the same every time and never drops a frame. It ends when play comes back to the start frame, and then loops seamlessly as a GIF; when nothing else happens, after holding the last frame for a second; or at the max length. The dialog says how long the video lasts and at what size before you export, and a frame with no After delay to follow says so instead. An overlay shows over its frame, dimmed by a scrim, where its interaction places it.
-
-The video holds what each frame shows as designed: a live control, a shader, or an animated image fill appears as it is drawn on the canvas, standing still. It follows frames, overlays, and their After delays, with each Dissolve and Smart animate between frames as Play shows it: a Change to, a hover, a press, and scrolling are not recorded, so an instance shows the variant it has in the design. Agents record the same video through the `export_video` tool, and the CLI through `pairdraw export -f mp4` ([CLI reference](/reference/cli#export)).
 
 ## Saved with the Document
 

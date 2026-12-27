@@ -1,14 +1,15 @@
 ---
 title: Context Menu
-description: Right-click context menu actions in Pairdraw — clipboard, z-order, grouping, components, and more.
+description: Right-click context menu actions in Pairdraw — clipboard, order, grouping, components, and more.
 ---
 
 # Context Menu
 
-Right-click on the canvas to open the context menu. If you right-click on a node, it is selected first. Right-clicking on empty canvas clears the selection.
+Right-click on the canvas or on a layer in the Layers list to open the context menu. If you right-click on a node, it is selected first. Actions that need a selection are disabled when nothing is selected.
+
 ## Copy/Paste as
 
-The **Copy/Paste as** submenu offers additional clipboard formats for the selected node(s):
+The **Copy/Paste as** submenu offers other clipboard formats and ways to paste:
 
 | Action | Shortcut (Mac) | Shortcut (Win/Linux) |
 |--------|----------------|----------------------|
@@ -17,16 +18,15 @@ The **Copy/Paste as** submenu offers additional clipboard formats for the select
 | Copy as PNG | <kbd>⇧</kbd><kbd>⌘</kbd><kbd>C</kbd> | <kbd>Shift</kbd> + <kbd>Ctrl</kbd> + <kbd>C</kbd> |
 | Copy as JSX | — | — |
 | Copy as HTML | — | — |
+| Copy node ID | — | — |
+| Copy XPath | — | — |
+| Copy properties | <kbd>⌥</kbd><kbd>⌘</kbd><kbd>C</kbd> | <kbd>Alt</kbd> + <kbd>Ctrl</kbd> + <kbd>C</kbd> |
+| Paste properties | <kbd>⌥</kbd><kbd>⌘</kbd><kbd>V</kbd> | <kbd>Alt</kbd> + <kbd>Ctrl</kbd> + <kbd>V</kbd> |
+| Paste to replace | <kbd>⇧</kbd><kbd>⌘</kbd><kbd>R</kbd> | <kbd>Shift</kbd> + <kbd>Ctrl</kbd> + <kbd>R</kbd> |
+| Paste as code | — | — |
+| Paste as text | — | — |
 
-- **Copy as text** — copies visible text content from the selection
-- **Copy as SVG** — copies the node tree as SVG markup
-- **Copy as PNG** — renders at 2× and places on the system clipboard (paste into Slack, Notion, etc.)
-- **Copy as JSX** — copies the Pairdraw JSX representation for use with `renderJSX()`
-- **Copy as HTML** — copies an HTML fragment with inline styles and images inlined, ready to paste into a page or an email; it also works in read-only documents
-
-## Run sticky as prompt
-
-When only sticky notes are selected and at least one has text, **Run sticky as prompt** sends their text to the document's [AI chat](../programmable/ai-chat), with a reference to each note so the assistant knows which notes it came from. It appears only in documents you can edit. When no model is set up yet, Pairdraw looks for a coding agent on your computer first and opens guided setup when none is found, then sends the prompt.
+- **Copy as PNG** — renders at 2× and places the image on the system clipboard
 
 ## Clipboard Actions
 
@@ -34,44 +34,44 @@ When only sticky notes are selected and at least one has text, **Run sticky as p
 |--------|----------------|----------------------|
 | Copy | <kbd>⌘</kbd><kbd>C</kbd> | <kbd>Ctrl</kbd> + <kbd>C</kbd> |
 | Cut | <kbd>⌘</kbd><kbd>X</kbd> | <kbd>Ctrl</kbd> + <kbd>X</kbd> |
-| Paste here | <kbd>⌘</kbd><kbd>V</kbd> | <kbd>Ctrl</kbd> + <kbd>V</kbd> |
+| Paste here | — | — |
 | Duplicate | <kbd>⌘</kbd><kbd>D</kbd> | <kbd>Ctrl</kbd> + <kbd>D</kbd> |
 | Delete | ⌫ | <kbd>Backspace</kbd> / Delete |
 
-Clipboard actions are disabled when nothing is selected (except Paste, which is available when the clipboard has content).
+**Paste here** pastes at the pointer, centered on it.
 
 ## Copy and Paste Properties
 
-| Action | Shortcut (Mac) | Shortcut (Win/Linux) |
-|--------|----------------|----------------------|
-| Copy properties | <kbd>⌥</kbd><kbd>⌘</kbd><kbd>C</kbd> | <kbd>Alt</kbd> + <kbd>Ctrl</kbd> + <kbd>C</kbd> |
-| Paste properties | <kbd>⌥</kbd><kbd>⌘</kbd><kbd>V</kbd> | <kbd>Alt</kbd> + <kbd>Ctrl</kbd> + <kbd>V</kbd> |
-
 Both are in the **Copy/Paste as** submenu.
 
-- **Copy properties** puts the selected layer on the system clipboard the way Figma does, marked so a plain Paste ignores it.
-- **Paste properties** applies the look of the one layer on the clipboard to every selected layer, locked ones included, in one undo step. It reads a copy made with Copy properties or ordinary Copy, here or in Figma.
-- The look is fills, strokes, effects, opacity, blend mode, corner radius, and linked styles and variables. Between frames it includes auto layout and layout grids, and between text layers the text style. Position, size, rotation, name, and content never change, and properties a text layer mixes across its characters are left alone.
+- **Copy properties** puts the selected layer on the system clipboard.
+- **Paste properties** applies the look of the copied layer to every selected layer.
 
-## Z-Order
+## Note for agent
 
-| Action | Shortcut |
-|--------|----------|
-| Bring to front | ] |
-| Send to back | [ |
+**Note for agent** (<kbd>C</kbd>) starts a note on the selection. See [Comments](./comments).
 
-Moves the selected node to the top or bottom of its parent's child list.
+## Order
+
+The **Order** submenu moves the selected nodes within their parent.
+
+| Action | Shortcut (Mac) | Shortcut (Win/Linux) |
+|--------|----------------|----------------------|
+| Bring forward | <kbd>⌘</kbd><kbd>]</kbd> | <kbd>Ctrl</kbd> + <kbd>]</kbd> |
+| Bring to front | ] | ] |
+| Send backward | <kbd>⌘</kbd><kbd>[</kbd> | <kbd>Ctrl</kbd> + <kbd>[</kbd> |
+| Send to back | [ | [ |
 
 ## Grouping
 
 | Action | Shortcut (Mac) | Shortcut (Win/Linux) |
 |--------|----------------|----------------------|
-| Group | <kbd>⌘</kbd><kbd>G</kbd> | <kbd>Ctrl</kbd> + <kbd>G</kbd> |
+| Group selection | <kbd>⌘</kbd><kbd>G</kbd> | <kbd>Ctrl</kbd> + <kbd>G</kbd> |
+| Frame selection | <kbd>⌥</kbd><kbd>⌘</kbd><kbd>G</kbd> | <kbd>Ctrl</kbd> + <kbd>Alt</kbd> + <kbd>G</kbd> |
 | Ungroup | <kbd>⇧</kbd><kbd>⌘</kbd><kbd>G</kbd> | <kbd>Shift</kbd> + <kbd>Ctrl</kbd> + <kbd>G</kbd> |
 | Add auto layout | <kbd>⇧</kbd><kbd>A</kbd> | <kbd>Shift</kbd> + <kbd>A</kbd> |
 
-- **Group** requires 2 or more selected nodes
-- **Ungroup** appears when a group is selected — children are reparented to the group's parent
+- **Ungroup** appears when a single group is selected
 - **Add auto layout** wraps the selection in a new [auto layout](./auto-layout) frame
 
 ## Component Actions
@@ -80,12 +80,12 @@ Component actions are displayed in purple to match the component color theme.
 
 | Action | Shortcut (Mac) | Shortcut (Win/Linux) | Available on |
 |--------|----------------|----------------------|--------------|
-| Create component | <kbd>⌥</kbd><kbd>⌘</kbd><kbd>K</kbd> | <kbd>Ctrl</kbd> + <kbd>Alt</kbd> + <kbd>K</kbd> | Any selection |
-| Create component set | — | — | 2+ selected components |
-| Create instance | — | — | Components (no shortcut) |
+| Create component | <kbd>⌥</kbd><kbd>⌘</kbd><kbd>K</kbd> | <kbd>Ctrl</kbd> + <kbd>Alt</kbd> + <kbd>K</kbd> | A selection other than a single component |
+| Combine as variants | — | — | Selected components |
+| Create instance | — | — | A single component |
 | Go to main component | — | — | Instances |
-| Push changes to main component | — | — | Instances with overrides |
-| Reset all changes | — | — | Instances with overrides |
+| Push changes to main component | — | — | Instances with changes |
+| Reset all changes | — | — | Instances with changes |
 | Detach instance | <kbd>⌥</kbd><kbd>⌘</kbd><kbd>B</kbd> | <kbd>Ctrl</kbd> + <kbd>Alt</kbd> + <kbd>B</kbd> | Instances |
 
 See [Components](./components) for details on the component workflow.
@@ -101,10 +101,23 @@ The label toggles based on the node's current state (e.g., "Hide" for a visible 
 
 ## Move to Page
 
-The **Move to page** submenu lists all pages except the current one. Select a page to reparent the selected nodes under that page's canvas.
+The **Move to page** submenu lists all pages except the current one. It appears when the document has more than one page. Select a page to move the selected nodes to it.
+
+## More items
+
+These appear when they fit the selection:
+
+- **Crop image** — on a layer whose image can be cropped
+- **Auto arrange** — Spread Apart, Spread and Compact, Pack into Rows, and flow, tree, radial, and network layouts
+- **Add link**, **Edit link**, **Open link**, **Remove link** — on text
+- **Convert to vector** — on an image fill
+- **AI image** — **Remove background**, **Replace background**, **Generate image fill**
+- **More actions** — **Use as mask**, **Flatten**, **Outline text**, **Outline stroke**, **Flip horizontal**, **Flip vertical**
+
+Right-clicking a selected guide offers **Remove guide**.
 
 ## Tips
 
-- Right-clicking empty canvas gives you access to Paste — useful for placing content at a specific location.
+- Right-clicking empty canvas gives you access to **Paste here** — useful for placing content at a specific location.
 - Component actions only appear when relevant (e.g., "Create instance" only for component nodes).
-- The context menu mirrors the keyboard shortcuts — it's a good way to discover shortcuts you don't know yet.
+- The context menu shows the keys of its commands — it's a good way to discover shortcuts you don't know yet.

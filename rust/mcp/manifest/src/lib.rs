@@ -338,6 +338,28 @@ mod tests {
         assert!(!tools.iter().any(|t| tool_name(t) == "delete_node"));
     }
 
+    #[test]
+    fn notes_go_with_their_switch_and_with_the_selection_scope() {
+        let policy = |scope, disabled: &[&str]| ToolPolicy {
+            scope,
+            disabled_tools: disabled.iter().map(|name| (*name).to_owned()).collect(),
+            ..ToolPolicy::default()
+        };
+        let offered = |policy: &ToolPolicy| {
+            let listed = list_tools_for_policy(policy, true)
+                .iter()
+                .any(|tool| tool_name(tool) == "notes");
+            let told = instructions_for_policy(policy, true, AgentKind::Mcp).contains("notes(");
+            (listed, told)
+        };
+        assert_eq!(offered(&policy(ToolScope::Document, &[])), (true, true));
+        assert_eq!(
+            offered(&policy(ToolScope::Document, &["notes"])),
+            (false, false)
+        );
+        assert_eq!(offered(&policy(ToolScope::Selection, &[])), (false, false));
+    }
+
     /// Line 25 of `docs/specs/rust-mcp-surface.md`: a saved list keeps switching off what it named.
     #[test]
     fn old_tool_names_switch_off_the_actions_that_replaced_them() {

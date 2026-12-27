@@ -214,10 +214,15 @@ impl Editor {
         Some(compute_bounds(&boxes))
     }
 
+    /// `scaleSelectionBounds()`.
+    pub fn scale_selection_bounds(&self, g: &Graph) -> Option<Bounds> {
+        Self::rescale_bounds(g, &Self::unlocked(g, &self.state.selected_ids))
+    }
+
     /// `scaleSelectionBounds()` as the driver writes it.
     pub fn scale_selection_bounds_text(&self, g: &Graph) -> String {
-        let ids = Self::unlocked(g, &self.state.selected_ids);
-        Self::rescale_bounds(g, &ids).map_or_else(|| "null".to_owned(), |b| bounds_text(&b))
+        self.scale_selection_bounds(g)
+            .map_or_else(|| "null".to_owned(), |b| bounds_text(&b))
     }
 
     /// `captureRescale(graph, ids)`.

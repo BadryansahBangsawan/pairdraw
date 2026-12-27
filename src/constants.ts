@@ -76,13 +76,15 @@ export const DESKTOP_DOWNLOAD_URL =
   'https://github.com/BadryansahBangsawan/pairdraw/releases/latest'
 export const NODE_DOWNLOAD_URL = 'https://nodejs.org/en/download'
 
+/** The last release whose guides describe this app: `packages/docs` on `main` is about the native one. */
+export const GUIDES_RELEASE = 'v0.22.5'
+
 /**
- * A guide in the repository's `packages/docs`, read on GitHub, since Pairdraw has no website of
- * its own: `path` without `.md`, and `anchor` as GitHub derives it from the heading's text, which
- * includes a VitePress `{#id}`.
+ * A guide of this app, read on GitHub as `GUIDES_RELEASE` holds it: `path` without `.md`, and
+ * `anchor` as GitHub derives it from the heading's text, which includes a VitePress `{#id}`.
  */
 export function docsURL(path: string, anchor?: string): string {
-  const page = `https://github.com/BadryansahBangsawan/pairdraw/blob/main/packages/docs/${path}.md`
+  const page = `https://github.com/BadryansahBangsawan/pairdraw/blob/${GUIDES_RELEASE}/packages/docs/${path}.md`
   return anchor ? `${page}#${anchor}` : page
 }
 

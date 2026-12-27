@@ -101,16 +101,6 @@ Un script `.fig` charge toutes les pages avant de s’exécuter, ce qui prend du
 pairdraw eval design.fig --page "Components" -c "return figma.currentPage.children.length"
 ```
 
-## Mode application
-
-Omettez le chemin du fichier pour exécuter le script sur le document ouvert dans l’application de bureau :
-
-```sh
-pairdraw eval -c "return figma.currentPage.name"
-```
-
-L’application de bureau doit être lancée avec un document ouvert.
-
 ## Sortie
 
 Par défaut, une sortie qui n’est pas un terminal (TTY) est en JSON. Utilisez `--json` pour imposer JSON :
@@ -123,7 +113,7 @@ Utilisez `--quiet` ou `-q` pour masquer la sortie lorsque vous écrivez seulemen
 
 ## L’API `pairdraw`
 
-À côté de `figma`, les scripts disposent de `pairdraw` : ce que Pairdraw ajoute à l’API des plugins Figma, dans le même style. Le même objet global est disponible pour l’outil `eval` et pour l’automatisation de l’application en cours d’exécution.
+À côté de `figma`, les scripts disposent de `pairdraw` : ce que Pairdraw ajoute à l’API des plugins Figma, dans le même style.
 
 Un composant principal ou un ensemble de composants peut [se comporter comme un contrôle Reka UI](/fr/user-guide/components#behaviours-and-preview). Liez-le par ses propres noms de propriétés et d’emplacements :
 
@@ -266,18 +256,18 @@ Les propriétés courantes des objets sont lisibles et modifiables par le proxy,
 - `figma.mixed`
 - `figma.util.rgb(color)`, `figma.util.rgba(color, alphaOverride?)` et `figma.util.solidPaint(color, overrides?)` lisent une couleur hexadécimale ou une chaîne de couleur CSS (`rgb()`, `hsl()`, `lab()`, `oklab()`, `oklch()`, `color(display-p3 …)` ou un nom), ramenée dans sRGB, ou un objet `{ r, g, b, a? }` dont les canaux vont de 0 à 1 ; `solidPaint` prend sa couleur et son opacité dans `color` et ses autres propriétés dans `overrides`, par exemple une peinture existante
 - `figma.createImage(data)` accepte un PNG, JPEG ou GIF jusqu’à 4096 pixels de côté et renvoie l’`Image` de Figma : son `hash`, `getBytesAsync()` et `getSizeAsync()` ; `figma.getImageByHash(hash)` restitue une image enregistrée
-- `figma.createImageAsync(url)` charge une URL `http(s)://` ou une URI de données. L’application de bureau passe par son proxy natif, comme Figma passe par ses serveurs ; dans le navigateur, l’hôte de l’image doit autoriser les requêtes cross-origin
+- `figma.createImageAsync(url)` charge une URL `http(s)://` ou une URI de données.
 - `figma.loadFontAsync(fontName)` charge la police pour que le texte soit mesuré et dessiné avec elle ; une famille nommée sans style charge tous ses styles, et une famille variable aussi ses styles nommés. Une police qui ne peut pas être chargée est rejetée avec le message de Figma `The font "Family Style" could not be loaded`
 - Comme dans Figma, une modification qui remet le texte en page lève `Cannot write to node with unloaded font` tant que toutes les polices du texte ne sont pas chargées : `characters`, `insertCharacters`, `deleteCharacters`, `fontSize`, espacements, casse, décoration, alignement, `textAutoResize`, troncature et les méthodes `setRange…` correspondantes. Un nouveau `fontName` doit aussi être chargé, mais il remplace celui du texte, si bien qu’un texte dans une police manquante peut en recevoir une chargée. Les peintures, les liens, la taille et les transformations n’ont besoin d’aucune police
 - `figma.getFontFamilyVariationAxes(family)` liste les balises d’axes d’une famille variable, ou renvoie `null` pour une famille statique ; contrairement à Figma, la famille doit d’abord être chargée
 - Une police définie avec `variationSettings` et sans style, par `fontName` ou `setRangeFontName`, prend le style nommé le plus proche, et un axe absent de la famille lève l’erreur de Figma
 - Fonctionnalités OpenType : `text.openTypeFeatures` et `text.getRangeOpenTypeFeatures(start, end)` lisent les fonctionnalités définies explicitement, sous forme de table associant une balise à un booléen. L’API de plugin de Figma n’a pas de setter ; `pairdraw.setFontFeatures(text, { TNUM: true, LIGA: false })` fusionne des bascules dans les fonctionnalités de tout le texte et `pairdraw.setRangeFontFeatures(text, start, end, { SMCP: true })` dans celles d’une plage, en gardant les balises non mentionnées. Seules les fonctionnalités que la police possède prennent effet ; le panneau de texte les liste.
-- `figma.listAvailableFontsAsync()` renvoie les polices fournies par l’hôte lorsqu’elles sont disponibles
-- `figma.getNodeByIdAsync(id)` et `instance.getMainComponentAsync()` renvoient les mêmes objets que `figma.getNodeById(id)` et `instance.mainComponent`, pour les scripts écrits pour le mode de pages dynamiques de Figma
-- `figma.setCurrentPageAsync(page)` change de page comme le fait l’affectation de `figma.currentPage`, et `page.loadAsync()` se résout aussitôt car toutes les pages sont déjà chargées, pour les scripts écrits pour le mode de pages dynamiques de Figma
+- `figma.listAvailableFontsAsync()` liste tous les styles des familles installées et fournies avec l’application, et ceux des familles en ligne dès qu’une de leurs polices est chargée ; une famille en ligne pas encore consultée est listée comme `Regular`
+- `figma.getNodeByIdAsync(id)` trouve un calque sur une page que le document n’a pas encore chargée en chargeant cette page, comme dans le mode de pages dynamiques de Figma ; un calque déjà présent dans le document se résout comme avec `figma.getNodeById(id)`. `instance.getMainComponentAsync()` se résout au même nœud que `instance.mainComponent`
+- `figma.setCurrentPageAsync(page)` change de page comme le fait l’affectation de `figma.currentPage`, en chargeant d’abord les calques de la page s’ils ne sont pas en mémoire ; `page.loadAsync()` charge une page pas encore chargée avec les polices qu’utilise son texte, et se résout aussitôt pour une page déjà chargée
 - `figma.notify(message)` consigne un avertissement en mode sans interface
 - `figma.ui` et `figma.showUI(html?, options?)` existent en mode sans interface comme les no-ops de Figma : `ui.postMessage`, `ui.resize`, `ui.show`, `ui.hide` et `ui.close` ne font rien, `ui.onmessage` est assignable mais ne se déclenche jamais, et `showUI` n’affiche rien. Un script qui envoie à une UI s’exécute sans lever d’erreur
-- `figma.closePlugin(message?)` et `figma.loadAllPagesAsync()` permettent d’exécuter un script écrit comme plugin Figma : rien n’a besoin d’être fermé ni chargé, et `closePlugin` transmet son message à `figma.notify`. Figma refuse tout appel après `closePlugin`, alors qu’ici le script continue de s’exécuter ; faites-le donc suivre de `return`, comme le fait la documentation de Figma
+- `figma.closePlugin(message?)` permet d’exécuter un script écrit comme plugin Figma : rien n’a besoin d’être fermé ni chargé, et `closePlugin` transmet son message à `figma.notify`. Figma refuse tout appel après `closePlugin`, alors qu’ici le script continue de s’exécuter ; faites-le donc suivre de `return`, comme le fait la documentation de Figma. `figma.loadAllPagesAsync()` charge les calques de toutes les pages, qu’un `.fig` ouvert sur sa première page n’a pas encore lus
 - `instance.swapComponent(component)` fait pointer une instance vers un autre composant
 - Un calque à l’intérieur d’une instance refuse `x`, `y`, `rotation`, `relativeTransform`, `constraints`, `isMask` et `maskType` avec l’erreur de Figma, par exemple `in set_x: This property cannot be overridden in an instance: relative-transform` ; ces propriétés suivent toujours le composant. Le contenu d’un emplacement les conserve, et en définir une sur le contenu par défaut d’un emplacement donne à l’instance la propriété de cet emplacement
 - `component.createSlot()` ajoute un cadre d’emplacement et sa propriété `SLOT` ; les cadres d’emplacement ont `type: 'SLOT'`, `resetSlot()` rétablit le contenu du composant dans l’emplacement d’une instance, et `limitViolations` liste les limites qu’enfreint l’emplacement d’une instance. `addComponentProperty` et `editComponentProperty` acceptent une `description` et, pour les emplacements, `slotSettings`

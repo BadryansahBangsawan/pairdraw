@@ -1,6 +1,7 @@
 //! Comments (`src/app/comments/`, `src/components/comments/`): the list in the sidebar, the pins
 //! and strokes over the canvas, the card with its composer, and what each action writes. Threads
-//! live on the document, and as in the reference app no comment change is an undo step.
+//! live on the document, and as in the reference app no comment change made here is an undo step
+//! (an agent's answer with the `notes` tool is one).
 
 use std::cell::RefCell;
 use std::hash::{BuildHasher as _, Hasher as _};
@@ -69,10 +70,12 @@ const PEER_COLORS: &[Color] = &[
     rgb(0.00, 0.74, 0.83),
 ];
 
-/// A comment being written: its page, its place on the canvas and the area drawn for it.
+/// A comment being written: its page, its place on the canvas, the layer it is about when that was
+/// said (else the one at the place) and the area drawn for it.
 struct Draft {
     page: String,
     at: (f64, f64),
+    layer: Option<JsString>,
     region: Option<Value>,
 }
 
@@ -1203,11 +1206,13 @@ impl Shell {
                         Some(drawn) => Draft {
                             page,
                             at: drawn.at,
+                            layer: None,
                             region: Some(drawn.region),
                         },
                         None => Draft {
                             page,
                             at: stroke.points[0],
+                            layer: None,
                             region: None,
                         },
                     });
@@ -1227,16 +1232,29 @@ impl Shell {
         true
     }
 
-    /// Opens an empty note at a point of the page, as a click with the Comment tool does.
+    /// Opens an empty note at a point of the page, as a click with the Comment tool does. It is
+    /// about the selected layer.
     pub(super) fn start_note(&mut self, at: (f64, f64)) {
+        let layer = self
+            .with_app(|app| app.editor.state.selected_ids.first().cloned())
+            .flatten();
+        // Another tool drops a comment that was not sent.
+        self.set_tool("COMMENT");
         let Some(app) = self.app() else { return };
         let page = s_of(&app.borrow().editor.state.current_page_id);
+        // A note for an agent has one from the start, so that it reaches somebody.
+        let mut connected = self.connected_agents().into_iter().map(|(brand, _)| brand);
+        let connected = connected.rfind(|brand| !brand.is_empty());
         {
             let mut state = self.comments.borrow_mut();
             state.active = None;
+            if let Some(brand) = connected.filter(|_| state.agent.is_empty()) {
+                state.agent = brand;
+            }
             state.draft = Some(Draft {
                 page,
                 at,
+                layer,
                 region: None,
             });
             state.draft_focus += 1;
@@ -1395,7 +1413,7 @@ impl Shell {
                     NewCommentThread {
                         page_id: js_str(&draft.page),
                         at: draft.at,
-                        node: None,
+                        node: draft.layer.clone(),
                         region: draft.region.as_ref().map(app_collab_extras::to_js),
                         author: js_str(&author),
                         author_color: Some(color_value(&color)),

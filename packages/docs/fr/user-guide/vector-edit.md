@@ -18,8 +18,8 @@ L’édition de la géométrie du vecteur sélectionné est alors active.
 ## Quitter le mode {#exiting-the-mode}
 
 - Appuyez sur <kbd>Escape</kbd>.
-- Cliquez sur une zone vide de la zone de travail.
-- Ou passez à un autre contexte d’édition.
+- Cliquez sur une zone vide du canevas.
+- Ou passez à un autre outil.
 
 ## Ce qui change dans ce mode {#what-changes-in-this-mode}
 
@@ -74,14 +74,14 @@ L’édition de la géométrie du vecteur sélectionné est alors active.
 | Courber sans toucher aux voisins | <kbd>Cmd</kbd> + <kbd>Option</kbd> + glisser | <kbd>Ctrl</kbd> + <kbd>Alt</kbd> + glisser |
 | Joindre deux extrémités        | <kbd>Cmd</kbd> + <kbd>J</kbd>             | <kbd>Ctrl</kbd> + <kbd>J</kbd>          |
 | Dupliquer des points           | <kbd>Option</kbd> + glisser               | <kbd>Alt</kbd> + glisser                |
-| Déplacer des points            | Flèches                                   | Flèches                                 |
+| Déplacer des points            | Arrow keys                                | Arrow keys                              |
 
 - **Outil de découpe :** appuyez sur <kbd>X</kbd>, puis cliquez sur un segment pour le couper à cet endroit, ou sur un point pour séparer les segments qui s’y rejoignent. Les courbes gardent leur forme, et une forme fermée que l’on coupe cesse d’être remplie. <kbd>X</kbd> de nouveau, <kbd>Escape</kbd> ou une autre touche d’outil le désactive.
 - **Lisse ou angle :** double-cliquez sur un point d’angle pour lui donner des poignées dans l’axe de ses voisins, et double-cliquez sur un point lisse pour retirer ses poignées.
 - **Redresser :** <kbd>Cmd</kbd>/<kbd>Ctrl</kbd> + double-clic sur un segment courbe retire ses deux poignées.
-- **Joindre :** sélectionnez deux extrémités et appuyez sur <kbd>Cmd</kbd>/<kbd>Ctrl</kbd> + <kbd>J</kbd>. Au même endroit, elles deviennent un seul point ; sinon, un segment droit les relie. Joindre les deux extrémités d’un même tracé le ferme et le remplit. Pendant l’édition d’un tracé, ce raccourci joint les points au lieu d’ouvrir le chat.
+- **Joindre :** sélectionnez deux extrémités et appuyez sur <kbd>Cmd</kbd>/<kbd>Ctrl</kbd> + <kbd>J</kbd>. Au même endroit, elles deviennent un seul point ; sinon, un segment droit les relie. Joindre les deux extrémités d’un même tracé le ferme et le remplit.
 - **Dupliquer :** maintenez <kbd>Option</kbd>/<kbd>Alt</kbd> et faites glisser des points ou segments sélectionnés pour en faire glisser une copie. La copie d’un point isolé reste reliée à lui : le glissement prolonge donc le tracé.
-- **Décaler :** les flèches déplacent les points sélectionnés de la distance de décalage définie dans **Paramètres → Éditeur**, et <kbd>Shift</kbd> + flèche de la grande distance.
+- **Décaler :** les flèches déplacent les points sélectionnés de la distance définie dans **Paramètres → Canevas → Touches fléchées**, et <kbd>Shift</kbd> + flèche de la distance définie pour Maj.
 - **Courber :** <kbd>Cmd</kbd>/<kbd>Ctrl</kbd> + glisser sur un segment le courbe pour que l’endroit saisi suive le pointeur. Une extrémité lisse reste lisse et son autre poignée tourne avec elle. Ajoutez <kbd>Option</kbd>/<kbd>Alt</kbd> pour laisser en place les poignées des segments voisins ; les extrémités deviennent alors des angles.
 
 ## Transformer les points sélectionnés {#transform-selected-points}

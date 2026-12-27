@@ -10,7 +10,7 @@ En este modo editas la propia ruta, no las transformaciones normales del objeto.
 
 ## Entrar en el modo
 
-- Selecciona un objeto vectorial con la herramienta Selección.
+- Selecciona un objeto vectorial con la herramienta Mover.
 - **Haz doble clic en la curva** o pulsa <kbd>Enter</kbd>.
 
 Así se activa la edición de la geometría del vector seleccionado.
@@ -19,7 +19,7 @@ Así se activa la edición de la geometría del vector seleccionado.
 
 - Pulsa <kbd>Escape</kbd>.
 - Haz clic en una zona libre del lienzo.
-- O cambia a otro contexto de edición.
+- O cambia a otra herramienta.
 
 ## Qué cambia en este modo
 
@@ -33,7 +33,6 @@ Así se activa la edición de la geometría del vector seleccionado.
 
 - Arrastra un punto de anclaje.
 - Los segmentos conectados y la forma de la ruta se actualizan en vivo en la vista previa.
-- Haz clic en un punto para seleccionarlo; usa <kbd>Shift</kbd> para añadir o quitar puntos de la selección.
 
 ### Editar un tirador de Bézier
 
@@ -80,9 +79,9 @@ Así se activa la edición de la geometría del vector seleccionado.
 - **Herramienta Cortar:** pulsa <kbd>X</kbd> y haz clic en un segmento para cortarlo en ese lugar, o en un punto para separar los segmentos que se unen en él. Las curvas conservan su forma, y una forma cerrada que se corta deja de rellenarse. <kbd>X</kbd> otra vez, <kbd>Escape</kbd> u otra tecla de herramienta la desactivan.
 - **Suave o esquina:** haz doble clic en un punto de esquina para darle tiradores a lo largo de la línea entre sus vecinos, y doble clic en un punto suave para quitarle los tiradores.
 - **Enderezar:** <kbd>Cmd</kbd>/<kbd>Ctrl</kbd> + doble clic en un segmento curvo quita sus dos tiradores.
-- **Unir:** selecciona dos extremos y pulsa <kbd>Cmd</kbd>/<kbd>Ctrl</kbd> + <kbd>J</kbd>. Los puntos en el mismo lugar se convierten en uno; los puntos separados se unen con un segmento recto. Unir los dos extremos de una ruta la cierra y la rellena. Mientras editas una ruta, este atajo une puntos en lugar de abrir el chat.
+- **Unir:** selecciona dos extremos y pulsa <kbd>Cmd</kbd>/<kbd>Ctrl</kbd> + <kbd>J</kbd>. Los puntos en el mismo lugar se convierten en uno; los puntos separados se unen con un segmento recto. Unir los dos extremos de una ruta la cierra y la rellena.
 - **Duplicar:** mantén <kbd>Option</kbd>/<kbd>Alt</kbd> y arrastra puntos o segmentos seleccionados para arrastrar una copia. La copia de un punto aislado queda unida a él, así que el arrastre prolonga la ruta.
-- **Desplazar:** las teclas de flecha mueven los puntos seleccionados la distancia de desplazamiento de **Ajustes → Editor**, y <kbd>Shift</kbd> + flecha la distancia grande.
+- **Desplazar:** las teclas de flecha mueven los puntos seleccionados la distancia fijada en **Ajustes → Lienzo → Teclas de flecha**, y <kbd>Shift</kbd> + flecha la distancia fijada para Shift.
 - **Curvar:** <kbd>Cmd</kbd>/<kbd>Ctrl</kbd> + arrastrar un segmento lo curva para que el lugar que agarraste siga al puntero. Un extremo suave sigue siendo suave y su otro tirador gira con él. Añade <kbd>Option</kbd>/<kbd>Alt</kbd> para dejar donde están los tiradores de los segmentos vecinos; los extremos pasan entonces a ser esquinas.
 
 ## Transformar los puntos seleccionados {#transform-selected-points}
@@ -130,7 +129,7 @@ También funciona en puntos de anclaje de redes vectoriales con varias ramas: un
 Con la herramienta Pluma activa:
 
 - **Haz clic en un segmento** para insertar un nuevo punto de anclaje (divide el segmento).
-- **Haz clic en un extremo de una ruta abierta** para seguir dibujando desde ese punto; puedes cerrar la forma haciendo clic en el extremo opuesto.
+- **Haz clic en un extremo de una ruta abierta** para seguir dibujando desde ese punto.
 - **<kbd>Option</kbd>/<kbd>Alt</kbd> + clic en un punto de anclaje** lo elimina (cuando la topología lo permite).
 
 Para crear y cerrar rutas, consulta [Pluma](./pen-tool).

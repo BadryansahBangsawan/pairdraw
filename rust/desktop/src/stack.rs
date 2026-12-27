@@ -2,7 +2,7 @@
 //! as the web app does; the CLI runs on a thread with a stack of its own for them, and the window has to stay on the
 //! thread it starts on.
 
-/// What the thread of the window and the thread that reads files for Home get.
+/// What the thread of the window and the threads that draw beside it get.
 #[cfg(not(target_os = "macos"))]
 pub const BYTES: usize = 120 << 20;
 #[cfg(target_os = "macos")]

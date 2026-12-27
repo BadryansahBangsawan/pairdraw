@@ -19,7 +19,7 @@ Podczas umieszczania zaznaczenia w ramce obiekty są sortowane według położen
 
 ## Kierunek
 
-Wybierz sposób rozmieszczenia elementów:
+Sposób rozmieszczenia elementów wybierasz w polu **Przepływ** w sekcji Układ, a zawijanie włączasz przez **Zawijanie układu** w **Szczegółach układu**:
 
 - **Poziomy:** elementy biegną od lewej do prawej.
 - **Pionowy:** elementy biegną od góry do dołu.
@@ -39,22 +39,23 @@ Odległość między krawędzią ramki a jej zawartością. Można ustawić jedn
 
 ### Oś główna
 
-Określa rozkład elementów wzdłuż kierunku układu:
+Określa rozkład elementów wzdłuż kierunku układu. Ustawia się go siatką **Wyrównanie** w **Szczegółach układu**:
 
 - **początek** — elementy są dosunięte do początku;
 - **środek** — elementy są wyśrodkowane;
 - **koniec** — elementy są dosunięte do końca;
-- **równy odstęp między elementami** — elementy rozkładają się z równymi odstępami między sobą;
+- **Odstęp między** — elementy rozkładają się z równymi odstępami między sobą; wybierz **Auto** z menu pola odstępu;
 - **Odstęp dookoła** — każdy element dostaje równą część wolnego miejsca, po połowie z każdej strony, oprócz odstępu; opcję wybiera się w menu pola odstępu.
 
 ### Oś poprzeczna
 
-Określa położenie elementów prostopadle do kierunku układu:
+Ta sama siatka określa położenie elementów prostopadle do kierunku układu:
 
 - **początek** — elementy wyrównują się do początku;
 - **środek** — elementy są wyśrodkowane;
-- **koniec** — elementy wyrównują się do końca;
-- **rozciągnięcie** — elementy rozciągają się na całą oś poprzeczną.
+- **koniec** — elementy wyrównują się do końca.
+
+Aby rozciągnąć element na oś poprzeczną, ustaw jego rozmiar na tej osi na **Wypełnij**.
 
 ## Rozmiar elementów potomnych
 
@@ -64,11 +65,9 @@ Każdy element w ramce z automatycznym układem może mieć własny tryb rozmiar
 - **Wypełnij:** rozciąga się na dostępne miejsce w ramce nadrzędnej;
 - **Dopasuj do zawartości:** zmniejsza się do rozmiaru zawartości.
 
-Pierwsza rzeczywista zmiana szerokości lub wysokości przełącza tylko tę oś na tryb stały. Sam fokus pola nie zmienia trybu.
-
 ## Uwzględnianie obrysów w układzie
 
-Domyślnie ramka z automatycznym układem rozmieszcza zawartość tak, jakby żadna warstwa nie miała obrysu, tak jak Figma. Włącz **Uwzględnij obrysy w układzie** w sekcji Układ, aby zrobić miejsce na obrysy: obrys samej ramki odsuwa zawartość do wewnątrz, a zewnętrzne obrysy elementów zajmują miejsce między nimi.
+Domyślnie ramka z automatycznym układem rozmieszcza zawartość tak, jakby żadna warstwa nie miała obrysu, tak jak Figma. Włącz **Uwzględnij obrysy w układzie** w **Szczegółach układu**, aby zrobić miejsce na obrysy: obrys samej ramki odsuwa zawartość do wewnątrz, a zewnętrzne obrysy elementów zajmują miejsce między nimi.
 
 Ramka z automatycznym układem o stałym rozmiarze nigdy nie jest mniejsza niż miejsce, które zajmuje jej dopełnienie, plus wewnętrzne obrysy, które liczy, gdy włączone jest **Uwzględnij obrysy w układzie**. Ustawienie jej mniejszej powiększa ją do tego miejsca, jak w Figmie. Ramka zapisana mniejsza niż jej dopełnienie przed tą zmianą zachowuje swój zapisany rozmiar przy otwieraniu pliku i powiększa się do dopełnienia przy następnej edycji.
 
@@ -80,7 +79,16 @@ Przytrzymaj <kbd>⌃</kbd> (<kbd>Ctrl</kbd> w Windows i Linuksie) podczas przeci
 
 ## Panel właściwości
 
-Gdy zaznaczona jest ramka z automatycznym układem, sekcja Układ w panelu właściwości pokazuje wszystkie jego ustawienia: kierunek, odstęp, dopełnienie oraz wyrównanie w osi głównej i poprzecznej.
+Gdy zaznaczona jest ramka z automatycznym układem, sekcja Układ w panelu właściwości pokazuje przepływ oraz obraz dopełnienia i odstępu. **Szczegóły układu** zawierają limity rozmiaru, wyrównanie, odstęp, dopełnienie, zawijanie i ścieżki siatki; jeśli ich nie widać, włącz je w menu **⋯** panelu.
+
+## Uchwyty na obszarze roboczym
+
+Zaznacz pojedynczą ramkę Flex, a obszar roboczy pokaże uchwyty jej dopełnienia i odstępu, jak w Figmie. Najedź na obszar dopełnienia lub przestrzeń między dwoma elementami, aby go podświetlić; kliknij dwukrotnie podświetloną wartość, aby ją edytować.
+
+- Przeciągnij obszar dopełnienia, aby zmienić tę stronę. Przytrzymaj <kbd>⇧</kbd> (<kbd>Shift</kbd>), aby zmieniać wartość co 10. Przytrzymaj <kbd>⌥</kbd> (<kbd>Alt</kbd>), aby zmienić też przeciwległą stronę na tej samej osi, lub <kbd>⌥</kbd><kbd>⇧</kbd> (<kbd>Alt</kbd> + <kbd>Shift</kbd>), aby zmienić wszystkie cztery.
+- Przeciągnij odstęp między elementami, aby zmienić **Item spacing**. Przy włączonym zawijaniu przestrzeń między wierszami edytuje **Counter axis spacing**.
+- Przytrzymaj <kbd>⇧</kbd> podczas przeciągania odstępu, aby zmieniać go tymi samymi krokami.
+- Uchwyty znikają, gdy wartość wynosi zero, gdy odstęp to **Odstęp między** oraz w ramkach generowanych. Instancja może edytować własne dopełnienie i odstępy, zapisywane jako nadpisanie instancji. Przeciąganie pokazuje podgląd na obszarze roboczym i zatwierdza się jako jeden krok cofania.
 
 ## Skróty klawiaturowe
 
@@ -94,15 +102,15 @@ Grid rozmieszcza elementy w wierszach i kolumnach o jawnie określonych rozmiara
 
 ### Włączanie siatki
 
-Zaznacz ramkę z włączonym automatycznym układem i kliknij ikonę siatki na pasku układu, aby przełączyć tryb z Flex na Grid.
+Zaznacz ramkę i wybierz **Układ siatki** w polu **Przepływ** w sekcji Układ, aby przełączyć tryb z Flex na Grid.
 
 ### Rozmiary ścieżek
 
 Kolumny i wiersze mają trzy tryby rozmiaru:
 
-- **fr** — jednostka ułamkowa, dzieli dostępne miejsce proporcjonalnie;
-- **px** — stała liczba pikseli;
-- **auto** — rozmiar dopasowany do zawartości.
+- **Wypełnij (fr)** — jednostka ułamkowa, dzieli dostępne miejsce proporcjonalnie;
+- **Stała (px)** — stała liczba pikseli;
+- **Auto** — rozmiar dopasowany do zawartości.
 
 Przykład: trzy kolumny `1fr 200px 1fr` dają układ ze stałą kolumną środkową i elastycznymi bokami.
 
@@ -126,5 +134,5 @@ Grid jest eksportowany do JSX z klasami Tailwind, na przykład `grid grid-cols-3
 - Zagnieżdżaj ramki z automatycznym układem, aby tworzyć złożone układy responsywne (np. pionowa ramka z poziomymi wierszami).
 - Tryb „Wypełnij” sprawia, że element zajmuje pozostałe miejsce, podobnie jak `flex-grow: 1` w CSS.
 - Grid sprawdza się w pulpitach, galeriach, formularzach i wszędzie tam, gdzie struktura jest dwuwymiarowa.
-- Tworzenie ramek, do których stosuje się automatyczny układ, opisuje strona [Rysowanie figur](./drawing-shapes).
+- Tworzenie ramek, do których stosuje się automatyczny układ, opisuje strona [Kształty](./drawing-shapes).
 - Użycie automatycznego układu w komponentach wielokrotnego użytku opisuje strona [Komponenty](./components).

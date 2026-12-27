@@ -9,9 +9,9 @@ Los componentes son elementos de diseño reutilizables. Edita el componente prin
 
 ## Explorar componentes
 
-Abre la pestaña **Recursos** del panel izquierdo para explorar los componentes locales y las bibliotecas habilitadas. Usa la vista de cuadrícula o de lista, busca por nombre de componente y selecciona un componente para ver sus detalles. Inserta un recurso con un clic, pulsando <kbd>Enter</kbd> o arrastrándolo al lienzo.
+Abre la pestaña **Recursos** del panel izquierdo para explorar los componentes locales y las bibliotecas habilitadas. Usa la vista de cuadrícula o de lista, y busca por nombre de componente. Haz clic en un componente para ver sus detalles. Inserta un componente local arrastrándolo al lienzo, o selecciónalo y pulsa <kbd>Enter</kbd>; un componente de biblioteca se inserta con <kbd>Enter</kbd> o desde sus detalles.
 
-Los recursos locales se agrupan por la página de origen. Los recursos de bibliotecas publicadas siguen disponibles cuando su revisión se ha descargado, también cuando el proveedor remoto está temporalmente sin conexión.
+Los componentes locales se agrupan por la página de origen.
 
 ## Crear un componente
 
@@ -23,7 +23,7 @@ Los componentes muestran encima una etiqueta morada con un icono de rombo.
 
 ## Conjuntos de componentes y variantes
 
-Selecciona dos o más componentes y elige **Crear conjunto de componentes** en el menú contextual para combinarlos en un conjunto de componentes: un contenedor con borde morado discontinuo y 20 px de relleno alrededor de sus hijos, como en Figma. Los conjuntos creados por scripts con `figma.combineAsVariants()` envuelven sus componentes exactamente, como hace la API de plugins de Figma.
+Selecciona dos o más componentes y elige **Combinar como variantes** en el menú contextual para combinarlos en un conjunto de componentes: un contenedor con borde morado discontinuo y 20 px de relleno alrededor de sus hijos, como en Figma.
 
 Cada componente de un conjunto puede definir valores en varias dimensiones de variante, como `Size=Small`, `State=Hover` y `Theme=Dark`. Pairdraw admite combinaciones dispersas, así que un conjunto no necesita todas las combinaciones posibles. La variante de arriba a la izquierda es la predeterminada y se usa como alternativa cuando una actualización ya no contiene una combinación exacta.
 
@@ -55,7 +55,7 @@ La sección lista lo que necesita el control:
 
 Las filas que el control requiere van primero; el resto está en **Más opciones**. Cuando un componente aún no tiene nada que vincular, una fila ofrece crearlo: una capa y una propiedad de texto, variantes Off y On, o un slot, y **Estados** ofrece **Añadir variantes de estado**, que añade variantes Default, Hover, Pressed, Focus y Disabled del componente. Un componente principal suelto que recibe variantes de esta forma se convierte en un conjunto de componentes, y un slot añadido a un conjunto aparece en todas las variantes. Mientras el control no funcione, una línea bajo su nombre indica lo que falta; al hacer clic en ella vas allí.
 
-Pulsa <kbd>⌥</kbd><kbd>⌘</kbd><kbd>↩</kbd> (<kbd>Ctrl</kbd> + <kbd>Alt</kbd> + <kbd>Enter</kbd>), elige **Ver → Vista previa** o usa el botón ▶ **Vista previa** de la barra superior para previsualizar el lienzo. Cada capa de primer nivel que contiene controles funciona como componentes vivos de Reka UI sobre el lienzo, dibujados con las variantes del componente: los interruptores cambian, los controles deslizantes se arrastran, las pestañas y los acordeones se abren, y los campos de texto son entradas reales con el cursor, la selección y el pegado del navegador. La vista previa nunca cambia el documento ni su historial. **Restablecer** devuelve todos los controles a su diseño original, y <kbd>Esc</kbd> o el botón de cerrar de la etiqueta vuelven a la edición. En la vista dividida, cada lienzo se previsualiza por separado.
+Pulsa <kbd>⌥</kbd><kbd>⌘</kbd><kbd>↩</kbd> (<kbd>Ctrl</kbd> + <kbd>Alt</kbd> + <kbd>Enter</kbd>), elige **Ver → Vista previa** o usa el botón **Vista previa** de arriba a la derecha para previsualizar el lienzo. Cada capa de primer nivel que contiene controles funciona como controles vivos sobre el lienzo, dibujados con las variantes del componente: los interruptores cambian, los controles deslizantes se arrastran, las pestañas y los acordeones se abren, y los campos de texto admiten escritura, selección y pegado. La vista previa nunca cambia el documento ni su historial. **Restablecer** devuelve todos los controles a su diseño original, y <kbd>Esc</kbd> o **Salir de la vista previa** vuelven a la edición. En la vista dividida, cada lienzo se previsualiza por separado.
 
 Los comportamientos se guardan en los archivos `.fig` y se publican con los componentes de biblioteca.
 
@@ -63,52 +63,45 @@ Los comportamientos se guardan en los archivos `.fig` y se publican con los comp
 
 Una biblioteca de componentes publica componentes reutilizables como una revisión inmutable. Cada recurso publicado tiene una identidad estable de biblioteca, recurso y revisión, así que distintas instancias pueden quedarse en revisiones distintas hasta que las actualices de forma explícita.
 
-**Pairdraw Basics** es el conjunto original incluido: componentes de botón, entrada, insignia, tarjeta y avatar, publicado como `pairdraw-basics`. Está en el panel **Recursos** sin catálogo: actívalo ahí para insertar sus componentes, también sin conexión, y sigue ahí después de recargar. `pairdraw libraries seed --root ./catalog` sigue publicando ese mismo conjunto en un catálogo de archivos.
+**Pairdraw Basics** es el conjunto original incluido: componentes de botón, entrada, insignia, tarjeta y avatar, publicado como `pairdraw-basics`. Actívalo en el gestor de bibliotecas para insertar sus componentes, también sin conexión; queda activado. `pairdraw libraries seed --root ./catalog` publica ese mismo conjunto en un catálogo de archivos.
 
 ### Publicar una biblioteca
 
 1. Crea los componentes y conjuntos de componentes que quieras compartir.
 2. Abre **Recursos** y elige **Gestionar bibliotecas**.
 3. Elige **Publicar biblioteca**.
-4. Escribe un ID de biblioteca estable y un nombre visible. El ID de biblioteca queda fijado tras la primera publicación.
-5. Si quieres, busca en la lista de cambios y escribe una descripción de la revisión.
+4. Escribe un nombre de biblioteca y un ID de biblioteca. El ID queda fijado tras la primera publicación.
+5. Si quieres, escribe una descripción de la revisión. Con más de seis cambios, puedes buscar en la lista.
 6. Selecciona los recursos añadidos, modificados, renombrados o eliminados que quieras incluir.
-7. Confirma el destino y elige **Publicar biblioteca**.
+7. Elige **Publish changes**.
 
 En publicaciones posteriores, los cambios sin marcar quedan pendientes. Los recursos sin cambios conservan sus definiciones publicadas anteriores, y las definiciones eliminadas siguen disponibles mientras algún documento haga referencia a su revisión histórica.
 
 ### Habilitar e insertar recursos de biblioteca
 
-Abre **Recursos → Gestionar bibliotecas** para habilitar una biblioteca publicada. Sus componentes aparecen en el panel **Recursos** junto a los componentes locales. Inserta uno con un clic, con el teclado o arrastrándolo al lienzo.
+Abre **Recursos → Gestionar bibliotecas** y, en **Explorar bibliotecas**, habilita una biblioteca publicada. Sus componentes aparecen en el panel Recursos junto a los componentes locales. Selecciona uno y pulsa <kbd>Enter</kbd>, o haz clic en él y elige **Insertar instancia**.
 
 Las definiciones publicadas son de solo lectura en los documentos que las usan. Edita el documento de origen y publica otra revisión para cambiar una definición. Las instancias vinculadas a esas definiciones siguen siendo editables mediante sus propiedades de componente y sus sustituciones.
 
 ### Revisar y aceptar actualizaciones
 
-Abre **Gestionar bibliotecas → Actualizaciones** para descubrir revisiones más recientes. Descubrirlas no modifica el documento. Puedes revisar la instancia actual y la actualizada lado a lado, recorrer las instancias afectadas y después actualizar:
+Abre **Gestionar bibliotecas → Actualizaciones** para descubrir revisiones más recientes; la sección **Bibliotecas** del panel Recursos también muestra cuántos cambios tiene cada biblioteca. Descubrirlas no modifica el documento. Puedes revisar la instancia actual y la actualizada lado a lado o superpuestas, recorrer las instancias afectadas y después actualizar una instancia o todos los lugares que la usan. **Actualizar todo** aplica todas las actualizaciones pendientes.
 
-- la instancia seleccionada;
-- todas las instancias de un recurso;
-- las instancias de la página actual;
-- las instancias de todas las páginas.
+Pairdraw conserva las asignaciones compatibles de texto, visibilidad e intercambio de instancia. Si una variante exacta ya no existe, la revisión indica que se usará la variante predeterminada antes de que la aceptes. Aplicar una actualización crea una entrada de deshacer.
 
-Pairdraw conserva las asignaciones compatibles de texto, visibilidad e intercambio de instancia. Si una variante exacta ya no existe, la revisión indica la alternativa de arriba a la izquierda antes de que la aceptes. Aplicar una actualización crea una entrada de deshacer.
+### Almacenamiento y uso sin conexión {#local-storage-and-offline-use}
 
-### Uso local, con almacenamiento y sin conexión
-
-Las bibliotecas pueden usar el catálogo local del navegador o un proveedor de almacenamiento configurado. La publicación remota usa objetos de revisión inmutables y un puntero condicional a la última versión, lo que impide que dos personas que publican se sobrescriban sin darse cuenta.
-
-Las revisiones descargadas se guardan en caché localmente. Un documento puede seguir renderizando e insertando definiciones descargadas sin conexión. Los fallos de integridad se informan en lugar de ocultarse tras los datos en caché.
+Las bibliotecas publicadas se guardan en este ordenador, así que los demás archivos que abras aquí pueden usarlas, también sin conexión.
 
 ### Guardar documentos que usan bibliotecas
 
-Los vínculos a bibliotecas habilitadas y las definiciones materializadas se guardan con los documentos `.fig`. Al volver a abrir un archivo se conservan sus instancias vinculadas y las identidades de revisión, aunque su biblioteca remota no esté disponible.
+Los vínculos a bibliotecas habilitadas y las definiciones materializadas se guardan con los documentos `.fig`. Al volver a abrir un archivo se conservan sus instancias vinculadas y las identidades de revisión, aunque la biblioteca no esté disponible.
 
 ## Crear instancias
 
-Haz clic derecho en un componente y elige **Crear instancia** en el menú contextual, o insértalo desde **Recursos**. La instancia aparece 40 px a la derecha del componente de origen, con el mismo aspecto, y conserva un vínculo con el componente principal.
+Haz clic derecho en un componente y elige **Crear instancia** en el menú contextual. La instancia aparece 40 px a la derecha del componente de origen, con el mismo aspecto.
 
-En el lienzo, crear una instancia solo está disponible desde el menú contextual: no hay botón en la barra de herramientas.
+**Objeto → Crear instancia** hace lo mismo.
 
 ## Separar una instancia
 
@@ -136,7 +129,7 @@ Las instancias pueden sustituir propiedades concretas sin romper el vínculo de 
 
 ### Propiedades que se pueden sustituir
 
-Una capa dentro de una instancia puede sustituir su nombre, su texto, sus intervalos con estilo y su fuente, todas las propiedades visuales y de texto mencionadas arriba, su tamaño y si está visible o bloqueada. Su posición, rotación, volteos, restricciones y máscara no se pueden sustituir: siempre vienen del componente. Los scripts que fijan su posición, rotación, restricciones o máscara reciben el error de Figma. El contenido de los slots es propio de la instancia y sigue siendo editable.
+Una capa dentro de una instancia puede sustituir su nombre, su texto, sus intervalos con estilo y su fuente, todas las propiedades visuales y de texto mencionadas arriba, su tamaño y si está visible o bloqueada. Su posición, rotación, volteos, restricciones y máscara no se pueden sustituir: siempre vienen del componente. El contenido de los slots es propio de la instancia y sigue siendo editable.
 
 Las sustituciones de un archivo `.fig` vuelven como sustituciones al abrirlo, y se guardan como las escribe Figma.
 

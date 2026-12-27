@@ -9,9 +9,9 @@ Le JSX de design de Pairdraw crée des objets de la scène, pas un DOM de naviga
 
 ## Créer des designs
 
-L’outil `render` accepte des chaînes JSX dans le chat IA et MCP. Dans le code d’une application ou d’une bibliothèque sans interface, importez `Frame`, `Text` et les autres exports d’écriture depuis `@pairdraw/design-jsx`, puis créez les objets avec `renderTree` ou `renderJSX` depuis `@pairdraw/core/design-jsx`, qui ajoutent les icônes, la conversion SVG et la disposition. Pour écrire les arbres en TSX, définissez `"jsxImportSource": "@pairdraw/design-jsx"` avec `"jsx": "react-jsx"` dans `tsconfig.json`, ou ajoutez au fichier un commentaire `/** @jsxImportSource @pairdraw/design-jsx */`. L’environnement de script détermine les API exposées à `eval` ; les exports des paquets n’y sont pas automatiquement des variables globales.
+L’outil `render` accepte des chaînes JSX via [MCP](/programmable/mcp-server). Dans le code d’une application ou d’une bibliothèque sans interface, importez `Frame`, `Text` et les autres exports d’écriture depuis `@pairdraw/design-jsx`, puis créez les objets avec `renderTree` ou `renderJSX` depuis `@pairdraw/core/design-jsx`, qui ajoutent les icônes, la conversion SVG et la disposition. Pour écrire les arbres en TSX, définissez `"jsxImportSource": "@pairdraw/design-jsx"` avec `"jsx": "react-jsx"` dans `tsconfig.json`, ou ajoutez au fichier un commentaire `/** @jsxImportSource @pairdraw/design-jsx */`.
 
-La [référence partagée d’écriture de designs](/reference/design-authoring) contient des exemples exécutables, des conseils de disposition et l’inventaire de la syntaxe prise en charge. Elle est générée à partir de la même source que celle utilisée par le chat, ACP, les prompts de génération de code et la compétence d’agent installable.
+La [référence partagée d’écriture de designs](/reference/design-authoring) contient des exemples exécutables, des conseils de disposition et l’inventaire de la syntaxe prise en charge. Elle est générée à partir de la même source que celle utilisée par les prompts de génération de code et la compétence d’agent installable.
 
 ## Éléments
 
@@ -28,10 +28,8 @@ pairdraw export design.fig -f jsx                   # Pairdraw format
 pairdraw export design.fig -f jsx --style tailwind  # Tailwind classes
 ```
 
-Dans l’éditeur, **Copier en JSX** place la sélection dans le presse-papiers sous forme de JSX.
-
-Le JSX Pairdraw exporté peut être modifié puis rendu de nouveau dans le document. L’export écrit les calques masqués et verrouillés, les contraintes, les limites de taille, les remplissages multiples, en dégradé et en image, les contours, les effets, les masques et les liaisons de variables : le rendu d’un export les reproduit, et `diff_jsx` montre les changements de chacun d’eux. Le texte riche à styles mixtes, les tracés vectoriels, les grilles de disposition, les styles partagés et les définitions de propriétés de composant ne sont pas encore écrits. Les instances sont écrites sous forme de cadres avec leur contenu, si bien que le JSX exporté se suffit à lui-même. Voir [Exporter avec la CLI](./cli/exporting).
+Le JSX Pairdraw exporté peut être modifié puis rendu de nouveau dans le document. L’export écrit les calques masqués et verrouillés, les contraintes, les limites de taille, les remplissages multiples, en dégradé et en image, les contours, les effets, les masques et les liaisons de variables : le rendu d’un export les reproduit, et `pairdraw diff jsx` montre les changements de chacun d’eux. Le texte riche à styles mixtes, les tracés vectoriels, les grilles de disposition, les styles partagés et les définitions de propriétés de composant ne sont pas encore écrits. Les instances sont écrites sous forme de cadres avec leur contenu, si bien que le JSX exporté se suffit à lui-même. Voir [Exporter avec la CLI](./cli/exporting).
 
 ## Comparaison visuelle
 
-Le JSX rend les changements structurels d’un design relisibles comme du code. Utilisez `get_jsx` et `diff_jsx` pour examiner les changements, puis vérifiez le résultat réellement rendu ; un diff structurel propre ne prouve pas l’équivalence visuelle.
+Le JSX rend les changements structurels d’un design relisibles comme du code. Utilisez `pairdraw diff jsx` pour examiner les changements, puis vérifiez le résultat réellement rendu ; un diff structurel propre ne prouve pas l’équivalence visuelle.

@@ -55,8 +55,25 @@ fn values() -> Vec<JsValue> {
         .collect()
 }
 
+/// The zone the recorded dates were spelled in, nine hours ahead of UTC.
+const ZONE: &str = "Asia/Jayapura";
+
 #[test]
 fn conversions_match_node() {
+    // Read in a process of its own, because `TZ` belongs to the whole program.
+    if std::env::var("TZ").as_deref() != Ok(ZONE) {
+        let run = std::process::Command::new(std::env::current_exe().expect("the test program"))
+            .args(["--exact", "conversions_match_node"])
+            .env("TZ", ZONE)
+            .output()
+            .expect("it starts");
+        assert!(
+            run.status.success(),
+            "{}",
+            String::from_utf8_lossy(&run.stdout)
+        );
+        return;
+    }
     let all = cases();
     for case in list(&all, "values") {
         let marker = case["marker"].as_str().expect("marker");

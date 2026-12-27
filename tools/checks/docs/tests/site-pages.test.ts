@@ -101,3 +101,16 @@ test('every language has the words of the header, the 404 page and the examples'
   expect(Object.keys(others).toSorted()).toEqual(['de', 'es', 'fr', 'it', 'pl', 'ru'])
   for (const messages of Object.values(others)) expect(shape(messages)).toEqual(shape(en))
 })
+
+test('code on its dark ground keeps the dark colours in the light theme', () => {
+  const css = (path: string) => readFileSync(repoPath(`packages/docs/${path}`), 'utf8')
+  // VitePress renames the class of its code blocks between versions; the site's rule has to follow.
+  const styles = 'node_modules/vitepress/dist/client/theme-default/styles/components'
+  const light = /^(html:not\(\.dark\) [^{]+) \{\n {2}color: var\(--shiki-light/m.exec(
+    css(`${styles}/vp-code.css`)
+  )?.[1]
+  expect(light).toBeDefined()
+  expect(css('.vitepress/theme/docs.css')).toContain(
+    `${light} {\n  color: var(--shiki-dark, inherit);`
+  )
+})

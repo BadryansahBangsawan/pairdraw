@@ -466,7 +466,7 @@ try {
       )
     )
   }
-  // The Rust app answers /health with the 39 consolidated descriptors and its own install
+  // The Rust app answers /health with the 40 consolidated descriptors and its own install
   // command, so its expected body is recorded from the shim's manifest rather than hand-written.
   // Descriptor shape and order mirror `createToolDescriptors` over the consolidated tools.
   const consolidated = await (await import('./generate-manifest.ts')).generateManifest(true)
@@ -504,7 +504,7 @@ try {
     JSON.stringify(
       {
         description:
-          'Expected /health bodies for the Rust app: 39 consolidated descriptors and its install command, recorded from the shim manifest.',
+          'Expected /health bodies for the Rust app: 40 consolidated descriptors and its install command, recorded from the shim manifest.',
         health_unauth: JSON.stringify(healthBase),
         health_auth: JSON.stringify({ ...healthBase, tools: descriptors(true) })
       },

@@ -547,6 +547,73 @@ fn escape_ends_a_rotation(stage: &Stage) {
     assert_eq!(stage.selected(), [shape], "Escape only ended the drag");
 }
 
+/// The Scale tool's handles scale the layer with what is in it; the panel and the canvas follow.
+fn the_scale_tool_scales(stage: &Stage) {
+    stage.clear();
+    let stroke = decode_node_patch(
+        r#"{"strokes":[{"type":"SOLID","color":{"r":0,"g":0,"b":0,"a":1},"weight":2,"opacity":1,"visible":true,"align":"INSIDE"}]}"#,
+    )
+    .expect("strokes");
+    let frame = stage.add_with(
+        "FRAME",
+        "Card",
+        [400.0, 200.0, 200.0, 100.0],
+        None,
+        stroke.0,
+    );
+    let text = stage.text("Hello", (20.0, 20.0), Some(&frame));
+    let sizes = || {
+        let app = stage.app.borrow();
+        let graph = app.document.graph();
+        let (frame, text) = (graph.node(&frame).unwrap(), graph.node(&text).unwrap());
+        (
+            frame.width.value().copied().unwrap(),
+            frame.strokes.value().unwrap()[0].weight,
+            text.font_size.value().copied().unwrap(),
+        )
+    };
+    let colour = |x: usize, y: usize| {
+        let mut app = stage.app.borrow_mut();
+        let (pixels, width, _) = app.render_panes_rgba(1.0, true).expect("raster");
+        let scale = f64::from(width) / app.viewport.width;
+        let at = |part: usize| (part as f64 * scale) as usize;
+        pixels[(at(y) * width as usize + at(x)) * 4]
+    };
+    let (_, _, font) = sizes();
+    stage.select(&[&frame]);
+    stage.shell.borrow_mut().choose_tool("SCALE");
+    stage.move_to(600.0, 300.0);
+    assert!(stage.window.get_canvas_cursor_drawn(), "a scale corner");
+    assert_ne!(colour(780, 330), 204);
+    let panels = stage.window.global::<Panels>();
+    stage.drag_with((600.0, 300.0), (800.0, 400.0), || {
+        assert_eq!(sizes(), (400.0, 4.0, font * 2.0));
+        assert_eq!(panels.get_scale_width(), "400");
+        assert_eq!(panels.get_scale_height(), "200");
+        assert_eq!(colour(780, 330), 204, "the canvas shows the larger frame");
+    });
+    assert_eq!(sizes(), (400.0, 4.0, font * 2.0));
+    stage.is_one_step();
+    assert_eq!(sizes(), (200.0, 2.0, font));
+
+    stage.down(600.0, 300.0);
+    stage.move_to(800.0, 400.0);
+    assert_eq!(sizes(), (400.0, 4.0, font * 2.0));
+    stage.key(Key::Escape);
+    stage.no_preview_left();
+    stage.up(800.0, 400.0);
+    assert_eq!(sizes(), (200.0, 2.0, font));
+    assert_eq!(panels.get_scale_width(), "200");
+    assert!(!stage.can_undo());
+
+    // A title takes the press before the rotation corner it lies in.
+    std::thread::sleep(Duration::from_millis(520));
+    stage.drag((405.0, 188.0), (505.0, 238.0));
+    assert_eq!(stage.place(&frame), (500.0, 250.0));
+    stage.is_one_step();
+    stage.shell.borrow_mut().set_tool("SELECT");
+}
+
 fn titles(stage: &Stage) {
     stage.clear();
     let frame = stage.add("FRAME", "Card", [500.0, 300.0, 200.0, 100.0], None);
@@ -1805,6 +1872,7 @@ fn canvas_input() {
         ),
         ("a_blur_drops_the_drag", a_blur_drops_the_drag),
         ("escape_ends_a_rotation", escape_ends_a_rotation),
+        ("the_scale_tool_scales", the_scale_tool_scales),
         ("titles", titles),
         ("selection_keys", selection_keys),
         ("space_is_the_hand", space_is_the_hand),

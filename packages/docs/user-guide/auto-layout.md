@@ -19,7 +19,7 @@ When wrapping a selection, nodes are sorted by visual position: left-to-right fo
 
 ## Layout Direction
 
-Choose how children are arranged:
+Choose how children are arranged with **Flow** in the Layout section, and turn wrapping on with **Wrap layout** in **Layout details**:
 
 - **Horizontal** — children flow left to right
 - **Vertical** — children flow top to bottom
@@ -39,22 +39,23 @@ The space between the frame edge and its children. Set a uniform value for all s
 
 ### Justify (main axis)
 
-Controls how children are distributed along the layout direction:
+Controls how children are distributed along the layout direction. Set it with the **Alignment** grid in **Layout details**:
 
 - **Start** — children pack to the beginning
 - **Center** — children are centered
 - **End** — children pack to the end
-- **Space between** — children spread with equal space between them
+- **Space between** — children spread with equal space between them; choose **Auto** from the gap field's menu
 - **Space around** — each child gets an equal share of the free space, half on each side, on top of the gap; choose it from the gap field's menu
 
 ### Align (cross axis)
 
-Controls how children are positioned perpendicular to the layout direction:
+The same grid controls how children are positioned perpendicular to the layout direction:
 
 - **Start** — children align to the start
 - **Center** — children are centered
 - **End** — children align to the end
-- **Stretch** — children stretch to fill the cross axis
+
+To stretch a child across the cross axis, set its size on that axis to **Fill**.
 
 ## Child Sizing
 
@@ -66,7 +67,7 @@ Each child in an auto-layout frame can have its own sizing mode:
 
 ## Include Strokes in Layout
 
-By default an auto layout frame lays its content out as if no layer had a stroke, as Figma does. Turn on **Include strokes in layout** in the Layout section to make room for strokes: the frame's own stroke pushes its content inward, and the outside strokes of its children take up space between them.
+By default an auto layout frame lays its content out as if no layer had a stroke, as Figma does. Turn on **Include strokes in layout** in **Layout details** to make room for strokes: the frame's own stroke pushes its content inward, and the outside strokes of its children take up space between them.
 
 A fixed auto-layout frame is never smaller than the room its padding takes, plus the inside strokes it counts when **Include strokes in layout** is on. Setting it smaller grows it to that room, as Figma does. A frame saved smaller than its padding before this change keeps its saved size when the file opens, and grows to its padding on the next edit.
 
@@ -78,15 +79,15 @@ Hold <kbd>⌃</kbd> (<kbd>Ctrl</kbd> on Windows and Linux) while dragging to ign
 
 ## Properties Panel
 
-When an auto-layout frame is selected, the Layout section in the properties panel shows all auto-layout controls: direction, gap, padding, justify, and align.
+When an auto-layout frame is selected, the Layout section in the properties panel shows the flow and a picture of the padding and gap. **Layout details** holds size limits, alignment, gap, padding, wrapping, and grid tracks; turn it on in the panel's **⋯** menu if it is not shown.
 
 ## On-canvas Handles
 
-Select a single flex frame and the canvas shows its padding and gap handles, as Figma does. Hover a padding area or the space between two children to tint it pink; double-click a tinted value to edit it.
+Select a single flex frame and the canvas shows its padding and gap handles, as Figma does. Hover a padding area or the space between two children to tint it; double-click a tinted value to edit it.
 
-- Drag a padding area to change that side. Hold <kbd>⇧</kbd> (<kbd>Shift</kbd>) to move the value by the large nudge in Settings → Editor. Hold <kbd>⌥</kbd> (<kbd>Alt</kbd>) to change the opposite side on the same axis, or <kbd>⌥</kbd><kbd>⇧</kbd> (<kbd>Alt</kbd> + <kbd>Shift</kbd>) to change all four.
+- Drag a padding area to change that side. Hold <kbd>⇧</kbd> (<kbd>Shift</kbd>) to move the value in steps of 10. Hold <kbd>⌥</kbd> (<kbd>Alt</kbd>) to change the opposite side on the same axis, or <kbd>⌥</kbd><kbd>⇧</kbd> (<kbd>Alt</kbd> + <kbd>Shift</kbd>) to change all four.
 - Drag the gap between children to change **Item spacing**. With **Wrap** on, the space between wrapped lines edits **Counter axis spacing**.
-- Hold <kbd>⇧</kbd> while dragging a gap to move it by the same large nudge.
+- Hold <kbd>⇧</kbd> while dragging a gap to move it in the same steps.
 - Handles hide when a value is zero, when the gap is **Space between**, and on generated frames. An instance can edit its own padding and spacing, recorded as an instance override. A drag previews on the canvas and commits as one undo step.
 
 ## Keyboard Shortcuts
@@ -101,15 +102,15 @@ Grid layout arranges children in rows and columns with explicit track sizing.
 
 ### Enabling Grid
 
-Select a frame with auto layout enabled and click the grid icon in the layout toolbar to switch from flex to grid.
+Select a frame and choose **Grid layout** in the Layout section's **Flow** control to switch from flex to grid.
 
 ### Track Sizing
 
 Define column and row tracks with three sizing modes:
 
-- **fr** — fractional unit, divides available space proportionally
-- **px** — fixed pixel size
-- **auto** — sizes to fit content
+- **Fill (fr)** — fractional unit, divides available space proportionally
+- **Fixed (px)** — fixed pixel size
+- **Auto** — sizes to fit content
 
 Example: three columns of `1fr 200px 1fr` creates a layout with a fixed center column and flexible sides.
 

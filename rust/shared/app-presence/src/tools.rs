@@ -107,6 +107,11 @@ pub fn call_kind(tool: &str, args: &Value) -> Option<(Work, Layers)> {
             "record" => (Writes, Layers::None),
             _ => return None,
         },
+        "notes" => match text("action")? {
+            "list" => (Plans, Layers::None),
+            "reply" | "done" => (Writes, Layers::None),
+            _ => return None,
+        },
         "browser" => match text("action")? {
             "load" | "screenshot" | "read_element" | "read_outline" => (Reads, Layers::None),
             "element" => (Draws, Made),

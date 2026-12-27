@@ -19,7 +19,7 @@ Beim Einschließen einer Auswahl sortiert Pairdraw die Objekte nach ihrer sichtb
 
 ## Richtung
 
-Legen Sie fest, wie die Kinder angeordnet werden:
+Legen Sie mit **Fluss** im Bereich „Layout“ fest, wie die Kinder angeordnet werden, und schalten Sie den Umbruch mit **Layout umbrechen** in den **Layoutdetails** ein:
 
 - **Horizontal:** von links nach rechts.
 - **Vertikal:** von oben nach unten.
@@ -39,22 +39,23 @@ Der Raum zwischen dem Rand des Rahmens und seinen Kindern. Stellen Sie einen ein
 
 ### Verteilung (Hauptachse)
 
-Bestimmt, wie die Kinder entlang der Layoutrichtung verteilt werden:
+Bestimmt, wie die Kinder entlang der Layoutrichtung verteilt werden. Stellen Sie dies mit dem Raster **Ausrichtung** in den **Layoutdetails** ein:
 
 - **Anfang:** Die Kinder sammeln sich am Anfang.
 - **Mitte:** Die Kinder werden zentriert.
 - **Ende:** Die Kinder sammeln sich am Ende.
-- **Gleichmäßig verteilt:** Die Kinder werden mit gleichem Abstand dazwischen verteilt.
+- **Zwischenraum:** Die Kinder werden mit gleichem Abstand dazwischen verteilt; wählen Sie **Auto** im Menü des Abstandsfelds.
 - **Abstand ringsum:** Jedes Kind erhält zusätzlich zum Abstand einen gleichen Anteil des freien Raums, je zur Hälfte auf beiden Seiten; die Option steht im Menü des Abstandsfelds.
 
 ### Ausrichtung (Querachse)
 
-Bestimmt, wie die Kinder senkrecht zur Layoutrichtung positioniert werden:
+Dasselbe Raster bestimmt, wie die Kinder senkrecht zur Layoutrichtung positioniert werden:
 
 - **Anfang:** am Anfang ausgerichtet.
 - **Mitte:** zentriert.
 - **Ende:** am Ende ausgerichtet.
-- **Strecken:** Die Kinder füllen die Querachse aus.
+
+Um ein Kind über die Querachse zu strecken, stellen Sie seine Größe auf dieser Achse auf **Füllen**.
 
 ## Größenmodi der Kinder
 
@@ -68,7 +69,7 @@ Die erste tatsächliche Änderung einer Breite oder Höhe schaltet nur diese Ach
 
 ## Konturen ins Layout einbeziehen
 
-Standardmäßig ordnet ein Auto-Layout-Rahmen seinen Inhalt so an, als hätte keine Ebene eine Kontur, wie in Figma. Schalten Sie im Bereich „Layout“ **Konturen ins Layout einbeziehen** ein, um Platz für Konturen zu schaffen: Die Kontur des Rahmens selbst schiebt seinen Inhalt nach innen, und die äußeren Konturen seiner Kinder belegen Raum zwischen ihnen.
+Standardmäßig ordnet ein Auto-Layout-Rahmen seinen Inhalt so an, als hätte keine Ebene eine Kontur, wie in Figma. Schalten Sie in den **Layoutdetails** **Konturen ins Layout einbeziehen** ein, um Platz für Konturen zu schaffen: Die Kontur des Rahmens selbst schiebt seinen Inhalt nach innen, und die äußeren Konturen seiner Kinder belegen Raum zwischen ihnen.
 
 Ein fester Auto-Layout-Rahmen ist nie kleiner als der Raum, den sein Innenabstand beansprucht, zuzüglich der inneren Konturen, die er zählt, wenn **Konturen ins Layout einbeziehen** eingeschaltet ist. Wird er kleiner gesetzt, wächst er auf diesen Raum, wie in Figma. Ein Rahmen, der vor dieser Änderung kleiner als sein Innenabstand gespeichert wurde, behält beim Öffnen der Datei seine gespeicherte Größe und wächst bei der nächsten Bearbeitung auf seinen Innenabstand.
 
@@ -80,7 +81,16 @@ Halten Sie beim Ziehen <kbd>⌃</kbd> (<kbd>Strg</kbd> unter Windows und Linux),
 
 ## Eigenschaften-Panel
 
-Ist ein Auto-Layout-Rahmen ausgewählt, zeigt der Bereich „Layout“ im Eigenschaften-Panel alle Auto-Layout-Einstellungen: Richtung, Abstand, Innenabstand, Verteilung und Ausrichtung.
+Ist ein Auto-Layout-Rahmen ausgewählt, zeigt der Bereich „Layout“ im Eigenschaften-Panel den Fluss und ein Bild von Innenabstand und Abstand. Die **Layoutdetails** enthalten Größenbegrenzungen, Ausrichtung, Abstand, Innenabstand, Umbruch und Rasterspuren; blenden Sie sie im Menü **⋯** des Panels ein, falls sie nicht angezeigt werden.
+
+## Griffe auf der Arbeitsfläche
+
+Wählen Sie einen einzelnen Flex-Rahmen aus, und die Arbeitsfläche zeigt wie in Figma Griffe für Innenabstand und Abstand. Fahren Sie über eine Innenabstandsfläche oder den Raum zwischen zwei Kindern, um ihn einzufärben; ein Doppelklick auf einen eingefärbten Wert bearbeitet ihn.
+
+- Ziehen Sie eine Innenabstandsfläche, um diese Seite zu ändern. Halten Sie <kbd>⇧</kbd> (<kbd>Shift</kbd>), um den Wert in Schritten von 10 zu verändern. Halten Sie <kbd>⌥</kbd> (<kbd>Alt</kbd>), um die gegenüberliegende Seite derselben Achse mitzuändern, oder <kbd>⌥</kbd><kbd>⇧</kbd> (<kbd>Alt</kbd> + <kbd>Shift</kbd>) für alle vier.
+- Ziehen Sie den Abstand zwischen den Kindern, um den **Objektabstand** zu ändern. Bei eingeschaltetem **Umbruch** bearbeitet der Raum zwischen den umbrochenen Zeilen den **Abstand der Querachse**.
+- Halten Sie <kbd>⇧</kbd>, während Sie einen Abstand ziehen, um ihn in denselben Schritten zu verändern.
+- Die Griffe werden ausgeblendet, wenn ein Wert null ist, wenn der Abstand auf **Zwischenraum** steht und auf generierten Frames. Eine Instanz kann ihren eigenen Innenabstand und ihre Abstände bearbeiten; dies wird als Instanzüberschreibung festgehalten. Ein Ziehvorgang zeigt eine Vorschau auf der Arbeitsfläche und wird als ein Rückgängig-Schritt übernommen.
 
 ## Tastenkürzel
 
@@ -94,15 +104,15 @@ Das Grid-Layout ordnet Kinder in Zeilen und Spalten mit ausdrücklich festgelegt
 
 ### Grid aktivieren
 
-Wählen Sie einen Rahmen mit aktiviertem Auto-Layout aus und klicken Sie in der Layout-Werkzeugleiste auf das Grid-Symbol, um von Flex zu Grid zu wechseln.
+Wählen Sie einen Rahmen aus und wählen Sie in der Einstellung **Fluss** des Bereichs „Layout“ **Rasterlayout**, um von Flex zu Grid zu wechseln.
 
 ### Spurgrößen
 
 Spalten- und Zeilenspuren lassen sich mit drei Größenmodi festlegen:
 
-- **fr:** Bruchteil; teilt den verfügbaren Raum anteilig auf.
-- **px:** feste Größe in Pixeln.
-- **auto:** passt sich dem Inhalt an.
+- **Füllen (fr):** Bruchteil; teilt den verfügbaren Raum anteilig auf.
+- **Fest (px):** feste Größe in Pixeln.
+- **Auto:** passt sich dem Inhalt an.
 
 Beispiel: Drei Spalten mit `1fr 200px 1fr` ergeben eine feste mittlere Spalte mit flexiblen Seiten.
 

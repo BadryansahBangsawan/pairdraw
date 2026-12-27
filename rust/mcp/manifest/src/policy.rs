@@ -306,6 +306,13 @@ const MERGED_TOOLS: &[(&str, &str, Became)] = &[
         "design_memory",
         Became::Action("action", "record"),
     ),
+    ("get_comments", "notes", Became::Action("action", "list")),
+    (
+        "reply_to_comment",
+        "notes",
+        Became::Action("action", "reply"),
+    ),
+    ("resolve_comment", "notes", Became::Action("action", "done")),
     ("diff_visual", "diff", Became::Action("mode", "visual")),
     ("sync_tokens", "tokens", Became::Action("action", "sync")),
     (

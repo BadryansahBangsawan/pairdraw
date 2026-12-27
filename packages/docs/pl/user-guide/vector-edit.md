@@ -11,7 +11,7 @@ W tym trybie edytujesz samą ścieżkę, a nie zwykłe transformacje obiektu.
 ## Włączanie trybu edycji
 
 - Zaznacz obiekt wektorowy narzędziem Przesuń.
-- **Kliknij dwukrotnie krzywą**.
+- **Kliknij dwukrotnie krzywą** albo naciśnij <kbd>Enter</kbd>.
 
 Włącza to edycję geometrii zaznaczonego wektora.
 
@@ -19,7 +19,7 @@ Włącza to edycję geometrii zaznaczonego wektora.
 
 - Naciśnij <kbd>Escape</kbd>.
 - Kliknij pusty obszar roboczy.
-- Albo przejdź do innego kontekstu edycji.
+- Albo przełącz się na inne narzędzie.
 
 ## Co zmienia się w tym trybie
 
@@ -79,9 +79,9 @@ Włącza to edycję geometrii zaznaczonego wektora.
 - **Narzędzie cięcia:** naciśnij <kbd>X</kbd>, a potem kliknij segment, aby go w tym miejscu przeciąć, albo punkt, aby rozdzielić spotykające się w nim segmenty. Krzywe zachowują kształt, a przecięty kształt zamknięty przestaje być wypełniony. <kbd>X</kbd>, <kbd>Escape</kbd> lub klawisz innego narzędzia odkłada narzędzie.
 - **Punkt gładki lub narożny:** dwukrotne kliknięcie punktu narożnego daje mu uchwyty wzdłuż linii między sąsiadami, a dwukrotne kliknięcie punktu gładkiego usuwa jego uchwyty.
 - **Wyprostowanie:** <kbd>Cmd</kbd>/<kbd>Ctrl</kbd> + dwukrotne kliknięcie zakrzywionego segmentu usuwa oba jego uchwyty.
-- **Łączenie:** zaznacz dwa punkty końcowe i naciśnij <kbd>Cmd</kbd>/<kbd>Ctrl</kbd> + <kbd>J</kbd>. Punkty w tym samym miejscu stają się jednym punktem; odległe łączy prosty segment. Połączenie obu końców jednej ścieżki zamyka ją i wypełnia. Podczas edycji ścieżki ten skrót łączy punkty zamiast otwierać czat.
+- **Łączenie:** zaznacz dwa punkty końcowe i naciśnij <kbd>Cmd</kbd>/<kbd>Ctrl</kbd> + <kbd>J</kbd>. Punkty w tym samym miejscu stają się jednym punktem; odległe łączy prosty segment. Połączenie obu końców jednej ścieżki zamyka ją i wypełnia.
 - **Duplikowanie:** przytrzymaj <kbd>Option</kbd>/<kbd>Alt</kbd> i przeciągnij zaznaczone punkty lub segmenty, aby przeciągnąć kopię. Kopia pojedynczego punktu pozostaje z nim połączona, więc przeciąganie wydłuża ścieżkę.
-- **Przesuwanie strzałkami:** klawisze strzałek przesuwają zaznaczone punkty o odległość ustawioną w Ustawienia → Edytor, a <kbd>Shift</kbd> + strzałka o duże przesunięcie.
+- **Przesuwanie strzałkami:** klawisze strzałek przesuwają zaznaczone punkty o odległość ustawioną w **Ustawienia → Obszar roboczy → Klawisze strzałek**, a <kbd>Shift</kbd> + strzałka o odległość ustawioną dla Shift.
 - **Wyginanie:** <kbd>Cmd</kbd>/<kbd>Ctrl</kbd> + przeciągnięcie segmentu wygina go tak, że chwycone miejsce podąża za wskaźnikiem. Gładki punkt końcowy pozostaje gładki, a jego drugi uchwyt obraca się razem z nim. Dodaj <kbd>Option</kbd>/<kbd>Alt</kbd>, aby uchwyty sąsiednich segmentów zostały na miejscu; punkty końcowe stają się wtedy narożnikami.
 
 ## Transformacja zaznaczonych punktów {#transform-selected-points}

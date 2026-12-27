@@ -67,6 +67,21 @@ fn selection_place(app: &App) -> Option<Place> {
     }))
 }
 
+/// Where a note about the selection goes on the page: at `cursor` when that is on it, else at its
+/// top right corner. `None` without a selection.
+pub(super) fn note_place(app: &App, cursor: Option<(f64, f64)>) -> Option<(f64, f64)> {
+    let place = selection_place(app)?;
+    let on_it = |at: &(f64, f64)| {
+        let (x, y) = app.viewport.canvas_to_screen(at.0, at.1);
+        (place.x..=place.x + place.width).contains(&x)
+            && (place.y..=place.y + place.height).contains(&y)
+    };
+    let corner = app
+        .viewport
+        .screen_to_canvas(place.x + place.width, place.y);
+    Some(cursor.filter(on_it).unwrap_or(corner))
+}
+
 /// The layer itself when it is a text, else the first text in it.
 fn first_text(graph: &Graph, node: &SceneNode) -> Option<JsString> {
     if kind(node) == "TEXT" {
@@ -184,15 +199,7 @@ impl Shell {
                 });
             }
             "note" => {
-                let at = self.app().and_then(|app| {
-                    let app = app.borrow();
-                    let place = selection_place(&app)?;
-                    Some(
-                        app.viewport
-                            .screen_to_canvas(place.x + place.width, place.y),
-                    )
-                });
-                if let Some(at) = at {
+                if let Some(at) = self.with_app(|app| note_place(app, None)).flatten() {
                     self.start_note(at);
                 }
             }

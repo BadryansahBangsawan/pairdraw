@@ -9,9 +9,9 @@ Komponenten sind wiederverwendbare Designelemente. Bearbeiten Sie die Hauptkompo
 
 ## Komponenten durchsuchen
 
-Öffnen Sie im linken Panel die Registerkarte **Elemente** (Assets), um lokale Komponenten und aktivierte Bibliotheken zu durchsuchen. Wählen Sie Raster- oder Listenansicht, suchen Sie nach dem Komponentennamen und wählen Sie eine Komponente aus, um ihre Details zu sehen. Ein Asset fügen Sie per Klick, mit <kbd>Enter</kbd> oder durch Ziehen auf die Arbeitsfläche ein.
+Öffnen Sie im linken Panel die Registerkarte **Elemente**, um lokale Komponenten und aktivierte Bibliotheken zu durchsuchen. Wählen Sie Raster- oder Listenansicht und suchen Sie nach dem Komponentennamen. Klicken Sie auf eine Komponente, um ihre Details zu sehen. Eine lokale Komponente fügen Sie ein, indem Sie sie auf die Arbeitsfläche ziehen oder sie auswählen und <kbd>Enter</kbd> drücken; eine Bibliothekskomponente wird mit <kbd>Enter</kbd> oder aus ihren Details eingefügt.
 
-Lokale Assets sind nach ihrer Ursprungsseite gruppiert. Veröffentlichte Bibliotheks-Assets bleiben verfügbar, sobald ihre Version heruntergeladen wurde, auch wenn der entfernte Anbieter vorübergehend offline ist.
+Lokale Komponenten sind nach ihrer Ursprungsseite gruppiert.
 
 ## Komponente erstellen
 
@@ -23,7 +23,7 @@ Jede andere Ebene, auch mehrere Ebenen, wird in eine neue weiße Komponente in d
 
 ## Komponentensätze und Varianten
 
-Wählen Sie mindestens zwei Komponenten aus und wählen Sie im Kontextmenü **Komponentensatz erstellen**, um sie zu einem Komponentensatz zusammenzufassen: einem Container mit gestricheltem violettem Rand und 20 px Innenabstand um seine Kinder, wie in Figma. Sätze, die Skripte mit `figma.combineAsVariants()` erstellen, umschließen ihre Komponenten genau, wie Figmas Plugin-API.
+Wählen Sie mindestens zwei Komponenten aus und wählen Sie im Kontextmenü **Als Varianten kombinieren**, um sie zu einem Komponentensatz zusammenzufassen: einem Container mit gestricheltem violettem Rand und 20 px Innenabstand um seine Kinder, wie in Figma.
 
 Jede Komponente in einem Satz kann Werte über mehrere Variantendimensionen festlegen, etwa `Size=Small`, `State=Hover` und `Theme=Dark`. Pairdraw unterstützt lückenhafte Kombinationen; ein Satz muss also nicht jede mögliche Kombination enthalten. Die Variante oben links ist der Standard und dient als Ersatz, wenn ein Update eine genaue Kombination nicht mehr enthält.
 
@@ -55,7 +55,7 @@ Der Bereich listet, was das Steuerelement braucht:
 
 Zeilen, die das Steuerelement benötigt, stehen zuerst; der Rest liegt unter **Weitere Optionen**. Hat eine Komponente noch nichts zum Binden, bietet eine Zeile an, es zu erstellen: eine Textebene und Texteigenschaft, Varianten für Aus und An oder einen Slot. **Zustände** bietet **Zustandsvarianten hinzufügen** an, das die Varianten Default, Hover, Pressed, Focus und Disabled der Komponente hinzufügt. Eine einzelne Hauptkomponente, die auf diese Weise Varianten erhält, wird zu einem Komponentensatz, und ein zu einem Satz hinzugefügter Slot erscheint in jeder Variante. Bis das Steuerelement funktioniert, sagt eine Zeile unter seinem Namen, was noch fehlt; ein Klick darauf führt dorthin.
 
-Drücken Sie <kbd>⌥</kbd><kbd>⌘</kbd><kbd>↩</kbd> (<kbd>Strg</kbd> + <kbd>Alt</kbd> + <kbd>Enter</kbd>), wählen Sie **Ansicht → Vorschau** oder verwenden Sie die Schaltfläche ▶ Vorschau in der oberen Leiste, um eine Vorschau der Arbeitsfläche zu sehen. Jede Ebene der obersten Stufe mit Steuerelementen läuft als Live-Komponente von Reka UI über der Arbeitsfläche, gezeichnet von den Varianten der Komponente: Schalter klappen um, Schieberegler lassen sich ziehen, Tabs und Akkordeons öffnen sich, und Textfelder sind echte Eingabefelder mit Cursor, Auswahl und Einfügen des Browsers. Die Vorschau ändert weder das Dokument noch seinen Verlauf. **Zurücksetzen** stellt alle Steuerelemente wie gestaltet wieder her, und <kbd>Esc</kbd> oder die Schließen-Schaltfläche des Etiketts kehrt zur Bearbeitung zurück. In der geteilten Ansicht zeigt jede Arbeitsfläche ihre eigene Vorschau.
+Drücken Sie <kbd>⌥</kbd><kbd>⌘</kbd><kbd>↩</kbd> (<kbd>Strg</kbd> + <kbd>Alt</kbd> + <kbd>Enter</kbd>), wählen Sie **Ansicht → Vorschau** oder verwenden Sie die Schaltfläche Vorschau oben rechts, um eine Vorschau der Arbeitsfläche zu sehen. Jede Ebene der obersten Stufe mit Steuerelementen läuft als Live-Steuerelement auf der Arbeitsfläche, gezeichnet von den Varianten der Komponente: Schalter klappen um, Schieberegler lassen sich ziehen, Tabs und Akkordeons öffnen sich, und Textfelder nehmen Eingaben, Auswahl und Einfügen an. Die Vorschau ändert weder das Dokument noch seinen Verlauf. **Zurücksetzen** stellt alle Steuerelemente wie gestaltet wieder her, und <kbd>Esc</kbd> oder **Vorschau verlassen** kehrt zur Bearbeitung zurück. In der geteilten Ansicht zeigt jede Arbeitsfläche ihre eigene Vorschau.
 
 Verhalten werden in `.fig`-Dateien gespeichert und mit Bibliothekskomponenten veröffentlicht.
 
@@ -63,52 +63,45 @@ Verhalten werden in `.fig`-Dateien gespeichert und mit Bibliothekskomponenten ve
 
 Eine Komponentenbibliothek veröffentlicht wiederverwendbare Komponenten als unveränderliche Version. Jedes veröffentlichte Asset hat eine dauerhafte Bibliotheks-, Asset- und Versionskennung, sodass verschiedene Instanzen auf unterschiedlichen Versionen bleiben können, bis Sie sie ausdrücklich aktualisieren.
 
-**Pairdraw Basics** ist der mitgelieferte Originalsatz: Button, Input, Badge, Card und Avatar als `pairdraw-basics`. Er steht im Elemente-Panel ohne Katalog: Aktivieren Sie ihn dort, um seine Komponenten einzufügen, auch offline; er bleibt nach einem Neuladen erhalten. `pairdraw libraries seed --root ./catalog` veröffentlicht denselben Satz weiterhin in einen Dateikatalog.
+**Pairdraw Basics** ist der mitgelieferte Originalsatz: Button, Input, Badge, Card und Avatar als `pairdraw-basics`. Aktivieren Sie ihn in der Bibliotheksverwaltung, um seine Komponenten einzufügen, auch offline; er bleibt aktiviert. `pairdraw libraries seed --root ./catalog` veröffentlicht denselben Satz in einen Dateikatalog.
 
 ### Bibliothek veröffentlichen
 
 1. Erstellen Sie die Komponenten und Komponentensätze, die Sie teilen möchten.
 2. Öffnen Sie **Elemente** und wählen Sie **Bibliotheken verwalten**.
 3. Wählen Sie **Bibliothek veröffentlichen**.
-4. Geben Sie eine dauerhafte Bibliotheks-ID und einen Anzeigenamen ein. Die Bibliotheks-ID ist nach der ersten Veröffentlichung gesperrt.
-5. Durchsuchen Sie bei Bedarf die Änderungsliste und geben Sie eine Versionsbeschreibung ein.
+4. Geben Sie einen Bibliotheksnamen und eine Bibliotheks-ID ein. Die Bibliotheks-ID ist nach der ersten Veröffentlichung gesperrt.
+5. Geben Sie optional eine Versionsbeschreibung ein. Bei mehr als sechs Änderungen können Sie die Liste durchsuchen.
 6. Wählen Sie die hinzugefügten, geänderten, umbenannten oder entfernten Assets aus, die aufgenommen werden sollen.
-7. Bestätigen Sie das Ziel und wählen Sie **Bibliothek veröffentlichen**.
+7. Wählen Sie **Änderungen veröffentlichen**.
 
 Bei späteren Veröffentlichungen bleiben nicht angehakte Änderungen ausstehend. Unveränderte Assets behalten ihre zuvor veröffentlichten Definitionen, und entfernte Definitionen bleiben verfügbar, solange Dokumente noch auf ihre frühere Version verweisen.
 
 ### Bibliotheks-Assets aktivieren und einfügen
 
-Öffnen Sie **Elemente → Bibliotheken verwalten**, um eine veröffentlichte Bibliothek zu aktivieren. Ihre Komponenten erscheinen im Elemente-Panel neben den lokalen Komponenten. Fügen Sie eine per Klick, über die Tastatur oder durch Ziehen auf die Arbeitsfläche ein.
+Öffnen Sie **Elemente → Bibliotheken verwalten** und aktivieren Sie unter **Bibliotheken durchsuchen** eine veröffentlichte Bibliothek. Ihre Komponenten erscheinen im Elemente-Panel neben den lokalen Komponenten. Wählen Sie eine aus und drücken Sie <kbd>Enter</kbd>, oder klicken Sie darauf und wählen Sie **Instanz einfügen**.
 
 Veröffentlichte Definitionen sind in nutzenden Dokumenten schreibgeschützt. Um eine Definition zu ändern, bearbeiten Sie das Quelldokument und veröffentlichen eine weitere Version. Instanzen, die mit diesen Definitionen verknüpft sind, bleiben über ihre Komponenteneigenschaften und Überschreibungen bearbeitbar.
 
 ### Updates prüfen und übernehmen
 
-Öffnen Sie **Bibliotheken verwalten → Aktualisierungen**, um neuere Versionen zu finden. Die Suche verändert das Dokument nicht. Sie können die aktuelle und die aktualisierte Instanz nebeneinander vergleichen, zwischen betroffenen Instanzen wechseln und dann aktualisieren:
+Öffnen Sie **Bibliotheken verwalten → Aktualisierungen**, um neuere Versionen zu finden; der Abschnitt **Bibliotheken** im Elemente-Panel zeigt außerdem, wie viele Änderungen jede Bibliothek hat. Die Suche verändert das Dokument nicht. Sie können die aktuelle und die aktualisierte Instanz nebeneinander oder überlagert vergleichen, die betroffenen Instanzen durchgehen und dann eine Instanz oder alle Stellen aktualisieren, die sie verwenden. **Alles aktualisieren** übernimmt jedes ausstehende Update.
 
-- die ausgewählte Instanz
-- alle Instanzen eines Assets
-- die Instanzen auf der aktuellen Seite
-- die Instanzen auf allen Seiten
+Pairdraw behält kompatible Text-, Sichtbarkeits- und Instanztausch-Zuweisungen bei. Gibt es eine genaue Variante nicht mehr, sagt die Prüfung vor der Bestätigung, dass die Standardvariante verwendet wird. Das Übernehmen eines Updates erzeugt einen Rückgängig-Eintrag.
 
-Pairdraw behält kompatible Text-, Sichtbarkeits- und Instanztausch-Zuweisungen bei. Gibt es eine genaue Variante nicht mehr, nennt die Prüfung vor der Bestätigung die Ersatzvariante oben links. Das Übernehmen eines Updates erzeugt einen Rückgängig-Eintrag.
+### Speicherung und Offline-Nutzung {#local-storage-and-offline-use}
 
-### Lokal, mit Speicheranbieter und offline
-
-Bibliotheken können den lokalen Browserkatalog oder einen eingerichteten Speicheranbieter nutzen. Entfernte Veröffentlichungen verwenden unveränderliche Versionsobjekte und einen bedingten Zeiger auf die neueste Version, damit sich zwei Veröffentlichende nicht unbemerkt gegenseitig überschreiben.
-
-Heruntergeladene Versionen werden lokal zwischengespeichert. Ein Dokument kann heruntergeladene Definitionen offline weiter rendern und einfügen. Integritätsfehler werden gemeldet, statt von zwischengespeicherten Daten verdeckt zu werden.
+Veröffentlichte Bibliotheken werden auf diesem Computer gespeichert, sodass andere Dateien, die Sie hier öffnen, sie nutzen können, auch offline.
 
 ### Nutzende Dokumente speichern
 
-Bindungen an aktivierte Bibliotheken und die benötigten Definitionen werden mit `.fig`-Dokumenten gespeichert. Beim erneuten Öffnen einer nutzenden Datei bleiben ihre verknüpften Instanzen und Versionskennungen erhalten, auch wenn die entfernte Bibliothek nicht erreichbar ist.
+Bindungen an aktivierte Bibliotheken und die benötigten Definitionen werden mit `.fig`-Dokumenten gespeichert. Beim erneuten Öffnen einer nutzenden Datei bleiben ihre verknüpften Instanzen und Versionskennungen erhalten, auch wenn die Bibliothek nicht erreichbar ist.
 
 ## Instanzen erstellen
 
 Klicken Sie mit der rechten Maustaste auf eine Komponente und wählen Sie im Kontextmenü **Instanz erstellen**. Die Instanz erscheint 40 px rechts neben der Ausgangskomponente und sieht genauso aus.
 
-Instanzen lassen sich nur über das Kontextmenü erstellen; eine Schaltfläche in der Werkzeugleiste gibt es nicht.
+**Objekt → Instanz erstellen** tut dasselbe.
 
 ## Instanz lösen
 
@@ -136,7 +129,7 @@ Instanzen können einzelne Eigenschaften überschreiben, ohne die Synchronisieru
 
 ### Überschreibbare Eigenschaften
 
-Eine Ebene innerhalb einer Instanz kann ihren Namen, ihren Text, formatierte Bereiche und die Schrift überschreiben, außerdem jede oben genannte visuelle und Texteigenschaft, ihre Größe und ob sie sichtbar oder gesperrt ist. Position, Drehung, Spiegelungen, Constraints und Maske lassen sich nicht überschreiben: Sie kommen immer von der Komponente. Skripte, die Position, Drehung, Constraints oder Maske setzen, erhalten Figmas Fehlermeldung. Slot-Inhalte gehören der Instanz und bleiben bearbeitbar.
+Eine Ebene innerhalb einer Instanz kann ihren Namen, ihren Text, formatierte Bereiche und die Schrift überschreiben, außerdem jede oben genannte visuelle und Texteigenschaft, ihre Größe und ob sie sichtbar oder gesperrt ist. Position, Drehung, Spiegelungen, Constraints und Maske lassen sich nicht überschreiben: Sie kommen immer von der Komponente. Slot-Inhalte gehören der Instanz und bleiben bearbeitbar.
 
 Überschreibungen in einer `.fig`-Datei kommen beim Öffnen als Überschreibungen zurück und werden so gespeichert, wie Figma sie schreibt.
 

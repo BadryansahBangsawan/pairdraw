@@ -50,7 +50,9 @@ function usageParagraph(
     enabled('get_codegen_prompt') &&
       'Call get_codegen_prompt before turning a design into frontend code.',
     enabled('design_memory') &&
-      'Call design_memory(action: "get") before designing in a document: an edit with a color or font its design memory does not allow is undone, and the error names the allowed values to use instead.'
+      'Call design_memory(action: "get") before designing in a document: an edit with a color or font its design memory does not allow is undone, and the error names the allowed values to use instead.',
+    enabled('notes') &&
+      'Read the notes people left for you with notes(action: "list") when you start working in a document.'
   ]).join(' ')
 }
 

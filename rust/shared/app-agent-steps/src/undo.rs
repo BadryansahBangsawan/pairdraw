@@ -10,10 +10,13 @@ use std::collections::{HashMap, HashSet};
 use core_editor::Editor;
 use core_editor::e4::Change;
 use indexmap::IndexSet;
+use js_value::JsValue;
 use scene_graph::scene::Graph;
+use scene_graph::scene::comments::{COMMENTS, comment_threads_of, put_back_comments};
 use scene_graph::scene::fields::{FIELD_NAMES, get, remove, set};
+use scene_graph::scene::plugin_data::without_plugin_data;
 use scene_graph::scene::variables::Tables;
-use scene_graph::types::{Field, JsString, SceneNode};
+use scene_graph::types::{Field, JsString, NodeField, SceneNode, Slot};
 
 use crate::log::{Delta, Entry, StepLog};
 use crate::{child_ids, kind, name, parent_id};
@@ -173,10 +176,15 @@ pub fn undo_steps(
         written: HashMap::new(),
     };
     let mut variables: Option<Tables> = None;
+    let mut comments = None;
     let mut kept = Vec::new();
     for id in &steps {
         let Some(step) = log.step(*id) else { continue };
         let mut left = Left::default();
+        if let Some((before, after)) = comment_change(g, &step.delta) {
+            let now = comments.unwrap_or_else(|| g.comment_threads());
+            comments = Some(put_back_comments(&now, &after, &before));
+        }
         take_back(&mut paper, &step.delta, &mut left);
         if let Some((before, after)) = &step.delta.variables {
             let now = variables.as_ref().unwrap_or_else(|| g.vars());
@@ -231,7 +239,7 @@ pub fn undo_steps(
         Change::between(ids, &|id| g.node(id), &after, size)
     };
     let changed = editor
-        .make_change(g, label, &change, variables.as_ref())
+        .make_change(g, label, &change, variables.as_ref(), comments.as_deref())
         .map_err(|error| format!("{error:?}"))?;
     if changed {
         let entry = editor.undo.peek_undo(0.0).map(|entry| entry.id);
@@ -242,6 +250,14 @@ pub fn undo_steps(
         }
     }
     Ok(Undone { changed, kept })
+}
+
+/// The comment threads before and after a step that wrote in them.
+fn comment_change(g: &Graph, delta: &Delta) -> Option<(Vec<JsValue>, Vec<JsValue>)> {
+    let root = delta.layers.iter().find(|one| one.id == *g.root_id())?;
+    let before = comment_threads_of(root.before.as_deref()?);
+    let after = comment_threads_of(root.after.as_deref()?);
+    (before != after).then_some((before, after))
 }
 
 /// What could not be taken back.
@@ -313,11 +329,19 @@ fn take_back_properties(
         if matches!(*name, "childIds" | "parentId" | "id") {
             continue;
         }
-        let (old, new) = (get(was, name), get(became, name));
+        // The document's comments go back on their own (`comment_change`).
+        let read = |node| match get(node, name) {
+            Some(NodeField::Plugindata(Slot::Value(entries))) => Some(NodeField::Plugindata(
+                without_plugin_data(Some(&entries), &[COMMENTS.key])
+                    .map_or(Slot::Value(entries), Slot::Value),
+            )),
+            field => field,
+        };
+        let (old, new) = (read(was), read(became));
         if old == new {
             continue;
         }
-        let current = get(now, name);
+        let current = read(now);
         if current == new {
             fields.push((*name, old));
         } else if current != old

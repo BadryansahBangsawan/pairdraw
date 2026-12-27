@@ -82,6 +82,19 @@ fn modifier_rank(platform: ShortcutPlatform, modifier: &str) -> usize {
 
 /// `formatShortcut(shortcut, platform)`: the keys as the platform prints them.
 pub fn format_shortcut(shortcut: Option<&str>, platform: ShortcutPlatform) -> Option<String> {
+    spell(shortcut, platform, None)
+}
+
+/// [`format_shortcut`] as the native app shows it: the web app calls both modifiers of `MOD+CTRL` Ctrl off macOS.
+pub fn shown_shortcut(shortcut: Option<&str>, platform: ShortcutPlatform) -> Option<String> {
+    spell(shortcut, platform, second_control(platform))
+}
+
+fn spell(
+    shortcut: Option<&str>,
+    platform: ShortcutPlatform,
+    beside_mod: Option<&'static str>,
+) -> Option<String> {
     let shortcut = shortcut?;
     if shortcut.is_empty() {
         return None;
@@ -105,7 +118,7 @@ pub fn format_shortcut(shortcut: Option<&str>, platform: ShortcutPlatform) -> Op
             let separator = if platform.is_mac() { "" } else { "+" };
             let mut pieces: Vec<String> = modifiers
                 .iter()
-                .filter_map(|modifier| match second_control(platform) {
+                .filter_map(|modifier| match beside_mod {
                     Some(name) if *modifier == "CTRL" && modifiers.contains(&"MOD") => Some(name),
                     _ => modifier_display(platform, modifier),
                 })

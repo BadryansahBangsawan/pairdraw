@@ -63,7 +63,7 @@ pairdraw design-memory design.fig
 pairdraw design-memory design.fig --json
 ```
 
-`pairdraw lint` signale les calques dont les valeurs la contredisent. Comme la CLI est lancée par une personne, `pairdraw tool call` et `pairdraw eval` n’annulent jamais une modification à cause de la mémoire : les valeurs hors de celle-ci reviennent en avertissements `design_memory` (pour `eval`, sur stderr), et la commande se termine avec le code 0. Passez `--enforce-design-memory` pour faire échouer l’appel et ne rien écrire lorsqu’il utilise une couleur ou une police que la mémoire refuse, comme dans une vérification CI. Les exécutions de `pairdraw agent` refusent ces modifications, comme les agents dans l’app.
+`pairdraw lint` signale les calques dont les valeurs la contredisent. Comme la CLI est lancée par une personne, `pairdraw tool call` et `pairdraw eval` n’annulent jamais une modification à cause de la mémoire : les valeurs hors de celle-ci reviennent en avertissements `design_memory` (pour `eval`, sur stderr), et la commande se termine avec le code 0. Passez `--enforce-design-memory` pour faire échouer l’appel et ne rien écrire lorsqu’il utilise une couleur ou une police que la mémoire refuse, comme dans une vérification CI. L’application refuse de telles modifications aux agents.
 
 ## Sortie JSON
 
@@ -74,5 +74,3 @@ pairdraw analyze colors design.fig --json
 ```
 
 Passez-la à `jq`, intégrez-la à des vérifications de CI ou utilisez-la dans des scripts qui imposent un budget de design tokens.
-
-Ces analyses ne modifient pas le fichier. Pour les transformations, utilisez [`eval`](./scripting).

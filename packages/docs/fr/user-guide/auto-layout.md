@@ -19,7 +19,7 @@ Lors de l’enveloppement d’une sélection, les objets sont triés selon leur 
 
 ## Direction
 
-Choisissez comment les enfants s’enchaînent :
+Choisissez comment les enfants s’enchaînent avec **Flux**, dans la section Disposition, et activez le retour à la ligne avec **Retour à la ligne** dans **Détails de la disposition** :
 
 - **Horizontale :** les enfants s’enchaînent de gauche à droite.
 - **Verticale :** les enfants s’enchaînent de haut en bas.
@@ -39,22 +39,23 @@ L’espace entre le bord du cadre et ses enfants. Réglez une valeur commune à 
 
 ### Distribution (axe principal)
 
-Détermine la répartition des enfants dans le sens de la disposition :
+Détermine la répartition des enfants dans le sens de la disposition. Réglez-la avec la grille **Alignement** dans **Détails de la disposition** :
 
 - **Début :** les enfants se regroupent au début.
 - **Centre :** les enfants sont centrés.
 - **Fin :** les enfants se regroupent à la fin.
-- **Espace entre :** les enfants se répartissent avec un espace égal entre eux.
+- **Espace entre :** les enfants se répartissent avec un espace égal entre eux ; choisissez **Auto** dans le menu du champ d’espacement.
 - **Espace autour :** chaque enfant reçoit une part égale de l’espace libre, moitié de chaque côté, en plus de l’espacement ; choisissez-le dans le menu du champ d’espacement.
 
 ### Alignement (axe transversal)
 
-Détermine la position des enfants perpendiculairement au sens de la disposition :
+La même grille détermine la position des enfants perpendiculairement au sens de la disposition :
 
 - **Début :** les enfants s’alignent au début.
 - **Centre :** les enfants sont centrés.
 - **Fin :** les enfants s’alignent à la fin.
-- **Étirer :** les enfants s’étirent pour remplir l’axe transversal.
+
+Pour étirer un enfant sur l’axe transversal, réglez sa dimension sur cet axe sur **Remplir**.
 
 ## Dimensionnement des enfants
 
@@ -64,11 +65,9 @@ Chaque enfant d’un cadre en disposition automatique peut avoir son propre mode
 - **Remplir :** s’étire pour occuper l’espace disponible dans le parent.
 - **Ajuster au contenu :** se réduit à la taille du contenu de l’enfant.
 
-La première modification réelle d’une dimension ne rend fixe que cet axe. Donner le focus au champ ne change pas le mode.
-
 ## Inclure les contours dans la disposition
 
-Par défaut, un cadre en disposition automatique dispose son contenu comme si aucun calque n’avait de contour, comme le fait Figma. Activez **Inclure les contours dans la mise en page** dans la section Disposition pour faire de la place aux contours : le contour du cadre lui-même repousse son contenu vers l’intérieur, et les contours extérieurs de ses enfants occupent de l’espace entre eux.
+Par défaut, un cadre en disposition automatique dispose son contenu comme si aucun calque n’avait de contour, comme le fait Figma. Activez **Inclure les contours dans la mise en page** dans **Détails de la disposition** pour faire de la place aux contours : le contour du cadre lui-même repousse son contenu vers l’intérieur, et les contours extérieurs de ses enfants occupent de l’espace entre eux.
 
 Un cadre en disposition automatique fixe n’est jamais plus petit que la place occupée par ses marges intérieures, plus les contours intérieurs qu’il compte lorsque **Inclure les contours dans la mise en page** est activé. Le définir plus petit le fait grandir jusqu’à cette place, comme dans Figma. Un cadre enregistré plus petit que ses marges intérieures avant ce changement conserve sa taille enregistrée à l’ouverture du fichier, et grandit jusqu’à ses marges intérieures à la prochaine modification.
 
@@ -80,7 +79,16 @@ Maintenez <kbd>⌃</kbd> (<kbd>Ctrl</kbd> sous Windows et Linux) pendant le glis
 
 ## Panneau des propriétés
 
-Quand un cadre en disposition automatique est sélectionné, la section Disposition du panneau des propriétés affiche tous les réglages : direction, espacement, marges intérieures, distribution et alignement.
+Quand un cadre en disposition automatique est sélectionné, la section Disposition du panneau des propriétés affiche le flux et une image des marges intérieures et de l’espacement. **Détails de la disposition** contient les limites de taille, l’alignement, l’espacement, les marges intérieures, le retour à la ligne et les pistes de grille ; activez-le dans le menu **⋯** du panneau s’il n’est pas affiché.
+
+## Poignées sur le canevas
+
+Sélectionnez un seul cadre flex et le canevas affiche ses poignées de marges intérieures et d’espacement, comme Figma. Survolez une zone de marge intérieure ou l’espace entre deux enfants pour la teinter ; double-cliquez sur une valeur teintée pour la modifier.
+
+- Faites glisser une zone de marge intérieure pour changer ce côté. Maintenez <kbd>⇧</kbd> (<kbd>Shift</kbd>) pour déplacer la valeur par pas de 10. Maintenez <kbd>⌥</kbd> (<kbd>Alt</kbd>) pour changer le côté opposé sur le même axe, ou <kbd>⌥</kbd><kbd>⇧</kbd> (<kbd>Alt</kbd> + <kbd>Shift</kbd>) pour changer les quatre.
+- Faites glisser l’espace entre les enfants pour changer **Item spacing**. Avec **Renvoi** activé, l’espace entre les lignes renvoyées modifie **Counter axis spacing**.
+- Maintenez <kbd>⇧</kbd> en faisant glisser un espacement pour le déplacer par les mêmes pas.
+- Les poignées se masquent quand une valeur est nulle, quand l’espacement est **Espace entre** et sur les cadres générés. Une instance peut modifier ses propres marges intérieures et son espacement, enregistrés comme surcharge d’instance. Un glissement s’affiche en aperçu sur le canevas et est validé en une seule étape d’annulation.
 
 ## Raccourcis clavier
 
@@ -94,15 +102,15 @@ La disposition en grille répartit les enfants en lignes et en colonnes avec un 
 
 ### Activer la grille
 
-Sélectionnez un cadre dont la disposition automatique est activée et cliquez sur l’icône de grille dans la barre de disposition pour passer de flex à grille.
+Sélectionnez un cadre et choisissez **Disposition en grille** dans le contrôle **Flux** de la section Disposition pour passer de flex à grille.
 
 ### Dimensionnement des pistes
 
 Définissez les pistes de colonnes et de lignes avec trois modes de dimensionnement :
 
-- **fr :** unité fractionnaire, répartit l’espace disponible proportionnellement ;
-- **px :** taille fixe en pixels ;
-- **auto :** s’adapte au contenu.
+- **Remplir (fr) :** unité fractionnaire, répartit l’espace disponible proportionnellement ;
+- **Fixe (px) :** taille fixe en pixels ;
+- **Auto :** s’adapte au contenu.
 
 Exemple : trois colonnes `1fr 200px 1fr` créent une mise en page avec une colonne centrale fixe et des côtés flexibles.
 

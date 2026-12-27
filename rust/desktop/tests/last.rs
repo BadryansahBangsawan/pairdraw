@@ -826,10 +826,13 @@ fn the_hatch_shows_without_a_move() {
             Some(path.hovered_region)
         })
     };
-    std::thread::sleep(Duration::from_millis(520));
+    // Two clicks a tenth of a second apart, however long this computer takes for them.
+    let now = with(|app| app.input.now()) + 1000.0;
     let at = point(150.0, 150.0);
+    with(|app| app.input.at = Some(now));
     click(at);
     assert_eq!(hatched(), None);
+    with(|app| app.input.at = Some(now + 100.0));
     click(at);
     assert_eq!(
         hatched(),

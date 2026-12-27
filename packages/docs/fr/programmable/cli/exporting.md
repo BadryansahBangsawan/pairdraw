@@ -7,7 +7,7 @@ description: Exporter le contenu d’un document en images, PDF, PowerPoint, dra
 
 Exportez des designs depuis le terminal : images raster, vecteurs, PDF, PowerPoint modifiable, diagrammes draw.io, sous-ensembles `.fig`, code JSX, HTML, stories Storybook ou une vidéo d’un prototype.
 
-L’application des versions de Pairdraw ne propose plus l’export PowerPoint ni draw.io ; la CLI écrit toujours ces deux formats.
+Les exports PowerPoint, draw.io, Storybook et vidéo sont écrits uniquement par la CLI.
 
 ## Export d’images
 
@@ -40,11 +40,10 @@ Enregistrez le prototype de la page en vidéo : il se lit depuis un cadre de pre
 ```sh
 pairdraw export flow.fig -f gif --start "Hero 1"                 # flow.gif beside the file
 pairdraw export flow.fig -f mp4 --start "Hero 1" -o hero.mp4     # needs ffmpeg from a file
-pairdraw export -f mp4 --start "Hero 1" -o hero.mp4              # the running app encodes it
 pairdraw export app.fig -f gif --click 1.5:"Buy button" --click 3:Close
 ```
 
-- `--start` — nom ou ID du cadre de premier niveau à lire (par défaut : le cadre sélectionné, ou le premier de la page)
+- `--start` — nom ou ID du cadre de premier niveau à lire (par défaut : le premier cadre de la page)
 - `--fps` — images par seconde (par défaut : `30`, ou `15` pour un GIF, qui joue au maximum `50`)
 - `-s` — taille du cadre de départ dans la vidéo (par défaut : `1`) ; `--max-edge` — le côté le plus long en pixels (par défaut : `1920` ; un GIF au maximum `960`)
 - `--max-duration` — durée maximale du clip en secondes (par défaut : `30`, au maximum `120`)
@@ -53,7 +52,7 @@ pairdraw export app.fig -f gif --click 1.5:"Buy button" --click 3:Close
 
 Le clip s’arrête quand la lecture revient au cadre de départ (un GIF boucle alors), quand plus rien ne se passe ou à `--max-duration`, et la commande imprime chaque étape enregistrée. Un cadre ultérieur d’une autre forme est centré sur la couleur de la page ; une superposition apparaît au-dessus de son cadre derrière un voile.
 
-GIF fonctionne partout. MP4 (H.264) et WebM (VP9) sont encodés avec WebCodecs par l’application en cours ; depuis un fichier, la CLI les encode avec `ffmpeg` quand il est dans le PATH avec `libx264` et `libvpx-vp9`, et sinon indique quels formats fonctionnent. Définissez `PAIRDRAW_FFMPEG` pour nommer un autre binaire ffmpeg ; une valeur vide ou uniquement composée d’espaces retombe sur `ffmpeg` du PATH. Les agents enregistrent la même vidéo avec l’outil MCP `export_video`.
+GIF fonctionne partout. MP4 (H.264) et WebM (VP9) nécessitent `ffmpeg` dans le PATH avec `libx264` et `libvpx-vp9` ; sans lui, la commande indique quels formats fonctionnent. Définissez `PAIRDRAW_FFMPEG` pour nommer un autre binaire ffmpeg ; une valeur vide ou uniquement composée d’espaces retombe sur `ffmpeg` du PATH.
 
 ## Règles de substitution de polices {#font-substitution-policy}
 
@@ -74,7 +73,7 @@ Lancez d’abord [`pairdraw fonts`](./inspecting#font-diagnostics) pour examiner
 
 `convert` charge les polices des fichiers `.pen`, draw.io et Mermaid, qui enregistrent une intention de disposition plutôt que des tailles : il les remet en page, avec leur texte mesuré dans leurs propres polices, avant d’écrire ; `strict` l’arrête donc avant que quoi que ce soit ne soit écrit. Un organigramme Mermaid (`.mmd` ou `.mermaid`) est mis en page à la lecture, son texte étant mesuré dans les polices avec lesquelles il est dessiné.
 
-Ces règles ne s’appliquent ni aux exports depuis l’application en cours d’exécution, ni aux exports SVG, PowerPoint, JSX, HTML et `.fig`. Elles vérifient la résolution des polices, pas une équivalence visuelle complète avec Figma.
+Ces règles ne s’appliquent pas aux exports SVG, PowerPoint, JSX, HTML et `.fig`. Elles vérifient la résolution des polices, pas une équivalence visuelle complète avec Figma.
 
 ## Export JSX
 
@@ -152,7 +151,7 @@ Le mode par défaut de chaque collection va dans `:root`. Chaque autre mode remp
 
 `--format tailwind` place les tokens qui ont un espace de noms Tailwind v4 (`--color-*`, `--spacing-*`, `--radius-*`, `--text-*`, …) dans `@theme`, pour que `bg-primary` et `rounded-card` fonctionnent, et ajoute un `@custom-variant` par mode, pour que `dark:bg-surface` suive la même condition. Importez le fichier après `@import "tailwindcss";`. Les noms viennent de la syntaxe de code de la variable lorsqu’elle désigne une propriété personnalisée (`--x` ou `var(--x)`), sinon de son nom et de son type : `Blue/500` en couleur devient `--color-blue-500`.
 
-Les tokens qui ne peuvent pas être écrits, comme les variables booléennes ou une condition qui n’est ni un sélecteur ni une requête, sont listés sur stderr et laissés de côté. La commande fonctionne en mode fichier et sur l’application en cours d’exécution.
+Les tokens qui ne peuvent pas être écrits, comme les variables booléennes ou une condition qui n’est ni un sélecteur ni une requête, sont listés sur stderr et laissés de côté.
 
 ### Design tokens W3C
 
@@ -260,23 +259,6 @@ Ses stories affichent le composant, et une fonction play clique sur le contrôle
 
 Les stories comportent des entrées `parameters.design` pour [`@storybook/addon-designs`](https://github.com/storybookjs/addon-designs) :
 
-- **Pairdraw** : lorsque le chemin du document se trouve dans le répertoire courant, un [lien `pairdraw://`](../index#url-scheme) qui ouvre le document dans l’application de bureau et sélectionne la variante, ou son ensemble de composants lorsqu’un autre calque porte le même nom que la variante. Le schéma adresse les calques par nom : une story dont les noms de variante et de composant sont tous deux partagés par d’autres calques n’a donc pas de lien.
 - **Design** : un PNG 2× de la variante, écrit dans `<Name>.design/` à côté de la story et référencé avec `new URL(…, import.meta.url)`, de sorte que Vite l’intègre. Copiez le paramètre sur la story de votre propre composant pour comparer l’implémentation au design. `--no-design-images` ignore le rendu ; la substitution de polices suit `--font-policy` comme pour l’export raster.
 
 `-o` désigne le répertoire de sortie. Un manifeste `.pairdraw-stories.json` y indique quel document, sous forme de chemin relatif au répertoire de sortie, et quelle page ont généré chaque story et chaque image de design ; versionnez-le avec les stories. Un export remplace les fichiers générés là par un export précédent du même document, y compris ceux de composants supprimés ou renommés depuis ; avec `--page`, seulement ceux de cette page. Il refuse, avant toute modification, d’écraser un autre fichier : une story écrite à la main, celle d’un autre document ou une image isolée. Un export d’une seule page dont les noms de fichiers se sont décalés sur les stories d’une autre page demande à la place un export complet. Sans le manifeste, les stories existantes sont considérées comme appartenant à quelqu’un d’autre : supprimez-les avant d’exporter de nouveau. `--watch` garde la commande active et réexporte à chaque enregistrement du document, afin que le rechargement à chaud de Storybook suive le design ; un enregistrement illisible est signalé et la surveillance continue. Un `--page` introuvable ou une substitution refusée par `--font-policy strict` met toujours fin à la commande.
-
-## Mode application en direct
-
-Omettez le fichier pour exporter depuis l’application en cours d’exécution :
-
-```sh
-pairdraw export -f png                       # export the selection in the active document
-pairdraw export --page "Components" -f png   # export every layer of a page
-pairdraw export --node 1:23 -f png           # export one layer, on any page
-```
-
-`--page` prend un nom de page et `--page-id` un identifiant de page issu de `pairdraw documents list` ; l’un comme l’autre exporte cette page sans y basculer l’application. Ajoutez `--document-id` pour exporter depuis un document autre que le document actif.
-
-Le mode application en direct prend en charge PNG, JPG, WEBP, SVG et PDF. Les exports PowerPoint, JSX, HTML, Storybook et `.fig` nécessitent un fichier en argument. L’export de vignettes en mode fichier n’est pas pris en charge pour l’instant.
-
-Consultez `pairdraw export --help` pour les formats et options de la version installée.

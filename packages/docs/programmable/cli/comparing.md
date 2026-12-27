@@ -5,7 +5,7 @@ description: Diff nodes and documents structurally and visually, and apply patch
 
 # Comparing Designs
 
-The `diff` commands compare two nodes, preview or apply changes as patches, render pixel diffs, and compare whole documents. Each node command works on a file or, without one, on the document open in the running app.
+The `diff` commands compare two nodes, preview or apply changes as patches, render pixel diffs, and compare whole documents. Each node command works on a file.
 
 ## Patches
 
@@ -75,4 +75,4 @@ To see these diffs in `git diff` and `git log`, set it up as Git's diff driver f
 
 ## Agents
 
-The same operations are available as the `diff_create`, `diff_jsx`, `diff_show`, `diff_apply`, and `diff_visual` tools for the built-in AI chat and MCP clients. `diff_visual` returns its image to the model, so an agent can confirm that an edit touched only the intended region.
+Agents compare layers and pictures of them with the MCP server's `diff` tool.

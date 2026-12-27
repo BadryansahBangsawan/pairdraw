@@ -51,7 +51,7 @@ pub use tokens::{
     ShortcutPlatform, app_menu_accelerator, app_menu_shortcut, app_menu_shortcut_label,
     app_menu_shortcuts, app_menu_tinykeys_shortcut, format_shortcut, normalize_shortcut_token,
     platform_shortcut, shortcut_platform, shortcut_token_to_accelerator,
-    shortcut_token_to_tinykeys,
+    shortcut_token_to_tinykeys, shown_shortcut,
 };
 pub use zoom::{ZOOM_TOOL_HOLD_MS, ZoomKeySpring, tool_after_zoom_key};
 

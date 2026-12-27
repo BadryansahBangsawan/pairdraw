@@ -147,6 +147,6 @@ pub fn back_to(
         Change::between(ids, &|id| g.node(id), &after, size)
     };
     editor
-        .make_change(g, label, &change, path.variables.as_deref())
+        .make_change(g, label, &change, path.variables.as_deref(), None)
         .map_err(|error| format!("{error:?}"))
 }

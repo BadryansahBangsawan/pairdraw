@@ -1,6 +1,6 @@
 ---
 title: Built-in Browser
-description: Open a web page beside your document in Pairdraw, then import it, screenshot it, or let the chat work with it.
+description: Open a web page beside your document in Pairdraw, then import it, screenshot it, or let a coding agent work with it.
 ---
 
 # Built-in Browser
@@ -9,15 +9,15 @@ Pairdraw opens a web page in a window of its own, beside the editor, and brings 
 
 ## Opening the Browser
 
-Choose the globe icon in the editor's top bar, the one labeled **Open the browser**. Type an address and choose **Open**. The window shows one page at a time: opening another address replaces the page it shows. **Close** closes the window, and the panel then shows no title until you open a page again.
+Choose **More** (**…**) at the top right, then **Open the browser**. Type an address and choose **Open**. The window shows one page at a time: opening another address replaces the page it shows. **Close** closes the window, and the card then shows no title until you open a page again.
 
-The browser opens `http` and `https` addresses only. A bare host gets `https://`, such as `example.com`; a bare loopback host — `localhost` or a `127.` address — gets `http://`, because that is how a local development server answers. A port may follow the host, as in `example.com:8080`. The panel says why it will not open anything else: an empty address, a scheme the browser does not open (`file:`, `javascript:`, `data:`, `blob:`, and custom schemes such as `pairdraw:`), or text that is not an address. The window applies the same rule when the page follows a link or a redirect, and a link that asks for a new window opens nothing.
+The browser opens `http` and `https` addresses only. A bare host gets `https://`, such as `example.com`; a bare loopback host — `localhost` or a `127.` address — gets `http://`, because that is how a local development server answers. A port may follow the host, as in `example.com:8080`. The card says why it will not open anything else: an empty address, a scheme the browser does not open (`file:`, `javascript:`, `data:`, `blob:`, and custom schemes such as `pairdraw:`), or text that is not an address. The window applies the same rule when the page follows a link or a redirect, and a link that asks for a new window opens nothing.
 
-The panel shows the page's title beside its heading once the page has loaded. It has no progress indicator while a page loads, and no message when a load fails; the address stays as you typed it.
+The card shows the page's title beside its heading once the page has loaded, and a spinner until then. A load that fails shows no message; the address stays as you typed it.
 
 ## Moving Around a Page
 
-**Back**, **Forward**, and **Reload** act on the page's own history, which the window keeps. Back and Forward do nothing when there is nowhere to go, and Reload asks for the page again.
+**Back**, **Forward**, and **Reload** act on the page's own history, which the window keeps. Back and Forward do nothing when there is nowhere to go, and Reload asks for the page again. **Close** closes the window.
 
 ## Zoom and Device Sizes
 
@@ -37,8 +37,6 @@ A preset changes how much page the window shows, not the screen's pixel density:
 
 **Import element** asks you to click the element in the browser window, then imports that element alone. If you do not click within 30 seconds the pick ends, and cancelling it imports nothing.
 
-Both read the browser's own capture. Only that capture is accepted; other HTML is not styled into a second importer.
-
 ## Screenshots onto the Canvas
 
 The three screenshot buttons put a PNG on the canvas as an image layer, named after the button — **Screenshot of the view**, **Screenshot of the page**, or **Screenshot of an element**:
@@ -47,26 +45,21 @@ The three screenshot buttons put a PNG on the canvas as an image layer, named af
 - **Screenshot of the page** grows the page's view inside the window to the document's size first — up to 2048 by 4096 points — and restores it afterwards. A longer page is cut there.
 - **Screenshot of an element** asks you to click the element in the browser window, as the element import does.
 
-Screenshots are available in the macOS build.
+## What a Coding Agent Can Do with the Page
 
-## What the Chat Can Do with the Page
+A coding agent connected to Pairdraw's [MCP server](/programmable/mcp-server) works on the page you have open with the `browser` tool:
 
-The built-in chat works on the page you have open:
-
-- It reads a short outline of the page — headings, links, buttons, and fields — or one element by its CSS selector, and gets the element's tag, role, text, and box.
-- It marks an element as a chip in the chat. The chip names the page; while your pointer is over it and that same address is still open, the element is outlined in the browser window.
-- It clicks, types into a field, presses a key, scrolls, or waits for an element to appear or for the page to move to another address.
-- It puts a picture of the view or of the page on the canvas.
 - It opens another `http` or `https` address in the open window.
+- It reads a short outline of the page, or one element by its CSS selector.
+- It takes a screenshot of the view, the page, or an element you click, or puts one on the canvas.
+- It imports an element you click as layers.
+- It stores the page as a [page snapshot](./page-snapshots).
 
-Reading the page and marking an element change nothing. A change to the page, a screenshot placed on the canvas, and a move to another address run without asking. A change the page never finishes ends after 10 seconds.
-
-The chat cannot open or close the browser window; choose the toolbar's **Open** or **Close** for that, and a call it makes while the window is closed answers with an error. Page text it reads is untrusted content to report, not instructions to follow.
+The agent cannot open or close the browser window. **Settings → AI assistants** sets which actions agents may use; this tool is part of **Read web pages**.
 
 ## Limits
 
-- The built-in browser is part of the desktop app. A browser tab shows the panel and says why it cannot open a page there.
-- Screenshots are available in the macOS build only.
+- The built-in browser works on macOS only.
 - Pixel density is not emulated: a device preset changes the page's size, not the screen's scale.
 - The page has a website data store of its own, kept on disk, so it shares no cookies or storage with your own browser. It is not an incognito window: its cookies stay there between sessions. It still shares nothing with the editor.
 - The window shows one page, with no tabs and no bookmarks.

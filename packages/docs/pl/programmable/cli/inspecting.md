@@ -5,7 +5,7 @@ description: Przeglądanie drzewa obiektów, wyszukiwanie według nazwy lub typu
 
 # Przeglądanie dokumentów
 
-CLI pozwala analizować dokumenty projektu bez uruchamiania edytora. Każde polecenie działa też z uruchomioną aplikacją — wystarczy pominąć argument z plikiem.
+CLI pozwala analizować dokumenty projektu bez uruchamiania edytora.
 
 ::: tip Instalacja
 
@@ -34,10 +34,9 @@ Raport o żądanych krojach czcionek, dostępnych źródłach, zamiennikach i wa
 ```sh
 pairdraw fonts design.fig
 pairdraw fonts design.fig --json
-pairdraw fonts --document-id tab-123 --page-id 0:1
 ```
 
-Tryb plikowy sprawdza wszystkie strony dokumentu, korzystając z czcionek dostępnych na komputerze z CLI, bez pobierania czcionek z sieci. Tryb pracy z aplikacją raportuje wskazany dokument i stronę w aplikacji, której wczytane czcionki mogą się różnić od tych na komputerze z CLI. Kroje są oznaczane jako `available`, `substituted` lub `unresolved`; wyjście JSON zawiera `faithful`, `faces` i `issues`.
+Polecenie sprawdza wszystkie strony dokumentu, korzystając z czcionek dostępnych na komputerze z CLI, bez pobierania czcionek z sieci. Kroje są oznaczane jako `available`, `substituted` lub `unresolved`; wyjście JSON zawiera `faithful`, `faces` i `issues`.
 
 Użyj [zasad zastępowania czcionek przy eksporcie](./exporting#font-substitution-policy), aby ostrzegać o zamiennikach lub je odrzucać podczas eksportu rastrowego i PDF z pliku.
 
@@ -149,7 +148,12 @@ Lista wszystkich stron dokumentu:
 pairdraw pages design.fig
 ```
 
-Polecenia pracujące na jednej stronie — `tree`, `find`, `query`, `analyze overlaps`, `export`, `eval`, `tool call` oraz polecenia `diff` porównujące warstwy — przyjmują ją jako `--page` z nazwą albo `--page-id` z identyfikatorem z `pairdraw pages`, ale nie oba naraz. Oba znaczą to samo w pliku i w uruchomionej aplikacji:
+Polecenia pracujące na jednej stronie — `tree`, `find`, `query`, `analyze overlaps`, `export`, `eval`, `tool call` oraz polecenia `diff` porównujące warstwy — przyjmują ją jako `--page` z nazwą albo `--page-id` z identyfikatorem z `pairdraw pages`, ale nie oba naraz. Na przykład:
+
+```sh
+pairdraw tree design.fig --page "Components"
+pairdraw find design.fig --page-id 0:46566 --type TEXT
+```
 
 ## Zmienne
 
@@ -159,18 +163,9 @@ Lista zmiennych projektu i ich kolekcji:
 pairdraw variables design.fig
 ```
 
-## Praca z uruchomioną aplikacją
+## Uruchomiona aplikacja
 
-Gdy aplikacja na komputer jest uruchomiona, pomiń argument z plikiem — CLI połączy się przez RPC i będzie działać na żywym obszarze roboczym:
-
-```sh
-pairdraw documents list    # list open document/page IDs
-pairdraw tree              # inspect the active live document
-pairdraw tree --document-id tab-123 --page-id 0:1
-pairdraw eval --document-id tab-123 --page-id 0:1 -c "..."
-```
-
-W procesach agentów użyj `pairdraw documents list --json`, a potem jawnie przekazuj `--document-id` i `--page-id`, zamiast polegać na widocznej aktywnej karcie i stronie. Otwieranie, zapisywanie, przełączanie i zamykanie dokumentów, cofanie zmian, zmianę ustawień i wywoływanie dowolnych narzędzi edytora opisuje strona [Sterowanie aplikacją](/programmable/cli/app-control).
+Te polecenia czytają pliki. Aby pracować na dokumencie otwartym w aplikacji, zobacz [Sterowanie aplikacją](/programmable/cli/app-control).
 
 ## Lint projektów
 

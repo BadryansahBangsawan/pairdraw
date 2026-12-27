@@ -5,11 +5,11 @@ description: Aktionen des Kontextmenüs in Pairdraw — Zwischenablage, Reihenfo
 
 # Kontextmenü
 
-Ein Rechtsklick auf die Arbeitsfläche öffnet das Kontextmenü. Klicken Sie mit der rechten Maustaste auf ein Objekt, wird es zuerst ausgewählt; ein Rechtsklick auf eine freie Stelle hebt die Auswahl auf.
+Ein Rechtsklick auf die Arbeitsfläche oder auf eine Ebene in der Ebenenliste öffnet das Kontextmenü. Klicken Sie mit der rechten Maustaste auf ein Objekt, wird es zuerst ausgewählt. Aktionen, die eine Auswahl brauchen, sind deaktiviert, wenn nichts ausgewählt ist.
 
 ## Kopieren/Einfügen als
 
-Das Untermenü **Kopieren/Einfügen als** bietet weitere Formate für die Zwischenablage:
+Das Untermenü **Kopieren/Einfügen als** bietet weitere Formate für die Zwischenablage und weitere Arten des Einfügens:
 
 | Aktion | Kürzel (Mac) | Kürzel (Win/Linux) |
 |--------|----------------|----------------------|
@@ -18,16 +18,15 @@ Das Untermenü **Kopieren/Einfügen als** bietet weitere Formate für die Zwisch
 | Als PNG kopieren | <kbd>⇧</kbd><kbd>⌘</kbd><kbd>C</kbd> | <kbd>Shift</kbd> + <kbd>Strg</kbd> + <kbd>C</kbd> |
 | Als JSX kopieren | — | — |
 | Als HTML kopieren | — | — |
+| Knoten-ID kopieren | — | — |
+| XPath kopieren | — | — |
+| Eigenschaften kopieren | <kbd>⌥</kbd><kbd>⌘</kbd><kbd>C</kbd> | <kbd>Alt</kbd> + <kbd>Strg</kbd> + <kbd>C</kbd> |
+| Eigenschaften einfügen | <kbd>⌥</kbd><kbd>⌘</kbd><kbd>V</kbd> | <kbd>Alt</kbd> + <kbd>Strg</kbd> + <kbd>V</kbd> |
+| Zum Ersetzen einfügen | <kbd>⇧</kbd><kbd>⌘</kbd><kbd>R</kbd> | <kbd>Shift</kbd> + <kbd>Strg</kbd> + <kbd>R</kbd> |
+| Als Code einfügen | — | — |
+| Als Text einfügen | — | — |
 
-- **Als Text kopieren:** kopiert den sichtbaren Textinhalt der Auswahl.
-- **Als SVG kopieren:** kopiert den Objektbaum als SVG-Markup.
-- **Als PNG kopieren:** rendert im Maßstab 2× und legt das Bild in die Zwischenablage des Systems (zum Einfügen in Slack, Notion usw.).
-- **Als JSX kopieren:** kopiert die Pairdraw-JSX-Darstellung zur Verwendung mit `renderJSX()`.
-- **Als HTML kopieren:** kopiert ein HTML-Fragment mit Inline-Stilen und eingebetteten Bildern, bereit zum Einfügen in eine Seite oder E-Mail; das funktioniert auch in schreibgeschützten Dokumenten.
-
-## Haftnotiz als Prompt ausführen {#run-sticky-as-prompt}
-
-Sind nur Haftnotizen ausgewählt und hat mindestens eine davon Text, schickt **Haftnotiz als Prompt ausführen** ihren Text an den [AI-Chat](/de/programmable/ai-chat) des Dokuments, mit einem Verweis auf jede Notiz, damit der Assistent weiß, woher der Text stammt. Die Aktion erscheint nur in Dokumenten, die Sie bearbeiten dürfen. Ist noch kein Modell eingerichtet, sucht Pairdraw zuerst nach einem Coding-Agenten auf Ihrem Computer, öffnet die geführte Einrichtung, wenn keiner gefunden wird, und schickt dann den Prompt.
+- **Als PNG kopieren:** rendert im Maßstab 2× und legt das Bild in die Zwischenablage des Systems.
 
 ## Zwischenablage
 
@@ -35,44 +34,44 @@ Sind nur Haftnotizen ausgewählt und hat mindestens eine davon Text, schickt **H
 |--------|----------------|----------------------|
 | Kopieren | <kbd>⌘</kbd><kbd>C</kbd> | <kbd>Strg</kbd> + <kbd>C</kbd> |
 | Ausschneiden | <kbd>⌘</kbd><kbd>X</kbd> | <kbd>Strg</kbd> + <kbd>X</kbd> |
-| Hier einfügen | <kbd>⌘</kbd><kbd>V</kbd> | <kbd>Strg</kbd> + <kbd>V</kbd> |
+| Hier einfügen | — | — |
 | Duplizieren | <kbd>⌘</kbd><kbd>D</kbd> | <kbd>Strg</kbd> + <kbd>D</kbd> |
-| Löschen | <kbd>⌫</kbd> | <kbd>Backspace</kbd> / <kbd>Entf</kbd> |
+| Löschen | ⌫ | <kbd>Backspace</kbd> / <kbd>Entf</kbd> |
 
-Ist nichts ausgewählt, sind die Aktionen der Zwischenablage deaktiviert (außer Einfügen, das verfügbar ist, wenn die Zwischenablage Inhalt hat).
+**Hier einfügen** fügt am Zeiger ein, auf ihn zentriert.
 
 ## Eigenschaften kopieren und einfügen
 
-| Aktion | Kürzel (Mac) | Kürzel (Win/Linux) |
-|--------|----------------|----------------------|
-| Eigenschaften kopieren | <kbd>⌥</kbd><kbd>⌘</kbd><kbd>C</kbd> | <kbd>Alt</kbd> + <kbd>Strg</kbd> + <kbd>C</kbd> |
-| Eigenschaften einfügen | <kbd>⌥</kbd><kbd>⌘</kbd><kbd>V</kbd> | <kbd>Alt</kbd> + <kbd>Strg</kbd> + <kbd>V</kbd> |
-
 Beide stehen im Untermenü **Kopieren/Einfügen als**.
 
-- **Eigenschaften kopieren** legt die ausgewählte Ebene wie Figma in die Zwischenablage des Systems, so markiert, dass ein gewöhnliches Einfügen sie ignoriert.
-- **Eigenschaften einfügen** überträgt das Aussehen der einen Ebene in der Zwischenablage auf jede ausgewählte Ebene, auch gesperrte, in einem einzigen Rückgängig-Schritt. Gelesen wird eine Kopie aus „Eigenschaften kopieren“ oder aus einem gewöhnlichen Kopieren, hier oder in Figma.
-- Zum Aussehen gehören Füllungen, Konturen, Effekte, Deckkraft, Mischmodus, Eckenradius sowie verknüpfte Stile und Variablen. Zwischen Rahmen gehören Auto-Layout und Layout-Raster dazu, zwischen Textebenen der Textstil. Position, Größe, Drehung, Name und Inhalt ändern sich nie, und Eigenschaften, die in einer Textebene von Zeichen zu Zeichen wechseln, bleiben unberührt.
+- **Eigenschaften kopieren** legt die ausgewählte Ebene in die Zwischenablage des Systems.
+- **Eigenschaften einfügen** überträgt das Aussehen der kopierten Ebene auf jede ausgewählte Ebene.
+
+## Notiz für Agenten
+
+**Notiz für Agenten** (<kbd>C</kbd>) beginnt eine Notiz zur Auswahl. Siehe [Kommentare](/user-guide/comments).
 
 ## Reihenfolge
 
-| Aktion | Kürzel |
-|--------|----------|
-| In den Vordergrund | <kbd>]</kbd> |
-| In den Hintergrund | <kbd>[</kbd> |
+Das Untermenü **Reihenfolge** verschiebt die ausgewählten Objekte innerhalb ihres übergeordneten Objekts.
 
-Verschiebt das ausgewählte Objekt an den Anfang oder das Ende der Kinderliste seines übergeordneten Objekts.
+| Aktion | Kürzel (Mac) | Kürzel (Win/Linux) |
+|--------|----------------|----------------------|
+| Nach vorne | <kbd>⌘</kbd><kbd>]</kbd> | <kbd>Strg</kbd> + <kbd>]</kbd> |
+| In den Vordergrund | <kbd>]</kbd> | <kbd>]</kbd> |
+| Nach hinten | <kbd>⌘</kbd><kbd>[</kbd> | <kbd>Strg</kbd> + <kbd>[</kbd> |
+| In den Hintergrund | <kbd>[</kbd> | <kbd>[</kbd> |
 
 ## Gruppieren
 
 | Aktion | Kürzel (Mac) | Kürzel (Win/Linux) |
 |--------|----------------|----------------------|
 | Gruppieren | <kbd>⌘</kbd><kbd>G</kbd> | <kbd>Strg</kbd> + <kbd>G</kbd> |
+| Auswahl in Rahmen setzen | <kbd>⌥</kbd><kbd>⌘</kbd><kbd>G</kbd> | <kbd>Strg</kbd> + <kbd>Alt</kbd> + <kbd>G</kbd> |
 | Gruppierung aufheben | <kbd>⇧</kbd><kbd>⌘</kbd><kbd>G</kbd> | <kbd>Shift</kbd> + <kbd>Strg</kbd> + <kbd>G</kbd> |
 | Auto-Layout hinzufügen | <kbd>⇧</kbd><kbd>A</kbd> | <kbd>Shift</kbd> + <kbd>A</kbd> |
 
-- **Gruppieren** setzt mindestens zwei ausgewählte Objekte voraus.
-- **Gruppierung aufheben** erscheint, wenn eine Gruppe ausgewählt ist; die Kinder wandern zum übergeordneten Objekt der Gruppe.
+- **Gruppierung aufheben** erscheint, wenn eine einzelne Gruppe ausgewählt ist.
 - **Auto-Layout hinzufügen** schließt die Auswahl in einen neuen [Auto-Layout](./auto-layout)-Rahmen ein.
 
 ## Komponentenaktionen
@@ -81,10 +80,12 @@ Komponentenaktionen erscheinen passend zur Farbe der Komponenten in Violett.
 
 | Aktion | Kürzel (Mac) | Kürzel (Win/Linux) | Verfügbar für |
 |--------|----------------|----------------------|--------------|
-| Komponente erstellen | <kbd>⌥</kbd><kbd>⌘</kbd><kbd>K</kbd> | <kbd>Strg</kbd> + <kbd>Alt</kbd> + <kbd>K</kbd> | Jede Auswahl |
-| Komponentensatz erstellen | — | — | Mindestens zwei ausgewählte Komponenten |
-| Instanz erstellen | — | — | Komponenten (kein Kürzel) |
+| Komponente erstellen | <kbd>⌥</kbd><kbd>⌘</kbd><kbd>K</kbd> | <kbd>Strg</kbd> + <kbd>Alt</kbd> + <kbd>K</kbd> | Eine Auswahl außer einer einzelnen Komponente |
+| Als Varianten kombinieren | — | — | Ausgewählte Komponenten |
+| Instanz erstellen | — | — | Eine einzelne Komponente |
 | Zur Hauptkomponente | — | — | Instanzen |
+| Änderungen an Hauptkomponente übertragen | — | — | Instanzen mit Änderungen |
+| Alle Änderungen zurücksetzen | — | — | Instanzen mit Änderungen |
 | Instanz lösen | <kbd>⌥</kbd><kbd>⌘</kbd><kbd>B</kbd> | <kbd>Strg</kbd> + <kbd>Alt</kbd> + <kbd>B</kbd> | Instanzen |
 
 Den Arbeitsablauf mit Komponenten beschreibt [Komponenten](./components).
@@ -100,10 +101,23 @@ Die Beschriftung richtet sich nach dem aktuellen Zustand des Objekts (zum Beispi
 
 ## Auf Seite verschieben
 
-Das Untermenü **Auf Seite verschieben** listet alle Seiten außer der aktuellen. Wählen Sie eine Seite, um die ausgewählten Objekte auf die Arbeitsfläche dieser Seite zu verschieben.
+Das Untermenü **Auf Seite verschieben** listet alle Seiten außer der aktuellen. Es erscheint, wenn das Dokument mehr als eine Seite hat. Wählen Sie eine Seite, um die ausgewählten Objekte dorthin zu verschieben.
+
+## Weitere Einträge
+
+Diese erscheinen, wenn sie zur Auswahl passen:
+
+- **Bild zuschneiden:** auf einer Ebene, deren Bild sich zuschneiden lässt
+- **Automatisch anordnen:** Auseinanderziehen, Auseinanderziehen und verdichten, In Zeilen packen sowie Fluss-, Baum-, Radial- und Netzwerk-Layouts
+- **Link hinzufügen**, **Link bearbeiten**, **Link öffnen**, **Link entfernen:** bei Text
+- **In Vektor umwandeln:** bei einer Bildfüllung
+- **KI-Bild:** **Hintergrund entfernen**, **Hintergrund ersetzen**, **Bildfüllung erzeugen**
+- **Weitere Aktionen:** **Als Maske verwenden**, **Abflachen**, **Text in Pfade umwandeln**, **Kontur in Pfad umwandeln**, **Horizontal spiegeln**, **Vertikal spiegeln**
+
+Ein Rechtsklick auf eine ausgewählte Hilfslinie bietet **Hilfslinie entfernen**.
 
 ## Tipps
 
-- Ein Rechtsklick auf eine freie Stelle bietet „Hier einfügen“, praktisch, um Inhalte an einer bestimmten Stelle abzulegen.
+- Ein Rechtsklick auf eine freie Stelle bietet **Hier einfügen**, praktisch, um Inhalte an einer bestimmten Stelle abzulegen.
 - Komponentenaktionen erscheinen nur, wenn sie passen (zum Beispiel „Instanz erstellen“ nur für Komponenten).
-- Das Kontextmenü spiegelt die Tastenkürzel wider; so entdecken Sie Kürzel, die Sie noch nicht kennen.
+- Das Kontextmenü zeigt die Tasten seiner Befehle; so entdecken Sie Kürzel, die Sie noch nicht kennen.

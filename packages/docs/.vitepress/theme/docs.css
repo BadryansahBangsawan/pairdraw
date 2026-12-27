@@ -30,7 +30,7 @@
 }
 
 /* Code keeps its dark ground in both themes, so it also keeps the dark theme's colours. */
-html:not(.dark) .vp-code :is(span) {
+html:not(.dark) .shiki span {
   color: var(--shiki-dark, inherit);
 }
 

@@ -9,9 +9,9 @@ I componenti sono oggetti riutilizzabili. Modifica il componente principale e tu
 
 ## Esplorare e inserire
 
-Apri la scheda **Risorse** nel pannello sinistro per sfogliare i componenti locali e le librerie abilitate. Usa la vista a griglia o a elenco, cerca per nome del componente e seleziona un componente per vederne i dettagli. Inserisci una risorsa con un clic, con <kbd>Enter</kbd> o trascinandola nell’area di lavoro.
+Apri la scheda **Risorse** nel pannello sinistro per sfogliare i componenti locali e le librerie abilitate. Usa la vista a griglia o a elenco e cerca per nome del componente. Fai clic su un componente per vederne i dettagli. Inserisci un componente locale trascinandolo nell’area di lavoro, oppure selezionalo e premi <kbd>Enter</kbd>; un componente di libreria si inserisce con <kbd>Enter</kbd> o dai suoi dettagli.
 
-Le risorse locali sono raggruppate per pagina di origine. Le risorse delle librerie pubblicate restano disponibili quando la loro revisione è stata scaricata, anche se il provider remoto è temporaneamente offline.
+I componenti locali sono raggruppati per pagina di origine.
 
 ## Creare un componente
 
@@ -23,7 +23,7 @@ Sopra i componenti compare un’etichetta viola con un’icona a diamante.
 
 ## Set di componenti e varianti
 
-Seleziona due o più componenti e scegli **Crea set di componenti** dal menu contestuale per riunirli in un set di componenti: un contenitore con bordo viola tratteggiato e 20 px di margine interno attorno ai figli, come in Figma. I set creati da script con `figma.combineAsVariants()` racchiudono esattamente i loro componenti, come fa la Plugin API di Figma.
+Seleziona due o più componenti e scegli **Combina come varianti** dal menu contestuale per riunirli in un set di componenti: un contenitore con bordo viola tratteggiato e 20 px di margine interno attorno ai figli, come in Figma.
 
 Ogni componente di un set può definire valori su più dimensioni di variante, come `Size=Small`, `State=Hover` e `Theme=Dark`. Pairdraw supporta combinazioni sparse, quindi un set non deve contenere ogni combinazione possibile. La variante in alto a sinistra è quella predefinita e fa da ripiego quando un aggiornamento non contiene più una combinazione esatta.
 
@@ -43,7 +43,7 @@ Per mostrare le proprietà di un’istanza annidata sulle istanze del componente
 
 Uno slot è un frame di un componente principale il cui contenuto ogni istanza può cambiare. Seleziona un frame dentro un componente principale e scegli **Crea slot** dal menu contestuale o dalla sezione **Slot**, oppure seleziona altri livelli per racchiuderli in un nuovo frame slot. Le impostazioni dello slot definiscono una descrizione, i componenti preferiti e quanti elementi contiene; un’istanza fuori da quei limiti mostra un avviso. In un’istanza puoi aggiungere, riordinare e rimuovere gli elementi di uno slot, o ripristinare il contenuto del componente.
 
-## Comportamenti e anteprima
+## Comportamenti e anteprima {#behaviours-and-preview}
 
 Un comportamento fa funzionare un componente principale o un set di componenti come un controllo vero, sul modello delle primitive di [Reka UI](https://reka-ui.com): Pulsante, Campo di testo, Area di testo, Campo numerico, Interruttore a pulsante, Interruttore, Casella di controllo, Pulsante di opzione, Gruppo radio, Gruppo di interruttori, Cursore, Avanzamento, Schede, Comprimibile o Fisarmonica. Seleziona il componente e usa **+** nella sezione **Comportamento** per sceglierne uno.
 
@@ -55,7 +55,7 @@ La sezione elenca ciò di cui il controllo ha bisogno:
 
 Prima vengono le righe che il controllo richiede; le altre stanno sotto **Altre opzioni**. Quando un componente non ha ancora nulla da collegare, una riga propone di crearlo: un livello di testo e una proprietà di testo, le varianti Off e On, o uno slot, e **Stati** offre **Aggiungi varianti di stato**, che aggiunge al componente le varianti Default, Hover, Pressed, Focus e Disabled. Un componente principale isolato che riceve varianti in questo modo diventa un set di componenti, e uno slot aggiunto a un set compare in ogni variante. Finché il controllo non funziona, una riga sotto il suo nome dice cosa manca ancora; un clic porta lì.
 
-Premi <kbd>⌥</kbd><kbd>⌘</kbd><kbd>↩</kbd> (<kbd>Ctrl</kbd> + <kbd>Alt</kbd> + <kbd>Enter</kbd>), scegli **Visualizza → Anteprima** o usa il pulsante ▶ Anteprima nella barra superiore per vedere l’anteprima dell’area di lavoro. Ogni livello di primo livello che contiene controlli funziona come componenti Reka UI dal vivo sopra l’area di lavoro, disegnati dalle varianti del componente: gli interruttori scattano, i cursori si trascinano, schede e fisarmoniche si aprono, e i campi di testo sono input veri con il cursore, la selezione e l’incolla del browser. L’anteprima non cambia mai il documento né la sua cronologia. **Ripristina** riporta ogni controllo com’è stato progettato, e <kbd>Esc</kbd> o il pulsante di chiusura della pillola tornano alla modifica. Nella vista divisa ogni area di lavoro mostra la propria anteprima.
+Premi <kbd>⌥</kbd><kbd>⌘</kbd><kbd>↩</kbd> (<kbd>Ctrl</kbd> + <kbd>Alt</kbd> + <kbd>Enter</kbd>), scegli **Visualizza → Anteprima** o usa il pulsante Anteprima in alto a destra per vedere l’anteprima dell’area di lavoro. Ogni livello di primo livello che contiene controlli funziona come controlli dal vivo sull’area di lavoro, disegnati dalle varianti del componente: gli interruttori scattano, i cursori si trascinano, schede e fisarmoniche si aprono, e i campi di testo accettano digitazione, selezione e incolla. L’anteprima non cambia mai il documento né la sua cronologia. **Ripristina** riporta ogni controllo com’è stato progettato, e <kbd>Esc</kbd> o **Leave preview** tornano alla modifica. Nella vista divisa ogni area di lavoro mostra la propria anteprima.
 
 I comportamenti si salvano nei file `.fig` e vengono pubblicati con i componenti delle librerie.
 
@@ -63,52 +63,45 @@ I comportamenti si salvano nei file `.fig` e vengono pubblicati con i componenti
 
 Una libreria di componenti pubblica componenti riutilizzabili come una revisione immutabile. Ogni risorsa pubblicata ha un’identità stabile di libreria, risorsa e revisione, così istanze diverse possono restare su revisioni diverse finché non le aggiorni esplicitamente.
 
-**Pairdraw Basics** è il set originale incluso: componenti di pulsante, input, badge, scheda e avatar, pubblicati come `pairdraw-basics`. È nel pannello Risorse senza catalogo: abilitalo lì per inserirne i componenti, anche offline, e resta dopo un ricaricamento. `pairdraw libraries seed --root ./catalog` pubblica ancora lo stesso set in un catalogo su file system.
+**Pairdraw Basics** è il set originale incluso: componenti di pulsante, input, badge, scheda e avatar, pubblicati come `pairdraw-basics`. Abilitalo nel gestore delle librerie per inserirne i componenti, anche offline, e resta abilitato. `pairdraw libraries seed --root ./catalog` pubblica lo stesso set in un catalogo su file system.
 
 ### Pubblicare una libreria
 
 1. Crea i componenti e i set di componenti che vuoi condividere.
 2. Apri **Risorse** e seleziona **Gestire le librerie**.
 3. Seleziona **Pubblica libreria**.
-4. Inserisci un ID di libreria stabile e un nome visualizzato. L’ID della libreria si blocca dopo la prima pubblicazione.
-5. Facoltativamente cerca nell’elenco delle modifiche e inserisci una descrizione della revisione.
+4. Inserisci un nome e un ID per la libreria. L’ID della libreria si blocca dopo la prima pubblicazione.
+5. Facoltativamente inserisci una descrizione della revisione. Con più di sei modifiche puoi cercare nell’elenco.
 6. Seleziona le risorse aggiunte, modificate, rinominate o rimosse da includere.
-7. Conferma la destinazione e seleziona **Pubblica libreria**.
+7. Seleziona **Publish changes**.
 
 Nelle pubblicazioni successive, le modifiche non spuntate restano in sospeso. Le risorse invariate mantengono le definizioni pubblicate in precedenza, e le definizioni rimosse restano disponibili finché i documenti fanno ancora riferimento alla loro revisione storica.
 
 ### Abilitare e inserire risorse di libreria
 
-Apri **Risorse → Gestire le librerie** per abilitare una libreria pubblicata. I suoi componenti compaiono nel pannello Risorse accanto a quelli locali. Inseriscine uno con un clic, con la tastiera o trascinandolo nell’area di lavoro.
+Apri **Risorse → Gestire le librerie** e, sotto **Sfoglia le librerie**, abilita una libreria pubblicata. I suoi componenti compaiono nel pannello Risorse accanto a quelli locali. Selezionane uno e premi <kbd>Enter</kbd>, oppure fai clic e scegli **Inserisci istanza**.
 
 Le definizioni pubblicate sono di sola lettura nei documenti che le usano. Modifica il documento di origine e pubblica un’altra revisione per cambiare una definizione. Le istanze collegate a quelle definizioni restano modificabili tramite proprietà del componente e sostituzioni.
 
 ### Rivedere e accettare gli aggiornamenti
 
-Apri **Gestire le librerie → Aggiornamenti** per trovare revisioni più recenti. La ricerca non modifica il documento. Puoi confrontare l’istanza attuale e quella aggiornata fianco a fianco, spostarti tra le istanze interessate e poi aggiornare:
+Apri **Gestire le librerie → Aggiornamenti** per trovare revisioni più recenti; la sezione **Librerie** del pannello Risorse mostra anche quante modifiche ha ogni libreria. La ricerca non modifica il documento. Puoi confrontare l’istanza attuale e quella aggiornata fianco a fianco o in sovrapposizione, scorrere le istanze interessate e poi aggiornare una sola istanza o tutti i punti che la usano. **Aggiorna tutto** applica tutti gli aggiornamenti in sospeso.
 
-- l’istanza selezionata;
-- tutte le istanze di una risorsa;
-- le istanze nella pagina corrente;
-- le istanze in tutte le pagine.
+Pairdraw conserva le assegnazioni compatibili di testo, visibilità e scambio di istanza. Se una variante esatta non esiste più, la revisione dice che verrà usata la variante predefinita prima che tu accetti. Applicare un aggiornamento crea un passo di annullamento.
 
-Pairdraw conserva le assegnazioni compatibili di testo, visibilità e scambio di istanza. Se una variante esatta non esiste più, la revisione indica il ripiego in alto a sinistra prima che tu accetti. Applicare un aggiornamento crea un passo di annullamento.
+### Archiviazione e uso offline {#local-storage-and-offline-use}
 
-### Uso locale, con archiviazione e offline
-
-Le librerie possono usare il catalogo locale del browser o un provider di archiviazione configurato. La pubblicazione remota usa oggetti di revisione immutabili e un puntatore condizionale all’ultima revisione, così due persone che pubblicano non si sovrascrivono a vicenda senza accorgersene.
-
-Le revisioni scaricate vengono conservate in cache localmente. Un documento può continuare a disegnare e inserire le definizioni scaricate mentre è offline. Gli errori di integrità vengono segnalati invece di essere nascosti dai dati in cache.
+Le librerie pubblicate vengono conservate su questo computer, così gli altri file che apri qui possono usarle, anche offline.
 
 ### Salvare i documenti che usano librerie
 
-I collegamenti alle librerie abilitate e le definizioni materializzate si salvano con i documenti `.fig`. Riaprire un file che usa una libreria conserva le sue istanze collegate e le identità di revisione, anche quando la libreria remota non è disponibile.
+I collegamenti alle librerie abilitate e le definizioni materializzate si salvano con i documenti `.fig`. Riaprire un file che usa una libreria conserva le sue istanze collegate e le identità di revisione, anche quando la libreria non è disponibile.
 
 ## Creare un’istanza
 
 Fai clic destro su un componente e seleziona **Crea istanza** dal menu contestuale. L’istanza compare 40 px a destra del componente di origine, visivamente identica. Puoi anche inserire un componente da **Risorse**. L’istanza mantiene un collegamento al componente principale.
 
-Nella barra degli strumenti non c’è un pulsante per creare istanze: si usa il menu contestuale.
+**Oggetto → Crea istanza** fa lo stesso.
 
 ## Scollegare un’istanza
 
@@ -136,7 +129,7 @@ Le istanze possono sostituire proprietà specifiche senza rompere il collegament
 
 ### Proprietà sostituibili
 
-Un livello dentro un’istanza può sostituire nome, testo, intervalli con stile e carattere, tutte le proprietà visive e di testo elencate sopra, le dimensioni e il fatto di essere visibile o bloccato. Posizione, rotazione, ribaltamenti, vincoli e maschera non si possono sostituire: vengono sempre dal componente. Gli script che ne impostano posizione, rotazione, vincoli o maschera ricevono l’errore di Figma. Il contenuto degli slot appartiene all’istanza e resta modificabile.
+Un livello dentro un’istanza può sostituire nome, testo, intervalli con stile e carattere, tutte le proprietà visive e di testo elencate sopra, le dimensioni e il fatto di essere visibile o bloccato. Posizione, rotazione, ribaltamenti, vincoli e maschera non si possono sostituire: vengono sempre dal componente. Il contenuto degli slot appartiene all’istanza e resta modificabile.
 
 Le sostituzioni in un file `.fig` tornano come sostituzioni quando lo apri, e vengono salvate come le scrive Figma.
 

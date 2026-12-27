@@ -33,6 +33,17 @@ if [ "$(git -C "$SKIA" rev-parse -q --verify HEAD 2>/dev/null || true)" != "$wan
   git -c core.longpaths=true -c core.autocrlf=false submodule --quiet update --init --depth 1 "$SKIA"
 fi
 
+# rust/shared/font-host-sys compiles against Skia's HarfBuzz and cargo may build it before Skia's own build fetches
+# that, so it is fetched here, at the commit Skia names.
+at=third_party/externals/harfbuzz
+source="$(sed -n "s|.*\"$at\" *: *\"\([^\"]*\)\".*|\1|p" "$SKIA/DEPS")"
+if [ "$(git -C "$SKIA/$at" rev-parse -q --verify HEAD 2>/dev/null || true)" != "${source##*@}" ]; then
+  git init -q "$SKIA/$at"
+  git -C "$SKIA/$at" remote add origin "${source%@*}" 2>/dev/null || true
+  git -C "$SKIA/$at" fetch -q --depth 1 "${source%@*}" "${source##*@}"
+  git -C "$SKIA/$at" checkout -q --detach "${source##*@}"
+fi
+
 [ "$(git rev-parse HEAD)" = "$COMMIT" ] && [ "$(git -C "$SKIA" rev-parse HEAD)" = "$want" ] || {
   echo "fetch-skia: the checkout is not at the pinned commit" >&2
   exit 1

@@ -122,7 +122,7 @@ impl Shell {
         drop(queue);
         let queue = Arc::clone(&looks.queue);
         let window = self.window.clone();
-        std::thread::spawn(move || {
+        crate::end::spawn_drawing(move || {
             while let Some((key, large)) = next(&queue) {
                 let read = read(&key.0, if large { LARGE } else { SMALL });
                 let Ok(mut queue) = queue.lock() else {
@@ -145,7 +145,7 @@ impl Shell {
 /// The next file to read; without one the worker has stopped.
 fn next(queue: &Mutex<Queue>) -> Option<(Key, bool)> {
     let mut queue = queue.lock().ok()?;
-    let next = queue.files.pop_front();
+    let next = queue.files.pop_front().filter(|_| !crate::end::ending());
     queue.running = next.is_some();
     next
 }

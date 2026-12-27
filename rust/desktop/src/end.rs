@@ -1,6 +1,11 @@
 //! How the app's process ends.
 
 use std::io::Write as _;
+use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
+
+/// The threads of [`spawn_drawing`] that still run.
+static DRAWING: AtomicUsize = AtomicUsize::new(0);
+static ENDING: AtomicBool = AtomicBool::new(false);
 
 /// Ends the process at once, without the C++ destructors `exit` runs first. Home's reader and the
 /// image tools work on threads of their own that still use Skia's globals, and one that meets
@@ -11,6 +16,30 @@ pub fn end_process(status: i32) -> ! {
     let _ = std::io::stderr().flush();
     // SAFETY: `_exit` takes any status, does not return and touches no memory of the process.
     unsafe { libc::_exit(status) }
+}
+
+/// Starts a thread that draws beside the window, so that a test program can wait for it before it leaves.
+pub(crate) fn spawn_drawing(run: impl FnOnce() + Send + 'static) {
+    struct Done;
+    impl Drop for Done {
+        fn drop(&mut self) {
+            DRAWING.fetch_sub(1, Ordering::SeqCst);
+        }
+    }
+    thread_local! {
+        static DONE: Done = const { Done };
+    }
+    DRAWING.fetch_add(1, Ordering::SeqCst);
+    std::thread::spawn(move || {
+        // Asked for first, so it goes last: after the fonts this thread keeps for itself.
+        DONE.with(|_| ());
+        run();
+    });
+}
+
+/// Whether the program is leaving, so a drawing thread takes no further file.
+pub(crate) fn ending() -> bool {
+    ENDING.load(Ordering::SeqCst)
 }
 
 /// A test has no end of its own to call [`end_process`] from: its program leaves through `exit`, with the same threads
@@ -62,7 +91,38 @@ pub(crate) fn exit_as_the_app() {
     AT_THE_END.with(|_| ());
 }
 
-#[cfg(all(test, any(windows, all(target_os = "linux", target_env = "gnu"))))]
+/// The same on macOS, where nothing that runs at the end learns the status `exit` was given, so ending the process there
+/// could turn a failed test into a passed one. The program waits for the threads that draw instead.
+#[cfg(target_os = "macos")]
+pub(crate) fn exit_as_the_app() {
+    extern "C" fn wait() {
+        ENDING.store(true, Ordering::SeqCst);
+        while DRAWING.load(Ordering::SeqCst) > 0 {
+            std::thread::sleep(std::time::Duration::from_millis(5));
+        }
+    }
+    struct AtTheEnd;
+    impl Drop for AtTheEnd {
+        fn drop(&mut self) {
+            // SAFETY: the function lives as long as the program. Asked for as the test's thread ends, it is the last one
+            // asked for, and `exit` runs that one first.
+            unsafe { libc::atexit(wait) };
+        }
+    }
+    thread_local! {
+        static AT_THE_END: AtTheEnd = const { AtTheEnd };
+    }
+    AT_THE_END.with(|_| ());
+}
+
+#[cfg(all(
+    test,
+    any(
+        windows,
+        target_os = "macos",
+        all(target_os = "linux", target_env = "gnu")
+    )
+))]
 mod tests {
     const CHILD: &str = "PAIRDRAW_TEST_END";
 
@@ -73,19 +133,30 @@ mod tests {
             return;
         };
         super::exit_as_the_app();
+        #[cfg(target_os = "macos")]
+        super::spawn_drawing(|| {
+            use std::io::Write as _;
+            std::thread::sleep(std::time::Duration::from_millis(300));
+            // Not `eprintln`, which the test keeps for itself.
+            let _ = std::io::stderr().write_all(b"drawn");
+        });
         assert_eq!(way, "pass");
     }
 
     #[test]
     fn a_failed_test_still_fails_its_program() {
         let status = |way: &str| {
-            std::process::Command::new(std::env::current_exe().expect("program"))
+            let run = std::process::Command::new(std::env::current_exe().expect("program"))
                 .args(["--exact", "end::tests::child"])
                 .env(CHILD, way)
                 .output()
-                .expect("run")
-                .status
-                .code()
+                .expect("run");
+            #[cfg(target_os = "macos")]
+            assert!(
+                String::from_utf8_lossy(&run.stderr).contains("drawn"),
+                "it waits for the thread that draws"
+            );
+            run.status.code()
         };
         assert_eq!(status("pass"), Some(0));
         assert_eq!(status("fail"), Some(101));

@@ -65,8 +65,11 @@ impl Shell {
         }
         let read = Arc::clone(&state.read);
         let window = self.window.clone();
-        std::thread::spawn(move || {
+        crate::end::spawn_drawing(move || {
             for key in missing {
+                if crate::end::ending() {
+                    return;
+                }
                 let Some(pixels) = std::fs::File::open(&key.0)
                     .ok()
                     .and_then(|mut file| extract_fig_thumbnail(&mut file))

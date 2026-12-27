@@ -13,15 +13,16 @@ use crate::fsx::{self, FsError};
 use crate::rpc;
 use crate::shell_terminal;
 use crate::spec;
+use crate::token_files;
 use crate::{Out, Outcome, jsjson};
 use js_value::JsValue;
 use scene_graph::scene::Graph;
 use scene_graph::types::{Field, JsString, NodeType, SceneNode};
 use serde_json::Value;
 
-type R = Result<Outcome, Error>;
+pub(crate) type R = Result<Outcome, Error>;
 
-fn plain(message: impl Into<String>) -> Error {
+pub(crate) fn plain(message: impl Into<String>) -> Error {
     Error::Plain(message.into())
 }
 
@@ -143,7 +144,7 @@ fn app_rpc() -> R {
 }
 
 /// `isAppMode`: no file, or an empty one.
-fn file_arg(ctx: &Ctx) -> Option<String> {
+pub(crate) fn file_arg(ctx: &Ctx) -> Option<String> {
     ctx.some("file")
 }
 
@@ -194,7 +195,7 @@ fn read_failed(reader: &str, error: &str) -> Error {
 }
 
 /// `loadDocument` on the Rust engine: `.fig` files open; other formats are declined.
-fn open_document(file: &str) -> Result<Doc, Error> {
+pub(crate) fn open_document(file: &str) -> Result<Doc, Error> {
     let bytes = match fsx::read(file) {
         Ok(bytes) => bytes,
         Err(FsError::Known(message)) => return Err(plain(message)),
@@ -741,7 +742,7 @@ fn app_command(ctx: &Ctx) -> R {
 }
 
 /// `readFile(path, 'utf8')` for an input the command reads before the document.
-fn read_text(path: &str) -> Result<Vec<u8>, Error> {
+pub(crate) fn read_text(path: &str) -> Result<Vec<u8>, Error> {
     match fsx::read(path) {
         Ok(bytes) => Ok(bytes),
         Err(FsError::Known(message)) => Err(plain(message)),
@@ -750,7 +751,7 @@ fn read_text(path: &str) -> Result<Vec<u8>, Error> {
 }
 
 /// `requireFile`.
-fn require_file(file: Option<String>) -> Result<String, Error> {
+pub(crate) fn require_file(file: Option<String>) -> Result<String, Error> {
     file.ok_or_else(|| plain("File path is required for headless mode"))
 }
 
@@ -1011,134 +1012,6 @@ fn format_tool_result(result: &Value) -> String {
     crate::jsjson::pretty(result)
 }
 
-/// `--check`: the document's variables against a stylesheet, listing each token that differs and
-/// exiting 1 when anything does (`commands/tokens.ts` `checkTokens`).
-fn tokens_check(ctx: &Ctx, out: &mut Out) -> R {
-    let document = require_file(file_arg(ctx))?;
-    let source_path = ctx.some("check").unwrap_or_default();
-    let mut doc = open_document(&document)?;
-    doc.load_all()
-        .map_err(|e| Error::Decline(format!("page load: {e}")))?;
-    let bytes = read_text(&source_path)?;
-    let text = String::from_utf8_lossy(&bytes).into_owned();
-    let name = Path::new(&source_path)
-        .file_name()
-        .map(|name| name.to_string_lossy().into_owned())
-        .unwrap_or_default();
-    let mut file = js_value::JsObject::new();
-    file.insert("path", js_value::JsValue::string(&name));
-    file.insert("text", js_value::JsValue::string(&text));
-    let files = vec![js_value::JsValue::Object(file)];
-    let graph = doc.graph();
-    let found = core_editor::e9::read_token_source_files(graph, &files)
-        .map_err(|e| Error::Decline(format!("tokens: {e}")))?;
-    let JsValue::Object(found) = found else {
-        return Err(Error::Decline("tokens: token source read".into()));
-    };
-    let issues = match found.get("issues") {
-        Some(JsValue::Array(issues)) => issues.clone(),
-        _ => Vec::new(),
-    };
-    if !issues.is_empty() {
-        return decline("tokens: source issues");
-    }
-    let bundles = match found.get("bundles") {
-        Some(JsValue::Array(bundles)) => bundles.clone(),
-        _ => Vec::new(),
-    };
-    let from_document = path_from_document(&document, &source_path);
-    let link = core_editor::e9::token_source_for_files(graph, &files, from_document.as_deref());
-    let drift = core_editor::e9::plan_drift(graph, &bundles, link.as_ref())
-        .map_err(|e| Error::Decline(format!("tokens: {e}")))?;
-    let in_sync = drift.is_empty();
-    if ctx.flag("json") {
-        let entries: Vec<Value> = drift.iter().map(drift_json).collect();
-        out.json(&serde_json::json!({
-            "in_sync": in_sync,
-            "drift": entries,
-            "issues": [],
-        }));
-    } else if in_sync {
-        out.line(&format!("✓ Variables match {source_path}"));
-    } else {
-        let headers: Vec<(String, Vec<(String, String)>)> = drift
-            .iter()
-            .map(|entry| (drift_line(entry), Vec::new()))
-            .collect();
-        out.line(&fmt_list(&headers, true));
-    }
-    Ok(Outcome::Exit(if in_sync { 0 } else { 1 }))
-}
-
-/// `pathFromDocument` for a path in or below the document's folder, else its file name.
-fn path_from_document(document: &str, source: &str) -> Option<String> {
-    let folder = Path::new(document).parent()?;
-    let source = Path::new(source);
-    let base = fsx::realpath(&folder.to_string_lossy())?;
-    let target = fsx::realpath(&source.to_string_lossy())?;
-    match Path::new(&target).strip_prefix(&base) {
-        Ok(relative) => Some(
-            relative
-                .components()
-                .map(|part| part.as_os_str().to_string_lossy().into_owned())
-                .collect::<Vec<_>>()
-                .join("/"),
-        ),
-        Err(_) => source
-            .file_name()
-            .map(|name| name.to_string_lossy().into_owned()),
-    }
-}
-
-/// A drift value as JSON, keeping the fields `TokenDrift` carries.
-fn drift_json(entry: &JsValue) -> Value {
-    let text = |key: &str| match entry {
-        JsValue::Object(object) => match object.get(key) {
-            Some(JsValue::String(units)) => Value::String(String::from_utf16_lossy(units)),
-            _ => Value::Null,
-        },
-        _ => Value::Null,
-    };
-    let mut object = serde_json::Map::new();
-    for key in ["collection", "variable", "mode", "kind", "code", "canvas"] {
-        let value = text(key);
-        if !value.is_null() {
-            object.insert(key.to_owned(), value);
-        }
-    }
-    Value::Object(object)
-}
-
-/// `driftLine`: one differing token as a line (`check/tokens.ts`).
-fn drift_line(entry: &JsValue) -> String {
-    let text = |key: &str| match entry {
-        JsValue::Object(object) => match object.get(key) {
-            Some(JsValue::String(units)) => Some(String::from_utf16_lossy(units)),
-            _ => None,
-        },
-        _ => None,
-    };
-    let collection = text("collection").unwrap_or_default();
-    let variable = text("variable").unwrap_or_default();
-    let mode = text("mode")
-        .map(|mode| format!(" ({mode})"))
-        .unwrap_or_default();
-    let kind = text("kind").unwrap_or_default();
-    let mut values = Vec::new();
-    if let Some(code) = text("code") {
-        values.push(format!("code {code}"));
-    }
-    if let Some(canvas) = text("canvas") {
-        values.push(format!("canvas {canvas}"));
-    }
-    let values = if values.is_empty() {
-        String::new()
-    } else {
-        format!(", {}", values.join(", "))
-    };
-    format!("{collection} / {variable}{mode}: {kind}{values}")
-}
-
 /// `tokens --format dtcg`: W3C design-token files, one per collection mode, and the resolver
 /// document, written under `--out`.
 fn dtcg_tokens(ctx: &Ctx, out: &mut Out, doc: &Doc) -> R {
@@ -1198,8 +1071,6 @@ fn dtcg_tokens(ctx: &Ctx, out: &mut Out, doc: &Doc) -> R {
     Ok(Outcome::Exit(0))
 }
 
-const CONFLICT_CHOICES: &[&str] = &["skip", "code", "canvas"];
-
 fn tokens(ctx: &Ctx, out: &mut Out) -> R {
     let modes = ["import", "project", "check", "sync"];
     if modes.iter().filter(|m| ctx.flag(m)).count() > 1 {
@@ -1208,26 +1079,21 @@ fn tokens(ctx: &Ctx, out: &mut Out) -> R {
         ));
     }
     if ctx.flag("sync") {
-        let conflicts = ctx.str("conflicts").unwrap_or_else(|| "skip".into());
-        if !CONFLICT_CHOICES.contains(&conflicts.as_str()) {
-            return Err(plain("--conflicts takes skip, code, or canvas."));
-        }
-        return load_document(&require_file(file_arg(ctx))?);
+        return token_files::sync(ctx, out);
     }
     if ctx.flag("check") {
-        return tokens_check(ctx, out);
+        return token_files::check(ctx, out);
     }
     if ctx.flag("out") && (ctx.flag("import") || ctx.flag("project")) {
         return Err(plain(
             "--out writes dtcg token files; an import writes the document with --write or --output.",
         ));
     }
-    if let Some(css) = ctx.some("import") {
-        read_text(&css)?;
-        return load_document(&require_file(file_arg(ctx))?);
+    if let Some(stylesheet) = ctx.some("import") {
+        return token_files::import_stylesheet(ctx, out, &stylesheet);
     }
-    if ctx.flag("project") {
-        return load_document(&require_file(file_arg(ctx))?);
+    if let Some(folder) = ctx.some("project") {
+        return token_files::import_project(ctx, out, &folder);
     }
     let (doc, _) = rpc_document(ctx, "tokens")?;
     let format = ctx.str("format").unwrap_or_default();
@@ -3388,7 +3254,7 @@ fn export(ctx: &Ctx, out: &mut Out) -> R {
     decline(format!("export {}", format.to_lowercase()))
 }
 
-fn resolve_path(path: &std::path::Path) -> std::path::PathBuf {
+pub(crate) fn resolve_path(path: &std::path::Path) -> std::path::PathBuf {
     use std::path::Component;
     let abs = if path.is_absolute() {
         path.to_path_buf()
@@ -3462,7 +3328,7 @@ fn resolve_export_output(
 
 /// `writeDocumentFile` on the Rust engine: the writer's warnings on stderr, then the bytes in a
 /// temporary file beside the target that replaces it (a failed write names the temporary).
-fn write_document_file(
+pub(crate) fn write_document_file(
     doc: &mut Doc,
     file: &Path,
     format: &str,
@@ -3674,7 +3540,7 @@ fn lays_out_on_read(file: &str) -> bool {
 }
 
 /// The writer of `writeDocumentFile` without a format: the one the file name names.
-fn named_format(file: &Path) -> Result<&'static str, Error> {
+pub(crate) fn named_format(file: &Path) -> Result<&'static str, Error> {
     document_format(&file.to_string_lossy()).ok_or_else(|| {
         plain(format!(
             "Cannot write {}: its name asks for no document format (fig, pen, drawio)",

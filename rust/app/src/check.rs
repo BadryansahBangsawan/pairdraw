@@ -8,6 +8,7 @@ use serde_json::{Value, json};
 
 use crate::citty::{Ctx, Error};
 use crate::fsx::{self, FsError};
+use crate::token_files::TokenCheck;
 use crate::{Out, Outcome};
 
 type R = Result<Outcome, Error>;
@@ -91,26 +92,10 @@ struct MemoryCheck {
     preexisting_count: usize,
 }
 
-struct TokenDriftItem {
-    collection: String,
-    variable: String,
-    mode: Option<String>,
-    kind: String,
-    code: Option<String>,
-    canvas: Option<String>,
-    raw: Value,
-}
-
-struct TokenCheckResult {
-    in_sync: bool,
-    drift: Vec<TokenDriftItem>,
-    issues: Vec<Value>,
-}
-
 struct TokensStatus {
     checked: bool,
     skipped: Option<String>,
-    check: Option<TokenCheckResult>,
+    check: Option<TokenCheck>,
 }
 
 struct ResponsiveWarning {
@@ -355,7 +340,12 @@ fn check_file(path: &str, config: &CheckConfig, out: &mut Out) -> Result<FileChe
                 check: None,
             };
         } else {
-            return Err(Error::Decline("check tokens drift".into()));
+            let source = config.tokens_source.as_deref().unwrap_or_default();
+            file.tokens = TokensStatus {
+                checked: true,
+                skipped: None,
+                check: Some(crate::token_files::drift(&doc, path, source)?),
+            };
         }
     }
 
@@ -424,7 +414,7 @@ fn exit_code_of(files: &[FileCheck], level: FailLevel) -> u8 {
         }
         if level != FailLevel::Never
             && let Some(check) = &file.tokens.check
-            && !check.in_sync
+            && !check.drift.is_empty()
         {
             return true;
         }
@@ -516,8 +506,8 @@ fn report_json(run: &CheckRun) -> Value {
             let tokens_check = match &file.tokens.check {
                 None => Value::Null,
                 Some(c) => json!({
-                    "inSync": c.in_sync,
-                    "drift": c.drift.iter().map(|d| d.raw.clone()).collect::<Vec<_>>(),
+                    "inSync": c.drift.is_empty(),
+                    "drift": c.drift,
                     "issues": c.issues,
                 }),
             };
@@ -625,7 +615,7 @@ fn tokens_cell(file: &FileCheck) -> String {
     let Some(check) = &file.tokens.check else {
         return "off".to_owned();
     };
-    if check.in_sync {
+    if check.drift.is_empty() {
         "in sync".to_owned()
     } else {
         count(check.drift.len(), "drifted token")
@@ -667,25 +657,6 @@ fn join_url(base: &str, path: &str) -> String {
         base.trim_end_matches('/'),
         path.trim_start_matches('/')
     )
-}
-
-fn drift_line(d: &TokenDriftItem) -> String {
-    let where_str = match &d.mode {
-        Some(mode) if !mode.is_empty() => format!("{} / {} ({mode})", d.collection, d.variable),
-        _ => format!("{} / {}", d.collection, d.variable),
-    };
-    let mut values = Vec::new();
-    if let Some(code) = &d.code {
-        values.push(format!("code {code}"));
-    }
-    if let Some(canvas) = &d.canvas {
-        values.push(format!("canvas {canvas}"));
-    }
-    if values.is_empty() {
-        format!("{where_str}: {}", d.kind)
-    } else {
-        format!("{where_str}: {}, {}", d.kind, values.join(", "))
-    }
 }
 
 fn hidden_findings(files: &[FileCheck], per_file: usize) -> usize {
@@ -747,12 +718,12 @@ fn file_section(file: &FileCheck, image_base: Option<&str>, per_file: usize) -> 
         body.push(String::new());
     }
     if let Some(check) = &file.tokens.check
-        && !check.in_sync
+        && !check.drift.is_empty()
     {
         body.push("**Token drift**".to_owned());
         body.push(String::new());
-        for d in check.drift.iter().take(per_file) {
-            body.push(format!("- {}", drift_line(d)));
+        for line in check.drift_lines.iter().take(per_file) {
+            body.push(format!("- {line}"));
         }
         let rest = check.drift.len().saturating_sub(per_file);
         if rest > 0 {

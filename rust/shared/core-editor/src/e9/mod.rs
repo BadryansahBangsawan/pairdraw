@@ -37,6 +37,7 @@ pub use layout::{
 pub use pen_io::{
     OpenImport, fresh_pen_graph, read_pen_document, write_document as write_pen_document,
 };
+pub use tokens_project::{import_design_system_files, import_stylesheet};
 pub use tokens_sync::{plan_drift, read_token_source_files, token_source_for_files};
 
 /// The glyph data a `.fig` write stores for text it shaped (`derived-text/build.ts`).

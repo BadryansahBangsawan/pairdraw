@@ -396,6 +396,37 @@ pub fn read_design_system_stylesheet(
     Ok((bundle, issues))
 }
 
+/// `importStylesheet` (`commands/tokens.ts`): one stylesheet read, planned and applied, with the bound
+/// layers laid out. Answers with the import's result, whose `issues` are those of the reading.
+pub fn import_stylesheet(
+    editor: &mut crate::Editor,
+    graph: &mut Graph,
+    css: &str,
+    file: &str,
+) -> R<JsValue> {
+    let bundle = read_css_design_tokens(
+        graph,
+        css,
+        ReadOptions {
+            file: file.to_owned(),
+            profile: String::from_utf16_lossy(&graph.document_color_space.0),
+            resolve: std::collections::HashMap::new(),
+        },
+    )?;
+    let bundle = js_value::from_marker_json(&bundle.to_string())?;
+    let options = crate::e9::tokens::default_options(graph, &bundle)?;
+    let plan = crate::e9::tokens::plan_token_import(graph, &bundle, &options)?;
+    let (mut result, changed) = crate::e9::tokens::apply_token_import_changed(graph, &plan)?;
+    if !changed.is_empty() {
+        editor.reconcile_variable_layouts(graph, &crate::e7::Scope::Variables(changed))?;
+    }
+    if let JsValue::Object(result) = &mut result {
+        let issues = member(&bundle, "issues").cloned();
+        result.insert("issues", issues.unwrap_or(JsValue::Array(Vec::new())));
+    }
+    Ok(result)
+}
+
 /// `importDesignSystemFiles(graph, folder)`: every stylesheet read, planned and applied, with the
 /// bound layers laid out after each file whose values changed.
 pub fn import_design_system_files(

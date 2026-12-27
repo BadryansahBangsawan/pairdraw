@@ -132,8 +132,8 @@ with the fixes:
 - **Time zone.** The flows are recorded and run at +09:00, whatever the Mac's zone is.
 - **Files the CLI writes.** `fsx::write_file_atomic` follows a link and keeps the file's mode.
 - **What the Rust CLI lacks.** `analyze` as text, `lint --rule`, `design-memory`, parts of `check`,
-  `diff`, `tokens --project`, `import --tailwind`, Tailwind in `export html`, every command on the
-  running app, and 51 of the tools `tool list` names. No recorded case covers them, so the replay
+  `diff`, `import --tailwind`, Tailwind in `export html`, every command on the running app, and 51 of
+  the tools `tool list` names. No recorded case covers them, so the replay
   passes (809 of 809) without them.
 - **Known differences.** One text layer of the audit (`text-7.2`, at most 34 levels), the script tables of
   Thai, Devanagari, Arabic, Hebrew, Hangul and Han in `core-font-host/src/prepare.rs`, the wording of

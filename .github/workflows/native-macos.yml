@@ -16,7 +16,8 @@ permissions:
 
 concurrency:
   group: native-macos-${{ github.ref }}
-  cancel-in-progress: true
+  # A run takes hours for a few machines at a time: the one that runs is finished, and of those that wait the newest.
+  cancel-in-progress: false
 
 env:
   CARGO_TARGET_DIR: /Users/runner/t

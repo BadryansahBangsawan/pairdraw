@@ -69,6 +69,17 @@ pub struct Rect {
     pub height: f64,
 }
 
+/// The box a layer's resize and rotation handles sit on, in its own space.
+pub fn rect_of(node: &scene_graph::types::SceneNode) -> Rect {
+    let rect = scene_graph::text_path::selection_handle_rect(node);
+    Rect {
+        x: rect.x,
+        y: rect.y,
+        width: rect.width,
+        height: rect.height,
+    }
+}
+
 pub fn has_transform_handles(width: f64, height: f64) -> bool {
     width >= TRANSFORM_MIN_SIDE || height >= TRANSFORM_MIN_SIDE
 }

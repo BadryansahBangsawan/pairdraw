@@ -32,7 +32,6 @@ pub mod shadows;
 pub mod shapes;
 pub mod strokes;
 pub mod text;
-pub mod text_path;
 pub mod texture;
 pub mod visual_bounds;
 

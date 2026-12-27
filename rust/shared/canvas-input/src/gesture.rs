@@ -2045,12 +2045,7 @@ impl Gesture {
             let Some(local) = self.local_point(g, node, p.cx, p.cy) else {
                 continue;
             };
-            let rect = crate::handles::Rect {
-                x: 0.0,
-                y: 0.0,
-                width: n(&node.width),
-                height: n(&node.height),
-            };
+            let rect = crate::handles::rect_of(node);
             if let Some(TransformZone::Resize(handle)) = transform_zone_at(local, rect, zoom)
                 && !is_line_like(node)
             {
@@ -2078,12 +2073,7 @@ impl Gesture {
         }
         let zoom = editor.view.place.zoom;
         let local = self.local_point(g, node, p.cx, p.cy)?;
-        let rect = crate::handles::Rect {
-            x: 0.0,
-            y: 0.0,
-            width: n(&node.width),
-            height: n(&node.height),
-        };
+        let rect = crate::handles::rect_of(node);
         let Some(TransformZone::Rotate(corner)) = transform_zone_at(local, rect, zoom) else {
             return None;
         };

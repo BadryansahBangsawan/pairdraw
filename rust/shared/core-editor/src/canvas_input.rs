@@ -593,6 +593,17 @@ pub enum Zone {
     Rotate(&'static str),
 }
 
+/// `selectionHandleRect(node)`: the box a layer's handles sit on, in its own space.
+fn handle_rect(node: &SceneNode) -> Rect {
+    let rect = scene_graph::text_path::selection_handle_rect(node);
+    Rect {
+        x: rect.x,
+        y: rect.y,
+        width: rect.width,
+        height: rect.height,
+    }
+}
+
 /// `transformZoneAt(point, rect, zoom)` (`transform-zones.ts:121`), as `core-geometry-rs`
 /// ports it.
 pub fn transform_zone_at(point: (f64, f64), rect: Rect, zoom: f64) -> Option<Zone> {
@@ -1526,12 +1537,7 @@ impl CanvasInput {
             let Some(local) = self.to_local(g, &node, p.cx, p.cy) else {
                 continue;
             };
-            let rect = Rect {
-                x: 0.0,
-                y: 0.0,
-                width: n(&node.width),
-                height: n(&node.height),
-            };
+            let rect = handle_rect(&node);
             if let Some(Zone::Resize(handle)) = transform_zone_at(local, rect, zoom)
                 && !is_line_like(&node)
             {
@@ -1567,13 +1573,19 @@ impl CanvasInput {
         let projected_node = projected(&node, self.rotation_preview.as_ref());
         let origin = scene_graph::scene::coordinate::node_rotation_origin(&projected_node);
         let center = map_point(&world, origin.x, origin.y);
-        let (w, h) = (n(&node.width), n(&node.height));
-        let top = if is_line_like(&node) || !has_transform_handles(w * zoom, h * zoom) {
+        let rect = handle_rect(&node);
+        let top = if is_line_like(&node)
+            || !has_transform_handles(rect.width * zoom, rect.height * zoom)
+        {
             false
         } else {
             let direction = reflection_y(g, &node);
-            let x = w / 2.0;
-            let y = if direction < 0.0 { h } else { 0.0 };
+            let x = rect.x + rect.width / 2.0;
+            let y = if direction < 0.0 {
+                rect.y + rect.height
+            } else {
+                rect.y
+            };
             let handle = map_point(&world, x, y - direction * ROTATION_HANDLE_DISTANCE / zoom);
             let radius = HANDLE_HIT_RADIUS / zoom;
             let (dx, dy) = (p.cx - handle.0, p.cy - handle.1);
@@ -1581,19 +1593,7 @@ impl CanvasInput {
         };
         let corner = !top
             && self.to_local(g, &node, p.cx, p.cy).is_some_and(|local| {
-                matches!(
-                    transform_zone_at(
-                        local,
-                        Rect {
-                            x: 0.0,
-                            y: 0.0,
-                            width: w,
-                            height: h
-                        },
-                        zoom
-                    ),
-                    Some(Zone::Rotate(_))
-                )
+                matches!(transform_zone_at(local, rect, zoom), Some(Zone::Rotate(_)))
             });
         if !top && !corner {
             return Ok(false);
@@ -1624,12 +1624,7 @@ impl CanvasInput {
         editor.state.selected_ids.iter().find_map(|id| {
             let node = g.node(id)?;
             let local = self.to_local(g, node, p.cx, p.cy)?;
-            let rect = Rect {
-                x: 0.0,
-                y: 0.0,
-                width: n(&node.width),
-                height: n(&node.height),
-            };
+            let rect = handle_rect(node);
             presses_tiny_layer(local, rect, zoom).then(|| id.clone())
         })
     }

@@ -310,7 +310,7 @@ fn draw_text_path_selection(
     editing: bool,
     preview: Option<crate::RotationPreview<'_>>,
 ) {
-    let Some((box_, sampled, start_arc)) = crate::text_path::selection_path(node) else {
+    let Some((box_, sampled, start_arc)) = scene_graph::text_path::selection_path(node) else {
         draw_node_selection(state, canvas, node, graph, preview, None);
         return;
     };
@@ -356,12 +356,14 @@ fn draw_text_path_selection(
 
     // The path itself, sampled from the headless path metrics only for drawing.
     let steps = (sampled.length.ceil()).clamp(64.0, 1024.0) as usize;
-    let first = crate::text_path::point_at_arc(&sampled, 0.0);
+    let first = scene_graph::text_path::point_at_arc(&sampled, 0.0);
     let mut path = skia_safe::PathBuilder::new();
     path.move_to((first.x as f32, first.y as f32));
     for index in 1..=steps {
-        let point =
-            crate::text_path::point_at_arc(&sampled, sampled.length * index as f64 / steps as f64);
+        let point = scene_graph::text_path::point_at_arc(
+            &sampled,
+            sampled.length * index as f64 / steps as f64,
+        );
         path.line_to((point.x as f32, point.y as f32));
     }
     if sampled.closed {
@@ -387,7 +389,7 @@ fn draw_text_path_selection(
     }
 
     // Start-point marker where aligned text is laid out from.
-    let start = crate::text_path::point_at_arc(&sampled, start_arc);
+    let start = scene_graph::text_path::point_at_arc(&sampled, start_arc);
     draw_handle(state, canvas, start.x, start.y);
     canvas.restore();
 }

@@ -7,4 +7,5 @@ pub mod matrix;
 pub mod random;
 pub mod scene;
 pub mod text_paragraphs;
+pub mod text_path;
 pub mod types;

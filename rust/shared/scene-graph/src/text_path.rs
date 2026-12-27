@@ -2,7 +2,7 @@
 //! path text's lettering follows, sampled by arc length, and the box fitted to its glyph
 //! baselines.
 
-use scene_graph::types::{DerivedTextGlyph, Rect, SceneNode, TextPathData, Vector};
+use crate::types::{DerivedTextGlyph, Rect, SceneNode, TextPathData, Vector};
 
 /// A path segment as one cubic in the box's space.
 #[derive(Clone)]
@@ -338,10 +338,25 @@ pub fn selection_path(node: &SceneNode) -> Option<(Rect, SampledPath, f64)> {
     Some((box_, sampled, start))
 }
 
+/// `selectionHandleRect(node)` (`geometry/selection.ts:25`): the box the resize and rotation
+/// handles sit on, in the layer's own space. Text on a path has them around its lettering.
+pub fn selection_handle_rect(node: &SceneNode) -> Rect {
+    let side = |size: Option<&f64>| size.copied().unwrap_or(0.0);
+    selection_path(node).map_or_else(
+        || Rect {
+            x: 0.0,
+            y: 0.0,
+            width: side(node.width.value()),
+            height: side(node.height.value()),
+        },
+        |(rect, ..)| rect,
+    )
+}
+
 #[cfg(test)]
 mod tests {
     use super::{fit_text_path_box_to_glyphs, point_at_arc, sample_text_path, text_path_start_arc};
-    use scene_graph::types::{
+    use crate::types::{
         DerivedTextGlyph, Field, Rect, TextPathData, Vector, VectorNetwork, VectorSegment,
         VectorVertex,
     };

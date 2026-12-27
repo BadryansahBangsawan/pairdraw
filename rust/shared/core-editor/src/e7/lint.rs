@@ -862,6 +862,18 @@ struct Run<'g> {
     design: Option<design::Rules>,
     /// Each layer's design memory violations, found once per run.
     violations: HashMap<JsString, std::rc::Rc<Vec<design::Violation>>>,
+    /// The children of each layer that was asked for them: every text of a parent asks again.
+    listed: HashMap<usize, std::rc::Rc<[usize]>>,
+    /// Of those, the ones that can stand behind a text.
+    painters: HashMap<usize, std::rc::Rc<[Painter]>>,
+}
+
+/// A child that shows something a text above it can stand on.
+struct Painter {
+    /// Its place among all children of its parent.
+    place: usize,
+    node: usize,
+    corners: [Pt; 4],
 }
 
 type Rule = fn(&mut Run<'_>, usize, &Check, &str) -> R<()>;
@@ -880,11 +892,45 @@ impl Run<'_> {
     }
 
     /// `context.getChildren(node)`.
-    fn children(&mut self, node: usize) -> Vec<usize> {
+    fn children(&mut self, node: usize) -> std::rc::Rc<[usize]> {
+        if let Some(found) = self.listed.get(&node) {
+            return found.clone();
+        }
         let ids = self.arena[node].child_ids.clone();
-        ids.iter()
+        let found: std::rc::Rc<[usize]> = ids
+            .iter()
             .filter_map(|id| self.node_for(id, Some(node)))
-            .collect()
+            .collect();
+        self.listed.insert(node, found.clone());
+        found
+    }
+
+    /// The children of `node` that show something a text above them can stand on.
+    fn painters(&mut self, node: usize) -> std::rc::Rc<[Painter]> {
+        if let Some(found) = self.painters.get(&node) {
+            return found.clone();
+        }
+        let found: std::rc::Rc<[Painter]> = self
+            .children(node)
+            .iter()
+            .copied()
+            .enumerate()
+            .filter(|(_, layer)| {
+                let n = &self.arena[*layer];
+                n.visible
+                    && (n.opacity > 0.0 || n.opacity.is_nan())
+                    && n.kind != "TEXT"
+                    && (!n.child_ids.is_empty()
+                        || n.fills.iter().any(|p| p.visible && p.opacity > 0.0))
+            })
+            .map(|(place, layer)| Painter {
+                place,
+                node: layer,
+                corners: box_corners(&self.arena[layer]),
+            })
+            .collect();
+        self.painters.insert(node, found.clone());
+        found
     }
 
     fn parent(&self, node: usize) -> Option<usize> {
@@ -1964,12 +2010,12 @@ fn intersect(p1: Pt, p2: Pt, p3: Pt, p4: Pt) -> Pt {
 }
 
 /// `clipHalfPlane(polygon, a, b, wantPositive)` (clipping.ts:24).
-fn clip_half_plane(polygon: &[Pt], a: Pt, b: Pt, want_positive: bool) -> Vec<Pt> {
+fn clip_half_plane(polygon: &[Pt], a: Pt, b: Pt, want_positive: bool, out: &mut Vec<Pt>) {
     let inside = |p: Pt| {
         let c = cross(a, b, p);
         if want_positive { c >= 0.0 } else { c <= 0.0 }
     };
-    let mut out = Vec::new();
+    out.clear();
     for (i, &curr) in polygon.iter().enumerate() {
         let prev = polygon[if i == 0 { polygon.len() - 1 } else { i - 1 }];
         let (curr_in, prev_in) = (inside(curr), inside(prev));
@@ -1982,7 +2028,6 @@ fn clip_half_plane(polygon: &[Pt], a: Pt, b: Pt, want_positive: bool) -> Vec<Pt>
             out.push(intersect(prev, curr, a, b));
         }
     }
-    out
 }
 
 /// `clipPolygon(subject, clipCorners)` (clipping.ts:60).
@@ -1997,13 +2042,17 @@ fn clip_polygon(subject: &[Pt], corners: &[Pt]) -> Option<Vec<Pt>> {
         cy += c.1;
     }
     let centre = (cx / n, cy / n);
-    let mut polygon = subject.to_vec();
+    // A half plane adds one corner to a convex shape at most.
+    let most = subject.len() + corners.len();
+    let (mut polygon, mut next) = (Vec::with_capacity(most), Vec::with_capacity(most));
+    polygon.extend_from_slice(subject);
     for (i, &a) in corners.iter().enumerate() {
         if polygon.is_empty() {
             return None;
         }
         let b = corners[(i + 1) % corners.len()];
-        polygon = clip_half_plane(&polygon, a, b, cross(a, b, centre) >= 0.0);
+        clip_half_plane(&polygon, a, b, cross(a, b, centre) >= 0.0, &mut next);
+        std::mem::swap(&mut polygon, &mut next);
     }
     (!polygon.is_empty()).then_some(polygon)
 }
@@ -2019,21 +2068,18 @@ fn area(polygon: &[Pt]) -> f64 {
 }
 
 /// `boxCorners(node)` (color-contrast.ts:48).
-fn box_corners(n: &Node) -> Vec<Pt> {
+fn box_corners(n: &Node) -> [Pt; 4] {
     let (hw, hh) = (n.width / 2.0, n.height / 2.0);
-    rotated_corners(n.x + hw, n.y + hh, hw, hh, n.rotation).to_vec()
+    rotated_corners(n.x + hw, n.y + hh, hw, hh, n.rotation)
 }
 
 /// `toParentSpace(points, container)` (color-contrast.ts:61).
-fn to_parent_space(points: &[Pt], c: &Node) -> Vec<Pt> {
+fn to_parent_space(points: [Pt; 4], c: &Node) -> [Pt; 4] {
     let rad = deg_to_rad(c.rotation);
-    points
-        .iter()
-        .map(|p| {
-            let turned = rotate_point(p.0, p.1, c.width / 2.0, c.height / 2.0, rad);
-            (turned.0 + c.x, turned.1 + c.y)
-        })
-        .collect()
+    points.map(|p| {
+        let turned = rotate_point(p.0, p.1, c.width / 2.0, c.height / 2.0, rad);
+        (turned.0 + c.x, turned.1 + c.y)
+    })
 }
 
 #[derive(PartialEq)]
@@ -2044,8 +2090,8 @@ enum Cover {
 }
 
 /// `coverage(text, layer)` (color-contrast.ts:79).
-fn coverage(text: &[Pt], layer: &Node) -> Cover {
-    let covered = area(&clip_polygon(text, &box_corners(layer)).unwrap_or_default());
+fn coverage(text: &[Pt], layer: &[Pt]) -> Cover {
+    let covered = area(&clip_polygon(text, layer).unwrap_or_default());
     if covered <= 0.0 {
         return Cover::None;
     }
@@ -2120,24 +2166,16 @@ fn fade(layer: &Px, opacity: f64) -> Px {
 /// `paintedUnder(parent, branch, text, context)` (color-contrast.ts:166).
 fn painted_under(run: &mut Run<'_>, parent: usize, branch: usize, text: &[Pt]) -> R<Option<Px>> {
     let siblings = run.children(parent);
-    let index = siblings
-        .iter()
-        .position(|s| run.arena[*s].id == run.arena[branch].id)
-        .unwrap_or(0);
+    let index = siblings.iter().position(|s| *s == branch).unwrap_or(0);
+    let painters = run.painters(parent);
+    let below = painters.partition_point(|painter| painter.place < index);
     let mut under = CLEAR;
-    for &layer in siblings[..index].iter().rev() {
+    for painter in painters[..below].iter().rev() {
         if under[3] >= 1.0 {
             return Ok(Some(under));
         }
-        let n = &run.arena[layer];
-        if !n.visible || n.opacity <= 0.0 || n.kind == "TEXT" {
-            continue;
-        }
-        let paints = n.fills.iter().any(|p| p.visible && p.opacity > 0.0);
-        if !paints && n.child_ids.is_empty() {
-            continue;
-        }
-        let covers = coverage(text, n);
+        let n = &run.arena[painter.node];
+        let covers = coverage(text, &painter.corners);
         if covers == Cover::None {
             continue;
         }
@@ -2181,7 +2219,7 @@ fn render(run: &mut Run<'_>, node: usize, text_paint: Px) -> R<Option<(Px, Px)>>
             text = over(&text, &under);
             backdrop = over(&backdrop, &under);
         }
-        quad = to_parent_space(&quad, &run.arena[parent]);
+        quad = to_parent_space(quad, &run.arena[parent]);
         branch = parent;
     }
 }
@@ -2515,6 +2553,8 @@ pub fn lint(g: &Graph, options: &LintOptions) -> R<String> {
         lookups: HashMap::new(),
         design,
         violations: HashMap::new(),
+        listed: HashMap::new(),
+        painters: HashMap::new(),
     };
     let roots: Vec<JsString> = if options.root_ids.is_empty() {
         g.get_pages(false)

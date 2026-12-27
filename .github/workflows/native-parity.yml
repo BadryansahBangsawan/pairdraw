@@ -37,8 +37,6 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
-      - uses: oven-sh/setup-bun@v2
-
       - run: rustup show active-toolchain || rustup toolchain install
         working-directory: rust
 
@@ -51,7 +49,7 @@ jobs:
             ls "$crate"/cases.jsonl* > /dev/null 2>&1 || { echo "$crate: no recordings"; continue; }
             at=$((at + 1))
             [ $((at % PARTS + 1)) -eq ${{ matrix.part }} ] || continue
-            if bun rust/parity/replay/replay.mjs "$crate" > said.log 2>&1; then
+            if node rust/parity/replay/replay.mjs "$crate" > said.log 2>&1; then
               tail -1 said.log
             else
               failed=$((failed + 1))

@@ -3,6 +3,15 @@
 Read `MAP.md` first. This file says where the last session stopped; the next session starts at
 "Next steps" (RESUME HERE).
 
+## State on 2026-12-27 (all work moves to the cloud session)
+
+What is left before 1.0.0, in order, is in `docs/specs/native-remaining.md`; the owner's list for trying the app is in
+`docs/specs/native-hand-check.md`. The Mac no longer builds the app: rustc takes 21.5 GB for `pairdraw-desktop-ui`.
+
+**Updates.** `shared/app-update` finds, proves and installs a version; `desktop/src/shell/update.rs` holds the one update
+of the process and its card, `desktop/src/update_menu.rs` the entry in the macOS application menu. A build looks for
+updates only when `PAIRDRAW_UPDATE_ENDPOINT` and `PAIRDRAW_UPDATE_PUBLIC_KEY` were set while compiling.
+
 ## State on 2026-12-26 (the app redesigned, waiting for the owner's hand check)
 
 Drawings and checklists: `docs/specs/pairdraw-redesign.md` (ADR-068). What the older sections say
@@ -209,7 +218,7 @@ with the fixes:
   - An app to double-click: `rust/desktop/packaging/macos/bundle.sh <built program> <folder>` makes
     "Pairdraw Native.app" (own identifier, ad-hoc signature, offered by Finder for `.fig`,
     `.jam` and `.pen`). It needs `bun run generate:icons --target desktop` once. Build the program with `PAIRDRAW_DATA_ID=engineer.badry.pairdraw.native`, so it never
-    opens the installed app's data. Not a release: no Developer ID, no notarization, no updater.
+    opens the installed app's data. `bundle.sh` refuses a build without that id. Not a release: no Developer ID, no notarization.
   - `core-editor-*` and `canvas-input-rs` gates in a worktree need the `node_modules` links of the
     root and of each `packages/*`, `parity/node-tools.sh` and `TSX_TSCONFIG_PATH`. `canvas-input-rs`
     also takes `--import=$PWD/rust/parity/canvas-input/loader.mjs`; record it with `--count 0

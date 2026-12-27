@@ -157,8 +157,84 @@ The reduced-motion check answers yes with GTK's animations off and no with them 
 
 ## 4. Windows
 
-Open. Code is written but has not been compiled in the app or run yet.
+Done, except for four flows and the six pictures of milestone 1, which need a decision. There is no Windows computer
+behind this work: everything ran on GitHub's `windows-latest` (Windows Server, no graphics card), through
+`.github/workflows/native-windows.yml`, which a push to `native/linux-windows` starts. A push that touches only `docs/`
+does not.
+
+| Check | Result |
+|---|---|
+| `cargo clippy --locked --all-targets -- -D warnings`, all four workspaces | passes |
+| `cargo test --release --locked` in `rust/app` | 9 of 9 pass |
+| The same in `rust/mcp` | 138 pass, 2 fail, both on the six pictures below |
+| The same in `rust/desktop` | 279 pass, none fails; 3 have always been marked to be ignored |
+| Window check, canvas on the graphics card | `CHECK ok`, Direct3D 12, no copy |
+| Window check, `PAIRDRAW_CANVAS=cpu` | `CHECK ok`, canvas on the processor, copied |
+| The flow player over all 53 flows | 49 pass, `core/F06`, `core/F19`, `core/F24` and `menu/M06` fail |
+
+There are fewer tests than on Linux because some have always been for Unix alone (file permissions, a shell script in
+place of npm). None was skipped or loosened for Windows. The desktop crate and the interface were compiled without
+optimization, as on Linux. The workflow turns the system's animations on first: Windows Server has them off, the app
+follows that, and some tests watch things move.
+
+### For the owner to decide
+
+- **`core/F06` and `menu/M06`** differ as on Linux. The rocket is Windows' own emoji: up to 245 off, in 518 pixels
+  within a box of 28×28. Ctrl+Alt+V pastes properties instead of distributing.
+- **`core/F19`: the name of the default font.** A page that names no font gets `Times New Roman`; the recording has
+  `-webkit-standard`. That is Safari's name for it, and WebView2 is Chromium. Two lines of `doc-3` differ.
+- **`core/F24`: zoom with the wheel.** `canvas-7` is up to 28 off, in 794,744 pixels, because it is zoomed differently.
+  The web app has a rule of its own for a notch of the wheel on Windows, the Rust code follows it, and the recording was
+  made on a Mac.
+- **Six pictures of `circle-text.fig` as JPEG or WebP**, the same six as on Linux. `rand_5` is up to 7 off, the others 3;
+  the limit is 2.
+
+### What was seen in the window
+
+The workflow opens a document, presses keys through the system and puts pictures of the screen into its log. They show
+the title bar, the menu bar with all menus, the drawing, the palette (Ctrl+K) and Settings (Ctrl+,). Shortcuts read
+`Ctrl+Shift+K`.
+
+### What had to change
+
+- **Links.** An address with `&` went through `cmd`, which cut it there and would have run the rest as a command.
+- **Names of files.** Tabs and recent files showed the whole path, and a folder was said to lack rights.
+- **The wheel.** One notch was not taken for a notch, so it zoomed and panned as a touchpad would.
+- **Time.** Every local time was UTC, in an exported PDF too, as Windows has no zone files. Its own ICU answers now.
+- **npm** was called with its arguments twice.
+- **The MCP server** listens on TCP alone, as Windows has no Unix sockets here.
+- **Test programs** crashed on their way out, 20 of 60 runs of `services`, after their tests had passed. They now end as
+  the app does, and none of 68 runs crashed since.
+
+### Only a person with a Windows computer can check
+
+- Speed and smoothness on a real graphics card, and sharpness at 125 % and 150 %.
+- Typing with an input method, and AltGr on keyboards that have it.
+- The feel of a mouse wheel and of a precision touchpad, and pinching.
+- Dragging files from Explorer, the file dialogs, the Recycle Bin and "Show in folder". They compile, and no test there
+  moves the mouse in the real system.
+- The built-in browser in its own window, and a real key in the Windows credential store.
 
 ## 5. Downloads
 
-Open.
+Done. Each run of the workflow leaves two files on its page (GitHub, Actions, "Native app on Windows", Artifacts). They
+stay for 30 days, need a GitHub login, and nothing is released or signed.
+
+| Artifact | Holds | Size | Proof |
+|---|---|---|---|
+| `pairdraw-native-linux` | a `.deb` | 51 MB | installed with `apt` on clean Ubuntu 24.04 and 26.04 machines, window check `CHECK ok`, Vulkan on both |
+| `pairdraw-native-windows` | a `.zip`, no installer | 79 MB | unpacked and started with only Windows on the `PATH`, `CHECK ok`, Direct3D 12 |
+
+Both are optimized builds. The Linux one takes about 40 minutes and the Windows one up to an hour.
+GitHub once lost the Linux machine during that build ("The hosted runner lost communication with the server"); the job
+then has to be started again from the page of the run.
+
+- **Linux.** The package needs the C library of Ubuntu 24.04 or newer, so it is built there and not on
+  `ubuntu-latest`, which is 26.04. It opens `.fig`, `.jam` and `.pen` from the file manager. On a machine with another
+  package system it cannot be installed.
+- **Vulkan 1.4.** The first package drew on the processor on Ubuntu 26.04, without an error in sight: Skia was told the
+  system's version while the window opens 1.3. The workflow now fails when the canvas is not on Vulkan.
+- **Windows.** The `.zip` brings Microsoft's C++ runtime. It adds no start menu entry and opens no files by double-click.
+  The built-in browser and page import need WebView2, which Windows 11 has.
+- **Not signed.** SmartScreen will warn at the first start ("More info", "Run anyway"). Only a person can see that, and
+  how the icon looks in Explorer and in the taskbar.

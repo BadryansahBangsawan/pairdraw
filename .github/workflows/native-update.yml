@@ -75,8 +75,11 @@ jobs:
           Test-Update "$setup\Pairdraw.exe" "$releases\Pairdraw_0.22.5_x64-setup.exe" nsis
           Start-Process "$setup\uninstall.exe" '/S' -Wait
           Start-Sleep 5
+          # The MSI goes where the last installer of this person put the app, whatever folder it is given.
+          Remove-Item HKCU:\Software\badry\Pairdraw -Recurse -ErrorAction SilentlyContinue
           $msi = "$env:RUNNER_TEMP\msi"
-          Start-Process msiexec "/i $releases\Pairdraw_0.22.4_x64_en-US.msi /quiet INSTALLDIR=$msi" -Wait
+          $done = Start-Process msiexec "/i $releases\Pairdraw_0.22.4_x64_en-US.msi /quiet INSTALLDIR=$msi" -Wait -PassThru
+          if ($done.ExitCode) { throw "The MSI of 0.22.4 ended with $($done.ExitCode)" }
           Test-Update "$msi\Pairdraw.exe" "$releases\Pairdraw_0.22.5_x64_en-US.msi" msi
 
       - name: Replace an installed Debian package

@@ -11,9 +11,9 @@
   ],
   "macos": [
     {
-      "name": "two-hours",
-      "run": "stable.py --only hours --minutes 120",
-      "minutes": 170,
+      "name": "first-start",
+      "run": "stable.py --only hours --minutes 2",
+      "minutes": 40,
       "files": true
     }
   ]

@@ -234,12 +234,25 @@ class App:
         if not (WINDOWS or MAC):
             return
         try:
+            print(f"-- on the screen: {self.on_screen()}", flush=True)
             for turn in range(3 if WINDOWS else 1):
                 said = self.desk.stacks(self.process.pid)
-                print(f"-- what its threads do, {turn + 1}\n{said[:24000]}\n--", file=sys.stderr, flush=True)
+                print(f"-- what its threads do, {turn + 1}\n{said[:24000]}\n--", flush=True)
                 time.sleep(1)
         except Exception as error:  # It only explains a failure that is reported anyway.
-            print(f"-- its threads could not be read: {error!r}", file=sys.stderr, flush=True)
+            print(f"-- its threads could not be read: {error!r}", flush=True)
+
+    def on_screen(self):
+        """Whether the window shows anything: its colours, and what the recording and the system say."""
+        from PIL import Image
+
+        with tempfile.TemporaryDirectory() as folder:
+            self.desk.shot(Path(folder) / "now.png")
+            x, y, w, h = map(int, self.desk.box(self.window))
+            with Image.open(Path(folder) / "now.png") as shown:
+                colours = shown.convert("RGB").crop((x, y, x + w, y + h)).getcolors(1 << 24)
+        most = sorted(colours, reverse=True)[:4]
+        return f"{len(colours)} colours in {w} x {h}, most of them {most}; {self.desk.monitor_says()}"
 
     def only_blinks(self):
         frames = list(self.desk.frames)[-4:]

@@ -63,7 +63,9 @@ class Frames(NSObject, protocols=[objc.protocolNamed("SCStreamOutput")]):
     def stream_didOutputSampleBuffer_ofType_(self, _stream, sample, _kind):
         try:
             for about in CoreMedia.CMSampleBufferGetSampleAttachmentsArray(sample, False) or ():
-                if about.get(ScreenCaptureKit.SCStreamFrameInfoStatus) != ScreenCaptureKit.SCFrameStatusComplete:
+                status = about.get(ScreenCaptureKit.SCStreamFrameInfoStatus)
+                self.told[status] = self.told.get(status, 0) + 1
+                if status != ScreenCaptureKit.SCFrameStatusComplete:
                     continue
                 at = self.clock(about[ScreenCaptureKit.SCStreamFrameInfoDisplayTime])
                 if not self.seen or at - self.seen[-1] > 0.003:
@@ -142,7 +144,7 @@ class Desk:
 
     def record(self, choice, how):
         self.output = Frames.alloc().init()
-        self.output.seen, self.output.wrong, self.output.clock = [], [], system_clock()
+        self.output.seen, self.output.wrong, self.output.told, self.output.clock = [], [], {}, system_clock()
         self.stream = ScreenCaptureKit.SCStream.alloc().initWithFilter_configuration_delegate_(choice, how, None)
         added, error = self.stream.addStreamOutput_type_sampleHandlerQueue_error_(
             self.output, ScreenCaptureKit.SCStreamOutputTypeScreen, None, None
@@ -152,7 +154,13 @@ class Desk:
         answered(self.stream.startCaptureWithCompletionHandler_, "recording the window")
 
     def monitor_says(self):
-        return "; ".join(self.output.wrong[:3]) or "the recording said nothing"
+        which = Quartz.kCGWindowListOptionOnScreenOnly | Quartz.kCGWindowListExcludeDesktopElements
+        windows = [
+            f"{one['kCGWindowOwnerName']} (layer {one['kCGWindowLayer']}, {one['kCGWindowBounds']['Width']:.0f} wide)"
+            for one in Quartz.CGWindowListCopyWindowInfo(which, Quartz.kCGNullWindowID) or ()
+        ]
+        wrong = "; ".join(self.output.wrong[:3])
+        return f"recorded {self.output.told} {wrong}; from the front: {', '.join(windows)}"
 
     def stacks(self, pid):
         """What a program's threads did for two seconds."""

@@ -224,7 +224,9 @@ class App:
             if last and (blinks or now - last >= still) and rests:
                 return last
             time.sleep(0.01)
-        raise Lost(f"the app was busy for {limit} s")
+        share = 100 * (used[-1][1] - used[0][1]) / max(1e-3, used[-1][0] - used[0][0])
+        ago = f"{now - last:.1f} s ago" if last else "never"
+        raise Lost(f"the app was busy for {limit} s: {share:.0f} % of a core, last picture {ago}")
 
     def only_blinks(self):
         frames = list(self.desk.frames)[-4:]

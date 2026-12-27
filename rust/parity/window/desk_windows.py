@@ -119,7 +119,9 @@ class Desk:
 
         def read():
             column = None
+            self.lines = 0
             for line in self.monitor.stdout:
+                self.lines += 1
                 cells = line.strip().split(",")
                 if column is None:
                     times = [index for index, name in enumerate(cells) if "QPC" in name]
@@ -136,6 +138,12 @@ class Desk:
 
         threading.Thread(target=read, daemon=True).start()
         self.frames.append(time.perf_counter())
+
+    def monitor_says(self):
+        """What became of PresentMon, for a check that saw no pictures."""
+        self.errors.seek(0)
+        said = self.errors.read().decode(errors="replace").strip()
+        return f"PresentMon: ended with {self.monitor.poll()}, {self.lines} lines, said {said[-600:]!r}"
 
     def last_change(self):
         return self.frames[-1] if self.frames else None

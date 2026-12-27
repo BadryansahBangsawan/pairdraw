@@ -51,6 +51,12 @@ def dialog(app):
     return None
 
 
+def walked(control):
+    import uiautomation
+
+    return uiautomation.WalkControl(control, maxDepth=6)
+
+
 def answer(app, path, button="1"):
     """Types a path into the dialog's name field and presses its button."""
     shown = until(lambda: dialog(app))
@@ -58,8 +64,12 @@ def answer(app, path, button="1"):
         raise Lost("no dialog came")
     name = shown.EditControl(searchDepth=12, AutomationId="1001" if button == "save" else "1148")
     title = shown.Name
-    if not name.Exists(3):
+    if not name.Exists(5):
         name = shown.EditControl(searchDepth=12)
+    if not name.Exists(5):
+        app.desk.shot(SAID / "dialog-without-a-name.png")
+        parts = [f"{c.ControlTypeName} {c.Name!r} {c.AutomationId}" for c, _ in walked(shown)]
+        raise Lost(f"no field for the name in {title!r}: {parts[:40]}")
     name.SetFocus()
     app.desk.key("ctrl+a")
     app.desk.type(str(path))
@@ -85,7 +95,7 @@ def dialogs(program):
             title = answer(app, target, "save")
             saved = until(lambda: target.exists() and target.stat().st_size > 0)
             check(f"save as .{ending} through the dialog ({title})", saved, sorted(p.name for p in folder.iterdir()))
-            app.quiet(0.6)
+            app.quiet(1.5)
         # A second time the system asks before it writes over the file, and "No" leaves it.
         target = folder / "kept as é 文 pen.pen"
         before = target.read_bytes() if target.exists() else b""
@@ -144,6 +154,7 @@ def home(program):
         app.desk.shot(SAID / "home.png")
         home_menu(app, file.name, "Show in folder")
         shown = until(lambda: explorer_window(folder), 25)
+        shown = until(lambda: (lambda now: now if now and now[1] else None)(explorer_window(folder)), 10) or shown
         app.desk.shot(SAID / "shown-in-folder.png")
         check("Show in folder opens the folder", shown, folder)
         check("Show in folder selects the file", shown and "kept, once" in shown[1], shown)

@@ -11,10 +11,6 @@ permissions:
   contents: read
   actions: read
 
-concurrency:
-  group: native-window-${{ github.ref }}
-  cancel-in-progress: true
-
 defaults:
   run:
     shell: bash

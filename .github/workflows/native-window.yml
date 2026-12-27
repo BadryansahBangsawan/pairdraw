@@ -2,6 +2,8 @@ name: Native app in its window
 
 # The packages of the newest run of native-windows.yml that has both, installed on machines that built nothing and
 # driven through their real windows (rust/parity/window). `plan.json` there says what runs, and can name another run.
+# A check for Linux with `"web": "--runs 5"` measures the web app 0.22.5 afterwards on the same machine, with these
+# arguments for `web.mjs`; it needs `"files": true` as `measure.py` does.
 on:
   push:
     branches: [native/linux-windows]
@@ -100,6 +102,37 @@ jobs:
         env:
           PROGRAM: /usr/bin/pairdraw-native
           SAID: ${{ runner.temp }}/said
+
+      - if: ${{ !cancelled() && matrix.check.web }}
+        uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.4.2
+          no-cache: true
+
+      - name: Build the web app 0.22.5
+        id: web
+        if: ${{ !cancelled() && matrix.check.web }}
+        run: |
+          git fetch -q --depth 1 origin a5c2c8800767cf43300924de31e143abb833efca
+          GIT_LFS_SKIP_SMUDGE=1 git worktree add -q "$RUNNER_TEMP/web" FETCH_HEAD
+          cd "$RUNNER_TEMP/web"
+          bun install --frozen-lockfile > /tmp/web.log 2>&1 && bun run build:packages >> /tmp/web.log 2>&1 \
+            && bunx vite build >> /tmp/web.log 2>&1 || { tail -40 /tmp/web.log; exit 1; }
+          npm install -s --prefix "$RUNNER_TEMP/driver" playwright@1.63.0
+          sudo apt-get install -qy libegl1 libgl1 libgl1-mesa-dri > /dev/null
+          google-chrome --version
+
+      - name: ${{ matrix.check.name }}, the web app 0.22.5
+        if: ${{ !cancelled() && steps.web.outcome == 'success' }}
+        working-directory: rust/parity/window
+        run: |
+          xvfb-run -a -s '-screen 0 1600x1000x24' node web.mjs ${{ matrix.check.web }} \
+            2>> "$RUNNER_TEMP/said/errors.txt" | tee "$RUNNER_TEMP/said/said-web.txt"
+        env:
+          CHANNEL: chrome
+          NODE_PATH: ${{ runner.temp }}/driver/node_modules
+          SAID: ${{ runner.temp }}/said
+          WEB: ${{ runner.temp }}/web/dist
 
       - if: ${{ !cancelled() }}
         run: tail -30 "$RUNNER_TEMP/said/errors.txt"

@@ -70,6 +70,11 @@ pub trait Webview {
     ) -> Result<Box<dyn FnOnce()>, String>;
     /// Schedules `on_time` after `ms` milliseconds; returns the clear function.
     fn schedule(&self, ms: f64, on_time: Box<dyn FnOnce() + 'static>) -> Box<dyn FnOnce()>;
+    /// Whether the window has stopped loading, where it can say. A page that fails to load sends no
+    /// event of its own.
+    fn at_rest(&self) -> Option<bool> {
+        None
+    }
     /// Delivers any queued window events to their subscribers. A webview whose events arrive on
     /// its own loop overrides this; the parity fake delivers events synchronously.
     fn pump(&self) {}

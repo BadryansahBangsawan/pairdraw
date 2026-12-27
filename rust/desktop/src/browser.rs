@@ -10,11 +10,11 @@
 #[cfg(not(target_os = "macos"))]
 mod portable;
 
-use std::cell::RefCell;
+use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 use app_browser::browser_node::PluginDataEntry as AppPluginDataEntry;
 use app_browser::editor::{BrowserEditor, ImageNodeProps, NodePatch as AppNodePatch, NodeSnapshot};
@@ -22,7 +22,7 @@ use app_browser::node::command::{create_browser_node, refresh_browser_node};
 use app_browser::node::failure::browser_node_failure_heading;
 use app_browser::node::session::BrowserNodeOutcome;
 use app_browser::shot::{BrowserCanvas, BrowserImageFile};
-use app_browser::state::{BrowserSessionState, mark_closed, mark_page_loaded};
+use app_browser::state::{BrowserSessionState, mark_closed, mark_load_failed, mark_page_loaded};
 use app_browser::webview::{Webview, WebviewChannel};
 use app_editor_extras::place::files::PlacedFile;
 use pairdraw_mcp_host::{BrowserApp, BrowserReply, run_window_command};
@@ -341,7 +341,13 @@ pub struct BrowserHub {
     subscribers_installed: RefCell<bool>,
     page_stop: RefCell<Option<Box<dyn FnOnce()>>>,
     closed_stop: RefCell<Option<Box<dyn FnOnce()>>>,
+    /// Since when the window rests though its page has not arrived.
+    at_rest_since: Cell<Option<Instant>>,
+    load_failed: Cell<bool>,
 }
+
+/// A load that starts leaves the window at rest for a moment.
+const REST_BEFORE_FAILURE: Duration = Duration::from_millis(900);
 
 impl Default for BrowserHub {
     fn default() -> Self {
@@ -359,6 +365,8 @@ impl BrowserHub {
             subscribers_installed: RefCell::new(false),
             page_stop: RefCell::new(None),
             closed_stop: RefCell::new(None),
+            at_rest_since: Cell::new(None),
+            load_failed: Cell::new(false),
         }
     }
 
@@ -456,6 +464,31 @@ impl BrowserHub {
                 Self::apply_event(&mut st, channel, &payload);
             }
         }
+        self.notice_failed_load();
+    }
+
+    /// The window rests and the page never came: the load failed.
+    fn notice_failed_load(&self) {
+        let rests = self.state.try_borrow().is_ok_and(|state| state.loading)
+            && self.webview.borrow().at_rest() == Some(true);
+        if !rests {
+            self.at_rest_since.set(None);
+            return;
+        }
+        let since = self.at_rest_since.get().unwrap_or_else(Instant::now);
+        self.at_rest_since.set(Some(since));
+        if since.elapsed() >= REST_BEFORE_FAILURE
+            && let Ok(mut state) = self.state.try_borrow_mut()
+        {
+            mark_load_failed(&mut state);
+            self.at_rest_since.set(None);
+            self.load_failed.set(true);
+        }
+    }
+
+    /// Whether a load failed since this was asked last.
+    pub fn take_load_failed(&self) -> bool {
+        self.load_failed.take()
     }
 
     /// Closes the browser window if open and clears session state.
@@ -1730,6 +1763,14 @@ mod macos {
             })
         }
 
+        fn at_rest(&self) -> Option<bool> {
+            let inner = self.inner.borrow();
+            let page: Retained<WKWebView> =
+                Retained::into_super(inner.instance.as_ref()?.webview.webview());
+            // SAFETY: read on the main thread, where the window lives.
+            Some(!unsafe { page.isLoading() })
+        }
+
         fn pump(&self) {
             pump_run_loop();
             self.ensure_sync_bounds();
@@ -1793,6 +1834,86 @@ mod macos {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use app_browser::webview::ScriptRequest;
+
+    /// A window that takes every address and says no more than whether it rests.
+    struct SilentWebview(Cell<bool>);
+
+    impl Webview for SilentWebview {
+        fn open(&self, _url: &str) -> Result<(), String> {
+            Ok(())
+        }
+        fn navigate(&self, _url: &str) -> Result<(), String> {
+            Ok(())
+        }
+        fn back(&self) -> Result<(), String> {
+            Ok(())
+        }
+        fn forward(&self) -> Result<(), String> {
+            Ok(())
+        }
+        fn reload(&self) -> Result<(), String> {
+            Ok(())
+        }
+        fn set_zoom(&self, _percent: f64) -> Result<(), String> {
+            Ok(())
+        }
+        fn set_device(&self, _width: f64, _height: f64) -> Result<(), String> {
+            Ok(())
+        }
+        fn close(&self) -> Result<(), String> {
+            Ok(())
+        }
+        fn evaluate(&self, _request: &ScriptRequest) -> Result<Value, String> {
+            Ok(Value::Null)
+        }
+        fn screenshot(&self, _kind: &str) -> Result<Value, String> {
+            Ok(Value::Null)
+        }
+        fn listen(
+            &self,
+            _channel: WebviewChannel,
+            _handler: Box<dyn FnMut(Value) + 'static>,
+        ) -> Result<Box<dyn FnOnce()>, String> {
+            Ok(Box::new(|| {}))
+        }
+        fn schedule(&self, _ms: f64, _on_time: Box<dyn FnOnce() + 'static>) -> Box<dyn FnOnce()> {
+            Box::new(|| {})
+        }
+        fn at_rest(&self) -> Option<bool> {
+            Some(self.0.get())
+        }
+    }
+
+    #[test]
+    fn a_window_that_rests_without_its_page_failed_to_load_it() {
+        let hub = BrowserHub::new();
+        let window = Rc::new(SilentWebview(Cell::new(false)));
+        hub.set_webview(window.clone());
+        app_browser::state::mark_navigating(&mut hub.state.borrow_mut(), "https://example.com/");
+        let pass_and_pump = || {
+            hub.pump();
+            if let Some(since) = hub.at_rest_since.get() {
+                hub.at_rest_since
+                    .set(since.checked_sub(REST_BEFORE_FAILURE));
+            }
+            hub.pump();
+        };
+        pass_and_pump();
+        assert!(hub.state.borrow().loading, "still on its way");
+        window.0.set(true);
+        hub.pump();
+        assert!(hub.state.borrow().loading, "it may only be starting");
+        pass_and_pump();
+        assert!(!hub.state.borrow().loading);
+        assert_eq!(
+            hub.state.borrow().url.as_deref(),
+            Some("https://example.com/")
+        );
+        assert!(hub.take_load_failed());
+        pass_and_pump();
+        assert!(!hub.take_load_failed(), "said once");
+    }
 
     #[test]
     fn url_policy_matches_desktop_browser() {

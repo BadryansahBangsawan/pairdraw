@@ -299,7 +299,17 @@ impl Shell {
         let before = self.browser.state.borrow().clone();
         self.browser.pump();
         let after = self.browser.state.borrow().clone();
-        if before != after {
+        if self.browser.take_load_failed() {
+            self.set_browser_notice(
+                2,
+                tr(
+                    "browser",
+                    "snapshotLoadTimeout",
+                    "The page did not finish loading.",
+                ),
+            );
+            self.refresh_u7();
+        } else if before != after {
             let mut st = self.u7.borrow_mut();
             if let Some(url) = after.url.clone() {
                 st.address_draft = url;

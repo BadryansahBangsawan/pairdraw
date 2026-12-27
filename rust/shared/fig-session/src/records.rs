@@ -3,8 +3,10 @@
 //! reader asks for it.
 
 use std::rc::Rc;
+use std::sync::Arc;
+use std::sync::mpsc::{Receiver, sync_channel};
 
-use fig_document::reader::{ReadWhole, Records};
+use fig_document::reader::{ReadAll, ReadWhole, Records};
 use fig_graph::interpret::E;
 use fig_kiwi::canvas::{Canvas, parse_fig_buffer};
 use indexmap::IndexMap;
@@ -62,10 +64,85 @@ impl Contents {
     }
 }
 
+/// How many records a thread reads before it hands them over.
+const AT_ONCE: usize = 128;
+/// How many of these wait for the reader, for each thread.
+const WAITING: usize = 2;
+const THREADS: usize = 4;
+/// Records are as deep as a file makes them; a thread has less room than the app's own by itself.
+const STACK: usize = 64 << 20;
+
+/// Records read whole on threads of their own and taken in order, each once.
+struct SideBySide {
+    contents: Arc<Contents>,
+    places: Arc<Vec<usize>>,
+    /// Thread `n` of `t` reads the parts `n`, `n + t`, and so on.
+    threads: Vec<Receiver<Vec<R<Value>>>>,
+    part: usize,
+    ready: std::vec::IntoIter<R<Value>>,
+}
+
+impl SideBySide {
+    fn new(contents: Arc<Contents>, places: Vec<usize>) -> SideBySide {
+        let places = Arc::new(places);
+        let parts = places.len().div_ceil(AT_ONCE);
+        let threads = std::thread::available_parallelism()
+            .map_or(1, |cores| cores.get().min(THREADS))
+            .min(parts);
+        let read = |thread: usize| {
+            let (sender, receiver) = sync_channel(WAITING);
+            let (contents, places) = (Arc::clone(&contents), Arc::clone(&places));
+            // Without a thread the receiver has no sender, and its parts are read where they are taken.
+            let _ = std::thread::Builder::new()
+                .stack_size(STACK)
+                .spawn(move || {
+                    for part in places.chunks(AT_ONCE).skip(thread).step_by(threads) {
+                        let records = part.iter().map(|at| contents.whole(*at)).collect();
+                        if sender.send(records).is_err() {
+                            return;
+                        }
+                    }
+                });
+            receiver
+        };
+        SideBySide {
+            threads: if threads > 1 {
+                (0..threads).map(read).collect()
+            } else {
+                Vec::new()
+            },
+            contents,
+            places,
+            part: 0,
+            ready: Vec::new().into_iter(),
+        }
+    }
+}
+
+impl Iterator for SideBySide {
+    type Item = R<Value>;
+
+    fn next(&mut self) -> Option<R<Value>> {
+        if let Some(record) = self.ready.next() {
+            return Some(record);
+        }
+        let part = self.places.chunks(AT_ONCE).nth(self.part)?;
+        let from = self
+            .threads
+            .get(self.part % self.threads.len().max(1))
+            .and_then(|thread| thread.recv().ok());
+        self.ready = from
+            .unwrap_or_else(|| part.iter().map(|at| self.contents.whole(*at)).collect())
+            .into_iter();
+        self.part += 1;
+        self.ready.next()
+    }
+}
+
 /// An archive whose records are read on demand, and what they are read from.
 pub struct Opened {
     pub archive: Archive,
-    pub contents: Rc<Contents>,
+    pub contents: Arc<Contents>,
     pub fonts: Vec<(String, Vec<u8>)>,
     pub fonts_json: Option<String>,
 }
@@ -92,21 +169,31 @@ pub fn read_archive(bytes: &[u8], each: impl Fn(&Value) + 'static) -> R<Opened> 
         });
         heads.push(marker_value(&record));
     }
-    let contents = Rc::new(Contents {
+    let contents = Arc::new(Contents {
         codec: Compiled::new(&schema, None)?.into_owned(),
         message: data_raw,
         headers,
     });
-    let source = Rc::clone(&contents);
+    let each = Rc::new(each);
+    let (source, see) = (Arc::clone(&contents), Rc::clone(&each));
     let whole: ReadWhole = Box::new(move |at| {
         let record = source.whole(at).map_err(E::Err)?;
-        each(&record);
+        see(&record);
         Ok(record)
+    });
+    let source = Arc::clone(&contents);
+    let all: ReadAll = Box::new(move |places| {
+        Box::new(SideBySide::new(source, places).map(move |record| {
+            let record = record.map_err(E::Err)?;
+            each(&record);
+            Ok(record)
+        }))
     });
     let archive = Archive {
         records: Records {
             heads,
             whole: Some(whole),
+            all: Some(all),
         },
         blobs: blobs.into(),
         images: parsed.images,
@@ -326,5 +413,44 @@ mod tests {
             let read: Value = serde_json::from_str(&text).expect("marker JSON");
             assert_eq!(marker_value(&decoded), read, "{text}");
         }
+    }
+
+    /// Threads change nothing of what is read, its order, or the record that cannot be read.
+    #[test]
+    fn records_read_side_by_side_come_in_their_order() {
+        let fixture = "/../../../tests/fixtures/circle-text.fig";
+        let bytes = std::fs::read(format!("{}{fixture}", env!("CARGO_MANIFEST_DIR")))
+            .expect("the document");
+        let opened = read_archive(&bytes, |_| ()).expect("the archive");
+        let count = opened.contents.headers.len();
+        // Over and over, as the document has few.
+        let places: Vec<usize> = (0..count).cycle().take(20 * AT_ONCE + 7).collect();
+        let one_by_one: Vec<R<Value>> =
+            places.iter().map(|at| opened.contents.whole(*at)).collect();
+        let read: Vec<R<Value>> =
+            SideBySide::new(Arc::clone(&opened.contents), places.clone()).collect();
+        assert_eq!(read, one_by_one);
+        assert_eq!(SideBySide::new(opened.contents, Vec::new()).count(), 0);
+    }
+
+    #[test]
+    fn a_record_that_cannot_be_read_stays_in_its_place() {
+        let fixture = "/../../../tests/fixtures/circle-text.fig";
+        let bytes = std::fs::read(format!("{}{fixture}", env!("CARGO_MANIFEST_DIR")))
+            .expect("the document");
+        let Opened {
+            archive, contents, ..
+        } = read_archive(&bytes, |_| ()).expect("the archive");
+        drop(archive);
+        let mut contents = Arc::into_inner(contents).expect("nobody else reads it");
+        let count = contents.headers.len();
+        contents.headers[count - 1] = None;
+        let mut places = vec![0; 5 * AT_ONCE];
+        places[3 * AT_ONCE + 2] = count - 1;
+        let failed: Vec<usize> = SideBySide::new(Arc::new(contents), places)
+            .enumerate()
+            .filter_map(|(at, record)| record.is_err().then_some(at))
+            .collect();
+        assert_eq!(failed, [3 * AT_ONCE + 2]);
     }
 }

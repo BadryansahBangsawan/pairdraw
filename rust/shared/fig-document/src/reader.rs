@@ -106,16 +106,25 @@ pub struct Construction {
 /// Reads record `position` whole from what an archive keeps of it.
 pub type ReadWhole = Box<dyn Fn(usize) -> Result<Value, E>>;
 
+/// Reads the records at these places whole, one after the other.
+pub type ReadAll = Box<dyn FnOnce(Vec<usize>) -> Box<dyn Iterator<Item = Result<Value, E>>>>;
+
 /// An archive's records in order, the removed ones included.
 pub struct Records {
     /// Each record, or its header (`RECORD_HEADER_FIELDS`) when `whole` reads the rest.
     pub heads: Vec<Value>,
     pub whole: Option<ReadWhole>,
+    /// The same for many records, which may be read side by side.
+    pub all: Option<ReadAll>,
 }
 
 impl From<Vec<Value>> for Records {
     fn from(heads: Vec<Value>) -> Records {
-        Records { heads, whole: None }
+        Records {
+            heads,
+            whole: None,
+            all: None,
+        }
     }
 }
 
@@ -149,7 +158,7 @@ pub struct Reader {
 impl Reader {
     /// Opens the live records of an archive: indexes them, and checks every record's bindings.
     pub fn open(records: impl Into<Records>) -> Result<Reader, E> {
-        let Records { heads, whole } = records.into();
+        let Records { heads, whole, all } = records.into();
         let (places, originals): (Vec<usize>, Vec<Rc<Value>>) = heads
             .into_iter()
             .enumerate()
@@ -192,8 +201,12 @@ impl Reader {
             preparing: RefCell::default(),
         };
         let mut binding_diagnostics = Vec::new();
-        for position in 0..core.originals.len() {
-            let mut record = core.read(position)?;
+        let records: Box<dyn Iterator<Item = Result<Value, E>>> = match all {
+            Some(read) => read(core.places.clone()),
+            None => Box::new((0..core.originals.len()).map(|position| core.read(position))),
+        };
+        for record in records {
+            let mut record = record?;
             core.normalizer
                 .normalize(&mut record, Some(&mut binding_diagnostics))?;
         }

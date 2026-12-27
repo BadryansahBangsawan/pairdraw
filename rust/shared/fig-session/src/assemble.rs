@@ -16,7 +16,9 @@ use fig_graph::interpret::props::{Props, grid_position};
 use fig_graph::interpret::val::{get, guid_string, str_of};
 use fig_graph::interpret::{Sink, Tree};
 use fig_graph::live_edits::{reconcile_live_component_edits, sync_source_layers};
-use fig_graph::materialize::{Occ, Options as MaterializeOptions, materialize_instance, patch_of};
+use fig_graph::materialize::{
+    Ahead, Occ, Options as MaterializeOptions, materialize_instance, patch_of,
+};
 use fig_graph::metadata::apply_document_metadata;
 use fig_graph::occurrence::{ComponentOccurrence, Occurrence};
 use fig_graph::paint_bindings::apply_document_paint_bindings;
@@ -41,7 +43,7 @@ use scene_graph::scene::transfer::remap_style_run_references;
 use scene_graph::types::{
     ComponentPropertyType, Field, JsString, NodeField, NodePatch, NodeType, Slot,
 };
-use serde_json::Value;
+use serde_json::{Map, Value};
 
 use crate::R;
 use crate::ids::{Mint, imported_generator, imported_graph};
@@ -426,12 +428,26 @@ impl Pass<'_> {
         }
     }
 
+    /// The occurrences that `create_shells` makes layers of, in its order.
+    fn shells<'a>(&self, occ: &'a Occ, into: &mut Vec<&'a Occ>) {
+        if occ.main_component_id.is_some() {
+            return;
+        }
+        if !self.state.sources.contains_key(&js(&occ.source_id)) {
+            into.push(occ);
+        }
+        for child in &occ.children {
+            self.shells(child, into);
+        }
+    }
+
     /// `createShells(occurrence, parentId, parentRecord)`.
     fn create_shells(
         &mut self,
         occ: &Occ,
         parent_id: &JsString,
         parent_record: Option<&Props>,
+        ahead: &mut Ahead<R<Map<String, Value>>>,
     ) -> R<()> {
         if occ.main_component_id.is_some() {
             return Ok(());
@@ -439,17 +455,14 @@ impl Pass<'_> {
         let source = js(&occ.source_id);
         if let Some(existing) = self.state.sources.get(&source).cloned() {
             for child in &occ.children {
-                self.create_shells(child, &existing, Some(&occ.properties))?;
+                self.create_shells(child, &existing, Some(&occ.properties), ahead)?;
             }
             return Ok(());
         }
-        let record = &occ.properties.to_value();
-        let mut props = self
-            .blobs
-            .with(record, |blobs| {
-                node_change_to_props(record, blobs, "source", Some(&self.placements))
-            })
-            .map_err(fig_import::rec::thrown)?;
+        let props = ahead
+            .of(occ)
+            .unwrap_or_else(|| Err("Error: Missing converted occurrence".to_owned()));
+        let mut props = props.map_err(fig_import::rec::thrown)?;
         let node_type = props
             .shift_remove("nodeType")
             .and_then(|v| v.as_str().map(str::to_owned))
@@ -490,13 +503,14 @@ impl Pass<'_> {
             node_type.as_str(),
             "SHAPE_WITH_TEXT" | "STICKY" | "CONNECTOR"
         ) {
+            let record = &occ.properties.to_value();
             crate::codecs::read(self.graph, &node, &node_type, record, self.blobs)?;
             if node_type == "CONNECTOR" {
                 self.linked.push((node.clone(), record.clone()));
             }
         }
         for child in &occ.children {
-            self.create_shells(child, &node, Some(&occ.properties))?;
+            self.create_shells(child, &node, Some(&occ.properties), ahead)?;
         }
         Ok(())
     }
@@ -781,7 +795,13 @@ fn materialize_into(
     }
     let root = pass.graph.root_id().clone();
     for page in &page_occs {
-        pass.create_shells(page, &root, None)?;
+        let mut shells = Vec::new();
+        pass.shells(page, &mut shells);
+        let placements = pass.placements.clone();
+        let mut ahead = Ahead::new(shells, blobs, move |record, blobs| {
+            node_change_to_props(record, blobs, "source", Some(&placements))
+        });
+        pass.create_shells(page, &root, None, &mut ahead)?;
     }
     for item in plan {
         let source = js(&item.source_id);

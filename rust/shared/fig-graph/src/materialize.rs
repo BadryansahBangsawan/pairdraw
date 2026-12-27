@@ -9,8 +9,9 @@
 //! Not ported: `shareUnchanged`, which swaps a layer's field for its source layer's equal object.
 //! Values here are copies, so the swap changes nothing a reader can see.
 
-use std::collections::HashMap;
+use std::collections::{HashMap, VecDeque};
 use std::rc::Rc;
+use std::sync::Arc;
 
 use indexmap::IndexMap;
 use js_json::Json;
@@ -62,6 +63,61 @@ pub struct Occ {
     pub layout_scale: Option<f64>,
     pub variable_binding_scales: Option<Value>,
     pub slot_content_id: Option<String>,
+}
+
+fn pre_order<'a>(occurrence: &'a Occ, into: &mut Vec<&'a Occ>) {
+    into.push(occurrence);
+    for child in &occurrence.children {
+        pre_order(child, into);
+    }
+}
+
+type Read<T> = Rc<dyn Fn(Vec<Value>) -> Vec<T>>;
+
+/// What is made of the records of occurrences, some ahead of the one that is asked for: on several threads.
+pub struct Ahead<'a, T> {
+    rest: std::vec::IntoIter<&'a Occ>,
+    ready: VecDeque<(*const Occ, T)>,
+    read: Read<T>,
+}
+
+impl<'a, T: Send + 'static> Ahead<'a, T> {
+    /// So many records stand in memory as values, beside what is made of them.
+    const AT_ONCE: usize = 512;
+
+    pub fn new(
+        occurrences: Vec<&'a Occ>,
+        blobs: &Rc<Blobs>,
+        read: impl Fn(&Value, &Value) -> T + Send + Sync + 'static,
+    ) -> Self {
+        let (blobs, read) = (Rc::clone(blobs), Arc::new(read));
+        Ahead {
+            rest: occurrences.into_iter(),
+            ready: VecDeque::new(),
+            read: Rc::new(move |records| {
+                let read = Arc::clone(&read);
+                blobs.read_all(records, move |record, blobs| read(record, blobs))
+            }),
+        }
+    }
+
+    /// What was made of an occurrence. They are asked for in the order given; one may be left out.
+    pub fn of(&mut self, occurrence: &Occ) -> Option<T> {
+        loop {
+            while let Some((of, made)) = self.ready.pop_front() {
+                if std::ptr::eq(of, occurrence) {
+                    return Some(made);
+                }
+            }
+            let next: Vec<&Occ> = self.rest.by_ref().take(Self::AT_ONCE).collect();
+            if next.is_empty() {
+                return None;
+            }
+            let records = next.iter().map(|one| one.properties.to_value()).collect();
+            let made = (self.read)(records);
+            self.ready = next.into_iter().map(std::ptr::from_ref).zip(made).collect();
+        }
+    }
 }
 
 fn text_of(units: &[u16]) -> String {
@@ -495,18 +551,27 @@ fn grid_cell(current: &Occ, parent: Option<&Props>) -> R<Map<String, Value>> {
 }
 
 impl Run<'_> {
-    fn validate(&mut self, current: &Occ) -> R<()> {
+    fn validate(&mut self, occurrence: &Occ) -> R<()> {
+        let mut all = Vec::new();
+        pre_order(occurrence, &mut all);
+        let blobs = Rc::clone(&self.options.blobs);
+        let mut ahead = Ahead::new(all.clone(), &blobs, |record, blobs| {
+            node_change_to_props(record, blobs, "occurrence", None)
+        });
+        for current in all {
+            self.validate_one(current, &mut ahead)?;
+        }
+        Ok(())
+    }
+
+    fn validate_one(&mut self, current: &Occ, ahead: &mut Ahead<R<Map<String, Value>>>) -> R<()> {
         if self.prepared.contains_key(&current.index) {
             return err("Repeated or cyclic instance occurrence");
         }
-        let record = current.properties.to_value();
-        let mut converted = self
-            .options
-            .blobs
-            .with(&record, |blobs| {
-                node_change_to_props(&record, blobs, "occurrence", None)
-            })
-            .map_err(thrown)?;
+        let converted = ahead
+            .of(current)
+            .unwrap_or_else(|| err("Missing converted occurrence"));
+        let mut converted = converted.map_err(thrown)?;
         scale_inherited_outlines(&mut converted, current)?;
         let node_type = node_type_of(&converted);
         if node_type == "TEXT"
@@ -541,9 +606,6 @@ impl Run<'_> {
             if id.is_none_or(|id| type_name(self.graph, &id) != Some("COMPONENT")) {
                 return err(format!("Missing materialized component {main}"));
             }
-        }
-        for child in &current.children {
-            self.validate(child)?;
         }
         Ok(())
     }

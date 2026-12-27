@@ -107,18 +107,19 @@ fn a_project_is_read_without_its_scripts_and_not_outside_its_folder() {
         "web/big.css",
         &format!(":root{{--a:{}}}", "1".repeat(1_100_000)),
     );
-    let mut issues = vec![
-        "big.css: file is larger than the read limit",
-        "tailwind.config.js: project config is not executed",
-        "components/ui: components from source are not imported",
-        "src/app.css: shadow/x was left out (unsupported-type)",
-    ];
     #[cfg(unix)]
     {
         folder.write("secret.css", ":root{--secret:1px}");
         std::os::unix::fs::symlink("../secret.css", folder.0.join("web/link.css")).expect("link");
-        issues.insert(1, "link.css: path leaves the project folder");
     }
+    let issues = [
+        "big.css: file is larger than the read limit",
+        #[cfg(unix)]
+        "link.css: path leaves the project folder",
+        "tailwind.config.js: project config is not executed",
+        "components/ui: components from source are not imported",
+        "src/app.css: shadow/x was left out (unsupported-type)",
+    ];
     let (out, err, code) = folder.run("in.pen --project web --output b.fig");
     assert_eq!(out, "✓ Imported 1 variables into 1 collections\n");
     let lines: Vec<String> = issues

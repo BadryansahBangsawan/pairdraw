@@ -156,6 +156,8 @@ jobs:
       - name: Tests
         if: ${{ !cancelled() && steps.ready.outcome == 'success' && (matrix.name == 'app' || matrix.name == 'desktop') }}
         working-directory: ${{ matrix.path }}
+        env:
+          UPDATE_SHOTS: D:\check\update
         run: cargo $QUICK test --release --locked --no-fail-fast
 
       - name: Tests against the recordings
@@ -332,6 +334,8 @@ jobs:
       - name: Tests
         if: matrix.name == 'app' || matrix.name == 'desktop'
         working-directory: rust/${{ matrix.name }}
+        env:
+          UPDATE_SHOTS: ${{ runner.temp }}/check/update
         run: dbus-run-session -- cargo $QUICK test --release --locked --no-fail-fast
 
       - name: Tests against the recordings

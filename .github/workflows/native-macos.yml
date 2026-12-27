@@ -54,57 +54,6 @@ jobs:
           path: desktop/icons
           retention-days: 7
 
-  tests:
-    name: ${{ matrix.name }}${{ matrix.part && format(' {0}', matrix.part) }} (macos)
-    runs-on: macos-15
-    timeout-minutes: 350
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - { name: mcp }
-          - { name: flows }
-          - { name: desktop, part: 1 }
-          - { name: desktop, part: 2 }
-          - { name: desktop, part: 3 }
-    steps:
-      - uses: actions/checkout@v7
-
-      - uses: ./.github/actions/native-macos
-        id: ready
-        with:
-          cache: ${{ matrix.name }}${{ matrix.part }}
-
-      - name: Tests
-        if: matrix.name == 'mcp'
-        working-directory: rust/mcp
-        run: cargo $QUICK test --release --locked --no-fail-fast
-
-      # All programs of these tests together are larger than the runner's disk.
-      - name: A third of the tests
-        if: matrix.name == 'desktop'
-        working-directory: rust/desktop
-        run: sh ../tools/test-in-parts.sh ${{ matrix.part }} 3 $QUICK
-
-      - name: Flows
-        if: matrix.name == 'flows'
-        run: |
-          (cd rust/parity/flows/rs && cargo $QUICK build --release --locked)
-          "$CARGO_TARGET_DIR/release/pairdraw-flows-rs" --out "$RUNNER_TEMP/flows"
-
-      - name: Room and cache
-        if: ${{ always() && steps.ready.outcome == 'success' }}
-        run: |
-          sccache --show-stats
-          df -h /
-          sysctl vm.swapusage
-
-      - uses: actions/cache/save@v6
-        if: ${{ always() && steps.ready.outcome == 'success' }}
-        with:
-          path: ${{ env.SCCACHE_DIR }}
-          key: native-macos-${{ matrix.name }}${{ matrix.part }}-${{ github.run_id }}-${{ github.run_attempt }}
-
   # The app a person downloads: optimized as shipped, for Apple silicon, with data of its own beside the installed
   # Pairdraw. It is packed by the system's own tool, which keeps the executable bit and the signature.
   download:
@@ -180,3 +129,65 @@ jobs:
         with:
           path: ${{ env.SCCACHE_DIR }}
           key: native-macos-download-${{ github.run_id }}-${{ github.run_attempt }}
+
+  # They wait for the icons as the download does, so that the download is not the last in the queue for a machine.
+  tests:
+    name: ${{ matrix.name }}${{ matrix.part && format(' {0}', matrix.part) }} (macos)
+    needs: icons
+    runs-on: macos-15
+    timeout-minutes: 350
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: mcp }
+          - { name: flows }
+          - { name: desktop, part: 1 }
+          - { name: desktop, part: 2 }
+          - { name: desktop, part: 3 }
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: ./.github/actions/native-macos
+        id: ready
+        with:
+          cache: ${{ matrix.name }}${{ matrix.part }}
+
+      - name: Tests
+        if: matrix.name == 'mcp'
+        working-directory: rust/mcp
+        run: cargo $QUICK test --release --locked --no-fail-fast
+
+      # All programs of these tests together are larger than the runner's disk.
+      - name: A third of the tests
+        if: matrix.name == 'desktop'
+        working-directory: rust/desktop
+        env:
+          UPDATE_SHOTS: ${{ runner.temp }}/pictures
+        run: sh ../tools/test-in-parts.sh ${{ matrix.part }} 3 $QUICK
+
+      - uses: actions/upload-artifact@v7
+        if: ${{ !cancelled() && matrix.name == 'desktop' }}
+        with:
+          name: pictures-macos-${{ matrix.part }}
+          path: ${{ runner.temp }}/pictures
+          if-no-files-found: ignore
+
+      - name: Flows
+        if: matrix.name == 'flows'
+        run: |
+          (cd rust/parity/flows/rs && cargo $QUICK build --release --locked)
+          "$CARGO_TARGET_DIR/release/pairdraw-flows-rs" --out "$RUNNER_TEMP/flows"
+
+      - name: Room and cache
+        if: ${{ always() && steps.ready.outcome == 'success' }}
+        run: |
+          sccache --show-stats
+          df -h /
+          sysctl vm.swapusage
+
+      - uses: actions/cache/save@v6
+        if: ${{ always() && steps.ready.outcome == 'success' }}
+        with:
+          path: ${{ env.SCCACHE_DIR }}
+          key: native-macos-${{ matrix.name }}${{ matrix.part }}-${{ github.run_id }}-${{ github.run_attempt }}

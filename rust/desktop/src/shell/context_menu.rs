@@ -249,7 +249,7 @@ fn metadata_shortcut(id: &str) -> Option<String> {
     let shortcut = ui_commands::editor_command_metadata(id).and_then(|metadata| metadata.shortcut);
     keymap::label(
         id,
-        ui_commands::format_shortcut(shortcut, shortcut_platform()),
+        ui_commands::shown_shortcut(shortcut, shortcut_platform()),
     )
 }
 
@@ -259,7 +259,7 @@ pub(super) fn app_shortcut(id: &str) -> Option<String> {
     let shortcut = ui_commands::app_menu_shortcut(id, platform).ok().flatten();
     keymap::label(
         id,
-        ui_commands::format_shortcut(shortcut.as_deref(), platform),
+        ui_commands::shown_shortcut(shortcut.as_deref(), platform),
     )
 }
 
@@ -762,7 +762,7 @@ impl Shell {
         }
 
         let keys = |id: &str, keys: &str| {
-            let default = ui_commands::format_shortcut(Some(keys), shortcut_platform());
+            let default = ui_commands::shown_shortcut(Some(keys), shortcut_platform());
             keymap::label(id, default)
         };
         entries.push(MenuEntry::separator());

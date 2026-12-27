@@ -827,9 +827,7 @@ pub(super) fn apply_labels(window: &MainWindow) {
     let ui = window.global::<UI5>();
     let shortcut = ui_commands::app_menu_shortcut("toggle-ui", super::shortcut_platform())
         .ok()
-        .and_then(|token| {
-            ui_commands::format_shortcut(token.as_deref(), super::shortcut_platform())
-        })
+        .and_then(|token| ui_commands::shown_shortcut(token.as_deref(), super::shortcut_platform()))
         .unwrap_or_default();
     ui.set_show_ui_label(
         text_or("editor", "showUI", "Show UI ({shortcut})")

@@ -12,8 +12,8 @@ use slint::winit_030::winit;
 use slint::{ComponentHandle as _, SharedString};
 use ui_commands::{
     KeyCombo, KeyMap, SheetMenuEntry, ShortcutAction, ShortcutPlatform, ShortcutSheetEntry,
-    ShortcutSheetSection, editor_command_metadata, format_shortcut, menu_shortcut_entries,
-    shortcut_definitions, shortcut_sheet_sections,
+    ShortcutSheetSection, editor_command_metadata, menu_shortcut_entries, shortcut_definitions,
+    shortcut_sheet_sections, shown_shortcut,
 };
 use winit::keyboard::{KeyCode, PhysicalKey};
 
@@ -512,7 +512,7 @@ fn entry(
         gesture: None,
         id: id.to_owned(),
         label,
-        shortcut: format_shortcut(Some(token), platform)?,
+        shortcut: shown_shortcut(Some(token), platform)?,
     })
 }
 
@@ -552,7 +552,7 @@ fn tool_entries(
             .tool_keys
             .iter()
             .filter(|(_, name)| *name == tool)
-            .filter_map(|(code, _)| format_shortcut(Some(key_token(code).as_str()), platform))
+            .filter_map(|(code, _)| shown_shortcut(Some(key_token(code).as_str()), platform))
             .collect();
         (!keys.is_empty()).then(|| keys.join(", "))
     };
@@ -745,7 +745,7 @@ fn add_other_keys(
             if matches!(key, "$mod+Shift+Equal" | "Shift+?") {
                 continue;
             }
-            let Some(shown) = format_shortcut(Some(key_token(key).as_str()), platform) else {
+            let Some(shown) = shown_shortcut(Some(key_token(key).as_str()), platform) else {
                 continue;
             };
             let listed = row.shortcut.replace('↵', "↩");

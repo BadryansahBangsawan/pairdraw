@@ -13,7 +13,9 @@ use super::registry::{
     profile_facts, shortcut_code, shortcut_definitions,
 };
 use super::schema::{MenuEntry, app_menu_schema};
-use super::tokens::{ShortcutPlatform, format_shortcut, platform_shortcut, second_control};
+use super::tokens::{
+    ShortcutPlatform, format_shortcut, platform_shortcut, second_control, shown_shortcut,
+};
 
 /// One key with the modifiers held, by their macOS names; `command` is Ctrl elsewhere.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
@@ -188,7 +190,7 @@ impl KeyCombo {
 
     /// As the platform prints it (`⇧⌘K`).
     pub fn shown(&self, platform: ShortcutPlatform) -> String {
-        format_shortcut(Some(&self.token()), platform).unwrap_or_default()
+        shown_shortcut(Some(&self.token()), platform).unwrap_or_default()
     }
 
     /// [`Self::shown`] as one text per key cap.

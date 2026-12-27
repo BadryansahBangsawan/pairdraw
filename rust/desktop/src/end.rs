@@ -39,3 +39,55 @@ pub(crate) fn exit_as_the_app() {
     }
     AT_THE_END.with(|_| ());
 }
+
+/// The same on Windows. There a program that says itself how it ends (`std::process::exit`, as after a failed test) goes
+/// straight to `ExitProcess`, which stops the threads and runs no destructor. Only a `main` that returns meets them, and
+/// a test program's returns when every test has passed.
+#[cfg(windows)]
+pub(crate) fn exit_as_the_app() {
+    extern "C" fn end() {
+        end_process(0)
+    }
+    struct AtTheEnd;
+    impl Drop for AtTheEnd {
+        fn drop(&mut self) {
+            // SAFETY: the function lives as long as the program. Asked for as the test's thread ends, it is the last one
+            // asked for, and `exit` runs that one first.
+            unsafe { libc::atexit(end) };
+        }
+    }
+    thread_local! {
+        static AT_THE_END: AtTheEnd = const { AtTheEnd };
+    }
+    AT_THE_END.with(|_| ());
+}
+
+#[cfg(all(test, any(windows, all(target_os = "linux", target_env = "gnu"))))]
+mod tests {
+    const CHILD: &str = "PAIRDRAW_TEST_END";
+
+    /// The child of the test below: a test that passes or fails after it asked for the early end.
+    #[test]
+    fn child() {
+        let Ok(way) = std::env::var(CHILD) else {
+            return;
+        };
+        super::exit_as_the_app();
+        assert_eq!(way, "pass");
+    }
+
+    #[test]
+    fn a_failed_test_still_fails_its_program() {
+        let status = |way: &str| {
+            std::process::Command::new(std::env::current_exe().expect("program"))
+                .args(["--exact", "end::tests::child"])
+                .env(CHILD, way)
+                .output()
+                .expect("run")
+                .status
+                .code()
+        };
+        assert_eq!(status("pass"), Some(0));
+        assert_eq!(status("fail"), Some(101));
+    }
+}

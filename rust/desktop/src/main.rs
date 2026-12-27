@@ -61,6 +61,8 @@ struct Shared {
     idle_draws: Option<usize>,
     /// The draws of the check's drag phase (a press, moves and a release on the canvas).
     drag_draws: Option<usize>,
+    /// The check's burst: the draws before it.
+    burst_from: Option<usize>,
     /// Per drawn frame of the check, in ms: input handling before it, overlay state, page draw,
     /// overlay draw, Skia flush.
     spans: Vec<[f64; 5]>,
@@ -73,6 +75,18 @@ struct Shared {
     /// canvas draw ms) across several Design panel fields, and the hue slider steps.
     typing_times: Vec<(&'static str, f64, f64)>,
     slider_times: Vec<(f64, f64)>,
+}
+
+/// The app changed: the canvas is drawn with the window's next picture (`BeforeRendering`), once however much input
+/// comes before it. Drawing at every input would show nothing while input comes faster than the canvas draws.
+fn ask_for_picture(shared: &RefCell<Shared>, ui: &MainWindow) {
+    let state = shared.borrow();
+    if state
+        .front()
+        .is_some_and(|app| app.try_borrow().is_ok_and(|app| app.dirty))
+    {
+        ui.window().request_redraw();
+    }
 }
 
 impl Shared {
@@ -2146,6 +2160,26 @@ fn run_gui(options: &Options) -> Result<(), String> {
                     state.apply_scale(&ui, dpr_before);
                 }
                 if state.frames >= check_frames && state.idle_draws.is_none() {
+                    let draws = state.times.len();
+                    let Some(from) = state.burst_from else {
+                        // Fifty changes in one turn of the event loop are one picture.
+                        state.burst_from = Some(draws);
+                        drop(state);
+                        for _ in 0..50 {
+                            front.borrow_mut().pan(1.0, 0.5);
+                            ask_for_picture(&shared, &ui);
+                        }
+                        return;
+                    };
+                    if front.borrow().dirty {
+                        return;
+                    }
+                    println!("a burst of 50 changes: {} draws", draws - from);
+                    if draws != from + 1 {
+                        println!("CHECK FAILED: not one draw for a burst of changes");
+                        let _ = slint::quit_event_loop();
+                        return;
+                    }
                     state.idle_draws = Some(state.times.len());
                 }
                 if state.frames >= check_frames && state.idle_ticks < 5 {
@@ -2522,6 +2556,7 @@ fn build_gui_window(
         idle_ticks: 0,
         idle_draws: None,
         drag_draws: None,
+        burst_from: None,
         spans: Vec::new(),
         input_ms: 0.0,
         screen_ms: 0.0,
@@ -2536,7 +2571,12 @@ fn build_gui_window(
         let ui_weak = ui.as_weak();
         Rc::new(move || {
             if let Some(ui) = ui_weak.upgrade() {
-                shared.borrow_mut().redraw(&ui);
+                // The window check times each draw with the input before it.
+                if shared.borrow().check_dir.is_some() {
+                    shared.borrow_mut().redraw(&ui);
+                } else {
+                    ask_for_picture(&shared, &ui);
+                }
             }
         })
     };
@@ -2576,6 +2616,12 @@ fn build_gui_window(
         let ui_weak = ui.as_weak();
         ui.window()
             .set_rendering_notifier(move |rendering, api| {
+                if matches!(rendering, slint::RenderingState::BeforeRendering)
+                    && let Some(ui) = ui_weak.upgrade()
+                    && let Ok(mut state) = shared.try_borrow_mut()
+                {
+                    state.redraw(&ui);
+                }
                 let (
                     slint::RenderingState::RenderingSetup,
                     slint::GraphicsAPI::WGPU30 { device, queue, .. },

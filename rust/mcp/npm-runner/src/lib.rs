@@ -143,15 +143,21 @@ mod tests {
     use std::path::Path;
     use std::path::PathBuf;
     use std::sync::atomic::{AtomicUsize, Ordering};
+    use std::sync::{Mutex, MutexGuard, PoisonError};
     #[cfg(unix)]
     use std::time::Instant;
 
     static NEXT: AtomicUsize = AtomicUsize::new(0);
 
-    struct Scratch(PathBuf);
+    /// One test at a time: a program started while another test still writes its `npm` takes the open file along, and
+    /// Linux does not run a program that is open for writing.
+    static ALONE: Mutex<()> = Mutex::new(());
+
+    struct Scratch(PathBuf, #[allow(dead_code)] MutexGuard<'static, ()>);
 
     impl Scratch {
         fn new() -> Self {
+            let alone = ALONE.lock().unwrap_or_else(PoisonError::into_inner);
             let id = NEXT.fetch_add(1, Ordering::Relaxed);
             let base = std::env::temp_dir().join(format!(
                 "pairdraw-mcp-npm-runner-{}-{id}",
@@ -159,7 +165,7 @@ mod tests {
             ));
             let _ = fs::remove_dir_all(&base);
             fs::create_dir_all(&base).expect("create scratch");
-            Self(base)
+            Self(base, alone)
         }
     }
 

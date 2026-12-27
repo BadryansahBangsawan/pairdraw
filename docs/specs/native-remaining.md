@@ -33,23 +33,35 @@ There is no deadline. The owner wants everything finished and stable first.
 
 ### 1. The updater
 
-- [ ] `native/updater` merged. `rust/shared/app-update` passed its tests on the Mac and accepted the published 0.22.5
+- [x] `native/updater` merged. `rust/shared/app-update` passed its tests on the Mac and accepted the published 0.22.5
       package. `rust/desktop/tests/update.rs` has never run: treat the card, the controller and the menu entry as
       untested code.
-- [ ] Desktop tests, flows and clippy pass on the three systems, and a workflow runs the tests of `app-update` too.
-- [ ] Pictures of the card, light and dark: offered, downloading, installing, ready, failed.
-- [ ] Check for Updates… stands below About in the macOS application menu and works from there. AppKit has to show it: a
+      **Proof:** `update.rs` runs with the desktop tests on the three systems: macOS [52125634902](https://github.com/badryansahbangsawan/pairdraw/actions/runs/52125634902),
+      Linux and Windows [52125634952](https://github.com/badryansahbangsawan/pairdraw/actions/runs/52125634952).
+- [x] Desktop tests, flows and clippy pass on the three systems, and a workflow runs the tests of `app-update` too.
+      **Proof:** both runs, commit `574d00dd`; on macOS only `rand_5` and `rand_10` differ. `native-update.yml` tests
+      `app-update`: [52103109199](https://github.com/badryansahbangsawan/pairdraw/actions/runs/52103109199).
+- [x] Pictures of the card, light and dark: offered, downloading, installing, ready, failed.
+      **Proof:** `tests/update.rs` draws the five states in both themes; the pictures of run
+      [52103109199](https://github.com/badryansahbangsawan/pairdraw/actions/runs/52103109199) were looked at.
+- [x] Check for Updates… stands below About in the macOS application menu and works from there. AppKit has to show it: a
       unit test only proves that the entry is added once.
+      **Proof:** run [52125634939](https://github.com/badryansahbangsawan/pairdraw/actions/runs/52125634939) asked the system for the open menu of the packed app
+      (`rust/parity/window/mac.py`): About Pairdraw, then Check for Updates…
 - [ ] Installing on Windows and Linux. There the card only opens the page of the release today; the web-based app
       installs by itself.
 
 ### 2. A Mac app the owner can open
 
-- [ ] A job builds "Pairdraw Native.app" for Apple silicon, optimized as shipped, and uploads it so that the executable
+- [x] A job builds "Pairdraw Native.app" for Apple silicon, optimized as shipped, and uploads it so that the executable
       bit and the signature survive. Build it with `PAIRDRAW_DATA_ID=engineer.badry.pairdraw.native`: without it the app
       opens the settings, drafts and keys of the installed Pairdraw. `bundle.sh` refuses such a build; keep that check.
-- [ ] The memory of that build is found and brought down. If the only way costs speed in the finished app, measure the
+      **Proof:** job "download (macos)", artifact `pairdraw-native-macos`: signature valid after unpacking,
+      window check `CHECK ok` ([52115733250](https://github.com/badryansahbangsawan/pairdraw/actions/runs/52115733250), [52125634902](https://github.com/badryansahbangsawan/pairdraw/actions/runs/52125634902)).
+- [x] The memory of that build is found and brought down. If the only way costs speed in the finished app, measure the
       cost and ask.
+      **Proof:** the interface is split into nine crates; the largest rustc takes 1.8 GB on the Mac runner
+      (21.5 GB before) and 3.5 GB on Linux. Nothing of the finished app changed for it.
 - [ ] The owner has the list of `native-hand-check.md`, and every finding is repaired.
 
 ### 3. Large files and 10,000 layers
@@ -86,36 +98,69 @@ their choosing a new app, and nothing of theirs may be lost.
 
 - [ ] `build.yml` and `tools/release` build the native app instead of the web-based one: macOS on both chips, Windows and
       Linux with the kinds of package 0.22.5 has, and the same `latest.json`.
-- [ ] A release build gets `PAIRDRAW_UPDATE_ENDPOINT` and `PAIRDRAW_UPDATE_PUBLIC_KEY`. The key is the repository variable
+- [x] A release build gets `PAIRDRAW_UPDATE_ENDPOINT` and `PAIRDRAW_UPDATE_PUBLIC_KEY`. The key is the repository variable
       `UPDATER_PUBLIC_KEY`, not `desktop/updater.key.pub`: that file is an upstream key that nothing uses.
+      **Proof:** `tools/release/release-packages/tests/native/{updater,program}.test.ts`: a build without the feed or with
+      the upstream key stops.
 - [ ] The trusted comment of each signature names the version, as `version:1.0.0`. The native updater refuses a package
       without it. The macOS package holds one `.app` and no `._` files.
-- [ ] A pre-release never becomes `releases/latest`; the tool passes `--latest=false` today.
-- [ ] Version numbers are one: 0.22.5 stands in about 25 places, the native app says 0.1.0. The owner chose
+- [x] A pre-release never becomes `releases/latest`; the tool passes `--latest=false` today.
+      **Proof:** `tests/native/draft.test.ts` beside it.
+- [x] Version numbers are one: 0.22.5 stands in about 25 places, the native app says 0.1.0. The owner chose
       **1.0.0-beta.1**, downloaded by hand, then **1.0.0**. `bundle.sh` takes only digits and dots so far.
+      **Proof:** `bun run check:version` in the gate; `bun run version:set 1.0.0-beta.1` changes them all, and the packages
+      of all three systems carry the pre-release.
 - [ ] Recommended for the beta: keep its own name and data, so that it can stand beside 0.22.5. Then settle what happens
       to that data when 1.0.0 replaces it.
+      The beta is built with its own name and data. What happens to that data at 1.0.0 is a question for the owner.
 - [ ] The npm package `@pairdraw/mcp` 0.22.5 offers 177 tools under old names, the native app 40.
+      Waits for the owner: ADR-033 ships the native `pairdraw-mcp` inside the app and retires the npm package.
 
 ### 6. Known gaps
 
 Some may be closed on `native/linux-windows` already; check before you start.
 
 - [ ] The key for distributing off macOS: Ctrl+Alt+V is taken twice.
-- [ ] A library component dragged to the canvas.
-- [ ] Shift while dragging a padding or a gap.
-- [ ] A message when a page fails to load in the built-in browser.
-- [ ] CLI: `tokens --import` and `--project`, "Unported" answers of `/rpc`, and help that still lists `eval`, `agent` and
+      **Decided:** Ctrl+Alt+V stays "paste properties". Distributing down has no key of its own off macOS until the owner
+      names one; its menu entry and button work.
+- [x] A library component dragged to the canvas.
+      **Proof:** `rust/desktop/tests/u9.rs`.
+- [x] Shift while dragging a padding or a gap.
+      **Proof:** `rust/desktop/tests/canvas_input.rs`; the step is the big nudge of the settings.
+- [x] A message when a page fails to load in the built-in browser.
+      **Proof:** `cargo test --lib browser` in `rust/desktop`.
+- [x] CLI: `tokens --import` and `--project`, "Unported" answers of `/rpc`, and help that still lists `eval`, `agent` and
       `models`.
-- [ ] The export card calls every top layer a frame.
+      **Proof:** `rust/app/tests/{tokens,help}.rs`; `rust/shared/core-rpc` answers the read commands as the web app does,
+      1,919 of 1,919. Three commands answer `{}` there as in the web app; changing that is a question for the owner.
+- [x] The export card calls every top layer a frame.
+      **Proof:** it counts layers where not every file is a frame; `tests/side_panels.rs`.
 - [ ] `SKILL.md` and `scene-graph.md` against the code.
-- [ ] Caches without a limit.
-- [ ] A connector whose box and bends stay the same is not saved.
-- [ ] `text-7.2`, `surro.drawio`, big `.pen` files slower than in the web app, a false `syncedAt` in the MCP host, the
-      script tables in `prepare.rs`, and the handles of text on a path, which use the box of the layer.
+      `scene-graph.md` is right. `SKILL.md` is rewritten, not merged: the recorded answers of `read_skill` hold its old text,
+      and a recording is renewed only with the owner's yes.
+- [x] Caches without a limit.
+      **Proof:** the renderer's caches have the web app's limits, decoded images 512 MB (`renderer/src/cache.rs`).
+- [x] A connector whose box and bends stay the same is not saved.
+      **Proof:** `rust/desktop/tests/save_parts.rs` finds the route of every connector in the saved file.
+- [ ] `text-7.2`: one text layer of the audit differs by at most 34 levels. Its file is not in the repository, so it
+      cannot be looked at from here.
+- [x] A draw.io label with half a character (`surro.drawio`) sat 3 pixels too high.
+      **Proof:** any text with a character no font has kept its old height, not only that label; offline also one of a
+      script whose font did not come. `measures_a_text_with_a_character_no_font_has` in `rust/shared/core-font-host`.
+- [x] Big `.pen` files read slower than in the web app.
+      **Proof:** 20,000 layers on one Linux machine, `info`: 9.9 s before, 4.0 s now, 3.8 s of it on the processor;
+      the web app takes 3.7 s of processor time, on several cores. `pen-graph` 1,703, `pen-write` 217, `pen-ops` 393: the same.
+- [x] A false `syncedAt` in the MCP host.
+      **Proof:** only the transcript tests pin the clock (`EditorSessionHost`); no program of the app does.
+- [x] The script tables in `prepare.rs`.
+      **Proof:** `rust/shared/core-font-host/src/scripts.rs` holds the ranges of Unicode 17.
+- [x] The handles of text on a path, which used the box of the layer.
+      **Proof:** `rust/shared/scene-graph/src/text_path.rs`; `canvas-input-rs` 699 of 699.
 - [ ] The gates of the sister crates of everything changed since 2026-12-24.
-- [ ] The branch `docs/cloud-sisa` compared with what landed, before it is dropped.
-- [ ] The web-based app's other open branches are not part of this; leave them.
+- [x] The branch `docs/cloud-sisa` compared with what landed, before it is dropped.
+      **Proof:** compared file by file; nothing of it is missing here.
+- [x] The web-based app's other open branches are not part of this; leave them.
+      **Left** as they are.
 
 ### 7. Stable
 

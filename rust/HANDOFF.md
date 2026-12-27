@@ -102,8 +102,8 @@ with the fixes:
   tried there.
 - **Real clock.** `PdfExportOptions::live` gives a PDF its real date and identifier in every shipped
   program and `None` where no random source is installed (`use_random_uuids`), so a replay keeps the
-  recorded clock. The MCP host still pins `core_editor::e10::set_now` for real sessions, so a token
-  sync writes a false `syncedAt`.
+  recorded clock. Only `EditorSessionHost`, which the transcript tests run, pins the clock and the
+  random numbers (`core_editor::e10::set_now`); the window's sessions have the real ones.
 - **Path operations.** The outlines of the SVG and PDF export come from the renderer. `path-ops` has
   31 cases.
 - **MCP server.** `origin_guard` stands in front of every route; `/rpc` checks the token before it
@@ -140,7 +140,7 @@ with the fixes:
   the tools `tool list` names. No recorded case covers them, so the replay
   passes (809 of 809) without them.
 - **Known differences.** One text layer of the audit (`text-7.2`, at most 34 levels), the wording of
-  a JSON error in a damaged `.pen` and a draw.io label with a lone surrogate (its y is 18, the web app's 21).
+  a JSON error in a damaged `.pen`.
   The renderer's caches (`renderer/src/cache.rs`) have the web app's limits; only decoded images may take
   512 MB instead of 128, and those drawn in the last ten seconds always stay.
 

@@ -63,7 +63,7 @@ export const ICON_GUARD_INPUTS = [
   'assets/brand/',
   'desktop/tauri.conf.json',
   '.github/workflows/ci.yml',
-  '.github/actions/actool-stdin/'
+  '.github/actions/macos-icon/'
 ] as const
 
 /** Whether a change reaches the macOS icon guard's inputs (`touchesInput`). */

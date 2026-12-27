@@ -1,0 +1,54 @@
+name: Compile the macOS icon
+
+description: >-
+  Compiles desktop/icons/icon.icon (Icon Composer) to desktop/icons/Assets.car, which Tauri's bundler takes as it
+  is. Only macOS 26 can: on macOS 15 the actool of Xcode 26 ends while it draws the icon.
+
+runs:
+  using: composite
+  steps:
+    - name: Compile the icon catalog with actool
+      shell: bash
+      run: |
+        set -euo pipefail
+        actool --version
+        work="$(mktemp -d)"
+        # The same copy-and-compile tauri-bundler does (macos/icon.rs, create_assets_car_file).
+        cp -R desktop/icons/icon.icon "$work/Icon.icon"
+        mkdir "$work/out"
+        # actool can exit 0 yet print a catalog-error block; tee the output (pipefail keeps
+        # actool's own exit status) and fail on the block or any error: line, not only the exit.
+        actool "$work/Icon.icon" \
+          --compile "$work/out" \
+          --output-format human-readable-text \
+          --notices --warnings \
+          --output-partial-info-plist "$work/out/assetcatalog_generated_info.plist" \
+          --app-icon Icon \
+          --include-all-app-icons \
+          --accent-color AccentColor \
+          --enable-on-demand-resources NO \
+          --development-region en \
+          --target-device mac \
+          --minimum-deployment-target 26.0 \
+          --platform macosx < /dev/null 2>&1 | tee "$work/actool.log"
+        if grep -qE 'com\.apple\.actool\.errors|error:' "$work/actool.log"; then
+          echo "::error title=macOS icon::actool reported catalog errors"
+          cat "$work/actool.log"
+          exit 1
+        fi
+        test -f "$work/out/Assets.car"
+        cp "$work/out/Assets.car" desktop/icons/Assets.car
+
+    - name: Assert the catalog carries the light and dark appearances
+      shell: bash
+      run: |
+        set -euo pipefail
+        assetutil --info desktop/icons/Assets.car > "$RUNNER_TEMP/icon-assets.json"
+        cat "$RUNNER_TEMP/icon-assets.json"
+        for appearance in Aqua DarkAqua; do
+          # assetutil names appearances NSAppearanceNameAqua and NSAppearanceNameDarkAqua.
+          if ! grep -q "\"NSAppearanceName$appearance\"" "$RUNNER_TEMP/icon-assets.json"; then
+            echo "::error title=macOS icon::Assets.car has no $appearance appearance"
+            exit 1
+          fi
+        done

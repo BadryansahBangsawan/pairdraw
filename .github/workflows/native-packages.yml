@@ -115,8 +115,29 @@ jobs:
           if-no-files-found: error
           compression-level: 0
 
-  native:
+  macos-icon:
     needs: frontend
+    runs-on: macos-26
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.workflow_sha }}
+          sparse-checkout: .github/actions
+          persist-credentials: false
+      - uses: actions/download-artifact@v8
+        with:
+          name: release-frontend
+      - run: tar -xf frontend.tar
+      - uses: ./.github/actions/macos-icon
+      - uses: actions/upload-artifact@v7
+        with:
+          name: release-macos-icon
+          path: desktop/icons/Assets.car
+          if-no-files-found: error
+
+  native:
+    needs: [frontend, macos-icon]
     strategy:
       fail-fast: false
       matrix: ${{ fromJSON(inputs.matrix) }}
@@ -246,15 +267,11 @@ jobs:
             delimiter="EOF_$(openssl rand -hex 16)"
             printf '%s<<%s\n%s\n%s\n' "$name" "$delimiter" "$value" "$delimiter" >> "$GITHUB_ENV"
           done
-      - name: Give actool an open stdin for the Icon Composer icon
+      - uses: actions/download-artifact@v8
         if: runner.os == 'macOS'
-        uses: ./.pipeline/.github/actions/actool-stdin
-      # The runner's default Xcode does not know Icon Composer icons, and the bundler then leaves the icon out.
-      - name: Take an Xcode that compiles the Icon Composer icon
-        if: runner.os == 'macOS'
-        run: |
-          xcode=$(ls -d /Applications/Xcode_26*.app | sort -V | tail -1)
-          echo "DEVELOPER_DIR=$xcode/Contents/Developer" >> "$GITHUB_ENV"
+        with:
+          name: release-macos-icon
+          path: desktop/icons
       - name: Bundle and sign the built program (no release uploads)
         timeout-minutes: 30
         env:
@@ -262,8 +279,12 @@ jobs:
           TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD || '' }}
         # Without the native app's build folder, Tauri takes and writes everything below desktop/target.
         run: |
+          icon=()
+          if [ "$RUNNER_OS" = macOS ]; then
+            icon=(--config '{"bundle":{"icon":["icons/icon.icns","icons/Assets.car"]}}')
+          fi
           env -u CARGO_TARGET_DIR node node_modules/@tauri-apps/cli/tauri.js bundle --target "$RELEASE_TARGET" \
-            --no-binary-patching --config release-build-config.json --verbose
+            --no-binary-patching --config release-build-config.json "${icon[@]}" --verbose
       # The updater takes an archive with one .app and nothing that `tar` on macOS adds beside it.
       - name: Check the macOS app
         if: runner.os == 'macOS'

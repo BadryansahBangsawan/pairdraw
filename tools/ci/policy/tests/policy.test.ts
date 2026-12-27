@@ -97,7 +97,7 @@ test('the macOS icon guard runs for the brand generator and the desktop icon wir
     'assets/brand/main.svg',
     'desktop/tauri.conf.json',
     '.github/workflows/ci.yml',
-    '.github/actions/actool-stdin/action.yml'
+    '.github/actions/macos-icon/action.yml'
   ]) {
     expect(touchesIconGuard([path])).toBe(true)
   }

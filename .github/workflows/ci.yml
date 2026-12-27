@@ -266,7 +266,7 @@ jobs:
     # (tools/ci/policy/src/policy.ts, ICON_GUARD_INPUTS), so a manifest Xcode cannot compile fails
     # here instead of in a release build. A verified tree already passed it.
     if: needs.changes.outputs.icon == 'true' && needs.changes.outputs.scope != 'verified'
-    # The image whose Xcode knows Icon Composer icons; the release build picks an Xcode 26 on macos-15 (build.yml).
+    # The image whose Xcode knows Icon Composer icons; the release compiles the icon there too (native-packages.yml).
     runs-on: macos-26
     timeout-minutes: 15
     steps:
@@ -279,53 +279,7 @@ jobs:
       - name: Generate desktop brand assets
         run: bun run generate:icons --target desktop
 
-      # The release build compiles the icon through this shim (build.yml); the step below calls
-      # it with stdin closed, as tauri-bundler under Node does, so the shim is what passes here.
-      - uses: ./.github/actions/actool-stdin
-
-      - name: Compile the icon catalog with actool
-        run: |
-          set -euo pipefail
-          actool --version
-          work="$(mktemp -d)"
-          # The same copy-and-compile tauri-bundler does (macos/icon.rs, create_assets_car_file).
-          cp -R desktop/icons/icon.icon "$work/Icon.icon"
-          mkdir "$work/out"
-          # actool can exit 0 yet print a catalog-error block; tee the output (pipefail keeps
-          # actool's own exit status) and fail on the block or any error: line, not only the exit.
-          actool "$work/Icon.icon" \
-            --compile "$work/out" \
-            --output-format human-readable-text \
-            --notices --warnings \
-            --output-partial-info-plist "$work/out/assetcatalog_generated_info.plist" \
-            --app-icon Icon \
-            --include-all-app-icons \
-            --accent-color AccentColor \
-            --enable-on-demand-resources NO \
-            --development-region en \
-            --target-device mac \
-            --minimum-deployment-target 26.0 \
-            --platform macosx <&- 2>&1 | tee "$work/actool.log"
-          if grep -qE 'com\.apple\.actool\.errors|error:' "$work/actool.log"; then
-            echo "::error title=macOS icon::actool reported catalog errors"
-            cat "$work/actool.log"
-            exit 1
-          fi
-          test -f "$work/out/Assets.car"
-          echo "ICON_CAR=$work/out/Assets.car" >> "$GITHUB_ENV"
-
-      - name: Assert the catalog carries the light and dark appearances
-        run: |
-          set -euo pipefail
-          assetutil --info "$ICON_CAR" > "$RUNNER_TEMP/icon-assets.json"
-          cat "$RUNNER_TEMP/icon-assets.json"
-          for appearance in Aqua DarkAqua; do
-            # assetutil names appearances NSAppearanceNameAqua and NSAppearanceNameDarkAqua.
-            if ! grep -q "\"NSAppearanceName$appearance\"" "$RUNNER_TEMP/icon-assets.json"; then
-              echo "::error title=macOS icon::Assets.car has no $appearance appearance"
-              exit 1
-            fi
-          done
+      - uses: ./.github/actions/macos-icon
 
   unit-tests:
     needs: changes

@@ -26,7 +26,8 @@ def run(*command, check=True):
 
 
 def events(script):
-    return run("osascript", "-e", f'tell application "System Events" to tell process id {pid()} to {script}')
+    process = f"(first process whose unix id is {pid()})"
+    return run("osascript", "-e", f'tell application "System Events" to tell {process} to {script}')
 
 
 def pid():
@@ -107,12 +108,16 @@ def main():
     copy.write_bytes((ROOT / "rust/parity/fixtures/gold-preview.fig").read_bytes())
     # The system's own way, as from the Finder; a downloaded app has the mark of the browser.
     run("xattr", "-dr", "com.apple.quarantine", str(APP), check=False)
-    run("open", "-a", str(APP), str(copy))
+    run("open", "--stdout", str(WORDS), "--stderr", str(WORDS), "-a", str(APP), str(copy))
     until("a window", lambda: events("get name of window 1") is not None)
     until("the document", lambda: "gold-preview" in events("get name of window 1"))
     time.sleep(5)
     print("window:", events("get {name, position, size} of window 1"), flush=True)
     shot("document")
+    # The whole page, then its layers from near.
+    events('keystroke "1" using shift down')
+    time.sleep(3)
+    shot("whole-page")
     memory()
     menus()
     application_menu()
@@ -128,6 +133,7 @@ def main():
         (SAID / report.name).write_bytes(report.read_bytes())
 
 
+WORDS = SAID.resolve() / "app.log"
 APP = next(Path(sys.argv[1]).glob("*.app"))
 PROGRAM = APP / "Contents/MacOS" / plistlib.loads((APP / "Contents/Info.plist").read_bytes())["CFBundleExecutable"]
 try:
@@ -135,4 +141,6 @@ try:
 except Exception as error:  # noqa: BLE001 (whatever it was, the picture says more)
     problem(repr(error))
     shot("at-the-problem")
+if WORDS.exists():
+    print("the app said:", WORDS.read_text(errors="replace")[:20000], flush=True)
 sys.exit(bool(PROBLEMS))

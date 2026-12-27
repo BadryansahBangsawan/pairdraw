@@ -591,7 +591,7 @@ pub struct PropertyIds {
     seed: Option<u32>,
     state: u32,
     /// The E10 driver's counted `crypto.getRandomValues`: each id consumes the next count as
-    /// eight big-endian bytes (`e10-body.ts:329`).
+    /// eight big-endian bytes (`e10-body.ts:329`). A program that draws its ids draws these too.
     counter: Option<std::rc::Rc<std::cell::Cell<u64>>>,
 }
 
@@ -633,7 +633,11 @@ impl PropertyIds {
         if let Some(counter) = &self.counter {
             let count = counter.get() + 1;
             counter.set(count);
-            for byte in count.to_be_bytes() {
+            // Counted anew in each session, two of them would give the same id twice in one document.
+            let drawn = scene_graph::scene::uuid::random_uuid_bytes()
+                .and_then(|drawn| drawn.last_chunk::<8>().copied())
+                .map(|drawn| u64::from_be_bytes(drawn));
+            for byte in drawn.unwrap_or(count).to_be_bytes() {
                 hex.push_str(&format!("{byte:02x}"));
             }
         } else if self.seed.is_some() {

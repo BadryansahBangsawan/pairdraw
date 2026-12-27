@@ -1010,12 +1010,12 @@ fn without_variables(plan: Plan, dropped: &[String]) -> Plan {
 thread_local! {
     /// The byte source a host seeds (`set_random_seed`): the MCP recorder makes
     /// `crypto.getRandomValues` deterministic, so a token link's id must come from the same
-    /// generator. `None` keeps the driver's counter, which the E10 recordings pin.
+    /// generator. `None` draws the bytes, or counts where the process counts its ids, as the E10 recordings do.
     static RANDOM_STATE: std::cell::RefCell<Option<u32>> = const { std::cell::RefCell::new(None) };
 }
 
 /// Seeds `crypto.getRandomValues` as the MCP recorder does: the LCG from `record.ts`, starting at
-/// `seed`, one step per byte. `None` restores the counter ids the E10 driver records.
+/// `seed`, one step per byte. `None` restores drawn ids, or the counted ones the E10 driver records.
 pub fn set_random_seed(seed: Option<u32>) {
     RANDOM_STATE.with(|state| *state.borrow_mut() = seed);
 }
@@ -1032,6 +1032,11 @@ fn random_hex12(count: u64) -> String {
         })
     }) {
         return bytes.iter().map(|byte| format!("{byte:02x}")).collect();
+    }
+    if let Some(drawn) = scene_graph::scene::uuid::random_uuid_bytes() {
+        // Without the two bytes that name the version.
+        let drawn = drawn[..6].iter().chain(&drawn[10..]);
+        return drawn.map(|byte| format!("{byte:02x}")).collect();
     }
     let mut bytes = [0u8; 12];
     for (i, slot) in bytes.iter_mut().rev().enumerate() {

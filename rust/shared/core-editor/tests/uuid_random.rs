@@ -2,6 +2,9 @@ mod common;
 
 use std::sync::atomic::{AtomicU64, Ordering};
 
+use design_jsx::component_properties::PropertyIds;
+use js_value::JsValue;
+
 static NEXT: AtomicU64 = AtomicU64::new(0);
 
 fn random_bytes() -> [u8; 16] {
@@ -43,4 +46,36 @@ fn two_sessions_with_random_uuids_keep_new_ids() {
             assert_ne!(left, right);
         }
     }
+}
+
+#[test]
+fn a_link_to_token_files_is_never_named_twice() {
+    scene_graph::scene::uuid::use_random_uuids(random_bytes);
+    // Each session of an agent counts from the start.
+    let id = || {
+        let link = core_editor::e9::tokens_sync::new_link(&[], None, 0);
+        let JsValue::Object(link) = link else {
+            panic!("a link is an object")
+        };
+        match link.get("id") {
+            Some(JsValue::String(id)) => String::from_utf16_lossy(id),
+            other => panic!("an id, not {other:?}"),
+        }
+    };
+    let (first, second) = (id(), id());
+    assert_eq!(first.len(), 24, "{first}");
+    assert_ne!(first, second);
+}
+
+#[test]
+fn a_property_of_a_rendered_component_is_never_named_twice() {
+    scene_graph::scene::uuid::use_random_uuids(random_bytes);
+    let id = || {
+        let counter = std::rc::Rc::new(std::cell::Cell::new(0));
+        let id = PropertyIds::with_counter(counter).next_component_property_id();
+        String::from_utf16_lossy(&id.expect("an id").0)
+    };
+    let (first, second) = (id(), id());
+    assert_eq!(first.len(), "prop:".len() + 16, "{first}");
+    assert_ne!(first, second);
 }

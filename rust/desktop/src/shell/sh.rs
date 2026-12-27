@@ -105,6 +105,21 @@ fn sheet_group(section: &ui_commands::ShortcutSheetSection) -> ShortcutGroupData
     }
 }
 
+/// The zoom as the pill and its menu say it.
+pub(super) fn show_zoom(sh: &SH, zoom: f64) {
+    let preset = if (zoom - 0.5).abs() < 0.005 {
+        1
+    } else if (zoom - 1.0).abs() < 0.005 {
+        2
+    } else if (zoom - 2.0).abs() < 0.005 {
+        3
+    } else {
+        0
+    };
+    sh.set_zoom_percent((zoom * 100.0).round() as i32);
+    sh.set_zoom_preset(preset);
+}
+
 impl Shell {
     /// Closes open lane SH overlays on Escape without clearing canvas selection.
     pub(super) fn escape_sh_overlay(&mut self) -> bool {
@@ -142,21 +157,10 @@ impl Shell {
             }
             None => (1.0, false, true),
         };
-        let percent = (zoom * 100.0).round() as i32;
-        let preset = if (zoom - 0.5).abs() < 0.005 {
-            1
-        } else if (zoom - 1.0).abs() < 0.005 {
-            2
-        } else if (zoom - 2.0).abs() < 0.005 {
-            3
-        } else {
-            0
-        };
-        sh.set_zoom_percent(percent);
+        show_zoom(&sh, zoom);
         sh.set_zoom_open(st.zoom_open);
         sh.set_zoom_editing(st.zoom_editing);
         sh.set_zoom_input(st.zoom_input.as_str().into());
-        sh.set_zoom_preset(preset);
         sh.set_show_rulers(show_rulers);
         sh.set_show_pixel_grid(show_pixel_grid);
         sh.set_show_comments(self.comments_on_canvas());

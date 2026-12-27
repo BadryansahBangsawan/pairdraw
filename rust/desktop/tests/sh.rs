@@ -124,6 +124,11 @@ fn lane_sh_shell_parity_end_to_end() {
     assert!((app.borrow().viewport.zoom - 2.0).abs() < 1e-6);
     assert_eq!(sh.get_zoom_percent(), 200);
     assert_eq!(sh.get_zoom_preset(), 3);
+    // The wheel moves the camera without the menu; the pill follows it.
+    app.borrow_mut().viewport.zoom = 1.5;
+    shell.borrow().refresh_panes();
+    assert_eq!(sh.get_zoom_percent(), 150);
+    assert_eq!(sh.get_zoom_preset(), 0);
 
     sh.invoke_zoom_action("toggle-pixel-grid".into());
     assert!(!app.borrow().show_pixel_grid);

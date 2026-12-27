@@ -178,6 +178,7 @@ impl Shell {
         let canvas = app.active_canvas();
         let frame = window.global::<Frame>();
         frame.set_zoom(app.viewport.zoom as f32);
+        super::sh::show_zoom(&window.global::<crate::SH>(), app.viewport.zoom);
         frame.set_pan_x(window.get_canvas_x() + (canvas.x + app.viewport.pan_x) as f32);
         frame.set_pan_y(window.get_canvas_y() + (canvas.y + app.viewport.pan_y) as f32);
         drop(app);

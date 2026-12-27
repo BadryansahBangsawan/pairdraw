@@ -284,6 +284,7 @@ pub fn decompress_zstd(data: &[u8], limits: &dyn Limits) -> Result<Vec<u8>, Stri
     if cap.is_nan() {
         let mut decoder = decoder;
         decoder.read_to_end(&mut out).map_err(failed)?;
+        out.shrink_to_fit();
         return Ok(out);
     }
     decoder
@@ -293,6 +294,8 @@ pub fn decompress_zstd(data: &[u8], limits: &dyn Limits) -> Result<Vec<u8>, Stri
     if out.len() as f64 > cap {
         return Err(cap_exceeded(len, limits)?);
     }
+    // A document keeps this while it is open, and `read_to_end` doubles its room.
+    out.shrink_to_fit();
     Ok(out)
 }
 

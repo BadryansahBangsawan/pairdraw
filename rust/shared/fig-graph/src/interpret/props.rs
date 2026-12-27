@@ -55,9 +55,12 @@ pub fn derived(record: &Value) -> &[Value] {
     list(get(record, "derivedSymbolData"))
 }
 
+type Fields = IndexMap<Rc<str>, Field>;
+
+/// A copy shares its fields with what it was copied from until one of the two is written.
 #[derive(Clone, Debug, Default)]
 pub struct Props {
-    fields: IndexMap<Rc<str>, Field>,
+    fields: Rc<Fields>,
 }
 
 impl Props {
@@ -70,7 +73,9 @@ impl Props {
                 .collect(),
             _ => IndexMap::new(),
         };
-        Props { fields }
+        Props {
+            fields: Rc::new(fields),
+        }
     }
 
     /// `{...record}`.
@@ -97,7 +102,9 @@ impl Props {
             .into_iter()
             .map(|(key, value)| (Rc::from(key), Field::Own(Rc::new(value))))
             .collect();
-        Props { fields }
+        Props {
+            fields: Rc::new(fields),
+        }
     }
 
     /// The value under a key, `undefined` included.
@@ -119,10 +126,11 @@ impl Props {
     }
 
     fn put(&mut self, key: &str, field: Field) {
-        match self.fields.get_mut(key) {
+        let fields = Rc::make_mut(&mut self.fields);
+        match fields.get_mut(key) {
             Some(slot) => *slot = field,
             None => {
-                self.fields.insert(Rc::from(key), field);
+                fields.insert(Rc::from(key), field);
             }
         }
     }
@@ -133,22 +141,36 @@ impl Props {
     }
 
     pub fn remove(&mut self, key: &str) {
-        self.fields.shift_remove(key);
+        if self.contains_key(key) {
+            Rc::make_mut(&mut self.fields).shift_remove(key);
+        }
     }
 
     /// `delete this[key]`, giving what it held.
     pub fn take(&mut self, key: &str) -> Option<Value> {
-        self.fields.shift_remove(key)?.value(key).cloned()
+        let value = self.fields.get(key)?.value(key).cloned();
+        self.remove(key);
+        value
     }
 
     pub fn retain(&mut self, keep: impl Fn(&str) -> bool) {
-        self.fields.retain(|key, _| keep(key));
+        if !self.fields.keys().all(|key| keep(key)) {
+            Rc::make_mut(&mut self.fields).retain(|key, _| keep(key));
+        }
     }
 
     /// `Object.assign(this, source)`.
     pub fn assign(&mut self, source: &Props) {
-        for (key, field) in &source.fields {
-            self.fields.insert(Rc::clone(key), field.clone());
+        if self.fields.is_empty() {
+            *self = source.clone();
+            return;
+        }
+        if source.fields.is_empty() {
+            return;
+        }
+        let fields = Rc::make_mut(&mut self.fields);
+        for (key, field) in source.fields.iter() {
+            fields.insert(Rc::clone(key), field.clone());
         }
     }
 
@@ -176,7 +198,7 @@ impl Props {
     /// A copy of the fields named.
     pub fn pick(&self, keep: impl Fn(&str) -> bool) -> Value {
         let mut o = Obj::new();
-        for (key, field) in &self.fields {
+        for (key, field) in self.fields.iter() {
             if keep(key)
                 && let Some(value) = field.value(key)
             {

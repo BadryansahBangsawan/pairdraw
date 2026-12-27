@@ -137,8 +137,8 @@ fn create_state(session: &mut Session) -> R<()> {
         None => None,
     };
     apply_document_metadata(&mut graph, document_object.as_ref())?;
-    for (hash, bytes) in &session.archive_images {
-        graph.images.insert(js(hash), bytes.clone());
+    for (hash, bytes) in std::mem::take(&mut session.archive_images) {
+        graph.images.insert(js(&hash), bytes);
     }
     let objects = resources
         .iter()

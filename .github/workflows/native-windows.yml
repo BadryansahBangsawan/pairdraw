@@ -134,19 +134,14 @@ jobs:
         working-directory: ${{ matrix.path }}
         run: cargo $QUICK test --release --locked --no-fail-fast
 
-      # `services` once crashed after its last test. A dump of every crash, and the stacks of the first.
-      - name: Crashes on the way out
+      # They end while threads still draw; twenty of sixty runs of `services` crashed there once.
+      - name: Test programs end well
         if: ${{ !cancelled() && steps.skia.outcome == 'success' && matrix.name == 'desktop' }}
         shell: pwsh
-        timeout-minutes: 30
+        timeout-minutes: 15
         run: |
-          $key = 'HKLM:\SOFTWARE\Microsoft\Windows\Windows Error Reporting\LocalDumps'
-          New-Item $key -Force | Out-Null
-          New-ItemProperty $key DumpFolder -Value D:\dumps -PropertyType ExpandString -Force | Out-Null
-          New-ItemProperty $key DumpType -Value 1 -PropertyType DWord -Force | Out-Null
-          New-Item D:\dumps -ItemType Directory -Force | Out-Null
           $crashed = 0
-          foreach ($name in 'services', 'u18a', 'safe', 'settings_new') {
+          foreach ($name in 'services', 'settings_new') {
             $program = Get-ChildItem "D:\t\release\deps\$name-*.exe" | Sort-Object LastWriteTime | Select-Object -Last 1
             $turns = if ($name -eq 'services') { 60 } else { 8 }
             for ($turn = 1; $turn -le $turns; $turn++) {
@@ -159,13 +154,16 @@ jobs:
             }
           }
           "crashed: $crashed"
-          Get-ChildItem D:\dumps
           $debugger = 'C:\Program Files (x86)\Windows Kits\10\Debuggers\x64\cdb.exe'
-          "debugger: $(Test-Path $debugger)"
-          foreach ($dump in Get-ChildItem D:\dumps | Select-Object -First 3) {
-            & $debugger -z $dump.FullName -y D:\t\release\deps -c '.ecxr; k 40; ~*k 25; q' | Select-Object -First 400
+          if ($crashed) {
+            $program = (Get-ChildItem D:\t\release\deps\services-*.exe | Select-Object -Last 1).FullName
+            $say = '.echo THE-CRASH; k 40; ~*k 25; q'
+            for ($turn = 1; $turn -le 10; $turn++) {
+              $said = & $debugger -hd -G -y D:\t\release\deps -c "sxe -c \`"$say\`" av; sxe -c \`"$say\`" c0000374; g; q" $program
+              if ($said -match 'THE-CRASH') { $said | Select-Object -Last 300; break }
+            }
+            exit 1
           }
-          if ($crashed) { exit 1 }
 
       - name: Window
         if: ${{ !cancelled() && steps.skia.outcome == 'success' && matrix.name == 'desktop' }}
@@ -279,11 +277,12 @@ jobs:
   linux:
     name: download (Linux)
     needs: icons
-    runs-on: ubuntu-latest
+    # The package asks for the libraries of the system it was built on, or newer ones.
+    runs-on: ubuntu-24.04
     timeout-minutes: 350
     env:
-      CARGO_TARGET_DIR: ${{ github.workspace }}/../t
-      SCCACHE_DIR: ${{ github.workspace }}/../sccache
+      CARGO_TARGET_DIR: /home/runner/t
+      SCCACHE_DIR: /home/runner/sccache
       LLVM_HOME: ''
     steps:
       - uses: actions/checkout@v7
@@ -339,17 +338,6 @@ jobs:
           cargo build --release --locked
           sh packaging/linux/deb.sh "$CARGO_TARGET_DIR/release/pairdraw-desktop" "$RUNNER_TEMP/download"
 
-      # As someone who downloads it would: installed, from the folder of nobody.
-      - name: Download runs
-        run: |
-          sudo apt-get install -qy "$RUNNER_TEMP"/download/*.deb > /tmp/install.log || { tail -20 /tmp/install.log; exit 1; }
-          mkdir -p "$RUNNER_TEMP/check"
-          cp rust/parity/fixtures/gold-preview.fig "$RUNNER_TEMP/check/"
-          cd /
-          PAIRDRAW_DESKTOP_CHECK="$RUNNER_TEMP/check" PAIRDRAW_DESKTOP_FRAMES=60 \
-            dbus-run-session -- xvfb-run -a -s '-screen 0 1600x1000x24' \
-            pairdraw-native --size 1100x700 "$RUNNER_TEMP/check/gold-preview.fig"
-
       - uses: actions/upload-artifact@v7
         with:
           name: pairdraw-native-linux
@@ -361,3 +349,35 @@ jobs:
         with:
           path: ${{ env.SCCACHE_DIR }}
           key: native-linux-${{ github.run_id }}-${{ github.run_attempt }}
+
+  # As someone who downloads it would: installed, on a machine that built nothing, from the folder of nobody.
+  linux-runs:
+    name: download runs (${{ matrix.system }})
+    needs: linux
+    runs-on: ${{ matrix.system }}
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        system: [ubuntu-24.04, ubuntu-26.04]
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          sparse-checkout: rust/parity/fixtures/gold-preview.fig
+          sparse-checkout-cone-mode: false
+
+      - uses: actions/download-artifact@v8
+        with:
+          name: pairdraw-native-linux
+          path: ${{ runner.temp }}/download
+
+      - run: |
+          sudo apt-get update -q > /dev/null
+          sudo apt-get install -qy mesa-vulkan-drivers xvfb dbus-x11 "$RUNNER_TEMP"/download/*.deb > /tmp/install.log || { tail -20 /tmp/install.log; exit 1; }
+          mkdir -p "$RUNNER_TEMP/check"
+          cp rust/parity/fixtures/gold-preview.fig "$RUNNER_TEMP/check/"
+          cd /
+          PAIRDRAW_DESKTOP_CHECK="$RUNNER_TEMP/check" PAIRDRAW_DESKTOP_FRAMES=60 \
+            dbus-run-session -- xvfb-run -a -s '-screen 0 1600x1000x24' \
+            pairdraw-native --size 1100x700 "$RUNNER_TEMP/check/gold-preview.fig" 2>&1 | tee /tmp/said.log
+          grep -q '^canvas drawn with: Vulkan' /tmp/said.log

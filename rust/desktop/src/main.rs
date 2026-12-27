@@ -2649,11 +2649,16 @@ fn build_gui_window(
         });
     }
 
+    let drawn = Rc::new(std::cell::Cell::new(false));
     {
         let shared = Rc::clone(&shared);
         let ui_weak = ui.as_weak();
+        let drawn = Rc::clone(&drawn);
         ui.window()
             .set_rendering_notifier(move |rendering, api| {
+                if matches!(rendering, slint::RenderingState::AfterRendering) {
+                    drawn.set(true);
+                }
                 if matches!(rendering, slint::RenderingState::BeforeRendering)
                     && let Some(ui) = ui_weak.upgrade()
                     && let Ok(mut state) = shared.try_borrow_mut()
@@ -2711,6 +2716,7 @@ fn build_gui_window(
         });
     }
     shell.borrow_mut().set_loading_screen(true);
+    shell.borrow_mut().read_after_first_picture(drawn);
     shell.borrow_mut().start_learning();
 
     // A display's backing scale can change without a logical resize (moving between monitors):

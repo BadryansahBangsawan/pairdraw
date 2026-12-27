@@ -3,6 +3,8 @@
 //! page, the first steps, no internet, a new version, the wide-gamut notice (`ColorSpaceBanner.vue`) and the
 //! About window.
 
+use std::cell::Cell;
+use std::rc::Rc;
 use std::time::Duration;
 
 use slint::ComponentHandle as _;
@@ -15,6 +17,8 @@ use crate::{MainWindow, StatesUi};
 const LARGE_FILE_BYTES: u64 = 1024 * 1024;
 /// Time for the window to draw the loading screen before the document is read.
 const LOADING_FRAME: Duration = Duration::from_millis(50);
+/// So often it waits that long again while the window has drawn nothing yet: a minimized one may never.
+const LOADING_FRAMES: u32 = 200;
 /// `storage-key` of `ColorSpaceBanner.vue`.
 const NOTICE_STORAGE_KEY: &str = "wide-gamut-banner-dismissed";
 
@@ -140,11 +144,28 @@ fn notification(key: &str, fallback: &str) -> String {
     text_or("notifications", key, fallback)
 }
 
+/// Calls `next` a moment after the window has drawn, which shows the picture.
+fn after_a_picture(drawn: Rc<Cell<bool>>, times: u32, next: impl FnOnce() + 'static) {
+    let had = drawn.get();
+    slint::Timer::single_shot(LOADING_FRAME, move || {
+        if had || times == 0 {
+            next();
+        } else {
+            after_a_picture(drawn, times - 1, next);
+        }
+    });
+}
+
 impl Shell {
     /// Whether large files open behind the loading screen. The app's windows turn it on; tools
     /// and tests that read the document at once leave it off.
     pub fn set_loading_screen(&mut self, on: bool) {
         self.loading_screen = on;
+    }
+
+    /// Large files wait until `drawn` says that the window has drawn its first picture.
+    pub fn read_after_first_picture(&mut self, drawn: Rc<Cell<bool>>) {
+        self.drawn = drawn;
     }
 
     pub(super) fn opens_slowly(&self, path: &str) -> bool {
@@ -163,7 +184,7 @@ impl Shell {
         self.after_tab_change();
         let shell = self.self_ref.clone();
         let (path, recent) = (path.to_owned(), recent.map(str::to_owned));
-        slint::Timer::single_shot(LOADING_FRAME, move || {
+        after_a_picture(Rc::clone(&self.drawn), LOADING_FRAMES, move || {
             if let Some(shell) = shell.upgrade() {
                 shell
                     .borrow_mut()

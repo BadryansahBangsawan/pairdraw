@@ -628,6 +628,28 @@ fn a_large_file_opens_behind_a_loading_screen() {
         Some(path.as_str())
     );
 
+    // At a start the window takes longer than that to draw anything: the file waits for the loading screen.
+    let drawn = std::rc::Rc::new(std::cell::Cell::new(false));
+    open(None, recents(&[&path]));
+    shell().borrow_mut().set_loading_screen(true);
+    shell()
+        .borrow_mut()
+        .read_after_first_picture(std::rc::Rc::clone(&drawn));
+    click(center("Large.pen"));
+    wait(1000);
+    assert!(shows("Preparing layers"));
+    drawn.set(true);
+    wait(150);
+    assert!(!shows("Preparing layers"));
+    // A window that is minimized draws nothing, and opens it all the same.
+    drawn.set(false);
+    open(None, recents(&[&path]));
+    shell().borrow_mut().set_loading_screen(true);
+    shell().borrow_mut().read_after_first_picture(drawn);
+    click(center("Large.pen"));
+    wait(11_000);
+    assert!(!shows("Preparing layers"));
+
     // A file that cannot be read takes its tab with it and leaves the message on Home.
     let broken = dir.join("Broken.fig");
     std::fs::write(&broken, vec![0_u8; 1_100_000]).expect("write");

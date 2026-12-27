@@ -1080,6 +1080,8 @@ pub struct Shell {
     renaming_tab: Option<String>,
     toolbar_dragged: Option<toolbar::Dragged>,
     loading_screen: bool,
+    /// Whether the window has drawn a picture.
+    drawn: Rc<std::cell::Cell<bool>>,
     troubles: states::Troubles,
     settings_open: bool,
     settings: settings::SettingsState,
@@ -2472,6 +2474,7 @@ pub fn install(
             renaming_tab: None,
             toolbar_dragged: None,
             loading_screen: false,
+            drawn: Rc::new(std::cell::Cell::new(true)),
             troubles: states::Troubles::default(),
             settings_open: false,
             settings: settings::SettingsState::default(),

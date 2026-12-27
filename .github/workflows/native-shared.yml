@@ -1,0 +1,76 @@
+name: Native shared crates
+
+# rust/tools/check-shared.sh: the crates of rust/shared by themselves, their format, clippy and own tests. The programs
+# that use them compile only what they need of them, and never their tests.
+on:
+  push:
+    branches: [native/linux-windows]
+    paths: ['rust/shared/**', 'rust/tools/check-shared.sh', .github/workflows/native-shared.yml]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: native-shared-${{ github.ref }}
+  cancel-in-progress: true
+
+defaults:
+  run:
+    shell: bash
+
+env:
+  CARGO_INCREMENTAL: '0'
+  CARGO_TERM_COLOR: never
+  SCCACHE_CACHE_SIZE: 500M
+  SCCACHE_IDLE_TIMEOUT: 0
+  SKIA_GN_ARGS: cc_wrapper="sccache"
+  PROFILE: --release
+
+jobs:
+  shared:
+    name: shared (${{ matrix.system }})
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 300
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { system: linux, runner: ubuntu-24.04, folder: /home/runner/ }
+          - { system: windows, runner: windows-latest, folder: 'D:\' }
+          - { system: macos, runner: macos-15, folder: /Users/runner/ }
+    env:
+      CARGO_TARGET_DIR: ${{ matrix.folder }}t
+      SCCACHE_DIR: ${{ matrix.folder }}sccache
+    steps:
+      - if: runner.os == 'Windows'
+        run: |
+          git config --global core.autocrlf false
+          git config --global core.longpaths true
+
+      - uses: actions/checkout@v7
+
+      - uses: ./.github/actions/native-linux
+        if: runner.os == 'Linux'
+        with:
+          cache: shared
+
+      - uses: ./.github/actions/native-macos
+        if: runner.os == 'macOS'
+        with:
+          cache: shared
+
+      - uses: ./.github/actions/native-windows
+        if: runner.os == 'Windows'
+        with:
+          cache: shared
+
+      - name: Check
+        run: |
+          export RUSTUP_TOOLCHAIN="$(sed -n 's/^channel = "\(.*\)"/\1/p' rust/rust-toolchain.toml)"
+          sh rust/tools/check-shared.sh
+
+      - uses: actions/cache/save@v6
+        if: ${{ !cancelled() && env.RUSTC_WRAPPER != '' }}
+        with:
+          path: ${{ env.SCCACHE_DIR }}
+          key: native-${{ matrix.system }}-shared-${{ github.run_id }}-${{ github.run_attempt }}

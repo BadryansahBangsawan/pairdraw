@@ -2,7 +2,7 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::fs;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 
 use base64::Engine as _;
 use serde_json::Value;
@@ -351,7 +351,8 @@ pub fn verify_written_files(
         let expected_bytes = base64::engine::general_purpose::STANDARD
             .decode(expected_b64)
             .map_err(|e| format!("writtenFiles[{rel_path:?}]: invalid expected base64: {e}"))?;
-        let full_path = Path::new(mcp_root).join(rel_path);
+        // A recording writes `out/x.png`; the reply names the file with the system's own separators.
+        let full_path: PathBuf = Path::new(mcp_root).join(rel_path).components().collect();
         let actual_bytes = fs::read(&full_path).map_err(|e| {
             format!(
                 "writtenFiles[{rel_path:?}]: failed to read {}: {e}",

@@ -750,7 +750,8 @@ fn written_files_adr044_raster_and_exact_non_raster() {
     let verified = verify_written_files(&root, &written).expect("raster within 2 passes");
     let full_img = dir
         .path()
-        .join("out/img.png")
+        .join("out")
+        .join("img.png")
         .to_string_lossy()
         .into_owned();
     assert!(verified.contains(&full_img));

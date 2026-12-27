@@ -1,20 +1,39 @@
 //! `canvas/paths/cache.ts`: the paths a renderer builds for each node, keyed by node id (stroke
 //! outlines by `<nodeId>|…`).
 //!
-//! The TS cache weighs its entries by point count and evicts to a budget, which decides how much
-//! memory a frame holds, not what it draws: a path is never changed after it is built, so an
-//! evicted path is built again from the same node and draws the same pixels. This port keeps every
-//! path for the life of the renderer and names the budget as a difference in the result file.
+//! The entries weigh their points and stay within a budget. A path is never changed after it is
+//! built, so one let go of is built again from the same node and draws the same pixels.
 
-use std::collections::{HashMap, HashSet};
+use std::collections::HashSet;
 use std::rc::Rc;
 
 use skia_safe::Path;
 
+use crate::cache::ResourceCache;
+
+/// Points one cache keeps, about 64 MB: a page of 20,000 icons with 100 points each takes half.
+const PATH_CACHE_POINTS: usize = 4_000_000;
+const PATH_CACHE_ENTRIES: usize = 65_536;
+/// Weight of a path beyond its points, so many tiny paths still count.
+const PATH_OVERHEAD_POINTS: usize = 8;
+
 /// One cache of built paths.
-#[derive(Default)]
+#[derive(Debug)]
 pub struct PathCache {
-    entries: HashMap<String, Rc<Vec<Path>>>,
+    entries: ResourceCache<String, Rc<Vec<Path>>>,
+}
+
+impl Default for PathCache {
+    fn default() -> Self {
+        Self {
+            entries: ResourceCache::new(PATH_CACHE_ENTRIES, PATH_CACHE_POINTS, |paths| {
+                paths
+                    .iter()
+                    .map(|path| path.count_points() as usize + PATH_OVERHEAD_POINTS)
+                    .sum()
+            }),
+        }
+    }
 }
 
 impl PathCache {
@@ -22,7 +41,7 @@ impl PathCache {
         Self::default()
     }
 
-    pub fn get(&self, key: &str) -> Option<Rc<Vec<Path>>> {
+    pub fn get(&mut self, key: &str) -> Option<Rc<Vec<Path>>> {
         self.entries.get(key).cloned()
     }
 
@@ -35,14 +54,6 @@ impl PathCache {
 
     pub fn clear(&mut self) {
         self.entries.clear();
-    }
-}
-
-impl std::fmt::Debug for PathCache {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        f.debug_struct("PathCache")
-            .field("entries", &self.entries.len())
-            .finish()
     }
 }
 
@@ -88,7 +99,7 @@ impl PathCaches {
             &mut self.fill_geometry,
             &mut self.stroke_geometry,
         ] {
-            cache.entries.retain(|key, _| {
+            cache.entries.retain(|key| {
                 !node_ids.contains(key)
                     && !key
                         .match_indices('|')
@@ -112,6 +123,6 @@ impl PathCache {
     fn invalidate(&mut self, node_id: &str) {
         let prefix = format!("{node_id}|");
         self.entries
-            .retain(|key, _| key != node_id && !key.starts_with(&prefix));
+            .retain(|key| key != node_id && !key.starts_with(&prefix));
     }
 }

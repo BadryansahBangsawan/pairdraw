@@ -64,7 +64,10 @@ pub fn draw_outlined_dashes(
         pattern_text.join(",")
     );
     let edge = edge_path(node);
-    if state.node_paths.stroke_outline.get(&key).is_none() {
+    let kept = state.node_paths.stroke_outline.get(&key);
+    let dashes = if let Some(kept) = kept {
+        kept
+    } else {
         let width = if matches!(
             stroke.align,
             scene_graph::types::SceneNodeStrokeAlign::Center
@@ -83,13 +86,8 @@ pub fn draw_outlined_dashes(
             Some(path) => vec![path],
             None => Vec::new(),
         };
-        state.node_paths.stroke_outline.store(key.clone(), dashes);
-    }
-    let dashes = state
-        .node_paths
-        .stroke_outline
-        .get(&key)
-        .unwrap_or_default();
+        state.node_paths.stroke_outline.store(key, dashes)
+    };
     state.paints.stroke.set_path_effect(None);
     state.paints.stroke.set_style(skia_safe::PaintStyle::Fill);
     canvas.save();

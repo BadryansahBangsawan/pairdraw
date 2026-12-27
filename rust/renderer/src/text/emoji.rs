@@ -3,8 +3,6 @@
 
 pub mod raster;
 
-use std::collections::HashMap;
-
 use canvas_pure::text::snap_derived_glyph_baseline;
 use core_font_host::{
     EMOJI_METRICS_FAMILY, Faces, ParagraphOptions, font_has_glyph, may_hold_emoji, shown_text,
@@ -17,6 +15,7 @@ use skia_safe::canvas::SrcRectConstraint;
 use skia_safe::{Canvas, Color4f, FilterMode, Image, MipmapMode, Paint, Rect, SamplingOptions};
 
 use crate::SkiaState;
+use crate::cache::ResourceCache;
 use crate::text::derived::{apply_glyph_transform, draws_saved_text, has_rotated_derived_glyphs};
 use crate::text::placed::laid_out_glyphs;
 use crate::text::{Readiness, required_faces_readiness};
@@ -26,33 +25,24 @@ const MAX_EMOJI_IMAGES: usize = 512;
 
 /// `createEmojiImageCache`: emoji images by what draws them and the emoji they show. An emoji the
 /// source cannot draw is kept as `None`, so it is not rasterized again each frame.
-#[derive(Default)]
 pub struct EmojiImageCache {
-    images: HashMap<String, Option<Image>>,
-    order: Vec<String>,
+    images: ResourceCache<String, Option<Image>>,
+}
+
+impl Default for EmojiImageCache {
+    fn default() -> Self {
+        Self {
+            images: ResourceCache::of_entries(MAX_EMOJI_IMAGES),
+        }
+    }
 }
 
 impl EmojiImageCache {
     fn get(&mut self, key: &str) -> Option<Option<Image>> {
-        let image = self.images.get(key)?.clone();
-        // `ResourceCache.get` marks the entry used, so an old one is evicted last.
-        if let Some(index) = self.order.iter().position(|item| item == key) {
-            let key = self.order.remove(index);
-            self.order.push(key);
-        }
-        Some(image)
+        self.images.get(key).cloned()
     }
 
     fn set(&mut self, key: String, image: Option<Image>) {
-        if !self.images.contains_key(&key) {
-            if self.images.len() >= MAX_EMOJI_IMAGES
-                && let Some(oldest) = self.order.first().cloned()
-            {
-                self.order.remove(0);
-                self.images.remove(&oldest);
-            }
-            self.order.push(key.clone());
-        }
         self.images.insert(key, image);
     }
 }

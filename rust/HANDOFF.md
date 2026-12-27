@@ -137,8 +137,9 @@ with the fixes:
   passes (809 of 809) without them.
 - **Known differences.** One text layer of the audit (`text-7.2`, at most 34 levels), the script tables of
   Thai, Devanagari, Arabic, Hebrew, Hangul and Han in `core-font-host/src/prepare.rs`, the wording of
-  a JSON error in a damaged `.pen`, a draw.io label with a lone surrogate (its y is 18, the web app's 21),
-  and the renderer's caches, which have no limit yet.
+  a JSON error in a damaged `.pen` and a draw.io label with a lone surrogate (its y is 18, the web app's 21).
+  The renderer's caches (`renderer/src/cache.rs`) have the web app's limits; only decoded images may take
+  512 MB instead of 128, and those drawn in the last ten seconds always stay.
 
 ## State on 2026-12-24 (milestone 4 built, waiting for the owner)
 

@@ -10,6 +10,7 @@
 pub mod adjusted_images;
 pub mod blend;
 pub mod boolean;
+pub mod cache;
 pub mod colors;
 pub mod effects;
 pub mod export;
@@ -48,6 +49,7 @@ use skia_safe::paint::Style;
 use skia_safe::{Color4f, Image, ImageFilter, MaskFilter, Matrix, Paint, RuntimeEffect, Surface};
 
 use crate::blend::BlenderCache;
+use crate::cache::ResourceCache;
 use crate::labels::status::PlacedStatusLabel;
 use crate::shaders::compile::CompiledShader;
 use crate::text::emoji::EmojiImageCache;
@@ -377,11 +379,11 @@ pub struct SkiaState {
     /// `nodePaths`: the paths built for each node, shared with the strokes and their outlines.
     pub node_paths: PathCaches,
     /// `imageCache`: decoded mipmapped images keyed by image hash (`canvas/fills.ts`).
-    pub image_cache: HashMap<JsString, Image>,
+    pub image_cache: ResourceCache<JsString, Image>,
     /// `noiseTileCache`: cached 1024x1024 noise level and colour tiles (`canvas/noise/tile.ts`).
-    pub noise_tile_cache: HashMap<String, Image>,
+    pub noise_tile_cache: ResourceCache<String, Image>,
     /// `textureNoiseCache`: cached 256x256 displacement tiles (`canvas/texture.ts`).
-    pub texture_noise_cache: HashMap<String, Image>,
+    pub texture_noise_cache: ResourceCache<String, Image>,
     /// `diamondGradientEffect`: compiled diamond gradient SkSL (`canvas/gradients/diamond.ts`).
     pub diamond_gradient_effect: Option<RuntimeEffect>,
     /// Compiled image adjustments SkSL (`canvas/images/adjustments.ts`).
@@ -396,9 +398,9 @@ pub struct SkiaState {
     pub emoji_image_cache: EmojiImageCache,
     /// `imageFilterCache`: the drop shadows, blurs and decal blurs built once per renderer
     /// (`canvas/renderer.ts`).
-    pub image_filter_cache: HashMap<String, ImageFilter>,
+    pub image_filter_cache: ResourceCache<String, ImageFilter>,
     /// `maskFilterCache`: the mask blurs built once per renderer.
-    pub mask_filter_cache: HashMap<u64, MaskFilter>,
+    pub mask_filter_cache: ResourceCache<u64, MaskFilter>,
     /// `linearBurnBlender` and `linearDodgeBlender`, the runtime blenders built once per renderer.
     pub blenders: BlenderCache,
     /// `shaderCache`: compiled user shaders keyed by source, with the order they were added.
@@ -443,7 +445,7 @@ pub struct SkiaState {
     pub node_picture_cache_generations: HashMap<JsString, u64>,
     pub node_picture_cache_paint_keys: HashMap<JsString, Option<String>>,
     /// `effectRasterCache`: the rasterized picture of a shadowed layer, keyed by node.
-    pub effect_raster_cache: HashMap<JsString, EffectRaster>,
+    pub effect_raster_cache: ResourceCache<JsString, EffectRaster>,
     /// `surface`: the canvas a screen renderer draws into; an export draws into the caller's.
     pub surface: Option<Surface>,
 }
@@ -467,6 +469,23 @@ pub struct EffectRaster {
     pub paint_key: Option<String>,
 }
 
+/// `constants.ts`: a blur, shadow, density or seed slider asks for a new one with every step.
+const EFFECT_FILTER_CACHE_ENTRIES: usize = 64;
+const NOISE_TILE_CACHE_ENTRIES: usize = 8;
+const TEXTURE_NOISE_CACHE_ENTRIES: usize = 16;
+/// `effect-raster-cache.ts`.
+const MAX_EFFECT_RASTER_CACHE_PIXELS: usize = 24_000_000;
+/// The decoded images kept. The web app keeps 128 MB, since they live in the memory of its
+/// WebAssembly module, and draws a document with more from smaller previews; here the images drawn
+/// lately all stay.
+const IMAGE_CACHE_BYTES: usize = 512 * 1024 * 1024;
+const IMAGE_CACHE_TIME: std::time::Duration = std::time::Duration::from_secs(10);
+
+/// The bytes of a decoded image and its smaller copies.
+fn image_weight(image: &Image) -> usize {
+    image.width() as usize * image.height() as usize * 16 / 3
+}
+
 impl Default for SkiaState {
     fn default() -> Self {
         SkiaState {
@@ -488,17 +507,18 @@ impl Default for SkiaState {
             culled_count: 0,
             draw_failures: Vec::new(),
             node_paths: PathCaches::new(),
-            image_cache: HashMap::new(),
-            noise_tile_cache: HashMap::new(),
-            texture_noise_cache: HashMap::new(),
+            image_cache: ResourceCache::new(usize::MAX, IMAGE_CACHE_BYTES, image_weight)
+                .keeping(IMAGE_CACHE_TIME),
+            noise_tile_cache: ResourceCache::of_entries(NOISE_TILE_CACHE_ENTRIES),
+            texture_noise_cache: ResourceCache::of_entries(TEXTURE_NOISE_CACHE_ENTRIES),
             diamond_gradient_effect: None,
             image_adjustments_effect: None,
             noise_grain_effect: None,
             font_host: render_font_host(),
             prepared_texts: text::prepared::PreparedTexts::default(),
             emoji_image_cache: EmojiImageCache::default(),
-            image_filter_cache: HashMap::new(),
-            mask_filter_cache: HashMap::new(),
+            image_filter_cache: ResourceCache::of_entries(EFFECT_FILTER_CACHE_ENTRIES),
+            mask_filter_cache: ResourceCache::of_entries(EFFECT_FILTER_CACHE_ENTRIES),
             blenders: BlenderCache::default(),
             shader_cache: HashMap::new(),
             shader_cache_order: Vec::new(),
@@ -529,7 +549,11 @@ impl Default for SkiaState {
             node_picture_cache: HashMap::new(),
             node_picture_cache_generations: HashMap::new(),
             node_picture_cache_paint_keys: HashMap::new(),
-            effect_raster_cache: HashMap::new(),
+            effect_raster_cache: ResourceCache::new(
+                usize::MAX,
+                MAX_EFFECT_RASTER_CACHE_PIXELS,
+                |raster| raster.image.width() as usize * raster.image.height() as usize,
+            ),
             surface: None,
         }
     }

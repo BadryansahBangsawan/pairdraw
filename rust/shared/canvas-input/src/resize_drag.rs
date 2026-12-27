@@ -11,6 +11,7 @@ use scene_graph::scene::layout::{enforced_aspect_ratio, recaptured_aspect_ratio}
 use scene_graph::scene::resize::{
     create_resize_snapshot, scaled_geometry_changes, snapshot_fields,
 };
+use scene_graph::scene::snap::SnapTarget;
 use scene_graph::types::{
     AxisSizingMode, Field, JsString, LayoutAlignSelf, NodeField, NodePatch, SceneNode, Slot,
 };
@@ -207,19 +208,6 @@ fn apply_edge_delta(handle: Handle, rect: Rect, dx: f64, dy: f64) -> Rect {
     }
 }
 
-fn world_bounds_node(g: &Graph, node: &SceneNode) -> SceneNode {
-    let bounds = g.axis_aligned_world_bounds(node);
-    let mut out = node.clone();
-    out.x = Field::Value(bounds.x);
-    out.y = Field::Value(bounds.y);
-    out.width = Field::Value(bounds.width);
-    out.height = Field::Value(bounds.height);
-    out.rotation = Field::Value(0.0);
-    out.flip_x = Field::Value(false);
-    out.flip_y = Field::Value(false);
-    out
-}
-
 fn world_delta_to_parent_local(
     g: &Graph,
     delta: (f64, f64),
@@ -347,13 +335,13 @@ fn resize_snap(
     candidate.height = Field::Value(rect.height);
     let world = g.axis_aligned_world_bounds(&candidate);
     let active = active_edge_bounds(state.handle, world);
-    let targets: Vec<SceneNode> = g
+    let targets: Vec<SnapTarget> = g
         .get_children(&parent_id)
         .iter()
         .filter(|id| **id != state.node_id)
-        .filter_map(|id| g.node(id).cloned())
-        .filter(visible)
-        .map(|target| world_bounds_node(g, &target))
+        .filter_map(|id| g.node(id))
+        .filter(|node| visible(node))
+        .map(|target| move_snap::world_bounds_target(g, target))
         .collect();
     let mut explicit: Vec<Guide> = Vec::new();
     if let Some(page) = g.node(&editor.state.current_page_id).cloned()
@@ -388,7 +376,6 @@ fn resize_snap(
         &moving_ids,
         &active,
         &targets,
-        g,
         &[],
         &explicit,
         gesture.snapping,

@@ -236,6 +236,12 @@ pub fn node_world_bounds(node: &SceneNode) -> Bounds {
     axis_aligned_bounds_at(node, &node_local_matrix(node))
 }
 
+/// [`node_world_bounds`] of an unturned layer at `bounds`, which rounds its size as the corners do.
+pub fn placed_bounds(bounds: &Bounds) -> Bounds {
+    let world = [1.0, 0.0, bounds.x, 0.0, 1.0, bounds.y, 0.0, 0.0, 1.0];
+    bounds_of_points(&mapped_corners(&world, bounds.width, bounds.height))
+}
+
 /// What `getAbsolutePositionFull` returns (coordinate.ts:110).
 pub struct PositionFull {
     pub x: f64,

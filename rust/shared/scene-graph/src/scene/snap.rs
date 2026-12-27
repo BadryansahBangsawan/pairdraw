@@ -3,7 +3,7 @@
 
 use indexmap::IndexSet;
 
-use super::coordinate::{Bounds, js_max, js_min, node_world_bounds};
+use super::coordinate::{Bounds, js_max, js_min, node_world_bounds, placed_bounds};
 use crate::types::{JsString, SceneNode};
 
 /// `DEFAULT_SNAP_THRESHOLD` (snap.ts:5).
@@ -37,7 +37,10 @@ struct Edges {
 }
 
 fn edges(node: &SceneNode) -> Edges {
-    let b = node_world_bounds(node);
+    edges_of(&node_world_bounds(node))
+}
+
+fn edges_of(b: &Bounds) -> Edges {
     Edges {
         left: b.x,
         right: b.x + b.width,
@@ -52,6 +55,30 @@ fn id_of(node: &SceneNode) -> Option<&JsString> {
     node.id.value()
 }
 
+/// What a moving layer can snap to: another layer's id and the box its edges are read from.
+#[derive(Clone, Copy, Debug)]
+pub struct SnapTarget<'a> {
+    id: Option<&'a JsString>,
+    bounds: Bounds,
+}
+
+impl<'a> SnapTarget<'a> {
+    pub fn of(node: &'a SceneNode) -> Self {
+        SnapTarget {
+            id: id_of(node),
+            bounds: node_world_bounds(node),
+        }
+    }
+
+    /// As [`Self::of`] for a copy of the layer that lies unturned at `bounds`.
+    pub fn at(id: Option<&'a JsString>, bounds: &Bounds) -> Self {
+        SnapTarget {
+            id,
+            bounds: placed_bounds(bounds),
+        }
+    }
+}
+
 /// `computeSnap(movingIds, movingBounds, allNodes, threshold)` (snap.ts:43).
 pub fn compute_snap(
     moving_ids: &IndexSet<JsString>,
@@ -59,9 +86,20 @@ pub fn compute_snap(
     all: &[&SceneNode],
     threshold: f64,
 ) -> SnapResult {
-    let targets: Vec<&&SceneNode> = all
+    let all: Vec<SnapTarget> = all.iter().map(|node| SnapTarget::of(node)).collect();
+    compute_snap_to(moving_ids, moving, &all, threshold)
+}
+
+/// [`compute_snap`] for targets the caller has placed.
+pub fn compute_snap_to(
+    moving_ids: &IndexSet<JsString>,
+    moving: &Bounds,
+    all: &[SnapTarget<'_>],
+    threshold: f64,
+) -> SnapResult {
+    let targets: Vec<&SnapTarget> = all
         .iter()
-        .filter(|n| !id_of(n).is_some_and(|id| moving_ids.contains(id)))
+        .filter(|target| !target.id.is_some_and(|id| moving_ids.contains(id)))
         .collect();
     if targets.is_empty() {
         return SnapResult {
@@ -82,7 +120,7 @@ pub fn compute_snap(
     let mut best_dy = f64::INFINITY;
     let mut guides: Vec<SnapGuide> = Vec::new();
     for target in targets {
-        let t = edges(target);
+        let t = edges_of(&target.bounds);
         let x_pairs = [
             (m.left, t.left),
             (m.left, t.right),
@@ -183,13 +221,22 @@ pub fn spacing_targets(
     moving_ids: &IndexSet<JsString>,
     all: &[&SceneNode],
 ) -> (Vec<SpacingSpan>, Vec<SpacingSpan>) {
+    let all: Vec<SnapTarget> = all.iter().map(|node| SnapTarget::of(node)).collect();
+    spacing_targets_to(moving_ids, &all)
+}
+
+/// [`spacing_targets`] for targets the caller has placed.
+pub fn spacing_targets_to(
+    moving_ids: &IndexSet<JsString>,
+    all: &[SnapTarget<'_>],
+) -> (Vec<SpacingSpan>, Vec<SpacingSpan>) {
     let mut x = Vec::new();
     let mut y = Vec::new();
-    for node in all {
-        if id_of(node).is_some_and(|id| moving_ids.contains(id)) {
+    for target in all {
+        if target.id.is_some_and(|id| moving_ids.contains(id)) {
             continue;
         }
-        let e = edges(node);
+        let e = edges_of(&target.bounds);
         x.push(SpacingSpan {
             start: e.left,
             end: e.right,

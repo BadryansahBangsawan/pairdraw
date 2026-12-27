@@ -4,7 +4,8 @@
 use core_editor::canvas_input::Pointer;
 use core_editor::{Editor, R};
 use scene_graph::scene::Graph;
-use scene_graph::types::{JsString, encode_node};
+use scene_graph::scene::snap::SnapTarget;
+use scene_graph::types::{JsString, SceneNode, encode_node};
 use serde_json::{Value, json};
 
 use crate::drag_threshold::is_past_pointer_drag_threshold;
@@ -580,11 +581,7 @@ pub fn press(gesture: &mut Gesture, editor: &mut Editor, cx: f64, cy: f64, mods:
     Ok(true)
 }
 
-fn sibling_targets(
-    g: &mut Graph,
-    edited: &scene_graph::types::SceneNode,
-    page: &JsString,
-) -> Vec<scene_graph::types::SceneNode> {
+fn sibling_targets<'g>(g: &'g Graph, edited: &SceneNode, page: &JsString) -> Vec<SnapTarget<'g>> {
     let parent = edited
         .parent_id
         .value()
@@ -592,9 +589,9 @@ fn sibling_targets(
         .unwrap_or_else(|| page.clone());
     g.get_children(&parent)
         .iter()
-        .filter_map(|id| g.node(id).cloned())
+        .filter_map(|id| g.node(id))
         .filter(|node| node.id.value() != edited.id.value() && visible(node))
-        .map(|node| crate::move_snap::world_bounds_node(g, &node))
+        .map(|node| crate::move_snap::world_bounds_target(g, node))
         .collect()
 }
 
@@ -694,7 +691,6 @@ fn apply_node_edit_snap(
         &[],
         &bounds,
         &targets,
-        g,
         &geometry,
         &explicit,
         prefs,

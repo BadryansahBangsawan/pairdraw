@@ -4,7 +4,9 @@
 use scene_graph::matrix::{invert, map_point};
 use scene_graph::scene::Graph;
 use scene_graph::scene::coordinate::Bounds;
-use scene_graph::scene::snap::{SnapGuide as AlignGuide, compute_snap, spacing_targets};
+use scene_graph::scene::snap::{
+    SnapGuide as AlignGuide, SnapTarget, compute_snap_to, spacing_targets_to,
+};
 use scene_graph::types::{Field, JsString, SceneNode};
 
 use crate::snap::{js_round, snap_grid_step};
@@ -62,19 +64,9 @@ fn world_bounds(g: &Graph, node: &SceneNode) -> Bounds {
     g.axis_aligned_world_bounds(node)
 }
 
-/// `worldBoundsNode(node, editor)` (snap.ts:78): a rotation-less synthetic node at its world
-/// bounds.
-pub(crate) fn world_bounds_node(g: &Graph, node: &SceneNode) -> SceneNode {
-    let b = world_bounds(g, node);
-    let mut out = node.clone();
-    out.x = Field::Value(b.x);
-    out.y = Field::Value(b.y);
-    out.width = Field::Value(b.width);
-    out.height = Field::Value(b.height);
-    out.rotation = Field::Value(0.0);
-    out.flip_x = Field::Value(false);
-    out.flip_y = Field::Value(false);
-    out
+/// `worldBoundsNode(node, editor)` (snap.ts:78): what the synthetic node at the world bounds is made for.
+pub(crate) fn world_bounds_target<'g>(g: &'g Graph, node: &'g SceneNode) -> SnapTarget<'g> {
+    SnapTarget::at(node.id.value(), &world_bounds(g, node))
 }
 
 fn parent_of(node: &SceneNode) -> Option<JsString> {
@@ -214,15 +206,9 @@ struct SpacingTargets {
     y: Vec<Span>,
 }
 
-fn spacing_targets_for(
-    moving_ids: &[JsString],
-    targets: &[SceneNode],
-    g: &mut Graph,
-) -> SpacingTargets {
+fn spacing_targets_for(moving_ids: &[JsString], targets: &[SnapTarget<'_>]) -> SpacingTargets {
     let js_moving: indexmap::IndexSet<JsString> = moving_ids.iter().cloned().collect();
-    let refs: Vec<&SceneNode> = targets.iter().collect();
-    let (xs, ys) = spacing_targets(&js_moving, &refs);
-    let _ = g;
+    let (xs, ys) = spacing_targets_to(&js_moving, targets);
     let conv = |s: &scene_graph::scene::snap::SpacingSpan| Span {
         start: s.start,
         end: s.end,
@@ -388,8 +374,7 @@ pub struct SnapPrefs {
 pub fn resolve_object_pixel_snap(
     moving_ids: &[JsString],
     moving_bounds: &Bounds,
-    targets: &[SceneNode],
-    g: &mut Graph,
+    targets: &[SnapTarget<'_>],
     geometry_targets: &[Guide],
     explicit_targets: &[Guide],
     prefs: SnapPrefs,
@@ -414,14 +399,13 @@ pub fn resolve_object_pixel_snap(
         nearest_per_axis(explicit_targets, &x_anchors, &y_anchors, threshold);
     let objects = prefs.objects;
     let spacing = if spacing_opt && objects {
-        Some(spacing_targets_for(moving_ids, targets, g))
+        Some(spacing_targets_for(moving_ids, targets))
     } else {
         None
     };
     let js_moving: indexmap::IndexSet<JsString> = moving_ids.iter().cloned().collect();
-    let refs: Vec<&SceneNode> = targets.iter().collect();
     let align: AlignGuideResult = if objects {
-        let result = compute_snap(&js_moving, moving_bounds, &refs, threshold);
+        let result = compute_snap_to(&js_moving, moving_bounds, targets, threshold);
         AlignGuideResult {
             dx: result.dx,
             dy: result.dy,
@@ -613,12 +597,12 @@ pub fn apply_move_snap(
     if disable_snapping {
         return (local_delta.0, local_delta.1, Vec::new());
     }
-    let targets: Vec<SceneNode> = g
+    let targets: Vec<SnapTarget> = g
         .get_children(&parent_id)
         .iter()
-        .filter_map(|id| g.node(id).cloned())
-        .filter(visible)
-        .map(|node| world_bounds_node(g, &node))
+        .filter_map(|id| g.node(id))
+        .filter(|node| visible(node))
+        .map(|node| world_bounds_target(g, node))
         .collect();
     let mut explicit: Vec<Guide> = Vec::new();
     if let Some(page) = g.node(current_page_id).cloned()
@@ -636,7 +620,6 @@ pub fn apply_move_snap(
         selected_ids,
         &selection_bounds,
         &targets,
-        g,
         &[],
         &explicit,
         prefs,

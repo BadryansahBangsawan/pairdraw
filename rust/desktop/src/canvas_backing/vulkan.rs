@@ -42,7 +42,9 @@ pub fn context(device: &wgpu::Device, queue: &wgpu::Queue) -> Result<DirectConte
         names(hal.enabled_device_extensions()),
     );
     let family = hal.queue_family_index();
-    let version = shared.instance_api_version();
+    // The version wgpu asked for (`Instance::init` in wgpu-hal), which may be older than the system's. A driver hands out
+    // no function of a newer one, and Skia gives up when it misses one.
+    let version = shared.instance_api_version().min(ash::vk::API_VERSION_1_3);
     let builder = vk::BackendContext::new_builder(
         instance.handle().as_raw() as _,
         hal.raw_physical_device().as_raw() as _,

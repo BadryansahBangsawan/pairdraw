@@ -1,7 +1,7 @@
 //! Fonts from the web for the documents on screen (`editor/fonts/index.ts`,
-//! `editor/text/pending-layout.ts`): what a text needs and the computer lacks is downloaded on a
-//! thread of its own, one font at a time, and the texts are laid out again when it is here. The
-//! app's thread never waits for it, and no request holds a character of a document.
+//! `editor/text/pending-layout.ts`): what a text needs and the computer lacks is downloaded on
+//! threads of its own, a few families at a time, and the texts are laid out again when it is here.
+//! The app's thread never waits for it, and no request holds a character of a document.
 //!
 //! The font host tells what it lacks ([`core_font_host::defer_downloads`]); an agent's call, whose
 //! answer depends on the font, still downloads by itself.
@@ -11,7 +11,7 @@ use std::collections::{HashMap, HashSet, VecDeque};
 use std::rc::Rc;
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::mpsc::{Receiver, Sender, channel};
-use std::sync::{Arc, Mutex};
+use std::sync::{Arc, Mutex, PoisonError};
 use std::time::{Duration, Instant};
 
 use core_font_host::{FontHost, WantedFont, process_host};
@@ -27,6 +27,9 @@ use crate::shell::windows;
 
 /// How soon answers are looked at again when a document or a dialog holds the app.
 const ASK_AGAIN: Duration = Duration::from_millis(50);
+
+/// How many are downloaded at a time.
+const DOWNLOADS: usize = 4;
 
 type Providers = Vec<(ProviderId, bool)>;
 type Face = (String, String);
@@ -58,7 +61,10 @@ struct Online {
     /// is not asked any more, and its answers are dropped.
     generation: Arc<AtomicU64>,
     waiting: VecDeque<WantedFont>,
-    in_flight: Option<WantedFont>,
+    in_flight: Vec<WantedFont>,
+    /// Families of which one style came and does not draw the others, or none came: their other
+    /// styles are files of their own.
+    apart: HashSet<String>,
     /// Faces no provider had, with the characters a face that is loaded was asked for.
     failed: HashMap<Face, Option<String>>,
     faces: HashMap<String, Vec<FamilyFace>>,
@@ -84,7 +90,8 @@ impl Online {
     fn start_over(&mut self) {
         self.generation.fetch_add(1, Ordering::Relaxed);
         self.waiting.clear();
-        self.in_flight = None;
+        self.in_flight.clear();
+        self.apart.clear();
         self.failed.clear();
         self.faces.clear();
         self.faces_asked.clear();
@@ -99,8 +106,12 @@ impl Online {
         };
         let sender = self.worker.get_or_insert_with(|| {
             let (sender, jobs) = channel();
-            let (answers, current) = (Arc::clone(&self.answers), Arc::clone(&self.generation));
-            std::thread::spawn(move || work(&jobs, &answers, &current));
+            let (jobs, lists) = (Arc::new(Mutex::new(jobs)), Lists::default());
+            for _ in 0..DOWNLOADS {
+                let (jobs, lists) = (Arc::clone(&jobs), Arc::clone(&lists));
+                let (answers, current) = (Arc::clone(&self.answers), Arc::clone(&self.generation));
+                std::thread::spawn(move || work(&jobs, &lists, &answers, &current));
+            }
             sender
         });
         let _ = sender.send(job);
@@ -124,7 +135,7 @@ impl Online {
         let same =
             |other: &WantedFont| other.family == wanted.family && other.style == wanted.style;
         // The texts are looked at again when it arrives, for what they need more.
-        if hopeless || self.in_flight.as_ref().is_some_and(same) {
+        if hopeless || self.in_flight.iter().any(same) {
             return;
         }
         match self.waiting.iter_mut().find(|other| same(other)) {
@@ -141,11 +152,16 @@ impl Online {
     }
 
     fn send_next(&mut self) {
-        if self.in_flight.is_some() {
-            return;
-        }
-        if let Some(next) = self.waiting.pop_front() {
-            self.in_flight = Some(next.clone());
+        while self.in_flight.len() < DOWNLOADS {
+            // A variable font draws all styles of its family, so the first one comes by itself.
+            let next = self.waiting.iter().position(|next| {
+                self.apart.contains(&next.family)
+                    || !self.in_flight.iter().any(|one| one.family == next.family)
+            });
+            let Some(next) = next.and_then(|next| self.waiting.remove(next)) else {
+                return;
+            };
+            self.in_flight.push(next.clone());
             self.send(Ask::Font(next));
         }
     }
@@ -155,13 +171,30 @@ impl Online {
     }
 }
 
-// -- the thread that downloads ----------------------------------------------------------------------
+// -- the threads that download ----------------------------------------------------------------------
+
+/// The lists of the providers: each thread reads them, and one of them downloads them.
+type Lists = Arc<Mutex<HashMap<(u64, String), Arc<Mutex<Option<FetchResponse>>>>>>;
+
+fn is_font_file(body: &[u8]) -> bool {
+    [
+        &b"wOF2"[..],
+        b"wOFF",
+        b"OTTO",
+        b"ttcf",
+        b"true",
+        b"\0\x01\0\0",
+    ]
+    .iter()
+    .any(|start| body.starts_with(start))
+}
 
 /// Stops asking as soon as the switches change.
 struct WhileCurrent {
     inner: Box<dyn WebFontFetch>,
     generation: u64,
     current: Arc<AtomicU64>,
+    lists: Lists,
     /// A request got no answer: what the resolver remembers of it says nothing of the fonts.
     broken: Arc<AtomicBool>,
 }
@@ -171,7 +204,31 @@ impl WebFontFetch for WhileCurrent {
         if self.current.load(Ordering::Relaxed) != self.generation {
             return Err(FetchError("The online fonts changed".to_owned()));
         }
+        let key = (self.generation, format!("{url} {:?}", init.headers));
+        let list = Arc::clone(
+            self.lists
+                .lock()
+                .unwrap_or_else(PoisonError::into_inner)
+                .entry(key.clone())
+                .or_default(),
+        );
+        // Whoever asks for the same waits here for the first one's answer.
+        let mut list = list.lock().unwrap_or_else(PoisonError::into_inner);
+        if let Some(answer) = &*list {
+            return Ok(answer.clone());
+        }
         let answer = self.inner.fetch(url, init);
+        match &answer {
+            Ok(answer) if answer.ok() && !is_font_file(&answer.body) => {
+                *list = Some(answer.clone());
+            }
+            _ => {
+                self.lists
+                    .lock()
+                    .unwrap_or_else(PoisonError::into_inner)
+                    .remove(&key);
+            }
+        }
         if answer.is_err() {
             self.broken.store(true, Ordering::Relaxed);
         }
@@ -187,6 +244,7 @@ fn resolver(
     providers: &Providers,
     generation: u64,
     current: &Arc<AtomicU64>,
+    lists: &Lists,
     broken: &Arc<AtomicBool>,
 ) -> WebFontResolver {
     let mut resolver = WebFontResolver::new();
@@ -197,23 +255,32 @@ fn resolver(
             inner,
             generation,
             current: Arc::clone(current),
+            lists: Arc::clone(lists),
             broken: Arc::clone(broken),
         }) as Box<dyn WebFontFetch>
     }));
     resolver
 }
 
-fn work(jobs: &Receiver<Job>, answers: &Answers, current: &Arc<AtomicU64>) {
+fn work(jobs: &Mutex<Receiver<Job>>, lists: &Lists, answers: &Answers, current: &Arc<AtomicU64>) {
     let mut made: Option<(u64, WebFontResolver)> = None;
     let broken = Arc::new(AtomicBool::new(false));
-    for job in jobs {
+    loop {
+        let job = jobs.lock().unwrap_or_else(PoisonError::into_inner).recv();
+        let Ok(job) = job else {
+            return;
+        };
         if job.generation != current.load(Ordering::Relaxed) {
             continue;
         }
         if made.as_ref().is_none_or(|(of, _)| *of != job.generation) {
+            lists
+                .lock()
+                .unwrap_or_else(PoisonError::into_inner)
+                .retain(|(of, _), _| *of == job.generation);
             made = Some((
                 job.generation,
-                resolver(&job.providers, job.generation, current, &broken),
+                resolver(&job.providers, job.generation, current, lists, &broken),
             ));
         }
         let Some((_, resolver)) = made.as_mut() else {
@@ -236,9 +303,11 @@ fn work(jobs: &Receiver<Job>, answers: &Answers, current: &Arc<AtomicU64>) {
             }
         };
         // A list that could not be read is asked for anew the next time.
-        if broken.swap(false, Ordering::Relaxed)
-            || matches!(&found, Found::Catalog(_, families) if families.is_empty())
-        {
+        let unread = matches!(&found, Found::Catalog(_, families) if families.is_empty());
+        if unread {
+            lists.lock().unwrap_or_else(PoisonError::into_inner).clear();
+        }
+        if broken.swap(false, Ordering::Relaxed) || unread {
             made = None;
         }
         if let Ok(mut answers) = answers.lock() {
@@ -324,6 +393,7 @@ pub(crate) fn ask_faces(family: &str, now: bool) {
                 &online.providers,
                 online.now(),
                 &online.generation,
+                &Arc::default(),
                 &Arc::default(),
             );
             let faces = resolver.family_faces(family);
@@ -502,7 +572,10 @@ fn take_font(wanted: &WantedFont, resolved: Option<ResolvedWebFont>) -> bool {
     let loaded = host.borrow().is_style_loaded(&wanted.family, &wanted.style);
     let others = ONLINE.with(|online| {
         let mut online = online.borrow_mut();
-        online.in_flight = None;
+        online
+            .in_flight
+            .retain(|other| other.family != wanted.family || other.style != wanted.style);
+        online.apart.insert(wanted.family.clone());
         if !accepted {
             online.failed.insert(
                 (wanted.family.clone(), wanted.style.clone()),

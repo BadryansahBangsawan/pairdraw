@@ -6,7 +6,7 @@
 use std::cell::RefCell;
 use std::path::PathBuf;
 use std::rc::Rc;
-use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 use std::sync::{Arc, Condvar, Mutex};
 use std::thread::ThreadId;
 use std::time::{Duration, Instant};
@@ -283,6 +283,10 @@ struct Net {
     shut: Mutex<bool>,
     opened: Condvar,
     broken: AtomicBool,
+    /// Every answer takes a while; how many were asked for at a time, and most of them.
+    far: AtomicBool,
+    now: AtomicUsize,
+    most: AtomicUsize,
 }
 
 /// The thread the app runs on.
@@ -305,6 +309,12 @@ impl WebFontFetch for Line {
         drop(shut);
         if self.0.broken.load(Ordering::Relaxed) {
             return Err(FetchError("no network".to_owned()));
+        }
+        if self.0.far.load(Ordering::Relaxed) {
+            let now = self.0.now.fetch_add(1, Ordering::Relaxed) + 1;
+            self.0.most.fetch_max(now, Ordering::Relaxed);
+            std::thread::sleep(Duration::from_millis(200));
+            self.0.now.fetch_sub(1, Ordering::Relaxed);
         }
         self.1.fetch(url, init)
     }
@@ -555,6 +565,30 @@ fn a_request_holds_nothing_of_the_text() {
             assert!(!url.contains(part), "{url}");
         }
     }
+}
+
+/// `Promise.all(faces.map(loadFont))`: families come side by side, and what tells of them once.
+fn families_come_side_by_side() {
+    let net = online();
+    net.far.store(true, Ordering::Relaxed);
+    open(
+        "side-by-side",
+        &[
+            text_json("One", 100.0, "Geist", "400", WORDS),
+            text_json("Two", 200.0, "Geist", "700", WORDS),
+            text_json("Three", 300.0, "Galada", "400", WORDS),
+        ],
+    );
+    until("both", || loaded("Geist") && loaded("Galada"));
+    quiet(&net);
+    assert!(net.most.load(Ordering::Relaxed) > 1, "one after the other");
+    // A stylesheet is asked for once for each kind of file.
+    let mut urls = net.urls();
+    urls.retain(|url| !url.contains("/css2?"));
+    urls.sort_unstable();
+    let mut once = urls.clone();
+    once.dedup();
+    assert_eq!(urls, once, "asked twice for the same");
 }
 
 /// `setFamily`: the text changes once, when its new font is here.
@@ -1028,7 +1062,7 @@ fn online_fonts_and_typed_fields() {
     // An agent's first call sets up fonts from the web; here nothing leaves the computer.
     pairdraw_mcp_host::configure_product_fonts().expect("fonts");
     core_font_host::reset_web_font_config_for_tests();
-    let scenes: [(&str, fn()); 17] = [
+    let scenes: [(&str, fn()); 18] = [
         ("page name", a_page_name_stays_in_its_document),
         ("layer name", a_layer_name_stays_in_its_document),
         ("export scale", an_export_scale_stays_in_its_document),
@@ -1039,6 +1073,7 @@ fn online_fonts_and_typed_fields() {
         ("page colour", the_panel_follows_the_page_colour),
         ("arrives", a_font_arrives_after_the_document),
         ("private", a_request_holds_nothing_of_the_text),
+        ("side by side", families_come_side_by_side),
         ("family", a_chosen_family_is_set_when_it_is_here),
         ("later", a_later_choice_wins),
         ("chosen style", a_chosen_style_is_set_when_it_is_here),

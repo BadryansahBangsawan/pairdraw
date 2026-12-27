@@ -77,8 +77,22 @@ pub fn read_preferences(storage: &LocalStorage) -> PreferencesState {
             .filter(|locale| {
                 app_documents::preferences::AVAILABLE_LOCALES.contains(&locale.as_str())
             })
-            .unwrap_or_else(|| app_documents::preferences::DEFAULT_LOCALE.to_owned()),
+            .unwrap_or_else(unchosen_locale),
     }
+}
+
+/// `browserLocale`: the interface's language while none is chosen follows the system. The Mac app stays English.
+fn unchosen_locale() -> String {
+    #[cfg(target_os = "macos")]
+    return app_documents::preferences::DEFAULT_LOCALE.to_owned();
+    #[cfg(not(target_os = "macos"))]
+    system_locale(sys_locale::get_locales())
+}
+
+#[cfg(not(target_os = "macos"))]
+fn system_locale(languages: impl Iterator<Item = String>) -> String {
+    let languages: Vec<String> = languages.collect();
+    ui_theme::locale::resolve_browser_locale(&languages).to_owned()
 }
 
 impl Workspace {
@@ -669,5 +683,19 @@ impl Workspace {
             at = at.get(*key)?;
         }
         Some(at)
+    }
+}
+
+#[cfg(all(test, not(target_os = "macos")))]
+mod system_locale_tests {
+    use super::system_locale;
+
+    #[test]
+    fn an_unchosen_language_is_the_systems() {
+        let of = |languages: &[&str]| system_locale(languages.iter().map(ToString::to_string));
+        assert_eq!(of(&["id-ID"]), "id");
+        assert_eq!(of(&["xx", "fr-CA"]), "fr");
+        assert_eq!(of(&["C"]), "en");
+        assert_eq!(of(&[]), "en");
     }
 }

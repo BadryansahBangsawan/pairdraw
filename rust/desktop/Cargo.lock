@@ -5818,6 +5818,7 @@ dependencies = [
  "sg-script",
  "skia-safe",
  "slint",
+ "sys-locale",
  "tokio",
  "trash",
  "ui-commands",

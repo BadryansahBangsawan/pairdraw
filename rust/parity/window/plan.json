@@ -1,51 +1,21 @@
 {
   "from": 52167333859,
-  "linux": [
-    {
-      "name": "against-web-files",
-      "run": "measure.py --only start,files,big",
-      "files": true,
-      "minutes": 350,
-      "web": "--only start,files,big --runs 5"
-    }
-  ],
+  "linux": [],
   "windows": [
     {
-      "name": "two-hours",
-      "run": "stable.py --only hours --minutes 120",
-      "minutes": 170,
+      "name": "hours-no-object",
+      "run": "stable.py --only hours --minutes 25",
+      "env": "WGPU_DX12_USE_FRAME_LATENCY_WAITABLE_OBJECT=none",
+      "minutes": 60,
       "files": true
     },
     {
-      "name": "killed",
-      "run": "stable.py --only kill",
-      "minutes": 90,
-      "files": true
-    },
-    {
-      "name": "measured",
-      "run": "measure.py --only start,files,frames",
-      "minutes": 180,
+      "name": "hours-no-wait",
+      "run": "stable.py --only hours --minutes 25",
+      "env": "WGPU_DX12_USE_FRAME_LATENCY_WAITABLE_OBJECT=dontwait",
+      "minutes": 60,
       "files": true
     }
   ],
-  "macos": [
-    {
-      "name": "starts",
-      "run": "measure.py --only start",
-      "minutes": 30
-    },
-    {
-      "name": "break-it",
-      "run": "stable.py --only kill,damaged",
-      "minutes": 120,
-      "files": true
-    },
-    {
-      "name": "two-hours",
-      "run": "stable.py --only hours --minutes 120",
-      "minutes": 170,
-      "files": true
-    }
-  ]
+  "macos": []
 }

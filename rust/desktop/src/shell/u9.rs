@@ -1537,11 +1537,9 @@ impl Shell {
             let comp_w = comp_node.width.value().copied().unwrap_or(0.0);
             let comp_h = comp_node.height.value().copied().unwrap_or(0.0);
             let (parent_id, x, y) = if let Some((sx, sy)) = drop_screen_pos {
-                // A drop (`useCanvasDrop`, `packages/vue/src/canvas/drop/use.ts:71`): only a
-                // local component is draggable (`AssetsPanel.vue:395`).
-                if asset.component_id.is_none() {
-                    return Ok(None);
-                }
+                // A drop (`useCanvasDrop`, `packages/vue/src/canvas/drop/use.ts:71`). The web app
+                // takes only components of the document; here a library's component, brought into
+                // the document above, lands where it is dropped as well.
                 let zoom = app.viewport.zoom.max(0.001);
                 let cx = (sx - app.viewport.pan_x) / zoom;
                 let cy = (sy - app.viewport.pan_y) / zoom;

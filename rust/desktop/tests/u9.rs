@@ -182,15 +182,43 @@ fn u9_assets_panel_and_libraries_end_to_end() {
     shell.borrow_mut().dispatch("edit.undo");
     assert_eq!(count_nodes_of_type(&app, "INSTANCE"), inst_before);
 
-    // A remote asset is not draggable (`AssetsPanel.vue:395` `draggable="!!asset.componentId"`).
+    // A library's component dropped on the canvas lands with its middle under the pointer, in one
+    // step of undo; dropped beside the canvas it changes nothing.
     let inst_before_remote_drag = count_nodes_of_type(&app, "INSTANCE");
-    u9.invoke_drag_start(
-        first_remote_id.clone().into(),
-        "Remote".into(),
-        100.0,
-        200.0,
+    let drop_remote = |x: f32, y: f32| {
+        u9.invoke_drag_start(
+            first_remote_id.clone().into(),
+            "Remote".into(),
+            100.0,
+            200.0,
+        );
+        u9.invoke_drag_end(x, y);
+    };
+    drop_remote(window.get_canvas_x() - 20.0, window.get_canvas_y() + 100.0);
+    assert_eq!(
+        count_nodes_of_type(&app, "INSTANCE"),
+        inst_before_remote_drag
     );
-    u9.invoke_drag_end(window.get_canvas_x() + 400.0, window.get_canvas_y() + 300.0);
+    drop_remote(window.get_canvas_x() + 400.0, window.get_canvas_y() + 300.0);
+    assert_eq!(
+        count_nodes_of_type(&app, "INSTANCE"),
+        inst_before_remote_drag + 1
+    );
+    {
+        let app = app.borrow();
+        let selected = app.editor.state.selected_ids[0].clone();
+        let node = app.document.graph().node(&selected).expect("instance");
+        let middle = |at: f64, size: f64, pan: f64| (at + size / 2.0) * app.viewport.zoom + pan;
+        let value = |number: Option<&f64>| number.copied().unwrap_or(0.0);
+        let (width, height) = (value(node.width.value()), value(node.height.value()));
+        let x = middle(value(node.x.value()), width, app.viewport.pan_x);
+        let y = middle(value(node.y.value()), height, app.viewport.pan_y);
+        assert!(
+            (x - 400.0).abs() <= app.viewport.zoom && (y - 300.0).abs() <= app.viewport.zoom,
+            "dropped at 400, 300, stands at {x}, {y}"
+        );
+    }
+    shell.borrow_mut().dispatch("edit.undo");
     assert_eq!(
         count_nodes_of_type(&app, "INSTANCE"),
         inst_before_remote_drag

@@ -320,7 +320,10 @@ fn parse_args() -> Result<Options, String> {
         locale: None,
         texts: false,
     };
-    let mut args = std::env::args().skip(1);
+    // `args()` panics on a name that is not UTF-8, which Linux allows.
+    let mut args = std::env::args_os()
+        .skip(1)
+        .map(|arg| arg.to_string_lossy().into_owned());
     while let Some(arg) = args.next() {
         match arg.as_str() {
             "--compare" => {
@@ -2056,14 +2059,14 @@ fn run_gui(options: &Options) -> Result<(), String> {
         options.theme,
         storage,
         check_dir.is_none().then(AppStores::system),
-        options.file.as_deref(),
+        options.file.as_deref().filter(|_| check_dir.is_some()),
         check_dir.as_deref(),
     )?;
     let ui = main.window.as_weak();
     let shell = Rc::clone(&main.shell);
     windows::register(main);
-    if check_dir.is_none() && options.file.is_none() {
-        shell.borrow_mut().check_startup_recovery();
+    if check_dir.is_none() {
+        shell.borrow_mut().open_at_start(options.file.as_deref());
     }
     if let Ok(port_str) = std::env::var("PAIRDRAW_MCP_PORT")
         && let Ok(port) = port_str.trim().parse::<u16>()

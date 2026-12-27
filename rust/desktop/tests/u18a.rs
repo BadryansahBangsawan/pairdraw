@@ -845,6 +845,24 @@ fn a_file_with_changes_it_never_got_offers_them() {
     assert!(!shows("Recovered changes"), "saved changes are not offered");
 }
 
+fn a_launch_with_a_file_offers_its_changes() {
+    let (path, store_dir) = file_with_backup("launch");
+    open(None, LocalStorage::memory());
+    shell().borrow().workspace.borrow_mut().recovery_store =
+        RecoveryStoreHandle::with_dir(store_dir);
+    shell().borrow_mut().open_at_start(Some(&path));
+    assert!(shows("Recovered changes"));
+}
+
+fn a_launch_with_a_damaged_file_keeps_the_window() {
+    let path = pen(&temp_dir("launch-damaged"), "half");
+    std::fs::write(&path, r#"{"version":"2.8","chil"#).expect("write");
+    open(None, LocalStorage::memory());
+    shell().borrow_mut().open_at_start(Some(&path));
+    let title = window().global::<StatesUi>().get_damaged_title();
+    assert!(title.contains("half.pen"), "{title}");
+}
+
 fn recovered_changes_can_be_dropped_or_saved_beside_the_file() {
     let (path, store_dir) = file_with_backup("drop");
     let before = shapes_in(&path);
@@ -1113,6 +1131,14 @@ fn home_tabs_layers_notices_and_toolbar() {
         (
             "a_file_with_changes_it_never_got_offers_them",
             a_file_with_changes_it_never_got_offers_them,
+        ),
+        (
+            "a_launch_with_a_file_offers_its_changes",
+            a_launch_with_a_file_offers_its_changes,
+        ),
+        (
+            "a_launch_with_a_damaged_file_keeps_the_window",
+            a_launch_with_a_damaged_file_keeps_the_window,
         ),
         (
             "recovered_changes_can_be_dropped_or_saved_beside_the_file",

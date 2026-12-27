@@ -407,6 +407,16 @@ impl Shell {
         }
     }
 
+    /// What a launch shows: the file it names, opened as Home opens one (its recovered changes are
+    /// offered, and a file that does not open is explained in the window), or the changes of
+    /// documents that have no file.
+    pub fn open_at_start(&mut self, file: Option<&str>) {
+        match file {
+            Some(path) => self.open_path(path),
+            None => self.check_startup_recovery(),
+        }
+    }
+
     /// `recent` is the entry on Home the file was opened from.
     pub(super) fn try_open_path(&mut self, path: &str, recent: Option<&str>) -> Result<(), String> {
         // `openFileInNewTab`: a file a tab of this window shows is not read again.

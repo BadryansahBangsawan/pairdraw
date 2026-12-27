@@ -1,17 +1,8 @@
 {
-  "from": 52050730185,
-  "linux": [],
-  "windows": [
-    {
-      "name": "start-and-files",
-      "run": "measure.py --only start,files",
-      "files": true,
-      "minutes": 60
-    },
-    {
-      "name": "windows-home",
-      "run": "windows.py --only home",
-      "minutes": 15
-    }
-  ]
+  "from": 52110324495,
+  "linux": [
+    { "name": "frames", "run": "measure.py --only frames", "files": true, "minutes": 120 },
+    { "name": "files", "run": "measure.py --only start,files,big", "files": true, "minutes": 120 }
+  ],
+  "windows": []
 }

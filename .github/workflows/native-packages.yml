@@ -1,0 +1,287 @@
+name: Release packages
+
+# Builds and signs what a release publishes, and publishes nothing. build.yml calls it for a tag,
+# native-release.yml for a rehearsal.
+on:
+  workflow_call:
+    inputs:
+      tag:
+        required: true
+        type: string
+      version:
+        required: true
+        type: string
+      source:
+        description: The commit of the application that is built.
+        required: true
+        type: string
+      matrix:
+        required: true
+        type: string
+      public_key:
+        description: The update key the built app trusts.
+        required: true
+        type: string
+    secrets:
+      TAURI_SIGNING_PRIVATE_KEY:
+        required: true
+      TAURI_SIGNING_PRIVATE_KEY_PASSWORD:
+        required: false
+      APPLE_CERTIFICATE:
+        required: false
+      APPLE_CERTIFICATE_PASSWORD:
+        required: false
+      APPLE_SIGNING_IDENTITY:
+        required: false
+      APPLE_ID:
+        required: false
+      APPLE_PASSWORD:
+        required: false
+      APPLE_TEAM_ID:
+        required: false
+    outputs:
+      sha256:
+        value: ${{ jobs.frontend.outputs.sha256 }}
+
+permissions:
+  contents: read
+
+env:
+  WORKFLOW_COMMIT: ${{ github.workflow_sha }}
+  # The update feed native builds check; release tooling refuses to run without the key
+  # (tools/release/release-packages/src/native/updater.ts).
+  UPDATER_PUBLIC_KEY: ${{ inputs.public_key }}
+  UPDATER_ENDPOINT: ${{ vars.UPDATER_ENDPOINT }}
+
+jobs:
+  frontend:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    outputs:
+      sha256: ${{ steps.frontend.outputs.sha256 }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.source }}
+          persist-credentials: false
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.workflow_sha }}
+          path: .pipeline
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 26.x
+      - uses: ./.pipeline/.github/actions/setup-bun
+        with:
+          cache-scope: desktop
+      - name: Install pinned workflow tooling
+        run: bun install --cwd .pipeline --frozen-lockfile
+      # Every later job waits for this one, and the builds take hours: a forgotten place stops it here.
+      - name: Check that every place names this version
+        env:
+          RELEASE_VERSION: ${{ inputs.version }}
+        run: bun .pipeline/tools/release/release-packages/src/versions/cli.ts check "$RELEASE_VERSION"
+      - name: Build icons and package outputs
+        run: |
+          bun run generate:icons --target desktop
+          bun run build:packages
+      - name: Prepare and validate npm tarballs
+        run: |
+          bun .pipeline/tools/release/release-packages/src/cli.ts prepare
+          bun .pipeline/tools/release/release-packages/src/cli.ts pack
+      - name: Extract exact release notes
+        env:
+          RELEASE_VERSION: ${{ inputs.version }}
+        run: bun .pipeline/tools/release/release-packages/src/extract-release-notes.ts "$RELEASE_VERSION" release-notes.md
+      - name: Archive platform-independent native inputs
+        id: frontend
+        run: |
+          tar -cf frontend.tar desktop/icons
+          echo "sha256=$(sha256sum frontend.tar | cut -d ' ' -f 1)" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: release-frontend
+          path: |
+            frontend.tar
+            release-notes.md
+          if-no-files-found: error
+          compression-level: 0
+      - uses: actions/upload-artifact@v7
+        with:
+          name: release-npm
+          path: .npm-packages/*.tgz
+          include-hidden-files: true
+          if-no-files-found: error
+          compression-level: 0
+
+  native:
+    needs: frontend
+    strategy:
+      fail-fast: false
+      matrix: ${{ fromJSON(inputs.matrix) }}
+    runs-on: ${{ matrix.platform }}
+    # Skia and the whole interface are compiled, for a release without a cache from its branch.
+    timeout-minutes: 350
+    defaults:
+      run:
+        shell: bash
+    env:
+      RELEASE_TAG: ${{ inputs.tag }}
+      SOURCE_COMMIT: ${{ inputs.source }}
+      FRONTEND_SHA256: ${{ needs.frontend.outputs.sha256 }}
+      RELEASE_TARGET: ${{ matrix.target }}
+      # As in native-windows.yml and native-macos.yml, which say why.
+      CARGO_TARGET_DIR: ${{ matrix.folder }}t
+      CARGO_INCREMENTAL: '0'
+      CARGO_BUILD_JOBS: '2'
+      CARGO_TERM_COLOR: never
+      SCCACHE_DIR: ${{ matrix.folder }}sccache
+      SCCACHE_CACHE_SIZE: 450M
+      SCCACHE_IDLE_TIMEOUT: 0
+      SKIA_GN_ARGS: cc_wrapper="sccache"
+    steps:
+      - name: Keep line endings and long paths as they are
+        if: runner.os == 'Windows'
+        run: |
+          git config --global core.autocrlf false
+          git config --global core.longpaths true
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.source }}
+          persist-credentials: false
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.workflow_sha }}
+          path: .pipeline
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 26.x
+      - uses: ./.pipeline/.github/actions/setup-bun
+        with:
+          cache-scope: desktop
+          cache-save: ${{ matrix.saveBunCache && runner.os != 'Linux' }}
+      - name: Install pinned workflow tooling
+        run: bun install --cwd .pipeline --frozen-lockfile
+      - uses: actions/download-artifact@v8
+        with:
+          name: release-frontend
+      - name: Verify shared inputs, write the bundler's config and the build's environment
+        run: bun .pipeline/tools/release/release-packages/src/native/frontend.ts
+      - name: Extract icons
+        run: tar -xf frontend.tar
+      - name: Verify Node and Tauri startup
+        timeout-minutes: 1
+        run: |
+          node --version
+          node node_modules/@tauri-apps/cli/tauri.js --version
+      - uses: ./.pipeline/.github/actions/native-linux
+        if: runner.os == 'Linux'
+        with:
+          cache: release-${{ matrix.label }}
+      - uses: ./.pipeline/.github/actions/native-macos
+        if: runner.os == 'macOS'
+        with:
+          cache: release-${{ matrix.label }}
+      - uses: ./.pipeline/.github/actions/native-windows
+        if: runner.os == 'Windows'
+        with:
+          cache: release-${{ matrix.label }}
+      - name: Install what Tauri's bundler needs on Linux
+        if: runner.os == 'Linux'
+        run: sudo apt-get install -y librsvg2-dev patchelf file rpm
+      - name: Add the compiler's target
+        run: cd rust && rustup target add "$RELEASE_TARGET"
+      # The interface first and by itself: it takes the most memory of the whole build.
+      - name: Build the native app
+        if: runner.os != 'Windows'
+        working-directory: rust/desktop
+        run: |
+          cargo build --release --locked --target "$RELEASE_TARGET" -p pairdraw-desktop-ui
+          cargo build --release --locked --target "$RELEASE_TARGET"
+      - name: Build the native app with its icon
+        if: runner.os == 'Windows'
+        run: sh rust/desktop/packaging/windows/program.sh "$PRODUCT_NAME" "$RELEASE_TARGET"
+      # Also after a failure: the next attempt then has Skia at once.
+      - uses: actions/cache/save@v6
+        if: ${{ !cancelled() && env.RUSTC_WRAPPER == 'sccache' }}
+        with:
+          path: ${{ env.SCCACHE_DIR }}
+          key: native-${{ runner.os == 'macOS' && 'macos' || runner.os == 'Windows' && 'windows' || 'linux' }}-release-${{ matrix.label }}-${{ github.run_id }}-${{ github.run_attempt }}
+      - name: Check the program and put it where the bundler takes it
+        run: bun .pipeline/tools/release/release-packages/src/native/program.ts
+      # Windows on ARM is compiled on x64, which cannot start it.
+      - name: Open a document with it
+        if: matrix.target != 'aarch64-pc-windows-msvc'
+        timeout-minutes: 15
+        run: |
+          mkdir -p check
+          cp rust/parity/fixtures/gold-preview.fig check/
+          program="desktop/target/$RELEASE_TARGET/release/$PRODUCT_PROGRAM"
+          export PAIRDRAW_DESKTOP_CHECK="$PWD/check" PAIRDRAW_DESKTOP_FRAMES=60
+          case $RUNNER_OS in
+            Linux) dbus-run-session -- xvfb-run -a -s '-screen 0 1600x1000x24' \
+              "$program" --size 1100x700 "$PWD/check/gold-preview.fig" 2>&1 | cat ;;
+            Windows) PAIRDRAW_DESKTOP_CHECK="$(cygpath -w "$PWD/check")" \
+              "$program.exe" --size 1100x700 "$(cygpath -w "$PWD/check/gold-preview.fig")" 2>&1 | cat ;;
+            *) "$program" --size 1100x700 "$PWD/check/gold-preview.fig" 2>&1 | cat ;;
+          esac
+      # Tauri tries to import a certificate whenever APPLE_CERTIFICATE is set, even to an empty
+      # value, so the Apple secrets reach the bundler only when the repository has them. Without
+      # them, macOS bundles get the ad-hoc signature `signingIdentity` names.
+      - name: Pass Apple signing secrets the repository has
+        if: runner.os == 'macOS'
+        env:
+          APPLE_CERTIFICATE: ${{ secrets.APPLE_CERTIFICATE }}
+          APPLE_CERTIFICATE_PASSWORD: ${{ secrets.APPLE_CERTIFICATE_PASSWORD }}
+          APPLE_SIGNING_IDENTITY: ${{ secrets.APPLE_SIGNING_IDENTITY }}
+          APPLE_ID: ${{ secrets.APPLE_ID }}
+          APPLE_PASSWORD: ${{ secrets.APPLE_PASSWORD }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+        run: |
+          for name in APPLE_CERTIFICATE APPLE_CERTIFICATE_PASSWORD APPLE_SIGNING_IDENTITY APPLE_ID APPLE_PASSWORD APPLE_TEAM_ID; do
+            value="${!name}"
+            [ -n "$value" ] || continue
+            delimiter="EOF_$(openssl rand -hex 16)"
+            printf '%s<<%s\n%s\n%s\n' "$name" "$delimiter" "$value" "$delimiter" >> "$GITHUB_ENV"
+          done
+      - name: Give actool an open stdin for the Icon Composer icon
+        if: runner.os == 'macOS'
+        uses: ./.pipeline/.github/actions/actool-stdin
+      # The runner's default Xcode does not know Icon Composer icons, and the bundler then leaves the icon out.
+      - name: Take an Xcode that compiles the Icon Composer icon
+        if: runner.os == 'macOS'
+        run: |
+          xcode=$(ls -d /Applications/Xcode_26*.app | sort -V | tail -1)
+          echo "DEVELOPER_DIR=$xcode/Contents/Developer" >> "$GITHUB_ENV"
+      - name: Bundle and sign the built program (no release uploads)
+        timeout-minutes: 30
+        env:
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD || '' }}
+        # Without the native app's build folder, Tauri takes and writes everything below desktop/target.
+        run: |
+          env -u CARGO_TARGET_DIR node node_modules/@tauri-apps/cli/tauri.js bundle --target "$RELEASE_TARGET" \
+            --no-binary-patching --config release-build-config.json --verbose
+      # The updater takes an archive with one .app and nothing that `tar` on macOS adds beside it.
+      - name: Check the macOS app
+        if: runner.os == 'macOS'
+        run: |
+          cd "desktop/target/$RELEASE_TARGET/release/bundle/macos"
+          app="$PRODUCT_NAME.app"
+          codesign --verify --strict --verbose=2 "$app"
+          plutil -p "$app/Contents/Info.plist"
+          [ "$(lipo -archs "$app/Contents/MacOS/$PRODUCT_PROGRAM")" = "${{ matrix.target == 'x86_64-apple-darwin' && 'x86_64' || 'arm64' }}" ]
+          test -f "$app/Contents/Resources/Assets.car"
+          tar -tzf "$app.tar.gz" > "$RUNNER_TEMP/files"
+          [ "$(cut -d / -f 1 "$RUNNER_TEMP/files" | sort -u)" = "$app" ]
+          ! grep -E '(^|/)\._' "$RUNNER_TEMP/files"
+      - name: Collect the named bundles and signatures
+        run: bun .pipeline/tools/release/release-packages/src/native/collect.ts
+      - uses: actions/upload-artifact@v7
+        with:
+          name: native-${{ matrix.target }}
+          path: native-output/*
+          if-no-files-found: error
+          compression-level: 0

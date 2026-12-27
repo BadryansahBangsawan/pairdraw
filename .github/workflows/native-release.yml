@@ -1,0 +1,92 @@
+name: Release rehearsal
+
+# Builds, signs and checks every package of a release as build.yml does, with a key made for this
+# run. No tag, no release secret and no right to write: nothing can be published from here.
+on:
+  push:
+    branches: [native/linux-windows]
+    paths:
+      - .github/workflows/native-release.yml
+      - .github/workflows/native-packages.yml
+      - 'tools/release/release-packages/src/native/**'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-rehearsal
+  cancel-in-progress: true
+
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    outputs:
+      version: ${{ steps.plan.outputs.version }}
+      matrix: ${{ steps.plan.outputs.matrix }}
+      public_key: ${{ steps.plan.outputs.public_key }}
+      private_key: ${{ steps.plan.outputs.private_key }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup-bun
+      - id: plan
+        name: Name the packages and make a key for this run
+        run: |
+          node node_modules/@tauri-apps/cli/tauri.js signer generate --ci -p '' -w "$RUNNER_TEMP/key" > /dev/null
+          {
+            echo "version=$(jq -r .version package.json)"
+            echo "matrix=$(bun -e "import { desktopBuilds } from './tools/release/release-packages/src/native/catalog.ts'
+              console.log(JSON.stringify({ include: desktopBuilds }))")"
+            echo "public_key=$(cat "$RUNNER_TEMP/key.pub")"
+            echo "private_key=$(cat "$RUNNER_TEMP/key")"
+          } >> "$GITHUB_OUTPUT"
+
+  packages:
+    needs: plan
+    uses: ./.github/workflows/native-packages.yml
+    with:
+      tag: v${{ needs.plan.outputs.version }}
+      version: ${{ needs.plan.outputs.version }}
+      source: ${{ github.sha }}
+      matrix: ${{ needs.plan.outputs.matrix }}
+      public_key: ${{ needs.plan.outputs.public_key }}
+    secrets:
+      TAURI_SIGNING_PRIVATE_KEY: ${{ needs.plan.outputs.private_key }}
+
+  # What build.yml does before it publishes.
+  assemble:
+    needs: [plan, packages]
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      RELEASE_TAG: v${{ needs.plan.outputs.version }}
+      SOURCE_COMMIT: ${{ github.sha }}
+      WORKFLOW_COMMIT: ${{ github.workflow_sha }}
+      FRONTEND_SHA256: ${{ needs.packages.outputs.sha256 }}
+      UPDATER_PUBLIC_KEY: ${{ needs.plan.outputs.public_key }}
+      UPDATER_ENDPOINT: ${{ vars.UPDATER_ENDPOINT }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup-bun
+      - uses: actions/download-artifact@v8
+        with:
+          name: release-frontend
+      - uses: actions/download-artifact@v8
+        with:
+          name: release-npm
+          path: .npm-packages
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: native-*
+          path: native-artifacts
+      - name: Install signature verifier
+        run: sudo apt-get update && sudo apt-get install -y minisign
+      - name: Verify all targets, digests and updater signatures
+        run: bun tools/release/release-packages/src/native/assemble.ts
+      - run: |
+          ls -l release-output
+          jq 'del(.notes)' release-output/latest.json

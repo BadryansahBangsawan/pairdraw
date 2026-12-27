@@ -3,6 +3,10 @@
 `rust/desktop` was built on a Mac. This page says what works on the other two systems, how it was proved, what is open,
 and what only a person with a real computer can judge. Work happens on `native/linux-windows`; macOS does not change.
 
+**Decided by the owner on 2026-12-27.** Every difference from the recordings listed below is accepted: `core/F06`,
+`core/F19`, `core/F24`, `menu/M06` and the six pictures of `circle-text.fig`. Ctrl+Alt+V stays "Paste properties".
+The recordings, limits and tests are unchanged, so these checks still fail, and the workflow with them.
+
 ## How to build on Linux
 
 1. Packages (Ubuntu 24.04): `clang ninja-build generate-ninja python3 pkg-config libgtk-3-dev libwebkit2gtk-4.1-dev
@@ -30,7 +34,7 @@ Ubuntu 24.04, x86-64, Rust 1.99.1.
 The recorded MCP cases need the Git LFS files (`git lfs pull`) and a release build. One test in `rust/app` and two in
 `shared/desktop-services` check that a folder without permission is refused, so they fail as root.
 
-### Pictures that differ from the recordings: 6 of 1,029 cases, for the owner to decide
+### Pictures that differ from the recordings: 6 of 1,029 cases, accepted
 
 First 31 cases differed. The recordings are not tied to the Mac: the TypeScript recorder, run on this Linux machine,
 wrote all 22 `export_image` pictures byte for byte as committed. The cause was in our code. Skia's fast CPU path takes
@@ -86,7 +90,7 @@ nothing about a real card.
 
 ## 3. Linux behaves
 
-Done, except for two flows that need a decision. Ubuntu 24.04 under Xvfb with openbox, as a normal user.
+Done, except for two flows whose differences are accepted. Ubuntu 24.04 under Xvfb with openbox, as a normal user.
 
 | Check | Result |
 |---|---|
@@ -101,14 +105,15 @@ missing and `core/F19` fails too. Three tests carry an `#[ignore]` from before t
 Mac's web view on the main thread), one in `native_help_menu` (an item of the Mac's own menu) and one in `language` that
 only prints times.
 
-### Two flows for the owner to decide
+### Two flows that differ, accepted
 
 - **`core/F06`: the rocket emoji.** The largest channel difference is 245, in 535 pixels within a box of about 27×28. All
   its three document recordings are identical. The text falls back to the system's emoji font: Apple Color Emoji in the
   recording, Noto Color Emoji here.
 - **`menu/M06`: Ctrl+Alt+V has two meanings.** From `doc-8` on, a layer has `y` 140 instead of 220. Off macOS both
   "Distribute vertical" and "Paste properties" have this key, in the web app too, and paste wins. With the menu item in
-  place of the key the whole flow passes. One of the two needs another key.
+  place of the key the whole flow passes. Paste
+  keeps the key; "Distribute vertical" is reached through the menu.
 
 ### What was checked in the running window
 
@@ -157,8 +162,8 @@ The reduced-motion check answers yes with GTK's animations off and no with them 
 
 ## 4. Windows
 
-Done, except for four flows and the six pictures of milestone 1, which need a decision. There is no Windows computer
-behind this work: everything ran on GitHub's `windows-latest` (Windows Server, no graphics card), through
+Done, except for four flows and the six pictures of milestone 1, whose differences are accepted. There is no
+Windows computer behind this work: everything ran on GitHub's `windows-latest` (Windows Server, no graphics card), through
 `.github/workflows/native-windows.yml`, which a push to `native/linux-windows` starts. A push that touches only `docs/`
 does not.
 
@@ -177,7 +182,7 @@ place of npm). None was skipped or loosened for Windows. The desktop crate and t
 optimization, as on Linux. The workflow turns the system's animations on first: Windows Server has them off, the app
 follows that, and some tests watch things move.
 
-### For the owner to decide
+### What differs, accepted
 
 - **`core/F06` and `menu/M06`** differ as on Linux. The rocket is Windows' own emoji: up to 245 off, in 518 pixels
   within a box of 28×28. Ctrl+Alt+V pastes properties instead of distributing.

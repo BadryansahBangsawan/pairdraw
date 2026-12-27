@@ -33,6 +33,16 @@ pub struct Thumbnails {
     read: Arc<Mutex<Vec<(Key, Pixels)>>>,
 }
 
+impl Thumbnails {
+    /// Keeps the preview of `key` in place of those of the same file as it was before: every save
+    /// gives a file a new time, and only its latest picture is ever shown.
+    fn keep(&mut self, key: Key, image: slint::Image) {
+        self.images.retain(|(path, _), _| *path != key.0);
+        self.asked.retain(|asked| asked.0 != key.0 || *asked == key);
+        self.images.insert(key, image);
+    }
+}
+
 impl Shell {
     /// The preview of the recent file at `path`, once it is read.
     pub(super) fn recent_thumbnail(&self, path: &str, updated_at: &str) -> Option<slint::Image> {
@@ -52,7 +62,7 @@ impl Shell {
             .map(|mut read| std::mem::take(&mut *read))
             .unwrap_or_default();
         for (key, pixels) in read {
-            state.images.insert(key, slint::Image::from_rgba8(pixels));
+            state.keep(key, slint::Image::from_rgba8(pixels));
         }
         let missing: Vec<Key> = files
             .iter()
@@ -259,6 +269,18 @@ mod tests {
             .encode(None, skia_safe::EncodedImageFormat::PNG, None)
             .expect("png")
             .to_vec()
+    }
+
+    #[test]
+    fn a_saved_file_keeps_one_preview() {
+        let mut kept = Thumbnails::default();
+        let key = |at: &str| ("a.fig".to_owned(), at.to_owned());
+        for at in ["1", "2", "3"] {
+            kept.asked.insert(key(at));
+            kept.keep(key(at), slint::Image::default());
+        }
+        assert_eq!(kept.images.keys().collect::<Vec<_>>(), [&key("3")]);
+        assert_eq!(kept.asked.len(), 1);
     }
 
     #[test]

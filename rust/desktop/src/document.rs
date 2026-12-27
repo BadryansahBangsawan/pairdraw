@@ -309,6 +309,7 @@ impl Document {
     /// The `.pen` reader of `readDocument`, then `computeAllLayouts`. The read's host reads
     /// images and libraries beside the document and nowhere else, as the CLI's does.
     pub fn open_pen(name: &str, text: &str) -> Result<Document, String> {
+        crate::stack::check(text)?;
         // `loadDocument` measures a format that lays out as it is read (`measureTextHeadlessly`).
         core_font_host::install_shared()?;
         seed_pen_session();

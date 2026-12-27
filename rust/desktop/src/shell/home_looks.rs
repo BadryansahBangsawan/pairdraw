@@ -22,7 +22,6 @@ const LARGEST: u64 = 24 * 1024 * 1024;
 /// How many frames a file shows, and how many pixels each gets on its longer side: the newest file, and any other.
 const LARGE: (usize, f64) = (3, 1040.0);
 const SMALL: (usize, f64) = (1, 680.0);
-const WORKER_STACK: usize = 8 * 1024 * 1024;
 /// Layers read per file.
 const MOST_WORDS: usize = 4000;
 
@@ -140,9 +139,9 @@ impl Shell {
                 }
             }
         };
-        // As much stack as the main thread has: what a tab can open, Home can read.
+        // As much stack as the window has: what a tab can open, Home can read.
         let started = std::thread::Builder::new()
-            .stack_size(WORKER_STACK)
+            .stack_size(crate::stack::BYTES)
             .spawn(work);
         if started.is_err()
             && let Ok(mut queue) = looks.queue.lock()

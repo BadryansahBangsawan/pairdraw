@@ -33,6 +33,7 @@ pub mod shell;
 pub mod shot_labels;
 #[cfg(not(target_os = "macos"))]
 pub mod single_instance;
+pub mod stack;
 mod stale;
 pub mod storage;
 pub mod styler;

@@ -292,6 +292,24 @@ def handles(app):
     return app.proc.num_handles() if WINDOWS else app.proc.num_fds()
 
 
+def card_of(app, after, said):
+    """The drawn card; without one, what the app says and shows instead."""
+    found = app.tool("find_nodes", name="Card")
+    if found["nodes"]:
+        return found["nodes"][0]["id"]
+    app.shot(SAID / "no-card.png")
+    shown = " | ".join(dict.fromkeys(one.name for one in app.tree() if one.name))
+    for what, words in (
+        (after, said),
+        ("find_nodes", found),
+        ("list_documents", app.tool("list_documents")),
+        ("find_nodes, once more", app.tool("find_nodes", name="Card")),
+        ("the window", shown),
+    ):
+        print(f"     {what}: {json.dumps(words)[:3000]}", flush=True)
+    raise Lost(f"no Card after {after}")
+
+
 def one_round(app, folder, number):
     """What a person does again and again, by mouse and keys; an agent works in the same document."""
     desk = app.desk
@@ -331,11 +349,11 @@ def one_round(app, folder, number):
     for step in range(8):
         desk.wheel(1 if step % 4 < 2 else -1)
     desk.hold("ctrl", False)
-    app.tool("render", jsx='<Frame name="Card" w={200} flex="col" p={12} gap={8} bg="#fff"><Text>Title</Text><Text>Words</Text></Frame>', x=0, y=-300)
-    card = next(one["id"] for one in app.tool("find_nodes", name="Card")["nodes"])
-    app.tool("component", action="create", ids=[card])
+    drawn = app.tool("render", jsx='<Frame name="Card" w={200} flex="col" p={12} gap={8} bg="#fff"><Text>Title</Text><Text>Words</Text></Frame>', x=0, y=-300)
+    card = card_of(app, "render", drawn)
+    made = app.tool("component", action="create", ids=[card])
     # The component is a layer of its own in the place of the frame.
-    card = next(one["id"] for one in app.tool("find_nodes", name="Card")["nodes"])
+    card = card_of(app, "component", made)
     app.tool("export_image", ids=[card], path=str(folder / "card.png"), format="PNG", scale=2)
     app.tool("page", action="create", name=f"Page {number}")
     app.quiet(0.3)

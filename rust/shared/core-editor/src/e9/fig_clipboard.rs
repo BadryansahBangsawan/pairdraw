@@ -19,7 +19,7 @@ use scene_graph::scene::Graph;
 use scene_graph::scene::images::Images;
 use scene_graph::scene::variables::model::enc_value;
 use scene_graph::scene::variables::{Collection, VarValue, Variable};
-use scene_graph::types::{Field, JsString, SceneNode};
+use scene_graph::types::{ComponentPropertyDefinition, Field, JsString, SceneNode};
 
 use super::fig_write::{
     IMAGE_FIELDS, append_variable_node_changes, assign_shared_style_guids, assign_variable_guids,
@@ -208,6 +208,10 @@ struct Records {
     digests: FontDigestMap,
     blobs: Vec<Vec<u8>>,
     slot_content: Vec<JsObject>,
+    /// Read from the whole graph for the first record that asks, and good for the rest.
+    component_defs: Option<IndexMap<JsString, ComponentPropertyDefinition>>,
+    asset_ref_to_var_guid: Option<IndexMap<JsString, Guid>>,
+    overlay_placements: Option<HashMap<JsString, &'static str>>,
 }
 
 impl Records {
@@ -228,6 +232,9 @@ impl Records {
             mode_id_to_guid: Some(std::mem::take(&mut self.mode_guids)),
             property_id_to_guid: Some(std::mem::take(&mut self.property_guids)),
             collect_slot_content_records: true,
+            component_property_definitions_by_id: self.component_defs.take(),
+            asset_ref_to_var_guid: self.asset_ref_to_var_guid.take(),
+            overlay_placements: self.overlay_placements.take(),
             ..SceneNodeToKiwiOptions::default()
         };
         let blobs = std::mem::take(&mut self.blobs);
@@ -241,6 +248,11 @@ impl Records {
         self.assigned = context.assigned_guid_values.take().unwrap_or_default();
         self.mode_guids = context.mode_id_to_guid.take().unwrap_or_default();
         self.property_guids = std::mem::take(&mut context.property_id_to_guid);
+        self.component_defs = Some(std::mem::take(
+            &mut context.component_property_definitions_by_id,
+        ));
+        self.asset_ref_to_var_guid = context.asset_ref_to_var_guid.take();
+        self.overlay_placements = context.overlay_placements.take();
         self.slot_content
             .extend(context.slot_content_records.take().unwrap_or_default());
         records

@@ -2,6 +2,7 @@
 //! Ports `packages/fig/src/node-change/export/context.ts`, `bytes.ts`, and `fillToKiwiPaint`.
 
 use std::collections::{HashMap, HashSet};
+use std::rc::Rc;
 
 use indexmap::IndexMap;
 use js_value::{JsObject, JsValue};
@@ -38,9 +39,12 @@ pub struct SceneNodeToKiwiOptions {
     pub property_id_to_guid: Option<IndexMap<JsString, Guid>>,
     pub collect_slot_content_records: bool,
     pub plugin_data_overrides: Option<IndexMap<JsString, Vec<PluginDataEntry>>>,
-    pub record_owners: Option<IndexMap<JsString, JsString>>,
-    pub order_keys: Option<IndexMap<JsString, JsString>>,
+    pub record_owners: Option<Rc<IndexMap<JsString, JsString>>>,
+    pub order_keys: Option<Rc<IndexMap<JsString, JsString>>>,
     pub write_children: Option<bool>,
+    /// What an earlier record of the same write already read from the whole graph.
+    pub asset_ref_to_var_guid: Option<IndexMap<JsString, Guid>>,
+    pub overlay_placements: Option<HashMap<JsString, &'static str>>,
 }
 
 pub struct SceneNodeToKiwiContext<'g> {
@@ -56,8 +60,8 @@ pub struct SceneNodeToKiwiContext<'g> {
     pub asset_ref_to_var_guid: Option<IndexMap<JsString, Guid>>,
     pub property_id_to_guid: IndexMap<JsString, Guid>,
     pub component_property_definitions_by_id: IndexMap<JsString, ComponentPropertyDefinition>,
-    pub record_owners: Option<IndexMap<JsString, JsString>>,
-    pub order_keys: Option<IndexMap<JsString, JsString>>,
+    pub record_owners: Option<Rc<IndexMap<JsString, JsString>>>,
+    pub order_keys: Option<Rc<IndexMap<JsString, JsString>>>,
     pub write_children: Option<bool>,
     pub slot_content_records: Option<Vec<JsObject>>,
     pub plugin_data_overrides: Option<IndexMap<JsString, Vec<PluginDataEntry>>>,
@@ -91,10 +95,12 @@ impl<'g> SceneNodeToKiwiContext<'g> {
         let component_property_definitions_by_id = options
             .component_property_definitions_by_id
             .unwrap_or_else(|| build_component_prop_index(graph));
-        let asset_ref_to_var_guid = options
-            .var_id_to_guid
-            .as_ref()
-            .map(|m| build_asset_ref_to_var_guid_map(graph, m));
+        let asset_ref_to_var_guid = options.asset_ref_to_var_guid.or_else(|| {
+            options
+                .var_id_to_guid
+                .as_ref()
+                .map(|m| build_asset_ref_to_var_guid_map(graph, m))
+        });
         Self {
             graph,
             blobs,
@@ -120,7 +126,7 @@ impl<'g> SceneNodeToKiwiContext<'g> {
             style_references: None,
             style_node_ids: None,
             sibling_order_key_cache: HashMap::new(),
-            overlay_placements: None,
+            overlay_placements: options.overlay_placements,
             live_plugin_data: Vec::new(),
             shape_text,
         }

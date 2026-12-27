@@ -984,7 +984,7 @@ fn style_positions(
 
 struct RecordPlan {
     records: IndexSet<JsString>,
-    order_keys: IndexMap<JsString, JsString>,
+    order_keys: Rc<IndexMap<JsString, JsString>>,
     removed: Vec<PatchGuid>,
     replace_variables: bool,
 }
@@ -1036,7 +1036,7 @@ fn plan_records(
     }
     RecordPlan {
         records,
-        order_keys,
+        order_keys: Rc::new(order_keys),
         removed,
         replace_variables,
     }
@@ -1222,7 +1222,7 @@ fn baseline_records(
     }
     let plan = RecordPlan {
         records: ids,
-        order_keys,
+        order_keys: Rc::new(order_keys),
         removed: Vec::new(),
         replace_variables: false,
     };

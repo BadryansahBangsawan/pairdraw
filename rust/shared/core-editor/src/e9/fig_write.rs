@@ -8,6 +8,7 @@
 //! archive's session, and a rendered thumbnail (the placeholder is what a headless write gives).
 
 use std::collections::{HashMap, HashSet};
+use std::rc::Rc;
 
 use fig_graph::export::context::{
     SceneNodeToKiwiContext, SceneNodeToKiwiOptions, bytes_to_hex, hex_to_bytes, parse_guid_or_null,
@@ -225,7 +226,10 @@ pub(crate) struct Setup<'g> {
     pub(crate) glyph_blob_map: HashMap<String, usize>,
     pub(crate) blob_index_by_hex: HashMap<String, usize>,
     pub(crate) component_defs: IndexMap<JsString, ComponentPropertyDefinition>,
-    pub(crate) record_owners: Option<IndexMap<JsString, JsString>>,
+    pub(crate) record_owners: Option<Rc<IndexMap<JsString, JsString>>>,
+    /// Read from the whole graph for the first record that asks, and good for the rest.
+    pub(crate) asset_ref_to_var_guid: Option<IndexMap<JsString, Guid>>,
+    pub(crate) overlay_placements: Option<HashMap<JsString, &'static str>>,
     /// The export runtime's `shapeText`; `None` writes text without saved glyphs unshaped.
     pub(crate) shape_text: Option<&'g fig_graph::export::context::ShapeTextFn<'g>>,
 }
@@ -676,7 +680,9 @@ impl<'g> Setup<'g> {
             glyph_blob_map: HashMap::new(),
             blob_index_by_hex: HashMap::new(),
             component_defs: fig_graph::export_index::build_component_prop_index(g),
-            record_owners: options.record_owners.cloned(),
+            record_owners: options.record_owners.cloned().map(Rc::new),
+            asset_ref_to_var_guid: None,
+            overlay_placements: None,
             shape_text: None,
         })
     }
@@ -699,7 +705,7 @@ impl<'g> Setup<'g> {
         parent: Guid,
         index: usize,
         slot_records: Option<&mut Vec<JsObject>>,
-        order_keys: Option<&IndexMap<JsString, JsString>>,
+        order_keys: Option<&Rc<IndexMap<JsString, JsString>>>,
         write_children: Option<bool>,
     ) -> R<Vec<JsObject>> {
         let options = SceneNodeToKiwiOptions {
@@ -717,6 +723,8 @@ impl<'g> Setup<'g> {
             record_owners: self.record_owners.clone(),
             order_keys: order_keys.cloned(),
             write_children,
+            asset_ref_to_var_guid: self.asset_ref_to_var_guid.take(),
+            overlay_placements: self.overlay_placements.take(),
         };
         let blobs = std::mem::take(&mut self.blobs);
         let mut ctx =
@@ -735,6 +743,8 @@ impl<'g> Setup<'g> {
         self.mode_id_to_guid = ctx.mode_id_to_guid.take().unwrap_or_default();
         self.property_id_to_guid = std::mem::take(&mut ctx.property_id_to_guid);
         self.plugin_data_overrides = ctx.plugin_data_overrides.take().unwrap_or_default();
+        self.asset_ref_to_var_guid = ctx.asset_ref_to_var_guid.take();
+        self.overlay_placements = ctx.overlay_placements.take();
         if let Some(slots) = slot_records {
             slots.extend(ctx.slot_content_records.take().unwrap_or_default());
         }

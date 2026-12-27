@@ -4,6 +4,7 @@
 #![forbid(unsafe_code)]
 
 use std::collections::{HashMap, HashSet};
+use std::rc::Rc;
 
 use fig_graph::checkpoint::{
     ComponentCheckpoint, RawCheckpoint, checkpoint_component, restore_component_checkpoint,
@@ -1331,8 +1332,8 @@ fn fig_ops(script: &mut Script, g: &mut Graph, name: &str, op: Op<'_>) -> Option
                 mode_id_to_guid,
                 property_id_to_guid,
                 collect_slot_content_records: collect_slot_content,
-                record_owners,
-                order_keys,
+                record_owners: record_owners.map(Rc::new),
+                order_keys: order_keys.map(Rc::new),
                 write_children,
                 ..SceneNodeToKiwiOptions::default()
             };

@@ -225,13 +225,11 @@ pub const SUPPORTED_EXTRA: &[&str] = &[
     "autosave",
     "keyboard-shortcuts",
     "about",
+    "check-updates",
 ];
 
 /// Kept schema ids deliberately not wired in this lane, with the missing piece's reason.
-pub const UNSUPPORTED_KEPT: &[(&str, &str)] = &[(
-    "check-updates",
-    "needs an updater service (TS checkForAppUpdate / Tauri updater plugin is not ported; rust/desktop has no updater)",
-)];
+pub const UNSUPPORTED_KEPT: &[(&str, &str)] = &[];
 
 /// Schema ids dropped by ADR (not required to run in the native app).
 pub const DROPPED_IDS: &[(&str, &str)] = &[
@@ -510,8 +508,8 @@ pub fn shell_enabled(shell: &Shell, id: &str) -> Option<bool> {
         "view-split-right" | "view-split-down" => shell.app().is_some_and(|a| {
             a.borrow().visible_pane_count() < crate::panes::MAX_VISIBLE_CANVAS_PANES
         }),
-        "new-tab" | "open-tour" | "about" | "keyboard-shortcuts" | "diagnostics" | "autosave"
-        | "snap-geometry" | "snap-objects" | "snap-pixel-grid" => true,
+        "new-tab" | "open-tour" | "about" | "check-updates" | "keyboard-shortcuts"
+        | "diagnostics" | "autosave" | "snap-geometry" | "snap-objects" | "snap-pixel-grid" => true,
         "open-recent" => !shell.workspace.borrow().recent_documents().is_empty(),
         "view-comments"
         | "view-rulers"
@@ -1052,6 +1050,10 @@ pub fn dispatch(shell: &mut Shell, id: &str) -> Option<bool> {
         }
         "about" => {
             shell.open_about();
+            Some(true)
+        }
+        "check-updates" => {
+            shell.check_for_updates();
             Some(true)
         }
         "autosave" => {

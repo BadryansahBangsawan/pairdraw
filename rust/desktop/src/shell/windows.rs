@@ -440,6 +440,9 @@ fn ask_to_quit(window: &EditorWindow) {
 
 /// `answer_quit`: the app exits once the last window agrees; one refusal cancels it for all.
 pub(super) fn answer_quit(label: &str, approved: bool) {
+    if !approved {
+        super::update::stays();
+    }
     if with(|windows| record_answer(&mut windows.pending_quit, label, approved)) {
         exit();
     }
@@ -448,6 +451,7 @@ pub(super) fn answer_quit(label: &str, approved: bool) {
 /// Ends the app: nothing is left to ask.
 pub(super) fn exit() {
     crate::styler::shutdown_styler();
+    super::update::ends();
     let system_ends_it = with(|windows| {
         windows
             .system_quit

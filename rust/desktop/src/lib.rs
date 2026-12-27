@@ -38,6 +38,8 @@ pub mod styler;
 pub mod system;
 #[cfg(target_os = "macos")]
 pub mod terminate;
+#[cfg(target_os = "macos")]
+pub mod update_menu;
 pub mod web_fonts;
 #[cfg(not(target_os = "macos"))]
 mod webview_host;

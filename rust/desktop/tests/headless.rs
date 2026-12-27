@@ -62,13 +62,19 @@ fn headless_app_scroll_pinch_resize_and_raster() {
     assert_eq!(after_x.pan_y, after.pan_y);
 
     // Ctrl/Cmd+wheel: Slint delta-y positive (+50) is DOM delta-y negative, which zooms in
-    // (wheel.ts: exp(-(-50) * 0.005) = exp(0.25)). Slint's `control` is ⌘ on macOS.
+    // (wheel.ts). Slint's `control` is ⌘ on macOS, where the wheel zooms by exp(-(-50) * 0.005);
+    // elsewhere it is Ctrl, which the web app takes for a pinch: 2^(-(-50) / 50).
     let before_zoom = app.borrow().viewport;
     let (world_x, world_y) = before_zoom.screen_to_canvas(400.0, 300.0);
     scroll_headless(400.0, 300.0, 0.0, 50.0, true, false, false).expect("zoom scroll");
     let zoomed = app.borrow().viewport;
     assert!(zoomed.zoom > before_zoom.zoom, "ctrl/cmd+wheel zooms in");
-    let expected = before_zoom.zoom * (0.25f64).exp();
+    let step = if cfg!(target_os = "macos") {
+        0.25f64.exp()
+    } else {
+        2.0
+    };
+    let expected = before_zoom.zoom * step;
     assert!(
         (zoomed.zoom - expected).abs() < 1e-9,
         "zoom {} != {expected}",

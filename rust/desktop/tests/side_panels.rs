@@ -652,6 +652,14 @@ fn the_page_says_what_the_file_holds() {
     assert_eq!(window.global::<Panels>().get_page_count_label(), "1 page");
     assert!(!window.global::<U4>().get_is_instance());
     assert!(shows("Export page"));
+
+    // The card writes a file for each top layer, and one of them is not a frame.
+    window.global::<Props>().invoke_export(900.0, 40.0, 80.0);
+    wait(20);
+    let card = window.global::<ExportUi>();
+    assert_eq!(card.get_what(), "2 layers");
+    card.invoke_close();
+    wait(20);
 }
 
 #[test]

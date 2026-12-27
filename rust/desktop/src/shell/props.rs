@@ -234,6 +234,14 @@ fn parent_of<'g>(graph: &'g Graph, node: &SceneNode) -> Option<&'g SceneNode> {
     graph.node(node.parent_id.value()?.as_ref()?)
 }
 
+/// What the page counts as one of its frames.
+pub(super) fn is_frame(node: &SceneNode) -> bool {
+    matches!(
+        kind(node),
+        "FRAME" | "SECTION" | "COMPONENT" | "COMPONENT_SET" | "INSTANCE"
+    )
+}
+
 /// The line under the name: `Button / Primary` of an instance, `Text in Detail`, `In Popular` of several layers of one
 /// parent, `3 frames` of a page.
 pub(super) fn detail(graph: &Graph, page: &JsString, nodes: &[&SceneNode]) -> String {
@@ -250,12 +258,7 @@ pub(super) fn detail(graph: &Graph, page: &JsString, nodes: &[&SceneNode]) -> St
                 .map_or(0, |ids| {
                     ids.iter()
                         .filter_map(|id| graph.node(id))
-                        .filter(|node| {
-                            matches!(
-                                kind(node),
-                                "FRAME" | "SECTION" | "COMPONENT" | "COMPONENT_SET" | "INSTANCE"
-                            )
-                        })
+                        .filter(|node| is_frame(node))
                         .count()
                 });
             tr_count(

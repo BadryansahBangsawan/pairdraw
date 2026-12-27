@@ -11,6 +11,7 @@ use slint::{ComponentHandle as _, Timer};
 
 use super::language::{export_failed, fill as fill_slots, native, tr_count};
 use super::panels::{kind, name_of, num, number_text};
+use super::props::is_frame;
 use super::{Shell, ToastTone};
 use crate::export::{ExportRequestOptions, ExportTarget, export_file_name, format_supports_scale};
 use crate::{App, ExportFileData, ExportState, ExportUi, MainWindow};
@@ -33,6 +34,7 @@ pub(super) enum Step {
 struct File {
     target: ExportTarget,
     name: String,
+    frame: bool,
     width: f64,
     height: f64,
     picture: slint::Image,
@@ -205,6 +207,7 @@ fn files_of(app: &App) -> Vec<File> {
                 ids: vec![id.clone()],
             },
             name,
+            frame: is_frame(node),
             width: num(&node.width),
             height: num(&node.height),
             picture: pictured
@@ -223,23 +226,23 @@ impl Shell {
         let (files, what) = {
             let app = app.borrow();
             let files = files_of(&app);
-            let frames = files.len();
+            let count = files.len();
             let what = match app.editor.state.selected_ids.as_slice() {
                 [_] => files
                     .first()
                     .map(|file| file.name.clone())
                     .unwrap_or_default(),
-                [] => tr_count(
+                [] if files.iter().all(|file| file.frame) => tr_count(
                     "native",
                     "panelFrameCount",
-                    frames,
+                    count,
                     "{count} frame",
                     "{count} frames",
                 ),
                 _ => tr_count(
                     "statuses",
                     "layerCount",
-                    frames,
+                    count,
                     "{count} layer",
                     "{count} layers",
                 ),

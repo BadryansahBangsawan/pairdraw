@@ -1020,33 +1020,7 @@ fn init_from_checkpoint(
 }
 
 fn archive_of(bytes: &[u8]) -> Result<Archive, String> {
-    let mut parsed = parse_fig_buffer(bytes, None)?;
-    let mut records = Vec::new();
-    // Each record goes as soon as its value is made.
-    for record in std::mem::take(&mut parsed.canvas.node_changes) {
-        let encoded = pen::encode(&record.to_js());
-        drop(record);
-        let mut reader = serde_json::Deserializer::from_str(&encoded);
-        reader.disable_recursion_limit();
-        let val =
-            <Value as serde::Deserialize>::deserialize(&mut reader).map_err(|e| e.to_string())?;
-        reader.end().map_err(|e| e.to_string())?;
-        records.push(val);
-    }
-    let blobs = parsed
-        .canvas
-        .blobs
-        .iter()
-        .map(|blob| serde_json::json!({ "$bytes": blob }))
-        .collect();
-    Ok(Archive {
-        records,
-        blobs,
-        images: parsed.images,
-        fig_kiwi_version: f64::from(parsed.canvas.fig_kiwi_version),
-        fig_schema_deflated: parsed.canvas.fig_schema_deflated,
-        kind: parsed.canvas.kind.name().to_owned(),
-    })
+    Ok(fig_session::records::read_archive(bytes, |_| ())?.archive)
 }
 
 /// Gives the E10 font state the session's process font host: its loaded faces and their sources,

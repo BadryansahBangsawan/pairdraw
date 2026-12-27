@@ -8,6 +8,7 @@
 use std::collections::HashMap;
 
 use fig_graph::materialize::patch_of;
+use fig_import::blobs::Blobs;
 use fig_import::convert::node_change_to_props;
 use fig_import::rec::{get, n, thrown, truthy};
 use indexmap::IndexMap;
@@ -69,9 +70,13 @@ fn sublayer_record(kind: &str, entry: Option<&Value>, derived: Option<&Value>) -
 }
 
 /// A text sublayer's props as the record gives them, without its type and name.
-fn text_props(entry: Option<&Value>, derived: Option<&Value>, blobs: &Value) -> R<Props> {
+fn text_props(entry: Option<&Value>, derived: Option<&Value>, blobs: &Blobs) -> R<Props> {
     let record = sublayer_record("TEXT", entry, derived);
-    let mut props = node_change_to_props(&record, blobs, "occurrence", None).map_err(thrown)?;
+    let mut props = blobs
+        .with(&record, |blobs| {
+            node_change_to_props(&record, blobs, "occurrence", None)
+        })
+        .map_err(thrown)?;
     props.shift_remove("nodeType");
     props.shift_remove("name");
     Ok(props)
@@ -168,7 +173,7 @@ fn sticky_text_fields(body: bool, scale: f64) -> Props {
 fn sticky_sublayer_props(
     entry: Option<&Value>,
     derived: Option<&Value>,
-    blobs: &Value,
+    blobs: &Blobs,
 ) -> R<Props> {
     let mut props = text_props(entry, derived, blobs)?;
     text_layout(&mut props);
@@ -212,7 +217,7 @@ fn build_sticky_sublayers(
 }
 
 /// `readSticky(graph, sticky, record, blobs)`.
-fn read_sticky(graph: &mut Graph, sticky: &JsString, record: &Value, blobs: &Value) -> R<()> {
+fn read_sticky(graph: &mut Graph, sticky: &JsString, record: &Value, blobs: &Blobs) -> R<()> {
     let overrides = by_slot(get(record, "nodeGenerationData"));
     let derived = by_slot(get(record, "derivedImmutableFrameData"));
     let (background, body, author) = (0.0, 1.0, 2.0);
@@ -398,12 +403,16 @@ fn shape_frame_fields(kind: &str, width: f64, height: f64) -> R<Props> {
 }
 
 /// `backgroundProps(entry, blobs)`.
-fn background_props(entry: Option<&Value>, blobs: &Value) -> R<Props> {
+fn background_props(entry: Option<&Value>, blobs: &Blobs) -> R<Props> {
     let Some(entry) = entry else {
         return Ok(Props::new());
     };
     let record = sublayer_record("RECTANGLE", Some(entry), None);
-    let props = node_change_to_props(&record, blobs, "occurrence", None).map_err(thrown)?;
+    let props = blobs
+        .with(&record, |blobs| {
+            node_change_to_props(&record, blobs, "occurrence", None)
+        })
+        .map_err(thrown)?;
     let mut kept = Props::new();
     for key in [
         "fills",
@@ -431,7 +440,7 @@ fn read_shape_with_text(
     graph: &mut Graph,
     shape: &JsString,
     record: &Value,
-    blobs: &Value,
+    blobs: &Blobs,
 ) -> R<()> {
     let overrides = by_slot(get(record, "nodeGenerationData"));
     let (background, label) = (0.0, 1.0);
@@ -761,17 +770,21 @@ fn sublayer_props(
     kind: &str,
     entry: Option<&Value>,
     derived: Option<&Value>,
-    blobs: &Value,
+    blobs: &Blobs,
 ) -> R<Props> {
     let record = sublayer_record(kind, entry, derived);
-    let mut props = node_change_to_props(&record, blobs, "occurrence", None).map_err(thrown)?;
+    let mut props = blobs
+        .with(&record, |blobs| {
+            node_change_to_props(&record, blobs, "occurrence", None)
+        })
+        .map_err(thrown)?;
     props.shift_remove("nodeType");
     props.shift_remove("name");
     Ok(props)
 }
 
 /// `readConnector(graph, connector, record, blobs)`.
-fn read_connector(graph: &mut Graph, connector: &JsString, record: &Value, blobs: &Value) -> R<()> {
+fn read_connector(graph: &mut Graph, connector: &JsString, record: &Value, blobs: &Blobs) -> R<()> {
     let overrides = by_slot(get(record, "nodeGenerationData"));
     let derived = by_slot(get(record, "derivedImmutableFrameData"));
     let (line, label, background) = (0.0, 1.0, 2.0);
@@ -894,7 +907,7 @@ pub(crate) fn read(
     node: &JsString,
     node_type: &str,
     record: &Value,
-    blobs: &Value,
+    blobs: &Blobs,
 ) -> R<()> {
     match node_type {
         "STICKY" => read_sticky(graph, node, record, blobs),

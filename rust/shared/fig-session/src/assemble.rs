@@ -29,6 +29,7 @@ use fig_graph::variable_resources::{
     ReportKind, VariableResourceReporters, VariableResourceReports, holds_only_modelable_values,
     materialize_variable_resources,
 };
+use fig_import::blobs::Blobs;
 use fig_import::convert::{grid_position_from_anchors, map_grid_child_align, node_change_to_props};
 use fig_import::prototype::overlay_position_from_figma;
 use indexmap::{IndexMap, IndexSet};
@@ -138,7 +139,10 @@ fn create_state(session: &mut Session) -> R<()> {
     for (hash, bytes) in &session.archive_images {
         graph.images.insert(js(hash), bytes.clone());
     }
-    let objects = resources.iter().map(js_object).collect::<R<Vec<_>>>()?;
+    let objects = resources
+        .iter()
+        .map(|r| js_object(r))
+        .collect::<R<Vec<_>>>()?;
     if !objects
         .iter()
         .all(|r| holds_only_modelable_values(&JsValue::Object(r.clone())))
@@ -399,7 +403,7 @@ fn remember_derived_sizes(
 struct Pass<'a> {
     graph: &'a mut Graph,
     state: &'a mut State,
-    blobs: &'a Rc<Value>,
+    blobs: &'a Rc<Blobs>,
     placements: HashMap<String, String>,
     existing_node_ids: HashSet<JsString>,
     layout_scales: IndexMap<JsString, f64>,
@@ -445,13 +449,13 @@ impl Pass<'_> {
             }
             return Ok(());
         }
-        let mut props = node_change_to_props(
-            &occ.properties,
-            self.blobs,
-            "source",
-            Some(&self.placements),
-        )
-        .map_err(fig_import::rec::thrown)?;
+        let record = &occ.properties;
+        let mut props = self
+            .blobs
+            .with(record, |blobs| {
+                node_change_to_props(record, blobs, "source", Some(&self.placements))
+            })
+            .map_err(fig_import::rec::thrown)?;
         let node_type = props
             .shift_remove("nodeType")
             .and_then(|v| v.as_str().map(str::to_owned))
@@ -749,7 +753,7 @@ fn follow_structure(occ: &mut Occ, light: &Occurrence) {
 fn materialize_into(
     graph: &mut Graph,
     state: &mut State,
-    blobs: &Rc<Value>,
+    blobs: &Rc<Blobs>,
     trees: &[Tree],
     page_count: usize,
     plan: &[fig_document::reader::Construction],
@@ -1067,7 +1071,7 @@ fn addressed_layer(
 /// `parent`, parents first.
 fn build_records(
     graph: &mut Graph,
-    blobs: &Value,
+    blobs: &Blobs,
     sources: &IndexMap<JsString, JsString>,
     records: &[Value],
     parent: &JsString,
@@ -1087,8 +1091,11 @@ fn build_records(
             Some(parent.clone())
         };
         let Some(parent_id) = parent_id else { continue };
-        let mut props =
-            node_change_to_props(record, blobs, "source", None).map_err(fig_import::rec::thrown)?;
+        let mut props = blobs
+            .with(record, |blobs| {
+                node_change_to_props(record, blobs, "source", None)
+            })
+            .map_err(fig_import::rec::thrown)?;
         let node_type = props
             .shift_remove("nodeType")
             .and_then(|v| v.as_str().map(str::to_owned))
@@ -1140,7 +1147,7 @@ fn build_records(
 /// plugin data. An entry whose layer or records are gone is skipped.
 fn apply_stored_replaced_layers(
     graph: &mut Graph,
-    blobs: &Value,
+    blobs: &Blobs,
     sources: &IndexMap<JsString, JsString>,
     ids: &[JsString],
 ) -> R<()> {

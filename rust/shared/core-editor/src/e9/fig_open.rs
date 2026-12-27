@@ -4,7 +4,7 @@
 
 use std::cell::RefCell;
 
-use fig_kiwi::canvas::parse_fig_buffer;
+use fig_session::records::read_archive;
 use fig_session::{Archive, Populate, Session};
 use js_value::{JsObject, JsValue};
 use scene_graph::scene::Graph;
@@ -31,36 +31,9 @@ fn enc(value: &JsValue) -> String {
     pen::encode(value)
 }
 
-fn record_value(value: &JsValue) -> R<Value> {
-    let text = pen::encode(value);
-    let mut reader = serde_json::Deserializer::from_str(&text);
-    reader.disable_recursion_limit();
-    let parsed =
-        <Value as serde::Deserialize>::deserialize(&mut reader).map_err(|e| e.to_string())?;
-    reader.end().map_err(|e| e.to_string())?;
-    Ok(parsed)
-}
-
 fn archive_of(bytes: &[u8]) -> R<Archive> {
-    let parsed = parse_fig_buffer(bytes, None).map_err(script_error)?;
-    let mut records = Vec::new();
-    for record in &parsed.canvas.node_changes {
-        records.push(record_value(&record.to_js())?);
-    }
-    let blobs = parsed
-        .canvas
-        .blobs
-        .iter()
-        .map(|blob| serde_json::json!({ "$bytes": blob }))
-        .collect();
-    Ok(Archive {
-        records,
-        blobs,
-        images: parsed.images,
-        fig_kiwi_version: f64::from(parsed.canvas.fig_kiwi_version),
-        fig_schema_deflated: parsed.canvas.fig_schema_deflated,
-        kind: parsed.canvas.kind.name().to_owned(),
-    })
+    let opened = read_archive(bytes, |_| ()).map_err(script_error)?;
+    Ok(opened.archive)
 }
 
 fn populate_of(op: Op<'_>, fallback: Populate) -> R<Populate> {

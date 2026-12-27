@@ -64,7 +64,7 @@ struct Ctx<'a> {
 }
 
 impl Normalizer {
-    pub fn new(resources: &[Value]) -> Result<Normalizer, E> {
+    pub fn new<'a>(resources: impl IntoIterator<Item = &'a Value>) -> Result<Normalizer, E> {
         Ok(Normalizer {
             resolver: Resolver::new(resources)?,
         })

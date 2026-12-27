@@ -11,7 +11,6 @@ use fig_kiwi::pages::archive_record_pages;
 use fig_kiwi::zip::{ArchiveLimits, DEFAULT_ARCHIVE_LIMITS, read_verified_archive};
 use js_json::Json;
 use js_value::{JsObject, JsValue};
-use kiwi::{HeaderValue, Headers};
 use sg_script::Op;
 use sg_script::read::{field, invalid, text};
 use sha2::{Digest, Sha256};
@@ -27,20 +26,6 @@ thread_local! {
 pub fn reset_files() {
     FILES.with(|files| files.borrow_mut().clear());
 }
-
-/// `RECORD_HEADER_FIELDS` of `packages/fig/src/document/read.ts`.
-const RECORD_HEADER_FIELDS: [&str; 10] = [
-    "guid",
-    "parentIndex",
-    "type",
-    "phase",
-    "name",
-    "internalOnly",
-    "key",
-    "version",
-    "styleType",
-    "overrideKey",
-];
 
 /// An error as the script reports it: `Name: message`, a plain message being an `Error`.
 pub(super) fn script_error(error: String) -> String {
@@ -243,18 +228,6 @@ pub(super) fn short_hash(value: &JsValue) -> String {
     sha256(pen::encode(value).as_bytes())[..12].to_owned()
 }
 
-fn header_fields() -> Headers {
-    vec![(
-        "NodeChange".encode_utf16().collect(),
-        HeaderValue::Names(
-            RECORD_HEADER_FIELDS
-                .iter()
-                .map(|name| name.encode_utf16().collect())
-                .collect(),
-        ),
-    )]
-}
-
 fn parse_buffer(op: Op<'_>) -> R<String> {
     let headers = matches!(field(op, "headers"), Some(Json::Bool(true)));
     parse_buffer_result(&file_of(op)?, headers, false)
@@ -264,7 +237,7 @@ fn parse_buffer(op: Op<'_>) -> R<String> {
 /// digests; with `inflated_schema` the schema is digested inflated and `meta.json` loses its
 /// `exported_at`, so a written archive compares by what it decodes to.
 pub(super) fn parse_buffer_result(bytes: &[u8], headers: bool, inflated_schema: bool) -> R<String> {
-    let kept = header_fields();
+    let kept = fig_session::records::record_headers();
     let Parsed {
         canvas,
         images,

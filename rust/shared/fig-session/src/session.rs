@@ -5,9 +5,10 @@
 use std::collections::HashSet;
 use std::rc::Rc;
 
-use fig_document::reader::{Page, Reader};
+use fig_document::reader::{Page, Reader, Records};
 use fig_graph::checkpoint::{ComponentCheckpoint, checkpoint_component};
 use fig_graph::interpret::{Call, E, Options, Sink};
+use fig_import::blobs::Blobs;
 use scene_graph::scene::Graph;
 use scene_graph::types::JsString;
 use serde_json::{Map, Value};
@@ -15,11 +16,11 @@ use serde_json::{Map, Value};
 use crate::R;
 use crate::assemble::{self, State};
 
-/// What `parseFigBuffer` read: the records as marker values and the parts the session keeps.
+/// What `parseFigBuffer` read: the records as marker values, whole or read on demand, and the
+/// parts the session keeps.
 pub struct Archive {
-    pub records: Vec<Value>,
-    /// The blob table as `{"$bytes": [..]}` markers.
-    pub blobs: Vec<Value>,
+    pub records: Records,
+    pub blobs: Blobs,
     /// `images/` entries: hash and bytes.
     pub images: Vec<(String, Vec<u8>)>,
     pub fig_kiwi_version: f64,
@@ -117,7 +118,7 @@ pub(crate) fn reader_options() -> Options {
 pub struct Session {
     pub graph: Graph,
     pub(crate) reader: Reader,
-    pub(crate) blobs: Rc<Value>,
+    pub(crate) blobs: Rc<Blobs>,
     pub(crate) state: Option<State>,
     pub(crate) diagnostics: Diagnostics,
     pub(crate) archive_images: Vec<(String, Vec<u8>)>,
@@ -141,7 +142,7 @@ impl Session {
         let mut session = Session {
             graph: placeholder_graph()?,
             reader,
-            blobs: Rc::new(Value::Array(blobs)),
+            blobs: Rc::new(blobs),
             state: None,
             diagnostics: Diagnostics::default(),
             archive_images: images,

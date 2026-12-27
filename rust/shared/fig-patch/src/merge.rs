@@ -180,8 +180,8 @@ fn unread_variables(resources: &[JsObject]) -> Result<Vec<FigUnreadVariable>, St
     Ok(out)
 }
 
-/// [`fig_archive_record_info`] of records that are read one at a time, so that a caller need not
-/// hold them all.
+/// [`fig_archive_record_info`] of records that are kept as headers and read whole one at a time,
+/// so that a caller need not hold them all.
 #[derive(Default)]
 pub struct RecordInfo {
     record_ids: Vec<String>,
@@ -191,24 +191,26 @@ pub struct RecordInfo {
 }
 
 impl RecordInfo {
-    pub fn add(&mut self, record: &JsObject) {
-        let id = record
-            .get("guid")
-            .and_then(Guid::from_js)
-            .map(|guid| guid_to_string(&guid));
-        if !self.has_document && string_field(record, "type").as_deref() == Some("DOCUMENT") {
+    /// The record's identity, in the archive's order.
+    pub fn add_head(&mut self, guid: Option<Guid>, kind: Option<&str>) {
+        let id = guid.as_ref().map(guid_to_string);
+        if !self.has_document && kind == Some("DOCUMENT") {
             self.has_document = true;
             self.document_id.clone_from(&id);
         }
         self.record_ids.extend(id);
-        if let Some(guid) = Guid::from_js_object(record)
-            && (guid.session_id == 0.0 || guid.session_id == 1.0)
-        {
+    }
+
+    /// A GUID that any record holds, its own or a reference. Seeing one again changes nothing.
+    pub fn see(&mut self, guid: &Guid) {
+        if guid.session_id == 0.0 || guid.session_id == 1.0 {
             self.highest = self.highest.max(guid.local_id);
         }
-        for (_, value) in record.iter() {
-            highest_local_id_value(value, &mut self.highest);
-        }
+    }
+
+    /// Takes over what `other` has seen.
+    pub fn take_seen(&mut self, other: &RecordInfo) {
+        self.highest = self.highest.max(other.highest);
     }
 
     pub fn finish(
@@ -237,7 +239,14 @@ pub fn fig_archive_record_info(
 ) -> Result<FigArchiveRecordInfo, String> {
     let mut info = RecordInfo::default();
     for record in records {
-        info.add(record);
+        let guid = record.get("guid").and_then(Guid::from_js);
+        info.add_head(guid, string_field(record, "type").as_deref());
+        if let Some(guid) = Guid::from_js_object(record) {
+            info.see(&guid);
+        }
+        for (_, value) in record.iter() {
+            highest_local_id_value(value, &mut info.highest);
+        }
     }
     info.finish(resources, blob_count, image_hashes.to_vec())
 }

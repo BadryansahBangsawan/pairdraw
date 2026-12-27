@@ -9,6 +9,7 @@
 mod assemble;
 mod codecs;
 mod ids;
+pub mod records;
 mod session;
 
 pub use ids::reset_generated_ids;

@@ -529,8 +529,8 @@ struct Fragment {
 fn materialize_fragment(payload: &Payload) -> Result<Fragment, String> {
     let records = normalize_fig_fragment(&payload.records)?;
     let archive = Archive {
-        records: records.clone(),
-        blobs: payload.blobs.clone(),
+        records: records.clone().into(),
+        blobs: serde_json::Value::Array(payload.blobs.clone()).into(),
         images: Vec::new(),
         fig_kiwi_version: payload.fig_kiwi_version,
         fig_schema_deflated: payload.schema_deflated.clone(),

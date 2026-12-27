@@ -20,6 +20,7 @@ use scene_graph::types::{
 };
 use serde_json::{Map, Value, json};
 
+use fig_import::blobs::Blobs;
 use fig_import::convert::{grid_position_from_anchors, map_grid_child_align, node_change_to_props};
 use fig_import::path_text::scale_geometry_paths;
 use fig_import::rec::{chain, get, gn, n, strict_eq, thrown, truthy};
@@ -258,8 +259,8 @@ impl Occ {
 /// What an occurrence tree needs beyond the graph it is written into.
 #[derive(Default)]
 pub struct Options {
-    /// The blob table as a JSON array, shared between calls.
-    pub blobs: std::rc::Rc<Value>,
+    /// The blob table, shared between calls.
+    pub blobs: std::rc::Rc<Blobs>,
     /// Graph ids for occurrences a component definition already materialized.
     pub source_children: HashMap<usize, JsString>,
     /// Nodes to update in place rather than create.
@@ -484,9 +485,13 @@ impl Run<'_> {
         if self.prepared.contains_key(&current.index) {
             return err("Repeated or cyclic instance occurrence");
         }
-        let mut converted =
-            node_change_to_props(&current.properties, &self.options.blobs, "occurrence", None)
-                .map_err(thrown)?;
+        let mut converted = self
+            .options
+            .blobs
+            .with(&current.properties, |blobs| {
+                node_change_to_props(&current.properties, blobs, "occurrence", None)
+            })
+            .map_err(thrown)?;
         scale_inherited_outlines(&mut converted, current)?;
         let node_type = node_type_of(&converted);
         if node_type == "TEXT"

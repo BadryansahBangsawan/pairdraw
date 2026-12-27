@@ -1,17 +1,33 @@
 //! `instance-overrides/source-index.ts` and `tree.ts`, with the text style lookup of
 //! `node-change/style/lookup.ts`: archive records by GUID, children in saved order.
 
+use std::cell::{OnceCell, RefCell};
 use std::collections::HashMap;
+use std::rc::Rc;
 
 use serde_json::Value;
 
+use super::E;
 use super::val::{get, guid_string, opt, read_override_key, same_guid, str_of, truthy};
 
+/// Reads a record whole, by its place among the records an index was made of.
+pub type Load = Rc<dyn Fn(usize) -> Result<Rc<Value>, E>>;
+
+struct Source {
+    at: usize,
+    /// The record, or its header where the index reads records whole on demand.
+    head: Rc<Value>,
+    whole: OnceCell<Rc<Value>>,
+}
+
 pub struct SourceIndex {
-    pub sources: HashMap<String, Value>,
+    sources: HashMap<String, Source>,
     /// Child record ids by parent id, in saved order.
     pub children: HashMap<String, Vec<String>>,
     asset_ids: HashMap<String, String>,
+    load: Option<Load>,
+    /// Why a record could not be read, until the read that met it ends.
+    failed: RefCell<Option<E>>,
 }
 
 /// `idOf`.
@@ -36,18 +52,34 @@ fn saved_position(record: &Value) -> &str {
 }
 
 impl SourceIndex {
-    /// `createSourceIndex(changes)`.
-    pub fn create(changes: &[Value]) -> Result<SourceIndex, String> {
-        let mut sources: HashMap<String, Value> = HashMap::new();
+    /// `createSourceIndex(changes)`. With `load`, `changes` are headers: they hold what this
+    /// reads, and a record is read whole when something asks for it.
+    pub fn create(
+        changes: impl IntoIterator<Item = Rc<Value>>,
+        load: Option<Load>,
+    ) -> Result<SourceIndex, String> {
+        let mut sources: HashMap<String, Source> = HashMap::new();
         let mut children: HashMap<String, Vec<String>> = HashMap::new();
         let mut ids: Vec<(String, Option<String>)> = Vec::new();
-        for change in changes {
-            let Some(id) = id_of(change) else { continue };
+        let mut asset_ids = HashMap::new();
+        for (at, change) in changes.into_iter().enumerate() {
+            let Some(id) = id_of(&change) else { continue };
             if sources.contains_key(&id) {
                 return Err(format!("Error: Duplicate source node {id}"));
             }
-            sources.insert(id.clone(), crate::clone_record(change));
-            ids.push((id, parent_id_of(change)));
+            if let Some(Value::String(key)) = get(&change, "key") {
+                asset_ids.insert(key.clone(), id.clone());
+                if let Some(Value::String(version)) = get(&change, "version") {
+                    asset_ids.insert(format!("{key}@{version}"), id.clone());
+                }
+            }
+            ids.push((id.clone(), parent_id_of(&change)));
+            let source = Source {
+                at,
+                head: change,
+                whole: OnceCell::new(),
+            };
+            sources.insert(id, source);
         }
         for (id, parent) in &ids {
             if let Some(parent) = parent {
@@ -56,7 +88,10 @@ impl SourceIndex {
         }
         for siblings in children.values_mut() {
             siblings.sort_by(|a, b| {
-                let (pa, pb) = (saved_position(&sources[a]), saved_position(&sources[b]));
+                let (pa, pb) = (
+                    saved_position(&sources[a].head),
+                    saved_position(&sources[b].head),
+                );
                 if pa == pb {
                     std::cmp::Ordering::Equal
                 } else if pa.encode_utf16().lt(pb.encode_utf16()) {
@@ -66,30 +101,45 @@ impl SourceIndex {
                 }
             });
         }
-        let mut asset_ids = HashMap::new();
-        for node in changes {
-            let (Some(guid), Some(Value::String(key))) = (get(node, "guid"), get(node, "key"))
-            else {
-                continue;
-            };
-            if !truthy(Some(guid)) {
-                continue;
-            }
-            let id = guid_string(guid);
-            asset_ids.insert(key.clone(), id.clone());
-            if let Some(Value::String(version)) = get(node, "version") {
-                asset_ids.insert(format!("{key}@{version}"), id);
-            }
-        }
         Ok(SourceIndex {
             sources,
             children,
             asset_ids,
+            load,
+            failed: RefCell::new(None),
         })
     }
 
+    /// The whole record. One that cannot be read is none, and [`Self::failure`] says why.
     pub fn source(&self, id: &str) -> Option<&Value> {
-        self.sources.get(id)
+        let source = self.sources.get(id)?;
+        let Some(load) = &self.load else {
+            return Some(&source.head);
+        };
+        if source.whole.get().is_none() {
+            match load(source.at) {
+                Ok(record) => source.whole.set(record).ok()?,
+                Err(error) => {
+                    self.failed.borrow_mut().get_or_insert(error);
+                    return None;
+                }
+            }
+        }
+        source.whole.get().map(|record| &**record)
+    }
+
+    pub fn has(&self, id: &str) -> bool {
+        self.sources.contains_key(id)
+    }
+
+    /// Whether a record could not be read: what follows from its absence is not to be reported.
+    pub fn has_failed(&self) -> bool {
+        self.failed.borrow().is_some()
+    }
+
+    /// Why a record could not be read, once.
+    pub fn failure(&self) -> Option<E> {
+        self.failed.borrow_mut().take()
     }
 
     pub fn child_ids(&self, id: &str) -> &[String] {
@@ -107,7 +157,7 @@ impl SourceIndex {
     fn referenced_style(&self, reference: Option<&Value>) -> Option<&Value> {
         let reference = reference.filter(|r| !r.is_null() && !super::val::is_undef(r))?;
         if let Some(guid) = get(reference, "guid").filter(|g| truthy(Some(g))) {
-            return self.sources.get(&guid_string(guid));
+            return self.source(&guid_string(guid));
         }
         let asset = get(reference, "assetRef").filter(|a| truthy(Some(a)))?;
         let key = match get(asset, "key") {
@@ -120,7 +170,7 @@ impl SourceIndex {
             _ => None,
         });
         let id = by_version.or_else(|| self.asset_ids.get(&key))?;
-        self.sources.get(id)
+        self.source(id)
     }
 
     /// `recordTree.isInstance`: `record.symbolData?.symbolID !== undefined`.
@@ -138,11 +188,11 @@ impl SourceIndex {
         find_within_boundary(
             self.child_ids(parent_id).to_vec(),
             &|id: &String| self.child_ids(id).to_vec(),
-            &|id: &String| self.sources.get(id).is_some_and(Self::is_instance),
+            &|id: &String| self.source(id).is_some_and(Self::is_instance),
             &|id: &String| {
                 self.sources
                     .get(id)
-                    .is_some_and(|r| record_matches(r, guid))
+                    .is_some_and(|source| record_matches(&source.head, guid))
             },
         )
     }
@@ -151,7 +201,7 @@ impl SourceIndex {
     pub fn resolves_in_source_component(&self, component: &Value, path: &[Value]) -> bool {
         let mut source_id = guid_string(component);
         for (position, segment) in path.iter().enumerate() {
-            let Some(source) = self.sources.get(&source_id) else {
+            let Some(source) = self.source(&source_id) else {
                 return false;
             };
             if position == 0 && record_matches(source, segment) {
@@ -164,10 +214,11 @@ impl SourceIndex {
             if position == path.len() - 1 {
                 return true;
             }
-            let record = &self.sources[&record_id];
-            let Some(symbol) =
-                opt(get(record, "symbolData"), "symbolID").filter(|s| truthy(Some(s)))
-            else {
+            let Some(symbol) = opt(
+                self.source(&record_id).and_then(|r| get(r, "symbolData")),
+                "symbolID",
+            )
+            .filter(|s| truthy(Some(s))) else {
                 return false;
             };
             source_id = guid_string(symbol);
@@ -180,7 +231,7 @@ impl SourceIndex {
         let mut current = id.to_owned();
         let mut seen = std::collections::HashSet::new();
         while seen.insert(current.clone()) {
-            let Some(record) = self.sources.get(&current) else {
+            let Some(record) = self.source(&current) else {
                 return current;
             };
             if str_of(get(record, "type")) != Some("INSTANCE") {

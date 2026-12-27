@@ -27,7 +27,7 @@ use bind::{
     Binding, bind_source_properties, component_bindings, declare_variable_binding_units,
     instance_bindings,
 };
-use index::{SourceIndex, id_of, is_active_record, record_matches};
+use index::{Load, SourceIndex, id_of, is_active_record, record_matches};
 use occ::{Arena, BClaim, Late, Node, PClaim};
 use scale::uniform_scale_of;
 use val::{
@@ -109,13 +109,23 @@ pub struct Interpreter {
 
 impl Interpreter {
     pub fn new(changes: &[Value]) -> Result<Interpreter, E> {
-        let active: Vec<Value> = changes
+        let active = changes
             .iter()
             .filter(|c| is_active_record(c))
-            .cloned()
-            .collect();
+            .map(|c| Rc::new(c.clone()));
         Ok(Interpreter {
-            index: SourceIndex::create(&active)?,
+            index: SourceIndex::create(active, None)?,
+        })
+    }
+
+    /// The same over live records that are shared instead of copied; with `load` they are headers
+    /// (see [`SourceIndex::create`]).
+    pub fn over(
+        records: impl IntoIterator<Item = Rc<Value>>,
+        load: Option<Load>,
+    ) -> Result<Interpreter, E> {
+        Ok(Interpreter {
+            index: SourceIndex::create(records, load)?,
         })
     }
 
@@ -136,7 +146,11 @@ impl Interpreter {
             assigned: HashMap::new(),
             replaced: HashMap::new(),
         };
-        if str_of(self.index.source(id).and_then(|r| get(r, "type"))) != Some(expected) {
+        let found = self.index.source(id);
+        if let Some(error) = self.index.failure() {
+            return Err(error);
+        }
+        if str_of(found.and_then(|r| get(r, "type"))) != Some(expected) {
             let kind = match expected {
                 "INSTANCE" => "an instance",
                 "SYMBOL" => "a component",
@@ -144,7 +158,12 @@ impl Interpreter {
             };
             return err(format!("Expected {kind} source"));
         }
-        let root = run.expand(id, &[], &[], 0)?;
+        let root = run.expand(id, &[], &[], 0);
+        // A record that could not be read ends the run, whatever came of its absence.
+        if let Some(error) = self.index.failure() {
+            return Err(error);
+        }
+        let root = root?;
         Ok(Tree {
             arena: run.arena,
             root,
@@ -299,6 +318,21 @@ fn component_keys(index: &SourceIndex, guid: Option<&Value>) -> Vec<Value> {
 }
 
 impl Run<'_> {
+    /// Tells the caller's callback, unless a record that could not be read ends the run.
+    fn report(&mut self, call: Call, diagnostic: Obj) {
+        if self.index.has_failed() {
+            return;
+        }
+        let list = match call {
+            Call::UnresolvedProperty => &mut self.sink.unresolved_property,
+            Call::UnresolvedAssignment => &mut self.sink.unresolved_assignment,
+            Call::MissingComponent => &mut self.sink.missing_component,
+            Call::MissingSlotContent => &mut self.sink.missing_slot_content,
+        };
+        list.push(Value::Object(diagnostic));
+        self.sink.calls.push(call);
+    }
+
     fn is_stale_layer(&self, layer: &Layer) -> bool {
         layer.boundary.as_ref().is_some_and(|b| {
             b.replaced
@@ -317,7 +351,7 @@ impl Run<'_> {
         if count == 0 && self.is_stale_layer(layer) {
             return Ok(());
         }
-        let absent = !self.index.sources.contains_key(&guid_string(guid));
+        let absent = !self.index.has(&guid_string(guid));
         let error = path_error(
             &layer.owner.id,
             &layer.owner.main.borrow(),
@@ -477,7 +511,7 @@ impl Run<'_> {
             out.push(claim);
         }
         if let Some(content) = slot_content.clone()
-            && !self.index.sources.contains_key(&content)
+            && !self.index.has(&content)
         {
             if !self.options.on_missing_slot_content {
                 return err(format!("Missing slot content {content}"));
@@ -488,8 +522,7 @@ impl Run<'_> {
                 Value::String(id_of(raw).unwrap_or_default()),
             );
             d.insert("slotContentId".into(), Value::String(content));
-            self.sink.missing_slot_content.push(Value::Object(d));
-            self.sink.calls.push(Call::MissingSlotContent);
+            self.report(Call::MissingSlotContent, d);
             slot_content = None;
         }
         Ok(Bound {
@@ -636,8 +669,7 @@ impl Run<'_> {
                 "mainComponentId".into(),
                 main.clone().map_or(Value::Null, Value::String),
             );
-            self.sink.unresolved_assignment.push(Value::Object(d));
-            self.sink.calls.push(Call::UnresolvedAssignment);
+            self.report(Call::UnresolvedAssignment, d);
         }
         Ok(at)
     }
@@ -652,15 +684,14 @@ impl Run<'_> {
         rank: i64,
     ) -> Result<Subtree, E> {
         let component_id = guid_string(effective);
-        if !self.index.sources.contains_key(&component_id) {
+        if !self.index.has(&component_id) {
             if !self.options.on_missing_component {
                 return err(format!("Missing source node {component_id}"));
             }
             let mut d = Obj::new();
             d.insert("ownerId".into(), Value::String(owner.id.clone()));
             d.insert("componentId".into(), Value::String(component_id));
-            self.sink.missing_component.push(Value::Object(d));
-            self.sink.calls.push(Call::MissingComponent);
+            self.report(Call::MissingComponent, d);
             return Ok(Subtree {
                 base: None,
                 children: Vec::new(),
@@ -758,7 +789,7 @@ impl Run<'_> {
 
     fn names_missing_slot_content(&self, assignment: &Value) -> bool {
         assigned_slot_content(opt(get(assignment, "varValue"), "value"))
-            .is_some_and(|c| !self.index.sources.contains_key(&guid_string(c)))
+            .is_some_and(|c| !self.index.has(&guid_string(c)))
     }
 
     /// `defaultInstanceName(occurrence)`.
@@ -960,7 +991,7 @@ impl Run<'_> {
             Ok(target) => return Ok(Some(target)),
             Err(cause) => cause,
         };
-        let absent = !self.index.sources.contains_key(&guid_string(&guid));
+        let absent = !self.index.has(&guid_string(&guid));
         let n = &self.arena.nodes[owner];
         let error = path_error(
             &n.source_id,
@@ -976,7 +1007,7 @@ impl Run<'_> {
         // A saved effective bound can name a layer the expansion replaced.
         if !report
             && let Some(last) = path.last()
-            && self.index.sources.contains_key(&guid_string(last))
+            && self.index.has(&guid_string(last))
         {
             return Ok(None);
         }
@@ -984,8 +1015,7 @@ impl Run<'_> {
             return Err(error);
         }
         if let E::Path(d, _) = error {
-            self.sink.unresolved_property.push(Value::Object(d));
-            self.sink.calls.push(Call::UnresolvedProperty);
+            self.report(Call::UnresolvedProperty, d);
         }
         Ok(None)
     }

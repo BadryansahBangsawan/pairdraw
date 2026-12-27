@@ -1,6 +1,7 @@
 //! `compileSchemaTables` (`schema-runtime/interpreter.ts`) for a decoded binary schema: its
 //! reader, skipper, header decoding and `decodeWhole`.
 
+use std::borrow::Cow;
 use std::collections::HashMap;
 
 use js_value::{JsObject, JsValue};
@@ -109,6 +110,56 @@ pub enum Decoded {
     },
 }
 
+/// What a codec makes of the values it reads: [`Decoded`], or a caller's own form, which saves
+/// the way over it.
+pub trait Build: Sized {
+    /// The fields of an object being read.
+    type Fields: Default;
+
+    fn leaf(value: JsValue) -> Self;
+    fn text(value: &str) -> Self;
+    fn array(items: Vec<Self>) -> Self;
+    /// `result[key] = value`.
+    fn assign(fields: &mut Self::Fields, key: &str, value: Self);
+    /// An object; `header` says where it began when only its header fields were read.
+    fn object(fields: Self::Fields, header: Option<(usize, usize)>) -> Self;
+}
+
+/// A [`Decoded`] object's own entries, and its prototype.
+#[derive(Default)]
+pub struct DecodedFields {
+    entries: Vec<(Vec<u16>, Decoded)>,
+    proto: Option<Box<Decoded>>,
+}
+
+impl Build for Decoded {
+    type Fields = DecodedFields;
+
+    fn leaf(value: JsValue) -> Self {
+        Decoded::Leaf(value)
+    }
+
+    fn text(value: &str) -> Self {
+        Decoded::Leaf(JsValue::string(value))
+    }
+
+    fn array(items: Vec<Self>) -> Self {
+        Decoded::Array(items)
+    }
+
+    fn assign(fields: &mut DecodedFields, key: &str, value: Self) {
+        assign(&mut fields.entries, key, value, &mut fields.proto);
+    }
+
+    fn object(fields: DecodedFields, header: Option<(usize, usize)>) -> Self {
+        Decoded::Object {
+            entries: fields.entries,
+            header,
+            proto: fields.proto,
+        }
+    }
+}
+
 /// The depth beyond which a decode reports V8's stack overflow instead of recursing.
 pub const MAX_DECODE_DEPTH: usize = 256;
 
@@ -197,7 +248,7 @@ pub struct RecordScan {
 
 pub struct Compiled<'s> {
     definitions: Vec<CompiledDefinition>,
-    by_name: HashMap<&'s str, usize>,
+    by_name: HashMap<Cow<'s, str>, usize>,
 }
 
 fn invalid_message() -> String {
@@ -295,8 +346,23 @@ impl<'s> Compiled<'s> {
         }
         Ok(Compiled {
             definitions,
-            by_name,
+            by_name: by_name
+                .into_iter()
+                .map(|(name, index)| (Cow::Borrowed(name), index))
+                .collect(),
         })
+    }
+
+    /// The same without its hold on the schema.
+    pub fn into_owned(self) -> Compiled<'static> {
+        Compiled {
+            definitions: self.definitions,
+            by_name: self
+                .by_name
+                .into_iter()
+                .map(|(name, index)| (Cow::Owned(name.into_owned()), index))
+                .collect(),
+        }
     }
 
     /// The compiled tables as data, for the `schemaTables` op: the same projection the TS
@@ -591,6 +657,12 @@ impl<'s> Compiled<'s> {
         Ok(out)
     }
 
+    /// `decodeWhole` of the header that `Decoded::Object` says began at `header`.
+    pub fn whole_at<B: Build>(&self, header: (usize, usize), bytes: &[u8]) -> Result<B, String> {
+        let (definition, at) = header;
+        self.decode_at(definition, &mut Reader { data: bytes, at }, true, 0)
+    }
+
     fn visit(&self, value: &Decoded, bytes: &[u8], out: &mut Vec<Decoded>) -> Result<(), String> {
         match value {
             Decoded::Leaf(_) => {}
@@ -602,12 +674,8 @@ impl<'s> Compiled<'s> {
             Decoded::Object {
                 entries, header, ..
             } => {
-                if let Some((definition, start)) = *header {
-                    let mut bb = Reader {
-                        data: bytes,
-                        at: start,
-                    };
-                    out.push(self.decode_at(definition, &mut bb, true, 0)?);
+                if let Some(header) = *header {
+                    out.push(self.whole_at(header, bytes)?);
                 }
                 for (_, item) in entries {
                     self.visit(item, bytes, out)?;
@@ -693,29 +761,24 @@ impl<'s> Compiled<'s> {
         Ok(scan)
     }
 
-    fn decode_at(
+    fn decode_at<B: Build>(
         &self,
         index: usize,
         bb: &mut Reader,
         whole: bool,
         depth: usize,
-    ) -> Result<Decoded, String> {
+    ) -> Result<B, String> {
         if depth > MAX_DECODE_DEPTH {
             return Err("RangeError: Maximum call stack size exceeded".into());
         }
         let target = &self.definitions[index];
-        let mut entries = Vec::new();
-        let mut proto = None;
+        let mut fields = B::Fields::default();
         if target.kind == Some(Kind::Struct) {
             for field in &target.fields {
                 let value = self.read(field, bb, whole, depth)?;
-                assign(&mut entries, &field.name, value, &mut proto);
+                B::assign(&mut fields, &field.name, value);
             }
-            return Ok(Decoded::Object {
-                entries,
-                header: None,
-                proto,
-            });
+            return Ok(B::object(fields, None));
         }
         let as_header = target.header && !whole;
         let header = as_header.then_some((index, bb.at));
@@ -733,62 +796,56 @@ impl<'s> Compiled<'s> {
                 self.skip(field, bb)?;
             } else {
                 let value = self.read(field, bb, whole, depth)?;
-                assign(&mut entries, &field.name, value, &mut proto);
+                B::assign(&mut fields, &field.name, value);
             }
         }
-        Ok(Decoded::Object {
-            entries,
-            header,
-            proto,
-        })
+        Ok(B::object(fields, header))
     }
 
-    fn read(
+    fn read<B: Build>(
         &self,
         field: &CompiledField,
         bb: &mut Reader,
         whole: bool,
         depth: usize,
-    ) -> Result<Decoded, String> {
+    ) -> Result<B, String> {
         if !field.is_array {
             return self.read_value(field.ty, bb, whole, depth);
         }
         if matches!(field.ty, Ty::Byte) {
-            return Ok(Decoded::Leaf(JsValue::Bytes(bb.byte_array()?.to_vec())));
+            return Ok(B::leaf(JsValue::Bytes(bb.byte_array()?.to_vec())));
         }
         let length = array_length(bb)?;
         let mut values = Vec::with_capacity(length);
         for _ in 0..length {
             values.push(self.read_value(field.ty, bb, whole, depth)?);
         }
-        Ok(Decoded::Array(values))
+        Ok(B::array(values))
     }
 
-    fn read_value(
+    fn read_value<B: Build>(
         &self,
         ty: Ty,
         bb: &mut Reader,
         whole: bool,
         depth: usize,
-    ) -> Result<Decoded, String> {
-        let number = |n: f64| Decoded::Leaf(JsValue::Number(n));
+    ) -> Result<B, String> {
+        let number = |n: f64| B::leaf(JsValue::Number(n));
         Ok(match ty {
-            Ty::Bool => Decoded::Leaf(JsValue::Bool(bb.byte()? != 0)),
+            Ty::Bool => B::leaf(JsValue::Bool(bb.byte()? != 0)),
             Ty::Byte => number(f64::from(bb.byte()?)),
             Ty::Int => number(f64::from(bb.var_int()?)),
             Ty::Uint => number(f64::from(bb.var_uint()?)),
             Ty::Float => number(f64::from(bb.var_float()?)),
-            Ty::Str => Decoded::Leaf(JsValue::string(&bb.string()?)),
-            Ty::Int64 => Decoded::Leaf(JsValue::BigInt(bb.var_int64()?.to_string())),
-            Ty::Uint64 => Decoded::Leaf(JsValue::BigInt(bb.var_uint64()?.to_string())),
+            Ty::Str => B::text(&bb.string()?),
+            Ty::Int64 => B::leaf(JsValue::BigInt(bb.var_int64()?.to_string())),
+            Ty::Uint64 => B::leaf(JsValue::BigInt(bb.var_uint64()?.to_string())),
             Ty::Enum(d) => {
                 let value = bb.var_uint()?;
-                Decoded::Leaf(
-                    self.definitions[d]
-                        .names
-                        .get(&value)
-                        .map_or(JsValue::Undefined, |name| JsValue::string(name)),
-                )
+                self.definitions[d]
+                    .names
+                    .get(&value)
+                    .map_or_else(|| B::leaf(JsValue::Undefined), |name| B::text(name))
             }
             Ty::Struct(d) | Ty::Message(d) => self.decode_at(d, bb, whole, depth + 1)?,
         })

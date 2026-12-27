@@ -1572,15 +1572,9 @@ fn open_session_with_info(bytes: &[u8], populate: Populate) -> R<(Session, FigAr
         &image_hashes,
     )
     .map_err(script_error)?;
-    let blobs = parsed
-        .canvas
-        .blobs
-        .iter()
-        .map(|blob| serde_json::json!({ "$bytes": blob }))
-        .collect();
     let archive = Archive {
-        records: records_json,
-        blobs,
+        records: records_json.into(),
+        blobs: parsed.canvas.blobs.into(),
         images: parsed.images,
         fig_kiwi_version: f64::from(parsed.canvas.fig_kiwi_version),
         fig_schema_deflated: parsed.canvas.fig_schema_deflated,

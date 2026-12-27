@@ -4,6 +4,7 @@
 
 use std::collections::{HashMap, HashSet};
 
+use fig_import::blobs::Blobs;
 use indexmap::IndexMap;
 use scene_graph::scene::Graph;
 use scene_graph::types::JsString;
@@ -26,7 +27,7 @@ pub struct Resolver {
 }
 
 impl Resolver {
-    pub fn new(resources: &[Value]) -> Result<Resolver, E> {
+    pub fn new<'a>(resources: impl IntoIterator<Item = &'a Value>) -> Result<Resolver, E> {
         let mut keys: HashMap<String, IndexMap<String, String>> = HashMap::new();
         for resource in resources {
             let (Some(guid), Some(Value::String(key))) = (
@@ -232,7 +233,7 @@ struct Run<'a> {
     resolver: Resolver,
     options: &'a Options,
     sink: &'a mut Sink,
-    blobs: &'a [Value],
+    blobs: std::rc::Rc<Blobs>,
     external: Vec<String>,
     property_dependencies: Vec<String>,
     components: IndexMap<JsString, ComponentOccurrence>,
@@ -281,7 +282,7 @@ impl Run<'_> {
             .map(|(k, v)| (k.spelled(), v.clone()))
             .collect();
         let options = MaterializeOptions {
-            blobs: std::rc::Rc::new(Value::Array(self.blobs.to_vec())),
+            blobs: std::rc::Rc::clone(&self.blobs),
             source_children: source_children.into_iter().collect(),
             ..MaterializeOptions::default()
         };
@@ -320,7 +321,7 @@ pub fn materialize_component_closure(
     parent_id: &JsString,
     changes: &[Value],
     root: &Tree,
-    blobs: &[Value],
+    blobs: std::rc::Rc<Blobs>,
     options: &Options,
     sink: &mut Sink,
 ) -> Result<Closure, E> {

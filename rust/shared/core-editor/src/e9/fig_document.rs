@@ -5,7 +5,7 @@
 
 use fig_document::reader::{Occurrence, Reader};
 use fig_graph::interpret::Tree;
-use fig_kiwi::canvas::parse_fig_buffer;
+use fig_session::records::read_archive;
 use js_json::Json;
 use js_value::{JsObject, JsValue};
 use serde_json::Value;
@@ -15,17 +15,6 @@ use sg_script::read::{field, invalid};
 use crate::R;
 
 use super::fig_io::{file_of, object, script_error, short_hash};
-
-/// A record as the marker value the reader works on.
-fn record_value(value: &JsValue) -> R<Value> {
-    let text = pen::encode(value);
-    let mut reader = serde_json::Deserializer::from_str(&text);
-    reader.disable_recursion_limit();
-    let parsed =
-        <Value as serde::Deserialize>::deserialize(&mut reader).map_err(|e| e.to_string())?;
-    reader.end().map_err(|e| e.to_string())?;
-    Ok(parsed)
-}
 
 /// An error as `String(error)` shows it: a `Name: message` text keeps its name.
 fn error_text(error: fig_graph::interpret::E) -> String {
@@ -72,12 +61,11 @@ fn tree_hash(trees: &[Tree], at: usize) -> R<JsValue> {
 fn read_document(op: Op<'_>) -> R<String> {
     let bytes = file_of(op)?;
     let page_ids = optional_page_ids(op)?;
-    let parsed = parse_fig_buffer(&bytes, None).map_err(script_error)?;
-    let mut records = Vec::new();
-    for record in &parsed.canvas.node_changes {
-        records.push(record_value(&record.to_js())?);
-    }
-    let count = records.len();
+    let records = read_archive(&bytes, |_| ())
+        .map_err(script_error)?
+        .archive
+        .records;
+    let count = records.heads.len();
     let mut reader = Reader::open(records).map_err(error_text)?;
     let scoped = reader.scope(page_ids.as_deref()).map_err(error_text)?;
     let mut result = JsObject::new();
@@ -162,7 +150,7 @@ fn read_document(op: Op<'_>) -> R<String> {
             )
         })
         .collect();
-    let mut hashes = |only_resources: bool| -> R<JsValue> {
+    let hashes = |only_resources: bool| -> R<JsValue> {
         let mut out = Vec::new();
         for (at, is_resource) in kinds.iter().enumerate() {
             if only_resources && !is_resource {

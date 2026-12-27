@@ -11,7 +11,6 @@ use fig_graph::fonts::{
     FigFontEntry, FontInput, fig_font_entries, fig_fonts_manifest, resolve_fig_fonts,
 };
 use fig_graph::guid::{Guid, guid_to_string, string_to_guid};
-use fig_kiwi::canvas::parse_fig_buffer;
 use fig_kiwi::container::Kind;
 use fig_patch::{
     FigArchiveRecordInfo, FigEntryListPatch, FigEntryPatch, FigFileEntry, FigFilePayloadParts,
@@ -20,7 +19,8 @@ use fig_patch::{
     fig_archive_component_use_pages, fig_component_use_pages, fig_record_bytes, patch_fig_archive,
     patch_fig_message, patch_fig_records, rename_fig_archive,
 };
-use fig_session::{Archive, Checkpoint, Populate, Session};
+use fig_session::records::{Opened, read_archive};
+use fig_session::{Checkpoint, Populate, Session};
 use indexmap::{IndexMap, IndexSet};
 use js_json::Json;
 use js_value::{JsObject, JsValue};
@@ -1666,14 +1666,29 @@ fn enc(value: &JsValue) -> String {
     pen::encode(value)
 }
 
-fn record_value(value: &JsValue) -> R<serde_json::Value> {
-    let text = pen::encode(value);
-    let mut reader = serde_json::Deserializer::from_str(&text);
-    reader.disable_recursion_limit();
-    let parsed = <serde_json::Value as serde::Deserialize>::deserialize(&mut reader)
-        .map_err(|e| e.to_string())?;
-    reader.end().map_err(|e| e.to_string())?;
-    Ok(parsed)
+fn guid_of(value: &serde_json::Value) -> Option<PatchGuid> {
+    Some(PatchGuid {
+        session_id: value.get("sessionID")?.as_f64()?,
+        local_id: value.get("localID")?.as_f64()?,
+    })
+}
+
+fn js_of(value: &serde_json::Value) -> R<JsValue> {
+    js_value::from_marker_json(&value.to_string())
+}
+
+/// Tells `info` every GUID a whole record holds.
+fn see_guids(value: &serde_json::Value, info: &mut RecordInfo) {
+    match value {
+        serde_json::Value::Array(items) => items.iter().for_each(|item| see_guids(item, info)),
+        serde_json::Value::Object(fields) => {
+            if let Some(guid) = guid_of(value) {
+                info.see(&guid);
+            }
+            fields.values().for_each(|item| see_guids(item, info));
+        }
+        _ => {}
+    }
 }
 
 pub fn open_session_with_info(
@@ -1689,48 +1704,59 @@ pub fn open_session_with_fonts(
     bytes: &[u8],
     populate: Populate,
 ) -> R<(Session, FigArchiveRecordInfo, Vec<FontInput>)> {
-    let mut parsed = parse_fig_buffer(bytes, None).map_err(script_error)?;
-    // Each record goes as soon as its value is made: all of them in every form took 6.4 GB for a
-    // file of 57 MB.
-    let records = std::mem::take(&mut parsed.canvas.node_changes);
-    let mut info = RecordInfo::default();
-    let mut resources = Vec::new();
-    let mut records_json = Vec::with_capacity(records.len());
-    for record in records {
-        let js = record.to_js();
-        drop(record);
-        records_json.push(record_value(&js)?);
-        if let JsValue::Object(o) = js {
-            info.add(&o);
-            if is_variable_type_str(o.get("type")) {
-                resources.push(o);
-            }
+    // Opening reads every live record whole once, to check its bindings; none is kept for this.
+    let seen = Rc::new(RefCell::new(RecordInfo::default()));
+    let each = Rc::clone(&seen);
+    let Opened {
+        archive,
+        contents,
+        fonts,
+        fonts_json,
+    } = read_archive(bytes, move |record| {
+        see_guids(record, &mut each.borrow_mut())
+    })
+    .map_err(script_error)?;
+    let mut resources_at = Vec::new();
+    let mut removed_at = Vec::new();
+    for (at, head) in archive.records.heads.iter().enumerate() {
+        if head.get("phase").and_then(|v| v.as_str()) == Some("REMOVED") {
+            removed_at.push(at);
+        }
+        if matches!(
+            head.get("type").and_then(|v| v.as_str()),
+            Some("VARIABLE" | "VARIABLE_SET")
+        ) {
+            resources_at.push(at);
         }
     }
-    let image_hashes: Vec<String> = parsed.images.iter().map(|(h, _)| h.clone()).collect();
-    let info = info
-        .finish(&resources, parsed.canvas.blobs.len(), image_hashes)
-        .map_err(script_error)?;
-    let blobs = parsed
-        .canvas
-        .blobs
-        .iter()
-        .map(|blob| serde_json::json!({ "$bytes": blob }))
-        .collect();
-    let fonts = parsed
-        .fonts_json
+    let blob_count = archive.blobs.len();
+    let image_hashes: Vec<String> = archive.images.iter().map(|(h, _)| h.clone()).collect();
+    let fonts = fonts_json
         .as_deref()
-        .map(|manifest| resolve_fig_fonts(manifest, &parsed.fonts))
+        .map(|manifest| resolve_fig_fonts(manifest, &fonts))
         .unwrap_or_default();
-    let archive = Archive {
-        records: records_json,
-        blobs,
-        images: parsed.images,
-        fig_kiwi_version: f64::from(parsed.canvas.fig_kiwi_version),
-        fig_schema_deflated: parsed.canvas.fig_schema_deflated,
-        kind: parsed.canvas.kind.name().to_owned(),
-    };
+    let mut info = RecordInfo::default();
+    for head in &archive.records.heads {
+        info.add_head(
+            head.get("guid").and_then(guid_of),
+            head.get("type").and_then(|v| v.as_str()),
+        );
+    }
     let session = Session::open(archive, populate)?;
+    let whole = |at: &usize| contents.whole(*at).map_err(script_error);
+    for at in &removed_at {
+        see_guids(&whole(at)?, &mut seen.borrow_mut());
+    }
+    info.take_seen(&seen.borrow());
+    let mut resources = Vec::new();
+    for at in &resources_at {
+        if let JsValue::Object(record) = js_of(&whole(at)?)? {
+            resources.push(record);
+        }
+    }
+    let info = info
+        .finish(&resources, blob_count, image_hashes)
+        .map_err(script_error)?;
     Ok((session, info, fonts))
 }
 

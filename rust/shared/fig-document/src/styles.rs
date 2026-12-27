@@ -22,7 +22,9 @@ const TEXT_STYLE_FIELDS: [&str; 10] = [
 ];
 
 /// `assetIdsByKey(records)`.
-pub fn asset_ids_by_key(records: &[Value]) -> HashMap<String, String> {
+pub fn asset_ids_by_key<'a>(
+    records: impl IntoIterator<Item = &'a Value>,
+) -> HashMap<String, String> {
     let mut assets = HashMap::new();
     for node in records {
         let (Some(guid), Some(Value::String(key))) = (

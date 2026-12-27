@@ -2,6 +2,7 @@
 //! calls, over structured values (marker JSON), as the other shared fig crates work.
 
 pub mod annotations;
+pub mod blobs;
 pub mod convert;
 pub mod derived_text;
 pub mod effects;

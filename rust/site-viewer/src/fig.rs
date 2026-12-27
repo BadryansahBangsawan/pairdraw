@@ -442,8 +442,12 @@ impl FigFile {
             .cloned()
             .collect();
         let archive = Archive {
-            records: records.into_iter().map(|(_, record)| record).collect(),
-            blobs,
+            records: records
+                .into_iter()
+                .map(|(_, record)| record)
+                .collect::<Vec<_>>()
+                .into(),
+            blobs: Value::Array(blobs).into(),
             images,
             fig_kiwi_version: f64::from(self.canvas.fig_kiwi_version),
             fig_schema_deflated: Vec::new(),
@@ -561,8 +565,8 @@ mod tests {
                 .collect::<Vec<_>>()
         });
         let archive = Archive {
-            records: records.collect(),
-            blobs: file.canvas.blobs.iter().map(|blob| bytes(blob)).collect(),
+            records: records.collect::<Vec<_>>().into(),
+            blobs: file.canvas.blobs.clone().into(),
             images: file.images.clone(),
             fig_kiwi_version: f64::from(file.canvas.fig_kiwi_version),
             fig_schema_deflated: Vec::new(),

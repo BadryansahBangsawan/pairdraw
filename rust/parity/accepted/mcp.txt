@@ -1,0 +1,18 @@
+# Accepted by the owner on 2026-12-27; what each line is about: docs/specs/native-linux-windows.md.
+# The same six pictures of circle-text.fig on Linux and on Windows, seen by two tests.
+E2E FAIL export_image/rand_10: writtenFiles: writtenFiles["out/rand-10.png"]: image pixel (129, 96) channel 0 differs by 3 (expected 131, got 134, max 2)
+E2E FAIL export_image/rand_16: reply[0] for export_image differs: at reply[0].content[1].data: image pixel (266, 192) channel 2 differs by 3 (expected 27, got 30, max 2)
+E2E FAIL export_image/rand_17: reply[0] for export_image differs: at reply[0].content[1].data: image pixel (266, 192) channel 2 differs by 3 (expected 27, got 30, max 2)
+E2E FAIL export_image/rand_18: reply[0] for export_image differs: at reply[0].content[1].data: image pixel (266, 192) channel 2 differs by 3 (expected 27, got 30, max 2)
+E2E FAIL export_image/rand_5: reply[0] for export_image differs: at reply[0].content[1].data: image pixel (512, 404) channel 0 differs by 7 (expected 243, got 250, max 2)
+E2E FAIL export_image/rand_6: reply[0] for export_image differs: at reply[0].content[1].data: image pixel (266, 192) channel 2 differs by 3 (expected 27, got 30, max 2)
+`-p pairdraw-mcp-host --test transcripts`
+`-p pairdraw-mcp-stdio --test e2e_transcripts`
+export_image/rand_10 writtenFiles["out/rand-10.png"]: image pixel (129, 96) channel 0 differs by 3 (expected 131, got 134, max 2)
+export_image/rand_16 reply[0]: at reply.content[1].data: image pixel (266, 192) channel 2 differs by 3 (expected 27, got 30, max 2)
+export_image/rand_17 reply[0]: at reply.content[1].data: image pixel (266, 192) channel 2 differs by 3 (expected 27, got 30, max 2)
+export_image/rand_18 reply[0]: at reply.content[1].data: image pixel (266, 192) channel 2 differs by 3 (expected 27, got 30, max 2)
+export_image/rand_5 reply[0]: at reply.content[1].data: image pixel (512, 404) channel 0 differs by 7 (expected 243, got 250, max 2)
+export_image/rand_6 reply[0]: at reply.content[1].data: image pixel (266, 192) channel 2 differs by 3 (expected 27, got 30, max 2)
+test e2e_stdio_transcripts fails
+test replay_all_mcp_transcripts fails

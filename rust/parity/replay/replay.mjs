@@ -117,8 +117,8 @@ const PINNED = {
 const OWN = {
   // Its driver sets a clock of its own.
   'app-design-extras-rs': { RUST_ANYTHING_NOW_MS: String(Date.UTC(2026, 0, 1)) },
-  // Recorded with no language named and the clock of Tokyo.
-  'app-browser-rs': { TZ: 'Asia/Tokyo', LANG: '', LC_ALL: '' },
+  // Recorded with no language named, on a clock nine hours ahead that went by 09:22 before time zones.
+  'app-browser-rs': { TZ: 'Asia/Jayapura', LANG: '', LC_ALL: '' },
   'sg-comments-rs': { PAIRDRAW_PIN_RANDOM: '1' },
   'design-jsx-overrides-rs': { TZ: 'Asia/Jakarta' },
   'sg-instances-graph-rs': { TZ: 'Asia/Jakarta' }

@@ -129,18 +129,14 @@ class Desk:
         how.setMinimumFrameInterval_(CoreMedia.CMTimeMake(1, 120))
         how.setQueueDepth_(8)
         how.setShowsCursor_(False)
-        # On a machine that never recorded before, the first recording can begin without a picture, and a window that
-        # rests never sends another one.
-        for turn in range(1, 4):
-            self.record(choice, how)
-            end = time.perf_counter() + 5
-            while not self.output.seen and time.perf_counter() < end:
-                time.sleep(0.02)
-            if self.output.seen:
-                return
-            print(f"     recording {turn} of the window began without a picture", flush=True)
-            if turn < 3:
-                self.stream.stopCaptureWithCompletionHandler_(lambda error: None)
+        self.record(choice, how)
+        # On a machine that never recorded before, the recording of a window that rests only says that nothing
+        # changes: its picture was there before.
+        end = time.perf_counter() + 5
+        while not self.output.seen and time.perf_counter() < end:
+            time.sleep(0.02)
+        if not self.output.seen and self.output.told.get(ScreenCaptureKit.SCFrameStatusIdle):
+            self.output.seen.append(time.perf_counter())
 
     def record(self, choice, how):
         self.output = Frames.alloc().init()

@@ -66,7 +66,8 @@ Section: graphics
 Priority: optional
 Installed-Size: $(du -sk --exclude=DEBIAN "$files" | cut -f1)
 Depends: $linked,
- libegl1, libx11-6, libx11-xcb1, libxcursor1, libxi6, libxkbcommon-x11-0, libxrandr2
+ libegl1, libx11-6, libx11-xcb1, libxcursor1, libxi6, libxkbcommon-x11-0, libxrandr2,
+ xdg-desktop-portal-gtk | xdg-desktop-portal-backend | zenity
 Recommends: libvulkan1, mesa-vulkan-drivers, xdg-desktop-portal, xdg-utils, gnome-keyring | kwalletd6 | kwalletd5
 Description: Pairdraw, a design editor
  Opens and edits .fig and .pen design files. This is the native app, which can be installed beside the other one.

@@ -636,7 +636,7 @@ impl PropertyIds {
             // Counted anew in each session, two of them would give the same id twice in one document.
             let drawn = scene_graph::scene::uuid::random_uuid_bytes()
                 .and_then(|drawn| drawn.last_chunk::<8>().copied())
-                .map(|drawn| u64::from_be_bytes(drawn));
+                .map(u64::from_be_bytes);
             for byte in drawn.unwrap_or(count).to_be_bytes() {
                 hex.push_str(&format!("{byte:02x}"));
             }

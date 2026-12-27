@@ -29,7 +29,7 @@ impl Default for PathCache {
             entries: ResourceCache::new(PATH_CACHE_ENTRIES, PATH_CACHE_POINTS, |paths| {
                 paths
                     .iter()
-                    .map(|path| path.count_points() as usize + PATH_OVERHEAD_POINTS)
+                    .map(|path| path.count_points() + PATH_OVERHEAD_POINTS)
                     .sum()
             }),
         }

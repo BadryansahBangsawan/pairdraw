@@ -21,7 +21,7 @@ use crate::plan::PdfPageSpec;
 use crate::plan::plan_pdf_pages;
 use crate::prepare::{pdf_font_faces, pdf_written_characters, prepare_pdf_fonts};
 
-const BUNDLE: &str = include_str!("../vendor/pdf/pdf.bundle.js.txt");
+pub(crate) const BUNDLE: &str = include_str!("../vendor/pdf/pdf.bundle.js.txt");
 
 /// The instant the recorder pins (`capture.ts` `FIXED_NOW`).
 pub const PDF_CLOCK_MILLIS: i64 = 1_767_323_045_000;
@@ -241,7 +241,13 @@ pub fn render_pages_to_pdf(
 
     let sandbox = Sandbox::new(Limits::default()).map_err(|error| error.to_string())?;
     let reply = sandbox
-        .run_host_entry_async(&source, &input.to_string(), callback, options.timeout)
+        .run_host_entry_async_with_bytes(
+            &source,
+            &input.to_string(),
+            callback,
+            Box::new(crate::pixels::answer),
+            options.timeout,
+        )
         .map_err(|error| error.to_string())?;
     let reply: Value = serde_json::from_str(&reply).map_err(|error| error.to_string())?;
     if let Some(error) = reply.get("error").and_then(Value::as_str) {
@@ -297,7 +303,7 @@ pub fn sandbox_source() -> String {
     let mut source =
         String::with_capacity(PRELUDE.len() + BUNDLE.len() + ADAPTER.len() + ENTRY.len());
     source.push_str(PRELUDE);
-    source.push_str(BUNDLE);
+    source.push_str(crate::pixels::asking_bundle(BUNDLE));
     source.push_str(ADAPTER);
     source.push_str(ENTRY);
     source
@@ -446,7 +452,13 @@ pub fn export_pdf_document(
     let source = sandbox_source();
     let sandbox = Sandbox::new(Limits::default()).map_err(|error| error.to_string())?;
     let reply = sandbox
-        .run_host_entry_async(&source, &input.to_string(), callback, options.timeout)
+        .run_host_entry_async_with_bytes(
+            &source,
+            &input.to_string(),
+            callback,
+            Box::new(crate::pixels::answer),
+            options.timeout,
+        )
         .map_err(|error| error.to_string())?;
     let reply: Value = serde_json::from_str(&reply).map_err(|error| error.to_string())?;
     if let Some(error) = reply.get("error").and_then(Value::as_str) {

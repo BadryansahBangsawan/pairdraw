@@ -10,6 +10,10 @@
 /// Node has none, and jsPDF's `saveAs` bootstrap takes its no-op branch when it is missing.
 pub const PRELUDE: &str = r#"(function () {
   if (typeof globalThis.global === 'undefined') globalThis.global = globalThis
+  // The host's own version where it answers; without one the bundle does its own work.
+  if (typeof globalThis.__host_bytes === 'undefined') {
+    globalThis.__host_bytes = function () { return null }
+  }
   if (typeof globalThis.self === 'undefined') globalThis.self = globalThis
   if (typeof globalThis.navigator === 'undefined') {
     globalThis.navigator = { userAgent: '', language: 'en-US', languages: ['en-US'] }
@@ -374,7 +378,7 @@ pub const ENTRY: &str = r#"(function () {
         await libs.svg2pdf(element, pdf, { x: 0, y: 0, width: page.width, height: page.height })
       }
       var bytes = new Uint8Array(pdf.output('arraybuffer'))
-      return JSON.stringify({ ok: true, data: base64(bytes), failed: failed })
+      return JSON.stringify({ ok: true, data: __host_bytes('base64', bytes, []) || base64(bytes), failed: failed })
     } catch (error) {
       return JSON.stringify({
         error: String(error && error.message !== undefined ? error.message : error)

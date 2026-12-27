@@ -684,6 +684,11 @@ ADR that supersedes the old one; old ADRs stay. Evidence lives in `rust/research
   system libm, while the sandbox's `Math` is V8's fdlibm (one ulp apart on svgpath's arc step).
   The PDF prelude alone routes `Math.tan` to the host's `f64::tan`; other sandboxed libraries keep
   the V8 math their Chromium-recorded oracles used.
+- Amendment (2026-12-27): the pixels of an image are the host's work (`core-pdf-export/src/pixels.rs`). One page
+  of `material3.fig` with 18 images took 180 s in the sandbox, past the MCP server's 20 s. Unpacking a PNG,
+  splitting off its alpha, filtering its rows and packing them now ask the host first, which answers with the
+  bytes jsPDF would make or not at all; damaged, interlaced and unusual images stay with jsPDF. The vendored file
+  is unchanged, and a test draws the same images with and without the host.
 
 ## ADR-046: WebP is encoded with libwebp 1.6.0, the version CanvasKit 0.41.1 ships
 

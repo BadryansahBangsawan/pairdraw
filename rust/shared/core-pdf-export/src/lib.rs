@@ -6,7 +6,7 @@
 //! `addPage` calls, `fonts.ts`'s embedding decisions and the DOM `dom.ts` builds are all Rust. The
 //! two third-party libraries draw the pages; the sandbox gets its clock and `Math.random` from
 //! [`PdfExportOptions`], by default the values the TS recorder pins, so a recording replays byte
-//! for byte.
+//! for byte. The pixels of an image are the host's work (`pixels.rs`).
 //!
 //! ```no_run
 //! use core_pdf_export::{PdfMode, PdfPlanInput, plan_pdf_pages};
@@ -19,6 +19,7 @@ mod dom;
 mod export;
 mod fonts;
 mod harness;
+mod pixels;
 mod plan;
 mod prepare;
 

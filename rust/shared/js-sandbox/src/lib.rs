@@ -27,10 +27,25 @@ use std::sync::Arc;
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
-use rquickjs::{Context, Ctx, Function, Object, Promise, Runtime, String as JsString};
+use rquickjs::{
+    Context, Ctx, Function, IntoJs, Object, Promise, Runtime, String as JsString, TypedArray, Value,
+};
 
 /// A host entry's callback: `(name, args_json) -> reply_json`.
 pub type HostCallback = Box<dyn FnMut(&str, &str) -> Result<String, String>>;
+
+/// A value a [`BytesCallback`] gives back.
+pub enum HostValue {
+    /// A `Uint8Array`.
+    Bytes(Vec<u8>),
+    /// A binary string, one character per byte.
+    Binary(Vec<u8>),
+    Number(f64),
+}
+
+/// A host entry's callback for data: `(name, bytes, numbers)`, where a binary string arrives as
+/// its bytes. `None` makes `__host_bytes` answer `null`, on which the script goes its own way.
+pub type BytesCallback = Box<dyn FnMut(&str, &[u8], &[f64]) -> Option<HostValue>>;
 
 mod design_jsx;
 mod harness;
@@ -410,6 +425,25 @@ impl Sandbox {
         callback: HostCallback,
         timeout: Option<Duration>,
     ) -> Result<String, SandboxError> {
+        self.run_host_entry_async_with_bytes(
+            bundle,
+            input,
+            callback,
+            Box::new(|_, _, _| None),
+            timeout,
+        )
+    }
+
+    /// As [`Self::run_host_entry_async`], with a `__host_bytes(name, data, numbers)` that hands
+    /// typed arrays and binary strings to `bytes` without a detour through JSON.
+    pub fn run_host_entry_async_with_bytes(
+        &self,
+        bundle: &str,
+        input: &str,
+        callback: HostCallback,
+        bytes: BytesCallback,
+        timeout: Option<Duration>,
+    ) -> Result<String, SandboxError> {
         self.deadline.store(deadline_of(timeout), Ordering::Relaxed);
         let cell = Rc::new(RefCell::new(callback));
         let failure: Rc<RefCell<Option<String>>> = Rc::new(RefCell::new(None));
@@ -428,6 +462,10 @@ impl Sandbox {
             })
             .map_err(engine)?;
             ctx.globals().set("__host_call", host).map_err(engine)?;
+            let host_bytes = bytes_function(&ctx, bytes).map_err(engine)?;
+            ctx.globals()
+                .set("__host_bytes", host_bytes)
+                .map_err(engine)?;
             let input = JsString::from_str(ctx.clone(), input).map_err(engine)?;
             ctx.globals().set("__host_input", input).map_err(engine)?;
             let promise: Promise = ctx.eval("__host_entry(__host_input)").map_err(|error| {
@@ -584,6 +622,49 @@ fn clean_engine_error(message: &str) -> String {
         .strip_prefix("Exception: ")
         .unwrap_or(message)
         .to_owned()
+}
+
+/// The `__host_bytes` of a script.
+fn bytes_function<'js>(ctx: &Ctx<'js>, callback: BytesCallback) -> rquickjs::Result<Function<'js>> {
+    let callback = RefCell::new(callback);
+    Function::new(
+        ctx.clone(),
+        move |ctx: Ctx<'js>, name: String, data: Value<'js>, numbers: Vec<f64>| {
+            host_bytes(&ctx, &callback, &name, &data, &numbers)
+        },
+    )
+}
+
+/// One `__host_bytes` call. Data that is neither a `Uint8Array` nor a binary string gets `null`.
+fn host_bytes<'js>(
+    ctx: &Ctx<'js>,
+    callback: &RefCell<BytesCallback>,
+    name: &str,
+    data: &Value<'js>,
+    numbers: &[f64],
+) -> rquickjs::Result<Value<'js>> {
+    let null = || Value::new_null(ctx.clone());
+    let mut callback = callback.borrow_mut();
+    let reply = if let Some(text) = data.as_string() {
+        let text = text.to_string()?;
+        let binary: Option<Vec<u8>> = text.chars().map(|c| u8::try_from(c).ok()).collect();
+        binary.and_then(|binary| callback(name, &binary, numbers))
+    } else {
+        data.as_object()
+            .and_then(Object::as_typed_array::<u8>)
+            // SAFETY: the bytes are copied before any script can run again.
+            .and_then(|array| unsafe { array.as_bytes() }.map(<[u8]>::to_vec))
+            .and_then(|bytes| callback(name, &bytes, numbers))
+    };
+    match reply {
+        None => Ok(null()),
+        Some(HostValue::Number(number)) => number.into_js(ctx),
+        Some(HostValue::Bytes(bytes)) => TypedArray::new(ctx.clone(), bytes)?.into_js(ctx),
+        Some(HostValue::Binary(bytes)) => {
+            let text: String = bytes.into_iter().map(char::from).collect();
+            text.into_js(ctx)
+        }
+    }
 }
 
 fn engine(error: impl std::fmt::Display) -> SandboxError {

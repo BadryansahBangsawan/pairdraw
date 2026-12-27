@@ -852,13 +852,58 @@ fn wblk(out: &mut [u8], last: bool, b: Block, mut p: usize) -> usize {
 
 /// `deflateSync(dat)`: level 6, the memory level fflate picks from the input's length.
 pub fn deflate_sync(dat: &[u8]) -> Vec<u8> {
+    deflate(dat, 6)
+}
+
+/// `zlibSync(dat, { level })` for the levels 1 to 9; `None` for a level without compression.
+pub fn zlib_sync(dat: &[u8], level: u8) -> Option<Vec<u8>> {
+    if !(1..=9).contains(&level) {
+        return None;
+    }
+    let mark: u8 = match level {
+        1..=5 => 1,
+        9 => 3,
+        _ => 2,
+    };
+    let second = mark << 6;
+    let mut out = vec![
+        120,
+        second | (31 - ((120 << 8 | u32::from(second)) % 31) as u8),
+    ];
+    out.extend(deflate(dat, level));
+    let (mut a, mut b) = (1u32, 0u32);
+    for piece in dat.chunks(2655) {
+        for byte in piece {
+            a += u32::from(*byte);
+            b += a;
+        }
+        a %= 65521;
+        b %= 65521;
+    }
+    out.extend((b << 16 | a).to_be_bytes());
+    Some(out)
+}
+
+/// fflate's nice length and longest chain per level (`deo`).
+const LEVELS: [(usize, i32); 9] = [
+    (8, 4),
+    (16, 8),
+    (16, 16),
+    (16, 32),
+    (32, 32),
+    (128, 128),
+    (128, 256),
+    (258, 1024),
+    (258, 4096),
+];
+
+fn deflate(dat: &[u8], level: u8) -> Vec<u8> {
     let t = tables();
     let s = dat.len();
     let plvl = ((s as f64).ln().clamp(8.0, 13.0) * 1.5).ceil() as u32;
     let mut o = vec![0u8; s + 5 * (1 + s.div_ceil(7000))];
     let mut pos = 0;
-    // `deo[5]` (1048704), level 6: nice length 128, chain 128.
-    let (n, c) = (128usize, 128i32);
+    let (n, c) = LEVELS[usize::from(level) - 1];
     let msk = (1usize << plvl) - 1;
     let mut prev = vec![0u16; 32768];
     let mut head = vec![0u16; msk + 1];

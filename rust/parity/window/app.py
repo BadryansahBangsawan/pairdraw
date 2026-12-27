@@ -167,6 +167,13 @@ class App:
             return text
 
     # -- what it costs
+    def most_memory_mb(self):
+        """The most that was in use since the start, as the system kept it."""
+        if WINDOWS:
+            return self.proc.memory_info().peak_wset / 1e6
+        status = Path(f"/proc/{self.process.pid}/status").read_text()
+        return int(status.split("VmHWM:")[1].split()[0]) * 1024 / 1e6
+
     def memory_mb(self):
         return self.proc.memory_info().rss / 1e6
 

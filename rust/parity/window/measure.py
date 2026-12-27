@@ -63,6 +63,7 @@ def files(program, name, folder):
     with App(program, source, home=folder) as app:
         note(f"{name}: first page visible after a start with it, ms", 1000 * (app.quiet(1.0, limit=180) - app.started))
         note(f"{name}: memory of its own when open, MB", app.private_mb())
+        note(f"{name}: most memory in use, MB", app.most_memory_mb())
         x, y, w, h = app.desk.box(app.window)
         app.desk.key("r")
         app.desk.drag(x + w // 2 - 60, y + h // 2 - 40, x + w // 2 + 60, y + h // 2 + 40)

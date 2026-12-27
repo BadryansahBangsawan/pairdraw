@@ -9,6 +9,7 @@ use std::rc::Rc;
 use std::time::Duration;
 
 use i_slint_backend_testing::mock_elapsed_time;
+use pairdraw_desktop::document::Document;
 use pairdraw_desktop::storage::LocalStorage;
 use pairdraw_desktop::{
     App, MainWindow, Panels, headless_app, headless_shell, headless_window, open_headless_session,
@@ -558,6 +559,15 @@ fn check(kind: &str, name: &str, edit: fn(), expected: &Value) -> Vec<String> {
         }
     }
     same("opened again", change(&wanted, &reopened(&path)), vec![]);
+    // The file itself holds the route the canvas showed, before anything routes it again.
+    let mut file = Document::open(&path).expect("read the file");
+    file.load_all_pages().expect("pages");
+    let routes = |lines: Vec<String>| -> Vec<String> {
+        let of_a_route = |line: &String| line.contains(" CONNECTOR ") || line.contains("/Line ");
+        lines.into_iter().filter(of_a_route).collect()
+    };
+    let (seen, held) = (routes(reopened(&path)), routes(readout(file.graph())));
+    same("routes in the file", change(&seen, &held), vec![]);
     wrong
 }
 

@@ -43,7 +43,7 @@ strip --strip-unneeded "$files/usr/bin/$name"
 install -Dm644 "$here/$identifier.desktop" "$files/usr/share/applications/$identifier.desktop"
 install -Dm644 "$here/$identifier.xml" "$files/usr/share/mime/packages/$identifier.xml"
 install -Dm644 "$root/LICENSE" "$files/usr/share/doc/$name/copyright"
-for size in 32x32:32x32 64x64:64x64 128x128:128x128 128x128@2x:256x256 icon:512x512; do
+for size in 32x32:32x32 128x128:128x128 128x128@2x:256x256 icon:512x512; do
     source=$icons/${size%%:*}.png
     [ -f "$source" ] || die "no icon at $source (run: bun run generate:icons --target desktop)"
     install -Dm644 "$source" "$files/usr/share/icons/hicolor/${size##*:}/apps/$identifier.png"

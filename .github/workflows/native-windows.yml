@@ -6,7 +6,8 @@ name: Native app on Windows
 on:
   push:
     branches: [native/linux-windows]
-    paths-ignore: ['docs/**']
+    # The checks in the window have a workflow of their own.
+    paths-ignore: ['docs/**', 'rust/parity/window/**', '.github/workflows/native-window.yml']
 
 permissions:
   contents: read
@@ -24,6 +25,8 @@ env:
   SCCACHE_DIR: D:\sccache
   # All jobs together have to stay below the 10 GB a repository gets.
   SCCACHE_CACHE_SIZE: 700M
+  # Its server leaves after ten minutes without a request; compiling the interface alone can take longer.
+  SCCACHE_IDLE_TIMEOUT: 0
   SKIA_GN_ARGS: cc_wrapper="sccache"
   # The interface and its crate unoptimized, as in rust/tools/cargo-dev.sh.
   QUICK: >-

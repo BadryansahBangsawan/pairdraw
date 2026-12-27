@@ -44,6 +44,7 @@ runs:
         sudo apt-get install -qy clang ninja-build generate-ninja python3 pkg-config dpkg-dev \
           libgtk-3-dev libwebkit2gtk-4.1-dev libfontconfig-dev libfreetype-dev libxkbcommon-dev libdbus-1-dev \
           mesa-vulkan-drivers libvulkan1 xvfb openbox dbus-x11 gnome-keyring imagemagick fonts-noto-color-emoji \
+          libxkbcommon-x11-0 libxcursor1 libxi6 libxrandr2 \
           > /tmp/apt.log || { tail /tmp/apt.log; exit 1; }
         (cd rust && (rustup show active-toolchain || rustup toolchain install) && cargo --version)
         echo 'RUSTC_WRAPPER=sccache' >> "$GITHUB_ENV"

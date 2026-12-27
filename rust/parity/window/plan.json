@@ -3,24 +3,23 @@
   "linux": [],
   "windows": [
     {
-      "name": "two-hours",
-      "run": "stable.py --only hours --minutes 120",
-      "minutes": 170,
-      "files": true
+      "name": "frames-no-object",
+      "run": "measure.py --only frames --runs 1",
+      "env": "WGPU_DX12_USE_FRAME_LATENCY_WAITABLE_OBJECT=none",
+      "minutes": 40
     },
     {
-      "name": "killed",
-      "run": "stable.py --only kill",
-      "minutes": 90,
-      "files": true
+      "name": "frames-no-wait",
+      "run": "measure.py --only frames --runs 1",
+      "env": "WGPU_DX12_USE_FRAME_LATENCY_WAITABLE_OBJECT=dontwait",
+      "minutes": 40
+    },
+    {
+      "name": "frames-vulkan-or-gl",
+      "run": "measure.py --only frames --runs 1",
+      "env": "WGPU_BACKEND=gl",
+      "minutes": 40
     }
   ],
-  "macos": [
-    {
-      "name": "measured",
-      "run": "measure.py --only start,files,frames",
-      "minutes": 180,
-      "files": true
-    }
-  ]
+  "macos": []
 }

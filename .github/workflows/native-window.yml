@@ -186,7 +186,7 @@ jobs:
         run: |
           mkdir -p "$RUNNER_TEMP/said"
           PROGRAM="$RUNNER_TEMP/unpacked/Pairdraw Native/Pairdraw Native.exe" SAID="$RUNNER_TEMP/said" \
-            python ${{ matrix.check.run }} 2> "$RUNNER_TEMP/said/errors.txt" | tee "$RUNNER_TEMP/said/said.txt"
+            env ${{ matrix.check.env }} python ${{ matrix.check.run }} 2> "$RUNNER_TEMP/said/errors.txt" | tee "$RUNNER_TEMP/said/said.txt"
         env:
           PRESENTMON: D:\PresentMon.exe
           PYTHONIOENCODING: utf-8

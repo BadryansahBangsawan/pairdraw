@@ -584,6 +584,10 @@ pub(super) fn install(window: &MainWindow, shell: &std::rc::Rc<std::cell::RefCel
     }
     {
         let with = with.clone();
+        ui.on_customize(move || with(&|s| s.open_toolbar_settings()));
+    }
+    {
+        let with = with.clone();
         ui.on_options(move |id, right, bottom| {
             with(&|s| s.open_toolbar_row_menu(&id, f64::from(right), f64::from(bottom)));
         });

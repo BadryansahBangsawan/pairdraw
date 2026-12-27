@@ -22,7 +22,6 @@ use core_editor::e10::table::tools;
 use core_editor::e11::run_op;
 use core_editor::layout::{State as LayoutState, compute_all_layouts};
 use design_jsx::renderer::{RenderOptions, render_roots_fresh, tree_from_json};
-use fig_kiwi::canvas::parse_fig_buffer;
 use fig_session::{Archive, Populate, Session};
 use js_value::{JsObject, JsValue};
 use pairdraw_mcp_server::{ToolCallReply, ToolCallRequest, ToolHost};

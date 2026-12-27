@@ -119,6 +119,8 @@ const OWN = {
   'app-design-extras-rs': { RUST_ANYTHING_NOW_MS: String(Date.UTC(2026, 0, 1)) },
   // Recorded with no language named, on a clock nine hours ahead that went by 09:22 before time zones.
   'app-browser-rs': { TZ: 'Asia/Jayapura', LANG: '', LC_ALL: '' },
+  // Its bridge looks for the fonts beside itself, and it is loaded from another folder here.
+  'core-editor-e10-rs': { PAIRDRAW_RUST_FONT_RESPONSES: join(RUST, 'parity/fonts/responses') },
   'sg-comments-rs': { PAIRDRAW_PIN_RANDOM: '1' },
   'design-jsx-overrides-rs': { TZ: 'Asia/Jakarta' },
   'sg-instances-graph-rs': { TZ: 'Asia/Jakarta' }

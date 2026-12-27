@@ -24,6 +24,8 @@ jobs:
     outputs:
       linux: ${{ steps.plan.outputs.linux }}
       windows: ${{ steps.plan.outputs.windows }}
+      macos: ${{ steps.plan.outputs.macos }}
+      run_macos: ${{ steps.plan.outputs.run_macos }}
       run: ${{ steps.plan.outputs.run }}
     steps:
       - uses: actions/checkout@v7
@@ -32,8 +34,14 @@ jobs:
 
       - id: plan
         run: |
-          for system in linux windows; do
-            echo "$system=$(jq -c ".$system" rust/parity/window/plan.json)" >> "$GITHUB_OUTPUT"
+          for system in linux windows macos; do
+            echo "$system=$(jq -c ".$system // []" rust/parity/window/plan.json)" >> "$GITHUB_OUTPUT"
+          done
+          # The newest run of native-macos.yml that has the Mac app.
+          for run in $(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/native-macos.yml/runs?branch=$GITHUB_REF_NAME&per_page=15" --jq '.workflow_runs[].id'); do
+            app=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$run/artifacts?per_page=100" \
+              --jq '[.artifacts[]|select(.expired|not)|select(.name == "pairdraw-native-macos")]|length')
+            [ "$app" = 0 ] || { echo "run_macos=$run" >> "$GITHUB_OUTPUT"; echo "the Mac app of run $run"; break; }
           done
           from=$(jq -r '.from // empty' rust/parity/window/plan.json)
           if [ -n "$from" ]; then
@@ -157,5 +165,41 @@ jobs:
         if: ${{ !cancelled() }}
         with:
           name: window-${{ matrix.check.name }}-windows
+          path: ${{ runner.temp }}/said
+          retention-days: 14
+
+  macos:
+    name: ${{ matrix.check.name }} (macos)
+    needs: plan
+    if: needs.plan.outputs.macos != '[]' && needs.plan.outputs.run_macos != ''
+    runs-on: macos-15
+    timeout-minutes: ${{ matrix.check.minutes || 40 }}
+    strategy:
+      fail-fast: false
+      matrix:
+        check: ${{ fromJSON(needs.plan.outputs.macos) }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          lfs: ${{ matrix.check.files || false }}
+
+      - run: gh run download ${{ needs.plan.outputs.run_macos }} -n pairdraw-native-macos -D "$RUNNER_TEMP/package"
+
+      - name: Install
+        run: |
+          ditto -x -k "$RUNNER_TEMP"/package/*.zip "$RUNNER_TEMP/unpacked"
+          sysctl -n machdep.cpu.brand_string hw.ncpu hw.memsize
+          sw_vers
+
+      - name: ${{ matrix.check.name }}
+        working-directory: rust/parity/window
+        run: |
+          mkdir -p "$RUNNER_TEMP/said"
+          SAID="$RUNNER_TEMP/said" SHOW=1 python3 ${{ matrix.check.run }} "$RUNNER_TEMP/unpacked"
+
+      - uses: actions/upload-artifact@v7
+        if: ${{ !cancelled() }}
+        with:
+          name: window-${{ matrix.check.name }}-macos
           path: ${{ runner.temp }}/said
           retention-days: 14

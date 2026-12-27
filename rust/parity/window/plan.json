@@ -1,8 +1,11 @@
 {
-  "from": 52110324495,
-  "linux": [
-    { "name": "frames", "run": "measure.py --only frames", "files": true, "minutes": 120 },
-    { "name": "files", "run": "measure.py --only start,files,big", "files": true, "minutes": 120 }
-  ],
-  "windows": []
+  "linux": [],
+  "windows": [],
+  "macos": [
+    {
+      "name": "as-a-user",
+      "run": "mac.py",
+      "minutes": 20
+    }
+  ]
 }

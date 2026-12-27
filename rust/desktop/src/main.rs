@@ -2052,9 +2052,11 @@ fn run_gui(options: &Options) -> Result<(), String> {
     let backend = pairdraw_desktop::graphics::configure(backend);
     #[cfg(target_os = "linux")]
     let backend = pairdraw_desktop::system::choose_display(backend);
-    backend
-        .select()
-        .map_err(|error| format!("winit backend: {error}"))?;
+    backend.select().map_err(|error| {
+        #[cfg(not(target_os = "macos"))]
+        let error = pairdraw_desktop::graphics::start_failure(&error.to_string());
+        format!("winit backend: {error}")
+    })?;
     pairdraw_desktop::install_system_fonts();
     core_font_host::set_platform_emoji_enabled(true);
     // The window check draws with what is installed, whatever the network does.

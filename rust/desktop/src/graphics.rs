@@ -97,6 +97,19 @@ pub fn configure(selector: BackendSelector) -> BackendSelector {
     selector.require_wgpu_30(WGPUConfiguration::Automatic(settings))
 }
 
+/// What the person reads when the window could not be opened; Slint's own words name a variable that helps only when
+/// there is a driver at all.
+#[must_use]
+pub fn start_failure(error: &str) -> String {
+    if error.contains("no GPU-backed WGPU adapter") {
+        "Pairdraw cannot start: no graphics driver was found, neither Vulkan nor OpenGL. Install your system's \
+         graphics drivers (Mesa on Linux)."
+            .to_owned()
+    } else {
+        error.to_owned()
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -123,5 +136,12 @@ mod tests {
             Some((Backends::GL, false))
         );
         assert_eq!(choose(&[vulkan(&[]), gl(&[])]), None);
+    }
+
+    #[test]
+    fn a_missing_driver_is_said_in_plain_words() {
+        let said = start_failure("no GPU-backed WGPU adapter is available. Set SLINT_WGPU_CPU=1");
+        assert!(said.contains("graphics driver") && !said.contains("SLINT"));
+        assert_eq!(start_failure("no display"), "no display");
     }
 }

@@ -566,6 +566,7 @@ impl Shell {
                 pixel_grid: snapping.pixel_grid,
                 half_pixel: snapping.half_pixel,
             };
+            app.input.gesture.big_nudge = Some(self.nudge_preferences().large);
         }
         let was_text = app.borrow().input.text.is_some();
         let result = app.borrow_mut().pointer(kind, x, y, button, mods);

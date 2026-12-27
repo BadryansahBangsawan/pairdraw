@@ -148,6 +148,8 @@ pub struct Gesture {
     pub drag: Option<GestureDrag>,
     pub cursor: Option<String>,
     pub snapping: SnapPrefs,
+    /// Settings › Canvas › Arrow keys: how far Shift moves (`bigNudge`), 10 when unset.
+    pub big_nudge: Option<f64>,
     pub alt_held: bool,
     pub meta_held: bool,
     pub control_held: bool,
@@ -189,6 +191,7 @@ impl Default for Gesture {
             drag: None,
             cursor: None,
             snapping: SnapPrefs::default(),
+            big_nudge: None,
             alt_held: false,
             meta_held: false,
             control_held: false,

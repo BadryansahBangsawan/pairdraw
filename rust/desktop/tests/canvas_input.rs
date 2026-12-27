@@ -847,6 +847,21 @@ fn padding_and_its_value(stage: &Stage) {
     stage.key(Key::Escape);
     assert!(!ui.get_value_open(), "gone with the selection");
     assert!(!stage.can_undo());
+
+    // With Shift the edge moves by the big nudge of the settings.
+    let big_nudge = |distance: f64| {
+        let shell = stage.shell.borrow();
+        let mut workspace = shell.workspace.borrow_mut();
+        workspace.set_preference(&["editing", "nudge", "large"], serde_json::json!(distance));
+    };
+    big_nudge(8.0);
+    stage.select(&[&frame]);
+    stage.hold(Key::Shift);
+    stage.drag((620.0, 320.0), (620.0, 333.0));
+    stage.let_go(Key::Shift);
+    big_nudge(10.0);
+    assert_eq!(padding(stage), Some(56.0));
+    stage.is_one_step();
 }
 
 fn corner_radius_handle(stage: &Stage) {

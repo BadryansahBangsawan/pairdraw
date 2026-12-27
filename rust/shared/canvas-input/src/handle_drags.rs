@@ -339,6 +339,7 @@ pub struct AutoLayoutDrag {
     pub start_x: f64,
     pub start_y: f64,
     pub moved: bool,
+    pub big_nudge: Option<f64>,
 }
 
 fn drag_hover(node_id: &str, hit: HandleHit) -> ViewHover {
@@ -698,7 +699,7 @@ pub fn try_start(
     if let Some(drag) = try_start_shape(gesture, editor, g, p)? {
         return Ok(Some(Handled::Shape(Box::new(drag))));
     }
-    if let Some(drag) = try_start_auto_layout(editor, g, p)? {
+    if let Some(drag) = try_start_auto_layout(gesture, editor, g, p)? {
         return Ok(Some(Handled::AutoLayout(Box::new(drag))));
     }
     if let Some(drag) = try_start_connector_end(gesture, editor, g, p) {
@@ -1120,6 +1121,7 @@ fn try_start_shape(
 }
 
 fn try_start_auto_layout(
+    gesture: &Gesture,
     editor: &mut Editor,
     g: &mut Graph,
     p: &Pointer,
@@ -1160,6 +1162,7 @@ fn try_start_auto_layout(
         start_x: p.sx,
         start_y: p.sy,
         moved: false,
+        big_nudge: gesture.big_nudge,
     }))
 }
 
@@ -1315,7 +1318,7 @@ pub fn update(
                     zoom: editor.view.place.zoom,
                     alt: p.alt,
                     shift: p.shift,
-                    big_nudge: None,
+                    big_nudge: drag.big_nudge,
                 },
             );
             editor.preview_update(g, &drag.node_id, auto_layout_changes_patch(&changes))?;

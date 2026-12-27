@@ -3,19 +3,18 @@
   "linux": [],
   "windows": [
     {
-      "name": "hours-no-object",
-      "run": "stable.py --only hours --minutes 25",
-      "env": "WGPU_DX12_USE_FRAME_LATENCY_WAITABLE_OBJECT=none",
-      "minutes": 60,
-      "files": true
-    },
-    {
-      "name": "hours-no-wait",
-      "run": "stable.py --only hours --minutes 25",
-      "env": "WGPU_DX12_USE_FRAME_LATENCY_WAITABLE_OBJECT=dontwait",
+      "name": "hours-busy",
+      "run": "stable.py --only hours --minutes 5",
       "minutes": 60,
       "files": true
     }
   ],
-  "macos": []
+  "macos": [
+    {
+      "name": "two-hours",
+      "run": "stable.py --only hours --minutes 120",
+      "minutes": 170,
+      "files": true
+    }
+  ]
 }

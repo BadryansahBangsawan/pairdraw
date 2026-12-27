@@ -147,6 +147,13 @@ class Desk:
         said = self.errors.read().decode(errors="replace").strip()
         return f"PresentMon: ended with {self.monitor.poll()}, {self.lines} lines, said {said[-600:]!r}"
 
+    def stacks(self, pid):
+        """The threads of a program with their processor time, read by the debugger of the Windows SDK."""
+        debugger = r"C:\Program Files (x86)\Windows Kits\10\Debuggers\x64\cdb.exe"
+        symbols = rf"srv*{tempfile.gettempdir()}\symbols*https://msdl.microsoft.com/download/symbols"
+        ask = [debugger, "-pv", "-p", str(pid), "-y", symbols, "-c", "!runaway; ~*kc 24; qd"]
+        return subprocess.run(ask, capture_output=True, text=True, errors="replace", timeout=300).stdout
+
     def last_change(self):
         return self.frames[-1] if self.frames else None
 

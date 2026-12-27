@@ -90,8 +90,8 @@ class App:
             self.check_alive()
             self.window = self.desk.window_of(self.process.pid)
             if self.window:
-                self.desk.watch(self.window)
                 self.first = time.perf_counter() - self.started
+                self.desk.watch(self.window)
                 return self.first
             time.sleep(0.01)
         raise Lost(f"no window within {limit} s")
@@ -226,7 +226,20 @@ class App:
             time.sleep(0.01)
         share = 100 * (used[-1][1] - used[0][1]) / max(1e-3, used[-1][0] - used[0][0])
         ago = f"{now - last:.1f} s ago" if last else "never"
+        self.say_where()
         raise Lost(f"the app was busy for {limit} s: {share:.0f} % of a core, last picture {ago}")
+
+    def say_where(self):
+        """What the app's threads do right now, for a wait that found no end."""
+        if not (WINDOWS or MAC):
+            return
+        try:
+            for turn in range(3 if WINDOWS else 1):
+                said = self.desk.stacks(self.process.pid)
+                print(f"-- what its threads do, {turn + 1}\n{said[:24000]}\n--", file=sys.stderr, flush=True)
+                time.sleep(1)
+        except Exception as error:  # It only explains a failure that is reported anyway.
+            print(f"-- its threads could not be read: {error!r}", file=sys.stderr, flush=True)
 
     def only_blinks(self):
         frames = list(self.desk.frames)[-4:]

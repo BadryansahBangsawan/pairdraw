@@ -46,6 +46,17 @@ runs:
           mesa-vulkan-drivers libvulkan1 xvfb openbox dbus-x11 gnome-keyring imagemagick fonts-noto-color-emoji \
           libxkbcommon-x11-0 libxcursor1 libxi6 libxrandr2 \
           > /tmp/apt.log || { tail /tmp/apt.log; exit 1; }
+        # Skia needs a compiler newer than clang 14, which is the one of Ubuntu 22.04: it knows no C++20 ranges, and on
+        # ARM it fails over zlib's checksums. LLVM's own packages have one.
+        if [ "$(clang -dumpversion | cut -d. -f1)" -lt 16 ]; then
+          curl -fsSL https://apt.llvm.org/llvm-snapshot.gpg.key | sudo tee /etc/apt/keyrings/llvm.asc > /dev/null
+          at="$(. /etc/os-release && echo "$VERSION_CODENAME")"
+          echo "deb [signed-by=/etc/apt/keyrings/llvm.asc] https://apt.llvm.org/$at/ llvm-toolchain-$at-18 main" |
+            sudo tee /etc/apt/sources.list.d/llvm.list
+          sudo apt-get update -q > /dev/null
+          sudo apt-get install -qy clang-18 libclang1-18 >> /tmp/apt.log || { tail /tmp/apt.log; exit 1; }
+          printf 'CLANGCC=clang-18\nCLANGCXX=clang++-18\nLIBCLANG_PATH=/usr/lib/llvm-18/lib\n' >> "$GITHUB_ENV"
+        fi
         (cd rust && (rustup show active-toolchain || rustup toolchain install) && cargo --version)
         echo 'RUSTC_WRAPPER=sccache' >> "$GITHUB_ENV"
       env:

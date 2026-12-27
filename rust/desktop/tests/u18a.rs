@@ -813,7 +813,7 @@ fn reopen(path: &str, store_dir: &std::path::Path) {
     open(None, recents(&[path]));
     shell().borrow().workspace.borrow_mut().recovery_store =
         RecoveryStoreHandle::with_dir(store_dir.to_owned());
-    let label = path.rsplit('/').next().expect("name").to_owned();
+    let label = app_documents::recent::file_name(path);
     click(center(&label));
 }
 

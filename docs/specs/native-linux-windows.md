@@ -34,12 +34,12 @@ The four workspaces use the toolchain in `rust/rust-toolchain.toml` (1.99.1).
 
 Ubuntu 24.04, x86-64, Rust 1.99.1.
 
-| Workspace | `cargo clippy --locked --all-targets -- -D warnings` | Tests |
-|---|---|---|
-| `rust/app` | passes | 12 of 12 pass (`--release`, as a normal user) |
-| `rust/mcp` | passes | 145 pass, 2 fail (`--release`): both on the same 6 recorded pictures, see below |
-| `rust/desktop` | passes | milestone 3 |
-| `rust/parity/flows/rs` | passes | milestone 3 |
+| Workspace              | `cargo clippy --locked --all-targets -- -D warnings` | Tests                                                                           |
+| ---------------------- | ---------------------------------------------------- | ------------------------------------------------------------------------------- |
+| `rust/app`             | passes                                               | 12 of 12 pass (`--release`, as a normal user)                                   |
+| `rust/mcp`             | passes                                               | 145 pass, 2 fail (`--release`): both on the same 6 recorded pictures, see below |
+| `rust/desktop`         | passes                                               | milestone 3                                                                     |
+| `rust/parity/flows/rs` | passes                                               | milestone 3                                                                     |
 
 The recorded MCP cases need the Git LFS files (`git lfs pull`) and a release build. One test in `rust/app` and two in
 `shared/desktop-services` check that a folder without permission is refused, so they fail as root.
@@ -57,11 +57,11 @@ grow in it, which ADR-046 foresaw. The WebP encoder is not the cause: given the 
 bytes. For JPEG the same holds by inference only: a JPEG whose picture has no such pixels (`rand_19`) is byte-identical.
 The limit is 2; it was not changed.
 
-| Case | File | Largest difference | Channel values over 2 |
-|---|---|---|---|
-| `export_image/rand_5` | WebP 1214×1214 | 10 | 2,700 of 5.9 million |
-| `export_image/rand_6`, `rand_16`, `rand_17`, `rand_18` | JPEG 607×607 | 3 | 1 of 1.5 million |
-| `export_image/rand_10` | JPEG 304×304 | 5 | 36 of 370,000 |
+| Case                                                   | File           | Largest difference | Channel values over 2 |
+| ------------------------------------------------------ | -------------- | ------------------ | --------------------- |
+| `export_image/rand_5`                                  | WebP 1214×1214 | 10                 | 2,700 of 5.9 million  |
+| `export_image/rand_6`, `rand_16`, `rand_17`, `rand_18` | JPEG 607×607   | 3                  | 1 of 1.5 million      |
+| `export_image/rand_10`                                 | JPEG 304×304   | 5                  | 36 of 370,000         |
 
 What had to change:
 
@@ -81,11 +81,11 @@ Done. Under Xvfb with openbox and Mesa's software drivers, `bash rust/desktop/ch
 (`PAIRDRAW_DESKTOP_CHECK`) end with `CHECK ok` in all three ways. A screenshot of the X screen shows the window drawn
 with Vulkan and with OpenGL; the two differ in 0.7 % of the pixels.
 
-| Way | How it was forced | Window | Canvas | Frame p50 |
-|---|---|---|---|---|
-| Normal | nothing | Vulkan | Vulkan, no copy | 7.9 ms |
-| Canvas on the processor | `PAIRDRAW_CANVAS=cpu` | Vulkan | processor, copied | 10.5 ms |
-| No Vulkan | `VK_DRIVER_FILES` names no file | OpenGL | processor, copied | 10.3 ms |
+| Way                     | How it was forced               | Window | Canvas            | Frame p50 |
+| ----------------------- | ------------------------------- | ------ | ----------------- | --------- |
+| Normal                  | nothing                         | Vulkan | Vulkan, no copy   | 7.9 ms    |
+| Canvas on the processor | `PAIRDRAW_CANVAS=cpu`           | Vulkan | processor, copied | 10.5 ms   |
+| No Vulkan               | `VK_DRIVER_FILES` names no file | OpenGL | processor, copied | 10.3 ms   |
 
 `check.sh` also compares the canvas with the CLI's export for three documents: every channel is within 2. The frame
 times are those of a software driver on 4 virtual processors, with the interface compiled without optimization; they say
@@ -102,12 +102,12 @@ nothing about a real card.
 
 Done, except for two flows whose differences are accepted. Ubuntu 24.04 under Xvfb with openbox, as a normal user.
 
-| Check | Result |
-|---|---|
-| `cargo clippy --locked --all-targets -- -D warnings`, all four workspaces | passes |
-| `cargo test --release --locked` in `rust/desktop`, one test program at a time | all 70 programs pass |
-| `cargo test --release` in `rust/shared/ui-commands` | 20 of 20 pass |
-| The flow player over all 53 flows | 51 pass, `core/F06` and `menu/M06` fail |
+| Check                                                                         | Result                                  |
+| ----------------------------------------------------------------------------- | --------------------------------------- |
+| `cargo clippy --locked --all-targets -- -D warnings`, all four workspaces     | passes                                  |
+| `cargo test --release --locked` in `rust/desktop`, one test program at a time | all 70 programs pass                    |
+| `cargo test --release` in `rust/shared/ui-commands`                           | 20 of 20 pass                           |
+| The flow player over all 53 flows                                             | 51 pass, `core/F06` and `menu/M06` fail |
 
 The desktop crate and the interface were compiled without optimization, as `rust/tools/cargo-dev.sh` does, and the flows
 with the same settings rather than through `run-rust.sh`. The programs need a display: without one the web view is
@@ -157,8 +157,6 @@ The reduced-motion check answers yes with GTK's animations off and no with them 
 
 ### Seen and left alone
 
-- The percentage in the zoom island does not follow the wheel. The code is shared with macOS, so it should be the same
-  there; this was read, not seen on a Mac.
 - Dialogs of the portal have no parent window, so a window manager may put them beside the app.
 - Google Fonts and Fontsource are closed in this environment. No test depended on them.
 
@@ -176,15 +174,15 @@ Windows computer behind this work: everything ran on GitHub's `windows-latest` (
 `.github/workflows/native-windows.yml`, which a push to `native/linux-windows` starts. A push that touches only `docs/`
 does not.
 
-| Check | Result |
-|---|---|
-| `cargo clippy --locked --all-targets -- -D warnings`, all four workspaces | passes |
-| `cargo test --release --locked` in `rust/app` | 9 of 9 pass |
-| The same in `rust/mcp` | 138 pass, 2 fail, both on the six pictures below |
-| The same in `rust/desktop` | 279 pass, none fails; 3 have always been marked to be ignored |
-| Window check, canvas on the graphics card | `CHECK ok`, Direct3D 12, no copy |
-| Window check, `PAIRDRAW_CANVAS=cpu` | `CHECK ok`, canvas on the processor, copied |
-| The flow player over all 53 flows | 50 pass, `core/F06`, `core/F19` and `menu/M06` fail |
+| Check                                                                     | Result                                                        |
+| ------------------------------------------------------------------------- | ------------------------------------------------------------- |
+| `cargo clippy --locked --all-targets -- -D warnings`, all four workspaces | passes                                                        |
+| `cargo test --release --locked` in `rust/app`                             | 9 of 9 pass                                                   |
+| The same in `rust/mcp`                                                    | 138 pass, 2 fail, both on the six pictures below              |
+| The same in `rust/desktop`                                                | 279 pass, none fails; 3 have always been marked to be ignored |
+| Window check, canvas on the graphics card                                 | `CHECK ok`, Direct3D 12, no copy                              |
+| Window check, `PAIRDRAW_CANVAS=cpu`                                       | `CHECK ok`, canvas on the processor, copied                   |
+| The flow player over all 53 flows                                         | 50 pass, `core/F06`, `core/F19` and `menu/M06` fail           |
 
 There are fewer tests than on Linux because some have always been for Unix alone (file permissions, a shell script in
 place of npm). None was skipped or loosened for Windows. The desktop crate and the interface were compiled without
@@ -231,10 +229,10 @@ the title bar, the menu bar with all menus, the drawing, the palette (Ctrl+K) an
 Done. Each run of the workflow leaves two files on its page (GitHub, Actions, "Native app on Windows", Artifacts). They
 stay for 30 days, need a GitHub login, and nothing is released or signed.
 
-| Artifact | Holds | Size | Proof |
-|---|---|---|---|
-| `pairdraw-native-linux` | a `.deb` | 51 MB | installed with `apt` on clean Ubuntu 24.04 and 26.04 machines, window check `CHECK ok`, Vulkan on both |
-| `pairdraw-native-windows` | a `.zip`, no installer | 79 MB | unpacked and started with only Windows on the `PATH`, `CHECK ok`, Direct3D 12 |
+| Artifact                  | Holds                  | Size  | Proof                                                                                                  |
+| ------------------------- | ---------------------- | ----- | ------------------------------------------------------------------------------------------------------ |
+| `pairdraw-native-linux`   | a `.deb`               | 51 MB | installed with `apt` on clean Ubuntu 24.04 and 26.04 machines, window check `CHECK ok`, Vulkan on both |
+| `pairdraw-native-windows` | a `.zip`, no installer | 79 MB | unpacked and started with only Windows on the `PATH`, `CHECK ok`, Direct3D 12                          |
 
 Both are optimized builds. The Linux one takes about 40 minutes and the Windows one up to an hour.
 GitHub once lost the Linux machine during that build ("The hosted runner lost communication with the server"); the job
@@ -271,50 +269,81 @@ person sees.**
 Start on Linux: first picture after 4,086 ms (worst 5,921), usable after 4,163 ms (worst 6,036). About 60 % of that is
 Mesa's software driver compiling shaders with an empty cache.
 
-| Median / worst | Linux | Windows |
-| --- | --- | --- |
-| idle: processor, % of a core | 0.0 / 0.0 | 0.0 / 0.2 |
-| idle: memory of its own, MB | 463 / 469 | 276 / 278 |
-| idle: memory in use, MB | 494 / 500 | 227 / 229 |
-| small: first page visible after a start with it, ms | 6,480 / 6,706 | 1,058 / 1,080 |
-| small: memory of its own when open, MB | 540 / 541 | 318 / 319 |
-| small: saved, ms | 56.4 / 56.5 | 48.0 / 48.6 |
-| small: first layer as PNG, ms | 135 / 137 | 196 / 418 |
-| small: first layer as SVG, ms | 801 / 824 | 409 / 868 |
-| small: first layer as PDF, ms | 738 / 915 | 1,833 / 2,081 |
-| gold-preview: first page visible after a start with it, ms | 13,446 / 13,715 | 5,456 / 5,736 |
-| gold-preview: memory of its own when open, MB | 1,387 / 1,387 | 807 / 810 |
-| gold-preview: saved, ms | 178 / 184 | 183 / 185 |
-| gold-preview: first layer as PNG, ms | 421 / 434 | 761 / 804 |
-| gold-preview: first layer as SVG, ms | 892 / 906 | 210 / 299 |
-| gold-preview: first layer as PDF, ms | 1,391 / 1,439 | 2,844 / 2,877 |
-| material3: first page visible after a start with it, ms | 27,318 / 27,585 | 18,918 / 19,577 |
-| material3: memory of its own when open, MB | 7,265 / 7,294 | 4,352 / 4,358 |
-| material3: saved, ms | 2,138 / 2,213 | 2,516 / 3,689 |
-| material3: first layer as PNG, ms | 408 / 456 | 764 / 1,253 |
-| material3: first layer as SVG, ms | 1,024 / 1,122 | 572 / 2,087 |
-| nuxtui: most memory in use, MB | 8,015 / 8,015 | 8,010 / 8,010 |
+| Median / worst                                             | Linux           | Windows         |
+| ---------------------------------------------------------- | --------------- | --------------- |
+| idle: processor, % of a core                               | 0.0 / 0.0       | 0.0 / 0.2       |
+| idle: memory of its own, MB                                | 463 / 469       | 276 / 278       |
+| idle: memory in use, MB                                    | 494 / 500       | 227 / 229       |
+| small: first page visible after a start with it, ms        | 6,480 / 6,706   | 1,058 / 1,080   |
+| small: memory of its own when open, MB                     | 540 / 541       | 318 / 319       |
+| small: saved, ms                                           | 56.4 / 56.5     | 48.0 / 48.6     |
+| small: first layer as PNG, ms                              | 135 / 137       | 196 / 418       |
+| small: first layer as SVG, ms                              | 801 / 824       | 409 / 868       |
+| small: first layer as PDF, ms                              | 738 / 915       | 1,833 / 2,081   |
+| gold-preview: first page visible after a start with it, ms | 13,446 / 13,715 | 5,456 / 5,736   |
+| gold-preview: memory of its own when open, MB              | 1,387 / 1,387   | 807 / 810       |
+| gold-preview: saved, ms                                    | 178 / 184       | 183 / 185       |
+| gold-preview: first layer as PNG, ms                       | 421 / 434       | 761 / 804       |
+| gold-preview: first layer as SVG, ms                       | 892 / 906       | 210 / 299       |
+| gold-preview: first layer as PDF, ms                       | 1,391 / 1,439   | 2,844 / 2,877   |
+| material3: first page visible after a start with it, ms    | 27,318 / 27,585 | 18,918 / 19,577 |
+| material3: memory of its own when open, MB                 | 7,265 / 7,294   | 4,352 / 4,358   |
+| material3: saved, ms                                       | 2,138 / 2,213   | 2,516 / 3,689   |
+| material3: first layer as PNG, ms                          | 408 / 456       | 764 / 1,253     |
+| material3: first layer as SVG, ms                          | 1,024 / 1,122   | 572 / 2,087     |
+| nuxtui: most memory in use, MB                             | 8,015 / 8,015   | 8,010 / 8,010   |
 
 Linux, ms between two pictures (typing: from the key to the picture), median / worst run:
 
-| | pictures a second | p50 | p95 | p99 | longest |
-| --- | --- | --- | --- | --- | --- |
-| 100 layers, pan | 31.3 / 31.0 | 32.0 / 32.0 | 34.9 / 37.1 | 38.0 / 40.2 | 38.0 / 40.2 |
-| 100 layers, zoom | 20.7 / 20.7 | 47.8 / 48.0 | 60.0 / 62.5 | 75.5 / 77.4 | 75.5 / 77.4 |
-| 100 layers, drag | 30.0 / 28.7 | 33.3 / 35.1 | 37.9 / 38.8 | 72.6 / 79.7 | 72.6 / 79.7 |
-| 100 layers, resize | 19.3 / 19.0 | 52.0 / 53.0 | 56.0 / 56.3 | 78.3 / 85.0 | 78.3 / 85.0 |
-| 1,000 layers, pan | 27.3 / 25.3 | 33.0 / 34.2 | 66.7 / 83.6 | 96.6 / 100 | 96.6 / 100 |
-| 1,000 layers, zoom | 20.7 / 20.3 | 47.6 / 48.0 | 57.1 / 58.0 | 79.4 / 91.8 | 79.4 / 91.8 |
-| 1,000 layers, drag | 21.3 / 19.3 | 45.8 / 51.1 | 50.9 / 54.3 | 79.3 / 83.6 | 79.3 / 83.6 |
-| 1,000 layers, resize | 14.3 / 13.7 | 63.9 / 67.2 | 69.9 / 71.1 | 312 / 329 | 312 / 329 |
-| 1,000 layers, typing | — | 24.0 / 24.1 | 25.4 / 25.6 | 28.3 / 28.9 | 45.8 / 138 |
-| 10,000 layers, pan | 0.0 / 0.0 | 15,204 / 15,378 | 15,204 / 15,378 | 15,204 / 15,378 | 15,204 / 15,378 |
-| 10,000 layers, zoom | 0.0 / 0.0 | 10,360 / 10,478 | 10,360 / 10,478 | 10,360 / 10,478 | 10,360 / 10,478 |
-| 10,000 layers, drag | 4.7 / 4.3 | 222 / 226 | 259 / 262 | 259 / 262 | 259 / 262 |
-| 10,000 layers, resize | 4.3 / 4.3 | 221 / 232 | 231 / 242 | 231 / 242 | 231 / 242 |
-| 10,000 layers, typing | — | 31.8 / 32.7 | 944 / 995 | 1,424 / 1,475 | 1,544 / 1,595 |
-| 100 layers, typing | — | 22.7 / 22.9 | 24.0 / 24.3 | 25.3 / 26.9 | 27.0 / 27.2 |
+|                       | pictures a second | p50             | p95             | p99             | longest         |
+| --------------------- | ----------------- | --------------- | --------------- | --------------- | --------------- |
+| 100 layers, pan       | 31.3 / 31.0       | 32.0 / 32.0     | 34.9 / 37.1     | 38.0 / 40.2     | 38.0 / 40.2     |
+| 100 layers, zoom      | 20.7 / 20.7       | 47.8 / 48.0     | 60.0 / 62.5     | 75.5 / 77.4     | 75.5 / 77.4     |
+| 100 layers, drag      | 30.0 / 28.7       | 33.3 / 35.1     | 37.9 / 38.8     | 72.6 / 79.7     | 72.6 / 79.7     |
+| 100 layers, resize    | 19.3 / 19.0       | 52.0 / 53.0     | 56.0 / 56.3     | 78.3 / 85.0     | 78.3 / 85.0     |
+| 1,000 layers, pan     | 27.3 / 25.3       | 33.0 / 34.2     | 66.7 / 83.6     | 96.6 / 100      | 96.6 / 100      |
+| 1,000 layers, zoom    | 20.7 / 20.3       | 47.6 / 48.0     | 57.1 / 58.0     | 79.4 / 91.8     | 79.4 / 91.8     |
+| 1,000 layers, drag    | 21.3 / 19.3       | 45.8 / 51.1     | 50.9 / 54.3     | 79.3 / 83.6     | 79.3 / 83.6     |
+| 1,000 layers, resize  | 14.3 / 13.7       | 63.9 / 67.2     | 69.9 / 71.1     | 312 / 329       | 312 / 329       |
+| 1,000 layers, typing  | —                 | 24.0 / 24.1     | 25.4 / 25.6     | 28.3 / 28.9     | 45.8 / 138      |
+| 10,000 layers, pan    | 0.0 / 0.0         | 15,204 / 15,378 | 15,204 / 15,378 | 15,204 / 15,378 | 15,204 / 15,378 |
+| 10,000 layers, zoom   | 0.0 / 0.0         | 10,360 / 10,478 | 10,360 / 10,478 | 10,360 / 10,478 | 10,360 / 10,478 |
+| 10,000 layers, drag   | 4.7 / 4.3         | 222 / 226       | 259 / 262       | 259 / 262       | 259 / 262       |
+| 10,000 layers, resize | 4.3 / 4.3         | 221 / 232       | 231 / 242       | 231 / 242       | 231 / 242       |
+| 10,000 layers, typing | —                 | 31.8 / 32.7     | 944 / 995       | 1,424 / 1,475   | 1,544 / 1,595   |
+| 100 layers, typing    | —                 | 22.7 / 22.9     | 24.0 / 24.3     | 25.3 / 26.9     | 27.0 / 27.2     |
 
 `material3.fig` as PDF takes longer than the 20 seconds the MCP server allows, on both systems. `nuxtui.fig` was stopped
 at a limit of 8,000 MB after about 10 seconds, before a page was visible. In one of five runs with 100 and with 10,000
 layers on Linux the app was still busy after 60 seconds.
+
+### Found and repaired
+
+One commit each, most with a test that failed before. The code is shared, so macOS gets them too unless a system is named.
+
+- **Lost work and endings.** A save keeps a copy before it writes; file names as long as the system allows can be saved;
+  a `.pen` that nests too deep is refused instead of ending the app, and deep documents get room; a second start hands
+  its files to the app that runs; a missing graphics driver is said in plain words; a debug build no longer panics on an
+  id's hash.
+- **Wrong results.** Ids of token links and component properties are drawn at random as in the web app; a text with a
+  character no font has gets the web app's size; fallback fonts are picked by Unicode's scripts; the key order of
+  strokes and text lengths is kept; the CLI reads a document whose text holds half a character; an agent that names a
+  document which is not there gets an error; a save as `.pen` says what the file could not hold.
+- **Shown wrongly.** The zoom percentage follows the wheel; the stroke width shown is the one drawn; ticks, the width of
+  menus and the height of errors on Home are right; the handles of text on a path stand around its lettering; the export
+  card counts layers; a page that does not load says so; Linux and Windows start in the system's language.
+- **Memory.** One typeface for each font file and one preview for each saved file; fonts go when their thread ends; the
+  renderer's caches keep the web app's limits; the app brings an allocator of its own (ADR-075).
+- **Speed.** One drawing for each picture instead of each input; laid-out texts are kept; `.fig` records are read when
+  something asks for them and shared between the layers made from them; a save reads the document once; a `.pen` of 20,000
+  layers is read in 4.0 s instead of 9.9 s; the images of a PDF are packed outside the sandbox.
+
+### Broken on purpose
+
+`stable.py` in the same folder. Linux: Ubuntu 24.04, the installed package of commit `d1a6e26b`
+([run 52156452085](https://github.com/badryansahbangsawan/pairdraw/actions/runs/52156452085)). Windows is still running.
+
+- **Killed while saving.** 60 kills each on `gold-preview.fig` and on a file with 2,000 layers. The file was whole every
+  time: 9 and 7 times the old version, 51 and 53 times the new one. Nothing was left beside it.
+- **Damaged files.** 133 cut, altered and hostile files: 23 opened and 110 were refused with words, the slowest answer
+  after 2.3 s. No crash, and no file wrote outside its folder.

@@ -5,6 +5,13 @@ and what only a person with a real computer can judge. Work happens on `native/l
 
 **Decided by the owner on 2026-12-27.** Every difference from the recordings listed below is accepted: `core/F06`,
 `core/F19`, `core/F24`, `menu/M06` and the six pictures of `circle-text.fig`. Ctrl+Alt+V stays "Paste properties".
+
+**Correction.** `core/F24` was reported with a wrong reason. It did not come from the web app's rule for the wheel on
+Windows but from `2c858a09` on this branch, which made Ctrl and the wheel zoom slower than the web app does. The flows
+were not run again on Linux after it, so the 51 of 53 reported there was out of date. The commit is undone, the flow
+passes on both systems, and it is off the list. Outside Windows, one notch with Ctrl zooms 2.3 times again; whether
+that should be gentler is a question for the owner.
+
 The recordings, limits and tests are unchanged and still fail on them. `rust/parity/accepted/check.py` then compares
 what they say with the lists beside it, in full: the workflow passes only when the differences are exactly the accepted
 ones, and fails for a new one as for one that is gone. The Mac has no such list.
@@ -138,7 +145,6 @@ The reduced-motion check answers yes with GTK's animations off and no with them 
   long as something holds it.
 - **No menu was in sight.** Slint hands the menu bar to the system on macOS and Windows only. A button beside "More" now
   opens the same menus, on Linux only.
-- **Ctrl and the wheel** zoomed 2.3 times per notch, as it was taken for a pinch.
 - **Names of keys.** Shortcuts read `Ctrl+Shift+K` instead of `⇧⌘K`. The other key of "Use as mask" was read as Ctrl+M
   and listed as `Ctrl+Ctrl+M`; it is `Ctrl+Super+M`. The words "Mac" and "this Mac" became "PC".
 - **Web pages** are measured as in other browsers: the default font and the hinting of WebKitGTK differed.
@@ -164,7 +170,7 @@ The reduced-motion check answers yes with GTK's animations off and no with them 
 
 ## 4. Windows
 
-Done, except for four flows and the six pictures of milestone 1, whose differences are accepted. There is no
+Done, except for three flows and the six pictures of milestone 1, whose differences are accepted. There is no
 Windows computer behind this work: everything ran on GitHub's `windows-latest` (Windows Server, no graphics card), through
 `.github/workflows/native-windows.yml`, which a push to `native/linux-windows` starts. A push that touches only `docs/`
 does not.
@@ -177,7 +183,7 @@ does not.
 | The same in `rust/desktop` | 279 pass, none fails; 3 have always been marked to be ignored |
 | Window check, canvas on the graphics card | `CHECK ok`, Direct3D 12, no copy |
 | Window check, `PAIRDRAW_CANVAS=cpu` | `CHECK ok`, canvas on the processor, copied |
-| The flow player over all 53 flows | 49 pass, `core/F06`, `core/F19`, `core/F24` and `menu/M06` fail |
+| The flow player over all 53 flows | 50 pass, `core/F06`, `core/F19` and `menu/M06` fail |
 
 There are fewer tests than on Linux because some have always been for Unix alone (file permissions, a shell script in
 place of npm). None was skipped or loosened for Windows. The desktop crate and the interface were compiled without
@@ -190,9 +196,6 @@ follows that, and some tests watch things move.
   within a box of 28×28. Ctrl+Alt+V pastes properties instead of distributing.
 - **`core/F19`: the name of the default font.** A page that names no font gets `Times New Roman`; the recording has
   `-webkit-standard`. That is Safari's name for it, and WebView2 is Chromium. Two lines of `doc-3` differ.
-- **`core/F24`: zoom with the wheel.** `canvas-7` is up to 28 off, in 794,744 pixels, because it is zoomed differently.
-  The web app has a rule of its own for a notch of the wheel on Windows, the Rust code follows it, and the recording was
-  made on a Mac.
 - **Six pictures of `circle-text.fig` as JPEG or WebP**, the same six as on Linux. `rand_5` is up to 7 off, the others 3;
   the limit is 2.
 

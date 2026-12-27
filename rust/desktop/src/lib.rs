@@ -1143,9 +1143,11 @@ impl App {
         meta: bool,
         shift: bool,
     ) {
-        // Slint's `control` is ⌘ on macOS. Elsewhere it is Ctrl, which a browser also sets for a pinch; here a pinch
-        // has events of its own, so the wheel always zooms as a wheel.
-        let (ctrl_key, meta_key) = (meta, control);
+        let (ctrl_key, meta_key) = if cfg!(target_os = "macos") {
+            (meta, control)
+        } else {
+            (control, meta)
+        };
         let event = WheelInput {
             delta_x,
             delta_y,

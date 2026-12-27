@@ -1,7 +1,6 @@
 # Accepted by the owner on 2026-12-27; what each line is about: docs/specs/native-linux-windows.md.
 core/F06 canvas-1.png: 518 pixels, largest difference 245, (668,437) to (695,464)
 core/F19 doc-3.json: 2 lines, first line 329: "fontFamily": "-webkit-standard", -> "fontFamily": "Times New Roman", (sha256 ad840d4f2947d677)
-core/F24 canvas-7.png: 794744 pixels, largest difference 28, (10,29) to (2075,1045)
 menu/M06 doc-8.json: 8 lines, first line 14: "y": 220 -> "y": 140 (sha256 4547a5d5c26f2b3e)
 menu/M06 doc-9.json: 12 lines, first line 14: "y": 205 -> "y": 110 (sha256 0bbab310f7a0c3f9)
 menu/M06 doc-10.json: 12 lines, first line 14: "y": 205 -> "y": 110 (sha256 3ae0eda0807c93e5)

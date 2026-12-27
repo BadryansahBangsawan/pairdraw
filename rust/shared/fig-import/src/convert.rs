@@ -915,8 +915,7 @@ fn put_vector_props(props: &mut Map<String, Value>, nc: &Value, blobs: &Value) -
             .and_then(|v| gn(v, "strokeJoin").cloned())
     });
     let join = join.unwrap_or_else(|| json!("MITER"));
-    let override_fills =
-        fig_vector::resolve_vector_style_override_fills_with(nc, Value::Null)?;
+    let override_fills = fig_vector::resolve_vector_style_override_fills_with(nc, Value::Null)?;
     let fill = fig_vector::resolve_geometry_paths_ref(
         or_undefined(nc, "fillGeometry"),
         blobs,

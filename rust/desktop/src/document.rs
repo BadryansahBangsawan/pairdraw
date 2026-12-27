@@ -204,6 +204,14 @@ impl Document {
         Ok(out.skipped)
     }
 
+    /// What the reader of the opened `.fig` could not place (`readerDiagnostics`).
+    pub fn reader_diagnostics(&self) -> &[serde_json::Value] {
+        self.session
+            .as_ref()
+            .map(Session::diagnostics)
+            .unwrap_or_default()
+    }
+
     /// The session's name for the graph page `page`, when the opened archive holds it.
     fn source_of(&self, page: &JsString) -> Option<String> {
         let session = self.session.as_ref()?;

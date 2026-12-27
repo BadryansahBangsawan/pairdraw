@@ -1607,6 +1607,18 @@ dependencies = [
 ]
 
 [[package]]
+name = "core-rpc"
+version = "0.1.0"
+dependencies = [
+ "core-editor",
+ "core-font-readiness",
+ "js-json",
+ "js-value",
+ "pairdraw-scene-graph",
+ "serde_json",
+]
+
+[[package]]
 name = "core-skia-paths"
 version = "0.1.0"
 dependencies = [
@@ -5856,6 +5868,7 @@ dependencies = [
  "core-mermaid-layers",
  "core-pdf-export",
  "core-prototype",
+ "core-rpc",
  "core-skia-paths",
  "core-svg-export",
  "core-svg-layout",
@@ -6067,6 +6080,7 @@ dependencies = [
  "core-export",
  "core-font-host",
  "core-pdf-export",
+ "core-rpc",
  "core-svg-export",
  "core-svg-layout",
  "core-text",

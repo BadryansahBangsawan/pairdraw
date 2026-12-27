@@ -15,6 +15,7 @@ core-svg-export = { path = "../../shared/core-svg-export" }
 core-svg-layout = { path = "../../shared/core-svg-layout" }
 core-font-host = { path = "../../shared/core-font-host" }
 core-pdf-export = { path = "../../shared/core-pdf-export" }
+core-rpc = { path = "../../shared/core-rpc" }
 core-text = { path = "../../shared/core-text" }
 core-token-stylesheet = { path = "../../shared/core-token-stylesheet" }
 dom-css-code-import = { path = "../../shared/dom-css-code-import" }

@@ -257,6 +257,46 @@ fn a_target_that_is_not_there_is_an_error(
     assert!(next.ok, "{:?}", next.error);
 }
 
+/// The read commands of `/rpc` answer for the document in front and name it, and change nothing.
+fn a_read_command_answers_for_its_document(
+    bridge: &mut DesktopMcpBridge,
+    shell: &mut pairdraw_desktop::shell::Shell,
+) {
+    let mut call = |command: &str, args: Value| {
+        bridge.handle_request(
+            shell,
+            ToolCallRequest {
+                command: command.to_owned(),
+                args,
+                cancelled: Arc::new(std::sync::atomic::AtomicBool::new(false)),
+            },
+        )
+    };
+    let pages = call("pages", json!({}));
+    assert!(pages.ok, "{:?}", pages.error);
+    let page = pages.result.expect("pages")[0].clone();
+    let target = pages.target.expect("a target");
+    assert_eq!(target["pageId"], page["id"]);
+
+    let tree = call(
+        "tree",
+        json!({ "document_id": target["documentId"], "page_id": page["id"] }),
+    );
+    assert_eq!(tree.result.expect("a tree")["page"]["id"], page["id"]);
+    assert_eq!(tree.target.expect("a target"), target);
+
+    let find = call("find", json!({ "name": 5 }));
+    assert_eq!(
+        find.error.as_deref(),
+        Some("args.name?.toLowerCase is not a function")
+    );
+    // The app does not await `query`, so it sends an unsettled promise.
+    assert_eq!(
+        call("query", json!({ "selector": "//*" })).result,
+        Some(json!({}))
+    );
+}
+
 #[test]
 fn settings_and_app_only_commands_act_on_real_window() {
     assert_eq!(MCP_AUTH_KEY, "pairdraw:mcp:authentication-enabled");
@@ -460,6 +500,7 @@ fn settings_and_app_only_commands_act_on_real_window() {
 
     only_the_selection_is_shared(&mut bridge, &mut shell.borrow_mut());
     a_target_that_is_not_there_is_an_error(&mut bridge, &mut shell.borrow_mut());
+    a_read_command_answers_for_its_document(&mut bridge, &mut shell.borrow_mut());
 
     // Real Streamable HTTP MCP client session (`initialize`, `tools/list`, `list_documents`,
     // `get_page_tree`, `create_shape`, `get_page_tree`, and visible pixels in the rendered canvas).

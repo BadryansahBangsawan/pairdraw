@@ -2573,6 +2573,7 @@ fn manager_main(mut init: ActorInit) {
                     // document's actor completes before the next request is dispatched to any
                     // other document's actor.
                     let history = matches!(req.command.as_str(), "undo" | "redo");
+                    let reads = core_rpc::COMMANDS.contains(&req.command.as_str());
                     let (actor_reply_tx, actor_reply_rx) = oneshot::channel();
                     let mut reply = match actor_tx.send(HostMsg::Call(
                         req,
@@ -2595,6 +2596,13 @@ fn manager_main(mut init: ActorInit) {
                         if let Some(Value::Object(result)) = reply.result.as_mut() {
                             result.insert("target".to_owned(), target);
                         }
+                    }
+                    if reads && reply.ok {
+                        reply.target = Some(manager.target_json_for_page(
+                            &tab_id,
+                            &target_page_id,
+                            &target_page_name,
+                        ));
                     }
                     if opened_for_call && failed {
                         manager.actors.remove(&tab_id);
@@ -2958,12 +2966,13 @@ fn handle_request(
         let current = current_page(script, g);
         return history_step(g, history, &req.command, current);
     }
-    // A read seed: its reply is not recorded, and the replay session's graph is the state.
-    if req.command == "tree" {
-        return ToolCallReply::ok(Value::Null);
-    }
     if req.command != "tool" {
-        return ToolCallReply::err(format!("Unported: {}", req.command));
+        // The session keeps no reader diagnostics, so `info` counts none.
+        return match core_rpc::app_result(g, &req.command, &req.args, &core_rpc::Host::default()) {
+            Some(Ok(result)) => ToolCallReply::ok(result),
+            Some(Err(message)) => ToolCallReply::err(message),
+            None => ToolCallReply::err(format!("Unported: {}", req.command)),
+        };
     }
 
     let Some(tool_name) = req.args.get("name").and_then(Value::as_str) else {

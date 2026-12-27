@@ -71,6 +71,7 @@ core-svg-layout = { path = "../shared/core-svg-layout" }
 core-pdf-export = { path = "../shared/core-pdf-export" }
 core-design-tokens-css = { path = "../shared/core-design-tokens-css" }
 core-prototype = { path = "../shared/core-prototype" }
+core-rpc = { path = "../shared/core-rpc" }
 core-token-stylesheet = { path = "../shared/core-token-stylesheet" }
 core-html-import = { path = "../shared/core-html-import" }
 core-mermaid-layers = { path = "../shared/core-mermaid-layers" }

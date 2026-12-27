@@ -275,6 +275,34 @@ fn step_history(app: &mut crate::App, redo: bool) -> LiveCallResult {
     }
 }
 
+/// One of the read commands (`packages/core/src/rpc/`), with `page` loaded first and nothing
+/// else: the other pages answer with the layers they have so far.
+fn read_document(
+    app: &mut crate::App,
+    page: &scene_graph::types::JsString,
+    command: &str,
+    args: &Value,
+) -> LiveCallResult {
+    let result = app.prepare_page(page).and_then(|()| {
+        let host = core_rpc::Host {
+            diagnostics: app.document.reader_diagnostics(),
+            fonts: None,
+        };
+        core_rpc::app_result(app.document.graph(), command, args, &host)
+            .unwrap_or_else(|| Err(format!("Unported: {command}")))
+    });
+    LiveCallResult {
+        reply: match result {
+            Ok(result) => ToolCallReply::ok(result),
+            Err(message) => ToolCallReply::err(message),
+        },
+        edited: false,
+        undo_label: None,
+        page_changed: false,
+        current_page_id: Some(app.page_id.spelled()),
+    }
+}
+
 fn stepped(app: &mut crate::App, redo: bool) -> ToolCallReply {
     if app.path_open() {
         return ToolCallReply::err(
@@ -1132,6 +1160,7 @@ impl DesktopMcpBridge {
         let Ok(placeholder_editor) = core_editor::Editor::new(&placeholder_graph) else {
             return ToolCallReply::err("Could not allocate MCP placeholder editor");
         };
+        let reads_document = core_rpc::COMMANDS.contains(&command.as_str());
         let is_browser_tool = req.command == "tool"
             && req.args.get("name").and_then(Value::as_str) == Some("browser");
         let mut selection_changed = false;
@@ -1172,6 +1201,16 @@ impl DesktopMcpBridge {
             res
         } else if matches!(req.command.as_str(), "undo" | "redo") {
             step_history(&mut app_rc.borrow_mut(), req.command == "redo")
+        } else if reads_document {
+            let mut args = route_args.clone();
+            args.remove("document_id");
+            let page = scene_graph::types::JsString::from(target_page_id.as_str());
+            read_document(
+                &mut app_rc.borrow_mut(),
+                &page,
+                &req.command,
+                &Value::Object(args),
+            )
         } else {
             let mut app = app_rc.borrow_mut();
             // `preparePageNodes(target.pageId)`: a page not shown yet has no layers before.
@@ -1276,7 +1315,16 @@ impl DesktopMcpBridge {
             self.display_of(&target_tab_id);
         }
         let mut reply = call_result.reply;
-        if reply.ok && (req.command == "undo" || req.command == "redo") {
+        // `responseWithTarget`: Home and a New file tab are not documents, so a read there names
+        // no target.
+        let read_a_document = reads_document
+            && shell
+                .workspace
+                .borrow()
+                .registry
+                .get_tab(&target_tab_id)
+                .is_some_and(|tab| tab.is_document());
+        if reply.ok && (req.command == "undo" || req.command == "redo" || read_a_document) {
             let mut target = self.target_json(shell, &target_tab_id);
             if !target_page_id.is_empty() {
                 target["pageId"] = Value::String(target_page_id);

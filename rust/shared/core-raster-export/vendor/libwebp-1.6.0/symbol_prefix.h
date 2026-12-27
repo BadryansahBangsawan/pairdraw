@@ -382,6 +382,7 @@
 #define WebPInitYUV444Converters pd_webp160_WebPInitYUV444Converters
 #define WebPInitYUV444ConvertersSSE2 pd_webp160_WebPInitYUV444ConvertersSSE2
 #define WebPInitYUV444ConvertersSSE41 pd_webp160_WebPInitYUV444ConvertersSSE41
+#define WebPLogTable8bit pd_webp160_WebPLogTable8bit
 #define WebPMalloc pd_webp160_WebPMalloc
 #define WebPMemoryWrite pd_webp160_WebPMemoryWrite
 #define WebPMemoryWriterClear pd_webp160_WebPMemoryWriterClear

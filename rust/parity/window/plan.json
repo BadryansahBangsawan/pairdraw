@@ -1,15 +1,4 @@
 {
   "linux": [],
-  "windows": [
-    {
-      "name": "frames",
-      "run": "measure.py --only frames",
-      "minutes": 75
-    },
-    {
-      "name": "windows-dialogs",
-      "run": "windows.py --only dialogs,home",
-      "minutes": 15
-    }
-  ]
+  "windows": [{ "name": "select-try", "run": "select_try.py", "minutes": 10 }]
 }

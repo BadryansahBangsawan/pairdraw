@@ -1,18 +1,11 @@
 {
-  "from": 52167333859,
   "linux": [],
   "windows": [],
   "macos": [
     {
-      "name": "first-start",
-      "run": "stable.py --only hours --minutes 2",
-      "minutes": 40,
-      "files": true
-    },
-    {
-      "name": "killed",
-      "run": "stable.py --only kill",
-      "minutes": 120,
+      "name": "two-hours",
+      "run": "stable.py --only hours --minutes 120",
+      "minutes": 170,
       "files": true
     }
   ]

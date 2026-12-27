@@ -37,8 +37,10 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
-      - run: rustup show active-toolchain || rustup toolchain install
-        working-directory: rust
+      - run: |
+          which ninja || brew install -q ninja
+          (cd rust && (rustup show active-toolchain || rustup toolchain install))
+          sh rust/tools/fetch-skia.sh
 
       - name: Replay
         run: |

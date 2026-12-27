@@ -124,7 +124,7 @@ async function replay(crate, all) {
   const native = built(crate)
   // Some cases name files by paths that lead nowhere from the crate's folder, where they were recorded.
   process.chdir(crate)
-  // Where the words of an error come from the JavaScript engine, the recording asks only for an error.
+  // Recorded without `--messages`, an error answers an error: its words are the JavaScript engine's.
   const { messages } = JSON.parse(readFileSync('recorded-from.json', 'utf8')).loosened ?? {}
   let [same, different, unread, at] = [0, 0, 0, 0]
   for await (const line of lines(crate)) {
@@ -144,7 +144,7 @@ async function replay(crate, all) {
     }
     const recorded = 'ok' in entry ? { ok: entry.ok } : { error: entry.error }
     let equal = JSON.stringify(got) === JSON.stringify(recorded)
-    if (messages && 'error' in got && 'error' in recorded) equal = true
+    if (!messages && 'error' in got && 'error' in recorded) equal = true
     if (equal && entry.args_after) equal = JSON.stringify(spell(args)) === JSON.stringify(entry.args_after)
     if (equal) {
       same++

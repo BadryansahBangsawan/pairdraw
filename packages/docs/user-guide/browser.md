@@ -13,7 +13,7 @@ Choose **More** (**…**) at the top right, then **Open the browser**. Type an a
 
 The browser opens `http` and `https` addresses only. A bare host gets `https://`, such as `example.com`; a bare loopback host — `localhost` or a `127.` address — gets `http://`, because that is how a local development server answers. A port may follow the host, as in `example.com:8080`. The card says why it will not open anything else: an empty address, a scheme the browser does not open (`file:`, `javascript:`, `data:`, `blob:`, and custom schemes such as `pairdraw:`), or text that is not an address. The window applies the same rule when the page follows a link or a redirect, and a link that asks for a new window opens nothing.
 
-The card shows the page's title beside its heading once the page has loaded, and a spinner until then. A load that fails shows no message; the address stays as you typed it.
+The card shows the page's title beside its heading once the page has loaded, and a spinner until then. When a page does not load, the card says so or the window shows the reason, and the address stays as you typed it.
 
 ## Moving Around a Page
 
@@ -59,7 +59,6 @@ The agent cannot open or close the browser window. **Settings → AI assistants*
 
 ## Limits
 
-- The built-in browser works on macOS only.
 - Pixel density is not emulated: a device preset changes the page's size, not the screen's scale.
 - The page has a website data store of its own, kept on disk, so it shares no cookies or storage with your own browser. It is not an incognito window: its cookies stay there between sessions. It still shares nothing with the editor.
 - The window shows one page, with no tabs and no bookmarks.

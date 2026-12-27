@@ -61,6 +61,6 @@ A file whose stored address is not an `http` or `https` page opens as a plain im
 ## Limits
 
 - There is no automatic refresh and no live page: no scrolling, links, or scripts run in the snapshot.
-- Creating or refreshing needs an open browser window, which is available on macOS only.
+- Creating or refreshing needs an open browser window.
 - The picture's stored size is at most 8,192 pixels on either side, and the pixels must be a real image; anything else stores nothing.
 - Only one window is involved: the address stored is the one captured with the picture, and a refresh refuses rather than storing an address the picture was not of.

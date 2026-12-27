@@ -40,6 +40,8 @@ pub struct Input {
     labels: labels::Titles,
     /// The clock `performance.now()` counts from.
     started: Instant,
+    /// The time a test gives instead of the clock's (`now`), so that a busy computer does not part its clicks.
+    pub at: Option<f64>,
     /// Where the second press of a double-click went down, until its release.
     second_press: Option<(f64, f64)>,
     /// The link a click would follow, while ⌘ is held over it.
@@ -62,6 +64,7 @@ impl Default for Input {
             gesture: Gesture::new(),
             labels: labels::Titles::default(),
             started: Instant::now(),
+            at: None,
             second_press: None,
             link: None,
             renaming: None,
@@ -138,7 +141,8 @@ impl Input {
 
     /// `performance.now()`.
     pub fn now(&self) -> f64 {
-        self.started.elapsed().as_secs_f64() * 1000.0
+        self.at
+            .unwrap_or_else(|| self.started.elapsed().as_secs_f64() * 1000.0)
     }
 
     /// Runs the gesture's timers up to now.

@@ -45,6 +45,11 @@ use slint::winit_030::{EventResult, WinitWindowAccessor as _, winit};
 use ui_theme::accent::DEFAULT_ACCENT;
 use ui_theme::theme::AppTheme;
 
+/// Rust's own memory. The system's allocator keeps most of what opening a large file needed for
+/// a moment, and takes longer (ADR-075).
+#[global_allocator]
+static ALLOCATOR: mimalloc::MiMalloc = mimalloc::MiMalloc;
+
 struct Shared {
     workspace: Rc<RefCell<Workspace>>,
     gpu: Option<GpuCanvas>,

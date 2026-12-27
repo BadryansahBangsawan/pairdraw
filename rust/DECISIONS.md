@@ -1194,3 +1194,13 @@ ADR that supersedes the old one; old ADRs stay. Evidence lives in `rust/research
 - Consequences: the largest rustc takes 3.4 GB, all of them together 5.4 GB, optimized as shipped. A new version of
   Slint may write its code in another shape; then the script or the compiler stops the build. When a part grows too
   large, add a `part-` crate, raise `PARTS`, and name it in `rust/tools/quick.toml`.
+
+## ADR-075: the desktop app and the CLI bring their own allocator
+
+- Status: Accepted, 2026-12-27 (decided by the agent under the owner's standing delegation)
+- Context: opening a `.fig` file builds and drops hundreds of millions of small values. For `nuxtui.fig` (85 MB, 315,274
+  records) glibc kept 6.7 GB after opening, of which 2.0 GB were in use, and took 232 s.
+- Decision: `rust/desktop` and `rust/app` set mimalloc as Rust's global allocator, on every system. Skia, QuickJS and
+  the system's libraries keep the system's allocator. Tests and the napi crates of the comparisons run without it.
+- Consequences: the same file opens in 118 s, and 3.7 GB are left afterwards. mimalloc is one more C library to build
+  (MIT). A number of memory measured before this decision is not comparable with one measured after it.

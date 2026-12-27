@@ -22,6 +22,11 @@ use std::process::ExitCode;
 
 use citty::Error;
 
+/// Rust's own memory. The system's allocator keeps most of what opening a large file needed for
+/// a moment, and takes longer (ADR-075).
+#[global_allocator]
+static ALLOCATOR: mimalloc::MiMalloc = mimalloc::MiMalloc;
+
 /// What the CLI printed, written out only once the command finished in Rust.
 #[derive(Default)]
 pub struct Out {

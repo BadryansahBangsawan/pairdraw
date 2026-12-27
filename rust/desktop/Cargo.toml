@@ -49,6 +49,7 @@ harness = false
 live = ["pairdraw-desktop-ui/live"]
 
 [dependencies]
+mimalloc = { version = "0.1.52", default-features = false }
 pairdraw-desktop-ui = { path = "../desktop-ui" }
 slint = { version = "=1.19.1", default-features = false, features = ["std", "compat-1-2", "accessibility", "backend-winit", "renderer-femtovg-wgpu", "unstable-wgpu-30", "unstable-winit-030"] }
 i-slint-core = { version = "=1.19.1", default-features = false }

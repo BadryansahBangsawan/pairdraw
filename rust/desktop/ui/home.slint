@@ -181,6 +181,7 @@ export component HomeView inherits Rectangle {
         x: (parent.width - self.width) / 2;
         y: root.edge + 72px;
         width: min(460px, root.width - 48px);
+        height: self.preferred-height;
         text: HomeUi.section-error;
         action: HomeUi.refresh-label;
         act => { HomeUi.refresh(); }
@@ -189,6 +190,7 @@ export component HomeView inherits Rectangle {
         x: (parent.width - self.width) / 2;
         y: root.edge + 72px;
         width: min(560px, root.width - 48px);
+        height: self.preferred-height;
         text: root.open-error;
     }
 

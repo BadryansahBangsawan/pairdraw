@@ -489,6 +489,12 @@ fn a_file_that_is_gone_says_so_on_home() {
     click(center("Alpha.fig"));
     let error = window().get_home_open_error().to_string();
     assert!(error.contains("Alpha.fig"), "{error}");
+    // The note is as high as its words, not as the window.
+    let tallest = boxes(&error)
+        .iter()
+        .map(|found| found.3)
+        .fold(0.0, f32::max);
+    assert!(tallest < 160.0, "{tallest}");
 }
 
 fn a_new_design_is_kept_as_a_draft_and_opens_from_home() {

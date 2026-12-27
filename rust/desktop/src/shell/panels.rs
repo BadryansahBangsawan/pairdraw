@@ -817,6 +817,17 @@ impl Shell {
         type Rows = (Vec<LayerRowData>, Vec<String>);
         let mut out: Rows = (Vec::new(), Vec::new());
         let found = layer_tree::found_layers(graph, &app.page_id, &state.layers_query);
+        // Asked once: a page can list many thousand rows, and this runs at every move of a drag.
+        let labels = RowLabels {
+            lock: [tr("menu", "lock", "Lock"), tr("menu", "unlock", "Unlock")],
+            hide: [tr("menu", "show", "Show"), tr("menu", "hide", "Hide")],
+        };
+        struct RowLabels {
+            /// By whether the layer is locked.
+            lock: [&'static str; 2],
+            /// By whether the layer is visible.
+            hide: [&'static str; 2],
+        }
         fn visit(
             graph: &scene_graph::scene::Graph,
             parent: &SceneNode,
@@ -824,6 +835,7 @@ impl Shell {
             state: &PanelState,
             selected: &HashSet<String>,
             found: Option<&HashSet<String>>,
+            labels: &RowLabels,
             out: &mut Rows,
         ) {
             let children = child_ids(parent);
@@ -855,16 +867,8 @@ impl Shell {
                 let visible = node.visible.value() != Some(&false);
                 let locked = node.locked.value() == Some(&true);
                 let name = name_of(node);
-                let lock_label = if locked {
-                    tr("menu", "unlock", "Unlock")
-                } else {
-                    tr("menu", "lock", "Lock")
-                };
-                let hide_label = if visible {
-                    tr("menu", "hide", "Hide")
-                } else {
-                    tr("menu", "show", "Show")
-                };
+                let lock_label = labels.lock[usize::from(locked)];
+                let hide_label = labels.hide[usize::from(visible)];
                 out.0.push(LayerRowData {
                     id: id.as_str().into(),
                     name: name.as_str().into(),
@@ -884,12 +888,21 @@ impl Shell {
                 });
                 out.1.push(id);
                 if expanded {
-                    visit(graph, node, level + 1, state, selected, found, out);
+                    visit(graph, node, level + 1, state, selected, found, labels, out);
                 }
             }
         }
         if let Some(page) = graph.node(&app.page_id) {
-            visit(graph, page, 1, &state, &selected, found.as_ref(), &mut out);
+            visit(
+                graph,
+                page,
+                1,
+                &state,
+                &selected,
+                found.as_ref(),
+                &labels,
+                &mut out,
+            );
         }
         let (rows, ids) = out;
         let listed: Vec<JsString> = ids.iter().map(|id| JsString::from(id.as_str())).collect();

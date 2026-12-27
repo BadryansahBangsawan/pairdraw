@@ -32,28 +32,44 @@ struct Outline {
     network: Field<Option<VectorNetwork>>,
 }
 
+fn numbers(node: &SceneNode) -> [&Field<f64>; 11] {
+    [
+        &node.width,
+        &node.height,
+        &node.rotation,
+        &node.corner_radius,
+        &node.top_left_radius,
+        &node.top_right_radius,
+        &node.bottom_right_radius,
+        &node.bottom_left_radius,
+        &node.corner_smoothing,
+        &node.point_count,
+        &node.star_inner_radius,
+    ]
+}
+
+fn flags(node: &SceneNode) -> [&Field<bool>; 3] {
+    [&node.flip_x, &node.flip_y, &node.independent_corners]
+}
+
 impl Outline {
     fn of(node: &SceneNode) -> Self {
         Self {
             kind: kind(node),
-            numbers: [
-                &node.width,
-                &node.height,
-                &node.rotation,
-                &node.corner_radius,
-                &node.top_left_radius,
-                &node.top_right_radius,
-                &node.bottom_right_radius,
-                &node.bottom_left_radius,
-                &node.corner_smoothing,
-                &node.point_count,
-                &node.star_inner_radius,
-            ]
-            .map(Clone::clone),
-            flags: [&node.flip_x, &node.flip_y, &node.independent_corners].map(Clone::clone),
+            numbers: numbers(node).map(Clone::clone),
+            flags: flags(node).map(Clone::clone),
             arc: node.arc_data.clone(),
             network: node.vector_network.clone(),
         }
+    }
+
+    /// Whether `node` still has this outline, without a copy of it: every row asks at each refresh.
+    fn is_of(&self, node: &SceneNode) -> bool {
+        self.kind == kind(node)
+            && self.numbers.each_ref() == numbers(node)
+            && self.flags.each_ref() == flags(node)
+            && self.arc == node.arc_data
+            && self.network == node.vector_network
     }
 }
 
@@ -117,10 +133,9 @@ fn shows_image(node: &SceneNode) -> bool {
 
 fn outline_icon(node: &SceneNode) -> Option<slint::Image> {
     let id = node.id.value()?;
-    let outline = Outline::of(node);
     OUTLINES.with(|cache| {
         if let Some((known, image)) = cache.borrow().get(id)
-            && *known == outline
+            && known.is_of(node)
         {
             return image.clone();
         }
@@ -128,7 +143,7 @@ fn outline_icon(node: &SceneNode) -> Option<slint::Image> {
             outline_svg(node).and_then(|svg| slint::Image::load_from_svg_data(svg.as_bytes()).ok());
         cache
             .borrow_mut()
-            .insert(id.clone(), (outline, image.clone()));
+            .insert(id.clone(), (Outline::of(node), image.clone()));
         image
     })
 }

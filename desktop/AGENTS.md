@@ -1,6 +1,6 @@
 # Desktop (Tauri v2)
 
-Check `desktop/Cargo.toml`, `desktop/capabilities/**`, and `desktop/tauri.conf.json` before adding desktop capabilities. Release versions are also set in `desktop/tauri.conf.json` and `desktop/Cargo.toml` (`tools/AGENTS.md`, Releases).
+Check `desktop/Cargo.toml`, `desktop/capabilities/**`, and `desktop/tauri.conf.json` before adding desktop capabilities. Releases no longer ship this app: they put the native app (`rust/desktop`) in the packages this folder's config describes, merged with `tools/release/release-packages/src/native/bundle.ts` (`tools/AGENTS.md`, Releases).
 
 - File system and shell permissions must be configured explicitly; a vague "Internal error" save failure usually means a missing permission.
 - Dev tools: add or use a menu item to toggle them; do not rely on keyboard shortcuts.

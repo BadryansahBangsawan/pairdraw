@@ -224,6 +224,8 @@ with the fixes:
     "Pairdraw Native.app" (own identifier, ad-hoc signature, offered by Finder for `.fig`,
     `.jam` and `.pen`). It needs `bun run generate:icons --target desktop` once. Build the program with `PAIRDRAW_DATA_ID=engineer.badry.pairdraw.native`, so it never
     opens the installed app's data. `bundle.sh` refuses a build without that id. Not a release: no Developer ID, no notarization.
+  - A release: `.github/workflows/build.yml` puts the native app in the packages 0.22.5 had (`tools/release/release-packages/README.md`).
+    The version comes from the root `package.json`; `bun run version:set` writes it here too.
   - `core-editor-*` and `canvas-input-rs` gates in a worktree need the `node_modules` links of the
     root and of each `packages/*`, `parity/node-tools.sh` and `TSX_TSCONFIG_PATH`. `canvas-input-rs`
     also takes `--import=$PWD/rust/parity/canvas-input/loader.mjs`; record it with `--count 0

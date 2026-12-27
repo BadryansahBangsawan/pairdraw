@@ -625,6 +625,32 @@ impl Shell {
             .is_some_and(|app| app.borrow().editor.is_viewport_tweening())
     }
 
+    pub(super) fn canvas_dragging(&self) -> bool {
+        self.app().is_some_and(|app| app.borrow().input.dragging())
+    }
+
+    /// After each turn of the wheel the window tells the pointer's place again, as the page moved under it. Finding
+    /// the layer there takes a walk over all of them, so it is done once for all the turns that are waiting.
+    pub(super) fn look_under_pointer_later(
+        &mut self,
+        shell: &std::rc::Weak<std::cell::RefCell<super::Shell>>,
+    ) {
+        if std::mem::replace(&mut self.look_waits, true) {
+            return;
+        }
+        let shell = shell.clone();
+        slint::Timer::single_shot(std::time::Duration::ZERO, move || {
+            let Some(shell) = shell.upgrade() else { return };
+            let Ok(mut shell) = shell.try_borrow_mut() else {
+                return;
+            };
+            shell.look_waits = false;
+            if let Some((x, y, mods)) = shell.pointer_at {
+                shell.canvas_area_pointer(PointerKind::Move, f64::from(x), f64::from(y), 0, mods);
+            }
+        });
+    }
+
     /// The pointer left the canvas: nothing is hovered or measured any more.
     pub fn canvas_left(&mut self) {
         self.loupe_follows(None);

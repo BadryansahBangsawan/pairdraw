@@ -1096,6 +1096,9 @@ pub struct Shell {
     zoom_spring: canvas::ZoomKeySpring,
     /// Whether a viewport tween frame timer is already scheduled (no idle polling).
     tween_scheduled: bool,
+    /// Where the pointer moved to last, and whether what is under it now will be looked up later.
+    pointer_at: Option<(f32, f32, crate::Modifiers)>,
+    look_waits: bool,
     /// Whether Alt/Option is held (switches `ZOOM` cursor to zoom-out).
     alt_held: bool,
     keys: keys::KeysState,
@@ -2471,6 +2474,8 @@ pub fn install(
             nudge_generation: 0,
             zoom_spring: canvas::ZoomKeySpring::default(),
             tween_scheduled: false,
+            pointer_at: None,
+            look_waits: false,
             panes_ui: panes::PanesUi::default(),
             alt_held: false,
             keys: keys::KeysState::default(),
@@ -2739,10 +2744,14 @@ pub fn install(
         });
     }
     {
+        let weak = Rc::downgrade(&shell);
         let with = with.clone();
         window.on_canvas_pointer(move |kind, x, y, button, control, alt, shift, meta| {
             if kind == 4 {
-                with(&|shell| shell.canvas_left());
+                with(&|shell| {
+                    shell.pointer_at = None;
+                    shell.canvas_left();
+                });
                 return;
             }
             let kind = match kind {
@@ -2757,8 +2766,14 @@ pub fn install(
                 shift,
                 meta,
             };
+            let at = (kind == crate::PointerKind::Move).then_some((x, y, mods));
             with(&|shell| {
-                shell.canvas_area_pointer(kind, f64::from(x), f64::from(y), button as u8, mods)
+                if at.is_some() && at == shell.pointer_at && !shell.canvas_dragging() {
+                    shell.look_under_pointer_later(&weak);
+                    return;
+                }
+                shell.pointer_at = at;
+                shell.canvas_area_pointer(kind, f64::from(x), f64::from(y), button as u8, mods);
             });
         });
     }

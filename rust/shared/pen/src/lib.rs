@@ -54,11 +54,42 @@ fn summarize(issues: &[Issue]) -> Vec<u16> {
     out
 }
 
+/// How deep a document may nest: a frame in a frame is two brackets, so about 200 frames. The
+/// readers and the canvas call themselves once per level.
+const MAX_BRACKETS: usize = 400;
+
+/// Whether `text` opens more brackets than [`MAX_BRACKETS`] at once, outside strings.
+fn nests_too_deep(text: &[u16]) -> bool {
+    let (mut depth, mut quoted, mut escaped) = (0_usize, false, false);
+    for unit in text {
+        match (u8::try_from(*unit), quoted) {
+            _ if escaped => escaped = false,
+            (Ok(b'\\'), true) => escaped = true,
+            (Ok(b'"'), _) => quoted = !quoted,
+            (Ok(b'{' | b'['), false) => {
+                depth += 1;
+                if depth > MAX_BRACKETS {
+                    return true;
+                }
+            }
+            (Ok(b'}' | b']'), false) => depth = depth.saturating_sub(1),
+            _ => {}
+        }
+    }
+    false
+}
+
 /// `parsePenDocument(json)` (read.ts:103): the document, or the `Error` it throws for text that
 /// is not one (`Not a .pen document: <summary>`), as UTF-16 code units: V8's message can quote
 /// half of a surrogate pair.
 pub fn parse_pen_document(json: &[u16]) -> Result<JsValue, JsString> {
     let text = strip_json_comments(json);
+    if nests_too_deep(&text) {
+        // V8's words for the same file once it is too deep for its own stack.
+        return Err(JsString(units(
+            "RangeError: Maximum call stack size exceeded",
+        )));
+    }
     let parsed = match js_json::parse(&text) {
         Some(value) => value,
         None => {
@@ -212,6 +243,22 @@ mod tests {
         assert_eq!(
             parse(r##"{"x":1,"children":[{"id":"a","type":"frame","fill":"#fff"}],"version":"2.21"}"##),
             Ok(r##"{"version":"2.21","children":[{"fill":"#fff","type":"frame","id":"a"}],"x":1}"##.into())
+        );
+    }
+
+    #[test]
+    fn refuses_a_document_that_would_end_the_stack() {
+        let frames = |count: usize| {
+            format!(
+                "{{\"version\":\"2.8\",\"children\":{}[]{}}}",
+                r#"[{"type":"frame","id":"a","name":"[[\"[","children":"#.repeat(count),
+                "}]".repeat(count)
+            )
+        };
+        assert!(parse(&frames(100)).is_ok());
+        assert_eq!(
+            parse(&frames(20_000)),
+            Err("RangeError: Maximum call stack size exceeded".into())
         );
     }
 

@@ -1312,11 +1312,17 @@ impl FilePicker for SystemFilePicker {
     }
 
     fn pick_save_document(&mut self, name: &str) -> Option<String> {
+        // `saveFilters(kind)`: a board is a `.jam`.
+        let (label, extension) = if name.to_ascii_lowercase().ends_with(".jam") {
+            ("FigJam board", "jam")
+        } else {
+            (native("figmaDesign"), "fig")
+        };
         rfd::FileDialog::new()
-            .files(native("figmaDesign"), &["fig"])
+            .files(label, &[extension])
             .files(native("pencilFile"), &["pen"])
             .set_file_name(name)
-            .save_as(&["fig", "pen"])
+            .save_as(&[extension, "pen"])
             .map(|path| path.to_string_lossy().into_owned())
     }
 

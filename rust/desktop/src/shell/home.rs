@@ -628,10 +628,17 @@ impl Shell {
                     .registry
                     .get_tab(tab_id)
                     .map_or_else(|| "Untitled".to_owned(), |tab| tab.name.clone());
-                let Some(path) = self
-                    .file_picker
-                    .pick_save_document(&app_documents::files::document_file_name(&name, "design"))
-                else {
+                // `saveFileName(name, kind, format)`: a save keeps the format the document has.
+                let file_name = if current
+                    .as_deref()
+                    .is_some_and(|path| path.to_ascii_lowercase().ends_with(".pen"))
+                {
+                    format!("{name}.pen")
+                } else {
+                    let kind = app.borrow().editor.view.document_kind;
+                    app_documents::files::document_file_name(&name, kind)
+                };
+                let Some(path) = self.file_picker.pick_save_document(&file_name) else {
                     return false;
                 };
                 path

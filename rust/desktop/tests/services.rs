@@ -10,8 +10,8 @@ use std::sync::atomic::{AtomicU64, Ordering};
 
 use i_slint_backend_testing::{AccessibleRole, ElementHandle};
 use pairdraw_desktop::services::{MemoryMcpClientStore, memory_mcp_client_store};
-use pairdraw_desktop::shell::QueuedFilePicker;
 use pairdraw_desktop::shell::settings::SettingsPage;
+use pairdraw_desktop::shell::{FilePicker, QueuedFilePicker};
 use pairdraw_desktop::storage::LocalStorage;
 use pairdraw_desktop::{
     SettingsUi, headless_app, headless_shell, headless_window, open_headless_session,
@@ -47,6 +47,20 @@ fn has_accessible(
 ) -> bool {
     ElementHandle::find_by_accessible_label(window, label)
         .any(|element| element.accessible_role() == Some(role))
+}
+
+/// Remembers the names the save dialog is asked with, and cancels it.
+struct AskedNames(std::rc::Rc<std::cell::RefCell<Vec<String>>>);
+
+impl FilePicker for AskedNames {
+    fn pick_open(&mut self) -> Option<String> {
+        None
+    }
+
+    fn pick_save(&mut self, name: &str) -> Option<String> {
+        self.0.borrow_mut().push(name.to_owned());
+        None
+    }
 }
 
 #[test]
@@ -95,6 +109,19 @@ fn desktop_services_end_to_end() {
             recents.first().and_then(|d| d.path()),
             Some(saved_fig.to_string_lossy().as_ref())
         );
+
+        // Save As offers the name with the ending of the document's kind and format.
+        let asked = std::rc::Rc::new(std::cell::RefCell::new(Vec::new()));
+        shell.borrow_mut().file_picker = Box::new(AskedNames(asked.clone()));
+        let kind = app.borrow().editor.view.document_kind;
+        app.borrow_mut().editor.view.document_kind = "board";
+        shell.borrow_mut().dispatch("save-as");
+        app.borrow_mut().editor.view.document_kind = kind;
+        shell.borrow_mut().dispatch("save-as");
+        let path = app.borrow_mut().path.replace("design.pen".to_owned());
+        shell.borrow_mut().dispatch("save-as");
+        app.borrow_mut().path = path;
+        assert_eq!(*asked.borrow(), ["design.jam", "design.fig", "design.pen"]);
 
         // Save failure on a read-only file shows the persistent banner
         let ro_file = dir.join("readonly.fig");

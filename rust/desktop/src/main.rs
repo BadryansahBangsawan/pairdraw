@@ -2515,9 +2515,15 @@ fn run_gui(options: &Options) -> Result<(), String> {
         if !pairdraw_desktop::terminate::install() {
             eprintln!("Quitting from the Dock does not ask for unsaved documents.");
         }
+        if !pairdraw_desktop::update_menu::install() {
+            eprintln!("The application menu has no Check for Updates….");
+        }
     });
     if let Some(ui) = ui.upgrade() {
         ui.show().map_err(|error| format!("window: {error}"))?;
+    }
+    if check_dir.is_none() {
+        shell::update::check_at_start();
     }
     // A closed window does not end the app: the last answer to a quit does (`windows.rs`).
     slint::run_event_loop_until_quit().map_err(|error| format!("event loop: {error}"))?;

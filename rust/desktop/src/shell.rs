@@ -94,6 +94,7 @@ mod u8;
 mod u9;
 mod u9p2;
 mod ui5;
+pub mod update;
 pub mod variables;
 pub mod windows;
 mod write_warnings;

@@ -45,11 +45,17 @@ export global StatesUi {
     callback blocked-pick();
 
     in-out property <bool> offline;
-    /// The version that waits for a restart, as `Pairdraw 0.23 is ready`.
+    /// A newer version, as `Pairdraw 1.0.0 is available`; no card when empty.
     in-out property <string> update-title;
     in-out property <string> update-detail;
+    /// 0 to 1 while it downloads, -1 while it is put in place, below that no bar.
+    in-out property <float> update-progress: -2;
+    /// The button that leads on; none when empty.
+    in-out property <string> update-main;
+    in-out property <bool> update-failed;
+    in-out property <bool> update-closable: true;
     callback update-news();
-    callback update-restart();
+    callback update-act();
     callback update-later();
 
     /// The step of the five first ones that is due, from 1; 0 when they are done or put away.
@@ -286,19 +292,21 @@ component NoticeWords inherits VerticalLayout {
     if root.detail != "": BodyText { text: root.detail; color: Theme.ink-2; wrap: word-wrap; accessible-role: AccessibleRole.text; }
 }
 
-/// A new version waits for a restart.
+/// A newer version: offered, on its way, or waiting for a restart.
 export component UpdateCard inherits NoticeCard {
+    property <bool> works: StatesUi.update-progress >= -1;
     heading: StatesUi.update-title;
     HorizontalLayout {
         spacing: 12px;
-        PictureTile { BrandMark { size: 26px; } }
+        PictureTile { bad: StatesUi.update-failed; icon: StatesUi.update-failed ? @image-url("icons/triangle-alert.svg") : @image-url(""); if !StatesUi.update-failed: BrandMark { size: 26px; } }
         NoticeWords { heading: StatesUi.update-title; detail: StatesUi.update-detail; }
-        VerticalLayout { alignment: start; RoundButton { size: 28px; icon: @image-url("icons/x.svg"); label: Lang.t("native", "updateLater", "Later"); clicked => { StatesUi.update-later(); } } }
+        if StatesUi.update-closable: VerticalLayout { alignment: start; RoundButton { size: 28px; icon: @image-url("icons/x.svg"); label: Lang.t("native", "updateLater", "Later"); clicked => { StatesUi.update-later(); } } }
     }
-    HorizontalLayout {
+    if root.works: ProgressBar { value: StatesUi.update-progress; label: StatesUi.update-detail; }
+    if !root.works || StatesUi.update-main != "": HorizontalLayout {
         spacing: 8px;
-        Button { size: 42px; wide: true; text: Lang.t("native", "updateNews", "What is new"); clicked => { StatesUi.update-news(); } }
-        Button { size: 42px; wide: true; kind: ButtonKind.primary; text: Lang.t("native", "updateRestart", "Restart"); clicked => { StatesUi.update-restart(); } }
+        if !root.works: Button { size: 42px; wide: true; text: Lang.t("native", "updateNews", "What is new"); clicked => { StatesUi.update-news(); } }
+        if StatesUi.update-main != "": Button { size: 42px; wide: true; kind: root.works ? ButtonKind.quiet : ButtonKind.primary; text: StatesUi.update-main; clicked => { StatesUi.update-act(); } }
     }
 }
 

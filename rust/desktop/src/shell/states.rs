@@ -400,15 +400,6 @@ impl Shell {
         }
     }
 
-    /// A new version is on the disk and waits for a restart. The updater calls this once the app has one.
-    pub fn offer_update(&self, version: &str, news: &str) {
-        if let Some(window) = self.window() {
-            let ui = window.global::<StatesUi>();
-            ui.set_update_title(native("updateReady").replace("{version}", version).into());
-            ui.set_update_detail(news.into());
-        }
-    }
-
     /// The loading screen and the notice of the document in front.
     pub(super) fn refresh_states(&self) {
         let Some(window) = self.window() else { return };
@@ -436,12 +427,6 @@ impl Shell {
     fn close_blocked(&self) {
         if let Some(window) = self.window() {
             window.global::<StatesUi>().set_blocked_folder("".into());
-        }
-    }
-
-    fn close_update(&self) {
-        if let Some(window) = self.window() {
-            window.global::<StatesUi>().set_update_title("".into());
         }
     }
 
@@ -505,6 +490,7 @@ pub(super) fn apply_labels(window: &MainWindow) {
         .into(),
     );
     ui.set_about_close_label(text_or("common", "close", "Close").into());
+    super::update::show_card(window);
 }
 
 /// The keyboard inside a dialog (`DialogKeys`).
@@ -599,10 +585,7 @@ pub(super) fn install(window: &MainWindow, shell: &std::rc::Rc<std::cell::RefCel
         let with = with.clone();
         ui.on_learn_dismissed(move || with(&|s| s.show_learn_step(None)));
     }
-    {
-        let with = with.clone();
-        ui.on_update_later(move || with(&|s| s.close_update()));
-    }
+    super::update::install_card(window);
     ui.on_about_closed(move || with(&|s| s.close_about()));
 }
 

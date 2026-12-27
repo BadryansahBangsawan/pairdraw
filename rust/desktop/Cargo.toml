@@ -105,6 +105,7 @@ ui-commands = { path = "../shared/ui-commands" }
 ui-theme = { path = "../shared/ui-theme" }
 app-editor-extras = { path = "../shared/app-editor-extras" }
 app-documents = { path = "../shared/app-documents" }
+app-update = { path = "../shared/app-update" }
 app-libraries = { path = "../shared/app-libraries" }
 core-library = { path = "../shared/core-library" }
 indexmap = "2"

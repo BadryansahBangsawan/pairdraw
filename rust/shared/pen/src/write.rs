@@ -7,10 +7,14 @@
 //! bytes come from `Graph::images` and enabled libraries from `Graph::enabled_libraries`. The
 //! graph's colour space is always sRGB, so the Display P3 warning is never given.
 
+use std::collections::HashSet;
+
 use js_value::{JsObject, JsValue};
 use scene_graph::scene::Graph;
+use scene_graph::scene::fields::get as field;
 use scene_graph::scene::plugin_data::schema as pd;
-use scene_graph::types::JsString;
+use scene_graph::scene::values::bool_truthy;
+use scene_graph::types::{JsString, NodePatch, SceneNode};
 
 use crate::read::js::{array_at, get, js_string, n, number_at, obj, s, set, text_at};
 
@@ -152,11 +156,18 @@ struct State<'g> {
     variables: Vec<(String, JsValue)>,
     /// Live collections by id, in the graph's order.
     collections: Vec<(String, JsValue)>,
-    written: Vec<String>,
+    written: HashSet<String>,
     imported: Vec<String>,
     warnings: Vec<String>,
     details: Vec<JsValue>,
     drops: Drops,
+}
+
+/// Ids in the order they were met, each once.
+#[derive(Default)]
+struct WrittenIds {
+    list: Vec<String>,
+    seen: HashSet<String>,
 }
 
 /// What `writePenDocument` returns with its options' warnings: `{text, warnings, details}`.
@@ -175,10 +186,82 @@ fn load(g: &Graph, id: &str) -> Option<JsValue> {
     load_key(g, &js(id))
 }
 
-/// A layer by its id's UTF-16 code units, which may hold a lone surrogate.
+/// Every field of a layer this file reads; a field read here has to be in it. The others, more than half, are not
+/// made into JavaScript values: that was most of what writing a large document took.
+const READ_FIELDS: [&str; 65] = [
+    "arcData",
+    "blendMode",
+    "borderBottomWeight",
+    "borderLeftWeight",
+    "borderRightWeight",
+    "borderTopWeight",
+    "bottomLeftRadius",
+    "bottomRightRadius",
+    "boundVariables",
+    "clipsContent",
+    "componentId",
+    "cornerRadius",
+    "counterAxisAlign",
+    "effects",
+    "fills",
+    "flipX",
+    "flipY",
+    "fontFamily",
+    "fontFeatures",
+    "fontSize",
+    "fontStyle",
+    "fontWeight",
+    "height",
+    "horizontalConstraint",
+    "id",
+    "independentCorners",
+    "independentStrokeWeights",
+    "instanceOverrides",
+    "internalOnly",
+    "italic",
+    "itemSpacing",
+    "layoutGrids",
+    "layoutMode",
+    "letterSpacing",
+    "lineHeight",
+    "name",
+    "opacity",
+    "overflowDirection",
+    "paddingBottom",
+    "paddingLeft",
+    "paddingRight",
+    "paddingTop",
+    "pluginData",
+    "pointCount",
+    "primaryAxisAlign",
+    "rotation",
+    "status",
+    "strokeWeight",
+    "strokes",
+    "strokesIncludedInLayout",
+    "styleRuns",
+    "text",
+    "textAlignHorizontal",
+    "textAlignVertical",
+    "textAutoResize",
+    "topLeftRadius",
+    "topRightRadius",
+    "type",
+    "variableModes",
+    "vectorNetwork",
+    "verticalConstraint",
+    "visible",
+    "width",
+    "x",
+    "y",
+];
+
+/// A layer by its id's UTF-16 code units, which may hold a lone surrogate, with its [`READ_FIELDS`].
 fn load_key(g: &Graph, id: &JsString) -> Option<JsValue> {
     let node = g.node(id)?;
-    js_value::from_marker_json(&scene_graph::types::encode_node(node)).ok()
+    let fields = READ_FIELDS.iter().filter_map(|name| field(node, name));
+    let read = NodePatch(fields.collect());
+    js_value::from_marker_json(&scene_graph::types::encode_node_patch(&read)).ok()
 }
 
 fn children(g: &Graph, id: &JsString) -> Vec<JsValue> {
@@ -1579,29 +1662,39 @@ fn write_node(state: &mut State<'_>, node: &JsValue) -> JsValue {
 
 /// `writtenNodeIds(graph)`.
 pub fn written_node_ids(g: &Graph) -> Vec<String> {
-    fn visit(g: &Graph, node: &JsValue, ids: &mut Vec<String>) {
-        if internal_only(node) {
+    fn visit(g: &Graph, node: &SceneNode, ids: &mut WrittenIds) {
+        if bool_truthy(&node.internal_only) {
             return;
         }
-        let id = id_of(node);
-        if !ids.contains(&id) {
-            ids.push(id.clone());
+        let id = node.id.value().map(|id| crate::read::js::units_text(&id.0));
+        let id = id.unwrap_or_default();
+        if ids.seen.insert(id.clone()) {
+            ids.list.push(id);
         }
-        let k = kind(node);
-        if k == "STICKY" || k == "INSTANCE" {
+        let kind = node.type_.value().map_or("", |kind| kind.as_str());
+        if kind == "STICKY" || kind == "INSTANCE" {
             return;
         }
-        for child in children(g, &key_of(node)) {
-            visit(g, &child, ids);
+        for child in node
+            .id
+            .value()
+            .map(|id| g.get_children(id))
+            .unwrap_or_default()
+        {
+            if let Some(child) = g.node(&child) {
+                visit(g, child, ids);
+            }
         }
     }
-    let mut ids = Vec::new();
+    let mut ids = WrittenIds::default();
     for page in g.get_pages(false) {
-        for node in children(g, &page) {
-            visit(g, &node, &mut ids);
+        for id in g.get_children(&page) {
+            if let Some(node) = g.node(&id) {
+                visit(g, node, &mut ids);
+            }
         }
     }
-    ids
+    ids.list
 }
 
 fn variable_value(v: &scene_graph::scene::variables::model::Variable) -> JsValue {
@@ -1887,7 +1980,7 @@ pub fn pen_document_from_graph(g: &Graph) -> Result<(JsValue, Vec<String>, Vec<J
         graph: g,
         variables,
         collections,
-        written: written_node_ids(g),
+        written: written_node_ids(g).into_iter().collect(),
         imported,
         warnings: Vec::new(),
         details: Vec::new(),

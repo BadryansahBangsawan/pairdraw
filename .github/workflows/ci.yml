@@ -190,6 +190,9 @@ jobs:
       - name: Validate the changelog and its fragments
         run: bun run check:changelog
 
+      - name: Check that every place names the same version
+        run: bun run check:version
+
       - name: Audit critical dependency vulnerabilities
         run: bun run check:audit
 

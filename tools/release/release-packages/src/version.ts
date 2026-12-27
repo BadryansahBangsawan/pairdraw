@@ -6,7 +6,7 @@ import * as v from 'valibot'
  */
 const RELEASE_VERSION = String.raw`(\d+)\.(\d+)\.(\d+)(?:-beta\.([1-9]\d{0,3}))?`
 
-const releaseVersionSchema = v.pipe(v.string(), v.regex(new RegExp(`^${RELEASE_VERSION}$`)))
+export const releaseVersionSchema = v.pipe(v.string(), v.regex(new RegExp(`^${RELEASE_VERSION}$`)))
 export const releaseTagSchema = v.pipe(v.string(), v.regex(new RegExp(`^v${RELEASE_VERSION}$`)))
 
 /** npm dist-tag for pre-releases; stable releases keep npm's default `latest`. */
@@ -26,4 +26,9 @@ export function msiVersion(version: string): string | undefined {
   const [, major, minor, patch, beta] =
     new RegExp(`^${RELEASE_VERSION}$`).exec(v.parse(releaseVersionSchema, version)) ?? []
   return beta ? `${major}.${minor}.${patch}.${beta}` : undefined
+}
+
+/** `x.y.z`, for fields that take digits and dots only: a beta reads as the release it leads to. */
+export function plainVersion(version: string): string {
+  return v.parse(releaseVersionSchema, version).replace(/-.*$/, '')
 }

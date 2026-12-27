@@ -5827,7 +5827,7 @@ dependencies = [
 
 [[package]]
 name = "pairdraw-desktop"
-version = "0.1.0"
+version = "0.22.5"
 dependencies = [
  "app-agent-steps",
  "app-browser",

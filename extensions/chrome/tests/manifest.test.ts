@@ -7,6 +7,7 @@ import { isMessageKey, MESSAGE_KEYS } from '../src/i18n'
 const manifestSchema = v.looseObject({
   manifest_version: v.number(),
   version: v.string(),
+  version_name: v.optional(v.string()),
   default_locale: v.string(),
   permissions: v.array(v.string()),
   host_permissions: v.optional(v.array(v.string())),
@@ -44,7 +45,9 @@ describe('Chrome extension manifest', () => {
   test('carries the extension package version', async () => {
     const manifest = await readJSON('../manifest.json', manifestSchema)
     const pkg = await readJSON('../package.json', versionSchema)
-    expect(manifest.version).toBe(pkg.version)
+    expect(manifest.version_name ?? manifest.version).toBe(pkg.version)
+    // Chrome refuses anything but numbers here.
+    expect(manifest.version).toMatch(/^\d+\.\d+\.\d+$/)
   })
 
   test('has every message in every locale, with the same placeholders', async () => {

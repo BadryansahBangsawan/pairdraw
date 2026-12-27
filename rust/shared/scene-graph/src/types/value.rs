@@ -51,7 +51,8 @@ pub struct JsString(pub Vec<u16>);
 impl std::hash::Hash for JsString {
     fn hash<H: std::hash::Hasher>(&self, state: &mut H) {
         let mix = |hash: u64, word: u64| {
-            let wide = u128::from(hash ^ word) * 0x9e37_79b9_7f4a_7c15_f39c_c060_5ced_c835;
+            let wide =
+                u128::from(hash ^ word).wrapping_mul(0x9e37_79b9_7f4a_7c15_f39c_c060_5ced_c835);
             (wide as u64) ^ ((wide >> 64) as u64)
         };
         let mut hash = self.0.len() as u64 ^ 0xa076_1d64_78bd_642f;

@@ -376,6 +376,7 @@ fn ensure_build<'a>(state: &'a mut Option<Build>, g: &mut Graph) -> Result<&'a m
             images: pen::images::ImageStore::new(Vec::new()),
             fonts: Vec::new(),
             icons: None,
+            new_layers: Vec::new(),
         });
     }
     state

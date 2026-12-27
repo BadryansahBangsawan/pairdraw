@@ -149,7 +149,7 @@ component ContextRow inherits Rectangle {
             }
             if root.data.check != 0: VerticalLayout {
                 alignment: center;
-                Glyph { size: 14px; source: @image-url("icons/check.svg"); ink: root.data.check == 2 ? Theme.ink : transparent; }
+                Glyph { size: 14px; source: @image-url("icons/check.svg"); ink: Theme.ink; visible: root.data.check == 2; }
             }
             if root.data.sub: VerticalLayout {
                 alignment: center;

@@ -390,6 +390,8 @@ pub struct SkiaState {
     pub noise_grain_effect: Option<Option<RuntimeEffect>>,
     /// The font host text draws on (`loadFonts`): the faces, paragraphs and shaped lines.
     pub font_host: Option<Rc<core_font_host::FontHost>>,
+    /// `textPreparation`: the texts laid out for earlier draws.
+    pub prepared_texts: text::prepared::PreparedTexts,
     /// `emojiImageCache`: the images colour emoji are drawn from (`canvas/text/emoji/index.ts`).
     pub emoji_image_cache: EmojiImageCache,
     /// `imageFilterCache`: the drop shadows, blurs and decal blurs built once per renderer
@@ -493,6 +495,7 @@ impl Default for SkiaState {
             image_adjustments_effect: None,
             noise_grain_effect: None,
             font_host: render_font_host(),
+            prepared_texts: text::prepared::PreparedTexts::default(),
             emoji_image_cache: EmojiImageCache::default(),
             image_filter_cache: HashMap::new(),
             mask_filter_cache: HashMap::new(),

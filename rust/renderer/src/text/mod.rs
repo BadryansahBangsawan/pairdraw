@@ -8,6 +8,7 @@ pub mod emoji;
 pub mod ink;
 pub mod outlines;
 pub mod placed;
+pub mod prepared;
 pub mod shape;
 mod unicode_data;
 
@@ -28,6 +29,7 @@ use crate::text::decorations::{
 };
 use crate::text::derived::{can_draw_saved_text, draw_derived_text, laid_out_decorated_glyphs};
 use crate::text::placed::laid_out_glyphs;
+use crate::text::prepared::PreparedTexts;
 
 /// `NodeFontReadiness`: whether the faces a text asks for are loaded.
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -273,10 +275,22 @@ pub fn render_text(state: &mut SkiaState, canvas: &Canvas, node: &SceneNode, fil
         },
         ..ParagraphOptions::default()
     };
-    match host.layout(node, &options) {
-        Ok(mut layout) => {
-            let y = text_vertical_offset(node, layout.height());
-            draw_text_layout(state, canvas, node, &mut layout, y, base, faces);
+    // The paint of a complex fill lies in the paragraph, so such a text is laid out for each draw.
+    let key = (!complex).then(|| PreparedTexts::key(node, base)).flatten();
+    let kept = key
+        .as_ref()
+        .and_then(|key| state.prepared_texts.take(key, node, &host));
+    let prepared = kept.map_or_else(
+        || Ok(PreparedTexts::made(node, host.layout(node, &options)?)),
+        Ok::<_, String>,
+    );
+    match prepared {
+        Ok(mut text) => {
+            let y = text_vertical_offset(node, text.layout.height());
+            draw_text_layout(state, canvas, node, &mut text.layout, y, base, faces);
+            if let Some(key) = key {
+                state.prepared_texts.put(key, text);
+            }
         }
         Err(message) => {
             let id = node.id.value().cloned().unwrap_or_default();

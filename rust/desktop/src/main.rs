@@ -2654,8 +2654,16 @@ fn build_gui_window(
         let shared = Rc::clone(&shared);
         let ui_weak = ui.as_weak();
         let drawn = Rc::clone(&drawn);
+        let mut pace = pairdraw_desktop::graphics::Pace::default();
         ui.window()
             .set_rendering_notifier(move |rendering, api| {
+                if let (
+                    slint::RenderingState::BeforeRendering,
+                    slint::GraphicsAPI::WGPU30 { device, queue, .. },
+                ) = (&rendering, api)
+                {
+                    pace.before_picture(device, queue);
+                }
                 if matches!(rendering, slint::RenderingState::AfterRendering) {
                     drawn.set(true);
                 }

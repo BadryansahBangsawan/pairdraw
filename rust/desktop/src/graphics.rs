@@ -4,7 +4,9 @@
 
 use std::future::Future;
 use std::pin::pin;
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::task::{Context, Poll, Waker};
+use std::time::Duration;
 
 use slint::BackendSelector;
 use slint::wgpu_30::{WGPUConfiguration, WGPUSettings, wgpu};
@@ -68,6 +70,38 @@ fn without_a_screen(options: &mut wgpu::BackendOptions) {
     options.dx12.latency_waitable_object = Signal::from_env().unwrap_or(DontWait);
 }
 
+/// Whether nothing else keeps the driver from falling behind: without the screen's signal it takes every picture at once.
+static FALLS_BEHIND: AtomicBool = AtomicBool::new(false);
+
+/// Holds the next picture back until the driver has finished the one before the last. Otherwise the pictures of an
+/// animation queue up in a driver on the processor, and the window shows what happened long ago.
+#[derive(Default)]
+pub struct Pace {
+    last: Option<wgpu::SubmissionIndex>,
+}
+
+impl Pace {
+    /// Call it before each picture; where the screen sets the pace it does nothing.
+    pub fn before_picture(&mut self, device: &wgpu::Device, queue: &wgpu::Queue) {
+        if FALLS_BEHIND.load(Ordering::Relaxed) {
+            self.keep(device, queue);
+        }
+    }
+
+    fn keep(&mut self, device: &wgpu::Device, queue: &wgpu::Queue) {
+        // Whatever was handed over so far lies before this mark, also what Skia gave to the same queue by itself.
+        let mark = queue.submit([]);
+        if let Some(submission) = self.last.replace(mark) {
+            let wait = wgpu::PollType::Wait {
+                submission_index: Some(submission),
+                timeout: Some(Duration::from_secs(5)),
+            };
+            // A lost device is reported where something is drawn on it.
+            let _ = device.poll(wait);
+        }
+    }
+}
+
 /// Sets what draws the window. Call it first of all in `main`'s thread: it may set a variable of the process.
 pub fn configure(selector: BackendSelector) -> BackendSelector {
     let mut settings = WGPUSettings::default();
@@ -92,6 +126,7 @@ pub fn configure(selector: BackendSelector) -> BackendSelector {
         settings.backends = backends;
         if !card {
             without_a_screen(&mut settings.backend_options);
+            FALLS_BEHIND.store(backends == Backends::DX12, Ordering::Relaxed);
             // SAFETY: the app has started no thread yet.
             unsafe { std::env::set_var(SLINT_TAKES_CPU, "1") };
         }
@@ -154,6 +189,47 @@ mod tests {
             options.dx12.latency_waitable_object,
             wgpu::Dx12UseFrameLatencyWaitableObject::DontWait
         ));
+    }
+
+    #[test]
+    fn the_driver_is_never_more_than_two_pictures_behind() {
+        let instance = wgpu::Instance::new(wgpu::InstanceDescriptor::new_without_display_handle());
+        let Some(Ok(adapter)) =
+            at_once(instance.request_adapter(&wgpu::RequestAdapterOptions::default()))
+        else {
+            println!("no driver here");
+            return;
+        };
+        let (device, queue) = at_once(adapter.request_device(&wgpu::DeviceDescriptor::default()))
+            .expect("an answer")
+            .expect("a device");
+        let buffer = |usage| {
+            device.create_buffer(&wgpu::BufferDescriptor {
+                label: None,
+                size: 64 << 20,
+                usage,
+                mapped_at_creation: false,
+            })
+        };
+        let from = buffer(wgpu::BufferUsages::COPY_SRC);
+        let to = buffer(wgpu::BufferUsages::COPY_DST);
+        let done = std::sync::Arc::new(std::sync::atomic::AtomicUsize::new(0));
+        let mut pace = Pace::default();
+        for given in 0..40 {
+            pace.keep(&device, &queue);
+            let behind = given - done.load(Ordering::SeqCst);
+            assert!(behind <= 1, "{behind} pictures wait before picture {given}");
+            let mut encoder =
+                device.create_command_encoder(&wgpu::CommandEncoderDescriptor::default());
+            for _ in 0..4 {
+                encoder.copy_buffer_to_buffer(&from, 0, &to, 0, 64 << 20);
+            }
+            queue.submit([encoder.finish()]);
+            let done = std::sync::Arc::clone(&done);
+            queue.on_submitted_work_done(move || {
+                done.fetch_add(1, Ordering::SeqCst);
+            });
+        }
     }
 
     #[test]

@@ -61,6 +61,13 @@ fn at_once<T>(asked: impl Future<Output = T>) -> Option<T> {
     }
 }
 
+/// Before each picture wgpu waits up to a second for Direct3D to say that the screen took the last one. Where no card
+/// drives a screen, as in a virtual machine, that never comes, and the window shows two pictures a second.
+fn without_a_screen(options: &mut wgpu::BackendOptions) {
+    use wgpu::Dx12UseFrameLatencyWaitableObject::{self as Signal, DontWait};
+    options.dx12.latency_waitable_object = Signal::from_env().unwrap_or(DontWait);
+}
+
 /// Sets what draws the window. Call it first of all in `main`'s thread: it may set a variable of the process.
 pub fn configure(selector: BackendSelector) -> BackendSelector {
     let mut settings = WGPUSettings::default();
@@ -84,6 +91,7 @@ pub fn configure(selector: BackendSelector) -> BackendSelector {
     if let Some((backends, card)) = choose(&found) {
         settings.backends = backends;
         if !card {
+            without_a_screen(&mut settings.backend_options);
             // SAFETY: the app has started no thread yet.
             unsafe { std::env::set_var(SLINT_TAKES_CPU, "1") };
         }
@@ -136,6 +144,16 @@ mod tests {
             Some((Backends::GL, false))
         );
         assert_eq!(choose(&[vulkan(&[]), gl(&[])]), None);
+    }
+
+    #[test]
+    fn pictures_drawn_on_the_processor_wait_for_no_screen() {
+        let mut options = wgpu::BackendOptions::default();
+        without_a_screen(&mut options);
+        assert!(matches!(
+            options.dx12.latency_waitable_object,
+            wgpu::Dx12UseFrameLatencyWaitableObject::DontWait
+        ));
     }
 
     #[test]

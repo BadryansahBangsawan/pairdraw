@@ -888,6 +888,25 @@ fn recovered_changes_can_be_dropped_or_saved_beside_the_file() {
     assert_eq!(shapes_in(&target.to_string_lossy()), before + 1);
 }
 
+fn a_save_keeps_a_copy_before_it_writes() {
+    let dir = temp_dir("kept");
+    let path = pen(&dir, "kept");
+    open(Some(&path), LocalStorage::memory());
+    let store = temp_dir("kept-store");
+    shell().borrow().workspace.borrow_mut().recovery_store = RecoveryStoreHandle::with_dir(store);
+    draw();
+    // The write fails, as if the app ended before it.
+    std::fs::remove_dir_all(&dir).expect("remove");
+    shell().borrow_mut().dispatch("save");
+    let copies = shell()
+        .borrow()
+        .workspace
+        .borrow_mut()
+        .recovery_store
+        .list_all();
+    assert_eq!(copies.len(), 1);
+}
+
 // -- toasts ---------------------------------------------------------------------------------------
 
 fn a_toast_runs_its_action_and_goes() {
@@ -1143,6 +1162,10 @@ fn home_tabs_layers_notices_and_toolbar() {
         (
             "recovered_changes_can_be_dropped_or_saved_beside_the_file",
             recovered_changes_can_be_dropped_or_saved_beside_the_file,
+        ),
+        (
+            "a_save_keeps_a_copy_before_it_writes",
+            a_save_keeps_a_copy_before_it_writes,
         ),
         (
             "the_search_dims_what_it_does_not_find_and_knows_the_nearest_name",

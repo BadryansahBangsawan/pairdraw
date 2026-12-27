@@ -637,6 +637,10 @@ impl Shell {
                 path
             }
         };
+        // `persistRecoveryForSave`: the app can end in a save, so a copy of the changes lands first.
+        app.borrow_mut().sync_services();
+        let keep = app.borrow_mut().services.recovery.persist_now();
+        self.apply_recovery_effect(&app, keep);
         let saved = app.borrow_mut().save_to(&path);
         match saved {
             Ok(()) => {

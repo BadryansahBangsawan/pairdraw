@@ -356,8 +356,10 @@ fn with_app<T>(run: impl FnOnce(&mut App) -> T) -> T {
 /// A click on the canvas at a place of the document.
 fn canvas_click(x: f64, y: f64) {
     // Two clicks in a row are not a double-click.
-    std::thread::sleep(std::time::Duration::from_millis(520));
-    let at = with_app(|app| app.viewport.canvas_to_screen(x, y));
+    let at = with_app(|app| {
+        app.input.at = Some(app.input.now() + 520.0);
+        app.viewport.canvas_to_screen(x, y)
+    });
     let shell = headless_shell().expect("shell");
     for kind in [PointerKind::Down, PointerKind::Up] {
         shell

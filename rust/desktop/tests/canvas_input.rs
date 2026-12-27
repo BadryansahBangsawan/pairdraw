@@ -1,9 +1,8 @@
 //! The canvas input as a hand and a keyboard reach it: every step is a pointer or key event of the
 //! window, in the order `useCanvasInput.ts` hears them.
 
-use std::cell::RefCell;
+use std::cell::{Cell, RefCell};
 use std::rc::Rc;
-use std::time::Duration;
 
 use canvas_input::edit_handles::{connector_screen_ends, edited_gradient_layout};
 use pairdraw_desktop::shell::Shell;
@@ -26,6 +25,8 @@ struct Stage {
     window: Rc<MainWindow>,
     shell: Rc<RefCell<Shell>>,
     app: Rc<RefCell<App>>,
+    /// The time of the clicks, in milliseconds: how fast this computer is parts or joins none of them.
+    time: Cell<f64>,
 }
 
 impl Stage {
@@ -45,7 +46,9 @@ impl Stage {
             window: headless_window().expect("window"),
             shell: headless_shell().expect("shell"),
             app: headless_app().expect("app"),
+            time: Cell::new(1000.0),
         };
+        stage.wait(0.0);
         {
             let mut app = stage.app.borrow_mut();
             (app.viewport.pan_x, app.viewport.pan_y, app.viewport.zoom) = (0.0, 0.0, 1.0);
@@ -64,9 +67,20 @@ impl Stage {
         self.shell.borrow_mut().window_blur();
     }
 
+    /// The next click comes that much later, in milliseconds.
+    fn wait(&self, time: f64) {
+        self.time.set(self.time.get() + time);
+        self.app.borrow_mut().input.at = Some(self.time.get());
+    }
+
+    /// The next click begins anew instead of being half of a double-click.
+    fn pause(&self) {
+        self.wait(520.0);
+    }
+
     /// A page with nothing on it and nothing selected, a new history, the pointer away.
     fn clear(&self) {
-        std::thread::sleep(Duration::from_millis(520));
+        self.pause();
         self.shell.borrow_mut().set_tool("SELECT");
         let mut app = self.app.borrow_mut();
         let App {
@@ -147,6 +161,7 @@ impl Stage {
     }
 
     fn down(&self, x: f64, y: f64) {
+        self.wait(50.0);
         self.move_to(x, y);
         self.send(WindowEvent::PointerPressed {
             position: self.at(x, y),
@@ -155,6 +170,7 @@ impl Stage {
     }
 
     fn up(&self, x: f64, y: f64) {
+        self.wait(50.0);
         self.send(WindowEvent::PointerReleased {
             position: self.at(x, y),
             button: PointerEventButton::Left,
@@ -167,7 +183,7 @@ impl Stage {
     }
 
     fn double_click(&self, x: f64, y: f64) {
-        std::thread::sleep(Duration::from_millis(520));
+        self.pause();
         self.click(x, y);
         self.click(x, y);
     }
@@ -333,7 +349,7 @@ fn text_by_mouse(stage: &Stage) {
     stage.double_click(405.0, 310.0);
     assert_eq!(stage.typing(), Some((text, "Read".to_owned())));
 
-    std::thread::sleep(Duration::from_millis(520));
+    stage.pause();
     stage.click(401.0, 310.0);
     let caret = |stage: &Stage| {
         let app = stage.app.borrow();
@@ -344,17 +360,17 @@ fn text_by_mouse(stage: &Stage) {
     };
     assert_eq!(caret(stage), Some((0, 0)));
     // Shift and a click reach from the caret to the pointer, past the end of the text.
-    std::thread::sleep(Duration::from_millis(520));
+    stage.pause();
     stage.with_key(Key::Shift, || stage.click(620.0, 310.0));
     assert_eq!(caret(stage), Some((0, 13)));
 
     // A drag selects between its ends.
-    std::thread::sleep(Duration::from_millis(520));
+    stage.pause();
     stage.drag((620.0, 310.0), (401.0, 310.0));
     assert_eq!(caret(stage), Some((13, 0)));
 
     // Three clicks take all of it, two a word.
-    std::thread::sleep(Duration::from_millis(520));
+    stage.pause();
     stage.click(405.0, 310.0);
     stage.click(405.0, 310.0);
     assert_eq!(
@@ -607,7 +623,7 @@ fn the_scale_tool_scales(stage: &Stage) {
     assert!(!stage.can_undo());
 
     // A title takes the press before the rotation corner it lies in.
-    std::thread::sleep(Duration::from_millis(520));
+    stage.pause();
     stage.drag((405.0, 188.0), (505.0, 238.0));
     assert_eq!(stage.place(&frame), (500.0, 250.0));
     stage.is_one_step();
@@ -626,7 +642,7 @@ fn titles(stage: &Stage) {
     stage.click(title.0, title.1);
     assert_eq!(stage.selected(), std::slice::from_ref(&frame));
 
-    std::thread::sleep(Duration::from_millis(520));
+    stage.pause();
     stage.drag(title, (title.0 + 100.0, title.1 + 50.0));
     assert_eq!(stage.place(&frame), (600.0, 350.0));
     stage.is_one_step();
@@ -979,7 +995,7 @@ fn a_note_is_scaled(stage: &Stage) {
     let (x, y) = stage.place(&note);
     stage.select(&[&note]);
     stage.app.borrow_mut().editor.undo.clear();
-    std::thread::sleep(Duration::from_millis(520));
+    stage.pause();
     stage.drag(
         (x + width, y + height),
         (x + width + 120.0, y + height + 120.0),
@@ -990,7 +1006,7 @@ fn a_note_is_scaled(stage: &Stage) {
     stage.is_one_step();
     assert_eq!(size(), (width, height));
 
-    std::thread::sleep(Duration::from_millis(520));
+    stage.pause();
     stage.select(&[&note]);
     stage.drag(
         (x + width, y + height / 2.0),
@@ -1018,7 +1034,7 @@ fn children_keep_their_constraints(stage: &Stage) {
     stage.is_one_step();
     assert_eq!(stage.place(&inner).0, 640.0);
 
-    std::thread::sleep(Duration::from_millis(520));
+    stage.pause();
     stage.select(&[&frame]);
     stage.with_key(Key::Control, || {
         stage.drag((700.0, 460.0), (800.0, 460.0));
@@ -1050,7 +1066,7 @@ fn wheel_and_grid_settings(stage: &Stage) {
     let up = zoom();
     assert!(up != 1.0, "and zooms once the setting is on");
     reset();
-    std::thread::sleep(Duration::from_millis(520));
+    stage.pause();
     switch("navigation.invertZoom");
     scroll(120.0);
     assert!(
@@ -1101,7 +1117,7 @@ fn path_editing(stage: &Stage) {
         "a double-click opens the path"
     );
 
-    std::thread::sleep(Duration::from_millis(520));
+    stage.pause();
     stage.click(400.0, 300.0);
     assert_eq!(picked(), Some(vec![0]));
     stage.key(Key::RightArrow);
@@ -1110,7 +1126,7 @@ fn path_editing(stage: &Stage) {
     assert!(stage.undo());
     assert_eq!(first(), Some((400.0, 300.0)), "undo stays in the path");
 
-    std::thread::sleep(Duration::from_millis(520));
+    stage.pause();
     stage.drag((400.0, 300.0), (380.0, 270.0));
     assert_eq!(first(), Some((380.0, 270.0)));
 
@@ -1138,7 +1154,7 @@ fn path_editing(stage: &Stage) {
     // Enter opens the selected path; two points line up; Delete takes points, not the layer.
     stage.select(&[&id]);
     stage.key(Key::Return);
-    std::thread::sleep(Duration::from_millis(520));
+    stage.pause();
     stage.click(400.0, 300.0);
     stage.with_key(Key::Shift, || stage.click(500.0, 400.0));
     assert_eq!(picked(), Some(vec![0, 2]));
@@ -1149,7 +1165,7 @@ fn path_editing(stage: &Stage) {
     assert_eq!(first(), Some((500.0, 300.0)));
     assert!(stage.undo());
     assert_eq!(picked(), Some(Vec::new()), "undo lets the points go");
-    std::thread::sleep(Duration::from_millis(520));
+    stage.pause();
     stage.click(400.0, 300.0);
     stage.key(Key::Delete);
     assert_eq!(picked(), Some(Vec::new()));
@@ -1206,7 +1222,7 @@ fn links_are_followed_with_command(stage: &Stage) {
         .expect("link");
     stage.click(410.0, 310.0);
     assert_eq!(stage.selected(), [text], "a plain click selects the text");
-    std::thread::sleep(Duration::from_millis(520));
+    stage.pause();
     stage.with_key(Key::Control, || {
         stage.move_to(411.0, 310.0);
         assert_eq!(stage.window.get_canvas_cursor(), 9, "the hand of a link");

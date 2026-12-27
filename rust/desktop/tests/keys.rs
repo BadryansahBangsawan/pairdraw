@@ -948,10 +948,11 @@ fn pick_the_ends_of_a_path() {
     let shell = headless_shell().expect("shell");
     let click = |x: f64, y: f64, shift: bool| {
         // Two clicks in a row are not a double-click.
-        std::thread::sleep(std::time::Duration::from_millis(520));
         let at = {
             let app = headless_app().expect("app");
-            app.borrow().viewport.canvas_to_screen(x, y)
+            let mut app = app.borrow_mut();
+            app.input.at = Some(app.input.now() + 520.0);
+            app.viewport.canvas_to_screen(x, y)
         };
         let modifiers = Modifiers {
             shift,

@@ -2,6 +2,8 @@
 //! edits scheduled by graph events. The TS scheduler flushes in a microtask after the script, so
 //! a script sees a sync only where it calls `flushComponentSync`.
 
+use std::collections::HashSet;
+
 use indexmap::IndexMap;
 use scene_graph::scene::Graph;
 use scene_graph::types::JsString;
@@ -54,12 +56,12 @@ fn component_sync_order(g: &Graph, seeds: &[JsString]) -> R<Vec<JsString>> {
     }
     let mut result: Vec<JsString> = Vec::new();
     let mut active: Vec<JsString> = Vec::new();
-    let mut visited: Vec<JsString> = Vec::new();
+    let mut visited: HashSet<JsString> = HashSet::new();
     fn visit(
         id: &JsString,
         dependents: &IndexMap<JsString, Vec<JsString>>,
         active: &mut Vec<JsString>,
-        visited: &mut Vec<JsString>,
+        visited: &mut HashSet<JsString>,
         result: &mut Vec<JsString>,
     ) -> R<()> {
         if active.contains(id) {
@@ -73,7 +75,7 @@ fn component_sync_order(g: &Graph, seeds: &[JsString]) -> R<Vec<JsString>> {
             visit(parent, dependents, active, visited, result)?;
         }
         active.retain(|a| a != id);
-        visited.push(id.clone());
+        visited.insert(id.clone());
         result.push(id.clone());
         Ok(())
     }

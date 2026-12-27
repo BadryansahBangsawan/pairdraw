@@ -62,7 +62,7 @@ pub use node_events::{NodeEventHandlers, NodeEventSubscription};
 
 use std::any::{Any, TypeId};
 use std::cell::RefCell;
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::rc::Rc;
 
 use indexmap::{IndexMap, IndexSet};
@@ -821,7 +821,7 @@ impl Graph {
         };
         let mut result = Vec::new();
         let mut pending: Vec<(&SceneNode, f64, usize)> = vec![(start, depth, 0)];
-        let mut walked: Vec<Option<&JsString>> = vec![start.id.value()];
+        let mut walked: HashSet<Option<&JsString>> = HashSet::from([start.id.value()]);
         while let Some(frame) = pending.last_mut() {
             let ids = child_ids(frame.0);
             if frame.2 >= ids.len() {
@@ -840,7 +840,7 @@ impl Graph {
             }
             result.push((child.id.value().cloned().unwrap_or_default(), frame_depth));
             if container {
-                walked.push(child.id.value());
+                walked.insert(child.id.value());
                 pending.push((child, frame_depth + 1.0, 0));
             }
         }

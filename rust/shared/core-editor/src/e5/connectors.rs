@@ -321,6 +321,10 @@ fn sublayers(
 /// `routeUnroutedConnectors(graph, rootId)` (layout.ts:126): routes each connector in the tree
 /// that has no route yet.
 pub fn route_unrouted_connectors(g: &mut Graph, root: &JsString) -> R<()> {
+    // Most documents have none, and a list of all their layers is long.
+    if root == g.root_id() && !g.nodes().any(|node| kind(node) == "CONNECTOR") {
+        return Ok(());
+    }
     let ids: Vec<JsString> = g
         .flatten_tree(Some(root), 0.0)
         .into_iter()

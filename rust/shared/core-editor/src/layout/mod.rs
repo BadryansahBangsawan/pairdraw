@@ -199,7 +199,7 @@ pub fn compute_all_layouts(st: &mut State, g: &mut Graph, scope: Option<&JsStrin
     let result = derived::scoped(st, g, |st, g| {
         g.with_layout_mutations(|g| {
             let root = root_id.clone();
-            let mut visited = Vec::new();
+            let mut visited = std::collections::HashSet::new();
             if settled {
                 // The edit's pending marks: only the frames whose subtree holds one can lay out
                 // differently (a grid layout pass publishes its children's sizing every time).
@@ -261,18 +261,17 @@ fn bottom_up_dirty(
     st: &mut State,
     g: &mut Graph,
     id: &JsString,
-    visited: &mut Vec<JsString>,
+    visited: &mut std::collections::HashSet<JsString>,
     subtree_dirty: &std::collections::HashSet<JsString>,
     layout_all: bool,
 ) -> R<()> {
     let Some(node) = g.node(id) else {
         return Ok(());
     };
-    if visited.contains(id) {
+    if !visited.insert(id.clone()) {
         return Ok(());
     }
     let children = crate::child_ids(node).to_vec();
-    visited.push(id.clone());
     for child in &children {
         bottom_up_dirty(st, g, child, visited, subtree_dirty, layout_all)?;
     }
@@ -286,15 +285,19 @@ fn bottom_up_dirty(
     Ok(())
 }
 
-fn bottom_up(st: &mut State, g: &mut Graph, id: &JsString, visited: &mut Vec<JsString>) -> R<()> {
+fn bottom_up(
+    st: &mut State,
+    g: &mut Graph,
+    id: &JsString,
+    visited: &mut std::collections::HashSet<JsString>,
+) -> R<()> {
     let Some(node) = g.node(id) else {
         return Ok(());
     };
-    if visited.contains(id) {
+    if !visited.insert(id.clone()) {
         return Ok(());
     }
     let children = crate::child_ids(node).to_vec();
-    visited.push(id.clone());
     for child in &children {
         bottom_up(st, g, child, visited)?;
     }

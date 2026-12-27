@@ -2776,7 +2776,9 @@ pub fn install(
             };
             let at = (kind == crate::PointerKind::Move).then_some((x, y, mods));
             with(&|shell| {
-                if at.is_some() && at == shell.pointer_at && !shell.canvas_dragging() {
+                // A preview answers each event itself: a pointer that came back to the same place enters again.
+                let again = at.is_some() && at == shell.pointer_at;
+                if again && !shell.canvas_dragging() && !shell.playing() {
                     shell.look_under_pointer_later(&weak);
                     return;
                 }

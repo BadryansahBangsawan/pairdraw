@@ -118,7 +118,7 @@ def during(app, what, act, seconds=3.0, every=0.008):
     frames = [start, *app.desk.frame_times(start, max(end, last))]
     gaps = [1000 * (b - a) for a, b in zip(frames, frames[1:])]
     if not gaps:
-        raise Lost(f"{what}: no picture. " + (desk.monitor_says() if hasattr(desk, "monitor_says") else ""))
+        raise Lost(f"{what}: no picture. " + (app.desk.monitor_says() if hasattr(app.desk, "monitor_says") else ""))
     note(f"{what}: pictures a second", len([at for at in frames[1:] if at <= end]) / seconds)
     for name, value in (("p50", 0.5), ("p95", 0.95), ("p99", 0.99)):
         note(f"{what}: {name}, ms", percentile(gaps, value))

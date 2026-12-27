@@ -5,11 +5,6 @@
       "name": "frames-try",
       "run": "measure.py --only frames --layers 100 --runs 1",
       "minutes": 15
-    },
-    {
-      "name": "windows-dialogs",
-      "run": "windows.py --only dialogs,home",
-      "minutes": 15
     }
   ]
 }

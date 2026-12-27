@@ -108,6 +108,8 @@ class Desk:
         program = os.environ["PRESENTMON"]
         self.session = f"pairdraw-{self.pid}"
         command = [program, "--process_id", str(self.pid), "--output_stdout", "--qpc_time", "--v1_metrics"]
+        # A virtual screen never tells when a picture was shown, and PresentMon would wait for that.
+        command += ["--no_track_display", "--no_track_gpu", "--no_track_input"]
         command += ["--session_name", self.session, "--stop_existing_session", "--terminate_on_proc_exit"]
         self.errors = tempfile.TemporaryFile()
         self.monitor = subprocess.Popen(command, stdout=subprocess.PIPE, stderr=self.errors, text=True)

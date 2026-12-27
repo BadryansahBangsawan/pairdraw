@@ -90,7 +90,6 @@ def files(program, name, folder):
                 if "RPC timeout" not in str(error):
                     raise
                 NUMBERS[f"{name}: first layer as {kind}, over the server's limit"] = str(error)
-                app.kill()
                 return
             note(f"{name}: first layer as {kind}, ms", 1000 * (time.perf_counter() - at))
 

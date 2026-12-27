@@ -156,7 +156,7 @@ fn recents(paths: &[&str]) -> LocalStorage {
         .iter()
         .enumerate()
         .map(|(i, path)| {
-            let name = path.rsplit('/').next().unwrap_or(path);
+            let name = app_documents::recent::file_name(path);
             let at = format!("2026-12-{}T09:30:00.000Z", 20 - i);
             serde_json::json!({"id": format!("local:{path}"), "kind": "local", "path": path,
                 "name": name, "updatedAt": at, "createdAt": at})

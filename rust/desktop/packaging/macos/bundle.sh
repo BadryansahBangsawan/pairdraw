@@ -3,6 +3,7 @@
 #
 #   bundle.sh <built program> <output folder>
 #
+# Build the program with PAIRDRAW_DATA_ID=engineer.badry.pairdraw.native.
 # The icon is desktop/icons/icon.icns (`bun run generate:icons --target desktop` writes it);
 # PAIRDRAW_ICON names another .icns. Only tools that come with macOS are used.
 set -eu
@@ -56,6 +57,11 @@ contents=$work/bundle/Contents
 mkdir -p "$contents/MacOS" "$contents/Resources"
 cp -- "$program" "$contents/MacOS/$name"
 chmod 755 "$contents/MacOS/$name"
+# This app stands beside the released one and must not open that one's settings, drafts and keys.
+# An old signature would name the identifier too.
+codesign --remove-signature "$contents/MacOS/$name"
+LC_ALL=C grep -aqF "$identifier" "$contents/MacOS/$name" ||
+    die "$program uses the released app's data: build it with PAIRDRAW_DATA_ID=$identifier"
 cp -- "$icon" "$contents/Resources/icon.icns"
 chmod 644 "$contents/Resources/icon.icns"
 sed -e "s/<string>@EXECUTABLE@</<string>$name</" -e "s/<string>@VERSION@</<string>$version</" \

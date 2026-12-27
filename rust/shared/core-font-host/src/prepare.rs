@@ -13,6 +13,7 @@ use sg_font_style::{face_load_key, parse, standard_style_name};
 use crate::emoji::{may_hold_emoji, may_hold_emoji_char};
 use crate::fonts::DEFAULT_FONT_FAMILY;
 use crate::paragraph::{shown_text, text_font_face};
+use crate::scripts::{is_arabic, is_devanagari, is_han, is_hangul, is_hebrew, is_kana, is_thai};
 use crate::web::{NOTO_COLOR_EMOJI_FAMILY, WebFontManager};
 
 /// One face a text draws in: its family, the style key it loads as, and the name its text gives
@@ -421,31 +422,6 @@ impl FallbackScript {
     }
 }
 
-fn is_arabic(character: char) -> bool {
-    let cp = character as u32;
-    matches!(
-        cp,
-        0x0600..=0x0604
-            | 0x0606..=0x060B
-            | 0x060D..=0x061A
-            | 0x061C..=0x061E
-            | 0x0620..=0x063F
-            | 0x0641..=0x064A
-            | 0x0656..=0x066F
-            | 0x0671..=0x06DC
-            | 0x06DE..=0x06FF
-            | 0x0750..=0x077F
-            | 0x0870..=0x089F
-            | 0x08A0..=0x08FF
-            | 0xFB50..=0xFD3D
-            | 0xFD40..=0xFDCF
-            | 0xFDF0..=0xFDFF
-            | 0xFE70..=0xFEFC
-            | 0x10EC0..=0x10EFF
-            | 0x1EE00..=0x1EEFF
-    )
-}
-
 /// `LETTER_FALLBACK_SCRIPTS` order (`fallbacks.ts:24`): Arabic, Hebrew, Thai, Devanagari.
 const LETTER_FALLBACK_SCRIPTS: [FallbackScript; 4] = [
     FallbackScript::Arabic,
@@ -453,71 +429,6 @@ const LETTER_FALLBACK_SCRIPTS: [FallbackScript; 4] = [
     FallbackScript::Thai,
     FallbackScript::Devanagari,
 ];
-
-/// `/\p{Script=Han}/u` (`fallbacks.ts:40`): the exact Unicode Script=Han ranges (CJK Symbols and
-/// Punctuation U+3000..=U+303F is Script=Common and is not Han).
-fn is_han(character: char) -> bool {
-    let cp = character as u32;
-    matches!(
-        cp,
-        0x2E80..=0x2E99
-            | 0x2E9B..=0x2EF3
-            | 0x2F00..=0x2FD5
-            | 0x3005
-            | 0x3007
-            | 0x3021..=0x3029
-            | 0x3038..=0x303B
-            | 0x3400..=0x4DBF
-            | 0x4E00..=0x9FFF
-            | 0xF900..=0xFA6D
-            | 0xFA70..=0xFAD9
-            | 0x16FE2..=0x16FE3
-            | 0x16FF0..=0x16FF6
-            | 0x20000..=0x2A6DF
-            | 0x2A700..=0x2B81D
-            | 0x2B820..=0x2CEAD
-            | 0x2CEB0..=0x2EBE0
-            | 0x2EBF0..=0x2EE5D
-            | 0x2F800..=0x2FA1D
-            | 0x30000..=0x3134A
-            | 0x31350..=0x323AF
-    )
-}
-
-fn is_hangul(character: char) -> bool {
-    let cp = character as u32;
-    (0xAC00..=0xD7AF).contains(&cp)
-        || (0x1100..=0x11FF).contains(&cp)
-        || (0x3130..=0x318F).contains(&cp)
-        || (0xA960..=0xA97F).contains(&cp)
-        || (0xD7B0..=0xD7FF).contains(&cp)
-}
-
-/// `\p{Script=Hiragana}` or `\p{Script=Katakana}`. The marks both scripts share (`・`, `ー`, the
-/// voicing marks) are `Script=Common`, so they ask for no font of their own.
-fn is_kana(character: char) -> bool {
-    matches!(
-        character as u32,
-        0x3041..=0x3096
-            | 0x309D..=0x309F
-            | 0x30A1..=0x30FA
-            | 0x30FD..=0x30FF
-            | 0x31F0..=0x31FF
-            | 0x32D0..=0x32FE
-            | 0x3300..=0x3357
-            | 0xFF66..=0xFF6F
-            | 0xFF71..=0xFF9D
-            | 0x1AFF0..=0x1AFF3
-            | 0x1AFF5..=0x1AFFB
-            | 0x1AFFD..=0x1AFFE
-            | 0x1B000..=0x1B122
-            | 0x1B132
-            | 0x1B150..=0x1B152
-            | 0x1B155
-            | 0x1B164..=0x1B167
-            | 0x1F200
-    )
-}
 
 fn is_cjk(character: char) -> bool {
     is_han(character) || is_hangul(character) || is_kana(character)
@@ -591,17 +502,13 @@ fn fallback_script_for_character(
     if is_arabic(character) {
         return Some(FallbackScript::Arabic);
     }
-    if (0x0590..=0x05FF).contains(&(character as u32)) {
+    if is_hebrew(character) {
         return Some(FallbackScript::Hebrew);
     }
-    if (0x0E00..=0x0E7F).contains(&(character as u32)) {
+    if is_thai(character) {
         return Some(FallbackScript::Thai);
     }
-    let cp = character as u32;
-    if (0x0900..=0x097F).contains(&cp)
-        || (0xA8E0..=0xA8FF).contains(&cp)
-        || (0x1CD0..=0x1CFF).contains(&cp)
-    {
+    if is_devanagari(character) {
         return Some(FallbackScript::Devanagari);
     }
     if is_hangul(character) {
@@ -651,14 +558,9 @@ fn node_fallback_scripts(manager: &WebFontManager, node: &SceneNode) -> Vec<Fall
         let needed = chars.iter().any(|(character, at)| {
             let in_script = match script {
                 FallbackScript::Arabic => is_arabic(*character),
-                FallbackScript::Hebrew => (0x0590..=0x05FF).contains(&(*character as u32)),
-                FallbackScript::Thai => (0x0E00..=0x0E7F).contains(&(*character as u32)),
-                FallbackScript::Devanagari => {
-                    let cp = *character as u32;
-                    (0x0900..=0x097F).contains(&cp)
-                        || (0xA8E0..=0xA8FF).contains(&cp)
-                        || (0x1CD0..=0x1CFF).contains(&cp)
-                }
+                FallbackScript::Hebrew => is_hebrew(*character),
+                FallbackScript::Thai => is_thai(*character),
+                FallbackScript::Devanagari => is_devanagari(*character),
                 _ => false,
             };
             if !in_script {

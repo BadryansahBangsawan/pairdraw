@@ -17,6 +17,7 @@ mod measure;
 mod outline;
 mod paragraph;
 mod prepare;
+mod scripts;
 mod traditional_han;
 mod variation;
 mod web;

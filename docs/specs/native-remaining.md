@@ -87,9 +87,7 @@ headers and decodes on demand (`packages/fig/src/document/read.ts`); `rust/site-
 An installed 0.22.5 reads `releases/latest/download/latest.json` and replaces itself. So 1.0.0 reaches people without
 their choosing a new app, and nothing of theirs may be lost.
 
-- [ ] **The owner's decision, not made yet.** ADR-015 starts the native app with empty settings and drafts; it was
-      written for a move by hand. Offered: (1) take over settings, recent files, drafts and recovery copies,
-      recommended; (2) settings and recent files only; (3) start empty. Ask before building, then amend ADR-015.
+- [ ] Settings, recent files, drafts and recovery copies move over (ADR-077, the owner's choice of 2026-12-28).
 - [ ] On macOS both are readable. Settings: `localstorage.sqlite3` below `~/Library/WebKit/engineer.badry.pairdraw`, table
       `ItemTable`, UTF-16 values under the same keys as `rust/desktop/src/storage.rs`. Drafts: `IndexedDB.sqlite3` beside
       it; the `.fig` and the preview are whole files (`*.blob`, named in `BlobFiles`), name and time are in the
@@ -125,9 +123,10 @@ their choosing a new app, and nothing of theirs may be lost.
       of all three systems carry the pre-release.
 - [ ] Recommended for the beta: keep its own name and data, so that it can stand beside 0.22.5. Then settle what happens
       to that data when 1.0.0 replaces it.
-      The beta is built with its own name and data. What happens to that data at 1.0.0 is a question for the owner.
+      The beta is built with its own name and data. **Decided:** 1.0.0 offers to import that data (ADR-077).
 - [ ] The npm package `@pairdraw/mcp` 0.22.5 offers 177 tools under old names, the native app 40.
-      Waits for the owner: ADR-033 ships the native `pairdraw-mcp` inside the app and retires the npm package.
+      **Decided:** the server is inside the app and the npm package retires (ADR-033 stands). No native package holds
+      `pairdraw-mcp` yet, though the switch in Settings, AI assistants starts it.
 
 ### 6. Known gaps
 
@@ -145,16 +144,21 @@ Some may be closed on `native/linux-windows` already; check before you start.
 - [x] CLI: `tokens --import` and `--project`, "Unported" answers of `/rpc`, and help that still lists `eval`, `agent` and
       `models`.
       **Proof:** `rust/app/tests/{tokens,help}.rs`; `rust/shared/core-rpc` answers the read commands as the web app does,
-      1,919 of 1,919. Three commands answer `{}` there as in the web app; changing that is a question for the owner.
+      1,919 of 1,919. Three commands answer `{}` there as in the web app.
+- [ ] `/rpc` gives real answers to `font-status`, `query` and `tokens` (the owner's choice of 2026-12-28).
 - [x] The export card calls every top layer a frame.
       **Proof:** it counts layers where not every file is a frame; `tests/side_panels.rs`.
 - [ ] `SKILL.md` and `scene-graph.md` against the code.
-      `scene-graph.md` is right. `SKILL.md` is rewritten, not merged: the recorded answers of `read_skill` hold its old text,
-      and a recording is renewed only with the owner's yes.
+      `scene-graph.md` is right. `SKILL.md` is rewritten, not merged. **Decided:** the recorded answers of `read_skill` may be
+      renewed for its text, and no other recording.
 - [x] Caches without a limit.
       **Proof:** the renderer's caches have the web app's limits, decoded images 512 MB (`renderer/src/cache.rs`).
 - [x] A connector whose box and bends stay the same is not saved.
       **Proof:** `rust/desktop/tests/save_parts.rs` finds the route of every connector in the saved file.
+- [ ] The known differences are repaired where the native app is wrong (the owner's choice of 2026-12-28): 8 of
+      `design-jsx-graph-rs`, 2 of `core-design-tokens-css-rs`, and the pictures of `circle-text.fig` over MCP.
+- [ ] The memory of a large document: `nuxtui.fig` peaks 14 % above the web app. **Decided:** the way records and layers
+      are held may be rewritten now, before 1.0.0.
 - [ ] `text-7.2`: one text layer of the audit differs by at most 34 levels. Its file is not in the repository, so it
       cannot be looked at from here.
 - [x] A draw.io label with half a character (`surro.drawio`) sat 3 pixels too high.
@@ -207,13 +211,15 @@ Some may be closed on `native/linux-windows` already; check before you start.
 
 ## The owner decides
 
-- What moves over from 0.22.5 (part 4).
-- The known differences: 8 of `design-jsx-graph-rs`, 2 of `core-design-tokens-css-rs`, and the Mac's `rand_5` and
-  `rand_10`. Accepting them was recommended; it is not granted.
 - Which shortcut did not work when they tried the app. They reported one without naming it.
-- Whether panning and zooming may stay sharp at every step. The web app shows a stretched, blurred picture until the hand
-  rests, which is faster in 10,000 layers without a graphics card (`native-linux-windows.md`).
-- Whether saving may keep its deliberate difference from the web app (`rust/DECISIONS.md`).
+- A key for distributing vertically off macOS.
+
+Decided on 2026-12-28, besides what the parts above say:
+
+- Panning and zooming stay sharp at every step, although a stretched picture is faster in 10,000 layers without a
+  graphics card.
+- Opening draw.io and Mermaid files by a double-click, and `pairdraw://` links, may be missing from the packages.
+- Saving keeps its deliberate difference from the web app: a connector's route is saved whole (ADR-071).
 
 ## Only a person can check
 

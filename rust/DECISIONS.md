@@ -150,7 +150,7 @@ ADR that supersedes the old one; old ADRs stay. Evidence lives in `rust/research
 
 ## ADR-015: No migration of the TS app's recovery copies, drafts and settings
 
-- Status: Accepted, 2026-12-09
+- Status: Superseded by ADR-077, 2026-12-28 (first accepted 2026-12-09)
 - Decision: the Rust app starts with empty recovery, drafts and settings. Before switching, the
   owner saves every open document. Credentials in the system keychain keep their service and
   account names, so they carry over (one keychain prompt per item is expected on macOS because
@@ -1219,3 +1219,15 @@ ADR that supersedes the old one; old ADRs stay. Evidence lives in `rust/research
   255 where an image is enlarged or made smaller. With Mesa's Vulkan on the processor the picture stays the same to
   the bit, a full-window image takes 10 ms instead of 18, and the driver keeps 25 MB less of compiled shaders.
   `rust/desktop/tests/drawing.rs` compares the ways where a driver draws on the processor, on Linux and Windows. A new version of Slint may ask for another femtovg: then copy that version and apply the change again.
+
+## ADR-077: 1.0.0 takes over the settings, recent files, drafts and recovery copies of 0.22.5
+
+- Status: Accepted, 2026-12-28 (decided by the owner; supersedes ADR-015)
+- Context: an installed 0.22.5 updates itself to 1.0.0. People do not choose a new app, so nothing of theirs may be lost.
+  The web-based app keeps this data in its webview's storage: WebKit on macOS and Linux, WebView2 on Windows.
+- Decision: the first start of 1.0.0 reads that storage and brings settings, recent files, drafts and recovery copies
+  into the native app's own files. The old data is only read, never changed or deleted. A takeover that fails does not
+  stop the app, tells the person, and can run again. The data of the beta, which has a folder of its own, is offered
+  for import instead of taken over silently.
+- Consequences: the app reads two storage formats without a specification, WebKit's and Chromium's, and is tested
+  against data a real 0.22.5 wrote on each system.

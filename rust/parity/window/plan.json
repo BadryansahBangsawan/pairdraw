@@ -1,1 +1,32 @@
-{ "linux": [], "windows": [], "macos": [] }
+{
+  "from": 52220857145,
+  "linux": [
+    {
+      "name": "two-hours",
+      "run": "stable.py --only hours --minutes 120",
+      "minutes": 170,
+      "files": true
+    }
+  ],
+  "windows": [
+    {
+      "name": "frames",
+      "run": "measure.py --only frames",
+      "minutes": 120,
+      "files": true
+    },
+    {
+      "name": "start",
+      "run": "measure.py --only start",
+      "minutes": 40,
+      "files": true
+    },
+    {
+      "name": "two-hours",
+      "run": "stable.py --only hours --minutes 120",
+      "minutes": 170,
+      "files": true
+    }
+  ],
+  "macos": []
+}

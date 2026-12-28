@@ -399,12 +399,24 @@ The package of `dbd7e2d7`, same runner type as in the baseline, drawn by WARP on
 `nuxtui.fig` opened in 64.4 s with 6,654 MB at its peak, once, with `cc32f53f` ([run 52192022754](https://github.com/badryansahbangsawan/pairdraw/actions/runs/52192022754)). The web app was not measured on Windows. The times of pictures from this run are left out: the driver
 was behind, so they say when the app handed a picture over and not when it was drawn.
 
-**Not good enough: Windows without a graphics card.** Measured with `cc32f53f`, where the app waits for the driver
-([run 52192022754](https://github.com/badryansahbangsawan/pairdraw/actions/runs/52192022754)), WARP takes 0.9 to 1.1 s
+**Windows without a graphics card.** This is about virtual machines and remote desktops; a Windows computer with a
+graphics card was not measured. With `cc32f53f`, where the app waits for the driver
+([run 52192022754](https://github.com/badryansahbangsawan/pairdraw/actions/runs/52192022754)), WARP took 0.9 to 1.1 s
 for each picture of the window, in a document of 100 layers as in one of 10,000. The "34 pictures a second" in the
 message of `f3095bbc` were pictures handed over, not drawn. Mesa on the processor draws the same window in 30 to 60 ms.
-This is about virtual machines and remote desktops; a Windows computer with a graphics card was not measured. The cause
-is being looked for: WARP's threads spend their time in the shader of the window, a third of it in looking up samplers.
+
+The cause is the one large shader that femtovg draws the interface with: WARP works through all of it at every pixel and
+looks a sampler up anew each time. Now each kind of draw has a small shader there (ADR-076). One thing at a time,
+1600 x 1000 pixels, median of eight ([run 52215259567](https://github.com/badryansahbangsawan/pairdraw/actions/runs/52215259567)):
+
+| ms                                | One shader | One for each kind |
+| --------------------------------- | ---------- | ----------------- |
+| a plain fill                      | 754        | 14                |
+| a gradient                        | 765        | 24                |
+| an image                          | 716        | 36                |
+| an image, turned and enlarged     | 722        | 58                |
+| an image drawn a third as large   | 736        | 92                |
+| 500 small round boxes             | 753        | 150               |
 
 ### macOS
 

@@ -519,6 +519,19 @@ Median of five.
 | resize        | 16.7 / 21.3 | 49.6 / 97.1, longest 837 |
 | typing        | 25 / 40     | 34 / 426, longest 1,108  |
 
+The last measurement of files, the package of `7ae45145` on the same kind of runner
+([run 52320398772](https://github.com/badryansahbangsawan/pairdraw/actions/runs/52320398772)). Median / worst of five.
+The web app was not measured there.
+
+| File         | First page visible, ms | Own memory, MB | Saved, ms     | PNG, ms   | SVG, ms   | PDF, ms       |
+| ------------ | ---------------------- | -------------- | ------------- | --------- | --------- | ------------- |
+| none (start) | 1,016 / 9,549          | 89 / 90        | —             | —         | —         | —             |
+| small        | 1,636 / 1,940          | 193 / 204      | 143 / 237     | 94 / 110  | 76 / 80   | 486 / 608     |
+| gold-preview | 2,795 / 4,578          | 235 / 265      | 359 / 442     | 422 / 449 | 97 / 106  | 736 / 886     |
+| material3    | 3,951 / 4,975          | 740 / 797      | 3,679 / 4,446 | 340 / 433 | 189 / 194 | 4,837 / 5,253 |
+
+The worst start is the first one on a fresh machine.
+
 ### Found and repaired
 
 One commit each, most with a test that failed before. The code is shared, so macOS gets them too unless a system is named.

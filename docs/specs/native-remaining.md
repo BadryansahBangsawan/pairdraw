@@ -166,7 +166,10 @@ Some may be closed on `native/linux-windows` already; check before you start.
       **Proof:** `rust/shared/core-font-host/src/scripts.rs` holds the ranges of Unicode 17.
 - [x] The handles of text on a path, which used the box of the layer.
       **Proof:** `rust/shared/scene-graph/src/text_path.rs`; `canvas-input-rs` 699 of 699.
-- [ ] The gates of the sister crates of everything changed since 2026-12-24.
+- [x] The gates of the sister crates of everything changed since 2026-12-24.
+      **Proof:** `7ae45145`: every shared crate passes on the three systems ([52303192652](https://github.com/badryansahbangsawan/pairdraw/actions/runs/52303192652)); every recorded
+      comparison is replayed on macOS ([52303192754](https://github.com/badryansahbangsawan/pairdraw/actions/runs/52303192754)), and only the known differences are left: 8 of
+      `design-jsx-graph-rs` and 2 of `core-design-tokens-css-rs`, which the owner decides on.
 - [x] The branch `docs/cloud-sisa` compared with what landed, before it is dropped.
       **Proof:** compared file by file; nothing of it is missing here.
 - [x] The web-based app's other open branches are not part of this; leave them.

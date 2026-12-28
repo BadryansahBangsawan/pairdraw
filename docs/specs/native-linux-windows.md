@@ -319,63 +319,67 @@ layers on Linux the app was still busy after 60 seconds.
 
 ### After the repairs, beside the web app 0.22.5
 
-Linux: the package of commit `dbd7e2d7` and the web app 0.22.5 in Chrome, one after the other on the same GitHub runner,
-Ubuntu 24.04, 4 processors, 16 GB, both drawn by Mesa on the processor
-([run 52173993112](https://github.com/badryansahbangsawan/pairdraw/actions/runs/52173993112)). Median / worst of five,
-`nuxtui.fig` once. Both keep the driver's compiled shaders from one start to the next, as on a person's computer; the
-worst start of the native app is the first one, without them. "Own" memory of the web app is its page and its graphics
-process.
+Linux: the package of commit `cc32f53f` and the web app 0.22.5 in Chrome, one after the other on the same GitHub runner,
+Ubuntu 24.04, Intel Xeon 6975P-C, 4 processors, 16 GB, both drawn by Mesa on the processor
+([run 52192022754](https://github.com/badryansahbangsawan/pairdraw/actions/runs/52192022754)). Median / worst of five, `nuxtui.fig` once. Both keep the driver's compiled shaders
+from one start to the next, as on a person's computer; the worst start of the native app is the first one, without them.
+"Own" memory of the web app is its page and its graphics process.
 
 | Median / worst                       | Native        | Web app 0.22.5 |
 | ------------------------------------ | ------------- | -------------- |
-| start: usable, ms                    | 1,072 / 6,579 | 1,917 / 3,179  |
-| idle: memory of its own, MB          | 515 / 519     | 334 / 337      |
-| small: first page visible, ms        | 1,132 / 2,704 | 2,723 / 3,479  |
-| small: memory of its own, MB         | 532 / 556     | 621 / 623      |
-| small: saved, ms                     | 51 / 56       | 101 / 140      |
-| small: first layer as PNG, ms        | 106 / 131     | 94 / 102       |
-| small: first layer as SVG, ms        | 172 / 670     | 39 / 73        |
-| small: first layer as PDF, ms        | 477 / 532     | 156 / 180      |
-| gold-preview: first page visible, ms | 2,568 / 3,767 | 4,454 / 7,317  |
-| gold-preview: memory of its own, MB  | 632 / 636     | 854 / 856      |
-| gold-preview: saved, ms              | 260 / 285     | 474 / 503      |
-| gold-preview: first layer as PNG, ms | 387 / 389     | 1,750 / 1,804  |
-| gold-preview: first layer as SVG, ms | 207 / 212     | 157 / 171      |
-| gold-preview: first layer as PDF, ms | 793 / 824     | 919 / 927      |
-| material3: first page visible, ms    | 3,974 / 4,364 | 7,087 / 7,725  |
-| material3: memory of its own, MB     | 1,334 / 1,350 | 1,158 / 1,164  |
-| material3: saved, ms                 | 3,111 / 3,490 | 3,713 / 3,985  |
-| material3: first layer as PNG, ms    | 336 / 341     | 6,876 / 6,952  |
-| material3: first layer as SVG, ms    | 293 / 353     | 392 / 493      |
-| material3: first layer as PDF, ms    | 4,456 / 4,510 | 7,541 / 7,689  |
-| nuxtui: first page visible, ms       | 76,979        | 46,394         |
-| nuxtui: most memory in use, MB       | 7,036         | 4,790          |
+| start: usable, ms                    | 910 / 4,184   | 1,717 / 2,197  |
+| idle: memory of its own, MB          | 515 / 516     | 332 / 335      |
+| small: first page visible, ms        | 952 / 2,232   | 2,396 / 4,104  |
+| small: memory of its own, MB         | 602 / 608     | 618 / 622      |
+| small: saved, ms                     | 46 / 46       | 102 / 114      |
+| small: first layer as PNG, ms        | 93 / 95       | 97 / 109       |
+| small: first layer as SVG, ms        | 155 / 582     | 26 / 46        |
+| small: first layer as PDF, ms        | 427 / 441     | 112 / 168      |
+| gold-preview: first page visible, ms | 1,929 / 2,894 | 3,807 / 6,093  |
+| gold-preview: memory of its own, MB  | 678 / 699     | 848 / 854      |
+| gold-preview: saved, ms              | 203 / 214     | 428 / 449      |
+| gold-preview: first layer as PNG, ms | 338 / 381     | 1,710 / 1,731  |
+| gold-preview: first layer as SVG, ms | 187 / 190     | 142 / 155      |
+| gold-preview: first layer as PDF, ms | 715 / 716     | 818 / 908      |
+| material3: first page visible, ms    | 3,435 / 3,664 | 6,190 / 6,974  |
+| material3: memory of its own, MB     | 1,350 / 1,372 | 1,164 / 1,168  |
+| material3: saved, ms                 | 2,371 / 2,410 | 3,128 / 3,208  |
+| material3: first layer as PNG, ms    | 308 / 317     | 6,539 / 6,622  |
+| material3: first layer as SVG, ms    | 258 / 263     | 321 / 351      |
+| material3: first layer as PDF, ms    | 4,211 / 4,231 | 6,422 / 6,451  |
+| nuxtui: first page visible, ms       | 62,272        | 40,990         |
+| nuxtui: most memory in use, MB       | 7,141         | 4,790          |
 
-**Not reached:** `nuxtui.fig` (86 MB, 315,274 records) still opens slower than in the web app and takes more memory. A
-later commit converts records on several threads, which took 103 s down to 94 s on the machine it was written on. What
-is left is spread evenly over the layers' values, which are held as JSON. The first exports of a small file and the
-memory of an idle window are also larger than in the web app on Linux.
+**Not reached:** `nuxtui.fig` (86 MB, 315,274 records) opens 1.5 times slower than in the web app and takes 7.1 GB
+instead of 4.8 GB. On `dbd7e2d7`, before records were converted on several threads, it was 1.7 times
+([run 52173993112](https://github.com/badryansahbangsawan/pairdraw/actions/runs/52173993112)). What is left is spread evenly over the layers' values, which are held as JSON. The
+memory of an idle window and the first SVG and PDF of a small file are also larger and slower on Linux.
 
-Pictures on the same runner type, packages of `d1a6e26b`
-([run 52156452085](https://github.com/badryansahbangsawan/pairdraw/actions/runs/52156452085)): p50 / p95 / longest in ms.
+The time between pictures, twice, on the two processors GitHub happened to give: `d1a6e26b` on a Xeon 6975P-C
+([run 52156452085](https://github.com/badryansahbangsawan/pairdraw/actions/runs/52156452085)) and `cc32f53f` on the older Xeon 8370C ([run 52192022754](https://github.com/badryansahbangsawan/pairdraw/actions/runs/52192022754)).
 
-|                       | Native           | Web app 0.22.5   |
-| --------------------- | ---------------- | ---------------- |
-| 100 layers, pan       | 18.6 / 20.9 / 24 | 33 / 33 / 50     |
-| 100 layers, zoom      | 19 / 35 / 97     | 17 / 50 / 50     |
-| 100 layers, drag      | 25 / 28 / 63     | 17 / 33 / 66     |
-| 100 layers, resize    | 42 / 44 / 52     | 17 / 33 / 33     |
-| 100 layers, typing    | 22 / 24 / 26     | 34 / 42 / 46     |
-| 1,000 layers, pan     | 19.5 / 23.5 / 26 | 33 / 33 / 67     |
-| 1,000 layers, zoom    | 19.9 / 35.7 / 60 | 16.7 / 48 / 50   |
-| 1,000 layers, drag    | 27.5 / 29.8 / 59 | 50 / 67 / 96     |
-| 1,000 layers, resize  | 44 / 47 / 98     | 50 / 67 / 83     |
-| 1,000 layers, typing  | 22.8 / 24 / 28   | 62 / 72 / 208    |
-| 10,000 layers, pan    | 31.5 / 45 / 61   | 33 / 83 / 367    |
-| 10,000 layers, zoom   | 22.6 / 86 / 101  | 16.7 / 117 / 133 |
-| 10,000 layers, drag   | 51 / 55 / 92     | 383 / 417 / 417  |
-| 10,000 layers, resize | 76 / 83 / 552    | 383 / 433 / 433  |
-| 10,000 layers, typing | 26.5 / 31 / 461  | 257 / 491 / 533  |
+| p50 / p95 / longest, ms | Native, 6975P    | Web, 6975P       | Native, 8370C   | Web, 8370C      |
+| ----------------------- | ---------------- | ---------------- | --------------- | --------------- |
+| 100 layers, pan         | 18.6 / 20.9 / 24 | 33 / 33 / 50     | 28 / 30 / 34    | 33 / 50 / 62    |
+| 100 layers, zoom        | 19 / 35 / 97     | 17 / 50 / 50     | 27 / 31 / 41    | 17 / 33 / 50    |
+| 100 layers, drag        | 25 / 28 / 63     | 17 / 33 / 66     | 37 / 40 / 48    | 17 / 33 / 84    |
+| 100 layers, resize      | 42 / 44 / 52     | 17 / 33 / 33     | 59 / 65 / 72    | 17 / 33 / 33    |
+| 100 layers, typing      | 22 / 24 / 26     | 34 / 42 / 46     | 30 / 33 / 38    | 41 / 49 / 74    |
+| 1,000 layers, pan       | 19.5 / 23.5 / 26 | 33 / 33 / 67     | 29 / 34 / 36    | 33 / 50 / 83    |
+| 1,000 layers, zoom      | 19.9 / 35.7 / 60 | 16.7 / 48 / 50   | 28 / 38 / 44    | 17 / 33 / 67    |
+| 1,000 layers, drag      | 27.5 / 29.8 / 59 | 50 / 67 / 96     | 40 / 43 / 47    | 83 / 117 / 149  |
+| 1,000 layers, resize    | 44 / 47 / 98     | 50 / 67 / 83     | 62 / 67 / 131   | 67 / 100 / 100  |
+| 1,000 layers, typing    | 22.8 / 24 / 28   | 62 / 72 / 208    | 31 / 35 / 87    | 80 / 96 / 271   |
+| 10,000 layers, pan      | 31.5 / 45 / 61   | 33 / 83 / 367    | 47 / 77 / 83    | 33 / 50 / 500   |
+| 10,000 layers, zoom     | 22.6 / 86 / 101  | 16.7 / 117 / 133 | 38 / 100 / 123  | 33 / 50 / 183   |
+| 10,000 layers, drag     | 51 / 55 / 92     | 383 / 417 / 417  | 69 / 74 / 77    | 567 / 690 / 690 |
+| 10,000 layers, resize   | 76 / 83 / 552    | 383 / 433 / 433  | 103 / 110 / 710 | 550 / 600 / 600 |
+| 10,000 layers, typing   | 26.5 / 31 / 461  | 257 / 491 / 533  | 35 / 85 / 686   | 464 / 875 / 936 |
+
+**Not reached on the slower processor:** panning and zooming in 10,000 layers. On the 6975P panning is as fast as in the
+web app, on the 8370C it is not. Zooming, dragging and resizing in a small document are behind the web app on both: each
+picture of the whole window costs the processor more here. Neither has a graphics card; what a Mac's own graphics driver
+does is below. Dragging, resizing and typing in 10,000 layers are 5 to 13 times faster than in the web app on both.
 
 The longest pause while typing in 10,000 layers is the recovery copy, which the web app also writes from the thread of
 the window.
@@ -392,7 +396,7 @@ The package of `dbd7e2d7`, same runner type as in the baseline, drawn by WARP on
 | gold-preview | 6,051 / 6,148          | 452 / 460      | 206 / 208     | 967 / 1,072 | 379 / 588 | 2,479 / 3,490   |
 | material3    | 7,641 / 7,857          | 1,169 / 1,198  | 2,926 / 2,966 | 789 / 809   | 572 / 745 | 14,087 / 15,588 |
 
-`nuxtui.fig` and the web app were not measured on Windows. The times of pictures from this run are left out: the driver
+`nuxtui.fig` opened in 64.4 s with 6,654 MB at its peak, once, with `cc32f53f` ([run 52192022754](https://github.com/badryansahbangsawan/pairdraw/actions/runs/52192022754)). The web app was not measured on Windows. The times of pictures from this run are left out: the driver
 was behind, so they say when the app handed a picture over and not when it was drawn.
 
 ### macOS

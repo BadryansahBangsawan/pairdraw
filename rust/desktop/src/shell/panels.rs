@@ -6,7 +6,7 @@
 
 use crate::shell::language::{fill as fill_slots, native, tr, tr_count};
 use std::cell::RefCell;
-use std::collections::HashSet;
+use std::collections::{HashMap, HashSet};
 
 use core_editor::panel::{
     evaluate_number_expression, panel_number, panel_position, panel_position_change,
@@ -60,6 +60,8 @@ pub struct PanelState {
     /// The selection the tree last saw, so a new one opens its ancestors once.
     seen_selection: Vec<String>,
     signature: Option<Signature>,
+    /// The layers that changed since the rows were last looked at.
+    row_changes: RowChanges,
     /// What the colour picker edits (`paint::Target`): `fill:<i>`, `stroke:<i>`, `page`, …
     pub(super) picker: Option<String>,
     /// The open select menu: its field and the value of each option.
@@ -84,6 +86,32 @@ pub struct PanelState {
     pub(super) preset_open_cats: HashSet<String>,
     /// Active 3x3 anchor index in `ScaleSection` (0..=8).
     pub(super) scale_anchor: i32,
+}
+
+/// Which layers changed since the last look, and `content_changes` at that look.
+struct RowChanges {
+    layers: crate::stale::Stale,
+    content: u64,
+}
+
+impl Default for RowChanges {
+    fn default() -> Self {
+        Self {
+            layers: crate::stale::Stale::watch(),
+            content: crate::stale::content_changes(),
+        }
+    }
+}
+
+impl RowChanges {
+    /// The layers that changed since the last look when they only moved, or got another size or paint: the rows are the
+    /// same but for their glyphs. `None` when more than that may have changed.
+    fn looks(&mut self) -> Option<HashSet<JsString>> {
+        let layers = self.layers.apply(&mut []);
+        let content = crate::stale::content_changes();
+        let before = std::mem::replace(&mut self.content, content);
+        layers.filter(|_| before == content)
+    }
 }
 
 /// What the panels show depends on; a refresh with the same one changes nothing.
@@ -688,6 +716,33 @@ pub(super) fn sync_rows<T: Clone + PartialEq + 'static>(
     set(ModelRc::new(ListRows::from(rows)));
 }
 
+/// Draws the glyphs of `changed` layers anew in the rows they have.
+fn show_glyphs(
+    panels: &Panels<'_>,
+    graph: &scene_graph::scene::Graph,
+    rows: &[String],
+    changed: &HashSet<JsString>,
+) {
+    use slint::Model as _;
+    let changed: HashMap<String, &JsString> = changed.iter().map(|id| (id.spelled(), id)).collect();
+    if changed.is_empty() {
+        return;
+    }
+    let layers = panels.get_layers();
+    for (index, id) in rows.iter().enumerate() {
+        let Some(node) = changed.get(id).and_then(|id| graph.node(id)) else {
+            continue;
+        };
+        let Some(row) = layers.row_data(index) else {
+            continue;
+        };
+        let icon = layer_icons::row_icon(node);
+        if row.icon != icon {
+            layers.set_row_data(index, LayerRowData { icon, ..row });
+        }
+    }
+}
+
 fn page_color_key(app: &App) -> [u64; 4] {
     let color = app.page_color();
     [color.r, color.g, color.b, color.a].map(f64::to_bits)
@@ -775,10 +830,58 @@ impl Shell {
             let choices = super::variables::variable_mode_choices(&app);
             panels.set_has_mode_choices(!choices.is_empty());
         }
+        // A drag tells its moves without an undo step: the list of ten thousand layers stays, and only the glyph of a
+        // layer that changed is looked at.
+        let same_rows = !force
+            && state.reveal.is_none()
+            && state.signature.as_ref().is_some_and(|before| {
+                let geometry = signature.geometry.clone();
+                Signature {
+                    geometry,
+                    ..before.clone()
+                } == signature
+            });
+        let looks = state.row_changes.looks().filter(|_| same_rows);
         state.signature = Some(Signature {
             expanded: state.expanded.len(),
             ..signature
         });
+        if let Some(changed) = looks {
+            show_glyphs(&panels, graph, &state.rows, &changed);
+        } else {
+            self.show_lists(&panels, &app, &mut state, selection_changed);
+        }
+
+        state.properties_old = !self.properties_shown();
+        if !state.properties_old {
+            fill_design(&panels, &app, &mut state);
+        }
+        drop(app);
+        drop(state);
+        self.follow_empty_page();
+        self.refresh_styles();
+        self.refresh_paint();
+        self.refresh_u4();
+        self.refresh_u7();
+        self.refresh_u9();
+        self.refresh_u9p2();
+        self.refresh_ui5();
+        self.refresh_icons();
+        self.refresh_fonts();
+        self.refresh_boards();
+        self.refresh_props();
+        self.refresh_selection_bar();
+    }
+
+    /// The pages and the layers of the shown page.
+    fn show_lists(
+        &self,
+        panels: &Panels<'_>,
+        app: &App,
+        state: &mut PanelState,
+        selection_changed: bool,
+    ) {
+        let graph = app.document.graph();
         panels.set_view(SharedString::from(state.view.as_str()));
 
         // Pages (`PagesPanel.vue`).
@@ -898,7 +1001,7 @@ impl Shell {
         }
         if let Some(page) = graph.node(&app.page_id) {
             let asked = Asked {
-                state: &state,
+                state,
                 selected: &selected,
                 found: found.as_ref(),
                 lock: [tr("menu", "lock", "Lock"), tr("menu", "unlock", "Unlock")],
@@ -920,27 +1023,7 @@ impl Shell {
         }
         let deepest = rows.iter().map(|row| row.level).max().unwrap_or(1);
         sync_rows(panels.get_layers(), rows, |m| panels.set_layers(m));
-        layer_tree::show_rows(&panels, &mut state, deepest);
-
-        state.properties_old = !self.properties_shown();
-        if !state.properties_old {
-            fill_design(&panels, &app, &mut state);
-        }
-        drop(app);
-        drop(state);
-        self.follow_empty_page();
-        self.refresh_styles();
-        self.refresh_paint();
-        self.refresh_u4();
-        self.refresh_u7();
-        self.refresh_u9();
-        self.refresh_u9p2();
-        self.refresh_ui5();
-        self.refresh_icons();
-        self.refresh_fonts();
-        self.refresh_boards();
-        self.refresh_props();
-        self.refresh_selection_bar();
+        layer_tree::show_rows(panels, state, deepest);
     }
 
     /// The properties came on the screen, also because the window grew: they are filled when something

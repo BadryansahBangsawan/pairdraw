@@ -379,6 +379,9 @@ jobs:
               dbus-run-session -- "$CARGO_TARGET_DIR/release/pairdraw-desktop" --size 1100x700 \
               "$RUNNER_TEMP/check/$canvas/gold-preview.fig" 2>&1 | cat
           done
+          echo "== Home"
+          PAIRDRAW_DESKTOP_CHECK="$RUNNER_TEMP/check" \
+            dbus-run-session -- "$CARGO_TARGET_DIR/release/pairdraw-desktop" --size 1100x700 2>&1 | cat
         timeout-minutes: 90
 
       - name: Flows

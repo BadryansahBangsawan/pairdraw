@@ -139,8 +139,6 @@ pub struct App {
     typed: Option<(JsString, Vec<u16>)>,
     /// The canvas pointer input (tools, drags, text typing).
     pub input: shell::canvas_input::Input,
-    /// Counts overlay frames: the frame label cache rebuilds each frame (`sceneVersion`).
-    frame: std::cell::Cell<i64>,
     /// An input method's composition in progress (`CompositionDraft`,
     /// `canvas/text-edit/editing.ts:174`).
     ime: Option<ImeDraft>,
@@ -470,7 +468,6 @@ impl App {
             name: None,
             typed: None,
             input: shell::canvas_input::Input::default(),
-            frame: std::cell::Cell::new(0),
             ime: None,
             recent_pages: Vec::new(),
             prepared_pages: HashSet::new(),
@@ -811,7 +808,6 @@ impl App {
             ..ScreenOverlays::default()
         };
         self.input_overlays(&mut overlays);
-        self.frame.set(self.frame.get() + 1);
         ScreenState {
             page_id: self.page_id.clone(),
             width: width as usize,
@@ -829,7 +825,8 @@ impl App {
             selection_theme: render::selection_theme(),
             playing: self.playing(),
             selected_ids: self.editor.state.selected_ids.iter().cloned().collect(),
-            scene_version: self.frame.get(),
+            // What the names over the frames are found by: a layer's place, size and paint do not count.
+            scene_version: stale::content_changes().cast_signed(),
             overlays,
         }
     }

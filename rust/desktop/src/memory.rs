@@ -22,6 +22,11 @@ pub fn picture_drawn() {
     PICTURES.fetch_add(1, Ordering::Relaxed);
 }
 
+/// How many pictures the windows showed so far.
+pub fn pictures() -> usize {
+    PICTURES.load(Ordering::Relaxed)
+}
+
 #[derive(Default)]
 pub struct Rest {
     pictures: usize,
@@ -48,7 +53,7 @@ impl Rest {
 
     /// Looks now and then whether the app rests, and gives back what is free then.
     pub fn look(&mut self) {
-        if self.begins(PICTURES.load(Ordering::Relaxed), Instant::now()) {
+        if self.begins(pictures(), Instant::now()) {
             mi_collect(true);
         }
     }

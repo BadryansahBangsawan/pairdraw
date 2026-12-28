@@ -101,7 +101,7 @@ component LayerRow inherits DragRow {
         icon-size: 12px;
         tab-stop: false;
         visible: !root.layer.editing;
-        opacity: root.layer.locked || root.near ? 1 : 0;
+        unseen: !root.layer.locked && !root.near;
         label: root.layer.lock-label;
         icon: root.layer.locked ? @image-url("icons/lock.svg") : @image-url("icons/lock-open.svg");
         clicked => { Panels.layer-toggle-lock(root.layer.id); }
@@ -113,7 +113,7 @@ component LayerRow inherits DragRow {
         icon-size: 12px;
         tab-stop: false;
         visible: !root.layer.editing && (root.near || !root.layer.visible || !root.layer.locked);
-        opacity: !root.layer.visible || root.near ? 1 : 0;
+        unseen: root.layer.visible && !root.near;
         label: root.layer.hide-label;
         icon: root.layer.visible ? @image-url("icons/eye.svg") : @image-url("icons/eye-off.svg");
         clicked => { Panels.layer-toggle-visible(root.layer.id); }

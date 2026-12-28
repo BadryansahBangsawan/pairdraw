@@ -25,7 +25,7 @@ use scene_graph::scene::icons::{accepts_content, read_icon};
 use scene_graph::types::{JsString, NodeField, NodePatch, SceneNode, Slot, TextDecoration};
 use serde_json::Value;
 use skia_safe::Path;
-use slint::{ComponentHandle as _, ModelRc, SharedString, VecModel};
+use slint::{ComponentHandle as _, SharedString};
 use ui_commands::MenuInputState;
 
 use super::settings::SettingsPage;
@@ -1525,7 +1525,9 @@ pub fn sync_recent_menu(shell: &Shell, model: &MenuModel) {
         .iter()
         .map(|doc| SharedString::from(doc.name()))
         .collect();
-    model.set_recent_files(ModelRc::new(VecModel::from(files)));
+    super::panels::sync_rows(model.get_recent_files(), files, |m| {
+        model.set_recent_files(m)
+    });
     model.set_recent_enabled(!docs.is_empty());
 }
 

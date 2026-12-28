@@ -117,20 +117,23 @@ export component RoundButton inherits Press {
     in property <bool> expandable;
     in property <bool> expanded;
     in property <string> shortcut;
+    /// Nothing of it is drawn, and the pointer still finds it. With `opacity: 0` it would be a picture of its own, made
+    /// again whenever what it could show changes.
+    in property <bool> unseen;
     property <color> ink: root.kind == ButtonKind.bare && root.enabled && !root.on && !root.strong && !root.hovered && !root.expanded
         ? Theme.ink-2 : ButtonLook.ink(root.kind, root.on, root.enabled || root.busy);
     tip: root.shortcut == "" ? root.label : root.label + "  " + root.shortcut;
     width: root.size;
     height: root.size;
     border-radius: root.size / 2;
-    background: !root.enabled && !root.busy ? ButtonLook.off(root.kind)
+    background: root.unseen ? transparent : !root.enabled && !root.busy ? ButtonLook.off(root.kind)
         : ButtonLook.fill(root.kind, root.on, root.hovered || root.expanded);
     accessible-checked: root.on;
     accessible-expandable: root.expandable;
     accessible-expanded: root.expanded;
-    animate background { duration: Motion.press; }
-    if root.busy: Spinner { size: root.icon-size; ink: root.ink; }
-    if !root.busy: Glyph { size: root.icon-size; source: root.icon; ink: root.ink; }
+    animate background { duration: root.unseen ? 0ms : Motion.press; }
+    if root.busy && !root.unseen: Spinner { size: root.icon-size; ink: root.ink; }
+    if !root.busy && !root.unseen: Glyph { size: root.icon-size; source: root.icon; ink: root.ink; }
 }
 
 /// Words that lead somewhere, without a surface: `Show all`.

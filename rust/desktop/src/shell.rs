@@ -1571,10 +1571,13 @@ impl Shell {
                     .unwrap_or_default()
             })
             .collect();
-        model.set_titles(ModelRc::new(VecModel::from(titles)));
-        model.set_enabled(ModelRc::new(VecModel::from(enabled)));
-        model.set_shortcuts(ModelRc::new(VecModel::from(shortcuts)));
-        model.set_typed_keys(ModelRc::new(VecModel::from(typed_keys)));
+        // This runs at each move of the pointer over the canvas: a new list would build the menu bar anew.
+        panels::sync_rows(model.get_titles(), titles, |m| model.set_titles(m));
+        panels::sync_rows(model.get_enabled(), enabled, |m| model.set_enabled(m));
+        panels::sync_rows(model.get_shortcuts(), shortcuts, |m| model.set_shortcuts(m));
+        panels::sync_rows(model.get_typed_keys(), typed_keys, |m| {
+            model.set_typed_keys(m)
+        });
         for entry in self
             .entries
             .iter()

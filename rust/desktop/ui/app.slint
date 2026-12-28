@@ -377,6 +377,8 @@ export component MainWindow inherits MenuWindow {
             Image {
                 width: 100%;
                 height: 100%;
+                // Home covers it.
+                visible: !root.show-home;
                 source: root.canvas;
                 image-fit: fill;
                 accessible-role: none;

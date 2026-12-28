@@ -33,6 +33,7 @@ use std::rc::Rc;
 use std::time::Instant;
 
 use i_slint_backend_testing::ElementQuery;
+use pairdraw_desktop::memory;
 use pairdraw_desktop::render::GpuCanvas;
 use pairdraw_desktop::services::AppStores;
 use pairdraw_desktop::shell::windows::{self, EditorWindow};
@@ -66,8 +67,8 @@ struct Shared {
     idle_draws: Option<usize>,
     /// The draws of the check's drag phase (a press, moves and a release on the canvas).
     drag_draws: Option<usize>,
-    /// The check's burst: the draws before it.
-    burst_from: Option<usize>,
+    /// The check's burst: the draws and the pictures of the window before it.
+    burst_from: Option<(usize, usize)>,
     /// Per drawn frame of the check, in ms: input handling before it, overlay state, page draw,
     /// overlay draw, Skia flush.
     spans: Vec<[f64; 5]>,
@@ -122,15 +123,29 @@ impl Shared {
         }
     }
 
-    /// Draws the canvas into the texture if the app changed since the last draw; no per-frame
-    /// redraw when idle.
+    /// Draws the canvas and asks for a picture of the window that shows it.
     fn redraw(&mut self, ui: &MainWindow) {
+        if self.draw(ui) {
+            ui.window().request_redraw();
+        }
+    }
+
+    /// Draws the canvas into the texture if the app changed since the last draw; no per-frame
+    /// redraw when idle. Returns whether it drew: a picture of the window begun before then lacks it.
+    fn draw(&mut self, ui: &MainWindow) -> bool {
         let dpr = self.dpr;
-        let Some(front) = self.front() else { return };
-        let Some(gpu) = self.gpu.as_mut() else { return };
+        let Some(front) = self.front() else {
+            return false;
+        };
+        if self.gpu.is_none() && self.failed.is_none() {
+            self.resize_gpu(ui);
+        }
+        let Some(gpu) = self.gpu.as_mut() else {
+            return false;
+        };
         let mut app = front.borrow_mut();
         if !app.dirty {
-            return;
+            return false;
         }
         let start = Instant::now();
         let result = if app.visible_pane_count() > 1 {
@@ -179,11 +194,12 @@ impl Shared {
                     self.spans
                         .push([self.input_ms, self.screen_ms, draw, overlays, flush]);
                 }
-                ui.window().request_redraw();
+                true
             }
             Err(error) => {
                 drop(app);
                 self.fail(ui, error);
+                false
             }
         }
     }
@@ -224,7 +240,14 @@ impl Shared {
         self.resize_gpu_at(ui, size);
     }
 
+    /// Makes the texture for a canvas of this size, once a document is in front: Home covers the canvas, and Skia's
+    /// context and the texture are most of what an app that only shows Home would hold for it.
     fn resize_gpu_at(&mut self, ui: &MainWindow, (width, height): (u32, u32)) {
+        if self.front().is_none() {
+            self.gpu = None;
+            ui.set_canvas(slint::Image::default());
+            return;
+        }
         if let (Some(device), Some(queue)) = (self.device.as_ref(), self.queue.as_ref()) {
             let width = width.max(1);
             let height = height.max(1);
@@ -2029,9 +2052,6 @@ fn run_gui(options: &Options) -> Result<(), String> {
         .ok()
         .and_then(|value| value.parse().ok())
         .unwrap_or(120);
-    if check_dir.is_some() && options.file.is_none() {
-        return Err("the window check needs a document".to_owned());
-    }
     // One app at a time: a second start gives its file to the first and ends.
     #[cfg(not(target_os = "macos"))]
     let running = {
@@ -2140,10 +2160,20 @@ fn run_gui(options: &Options) -> Result<(), String> {
                     let _ = slint::quit_event_loop();
                     return;
                 }
+                let Some(front) = state.front() else {
+                    // Without a file the check looks at Home, which covers the canvas.
+                    state.idle_ticks += 1;
+                    if state.idle_ticks == 30 {
+                        state.passed = state.gpu.is_none() && memory::pictures() > 0;
+                        println!("Home holds a canvas: {}", state.gpu.is_some());
+                        println!("CHECK {}", if state.passed { "ok" } else { "FAILED" });
+                        let _ = slint::quit_event_loop();
+                    }
+                    return;
+                };
                 if state.gpu.is_none() {
                     return;
                 }
-                let Some(front) = state.front() else { return };
                 if state.frames == check_frames / 3 && state.resize_from.is_none() {
                     // Resize the window: the texture must be reallocated and redrawn, not
                     // stretched or left blank.
@@ -2193,9 +2223,9 @@ fn run_gui(options: &Options) -> Result<(), String> {
                 }
                 if state.frames >= check_frames && state.idle_draws.is_none() {
                     let draws = state.times.len();
-                    let Some(from) = state.burst_from else {
+                    let Some((from, _)) = state.burst_from else {
                         // Fifty changes in one turn of the event loop are one picture.
-                        state.burst_from = Some(draws);
+                        state.burst_from = Some((draws, memory::pictures()));
                         drop(state);
                         for _ in 0..50 {
                             front.borrow_mut().pan(1.0, 0.5);
@@ -2221,6 +2251,16 @@ fn run_gui(options: &Options) -> Result<(), String> {
                     if state.idle_draws != Some(draws) {
                         println!("CHECK FAILED: an idle tick redrew the canvas");
                         let _ = slint::quit_event_loop();
+                    }
+                    if state.idle_ticks == 5
+                        && let Some((_, from)) = state.burst_from
+                    {
+                        let pictures = memory::pictures() - from;
+                        println!("a burst of 50 changes: {pictures} pictures of the window");
+                        if pictures > 1 {
+                            println!("CHECK FAILED: more than one picture for a burst of changes");
+                            let _ = slint::quit_event_loop();
+                        }
                     }
                     return;
                 }
@@ -2670,13 +2710,14 @@ fn build_gui_window(
                 }
                 if matches!(rendering, slint::RenderingState::AfterRendering) {
                     drawn.set(true);
-                    pairdraw_desktop::memory::picture_drawn();
+                    memory::picture_drawn();
                 }
                 if matches!(rendering, slint::RenderingState::BeforeRendering)
                     && let Some(ui) = ui_weak.upgrade()
                     && let Ok(mut state) = shared.try_borrow_mut()
                 {
-                    state.redraw(&ui);
+                    // The picture that begins shows it.
+                    state.draw(&ui);
                 }
                 let (
                     slint::RenderingState::RenderingSetup,
@@ -2699,20 +2740,9 @@ fn build_gui_window(
                         .borrow_mut()
                         .set_canvas_size(logical_width, logical_height);
                 }
-                match GpuCanvas::new(device.clone(), queue.clone(), physical.0, physical.1) {
-                    Ok(gpu) => match gpu.image() {
-                        Ok(image) => {
-                            state.gpu = Some(gpu);
-                            if let Some(app) = state.front() {
-                                app.borrow_mut().dirty = true;
-                            }
-                            ui.set_canvas(image);
-                            state.redraw(&ui);
-                        }
-                        Err(error) => state.fail(&ui, error),
-                    },
-                    Err(error) => state.fail(&ui, error),
-                }
+                state.gpu = None;
+                state.resize_gpu_at(&ui, physical);
+                state.redraw(&ui);
             })
             .map_err(|error| format!("rendering notifier: {error}"))?;
     }

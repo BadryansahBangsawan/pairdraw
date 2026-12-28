@@ -34,13 +34,20 @@ fn gold_preview() -> Document {
     Document::of(g)
 }
 
-/// The resident memory of this process in MB, as `ps` gives it.
+/// The resident memory of this process in MB, as `ps` gives it, or PowerShell on Windows.
 fn memory() -> f64 {
     let pid = std::process::id().to_string();
-    let out = std::process::Command::new("ps")
-        .args(["-o", "rss=", "-p", &pid])
-        .output()
-        .expect("ps runs");
+    let out = if cfg!(windows) {
+        let asked = format!("(Get-Process -Id {pid}).WorkingSet64 / 1KB");
+        std::process::Command::new("powershell")
+            .args(["-NoProfile", "-Command", &asked])
+            .output()
+    } else {
+        std::process::Command::new("ps")
+            .args(["-o", "rss=", "-p", &pid])
+            .output()
+    }
+    .expect("the system tells");
     let kilobytes: f64 = String::from_utf8_lossy(&out.stdout)
         .trim()
         .parse()

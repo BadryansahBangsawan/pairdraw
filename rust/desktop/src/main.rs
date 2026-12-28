@@ -137,6 +137,9 @@ impl Shared {
         let Some(front) = self.front() else {
             return false;
         };
+        if self.gpu.is_none() && self.failed.is_none() {
+            self.resize_gpu(ui);
+        }
         let Some(gpu) = self.gpu.as_mut() else {
             return false;
         };
@@ -237,7 +240,14 @@ impl Shared {
         self.resize_gpu_at(ui, size);
     }
 
+    /// Makes the texture for a canvas of this size, once a document is in front: Home covers the canvas, and Skia's
+    /// context and the texture are most of what an app that only shows Home would hold for it.
     fn resize_gpu_at(&mut self, ui: &MainWindow, (width, height): (u32, u32)) {
+        if self.front().is_none() {
+            self.gpu = None;
+            ui.set_canvas(slint::Image::default());
+            return;
+        }
         if let (Some(device), Some(queue)) = (self.device.as_ref(), self.queue.as_ref()) {
             let width = width.max(1);
             let height = height.max(1);
@@ -2042,9 +2052,6 @@ fn run_gui(options: &Options) -> Result<(), String> {
         .ok()
         .and_then(|value| value.parse().ok())
         .unwrap_or(120);
-    if check_dir.is_some() && options.file.is_none() {
-        return Err("the window check needs a document".to_owned());
-    }
     // One app at a time: a second start gives its file to the first and ends.
     #[cfg(not(target_os = "macos"))]
     let running = {
@@ -2153,10 +2160,20 @@ fn run_gui(options: &Options) -> Result<(), String> {
                     let _ = slint::quit_event_loop();
                     return;
                 }
+                let Some(front) = state.front() else {
+                    // Without a file the check looks at Home, which covers the canvas.
+                    state.idle_ticks += 1;
+                    if state.idle_ticks == 30 {
+                        state.passed = state.gpu.is_none() && memory::pictures() > 0;
+                        println!("Home holds a canvas: {}", state.gpu.is_some());
+                        println!("CHECK {}", if state.passed { "ok" } else { "FAILED" });
+                        let _ = slint::quit_event_loop();
+                    }
+                    return;
+                };
                 if state.gpu.is_none() {
                     return;
                 }
-                let Some(front) = state.front() else { return };
                 if state.frames == check_frames / 3 && state.resize_from.is_none() {
                     // Resize the window: the texture must be reallocated and redrawn, not
                     // stretched or left blank.
@@ -2723,20 +2740,9 @@ fn build_gui_window(
                         .borrow_mut()
                         .set_canvas_size(logical_width, logical_height);
                 }
-                match GpuCanvas::new(device.clone(), queue.clone(), physical.0, physical.1) {
-                    Ok(gpu) => match gpu.image() {
-                        Ok(image) => {
-                            state.gpu = Some(gpu);
-                            if let Some(app) = state.front() {
-                                app.borrow_mut().dirty = true;
-                            }
-                            ui.set_canvas(image);
-                            state.redraw(&ui);
-                        }
-                        Err(error) => state.fail(&ui, error),
-                    },
-                    Err(error) => state.fail(&ui, error),
-                }
+                state.gpu = None;
+                state.resize_gpu_at(&ui, physical);
+                state.redraw(&ui);
             })
             .map_err(|error| format!("rendering notifier: {error}"))?;
     }

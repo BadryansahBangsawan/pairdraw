@@ -177,6 +177,35 @@ fn ten_thousand_layers_make_only_the_rows_on_the_screen() {
     assert!(rows() < 60);
 }
 
+/// What only shows under the pointer is not drawn before: a hidden part would be a picture of its own, made again
+/// whenever its row changes. The buttons are there all the same.
+fn the_buttons_of_a_row_are_drawn_when_the_pointer_comes() {
+    page_with(&[FRAME, BOX]);
+    move_to(700.0, 500.0);
+    let drawn = |label: &str| {
+        let window = window();
+        let button = ElementHandle::find_by_accessible_label(&*window, label)
+            .filter(|found| found.accessible_role() == Some(AccessibleRole::Button))
+            .find(|found| found.size().width == 22.0)
+            .unwrap_or_else(|| panic!("no button {label:?}"));
+        button
+            .query_descendants()
+            .match_inherits("Glyph")
+            .find_all()
+            .len()
+    };
+    assert_eq!([drawn("Lock"), drawn("Hide")], [0, 0]);
+    let (x, y) = middle(boxes("Box Lock Hide")[0]);
+    move_to(x, y);
+    assert_eq!([drawn("Lock"), drawn("Hide")], [1, 1]);
+    click("Lock");
+    move_to(700.0, 500.0);
+    assert_eq!(drawn("Unlock"), 1, "a locked layer shows it");
+    click("Unlock");
+    move_to(700.0, 500.0);
+    assert_eq!([drawn("Lock"), drawn("Hide")], [0, 0]);
+}
+
 fn the_search_keeps_the_way_to_what_it_finds() {
     let ids = page_with(&[STACK, BOX]);
     {
@@ -672,8 +701,12 @@ fn the_panels_at_the_sides() {
         LocalStorage::memory(),
     )
     .expect("headless");
-    let scenarios: [(&str, fn()); 14] = [
+    let scenarios: [(&str, fn()); 15] = [
         ("tree", ten_thousand_layers_make_only_the_rows_on_the_screen),
+        (
+            "buttons",
+            the_buttons_of_a_row_are_drawn_when_the_pointer_comes,
+        ),
         ("search", the_search_keeps_the_way_to_what_it_finds),
         ("parts", a_part_shows_when_asked_for_or_in_use),
         ("bound", a_part_shows_when_it_follows_a_variable),

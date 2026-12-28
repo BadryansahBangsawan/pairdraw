@@ -1,5 +1,5 @@
 import { execFileSync } from 'node:child_process'
-import { cpSync, existsSync, mkdirSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
+import { cpSync, existsSync, mkdirSync, rmSync, writeFileSync } from 'node:fs'
 // Makes the Chromium profiles the tests read, with the storage code WebView2 has too. Beside each
 // profile lies what the page itself read back (`expected.txt`), which is what the reader must give.
 //
@@ -9,7 +9,8 @@ import { cpSync, existsSync, mkdirSync, readdirSync, rmSync, writeFileSync } fro
 // `killed`   the browser was killed (SIGKILL), so the newest data is in the write-ahead log only
 // `undone`   killed inside a transaction that had already written to the disk, which never happened
 // `large`    (--large) blobs of several megabytes and thousands of records; not in the repository
-// --sqlite   the same with the SQLite store Chromium can use instead of LevelDB
+// --sqlite   the same in the SQLite stores Chromium can use instead of LevelDB, which the reader
+//            does not know: the tests check only that it says so
 //
 // Needs `playwright` with its Chromium.
 import { createRequire } from 'node:module'
@@ -429,10 +430,10 @@ function keep(profile, name, expected) {
   const kept = join(out, name)
   rmSync(kept, { recursive: true, force: true })
   mkdirSync(kept, { recursive: true })
-  for (const folder of ['IndexedDB', 'Local Storage']) {
+  // `LocalStorage` is the SQLite one.
+  for (const folder of ['IndexedDB', 'Local Storage', 'LocalStorage']) {
     const from = join(profile, 'Default', folder)
-    if (!existsSync(from))
-      throw new Error(`no ${folder} in ${readdirSync(join(profile, 'Default'))}`)
+    if (!existsSync(from)) continue
     // The locks and LevelDB's diary say nothing about the data, and the diary names local paths.
     cpSync(from, join(kept, folder), {
       recursive: true,

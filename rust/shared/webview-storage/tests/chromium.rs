@@ -184,6 +184,36 @@ fn an_origin_cannot_name_a_folder_elsewhere() {
     }
 }
 
+/// Chromium can keep the data in SQLite instead, which must not look like a profile without data.
+#[test]
+fn the_sqlite_stores_are_named() {
+    let copy = Copy::of("closed", "sqlite");
+    fs::write(copy.0.join("LocalStorage"), "SQLite format 3").unwrap();
+    let error = local_storage(Engine::Chromium, &copy.0, ORIGIN).unwrap_err();
+    assert!(error.0.contains("SQLite"), "{error}");
+
+    let read = || {
+        records(
+            Engine::Chromium,
+            &copy.0,
+            ORIGIN,
+            "pairdraw-recovery",
+            "meta",
+        )
+    };
+    let folder = copy.0.join("IndexedDB/http_tauri.localhost_0");
+    fs::create_dir(&folder).unwrap();
+    fs::write(
+        folder.join("CVNDPPOBH3ME7IDZN2YFET6Z5HHGCQWDANCFSBMJDJPPG4UMGIWQ"),
+        "",
+    )
+    .unwrap();
+    // LevelDB is in charge where it exists.
+    assert!(read().unwrap().is_some());
+    fs::remove_dir_all(copy.0.join(LEVELDB)).unwrap();
+    assert!(read().unwrap_err().0.contains("SQLite"));
+}
+
 /// Large binary values stay on the disk until someone asks for them.
 #[test]
 fn a_blob_is_given_as_its_file() {

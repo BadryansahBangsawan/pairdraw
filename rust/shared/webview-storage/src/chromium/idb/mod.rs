@@ -9,7 +9,7 @@ use std::fs;
 use std::path::{Path, PathBuf};
 
 use super::leveldb::{Entries, LevelDb};
-use super::{blink, error};
+use super::{SQLITE, blink, error};
 use crate::{Bytes, ReadError, Record, Value};
 use coding::{External, Prefix};
 
@@ -29,7 +29,12 @@ pub fn records(
     let name = identifier(origin)?;
     let folder = root.join("IndexedDB");
     let Some(leveldb) = LevelDb::open(&folder.join(format!("{name}.indexeddb.leveldb")))? else {
-        return Ok(None);
+        // Chromium looks at its SQLite databases only where there is no LevelDB.
+        return if fs::read_dir(folder.join(&name)).is_ok_and(|mut files| files.next().is_some()) {
+            error(format!("IndexedDB cannot be read: {SQLITE}"))
+        } else {
+            Ok(None)
+        };
     };
     // Everything the reader needs from one state: the metadata, and what must be undone.
     let metadata = leveldb.entries(|key| {

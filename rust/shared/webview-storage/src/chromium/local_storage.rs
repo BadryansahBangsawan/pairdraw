@@ -2,11 +2,15 @@ use std::path::Path;
 
 use super::cursor::Cursor;
 use super::leveldb::LevelDb;
-use super::{error, v8};
+use super::{SQLITE, error, v8};
 use crate::ReadError;
 
 /// `Local Storage/leveldb` holds every origin, with the key `_<origin>\0<key>`.
 pub fn local_storage(root: &Path, origin: &str) -> Result<Vec<(String, String)>, ReadError> {
+    // Where it exists, Chromium uses it and leaves LevelDB as it was.
+    if root.join("LocalStorage").exists() {
+        return error(format!("localStorage cannot be read: {SQLITE}"));
+    }
     let Some(database) = LevelDb::open(&root.join("Local Storage").join("leveldb"))? else {
         return Ok(Vec::new());
     };

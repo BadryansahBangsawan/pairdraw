@@ -22,4 +22,4 @@ pub mod watch;
 pub use atomic_write::{
     WriteDocumentError, WriteDocumentErrorCode, classify_write_error, write_document_bytes,
 };
-pub use scope::{BUNDLE_IDENTIFIER, WriteRoots, app_data_dir, system_roots};
+pub use scope::{BUNDLE_IDENTIFIER, INSTALLED_IDENTIFIER, WriteRoots, app_data_dir, system_roots};

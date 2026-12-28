@@ -11,7 +11,7 @@ use std::io::{self, ErrorKind};
 use std::path::{Component, Path, PathBuf};
 
 /// The bundle id `desktop/tauri.conf.json` names, and the installed app's data folder.
-const INSTALLED_IDENTIFIER: &str = "engineer.badry.pairdraw";
+pub const INSTALLED_IDENTIFIER: &str = "engineer.badry.pairdraw";
 
 /// The id the app's data goes by. `$APPLOCALDATA` is the local data directory plus this id
 /// (`tauri::path::PathResolver::app_local_data_dir`). It is the installed app's, unless

@@ -287,6 +287,7 @@ mod tests {
         NodeField, NodePatch, SceneNodeDerivedLayout, SceneNodeDerivedLayoutEntry, Slot,
     };
     use std::cell::RefCell;
+    use std::sync::Arc;
 
     fn graph() -> Graph {
         let mut next = 0u64;
@@ -410,7 +411,7 @@ mod tests {
         let frame = derived_frame(&mut g);
         assert!(kept(&mut g, &frame));
         let node = add_then_remove(&mut g, &frame);
-        note_flow_event(&g, &NodeEvent::Created(Box::new(node)), flags(false, false));
+        note_flow_event(&g, &NodeEvent::Created(Arc::new(node)), flags(false, false));
         assert!(
             !kept(&mut g, &frame),
             "a created layer marks its parent even when the flow returns to its saved layers"
@@ -422,10 +423,10 @@ mod tests {
         let node = add_then_remove(&mut g, &frame);
         note_flow_event(
             &g,
-            &NodeEvent::Created(Box::new(node.clone())),
+            &NodeEvent::Created(Arc::new(node.clone())),
             flags(true, false),
         );
-        note_flow_event(&g, &NodeEvent::Created(Box::new(node)), flags(false, true));
+        note_flow_event(&g, &NodeEvent::Created(Arc::new(node)), flags(false, true));
         assert!(
             kept(&mut g, &frame),
             "layout and imported-state events are not edits"

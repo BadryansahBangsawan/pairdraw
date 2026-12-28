@@ -2,7 +2,6 @@
 //! an archive's records kept as headers over its inflated message, each decoded whole when a
 //! reader asks for it.
 
-use std::rc::Rc;
 use std::sync::Arc;
 use std::sync::mpsc::{Receiver, sync_channel};
 
@@ -72,18 +71,19 @@ const THREADS: usize = 4;
 /// Records are as deep as a file makes them; a thread has less room than the app's own by itself.
 const STACK: usize = 64 << 20;
 
-/// Records read whole on threads of their own and taken in order, each once.
-struct SideBySide {
-    contents: Arc<Contents>,
+/// What is made of the records at some places, on threads of their own, taken in order.
+struct SideBySide<T> {
+    make: Arc<dyn Fn(usize) -> T + Send + Sync>,
     places: Arc<Vec<usize>>,
     /// Thread `n` of `t` reads the parts `n`, `n + t`, and so on.
-    threads: Vec<Receiver<Vec<R<Value>>>>,
+    threads: Vec<Receiver<Vec<T>>>,
     part: usize,
-    ready: std::vec::IntoIter<R<Value>>,
+    ready: std::vec::IntoIter<T>,
 }
 
-impl SideBySide {
-    fn new(contents: Arc<Contents>, places: Vec<usize>) -> SideBySide {
+impl<T: Send + 'static> SideBySide<T> {
+    fn new(places: Vec<usize>, make: impl Fn(usize) -> T + Send + Sync + 'static) -> Self {
+        let make: Arc<dyn Fn(usize) -> T + Send + Sync> = Arc::new(make);
         let places = Arc::new(places);
         let parts = places.len().div_ceil(AT_ONCE);
         let threads = std::thread::available_parallelism()
@@ -91,14 +91,14 @@ impl SideBySide {
             .min(parts);
         let read = |thread: usize| {
             let (sender, receiver) = sync_channel(WAITING);
-            let (contents, places) = (Arc::clone(&contents), Arc::clone(&places));
+            let (make, places) = (Arc::clone(&make), Arc::clone(&places));
             // Without a thread the receiver has no sender, and its parts are read where they are taken.
             let _ = std::thread::Builder::new()
                 .stack_size(STACK)
                 .spawn(move || {
                     for part in places.chunks(AT_ONCE).skip(thread).step_by(threads) {
-                        let records = part.iter().map(|at| contents.whole(*at)).collect();
-                        if sender.send(records).is_err() {
+                        let made = part.iter().map(|at| make(*at)).collect();
+                        if sender.send(made).is_err() {
                             return;
                         }
                     }
@@ -111,7 +111,7 @@ impl SideBySide {
             } else {
                 Vec::new()
             },
-            contents,
+            make,
             places,
             part: 0,
             ready: Vec::new().into_iter(),
@@ -119,12 +119,12 @@ impl SideBySide {
     }
 }
 
-impl Iterator for SideBySide {
-    type Item = R<Value>;
+impl<T> Iterator for SideBySide<T> {
+    type Item = T;
 
-    fn next(&mut self) -> Option<R<Value>> {
-        if let Some(record) = self.ready.next() {
-            return Some(record);
+    fn next(&mut self) -> Option<T> {
+        if let Some(made) = self.ready.next() {
+            return Some(made);
         }
         let part = self.places.chunks(AT_ONCE).nth(self.part)?;
         let from = self
@@ -132,7 +132,7 @@ impl Iterator for SideBySide {
             .get(self.part % self.threads.len().max(1))
             .and_then(|thread| thread.recv().ok());
         self.ready = from
-            .unwrap_or_else(|| part.iter().map(|at| self.contents.whole(*at)).collect())
+            .unwrap_or_else(|| part.iter().map(|at| (self.make)(*at)).collect())
             .into_iter();
         self.part += 1;
         self.ready.next()
@@ -148,8 +148,8 @@ pub struct Opened {
 }
 
 /// Parses a `.fig` file, keeping its records' headers. `each` sees every record that is read
-/// whole; opening a session reads each live one once.
-pub fn read_archive(bytes: &[u8], each: impl Fn(&Value) + 'static) -> R<Opened> {
+/// whole, on whichever thread read it and in any order; opening a session reads each live one once.
+pub fn read_archive(bytes: &[u8], each: impl Fn(&Value) + Send + Sync + 'static) -> R<Opened> {
     let parsed = parse_fig_buffer(bytes, Some(&record_headers()))?;
     let Canvas {
         node_changes,
@@ -174,19 +174,19 @@ pub fn read_archive(bytes: &[u8], each: impl Fn(&Value) + 'static) -> R<Opened> 
         message: data_raw,
         headers,
     });
-    let each = Rc::new(each);
-    let (source, see) = (Arc::clone(&contents), Rc::clone(&each));
+    let each = Arc::new(each);
+    let (source, see) = (Arc::clone(&contents), Arc::clone(&each));
     let whole: ReadWhole = Box::new(move |at| {
         let record = source.whole(at).map_err(E::Err)?;
         see(&record);
         Ok(record)
     });
     let source = Arc::clone(&contents);
-    let all: ReadAll = Box::new(move |places| {
-        Box::new(SideBySide::new(source, places).map(move |record| {
-            let record = record.map_err(E::Err)?;
+    let all: ReadAll = Box::new(move |places, check| {
+        Box::new(SideBySide::new(places, move |at| {
+            let record = source.whole(at).map_err(E::Err)?;
             each(&record);
-            Ok(record)
+            check(record)
         }))
     });
     let archive = Archive {
@@ -264,7 +264,7 @@ fn leaf(value: &JsValue) -> Value {
 struct Marker(Value);
 
 impl Build for Marker {
-    type Fields = Map<String, Value>;
+    type Fields = Vec<(String, Value)>;
 
     fn leaf(value: JsValue) -> Self {
         Marker(leaf(&value))
@@ -280,39 +280,33 @@ impl Build for Marker {
         ))
     }
 
-    /// As on a plain object: integer keys stand first, ascending, a key set again keeps its
-    /// place, and `__proto__` adds no property.
-    fn assign(fields: &mut Map<String, Value>, key: &str, Marker(value): Self) {
-        if key == "__proto__" {
-            return;
-        }
-        if let Some(slot) = fields.get_mut(key) {
-            *slot = value;
-            return;
-        }
-        let index = |key: &str| {
-            key.starts_with(|c: char| c.is_ascii_digit())
-                .then(|| key.parse::<u32>().ok())
-                .flatten()
-                .filter(|index| *index != u32::MAX && index.to_string() == key)
-        };
-        match index(key) {
-            Some(new) => {
-                let at = fields
-                    .keys()
-                    .position(|other| index(other).is_none_or(|other| other > new))
-                    .unwrap_or(fields.len());
-                fields.shift_insert(at, key.to_owned(), value);
-            }
-            None => {
-                fields.insert(key.to_owned(), value);
-            }
-        }
+    fn assign(fields: &mut Self::Fields, key: &str, Marker(value): Self) {
+        fields.push((key.to_owned(), value));
     }
 
-    fn object(fields: Map<String, Value>, _: Option<(usize, usize)>) -> Self {
-        Marker(Value::Object(fields))
+    /// As on a plain object: integer keys stand first, ascending, a key set again keeps its
+    /// place, and `__proto__` adds no property. The map gets the size of its fields: a file has
+    /// millions of maps of two fields, and one that grows takes four.
+    fn object(mut fields: Self::Fields, _: Option<(usize, usize)>) -> Self {
+        if fields.iter().any(|(key, _)| array_index(key).is_some()) {
+            fields.sort_by_key(|(key, _)| array_index(key).unwrap_or(u32::MAX));
+        }
+        let mut object = Map::with_capacity(fields.len());
+        for (key, value) in fields {
+            if key != "__proto__" {
+                object.insert(key, value);
+            }
+        }
+        Marker(Value::Object(object))
     }
+}
+
+/// The array index a property key spells; no key spells `u32::MAX`.
+fn array_index(key: &str) -> Option<u32> {
+    key.starts_with(|c: char| c.is_ascii_digit())
+        .then(|| key.parse::<u32>().ok())
+        .flatten()
+        .filter(|index| *index != u32::MAX && index.to_string() == key)
 }
 
 /// `deduplicateNodeChangePluginData` of one record.
@@ -415,6 +409,27 @@ mod tests {
         }
     }
 
+    /// An object read straight into marker JSON is the one that [`Decoded`] holds.
+    #[test]
+    fn an_object_has_its_keys_in_the_order_of_a_plain_object() {
+        fn object<B: Build>(keys: &[&str]) -> B {
+            let mut fields = B::Fields::default();
+            for (at, key) in keys.iter().enumerate() {
+                B::assign(&mut fields, key, B::text(&at.to_string()));
+            }
+            B::object(fields, None)
+        }
+        for keys in [
+            &["sessionID", "localID"][..],
+            &["b", "10", "a", "9", "b", "01", "4294967295", "9"],
+            &["a", "__proto__", "4294967294", "0"],
+        ] {
+            let Marker(read) = object(keys);
+            let decoded: Decoded = object(keys);
+            assert_eq!(read.to_string(), marker_value(&decoded).to_string());
+        }
+    }
+
     /// Threads change nothing of what is read, its order, or the record that cannot be read.
     #[test]
     fn records_read_side_by_side_come_in_their_order() {
@@ -427,10 +442,11 @@ mod tests {
         let places: Vec<usize> = (0..count).cycle().take(20 * AT_ONCE + 7).collect();
         let one_by_one: Vec<R<Value>> =
             places.iter().map(|at| opened.contents.whole(*at)).collect();
-        let read: Vec<R<Value>> =
-            SideBySide::new(Arc::clone(&opened.contents), places.clone()).collect();
+        let contents = opened.contents;
+        let whole = move |at| contents.whole(at);
+        let read: Vec<R<Value>> = SideBySide::new(places.clone(), whole.clone()).collect();
         assert_eq!(read, one_by_one);
-        assert_eq!(SideBySide::new(opened.contents, Vec::new()).count(), 0);
+        assert_eq!(SideBySide::new(Vec::new(), whole).count(), 0);
     }
 
     #[test]
@@ -447,7 +463,7 @@ mod tests {
         contents.headers[count - 1] = None;
         let mut places = vec![0; 5 * AT_ONCE];
         places[3 * AT_ONCE + 2] = count - 1;
-        let failed: Vec<usize> = SideBySide::new(Arc::new(contents), places)
+        let failed: Vec<usize> = SideBySide::new(places, move |at| contents.whole(at))
             .enumerate()
             .filter_map(|(at, record)| record.is_err().then_some(at))
             .collect();

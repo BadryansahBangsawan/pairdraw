@@ -99,28 +99,27 @@ impl Blobs {
         result
     }
 
-    /// What `read` makes of each record and the table, in the order of the records. Several threads read them.
-    pub fn read_all<T: Send + 'static>(
+    /// What `make` makes of each item with this table, in the order of the items, on several
+    /// threads.
+    pub fn make_all<I: Send + 'static, T: Send + 'static>(
         &self,
-        records: Vec<Value>,
-        read: impl Fn(&Value, &Value) -> T + Send + Sync + 'static,
+        items: Vec<I>,
+        make: impl Fn(I, &Blobs) -> T + Send + Sync + 'static,
     ) -> Vec<T> {
-        let count = records.len();
+        let count = items.len();
         let part = count.div_ceil(4 * workers::count()).max(4);
         if count <= part {
-            let one = |record: &Value| self.with(record, |table| read(record, table));
-            return records.iter().map(one).collect();
+            return items.into_iter().map(|item| make(item, self)).collect();
         }
-        let read = Arc::new(read);
+        let make = Arc::new(make);
         let (done, news) = channel();
-        let mut records = records.into_iter();
+        let mut items = items.into_iter();
         let mut jobs: Vec<workers::Job> = Vec::new();
         for at in 0..count.div_ceil(part) {
-            let mine: Vec<Value> = records.by_ref().take(part).collect();
-            let (blobs, read, done) = (self.clone(), Arc::clone(&read), done.clone());
+            let mine: Vec<I> = items.by_ref().take(part).collect();
+            let (blobs, make, done) = (self.clone(), Arc::clone(&make), done.clone());
             jobs.push(Box::new(move || {
-                let one = |record: &Value| blobs.with(record, |table| read(record, table));
-                let made: Vec<T> = mine.iter().map(one).collect();
+                let made: Vec<T> = mine.into_iter().map(|item| make(item, &blobs)).collect();
                 let _ = done.send((at, made));
             }));
         }
@@ -129,7 +128,7 @@ impl Blobs {
         let mut parts: Vec<(usize, Vec<T>)> = news.into_iter().collect();
         parts.sort_by_key(|(at, _)| *at);
         let made: Vec<T> = parts.into_iter().flat_map(|(_, part)| part).collect();
-        assert_eq!(made.len(), count, "a thread that read records ended");
+        assert_eq!(made.len(), count, "a thread that worked on records ended");
         made
     }
 }
@@ -178,9 +177,13 @@ mod tests {
             .iter()
             .map(|one| blobs.with(one, |table| read(one, table)))
             .collect();
+        let make = move |record: Value, blobs: &Blobs| {
+            let table = |table: &Value| read(&record, table);
+            blobs.with(&record, table)
+        };
         for _ in 0..20 {
-            assert_eq!(blobs.read_all(records.clone(), read), alone);
+            assert_eq!(blobs.make_all(records.clone(), make), alone);
         }
-        assert!(blobs.read_all(Vec::new(), read).is_empty());
+        assert!(blobs.make_all(Vec::new(), make).is_empty());
     }
 }

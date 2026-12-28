@@ -10,7 +10,8 @@
 
 use std::cell::RefCell;
 use std::collections::{HashMap, HashSet};
-use std::rc::{Rc, Weak};
+use std::rc::Rc;
+use std::sync::{Arc, Weak};
 
 use fig_graph::interpret::closure::{Resolver, component_dependencies};
 use fig_graph::interpret::val::{assign, get, guid_string, list, opt, spread, str_of, truthy};
@@ -42,13 +43,6 @@ fn parent_id_of(record: &Value) -> Option<String> {
     opt(get(record, "parentIndex"), "guid")
         .filter(|g| truthy(Some(g)))
         .map(guid_string)
-}
-
-fn is_resource(record: &Value) -> bool {
-    matches!(
-        str_of(get(record, "type")),
-        Some("VARIABLE" | "VARIABLE_SET")
-    )
 }
 
 fn is_internal_only(record: &Value) -> bool {
@@ -89,6 +83,13 @@ pub struct Scoped {
     interpreter: Interpreter,
 }
 
+impl Scoped {
+    /// What remains to know once the pages are read; the records it read go.
+    pub fn into_closure(self) -> Closure {
+        self.closure
+    }
+}
+
 /// A page's occurrences, or a component's, in the arena they were read into.
 pub struct Occurrence {
     pub tree: usize,
@@ -106,15 +107,21 @@ pub struct Construction {
 /// Reads record `position` whole from what an archive keeps of it.
 pub type ReadWhole = Box<dyn Fn(usize) -> Result<Value, E>>;
 
-/// Reads the records at these places whole, one after the other.
-pub type ReadAll = Box<dyn FnOnce(Vec<usize>) -> Box<dyn Iterator<Item = Result<Value, E>>>>;
+/// Checks a record's bindings, and says which name nothing.
+pub type Check = Arc<dyn Fn(Value) -> Result<Vec<Diagnostic>, E> + Send + Sync>;
+
+/// What a check says of each record.
+pub type Checked = Box<dyn Iterator<Item = Result<Vec<Diagnostic>, E>>>;
+
+/// Reads the records at these places whole and gives each to the check, one after the other.
+pub type ReadAll = Box<dyn FnOnce(Vec<usize>, Check) -> Checked>;
 
 /// An archive's records in order, the removed ones included.
 pub struct Records {
     /// Each record, or its header (`RECORD_HEADER_FIELDS`) when `whole` reads the rest.
     pub heads: Vec<Value>,
     pub whole: Option<ReadWhole>,
-    /// The same for many records, which may be read side by side.
+    /// The same for many records, which may be read and checked side by side.
     pub all: Option<ReadAll>,
 }
 
@@ -128,26 +135,92 @@ impl From<Vec<Value>> for Records {
     }
 }
 
+/// A live record as it came: what is asked of every record, and the rest.
+struct Head {
+    id: Option<Box<str>>,
+    parent: Option<Box<str>>,
+    kind: Option<Arc<str>>,
+    /// Whether it has a `styleType`.
+    style: bool,
+    record: Kept,
+}
+
+enum Kept {
+    /// The whole record.
+    Value(Arc<Value>),
+    /// The JSON of a header, whose record is read on demand: as a value it takes four times that,
+    /// and a file has hundreds of thousands.
+    Text(Box<[u8]>),
+}
+
+/// Whether nothing in a value is deeper than `levels`; JSON text is read back to 128.
+fn is_shallow(value: &Value, levels: usize) -> bool {
+    match value {
+        Value::Array(items) => levels > 0 && items.iter().all(|item| is_shallow(item, levels - 1)),
+        Value::Object(fields) => {
+            levels > 0 && fields.values().all(|field| is_shallow(field, levels - 1))
+        }
+        _ => true,
+    }
+}
+
+impl Head {
+    fn new(record: Arc<Value>, whole: bool, kinds: &mut HashSet<Arc<str>>) -> Head {
+        let kind = str_of(get(&record, "type")).map(|kind| {
+            let known = kinds.get(kind).cloned();
+            known.unwrap_or_else(|| {
+                let kind = Arc::from(kind);
+                kinds.insert(Arc::clone(&kind));
+                kind
+            })
+        });
+        let text = (!whole && is_shallow(&record, 16))
+            .then(|| serde_json::to_vec(&*record).ok())
+            .flatten();
+        Head {
+            id: id_of(&record).map(Box::from),
+            parent: parent_id_of(&record).map(Box::from),
+            kind,
+            style: truthy(get(&record, "styleType")),
+            record: text.map_or(Kept::Value(record), |text| Kept::Text(text.into())),
+        }
+    }
+
+    fn value(&self) -> Arc<Value> {
+        match &self.record {
+            Kept::Value(record) => Arc::clone(record),
+            Kept::Text(text) => {
+                let record = serde_json::from_slice(text);
+                Arc::new(record.expect("a header reads back as it was written"))
+            }
+        }
+    }
+
+    fn is_resource(&self) -> bool {
+        matches!(self.kind.as_deref(), Some("VARIABLE" | "VARIABLE_SET"))
+    }
+}
+
 /// The live records, and those read whole and prepared.
 struct Core {
-    originals: Vec<Rc<Value>>,
+    heads: Vec<Head>,
     /// The place of each live record among all of them.
     places: Vec<usize>,
     read_whole: Option<ReadWhole>,
     ids: HashMap<String, usize>,
     children: HashMap<String, Vec<usize>>,
     assets: HashMap<String, String>,
-    normalizer: Normalizer,
+    normalizer: Arc<Normalizer>,
     resolver: Resolver,
     /// Prepared records kept for the document: components the interpreter reads, and styles.
-    kept: RefCell<HashMap<usize, Rc<Value>>>,
+    kept: RefCell<HashMap<usize, Arc<Value>>>,
     /// Every prepared record that something still holds, so that none is read twice meanwhile.
     held: RefCell<HashMap<usize, Weak<Value>>>,
     preparing: RefCell<HashSet<usize>>,
 }
 
 /// The prepared records one read of pages holds until it is done (`scope()` in TS).
-type Scope = RefCell<HashMap<usize, Rc<Value>>>;
+type Scope = RefCell<HashMap<usize, Arc<Value>>>;
 
 pub struct Reader {
     core: Rc<Core>,
@@ -159,11 +232,11 @@ impl Reader {
     /// Opens the live records of an archive: indexes them, and checks every record's bindings.
     pub fn open(records: impl Into<Records>) -> Result<Reader, E> {
         let Records { heads, whole, all } = records.into();
-        let (places, originals): (Vec<usize>, Vec<Rc<Value>>) = heads
+        let (places, originals): (Vec<usize>, Vec<Arc<Value>>) = heads
             .into_iter()
             .enumerate()
             .filter(|(_, r)| str_of(get(r, "phase")) != Some("REMOVED"))
-            .map(|(place, record)| (place, Rc::new(record)))
+            .map(|(place, record)| (place, Arc::new(record)))
             .unzip();
         let mut ids: HashMap<String, usize> = HashMap::new();
         for (position, record) in originals.iter().enumerate() {
@@ -187,11 +260,18 @@ impl Reader {
                 compare_positions(position_of(&originals[*a]), position_of(&originals[*b]))
             });
         }
+        let normalizer = Arc::new(Normalizer::new(originals.iter().map(|r| &**r))?);
+        let resolver = Resolver::new(originals.iter().map(|r| &**r))?;
+        let assets = asset_ids_by_key(originals.iter().map(|r| &**r));
+        let mut kinds = HashSet::new();
         let core = Core {
-            normalizer: Normalizer::new(originals.iter().map(|r| &**r))?,
-            resolver: Resolver::new(originals.iter().map(|r| &**r))?,
-            assets: asset_ids_by_key(originals.iter().map(|r| &**r)),
-            originals,
+            normalizer,
+            resolver,
+            assets,
+            heads: originals
+                .into_iter()
+                .map(|record| Head::new(record, whole.is_none(), &mut kinds))
+                .collect(),
             places,
             read_whole: whole,
             ids,
@@ -201,14 +281,23 @@ impl Reader {
             preparing: RefCell::default(),
         };
         let mut binding_diagnostics = Vec::new();
-        let records: Box<dyn Iterator<Item = Result<Value, E>>> = match all {
-            Some(read) => read(core.places.clone()),
-            None => Box::new((0..core.originals.len()).map(|position| core.read(position))),
-        };
-        for record in records {
-            let mut record = record?;
-            core.normalizer
-                .normalize(&mut record, Some(&mut binding_diagnostics))?;
+        let normalizer = Arc::clone(&core.normalizer);
+        let check: Check = Arc::new(move |mut record| {
+            let mut found = Vec::new();
+            normalizer.normalize(&mut record, Some(&mut found))?;
+            Ok(found)
+        });
+        match all {
+            Some(read) => {
+                for found in read(core.places.clone(), check) {
+                    binding_diagnostics.extend(found?);
+                }
+            }
+            None => {
+                for position in 0..core.heads.len() {
+                    binding_diagnostics.extend(check(core.read(position)?)?);
+                }
+            }
         }
         Ok(Reader {
             core: Rc::new(core),
@@ -218,16 +307,21 @@ impl Reader {
     }
 
     pub fn len(&self) -> usize {
-        self.core.originals.len()
+        self.core.heads.len()
     }
 
     pub fn is_empty(&self) -> bool {
-        self.core.originals.is_empty()
+        self.core.heads.is_empty()
     }
 
-    /// The record as it came: its header, where the rest is read on demand.
-    pub fn original(&self, position: usize) -> &Value {
-        &self.core.originals[position]
+    /// The `type` of a record.
+    pub fn kind(&self, position: usize) -> Option<&str> {
+        self.core.heads[position].kind.as_deref()
+    }
+
+    /// The GUID of a record, as text.
+    pub fn id(&self, position: usize) -> Option<&str> {
+        self.core.heads[position].id.as_deref()
     }
 
     pub fn position_of_id(&self, id: &str) -> Option<usize> {
@@ -235,7 +329,7 @@ impl Reader {
     }
 
     /// `whole(header)` of the shared records: prepared once.
-    pub fn whole(&self, position: usize) -> Result<Rc<Value>, E> {
+    pub fn whole(&self, position: usize) -> Result<Arc<Value>, E> {
         self.core.shared(position)
     }
 
@@ -245,10 +339,10 @@ impl Reader {
         let core = &*self.core;
         let pages = core.pages()?;
         let known_pages: HashSet<String> = core
-            .originals
+            .heads
             .iter()
-            .filter(|r| str_of(get(r, "type")) == Some("CANVAS"))
-            .filter_map(|r| id_of(r))
+            .filter(|head| head.kind.as_deref() == Some("CANVAS"))
+            .filter_map(|head| head.id.as_deref().map(str::to_owned))
             .collect();
         let held = Scope::default();
         let closure = core.collect(page_ids, &held)?;
@@ -260,14 +354,15 @@ impl Reader {
         }
         let mut scene = Vec::new();
         let mut scene_records = Vec::new();
-        for (position, record) in core.originals.iter().enumerate() {
-            if is_resource(record) {
+        for (position, head) in core.heads.iter().enumerate() {
+            if head.is_resource() {
                 continue;
             }
-            if str_of(get(record, "type")) != Some("CANVAS") {
-                let in_scene = id_of(record).is_some_and(|id| {
-                    closure.content_ids.has(&id) || closure.ancestor_ids.has(&id)
-                });
+            if head.kind.as_deref() != Some("CANVAS") {
+                let in_scene = head
+                    .id
+                    .as_deref()
+                    .is_some_and(|id| closure.content_ids.has(id) || closure.ancestor_ids.has(id));
                 if !in_scene {
                     continue;
                 }
@@ -319,13 +414,13 @@ impl Reader {
     /// interpreter asks for it.
     fn read_component(&mut self, id: &str, options: &Options, sink: &mut Sink) -> Result<Tree, E> {
         if self.source.is_none() {
-            let (positions, records): (Vec<usize>, Vec<Rc<Value>>) = self
+            let (positions, records): (Vec<usize>, Vec<Arc<Value>>) = self
                 .core
-                .originals
+                .heads
                 .iter()
                 .enumerate()
-                .filter(|(_, record)| !is_resource(record))
-                .map(|(position, record)| (position, Rc::clone(record)))
+                .filter(|(_, head)| !head.is_resource())
+                .map(|(position, head)| (position, head.value()))
                 .unzip();
             let core = Rc::clone(&self.core);
             let load = Rc::new(move |at: usize| core.shared(positions[at]));
@@ -427,12 +522,8 @@ impl Reader {
             return error(format!("Cyclic component dependency {id}"));
         }
         plan.pending.insert(id.to_owned());
-        let source = self.core.ids.get(id).map(|at| &self.core.originals[*at]);
-        let Some(parent) = source
-            .and_then(|s| opt(get(s, "parentIndex"), "guid"))
-            .filter(|g| truthy(Some(g)))
-            .map(guid_string)
-        else {
+        let source = self.core.ids.get(id).map(|at| &self.core.heads[*at]);
+        let Some(parent) = source.and_then(|head| head.parent.as_deref().map(str::to_owned)) else {
             return error(format!("Missing component parent {id}"));
         };
         let page = self.core.owner_page(id)?;
@@ -465,32 +556,32 @@ impl Core {
     fn read(&self, position: usize) -> Result<Value, E> {
         match &self.read_whole {
             Some(read) => read(self.places[position]),
-            None => Ok((*self.originals[position]).clone()),
+            None => Ok((*self.heads[position].value()).clone()),
         }
     }
 
     /// `shared(header)`: prepared once and kept for the document.
-    fn shared(&self, position: usize) -> Result<Rc<Value>, E> {
+    fn shared(&self, position: usize) -> Result<Arc<Value>, E> {
         self.whole(position, &self.kept)
     }
 
     /// `whole(header)` of `scope()`: prepared once while `scope` or anything else holds it.
-    fn whole(&self, position: usize, scope: &Scope) -> Result<Rc<Value>, E> {
+    fn whole(&self, position: usize, scope: &Scope) -> Result<Arc<Value>, E> {
         if let Some(record) = scope.borrow().get(&position) {
-            return Ok(Rc::clone(record));
+            return Ok(Arc::clone(record));
         }
         let held = self.held.borrow().get(&position).and_then(Weak::upgrade);
         let record = match held {
             Some(record) => record,
             None => {
-                let record = Rc::new(self.prepare(position, scope)?);
+                let record = Arc::new(self.prepare(position, scope)?);
                 self.held
                     .borrow_mut()
-                    .insert(position, Rc::downgrade(&record));
+                    .insert(position, Arc::downgrade(&record));
                 record
             }
         };
-        scope.borrow_mut().insert(position, Rc::clone(&record));
+        scope.borrow_mut().insert(position, Arc::clone(&record));
         Ok(record)
     }
 
@@ -504,7 +595,8 @@ impl Core {
     }
 
     fn parent_of(&self, position: usize) -> Option<usize> {
-        parent_id_of(&self.originals[position]).and_then(|id| self.ids.get(&id).copied())
+        let parent = self.heads[position].parent.as_deref()?;
+        self.ids.get(parent).copied()
     }
 
     fn prepare_record(&self, position: usize, scope: &Scope) -> Result<Value, E> {
@@ -522,14 +614,14 @@ impl Core {
     }
 
     /// The prepared style record a reference names; a record that is no style never matches.
-    fn style(&self, reference: Option<&Value>) -> Result<Option<Rc<Value>>, E> {
+    fn style(&self, reference: Option<&Value>) -> Result<Option<Arc<Value>>, E> {
         let Some(id) = referenced_style_id(reference, &self.assets) else {
             return Ok(None);
         };
         let Some(&position) = self.ids.get(&id) else {
             return Ok(None);
         };
-        if !truthy(get(&self.originals[position], "styleType")) {
+        if !self.heads[position].style {
             return Ok(None);
         }
         self.shared(position).map(Some)
@@ -581,15 +673,15 @@ impl Core {
 
     /// `documentFacts(...).pages`.
     fn pages(&self) -> Result<Vec<Page>, E> {
-        let mut canvases: Vec<&Value> = self
-            .originals
+        let mut canvases: Vec<Arc<Value>> = self
+            .heads
             .iter()
-            .map(|r| &**r)
-            .filter(|r| str_of(get(r, "type")) == Some("CANVAS"))
+            .filter(|head| head.kind.as_deref() == Some("CANVAS"))
+            .map(Head::value)
             .collect();
         canvases.sort_by(|a, b| compare_positions(position_of(a), position_of(b)));
         canvases
-            .into_iter()
+            .iter()
             .map(|page| {
                 let Some(guid) = get(page, "guid").filter(|g| truthy(Some(g))) else {
                     return error("Page has no GUID");
@@ -608,17 +700,17 @@ impl Core {
         let mut current = Some(position);
         let mut seen = HashSet::new();
         while let Some(at) = current {
-            let record = &self.originals[at];
-            if str_of(get(record, "type")) == Some("CANVAS") {
-                return is_internal_only(record);
+            let head = &self.heads[at];
+            if head.kind.as_deref() == Some("CANVAS") {
+                return is_internal_only(&head.value());
             }
-            let Some(parent) = parent_id_of(record) else {
+            let Some(parent) = head.parent.as_deref() else {
                 return false;
             };
-            if !seen.insert(parent.clone()) {
+            if !seen.insert(parent) {
                 return false;
             }
-            current = self.ids.get(&parent).copied();
+            current = self.ids.get(parent).copied();
         }
         false
     }
@@ -631,7 +723,7 @@ impl Core {
                 let is_page = self
                     .ids
                     .get(id)
-                    .is_some_and(|at| str_of(get(&self.originals[*at], "type")) == Some("CANVAS"));
+                    .is_some_and(|at| self.heads[*at].kind.as_deref() == Some("CANVAS"));
                 if !is_page {
                     return error(format!("Unknown page {id}"));
                 }
@@ -641,17 +733,17 @@ impl Core {
         let mut slot_content_references = HashSet::new();
         let mut looked_at: HashSet<String> = HashSet::new();
         let mut pending: Vec<String> = Vec::new();
-        for record in &self.originals {
-            if str_of(get(record, "type")) != Some("CANVAS") {
+        for head in &self.heads {
+            if head.kind.as_deref() != Some("CANVAS") {
                 continue;
             }
-            let id = id_of(record);
+            let id = head.id.as_deref();
             let selected = match page_ids {
-                Some(ids) => ids.contains(&id.clone().unwrap_or_default()),
-                None => !is_internal_only(record),
+                Some(ids) => ids.iter().any(|page| page == id.unwrap_or_default()),
+                None => !is_internal_only(&head.value()),
             };
             if selected && let Some(id) = id {
-                pending.push(id);
+                pending.push(id.to_owned());
             }
         }
         while let Some(id) = pending.pop() {
@@ -680,7 +772,7 @@ impl Core {
             slot_content_references.extend(slot_content.iter().cloned());
             let mut next: Vec<String> = self.children.get(&id).map_or_else(Vec::new, |c| {
                 c.iter()
-                    .filter_map(|at| id_of(&self.originals[*at]))
+                    .filter_map(|at| self.heads[*at].id.as_deref().map(str::to_owned))
                     .collect()
             });
             next.extend(self.set_variants(position, &mut looked_at, scope)?);
@@ -695,7 +787,7 @@ impl Core {
             let mut parent = self
                 .ids
                 .get(&id)
-                .and_then(|at| parent_id_of(&self.originals[*at]));
+                .and_then(|at| self.heads[*at].parent.as_deref().map(str::to_owned));
             while let Some(parent_id) = parent {
                 if !visited.insert(parent_id.clone()) {
                     return error(format!("Cyclic source hierarchy at {parent_id}"));
@@ -709,7 +801,7 @@ impl Core {
                         closure.missing_ids.add(parent_id);
                         break;
                     }
-                    Some(at) => parent = parent_id_of(&self.originals[*at]),
+                    Some(at) => parent = self.heads[*at].parent.as_deref().map(str::to_owned),
                 }
             }
         }
@@ -723,9 +815,9 @@ impl Core {
         looked_at: &mut HashSet<String>,
         scope: &Scope,
     ) -> Result<Vec<String>, E> {
-        let node = &self.originals[position];
-        let parent_id = if str_of(get(node, "type")) == Some("SYMBOL") {
-            parent_id_of(node)
+        let head = &self.heads[position];
+        let parent_id = if head.kind.as_deref() == Some("SYMBOL") {
+            head.parent.as_deref().map(str::to_owned)
         } else {
             None
         };
@@ -751,8 +843,9 @@ impl Core {
             .map_or_else(Vec::new, |siblings| {
                 siblings
                     .iter()
-                    .filter(|at| str_of(get(&self.originals[**at], "type")) == Some("SYMBOL"))
-                    .filter_map(|at| id_of(&self.originals[*at]))
+                    .map(|at| &self.heads[*at])
+                    .filter(|head| head.kind.as_deref() == Some("SYMBOL"))
+                    .filter_map(|head| head.id.as_deref().map(str::to_owned))
                     .collect()
             }))
     }
@@ -767,11 +860,11 @@ impl Core {
             let Some(&position) = self.ids.get(&at) else {
                 return error(format!("Missing source ancestor {at}"));
             };
-            let source = &self.originals[position];
-            if str_of(get(source, "type")) == Some("CANVAS") {
+            let source = &self.heads[position];
+            if source.kind.as_deref() == Some("CANVAS") {
                 return Ok(at);
             }
-            current = parent_id_of(source);
+            current = source.parent.as_deref().map(str::to_owned);
         }
         error(format!("Component {id} has no source page"))
     }
@@ -807,7 +900,7 @@ fn index_page_components(
 
 /// `inheritFromAncestors(node, ancestors)`: each property definition that names a parent
 /// definition completed from the nearest ancestor holding it.
-pub fn inherit_from_ancestors(node: &mut Value, ancestors: &[Rc<Value>]) -> Result<(), E> {
+pub fn inherit_from_ancestors(node: &mut Value, ancestors: &[Arc<Value>]) -> Result<(), E> {
     let Some(Value::Array(definitions)) = get(node, "componentPropDefs") else {
         return Ok(());
     };
@@ -856,4 +949,45 @@ pub fn resolve(reader: &Reader, reference: &Value) -> Option<String> {
 /// An `OrderedSet` of ids, as the closure reports them.
 pub fn ids(set: &OrderedSet) -> &[String] {
     &set.items
+}
+
+#[cfg(test)]
+mod tests {
+    use serde_json::json;
+
+    use super::*;
+
+    /// A header kept as text answers as the record itself does.
+    #[test]
+    fn a_header_reads_back_as_it_was() {
+        let mut deep = json!(1.5);
+        for _ in 0..200 {
+            deep = json!([deep]);
+        }
+        for record in [
+            json!({
+                "guid": { "sessionID": 4_294_967_295_u32, "localID": 7 },
+                "parentIndex": { "guid": { "sessionID": 0, "localID": 1 }, "position": "~!\"\u{e9}" },
+                "type": "SYMBOL",
+                "version": 0.1_f32,
+                "styleType": "FILL",
+                "name": { "$num": "-0" },
+            }),
+            json!({ "type": "VARIABLE", "name": deep }),
+            json!({ "guid": null, "styleType": { "$undefined": true } }),
+        ] {
+            let record = Arc::new(record);
+            let mut kinds = HashSet::new();
+            let whole = Head::new(Arc::clone(&record), true, &mut kinds);
+            let text = Head::new(Arc::clone(&record), false, &mut kinds);
+            assert_eq!(text.value().to_string(), record.to_string());
+            assert_eq!(text.value(), record);
+            assert_eq!(text.id, whole.id);
+            assert_eq!(text.parent, whole.parent);
+            assert_eq!(text.kind, whole.kind);
+            assert_eq!(text.style, whole.style);
+            assert_eq!(text.id, id_of(&record).map(Box::from));
+            assert_eq!(text.parent, parent_id_of(&record).map(Box::from));
+        }
+    }
 }

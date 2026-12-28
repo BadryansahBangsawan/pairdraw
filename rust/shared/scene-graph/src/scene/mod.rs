@@ -33,6 +33,7 @@ pub mod hit_test;
 pub mod icons;
 pub mod images;
 pub mod instances;
+mod layers;
 pub mod layout;
 pub mod mutation_impact;
 pub mod node_events;
@@ -58,17 +59,19 @@ pub mod values;
 pub mod variables;
 pub mod variations;
 
+pub use layers::Layers;
 pub use node_events::{NodeEventHandlers, NodeEventSubscription};
 
 use std::any::{Any, TypeId};
 use std::cell::RefCell;
 use std::collections::{HashMap, HashSet};
 use std::rc::Rc;
+use std::sync::Arc;
 
 use indexmap::{IndexMap, IndexSet};
 
 use self::coordinate::{local_transform_from_world, node_local_matrix};
-use self::defaults::{CONTAINER_TYPES, create_default_node};
+use self::defaults::{CONTAINER_TYPES, create_default_node, default_node_with};
 use self::fields::{PatchExt, assign, get, remove, to_patch, undefined_field};
 use self::images::Images;
 use self::rules as r;
@@ -97,7 +100,7 @@ pub type ParentArg = Field<Option<JsString>>;
 /// A node event (`node:created`, ...), as `onNodeEvents` handlers receive it.
 #[derive(Clone, Debug)]
 pub enum NodeEvent {
-    Created(Box<SceneNode>),
+    Created(Arc<SceneNode>),
     Updated(JsString, NodePatch),
     PreviewUpdated(JsString, NodePatch),
     Deleted(JsString, ParentArg),
@@ -111,7 +114,7 @@ pub enum Delivery {
     /// A node event to every `onNodeEvents` handler.
     Node(NodeEvent),
     /// `observer.before(node)` for the change observer `observer`.
-    Before { observer: u64, node: Box<SceneNode> },
+    Before { observer: u64, node: Arc<SceneNode> },
     /// `observer.created(node)`.
     ObserverCreated { observer: u64, id: Field<JsString> },
     /// `observer.beforeVariables()`.
@@ -127,7 +130,7 @@ pub type Sink = Box<dyn FnMut(&Delivery, Flags) -> Result<(), String>>;
 
 /// A node event held by `withBufferedEvents`; a created node is read when it is published.
 enum Pending {
-    Created(JsString, Option<Box<SceneNode>>),
+    Created(JsString, Option<Arc<SceneNode>>),
     Event(NodeEvent),
 }
 
@@ -238,7 +241,7 @@ const CLONE_DEPTH_LIMIT: usize = 3654;
 const SLICE_ERROR: &str = "Error: Cannot add a layer to a slice: a slice is an export region.";
 
 pub struct Graph {
-    nodes: IndexMap<JsString, SceneNode>,
+    nodes: Layers,
     root_id: JsString,
     id_generator: IdGen,
     imported_id_generator: Option<IdGen>,
@@ -407,7 +410,7 @@ impl Graph {
 
     fn placeholder() -> Self {
         Graph {
-            nodes: IndexMap::new(),
+            nodes: Layers::default(),
             root_id: JsString::default(),
             id_generator: Rc::new(RefCell::new(|_: &Graph| String::new())),
             imported_id_generator: None,
@@ -900,9 +903,9 @@ impl Graph {
             for pending in buffer.iter_mut() {
                 if let Pending::Created(pid, snapshot @ None) = pending
                     && id.is_none_or(|id| id == pid)
-                    && let Some(node) = self.nodes.get(pid)
+                    && let Some(node) = self.nodes.shared(pid)
                 {
-                    *snapshot = Some(Box::new(node.clone()));
+                    *snapshot = Some(Arc::clone(node));
                 }
             }
         }
@@ -928,10 +931,9 @@ impl Graph {
             }
             return Ok(());
         }
-        let Some(node) = self.nodes.get(id) else {
+        let Some(node) = self.nodes.shared(id).map(Arc::clone) else {
             return Ok(());
         };
-        let node = Box::new(node.clone());
         let mut before = Delivery::Before { observer: 0, node };
         for each in self.change_observers.clone() {
             if let Some(announced) = self.before_hooks.get(&each) {
@@ -1178,7 +1180,7 @@ impl Graph {
         {
             self.index_instance(&component, &id);
         }
-        let snapshot = self.nodes.get(&id).cloned().map(Box::new);
+        let snapshot = self.nodes.shared(&id).map(Arc::clone);
         if let Some(node) = snapshot {
             self.emit(NodeEvent::Created(node))?;
         }
@@ -1208,7 +1210,7 @@ impl Graph {
         self.assert_parent_accepts_children(parent_id)?;
         let id = self.generate_entity_id(None)?;
         let given = r::page_layout_overrides(kind, r::grid_layout_changes(overrides.clone()));
-        let mut node = create_default_node(id, kind, &given)?;
+        let mut node = default_node_with(id, kind, given)?;
         let lines = r::stroke_line_changes(&node, overrides);
         assign(&mut node, &lines);
         self.will_change_node(parent_id)?;
@@ -1246,7 +1248,7 @@ impl Graph {
             self.assert_parent_accepts_children(parent)?;
         }
         let given = r::page_layout_overrides(kind, r::grid_layout_changes(overrides.clone()));
-        let mut node = create_default_node(id.clone(), kind, &given)?;
+        let mut node = default_node_with(id.clone(), kind, given)?;
         node.id = Field::Value(id.clone());
         if let Some(parent) = parent_id
             && let Some(p) = self.nodes.get(parent)
@@ -1417,7 +1419,7 @@ impl Graph {
             let event = match item {
                 Pending::Event(event) => event,
                 Pending::Created(id, snapshot) => {
-                    match snapshot.or_else(|| self.nodes.get(&id).cloned().map(Box::new)) {
+                    match snapshot.or_else(|| self.nodes.shared(&id).map(Arc::clone)) {
                         Some(node) => NodeEvent::Created(node),
                         None => continue,
                     }
@@ -2126,10 +2128,14 @@ impl Graph {
     /// Replaces the node table, as loaders do (`replaceTables`): the instance index and the
     /// connector set are rebuilt, the position cache cleared, and nothing delivered.
     pub fn replace_nodes(&mut self, nodes: IndexMap<JsString, SceneNode>, root_id: JsString) {
+        self.replace_layers(nodes.into(), root_id);
+    }
+
+    fn replace_layers(&mut self, nodes: Layers, root_id: JsString) {
         self.snapshot_pending(None);
         self.instance_index.clear();
         self.connector_ids.clear();
-        for (id, node) in &nodes {
+        for (id, node) in nodes.iter() {
             match kind_of(node) {
                 "CONNECTOR" => {
                     self.connector_ids.insert(id.clone());

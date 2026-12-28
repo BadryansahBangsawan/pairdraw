@@ -65,9 +65,8 @@ fn enc_bytes(bytes: &[u8]) -> String {
     format!("[{}]", items.join(","))
 }
 
-fn enc_node_map(map: &IndexMap<JsString, SceneNode>) -> String {
+fn enc_node_map<'a>(map: impl Iterator<Item = (&'a JsString, &'a SceneNode)>) -> String {
     let items: Vec<String> = map
-        .iter()
         .map(|(id, node)| format!("[{},{}]", enc_js(id), encode_node(node)))
         .collect();
     format!("[{}]", items.join(","))
@@ -625,7 +624,7 @@ fn run_s7b_inner(g: &mut Graph, s7b: &mut S7bState, name: &str, op: Op<'_>) -> O
                 }
                 StoredCheckpoint::Edit(cp) => {
                     let changed = cp.assert_properties_only(g)?;
-                    Ok(enc_node_map(&changed))
+                    Ok(enc_node_map(changed.iter()))
                 }
             }
         })()),
@@ -636,7 +635,7 @@ fn run_s7b_inner(g: &mut Graph, s7b: &mut S7bState, name: &str, op: Op<'_>) -> O
                 .get(&cp_name)
                 .ok_or_else(|| invalid("no such checkpoint"))?;
             match stored {
-                StoredCheckpoint::Edit(cp) => Ok(enc_node_map(&cp.changed_nodes(g))),
+                StoredCheckpoint::Edit(cp) => Ok(enc_node_map(cp.changed_nodes(g).iter())),
                 StoredCheckpoint::Graph(_) => Err(invalid("not an edit checkpoint")),
             }
         })()),
@@ -675,7 +674,7 @@ fn run_s7b_inner(g: &mut Graph, s7b: &mut S7bState, name: &str, op: Op<'_>) -> O
             match stored {
                 StoredCheckpoint::Graph(cp) => Ok(format!(
                     "{{\"nodes\":{},\"variables\":{}}}",
-                    enc_node_map(cp.nodes()),
+                    enc_node_map(cp.nodes().iter()),
                     enc_ids(cp.variables().keys())
                 )),
                 StoredCheckpoint::Edit(cp) => Ok(format!(

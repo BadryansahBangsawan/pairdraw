@@ -19,6 +19,7 @@ pub mod val;
 use std::cell::RefCell;
 use std::collections::{HashMap, HashSet};
 use std::rc::Rc;
+use std::sync::Arc;
 
 use serde_json::Value;
 
@@ -112,7 +113,7 @@ impl Interpreter {
         let active = changes
             .iter()
             .filter(|c| is_active_record(c))
-            .map(|c| Rc::new(c.clone()));
+            .map(|c| Arc::new(c.clone()));
         Ok(Interpreter {
             index: SourceIndex::create(active, None)?,
         })
@@ -121,7 +122,7 @@ impl Interpreter {
     /// The same over live records that are shared instead of copied; with `load` they are headers
     /// (see [`SourceIndex::create`]).
     pub fn over(
-        records: impl IntoIterator<Item = Rc<Value>>,
+        records: impl IntoIterator<Item = Arc<Value>>,
         load: Option<Load>,
     ) -> Result<Interpreter, E> {
         Ok(Interpreter {
@@ -220,7 +221,7 @@ struct Subtree {
 
 /// What an occurrence is finished with: its record, that record as bound, and its component.
 struct Placed<'a> {
-    raw: &'a Rc<Value>,
+    raw: &'a Arc<Value>,
     source: &'a Props,
     base: Option<usize>,
     /// Whether the saved derived records of its layers apply.
@@ -549,7 +550,7 @@ impl Run<'_> {
     }
 
     /// `ownLayers(source, owner)`. Bindings leave the overrides of `raw` as they are.
-    fn own_layers(raw: &Rc<Value>, source: &Props, owner: &Owner) -> (Vec<Layer>, Vec<PLayer>) {
+    fn own_layers(raw: &Arc<Value>, source: &Props, owner: &Owner) -> (Vec<Layer>, Vec<PLayer>) {
         let mut structural = Vec::new();
         let mut claims = Vec::new();
         let symbol = opt(source.at("symbolData"), "symbolID").filter(|g| truthy(Some(g)));
@@ -628,7 +629,7 @@ impl Run<'_> {
     fn expand_inner(
         &mut self,
         id: &str,
-        raw: &Rc<Value>,
+        raw: &Arc<Value>,
         record: Bound,
         bindings: &[Binding],
         layers: &[Layer],
@@ -1095,7 +1096,7 @@ impl Run<'_> {
     }
 
     /// `applyDerivedBounds(context, owner, source)`.
-    fn apply_derived_bounds(&mut self, owner: usize, record: &Rc<Value>) -> Result<(), E> {
+    fn apply_derived_bounds(&mut self, owner: usize, record: &Arc<Value>) -> Result<(), E> {
         if !self.options.derived_bounds {
             return Ok(());
         }

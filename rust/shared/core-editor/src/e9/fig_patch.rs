@@ -6,6 +6,7 @@
 use std::cell::RefCell;
 use std::collections::{HashMap, HashSet};
 use std::rc::Rc;
+use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 
 use fig_graph::fonts::{
     FigFontEntry, FontInput, fig_font_entries, fig_fonts_manifest, resolve_fig_fonts,
@@ -1677,6 +1678,10 @@ fn js_of(value: &serde_json::Value) -> R<JsValue> {
     js_value::from_marker_json(&value.to_string())
 }
 
+fn locked(seen: &Mutex<RecordInfo>) -> MutexGuard<'_, RecordInfo> {
+    seen.lock().unwrap_or_else(PoisonError::into_inner)
+}
+
 /// Tells `info` every GUID a whole record holds.
 fn see_guids(value: &serde_json::Value, info: &mut RecordInfo) {
     match value {
@@ -1705,15 +1710,17 @@ pub fn open_session_with_fonts(
     populate: Populate,
 ) -> R<(Session, FigArchiveRecordInfo, Vec<FontInput>)> {
     // Opening reads every live record whole once, to check its bindings; none is kept for this.
-    let seen = Rc::new(RefCell::new(RecordInfo::default()));
-    let each = Rc::clone(&seen);
+    let seen = Arc::new(Mutex::new(RecordInfo::default()));
+    let each = Arc::clone(&seen);
     let Opened {
         archive,
         contents,
         fonts,
         fonts_json,
     } = read_archive(bytes, move |record| {
-        see_guids(record, &mut each.borrow_mut())
+        let mut held = RecordInfo::default();
+        see_guids(record, &mut held);
+        locked(&each).take_seen(&held);
     })
     .map_err(script_error)?;
     let mut resources_at = Vec::new();
@@ -1745,9 +1752,9 @@ pub fn open_session_with_fonts(
     let session = Session::open(archive, populate)?;
     let whole = |at: &usize| contents.whole(*at).map_err(script_error);
     for at in &removed_at {
-        see_guids(&whole(at)?, &mut seen.borrow_mut());
+        see_guids(&whole(at)?, &mut locked(&seen));
     }
-    info.take_seen(&seen.borrow());
+    info.take_seen(&locked(&seen));
     let mut resources = Vec::new();
     for at in &resources_at {
         if let JsValue::Object(record) = js_of(&whole(at)?)? {

@@ -107,9 +107,7 @@ pub fn local_transform_from_world(
 
 use std::collections::HashMap;
 
-use indexmap::IndexMap;
-
-use super::{Graph, kind_of, truthy_id};
+use super::{Graph, Layers, kind_of, truthy_id};
 use crate::matrix::{IDENTITY, invert, map_point};
 use crate::types::{JsString, Rect, Vector};
 
@@ -156,7 +154,7 @@ pub fn js_max(a: f64, b: f64) -> f64 {
 }
 
 /// `getWorldMatrix(node, graph)` (coordinate.ts:7) over a node table; a parent cycle ends the walk.
-pub fn world_matrix_in(nodes: &IndexMap<JsString, SceneNode>, node: &SceneNode) -> Mat3 {
+pub fn world_matrix_in(nodes: &Layers, node: &SceneNode) -> Mat3 {
     let mut chain: Vec<&SceneNode> = Vec::new();
     let mut visited: Vec<Option<&JsString>> = Vec::new();
     let mut current = Some(node);
@@ -382,7 +380,7 @@ impl Graph {
 /// A read of the graph that may fill the absolute-position cache, as `graph.getAbsolutePosition`
 /// does while hit-testing.
 pub(super) struct Spatial<'a> {
-    pub nodes: &'a IndexMap<JsString, SceneNode>,
+    pub nodes: &'a Layers,
     cache: &'a mut HashMap<JsString, (f64, f64)>,
 }
 

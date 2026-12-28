@@ -239,6 +239,8 @@ const plain = async (value) => {
   if (ArrayBuffer.isView(value)) return { $bytes: value.byteLength, sha256: await digest(value) }
   if (value instanceof Date) return { $date: value.getTime() }
   if (Array.isArray(value)) return Promise.all(value.map(plain))
+  if (value instanceof Map)
+    return { $map: await Promise.all([...value].map(async ([key, member]) => [await plain(key), await plain(member)])) }
   if (value && typeof value === 'object') {
     const out = {}
     for (const [key, member] of Object.entries(value)) if (member !== undefined) out[key] = await plain(member)

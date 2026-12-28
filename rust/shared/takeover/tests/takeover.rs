@@ -45,7 +45,7 @@ impl Scratch {
     /// A whole run, as the app makes one at a start.
     fn run(&self, web: &Fake) -> (Outcome, bool) {
         let takeover = self.open(web);
-        let outcome = takeover.documents(&mut |_| {});
+        let outcome = takeover.documents(&mut |_, _| {});
         let news = takeover.close(&outcome.problems).unwrap();
         (outcome, news)
     }
@@ -211,8 +211,13 @@ fn drafts_and_recovery_copies_come_with_their_name_time_and_source() {
     );
     let takeover = scratch.open(&web);
     let mut told = Vec::new();
-    let outcome = takeover.documents(&mut |kind| told.push(kind));
-    assert_eq!(told, [Kind::Draft, Kind::Draft, Kind::Recovery]);
+    let outcome = takeover.documents(&mut |kind, id| told.push((kind, id.to_owned())));
+    let expected = [
+        (Kind::Draft, "d1"),
+        (Kind::Draft, "d2"),
+        (Kind::Recovery, "r1"),
+    ];
+    assert_eq!(told, expected.map(|(kind, id)| (kind, id.to_owned())));
     assert_eq!((outcome.brought.drafts, outcome.brought.recovery), (2, 1));
     assert_eq!(outcome.problems, []);
     assert!(!takeover.close(&[]).unwrap());
@@ -370,7 +375,7 @@ fn a_killed_takeover_goes_on() {
         rows.truncate(1);
     }
     let takeover = scratch.open(&first);
-    takeover.documents(&mut |_| {});
+    takeover.documents(&mut |_, _| {});
     drop(takeover);
     let folder = scratch.places().folder.join("drafts");
     fs::write(folder.join("d2.0.fig"), b"fig-kiwi d").unwrap();
@@ -678,7 +683,7 @@ fn the_settings_file_keeps_everything_else() {
     let web = web_with(&[("pairdraw:theme", "light"), ("pairdraw:html-export", "{}")]);
     let takeover = scratch.open(&web);
     fs::write(&file, "{\"pairdraw:html-export\":\"own\",\"later\":[1]}").unwrap();
-    takeover.settings_into(&file, "en").unwrap();
+    assert!(takeover.settings_into(&file, "en").unwrap());
     let stored: serde_json::Value = serde_json::from_slice(&fs::read(&file).unwrap()).unwrap();
     let expected = json!({"pairdraw:html-export": "own", "later": [1], "pairdraw:theme": "light"});
     assert_eq!(stored, expected);
@@ -827,13 +832,11 @@ fn the_beta_is_read_and_left_as_it_was() {
     let takeover = Takeover::open(scratch.places(), From::Beta, Box::new(earlier))
         .unwrap()
         .unwrap();
-    let own = Own {
-        values: &BTreeMap::new(),
-        unchosen_locale: "en",
-    };
     let expected = [("pairdraw:theme".to_owned(), "light".to_owned())];
-    assert_eq!(takeover.settings(&own).unwrap(), expected);
-    let outcome = takeover.documents(&mut |_| {});
+    assert_eq!(takeover.earlier_settings().unwrap(), expected);
+    takeover.answered(true).unwrap();
+    assert!(takeover.progress().offered && takeover.progress().wanted);
+    let outcome = takeover.documents(&mut |_, _| {});
     assert_eq!(outcome.brought.drafts, 1);
     assert_eq!(outcome.problems[0].what, What::Document("B2".into()));
     takeover.close(&outcome.problems).unwrap();

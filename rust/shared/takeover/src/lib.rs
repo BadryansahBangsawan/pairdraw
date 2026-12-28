@@ -92,7 +92,7 @@ impl Problem {
         }
     }
 
-    fn io(what: What, error: &io::Error) -> Self {
+    pub fn io(what: What, error: &io::Error) -> Self {
         Self {
             what,
             why: error.to_string(),
@@ -212,13 +212,15 @@ impl Takeover {
         state::change(&self.places.state(), &self.places.roots, self.from, change)
     }
 
-    /// The settings to store over `own`. Once they are, [`Takeover::settings_stored`].
-    pub fn settings(&self, own: &Own<'_>) -> Result<Settings, String> {
-        Ok(merge(own, &self.earlier.settings()?))
+    /// The earlier settings, for an app that runs already: it stores what [`merge`] says and then
+    /// calls [`Takeover::settings_stored`].
+    pub fn earlier_settings(&self) -> Result<Settings, String> {
+        self.earlier.settings()
     }
 
-    /// Fills the file the settings are read from at a start, before it is read.
-    pub fn settings_into(&self, file: &Path, unchosen_locale: &str) -> Result<(), Problem> {
+    /// Fills the file the settings are read from at a start, before it is read. Returns whether
+    /// there was anything to fill in.
+    pub fn settings_into(&self, file: &Path, unchosen_locale: &str) -> Result<bool, Problem> {
         let failed = |error: &io::Error| Problem::io(What::Settings, error);
         let mut stored: Map<String, serde_json::Value> = match fs::read(file) {
             // The app starts afresh over a damaged file as well.
@@ -230,28 +232,33 @@ impl Takeover {
             .iter()
             .filter_map(|(key, value)| Some((key.clone(), value.as_str()?.to_owned())))
             .collect();
-        let changes = self
-            .settings(&Own {
-                values: &values,
-                unchosen_locale,
-            })
+        let earlier = self
+            .earlier_settings()
             .map_err(|why| Problem::new(What::Settings, why))?;
-        if !changes.is_empty() {
+        let own = Own {
+            values: &values,
+            unchosen_locale,
+        };
+        let changes = merge(&own, &earlier);
+        let any = !changes.is_empty();
+        if any {
             stored.extend(changes.into_iter().map(|(key, value)| (key, value.into())));
             let text = serde_json::to_vec_pretty(&stored)
                 .map_err(|error| Problem::new(What::Settings, error))?;
             commit(file, &self.places.roots, |file| file.write_all(&text))
                 .map_err(|error| failed(&error))?;
         }
-        self.settings_stored().map_err(|error| failed(&error))
+        self.settings_stored().map_err(|error| failed(&error))?;
+        Ok(any)
     }
 
     pub fn settings_stored(&self) -> io::Result<()> {
         self.note(|progress| progress.settings = true)
     }
 
-    /// Brings every document that was not brought before; `each` hears of each one as it lands.
-    pub fn documents(&self, each: &mut dyn FnMut(Kind)) -> Outcome {
+    /// Brings every document that was not brought before; `each` hears of each one as it lands,
+    /// with the name it has here.
+    pub fn documents(&self, each: &mut dyn FnMut(Kind, &str)) -> Outcome {
         let mut outcome = Outcome::default();
         let done = self.progress().documents;
         let mut problems = Vec::new();
@@ -264,7 +271,7 @@ impl Takeover {
                 if done.contains(&mark) {
                     return true;
                 }
-                let name = document.name.clone();
+                let (id, name) = (file_id(&document.id), document.name.clone());
                 match self.bring(document) {
                     Ok(new) => {
                         // Without the mark the copy itself says that it is here.
@@ -277,7 +284,7 @@ impl Takeover {
                                 Kind::CloudCopy => outcome.brought.cloud_copies += 1,
                                 Kind::Recovery => outcome.brought.recovery += 1,
                             }
-                            each(kind);
+                            each(kind, &id);
                         }
                     }
                     Err(error) => {
@@ -384,9 +391,13 @@ impl Takeover {
         Ok(news)
     }
 
-    /// Notes that the person was asked and what is not wanted now is not offered again.
-    pub fn offered(&self) -> io::Result<()> {
-        self.note(|progress| progress.offered = true)
+    /// Notes the person's answer to the offer, which is made once. What they want goes on at the
+    /// next start when it does not come to its end now.
+    pub fn answered(&self, wanted: bool) -> io::Result<()> {
+        self.note(|progress| {
+            progress.offered = true;
+            progress.wanted = wanted;
+        })
     }
 }
 

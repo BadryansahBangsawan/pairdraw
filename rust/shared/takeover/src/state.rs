@@ -23,6 +23,8 @@ pub struct Progress {
     pub problems: Vec<String>,
     /// The person was asked whether they want it.
     pub offered: bool,
+    /// They do.
+    pub wanted: bool,
 }
 
 #[derive(Default, Serialize, Deserialize)]

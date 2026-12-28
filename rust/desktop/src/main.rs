@@ -69,6 +69,10 @@ struct Shared {
     drag_draws: Option<usize>,
     /// The check's burst: the draws and the pictures of the window before it.
     burst_from: Option<(usize, usize)>,
+    /// The pictures of the window so far, and for how many ticks of the check there was no other.
+    quiet: (usize, usize),
+    /// The pictures since the burst, at each tick after it.
+    burst_pictures: Vec<usize>,
     /// Per drawn frame of the check, in ms: input handling before it, overlay state, page draw,
     /// overlay draw, Skia flush.
     spans: Vec<[f64; 5]>,
@@ -2224,6 +2228,14 @@ fn run_gui(options: &Options) -> Result<(), String> {
                 if state.frames >= check_frames && state.idle_draws.is_none() {
                     let draws = state.times.len();
                     let Some((from, _)) = state.burst_from else {
+                        // What the steps before left to show (a panel, a label that follows a
+                        // moment later) is shown first: the pictures counted are the burst's own.
+                        let pictures = memory::pictures();
+                        let (seen, ticks) = state.quiet;
+                        state.quiet = (pictures, if pictures == seen { ticks + 1 } else { 0 });
+                        if state.quiet.1 < 10 {
+                            return;
+                        }
                         // Fifty changes in one turn of the event loop are one picture.
                         state.burst_from = Some((draws, memory::pictures()));
                         drop(state);
@@ -2252,12 +2264,13 @@ fn run_gui(options: &Options) -> Result<(), String> {
                         println!("CHECK FAILED: an idle tick redrew the canvas");
                         let _ = slint::quit_event_loop();
                     }
-                    if state.idle_ticks == 5
-                        && let Some((_, from)) = state.burst_from
-                    {
-                        let pictures = memory::pictures() - from;
-                        println!("a burst of 50 changes: {pictures} pictures of the window");
-                        if pictures > 1 {
+                    if let Some((_, from)) = state.burst_from {
+                        state.burst_pictures.push(memory::pictures() - from);
+                    }
+                    if state.idle_ticks == 5 {
+                        let pictures = &state.burst_pictures;
+                        println!("a burst of 50 changes: pictures of the window {pictures:?}");
+                        if pictures.last().is_none_or(|pictures| *pictures > 1) {
                             println!("CHECK FAILED: more than one picture for a burst of changes");
                             let _ = slint::quit_event_loop();
                         }
@@ -2637,6 +2650,8 @@ fn build_gui_window(
         idle_draws: None,
         drag_draws: None,
         burst_from: None,
+        quiet: (0, 0),
+        burst_pictures: Vec::new(),
         spans: Vec::new(),
         input_ms: 0.0,
         screen_ms: 0.0,

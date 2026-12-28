@@ -69,6 +69,16 @@ pub struct Looks {
     queue: Arc<Mutex<Queue>>,
 }
 
+impl Looks {
+    /// Keeps what `key` shows in place of what the same file showed before: every save gives a file a new time.
+    fn keep(&mut self, key: Key, look: Look) {
+        self.known.retain(|(path, _), _| *path != key.0);
+        self.asked
+            .retain(|(asked, _)| asked.0 != key.0 || *asked == key);
+        self.known.insert(key, Rc::new(look));
+    }
+}
+
 impl Shell {
     pub(super) fn home_look(&self, key: &Key) -> Option<Rc<Look>> {
         self.home_looks.borrow().known.get(key).cloned()
@@ -88,7 +98,8 @@ impl Shell {
     pub(super) fn load_home_looks(&self, files: &[Key], large: usize) {
         let mut looks = self.home_looks.borrow_mut();
         let looks = &mut *looks;
-        let Ok(mut queue) = looks.queue.lock() else {
+        let queue = Arc::clone(&looks.queue);
+        let Ok(mut queue) = queue.lock() else {
             return;
         };
         for (key, read) in queue.read.drain(..) {
@@ -102,7 +113,7 @@ impl Shell {
                 count: read.count,
                 words: read.words,
             };
-            looks.known.insert(key, Rc::new(look));
+            looks.keep(key, look);
         }
         let new: Vec<(Key, bool)> = files
             .iter()
@@ -334,6 +345,24 @@ mod tests {
         {"type":"frame","id":"a","name":"Home","x":0,"y":0,"width":250,"height":520,"fill":"#F6EFE2","layout":"none","children":[]},
         {"type":"rectangle","id":"r","name":"Loose","x":900,"y":0,"width":10,"height":10,"fill":"#ff0000"}
     ]}"##;
+
+    #[test]
+    fn only_the_latest_look_of_a_file_is_kept() {
+        let mut looks = Looks::default();
+        let looked = || Look {
+            missing: false,
+            frames: Vec::new(),
+            count: 0,
+            words: Vec::new(),
+        };
+        let saved = |time: &str| ("a.fig".to_owned(), time.to_owned());
+        for time in ["1", "2", "3"] {
+            looks.asked.insert((saved(time), true));
+            looks.keep(saved(time), looked());
+        }
+        assert_eq!(looks.known.keys().collect::<Vec<_>>(), [&saved("3")]);
+        assert_eq!(looks.asked, HashSet::from([(saved("3"), true)]));
+    }
 
     #[test]
     fn a_file_shows_its_frames_from_the_left_and_knows_its_layers() {

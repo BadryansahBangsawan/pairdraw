@@ -2,6 +2,7 @@
 //! that made it; the copy takes the layers and variables alone, a slice of them at a time.
 
 use std::collections::HashSet;
+use std::sync::Arc;
 use std::time::{Duration, Instant};
 
 use super::Graph;
@@ -12,7 +13,7 @@ use crate::types::{JsString, SceneNode};
 const STEP: usize = 32;
 
 pub struct ReadingCopy {
-    nodes: Vec<(JsString, SceneNode)>,
+    nodes: Vec<(JsString, Arc<SceneNode>)>,
     root_id: JsString,
     vars: Tables,
     document_kind: JsString,
@@ -36,9 +37,9 @@ impl ReadingCopy {
     pub fn take(&mut self, graph: &Graph, budget: Duration) -> bool {
         let start = Instant::now();
         while self.nodes.len() < graph.nodes.len() {
-            let rest = graph.nodes.iter().skip(self.nodes.len()).take(STEP);
+            let rest = graph.nodes.shared_from(self.nodes.len()).take(STEP);
             self.nodes
-                .extend(rest.map(|(id, node)| (id.clone(), node.clone())));
+                .extend(rest.map(|(id, node)| (id.clone(), Arc::clone(node))));
             if start.elapsed() >= budget {
                 break;
             }
@@ -77,9 +78,9 @@ impl Graph {
         }
         let mut nodes = std::mem::take(&mut self.nodes);
         if !gone.is_empty() {
-            nodes.retain(|id, _| !gone.contains(id));
+            nodes.retain(|id| !gone.contains(id));
         }
-        self.replace_nodes(nodes, self.root_id.clone());
+        self.replace_layers(nodes, self.root_id.clone());
     }
 }
 
@@ -115,7 +116,7 @@ mod tests {
             let graph = copy.into_graph();
             let page = graph.get_pages(false)[0].clone();
             let children = graph.node(&page).expect("page").child_ids.clone();
-            (graph.nodes.into_iter().collect::<Vec<_>>(), children)
+            (graph.nodes, children)
         })
         .join()
         .expect("thread");
@@ -124,8 +125,8 @@ mod tests {
             copied
                 .0
                 .iter()
-                .zip(&graph.nodes)
-                .all(|(copy, node)| (&copy.0, &copy.1) == node)
+                .zip(graph.nodes.iter())
+                .all(|(copy, node)| copy == node)
         );
         assert_eq!(copied.1, graph.node(&page).expect("page").child_ids);
     }

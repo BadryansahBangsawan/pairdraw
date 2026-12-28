@@ -8,11 +8,10 @@ use super::pieces::{Piece, Pt, connector_network, is_straight, pieces_bounds, po
 use super::route::{RouteControls, elbow_control_points, route_connector};
 use super::sides::{RouteEnd, Side, connector_sides};
 use crate::matrix::{IDENTITY, invert, map_point, multiply};
-use indexmap::IndexMap;
 
 use crate::scene::coordinate::{Bounds, js_max, js_min, world_matrix_in};
 use crate::scene::geometry::compute_bounds;
-use crate::scene::{Graph, GraphResult, fields, kind_of};
+use crate::scene::{Graph, GraphResult, Layers, fields, kind_of};
 use crate::types::{
     ConnectorControlPoint, ConnectorEndpoint, ConnectorLineType, ConnectorMagnet, Field, JsString,
     NodeField, NodePatch, SceneNode, Slot, StrokeCap, decode_node_patch, encode_node_patch,
@@ -486,10 +485,7 @@ impl Graph {
 
 /// The line of a connector whose children are a vector, a plate and a text
 /// (`connectorSublayers(graph, connector)?.line`, sublayers.ts:89), from the graph's nodes.
-fn line_in<'n>(
-    nodes: &'n IndexMap<JsString, SceneNode>,
-    connector: &SceneNode,
-) -> Option<&'n SceneNode> {
+fn line_in<'n>(nodes: &'n Layers, connector: &SceneNode) -> Option<&'n SceneNode> {
     let children: Vec<&SceneNode> = connector
         .child_ids
         .value()
@@ -506,7 +502,7 @@ fn line_in<'n>(
 /// [`Graph::hits_connector_line`] over the graph's nodes, for walks that hold them apart from the
 /// graph (hit testing).
 pub(crate) fn hits_connector_line_in(
-    nodes: &IndexMap<JsString, SceneNode>,
+    nodes: &Layers,
     connector: &SceneNode,
     px: f64,
     py: f64,

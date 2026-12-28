@@ -4,6 +4,7 @@
 use std::cell::RefCell;
 use std::collections::HashMap;
 use std::rc::Rc;
+use std::sync::Arc;
 
 use indexmap::{IndexMap, IndexSet};
 use js_value::JsValue;
@@ -12,7 +13,7 @@ use super::fields::{FIELD_NAMES, get};
 use super::images::Images;
 use super::variables::{Collection, Variable};
 use super::variations::NODE_KEY_ORDER;
-use super::{Graph, GraphResult, NodeEvent};
+use super::{Graph, GraphResult, Layers, NodeEvent};
 use crate::types::{JsString, SceneNode, encode_node};
 
 /// Snapshot of the document state outside its layers (`captureTables`, checkpoint.ts:11).
@@ -149,32 +150,34 @@ fn assert_hierarchy_kept(
 /// `announceRestore(graph, failedNodes, changed)` (checkpoint.ts:116).
 fn announce_restore(
     graph: &mut Graph,
-    failed_nodes: &IndexMap<JsString, SceneNode>,
+    failed_nodes: &Layers,
     changed: &[JsString],
 ) -> GraphResult<()> {
-    for (id, node) in failed_nodes {
+    for (id, node) in failed_nodes.iter() {
         if !graph.nodes.contains_key(id) {
             graph.emit(NodeEvent::Deleted(id.clone(), node.parent_id.clone()))?;
         }
     }
     for id in changed {
         if failed_nodes.contains_key(id)
-            && let Some(node) = graph.nodes.get(id).cloned()
+            && let Some(node) = graph.nodes.get(id)
         {
-            graph.emit(NodeEvent::Updated(id.clone(), in_key_order(&node)))?;
+            let fields = in_key_order(node);
+            graph.emit(NodeEvent::Updated(id.clone(), fields))?;
         }
     }
-    let created: Vec<SceneNode> = graph
+    let created: Vec<Arc<SceneNode>> = graph
         .nodes
-        .values()
-        .filter(|node| {
-            let id = node.id.value().cloned().unwrap_or_default();
-            !failed_nodes.contains_key(&id)
+        .shared_from(0)
+        .filter(|(_, node)| {
+            node.id
+                .value()
+                .is_none_or(|id| !failed_nodes.contains_key(id))
         })
-        .cloned()
+        .map(|(_, node)| Arc::clone(node))
         .collect();
     for node in created {
-        graph.emit(NodeEvent::Created(Box::new(node)))?;
+        graph.emit(NodeEvent::Created(node))?;
     }
     Ok(())
 }
@@ -185,7 +188,7 @@ fn is_canvas(node: &SceneNode) -> bool {
         .is_some_and(|kind| kind.as_str() == "CANVAS")
 }
 
-fn page_in_nodes(nodes: &IndexMap<JsString, SceneNode>, id: &JsString) -> Option<JsString> {
+fn page_in_nodes(nodes: &Layers, id: &JsString) -> Option<JsString> {
     let mut current = nodes.get(id)?;
     let mut id = id.clone();
     loop {
@@ -215,18 +218,19 @@ fn page_in_graph(graph: &Graph, id: &JsString) -> Option<JsString> {
 /// Compares the typed fields; only a layer they tell apart is compared by its canonical text,
 /// where `NaN` equals `NaN`.
 fn node_differs(current: &SceneNode, saved: &SceneNode) -> bool {
-    current != saved && encode_node(current) != encode_node(saved)
+    // A layer no one has written since is the same one.
+    !std::ptr::eq(current, saved) && current != saved && encode_node(current) != encode_node(saved)
 }
 
 /// Result of [`capture_graph_checkpoint`] (`checkpoint.ts:134`).
 pub struct GraphCheckpoint {
-    nodes: IndexMap<JsString, SceneNode>,
+    nodes: Layers,
     node_identities: HashMap<JsString, u64>,
     tables: TablesSnapshot,
 }
 
 impl GraphCheckpoint {
-    pub fn nodes(&self) -> &IndexMap<JsString, SceneNode> {
+    pub fn nodes(&self) -> &Layers {
         &self.nodes
     }
 
@@ -237,7 +241,7 @@ impl GraphCheckpoint {
     /// `checkpoint.assertPropertiesOnly()` (checkpoint.ts:139).
     pub fn assert_properties_only(&self, graph: &Graph) -> GraphResult<()> {
         assert_same_nodes(graph, self.nodes.len(), self.tables.variables.len())?;
-        for (id, before) in &self.nodes {
+        for (id, before) in self.nodes.iter() {
             assert_hierarchy_kept(graph, &self.node_identities, before, id)?;
         }
         self.tables.assert_variables_kept(graph)?;
@@ -256,7 +260,7 @@ impl GraphCheckpoint {
                 pages.push(page);
             }
         };
-        for (id, saved) in &self.nodes {
+        for (id, saved) in self.nodes.iter() {
             let current = graph.node(id);
             if current.is_some_and(|current| !node_differs(current, saved)) {
                 continue;
@@ -308,7 +312,7 @@ pub fn capture_graph_checkpoint(graph: &Graph) -> GraphCheckpoint {
 
 /// Result of [`capture_edit_checkpoint`] (`checkpoint.ts:247`).
 pub struct EditCheckpoint {
-    references: IndexMap<JsString, SceneNode>,
+    references: Layers,
     node_identities: HashMap<JsString, u64>,
     value_identities: HashMap<JsString, u64>,
     announced: Rc<RefCell<IndexSet<JsString>>>,
@@ -329,7 +333,7 @@ impl EditCheckpoint {
                 changed.insert(id.clone(), saved.clone());
             }
         }
-        for (id, node) in &graph.nodes {
+        for (id, node) in graph.nodes.iter() {
             if let Some(saved) = self.references.get(id)
                 && !changed.contains_key(id)
                 && (graph.value_identities.get(id) != self.value_identities.get(id)
@@ -459,5 +463,32 @@ mod tests {
         let after = graph.node(&id).expect("current node");
         assert!(!node_differs(after, before));
         assert!(saved.changed_pages(&graph, Some(&page)).is_empty());
+    }
+
+    /// A checkpoint takes no copy of the layers, and a write after it leaves it as it was.
+    #[test]
+    fn a_checkpoint_shares_its_layers_until_one_is_written() {
+        let (mut graph, page, id) = graph_with_text(r#"{"unit":"PIXELS","value":4}"#);
+        let saved = capture_graph_checkpoint(&graph);
+        let stands = |graph: &Graph, id| std::ptr::from_ref(graph.node(id).expect("layer"));
+        let kept = |id| std::ptr::from_ref(saved.nodes.get(id).expect("kept layer"));
+        assert_eq!(stands(&graph, &id), kept(&id));
+
+        let patch = decode_node_patch(r#"{"name":"Written"}"#).expect("patch");
+        graph.update_node(&id, patch).expect("write");
+        assert_ne!(stands(&graph, &id), kept(&id));
+        assert_eq!(stands(&graph, &page), kept(&page));
+        let name = |node: &crate::types::SceneNode| node.name.value().cloned();
+        assert_eq!(
+            name(graph.node(&id).expect("layer")),
+            Some("Written".into())
+        );
+        assert_ne!(
+            name(saved.nodes.get(&id).expect("kept")),
+            Some("Written".into())
+        );
+
+        saved.restore(&mut graph).expect("restore");
+        assert_eq!(stands(&graph, &id), kept(&id));
     }
 }

@@ -180,7 +180,8 @@ Some may be closed on `native/linux-windows` already; check before you start.
 - [x] Damaged, cut and hostile files give an answer, never a crash.
       **Proof:** 133 files on each system, no crash and nothing written outside the folder: Linux and Windows
       [52156452085](https://github.com/badryansahbangsawan/pairdraw/actions/runs/52156452085), macOS [52173993112](https://github.com/badryansahbangsawan/pairdraw/actions/runs/52173993112).
-- [ ] Two hours of editing by script: memory and handles do not grow without end.
+- [x] Two hours of editing by script: memory and handles do not grow without end. The package of `a6b05164`: Linux and
+      Windows in [run 52225973873](https://github.com/badryansahbangsawan/pairdraw/actions/runs/52225973873), macOS in [run 52231302871](https://github.com/badryansahbangsawan/pairdraw/actions/runs/52231302871).
 - [ ] The whole suite five times in a row on each system without one failure. Tests that sleep for a double-click get a
       clock of their own (`app.input.at`, as in `tests/last.rs`).
 - [ ] The numbers of `native-linux-windows.md` measured again at the end, also on macOS.

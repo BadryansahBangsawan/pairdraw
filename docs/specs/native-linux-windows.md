@@ -493,7 +493,8 @@ damaged files with that of `d1a6e26b`.
 - **Two hours on Windows.** Passed in the same run, without a graphics card: 203 rounds of 35.5 s, 2,174 handles and 17 to
   21 threads all along; 689 MB in the second quarter, 706 MB in the last. An early run failed: the pictures of an
   animation piled up in the driver, and the app showed what had happened a minute before; repaired in `929543df`.
-- **Two hours on macOS.** The first run failed ([52189622404](https://github.com/badryansahbangsawan/pairdraw/actions/runs/52189622404), the package of `c372509f`): 600 rounds of 12 s
-  and 21 handles all along, but memory went from 377 to 449 MB, 0.24 MB more each round. What stayed was found by
-  following every allocation: the problems of pages that were gone, a look of a file on Home for each save, and a
-  typeface for each thread that draws. They are repaired; the run with the repairs is still going.
+- **Two hours on macOS.** Passed with the package of `a6b05164` ([run 52231302871](https://github.com/badryansahbangsawan/pairdraw/actions/runs/52231302871)): 601 rounds of 12 s, 21
+  handles and 11 threads all along; 340 MB in the second quarter, 342 MB in the last. The first run failed
+  ([52189622404](https://github.com/badryansahbangsawan/pairdraw/actions/runs/52189622404), the package of `c372509f`): memory went from 377 to 449 MB, 0.24 MB more each round. What
+  stayed was found by following every allocation: the problems of pages that were gone, a look of a file on Home for each
+  save, and a typeface for each thread that draws.

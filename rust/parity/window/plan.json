@@ -1,39 +1,33 @@
 {
-  "from": 52186552804,
-  "linux": [
-    {
-      "name": "against-web-files",
-      "run": "measure.py --only start,files,big",
-      "files": true,
-      "minutes": 350,
-      "web": "--only start,files,big --runs 5"
-    },
-    {
-      "name": "against-web-frames",
-      "run": "measure.py --only frames",
-      "files": true,
-      "minutes": 200,
-      "web": "--only frames --runs 5"
-    }
-  ],
+  "from": 52198515557,
+  "linux": [],
   "windows": [
     {
-      "name": "two-hours",
-      "run": "stable.py --only hours --minutes 120",
-      "minutes": 170,
-      "files": true
+      "name": "warp-as-shipped",
+      "run": "measure.py --only frames --layers 100 --runs 1",
+      "files": true,
+      "minutes": 40
     },
     {
-      "name": "frames",
-      "run": "measure.py --only frames",
-      "minutes": 120,
-      "files": true
+      "name": "warp-canvas-on-processor",
+      "run": "measure.py --only frames --layers 100 --runs 1",
+      "env": "PAIRDRAW_CANVAS=cpu",
+      "files": true,
+      "minutes": 40
     },
     {
-      "name": "big",
-      "run": "measure.py --only big",
-      "minutes": 60,
-      "files": true
+      "name": "warp-other-compiler",
+      "run": "measure.py --only frames --layers 100 --runs 1",
+      "env": "WGPU_DX12_COMPILER=dxc PATH=\"$(dirname \"$(ls /c/Program\\ Files\\ \\(x86\\)/Windows\\ Kits/10/bin/*/x64/dxcompiler.dll | tail -1)\"):$PATH\"",
+      "files": true,
+      "minutes": 40
+    },
+    {
+      "name": "warp-both",
+      "run": "measure.py --only frames --layers 100 --runs 1",
+      "env": "PAIRDRAW_CANVAS=cpu WGPU_DX12_COMPILER=dxc PATH=\"$(dirname \"$(ls /c/Program\\ Files\\ \\(x86\\)/Windows\\ Kits/10/bin/*/x64/dxcompiler.dll | tail -1)\"):$PATH\"",
+      "files": true,
+      "minutes": 40
     }
   ],
   "macos": []

@@ -193,7 +193,8 @@ Some may be closed on `native/linux-windows` already; check before you start.
       **Proof:** `3e67120e`, every job five turns: Linux and Windows [52258809440](https://github.com/badryansahbangsawan/pairdraw/actions/runs/52258809440), macOS
       [52258809536](https://github.com/badryansahbangsawan/pairdraw/actions/runs/52258809536). Only the known differences of the MCP transcripts differ, in every turn the same: six pictures
       of `circle-text.fig` on Linux and Windows, `rand_5` and `rand_10` on macOS. A push whose message has the line
-      `Five turns` does it again.
+      `Five turns` does it again. Once more on `12551f12`, with the same result: Linux and Windows
+      [52339190987](https://github.com/badryansahbangsawan/pairdraw/actions/runs/52339190987), macOS [52339190922](https://github.com/badryansahbangsawan/pairdraw/actions/runs/52339190922).
 - [x] The numbers of `native-linux-windows.md` measured again at the end, also on macOS.
       **Proof:** files on Linux and Windows [52297278790](https://github.com/badryansahbangsawan/pairdraw/actions/runs/52297278790), their pictures [52303192691](https://github.com/badryansahbangsawan/pairdraw/actions/runs/52303192691);
       files on macOS [52320398772](https://github.com/badryansahbangsawan/pairdraw/actions/runs/52320398772), its pictures [52348219528](https://github.com/badryansahbangsawan/pairdraw/actions/runs/52348219528). A Windows computer with a

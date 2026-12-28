@@ -8,6 +8,8 @@ use std::path::{Path, PathBuf};
 use std::{env, fs, io};
 
 use repr::{quote, repr};
+use rusqlite::Connection;
+use tempfile::TempDir;
 use webview_storage::{Bytes, Engine, ReadError, Value, local_storage, records};
 
 const ORIGIN: &str = "http://tauri.localhost";
@@ -29,6 +31,16 @@ fn profile(name: &str) -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR"))
         .join("tests/chromium")
         .join(name)
+}
+
+/// A profile with SQLite databases, unpacked.
+fn sqlite(name: &str) -> TempDir {
+    let folder = tempfile::tempdir().unwrap();
+    let packed = fs::File::open(profile(&format!("{name}.tar.gz"))).unwrap();
+    tar::Archive::new(flate2::read::GzDecoder::new(packed))
+        .unpack(folder.path())
+        .unwrap();
+    folder
 }
 
 /// Everything the profile holds, as the page that wrote it says it.
@@ -84,7 +96,7 @@ fn a_transaction_that_was_not_finished_did_not_happen() {
     assert_expected(&profile("undone"));
 }
 
-/// `make-profiles.mjs <folder> --large`, which is too large for the repository.
+/// `make-profiles.mjs <folder> large sqlite-large sqlite-closed`, too large for the repository.
 #[test]
 #[ignore = "needs a folder of profiles in WEBVIEW_PROFILES"]
 fn other_profiles() {
@@ -107,21 +119,25 @@ impl Copy {
     }
 
     fn files(&self) -> Vec<PathBuf> {
-        let mut files = Vec::new();
-        let mut folders = vec![self.0.clone()];
-        while let Some(folder) = folders.pop() {
-            for entry in fs::read_dir(folder).unwrap() {
-                let path = entry.unwrap().path();
-                if path.is_dir() {
-                    folders.push(path);
-                } else if !path.ends_with("expected.txt") {
-                    files.push(path);
-                }
+        files(&self.0)
+    }
+}
+
+fn files(root: &Path) -> Vec<PathBuf> {
+    let mut files = Vec::new();
+    let mut folders = vec![root.to_owned()];
+    while let Some(folder) = folders.pop() {
+        for entry in fs::read_dir(folder).unwrap() {
+            let path = entry.unwrap().path();
+            if path.is_dir() {
+                folders.push(path);
+            } else if !path.ends_with("expected.txt") {
+                files.push(path);
             }
         }
-        files.sort();
-        files
     }
+    files.sort();
+    files
 }
 
 impl Drop for Copy {
@@ -184,36 +200,6 @@ fn an_origin_cannot_name_a_folder_elsewhere() {
     }
 }
 
-/// Chromium can keep the data in SQLite instead, which must not look like a profile without data.
-#[test]
-fn the_sqlite_stores_are_named() {
-    let copy = Copy::of("closed", "sqlite");
-    fs::write(copy.0.join("LocalStorage"), "SQLite format 3").unwrap();
-    let error = local_storage(Engine::Chromium, &copy.0, ORIGIN).unwrap_err();
-    assert!(error.0.contains("SQLite"), "{error}");
-
-    let read = || {
-        records(
-            Engine::Chromium,
-            &copy.0,
-            ORIGIN,
-            "pairdraw-recovery",
-            "meta",
-        )
-    };
-    let folder = copy.0.join("IndexedDB/http_tauri.localhost_0");
-    fs::create_dir(&folder).unwrap();
-    fs::write(
-        folder.join("CVNDPPOBH3ME7IDZN2YFET6Z5HHGCQWDANCFSBMJDJPPG4UMGIWQ"),
-        "",
-    )
-    .unwrap();
-    // LevelDB is in charge where it exists.
-    assert!(read().unwrap().is_some());
-    fs::remove_dir_all(copy.0.join(LEVELDB)).unwrap();
-    assert!(read().unwrap_err().0.contains("SQLite"));
-}
-
 /// Large binary values stay on the disk until someone asks for them.
 #[test]
 fn a_blob_is_given_as_its_file() {
@@ -254,9 +240,8 @@ fn a_missing_blob_is_an_error_of_its_record() {
 
 #[test]
 fn reading_changes_nothing() {
-    let copy = Copy::of("undone", "unchanged");
-    let state = |copy: &Copy| -> Vec<_> {
-        let files = copy.files();
+    let state = |root: &Path| -> Vec<_> {
+        let files = files(root);
         files
             .into_iter()
             .map(|path| {
@@ -265,9 +250,13 @@ fn reading_changes_nothing() {
             })
             .collect()
     };
-    let before = state(&copy);
-    assert_expected(&copy.0);
-    assert!(before == state(&copy));
+    let copy = Copy::of("undone", "unchanged");
+    let folder = sqlite("sqlite-killed");
+    for root in [copy.0.clone(), folder.path().join("sqlite-killed")] {
+        let before = state(&root);
+        assert_expected(&root);
+        assert!(before == state(&root));
+    }
 }
 
 #[test]
@@ -319,5 +308,207 @@ fn damaged_files_never_give_a_wrong_answer() {
             }
             fs::write(&file, content).unwrap();
         }
+    }
+}
+
+#[test]
+fn sqlite_databases_whose_newest_data_is_in_the_log_only() {
+    let folder = sqlite("sqlite-killed");
+    let root = folder.path().join("sqlite-killed");
+    let logs = files(&root).into_iter();
+    let logs = logs.filter(|file| file.to_string_lossy().ends_with("-wal"));
+    assert_eq!(logs.count(), 5);
+    assert_expected(&root);
+}
+
+/// The blobs LevelDB had beside it stay files, large values among them.
+#[test]
+fn data_that_chromium_moved_from_leveldb_to_sqlite() {
+    let folder = sqlite("sqlite-moved");
+    let root = folder.path().join("sqlite-moved");
+    assert!(!root.join(LEVELDB).exists());
+    assert_expected(&root);
+    let found = records(Engine::Chromium, &root, ORIGIN, "pairdraw-recovery", "fig");
+    let value = found.unwrap().unwrap().remove(0).value.unwrap();
+    assert!(
+        matches!(&value, Value::Bytes(Bytes::File { path, length: 4000 }) if path.starts_with(&root)),
+        "{value:?}"
+    );
+}
+
+/// Chromium itself was asked which of the two it reads: `localStorage` of SQLite, and IndexedDB of
+/// LevelDB.
+#[test]
+fn where_both_are_the_one_chromium_uses_counts() {
+    let folder = sqlite("both");
+    let root = folder.path().join("both");
+    let databases = root.join("IndexedDB/http_tauri.localhost_0");
+    assert!(root.join(LEVELDB).exists() && databases.join(RECOVERY).exists());
+    assert!(
+        root.join("Local Storage/leveldb/CURRENT").exists() && root.join("LocalStorage").exists()
+    );
+    assert_expected(&root);
+
+    // LevelDB is removed when everything is moved.
+    fs::remove_dir_all(root.join(LEVELDB)).unwrap();
+    let read = dump(&root).unwrap();
+    assert!(read.contains(r#""documentName": "SQLite""#), "{read}");
+    // A file under this name is still being filled.
+    fs::rename(
+        root.join("LocalStorage"),
+        root.join("LocalStorage.Migrating"),
+    )
+    .unwrap();
+    let read = dump(&root).unwrap();
+    assert!(
+        read.contains(r#"localStorage "written" = "LevelDB""#),
+        "{read}"
+    );
+}
+
+/// The file of `pairdraw-recovery`.
+const RECOVERY: &str = "R7ISYCBKPGLD3S3EMWN3R6NH6VTWTAMI3HRTETM6H6P2HQ5D433A";
+
+/// Changes every database of a profile, or one.
+fn change(root: &Path, only: Option<&str>, sql: &str) {
+    for file in files(root) {
+        if let Ok(content) = fs::read(&file)
+            && content.starts_with(b"SQLite format 3\0")
+            && only.is_none_or(|name| file.ends_with(name))
+        {
+            Connection::open(&file).unwrap().execute_batch(sql).unwrap();
+        }
+    }
+}
+
+/// What Chromium 162 does to a database of 159 (`MigrateFromV1ToV2`).
+const SECOND_VERSION: &str = "
+    DROP INDEX legacy_blobs;
+    INSERT INTO meta SELECT 'idb_name', CAST(name AS TEXT) FROM indexed_db_metadata;
+    INSERT INTO meta SELECT 'idb_version', version FROM indexed_db_metadata;
+    DROP TABLE indexed_db_metadata;
+    UPDATE meta SET value = 2 WHERE key IN ('version', 'last_compatible_version');";
+
+#[test]
+fn the_second_version_of_indexed_db() {
+    let folder = sqlite("sqlite-moved");
+    let root = folder.path().join("sqlite-moved");
+    change(&root.join("IndexedDB"), None, SECOND_VERSION);
+    assert_expected(&root);
+}
+
+#[test]
+fn an_unknown_version_is_an_error_that_says_so() {
+    let folder = sqlite("sqlite-moved");
+    let root = folder.path().join("sqlite-moved");
+    let local = || local_storage(Engine::Chromium, &root, ORIGIN);
+    let recovery = || records(Engine::Chromium, &root, ORIGIN, "pairdraw-recovery", "fig");
+    // Newer, and says that this version can read it.
+    change(
+        &root,
+        None,
+        "UPDATE meta SET value = 3 WHERE key = 'version'",
+    );
+    assert!(local().is_ok());
+    let unknown = "version 3 of its SQLite format";
+    assert!(recovery().unwrap_err().0.contains(unknown));
+    change(
+        &root,
+        None,
+        "UPDATE meta SET value = 3 WHERE key = 'last_compatible_version'",
+    );
+    assert!(local().unwrap_err().0.contains(unknown));
+    assert!(recovery().unwrap_err().0.contains(unknown));
+    change(&root, None, "DELETE FROM meta");
+    assert!(local().is_err() && recovery().is_err());
+}
+
+/// As Chromium does with more than 5 MB.
+#[test]
+fn a_blob_in_several_parts() {
+    let folder = sqlite("sqlite-killed");
+    let root = folder.path().join("sqlite-killed");
+    change(
+        &root,
+        Some(RECOVERY),
+        "INSERT INTO overflow_blob_chunks (blob_row_id, chunk_index, bytes)
+            SELECT row_id, 2, substr(bytes, 3001) FROM blobs;
+         INSERT INTO overflow_blob_chunks (blob_row_id, chunk_index, bytes)
+            SELECT row_id, 1, substr(bytes, 1001, 2000) FROM blobs;
+         UPDATE blobs SET bytes = substr(bytes, 1, 1000);",
+    );
+    assert_expected(&root);
+    change(
+        &root,
+        Some(RECOVERY),
+        "DELETE FROM overflow_blob_chunks WHERE chunk_index = 1",
+    );
+    let found = records(Engine::Chromium, &root, ORIGIN, "pairdraw-recovery", "fig");
+    let value = found.unwrap().unwrap().remove(0).value;
+    assert!(value.unwrap_err().0.contains("is missing"));
+}
+
+/// Values name blobs by their place, so with one gone the others must not move up.
+#[test]
+fn a_blob_sqlite_lost_is_an_error_of_its_record() {
+    for damage in [
+        "DELETE FROM blobs WHERE row_id = 1",
+        "UPDATE blobs SET size_bytes = 9 WHERE row_id = 1",
+        "UPDATE blobs SET size_bytes = -1 WHERE row_id = 1",
+        "UPDATE blobs SET bytes = NULL WHERE row_id = 1",
+        "UPDATE blobs SET object_type = 7 WHERE row_id = 1",
+        "UPDATE blobs SET size_bytes = 9223372036854775807 WHERE row_id = 1",
+    ] {
+        let folder = sqlite("sqlite-killed");
+        let root = folder.path().join("sqlite-killed");
+        change(&root, None, "PRAGMA journal_mode = DELETE");
+        let shapes = "YNVNSVVMPD3PFXWIXXAXNQQTF43XFXZTELAFNEGYLBZJVGQJHKSQ";
+        change(&root, Some(shapes), damage);
+        let found = records(Engine::Chromium, &root, ORIGIN, "pairdraw-shapes", "values");
+        let found = found.unwrap().unwrap();
+        let lost: Vec<_> = found
+            .iter()
+            .filter(|record| record.value.is_err())
+            .collect();
+        assert_eq!(lost.len(), 1, "{damage}: {lost:?}");
+        assert_eq!(lost[0].key, Value::String("blobs".to_owned()));
+    }
+}
+
+/// SQLite has no checksums outside its log, so damage can go unseen. It must not cause a panic, and
+/// what is left out must be said.
+#[test]
+fn damaged_sqlite_files_are_read_as_far_as_they_go() {
+    for name in ["sqlite-killed", "sqlite-moved"] {
+        let folder = sqlite(name);
+        let root = folder.path().join(name);
+        let truth = dump(&root).unwrap();
+        for file in files(&root) {
+            let content = fs::read(&file).unwrap();
+            let log = file.to_string_lossy().ends_with("-wal");
+            let database = content.starts_with(b"SQLite format 3\0");
+            for at in [18, 100, 4097, content.len() / 2, content.len() * 9 / 10] {
+                if at >= content.len() {
+                    continue;
+                }
+                fs::write(&file, &content[..at]).unwrap();
+                let read = dump(&root);
+                // Unless the log has all of it.
+                assert!(
+                    !database || read.is_err() || read.unwrap() == truth,
+                    "{} cut at {at}",
+                    file.display()
+                );
+                let mut damaged = content.clone();
+                let end = (at + 200).min(content.len());
+                damaged[at..end].fill(0xa5);
+                fs::write(&file, damaged).unwrap();
+                let read = dump(&root);
+                // What follows a damaged part of the log did not happen.
+                assert!(!log || read.is_ok(), "{} {read:?}", file.display());
+            }
+            fs::write(&file, content).unwrap();
+        }
+        assert_expected(&root);
     }
 }

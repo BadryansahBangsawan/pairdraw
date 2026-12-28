@@ -24,7 +24,6 @@ mod database;
 mod key;
 mod origin;
 mod profile;
-mod snapshot;
 
 use std::path::Path;
 

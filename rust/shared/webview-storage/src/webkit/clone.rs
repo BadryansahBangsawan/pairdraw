@@ -499,7 +499,7 @@ impl Tree<'_> {
         }
         let path = self.blobs.folder.join(name);
         let length = fs::metadata(&path)
-            .map_err(|error| super::profile::failed(&path, &error))?
+            .map_err(|error| crate::sqlite::failed(&path, &error))?
             .len();
         match size {
             // Cut short, or not the blob that was stored: a document must not pass for whole.

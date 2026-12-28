@@ -9,8 +9,9 @@ use std::fs;
 use std::path::{Path, PathBuf};
 
 use super::leveldb::{Entries, LevelDb};
-use super::{SQLITE, blink, error};
+use super::{blink, error, sqlite};
 use crate::{Bytes, ReadError, Record, Value};
+pub use coding::DEEPEST_KEY;
 use coding::{External, Prefix};
 
 /// In place of an object store: the database's metadata.
@@ -29,12 +30,9 @@ pub fn records(
     let name = identifier(origin)?;
     let folder = root.join("IndexedDB");
     let Some(leveldb) = LevelDb::open(&folder.join(format!("{name}.indexeddb.leveldb")))? else {
-        // Chromium looks at its SQLite databases only where there is no LevelDB.
-        return if fs::read_dir(folder.join(&name)).is_ok_and(|mut files| files.next().is_some()) {
-            error(format!("IndexedDB cannot be read: {SQLITE}"))
-        } else {
-            Ok(None)
-        };
+        // Chromium uses its SQLite databases only where there is no LevelDB: while it moves the data
+        // there LevelDB counts, and is removed when the last database is complete.
+        return sqlite::records(&folder.join(&name), database, store);
     };
     // Everything the reader needs from one state: the metadata, and what must be undone.
     let metadata = leveldb.entries(|key| {
@@ -135,19 +133,24 @@ fn blob(external: &External, folder: &Path) -> Result<Bytes, ReadError> {
         return Ok(Bytes::Inline(Vec::new()));
     }
     let number = external.number;
-    let path: PathBuf = folder
+    let path = folder
         .join(format!("{:02x}", (number & 0xff00) >> 8))
         .join(format!("{number:x}"));
-    let length = fs::metadata(&path)
+    blob_file(path, number, external.length)
+}
+
+/// The blob `number`, which must be `length` bytes long, in a file of its own.
+pub fn blob_file(path: PathBuf, number: u64, length: u64) -> Result<Bytes, ReadError> {
+    let found = fs::metadata(&path)
         .map_err(|cause| ReadError(format!("the blob {number} cannot be read: {cause}")))?
         .len();
-    if length != external.length {
-        return error(format!(
-            "the blob {number} has {length} bytes instead of {}",
-            external.length
-        ));
+    if found == length {
+        Ok(Bytes::File { path, length })
+    } else {
+        error(format!(
+            "the blob {number} has {found} bytes instead of {length}"
+        ))
     }
-    Ok(Bytes::File { path, length })
 }
 
 #[cfg(test)]

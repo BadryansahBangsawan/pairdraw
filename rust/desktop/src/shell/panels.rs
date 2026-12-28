@@ -19,6 +19,8 @@ use scene_graph::types::{
 };
 use slint::{ComponentHandle as _, ModelRc, SharedString, VecModel};
 
+use crate::list_rows::ListRows;
+
 use super::paint::{Category, paint_of_stroke};
 use super::settings::SettingsPage;
 use super::{Shell, layer_icons, layer_tree};
@@ -674,17 +676,16 @@ pub(super) fn sync_rows<T: Clone + PartialEq + 'static>(
     set: impl FnOnce(ModelRc<T>),
 ) {
     use slint::Model as _;
-    if let Some(model) = current.as_any().downcast_ref::<VecModel<T>>()
-        && model.row_count() == rows.len()
-    {
+    let any = current.as_any();
+    if (any.is::<ListRows<T>>() || any.is::<VecModel<T>>()) && current.row_count() == rows.len() {
         for (index, row) in rows.into_iter().enumerate() {
-            if model.row_data(index).as_ref() != Some(&row) {
-                model.set_row_data(index, row);
+            if current.row_data(index).as_ref() != Some(&row) {
+                current.set_row_data(index, row);
             }
         }
         return;
     }
-    set(ModelRc::new(VecModel::from(rows)));
+    set(ModelRc::new(ListRows::from(rows)));
 }
 
 fn page_color_key(app: &App) -> [u64; 4] {

@@ -16,6 +16,7 @@ pub mod fuzzy;
 #[cfg(not(target_os = "macos"))]
 pub mod graphics;
 mod kept;
+pub mod list_rows;
 pub mod mcp;
 pub mod media;
 mod media_keys;

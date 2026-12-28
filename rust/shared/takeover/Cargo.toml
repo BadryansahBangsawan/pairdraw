@@ -17,6 +17,9 @@ serde = { version = "1", features = ["derive"] }
 serde_json = { version = "1", features = ["preserve_order", "float_roundtrip", "unbounded_depth"] }
 webview-storage = { path = "../webview-storage" }
 
+[dev-dependencies]
+sha2 = "0.10"
+
 [lints.clippy]
 all = { level = "warn", priority = -1 }
 

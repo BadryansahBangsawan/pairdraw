@@ -267,31 +267,47 @@ impl<S: Source> Web<S> {
                 return Pass::Whole;
             }
         };
+        // What it is called is lost, the document is not.
+        let nameless = || Row {
+            kind,
+            name: String::new(),
+            updated_at: String::new(),
+            source: None,
+            length: None,
+        };
         let mut wanted: HashMap<String, Row> = HashMap::new();
+        let mut known = HashSet::new();
+        // A damaged page of the database held records that nothing names any more.
+        let mut lost = None;
         for Record { key, value } in rows {
-            let Some(id) = key.as_str().filter(|id| !settled.contains(*id)) else {
+            let Some(id) = key.as_str() else {
+                lost = lost.or(value.err());
                 continue;
             };
+            known.insert(id.to_owned());
+            if settled.contains(id) {
+                continue;
+            }
             let row = match &value {
                 Ok(row) if kind == Kind::Recovery => Some(recovery(row)),
                 Ok(row) => canvas(row),
-                // What it is called is lost, the document is not.
-                Err(_) => Some(Row {
-                    kind,
-                    name: String::new(),
-                    updated_at: String::new(),
-                    source: None,
-                    length: None,
-                }),
+                Err(_) => Some(nameless()),
             };
             if let Some(row) = row {
                 wanted.insert(id.to_owned(), row);
             }
         }
         let mut pass = Pass::Whole;
+        let rows_lost = lost.is_some();
         for Record { key, value } in documents {
-            let Some((id, row)) = key.as_str().and_then(|id| wanted.remove_entry(id)) else {
+            let Some(id) = key.as_str().map(str::to_owned) else {
+                lost = lost.or(value.err());
                 continue;
+            };
+            let row = match wanted.remove(&id) {
+                Some(row) => row,
+                None if rows_lost && !known.contains(&id) && !settled.contains(&id) => nameless(),
+                None => continue,
             };
             let bytes = match value {
                 Ok(Value::Bytes(bytes)) => bytes,
@@ -331,6 +347,9 @@ impl<S: Source> Web<S> {
                     }
                 }
             }
+        }
+        if let Some(error) = lost {
+            problems.push(Problem::new(What::Documents(kind), error.0));
         }
         let mut missing: Vec<String> = wanted.into_values().map(|row| row.name).collect();
         missing.sort();

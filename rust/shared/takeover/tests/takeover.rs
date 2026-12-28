@@ -410,6 +410,37 @@ fn one_unreadable_record_does_not_stop_the_others() {
     assert!(progress(&scratch.places(), From::Web).finished);
 }
 
+/// A damaged page of the database: which records it held is lost, the readable ones are not.
+#[test]
+fn a_document_whose_row_is_lost_comes_without_its_name() {
+    let scratch = Scratch::new("page");
+    let mut web = Fake::default();
+    web.draft("d1");
+    web.canvas("uploaded", "s3", "synced", &[]);
+    let damaged = || Err(ReadError("a damaged page".into()));
+    web.put(CANVAS_META, Value::Undefined, damaged());
+    web.canvas_fig("rowless", fig("rowless"));
+    let (outcome, _) = scratch.run(&web);
+    let what: Vec<What> = outcome.problems.into_iter().map(|one| one.what).collect();
+    assert_eq!(what, [What::Documents(Kind::Draft)]);
+    let drafts = scratch.drafts();
+    let names: Vec<(&str, &str)> = drafts
+        .iter()
+        .map(|draft| (draft.0.as_str(), draft.1.as_str()))
+        .collect();
+    assert_eq!(names, [("d1", "Name of d1"), ("rowless", "Untitled")]);
+
+    // The same for the documents: that one is missing says it already.
+    let scratch = Scratch::new("page-of-documents");
+    let mut web = Fake::default();
+    web.draft("d1");
+    web.put(CANVAS_FIG, Value::Undefined, damaged());
+    let (outcome, _) = scratch.run(&web);
+    let what: Vec<What> = outcome.problems.into_iter().map(|one| one.what).collect();
+    assert_eq!(what, [What::Documents(Kind::Draft)]);
+    assert_eq!(scratch.drafts().len(), 1);
+}
+
 #[test]
 fn a_killed_takeover_goes_on() {
     let scratch = Scratch::new("killed");

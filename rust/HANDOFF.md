@@ -11,7 +11,7 @@ largest takes 1.8 GB there and 3.5 GB on Linux.
 
 **The packaged app from outside.** `rust/parity/window` starts the installed app and drives it with real mouse and
 keys: `measure.py` (time, memory, pictures a second), `web.mjs` (the same for the web app 0.22.5 in Chromium),
-`stable.py` (killed while saving, damaged files, two hours of editing), `tour.py`. A push that changes `plan.json` there
+`stable.py` (killed while saving, damaged files, two hours of editing), `mac.py` (the Mac's own menu). A push that changes `plan.json` there
 runs what it names on GitHub's machines (`native-window.yml`).
 
 **Drawing the interface.** `desktop/femtovg` is femtovg 0.28.0 with one change (ADR-076): Direct3D 12 on the processor
@@ -100,8 +100,8 @@ panel stands does not.
   - `skia-safe` names one graphics interface per system, the same in every crate, so that they share one build.
   - The packages come from `.github/workflows/native-windows.yml`, which runs on `native/linux-windows` only.
 - **Known limits.** No client says how many steps it plans, so an agent shows the steps done, and
-  outlines of layers that do not exist yet are not drawn. Nothing was tried with a real agent or in a
-  real macOS window. With rulers on, the window buttons stay at their height while the tabs move 20 px
+  outlines of layers that do not exist yet are not drawn. Nothing was tried with a real agent; in a real
+  window only the scripts of `parity/window` ran. With rulers on, the window buttons stay at their height while the tabs move 20 px
   down. A setting changed in one window folds the left panel of another that never folded its own.
 
 ### Fixes of the audit
@@ -135,8 +135,8 @@ with the fixes:
 - **draw.io.** A page that cannot be read fails the whole read (`e9::read_drawio_document`), and every
   file goes through `read_draw_io_bytes`, so an exported `.drawio.svg` or `.drawio.png` opens too.
 - **Big `.pen` files.** `will_change_node` copies a layer only for an observer that takes the copy.
-  20,000 layers load in 3.2 s instead of 231 s. The CLI still needs 4.7 s for `info` where the web app
-  needs 0.5: each layer passes through marker JSON twice.
+  20,000 layers load in 3.2 s instead of 231 s. `info` of the CLI takes 4.0 s, the web app 3.7 s of
+  processor time on several cores: each layer passes through marker JSON twice.
 - **Quitting.** The app ends with `desktop::end::end_process`, never with `std::process::exit` or a
   return from `main`: their C++ destructors crash a thread that still uses Skia
   (`desktop/tests/quit.rs`).
@@ -1079,10 +1079,9 @@ error paths are covered unit by unit as milestone rows are ported.
 
 ## Next steps
 
-RESUME HERE (2026-12-24, milestone 4 built: see "State on 2026-12-24"). What is left is the owner's: the hand check
-(slice U20 of `docs/specs/rust-native-ui.md`), then "After the milestones" in MAP and the cutover. An item is done only when its
-check passes. Lanes never write git, docs or memory; the lead commits, pushes to `mine` only,
-and updates this file and MAP.
+RESUME HERE: the open work, in order, and the rules for pushing are in `docs/specs/native-remaining.md`. An item is done
+only when its check passes. The rest of this file is history from the owner's Mac: lanes, build slots and the external
+disk do not apply elsewhere.
 
 ### A. Milestone 2 leftovers (finish before milestone 3)
 

@@ -6,13 +6,15 @@ The [download page](/download) lists the files of the latest release, with your 
 
 The macOS build is not signed or notarized yet, so macOS blocks its first launch: right-click Pairdraw in Applications and choose **Open**, or allow it in **System Settings → Privacy & Security**. Each release lists a `SHA256SUMS` file to check downloads against.
 
-The **About** item, in the application menu on macOS, shows the installed version. Install a newer release from the download page.
+The **About** item, in the application menu on macOS, shows the installed version. **Check for Updates…**, in the same menu and in **Help** on Windows and Linux, installs a newer release.
 
 ## System Requirements
 
 | Platform | Requirement               |
 | -------- | ------------------------- |
 | macOS    | macOS 13 Ventura or later |
+| Windows  | Windows 10 or later       |
+| Linux    | WebKitGTK 2.40 or later   |
 
 ## Building from Source
 
@@ -53,12 +55,15 @@ Opens the web-based editor, whose code the Vue SDK is built from, at `http://loc
 
 ## Desktop App
 
-The desktop app is written in Rust, with a Slint interface and native Skia drawing; its source is in `rust/`. It builds against a rust-skia checkout in `rust/target/skia-src`, which a fresh clone does not have.
+The desktop app is written in Rust, with a Slint interface and native Skia drawing; its source is in `rust/`. It builds against a rust-skia checkout in `rust/target/skia-src`, which a fresh clone does not have; the first command gets it.
 
 ```sh
+sh rust/tools/fetch-skia.sh
 cargo test --release --manifest-path rust/desktop/Cargo.toml   # Tests
 bun run generate:icons --target desktop                        # App icons, needed once
+PAIRDRAW_DATA_ID=engineer.badry.pairdraw.native \
+  cargo build --release --manifest-path rust/desktop/Cargo.toml
 sh rust/desktop/packaging/macos/bundle.sh <built program> <folder>
 ```
 
-The last command puts a built program into **Pairdraw Native.app** in `<folder>`, with an ad-hoc signature.
+The last command puts a built program into **Pairdraw Native.app** in `<folder>`, with an ad-hoc signature. The data ID keeps its settings and drafts apart from the installed Pairdraw's.

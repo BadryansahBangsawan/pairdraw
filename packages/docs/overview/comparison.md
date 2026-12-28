@@ -223,4 +223,4 @@ Pairdraw's MCP server gives your coding agent **40 tools** for the documents ope
 | **Self-hosting**            | Penpot       | Docker-ready; Pairdraw has no server                       |
 | **Ecosystem maturity**      | Penpot       | Years of production vs early stage                         |
 
-Pairdraw is architecturally leaner — one native process, Figma-compatible by design. Penpot is a full-stack platform with ~299K LOC across Clojure, ClojureScript, Rust, and SCSS, plus a Docker service fleet, real-time collaboration, and a plugin ecosystem; **Pairdraw** has **39 MCP tools** for your own coding agent, SVG and PDF export, and a native desktop app.
+Pairdraw is architecturally leaner — one native process, Figma-compatible by design. Penpot is a full-stack platform with ~299K LOC across Clojure, ClojureScript, Rust, and SCSS, plus a Docker service fleet, real-time collaboration, and a plugin ecosystem; **Pairdraw** has **40 MCP tools** for your own coding agent, SVG and PDF export, and a native desktop app.

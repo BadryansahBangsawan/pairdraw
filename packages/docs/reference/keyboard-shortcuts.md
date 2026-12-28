@@ -152,7 +152,7 @@ On a Mac, <kbd>⌘</kbd><kbd>Q</kbd> quits Pairdraw.
 | Align vertical centers | <kbd>⌥</kbd><kbd>V</kbd> | <kbd>Alt</kbd> + <kbd>V</kbd> |
 | Align bottom | <kbd>⌥</kbd><kbd>S</kbd> | <kbd>Alt</kbd> + <kbd>S</kbd> |
 | Distribute horizontal spacing | <kbd>⌃</kbd><kbd>⌥</kbd><kbd>H</kbd> | <kbd>Ctrl</kbd> + <kbd>Alt</kbd> + <kbd>H</kbd> |
-| Distribute vertical spacing | <kbd>⌃</kbd><kbd>⌥</kbd><kbd>V</kbd> | <kbd>Ctrl</kbd> + <kbd>Alt</kbd> + <kbd>V</kbd> |
+| Distribute vertical spacing | <kbd>⌃</kbd><kbd>⌥</kbd><kbd>V</kbd> | No key |
 | Tidy up | <kbd>⌃</kbd><kbd>⌥</kbd><kbd>T</kbd> | <kbd>Ctrl</kbd> + <kbd>Alt</kbd> + <kbd>T</kbd> |
 
 ## Vector Edit Mode

@@ -22,5 +22,6 @@ Pairdraw is local-first. These are the services it connects to, and when.
 | Image tools      | The service you choose, with your own key: OpenAI or a compatible address, remove.bg, Recraft, fal.ai, or QuiverAI |
 | Images by address | The address an agent gives for an image fill                                                                      |
 | Built-in browser | The pages you open in it                                                                                           |
+| Updates          | The releases on GitHub, shortly after the start and with **Check for Updates…**; a new version is downloaded only when you choose it |
 
 The app and this page are open source, so you can check every request it makes in [the repository](https://github.com/BadryansahBangsawan/pairdraw).

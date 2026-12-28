@@ -16,12 +16,25 @@ first. Work on copies of `.fig` files. Report the number that fails and what hap
 
 **Agents**
 
-8. Settings, AI assistants: connect an agent. Its real logo and brand colour show.
+8. Connect Claude Code, with the app open and once more after each start of the app, which gives it a new key. The
+   switch in Settings, AI assistants does not serve this build: it starts `pairdraw-mcp`, which comes from npm today and
+   finds only the installed Pairdraw. In the Terminal:
+
+   ```bash
+   claude mcp remove pairdraw
+   ```
+
+   ```bash
+   claude mcp add --transport http pairdraw http://127.0.0.1:7600/mcp --header "Authorization: Bearer $(plutil -extract authToken raw "$HOME/Library/Application Support/engineer.badry.pairdraw.native/mcp.json")"
+   ```
+
+   Its real logo and brand colour show.
 9. Let it draw a small screen. Its pointer can be seen, followed and paused.
 10. Undo one of its steps from its panel. Your own changes stay.
 11. Play its work back, go "back to here", then Command+Z.
 12. It asks something on the canvas; answer there.
-13. "Note for agent" on a layer: the agent does it, answers in the note and marks it done.
+13. "Note for agent" on a layer, then ask the agent to read its notes: it does the work, answers in the note and marks it
+    done.
 
 **Shortcuts**
 

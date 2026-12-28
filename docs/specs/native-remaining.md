@@ -117,7 +117,7 @@ their choosing a new app, and nothing of theirs may be lost.
 - [x] A pre-release never becomes `releases/latest`; the tool passes `--latest=false` today.
       **Proof:** `tests/native/draft.test.ts` beside it.
 - [x] Version numbers are one: 0.22.5 stands in about 25 places, the native app says 0.1.0. The owner chose
-      **1.0.0-beta.1**, downloaded by hand, then **1.0.0**. `bundle.sh` takes only digits and dots so far.
+      **1.0.0-beta.1**, downloaded by hand, then **1.0.0**.
       **Proof:** `bun run check:version` in the gate; `bun run version:set 1.0.0-beta.1` changes them all, and the packages
       of all three systems carry the pre-release.
 - [ ] Recommended for the beta: keep its own name and data, so that it can stand beside 0.22.5. Then settle what happens

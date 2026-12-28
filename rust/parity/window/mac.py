@@ -103,6 +103,23 @@ def menus():
         print(f"menu {title}: {marked}", flush=True)
 
 
+def agent():
+    """The way `native-hand-check.md` connects an agent: the key from the app's own file, then its address."""
+    # Never into the log: the shell reads the key and curl gets it on its input.
+    ask = r"""
+      set -e
+      key=$(plutil -extract authToken raw "$HOME/Library/Application Support/engineer.badry.pairdraw.native/mcp.json")
+      [ -n "$key" ]
+      printf 'header = "Authorization: Bearer %s"\n' "$key" | curl -sS --max-time 20 -K - http://127.0.0.1:7600/mcp \
+        -H 'Content-Type: application/json' -H 'Accept: application/json, text/event-stream' \
+        -d '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-06-18","capabilities":{},"clientInfo":{"name":"window-check","version":"1"}}}'
+    """
+    answer = run("bash", "-c", ask)
+    print("an agent by address:", answer[:300], flush=True)
+    if '"serverInfo"' not in answer:
+        problem("an agent cannot connect by address")
+
+
 def main():
     copy = SAID / "gold-preview.fig"
     copy.write_bytes((ROOT / "rust/parity/fixtures/gold-preview.fig").read_bytes())
@@ -119,6 +136,7 @@ def main():
     time.sleep(3)
     shot("whole-page")
     memory()
+    agent()
     menus()
     application_menu()
     # A key of the app, then the system's own way out.

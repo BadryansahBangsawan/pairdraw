@@ -1,20 +1,11 @@
 {
-  "from": 52242366961,
-  "linux": [
-    {
-      "name": "at-rest-after",
-      "run": "measure.py --only start,files --files small,gold-preview,material3 --runs 5",
-      "minutes": 120,
-      "files": true
-    }
-  ],
+  "linux": [],
   "windows": [],
   "macos": [
     {
-      "name": "at-rest-after",
-      "run": "measure.py --only start,files --files small,gold-preview,material3 --runs 5",
-      "minutes": 120,
-      "files": true
+      "name": "by-hand",
+      "run": "mac.py",
+      "minutes": 20
     }
   ]
 }

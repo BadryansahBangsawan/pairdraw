@@ -210,8 +210,55 @@ impl FileDraftStore {
         }
     }
 
+    /// The store in a folder of its own, such as another app's.
+    pub fn with_dir(roots: WriteRoots, dir: PathBuf) -> Self {
+        Self {
+            dir,
+            roots,
+            clock: Arc::new(now_ms),
+        }
+    }
+
     pub fn dir(&self) -> &Path {
         &self.dir
+    }
+
+    /// The meta of a draft and the file that holds it, by its length and without reading it.
+    pub fn file_of(&self, id: &str) -> io::Result<Option<(DraftMeta, PathBuf)>> {
+        for generation in self.generations(id)? {
+            let Some(meta) = self.read_meta(id, generation)? else {
+                continue;
+            };
+            let path = self.entry_path(id, generation, "fig")?;
+            if fs::metadata(&path).is_ok_and(|found| found.len() == meta.meta.byte_length) {
+                return Ok(Some((meta.meta, path)));
+            }
+        }
+        Ok(None)
+    }
+
+    /// Keeps a draft made elsewhere, with its own time. One of this id that is here already stays,
+    /// which is an error.
+    pub fn bring_in(&mut self, meta: DraftMeta, from: &mut dyn io::Read) -> io::Result<()> {
+        if self.file_of(&meta.id)?.is_some() {
+            return Err(io::ErrorKind::AlreadyExists.into());
+        }
+        fs::create_dir_all(&self.dir)?;
+        crate::bring_in::clear_unfinished(&self.dir, &meta.id);
+        let generation = self
+            .generations(&meta.id)?
+            .first()
+            .map_or(0, |newest| newest + 1);
+        let fig = self.entry_path(&meta.id, generation, "fig")?;
+        let json = self.entry_path(&meta.id, generation, "json")?;
+        let length = meta.byte_length;
+        crate::bring_in::store((&fig, &json), &self.roots, from, length, |fig_sha256| {
+            DraftFileMeta {
+                meta,
+                fig_sha256,
+                generation,
+            }
+        })
     }
 
     fn entry_path(&self, id: &str, generation: u64, extension: &str) -> io::Result<PathBuf> {

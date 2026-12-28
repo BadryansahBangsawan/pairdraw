@@ -6,6 +6,7 @@
 
 pub mod atomic_write;
 pub mod autosave;
+mod bring_in;
 pub mod close;
 pub mod credentials;
 pub mod drafts;

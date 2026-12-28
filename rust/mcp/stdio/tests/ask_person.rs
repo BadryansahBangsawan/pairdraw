@@ -8,7 +8,7 @@ use std::sync::Arc;
 use std::time::{Duration, Instant};
 
 use pairdraw_mcp_server::ask::Questions;
-use pairdraw_mcp_server::ask::questions::{Reply, Rules};
+use pairdraw_mcp_server::ask::questions::{Desk, Reply, Rules};
 use pairdraw_mcp_server::{
     MockToolHost, ServerConfig, ToolCallReply, ToolCallRequest, ToolHost, start_server,
 };
@@ -104,8 +104,13 @@ async fn a_question_through_the_bridge_is_answered_and_goes_with_it() {
         assert!(bridge.wait().expect("ends").success());
 
         // One that is killed says nothing; its question goes all the same.
+        // It has to be waiting for the answer: a question that is only open yet keeps its place for
+        // ten seconds, in case its caller comes. One that is waited for has more time than that.
         let mut bridge = ask(&discovery, &root);
-        wait_for("question", front);
+        wait_for("question that is waited for", || {
+            let left = questions.read(Desk::next_tick)?;
+            (left > 10_000.0).then_some(())
+        });
         bridge.kill().expect("is killed");
         bridge.wait().expect("ends");
         wait_for("free slot", || front().is_none().then_some(()));

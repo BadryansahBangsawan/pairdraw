@@ -59,6 +59,11 @@ fn a_library_reads_the_images_beside_it() {
     replay("pen");
 }
 
+#[test]
+fn tailwind_styles_html_and_images_become_files() {
+    replay("html");
+}
+
 /// Renders at each width, the design memory against a base revision, and the settings file.
 #[test]
 fn check() {

@@ -1,0 +1,8 @@
+[
+  {"args": ["import", "tests/fixtures/card.html", "--format", "json", "-o", "{out}/a.json", "--tailwindFile", "tests/fixtures/classes.txt"], "files": ["a.json"]},
+  {"args": ["import", "tests/fixtures/card.html", "--format", "json", "-o", "{out}/a.json", "--tailwind", "flex gap-4 p-6 bg-blue-500 rounded-lg text-lg"], "files": ["a.json"]},
+  {"args": ["import", "tests/fixtures/card.html", "--format", "json", "-o", "{out}/a.json", "--tailwind", "text-lg  bg-brand", "--css", "tests/fixtures/theme.css", "--cssText", ".note { font-weight: 700 }"], "files": ["a.json"]},
+  {"args": ["import", "tests/fixtures/card.html", "--format", "json", "-o", "{out}/a.json", "--tailwind", "flex", "--css", "tests/fixtures/broken.css"]},
+  {"args": ["import", "tests/fixtures/card.html", "--format", "json", "-o", "{out}/a.json", "--tailwind", "  "], "files": ["a.json"]},
+  {"args": ["import", "tests/fixtures/card.html", "-o", "{out}/a.fig", "--json", "--tailwind", "flex gap-4"]}
+]

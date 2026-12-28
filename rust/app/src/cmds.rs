@@ -949,6 +949,27 @@ fn design_document_json(document: &dom_css_import::DesignDocument) -> Value {
     Value::Object(object)
 }
 
+/// Runs the vendored Tailwind compiler (ADR-019) for the classes; `compile` gets them as JSON. What
+/// it throws, such as an unknown `@apply`, is the command's error.
+fn compile_tailwind<S: AsRef<str>>(
+    classes: &[S],
+    compile: impl FnOnce(
+        &js_sandbox::Sandbox,
+        &str,
+        Option<std::time::Duration>,
+    ) -> Result<String, js_sandbox::SandboxError>,
+) -> Result<String, Error> {
+    let classes: Value = classes.iter().map(|class| class.as_ref()).collect();
+    let limit = std::time::Duration::from_secs(30);
+    js_sandbox::Sandbox::new(js_sandbox::Limits::default())
+        .and_then(|sandbox| compile(&sandbox, &classes.to_string(), Some(limit)))
+        .map_err(|error| {
+            let text = error.to_string();
+            let text = text.strip_prefix("engine: ").unwrap_or(&text);
+            plain(text.strip_prefix("Error: ").unwrap_or(text))
+        })
+}
+
 fn import_code(
     ctx: &Ctx,
     out: &mut Out,
@@ -965,17 +986,9 @@ fn import_code(
     let (candidates, variants_stripped) = dom_css_jsx_source::tailwind_candidates(&tree.children);
     let (stylesheet, _imports_dropped) = dom_css_code_import::code_stylesheet(&[css.unwrap_or("")]);
     let compiler_css = dom_css_code_import::tailwind_compiler_css(&stylesheet);
-    let classes =
-        serde_json::to_string(&candidates).map_err(|error| Error::Decline(error.to_string()))?;
-    let sandbox = js_sandbox::Sandbox::new(js_sandbox::Limits::default())
-        .map_err(|error| Error::Decline(format!("tailwind sandbox: {error}")))?;
-    let compiled = sandbox
-        .compile_tailwind(
-            &compiler_css,
-            &classes,
-            Some(std::time::Duration::from_secs(30)),
-        )
-        .map_err(|error| Error::Decline(format!("tailwind: {error}")))?;
+    let compiled = compile_tailwind(&candidates, |sandbox, classes, limit| {
+        sandbox.compile_tailwind(&compiler_css, classes, limit)
+    })?;
     let document =
         dom_css_code_import::design_document_from_tree(&tree.children).map_err(Error::Decline)?;
     let styled = dom_css_import::compute_headless_styles(&document, &compiled);
@@ -1157,9 +1170,28 @@ fn import(ctx: &Ctx, out: &mut Out) -> R {
             css_text.as_deref(),
         );
     }
-    if ctx.some("tailwind").is_some() || ctx.some("tailwindFile").is_some() {
-        return decline("HTML import: Tailwind styling needs the JS compiler");
+    let mut candidates = Vec::new();
+    if let Some(classes) = ctx.some("tailwind") {
+        candidates.push(classes);
     }
+    if let Some(file) = ctx.some("tailwindFile") {
+        candidates.push(String::from_utf8_lossy(&read_text(&file)?).into_owned());
+    }
+    let candidates: Vec<&str> = candidates
+        .iter()
+        .flat_map(|classes| classes.split(js_space))
+        .filter(|class| !class.is_empty())
+        .collect();
+    let css_text = if candidates.is_empty() {
+        css_text
+    } else {
+        // The classes compile into the stylesheet, which carries the document's CSS too.
+        let css = css_text.unwrap_or_default();
+        let css = dom_css_code_import::tailwind_compiler_css(&css);
+        Some(compile_tailwind(&candidates, |sandbox, classes, limit| {
+            sandbox.compile_tailwind(&css, classes, limit)
+        })?)
+    };
     let make_ids = |session: u64| -> scene_graph::scene::IdGen {
         let counter = Rc::new(std::cell::RefCell::new(0u64));
         Rc::new(std::cell::RefCell::new(

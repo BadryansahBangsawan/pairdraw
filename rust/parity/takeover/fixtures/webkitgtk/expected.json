@@ -1,0 +1,173 @@
+{
+  "app": "0.22.5",
+  "databases": {
+    "pairdraw-cloud-local": {
+      "stores": {
+        "fig": [
+          {
+            "key": "57ef89f2-fe68-4bb2-9a65-7219e04b22a5",
+            "value": {
+              "$bytes": 31337,
+              "sha256": "14690b4fcf85fb0a47c7d9c1f76aa8b03f795ba4fdf709b76d451718844738d3"
+            }
+          },
+          {
+            "key": "ebd191e7-645b-40a1-a244-ab871a0f09e3",
+            "value": {
+              "$bytes": 98648,
+              "sha256": "217d6bc4ee562140057eb456a7253fbaf4aefc210be839283e42f5f703442e2a"
+            }
+          }
+        ],
+        "meta": [
+          {
+            "key": "57ef89f2-fe68-4bb2-9a65-7219e04b22a5",
+            "value": {
+              "conflictRevision": null,
+              "figSize": 31337,
+              "hasFig": true,
+              "hasThumb": true,
+              "id": "57ef89f2-fe68-4bb2-9a65-7219e04b22a5",
+              "lastSyncError": null,
+              "lastSyncedAt": null,
+              "name": "Черновик 草稿 ✏️",
+              "providerId": "draft",
+              "remoteRevision": null,
+              "revision": 1,
+              "syncStatus": "pending",
+              "tombstoned": false,
+              "updatedAt": "2026-12-28T22:35:32.560Z"
+            }
+          },
+          {
+            "key": "ebd191e7-645b-40a1-a244-ab871a0f09e3",
+            "value": {
+              "conflictRevision": null,
+              "figSize": 98648,
+              "hasFig": true,
+              "hasThumb": true,
+              "id": "ebd191e7-645b-40a1-a244-ab871a0f09e3",
+              "lastSyncError": null,
+              "lastSyncedAt": null,
+              "name": "large draft",
+              "providerId": "draft",
+              "remoteRevision": null,
+              "revision": 1,
+              "syncStatus": "pending",
+              "tombstoned": false,
+              "updatedAt": "2026-12-28T22:35:40.185Z"
+            }
+          }
+        ],
+        "thumb": [
+          {
+            "key": "57ef89f2-fe68-4bb2-9a65-7219e04b22a5",
+            "value": {
+              "$bytes": 1718,
+              "sha256": "db3ea52d5a0826d0a5e7fce13c72cff1dfd58e8330bc8169d2575ee9846c8eeb"
+            }
+          },
+          {
+            "key": "ebd191e7-645b-40a1-a244-ab871a0f09e3",
+            "value": {
+              "$bytes": 65695,
+              "sha256": "2511c014b9103e4213221beac17d326e45d195e2732c67a4cbcb1e3aff610a63"
+            }
+          }
+        ]
+      },
+      "version": 1
+    },
+    "pairdraw-recovery": {
+      "stores": {
+        "fig": [
+          {
+            "key": "89302275-6c60-4853-915d-e8e9056988b9",
+            "value": {
+              "$bytes": 29670,
+              "sha256": "807c93930155284e0b2894023e0755fc7962932db96532d2e2cb8eb37c3751b8"
+            }
+          }
+        ],
+        "meta": [
+          {
+            "key": "89302275-6c60-4853-915d-e8e9056988b9",
+            "value": {
+              "byteLength": 29670,
+              "documentName": "takeover-one",
+              "formatVersion": 1,
+              "id": "89302275-6c60-4853-915d-e8e9056988b9",
+              "source": {
+                "handleName": null,
+                "path": "/tmp/old-app-fixture/home/takeover-documents/takeover-one.fig"
+              },
+              "updatedAt": "2026-12-28T22:35:51.937Z"
+            }
+          }
+        ]
+      },
+      "version": 2
+    }
+  },
+  "engine": "webkit",
+  "localStorage": {
+    "pairdraw-locale": "fr",
+    "pairdraw:ai:agent-session-choices": "{}",
+    "pairdraw:ai:agent-session-controls": "{}",
+    "pairdraw:ai:chat-project-folders": "{}",
+    "pairdraw:ai:skills": "{\"sources\":{},\"skills\":{},\"trustedFolders\":{},\"pickedSources\":{}}",
+    "pairdraw:ai:tool-access": "{}",
+    "pairdraw:cloud-guest-id": "f479130e8f285435ae01d2a7d184433b",
+    "pairdraw:cloud-preview": "false",
+    "pairdraw:collab-name": "",
+    "pairdraw:companions-update": "v1:0.22.5:0:1798497317690:1",
+    "pairdraw:diagnostics-enabled": "true",
+    "pairdraw:diagnostics-retention": "500",
+    "pairdraw:font-providers": "{\"google\":true,\"fontsource\":true,\"bunny\":false,\"fontshare\":false}",
+    "pairdraw:home-creation-kind": "landing",
+    "pairdraw:home-files-view": "grid",
+    "pairdraw:icon-set": "",
+    "pairdraw:image-ai:background-service": "image-ai",
+    "pairdraw:image-ai:base-url": "",
+    "pairdraw:image-ai:model": "",
+    "pairdraw:image-ai:provider": "openai",
+    "pairdraw:library-preferences": "{\"catalogSource\":\"local\",\"priorities\":{}}",
+    "pairdraw:mcp:authentication-enabled": "true",
+    "pairdraw:mcp:disabled-tools": "[]",
+    "pairdraw:mcp:root-directory": "",
+    "pairdraw:mcp:selection-only": "false",
+    "pairdraw:online-fonts-enabled": "true",
+    "pairdraw:photo-service": "unsplash",
+    "pairdraw:plugins": "{\"version\":1,\"plugins\":[]}",
+    "pairdraw:preferences:v1": "{\"appearance\":{\"animations\":\"off\",\"accent\":{\"kind\":\"preset\",\"preset\":\"pairdraw\"}},\"chat\":{\"reasoningDisplay\":\"collapsed\",\"maxAgentSteps\":50,\"changePreviewSize\":\"medium\",\"followAgents\":true,\"columnOpen\":false,\"canvasPrompt\":true,\"animateEdits\":true,\"alwaysAllow\":false,\"turnRenders\":true,\"compactAutomatically\":true,\"showTokenUsage\":true},\"files\":{\"recentLimit\":10,\"autosave\":false},\"version\":1,\"recovery\":{\"enabled\":true},\"editing\":{\"snapping\":{\"geometry\":true,\"objects\":true,\"pixelGrid\":true,\"halfPixel\":false},\"nudge\":{\"small\":2,\"large\":25}},\"navigation\":{\"zoomSpeed\":1,\"wheelZoom\":false,\"invertZoom\":false},\"rendering\":{\"canvasMode\":\"retained\",\"ultralight\":false},\"view\":{\"pixelGrid\":true,\"layoutGrids\":true},\"workspace\":{\"layersOpen\":false},\"designCheck\":{\"preset\":\"recommended\",\"disabledRules\":[]},\"comments\":{\"showOnCanvas\":true,\"showResolved\":false,\"onlyPage\":false,\"onlyMine\":false,\"sort\":\"newest\"},\"toolbar\":{\"groups\":[[\"SELECT\",\"SCALE\"],[\"FRAME\",\"SECTION\"],[\"RECTANGLE\",\"LINE\",\"ELLIPSE\",\"POLYGON\",\"STAR\"],[\"PEN\",\"PENCIL\"],[\"SLICE\"],[\"TEXT\"],[\"STICKY\"],[\"SHAPE_WITH_TEXT\"],[\"CONNECTOR\"],[\"HAND\",\"ZOOM\"],[\"COMMENT\"],[\"place-image\"],[\"insert-icon\"]],\"hidden\":[\"SHAPE_WITH_TEXT\",\"CONNECTOR\"]},\"onboarding\":{\"aiSetup\":\"pending\"},\"notifications\":{\"agentNeedsInput\":true,\"agentFinished\":false,\"agentFailed\":false},\"prompts\":{\"review\":null,\"title\":null,\"summary\":null,\"design\":{\"mode\":\"add\",\"text\":\"\"}}}",
+    "pairdraw:recent-documents": "[{\"id\":\"local:/tmp/old-app-fixture/home/takeover-documents/Ünïcode 図面.fig\",\"kind\":\"local\",\"path\":\"/tmp/old-app-fixture/home/takeover-documents/Ünïcode 図面.fig\",\"name\":\"Ünïcode 図面.fig\",\"updatedAt\":\"2026-12-28T22:35:21.064Z\",\"createdAt\":\"2026-12-28T22:35:21.064Z\"},{\"id\":\"local:/tmp/old-app-fixture/home/takeover-documents/takeover-one.fig\",\"kind\":\"local\",\"path\":\"/tmp/old-app-fixture/home/takeover-documents/takeover-one.fig\",\"name\":\"takeover-one.fig\",\"updatedAt\":\"2026-12-28T22:35:19.264Z\",\"createdAt\":\"2026-12-28T22:35:19.264Z\"}]",
+    "pairdraw:recent-icons": "[]",
+    "pairdraw:save-destination": "",
+    "pairdraw:session-tabs": "{\"tabs\":[{\"path\":\"/tmp/old-app-fixture/home/takeover-documents/takeover-one.fig\",\"pageId\":\"1094277603:6\"},{\"path\":\"/tmp/old-app-fixture/home/takeover-documents/Ünïcode 図面.fig\",\"pageId\":\"1094277603:10\"}],\"activeIndex\":0}",
+    "pairdraw:storage:preferences": "{}",
+    "pairdraw:storage:provider": "s3-compatible",
+    "pairdraw:theme": "light",
+    "pairdraw:usage-enabled": "true",
+    "pairdraw:vectorize:provider": "recraft",
+    "pairdraw:voice:input": "default",
+    "pairdraw:voice:output": "default",
+    "pairdraw:webmcp:mode": "off",
+    "reka:layers-layout": "{\"{\\\"collapsible\\\":false,\\\"defaultSize\\\":30,\\\"maxSize\\\":60,\\\"minSize\\\":10,\\\"sizeUnit\\\":\\\"%\\\"},{\\\"collapsible\\\":false,\\\"defaultSize\\\":70,\\\"minSize\\\":20,\\\"sizeUnit\\\":\\\"%\\\"}\":{\"expandToSizes\":{},\"layout\":[30,70]}}"
+  },
+  "origin": "tauri://localhost",
+  "root": "/tmp/old-app-fixture/home/.local/share/engineer.badry.pairdraw",
+  "savedFiles": [
+    {
+      "length": 31300,
+      "path": "/tmp/old-app-fixture/home/takeover-documents/takeover-one.fig",
+      "sha256": "3a3c51c95b790b02ef096a8df8d07d00f9327af27388274c571b4299fcb69cca"
+    },
+    {
+      "length": 31304,
+      "path": "/tmp/old-app-fixture/home/takeover-documents/Ünïcode 図面.fig",
+      "sha256": "aa998066669e2254137a5e7e1447f0185afad8bea297e0680a1c7981490db30d"
+    }
+  ],
+  "system": "Linux",
+  "userAgent": "Mozilla/5.0 (X11; Ubuntu; Linux x86_64) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/60.5 Safari/605.1.15"
+}

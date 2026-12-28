@@ -36,8 +36,8 @@ use sg_script::{Op, Script};
 use crate::driver::with_editor;
 use crate::{Editor, R};
 
-/// The check of the editor's recorder that feeds the open edits (`recordSceneMutations`).
 pub use overrides::reset_override_fields;
+/// The check of the editor's recorder that feeds the open edits (`recordSceneMutations`).
 pub use record::note_event;
 pub use record::{Change, Look, Recording, Side, SubtreeStep, Update};
 pub(crate) use record::{Subtree, restore_subtree, snapshot_subtree};

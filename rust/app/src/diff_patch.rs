@@ -45,12 +45,12 @@ fn flag(input: &JsValue, name: &str) -> bool {
     matches!(arg(input, name), Some(JsValue::Bool(true)))
 }
 
-fn error(message: &str) -> V {
+pub(crate) fn error(message: &str) -> V {
     obj(vec![("error", s(message))])
 }
 
 /// What `error.message` holds of an engine error.
-fn message(error: &str) -> String {
+pub(crate) fn message(error: &str) -> String {
     core_editor::error::message_text(error).to_owned()
 }
 
@@ -58,7 +58,7 @@ fn not_found(id: &str) -> String {
     format!("Node \"{id}\" not found")
 }
 
-fn kind(node: &SceneNode) -> &'static str {
+pub(crate) fn kind(node: &SceneNode) -> &'static str {
     node.type_.value().map_or("", |kind| kind.as_str())
 }
 
@@ -376,15 +376,89 @@ fn stale_values(current: &Sources, removed: &Sources, added: &Sources) -> Vec<St
 
 /// `buildComponent` and `resolveToTree`: the element `jsx` renders to, if any.
 fn jsx_tree(jsx: &str) -> R<Option<TreeNode>> {
+    Ok(jsx_reply(jsx)?.0)
+}
+
+/// The element `jsx` renders to, and what its helpers warn of.
+fn jsx_reply(jsx: &str) -> R<(Option<TreeNode>, Vec<String>)> {
     let sandbox = js_sandbox::Sandbox::new(js_sandbox::Limits::default())
         .map_err(|why| format!("render sandbox: {why}"))?;
     let reply = core_editor::e10::render_design_jsx_reply(&sandbox, jsx, Duration::from_secs(30))?;
     let units: Vec<u16> = reply.encode_utf16().collect();
     let reply = js_json::parse(&units).ok_or("render reply parse")?;
-    Ok(reply
-        .get("ok")
+    let reply = reply.get("ok");
+    let warnings = match reply.and_then(|reply| reply.get("warnings")) {
+        Some(js_json::Json::Arr(items)) => items
+            .iter()
+            .filter_map(|item| match item {
+                js_json::Json::Str(units) => Some(String::from_utf16_lossy(units)),
+                _ => None,
+            })
+            .collect(),
+        _ => Vec::new(),
+    };
+    let tree = reply
         .and_then(|reply| reply.get("tree"))
-        .and_then(design_jsx::renderer::tree_from_json))
+        .and_then(design_jsx::renderer::tree_from_json);
+    Ok((tree, warnings))
+}
+
+/// `node_replace_with` (`tools/structure/replace.ts`).
+pub fn replace_with(host: &mut Host<'_>, input: &JsValue) -> R<V> {
+    let id = text(input, "id");
+    let Some(found) = host.node_by_id(&JsString::from(id.as_str()))? else {
+        return Ok(error(&not_found(&id)));
+    };
+    let place = |value: V| match value {
+        V::Num(at) => Some(at),
+        _ => None,
+    };
+    let x = place(host.get(&found, "x")?);
+    let y = place(host.get(&found, "y")?);
+    let parent = match host.get(&found, "parent")? {
+        V::Node(parent) => parent,
+        _ => host.current_page()?,
+    };
+    host.call(&found, "remove", &[])?;
+    host.fresh()?;
+    let (tree, helpers) = jsx_reply(&text(input, "jsx"))?;
+    let tree = tree.ok_or("Error: JSX must return a Figma element (Frame, Text, etc)")?;
+    let options = RenderOptions {
+        parent_id: Some(parent),
+        x,
+        y,
+        defer_layout: true,
+        ..RenderOptions::default()
+    };
+    let artwork = core_editor::e10::RenderArtworkHost;
+    let results = design_jsx::renderer::render_roots(&artwork, host.g, &tree, &options)?;
+    let ids: Vec<JsString> = results
+        .iter()
+        .map(|result| JsString::from(result.id.as_str()))
+        .collect();
+    core_editor::e9::layout_authored_nodes(host.g, &ids)?;
+    let Some((first, others)) = results.split_first() else {
+        return Err("Error: JSX must return a Figma element (Frame, Text, etc)".to_owned());
+    };
+    let mut warnings = design_jsx::warnings::unsupported_prop_warnings(host.g, &tree)?;
+    for warning in helpers.iter().chain(&first.warnings) {
+        if !warnings.contains(warning) {
+            warnings.push(warning.clone());
+        }
+    }
+    let summary = |id: &str, name: &str, kind: &str| {
+        vec![("id", s(id)), ("name", s(name)), ("type", s(kind))]
+    };
+    let mut answer = summary(&first.id, &first.name, &first.node_type);
+    if !warnings.is_empty() {
+        let warnings = warnings.iter().map(|warning| s(warning)).collect();
+        answer.push(("warnings", V::Arr(warnings)));
+    }
+    let others = others
+        .iter()
+        .map(|other| obj(summary(&other.id, &other.name, &other.node_type)));
+    answer.push(("children", V::Arr(others.collect())));
+    Ok(obj(answer))
 }
 
 /// `jsxNodeFields`: the layer a `kind` node under `parent` gets from the attributes, defaults for

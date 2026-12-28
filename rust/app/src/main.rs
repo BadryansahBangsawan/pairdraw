@@ -14,6 +14,7 @@ mod diff_patch;
 mod doc;
 mod font_assets;
 mod fsx;
+mod graph_tools;
 mod jsjson;
 mod original;
 mod reads;

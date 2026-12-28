@@ -69,3 +69,14 @@ fn tailwind_styles_html_and_images_become_files() {
 fn check() {
     replay("check");
 }
+
+#[test]
+fn tools_run_on_a_file() {
+    replay("tools");
+}
+
+/// What a later command of the same session reads back.
+#[test]
+fn tools_change_the_layers() {
+    replay("edits");
+}

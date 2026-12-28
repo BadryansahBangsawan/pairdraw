@@ -364,22 +364,27 @@ impl Editor {
         };
         self.record_subtree_edit(g, label, &[owner], |_, g| {
             // The refusals of `resetInstanceOverrideFields` change nothing.
-            reset_override_fields(g, id, fields)
+            reset_override_fields(g, id, fields).map(|_| ())
         })
     }
 }
 
-/// `resetInstanceOverrideFields(graph, nodeId, fields)` (overrides.ts:545); its error string is
-/// not read by the editor, so a refusal returns with nothing changed.
-fn reset_override_fields(g: &mut Graph, id: &JsString, fields: Option<&[String]>) -> R<()> {
+/// `resetInstanceOverrideFields(graph, nodeId, fields)` (overrides.ts:545): why it refuses, with
+/// nothing changed; the editor does not read it.
+pub fn reset_override_fields(
+    g: &mut Graph,
+    id: &JsString,
+    fields: Option<&[String]>,
+) -> R<Option<String>> {
     let Some(node) = g.node(id).cloned() else {
-        return Ok(());
+        return Ok(Some(format!("Node \"{}\" not found.", id.spelled())));
     };
     let is_instance = kind(&node) == "INSTANCE";
     if !is_instance
         && truthy_parent(&node).is_some_and(|p| matches!(g.slot_scope(p), SlotScope::Slot { .. }))
     {
-        return Ok(());
+        let why = "slot content is not an override; reset the content instead.";
+        return Ok(Some(why.to_owned()));
     }
     let owner: Option<JsString> = if is_instance {
         Some(id.clone())
@@ -387,12 +392,12 @@ fn reset_override_fields(g: &mut Graph, id: &JsString, fields: Option<&[String]>
         truthy_parent(&node).and_then(|p| g.find_instance_ancestor(p))
     };
     let Some(owner) = owner else {
-        return Ok(());
+        let why = format!("Layer \"{}\" is not inside an instance.", id.spelled());
+        return Ok(Some(why));
     };
-    if let Some(fields) = fields
-        && fields.iter().any(|f| !is_override_marker_field(f))
-    {
-        return Ok(());
+    let mut named = fields.unwrap_or_default().iter();
+    if let Some(unknown) = named.find(|field| !is_override_marker_field(field)) {
+        return Ok(Some(format!("Unknown override field \"{unknown}\".")));
     }
     let keys = fields.map(reset_keys);
     let without = |state: &mut InstanceOverrideState, target: &JsString| {
@@ -434,5 +439,6 @@ fn reset_override_fields(g: &mut Graph, id: &JsString, fields: Option<&[String]>
         )?;
     }
     let outermost = outermost_instance(g, &owner);
-    g.sync_instance(&outermost)
+    g.sync_instance(&outermost)?;
+    Ok(None)
 }

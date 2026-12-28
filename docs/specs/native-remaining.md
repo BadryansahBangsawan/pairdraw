@@ -201,6 +201,8 @@ Some may be closed on `native/linux-windows` already; check before you start.
 - The known differences: 8 of `design-jsx-graph-rs`, 2 of `core-design-tokens-css-rs`, and the Mac's `rand_5` and
   `rand_10`. Accepting them was recommended; it is not granted.
 - Which shortcut did not work when they tried the app. They reported one without naming it.
+- Whether panning and zooming may stay sharp at every step. The web app shows a stretched, blurred picture until the hand
+  rests, which is faster in 10,000 layers without a graphics card (`native-linux-windows.md`).
 - Whether saving may keep its deliberate difference from the web app (`rust/DECISIONS.md`).
 
 ## Only a person can check

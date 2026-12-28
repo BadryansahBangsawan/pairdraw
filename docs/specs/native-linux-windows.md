@@ -353,6 +353,36 @@ below hold the earlier builds.
 **Not reached on Linux:** the peak of `nuxtui.fig` is 14 % above the web app's; an idle window holds 65 MB more; the
 first SVG and PDF of a small file take longer. By the median all else in the table is as good or better.
 
+### The last measurement: the time between pictures
+
+The same packages, both systems on an AMD EPYC 9V74 with 4 processors and no graphics card
+([run 52303192691](https://github.com/badryansahbangsawan/pairdraw/actions/runs/52303192691)). The wheel turns every 8 ms, like a touchpad. Until now it turned every 32 ms for panning and every
+48 ms for zooming, and an app that shows each turn once could not come below that: the pan and zoom rows of the tables
+further down are not comparable with these.
+
+| p50 / p95 / longest, ms | Native, Linux  | Web, Linux      | Native, Windows |
+| ----------------------- | -------------- | --------------- | --------------- |
+| 100 layers, pan         | 20 / 21 / 24   | 33 / 33 / 50    | 56 / 62 / 62    |
+| 100 layers, zoom        | 21 / 24 / 33   | 17 / 50 / 50    | 57 / 63 / 96    |
+| 100 layers, drag        | 23 / 26 / 33   | 17 / 33 / 67    | 69 / 74 / 77    |
+| 100 layers, resize      | 27 / 30 / 38   | 17 / 33 / 33    | 78 / 82 / 84    |
+| 100 layers, typing      | 21 / 23 / 32   | 34 / 42 / 49    | 7 / 7 / 11      |
+| 1,000 layers, pan       | 22 / 25 / 27   | 33 / 35 / 67    | 59 / 65 / 66    |
+| 1,000 layers, zoom      | 24 / 29 / 34   | 17 / 46 / 50    | 58 / 70 / 76    |
+| 1,000 layers, drag      | 25 / 28 / 34   | 67 / 83 / 118   | 70 / 75 / 78    |
+| 1,000 layers, resize    | 29 / 30 / 94   | 67 / 83 / 100   | 79 / 82 / 84    |
+| 1,000 layers, typing    | 22 / 24 / 92   | 64 / 75 / 208   | 7 / 8 / 91      |
+| 10,000 layers, pan      | 45 / 69 / 71   | 33 / 54 / 433   | 76 / 120 / 129  |
+| 10,000 layers, zoom     | 55 / 106 / 118 | 17 / 67 / 167   | 82 / 143 / 145  |
+| 10,000 layers, drag     | 61 / 68 / 73   | 483 / 533 / 533 | 73 / 76 / 80    |
+| 10,000 layers, resize   | 44 / 58 / 624  | 483 / 517 / 517 | 79 / 82 / 83    |
+| 10,000 layers, typing   | 26 / 41 / 609  | 328 / 616 / 677 | 12 / 87 / 689   |
+
+**Not reached without a graphics card:** panning and zooming in 10,000 layers, 21 and 14 pictures a second beside the web
+app's 27 and 31. The web app shows the picture it has, moved and stretched, and draws a sharp one when the hand rests
+(`renderer/retained-backing.ts`). The native app draws every picture sharp. Doing as the web app does would show a
+blurred page while zooming, which is for the owner to decide.
+
 ### After the repairs, beside the web app 0.22.5
 
 Linux: the package of commit `cc32f53f` and the web app 0.22.5 in Chrome, one after the other on the same GitHub runner,

@@ -13,3 +13,6 @@ all = { level = "warn", priority = -1 }
 
 [workspace.lints.rust]
 unsafe_code = "forbid"
+
+[patch.crates-io]
+serde_json = { path = "../serde-json" }

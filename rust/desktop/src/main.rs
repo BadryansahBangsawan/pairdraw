@@ -2954,6 +2954,7 @@ fn random_uuid_bytes() -> [u8; 16] {
 }
 
 fn main() {
+    pairdraw_desktop::xkb::ensure();
     pairdraw_desktop::stack::make_room();
     let options = match parse_args() {
         Ok(options) => options,

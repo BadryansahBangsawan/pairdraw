@@ -1,10 +1,11 @@
 import { expect, test } from 'bun:test'
-import { mkdtemp, readFile, rm, stat, writeFile } from 'node:fs/promises'
+import { mkdir, mkdtemp, readFile, rm, stat, symlink, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
-import { join } from 'node:path'
+import { dirname, join, resolve } from 'node:path'
 
+import { bundleConfig } from '#release/native/bundle'
 import { releaseCommands } from '#release/native/commands'
-import { assertReleaseProgram, placeProgram } from '#release/native/program'
+import { assertReleaseProgram, placeFallbackLibraries, placeProgram } from '#release/native/program'
 
 const FEED = { endpoint: 'https://example.com/latest.json', pubkey: 'the public key' }
 const STABLE = Buffer.from(`\0engineer.badry.pairdraw\0${FEED.endpoint}\0${FEED.pubkey}\0`)
@@ -54,6 +55,48 @@ test('puts the program where the bundler looks, by its released name', async () 
       join(release(windows), 'Pairdraw.exe')
     )
     expect(stripped).toEqual([program])
+  } finally {
+    await rm(root, { recursive: true, force: true })
+  }
+})
+
+test('carries the keyboard library that the dependencies of 0.22.5 do not bring', async () => {
+  const root = await mkdtemp(join(tmpdir(), 'release-fallback-'))
+  const system = join(root, 'system')
+  const libraries = join(system, 'usr', 'lib', 'aarch64-linux-gnu')
+  const installed = async (file: string, text: string) => {
+    await mkdir(dirname(file), { recursive: true })
+    await writeFile(file, text)
+  }
+  try {
+    for (const name of ['libxkbcommon.so.0', 'libxkbcommon-x11.so.0', 'libxcb-xkb.so.1']) {
+      await installed(join(libraries, `${name}.1.0`), name)
+      await symlink(`${name}.1.0`, join(libraries, name))
+    }
+    for (const owner of ['libxkbcommon0', 'libxcb-xkb1']) {
+      await installed(join(system, 'usr', 'share', 'doc', owner, 'copyright'), owner)
+    }
+
+    await placeFallbackLibraries('aarch64-unknown-linux-gnu', root, system)
+
+    const { linux } = bundleConfig('1.0.0', FEED, 'Info.plist').bundle
+    for (const { files } of [linux.deb, linux.rpm, linux.appimage]) {
+      const carried = Object.entries(files).filter(([to]) => to.includes('/fallback/'))
+      expect(carried.map(([to]) => to).sort()).toEqual([
+        '/usr/lib/Pairdraw/fallback/libxcb-xkb.so.1',
+        '/usr/lib/Pairdraw/fallback/libxkbcommon-x11.so.0',
+        '/usr/lib/Pairdraw/fallback/libxkbcommon.so.0',
+        '/usr/share/doc/Pairdraw/fallback/libxcb-xkb1.copyright',
+        '/usr/share/doc/Pairdraw/fallback/libxkbcommon0.copyright'
+      ])
+      // The bundler reads them from beside `desktop/tauri.conf.json`.
+      for (const [to, from] of carried) {
+        const text = await readFile(resolve(root, 'desktop', from), 'utf8')
+        expect(to).toContain(text)
+      }
+    }
+    expect(linux.deb.depends.join(',')).not.toMatch(/xkbcommon|xcb-xkb|portal|zenity/)
+    expect(linux.rpm.depends.join(',')).not.toMatch(/xkbcommon|xcb-xkb/)
   } finally {
     await rm(root, { recursive: true, force: true })
   }

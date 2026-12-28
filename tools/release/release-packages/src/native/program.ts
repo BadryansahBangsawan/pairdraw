@@ -3,7 +3,7 @@ import { join } from 'node:path'
 
 import * as v from 'valibot'
 
-import { bundlerDirectory } from './bundle.ts'
+import { bundlerDirectory, FALLBACK_FOLDER, FALLBACK_LIBRARIES, FALLBACK_OWNERS } from './bundle.ts'
 import { BESIDE_RELEASED, desktopProduct, desktopTargets, type DesktopTarget } from './catalog.ts'
 import { releaseCommands } from './commands.ts'
 import { createReleaseContext } from './context.ts'
@@ -54,6 +54,28 @@ export async function placeProgram(
   return program
 }
 
+/**
+ * Copies the libraries a Linux package carries, and their licence texts, from the computer that
+ * built the program.
+ */
+export async function placeFallbackLibraries(
+  target: DesktopTarget,
+  root: string,
+  system = '/'
+): Promise<void> {
+  const libraries = join(system, 'usr', 'lib', `${target.split('-')[0]}-linux-gnu`)
+  const folder = join(root, 'desktop', FALLBACK_FOLDER)
+
+  await mkdir(folder, { recursive: true })
+  for (const name of FALLBACK_LIBRARIES) {
+    await copyFile(join(libraries, name), join(folder, name))
+  }
+  for (const owner of FALLBACK_OWNERS) {
+    const licence = join(system, 'usr', 'share', 'doc', owner, 'copyright')
+    await copyFile(licence, join(folder, `${owner}.copyright`))
+  }
+}
+
 if (import.meta.main) {
   const { version, repository, paths } = createReleaseContext()
   const target = v.parse(v.picklist(desktopTargets), process.env.RELEASE_TARGET)
@@ -66,5 +88,6 @@ if (import.meta.main) {
     paths.root,
     updaterFeed(process.env, repository)
   )
+  if (target.endsWith('linux-gnu')) await placeFallbackLibraries(target, paths.root)
   console.log(`Placed ${program}`)
 }

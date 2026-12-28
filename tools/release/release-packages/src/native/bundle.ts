@@ -18,28 +18,48 @@ export function bundlerDirectory(root: string, target: DesktopTarget): string {
 /** Files beside `desktop/tauri.conf.json` are named from there. */
 const LINUX_PACKAGING = '../rust/desktop/packaging/linux'
 
-/** What the app loads while it runs, as in `rust/desktop/packaging/linux/deb.sh`. */
-const DEB_DEPENDS = [
-  'libegl1',
-  'libx11-6',
-  'libx11-xcb1',
-  'libxcursor1',
-  'libxi6',
-  'libxkbcommon-x11-0',
-  'libxrandr2',
-  'xdg-desktop-portal-gtk | xdg-desktop-portal-backend | zenity'
-]
+/**
+ * What the app loads while it runs, as far as the dependencies of the web-based app (WebKitGTK and
+ * GTK) bring it: its updater installs this package over it with `dpkg -i` or `rpm -U`, which fetch
+ * nothing.
+ */
+const DEB_DEPENDS = ['libegl1', 'libx11-6', 'libx11-xcb1', 'libxcursor1', 'libxi6', 'libxrandr2']
 const RPM_DEPENDS = [
   'libEGL.so.1()(64bit)',
   'libX11.so.6()(64bit)',
   'libX11-xcb.so.1()(64bit)',
   'libXcursor.so.1()(64bit)',
   'libXi.so.6()(64bit)',
-  'libxkbcommon-x11.so.0()(64bit)',
   'libXrandr.so.2()(64bit)'
 ]
 
+/**
+ * What those dependencies do not bring, so the package carries it (`rust/desktop/src/xkb.rs` uses
+ * it on a system without its own). `libxkbcommon` comes along because `libxkbcommon-x11` has to be
+ * of the same version.
+ */
+export const FALLBACK_LIBRARIES = ['libxkbcommon.so.0', 'libxkbcommon-x11.so.0', 'libxcb-xkb.so.1']
+/** The Debian packages whose licence texts go with them. */
+export const FALLBACK_OWNERS = ['libxkbcommon0', 'libxcb-xkb1']
+/** Where `program.ts` puts both, from beside `desktop/tauri.conf.json`. */
+export const FALLBACK_FOLDER = 'target/fallback'
+
+function fallbackFiles(program: string): Record<string, string> {
+  return Object.fromEntries([
+    ...FALLBACK_LIBRARIES.map((name) => [
+      `/usr/lib/${program}/fallback/${name}`,
+      `${FALLBACK_FOLDER}/${name}`
+    ]),
+    ...FALLBACK_OWNERS.map((owner) => [
+      `/usr/share/doc/${program}/fallback/${owner}.copyright`,
+      `${FALLBACK_FOLDER}/${owner}.copyright`
+    ])
+  ])
+}
+
 const RECOMMENDS = ['xdg-desktop-portal', 'xdg-utils']
+/** File dialogs: apt installs one with the recommendations, and the app starts without. */
+const DIALOGS = 'xdg-desktop-portal-gtk | xdg-desktop-portal-backend | zenity'
 /** Where the app keeps the keys a person enters. */
 const KEYRINGS = 'gnome-keyring | kwalletd6 | kwalletd5'
 
@@ -64,8 +84,9 @@ const FILE_ASSOCIATIONS = [
 export function bundleConfig(version: string, feed: UpdaterFeed, infoPlist: string) {
   const product = desktopProduct(version)
   const numeric = msiVersion(version)
-  const mimeTypes = {
-    [`/usr/share/mime/packages/${product.identifier}.xml`]: `${LINUX_PACKAGING}/engineer.badry.pairdraw.native.xml`
+  const files = {
+    [`/usr/share/mime/packages/${product.identifier}.xml`]: `${LINUX_PACKAGING}/engineer.badry.pairdraw.native.xml`,
+    ...fallbackFiles(product.program)
   }
 
   return {
@@ -80,15 +101,16 @@ export function bundleConfig(version: string, feed: UpdaterFeed, infoPlist: stri
         deb: {
           desktopTemplate: `${LINUX_PACKAGING}/release.desktop`,
           depends: DEB_DEPENDS,
-          recommends: ['libvulkan1', 'mesa-vulkan-drivers', KEYRINGS, ...RECOMMENDS],
-          files: mimeTypes
+          recommends: ['libvulkan1', 'mesa-vulkan-drivers', DIALOGS, KEYRINGS, ...RECOMMENDS],
+          files
         },
         rpm: {
           desktopTemplate: `${LINUX_PACKAGING}/release.desktop`,
           depends: RPM_DEPENDS,
           recommends: ['vulkan-loader', 'mesa-vulkan-drivers', 'gnome-keyring', ...RECOMMENDS],
-          files: mimeTypes
-        }
+          files
+        },
+        appimage: { files: fallbackFiles(product.program) }
       },
       macOS: {
         // Ad-hoc, whatever the tag's own config names; a Developer ID in the

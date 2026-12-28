@@ -103,6 +103,7 @@ impl CanvasRender {
     /// The document became another one under the same ids, as a step of a playback does.
     pub(crate) fn forget_document(&mut self) {
         self.kept.clear();
+        self.labels.invalidate();
         self.state.forget_all_layers();
         self.overlay_state.forget_all_layers();
     }
@@ -115,6 +116,16 @@ impl CanvasRender {
     /// The bytes of the kept scenes: four for each pixel of a pane.
     pub fn kept_bytes(&self) -> usize {
         self.kept.values().map(Kept::bytes).sum()
+    }
+
+    /// The names over the layers are looked for again at the next frame.
+    pub fn forget_labels(&mut self) {
+        self.labels.invalidate();
+    }
+
+    /// How often the layers with a name on the canvas were looked for.
+    pub fn label_walks(&self) -> u64 {
+        self.labels.walks()
     }
 
     /// How many layers the scene has drawn so far.

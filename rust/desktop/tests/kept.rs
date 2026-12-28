@@ -197,6 +197,56 @@ fn overlays_alone_draw_no_layer() {
     point(PointerKind::Up, 60.0, 460.0);
 }
 
+/// Which layers show their name on the canvas is looked for when the layers change, not for each picture.
+fn the_names_on_the_canvas_are_found_once() {
+    open("names", PAGE);
+    let mut screen = Screen::new(1);
+    screen.frame(1.0, true);
+    let walks = || with_app(|app| app.render.label_walks());
+    let start = walks();
+    for step in 1..=5 {
+        with_app(|app| {
+            app.viewport.pan_x = f64::from(step) * 7.0;
+            app.viewport.zoom = 1.0 + f64::from(step) * 0.1;
+        });
+        screen.frame(1.0, true);
+        preview("cut", &format!(r#"{{"x":{}}}"#, 330 + step));
+        screen.frame(1.0, true);
+    }
+    assert_eq!(
+        walks(),
+        start,
+        "a pan, a zoom and a drag find the same names"
+    );
+    let same_as_fresh = |screen: &mut Screen, what: &str| {
+        let mut fresh = Screen::new(1);
+        with_app(|app| {
+            app.render.forget_scenes();
+            app.render.forget_labels();
+        });
+        fresh.frame(1.0, true);
+        assert!(screen.pixels() == fresh.pixels(), "{what}");
+    };
+    same_as_fresh(&mut screen, "the name follows its frame");
+    for (what, json) in [
+        ("another name", r#"{"name":"window"}"#),
+        ("no frame, no name", r#"{"visible":false}"#),
+    ] {
+        update(
+            if what == "another name" {
+                "cut"
+            } else {
+                "window"
+            },
+            json,
+        );
+        let before = screen.pixels();
+        screen.frame(1.0, true);
+        assert!(screen.pixels() != before, "{what} is shown");
+        same_as_fresh(&mut screen, what);
+    }
+}
+
 /// Panning shows what a full draw shows.
 fn a_pan_is_drawn() {
     open("pan", PAGE);
@@ -645,6 +695,7 @@ fn an_edit_on_the_gpu_is_a_full_draw() {
 fn the_kept_scene() {
     let cases: &[(&str, fn())] = &[
         ("overlays", overlays_alone_draw_no_layer),
+        ("names", the_names_on_the_canvas_are_found_once),
         ("pan", a_pan_is_drawn),
         ("edits", an_edit_draws_what_it_touches),
         ("elsewhere", an_edit_elsewhere_is_drawn),

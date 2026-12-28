@@ -61,6 +61,7 @@ pub struct LabelCache {
     cached_scene_version: i64,
     cached_position_preview_version: i64,
     cached_page_id: Option<JsString>,
+    walks: u64,
 }
 
 impl LabelCache {
@@ -201,7 +202,13 @@ impl LabelCache {
         )
     }
 
+    /// How often the layers of a page were walked for their labels.
+    pub fn walks(&self) -> u64 {
+        self.walks
+    }
+
     fn rebuild(&mut self, graph: &Graph, page_id: Option<&JsString>) {
+        self.walks += 1;
         self.sections.clear();
         self.components.clear();
         self.frames.clear();

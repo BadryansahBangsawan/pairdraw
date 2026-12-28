@@ -7,7 +7,7 @@ use std::sync::mpsc::{Receiver, sync_channel};
 
 use fig_document::reader::{ReadAll, ReadWhole, Records};
 use fig_graph::interpret::E;
-use fig_kiwi::canvas::{Canvas, parse_fig_buffer};
+use fig_kiwi::canvas::{Canvas, parse_fig_buffer_with};
 use indexmap::IndexMap;
 use js_value::JsValue;
 use kiwi::{Build, Compiled, Decoded, HeaderValue, Headers};
@@ -150,7 +150,13 @@ pub struct Opened {
 /// Parses a `.fig` file, keeping its records' headers. `each` sees every record that is read
 /// whole, on whichever thread read it and in any order; opening a session reads each live one once.
 pub fn read_archive(bytes: &[u8], each: impl Fn(&Value) + Send + Sync + 'static) -> R<Opened> {
-    let parsed = parse_fig_buffer(bytes, Some(&record_headers()))?;
+    let parsed = parse_fig_buffer_with(bytes, Some(&record_headers()), |record| {
+        let header = match &record {
+            Decoded::Object { header, .. } => *header,
+            _ => None,
+        };
+        (header, marker_value(&record))
+    })?;
     let Canvas {
         node_changes,
         blobs,
@@ -160,15 +166,7 @@ pub fn read_archive(bytes: &[u8], each: impl Fn(&Value) + Send + Sync + 'static)
         schema,
         data_raw,
     } = parsed.canvas;
-    let mut headers = Vec::with_capacity(node_changes.len());
-    let mut heads = Vec::with_capacity(node_changes.len());
-    for record in node_changes {
-        headers.push(match &record {
-            Decoded::Object { header, .. } => *header,
-            _ => None,
-        });
-        heads.push(marker_value(&record));
-    }
+    let (headers, heads): (Vec<_>, Vec<_>) = node_changes.into_iter().unzip();
     let contents = Arc::new(Contents {
         codec: Compiled::new(&schema, None)?.into_owned(),
         message: data_raw,

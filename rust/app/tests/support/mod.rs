@@ -162,11 +162,56 @@ fn without_session(text: &str) -> String {
     shown + rest
 }
 
+/// The text with the case's folder as `{out}` and paths as the recording writes them. Windows gives
+/// a path a drive and `\\` between its steps, twice in JSON.
+fn recorded_paths(text: &str, out: &str, windows: bool) -> String {
+    if !windows {
+        return text.replace(out, "{out}");
+    }
+    let back = out.replace('/', "\\");
+    let text = text
+        .replace(&back.replace('\\', "\\\\"), "{out}")
+        .replace(&back, "{out}")
+        .replace(out, "{out}");
+    // `/work` is where the recorded app keeps its documents.
+    let work = regex::Regex::new(r"\b[A-Za-z]:[\\/]+work\b").expect("a pattern");
+    let path = regex::Regex::new(r#"(?:\{out\}|/work)[^\s"']+"#).expect("a pattern");
+    let step = regex::Regex::new(r#"\\+(.)"#).expect("a pattern");
+    let text = work.replace_all(&text, "/work");
+    path.replace_all(&text, |path: &regex::Captures<'_>| {
+        step.replace_all(&path[0], "/$1").into_owned()
+    })
+    .into_owned()
+}
+
+#[test]
+fn a_path_of_windows_reads_as_the_recording() {
+    let out = "D:/t/tmp/recorded-1-0";
+    let shown = |text: &str| recorded_paths(text, out, true);
+    assert_eq!(shown(r"to D:\t\tmp\recorded-1-0"), "to {out}");
+    assert_eq!(
+        shown(r"\\ D:\t\tmp\recorded-1-0\a\b.png (1 KB)"),
+        r"\\ {out}/a/b.png (1 KB)"
+    );
+    assert_eq!(
+        shown(r#"{"output": "D:\\t\\tmp\\recorded-1-0\\a.fig"}"#),
+        r#"{"output": "{out}/a.fig"}"#
+    );
+    assert_eq!(shown(r#""D:\\work\\a.fig""#), r#""/work/a.fig""#);
+    assert_eq!(shown("D:/work/a.fig"), "/work/a.fig");
+}
+
 /// Runs the case and says how it differs from the recording.
 pub fn replay(case: &Value) -> Result<(), String> {
     let root = env!("CARGO_MANIFEST_DIR");
     let folder = Folder::new();
+    // With `/` on Windows too, so it can stand in the JSON a command reads.
     let out = folder.0.to_string_lossy().into_owned();
+    let out = if cfg!(windows) {
+        out.replace('\\', "/")
+    } else {
+        out
+    };
     let args: Vec<String> = case["args"]
         .as_array()
         .expect("arguments")
@@ -204,7 +249,7 @@ pub fn replay(case: &Value) -> Result<(), String> {
     let output = child.wait_with_output().expect("the command ends");
     let minted = case["minted"] == true;
     let said = |bytes: &[u8]| {
-        let text = String::from_utf8_lossy(bytes).replace(&out, "{out}");
+        let text = recorded_paths(&String::from_utf8_lossy(bytes), &out, cfg!(windows));
         if minted { without_session(&text) } else { text }
     };
     let shown = |status: Option<i64>, stdout: &str, stderr: &str| {
@@ -222,7 +267,12 @@ pub fn replay(case: &Value) -> Result<(), String> {
             .as_str()
             .map_or_else(String::new, |_| said(&output.stderr)),
     );
-    let requests = app.map_or_else(Vec::new, App::end);
+    let requests: Vec<Value> = app
+        .map_or_else(Vec::new, App::end)
+        .iter()
+        .map(|request| recorded_paths(&request.to_string(), &out, cfg!(windows)))
+        .map(|request| serde_json::from_str(&request).expect("a request"))
+        .collect();
     let recorded = case["requests"].as_array().cloned().unwrap_or_default();
     let files = case["files"].as_object().into_iter().flatten();
     let changed: Vec<String> = files

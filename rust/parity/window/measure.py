@@ -142,12 +142,12 @@ def frames(program, count, folder):
         x, y = (box[0] + box[2]) // 2, (box[1] + box[3]) // 2
         name = f"{count} layers"
         desk.move(x, y)
-        during(app, f"{name}, pan", lambda step: step % 4 or desk.wheel(1 if step // 60 % 2 else -1))
+        during(app, f"{name}, pan", lambda step: desk.wheel(1 if step // 15 % 2 else -1))
         desk.key("shift+1")
         app.quiet(0.5)
         desk.move(x, y)
         desk.hold("ctrl")
-        during(app, f"{name}, zoom", lambda step: step % 6 or desk.wheel(1 if step // 60 % 2 else -1))
+        during(app, f"{name}, zoom", lambda step: desk.wheel(1 if step // 10 % 2 else -1))
         desk.hold("ctrl", False)
         desk.key("shift+1")
         app.quiet(0.5)

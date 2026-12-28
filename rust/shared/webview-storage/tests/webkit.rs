@@ -673,3 +673,29 @@ fn a_damaged_page() {
     assert_eq!(lost.len(), 1);
     assert!(records.len() > 190, "{}", records.len());
 }
+
+/// What the released 0.22.5 itself wrote before it was killed (`rust/parity/takeover/old-app.py`,
+/// whose `compare` checks every byte).
+#[test]
+fn a_profile_of_the_released_app() {
+    let root = Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../../parity/takeover/fixtures/webkitgtk/profile");
+    assert!(
+        !local_storage(Engine::WebKit, &root, ORIGIN)
+            .unwrap()
+            .is_empty()
+    );
+    for (database, size) in [
+        ("pairdraw-cloud-local", "figSize"),
+        ("pairdraw-recovery", "byteLength"),
+    ] {
+        let figs = by_key(stored(&root, database, "fig"));
+        let metas = by_key(stored(&root, database, "meta"));
+        assert!(!metas.is_empty());
+        for (id, meta) in metas {
+            let length = bytes(figs[&id].as_ref().unwrap()).len();
+            let expected = Value::Number(length as f64);
+            assert_eq!(meta.unwrap().get(size), Some(&expected), "{id}");
+        }
+    }
+}

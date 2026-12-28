@@ -1,0 +1,132 @@
+name: Native takeover
+
+# The data 1.0.0 takes over (ADR-077), written by the released 0.22.5 itself on each system and read back by
+# rust/shared/webview-storage. The profile holds only what rust/parity/takeover/old-app.py made.
+on:
+  push:
+    branches: [native/linux-windows]
+    paths:
+      - 'rust/shared/webview-storage/**'
+      - 'rust/shared/takeover/**'
+      - 'rust/parity/takeover/**'
+      - '.github/workflows/native-takeover.yml'
+  workflow_dispatch:
+    inputs:
+      fixture:
+        description: Make a small profile and print its databases into the log
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: native-takeover-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  # Also on a push whose message holds the line "Fixture".
+  FIXTURE: ${{ (inputs.fixture || contains(github.event.head_commit.message, 'Fixture')) && '1' || '' }}
+
+jobs:
+  takeover:
+    name: takeover (${{ matrix.system }})
+    runs-on: ${{ matrix.system }}
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        system: [macos-15, ubuntu-24.04, windows-latest]
+    defaults:
+      run:
+        shell: bash
+    steps:
+      # The files of the fixtures are compared byte for byte.
+      - run: git config --global core.autocrlf false
+
+      - uses: actions/checkout@v7
+
+      - run: rustup show active-toolchain || rustup toolchain install
+        working-directory: rust
+
+      - name: Build the reader
+        working-directory: rust/shared/webview-storage
+        run: cargo build --locked --example dump
+
+      - name: Fetch 0.22.5
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          case "$RUNNER_OS" in
+            macOS) package=Pairdraw_0.22.5_aarch64.zip ;;
+            Windows) package=Pairdraw_0.22.5_x64-setup.exe ;;
+            *) package=Pairdraw_0.22.5_amd64.deb ;;
+          esac
+          gh release download v0.22.5 --repo "$GITHUB_REPOSITORY" --dir "$RUNNER_TEMP/release" \
+            --pattern "$package" --pattern SHA256SUMS
+          cd "$RUNNER_TEMP/release"
+          grep -E "  ${package//./\\.}$" SHA256SUMS > package.sum
+          if command -v sha256sum; then sha256sum -c package.sum; else shasum -a 256 -c package.sum; fi
+
+      # The server the app starts by itself, which the data is made through.
+      - run: npm install --global @pairdraw/mcp@0.22.5
+
+      - name: Install it (Linux)
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y xvfb dbus "$RUNNER_TEMP/release/Pairdraw_0.22.5_amd64.deb"
+          echo "APP=/usr/bin/Pairdraw" >> "$GITHUB_ENV"
+          echo "HOME_OF_APP=--home=$RUNNER_TEMP/home" >> "$GITHUB_ENV"
+          echo "RUN=xvfb-run -a dbus-run-session --" >> "$GITHUB_ENV"
+          echo "PYTHON=python3" >> "$GITHUB_ENV"
+
+      - name: Install it (macOS)
+        if: runner.os == 'macOS'
+        run: |
+          ditto -x -k "$RUNNER_TEMP/release/Pairdraw_0.22.5_aarch64.zip" /Applications
+          echo "APP=/Applications/Pairdraw.app/Contents/MacOS/Pairdraw" >> "$GITHUB_ENV"
+          echo "PYTHON=python3" >> "$GITHUB_ENV"
+
+      - name: Install it (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          Start-Process "$env:RUNNER_TEMP\release\Pairdraw_0.22.5_x64-setup.exe" '/S' -Wait
+          $program = "$env:LOCALAPPDATA\Pairdraw\Pairdraw.exe"
+          Get-Item $program | ForEach-Object { "$($_.FullName) $($_.VersionInfo.ProductVersion)" }
+          "APP=$program" >> $env:GITHUB_ENV
+          "PYTHON=python" >> $env:GITHUB_ENV
+
+      - name: Let 0.22.5 make the data
+        run: |
+          $RUN $PYTHON rust/parity/takeover/old-app.py make --app "$APP" --out "$RUNNER_TEMP/takeover" \
+            $HOME_OF_APP ${FIXTURE:+--small}
+
+      - name: Read it back and compare
+        run: |
+          program=rust/shared/webview-storage/target/debug/examples/dump
+          if [ "$RUNNER_OS" = Windows ]; then program="$program.exe"; fi
+          $PYTHON rust/parity/takeover/old-app.py compare --out "$RUNNER_TEMP/takeover" --dump "$program"
+
+      - name: The app's own log
+        if: ${{ failure() }}
+        run: cat "$RUNNER_TEMP/takeover/app.log" || true
+
+      - name: Print the databases
+        if: ${{ !cancelled() && env.FIXTURE }}
+        run: $PYTHON rust/parity/takeover/old-app.py archive --out "$RUNNER_TEMP/takeover" $HOME_OF_APP
+
+      - name: Pack the profile
+        if: ${{ !cancelled() }}
+        run: |
+          $PYTHON rust/parity/takeover/old-app.py pack --out "$RUNNER_TEMP/takeover" $HOME_OF_APP
+
+      - uses: actions/upload-artifact@v7
+        if: ${{ !cancelled() }}
+        with:
+          name: takeover-${{ matrix.system }}
+          path: |
+            ${{ runner.temp }}/takeover/profile.tar.gz
+            ${{ runner.temp }}/takeover/expected.json
+          retention-days: 14

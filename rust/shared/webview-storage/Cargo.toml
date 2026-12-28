@@ -12,6 +12,7 @@ description = "Reads the localStorage and IndexedDB files a webview left behind,
 rusqlite = { version = "0.44", default-features = false, features = ["bundled"] }
 base64 = "0.22"
 sha2 = "0.10"
+snap = "1.1"
 tempfile = "3"
 
 [dev-dependencies]

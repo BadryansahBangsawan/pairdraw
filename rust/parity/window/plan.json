@@ -1,21 +1,13 @@
 {
   "from": 52290560316,
-  "linux": [
+  "linux": [],
+  "windows": [],
+  "macos": [
     {
-      "name": "frames",
-      "run": "measure.py --only frames --runs 5",
-      "minutes": 200,
-      "files": true,
-      "web": "--only frames --runs 5"
-    }
-  ],
-  "windows": [
-    {
-      "name": "frames",
-      "run": "measure.py --only frames --runs 5",
-      "minutes": 200,
+      "name": "measure",
+      "run": "measure.py --only start,files,frames --runs 5",
+      "minutes": 170,
       "files": true
     }
-  ],
-  "macos": []
+  ]
 }

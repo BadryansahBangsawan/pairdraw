@@ -418,6 +418,20 @@ looks a sampler up anew each time. Now each kind of draw has a small shader ther
 | an image drawn a third as large   | 736        | 92                |
 | 500 small round boxes             | 753        | 150               |
 
+The whole app, on the same kind of runner: before with the package of `368058d1`, one run
+([run 52205891540](https://github.com/badryansahbangsawan/pairdraw/actions/runs/52205891540)), after with that of
+`a6b05164`, median of five ([run 52225973873](https://github.com/badryansahbangsawan/pairdraw/actions/runs/52225973873)).
+
+| p50 / p95, ms | 100 layers, before | 100 layers  | 1,000 layers | 10,000 layers |
+| ------------- | ------------------ | ----------- | ------------ | ------------- |
+| pan           | 1,136              | 55 / 61     | 57 / 64      | 73 / 116      |
+| zoom          | 1,125              | 55 / 61     | 57 / 65      | 80 / 114      |
+| drag          | 1,018              | 78 / 81     | 78 / 82      | 81 / 87       |
+| resize        | 1,077              | 124 / 132   | 124 / 129    | 130 / 135     |
+
+That is 9 to 18 pictures a second: usable, not smooth. A window that starts is ready after 1.5 s, the first time after
+3.3 s (6.6 s before).
+
 ### macOS
 
 The package of `34499a74` on a GitHub runner, a virtual Apple M1 with 3 processors, 7.5 GB and Apple's own graphics

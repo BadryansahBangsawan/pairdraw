@@ -1,10 +1,10 @@
-//! femtovg draws the window in two ways: with one shader for everything, and, for Direct3D 12 on the processor, with a
-//! shader for each kind of draw that reads images texel by texel (`femtovg/src/renderer/wgpu.rs`). Both draw the
-//! same picture. A sampler places a texel on a grid of its own, so where an image is not drawn texel for pixel the
-//! second way may be off by a little.
+//! femtovg draws the window in three ways (`Shaders` in `femtovg/src/renderer/wgpu.rs`): with one shader for everything;
+//! with a driver on the processor, with a shader for each kind of draw; and with Direct3D 12 on the processor, with
+//! such shaders that read images texel by texel. All draw the same picture, the first two to the bit. A sampler places a
+//! texel on a grid of its own, so where an image is not drawn texel for pixel the third way may be off by a little.
 
 use femtovg::imgref::Img;
-use femtovg::renderer::WGPURenderer;
+use femtovg::renderer::{Shaders, WGPURenderer};
 use femtovg::rgb::RGBA8;
 use femtovg::{
     Canvas, Color, FontId, ImageFilter, ImageFlags, LineCap, Paint, Path, PixelFormat,
@@ -222,9 +222,9 @@ fn texts(canvas: &mut Screen, font: FontId) {
 }
 
 #[test]
-fn both_ways_draw_the_same_picture() {
+fn every_way_draws_the_same_picture() {
     let instance = wgpu::Instance::new(wgpu::InstanceDescriptor::new_without_display_handle());
-    // The app draws the second way with a driver on the processor only, so those are the drivers to compare on. macOS
+    // The app draws the other ways with a driver on the processor only, so those are the drivers to compare on. macOS
     // has none.
     let Ok(adapter) = wait(instance.request_adapter(&wgpu::RequestAdapterOptions {
         force_fallback_adapter: true,
@@ -241,6 +241,12 @@ fn both_ways_draw_the_same_picture() {
     println!("{:?}", adapter.get_info());
     let (device, queue) =
         wait(adapter.request_device(&wgpu::DeviceDescriptor::default())).expect("a device");
+    let picked = WGPURenderer::new(device.clone(), queue.clone()).shaders();
+    assert_ne!(
+        picked,
+        Shaders::One,
+        "the processor works through all kinds at every pixel"
+    );
     let target = device.create_texture(&wgpu::TextureDescriptor {
         label: None,
         size: wgpu::Extent3d {
@@ -255,7 +261,7 @@ fn both_ways_draw_the_same_picture() {
         usage: wgpu::TextureUsages::RENDER_ATTACHMENT | wgpu::TextureUsages::COPY_SRC,
         view_formats: &[],
     });
-    // What is drawn, and by how much of 255 a colour may be off. The colours of a gradient with stops are an image of
+    // What is drawn, and by how much of 255 a colour may be off without samplers. The colours of a gradient with stops are an image of
     // 256 texels; where one is see-through, its colour and its alpha may each be off by one.
     let drawings: [(&str, Draw, u8); 11] = [
         ("fills and strokes", fills, 0),
@@ -272,9 +278,13 @@ fn both_ways_draw_the_same_picture() {
     ];
     let mut wrong = Vec::new();
     for (name, draw, limit) in drawings {
-        let [one, each] = [false, true].map(|shader_per_kind| {
-            let renderer =
-                WGPURenderer::with_shader_per_kind(device.clone(), queue.clone(), shader_per_kind);
+        let ways = [
+            Shaders::One,
+            Shaders::PerKind,
+            Shaders::PerKindWithoutSamplers,
+        ];
+        let [one, each, texels] = ways.map(|shaders| {
+            let renderer = WGPURenderer::with_shaders(device.clone(), queue.clone(), shaders);
             let context = TextContext::default();
             let font = context
                 .add_font_mem(include_bytes!(
@@ -292,7 +302,11 @@ fn both_ways_draw_the_same_picture() {
             one.chunks(4).any(|pixel| pixel != &one[..4]),
             "{name}: nothing was drawn"
         );
-        let off = one.iter().zip(&each).map(|(a, b)| a.abs_diff(*b)).max();
+        assert!(
+            one == each,
+            "{name}: a shader for its kind draws it differently"
+        );
+        let off = one.iter().zip(&texels).map(|(a, b)| a.abs_diff(*b)).max();
         println!("{name}: off by {off:?} at most");
         if off > Some(limit) {
             wrong.push((name, off));

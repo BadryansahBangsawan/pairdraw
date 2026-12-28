@@ -14,7 +14,7 @@ pub use opengl::OpenGl;
 #[cfg(feature = "wgpu")]
 mod wgpu;
 #[cfg(feature = "wgpu")]
-pub use wgpu::{SubmissionSlicing, WGPURenderOutput, WGPURenderer};
+pub use wgpu::{Shaders, SubmissionSlicing, WGPURenderOutput, WGPURenderer};
 
 mod void;
 pub use void::Void;

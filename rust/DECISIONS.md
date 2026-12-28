@@ -1212,8 +1212,10 @@ ADR that supersedes the old one; old ADRs stay. Evidence lives in `rust/research
   processor. It works through the whole of femtovg's one shader at every pixel and looks each sampler up anew there:
   750 ms for one fill of 1600 x 1000 pixels, where a shader of one line took 1.4 ms. femtovg has no setting for it.
 - Decision: `rust/desktop/femtovg` holds femtovg 0.28.0 without its tests, examples and book, and `[patch.crates-io]`
-  puts it in place of the published crate. With that driver, and only there, each kind of draw gets a shader of its
-  own, cut from the same source, that reads images texel by texel. Every other driver gets the shader as published.
+  puts it in place of the published crate. With a driver on the processor each kind of draw gets a shader of its own,
+  cut from the same source; with Direct3D 12 it also reads images texel by texel. A graphics card gets the shader as
+  published.
 - Consequences: the same fill takes 14 ms and 500 small boxes 150 ms instead of 753. Colours are off by at most 1 of
-  255 where an image is enlarged or made smaller. `rust/desktop/tests/drawing.rs` compares the two ways where a
-  driver draws on the processor, on Linux and Windows. A new version of Slint may ask for another femtovg: then copy that version and apply the change again.
+  255 where an image is enlarged or made smaller. With Mesa's Vulkan on the processor the picture stays the same to
+  the bit, a full-window image takes 10 ms instead of 18, and the driver keeps 25 MB less of compiled shaders.
+  `rust/desktop/tests/drawing.rs` compares the ways where a driver draws on the processor, on Linux and Windows. A new version of Slint may ask for another femtovg: then copy that version and apply the change again.

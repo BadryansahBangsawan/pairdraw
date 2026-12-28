@@ -375,12 +375,29 @@ pub struct Image {
     flushes_at_alloc: u64,
 }
 
-/// Whether each kind of draw gets a shader of its own that reads images texel by texel, instead of one shader that
-/// holds every kind and samples. Direct3D 12 on the processor (Windows without a graphics card) works through all
-/// of the one shader at every pixel, and looks a sampler that comes through wgpu's heap of samplers up anew there:
-/// a plain fill of 1600 x 1000 pixels took it 570 ms.
-fn draws_on_the_processor(adapter: &wgpu::AdapterInfo) -> bool {
-    adapter.backend == wgpu::Backend::Dx12 && adapter.device_type == wgpu::DeviceType::Cpu
+/// Which shaders draw. All ways draw the same picture; they differ in what a driver makes of them.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Shaders {
+    /// One shader holds every kind of draw. A graphics card changes shaders seldom and skips what a draw does not need.
+    One,
+    /// Each kind of draw has a shader of its own, cut from the one, for a driver on the processor: it works through the
+    /// whole of a shader at every pixel, and keeps a compiled copy of it for each pipeline.
+    PerKind,
+    /// As [`Shaders::PerKind`], but images are read texel by texel. Direct3D 12 on the processor (Windows without a
+    /// graphics card) looks a sampler that comes through wgpu's heap of samplers up anew at every pixel: a plain fill of
+    /// 1600 x 1000 pixels took it 570 ms.
+    PerKindWithoutSamplers,
+}
+
+impl Shaders {
+    /// What draws fastest with a driver.
+    fn for_driver(adapter: &wgpu::AdapterInfo) -> Self {
+        match (adapter.device_type, adapter.backend) {
+            (wgpu::DeviceType::Cpu, wgpu::Backend::Dx12) => Self::PerKindWithoutSamplers,
+            (wgpu::DeviceType::Cpu, _) => Self::PerKind,
+            _ => Self::One,
+        }
+    }
 }
 
 /// The shader of every draw.
@@ -395,17 +412,24 @@ const SHADER: &str = concat!(
 struct DrawKind {
     shader_type: u8,
     glyph_texture_type: u8,
-    /// How the image and the glyph texture are read: see `texels.wgsl`.
-    image: u8,
-    glyphs: u8,
+    /// How the image and the glyph texture are read without samplers: see `texels.wgsl`.
+    texels: Option<(u8, u8)>,
 }
 
 impl DrawKind {
-    /// [`SHADER`] for this kind alone, without samplers.
+    /// [`SHADER`] for this kind alone.
     fn source(self) -> String {
         let mut source = SHADER
             .replace("i32(params.shader_type)", "DRAW_SHADER_TYPE")
-            .replace("params.glyph_texture_type", "DRAW_GLYPH_TEXTURE_TYPE")
+            .replace("params.glyph_texture_type", "DRAW_GLYPH_TEXTURE_TYPE");
+        source.push_str(&format!(
+            "\nconst DRAW_SHADER_TYPE: i32 = {};\nconst DRAW_GLYPH_TEXTURE_TYPE: f32 = {}.0;\n",
+            self.shader_type, self.glyph_texture_type
+        ));
+        let Some((image, glyphs)) = self.texels else {
+            return source;
+        };
+        source = source
             .replace(
                 "textureSampleBias(image_texture, image_sampler, pt, -0.5)",
                 "readImage(image_texture, pt, DRAW_IMAGE, -0.5)",
@@ -420,16 +444,28 @@ impl DrawKind {
         source.push_str(include_str!("wgpu/texels.wgsl"));
         source.push_str(include_str!("wgpu/texels_draw.wgsl"));
         source.push_str(&format!(
-            "const DRAW_SHADER_TYPE: i32 = {};\nconst DRAW_GLYPH_TEXTURE_TYPE: f32 = {}.0;\n\
-             const DRAW_IMAGE: u32 = {}u;\nconst DRAW_GLYPHS: u32 = {}u;\n",
-            self.shader_type, self.glyph_texture_type, self.image, self.glyphs
+            "const DRAW_IMAGE: u32 = {image}u;\nconst DRAW_GLYPHS: u32 = {glyphs}u;\n"
         ));
         source
     }
 }
 
 /// The shaders of the kinds drawn so far.
-type DrawShaders = Rc<RefCell<HashMap<DrawKind, wgpu::ShaderModule>>>;
+#[derive(Clone, Debug)]
+struct DrawShaders {
+    /// See [`Shaders::PerKindWithoutSamplers`].
+    texels: bool,
+    modules: Rc<RefCell<HashMap<DrawKind, wgpu::ShaderModule>>>,
+}
+
+impl DrawShaders {
+    fn new(shaders: Shaders) -> Option<Self> {
+        (shaders != Shaders::One).then(|| Self {
+            texels: shaders == Shaders::PerKindWithoutSamplers,
+            modules: Rc::default(),
+        })
+    }
+}
 
 /// The shader that makes the levels of a mipmap, without a sampler when `texels` is set.
 fn mipmap_source(texels: bool) -> std::borrow::Cow<'static, str> {
@@ -591,7 +627,7 @@ pub struct WGPURenderer {
 
     screen_view: [f32; 2],
 
-    /// See [`draws_on_the_processor`].
+    /// `None` with [`Shaders::One`].
     draw_shaders: Option<DrawShaders>,
     empty_texture_view: wgpu::TextureView,
     sampler_cache: SamplerCache,
@@ -745,12 +781,21 @@ impl WGPURenderer {
 
     /// Creates a new renderer for the device.
     pub fn new(device: wgpu::Device, queue: wgpu::Queue) -> Self {
-        let shader_per_kind = draws_on_the_processor(&device.adapter_info());
-        Self::with_shader_per_kind(device, queue, shader_per_kind)
+        let shaders = Shaders::for_driver(&device.adapter_info());
+        Self::with_shaders(device, queue, shaders)
     }
 
-    /// Like [`new`](Self::new), with the choice that [`draws_on_the_processor`] makes left to the caller.
-    pub fn with_shader_per_kind(device: wgpu::Device, queue: wgpu::Queue, shader_per_kind: bool) -> Self {
+    /// The shaders this renderer draws with.
+    pub fn shaders(&self) -> Shaders {
+        match &self.draw_shaders {
+            None => Shaders::One,
+            Some(shaders) if shaders.texels => Shaders::PerKindWithoutSamplers,
+            Some(_) => Shaders::PerKind,
+        }
+    }
+
+    /// Like [`new`](Self::new), which picks the shaders by the driver.
+    pub fn with_shaders(device: wgpu::Device, queue: wgpu::Queue, shaders: Shaders) -> Self {
         let module = wgpu::ShaderModuleDescriptor {
             label: Some("femtovg"),
             source: wgpu::ShaderSource::Wgsl(SHADER.into()),
@@ -834,7 +879,7 @@ impl WGPURenderer {
 
             screen_view: [0.0, 0.0],
 
-            draw_shaders: shader_per_kind.then(Default::default),
+            draw_shaders: DrawShaders::new(shaders),
             empty_texture_view: empty_texture.create_view(&Default::default()),
             sampler_cache: Rc::new(RefCell::new(HashMap::new())),
             uniform_buffer,
@@ -936,7 +981,10 @@ impl WGPURenderer {
         }
         let (device, queue) = (&self.device, &self.queue);
         self.mipmaps
-            .get_or_insert_with(|| MipmapGenerator::new(device, self.draw_shaders.is_some()))
+            .get_or_insert_with(|| {
+                let texels = self.draw_shaders.as_ref().is_some_and(|shaders| shaders.texels);
+                MipmapGenerator::new(device, texels)
+            })
             .generate(device, queue, texture);
     }
 }
@@ -4041,14 +4089,16 @@ impl CommandToPipelineAndBindGroupMapper {
             render_pass_builder.current_stencil_reference = Some(stencil_reference);
         }
 
-        let draw_kind = self.draw_shaders.is_some().then(|| DrawKind {
+        let draw_kind = self.draw_shaders.as_ref().map(|shaders| DrawKind {
             shader_type: params.shader_type.to_u8(),
             glyph_texture_type: params.glyph_texture_type,
-            image: match &image {
-                MainTexture::Image(image) => texel_flags(images, *image),
-                MainTexture::View(_) => 0,
-            },
-            glyphs: texel_flags(images, glyph_texture.image_id()),
+            texels: shaders.texels.then(|| {
+                let image = match &image {
+                    MainTexture::Image(image) => texel_flags(images, *image),
+                    MainTexture::View(_) => 0,
+                };
+                (image, texel_flags(images, glyph_texture.image_id()))
+            }),
         });
 
         let bind_group_state = BindGroupState {
@@ -4107,7 +4157,7 @@ impl CommandToPipelineAndBindGroupMapper {
             let mut pipeline_cache = self.pipeline_cache.borrow_mut();
             let render_pipeline = pipeline_cache.entry(pipeline_state.clone()).or_insert_with(|| {
                 let layout = &self.draw_layouts[usize::from(pipeline_state.clip_mask)].pipeline;
-                let mut draw_shaders = self.draw_shaders.as_ref().map(|shaders| shaders.borrow_mut());
+                let mut draw_shaders = self.draw_shaders.as_ref().map(|shaders| shaders.modules.borrow_mut());
                 let shader_module = match (&mut draw_shaders, pipeline_state.draw_kind) {
                     (Some(shaders), Some(kind)) => shaders.entry(kind).or_insert_with(|| {
                         self.device.create_shader_module(wgpu::ShaderModuleDescriptor {

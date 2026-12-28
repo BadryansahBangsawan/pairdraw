@@ -1,0 +1,2 @@
+- The native command and MCP server draw and measure text with the fonts a `.fig` carries, and the server keeps those fonts when it saves.
+- Images and libraries that an imported `.pen` library names are read from beside that library.

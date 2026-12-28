@@ -1,13 +1,17 @@
 //! `packages/cli/src/commands/check.ts` and `packages/cli/src/check/{config,plan,run,report}.ts`:
 //! CI design check command, configuration parsing, per-file checks, JSON/Markdown report writing.
 
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::path::Path;
 
+use scene_graph::scene::Graph;
+use scene_graph::types::JsString;
 use serde_json::{Value, json};
 
 use crate::citty::{Ctx, Error};
+use crate::doc::Doc;
 use crate::fsx::{self, FsError};
+use crate::session::{Session, decode_base64};
 use crate::token_files::TokenCheck;
 use crate::{Out, Outcome};
 
@@ -55,6 +59,8 @@ struct CheckConfig {
     responsive_enabled: bool,
     design_memory_enabled: bool,
     tokens_enabled: bool,
+    /// `widths`, `max_warnings`, `scale` and `maxEdge` of `check_responsive`.
+    responsive: serde_json::Map<String, Value>,
     max_frames: usize,
     tokens_source: Option<String>,
     fail_on: FailLevel,
@@ -66,6 +72,15 @@ impl Default for CheckConfig {
             responsive_enabled: true,
             design_memory_enabled: true,
             tokens_enabled: true,
+            responsive: [
+                ("widths", json!([375, 768, 1280])),
+                ("max_warnings", json!(20)),
+                ("scale", json!(1)),
+                ("maxEdge", json!(1280)),
+            ]
+            .map(|(name, value)| (name.to_owned(), value))
+            .into_iter()
+            .collect(),
             max_frames: 8,
             tokens_source: None,
             fail_on: FailLevel::Error,
@@ -159,6 +174,52 @@ fn is_design_file(path: &str) -> bool {
     matches!(ext.as_deref(), Some("fig" | "pen"))
 }
 
+/// `configSchema` (`check/config.ts`).
+fn config_schema() -> valibot::Schema {
+    use valibot::{array, boolean, integer, max_length, max_value, min_length, min_value};
+    use valibot::{non_empty, number, optional, picklist_str, pipe, strict_object, string, trim};
+    let switch = || optional(boolean());
+    let whole = |least: f64, most: f64| {
+        let limits = [integer(), min_value(least), max_value(most)];
+        pipe(number(), limits.map(Into::into))
+    };
+    let widths = [min_length(1.0), max_length(12.0)].map(Into::into);
+    let scale = [min_value(0.1), max_value(4.0)].map(Into::into);
+    let source = [trim(), non_empty()].map(Into::into);
+    let config = strict_object([
+        (
+            "checks",
+            optional(strict_object([
+                ("responsive", switch()),
+                ("designMemory", switch()),
+                ("tokens", switch()),
+            ])),
+        ),
+        (
+            "responsive",
+            optional(strict_object([
+                ("widths", optional(pipe(array(whole(1.0, 4096.0)), widths))),
+                ("maxFrames", optional(whole(1.0, 50.0))),
+                ("maxWarnings", optional(whole(0.0, 200.0))),
+                ("scale", optional(pipe(number(), scale))),
+                ("maxEdge", optional(whole(64.0, 4096.0))),
+            ])),
+        ),
+        (
+            "tokens",
+            optional(strict_object([(
+                "source",
+                optional(pipe(string(), source)),
+            )])),
+        ),
+        (
+            "failOn",
+            optional(picklist_str(["error", "warning", "never"])),
+        ),
+    ]);
+    pipe(string(), [valibot::parse_json().into(), config.into()])
+}
+
 fn read_check_config(path: &str) -> Result<CheckConfig, String> {
     let bytes = match std::fs::read(path) {
         Ok(bytes) => bytes,
@@ -171,110 +232,288 @@ fn read_check_config(path: &str) -> Result<CheckConfig, String> {
         }
     };
     let text = String::from_utf8_lossy(&bytes);
-    let parsed: Value = serde_json::from_str(&text)
-        .map_err(|e| format!("{path} is not a valid check configuration: {e}"))?;
-    let Some(obj) = parsed.as_object() else {
-        return Err(format!(
-            "{path} is not a valid check configuration: expected an object"
-        ));
-    };
+    let parsed = valibot::safe_parse(&config_schema(), js_value::JsValue::string(&text));
+    if !parsed.success {
+        let issues = parsed.issues.unwrap_or_default();
+        let why = design_jsx::schema::summarize(&issues);
+        return Err(format!("{path} is not a valid check configuration: {why}"));
+    }
+    let config: Value = crate::jsjson::parse(&String::from_utf16_lossy(&js_json::stringify(
+        &js_value::to_json(&parsed.output),
+    )))?;
     let mut cfg = CheckConfig::default();
-    for (key, value) in obj {
-        match key.as_str() {
-            "checks" => {
-                let Some(checks) = value.as_object() else {
-                    return Err(format!(
-                        "{path} is not a valid check configuration: checks must be an object"
-                    ));
-                };
-                for (ck, cv) in checks {
-                    let Some(flag) = cv.as_bool() else {
-                        return Err(format!(
-                            "{path} is not a valid check configuration: checks.{ck} must be a boolean"
-                        ));
-                    };
-                    match ck.as_str() {
-                        "responsive" => cfg.responsive_enabled = flag,
-                        "designMemory" => cfg.design_memory_enabled = flag,
-                        "tokens" => cfg.tokens_enabled = flag,
-                        _ => {
-                            return Err(format!(
-                                "{path} is not a valid check configuration: unknown key checks.{ck}"
-                            ));
-                        }
-                    }
-                }
-            }
-            "responsive" => {
-                let Some(resp) = value.as_object() else {
-                    return Err(format!(
-                        "{path} is not a valid check configuration: responsive must be an object"
-                    ));
-                };
-                for (rk, rv) in resp {
-                    match rk.as_str() {
-                        "maxFrames" => {
-                            let Some(n) = rv.as_u64().filter(|&n| (1..=50).contains(&n)) else {
-                                return Err(format!(
-                                    "{path} is not a valid check configuration: responsive.maxFrames"
-                                ));
-                            };
-                            cfg.max_frames = n as usize;
-                        }
-                        "widths" | "maxWarnings" | "scale" | "maxEdge" => {}
-                        _ => {
-                            return Err(format!(
-                                "{path} is not a valid check configuration: unknown key responsive.{rk}"
-                            ));
-                        }
-                    }
-                }
-            }
-            "tokens" => {
-                let Some(tokens) = value.as_object() else {
-                    return Err(format!(
-                        "{path} is not a valid check configuration: tokens must be an object"
-                    ));
-                };
-                for (tk, tv) in tokens {
-                    match tk.as_str() {
-                        "source" => {
-                            let Some(s) = tv.as_str().map(str::trim).filter(|s| !s.is_empty())
-                            else {
-                                return Err(format!(
-                                    "{path} is not a valid check configuration: tokens.source"
-                                ));
-                            };
-                            cfg.tokens_source = Some(s.to_owned());
-                        }
-                        _ => {
-                            return Err(format!(
-                                "{path} is not a valid check configuration: unknown key tokens.{tk}"
-                            ));
-                        }
-                    }
-                }
-            }
-            "failOn" => {
-                let Some(s) = value.as_str() else {
-                    return Err(format!(
-                        "{path} is not a valid check configuration: failOn must be a string"
-                    ));
-                };
-                cfg.fail_on = FailLevel::parse(s)
-                    .map_err(|e| format!("{path} is not a valid check configuration: {e}"))?;
-            }
-            _ => {
-                return Err(format!(
-                    "{path} is not a valid check configuration: unknown key {key}"
-                ));
-            }
+    let flag = |name: &str| config["checks"][name].as_bool().unwrap_or(true);
+    cfg.responsive_enabled = flag("responsive");
+    cfg.design_memory_enabled = flag("designMemory");
+    cfg.tokens_enabled = flag("tokens");
+    let responsive = &config["responsive"];
+    for (name, argument) in [
+        ("widths", "widths"),
+        ("maxWarnings", "max_warnings"),
+        ("scale", "scale"),
+        ("maxEdge", "maxEdge"),
+    ] {
+        if !responsive[name].is_null() {
+            let value = responsive[name].clone();
+            cfg.responsive.insert(argument.to_owned(), value);
         }
+    }
+    if let Some(frames) = responsive["maxFrames"].as_f64() {
+        #[expect(
+            clippy::cast_possible_truncation,
+            clippy::cast_sign_loss,
+            reason = "1 to 50"
+        )]
+        let frames = frames as usize;
+        cfg.max_frames = frames;
+    }
+    let source = config["tokens"]["source"].as_str();
+    cfg.tokens_source = source.map(ToOwned::to_owned);
+    if let Some(level) = config["failOn"].as_str() {
+        cfg.fail_on = FailLevel::parse(level)?;
     }
     Ok(cfg)
 }
 
-fn check_file(path: &str, config: &CheckConfig, out: &mut Out) -> Result<FileCheck, Error> {
+/// The design memory rules with their groups (`DESIGN_MEMORY_RULE_IDS`).
+const MEMORY_RULES: [(&str, &str); 5] = [
+    ("design-memory-colors", "colors"),
+    ("design-memory-fonts", "fonts"),
+    ("design-memory-font-sizes", "fontSizes"),
+    ("design-memory-spacing", "spacing"),
+    ("design-memory-radius", "radius"),
+];
+
+/// What the lint finds against the design memory, each with its group.
+fn memory_messages(graph: &Graph) -> Result<Vec<(&'static str, Value)>, Error> {
+    let options = core_editor::e7::LintOptions::default();
+    let found = core_editor::e7::lint(graph, &options)
+        .and_then(|found| crate::jsjson::parse(&found))
+        .map_err(Error::Plain)?;
+    let messages = crate::rpc::items(&found["messages"]).iter();
+    Ok(messages
+        .filter_map(|message| {
+            let rule = message["ruleId"].as_str()?;
+            let (_, group) = MEMORY_RULES.iter().find(|(id, _)| *id == rule)?;
+            Some((*group, message.clone()))
+        })
+        .collect())
+}
+
+/// `findingKey`: the layer, the group and the value a finding is about.
+type FindingKey = (String, &'static str, String);
+
+fn finding_key(group: &'static str, message: &Value) -> FindingKey {
+    let id = message["nodeId"].as_str().unwrap_or_default().to_owned();
+    let value = &message["data"]["value"];
+    let value = value.as_f64().map_or_else(
+        || value.as_str().unwrap_or_default().to_owned(),
+        crate::jsjson::number,
+    );
+    (id, group, value)
+}
+
+/// `baseFindings`: what the base revision's copy of the file already had, or `None` when there is
+/// no copy to read.
+fn base_findings(path: &str, base: Option<&str>) -> Result<Option<HashSet<FindingKey>>, Error> {
+    let Some(base) = base else {
+        return Ok(None);
+    };
+    let Ok(mut doc) = crate::cmds::open_document(&format!("{base}/{path}")) else {
+        return Ok(None);
+    };
+    if doc.load_all().is_err() {
+        return Ok(None);
+    }
+    if doc.graph().read_design_memory().is_none() {
+        return Ok(Some(HashSet::new()));
+    }
+    let messages = memory_messages(doc.graph())?;
+    let keys = messages
+        .iter()
+        .map(|(group, message)| finding_key(group, message));
+    Ok(Some(keys.collect()))
+}
+
+/// `nodePath`: the layer's name under its ancestors'.
+fn node_path(graph: &Graph, id: &str) -> Vec<String> {
+    let mut names = Vec::new();
+    let mut node = graph.node(&JsString::from(id));
+    while let Some(found) = node {
+        names.push(crate::doc::name(found));
+        let parent = found.parent_id.value().and_then(Option::as_ref);
+        node = parent.and_then(|parent| graph.node(parent));
+    }
+    names.reverse();
+    names
+}
+
+fn memory_findings(
+    graph: &Graph,
+    base: Option<&HashSet<FindingKey>>,
+) -> Result<MemoryCheck, Error> {
+    let missing = graph.read_design_memory().is_none();
+    let messages = if missing {
+        Vec::new()
+    } else {
+        memory_messages(graph)?
+    };
+    let violations: Vec<MemoryViolation> = messages
+        .iter()
+        .map(|(group, message)| {
+            let text = |name: &str| message[name].as_str().unwrap_or_default().to_owned();
+            let data = &message["data"];
+            MemoryViolation {
+                group: (*group).to_owned(),
+                severity: text("severity"),
+                node_id: text("nodeId"),
+                node_name: text("nodeName"),
+                node_path: node_path(graph, &text("nodeId")),
+                value: data.get("value").cloned().unwrap_or_else(|| json!("")),
+                nearest: data["nearest"].clone(),
+                nearest_name: data["nearestName"].as_str().map(ToOwned::to_owned),
+                is_new: base.is_none_or(|base| !base.contains(&finding_key(group, message))),
+            }
+        })
+        .collect();
+    let new_count = violations.iter().filter(|found| found.is_new).count();
+    Ok(MemoryCheck {
+        missing,
+        preexisting_count: violations.len() - new_count,
+        new_count,
+        violations,
+    })
+}
+
+/// `slug`: lower-case words with single dashes, never empty.
+fn slug(text: &str) -> String {
+    let mut slug = String::new();
+    for c in text.to_lowercase().chars() {
+        if c.is_ascii_lowercase() || c.is_ascii_digit() {
+            slug.push(c);
+        } else if !slug.is_empty() && !slug.ends_with('-') {
+            slug.push('-');
+        }
+    }
+    let slug = slug.trim_end_matches('-');
+    if slug.is_empty() { "unnamed" } else { slug }.to_owned()
+}
+
+/// `stem`, with a count from its second use on.
+fn unique(used: &mut HashMap<String, usize>, stem: String) -> String {
+    let count = used.entry(stem.clone()).or_default();
+    *count += 1;
+    if *count == 1 {
+        stem
+    } else {
+        format!("{stem}-{count}")
+    }
+}
+
+/// `framesToCheck`: the frames and components of each page and directly inside its sections.
+fn frames_to_check(doc: &Doc) -> Vec<JsString> {
+    let graph = doc.graph();
+    let mut frames = Vec::new();
+    for page in doc.pages() {
+        for id in crate::doc::children(page) {
+            let Some(child) = graph.node(id) else {
+                continue;
+            };
+            if child.internal_only.value().copied().unwrap_or(false) {
+                continue;
+            }
+            let inside = if crate::doc::kind(child) == "SECTION" {
+                crate::doc::children(child)
+            } else {
+                std::slice::from_ref(id)
+            };
+            let frame = |id: &&JsString| graph.node(id).is_some_and(is_renderable_frame);
+            frames.extend(inside.iter().filter(frame).cloned());
+        }
+    }
+    frames
+}
+
+/// `renderFrame`: lays the frame out at every width and keeps each picture for the report.
+fn render_frame(
+    session: &mut Session,
+    id: &JsString,
+    folder: &str,
+    used: &mut HashMap<String, usize>,
+    config: &CheckConfig,
+    renders: &mut HashMap<String, Vec<u8>>,
+) -> Result<FrameCheck, Error> {
+    let frame_id = crate::doc::text(id);
+    let names = session.graph().and_then(|graph| {
+        let frame = graph.node(id)?;
+        let page = frame.parent_id.value()?.as_ref()?;
+        Some((crate::doc::name(frame), crate::doc::name(graph.node(page)?)))
+    });
+    let (frame_name, page) = names.unwrap_or_else(|| (frame_id.clone(), "Page 1".to_owned()));
+    let mut args = config.responsive.clone();
+    args.insert("id".to_owned(), frame_id.clone().into());
+    let result = session.call("check_responsive", args, false)?;
+    let mut frame = FrameCheck {
+        frame_id,
+        frame_name,
+        page,
+        renders: Vec::new(),
+        error: None,
+    };
+    let Some(widths) = result["widths"].as_array() else {
+        frame.error = Some("check_responsive did not answer the render contract".to_owned());
+        return Ok(frame);
+    };
+    let base = format!("{}__{}", slug(&frame.page), slug(&frame.frame_name));
+    for entry in widths {
+        let width = entry["width"].as_f64().unwrap_or(0.0);
+        let name = unique(used, format!("{base}__{}", crate::jsjson::number(width)));
+        let file = format!("{folder}/{name}.png");
+        let png = entry["base64"].as_str().and_then(decode_base64);
+        renders.insert(file.clone(), png.unwrap_or_default());
+        let warnings = crate::rpc::items(&entry["warnings"]).iter();
+        let warnings = warnings.map(|warning| {
+            let text = |name: &str| warning[name].as_str().unwrap_or_default().to_owned();
+            ResponsiveWarning {
+                kind: text("kind"),
+                severity: match warning["severity"].as_str() {
+                    // The overlap levels are warnings here: something to fix.
+                    Some(kept @ ("error" | "info")) => kept.to_owned(),
+                    _ => "warning".to_owned(),
+                },
+                node_id: text("node_id"),
+                node_name: text("node_name"),
+                message: text("message"),
+            }
+        });
+        let dropped = entry["dropped_warnings"].as_u64().unwrap_or(0);
+        frame.renders.push(FrameRender {
+            width,
+            height: entry["height"].as_f64().unwrap_or(0.0),
+            warnings: warnings.collect(),
+            dropped_warnings: usize::try_from(dropped).unwrap_or(usize::MAX),
+            file,
+        });
+    }
+    Ok(frame)
+}
+
+/// What a run gathers over its files.
+#[derive(Default)]
+struct Gathered {
+    renders: HashMap<String, Vec<u8>>,
+    /// How often each render folder's name was used.
+    folders: HashMap<String, usize>,
+}
+
+fn check_file(
+    path: &str,
+    config: &CheckConfig,
+    base: Option<&str>,
+    gathered: &mut Gathered,
+    out: &mut Out,
+) -> Result<FileCheck, Error> {
+    let base = base_findings(path, base)?;
     let empty = || FileCheck {
         path: path.to_owned(),
         status: "skipped",
@@ -311,19 +550,7 @@ fn check_file(path: &str, config: &CheckConfig, out: &mut Out) -> Result<FileChe
     file.status = "checked";
 
     if config.design_memory_enabled {
-        // Design memory check: missing when document has no cached design memory.
-        if doc.graph().read_design_memory().is_none() {
-            file.design_memory = Some(MemoryCheck {
-                missing: true,
-                violations: Vec::new(),
-                new_count: 0,
-                preexisting_count: 0,
-            });
-        } else {
-            return Err(Error::Decline(
-                "check designMemory on populated file".into(),
-            ));
-        }
+        file.design_memory = Some(memory_findings(doc.graph(), base.as_ref())?);
     }
 
     if config.tokens_enabled {
@@ -350,43 +577,35 @@ fn check_file(path: &str, config: &CheckConfig, out: &mut Out) -> Result<FileChe
     }
 
     if config.responsive_enabled {
-        let mut frame_count = 0usize;
-        for page in doc.pages() {
-            let Some(children) = page.child_ids.value() else {
-                continue;
-            };
-            for child_id in children {
-                let Some(child) = doc.graph().node(child_id) else {
-                    continue;
-                };
-                if child.internal_only.value().copied().unwrap_or(false) {
-                    continue;
-                }
-                let kind = crate::doc::kind(child);
-                if kind == "SECTION" {
-                    if let Some(inner_ids) = child.child_ids.value() {
-                        for inner_id in inner_ids {
-                            if let Some(inner) = doc.graph().node(inner_id)
-                                && is_renderable_frame(inner)
-                            {
-                                frame_count += 1;
-                            }
-                        }
-                    }
-                } else if is_renderable_frame(child) {
-                    frame_count += 1;
-                }
+        let mut frames = frames_to_check(&doc);
+        file.skipped_frames = frames.len().saturating_sub(config.max_frames);
+        if file.skipped_frames > 0 {
+            out.err_line(&format!(
+                "⚠ {path}: {} more frames were not rendered (responsive.maxFrames)",
+                file.skipped_frames
+            ));
+        }
+        frames.truncate(config.max_frames);
+        let name = Path::new(path).file_name().unwrap_or_default();
+        let folder = slug(&name.to_string_lossy());
+        let folder = format!("renders/{}", unique(&mut gathered.folders, folder));
+        let mut used = HashMap::new();
+        let mut session = if frames.is_empty() {
+            None
+        } else {
+            Some(Session::of_file(doc)?)
+        };
+        if let Some(session) = &mut session {
+            for frame in &frames {
+                let renders = &mut gathered.renders;
+                let frame = render_frame(session, frame, &folder, &mut used, config, renders)?;
+                file.responsive.push(frame);
             }
         }
-        if frame_count > 0 {
-            let skipped = frame_count.saturating_sub(config.max_frames);
-            if skipped > 0 {
-                out.err_line(&format!(
-                    "⚠ {path}: {skipped} more frames were not rendered (responsive.maxFrames)"
-                ));
-            }
-            return Err(Error::Decline("check responsive render".into()));
-        }
+    }
+    if file.responsive.iter().any(|frame| frame.error.is_some()) {
+        file.status = "error";
+        file.error = Some("A frame could not be rendered".to_owned());
     }
 
     Ok(file)
@@ -946,9 +1165,12 @@ pub fn run(ctx: &Ctx, out: &mut Out) -> R {
         .unwrap_or_else(|| DEFAULT_REPORT_DIR.to_owned());
     let image_base = ctx.some("image-base");
 
+    let base = ctx.some("base");
+    let mut gathered = Gathered::default();
     let mut checked_files = Vec::with_capacity(files.len());
     for path in &files {
-        checked_files.push(check_file(path, &config, out)?);
+        let file = check_file(path, &config, base.as_deref(), &mut gathered, out)?;
+        checked_files.push(file);
     }
     let exit_code = exit_code_of(&checked_files, config.fail_on);
     let totals = totals_of(&checked_files);
@@ -958,7 +1180,7 @@ pub fn run(ctx: &Ctx, out: &mut Out) -> R {
             files: checked_files,
             totals,
         },
-        renders: HashMap::new(),
+        renders: gathered.renders,
     };
     if let Err(error) = write_report(&out_dir, &check_run, image_base.as_deref()) {
         return match error {

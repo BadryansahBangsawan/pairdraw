@@ -1,0 +1,7 @@
+{
+  "checks": {
+    "responsive": false,
+    "tokens": false
+  },
+  "failOn": "warning"
+}

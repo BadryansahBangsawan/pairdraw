@@ -4,13 +4,12 @@
 use std::cell::RefCell;
 use std::rc::Rc;
 
-use indexmap::IndexMap;
 use serde_json::{Value, json};
 
 use crate::Out;
-use crate::doc::{self, Doc, children, kind, name, num};
+use crate::doc::{self, Doc};
 use scene_graph::scene::Graph;
-use scene_graph::types::{JsString, SceneNode};
+use scene_graph::types::JsString;
 
 #[cfg(test)]
 mod tests {
@@ -56,33 +55,6 @@ pub fn flush_tool_pending_layout(doc: &mut Doc) {
     let _ = doc.drain_graph_events();
 }
 
-/// `walkNodes`: depth first, stopping when `f` returns false.
-fn walk(graph: &Graph, id: &JsString, f: &mut dyn FnMut(&SceneNode) -> bool) -> bool {
-    let Some(node) = graph.node(id) else {
-        return true;
-    };
-    if !f(node) {
-        return false;
-    }
-    for child in children(node) {
-        if !walk(graph, child, f) {
-            return false;
-        }
-    }
-    true
-}
-
-fn count_nodes(graph: &Graph, page: &SceneNode) -> usize {
-    let mut count = 0;
-    for child in children(page) {
-        walk(graph, child, &mut |_| {
-            count += 1;
-            true
-        });
-    }
-    count
-}
-
 /// `Math.round`.
 pub fn js_round(x: f64) -> f64 {
     let r = (x + 0.5).floor();
@@ -122,433 +94,112 @@ pub fn entity(kind: &str, name: &str, id: &str) -> String {
     format!("[{kind}] \"{name}\"{id}")
 }
 
-pub fn pages(doc: &Doc, json_out: bool, out: &mut Out) -> Result<(), String> {
-    let graph = doc.graph();
-    let items: Vec<(String, String, usize)> = doc
-        .pages()
+/// agentfmt's `histogram`: a label and its count behind a bar, with a tag and a mark after it.
+pub fn histogram(items: &[HistogramItem], unit: &str) -> String {
+    let lines: Vec<String> = items
         .iter()
-        .map(|p| (doc::id(p), name(p), count_nodes(graph, p)))
-        .collect();
-    if json_out {
-        let list: Vec<Value> = items
-            .iter()
-            .map(|(id, name, nodes)| json!({ "id": id, "name": name, "nodes": nodes }))
-            .collect();
-        out.json(&Value::Array(list));
-        return Ok(());
-    }
-    let n = items.len();
-    out.line("");
-    out.line(&format!("  {n} page{}", if n == 1 { "" } else { "s" }));
-    out.line("");
-    let list: Vec<(String, Vec<(String, String)>)> = items
-        .iter()
-        .map(|(id, name, nodes)| {
-            (
-                entity("page", name, id),
-                vec![("nodes".into(), nodes.to_string())],
-            )
+        .map(|item| {
+            let bar = "█".repeat((item.value / 10.0).ceil().clamp(0.0, 30.0) as usize);
+            let tag = match item.tag.as_deref() {
+                Some(tag) if !tag.is_empty() => format!(" ({tag})"),
+                _ => String::new(),
+            };
+            let suffix = if item.marked { " ⚠" } else { "" };
+            let value = crate::jsjson::number(item.value);
+            format!("{}  {bar} {value}{unit}{tag}{suffix}", item.label)
         })
         .collect();
-    out.line(&crate::cmds::fmt_list(&list, true));
-    out.line("");
-    Ok(())
+    lines.join("\n")
 }
 
-pub fn info(doc: &Doc, json_out: bool, out: &mut Out) -> Result<(), String> {
-    if doc.has_diagnostics() {
-        return Err("reader diagnostics".into());
-    }
-    let graph = doc.graph();
-    let pages = doc.pages();
-    let mut total = 0usize;
-    let mut types: IndexMap<String, usize> = IndexMap::new();
-    let mut fonts: Vec<String> = Vec::new();
-    let mut page_counts: IndexMap<String, usize> = IndexMap::new();
-    for page in &pages {
-        let before = total;
-        for child in children(page) {
-            walk(graph, child, &mut |node| {
-                total += 1;
-                *types.entry(kind(node)).or_insert(0) += 1;
-                if let Some(family) = node.font_family.value().map(doc::text)
-                    && !family.is_empty()
-                    && !fonts.contains(&family)
-                {
-                    fonts.push(family);
-                }
-                true
-            });
-        }
-        page_counts.insert(name(page), total - before);
-    }
-    // `[...fonts].sort()`: UTF-16 code unit order.
-    fonts.sort_by(|a, b| a.encode_utf16().cmp(b.encode_utf16()));
-    if json_out {
-        out.json(&json!({
-            "pages": pages.len(),
-            "totalNodes": total,
-            "types": types,
-            "fonts": fonts,
-            "pageCounts": page_counts,
-            "diagnostics": [],
-            "diagnosticComponents": [],
-        }));
-        return Ok(());
-    }
+#[derive(Default)]
+pub struct HistogramItem {
+    pub label: String,
+    pub value: f64,
+    pub tag: Option<String>,
+    /// The `⚠` behind a value off the grid.
+    pub marked: bool,
+}
+
+/// agentfmt's `summary`: the counts over zero.
+pub fn summary<'a>(counts: impl IntoIterator<Item = (&'a str, f64)>) -> String {
+    let counts: Vec<String> = counts
+        .into_iter()
+        .filter(|(_, count)| *count > 0.0)
+        .map(|(label, count)| format!("{} {label}", crate::jsjson::number(count)))
+        .collect();
+    counts.join(", ")
+}
+
+/// A result's list, or none.
+pub fn items(value: &Value) -> &[Value] {
+    value.as_array().map_or(&[], Vec::as_slice)
+}
+
+/// A result's number, as JavaScript prints it.
+pub fn count_text(value: &Value) -> String {
+    crate::jsjson::number(value.as_f64().unwrap_or(0.0))
+}
+
+fn counts(value: &Value) -> Vec<(&str, f64)> {
+    value
+        .as_object()
+        .into_iter()
+        .flatten()
+        .map(|(key, count)| (key.as_str(), count.as_f64().unwrap_or(0.0)))
+        .collect()
+}
+
+/// `commands/info.ts`.
+pub fn print_info(data: &Value, out: &mut Out) {
+    let text = |value: &Value| value.as_str().unwrap_or_default().to_owned();
     out.line("");
-    out.line(&format!("  {} pages, {total} nodes", pages.len()));
+    out.line(&format!(
+        "  {} pages, {} nodes",
+        count_text(&data["pages"]),
+        count_text(&data["totalNodes"])
+    ));
     out.line("");
-    let histogram: Vec<String> = page_counts
-        .iter()
-        .map(|(label, value)| {
-            let bar = "█".repeat(value.div_ceil(10).min(30));
-            format!("{label}  {bar} {value}nodes")
+    let pages: Vec<HistogramItem> = counts(&data["pageCounts"])
+        .into_iter()
+        .map(|(label, value)| HistogramItem {
+            label: label.to_owned(),
+            value,
+            ..HistogramItem::default()
         })
         .collect();
-    out.line(&histogram.join("\n"));
+    out.line(&histogram(&pages, "nodes"));
     out.line("");
-    let summary: Vec<String> = types
-        .iter()
-        .filter(|(_, v)| **v > 0)
-        .map(|(k, v)| format!("{v} {k}"))
-        .collect();
-    out.line(&summary.join(", "));
+    out.line(&summary(counts(&data["types"])));
+    let fonts: Vec<String> = items(&data["fonts"]).iter().map(text).collect();
     if !fonts.is_empty() {
         out.line("");
         out.line(&format!("Fonts: {}", fonts.join(", ")));
     }
-    out.line("");
-    Ok(())
-}
-
-/// The page `--page`/`--page-id` names (`pickedPages`), or the fallback.
-pub enum PageArg {
-    None,
-    Name(String),
-    Id(String),
-}
-
-fn picked<'a>(doc: &'a Doc, page: &PageArg, all: bool) -> Vec<&'a SceneNode> {
-    let pages = doc.pages();
-    match page {
-        PageArg::Id(id) => pages.into_iter().filter(|p| doc::id(p) == *id).collect(),
-        PageArg::Name(n) => pages
-            .into_iter()
-            .filter(|p| name(p) == *n)
-            .take(1)
-            .collect(),
-        PageArg::None if all => pages,
-        PageArg::None => pages.into_iter().take(1).collect(),
-    }
-}
-
-fn tree_node(graph: &Graph, id: &JsString, depth: f64, max: f64) -> Option<Value> {
-    let node = graph.node(id)?;
-    let mut result = json!({
-        "id": doc::id(node),
-        "name": name(node),
-        "type": kind(node),
-        "x": js_round(num(&node.x)),
-        "y": js_round(num(&node.y)),
-        "width": js_round(num(&node.width)),
-        "height": js_round(num(&node.height)),
-    });
-    let kids = children(node);
-    if !kids.is_empty() && depth < max {
-        let list: Vec<Value> = kids
-            .iter()
-            .filter_map(|c| tree_node(graph, c, depth + 1.0, max))
-            .collect();
-        result["children"] = Value::Array(list);
-    }
-    Some(result)
-}
-
-fn agentfmt_tree(node: &Value, max: f64, depth: f64, index: usize, lines: &mut Vec<String>) {
-    // `toAgentfmtTree` keeps children while depth < max; `fmtTree` prints a level only while
-    // its depth is at most max, and its children only while depth < max.
-    if depth > max {
-        return;
-    }
-    lines.push(format!(
-        "{}[{index}] {}",
-        "  ".repeat(depth as usize),
-        entity(
-            &format_type(node["type"].as_str().unwrap_or("")),
-            node["name"].as_str().unwrap_or(""),
-            node["id"].as_str().unwrap_or("")
-        )
-    ));
-    if depth < max
-        && let Some(kids) = node["children"].as_array()
-    {
-        for (i, child) in kids.iter().enumerate() {
-            agentfmt_tree(child, max, depth + 1.0, i, lines);
-        }
-    }
-}
-
-pub fn tree(
-    doc: &Doc,
-    page: &PageArg,
-    depth: Option<f64>,
-    json_out: bool,
-    out: &mut Out,
-) -> Result<(), String> {
-    if json_out && let Some(gap) = &doc.layout_gap {
-        return Err(gap.clone());
-    }
-    let max = depth.unwrap_or(f64::INFINITY);
-    let Some(p) = picked(doc, page, false).into_iter().next() else {
-        return Err("missing page".into());
-    };
-    let graph = doc.graph();
-    let kids: Vec<Value> = children(p)
+    // What the reader could not use, named by the components a person would look at.
+    let notes: Vec<String> = items(&data["diagnostics"])
         .iter()
-        .filter_map(|c| tree_node(graph, c, 0.0, max))
+        .map(|entry| format!("{} ×{}", text(&entry["kind"]), count_text(&entry["count"])))
         .collect();
-    if json_out {
-        out.json(&Value::Array(kids));
-        return Ok(());
-    }
-    let mut lines = vec![format!(
-        "[0] {}",
-        entity(&format_type(&kind(p)), &name(p), &doc::id(p))
-    )];
-    if max > 0.0 {
-        for (i, child) in kids.iter().enumerate() {
-            agentfmt_tree(child, max, 1.0, i, &mut lines);
-        }
-    }
-    out.stdout_raw(&format!("\n{}\n\n", lines.join("\n")));
-    Ok(())
-}
-
-pub struct FindArgs {
-    pub name: Option<String>,
-    pub kind: Option<String>,
-    pub limit: usize,
-}
-
-pub fn find(
-    doc: &Doc,
-    page: &PageArg,
-    args: &FindArgs,
-    json_out: bool,
-    out: &mut Out,
-) -> Result<(), String> {
-    if json_out && let Some(gap) = &doc.layout_gap {
-        return Err(gap.clone());
-    }
-    let graph = doc.graph();
-    let pattern = args.name.as_ref().map(|n| n.to_lowercase());
-    let filter = args.kind.as_ref().map(|t| t.to_uppercase());
-    let mut results: Vec<(String, String, String, f64, f64)> = Vec::new();
-    for p in picked(doc, page, true) {
-        let mut stopped = false;
-        for child in children(p) {
-            let cont = walk(graph, child, &mut |node| {
-                if results.len() >= args.limit {
-                    return false;
-                }
-                let n = name(node);
-                let k = kind(node);
-                let name_ok = pattern
-                    .as_ref()
-                    .is_none_or(|pat| n.to_lowercase().contains(pat));
-                let kind_ok = filter
-                    .as_ref()
-                    .is_none_or(|f| k == *f || (f == "RECTANGLE" && k == "ROUNDED_RECTANGLE"));
-                if name_ok && kind_ok {
-                    results.push((
-                        doc::id(node),
-                        n,
-                        k,
-                        js_round(num(&node.width)),
-                        js_round(num(&node.height)),
-                    ));
-                }
-                true
-            });
-            if !cont {
-                stopped = true;
-                break;
-            }
-        }
-        let _ = stopped;
-    }
-    if json_out {
-        let list: Vec<Value> = results
+    if !notes.is_empty() {
+        let components = items(&data["diagnosticComponents"]);
+        let top: Vec<String> = components
             .iter()
-            .map(|(id, n, k, w, h)| json!({ "id": id, "name": n, "type": k, "width": w, "height": h }))
+            .take(3)
+            .map(|c| text(&c["name"]))
             .collect();
-        out.json(&Value::Array(list));
-        return Ok(());
-    }
-    if results.is_empty() {
-        out.line("No nodes found.");
-        return Ok(());
-    }
-    let count = results.len();
-    let items: Vec<(String, Vec<(String, String)>)> = results
-        .iter()
-        .map(|(id, n, k, _, _)| (entity(&format_type(k), n, id), Vec::new()))
-        .collect();
-    out.stdout_raw(&format!(
-        "\n  Found {count} node{}\n\n{}\n\n",
-        if count > 1 { "s" } else { "" },
-        crate::cmds::fmt_list(&items, false)
-    ));
-    Ok(())
-}
-
-/// `formatVariableValue`: what a variable holds in its collection's active mode.
-fn variable_value(
-    graph: &Graph,
-    variable: &scene_graph::scene::variables::Variable,
-) -> Result<String, String> {
-    use scene_graph::scene::variables::VarValue;
-    let mode = graph.get_active_mode_id(&variable.collection_id);
-    let Some(raw) = variable.values_by_mode.get(&doc::text(&mode)) else {
-        return Ok("undefined".into());
-    };
-    Ok(match raw {
-        VarValue::Alias(id) => match graph.vars().variables().get(id) {
-            Some(alias) => format!("→ {}", doc::text(&alias.name)),
-            None => format!("→ {}", doc::text(id)),
-        },
-        VarValue::Color(c) => {
-            sg_color::color_to_hex(json!({ "r": c.r, "g": c.g, "b": c.b, "a": c.a }))?
-                .to_lowercase()
+        let more = components.len() - top.len();
+        let mut names = String::new();
+        if !top.is_empty() {
+            names = format!("; {}", top.join(", "));
         }
-        VarValue::Num(n) => crate::jsjson::number(*n),
-        VarValue::Str(s) => doc::text(s),
-        VarValue::Bool(b) => b.to_string(),
-        VarValue::Undefined => "undefined".into(),
-        _ => return Err("variable formula value".into()),
-    })
-}
-
-pub struct VariablesArgs {
-    pub collection: Option<String>,
-    pub kind: Option<String>,
-}
-
-pub fn variables(
-    doc: &Doc,
-    args: &VariablesArgs,
-    json_out: bool,
-    out: &mut Out,
-) -> Result<(), String> {
-    let graph = doc.graph();
-    let kind_filter = args.kind.as_ref().map(|t| t.to_uppercase());
-    let coll_filter = args.collection.as_ref().map(|c| c.to_lowercase());
-    let mut collections: Vec<Value> = Vec::new();
-    for coll_id in graph.live_collections() {
-        let Some(coll) = graph.vars().collections().get(&coll_id) else {
-            continue;
-        };
-        let coll_name = doc::text(&coll.name);
-        if let Some(filter) = &coll_filter
-            && !filter.is_empty()
-            && !coll_name.to_lowercase().contains(filter.as_str())
-        {
-            continue;
+        if more > 0 {
+            names.push_str(&format!(" (+{more} more)"));
         }
-        let mut vars: Vec<Value> = Vec::new();
-        for var_id in graph.get_variables_for_collection(&coll_id) {
-            let Some(var) = graph.vars().variables().get(&var_id) else {
-                continue;
-            };
-            if let Some(filter) = &kind_filter
-                && !filter.is_empty()
-                && var.type_.as_str() != filter
-            {
-                continue;
-            }
-            vars.push(json!({
-                "id": doc::text(&var.id),
-                "name": doc::text(&var.name),
-                "type": var.type_.as_str(),
-                "value": variable_value(graph, var)?,
-            }));
-        }
-        if vars.is_empty() {
-            continue;
-        }
-        let modes: Vec<String> = coll.modes.iter().map(|m| doc::text(&m.name)).collect();
-        collections.push(json!({
-            "id": doc::text(&coll.id),
-            "name": coll_name,
-            "modes": modes,
-            "variables": vars,
-        }));
-    }
-    let total: usize = collections
-        .iter()
-        .map(|c| c["variables"].as_array().map_or(0, Vec::len))
-        .sum();
-    let count = collections.len();
-    if json_out {
-        out.json(&json!({
-            "collections": collections,
-            "totalVariables": total,
-            "totalCollections": count,
-        }));
-        return Ok(());
-    }
-    if total == 0 {
-        out.line("No variables found.");
-        return Ok(());
+        out.line("");
+        out.line(&format!("Reader notes: {}{names}", notes.join(", ")));
     }
     out.line("");
-    for coll in &collections {
-        let modes: Vec<&str> = coll["modes"]
-            .as_array()
-            .map(|m| m.iter().filter_map(Value::as_str).collect())
-            .unwrap_or_default();
-        out.line(&entity(
-            coll["name"].as_str().unwrap_or(""),
-            &modes.join(", "),
-            "",
-        ));
-        out.line("");
-        let items: Vec<(String, Vec<(String, String)>)> = coll["variables"]
-            .as_array()
-            .map(|vars| {
-                vars.iter()
-                    .map(|v| {
-                        (
-                            v["name"].as_str().unwrap_or("").to_string(),
-                            vec![
-                                (
-                                    "value".into(),
-                                    v["value"].as_str().unwrap_or("").to_string(),
-                                ),
-                                (
-                                    "type".into(),
-                                    v["type"].as_str().unwrap_or("").to_lowercase(),
-                                ),
-                            ],
-                        )
-                    })
-                    .collect()
-            })
-            .unwrap_or_default();
-        out.line(&crate::cmds::fmt_list(&items, true));
-        out.line("");
-    }
-    let mut summary = Vec::new();
-    if total > 0 {
-        summary.push(format!("{total} variables"));
-    }
-    if count > 0 {
-        summary.push(format!("{count} collections"));
-    }
-    out.line(&summary.join(", "));
-    out.line("");
-    Ok(())
 }
 
 /// `colorToHex` for a `NodeResult` fill color.
@@ -558,7 +209,7 @@ fn color_hex(color: &Value) -> Option<String> {
 }
 
 /// agentfmt's `node`: the entity line and its details, as `commands/node.ts` lists them.
-fn format_node(data: &Value) -> String {
+pub fn format_node(data: &Value) -> String {
     let text = |key: &str| data.get(key).and_then(Value::as_str).unwrap_or("");
     let number = |key: &str| data.get(key).and_then(Value::as_f64).unwrap_or(0.0);
     let js = crate::jsjson::number;
@@ -634,93 +285,16 @@ fn format_node(data: &Value) -> String {
     lines.join("\n")
 }
 
-/// A `V` result as JSON in the property order the command built it; the driver's `encode` sorts
-/// keys for its comparisons, which would reorder the printed result.
-fn value_json(value: &core_editor::e8::value::V) -> Value {
-    use core_editor::e8::value::{OtherKind, V};
-    match value {
-        V::Undef | V::Null | V::Mixed | V::Func => Value::Null,
-        // `JSON.stringify`: a Date via toJSON, a Set or Map as `{}`; a bigint cannot reach a
-        // JSON tool reply, so it writes null rather than throwing here.
-        V::Other(OtherKind::Date(text)) => {
-            if text == "Invalid" {
-                Value::Null
-            } else {
-                Value::String(text.clone())
-            }
-        }
-        V::Other(OtherKind::Set(_) | OtherKind::Map(_)) => Value::Object(serde_json::Map::new()),
-        V::Other(OtherKind::BigInt(_) | OtherKind::Other) => Value::Null,
-        V::Bool(flag) => Value::Bool(*flag),
-        V::Num(number) => serde_json::Number::from_f64(*number).map_or(Value::Null, Value::Number),
-        V::Str(units) => Value::String(String::from_utf16_lossy(units)),
-        V::Node(id) => Value::String(String::from_utf16_lossy(&id.0)),
-        V::Bytes(bytes) => Value::Array(bytes.iter().map(|byte| Value::from(*byte)).collect()),
-        V::Arr(items) => Value::Array(items.iter().map(value_json).collect()),
-        V::Obj(fields) => {
-            let mut object = serde_json::Map::new();
-            for (key, item) in fields {
-                if matches!(item, V::Undef) {
-                    continue;
-                }
-                object.insert(String::from_utf16_lossy(key), value_json(item));
-            }
-            Value::Object(object)
-        }
+/// The Figma API of a call, on the page and selection the call before it left.
+fn tools_create(doc: &Doc) -> Value {
+    let mut create = json!({ "op": "toolsCreate" });
+    if let Some(page) = &doc.current_page {
+        create["pageId"] = Value::from(doc::text(page));
     }
-}
-
-/// Reorders an object's keys as `order` lists them, then the rest as they came, so a result whose
-/// nested values the engine built sorted reads as the TS command builds it.
-fn reorder(value: &mut Value, order: &[&str]) {
-    let Value::Object(map) = value else {
-        return;
-    };
-    let mut ordered = serde_json::Map::new();
-    for key in order {
-        if let Some(item) = map.remove(*key) {
-            ordered.insert((*key).to_owned(), item);
-        }
+    if !doc.selection.is_empty() {
+        create["selection"] = doc.selection.iter().map(doc::text).collect();
     }
-    for (key, item) in std::mem::take(map) {
-        ordered.insert(key, item);
-    }
-    *map = ordered;
-}
-
-/// `serializePaint`'s key order in a node result.
-fn reorder_paints(value: &mut Value) {
-    for key in ["fills", "strokes"] {
-        if let Some(items) = value.get_mut(key).and_then(Value::as_array_mut) {
-            for item in items {
-                reorder(item, &["type", "color", "opacity", "visible", "blendMode"]);
-                if let Some(color) = item.get_mut("color") {
-                    reorder(color, &["r", "g", "b", "a"]);
-                }
-            }
-        }
-    }
-}
-
-/// `executeRPCCommand('node')` and the CLI's printing (`commands/node.ts`).
-pub fn node(doc: &Doc, id: &str, json_out: bool, out: &mut Out) -> Result<(), String> {
-    let mut args = core_editor::e11::rpc::Args::default();
-    args.text
-        .push(("id", JsString(id.encode_utf16().collect())));
-    let value = core_editor::e11::rpc::execute(doc.graph(), "node", &args)?;
-    let mut data = value_json(&value);
-    reorder_paints(&mut data);
-    if let Some(error) = data.get("error").and_then(Value::as_str) {
-        return Err(error.to_owned());
-    }
-    if json_out {
-        out.json(&data);
-        return Ok(());
-    }
-    out.line("");
-    out.line(&format_node(&data));
-    out.line("");
-    Ok(())
+    create
 }
 
 /// Runs tool operations on the document's graph, as `query` runs its `toolRun` script: the graph
@@ -745,7 +319,7 @@ pub fn run_tool_ops(doc: &mut Doc, calls: &[Value]) -> Result<Vec<Value>, String
         let mut ops = Vec::with_capacity(calls.len() + 4);
         ops.push(json!({ "op": "swapDocGraph" }));
         ops.push(json!({ "op": "editorCreate" }));
-        ops.push(json!({ "op": "toolsCreate" }));
+        ops.push(tools_create(doc));
         ops.push(json!({ "op": "syncHostFonts" }));
         ops.extend(calls.iter().cloned());
         ops.push(json!({ "op": "swapDocGraph" }));
@@ -757,7 +331,7 @@ pub fn run_tool_ops(doc: &mut Doc, calls: &[Value]) -> Result<Vec<Value>, String
         let ops = vec![
             json!({ "op": "swapDocGraph" }),
             json!({ "op": "editorCreate" }),
-            json!({ "op": "toolsCreate" }),
+            tools_create(doc),
             json!({ "op": "syncHostFonts" }),
             call.clone(),
             json!({ "op": "swapDocGraph" }),
@@ -772,9 +346,10 @@ pub fn run_tool_ops(doc: &mut Doc, calls: &[Value]) -> Result<Vec<Value>, String
     let ops = vec![
         json!({ "op": "swapDocGraph" }),
         json!({ "op": "editorCreate" }),
-        json!({ "op": "toolsCreate" }),
+        tools_create(doc),
         json!({ "op": "syncHostFonts" }),
         call.clone(),
+        json!({ "op": "toolState" }),
         json!({ "op": "swapDocGraph" }),
     ];
     let results = match run_tool_script(doc, &ops) {
@@ -786,6 +361,13 @@ pub fn run_tool_ops(doc: &mut Doc, calls: &[Value]) -> Result<Vec<Value>, String
             return Err(error);
         }
     };
+    if let Some(state) = results.get(4).and_then(|result| result.get("ok")) {
+        doc.current_page = state["page"].as_str().map(JsString::from);
+        doc.selection = items(&state["selection"])
+            .iter()
+            .filter_map(|id| id.as_str().map(JsString::from))
+            .collect();
+    }
     // A tool that threw reports an op error (`{"error": ...}`); a tool that returned `{ error }`
     // comes back as `{"ok": {"error": ...}}` and runs the post-steps, as TS's `editDocument` does.
     if results
@@ -922,11 +504,6 @@ fn lint_fix_extra_ops(
     core_editor::driver::editor_ops(script, g, name, op, Some(core_editor::e7::ops))
 }
 
-pub enum QueryFailure {
-    Decline(String),
-    Error(String),
-}
-
 std::thread_local! {
     static QUERY_GRAPH: std::cell::RefCell<Option<Graph>> = const { std::cell::RefCell::new(None) };
 }
@@ -949,7 +526,26 @@ fn query_extra_ops(
     if name == "syncHostFonts" {
         return Some(sync_tool_fonts(script));
     }
+    if name == "toolState" {
+        return Some(core_editor::driver::with_editor(script, |e| {
+            let page = e.figma_current_page();
+            let selection: Vec<String> = e.figma_selection()?.iter().map(doc::text).collect();
+            Ok(json!({ "page": page.as_ref().map(doc::text), "selection": selection }).to_string())
+        }));
+    }
     if name == "toolRunCli" {
+        let asked = op.iter().find_map(|(key, value)| match value {
+            js_json::Json::Str(asked) if String::from_utf16_lossy(key) == "name" => {
+                Some(String::from_utf16_lossy(asked))
+            }
+            _ => None,
+        });
+        if let Some(tool) = asked.and_then(|name| crate::tools::find(&name)) {
+            return Some(
+                core_editor::e10::run_tool(script, g, op, &tool)
+                    .map_err(|error| core_editor::error::message_text(&error).to_owned()),
+            );
+        }
         return core_editor::e10::ops_cli(script, g, name, op);
     }
     core_editor::driver::editor_ops(script, g, name, op, Some(core_editor::e10::ops))
@@ -1003,121 +599,4 @@ pub(crate) fn sync_tool_fonts(script: &mut sg_script::Script) -> Result<String, 
         Ok(())
     })?;
     Ok("null".to_owned())
-}
-
-pub fn query(
-    doc: &mut Doc,
-    page: &PageArg,
-    selector: &str,
-    limit: usize,
-    json_out: bool,
-    out: &mut Out,
-) -> Result<(), QueryFailure> {
-    if let Some(gap) = &doc.layout_gap {
-        return Err(QueryFailure::Decline(gap.clone()));
-    }
-    let pages: Vec<String> = picked(doc, page, true).into_iter().map(name).collect();
-    let mut collected: Vec<(String, String, String, f64, f64, f64, f64)> = Vec::new();
-    if !pages.is_empty() {
-        let mut ops = Vec::with_capacity(pages.len() + 4);
-        ops.push(json!({ "op": "swapDocGraph" }));
-        ops.push(json!({ "op": "editorCreate" }));
-        ops.push(json!({ "op": "toolsCreate" }));
-        for p_name in &pages {
-            ops.push(json!({
-                "op": "toolRun",
-                "ordered": true,
-                "name": "query_nodes",
-                "args": { "selector": selector, "page": p_name, "limit": limit }
-            }));
-        }
-        ops.push(json!({ "op": "swapDocGraph" }));
-        let script_text =
-            serde_json::to_string(&ops).map_err(|e| QueryFailure::Decline(e.to_string()))?;
-
-        let placeholder = placeholder_graph().map_err(QueryFailure::Decline)?;
-        let held = std::mem::replace(doc.graph_mut(), placeholder);
-        QUERY_GRAPH.with(|cell| {
-            *cell.borrow_mut() = Some(held);
-        });
-        let run_result = sg_script::run_graph_script_with(&script_text, query_extra_ops);
-        QUERY_GRAPH.with(|cell| {
-            if let Some(restored) = cell.borrow_mut().take() {
-                *doc.graph_mut() = restored;
-            }
-        });
-        let output = run_result.map_err(QueryFailure::Decline)?;
-        let parsed: Value =
-            crate::jsjson::parse(&output).map_err(|e| QueryFailure::Decline(e.to_string()))?;
-        let results = parsed["results"].as_array().map_or(&[][..], Vec::as_slice);
-        let graph = doc.graph();
-        let end = results.len().saturating_sub(1);
-        for res in results.get(3..end).unwrap_or(&[]) {
-            if let Some(err) = res["error"].as_str() {
-                return Err(QueryFailure::Decline(err.to_owned()));
-            }
-            let ok = &res["ok"];
-            if let Some(err) = ok["error"].as_str() {
-                return Err(QueryFailure::Error(err.to_owned()));
-            }
-            let Some(nodes) = ok["nodes"].as_array() else {
-                continue;
-            };
-            for item in nodes {
-                if collected.len() >= limit {
-                    break;
-                }
-                let Some(id_str) = item["id"].as_str() else {
-                    continue;
-                };
-                let id_js = JsString(id_str.encode_utf16().collect());
-                let Some(node) = graph.node(&id_js) else {
-                    continue;
-                };
-                collected.push((
-                    id_str.to_owned(),
-                    name(node),
-                    kind(node),
-                    js_round(num(&node.x)),
-                    js_round(num(&node.y)),
-                    js_round(num(&node.width)),
-                    js_round(num(&node.height)),
-                ));
-            }
-            if collected.len() >= limit {
-                break;
-            }
-        }
-    }
-
-    if json_out {
-        let list: Vec<Value> = collected
-            .iter()
-            .map(|(id, n, k, x, y, w, h)| {
-                json!({ "id": id, "name": n, "type": k, "x": x, "y": y, "width": w, "height": h })
-            })
-            .collect();
-        out.json(&Value::Array(list));
-        return Ok(());
-    }
-    if collected.is_empty() {
-        out.line("No nodes found.");
-        return Ok(());
-    }
-    let count = collected.len();
-    let items: Vec<(String, Vec<(String, String)>)> = collected
-        .iter()
-        .map(|(id, n, k, _, _, w, h)| {
-            (
-                entity(&format_type(k), &format!("{n}  {w}×{h}"), id),
-                Vec::new(),
-            )
-        })
-        .collect();
-    out.stdout_raw(&format!(
-        "\n  Found {count} node{}\n\n{}\n\n",
-        if count > 1 { "s" } else { "" },
-        crate::cmds::fmt_list(&items, false)
-    ));
-    Ok(())
 }

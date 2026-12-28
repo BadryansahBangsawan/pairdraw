@@ -1,0 +1,5 @@
+[
+  {"args": ["info", "tests/fixtures/reader-notes.fig"]},
+  {"args": ["info", "tests/fixtures/reader-notes.fig", "--json"]},
+  {"args": ["info", "../parity/fixtures/design-system.fig"]}
+]

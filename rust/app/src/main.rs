@@ -3,18 +3,26 @@
 //! engine piece not wired yet falls back to the original, unless `PAIRDRAW_RUST_ONLY` is set,
 //! which makes it fail with exit code 70 instead (to measure what Rust answers alone).
 
-mod analyze;
+mod analyze_text;
+mod app;
+mod app_commands;
 mod check;
 mod citty;
 mod cmds;
+mod diff;
+mod diff_patch;
 mod doc;
 mod fsx;
 mod jsjson;
 mod original;
+mod reads;
+mod responsive;
 mod rpc;
+mod session;
 mod shell_terminal;
 mod spec;
 mod token_files;
+mod tools;
 
 use std::ffi::OsString;
 use std::io::Write;

@@ -45,6 +45,22 @@ impl Ctx {
         }
     }
 
+    /// Every value of an option that may be repeated.
+    pub fn all(&self, name: &str) -> Vec<String> {
+        let one = |value: &Val| match value {
+            Val::Str(text) => Some(text.clone()),
+            _ => None,
+        };
+        match self.get(name) {
+            Some(Val::List(items)) => items.iter().filter_map(one).collect(),
+            Some(value) => one(value)
+                .filter(|text| !text.is_empty())
+                .into_iter()
+                .collect(),
+            None => Vec::new(),
+        }
+    }
+
     /// JS truthiness of the value.
     pub fn flag(&self, name: &str) -> bool {
         match self.get(name) {

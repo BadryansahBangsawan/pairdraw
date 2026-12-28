@@ -12,6 +12,32 @@ pub fn number(n: f64) -> String {
     js_json::number_to_string(n)
 }
 
+/// `x.toFixed(digits)`: a value exactly between two is rounded away from zero.
+pub fn to_fixed(x: f64, digits: usize) -> String {
+    let size = x.abs();
+    let near = format!("{size:.digits$}");
+    let halfway = format!("{size:.0$}", digits + 1);
+    let scale = 10_f64.powi(i32::try_from(digits).unwrap_or(0));
+    // Every digit a double has: a decimal that only reads as the same double is no tie.
+    let tie = || {
+        let exact = format!("{size:.1075}");
+        exact.trim_end_matches('0') == halfway
+    };
+    let text = if halfway.ends_with('5') && tie() {
+        format!("{:.digits$}", ((size * scale).floor() + 1.0) / scale)
+    } else {
+        near
+    };
+    if x < 0.0 { format!("-{text}") } else { text }
+}
+
+/// Where `list.slice(0, end)` ends in a list of `len`.
+pub fn slice_end(len: usize, end: f64) -> usize {
+    let end = if end.is_nan() { 0.0 } else { end.trunc() };
+    let end = if end < 0.0 { len as f64 + end } else { end };
+    end.clamp(0.0, len as f64) as usize
+}
+
 /// JSON the engine wrote. Rust text holds no half of a surrogate pair, which a text of a document
 /// may: it is read as U+FFFD, as the web app's command line prints it to a terminal.
 pub fn parse(text: &str) -> Result<Value, String> {
@@ -110,6 +136,41 @@ fn write(value: &Value, indent: usize, out: &mut String) {
     }
 }
 
+/// `JSON.stringify(value)`.
+pub fn compact(value: &Value) -> String {
+    let mut out = String::new();
+    write_compact(value, &mut out);
+    out
+}
+
+fn write_compact(value: &Value, out: &mut String) {
+    match value {
+        Value::Array(items) => {
+            out.push('[');
+            for (i, item) in items.iter().enumerate() {
+                if i > 0 {
+                    out.push(',');
+                }
+                write_compact(item, out);
+            }
+            out.push(']');
+        }
+        Value::Object(map) => {
+            out.push('{');
+            for (i, (key, item)) in map.iter().enumerate() {
+                if i > 0 {
+                    out.push(',');
+                }
+                string(key, out);
+                out.push(':');
+                write_compact(item, out);
+            }
+            out.push('}');
+        }
+        plain => write(plain, 0, out),
+    }
+}
+
 /// `JSON.stringify(value, null, 2)`.
 pub fn pretty(value: &Value) -> String {
     let mut out = String::new();
@@ -119,7 +180,26 @@ pub fn pretty(value: &Value) -> String {
 
 #[cfg(test)]
 mod tests {
-    use super::{number, parse};
+    use super::{number, parse, slice_end, to_fixed};
+
+    #[test]
+    fn js_to_fixed() {
+        assert_eq!(to_fixed(0.25, 1), "0.3");
+        assert_eq!(to_fixed(0.35, 1), "0.3");
+        assert_eq!(to_fixed(2.5, 0), "3");
+        assert_eq!(to_fixed(-0.25, 1), "-0.3");
+        assert_eq!(to_fixed(12.0, 2), "12.00");
+        assert_eq!(to_fixed(1.005, 2), "1.00");
+    }
+
+    #[test]
+    fn js_slice() {
+        assert_eq!(slice_end(5, 3.9), 3);
+        assert_eq!(slice_end(5, f64::NAN), 0);
+        assert_eq!(slice_end(5, -2.0), 3);
+        assert_eq!(slice_end(5, -9.0), 0);
+        assert_eq!(slice_end(5, f64::INFINITY), 5);
+    }
 
     #[test]
     fn half_a_character_is_read() {

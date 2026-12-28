@@ -1,0 +1,18 @@
+[
+  {"args": ["check", "../parity/fixtures/ref4-component.fig", "-o", "{out}"], "files": ["report.json", "report.md"]},
+  {"args": ["check", "../parity/fixtures/ref4-component.fig", "--json", "-o", "{out}"], "files": ["report.json", "report.md"]},
+  {"args": ["check", "../parity/fixtures/ref4-board.fig", "-o", "{out}"], "files": ["report.json", "report.md"]},
+  {"args": ["check", "../parity/fixtures/design-system.fig", "--config", "tests/fixtures/check/narrow.json", "-o", "{out}"], "files": ["report.json", "report.md"]},
+  {"args": ["check", "../parity/fixtures/ref4-board.fig", "../parity/fixtures/ref4-board.fig", "../parity/fixtures/ref4-variants.fig", "--config", "tests/fixtures/check/narrow.json", "--fail-on", "warning", "--image-base", "https://pictures.example/run/", "-o", "{out}"], "files": ["report.json", "report.md"]},
+  {"args": ["check", "../parity/fixtures/pencil-memory.fig", "--config", "tests/fixtures/check/memory.json", "-o", "{out}"], "files": ["report.json", "report.md"]},
+  {"args": ["check", "../parity/fixtures/pencil-memory.fig", "--config", "tests/fixtures/check/memory.json", "--base", "../../rust/app", "-o", "{out}"], "files": ["report.json", "report.md"]},
+  {"args": ["check", "../parity/fixtures/pencil-memory.fig", "--config", "tests/fixtures/check/memory.json", "--base", "tests/fixtures/nowhere", "-o", "{out}"], "files": ["report.json", "report.md"]},
+  {"args": ["check", "../parity/fixtures/pencil-memory.fig", "-o", "{out}"], "files": ["report.json", "report.md"]},
+  {"args": ["check", "tests/fixtures/pen/screen.pen", "-o", "{out}"], "files": ["report.json", "report.md"]},
+  {"args": ["check", "tests/fixtures/pen/missing.pen", "-o", "{out}"], "files": ["report.json", "report.md"]},
+  {"args": ["check", "../parity/fixtures/ref4-component.fig", "--config", "tests/fixtures/check/bad.json", "-o", "{out}"]},
+  {"args": ["check", "../parity/fixtures/ref4-component.fig", "--config", "tests/fixtures/check/badtype.json", "-o", "{out}"]},
+  {"args": ["check", "tests/fixtures/pen/crowded.pen", "-o", "{out}"], "files": ["report.json", "report.md"]},
+  {"args": ["check", "tests/fixtures/pen/crowded.pen", "tests/fixtures/pen/crowded.pen", "--fail-on", "warning", "--image-base", "https://pictures.example/run/", "--config", "tests/fixtures/check/narrow.json", "-o", "{out}"], "files": ["report.json", "report.md"]},
+  {"args": ["check", "tests/fixtures/pen/crowded.pen", "--fail-on", "sometimes", "-o", "{out}"]}
+]

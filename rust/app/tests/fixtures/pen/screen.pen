@@ -1,0 +1,19 @@
+{
+  "version": "2.21",
+  "imports": { "ui": "library/ui.lib.pen" },
+  "children": [
+    {
+      "type": "frame",
+      "id": "photo",
+      "name": "Photo",
+      "x": 0,
+      "y": 0,
+      "width": 40,
+      "height": 40,
+      "fill": { "type": "image", "enabled": true, "url": "./own.png", "mode": "fill" },
+      "layout": "none",
+      "children": []
+    },
+    { "type": "ref", "id": "cta", "ref": "ui:button", "x": 60, "y": 0 }
+  ]
+}

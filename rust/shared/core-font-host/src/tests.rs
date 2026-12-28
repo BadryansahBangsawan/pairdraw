@@ -689,10 +689,12 @@ fn a_dropped_thread_state_lets_its_measurer_go() {
 }
 
 #[test]
-fn a_font_file_has_one_typeface_on_a_thread() {
+fn a_font_file_has_one_typeface() {
     let id = || {
         let host = host();
         host.faces().families[0].typefaces[0].1.unique_id()
     };
     assert_eq!(id(), id());
+    let elsewhere = std::thread::scope(|scope| scope.spawn(id).join());
+    assert_eq!(id(), elsewhere.expect("a typeface"), "on another thread");
 }

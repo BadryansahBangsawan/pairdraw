@@ -10,7 +10,7 @@
 
 use std::cell::RefCell;
 use std::rc::Rc;
-use std::sync::Arc;
+use std::sync::{Arc, Mutex, PoisonError};
 
 use bundled_fonts::{
     EMOJI_METRICS, INTER_SEMIBOLD, INTER_VARIABLE, INTER_VARIABLE_ITALIC, NOTO_NASKH_ARABIC,
@@ -410,24 +410,20 @@ impl Faces {
         }
     }
 
-    /// One typeface for each font file on a thread: Skia and HarfBuzz keep what they read of a
-    /// typeface for as long as the process runs, so a new one for every canvas and every export
-    /// would keep one more copy of the file each time.
+    /// One typeface for each font file: Skia and HarfBuzz keep what they read of a typeface for as long as the
+    /// process runs, so a new one for every canvas, every export and every thread would keep one more copy of the
+    /// file each time.
     fn typeface_from(&self, data: &FontData) -> Option<Typeface> {
-        thread_local! {
-            static MADE: RefCell<Vec<(FontData, Typeface)>> = const { RefCell::new(Vec::new()) };
+        static MADE: Mutex<Vec<(FontData, Typeface)>> = Mutex::new(Vec::new());
+        let mut made = MADE.lock().unwrap_or_else(PoisonError::into_inner);
+        if let Some((_, typeface)) = made.iter().find(|(file, _)| file.same_identity(data)) {
+            return Some(typeface.clone());
         }
-        MADE.with(|made| {
-            let mut made = made.borrow_mut();
-            if let Some((_, typeface)) = made.iter().find(|(file, _)| file.same_identity(data)) {
-                return Some(typeface.clone());
-            }
-            let typeface = self
-                .manager
-                .new_from_data(Data::new_copy(data.bytes()), None)?;
-            made.push((data.clone(), typeface.clone()));
-            Some(typeface)
-        })
+        let typeface = self
+            .manager
+            .new_from_data(Data::new_copy(data.bytes()), None)?;
+        made.push((data.clone(), typeface.clone()));
+        Some(typeface)
     }
 
     pub fn register_data(

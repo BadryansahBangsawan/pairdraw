@@ -867,6 +867,36 @@ pub fn element_overrides(
     Ok((overrides, bindings))
 }
 
+/// [`element_overrides`] of an element rendered on its own, without creating its node.
+///
+/// # Errors
+/// The prop schema's or component property's error.
+pub fn single_element_overrides(
+    graph: &mut Graph,
+    node_type: &str,
+    tree: &TreeNode,
+    parent_id: &JsString,
+) -> Result<(JsObject, Vec<(String, String)>), String> {
+    let lookup = |graph: &Graph, name: &JsString| resolve_component_named(graph, name, None);
+    element_overrides(
+        graph,
+        node_type,
+        tree,
+        parent_id,
+        &lookup,
+        &mut PropertyIds::new(None),
+        &mut |_| Ok(()),
+    )
+}
+
+/// The patch an element's overrides make.
+///
+/// # Errors
+/// A field a layer does not have.
+pub fn overrides_patch(fields: &JsObject) -> Result<NodePatch, String> {
+    patch_of(fields)
+}
+
 fn create_node(
     graph: &mut Graph,
     node_type: &str,

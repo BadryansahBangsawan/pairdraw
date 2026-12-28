@@ -11,10 +11,13 @@ name = "pairdraw"
 path = "src/main.rs"
 
 [dependencies]
+base64 = "0.22"
 dunce = "1.0.5"
 mimalloc = { version = "0.1.52", default-features = false }
 core-editor = { path = "../shared/core-editor" }
 core-font-host = { path = "../shared/core-font-host" }
+core-web-font = { path = "../shared/core-web-font" }
+sg-font-style = { path = "../shared/sg-font-style" }
 core-library = { path = "../shared/core-library" }
 core-mermaid-layers = { path = "../shared/core-mermaid-layers" }
 core-diff-documents = { path = "../shared/core-diff-documents" }
@@ -22,6 +25,7 @@ core-export = { path = "../shared/core-export" }
 core-pdf-export = { path = "../shared/core-pdf-export" }
 core-font-readiness = { path = "../shared/core-font-readiness" }
 core-token-stylesheet = { path = "../shared/core-token-stylesheet" }
+core-rpc = { path = "../shared/core-rpc" }
 core-overlaps-graph = { path = "../shared/core-overlaps-graph" }
 core-svg-export = { path = "../shared/core-svg-export" }
 core-svg-layout = { path = "../shared/core-svg-layout" }
@@ -41,6 +45,7 @@ fig-session = { path = "../shared/fig-session" }
 indexmap = { version = "2", features = ["serde"] }
 js-json = { path = "../shared/js-json" }
 js-value = { path = "../shared/js-value" }
+valibot = { path = "../shared/valibot" }
 pairdraw-design-jsx = { path = "../shared/design-jsx" }
 pairdraw-pen = { path = "../shared/pen" }
 pairdraw-renderer = { path = "../renderer" }
@@ -52,6 +57,9 @@ sg-script = { path = "../shared/sg-script" }
 regex = "1"
 rustyline = "19"
 serde_json = { version = "1", features = ["preserve_order", "float_roundtrip", "unbounded_depth"] }
+
+[target.'cfg(unix)'.dependencies]
+rustix = { version = "1.1", features = ["process"] }
 
 [lints.clippy]
 all = { level = "warn", priority = -1 }

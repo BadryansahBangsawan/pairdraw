@@ -1,0 +1,26 @@
+{
+  "version": "2.8",
+  "children": [
+    {
+      "type": "frame", "id": "row", "name": "Row", "x": 0, "y": 0, "width": 900, "height": 200,
+      "layout": "horizontal", "gap": 10,
+      "children": [
+        { "type": "rectangle", "id": "r1", "name": "Side", "width": 300, "height": 80, "fill": "#ff0000" },
+        { "type": "rectangle", "id": "r2", "name": "Main", "width": 400, "height": 240, "fill": "#00ff00" },
+        { "type": "text", "id": "t1", "name": "Note", "content": "A long note that wraps over many lines when it gets no room to stand in", "fill": "#000000", "fontSize": 16, "textGrowth": "fixed-width-height", "width": "fill_container", "height": 24 }
+      ]
+    },
+    {
+      "type": "frame", "id": "free", "name": "Free Layout / Überblick", "x": 0, "y": 400, "width": 600, "height": 300,
+      "layout": "none",
+      "children": [
+        { "type": "rectangle", "id": "f1", "name": "Under", "x": 10, "y": 10, "width": 200, "height": 100, "fill": "#0000ff" },
+        { "type": "rectangle", "id": "f2", "name": "Over", "x": 100, "y": 50, "width": 200, "height": 100, "fill": "#00ffff" },
+        { "type": "rectangle", "id": "f3", "name": "Far", "x": 500, "y": 250, "width": 80, "height": 90, "fill": "#ff00ff" },
+        { "type": "rectangle", "id": "f4", "name": "Hidden", "x": 800, "y": 250, "width": 80, "height": 90, "enabled": false, "fill": "#ff00ff" },
+        { "type": "text", "id": "t2", "name": "Tight", "x": 10, "y": 150, "content": "Several words that need more than one line here", "fill": "#000000", "fontSize": 20, "textGrowth": "fixed-width-height", "width": 90, "height": 30 }
+      ]
+    },
+    { "type": "frame", "id": "row2", "name": "Row", "x": 0, "y": 800, "width": 100, "height": 100, "fill": "#eeeeee" }
+  ]
+}

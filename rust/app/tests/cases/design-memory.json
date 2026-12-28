@@ -1,0 +1,7 @@
+[
+  {"args": ["design-memory", "../parity/fixtures/pencil-memory.fig"]},
+  {"args": ["design-memory", "../parity/fixtures/pencil-memory.fig", "--json"]},
+  {"args": ["design-memory", "../parity/fixtures/ref4-component.fig"]},
+  {"args": ["design-memory", "../parity/fixtures/ref4-component.fig", "--json"]},
+  {"args": ["design-memory", "../parity/fixtures/pencil-memory.fig", "--page-id", "9:9"]}
+]

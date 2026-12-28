@@ -16,13 +16,13 @@ use app_documents::registry::{
     DocumentCommand, DocumentRegistry, PageRef, ResolveOptions, SessionDocumentState,
 };
 use base64::Engine as _;
-use core_editor::e9::read_pen_document;
+use core_editor::e9::read_pen_document_with;
 use core_editor::e10::RenderArtworkHost;
 use core_editor::e10::table::tools;
 use core_editor::e11::run_op;
 use core_editor::layout::{State as LayoutState, compute_all_layouts};
 use design_jsx::renderer::{RenderOptions, render_roots_fresh, tree_from_json};
-use fig_session::{Archive, Populate, Session};
+use fig_session::{Populate, Session};
 use js_value::{JsObject, JsValue};
 use pairdraw_mcp_server::{ToolCallReply, ToolCallRequest, ToolHost};
 use scene_graph::scene::checkpoint::{GraphCheckpoint, capture_graph_checkpoint};
@@ -35,6 +35,7 @@ use tokio::sync::oneshot;
 
 use crate::convert::{js_value_to_json, json_value_to_js, v_to_json};
 use crate::dump::dump_graph_state;
+use crate::pen_files::ConfinedFiles;
 use crate::schemas::{
     consolidated_schema, core_entries, design_memory_core_tool, find_core_tool, validate_args,
 };
@@ -111,9 +112,24 @@ enum HostMsg {
     Shutdown,
 }
 
+/// What a document's file holds besides its graph.
+#[derive(Clone, Default)]
+struct FileExtras {
+    /// What the `.fig` reader could not use of the file (`readerDiagnostics(graph)`).
+    diagnostics: Vec<Value>,
+    /// The fonts the file carries (`documentFontsOf(graph)`), which a save writes again.
+    fonts: Vec<core_editor::e9::FontInput>,
+}
+
+/// A `.fig` archive as read.
+struct LoadedArchive {
+    checkpoint: GraphCheckpoint,
+    extras: FileExtras,
+}
+
 struct ActorInit {
     source: Option<DocumentSource>,
-    checkpoint: Option<std::sync::Arc<GraphCheckpoint>>,
+    checkpoint: Option<std::sync::Arc<LoadedArchive>>,
     /// A `.fig` checkpoint replaces every node, so the counter restarts after the restore.
     post_restore_reset: bool,
     /// The replay runner emulates a fresh recorder process per case, whose font manager is
@@ -140,6 +156,18 @@ impl DocActor {
             .map_err(|_| "document actor disconnected".to_owned())?;
         rx.blocking_recv()
             .map_err(|_| "document actor disconnected".to_owned())
+    }
+
+    /// The document's `info`.
+    fn ask_info(&self) -> Option<Value> {
+        let request = ToolCallRequest {
+            command: "info".to_owned(),
+            args: Value::Object(Map::new()),
+            cancelled: std::sync::Arc::default(),
+        };
+        let (reply, rx) = oneshot::channel();
+        self.tx.send(HostMsg::Call(request, None, reply)).ok()?;
+        rx.blocking_recv().ok()?.result
     }
 
     fn ask_export(&self, format: &str, name: &str) -> Result<Vec<u8>, String> {
@@ -180,7 +208,7 @@ impl Drop for DocActor {
 /// Spawns one document's editor session: its own script, graph and history on its own thread.
 fn spawn_doc_actor(
     source: Option<DocumentSource>,
-    checkpoint: Option<std::sync::Arc<GraphCheckpoint>>,
+    checkpoint: Option<std::sync::Arc<LoadedArchive>>,
     post_restore_reset: bool,
     reset_fonts: bool,
     browser: Option<SharedBrowserApp>,
@@ -431,11 +459,12 @@ fn host_ops(
         None
     };
     let post_restore_reset = init.post_restore_reset;
-    let init_res = if let Some(cp) = init.checkpoint {
-        init_from_checkpoint(script, &mut graph, &cp).inspect(|()| {
+    let init_res = if let Some(archive) = init.checkpoint {
+        init_from_checkpoint(script, &mut graph, &archive.checkpoint).map(|()| {
             if post_restore_reset {
                 pen::read::reset_script_state(2);
             }
+            archive.extras.clone()
         })
     } else {
         init_editor(
@@ -444,10 +473,13 @@ fn host_ops(
             init.source.unwrap_or(DocumentSource::Empty),
         )
     };
-    if let Err(err) = init_res {
-        let _ = init.ready_tx.send(Err(err.clone()));
-        return Some(Err(err));
-    }
+    let extras = match init_res {
+        Ok(extras) => extras,
+        Err(err) => {
+            let _ = init.ready_tx.send(Err(err.clone()));
+            return Some(Err(err));
+        }
+    };
     let measurer = match measurer.take() {
         Some(measurer) => measurer,
         None => match crate::font_host::Measurer::new() {
@@ -458,6 +490,12 @@ fn host_ops(
             }
         },
     };
+    let fonts = extras.fonts.iter().cloned();
+    let fonts = fonts.map(|font| (font.family, font.style, font.data));
+    if let Err(err) = core_font_host::register_document_fonts(fonts) {
+        let _ = init.ready_tx.send(Err(err.clone()));
+        return Some(Err(err));
+    }
     let mut measure_layout = LayoutState::default();
     if let Err(err) = measurer.measure_document_text(&mut graph, &mut measure_layout) {
         let _ = init.ready_tx.send(Err(err.clone()));
@@ -473,6 +511,7 @@ fn host_ops(
     let mut history = SessionHistory {
         browser: init.browser.take(),
         image_ai: init.image_ai.take(),
+        extras,
         ..SessionHistory::default()
     };
     while let Ok(msg) = init.rx.recv() {
@@ -535,6 +574,16 @@ fn host_ops(
                     let (shape_text, digests) =
                         core_export::fig_write_runtime(Some(core_font_host::process_host()?));
                     let digests = digests(&graph);
+                    if format == "fig" {
+                        return core_editor::e9::write_fig_bytes_with_fonts(
+                            &graph,
+                            &name,
+                            None,
+                            &history.extras.fonts,
+                            &*shape_text,
+                            digests,
+                        );
+                    }
                     core_editor::e9::write_document_bytes_with_preview(
                         &mut graph,
                         &format,
@@ -831,7 +880,7 @@ impl CachedEditorRunner {
     pub fn new() -> Self {
         let (tx, rx) = mpsc::channel::<RunnerMsg>();
         let handle = thread::spawn(move || {
-            let mut cache: HashMap<PathBuf, std::sync::Arc<GraphCheckpoint>> = HashMap::new();
+            let mut cache: HashMap<PathBuf, std::sync::Arc<LoadedArchive>> = HashMap::new();
             while let Ok(msg) = rx.recv() {
                 match msg {
                     RunnerMsg::StartSession {
@@ -984,19 +1033,21 @@ impl ToolHost for EditorSessionHost {
     }
 }
 
-fn load_checkpoint(path: &Path) -> Result<GraphCheckpoint, String> {
+fn load_checkpoint(path: &Path) -> Result<LoadedArchive, String> {
     // TS's `CachedEditorRunner` caches only `.fig` archives; a `.pen` is read per session.
     let DocumentSource::Fig { bytes, .. } = DocumentSource::from_path(path)? else {
         return Err(format!("{} is not a .fig archive", path.display()));
     };
     fig_session::reset_generated_ids();
-    let archive = archive_of(&bytes)?;
-    let mut session = Session::open(archive, Populate::All)?;
+    let (mut session, extras) = open_archive(&bytes)?;
     let mut layout_state = LayoutState::default();
     let _ = session
         .graph
         .apply_derived_layout_during(|graph| compute_all_layouts(&mut layout_state, graph, None));
-    Ok(capture_graph_checkpoint(&session.graph))
+    Ok(LoadedArchive {
+        checkpoint: capture_graph_checkpoint(&session.graph),
+        extras,
+    })
 }
 
 fn init_from_checkpoint(
@@ -1018,8 +1069,18 @@ fn init_from_checkpoint(
     Ok(())
 }
 
-fn archive_of(bytes: &[u8]) -> Result<Archive, String> {
-    Ok(fig_session::records::read_archive(bytes, |_| ())?.archive)
+/// A `.fig` with every page read.
+fn open_archive(bytes: &[u8]) -> Result<(Session, FileExtras), String> {
+    let opened = fig_session::records::read_archive(bytes, |_| ())?;
+    let manifest = opened.fonts_json.as_deref();
+    let fonts =
+        manifest.map(|manifest| core_editor::e9::resolve_fig_fonts(manifest, &opened.fonts));
+    let session = Session::open(opened.archive, Populate::All)?;
+    let extras = FileExtras {
+        diagnostics: session.diagnostics().to_vec(),
+        fonts: fonts.unwrap_or_default(),
+    };
+    Ok((session, extras))
 }
 
 /// Gives the E10 font state the session's process font host: its loaded faces and their sources,
@@ -1070,24 +1131,31 @@ fn sync_session_fonts(script: &mut Script) -> Result<(), String> {
     Ok(())
 }
 
-fn init_editor(script: &mut Script, g: &mut Graph, source: DocumentSource) -> Result<(), String> {
+/// Reads the document into the editor's graph and answers what the reader could not use of it.
+fn init_editor(
+    script: &mut Script,
+    g: &mut Graph,
+    source: DocumentSource,
+) -> Result<FileExtras, String> {
+    let mut extras = FileExtras::default();
     match source {
         DocumentSource::Empty => {}
         DocumentSource::Pen { path, text } => {
             // The read lays the `.pen` out with `measureTextHeadlessly`'s measurer, where TS's
             // `measureTextNode` fires the un-awaited per-node `demandFace` calls.
             let _pen_read = core_font_host::begin_pen_read_demands();
-            let mut read_asset = |_: &str| None;
-            let mut open_import = |_: &str| None;
-            read_pen_document(g, Some(path), &text, &mut read_asset, &mut open_import)?;
+            let absolute = std::path::absolute(&path).map_err(|error| error.to_string())?;
+            let mut files = ConfinedFiles::new(&absolute);
+            let name = absolute.to_string_lossy().into_owned();
+            read_pen_document_with(g, Some(name), &text, &mut files)?;
             let mut layout_state = LayoutState::default();
             g.apply_derived_layout_during(|graph| {
                 compute_all_layouts(&mut layout_state, graph, None)
             })?;
         }
         DocumentSource::Fig { bytes, .. } => {
-            let archive = archive_of(&bytes)?;
-            let session = Session::open(archive, Populate::All)?;
+            let (session, read) = open_archive(&bytes)?;
+            extras = read;
             let checkpoint = capture_graph_checkpoint(&session.graph);
             checkpoint.restore(g).map_err(|e| format!("{e:?}"))?;
             let mut layout_state = LayoutState::default();
@@ -1102,7 +1170,7 @@ fn init_editor(script: &mut Script, g: &mut Graph, source: DocumentSource) -> Re
         .ok_or_else(|| "editorCreate not handled".to_owned())??;
     run_op(script, g, "toolsCreate", empty_op)
         .ok_or_else(|| "toolsCreate not handled".to_owned())??;
-    Ok(())
+    Ok(extras)
 }
 
 /// One automation edit's undo state: the label the app reports and the document before it.
@@ -1118,6 +1186,7 @@ struct SessionHistory {
     browser: Option<SharedBrowserApp>,
     /// The app-side image AI services, when attached to this session.
     image_ai: Option<SharedImageAiApp>,
+    extras: FileExtras,
 }
 
 /// How many edits undo keeps (`DEFAULT_HISTORY_LIMIT`, `packages/scene-graph/src/undo.ts:45`).
@@ -1815,6 +1884,16 @@ impl SessionManager {
         }
     }
 
+    /// `readerDiagnosticCounts` and `readerDiagnosticComponents` of an open document.
+    fn reader_notes(&self, tab_id: &str) -> [Value; 2] {
+        let info = self.actors.get(tab_id).and_then(|actor| actor.ask_info());
+        let list = |name: &str| {
+            let list = info.as_ref().and_then(|info| info.get(name));
+            list.cloned().unwrap_or_else(|| Value::Array(Vec::new()))
+        };
+        [list("diagnostics"), list("diagnosticComponents")]
+    }
+
     fn remember_opened(&mut self, tab_id: &str, session_id: Option<&str>, owns: bool) {
         if let Some(session) = session_id {
             self.registry
@@ -2168,7 +2247,8 @@ impl SessionManager {
                                 let mut out = Map::new();
                                 out.insert("opened".to_owned(), Value::Bool(true));
                                 out.insert("target".to_owned(), self.target_json(&tab_id));
-                                out.insert("diagnostics".to_owned(), Value::Array(vec![]));
+                                let [counts, _] = self.reader_notes(&tab_id);
+                                out.insert("diagnostics".to_owned(), counts);
                                 ToolCallReply::ok(Value::Object(out))
                             }
                             Err(message) => ToolCallReply::err(message),
@@ -2242,7 +2322,9 @@ impl SessionManager {
                         let mut out = Map::new();
                         out.insert("opened".to_owned(), Value::Bool(true));
                         out.insert("target".to_owned(), self.target_json(&tab_id));
-                        out.insert("diagnostics".to_owned(), Value::Array(vec![]));
+                        let [counts, components] = self.reader_notes(&tab_id);
+                        out.insert("diagnostics".to_owned(), counts);
+                        out.insert("diagnosticComponents".to_owned(), components);
                         ToolCallReply::ok(Value::Object(out))
                     }
                     Err(message) => ToolCallReply::err(message),
@@ -2652,7 +2734,7 @@ fn manager_main(mut init: ActorInit) {
 
 fn spawn_session(
     source: Option<DocumentSource>,
-    checkpoint: Option<std::sync::Arc<GraphCheckpoint>>,
+    checkpoint: Option<std::sync::Arc<LoadedArchive>>,
     post_restore_reset: bool,
     reset_fonts: bool,
     browser: Option<SharedBrowserApp>,
@@ -2967,8 +3049,11 @@ fn handle_request(
         return history_step(g, history, &req.command, current);
     }
     if req.command != "tool" {
-        // The session keeps no reader diagnostics, so `info` counts none.
-        return match core_rpc::app_result(g, &req.command, &req.args, &core_rpc::Host::default()) {
+        let host = core_rpc::Host {
+            diagnostics: &history.extras.diagnostics,
+            ..core_rpc::Host::default()
+        };
+        return match core_rpc::app_result(g, &req.command, &req.args, &host) {
             Some(Ok(result)) => ToolCallReply::ok(result),
             Some(Err(message)) => ToolCallReply::err(message),
             None => ToolCallReply::err(format!("Unported: {}", req.command)),

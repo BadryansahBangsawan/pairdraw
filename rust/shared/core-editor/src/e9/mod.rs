@@ -25,7 +25,7 @@ pub mod tokens;
 mod tokens_project;
 pub mod tokens_sync;
 
-pub use fig_graph::fonts::FontInput;
+pub use fig_graph::fonts::{FontInput, resolve_fig_fonts};
 pub use fig_patch::{
     ArchiveTracker, export_fig_file_with_archive_with_provider, open_session_with_fonts,
     open_session_with_info,
@@ -35,7 +35,8 @@ pub use layout::{
     layout_authored_nodes, layout_for_impact, layout_for_impact_parts, size_auto_resizing_text,
 };
 pub use pen_io::{
-    OpenImport, fresh_pen_graph, read_pen_document, write_document as write_pen_document,
+    OpenImport, PenFiles, fresh_pen_graph, read_pen_document, read_pen_document_with,
+    write_document as write_pen_document,
 };
 pub use tokens_project::{import_design_system_files, import_stylesheet};
 pub use tokens_sync::{plan_drift, read_token_source_files, token_source_for_files};

@@ -593,6 +593,11 @@ impl Editor {
         Ok(())
     }
 
+    /// The page the API is on (`figma.currentPageId`).
+    pub fn figma_current_page(&self) -> Option<JsString> {
+        self.e8.api.as_ref().map(|api| api.current_page.clone())
+    }
+
     /// The layers the API holds as selected.
     pub fn figma_selection(&mut self) -> R<Vec<JsString>> {
         let selection = &self.api()?.selection;

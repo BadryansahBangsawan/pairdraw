@@ -29,7 +29,7 @@ use super::viewport;
 use crate::R;
 use crate::e8::value::{V, obj, s};
 
-type Run = fn(&mut Host<'_>, &JsValue) -> R<V>;
+pub type Run = fn(&mut Host<'_>, &JsValue) -> R<V>;
 
 /// One `ToolDef`.
 pub struct Tool {

@@ -1,0 +1,1 @@
+{"args":["export","tests/fixtures/pen/screen.pen","--format","svg","-o","{out}/a.svg"],"status":0,"stdout":"✓ Exported {out}/a.svg (1.0 KB)\n✓ Target: first page\n","stderr":""}

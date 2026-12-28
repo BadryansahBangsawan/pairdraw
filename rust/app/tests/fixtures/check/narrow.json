@@ -1,0 +1,12 @@
+{
+  "responsive": {
+    "widths": [
+      200,
+      900.0
+    ],
+    "maxFrames": 2,
+    "maxWarnings": 3,
+    "scale": 0.5,
+    "maxEdge": 300
+  }
+}

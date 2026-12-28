@@ -6,19 +6,19 @@ use std::cell::Cell;
 use std::path::Path;
 use std::rc::Rc;
 
-use crate::analyze;
 use crate::citty::{Ctx, Error};
 use crate::doc::{self, Doc};
 use crate::fsx::{self, FsError};
 use crate::rpc;
+use crate::session::{Session, decode_base64};
 use crate::shell_terminal;
 use crate::spec;
 use crate::token_files;
-use crate::{Out, Outcome, jsjson};
+use crate::{Out, Outcome, analyze_text, app, app_commands, diff, jsjson, reads};
 use js_value::JsValue;
 use scene_graph::scene::Graph;
 use scene_graph::types::{Field, JsString, NodeType, SceneNode};
-use serde_json::Value;
+use serde_json::{Value, json};
 
 pub(crate) type R = Result<Outcome, Error>;
 
@@ -30,9 +30,14 @@ fn decline(reason: impl Into<String>) -> R {
     Ok(Outcome::Decline(reason.into()))
 }
 
+/// What JavaScript's `trim` takes off.
+pub(crate) fn js_space(c: char) -> bool {
+    (c.is_whitespace() && c != '\u{85}') || c == '\u{feff}'
+}
+
 /// `Number(value)` for the strings a flag holds.
 pub fn js_number(value: &str) -> f64 {
-    let trimmed = value.trim_matches(|c: char| c.is_whitespace() || c == '\u{feff}');
+    let trimmed = value.trim_matches(js_space);
     if trimmed.is_empty() {
         return 0.0;
     }
@@ -102,45 +107,19 @@ fn number_in_range(flag: &str, value: f64, min: f64, max: f64) -> Result<f64, Er
     Ok(value)
 }
 
-enum Page {
+pub(crate) enum Page {
     Name(String),
     Id(String),
 }
 
 /// `requestedPage`: `--page` and `--page-id` together is an error.
-fn requested_page(ctx: &Ctx) -> Result<Option<Page>, Error> {
+pub(crate) fn requested_page(ctx: &Ctx) -> Result<Option<Page>, Error> {
     let page = ctx.some("page");
     let id = ctx.some("page-id");
     if page.is_some() && id.is_some() {
         return Err(plain("--page and --page-id cannot be used together."));
     }
     Ok(id.map(Page::Id).or(page.map(Page::Name)))
-}
-
-/// `resolveDiscovery` with the app not running: the discovery folder `PAIRDRAW_MCP_DISCOVERY_PATH`
-/// names is made first, and a missing file is the "is the app running" error. A discovery file
-/// that exists means a running app, which only the original talks to yet.
-fn app_rpc() -> R {
-    let Some(path) = std::env::var("PAIRDRAW_MCP_DISCOVERY_PATH")
-        .ok()
-        .map(|p| p.trim().to_string())
-        .filter(|p| !p.is_empty())
-    else {
-        return decline("app RPC: platform discovery folder");
-    };
-    if let Some(dir) = Path::new(&path).parent() {
-        match fsx::mkdir_recursive(dir) {
-            Ok(()) => {}
-            Err(FsError::Known(message)) => return Err(plain(message)),
-            Err(FsError::Unknown(reason)) => return decline(reason),
-        }
-    }
-    if Path::new(&path).exists() {
-        return decline("app RPC: discovery file present");
-    }
-    Err(plain(
-        "Could not read MCP discovery file.\nIs the app running? Start it with: bun run tauri dev",
-    ))
 }
 
 /// `isAppMode`: no file, or an empty one.
@@ -157,26 +136,6 @@ fn reads(name: &str) -> bool {
     ) || lower.ends_with(".drawio.png")
         || lower.ends_with(".drawio.svg")
 }
-
-/// `loadDocument` up to the reader: a missing file and a format no reader takes are errors; a
-/// document the engine would read is declined until the reader is wired.
-fn load_document(file: &str) -> R {
-    match fsx::read(file) {
-        Ok(_) => {}
-        Err(FsError::Known(message)) => return Err(plain(message)),
-        Err(FsError::Unknown(reason)) => return decline(reason),
-    }
-    let Some(name) = fsx::realpath(file) else {
-        return decline("realpath");
-    };
-    if !reads(&name) {
-        return Err(plain(format!("Unsupported document format: {name}")));
-    }
-    decline(NOT_WIRED)
-}
-
-/// The decline of [`load_document`], named after the command by [`run`].
-const NOT_WIRED: &str = "engine: command not wired after its checks";
 
 /// `loadDocument` on the Rust engine, exposed for `check`.
 pub(crate) fn open_document_for_check(file: &str) -> Result<Doc, Error> {
@@ -252,17 +211,8 @@ pub(crate) fn open_document(file: &str) -> Result<Doc, Error> {
     }
 }
 
-/// An outcome that is not a decline, as an error to return early with.
-fn into_error(outcome: R) -> Error {
-    match outcome {
-        Ok(Outcome::Decline(reason)) => Error::Decline(reason),
-        Ok(_) => Error::Decline("unexpected outcome".into()),
-        Err(error) => error,
-    }
-}
-
 /// `requirePage`: the page `--page`/`--page-id` names, or the first page.
-fn require_page(doc: &Doc, page: &Option<Page>) -> Result<Option<JsString>, Error> {
+pub(crate) fn require_page(doc: &Doc, page: &Option<Page>) -> Result<Option<JsString>, Error> {
     let pages = doc.pages();
     let found = match page {
         None => pages.first(),
@@ -298,61 +248,6 @@ fn require_page(doc: &Doc, page: &Option<Page>) -> Result<Option<JsString>, Erro
     )))
 }
 
-/// `loadRPCData` up to `executeRPCCommand`: the document opened, the page checked, and the pages
-/// loaded that `prepareDocumentForRPC` loads for `command`.
-fn rpc_document(ctx: &Ctx, command: &str) -> Result<(Doc, rpc::PageArg), Error> {
-    let page = requested_page(ctx)?;
-    let Some(file) = file_arg(ctx) else {
-        return Err(into_error(app_rpc()));
-    };
-    let mut doc = open_document(&file)?;
-    let page_id = if page.is_some() {
-        require_page(&doc, &page)?
-    } else {
-        None
-    };
-    let fail = |e: String| Error::Decline(format!("page load: {e}"));
-    match command {
-        "pages" | "variables" => {}
-        "tree" | "analyze_overlaps" => {
-            let target = match &page_id {
-                Some(id) => Some(id.clone()),
-                None => doc.pages().first().and_then(|p| p.id.value().cloned()),
-            };
-            if let Some(id) = target {
-                doc.load_page(&id).map_err(fail)?;
-            }
-        }
-        "find" | "query" if page_id.is_some() => {
-            if let Some(id) = &page_id {
-                doc.load_page(id).map_err(fail)?;
-            }
-        }
-        _ => doc.load_all().map_err(fail)?,
-    }
-    if command == "pages" {
-        doc.load_all().map_err(fail)?;
-    }
-    let arg = match page {
-        None => rpc::PageArg::None,
-        Some(Page::Id(id)) => rpc::PageArg::Id(id),
-        Some(Page::Name(n)) => rpc::PageArg::Name(n),
-    };
-    Ok((doc, arg))
-}
-
-/// `loadRPCData`: the app, or a document file.
-fn load_rpc_data(ctx: &Ctx) -> R {
-    let page = requested_page(ctx)?;
-    match file_arg(ctx) {
-        None => {
-            let _ = page;
-            app_rpc()
-        }
-        Some(file) => load_document(&file),
-    }
-}
-
 const OVERLAP_SCOPES: [&str; 5] = [
     "all",
     "same-parent",
@@ -384,7 +279,7 @@ fn overlap_option_error(ctx: &Ctx, scope: &str, severity: &str, limit: &str) -> 
     if let Some(category) = ctx.some("category") {
         let values: Vec<String> = category
             .split(',')
-            .map(|c| c.trim().to_lowercase())
+            .map(|c| c.trim_matches(js_space).to_lowercase())
             .filter(|c| !c.is_empty())
             .collect();
         let invalid: Vec<&String> = values
@@ -458,44 +353,9 @@ fn fonts(ctx: &Ctx, out: &mut Out, file: &str) -> R {
     let data: Value = crate::jsjson::parse(&data).map_err(|e| Error::Decline(e.to_string()))?;
     if ctx.flag("json") {
         out.json(&data);
-        return Ok(Outcome::Exit(0));
+    } else {
+        reads::print_fonts(&data, out);
     }
-    let faces = data["faces"].as_array().cloned().unwrap_or_default();
-    if faces.is_empty() {
-        out.line("No fonts found.");
-        return Ok(Outcome::Exit(0));
-    }
-    let text = |value: &Value| value.as_str().unwrap_or_default().to_string();
-    let items: Vec<(String, Vec<(String, String)>)> = faces
-        .iter()
-        .map(|face| {
-            let mut details = vec![("status".to_string(), text(&face["status"]))];
-            if !text(&face["source"]).is_empty() {
-                details.push(("source".into(), text(&face["source"])));
-            }
-            if !text(&face["substituteFamily"]).is_empty() {
-                details.push(("substitute".into(), text(&face["substituteFamily"])));
-            }
-            let nodes = face["nodeIds"].as_array().map_or(0, Vec::len);
-            if nodes > 0 {
-                details.push(("nodes".into(), nodes.to_string()));
-            }
-            let header = rpc::entity(&text(&face["family"]), &text(&face["style"]), "");
-            (header, details)
-        })
-        .collect();
-    let plural = if faces.len() == 1 { "" } else { "s" };
-    out.line("");
-    out.line(&format!("  {} font face{plural}", faces.len()));
-    out.line("");
-    out.line(&fmt_list(&items, true));
-    out.line("");
-    let faithful = data["faithful"].as_bool().unwrap_or(false);
-    out.line(&format!(
-        "Faithful: {}",
-        if faithful { "yes" } else { "no" }
-    ));
-    out.line("");
     Ok(Outcome::Exit(0))
 }
 
@@ -504,69 +364,115 @@ fn analyze_overlaps(ctx: &Ctx, out: &mut Out) -> R {
     let scope = ctx.str("scope").unwrap_or_else(|| "all".into());
     let severity = ctx.str("severity").unwrap_or_else(|| "info".into());
     let limit = ctx.str("limit").unwrap_or_else(|| "100".into());
-    let category = ctx.some("category").unwrap_or_default();
-    if [&scope, &severity, &category]
-        .iter()
-        .any(|text| !text.is_ascii())
-    {
-        return decline("overlaps options outside ASCII (JS case mapping)");
-    }
     if let Some(error) = overlap_option_error(ctx, &scope, &severity, &limit) {
         out.fail(&error);
         return Ok(Outcome::Exit(1));
     }
-    if !ctx.flag("json") {
-        return decline("analyze text output");
-    }
-    let (doc, page) = rpc_document(ctx, "analyze_overlaps")?;
-    if let Some(gap) = &doc.layout_gap {
-        return decline(gap.clone());
-    }
-    let js = |text: &str| JsString(text.encode_utf16().collect());
-    let pick = |list: &[&str], raw: &str, fallback: &str| {
-        let normalized = raw.trim().to_lowercase();
-        js(list
-            .iter()
+    let pick = |list: &[&'static str], raw: &str, fallback: &'static str| {
+        let normalized = raw.trim_matches(js_space).to_lowercase();
+        list.iter()
             .find(|item| **item == normalized)
             .copied()
-            .unwrap_or(fallback))
+            .unwrap_or(fallback)
     };
-    let mut args = core_overlaps_graph::OverlapArgs {
-        scope: Some(pick(&OVERLAP_SCOPES, &scope, "all")),
-        severity: Some(pick(&OVERLAP_SEVERITIES, &severity, "info")),
-        limit: Some(js_number(&limit)),
-        category: ctx.some("category").map(|c| js(&c)),
-        min_area: ctx.some("min-area").map(|a| js_number(&a)),
-        min_ratio: ctx.some("min-ratio").map(|r| js_number(&r)),
-        include_hidden: ctx.flag("include-hidden").then_some(true),
-        include_locked: ctx.flag("include-locked").then_some(true),
-        include_absolute: ctx.flag("include-absolute").then_some(true),
-        type_: ctx.some("type").map(|t| js(&t)),
-        ..Default::default()
+    let scope = pick(&OVERLAP_SCOPES, &scope, "all");
+    let severity = pick(&OVERLAP_SEVERITIES, &severity, "info");
+    let numbers = [("min-area", "min_area"), ("min-ratio", "min_ratio")];
+    let numbers = numbers.map(|(flag, name)| (name, ctx.some(flag).map(|text| js_number(&text))));
+    let switches = [
+        ("include-hidden", "include_hidden"),
+        ("include-locked", "include_locked"),
+        ("include-absolute", "include_absolute"),
+    ];
+    let value = if let Some(file) = file_arg(ctx) {
+        let (doc, page) = reads::open(ctx, "analyze_overlaps", &file)?;
+        let js = |text: &str| JsString::from(text);
+        let on = |flag: &str| ctx.flag(flag).then_some(true);
+        let mut args = core_overlaps_graph::OverlapArgs {
+            scope: Some(js(scope)),
+            severity: Some(js(severity)),
+            limit: Some(js_number(&limit)),
+            category: ctx.some("category").map(|category| js(&category)),
+            min_area: numbers[0].1,
+            min_ratio: numbers[1].1,
+            include_hidden: on("include-hidden"),
+            include_locked: on("include-locked"),
+            include_absolute: on("include-absolute"),
+            type_: ctx.some("type").map(|kind| js(&kind)),
+            ..Default::default()
+        };
+        match page {
+            None => {}
+            Some(Page::Id(id)) => args.page_id = Some(js(&id)),
+            Some(Page::Name(name)) => args.page = Some(js(&name)),
+        }
+        // The CLI recording runs under Bun (JavaScriptCore): its libm math differs from V8's in
+        // the last bit on a mitred stroke, and the gold case holds those bits.
+        let text = core_overlaps_graph::compute_overlaps_for_cli(doc.graph(), &args)
+            .map_err(|e| Error::Decline(format!("overlaps: {e}")))?
+            .json();
+        jsjson::parse(&text).map_err(Error::Decline)?
+    } else {
+        let mut args = serde_json::Map::new();
+        args.insert("scope".into(), scope.into());
+        args.insert("severity".into(), severity.into());
+        args.insert("limit".into(), js_number(&limit).into());
+        args.extend(reads::texts(ctx, &["category"]));
+        for (name, number) in numbers {
+            if let Some(number) = number {
+                args.insert(name.into(), number.into());
+            }
+        }
+        for (flag, name) in switches {
+            if ctx.flag(flag) {
+                args.insert(name.into(), true.into());
+            }
+        }
+        args.extend(reads::texts(ctx, &["type"]));
+        reads::load(ctx, "analyze_overlaps", args)?
     };
-    match page {
-        rpc::PageArg::None => {}
-        rpc::PageArg::Id(id) => args.page_id = Some(js(&id)),
-        rpc::PageArg::Name(name) => args.page = Some(js(&name)),
+    if ctx.flag("json") {
+        out.json(&value);
+    } else {
+        analyze_text::overlaps(&value, out);
     }
-    // The CLI recording runs under Bun (JavaScriptCore): its libm math differs from V8's in the
-    // last bit on a mitred stroke, and the gold case holds those bits.
-    let text = core_overlaps_graph::compute_overlaps_for_cli(doc.graph(), &args)
-        .map_err(|e| Error::Decline(format!("overlaps: {e}")))?
-        .json();
-    let value: Value = crate::jsjson::parse(&text).map_err(|e| Error::Decline(e.to_string()))?;
-    out.json(&value);
     Ok(Outcome::Exit(0))
 }
 
-/// An `analyze` command with `--json`; its text output is declined.
-fn analyze_json(ctx: &Ctx, out: &mut Out, run: impl FnOnce(&Doc) -> Result<Value, String>) -> R {
-    let (doc, _) = rpc_document(ctx, "analyze")?;
-    if !ctx.flag("json") {
-        return decline("analyze text output");
+/// An `analyze` command: `print` shows the answer without `--json`.
+fn analyze(
+    ctx: &Ctx,
+    out: &mut Out,
+    command: &str,
+    args: Value,
+    print: impl FnOnce(&Value, &mut Out),
+) -> R {
+    let args = args.as_object().cloned().unwrap_or_default();
+    let data = reads::load(ctx, command, args)?;
+    if ctx.flag("json") {
+        out.json(&data);
+    } else {
+        print(&data, out);
     }
-    out.json(&run(&doc).map_err(Error::Decline)?);
     Ok(Outcome::Exit(0))
+}
+
+/// The argument a file's read command takes for a number JSON cannot hold: one that counts or
+/// compares the same. The app gets `null`, as `JSON.stringify` writes it.
+fn finite(ctx: &Ctx, flag: &str, not_a_number: f64) -> Value {
+    let number = js_number(&ctx.str(flag).unwrap_or_default());
+    if number.is_finite() || file_arg(ctx).is_none() {
+        Value::from(number)
+    } else if number.is_nan() {
+        Value::from(not_a_number)
+    } else {
+        Value::from(number.signum() * f64::MAX)
+    }
+}
+
+/// `settled(command)`: the command answered.
+fn done(result: Result<(), Error>) -> R {
+    result.map(|()| Outcome::Exit(0))
 }
 
 thread_local! {
@@ -577,13 +483,7 @@ thread_local! {
 /// Runs the command; the read warnings go to stderr ahead of what the command itself printed
 /// there, as `loadDocument` prints them before the command goes on.
 pub fn run(ctx: Ctx, out: &mut Out) -> R {
-    let command = ctx.path.join(" ");
-    let result = match dispatch(ctx, out) {
-        Ok(Outcome::Decline(reason)) if reason == NOT_WIRED => Ok(Outcome::Decline(format!(
-            "{command}: engine piece not wired"
-        ))),
-        other => other,
-    };
+    let result = dispatch(ctx, out);
     let warnings = READ_WARNINGS.with(|w| std::mem::take(&mut *w.borrow_mut()));
     if !warnings.is_empty() {
         let mut stderr = warnings.join("\n");
@@ -599,50 +499,28 @@ fn dispatch(ctx: Ctx, out: &mut Out) -> R {
     match path.as_slice() {
         ["formats"] => formats(&ctx, out),
         ["info"] => {
-            let (doc, _) = rpc_document(&ctx, "info")?;
-            rpc::info(&doc, ctx.flag("json"), out).map_err(Error::Decline)?;
-            Ok(Outcome::Exit(0))
-        }
-        ["pages"] => {
-            let (doc, _) = rpc_document(&ctx, "pages")?;
-            rpc::pages(&doc, ctx.flag("json"), out).map_err(Error::Decline)?;
-            Ok(Outcome::Exit(0))
-        }
-        ["variables"] => {
-            let (doc, _) = rpc_document(&ctx, "variables")?;
-            let args = rpc::VariablesArgs {
-                collection: ctx.str("collection"),
-                kind: ctx.str("type"),
-            };
-            rpc::variables(&doc, &args, ctx.flag("json"), out).map_err(Error::Decline)?;
-            Ok(Outcome::Exit(0))
-        }
-        ["node"] => {
-            let (doc, _) = rpc_document(&ctx, "node")?;
-            let id = ctx.str("id").unwrap_or_default();
-            if doc.graph().node(&JsString::from(id.as_str())).is_none() {
-                return Err(plain(format!("Node \"{id}\" not found")));
-            }
-            if let Some(gap) = &doc.layout_gap {
-                return decline(gap.clone());
-            }
-            rpc::node(&doc, &id, ctx.flag("json"), out).map_err(Error::Decline)?;
-            Ok(Outcome::Exit(0))
-        }
-        ["design-memory"] => {
-            let (doc, _) = rpc_document(&ctx, "design-memory")?;
-            if doc.graph().read_design_memory().is_some() {
-                return decline("design memory report");
-            }
+            let data = reads::load(&ctx, "info", serde_json::Map::new())?;
             if ctx.flag("json") {
-                out.json(&Value::Null);
+                out.json(&data);
             } else {
-                out.line("  This document has no design memory.");
+                rpc::print_info(&data, out);
             }
             Ok(Outcome::Exit(0))
         }
+        ["pages"] => done(reads::pages(&ctx, out)),
+        ["variables"] => done(reads::variables(&ctx, out)),
+        ["node"] => done(reads::node(&ctx, out)),
+        ["design-memory"] => diff::design_memory(&ctx, out),
         ["fonts"] => match file_arg(&ctx) {
-            None => load_rpc_data(&ctx),
+            None => {
+                let data = reads::load(&ctx, "font-status", serde_json::Map::new())?;
+                if ctx.flag("json") {
+                    out.json(&data);
+                } else {
+                    reads::print_fonts(&data, out);
+                }
+                Ok(Outcome::Exit(0))
+            }
             Some(file) => fonts(&ctx, out, &file),
         },
         ["tree"] => {
@@ -651,62 +529,60 @@ fn dispatch(ctx: Ctx, out: &mut Out) -> R {
             {
                 return Err(plain(error));
             }
-            let (doc, page) = rpc_document(&ctx, "tree")?;
-            let depth = ctx.some("depth").map(|d| js_number(&d));
-            rpc::tree(&doc, &page, depth, ctx.flag("json"), out).map_err(Error::Decline)?;
-            Ok(Outcome::Exit(0))
+            done(reads::tree(&ctx, out))
         }
-        ["find"] => {
+        ["find" | "query"] => {
             let limit = ctx.str("limit").unwrap_or_else(|| "undefined".into());
             if let Some(error) = integer_option_error("limit", &limit, 1.0) {
                 return Err(plain(error));
             }
-            let (doc, page) = rpc_document(&ctx, "find")?;
-            let args = rpc::FindArgs {
-                name: ctx.str("name"),
-                kind: ctx.str("type"),
-                limit: js_number(&limit) as usize,
-            };
-            rpc::find(&doc, &page, &args, ctx.flag("json"), out).map_err(Error::Decline)?;
-            Ok(Outcome::Exit(0))
-        }
-        ["query"] => {
-            let limit = ctx.str("limit").unwrap_or_else(|| "undefined".into());
-            if let Some(error) = integer_option_error("limit", &limit, 1.0) {
-                return Err(plain(error));
-            }
-            let selector = ctx.str("selector").unwrap_or_default();
-            let (mut doc, page) = rpc_document(&ctx, "query")?;
-            let limit = js_number(&limit) as usize;
-            match rpc::query(&mut doc, &page, &selector, limit, ctx.flag("json"), out) {
-                Ok(()) => Ok(Outcome::Exit(0)),
-                Err(rpc::QueryFailure::Error(msg)) => Err(plain(msg)),
-                Err(rpc::QueryFailure::Decline(why)) => decline(why),
+            if path == ["find"] {
+                done(reads::find(&ctx, out))
+            } else {
+                done(reads::query(&ctx, out))
             }
         }
         ["analyze", "colors"] => {
             let threshold = ctx.str("threshold").unwrap_or_default();
             let threshold = number_in_range("threshold", js_number(&threshold), 0.0, 50.0)?;
-            analyze_json(&ctx, out, |doc| {
-                analyze::colors(doc, ctx.flag("similar"), threshold)
+            let limit = js_number(&ctx.str("limit").unwrap_or_default());
+            let similar = ctx.flag("similar");
+            let mut args = json!({ "threshold": threshold });
+            if similar {
+                args["similar"] = true.into();
+            }
+            analyze(&ctx, out, "analyze_colors", args, |data, out| {
+                analyze_text::colors(data, limit, similar, out);
             })
         }
-        ["analyze", "typography"] => analyze_json(&ctx, out, |doc| Ok(analyze::typography(doc))),
-        ["analyze", "spacing"] => analyze_json(&ctx, out, |doc| Ok(analyze::spacing(doc))),
+        ["analyze", "typography"] => {
+            let limit = js_number(&ctx.str("limit").unwrap_or_default());
+            let group_by = ctx.str("group-by");
+            analyze(&ctx, out, "analyze_typography", json!({}), |data, out| {
+                analyze_text::typography(data, group_by.as_deref(), limit, out);
+            })
+        }
+        ["analyze", "spacing"] => {
+            let grid = js_number(&ctx.str("grid").unwrap_or_default());
+            analyze(&ctx, out, "analyze_spacing", json!({}), |data, out| {
+                analyze_text::spacing(data, grid, out);
+            })
+        }
         ["analyze", "clusters"] => {
-            let args = analyze::ClusterArgs {
-                limit: js_number(&ctx.str("limit").unwrap_or_default()),
-                min_size: js_number(&ctx.str("min-size").unwrap_or_default()),
-                min_count: js_number(&ctx.str("min-count").unwrap_or_default()),
-            };
-            analyze_json(&ctx, out, |doc| analyze::clusters(doc, &args))
+            // Nothing is as wide as no number, and no group has as many layers.
+            let args = json!({
+                "limit": finite(&ctx, "limit", 0.0),
+                "minSize": finite(&ctx, "min-size", f64::MAX),
+                "minCount": finite(&ctx, "min-count", f64::MAX),
+            });
+            analyze(&ctx, out, "analyze_clusters", args, analyze_text::clusters)
         }
         ["analyze", "overlaps"] => analyze_overlaps(&ctx, out),
         ["lint"] => lint(&ctx, out),
         ["convert"] => convert(&ctx, out),
         ["export"] => export(&ctx, out),
         ["documents", _] | ["undo"] | ["redo"] | ["selection"] | ["settings", _] => {
-            app_command(&ctx)
+            done(app_commands::run(&ctx, out))
         }
         ["tool", "list"] => tool_list(&ctx, out),
         ["tool", "describe"] => tool_describe(&ctx, out),
@@ -715,16 +591,9 @@ fn dispatch(ctx: Ctx, out: &mut Out) -> R {
         ["import"] => import(&ctx, out),
         ["check"] => crate::check::run(&ctx, out),
         ["diff", "files"] => diff_files(&ctx, out),
-        ["diff", "apply"] => {
-            let patch = ctx.str("patch").unwrap_or_default();
-            if patch != "-" {
-                read_text(&patch)?;
-            } else {
-                return decline("diff apply from stdin");
-            }
-            run_tool_data(&ctx)
-        }
-        ["diff", _] => run_tool_data(&ctx),
+        ["diff", "apply"] => diff::apply(&ctx, out),
+        ["diff", "visual"] => diff::visual(&ctx, out),
+        ["diff", _] => diff::nodes(&ctx, out),
         ["libraries", "list"] => libraries_list(&ctx, out),
         ["libraries", "publish"] => libraries_publish(&ctx, out),
         ["libraries", "seed"] => libraries_seed(&ctx, out),
@@ -733,12 +602,12 @@ fn dispatch(ctx: Ctx, out: &mut Out) -> R {
     }
 }
 
-/// The app-only commands: every one talks to the running app first.
-fn app_command(ctx: &Ctx) -> R {
-    if ctx.path.as_slice() == ["documents", "close"] && ctx.flag("save") && ctx.flag("discard") {
-        return Err(plain("Pass either --save or --discard, not both"));
+/// `error` of a file operation: what Node says of it, or a reason to run the original.
+pub(crate) fn file_error(error: FsError) -> Error {
+    match error {
+        FsError::Known(message) => plain(message),
+        FsError::Unknown(reason) => Error::Decline(reason),
     }
-    app_rpc()
 }
 
 /// `readFile(path, 'utf8')` for an input the command reads before the document.
@@ -753,18 +622,6 @@ pub(crate) fn read_text(path: &str) -> Result<Vec<u8>, Error> {
 /// `requireFile`.
 pub(crate) fn require_file(file: Option<String>) -> Result<String, Error> {
     file.ok_or_else(|| plain("File path is required for headless mode"))
-}
-
-/// `runToolData`: the app, or the document opened for the tool (`openHeadlessFigma`).
-fn run_tool_data(ctx: &Ctx) -> R {
-    let page = requested_page(ctx)?;
-    match file_arg(ctx) {
-        None => {
-            let _ = page;
-            app_rpc()
-        }
-        Some(file) => load_document(&file),
-    }
 }
 
 /// `previewScale`.
@@ -888,20 +745,6 @@ fn tool_call(ctx: &Ctx, out: &mut Out) -> R {
     let scale = preview_scale(ctx)?;
     let name = ctx.str("name").unwrap_or_default();
     let definition = find_tool(&name)?;
-    // The document opens before stdin is read: a document the Rust engine cannot answer for must
-    // fall back with its input still unread.
-    let Some(file) = file else {
-        return app_rpc();
-    };
-    let mut doc = open_document(&file)?;
-    doc.load_all()
-        .map_err(|e| Error::Decline(format!("page load: {e}")))?;
-    // `openHeadlessFigma` measures the document's text before the tools run, so an edit lays out
-    // against the faces it asks for rather than the estimate.
-    prepare_tool_session(doc.graph())?;
-    if let Some(gap) = &doc.layout_gap {
-        return decline(gap.clone());
-    }
     let source = match ctx.some("args-file") {
         Some(path) if path == "-" => Some(
             String::from_utf8_lossy(&fsx::read_stdin().map_err(|error| match error {
@@ -927,22 +770,8 @@ fn tool_call(ctx: &Ctx, out: &mut Out) -> R {
             "{name} cannot write to \"path\" here; omit path to print the result, or write the file with `pairdraw export --format` {formats}"
         )));
     }
-    let value = if name == "render" {
-        run_render_tool(&mut doc, &args)?
-    } else {
-        let call = serde_json::json!({
-            "op": "toolRun",
-            "name": name,
-            "args": serde_json::Value::Object(args),
-            "designMemory": if ctx.flag("enforce-design-memory") { "refuse" } else { "warn" },
-        });
-        let results = rpc::run_tool_ops(&mut doc, &[call]).map_err(Error::Decline)?;
-        let result = results.get(3).cloned().unwrap_or(Value::Null);
-        if let Some(error) = result.get("error").and_then(Value::as_str) {
-            return Err(plain(error));
-        }
-        result.get("ok").cloned().unwrap_or(Value::Null)
-    };
+    let mut session = Session::open(ctx)?;
+    let value = session.call(&name, args, ctx.flag("enforce-design-memory"))?;
     if let Some(error) = value.get("error").and_then(Value::as_str) {
         // `toolErrorMessage`: the result is printed, then the call fails.
         if ctx.flag("json") {
@@ -959,38 +788,29 @@ fn tool_call(ctx: &Ctx, out: &mut Out) -> R {
     }
     let effect = definition["effect"].as_str().unwrap_or("");
     if matches!(effect, "write" | "create" | "modify" | "delete") {
-        let out_path = ctx
-            .some("output")
-            .or_else(|| ctx.flag("write").then(|| file.clone()));
-        match out_path {
+        let write = ctx.flag("write").then(|| file.clone()).flatten();
+        match ctx.some("output").or(write).filter(|_| !session.is_app()) {
             Some(path) => {
-                let resolved = resolve_path(Path::new(&path));
-                let format = named_format(&resolved)?;
-                crate::rpc::flush_tool_pending_layout(&mut doc);
-                write_document_file(&mut doc, &resolved, format, None, out)?;
+                session.save(Some(&resolve_path(Path::new(&path))), out)?;
                 if !ctx.flag("json") {
-                    // `commands/tool.ts`: the notice names the path the caller gave, not the
-                    // resolved one the write used.
+                    // The notice names the path the caller gave, not the resolved one.
                     out.err_line(&format!("Written to {path}"));
                 }
             }
-            None if !ctx.flag("json") => {
+            None if !ctx.flag("json") && !session.is_app() => {
                 out.err_line("⚠ Changes were not saved; pass --write or --output");
             }
             None => {}
         }
         if let Some(target) = ctx.some("preview-output") {
-            match preview_render(&mut doc, scale).and_then(|bytes| write_preview(&target, &bytes)) {
-                Ok(output) => {
-                    if !ctx.flag("json") {
-                        out.err_line(&format!("Preview: {}", output.display()));
-                    }
-                }
-                Err(message) => {
-                    if !ctx.flag("json") {
-                        out.err_line(&format!("⚠ No preview: {message}"));
-                    }
-                }
+            let shown = session
+                .preview(scale)
+                .and_then(|bytes| write_preview(&target, &bytes));
+            if !ctx.flag("json") {
+                out.err_line(&match shown {
+                    Ok(output) => format!("Preview: {}", output.display()),
+                    Err(message) => format!("⚠ No preview: {message}"),
+                });
             }
         }
     }
@@ -1014,61 +834,25 @@ fn format_tool_result(result: &Value) -> String {
 
 /// `tokens --format dtcg`: W3C design-token files, one per collection mode, and the resolver
 /// document, written under `--out`.
-fn dtcg_tokens(ctx: &Ctx, out: &mut Out, doc: &Doc) -> R {
-    let export = design_tokens::export::export_design_tokens(doc.graph())
-        .map_err(|error| Error::Decline(format!("tokens: {error}")))?;
-    let files: Vec<Value> = export
-        .files
-        .iter()
-        .map(|file| serde_json::json!({ "path": file.path, "content": file.content }))
-        .collect();
-    if ctx.flag("json") {
-        out.json(&serde_json::json!({ "files": files, "issues": export.issues }));
-        return Ok(Outcome::Exit(0));
-    }
+fn write_token_files(ctx: &Ctx, files: &[Value], out: &mut Out) -> Result<(), Error> {
     let Some(directory) = ctx.some("out") else {
         return Err(plain(
             "The dtcg format writes several files: pass --out <folder>.",
         ));
     };
-    for file in &export.files {
-        let path = Path::new(&directory).join(&file.path);
+    for file in files {
+        let path = Path::new(&directory).join(file["path"].as_str().unwrap_or_default());
         if let Some(parent) = path
             .parent()
             .filter(|parent| !parent.as_os_str().is_empty())
         {
-            fsx::mkdir_recursive(parent).map_err(|error| match error {
-                FsError::Known(message) => plain(message),
-                FsError::Unknown(reason) => Error::Decline(reason),
-            })?;
+            fsx::mkdir_recursive(parent).map_err(file_error)?;
         }
-        let mut text = crate::jsjson::pretty(&file.content);
-        text.push('\n');
-        fsx::write_file_atomic(&path, text.as_bytes()).map_err(|error| match error {
-            FsError::Known(message) => plain(message),
-            FsError::Unknown(reason) => Error::Decline(reason),
-        })?;
+        let text = format!("{}\n", jsjson::pretty(&file["content"]));
+        fsx::write_file_atomic(&path, text.as_bytes()).map_err(file_error)?;
     }
-    out.err_line(&format!(
-        "Wrote {} files to {directory}",
-        export.files.len()
-    ));
-    if !export.issues.is_empty() {
-        let headers: Vec<(String, Vec<(String, String)>)> = export
-            .issues
-            .iter()
-            .filter_map(|issue| {
-                design_tokens::port::design_token_issue_message(issue.clone())
-                    .ok()
-                    .and_then(|message| match message {
-                        Value::String(text) => Some((text, Vec::new())),
-                        _ => None,
-                    })
-            })
-            .collect();
-        out.err_line(&fmt_list(&headers, true));
-    }
-    Ok(Outcome::Exit(0))
+    out.err_line(&format!("Wrote {} files to {directory}", files.len()));
+    Ok(())
 }
 
 fn tokens(ctx: &Ctx, out: &mut Out) -> R {
@@ -1095,57 +879,25 @@ fn tokens(ctx: &Ctx, out: &mut Out) -> R {
     if let Some(folder) = ctx.some("project") {
         return token_files::import_project(ctx, out, &folder);
     }
-    let (doc, _) = rpc_document(ctx, "tokens")?;
-    let format = ctx.str("format").unwrap_or_default();
-    if format == "dtcg" {
-        return dtcg_tokens(ctx, out, &doc);
-    }
-    if !format.is_empty() && format != "css" && format != "tailwind" {
-        return Err(plain(format!(
-            "Unknown token format: {format}. Use css, tailwind, or dtcg."
-        )));
-    }
-    let kind = match ctx.str("type").filter(|t| !t.is_empty()) {
-        None => None,
-        Some(t) => {
-            let upper = t.to_uppercase();
-            if !["COLOR", "FLOAT", "STRING", "BOOLEAN"].contains(&upper.as_str()) {
-                return Err(plain(format!(
-                    "Unknown variable type: {t}. Use COLOR, FLOAT, STRING, BOOLEAN."
-                )));
-            }
-            Some(upper)
-        }
-    };
-    let collection = ctx.str("collection");
-    let data = core_token_stylesheet::tokens_command(
-        doc.graph(),
-        Some(format.as_str()),
-        collection.as_deref(),
-        kind.as_deref(),
-    )
-    .map_err(|e| Error::Decline(format!("tokens: {e}")))?
-    .json();
-    let data: Value = crate::jsjson::parse(&data).map_err(|e| Error::Decline(e.to_string()))?;
+    let args = reads::texts(ctx, &["format", "collection", "type"]);
+    let data = reads::load(ctx, "tokens", args)?;
     if ctx.flag("json") {
         out.json(&data);
         return Ok(Outcome::Exit(0));
     }
-    if data["tokenCount"].as_f64() == Some(0.0) {
+    if let Some(files) = data["files"].as_array() {
+        write_token_files(ctx, files, out)?;
+    } else if data["tokenCount"].as_f64() == Some(0.0) {
         out.err_line("No variables found.");
         return Ok(Outcome::Exit(0));
+    } else {
+        // The stylesheet goes to stdout; what was left out goes to stderr.
+        out.stdout_raw(data["css"].as_str().unwrap_or_default());
     }
-    // The stylesheet goes to stdout; what was left out goes to stderr.
-    out.stdout_raw(data["css"].as_str().unwrap_or_default());
-    let issues: Vec<(String, Vec<(String, String)>)> = data["issues"]
-        .as_array()
-        .map(|issues| {
-            issues
-                .iter()
-                .map(|issue| (issue.as_str().unwrap_or_default().to_string(), Vec::new()))
-                .collect()
-        })
-        .unwrap_or_default();
+    let issues: Vec<_> = rpc::items(&data["issues"])
+        .iter()
+        .map(|issue| (issue.as_str().unwrap_or_default().to_owned(), Vec::new()))
+        .collect();
     if !issues.is_empty() {
         out.err_line(&fmt_list(&issues, true));
     }
@@ -1197,6 +949,27 @@ fn design_document_json(document: &dom_css_import::DesignDocument) -> Value {
     Value::Object(object)
 }
 
+/// Runs the vendored Tailwind compiler (ADR-019) for the classes; `compile` gets them as JSON. What
+/// it throws, such as an unknown `@apply`, is the command's error.
+fn compile_tailwind<S: AsRef<str>>(
+    classes: &[S],
+    compile: impl FnOnce(
+        &js_sandbox::Sandbox,
+        &str,
+        Option<std::time::Duration>,
+    ) -> Result<String, js_sandbox::SandboxError>,
+) -> Result<String, Error> {
+    let classes: Value = classes.iter().map(|class| class.as_ref()).collect();
+    let limit = std::time::Duration::from_secs(30);
+    js_sandbox::Sandbox::new(js_sandbox::Limits::default())
+        .and_then(|sandbox| compile(&sandbox, &classes.to_string(), Some(limit)))
+        .map_err(|error| {
+            let text = error.to_string();
+            let text = text.strip_prefix("engine: ").unwrap_or(&text);
+            plain(text.strip_prefix("Error: ").unwrap_or(text))
+        })
+}
+
 fn import_code(
     ctx: &Ctx,
     out: &mut Out,
@@ -1213,17 +986,9 @@ fn import_code(
     let (candidates, variants_stripped) = dom_css_jsx_source::tailwind_candidates(&tree.children);
     let (stylesheet, _imports_dropped) = dom_css_code_import::code_stylesheet(&[css.unwrap_or("")]);
     let compiler_css = dom_css_code_import::tailwind_compiler_css(&stylesheet);
-    let classes =
-        serde_json::to_string(&candidates).map_err(|error| Error::Decline(error.to_string()))?;
-    let sandbox = js_sandbox::Sandbox::new(js_sandbox::Limits::default())
-        .map_err(|error| Error::Decline(format!("tailwind sandbox: {error}")))?;
-    let compiled = sandbox
-        .compile_tailwind(
-            &compiler_css,
-            &classes,
-            Some(std::time::Duration::from_secs(30)),
-        )
-        .map_err(|error| Error::Decline(format!("tailwind: {error}")))?;
+    let compiled = compile_tailwind(&candidates, |sandbox, classes, limit| {
+        sandbox.compile_tailwind(&compiler_css, classes, limit)
+    })?;
     let document =
         dom_css_code_import::design_document_from_tree(&tree.children).map_err(Error::Decline)?;
     let styled = dom_css_import::compute_headless_styles(&document, &compiled);
@@ -1405,9 +1170,28 @@ fn import(ctx: &Ctx, out: &mut Out) -> R {
             css_text.as_deref(),
         );
     }
-    if ctx.some("tailwind").is_some() || ctx.some("tailwindFile").is_some() {
-        return decline("HTML import: Tailwind styling needs the JS compiler");
+    let mut candidates = Vec::new();
+    if let Some(classes) = ctx.some("tailwind") {
+        candidates.push(classes);
     }
+    if let Some(file) = ctx.some("tailwindFile") {
+        candidates.push(String::from_utf8_lossy(&read_text(&file)?).into_owned());
+    }
+    let candidates: Vec<&str> = candidates
+        .iter()
+        .flat_map(|classes| classes.split(js_space))
+        .filter(|class| !class.is_empty())
+        .collect();
+    let css_text = if candidates.is_empty() {
+        css_text
+    } else {
+        // The classes compile into the stylesheet, which carries the document's CSS too.
+        let css = css_text.unwrap_or_default();
+        let css = dom_css_code_import::tailwind_compiler_css(&css);
+        Some(compile_tailwind(&candidates, |sandbox, classes, limit| {
+            sandbox.compile_tailwind(&css, classes, limit)
+        })?)
+    };
     let make_ids = |session: u64| -> scene_graph::scene::IdGen {
         let counter = Rc::new(std::cell::RefCell::new(0u64));
         Rc::new(std::cell::RefCell::new(
@@ -1535,7 +1319,10 @@ fn import(ctx: &Ctx, out: &mut Out) -> R {
 
 /// `packages/core/src/tools/create/render.ts` + `packages/core/src/design-jsx/placement.ts`:
 /// render a Design JSX string into the document's graph and lay out the rendered roots.
-fn run_render_tool(doc: &mut Doc, args: &serde_json::Map<String, Value>) -> Result<Value, Error> {
+pub(crate) fn run_render_tool(
+    doc: &mut Doc,
+    args: &serde_json::Map<String, Value>,
+) -> Result<Value, Error> {
     for key in args.keys() {
         if !matches!(
             key.as_str(),
@@ -2103,7 +1890,7 @@ fn ensure_library_asset_keys(graph: &mut Graph) -> Result<Vec<(JsString, String,
 }
 
 /// `new Date().toISOString()`.
-fn iso_now() -> String {
+pub(crate) fn iso_now() -> String {
     let elapsed = std::time::SystemTime::now()
         .duration_since(std::time::UNIX_EPOCH)
         .unwrap_or_default();
@@ -2560,7 +2347,7 @@ fn shell_leave(unsaved: bool, interactive: bool, leave_requested: &Cell<bool>, h
 /// `terminal: true`), Tab completion over the command and tool names, Ctrl+C on a half-typed
 /// line clearing it and on an empty line leaving, and Ctrl+D ending the input.
 /// Renders the page preview `export_image` gives for `{format: "PNG", scale}`.
-fn preview_render(doc: &mut Doc, scale: f64) -> Result<Vec<u8>, String> {
+pub(crate) fn preview_render(doc: &mut Doc, scale: f64) -> Result<Vec<u8>, String> {
     // `headlessPreview`: `freshRead` flushes pending layout, then `export_image` runs in
     // `editDocument` (font readiness, text sizing and component sync on its impact).
     crate::rpc::flush_tool_pending_layout(doc);
@@ -2631,27 +2418,16 @@ fn shell(ctx: &Ctx, out: &mut Out) -> R {
             "--output needs a document file; in the running app, use save(\"path.fig\")",
         ));
     }
-    let Some(file) = file else {
-        return decline("shell on the running app");
-    };
-    let mut doc = open_document(&file)?;
-    doc.load_all()
-        .map_err(|e| Error::Decline(format!("page load: {e}")))?;
-    // `openHeadlessFigma` measures the document's text before the tools run, so an edit lays out
-    // against the faces it asks for rather than the estimate.
-    prepare_tool_session(doc.graph())?;
-    if let Some(gap) = &doc.layout_gap {
-        return decline(gap.clone());
-    }
+    let mut session = Session::open(ctx)?;
     let interactive = fsx::stdin_is_terminal();
     let unsaved = Rc::new(Cell::new(false));
     let leave_requested = Rc::new(Cell::new(false));
     let lines: Box<dyn Iterator<Item = String>> = if interactive {
-        let label = Path::new(&file)
-            .file_name()
-            .and_then(|name| name.to_str())
-            .unwrap_or(&file)
-            .to_owned();
+        let label = file.as_deref().map_or("app", |file| {
+            let name = Path::new(file).file_name();
+            name.and_then(|name| name.to_str()).unwrap_or(file)
+        });
+        let label = label.to_owned();
         out.stream = true;
         // `dim()` from picocolors: no escape codes once NO_COLOR is set.
         let banner = format!("Opened {label}. Type help() for commands, exit() to leave.");
@@ -2781,35 +2557,29 @@ fn shell(ctx: &Ctx, out: &mut Out) -> R {
                 }
             },
             ShellCommand::Save(path) => {
-                let target = path
-                    .or_else(|| ctx.some("output"))
-                    .or_else(|| Some(file.clone()));
-                let Some(display) = target else {
-                    failures += 1;
-                    out.err_line("✗ This document has no .fig path yet; pass one, as in save(\"design.fig\")");
-                    continue;
-                };
-                let target = resolve_path(Path::new(&display));
-                if !target
-                    .extension()
-                    .and_then(|extension| extension.to_str())
-                    .is_some_and(|extension| extension.eq_ignore_ascii_case("fig"))
-                {
+                let target = path.or_else(|| ctx.some("output")).or_else(|| file.clone());
+                let fig = target.as_ref().is_none_or(|target| {
+                    let extension = Path::new(target).extension();
+                    extension.is_some_and(|extension| extension.eq_ignore_ascii_case("fig"))
+                });
+                if !fig {
+                    let target = target.unwrap_or_default();
+                    let stem = Path::new(&target).file_stem();
                     failures += 1;
                     out.err_line(&format!(
                         "✗ save() writes a .fig file; pass a path such as save(\"{}.fig\")",
-                        target
-                            .file_stem()
-                            .and_then(|stem| stem.to_str())
-                            .unwrap_or("design")
+                        stem.and_then(|stem| stem.to_str()).unwrap_or("design")
                     ));
                     continue;
                 }
-                crate::rpc::flush_tool_pending_layout(&mut doc);
-                match write_document_file(&mut doc, &target, "fig", None, out) {
-                    Ok(_) => {
+                let resolved = target.as_ref().map(|path| resolve_path(Path::new(path)));
+                match session.save(resolved.as_deref(), out) {
+                    Ok(()) => {
                         unsaved.set(false);
-                        out.err_line(&format!("✓ Saved {display}"));
+                        out.err_line(&match target {
+                            Some(target) => format!("✓ Saved {target}"),
+                            None => "✓ Saved document".to_owned(),
+                        });
                     }
                     Err(error) => {
                         failures += 1;
@@ -2826,7 +2596,8 @@ fn shell(ctx: &Ctx, out: &mut Out) -> R {
                     );
                     continue;
                 };
-                match preview_render(&mut doc, scale)
+                match session
+                    .preview(scale)
                     .and_then(|bytes| write_preview(&target, &bytes))
                 {
                     Ok(output) => out.err_line(&format!("Preview: {}", output.display())),
@@ -2857,51 +2628,25 @@ fn shell(ctx: &Ctx, out: &mut Out) -> R {
                     ));
                     continue;
                 }
-                let value = if name == "render" {
-                    // The shell's `render` runs the headless render tool, whose web fonts resolve
-                    // before layout (not E10's no-host render).
-                    match run_render_tool(&mut doc, &args) {
-                        Ok(value) => value,
-                        Err(error) => {
-                            failures += 1;
-                            out.err_line(&format!("✗ {}", error.message()));
-                            continue;
-                        }
-                    }
-                } else {
-                    let call = serde_json::json!({
-                        "op": "toolRun",
-                        "name": name,
-                        "args": serde_json::Value::Object(args),
-                        "designMemory": "warn",
-                    });
-                    let results = match rpc::run_tool_ops(&mut doc, &[call]) {
-                        Ok(results) => results,
-                        Err(error) => {
-                            failures += 1;
-                            out.err_line(&format!("✗ {error}"));
-                            continue;
-                        }
-                    };
-                    let result = results.get(3).cloned().unwrap_or(Value::Null);
-                    if let Some(error) = result.get("error").and_then(Value::as_str) {
+                let value = match session.call(&name, args, false) {
+                    Ok(value) => value,
+                    Err(error) => {
                         failures += 1;
-                        out.err_line(&format!("✗ {error}"));
+                        out.err_line(&format!("✗ {}", error.message()));
                         continue;
                     }
-                    result.get("ok").cloned().unwrap_or(Value::Null)
                 };
                 out.line(&format_tool_result(&value));
-                if let Some(error) = value.get("error").and_then(Value::as_str) {
+                if value.get("error").is_some_and(Value::is_string) {
                     failures += 1;
-                    out.err_line(&format!("✗ {error}"));
                     continue;
                 }
                 let effect = def["effect"].as_str().unwrap_or("");
                 if matches!(effect, "write" | "create" | "modify" | "delete") {
-                    unsaved.set(true);
+                    unsaved.set(!session.is_app());
                     if let Some(target) = &preview_output {
-                        match preview_render(&mut doc, scale)
+                        match session
+                            .preview(scale)
                             .and_then(|bytes| write_preview(target, &bytes))
                         {
                             Ok(output) => out.err_line(&format!("Preview: {}", output.display())),
@@ -2920,9 +2665,29 @@ fn shell(ctx: &Ctx, out: &mut Out) -> R {
     Ok(Outcome::Exit(if failures > 0 { 1 } else { 0 }))
 }
 
+/// `lint --list-rules`.
+fn list_lint_rules(out: &mut Out) {
+    let rules: Vec<_> = core_editor::e7::LINT_RULES
+        .iter()
+        .map(|(id, category, description)| {
+            let details = [("category", category), ("description", description)];
+            let details = details.map(|(name, text)| (name.to_owned(), (*text).to_owned()));
+            ((*id).to_owned(), details.to_vec())
+        })
+        .collect();
+    out.line("");
+    out.line("Available rules");
+    out.line("");
+    out.line(&fmt_list(&rules, false));
+    out.line("");
+    out.line("Presets: recommended, strict, accessibility");
+    out.line("");
+}
+
 fn lint(ctx: &Ctx, out: &mut Out) -> R {
     if ctx.flag("list-rules") {
-        return decline("lint --list-rules");
+        list_lint_rules(out);
+        return Ok(Outcome::Exit(0));
     }
     if ctx.flag("fix") && !ctx.flag("output") {
         return Err(plain(
@@ -2933,19 +2698,18 @@ fn lint(ctx: &Ctx, out: &mut Out) -> R {
     let mut doc = open_document(&file)?;
     doc.load_all()
         .map_err(|e| Error::Decline(format!("page load: {e}")))?;
-    if ctx.flag("rule") {
-        return decline("lint --rule");
-    }
     if let Some(gap) = &doc.layout_gap {
         return decline(gap.clone());
     }
+    let rules = ctx.all("rule");
     let options = core_editor::e7::LintOptions {
         preset: ctx.str("preset"),
+        rules: (!rules.is_empty()).then_some(rules),
         ..core_editor::e7::LintOptions::default()
     };
     let encoded = match core_editor::e7::lint(doc.graph(), &options) {
         Ok(encoded) => encoded,
-        Err(error) => return decline(format!("lint: {error}")),
+        Err(error) => return Err(plain(core_editor::error::message_text(&error))),
     };
     let mut result: Value =
         crate::jsjson::parse(&encoded).map_err(|e| Error::Decline(format!("lint: {e}")))?;
@@ -3082,7 +2846,7 @@ fn report_font_status(
 
 /// `openHeadlessFigma`'s `measureDocumentText`: the process font host with `loadFonts`'s faces
 /// and the document's faces resolved (providers on, as TS headless does).
-fn prepare_tool_session(
+pub(crate) fn prepare_tool_session(
     graph: &Graph,
 ) -> Result<Rc<std::cell::RefCell<core_font_host::FontHost>>, Error> {
     crate::rpc::reset_tool_pending_layout();
@@ -3145,6 +2909,64 @@ fn convert(ctx: &Ctx, out: &mut Out) -> R {
 
 /// `VIDEO_EXPORT_FORMATS` in its set order, which the invalid-format message lists.
 const VIDEO_FORMATS: &[&str] = &["MP4", "GIF", "WEBM"];
+
+/// `exportViaApp`: the running app renders, and the file is written here.
+fn export_via_app(ctx: &Ctx, format: &str, out: &mut Out) -> R {
+    reject_node_with_page(ctx)?;
+    let mut args = app::page_target(ctx)?;
+    let ids = ctx.some("node").map(|id| json!([id]));
+    let nothing = || plain("Nothing to export.");
+    let filled = |text: &Value| {
+        let text = text.as_str().filter(|text| !text.is_empty());
+        text.map(ToOwned::to_owned)
+    };
+    let bytes = match format {
+        "SVG" | "PDF" => {
+            let (tool, field) = if format == "SVG" {
+                ("export_svg", "svg")
+            } else {
+                ("export_pdf", "base64")
+            };
+            args.insert("name".to_owned(), tool.into());
+            args.insert(
+                "args".to_owned(),
+                ids.map_or(json!({}), |ids| json!({ "ids": ids })),
+            );
+            let result = app::rpc("tool", args)?;
+            let content = filled(&result[field]).ok_or_else(nothing)?;
+            if format == "SVG" {
+                content.into_bytes()
+            } else {
+                decode_base64(&content).ok_or_else(nothing)?
+            }
+        }
+        "JSX" | "HTML" | "FIG" | "PPTX" | "STORYBOOK" => {
+            return Err(plain(format!(
+                "{format} export is only available in file mode right now."
+            )));
+        }
+        _ => {
+            // Without a node or a page the app exports the selection.
+            let page = args.contains_key("page_id");
+            match ids {
+                Some(ids) => args.insert("nodeIds".to_owned(), ids),
+                None if page => args.insert("scope".to_owned(), "page".into()),
+                None => None,
+            };
+            let scale = js_number(&ctx.str("scale").unwrap_or_default());
+            args.insert("scale".to_owned(), scale.into());
+            args.insert("format".to_owned(), format.to_lowercase().into());
+            let result = app::rpc("export", args)?;
+            filled(&result["base64"])
+                .and_then(|content| decode_base64(&content))
+                .ok_or_else(nothing)?
+        }
+    };
+    let output = ctx.str("output");
+    let output = output.unwrap_or_else(|| format!("export.{}", format.to_lowercase()));
+    write_export_file(&resolve_path(Path::new(&output)), &bytes, out)?;
+    Ok(Outcome::Exit(0))
+}
 
 fn export(ctx: &Ctx, out: &mut Out) -> R {
     let format_arg = ctx.str("format").unwrap_or_default();
@@ -3211,9 +3033,7 @@ fn export(ctx: &Ctx, out: &mut Out) -> R {
         )));
     }
     let Some(file) = file_arg(ctx) else {
-        // exportViaApp: --thumbnail/--node and --page/--node are refused before the app.
-        reject_node_with_page(ctx)?;
-        return app_rpc();
+        return export_via_app(ctx, &format, out);
     };
     if format == "STORYBOOK" {
         return decline("storybook export");
@@ -3600,9 +3420,9 @@ fn export_target_label(
 fn write_export_file(path: &std::path::Path, bytes: &[u8], out: &mut Out) -> Result<(), Error> {
     write_export_bytes(path, bytes)?;
     out.line(&format!(
-        "✓ Exported {} ({:.1} KB)",
+        "✓ Exported {} ({} KB)",
         path.display(),
-        bytes.len() as f64 / 1024.0
+        jsjson::to_fixed(bytes.len() as f64 / 1024.0, 1)
     ));
     Ok(())
 }
@@ -4146,9 +3966,9 @@ fn export_fig(
         size
     };
     out.line(&format!(
-        "✓ Exported {} ({:.1} KB)",
+        "✓ Exported {} ({} KB)",
         output.display(),
-        size as f64 / 1024.0
+        jsjson::to_fixed(size as f64 / 1024.0, 1)
     ));
     out.line(&format!(
         "✓ Target: {}",
@@ -4281,14 +4101,6 @@ fn export_html(
 ) -> R {
     let standalone = ctx.str("html").as_deref() == Some("standalone");
     let tailwind = ctx.str("css").as_deref() == Some("tailwind");
-    if standalone && tailwind {
-        return decline("export html: standalone Tailwind stylesheet");
-    }
-    if ctx.str("fonts").as_deref() == Some("assets")
-        && ctx.str("assets").as_deref() == Some("external")
-    {
-        return decline("export html: font assets");
-    }
     let (_, node_arg, target_pid, document) = project_for_export(
         ctx,
         doc,
@@ -4304,11 +4116,11 @@ fn export_html(
     if document.children.is_empty() {
         return Err(plain("Nothing to export."));
     }
-    // A standalone inline page carries the stylesheet for the tokens the projection references.
-    let token_css = if standalone && !tailwind && !document.stylesheet_variables.is_empty() {
+    // A standalone page carries the stylesheet for the tokens the projection references.
+    let token_css = if standalone && !document.stylesheet_variables.is_empty() {
         core_token_stylesheet::token_stylesheet_for(
             doc.graph(),
-            "css",
+            if tailwind { "tailwind" } else { "css" },
             &document.stylesheet_variables,
         )
         .map_err(|error| Error::Decline(format!("export html: {error}")))?
@@ -4323,29 +4135,46 @@ fn export_html(
             .and_then(|stem| stem.to_str())
             .unwrap_or("export")
     );
-    let bundle = dom_css_bundle::export_html_bundle(
-        &document,
-        &dom_css_bundle::Options {
-            html: if standalone {
-                dom_css_bundle::HtmlMode::Standalone
-            } else {
-                dom_css_bundle::HtmlMode::Fragment
-            },
-            style: if tailwind {
-                dom_css_bundle::CssStyle::Tailwind
-            } else {
-                dom_css_bundle::CssStyle::Inline
-            },
-            assets: if ctx.str("assets").as_deref() == Some("external") {
-                dom_css_bundle::AssetMode::External
-            } else {
-                dom_css_bundle::AssetMode::Inline
-            },
-            asset_base_path,
-            token_css,
+    let options = dom_css_bundle::Options {
+        html: if standalone {
+            dom_css_bundle::HtmlMode::Standalone
+        } else {
+            dom_css_bundle::HtmlMode::Fragment
         },
-    )
-    .map_err(Error::Decline)?;
+        style: if tailwind {
+            dom_css_bundle::CssStyle::Tailwind
+        } else {
+            dom_css_bundle::CssStyle::Inline
+        },
+        assets: if ctx.str("assets").as_deref() == Some("external") {
+            dom_css_bundle::AssetMode::External
+        } else {
+            dom_css_bundle::AssetMode::Inline
+        },
+        asset_base_path,
+        token_css,
+    };
+    let mut bundle = if standalone && tailwind {
+        let (body, classes) = dom_css_bundle::standalone_tailwind_body(&document);
+        let base = dom_css_bundle::standalone_tailwind_base(&document);
+        let compiled = if classes.is_empty() {
+            String::new()
+        } else {
+            compile_tailwind(&classes, |sandbox, classes, limit| {
+                sandbox.compile_tailwind_standalone(&options.token_css, classes, limit)
+            })?
+        };
+        dom_css_bundle::assemble_standalone_tailwind(&body, &base, &compiled, &options)
+    } else {
+        dom_css_bundle::export_html_bundle(&document, &options).map_err(Error::Decline)?
+    };
+    let external = ctx.str("assets").as_deref() == Some("external");
+    if standalone && external && ctx.str("fonts").as_deref() == Some("assets") {
+        let folder = format!("{}/fonts", options.asset_base_path);
+        let fonts = crate::font_assets::export(doc.graph(), &document, &folder, out);
+        let fonts = fonts.map_err(plain)?;
+        dom_css_bundle::add_font_assets(&mut bundle, fonts, &options.asset_base_path);
+    }
     let entry = bundle
         .files
         .iter()

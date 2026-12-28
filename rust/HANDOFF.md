@@ -150,10 +150,10 @@ with the fixes:
   inputs hold.
 - **Time zone.** The flows are recorded and run at +09:00, whatever the Mac's zone is.
 - **Files the CLI writes.** `fsx::write_file_atomic` follows a link and keeps the file's mode.
-- **What the Rust CLI lacks.** `analyze` as text, `lint --rule`, `design-memory`, parts of `check`,
-  `diff`, `import --tailwind`, Tailwind in `export html`, every command on the running app, and 51 of
-  the tools `tool list` names. No recorded case covers them, so the replay
-  passes (809 of 809) without them.
+- **What the Rust CLI lacks.** 27 of the 157 tools `tool list` names, on a file; the running app
+  answers them. Also `export` to video and Storybook (ADR-007) and an HTML or JSX export of a
+  boolean operation whose outline the file does not hold. `rust/app/tests/record.ts` records what
+  the TypeScript CLI prints for the rest, and `tests/recorded.rs` compares it.
 - **Known differences.** One text layer of the audit (`text-7.2`, at most 34 levels), the wording of
   a JSON error in a damaged `.pen`.
   The renderer's caches (`renderer/src/cache.rs`) have the web app's limits; only decoded images may take
@@ -338,9 +338,8 @@ with the fixes:
     can run on omp POWER-2 or a Sonnet subagent when agy has no quota.
   - The SSD dropped twice during the milestone; keep `git diff --binary HEAD` plus a tar of the
     untracked files in the scratchpad while a large tree is uncommitted.
-- **Parked.** `export html --fonts assets --assets external` (dom-css row 1.7); MCP
-  `set_text_range_style` is not in the 38-tool manifest (CLI cases only); the connector label
-  estimate is covered by a host unit test only; `check_responsive` and
+- **Parked.** MCP `set_text_range_style` is not in the 38-tool manifest (CLI cases only); the connector
+  label estimate is covered by a host unit test only; `check_responsive` and
   `replace_matching_properties` do not load tool fonts yet; adjusted-image filter values whose
   embedded raster drifts by 1 level are not recorded (ADR-058); Windows and Linux render
   calibration (MAP 3.1).

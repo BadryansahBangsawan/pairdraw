@@ -39,7 +39,7 @@ pub(crate) use design::{
     design_rules, refusal_message, warnings_message,
 };
 pub use design::{describe_design_memory, design_memory_check};
-pub use lint::{LintOptions, lint};
+pub use lint::{LINT_RULES, LintOptions, lint};
 pub use variables::TokenFields;
 
 /// What an undo step of this slice does.

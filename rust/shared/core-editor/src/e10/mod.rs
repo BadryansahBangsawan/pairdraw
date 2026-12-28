@@ -397,14 +397,19 @@ fn plain(json: &Json) -> JsValue {
     }
 }
 
-/// `toolRun`: `tool.loadFonts`, then `tool.execute` (`defineTool`).
+/// `toolRun` of a tool in the registry.
 fn run(script: &mut Script, g: &mut Graph, op: Op<'_>) -> R<String> {
     let has_api = with_editor(script, |e| Ok(e.e8.api.is_some())).unwrap_or(false);
     if !has_api {
         return Err(invalid("no figma api"));
     }
     let name = String::from_utf16_lossy(&text(op, "name")?.0);
-    let tool = find(&name)?;
+    run_tool(script, g, op, &find(&name)?)
+}
+
+/// `toolRun`: `tool.loadFonts`, then `tool.execute` (`defineTool`), for a tool the caller defines
+/// when it needs more than this crate has, such as the renderer.
+pub fn run_tool(script: &mut Script, g: &mut Graph, op: Op<'_>, tool: &table::Tool) -> R<String> {
     let args = field(op, "args").map_or_else(|| JsValue::Object(JsObject::new()), plain);
     let parsed = shape::parse_tool_args(tool.name, &tool.input, args)?;
     let fonts = with_editor(script, |e| {
@@ -423,9 +428,9 @@ fn run(script: &mut Script, g: &mut Graph, op: Op<'_>) -> R<String> {
         let body = |script: &mut Script, g: &mut Graph| -> R<V> {
             match field(op, "designMemory") {
                 Some(Json::Str(units)) if String::from_utf16_lossy(units) == "warn" => {
-                    guard::run(script, g, &tool, &parsed, guard::Mode::Warn)
+                    guard::run(script, g, tool, &parsed, guard::Mode::Warn)
                 }
-                Some(_) => guard::run(script, g, &tool, &parsed, guard::Mode::Refuse),
+                Some(_) => guard::run(script, g, tool, &parsed, guard::Mode::Refuse),
                 None => (tool.run)(&mut Host { script, g }, &parsed),
             }
         };

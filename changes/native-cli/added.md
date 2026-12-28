@@ -1,0 +1,4 @@
+- The native `pairdraw` command prints the text form of `analyze`, reports reader notes in `info`, and runs `design-memory`, `diff`, `lint --rule`, every check of `check`, and each command on the running app.
+- The native command imports HTML with Tailwind classes (`import --tailwind` and `--tailwindFile`).
+- The native command exports HTML with Tailwind as a standalone page, and with images and fonts as files beside the page.
+- `pairdraw tool call` and `shell` run 24 more tools on a file, among them the ones for comments, statuses, behaviours, design memory, free space, arranging and page analyses.

@@ -1,0 +1,53 @@
+{
+  "version": "2.8",
+  "children": [
+    {
+      "type": "text",
+      "id": "a",
+      "name": "Galada",
+      "x": 0,
+      "y": 0,
+      "content": "Aa",
+      "fill": "#000000",
+      "fontFamily": "Galada",
+      "fontWeight": "400",
+      "fontSize": 20
+    },
+    {
+      "type": "text",
+      "id": "b",
+      "name": "PT Sans",
+      "x": 0,
+      "y": 40,
+      "content": "Aa",
+      "fill": "#000000",
+      "fontFamily": "PT Sans",
+      "fontWeight": "700",
+      "fontSize": 20
+    },
+    {
+      "type": "text",
+      "id": "c",
+      "name": "PT Sans",
+      "x": 0,
+      "y": 80,
+      "content": "Aa",
+      "fill": "#000000",
+      "fontFamily": "PT Sans",
+      "fontWeight": "normal",
+      "fontSize": 20
+    },
+    {
+      "type": "text",
+      "id": "d",
+      "name": "PT Sans",
+      "x": 0,
+      "y": 120,
+      "content": "Aa",
+      "fill": "#000000",
+      "fontFamily": "PT Sans",
+      "fontWeight": "700",
+      "fontSize": 20
+    }
+  ]
+}

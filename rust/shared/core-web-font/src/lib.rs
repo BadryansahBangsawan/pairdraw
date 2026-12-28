@@ -25,7 +25,8 @@ pub use fetch::{
 };
 pub use provider::{
     Axis, AxisValue, DEFAULT_PROVIDER_SETTINGS, FaceMeta, FaceWeight, FontFace, FontProperties,
-    FontSource, ProviderId, ProviderSet, ResolveOptions, ResolveResult, WebFontProvider,
+    FontSource, ProviderId, ProviderSet, RemoteSource, ResolveOptions, ResolveResult,
+    WebFontProvider,
 };
 pub use providers::create_provider;
 pub use resolver::{

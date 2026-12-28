@@ -28,11 +28,47 @@ pub struct Doc {
     pub layout_gap: Option<String>,
     /// What `printReadWarnings` prints for the read, line by line.
     pub read_warnings: Vec<String>,
+    /// The page tools run on, once one was named or a tool switched to it (`figma.currentPage`).
+    pub current_page: Option<JsString>,
+    /// The layers the last tool left selected.
+    pub selection: Vec<JsString>,
 }
 
 /// Whether `path` is `folder` or below it.
 fn within(folder: &str, path: &str) -> bool {
     std::path::Path::new(path).starts_with(folder)
+}
+
+/// The files a `.pen` document names, confined as the TS host confines them (`headless.ts`):
+/// images to the document's own folder, libraries to the working directory when the document is
+/// in it and to its folder otherwise, reached through no link that leaves them.
+struct FilesBeside;
+
+/// The folder of `document` and the file `path` names from there, both without links.
+fn beside(document: &str, path: &str) -> Option<(String, String)> {
+    let folder = std::path::Path::new(document).parent()?;
+    let folder = fsx::realpath(&folder.to_string_lossy())?;
+    let target = std::path::Path::new(&folder).join(path);
+    let target = fsx::realpath(&target.to_string_lossy())?;
+    Some((folder, target))
+}
+
+impl core_editor::e9::PenFiles for FilesBeside {
+    fn asset(&mut self, document: &str, path: &str) -> Option<Vec<u8>> {
+        let (folder, target) = beside(document, path)?;
+        within(&folder, &target).then(|| fsx::read(&target).ok())?
+    }
+
+    fn import(&mut self, document: &str, path: &str) -> Option<(String, Vec<u8>)> {
+        let (folder, target) = beside(document, path)?;
+        let cwd = fsx::realpath(".").unwrap_or_default();
+        let root = if within(&cwd, &folder) { cwd } else { folder };
+        if !within(&root, &target) || !target.to_lowercase().ends_with(".pen") {
+            return None;
+        }
+        let bytes = fsx::read(&target).ok()?;
+        Some((target, bytes))
+    }
 }
 
 impl Doc {
@@ -41,8 +77,8 @@ impl Doc {
         // `ids.ts`: each process starts in a random session; the reader's own graph uses the
         // parity hook's fixed session instead, so new layers move to the process allocator.
         seed_pen_session();
-        let (mut session, info) =
-            core_editor::e9::open_session_with_info(bytes, Populate::FirstPage)?;
+        let (mut session, info, fonts) =
+            core_editor::e9::open_session_with_fonts(bytes, Populate::FirstPage)?;
         // `createImportedGraph` mints later layers from the process's `generateId` and the
         // headless graph feeds `e4::note_event` for the design-memory guard, as the MCP host's
         // graph does; the reader's graph has a journal-only sink and the fixed session.
@@ -87,6 +123,11 @@ impl Doc {
             info,
             false,
         );
+        // `registerReaderFonts`, before the text is measured.
+        let fonts = fonts.into_iter();
+        core_font_host::register_document_fonts(
+            fonts.map(|font| (font.family, font.style, font.data)),
+        )?;
         let mut doc = Doc {
             session: Some(session),
             tracker: Some(tracker),
@@ -94,6 +135,8 @@ impl Doc {
             layout: core_editor::layout::State::default(),
             layout_gap: None,
             read_warnings: Vec::new(),
+            current_page: None,
+            selection: Vec::new(),
         };
         doc.layout(None)?;
         Ok(doc)
@@ -195,18 +238,13 @@ impl Doc {
         events
     }
 
-    /// Reader diagnostics of the `.fig` session.
-    pub fn has_diagnostics(&self) -> bool {
-        self.session
-            .as_ref()
-            .is_some_and(|s| !s.diagnostics().is_empty())
+    /// What the `.fig` reader could not use so far; no other reader reports any.
+    pub fn diagnostics(&self) -> &[serde_json::Value] {
+        self.session.as_ref().map_or(&[], Session::diagnostics)
     }
 
-    /// The `.pen` reader of `readDocument`, then `computeAllLayouts`, with the CLI host's file
-    /// access (`documentAssetReader`, `documentImportOpener`) for files that do not exist: every
-    /// image and import the read asks for is missing. A read that names a file that does exist,
-    /// which the TS host would read, is declined (`Ok(Err(why))`), as is a read that fails.
-    /// `shown` is the path as the user gave it, for the read warnings.
+    /// The `.pen` reader of `readDocument`, then `computeAllLayouts`. A read that fails is
+    /// `Ok(Err(why))`. `shown` is the path as the user gave it, for the read warnings.
     pub fn open_pen(name: &str, text: &str, shown: &str) -> Result<Result<Doc, String>, String> {
         // `loadDocument` measures a format that lays out as it is read (`headless.ts`
         // `measureTextHeadlessly`): the bundled faces' paragraphs size its text from the read on.
@@ -216,47 +254,11 @@ impl Doc {
         // `measureTextNode` fires the un-awaited per-node `demandFace` calls.
         let _pen_read = core_font_host::begin_pen_read_demands();
         let mut graph = core_editor::e9::fresh_pen_graph()?;
-        // The host reads the images and libraries the document names, confined the way the TS
-        // host confines them: its own folder, or the working directory when the document is in
-        // it, reached through no link that leaves it.
-        let folder = fsx::realpath(
-            &std::path::Path::new(name)
-                .parent()
-                .map(|parent| parent.to_string_lossy().into_owned())
-                .unwrap_or_default(),
-        )
-        .unwrap_or_default();
-        let cwd = fsx::realpath(".").unwrap_or_default();
-        let root = if within(&cwd, &folder) {
-            cwd
-        } else {
-            folder.clone()
-        };
-        let resolve = |path: &str| -> Option<String> {
-            let joined = std::path::Path::new(&folder).join(path);
-            fsx::realpath(&joined.to_string_lossy())
-        };
-        let mut read_asset = |path: &str| -> Option<Vec<u8>> {
-            let target = resolve(path)?;
-            if !within(&folder, &target) {
-                return None;
-            }
-            fsx::read(&target).ok()
-        };
-        let mut open_import = |path: &str| -> Option<(String, Vec<u8>)> {
-            let target = resolve(path)?;
-            if !within(&root, &target) || !target.to_lowercase().ends_with(".pen") {
-                return None;
-            }
-            let bytes = fsx::read(&target).ok()?;
-            Some((target, bytes))
-        };
-        let read = match core_editor::e9::read_pen_document(
+        let read = match core_editor::e9::read_pen_document_with(
             &mut graph,
             Some(name.to_owned()),
             text,
-            &mut read_asset,
-            &mut open_import,
+            &mut FilesBeside,
         ) {
             Ok(warnings) => js_value::to_marker_json(&js_value::JsValue::Array(warnings)),
             Err(error) => return Ok(Err(error)),
@@ -310,6 +312,8 @@ impl Doc {
             // geometry is the app's.
             layout_gap: None,
             read_warnings: warnings,
+            current_page: None,
+            selection: Vec::new(),
         };
         doc.layout(None)?;
         Ok(Ok(doc))
@@ -423,7 +427,16 @@ impl Doc {
             layout: core_editor::layout::State::default(),
             layout_gap: None,
             read_warnings: Vec::new(),
+            current_page: None,
+            selection: Vec::new(),
         }
+    }
+
+    /// The first page with this name.
+    pub fn page_named(&self, page: &str) -> Option<JsString> {
+        let pages = self.pages();
+        let found = pages.iter().find(|found| name(found) == page)?;
+        found.id.value().cloned()
     }
 
     /// `graph.getPages()`.

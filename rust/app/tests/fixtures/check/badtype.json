@@ -1,0 +1,6 @@
+{
+  "checks": {
+    "tokens": "yes"
+  },
+  "failOn": "info"
+}

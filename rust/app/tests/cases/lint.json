@@ -1,0 +1,10 @@
+[
+  {"args": ["lint", "x", "--list-rules"]},
+  {"args": ["lint", "../parity/fixtures/gold-preview.fig", "--rule", "no-default-names"]},
+  {"args": ["lint", "../parity/fixtures/gold-preview.fig", "--rule", "no-default-names", "--json"]},
+  {"args": ["lint", "../parity/fixtures/gold-preview.fig", "--rule", "pixel-perfect", "--rule", "no-groups"]},
+  {"args": ["lint", "../parity/fixtures/gold-preview.fig", "--rule", "no-such-rule"]},
+  {"args": ["lint", "../parity/fixtures/pencil-memory.fig", "--rule", "design-memory-radius"]},
+  {"args": ["lint", "../parity/fixtures/gold-preview.fig", "--rule", "no-hardcoded-colors", "--preset", "strict"]},
+  {"args": ["lint", "../parity/fixtures/gold-preview.fig", "--preset", "nope"]}
+]

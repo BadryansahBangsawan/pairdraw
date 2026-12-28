@@ -604,6 +604,27 @@ pub fn process_host() -> Result<Rc<std::cell::RefCell<FontHost>>, String> {
     sync_thread_host()
 }
 
+/// The most a document font file may hold (`MAX_DOCUMENT_FONT_BYTES`).
+const MAX_DOCUMENT_FONT_BYTES: usize = 64 * 1024 * 1024;
+
+/// `registerReaderFonts` (`kiwi/fig/session/reader.ts`): the fonts an archive carries (family,
+/// style and file), so its text is measured and drawn in them.
+pub fn register_document_fonts(
+    fonts: impl IntoIterator<Item = (String, String, Vec<u8>)>,
+) -> Result<(), String> {
+    for (family, style, data) in fonts {
+        if data.is_empty() || data.len() > MAX_DOCUMENT_FONT_BYTES {
+            continue;
+        }
+        core_web_font::sfnt_font(data.clone())
+            .map_err(|_| "Failed to decompress the font data.".to_owned())?;
+        process_host()?
+            .borrow_mut()
+            .register_font_file(&family, &style, &data)?;
+    }
+    Ok(())
+}
+
 static PROCESS_RESET_HOOK: std::sync::OnceLock<Box<dyn Fn() + Send + Sync>> =
     std::sync::OnceLock::new();
 

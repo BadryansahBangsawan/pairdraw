@@ -264,7 +264,7 @@ fn leaf(value: &JsValue) -> Value {
 struct Marker(Value);
 
 impl Build for Marker {
-    type Fields = Map<String, Value>;
+    type Fields = Vec<(String, Value)>;
 
     fn leaf(value: JsValue) -> Self {
         Marker(leaf(&value))
@@ -280,39 +280,33 @@ impl Build for Marker {
         ))
     }
 
-    /// As on a plain object: integer keys stand first, ascending, a key set again keeps its
-    /// place, and `__proto__` adds no property.
-    fn assign(fields: &mut Map<String, Value>, key: &str, Marker(value): Self) {
-        if key == "__proto__" {
-            return;
-        }
-        if let Some(slot) = fields.get_mut(key) {
-            *slot = value;
-            return;
-        }
-        let index = |key: &str| {
-            key.starts_with(|c: char| c.is_ascii_digit())
-                .then(|| key.parse::<u32>().ok())
-                .flatten()
-                .filter(|index| *index != u32::MAX && index.to_string() == key)
-        };
-        match index(key) {
-            Some(new) => {
-                let at = fields
-                    .keys()
-                    .position(|other| index(other).is_none_or(|other| other > new))
-                    .unwrap_or(fields.len());
-                fields.shift_insert(at, key.to_owned(), value);
-            }
-            None => {
-                fields.insert(key.to_owned(), value);
-            }
-        }
+    fn assign(fields: &mut Self::Fields, key: &str, Marker(value): Self) {
+        fields.push((key.to_owned(), value));
     }
 
-    fn object(fields: Map<String, Value>, _: Option<(usize, usize)>) -> Self {
-        Marker(Value::Object(fields))
+    /// As on a plain object: integer keys stand first, ascending, a key set again keeps its
+    /// place, and `__proto__` adds no property. The map gets the size of its fields: a file has
+    /// millions of maps of two fields, and one that grows takes four.
+    fn object(mut fields: Self::Fields, _: Option<(usize, usize)>) -> Self {
+        if fields.iter().any(|(key, _)| array_index(key).is_some()) {
+            fields.sort_by_key(|(key, _)| array_index(key).unwrap_or(u32::MAX));
+        }
+        let mut object = Map::with_capacity(fields.len());
+        for (key, value) in fields {
+            if key != "__proto__" {
+                object.insert(key, value);
+            }
+        }
+        Marker(Value::Object(object))
     }
+}
+
+/// The array index a property key spells; no key spells `u32::MAX`.
+fn array_index(key: &str) -> Option<u32> {
+    key.starts_with(|c: char| c.is_ascii_digit())
+        .then(|| key.parse::<u32>().ok())
+        .flatten()
+        .filter(|index| *index != u32::MAX && index.to_string() == key)
 }
 
 /// `deduplicateNodeChangePluginData` of one record.
@@ -412,6 +406,27 @@ mod tests {
             let text = js_value::to_marker_json(&decoded.to_js());
             let read: Value = serde_json::from_str(&text).expect("marker JSON");
             assert_eq!(marker_value(&decoded), read, "{text}");
+        }
+    }
+
+    /// An object read straight into marker JSON is the one that [`Decoded`] holds.
+    #[test]
+    fn an_object_has_its_keys_in_the_order_of_a_plain_object() {
+        fn object<B: Build>(keys: &[&str]) -> B {
+            let mut fields = B::Fields::default();
+            for (at, key) in keys.iter().enumerate() {
+                B::assign(&mut fields, key, B::text(&at.to_string()));
+            }
+            B::object(fields, None)
+        }
+        for keys in [
+            &["sessionID", "localID"][..],
+            &["b", "10", "a", "9", "b", "01", "4294967295", "9"],
+            &["a", "__proto__", "4294967294", "0"],
+        ] {
+            let Marker(read) = object(keys);
+            let decoded: Decoded = object(keys);
+            assert_eq!(read.to_string(), marker_value(&decoded).to_string());
         }
     }
 

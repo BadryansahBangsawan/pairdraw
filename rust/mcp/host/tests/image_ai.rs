@@ -1,8 +1,8 @@
 use std::collections::{BTreeSet, HashMap, VecDeque};
 use std::fs;
 use std::path::{Path, PathBuf};
-use std::sync::{Arc, Mutex};
-use std::time::{Duration, Instant};
+use std::sync::{Arc, Condvar, Mutex};
+use std::time::Duration;
 
 use base64::Engine as _;
 use desktop_media::credentials::MemoryCredentialBackend;
@@ -617,7 +617,7 @@ async fn image_ai_success_records_an_undo_step() {
     );
 }
 
-const SLEEPY_PEXELS_SEARCH: &str = r#"{"photos":[{"id":101,"width":1200,"height":800,"url":"https://www.pexels.com/photo/101/","photographer":"Ada Peaks","photographer_url":"https://www.pexels.com/@ada","src":{"original":"https://images.pexels.test/101-original.png","large2x":"https://images.pexels.test/101-large2x.png","large":"https://images.pexels.test/101-large.png","medium":"https://images.pexels.test/101-medium.png","small":"https://images.pexels.test/101-small.png"}}]}"#;
+const PEXELS_SEARCH: &str = r#"{"photos":[{"id":101,"width":1200,"height":800,"url":"https://www.pexels.com/photo/101/","photographer":"Ada Peaks","photographer_url":"https://www.pexels.com/@ada","src":{"original":"https://images.pexels.test/101-original.png","large2x":"https://images.pexels.test/101-large2x.png","large":"https://images.pexels.test/101-large.png","medium":"https://images.pexels.test/101-medium.png","small":"https://images.pexels.test/101-small.png"}}]}"#;
 
 struct MemoryBody(Vec<u8>);
 
@@ -627,25 +627,45 @@ impl ResponseBody for MemoryBody {
     }
 }
 
-struct SleepyHttpSource {
-    delay: Duration,
+/// A server that answers nobody before three requests wait at once.
+#[derive(Default)]
+struct ThreeAtOnce {
+    asked: Mutex<usize>,
+    changed: Condvar,
 }
 
-struct SleepyHttpClient {
-    delay: Duration,
-}
-
-impl HttpClientSource for SleepyHttpSource {
-    fn client(&self) -> Box<dyn HttpClient + Send> {
-        Box::new(SleepyHttpClient { delay: self.delay })
+impl ThreeAtOnce {
+    fn wait(&self) -> Result<(), HttpError> {
+        let mut asked = self.asked.lock().expect("no other request panicked");
+        let wanted = (*asked / 3 + 1) * 3;
+        *asked += 1;
+        self.changed.notify_all();
+        // One after the other never gets past the first, however fast the computer is.
+        let waited = self
+            .changed
+            .wait_timeout_while(asked, Duration::from_secs(30), |asked| *asked < wanted)
+            .expect("no other request panicked")
+            .1;
+        if waited.timed_out() {
+            return Err(HttpError::Network("no three requests at once".to_owned()));
+        }
+        Ok(())
     }
 }
 
-impl HttpClient for SleepyHttpClient {
+struct MeetingHttp(Arc<ThreeAtOnce>);
+
+impl HttpClientSource for MeetingHttp {
+    fn client(&self) -> Box<dyn HttpClient + Send> {
+        Box::new(Self(Arc::clone(&self.0)))
+    }
+}
+
+impl HttpClient for MeetingHttp {
     fn fetch(&mut self, request: &HttpRequest) -> Result<RawResponse, HttpError> {
-        std::thread::sleep(self.delay);
+        self.0.wait()?;
         let (content_type, bytes) = if request.url.starts_with("https://api.pexels.com/v1/search") {
-            ("application/json", SLEEPY_PEXELS_SEARCH.as_bytes().to_vec())
+            ("application/json", PEXELS_SEARCH.as_bytes().to_vec())
         } else {
             (
                 "image/png",
@@ -664,8 +684,7 @@ impl HttpClient for SleepyHttpClient {
     }
 }
 
-/// Three photos each search then download. Sequential execution (before concurrency) took
-/// 1282 ms (6 x 200 ms); overlapping the three flows costs two 200 ms waves.
+/// Three photos each search, then download: the three searches go out together, and so do the downloads.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn stock_photo_runs_three_photo_requests_concurrently() {
     pairdraw_mcp_host::configure_recorded_web_fonts(
@@ -674,11 +693,10 @@ async fn stock_photo_runs_three_photo_requests_concurrently() {
     .expect("the font recording loads");
     let mut stock_photo = StockPhotoClient::new();
     stock_photo.set_pexels_api_key(Some("pk-test"));
+    let server = Arc::new(ThreeAtOnce::default());
     let app = ReplayImageAi {
         runtime: ImageAiRuntime {
-            http: Box::new(SleepyHttpSource {
-                delay: Duration::from_millis(200),
-            }),
+            http: Box::new(MeetingHttp(Arc::clone(&server))),
             credentials: Box::new(MemoryCredentialBackend::new()),
             image_ai_preferences: ImageAiPreferences::default(),
             vectorize_preferences: VectorizePreferences::default(),
@@ -705,7 +723,6 @@ async fn stock_photo_runs_three_photo_requests_concurrently() {
         { "id": "0:4", "query": "valley" },
         { "id": "0:4", "query": "ocean" }
     ]);
-    let started = Instant::now();
     let (tx, rx) = tokio::sync::oneshot::channel();
     host.dispatch(
         ToolCallRequest {
@@ -719,7 +736,6 @@ async fn stock_photo_runs_three_photo_requests_concurrently() {
         tx,
     );
     let reply = rx.await.expect("reply");
-    let elapsed = started.elapsed();
     assert!(reply.ok, "{:?}", reply.error);
     let result = reply.result.expect("result");
     let results = result["results"].as_array().expect("results");
@@ -729,13 +745,5 @@ async fn stock_photo_runs_three_photo_requests_concurrently() {
         assert_eq!(item["photo"]["sourceId"], "101");
         assert_eq!(item["photo"]["provider"], "pexels");
     }
-    println!(
-        "MEASURE stock_photo three requests elapsed_ms={}",
-        elapsed.as_millis()
-    );
-    assert!(
-        elapsed < Duration::from_millis(900),
-        "three stock requests took {} ms; sequential cost is ~1200 ms",
-        elapsed.as_millis()
-    );
+    assert_eq!(*server.asked.lock().expect("the lock"), 6);
 }

@@ -6,13 +6,14 @@ use std::cell::RefCell;
 use std::collections::HashMap;
 
 use crate::shell::language::{fill as fill_slots, tr};
-use slint::{ComponentHandle as _, ModelRc, SharedString, VecModel};
+use slint::{ComponentHandle as _, SharedString};
 use ui_commands::{NudgeEvent, NudgePreferences, NudgeState, nudge_for_key};
 
 use super::Shell;
 use super::canvas_input::cursor;
 use super::canvas_input::keys::list_step;
 use super::layer_icons::shape_kind_icon;
+use super::panels::sync_rows;
 use crate::{FlyoutRow, Modifiers, PointerKind, ToolButtonData};
 
 /// The tools the canvas input runs.
@@ -336,7 +337,7 @@ impl Shell {
         let frame = window.global::<crate::Frame>();
         frame.set_left_keys(keys("view-layers-panel", "⌥1").into());
         frame.set_right_keys(keys("view-properties-panel", "⌥2").into());
-        window.set_tools(ModelRc::new(VecModel::from(tools)));
+        sync_rows(window.get_tools(), tools, |m| window.set_tools(m));
         window.set_toolbar_label(tr("settings", "toolbar", "Toolbar").into());
         self.refresh_canvas_cursor(&window);
         self.refresh_loupe();
@@ -375,7 +376,9 @@ impl Shell {
                         .collect()
                 })
                 .unwrap_or_default();
-            window.set_flyout_rows(ModelRc::new(VecModel::from(rows)));
+            sync_rows(window.get_flyout_rows(), rows, |m| {
+                window.set_flyout_rows(m)
+            });
         }
         window.set_flyout_open(self.flyout_group.is_some());
         self.follow_empty();

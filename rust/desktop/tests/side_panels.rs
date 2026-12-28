@@ -6,8 +6,8 @@ use std::time::{Duration, Instant};
 use i_slint_backend_testing::{AccessibleRole, ElementHandle, mock_elapsed_time};
 use pairdraw_desktop::storage::LocalStorage;
 use pairdraw_desktop::{
-    ExportState, ExportUi, Frame, MainWindow, Modifiers, Num, Panels, PointerKind, Props, Proto,
-    SH, SelectionBarUi, U4, U9, headless_app, headless_shell, headless_window,
+    ExportState, ExportUi, Frame, MainWindow, MenuModel, Modifiers, Num, Panels, PointerKind,
+    Props, Proto, SH, SelectionBarUi, U4, U9, headless_app, headless_shell, headless_window,
     open_headless_session,
 };
 use scene_graph::types::{JsString, decode_node_patch};
@@ -204,6 +204,16 @@ fn a_drag_leaves_the_rows_of_the_layers() {
     let (moved, still) = (row(0), row(1));
     assert_eq!([&*moved.name, &*still.name], ["Box", "Card"]);
     let seq = panels.get_layers_seq();
+    let menu = window.global::<MenuModel>();
+    // Another list of the same rows builds what shows them anew.
+    let lists = || {
+        (
+            (menu.get_titles(), menu.get_shortcuts()),
+            (menu.get_enabled(), menu.get_typed_keys()),
+            (menu.get_recent_files(), window.get_tools()),
+        )
+    };
+    let listed = lists();
 
     let x = panels.get_x();
     pointer(PointerKind::Down, corner(470.0, 300.0));
@@ -217,6 +227,7 @@ fn a_drag_leaves_the_rows_of_the_layers() {
     assert_eq!(panels.get_layers_seq(), seq, "the rows were listed again");
     assert!(row(0) == moved && row(1) == still);
     pointer(PointerKind::Up, corner(515.0, 300.0));
+    assert!(lists() == listed, "the menu and the tools got new lists");
 
     let (seq, place) = (panels.get_layers_seq(), boxes("Selection").len());
     assert_eq!(place, 1);

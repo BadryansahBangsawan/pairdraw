@@ -1,8 +1,8 @@
 
 // Reading an image texel by texel, for a driver that draws on the processor
-// and looks a sampler up anew at every pixel (see `reads_texels`). `how` is
-// what the image's sampler would do: 1 and 2 repeat across and down, 4 takes
-// the nearest texel, 8 goes between the levels.
+// (see `draws_on_the_processor`). `how` is what the image's sampler would do:
+// 1 and 2 repeat across and down, 4 takes the nearest texel, 8 goes between
+// the levels.
 fn texelAt(image: texture_2d<f32>, at: vec2<f32>, size: vec2<f32>, how: u32, level: i32) -> vec4<f32> {
     var texel = at;
     if ((how & 1u) != 0u) { texel.x -= size.x * floor(texel.x / size.x); }

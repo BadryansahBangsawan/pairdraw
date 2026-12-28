@@ -182,7 +182,7 @@ fn main() {
     let mut pictures = Vec::new();
     for texels in [false, true] {
         let mut drawn: Vec<(String, Vec<u8>)> = Vec::new();
-        let renderer = WGPURenderer::with_texel_reads(device.clone(), queue.clone(), texels);
+        let renderer = WGPURenderer::with_shader_per_kind(device.clone(), queue.clone(), texels);
         let mut canvas = Canvas::new(renderer).expect("a canvas");
         canvas.set_size(W, H, 1.0);
         let (w, h) = (W as f32, H as f32);

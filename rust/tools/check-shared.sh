@@ -20,7 +20,7 @@ for crate in "$@"; do
       cargo clippy $profile --all-targets -q -- -D warnings &&
       cargo clippy $profile --lib -q -- -D warnings -D clippy::unwrap_used -D clippy::expect_used \
         -D clippy::panic -D clippy::todo -D clippy::unimplemented &&
-      cargo test $profile -q >/dev/null); then
+      { said=$(cargo test $profile -q) || { echo "$said"; false; }; }); then
     echo "pass  $name"
   else
     echo "FAIL  $name"

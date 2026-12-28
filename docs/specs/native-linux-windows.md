@@ -532,6 +532,33 @@ The web app was not measured there.
 
 The worst start is the first one on a fresh machine.
 
+The time between pictures, with the wheel turning every 8 ms. On the left the package of `7ae45145` from the same run: a
+change was shown with one picture instead of two, and the clock Slint draws to on a Mac stopped after each and missed a
+refresh. On the right that of `12551f12`, where it keeps running while changes follow one another
+([run 52348219528](https://github.com/badryansahbangsawan/pairdraw/actions/runs/52348219528)). Median of five; 100 layers on the right of four, since GitHub's screen recorder
+saw nothing in the first round, as in an earlier run.
+
+| p50 / p95 / longest, ms | `7ae45145`    | `12551f12`    |
+| ----------------------- | ------------- | ------------- |
+| 100 layers, pan         | 18 / 39 / 50  | 17 / 24 / 46  |
+| 100 layers, zoom        | 18 / 37 / 60  | 17 / 22 / 84  |
+| 100 layers, drag        | 18 / 37 / 74  | 17 / 22 / 71  |
+| 100 layers, resize      | 18 / 37 / 52  | 17 / 22 / 45  |
+| 100 layers, typing      | 29 / 43 / 82  | 22 / 35 / 74  |
+| 1,000 layers, pan       | 18 / 37 / 57  | 17 / 22 / 59  |
+| 1,000 layers, zoom      | 18 / 36 / 52  | 17 / 22 / 51  |
+| 1,000 layers, drag      | 18 / 36 / 73  | 17 / 22 / 79  |
+| 1,000 layers, resize    | 18 / 38 / 96  | 17 / 22 / 101 |
+| 1,000 layers, typing    | 29 / 40 / 116 | 29 / 40 / 104 |
+| 10,000 layers, pan      | 33 / 42 / 72  | 18 / 48 / 103 |
+| 10,000 layers, zoom     | 34 / 52 / 78  | 32 / 67 / 87  |
+| 10,000 layers, drag     | 18 / 36 / 50  | 17 / 35 / 70  |
+| 10,000 layers, resize   | 17 / 36 / 534 | 17 / 34 / 552 |
+| 10,000 layers, typing   | 35 / 51 / 469 | 34 / 51 / 632 |
+
+That is 57 to 58 pictures a second for dragging among 100 and 1,000 layers (43 to 44 on the left), and 39 for panning and
+31 for zooming in 10,000.
+
 ### Found and repaired
 
 One commit each, most with a test that failed before. The code is shared, so macOS gets them too unless a system is named.

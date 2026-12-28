@@ -73,6 +73,9 @@ There is no deadline. The owner wants everything finished and stable first.
       **Proof:** 7,039 MB at its peak (one run); the first layer as PDF in 5.5 s (median of five) on GitHub's Linux
       ([52156452085](https://github.com/badryansahbangsawan/pairdraw/actions/runs/52156452085)).
 - [ ] Opening, peak memory, pan and zoom are no slower and no bigger than in the web-based app 0.22.5 on the same runner.
+      **On Linux, the only system where both were measured:** every file opens faster. Not reached: the peak of
+      `nuxtui.fig` (5,482 MB, web 4,819), an idle window (402 MB, web 337), panning and zooming in 10,000 layers without a
+      graphics card (45 and 55 ms, web 33 and 17), see "The owner decides".
 - [ ] The comparisons with the web app stay exact, above all `core-editor-e9-rs` and `fig-patch-rs`.
 
 Known from reading: every record is decoded whole at the start and copied up to four times (`Reader::open`, `whole`,
@@ -191,7 +194,10 @@ Some may be closed on `native/linux-windows` already; check before you start.
       [52258809536](https://github.com/badryansahbangsawan/pairdraw/actions/runs/52258809536). Only the known differences of the MCP transcripts differ, in every turn the same: six pictures
       of `circle-text.fig` on Linux and Windows, `rand_5` and `rand_10` on macOS. A push whose message has the line
       `Five turns` does it again.
-- [ ] The numbers of `native-linux-windows.md` measured again at the end, also on macOS.
+- [x] The numbers of `native-linux-windows.md` measured again at the end, also on macOS.
+      **Proof:** files on Linux and Windows [52297278790](https://github.com/badryansahbangsawan/pairdraw/actions/runs/52297278790), their pictures [52303192691](https://github.com/badryansahbangsawan/pairdraw/actions/runs/52303192691);
+      files on macOS [52320398772](https://github.com/badryansahbangsawan/pairdraw/actions/runs/52320398772), its pictures [52348219528](https://github.com/badryansahbangsawan/pairdraw/actions/runs/52348219528). A Windows computer with a
+      graphics card was never measured.
 
 ### 8. Release
 

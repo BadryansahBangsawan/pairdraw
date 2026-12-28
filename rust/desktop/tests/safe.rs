@@ -897,7 +897,10 @@ fn a_damaged_copy_does_not_hide_the_others() {
     let ids: Vec<String> = store.list_all().into_iter().map(|copy| copy.id).collect();
     assert_eq!(ids, ["good"]);
 
-    let mut drafts = FileDraftStore::new(desktop_services::WriteRoots::for_home(&dir));
+    let mut drafts = FileDraftStore::new(desktop_services::WriteRoots {
+        data: dir.join("data"),
+        ..desktop_services::WriteRoots::for_home(&dir)
+    });
     drafts
         .write(DraftWriteInput {
             id: "good".to_owned(),

@@ -740,7 +740,11 @@ mod tests {
                 std::env::temp_dir().join(format!("pairdraw-drafts-{}-{id}", std::process::id()));
             let _ = fs::remove_dir_all(&path);
             fs::create_dir_all(&path).unwrap();
-            let roots = WriteRoots::for_home(&path);
+            // Windows and Linux may name one folder for the whole system, which the tests would share.
+            let roots = WriteRoots {
+                data: path.join("data"),
+                ..WriteRoots::for_home(&path)
+            };
             Self(path, roots)
         }
     }

@@ -17,7 +17,7 @@ pub enum Value {
     Object(Vec<(String, Value)>),
     /// A `Blob`, an `ArrayBuffer` or the bytes a typed array shows.
     Bytes(Bytes),
-    /// A `Map`, in the order its entries were added.
+    /// A `Map`, in the order the page set its entries.
     Map(Vec<(Value, Value)>),
 }
 

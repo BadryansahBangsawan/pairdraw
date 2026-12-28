@@ -1,0 +1,4 @@
+# LevelDB files, some of which look like text.
+closed/** -text
+killed/** -text
+undone/** -text

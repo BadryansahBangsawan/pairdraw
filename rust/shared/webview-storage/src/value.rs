@@ -17,6 +17,8 @@ pub enum Value {
     Object(Vec<(String, Value)>),
     /// A `Blob`, an `ArrayBuffer` or the bytes a typed array shows.
     Bytes(Bytes),
+    /// A `Map`, in the order the page set its entries.
+    Map(Vec<(Value, Value)>),
 }
 
 /// The bytes of a binary value. A `Blob` is a file of its own, so a large document is not in memory

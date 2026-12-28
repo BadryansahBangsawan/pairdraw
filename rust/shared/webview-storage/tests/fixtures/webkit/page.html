@@ -1,0 +1,101 @@
+<!doctype html><meta charset=utf-8><title>start</title><script>
+// Stores what Pairdraw 0.22.5 stores, in the shapes it stores it, then says so in the title.
+const pattern = (n, seed) => Uint8Array.from({ length: n }, (_, i) => (i * 31 + (i >> 8) * 7 + seed) & 255)
+const big = Number(new URLSearchParams(location.search).get('big') || 6000)
+const open = (name, version, upgrade) => new Promise((ok, no) => {
+  const r = indexedDB.open(name, version)
+  r.onupgradeneeded = () => upgrade(r.result)
+  r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error)
+})
+const run = (db, stores, work) => new Promise((ok, no) => {
+  const t = db.transaction(stores, 'readwrite')
+  t.oncomplete = ok; t.onabort = () => no(t.error)
+  work((name) => t.objectStore(name))
+})
+async function store() {
+  localStorage.setItem('pairdraw:theme', 'dark')
+  localStorage.setItem('empty', '')
+  localStorage.setItem('gone', 'x'); localStorage.removeItem('gone')
+  localStorage.setItem('rewritten', 'one'); localStorage.setItem('rewritten', 'two')
+  localStorage.setItem('recent', JSON.stringify([{ path: '/home/ö/デザイン 🎨.fig', at: 1 }]))
+  localStorage.setItem('ключ 🗝', 'значение')
+  localStorage.setItem('large', 'é'.repeat(9000))
+
+  const canvas = await open('pairdraw-cloud-local', 1, (d) => {
+    d.createObjectStore('meta', { keyPath: 'id' }); d.createObjectStore('fig'); d.createObjectStore('thumb')
+  })
+  const meta = (id, more) => ({
+    id, providerId: 'local', name: 'Draft', updatedAt: '2026-12-01T10:20:30.456Z', revision: 1,
+    syncStatus: 'pending', lastSyncedAt: null, lastSyncError: null, tombstoned: false, hasFig: true,
+    hasThumb: false, ...more
+  })
+  for (let round = 1; round <= 3; round++)
+    await run(canvas, ['meta', 'fig', 'thumb'], (s) => {
+      s('meta').put(meta('blob', { name: 'Название — 設計 🎨', revision: round, figSize: big, hasThumb: true,
+        remoteRevision: undefined, conflictRevision: null, profileId: undefined }))
+      s('fig').put(new Blob([pattern(big, round)]), 'blob')
+      s('thumb').put(new Blob([pattern(700, round)], { type: 'image/png' }), 'blob')
+    })
+  const whole = pattern(40000, 9)
+  await run(canvas, ['meta', 'fig'], (s) => {
+    s('meta').put(meta('view', { revision: 4294967296, figSize: 25000 }))
+    s('fig').put(whole.subarray(5000, 30000), 'view')
+    s('meta').put(meta('buffer', { revision: -7, lastOpenedAt: '2026-12-02T00:00:00.000Z' }))
+    s('fig').put(pattern(300, 3).buffer, 'buffer')
+    s('meta').put(meta('empty'))
+    s('fig').put(new Blob([]), 'empty')
+    s('meta').put(meta('deleted')); s('fig').put(new Blob([pattern(500, 1)]), 'deleted')
+  })
+  await run(canvas, ['meta', 'fig'], (s) => { s('meta').delete('deleted'); s('fig').delete('deleted') })
+
+  const recovery = await open('pairdraw-recovery', 2, (d) => {
+    d.createObjectStore('meta', { keyPath: 'id' }); d.createObjectStore('fig')
+  })
+  await run(recovery, ['meta', 'fig'], (s) => {
+    s('meta').put({ id: 'r1', documentName: 'Untitled', updatedAt: '2026-12-03T01:02:03.004Z', byteLength: 1200,
+      formatVersion: 1, source: { handleName: null, path: '/tmp/a é.fig', file: { size: 12, lastModified: 1733000000123.5 } } })
+    s('fig').put(new Blob([pattern(1200, 5)]), 'r1')
+  })
+
+  const shared = { a: 1 }, loop = { name: 'loop' }; loop.self = loop
+  const shapes = await open('shapes', 1, (d) => { d.createObjectStore('any'); d.createObjectStore('counted', { autoIncrement: true }); d.createObjectStore('none') })
+  const names = {}; for (let i = 0; i < 300; i++) names['member' + i] = 'member' + (299 - i)
+  await run(shapes, ['any', 'counted'], (s) => {
+    const any = s('any')
+    any.put(undefined, 'undefined'); any.put(null, 'null'); any.put(true, 'true'); any.put(false, 'false')
+    any.put(0, 'zero'); any.put(-0, 'minus zero'); any.put(1, 'one'); any.put(-5, 'int'); any.put(0.1, 'double')
+    any.put(NaN, 'nan'); any.put('', 'empty string'); any.put('plain', 'latin'); any.put('é🎨\ud800', 'wide')
+    any.put(new Date(1733000000123), 'date'); any.put([1, 'two', [3], {}], 'array')
+    any.put([, 'hole', ,], 'sparse'); any.put({ one: shared, two: shared, three: [shared] }, 'shared')
+    any.put(names, 'many strings'); any.put(loop, 'loop'); any.put(new Map([[1, 2]]), 'map')
+    any.put(new Number(4), 'boxed'); any.put(new Uint16Array([1, 2, 65535]).subarray(1), 'words')
+    any.put({ first: whole.subarray(0, 4), second: whole.subarray(4, 8) }, 'one buffer')
+    any.put(new File([pattern(50, 2)], 'n é.bin', { lastModified: 5 }), 'file')
+    any.put({ old: new Blob([pattern(10, 1)]), more: [new Blob([pattern(20, 2)])] }, 'two blobs')
+    any.put(new Blob([new Uint8Array(64)]).slice(3, 9), 'slice')
+    any.put('number', 3.5); any.put('date', new Date(1000)); any.put('array', ['a', 1, [new Date(2)]])
+    any.put('binary', new Uint8Array([1, 2, 3]))
+    s('counted').add('first'); s('counted').add('second')
+  })
+  const fill = { type: 'SOLID', color: { r: 0.5, g: 0, b: 1, a: 1 } }
+  const overrides = new Map([
+    ['1:2', new Map([['text', 'Überschrift'], ['fills', [fill]]])],
+    ['1:3', new Map([['fills', [fill]], ['again', fill]])],
+    ['1:4', new Map()]
+  ])
+  const libraries = await open('pairdraw-libraries', 1, (d) => {
+    d.createObjectStore('revisions', { keyPath: ['libraryId', 'revisionId'] }).createIndex('by-library', 'libraryId')
+    d.createObjectStore('latest')
+  })
+  await run(libraries, ['revisions', 'latest'], (s) => {
+    s('revisions').put({ libraryId: 'l1', revisionId: 'v2', revision: {
+      layers: [{ id: '1:1', overrides, vectors: { blob: whole.subarray(10, 20), copy: whole.subarray(10, 20) } }, { id: '1:5', overrides }],
+      images: new Map([['a', new Uint8Array([1, 2])], ['b', new Uint8Array(0)]]),
+      modes: new Set(['light', 'dark', fill]), keyed: new Map([[1, 'n'], [fill, fill]]) } })
+    s('latest').put('v2', 'l1')
+  })
+  const nested = await open('Datenbank "ü"/1', 1, (d) => { const o = d.createObjectStore('revisions', { keyPath: ['l', 'r'] }); o.createIndex('by', 'l') })
+  await run(nested, ['revisions'], (s) => s('revisions').put({ l: 'x', r: 'y', n: 1 }))
+}
+store().then(() => { document.title = 'stored' }, (e) => { document.title = 'failed ' + e })
+</script>

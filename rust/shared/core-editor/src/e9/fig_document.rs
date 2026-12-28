@@ -126,11 +126,7 @@ fn read_document(op: Op<'_>) -> R<String> {
     let live = reader.len();
     let mut document = JsValue::Null;
     for at in 0..live {
-        if fig_graph::interpret::val::str_of(fig_graph::interpret::val::get(
-            reader.original(at),
-            "type",
-        )) == Some("DOCUMENT")
-        {
+        if reader.kind(at) == Some("DOCUMENT") {
             document = reader.whole(at).map_or_else(
                 |e| JsValue::string(&error_text(e)),
                 |w| hash(&w).unwrap_or(JsValue::Null),
@@ -141,13 +137,7 @@ fn read_document(op: Op<'_>) -> R<String> {
     result.insert("documentRecord", document);
     let kinds: Vec<bool> = (0..live)
         .map(|at| {
-            matches!(
-                fig_graph::interpret::val::str_of(fig_graph::interpret::val::get(
-                    reader.original(at),
-                    "type"
-                )),
-                Some("VARIABLE" | "VARIABLE_SET")
-            )
+            matches!(reader.kind(at), Some("VARIABLE" | "VARIABLE_SET"))
         })
         .collect();
     let hashes = |only_resources: bool| -> R<JsValue> {

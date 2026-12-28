@@ -11,7 +11,6 @@ use fig_graph::component_values::{
     link_component_property_values, resolve_variant_property_values,
 };
 use fig_graph::interpret::closure::{to_occ, to_occurrence};
-use fig_graph::interpret::index::id_of;
 use fig_graph::interpret::props::{Props, grid_position};
 use fig_graph::interpret::val::{get, guid_string, str_of};
 use fig_graph::interpret::{Sink, Tree};
@@ -112,11 +111,10 @@ fn create_state(session: &mut Session) -> R<()> {
     let mut record_ids = HashSet::new();
     let mut resource_at = Vec::new();
     for at in 0..reader.len() {
-        let record = reader.original(at);
-        if let Some(id) = id_of(record) {
-            record_ids.insert(id);
+        if let Some(id) = reader.id(at) {
+            record_ids.insert(id.to_owned());
         }
-        match str_of(get(record, "type")) {
+        match reader.kind(at) {
             Some("DOCUMENT") if document_at.is_none() => document_at = Some(at),
             Some("VARIABLE" | "VARIABLE_SET") => resource_at.push(at),
             _ => {}

@@ -45,13 +45,6 @@ fn parent_id_of(record: &Value) -> Option<String> {
         .map(guid_string)
 }
 
-fn is_resource(record: &Value) -> bool {
-    matches!(
-        str_of(get(record, "type")),
-        Some("VARIABLE" | "VARIABLE_SET")
-    )
-}
-
 fn is_internal_only(record: &Value) -> bool {
     get(record, "internalOnly") == Some(&Value::Bool(true))
 }
@@ -142,9 +135,75 @@ impl From<Vec<Value>> for Records {
     }
 }
 
+/// A live record as it came: what is asked of every record, and the rest.
+struct Head {
+    id: Option<Box<str>>,
+    parent: Option<Box<str>>,
+    kind: Option<Arc<str>>,
+    /// Whether it has a `styleType`.
+    style: bool,
+    record: Kept,
+}
+
+enum Kept {
+    /// The whole record.
+    Value(Arc<Value>),
+    /// The JSON of a header, whose record is read on demand: as a value it takes four times that,
+    /// and a file has hundreds of thousands.
+    Text(Box<[u8]>),
+}
+
+/// Whether nothing in a value is deeper than `levels`; JSON text is read back to 128.
+fn is_shallow(value: &Value, levels: usize) -> bool {
+    match value {
+        Value::Array(items) => levels > 0 && items.iter().all(|item| is_shallow(item, levels - 1)),
+        Value::Object(fields) => {
+            levels > 0 && fields.values().all(|field| is_shallow(field, levels - 1))
+        }
+        _ => true,
+    }
+}
+
+impl Head {
+    fn new(record: Arc<Value>, whole: bool, kinds: &mut HashSet<Arc<str>>) -> Head {
+        let kind = str_of(get(&record, "type")).map(|kind| {
+            let known = kinds.get(kind).cloned();
+            known.unwrap_or_else(|| {
+                let kind = Arc::from(kind);
+                kinds.insert(Arc::clone(&kind));
+                kind
+            })
+        });
+        let text = (!whole && is_shallow(&record, 16))
+            .then(|| serde_json::to_vec(&*record).ok())
+            .flatten();
+        Head {
+            id: id_of(&record).map(Box::from),
+            parent: parent_id_of(&record).map(Box::from),
+            kind,
+            style: truthy(get(&record, "styleType")),
+            record: text.map_or(Kept::Value(record), |text| Kept::Text(text.into())),
+        }
+    }
+
+    fn value(&self) -> Arc<Value> {
+        match &self.record {
+            Kept::Value(record) => Arc::clone(record),
+            Kept::Text(text) => {
+                let record = serde_json::from_slice(text);
+                Arc::new(record.expect("a header reads back as it was written"))
+            }
+        }
+    }
+
+    fn is_resource(&self) -> bool {
+        matches!(self.kind.as_deref(), Some("VARIABLE" | "VARIABLE_SET"))
+    }
+}
+
 /// The live records, and those read whole and prepared.
 struct Core {
-    originals: Vec<Arc<Value>>,
+    heads: Vec<Head>,
     /// The place of each live record among all of them.
     places: Vec<usize>,
     read_whole: Option<ReadWhole>,
@@ -201,11 +260,18 @@ impl Reader {
                 compare_positions(position_of(&originals[*a]), position_of(&originals[*b]))
             });
         }
+        let normalizer = Arc::new(Normalizer::new(originals.iter().map(|r| &**r))?);
+        let resolver = Resolver::new(originals.iter().map(|r| &**r))?;
+        let assets = asset_ids_by_key(originals.iter().map(|r| &**r));
+        let mut kinds = HashSet::new();
         let core = Core {
-            normalizer: Arc::new(Normalizer::new(originals.iter().map(|r| &**r))?),
-            resolver: Resolver::new(originals.iter().map(|r| &**r))?,
-            assets: asset_ids_by_key(originals.iter().map(|r| &**r)),
-            originals,
+            normalizer,
+            resolver,
+            assets,
+            heads: originals
+                .into_iter()
+                .map(|record| Head::new(record, whole.is_none(), &mut kinds))
+                .collect(),
             places,
             read_whole: whole,
             ids,
@@ -228,7 +294,7 @@ impl Reader {
                 }
             }
             None => {
-                for position in 0..core.originals.len() {
+                for position in 0..core.heads.len() {
                     binding_diagnostics.extend(check(core.read(position)?)?);
                 }
             }
@@ -241,16 +307,21 @@ impl Reader {
     }
 
     pub fn len(&self) -> usize {
-        self.core.originals.len()
+        self.core.heads.len()
     }
 
     pub fn is_empty(&self) -> bool {
-        self.core.originals.is_empty()
+        self.core.heads.is_empty()
     }
 
-    /// The record as it came: its header, where the rest is read on demand.
-    pub fn original(&self, position: usize) -> &Value {
-        &self.core.originals[position]
+    /// The `type` of a record.
+    pub fn kind(&self, position: usize) -> Option<&str> {
+        self.core.heads[position].kind.as_deref()
+    }
+
+    /// The GUID of a record, as text.
+    pub fn id(&self, position: usize) -> Option<&str> {
+        self.core.heads[position].id.as_deref()
     }
 
     pub fn position_of_id(&self, id: &str) -> Option<usize> {
@@ -268,10 +339,10 @@ impl Reader {
         let core = &*self.core;
         let pages = core.pages()?;
         let known_pages: HashSet<String> = core
-            .originals
+            .heads
             .iter()
-            .filter(|r| str_of(get(r, "type")) == Some("CANVAS"))
-            .filter_map(|r| id_of(r))
+            .filter(|head| head.kind.as_deref() == Some("CANVAS"))
+            .filter_map(|head| head.id.as_deref().map(str::to_owned))
             .collect();
         let held = Scope::default();
         let closure = core.collect(page_ids, &held)?;
@@ -283,14 +354,15 @@ impl Reader {
         }
         let mut scene = Vec::new();
         let mut scene_records = Vec::new();
-        for (position, record) in core.originals.iter().enumerate() {
-            if is_resource(record) {
+        for (position, head) in core.heads.iter().enumerate() {
+            if head.is_resource() {
                 continue;
             }
-            if str_of(get(record, "type")) != Some("CANVAS") {
-                let in_scene = id_of(record).is_some_and(|id| {
-                    closure.content_ids.has(&id) || closure.ancestor_ids.has(&id)
-                });
+            if head.kind.as_deref() != Some("CANVAS") {
+                let in_scene = head
+                    .id
+                    .as_deref()
+                    .is_some_and(|id| closure.content_ids.has(id) || closure.ancestor_ids.has(id));
                 if !in_scene {
                     continue;
                 }
@@ -344,11 +416,11 @@ impl Reader {
         if self.source.is_none() {
             let (positions, records): (Vec<usize>, Vec<Arc<Value>>) = self
                 .core
-                .originals
+                .heads
                 .iter()
                 .enumerate()
-                .filter(|(_, record)| !is_resource(record))
-                .map(|(position, record)| (position, Arc::clone(record)))
+                .filter(|(_, head)| !head.is_resource())
+                .map(|(position, head)| (position, head.value()))
                 .unzip();
             let core = Rc::clone(&self.core);
             let load = Rc::new(move |at: usize| core.shared(positions[at]));
@@ -450,12 +522,8 @@ impl Reader {
             return error(format!("Cyclic component dependency {id}"));
         }
         plan.pending.insert(id.to_owned());
-        let source = self.core.ids.get(id).map(|at| &self.core.originals[*at]);
-        let Some(parent) = source
-            .and_then(|s| opt(get(s, "parentIndex"), "guid"))
-            .filter(|g| truthy(Some(g)))
-            .map(guid_string)
-        else {
+        let source = self.core.ids.get(id).map(|at| &self.core.heads[*at]);
+        let Some(parent) = source.and_then(|head| head.parent.as_deref().map(str::to_owned)) else {
             return error(format!("Missing component parent {id}"));
         };
         let page = self.core.owner_page(id)?;
@@ -488,7 +556,7 @@ impl Core {
     fn read(&self, position: usize) -> Result<Value, E> {
         match &self.read_whole {
             Some(read) => read(self.places[position]),
-            None => Ok((*self.originals[position]).clone()),
+            None => Ok((*self.heads[position].value()).clone()),
         }
     }
 
@@ -527,7 +595,8 @@ impl Core {
     }
 
     fn parent_of(&self, position: usize) -> Option<usize> {
-        parent_id_of(&self.originals[position]).and_then(|id| self.ids.get(&id).copied())
+        let parent = self.heads[position].parent.as_deref()?;
+        self.ids.get(parent).copied()
     }
 
     fn prepare_record(&self, position: usize, scope: &Scope) -> Result<Value, E> {
@@ -552,7 +621,7 @@ impl Core {
         let Some(&position) = self.ids.get(&id) else {
             return Ok(None);
         };
-        if !truthy(get(&self.originals[position], "styleType")) {
+        if !self.heads[position].style {
             return Ok(None);
         }
         self.shared(position).map(Some)
@@ -604,15 +673,15 @@ impl Core {
 
     /// `documentFacts(...).pages`.
     fn pages(&self) -> Result<Vec<Page>, E> {
-        let mut canvases: Vec<&Value> = self
-            .originals
+        let mut canvases: Vec<Arc<Value>> = self
+            .heads
             .iter()
-            .map(|r| &**r)
-            .filter(|r| str_of(get(r, "type")) == Some("CANVAS"))
+            .filter(|head| head.kind.as_deref() == Some("CANVAS"))
+            .map(Head::value)
             .collect();
         canvases.sort_by(|a, b| compare_positions(position_of(a), position_of(b)));
         canvases
-            .into_iter()
+            .iter()
             .map(|page| {
                 let Some(guid) = get(page, "guid").filter(|g| truthy(Some(g))) else {
                     return error("Page has no GUID");
@@ -631,17 +700,17 @@ impl Core {
         let mut current = Some(position);
         let mut seen = HashSet::new();
         while let Some(at) = current {
-            let record = &self.originals[at];
-            if str_of(get(record, "type")) == Some("CANVAS") {
-                return is_internal_only(record);
+            let head = &self.heads[at];
+            if head.kind.as_deref() == Some("CANVAS") {
+                return is_internal_only(&head.value());
             }
-            let Some(parent) = parent_id_of(record) else {
+            let Some(parent) = head.parent.as_deref() else {
                 return false;
             };
-            if !seen.insert(parent.clone()) {
+            if !seen.insert(parent) {
                 return false;
             }
-            current = self.ids.get(&parent).copied();
+            current = self.ids.get(parent).copied();
         }
         false
     }
@@ -654,7 +723,7 @@ impl Core {
                 let is_page = self
                     .ids
                     .get(id)
-                    .is_some_and(|at| str_of(get(&self.originals[*at], "type")) == Some("CANVAS"));
+                    .is_some_and(|at| self.heads[*at].kind.as_deref() == Some("CANVAS"));
                 if !is_page {
                     return error(format!("Unknown page {id}"));
                 }
@@ -664,17 +733,17 @@ impl Core {
         let mut slot_content_references = HashSet::new();
         let mut looked_at: HashSet<String> = HashSet::new();
         let mut pending: Vec<String> = Vec::new();
-        for record in &self.originals {
-            if str_of(get(record, "type")) != Some("CANVAS") {
+        for head in &self.heads {
+            if head.kind.as_deref() != Some("CANVAS") {
                 continue;
             }
-            let id = id_of(record);
+            let id = head.id.as_deref();
             let selected = match page_ids {
-                Some(ids) => ids.contains(&id.clone().unwrap_or_default()),
-                None => !is_internal_only(record),
+                Some(ids) => ids.iter().any(|page| page == id.unwrap_or_default()),
+                None => !is_internal_only(&head.value()),
             };
             if selected && let Some(id) = id {
-                pending.push(id);
+                pending.push(id.to_owned());
             }
         }
         while let Some(id) = pending.pop() {
@@ -703,7 +772,7 @@ impl Core {
             slot_content_references.extend(slot_content.iter().cloned());
             let mut next: Vec<String> = self.children.get(&id).map_or_else(Vec::new, |c| {
                 c.iter()
-                    .filter_map(|at| id_of(&self.originals[*at]))
+                    .filter_map(|at| self.heads[*at].id.as_deref().map(str::to_owned))
                     .collect()
             });
             next.extend(self.set_variants(position, &mut looked_at, scope)?);
@@ -718,7 +787,7 @@ impl Core {
             let mut parent = self
                 .ids
                 .get(&id)
-                .and_then(|at| parent_id_of(&self.originals[*at]));
+                .and_then(|at| self.heads[*at].parent.as_deref().map(str::to_owned));
             while let Some(parent_id) = parent {
                 if !visited.insert(parent_id.clone()) {
                     return error(format!("Cyclic source hierarchy at {parent_id}"));
@@ -732,7 +801,7 @@ impl Core {
                         closure.missing_ids.add(parent_id);
                         break;
                     }
-                    Some(at) => parent = parent_id_of(&self.originals[*at]),
+                    Some(at) => parent = self.heads[*at].parent.as_deref().map(str::to_owned),
                 }
             }
         }
@@ -746,9 +815,9 @@ impl Core {
         looked_at: &mut HashSet<String>,
         scope: &Scope,
     ) -> Result<Vec<String>, E> {
-        let node = &self.originals[position];
-        let parent_id = if str_of(get(node, "type")) == Some("SYMBOL") {
-            parent_id_of(node)
+        let head = &self.heads[position];
+        let parent_id = if head.kind.as_deref() == Some("SYMBOL") {
+            head.parent.as_deref().map(str::to_owned)
         } else {
             None
         };
@@ -774,8 +843,9 @@ impl Core {
             .map_or_else(Vec::new, |siblings| {
                 siblings
                     .iter()
-                    .filter(|at| str_of(get(&self.originals[**at], "type")) == Some("SYMBOL"))
-                    .filter_map(|at| id_of(&self.originals[*at]))
+                    .map(|at| &self.heads[*at])
+                    .filter(|head| head.kind.as_deref() == Some("SYMBOL"))
+                    .filter_map(|head| head.id.as_deref().map(str::to_owned))
                     .collect()
             }))
     }
@@ -790,11 +860,11 @@ impl Core {
             let Some(&position) = self.ids.get(&at) else {
                 return error(format!("Missing source ancestor {at}"));
             };
-            let source = &self.originals[position];
-            if str_of(get(source, "type")) == Some("CANVAS") {
+            let source = &self.heads[position];
+            if source.kind.as_deref() == Some("CANVAS") {
                 return Ok(at);
             }
-            current = parent_id_of(source);
+            current = source.parent.as_deref().map(str::to_owned);
         }
         error(format!("Component {id} has no source page"))
     }
@@ -879,4 +949,45 @@ pub fn resolve(reader: &Reader, reference: &Value) -> Option<String> {
 /// An `OrderedSet` of ids, as the closure reports them.
 pub fn ids(set: &OrderedSet) -> &[String] {
     &set.items
+}
+
+#[cfg(test)]
+mod tests {
+    use serde_json::json;
+
+    use super::*;
+
+    /// A header kept as text answers as the record itself does.
+    #[test]
+    fn a_header_reads_back_as_it_was() {
+        let mut deep = json!(1.5);
+        for _ in 0..200 {
+            deep = json!([deep]);
+        }
+        for record in [
+            json!({
+                "guid": { "sessionID": 4_294_967_295_u32, "localID": 7 },
+                "parentIndex": { "guid": { "sessionID": 0, "localID": 1 }, "position": "~!\"\u{e9}" },
+                "type": "SYMBOL",
+                "version": 0.1_f32,
+                "styleType": "FILL",
+                "name": { "$num": "-0" },
+            }),
+            json!({ "type": "VARIABLE", "name": deep }),
+            json!({ "guid": null, "styleType": { "$undefined": true } }),
+        ] {
+            let record = Arc::new(record);
+            let mut kinds = HashSet::new();
+            let whole = Head::new(Arc::clone(&record), true, &mut kinds);
+            let text = Head::new(Arc::clone(&record), false, &mut kinds);
+            assert_eq!(text.value().to_string(), record.to_string());
+            assert_eq!(text.value(), record);
+            assert_eq!(text.id, whole.id);
+            assert_eq!(text.parent, whole.parent);
+            assert_eq!(text.kind, whole.kind);
+            assert_eq!(text.style, whole.style);
+            assert_eq!(text.id, id_of(&record).map(Box::from));
+            assert_eq!(text.parent, parent_id_of(&record).map(Box::from));
+        }
+    }
 }

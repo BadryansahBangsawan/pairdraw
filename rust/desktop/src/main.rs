@@ -2654,9 +2654,11 @@ fn build_gui_window(
         let shared = Rc::clone(&shared);
         let ui_weak = ui.as_weak();
         let drawn = Rc::clone(&drawn);
+        #[cfg(not(target_os = "macos"))]
         let mut pace = pairdraw_desktop::graphics::Pace::default();
         ui.window()
             .set_rendering_notifier(move |rendering, api| {
+                #[cfg(not(target_os = "macos"))]
                 if let (
                     slint::RenderingState::BeforeRendering,
                     slint::GraphicsAPI::WGPU30 { device, queue, .. },

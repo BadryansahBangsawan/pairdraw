@@ -382,6 +382,8 @@ const files = (site, channel, name) =>
     await web.processes()
     noteMemory(web, name, ' when open')
     note(`${name}: most memory in use, MB`, web.most)
+    await sleep(5000)
+    noteMemory(web, name, ' 5 s later')
     await web.shot(name)
     await web.key('r')
     await web.page.mouse.move(580, 360)

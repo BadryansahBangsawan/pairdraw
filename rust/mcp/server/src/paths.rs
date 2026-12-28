@@ -48,6 +48,34 @@ pub fn create_private_dir(dir: &Path, chmod_existing: bool) -> io::Result<()> {
     Ok(())
 }
 
+/// Where systemd puts the runtime folder that `XDG_RUNTIME_DIR` names.
+fn user_runtime_dir() -> PathBuf {
+    #[cfg(unix)]
+    {
+        PathBuf::from(format!("/run/user/{}", rustix::process::getuid().as_raw()))
+    }
+    #[cfg(not(unix))]
+    {
+        PathBuf::new()
+    }
+}
+
+/// The folder on Linux and the other Unixes. MCP clients start a server with few variables, and
+/// `XDG_RUNTIME_DIR` is usually not one of them: the folder the app made there is looked for.
+fn unix_dir(runtime: Option<&str>, user_runtime: &Path, home: &Path) -> PathBuf {
+    match runtime.map(str::trim) {
+        Some(dir) if !dir.is_empty() => PathBuf::from(dir).join(DIR_NAME_UNIX),
+        _ => {
+            let made = user_runtime.join(DIR_NAME_UNIX);
+            if made.is_dir() {
+                made
+            } else {
+                home.join(format!(".{DIR_NAME_UNIX}"))
+            }
+        }
+    }
+}
+
 /// Platform-specific default directory for MCP runtime files (`0700` on Unix).
 pub fn get_platform_dir() -> io::Result<PathBuf> {
     let dir = if cfg!(target_os = "macos") {
@@ -64,10 +92,8 @@ pub fn get_platform_dir() -> io::Result<PathBuf> {
                 .join(DIR_NAME_MACOS),
         }
     } else {
-        match std::env::var("XDG_RUNTIME_DIR") {
-            Ok(v) if !v.trim().is_empty() => PathBuf::from(v.trim()).join(DIR_NAME_UNIX),
-            _ => home_dir().join(format!(".{DIR_NAME_UNIX}")),
-        }
+        let runtime = std::env::var("XDG_RUNTIME_DIR").ok();
+        unix_dir(runtime.as_deref(), &user_runtime_dir(), &home_dir())
     };
     create_private_dir(&dir, true)?;
     Ok(dir)
@@ -141,6 +167,25 @@ pub fn resolve_mcp_root(value: Option<&str>) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_client_that_drops_the_runtime_folder_still_finds_the_app() {
+        let base = std::env::temp_dir().join(format!("pairdraw-runtime-{}", std::process::id()));
+        let (user, home) = (base.join("run"), base.join("home"));
+        fs::create_dir_all(user.join(DIR_NAME_UNIX)).expect("the app's folder");
+        // As the MCP SDKs start a server: HOME and PATH, and no XDG_RUNTIME_DIR.
+        assert_eq!(unix_dir(None, &user, &home), user.join(DIR_NAME_UNIX));
+        assert_eq!(
+            unix_dir(Some("/given"), &user, &home),
+            Path::new("/given").join(DIR_NAME_UNIX)
+        );
+        // Nothing made one: the folder in the home, as before.
+        assert_eq!(
+            unix_dir(None, &base.join("none"), &home),
+            home.join(format!(".{DIR_NAME_UNIX}"))
+        );
+        let _ = fs::remove_dir_all(&base);
+    }
 
     #[test]
     fn a_data_id_names_the_folder_and_nothing_else_does() {

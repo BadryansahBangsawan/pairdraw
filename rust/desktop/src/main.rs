@@ -2493,10 +2493,12 @@ fn run_gui(options: &Options) -> Result<(), String> {
 
     let services_timer = slint::Timer::default();
     if check_dir.is_none() {
+        let mut rest = pairdraw_desktop::memory::Rest::default();
         services_timer.start(
             slint::TimerMode::Repeated,
             std::time::Duration::from_millis(500),
             move || {
+                rest.look();
                 for window in windows::all() {
                     let mut shell = window.shell.borrow_mut();
                     shell.tick_services(Some(pairdraw_desktop::services::now_epoch_ms()));
@@ -2668,6 +2670,7 @@ fn build_gui_window(
                 }
                 if matches!(rendering, slint::RenderingState::AfterRendering) {
                     drawn.set(true);
+                    pairdraw_desktop::memory::picture_drawn();
                 }
                 if matches!(rendering, slint::RenderingState::BeforeRendering)
                     && let Some(ui) = ui_weak.upgrade()

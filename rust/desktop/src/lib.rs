@@ -19,6 +19,7 @@ mod kept;
 pub mod mcp;
 pub mod media;
 mod media_keys;
+pub mod memory;
 pub mod menu;
 pub mod number_field;
 #[cfg(target_os = "macos")]

@@ -5,7 +5,7 @@
   "macos": [
     {
       "name": "measure",
-      "run": "measure.py --only start,files,frames --runs 5",
+      "run": "measure.py --only frames --runs 5",
       "minutes": 170,
       "files": true
     }

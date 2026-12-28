@@ -182,8 +182,12 @@ Some may be closed on `native/linux-windows` already; check before you start.
       [52156452085](https://github.com/badryansahbangsawan/pairdraw/actions/runs/52156452085), macOS [52173993112](https://github.com/badryansahbangsawan/pairdraw/actions/runs/52173993112).
 - [x] Two hours of editing by script: memory and handles do not grow without end. The package of `a6b05164`: Linux and
       Windows in [run 52225973873](https://github.com/badryansahbangsawan/pairdraw/actions/runs/52225973873), macOS in [run 52231302871](https://github.com/badryansahbangsawan/pairdraw/actions/runs/52231302871).
-- [ ] The whole suite five times in a row on each system without one failure. Tests that sleep for a double-click get a
+- [x] The whole suite five times in a row on each system without one failure. Tests that sleep for a double-click get a
       clock of their own (`app.input.at`, as in `tests/last.rs`).
+      **Proof:** `3e67120e`, every job five turns: Linux and Windows [52258809440](https://github.com/badryansahbangsawan/pairdraw/actions/runs/52258809440), macOS
+      [52258809536](https://github.com/badryansahbangsawan/pairdraw/actions/runs/52258809536). Only the known differences of the MCP transcripts differ, in every turn the same: six pictures
+      of `circle-text.fig` on Linux and Windows, `rand_5` and `rand_10` on macOS. A push whose message has the line
+      `Five turns` does it again.
 - [ ] The numbers of `native-linux-windows.md` measured again at the end, also on macOS.
 
 ### 8. Release

@@ -157,46 +157,97 @@ fn main() {
         });
     }
 
-    let mut canvas =
-        Canvas::new(WGPURenderer::new(device.clone(), queue.clone())).expect("a canvas");
-    canvas.set_size(W, H, 1.0);
-    let (w, h) = (W as f32, H as f32);
-    let pixels = vec![rgb::RGBA8::new(200, 100, 50, 255); (W * H) as usize];
-    let picture = imgref::Img::new(pixels.as_slice(), W as usize, H as usize);
-    let nearest = canvas.create_image(picture, ImageFlags::NEAREST).expect("an image");
-    let linear = canvas.create_image(picture, ImageFlags::empty()).expect("an image");
-    let whole = |canvas: &mut Canvas<WGPURenderer>, paint: &Paint| {
-        let mut path = Path::new();
-        path.rect(0.0, 0.0, w, h);
-        canvas.fill_path(&path, paint);
-    };
-    let mut femto = |name: &str, draw: &dyn Fn(&mut Canvas<WGPURenderer>)| {
-        time(&format!("femtovg, {name}"), &mut || {
-            draw(&mut canvas);
-            canvas.flush_to_output(&target)
+    let read = |target: &wgpu::Texture| -> Vec<u8> {
+        let row = (W * 4).next_multiple_of(wgpu::COPY_BYTES_PER_ROW_ALIGNMENT);
+        let buffer = device.create_buffer(&wgpu::BufferDescriptor {
+            label: None,
+            size: u64::from(row * H),
+            usage: wgpu::BufferUsages::COPY_DST | wgpu::BufferUsages::MAP_READ,
+            mapped_at_creation: false,
         });
+        let mut encoder = device.create_command_encoder(&Default::default());
+        encoder.copy_texture_to_buffer(
+            target.as_image_copy(),
+            wgpu::TexelCopyBufferInfo {
+                buffer: &buffer,
+                layout: wgpu::TexelCopyBufferLayout { offset: 0, bytes_per_row: Some(row), rows_per_image: None },
+            },
+            target.size(),
+        );
+        queue.submit([encoder.finish()]);
+        buffer.slice(..).map_async(wgpu::MapMode::Read, |done| done.expect("mapped"));
+        device.poll(wgpu::PollType::wait_indefinitely()).expect("done");
+        buffer.slice(..).get_mapped_range().expect("mapped").to_vec()
     };
-    let black = Paint::color(Color::rgb(20, 20, 20));
-    femto("clear", &|canvas| canvas.clear_rect(0, 0, W, H, Color::white()));
-    femto("a plain fill", &|canvas| whole(canvas, &black));
-    femto("a plain fill without smoothed edges", &|canvas| {
-        whole(canvas, &black.clone().with_anti_alias(false));
-    });
-    femto("a gradient", &|canvas| {
-        whole(canvas, &Paint::linear_gradient(0.0, 0.0, w, h, Color::white(), Color::black()));
-    });
-    femto("an image, nearest", &|canvas| {
-        whole(canvas, &Paint::image(nearest, 0.0, 0.0, w, h, 0.0, 1.0));
-    });
-    femto("an image, linear", &|canvas| {
-        whole(canvas, &Paint::image(linear, 0.0, 0.0, w, h, 0.0, 1.0));
-    });
-    femto("500 small round boxes", &|canvas| {
-        for i in 0..500 {
+    let mut pictures = Vec::new();
+    for texels in [false, true] {
+        let mut drawn: Vec<(String, Vec<u8>)> = Vec::new();
+        let renderer = WGPURenderer::with_texel_reads(device.clone(), queue.clone(), texels);
+        let mut canvas = Canvas::new(renderer).expect("a canvas");
+        canvas.set_size(W, H, 1.0);
+        let (w, h) = (W as f32, H as f32);
+        let pixels = vec![rgb::RGBA8::new(200, 100, 50, 255); (W * H) as usize];
+        let picture = imgref::Img::new(pixels.as_slice(), W as usize, H as usize);
+        let nearest = canvas.create_image(picture, ImageFlags::NEAREST).expect("an image");
+        let linear = canvas.create_image(picture, ImageFlags::empty()).expect("an image");
+        let noise: Vec<_> = (0..W * H)
+            .map(|i| {
+                let (x, y) = (i % W, i / W);
+                rgb::RGBA8::new((x / 3) as u8, (y / 2) as u8, (x * y / 500) as u8, 255)
+            })
+            .collect();
+        let noise = imgref::Img::new(noise.as_slice(), W as usize, H as usize);
+        let photo = canvas.create_image(noise, ImageFlags::empty()).expect("an image");
+        let levels = canvas.create_image(noise, ImageFlags::GENERATE_MIPMAPS).expect("an image");
+        let whole = |canvas: &mut Canvas<WGPURenderer>, paint: &Paint| {
             let mut path = Path::new();
-            let (x, y) = ((i % 25) as f32 * 60.0, (i / 25) as f32 * 40.0);
-            path.rounded_rect(x, y, 50.0, 30.0, 6.0);
-            canvas.fill_path(&path, &black);
-        }
-    });
+            path.rect(0.0, 0.0, w, h);
+            canvas.fill_path(&path, paint);
+        };
+        let mut femto = |name: &str, draw: &dyn Fn(&mut Canvas<WGPURenderer>)| {
+            time(&format!("femtovg {}, {name}", if texels { "texels" } else { "sampler" }), &mut || {
+                draw(&mut canvas);
+                canvas.flush_to_output(&target)
+            });
+            drawn.push((name.to_owned(), read(&target)));
+        };
+        let black = Paint::color(Color::rgb(20, 20, 20));
+        femto("clear", &|canvas| canvas.clear_rect(0, 0, W, H, Color::white()));
+        femto("a plain fill", &|canvas| whole(canvas, &black));
+        femto("a plain fill without smoothed edges", &|canvas| {
+            whole(canvas, &black.clone().with_anti_alias(false));
+        });
+        femto("a gradient", &|canvas| {
+            whole(canvas, &Paint::linear_gradient(0.0, 0.0, w, h, Color::white(), Color::black()));
+        });
+        femto("an image, nearest", &|canvas| {
+            whole(canvas, &Paint::image(nearest, 0.0, 0.0, w, h, 0.0, 1.0));
+        });
+        femto("an image, linear", &|canvas| {
+            whole(canvas, &Paint::image(linear, 0.0, 0.0, w, h, 0.0, 1.0));
+        });
+        femto("an image, turned and enlarged", &|canvas| {
+            whole(canvas, &Paint::image(photo, 10.0, 10.0, w * 1.7, h * 1.7, 0.1, 1.0));
+        });
+        femto("an image with levels, a third as large", &|canvas| {
+            whole(canvas, &Paint::image(levels, 0.0, 0.0, w / 3.1, h / 3.1, 0.0, 1.0));
+        });
+        femto("500 small round boxes", &|canvas| {
+            for i in 0..500 {
+                let mut path = Path::new();
+                let (x, y) = ((i % 25) as f32 * 60.0, (i / 25) as f32 * 40.0);
+                path.rounded_rect(x, y, 50.0, 30.0, 6.0);
+                canvas.fill_path(&path, &black);
+            }
+        });
+        pictures.push(drawn);
+    }
+    for ((name, sampled), (_, read)) in pictures[0].iter().zip(&pictures[1]) {
+        let off = sampled.iter().zip(read).map(|(a, b)| a.abs_diff(*b));
+        println!(
+            "{name}: {} values differ, by {} at most",
+            off.clone().filter(|by| *by > 0).count(),
+            off.max().unwrap_or(0)
+        );
+    }
 }

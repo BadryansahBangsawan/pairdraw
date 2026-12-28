@@ -10,7 +10,7 @@ const OBJECT_STORE: u8 = 50;
 const OBJECT_STORE_NAME: u8 = 0;
 
 /// Arrays inside arrays in a key, which Chromium itself limits higher.
-const DEEPEST_KEY: usize = 100;
+pub const DEEPEST_KEY: usize = 100;
 
 /// The numbers every key starts with. 0 stands for metadata.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]

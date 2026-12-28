@@ -1,12 +1,40 @@
 {
-  "linux": [],
-  "windows": [],
-  "macos": [
+  "from": 52186552804,
+  "linux": [
+    {
+      "name": "against-web-files",
+      "run": "measure.py --only start,files,big",
+      "files": true,
+      "minutes": 350,
+      "web": "--only start,files,big --runs 5"
+    },
+    {
+      "name": "against-web-frames",
+      "run": "measure.py --only frames",
+      "files": true,
+      "minutes": 200,
+      "web": "--only frames --runs 5"
+    }
+  ],
+  "windows": [
     {
       "name": "two-hours",
       "run": "stable.py --only hours --minutes 120",
       "minutes": 170,
       "files": true
+    },
+    {
+      "name": "frames",
+      "run": "measure.py --only frames",
+      "minutes": 120,
+      "files": true
+    },
+    {
+      "name": "big",
+      "run": "measure.py --only big",
+      "minutes": 60,
+      "files": true
     }
-  ]
+  ],
+  "macos": []
 }

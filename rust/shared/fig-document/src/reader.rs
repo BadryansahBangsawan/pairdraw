@@ -142,6 +142,7 @@ struct Head {
     kind: Option<Arc<str>>,
     /// Whether it has a `styleType`.
     style: bool,
+    internal_only: bool,
     record: Kept,
 }
 
@@ -182,17 +183,18 @@ impl Head {
             parent: parent_id_of(&record).map(Box::from),
             kind,
             style: truthy(get(&record, "styleType")),
+            internal_only: is_internal_only(&record),
             record: text.map_or(Kept::Value(record), |text| Kept::Text(text.into())),
         }
     }
 
-    fn value(&self) -> Arc<Value> {
+    fn value(&self) -> Result<Arc<Value>, E> {
         match &self.record {
-            Kept::Value(record) => Arc::clone(record),
-            Kept::Text(text) => {
-                let record = serde_json::from_slice(text);
-                Arc::new(record.expect("a header reads back as it was written"))
-            }
+            Kept::Value(record) => Ok(Arc::clone(record)),
+            Kept::Text(text) => match serde_json::from_slice(text) {
+                Ok(record) => Ok(Arc::new(record)),
+                Err(damaged) => error(format!("A record header does not read back: {damaged}")),
+            },
         }
     }
 
@@ -414,14 +416,14 @@ impl Reader {
     /// interpreter asks for it.
     fn read_component(&mut self, id: &str, options: &Options, sink: &mut Sink) -> Result<Tree, E> {
         if self.source.is_none() {
-            let (positions, records): (Vec<usize>, Vec<Arc<Value>>) = self
-                .core
-                .heads
-                .iter()
-                .enumerate()
-                .filter(|(_, head)| !head.is_resource())
-                .map(|(position, head)| (position, head.value()))
-                .unzip();
+            let mut positions = Vec::new();
+            let mut records = Vec::new();
+            for (position, head) in self.core.heads.iter().enumerate() {
+                if !head.is_resource() {
+                    positions.push(position);
+                    records.push(head.value()?);
+                }
+            }
             let core = Rc::clone(&self.core);
             let load = Rc::new(move |at: usize| core.shared(positions[at]));
             self.source = Some(Interpreter::over(records, Some(load))?);
@@ -556,7 +558,7 @@ impl Core {
     fn read(&self, position: usize) -> Result<Value, E> {
         match &self.read_whole {
             Some(read) => read(self.places[position]),
-            None => Ok((*self.heads[position].value()).clone()),
+            None => Ok((*self.heads[position].value()?).clone()),
         }
     }
 
@@ -678,7 +680,7 @@ impl Core {
             .iter()
             .filter(|head| head.kind.as_deref() == Some("CANVAS"))
             .map(Head::value)
-            .collect();
+            .collect::<Result<_, E>>()?;
         canvases.sort_by(|a, b| compare_positions(position_of(a), position_of(b)));
         canvases
             .iter()
@@ -702,7 +704,7 @@ impl Core {
         while let Some(at) = current {
             let head = &self.heads[at];
             if head.kind.as_deref() == Some("CANVAS") {
-                return is_internal_only(&head.value());
+                return head.internal_only;
             }
             let Some(parent) = head.parent.as_deref() else {
                 return false;
@@ -740,7 +742,7 @@ impl Core {
             let id = head.id.as_deref();
             let selected = match page_ids {
                 Some(ids) => ids.iter().any(|page| page == id.unwrap_or_default()),
-                None => !is_internal_only(&head.value()),
+                None => !head.internal_only,
             };
             if selected && let Some(id) = id {
                 pending.push(id.to_owned());
@@ -980,8 +982,10 @@ mod tests {
             let mut kinds = HashSet::new();
             let whole = Head::new(Arc::clone(&record), true, &mut kinds);
             let text = Head::new(Arc::clone(&record), false, &mut kinds);
-            assert_eq!(text.value().to_string(), record.to_string());
-            assert_eq!(text.value(), record);
+            let read = text.value().expect("the header");
+            assert_eq!(read.to_string(), record.to_string());
+            assert_eq!(read, record);
+            assert_eq!(text.internal_only, whole.internal_only);
             assert_eq!(text.id, whole.id);
             assert_eq!(text.parent, whole.parent);
             assert_eq!(text.kind, whole.kind);

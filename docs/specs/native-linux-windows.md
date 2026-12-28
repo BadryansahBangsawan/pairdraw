@@ -317,6 +317,42 @@ Linux, ms between two pictures (typing: from the key to the picture), median / w
 at a limit of 8,000 MB after about 10 seconds, before a page was visible. In one of five runs with 100 and with 10,000
 layers on Linux the app was still busy after 60 seconds.
 
+### The last measurement: files
+
+The packages of `c1db911a`, and the web app 0.22.5 in Chrome on the same Linux runner
+([run 52297278790](https://github.com/badryansahbangsawan/pairdraw/actions/runs/52297278790)). Linux: Ubuntu 24.04, AMD EPYC 9V74, 4 processors, drawn by Mesa on the processor. Windows: AMD EPYC
+7763, 4 processors, drawn by WARP on the processor; the web app was not measured there. Median / worst of five,
+`nuxtui.fig` once. The worst start of the native app is the first one, before the driver has its shaders. The sections
+below hold the earlier builds.
+
+| Median / worst                       | Native, Linux | Web, Linux    | Native, Windows |
+| ------------------------------------ | ------------- | ------------- | --------------- |
+| start: usable, ms                    | 872 / 1,789   | 1,899 / 2,132 | 1,048 / 1,900   |
+| idle: memory of its own, MB          | 402 / 406     | 337 / 338     | 254 / 254       |
+| small: first page visible, ms        | 900 / 1,660   | 2,641 / 3,873 | 804 / 810       |
+| small: memory of its own, MB         | 499 / 506     | 621 / 627     | 311 / 319       |
+| small: saved, ms                     | 51 / 208      | 105 / 168     | 98 / 104        |
+| small: first layer as PNG, ms        | 104 / 303     | 103 / 107     | 159 / 163       |
+| small: first layer as SVG, ms        | 116 / 154     | 37 / 162      | 160 / 162       |
+| small: first layer as PDF, ms        | 474 / 484     | 125 / 200     | 720 / 760       |
+| gold-preview: first page visible, ms | 1,840 / 2,768 | 4,319 / 7,213 | 2,143 / 2,166   |
+| gold-preview: memory of its own, MB  | 582 / 587     | 852 / 859     | 371 / 375       |
+| gold-preview: saved, ms              | 255 / 321     | 491 / 501     | 336 / 340       |
+| gold-preview: first layer as PNG, ms | 389 / 391     | 1,766 / 1,776 | 510 / 527       |
+| gold-preview: first layer as SVG, ms | 156 / 188     | 155 / 168     | 205 / 207       |
+| gold-preview: first layer as PDF, ms | 787 / 803     | 909 / 993     | 1,231 / 1,314   |
+| material3: first page visible, ms    | 3,035 / 3,393 | 6,924 / 8,038 | 3,856 / 4,009   |
+| material3: memory of its own, MB     | 1,108 / 1,118 | 1,158 / 1,165 | 994 / 1,041     |
+| material3: saved, ms                 | 2,988 / 3,166 | 3,690 / 3,720 | 4,329 / 4,376   |
+| material3: first layer as PNG, ms    | 324 / 350     | 6,854 / 6,894 | 422 / 425       |
+| material3: first layer as SVG, ms    | 248 / 264     | 408 / 443     | 315 / 326       |
+| material3: first layer as PDF, ms    | 4,416 / 4,466 | 7,577 / 7,641 | 6,031 / 6,130   |
+| nuxtui: first page visible, ms       | 46,393        | 48,005        | 61,948          |
+| nuxtui: most memory in use, MB       | 5,482         | 4,819         | 5,211           |
+
+**Not reached on Linux:** the peak of `nuxtui.fig` is 14 % above the web app's; an idle window holds 65 MB more; the
+first SVG and PDF of a small file take longer. By the median all else in the table is as good or better.
+
 ### After the repairs, beside the web app 0.22.5
 
 Linux: the package of commit `cc32f53f` and the web app 0.22.5 in Chrome, one after the other on the same GitHub runner,

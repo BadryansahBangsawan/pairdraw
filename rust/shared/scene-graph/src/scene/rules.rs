@@ -384,17 +384,23 @@ fn truthy_object(field: Option<NodeField>) -> bool {
 /// `textCacheInvalidationChanges(node, changes)` (text/picture.ts:25).
 pub fn text_cache_invalidation_changes(node: &SceneNode, changes: &NodePatch) -> NodePatch {
     let mut invalidated = NodePatch::default();
-    let keys: Vec<&str> = changes
-        .0
-        .iter()
-        .filter(|field| !deep_eq(get(node, field.name()).as_ref(), Some(field)))
-        .map(NodeField::name)
-        .collect();
     let picture_key = |key: &&str| {
         TEXT_SHAPING_FIELDS.contains(key)
             || matches!(*key, "textDecoration" | "fills" | "width" | "height")
     };
-    if truthy_object(get(node, "textPicture")) && keys.iter().any(picture_key) {
+    let path_data = matches!(node.text_path_data, Field::Value(Some(_)));
+    // Only text on a path asks whether anything else changed, and comparing takes the longest.
+    let asked = |key: &str| {
+        path_data || picture_key(&key) || TEXT_LAYOUT_FIELDS.contains(&key) || key == "textPathBox"
+    };
+    let keys: Vec<&str> = changes
+        .0
+        .iter()
+        .filter(|field| asked(field.name()))
+        .filter(|field| !deep_eq(get(node, field.name()).as_ref(), Some(field)))
+        .map(NodeField::name)
+        .collect();
+    if matches!(node.text_picture, Field::Value(Some(_))) && keys.iter().any(picture_key) {
         invalidated.put(NodeField::Textpicture(Slot::Value(None)));
     }
     let glyphs = keys.iter().any(|k| TEXT_SHAPING_FIELDS.contains(k))
@@ -403,11 +409,10 @@ pub fn text_cache_invalidation_changes(node: &SceneNode, changes: &NodePatch) ->
         invalidated.put(NodeField::Derivedlayout(Slot::Value(None)));
     }
     if glyphs && !truthy_object(changes.field("derivedTextGlyphs").cloned()) {
-        let path_data = truthy_object(get(node, "textPathData"));
         let only_box = path_data && keys.iter().all(|k| *k == "width" || *k == "height");
         let places_path =
             keys.contains(&"textPathBox") && truthy_object(changes.field("textPathBox").cloned());
-        if truthy_object(get(node, "derivedTextGlyphs")) && !only_box {
+        if matches!(node.derived_text_glyphs, Field::Value(Some(_))) && !only_box {
             invalidated.put(NodeField::Derivedtextglyphs(Slot::Value(None)));
         }
         if path_data && !only_box && !places_path {

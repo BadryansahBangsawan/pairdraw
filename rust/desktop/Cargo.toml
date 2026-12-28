@@ -164,6 +164,9 @@ objc2-core-foundation = { version = "0.3.2", default-features = false, features 
 objc2-foundation = { version = "0.3.2", default-features = false, features = ["std", "NSArray", "NSData", "NSDictionary", "NSError", "NSGeometry", "NSObjCRuntime", "NSString", "NSURL", "objc2-core-foundation"] }
 objc2-web-kit = { version = "0.3.2", default-features = false, features = ["std", "WKSnapshotConfiguration", "WKWebView", "block2", "objc2-app-kit", "objc2-core-foundation"] }
 
+[dev-dependencies]
+femtovg = { version = "=0.28.0", default-features = false, features = ["wgpu"] }
+
 [patch.crates-io]
 i-slint-renderer-skia = { path = "no-slint-skia" }
 femtovg = { path = "femtovg" }

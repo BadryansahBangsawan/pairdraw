@@ -58,6 +58,11 @@ textlayout = [
 ]
 wgpu = ["dep:wgpu"]
 
+# Cargo hides these for a crate from crates.io.
+[lints.rust]
+unused_imports = "allow"
+dead_code = "allow"
+
 [lib]
 name = "femtovg"
 path = "src/lib.rs"

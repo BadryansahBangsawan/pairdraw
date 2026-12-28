@@ -1204,3 +1204,16 @@ ADR that supersedes the old one; old ADRs stay. Evidence lives in `rust/research
   the system's libraries keep the system's allocator. Tests and the napi crates of the comparisons run without it.
 - Consequences: the same file opens in 118 s, and 3.7 GB are left afterwards. mimalloc is one more C library to build
   (MIT). A number of memory measured before this decision is not comparable with one measured after it.
+
+## ADR-076: femtovg is built from the repository
+
+- Status: Accepted, 2026-12-28 (decided by the agent under the owner's standing delegation)
+- Context: on Windows without a graphics card, a virtual machine or a remote desktop, Direct3D 12 draws on the
+  processor. It works through the whole of femtovg's one shader at every pixel and looks each sampler up anew there:
+  750 ms for one fill of 1600 x 1000 pixels, where a shader of one line took 1.4 ms. femtovg has no setting for it.
+- Decision: `rust/desktop/femtovg` holds femtovg 0.28.0 without its tests, examples and book, and `[patch.crates-io]`
+  puts it in place of the published crate. With that driver, and only there, each kind of draw gets a shader of its
+  own, cut from the same source, that reads images texel by texel. Every other driver gets the shader as published.
+- Consequences: the same fill takes 14 ms and 500 small boxes 150 ms instead of 753. Colours are off by at most 1 of
+  255 where an image is enlarged or made smaller. `rust/desktop/tests/drawing.rs` compares the two ways on each
+  system. A new version of Slint may ask for another femtovg: then copy that version and apply the change again.

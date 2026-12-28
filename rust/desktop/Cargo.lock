@@ -5835,6 +5835,7 @@ dependencies = [
  "dom-css-project",
  "dom-css-tokens",
  "dunce",
+ "femtovg",
  "fig-session",
  "flate2",
  "getrandom 0.3.4",

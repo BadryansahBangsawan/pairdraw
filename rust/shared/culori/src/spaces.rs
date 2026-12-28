@@ -69,7 +69,7 @@ fn rgb_to_hwb(c: &Color) -> Color {
 }
 
 /// `convertRgbToXyz50`.
-fn rgb_to_xyz50(c: &Color) -> Color {
+pub fn rgb_to_xyz50(c: &Color) -> Color {
     let [r, g, b] = lin3(c);
     color(
         Mode::Xyz50,

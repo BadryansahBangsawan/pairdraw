@@ -12,6 +12,7 @@ on:
       - 'rust/parity/window/**'
       - .github/workflows/native-window.yml
       - .github/workflows/native-shared.yml
+      - .github/workflows/native-parity.yml
       - .github/workflows/native-update.yml
       # The rehearsal of a release builds for itself.
       - .github/workflows/native-release.yml

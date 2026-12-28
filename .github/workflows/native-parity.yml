@@ -5,7 +5,7 @@ name: Native parity
 on:
   push:
     branches: [native/linux-windows]
-    paths: ['rust/*-rs/**', 'rust/parity/replay/**', '.github/workflows/native-parity.yml']
+    paths: ['rust/*-rs/**', 'rust/shared/**', 'rust/parity/replay/**', '.github/workflows/native-parity.yml']
 
 permissions:
   contents: read

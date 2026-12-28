@@ -9,7 +9,7 @@ use desktop_services::drafts::{DraftStore, FileDraftStore};
 use desktop_services::recovery::{FileRecoveryStore, RecoveryStore};
 use serde_json::{Map, Value};
 
-use crate::{Bytes, Document, Earlier, Kind, Problem, Settings, What};
+use crate::{Bytes, Document, Earlier, Kind, Problem, Settings, Take, What};
 
 pub struct Beta {
     pub roots: WriteRoots,
@@ -34,7 +34,7 @@ impl Earlier for Beta {
             .collect())
     }
 
-    fn documents(&self, take: &mut dyn FnMut(Document) -> bool, problems: &mut Vec<Problem>) {
+    fn documents(&self, take: Take<'_>, problems: &mut Vec<Problem>) {
         let mut drafts = FileDraftStore::with_dir(self.roots.clone(), self.folder.join("drafts"));
         for meta in drafts.list().unwrap_or_else(|error| {
             problems.push(Problem::io(What::Documents(Kind::Draft), &error));
@@ -56,8 +56,12 @@ impl Earlier for Beta {
                 },
                 length: None,
             };
-            if !take(document) {
-                return;
+            if let Err(refused) = take(document) {
+                let stops = refused.stops();
+                problems.push(refused.problem);
+                if stops {
+                    return;
+                }
             }
         }
         let mut copies =
@@ -82,8 +86,12 @@ impl Earlier for Beta {
                 },
                 length: None,
             };
-            if !take(document) {
-                return;
+            if let Err(refused) = take(document) {
+                let stops = refused.stops();
+                problems.push(refused.problem);
+                if stops {
+                    return;
+                }
             }
         }
     }

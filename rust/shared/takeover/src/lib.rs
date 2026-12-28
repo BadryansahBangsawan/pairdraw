@@ -104,12 +104,31 @@ impl Problem {
     }
 }
 
+/// Why a document was not kept.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Refused {
+    pub problem: Problem,
+    /// What holds it was not as long as it should be, as when the earlier app runs and has just
+    /// written it anew: its records are worth another look.
+    pub changed: bool,
+}
+
+impl Refused {
+    /// On a full disk the rest would only take the last bytes of it.
+    pub fn stops(&self) -> bool {
+        self.problem.space
+    }
+}
+
+/// Keeps a document. A problem is for the caller to report.
+pub type Take<'a> = &'a mut dyn FnMut(Document) -> Result<(), Refused>;
+
 /// An earlier app's data. Nothing here writes to it.
 pub trait Earlier: Send {
     /// Its settings under this app's names.
     fn settings(&self) -> Result<Settings, String>;
-    /// Gives each document to `take`, which answers false to stop.
-    fn documents(&self, take: &mut dyn FnMut(Document) -> bool, problems: &mut Vec<Problem>);
+    /// Gives each document to `take`, up to a refusal that [`Refused::stops`].
+    fn documents(&self, take: Take<'_>, problems: &mut Vec<Problem>);
     /// Larger entries of this app's settings: component libraries and where linked style sheets are.
     fn entries(&self, problems: &mut Vec<Problem>) -> Settings;
 }
@@ -262,44 +281,35 @@ impl Takeover {
         let mut outcome = Outcome::default();
         let done = self.progress().documents;
         let mut problems = Vec::new();
-        let mut full = false;
-        let mut reading = Vec::new();
         self.earlier.documents(
             &mut |document| {
                 let kind = document.kind;
                 let mark = mark(kind, &document.id);
                 if done.contains(&mark) {
-                    return true;
+                    return Ok(());
                 }
                 let (id, name) = (file_id(&document.id), document.name.clone());
-                match self.bring(document) {
-                    Ok(new) => {
-                        // Without the mark the copy itself says that it is here.
-                        let _ = self.note(|progress| {
-                            progress.documents.insert(mark);
-                        });
-                        if new {
-                            match kind {
-                                Kind::Draft => outcome.brought.drafts += 1,
-                                Kind::CloudCopy => outcome.brought.cloud_copies += 1,
-                                Kind::Recovery => outcome.brought.recovery += 1,
-                            }
-                            each(kind, &id);
-                        }
+                let new = self.bring(document).map_err(|error| Refused {
+                    changed: matches!(error.kind(), ErrorKind::NotFound | ErrorKind::UnexpectedEof),
+                    problem: Problem::io(What::Document(name), &error),
+                })?;
+                // Without the mark the copy itself says that it is here.
+                let _ = self.note(|progress| {
+                    progress.documents.insert(mark);
+                });
+                if new {
+                    match kind {
+                        Kind::Draft => outcome.brought.drafts += 1,
+                        Kind::CloudCopy => outcome.brought.cloud_copies += 1,
+                        Kind::Recovery => outcome.brought.recovery += 1,
                     }
-                    Err(error) => {
-                        let problem = Problem::io(What::Document(name), &error);
-                        full = problem.space;
-                        problems.push(problem);
-                    }
+                    each(kind, &id);
                 }
-                // On a full disk the rest would only take the last bytes of it.
-                !full
+                Ok(())
             },
-            &mut reading,
+            &mut problems,
         );
-        problems.append(&mut reading);
-        if !full {
+        if !problems.iter().any(|problem| problem.space) {
             outcome.entries = self.earlier.entries(&mut problems);
         }
         outcome.problems = problems;
@@ -325,7 +335,7 @@ impl Takeover {
         };
         if document.length.is_some_and(|length| length != byte_length) {
             return Err(io::Error::new(
-                ErrorKind::InvalidData,
+                ErrorKind::UnexpectedEof,
                 "The document is not whole.",
             ));
         }

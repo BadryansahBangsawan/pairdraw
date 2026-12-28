@@ -289,6 +289,58 @@ fn what_is_here_stays_and_nothing_comes_twice() {
     assert_eq!(scratch.drafts().len(), 1);
 }
 
+/// The web-based app runs and saves the draft while it is read: the file that the first look named
+/// is gone, the second look finds the new one.
+#[test]
+fn a_draft_saved_meanwhile_is_read_again() {
+    struct Running(std::sync::Mutex<usize>, Fake, Fake);
+    impl Source for Running {
+        fn local_storage(&self) -> Result<Vec<(String, String)>, ReadError> {
+            Ok(Vec::new())
+        }
+        fn records(&self, database: &str, store: &str) -> Result<Option<Vec<Record>>, ReadError> {
+            let mut looks = self.0.lock().unwrap();
+            *looks += usize::from((database, store) == CANVAS_META);
+            let now = if *looks == 1 { &self.1 } else { &self.2 };
+            now.records(database, store)
+        }
+    }
+    let scratch = Scratch::new("saved");
+    let blob = scratch.0.join("blob");
+    fs::write(&blob, fig("new")).unwrap();
+    let web = |path: PathBuf| {
+        let mut web = Fake::default();
+        web.draft("d1");
+        web.canvas("d2", "draft", "synced", &[]);
+        if let Some(Ok(rows)) = web
+            .stores
+            .get_mut(&("pairdraw-cloud-local".into(), "fig".into()))
+        {
+            let length = fig("new").len() as u64;
+            rows[1].1 = Ok(Value::Bytes(Bytes::File { path, length }));
+        }
+        web
+    };
+    let gone = web(scratch.0.join("gone"));
+    let running = Running(Default::default(), gone.clone(), web(blob));
+    let takeover = Takeover::open(scratch.places(), From::Web, Box::new(Web(running)))
+        .unwrap()
+        .unwrap();
+    let mut told = Vec::new();
+    let outcome = takeover.documents(&mut |_, id| told.push(id.to_owned()));
+    assert_eq!(
+        (outcome.problems, told),
+        (vec![], vec!["d1".into(), "d2".into()])
+    );
+    assert_eq!(scratch.draft("d2"), fig("new"));
+    drop(takeover);
+    // One that stays away is one problem, however often it was looked for.
+    let other = Scratch::new("stays-away");
+    let problems = other.run(&gone).0.problems;
+    assert_eq!(problems.len(), 1);
+    assert_eq!(problems[0].what, What::Document("Name of d2".into()));
+}
+
 #[test]
 fn one_unreadable_record_does_not_stop_the_others() {
     let scratch = Scratch::new("unreadable");

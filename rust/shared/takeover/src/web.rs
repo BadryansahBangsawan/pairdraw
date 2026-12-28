@@ -1,15 +1,16 @@
 //! The web-based app's data: what its webview kept for the page (`src/app/storage/idb`,
 //! `src/app/document`, `packages/vue`), under the names and in the shapes this app uses.
 
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::path::PathBuf;
+use std::time::Duration;
 
 use desktop_services::recovery::{StoredFileFingerprint, StoredSourceIdentity};
 use desktop_services::time::iso_string_from_ms;
 use js_value::{JsObject, JsValue, to_marker_json};
 use webview_storage::{Bytes, Engine, ReadError, Record, Value};
 
-use crate::{Document, Earlier, Kind, Problem, Settings, What};
+use crate::{Document, Earlier, Kind, Problem, Settings, Take, What};
 
 /// What the web app kept, readable without its webview.
 pub trait Source: Send {
@@ -44,6 +45,20 @@ const CANVASES: &str = "pairdraw-cloud-local";
 const RECOVERY: &str = "pairdraw-recovery";
 const LIBRARIES: &str = "pairdraw-libraries";
 const TOKEN_SOURCES: &str = "pairdraw-token-sources";
+
+/// How often a database is read when its documents change meanwhile.
+const LOOKS: usize = 4;
+const LOOK_AGAIN: Duration = Duration::from_millis(250);
+
+/// What one look at a database came to.
+#[derive(PartialEq, Eq)]
+enum Pass {
+    Whole,
+    /// A document was not where its record said.
+    Changed,
+    /// The disk is full.
+    Stopped,
+}
 
 const LIBRARY_PREFERENCES: &str = "pairdraw:library-preferences";
 
@@ -108,7 +123,7 @@ impl<S: Source> Earlier for Web<S> {
         Ok(settings)
     }
 
-    fn documents(&self, take: &mut dyn FnMut(Document) -> bool, problems: &mut Vec<Problem>) {
+    fn documents(&self, take: Take<'_>, problems: &mut Vec<Problem>) {
         if self.of(CANVASES, Kind::Draft, take, problems) {
             self.of(RECOVERY, Kind::Recovery, take, problems);
         }
@@ -216,13 +231,31 @@ fn recovery(row: &Value) -> Row {
 
 impl<S: Source> Web<S> {
     /// The documents of one database. Returns false when `take` stopped it.
-    fn of(
+    fn of(&self, database: &str, kind: Kind, take: Take<'_>, problems: &mut Vec<Problem>) -> bool {
+        let mut settled = HashSet::new();
+        for look in 1.. {
+            let mut found = Vec::new();
+            let pass = self.look(database, kind, &mut settled, take, &mut found);
+            if pass == Pass::Changed && look < LOOKS {
+                // The app that is still running is done with a document in a moment.
+                std::thread::sleep(LOOK_AGAIN);
+                continue;
+            }
+            problems.append(&mut found);
+            return pass != Pass::Stopped;
+        }
+        true
+    }
+
+    /// One look at the records of a database; those in `settled` are done with.
+    fn look(
         &self,
         database: &str,
         kind: Kind,
-        take: &mut dyn FnMut(Document) -> bool,
+        settled: &mut HashSet<String>,
+        take: Take<'_>,
         problems: &mut Vec<Problem>,
-    ) -> bool {
+    ) -> Pass {
         let stores = self
             .0
             .records(database, "meta")
@@ -231,12 +264,14 @@ impl<S: Source> Web<S> {
             Ok((rows, documents)) => (rows.unwrap_or_default(), documents.unwrap_or_default()),
             Err(error) => {
                 problems.push(Problem::new(What::Documents(kind), error.0));
-                return true;
+                return Pass::Whole;
             }
         };
         let mut wanted: HashMap<String, Row> = HashMap::new();
         for Record { key, value } in rows {
-            let Some(id) = key.as_str() else { continue };
+            let Some(id) = key.as_str().filter(|id| !settled.contains(*id)) else {
+                continue;
+            };
             let row = match &value {
                 Ok(row) if kind == Kind::Recovery => Some(recovery(row)),
                 Ok(row) => canvas(row),
@@ -253,6 +288,7 @@ impl<S: Source> Web<S> {
                 wanted.insert(id.to_owned(), row);
             }
         }
+        let mut pass = Pass::Whole;
         for Record { key, value } in documents {
             let Some((id, row)) = key.as_str().and_then(|id| wanted.remove_entry(id)) else {
                 continue;
@@ -273,25 +309,41 @@ impl<S: Source> Web<S> {
             };
             let document = Document {
                 kind: row.kind,
-                id,
+                id: id.clone(),
                 name: row.name,
                 updated_at: row.updated_at,
                 source: row.source,
                 bytes,
                 length: row.length,
             };
-            if !take(document) {
-                return false;
+            match take(document) {
+                Ok(()) => {
+                    settled.insert(id);
+                }
+                Err(refused) => {
+                    let (stops, changed) = (refused.stops(), refused.changed);
+                    problems.push(refused.problem);
+                    if stops {
+                        return Pass::Stopped;
+                    }
+                    if changed {
+                        pass = Pass::Changed;
+                    }
+                }
             }
         }
         let mut missing: Vec<String> = wanted.into_values().map(|row| row.name).collect();
         missing.sort();
+        if !missing.is_empty() {
+            // Its row was read before the app that is running deleted both.
+            pass = Pass::Changed;
+        }
         problems.extend(
             missing
                 .into_iter()
                 .map(|name| Problem::new(What::Document(name), "Its content is missing.")),
         );
-        true
+        pass
     }
 
     /// Where the style sheet that a document's variables are linked to is. One that is lost is

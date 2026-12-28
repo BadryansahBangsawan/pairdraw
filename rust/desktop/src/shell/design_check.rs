@@ -145,6 +145,11 @@ impl DesignCheckUiState {
         &mut self.opened[at]
     }
 
+    /// Lets go of what was found on pages that are no longer there.
+    fn keep_pages(&mut self, pages: &HashSet<String>) {
+        self.results.retain(|page, _| pages.contains(page));
+    }
+
     fn found(&self, id: &str) -> Option<&Found> {
         self.results
             .values()
@@ -446,6 +451,8 @@ impl Shell {
             if changed {
                 state.key = key;
                 state.fresh.clear();
+                let pages = app.document.graph().get_pages(true);
+                state.keep_pages(&pages.iter().map(JsString::spelled).collect());
             }
             (changed, held && !state.results.contains_key(&page))
         };
@@ -1360,4 +1367,19 @@ pub(super) fn apply_labels(window: &MainWindow) {
         clear: m("clearFilters", "Show all issues"),
         checking: m("checking", "Checking…"),
     });
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn what_was_found_on_a_page_goes_with_the_page() {
+        let mut state = DesignCheckUiState::default();
+        for page in ["0:1", "4:2"] {
+            state.results.insert(page.to_owned(), Rc::default());
+        }
+        state.keep_pages(&HashSet::from(["0:1".to_owned()]));
+        assert_eq!(state.results.keys().collect::<Vec<_>>(), ["0:1"]);
+    }
 }

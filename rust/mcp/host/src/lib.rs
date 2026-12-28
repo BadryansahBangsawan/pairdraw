@@ -7,7 +7,6 @@ mod image_ai;
 mod notes;
 #[doc(hidden)]
 pub mod parity_compare;
-mod pen_files;
 mod schemas;
 mod selection_scope;
 

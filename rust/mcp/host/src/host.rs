@@ -16,7 +16,7 @@ use app_documents::registry::{
     DocumentCommand, DocumentRegistry, PageRef, ResolveOptions, SessionDocumentState,
 };
 use base64::Engine as _;
-use core_editor::e9::read_pen_document_with;
+use core_editor::e9::{ConfinedFiles, read_pen_document_with};
 use core_editor::e10::RenderArtworkHost;
 use core_editor::e10::table::tools;
 use core_editor::e11::run_op;
@@ -35,7 +35,6 @@ use tokio::sync::oneshot;
 
 use crate::convert::{js_value_to_json, json_value_to_js, v_to_json};
 use crate::dump::dump_graph_state;
-use crate::pen_files::ConfinedFiles;
 use crate::schemas::{
     consolidated_schema, core_entries, design_memory_core_tool, find_core_tool, validate_args,
 };

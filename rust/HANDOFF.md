@@ -211,6 +211,8 @@ with the fixes:
     farther than its box, must be added to `reach::margin` or `own_box`. Test: `tests/kept.rs`.
   - `stale::content_changes` stays the same only for the fields in `changes_looks_only`; a field that
     a walk for fonts or variables reads must not be added there.
+  - The files a `.pen` names are read through `core_editor::e9::ConfinedFiles`, the web app's folder rules; only the
+    CLI has the rule of its TypeScript original. `.pen` text without a file reads none (`Document::open_pen`).
   - `App::revision` is the one count of changes: autosave, recovery, drafts and the unsaved mark go
     by it. A change outside the undo history calls `App::mark_changed`.
   - Code that brings another tab or document to the front calls `Shell::leave_document` first. A

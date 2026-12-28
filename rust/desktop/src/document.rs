@@ -9,7 +9,10 @@ use std::rc::Rc;
 use app_editor_extras::fonts::document::{
     DocumentFontInput, DocumentFonts, register_document_fonts,
 };
-use core_editor::e9::{ArchiveTracker, FontInput, HeadlessThumbnail};
+use core_editor::e9::{
+    ArchiveTracker, ConfinedFiles, FontInput, HeadlessThumbnail, read_pen_document,
+    read_pen_document_with,
+};
 use core_editor::follow::EditLog;
 use fig_session::{Populate, Session};
 use scene_graph::scene::{Delivery, Flags, Graph};
@@ -31,11 +34,6 @@ pub struct Document {
 }
 
 type SharedTracker = Rc<RefCell<Option<ArchiveTracker>>>;
-
-/// Whether `path` is `folder` or below it.
-fn within(folder: &str, path: &str) -> bool {
-    std::path::Path::new(path).starts_with(folder)
-}
 
 /// The real path as a UTF-8 string, on Windows without the `\\?\` before it as in Node.
 fn realpath(path: &str) -> Option<String> {
@@ -116,7 +114,8 @@ impl Document {
             Document::open_fig(&bytes).map_err(|error| format!("fig read: {error}"))
         } else if lower.ends_with(".pen") {
             let text = String::from_utf8_lossy(&bytes);
-            Document::open_pen(&name, &text).map_err(|error| format!("pen read: {error}"))
+            Document::read_pen(&name, &text, Some(path))
+                .map_err(|error| format!("pen read: {error}"))
         } else {
             Err(format!("Unsupported document format: {name}"))
         }
@@ -314,9 +313,14 @@ impl Document {
         written.map(|(bytes, _)| bytes)
     }
 
-    /// The `.pen` reader of `readDocument`, then `computeAllLayouts`. The read's host reads
-    /// images and libraries beside the document and nowhere else, as the CLI's does.
+    /// `.pen` text that comes from no file, so the images and libraries it names stay unread.
     pub fn open_pen(name: &str, text: &str) -> Result<Document, String> {
+        Document::read_pen(name, text, None)
+    }
+
+    /// The `.pen` reader of `readDocument`, then `computeAllLayouts`. The images and libraries the
+    /// document names are read beside the file at `path`, under the rules of the web app.
+    fn read_pen(name: &str, text: &str, path: Option<&str>) -> Result<Document, String> {
         crate::stack::check(text)?;
         // `loadDocument` measures a format that lays out as it is read (`measureTextHeadlessly`).
         core_font_host::install_shared()?;
@@ -324,45 +328,18 @@ impl Document {
         let _pen_read = core_font_host::begin_pen_read_demands();
         let edits = EditLog::default();
         let mut graph = recorded_pen_graph(edits.clone())?;
-        let folder = realpath(
-            &std::path::Path::new(name)
-                .parent()
-                .map(|parent| parent.to_string_lossy().into_owned())
-                .unwrap_or_default(),
-        )
-        .unwrap_or_default();
-        let cwd = realpath(".").unwrap_or_default();
-        let root = if within(&cwd, &folder) {
-            cwd
-        } else {
-            folder.clone()
-        };
-        let resolve = |path: &str| -> Option<String> {
-            let joined = std::path::Path::new(&folder).join(path);
-            realpath(&joined.to_string_lossy())
-        };
-        let mut read_asset = |path: &str| -> Option<Vec<u8>> {
-            let target = resolve(path)?;
-            if !within(&folder, &target) {
-                return None;
+        match path {
+            Some(path) => {
+                let path = std::path::absolute(path).map_err(|error| error.to_string())?;
+                let name = path.to_string_lossy().into_owned();
+                let mut files = ConfinedFiles::new(&path);
+                read_pen_document_with(&mut graph, Some(name), text, &mut files)?;
             }
-            std::fs::read(&target).ok()
-        };
-        let mut open_import = |path: &str| -> Option<(String, Vec<u8>)> {
-            let target = resolve(path)?;
-            if !within(&root, &target) || !target.to_lowercase().ends_with(".pen") {
-                return None;
+            None => {
+                let name = Some(name.to_owned());
+                read_pen_document(&mut graph, name, text, &mut |_| None, &mut |_| None)?;
             }
-            let bytes = std::fs::read(&target).ok()?;
-            Some((target, bytes))
-        };
-        core_editor::e9::read_pen_document(
-            &mut graph,
-            Some(name.to_owned()),
-            text,
-            &mut read_asset,
-            &mut open_import,
-        )?;
+        }
         edits.clear();
         let mut doc = Document {
             session: None,
@@ -457,32 +434,59 @@ pub fn seed_pen_session() {
 mod tests {
     use super::*;
 
+    /// The names of the layers of the first page of a document three folders deep in `folder` that
+    /// imports `library` and shows its button. The library lies in `folder/a/shared`.
+    fn layers_with(folder: &std::path::Path, library: &str) -> Vec<String> {
+        let write = |name: &str, text: &str| {
+            let file = folder.join(name);
+            std::fs::create_dir_all(file.parent().expect("a folder")).expect("mkdir");
+            std::fs::write(&file, text).expect("write");
+            file.to_string_lossy().into_owned()
+        };
+        write(
+            "a/shared/ui.pen",
+            r##"{"version":"2.8","imports":{"base":"./base.pen"},"children":[{"type":"frame","id":"button","name":"Library button","reusable":true,"width":50,"height":20,"children":[{"type":"ref","id":"dot","ref":"base:dot","x":0,"y":0}]}]}"##,
+        );
+        write(
+            "a/shared/base.pen",
+            r##"{"version":"2.8","children":[{"type":"frame","id":"dot","name":"Dot","reusable":true,"width":5,"height":5,"fill":"#00ff00"}]}"##,
+        );
+        let file = write(
+            "a/app/screens/in.pen",
+            &r##"{"version":"2.21","imports":{"ui":"{library}"},"children":[{"type":"ref","id":"a","ref":"ui:button","x":0,"y":0}]}"##
+                .replace("{library}", library),
+        );
+        let document = Document::open(&file).expect("open");
+        let graph = document.graph();
+        let mut left = vec![document.first_page().expect("a page")];
+        let mut names = Vec::new();
+        while let Some(id) = left.pop() {
+            for id in graph.get_children(&id) {
+                let name = graph.node(&id).and_then(|layer| layer.name.value());
+                names.extend(name.map(ToString::to_string));
+                left.push(id);
+            }
+        }
+        names
+    }
+
     #[test]
-    fn a_pen_document_brings_the_library_beside_it() {
+    fn a_pen_document_brings_the_libraries_near_it_and_no_others() {
         let folder = std::env::temp_dir().join(format!("pairdraw-beside-{}", std::process::id()));
-        std::fs::create_dir_all(folder.join("library")).expect("mkdir");
-        std::fs::write(
-            folder.join("library/ui.pen"),
-            r##"{"version":"2.8","children":[{"type":"frame","id":"button","name":"Library button","reusable":true,"width":50,"height":20,"fill":"#00ff00"}]}"##,
-        )
-        .expect("write");
-        let file = folder.join("in.pen");
-        std::fs::write(
-            &file,
-            r##"{"version":"2.21","imports":{"ui":"./library/ui.pen"},"children":[{"type":"ref","id":"a","ref":"ui:button","x":0,"y":0}]}"##,
-        )
-        .expect("write");
-        let document = Document::open(&file.to_string_lossy()).expect("open");
-        let page = document.first_page().expect("a page");
-        let names: Vec<String> = document
-            .graph()
-            .get_children(&page)
-            .iter()
-            .filter_map(|id| document.graph().node(id))
-            .filter_map(|layer| layer.name.value())
-            .map(ToString::to_string)
-            .collect();
+        let near = layers_with(&folder, "../../shared/ui.pen");
+        let whole = folder
+            .join("a/shared/ui.pen")
+            .to_string_lossy()
+            .replace('\\', "/");
+        let by_its_whole_path = layers_with(&folder, &whole);
+        let elsewhere = folder.join("elsewhere/ui.pen");
+        std::fs::create_dir_all(folder.join("elsewhere")).expect("mkdir");
+        std::fs::copy(folder.join("a/shared/ui.pen"), &elsewhere).expect("copy");
+        let three_up = layers_with(&folder, "../../../elsewhere/ui.pen");
         std::fs::remove_dir_all(&folder).expect("remove");
-        assert_eq!(names, ["Library button"]);
+        assert_eq!(near, ["Library button", "Dot"]);
+        for left_out in [by_its_whole_path, three_up] {
+            assert!(!left_out.contains(&"Dot".to_owned()), "{left_out:?}");
+        }
     }
 }

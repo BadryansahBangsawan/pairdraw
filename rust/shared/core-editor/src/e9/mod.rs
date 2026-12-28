@@ -16,6 +16,7 @@ pub use fig_write::{HeadlessThumbnail, PreviewFn, iso_now, png_with_size};
 mod code;
 mod html;
 mod layout;
+mod pen_files;
 mod pen_io;
 mod registry;
 pub mod subgraph;
@@ -34,6 +35,7 @@ pub use fig_write::{Options as FigWriteOptions, export_fig_file};
 pub use layout::{
     layout_authored_nodes, layout_for_impact, layout_for_impact_parts, size_auto_resizing_text,
 };
+pub use pen_files::ConfinedFiles;
 pub use pen_io::{
     OpenImport, PenFiles, fresh_pen_graph, read_pen_document, read_pen_document_with,
     write_document as write_pen_document,

@@ -4,7 +4,7 @@
 use std::ffi::OsString;
 use std::path::{Component, Path, PathBuf};
 
-use core_editor::e9::PenFiles;
+use super::PenFiles;
 
 /// How many folders above the opened document the libraries it imports may sit.
 const MAX_IMPORT_ASCENT: usize = 2;

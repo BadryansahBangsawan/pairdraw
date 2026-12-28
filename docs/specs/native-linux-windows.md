@@ -460,20 +460,23 @@ One commit each, most with a test that failed before. The code is shared, so mac
 - **Lost work and endings.** A save keeps a copy before it writes; file names as long as the system allows can be saved;
   a `.pen` that nests too deep is refused instead of ending the app, and deep documents get room; a second start hands
   its files to the app that runs; a missing graphics driver is said in plain words; a debug build no longer panics on an
-  id's hash.
+  id's hash; a font on Windows no longer ends the app.
 - **Wrong results.** Ids of token links and component properties are drawn at random as in the web app; a text with a
   character no font has gets the web app's size; fallback fonts are picked by Unicode's scripts; the key order of
   strokes and text lengths is kept; the CLI reads a document whose text holds half a character; an agent that names a
-  document which is not there gets an error; a save as `.pen` says what the file could not hold.
+  document which is not there gets an error; a save as `.pen` says what the file could not hold; the
+  design check tells what it fixed for its own document only.
 - **Shown wrongly.** The zoom percentage follows the wheel; the stroke width shown is the one drawn; ticks, the width of
   menus and the height of errors on Home are right; the handles of text on a path stand around its lettering; the export
   card counts layers; a page that does not load says so; Linux and Windows start in the system's language.
-- **Memory.** One typeface for each font file and one preview for each saved file; fonts go when their thread ends; the
-  renderer's caches keep the web app's limits; the app brings an allocator of its own (ADR-075).
+- **Memory.** One typeface for each font file, shared by all threads, and one preview for each saved file; fonts go when
+  their thread ends; the design check forgets pages that are gone; the renderer's caches keep the web app's limits; the
+  app brings an allocator of its own (ADR-075) and gives free memory back two seconds after the last picture.
 - **Speed.** One drawing for each picture instead of each input; laid-out texts are kept; `.fig` records are read when
   something asks for them and shared between the layers made from them, and turned into layers on several threads; a
-  save reads the document once; a `.pen` of 20,000
-  layers is read in 4.0 s instead of 9.9 s; the images of a PDF are packed outside the sandbox.
+  save reads the document once; a `.pen` of 20,000 layers is read in 4.0 s instead of 9.9 s; the images of a PDF are
+  packed outside the sandbox; of the layer tree only the row that changed is drawn anew; Windows without a graphics card
+  draws with a small shader for each kind of drawing (ADR-076).
 
 ### Broken on purpose
 

@@ -1,6 +1,9 @@
 // Reads a glyph's outline through the HarfBuzz bundled with the Skia build: `glyphCommands`
 // (`core/src/text/font/harfbuzz.ts`) draws each outline with HarfBuzz and scales its font units
 // itself, so the ink of a decoration reads the same font units here.
+#include <cstddef>
+#include <cstdint>
+
 #include "hb.h"
 
 namespace {
@@ -73,9 +76,9 @@ void close_path(hb_draw_funcs_t*, void* draw_data, hb_draw_state_t*, void*) {
 /// Draws `glyph` of the font in `data` at the design axes `axis_tags`/`axis_values` into `out`,
 /// as `[kind, count, coords...]` doubles. Returns the doubles written, -1 when `capacity`
 /// cannot hold them, or -2 when an allocation fails.
-extern "C" long pd_hb_outline(const void* font_data, size_t font_size, const unsigned* axis_tags,
-                              const float* axis_values, size_t axis_count, unsigned glyph,
-                              double* out, size_t capacity) {
+extern "C" int64_t pd_hb_outline(const void* font_data, size_t font_size,
+                                 const unsigned* axis_tags, const float* axis_values,
+                                 size_t axis_count, unsigned glyph, double* out, size_t capacity) {
   hb_blob_t* blob = hb_blob_create(static_cast<const char*>(font_data), font_size,
                                    HB_MEMORY_MODE_READONLY, nullptr, nullptr);
   hb_face_t* face = hb_face_create(blob, 0);
@@ -89,7 +92,7 @@ extern "C" long pd_hb_outline(const void* font_data, size_t font_size, const uns
       hb_font_destroy(font);
       hb_face_destroy(face);
       hb_blob_destroy(blob);
-      return -2L;
+      return -2;
     }
     for (size_t index = 0; index < axis_count; index++) {
       variations[index].tag = static_cast<hb_tag_t>(axis_tags[index]);
@@ -110,7 +113,7 @@ extern "C" long pd_hb_outline(const void* font_data, size_t font_size, const uns
   hb_font_destroy(font);
   hb_face_destroy(face);
   hb_blob_destroy(blob);
-  return collected.overflow ? -1L : static_cast<long>(collected.length);
+  return collected.overflow ? -1 : static_cast<int64_t>(collected.length);
 }
 
 /// The nominal glyph of `codepoint` in the font in `data`, or 0 when it has none:
@@ -144,13 +147,13 @@ extern "C" unsigned pd_hb_upem(const void* font_data, size_t font_size) {
 /// as `shapeText` (`harfbuzz.ts`) gives them: UTF-16 clusters, the given direction, language and
 /// features over HarfBuzz's defaults. Returns the glyph count, -1 when `capacity` cannot hold
 /// them, or -2 when an allocation fails.
-extern "C" long pd_hb_shape(const void* font_data, size_t font_size, const unsigned* axis_tags,
-                            const float* axis_values, size_t axis_count, int has_direction, int rtl,
-                            const char* language, const unsigned* feature_tags,
-                            const unsigned* feature_values, const unsigned* feature_starts,
-                            const unsigned* feature_ends, size_t feature_count,
-                            const unsigned short* text, size_t text_length, double* out,
-                            size_t capacity) {
+extern "C" int64_t pd_hb_shape(const void* font_data, size_t font_size, const unsigned* axis_tags,
+                               const float* axis_values, size_t axis_count, int has_direction, int rtl,
+                               const char* language, const unsigned* feature_tags,
+                               const unsigned* feature_values, const unsigned* feature_starts,
+                               const unsigned* feature_ends, size_t feature_count,
+                               const unsigned short* text, size_t text_length, double* out,
+                               size_t capacity) {
   hb_blob_t* blob = hb_blob_create(static_cast<const char*>(font_data), font_size,
                                    HB_MEMORY_MODE_READONLY, nullptr, nullptr);
   hb_face_t* face = hb_face_create(blob, 0);
@@ -164,7 +167,7 @@ extern "C" long pd_hb_shape(const void* font_data, size_t font_size, const unsig
       hb_font_destroy(font);
       hb_face_destroy(face);
       hb_blob_destroy(blob);
-      return -2L;
+      return -2;
     }
     for (size_t index = 0; index < axis_count; index++) {
       variations[index].tag = static_cast<hb_tag_t>(axis_tags[index]);
@@ -191,7 +194,7 @@ extern "C" long pd_hb_shape(const void* font_data, size_t font_size, const unsig
       hb_font_destroy(font);
       hb_face_destroy(face);
       hb_blob_destroy(blob);
-      return -2L;
+      return -2;
     }
     for (size_t index = 0; index < feature_count; index++) {
       features[index].tag = static_cast<hb_tag_t>(feature_tags[index]);
@@ -207,9 +210,9 @@ extern "C" long pd_hb_shape(const void* font_data, size_t font_size, const unsig
   unsigned count = 0;
   const hb_glyph_info_t* infos = hb_buffer_get_glyph_infos(buffer, &count);
   const hb_glyph_position_t* positions = hb_buffer_get_glyph_positions(buffer, &count);
-  long status = static_cast<long>(count);
+  int64_t status = static_cast<int64_t>(count);
   if (count * 5 > capacity) {
-    status = -1L;
+    status = -1;
   } else {
     for (unsigned index = 0; index < count; index++) {
       out[index * 5] = static_cast<double>(infos[index].codepoint);

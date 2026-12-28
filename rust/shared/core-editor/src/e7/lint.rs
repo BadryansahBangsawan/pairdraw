@@ -135,31 +135,123 @@ fn design_memory(run: &mut Run<'_>, node: usize, check: &Check, rule: &str) -> R
     Ok(())
 }
 
-/// Every rule id `allRules` names, in its order.
-const RULES: [&str; 23] = [
-    "no-hardcoded-colors",
-    "no-unbound-token-values",
-    "no-default-names",
-    "prefer-auto-layout",
-    "consistent-spacing",
-    "consistent-radius",
-    "color-contrast",
-    "touch-target-size",
-    "text-style-required",
-    "min-text-size",
-    "no-hidden-layers",
-    "no-deeply-nested",
-    "no-empty-frames",
-    "pixel-perfect",
-    "no-groups",
-    "effect-style-required",
-    "no-mixed-styles",
-    "no-detached-instances",
-    "design-memory-colors",
-    "design-memory-fonts",
-    "design-memory-font-sizes",
-    "design-memory-spacing",
-    "design-memory-radius",
+/// Every rule `allRules` names, in its order: its id, its category and what it asks for.
+pub const LINT_RULES: [(&str, &str, &str); 23] = [
+    (
+        "no-hardcoded-colors",
+        "design-tokens",
+        "Colors that match a color variable should be bound to it",
+    ),
+    (
+        "no-unbound-token-values",
+        "design-tokens",
+        "Radii, spacing, and font sizes that equal a token should be bound to it",
+    ),
+    (
+        "no-default-names",
+        "naming",
+        "Layers should have descriptive names",
+    ),
+    (
+        "prefer-auto-layout",
+        "layout",
+        "Frames with multiple children should use auto layout",
+    ),
+    (
+        "consistent-spacing",
+        "layout",
+        "Spacing should follow the spacing scale",
+    ),
+    (
+        "consistent-radius",
+        "layout",
+        "Corner radius should follow the radius scale",
+    ),
+    (
+        "color-contrast",
+        "accessibility",
+        "Text must have sufficient contrast against its background",
+    ),
+    (
+        "touch-target-size",
+        "accessibility",
+        "Interactive elements should be large enough to tap (44×44px, or 24×24px for WCAG AA)",
+    ),
+    (
+        "text-style-required",
+        "typography",
+        "Text layers should use shared typography tokens or styles",
+    ),
+    (
+        "min-text-size",
+        "accessibility",
+        "Text should be large enough to be readable (minimum 12px)",
+    ),
+    (
+        "no-hidden-layers",
+        "structure",
+        "Hidden layers may indicate unused elements",
+    ),
+    (
+        "no-deeply-nested",
+        "structure",
+        "Avoid deeply nested layers",
+    ),
+    (
+        "no-empty-frames",
+        "structure",
+        "Frames should not be empty unless used as spacers",
+    ),
+    (
+        "pixel-perfect",
+        "layout",
+        "Elements should align to whole pixels",
+    ),
+    (
+        "no-groups",
+        "structure",
+        "Use frames instead of groups for better layout control",
+    ),
+    (
+        "effect-style-required",
+        "design-tokens",
+        "Effects should use shared effect presets or tokens",
+    ),
+    (
+        "no-mixed-styles",
+        "typography",
+        "Text layers should not mix multiple styles in one node",
+    ),
+    (
+        "no-detached-instances",
+        "components",
+        "Frames that look like components should be instances, not detached copies",
+    ),
+    (
+        "design-memory-colors",
+        "design-memory",
+        "Colors should be ones the document's design memory allows",
+    ),
+    (
+        "design-memory-fonts",
+        "design-memory",
+        "Fonts should be ones the document's design memory allows",
+    ),
+    (
+        "design-memory-font-sizes",
+        "design-memory",
+        "Font sizes should follow the document's design memory",
+    ),
+    (
+        "design-memory-spacing",
+        "design-memory",
+        "Spacing should follow the document's design memory",
+    ),
+    (
+        "design-memory-radius",
+        "design-memory",
+        "Corner radii should follow the document's design memory",
+    ),
 ];
 
 /// `recommended.rules` (presets.ts:11), with the severity and options each has.
@@ -2443,7 +2535,7 @@ pub fn lint(g: &Graph, options: &LintOptions) -> R<String> {
     // `this.rules` (insertion order, no repeats) and `this.ruleConfigs`.
     let mut loaded: Vec<(&'static str, Option<Settings>)> = Vec::new();
     for id in &to_load {
-        let Some(rule) = RULES.iter().find(|r| **r == id) else {
+        let Some(rule) = LINT_RULES.iter().map(|rule| &rule.0).find(|r| **r == id) else {
             return Err(format!("Error: Unknown lint rule \"{id}\""));
         };
         let config = base.iter().find(|(k, _)| k == id).map(|(_, s)| s.clone());

@@ -21,7 +21,8 @@ pub struct PreviewCapture {
     /// `layoutOnly`: layers only layout wrote, never an edit.
     pub layout_only: IndexSet<JsString>,
     /// `sourcesBefore`: each edited layer's `source` before the preview marked it.
-    pub sources_before: IndexMap<JsString, Field<crate::types::SourceMetadata>>,
+    pub sources_before:
+        IndexMap<JsString, Field<crate::types::Shared<crate::types::SourceMetadata>>>,
 }
 
 impl PreviewCapture {

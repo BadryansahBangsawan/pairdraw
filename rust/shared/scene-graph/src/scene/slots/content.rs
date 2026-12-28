@@ -8,7 +8,7 @@ use super::super::{Graph, GraphResult, child_ids, kind_of};
 use super::slot_property_id;
 use crate::types::{
     Field, FigmaSourcePayload, InstanceOverrideState, JsString, NodeField, NodePatch, Record,
-    SceneNode, Slot, SourceMetadata,
+    SceneNode, Shared, Slot, SourceMetadata,
 };
 
 /// `SlotScope` (content.ts:15): the part of an instance a parent is in.
@@ -291,7 +291,7 @@ impl Graph {
         // holding only the snapshot's edited fields.
         let mut source = match &owner.source {
             Field::Value(source) => source.clone(),
-            Field::Absent | Field::Undefined => SourceMetadata {
+            Field::Absent | Field::Undefined => Shared::from(SourceMetadata {
                 drawio: Field::Absent,
                 edited_fields: Vec::new(),
                 fig: FigmaSourcePayload {
@@ -308,7 +308,7 @@ impl Graph {
                 format: None,
                 id: None,
                 order_key: None,
-            },
+            }),
         };
         source.edited_fields.clone_from(&snapshot.edited_fields);
         self.update_node(

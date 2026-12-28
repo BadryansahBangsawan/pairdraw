@@ -5,6 +5,7 @@
 use std::borrow::Borrow;
 use std::fmt::{self, Write as _};
 use std::mem;
+use std::sync::Arc;
 
 use js_json::{Json, array_index, number_to_string, quote};
 use js_value::{JsObject, JsValue};
@@ -33,6 +34,48 @@ impl<T> Field<T> {
 pub enum Slot<T> {
     Undefined,
     Value(T),
+}
+
+/// A wide value that stands apart from the node that has it. Copies share it until one is written.
+#[derive(Debug, Default, PartialEq)]
+pub struct Shared<T>(Arc<T>);
+
+impl<T> Clone for Shared<T> {
+    fn clone(&self) -> Self {
+        Shared(Arc::clone(&self.0))
+    }
+}
+
+impl<T> From<T> for Shared<T> {
+    fn from(value: T) -> Self {
+        Shared(Arc::new(value))
+    }
+}
+
+impl<T: Clone> Shared<T> {
+    pub fn into_inner(self) -> T {
+        Arc::unwrap_or_clone(self.0)
+    }
+}
+
+impl<T> std::ops::Deref for Shared<T> {
+    type Target = T;
+
+    fn deref(&self) -> &T {
+        &self.0
+    }
+}
+
+impl<T: Clone> std::ops::DerefMut for Shared<T> {
+    fn deref_mut(&mut self) -> &mut T {
+        Arc::make_mut(&mut self.0)
+    }
+}
+
+impl<T> Borrow<T> for Shared<T> {
+    fn borrow(&self) -> &T {
+        &self.0
+    }
 }
 
 /// An `unknown` payload: any JavaScript value the bindings pass ([`JsValue`]), `undefined`, maps,

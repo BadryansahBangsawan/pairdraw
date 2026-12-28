@@ -208,7 +208,7 @@ pub fn number(field: &Field<f64>) -> Option<f64> {
 pub fn library_source(node: &SceneNode) -> Option<&LibraryAssetSource> {
     node.library_source
         .value()
-        .and_then(|source| source.as_ref())
+        .and_then(|source| source.as_deref())
 }
 
 pub fn library_source_obj(

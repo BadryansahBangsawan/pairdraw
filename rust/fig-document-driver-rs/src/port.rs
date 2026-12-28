@@ -187,7 +187,7 @@ fn inherit_one(
         }
         visited.push(current.clone());
         if let Some(parent) = index.get(&current) {
-            ancestors.push(std::rc::Rc::new(parent.clone()));
+            ancestors.push(std::sync::Arc::new(parent.clone()));
         }
         parent_id = index.get(&current).and_then(parent_id_of);
     }

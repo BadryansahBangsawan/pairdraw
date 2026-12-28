@@ -43,7 +43,7 @@ pub use format::{
     number_to_string, rgb_bytes, two_decimals, wcag_contrast,
 };
 
-pub use spaces::{to_hsl, to_hwb, to_lab, to_lch, to_oklab};
+pub use spaces::{rgb_to_xyz50, to_hsl, to_hwb, to_lab, to_lch, to_oklab};
 
 use ferrigura_jsmath::node::{atan2, cos, pow, sin};
 use named::NAMED;

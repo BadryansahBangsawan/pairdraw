@@ -190,7 +190,9 @@ fn hex(color: &Sc) -> String {
 
 /// `formatRgb({ mode: 'rgb', r, g, b, alpha })`.
 fn format_rgb(color: &Sc) -> String {
-    let [r, g, b] = culori::rgb_bytes(&color.culori(Mode::Rgb));
+    // A text that is no number stays `NaN` here, where a `NaN` counts as 0.
+    let byte = |channel: &J| number_to_string(js_round(clamp_or_zero(channel) * 255.0));
+    let [r, g, b] = [byte(&color.r), byte(&color.g), byte(&color.b)];
     if matches!(color.a, J::Undef) || color.a.is_num(1.0) {
         return format!("rgb({r}, {g}, {b})");
     }
@@ -974,6 +976,12 @@ mod tests {
         assert_eq!(to_fixed3(-0.0005), "-0.001");
         assert_eq!(to_fixed3(0.9996), "1.000");
         assert_eq!(to_fixed3(-0.0), "0.000");
+    }
+
+    #[test]
+    fn css_keeps_a_text_that_is_no_number() {
+        let words = json!({"r": "x", "g": 1, "b": "0.5", "a": 1});
+        assert_eq!(color_to_css(words), Ok("rgb(NaN, 255, 128)".into()));
     }
 
     #[test]

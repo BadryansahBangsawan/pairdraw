@@ -399,6 +399,13 @@ The package of `dbd7e2d7`, same runner type as in the baseline, drawn by WARP on
 `nuxtui.fig` opened in 64.4 s with 6,654 MB at its peak, once, with `cc32f53f` ([run 52192022754](https://github.com/badryansahbangsawan/pairdraw/actions/runs/52192022754)). The web app was not measured on Windows. The times of pictures from this run are left out: the driver
 was behind, so they say when the app handed a picture over and not when it was drawn.
 
+**Not good enough: Windows without a graphics card.** Measured with `cc32f53f`, where the app waits for the driver
+([run 52192022754](https://github.com/badryansahbangsawan/pairdraw/actions/runs/52192022754)), WARP takes 0.9 to 1.1 s
+for each picture of the window, in a document of 100 layers as in one of 10,000. The "34 pictures a second" in the
+message of `f3095bbc` were pictures handed over, not drawn. Mesa on the processor draws the same window in 30 to 60 ms.
+This is about virtual machines and remote desktops; a Windows computer with a graphics card was not measured. The cause
+is being looked for: WARP's threads spend their time in the shader of the window, a third of it in looking up samplers.
+
 ### macOS
 
 The package of `34499a74` on a GitHub runner, a virtual Apple M1 with 3 processors, 7.5 GB and Apple's own graphics

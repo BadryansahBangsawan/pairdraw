@@ -14,6 +14,9 @@ keys: `measure.py` (time, memory, pictures a second), `web.mjs` (the same for th
 `stable.py` (killed while saving, damaged files, two hours of editing), `tour.py`. A push that changes `plan.json` there
 runs what it names on GitHub's machines (`native-window.yml`).
 
+**Drawing the interface.** `desktop/femtovg` is femtovg 0.28.0 with one change (ADR-076): Direct3D 12 on the processor
+gets a small shader for each kind of draw. `tests/drawing.rs` compares it with the shader of every other driver.
+
 **The release.** `build.yml` builds the native packages through `native-packages.yml` and publishes them for a `v*`
 tag. `native-release.yml` runs the same without publishing, with a key that it throws away. How a release is built and
 named is in `tools/release/release-packages/src/native`.

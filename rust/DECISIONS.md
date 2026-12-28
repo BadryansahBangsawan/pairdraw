@@ -1215,5 +1215,5 @@ ADR that supersedes the old one; old ADRs stay. Evidence lives in `rust/research
   puts it in place of the published crate. With that driver, and only there, each kind of draw gets a shader of its
   own, cut from the same source, that reads images texel by texel. Every other driver gets the shader as published.
 - Consequences: the same fill takes 14 ms and 500 small boxes 150 ms instead of 753. Colours are off by at most 1 of
-  255 where an image is enlarged or made smaller. `rust/desktop/tests/drawing.rs` compares the two ways on each
-  system. A new version of Slint may ask for another femtovg: then copy that version and apply the change again.
+  255 where an image is enlarged or made smaller. `rust/desktop/tests/drawing.rs` compares the two ways where a
+  driver draws on the processor, on Linux and Windows. A new version of Slint may ask for another femtovg: then copy that version and apply the change again.

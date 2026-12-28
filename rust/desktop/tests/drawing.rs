@@ -224,11 +224,20 @@ fn texts(canvas: &mut Screen, font: FontId) {
 #[test]
 fn both_ways_draw_the_same_picture() {
     let instance = wgpu::Instance::new(wgpu::InstanceDescriptor::new_without_display_handle());
-    let Ok(adapter) = wait(instance.request_adapter(&wgpu::RequestAdapterOptions::default()))
-    else {
-        println!("no driver here");
+    // The app draws the second way with a driver on the processor only, so those are the drivers to compare on. macOS
+    // has none.
+    let Ok(adapter) = wait(instance.request_adapter(&wgpu::RequestAdapterOptions {
+        force_fallback_adapter: true,
+        ..wgpu::RequestAdapterOptions::default()
+    })) else {
+        assert!(
+            cfg!(target_os = "macos") || std::env::var_os("CI").is_none(),
+            "no driver on the processor"
+        );
+        println!("no driver on the processor");
         return;
     };
+    assert_eq!(adapter.get_info().device_type, wgpu::DeviceType::Cpu);
     println!("{:?}", adapter.get_info());
     let (device, queue) =
         wait(adapter.request_device(&wgpu::DeviceDescriptor::default())).expect("a device");

@@ -575,16 +575,38 @@ pub fn read_document(g: &mut Graph, host: &Host) -> R<Vec<JsValue>> {
 /// `openImport`: the name and bytes of the document a path names, if it opens.
 pub type OpenImport<'a> = &'a mut dyn FnMut(&str) -> Option<(String, Vec<u8>)>;
 
+/// The files the documents of a read name, each by the name of the document that names it and the
+/// path as written there.
+pub trait PenFiles {
+    /// `readAsset`: a file beside `document`, such as an image.
+    fn asset(&mut self, document: &str, path: &str) -> Option<Vec<u8>>;
+    /// `openImport`: the name and bytes of a document `document` imports.
+    fn import(&mut self, document: &str, path: &str) -> Option<(String, Vec<u8>)>;
+}
+
+/// [`PenFiles`] of a caller that does not ask which document names the file.
+struct AnyDocument<'a>(&'a mut dyn FnMut(&str) -> Option<Vec<u8>>, OpenImport<'a>);
+
+impl PenFiles for AnyDocument<'_> {
+    fn asset(&mut self, _: &str, path: &str) -> Option<Vec<u8>> {
+        (self.0)(path)
+    }
+
+    fn import(&mut self, _: &str, path: &str) -> Option<(String, Vec<u8>)> {
+        (self.1)(path)
+    }
+}
+
 /// The host `read_pen_document` builds: its files and imports asked ahead, to the depth
 /// `MAX_IMPORT_DEPTH` allows.
 fn fetch_host(
     name: Option<String>,
     text: &str,
-    read_asset: &mut dyn FnMut(&str) -> Option<Vec<u8>>,
-    open_import: OpenImport<'_>,
+    disk: &mut dyn PenFiles,
     reading: &[String],
     at: &str,
 ) -> Host {
+    let document = name.clone().unwrap_or_default();
     let text = text.strip_prefix('\u{feff}').unwrap_or(text).to_owned();
     let mut host = Host {
         name,
@@ -606,7 +628,7 @@ fn fetch_host(
         }
         for path in [url.clone(), decode_asset_path(&url)] {
             if !files.iter().any(|(known, _)| *known == path) {
-                let bytes = read_asset(&path);
+                let bytes = disk.asset(&document, &path);
                 files.push((path, bytes));
             }
         }
@@ -621,7 +643,7 @@ fn fetch_host(
             continue;
         }
         let shown = import_path(at, &path);
-        let nested = open_import(&path).map(|(name, bytes)| {
+        let nested = disk.import(&document, &path).map(|(name, bytes)| {
             let text = String::from_utf8_lossy(&bytes).into_owned();
             let label = name.clone();
             if reading.contains(&label) {
@@ -635,7 +657,7 @@ fn fetch_host(
             }
             let mut chain = reading.to_vec();
             chain.push(label);
-            fetch_host(Some(name), &text, read_asset, open_import, &chain, &shown)
+            fetch_host(Some(name), &text, disk, &chain, &shown)
         });
         imports.push((path, nested));
     }
@@ -656,8 +678,19 @@ pub fn read_pen_document(
     read_asset: &mut dyn FnMut(&str) -> Option<Vec<u8>>,
     open_import: OpenImport<'_>,
 ) -> R<Vec<JsValue>> {
+    read_pen_document_with(g, name, text, &mut AnyDocument(read_asset, open_import))
+}
+
+/// [`read_pen_document`] with files that differ by the document naming them: a library's images
+/// and imports are relative to the library, not to the document that imports it.
+pub fn read_pen_document_with(
+    g: &mut Graph,
+    name: Option<String>,
+    text: &str,
+    files: &mut dyn PenFiles,
+) -> R<Vec<JsValue>> {
     let reading = vec![name.clone().unwrap_or_default()];
-    let host = fetch_host(name, text, read_asset, open_import, &reading, "");
+    let host = fetch_host(name, text, files, &reading, "");
     read_document(g, &host)
 }
 

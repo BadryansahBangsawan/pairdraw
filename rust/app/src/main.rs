@@ -12,6 +12,7 @@ mod cmds;
 mod diff;
 mod diff_patch;
 mod doc;
+mod font_assets;
 mod fsx;
 mod jsjson;
 mod original;

@@ -4101,14 +4101,6 @@ fn export_html(
 ) -> R {
     let standalone = ctx.str("html").as_deref() == Some("standalone");
     let tailwind = ctx.str("css").as_deref() == Some("tailwind");
-    if standalone && tailwind {
-        return decline("export html: standalone Tailwind stylesheet");
-    }
-    if ctx.str("fonts").as_deref() == Some("assets")
-        && ctx.str("assets").as_deref() == Some("external")
-    {
-        return decline("export html: font assets");
-    }
     let (_, node_arg, target_pid, document) = project_for_export(
         ctx,
         doc,
@@ -4124,11 +4116,11 @@ fn export_html(
     if document.children.is_empty() {
         return Err(plain("Nothing to export."));
     }
-    // A standalone inline page carries the stylesheet for the tokens the projection references.
-    let token_css = if standalone && !tailwind && !document.stylesheet_variables.is_empty() {
+    // A standalone page carries the stylesheet for the tokens the projection references.
+    let token_css = if standalone && !document.stylesheet_variables.is_empty() {
         core_token_stylesheet::token_stylesheet_for(
             doc.graph(),
-            "css",
+            if tailwind { "tailwind" } else { "css" },
             &document.stylesheet_variables,
         )
         .map_err(|error| Error::Decline(format!("export html: {error}")))?
@@ -4143,29 +4135,46 @@ fn export_html(
             .and_then(|stem| stem.to_str())
             .unwrap_or("export")
     );
-    let bundle = dom_css_bundle::export_html_bundle(
-        &document,
-        &dom_css_bundle::Options {
-            html: if standalone {
-                dom_css_bundle::HtmlMode::Standalone
-            } else {
-                dom_css_bundle::HtmlMode::Fragment
-            },
-            style: if tailwind {
-                dom_css_bundle::CssStyle::Tailwind
-            } else {
-                dom_css_bundle::CssStyle::Inline
-            },
-            assets: if ctx.str("assets").as_deref() == Some("external") {
-                dom_css_bundle::AssetMode::External
-            } else {
-                dom_css_bundle::AssetMode::Inline
-            },
-            asset_base_path,
-            token_css,
+    let options = dom_css_bundle::Options {
+        html: if standalone {
+            dom_css_bundle::HtmlMode::Standalone
+        } else {
+            dom_css_bundle::HtmlMode::Fragment
         },
-    )
-    .map_err(Error::Decline)?;
+        style: if tailwind {
+            dom_css_bundle::CssStyle::Tailwind
+        } else {
+            dom_css_bundle::CssStyle::Inline
+        },
+        assets: if ctx.str("assets").as_deref() == Some("external") {
+            dom_css_bundle::AssetMode::External
+        } else {
+            dom_css_bundle::AssetMode::Inline
+        },
+        asset_base_path,
+        token_css,
+    };
+    let mut bundle = if standalone && tailwind {
+        let (body, classes) = dom_css_bundle::standalone_tailwind_body(&document);
+        let base = dom_css_bundle::standalone_tailwind_base(&document);
+        let compiled = if classes.is_empty() {
+            String::new()
+        } else {
+            compile_tailwind(&classes, |sandbox, classes, limit| {
+                sandbox.compile_tailwind_standalone(&options.token_css, classes, limit)
+            })?
+        };
+        dom_css_bundle::assemble_standalone_tailwind(&body, &base, &compiled, &options)
+    } else {
+        dom_css_bundle::export_html_bundle(&document, &options).map_err(Error::Decline)?
+    };
+    let external = ctx.str("assets").as_deref() == Some("external");
+    if standalone && external && ctx.str("fonts").as_deref() == Some("assets") {
+        let folder = format!("{}/fonts", options.asset_base_path);
+        let fonts = crate::font_assets::export(doc.graph(), &document, &folder, out);
+        let fonts = fonts.map_err(plain)?;
+        dom_css_bundle::add_font_assets(&mut bundle, fonts, &options.asset_base_path);
+    }
     let entry = bundle
         .files
         .iter()

@@ -190,8 +190,9 @@ jobs:
         if: runner.os == 'Linux'
         run: |
           sudo apt-get update
-          # What a desktop has and the runner may not. Whether 0.22.5's dependencies bring all of it is the job `bare`.
-          sudo apt-get install -y xvfb dbus imagemagick libxkbcommon-x11-0 libvulkan1 mesa-vulkan-drivers \
+          # What a desktop has and the runner may not. Whether 0.22.5's dependencies bring all that the package
+          # needs is the job `bare`.
+          sudo apt-get install -y xvfb dbus imagemagick libvulkan1 mesa-vulkan-drivers \
             "$RUNNER_TEMP/release/Pairdraw_0.22.5_amd64.deb"
           # Nobody can be asked for a password here: this pkexec runs the command as root at once.
           mkdir "$RUNNER_TEMP/bin"
@@ -287,27 +288,75 @@ jobs:
             ${{ runner.temp }}/update/expected.json
           retention-days: 14
 
-  # The updater of 0.22.5 installs the .deb with `dpkg -i`, which fetches nothing: every dependency of the new
-  # package has to be there already on a system that has what 0.22.5 asked for.
+  # The updater of 0.22.5 installs the package with `dpkg -i` or `rpm -U`, which fetch nothing: every dependency
+  # of the new one has to be there already on a system that has what 0.22.5 asked for, with what is recommended or
+  # without. The app then has to start there. The X server is the runner's, so that nothing of it is in the container.
   bare:
-    name: dpkg -i over 0.22.5 on a bare system
+    name: bare ${{ matrix.image }}, recommendations ${{ matrix.recommends }}
     needs: build
     if: ${{ !cancelled() && (needs.build.result == 'success' || inputs.packages_run) }}
     runs-on: ubuntu-24.04
-    timeout-minutes: 20
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        image: ['ubuntu:22.04', 'ubuntu:24.04', 'debian:12', 'fedora:42', 'opensuse/tumbleweed']
+        recommends: ['on', 'off']
     steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+          sparse-checkout: rust/parity
       - uses: actions/download-artifact@v8
         with:
           name: update-package-Linux
           path: ${{ runner.temp }}/packages
           run-id: ${{ inputs.packages_run || github.run_id }}
           github-token: ${{ github.token }}
-      - env:
+      - name: Fetch 0.22.5 and start an X server
+        env:
           GH_TOKEN: ${{ github.token }}
         run: |
           gh release download v0.22.5 --repo "$GITHUB_REPOSITORY" --dir "$RUNNER_TEMP/packages" \
-            --pattern Pairdraw_0.22.5_amd64.deb
-          docker run --rm -v "$RUNNER_TEMP/packages:/packages:ro" ubuntu:24.04 bash -euxc '
-            apt-get update -q
-            DEBIAN_FRONTEND=noninteractive apt-get install -qy /packages/Pairdraw_0.22.5_amd64.deb > /dev/null
-            dpkg -i /packages/Pairdraw_1.0.0_amd64.deb'
+            --pattern Pairdraw_0.22.5_amd64.deb --pattern Pairdraw-0.22.5-1.x86_64.rpm
+          sudo apt-get update -q > /dev/null
+          sudo apt-get install -y xvfb > /dev/null
+          Xvfb :99 -screen 0 1600x1000x24 -ac > "$RUNNER_TEMP/xvfb.log" 2>&1 &
+      - name: Install 0.22.5, put the new package over it as the updater does, and open a document
+        env:
+          IMAGE: ${{ matrix.image }}
+          RECOMMENDS: ${{ matrix.recommends }}
+        run: |
+          cat > "$RUNNER_TEMP/packages/bare.sh" <<'SCRIPT'
+          set -eux
+          case $IMAGE in
+            ubuntu* | debian*)
+              export DEBIAN_FRONTEND=noninteractive
+              without=$([ "$RECOMMENDS" = on ] || echo --no-install-recommends)
+              apt-get update -q
+              apt-get install -qy $without /packages/Pairdraw_0.22.5_amd64.deb > /dev/null
+              dpkg -i /packages/Pairdraw_1.0.0_amd64.deb
+              dpkg-query -W -f '${Package} ${Version} ${db:Status-Abbrev}\n' pairdraw
+              dpkg-query -W libxkbcommon-x11-0 || true ;;
+            fedora*)
+              without=$([ "$RECOMMENDS" = on ] || echo --setopt=install_weak_deps=False)
+              dnf install -y $without /packages/Pairdraw-0.22.5-1.x86_64.rpm > /dev/null
+              rpm -U /packages/Pairdraw-1.0.0-1.x86_64.rpm
+              rpm -q pairdraw
+              rpm -q libxkbcommon-x11 || true ;;
+            *)
+              without=$([ "$RECOMMENDS" = on ] || echo --no-recommends)
+              zypper --non-interactive --no-gpg-checks install --allow-unsigned-rpm $without \
+                /packages/Pairdraw-0.22.5-1.x86_64.rpm > /dev/null
+              rpm -U /packages/Pairdraw-1.0.0-1.x86_64.rpm
+              rpm -q pairdraw
+              rpm -q libxkbcommon-x11-0 || true ;;
+          esac
+          mkdir -p /tmp/check /tmp/home
+          cp /fixtures/gold-preview.fig /tmp/check/
+          HOME=/tmp/home DISPLAY=:99 PAIRDRAW_DESKTOP_CHECK=/tmp/check PAIRDRAW_DESKTOP_FRAMES=60 \
+            timeout 600 /usr/bin/Pairdraw --size 1100x700 /tmp/check/gold-preview.fig 2>&1 | tee /tmp/run.log
+          grep -q '^CHECK ok' /tmp/run.log
+          SCRIPT
+          docker run --rm --network host -e IMAGE -e RECOMMENDS -v "$RUNNER_TEMP/packages:/packages:ro" \
+            -v "$PWD/rust/parity/fixtures:/fixtures:ro" "$IMAGE" bash /packages/bare.sh

@@ -50,6 +50,13 @@ impl Out {
                 }
                 format!("{{{}}}", parts.join(","))
             }
+            Value::Map(entries) => {
+                let mut parts = Vec::new();
+                for (key, value) in entries {
+                    parts.push(format!("[{},{}]", self.value(key)?, self.value(value)?));
+                }
+                format!(r#"{{"$map":[{}]}}"#, parts.join(","))
+            }
             Value::Bytes(bytes) => {
                 let content = match bytes {
                     Bytes::Inline(content) => content.clone(),

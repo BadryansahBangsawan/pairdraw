@@ -1,6 +1,6 @@
 use std::fs;
 use std::io;
-use std::path::{Component, Path, PathBuf};
+use std::path::{Component, Path, PathBuf, Prefix};
 
 use base64::Engine as _;
 use rmcp::model::CallToolResult;
@@ -190,6 +190,29 @@ fn resolve_dangling_symlink(
     }
 }
 
+/// Whether a real path is `root` or lies below it. Windows keeps `\\?\` in front of a path that is too long for a person
+/// to use, and its folder has none: both name the same drive.
+fn lies_in(real_path: &Path, root: &Path) -> bool {
+    match (drive(real_path), drive(root)) {
+        (Some((one, below)), Some((other, folder))) => one == other && below.starts_with(folder),
+        _ => real_path.starts_with(root),
+    }
+}
+
+/// The drive of a path on Windows, and what follows it.
+fn drive(path: &Path) -> Option<(u8, &Path)> {
+    let mut parts = path.components();
+    let Some(Component::Prefix(prefix)) = parts.next() else {
+        return None;
+    };
+    match prefix.kind() {
+        Prefix::Disk(letter) | Prefix::VerbatimDisk(letter) => {
+            Some((letter.to_ascii_uppercase(), parts.as_path()))
+        }
+        _ => None,
+    }
+}
+
 fn resolve_safe_path_internal(
     file_path: &str,
     root: &str,
@@ -247,7 +270,7 @@ fn resolve_safe_path_internal(
         Err(e) => return Err(e.to_string()),
     };
 
-    if real_path != real_root && !real_path.starts_with(real_root) {
+    if !lies_in(&real_path, real_root) {
         return Err(format!("Path is outside the allowed root: {root}"));
     }
 
@@ -386,5 +409,30 @@ mod tests {
             let found = resolve_safe_path(name, &root).expect("inside").real_path;
             assert!(!found.to_string_lossy().starts_with(r"\\?\"), "{found:?}");
         }
+    }
+    /// Only Windows writes such a path in another way than its folder.
+    #[test]
+    fn a_path_longer_than_a_person_can_use_is_written_twice() {
+        let dir = tempfile::tempdir().expect("tempdir");
+        let root = dir.path().to_string_lossy().into_owned();
+        let name = format!("{0}/{0}/{0}/out.svg", "a".repeat(100));
+        for content in ["<svg/>", "<svg></svg>"] {
+            write_inside_root(&name, &root, content.as_bytes()).expect("inside");
+            let found = fs::read_to_string(dir.path().join(&name)).expect("read");
+            assert_eq!(found, content);
+        }
+        let outside = format!("../{name}");
+        let error = write_inside_root(&outside, &root, b"").expect_err("outside");
+        assert_eq!(error, format!("Path is outside the allowed root: {root}"));
+    }
+
+    #[cfg(windows)]
+    #[test]
+    fn a_drive_is_the_same_however_it_is_written() {
+        let root = Path::new(r"C:\work");
+        assert!(lies_in(Path::new(r"\\?\C:\work\aux.svg"), root));
+        assert!(lies_in(Path::new(r"C:\work"), root));
+        assert!(!lies_in(Path::new(r"\\?\C:\workshop\a.svg"), root));
+        assert!(!lies_in(Path::new(r"\\?\D:\work\a.svg"), root));
     }
 }

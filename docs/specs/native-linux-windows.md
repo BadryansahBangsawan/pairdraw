@@ -465,18 +465,25 @@ One commit each, most with a test that failed before. The code is shared, so mac
   character no font has gets the web app's size; fallback fonts are picked by Unicode's scripts; the key order of
   strokes and text lengths is kept; the CLI reads a document whose text holds half a character; an agent that names a
   document which is not there gets an error; a save as `.pen` says what the file could not hold; the
-  design check tells what it fixed for its own document only.
+  design check tells what it fixed for its own document only; a `.pen` takes libraries from at most two folders above it
+  and never through a link, as in the web app (an app started from Finder took them from the whole disk), and a
+  library's own images are found beside it; the MCP server keeps the fonts a `.fig` carries when it saves.
 - **Shown wrongly.** The zoom percentage follows the wheel; the stroke width shown is the one drawn; ticks, the width of
   menus and the height of errors on Home are right; the handles of text on a path stand around its lettering; the export
   card counts layers; a page that does not load says so; Linux and Windows start in the system's language.
 - **Memory.** One typeface for each font file, shared by all threads, and one preview for each saved file; fonts go when
   their thread ends; the design check forgets pages that are gone; the renderer's caches keep the web app's limits; the
-  app brings an allocator of its own (ADR-075) and gives free memory back two seconds after the last picture.
+  app brings an allocator of its own (ADR-075) and gives free memory back two seconds after the last picture. A
+  document and its checkpoints share their layers until one is changed; the headers of a `.fig`'s records are kept as text;
+  a window without a document has no canvas. Opening `nuxtui.fig` without a window, on one Linux machine: 4,810 MB at the
+  peak (6,273 before), 2,059 MB after it (2,439).
 - **Speed.** One drawing for each picture instead of each input; laid-out texts are kept; `.fig` records are read when
   something asks for them and shared between the layers made from them, and turned into layers on several threads; a
   save reads the document once; a `.pen` of 20,000 layers is read in 4.0 s instead of 9.9 s; the images of a PDF are
   packed outside the sandbox; of the layer tree only the row that changed is drawn anew; Windows without a graphics card
-  draws with a small shader for each kind of drawing (ADR-076).
+  draws with a small shader for each kind of drawing (ADR-076), and since `6db93405` every driver on the processor. A
+  canvas change draws the window once, not twice; the rows of the layer tree and the names over frames stay while a
+  layer is dragged or resized. The patches of a file's layers are made on several threads.
 
 ### Broken on purpose
 

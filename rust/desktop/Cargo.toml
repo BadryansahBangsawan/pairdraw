@@ -166,3 +166,4 @@ objc2-web-kit = { version = "0.3.2", default-features = false, features = ["std"
 
 [patch.crates-io]
 i-slint-renderer-skia = { path = "no-slint-skia" }
+femtovg = { path = "femtovg" }

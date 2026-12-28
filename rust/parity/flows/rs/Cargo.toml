@@ -46,5 +46,6 @@ unsafe_code = "forbid"
 
 [patch.crates-io]
 i-slint-renderer-skia = { path = "../../../desktop/no-slint-skia" }
+femtovg = { path = "../../../desktop/femtovg" }
 
 [workspace]

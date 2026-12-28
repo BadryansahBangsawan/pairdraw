@@ -136,9 +136,7 @@ fn read_document(op: Op<'_>) -> R<String> {
     }
     result.insert("documentRecord", document);
     let kinds: Vec<bool> = (0..live)
-        .map(|at| {
-            matches!(reader.kind(at), Some("VARIABLE" | "VARIABLE_SET"))
-        })
+        .map(|at| matches!(reader.kind(at), Some("VARIABLE" | "VARIABLE_SET")))
         .collect();
     let hashes = |only_resources: bool| -> R<JsValue> {
         let mut out = Vec::new();

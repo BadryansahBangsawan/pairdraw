@@ -10,7 +10,8 @@
 
 use std::cell::RefCell;
 use std::collections::{HashMap, HashSet};
-use std::rc::{Rc, Weak};
+use std::rc::Rc;
+use std::sync::{Arc, Weak};
 
 use fig_graph::interpret::closure::{Resolver, component_dependencies};
 use fig_graph::interpret::val::{assign, get, guid_string, list, opt, spread, str_of, truthy};
@@ -130,7 +131,7 @@ impl From<Vec<Value>> for Records {
 
 /// The live records, and those read whole and prepared.
 struct Core {
-    originals: Vec<Rc<Value>>,
+    originals: Vec<Arc<Value>>,
     /// The place of each live record among all of them.
     places: Vec<usize>,
     read_whole: Option<ReadWhole>,
@@ -140,14 +141,14 @@ struct Core {
     normalizer: Normalizer,
     resolver: Resolver,
     /// Prepared records kept for the document: components the interpreter reads, and styles.
-    kept: RefCell<HashMap<usize, Rc<Value>>>,
+    kept: RefCell<HashMap<usize, Arc<Value>>>,
     /// Every prepared record that something still holds, so that none is read twice meanwhile.
     held: RefCell<HashMap<usize, Weak<Value>>>,
     preparing: RefCell<HashSet<usize>>,
 }
 
 /// The prepared records one read of pages holds until it is done (`scope()` in TS).
-type Scope = RefCell<HashMap<usize, Rc<Value>>>;
+type Scope = RefCell<HashMap<usize, Arc<Value>>>;
 
 pub struct Reader {
     core: Rc<Core>,
@@ -159,11 +160,11 @@ impl Reader {
     /// Opens the live records of an archive: indexes them, and checks every record's bindings.
     pub fn open(records: impl Into<Records>) -> Result<Reader, E> {
         let Records { heads, whole, all } = records.into();
-        let (places, originals): (Vec<usize>, Vec<Rc<Value>>) = heads
+        let (places, originals): (Vec<usize>, Vec<Arc<Value>>) = heads
             .into_iter()
             .enumerate()
             .filter(|(_, r)| str_of(get(r, "phase")) != Some("REMOVED"))
-            .map(|(place, record)| (place, Rc::new(record)))
+            .map(|(place, record)| (place, Arc::new(record)))
             .unzip();
         let mut ids: HashMap<String, usize> = HashMap::new();
         for (position, record) in originals.iter().enumerate() {
@@ -235,7 +236,7 @@ impl Reader {
     }
 
     /// `whole(header)` of the shared records: prepared once.
-    pub fn whole(&self, position: usize) -> Result<Rc<Value>, E> {
+    pub fn whole(&self, position: usize) -> Result<Arc<Value>, E> {
         self.core.shared(position)
     }
 
@@ -319,13 +320,13 @@ impl Reader {
     /// interpreter asks for it.
     fn read_component(&mut self, id: &str, options: &Options, sink: &mut Sink) -> Result<Tree, E> {
         if self.source.is_none() {
-            let (positions, records): (Vec<usize>, Vec<Rc<Value>>) = self
+            let (positions, records): (Vec<usize>, Vec<Arc<Value>>) = self
                 .core
                 .originals
                 .iter()
                 .enumerate()
                 .filter(|(_, record)| !is_resource(record))
-                .map(|(position, record)| (position, Rc::clone(record)))
+                .map(|(position, record)| (position, Arc::clone(record)))
                 .unzip();
             let core = Rc::clone(&self.core);
             let load = Rc::new(move |at: usize| core.shared(positions[at]));
@@ -470,27 +471,27 @@ impl Core {
     }
 
     /// `shared(header)`: prepared once and kept for the document.
-    fn shared(&self, position: usize) -> Result<Rc<Value>, E> {
+    fn shared(&self, position: usize) -> Result<Arc<Value>, E> {
         self.whole(position, &self.kept)
     }
 
     /// `whole(header)` of `scope()`: prepared once while `scope` or anything else holds it.
-    fn whole(&self, position: usize, scope: &Scope) -> Result<Rc<Value>, E> {
+    fn whole(&self, position: usize, scope: &Scope) -> Result<Arc<Value>, E> {
         if let Some(record) = scope.borrow().get(&position) {
-            return Ok(Rc::clone(record));
+            return Ok(Arc::clone(record));
         }
         let held = self.held.borrow().get(&position).and_then(Weak::upgrade);
         let record = match held {
             Some(record) => record,
             None => {
-                let record = Rc::new(self.prepare(position, scope)?);
+                let record = Arc::new(self.prepare(position, scope)?);
                 self.held
                     .borrow_mut()
-                    .insert(position, Rc::downgrade(&record));
+                    .insert(position, Arc::downgrade(&record));
                 record
             }
         };
-        scope.borrow_mut().insert(position, Rc::clone(&record));
+        scope.borrow_mut().insert(position, Arc::clone(&record));
         Ok(record)
     }
 
@@ -522,7 +523,7 @@ impl Core {
     }
 
     /// The prepared style record a reference names; a record that is no style never matches.
-    fn style(&self, reference: Option<&Value>) -> Result<Option<Rc<Value>>, E> {
+    fn style(&self, reference: Option<&Value>) -> Result<Option<Arc<Value>>, E> {
         let Some(id) = referenced_style_id(reference, &self.assets) else {
             return Ok(None);
         };
@@ -807,7 +808,7 @@ fn index_page_components(
 
 /// `inheritFromAncestors(node, ancestors)`: each property definition that names a parent
 /// definition completed from the nearest ancestor holding it.
-pub fn inherit_from_ancestors(node: &mut Value, ancestors: &[Rc<Value>]) -> Result<(), E> {
+pub fn inherit_from_ancestors(node: &mut Value, ancestors: &[Arc<Value>]) -> Result<(), E> {
     let Some(Value::Array(definitions)) = get(node, "componentPropDefs") else {
         return Ok(());
     };

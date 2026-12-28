@@ -396,6 +396,58 @@ fn remember_derived_sizes(
     }
 }
 
+/// A layer that is made before the instances: its node type, and the patch it is written with.
+struct Shell {
+    node_type: String,
+    patch: R<NodePatch>,
+}
+
+impl Shell {
+    fn read(
+        properties: &Props,
+        parent: Option<&Props>,
+        blobs: &Blobs,
+        placements: &HashMap<String, String>,
+    ) -> R<Shell> {
+        let record = properties.to_value();
+        let props = blobs.with(&record, |blobs| {
+            node_change_to_props(&record, blobs, "source", Some(placements))
+        });
+        let mut props = props.map_err(fig_import::rec::thrown)?;
+        let node_type = props
+            .shift_remove("nodeType")
+            .and_then(|v| v.as_str().map(str::to_owned))
+            .unwrap_or_default();
+        Ok(Shell {
+            node_type,
+            patch: Self::patch(props, properties, parent),
+        })
+    }
+
+    fn patch(
+        mut props: Map<String, Value>,
+        properties: &Props,
+        parent: Option<&Props>,
+    ) -> R<NodePatch> {
+        if let Some(parent) = parent
+            && let Some(position) =
+                grid_position(properties, parent).map_err(fig_import::rec::thrown)?
+            && fig_import::rec::truthy(&position)
+        {
+            props.insert("gridPosition".into(), position);
+        }
+        for key in ["gridChildHorizontalAlign", "gridChildVerticalAlign"] {
+            if let Some(value) = properties.at(key) {
+                props.insert(
+                    key.into(),
+                    Value::String(map_grid_child_align(value).to_owned()),
+                );
+            }
+        }
+        patch_of(&props)
+    }
+}
+
 struct Pass<'a> {
     graph: &'a mut Graph,
     state: &'a mut State,
@@ -429,7 +481,12 @@ impl Pass<'_> {
     }
 
     /// The occurrences that `create_shells` makes layers of, in its order.
-    fn shells<'a>(&self, occ: &'a Occ, into: &mut Vec<&'a Occ>) {
+    fn shells<'a>(
+        &self,
+        occ: &'a Occ,
+        into: &mut Vec<&'a Occ>,
+        parents: &mut HashMap<*const Occ, &'a Occ>,
+    ) {
         if occ.main_component_id.is_some() {
             return;
         }
@@ -437,17 +494,17 @@ impl Pass<'_> {
             into.push(occ);
         }
         for child in &occ.children {
-            self.shells(child, into);
+            parents.insert(std::ptr::from_ref(child), occ);
+            self.shells(child, into, parents);
         }
     }
 
-    /// `createShells(occurrence, parentId, parentRecord)`.
+    /// `createShells(occurrence, parentId, parentRecord)`; `ahead` knows the parent records.
     fn create_shells(
         &mut self,
         occ: &Occ,
         parent_id: &JsString,
-        parent_record: Option<&Props>,
-        ahead: &mut Ahead<R<Map<String, Value>>>,
+        ahead: &mut Ahead<R<Shell>>,
     ) -> R<()> {
         if occ.main_component_id.is_some() {
             return Ok(());
@@ -455,37 +512,17 @@ impl Pass<'_> {
         let source = js(&occ.source_id);
         if let Some(existing) = self.state.sources.get(&source).cloned() {
             for child in &occ.children {
-                self.create_shells(child, &existing, Some(&occ.properties), ahead)?;
+                self.create_shells(child, &existing, ahead)?;
             }
             return Ok(());
         }
-        let props = ahead
+        let Shell { node_type, patch } = ahead
             .of(occ)
-            .unwrap_or_else(|| Err("Error: Missing converted occurrence".to_owned()));
-        let mut props = props.map_err(fig_import::rec::thrown)?;
-        let node_type = props
-            .shift_remove("nodeType")
-            .and_then(|v| v.as_str().map(str::to_owned))
-            .unwrap_or_default();
+            .unwrap_or_else(|| Err("Error: Missing converted occurrence".to_owned()))?;
         if node_type == "DOCUMENT" || node_type == "VARIABLE" {
             return Err(format!("Error: Unsupported scene type {node_type}"));
         }
-        if let Some(parent) = parent_record
-            && let Some(position) =
-                grid_position(&occ.properties, parent).map_err(fig_import::rec::thrown)?
-            && fig_import::rec::truthy(&position)
-        {
-            props.insert("gridPosition".into(), position);
-        }
-        for key in ["gridChildHorizontalAlign", "gridChildVerticalAlign"] {
-            if let Some(value) = occ.properties.at(key) {
-                props.insert(
-                    key.into(),
-                    Value::String(map_grid_child_align(value).to_owned()),
-                );
-            }
-        }
-        let patch = patch_of(&props)?;
+        let patch = patch?;
         let node = if self.graph.is_entity_id_taken(&source) {
             self.graph.create_node(&node_type, parent_id, &patch)
         } else {
@@ -510,7 +547,7 @@ impl Pass<'_> {
             }
         }
         for child in &occ.children {
-            self.create_shells(child, &node, Some(&occ.properties), ahead)?;
+            self.create_shells(child, &node, ahead)?;
         }
         Ok(())
     }
@@ -796,12 +833,18 @@ fn materialize_into(
     let root = pass.graph.root_id().clone();
     for page in &page_occs {
         let mut shells = Vec::new();
-        pass.shells(page, &mut shells);
+        let mut parents = HashMap::new();
+        pass.shells(page, &mut shells, &mut parents);
         let placements = pass.placements.clone();
-        let mut ahead = Ahead::new(shells, blobs, move |record, blobs| {
-            node_change_to_props(record, blobs, "source", Some(&placements))
+        let task = move |occ: &Occ| {
+            let parent = parents.get(&std::ptr::from_ref(occ));
+            let parent = parent.map(|parent| parent.properties.clone());
+            (occ.properties.clone(), parent)
+        };
+        let mut ahead = Ahead::new(shells, blobs, task, move |(properties, parent), blobs| {
+            Shell::read(&properties, parent.as_ref(), blobs, &placements)
         });
-        pass.create_shells(page, &root, None, &mut ahead)?;
+        pass.create_shells(page, &root, &mut ahead)?;
     }
     for item in plan {
         let source = js(&item.source_id);

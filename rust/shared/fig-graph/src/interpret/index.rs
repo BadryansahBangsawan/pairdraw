@@ -4,6 +4,7 @@
 use std::cell::{OnceCell, RefCell};
 use std::collections::HashMap;
 use std::rc::Rc;
+use std::sync::Arc;
 
 use serde_json::Value;
 
@@ -12,13 +13,13 @@ use super::props::Props;
 use super::val::{get, guid_string, opt, read_override_key, same_guid, str_of, truthy};
 
 /// Reads a record whole, by its place among the records an index was made of.
-pub type Load = Rc<dyn Fn(usize) -> Result<Rc<Value>, E>>;
+pub type Load = Rc<dyn Fn(usize) -> Result<Arc<Value>, E>>;
 
 struct Source {
     at: usize,
     /// The record, or its header where the index reads records whole on demand.
-    head: Rc<Value>,
-    whole: OnceCell<Rc<Value>>,
+    head: Arc<Value>,
+    whole: OnceCell<Arc<Value>>,
     /// `{...record}`, which every occurrence of the record starts from.
     props: OnceCell<Props>,
 }
@@ -58,7 +59,7 @@ impl SourceIndex {
     /// `createSourceIndex(changes)`. With `load`, `changes` are headers: they hold what this
     /// reads, and a record is read whole when something asks for it.
     pub fn create(
-        changes: impl IntoIterator<Item = Rc<Value>>,
+        changes: impl IntoIterator<Item = Arc<Value>>,
         load: Option<Load>,
     ) -> Result<SourceIndex, String> {
         let mut sources: HashMap<String, Source> = HashMap::new();
@@ -115,7 +116,7 @@ impl SourceIndex {
     }
 
     /// The whole record. One that cannot be read is none, and [`Self::failure`] says why.
-    pub fn source(&self, id: &str) -> Option<&Rc<Value>> {
+    pub fn source(&self, id: &str) -> Option<&Arc<Value>> {
         let source = self.sources.get(id)?;
         let Some(load) = &self.load else {
             return Some(&source.head);
@@ -169,7 +170,7 @@ impl SourceIndex {
         is_text.then_some(style)
     }
 
-    fn referenced_style(&self, reference: Option<&Value>) -> Option<&Rc<Value>> {
+    fn referenced_style(&self, reference: Option<&Value>) -> Option<&Arc<Value>> {
         let reference = reference.filter(|r| !r.is_null() && !super::val::is_undef(r))?;
         if let Some(guid) = get(reference, "guid").filter(|g| truthy(Some(g))) {
             return self.source(&guid_string(guid));

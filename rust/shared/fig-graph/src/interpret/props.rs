@@ -4,7 +4,7 @@
 //! `serde_json::Value` cannot be shared by its parts, so a field here says where its value stands
 //! in a shared record until something sets it.
 
-use std::rc::Rc;
+use std::sync::Arc;
 
 use indexmap::IndexMap;
 use serde_json::Value;
@@ -24,8 +24,8 @@ enum Place {
 
 #[derive(Clone, Debug)]
 enum Field {
-    Own(Rc<Value>),
-    Of(Rc<Value>, Place),
+    Own(Arc<Value>),
+    Of(Arc<Value>, Place),
 }
 
 impl Field {
@@ -55,42 +55,47 @@ pub fn derived(record: &Value) -> &[Value] {
     list(get(record, "derivedSymbolData"))
 }
 
-type Fields = IndexMap<Rc<str>, Field>;
+type Fields = IndexMap<Arc<str>, Field>;
 
 /// A copy shares its fields with what it was copied from until one of the two is written.
 #[derive(Clone, Debug, Default)]
 pub struct Props {
-    fields: Rc<Fields>,
+    fields: Arc<Fields>,
 }
 
 impl Props {
-    fn at_place(record: &Rc<Value>, place: Place) -> Props {
+    fn at_place(record: &Arc<Value>, place: Place) -> Props {
         let fields = match holder(record, place) {
             Some(v) if is_undef(v) => IndexMap::new(),
             Some(Value::Object(o)) => o
                 .keys()
-                .map(|key| (Rc::from(key.as_str()), Field::Of(Rc::clone(record), place)))
+                .map(|key| {
+                    (
+                        Arc::from(key.as_str()),
+                        Field::Of(Arc::clone(record), place),
+                    )
+                })
                 .collect(),
             _ => IndexMap::new(),
         };
         Props {
-            fields: Rc::new(fields),
+            fields: Arc::new(fields),
         }
     }
 
     /// `{...record}`.
-    pub fn of(record: &Rc<Value>) -> Props {
+    pub fn of(record: &Arc<Value>) -> Props {
         Self::at_place(record, Place::Record)
     }
 
     /// `{...record.symbolData.symbolOverrides[at]}`.
-    pub fn of_override(record: &Rc<Value>, at: usize) -> Props {
+    pub fn of_override(record: &Arc<Value>, at: usize) -> Props {
         Self::at_place(record, Place::Override(at))
     }
 
     /// `this[key] = record.derivedSymbolData[at][key]`.
-    pub fn set_derived(&mut self, key: &str, record: &Rc<Value>, at: usize) {
-        self.put(key, Field::Of(Rc::clone(record), Place::Derived(at)));
+    pub fn set_derived(&mut self, key: &str, record: &Arc<Value>, at: usize) {
+        self.put(key, Field::Of(Arc::clone(record), Place::Derived(at)));
     }
 
     /// `{...value}` over a value of its own.
@@ -100,10 +105,10 @@ impl Props {
         };
         let fields = o
             .into_iter()
-            .map(|(key, value)| (Rc::from(key), Field::Own(Rc::new(value))))
+            .map(|(key, value)| (Arc::from(key), Field::Own(Arc::new(value))))
             .collect();
         Props {
-            fields: Rc::new(fields),
+            fields: Arc::new(fields),
         }
     }
 
@@ -126,23 +131,23 @@ impl Props {
     }
 
     fn put(&mut self, key: &str, field: Field) {
-        let fields = Rc::make_mut(&mut self.fields);
+        let fields = Arc::make_mut(&mut self.fields);
         match fields.get_mut(key) {
             Some(slot) => *slot = field,
             None => {
-                fields.insert(Rc::from(key), field);
+                fields.insert(Arc::from(key), field);
             }
         }
     }
 
     /// `this[key] = value`: an existing key keeps its place.
     pub fn set(&mut self, key: &str, value: Value) {
-        self.put(key, Field::Own(Rc::new(value)));
+        self.put(key, Field::Own(Arc::new(value)));
     }
 
     pub fn remove(&mut self, key: &str) {
         if self.contains_key(key) {
-            Rc::make_mut(&mut self.fields).shift_remove(key);
+            Arc::make_mut(&mut self.fields).shift_remove(key);
         }
     }
 
@@ -155,7 +160,7 @@ impl Props {
 
     pub fn retain(&mut self, keep: impl Fn(&str) -> bool) {
         if !self.fields.keys().all(|key| keep(key)) {
-            Rc::make_mut(&mut self.fields).retain(|key, _| keep(key));
+            Arc::make_mut(&mut self.fields).retain(|key, _| keep(key));
         }
     }
 
@@ -168,9 +173,9 @@ impl Props {
         if source.fields.is_empty() {
             return;
         }
-        let fields = Rc::make_mut(&mut self.fields);
+        let fields = Arc::make_mut(&mut self.fields);
         for (key, field) in source.fields.iter() {
-            fields.insert(Rc::clone(key), field.clone());
+            fields.insert(Arc::clone(key), field.clone());
         }
     }
 
@@ -225,7 +230,7 @@ mod tests {
 
     #[test]
     fn a_spread_record_reads_as_the_record_does() {
-        let record = Rc::new(json!({
+        let record = Arc::new(json!({
             "type": "INSTANCE",
             "name": { "$undefined": true },
             "symbolData": { "symbolOverrides": [{ "opacity": 0.5 }, { "name": "Second" }] },

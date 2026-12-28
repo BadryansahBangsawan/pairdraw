@@ -72,31 +72,34 @@ fn pre_order<'a>(occurrence: &'a Occ, into: &mut Vec<&'a Occ>) {
     }
 }
 
-type Read<T> = Rc<dyn Fn(Vec<Value>) -> Vec<T>>;
+type Make<'a, T> = Box<dyn Fn(Vec<&'a Occ>) -> Vec<T> + 'a>;
 
-/// What is made of the records of occurrences, some ahead of the one that is asked for: on several threads.
+/// What is made of occurrences, some ahead of the one that is asked for: on several threads.
 pub struct Ahead<'a, T> {
     rest: std::vec::IntoIter<&'a Occ>,
     ready: VecDeque<(*const Occ, T)>,
-    read: Read<T>,
+    make: Make<'a, T>,
 }
 
 impl<'a, T: Send + 'static> Ahead<'a, T> {
     /// So many records stand in memory as values, beside what is made of them.
     const AT_ONCE: usize = 512;
 
-    pub fn new(
+    /// `take` says what of an occurrence `make` works on; only `make` runs on other threads.
+    pub fn new<I: Send + 'static>(
         occurrences: Vec<&'a Occ>,
         blobs: &Rc<Blobs>,
-        read: impl Fn(&Value, &Value) -> T + Send + Sync + 'static,
+        take: impl Fn(&'a Occ) -> I + 'a,
+        make: impl Fn(I, &Blobs) -> T + Send + Sync + 'static,
     ) -> Self {
-        let (blobs, read) = (Rc::clone(blobs), Arc::new(read));
+        let (blobs, make) = (Rc::clone(blobs), Arc::new(make));
         Ahead {
             rest: occurrences.into_iter(),
             ready: VecDeque::new(),
-            read: Rc::new(move |records| {
-                let read = Arc::clone(&read);
-                blobs.read_all(records, move |record, blobs| read(record, blobs))
+            make: Box::new(move |occurrences| {
+                let make = Arc::clone(&make);
+                let items = occurrences.into_iter().map(&take).collect();
+                blobs.make_all(items, move |item, blobs| make(item, blobs))
             }),
         }
     }
@@ -109,13 +112,13 @@ impl<'a, T: Send + 'static> Ahead<'a, T> {
                     return Some(made);
                 }
             }
-            let next: Vec<&Occ> = self.rest.by_ref().take(Self::AT_ONCE).collect();
+            let next: Vec<&'a Occ> = self.rest.by_ref().take(Self::AT_ONCE).collect();
             if next.is_empty() {
                 return None;
             }
-            let records = next.iter().map(|one| one.properties.to_value()).collect();
-            let made = (self.read)(records);
-            self.ready = next.into_iter().map(std::ptr::from_ref).zip(made).collect();
+            let of = next.iter().copied().map(std::ptr::from_ref);
+            let of: Vec<*const Occ> = of.collect();
+            self.ready = of.into_iter().zip((self.make)(next)).collect();
         }
     }
 }
@@ -470,8 +473,11 @@ fn parsed_object(fields: &Map<String, Value>) -> Json {
 }
 
 /// `scaleInheritedOutlines(converted, occurrence)`.
-fn scale_inherited_outlines(converted: &mut Map<String, Value>, occ: &Occ) -> R<()> {
-    let Some((fill, stroke)) = occ.inherited_outline_scale else {
+fn scale_inherited_outlines(
+    converted: &mut Map<String, Value>,
+    scale: Option<((f64, f64), (f64, f64))>,
+) -> R<()> {
+    let Some((fill, stroke)) = scale else {
         return Ok(());
     };
     for (key, (sx, sy)) in [("fillGeometry", fill), ("strokeGeometry", stroke)] {
@@ -493,13 +499,39 @@ fn assert_materializable(node_type: &str) -> R<()> {
     Ok(())
 }
 
+/// What an occurrence is written from, for a thread of its own.
+struct Task {
+    properties: Props,
+    parent: Option<Props>,
+    outline_scale: Option<((f64, f64), (f64, f64))>,
+    derived_size: Option<(f64, f64)>,
+    layout_scale: f64,
+    assignment_scale: f64,
+    binding_scales: Option<Value>,
+    component_id: Value,
+    /// Whether a claim may read what the layer was written with.
+    claimed: bool,
+}
+
+/// An occurrence converted: its node type, and the patch its layer is written with.
+struct Prepared {
+    node_type: String,
+    written: R<Written>,
+}
+
+struct Written {
+    patch: R<NodePatch>,
+    /// The lists and objects of the patch that a claim can name, with their keys in order.
+    templates: Map<String, Value>,
+}
+
 struct Run<'a> {
     graph: &'a mut Graph,
     root: &'a Occ,
     components: &'a dyn Fn(&str) -> Option<JsString>,
     options: &'a Options,
-    prepared: HashMap<usize, Map<String, Value>>,
-    /// The props each layer was last written with, by layer id.
+    prepared: HashMap<usize, Prepared>,
+    /// What claims read of the props each layer was last written with, by layer id.
     written: HashMap<JsString, Map<String, Value>>,
     nodes: IndexMap<usize, JsString>,
 }
@@ -513,12 +545,12 @@ fn node_type_of(props: &Map<String, Value>) -> String {
 }
 
 /// `occurrenceMetadata(current, converted)`.
-fn metadata(current: &Occ, converted: &Map<String, Value>) -> Value {
+fn metadata(properties: &Props, converted: &Map<String, Value>) -> Value {
     let mut source = converted.get("source").cloned().unwrap_or(Value::Null);
-    let order = chain(current.properties.at("parentIndex"), &["position"])
+    let order = chain(properties.at("parentIndex"), &["position"])
         .cloned()
         .unwrap_or(Value::Null);
-    let uniform = chain(current.properties.at("symbolData"), &["uniformScaleFactor"])
+    let uniform = chain(properties.at("symbolData"), &["uniformScaleFactor"])
         .cloned()
         .unwrap_or(Value::Null);
     if let Value::Object(map) = &mut source {
@@ -531,15 +563,15 @@ fn metadata(current: &Occ, converted: &Map<String, Value>) -> Value {
 }
 
 /// `gridCell(occurrence, parent)`.
-fn grid_cell(current: &Occ, parent: Option<&Props>) -> R<Map<String, Value>> {
+fn grid_cell(properties: &Props, parent: Option<&Props>) -> R<Map<String, Value>> {
     let mut cell = Map::new();
     let Some(parent) = parent else {
         return Ok(cell);
     };
-    let position = grid_position(&current.properties, parent).map_err(thrown)?;
+    let position = grid_position(properties, parent).map_err(thrown)?;
     let mut aligns = Map::new();
     for key in ["gridChildHorizontalAlign", "gridChildVerticalAlign"] {
-        if let Some(value) = current.properties.at(key) {
+        if let Some(value) = properties.at(key) {
             aligns.insert(key.into(), json!(map_grid_child_align(value)));
         }
     }
@@ -550,38 +582,131 @@ fn grid_cell(current: &Occ, parent: Option<&Props>) -> R<Map<String, Value>> {
     Ok(cell)
 }
 
-impl Run<'_> {
-    fn validate(&mut self, occurrence: &Occ) -> R<()> {
-        let mut all = Vec::new();
-        pre_order(occurrence, &mut all);
-        let blobs = Rc::clone(&self.options.blobs);
-        let mut ahead = Ahead::new(all.clone(), &blobs, |record, blobs| {
-            node_change_to_props(record, blobs, "occurrence", None)
+impl Task {
+    /// The converted record and what its layer is written with.
+    fn prepare(self, blobs: &Blobs) -> R<Prepared> {
+        let record = self.properties.to_value();
+        let converted = blobs.with(&record, |blobs| {
+            node_change_to_props(&record, blobs, "occurrence", None)
         });
-        for current in all {
-            self.validate_one(current, &mut ahead)?;
-        }
-        Ok(())
-    }
-
-    fn validate_one(&mut self, current: &Occ, ahead: &mut Ahead<R<Map<String, Value>>>) -> R<()> {
-        if self.prepared.contains_key(&current.index) {
-            return err("Repeated or cyclic instance occurrence");
-        }
-        let converted = ahead
-            .of(current)
-            .unwrap_or_else(|| err("Missing converted occurrence"));
         let mut converted = converted.map_err(thrown)?;
-        scale_inherited_outlines(&mut converted, current)?;
+        scale_inherited_outlines(&mut converted, self.outline_scale)?;
         let node_type = node_type_of(&converted);
         if node_type == "TEXT"
-            && let Some((x, y)) = current.derived_size
+            && let Some((x, y)) = self.derived_size
         {
             converted.insert(
                 "derivedLayout".into(),
                 json!({ "width": n(x), "height": n(y) }),
             );
         }
+        Ok(Prepared {
+            node_type,
+            written: self.write(converted),
+        })
+    }
+
+    /// The props the layer is written with: the converted record and its identity.
+    fn write(self, converted: Map<String, Value>) -> R<Written> {
+        let source = metadata(&self.properties, &converted);
+        let mut props = converted;
+        props.shift_remove("nodeType");
+        props.extend(grid_cell(&self.properties, self.parent.as_ref())?);
+        props.insert(
+            "variableAssignmentScales".into(),
+            Value::Object(numeric_variable_assignment_scales(self.assignment_scale)),
+        );
+        props.insert("componentScale".into(), n(self.layout_scale));
+        let bound = props.get("boundVariables").filter(|b| !b.is_null());
+        props.insert(
+            "variableBindingScales".into(),
+            Value::Object(numeric_variable_binding_scales(
+                bound,
+                self.layout_scale,
+                self.binding_scales.as_ref(),
+            )),
+        );
+        props.insert("componentId".into(), self.component_id);
+        props.insert("source".into(), source);
+        let patch = patch_of(&props);
+        let mut templates = Map::new();
+        if self.claimed {
+            let named = OVERRIDE_FIELDS.iter().flat_map(|(_, scenes, _)| *scenes);
+            for scene in named {
+                if let Some(value @ (Value::Array(_) | Value::Object(_))) = props.get_mut(*scene) {
+                    templates.insert((*scene).to_owned(), value.take());
+                }
+            }
+        }
+        Ok(Written { patch, templates })
+    }
+}
+
+/// Each occurrence with the one it stands in, parents first.
+fn with_parents<'a>(
+    occurrence: &'a Occ,
+    parent: Option<&'a Occ>,
+    into: &mut HashMap<*const Occ, &'a Occ>,
+) {
+    if let Some(parent) = parent {
+        into.insert(std::ptr::from_ref(occurrence), parent);
+    }
+    for child in &occurrence.children {
+        with_parents(child, Some(occurrence), into);
+    }
+}
+
+impl Run<'_> {
+    fn validate(&mut self, occurrence: &Occ) -> R<()> {
+        let mut all = Vec::new();
+        pre_order(occurrence, &mut all);
+        let mut parents = HashMap::new();
+        with_parents(occurrence, None, &mut parents);
+        let claimed = all.iter().any(|one| !one.property_claims.is_empty());
+        let (components, options) = (self.components, self.options);
+        let task = move |current: &Occ| {
+            let layout_scale = current.layout_scale.unwrap_or(1.0);
+            let component_id = match &current.main_component_id {
+                None => options
+                    .source_children
+                    .get(&current.index)
+                    .map_or(Value::Null, |id| json!(id.spelled())),
+                Some(main) => components(main)
+                    .map_or_else(fig_import::js::undefined, |id| json!(id.spelled())),
+            };
+            Task {
+                properties: current.properties.clone(),
+                parent: parents
+                    .get(&std::ptr::from_ref(current))
+                    .map(|parent| parent.properties.clone()),
+                outline_scale: current.inherited_outline_scale,
+                derived_size: current.derived_size,
+                layout_scale,
+                assignment_scale: if current.main_component_id.is_some() {
+                    layout_scale
+                } else {
+                    1.0
+                },
+                binding_scales: current.variable_binding_scales.clone(),
+                component_id,
+                claimed,
+            }
+        };
+        let mut ahead = Ahead::new(all.clone(), &options.blobs, task, Task::prepare);
+        for current in all {
+            self.validate_one(current, &mut ahead)?;
+        }
+        Ok(())
+    }
+
+    fn validate_one(&mut self, current: &Occ, ahead: &mut Ahead<R<Prepared>>) -> R<()> {
+        if self.prepared.contains_key(&current.index) {
+            return err("Repeated or cyclic instance occurrence");
+        }
+        let prepared = ahead
+            .of(current)
+            .unwrap_or_else(|| err("Missing converted occurrence"))?;
+        let node_type = prepared.node_type.clone();
         assert_materializable(&node_type)?;
         if let Some(existing) = self.options.existing_nodes.get(&current.index)
             && type_name(self.graph, existing) != Some(node_type.as_str())
@@ -591,7 +716,7 @@ impl Run<'_> {
                 current.source_id
             ));
         }
-        self.prepared.insert(current.index, converted);
+        self.prepared.insert(current.index, prepared);
         if let Some(source) = self
             .options
             .source_children
@@ -610,64 +735,17 @@ impl Run<'_> {
         Ok(())
     }
 
-    /// The props `current` is written with: its converted record and its identity.
-    fn props_for(
-        &self,
-        current: &Occ,
-        converted: Map<String, Value>,
-        parent_record: Option<&Props>,
-    ) -> R<Map<String, Value>> {
-        let source = metadata(current, &converted);
-        let mut props = converted;
-        props.shift_remove("nodeType");
-        props.extend(grid_cell(current, parent_record)?);
-        let layout_scale = current.layout_scale.unwrap_or(1.0);
-        let assignment_scale = if current.main_component_id.is_some() {
-            layout_scale
-        } else {
-            1.0
-        };
-        props.insert(
-            "variableAssignmentScales".into(),
-            Value::Object(numeric_variable_assignment_scales(assignment_scale)),
-        );
-        props.insert("componentScale".into(), n(layout_scale));
-        let bound = props.get("boundVariables").filter(|b| !b.is_null());
-        props.insert(
-            "variableBindingScales".into(),
-            Value::Object(numeric_variable_binding_scales(
-                bound,
-                layout_scale,
-                current.variable_binding_scales.as_ref(),
-            )),
-        );
-        let component_id = match &current.main_component_id {
-            None => self
-                .options
-                .source_children
-                .get(&current.index)
-                .map_or(Value::Null, |id| json!(id.spelled())),
-            Some(main) => (self.components)(main)
-                .map_or_else(fig_import::js::undefined, |id| json!(id.spelled())),
-        };
-        props.insert("componentId".into(), component_id);
-        props.insert("source".into(), source);
-        Ok(props)
-    }
-
     fn create(
         &mut self,
         current: &Occ,
         parent: &JsString,
         owner: Option<&JsString>,
-        parent_record: Option<&Props>,
     ) -> R<JsString> {
-        let Some(converted) = self.prepared.remove(&current.index) else {
+        let Some(Prepared { node_type, written }) = self.prepared.remove(&current.index) else {
             return err("Missing prepared occurrence");
         };
-        let node_type = node_type_of(&converted);
         assert_materializable(&node_type)?;
-        let props = self.props_for(current, converted, parent_record)?;
+        let Written { patch, templates } = written?;
         let existing = self.options.existing_nodes.get(&current.index).cloned();
         if let Some(existing) = &existing {
             let parent_of = self
@@ -681,7 +759,7 @@ impl Run<'_> {
                 ));
             }
         }
-        let patch = patch_of(&props)?;
+        let patch = patch?;
         let id = match &existing {
             Some(existing) => {
                 self.graph.update_node(existing, patch).map_err(thrown)?;
@@ -706,7 +784,11 @@ impl Run<'_> {
                 .map_err(thrown)?
             }
         };
-        self.written.insert(id.clone(), props);
+        if templates.is_empty() {
+            self.written.remove(&id);
+        } else {
+            self.written.insert(id.clone(), templates);
+        }
         self.nodes
             .entry(current.index)
             .or_insert_with(|| id.clone());
@@ -759,12 +841,7 @@ impl Run<'_> {
         };
         let mut children = Vec::new();
         for child in &current.children {
-            children.push(self.create(
-                child,
-                &id,
-                next_owner.as_ref(),
-                Some(&current.properties),
-            )?);
+            children.push(self.create(child, &id, next_owner.as_ref())?);
         }
         self.graph.assign_in_place(
             &id,
@@ -795,7 +872,7 @@ pub fn materialize_instance(
         nodes: options.existing_nodes.clone(),
     };
     run.validate(occurrence)?;
-    let root = run.create(occurrence, parent_id, None, None)?;
+    let root = run.create(occurrence, parent_id, None)?;
     record_property_claims(&mut run, occurrence)?;
     Ok(Materialized {
         root,

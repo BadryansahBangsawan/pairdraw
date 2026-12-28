@@ -1,7 +1,7 @@
 //! `scale/*.ts`, `resize.ts` and `derived-symbol-data.ts` of `instance-overrides`: an instance's
 //! uniform scale, its freeform resize, and the saved derived records.
 
-use std::rc::Rc;
+use std::sync::Arc;
 
 use serde_json::Value;
 
@@ -410,7 +410,7 @@ impl Arena {
     }
 
     /// `applyDerivedEntry(target, record.derivedSymbolData[at])`.
-    pub fn apply_derived_entry(&mut self, target: usize, record: &Rc<Value>, at: usize) {
+    pub fn apply_derived_entry(&mut self, target: usize, record: &Arc<Value>, at: usize) {
         let node = &mut self.nodes[target];
         let entry = &derived(record)[at];
         let holds = |key: &str| get(entry, key).filter(|v| truthy(Some(v)));

@@ -107,15 +107,21 @@ pub struct Construction {
 /// Reads record `position` whole from what an archive keeps of it.
 pub type ReadWhole = Box<dyn Fn(usize) -> Result<Value, E>>;
 
-/// Reads the records at these places whole, one after the other.
-pub type ReadAll = Box<dyn FnOnce(Vec<usize>) -> Box<dyn Iterator<Item = Result<Value, E>>>>;
+/// Checks a record's bindings, and says which name nothing.
+pub type Check = Arc<dyn Fn(Value) -> Result<Vec<Diagnostic>, E> + Send + Sync>;
+
+/// What a check says of each record.
+pub type Checked = Box<dyn Iterator<Item = Result<Vec<Diagnostic>, E>>>;
+
+/// Reads the records at these places whole and gives each to the check, one after the other.
+pub type ReadAll = Box<dyn FnOnce(Vec<usize>, Check) -> Checked>;
 
 /// An archive's records in order, the removed ones included.
 pub struct Records {
     /// Each record, or its header (`RECORD_HEADER_FIELDS`) when `whole` reads the rest.
     pub heads: Vec<Value>,
     pub whole: Option<ReadWhole>,
-    /// The same for many records, which may be read side by side.
+    /// The same for many records, which may be read and checked side by side.
     pub all: Option<ReadAll>,
 }
 
@@ -138,7 +144,7 @@ struct Core {
     ids: HashMap<String, usize>,
     children: HashMap<String, Vec<usize>>,
     assets: HashMap<String, String>,
-    normalizer: Normalizer,
+    normalizer: Arc<Normalizer>,
     resolver: Resolver,
     /// Prepared records kept for the document: components the interpreter reads, and styles.
     kept: RefCell<HashMap<usize, Arc<Value>>>,
@@ -189,7 +195,7 @@ impl Reader {
             });
         }
         let core = Core {
-            normalizer: Normalizer::new(originals.iter().map(|r| &**r))?,
+            normalizer: Arc::new(Normalizer::new(originals.iter().map(|r| &**r))?),
             resolver: Resolver::new(originals.iter().map(|r| &**r))?,
             assets: asset_ids_by_key(originals.iter().map(|r| &**r)),
             originals,
@@ -202,14 +208,23 @@ impl Reader {
             preparing: RefCell::default(),
         };
         let mut binding_diagnostics = Vec::new();
-        let records: Box<dyn Iterator<Item = Result<Value, E>>> = match all {
-            Some(read) => read(core.places.clone()),
-            None => Box::new((0..core.originals.len()).map(|position| core.read(position))),
-        };
-        for record in records {
-            let mut record = record?;
-            core.normalizer
-                .normalize(&mut record, Some(&mut binding_diagnostics))?;
+        let normalizer = Arc::clone(&core.normalizer);
+        let check: Check = Arc::new(move |mut record| {
+            let mut found = Vec::new();
+            normalizer.normalize(&mut record, Some(&mut found))?;
+            Ok(found)
+        });
+        match all {
+            Some(read) => {
+                for found in read(core.places.clone(), check) {
+                    binding_diagnostics.extend(found?);
+                }
+            }
+            None => {
+                for position in 0..core.originals.len() {
+                    binding_diagnostics.extend(check(core.read(position)?)?);
+                }
+            }
         }
         Ok(Reader {
             core: Rc::new(core),

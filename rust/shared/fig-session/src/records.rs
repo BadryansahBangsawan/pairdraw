@@ -2,7 +2,6 @@
 //! an archive's records kept as headers over its inflated message, each decoded whole when a
 //! reader asks for it.
 
-use std::rc::Rc;
 use std::sync::Arc;
 use std::sync::mpsc::{Receiver, sync_channel};
 
@@ -72,18 +71,19 @@ const THREADS: usize = 4;
 /// Records are as deep as a file makes them; a thread has less room than the app's own by itself.
 const STACK: usize = 64 << 20;
 
-/// Records read whole on threads of their own and taken in order, each once.
-struct SideBySide {
-    contents: Arc<Contents>,
+/// What is made of the records at some places, on threads of their own, taken in order.
+struct SideBySide<T> {
+    make: Arc<dyn Fn(usize) -> T + Send + Sync>,
     places: Arc<Vec<usize>>,
     /// Thread `n` of `t` reads the parts `n`, `n + t`, and so on.
-    threads: Vec<Receiver<Vec<R<Value>>>>,
+    threads: Vec<Receiver<Vec<T>>>,
     part: usize,
-    ready: std::vec::IntoIter<R<Value>>,
+    ready: std::vec::IntoIter<T>,
 }
 
-impl SideBySide {
-    fn new(contents: Arc<Contents>, places: Vec<usize>) -> SideBySide {
+impl<T: Send + 'static> SideBySide<T> {
+    fn new(places: Vec<usize>, make: impl Fn(usize) -> T + Send + Sync + 'static) -> Self {
+        let make: Arc<dyn Fn(usize) -> T + Send + Sync> = Arc::new(make);
         let places = Arc::new(places);
         let parts = places.len().div_ceil(AT_ONCE);
         let threads = std::thread::available_parallelism()
@@ -91,14 +91,14 @@ impl SideBySide {
             .min(parts);
         let read = |thread: usize| {
             let (sender, receiver) = sync_channel(WAITING);
-            let (contents, places) = (Arc::clone(&contents), Arc::clone(&places));
+            let (make, places) = (Arc::clone(&make), Arc::clone(&places));
             // Without a thread the receiver has no sender, and its parts are read where they are taken.
             let _ = std::thread::Builder::new()
                 .stack_size(STACK)
                 .spawn(move || {
                     for part in places.chunks(AT_ONCE).skip(thread).step_by(threads) {
-                        let records = part.iter().map(|at| contents.whole(*at)).collect();
-                        if sender.send(records).is_err() {
+                        let made = part.iter().map(|at| make(*at)).collect();
+                        if sender.send(made).is_err() {
                             return;
                         }
                     }
@@ -111,7 +111,7 @@ impl SideBySide {
             } else {
                 Vec::new()
             },
-            contents,
+            make,
             places,
             part: 0,
             ready: Vec::new().into_iter(),
@@ -119,12 +119,12 @@ impl SideBySide {
     }
 }
 
-impl Iterator for SideBySide {
-    type Item = R<Value>;
+impl<T> Iterator for SideBySide<T> {
+    type Item = T;
 
-    fn next(&mut self) -> Option<R<Value>> {
-        if let Some(record) = self.ready.next() {
-            return Some(record);
+    fn next(&mut self) -> Option<T> {
+        if let Some(made) = self.ready.next() {
+            return Some(made);
         }
         let part = self.places.chunks(AT_ONCE).nth(self.part)?;
         let from = self
@@ -132,7 +132,7 @@ impl Iterator for SideBySide {
             .get(self.part % self.threads.len().max(1))
             .and_then(|thread| thread.recv().ok());
         self.ready = from
-            .unwrap_or_else(|| part.iter().map(|at| self.contents.whole(*at)).collect())
+            .unwrap_or_else(|| part.iter().map(|at| (self.make)(*at)).collect())
             .into_iter();
         self.part += 1;
         self.ready.next()
@@ -148,8 +148,8 @@ pub struct Opened {
 }
 
 /// Parses a `.fig` file, keeping its records' headers. `each` sees every record that is read
-/// whole; opening a session reads each live one once.
-pub fn read_archive(bytes: &[u8], each: impl Fn(&Value) + 'static) -> R<Opened> {
+/// whole, on whichever thread read it and in any order; opening a session reads each live one once.
+pub fn read_archive(bytes: &[u8], each: impl Fn(&Value) + Send + Sync + 'static) -> R<Opened> {
     let parsed = parse_fig_buffer(bytes, Some(&record_headers()))?;
     let Canvas {
         node_changes,
@@ -174,19 +174,19 @@ pub fn read_archive(bytes: &[u8], each: impl Fn(&Value) + 'static) -> R<Opened> 
         message: data_raw,
         headers,
     });
-    let each = Rc::new(each);
-    let (source, see) = (Arc::clone(&contents), Rc::clone(&each));
+    let each = Arc::new(each);
+    let (source, see) = (Arc::clone(&contents), Arc::clone(&each));
     let whole: ReadWhole = Box::new(move |at| {
         let record = source.whole(at).map_err(E::Err)?;
         see(&record);
         Ok(record)
     });
     let source = Arc::clone(&contents);
-    let all: ReadAll = Box::new(move |places| {
-        Box::new(SideBySide::new(source, places).map(move |record| {
-            let record = record.map_err(E::Err)?;
+    let all: ReadAll = Box::new(move |places, check| {
+        Box::new(SideBySide::new(places, move |at| {
+            let record = source.whole(at).map_err(E::Err)?;
             each(&record);
-            Ok(record)
+            check(record)
         }))
     });
     let archive = Archive {
@@ -427,10 +427,11 @@ mod tests {
         let places: Vec<usize> = (0..count).cycle().take(20 * AT_ONCE + 7).collect();
         let one_by_one: Vec<R<Value>> =
             places.iter().map(|at| opened.contents.whole(*at)).collect();
-        let read: Vec<R<Value>> =
-            SideBySide::new(Arc::clone(&opened.contents), places.clone()).collect();
+        let contents = opened.contents;
+        let whole = move |at| contents.whole(at);
+        let read: Vec<R<Value>> = SideBySide::new(places.clone(), whole.clone()).collect();
         assert_eq!(read, one_by_one);
-        assert_eq!(SideBySide::new(opened.contents, Vec::new()).count(), 0);
+        assert_eq!(SideBySide::new(Vec::new(), whole).count(), 0);
     }
 
     #[test]
@@ -447,7 +448,7 @@ mod tests {
         contents.headers[count - 1] = None;
         let mut places = vec![0; 5 * AT_ONCE];
         places[3 * AT_ONCE + 2] = count - 1;
-        let failed: Vec<usize> = SideBySide::new(Arc::new(contents), places)
+        let failed: Vec<usize> = SideBySide::new(places, move |at| contents.whole(at))
             .enumerate()
             .filter_map(|(at, record)| record.is_err().then_some(at))
             .collect();

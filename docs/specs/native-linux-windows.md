@@ -464,5 +464,12 @@ damaged files with that of `d1a6e26b`.
 - **Two hours of editing on Linux.** 278 rounds of opening, drawing, typing, copying, undoing, zooming, an agent's work,
   exporting, saving and closing. 36 handles and 23 threads all along, 26 s a round from the first to the last. Memory went
   from 840 MB in the second quarter to 873 MB in the last.
-- **Two hours on Windows and macOS.** Not passed yet. On Windows without a graphics card the pictures of an animation
-  piled up in the driver, and the app showed what had happened a minute before; repaired in `929543df`.
+- **Two hours on Windows.** Passed with the package of `cc32f53f` ([run 52192022754](https://github.com/badryansahbangsawan/pairdraw/actions/runs/52192022754)):
+  90 rounds of 80 s, as slow as Windows without a graphics card draws; 2,275 handles and 17 or 18 threads all along, 719 MB
+  in the second quarter, 757 MB in the last. An earlier run failed: the pictures of an animation piled up in the driver,
+  and the app showed what had happened a minute before; repaired in `929543df`.
+- **Two hours on macOS.** Not passed yet ([run 52189622404](https://github.com/badryansahbangsawan/pairdraw/actions/runs/52189622404), the package of `c372509f`):
+  600 rounds of 12 s from the first to the last and 21 handles, but memory went from 377 to 449 MB, 0.24 MB more each
+  round, and it was no less on the other systems. What stayed was found by following every allocation: the problems of
+  pages that were gone, a look of a file on Home for each save, and a typeface for each thread that draws. They are
+  repaired; the two hours are to run again on all three.

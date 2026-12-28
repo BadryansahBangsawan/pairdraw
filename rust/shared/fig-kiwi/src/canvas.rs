@@ -5,9 +5,8 @@
 use js_value::JsValue;
 use kiwi::{Compiled, Decoded, Headers, Schema, decode_binary_schema};
 
-use crate::archive::{Entry, Payload, find_canvas_data, is_png, parse_container, without_canvas};
+use crate::archive::{Assets, Entry, Payload, find_canvas_data, is_png, parse_container};
 use crate::container::{FIG_DATA_LIMITS, Kind, inflate_chunk, parse_chunks};
-use crate::text::decode_utf8;
 use crate::zip::{DEFAULT_ARCHIVE_LIMITS, read_verified_archive};
 
 /// `FigKiwiDecodeResult`, with what a header record needs to be read whole later.
@@ -217,18 +216,6 @@ pub fn decode_canvas(data: &[u8], headers: Option<&Headers>) -> Result<Canvas, S
     })
 }
 
-fn prefixed(archive: &[Entry], prefix: &str) -> Vec<Entry> {
-    archive
-        .iter()
-        .filter(|(name, _)| name.starts_with(prefix) && name != prefix)
-        .map(|(name, data)| (name[prefix.len()..].to_owned(), data.clone()))
-        .collect()
-}
-
-fn entry<'a>(archive: &'a [Entry], name: &str) -> Option<&'a Vec<u8>> {
-    archive.iter().find(|(n, _)| n == name).map(|(_, d)| d)
-}
-
 /// `parseFigBuffer` without `onPages`: a zipped or legacy raw `.fig` file.
 pub fn parse_fig_buffer(bytes: &[u8], headers: Option<&Headers>) -> Result<Parsed, String> {
     if let Some(chunks) = parse_chunks(bytes)? {
@@ -258,13 +245,13 @@ pub fn parse_fig_buffer(bytes: &[u8], headers: Option<&Headers>) -> Result<Parse
         ));
     };
     let canvas = decode_canvas(canvas_data, headers)?;
-    let archive = without_canvas(&entries);
+    let assets = Assets::of(entries);
     Ok(Parsed {
         canvas,
-        images: prefixed(&archive, "images/"),
-        fonts: prefixed(&archive, "fonts/"),
-        fonts_json: entry(&archive, "fonts.json").map(|d| decode_utf8(d)),
-        thumbnail_png: entry(&archive, "thumbnail.png").cloned(),
-        meta_json: entry(&archive, "meta.json").map(|d| decode_utf8(d)),
+        images: assets.images,
+        fonts: assets.fonts,
+        fonts_json: assets.fonts_json,
+        thumbnail_png: assets.thumbnail_png,
+        meta_json: assets.meta_json,
     })
 }

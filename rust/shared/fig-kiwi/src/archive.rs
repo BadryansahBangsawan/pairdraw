@@ -102,33 +102,44 @@ pub fn find_canvas_data(entries: &[Entry]) -> Option<&[u8]> {
     largest.map(Vec::as_slice)
 }
 
-pub fn is_canonical_canvas_entry(name: &str) -> bool {
-    name == "canvas.fig" || name == "canvas"
-}
-
 fn canvas_parts(canvas: &[u8]) -> Result<Payload, String> {
     parse_container(canvas)?.ok_or_else(|| "Invalid fig-kiwi container".to_owned())
 }
 
-/// `entries` without `names`' canonical canvas entries, as `omit` leaves them.
-pub fn without_canvas(entries: &[Entry]) -> Vec<Entry> {
-    entries
-        .iter()
-        .filter(|(name, _)| !is_canonical_canvas_entry(name))
-        .cloned()
-        .collect()
+/// What a file holds beside its canvas.
+#[derive(Default)]
+pub(crate) struct Assets {
+    pub images: Vec<Entry>,
+    pub fonts: Vec<Entry>,
+    pub fonts_json: Option<String>,
+    pub thumbnail_png: Option<Vec<u8>>,
+    pub meta_json: Option<String>,
 }
 
-fn prefixed(archive: &[Entry], prefix: &str) -> Vec<Entry> {
-    archive
-        .iter()
-        .filter(|(name, _)| name.starts_with(prefix) && name != prefix)
-        .map(|(name, data)| (name[prefix.len()..].to_owned(), data.clone()))
-        .collect()
-}
-
-fn entry<'a>(archive: &'a [Entry], name: &str) -> Option<&'a Vec<u8>> {
-    archive.iter().find(|(n, _)| n == name).map(|(_, d)| d)
+impl Assets {
+    /// Images are most of many files, so an entry moves to where it is kept. Of two entries with
+    /// one name, the first counts.
+    pub fn of(entries: Vec<Entry>) -> Assets {
+        let mut assets = Assets::default();
+        for (name, data) in entries {
+            if let Some(image) = name.strip_prefix("images/") {
+                if !image.is_empty() {
+                    assets.images.push((image.to_owned(), data));
+                }
+            } else if let Some(font) = name.strip_prefix("fonts/") {
+                if !font.is_empty() {
+                    assets.fonts.push((font.to_owned(), data));
+                }
+            } else if name == "fonts.json" {
+                assets.fonts_json.get_or_insert_with(|| decode_utf8(&data));
+            } else if name == "thumbnail.png" {
+                assets.thumbnail_png.get_or_insert(data);
+            } else if name == "meta.json" {
+                assets.meta_json.get_or_insert_with(|| decode_utf8(&data));
+            }
+        }
+        assets
+    }
 }
 
 /// `readFigArchiveParts` of a `.fig` file's bytes.
@@ -152,17 +163,10 @@ pub fn read_fig_archive_parts(bytes: &[u8]) -> Result<ArchiveParts, String> {
         });
     }
     let entries = read_verified_archive(bytes, &DEFAULT_ARCHIVE_LIMITS)?;
-    let canonical = find_canvas_data(&entries);
-    let archive = if canonical.is_some() {
-        without_canvas(&entries)
-    } else {
-        entries.clone()
-    };
-    let canvas_data = canonical.or_else(|| find_canvas_data(&archive));
-    let Some(canvas_data) = canvas_data else {
+    let Some(canvas_data) = find_canvas_data(&entries) else {
         return Err(format!(
             "No canvas data found in .fig file. Entries: {}",
-            archive
+            entries
                 .iter()
                 .map(|(name, _)| name.as_str())
                 .collect::<Vec<_>>()
@@ -170,16 +174,17 @@ pub fn read_fig_archive_parts(bytes: &[u8]) -> Result<ArchiveParts, String> {
         ));
     };
     let payload = canvas_parts(canvas_data)?;
+    let assets = Assets::of(entries);
     Ok(ArchiveParts {
         schema_deflated: payload.schema_deflated,
         data_raw: payload.data_raw,
         fig_kiwi_version: payload.version,
         kind: payload.kind,
-        images: prefixed(&archive, "images/"),
-        fonts: prefixed(&archive, "fonts/"),
-        fonts_json: entry(&archive, "fonts.json").map(|d| decode_utf8(d)),
-        thumbnail_png: entry(&archive, "thumbnail.png").cloned(),
-        meta_json: entry(&archive, "meta.json").map(|d| decode_utf8(d)),
+        images: assets.images,
+        fonts: assets.fonts,
+        fonts_json: assets.fonts_json,
+        thumbnail_png: assets.thumbnail_png,
+        meta_json: assets.meta_json,
     })
 }
 
@@ -201,5 +206,25 @@ mod tests {
         let by_size = entries(&[("a", 2), ("b.png", 50), ("c", 7), ("d", 7)]);
         assert_eq!(find_canvas_data(&by_size).map(<[u8]>::len), Some(7));
         assert!(find_canvas_data(&entries(&[("meta.json", 4)])).is_none());
+    }
+
+    #[test]
+    fn the_first_of_two_entries_with_one_name_counts() {
+        let entry = |name: &str, data: &str| (name.to_owned(), data.as_bytes().to_vec());
+        let assets = Assets::of(vec![
+            entry("canvas.fig", "canvas"),
+            entry("images/", ""),
+            entry("images/a", "one"),
+            entry("meta.json", "first"),
+            entry("images/a", "two"),
+            entry("meta.json", "second"),
+            entry("fonts/f.ttf", "font"),
+            entry("thumbnail.png", "png"),
+        ]);
+        assert_eq!(assets.images, [entry("a", "one"), entry("a", "two")]);
+        assert_eq!(assets.fonts, [entry("f.ttf", "font")]);
+        assert_eq!(assets.meta_json.as_deref(), Some("first"));
+        assert_eq!(assets.thumbnail_png.as_deref(), Some(&b"png"[..]));
+        assert_eq!(assets.fonts_json, None);
     }
 }

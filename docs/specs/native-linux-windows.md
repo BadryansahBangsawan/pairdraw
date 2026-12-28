@@ -447,9 +447,9 @@ damaged files with that of `d1a6e26b`.
 
 - **Killed while saving.** 60 kills each on `gold-preview.fig` and on a file with 2,000 layers, on each system. The file
   was whole every time. On Linux it was 9 and 7 times the old version and 51 and 53 times the new one, on Windows 28 and
-  34 times the old and 32 and 26 times the new. Windows left 6 and 10 temporary files; the next save removes them.
+  34 times the old and 32 and 26 times the new. macOS ([52186552928](https://github.com/badryansahbangsawan/pairdraw/actions/runs/52186552928), the package of `c372509f`): 29 times the old and 31 times the new one on both files. Kills left up to ten temporary files; the next save removes them.
 - **Damaged files.** 133 cut, altered and hostile files. Linux opened 23 and refused 110 with words, the slowest answer
-  after 2.3 s; Windows opened 21 and refused 112. No crash, and no file wrote outside its folder.
+  after 2.3 s; Windows opened 21 and refused 112; macOS opened 23 and refused 110. No crash, and no file wrote outside its folder.
 - **Two hours of editing on Linux.** 278 rounds of opening, drawing, typing, copying, undoing, zooming, an agent's work,
   exporting, saving and closing. 36 handles and 23 threads all along, 26 s a round from the first to the last. Memory went
   from 840 MB in the second quarter to 873 MB in the last.

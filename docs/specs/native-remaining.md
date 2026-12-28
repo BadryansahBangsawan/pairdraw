@@ -174,8 +174,12 @@ Some may be closed on `native/linux-windows` already; check before you start.
 
 ### 7. Stable
 
-- [ ] The app is killed while it saves, again and again: no file is lost or half written.
-- [ ] Damaged, cut and hostile files give an answer, never a crash.
+- [x] The app is killed while it saves, again and again: no file is lost or half written.
+      **Proof:** 120 kills on two files on each system, the file whole every time: Linux [52156452085](https://github.com/badryansahbangsawan/pairdraw/actions/runs/52156452085),
+      Windows [52173993112](https://github.com/badryansahbangsawan/pairdraw/actions/runs/52173993112), macOS [52186552928](https://github.com/badryansahbangsawan/pairdraw/actions/runs/52186552928).
+- [x] Damaged, cut and hostile files give an answer, never a crash.
+      **Proof:** 133 files on each system, no crash and nothing written outside the folder: Linux and Windows
+      [52156452085](https://github.com/badryansahbangsawan/pairdraw/actions/runs/52156452085), macOS [52173993112](https://github.com/badryansahbangsawan/pairdraw/actions/runs/52173993112).
 - [ ] Two hours of editing by script: memory and handles do not grow without end.
 - [ ] The whole suite five times in a row on each system without one failure. Tests that sleep for a double-click get a
       clock of their own (`app.input.at`, as in `tests/last.rs`).

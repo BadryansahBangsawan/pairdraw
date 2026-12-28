@@ -697,6 +697,21 @@ fn the_design_check_marks_fixes_and_turns_off_rules() {
     undo(&scene);
     checked();
 
+    // What was fixed is told for the document it was fixed in, not for another one in the window.
+    let fixed = ui.get_fixed().row_count();
+    assert!(fixed > 1);
+    let workspace = scene.shell.borrow().workspace.clone();
+    let shown = workspace.borrow().document_tabs()[0].0.clone();
+    let other = workspace.borrow_mut().new_design().expect("a design");
+    scene.shell.borrow().refresh_u4();
+    checked();
+    assert_eq!(ui.get_fixed().row_count(), 0);
+    assert!(workspace.borrow_mut().switch_tab(&shown));
+    workspace.borrow_mut().remove_tab(&other);
+    scene.shell.borrow().refresh_u4();
+    checked();
+    assert_eq!(ui.get_fixed().row_count(), fixed);
+
     // The filters, and the button that clears them.
     click(window, "Filter by severity", Button);
     for filter in ui.get_filters().iter() {

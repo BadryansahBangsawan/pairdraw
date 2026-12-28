@@ -5,7 +5,7 @@
 
 use std::cell::RefCell;
 use std::collections::{BTreeMap, HashMap, HashSet};
-use std::rc::Rc;
+use std::rc::{Rc, Weak};
 use std::sync::mpsc::{Receiver, TryRecvError, channel};
 use std::time::Duration;
 
@@ -116,6 +116,13 @@ pub struct DesignCheckUiState {
     focused: Option<String>,
     /// The issue whose fix is drawn at its layer.
     previewed: Option<String>,
+    /// What is remembered of each open document.
+    opened: Vec<Opened>,
+}
+
+/// What the panel remembers of a document for as long as it is open.
+struct Opened {
+    app: Weak<RefCell<App>>,
     /// How many problems each page held when it was first checked.
     first: HashMap<String, usize>,
     /// What was fixed with a press since the document opened, last first.
@@ -123,6 +130,21 @@ pub struct DesignCheckUiState {
 }
 
 impl DesignCheckUiState {
+    /// What is remembered of `app`; what was of documents that closed goes.
+    fn opened(&mut self, app: &Rc<RefCell<App>>) -> &mut Opened {
+        self.opened.retain(|opened| opened.app.strong_count() > 0);
+        let of_app = |opened: &Opened| opened.app.as_ptr() == Rc::as_ptr(app);
+        let at = self.opened.iter().position(of_app).unwrap_or_else(|| {
+            self.opened.push(Opened {
+                app: Rc::downgrade(app),
+                first: HashMap::new(),
+                fixed: Vec::new(),
+            });
+            self.opened.len() - 1
+        });
+        &mut self.opened[at]
+    }
+
     fn found(&self, id: &str) -> Option<&Found> {
         self.results
             .values()
@@ -509,6 +531,7 @@ impl Shell {
         let Some(app_rc) = self.app() else { return };
         let mut arrived = false;
         let mut done = false;
+        let mut first = Vec::new();
         let current;
         {
             let Ok(app) = app_rc.try_borrow() else {
@@ -544,8 +567,9 @@ impl Shell {
                     match found.try_recv() {
                         Ok((page, issues)) if current => {
                             state.fresh.insert(page.clone());
-                            state.first.entry(page.clone()).or_insert(issues.len());
-                            state.results.insert(page, Rc::new(issues));
+                            state.results.insert(page.clone(), Rc::new(issues));
+                            let count = state.results[&page].len();
+                            first.push((page, count));
                             arrived = true;
                         }
                         Ok(_) => {}
@@ -563,6 +587,10 @@ impl Shell {
             }
             if done {
                 state.job = None;
+            }
+            let opened = state.opened(&app_rc);
+            for (page, count) in first {
+                opened.first.entry(page).or_insert(count);
             }
         }
         if arrived {
@@ -761,9 +789,12 @@ impl Shell {
 
         let fixable = listed.iter().filter(|found| has_fix(graph, found)).count();
         ui.set_total(i32::try_from(listed.len()).unwrap_or(i32::MAX));
-        let first = state
-            .first
-            .get(&current)
+        let opened = state
+            .opened
+            .iter()
+            .find(|opened| opened.app.as_ptr() == Rc::as_ptr(&app_rc));
+        let first = opened
+            .and_then(|opened| opened.first.get(&current))
             .copied()
             .filter(|first| scope == "page" && *first > listed.len());
         ui.set_total_before(
@@ -787,18 +818,18 @@ impl Shell {
             .map(JsString::spelled)
             .unwrap_or_default();
         ui.set_subject(page_name.into());
+        let fixed = opened.map_or(&[][..], |opened| &opened.fixed);
         ui.set_fixed_label(
             tr_count(
                 "native",
                 "checkFixed",
-                state.fixed.len(),
+                fixed.len(),
                 "{count} fixed",
                 "{count} fixed",
             )
             .into(),
         );
-        let fixed = state
-            .fixed
+        let fixed = fixed
             .iter()
             .take(FIXED_SHOWN)
             .map(SharedString::from)
@@ -1027,9 +1058,12 @@ impl Shell {
             Ok::<(), String>(())
         });
         if matches!(result, Some(Ok(()))) {
+            let app = self.app();
             let mut state = self.design_check.borrow_mut();
             state.previewed = None;
-            state.fixed.splice(0..0, titles);
+            if let Some(app) = &app {
+                state.opened(app).fixed.splice(0..0, titles);
+            }
         }
         if let Some(Err(error)) = result {
             self.toast(&error, ToastTone::Error);

@@ -30,6 +30,8 @@ env:
   SCCACHE_IDLE_TIMEOUT: 0
   SKIA_GN_ARGS: cc_wrapper="sccache"
   QUICK: --config ${{ github.workspace }}/rust/tools/quick.toml
+  # A push whose message holds the line "Five turns" runs each test five times in a row.
+  TURNS: ${{ contains(github.event.head_commit.message, 'Five turns') && '5' || '1' }}
 
 defaults:
   run:
@@ -153,7 +155,7 @@ jobs:
       - name: Tests
         if: matrix.name == 'mcp'
         working-directory: rust/mcp
-        run: cargo $QUICK test --release --locked --no-fail-fast
+        run: sh ../tools/turns.sh cargo $QUICK test --release --locked --no-fail-fast
 
       # All programs of these tests together are larger than the runner's disk.
       - name: A third of the tests
@@ -174,7 +176,7 @@ jobs:
         if: matrix.name == 'flows'
         run: |
           (cd rust/parity/flows/rs && cargo $QUICK build --release --locked)
-          "$CARGO_TARGET_DIR/release/pairdraw-flows-rs" --out "$RUNNER_TEMP/flows"
+          sh rust/tools/turns.sh "$CARGO_TARGET_DIR/release/pairdraw-flows-rs" --out "$RUNNER_TEMP/flows"
 
       - name: Room and cache
         if: ${{ always() && steps.ready.outcome == 'success' }}

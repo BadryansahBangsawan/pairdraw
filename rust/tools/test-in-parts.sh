@@ -1,7 +1,7 @@
 #!/bin/sh
 # Runs the tests of the workspace it is called in, or one part of them, and deletes each test program after its run.
 # Together the programs of rust/desktop are larger than the disk of GitHub's Mac. Every target of `cargo test` runs in
-# exactly one part, a new one too: the list is what cargo says.
+# exactly one part, a new one too: the list is what cargo says. With TURNS=5 each program runs five times in a row.
 #
 #   test-in-parts.sh <part, from 1> <parts> [arguments of cargo before `test`]
 set -u
@@ -29,7 +29,7 @@ while read -r package what; do
     [ $(((at - 1) % parts + 1)) -eq "$part" ] || continue
     echo "== $package $what"
     # shellcheck disable=SC2086
-    cargo "$@" test --release --locked -p "$package" $what || failed="$failed
+    sh "$(dirname "$0")/turns.sh" cargo "$@" test --release --locked -p "$package" $what || failed="$failed
 $package $what"
     case $what in
         --test*) rm -f -- "$target/release/deps/${what#--test }"-* ;;

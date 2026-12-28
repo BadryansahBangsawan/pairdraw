@@ -40,6 +40,8 @@ env:
   SCCACHE_IDLE_TIMEOUT: 0
   SKIA_GN_ARGS: cc_wrapper="sccache"
   QUICK: --config ${{ github.workspace }}/rust/tools/quick.toml
+  # A push whose message holds the line "Five turns" runs each test five times in a row.
+  TURNS: ${{ contains(github.event.head_commit.message, 'Five turns') && '5' || '1' }}
 
 defaults:
   run:
@@ -165,13 +167,17 @@ jobs:
         working-directory: ${{ matrix.path }}
         env:
           UPDATE_SHOTS: D:\check\update
-        run: cargo $QUICK test --release --locked --no-fail-fast
+        run: sh ../tools/turns.sh cargo $QUICK test --release --locked --no-fail-fast
 
       - name: Tests against the recordings
         if: ${{ !cancelled() && steps.ready.outcome == 'success' && matrix.name == 'mcp' }}
         run: |
-          (cd rust/mcp && cargo $QUICK test --release --locked --no-fail-fast) 2>&1 | tee said.log || true
-          python rust/parity/accepted/check.py mcp said.log
+          turn() {
+            (cd rust/mcp && cargo $QUICK test --release --locked --no-fail-fast) 2>&1 | tee said.log || true
+            python rust/parity/accepted/check.py mcp said.log
+          }
+          export -f turn
+          bash rust/tools/turns.sh bash -c turn
 
       # They end while threads still draw; twenty of sixty runs of `services` crashed there once.
       - name: Test programs end well
@@ -257,8 +263,13 @@ jobs:
         run: |
           (cd rust/parity/flows/rs && cargo $QUICK build --release --locked)
           python -m pip install -q numpy pillow
-          /d/t/release/pairdraw-flows-rs.exe --out 'D:\flows' 2>&1 | tee said.log || true
-          python rust/parity/accepted/check.py flows windows said.log 'D:\flows'
+          turn() {
+            rm -rf /d/flows
+            /d/t/release/pairdraw-flows-rs.exe --out 'D:\flows' 2>&1 | tee said.log || true
+            python rust/parity/accepted/check.py flows windows said.log 'D:\flows'
+          }
+          export -f turn
+          bash rust/tools/turns.sh bash -c turn
 
       - uses: actions/download-artifact@v8
         if: matrix.name == 'download'
@@ -343,13 +354,17 @@ jobs:
         working-directory: rust/${{ matrix.name }}
         env:
           UPDATE_SHOTS: ${{ runner.temp }}/check/update
-        run: dbus-run-session -- cargo $QUICK test --release --locked --no-fail-fast
+        run: sh ../tools/turns.sh dbus-run-session -- cargo $QUICK test --release --locked --no-fail-fast
 
       - name: Tests against the recordings
         if: matrix.name == 'mcp'
         run: |
-          (cd rust/mcp && cargo $QUICK test --release --locked --no-fail-fast) 2>&1 | tee said.log || true
-          python3 rust/parity/accepted/check.py mcp said.log
+          turn() {
+            (cd rust/mcp && cargo $QUICK test --release --locked --no-fail-fast) 2>&1 | tee said.log || true
+            python3 rust/parity/accepted/check.py mcp said.log
+          }
+          export -f turn
+          bash rust/tools/turns.sh bash -c turn
 
       - name: Window
         if: ${{ !cancelled() && steps.ready.outcome == 'success' && matrix.name == 'desktop' }}
@@ -372,8 +387,13 @@ jobs:
           (cd rust/parity/flows/rs && cargo $QUICK build --release --locked)
           python3 -m venv "$RUNNER_TEMP/py"
           "$RUNNER_TEMP/py/bin/pip" install -q numpy pillow
-          dbus-run-session -- "$CARGO_TARGET_DIR/release/pairdraw-flows-rs" --out "$RUNNER_TEMP/flows" 2>&1 | tee said.log || true
-          "$RUNNER_TEMP/py/bin/python" rust/parity/accepted/check.py flows linux said.log "$RUNNER_TEMP/flows"
+          turn() {
+            rm -rf "$RUNNER_TEMP/flows"
+            dbus-run-session -- "$CARGO_TARGET_DIR/release/pairdraw-flows-rs" --out "$RUNNER_TEMP/flows" 2>&1 | tee said.log || true
+            "$RUNNER_TEMP/py/bin/python" rust/parity/accepted/check.py flows linux said.log "$RUNNER_TEMP/flows"
+          }
+          export -f turn
+          bash rust/tools/turns.sh bash -c turn
 
       - uses: actions/download-artifact@v8
         if: matrix.name == 'download'

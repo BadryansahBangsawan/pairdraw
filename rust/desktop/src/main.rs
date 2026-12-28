@@ -30,7 +30,7 @@ mod win_shots;
 
 use std::cell::RefCell;
 use std::rc::Rc;
-use std::time::Instant;
+use std::time::{Duration, Instant};
 
 use i_slint_backend_testing::ElementQuery;
 use pairdraw_desktop::memory;
@@ -67,6 +67,8 @@ struct Shared {
     idle_draws: Option<usize>,
     /// The draws of the check's drag phase (a press, moves and a release on the canvas).
     drag_draws: Option<usize>,
+    /// When a picture of the window last showed a change of the canvas.
+    shown_at: Option<Instant>,
     /// The check's burst: the draws and the pictures of the window before it.
     burst_from: Option<(usize, usize)>,
     /// The pictures of the window so far, and for how many ticks of the check there was no other.
@@ -86,6 +88,9 @@ struct Shared {
     typing_times: Vec<(&'static str, f64, f64)>,
     slider_times: Vec<(f64, f64)>,
 }
+
+/// Changes of the canvas closer together than this belong to one movement of the hand.
+const ONE_AFTER_ANOTHER: Duration = Duration::from_millis(100);
 
 /// The app changed: the canvas is drawn with the window's next picture (`BeforeRendering`), once however much input
 /// comes before it. Drawing at every input would show nothing while input comes faster than the canvas draws.
@@ -2649,6 +2654,7 @@ fn build_gui_window(
         idle_ticks: 0,
         idle_draws: None,
         drag_draws: None,
+        shown_at: None,
         burst_from: None,
         quiet: (0, 0),
         burst_pictures: Vec::new(),
@@ -2732,7 +2738,18 @@ fn build_gui_window(
                     && let Ok(mut state) = shared.try_borrow_mut()
                 {
                     // The picture that begins shows it.
-                    state.draw(&ui);
+                    if state.draw(&ui) {
+                        let before = state.shown_at.replace(Instant::now());
+                        // A Mac's display clock (`frame_throttle/apple_display_link.rs` of Slint)
+                        // stops after a picture nothing follows, and misses one when it starts
+                        // again. It keeps running while changes come one after another; the one
+                        // picture too many is the last of them.
+                        if cfg!(target_os = "macos")
+                            && before.is_some_and(|at| at.elapsed() < ONE_AFTER_ANOTHER)
+                        {
+                            ui.window().request_redraw();
+                        }
+                    }
                 }
                 let (
                     slint::RenderingState::RenderingSetup,

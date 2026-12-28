@@ -55,6 +55,11 @@ fn changes_looks_only(patch: &NodePatch) -> bool {
                 | "bottomLeftRadius"
                 | "bottomRightRadius"
                 | "independentCorners"
+                // Every step of a resize names how the layer is sized.
+                | "primaryAxisSizing"
+                | "counterAxisSizing"
+                | "layoutGrow"
+                | "layoutAlignSelf"
                 | "fills"
                 | "strokes"
                 | "effects"

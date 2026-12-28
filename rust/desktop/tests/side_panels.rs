@@ -6,8 +6,9 @@ use std::time::{Duration, Instant};
 use i_slint_backend_testing::{AccessibleRole, ElementHandle, mock_elapsed_time};
 use pairdraw_desktop::storage::LocalStorage;
 use pairdraw_desktop::{
-    ExportState, ExportUi, Frame, MainWindow, Num, Panels, Props, Proto, SH, SelectionBarUi, U4,
-    U9, headless_app, headless_shell, headless_window, open_headless_session,
+    ExportState, ExportUi, Frame, MainWindow, Modifiers, Num, Panels, PointerKind, Props, Proto,
+    SH, SelectionBarUi, U4, U9, headless_app, headless_shell, headless_window,
+    open_headless_session,
 };
 use scene_graph::types::{JsString, decode_node_patch};
 use slint::platform::{PointerEventButton, WindowEvent};
@@ -175,6 +176,70 @@ fn ten_thousand_layers_make_only_the_rows_on_the_screen() {
     );
     assert!(!shows("Layer 9999 Lock Hide"));
     assert!(rows() < 60);
+}
+
+/// A drag tells each of its moves to the panels: the list is not made again for them, and only the row of a layer whose
+/// outline changes is touched.
+fn a_drag_leaves_the_rows_of_the_layers() {
+    let away = r#"{"name":"Card","x":420,"y":60,"width":100,"height":80}"#;
+    let ids = page_with(&[("FRAME", away), BOX]);
+    select(&ids[1..]);
+    let window = window();
+    let panels = window.global::<Panels>();
+    let corner = {
+        let app = headless_app().expect("app");
+        let app = app.borrow();
+        let view = &app.viewport;
+        let (zoom, pan_x, pan_y) = (view.zoom, view.pan_x, view.pan_y);
+        move |x: f64, y: f64| (x * zoom + pan_x, y * zoom + pan_y)
+    };
+    let pointer = |kind, (x, y): (f64, f64)| {
+        let shell = headless_shell().expect("shell");
+        shell
+            .borrow_mut()
+            .canvas_pointer(kind, x, y, 0, Modifiers::default());
+        wait(10);
+    };
+    let row = |at| panels.get_layers().row_data(at).expect("a row");
+    let (moved, still) = (row(0), row(1));
+    assert_eq!([&*moved.name, &*still.name], ["Box", "Card"]);
+    let seq = panels.get_layers_seq();
+
+    let x = panels.get_x();
+    pointer(PointerKind::Down, corner(470.0, 300.0));
+    for step in 1..=5 {
+        pointer(
+            PointerKind::Move,
+            corner(470.0 + 9.0 * f64::from(step), 300.0),
+        );
+    }
+    assert_ne!(panels.get_x(), x, "the numbers follow the drag");
+    assert_eq!(panels.get_layers_seq(), seq, "the rows were listed again");
+    assert!(row(0) == moved && row(1) == still);
+    pointer(PointerKind::Up, corner(515.0, 300.0));
+
+    let (seq, place) = (panels.get_layers_seq(), boxes("Selection").len());
+    assert_eq!(place, 1);
+    let from = {
+        let app = headless_app().expect("app");
+        let app = app.borrow();
+        let node = app.document.graph().node(&ids[1]).expect("the box");
+        let at = |of: &scene_graph::types::Field<f64>| *of.value().expect("a number");
+        (at(&node.x) + 100.0, at(&node.y) + 80.0)
+    };
+    let width = panels.get_width();
+    pointer(PointerKind::Down, corner(from.0, from.1));
+    for step in 1..=5 {
+        pointer(
+            PointerKind::Move,
+            corner(from.0 + 20.0 * f64::from(step), from.1),
+        );
+    }
+    assert_ne!(panels.get_width(), width, "the numbers follow the resize");
+    assert_eq!(panels.get_layers_seq(), seq, "the rows were listed again");
+    assert!(row(0).icon != moved.icon, "the glyph takes the new outline");
+    assert!(row(1) == still);
+    pointer(PointerKind::Up, corner(from.0 + 100.0, from.1));
 }
 
 /// What only shows under the pointer is not drawn before: a hidden part would be a picture of its own, made again
@@ -701,8 +766,9 @@ fn the_panels_at_the_sides() {
         LocalStorage::memory(),
     )
     .expect("headless");
-    let scenarios: [(&str, fn()); 15] = [
+    let scenarios: [(&str, fn()); 16] = [
         ("tree", ten_thousand_layers_make_only_the_rows_on_the_screen),
+        ("drag", a_drag_leaves_the_rows_of_the_layers),
         (
             "buttons",
             the_buttons_of_a_row_are_drawn_when_the_pointer_comes,

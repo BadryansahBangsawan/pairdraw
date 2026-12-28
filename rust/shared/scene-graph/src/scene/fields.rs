@@ -401,6 +401,13 @@ pub fn assign(node: &mut SceneNode, patch: &NodePatch) {
     }
 }
 
+/// [`assign`] with a patch nobody needs after.
+pub fn assign_owned(node: &mut SceneNode, patch: NodePatch) {
+    for field in patch.0 {
+        set(node, field);
+    }
+}
+
 /// Patch helpers: a patch is a plain object in its own key order.
 pub trait PatchExt {
     fn has(&self, name: &str) -> bool;

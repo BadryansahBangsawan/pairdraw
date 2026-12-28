@@ -71,7 +71,7 @@ use std::sync::Arc;
 use indexmap::{IndexMap, IndexSet};
 
 use self::coordinate::{local_transform_from_world, node_local_matrix};
-use self::defaults::{CONTAINER_TYPES, create_default_node};
+use self::defaults::{CONTAINER_TYPES, create_default_node, default_node_with};
 use self::fields::{PatchExt, assign, get, remove, to_patch, undefined_field};
 use self::images::Images;
 use self::rules as r;
@@ -1210,7 +1210,7 @@ impl Graph {
         self.assert_parent_accepts_children(parent_id)?;
         let id = self.generate_entity_id(None)?;
         let given = r::page_layout_overrides(kind, r::grid_layout_changes(overrides.clone()));
-        let mut node = create_default_node(id, kind, &given)?;
+        let mut node = default_node_with(id, kind, given)?;
         let lines = r::stroke_line_changes(&node, overrides);
         assign(&mut node, &lines);
         self.will_change_node(parent_id)?;
@@ -1248,7 +1248,7 @@ impl Graph {
             self.assert_parent_accepts_children(parent)?;
         }
         let given = r::page_layout_overrides(kind, r::grid_layout_changes(overrides.clone()));
-        let mut node = create_default_node(id.clone(), kind, &given)?;
+        let mut node = default_node_with(id.clone(), kind, given)?;
         node.id = Field::Value(id.clone());
         if let Some(parent) = parent_id
             && let Some(p) = self.nodes.get(parent)

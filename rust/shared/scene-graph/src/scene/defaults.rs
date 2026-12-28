@@ -2,7 +2,7 @@
 
 use std::sync::OnceLock;
 
-use super::fields::{assign, set};
+use super::fields::{assign, assign_owned, set};
 use super::rules::normalize_effects;
 use crate::types::{
     Field, JsString, NodeField, NodePatch, SceneNode, Slot, decode_node, decode_node_patch,
@@ -83,10 +83,19 @@ pub fn create_default_node(
     kind: &str,
     overrides: &NodePatch,
 ) -> Result<SceneNode, String> {
+    default_node_with(id, kind, overrides.clone())
+}
+
+/// [`create_default_node`] with overrides nobody needs after.
+pub(super) fn default_node_with(
+    id: JsString,
+    kind: &str,
+    overrides: NodePatch,
+) -> Result<SceneNode, String> {
     let mut node = template()?.clone();
     assign(&mut node, &typed_defaults(kind)?);
     set(&mut node, NodeField::Id(Slot::Value(id)));
-    assign(&mut node, overrides);
+    assign_owned(&mut node, overrides);
     match &mut node.effects {
         Field::Value(effects) => normalize_effects(effects),
         Field::Absent | Field::Undefined => {

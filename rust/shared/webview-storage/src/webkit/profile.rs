@@ -9,8 +9,8 @@ use std::time::SystemTime;
 use sha2::{Digest, Sha256};
 
 use super::origin::{self, Origin};
-use super::snapshot;
 use crate::ReadError;
+use crate::sqlite::{failed, last_change};
 
 const INDEXED_DB: &str = "IndexedDB.sqlite3";
 const LOCAL_STORAGE: &str = "localstorage.sqlite3";
@@ -149,7 +149,7 @@ fn find(root: &Path, owner: impl Fn(&Path) -> Option<Owner>) -> Result<Option<Pa
             }
             match owner(&path) {
                 Some(Owner::Origin) => {
-                    let changed = snapshot::last_change(&path);
+                    let changed = last_change(&path);
                     if newest.as_ref().is_none_or(|(other, _)| changed > *other) {
                         newest = Some((changed, path));
                     }
@@ -169,9 +169,4 @@ fn find(root: &Path, owner: impl Fn(&Path) -> Option<Owner>) -> Result<Option<Pa
         (None, Some(error)) => Err(error),
         (None, None) => Ok(None),
     }
-}
-
-/// What the system said about a file.
-pub fn failed(path: &Path, error: &std::io::Error) -> ReadError {
-    ReadError(format!("could not read {}: {error}", path.display()))
 }

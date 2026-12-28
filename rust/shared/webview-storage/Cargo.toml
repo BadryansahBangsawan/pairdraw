@@ -7,4 +7,14 @@ publish = false
 description = "Reads the localStorage and IndexedDB files a webview left behind, and never changes them"
 
 [dependencies]
+# WebKit keeps both in SQLite with a write-ahead log. SQLite itself recovers a log an app that was
+# killed left behind; `bundled` because Windows has no system SQLite and Linux may not have one.
+rusqlite = { version = "0.44", default-features = false, features = ["bundled"] }
+base64 = "0.22"
+sha2 = "0.10"
 snap = "1.1"
+tempfile = "3"
+
+[dev-dependencies]
+flate2 = "1"
+tar = { version = "0.4", default-features = false }

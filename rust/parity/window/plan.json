@@ -1,18 +1,47 @@
 {
   "from": 52220857145,
-  "linux": [],
-  "windows": [],
-  "macos": [
+  "linux": [
     {
-      "name": "two-hours",
-      "run": "stable.py --only hours --minutes 120",
-      "minutes": 170,
+      "name": "memory-as-shipped",
+      "run": "measure.py --only start,files --files small,gold-preview --runs 5",
+      "minutes": 60,
       "files": true
     },
     {
-      "name": "measure",
-      "run": "measure.py --only start,files,frames",
-      "minutes": 170,
+      "name": "memory-given-back-at-once",
+      "run": "measure.py --only start,files --files small,gold-preview --runs 5",
+      "env": "MIMALLOC_PURGE_DELAY=0",
+      "minutes": 60,
+      "files": true
+    },
+    {
+      "name": "memory-recorded-fonts",
+      "run": "measure.py --only start,files --files small,gold-preview --runs 5",
+      "env": "PAIRDRAW_RUST_FONT_RESPONSES=\"$GITHUB_WORKSPACE/rust/parity/fonts/responses\"",
+      "minutes": 60,
+      "files": true
+    }
+  ],
+  "windows": [],
+  "macos": [
+    {
+      "name": "memory-as-shipped",
+      "run": "measure.py --only start,files --files small,gold-preview --runs 5",
+      "minutes": 60,
+      "files": true
+    },
+    {
+      "name": "memory-given-back-at-once",
+      "run": "measure.py --only start,files --files small,gold-preview --runs 5",
+      "env": "MIMALLOC_PURGE_DELAY=0",
+      "minutes": 60,
+      "files": true
+    },
+    {
+      "name": "memory-recorded-fonts",
+      "run": "measure.py --only start,files --files small,gold-preview --runs 5",
+      "env": "PAIRDRAW_RUST_FONT_RESPONSES=\"$GITHUB_WORKSPACE/rust/parity/fonts/responses\"",
+      "minutes": 60,
       "files": true
     }
   ]

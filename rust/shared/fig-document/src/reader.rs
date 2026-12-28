@@ -90,6 +90,13 @@ pub struct Scoped {
     interpreter: Interpreter,
 }
 
+impl Scoped {
+    /// What remains to know once the pages are read; the records it read go.
+    pub fn into_closure(self) -> Closure {
+        self.closure
+    }
+}
+
 /// A page's occurrences, or a component's, in the arena they were read into.
 pub struct Occurrence {
     pub tree: usize,

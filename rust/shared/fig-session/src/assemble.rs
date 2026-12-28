@@ -269,9 +269,10 @@ pub(crate) fn materialize_reader(
         return Err("Error: session has no state".to_owned());
     };
     let generator = imported_generator(&state.mint);
-    let transaction = Transaction::begin(graph, state, &scoped.closure);
+    let page_count = scoped.pages.len();
+    let transaction = Transaction::begin(graph, state, &scoped.into_closure());
     let result = graph.apply_imported_state_during(Some(generator), |g| {
-        materialize_into(g, state, blobs, &trees, scoped.pages.len(), &plan, edited)
+        materialize_into(g, state, blobs, trees, page_count, &plan, edited)
     });
     if result.is_err() {
         transaction.roll_back(graph, state);
@@ -800,7 +801,7 @@ fn materialize_into(
     graph: &mut Graph,
     state: &mut State,
     blobs: &Rc<Blobs>,
-    trees: &[Tree],
+    trees: Vec<Tree>,
     page_count: usize,
     plan: &[fig_document::reader::Construction],
     edited: bool,
@@ -827,6 +828,18 @@ fn materialize_into(
     let mut page_lights: Vec<Occurrence> = (0..page_count)
         .map(|i| to_occurrence(&trees[i].arena, trees[i].root))
         .collect();
+    // A tree holds as much as the layers made of it, so each goes when nothing reads it any more.
+    let mut trees: Vec<Option<Rc<Tree>>> =
+        trees.into_iter().map(|tree| Some(Rc::new(tree))).collect();
+    let mut last_read = vec![None; trees.len()];
+    for (at, item) in plan.iter().enumerate() {
+        last_read[item.occurrence.tree] = Some(at);
+    }
+    for (tree, last) in trees.iter_mut().zip(&last_read) {
+        if last.is_none() {
+            *tree = None;
+        }
+    }
     for page in &page_occs {
         pass.collect_overlay_placements(page);
     }
@@ -846,7 +859,13 @@ fn materialize_into(
         });
         pass.create_shells(page, &root, &mut ahead)?;
     }
-    for item in plan {
+    for (at, item) in plan.iter().enumerate() {
+        let tree = &mut trees[item.occurrence.tree];
+        let tree = if last_read[item.occurrence.tree] == Some(at) {
+            tree.take()
+        } else {
+            tree.clone()
+        };
         let source = js(&item.source_id);
         if pass.state.components.contains_key(&source) {
             continue;
@@ -857,9 +876,12 @@ fn materialize_into(
                 item.parent_source_id
             ));
         };
-        let tree = &trees[item.occurrence.tree];
+        let Some(tree) = tree else {
+            return Err("Error: Missing component tree".to_owned());
+        };
         let occ = to_occ(&tree.arena, item.occurrence.node);
         let light = to_occurrence(&tree.arena, item.occurrence.node);
+        drop(tree);
         let mut existing_nodes: IndexMap<usize, JsString> = IndexMap::new();
         let mut nested: Vec<(Occurrence, ComponentOccurrence)> = Vec::new();
         collect_existing(&pass, &occ, &light, &mut existing_nodes, &mut nested);
@@ -912,8 +934,8 @@ fn materialize_into(
             follow_structure(page, light);
         }
     }
-    for (page, light) in page_occs.iter().zip(&page_lights) {
-        pass.populate(page, light)?;
+    for (page, light) in page_occs.into_iter().zip(page_lights) {
+        pass.populate(&page, &light)?;
     }
     if !pass.resync.is_empty() {
         for instance in std::mem::take(&mut pass.resync) {

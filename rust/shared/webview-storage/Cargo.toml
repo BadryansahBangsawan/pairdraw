@@ -7,3 +7,4 @@ publish = false
 description = "Reads the localStorage and IndexedDB files a webview left behind, and never changes them"
 
 [dependencies]
+snap = "1.1"

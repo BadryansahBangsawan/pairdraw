@@ -439,6 +439,13 @@ fn glyph_of(entry: &MenuEntry) -> &'static str {
             .all(|sub| matches!(sub.action, Some(MenuAction::MoveToPage(_))))
         {
             "file"
+        } else if entry
+            .sub
+            .iter()
+            .any(|sub| matches!(sub.action, Some(MenuAction::Native(_))))
+        {
+            // A menu of the bar: its word is all it has there, too.
+            ""
         } else {
             "ellipsis"
         };

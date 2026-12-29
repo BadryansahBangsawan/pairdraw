@@ -8,8 +8,8 @@ use pairdraw_desktop::{
     ContextMenuUi, Modifiers, PointerKind, headless_app, headless_shell, headless_window,
     open_headless_session,
 };
-use slint::ComponentHandle as _;
 use slint::platform::{PointerEventButton, WindowEvent};
+use slint::{ComponentHandle as _, Model as _};
 use ui_theme::theme::AppTheme;
 
 fn layers() -> usize {
@@ -87,6 +87,19 @@ fn the_app_menu_has_every_item_of_the_bar() {
         }
     }
 
+    // In the person's language, the last one too.
+    shell.borrow_mut().set_language("id");
+    let titles: Vec<String> = shell
+        .borrow()
+        .app_menu_entries()
+        .into_iter()
+        .map(|menu| menu.label)
+        .collect();
+    if !cfg!(target_os = "macos") {
+        assert_eq!(titles.last().map(String::as_str), Some("Bantuan"));
+    }
+    shell.borrow_mut().set_language("en");
+
     if cfg!(target_os = "linux") {
         click("Menu", AccessibleRole::Button);
         let open = || {
@@ -94,6 +107,15 @@ fn the_app_menu_has_every_item_of_the_bar() {
             window.global::<ContextMenuUi>().get_open()
         };
         assert!(open());
+        // The icons belong to the canvas's own menu; the menus of the bar have none.
+        let rows = headless_window()
+            .expect("window")
+            .global::<ContextMenuUi>()
+            .get_rows();
+        assert!(
+            rows.iter()
+                .all(|row| row.glyph.size().width == 0 && !row.room)
+        );
         click("Edit", AccessibleRole::ListItem);
         click("Undo Ctrl+Z", AccessibleRole::ListItem);
         assert!(!open());

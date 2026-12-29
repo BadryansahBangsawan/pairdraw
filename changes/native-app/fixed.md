@@ -8,3 +8,4 @@
 - Double-clicking a file on Home no longer closes the "Recovered changes" question before it can be read, and a click beside a question about unsaved or changed work no longer answers it.
 - Work kept from documents without a file is offered at every start, also when Pairdraw starts with a file.
 - Text an agent draws in a font no layer used yet gets its right size at once, instead of an estimate that also moved the layers after it.
+- The Help menu has its name in the language of the app.

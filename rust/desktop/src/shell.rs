@@ -1030,7 +1030,11 @@ pub enum ToastTone {
 /// The browser menu's label of a native entry (`menu` namespace or the command's label).
 fn translated_title(entry: &NativeEntry) -> Option<String> {
     if entry.kind == NativeKind::Group {
-        return text("menu", &entry.label.to_lowercase());
+        // The catalog has no `menu.help`; the web app's word for it is under another part of the app.
+        return match entry.label.as_str() {
+            "Help" => text("cloudPortal", "help"),
+            label => text("menu", &label.to_lowercase()),
+        };
     }
     if entry.id == "view-comments" {
         return Some(show_comments_label());

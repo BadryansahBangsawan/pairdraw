@@ -664,6 +664,7 @@ export component CommentCards inherits Rectangle {
 /// Deleting a note with its answers: Enter deletes, Escape keeps.
 export component CommentDeleteDialog inherits Dialog {
     label: U4.comment-labels.delete-heading;
+    closes-beside: false;
     dismiss => { U4.comment-cancel-delete(); }
     confirm => { U4.comment-confirm-delete(); }
     DialogHead {

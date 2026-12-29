@@ -409,12 +409,12 @@ impl Shell {
     }
 
     /// What a launch shows: the file it names, opened as Home opens one (its recovered changes are
-    /// offered, and a file that does not open is explained in the window), or the changes of
-    /// documents that have no file.
+    /// offered, and a file that does not open is explained in the window), and the changes of
+    /// documents that have no file (`RecoveryDialog.vue` looks at every start).
     pub fn open_at_start(&mut self, file: Option<&str>) {
-        match file {
-            Some(path) => self.open_path(path),
-            None => self.check_startup_recovery(),
+        self.check_startup_recovery();
+        if let Some(path) = file {
+            self.open_path(path);
         }
     }
 

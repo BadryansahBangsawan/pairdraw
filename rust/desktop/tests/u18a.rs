@@ -882,6 +882,43 @@ fn a_launch_with_a_file_offers_its_changes() {
     assert!(shows("Recovered changes"));
 }
 
+/// The second press of a double click lands beside the question the first one raised.
+fn a_double_click_on_home_leaves_the_question_open() {
+    let (path, store_dir) = file_with_backup("twice");
+    open(None, recents(&[&path]));
+    shell().borrow().workspace.borrow_mut().recovery_store =
+        RecoveryStoreHandle::with_dir(store_dir);
+    let file = center(&app_documents::recent::file_name(&path));
+    click(file);
+    assert!(shows("Recovered changes"));
+    click(file);
+    click((4.0, 400.0));
+    assert!(shows("Recovered changes"), "a press beside it is no answer");
+    click(center("Save"));
+    assert!(!shows("Recovered changes"));
+}
+
+/// `RecoveryDialog.vue` looks at every start, whatever the start opens.
+fn a_launch_with_a_file_still_shows_the_kept_work() {
+    let dir = temp_dir("launch-kept");
+    let path = pen(&dir, "plain");
+    open(None, LocalStorage::memory());
+    let mut store = RecoveryStoreHandle::with_dir(dir.join("recovery"));
+    store
+        .write(desktop_services::recovery::RecoverySnapshotInput {
+            id: "kept".to_owned(),
+            document_name: "Untitled".to_owned(),
+            fig_bytes: vec![1, 2, 3],
+            source: None,
+        })
+        .expect("copy");
+    shell().borrow().workspace.borrow_mut().recovery_store =
+        RecoveryStoreHandle::with_dir(dir.join("recovery"));
+    shell().borrow_mut().open_at_start(Some(&path));
+    assert!(headless_app().is_some(), "the file is open");
+    assert!(shell().borrow().recovery_dialog_open());
+}
+
 fn a_launch_with_a_damaged_file_keeps_the_window() {
     let path = pen(&temp_dir("launch-damaged"), "half");
     std::fs::write(&path, r#"{"version":"2.8","chil"#).expect("write");
@@ -1182,6 +1219,14 @@ fn home_tabs_layers_notices_and_toolbar() {
         (
             "a_launch_with_a_file_offers_its_changes",
             a_launch_with_a_file_offers_its_changes,
+        ),
+        (
+            "a_double_click_on_home_leaves_the_question_open",
+            a_double_click_on_home_leaves_the_question_open,
+        ),
+        (
+            "a_launch_with_a_file_still_shows_the_kept_work",
+            a_launch_with_a_file_still_shows_the_kept_work,
         ),
         (
             "a_launch_with_a_damaged_file_keeps_the_window",

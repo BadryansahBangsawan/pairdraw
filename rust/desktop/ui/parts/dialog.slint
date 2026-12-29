@@ -40,6 +40,9 @@ export component Dialog inherits Rectangle {
     in property <length> corner: Radius.dialog;
     /// Off while its work runs: Escape and a click beside it do nothing.
     in property <bool> can-dismiss: true;
+    /// Off for a question about someone's work (`AppAlertDialogRoot`): the second press of a double click, or one
+    /// beside the card, is no answer.
+    in property <bool> closes-beside: true;
     callback dismiss();
     callback confirm();
     /// Keys the dialog has a use for of its own, asked first.
@@ -67,7 +70,7 @@ export component Dialog inherits Rectangle {
         }
         // Inside the key scope: under it, the scope would take the first press beside the card for itself.
         TouchArea {
-            clicked => { if (root.can-dismiss) { root.dismiss(); } }
+            clicked => { if (root.can-dismiss && root.closes-beside) { root.dismiss(); } }
             scroll-event(event) => { accept }
         }
         card := Rectangle {

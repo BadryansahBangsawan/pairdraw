@@ -29,6 +29,7 @@ export component AlertLayer inherits Rectangle {
         property <int> request: AlertUi.focus-request;
         changed request => { self.take-focus(); }
         label: AlertUi.heading;
+        closes-beside: false;
         dismiss => { AlertUi.answer(3); }
         // Return deletes nothing.
         confirm => { AlertUi.answer(AlertUi.close-like ? 0 : 3); }

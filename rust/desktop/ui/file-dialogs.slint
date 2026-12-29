@@ -72,6 +72,7 @@ export component UnsavedDialog inherits Rectangle {
         property <int> asked: root.asked;
         changed asked => { self.take-focus(); }
         label: root.heading;
+        closes-beside: false;
         dismiss => { root.answer(2); }
         confirm => { root.answer(0); }
         DialogHead {
@@ -115,6 +116,7 @@ export component DiskChangeDialog inherits Rectangle {
         property <int> asked: root.asked;
         changed asked => { self.take-focus(); }
         label: root.heading;
+        closes-beside: false;
         dismiss => { root.answer(1); }
         confirm => { root.answer(1); }
         DialogHead {
@@ -298,6 +300,7 @@ export component RecoveryDialog inherits Rectangle {
         changed asked => { self.take-focus(); }
         card-width: root.one ? 340px : 600px;
         label: root.heading;
+        closes-beside: false;
         dismiss => { root.close(); }
         DialogHead {
             heading: root.heading;

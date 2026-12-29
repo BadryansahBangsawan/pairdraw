@@ -680,7 +680,8 @@ pub fn key_event(
         meta_key,
         ctrl_key,
         alt_key: alt,
-        shift_key: shift,
+        // The keypad and other layouts have a + without Shift; the shortcuts write it ⇧=.
+        shift_key: shift || text == "+",
         repeat,
     }
 }

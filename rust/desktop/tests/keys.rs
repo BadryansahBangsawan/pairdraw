@@ -141,6 +141,16 @@ fn strike(text: Option<SharedString>, physical: PhysicalKey, held: Held) {
     let modifiers: Vec<SharedString> = [
         (held.command, Key::Control),
         (held.control, Key::Meta),
+    strike_with(text, None, physical, held);
+}
+
+/// [`strike`] with what the layout gives the key without a modifier.
+fn strike_with(
+    text: Option<SharedString>,
+    alone: Option<String>,
+    physical: PhysicalKey,
+    held: Held,
+) {
         (held.option, Key::Alt),
         (held.shift, Key::Shift),
     ]
@@ -165,6 +175,7 @@ fn strike(text: Option<SharedString>, physical: PhysicalKey, held: Held) {
             repeat: false,
         };
         if before_key(&window, &shell, &key) {
+            alone: alone.clone(),
             continue;
         }
         let Some(text) = text.clone() else { continue };

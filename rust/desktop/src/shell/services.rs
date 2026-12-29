@@ -4,6 +4,7 @@
 
 use crate::shell::language::{native, tr_count};
 use std::collections::VecDeque;
+use std::time::Instant;
 
 use desktop_services::atomic_write::WriteDocumentErrorCode;
 use desktop_services::autosave::SaveOutcome;
@@ -730,14 +731,14 @@ impl Shell {
     }
 
     /// Periodic tick for autosave, recovery snapshots, and outside-change polling.
-    pub fn tick_services(&mut self, wall_clock_ms: Option<i64>) {
+    pub fn tick_services(&mut self, now: Option<Instant>) {
         self.follow_network();
         let tabs = self.workspace.borrow().document_tabs();
         let mut any_changed = false;
         for (tab_id, _, app) in tabs {
             app.borrow_mut().sync_services();
-            if let Some(now_ms) = wall_clock_ms {
-                app.borrow_mut().services.sync_wall_clock(now_ms);
+            if let Some(now) = now {
+                app.borrow_mut().services.sync_clock(now);
             }
             let clock_ms = app.borrow().services.clock_ms;
             let autosave_req = {

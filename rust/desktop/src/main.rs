@@ -2570,7 +2570,7 @@ fn run_gui(options: &Options) -> Result<(), String> {
                 rest.look();
                 for window in windows::all() {
                     let mut shell = window.shell.borrow_mut();
-                    shell.tick_services(Some(pairdraw_desktop::services::now_epoch_ms()));
+                    shell.tick_services(Some(Instant::now()));
                     if shell.browser_hub().state.borrow().open {
                         shell.browser_pump();
                     }

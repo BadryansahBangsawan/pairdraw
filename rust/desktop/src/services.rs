@@ -14,7 +14,7 @@ use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, Mutex};
-use std::time::{SystemTime, UNIX_EPOCH};
+use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
 use desktop_services::autosave::{AutosaveMachine, SaveOutcome};
 use desktop_services::credentials::{
@@ -376,7 +376,10 @@ pub struct DocumentServices {
     last_revision: u64,
     /// When `true`, autosave is armed even before the clock advances (used by `wait: autosave`).
     pub clock_ms: u64,
-    /// Epoch ms when the watch was opened/saved (separate from monotonic service clock).
+    /// When the clocks below were last brought up to date.
+    synced_at: Instant,
+    /// The span since the document's own last write, from the epoch time it was opened at. It runs
+    /// with the service clock: setting the computer's clock changes neither.
     pub watch_clock_ms: i64,
 }
 
@@ -408,6 +411,7 @@ impl DocumentServices {
             save_failure: None,
             file_lost: false,
             last_revision: revision,
+            synced_at: Instant::now(),
             clock_ms: 0,
             watch_clock_ms: now_epoch_ms(),
         }
@@ -447,6 +451,7 @@ impl DocumentServices {
             save_failure: None,
             file_lost: false,
             last_revision: revision,
+            synced_at: Instant::now(),
             clock_ms: 0,
             watch_clock_ms: now_ms,
         }
@@ -729,13 +734,12 @@ impl DocumentServices {
         self.watch_clock_ms = self.watch_clock_ms.saturating_add(delta_ms as i64);
     }
 
-    /// Synchronizes the watch clock to real epoch ms for live GUI sessions.
-    pub fn sync_wall_clock(&mut self, now_epoch_ms: i64) {
-        if now_epoch_ms > self.watch_clock_ms {
-            let delta = (now_epoch_ms - self.watch_clock_ms) as u64;
-            self.clock_ms = self.clock_ms.saturating_add(delta);
-            self.watch_clock_ms = now_epoch_ms;
-        }
+    /// Brings the clocks up to `now` in live GUI sessions.
+    pub fn sync_clock(&mut self, now: Instant) {
+        let passed = now.saturating_duration_since(self.synced_at).as_millis() as u64;
+        // What is left of a millisecond counts the next time.
+        self.synced_at += Duration::from_millis(passed);
+        self.advance_clock(passed);
     }
 }
 

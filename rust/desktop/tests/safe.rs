@@ -1338,6 +1338,23 @@ fn a_panels_edit_after_a_nudge() {
     });
 }
 
+// -- 25: the clock ---------------------------------------------------------------------------------
+
+/// The app's timer hands over a clock that nobody can set: the time that passed is all it takes.
+fn autosave_follows_the_steady_clock() {
+    let dir = start("clock");
+    let path = open_poster(&dir);
+    let now = Instant::now();
+    shell().borrow_mut().tick_services(Some(now));
+    draw();
+    shell().borrow_mut().tick_services(Some(now));
+    assert_eq!(on_disk(&path), POSTER);
+    shell()
+        .borrow_mut()
+        .tick_services(Some(now + Duration::from_secs(4)));
+    assert_ne!(on_disk(&path), POSTER);
+}
+
 // -- 24: Save As opens beside the document ---------------------------------------------------------
 
 struct AskedFolders(Rc<RefCell<Vec<Option<PathBuf>>>>);
@@ -1448,6 +1465,7 @@ fn nothing_made_is_lost() {
         ("23 nudge, opacity", an_opacity_key_after_a_nudge),
         ("23 nudge, agent", an_agents_edit_after_a_nudge),
         ("23 nudge, panel", a_panels_edit_after_a_nudge),
+        ("25 clock", autosave_follows_the_steady_clock),
         ("24 save as", save_as_opens_beside_the_document),
     ];
     let only = std::env::var("SAFE_ONLY").unwrap_or_default();

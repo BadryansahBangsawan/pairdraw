@@ -323,7 +323,7 @@ layers on Linux the app was still busy after 60 seconds.
 
 ### The last measurement: files
 
-The packages of `3ad4d4fc`, which holds a document in less memory, and the web app 0.22.5 in Chrome on the same Linux
+The packages of `ae178394`, which holds a document in less memory, and the web app 0.22.5 in Chrome on the same Linux
 runner ([run 52447805933](https://github.com/badryansahbangsawan/pairdraw/actions/runs/52447805933)). Linux: Ubuntu 24.04, Intel Xeon 6975P-C, 4 processors, drawn by Mesa on the
 processor; `nuxtui.fig` on another runner, an AMD EPYC 9V45, also side by side. Windows: AMD EPYC 9V74, 4 processors,
 drawn by WARP on the processor; the web app was not measured there. Median / worst of five, `nuxtui.fig` once. The worst
@@ -356,7 +356,7 @@ start of the native app is the first one, before the driver has its shaders. The
 
 \* Two of the five. In the other three the tool took the loading screen, which rested for a second, for the page.
 
-`nuxtui.fig` peaks 34 % below the web app and opens in three quarters of its time. The build before, `c1db911a`, took
+`nuxtui.fig` peaks 34 % below the web app and opens in three quarters of its time. The build before, `992c6ba1`, took
 5,482 MB where the web app took 4,819, and 46.4 s where it took 48.0
 ([run 52297278790](https://github.com/badryansahbangsawan/pairdraw/actions/runs/52297278790)).
 
@@ -496,7 +496,7 @@ looks a sampler up anew each time. Now each kind of draw has a small shader ther
 
 The whole app, on the same kind of runner: before with the package of `368058d1`, one run
 ([run 52205891540](https://github.com/badryansahbangsawan/pairdraw/actions/runs/52205891540)), after with that of
-`a6b05164`, median of five ([run 52225973873](https://github.com/badryansahbangsawan/pairdraw/actions/runs/52225973873)).
+`cfde9660`, median of five ([run 52225973873](https://github.com/badryansahbangsawan/pairdraw/actions/runs/52225973873)).
 
 | p50 / p95, ms | 100 layers, before | 100 layers  | 1,000 layers | 10,000 layers |
 | ------------- | ------------------ | ----------- | ------------ | ------------- |
@@ -529,7 +529,7 @@ Median of five.
 | resize        | 16.7 / 21.3 | 49.6 / 97.1, longest 837 |
 | typing        | 25 / 40     | 34 / 426, longest 1,108  |
 
-The last measurement of files, the package of `7ae45145` on the same kind of runner
+The last measurement of files, the package of `f3c4bc95` on the same kind of runner
 ([run 52320398772](https://github.com/badryansahbangsawan/pairdraw/actions/runs/52320398772)). Median / worst of five.
 The web app was not measured there.
 
@@ -542,13 +542,13 @@ The web app was not measured there.
 
 The worst start is the first one on a fresh machine.
 
-The time between pictures, with the wheel turning every 8 ms. On the left the package of `7ae45145` from the same run: a
+The time between pictures, with the wheel turning every 8 ms. On the left the package of `f3c4bc95` from the same run: a
 change was shown with one picture instead of two, and the clock Slint draws to on a Mac stopped after each and missed a
-refresh. On the right that of `12551f12`, where it keeps running while changes follow one another
+refresh. On the right that of `d9c54294`, where it keeps running while changes follow one another
 ([run 52348219528](https://github.com/badryansahbangsawan/pairdraw/actions/runs/52348219528)). Median of five; 100 layers on the right of four, since GitHub's screen recorder
 saw nothing in the first round, as in an earlier run.
 
-| p50 / p95 / longest, ms | `7ae45145`    | `12551f12`    |
+| p50 / p95 / longest, ms | `f3c4bc95`    | `d9c54294`    |
 | ----------------------- | ------------- | ------------- |
 | 100 layers, pan         | 18 / 39 / 50  | 17 / 24 / 46  |
 | 100 layers, zoom        | 18 / 37 / 60  | 17 / 22 / 84  |
@@ -597,7 +597,7 @@ One commit each, most with a test that failed before. The code is shared, so mac
   something asks for them and shared between the layers made from them, and turned into layers on several threads; a
   save reads the document once; a `.pen` of 20,000 layers is read in 4.0 s instead of 9.9 s; the images of a PDF are
   packed outside the sandbox; of the layer tree only the row that changed is drawn anew; Windows without a graphics card
-  draws with a small shader for each kind of drawing (ADR-076), and since `6db93405` every driver on the processor. A
+  draws with a small shader for each kind of drawing (ADR-076), and since `9a922885` every driver on the processor. A
   canvas change draws the window once, not twice; the rows of the layer tree and the names over frames stay while a
   layer is dragged or resized. The patches of a file's layers are made on several threads.
 
@@ -613,13 +613,13 @@ damaged files with that of `d1a6e26b`.
   34 times the old and 32 and 26 times the new. macOS ([52186552928](https://github.com/badryansahbangsawan/pairdraw/actions/runs/52186552928), the package of `c372509f`): 29 times the old and 31 times the new one on both files. Kills left up to ten temporary files; the next save removes them.
 - **Damaged files.** 133 cut, altered and hostile files. Linux opened 23 and refused 110 with words, the slowest answer
   after 2.3 s; Windows opened 21 and refused 112; macOS opened 23 and refused 110. No crash, and no file wrote outside its folder.
-- **Two hours of editing on Linux.** Passed with the package of `a6b05164` ([run 52225973873](https://github.com/badryansahbangsawan/pairdraw/actions/runs/52225973873)): 268
+- **Two hours of editing on Linux.** Passed with the package of `cfde9660` ([run 52225973873](https://github.com/badryansahbangsawan/pairdraw/actions/runs/52225973873)): 268
   rounds of opening, drawing, typing, copying, undoing, zooming, an agent's work, exporting, saving and closing. 36
   handles, 26 threads and 26.9 s a round all along; 794 MB in the second quarter, 800 MB in the last.
 - **Two hours on Windows.** Passed in the same run, without a graphics card: 203 rounds of 35.5 s, 2,174 handles and 17 to
   21 threads all along; 689 MB in the second quarter, 706 MB in the last. An early run failed: the pictures of an
   animation piled up in the driver, and the app showed what had happened a minute before; repaired in `929543df`.
-- **Two hours on macOS.** Passed with the package of `a6b05164` ([run 52231302871](https://github.com/badryansahbangsawan/pairdraw/actions/runs/52231302871)): 601 rounds of 12 s, 21
+- **Two hours on macOS.** Passed with the package of `cfde9660` ([run 52231302871](https://github.com/badryansahbangsawan/pairdraw/actions/runs/52231302871)): 601 rounds of 12 s, 21
   handles and 11 threads all along; 340 MB in the second quarter, 342 MB in the last. The first run failed
   ([52189622404](https://github.com/badryansahbangsawan/pairdraw/actions/runs/52189622404), the package of `c372509f`): memory went from 377 to 449 MB, 0.24 MB more each round. What
   stayed was found by following every allocation: the problems of pages that were gone, a look of a file on Home for each

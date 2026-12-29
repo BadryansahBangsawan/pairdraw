@@ -7,6 +7,9 @@ measured. This page is the list of open work. Tick a box only with its proof, an
 
 There is no deadline. The owner wants everything finished and stable first.
 
+The commits since 2026-12-28 got new numbers on 2026-12-29, when the owner had the author's name corrected in them;
+their content is the same. This page and `native-linux-windows.md` give the new numbers, runs before that show the old.
+
 ## Rules that stay
 
 - **Push only to `BadryansahBangsawan/pairdraw`.** Never to `open-pencil/open-pencil`, never with force.
@@ -78,7 +81,7 @@ There is no deadline. The owner wants everything finished and stable first.
       graphics card (45 and 55 ms, web 33 and 17). **Accepted** by the owner, see "The owner decides".
 - [x] The comparisons with the web app stay exact, above all `core-editor-e9-rs` and `fig-patch-rs`.
       **Proof:** every recorded comparison replayed on macOS after the rewrite of how layers are held
-      ([52436764041](https://github.com/badryansahbangsawan/pairdraw/actions/runs/52436764041), `3ad4d4fc`): only the 8 of `design-jsx-graph-rs` differ, which are not wrong (part 6).
+      ([52436764041](https://github.com/badryansahbangsawan/pairdraw/actions/runs/52436764041), `ae178394`): only the 8 of `design-jsx-graph-rs` differ, which are not wrong (part 6).
 
 Known from reading: every record is decoded whole at the start and copied up to four times (`Reader::open`, `whole`,
 `Interpreter::new`, `SourceIndex::create`), and the blobs are JSON numbers of about 72 bytes per byte. The web app keeps
@@ -91,7 +94,7 @@ their choosing a new app, and nothing of theirs may be lost.
 
 - [x] Settings, recent files, drafts and recovery copies move over (ADR-077, the owner's choice of 2026-12-28).
       **Proof:** 0.22.5 as released updates itself to 1.0.0 and all four are there: .app, .deb, .msi and .exe
-      ([52447713309](https://github.com/badryansahbangsawan/pairdraw/actions/runs/52447713309), `8f279136`).
+      ([52447713309](https://github.com/badryansahbangsawan/pairdraw/actions/runs/52447713309), `9e0e1ada`).
 - [x] On macOS both are readable. Settings: `localstorage.sqlite3` below `~/Library/WebKit/engineer.badry.pairdraw`, table
       `ItemTable`, UTF-16 values under the same keys as `rust/desktop/src/storage.rs`. Drafts: `IndexedDB.sqlite3` beside
       it; the `.fig` and the preview are whole files (`*.blob`, named in `BlobFiles`), name and time are in the
@@ -140,7 +143,7 @@ their choosing a new app, and nothing of theirs may be lost.
       **Decided:** the server is inside the app, and the npm package's servers retire (ADR-033 stands). **Proof:** every package holds
       `pairdraw-mcp`. From the packaged .app (both chips), .deb and AppImage (x64 and ARM), .msi and .zip it answers and
       reaches the app; in the .rpm, the .exe setup and the packages for Windows on ARM it was only looked for (rehearsal
-      [52436764020](https://github.com/badryansahbangsawan/pairdraw/actions/runs/52436764020), `3ad4d4fc`). All 1,029 recorded MCP cases match on the three systems.
+      [52436764020](https://github.com/badryansahbangsawan/pairdraw/actions/runs/52436764020), `ae178394`). All 1,029 recorded MCP cases match on the three systems.
       **Decided** (2026-12-29): the package is still published, only for `pairdraw-connect`, which was in it (ADR-033,
       amendment). **Proof:** `packages/mcp/tests/package.test.ts`; the packed package, installed with npm, starts the
       companion, and its two old names say on stderr where the server is and exit 1.
@@ -168,7 +171,7 @@ Some may be closed on `native/linux-windows` already; check before you start.
       **Proof:** it counts layers where not every file is a frame; `tests/side_panels.rs`.
 - [x] `SKILL.md` and `scene-graph.md` against the code.
       `scene-graph.md` is right. `SKILL.md` is rewritten, not merged. **Decided:** the recorded answers of `read_skill` may be
-      renewed for its text, and no other recording. **Proof:** done in `65ca499f`; the MCP tests pass on the three systems.
+      renewed for its text, and no other recording. **Proof:** done in `377884ba`; the MCP tests pass on the three systems.
 - [x] Caches without a limit.
       **Proof:** the renderer's caches have the web app's limits, decoded images 512 MB (`renderer/src/cache.rs`).
 - [x] A connector whose box and bends stay the same is not saved.
@@ -182,7 +185,7 @@ Some may be closed on `native/linux-windows` already; check before you start.
       for the first time ([52436764005](https://github.com/badryansahbangsawan/pairdraw/actions/runs/52436764005)).
 - [x] The memory of a large document: the way records and layers are held is rewritten.
       **Proof:** `nuxtui.fig` peaks at 3,304 MB where the web app takes 5,014 on the same runner, and opens in 27.0 s
-      where it takes 36.4; 3,048 MB on Windows (`3ad4d4fc`, one run each,
+      where it takes 36.4; 3,048 MB on Windows (`ae178394`, one run each,
       [52447805933](https://github.com/badryansahbangsawan/pairdraw/actions/runs/52447805933)).
 - [x] `text-7.2`: one text layer of the audit differs by at most 34 levels. Its file is not in the repository, so it
       cannot be looked at from here. **Parked** by the owner on 2026-12-29.
@@ -199,7 +202,7 @@ Some may be closed on `native/linux-windows` already; check before you start.
 - [x] The handles of text on a path, which used the box of the layer.
       **Proof:** `rust/shared/scene-graph/src/text_path.rs`; `canvas-input-rs` 699 of 699.
 - [x] The gates of the sister crates of everything changed since 2026-12-24.
-      **Proof:** `7ae45145`: every shared crate passes on the three systems ([52303192652](https://github.com/badryansahbangsawan/pairdraw/actions/runs/52303192652)); every recorded
+      **Proof:** `f3c4bc95`: every shared crate passes on the three systems ([52303192652](https://github.com/badryansahbangsawan/pairdraw/actions/runs/52303192652)); every recorded
       comparison is replayed on macOS ([52303192754](https://github.com/badryansahbangsawan/pairdraw/actions/runs/52303192754)), and only the known differences are left: 8 of
       `design-jsx-graph-rs` and 2 of `core-design-tokens-css-rs`, which the owner decides on.
 - [x] The branch `docs/cloud-sisa` compared with what landed, before it is dropped.
@@ -215,14 +218,14 @@ Some may be closed on `native/linux-windows` already; check before you start.
 - [x] Damaged, cut and hostile files give an answer, never a crash.
       **Proof:** 133 files on each system, no crash and nothing written outside the folder: Linux and Windows
       [52156452085](https://github.com/badryansahbangsawan/pairdraw/actions/runs/52156452085), macOS [52173993112](https://github.com/badryansahbangsawan/pairdraw/actions/runs/52173993112).
-- [x] Two hours of editing by script: memory and handles do not grow without end. The package of `a6b05164`: Linux and
+- [x] Two hours of editing by script: memory and handles do not grow without end. The package of `cfde9660`: Linux and
       Windows in [run 52225973873](https://github.com/badryansahbangsawan/pairdraw/actions/runs/52225973873), macOS in [run 52231302871](https://github.com/badryansahbangsawan/pairdraw/actions/runs/52231302871).
 - [x] The whole suite five times in a row on each system without one failure. Tests that sleep for a double-click get a
       clock of their own (`app.input.at`, as in `tests/last.rs`).
-      **Proof:** `3e67120e`, every job five turns: Linux and Windows [52258809440](https://github.com/badryansahbangsawan/pairdraw/actions/runs/52258809440), macOS
+      **Proof:** `82e05340`, every job five turns: Linux and Windows [52258809440](https://github.com/badryansahbangsawan/pairdraw/actions/runs/52258809440), macOS
       [52258809536](https://github.com/badryansahbangsawan/pairdraw/actions/runs/52258809536). Only the known differences of the MCP transcripts differ, in every turn the same: six pictures
       of `circle-text.fig` on Linux and Windows, `rand_5` and `rand_10` on macOS. A push whose message has the line
-      `Five turns` does it again. Once more on `12551f12`, with the same result: Linux and Windows
+      `Five turns` does it again. Once more on `d9c54294`, with the same result: Linux and Windows
       [52339190987](https://github.com/badryansahbangsawan/pairdraw/actions/runs/52339190987), macOS [52339190922](https://github.com/badryansahbangsawan/pairdraw/actions/runs/52339190922).
 - [x] The numbers of `native-linux-windows.md` measured again at the end, also on macOS.
       **Proof:** files on Linux and Windows [52297278790](https://github.com/badryansahbangsawan/pairdraw/actions/runs/52297278790), their pictures [52303192691](https://github.com/badryansahbangsawan/pairdraw/actions/runs/52303192691);

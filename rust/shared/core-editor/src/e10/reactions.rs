@@ -256,8 +256,12 @@ fn issue_path(issue: &valibot::Issue) -> String {
     path
 }
 
-/// `generateId()`: the script's session and its next local id, from 1 (`ids.ts`).
+/// `generateId()`. A recording counts the ids of reactions apart from those of layers, from 1 in
+/// each editor; an app that did would give the reactions of two documents the same ids.
 fn mint_id(script: &mut sg_script::Script) -> Vec<u16> {
+    if scene_graph::scene::uuid::random_uuid_bytes().is_some() {
+        return pen::read::ids::generate_id().encode_utf16().collect();
+    }
     let Ok(id) = crate::driver::with_editor(script, |e| {
         e.e10.reaction_ids += 1;
         Ok(format!(

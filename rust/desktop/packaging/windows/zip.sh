@@ -16,6 +16,8 @@ mkdir -p -- "$1"
 output=$(CDPATH='' cd -- "$1" && pwd)
 root=$(CDPATH='' cd -- "$(dirname -- "$0")/../../../.." && pwd)
 name='Pairdraw Native'
+# This app stands beside the released one and must not open that one's settings, drafts and keys.
+export PAIRDRAW_DATA_ID=engineer.badry.pairdraw.native
 
 version=$(sh "$root/rust/desktop/packaging/version.sh")
 runtime=
@@ -32,6 +34,9 @@ program=$(sh "$root/rust/desktop/packaging/windows/program.sh" "$name")
 
 (cd "$root/rust/mcp" && cargo build --release --locked -p pairdraw-mcp-stdio) >&2
 mcp=$(cygpath -u "${CARGO_TARGET_DIR:-$root/rust/mcp/target}")/release/pairdraw-mcp.exe
+
+LC_ALL=C grep -aqF "pairdraw-data-id=$PAIRDRAW_DATA_ID;" "$program" || die "$program uses the released app's data"
+LC_ALL=C grep -aqF "$PAIRDRAW_DATA_ID" "$mcp" || die "$mcp looks for the released app"
 
 app=$work/$name
 mkdir "$app"

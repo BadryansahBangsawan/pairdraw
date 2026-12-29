@@ -412,6 +412,9 @@ jobs:
       - name: Download
         if: matrix.name == 'download'
         working-directory: rust/desktop
+        env:
+          # The package stands beside the released app and must not open that one's settings, drafts and keys.
+          PAIRDRAW_DATA_ID: engineer.badry.pairdraw.native
         run: |
           cargo build --release --locked
           (cd ../mcp && cargo build --release --locked -p pairdraw-mcp-stdio)

@@ -88,8 +88,8 @@ The update itself, with its download and restart, can only be tried at a release
 These need a computer with a graphics card. The downloads are the artifacts `pairdraw-native-windows` (a `.zip`) and
 `pairdraw-native-linux` (a `.deb`, Ubuntu 24.04 or newer) of the latest run of "Native app on Windows".
 
-Unlike the Mac build, these two use the data of the installed Pairdraw: on a computer with 0.22.5 they take its
-settings and drafts over at the first start, and work in the same folder from then on. Quit Pairdraw first.
+Like the Mac build, these two keep their data apart from the installed Pairdraw's, from the build after 2026-12-29 07:00 UTC
+on. Older downloads share it: do not open those beside 0.22.5.
 
 On Windows, unpack and start "Pairdraw Native.exe"; SmartScreen warns, choose **More info**, then **Run anyway**. On
 Linux, install the `.deb` and start it from the app menu.

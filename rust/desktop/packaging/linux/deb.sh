@@ -29,6 +29,11 @@ identifier=engineer.badry.pairdraw.native
 # `~` sorts a pre-release before the release it leads to; `-` would sort it after.
 mcp=${PAIRDRAW_MCP_PROGRAM:-$(dirname -- "$program")/pairdraw-mcp}
 [ -f "$mcp" ] && [ -x "$mcp" ] || die "no MCP program at $mcp (build pairdraw-mcp-stdio)"
+# This app stands beside the released one and must not open that one's settings, drafts and keys.
+LC_ALL=C grep -aqF "pairdraw-data-id=$identifier;" "$program" ||
+    die "$program uses the released app's data: build it with PAIRDRAW_DATA_ID=$identifier"
+LC_ALL=C grep -aqF "$identifier" "$mcp" ||
+    die "$mcp looks for the released app: build it with PAIRDRAW_DATA_ID=$identifier"
 version=$(sh "$here/../version.sh" | sed 's/-beta/~beta/')
 architecture=$(dpkg --print-architecture)
 

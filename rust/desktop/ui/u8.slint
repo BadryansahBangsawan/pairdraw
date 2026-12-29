@@ -117,8 +117,8 @@ export component ImageAIPromptDialog inherits Rectangle {
             label: Lang.t("media", "imagePrompt", "Prompt");
             placeholder: U8.prompt-placeholder;
             min-height: 96px;
+            focus-on-open: true;
             text <=> U8.prompt-text;
-            init => { self.take-focus(); }
             edited(text) => { U8.prompt-edited(text); }
         }
         if U8.prompt-mode == "generate-image": Segments {

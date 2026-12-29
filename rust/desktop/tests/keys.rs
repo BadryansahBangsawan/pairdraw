@@ -4,7 +4,7 @@
 //! because the testing backend and the headless session belong to one thread; an argument picks
 //! the cases whose name contains it.
 
-use std::cell::Cell;
+use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 
 use app_clipboard::{OsClipboard, Thrown};
@@ -1315,6 +1315,20 @@ fn the_sheet_searches() {
 // scope around it hears of them only before the field does. These cases press what each of
 // those places says it answers to, with the caret in its field.
 
+type Said = Rc<RefCell<Vec<String>>>;
+
+fn said() -> (Said, impl Fn(&str) + Clone + 'static) {
+    let said = Said::default();
+    let write = Rc::clone(&said);
+    (said, move |what: &str| {
+        write.borrow_mut().push(what.to_owned());
+    })
+}
+
+fn heard(said: &Said) -> Vec<String> {
+    std::mem::take(&mut *said.borrow_mut())
+}
+
 fn down() {
     press_named(Key::DownArrow, KeyCode::ArrowDown, NONE);
 }
@@ -1353,6 +1367,26 @@ fn the_command_search_moves_and_goes_back() {
     assert!(!window().get_palette_open());
 }
 
+/// ⌘Enter sends the image prompt from its text, and Enter alone breaks the line.
+fn the_image_prompt_is_sent() {
+    open(TWO_LAYERS);
+    headless_shell()
+        .expect("shell")
+        .borrow_mut()
+        .open_image_ai_prompt("generate-image", None);
+    settle();
+    let window = window();
+    let (said, say) = said();
+    window.global::<U8>().on_prompt_submit(move || say("sent"));
+    plain('a');
+    enter();
+    plain('b');
+    assert_eq!(window.global::<U8>().get_prompt_text(), "a\nb");
+    assert!(heard(&said).is_empty());
+    press_named(Key::Return, KeyCode::Enter, COMMAND);
+    assert_eq!(heard(&said), ["sent"]);
+}
+
 fn main() {
     let cases: &[(&str, fn())] = &[
         ("a_panel_field_keeps_its_keys", a_panel_field_keeps_its_keys),
@@ -1365,6 +1399,7 @@ fn main() {
             "the_command_search_moves_and_goes_back",
             the_command_search_moves_and_goes_back,
         ),
+        ("the_image_prompt_is_sent", the_image_prompt_is_sent),
         ("the_eyedropper_key", the_eyedropper_key),
         ("option_shortcuts", option_shortcuts),
         ("shift_a_switches_auto_layout", shift_a_switches_auto_layout),

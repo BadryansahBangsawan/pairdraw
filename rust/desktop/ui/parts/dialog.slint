@@ -57,8 +57,8 @@ export component Dialog inherits Rectangle {
                 if (root.can-dismiss) { root.dismiss(); }
                 return accept;
             }
-            if (event.text == Key.Return && !event.repeat) { root.confirm(); return accept; }
-            root.key(event);
+            if (root.key(event) == EventResult.accept) { return accept; }
+            if (event.text == Key.Return && !event.repeat) { root.confirm(); }
             accept
         }
         // Inside the key scope: under it, the scope would take the first press beside the card for itself.

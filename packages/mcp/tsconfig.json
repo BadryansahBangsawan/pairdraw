@@ -17,6 +17,7 @@
     "src/global.d.ts",
     "src/index.ts",
     "src/connect.ts",
+    "src/retired.ts",
     "src/server.ts",
     "src/stdio.ts",
     "src/transport/**/*.ts",

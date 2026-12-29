@@ -451,6 +451,10 @@ ADR that supersedes the old one; old ADRs stay. Evidence lives in `rust/research
   the last-bit cases the CLI replay shows, all float rounding) are accepted as intended differences.
 - Consequences: row 2.4 starts. E2 counts as done at its listed differences; a new layout difference
   is still added to the list and is not accepted until the owner sees it.
+- Amendment, 2026-12-29 (decided by the owner): the desktop app ships the MCP server, and the npm package
+  `@pairdraw/mcp`, which held it, is still published, only for `pairdraw-connect`, the companion of the web app. Its
+  old `pairdraw-mcp` and `pairdraw-mcp-http` are installed as a notice on stderr with exit 1, so that a client that
+  still starts one says why it fails.
 
 ## ADR-034: HTML is parsed with html5ever; its differences from parse5 go to the owner
 

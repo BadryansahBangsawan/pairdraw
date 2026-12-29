@@ -24,7 +24,7 @@ Please give us a reasonable opportunity to investigate and release a fix before 
 
 ## MCP server
 
-The MCP HTTP transport (`pairdraw-mcp-http`) binds to `127.0.0.1` by default with `eval` disabled, CORS disabled, and file access restricted to the working directory. See [MCP docs](packages/docs/programmable/mcp-server.md#http) for configuration.
+The MCP HTTP transport of `pairdraw-connect` and of the development server (`packages/mcp`) binds to `127.0.0.1` by default with `eval` disabled, CORS disabled, and file access restricted to the working directory. The desktop app's own server is described in [MCP docs](packages/docs/programmable/mcp-server.md#http).
 
 Every HTTP request and WebSocket upgrade that carries an `Origin` header must come from an allowed origin: the desktop app, the origins in `PAIRDRAW_MCP_CORS_ORIGIN`, and, for the companion, the web app it pairs with (`http://localhost:1420` unless `PAIRDRAW_CONNECT_APP_URL` names another). Every request must also be addressed to this machine (`127.0.0.1`, `localhost`, `[::1]`, or a `*.localhost` name), so a page that rebinds its DNS name to `127.0.0.1` is refused. Local programs, which send no `Origin`, still need the bearer token.
 
@@ -40,4 +40,4 @@ The companion (`pairdraw-connect`) runs the MCP HTTP server with an agent bridge
 - Request bodies and socket messages are validated and size-limited, and at most 16 sockets may wait to authenticate. An agent stops when its socket closes, including during startup, when its ping goes unanswered, and when the companion shuts down; at most eight agents and sign-ins run at once.
 - `eval` stays off, authentication cannot be disabled, and `*` in `PAIRDRAW_MCP_CORS_ORIGIN` is ignored.
 
-The stdio transport (`pairdraw-mcp`) is intended for local use only and does not apply these restrictions.
+The stdio transport is intended for local use only and does not apply these restrictions.

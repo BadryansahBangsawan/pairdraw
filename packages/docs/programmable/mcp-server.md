@@ -33,7 +33,7 @@ There is nothing to install: the server ships with Pairdraw. Every package holds
 
 Name that copy in a client's configuration. Its path stays the same when the app is updated or moved, also for an AppImage, whose own folder changes at every start. Pre-release builds use `engineer.badry.pairdraw.native` in place of `engineer.badry.pairdraw`.
 
-The `@pairdraw/mcp` npm package is retired at 1.0.0: no newer version is published. When an entry still starts it, the switch of that client in **Settings → AI assistants** shows as off with a note, and turning it on points the entry at the app's program.
+From 1.0.0 the `@pairdraw/mcp` npm package holds no MCP server: it is published only for `pairdraw-connect`, which runs coding agents for the web version of Pairdraw, and its old `pairdraw-mcp` and `pairdraw-mcp-http` commands say where the server is and stop with an error. When an entry still starts the package, the switch of that client in **Settings → AI assistants** shows as off with a note, and turning it on points the entry at the app's program.
 
 ## Stdio (Claude Code, Codex, VS Code, etc.)
 

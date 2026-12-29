@@ -10,7 +10,7 @@ pairdraw tokens app.fig --import theme.css --write
 pairdraw libraries seed --root ./catalog
 ```
 
-`tokens --import` reads a local stylesheet's custom properties as document variables, and `libraries seed` publishes the built-in Pairdraw Basics set into a filesystem catalog. Inspection commands support `--json` for automation. The MCP server ships separately as `@pairdraw/mcp`.
+`tokens --import` reads a local stylesheet's custom properties as document variables, and `libraries seed` publishes the built-in Pairdraw Basics set into a filesystem catalog. Inspection commands support `--json` for automation. The MCP server ships in the desktop app.
 
 - CLI reference: https://github.com/BadryansahBangsawan/pairdraw/blob/main/packages/docs/programmable/cli/inspecting.md
 - Scripting with the Plugin API: https://github.com/BadryansahBangsawan/pairdraw/blob/main/packages/docs/programmable/cli/scripting.md

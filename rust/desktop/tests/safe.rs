@@ -984,6 +984,29 @@ fn an_agent_does_not_open_a_file_twice() {
     assert!(reply.ok, "{:?}", reply.error);
 }
 
+/// `handleOpenFile`: the tab an agent's open made is its own to close; one that was there stays the person's.
+fn an_agent_closes_only_the_tab_it_opened() {
+    let dir = start("agent-close");
+    let theirs = open_poster(&dir);
+    let own = write_poster(&dir.join("Own.pen"));
+    let mut agent = Agent::default();
+    let session = |id: &str| json!({ "session": id, "kind": "mcp" });
+    agent.done("open_file", json!({ "path": own, "agent": session("a") }));
+    assert_eq!(document_count(), 2);
+    agent.done("close_file", json!({ "agent": session("a") }));
+    assert_eq!(document_count(), 1);
+
+    agent.done(
+        "open_file",
+        json!({ "path": theirs, "agent": session("b") }),
+    );
+    let reply = agent.ask("close_file", json!({ "agent": session("b") }));
+    assert!(!reply.ok);
+    let error = format!("{:?}", reply.error);
+    assert!(error.contains("did not open that document"), "{error}");
+    assert_eq!(document_count(), 1);
+}
+
 // -- 18: Reload -----------------------------------------------------------------------------------
 
 fn reload_drops_the_rejected_copy_and_keeps_the_preference() {
@@ -1497,6 +1520,7 @@ fn nothing_made_is_lost() {
         ("14 close at once", closing_at_once_saves_without_asking),
         ("15 damaged", a_damaged_copy_does_not_hide_the_others),
         ("16 renamed", a_renamed_file_keeps_its_backup),
+        ("17 agent closes", an_agent_closes_only_the_tab_it_opened),
         ("17 twice", an_agent_does_not_open_a_file_twice),
         (
             "18 reload",

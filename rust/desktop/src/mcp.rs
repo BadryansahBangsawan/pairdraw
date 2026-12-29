@@ -594,11 +594,19 @@ impl DesktopMcpBridge {
         path: &str,
         session_id: Option<&str>,
     ) -> Result<Value, String> {
+        let open: Vec<String> = {
+            let workspace = shell.workspace.borrow();
+            let tabs = workspace.document_tabs();
+            tabs.into_iter().map(|(id, _, _)| id).collect()
+        };
         let tab_id = match shell.open_for_agent(path, session_id)? {
             Ok(tab_id) => tab_id,
             Err(target) => return Ok(target),
         };
-        let target = self.shown_here(shell, &tab_id, session_id);
+        // `handleOpenFile`: a tab that was open already stays the person's, so that a close without an id cannot
+        // drop their changes.
+        Self::remember_opened(shell, &tab_id, session_id, !open.contains(&tab_id));
+        let target = self.target_json(shell, &tab_id);
         shell.refresh_after_mcp_change();
         Ok(target)
     }

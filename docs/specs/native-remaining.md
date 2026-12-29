@@ -245,6 +245,8 @@ Some may be closed on `native/linux-windows` already; check before you start.
 Decided on 2026-12-29 (the owner left these to the lead):
 
 - `pairdraw-connect` keeps being published in the npm package `@pairdraw/mcp`, which holds nothing else any more.
+- The npm names `pairdraw-mcp`, `pairdraw-mcp-http` and `pairdraw-connect` belong to the owner since 2026-12-29. Each holds
+  version 0.0.1, which only prints where the program is, so nobody else can take a name that `npx` guesses.
 - Distributing vertically has no key off macOS; its menu entry and button work.
 - An idle window on Linux may hold more than the web app's (394 MB, web 335): most of it is the software graphics driver.
 - `text-7.2` is left as it is: its file is not here to look at.

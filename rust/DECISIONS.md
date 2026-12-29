@@ -1249,9 +1249,9 @@ ADR that supersedes the old one; old ADRs stay. Evidence lives in `rust/research
   table. `nuxtui.fig` has millions of objects of two or three fields with the same few hundred names, so these maps were
   most of what opening it held at once. The crate has no setting for it.
 - Decision: `rust/serde-json` holds serde_json 1.0.157 without its tests, and `[patch.crates-io]` of `rust/desktop`,
-  `rust/app` and `rust/mcp` puts it in place of the published crate. An object is a list of fields: a value takes 32
-  bytes, an entry 48, and a name that many objects have is kept once, 4,096 of them at most. An object of more than 128
-  fields has a table as before (`src/fields.rs`). Order, equality and the public interface stay.
+  `rust/app` and `rust/mcp` puts it in place of the published crate, and so do the flow tests. An object is a list of
+  fields: a value takes 32 bytes, an entry 48, and a name that many objects have is kept once, 4,096 of them at most. An
+  object of more than 128 fields has a table as before (`src/fields.rs`). Order, equality and the public interface stay.
 - Consequences: opening `nuxtui.fig` with the session crate alone peaks at 3,509 MB instead of 5,012 and takes 78 s of
   processor time instead of 99. `rust/app/tests/json_map.rs` compares the map with an `IndexMap` step for step; the
   recorded comparisons give the same with it. The driver crates (`rust/*-rs`) use the published crate. For a new version,

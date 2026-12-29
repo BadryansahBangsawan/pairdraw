@@ -5,6 +5,8 @@ use std::fs;
 use std::io;
 use std::path::{Path, PathBuf};
 
+use crate::watch::{FileFingerprint, read_file_fingerprint};
+
 /// The identity of the file at `path`, or `None` when no file is there: `dev:ino` on Unix, the
 /// volume serial and file index on Windows.
 pub fn file_identity(path: &Path) -> io::Result<Option<String>> {
@@ -49,7 +51,15 @@ pub fn file_identity(path: &Path) -> io::Result<Option<String>> {
 
 /// Where the file that had `identity` at `path` sits now, when it was renamed within its folder.
 /// Reports `None` for a deletion or a move out of the folder.
-pub fn moved_path(path: &Path, identity: &str) -> io::Result<Option<String>> {
+///
+/// Linux gives the number of a deleted file to the next new one, so the identity alone may name a
+/// file that has nothing to do with this one. A rename changes neither the time nor the size that
+/// were `last` seen; a file that was renamed and changed as well counts as gone.
+pub fn moved_path(
+    path: &Path,
+    identity: &str,
+    last: Option<&FileFingerprint>,
+) -> io::Result<Option<String>> {
     let Some(parent) = path.parent() else {
         return Ok(None);
     };
@@ -62,7 +72,10 @@ pub fn moved_path(path: &Path, identity: &str) -> io::Result<Option<String>> {
         if candidate == path {
             continue;
         }
-        if file_identity(&candidate)?.as_deref() == Some(identity) {
+        // One that cannot be looked at says nothing about the others.
+        if file_identity(&candidate).is_ok_and(|found| found.as_deref() == Some(identity))
+            && last.is_none_or(|last| read_file_fingerprint(&candidate).as_ref() == Some(last))
+        {
             return Ok(Some(candidate.to_string_lossy().into_owned()));
         }
     }
@@ -216,13 +229,17 @@ mod tests {
         let after = scratch.0.join("renamed.fig");
         fs::write(&before, b"DOCUMENT").unwrap();
         let identity = file_identity(&before).unwrap().unwrap();
+        let last = read_file_fingerprint(&before);
         fs::rename(&before, &after).unwrap();
 
         assert_eq!(
-            moved_path(&before, &identity).unwrap(),
+            moved_path(&before, &identity, last.as_ref()).unwrap(),
             Some(after.to_string_lossy().into_owned())
         );
-        assert_eq!(moved_path(&before, "0:0").unwrap(), None);
+        assert_eq!(moved_path(&before, "0:0", last.as_ref()).unwrap(), None);
+        // Another file with the number of the deleted one.
+        fs::write(&after, b"SOMETHING ELSE").unwrap();
+        assert_eq!(moved_path(&before, &identity, last.as_ref()).unwrap(), None);
     }
 
     #[test]

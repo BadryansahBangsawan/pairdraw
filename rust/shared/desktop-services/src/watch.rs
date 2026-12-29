@@ -129,6 +129,8 @@ pub struct OwnWriteMark {
 pub struct OutsideWatch {
     path: PathBuf,
     identity: Option<String>,
+    /// The file's fingerprint when it was last looked at.
+    fingerprint: Option<FileFingerprint>,
     last_write_time_ms: i64,
     own_write: Option<OwnWriteMark>,
     stopped: bool,
@@ -146,6 +148,7 @@ impl OutsideWatch {
     /// Like [`Self::new`] with a known identity (tests, and a watcher restarted after a save).
     pub fn with_identity(path: PathBuf, identity: Option<String>, current_ms: i64) -> Self {
         Self {
+            fingerprint: read_file_fingerprint(&path),
             path,
             identity,
             last_write_time_ms: current_ms - RECENT_WRITE_MS,
@@ -181,9 +184,10 @@ impl OutsideWatch {
     pub fn record_own_write(&mut self, current_ms: i64) {
         self.last_write_time_ms = current_ms;
         if let Ok(Some(identity)) = file_identity(&self.path) {
+            self.fingerprint = read_file_fingerprint(&self.path);
             self.own_write = Some(OwnWriteMark {
                 identity: identity.clone(),
-                fingerprint: read_file_fingerprint(&self.path),
+                fingerprint: self.fingerprint,
             });
             self.identity = Some(identity);
         } else {
@@ -225,6 +229,7 @@ impl OutsideWatch {
         };
         if let Some(present) = present {
             let fingerprint = read_file_fingerprint(&self.path);
+            self.fingerprint = fingerprint;
             if let Some(own) = &self.own_write
                 && own.identity == present
                 && own.fingerprint.is_some()
@@ -241,7 +246,9 @@ impl OutsideWatch {
             return WatchOutcome::DiskChange;
         }
         let moved = match &self.identity {
-            Some(identity) => moved_path(&self.path, identity).ok().flatten(),
+            Some(identity) => moved_path(&self.path, identity, self.fingerprint.as_ref())
+                .ok()
+                .flatten(),
             None => None,
         };
         self.stopped = true;
@@ -541,6 +548,22 @@ mod tests {
         fs::remove_file(&deleted).unwrap();
         assert_eq!(watch.handle_event(&event, 2000), WatchOutcome::Gone);
         assert!(watch.is_stopped());
+    }
+
+    /// ext4 hands the number of a deleted file to the next new one, such as when git changes the
+    /// branch; a save would then write over that file.
+    #[test]
+    fn another_file_that_took_the_number_is_not_followed() {
+        let scratch = Scratch::new();
+        for round in 0..20 {
+            let path = scratch.0.join(format!("design-{round}.fig"));
+            let other = scratch.0.join(format!("other-{round}.fig"));
+            fs::write(&path, b"DOC").unwrap();
+            let mut watch = OutsideWatch::new(path.clone(), 0);
+            fs::remove_file(&path).unwrap();
+            fs::write(&other, b"SOMETHING ELSE").unwrap();
+            assert_eq!(watch.look(), WatchOutcome::Gone);
+        }
     }
 
     #[test]

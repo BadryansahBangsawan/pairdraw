@@ -193,6 +193,10 @@ jobs:
           if command -v sha256sum; then sha256sum -c package.sum; else shasum -a 256 -c package.sum; fi
       # The automation server the data is made through, and the signer of the feed.
       - run: npm install --global @pairdraw/mcp@0.22.5 @tauri-apps/cli@2.12.1
+      # 0.22.5 gives its server 20 s to answer, once, and a first start right after npm wrote its files can take longer
+      # on Windows. Someone who updates has started it before.
+      - name: Start the server of 0.22.5 for the first time
+        run: time pairdraw-mcp-http --help > /dev/null
 
       # The small disk is filled to the last byte to make the update meet a full one.
       - name: Install 0.22.5 and make a small disk (Linux)

@@ -1278,7 +1278,15 @@ fn run_live_call_on_script(
     }
     let recorded_before = history.recorded;
     let before_page = editor_current_page_id(script);
+    let measurer = crate::font_host::Measurer::new();
+    let listening = core_editor::edit_scope::listen();
     let reply = run_actor_request(script, graph, history, req, target_page);
+    // `runMutationWithLayout`: the app lays an edit out once the fonts of its text are here. What cannot be laid out
+    // waits for the next read, as it does without this.
+    if reply.ok && measurer.is_ok() {
+        let _ = fresh_read(script, graph);
+    }
+    drop((listening, measurer));
     let after_page = editor_current_page_id(script);
     let page_changed = after_page != before_page;
     let is_history = req.command == "undo" || req.command == "redo";

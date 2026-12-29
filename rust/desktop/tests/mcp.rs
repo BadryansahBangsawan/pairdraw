@@ -257,11 +257,32 @@ fn a_target_that_is_not_there_is_an_error(
     assert!(next.ok, "{:?}", next.error);
 }
 
+const INSTALLED: &str = "Installed Face";
+
+/// A computer with one more font than the app brings.
+struct OneInstalledFace;
+
+impl core_font_host::LocalFontSource for OneInstalledFace {
+    fn list_families(&mut self) -> Vec<String> {
+        vec![INSTALLED.to_owned()]
+    }
+
+    fn load_face(&mut self, family: &str, _style: &str) -> Option<Vec<u8>> {
+        let inter = core_font_host::process_loaded_data("Inter", "Regular")?;
+        (family == INSTALLED).then(|| match inter {
+            core_font_host::FontData::Static(bytes) => bytes.to_vec(),
+            core_font_host::FontData::Owned(bytes) => bytes.to_vec(),
+        })
+    }
+}
+
 /// The read commands of `/rpc` answer for the document in front and name it, and change nothing.
 fn a_read_command_answers_for_its_document(
     bridge: &mut DesktopMcpBridge,
     shell: &mut pairdraw_desktop::shell::Shell,
 ) {
+    let front = shell.workspace.borrow().active_app();
+    let front = front.expect("a document in front");
     let mut call = |command: &str, args: Value| {
         bridge.handle_request(
             shell,
@@ -290,6 +311,37 @@ fn a_read_command_answers_for_its_document(
         find.error.as_deref(),
         Some("args.name?.toLowerCase is not a function")
     );
+
+    // Text in an installed face no layer used yet is as large as it is the next time.
+    core_font_host::process_host()
+        .expect("fonts")
+        .borrow_mut()
+        .set_local_font_source(Some(Box::new(OneInstalledFace)));
+    let sizes = |children: &Value| {
+        let app = front.borrow();
+        [0, 1].map(|at: usize| {
+            let id = scene_graph::types::JsString::from(children[at].as_str().expect("an id"));
+            let node = app.document.graph().node(&id).expect("a layer");
+            [&node.width, &node.height, &node.y].map(|field| field.value().copied())
+        })
+    };
+    let mut column = |x: i32| {
+        let jsx = format!(
+            r#"<Frame name="Column" w={{320}} h={{300}} flex="col" gap={{16}}><Text font="{INSTALLED}" size={{28}}>Sign in</Text><Frame name="Below" w="fill" h={{48}}/></Frame>"#
+        );
+        let args = json!({ "jsx": jsx, "x": x, "y": 900 });
+        let made = call("tool", json!({ "name": "render", "args": args }));
+        made.result.expect("a column")["children"].clone()
+    };
+    let (first, second) = (column(0), column(400));
+    assert_eq!(sizes(&first), sizes(&second));
+    // What an agent writes moves what is laid out after it.
+    let args = json!({ "id": first[0], "content": "Sign in\nor join" });
+    let wrote = call("tool", json!({ "name": "set_text", "args": args }));
+    assert!(wrote.ok, "{:?}", wrote.error);
+    let ([[_, before, _], _], [[_, tall, _], [_, _, below]]) = (sizes(&second), sizes(&first));
+    assert!(tall > before, "two lines are taller: {tall:?}, {before:?}");
+    assert_eq!(below, tall.map(|tall: f64| tall + 16.0));
 
     // `query`, `tokens` and `font-status` answer what their commands give once awaited.
     let jsx = "<Text name=\"Asked\" font=\"Inter\" weight=\"bold\">Hello</Text>";

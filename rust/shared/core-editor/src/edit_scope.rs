@@ -51,6 +51,44 @@ pub fn suspend<R>(f: impl FnOnce() -> R) -> R {
     result
 }
 
+thread_local! {
+    /// What a graph that keeps no journal told since the last look, while a call on it runs.
+    static HEARD: RefCell<Option<Vec<(Delivery, Flags)>>> = const { RefCell::new(None) };
+}
+
+/// A call on the document of an open app, whose graph tells its canvases and its editor of an edit and keeps no journal
+/// for this scope. Its sink says what happened with [`hear`]; what the call leaves pending ends with it.
+pub struct Listening(());
+
+/// Hears the document's edits until the guard drops.
+pub fn listen() -> Listening {
+    reset();
+    HEARD.with(|heard| *heard.borrow_mut() = Some(Vec::new()));
+    Listening(())
+}
+
+impl Drop for Listening {
+    fn drop(&mut self) {
+        HEARD.with(|heard| *heard.borrow_mut() = None);
+        reset();
+    }
+}
+
+/// The sink of an open document's graph: one more event of the call that runs, if one does.
+pub fn hear(delivery: &Delivery, flags: Flags) {
+    HEARD.with(|heard| {
+        if let Some(heard) = heard.borrow_mut().as_mut() {
+            heard.push((delivery.clone(), flags));
+        }
+    });
+}
+
+/// The events since the last look. The journal of an open document is its save's, not this scope's.
+fn events(g: &mut Graph) -> Vec<(Delivery, Flags)> {
+    let heard = HEARD.with(|heard| heard.borrow_mut().as_mut().map(std::mem::take));
+    heard.unwrap_or_else(|| g.drain())
+}
+
 /// A fresh session: nothing pending and no call open.
 pub fn reset() {
     STATE.with(|cell| {
@@ -124,7 +162,7 @@ pub fn pump(g: &mut Graph) {
     if !engaged() {
         return;
     }
-    let events = g.drain();
+    let events = events(g);
     if events.is_empty() {
         return;
     }
@@ -319,7 +357,7 @@ pub fn sync_components(g: &mut Graph, state: &mut crate::layout::State) -> R<()>
 /// Ends the call: the writes its post-steps made become pending for the next read, and the call's
 /// impacts close.
 pub fn end_call(g: &mut Graph) {
-    let events = g.drain();
+    let events = events(g);
     let graph: &Graph = g;
     STATE.with(|cell| {
         let mut state = cell.borrow_mut();
@@ -339,7 +377,7 @@ pub fn after_rollback(g: &mut Graph) {
     if !engaged() {
         return;
     }
-    let events = g.drain();
+    let events = events(g);
     let graph: &Graph = g;
     STATE.with(|cell| {
         let mut state = cell.borrow_mut();
@@ -355,7 +393,7 @@ pub fn after_rollback(g: &mut Graph) {
 /// A history restore (undo/redo): its announced events are layout and flow edits, not part of
 /// any call's impacts, as TS's graph listeners record them.
 pub fn after_restore(g: &mut Graph) {
-    let events = g.drain();
+    let events = events(g);
     if events.is_empty() {
         return;
     }

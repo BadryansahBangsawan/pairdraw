@@ -64,6 +64,7 @@ fn recorded_graph(
             }
             Err(_) => waiting.borrow_mut().push((delivery.clone(), flags)),
         }
+        core_editor::edit_scope::hear(delivery, flags);
         if let Delivery::Node(event) = delivery {
             crate::stale::note_event(event);
             heard.note(event, flags);

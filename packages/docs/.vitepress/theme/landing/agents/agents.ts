@@ -17,6 +17,8 @@ export function agentOf(id: AgentId): Agent {
 const INSTALL = '# Pairdraw → Settings → AI assistants'
 const PROGRAM = '/full/path/to/pairdraw-mcp'
 const ENTRY = `{"mcpServers":{"pairdraw":{"command":"${PROGRAM}"}}}`
+// Quoted as on the MCP page: the folder of the program has a space in its name on macOS.
+const ARGUMENT = `"${PROGRAM}"`
 
 export type Setup =
   | { kind: 'command'; install: string; command: string }
@@ -27,9 +29,9 @@ const SETUPS: Record<AgentId, Setup> = {
   claude: {
     kind: 'command',
     install: INSTALL,
-    command: `claude mcp add --scope user pairdraw -- "${PROGRAM}"`
+    command: `claude mcp add --scope user pairdraw -- ${ARGUMENT}`
   },
-  codex: { kind: 'command', install: INSTALL, command: `codex mcp add pairdraw -- "${PROGRAM}"` },
+  codex: { kind: 'command', install: INSTALL, command: `codex mcp add pairdraw -- ${ARGUMENT}` },
   gemini: { kind: 'file', install: INSTALL, command: ENTRY, file: '~/.gemini/settings.json' },
   cursor: { kind: 'file', install: INSTALL, command: ENTRY, file: '~/.cursor/mcp.json' },
   omp: { kind: 'file', install: INSTALL, command: ENTRY, file: '~/.omp/agent/mcp.json' }

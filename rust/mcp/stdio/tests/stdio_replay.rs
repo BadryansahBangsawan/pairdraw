@@ -2,6 +2,7 @@ use std::io::{BufRead, BufReader, Write};
 use std::process::{Command, Stdio};
 use std::sync::Arc;
 
+use pairdraw_mcp_manifest::MCP_VERSION;
 use serde_json::{Value, json};
 
 use pairdraw_mcp_server::{MockToolHost, ServerConfig, ToolCallReply, start_server};
@@ -54,13 +55,22 @@ fn line_for_id(lines: &[String], id: u64) -> String {
         .clone()
 }
 
+/// The recordings name the release they were made with; a server names the one it was built as,
+/// which `bun run version:set` changes.
+fn of_this_build(line: &str) -> String {
+    line.replace(
+        r#""version":"0.22.5""#,
+        &format!(r#""version":"{MCP_VERSION}""#),
+    )
+}
+
 fn recorded_lines(raw: &str) -> Vec<String> {
     let case: Value = serde_json::from_str(raw).expect("parse case");
     case["responses"]
         .as_array()
         .expect("responses")
         .iter()
-        .map(|s| s.as_str().expect("response string").to_owned())
+        .map(|s| of_this_build(s.as_str().expect("response string")))
         .collect()
 }
 
@@ -326,7 +336,7 @@ async fn replay_stdio_rpc_forward_and_auth_fail() {
         "../../../mcp-cases/transport/stdio_basic_rust.json"
     ))
     .expect("parse stdio_basic_rust");
-    expected_lines[0] = basic_rust["responses"][0].as_str().unwrap().to_owned();
+    expected_lines[0] = of_this_build(basic_rust["responses"][0].as_str().unwrap());
 
     let disc_str = discovery_path.to_str().unwrap().to_owned();
     let root_str = root_dir.to_str().unwrap().to_owned();

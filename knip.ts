@@ -110,7 +110,8 @@ const config: KnipConfig = {
     // The deployment's own settings, which each Cloudflare deployment adds next to the Worker.
     './pairdraw-cloud.toml'
   ],
-  // System tools some code and tests run when installed; ffmpeg encodes CLI videos.
+  // System tools some code and tests run when installed; ffmpeg encodes CLI videos, and Windows'
+  // taskkill ends the app the package check starts.
   ignoreBinaries: ['ffmpeg', 'figma-use', 'identify', 'magick', 'open', 'osascript', 'taskkill'],
   workspaces: {
     '.': {

@@ -32,6 +32,7 @@ const NATIVE_INPUTS = {
       identifier: 'engineer.badry.pairdraw',
       mainBinaryName: 'Pairdraw'
     },
+    mcp: 'binaries/pairdraw-mcp',
     build: '0.15.0',
     wix: undefined,
     environment: [
@@ -47,6 +48,7 @@ const NATIVE_INPUTS = {
       identifier: 'engineer.badry.pairdraw.native',
       mainBinaryName: 'pairdraw-native'
     },
+    mcp: 'binaries/pairdraw-native-mcp',
     build: '0.16.0.2',
     wix: { version: '0.16.0.2' },
     environment: [
@@ -117,6 +119,7 @@ test.each([
         build: { beforeBuildCommand: null },
         bundle: {
           createUpdaterArtifacts: true,
+          externalBin: [wanted.mcp],
           macOS: { signingIdentity: '-', entitlements: null, bundleVersion: wanted.build },
           windows: { bundleVCRuntime: true, ...(wanted.wix && { wix: wanted.wix }) }
         },

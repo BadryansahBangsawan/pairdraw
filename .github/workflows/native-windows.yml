@@ -293,6 +293,11 @@ jobs:
           PATH=/c/Windows/System32:/c/Windows:/usr/bin PAIRDRAW_DESKTOP_CHECK='D:\check\download' PAIRDRAW_DESKTOP_FRAMES=60 \
             '/d/unpacked/Pairdraw Native/Pairdraw Native.exe' --size 1100x700 'D:\check\download\gold-preview.fig' 2>&1 | cat
 
+      - name: The MCP program in the download answers
+        if: matrix.name == 'download'
+        run: node rust/desktop/packaging/check-mcp.mjs 'D:\unpacked\Pairdraw Native\Pairdraw Native.exe' rust/parity/fixtures/gold-preview.fig
+        timeout-minutes: 15
+
       - uses: actions/upload-artifact@v7
         if: matrix.name == 'download'
         with:
@@ -409,7 +414,11 @@ jobs:
         working-directory: rust/desktop
         run: |
           cargo build --release --locked
+          (cd ../mcp && cargo build --release --locked -p pairdraw-mcp-stdio)
           sh packaging/linux/deb.sh "$CARGO_TARGET_DIR/release/pairdraw-desktop" "$RUNNER_TEMP/download"
+          dpkg-deb -x "$RUNNER_TEMP"/download/*.deb "$RUNNER_TEMP/unpacked"
+          dbus-run-session -- xvfb-run -a node packaging/check-mcp.mjs "$RUNNER_TEMP/unpacked/usr/bin/pairdraw-native" \
+            ../parity/fixtures/gold-preview.fig
 
       - uses: actions/upload-artifact@v7
         if: matrix.name == 'download'

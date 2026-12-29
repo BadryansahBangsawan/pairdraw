@@ -2,7 +2,7 @@ import { join } from 'node:path'
 
 import { msiVersion, plainVersion } from '#release/version'
 
-import { desktopProduct, type DesktopTarget } from './catalog.ts'
+import { desktopProduct, mcpProgramName, type DesktopTarget } from './catalog.ts'
 import type { UpdaterFeed } from './updater.ts'
 
 /**
@@ -14,6 +14,13 @@ import type { UpdaterFeed } from './updater.ts'
 export function bundlerDirectory(root: string, target: DesktopTarget): string {
   return join(root, 'desktop', 'target', target, 'release')
 }
+
+/**
+ * Where the bundler takes the programs it packs beside the app's own, from the folder of
+ * `desktop/tauri.conf.json`: it adds `-<target>` to each name to find the file, and drops it in the
+ * package. It signs them on macOS with the app.
+ */
+export const SIDECARS = 'binaries'
 
 /** Files beside `desktop/tauri.conf.json` are named from there. */
 const LINUX_PACKAGING = '../rust/desktop/packaging/linux'
@@ -75,6 +82,7 @@ export function bundleConfig(version: string, feed: UpdaterFeed, infoPlist: stri
     build: { beforeBuildCommand: null },
     bundle: {
       createUpdaterArtifacts: true,
+      externalBin: [`${SIDECARS}/${mcpProgramName(version)}`],
       fileAssociations: FILE_ASSOCIATIONS,
       linux: {
         deb: {

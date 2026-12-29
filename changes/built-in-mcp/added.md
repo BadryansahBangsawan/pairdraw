@@ -1,0 +1,1 @@
+- The desktop app holds the MCP program that agents start, in every package, so connecting an agent needs neither npm nor Node.

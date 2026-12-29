@@ -81,6 +81,7 @@ jobs:
         run: |
           /usr/bin/time -l cargo build --release --locked -p pairdraw-desktop-ui
           /usr/bin/time -l cargo build --release --locked
+          (cd ../mcp && cargo build --release --locked -p pairdraw-mcp-stdio)
           sysctl vm.swapusage
 
       - name: Pack
@@ -101,6 +102,13 @@ jobs:
           cp rust/parity/fixtures/gold-preview.fig "$RUNNER_TEMP/check/"
           PAIRDRAW_DESKTOP_CHECK="$RUNNER_TEMP/check" PAIRDRAW_DESKTOP_FRAMES=60 \
             "$app/Contents/MacOS/pairdraw-desktop" --size 1100x700 "$RUNNER_TEMP/check/gold-preview.fig" 2>&1 | cat
+        timeout-minutes: 15
+
+      - name: The MCP program in the download answers
+        run: |
+          app="$RUNNER_TEMP/unpacked/Pairdraw Native.app"
+          codesign --verify --strict --verbose=2 "$app/Contents/MacOS/pairdraw-mcp"
+          node rust/desktop/packaging/check-mcp.mjs "$app/Contents/MacOS/pairdraw-desktop" rust/parity/fixtures/gold-preview.fig
         timeout-minutes: 15
 
       - uses: actions/upload-artifact@v7

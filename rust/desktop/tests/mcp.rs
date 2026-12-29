@@ -290,11 +290,45 @@ fn a_read_command_answers_for_its_document(
         find.error.as_deref(),
         Some("args.name?.toLowerCase is not a function")
     );
-    // The app does not await `query`, so it sends an unsettled promise.
-    assert_eq!(
-        call("query", json!({ "selector": "//*" })).result,
-        Some(json!({}))
+
+    // `query`, `tokens` and `font-status` answer what their commands give once awaited.
+    let jsx = "<Text name=\"Asked\" font=\"Inter\" weight=\"bold\">Hello</Text>";
+    let made = call("tool", json!({ "name": "render", "args": { "jsx": jsx } }));
+    let id = made.result.expect("a text")["id"].clone();
+    let found = call("query", json!({ "selector": "//TEXT[@name='Asked']" }));
+    assert_eq!(found.result.expect("matches")[0]["id"], id);
+    let bad = call("query", json!({ "selector": "//[" })).result;
+    let message = bad.expect("an answer")["error"].clone();
+    assert!(
+        message
+            .as_str()
+            .is_some_and(|m| m.starts_with("XPath error: ")),
+        "{message}"
     );
+    assert_eq!(
+        call("tokens", json!({ "collection": "nowhere" })).result,
+        Some(json!({ "css": "", "tokenCount": 0, "issues": [] }))
+    );
+    for (args, message) in [
+        (
+            json!({ "type": "x" }),
+            "Unknown variable type: x. Use COLOR, FLOAT, STRING, BOOLEAN.",
+        ),
+        (
+            json!({ "collection": 5 }),
+            "options.collection?.toLowerCase is not a function",
+        ),
+    ] {
+        let reply = call("tokens", args);
+        assert_eq!(reply.error.as_deref(), Some(message));
+    }
+    let fonts = call("font-status", json!({})).result.expect("a report");
+    let bold = fonts["faces"]
+        .as_array()
+        .and_then(|faces| faces.iter().find(|face| face["style"] == "Bold"))
+        .unwrap_or_else(|| panic!("no bold face in {fonts}"));
+    assert_eq!(bold["family"], "Inter");
+    assert_eq!(bold["status"], "available", "{fonts}");
 }
 
 #[test]

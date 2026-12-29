@@ -1,6 +1,6 @@
 import { PAIRDRAW_MCP_SERVER } from '@pairdraw/core/constants'
 
-/** The command `npm install -g @pairdraw/mcp` puts on the PATH, which clients start. */
+/** The command clients start, which `npm install -g @pairdraw/mcp` put on the PATH up to 0.22.5. */
 export const MCP_CLIENT_COMMAND = 'pairdraw-mcp'
 
 /** The name every client knows the server by, so its tool names match the docs. */

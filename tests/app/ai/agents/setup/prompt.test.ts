@@ -22,4 +22,12 @@ describe('codingAgentSetupPrompt', () => {
     expect(prompt).not.toContain('npm config set prefix')
     expect(prompt).toContain('bun i -g @oh-my-pi/pi-coding-agent')
   })
+
+  test('asks for the server program only where the desktop shell starts one', () => {
+    expect(codingAgentSetupPrompt('codex', true)).toContain('pairdraw-mcp-http')
+    const browser = codingAgentSetupPrompt('codex', false)
+    expect(browser).not.toContain('pairdraw-mcp-http')
+    expect(browser).not.toContain('npm i -g @pairdraw/mcp')
+    expect(browser).toMatch(/npx -p @pairdraw\/mcp@\S+ pairdraw-connect/)
+  })
 })

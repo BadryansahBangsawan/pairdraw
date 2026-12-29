@@ -12,8 +12,9 @@ use i_slint_backend_testing::{AccessibleRole, ElementHandle};
 use pairdraw_desktop::shell::FilePicker;
 use pairdraw_desktop::shell::keys::{Held, KeyInput, before_key, send_event};
 use pairdraw_desktop::{
-    AlertUi, App, Boards, DesignCheck, Fonts, MainWindow, Memory, MenuModel, Modifiers, Paint,
-    Panels, PointerKind, SH, U7, U8, U9, UI5, headless_app, headless_shell, headless_window,
+    AlertUi, App, Boards, DesignCheck, Fonts, Icons, MainWindow, Memory, MenuModel, Modifiers,
+    Paint, PaintStyleRow, Panels, PointerKind, SH, U7, U8, U9, UI5, Vars, headless_app,
+    headless_shell, headless_window,
 };
 use scene_graph::types::SceneNode;
 use slint::platform::{Key, PointerEventButton, WindowEvent};
@@ -1337,6 +1338,10 @@ fn up() {
     press_named(Key::UpArrow, KeyCode::ArrowUp, NONE);
 }
 
+fn tab_back() {
+    press_named(Key::Tab, KeyCode::Tab, SHIFT);
+}
+
 /// The arrows move the mark, and Backspace on an empty line leaves the list that is open.
 fn the_command_search_moves_and_goes_back() {
     open(TWO_LAYERS);
@@ -1411,6 +1416,133 @@ fn publishing_from_its_fields() {
     }
 }
 
+/// The pickers with a search: the arrows move, Enter takes what is marked and Escape closes.
+/// Enter on a button beside the search presses the button.
+fn a_picker_is_worked_from_its_search() {
+    open(TWO_LAYERS);
+    let window = window();
+    let (said, say) = said();
+
+    let boards = window.global::<Boards>();
+    boards.set_picking(true);
+    settle();
+    {
+        let say = say.clone();
+        boards.on_move(move |x, y| say(&format!("move {x} {y}")));
+    }
+    {
+        let say = say.clone();
+        boards.on_pick_highlighted(move || say("pick"));
+    }
+    {
+        let say = say.clone();
+        boards.on_close_picker(move || say("close"));
+    }
+    plain('a');
+    down();
+    press_named(Key::LeftArrow, KeyCode::ArrowLeft, NONE);
+    enter();
+    escape();
+    assert_eq!(heard(&said), ["move 0 1", "move -1 0", "pick", "close"]);
+    tab_back();
+    enter();
+    assert_eq!(heard(&said), ["close"], "Close beside the shapes' search");
+    boards.set_picking(false);
+    settle();
+
+    assert!(run("insert-icon"));
+    let icons = window.global::<Icons>();
+    {
+        let say = say.clone();
+        icons.on_move(move |by| say(&format!("icon {by}")));
+    }
+    {
+        let say = say.clone();
+        icons.on_pick_highlighted(move || say("icon"));
+    }
+    {
+        let say = say.clone();
+        icons.on_sets_move(move |by| say(&format!("set {by}")));
+    }
+    {
+        let say = say.clone();
+        icons.on_set_pick_highlighted(move || say("set"));
+    }
+    down();
+    up();
+    press_named(Key::Home, KeyCode::Home, NONE);
+    press_named(Key::End, KeyCode::End, NONE);
+    enter();
+    assert_eq!(
+        heard(&said),
+        ["icon 4", "icon -4", "icon -9999", "icon 9999", "icon"]
+    );
+    click_element(&element("Icon set", AccessibleRole::Combobox));
+    assert!(icons.get_sets_open());
+    down();
+    up();
+    press_named(Key::Home, KeyCode::Home, NONE);
+    press_named(Key::End, KeyCode::End, NONE);
+    enter();
+    assert_eq!(
+        heard(&said),
+        ["set 1", "set -1", "set -9999", "set 9999", "set"]
+    );
+    escape();
+    assert!(!icons.get_sets_open());
+    icons.invoke_close();
+    settle();
+
+    let paint = window.global::<Paint>();
+    let style = |id: &str| PaintStyleRow {
+        id: id.into(),
+        name: id.into(),
+        ..PaintStyleRow::default()
+    };
+    paint.set_styles([style("a"), style("b")].as_slice().into());
+    paint.set_styles_open(true);
+    settle();
+    {
+        let say = say.clone();
+        paint.on_style_choose(move |id| say(&id));
+    }
+    {
+        let say = say.clone();
+        paint.on_styles_close(move || say("close"));
+    }
+    down();
+    enter();
+    escape();
+    assert_eq!(heard(&said), ["b", "close"]);
+    tab_back();
+    enter();
+    assert_eq!(heard(&said), ["close"], "Close beside the styles' search");
+}
+
+/// Enter on the action under the variables makes one, though the search marks a variable.
+fn the_variable_picker_has_its_actions() {
+    open(TWO_LAYERS);
+    select(&["One"]);
+    window()
+        .global::<Panels>()
+        .invoke_choose_view("design".into());
+    settle();
+    let window = window();
+    let vars = window.global::<Vars>();
+    vars.invoke_pick_open_for("num:width".into(), 300.0);
+    settle();
+    let create = vars.get_pick_create_label();
+    assert_ne!(create, "");
+    let mut tabs = 0;
+    while !vars.get_pick_creating() && tabs < 4 {
+        tab_into();
+        enter();
+        tabs += 1;
+        assert!(vars.get_pick_open(), "{tabs} tabs in, Enter closed it");
+    }
+    assert!(vars.get_pick_creating(), "Enter pressed {create:?}");
+}
+
 fn main() {
     let cases: &[(&str, fn())] = &[
         ("a_panel_field_keeps_its_keys", a_panel_field_keeps_its_keys),
@@ -1425,6 +1557,14 @@ fn main() {
         ),
         ("the_image_prompt_is_sent", the_image_prompt_is_sent),
         ("publishing_from_its_fields", publishing_from_its_fields),
+        (
+            "a_picker_is_worked_from_its_search",
+            a_picker_is_worked_from_its_search,
+        ),
+        (
+            "the_variable_picker_has_its_actions",
+            the_variable_picker_has_its_actions,
+        ),
         ("the_eyedropper_key", the_eyedropper_key),
         ("option_shortcuts", option_shortcuts),
         ("shift_a_switches_auto_layout", shift_a_switches_auto_layout),

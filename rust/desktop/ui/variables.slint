@@ -1939,7 +1939,8 @@ export component VariablePicker inherits FloatingCard {
         focus-on-click: false;
         focus-on-tab-navigation: false;
         capture-key-pressed(event) => {
-            if (Vars.pick-key(event.text)) { return accept; }
+            // Enter is the search's, or that of the button it is on.
+            if (event.text != Key.Return && Vars.pick-key(event.text)) { return accept; }
             reject
         }
         column := VerticalLayout {
@@ -1965,6 +1966,7 @@ export component VariablePicker inherits FloatingCard {
                 takes-escape: false;
                 init => { self.text = Vars.pick-search; self.take-focus(); }
                 edited(text) => { Vars.pick-search-changed(text); }
+                accepted => { Vars.pick-key(Key.Return); }
             }
             Rectangle {
                 height: min(440px - 90px - footer.preferred-height, list.preferred-height);

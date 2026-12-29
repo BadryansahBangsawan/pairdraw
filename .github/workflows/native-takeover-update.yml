@@ -9,6 +9,10 @@ on:
     paths:
       - '.github/workflows/native-takeover-update.yml'
       - 'rust/parity/takeover/update-app.py'
+      - 'rust/desktop/src/shell/takeover.rs'
+      - 'rust/shared/takeover/**'
+      - 'rust/shared/webview-storage/**'
+      - 'tools/release/release-packages/src/native/**'
   workflow_dispatch:
     inputs:
       packages_run:

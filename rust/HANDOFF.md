@@ -121,6 +121,14 @@ with the fixes:
   random numbers (`core_editor::e10::set_now`); the window's sessions have the real ones.
 - **Path operations.** The outlines of the SVG and PDF export come from the renderer. `path-ops` has
   31 cases.
+- **Takeover (ADR-077).** `shared/webview-storage` reads the old webview's files, `shared/takeover` holds the rules,
+  `desktop/src/shell/takeover.rs` runs it and shows the cards. `takeover.json` beside the stores says what is done. Only
+  the released app does it by itself; another build needs `PAIRDRAW_TAKEOVER_FROM=<webview profile>` or
+  `PAIRDRAW_TAKEOVER_BETA=<beta's folder>`. The full-disk test needs root for its small disk and is run by hand:
+  `cargo test -- --ignored` in `shared/takeover`.
+- **MCP program.** Every package holds `pairdraw-mcp` (`pairdraw-native-mcp` in a beta). The app copies it to
+  `<local data>/<identifier>/bin/pairdraw-mcp` at each start, and the entries of AI clients name that copy, so an update
+  or a moved app does not break them. Uninstalling leaves the copy; it then answers that the app does not run.
 - **JSON.** `desktop`, `app` and `mcp` build serde_json from `rust/serde-json` (ADR-078); a crate beside them that
   gets a workspace of its own and ships needs the same `[patch.crates-io]`.
 - **`/rpc`.** `font-status`, `query` and `tokens` give their real answers (`core_rpc::execute`). The web app sends `{}`;

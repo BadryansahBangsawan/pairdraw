@@ -12,8 +12,8 @@ use i_slint_backend_testing::{AccessibleRole, ElementHandle};
 use pairdraw_desktop::shell::FilePicker;
 use pairdraw_desktop::shell::keys::{Held, KeyInput, before_key, send_event};
 use pairdraw_desktop::{
-    AlertUi, App, Boards, DesignCheck, Fonts, MainWindow, Memory, MenuModel, Modifiers, Panels,
-    PointerKind, SH, U7, U8, U9, UI5, headless_app, headless_shell, headless_window,
+    AlertUi, App, Boards, DesignCheck, Fonts, MainWindow, Memory, MenuModel, Modifiers, Paint,
+    Panels, PointerKind, SH, U7, U8, U9, UI5, headless_app, headless_shell, headless_window,
 };
 use scene_graph::types::SceneNode;
 use slint::platform::{Key, PointerEventButton, WindowEvent};
@@ -1311,6 +1311,48 @@ fn the_sheet_searches() {
     assert_eq!(rows(), all, "it opens without the last search");
 }
 
+// A single-line text field keeps Enter, the arrows, Home, End and Backspace for itself, so a key
+// scope around it hears of them only before the field does. These cases press what each of
+// those places says it answers to, with the caret in its field.
+
+fn down() {
+    press_named(Key::DownArrow, KeyCode::ArrowDown, NONE);
+}
+
+fn up() {
+    press_named(Key::UpArrow, KeyCode::ArrowUp, NONE);
+}
+
+/// The arrows move the mark, and Backspace on an empty line leaves the list that is open.
+fn the_command_search_moves_and_goes_back() {
+    open(TWO_LAYERS);
+    press('k', COMMAND);
+    let marked = || window().get_palette_highlighted();
+    let first = marked();
+    down();
+    assert!(marked() > first, "Down marks the next one");
+    let next = marked();
+    down();
+    up();
+    assert_eq!(marked(), next, "Up marks the one before");
+    plain('z');
+    backspace();
+    assert!(window().get_palette_open(), "Backspace takes back a letter");
+    for key in "go to page".chars() {
+        plain(key);
+    }
+    enter();
+    assert!(window().get_palette_nested(), "Enter opened its list");
+    plain('z');
+    backspace();
+    assert!(window().get_palette_nested(), "the letter goes first");
+    backspace();
+    assert!(!window().get_palette_nested(), "then the list");
+    assert!(window().get_palette_open());
+    escape();
+    assert!(!window().get_palette_open());
+}
+
 fn main() {
     let cases: &[(&str, fn())] = &[
         ("a_panel_field_keeps_its_keys", a_panel_field_keeps_its_keys),
@@ -1319,6 +1361,10 @@ fn main() {
         ("menu_items_stay_enabled", menu_items_stay_enabled),
         ("focus_comes_home", focus_comes_home),
         ("keys_that_work_anywhere", keys_that_work_anywhere),
+        (
+            "the_command_search_moves_and_goes_back",
+            the_command_search_moves_and_goes_back,
+        ),
         ("the_eyedropper_key", the_eyedropper_key),
         ("option_shortcuts", option_shortcuts),
         ("shift_a_switches_auto_layout", shift_a_switches_auto_layout),

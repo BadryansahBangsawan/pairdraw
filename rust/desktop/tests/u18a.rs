@@ -994,6 +994,18 @@ fn a_launch_with_a_damaged_file_keeps_the_window() {
     assert!(title.contains("half.pen"), "{title}");
 }
 
+fn a_launch_opens_every_file_it_names() {
+    let dir = temp_dir("launch-all");
+    let half = pen(&dir, "Half");
+    std::fs::write(&half, r#"{"version":"2.8","chil"#).expect("write");
+    let files = [pen(&dir, "Alpha"), pen(&dir, "Beta"), half];
+    open(None, LocalStorage::memory());
+    shell().borrow_mut().open_all_at_start(&files);
+    assert_eq!(tab_names(), ["Alpha", "Beta"]);
+    let title = window().global::<StatesUi>().get_damaged_title();
+    assert!(title.contains("Half.pen"), "{title}");
+}
+
 fn recovered_changes_can_be_dropped_or_saved_beside_the_file() {
     let (path, store_dir) = file_with_backup("drop");
     let before = shapes_in(&path);
@@ -1297,6 +1309,10 @@ fn home_tabs_layers_notices_and_toolbar() {
         (
             "a_launch_with_a_damaged_file_keeps_the_window",
             a_launch_with_a_damaged_file_keeps_the_window,
+        ),
+        (
+            "a_launch_opens_every_file_it_names",
+            a_launch_opens_every_file_it_names,
         ),
         (
             "recovered_changes_can_be_dropped_or_saved_beside_the_file",

@@ -450,6 +450,19 @@ impl Shell {
         }
     }
 
+    /// Every file a launch names, after the look at what was kept. The last one is in front, and is explained when it
+    /// does not open: the next file would close that explanation.
+    pub fn open_all_at_start(&mut self, files: &[String]) {
+        self.open_at_start(None);
+        let Some((last, others)) = files.split_last() else {
+            return;
+        };
+        for file in others {
+            self.open_file(Path::new(file));
+        }
+        self.open_path(last);
+    }
+
     /// `importTokenFiles`: the variables dialog, where the import starts.
     fn import_token_files(&mut self, files: &[PathBuf]) {
         self.open_variables_dialog();

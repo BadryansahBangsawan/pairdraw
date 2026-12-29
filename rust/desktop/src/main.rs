@@ -327,7 +327,8 @@ fn canvas_pixel(rgba: &[u8], width: u32, x: u32, y: u32) -> [u8; 4] {
 }
 
 struct Options {
-    file: Option<String>,
+    /// The documents to open: file managers hand over everything that is picked.
+    files: Vec<String>,
     headless_raster: Option<String>,
     size: (f64, f64),
     export_region: bool,
@@ -344,9 +345,16 @@ struct Options {
     texts: bool,
 }
 
-fn parse_args() -> Result<Options, String> {
+impl Options {
+    /// The one document of a run without a window.
+    fn file(&self) -> Option<&str> {
+        self.files.first().map(String::as_str)
+    }
+}
+
+fn parse_args(args: impl IntoIterator<Item = String>) -> Result<Options, String> {
     let mut options = Options {
-        file: None,
+        files: Vec::new(),
         headless_raster: None,
         size: (1100.0, 700.0),
         export_region: false,
@@ -357,10 +365,7 @@ fn parse_args() -> Result<Options, String> {
         locale: None,
         texts: false,
     };
-    // `args()` panics on a name that is not UTF-8, which Linux allows.
-    let mut args = std::env::args_os()
-        .skip(1)
-        .map(|arg| arg.to_string_lossy().into_owned());
+    let mut args = args.into_iter();
     while let Some(arg) = args.next() {
         match arg.as_str() {
             "--compare" => {
@@ -421,15 +426,15 @@ fn parse_args() -> Result<Options, String> {
             other if other.starts_with('-') => {
                 return Err(format!("Unknown option {other}"));
             }
-            other => {
-                if options.file.is_some() {
-                    return Err(format!("Unexpected argument: {other}"));
-                }
-                options.file = Some(other.to_owned());
-            }
+            other => options.files.push(other.to_owned()),
         }
     }
-    if options.file.is_none() && options.headless_raster.is_some() {
+    let one_only =
+        options.headless_raster.is_some() || options.shot.is_some() || options.compare.is_some();
+    if let (true, Some(second)) = (one_only, options.files.get(1)) {
+        return Err(format!("Unexpected argument: {second}"));
+    }
+    if options.files.is_empty() && options.headless_raster.is_some() {
         return Err(
             "No document given. Use: pairdraw-desktop --headless-raster <out.png> <file.pen|file.fig>"
                 .to_owned(),
@@ -727,7 +732,7 @@ fn run_shot(options: &Options, out: &str, state: &str) -> Result<(), String> {
             .is_some_and(u18a_shots::starts_at_home);
     let mut storage = shot_storage(matches!(state, "home-recent" | "settings" | "ui5-home"));
     if state == "ui5-home"
-        && let Some(file) = &options.file
+        && let Some(file) = options.file()
     {
         ui5_shots::use_as_recent(&mut storage, file);
     }
@@ -742,8 +747,7 @@ fn run_shot(options: &Options, out: &str, state: &str) -> Result<(), String> {
     } else {
         Some(
             options
-                .file
-                .as_deref()
+                .file()
                 .ok_or_else(|| "no document given".to_owned())?,
         )
     };
@@ -1889,8 +1893,7 @@ fn u6_shot_state(
 fn run_headless(options: &Options) -> Result<(), String> {
     let (width, height) = options.size;
     let file = options
-        .file
-        .as_deref()
+        .file()
         .ok_or_else(|| "no document given".to_owned())?;
     pairdraw_desktop::open_headless_with(
         file,
@@ -2065,7 +2068,7 @@ fn run_gui(options: &Options) -> Result<(), String> {
     #[cfg(not(target_os = "macos"))]
     let running = {
         use pairdraw_desktop::single_instance::{Start, start, system_folder};
-        let files: Vec<std::path::PathBuf> = options.file.iter().map(Into::into).collect();
+        let files: Vec<std::path::PathBuf> = options.files.iter().map(Into::into).collect();
         let folder = system_folder().filter(|_| check_dir.is_none());
         match folder.map(|folder| start(&folder, &files)) {
             Some(Start::HandedOver) => return Ok(()),
@@ -2122,14 +2125,14 @@ fn run_gui(options: &Options) -> Result<(), String> {
         options.theme,
         storage,
         check_dir.is_none().then(AppStores::system),
-        options.file.as_deref().filter(|_| check_dir.is_some()),
+        options.file().filter(|_| check_dir.is_some()),
         check_dir.as_deref(),
     )?;
     let ui = main.window.as_weak();
     let shell = Rc::clone(&main.shell);
     windows::register(main);
     if check_dir.is_none() {
-        shell.borrow_mut().open_at_start(options.file.as_deref());
+        shell.borrow_mut().open_all_at_start(&options.files);
     }
     #[cfg(not(target_os = "macos"))]
     if let Some(running) = running {
@@ -2973,7 +2976,11 @@ fn main() {
     std::hint::black_box(&desktop_services::DATA_MARK);
     pairdraw_desktop::xkb::ensure();
     pairdraw_desktop::stack::make_room();
-    let options = match parse_args() {
+    // `args()` panics on a name that is not UTF-8, which Linux allows.
+    let args = std::env::args_os()
+        .skip(1)
+        .map(|arg| arg.to_string_lossy().into_owned());
+    let options = match parse_args(args) {
         Ok(options) => options,
         Err(error) => {
             eprintln!("{error}");
@@ -2994,4 +3001,46 @@ fn main() {
         pairdraw_desktop::end::end_process(1);
     }
     pairdraw_desktop::end::end_process(0)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::parse_args;
+
+    fn parsed(args: &[&str]) -> Result<Vec<String>, String> {
+        parse_args(args.iter().map(|arg| (*arg).to_owned())).map(|options| options.files)
+    }
+
+    #[test]
+    fn a_launch_takes_every_file_it_is_given() {
+        assert_eq!(
+            parsed(&["/a/Menu.fig", "--theme", "dark", "/a/Poster.pen"]),
+            Ok(vec!["/a/Menu.fig".to_owned(), "/a/Poster.pen".to_owned()])
+        );
+        // A picture is of one document.
+        assert_eq!(
+            parsed(&[
+                "--headless-raster",
+                "/a/out.png",
+                "/a/Menu.fig",
+                "/a/Poster.pen"
+            ]),
+            Err("Unexpected argument: /a/Poster.pen".to_owned())
+        );
+    }
+
+    /// `%f` would start the app once for each picked file.
+    #[test]
+    fn the_file_manager_hands_over_all_picked_files_at_once() {
+        for entry in [
+            include_str!("../packaging/linux/release.desktop"),
+            include_str!("../packaging/linux/engineer.badry.pairdraw.native.desktop"),
+        ] {
+            let run = entry
+                .lines()
+                .find(|line| line.starts_with("Exec="))
+                .expect("Exec");
+            assert!(run.ends_with(" %F"), "{run}");
+        }
+    }
 }

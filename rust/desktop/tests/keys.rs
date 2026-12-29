@@ -1607,6 +1607,22 @@ fn home_opens_files() {
     home.set_scope(0);
     escape();
     assert_eq!(window.get_home_query(), "", "Escape ends the search");
+
+    // The file itself. Only a file answers to the menu key, which tells when the focus is there.
+    let clicked = Rc::clone(&moves);
+    home.on_entry_clicked(move |_, control, _, _, _, _| {
+        clicked.borrow_mut().push(format!("file {control}"));
+    });
+    let menu = Rc::clone(&moves);
+    home.on_entry_menu(move |_, _, _, _| menu.borrow_mut().push("menu".to_owned()));
+    let reached = (0..40).any(|_| {
+        tab_back();
+        press_named(Key::Menu, KeyCode::ContextMenu, NONE);
+        !heard(&moves).is_empty()
+    });
+    assert!(reached, "Shift+Tab reaches the file");
+    enter();
+    assert_eq!(heard(&moves), ["file false"]);
 }
 
 /// What has the keyboard without a field in it: a component in Assets.

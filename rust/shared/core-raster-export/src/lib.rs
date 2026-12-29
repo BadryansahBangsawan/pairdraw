@@ -8,6 +8,7 @@
 use std::fmt;
 
 pub mod adjusted_images;
+pub mod precision;
 mod webp160;
 
 use skia_safe::canvas::SrcRectConstraint;

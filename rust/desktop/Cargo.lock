@@ -9270,6 +9270,7 @@ dependencies = [
  "sha2 0.10.9",
  "snap",
  "tempfile",
+ "zstd",
 ]
 
 [[package]]

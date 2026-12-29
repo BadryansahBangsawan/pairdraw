@@ -21,29 +21,25 @@ None of this is a trial tier. The same editor is what you get with no account.
 
 ## Setup
 
-Install the server once, then register it with the agent you use. The app must be open with a document loaded, because the server talks to the running editor. Every client starts `pairdraw-mcp`.
-
-```sh
-npm install -g @pairdraw/mcp
-```
+The server ships with the app: register it with the agent you use. The app must be open with a document loaded, because the server talks to the running editor. Every client starts the program the app keeps in its data folder; replace `/full/path/to/pairdraw-mcp` below with [its full path](/programmable/mcp-server#program).
 
 ### Claude Code
 
 ```sh
-claude mcp add --scope user pairdraw -- pairdraw-mcp
+claude mcp add --scope user pairdraw -- "/full/path/to/pairdraw-mcp"
 ```
 
 ### Codex
 
 ```sh
-codex mcp add pairdraw -- pairdraw-mcp
+codex mcp add pairdraw -- "/full/path/to/pairdraw-mcp"
 ```
 
 That writes `~/.codex/config.toml`, where the entry can also be added by hand:
 
 ```toml
 [mcp_servers.pairdraw]
-command = "pairdraw-mcp"
+command = "/full/path/to/pairdraw-mcp"
 ```
 
 ### Cursor
@@ -54,7 +50,7 @@ Add the server to `~/.cursor/mcp.json`:
 {
   "mcpServers": {
     "pairdraw": {
-      "command": "pairdraw-mcp"
+      "command": "/full/path/to/pairdraw-mcp"
     }
   }
 }
@@ -68,7 +64,7 @@ Add the server to `~/.omp/agent/mcp.json`, or to the folder named by `PI_CODING_
 {
   "mcpServers": {
     "pairdraw": {
-      "command": "pairdraw-mcp"
+      "command": "/full/path/to/pairdraw-mcp"
     }
   }
 }

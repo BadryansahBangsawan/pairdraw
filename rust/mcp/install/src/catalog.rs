@@ -84,10 +84,9 @@ pub struct McpClient {
     /// The product's own name, which is not translated.
     pub name: &'static str,
     pub format: McpFormat,
-}
-
-fn command() -> Json {
-    text(MCP_CLIENT_COMMAND)
+    /// What the entry starts: [`MCP_CLIENT_COMMAND`], or the absolute path of the program the app
+    /// ships.
+    pub command: String,
 }
 
 fn empty_args() -> Json {
@@ -114,6 +113,13 @@ pub fn mcp_clients() -> Vec<McpClient> {
 }
 
 pub fn mcp_client(id: McpClientId) -> McpClient {
+    mcp_client_for(id, MCP_CLIENT_COMMAND)
+}
+
+/// The client, with an entry that starts `program`.
+pub fn mcp_client_for(id: McpClientId, program: &str) -> McpClient {
+    let command = || text(program);
+    let owned = program.to_owned();
     match id {
         McpClientId::ClaudeCode => McpClient {
             id,
@@ -126,6 +132,7 @@ pub fn mcp_client(id: McpClientId) -> McpClient {
                     ("args", empty_args()),
                 ]),
             },
+            command: owned,
         },
         McpClientId::ClaudeDesktop => McpClient {
             id,
@@ -134,11 +141,13 @@ pub fn mcp_client(id: McpClientId) -> McpClient {
                 container: "mcpServers",
                 entry: object(vec![("command", command())]),
             },
+            command: owned,
         },
         McpClientId::Codex => McpClient {
             id,
             name: "Codex",
             format: McpFormat::Toml,
+            command: owned,
         },
         McpClientId::GeminiCli => McpClient {
             id,
@@ -147,6 +156,7 @@ pub fn mcp_client(id: McpClientId) -> McpClient {
                 container: "mcpServers",
                 entry: object(vec![("command", command())]),
             },
+            command: owned,
         },
         McpClientId::Agy => McpClient {
             id,
@@ -155,6 +165,7 @@ pub fn mcp_client(id: McpClientId) -> McpClient {
                 container: "mcpServers",
                 entry: object(vec![("command", command())]),
             },
+            command: owned,
         },
         McpClientId::Opencode => McpClient {
             id,
@@ -167,6 +178,7 @@ pub fn mcp_client(id: McpClientId) -> McpClient {
                     ("enabled", Json::Bool(true)),
                 ]),
             },
+            command: owned,
         },
         McpClientId::Kiro => McpClient {
             id,
@@ -175,6 +187,7 @@ pub fn mcp_client(id: McpClientId) -> McpClient {
                 container: "mcpServers",
                 entry: object(vec![("command", command()), ("args", empty_args())]),
             },
+            command: owned,
         },
         McpClientId::Cursor => McpClient {
             id,
@@ -183,6 +196,7 @@ pub fn mcp_client(id: McpClientId) -> McpClient {
                 container: "mcpServers",
                 entry: object(vec![("command", command())]),
             },
+            command: owned,
         },
         McpClientId::VsCode => McpClient {
             id,
@@ -191,6 +205,7 @@ pub fn mcp_client(id: McpClientId) -> McpClient {
                 container: "servers",
                 entry: object(vec![("type", text("stdio")), ("command", command())]),
             },
+            command: owned,
         },
         McpClientId::Omp => McpClient {
             id,
@@ -203,6 +218,7 @@ pub fn mcp_client(id: McpClientId) -> McpClient {
                     ("args", empty_args()),
                 ]),
             },
+            command: owned,
         },
     }
 }

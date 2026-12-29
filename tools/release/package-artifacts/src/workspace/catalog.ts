@@ -9,22 +9,53 @@ import { parseWorkspace } from './schema'
 const DEPENDENCY_FIELDS = [
   'dependencies',
   'peerDependencies',
-  'optionalDependencies'
+  'optionalDependencies',
+  // A package bundles these, so they are built before it.
+  'devDependencies'
 ] as const satisfies ReadonlyArray<keyof PackageManifest>
 
-export async function discoverPublicPackages(root: string): Promise<WorkspacePackage[]> {
+async function readWorkspaces(root: string) {
   const rootManifest = await readPackageJSON(join(root, 'package.json'))
-  const packages: WorkspacePackage[] = []
-
   const { workspaces } = parseWorkspace(rootManifest, root)
-  for (const directory of workspaces) {
-    const raw = await readPackageJSON(join(root, directory, 'package.json'))
-    if (raw.private === true) continue
-    const manifest = await readPackageManifest(join(root, directory, 'package.json'))
-    packages.push({ directory, manifest })
-  }
+  return Promise.all(
+    workspaces.map(async (directory) => ({
+      directory,
+      raw: await readPackageJSON(join(root, directory, 'package.json'))
+    }))
+  )
+}
 
-  return packages
+function readPackages(root: string, directories: string[]): Promise<WorkspacePackage[]> {
+  return Promise.all(
+    directories.map(async (directory) => ({
+      directory,
+      manifest: await readPackageManifest(join(root, directory, 'package.json'))
+    }))
+  )
+}
+
+export async function discoverPublicPackages(root: string): Promise<WorkspacePackage[]> {
+  const workspaces = await readWorkspaces(root)
+  return readPackages(
+    root,
+    workspaces.filter(({ raw }) => raw.private !== true).map(({ directory }) => directory)
+  )
+}
+
+/**
+ * The public packages and the private ones they are built from, such as a server that only
+ * ships inside them.
+ */
+export async function discoverBuildPackages(root: string): Promise<WorkspacePackage[]> {
+  const workspaces = await readWorkspaces(root)
+  const published = workspaces.filter(({ raw }) => raw.private !== true)
+  const bundled = new Set(published.flatMap(({ raw }) => Object.keys(raw.devDependencies ?? {})))
+  return readPackages(
+    root,
+    workspaces
+      .filter(({ raw }) => raw.private !== true || bundled.has(raw.name ?? ''))
+      .map(({ directory }) => directory)
+  )
 }
 
 export function orderPackagesByDependencies(packages: WorkspacePackage[]): WorkspacePackage[] {

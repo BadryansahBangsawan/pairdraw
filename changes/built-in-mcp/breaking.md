@@ -1,0 +1,1 @@
+- The `@pairdraw/mcp` npm package is retired: no newer version is published, and the desktop app ships the MCP server. Turn your client on again in Settings, AI assistants to move an entry that started the package.

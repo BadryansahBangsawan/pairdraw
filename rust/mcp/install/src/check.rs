@@ -7,6 +7,7 @@ use serde_json::{Value, json};
 
 use crate::catalog::McpClientId;
 use crate::jsonc;
+use crate::npm::starts_npm_package;
 
 /// The name every client knows the server by (`PAIRDRAW_MCP_SERVER`).
 pub const ENTRY_NAME: &str = "pairdraw";
@@ -25,28 +26,22 @@ pub enum EntryCheck {
 }
 
 /// The JSON object a client keeps its servers in, and the entry it starts this server with.
-fn json_entry(client: McpClientId) -> Option<(&'static str, Value)> {
+fn json_entry(client: McpClientId, command: &str) -> Option<(&'static str, Value)> {
     let entry = match client {
         McpClientId::ClaudeCode | McpClientId::Omp => (
             "mcpServers",
-            json!({ "type": "stdio", "command": ENTRY_COMMAND, "args": [] }),
+            json!({ "type": "stdio", "command": command, "args": [] }),
         ),
         McpClientId::ClaudeDesktop
         | McpClientId::GeminiCli
         | McpClientId::Agy
-        | McpClientId::Cursor => ("mcpServers", json!({ "command": ENTRY_COMMAND })),
-        McpClientId::Kiro => (
-            "mcpServers",
-            json!({ "command": ENTRY_COMMAND, "args": [] }),
-        ),
+        | McpClientId::Cursor => ("mcpServers", json!({ "command": command })),
+        McpClientId::Kiro => ("mcpServers", json!({ "command": command, "args": [] })),
         McpClientId::Opencode => (
             "mcp",
-            json!({ "type": "local", "command": [ENTRY_COMMAND], "enabled": true }),
+            json!({ "type": "local", "command": [command], "enabled": true }),
         ),
-        McpClientId::VsCode => (
-            "servers",
-            json!({ "type": "stdio", "command": ENTRY_COMMAND }),
-        ),
+        McpClientId::VsCode => ("servers", json!({ "type": "stdio", "command": command })),
         McpClientId::Codex => return None,
     };
     Some(entry)
@@ -67,7 +62,43 @@ fn without_empty_json(mut value: serde_json::Map<String, Value>, container: &str
     Value::Object(value)
 }
 
+/// Whether the entry a file holds is one the switch moves to `command`.
+fn is_outdated(command: &str, program: Option<&str>, args: Vec<String>) -> bool {
+    command != ENTRY_COMMAND
+        && program.is_some_and(|program| program != command && starts_npm_package(program, &args))
+}
+
+fn strings(value: Option<&Value>) -> Vec<String> {
+    value
+        .and_then(Value::as_array)
+        .into_iter()
+        .flatten()
+        .filter_map(|item| item.as_str().map(str::to_owned))
+        .collect()
+}
+
+/// `old` moved to the program of `new`, when `old` starts the npm package or another copy.
+fn moved_json(command: &str, old: &Value, new: &Value) -> Option<Value> {
+    let mut list = strings(old.get("command"));
+    let program = old
+        .get("command")
+        .and_then(Value::as_str)
+        .map(str::to_owned);
+    let program = program.or_else(|| (!list.is_empty()).then(|| list.remove(0)));
+    list.extend(strings(old.get("args")));
+    if !is_outdated(command, program.as_deref(), list) {
+        return None;
+    }
+    let mut moved = old.as_object()?.clone();
+    moved.insert("command".to_owned(), new.get("command")?.clone());
+    if moved.contains_key("args") {
+        moved.insert("args".to_owned(), json!([]));
+    }
+    Some(Value::Object(moved))
+}
+
 fn check_json(
+    command: &str,
     container: &str,
     entry: Value,
     enabled: bool,
@@ -88,6 +119,10 @@ fn check_json(
         .as_object_mut()
         .ok_or(EntryCheck::Invalid)?;
     if enabled {
+        let entry = servers
+            .get(ENTRY_NAME)
+            .and_then(|old| moved_json(command, old, &entry))
+            .unwrap_or(entry);
         servers.insert(ENTRY_NAME.to_owned(), entry);
     } else {
         servers.remove(ENTRY_NAME);
@@ -112,7 +147,12 @@ fn without_empty_toml(mut value: toml::Table) -> toml::Table {
     value
 }
 
-fn check_toml(enabled: bool, before: Option<&str>, after: &str) -> Result<(), EntryCheck> {
+fn check_toml(
+    command: &str,
+    enabled: bool,
+    before: Option<&str>,
+    after: &str,
+) -> Result<(), EntryCheck> {
     let mut expected = match before {
         Some(text) => text
             .trim_start_matches('\u{feff}')
@@ -126,8 +166,26 @@ fn check_toml(enabled: bool, before: Option<&str>, after: &str) -> Result<(), En
         .as_table_mut()
         .ok_or(EntryCheck::Invalid)?;
     if enabled {
-        let mut entry = toml::Table::new();
-        entry.insert("command".to_owned(), ENTRY_COMMAND.into());
+        let old = servers.get(ENTRY_NAME).and_then(toml::Value::as_table);
+        let outdated = old.is_some_and(|old| {
+            let args = old
+                .get("args")
+                .and_then(toml::Value::as_array)
+                .into_iter()
+                .flatten()
+                .filter_map(|item| item.as_str().map(str::to_owned))
+                .collect();
+            is_outdated(
+                command,
+                old.get("command").and_then(toml::Value::as_str),
+                args,
+            )
+        });
+        let mut entry = old.filter(|_| outdated).cloned().unwrap_or_default();
+        if entry.contains_key("args") {
+            entry.insert("args".to_owned(), toml::Value::Array(Vec::new()));
+        }
+        entry.insert("command".to_owned(), command.into());
         servers.insert(ENTRY_NAME.to_owned(), toml::Value::Table(entry));
     } else {
         servers.remove(ENTRY_NAME);
@@ -151,9 +209,21 @@ pub fn check_edit(
     before: Option<&str>,
     after: &str,
 ) -> Result<(), EntryCheck> {
-    match json_entry(client) {
-        Some((container, entry)) => check_json(container, entry, enabled, before, after),
-        None => check_toml(enabled, before, after),
+    check_edit_for(client, ENTRY_COMMAND, enabled, before, after)
+}
+
+/// As [`check_edit`], for an entry that starts `command`; an entry it moves there keeps what the
+/// person added to it.
+pub fn check_edit_for(
+    client: McpClientId,
+    command: &str,
+    enabled: bool,
+    before: Option<&str>,
+    after: &str,
+) -> Result<(), EntryCheck> {
+    match json_entry(client, command) {
+        Some((container, entry)) => check_json(command, container, entry, enabled, before, after),
+        None => check_toml(command, enabled, before, after),
     }
 }
 

@@ -5,7 +5,12 @@ import { dirname, join, resolve } from 'node:path'
 
 import { bundleConfig } from '#release/native/bundle'
 import { releaseCommands } from '#release/native/commands'
-import { assertReleaseProgram, placeFallbackLibraries, placeProgram } from '#release/native/program'
+import {
+  assertReleaseProgram,
+  placeFallbackLibraries,
+  placeMcpProgram,
+  placeProgram
+} from '#release/native/program'
 
 const FEED = { endpoint: 'https://example.com/latest.json', pubkey: 'the public key' }
 const STABLE = Buffer.from(`\0engineer.badry.pairdraw\0${FEED.endpoint}\0${FEED.pubkey}\0`)
@@ -97,6 +102,44 @@ test('carries the keyboard library that the dependencies of 0.22.5 do not bring'
     }
     expect(linux.deb.depends.join(',')).not.toMatch(/xkbcommon|xcb-xkb|portal|zenity/)
     expect(linux.rpm.depends.join(',')).not.toMatch(/xkbcommon|xcb-xkb/)
+  } finally {
+    await rm(root, { recursive: true, force: true })
+  }
+})
+
+test('puts the MCP program where the bundler takes the sidecar of a target, by the app it serves', async () => {
+  const root = await mkdtemp(join(tmpdir(), 'release-mcp-program-'))
+  const stripped: string[] = []
+  const commands = releaseCommands(root, async ({ args = [] }) => {
+    stripped.push(args.at(-1) ?? '')
+    return { stdout: '', stderr: '' }
+  })
+  try {
+    const built = join(root, 'pairdraw-mcp')
+    await writeFile(built, 'a released program')
+    const binaries = join(root, 'desktop', 'binaries')
+
+    const linux = 'x86_64-unknown-linux-gnu'
+    const program = await placeMcpProgram(built, linux, '1.0.0', root, commands)
+    expect(program).toBe(join(binaries, `pairdraw-mcp-${linux}`))
+    expect((await stat(program)).mode & 0o111).toBe(0o111)
+    expect(stripped).toEqual([program])
+    const windows = 'aarch64-pc-windows-msvc'
+    expect(await placeMcpProgram(built, windows, '1.0.0', root, commands)).toBe(
+      join(binaries, `pairdraw-mcp-${windows}.exe`)
+    )
+
+    // The program that looks for the pre-release's app is another one, with a name of its own.
+    await expect(placeMcpProgram(built, linux, '1.0.0-beta.1', root, commands)).rejects.toThrow(
+      "looks for the released app's"
+    )
+    await writeFile(built, BETA)
+    expect(await placeMcpProgram(built, linux, '1.0.0-beta.1', root, commands)).toBe(
+      join(binaries, `pairdraw-native-mcp-${linux}`)
+    )
+    await expect(placeMcpProgram(built, linux, '1.0.0', root, commands)).rejects.toThrow(
+      'without PAIRDRAW_DATA_ID'
+    )
   } finally {
     await rm(root, { recursive: true, force: true })
   }

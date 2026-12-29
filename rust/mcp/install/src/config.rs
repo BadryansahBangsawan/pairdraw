@@ -11,8 +11,9 @@ use std::fs;
 use std::io::{Read, Write};
 use std::path::{MAIN_SEPARATOR, Path, PathBuf};
 
-use crate::catalog::{McpClientId, object, text};
-use crate::check::{EntryCheck, check_edit};
+use crate::catalog::{MCP_CLIENT_COMMAND, McpClientId, object, text};
+use crate::check::{EntryCheck, check_edit_for};
+use crate::program::Program;
 use crate::service::{MCPClientConfigStore, MCPClientFileError};
 use js_json::Json;
 
@@ -292,6 +293,17 @@ pub fn write_client_config(
     content: &str,
     expected: Option<&str>,
 ) -> Result<McpClientWrite, String> {
+    write_entry(client, at, MCP_CLIENT_COMMAND, enabled, content, expected)
+}
+
+fn write_entry(
+    client: McpClientId,
+    at: &Locations,
+    command: &str,
+    enabled: bool,
+    content: &str,
+    expected: Option<&str>,
+) -> Result<McpClientWrite, String> {
     let file = client_file(client, at);
     if !file.installed() {
         return Err("not-installed".to_owned());
@@ -303,7 +315,7 @@ pub fn write_client_config(
     if current.as_deref() != expected {
         return Err("changed".to_owned());
     }
-    check_edit(client, enabled, current.as_deref(), content).map_err(|check| {
+    check_edit_for(client, command, enabled, current.as_deref(), content).map_err(|check| {
         match check {
             EntryCheck::Invalid => "invalid",
             EntryCheck::Refused => "refused",
@@ -340,11 +352,35 @@ pub fn system_locations() -> Option<Locations> {
 #[derive(Debug, Clone)]
 pub struct FsClientConfigStore {
     pub locations: Locations,
+    /// What the entries start.
+    pub command: String,
+    /// The program that command is, when this store keeps it in place.
+    pub program: Option<Program>,
 }
 
 impl FsClientConfigStore {
     pub fn new(locations: Locations) -> Self {
-        Self { locations }
+        Self {
+            locations,
+            command: MCP_CLIENT_COMMAND.to_owned(),
+            program: None,
+        }
+    }
+
+    /// The store whose entries start `command`.
+    pub fn with_command(mut self, command: &str) -> Self {
+        command.clone_into(&mut self.command);
+        self
+    }
+
+    /// The store whose entries start the copy of `program`, made before an entry is written.
+    pub fn with_program(mut self, program: Program) -> Self {
+        // A path that is not Unicode cannot be written to a client's file; publishing says so.
+        if let Some(path) = program.path().to_str() {
+            path.clone_into(&mut self.command);
+        }
+        self.program = Some(program);
+        self
     }
 
     pub fn system() -> Result<Self, MCPClientFileError> {
@@ -355,6 +391,10 @@ impl FsClientConfigStore {
 }
 
 impl MCPClientConfigStore for FsClientConfigStore {
+    fn command(&self) -> &str {
+        &self.command
+    }
+
     fn read(&mut self, client: McpClientId) -> Result<Json, String> {
         let config = read_client_config(client, &self.locations)?;
         Ok(object(vec![
@@ -377,7 +417,20 @@ impl MCPClientConfigStore for FsClientConfigStore {
         content: &str,
         expected: Option<&str>,
     ) -> Result<Json, String> {
-        let written = write_client_config(client, &self.locations, enabled, content, expected)?;
+        if enabled
+            && let Some(program) = &self.program
+            && (program.path().to_str().is_none() || program.publish().is_err())
+        {
+            return Err(MCPClientFileError::NoProgram.as_str().to_owned());
+        }
+        let written = write_entry(
+            client,
+            &self.locations,
+            &self.command,
+            enabled,
+            content,
+            expected,
+        )?;
         Ok(object(vec![(
             "backup",
             match written.backup {

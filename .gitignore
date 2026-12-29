@@ -47,6 +47,9 @@ storybook-static/
 .vite/
 .turbo/
 
+# The programs a release puts beside the native app's, for the bundler
+/desktop/binaries/
+
 # Tauri updater private signing keys
 /desktop/*.key
 !/desktop/*.key.pub

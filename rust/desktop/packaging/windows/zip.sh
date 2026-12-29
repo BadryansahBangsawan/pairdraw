@@ -30,9 +30,14 @@ trap 'exit 1' HUP INT TERM
 
 program=$(sh "$root/rust/desktop/packaging/windows/program.sh" "$name")
 
+(cd "$root/rust/mcp" && cargo build --release --locked -p pairdraw-mcp-stdio) >&2
+mcp=$(cygpath -u "${CARGO_TARGET_DIR:-$root/rust/mcp/target}")/release/pairdraw-mcp.exe
+
 app=$work/$name
 mkdir "$app"
 cp -- "$program" "$app/$name.exe"
+# The program the app hands to MCP clients, named after this app, as beside the released one's.
+cp -- "$mcp" "$app/pairdraw-native-mcp.exe"
 cp -- "$root/LICENSE" "$app/LICENSE.txt"
 # A computer without Visual Studio may not have the runtime of the C++ in the program.
 cp -- "$runtime/msvcp140.dll" "$runtime/vcruntime140.dll" "$runtime/vcruntime140_1.dll" "$app/"

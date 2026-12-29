@@ -11,14 +11,16 @@ pub mod install_command;
 pub mod json_edit;
 pub mod json_tree;
 pub mod jsonc;
+pub mod npm;
 pub mod path;
+pub mod program;
 pub mod service;
 pub mod toml_edit;
 pub mod utf16;
 
 pub use catalog::{
     CLIENT_ORDER, MCP_CLIENT_COMMAND, MCP_CLIENT_ENTRY, McpClient, McpClientId, McpFormat,
-    mcp_client, mcp_clients,
+    mcp_client, mcp_client_for, mcp_clients,
 };
 pub use config::{
     BACKUP_SUFFIX, ClientFile, FsClientConfigStore, Locations, MAX_CONFIG_BYTES, McpClientConfig,
@@ -30,6 +32,7 @@ pub use entry::{
 };
 pub use install_command::{install_command, install_command_in};
 pub use path::{augment_path, candidate_dirs, search_dirs};
+pub use program::Program;
 pub use service::{
     MCPClientChange, MCPClientChangeFailure, MCPClientConfigStore, MCPClientFileError,
     MCPClientState, MCPClientStatus, inspect_client, inspect_client_id, set_client_entry,

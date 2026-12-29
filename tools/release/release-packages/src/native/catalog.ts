@@ -107,6 +107,15 @@ export function desktopProduct(version: string): DesktopProduct {
   return isPrerelease(version) ? BESIDE_RELEASED : RELEASED
 }
 
+/**
+ * The file name of the MCP stdio program a package puts beside the app's, without `.exe`: the one
+ * the app looks for there (`system_mcp_program`). The packages of both apps install into
+ * `/usr/bin`, so their programs differ in name too.
+ */
+export function mcpProgramName(version: string): string {
+  return desktopProduct(version).dataId ? 'pairdraw-native-mcp' : 'pairdraw-mcp'
+}
+
 /** Bundles are named after the product; the published files are `Pairdraw` whatever it is. */
 const RELEASE_NAME = 'Pairdraw'
 

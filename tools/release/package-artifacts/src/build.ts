@@ -3,7 +3,7 @@ import { join } from 'node:path'
 import type { WorkspacePackage } from './manifest/types'
 import { CommandError, runCommand } from './process'
 import {
-  discoverPublicPackages,
+  discoverBuildPackages,
   groupPackagesByDependencyLevel,
   orderPackagesByDependencies
 } from './workspace/catalog'
@@ -16,7 +16,7 @@ export interface BuildPublicPackagesOptions {
 }
 
 /**
- * Builds public packages level by level: a level's packages depend only on earlier levels, so
+ * Builds the public packages, and the private ones they bundle, level by level: a level's packages depend only on earlier levels, so
  * they build at the same time. Each build's output is printed whole when it finishes, unless
  * the caller captures it, so parallel builds do not interleave.
  */
@@ -24,7 +24,7 @@ export async function buildPublicPackages(
   root: string,
   options: BuildPublicPackagesOptions = {}
 ): Promise<WorkspacePackage[]> {
-  const packages = await discoverPublicPackages(root)
+  const packages = await discoverBuildPackages(root)
   for (const level of groupPackagesByDependencyLevel(packages)) {
     // Every build in the level settles before a failure is reported, so none keeps writing
     // output after the caller sees the error.

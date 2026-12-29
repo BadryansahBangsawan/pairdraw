@@ -3,7 +3,8 @@
 #
 #   bundle.sh <built program> <output folder>
 #
-# Build the program with PAIRDRAW_DATA_ID=engineer.badry.pairdraw.native.
+# Build the program with PAIRDRAW_DATA_ID=engineer.badry.pairdraw.native, and the MCP program the same way into
+# the same folder (`cargo build --release -p pairdraw-mcp-stdio` in rust/mcp); PAIRDRAW_MCP_PROGRAM names another.
 # The icon is desktop/icons/icon.icns (`bun run generate:icons --target desktop` writes it);
 # PAIRDRAW_ICON names another .icns. Only tools that come with macOS are used.
 set -eu
@@ -23,6 +24,8 @@ icon=${PAIRDRAW_ICON:-$here/../../../../desktop/icons/icon.icns}
 identifier=engineer.badry.pairdraw.native
 
 [ -f "$program" ] && [ -x "$program" ] || die "not an executable file: $program"
+mcp=${PAIRDRAW_MCP_PROGRAM:-$(dirname -- "$program")/pairdraw-mcp}
+[ -f "$mcp" ] && [ -x "$mcp" ] || die "no MCP program at $mcp (build pairdraw-mcp-stdio)"
 [ -f "$template" ] || die "no Info.plist at $template"
 [ -f "$icon" ] || die "no icon at $icon (run: bun run generate:icons --target desktop)"
 
@@ -59,6 +62,12 @@ chmod 755 "$contents/MacOS/$name"
 codesign --remove-signature "$contents/MacOS/$name"
 LC_ALL=C grep -aqF "$identifier" "$contents/MacOS/$name" ||
     die "$program uses the released app's data: build it with PAIRDRAW_DATA_ID=$identifier"
+# The program the app hands to MCP clients, signed before the bundle that holds it.
+cp -- "$mcp" "$contents/MacOS/pairdraw-mcp"
+chmod 755 "$contents/MacOS/pairdraw-mcp"
+LC_ALL=C grep -aqF "$identifier" "$contents/MacOS/pairdraw-mcp" ||
+    die "$mcp looks for the released app: build it with PAIRDRAW_DATA_ID=$identifier"
+codesign --force --sign - "$contents/MacOS/pairdraw-mcp"
 cp -- "$icon" "$contents/Resources/icon.icns"
 chmod 644 "$contents/Resources/icon.icns"
 sed -e "s/<string>@EXECUTABLE@</<string>$name</" -e "s/<string>@VERSION@</<string>$version</" \

@@ -9,14 +9,10 @@ Pairdraw has no chat of its own. The coding agent you already use draws in the d
 
 ## Plug in an agent
 
-1. Install the program agents start to reach Pairdraw:
+The server and the program agents start to reach it ship with the app; there is nothing to install.
 
-   ```sh
-   npm install -g @pairdraw/mcp
-   ```
-
-2. In the left panel, open **Agents** and choose **Plug in an agent**. Pick Claude Code, Codex, Gemini, Cursor, or omp. Pairdraw writes its entry into that agent's own config file. For any other client choose **Another app**, which opens **Settings → AI assistants**.
-3. Restart the agent if it was open, then ask it for something, such as "Draw a login screen".
+1. In the left panel, open **Agents** and choose **Plug in an agent**. Pick Claude Code, Codex, Gemini, Cursor, or omp. Pairdraw writes its entry into that agent's own config file. For any other client choose **Another app**, which opens **Settings → AI assistants**.
+2. Restart the agent if it was open, then ask it for something, such as "Draw a login screen".
 
 As soon as the agent calls a tool, Pairdraw shows that it is connected. [MCP server](./mcp-server#client-setup) lists every client the app can set up and how to set one up by hand.
 

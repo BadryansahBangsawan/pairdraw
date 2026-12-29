@@ -372,6 +372,8 @@ pub struct DocumentServices {
     pub file_watcher: Option<FileWatcher>,
     pub disk_change: DiskChangeGuard,
     pub last_fingerprint: Option<FileFingerprint>,
+    /// Another program wrote the file while it was read, before anything watched it.
+    changed_while_read: bool,
     pub save_failure: Option<SaveFailure>,
     /// The document's file went away while it was open. Until it is saved again it asks before it
     /// closes, so it does not become a draft of its own accord.
@@ -413,6 +415,7 @@ impl DocumentServices {
             file_watcher: None,
             disk_change: DiskChangeGuard::new(),
             last_fingerprint: None,
+            changed_while_read: false,
             save_failure: None,
             file_lost: false,
             last_revision: revision,
@@ -455,6 +458,7 @@ impl DocumentServices {
             file_watcher,
             disk_change,
             last_fingerprint: fingerprint,
+            changed_while_read: false,
             save_failure: None,
             file_lost: false,
             last_revision: revision,
@@ -464,6 +468,23 @@ impl DocumentServices {
             clock_ms: 0,
             watch_clock_ms: now_ms,
         }
+    }
+
+    /// Like [`Self::new_for_path`] for a document read from the file, which was `before` when the
+    /// reading began.
+    pub fn new_for_read(
+        path: &str,
+        before: Option<FileFingerprint>,
+        revision: u64,
+        recovery_enabled: bool,
+        autosave_enabled: bool,
+    ) -> Self {
+        let mut services = Self::new_for_path(path, revision, recovery_enabled, autosave_enabled);
+        if before.is_some() && services.last_fingerprint != before {
+            services.last_fingerprint = before;
+            services.changed_while_read = true;
+        }
+        services
     }
 
     /// Feeds any history revision advance into `AutosaveMachine` and `RecoveryMachine`.
@@ -568,7 +589,10 @@ impl DocumentServices {
         let next = PathBuf::from(path);
         let writable = can_save_in_place(path);
         self.watch = Some(OutsideWatch::new(next.clone(), self.watch_clock_ms));
-        self.last_fingerprint = read_file_fingerprint(&next);
+        // A rename leaves what was last read as it was: a change that came with it still counts.
+        if self.last_fingerprint.is_none() {
+            self.last_fingerprint = read_file_fingerprint(&next);
+        }
         self.file_watcher = FileWatcher::start(&next).ok();
         self.disk_change.follow(Some(path.to_owned()));
         self.autosave.set_has_writable_source(writable);
@@ -647,6 +671,9 @@ impl DocumentServices {
     /// Drains debounced OS file events from `notify` and routes them through `OutsideWatch`.
     /// Never polls `stat()` when no OS event arrived.
     pub fn drain_watch_events(&mut self) -> Vec<WatchOutcome> {
+        if std::mem::take(&mut self.changed_while_read) {
+            return vec![WatchOutcome::DiskChange];
+        }
         let Some(events) = self.file_watcher.as_ref().map(FileWatcher::drain) else {
             return Vec::new();
         };
@@ -709,7 +736,6 @@ impl DocumentServices {
                     PathBuf::from(&new_path),
                     self.watch_clock_ms,
                 ));
-                self.last_fingerprint = read_file_fingerprint(Path::new(&new_path));
                 DiskChangeAction::None
             }
             WatchOutcome::Gone | WatchOutcome::None => DiskChangeAction::None,

@@ -720,7 +720,7 @@ impl Shell {
             .recovery_store
             .write(RecoverySnapshotInput {
                 id,
-                document_name: document_name.clone(),
+                document_name,
                 fig_bytes,
                 source: request.source.clone(),
             });
@@ -870,10 +870,13 @@ impl Shell {
         if !app.borrow().services.disk_differs(path) {
             return DiskBeforeSave::Same;
         }
-        let outcome = app.borrow_mut().services.look_at_disk();
+        let outcome = match app.borrow_mut().services.look_at_disk() {
+            // It differs, but could not be looked at: the person decides, not the save.
+            WatchOutcome::None => WatchOutcome::DiskChange,
+            outcome => outcome,
+        };
         let says = match &outcome {
-            WatchOutcome::None => DiskBeforeSave::Same,
-            WatchOutcome::DiskChange => DiskBeforeSave::Changed,
+            WatchOutcome::None | WatchOutcome::DiskChange => DiskBeforeSave::Changed,
             WatchOutcome::Moved(_) | WatchOutcome::Gone => DiskBeforeSave::Elsewhere,
         };
         if self.follow_disk(tab_id, app, outcome) {

@@ -356,11 +356,12 @@ impl App {
         height: f64,
         theme: Option<core_editor::e3::InterfaceTheme>,
     ) -> Result<App, String> {
+        let before = desktop_services::watch::read_file_fingerprint(std::path::Path::new(path));
         let document = Document::open(path)?;
         let mut app = App::with_document(document, width, height, theme)?;
         app.path = Some(path.to_owned());
         app.services =
-            services::DocumentServices::new_for_path(path, app.saved_revision, true, true);
+            services::DocumentServices::new_for_read(path, before, app.saved_revision, true, true);
         Ok(app)
     }
 
@@ -621,6 +622,7 @@ impl App {
         let Some(path) = self.path.clone() else {
             return Err("Document has no file path to reload.".to_owned());
         };
+        let before = desktop_services::watch::read_file_fingerprint(std::path::Path::new(&path));
         let document = Document::open(&path)?;
         let (width, height) = self.canvas_area();
         let theme = self.editor.state.theme;
@@ -628,8 +630,9 @@ impl App {
         let autosave_enabled = self.services.autosave.autosave_enabled();
         let mut reloaded = App::with_document(document, width, height, theme)?;
         reloaded.path = Some(path.clone());
-        reloaded.services = services::DocumentServices::new_for_path(
+        reloaded.services = services::DocumentServices::new_for_read(
             &path,
+            before,
             reloaded.saved_revision,
             recovery_enabled,
             autosave_enabled,

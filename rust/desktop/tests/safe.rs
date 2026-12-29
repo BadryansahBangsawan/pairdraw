@@ -1167,6 +1167,43 @@ fn a_file_deleted_right_after_a_save_is_noticed() {
     assert!(unsaved());
 }
 
+/// The number of a deleted file goes to the next new one on ext4, as when git changes the branch.
+fn save_leaves_another_new_file_alone() {
+    let dir = start("number-taken");
+    let path = open_poster(&dir);
+    autosave_off();
+    draw();
+    let other = dir.join("Other.pen").to_string_lossy().into_owned();
+    std::fs::remove_file(&path).expect("remove");
+    changed_outside(&other, "Theirs");
+    let next = dir.join("Next.pen");
+    answers_save_with(&next);
+    shell().borrow_mut().dispatch("save");
+    assert!(on_disk(&other).contains("Theirs"), "overwritten");
+    assert!(next.exists(), "Save asks where");
+}
+
+/// A change of the file goes with it when it is renamed.
+fn save_asks_when_the_file_was_changed_and_renamed() {
+    let dir = start("changed-renamed");
+    let path = open_poster(&dir);
+    autosave_off();
+    std::thread::sleep(Duration::from_millis(300));
+    draw();
+    changed_outside(&path, "Theirs");
+    shell().borrow_mut().dispatch("save");
+    assert!(shell().borrow().disk_change_open());
+    let next = dir.join("Next.pen").to_string_lossy().into_owned();
+    later(RECENT_WRITE_MS as u64 + 200);
+    std::fs::rename(&path, &next).expect("rename");
+    until("the new name", || {
+        with(|app| app.path.as_deref() == Some(next.as_str()))
+    });
+    shell().borrow_mut().dispatch("save");
+    assert!(on_disk(&next).contains("Theirs"), "overwritten");
+    assert!(unsaved());
+}
+
 fn save_asks_where_when_the_file_is_gone() {
     let dir = start("deleted-save");
     let path = open_poster(&dir);
@@ -1489,6 +1526,11 @@ fn nothing_made_is_lost() {
             a_file_deleted_right_after_a_save_is_noticed,
         ),
         ("21 deleted, save", save_asks_where_when_the_file_is_gone),
+        ("21 number taken, save", save_leaves_another_new_file_alone),
+        (
+            "21 changed, renamed, save",
+            save_asks_when_the_file_was_changed_and_renamed,
+        ),
         ("22 draft", a_draft_that_cannot_be_kept_says_so),
         ("23 nudge, delete", delete_after_a_nudge),
         ("23 nudge, group", group_after_a_nudge),

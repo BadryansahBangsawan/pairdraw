@@ -131,3 +131,26 @@ fn notify_watcher_detects_delete_as_gone() {
 
     let _ = std::fs::remove_dir_all(&dir);
 }
+
+#[test]
+fn a_change_made_while_the_file_was_read_counts() {
+    let dir = temp_dir("read");
+    let target = dir.join("doc.fig");
+    let target_str = target.to_string_lossy().into_owned();
+    std::fs::write(&target, b"read").expect("write");
+    let before = desktop_services::watch::read_file_fingerprint(&target);
+    std::fs::write(&target, b"written meanwhile").expect("write");
+    let mut services = DocumentServices::new_for_read(&target_str, before, 0, true, true);
+    assert!(services.disk_differs(&target_str), "a save asks");
+    assert_eq!(
+        services.drain_watch_events().first(),
+        Some(&WatchOutcome::DiskChange)
+    );
+
+    let before = desktop_services::watch::read_file_fingerprint(&target);
+    let mut services = DocumentServices::new_for_read(&target_str, before, 0, true, true);
+    assert!(!services.disk_differs(&target_str));
+    assert_eq!(services.drain_watch_events(), Vec::new());
+
+    let _ = std::fs::remove_dir_all(&dir);
+}

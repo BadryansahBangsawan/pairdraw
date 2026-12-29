@@ -691,7 +691,7 @@ impl DesktopMcpBridge {
         if tab.path.as_deref().is_some_and(|own| same_file(own, &path)) {
             match shell.disk_before_save(&target.tab_id, &app, &path) {
                 DiskBeforeSave::Same => {}
-                DiskBeforeSave::Changed if app.borrow().has_unsaved_changes() => {
+                DiskBeforeSave::Changed if app.borrow().services.disk_change.is_pending() => {
                     return Err(format!(
                         "\"{path}\" was changed by another program, so it was not overwritten. The app asks the user which version to keep."
                     ));

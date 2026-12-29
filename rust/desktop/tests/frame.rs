@@ -4,13 +4,15 @@
 use i_slint_backend_testing::{AccessibleRole, ElementHandle, mock_elapsed_time};
 use pairdraw_desktop::storage::LocalStorage;
 use pairdraw_desktop::{
-    Frame, MainWindow, Panels, Panes, Stage, StatesUi, headless_app, headless_shell,
+    Frame, HomeUi, MainWindow, Panels, Panes, Stage, StatesUi, headless_app, headless_shell,
     headless_window, open_headless_session,
 };
 use slint::platform::{Key, PointerEventButton, WindowEvent};
 use slint::{ComponentHandle as _, LogicalPosition, Model as _, SharedString};
 use std::rc::Rc;
 use std::time::Duration;
+use ui_theme::messages::Translation;
+use ui_theme::native_messages::native_message;
 use ui_theme::theme::AppTheme;
 
 fn window() -> Rc<MainWindow> {
@@ -506,11 +508,74 @@ fn the_dock_of_the_preview_goes_from_screen_to_screen() {
     assert!(!headless_shell().expect("shell").borrow().playing());
 }
 
+/// The smallest window: 640 by 480, with the dock of Home and that of its picked files whole in every language.
+fn the_smallest_window_holds_the_dock_of_home() {
+    let (width, height) = (640.0_f32, 480.0_f32);
+    for language in [
+        "en", "de", "es", "fr", "id", "it", "ja", "pl", "ru", "zh-CN",
+    ] {
+        open_headless_session(
+            None,
+            f64::from(width),
+            f64::from(height),
+            AppTheme::Light,
+            LocalStorage::memory(),
+        )
+        .expect("open");
+        headless_shell()
+            .expect("shell")
+            .borrow_mut()
+            .set_language(language);
+        let window = window();
+        window.set_show_actions(true);
+        wait(20);
+        let home = window.global::<HomeUi>();
+        for picked in [0, 1, 2] {
+            home.set_selected_count(picked);
+            wait(20);
+            let label = if picked == 0 {
+                let message = native_message("homeDock").expect("a message");
+                match message.translation(language) {
+                    Some(Translation::Text(text)) => SharedString::from(*text),
+                    _ => message.english.into(),
+                }
+            } else {
+                home.get_selection_label()
+            };
+            let docks: Vec<_> = ElementHandle::find_by_accessible_label(&*window, &label).collect();
+            assert!(!docks.is_empty(), "{language} {picked}: {label:?}");
+            for dock in docks {
+                let (at, size) = (dock.absolute_position(), dock.size());
+                assert!(
+                    at.x >= 8.0 && at.x + size.width <= width - 8.0 && at.y + size.height <= height,
+                    "{language}, {picked} picked: {at:?} {size:?}"
+                );
+            }
+        }
+        home.set_selected_count(0);
+    }
+    // The system keeps the window at least this large.
+    let component = i_slint_core::window::WindowInner::from_pub(window().window()).component();
+    let component = i_slint_core::item_tree::ItemTreeRc::borrow_pin(&component);
+    let least = |orientation| component.as_ref().layout_info(orientation).min;
+    assert_eq!(
+        (
+            least(i_slint_core::items::Orientation::Horizontal),
+            least(i_slint_core::items::Orientation::Vertical)
+        ),
+        (width, height)
+    );
+}
+
 /// One test, because the testing backend and the window of a session belong to one thread.
 #[test]
 fn frame() {
     let only = std::env::var("FRAME_ONLY").unwrap_or_default();
     let cases: &[(&str, fn())] = &[
+        (
+            "the_smallest_window_holds_the_dock_of_home",
+            the_smallest_window_holds_the_dock_of_home,
+        ),
         (
             "the_canvas_fills_the_window_and_the_floating_parts_keep_their_presses",
             the_canvas_fills_the_window_and_the_floating_parts_keep_their_presses,

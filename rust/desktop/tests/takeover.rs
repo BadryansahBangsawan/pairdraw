@@ -21,7 +21,7 @@ use slint::{ComponentHandle as _, Model as _};
 use takeover::{Beta, Bytes, Document, Earlier, From, Kind, Places, Problem, Settings, Take, What};
 use ui_theme::theme::AppTheme;
 
-/// The width a window cannot go below: its bars need it.
+/// Narrower than a window can be made (`min-width` in `ui/app.slint`).
 const NARROWEST: f64 = 378.0;
 
 struct Scratch(PathBuf);

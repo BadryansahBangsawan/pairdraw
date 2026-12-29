@@ -332,6 +332,7 @@ export component HomeView inherits Rectangle {
         }
     }
     if HomeUi.selected-count > 0: SelectionDock {
+        narrow: root.narrow;
         x: (root.width - self.width) / 2;
         y: root.height - 90px;
     }

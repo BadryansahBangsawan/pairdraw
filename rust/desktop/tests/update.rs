@@ -36,6 +36,9 @@ impl Gate {
 struct Fake {
     answer: Mutex<Result<Option<Release>, UpdateError>>,
     installs: bool,
+    /// Holds the check, when something happens during it.
+    hold_check: AtomicBool,
+    check: Gate,
     /// Holds the download half way.
     half: Gate,
     refuse_install: AtomicBool,
@@ -54,6 +57,8 @@ impl Fake {
         Arc::new(Self {
             answer: Mutex::new(answer),
             installs: true,
+            hold_check: AtomicBool::new(false),
+            check: Gate::default(),
             half: Gate::default(),
             refuse_install: AtomicBool::new(false),
             hold_install: AtomicBool::new(false),
@@ -70,6 +75,9 @@ impl Fake {
 impl Versions for Fake {
     fn newer(&self) -> Result<Option<Release>, UpdateError> {
         self.checks.fetch_add(1, Ordering::SeqCst);
+        if self.hold_check.load(Ordering::SeqCst) {
+            self.check.pass();
+        }
         self.answer.lock().expect("an answer").clone()
     }
     fn installs(&self) -> bool {
@@ -305,6 +313,31 @@ fn a_cancelled_download_is_offered_again_and_a_failed_one_can_be_repeated() {
     assert!(!main.window.global::<StatesUi>().get_update_failed());
 }
 
+fn installing_during_a_check_ends_the_check() {
+    let versions = Fake::new(newer());
+    let main = start(&versions);
+    ask(&main);
+    until("the offer", || !title(&main).is_empty());
+    versions.hold_check.store(true, Ordering::SeqCst);
+    ask(&main);
+    assert_eq!(toasts(&main), ["Checking for updates…"]);
+    press_main(&main);
+    until("half of it", || progress(&main) == 0.5);
+    assert!(toasts(&main).is_empty(), "{:?}", toasts(&main));
+    versions.hold_check.store(false, Ordering::SeqCst);
+    versions.check.open();
+    versions.refuse_install.store(true, Ordering::SeqCst);
+    versions.half.open();
+    until("a failure", || main_button(&main) == "Try Again");
+    let checks = versions.checks.load(Ordering::SeqCst);
+    ask(&main);
+    until("another check", || {
+        versions.checks.load(Ordering::SeqCst) == checks + 1
+    });
+    until("the offer", || main_button(&main) == "Install Update");
+    assert!(toasts(&main).is_empty(), "{:?}", toasts(&main));
+}
+
 #[cfg(target_os = "macos")]
 fn the_application_menu_gets_the_entry_once() {
     use objc2::runtime::AnyObject;
@@ -384,6 +417,7 @@ fn updates() {
         a_plain_quit_does_not_open_the_app_again,
         a_plain_quit_finishes_an_update_that_is_ready,
         a_cancelled_download_is_offered_again_and_a_failed_one_can_be_repeated,
+        installing_during_a_check_ends_the_check,
     ];
     for part in parts {
         part();

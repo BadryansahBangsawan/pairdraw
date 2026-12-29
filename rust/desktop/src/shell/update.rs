@@ -378,6 +378,14 @@ fn act() {
 
 fn install(release: Release) {
     let stop = Arc::new(AtomicBool::new(false));
+    let asked = with(|updates| {
+        // The attempt that starts here leaves a check under way without an answer.
+        updates.checking = false;
+        updates.asked.take()
+    });
+    if let Some(asked) = asked {
+        answer(&asked, None);
+    }
     with(|updates| {
         updates.stop = stop.clone();
         updates.step = Step::Downloading(release.clone(), Progress::default());

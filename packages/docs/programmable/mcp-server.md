@@ -29,7 +29,7 @@ There is nothing to install: the server ships with Pairdraw. Every package holds
 | ------- | ------------------------------------------------------------------------ |
 | macOS   | `~/Library/Application Support/engineer.badry.pairdraw/bin/pairdraw-mcp` |
 | Linux   | `~/.local/share/engineer.badry.pairdraw/bin/pairdraw-mcp`                |
-| Windows | `%LOCALAPPDATA%\engineer.badry.pairdraw\bin\pairdraw-mcp.exe`             |
+| Windows | `%LOCALAPPDATA%\engineer.badry.pairdraw\bin\pairdraw-mcp.exe`            |
 
 Name that copy in a client's configuration. Its path stays the same when the app is updated or moved, also for an AppImage, whose own folder changes at every start. Pre-release builds use `engineer.badry.pairdraw.native` in place of `engineer.badry.pairdraw`.
 
@@ -232,80 +232,80 @@ The app offers 40 tools. A tool with several actions takes the action as an argu
 
 ### Documents
 
-| Tool | What it does |
-| --- | --- |
-| `list_documents` | The open documents with their pages |
-| `document` | `open`, `new`, `save`, `close`, or `activate` a document, or list `recent` files |
-| `page` | `list`, `create`, or `switch` pages, or get the `bounds` of one |
-| `history` | `undo` or `redo` the newest change an agent or the CLI made |
+| Tool             | What it does                                                                     |
+| ---------------- | -------------------------------------------------------------------------------- |
+| `list_documents` | The open documents with their pages                                              |
+| `document`       | `open`, `new`, `save`, `close`, or `activate` a document, or list `recent` files |
+| `page`           | `list`, `create`, or `switch` pages, or get the `bounds` of one                  |
+| `history`        | `undo` or `redo` the newest change an agent or the CLI made                      |
 
 ### Read
 
-| Tool | What it does |
-| --- | --- |
-| `get_page_tree` | The layers of a page: id, type, name, size, and text |
-| `find_nodes` | Layers by name or type |
-| `get_node` | One layer: all of its properties, or its `bounds`, `ancestors`, `children`, `reactions`, or `behaviour` |
-| `describe` | What layers are and how they are built, in words |
-| `get_code` | A layer as JSX or CSS |
-| `selection` | `get` the selected layers, or `set` them |
-| `viewport` | Bring layers into view |
-| `fonts` | The fonts a document uses, is missing, or could use |
+| Tool            | What it does                                                                                            |
+| --------------- | ------------------------------------------------------------------------------------------------------- |
+| `get_page_tree` | The layers of a page: id, type, name, size, and text                                                    |
+| `find_nodes`    | Layers by name or type                                                                                  |
+| `get_node`      | One layer: all of its properties, or its `bounds`, `ancestors`, `children`, `reactions`, or `behaviour` |
+| `describe`      | What layers are and how they are built, in words                                                        |
+| `get_code`      | A layer as JSX or CSS                                                                                   |
+| `selection`     | `get` the selected layers, or `set` them                                                                |
+| `viewport`      | Bring layers into view                                                                                  |
+| `fonts`         | The fonts a document uses, is missing, or could use                                                     |
 
 ### Create and change
 
-| Tool | What it does |
-| --- | --- |
-| `render` | Draw layers from JSX |
-| `import` | Turn SVG, HTML, or JSX into layers |
-| `update_node` | Position, size, and other properties of a layer |
-| `batch_update` | Many changes in one step, all or nothing |
-| `set_text` | Text and how it is set |
-| `set_appearance` | Fill, stroke, and effects |
-| `set_image_fill` | A picture as a fill |
-| `set_layout` | Auto layout of a frame |
-| `set_reactions` | Prototype connections of a layer |
-| `combine` | `union`, `subtract`, `intersect`, `exclude`, or `flatten` layers |
-| `reparent_node` | Move a layer into another |
-| `delete_node` | Delete a layer |
+| Tool             | What it does                                                     |
+| ---------------- | ---------------------------------------------------------------- |
+| `render`         | Draw layers from JSX                                             |
+| `import`         | Turn SVG, HTML, or JSX into layers                               |
+| `update_node`    | Position, size, and other properties of a layer                  |
+| `batch_update`   | Many changes in one step, all or nothing                         |
+| `set_text`       | Text and how it is set                                           |
+| `set_appearance` | Fill, stroke, and effects                                        |
+| `set_image_fill` | A picture as a fill                                              |
+| `set_layout`     | Auto layout of a frame                                           |
+| `set_reactions`  | Prototype connections of a layer                                 |
+| `combine`        | `union`, `subtract`, `intersect`, `exclude`, or `flatten` layers |
+| `reparent_node`  | Move a layer into another                                        |
+| `delete_node`    | Delete a layer                                                   |
 
 ### Components, variables, and rules
 
-| Tool | What it does |
-| --- | --- |
-| `component` | Make a component, or an instance of one |
-| `variables` | List, create, set, and bind variables, and their collections |
-| `tokens` | Keep variables and a token file in step |
+| Tool            | What it does                                                                      |
+| --------------- | --------------------------------------------------------------------------------- |
+| `component`     | Make a component, or an instance of one                                           |
+| `variables`     | List, create, set, and bind variables, and their collections                      |
+| `tokens`        | Keep variables and a token file in step                                           |
 | `design_memory` | Read the document's design rules, check values against them, or record a decision |
 
 ### Check and compare
 
-| Tool | What it does |
-| --- | --- |
-| `lint` | Problems of a design, and their safe fixes |
-| `analyze` | The colors or the typography in use |
-| `diff` | A picture of what differs between two layers |
+| Tool      | What it does                                 |
+| --------- | -------------------------------------------- |
+| `lint`    | Problems of a design, and their safe fixes   |
+| `analyze` | The colors or the typography in use          |
+| `diff`    | A picture of what differs between two layers |
 
 ### Export
 
-| Tool | What it does |
-| --- | --- |
-| `export_image` | Layers as PNG, JPG, or WEBP |
-| `export` | Layers or pages as SVG or PDF |
+| Tool           | What it does                  |
+| -------------- | ----------------------------- |
+| `export_image` | Layers as PNG, JPG, or WEBP   |
+| `export`       | Layers or pages as SVG or PDF |
 
 ### Guidance
 
-| Tool | What it does |
-| --- | --- |
-| `read_skill` | The design skill |
-| `get_style` | Visual directions to design in |
+| Tool                 | What it does                            |
+| -------------------- | --------------------------------------- |
+| `read_skill`         | The design skill                        |
+| `get_style`          | Visual directions to design in          |
 | `get_codegen_prompt` | How to turn a design into frontend code |
 
 ### Browser, images, and the person
 
-| Tool | What it does |
-| --- | --- |
-| `browser` | Load a page in the [built-in browser](/user-guide/browser), read it, or bring it onto the canvas |
-| `image_ai` | Generate or edit images with your own key, vectorize one, or find a [stock photo](/user-guide/photos) |
+| Tool         | What it does                                                                                              |
+| ------------ | --------------------------------------------------------------------------------------------------------- |
+| `browser`    | Load a page in the [built-in browser](/user-guide/browser), read it, or bring it onto the canvas          |
+| `image_ai`   | Generate or edit images with your own key, vectorize one, or find a [stock photo](/user-guide/photos)     |
 | `ask_person` | Ask the person one question [on the canvas](./coding-agents#answer-on-the-canvas) and wait for the answer |
-| `notes` | List the [notes left for the agent](./coding-agents#leave-it-a-note), `reply` to one, or mark it `done` |
+| `notes`      | List the [notes left for the agent](./coding-agents#leave-it-a-note), `reply` to one, or mark it `done`   |

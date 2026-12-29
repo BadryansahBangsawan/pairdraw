@@ -1387,6 +1387,30 @@ fn the_image_prompt_is_sent() {
     assert_eq!(heard(&said), ["sent"]);
 }
 
+/// Enter publishes from each field of what is published, as the browser's form does.
+fn publishing_from_its_fields() {
+    open(TWO_LAYERS);
+    run("selection.selectAll");
+    run("selection.createComponent");
+    let window = window();
+    let u9 = window.global::<U9>();
+    u9.invoke_open_libraries();
+    u9.invoke_open_publish();
+    settle();
+    let (said, say) = said();
+    u9.on_publish_submit(move || say("published"));
+    click_element(&element("Library ID", AccessibleRole::TextInput));
+    enter();
+    assert!(heard(&said).is_empty(), "not without an ID");
+    plain('a');
+    assert_eq!(u9.get_publish_library_id(), "a");
+    for field in ["Library ID", "Library name", "Revision description"] {
+        click_element(&element(field, AccessibleRole::TextInput));
+        enter();
+        assert_eq!(heard(&said), ["published"], "{field}");
+    }
+}
+
 fn main() {
     let cases: &[(&str, fn())] = &[
         ("a_panel_field_keeps_its_keys", a_panel_field_keeps_its_keys),
@@ -1400,6 +1424,7 @@ fn main() {
             the_command_search_moves_and_goes_back,
         ),
         ("the_image_prompt_is_sent", the_image_prompt_is_sent),
+        ("publishing_from_its_fields", publishing_from_its_fields),
         ("the_eyedropper_key", the_eyedropper_key),
         ("option_shortcuts", option_shortcuts),
         ("shift_a_switches_auto_layout", shift_a_switches_auto_layout),

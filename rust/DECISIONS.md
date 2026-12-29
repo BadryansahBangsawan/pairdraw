@@ -1234,3 +1234,19 @@ ADR that supersedes the old one; old ADRs stay. Evidence lives in `rust/research
   for import instead of taken over silently.
 - Consequences: the app reads two storage formats without a specification, WebKit's and Chromium's, and is tested
   against data a real 0.22.5 wrote on each system.
+
+## ADR-078: serde_json is built from the repository
+
+- Status: Accepted, 2026-12-29 (decided by the agent; the owner asked for less memory in large documents before 1.0.0)
+- Context: the records of a `.fig` are kept as `serde_json` objects in the order of their keys. The published crate
+  holds such an object as an `IndexMap`: 72 bytes a value, 104 more an entry, a text of its own for every key and a
+  table. `nuxtui.fig` has millions of objects of two or three fields with the same few hundred names, so these maps were
+  most of what opening it held at once. The crate has no setting for it.
+- Decision: `rust/serde-json` holds serde_json 1.0.157 without its tests, and `[patch.crates-io]` of `rust/desktop`,
+  `rust/app` and `rust/mcp` puts it in place of the published crate. An object is a list of fields: a value takes 32
+  bytes, an entry 48, and a name that many objects have is kept once, 4,096 of them at most. An object of more than 128
+  fields has a table as before (`src/fields.rs`). Order, equality and the public interface stay.
+- Consequences: opening `nuxtui.fig` with the session crate alone peaks at 3,509 MB instead of 5,012 and takes 78 s of
+  processor time instead of 99. `rust/app/tests/json_map.rs` compares the map with an `IndexMap` step for step; the
+  recorded comparisons give the same with it. The driver crates (`rust/*-rs`) use the published crate. For a new version,
+  copy it and apply `src/fields.rs` and the lines of `src/map.rs` that use it again.

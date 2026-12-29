@@ -78,3 +78,11 @@ description = "Slint accessibility bindings (accessible-checked: <expr>) in the 
 regexTarget = "line"
 paths = ['''^rust/desktop/ui/[^/]+\.slint$''']
 regexes = ['''^\s*accessible-checked:\s*[A-Za-z0-9_.\- =!<>&|()]+;''']
+
+[[allowlists]]
+description = "Row ids of the databases of a made test profile, which the takeover reader is checked against"
+targetRules = ["generic-api-key"]
+condition = "AND"
+regexTarget = "line"
+paths = ['''^rust/parity/takeover/fixtures/[^/]+/expected\.json$''']
+regexes = ['''^\s*"key": "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}",?$''']

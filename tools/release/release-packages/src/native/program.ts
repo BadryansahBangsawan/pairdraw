@@ -27,8 +27,10 @@ import { updaterFeed, type UpdaterFeed } from './updater.ts'
  * built like a stable one would write into them.
  */
 export function assertReleaseProgram(program: Buffer, version: string, feed: UpdaterFeed): void {
-  const beside = desktopProduct(version).dataId !== undefined
-  if (program.includes(BESIDE_RELEASED.dataId) !== beside) {
+  const { identifier, dataId } = desktopProduct(version)
+  const beside = dataId !== undefined
+  // `DATA_MARK` of `rust/shared/desktop-services/src/scope.rs`.
+  if (!program.includes(`pairdraw-data-id=${dataId ?? identifier};`)) {
     throw new Error(
       beside
         ? `The program uses the released app's data: build it with PAIRDRAW_DATA_ID=${BESIDE_RELEASED.dataId}`

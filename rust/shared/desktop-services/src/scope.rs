@@ -18,6 +18,27 @@ pub const INSTALLED_IDENTIFIER: &str = "engineer.badry.pairdraw";
 /// `PAIRDRAW_DATA_ID` was set while compiling, which gives a test bundle data of its own.
 pub const BUNDLE_IDENTIFIER: &str = bundle_identifier(option_env!("PAIRDRAW_DATA_ID"));
 
+const DATA_MARK_LENGTH: usize = DATA_MARK_START.len() + BUNDLE_IDENTIFIER.len() + 1;
+const DATA_MARK_START: &str = "pairdraw-data-id=";
+
+/// `pairdraw-data-id=<id>;`, for the scripts that pack a program: they read from the finished file
+/// whose data it opens. The id alone does not tell, because the released app names the beta's too.
+/// The app's `main` keeps it in the program.
+pub static DATA_MARK: [u8; DATA_MARK_LENGTH] = {
+    let (start, id) = (DATA_MARK_START.as_bytes(), BUNDLE_IDENTIFIER.as_bytes());
+    let mut out = [b';'; DATA_MARK_LENGTH];
+    let mut at = 0;
+    while at < DATA_MARK_LENGTH - 1 {
+        out[at] = if at < start.len() {
+            start[at]
+        } else {
+            id[at - start.len()]
+        };
+        at += 1;
+    }
+    out
+};
+
 /// `data_id`, or the installed app's id when there is none. An id that is not one plain folder
 /// name stops the build.
 const fn bundle_identifier(data_id: Option<&'static str>) -> &'static str {

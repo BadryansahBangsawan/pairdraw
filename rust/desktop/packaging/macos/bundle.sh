@@ -60,7 +60,7 @@ chmod 755 "$contents/MacOS/$name"
 # This app stands beside the released one and must not open that one's settings, drafts and keys.
 # An old signature would name the identifier too.
 codesign --remove-signature "$contents/MacOS/$name"
-LC_ALL=C grep -aqF "$identifier" "$contents/MacOS/$name" ||
+LC_ALL=C grep -aqF "pairdraw-data-id=$identifier;" "$contents/MacOS/$name" ||
     die "$program uses the released app's data: build it with PAIRDRAW_DATA_ID=$identifier"
 # The program the app hands to MCP clients, signed before the bundle that holds it.
 cp -- "$mcp" "$contents/MacOS/pairdraw-mcp"

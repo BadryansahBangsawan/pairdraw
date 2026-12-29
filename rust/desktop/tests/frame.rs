@@ -548,6 +548,58 @@ fn the_first_steps_go_on_as_the_person_does_them() {
     assert_eq!(step(), 0, "put away for good");
 }
 
+/// Who starts from Phone draws inside its frame: that counts as much as a layer on the page itself.
+fn the_first_steps_count_what_is_drawn_inside_a_frame() {
+    open_with((1440.0, 900.0), LocalStorage::memory());
+    let step = || window().global::<StatesUi>().get_learn_step();
+    draw("FRAME", (500.0, 150.0), (900.0, 650.0));
+    headless_shell()
+        .expect("shell")
+        .borrow_mut()
+        .start_learning();
+    assert_eq!(step(), 1);
+    draw("RECTANGLE", (550.0, 200.0), (650.0, 300.0));
+    assert_eq!(layers(), 1, "the box is in the frame");
+    assert_eq!(step(), 3, "the box and the frame are there");
+}
+
+fn the_first_steps_stand_beside_the_panels() {
+    for width in [1600.0_f32, 1440.0, 1280.0, 1100.0, 900.0] {
+        open_with((f64::from(width), 900.0), LocalStorage::memory());
+        headless_shell()
+            .expect("shell")
+            .borrow_mut()
+            .start_learning();
+        let window = window();
+        let states = window.global::<StatesUi>();
+        for tool in -1..7 {
+            states.set_learn_at(tool);
+            wait(20);
+            let (x, _, w, _) = ElementHandle::find_by_accessible_label(&*window, "Draw a box")
+                .map(|found| (found.absolute_position(), found.size()))
+                .map(|(at, size)| (at.x, at.y, size.width, size.height))
+                .max_by(|a, b| a.2.total_cmp(&b.2))
+                .expect("the step");
+            let frame = window.global::<Frame>();
+            let left = if frame.get_left_shown() {
+                16.0 + frame.get_left_width()
+            } else {
+                0.0
+            };
+            let right = if frame.get_right_shown() {
+                width - 16.0 - frame.get_right_width()
+            } else {
+                width
+            };
+            assert!(
+                x >= left && x + w <= right,
+                "{width}, tool {tool}: {x} to {} in {left} to {right}",
+                x + w
+            );
+        }
+    }
+}
+
 fn the_dock_of_the_preview_goes_from_screen_to_screen() {
     open_with((1440.0, 900.0), LocalStorage::memory());
     draw("FRAME", (900.0, 150.0), (1100.0, 500.0));
@@ -1156,6 +1208,14 @@ fn frame() {
         (
             "the_first_steps_go_on_as_the_person_does_them",
             the_first_steps_go_on_as_the_person_does_them,
+        ),
+        (
+            "the_first_steps_count_what_is_drawn_inside_a_frame",
+            the_first_steps_count_what_is_drawn_inside_a_frame,
+        ),
+        (
+            "the_first_steps_stand_beside_the_panels",
+            the_first_steps_stand_beside_the_panels,
         ),
         (
             "the_dock_of_the_preview_goes_from_screen_to_screen",

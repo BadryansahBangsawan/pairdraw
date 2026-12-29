@@ -392,11 +392,16 @@ export component OfflineIsland inherits Rectangle {
 export component LearnStep inherits Rectangle {
     /// The middle of what the step is about.
     in property <length> to-x;
-    // The card stands to the left of it, or to the right where the window ends.
-    property <bool> after: root.to-x < card.width + 90px;
-    property <length> from-x: root.after ? card.x : card.x + card.width;
+    // What the panels leave free. The card stands there to the left of the tool, or to its right where no room is left.
+    property <length> free-start: Frame.beside-left(0px);
+    property <length> free-end: root.width - (Frame.right-shown ? (Frame.narrow ? 72px : Frame.edge) + Frame.right-card + 8px : 12px);
+    property <bool> after: root.to-x - 60px - card.width < root.free-start;
+    // With room on neither side it stands over the tool, and the curve goes straight down from it.
+    property <bool> over: card.x < root.to-x && root.to-x < card.x + card.width;
+    property <length> from-x: root.over ? root.to-x : root.after ? card.x : card.x + card.width;
+    property <length> from-y: root.over ? card.height : card.height / 2;
     card := Rectangle {
-        x: root.after ? min(root.to-x + 60px, root.width - self.width - 12px) : root.to-x - 60px - self.width;
+        x: max(root.free-start, min(root.after ? root.to-x + 60px : root.to-x - 60px - self.width, root.free-end - self.width));
         y: root.height - Frame.bottom - 132px;
         width: min(330px, root.width - 100px);
         height: 48px;
@@ -423,9 +428,9 @@ export component LearnStep inherits Rectangle {
     Path {
         property <float> run: (root.to-x - root.from-x) / 1px;
         x: min(root.from-x, root.to-x);
-        y: card.y + 24px;
+        y: card.y + root.from-y;
         width: max(1px, abs(self.run) * 1px);
-        height: 92px;
+        height: 116px - root.from-y;
         viewbox-x: min(0, self.run);
         viewbox-width: max(1, abs(self.run));
         viewbox-height: 92;
@@ -436,7 +441,7 @@ export component LearnStep inherits Rectangle {
         MoveTo { x: 0; y: 0; }
         CubicTo { control-1-x: run * 0.6; control-1-y: 0; control-2-x: run; control-2-y: 30; x: run; y: 92; }
     }
-    Node { x: root.from-x - 7px; y: card.y + 17px; size: 14px; }
+    Node { x: root.from-x - 7px; y: card.y + root.from-y - 7px; size: 14px; }
     Anchor { x: root.to-x - 10px; y: card.y + 106px; size: 20px; }
 }
 

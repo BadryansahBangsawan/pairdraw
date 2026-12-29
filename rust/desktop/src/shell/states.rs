@@ -36,18 +36,24 @@ struct LearnStep {
     done: fn(&crate::App) -> bool,
 }
 
-/// Whether the page holds a layer of one of these types, or of any type when none is named.
-fn page_holds(app: &crate::App, kinds: &[&str]) -> bool {
+/// So many layers of a page are looked at for what was drawn; a design with more is nobody's first one.
+const LOOK_AT_MOST: usize = 5000;
+
+/// Whether one of these types is on the page or anywhere inside its frames: who starts from Phone draws in one.
+fn page_has_drawn(app: &crate::App, kinds: &[&str]) -> bool {
     let graph = app.document.graph();
-    graph.get_children(&app.page_id).iter().any(|id| {
-        graph.node(id).is_some_and(|node| {
-            kinds.is_empty()
-                || node
-                    .type_
-                    .value()
-                    .is_some_and(|kind| kinds.contains(&kind.as_str()))
-        })
-    })
+    let mut waiting = std::collections::VecDeque::from(graph.get_children(&app.page_id));
+    for _ in 0..LOOK_AT_MOST {
+        let Some(id) = waiting.pop_front() else {
+            return false;
+        };
+        let kind = graph.node(&id).and_then(|node| node.type_.value());
+        if kind.is_some_and(|kind| kinds.contains(&kind.as_str())) {
+            return true;
+        }
+        waiting.extend(graph.get_children(&id));
+    }
+    false
 }
 
 const LEARN: [LearnStep; 5] = [
@@ -55,31 +61,19 @@ const LEARN: [LearnStep; 5] = [
         shortcut: "R",
         tool: "RECTANGLE",
         words: "learnBox",
-        done: |app| page_holds(app, &["RECTANGLE", "ELLIPSE", "LINE", "POLYGON", "STAR"]),
+        done: |app| page_has_drawn(app, &["RECTANGLE", "ELLIPSE", "LINE", "POLYGON", "STAR"]),
     },
     LearnStep {
         shortcut: "F",
         tool: "FRAME",
         words: "learnFrame",
-        done: |app| page_holds(app, &["FRAME"]),
+        done: |app| page_has_drawn(app, &["FRAME"]),
     },
     LearnStep {
         shortcut: "T",
         tool: "TEXT",
         words: "learnText",
-        done: |app| {
-            let graph = app.document.graph();
-            page_holds(app, &["TEXT"])
-                || graph.get_children(&app.page_id).iter().any(|frame| {
-                    graph.get_children(frame).iter().any(|id| {
-                        graph.node(id).is_some_and(|node| {
-                            node.type_
-                                .value()
-                                .is_some_and(|kind| kind.as_str() == "TEXT")
-                        })
-                    })
-                })
-        },
+        done: |app| page_has_drawn(app, &["TEXT"]),
     },
     LearnStep {
         shortcut: "C",
@@ -332,7 +326,8 @@ impl Shell {
         let Some(app) = app.as_ref().and_then(|app| app.try_borrow().ok()) else {
             return;
         };
-        let empty = !page_holds(&app, &[])
+        let graph = app.document.graph();
+        let empty = graph.get_children(&app.page_id).is_empty()
             && !app.input.dragging()
             && app.input.text.is_none()
             && !app.playing()

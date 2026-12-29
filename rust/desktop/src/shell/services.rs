@@ -1049,6 +1049,30 @@ impl Shell {
         self.refresh_recovery_dialog();
     }
 
+    /// Lists the copies `ids`, which an earlier app left and are here since the start.
+    pub(super) fn list_brought_copies(&mut self, ids: &[String]) {
+        if !self.workspace.borrow().recovery_enabled() {
+            return;
+        }
+        let listed = self
+            .workspace
+            .borrow_mut()
+            .recovery_store
+            .list_startup(now_epoch_ms() as f64);
+        let state = &mut self.services_ui;
+        for snapshot in listed {
+            let known = state
+                .recovery_snapshots
+                .iter()
+                .any(|item| item.id == snapshot.id);
+            if ids.contains(&snapshot.id) && !known {
+                state.recovery_snapshots.push(snapshot);
+                state.recovery_open = true;
+            }
+        }
+        self.refresh_recovery_dialog();
+    }
+
     pub fn recovery_dialog_open(&self) -> bool {
         self.services_ui.recovery_open
     }

@@ -10,7 +10,8 @@ pub const AVAILABLE_LOCALES: [&str; 10] = [
 /// `TRANSLATED_LOCALES`.
 pub const TRANSLATED_LOCALES: [&str; 9] = ["de", "es", "fr", "id", "it", "ja", "pl", "ru", "zh-CN"];
 
-/// `LOCALE_STORAGE_KEY`.
+/// `LOCALE_STORAGE_KEY` of the web app. This app keeps its language under
+/// `app_documents::preferences::LOCALE_STORAGE_KEY`; `takeover` brings the web app's there.
 pub const LOCALE_STORAGE_KEY: &str = "pairdraw-locale";
 
 /// `LOCALE_DIR_NAMES`: the folder name under `locales/` for a locale code.

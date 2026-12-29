@@ -57,6 +57,16 @@ export global StatesUi {
     callback update-news();
     callback update-act();
     callback update-later();
+    /// What came from an earlier Pairdraw, or could; no card when empty.
+    in-out property <string> takeover-title;
+    in-out property <string> takeover-detail;
+    in-out property <string> takeover-main;
+    /// The way to put it away beside the main button; without it the card has a cross.
+    in-out property <string> takeover-later;
+    in-out property <bool> takeover-failed;
+    in-out property <bool> takeover-works;
+    callback takeover-act();
+    callback takeover-closed();
 
     /// The step of the five first ones that is due, from 1; 0 when they are done or put away.
     in-out property <int> learn-step;
@@ -307,6 +317,23 @@ export component UpdateCard inherits NoticeCard {
         spacing: 8px;
         if !root.works: Button { size: 42px; wide: true; text: Lang.t("native", "updateNews", "What is new"); clicked => { StatesUi.update-news(); } }
         if StatesUi.update-main != "": Button { size: 42px; wide: true; kind: root.works ? ButtonKind.quiet : ButtonKind.primary; text: StatesUi.update-main; clicked => { StatesUi.update-act(); } }
+    }
+}
+
+/// Work of an earlier Pairdraw: offered, on its way, here, or partly left behind.
+export component TakeoverCard inherits NoticeCard {
+    heading: StatesUi.takeover-title;
+    HorizontalLayout {
+        spacing: 12px;
+        VerticalLayout { alignment: start; PictureTile { bad: StatesUi.takeover-failed; icon: StatesUi.takeover-failed ? @image-url("icons/triangle-alert.svg") : @image-url(""); if !StatesUi.takeover-failed: BrandMark { size: 26px; } } }
+        NoticeWords { heading: StatesUi.takeover-title; detail: StatesUi.takeover-detail; }
+        if !StatesUi.takeover-works && StatesUi.takeover-later == "": VerticalLayout { alignment: start; RoundButton { size: 28px; icon: @image-url("icons/x.svg"); label: Lang.t("common", "close", "Close"); clicked => { StatesUi.takeover-closed(); } } }
+    }
+    if StatesUi.takeover-works: ProgressBar { value: -1; label: StatesUi.takeover-title; }
+    if StatesUi.takeover-main != "": HorizontalLayout {
+        spacing: 8px;
+        if StatesUi.takeover-later != "": Button { size: 42px; wide: true; text: StatesUi.takeover-later; clicked => { StatesUi.takeover-closed(); } }
+        Button { size: 42px; wide: true; kind: ButtonKind.primary; text: StatesUi.takeover-main; clicked => { StatesUi.takeover-act(); } }
     }
 }
 

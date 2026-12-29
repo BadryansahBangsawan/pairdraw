@@ -92,6 +92,30 @@ impl LocalStorage {
         }
     }
 
+    /// Stores all `values` in one write. When that fails none of them is stored.
+    pub fn set_all(&mut self, values: Vec<(String, String)>) -> std::io::Result<()> {
+        if values.is_empty() {
+            return Ok(());
+        }
+        let before = {
+            let mut store = self.0.borrow_mut();
+            let mut next = store.values.clone();
+            next.extend(
+                values
+                    .into_iter()
+                    .map(|(key, value)| (key, Value::String(value))),
+            );
+            std::mem::replace(&mut store.values, next)
+        };
+        let written = self.0.borrow().write();
+        if written.is_err() {
+            self.0.borrow_mut().values = before;
+            return written;
+        }
+        self.notify();
+        Ok(())
+    }
+
     /// `localStorage.removeItem(key)`.
     pub fn remove(&mut self, key: &str) {
         let removed = self.0.borrow_mut().values.remove(key).is_some();
@@ -116,22 +140,22 @@ impl LocalStorage {
 
 impl Store {
     fn flush(&self) {
+        if let Err(error) = self.write() {
+            eprintln!("Could not save settings: {error}");
+        }
+    }
+
+    fn write(&self) -> std::io::Result<()> {
         let Some(path) = self.path.as_ref() else {
-            return;
+            return Ok(());
         };
         if let Some(parent) = path.parent() {
             let _ = std::fs::create_dir_all(parent);
         }
-        let Ok(bytes) = serde_json::to_vec_pretty(&Value::Object(self.values.clone())) else {
-            return;
-        };
+        let bytes = serde_json::to_vec_pretty(&self.values)?;
         // Write beside the file, then rename over it, so a crash never leaves half a file.
         let temporary = path.with_extension("json.tmp");
-        let written =
-            std::fs::write(&temporary, &bytes).and_then(|()| std::fs::rename(&temporary, path));
-        if let Err(error) = written {
-            eprintln!("Could not save settings: {error}");
-        }
+        std::fs::write(&temporary, &bytes).and_then(|()| std::fs::rename(&temporary, path))
     }
 }
 
@@ -150,6 +174,22 @@ mod tests {
         store.set("pairdraw:theme", "light");
         assert_eq!(other.get("pairdraw:theme").as_deref(), Some("light"));
         assert_eq!(told.get(), 1);
+    }
+
+    #[test]
+    fn many_values_are_stored_whole_or_not_at_all() {
+        let dir = std::env::temp_dir().join(format!("pairdraw-set-all-{}", std::process::id()));
+        let path = dir.join("local-storage.json");
+        let values = || vec![("a".to_owned(), "1".to_owned()), ("b".into(), "2".into())];
+        let mut store = LocalStorage::file(path.clone());
+        // A folder in the place of the file that is written first refuses the write.
+        std::fs::create_dir_all(path.with_extension("json.tmp")).unwrap();
+        assert!(store.set_all(values()).is_err());
+        assert!(store.keys().is_empty());
+        std::fs::remove_dir(path.with_extension("json.tmp")).unwrap();
+        store.set_all(values()).unwrap();
+        assert_eq!(LocalStorage::file(path).keys(), ["a", "b"]);
+        let _ = std::fs::remove_dir_all(dir);
     }
 
     #[test]

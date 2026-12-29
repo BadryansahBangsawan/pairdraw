@@ -512,6 +512,7 @@ pub(super) fn apply_labels(window: &MainWindow) {
     );
     ui.set_about_close_label(text_or("common", "close", "Close").into());
     super::update::show_card(window);
+    super::takeover::show_card(window);
 }
 
 /// The keyboard inside a dialog (`DialogKeys`).
@@ -607,6 +608,7 @@ pub(super) fn install(window: &MainWindow, shell: &std::rc::Rc<std::cell::RefCel
         ui.on_learn_dismissed(move || with(&|s| s.show_learn_step(None)));
     }
     super::update::install_card(window);
+    super::takeover::install_card(window);
     ui.on_about_closed(move || with(&|s| s.close_about()));
 }
 

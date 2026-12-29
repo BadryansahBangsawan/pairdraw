@@ -82,7 +82,7 @@ pub fn read_preferences(storage: &LocalStorage) -> PreferencesState {
 }
 
 /// `browserLocale`: the interface's language while none is chosen follows the system. The Mac app stays English.
-fn unchosen_locale() -> String {
+pub fn unchosen_locale() -> String {
     #[cfg(target_os = "macos")]
     return app_documents::preferences::DEFAULT_LOCALE.to_owned();
     #[cfg(not(target_os = "macos"))]

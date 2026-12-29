@@ -1,6 +1,6 @@
 //! Recovery copies and file backups as files, ported from `src/app/document/recovery/` and
-//! designed per `rust/research/persistence.md` §2 (ADR-015: the Rust app's own folder, no
-//! migration).
+//! designed per `rust/research/persistence.md` §2 (the Rust app's own folder;
+//! `rust/shared/takeover` brings the web-based app's copies in, ADR-077).
 //!
 //! Layout under `$APPDATA/engineer.badry.pairdraw/recovery/`: each entry is `<id>.<gen>.fig` and
 //! `<id>.<gen>.json`; the meta file goes last and is the commit marker. A crash while writing a
@@ -244,6 +244,49 @@ impl FileRecoveryStore {
 
     pub fn dir(&self) -> &Path {
         &self.dir
+    }
+
+    /// The meta of a copy and the file that holds it, by its length and without reading it.
+    pub fn file_of(&self, id: &str) -> io::Result<Option<(RecoverySnapshotMeta, PathBuf)>> {
+        for generation in self.generations(id)? {
+            let Some(meta) = self.read_meta(id, generation)? else {
+                continue;
+            };
+            let path = self.entry_path(id, generation, "fig")?;
+            if fs::metadata(&path).is_ok_and(|found| found.len() == meta.meta.byte_length) {
+                return Ok(Some((meta.meta, path)));
+            }
+        }
+        Ok(None)
+    }
+
+    /// Keeps a copy made elsewhere, with its own time. One of this id that is here already stays,
+    /// which is an error.
+    pub fn bring_in(
+        &mut self,
+        meta: RecoverySnapshotMeta,
+        from: &mut dyn io::Read,
+    ) -> io::Result<()> {
+        if self.file_of(&meta.id)?.is_some() {
+            return Err(io::ErrorKind::AlreadyExists.into());
+        }
+        self.ensure_dir()?;
+        crate::bring_in::clear_unfinished(&self.dir, &meta.id);
+        let generation = self
+            .generations_existing(&meta.id)?
+            .into_iter()
+            .max()
+            .map_or(0, |newest| newest + 1);
+        let fig = self.entry_path(&meta.id, generation, "fig")?;
+        let json = self.entry_path(&meta.id, generation, "json")?;
+        let length = meta.byte_length;
+        crate::bring_in::store((&fig, &json), &self.roots, from, length, |fig_sha256| {
+            RecoveryFileMeta {
+                meta,
+                fig_sha256,
+                generation,
+            }
+        })
     }
 
     fn ensure_dir(&self) -> io::Result<()> {

@@ -110,6 +110,7 @@ ui-theme = { path = "../shared/ui-theme" }
 app-editor-extras = { path = "../shared/app-editor-extras" }
 app-documents = { path = "../shared/app-documents" }
 app-update = { path = "../shared/app-update" }
+takeover = { path = "../shared/takeover" }
 app-libraries = { path = "../shared/app-libraries" }
 core-library = { path = "../shared/core-library" }
 indexmap = "2"

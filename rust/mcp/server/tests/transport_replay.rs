@@ -8,6 +8,7 @@ use hyper_util::rt::TokioIo;
 use serde_json::{Value, json};
 use tokio::net::TcpStream;
 
+use pairdraw_mcp_manifest::MCP_VERSION;
 use pairdraw_mcp_manifest::policy::{ToolPolicy, ToolScope};
 use pairdraw_mcp_server::{MockToolHost, ServerConfig, ToolCallReply, start_server};
 
@@ -135,13 +136,13 @@ async fn replay_ts_http_server_cases() {
                 "../../../mcp-cases/transport/http_server_rust.json"
             ))
             .expect("parse http_server_rust");
-            assert_eq!(
-                body,
-                rust_cases[name]
-                    .as_str()
-                    .expect("expected rust health body"),
-                "case {name}: body"
-            );
+            // The recording names the release it was made with, the server the one it was
+            // built as.
+            let expected = rust_cases[name]
+                .as_str()
+                .expect("expected rust health body")
+                .replace("0.22.5", MCP_VERSION);
+            assert_eq!(body, expected, "case {name}: body");
             if name == "health_auth" {
                 let v: Value = serde_json::from_str(&body).expect("json");
                 assert_eq!(v["tools"].as_array().map(|a| a.len()), Some(40));

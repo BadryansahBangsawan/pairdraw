@@ -10,7 +10,7 @@ use std::time::{Duration, Instant};
 
 use rusqlite::Connection;
 use tempfile::TempDir;
-use webview_storage::{Bytes, Cause, Engine, ReadError, Record, Value, local_storage, records};
+use webview_storage::{Bytes, Engine, ReadError, Record, Value, local_storage, records};
 
 const ORIGIN: &str = "tauri://localhost";
 const PROFILES: [&str; 3] = ["older-killed", "older-closed", "newer-killed"];
@@ -710,7 +710,7 @@ fn the_process_with_a_small_temporary_folder() {
     if let Some(root) = std::env::var_os(SMALL).map(PathBuf::from) {
         let error = records(Engine::WebKit, &root, ORIGIN, "pairdraw-cloud-local", "fig");
         let error = error.expect_err("no room");
-        assert_eq!(error.cause, Cause::Space, "{error}");
+        assert_eq!(error.cause, webview_storage::Cause::Space, "{error}");
     }
 }
 

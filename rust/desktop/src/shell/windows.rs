@@ -20,7 +20,7 @@ use crate::workspace::Workspace;
 pub const MAIN_WINDOW_LABEL: &str = "main";
 const EDITOR_LABEL_PREFIX: &str = "editor-";
 /// How soon a busy window is asked about a quit, or told about changed settings, again.
-const ASK_AGAIN: std::time::Duration = std::time::Duration::from_millis(50);
+pub(super) const ASK_AGAIN: std::time::Duration = std::time::Duration::from_millis(50);
 
 // -- the rules (`window.rs`, `quit.rs`) ---------------------------------------------------------
 

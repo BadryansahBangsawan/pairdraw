@@ -39,7 +39,7 @@ import { Boards, BoardSwatchData, BoardSelectData, BoardShapeData } from "boards
 import { Fonts, FontFeatureData, FontRowData, FontIssueData, FontReplaceRowData, FontStatusBanner } from "fonts.slint";
 import { Typing } from "typing.slint";
 import { ToolButtonData, ToolbarRowData, ToolbarUi, EditorDock, DocumentActions, PanelRail, RoundIsland, SearchIsland, ToolMenu, ModeMenu, MoreMenu, FlyoutRow } from "toolbar.slint";
-import { CanvasStates, NoticeBanner, StatesUi, LearnStepData, LearnStep, UpdateCard, BlockedCard, OfflineIsland } from "states.slint";
+import { CanvasStates, NoticeBanner, StatesUi, LearnStepData, LearnStep, UpdateCard, TakeoverCard, BlockedCard, OfflineIsland } from "states.slint";
 import { SaveFailureBanner } from "file-dialogs.slint";
 import { Toast, ToastData } from "toasts.slint";
 import { TabData, TabStrip, TabsUi } from "tabs.slint";
@@ -750,6 +750,7 @@ export component MainWindow inherits MenuWindow {
         to-x: StatesUi.learn-at < 0 ? Frame.start + 40px : dock.x + 27px + StatesUi.learn-at * 44px;
     }
     if StatesUi.blocked-folder != "": BlockedCard { x: (root.width - self.width) / 2; y: root.height - Frame.bottom - self.height - 8px; }
+    if StatesUi.takeover-title != "" && StatesUi.update-title == "" && StatesUi.blocked-folder == "": TakeoverCard { x: (root.width - self.width) / 2; y: root.height - Frame.bottom - self.height - 8px; }
     if StatesUi.update-title != "" && StatesUi.blocked-folder == "": UpdateCard { x: (root.width - self.width) / 2; y: root.height - Frame.bottom - self.height - 8px; }
 
     PanelsLayer { x: 0px; y: 0px; width: root.width; height: root.height; }

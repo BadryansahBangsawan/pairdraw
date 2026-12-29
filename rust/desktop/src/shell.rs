@@ -82,6 +82,7 @@ pub mod settings;
 mod sh;
 mod side_layout;
 pub mod states;
+pub mod takeover;
 mod thumbnails;
 pub mod toasts;
 mod toolbar;
@@ -981,6 +982,7 @@ fn icon_image(name: &str) -> Option<slint::Image> {
         "eye",
         "file",
         "files",
+        "folder-input",
         "layers",
         "pencil",
         "type",
@@ -1977,6 +1979,14 @@ impl Shell {
                     disable(child);
                 }
             }
+        }
+        // Not in the menus: most people never have a use for it.
+        if takeover::available()
+            && let Some(files) = groups
+                .iter_mut()
+                .find(|group| group.items.iter().any(|item| item.id == "open"))
+        {
+            files.items.push(takeover::palette_item());
         }
         if let Some(pages) = self.page_palette_group() {
             groups.insert(0, pages);

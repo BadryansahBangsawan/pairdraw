@@ -226,6 +226,7 @@ pub const SUPPORTED_EXTRA: &[&str] = &[
     "keyboard-shortcuts",
     "about",
     "check-updates",
+    "import-earlier",
 ];
 
 /// Kept schema ids deliberately not wired in this lane, with the missing piece's reason.
@@ -510,6 +511,7 @@ pub fn shell_enabled(shell: &Shell, id: &str) -> Option<bool> {
         }),
         "new-tab" | "open-tour" | "about" | "check-updates" | "keyboard-shortcuts"
         | "diagnostics" | "autosave" | "snap-geometry" | "snap-objects" | "snap-pixel-grid" => true,
+        "import-earlier" => super::takeover::available(),
         "open-recent" => !shell.workspace.borrow().recent_documents().is_empty(),
         "view-comments"
         | "view-rulers"
@@ -1050,6 +1052,10 @@ pub fn dispatch(shell: &mut Shell, id: &str) -> Option<bool> {
         }
         "about" => {
             shell.open_about();
+            Some(true)
+        }
+        "import-earlier" => {
+            super::takeover::ask();
             Some(true)
         }
         "check-updates" => {

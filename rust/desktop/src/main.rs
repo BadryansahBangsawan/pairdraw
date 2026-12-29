@@ -2097,6 +2097,14 @@ fn run_gui(options: &Options) -> Result<(), String> {
     if check_dir.is_none() {
         core_font_host::FontHost::configure_web_fonts_from_env()?;
     }
+    // The settings of an earlier Pairdraw come before anything reads this one's.
+    let takeover = check_dir
+        .is_none()
+        .then(shell::takeover::Plan::of_this_app)
+        .flatten();
+    if let Some(plan) = &takeover {
+        shell::takeover::settings_at_start(plan);
+    }
     // The window check runs on a clean store; the app keeps its own (`local-storage.json`).
     let storage = if check_dir.is_some() {
         LocalStorage::memory()
@@ -2588,6 +2596,7 @@ fn run_gui(options: &Options) -> Result<(), String> {
         ui.show().map_err(|error| format!("window: {error}"))?;
     }
     if check_dir.is_none() {
+        shell::takeover::start(takeover);
         shell::update::check_at_start();
     }
     // A closed window does not end the app: the last answer to a quit does (`windows.rs`).

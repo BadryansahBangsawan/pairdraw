@@ -1,5 +1,8 @@
-//! The read commands of `/rpc` (`packages/core/src/rpc/`) as the app's automation bridge answers
-//! them (`src/app/automation/bridge/rpc-handler.ts`): JSON arguments in, the JSON answer out.
+//! The read commands of `/rpc` (`packages/core/src/rpc/`): JSON arguments in, the JSON answer
+//! out. The app and the CLI call [`execute`], the answer of the awaited command. The web app's
+//! bridge (`src/app/automation/bridge/rpc-handler.ts`) forgets to await and sends `{}` for
+//! `font-status`, `query` and `tokens`; [`web_app_result`] keeps that for the comparison with its
+//! recordings, and nothing else calls it. The difference is deliberate.
 //!
 //! The commands themselves are `core_editor::e11::rpc`. This crate reads the arguments as
 //! JavaScript reads them, wrong types included, and writes the answers as `JSON.stringify` does.
@@ -69,10 +72,10 @@ pub fn execute(
     })
 }
 
-/// The `result` the app sends for the command, or the error's message. `handleRPCFallback` does
-/// not await the command, so the commands that return a promise (`font-status`, `query` and
-/// `tokens`) answer `{}`, whatever the promise gives; [`execute`] has the real answer.
-pub fn app_result(
+/// The `result` the web app sends for the command, or the error's message. `handleRPCFallback`
+/// does not await the command, so the commands that return a promise (`font-status`, `query` and
+/// `tokens`) answer `{}`, whatever the promise gives. Only the recorded comparison drives it.
+pub fn web_app_result(
     graph: &Graph,
     name: &str,
     args: &Value,

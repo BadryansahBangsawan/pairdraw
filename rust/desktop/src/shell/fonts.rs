@@ -10,6 +10,7 @@ use std::rc::{Rc, Weak};
 use app_design_extras::tokens::feature_label;
 use core_font_host::{FontHost, WantedFont};
 use core_font_readiness::FontStatusSource;
+use scene_graph::scene::Graph;
 use scene_graph::types::{
     Field, FontFeature, FontVariation, JsString, KeyOrder, NodeField, NodePatch, SceneNode, Slot,
 };
@@ -700,6 +701,23 @@ impl FontStatusSource for HostStatus<'_> {
         (!self.0.is_family_loaded(family) && crate::system_family_faces(family).is_some())
             .then(|| "unsupported-format".to_owned())
     }
+}
+
+/// Runs `read` on the loaded fonts, the document's faces loaded first, as
+/// `resolveFontReadiness` loads them before `font-status` answers.
+pub(crate) fn with_document_faces<T>(
+    graph: &Graph,
+    read: impl FnOnce(&dyn FontStatusSource) -> T,
+) -> Result<T, String> {
+    let host = core_font_host::process_host()?;
+    let mut roots = graph.get_pages(false);
+    if roots.is_empty() {
+        roots.push(graph.root_id().clone());
+    }
+    host.borrow_mut()
+        .resolve_graph_fonts(graph, &roots, "", false)?;
+    let host = host.borrow();
+    Ok(read(&HostStatus(&host)))
 }
 
 fn read_issues(app: &App, host: &FontHost) -> Vec<Issue> {

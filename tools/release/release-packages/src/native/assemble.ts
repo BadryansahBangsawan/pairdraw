@@ -11,7 +11,7 @@ import { releaseCommands } from './commands.ts'
 import { createReleaseContext } from './context.ts'
 import { digestFile, validateTargetManifests } from './manifest.ts'
 import { assertSignedVersion } from './signature.ts'
-import { updaterFeed } from './updater.ts'
+import { feedFile, updaterFeed } from './updater.ts'
 
 const { identity, repository, version, paths } = createReleaseContext()
 const { verifySignature } = releaseCommands(paths.root)
@@ -88,11 +88,8 @@ try {
   await rm(temporary, { recursive: true, force: true })
 }
 
-const pubDate = new Date().toISOString()
-await writeFile(
-  join(output, 'latest.json'),
-  JSON.stringify({ version, notes, pub_date: pubDate, platforms }, null, 2)
-)
+const feed = feedFile({ version, notes, pub_date: new Date().toISOString(), platforms })
+if (feed) await writeFile(join(output, 'latest.json'), feed)
 
 const packageFiles = (await readdir(paths.packages)).filter((name) => name.endsWith('.tgz')).sort()
 if (packageFiles.length === 0) throw new Error('Missing npm artifacts')

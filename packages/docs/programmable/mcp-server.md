@@ -65,6 +65,7 @@ An app shows as not found until its settings folder exists, so run it once first
 Register the server with Claude Code:
 
 ```sh
+# Pairdraw → Settings → AI assistants
 claude mcp add --scope user pairdraw -- "/full/path/to/pairdraw-mcp"
 ```
 

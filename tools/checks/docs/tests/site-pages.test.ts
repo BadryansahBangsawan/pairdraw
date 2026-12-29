@@ -51,7 +51,7 @@ describe('the setup an agent is given', () => {
       else {
         expect(page).toContain(`\`${setup.file}\``)
         expect(JSON.parse(setup.command)).toEqual({
-          mcpServers: { pairdraw: { command: 'pairdraw-mcp' } }
+          mcpServers: { pairdraw: { command: '/full/path/to/pairdraw-mcp' } }
         })
       }
     }

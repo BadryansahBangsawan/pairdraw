@@ -3,7 +3,7 @@ import { readFile } from 'node:fs/promises'
 import { resolve } from 'node:path'
 
 import { desktopReleasePaths } from '#release/native/context'
-import { minisignKeyLine, updaterFeed } from '#release/native/updater'
+import { feedFile, minisignKeyLine, updaterFeed } from '#release/native/updater'
 import * as v from 'valibot'
 
 import { resolveWorkspaceRoot } from '@pairdraw/package-artifacts-tools'
@@ -100,4 +100,16 @@ test('the checked-in desktop config names no update feed, so only release builds
     requireSignedVersion: true
   })
   expect(config.bundle.createUpdaterArtifacts).toBe(false)
+})
+
+test('only a stable release publishes a latest.json', () => {
+  const release = {
+    version: '1.0.0',
+    notes: 'Notes',
+    pub_date: '2026-01-01T00:00:00.000Z',
+    platforms: { 'linux-x86_64': { signature: 'signature', url: 'https://example.com/app' } }
+  }
+
+  expect(JSON.parse(feedFile(release) ?? '')).toEqual(release)
+  expect(feedFile({ ...release, version: '1.0.0-beta.1' })).toBeUndefined()
 })

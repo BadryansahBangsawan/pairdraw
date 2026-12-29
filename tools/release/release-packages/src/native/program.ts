@@ -94,7 +94,7 @@ export async function placeFallbackLibraries(
  * Puts the built MCP program (`rust/mcp/stdio`) where the bundler takes it from. It finds the app
  * through the folder compiled into it, so it is checked like the app.
  */
-export async function placeMcpProgram(
+export async function placeMCPProgram(
   built: string,
   target: DesktopTarget,
   version: string,
@@ -132,7 +132,7 @@ if (import.meta.main) {
     paths.root,
     updaterFeed(process.env, repository)
   )
-  const mcp = await placeMcpProgram(
+  const mcp = await placeMCPProgram(
     join(folder, target, 'release', `pairdraw-mcp${suffix}`),
     target,
     version,

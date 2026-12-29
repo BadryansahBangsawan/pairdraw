@@ -9,6 +9,9 @@ on:
       - .github/workflows/native-release.yml
       - .github/workflows/native-packages.yml
       - 'tools/release/release-packages/src/native/**'
+      # A release commit: a pre-release is packed under other names than a release, and the
+      # rehearsal is the only build of them before its tag.
+      - package.json
 
 permissions:
   contents: read
@@ -87,6 +90,9 @@ jobs:
         run: sudo apt-get update && sudo apt-get install -y minisign
       - name: Verify all targets, digests and updater signatures
         run: bun tools/release/release-packages/src/native/assemble.ts
-      - run: |
+      - env:
+          VERSION: ${{ needs.plan.outputs.version }}
+        run: |
           ls -l release-output
-          jq 'del(.notes)' release-output/latest.json
+          # A pre-release publishes no update feed.
+          if [[ $VERSION != *-* ]]; then jq 'del(.notes)' release-output/latest.json; fi

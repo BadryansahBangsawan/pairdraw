@@ -677,8 +677,12 @@ impl Shell {
                     .services
                     .recovery
                     .build_finished(bytes.is_ok());
-                if let (Ok(fig_bytes), RecoveryEffect::Write(write_req)) = (bytes, next) {
-                    self.write_recovery_copy(app, &write_req, fig_bytes);
+                match (bytes, next) {
+                    (Ok(fig_bytes), RecoveryEffect::Write(write_req)) => {
+                        self.write_recovery_copy(app, &write_req, fig_bytes);
+                    }
+                    (Err(_), _) => self.recovery_copy_failed(app),
+                    _ => {}
                 }
             }
             RecoveryEffect::Write(write_req) => {
@@ -691,6 +695,7 @@ impl Shell {
                             .services
                             .recovery
                             .write_finished(write_req.version, false);
+                        self.recovery_copy_failed(app);
                     }
                 }
             }
@@ -720,21 +725,27 @@ impl Shell {
                 source: request.source.clone(),
             });
         let ok = written.is_ok();
-        let (tell, followup) = {
+        let followup = {
             let services = &mut app.borrow_mut().services;
-            let tell = if ok {
+            if ok {
                 services.note_recovery_written();
-                false
-            } else {
-                services.note_recovery_failed()
-            };
-            (tell, services.recovery.write_finished(request.version, ok))
+            }
+            services.recovery.write_finished(request.version, ok)
         };
-        if tell {
-            let told = fill(native("recoveryCopyFailed"), "name", &document_name);
-            self.toast(&told, ToastTone::Error);
+        if !ok {
+            self.recovery_copy_failed(app);
         }
         self.apply_recovery_effect(app, followup);
+    }
+
+    /// No copy keeps the changes: another try follows, and the person is told once.
+    fn recovery_copy_failed(&mut self, app: &std::rc::Rc<std::cell::RefCell<crate::App>>) {
+        let tell = app.borrow_mut().services.note_recovery_failed();
+        if tell {
+            let name = app.borrow().document_name();
+            let told = fill(native("recoveryCopyFailed"), "name", &name);
+            self.toast(&told, ToastTone::Error);
+        }
     }
 
     /// Periodic tick for autosave, recovery snapshots, and outside-change polling.

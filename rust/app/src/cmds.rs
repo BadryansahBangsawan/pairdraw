@@ -970,6 +970,9 @@ fn compile_tailwind<S: AsRef<str>>(
         })
 }
 
+/// Of the layers that only the preview of an imported file is drawn from.
+const PREVIEW_SESSION: u64 = 2_000_000_001;
+
 fn import_code(
     ctx: &Ctx,
     out: &mut Out,
@@ -1011,7 +1014,7 @@ fn import_code(
         )
         .map_err(|error| Error::Decline(format!("code layers: {error}")))
     };
-    let mut graph = build_graph(2_000_000_000)?;
+    let mut graph = build_graph(doc::id_session())?;
     let pages = graph.get_pages(false);
     // Only a `.fig` holds a preview.
     let previews = ctx
@@ -1021,7 +1024,7 @@ fn import_code(
         let meta = pairdraw_renderer::export::thumbnail_frame(&mut graph, page, 512, 512)
             .ok()
             .flatten()?;
-        let mut laid_out = build_graph(2_000_000_001).ok()?;
+        let mut laid_out = build_graph(PREVIEW_SESSION).ok()?;
         let laid_pages = laid_out.get_pages(false);
         let laid_page = laid_pages.first()?.clone();
         // `prepareForExport` (`raster/headless.ts:94`, `renderer/fonts.ts:185`): the preview is
@@ -1206,7 +1209,7 @@ fn import(ctx: &Ctx, out: &mut Out) -> R {
         &text,
         css_text.as_deref(),
         Some(page_name.clone()),
-        make_ids(2_000_000_000),
+        make_ids(doc::id_session()),
     )
     .map_err(|error| read_failed("html import", &error))?;
     let output = match ctx.some("output") {
@@ -1253,7 +1256,7 @@ fn import(ctx: &Ctx, out: &mut Out) -> R {
                         page_name: Some(page_name.clone()),
                         available_families: None,
                     },
-                    make_ids(2_000_000_001),
+                    make_ids(PREVIEW_SESSION),
                 )
                 .ok()?;
                 let laid_pages = laid_out.get_pages(false);

@@ -5,7 +5,7 @@ use crate::ReadError;
 const DENSEST: usize = 22;
 
 pub fn decompress(compressed: &[u8]) -> Result<Vec<u8>, ReadError> {
-    let broken = |cause| ReadError(format!("compressed data is damaged: {cause}"));
+    let broken = |cause| ReadError::new(format!("compressed data is damaged: {cause}"));
     let length = snap::raw::decompress_len(compressed).map_err(broken)?;
     if length / DENSEST > compressed.len() {
         return error("compressed data claims an impossible size");

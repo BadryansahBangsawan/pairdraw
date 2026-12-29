@@ -103,8 +103,11 @@ const RENAMED: [(&str, &str); 3] = [
 pub struct Web<S>(pub S);
 
 impl<S: Source> Earlier for Web<S> {
-    fn settings(&self) -> Result<Settings, String> {
-        let stored = self.0.local_storage().map_err(|error| error.0)?;
+    fn settings(&self) -> Result<Settings, Problem> {
+        let stored = self
+            .0
+            .local_storage()
+            .map_err(|error| Problem::read(What::Settings, &error))?;
         let mut settings = Settings::new();
         for (key, value) in &stored {
             if key == LIBRARY_PREFERENCES {
@@ -263,8 +266,10 @@ impl<S: Source> Web<S> {
         let (rows, documents) = match stores {
             Ok((rows, documents)) => (rows.unwrap_or_default(), documents.unwrap_or_default()),
             Err(error) => {
-                problems.push(Problem::new(What::Documents(kind), error.0));
-                return Pass::Whole;
+                let problem = Problem::read(What::Documents(kind), &error);
+                let full = problem.space;
+                problems.push(problem);
+                return if full { Pass::Stopped } else { Pass::Whole };
             }
         };
         // What it is called is lost, the document is not.
@@ -319,7 +324,7 @@ impl<S: Source> Web<S> {
                     continue;
                 }
                 Err(error) => {
-                    problems.push(Problem::new(What::Document(row.name), error.0));
+                    problems.push(Problem::read(What::Document(row.name), &error));
                     continue;
                 }
             };
@@ -349,7 +354,7 @@ impl<S: Source> Web<S> {
             }
         }
         if let Some(error) = lost {
-            problems.push(Problem::new(What::Documents(kind), error.0));
+            problems.push(Problem::read(What::Documents(kind), &error));
         }
         let mut missing: Vec<String> = wanted.into_values().map(|row| row.name).collect();
         missing.sort();
@@ -389,7 +394,7 @@ impl<S: Source> Web<S> {
         let (latest, revisions) = match stores {
             Ok((latest, revisions)) => (latest.unwrap_or_default(), revisions.unwrap_or_default()),
             Err(error) => {
-                problems.push(Problem::new(What::Library(None), error.0));
+                problems.push(Problem::read(What::Library(None), &error));
                 return;
             }
         };
@@ -403,14 +408,14 @@ impl<S: Source> Web<S> {
                     let revision = text(&summary, "latestRevisionId");
                     summaries.push((id.to_owned(), revision, summary));
                 }
-                Err(error) => problems.push(Problem::new(What::Library(None), error.0)),
+                Err(error) => problems.push(Problem::read(What::Library(None), &error)),
             }
         }
         for Record { value, .. } in revisions {
             let stored = match value {
                 Ok(stored) => stored,
                 Err(error) => {
-                    problems.push(Problem::new(What::Library(None), error.0));
+                    problems.push(Problem::read(What::Library(None), &error));
                     continue;
                 }
             };

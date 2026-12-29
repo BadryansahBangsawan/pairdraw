@@ -58,7 +58,7 @@ pub fn records(folder: &Path, name: &str, store: &str) -> Result<Option<Vec<Reco
     records.sort_by(|(left, _), (right, _)| left.cmp(right));
     let mut records: Vec<_> = records.into_iter().map(|(_, record)| record).collect();
     if let Some(error) = damage {
-        records.push(lost(format!("some records are lost: {error}")));
+        records.push(lost(error.about("some records are lost")));
     }
     Ok(Some(records))
 }
@@ -111,10 +111,10 @@ fn store_id(database: &Database, name: &str) -> Result<Option<i64>, ReadError> {
     Ok(id.optional()?)
 }
 
-fn lost(message: String) -> Record {
+fn lost(error: ReadError) -> Record {
     Record {
         key: Value::Undefined,
-        value: Err(ReadError(message)),
+        value: Err(error),
     }
 }
 
@@ -127,7 +127,7 @@ fn record(row: &Row, blobs: &mut Blobs) -> Record {
     let key = (|| key::read(bytes(row.get_ref(1)?)?))();
     match key {
         Ok(key) => Record { key, value },
-        Err(error) => lost(error.0),
+        Err(error) => lost(error),
     }
 }
 
@@ -180,7 +180,7 @@ impl<'a> Blobs<'a> {
 
     /// `None` for a handle of a file or folder, which values count apart.
     fn read(&mut self, number: i64) -> Result<Option<Bytes>, ReadError> {
-        let failed = |cause: &str| ReadError(format!("the blob {number} {cause}"));
+        let failed = |cause: &str| ReadError::new(format!("the blob {number} {cause}"));
         let mut statement = self.database.connection.prepare(
             "SELECT object_type, size_bytes, bytes FROM blobs NOT INDEXED WHERE row_id = ?1",
         )?;

@@ -22,6 +22,12 @@ fn id_gen(prefix: &'static str) -> scene_graph::scene::IdGen {
     }))
 }
 
+/// An empty document.
+#[allow(dead_code, reason = "only one of the two test programs asks for it")]
+pub fn graph(prefix: &'static str) -> Graph {
+    Graph::new(id_gen(prefix)).expect("graph")
+}
+
 fn source_node(node: &scene_graph::types::SceneNode) -> Option<String> {
     node.source
         .value()

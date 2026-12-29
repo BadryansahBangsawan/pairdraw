@@ -21,8 +21,12 @@ pub struct Version {
 impl Version {
     /// `None` when `folder` holds no database.
     pub fn read(folder: &Path) -> Result<Option<Self>, ReadError> {
-        let explain =
-            |cause: io::Error| ReadError(format!("the storage's folder cannot be read: {cause}"));
+        let explain = |cause: io::Error| {
+            ReadError::io(
+                format!("the storage's folder cannot be read: {cause}"),
+                &cause,
+            )
+        };
         let names = match fs::read_dir(folder) {
             Ok(files) => files
                 .map(|file| Ok(file?.file_name().to_string_lossy().into_owned()))
@@ -33,7 +37,7 @@ impl Version {
         };
         let text = |name: &str| {
             fs::read(folder.join(name))
-                .map_err(|cause| ReadError(format!("{name} cannot be read: {cause}")))
+                .map_err(|cause| ReadError::io(format!("{name} cannot be read: {cause}"), &cause))
         };
         if !names.iter().any(|name| name == "CURRENT") {
             return if names.iter().any(|name| name.starts_with("MANIFEST-")) {
@@ -52,7 +56,7 @@ impl Version {
             return error("the storage's CURRENT file names no manifest");
         };
         let edits = Edits::read(&text(manifest)?)
-            .map_err(|cause| ReadError(format!("{manifest} cannot be read: {cause}")))?;
+            .map_err(|cause| ReadError::new(format!("{manifest} cannot be read: {cause}")))?;
 
         let mut logs: Vec<(u64, String)> = names
             .into_iter()

@@ -51,14 +51,14 @@ impl LevelDb {
             // A running app may have merged files away meanwhile, with data that is then missing
             // here. It writes a new version when it does.
             let Some(now) = Version::read(folder)? else {
-                return error("the storage was removed while it was read");
+                return Err(ReadError::busy("the storage was removed while it was read"));
             };
             if now == version {
                 return opened.map(Some);
             }
             version = now;
         }
-        error("the storage changes while it is read")
+        Err(ReadError::busy("the storage changes while it is read"))
     }
 
     fn files(folder: &Path, version: &Version) -> Result<Self, ReadError> {
@@ -131,7 +131,10 @@ impl Source {
         match opened {
             Ok((file, length)) => Ok(Some(Self { name, file, length })),
             Err(error) if error.kind() == ErrorKind::NotFound => Ok(None),
-            Err(cause) => error(format!("{name} cannot be read: {cause}")),
+            Err(cause) => Err(ReadError::io(
+                format!("{name} cannot be read: {cause}"),
+                &cause,
+            )),
         }
     }
 
@@ -142,7 +145,10 @@ impl Source {
             file.seek(SeekFrom::Start(0))?;
             file.take(self.length).read_to_end(bytes)
         };
-        read(&mut bytes).map_err(|error| self.explain(&error))?;
+        read(&mut bytes).map_err(|error| ReadError {
+            why: self.explain(&error).why,
+            ..ReadError::io("", &error)
+        })?;
         if bytes.len() as u64 == self.length {
             Ok(bytes)
         } else {
@@ -151,6 +157,6 @@ impl Source {
     }
 
     fn explain(&self, cause: &dyn std::fmt::Display) -> ReadError {
-        ReadError(format!("{} cannot be read: {cause}", self.name))
+        ReadError::new(format!("{} cannot be read: {cause}", self.name))
     }
 }

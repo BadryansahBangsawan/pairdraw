@@ -44,8 +44,9 @@ fn load(blob: &Bytes) -> Result<Vec<u8>, ReadError> {
     match blob {
         Bytes::Inline(bytes) => Ok(bytes.clone()),
         Bytes::File { path, length } => {
-            let content = std::fs::read(path)
-                .map_err(|cause| ReadError(format!("a blob cannot be read: {cause}")))?;
+            let content = std::fs::read(path).map_err(|cause| {
+                ReadError::io(format!("a blob cannot be read: {cause}"), &cause)
+            })?;
             if content.len() as u64 == *length {
                 Ok(content)
             } else {

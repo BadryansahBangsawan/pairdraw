@@ -39,6 +39,16 @@ pub fn random_uuid() -> Option<String> {
     random_uuid_bytes().map(format_uuid)
 }
 
+/// `createComponentPropertyId()`: `prop:` and eight random bytes. Without a random source they are
+/// `count`, how many ids the caller made.
+#[must_use]
+pub fn component_property_id(count: u64) -> String {
+    let drawn = random_uuid_bytes()
+        .and_then(|drawn| drawn.last_chunk::<8>().copied())
+        .map(u64::from_be_bytes);
+    format!("prop:{:016x}", drawn.unwrap_or(count))
+}
+
 fn version4(mut bytes: [u8; 16]) -> [u8; 16] {
     bytes[6] = (bytes[6] & 0x0f) | 0x40;
     bytes[8] = (bytes[8] & 0x3f) | 0x80;

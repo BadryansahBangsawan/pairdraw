@@ -124,7 +124,7 @@ struct Old {
 struct Shared(Arc<Old>);
 
 impl Earlier for Shared {
-    fn settings(&self) -> Result<Settings, String> {
+    fn settings(&self) -> Result<Settings, Problem> {
         Ok(self.0.settings.clone())
     }
 
@@ -291,6 +291,30 @@ fn what_does_not_come_is_named_and_tried_again() {
     assert_eq!(scratch.drafts(), 3);
 }
 
+fn what_was_given_up_comes_when_it_is_asked_for() {
+    let scratch = Scratch::new("given-up");
+    let old = Arc::new(old());
+    *old.problems.lock().expect("problems") =
+        vec![Problem::new(What::Document("One".into()), "damaged")];
+    let main = scratch.window(AppTheme::Dark);
+    let plan = scratch.plan(Some(&old));
+    let state = || takeover::progress(&scratch.places(), From::Web);
+    for attempt in 1..=3 {
+        card::start(Some(plan.clone()));
+        until("an attempt", || state().attempts == attempt);
+        main.shell.borrow_mut().recovery_close();
+    }
+    assert!(state().finished);
+    // The next start leaves it, the command does not.
+    card::start(Some(plan));
+    assert!(main.shell.borrow().can_run("import-earlier"));
+    old.problems.lock().expect("problems").clear();
+    assert!(main.shell.borrow_mut().dispatch("import-earlier"));
+    until("the end", || state().problems.is_empty());
+    until("a word", || title(&main).is_empty());
+    assert!(!main.shell.borrow().can_run("import-earlier"));
+}
+
 fn the_beta_is_offered_once() {
     let scratch = Scratch::new("beta");
     scratch.beta();
@@ -439,6 +463,7 @@ fn takeovers() {
         everything_comes_on_the_first_start,
         nothing_earlier_says_nothing,
         what_does_not_come_is_named_and_tried_again,
+        what_was_given_up_comes_when_it_is_asked_for,
         the_beta_is_offered_once,
         an_import_that_was_cut_off_goes_on_by_itself,
     ];

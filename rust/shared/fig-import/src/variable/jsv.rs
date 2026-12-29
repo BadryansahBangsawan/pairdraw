@@ -72,6 +72,9 @@ pub fn is_nullish(v: Option<&Value>) -> bool {
 
 /// `Boolean(v)`.
 pub fn truthy(v: &Value) -> bool {
+    if let Value::String(text) = v {
+        return !text.is_empty();
+    }
     match kind(v) {
         Kind::Undefined | Kind::Null => false,
         Kind::Bool => v.as_bool() == Some(true),

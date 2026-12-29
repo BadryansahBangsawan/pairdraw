@@ -658,29 +658,35 @@ pub fn a_dialog_keeps_the_canvas_keys() {
         "zoom-out",
         "command-palette",
     ];
-    let openers: [fn(); 2] = [
-        || headless_shell().expect("shell").borrow_mut().open_about(),
-        || window().global::<SH>().invoke_zoom_toggle(),
+    let openers: [(&str, fn()); 2] = [
+        ("about", || {
+            headless_shell().expect("shell").borrow_mut().open_about();
+        }),
+        ("zoom", || window().global::<SH>().invoke_zoom_toggle()),
     ];
     let mut wrong = Vec::new();
-    for (open, command) in openers
+    for ((name, open), command) in openers
         .into_iter()
         .flat_map(|open| all().into_iter().map(move |command| (open, command)))
     {
         for combo in &command.defaults {
-            if matches!(combo.code.as_str(), "Enter" | "Tab") && !combo.control && !combo.option {
+            // The dialog's own keys.
+            if matches!(combo.code.as_str(), "Enter" | "Tab") && combo.types() {
                 continue;
             }
             set_up(&command.id);
             open();
             settle();
-            let before = (outcome(), seen());
+            let before = seen();
             press_combo(combo);
-            let after = (outcome(), seen());
-            let works = before.1 != after.1;
+            let works = before != seen();
             let should = global.contains(&command.id.as_str()) && !combo.types();
             if works != should && !(should && command.id == "save") {
-                wrong.push(format!("{} {} {works}", command.id, combo.binding()));
+                wrong.push(format!(
+                    "{name}: {} {} {works}",
+                    command.id,
+                    combo.binding()
+                ));
             }
         }
     }

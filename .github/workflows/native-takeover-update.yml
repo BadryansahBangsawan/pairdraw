@@ -91,6 +91,7 @@ jobs:
           bun run generate:icons --target desktop
           tar -cf frontend.tar desktop/icons
           node node_modules/@tauri-apps/cli/tauri.js signer generate --ci -p '' -w "$RUNNER_TEMP/key" > /dev/null
+          echo "::add-mask::$(cat "$RUNNER_TEMP/key")"
           echo "TAURI_SIGNING_PRIVATE_KEY=$(cat "$RUNNER_TEMP/key")" >> "$GITHUB_ENV"
           {
             echo "UPDATER_PUBLIC_KEY=$(cat "$RUNNER_TEMP/key.pub")"
@@ -125,6 +126,9 @@ jobs:
       - name: Build the native app with its icon
         if: runner.os == 'Windows'
         run: sh rust/desktop/packaging/windows/program.sh "$PRODUCT_NAME" "$RELEASE_TARGET"
+      - name: Build the MCP program the packages hold
+        working-directory: rust/mcp
+        run: cargo build --release --locked --target "$RELEASE_TARGET" -p pairdraw-mcp-stdio
       - uses: actions/cache/save@v6
         if: ${{ !cancelled() && env.RUSTC_WRAPPER == 'sccache' }}
         with:

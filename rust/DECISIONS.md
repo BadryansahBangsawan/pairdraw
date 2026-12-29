@@ -1187,7 +1187,7 @@ ADR that supersedes the old one; old ADRs stay. Evidence lives in `rust/research
   fast ones.
 - Amended 2026-12-29: `core/F24` stood here with a wrong reason and came off; it was a fault of ours and matches now
   (`../docs/specs/native-linux-windows.md`). Replayed on a processor that is not a Mac's, a few cases of
-  `core-editor-e5-rs`, `e9`, `e11` and `sg-color-rs` differ in the last digit of a number: the recordings hold the digits
+  `core-editor-e1-rs`, `e5`, `e9`, `e11` and `sg-color-rs` differ in the last digit of a number: the recordings hold the digits
   of Apple's `pow` and of sines computed with fused multiply-add. The web app itself gives our digits on such a machine.
 
 ## ADR-074: the generated interface is compiled in nine crates

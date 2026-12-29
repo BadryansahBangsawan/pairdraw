@@ -155,7 +155,7 @@ fn find(root: &Path, owner: impl Fn(&Path) -> Option<Owner>) -> Result<Option<Pa
                     }
                 }
                 Some(Owner::Unknown(folder)) => {
-                    unclear = Some(ReadError(format!(
+                    unclear = Some(ReadError::new(format!(
                         "nothing says which site the data in {} belongs to",
                         folder.display()
                     )));

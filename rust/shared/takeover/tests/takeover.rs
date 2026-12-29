@@ -9,8 +9,8 @@ use desktop_services::drafts::{DraftStore, DraftWriteInput};
 use desktop_services::recovery::RecoveryStore;
 use serde_json::json;
 use takeover::{
-    Beta, Bytes, Earlier, From, Kind, Outcome, Own, Places, ReadError, Record, Source, Takeover,
-    Value, Web, What, has_beta, merge, progress,
+    Beta, Bytes, Cause, Earlier, From, Kind, Outcome, Own, Places, ReadError, Record, Source,
+    Takeover, Value, Web, What, has_beta, merge, progress,
 };
 
 struct Scratch(PathBuf);
@@ -87,7 +87,7 @@ struct Fake {
 impl Source for Fake {
     fn local_storage(&self) -> Result<Vec<(String, String)>, ReadError> {
         if self.unreadable_settings {
-            return Err(ReadError("damaged".into()));
+            return Err(ReadError::new("damaged"));
         }
         Ok(self.settings.clone())
     }
@@ -345,7 +345,7 @@ fn a_draft_saved_meanwhile_is_read_again() {
 fn one_unreadable_record_does_not_stop_the_others() {
     let scratch = Scratch::new("unreadable");
     let mut web = Fake::default();
-    let wrong = || Err(ReadError("damaged".into()));
+    let wrong = || Err(ReadError::new("damaged"));
     web.put(CANVAS_META, string("nameless"), wrong());
     web.canvas_fig("nameless", fig("nameless"));
     web.put(
@@ -381,7 +381,7 @@ fn one_unreadable_record_does_not_stop_the_others() {
     web.draft("whole");
     web.stores.insert(
         ("pairdraw-recovery".into(), "meta".into()),
-        Err(ReadError("no such file".into())),
+        Err(ReadError::new("no such file")),
     );
     let (outcome, news) = scratch.run(&web);
     assert_eq!(outcome.brought.drafts, 2);
@@ -417,7 +417,7 @@ fn a_document_whose_row_is_lost_comes_without_its_name() {
     let mut web = Fake::default();
     web.draft("d1");
     web.canvas("uploaded", "s3", "synced", &[]);
-    let damaged = || Err(ReadError("a damaged page".into()));
+    let damaged = || Err(ReadError::new("a damaged page"));
     web.put(CANVAS_META, Value::Undefined, damaged());
     web.canvas_fig("rowless", fig("rowless"));
     let (outcome, _) = scratch.run(&web);
@@ -482,14 +482,62 @@ fn a_full_disk_is_said_every_time_and_never_given_up() {
     let scratch = Scratch::new("space");
     let takeover = scratch.open(&Fake::default());
     let full = takeover::Problem {
-        what: What::Document("Poster".into()),
-        why: "no space".into(),
         space: true,
+        ..takeover::Problem::new(What::Document("Poster".into()), "no space")
     };
     for _ in 0..5 {
         assert!(takeover.close(std::slice::from_ref(&full)).unwrap());
         assert!(!takeover.progress().finished);
     }
+}
+
+/// The web-based app's database is copied before it is read, and a run may find no room for that, or
+/// the app at work in it.
+#[test]
+fn what_could_not_be_read_for_now_is_never_given_up() {
+    for cause in [Cause::Space, Cause::Busy] {
+        let scratch = Scratch::new(&format!("{cause:?}"));
+        let mut web = Fake::default();
+        web.draft("d1");
+        let whole = web.clone();
+        let error = ReadError {
+            cause,
+            ..ReadError::new("not now")
+        };
+        web.stores.insert(
+            ("pairdraw-cloud-local".into(), "meta".into()),
+            Err(error.clone()),
+        );
+        for run in 0..5 {
+            let (outcome, news) = scratch.run(&web);
+            assert_eq!(outcome.problems[0].space, cause == Cause::Space);
+            // A full disk is said every time, an app that runs once.
+            assert_eq!(news, run == 0 || cause == Cause::Space, "{cause:?}");
+            assert!(!progress(&scratch.places(), From::Web).finished);
+        }
+        assert_eq!(scratch.run(&whole).0.brought.drafts, 1);
+        assert!(!progress(&scratch.places(), From::Web).left());
+    }
+}
+
+#[test]
+fn what_was_given_up_is_still_left() {
+    let scratch = Scratch::new("left");
+    let mut whole = Fake::default();
+    whole.draft("d1");
+    let mut web = whole.clone();
+    web.stores.insert(
+        ("pairdraw-cloud-local".into(), "fig".into()),
+        Err(ReadError::new("damaged")),
+    );
+    let state = || progress(&scratch.places(), From::Web);
+    for _ in 0..3 {
+        scratch.run(&web);
+    }
+    assert!(state().finished && state().left());
+    // When the person asks once more it may have become readable.
+    assert_eq!(scratch.run(&whole).0.brought.drafts, 1);
+    assert!(state().finished && !state().left());
 }
 
 /// With a real file system of 1 MB. `cargo test -- --ignored` as root runs it.

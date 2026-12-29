@@ -102,6 +102,11 @@ impl Plan {
     fn unfinished(&self, from: From) -> bool {
         self.opener(from).is_some() && !progress(&self.places, from).finished
     }
+
+    /// What the starts gave up on is still here for the command.
+    fn web_left(&self) -> bool {
+        self.web.is_some() && progress(&self.places, From::Web).left()
+    }
 }
 
 /// What came of a run that every window's card tells.
@@ -130,7 +135,7 @@ enum Event {
 struct Done {
     /// None when another process has it or it could not begin.
     takeover: Option<Takeover>,
-    settings: Option<Result<Settings, String>>,
+    settings: Option<Result<Settings, Problem>>,
     outcome: Outcome,
 }
 
@@ -215,8 +220,7 @@ fn beta_next(plan: &Plan) {
 
 /// Whether there is something the person may still bring over.
 pub(super) fn available() -> bool {
-    with(|moves| moves.plan.clone())
-        .is_some_and(|plan| plan.has_beta() || plan.unfinished(From::Web))
+    with(|moves| moves.plan.clone()).is_some_and(|plan| plan.has_beta() || plan.web_left())
 }
 
 pub(super) fn palette_item() -> PaletteItem {
@@ -251,7 +255,7 @@ pub(super) fn ask() {
     if beta {
         answer(&plan, true);
     }
-    if plan.unfinished(From::Web) {
+    if plan.web_left() {
         with(|moves| moves.then = beta.then_some(From::Beta));
         run(From::Web, true);
     } else if beta {
@@ -429,13 +433,13 @@ fn next_or_nothing(asked: bool) {
 fn store(
     takeover: &Takeover,
     storage: &mut LocalStorage,
-    settings: Option<Result<Settings, String>>,
+    settings: Option<Result<Settings, Problem>>,
     entries: Settings,
     told: &mut Told,
 ) {
     match settings {
         None => {}
-        Some(Err(why)) => told.problems.push(Problem::new(What::Settings, why)),
+        Some(Err(problem)) => told.problems.push(problem),
         Some(Ok(earlier)) => {
             let values: BTreeMap<String, String> = storage
                 .keys()

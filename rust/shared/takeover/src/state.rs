@@ -14,7 +14,7 @@ use crate::From;
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
 pub struct Progress {
-    /// Nothing is left to do.
+    /// Nothing is left to do at a start.
     pub finished: bool,
     pub settings: bool,
     pub documents: BTreeSet<String>,
@@ -25,6 +25,13 @@ pub struct Progress {
     pub offered: bool,
     /// They do.
     pub wanted: bool,
+}
+
+impl Progress {
+    /// Whether something was not brought, also when the starts no longer try by themselves.
+    pub fn left(&self) -> bool {
+        !self.finished || !self.problems.is_empty()
+    }
 }
 
 #[derive(Default, Serialize, Deserialize)]

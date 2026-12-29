@@ -60,12 +60,12 @@ pub fn read(data: &[u8], blobs: &Blobs) -> Result<Value, ReadError> {
         (major, _) if major > NEWEST.0 => match attempt(NEWEST) {
             Ok(graph) if graph.complete => graph,
             _ => {
-                return Err(ReadError(format!(
+                return Err(ReadError::new(format!(
                     "the value is in version {major} of its format, which is not known"
                 )));
             }
         },
-        (0, _) => return Err(ReadError("the value has no version".to_owned())),
+        (0, _) => return Err(ReadError::new("the value has no version")),
         version => attempt(version)?,
     };
     let mut tree = Tree {
@@ -166,7 +166,7 @@ impl Parser<'_> {
 
     fn value(&mut self, depth: usize) -> Result<Id, ReadError> {
         if depth > DEEPEST {
-            return Err(ReadError("the value is nested too deep".to_owned()));
+            return Err(ReadError::new("the value is nested too deep"));
         }
         let tag = self.reader.u8()?;
         let plain = match tag {
@@ -256,7 +256,7 @@ impl Parser<'_> {
                 return Ok(self.object(Node::Buffer(range)));
             }
             _ => {
-                return Err(ReadError(format!(
+                return Err(ReadError::new(format!(
                     "the value holds something of kind {tag}, which is not known"
                 )));
             }
@@ -300,7 +300,7 @@ impl Parser<'_> {
                     break;
                 }
                 index if index < length => items.push((index, self.value(depth + 1)?)),
-                _ => return Err(ReadError("an item is beyond its array".to_owned())),
+                _ => return Err(ReadError::new("an item is beyond its array")),
             }
         }
         self.replace(id, Node::Array { length, items });
@@ -321,12 +321,16 @@ impl Parser<'_> {
             4 | 5 | 12 => 2,
             6..=8 => 4,
             9..=11 => 8,
-            kind => return Err(ReadError(format!("an array of kind {kind} is not known"))),
+            kind => {
+                return Err(ReadError::new(format!(
+                    "an array of kind {kind} is not known"
+                )));
+            }
         };
         let offset = self.size()?;
         let length = self.size()?;
         if length != AUTO_LENGTH && !length.is_multiple_of(size) {
-            return Err(ReadError("a typed array ends within an item".to_owned()));
+            return Err(ReadError::new("a typed array ends within an item"));
         }
         let buffer = self.value(depth + 1)?;
         Ok(self.object(Node::View {
@@ -342,7 +346,7 @@ impl Parser<'_> {
         self.objects
             .get(number)
             .copied()
-            .ok_or_else(|| ReadError("the value names an object it does not hold".to_owned()))
+            .ok_or_else(|| ReadError::new("the value names an object it does not hold"))
     }
 
     /// A number in as many bytes as one below `count` needs.
@@ -356,7 +360,7 @@ impl Parser<'_> {
 
     fn text(&mut self) -> Result<Text, ReadError> {
         self.text_or_end()?
-            .ok_or_else(|| ReadError("a text is missing".to_owned()))
+            .ok_or_else(|| ReadError::new("a text is missing"))
     }
 
     /// A string, or none where a terminator stands in its place.
@@ -368,7 +372,7 @@ impl Parser<'_> {
                 if number < self.texts.len() {
                     Ok(Some(number))
                 } else {
-                    Err(ReadError(
+                    Err(ReadError::new(
                         "the value names a text it does not hold".to_owned(),
                     ))
                 }
@@ -397,7 +401,7 @@ impl Tree<'_> {
         self.budget = self
             .budget
             .checked_sub(bytes)
-            .ok_or_else(|| ReadError("the value is too large when written out".to_owned()))?;
+            .ok_or_else(|| ReadError::new("the value is too large when written out"))?;
         Ok(())
     }
 
@@ -410,7 +414,7 @@ impl Tree<'_> {
     fn value(&mut self, id: Id, depth: usize) -> Result<Value, ReadError> {
         self.spend(size_of::<Value>())?;
         if depth > DEEPEST {
-            return Err(ReadError("the value is nested too deep".to_owned()));
+            return Err(ReadError::new("the value is nested too deep"));
         }
         let graph = self.graph;
         let node = graph.nodes.get(id).ok_or_else(cut_short)?;
@@ -474,7 +478,7 @@ impl Tree<'_> {
     fn set_open(&mut self, id: Id, open: bool) -> Result<(), ReadError> {
         let state = self.open.get_mut(id).ok_or_else(cut_short)?;
         if open && *state {
-            return Err(ReadError("an object is within itself".to_owned()));
+            return Err(ReadError::new("an object is within itself"));
         }
         *state = open;
         Ok(())
@@ -487,7 +491,7 @@ impl Tree<'_> {
     }
 
     fn blob(&mut self, url: Text, size: Option<u64>) -> Result<Value, ReadError> {
-        let missing = || ReadError("the file of a binary value is not known".to_owned());
+        let missing = || ReadError::new("the file of a binary value is not known");
         let url = self.graph.texts.get(url).ok_or_else(missing)?;
         let name = self.blobs.names.get(url).ok_or_else(missing)?;
         // `<number>.blob`, beside the database. Nothing else, so that it cannot lead elsewhere.
@@ -495,7 +499,7 @@ impl Tree<'_> {
             .strip_suffix(".blob")
             .is_some_and(|number| number.bytes().all(|byte| byte.is_ascii_digit()))
         {
-            return Err(ReadError(format!("{name} is not the name of a blob")));
+            return Err(ReadError::new(format!("{name} is not the name of a blob")));
         }
         let path = self.blobs.folder.join(name);
         let length = fs::metadata(&path)
@@ -503,7 +507,7 @@ impl Tree<'_> {
             .len();
         match size {
             // Cut short, or not the blob that was stored: a document must not pass for whole.
-            Some(size) if size != length => Err(ReadError(format!(
+            Some(size) if size != length => Err(ReadError::new(format!(
                 "{} has {length} bytes instead of {size}",
                 path.display()
             ))),
@@ -515,7 +519,7 @@ impl Tree<'_> {
 impl Graph {
     /// The bytes of the input a typed array shows.
     fn view(&self, buffer: Id, offset: u64, length: u64) -> Result<Range<usize>, ReadError> {
-        let outside = || ReadError("a typed array is outside its buffer".to_owned());
+        let outside = || ReadError::new("a typed array is outside its buffer");
         let Some(Node::Buffer(range)) = self.nodes.get(buffer) else {
             return Err(outside());
         };
@@ -639,7 +643,7 @@ mod tests {
             data.extend(ENDS);
         }
         let error = read_parts(17, &[&data]).unwrap_err();
-        assert!(error.0.contains("too large"), "{error}");
+        assert!(error.why.contains("too large"), "{error}");
     }
 
     #[test]

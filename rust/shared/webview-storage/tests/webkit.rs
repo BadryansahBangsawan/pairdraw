@@ -10,7 +10,7 @@ use std::time::{Duration, Instant};
 
 use rusqlite::Connection;
 use tempfile::TempDir;
-use webview_storage::{Bytes, Engine, ReadError, Record, Value, local_storage, records};
+use webview_storage::{Bytes, Cause, Engine, ReadError, Record, Value, local_storage, records};
 
 const ORIGIN: &str = "tauri://localhost";
 const PROFILES: [&str; 3] = ["older-killed", "older-closed", "newer-killed"];
@@ -698,4 +698,47 @@ fn a_profile_of_the_released_app() {
             assert_eq!(meta.unwrap().get(size), Some(&expected), "{id}");
         }
     }
+}
+
+#[cfg(target_os = "linux")]
+const SMALL: &str = "PAIRDRAW_STORAGE_TEST_SMALL";
+
+/// The process of `no_room_for_the_copy_is_said_as_that`. By itself it does nothing.
+#[cfg(target_os = "linux")]
+#[test]
+fn the_process_with_a_small_temporary_folder() {
+    if let Some(root) = std::env::var_os(SMALL).map(PathBuf::from) {
+        let error = records(Engine::WebKit, &root, ORIGIN, "pairdraw-cloud-local", "fig");
+        let error = error.expect_err("no room");
+        assert_eq!(error.cause, Cause::Space, "{error}");
+    }
+}
+
+/// With a real file system of 8 kB. `cargo test -- --ignored` as root runs it.
+#[cfg(target_os = "linux")]
+#[ignore = "mounts a small file system, which needs root"]
+#[test]
+fn no_room_for_the_copy_is_said_as_that() {
+    let profile = profile("older-closed");
+    let small = tempfile::tempdir().unwrap();
+    let mount = std::process::Command::new("mount")
+        .args(["-t", "tmpfs", "-o", "size=8k", "tmpfs"])
+        .arg(small.path())
+        .status();
+    assert!(mount.unwrap().success());
+    let read = std::process::Command::new(std::env::current_exe().unwrap())
+        .args(["--exact", "the_process_with_a_small_temporary_folder"])
+        .env(SMALL, profile.path())
+        .env("TMPDIR", small.path())
+        .output();
+    let unmount = std::process::Command::new("umount")
+        .arg(small.path())
+        .status();
+    assert!(unmount.unwrap().success());
+    let read = read.unwrap();
+    assert!(
+        read.status.success(),
+        "{}",
+        String::from_utf8_lossy(&read.stdout)
+    );
 }

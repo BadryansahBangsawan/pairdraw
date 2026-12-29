@@ -30,15 +30,24 @@ impl Snapshot {
     /// Copies the database at `path`. Should its app write it back to the file meanwhile, the copy
     /// could mix two states, and is made again.
     pub fn take(path: &Path) -> Result<Self, ReadError> {
+        Self::take_while(path, || {})
+    }
+
+    /// `copied` runs after each copy, for a test to change the database meanwhile.
+    fn take_while(path: &Path, mut copied: impl FnMut()) -> Result<Self, ReadError> {
         for _ in 0..ATTEMPTS {
             let before = State::of(path)?;
             let snapshot = Self::copy(path)?;
+            copied();
             if State::of(path)? == before {
                 return Ok(snapshot);
             }
             thread::sleep(PAUSE);
         }
-        Err(ReadError(format!("{} is being written to", path.display())))
+        Err(ReadError::busy(format!(
+            "{} is being written to",
+            path.display()
+        )))
     }
 
     pub fn path(&self) -> PathBuf {
@@ -50,7 +59,7 @@ impl Snapshot {
         let folder = tempfile::Builder::new()
             .prefix("pairdraw-")
             .tempdir()
-            .map_err(|error| ReadError(format!("no temporary folder: {error}")))?;
+            .map_err(|error| ReadError::io(format!("no temporary folder: {error}"), &error))?;
         let snapshot = Self { folder };
         copy_file(path, &snapshot.path())?;
         // The log last: it only grows until its header changes, so what the copied file lacks is in it.
@@ -111,11 +120,36 @@ fn copy_file(from: &Path, to: &Path) -> Result<(), ReadError> {
     File::create_new(to)
         .and_then(|mut target| io::copy(&mut source, &mut target))
         .map(|_| ())
-        .map_err(|error| ReadError(format!("could not copy {}: {error}", from.display())))
+        .map_err(|error| {
+            ReadError::io(
+                format!("could not copy {}: {error}", from.display()),
+                &error,
+            )
+        })
 }
 
 fn beside(path: &Path, suffix: &str) -> PathBuf {
     let mut name = path.as_os_str().to_owned();
     name.push(suffix);
     name.into()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::Cause;
+
+    #[test]
+    fn a_database_that_keeps_changing_is_busy_and_not_damaged() {
+        let folder = tempfile::tempdir().unwrap();
+        let path = folder.path().join("changing");
+        let mut length = 1;
+        fs::write(&path, vec![0; length]).unwrap();
+        let taken = Snapshot::take_while(&path, || {
+            length += 1;
+            fs::write(&path, vec![0; length]).unwrap();
+        });
+        assert_eq!(taken.err().map(|error| error.cause), Some(Cause::Busy));
+        assert!(Snapshot::take(&path).is_ok());
+    }
 }

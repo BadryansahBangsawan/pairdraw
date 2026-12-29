@@ -142,7 +142,7 @@ fn blob(external: &External, folder: &Path) -> Result<Bytes, ReadError> {
 /// The blob `number`, which must be `length` bytes long, in a file of its own.
 pub fn blob_file(path: PathBuf, number: u64, length: u64) -> Result<Bytes, ReadError> {
     let found = fs::metadata(&path)
-        .map_err(|cause| ReadError(format!("the blob {number} cannot be read: {cause}")))?
+        .map_err(|cause| ReadError::new(format!("the blob {number} cannot be read: {cause}")))?
         .len();
     if found == length {
         Ok(Bytes::File { path, length })

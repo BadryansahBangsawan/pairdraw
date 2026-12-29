@@ -17,14 +17,14 @@ pub struct Beta {
 }
 
 impl Earlier for Beta {
-    fn settings(&self) -> Result<Settings, String> {
+    fn settings(&self) -> Result<Settings, Problem> {
         let bytes = match fs::read(self.folder.join("local-storage.json")) {
             Ok(bytes) => bytes,
             Err(error) if error.kind() == ErrorKind::NotFound => return Ok(Settings::new()),
-            Err(error) => return Err(error.to_string()),
+            Err(error) => return Err(Problem::io(What::Settings, &error)),
         };
         let values: Map<String, Value> =
-            serde_json::from_slice(&bytes).map_err(|error| error.to_string())?;
+            serde_json::from_slice(&bytes).map_err(|error| Problem::new(What::Settings, error))?;
         Ok(values
             .into_iter()
             .filter_map(|(key, value)| match value {

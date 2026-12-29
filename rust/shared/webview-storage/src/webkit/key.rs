@@ -9,13 +9,13 @@ const DEEPEST: usize = 32;
 pub fn read(data: &[u8]) -> Result<Value, ReadError> {
     let mut reader = Reader::new(data);
     if reader.u8()? != 0 {
-        return Err(ReadError("the key is in a form not known".to_owned()));
+        return Err(ReadError::new("the key is in a form not known"));
     }
     let key = part(&mut reader, 0)?;
     if reader.is_empty() {
         Ok(key)
     } else {
-        Err(ReadError("the key has bytes left over".to_owned()))
+        Err(ReadError::new("the key has bytes left over"))
     }
 }
 
@@ -39,6 +39,6 @@ fn part(reader: &mut Reader, depth: usize) -> Result<Value, ReadError> {
             }
             Ok(Value::Array(parts))
         }
-        kind => Err(ReadError(format!("the key has a part of kind {kind}"))),
+        kind => Err(ReadError::new(format!("the key has a part of kind {kind}"))),
     }
 }

@@ -5,15 +5,22 @@ mod snapshot;
 use std::path::Path;
 
 use rusqlite::config::DbConfig;
-use rusqlite::{Connection, OpenFlags, OptionalExtension, Params, Row, Statement};
+use rusqlite::{Connection, ErrorCode, OpenFlags, OptionalExtension, Params, Row, Statement};
 
-use crate::ReadError;
+use crate::{Cause, ReadError};
 use snapshot::Snapshot;
 pub use snapshot::last_change;
 
 impl From<rusqlite::Error> for ReadError {
     fn from(error: rusqlite::Error) -> Self {
-        ReadError(format!("the database could not be read: {error}"))
+        let why = format!("the database could not be read: {error}");
+        let cause = match error.sqlite_error_code() {
+            // SQLite writes to the copy when it recovers a log.
+            Some(ErrorCode::DiskFull) => Cause::Space,
+            Some(ErrorCode::DatabaseBusy | ErrorCode::DatabaseLocked) => Cause::Busy,
+            _ => Cause::Data,
+        };
+        ReadError { why, cause }
     }
 }
 
@@ -96,7 +103,7 @@ impl Database {
 }
 
 fn damaged() -> ReadError {
-    ReadError("the database is damaged".to_owned())
+    ReadError::new("the database is damaged")
 }
 
 /// Every row until `each` says no more, and what went wrong.
@@ -119,5 +126,5 @@ fn rows(
 
 /// What the system said about a file.
 pub fn failed(path: &Path, error: &std::io::Error) -> ReadError {
-    ReadError(format!("could not read {}: {error}", path.display()))
+    ReadError::io(format!("could not read {}: {error}", path.display()), error)
 }

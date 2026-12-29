@@ -421,7 +421,7 @@ mod tests {
     use crate::{Bytes, ReadError, Value};
 
     fn parse(data: &[u8]) -> Result<Value, ReadError> {
-        read(data, &|_| Err(ReadError(String::new())))
+        read(data, &|_| Err(ReadError::new(String::new())))
     }
 
     #[test]
@@ -470,6 +470,6 @@ mod tests {
 
     #[test]
     fn a_newer_format_is_named() {
-        assert!(parse(b"\xff\x110").unwrap_err().0.contains("V8 17"));
+        assert!(parse(b"\xff\x110").unwrap_err().why.contains("V8 17"));
     }
 }

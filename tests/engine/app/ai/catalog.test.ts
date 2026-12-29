@@ -6,6 +6,7 @@ import {
   resolveModelPricing,
   resolveModelsDevModel
 } from '@/app/ai/models/catalog'
+import { removeCachePrefix } from '@/app/cache'
 
 import { fetchStub } from '#tests/helpers/fetch'
 
@@ -13,7 +14,11 @@ function catalogResponse(body: unknown): typeof fetch {
   return fetchStub(async () => new Response(JSON.stringify(body), { status: 200 }))
 }
 
-afterEach(() => resetModelsDevCatalogForTests())
+// A fetched catalog is cached on disk for a day, so it would answer for the tests run after these.
+afterEach(async () => {
+  resetModelsDevCatalogForTests()
+  await removeCachePrefix('models-dev')
+})
 
 describe('models.dev catalog', () => {
   test('resolves provider model capabilities and output limits', async () => {

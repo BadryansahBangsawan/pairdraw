@@ -1,0 +1,3 @@
+- The desktop app is a native program on macOS, Windows, and Linux instead of a web page in a window. Pairdraw 0.22.5 updates itself to it.
+- The first start brings your settings, recent files, drafts, recovery copies, and component libraries over from 0.22.5. A cloud design that still waited for its upload becomes a draft. The earlier data is only read, and what could not come along is named and tried again.
+- Data of the beta is offered for import on the first start, and later with "Import from an earlier Pairdraw" in the command search.

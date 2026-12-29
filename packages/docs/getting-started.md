@@ -8,6 +8,8 @@ The macOS build is not signed or notarized yet, so macOS blocks its first launch
 
 The **About** item, in the application menu on macOS, shows the installed version. **Check for Updates…**, in the same menu and in **Help** on Windows and Linux, installs a newer release.
 
+After an update from 0.22.5, the first start brings your settings, recent files, drafts, recovery copies, and component libraries over. AI chats, skills, and open tabs stay behind, and so do keys kept outside the system's keychain. The earlier data is only read, never changed.
+
 ## System Requirements
 
 | Platform | Requirement               |

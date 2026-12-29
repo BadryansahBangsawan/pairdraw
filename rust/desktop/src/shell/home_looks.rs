@@ -294,8 +294,11 @@ fn look_at(
         let Some(pixels) = drawn.ok().flatten().and_then(|png| decode(&png)) else {
             break;
         };
+        // A frame without a fill and with nothing in it would be a gap on Home: it stands there as an empty sheet.
+        let seen = pixels.as_slice().iter().any(|pixel| pixel.a != 0);
+        let picture = if seen { pixels } else { Pixels::new(0, 0) };
         read.frames
-            .push((bounds[2] as f32, bounds[3] as f32, pixels));
+            .push((bounds[2] as f32, bounds[3] as f32, picture));
     }
     // A text is measured as its file is read. When drawing brought its fonts in, only a second reading knows how
     // wide it is.
@@ -394,6 +397,15 @@ mod tests {
         {"type":"frame","id":"a","name":"Home","x":0,"y":0,"width":250,"height":520,"fill":"#F6EFE2","layout":"none","children":[]},
         {"type":"rectangle","id":"r","name":"Loose","x":900,"y":0,"width":10,"height":10,"fill":"#ff0000"}
     ]}"##;
+
+    #[test]
+    fn a_frame_with_nothing_to_see_has_no_picture() {
+        let clear = r#"{"version":"2.8","children":[
+            {"type":"frame","id":"a","name":"Clear","x":0,"y":0,"width":250,"height":520,"layout":"none","children":[]}]}"#;
+        let look = |text: &str| look_at(|| Document::open_pen("Clear", text), SMALL).expect("read");
+        assert_eq!(look(clear).frames[0].2.width(), 0);
+        assert!(look(KOPI).frames[0].2.width() > 0);
+    }
 
     #[test]
     fn only_the_latest_look_of_a_file_is_kept() {

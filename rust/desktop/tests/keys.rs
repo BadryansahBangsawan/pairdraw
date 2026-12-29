@@ -21,6 +21,9 @@ use slint::platform::{Key, PointerEventButton, WindowEvent};
 use slint::winit_030::winit::keyboard::{KeyCode, PhysicalKey};
 use slint::{ComponentHandle as _, LogicalPosition, SharedString};
 
+#[path = "keys/catalogue.rs"]
+mod catalogue;
+
 const TWO_LAYERS: &str = r##"{"version":"2.8","children":[
     {"type":"rectangle","id":"r1","name":"One","x":0,"y":0,"width":100,"height":80,"fill":"#ff0000"},
     {"type":"rectangle","id":"r2","name":"Two","x":200,"y":0,"width":100,"height":80,"fill":"#00ff00"}
@@ -81,6 +84,8 @@ fn option_types(letter: char, shift: bool) -> Option<&'static str> {
     Some(match (letter, shift) {
         ('a', false) => "å",
         ('a', true) => "Å",
+        ('1', false) => "¡",
+        ('2', false) => "™",
         ('d', false) => "∂",
         ('e', false) | ('i', false) | ('n', false) | ('u', false) => return None,
         ('e', true) => "´",
@@ -136,11 +141,6 @@ fn physical(key: char) -> PhysicalKey {
 /// A key press as the window system tells it: the modifiers, then the key with what it types
 /// (`text` of `None` for a dead key), through the same filter as the app's window.
 fn strike(text: Option<SharedString>, physical: PhysicalKey, held: Held) {
-    let shell = headless_shell().expect("shell");
-    // Slint names ⌘ Control and ⌃ Meta on macOS.
-    let modifiers: Vec<SharedString> = [
-        (held.command, Key::Control),
-        (held.control, Key::Meta),
     strike_with(text, None, physical, held);
 }
 
@@ -151,6 +151,11 @@ fn strike_with(
     physical: PhysicalKey,
     held: Held,
 ) {
+    let shell = headless_shell().expect("shell");
+    // Slint names ⌘ Control and ⌃ Meta on macOS.
+    let modifiers: Vec<SharedString> = [
+        (held.command, Key::Control),
+        (held.control, Key::Meta),
         (held.option, Key::Alt),
         (held.shift, Key::Shift),
     ]
@@ -170,12 +175,12 @@ fn strike_with(
     for pressed in [true, false] {
         let key = KeyInput {
             types: types.clone(),
+            alone: alone.clone(),
             physical,
             pressed,
             repeat: false,
         };
         if before_key(&window, &shell, &key) {
-            alone: alone.clone(),
             continue;
         }
         let Some(text) = text.clone() else { continue };
@@ -1701,6 +1706,58 @@ fn main() {
         ("shift_a_switches_auto_layout", shift_a_switches_auto_layout),
         ("the_sheet_searches", the_sheet_searches),
         ("every_key_of_the_sheet_works", every_key_of_the_sheet_works),
+        (
+            "every_command_has_a_working_key",
+            catalogue::every_command_has_a_working_key,
+        ),
+        (
+            "keys_work_when_nothing_has_the_focus",
+            catalogue::keys_work_when_nothing_has_the_focus,
+        ),
+        (
+            "keys_work_after_a_click_on_a_button",
+            catalogue::keys_work_after_a_click_on_a_button,
+        ),
+        (
+            "typing_leaves_the_apps_own_keys",
+            catalogue::typing_leaves_the_apps_own_keys,
+        ),
+        (
+            "key_names_are_those_of_the_system",
+            catalogue::key_names_are_those_of_the_system,
+        ),
+        (
+            "distribute_vertically_shows_no_key_that_is_not_its_own",
+            catalogue::distribute_vertically_shows_no_key_that_is_not_its_own,
+        ),
+        (
+            "settings_opens_from_everywhere",
+            catalogue::settings_opens_from_everywhere,
+        ),
+        (
+            "a_dialog_keeps_the_canvas_keys",
+            catalogue::a_dialog_keeps_the_canvas_keys,
+        ),
+        (
+            "home_has_the_keys_of_the_files",
+            catalogue::home_has_the_keys_of_the_files,
+        ),
+        (
+            "a_second_window_has_its_keys",
+            catalogue::a_second_window_has_its_keys,
+        ),
+        (
+            "keys_work_on_other_layouts",
+            catalogue::keys_work_on_other_layouts,
+        ),
+        (
+            "caps_lock_changes_no_key",
+            catalogue::caps_lock_changes_no_key,
+        ),
+        (
+            "option_keeps_the_key_on_macos",
+            catalogue::option_keeps_the_key_on_macos,
+        ),
     ];
     let wanted = std::env::args().skip(1).find(|arg| !arg.starts_with('-'));
     let mut failed = 0;

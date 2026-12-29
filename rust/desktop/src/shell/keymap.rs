@@ -7,7 +7,7 @@ use std::rc::Rc;
 use slint::{ComponentHandle as _, Model as _, ModelRc, SharedString, VecModel};
 use ui_commands::{
     KeyCombo, KeyEvent, KeyMap, KeyPlace, KeyRefusal, MenuLabels as _, ShortcutPlatform,
-    ShortcutSheetEntry, key_commands, normalize_shortcut_token, shown_shortcut,
+    ShortcutSheetEntry, gives_up_its_key, key_commands, normalize_shortcut_token, shown_shortcut,
 };
 
 use super::alert::{Question, QuestionKind};
@@ -50,6 +50,9 @@ pub(super) fn read(storage: &LocalStorage) {
 pub(super) fn label(id: &str, default: Option<String>) -> Option<String> {
     let map = current();
     if !map.changed(id) {
+        if gives_up_its_key(id, key_platform()) {
+            return None;
+        }
         return default.map(|keys| in_system_words(&keys, shortcut_platform()));
     }
     map.keys(id).first().map(printed)
@@ -101,7 +104,7 @@ pub(super) fn in_system_words(keys: &str, platform: ShortcutPlatform) -> String 
         return keys.to_owned();
     }
     if token.is_empty() {
-        return normalize_shortcut_token(keys);
+        return normalize_shortcut_token(keys).replace('⌦', "Delete");
     }
     token.push_str(rest);
     shown_shortcut(Some(&token), platform).unwrap_or_default()
@@ -922,6 +925,13 @@ impl Shell {
         let ui = window.global::<ShortcutUi>();
         ui.set_filter(self.keymap.filter.label().into());
         ui.set_any_changed(!current().is_default());
+        let removes = native("backspaceRemoves");
+        ui.set_backspace_removes(if cfg!(target_os = "macos") {
+            removes.into()
+        } else {
+            // Japanese and Chinese write no space after the sign.
+            removes.replace('⌫', "Backspace").into()
+        });
         self.refresh_key_board(&ui);
         let groups = self.shown_key_groups();
         let mut shown = self.keymap.shown.borrow_mut();
@@ -1311,6 +1321,8 @@ mod tests {
             ("⇧'", "Shift+'"),
             ("V", "V"),
             ("⌫", "Backspace"),
+            ("⌦", "Delete"),
+            ("⌥⌦", "Alt+Delete"),
             ("Ctrl+Alt+Enter", "Ctrl+Alt+Enter"),
         ] {
             assert_eq!(in_system_words(mac, ShortcutPlatform::Linux), linux);

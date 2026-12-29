@@ -198,6 +198,9 @@ const CONTENT: &[(&str, &[&str])] = &[
     ("recovery", &["Design tokens", "Landing page"]),
     // The names of the actions are the agent's, in English.
     ("set-actions", &["Export"]),
+    // The key, as it is printed on keyboards, like Backspace and Shift.
+    #[cfg(not(target_os = "macos"))]
+    ("sh-shortcuts", &["Delete"]),
     ("u13-", &["Regular", "Title"]),
     (
         "u14-",

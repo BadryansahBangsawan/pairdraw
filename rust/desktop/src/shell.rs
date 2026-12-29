@@ -10,8 +10,8 @@ use std::rc::{Rc, Weak};
 use slint::{ComponentHandle as _, Model as _, ModelRc, SharedString, VecModel};
 use ui_commands::{
     FiredShortcut, KeyCombo, KeyEvent, KeyPlatform, MenuBuild, MenuGroupView, MenuInputState,
-    MenuLabels, ShortcutAction, ShortcutPlatform, ShortcutState, app_menu_schema, menu_checked,
-    menu_disabled, platform_shortcut, profile_facts, resolve_shortcuts_with,
+    MenuLabels, ShortcutAction, ShortcutPlatform, ShortcutState, app_menu_schema, gives_up_its_key,
+    menu_checked, menu_disabled, platform_shortcut, profile_facts, resolve_shortcuts_with,
 };
 use ui_theme::accent::{AccentPreference, AccentTheme, DEFAULT_ACCENT, resolve_accent_palette};
 use ui_theme::messages::{MessageValue, message};
@@ -681,7 +681,8 @@ pub fn key_event(
         meta_key,
         ctrl_key,
         alt_key: alt,
-        shift_key: shift,
+        // The keypad and other layouts have a + without Shift; the shortcuts write it ⇧=.
+        shift_key: shift || text == "+",
         repeat,
     }
 }
@@ -887,10 +888,18 @@ fn palette_entries(
     out
 }
 
-/// Takes the entries of [`crate::menu::REMOVED`] out of a built menu, at every depth.
+/// Takes the entries of [`crate::menu::REMOVED`] out of a built menu, at every depth, and the key of an item that
+/// another command keeps.
 fn leave_out_removed(items: &mut Vec<ui_commands::MenuEntryView>) {
     items.retain(|item| !item.menu_id.as_deref().is_some_and(crate::menu::is_removed));
     for item in items {
+        if item
+            .menu_id
+            .as_deref()
+            .is_some_and(|id| gives_up_its_key(id, key_platform()))
+        {
+            item.shortcut = None;
+        }
         if let Some(sub) = &mut item.sub {
             leave_out_removed(sub);
         }
@@ -1874,10 +1883,14 @@ impl Shell {
                 "copy-properties",
                 "paste-properties",
             ];
+            // ⌘Return in a text is the text's (`shouldIgnoreShortcut`).
+            let writes = self
+                .app()
+                .is_some_and(|app| app.borrow().input.text.is_some());
             let asked = clipboard
                 .into_iter()
                 .filter(|_| !playing)
-                .chain(["toggle-preview"])
+                .chain((!writes).then_some("toggle-preview"))
                 .find(|id| self.asks_for(id, event));
             if let Some(id) = asked {
                 return self.dispatch(id);
@@ -1900,7 +1913,16 @@ impl Shell {
             return self.escape_or_deselect();
         }
         let keymap = keymap::current();
-        let resolution = resolve_shortcuts_with(event, &keymap, &self.shortcut_state());
+        let mut resolution = resolve_shortcuts_with(event, &keymap, &self.shortcut_state());
+        if !self.workspace.borrow().registry.shows_document() {
+            // Home: no tool, and only the commands that need no document.
+            resolution.fired.retain(|fired| match fired {
+                FiredShortcut::Tool { .. } => false,
+                FiredShortcut::Shortcut { def, .. } => {
+                    shortcut_command(&def.action).is_some_and(|id| self.can_run(id))
+                }
+            });
+        }
         let mut consumed = resolution.prevented;
         // Spring-loaded Z (`bindZoomToolKey`): hear Z before `resolve_shortcuts` sets ZOOM so it
         // records the tool Z replaces.

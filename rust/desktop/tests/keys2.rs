@@ -147,6 +147,7 @@ fn strike(text: Option<SharedString>, physical: PhysicalKey, held: Held) {
     for pressed in [true, false] {
         let key = KeyInput {
             types: types.clone(),
+            alone: None,
             physical,
             pressed,
             repeat: false,

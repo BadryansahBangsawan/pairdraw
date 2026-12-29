@@ -21,7 +21,9 @@ mod tokens;
 mod zoom;
 
 pub use commands::{CommandMetadata, Keybinding, all_command_metadata, editor_command_metadata};
-pub use keymap::{KeyCombo, KeyCommand, KeyMap, KeyPlace, KeyRefusal, key_commands};
+pub use keymap::{
+    KeyCombo, KeyCommand, KeyMap, KeyPlace, KeyRefusal, gives_up_its_key, key_commands,
+};
 pub use menu_state::{
     MenuBuild, MenuEntryView, MenuFeature, MenuGroupView, MenuInputState, MenuLabels, MenuRole,
     PageRef, build_top_menus, menu_checked, menu_disabled, menu_entry_visible,

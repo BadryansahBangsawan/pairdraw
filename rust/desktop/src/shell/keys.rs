@@ -62,6 +62,8 @@ impl Held {
 pub struct KeyInput {
     /// `None` for a dead key, which types nothing yet (⌥U on macOS).
     pub types: Option<String>,
+    /// What the layout gives the key without a modifier, where the system says it.
+    pub alone: Option<String>,
     pub physical: PhysicalKey,
     pub pressed: bool,
     pub repeat: bool,
@@ -69,12 +71,21 @@ pub struct KeyInput {
 
 impl KeyInput {
     pub fn from_winit(event: &winit::event::KeyEvent) -> Self {
+        use winit::keyboard::{Key, NativeKeyCode};
+        use winit::platform::modifier_supplement::KeyEventExtModifierSupplement as _;
+        let character = |key: &Key| match key {
+            Key::Character(text) => Some(text.to_string()),
+            _ => None,
+        };
         Self {
-            types: match &event.logical_key {
-                winit::keyboard::Key::Character(text) => Some(text.to_string()),
-                _ => None,
+            types: character(&event.logical_key),
+            alone: character(&event.key_without_modifiers()),
+            // An arrow or Escape that a layout puts on a letter is not that letter.
+            physical: if matches!(event.logical_key, Key::Named(_)) {
+                PhysicalKey::Unidentified(NativeKeyCode::Unidentified)
+            } else {
+                event.physical_key
             },
-            physical: event.physical_key,
             pressed: event.state == winit::event::ElementState::Pressed,
             repeat: event.repeat,
         }
@@ -146,6 +157,52 @@ fn mark_character(key: PhysicalKey) -> Option<char> {
         KeyCode::Backquote => '`',
         _ => return None,
     })
+}
+
+/// The character `key` has with Shift on the US layout.
+fn with_shift(key: char) -> char {
+    const PLAIN: &str = "1234567890-=[]\\;',./`";
+    const SHIFT: &str = "!@#$%^&*()_+{}|:\"<>?~";
+    PLAIN
+        .chars()
+        .position(|plain| plain == key)
+        .and_then(|at| SHIFT.chars().nth(at))
+        .unwrap_or_else(|| key.to_ascii_uppercase())
+}
+
+/// The character the shortcuts and the menu know `key` by, where that is not the one it types: Option makes an å
+/// of A and a ¡ of 1 on macOS, and other layouts have a ü where the US layout, which the shortcuts are written
+/// in, has [. A letter goes by what is printed on the key, a digit and a mark by its place (`event.code`), except
+/// a sign people press for what it says, such as the - of a German keyboard.
+pub fn own_character(key: &KeyInput, held: Held) -> Option<char> {
+    let one = |text: &Option<String>| {
+        let mut chars = text.as_deref()?.chars();
+        chars.next().filter(|_| chars.next().is_none())
+    };
+    let types = one(&key.types);
+    if types.is_some_and(|ch| ch.is_ascii_alphabetic()) {
+        return None;
+    }
+    let command = held.command || held.control;
+    // Zoom in is ⌘= in the menu, and ⌘+ to everyone.
+    let zooms = |ch: char| ch == '+' && command && !held.option;
+    if types.is_some_and(zooms) {
+        return Some('=');
+    }
+    let shown = |ch: char| if held.shift { with_shift(ch) } else { ch };
+    if let Some(letter) = one(&key.alone).filter(char::is_ascii_alphabetic) {
+        return Some(shown(letter.to_ascii_lowercase()));
+    }
+    let place = key_character(key.physical).or_else(|| mark_character(key.physical))?;
+    let own = Some(shown(place)).filter(|own| !zooms(*own)).unwrap_or('=');
+    let keeps = types.is_some_and(|ch| match ch {
+        '?' | '[' | ']' | '\\' => true,
+        '-' => !held.shift && (command || !held.option && !place.is_ascii_digit()),
+        _ if place.is_ascii_alphabetic() => ch.is_ascii() && !held.option,
+        '=' | ',' | '/' | '\'' | '0'..='9' => command && !held.shift,
+        _ => false,
+    });
+    (!keeps && types != Some(own)).then_some(own)
 }
 
 /// A key on its way to `window`; `true` when it is dealt with and must not go on. The window's
@@ -261,27 +318,26 @@ pub fn before_key(window: &MainWindow, shell: &RefCell<Shell>, key: &KeyInput) -
         }
         return true;
     }
-    // Option types another character on macOS (⌥A is å), and some keys only a dead accent, which
-    // never becomes a key event. The shortcuts match the key itself (`shortcutEvent` reads
-    // `event.code`), so it goes on as the character it types alone; a field keeps the character.
-    let own = key_character(key.physical).or_else(|| {
-        let asked = listening || !keymap.is_default();
-        mark_character(key.physical).filter(|_| asked)
-    });
-    if cfg!(target_os = "macos")
-        && option
-        && (command || control || !typing || listening)
-        && let Some(own) = own
-    {
-        let own = if shift { own.to_ascii_uppercase() } else { own };
+    // The shortcuts match the key itself (`shortcutEvent` reads `event.code`), so it goes on as the character it is
+    // known by. A field keeps what is typed, and Ctrl+Alt is AltGr there except on macOS.
+    let mac = cfg!(target_os = "macos");
+    let shortcut = if typing {
+        (command || control) && (mac || !option) || option && listening
+    } else {
+        true
+    };
+    if shortcut && let Some(own) = own_character(key, held) {
         let text = SharedString::from(own.to_string().as_str());
-        window.window().dispatch_event(if !key.pressed {
-            WindowEvent::KeyReleased { text }
-        } else if key.repeat {
-            WindowEvent::KeyPressRepeated { text }
-        } else {
-            WindowEvent::KeyPressed { text }
-        });
+        send_event(
+            window,
+            if !key.pressed {
+                WindowEvent::KeyReleased { text }
+            } else if key.repeat {
+                WindowEvent::KeyPressRepeated { text }
+            } else {
+                WindowEvent::KeyPressed { text }
+            },
+        );
         return true;
     }
     false

@@ -491,6 +491,8 @@ export component HomeDock inherits Dock {
 
 /// What several picked files can do together, in the place of the dock.
 export component SelectionDock inherits Dock {
+    /// The actions show their signs alone.
+    in property <bool> narrow;
     size: 74px;
     spacing: 6px;
     label: HomeUi.selection-label;
@@ -515,17 +517,18 @@ export component SelectionDock inherits Dock {
         alignment: center;
         if action.shown: Press {
             label: action.text;
-            width: words.preferred-width;
+            tip: root.narrow ? action.text : "";
+            width: root.narrow ? 46px : words.preferred-width;
             height: 46px;
             border-radius: self.height / 2;
             background: self.hovered ? Theme.dock-2 : transparent;
             clicked => { HomeUi.selection-action(action.id); }
             words := HorizontalLayout {
-                padding-left: 16px;
-                padding-right: 18px;
+                padding-left: root.narrow ? 14px : 16px;
+                padding-right: root.narrow ? 14px : 18px;
                 spacing: 9px;
                 VerticalLayout { alignment: center; Glyph { size: 18px; source: action.icon; ink: Theme.on-dock; } }
-                StrongText { text: action.text; font-size: Type.row; color: Theme.on-dock; }
+                if !root.narrow: StrongText { text: action.text; font-size: Type.row; color: Theme.on-dock; }
             }
         }
     }

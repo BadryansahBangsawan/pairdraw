@@ -65,6 +65,8 @@ export global ShortcutUi {
     in-out property <string> query;
     in property <string> filter;
     in property <bool> any-changed;
+    /// What Backspace does while a command waits for new keys, with the key as the system names it.
+    in property <string> backspace-removes;
     /// The row that gets the focus when its keys show again, once.
     in-out property <string> return-to;
     callback query-edited(string);
@@ -218,7 +220,7 @@ component KeysButton inherits Pressable {
         spacing: 10px;
         if !root.entry.recording: Caps { entry: root.entry; raised: root.hovered; }
         if root.entry.recording && !root.entry.refused: Label {
-            text: root.entry.spoken != "" ? Lang.t("native", "escCancels", "Esc cancels") + ", " + Lang.t("native", "backspaceRemoves", "⌫ removes") : Lang.t("native", "escCancels", "Esc cancels");
+            text: root.entry.spoken != "" ? Lang.t("native", "escCancels", "Esc cancels") + ", " + ShortcutUi.backspace-removes : Lang.t("native", "escCancels", "Esc cancels");
             font-size: Type.small;
             color: Theme.ink-2;
         }

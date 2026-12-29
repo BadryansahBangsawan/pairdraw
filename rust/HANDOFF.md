@@ -194,6 +194,9 @@ with the fixes:
     a text field has the focus or something covers the canvas (`src/menu.rs`; `typing`,
     `history-held`, `keys-held` in `ui/app.slint`). The shortcut sheet is built by
     `Shell::shortcut_sections` and `tests/keys.rs` presses every row.
+  - A key reaches the shortcuts as the character `keys::own_character` gives it, not as what the layout or Option
+    types. `tests/keys/catalogue.rs` presses the default keys of every command; one without a key goes into its
+    `WITHOUT_A_KEY`.
   - A new command gets its default key in `ui-commands/src/keymap.rs` and nowhere else; a menu entry
     this app leaves out goes into `menu::REMOVED`.
   - A flow step only one app can play goes under `web:` or `native:` (`parity/flows/SCHEMA.md`); the

@@ -503,8 +503,14 @@ pub fn app_enabled(app: Option<&App>, id: &str) -> Option<bool> {
 
 /// `can_run` rules for the shell-level and view ids this module adds.
 pub fn shell_enabled(shell: &Shell, id: &str) -> Option<bool> {
-    let has_app = shell.app().is_some();
+    // The tab of Home has an empty document too, which no key or menu item is for.
+    let has_app = shell.app().is_some() && shell.workspace.borrow().registry.shows_document();
+    // The editor's own commands (`selection.group`, `view.zoomFit`).
+    if !has_app && id.contains('.') {
+        return Some(false);
+    }
     let enabled = match id {
+        "zoom-in" | "zoom-out" if !has_app => false,
         "new-window" => super::windows::available(),
         "view-split-right" | "view-split-down" => shell.app().is_some_and(|a| {
             a.borrow().visible_pane_count() < crate::panes::MAX_VISIBLE_CANVAS_PANES

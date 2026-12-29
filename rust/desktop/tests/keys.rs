@@ -12,9 +12,9 @@ use i_slint_backend_testing::{AccessibleRole, ElementHandle};
 use pairdraw_desktop::shell::FilePicker;
 use pairdraw_desktop::shell::keys::{Held, KeyInput, before_key, send_event};
 use pairdraw_desktop::{
-    AlertUi, App, Boards, DesignCheck, Fonts, Icons, MainWindow, Memory, MenuModel, Modifiers,
-    Paint, PaintStyleRow, Panels, PointerKind, SH, U7, U8, U9, UI5, Vars, headless_app,
-    headless_shell, headless_window,
+    AlertUi, App, Boards, DesignCheck, Fonts, HomeUi, Icons, MainWindow, Memory, MenuModel,
+    Modifiers, Paint, PaintStyleRow, Panels, PointerKind, RecentEntry, SH, StatesUi, U7, U8, U9,
+    UI5, Vars, headless_app, headless_shell, headless_window,
 };
 use scene_graph::types::SceneNode;
 use slint::platform::{Key, PointerEventButton, WindowEvent};
@@ -1416,6 +1416,38 @@ fn publishing_from_its_fields() {
     }
 }
 
+/// Enter confirms a dialog from its field, and where it has none.
+fn a_dialog_is_confirmed() {
+    open(TWO_LAYERS);
+    run("selection.selectAll");
+    run("selection.rename");
+    for letter in "new".chars() {
+        plain(letter);
+    }
+    tab_into();
+    for letter in "old".chars() {
+        plain(letter);
+    }
+    tab_back();
+    press('a', COMMAND);
+    backspace();
+    enter();
+    assert!(!window().global::<UI5>().get_rename_open());
+    assert!(layer_text_exists("old"), "Enter renamed the layers");
+
+    headless_shell().expect("shell").borrow_mut().open_about();
+    settle();
+    let open = window().global::<StatesUi>().get_about();
+    enter();
+    assert!(open && !window().global::<StatesUi>().get_about());
+}
+
+fn layer_text_exists(name: &str) -> bool {
+    let app = headless_app().expect("app");
+    let app = app.borrow();
+    layer_named(&app, name).is_some()
+}
+
 /// The pickers with a search: the arrows move, Enter takes what is marked and Escape closes.
 /// Enter on a button beside the search presses the button.
 fn a_picker_is_worked_from_its_search() {
@@ -1543,6 +1575,75 @@ fn the_variable_picker_has_its_actions() {
     assert!(vars.get_pick_creating(), "Enter pressed {create:?}");
 }
 
+/// Home: Enter in the search opens the first file it finds, and on a file opens that.
+fn home_opens_files() {
+    open(TWO_LAYERS);
+    let window = window();
+    assert!(run("new-tab"));
+    assert!(window.get_show_home());
+    let home = window.global::<HomeUi>();
+    let (said, say) = said();
+    window.on_open_recent(move |id| say(&id));
+    window.on_home_query_edited(|_| {});
+    plain('p');
+    assert_eq!(window.get_home_query(), "p", "the search has the caret");
+    let entry = RecentEntry {
+        id: "first".into(),
+        ..RecentEntry::default()
+    };
+    window.set_home_entries([entry].as_slice().into());
+    enter();
+    assert_eq!(heard(&said), ["first"]);
+    home.set_scope(1);
+    let (moves, next) = self::said();
+    {
+        let next = next.clone();
+        home.on_next_found(move || next("next"));
+    }
+    home.on_open_found(move || next("open"));
+    down();
+    enter();
+    assert_eq!(heard(&moves), ["next", "open"]);
+    home.set_scope(0);
+    escape();
+    assert_eq!(window.get_home_query(), "", "Escape ends the search");
+}
+
+/// What has the keyboard without a field in it: a component in Assets.
+fn enter_without_a_field() {
+    open(TWO_LAYERS);
+    select(&["One"]);
+    run("selection.createComponent");
+    let window = window();
+    let (said, say) = said();
+    window
+        .global::<Panels>()
+        .invoke_choose_view("assets".into());
+    settle();
+    {
+        let say = say.clone();
+        window
+            .global::<U9>()
+            .on_insert_asset(move |_| say("insert"));
+    }
+    {
+        let say = say.clone();
+        window
+            .global::<U9>()
+            .on_open_details(move |_| say("details"));
+    }
+    click_element(&element(
+        "Search local components",
+        AccessibleRole::TextInput,
+    ));
+    // Past the way the components are listed.
+    tab_into();
+    tab_into();
+    enter();
+    press_named(Key::Return, KeyCode::Enter, COMMAND);
+    assert_eq!(heard(&said), ["insert", "details"]);
+}
+
 fn main() {
     let cases: &[(&str, fn())] = &[
         ("a_panel_field_keeps_its_keys", a_panel_field_keeps_its_keys),
@@ -1557,6 +1658,7 @@ fn main() {
         ),
         ("the_image_prompt_is_sent", the_image_prompt_is_sent),
         ("publishing_from_its_fields", publishing_from_its_fields),
+        ("a_dialog_is_confirmed", a_dialog_is_confirmed),
         (
             "a_picker_is_worked_from_its_search",
             a_picker_is_worked_from_its_search,
@@ -1565,6 +1667,8 @@ fn main() {
             "the_variable_picker_has_its_actions",
             the_variable_picker_has_its_actions,
         ),
+        ("home_opens_files", home_opens_files),
+        ("enter_without_a_field", enter_without_a_field),
         ("the_eyedropper_key", the_eyedropper_key),
         ("option_shortcuts", option_shortcuts),
         ("shift_a_switches_auto_layout", shift_a_switches_auto_layout),

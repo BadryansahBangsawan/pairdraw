@@ -177,10 +177,20 @@ mod tests {
 
     #[cfg(unix)]
     fn script(dir: &Path, name: &str, body: &str) -> PathBuf {
-        use std::os::unix::fs::PermissionsExt;
+        use std::io::Write as _;
         let path = dir.join(name);
-        fs::write(&path, format!("#!/bin/sh\n{body}\n")).expect("write script");
-        fs::set_permissions(&path, fs::Permissions::from_mode(0o755)).expect("chmod");
+        // Another process writes it. A file this one has open for writing is open in the child of
+        // any test that starts a program at that moment, and Linux does not run such a file.
+        let mut writer = Command::new("/bin/sh")
+            .args(["-c", "cat > \"$1\" && chmod 755 \"$1\"", "script"])
+            .arg(&path)
+            .stdin(Stdio::piped())
+            .spawn()
+            .expect("start a shell");
+        let mut input = writer.stdin.take().expect("its input");
+        write!(input, "#!/bin/sh\n{body}\n").expect("write script");
+        drop(input);
+        assert!(writer.wait().expect("script written").success());
         path
     }
 

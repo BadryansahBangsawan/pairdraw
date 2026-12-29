@@ -1,3 +1,4 @@
+import { isPrerelease } from '#release/version'
 import { decode, isValid } from 'js-base64'
 import * as v from 'valibot'
 
@@ -50,6 +51,21 @@ export function updaterFeed(env: NodeJS.ProcessEnv, repository: string): Updater
   }
 
   return { endpoint: parsed.output, pubkey }
+}
+
+export interface FeedRelease {
+  version: string
+  notes: string
+  pub_date: string
+  platforms: Record<string, { signature: string; url: string }>
+}
+
+/**
+ * The `latest.json` a release publishes. A pre-release publishes none: its app has no feed, and
+ * one marked as the latest release by mistake then offers installed apps nothing.
+ */
+export function feedFile(release: FeedRelease): string | undefined {
+  return isPrerelease(release.version) ? undefined : JSON.stringify(release, null, 2)
 }
 
 function isUpstreamFeed(url: URL): boolean {

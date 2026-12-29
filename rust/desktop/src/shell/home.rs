@@ -640,7 +640,15 @@ impl Shell {
                     let kind = app.borrow().editor.view.document_kind;
                     app_documents::files::document_file_name(&name, kind)
                 };
-                let Some(path) = self.file_picker.pick_save_document(&file_name) else {
+                // The document's own folder, spelled as the system's dialogs take it.
+                let folder = current
+                    .as_deref()
+                    .and_then(|path| std::path::absolute(path).ok())
+                    .and_then(|path| path.parent().map(std::path::Path::to_path_buf));
+                let Some(path) = self
+                    .file_picker
+                    .pick_save_document(&file_name, folder.as_deref())
+                else {
                     return false;
                 };
                 path

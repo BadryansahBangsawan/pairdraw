@@ -15,7 +15,7 @@ use desktop_services::watch::RECENT_WRITE_MS;
 use pairdraw_desktop::browser::AppBrowserEditor;
 use pairdraw_desktop::mcp::DesktopMcpBridge;
 use pairdraw_desktop::services::{RecoveryStoreHandle, SharedDraftStore, source_identity_for_path};
-use pairdraw_desktop::shell::{QueuedFilePicker, Shell, key_event, windows};
+use pairdraw_desktop::shell::{FilePicker, QueuedFilePicker, Shell, key_event, windows};
 use pairdraw_desktop::storage::LocalStorage;
 use pairdraw_desktop::{
     App, Modifiers, PointerKind, allow_headless_windows, headless_app, headless_shell,
@@ -1338,6 +1338,34 @@ fn a_panels_edit_after_a_nudge() {
     });
 }
 
+// -- 24: Save As opens beside the document ---------------------------------------------------------
+
+struct AskedFolders(Rc<RefCell<Vec<Option<PathBuf>>>>);
+
+impl FilePicker for AskedFolders {
+    fn pick_open(&mut self) -> Option<String> {
+        None
+    }
+    fn pick_save(&mut self, _name: &str) -> Option<String> {
+        None
+    }
+    fn pick_save_document(&mut self, _name: &str, folder: Option<&Path>) -> Option<String> {
+        self.0.borrow_mut().push(folder.map(Path::to_path_buf));
+        None
+    }
+}
+
+fn save_as_opens_beside_the_document() {
+    let dir = start("save-as-folder");
+    let asked = Rc::new(RefCell::new(Vec::new()));
+    shell().borrow_mut().file_picker = Box::new(AskedFolders(Rc::clone(&asked)));
+    shell().borrow_mut().dispatch("new");
+    shell().borrow_mut().dispatch("save-as");
+    open_poster(&dir);
+    shell().borrow_mut().dispatch("save-as");
+    assert_eq!(*asked.borrow(), [None, Some(dir)]);
+}
+
 // -- all of it ------------------------------------------------------------------------------------
 
 /// Slint's testing platform belongs to one thread, so the scenes run one after another in a single
@@ -1420,6 +1448,7 @@ fn nothing_made_is_lost() {
         ("23 nudge, opacity", an_opacity_key_after_a_nudge),
         ("23 nudge, agent", an_agents_edit_after_a_nudge),
         ("23 nudge, panel", a_panels_edit_after_a_nudge),
+        ("24 save as", save_as_opens_beside_the_document),
     ];
     let only = std::env::var("SAFE_ONLY").unwrap_or_default();
     let failed: Vec<&str> = scenes

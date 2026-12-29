@@ -2966,6 +2966,8 @@ fn random_uuid_bytes() -> [u8; 16] {
 }
 
 fn main() {
+    // Read from the finished program when it is packed.
+    std::hint::black_box(&desktop_services::DATA_MARK);
     pairdraw_desktop::xkb::ensure();
     pairdraw_desktop::stack::make_room();
     let options = match parse_args() {

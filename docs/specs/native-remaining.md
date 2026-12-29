@@ -159,7 +159,8 @@ Some may be closed on `native/linux-windows` already; check before you start.
       `design-jsx-graph-rs`, 2 of `core-design-tokens-css-rs`, and the pictures of `circle-text.fig` over MCP.
       The 2 are repaired (678 of 678). The 8 are not wrong: the recorder's own codec sorts the keys of a colour when it
       hands over the graph (`a, b, g, r`), and a colour without a helper is printed in that order; no colour in the web app
-      has it, and printing it would change exports that are right. The pictures are still open.
+      has it, and printing it would change exports that are right. The pictures
+      were a fault and are repaired: exports are drawn at CanvasKit's precision (ADR-073).
 - [ ] The memory of a large document: `nuxtui.fig` peaks 14 % above the web app. **Decided:** the way records and layers
       are held may be rewritten now, before 1.0.0.
 - [ ] `text-7.2`: one text layer of the audit differs by at most 34 levels. Its file is not in the repository, so it

@@ -44,7 +44,12 @@ Ubuntu 24.04, x86-64, Rust 1.99.1.
 The recorded MCP cases need the Git LFS files (`git lfs pull`) and a release build. One test in `rust/app` and two in
 `shared/desktop-services` check that a folder without permission is refused, so they fail as root.
 
-### Pictures that differ from the recordings: 6 of 1,029 cases, accepted
+### Pictures that differed from the recordings: 6 of 1,029 cases, repaired
+
+**Repaired on 2026-12-29.** The rest of this section is how it stood before. The pixels that were off by 1 lie on the
+edge of the one gradient in the document. Skia's native builds draw such an edge with 16-bit integer stages that divide by
+255 with an error of up to 1; CanvasKit has only the float stages. Exports use the float stages now, and the drawing is
+the web app's byte for byte (`rust/shared/core-raster-export/src/precision.rs`).
 
 First 31 cases differed. The recordings are not tied to the Mac: the TypeScript recorder, run on this Linux machine,
 wrote all 22 `export_image` pictures byte for byte as committed. The cause was in our code. Skia's fast CPU path takes
@@ -195,8 +200,7 @@ follows that, and some tests watch things move.
   within a box of 28×28. Ctrl+Alt+V pastes properties instead of distributing.
 - **`core/F19`: the name of the default font.** A page that names no font gets `Times New Roman`; the recording has
   `-webkit-standard`. That is Safari's name for it, and WebView2 is Chromium. Two lines of `doc-3` differ.
-- **Six pictures of `circle-text.fig` as JPEG or WebP**, the same six as on Linux. `rand_5` is up to 7 off, the others 3;
-  the limit is 2.
+- **Six pictures of `circle-text.fig`** differed as on Linux; repaired since (see milestone 1).
 
 ### What was seen in the window
 

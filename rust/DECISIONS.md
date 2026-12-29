@@ -1174,11 +1174,13 @@ ADR that supersedes the old one; old ADRs stay. Evidence lives in `rust/research
   - `core/F06`: the rocket is the system's own emoji.
   - `core/F19` on Windows: a page that names no font gets `Times New Roman`, not Safari's `-webkit-standard`.
   - `menu/M06`: Ctrl+Alt+V pastes properties and does not distribute, as in the web app.
-  - `export_image/rand_5`, `6`, `10`, `16`, `17` and `18`: `circle-text.fig` as JPEG or WebP, off by at most 10
-    where the limit is 2.
 - Consequences: the limits, the recordings and the tests stay as they are, so these cases still fail there, and
-  a run is read against this list: anything else that fails is a fault. macOS keeps every check; `rand_5` and
-  `rand_10` fail there too and are not accepted by this. Distributing needs a key of its own off macOS.
+  a run is read against this list: anything else that fails is a fault. macOS keeps every check. Distributing needs a key of its own off
+  macOS.
+- Amended 2026-12-29: six pictures of `circle-text.fig` over MCP stood here, and two of them failed on macOS. They were a
+  fault of ours: a native Skia draws the edge of a gradient with integer stages that are off by 1, which CanvasKit does
+  not have. Exports are drawn with Skia's float stages now (`core-raster-export/src/precision.rs`); the canvas keeps the
+  fast ones.
 - Amended 2026-12-29: `core/F24` stood here with a wrong reason and came off; it was a fault of ours and matches now
   (`../docs/specs/native-linux-windows.md`). Replayed on a processor that is not a Mac's, a few cases of
   `core-editor-e5-rs`, `e9`, `e11` and `sg-color-rs` differ in the last digit of a number: the recordings hold the digits
@@ -1249,9 +1251,9 @@ ADR that supersedes the old one; old ADRs stay. Evidence lives in `rust/research
   table. `nuxtui.fig` has millions of objects of two or three fields with the same few hundred names, so these maps were
   most of what opening it held at once. The crate has no setting for it.
 - Decision: `rust/serde-json` holds serde_json 1.0.157 without its tests, and `[patch.crates-io]` of `rust/desktop`,
-  `rust/app` and `rust/mcp` puts it in place of the published crate. An object is a list of fields: a value takes 32
-  bytes, an entry 48, and a name that many objects have is kept once, 4,096 of them at most. An object of more than 128
-  fields has a table as before (`src/fields.rs`). Order, equality and the public interface stay.
+  `rust/app` and `rust/mcp` puts it in place of the published crate, and so do the flow tests. An object is a list of
+  fields: a value takes 32 bytes, an entry 48, and a name that many objects have is kept once, 4,096 of them at most. An
+  object of more than 128 fields has a table as before (`src/fields.rs`). Order, equality and the public interface stay.
 - Consequences: opening `nuxtui.fig` with the session crate alone peaks at 3,509 MB instead of 5,012 and takes 78 s of
   processor time instead of 99. `rust/app/tests/json_map.rs` compares the map with an `IndexMap` step for step; the
   recorded comparisons give the same with it. The driver crates (`rust/*-rs`) use the published crate. For a new version,

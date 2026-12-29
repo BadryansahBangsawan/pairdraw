@@ -12,6 +12,7 @@
 //! (`core-editor`'s `e9::subgraph`): `prepare_selection_render_graph` does the
 //! `prepareSelectionRenderGraph` half (`render.ts:296`).
 
+use core_raster_export::precision::with_canvaskit_precision;
 use core_raster_export::{
     DocumentColorSpace, RasterExportOptions, assert_export_size, export_render_scale,
     finish_raster_export_from_image, thumbnail_dimensions,
@@ -155,7 +156,7 @@ pub fn render_to_surface(
         } else {
             None
         };
-        render_scene_to_canvas(state, canvas, graph, page_id);
+        with_canvaskit_precision(|| render_scene_to_canvas(state, canvas, graph, page_id));
     }
     let image = surface.image_snapshot();
     let result = finish_raster_export_from_image(

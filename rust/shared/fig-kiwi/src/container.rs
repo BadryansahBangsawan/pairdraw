@@ -271,7 +271,8 @@ fn zstd_declared_size(data: &[u8]) -> Result<f64, String> {
 /// `decompressZstd` with the zstd of `node:zlib`, which stops past `maxOutputLength`.
 pub fn decompress_zstd(data: &[u8], limits: &dyn Limits) -> Result<Vec<u8>, String> {
     let len = data.len() as f64;
-    assert_size(zstd_declared_size(data)?, len, limits)?;
+    let declared = zstd_declared_size(data)?;
+    assert_size(declared, len, limits)?;
     let cap = unpacked_cap(len, limits)?;
     if cap.is_infinite() || cap < 1.0 || cap > 9_007_199_254_740_991.0 {
         return Err(format!(
@@ -281,6 +282,9 @@ pub fn decompress_zstd(data: &[u8], limits: &dyn Limits) -> Result<Vec<u8>, Stri
     let failed = |e: std::io::Error| format!("{FAILED}: {e}");
     let decoder = zstd::stream::read::Decoder::with_buffer(data).map_err(failed)?;
     let mut out = Vec::new();
+    // Room for all of it at once, and for the empty read that ends it. A frame may declare no size,
+    // and without the room the bytes are still read, a part at a time.
+    let _ = out.try_reserve_exact((declared as usize).saturating_add(64));
     if cap.is_nan() {
         let mut decoder = decoder;
         decoder.read_to_end(&mut out).map_err(failed)?;

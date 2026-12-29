@@ -12,6 +12,13 @@ unsafe extern "C" {
     safe fn mi_collect(force: bool);
 }
 
+#[cfg(all(target_os = "linux", target_env = "gnu"))]
+unsafe extern "C" {
+    /// The same for what the C and C++ libraries take, of every thread: the graphics driver, Skia, fontconfig.
+    /// glibc alone gives back only what is free at the end of its heap.
+    safe fn malloc_trim(keep: usize) -> std::ffi::c_int;
+}
+
 /// How long no picture is drawn before the app rests.
 const REST: Duration = Duration::from_secs(2);
 
@@ -55,6 +62,8 @@ impl Rest {
     pub fn look(&mut self) {
         if self.begins(pictures(), Instant::now()) {
             mi_collect(true);
+            #[cfg(all(target_os = "linux", target_env = "gnu"))]
+            malloc_trim(0);
         }
     }
 }

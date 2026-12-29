@@ -64,7 +64,12 @@ impl JsValue {
 
 /// The UTF-16 code units of Rust text.
 pub fn units(s: &str) -> Vec<u16> {
-    s.encode_utf16().collect()
+    if s.is_ascii() {
+        // The length is known, so it takes one allocation.
+        s.bytes().map(u16::from).collect()
+    } else {
+        s.encode_utf16().collect()
+    }
 }
 
 /// A property key: Rust text or UTF-16 code units.

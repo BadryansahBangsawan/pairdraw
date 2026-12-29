@@ -257,11 +257,8 @@ fn what_does_not_come_is_named_and_tried_again() {
     assert!(ui(&main).get_takeover_failed());
     assert_eq!(ui(&main).get_takeover_main(), "Try again");
     let text = detail(&main);
-    let end = "Could not be read: One, Two, Three and 2 more\nThe earlier app still has them.";
-    assert!(
-        text.starts_with("2 drafts\n") && text.ends_with(end),
-        "{text}"
-    );
+    let start = "Could not be read: One, Two, Three and 2 more\nThe earlier app still has them.\nAlready here: 2 drafts · ";
+    assert!(text.starts_with(start), "{text}");
     // The settings came while the window was open: it follows them.
     assert_eq!(main.workspace.borrow().preferences.theme, "light");
 
@@ -339,7 +336,7 @@ fn pictures(folder: &Path) {
     for (theme, name) in [(AppTheme::Dark, "dark"), (AppTheme::Light, "light")] {
         let shot = |face: &str| {
             i_slint_backend_testing::mock_elapsed_time(Duration::from_millis(400));
-            let png = pairdraw_desktop::snapshot_headless_with_overlays(2.0).expect("a picture");
+            let png = pairdraw_desktop::snapshot_headless(2.0).expect("a picture");
             std::fs::write(folder.join(format!("{face}-{name}.png")), png).expect("write");
         };
         let scratch = Scratch::new("pictures");

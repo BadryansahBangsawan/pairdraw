@@ -570,7 +570,7 @@ fn face(card: &Card) -> Option<Face> {
         Card::Told(_, told) => told,
     };
     let brought = &told.brought;
-    let mut lines: Vec<String> = [
+    let lines: Vec<String> = [
         counted(
             "takeoverDrafts",
             brought.drafts,
@@ -609,15 +609,18 @@ fn face(card: &Card) -> Option<Face> {
             ..Face::default()
         });
     }
-    lines.push(if told.problems.iter().any(|problem| problem.space) {
+    let mut said = vec![if told.problems.iter().any(|problem| problem.space) {
         native("takeoverFull").to_owned()
     } else {
         let left = native("takeoverLeft").replace("{names}", &names(&told.problems));
         format!("{left}\n{}", native("takeoverSafe"))
-    });
+    }];
+    if !lines.is_empty() {
+        said.push(native("takeoverCame").replace("{names}", &lines.join(" · ")));
+    }
     Some(Face {
         title: native("takeoverFailed").to_owned(),
-        detail: lines.join("\n"),
+        detail: said.join("\n"),
         main: tr("notifications", "canvasTryAgain", "Try again").to_owned(),
         failed: true,
         ..Face::default()

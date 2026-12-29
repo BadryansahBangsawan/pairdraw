@@ -750,8 +750,8 @@ export component MainWindow inherits MenuWindow {
         to-x: StatesUi.learn-at < 0 ? Frame.start + 40px : dock.x + 27px + StatesUi.learn-at * 44px;
     }
     if StatesUi.blocked-folder != "": BlockedCard { x: (root.width - self.width) / 2; y: root.height - Frame.bottom - self.height - 8px; }
-    if StatesUi.takeover-title != "" && StatesUi.update-title == "" && StatesUi.blocked-folder == "": TakeoverCard { x: (root.width - self.width) / 2; y: root.height - Frame.bottom - self.height - 8px; }
-    if StatesUi.update-title != "" && StatesUi.blocked-folder == "": UpdateCard { x: (root.width - self.width) / 2; y: root.height - Frame.bottom - self.height - 8px; }
+    if StatesUi.takeover-title != "" && StatesUi.update-title == "" && StatesUi.blocked-folder == "": TakeoverCard { x: (root.width - self.width) / 2; y: root.height - Frame.bottom - self.height - (root.show-home ? 20px : 8px); }
+    if StatesUi.update-title != "" && StatesUi.blocked-folder == "": UpdateCard { x: (root.width - self.width) / 2; y: root.height - Frame.bottom - self.height - (root.show-home ? 20px : 8px); }
 
     PanelsLayer { x: 0px; y: 0px; width: root.width; height: root.height; }
     tools-layer := ToolsLayer {

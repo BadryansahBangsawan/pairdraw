@@ -4,7 +4,7 @@
 use std::io::Read as _;
 
 use core_editor::e9::open_session_with_fonts;
-use core_rpc::{FontStatusSource, Host, app_result, execute};
+use core_rpc::{FontStatusSource, Host, execute, web_app_result};
 use fig_session::Populate;
 use scene_graph::scene::Graph;
 use serde_json::{Value, json};
@@ -127,10 +127,14 @@ fn answers_as_the_typescript_commands_do() {
             let unknown = || Err(format!("Unknown command: {command}"));
             let awaited = execute(&graph, command, args, &host).unwrap_or_else(unknown);
             check(&format!("{command} {args}"), &expected, &awaited);
-            let sent = app_result(&graph, command, args, &host).unwrap_or_else(unknown);
+            let sent = web_app_result(&graph, command, args, &host).unwrap_or_else(unknown);
             let promised = case["late"] == json!(true);
             let expected = if promised { Ok(json!({})) } else { expected };
-            check(&format!("{command} {args}, as sent"), &expected, &sent);
+            check(
+                &format!("{command} {args}, as the web app sends"),
+                &expected,
+                &sent,
+            );
         }
         let host = Host {
             fonts: Some(&Fonts),

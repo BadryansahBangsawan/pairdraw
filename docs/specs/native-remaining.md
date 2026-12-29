@@ -94,8 +94,8 @@ their choosing a new app, and nothing of theirs may be lost.
       serialized `meta` record. WebKitGTK may be the same. WebView2 stores both in its own format.
 - [ ] The old data is only read, never changed or deleted. A failed takeover does not stop the app and can run again.
 - [ ] The released app is "Pairdraw" with the identifier `engineer.badry.pairdraw` on every system. On macOS its program
-      must be named `Pairdraw`, as in 0.22.5: the old updater starts the program again by its path (from reading its
-      source; prove it).
+      is named `Pairdraw`, as in 0.22.5. The old updater reads the program's name from the new `Info.plist` there, but on
+      Linux it starts the old path again, `/usr/bin/Pairdraw` (from its source; `native-takeover-update.yml` proves it).
 - [ ] Tested on a clean machine per system: install the real 0.22.5, give it settings, files and an unsaved draft, update
       through a feed of the test's own, then check that one app is left, that it opens, and that everything is there.
       Also with an interrupted download and a full disk.
@@ -157,6 +157,9 @@ Some may be closed on `native/linux-windows` already; check before you start.
       **Proof:** `rust/desktop/tests/save_parts.rs` finds the route of every connector in the saved file.
 - [ ] The known differences are repaired where the native app is wrong (the owner's choice of 2026-12-28): 8 of
       `design-jsx-graph-rs`, 2 of `core-design-tokens-css-rs`, and the pictures of `circle-text.fig` over MCP.
+      The 2 are repaired (678 of 678). The 8 are not wrong: the recorder's own codec sorts the keys of a colour when it
+      hands over the graph (`a, b, g, r`), and a colour without a helper is printed in that order; no colour in the web app
+      has it, and printing it would change exports that are right. The pictures are still open.
 - [ ] The memory of a large document: `nuxtui.fig` peaks 14 % above the web app. **Decided:** the way records and layers
       are held may be rewritten now, before 1.0.0.
 - [ ] `text-7.2`: one text layer of the audit differs by at most 34 levels. Its file is not in the repository, so it

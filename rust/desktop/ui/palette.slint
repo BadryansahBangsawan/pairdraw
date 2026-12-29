@@ -173,7 +173,6 @@ export component CommandPalette inherits Rectangle {
                             }
                             if (event.text == Key.DownArrow) { root.move(1); return accept; }
                             if (event.text == Key.UpArrow) { root.move(-1); return accept; }
-                            if (event.text == Key.Return) { root.run-highlighted(); return accept; }
                             if (event.text == Key.Backspace && root.query == "" && root.nested) {
                                 if (root.back()) { return accept; }
                             }
@@ -195,6 +194,8 @@ export component CommandPalette inherits Rectangle {
                             accessible-label: root.search-label;
                             accessible-value: self.text;
                             accessible-placeholder-text: root.placeholder;
+                            // A line of its own keeps Enter from the keys around it.
+                            accepted => { root.run-highlighted(); }
                             edited => { root.query-edited(self.text); }
                         }
                     }

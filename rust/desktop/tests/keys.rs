@@ -742,6 +742,12 @@ fn keys_that_work_anywhere() {
     escape();
     press('k', COMMAND);
     assert!(window().get_palette_open());
+    for key in "shortcuts".chars() {
+        plain(key);
+    }
+    press_named(Key::Return, KeyCode::Enter, NONE);
+    assert!(!window().get_palette_open(), "Enter runs what is marked");
+    assert!(window().global::<SH>().get_shortcuts_open());
 }
 
 /// The eyedropper takes the colour under the press.
